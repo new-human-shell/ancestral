@@ -52,7 +52,12 @@ function operationValues(batch,blocks,state){
 }
 const numeric=b=>inputs.includes(b.type)&&b.type!=='note'&&b.type!=='list';
 function validate(t){
-  fields(t,'place title blocks options accent columns');
+  fields(t,'place title blocks options accent columns ui');
+  if(t.ui!==undefined){
+    FamilyControls.validate(t.ui);
+    if(t.place===undefined)t.place='home';
+    if(t.title===undefined)t.title='Interface changes';
+  }
   check(string(t.title,60)&&string(t.place)&&own(cfg.places,t.place),'Use a title and a supported screen.');
   if(t.accent!=null)check(color(t.accent),'Use a #RRGGBB accent.');
   if(t.columns!=null)check([1,2].includes(t.columns));
@@ -62,7 +67,7 @@ function validate(t){
       check(own(cfg.options,k)&&conforms(v,cfg.options[k]),'Unsupported setting or value for “'+k.slice(0,36)+'”.');
   }
   if(t.blocks===undefined)t.blocks=[];
-  check(Array.isArray(t.blocks)&&t.blocks.length<=32&&(t.blocks.length||Object.keys(t.options||{}).length),'Add settings or 1–32 blocks.');
+  check(Array.isArray(t.blocks)&&t.blocks.length<=32&&(t.blocks.length||t.ui?.length||Object.keys(t.options||{}).length),'Add settings or 1–32 blocks.');
   const keys=new Set(),stateKeys=new Set(),refs=new Set(Object.keys(cfg.metrics));
   for(const b of t.blocks){
     check(object(b));
@@ -179,6 +184,7 @@ function transact(next,history=true){
   if(history)try{localStorage.setItem(key+'.undo',old)}catch{throw Error('No room to save an undo point.')}
   try{
     localStorage.setItem(key,raw);
+    check(localStorage.getItem(key)===raw,'Could not read back the saved changes.');
     if(history&&cfg.apply)check(cfg.apply(merged(next))!==false,'This app could not save the new settings.');
   }catch(e){
     try{localStorage.setItem(key,old);if(cfg.apply)cfg.apply(merged(items))}catch{}
@@ -360,6 +366,7 @@ function styleConfig(){
 }
 const styles=new Map();
 function restyle(){
+  FamilyControls.reset();
   if(!(family||loom))return;
   for(const [el,original] of styles)for(const [prop,value] of original)el.style.setProperty(prop,value);
   styles.clear();
@@ -411,6 +418,7 @@ function refresh(){
     }
   }
   restyle();
+  return FamilyControls.apply(items.flatMap(i=>i.enabled&&i.tool.ui?i.tool.ui:[]));
 }
 function instructions(){
   const actions={};
@@ -420,7 +428,8 @@ function instructions(){
     'A. For requests to add, update, assign, link or complete actual records, return {"changes":[{"op":"addPerson","name":"Susie"}]} with the appropriate operations below. For example "add a person named Susie to my family to prove you can change the app" is exactly that object. NEVER use a card, explanation, shortcut or form for a supported record edit. The app previews, confirms, resolves names locally and saves. You need no IDs or permission request. Preserve all requested fields. When revising, the explicit new request takes precedence.',
     cfg.edits.instructions,
     'B. ONLY for a reusable tool or UI change return a live snippet as follows.',
-    'Format {title:short string up to 60 chars,place:screen ID,options?:object,blocks:array of 0..32 blocks,accent?:#RRGGBB string,columns?:1 or 2}. Use home if unspecified. A snippet needs at least one option or block. To restyle or customize the existing app prefer options. Other changes can be new interactive cards. For revisions return a full replacement preserving needed keys, functionality and settings.',
+    FamilyControls.instructions,
+    'Format {title:short string up to 60 chars,place:screen ID,options?:object,ui?:array,blocks:array of 0..32 blocks,accent?:#RRGGBB string,columns?:1 or 2}. Use home if unspecified. A snippet needs at least one ui rule, option or block. To restyle or customize the existing app prefer options. Other changes can be new interactive cards. For revisions return a full replacement preserving needed keys, functionality and settings.',
     'Allowed screens '+JSON.stringify(cfg.places)+'. Options apply across app, later snippets take precedence. Only include changed keys. Options and action argument specs are arrays of permitted literals, "color" for #RRGGBB, "symbols" for 1–10 visible Unicode characters without whitespace or combining marks, or {min,max} for a number (use integers). '+JSON.stringify(cfg.options),
     'Live numeric variables, evaluated locally at render time (their values are private): '+JSON.stringify(cfg.metrics)+'. Actions available only on a button press: '+JSON.stringify(actions),
     'Blocks use type, optional when:expr for visibility, wide:true to span both columns, plus ONLY the keys specified here:',
@@ -533,6 +542,7 @@ function propose(tool,origin='Local JSON'){
     }
   }
   const current=items.find(i=>i.id===editing);
+  for(const part of t.ui||[])FamilyControls.preview(preview,part);
   if(t.blocks.length)preview.append(card({tool:t,states:current?clone(current.states):{}},true));
   for(const b of t.blocks)if(b.action)preview.append(E('small',b.label+' → '+cfg.actions[b.action].label+' '+Object.values(b.args).join(' · '),'ws-action'));
   for(const b of t.blocks)if(b.type==='mutation')preview.append(E('small',b.label+' → Review before saving · '+b.changes.map(o=>o.op).join(', '),'ws-action'));
@@ -577,9 +587,13 @@ function install(){
     next[ix]={...old,enabled:true,tool:draft,states};
   }
   transact(next);
-  const place=draft.place;
+  const place=draft.place,ui=draft.ui||[];
   clearProposal();editing='';
-  refresh();dialog.close();
+  const active=refresh();dialog.close();
+  if(ui.length){
+    const applied=ui.filter(r=>active.has(r.target)).length;
+    toast(applied?'Saved. Changes are visible here.':'Saved. Changes appear on matching screens or when the condition is met.');
+  }
   const box=Array.from(document.querySelectorAll('[data-workshop]')).find(s=>s.dataset.workshop===place);
   if(box)box.scrollIntoView({block:'nearest'});
 }
@@ -724,6 +738,11 @@ function setup(config){
   family=cfg.name==='Ancestral';loom=cfg.name==='Optimal';
   document.body.classList.add(family?'ws-family':'ws-loom');
   styleConfig();
+  cfg.examples.push({title:'Orchard',ask:'Rename Home to Orchard and give the connected agent a two-line label.',
+    tool:{title:'Orchard',place:'home',blocks:[],ui:[{target:'navHome',title:'Orchard'},{target:'agent',when:'connected',title:'Family guide',subtitle:'Talk to us',size:17,subtitleSize:11}]}});
+  window.addEventListener('plan-result',({detail:d})=>{
+    if(Array.isArray(d?.accounts))FamilyControls.setConnection(!!d.accounts[d.selected]?.connected);
+  });
   key='workshop.v1.'+cfg.name;
   try{
     const raw=localStorage.getItem(key);
@@ -732,6 +751,8 @@ function setup(config){
   }catch{loadProblem='Could not open the saved snippets. Your previous file remains on this device.'}
   try{const old=localStorage.getItem(key+'.undo');if(old)undo=decode(old)}catch{}
   refresh();
+  if(items.some(i=>i.enabled&&i.tool.ui?.some(r=>['connected','disconnected'].includes(r.when))))
+    window.Plan?.command('status','{}');
 }
 return {setup,open,back,refresh};
 })();

@@ -143,6 +143,7 @@ function createFamilyAgent(){
      localStorage.setItem(undoKey,JSON.stringify({before,after}));
      localStorage.setItem(familyKey,after);
     }
+    if(readFamily()!==after)throw Error('Could not verify the saved records. Reopen Family before trying again.');
     state=next;lastRead=after;
     return ()=>{navigate(plan.focus.tab,plan.focus.id);toast('Saved. Open Agent to undo this edit.')};
    }

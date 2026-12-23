@@ -60,3 +60,18 @@
 .ws-card .ws-records button{flex-direction:column;align-items:flex-start;text-align:left;overflow-wrap:anywhere}
 .ws-card .ws-records small{font-weight:normal;color:var(--ws-sub)}
 #ws-dialog #ws-install{overflow-wrap:anywhere}
+.fc-control{min-width:0;overflow-wrap:anywhere}
+.fc-text,#agent-connect .fc-text{display:inline-flex;flex-direction:column;gap:2px;justify-content:center;min-width:0;max-width:100%;line-height:1.18;white-space:normal;overflow-wrap:anywhere}
+.fc-text b{font-weight:inherit}
+.fc-text small,#brand .fc-text small{display:block;margin:0;font-size:.77em;line-height:1.15}
+.fc-agent #header{height:auto;min-height:74px;gap:6px;padding:9px 10px;flex-wrap:wrap}
+.fc-agent #brand{flex:1 1 130px;min-width:0;overflow-wrap:anywhere}
+.fc-agent .agent-dock{container-type:normal;flex:1 1 auto;max-width:100%;min-width:0}
+.fc-agent #agent-connect{height:auto;min-height:46px;padding:6px 9px;max-width:100%;text-transform:none}
+.fc-agent #agent-connect::after{display:none}
+.fc-agent #agent-connect svg{width:23px;height:23px}
+#agent-connect.fc-control span.fc-text{display:inline-flex}
+#nav .fc-control{max-width:100%;overflow-wrap:anywhere}
+#nav .fc-text b{font-size:min(1em,4vw)}
+.fc-preview{width:fit-content;max-width:100%;border:2px solid #654938;background:#efc476;color:#503421;box-shadow:0 2px #243a2a;text-align:center;padding:8px 12px;font:bold 16px monospace}
+@media(max-width:420px){.fc-agent #brand .brand-mark{display:none}.fc-agent #brand{font-size:15px;flex-basis:96px}}
