@@ -51,6 +51,276 @@ function operationValues(batch,blocks,state){
   });
 }
 const numeric=b=>inputs.includes(b.type)&&b.type!=='note'&&b.type!=='list';
+/* mini-programs v1 */
+// A program is an expression tree with a persistent private store. No generated
+// code, network, native bridge calls or ambient JavaScript names are evaluated.
+const Mini=(()=>{
+ const require=(ok,msg='Check the program definition.')=>{if(!ok)throw Error(msg)};
+ const dict=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const has=(v,k)=>v!=null&&Object.prototype.hasOwnProperty.call(v,k);
+ const key=k=>typeof k==='string'&&/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(k)&&!(k in {})&&!['item','index','step'].includes(k);
+ const atom=x=>typeof x==='string'||typeof x==='boolean'||typeof x==='number';
+ const str=x=>atom(x)?String(x).slice(0,4000):'';
+ const num=x=>atom(x)&&Number.isFinite(Number(x))?Number(x):0;
+ const list=x=>Array.isArray(x)?x:[];
+ const size=x=>Array.isArray(x)?x.length:str(x).length;
+ function value(x){
+   let budget=5000;
+   function walk(n,d){
+    require(--budget>=0&&d<=10,'Use smaller records.');
+    if(typeof n==='string')require(n.length<=4000,'Shorten this text.');
+    else if(typeof n==='number')require(Number.isFinite(n)&&Math.abs(n)<1e15,'This number is out of range.');
+    else if(Array.isArray(n)){require(n.length<=400,'This list is full.');for(const v of n)walk(v,d+1)}
+    else if(dict(n)){for(const [k,v] of Object.entries(n)){require(key(k),'Check record field names.');walk(v,d+1)}}
+    else require(typeof n==='boolean');
+   }
+   walk(x,0);require(JSON.stringify(x).length<=48000,'Use less than 48,000 characters per program.');return x;
+ }
+ function restore(b,data){
+   const out={};
+   for(const [k,v] of Object.entries(b.init)){
+    const x=dict(data)&&has(data,k)?data[k]:v;
+    out[k]=typeof x===typeof v&&Array.isArray(x)===Array.isArray(v)?x:v;
+   }
+   return value(out);
+ }
+ const arity={
+   '+':2,'-':2,'*':2,'/':2,'%':2,min:2,max:2,abs:1,round:1,ceil:1,floor:1,
+   '<':2,'>':2,'<=':2,'>=':2,'=':2,'!=':2,and:2,or:2,not:1,if:3,
+   cat:-1,len:1,trim:1,upper:1,lower:1,number:1,contains:2,split:2,join:2,
+   list:-1,get:2,at:2,append:2,remove:2,replace:3,put:3,slice:3,
+   map:2,filter:2,sum:1,range:1,reverse:1,sort:1,now:0,date:0,random:0,literal:1
+ };
+ const types='text heading input number check choice button group row each meter bars'.split(' ');
+ function validate(b){
+  fields(b,'type key init view wide');
+  require(key(b.key)&&dict(b.init)&&Object.keys(b.init).length<=64,'Give this program a key and initial values.');
+  value(b.init);
+  let remaining=1900;
+  function expr(e,d=0){
+   require(--remaining>0&&d<22,'Simplify this program.');
+   if(atom(e)){
+    if(typeof e==='string'&&/^\$\w+$/.test(e)){
+     const k=e.slice(1);
+     require(has(b.init,k)||has(cfg.metrics,k)||['item','index','step'].includes(k),'Unknown variable '+e);
+    }
+    return;
+   }
+   if(dict(e)){for(const [k,x] of Object.entries(e)){require(key(k));expr(x,d+1)}return}
+   require(Array.isArray(e)&&typeof e[0]==='string'&&has(arity,e[0]),'Unknown formula. Use ["list"] for an empty list.');
+   const n=arity[e[0]];
+   require(n<0||e.length===n+1,'Check the arguments for '+e[0]+'.');
+   if(e[0]==='literal'){value(e[1]);return}
+   for(let i=1;i<e.length;i++)expr(e[i],d+1);
+  }
+  function patch(p){
+   require(dict(p)&&Object.keys(p).length,'Specify the values to change.');
+   for(const [k,e] of Object.entries(p)){require(has(b.init,k),'Declare '+k+' in init.');expr(e)}
+  }
+  function view(nodes,depth){
+    require(depth<=6&&Array.isArray(nodes)&&nodes.length>0&&nodes.length<=60);
+    for(const n of nodes){
+     require(--remaining>0&&dict(n)&&types.includes(n.type),'Check the program view.');
+     const t=n.type;
+     fields(n,'type show color background size '+({text:'text',heading:'text',button:'label set steps repeat until disabled',input:'label key',number:'label key',choice:'label key choices',check:'label key',each:'items view',row:'view',group:'view',meter:'label value max',bars:'label values'})[t]);
+     if(n.size!==undefined)require(Number.isInteger(n.size)&&n.size>=10&&n.size<=52);
+     for(const k of ['color','background'])if(has(n,k))require(color(n[k]));
+     for(const k of ['show','disabled','repeat','until'])if(has(n,k))expr(n[k]);
+     if(t==='heading'||t==='text')expr(n.text);
+     else if(['each','row','group'].includes(t)){
+       if(t==='each')expr(n.items);
+       view(n.view,depth+1);
+     }else{
+       expr(n.label);
+       if(t==='button'){
+        require(!!n.set!==!!n.steps,'Use set or steps on a button.');
+        const ps=n.steps||[n.set];require(Array.isArray(ps)&&ps.length&&ps.length<=24);
+        ps.forEach(patch);
+       }else if(t==='meter'){expr(n.value);expr(n.max)}
+       else if(t==='bars')expr(n.values);
+       else{
+        require(has(b.init,n.key)&&atom(b.init[n.key]),'Bind the field to an initial value.');
+        if(t==='choice')require(Array.isArray(n.choices)&&n.choices.length>0&&n.choices.length<=60&&n.choices.every(x=>typeof x==='string'));
+       }
+     }
+    }
+  }
+  view(b.view,0);
+ }
+ // The evaluator's budget is shared across nested expressions and all rows.
+ function evaluator(state,metrics){
+  let budget=36000,space=160000;
+  function inner(e,local={}){
+   require(--budget>0,'This calculation needs too many steps.');
+   if(typeof e==='string'&&/^\$\w+$/.test(e)){
+    const k=e.slice(1);
+    return has(local,k)?local[k]:has(state,k)?state[k]:has(metrics,k)&&typeof metrics[k]==='number'?metrics[k]:0;
+   }
+   if(atom(e))return e;
+   if(dict(e))return Object.fromEntries(Object.entries(e).map(([k,v])=>[k,run(v,local)]));
+   const op=e[0],arg=i=>run(e[i],local);
+   if(op==='literal')return e[1];
+   if(op==='if')return arg(1)?arg(2):arg(3);
+   if(op==='and')return Boolean(arg(1)&&arg(2));
+   if(op==='or')return Boolean(arg(1)||arg(2));
+   const a=e.length>1?arg(1):0;
+   if(op==='map'||op==='filter')return list(a)[op]((item,index)=>run(e[2],{...local,item,index}));
+   const b=e.length>2?arg(2):0,c=e.length>3?arg(3):0;
+   switch(op){
+    case '+':return num(a)+num(b);case '-':return num(a)-num(b);case '*':return num(a)*num(b);
+    case '/':return num(b)?num(a)/num(b):0;case '%':return num(b)?num(a)%num(b):0;
+    case 'min':case 'max':return Math[op](num(a),num(b));
+    case 'abs':case 'floor':case 'round':case 'ceil':return Math[op](num(a));
+    case '=':return a===b;case '!=':return a!==b;case '>':return a>b;case '<':return a<b;
+    case '>=':return a>=b;case '<=':return a<=b;case 'not':return !a;
+    case 'number':return num(a);case 'trim':return str(a).trim();case 'len':return size(a);
+    case 'upper':return str(a).toUpperCase();case 'lower':return str(a).toLowerCase();
+    case 'contains':return Array.isArray(a)?a.includes(b):str(a).includes(str(b));
+    case 'split':return str(a).split(str(b),400);case 'join':return list(a).map(str).join(str(b).slice(0,32)).slice(0,4000);
+    case 'list':case 'cat':{
+     const vals=[a,b,c].slice(0,e.length-1);
+     for(let i=4;i<e.length;i++)vals.push(arg(i));
+     return op==='cat'?vals.map(str).join('').slice(0,4000):vals;
+    }
+    case 'range':return Array.from({length:Math.max(0,Math.min(400,num(a)))},(_,i)=>i);
+    case 'at':case 'get':return has(a,b)&&!(b in {})?a[b]:'';
+    case 'put':require(dict(a)&&key(b));return {...a,[b]:c};
+    case 'append':return [...list(a),b];case 'remove':return list(a).filter((v,i)=>i!==num(b));
+    case 'replace':return list(a).map((v,i)=>i===num(b)?c:v);
+    case 'slice':return (Array.isArray(a)?a:str(a)).slice(num(b),num(c));
+    case 'sum':return list(a).reduce((n,x)=>n+num(x),0);
+    case 'reverse':return [...list(a)].reverse();
+    case 'sort':return [...list(a)].sort((x,y)=>typeof x==='number'?x-y:str(x).localeCompare(str(y)));
+    case 'now':return Date.now();case 'date':return new Date().toLocaleDateString();case 'random':return Math.random();
+    default:throw Error('Check the formula.');
+   }
+  }
+  function run(e,local){
+   const v=inner(e,local);space-=typeof v==='string'?v.length:Array.isArray(v)?v.length:1;
+   require(space>=0,'Use less output.');return v;
+  }
+  return run;
+ }
+ function bind(root,b,read,metrics,save){
+   let typing=false,rendering=false;
+   const fail=e=>{const n=E('div',e.message||'Review this formula.','ws-message');n.setAttribute('role','alert');root.querySelector('[role=alert]')?.remove();root.append(n)};
+   const redraw=()=>{
+    if(typing||rendering)return;
+    rendering=true;
+    try{
+     const state=read(),m=metrics()||{},run=evaluator(state,m);
+     let nodes=0;
+     const frame=E('div',null,'program-view');
+     function display(parent,view,vars={}){
+      for(const n of view){
+       require(++nodes<=800,'Limit the visible rows with slice.');
+       const ev=x=>run(x,vars);
+       if(has(n,'show')&&!ev(n.show))continue;
+       const t=n.type;
+       let el;
+       if(t==='each'){
+         const rows=list(ev(n.items));
+         for(let index=0;index<rows.length;index++)display(parent,n.view,{...vars,item:rows[index],index});
+         continue;
+       }else if(t==='group'||t==='row'){
+         el=E('div');
+         if(t==='row')Object.assign(el.style,{display:'flex',gap:'8px',alignItems:'center',flexWrap:'wrap'});
+         display(el,n.view,vars);
+       }else if(t==='text'||t==='heading'){
+         el=E(t==='heading'?'strong':'div',str(ev(n.text)));
+         Object.assign(el.style,{whiteSpace:'pre-wrap',overflowWrap:'anywhere'});
+       }else if(t==='button'){
+         el=B(str(ev(n.label)),()=>{
+          try{
+           // All steps run in an isolated copy. No partial writes on failure.
+           const next={...read()},calc=evaluator(next,metrics()||{});
+           const count=n.repeat===undefined?1:Math.floor(num(calc(n.repeat,vars)));
+           require(count>=0&&count<=512,'Choose 0 to 512 iterations.');
+           for(let step=0;step<count;step++){
+            const local={...vars,step};
+            if(has(n,'until')&&calc(n.until,local))break;
+            for(const patch of n.steps||[n.set]){
+             const diff={};
+             for(const [k,x] of Object.entries(patch)){
+               const v=calc(x,local);
+               require(typeof v===typeof b.init[k]&&Array.isArray(v)===Array.isArray(b.init[k]),'Keep the type of '+k+' consistent.');
+               diff[k]=v;
+             }
+             Object.assign(next,diff);value(next);
+            }
+           }
+           save(next);
+          }catch(e){fail(e)}
+         });
+         el.disabled=has(n,'disabled')&&!!ev(n.disabled);
+       }else if(t==='meter'||t==='bars'){
+         el=E('div');el.append(E('span',str(ev(n.label))));
+         const values=t==='meter'?[num(ev(n.value))]:list(ev(n.values)).slice(-64).map(num);
+         const max=t==='meter'?num(ev(n.max)):Math.max(1,...values);
+         const bars=E('div');
+         Object.assign(bars.style,{display:'flex',alignItems:'end',height:t==='meter'?'12px':'72px',gap:'2px',background:'var(--ws-tint)'});
+         for(const v of values){
+           const bar=E('div'),extent=Math.round(100*Math.max(0,Math.min(1,v/Math.max(.0001,max))))+'%';
+           Object.assign(bar.style,{width:t==='meter'?extent:'100%',height:t==='meter'?'100%':extent,background:n.color||'var(--ws-accent)'});
+           bars.append(bar);
+         }
+         bars.setAttribute('role','img');bars.setAttribute('aria-label',values.join(', '));el.append(bars);
+       }else{
+         const k=n.key,label=str(ev(n.label));
+         el=E('label');el.append(E('span',label));
+         const input=E(t==='choice'?'select':'input');
+         input.setAttribute('aria-label',label);
+         if(t==='choice')for(const option of n.choices)input.append(new Option(option,option));
+         else input.type=t==='check'?'checkbox':t==='number'?'number':'text';
+         if(t==='check')input.checked=!!state[k];else input.value=String(state[k]);
+         if(t==='input')input.maxLength=4000;
+         if(t==='number')input.step='any';
+         const commit=()=>{
+           try{
+            const v=t==='check'?(typeof b.init[k]==='boolean'?input.checked:+input.checked):t==='number'?num(input.value):input.value;
+            save(value({...read(),[k]:v}));
+           }catch(e){fail(e)}
+         };
+         if(t==='input'||t==='number'){
+           input.oninput=()=>{typing=true;try{commit()}finally{typing=false}};
+           input.onblur=()=>setTimeout(()=>{if(root.isConnected&&!root.contains(document.activeElement))redraw()},180);
+           input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur();redraw()}};
+         }else input.onchange=commit;
+         if(t!=='check')Object.assign(input.style,{width:'100%',display:'block'});
+         el.append(input);
+       }
+       el.style.minWidth='0';el.style.maxWidth='100%';el.style.margin='4px 0';
+       if(n.color)el.style.color=n.color;
+       if(n.size)el.style.fontSize=n.size+'px';
+       if(n.background){el.style.background=n.background;el.style.padding='8px';el.style.borderRadius='8px'}
+       parent.append(el);
+      }
+     }
+     display(frame,b.view);root.replaceChildren(frame);
+    }catch(e){fail(e)}
+    finally{rendering=false}
+   };
+   return redraw;
+ }
+ const example={title:'Scorekeeper',ask:'Build a two-player scoreboard. Let me rename the teams, track rounds, see who leads, and undo a round.',
+  tool:{place:'home',title:'Scorekeeper',blocks:[{type:'program',key:'game',init:{left:'Blue',right:'Gold',rounds:[],editing:false},view:[
+   {type:'check',key:'editing',label:'Rename teams'},
+   {type:'group',show:'$editing',view:[{type:'input',label:'Team A',key:'left'},{type:'input',label:'Team B',key:'right'}]},
+   {type:'heading',size:23,text:['cat','$left','  ',['len',['filter','$rounds',['=','$item',1]]],'  ·  ',['len',['filter','$rounds',['=','$item',-1]]],'  ','$right']},
+   {type:'text',text:['if',['=',['sum','$rounds'],0],'Tie',['cat',['if',['>',['sum','$rounds'],0],'$left','$right'],' leads']]},
+   {type:'row',view:[{type:'button',label:['cat','+1 ','$left'],set:{rounds:['append','$rounds',1]}},{type:'button',label:['cat','+1 ','$right'],set:{rounds:['append','$rounds',-1]}}]},
+   {type:'button',label:'Undo round',show:['len','$rounds'],set:{rounds:['slice','$rounds',0,-1]}},
+   {type:'each',items:['slice','$rounds',-5,400],view:[{type:'text',text:['cat','• ',['if',['=','$item',1],'$left','$right']]}]}
+  ]}]}};
+ const instructions=[
+  'For NEW functionality that needs multiple steps, records, history, screens or string logic, prefer a program block inside blocks. Do not simulate existing native actions with a program. Example {"title":"Tracker","place":"home","blocks":[{"type":"program","key":"app","init":{"entry":"","names":[]},"view":[{"type":"input","label":"Name","key":"entry"},{"type":"button","label":"Add","set":{"names":["append","$names","$entry"],"entry":""}},{"type":"each","items":"$names","view":[{"type":"text","text":"$item"},{"type":"button","label":"Remove","set":{"names":["remove","$names","$index"]}}]}]}]}.',
+  'Each program has isolated persistent init fields (numbers, booleans, text, arrays, records). Declare every variable. Identifiers start with a letter, letters/digits/_ up to 32, except index/item/step. view is a list of {type,...} nodes. Every node allows show:expr, size:10..52, color/background:#RRGGBB. text/heading need text:expr. input,number,check,choice need label:expr and key bound to string, number, boolean, string respectively. choice also needs choices:string[]. group or row takes view. each takes items:expr and view using $item,$index. meter needs label,value,max. bars needs label,values (numeric list).',
+  'button needs label:expr and set:{key:expr,...} (simultaneous update) OR steps:[{key:expr,...},...] (sequential). Optional disabled:expr, repeat:expr up to 512 and until:expr checked before each iteration, $step starts at 0. Use a page variable and groups with show to navigate. No native calls in programs. Programs run locally.',
+  'Program expressions ONLY use "$key" for variables or available numeric metrics, other strings are literal. Numbers, booleans and record objects are expressions. Arrays mean prefix operations with argument counts '+JSON.stringify(arity)+'. -1 means variadic. cat concatenates text, list constructs arrays, get(record,field), at(list,index), put(record,field,value), append(list,value), remove(list,index), replace(list,index,value), slice(list,start,end), filter/map(list,expr) with $item and $index, range(n), now in ms. Keep field types stable. Use ["list"] to reset an array. Max 400 stored rows, use slice for long views.'
+ ].join('\n');
+ return {validate,bind,restore,example,instructions};
+})();
+/* end mini-programs */
 function validate(t){
   fields(t,'place title blocks options accent columns ui');
   if(t.ui!==undefined){
@@ -85,6 +355,10 @@ function validate(t){
     for(let i=1;i<e.length;i++)expr(e[i],depth+1);
   }
   for(const b of t.blocks){
+    if(b.type==='program'){
+      check(!keys.has(b.key)&&!refs.has(b.key),'Choose a unique program key.');
+      Mini.validate(b);keys.add(b.key);continue;
+    }
     const extras={
       text:'text',heading:'text',value:'label unit expr',meter:'label expr max',
       number:'label key start',stepper:'label key start step',slider:'label key start min max step',
@@ -149,6 +423,7 @@ function clean(b,x){
 }
 function stateOf(tool,data){
   const v={};
+  for(const b of tool.blocks)if(b.type==='program')v[b.key]=Mini.restore(b,data?.[b.key]);
   for(const b of tool.blocks)if(inputs.includes(b.type))v[b.key]=clean(b,data?.[b.key]);
   return v;
 }
@@ -240,6 +515,11 @@ function card(item,preview=false){
   for(const b of t.blocks){
     const row=E('div',null,'ws-field ws-'+b.type+(b.wide?' ws-wide':'')),k=b.key;
     grid.append(row);
+    if(b.type==='program'){
+      row.classList.add('ws-wide');
+      updates.push(Mini.bind(row,b,()=>state[k],()=>cfg.read(),value=>save({[k]:value})));
+      continue;
+    }
     if(b.when!==undefined)updates.push(v=>row.hidden=!calc(b.when,v));
     const label=E('span',b.label);
     if(b.label)updates.push(v=>label.textContent=sub(b.label,v));
@@ -437,6 +717,7 @@ function instructions(){
     'button: label and either action + args object with all required literal arguments (numeric args can be expressions) OR set object mapping local numeric input keys to expressions. State updates are simultaneous. Keys unique, begin lowercase a-z, then letters/digits/underscore, <=32 chars, distinct from metrics. button cannot execute anything except the declared actions or set.',
     'records: label, source (family, birthdays, ideas, all=open tasks, late, today, free, done), optional find (substring), limit (1–30). Shows a live local list with links. mutation: label, changes array from A, for a reusable button that previews real edits. In a mutation you can replace a field value with {"input":"key"} bound to a note (string), number, stepper, slider or check (boolean). Example: '+JSON.stringify(cfg.edits.example.tool),
     'An expr is a number, a numeric variable name string, or prefix JSON array, e.g. ["*",["+",1,"price"],2]. Binary operators + - * / % > < >= <= = != min max and or. Unary abs round ceil floor not. Ternary ["if", condition, then, else]. Never infix or object notation. Labels must be brief. Provide working behavior, no filler. Use same language as request.',
+    Mini.instructions,
     'Example for this app: '+JSON.stringify(cfg.examples[0]?.tool)
   ].join('\n');
 }
@@ -493,6 +774,24 @@ function receive({detail:d}){
   if(available.some(m=>m.slug===last))$('model').value=last;
   $('status').textContent=[d.message,d.stage,d.reason].filter(Boolean).join(' · ');
   controls();
+  const exceeded=String(d.reason||'').includes('subscription_sharing_usage_limit_exceeded');
+  if(exceeded){
+    $('account-box').open=true;
+    $('credits').open=true;
+    $('retry').hidden=d.type!=='extend'||!online;
+    $('status').textContent='ChatGPT reached a plan or app limit. Check the app limit and credit settings, then retry. No changes applied.';
+    $('credits').scrollIntoView({block:'start'});
+    return;
+  }
+  if(d.type==='usage'&&!d.message&&$('credits').open){
+    $('account-box').open=true;
+    $('status').textContent='After checking your settings, return here and retry when ready.';
+    return;
+  }
+  if(d.type!=='usage'){
+    $('retry').hidden=true;
+    $('credits').open=false;
+  }
   if(d.message){$('account-box').open=true;return}
   if(d.type==='extend'){
     try{
@@ -681,6 +980,24 @@ function makeDialog(){
   $('logout').onclick=()=>command('signOut');
   $('reload').onclick=()=>command('textModels');
   $('usage').onclick=()=>command('usage');
+  // ChatGPT controls eligibility and credit spending. No account switching,
+  // silent resubmission, credit purchases or billing overrides in this app.
+  const limits=E('details',null,'ws-credit-help');
+  limits.id='ws-credits';
+  limits.append(E('summary','Use credits after plan limits'),
+    E('p','In ChatGPT Settings → Usage, allow apps to use credits. Under App limits → Manage limits, set '+cfg.name+' to 100% and save. A lower app limit blocks credits.'),
+    E('p','This option affects all eligible apps at 100%. Check your credit balance and automatic purchases first. Extra requests can use paid credits. If the switch is missing, your account may be ineligible.'),
+    B('Open ChatGPT Usage',()=>{if(!pending)command('usage')},'ws-primary'));
+  const again=B('Retry my request',()=>{
+    if(pending)return;
+    if(!$('ask').value.trim()){$('ask').focus();return}
+    if(!$('model').value){command('textModels');return}
+    $('send').click();
+  });
+  again.id='ws-retry';again.hidden=true;
+  limits.append(again);
+  $('account-box').append(limits);
+
   $('cancel').onclick=()=>command('cancel');
   $('send').onclick=safe(()=>{
     const request=$('ask').value.trim();
@@ -738,6 +1055,7 @@ function setup(config){
   family=cfg.name==='Ancestral';loom=cfg.name==='Optimal';
   document.body.classList.add(family?'ws-family':'ws-loom');
   styleConfig();
+  cfg.examples.push(Mini.example);
   cfg.examples.push({title:'Orchard',ask:'Rename Home to Orchard and give the connected agent a two-line label.',
     tool:{title:'Orchard',place:'home',blocks:[],ui:[{target:'navHome',title:'Orchard'},{target:'agent',when:'connected',title:'Family guide',subtitle:'Talk to us',size:17,subtitleSize:11}]}});
   window.addEventListener('plan-result',({detail:d})=>{
