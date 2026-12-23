@@ -1,0 +1,214 @@
+package org.rootenterprise.ancestral;
+
+import android.app.Activity;
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.ContactsContract;
+import android.provider.Telephony;
+import android.telephony.PhoneNumberUtils;
+import android.telephony.SmsManager;
+import org.json.JSONArray;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
+
+public final class MainActivity extends Activity {
+    private WebView web;
+    private SharedPreferences prefs;
+    private String pendingBackup;
+    private static final String HOME = "file:///android_asset/index.html";
+    private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, SMS_PERMISSION = 15, MAX = 2_000_000;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("homestead", MODE_PRIVATE);
+        if (state != null) pendingBackup = state.getString("pendingBackup");
+        getWindow().setStatusBarColor(Color.rgb(54,69,49));
+        getWindow().setNavigationBarColor(Color.rgb(54,69,49));
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(243,220,162));
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowFileAccessFromFileURLs(false);
+        web.getSettings().setAllowUniversalAccessFromFileURLs(false);
+        web.getSettings().setBlockNetworkLoads(true);
+        web.addJavascriptInterface(new LocalStore(), "AncestralNative");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                return !HOME.equals(req.getUrl().toString());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return !HOME.equals(url); }
+        });
+        setContentView(web);
+        web.loadUrl(HOME);
+    }
+
+    private final class LocalStore {
+        @JavascriptInterface public String smsAccess() {
+            JSONObject result = new JSONObject();
+            try {
+                result.put("read", checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED);
+                result.put("send", checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED);
+            } catch (Exception ignored) {}
+            return result.toString();
+        }
+        @JavascriptInterface public void requestSms() {
+            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS}, SMS_PERMISSION));
+        }
+        @JavascriptInterface public String thread(String phone) {
+            JSONArray messages = new JSONArray();
+            if (phone == null || phone.trim().isEmpty() || checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return "[]";
+            String[] projection = {"_id","address","body","date","type"};
+            try (Cursor c = getContentResolver().query(Telephony.Sms.CONTENT_URI, projection, "type IN (1,2,4,5,6)", null, "date DESC")) {
+                if (c != null) while (c.moveToNext() && messages.length() < 250) {
+                    String addr=c.getString(1);
+                    if (addr != null && PhoneNumberUtils.compare(phone,addr)) {
+                        JSONObject m=new JSONObject();
+                        m.put("id",c.getString(0));m.put("body",c.getString(2));m.put("time",c.getLong(3));m.put("type",c.getInt(4));
+                        messages.put(m);
+                    }
+                }
+            } catch(Exception ignored) {}
+            return messages.toString();
+        }
+        @JavascriptInterface public String sendSms(String phone, String body) {
+            if (phone==null || phone.isEmpty() || body==null || body.trim().isEmpty() || body.length()>6000) return "Invalid SMS";
+            if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return "Android has not granted SMS sending";
+            try {
+                SmsManager manager=SmsManager.getDefault();
+                java.util.ArrayList<String> parts=manager.divideMessage(body);
+                if (parts.size()==1) manager.sendTextMessage(phone,null,body,null,null);
+                else manager.sendMultipartTextMessage(phone,null,parts,null,null);
+                return "Submitted to Android";
+            } catch(Exception e) { return "Unable to send; check SIM and SMS access"; }
+        }
+        @JavascriptInterface public void openSms(String phone, String body) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone==null ? "" : phone, null));
+                i.putExtra("sms_body", body==null ? "" : body);
+                try { startActivity(i); } catch(Exception e) { toast("No SMS app available"); }
+            });
+        }
+        @JavascriptInterface public void openWebsite() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://thedynamiclinker.com/"))); }
+                catch(Exception e) { toast("No web browser available"); }
+            });
+        }
+        @JavascriptInterface public void openGithub(String url) {
+            if (url == null || !url.matches("https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) return;
+            Uri target = Uri.parse(url);
+            if (!"https".equals(target.getScheme()) || !"github.com".equals(target.getHost())) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW,target)); }
+                catch(Exception e) { toast("No web browser available"); }
+            });
+        }
+        @JavascriptInterface public void pickContact() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
+                try { startActivityForResult(i, CONTACT); } catch(Exception e) { toast("No contacts app available"); }
+            });
+        }
+        @JavascriptInterface public String load() { return prefs.getString("state", ""); }
+        @JavascriptInterface public boolean save(String json) {
+            if (json == null || json.length() > MAX) return false;
+            try { new JSONObject(json); return prefs.edit().putString("state",json).commit(); }
+            catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public void exportBackup(String json) {
+            if (json == null || json.length() > MAX) return;
+            runOnUiThread(() -> {
+                pendingBackup = json;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, "ancestral-backup.json");
+                try { startActivityForResult(i, EXPORT); } catch (Exception e) { toast("Could not open the file picker"); }
+            });
+        }
+        @JavascriptInterface public void importBackup() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try { startActivityForResult(i, IMPORT); } catch (Exception e) { toast("Could not open the file picker"); }
+            });
+        }
+    }
+
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (pendingBackup != null) out.putString("pendingBackup", pendingBackup);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result != RESULT_OK || data == null || data.getData() == null) {
+            if (request == EXPORT) pendingBackup = null;
+            return;
+        }
+        try {
+            if (request == CONTACT) {
+                try (Cursor c = getContentResolver().query(data.getData(), new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null)) {
+                    if(c!=null && c.moveToFirst()) {
+                        JSONObject contact=new JSONObject(); contact.put("name",c.getString(0)); contact.put("phone",c.getString(1));
+                        web.evaluateJavascript("window.receiveContact("+JSONObject.quote(contact.toString())+")",null);
+                    }
+                }
+            } else if (request == EXPORT && pendingBackup != null) {
+                try (OutputStream sink = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    if (sink == null) throw new Exception();
+                    sink.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
+                }
+                pendingBackup = null;
+                toast("Backup saved");
+            } else if (request == IMPORT) {
+                try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    if (in == null) throw new Exception();
+                    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                    byte[] b = new byte[8192];
+                    int n;
+                    while ((n = in.read(b)) != -1) {
+                        if (bytes.size()+n > MAX) throw new Exception();
+                        bytes.write(b,0,n);
+                    }
+                    String json = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+                    web.evaluateJavascript("window.receiveBackup(" + JSONObject.quote(json) + ")", null);
+                }
+            }
+        } catch (Exception e) { toast("Could not read or write that backup"); }
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request==SMS_PERMISSION) web.evaluateJavascript("window.smsChanged && window.smsChanged()",null);
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if(web!=null) web.evaluateJavascript("window.smsChanged && window.smsChanged()",null);
+    }
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("typeof window.handleBack==='function' && window.handleBack()", result -> {
+            if (!"true".equals(result)) super.onBackPressed();
+        });
+    }
+}

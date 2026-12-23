@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Ancestral</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header id="header"><button id="brand" class="brand" data-act="home"><span class="brand-mark"><img src="art/seed.png" alt=""></span><span>ANCESTRAL<small>THE FAMILY HOMESTEAD</small></span></button><button id="profile" data-act="profile" aria-label="Edit your profile"></button></header>
+<main id="main" tabindex="-1"></main>
+<nav id="nav" aria-label="Main navigation">
+<button data-tab="home"><img src="art/home.png" alt=""><span>Home</span></button>
+<button data-tab="ideas"><img src="art/seed.png" alt=""><span>Ideas</span></button>
+<button data-tab="family"><img src="art/kin.png" alt=""><span>Family</span></button>
+<button data-tab="messages"><img src="art/message.png" alt=""><span>Messages</span></button>
+<button data-tab="about"><img src="art/book.png" alt=""><span>About</span></button>
+</nav>
+<dialog id="modal" aria-labelledby="modal-title"><div class="dialog-inner" id="modal-content"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="backup-file" type="file" accept=".json,application/json" hidden>
+<script src="app.js"></script>
+</body></html>

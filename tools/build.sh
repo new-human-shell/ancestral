@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+platform=${ANDROID_JAR:-$sdk/platforms/android-35/android.jar}
+tools=${ANDROID_BUILD_TOOLS:-$sdk/build-tools/35.0.0}
+key=${ANCESTRAL_KEYSTORE:-$PWD/.preview-signing.jks}
+alias=${ANCESTRAL_KEY_ALIAS:-ancestral-preview}
+if [[ ! -f $platform || ! -x $tools/aapt2 ]]; then echo 'Install Android SDK platform 35 and build-tools 35.0.0, or set ANDROID_JAR and ANDROID_BUILD_TOOLS.' >&2; exit 1; fi
+mkdir -p build/classes build/dex
+rm -rf build/classes build/dex; mkdir -p build/classes build/dex
+"$tools/aapt2" compile --dir app/src/main/res -o build/resources.zip
+"$tools/aapt2" link -o build/base.apk -I "$platform" --manifest app/src/main/AndroidManifest.xml -A app/src/main/assets build/resources.zip
+if command -v javac >/dev/null; then compiler=(javac); else compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
+"${compiler[@]}" -source 8 -target 8 -bootclasspath "$platform" -classpath "$platform:$tools/core-lambda-stubs.jar" -d build/classes $(find app/src/main/java -name '*.java')
+"$tools/d8" --lib "$platform" --min-api 23 --output build/dex $(find build/classes -name '*.class')
+( cd build/dex; zip -q -u ../base.apk classes.dex )
+"$tools/zipalign" -f -p 4 build/base.apk build/ancestral-unsigned.apk
+if [[ ${UNSIGNED_ONLY:-0} = 1 ]]; then exit 0; fi
+if [[ -z ${ANCESTRAL_KEY_PASSWORD:-} ]]; then echo 'Set ANCESTRAL_KEY_PASSWORD to the project signing password.' >&2; exit 1; fi
+if [[ ! -f $key ]]; then
+ keytool -genkeypair -alias "$alias" -keystore "$key" -storepass "$ANCESTRAL_KEY_PASSWORD" -keypass "$ANCESTRAL_KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Ancestral Preview,O=Ancestral" -storetype PKCS12
+fi
+"$tools/apksigner" sign --ks "$key" --ks-key-alias "$alias" --ks-pass env:ANCESTRAL_KEY_PASSWORD --key-pass env:ANCESTRAL_KEY_PASSWORD --out build/Ancestral.apk build/ancestral-unsigned.apk
+"$tools/apksigner" verify --verbose build/Ancestral.apk

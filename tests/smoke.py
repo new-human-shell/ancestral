@@ -1,0 +1,114 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+url=(Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri()
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
+    page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+    page.goto(url)
+    page.locator('h1').wait_for()
+    assert 'Welcome home' in page.locator('h1').inner_text()
+    page.screenshot(path='/tmp/ancestral-home.png')
+    page.locator('[data-tab=family]').first.click()
+    page.locator('[data-act=add-person]').first.click()
+    page.locator('[name=name]').fill('Aunt Caroline')
+    page.locator('[name=relation]').select_option('Aunt');page.locator('[name=phone]').fill('+15550101010')
+    page.locator('[name=likes]').fill('gardening, old photos');page.locator('[name=knows]').fill('local history')
+    page.locator('[name=skills]').fill('photography, writing')
+    page.locator('.avatar-option').nth(6).click()
+    page.locator('#editor button[type=submit]').click()
+    assert page.locator('h1').inner_text()=='Aunt Caroline'
+    assert 'local history' in page.locator('main').inner_text()
+    assert page.locator('.heart-panel .heart-count').inner_text()=='3/8'
+    page.locator('[data-act=invite-person]').click()
+    assert 'Not implemented yet' in page.locator('#editor').inner_text()
+    page.locator('#editor button[type=submit]').click()
+    page.locator('[data-act=add-private-note]').first.click()
+    page.locator('[name=kind]').select_option('Idea to explore')
+    page.locator('[name=body]').fill('Turn family photographs into a shared archive.')
+    page.locator('#editor button[type=submit]').click()
+    assert page.locator('.heart-panel .heart-count').inner_text()=='4/8'
+    assert 'Turn family photographs' in page.locator('.notebook-entry').inner_text()
+    page.locator('[data-act=heart-roadmap]').click()
+    assert 'Coming later' in page.locator('#editor').inner_text()
+    page.locator('#editor button[type=submit]').click()
+    page.screenshot(path='/tmp/ancestral-family.png')
+    page.locator('[data-act=add-project-with]').first.click()
+    page.locator('[name=title]').fill('Family archive')
+    page.locator('[name=description]').fill('Digitize and preserve family photographs')
+    page.locator('[name=target]').fill('$2,000')
+    assert page.locator('[name=members]:checked').count()==2
+    page.locator('#editor button[type=submit]').click()
+    assert page.locator('h1').inner_text()=='Family archive'
+    page.locator('[data-act=add-task]').first.click()
+    page.locator('[name=title]').fill('Gather photographs')
+    page.locator('[name=assignee]').select_option(label='Aunt Caroline')
+    page.locator('#editor button[type=submit]').click()
+    page.locator('[data-task]').check()
+    assert page.locator('[data-task]').is_checked()
+    page.locator('[data-act=add-github]').click()
+    page.locator('[name=url]').fill('https://github.com/octocat/Hello-World')
+    page.locator('[name=label]').fill('Family archive source')
+    page.locator('#editor button[type=submit]').click()
+    assert 'Family archive source' in page.locator('.resource-list').inner_text()
+    page.locator('[data-act=integration-roadmap]').click()
+    assert 'Not implemented yet' in page.locator('#editor').inner_text()
+    page.locator('#editor button[type=submit]').click()
+    page.locator('.resource-panel').scroll_into_view_if_needed()
+    page.screenshot(path='/tmp/ancestral-project.png')
+    page.locator('nav [data-tab=messages]').click()
+    page.locator('[data-act=open-chat]').click()
+    page.locator('#sms-body').fill('Could we build a family archive?')
+    page.screenshot(path='/tmp/ancestral-chat.png')
+    page.reload()
+    page.locator('nav [data-tab=messages]').click();page.locator('[data-act=open-chat]').click()
+    assert page.locator('#sms-body').input_value()=='Could we build a family archive?'
+    page.locator('nav [data-tab=ideas]').click();page.locator('[data-act=open-project]').click()
+    assert page.locator('[data-task]').is_checked()
+    page.locator('nav [data-tab=about]').click()
+    page.locator('[data-act=revenue-settings]').click()
+    page.locator('[name=revenueGoal]').fill('10000')
+    page.locator('#editor button[type=submit]').click()
+    assert '$10,000' in page.locator('.settings-line').inner_text()
+    page.locator('nav [data-tab=family]').click()
+    for name in ['Spouse A','Spouse B']:
+        page.locator('[data-act=add-person]').first.click()
+        page.locator('[name=name]').fill(name)
+        page.locator('[name=relation]').select_option('Spouse')
+        page.locator('#editor button[type=submit]').click()
+        assert page.locator('.heart-panel .heart-count').inner_text()=='0/8'
+        page.locator('[data-act=all-family]').click()
+    assert page.locator('.click-card').filter(has_text='Spouse').count()==2
+    page.reload()
+    page.locator('nav [data-tab=family]').click()
+    page.locator('[data-act=open-person]').filter(has_text='Aunt Caroline').click()
+    assert 'Turn family photographs' in page.locator('.notebook-entry').inner_text()
+    assert page.locator('.heart-panel .heart-count').inner_text()=='5/8'
+    for i in range(4):
+        page.locator('[data-act=add-private-note]').first.click()
+        page.locator('[name=body]').fill('A note number '+str(i))
+        page.locator('#editor button[type=submit]').click()
+    assert page.locator('.heart-panel .heart-count').inner_text()=='8/8'
+    assert page.locator('.notebook-entry').count()==5
+    page.locator('[data-act=edit-private-note]').first.click()
+    page.locator('[name=body]').fill('Something worth remembering')
+    page.locator('#editor button[type=submit]').click()
+    assert 'Something worth remembering' in page.locator('.notebook-entry').first.inner_text()
+    page.locator('nav [data-tab=about]').click()
+    page.screenshot(path='/tmp/ancestral-about.png')
+    state=page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1"))')
+    assert state['members'][0]['avatar']==6
+    assert state['projects'][0]['tasks'][0]['done']
+    assert len(state['projects'][0]['resources'])==1
+    assert state['settings']['revenueGoal']==10000
+    assert sum(m['relation']=='Spouse' for m in state['members'])==2
+    assert len(state['members'][0]['privateNotes'])==5
+    page.evaluate('window.receiveBackup(JSON.stringify({version: 1,profile:{name:"Restored",avatar:1},members:[],projects:[]}))')
+    page.locator('#editor button[type=submit]').click()
+    assert 'Restored' in page.locator('h1').inner_text()
+    assert page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1")).settings.revenueGoal')==1000
+    if errors: raise AssertionError(errors)
+    browser.close()
+    print('PASS: family profiles, multiple spouses, live hearts, cap and extra notes, invite stub, project groups/tasks, GitHub references, revenue setting, reloads, old backup restore, no browser errors')
