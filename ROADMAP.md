@@ -1,6 +1,8 @@
 # Ancestral: the next seasons
 
-## 0.2.0 — local-only
+## 0.3.0 — local-only
+
+The character creator provides individual appearance customization with face, hair, hats, glasses, shirts, bottoms, shoes, colors and visual presets. Full-body and portrait renders derive from the same locally stored appearance; legacy presets remain compatible.
 
 The first row is live. Keep a private notebook about interests, knowledge, capabilities, and what you might enjoy building together. Each relationship is ordinary data; any number of contacts may have the same relationship type, including Spouse. The discovery hearts count notebook activity and associated ideas, not affection or personal worth.
 

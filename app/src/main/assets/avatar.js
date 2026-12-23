@@ -1,0 +1,240 @@
+/* Original, composable 48×64 pixel characters. No game assets or game sprites.
+   Every silhouette is drawn on an integer pixel grid with a small shaded palette. */
+'use strict';
+window.AvatarMaker=(()=>{
+const W=48,H=64;
+const skin=[
+ ['Porcelain','#f7d4bf'],['Fair peach','#f3c5a6'],['Ivory','#eec69a'],['Warm fair','#efbd84'],
+ ['Rose beige','#e4b092'],['Golden beige','#dca874'],['Sand','#d7ad88'],['Olive','#c49e72'],
+ ['Warm tan','#cf9667'],['Honey','#bf8c5b'],['Copper','#b97950'],['Bronze','#a97049'],
+ ['Caramel','#b77c57'],['Amber brown','#a46a4d'],['Umber','#8c5138'],['Deep bronze','#80513d'],
+ ['Chestnut','#714835'],['Mahogany','#603e35'],['Espresso','#4e362e'],['Deep cool','#46343a']
+];
+const hairColors=[
+ ['Ink','#25252f'],['Soft black','#34313e'],['Dark brown','#49352d'],['Chestnut','#694033'],
+ ['Chocolate','#85543b'],['Auburn','#964b38'],['Copper','#bd6f3e'],['Straw','#d6a451'],
+ ['Honey blonde','#e6c77e'],['Ash blonde','#b9ab8c'],['Silver','#b6b9b8'],['White','#e7e2d5'],
+ ['Rose','#bc657b'],['Plum','#856a9f'],['Sea green','#477e75'],['Blue','#557ba2']
+];
+const eyeColors=[['Dark brown','#543d32'],['Brown','#89613e'],['Hazel','#8c7b44'],['Green','#54866a'],['Blue','#4c82ac'],['Gray','#798e99'],['Violet','#817096'],['Black','#333039']];
+const fabric=[
+ ['Cream','#e9d5a7'],['White','#ece7dc'],['Charcoal','#434452'],['Denim','#536e9b'],['Sky','#75a9b2'],
+ ['Teal','#477e75'],['Forest','#496d4a'],['Moss','#7a9456'],['Olive','#92945d'],['Mustard','#d3aa52'],
+ ['Ochre','#af8054'],['Clay','#b76a4f'],['Brick','#af4d45'],['Rose','#bc7187'],['Lavender','#927ba9'],
+ ['Plum','#695578'],['Navy','#344d76'],['Chocolate','#69483c'],['Stone','#98938a'],['Black','#2b2c35']
+];
+const backgrounds=[['Orchard','#a9c790'],['Peach','#ebbe88'],['Pond','#abcecd'],['Parchment','#d8bea5'],['Wheat','#ded399'],['Lavender','#c0b3d2'],['Meadow','#bcce9a'],['Clay','#d4b895']];
+const styles={
+ hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut'],
+ glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle'],
+ facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns'],
+ detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark'],
+ hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor'],
+ shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan'],
+ pants:['Jeans','Chinos','Shorts','Skirt','Work trousers','Wide-leg','Dress trousers','Long skirt'],
+ shoes:['Boots','Sneakers','Loafers','Sandals','Hiking boots','Bare feet']
+};
+const colors={skin,hairColor:hairColors,eyes:eyeColors,shirtColor:fabric,pantsColor:fabric,hatColor:fabric,glassesColor:fabric,shoeColor:fabric,background:backgrounds};
+const paletteFor=(key)=>colors[key];
+const rawSkin=['#efbd84','#b97950','#eec69a','#8c5138','#cf9667','#f3c5a6','#b77c57','#d7ad88'];
+const rawHair=['#694033','#49352d','#d6a451','#25252f','#964b38','#85543b','#34313e','#b9ab8c'];
+const rawShirt=['#477e75','#927ba9','#b76a4f','#536e9b','#7a9456','#af8054','#bc7187','#477e75'];
+function preset(id=0){
+ let i=(Number.isInteger(id)&&id>=0&&id<16?id:0),n=i%8;
+ const straw=[0,3,6,9,12,15].includes(i);
+ return {skin:rawSkin[n],hairColor:rawHair[n],hair:i%4===1?8:i%4===2?3:1,eyes:'#543d32',glasses:i>=8?2:0,glassesColor:'#434452',facial:0,detail:0,hat:straw?1:0,hatColor:'#d3aa52',shirt:straw?4:0,shirtColor:rawShirt[n],pants:0,pantsColor:'#536e9b',shoes:0,shoeColor:'#69483c',background:backgrounds[n][1]};
+}
+const validHex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+function normalize(raw,legacy=0){
+ const v=preset(legacy);
+ if(raw&&typeof raw==='object'){
+  for(const [k,options] of Object.entries(styles))if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<options.length)v[k]=raw[k];
+  for(const k of Object.keys(colors))if(validHex(raw[k]))v[k]=raw[k].toLowerCase();
+ } return v;
+}
+function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);let hex='#';for(const shift of [16,8,0])hex+=Math.round(((x>>shift)&255)*(1-t)+((y>>shift)&255)*t).toString(16).padStart(2,'0');return hex}
+function pal(base){return {o:mix(base,'#261e27',.69),d:mix(base,'#3b2737',.33),m:base,l:mix(base,'#fff1cb',.29),h:mix(base,'#fff5db',.53)}}
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+function renderer(c){
+ const d=c.getContext('2d');d.imageSmoothingEnabled=false;
+ const pix=(x,y,color)=>{d.fillStyle=color;d.fillRect(x,y,1,1)};
+ const rect=(x,y,w,h,color)=>{if(w<=0||h<=0)return;d.fillStyle=color;d.fillRect(x,y,w,h)};
+ function maskPoly(points){
+  const m=new Uint8Array(W*H);let minX=Math.max(0,Math.floor(Math.min(...points.map(p=>p[0])))),maxX=Math.min(W-1,Math.ceil(Math.max(...points.map(p=>p[0])))),minY=Math.max(0,Math.floor(Math.min(...points.map(p=>p[1])))),maxY=Math.min(H-1,Math.ceil(Math.max(...points.map(p=>p[1]))));
+  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+   let inside=false,X=x+.5,Y=y+.5;
+   for(let i=0,j=points.length-1;i<points.length;j=i++){
+    const [xi,yi]=points[i],[xj,yj]=points[j];
+    if(((yi>Y)!==(yj>Y))&&(X<(xj-xi)*(Y-yi)/(yj-yi)+xi))inside=!inside;
+   }if(inside)m[y*W+x]=1;
+  }return m;
+ }
+ function union(polys){const m=new Uint8Array(W*H);for(const p of polys){const q=maskPoly(p);for(let k=0;k<q.length;k++)m[k]|=q[k]}return m}
+ function paint(m,p,tone){
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y*W+x]){
+   const edge=x===0||y===0||x===W-1||y===H-1||!m[y*W+x-1]||!m[y*W+x+1]||!m[(y-1)*W+x]||!m[(y+1)*W+x];
+   pix(x,y,edge?p.o:(tone?tone(x,y,p):p.m));
+  }
+ }
+ function shape(points,p,tone){paint(maskPoly(points),p,tone)}
+ function flat(points,color){const m=maskPoly(points);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y*W+x])pix(x,y,color)}
+ return {d,rect,pix,maskPoly,union,paint,shape,flat};
+}
+const P=(...nums)=>Array.from({length:nums.length/2},(_,i)=>[nums[i*2],nums[i*2+1]]);
+const scalp=P(13,16,12,12,15,7,20,5,28,5,34,9,36,15,35,24,13,24);
+const backHair={
+ 6:[P(10,14,9,10,12,7,14,4,19,3,23,2,27,3,32,3,36,7,39,13,39,23,36,30,12,30,9,24)],
+ 7:[P(11,14,13,9,19,5,29,5,35,10,37,16,37,34,31,37,15,37,11,32)],
+ 8:[P(11,14,14,8,20,5,28,5,34,9,37,16,37,42,34,45,14,45,10,42)],
+ 9:[P(12,10,16,6,22,4,30,6,36,10,39,17,37,25,40,31,39,38,37,43,30,45,16,45,8,41,10,35,8,29,11,23,9,17)],
+ 10:[P(32,12,39,11,42,16,41,24,38,31,33,37,30,32,34,25,35,18)],
+ 11:[P(20,7,17,4,19,0,24,0,29,2,30,6,26,10)],
+ 12:[P(11,17,17,19,15,31,13,39,10,43,7,40,10,34),P(32,18,36,17,38,28,37,36,40,41,36,44,33,38)],
+ 13:[P(12,12,16,7,23,5,31,7,37,13,38,38,35,45,32,44,30,39,17,43,13,43,10,39)],
+ 14:[P(12,12,9,9,5,12,4,20,7,27,8,32,12,35,16,29,13,22),P(35,11,40,9,44,13,44,22,41,28,40,34,35,35,32,27,35,22)]
+};
+const foreHair={
+ 1:[P(12,15,13,10,17,7,23,5,30,6,35,10,37,16,35,25,32,23,32,15,29,13,24,17,20,18,21,14,16,18,16,24,12,25)],
+ 2:[P(12,15,13,10,19,7,29,7,35,11,36,16,34,22,31,16,17,15,14,21,12,23)],
+ 3:[P(12,16,13,9,18,6,24,5,30,6,35,10,37,15,36,24,33,23,33,17,28,14,26,10,22,16,15,20,14,25,12,25)],
+ 4:[P(12,14,12,9,15,10,16,4,20,7,23,2,27,7,31,3,32,8,37,7,35,12,38,15,35,23,32,17,29,13,24,16,20,14,15,20,13,24)],
+ 5:[P(12,16,10,12,12,9,13,6,17,7,19,3,23,5,26,3,30,5,34,5,36,9,38,12,37,17,34,23,31,19,30,15,27,17,23,15,20,18,16,17,15,25,12,24)],
+ 6:[P(11,15,10,10,14,5,20,3,29,3,36,6,40,13,38,22,35,25,34,18,30,15,26,17,22,15,17,17,14,25,11,24)],
+ 7:[P(11,14,13,9,19,5,29,5,35,10,37,16,37,33,32,35,31,19,28,16,24,15,19,17,16,21,16,34,11,32)],
+ 8:[P(11,15,13,9,18,6,25,5,31,7,36,11,38,18,37,42,32,43,31,27,33,21,31,15,26,13,23,10,20,15,16,21,16,43,11,42)],
+ 9:[P(12,15,12,10,17,6,24,4,29,6,35,8,38,14,37,24,39,31,36,35,38,42,32,44,30,37,32,31,31,25,33,20,31,15,26,12,21,16,17,21,18,27,16,34,18,41,12,43,10,36,13,28,11,22)],
+ 10:[P(12,15,13,10,17,6,23,5,31,6,36,11,37,15,34,24,31,22,32,16,27,12,22,16,16,17,14,24,12,25)],
+ 11:[P(12,16,14,10,19,6,25,6,31,7,35,12,36,16,33,23,32,16,27,14,24,11,19,17,15,19,14,24,12,24)],
+ 12:[P(12,15,14,9,19,6,24,5,29,7,34,10,36,15,34,25,31,21,31,16,25,12,21,15,17,18,16,24,12,25),P(11,23,16,24,14,34,12,38,9,37),P(32,23,36,23,37,34,36,38,32,36)],
+ 13:[P(11,17,12,10,17,6,19,3,25,4,31,5,36,10,38,17,36,31,35,40,31,43,30,38,31,28,32,19,28,15,24,13,19,16,17,20,17,31,15,41,11,42,10,34)],
+ 14:[P(12,15,13,10,18,6,24,5,29,6,35,11,36,16,34,24,31,22,31,16,26,15,23,11,20,16,15,19,14,25,12,25)],
+ 15:[P(12,16,12,12,16,8,20,6,25,4,29,6,34,6,36,12,36,16,32,18,30,12,26,11,22,15,17,17,14,21,13,24)]
+};
+function renderSprite(a){
+ const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
+ const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
+ const outline='#4a3436',ink='#3e2f34',white='#fff0d5';
+ // Ground shadow, then shoes and legs. Each object has its own darker palette outline.
+ flat(P(9,60,16,58,32,58,39,60,37,63,11,63),'#8d866b');
+ const shoeTone=(x,y,p)=>y<59&&x<24?p.l:y>=61?p.d:p.m;
+ let leg1=P(15,46,24,46,23,60,15,60),leg2=P(24,46,33,46,33,60,25,60);
+ if(a.pants===5){leg1=P(13,45,24,45,24,59,12,59);leg2=P(24,45,35,45,36,59,24,59)}
+ if(a.pants===2){shape(P(16,51,23,51,22,59,16,59),s,(x,y,p)=>x<19?p.l:p.m);shape(P(25,51,32,51,32,59,26,59),s,(x,y,p)=>x<29?p.m:p.d);leg1=P(15,44,24,44,23,53,15,53);leg2=P(24,44,33,44,33,53,25,53)}
+ if(a.pants===3){shape(P(16,50,23,50,22,60,16,60),s);shape(P(25,50,32,50,32,60,26,60),s)}
+ const pantTone=(x,y,p)=>x===17||x===27?p.l:y>55||x>30?p.d:(x+y)%7===0?p.d:p.m;
+ if(a.pants===3||a.pants===7){shape(P(15,44,33,44,37,a.pants===7?58:54,11,a.pants===7?58:54),pants,(x,y,p)=>x%7===0?p.d:x%7===1?p.l:p.m)}
+ else {shape(leg1,pants,pantTone);shape(leg2,pants,pantTone)}
+ if(a.pants===0){rect(18,50,1,5,pants.l);rect(28,51,1,5,pants.l)}
+ if(a.pants===1||a.pants===6){rect(19,50,1,8,pants.d);rect(28,49,1,8,pants.d)}
+ if(a.pants===4){rect(14,49,5,3,pants.d);rect(29,49,5,3,pants.d);rect(15,49,3,1,pants.l);rect(30,49,3,1,pants.l)}
+ const footL=P(15,57,23,57,23,62,12,62,12,59),footR=P(25,57,33,57,36,59,36,62,25,62);
+ if(a.shoes===5){shape(footL,s);shape(footR,s)}
+ else {shape(footL,shoes,shoeTone);shape(footR,shoes,shoeTone);if(a.shoes===1){rect(13,60,9,1,'#e5d7bd');rect(26,60,9,1,'#e5d7bd');rect(17,58,4,1,'#e5d7bd');rect(27,58,4,1,'#e5d7bd')}else if(a.shoes===3){rect(14,59,7,2,s.m);rect(27,59,7,2,s.m);rect(16,58,2,3,shoes.d);rect(29,58,2,3,shoes.d)}else{rect(15,58,6,1,shoes.l);rect(27,58,6,1,shoes.l);if(a.shoes===4){rect(18,57,2,1,'#d2ad78');rect(28,57,2,1,'#d2ad78')}}}
+ // Arms with rolled hems and hands; torso contour and collars.
+ const armL=P(13,34,9,37,8,46,10,50,15,49,16,40),armR=P(35,34,39,37,40,46,38,50,33,49,32,40);
+ shape(armL,s,(x,y,p)=>x<12?p.l:y>=46?p.d:p.m);shape(armR,s,(x,y,p)=>x>36?p.d:p.m);
+ const long=[3,5,7,10,11].includes(a.shirt);
+ const sleeveL=P(13,33,10,35,8,39,9,long?46:41,15,long?46:42,17,36),sleeveR=P(35,33,38,35,40,39,39,long?46:41,33,long?46:42,31,36);
+ shape(sleeveL,shirt,(x,y,p)=>x<12?p.d:y===36?p.l:p.m);shape(sleeveR,shirt,(x,y,p)=>x>36?p.d:y===36?p.l:p.m);
+ const torso=P(17,32,31,32,35,36,34,48,32,51,16,51,14,48,13,36);
+ shape(torso,shirt,(x,y,p)=>x<17||x>31||y>=48?p.d:(x<=21&&y<=40?p.l:(x+y)%11===0?p.d:p.m));
+ shape(P(20,29,28,29,29,34,26,37,22,37,19,34),s,(x,y,p)=>y>32?p.d:p.m);
+ rect(17,47,14,1,shirt.d);
+ if(a.shirt===1||a.shirt===2||a.shirt===6||a.shirt===11){
+  flat(P(17,34,20,33,24,37,21,40),shirt.h);flat(P(28,33,31,34,27,40,24,37),shirt.h);rect(23,37,2,12,shirt.d);for(let y=40;y<49;y+=4)pix(24,y,shirt.h)
+ } else if(a.shirt===4){const den=pal(a.pantsColor);rect(17,35,3,14,den.o);rect(18,35,1,13,den.l);rect(28,35,3,14,den.o);rect(29,35,1,13,den.l);shape(P(19,40,29,40,31,50,17,50),den,(x,y,p)=>x<21?p.l:y>46?p.d:p.m);rect(21,43,6,5,den.d);rect(22,43,4,1,den.l);pix(18,40,'#f1c86e');pix(29,40,'#f1c86e')}
+ else if(a.shirt===5||a.shirt===9){rect(21,37,6,13,'#e3d2ac');flat(P(15,34,20,35,23,40,19,47,15,45),shirt.d);flat(P(28,35,33,34,33,45,29,47,25,40),shirt.d);rect(23,41,1,8,shirt.o);for(let y=41;y<49;y+=4)pix(24,y,shirt.h)}
+ else if(a.shirt===7){flat(P(18,34,24,38,30,34,29,40,24,42,19,40),shirt.d);rect(21,39,1,6,shirt.h);rect(27,39,1,6,shirt.h);rect(19,45,10,3,shirt.d);rect(20,45,8,1,shirt.l)}
+ else if(a.shirt===3){for(let x=17;x<=31;x+=3)rect(x,39,1,8,shirt.d);rect(18,36,12,1,shirt.l);rect(17,48,14,2,shirt.d)}
+ else if(a.shirt===8){for(let y=38;y<48;y+=4)rect(16,y,16,2,shirt.l)}
+ else if(a.shirt===10){rect(16,47,16,3,shirt.l);rect(18,39,12,1,shirt.h);pix(23,36,shirt.h)}
+ else {rect(19,35,10,1,shirt.d);rect(20,36,8,1,shirt.l);rect(28,40,3,3,shirt.d)}
+ if(a.shirt===2){for(let y=39;y<49;y+=4)rect(16,y,16,1,shirt.d);for(let x=17;x<32;x+=5)rect(x,38,1,11,shirt.l)}
+ // Long and tied hair is behind the face and falls over the shoulder line.
+ const hairTone=(x,y,p)=>y>=25||x>=34?p.d:((x+Math.floor(y/3))%7===0&&y<26?p.l:((x+y)%17===0?p.h:p.m));
+ if(backHair[a.hair])paint(union(backHair[a.hair]),h,hairTone);
+ // Head silhouette, ears, richly shaded face, eyes and facial expression.
+ const face=P(16,11,22,9,28,9,34,13,36,19,35,27,32,32,28,35,21,35,16,32,13,27,12,19,13,15);
+ shape(P(12,21,15,21,16,27,13,29,10,27,10,23),s,(x,y,p)=>x===11?p.l:p.d);shape(P(33,21,36,21,38,23,38,27,35,29,33,27),s,(x,y,p)=>x>=36?p.d:p.m);
+ shape(face,s,(x,y,p)=>y>=31||x>=33?p.d:(x<=18&&y<=20?p.l:(x>=20&&x<=27&&y<=16?p.h:p.m)));
+ // Jaw, chin, soft cheeks and directional lighting.
+ rect(18,29,3,1,mix(s.m,'#d2887d',.42));rect(29,29,3,1,mix(s.m,'#d2887d',.42));
+ rect(20,32,8,1,s.d);rect(22,31,4,1,s.l);
+ rect(15,22,2,3,s.l);rect(31,22,2,3,s.d);
+ // Eye brows at separate positions, subtly asymmetric eyebrows.
+ const brow=mix(a.hairColor,'#36252c',.55);
+ rect(17,19,5,1,brow);rect(27,19,5,1,brow);pix(17,20,brow);pix(31,20,brow)
+ rect(17,21,5,3,white);rect(27,21,5,3,white);rect(19,21,3,3,a.eyes);rect(28,21,3,3,a.eyes);rect(20,22,1,2,ink);rect(28,22,1,2,ink);pix(19,21,'#fff8e8');pix(29,21,'#fff8e8');rect(17,24,5,1,s.d);rect(27,24,5,1,s.d);
+ rect(24,22,1,4,s.l);rect(23,26,3,1,s.d);pix(26,25,s.d);
+ rect(21,29,6,1,mix(s.d,'#9b4b4f',.48));rect(22,30,4,1,mix(s.m,'#f1b4a4',.35));
+ if(a.detail===1){for(const [x,y] of [[16,26],[18,27],[20,26],[23,25],[27,26],[30,27],[32,26]])pix(x,y,mix(s.d,'#a7654c',.37))}
+ if(a.detail===2){pix(12,27,'#edc240');pix(36,27,'#edc240');pix(12,28,'#ffe9a0');pix(36,28,'#ffe9a0')}
+ if(a.detail===3){rect(16,27,4,2,mix(s.m,'#d47d83',.43));rect(29,27,4,2,mix(s.m,'#d47d83',.43))}
+ if(a.detail===4)pix(29,28,s.o);
+ if(a.facial){
+  const beardTone=(x,y,p)=>(x+y)%3===0?p.l:y>=32?p.d:p.m;
+  if(a.facial===1){for(let y=27;y<33;y++)for(let x=17;x<32;x++)if((y+x*3)%5===0&&!(x>=21&&x<=27&&y<31))pix(x,y,mix(h.m,s.m,.5))}
+  if(a.facial===2||a.facial===3||a.facial===4){flat(P(19,27,23,26,24,27,25,26,29,27,30,29,25,28,24,29,23,28,18,29),h.d)}
+  if(a.facial===3)shape(P(21,31,27,31,28,34,24,36,20,34),h,beardTone);
+  if(a.facial===4){shape(P(15,24,18,26,18,29,22,31,26,31,31,28,32,24,34,24,34,31,30,35,24,37,18,35,15,30),h,beardTone);rect(22,30,4,1,s.d)}
+  if(a.facial===5){rect(14,21,3,8,h.d);rect(32,21,3,8,h.d)}
+ }
+ // Forelocks. Carefully distinct silhouettes, individual strand accents.
+ if(a.hair&&foreHair[a.hair]){
+  paint(union(foreHair[a.hair]),h,(x,y,p)=>{if(a.hair===5||a.hair===6)return (x*3+y*5)%13<3?p.l:(x+y)%9===0?p.d:p.m;return hairTone(x,y,p)});
+  if(a.hair===12){for(let y=25;y<36;y+=3){rect(12,y,2,1,h.l);rect(33,y,2,1,h.l)}pix(11,36,'#d6955b');pix(35,36,'#d6955b')}
+  if(a.hair===13){for(let y=24;y<39;y+=4){pix(12,y,h.l);pix(34,y,h.l);pix(15,y+1,h.d);pix(32,y+1,h.d)}}
+  if(a.hair===14){rect(8,18,4,1,'#bc6a58');rect(36,18,4,1,'#bc6a58')}
+ }
+ // Eyewear is rendered after hair. Lens interiors are transparent except shades.
+ const g=glass.d,gl=glass.l;
+ function frames(style){
+  const bar=(x,y,w,h)=>rect(x,y,w,h,g);
+  const round=(x,y)=>{bar(x+1,y,6,1);bar(x,y+1,1,5);bar(x+7,y+1,1,5);bar(x+1,y+6,6,1);pix(x+2,y,gl)};
+  const box=(x,y,w,hh)=>{bar(x,y,w,1);bar(x,y+hh-1,w,1);bar(x,y,1,hh);bar(x+w-1,y,1,hh);pix(x+1,y,gl)};
+  if(style===1){round(15,19);round(26,19);bar(23,22,3,1)}
+  if(style===2){box(15,20,9,6);box(25,20,9,6);bar(23,22,3,1)}
+  if(style===3){box(14,19,10,8);box(25,19,10,8);bar(23,21,3,1)}
+  if(style===4){bar(15,20,9,1);bar(25,20,9,1);bar(14,20,1,4);bar(34,20,1,4);bar(23,22,3,1)}
+  if(style===5){bar(14,18,2,2);bar(16,20,7,1);bar(15,21,1,4);bar(16,25,7,1);bar(23,21,1,4);bar(25,21,1,4);bar(26,20,7,1);bar(33,21,1,4);bar(26,25,7,1);bar(33,18,2,2);bar(23,22,3,1)}
+  if(style===6){rect(14,19,10,7,g);rect(25,19,10,7,g);rect(16,21,6,3,glass.o);rect(27,21,6,3,glass.o);rect(16,20,3,1,gl);rect(27,20,3,1,gl);bar(23,21,3,1)}
+  if(style===7){round(26,19);rect(33,25,1,6,glass.l);pix(34,31,g)}
+ }
+ frames(a.glasses);
+ // Hats sit above all head layers. Set distinct crown and brim shapes.
+ const ht=(x,y,p)=>y>12||x>31?p.d:x<18||y<6?p.l:(x+y)%8===0?p.l:p.m;
+ const band=mix(a.hatColor,'#6f4136',.63),hatStyle=a.hat;
+ if(hatStyle===1){shape(P(14,4,18,2,30,2,34,5,35,12,13,12),hat,ht);shape(P(8,11,39,11,44,14,42,17,6,17,4,14),hat,ht);rect(15,10,18,2,band);rect(8,13,31,1,hat.h);for(let x=16;x<34;x+=4){pix(x,5,hat.d);pix(x+1,8,hat.l)}}
+ if(hatStyle===2){shape(P(12,7,17,3,28,2,35,5,38,11,37,15,11,15),hat,ht);shape(P(25,13,42,13,44,16,42,18,25,17),hat,ht);rect(21,5,2,7,hat.l);rect(18,8,7,3,hat.h)}
+ if(hatStyle===3){shape(P(11,11,13,5,18,1,28,1,34,4,37,10,37,17,11,17),hat,ht);rect(12,13,24,4,hat.d);for(let x=14;x<36;x+=3){rect(x,7,1,5,hat.l);rect(x,14,1,2,hat.l)}pix(23,2,hat.h)}
+ if(hatStyle===4){shape(P(7,9,12,4,22,2,31,2,40,7,41,11,34,16,12,15),hat,ht);rect(13,13,23,2,hat.d);rect(24,2,3,2,hat.d)}
+ if(hatStyle===5){shape(P(14,3,18,1,29,1,34,5,35,11,13,11),hat,ht);shape(P(5,11,42,11,46,15,44,18,4,18,2,15),hat,ht);rect(14,9,20,2,band);rect(7,13,34,1,hat.l);pix(30,9,'#e8c37e')}
+ if(hatStyle===6){shape(P(13,4,35,4,36,10,41,16,38,18,10,18,7,16,12,10),hat,ht);rect(12,11,24,2,hat.d);rect(11,15,26,1,hat.l);for(let x=16;x<33;x+=6)pix(x,7,hat.l)}
+ if(hatStyle===7){shape(P(12,11,16,7,22,6,33,7,36,11,37,16,12,17),hat,ht);flat(P(34,13,40,16,42,25,37,22,37,18,33,17),hat.d);for(let x=15;x<34;x+=6){rect(x,11,2,2,hat.h);pix(x+2,12,hat.l)}}
+ if(hatStyle===8){flat(P(10,11,15,8,21,9,26,7,32,8,38,11,37,14,30,11,24,12,16,11,12,14),'#577c46');for(const [x,y,col] of [[13,10,'#e7b95b'],[19,9,'#d98b8e'],[25,8,'#ededbb'],[31,9,'#d98b8e'],[36,11,'#e7b95b']]){rect(x,y,3,3,col);pix(x+1,y+1,'#b17d3d')}}
+ if(hatStyle===9){shape(P(13,5,19,2,24,5,30,2,35,5,35,13,13,13),hat,ht);shape(P(3,10,8,12,16,12,32,12,40,12,45,10,46,15,40,18,8,18,2,15),hat,ht);rect(15,10,18,2,band);rect(9,15,30,1,hat.l)}
+ if(hatStyle===10){shape(P(10,16,11,10,16,4,22,1,29,2,35,7,39,15,38,30,34,35,31,31,34,20,31,13,18,13,14,19,16,31,13,35,10,30),hat,ht);rect(13,15,2,12,hat.l);rect(35,16,2,11,hat.d)}
+ if(hatStyle===11){shape(P(14,1,34,1,33,13,15,13),hat,ht);shape(P(7,12,41,12,43,16,39,17,8,17,5,15),hat,ht);rect(15,10,18,2,band);rect(17,3,2,6,hat.l)}
+ if(hatStyle===12){shape(P(12,11,36,11,38,15,35,16,13,16,10,13),hat,ht);shape(P(24,14,42,14,44,17,40,19,23,17),hat,ht);rect(14,12,19,1,hat.l)}
+ return c;
+}
+const cache=new Map();
+function image(raw,kind='portrait',legacy=0){
+ const a=normalize(raw,legacy),key=kind+'|'+JSON.stringify(a);
+ if(cache.has(key))return cache.get(key);
+ const sprite=renderSprite(a),full=kind==='full',c=canvas(full?48:40,full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
+ for(let y=0;y<c.height;y++){d.fillStyle=mix(bg.l,bg.m,y/c.height);d.fillRect(0,y,c.width,1)}
+ d.fillStyle=bg.m;d.fillRect(0,c.height-8,c.width,8);d.fillStyle=bg.d;d.fillRect(0,c.height-1,c.width,1);
+ // Sparse, low-contrast patterned corners distinguish portrait backgrounds.
+ d.fillStyle=mix(bg.m,bg.l,.6);for(let y=4;y<c.height-7;y+=8){d.fillRect(3,y,2,1);d.fillRect(c.width-5,y+3,2,1)}
+ if(full)d.drawImage(sprite,0,0);else d.drawImage(sprite,4,0,40,40,0,0,40,40);
+ const uri=c.toDataURL('image/png');if(cache.size>500)cache.clear();cache.set(key,uri);return uri;
+}
+const swatchCache=new Map();
+function swatch(color){if(swatchCache.has(color))return swatchCache.get(color);const c=canvas(16,16),d=c.getContext('2d'),p=pal(color);d.fillStyle=p.o;d.fillRect(0,0,16,16);d.fillStyle=p.m;d.fillRect(1,1,14,14);d.fillStyle=p.l;d.fillRect(1,1,14,3);d.fillStyle=p.d;d.fillRect(1,13,14,2);const v=c.toDataURL();swatchCache.set(color,v);return v}
+function randomize(){
+ const a=preset(Math.floor(Math.random()*16));for(const [key,list] of Object.entries(styles))a[key]=Math.floor(Math.random()*list.length);
+ for(const [key,list] of Object.entries(colors))a[key]=list[Math.floor(Math.random()*list.length)][1];return a;
+}
+return {styles,colors,paletteFor,preset,normalize,image,swatch,randomize,validHex};
+})();

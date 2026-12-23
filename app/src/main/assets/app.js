@@ -23,7 +23,7 @@ function normalizeResources(items){const seen=new Set();return (Array.isArray(it
 const base=()=>({version:1,profile:{id:'self',name:'You',relation:'Me',avatar:0,phone:'',likes:'',knows:'',skills:'',notes:''},members:[],projects:[],drafts:{},settings:{revenueGoal:revenueGoalDefault}});
 const str=(v,max=6000)=>typeof v==='string'?v.slice(0,max):'';
 const avatarNum=n=>Number.isInteger(n)&&n>=0&&n<16?n:0;
-function person(p,id){return {id,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),avatar:avatarNum(p?.avatar),phone:str(p?.phone,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)}}
+function person(p,id){return {id,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),avatar:avatarNum(p?.avatar),appearance:AvatarMaker.normalize(p?.appearance,avatarNum(p?.avatar)),phone:str(p?.phone,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)}}
 function normalize(raw){
  if(!raw||raw.version!==1||!Array.isArray(raw.members)||!Array.isArray(raw.projects)||!raw.profile)throw Error('Not an Ancestral backup');
  const out=base(),ids=new Set(['self']);out.profile=person(raw.profile,'self');
@@ -58,7 +58,7 @@ function hearts(p,compact=false){
 function heartPanel(p){return `<div class="panel heart-panel"><div class="region-head"><h2>Getting to know you</h2>${textBtn('Milestones','heart-roadmap',p.id)}</div>${hearts(p)}<p class="muted heart-caption">${heartPoints(p)===heartMax?'Full hearts! Keep adding whatever is worth remembering.':'Build up your notes, interests and ideas to fill the hearts.'}</p><div class="heart-actions">${btn('+ Private note','add-private-note',p.id,'small green')}</div></div>`}
 const tasks=()=>state.projects.flatMap(p=>p.tasks.map(t=>({...t,project:p})));
 const icon=(name,cl='')=>`<img class="${cl}" src="art/${name}.png" alt="">`;
-const avatar=(p,cl='avatar')=>`<img class="${cl}" src="art/avatar${avatarNum(p?.avatar)}.png" alt="">`;
+const avatar=(p,cl='avatar',kind='portrait')=>`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(p?.appearance,kind,avatarNum(p?.avatar))}" alt="">`;
 const btn=(label,act,id='',cl='')=>`<button type="button" class="btn ${cl}" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const textBtn=(label,act,id='')=>`<button type="button" class="textbtn" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const pageHead=(title,sub,action='')=>`<div class="page-head"><div><h1>${title}</h1>${sub?'<p>'+sub+'</p>':''}</div>${action}</div>`;
@@ -112,7 +112,7 @@ function personCard(p){return `<button class="panel click-card" data-act="open-p
 function family(){return pageHead('Family','Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+`<div class="panel contact-row">${avatar(state.profile)}<div><h3>${esc(state.profile.name)}</h3><p class="muted">Your profile</p></div>${btn('Edit','profile','','small')}</div>${state.members.length?state.members.map(personCard).join(''):empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green'))}`}
 function personView(id){
  const p=getPerson(id);if(!p){detail=null;return family()}const ventures=state.projects.filter(v=>v.members.includes(id));
- return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(p.relation||'Family')}</p>${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'?'':btn('Invite','invite-person',id,'small')}</div></div>
+ return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(p.relation||'Family')}</p>${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'?'':btn('Invite','invite-person',id,'small')}</div></div>
  ${id==='self'?'':heartPanel(p)}
  <div class="panel"><h2>Things ${id==='self'?'you':esc(p.name)} like${id==='self'?'':'s'}</h2>${p.likes?'<p class="details">'+esc(p.likes)+'</p>':'<p class="muted details">Hobbies, fascinations, things that bring joy.</p>'}</div>
  <div class="panel"><h2>Knowledge & skills</h2><h3 class="details">Things ${id==='self'?'you know':'they know'}</h3><p class="details">${esc(p.knows)||'Not added yet.'}</p><h3 class="details">Things ${id==='self'?'you':'they'} can do</h3><p class="details">${esc(p.skills)||'Not added yet.'}</p></div>
@@ -154,26 +154,72 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Everything is private and local today. Invitations, accounts and shared workspaces will come later.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.2.0 · Private, local-first concept.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.3.0 · Private, local-first concept.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
 const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
 const showModal=(title,kind,html,handler)=>{dialogKind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close">×</button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
 function closeModal(){if(modal.open)modal.close();dialogKind='';modalContent.innerHTML=''}
+const avatarSections=[['face','Face'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
+function avatarEditorMarkup(a,section,presetNumber){
+ const mk=AvatarMaker;
+ function colorPicker(key,title){
+  const list=mk.colors[key],current=a[key];
+  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><label class="color-custom">Custom <input type="color" data-custom-color="${key}" value="${escAttr(current)}" aria-label="Custom ${title.toLowerCase()}"></label></div><div class="swatch-grid">${list.map(([label,color])=>`<button type="button" class="swatch ${current===color?'chosen':''}" data-color-key="${key}" data-color-value="${color}" title="${escAttr(label)}" aria-label="${escAttr(title+': '+label)}" aria-pressed="${current===color}"><img src="${mk.swatch(color)}" alt=""></button>`).join('')}</div><small class="choice-name">${esc(list.find(v=>v[1]===current)?.[0]||current.toUpperCase())}</small></section>`;
+ }
+ function styles(key,title,kind='portrait'){
+  const list=mk.styles[key],current=a[key];
+  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current])}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${list.map((label,i)=>`<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${mk.image({...a,[key]:i},kind)}" alt=""><small>${esc(label)}</small></button>`).join('')}</div></section>`;
+ }
+ let options='';
+ if(section==='face')options=colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
+ else if(section==='hair')options=styles('hair','Hairstyle')+colorPicker('hairColor','Hair color');
+ else if(section==='hats')options=styles('hat','Hat style')+colorPicker('hatColor','Hat color');
+ else if(section==='glasses')options=styles('glasses','Eyewear')+colorPicker('glassesColor','Frame color');
+ else if(section==='shirts')options=styles('shirt','Top','full')+colorPicker('shirtColor','Top color');
+ else if(section==='pants')options=styles('pants','Bottoms','full')+colorPicker('pantsColor','Bottoms color')+styles('shoes','Footwear','full')+colorPicker('shoeColor','Footwear color');
+ else options=`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${Array.from({length:16},(_,i)=>`<button type="button" class="sprite-option ${JSON.stringify(a)===JSON.stringify(mk.preset(i))?'chosen':''}" data-avatar-preset="${i}" aria-label="Preset ${i+1}"><img src="${mk.image(mk.preset(i))}" alt=""><small>Preset ${i+1}</small></button>`).join('')}</div></section>`;
+ return `<div class="maker-title"><h3>Design your character</h3><button type="button" class="btn small plain" data-avatar-random>Shuffle</button></div>
+  <div class="character-preview"><div class="full-preview"><img src="${mk.image(a,'full')}" alt="Full-body character preview"></div><div class="portrait-preview"><img src="${mk.image(a,'portrait')}" alt="Profile portrait preview"><span>Portrait</span><small>Change any part below</small></div></div>
+  <div class="appearance-tabs" aria-label="Appearance categories">${avatarSections.map(([k,label])=>`<button type="button" class="${section===k?'active':''}" data-avatar-section="${k}" aria-pressed="${section===k}">${label}</button>`).join('')}</div>
+  <div class="appearance-options">${options}</div>`;
+}
 function personEditor(id=''){
  const p=getPerson(id)||{name:'',relation:'',avatar:state.members.length%16,phone:'',likes:'',knows:'',skills:'',notes:''};
  const isSelf=id==='self';
  const existing=relationships.includes(p.relation)?p.relation:(p.relation?'Other':'');
  const relationOptions=[['','Select relationship'],...relationships.map(r=>[r,r])];
  const relationFields=select('relation','Relationship',relationOptions,existing)+`<div id="relation-custom" ${existing==='Other'?'':'hidden'}>${input('customRelation','Other relationship',existing==='Other'&&p.relation!=='Other'?p.relation:'','e.g. Stepdad')}</div>`;
- const pics=`<div class="tag-label">Choose a portrait</div><div class="avatar-grid">${Array.from({length:16},(_,i)=>`<label class="avatar-option ${i===p.avatar?'selected':''}"><input type="radio" name="avatar" value="${i}" aria-label="Portrait ${i+1}" ${i===p.avatar?'checked':''}><img src="art/avatar${i}.png" alt="Pixel portrait ${i+1}"></label>`).join('')}</div>`;
+ let draft=AvatarMaker.normalize(p.appearance,avatarNum(p.avatar));
+ let presetNumber=avatarNum(p.avatar),section='face';
+ const pics=`<div id="avatar-maker" class="avatar-maker"></div>`;
  showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',pics+input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields:'')+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
- const next=person({name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),avatar:Number(f.get('avatar')),phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
+ const next=person({name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
  if(!f.get('name').trim())return toast('Enter a name');
  if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
  save();closeModal();if(!id)navigate('family',next.id);else render();toast('Profile saved')});
+ const maker=$('#avatar-maker');
+ function redraw(){
+  maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber);
+ }
+ maker.addEventListener('click',e=>{
+  const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-avatar-random]');
+  if(!el)return;
+  if(el.dataset.avatarSection){section=el.dataset.avatarSection;redraw();return}
+  if(el.dataset.styleKey){const k=el.dataset.styleKey,i=Number(el.dataset.styleValue);if(AvatarMaker.styles[k]?.[i]!==undefined)draft={...draft,[k]:i}}
+  else if(el.dataset.colorKey){const k=el.dataset.colorKey,v=el.dataset.colorValue;if(AvatarMaker.colors[k]&&AvatarMaker.validHex(v))draft={...draft,[k]:v}}
+  else if(el.dataset.avatarPreset!==undefined){presetNumber=Number(el.dataset.avatarPreset);draft=AvatarMaker.preset(presetNumber)}
+  else if(el.hasAttribute('data-avatar-random')){draft=AvatarMaker.randomize()}
+  redraw();
+ });
+ maker.addEventListener('change',e=>{
+  const k=e.target.dataset.customColor;
+  if(k&&AvatarMaker.colors[k]&&AvatarMaker.validHex(e.target.value)){draft={...draft,[k]:e.target.value.toLowerCase()};redraw()}
+ });
+ redraw();
 }
+
 window.receiveContact=json=>{try{const c=JSON.parse(json);if(dialogKind==='person'){if(!$('#editor [name=name]').value.trim())$('#editor [name=name]').value=c.name||'';$('#editor [name=phone]').value=c.phone||''}}catch(e){toast('Unable to load contact')}};
 function projectEditor(id='',withId=''){
  const p=project(id)||{title:'',description:'',stage:'Idea',members:withId?[...new Set(['self',withId])]:['self'],target:'',pledged:'',notes:'',tasks:[],resources:[]};
@@ -265,7 +311,7 @@ function handleAct(act,id,b){switch(act){
  case 'send-message':sendMessage(id);break;case 'refresh-thread':refreshThread(true);break;
 }}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(!b)return;if(b.tagName==='A')e.preventDefault();if(b.dataset.tab)navigate(b.dataset.tab);else handleAct(b.dataset.act,b.dataset.id||'',b)});
-document.addEventListener('change',e=>{const t=e.target;if(t.matches('[name=relation]'))$('#relation-custom').hidden=t.value!=='Other';if(t.matches('[name=avatar]'))for(const p of document.querySelectorAll('.avatar-option'))p.classList.toggle('selected',p.contains(t));
+document.addEventListener('change',e=>{const t=e.target;if(t.matches('[name=relation]'))$('#relation-custom').hidden=t.value!=='Other';
  if(t.matches('[data-task]')){const p=project(t.dataset.project),task=p?.tasks.find(x=>x.id===t.dataset.task);if(task){task.done=t.checked;save();const y=main.scrollTop;render();main.scrollTop=y;toast(task.done?'One step closer!':'Task reopened')}}
  if(t.id==='stage-filter'){stageFilter=t.value;render()}
 });

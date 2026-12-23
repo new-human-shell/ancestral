@@ -77,3 +77,33 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 .milestone{margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid #dbb67c}.milestone:last-of-type{border-bottom:0}
 .milestone-title{display:flex;gap:8px;align-items:center;font-size:17px}.milestone-title img{width:22px;height:22px;image-rendering:pixelated}.milestone p{font-size:15px;line-height:1.4;margin:6px 0 9px}.roadmap-list{padding-left:23px;line-height:1.7}
 @media(max-width:350px){.heart-panel h2{font-size:18px}.heart-row{gap:2px}.heart-track{padding:6px}.compact-hearts .heart-row{grid-template-columns:repeat(8,14px)}}
+/* The character workbench uses the same original portrait for every screen. */
+.avatar.full-avatar{width:81px;height:108px;object-fit:contain;flex-shrink:0}
+.avatar-maker{margin:0 0 18px;background:#f9dfaa;border:2px solid #96683f;box-shadow:inset 0 0 0 2px #ffedbd;padding:10px}
+.maker-title{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:10px}
+.maker-title h3{font-size:18px}.maker-title .btn{flex-shrink:0}
+.character-preview{min-height:150px;display:flex;justify-content:center;align-items:center;gap:18px;padding:10px;background:#d7d09e;border:2px solid #766342;box-shadow:inset 0 0 0 2px #a9ad78}
+.full-preview{width:98px;height:130px;flex-shrink:0;border:2px solid #80613d;box-shadow:0 2px #ac9261}
+.full-preview img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.portrait-preview{max-width:115px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px}
+.portrait-preview img{width:79px;height:79px;border:2px solid #72543c;box-shadow:0 2px #ac9261;image-rendering:pixelated}
+.portrait-preview span{font-weight:bold;font-size:14px;color:#5f4b35}.portrait-preview small{font-size:11px;color:#6e6548;line-height:1.1}
+.appearance-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0 12px}
+.appearance-tabs button{font:700 12px Georgia,serif;min-height:36px;border:1px solid #a57548;color:#6e4930;background:#f8e7b9;box-shadow:inset 0 0 0 1px #ffefc9;padding:3px 2px}
+.appearance-tabs button.active{background:#789653;color:#fff9d7;border-color:#405d3e;box-shadow:inset 0 0 0 1px #a8bc71,0 2px #41613d}
+.maker-group{border-top:1px solid #c29a65;padding:9px 0 8px}.maker-group:first-child{border:0;padding-top:0}
+.maker-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;color:#684a30;font-size:14px}
+.choice-name{font-size:12px;color:#85633e;line-height:1.3;text-align:right}.maker-group>small.choice-name{display:block;margin-top:6px;text-align:left}
+.color-custom{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:bold;color:#68442d}
+.color-custom input[type=color]{width:30px;height:27px;min-height:0;padding:1px;box-shadow:none;border:1px solid #9c7347;background:#fff4cb;cursor:pointer}
+.swatch-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.swatch{aspect-ratio:1;background:none;padding:2px;border:1px solid transparent;display:grid;place-items:center}
+.swatch img{width:100%;height:auto;display:block;aspect-ratio:1;image-rendering:pixelated}
+.swatch.chosen{background:#70894d;border:1px solid #3e5c3d;box-shadow:0 1px #3e5c3d}
+.sprite-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sprite-option{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:4px 2px 5px;background:#ffecc0;border:1px solid #bd8f5c;box-shadow:inset 0 0 0 1px #fff7d5}
+.sprite-option img{width:100%;max-width:54px;aspect-ratio:1;object-fit:contain;border:1px solid #9a754b;image-rendering:pixelated}
+.sprite-option small{font-size:10px;line-height:1.05;font-weight:bold;overflow-wrap:anywhere;padding:0 1px}
+.sprite-option.chosen{background:#b3c586;border-color:#446341;box-shadow:inset 0 0 0 1px #e6edbf,0 1px #567346}
+.body-options .sprite-option img{max-width:43px;aspect-ratio:3/4}
+@media(max-width:350px){.avatar-maker{padding:7px}.character-preview{gap:11px}.portrait-preview img{width:70px;height:70px}.swatch-grid{gap:4px}.sprite-options{gap:4px}.sprite-option small{font-size:9px}.appearance-tabs button{font-size:11px}}

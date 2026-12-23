@@ -17,7 +17,32 @@ with sync_playwright() as p:
     page.locator('[name=relation]').select_option('Aunt');page.locator('[name=phone]').fill('+15550101010')
     page.locator('[name=likes]').fill('gardening, old photos');page.locator('[name=knows]').fill('local history')
     page.locator('[name=skills]').fill('photography, writing')
-    page.locator('.avatar-option').nth(6).click()
+    page.locator('[data-avatar-section=presets]').click()
+    page.locator('[data-avatar-preset="6"]').click()
+    page.locator('[data-avatar-section=face]').click()
+    page.locator('[data-color-key=skin]').nth(16).click()
+    page.locator('[data-color-key=eyes]').nth(4).click()
+    page.locator('[data-style-key=facial][data-style-value="3"]').click()
+    page.screenshot(path='/tmp/ancestral-avatar-face.png')
+    page.locator('[data-avatar-section=hair]').click()
+    page.locator('[data-style-key=hair][data-style-value="9"]').click()
+    page.locator('[data-color-key=hairColor]').nth(10).click()
+    page.locator('.character-preview').scroll_into_view_if_needed()
+    page.screenshot(path='/tmp/ancestral-avatar-hair.png')
+    page.locator('[data-avatar-section=hats]').click()
+    page.locator('[data-style-key=hat][data-style-value="4"]').click()
+    page.locator('[data-color-key=hatColor]').nth(12).click()
+    page.locator('[data-avatar-section=glasses]').click()
+    page.locator('[data-style-key=glasses][data-style-value="1"]').click()
+    page.locator('[data-avatar-section=shirts]').click()
+    page.locator('[data-style-key=shirt][data-style-value="4"]').click()
+    page.locator('[data-color-key=shirtColor]').nth(7).click()
+    page.locator('[data-avatar-section=pants]').click()
+    page.locator('[data-style-key=pants][data-style-value="5"]').click()
+    page.locator('[data-custom-color=pantsColor]').fill('#665544')
+    page.locator('[data-style-key=shoes][data-style-value="4"]').click()
+    page.locator('.character-preview').scroll_into_view_if_needed()
+    page.screenshot(path='/tmp/ancestral-avatar-clothes.png')
     page.locator('#editor button[type=submit]').click()
     assert page.locator('h1').inner_text()=='Aunt Caroline'
     assert 'local history' in page.locator('main').inner_text()
@@ -100,6 +125,11 @@ with sync_playwright() as p:
     page.screenshot(path='/tmp/ancestral-about.png')
     state=page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1"))')
     assert state['members'][0]['avatar']==6
+    appearance=state['members'][0]['appearance']
+    assert appearance['skin']=='#714835' and appearance['hair']==9 and appearance['hairColor']=='#b6b9b8'
+    assert appearance['hat']==4 and appearance['glasses']==1 and appearance['shirt']==4
+    assert appearance['pants']==5 and appearance['pantsColor']=='#665544' and appearance['shoes']==4
+    assert appearance['facial']==3 and appearance['eyes']=='#4c82ac'
     assert state['projects'][0]['tasks'][0]['done']
     assert len(state['projects'][0]['resources'])==1
     assert state['settings']['revenueGoal']==10000
@@ -108,7 +138,8 @@ with sync_playwright() as p:
     page.evaluate('window.receiveBackup(JSON.stringify({version: 1,profile:{name:"Restored",avatar:1},members:[],projects:[]}))')
     page.locator('#editor button[type=submit]').click()
     assert 'Restored' in page.locator('h1').inner_text()
+    assert page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1")).profile.appearance.skin')=='#b97950'
     assert page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1")).settings.revenueGoal')==1000
     if errors: raise AssertionError(errors)
     browser.close()
-    print('PASS: family profiles, multiple spouses, live hearts, cap and extra notes, invite stub, project groups/tasks, GitHub references, revenue setting, reloads, old backup restore, no browser errors')
+    print('PASS: layered avatar choices and persistence, migrated legacy presets, family profiles, multiple spouses, live hearts, cap and extra notes, invite stub, project groups/tasks, GitHub references, revenue setting, reloads, old backup restore, no browser errors')
