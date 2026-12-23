@@ -1,0 +1,127 @@
+/* Ancestral's extension surface. Only the names and descriptions of capabilities
+   go into the design prompt. Resolve all values and route actions locally. */
+function createFamilyAgent(){
+ 'use strict';
+
+ function birthdayIn(p) {
+  if(!p.birthday)return Infinity;
+  const now=new Date(), year=now.getFullYear();
+  const month=Number(p.birthday.slice(5,7))-1, day=Number(p.birthday.slice(8));
+  const today=Date.UTC(year,now.getMonth(),now.getDate());
+  let next=Date.UTC(year,month,day);
+  if(next<today)next=Date.UTC(year+1,month,day);
+  return (next-today)/86400000;
+ }
+
+ function orderMembers(members,by) {
+  if(by==='name')return [...members].sort((a,b)=>a.name.localeCompare(b.name));
+  if(by!=='birthday'&&by!=='hearts')return members;
+  const scores=new Map(members.map(p=>[p,by==='birthday'?birthdayIn(p):heartPoints(p)]));
+  return [...members].sort((a,b)=>scores.get(a)-scores.get(b));
+ }
+
+ const tasksByView={
+  all:{label:'Next steps',match:t=>!t.done},
+  late:{label:'Overdue',match:(t,today)=>!t.done&&!!t.due&&t.due<today},
+  today:{label:'Due today',match:(t,today)=>!t.done&&t.due===today},
+  free:{label:'Unassigned',match:t=>!t.done&&!t.assignee},
+  done:{label:'Completed',match:t=>t.done}
+ };
+ function taskList(open,view) {
+  if(!view||view==='all')return heading('task','Next steps')+
+   (open.length?'<div class="panel">'+open.map(t=>taskRow(t,t.project)).join('')+'</div>':empty('task','A little room to grow','Tasks from your family ventures will appear here.'));
+  const {label,match}=tasksByView[view], today=todayIso();
+  const list=(view==='done'?tasks():open).filter(t=>match(t,today));
+  return heading('task',label,textBtn('Show all open','clear-task-view'))+
+   (list.length?'<div class="panel">'+list.map(t=>taskRow(t,t.project)).join('')+'</div>':empty('task','No matching tasks','Choose all open tasks to see your other next steps.'));
+ }
+
+ const metrics={
+  people:'Family members excluding yourself',birthdays:'Family birthdays in the next seven days including today',
+  ideas:'All ideas',activeIdeas:'Ideas except paused',goalUsd:'Harvest goal in USD',
+  total:'All tasks',done:'Completed tasks',open:'Open tasks',late:'Overdue open tasks',
+  today:'Open tasks due today',free:'Unassigned open tasks',
+  hearts:'Person only, discovery hearts out of 8',assigned:'Person only, open tasks assigned to this person',
+  personIdeas:'Person only, ideas involving this person',birthdayDays:'Person only, days until birthday or -1 for unknown',
+  collaborators:'Idea only, number of collaborators',ideaTotal:'Idea only, all tasks',ideaDone:'Idea only, completed tasks',
+  ideaOpen:'Idea only, open tasks'
+ };
+ function read() {
+  const person=tab==='family'&&detail?getPerson(detail):null;
+  const idea=tab==='ideas'&&detail?project(detail):null;
+  const birthday=person?birthdayIn(person):Infinity;
+  const numbers={
+   people:state.members.length,birthdays:state.members.filter(p=>birthdayIn(p)<7).length,
+   ideas:state.projects.length,activeIdeas:0,goalUsd:state.settings.revenueGoal,
+   total:0,done:0,open:0,late:0,today:0,free:0,
+   hearts:person?heartPoints(person):0,assigned:0,personIdeas:0,birthdayDays:Number.isFinite(birthday)?birthday:-1,
+   collaborators:idea?idea.members.length:0,ideaTotal:0,ideaDone:0,ideaOpen:0
+  };
+  const today=todayIso();
+  for(const p of state.projects) {
+   if(p.stage!=='Paused')numbers.activeIdeas++;
+   if(person&&p.members.includes(person.id))numbers.personIdeas++;
+   for(const t of p.tasks) {
+    numbers.total++;
+    numbers[t.done?'done':'open']++;
+    if(p===idea) {
+     numbers.ideaTotal++;
+     numbers[t.done?'ideaDone':'ideaOpen']++;
+    }
+    if(t.done)continue;
+    if(person&&t.assignee===person.id)numbers.assigned++;
+    for(const k of ['today','late','free'])if(tasksByView[k].match(t,today))numbers[k]++;
+   }
+  }
+  return numbers;
+ }
+
+ function showTasks(view) {
+  navigate('home',null,{tasks:view});
+  $('#open-tasks')?.scrollIntoView({block:'start'});
+ }
+ function selected(kind,run) {
+  if(tab===kind&&detail)return run(detail);
+  navigate(kind);
+  toast(kind==='ideas'?'Open an idea first.':'Choose a family member first.');
+ }
+ const actions={
+  home:{label:'Go home',run:()=>navigate('home')},
+  family:{label:'Open Family',run:()=>navigate('family')},
+  ideas:{label:'Open Ideas',run:()=>navigate('ideas')},
+  byStage:{label:'Filter Ideas by stage',args:{stage:['All',...stages]},run:({stage})=>navigate('ideas',null,{stage})},
+  sortFamily:{label:'Sort Family once by name, next birthday, hearts (fewest first) or original order',args:{by:['name','birthday','hearts','original']},run:({by})=>navigate('family',null,{by})},
+  tasks:{label:'Show tasks (all = all open, free = unassigned)',args:{view:Object.keys(tasksByView)},run:({view})=>showTasks(view)},
+  addPerson:{label:'Open Add family member form',run:()=>personEditor()},
+  addIdea:{label:'Open Plant an idea form, including current person if on a profile',run:()=>projectEditor('',tab==='family'&&detail?detail:'')},
+  addTask:{label:'Open Add task form for current idea',run:()=>selected('ideas',id=>taskEditor(id))},
+  note:{label:'Open Add private note form for current person',run:()=>selected('family',id=>privateNoteEditor(id))}
+ };
+ const examples=[
+  {ask:'Put a task progress bar on Home with shortcuts for overdue and unassigned tasks.',
+   tool:{title:'Task board',place:'home',blocks:[
+    {type:'meter',label:'Tasks finished',expr:'done',max:'total'},
+    {type:'text',text:'{done} of {total} done · {late} overdue · {free} unassigned'},
+    {type:'button',label:'Overdue',action:'tasks',args:{view:'late'}},
+    {type:'button',label:'Unassigned',action:'tasks',args:{view:'free'}}
+   ]}},
+  {ask:'Add a family call counter on Home with a weekly goal and a button to start a new week.',
+   tool:{title:'Keep in touch',place:'home',blocks:[
+    {type:'number',key:'target',label:'Weekly goal',start:3},
+    {type:'stepper',key:'calls',label:'Calls this week',start:0},
+    {type:'meter',label:'Progress',expr:'calls',max:['max','target',1]},
+    {type:'button',label:'Start a new week',set:{calls:0}}
+   ]}}
+ ];
+
+ function setup() {
+  Workshop.setup({
+   name:'Ancestral',
+   places:{home:'Home',family:'Family list',person:'Each family member’s profile',ideas:'Ideas list',idea:'Each idea’s detail page'},
+   scope:place=>(place==='person'&&tab==='family'||place==='idea'&&tab==='ideas')&&detail?detail:'',
+   metrics,read,actions,examples
+  });
+  $('#agent-connect').addEventListener('click',()=>Workshop.open());
+ }
+ return {setup,orderMembers,taskList,showTasks};
+}

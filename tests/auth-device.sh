@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# Only the disposable package can see the synthetic identity and model.
+# Set BUILD_ONLY=1 to validate compilation without an emulator.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ ${BUILD_ONLY:-0} != 1 ]]; then
+    export ANDROID_SERIAL="${ANDROID_SERIAL:-$(adb -e get-serialno)}"
+    if [[ ! $ANDROID_SERIAL =~ ^emulator-[0-9]+$ ]] ||
+       ! adb shell getprop | grep -E '^\[ro\.(kernel|boot)\.qemu\]: \[1\]' >/dev/null; then
+        echo 'Use an Android SDK emulator.' >&2
+        exit 2
+    fi
+fi
+app=org.rootenterprise.ancestralfixture
+temp=$(mktemp -d "${TMPDIR:-/tmp}/ancestral-auth.XXXXXXXX")
+installed=false
+cleanup() {
+    if $installed; then adb uninstall "$app" >/dev/null || true; fi
+    rm -rf -- "$temp"
+}
+trap cleanup EXIT
+mkdir -p "$temp/app/src" "$temp/tools"
+cp -R app/src/main "$temp/app/src/"
+cp tools/build.sh "$temp/tools/"
+cp tests/SignInFixture.java "$temp/app/src/main/java/org/rootenterprise/ancestral/"
+cd "$temp"
+tag="FamilyFixture$$"
+python3 - "$tag" <<'PY'
+import pathlib,re,sys
+main=pathlib.Path("app/src/main")
+base=main/"java/org/rootenterprise/ancestral"
+for f in [main/"AndroidManifest.xml",*base.glob("*.java")]:
+    f.write_text(f.read_text().replace('org.rootenterprise.ancestral','org.rootenterprise.ancestralfixture')
+        .replace('AncestralAuthTest',sys.argv[1]))
+
+def replace(name,old,new):
+    file=base/(name+'.java')
+    source=file.read_text()
+    if source.count(old)!=1:raise RuntimeError('Fixture entry changed in '+name)
+    file.write_text(source.replace(old,new))
+
+replace("ChatAssistant","activity.startActivity(browser)","SignInFixture.open(activity,url)")
+replace("MainActivity",'web.loadUrl(LocalAssets.HOME);',
+        'web.addJavascriptInterface(new SignInFixture(), "Fixture"); web.loadUrl(LocalAssets.HOME);')
+protocol=base/"PlanProtocol.java"
+source,n=re.subn(r'(String request\(String endpoint,String access,String body,boolean events\) throws Exception *\{).*?^    \}',
+    lambda m:m.group(1)+'\n        return SignInFixture.request(endpoint,access,body,events);\n    }',
+    protocol.read_text(),flags=re.M|re.S)
+if n!=1 or '.openConnection(' in source:raise RuntimeError('Fixture transport entry changed')
+protocol.write_text(source)
+index=main/'assets/index.html'
+index.write_text(index.read_text().replace('</body>', '<script src="fixture.js"></script></body>'))
+PY
+
+cat > app/src/main/assets/fixture.js <<'JS'
+(async()=>{
+  const $=s=>document.querySelector(s);
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function until(test){
+    for(let i=0;i<350;i++){
+      const value=test();
+      if(value)return value;
+      await sleep(150);
+    }
+    throw Error('timeout');
+  }
+  const find=s=>until(()=>{const e=$(s);return e&&!e.disabled&&e.getClientRects().length&&e});
+  const card='[data-workshop="home"] .ws-card';
+  const count=()=>$(card+' .ws-step output')?.textContent.trim();
+  let stage='launch';
+  let catalog=false;
+  window.addEventListener('plan-result',e=>{
+    const d=e.detail;
+    if(d.type==='textModels' && d.accounts[d.selected]?.connected && d.textModels?.[0]?.slug==='fixture-text')
+      catalog=true;
+  });
+  try {
+    if(localStorage.getItem('fixture-installed')==='yes'){
+      stage='restart';
+      await until(()=>count()==='5' && $(card).textContent.includes('Test title'));
+      // Query the catalog again in a fresh process. There should be no second login.
+      Plan.command('textModels','{}');
+      await until(()=>catalog);
+      Fixture.report('passed-restarted');
+      return;
+    }
+    stage='agent';
+    (await find('#agent-connect')).click();
+    await find('#ws-dialog');
+    stage='sign-in';
+    (await find('#ws-login')).click();
+    stage='models';
+    await until(()=>catalog && !document.hidden);
+    stage='request';
+    await find('#ws-ask');
+    const fill=()=>{
+      const box=$('#ws-ask');
+      if(!box||box.disabled)return;
+      box.value='Add a visit tracker with a counter that starts at four.';
+      box.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    fill();
+    const send=await until(()=>{
+      const button=$('#ws-send');
+      if(!$('#ws-ask')?.value)fill();
+      return button&&!button.disabled&&button.getClientRects().length&&button;
+    });
+    send.click();
+    stage='preview';
+    (await find('#ws-install')).click();
+    stage='install';
+    await until(()=>count()==='4' && $(card).textContent.includes('Test title'));
+    const buttons=document.querySelectorAll(card+' .ws-step button');
+    if(buttons.length<2)throw Error('stepper');
+    stage='interaction';
+    buttons[buttons.length-1].click();
+    await until(()=>count()==='5');
+    localStorage.setItem('fixture-installed','yes');
+    await sleep(900);
+    Fixture.report('passed-installed');
+  }catch(e){Fixture.report('failed-'+stage)}
+})();
+JS
+unset ANCESTRAL_KEYSTORE ANCESTRAL_KEY_ALIAS
+export ANCESTRAL_KEY_PASSWORD="$(python3 -c 'import secrets;print(secrets.token_hex(24))')"
+HOME="$temp" UNSIGNED_ONLY=0 bash tools/build.sh >/dev/null
+if [[ ${BUILD_ONLY:-0} == 1 ]]; then echo 'Ancestral Android fixture compiled and signed.'; exit 0; fi
+adb install build/Ancestral.apk >/dev/null
+installed=true
+python3 - "$app" "$tag" <<'PY'
+import re,sys,time,subprocess
+app,tag=sys.argv[1:]
+
+def adb(*args):
+    return subprocess.check_output(['adb',*args],stderr=subprocess.DEVNULL,timeout=25).decode(errors='replace')
+
+def launch():
+    adb('shell','am','start','-W','-n',app+'/.MainActivity')
+
+def markers():
+    return adb('logcat','-d','-s',tag+':I','*:S')
+
+def until(word,seconds=65):
+    end=time.monotonic()+seconds
+    while time.monotonic()<end:
+        text=markers()
+        failed=re.search(r'failed-[a-z-]+|loopback-failed',text)
+        if failed:sys.exit('Ancestral fixture '+failed.group())
+        if word in text:
+            print('Ancestral fixture',word,flush=True)
+            return
+        time.sleep(.5)
+    sys.exit('Timeout waiting for '+word)
+
+launch()
+until('settings-open')
+time.sleep(4)
+screen=adb('shell','dumpsys','activity','activities')
+if not any('com.android.settings' in line and 'resumedactivity' in line.lower() for line in screen.splitlines()):
+    sys.exit('Settings did not take foreground')
+services=adb('shell','dumpsys','activity','services',app)
+if 'PlanLoginService' not in services or 'isForeground=true' not in services:
+    sys.exit('No foreground service during approval')
+for marker in ['loopback-ok','grant-ok','identity-issued']:until(marker)
+launch()
+for marker in ['renew-ok','initial-session','extend-ok','passed-installed']:until(marker)
+adb('shell','am','force-stop',app)
+launch()
+until('reopened-session')
+until('passed-restarted')
+if markers().count('settings-open')!=1:sys.exit('Unexpected second sign-in')
+print('Ancestral passed simulated sign-in, refresh, text model, snippet installation, increment and persistence.')
+PY

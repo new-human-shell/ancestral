@@ -1,0 +1,68 @@
+name: Verify posted Ancestral release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            .github
+            app/src/main/assets
+          persist-credentials: false
+      - name: Check the Android list and download both copies
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, pathlib, time, urllib.request, zipfile
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin, urlparse
+          class Links(HTMLParser):
+              def __init__(self, page):
+                  super().__init__()
+                  self.links=[]
+                  self.feed(page)
+              def handle_starttag(self, tag, attrs):
+                  if tag=='a':
+                      self.links.append(dict(attrs).get('href',''))
+          receipt=json.loads(pathlib.Path('release/published.json').read_text())
+          def get(url):
+              req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'Ancestral release check'})
+              return urllib.request.urlopen(req,timeout=20).read()
+          for host in ('thedynamiclinker.com','ld0.org'):
+              home='https://'+host+'/'
+              page=home+'yhwh/android/mobile/'
+              entry=Links(get(home).decode()).links
+              print(host,'Android entry on homepage',any(urlparse(urljoin(home,h)).path.rstrip('/')=='/yhwh/android/mobile' for h in entry),flush=True)
+              for i in range(9):
+                  data=get(page).decode()
+                  links=Links(data).links
+                  found=[urljoin(page,h) for h in links if urlparse(h).path.endswith('/ancestral.apk')]
+                  print(host,'unlisted', 'noindex' in data,'Ancestral entries',len(found),'APK count',sum('.apk' in x for x in links),flush=True)
+                  if found: break
+                  time.sleep(5)
+              assert found==[home+'yhwh/android/ancestral.apk'] and 'noindex' in data and 'Ancestral' in data
+              assert all(any(h.endswith('/'+app+'.apk') for h in links) for app in ['weboard','yhwh-mobile','yhwh-cloud','nostalgia'])
+              apk=get(found[0])
+              assert hashlib.sha256(apk).hexdigest()==receipt['sha256']
+              with zipfile.ZipFile(io.BytesIO(apk)) as signed:
+                  assert signed.testzip() is None
+                  local=pathlib.Path('app/src/main/assets')
+                  for item in local.iterdir():
+                      if item.is_file():
+                          assert signed.read('assets/'+item.name)==item.read_bytes(),item.name
+                  print(host,'all editor and lesson assets match the tested source')
+              print(host,'verified live release',len(apk),'bytes', flush=True)
+              pathlib.Path('ancestral.apk').write_bytes(apk)
+          PY
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging ancestral.apk | grep -F "package: name='org.rootenterprise.ancestral' versionCode='$(jq -r .code release/published.json)'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs ancestral.apk | grep -F "$(jq -r .signer release/published.json)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-ancestral
+          path: ancestral.apk
+          retention-days: 2
+

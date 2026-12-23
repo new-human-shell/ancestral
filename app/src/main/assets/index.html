@@ -2,9 +2,24 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Ancestral</title><link rel="stylesheet" href="style.css"></head>
+<title>Ancestral</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workshop.css"></head>
 <body>
-<header id="header"><button id="brand" class="brand" data-act="home"><span class="brand-mark"><img src="art/seed.png" alt=""></span><span>ANCESTRAL<small>THE FAMILY HOMESTEAD</small></span></button><button id="profile" data-act="profile" aria-label="Edit your profile"></button></header>
+<header id="header"><button id="brand" class="brand" data-act="home"><span class="brand-mark"><img src="art/seed.png" alt=""></span><span>ANCESTRAL<small>THE FAMILY HOMESTEAD</small></span></button>
+<div class="agent-dock">
+ <button id="agent-connect" type="button" aria-haspopup="dialog" aria-label="Connect agent" title="Connect agent">
+  <svg viewBox="0 0 16 16" width="32" height="32" aria-hidden="true" shape-rendering="crispEdges">
+   <path fill="#355438" d="M2 1h4v1h1v1h1V2h1V1h1V0h4v3h-1v1h-3v1H9v2H7V5H6V4H3V3H2z"/>
+   <path fill="#97b94e" d="M3 2h3v1H3zM10 1h3v1h-2v1H9V2h1z"/>
+   <path fill="#51372b" d="M3 5h10v1h1v2h2v5h-2v1h-1v1H3v-1H2v-1H0V8h2V6h1z"/>
+   <path fill="#c78542" d="M3 7h10v6H3zM4 6h8v8H4zM1 9h1v3H1zM14 9h1v3h-1z"/>
+   <path fill="#ffefb6" d="M3 7h9v5H3zM4 6h8v7H4z"/>
+   <path fill="#304641" d="M4 8h8v4H4z"/>
+   <path fill="#bcea9b" d="M5 9h2v2H5zM9 9h2v2H9z"/>
+   <path fill="#995740" d="M7 13h2v1H7z"/>
+  </svg>
+  <span>Connect<br>agent</span>
+ </button>
+</div><button id="profile" data-act="profile" aria-label="Edit your profile"></button></header>
 <main id="main" tabindex="-1"></main>
 <nav id="nav" aria-label="Main navigation">
 <button data-tab="home"><img src="art/home.png" alt=""><span>Home</span></button>
@@ -17,5 +32,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <input id="backup-file" type="file" accept=".json,application/json" hidden>
 <script src="avatar.js"></script>
+<script src="workshop.js"></script>
+<script src="family-agent.js"></script>
 <script src="app.js"></script>
 </body></html>

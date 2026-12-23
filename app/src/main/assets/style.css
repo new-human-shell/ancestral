@@ -123,3 +123,20 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 #relation-custom input{flex:1;min-width:0}
 #relation-custom .btn{min-width:45px;flex:none}
 .relationship-field [hidden]{display:none!important}
+/* Keep the existing brand and portrait anchored at the two ends of the header. */
+.agent-dock{flex:1;min-width:46px;container-type:inline-size;display:flex;justify-content:flex-end}
+#agent-connect{display:flex;align-items:center;justify-content:center;gap:5px;min-width:46px;height:46px;padding:0 5px;border:2px solid #243a2a;background:#efc476;color:#503421;box-shadow:0 2px #243a2a,inset 0 2px #fff0b8,inset 0 -3px #c28a4b,inset 2px 0 #ffe0a4,inset -2px 0 #d69b5a;text-transform:uppercase;font:bold 10px/1.25 monospace}
+#agent-connect svg{flex:none}
+#agent-connect span{display:none}
+@container (min-width:84px){
+ #agent-connect{gap:3px;padding:0 3px;font-size:9px}
+ #agent-connect span{display:block}
+}
+@container (min-width:95px){#agent-connect{gap:5px;padding:0 5px;font-size:10px}}
+@container (max-width:83.99px){
+ #agent-connect{flex-direction:column;gap:0}
+ #agent-connect svg{width:24px;height:24px}
+ #agent-connect::after{content:"Agent"}
+}
+#agent-connect:focus-visible{outline-color:#fff0c7}
+#agent-connect:active{transform:translateY(2px);box-shadow:inset 0 2px #c28a4b}

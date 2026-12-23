@@ -3,3 +3,4 @@ build/
 *.p12
 *.keystore
 __pycache__/
+/.github/ancestral/

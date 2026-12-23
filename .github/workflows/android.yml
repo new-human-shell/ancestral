@@ -1,0 +1,72 @@
+name: Ancestral Android
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ancestral-android
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and check Ancestral
+        run: |
+          set -euo pipefail
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+          for f in app/src/main/assets/*.js; do node --check "$f"; done
+          UNSIGNED_ONLY=1 bash tools/build.sh
+          apk=build/ancestral-unsigned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/manifest.txt
+          code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" build/manifest.txt | head -n1)
+          base64 -d release/transport.b64 > build/transport.der
+          python3 release/prepare.py prepare "$apk" build/transport.der "$code"
+      - name: Exercise Ancestral and migrate tools between fresh mobile sessions
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          export NODE_PATH="$RUNNER_TEMP/test/node_modules" CHROME_PATH="$(which google-chrome)"
+          node tests/workshop.cjs
+          python3 -m venv "$RUNNER_TEMP/test-py"
+          source "$RUNNER_TEMP/test-py/bin/activate"
+          pip install -q playwright
+          export CHROMIUM="$CHROME_PATH"
+          for t in appearance demographics smoke; do python3 "tests/$t.py"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ancestral-release
+          path: |
+            .github/ancestral/ancestral.cms
+            .github/ancestral/release.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+  device:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[emulator]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Enable KVM on the disposable runner
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          script: |
+            bash tests/auth-device.sh
+

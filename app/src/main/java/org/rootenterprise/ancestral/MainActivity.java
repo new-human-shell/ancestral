@@ -14,11 +14,10 @@ import org.json.JSONArray;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -28,9 +27,10 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private WebView web;
+    private ChatAssistant assistant;
+    private SnippetFiles snippets;
     private SharedPreferences prefs;
     private String pendingBackup;
-    private static final String HOME = "file:///android_asset/index.html";
     private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, SMS_PERMISSION = 15, MAX = 2_000_000;
 
     @Override public void onCreate(Bundle state) {
@@ -49,15 +49,16 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowFileAccessFromFileURLs(false);
         web.getSettings().setAllowUniversalAccessFromFileURLs(false);
         web.getSettings().setBlockNetworkLoads(true);
+        web.getSettings().setGeolocationEnabled(false);
+        web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setWebViewClient(new LocalAssets(getAssets()));
         web.addJavascriptInterface(new LocalStore(), "AncestralNative");
-        web.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
-                return !HOME.equals(req.getUrl().toString());
-            }
-            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return !HOME.equals(url); }
-        });
+        assistant = ChatAssistant.attach(this, web);
+        web.addJavascriptInterface(assistant, "Plan");
+        snippets = new SnippetFiles(this,web,"Ancestral");
+        web.addJavascriptInterface(snippets,"Snippets");
         setContentView(web);
-        web.loadUrl(HOME);
+        web.loadUrl(LocalAssets.HOME);
     }
 
     private final class LocalStore {
@@ -162,6 +163,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (snippets.result(request,result,data)) return;
         if (result != RESULT_OK || data == null || data.getData() == null) {
             if (request == EXPORT) pendingBackup = null;
             return;
@@ -204,10 +206,28 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        if(assistant!=null)assistant.onResume(this);
         if(web!=null) web.evaluateJavascript("window.smsChanged && window.smsChanged()",null);
     }
+    @Override protected void onPause() {
+        if(assistant!=null) assistant.onPause(this);
+        super.onPause();
+    }
+    @Override protected void onDestroy() {
+        if(assistant!=null) assistant.detach(this);
+        if(web!=null){
+            web.removeJavascriptInterface("AncestralNative");
+            web.removeJavascriptInterface("Plan");
+            web.removeJavascriptInterface("Snippets");
+            if(web.getParent() instanceof ViewGroup) ((ViewGroup)web.getParent()).removeView(web);
+            web.destroy();
+            web=null;
+        }
+        super.onDestroy();
+    }
     @Override public void onBackPressed() {
-        web.evaluateJavascript("typeof window.handleBack==='function' && window.handleBack()", result -> {
+        web.evaluateJavascript("Boolean((window.Workshop && typeof window.Workshop.back==='function' && window.Workshop.back())"
+                + " || (typeof window.handleBack==='function' && window.handleBack()))", result -> {
             if (!"true".equals(result)) super.onBackPressed();
         });
     }
