@@ -24,9 +24,11 @@ const assets=path.resolve(__dirname,'..','app/src/main/assets');
             packet.reason='HTTP 429 · subscription_sharing_usage_limit_exceeded';
             packet.message='Usage limit';
           }else packet.result=JSON.stringify({title:'Sample',place:'home',blocks:[
-            {type:'program',key:'game',init:{points:0},view:[
+            {type:'program',key:'game',init:{points:0,player:''},view:[
+              {type:'input',label:'Player',key:'player'},
+              {type:'text',text:['cat','User ', '$player']},
               {type:'text',text:['cat','Points ', '$points']},
-              {type:'button',label:'Advance',repeat:20,until:['>=','$points',10],
+              {type:'button',label:'Advance',disabled:['=','$player',''],repeat:20,until:['>=','$points',10],
                steps:[{points:['+','$points',1]},{points:['*','$points',2]}]}
             ]}
           ]});
@@ -50,8 +52,17 @@ const assets=path.resolve(__dirname,'..','app/src/main/assets');
     assert.equal(requests.length,2);
     assert.equal(requests[0].input,requests[1].input);
     assert.match(requests[1].instructions,/program block/);
-    await p.locator('[data-workshop]').getByText('Advance').click();
     const score=p.locator('[data-workshop] .program-view').first();
+    const button=score.getByText('Advance');
+    const field=score.locator('input[type=text]');
+    assert(await button.isDisabled());
+    await field.focus();
+    await p.keyboard.type('Example');
+    assert.equal(await field.inputValue(),'Example');
+    assert(await field.evaluate(el=>el===document.activeElement));
+    assert.match(await score.innerText(),/User Example/);
+    assert(await button.isEnabled());
+    await button.click();
     assert.match(await score.innerText(),/Points 14/);
     await p.reload();
     assert.match(await score.innerText(),/Points 14/);

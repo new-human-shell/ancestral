@@ -64,6 +64,8 @@ final class PlanProtocol {
     static String errorCode(String body) {
         try {
             JSONObject o=new JSONObject(body);
+            JSONObject event=o.optJSONObject("response");
+            if(event!=null && event.has("error"))o=event;
             JSONObject nested=o.optJSONObject("error");
             String v=nested==null?o.optString("error",o.optString("code")):
                 nested.optString("code",nested.optString("type"));
@@ -210,7 +212,7 @@ final class PlanProtocol {
         try{
             c.setConnectTimeout(15000); c.setReadTimeout(events?90000:22000);
             c.setUseCaches(false); c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent","Ancestral/0.9.0 (Android)");
+            c.setRequestProperty("User-Agent","Ancestral/0.9.1 (Android)");
             c.setRequestProperty("Accept",events?"text/event-stream":"application/json");
             if(access!=null)c.setRequestProperty("Authorization","Bearer "+access);
             if(body!=null) {
