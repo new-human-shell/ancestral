@@ -118,4 +118,8 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 .birthday-age .field{min-width:0;margin-bottom:4px}
 .birthday-age input{min-width:0;max-width:100%}
 .demographic-hint{font-size:12px;line-height:1.35;margin-bottom:15px}
-#relation-custom:not([hidden]){margin:-7px 0 13px}
+.relationship-field>label{display:block;margin-bottom:5px}
+#relation-custom:not([hidden]){display:flex;align-items:stretch;gap:7px}
+#relation-custom input{flex:1;min-width:0}
+#relation-custom .btn{min-width:45px;flex:none}
+.relationship-field [hidden]{display:none!important}

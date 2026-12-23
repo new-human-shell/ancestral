@@ -167,14 +167,14 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Everything is private and local today. Invitations, accounts and shared workspaces will come later.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.4.0 · Private, local-first concept.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.5.0 · Private, local-first concept.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
 const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
 const showModal=(title,kind,html,handler)=>{dialogKind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close">×</button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
 function closeModal(){if(modal.open)modal.close();dialogKind='';modalContent.innerHTML=''}
-const avatarSections=[['face','Face'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
+const avatarSections=[['face','Face'],['features','Features'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
 function avatarEditorMarkup(a,section,presetNumber){
  const mk=AvatarMaker;
  function colorPicker(key,title){
@@ -182,11 +182,12 @@ function avatarEditorMarkup(a,section,presetNumber){
   return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><label class="color-custom">Custom <input type="color" data-custom-color="${key}" value="${escAttr(current)}" aria-label="Custom ${title.toLowerCase()}"></label></div><div class="swatch-grid">${list.map(([label,color])=>`<button type="button" class="swatch ${current===color?'chosen':''}" data-color-key="${key}" data-color-value="${color}" title="${escAttr(label)}" aria-label="${escAttr(title+': '+label)}" aria-pressed="${current===color}"><img src="${mk.swatch(color)}" alt=""></button>`).join('')}</div><small class="choice-name">${esc(list.find(v=>v[1]===current)?.[0]||current.toUpperCase())}</small></section>`;
  }
  function styles(key,title,kind='portrait'){
-  const list=mk.styles[key],current=a[key];
-  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current])}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${list.map((label,i)=>`<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${mk.image({...a,[key]:i},kind)}" alt=""><small>${esc(label)}</small></button>`).join('')}</div></section>`;
+  const list=mk.styles[key],current=a[key],order=key==='facial'?[0,1,6,7,8,9,12,4,2,3,10,11,5]:list.map((_,i)=>i);
+  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current])}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${order.map(i=>{const label=list[i];return `<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${mk.image({...a,[key]:i},kind)}" alt=""><small>${esc(label)}</small></button>`}).join('')}</div></section>`;
  }
  let options='';
  if(section==='face')options=styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
+ else if(section==='features')options=styles('faceShape','Face shape')+styles('eyeShape','Eye shape')+styles('noseShape','Nose shape')+styles('brows','Eyebrows');
  else if(section==='hair')options=styles('hair','Hairstyle')+colorPicker('hairColor','Hair color');
  else if(section==='hats')options=styles('hat','Hat style')+colorPicker('hatColor','Hat color');
  else if(section==='glasses')options=styles('glasses','Eyewear')+colorPicker('glassesColor','Frame color');
@@ -201,9 +202,9 @@ function avatarEditorMarkup(a,section,presetNumber){
 function personEditor(id=''){
  const p=getPerson(id)||{name:'',relation:'',sex:'Female',birthday:'',age:null,avatar:state.members.length%16,phone:'',likes:'',knows:'',skills:'',notes:''};
  const isSelf=id==='self';
- const existing=relationships.includes(p.relation)?p.relation:(p.relation?'Other':'');
- const relationOptions=[['','Select relationship'],...relationships.map(r=>[r,r==='Other'?'Other (type your own)':r])];
- const relationFields=select('relation','Relationship',relationOptions,existing)+`<div id="relation-custom" ${existing==='Other'?'':'hidden'}><input name="customRelation" aria-label="Custom relationship" maxlength="150" value="${escAttr(existing==='Other'&&p.relation!=='Other'?p.relation:'')}" placeholder="Type a relationship"></div>`;
+ const existing=p.relation||'',customExisting=existing&&!relationships.includes(existing);
+ const relationOptions=[['','Select relationship'],...relationships.filter(r=>r!=='Other').map(r=>[r,r]),...(customExisting?[[existing,existing]]:[]),['Other','Other (type your own)']];
+ const relationFields=`<div class="field relationship-field"><label for="relationship-select">Relationship</label><select id="relationship-select" name="relation">${relationOptions.map(([value,display])=>`<option value="${escAttr(value)}" ${value===existing?'selected':''} ${customExisting&&value===existing?'data-current-custom':''}>${esc(display)}</option>`).join('')}</select><div id="relation-custom" hidden><input name="customRelation" aria-label="Custom relationship" maxlength="150" placeholder="Type a relationship"><button type="button" class="btn small green" id="relation-done" aria-label="Use this relationship">✓</button></div></div>`;
  const demographics=`<fieldset class="sex-field"><legend>Sex</legend><div class="sex-choices">${['Female','Male'].map(sex=>`<label><input type="radio" name="sex" value="${sex}" ${sexValue(p.sex)===sex?'checked':''}><span>${sex}</span></label>`).join('')}</div></fieldset>
  <div class="birthday-age"><label class="field"><span>Birthday (optional)</span><input type="date" name="birthday" min="1800-01-01" max="${todayIso()}" value="${escAttr(p.birthday||'')}"></label><label class="field"><span>Age (optional)</span><input name="age" type="number" min="0" max="130" step="1" inputmode="numeric" placeholder="Years" value="${currentAge(p)??''}" ${p.birthday?'disabled':''}></label></div>
  <p class="muted demographic-hint" id="age-hint">${p.birthday?'Age is calculated from the birthday.':'Either birthday or age can set the character’s age.'}</p>`;
@@ -216,6 +217,30 @@ function personEditor(id=''){
  if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
  save();closeModal();if(!id)navigate('family',next.id);else render();toast('Profile saved')});
  const maker=$('#avatar-maker'),editor=$('#editor'),birth=editor.elements.birthday,age=editor.elements.age;
+ // Other replaces the dropdown temporarily. Only this profile's current custom label
+ // is inserted in its own dropdown; it never becomes a global relationship option.
+ if(!isSelf){
+  const rel=editor.elements.relation,custom=editor.elements.customRelation,wrap=$('#relation-custom');
+  let previous=rel.value==='Other'?'':rel.value;
+  function commitCustom(){
+   if(wrap.hidden)return;
+   const value=custom.value.trim();
+   const next=value&&value!=='Other'?value:previous;
+   for(const option of rel.querySelectorAll('[data-current-custom]'))if(option.value!==next)option.remove();
+   if(next&&!Array.from(rel.options).some(o=>o.value===next)){
+    const option=new Option(next,next);option.dataset.currentCustom='';rel.add(option,rel.options.length-1);
+   }
+   rel.value=next;previous=rel.value;wrap.hidden=true;rel.hidden=false;custom.value='';
+  }
+  rel.addEventListener('change',()=>{
+   if(rel.value==='Other'){rel.hidden=true;wrap.hidden=false;custom.value='';custom.focus()}
+   else {previous=rel.value;for(const option of rel.querySelectorAll('[data-current-custom]'))if(option.value!==previous)option.remove()}
+  });
+  custom.addEventListener('blur',commitCustom);
+  custom.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitCustom();rel.focus()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();custom.value='';commitCustom();rel.focus()}});
+  $('#relation-done').addEventListener('click',commitCustom);
+ }
+
  let manualAge=p.birthday?'':(p.age??'');
  function redraw(){maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber)}
  function updateDemographic(){
@@ -338,7 +363,7 @@ function handleAct(act,id,b){switch(act){
  case 'send-message':sendMessage(id);break;case 'refresh-thread':refreshThread(true);break;
 }}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(!b)return;if(b.tagName==='A')e.preventDefault();if(b.dataset.tab)navigate(b.dataset.tab);else handleAct(b.dataset.act,b.dataset.id||'',b)});
-document.addEventListener('change',e=>{const t=e.target;if(t.matches('[name=relation]'))$('#relation-custom').hidden=t.value!=='Other';
+document.addEventListener('change',e=>{const t=e.target;
  if(t.matches('[data-task]')){const p=project(t.dataset.project),task=p?.tasks.find(x=>x.id===t.dataset.task);if(task){task.done=t.checked;save();const y=main.scrollTop;render();main.scrollTop=y;toast(task.done?'One step closer!':'Task reopened')}}
  if(t.id==='stage-filter'){stageFilter=t.value;render()}
 });

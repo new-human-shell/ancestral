@@ -1,8 +1,11 @@
-# Ancestral — 0.4.0
+# Ancestral — 0.5.0
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 
 ## Features
+
+* Refined original pixel sprites: separate rear-hair layer behind shoulders, simpler color clusters, smaller fitted frames, redesigned hat silhouettes, four new hat styles, and seven additional facial-hair stages. Independently selectable face, eye, nose and eyebrow shapes allow individual variation without assigning ethnicity or racial categories. All existing feature IDs remain compatible.
+* Other temporarily replaces the relationship dropdown with an input; once committed, the same dropdown displays the entered relationship. Custom labels are profile-specific, not global choices.
 
 * Optional birthday or age and a female/male sex selector. When a birthday is set it takes precedence and age is calculated from the local calendar date. Character proportions, optional starting hairstyle and styling follow baby, child, teen, adult and older adult stages; the Face tab can override the automatically selected age appearance. Existing profiles without a sex default to female and migrate away from default facial hair; relationships and custom notes are retained.
 * Relationship choices include Spouse, Wife, Husband and a custom text entry via Other. Multiple spouse profiles remain supported.
@@ -34,6 +37,7 @@ For a separate local development APK, set ANCESTRAL_KEYSTORE and ANCESTRAL_KEY_P
 
     CHROMIUM=/path/to/chromium python tests/smoke.py
     CHROMIUM=/path/to/chromium python tests/demographics.py
+    CHROMIUM=/path/to/chromium python tests/appearance.py
 
 This Playwright test exercises the packaged HTML/JS in Chromium: layered avatar selection, live previews, custom colors and saved character appearance, migration of legacy portrait presets, creating and editing family members, multiple spouses, heart progression and capped hearts, continued private notes, invitation stubs, shared projects, GitHub bookmarks, configurable harvest goal, tasks, assignment, task completion, message draft persistence, and v1 backup restore. It does not exercise Android's hardware SMS stack; device permission handling and actual sending need an Android phone test.
 

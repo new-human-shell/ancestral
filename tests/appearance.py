@@ -1,0 +1,76 @@
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+url=(Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri()
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
+    page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(url)
+    # All feature options render distinct sprites with an otherwise identical face.
+    counts=page.evaluate("""() => {const a={...AvatarMaker.preset(0,'Female',3),hair:0,hat:0,glasses:0};return Object.fromEntries(['faceShape','eyeShape','noseShape','brows','facial','hat','glasses','hair'].map(k=>[k,[new Set(AvatarMaker.styles[k].map((_,i)=>AvatarMaker.image({...a,[k]:i}))).size,AvatarMaker.styles[k].length]]))}""")
+    for k,(actual,total) in counts.items():
+        # Natural / Round can deliberately render identically for the female default.
+        assert actual>=total-(1 if k=='faceShape' else 0),(k,actual,total)
+    page.locator('nav [data-tab=family]').click()
+    page.locator('[data-act=add-person]').first.click()
+    page.locator('[name=name]').fill('A custom person')
+    page.locator('[name=relation]').select_option('Other')
+    assert page.locator('#relation-custom').is_visible() and not page.locator('[name=relation]').is_visible()
+    page.locator('[name=customRelation]').fill('Co-parent')
+    page.locator('[name=customRelation]').press('Enter')
+    assert page.locator('[name=relation]').is_visible() and not page.locator('#relation-custom').is_visible()
+    assert page.locator('[name=relation]').input_value()=='Co-parent'
+    page.locator('[data-avatar-section=features]').click()
+    page.locator('[data-style-key=faceShape][data-style-value="2"]').click()
+    page.locator('[data-style-key=eyeShape][data-style-value="4"]').click()
+    page.locator('[data-style-key=noseShape][data-style-value="3"]').click()
+    page.locator('[data-style-key=brows][data-style-value="2"]').click()
+    page.locator('.character-preview').scroll_into_view_if_needed()
+    page.screenshot(path='/tmp/ancestral-features-v5.png')
+    page.locator('[data-avatar-section=hair]').click()
+    page.locator('[data-style-key=hair][data-style-value="9"]').click()
+    page.locator('[data-avatar-section=glasses]').click()
+    page.locator('[data-style-key=glasses][data-style-value="1"]').click()
+    page.locator('[data-avatar-section=hats]').click()
+    page.locator('[data-style-key=hat][data-style-value="13"]').click()
+    page.locator('#editor button[type=submit]').click()
+    assert 'Co-parent' in page.locator('main').inner_text()
+    page.locator('[data-act=edit-person]').click()
+    assert page.locator('[name=relation]').input_value()=='Co-parent'
+    assert not page.locator('#relation-custom').is_visible()
+    page.locator('[name=relation]').select_option('Friend')
+    assert page.locator('[name=relation] option[value="Co-parent"]').count()==0
+    page.locator('[name=relation]').select_option('Other')
+    page.locator('[name=customRelation]').fill('Co-parent')
+    page.locator('[name=age]').fill('35') # blur must commit custom relationship
+    assert page.locator('[name=relation]').input_value()=='Co-parent'
+    page.locator('#editor button[type=submit]').click()
+    page.locator('[data-act=all-family]').click()
+    page.locator('[data-act=add-person]').first.click()
+    assert page.locator('[name=relation] option[value="Co-parent"]').count()==0
+    page.locator('[name=name]').fill('Bearded relative')
+    page.locator('[name=sex][value=Male]').check()
+    page.locator('[data-avatar-section=face]').click()
+    page.locator('[data-style-key=facial][data-style-value="8"]').click()
+    page.locator('#editor button[type=submit]').click()
+    st=page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1"))')
+    a=st['members'][0]['appearance']
+    assert (a['faceShape'],a['eyeShape'],a['noseShape'],a['brows'],a['hat'],a['glasses'],a['hair'])==(2,4,3,2,13,1,9)
+    assert st['members'][0]['relation']=='Co-parent'
+    assert st['members'][1]['appearance']['facial']==8
+    page.reload()
+    page.locator('nav [data-tab=family]').click()
+    assert 'Co-parent' in page.locator('main').inner_text()
+    assert not errors,errors
+    # Inspect actual render output in a compact contact sheet at native pixel resolution.
+    page.evaluate("""() => {
+      const a={...AvatarMaker.preset(0,'Female',3),skin:'#dca874',hairColor:'#34313e',hat:0,glasses:0};
+      const b={...AvatarMaker.preset(2,'Male',3),skin:'#a46a4d',hairColor:'#49352d',hat:0,glasses:0};
+      const samples=[['Straight',{...a,hair:8,eyeShape:2,faceShape:2}],['Waves',{...a,hair:9,eyeShape:4,glasses:1}],['Bob',{...a,hair:7,eyeShape:3}],['Braids',{...a,hair:12,eyeShape:5}],['Almond',{...b,eyeShape:2,noseShape:3}],['Short boxed',{...b,facial:7}],['Neat trimmed',{...b,facial:8}],['Medium',{...b,facial:9}],['Straw',{...a,hat:1}],['Flat cap',{...b,hat:13,glasses:2}],['Bonnet',{...a,hat:16}],['Rounded beard',{...b,facial:12}]];
+      document.body.innerHTML='<div style="background:#f6e2b6;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px">'+samples.map(([name,x])=>'<div style="font:12px Georgia;text-align:center"><img style="width:96px;height:128px;image-rendering:pixelated;display:block;margin:auto" src="'+AvatarMaker.image(x,'full')+'">'+name+'</div>').join('')+'</div>';
+    }""")
+    page.screenshot(path='/tmp/ancestral-appearance-v5.png',full_page=True)
+    browser.close()
+print('PASS: new feature variants and beard options, current-only custom relationship selection and persistence, existing customization retained')

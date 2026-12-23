@@ -1,6 +1,8 @@
 # Ancestral: the next seasons
 
-## 0.4.0 — local-only
+## 0.5.0 — local-only
+
+Character design now has separate hair layers, fitted eyewear, simpler shading, independent face, eye, nose and eyebrow shapes, additional beard lengths and hats. A custom relationship is presented as a single saved value for that profile only.
 
 Birthday and age are optional private profile fields, and birthdays dynamically determine age. Sex and automatic age appearance guide the initial pixel character without limiting manual customization. Unknown sex defaults to female; legacy relationship labels and data are kept.
 
