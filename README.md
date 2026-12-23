@@ -1,8 +1,11 @@
-# Ancestral — 0.3.0
+# Ancestral — 0.4.0
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 
 ## Features
+
+* Optional birthday or age and a female/male sex selector. When a birthday is set it takes precedence and age is calculated from the local calendar date. Character proportions, optional starting hairstyle and styling follow baby, child, teen, adult and older adult stages; the Face tab can override the automatically selected age appearance. Existing profiles without a sex default to female and migrate away from default facial hair; relationships and custom notes are retained.
+* Relationship choices include Spouse, Wife, Husband and a custom text entry via Other. Multiple spouse profiles remain supported.
 
 * Original layered 48×64 pixel characters with shaded, full-body and portrait previews; 20 skin tones, 16 hairstyles, hair and eye colors, hats, eyewear, facial hair and details, shirts, trousers/skirt, shoes and custom colors. A profile can be customized independently; legacy portrait presets automatically become editable starting appearances.
 * A relationship picker (including any number of Spouse profiles), contact numbers, interests, knowledge, skills, and a categorized private notebook.
@@ -30,6 +33,7 @@ For a separate local development APK, set ANCESTRAL_KEYSTORE and ANCESTRAL_KEY_P
 ## Checks
 
     CHROMIUM=/path/to/chromium python tests/smoke.py
+    CHROMIUM=/path/to/chromium python tests/demographics.py
 
 This Playwright test exercises the packaged HTML/JS in Chromium: layered avatar selection, live previews, custom colors and saved character appearance, migration of legacy portrait presets, creating and editing family members, multiple spouses, heart progression and capped hearts, continued private notes, invitation stubs, shared projects, GitHub bookmarks, configurable harvest goal, tasks, assignment, task completion, message draft persistence, and v1 backup restore. It does not exercise Android's hardware SMS stack; device permission handling and actual sending need an Android phone test.
 

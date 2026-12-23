@@ -25,6 +25,7 @@ const fabric=[
 ];
 const backgrounds=[['Orchard','#a9c790'],['Peach','#ebbe88'],['Pond','#abcecd'],['Parchment','#d8bea5'],['Wheat','#ded399'],['Lavender','#c0b3d2'],['Meadow','#bcce9a'],['Clay','#d4b895']];
 const styles={
+ ageLook:['Automatic','Baby','Child','Teen','Adult','Older adult'],
  hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut'],
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle'],
  facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns'],
@@ -39,18 +40,47 @@ const paletteFor=(key)=>colors[key];
 const rawSkin=['#efbd84','#b97950','#eec69a','#8c5138','#cf9667','#f3c5a6','#b77c57','#d7ad88'];
 const rawHair=['#694033','#49352d','#d6a451','#25252f','#964b38','#85543b','#34313e','#b9ab8c'];
 const rawShirt=['#477e75','#927ba9','#b76a4f','#536e9b','#7a9456','#af8054','#bc7187','#477e75'];
-function preset(id=0){
+function legacyPreset(id=0){
  let i=(Number.isInteger(id)&&id>=0&&id<16?id:0),n=i%8;
  const straw=[0,3,6,9,12,15].includes(i);
  return {skin:rawSkin[n],hairColor:rawHair[n],hair:i%4===1?8:i%4===2?3:1,eyes:'#543d32',glasses:i>=8?2:0,glassesColor:'#434452',facial:0,detail:0,hat:straw?1:0,hatColor:'#d3aa52',shirt:straw?4:0,shirtColor:rawShirt[n],pants:0,pantsColor:'#536e9b',shoes:0,shoeColor:'#69483c',background:backgrounds[n][1]};
 }
+// Demographics tune only the initial styling; every feature remains editable.
+function preset(id=0,sex='Female',stage=3){
+ const a=legacyPreset(id),i=((id%16)+16)%16;
+ if(sex==='Female'){a.hair=[8,7,9,10,12,11,14,8][i%8];a.hat=0;a.shirt=[6,11,0,1][i%4]}
+ if(stage===0){a.hair=sex==='Female'?7:2;a.hat=0;a.glasses=0;a.shirt=4;a.pants=2;a.shoes=1}
+ if(stage===1){a.hair=sex==='Female'?[14,7,10,12][i%4]:[1,2,5,3][i%4];a.hat=0;a.shirt=0;a.pants=2;a.shoes=1}
+ if(stage===4){a.hairColor='#b6b9b8';a.hair=sex==='Female'?[11,7,9,10][i%4]:[2,3,1,0][i%4];a.hat=0;a.shirt=11}
+ return {...a,sex,stage,ageLook:0};
+}
 const validHex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
 function normalize(raw,legacy=0){
- const v=preset(legacy);
+ const sex=raw?.sex==='Male'?'Male':'Female',stage=Number.isInteger(raw?.stage)&&raw.stage>=0&&raw.stage<=4?raw.stage:3;
+ const v=preset(legacy,sex,stage);
  if(raw&&typeof raw==='object'){
   for(const [k,options] of Object.entries(styles))if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<options.length)v[k]=raw[k];
   for(const k of Object.keys(colors))if(validHex(raw[k]))v[k]=raw[k].toLowerCase();
  } return v;
+}
+function withContext(raw,legacy,sex,stage){return normalize({...raw,sex,stage},legacy)}
+function migrate(raw,legacy,sex,stage){
+ const base=preset(legacy,sex,stage),old=legacyPreset(legacy);
+ if(!raw||typeof raw!=='object')return base;
+ if(raw.sex===undefined){
+  // Previously generated presets become demographic defaults; preserve deliberate edits.
+  for(const k of Object.keys(old))if(raw[k]!==undefined&&raw[k]!==old[k])base[k]=raw[k];
+  if(sex==='Female')base.facial=0;
+  return withContext(base,legacy,sex,stage);
+ }
+ return withContext(raw,legacy,sex,stage);
+}
+function updateContext(a,legacy,sex,stage){
+ const former=preset(legacy,a.sex,a.stage),next=preset(legacy,sex,stage),out={...a,sex,stage};
+ for(const k of ['hair','hairColor','hat','shirt','pants','shoes','glasses'])if(a[k]===former[k])out[k]=next[k];
+ if(sex!==a.sex&&sex==='Female')out.facial=0;
+ if(stage<2&&stage!==a.stage)out.facial=0;
+ return normalize(out,legacy);
 }
 function mix(a,b,t){const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);let hex='#';for(const shift of [16,8,0])hex+=Math.round(((x>>shift)&255)*(1-t)+((y>>shift)&255)*t).toString(16).padStart(2,'0');return hex}
 function pal(base){return {o:mix(base,'#261e27',.69),d:mix(base,'#3b2737',.33),m:base,l:mix(base,'#fff1cb',.29),h:mix(base,'#fff5db',.53)}}
@@ -113,7 +143,7 @@ const foreHair={
 function renderSprite(a){
  const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
  const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
- const outline='#4a3436',ink='#3e2f34',white='#fff0d5';
+ const ink='#463339',white='#f1d9bd',female=a.sex==='Female',stage=a.ageLook?a.ageLook-1:a.stage,young=stage<=1,senior=stage===4;
  // Ground shadow, then shoes and legs. Each object has its own darker palette outline.
  flat(P(9,60,16,58,32,58,39,60,37,63,11,63),'#8d866b');
  const shoeTone=(x,y,p)=>y<59&&x<24?p.l:y>=61?p.d:p.m;
@@ -150,23 +180,31 @@ function renderSprite(a){
  else if(a.shirt===10){rect(16,47,16,3,shirt.l);rect(18,39,12,1,shirt.h);pix(23,36,shirt.h)}
  else {rect(19,35,10,1,shirt.d);rect(20,36,8,1,shirt.l);rect(28,40,3,3,shirt.d)}
  if(a.shirt===2){for(let y=39;y<49;y+=4)rect(16,y,16,1,shirt.d);for(let x=17;x<32;x+=5)rect(x,38,1,11,shirt.l)}
+ const bodyLayer=canvas(W,H);bodyLayer.getContext('2d').drawImage(c,0,0);r.d.clearRect(0,0,W,H);
  // Long and tied hair is behind the face and falls over the shoulder line.
  const hairTone=(x,y,p)=>y>=25||x>=34?p.d:((x+Math.floor(y/3))%7===0&&y<26?p.l:((x+y)%17===0?p.h:p.m));
  if(backHair[a.hair])paint(union(backHair[a.hair]),h,hairTone);
  // Head silhouette, ears, richly shaded face, eyes and facial expression.
- const face=P(16,11,22,9,28,9,34,13,36,19,35,27,32,32,28,35,21,35,16,32,13,27,12,19,13,15);
- shape(P(12,21,15,21,16,27,13,29,10,27,10,23),s,(x,y,p)=>x===11?p.l:p.d);shape(P(33,21,36,21,38,23,38,27,35,29,33,27),s,(x,y,p)=>x>=36?p.d:p.m);
- shape(face,s,(x,y,p)=>y>=31||x>=33?p.d:(x<=18&&y<=20?p.l:(x>=20&&x<=27&&y<=16?p.h:p.m)));
- // Jaw, chin, soft cheeks and directional lighting.
- rect(18,29,3,1,mix(s.m,'#d2887d',.42));rect(29,29,3,1,mix(s.m,'#d2887d',.42));
- rect(20,32,8,1,s.d);rect(22,31,4,1,s.l);
- rect(15,22,2,3,s.l);rect(31,22,2,3,s.d);
- // Eye brows at separate positions, subtly asymmetric eyebrows.
- const brow=mix(a.hairColor,'#36252c',.55);
- rect(17,19,5,1,brow);rect(27,19,5,1,brow);pix(17,20,brow);pix(31,20,brow)
- rect(17,21,5,3,white);rect(27,21,5,3,white);rect(19,21,3,3,a.eyes);rect(28,21,3,3,a.eyes);rect(20,22,1,2,ink);rect(28,22,1,2,ink);pix(19,21,'#fff8e8');pix(29,21,'#fff8e8');rect(17,24,5,1,s.d);rect(27,24,5,1,s.d);
- rect(24,22,1,4,s.l);rect(23,26,3,1,s.d);pix(26,25,s.d);
- rect(21,29,6,1,mix(s.d,'#9b4b4f',.48));rect(22,30,4,1,mix(s.m,'#f1b4a4',.35));
+ const face=female||young?P(16,11,22,9,28,9,34,13,35,19,34,27,31,32,27,34,22,34,17,31,14,27,13,19,14,15):P(16,11,22,9,28,9,34,13,35,19,35,27,32,32,28,34,21,34,16,32,13,27,13,19,14,15);
+ const softSkin={...s,o:mix(s.m,'#51403b',.48),d:mix(s.m,'#714b42',.22)};
+ shape(P(13,21,15,21,16,26,13,28,11,26,11,23),softSkin,(x,y,p)=>x===12?p.l:p.m);
+ shape(P(33,21,35,21,37,23,37,26,35,28,33,26),softSkin,(x,y,p)=>x>=36?p.d:p.m);
+ shape(face,softSkin,(x,y,p)=>y>=32||x>=33?p.d:(x<=18&&y<=20?p.l:(x>=20&&x<=27&&y<=16?p.l:p.m)));
+ // Small, warm pixel features rather than large white eyes or a heavy jaw outline.
+ const blush=mix(s.m,'#d78d86',young?.48:.28);
+ rect(17,27,3,1,blush);rect(29,27,3,1,blush);
+ const brow=mix(a.hairColor,s.m,female?.32:.22);
+ rect(18,19,4,1,brow);rect(27,19,4,1,brow);
+ const lid=mix(a.hairColor,'#4d3638',.38);
+ rect(17,21,5,2,white);rect(27,21,5,2,white);
+ rect(18,21,3,2,a.eyes);rect(28,21,3,2,a.eyes);
+ pix(19,22,ink);pix(29,22,ink);pix(18,21,mix(a.eyes,white,.55));pix(28,21,mix(a.eyes,white,.55));
+ pix(17,21,lid);pix(31,21,lid);
+ if(female){pix(16,20,lid);pix(32,20,lid)}
+ pix(24,24,s.l);rect(23,25,2,1,softSkin.d);
+ const lip=mix(s.m,'#9e474c',.48);
+ rect(22,29,4,1,lip);pix(21,28,lip);pix(26,28,lip);rect(23,30,2,1,mix(s.m,'#f6c1b3',.4));
+ if(senior){const crease=mix(s.m,'#775046',.3);rect(19,16,10,1,crease);pix(16,24,crease);pix(32,24,crease);pix(19,29,crease);pix(28,29,crease);pix(20,30,crease);pix(27,30,crease)}
  if(a.detail===1){for(const [x,y] of [[16,26],[18,27],[20,26],[23,25],[27,26],[30,27],[32,26]])pix(x,y,mix(s.d,'#a7654c',.37))}
  if(a.detail===2){pix(12,27,'#edc240');pix(36,27,'#edc240');pix(12,28,'#ffe9a0');pix(36,28,'#ffe9a0')}
  if(a.detail===3){rect(16,27,4,2,mix(s.m,'#d47d83',.43));rect(29,27,4,2,mix(s.m,'#d47d83',.43))}
@@ -216,25 +254,33 @@ function renderSprite(a){
  if(hatStyle===10){shape(P(10,16,11,10,16,4,22,1,29,2,35,7,39,15,38,30,34,35,31,31,34,20,31,13,18,13,14,19,16,31,13,35,10,30),hat,ht);rect(13,15,2,12,hat.l);rect(35,16,2,11,hat.d)}
  if(hatStyle===11){shape(P(14,1,34,1,33,13,15,13),hat,ht);shape(P(7,12,41,12,43,16,39,17,8,17,5,15),hat,ht);rect(15,10,18,2,band);rect(17,3,2,6,hat.l)}
  if(hatStyle===12){shape(P(12,11,36,11,38,15,35,16,13,16,10,13),hat,ht);shape(P(24,14,42,14,44,17,40,19,23,17),hat,ht);rect(14,12,19,1,hat.l)}
- return c;
+ // Compose head and body separately for height and age proportions, with no interpolation.
+ const head=canvas(W,H);head.getContext('2d').drawImage(c,0,0);
+ r.d.clearRect(0,0,W,H);
+ const proportions=[[10,30,28,34,6,22],[5,20,38,44,3,13],[2,8,44,56,1,5],[0,0,48,64,0,0],[1,3,46,61,0,2]][stage];
+ const [bx,by,bw,bh,hx,hy]=proportions;
+ r.d.drawImage(bodyLayer,0,0,W,H,bx,by,bw,bh);
+ r.d.drawImage(head,0,0,W,H,hx,hy,W-2*hx,H-2*hx);
+ return {sprite:c,head,bodyLayer};
 }
 const cache=new Map();
 function image(raw,kind='portrait',legacy=0){
  const a=normalize(raw,legacy),key=kind+'|'+JSON.stringify(a);
  if(cache.has(key))return cache.get(key);
- const sprite=renderSprite(a),full=kind==='full',c=canvas(full?48:40,full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
+ const rendered=renderSprite(a),full=kind==='full',c=canvas(full?48:40,full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
  for(let y=0;y<c.height;y++){d.fillStyle=mix(bg.l,bg.m,y/c.height);d.fillRect(0,y,c.width,1)}
  d.fillStyle=bg.m;d.fillRect(0,c.height-8,c.width,8);d.fillStyle=bg.d;d.fillRect(0,c.height-1,c.width,1);
  // Sparse, low-contrast patterned corners distinguish portrait backgrounds.
  d.fillStyle=mix(bg.m,bg.l,.6);for(let y=4;y<c.height-7;y+=8){d.fillRect(3,y,2,1);d.fillRect(c.width-5,y+3,2,1)}
- if(full)d.drawImage(sprite,0,0);else d.drawImage(sprite,4,0,40,40,0,0,40,40);
+ if(full)d.drawImage(rendered.sprite,0,0);else {d.drawImage(rendered.bodyLayer,4,0,40,40,0,0,40,40);d.drawImage(rendered.head,4,0,40,40,0,0,40,40)}
  const uri=c.toDataURL('image/png');if(cache.size>500)cache.clear();cache.set(key,uri);return uri;
 }
 const swatchCache=new Map();
 function swatch(color){if(swatchCache.has(color))return swatchCache.get(color);const c=canvas(16,16),d=c.getContext('2d'),p=pal(color);d.fillStyle=p.o;d.fillRect(0,0,16,16);d.fillStyle=p.m;d.fillRect(1,1,14,14);d.fillStyle=p.l;d.fillRect(1,1,14,3);d.fillStyle=p.d;d.fillRect(1,13,14,2);const v=c.toDataURL();swatchCache.set(color,v);return v}
-function randomize(){
- const a=preset(Math.floor(Math.random()*16));for(const [key,list] of Object.entries(styles))a[key]=Math.floor(Math.random()*list.length);
+function randomize(sex='Female',stage=3){
+ const a=preset(Math.floor(Math.random()*16),sex,stage);for(const [key,list] of Object.entries(styles))if(key!=='ageLook')a[key]=Math.floor(Math.random()*list.length);
+ if(sex==='Female'||stage<2)a.facial=0;
  for(const [key,list] of Object.entries(colors))a[key]=list[Math.floor(Math.random()*list.length)][1];return a;
 }
-return {styles,colors,paletteFor,preset,normalize,image,swatch,randomize,validHex};
+return {styles,colors,paletteFor,preset,normalize,withContext,migrate,updateContext,image,swatch,randomize,validHex};
 })();

@@ -107,3 +107,15 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 .sprite-option.chosen{background:#b3c586;border-color:#446341;box-shadow:inset 0 0 0 1px #e6edbf,0 1px #567346}
 .body-options .sprite-option img{max-width:43px;aspect-ratio:3/4}
 @media(max-width:350px){.avatar-maker{padding:7px}.character-preview{gap:11px}.portrait-preview img{width:70px;height:70px}.swatch-grid{gap:4px}.sprite-options{gap:4px}.sprite-option small{font-size:9px}.appearance-tabs button{font-size:11px}}
+/* Compact demographic controls live above the appearance workbench. */
+.sex-field{border:0;padding:0;margin:0 0 13px;min-width:0}
+.sex-field legend{font-size:14px;font-weight:bold;margin-bottom:5px;padding:0}
+.sex-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sex-choices label{display:flex;align-items:center;gap:8px;min-height:43px;padding:7px 10px;background:#fff0c9;border:1px solid #b48653;font-weight:bold}
+.sex-choices label:has(input:checked){background:#c5d59a;border-color:#567346}
+.sex-choices input{margin:0;width:20px;height:20px;accent-color:#668747}
+.birthday-age{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:10px}
+.birthday-age .field{min-width:0;margin-bottom:4px}
+.birthday-age input{min-width:0;max-width:100%}
+.demographic-hint{font-size:12px;line-height:1.35;margin-bottom:15px}
+#relation-custom:not([hidden]){margin:-7px 0 13px}

@@ -1,6 +1,8 @@
 # Ancestral: the next seasons
 
-## 0.3.0 — local-only
+## 0.4.0 — local-only
+
+Birthday and age are optional private profile fields, and birthdays dynamically determine age. Sex and automatic age appearance guide the initial pixel character without limiting manual customization. Unknown sex defaults to female; legacy relationship labels and data are kept.
 
 The character creator provides individual appearance customization with face, hair, hats, glasses, shirts, bottoms, shoes, colors and visual presets. Full-body and portrait renders derive from the same locally stored appearance; legacy presets remain compatible.
 

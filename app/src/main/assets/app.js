@@ -6,7 +6,7 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Mat
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const escAttr=esc;
 const stages=['Idea','Building','Launched','Paused'];
-const relationships=['Mom','Dad','Grandma','Grandpa','Aunt','Uncle','Brother','Sister','Spouse','Child','Cousin','Friend','Other'];
+const relationships=['Mom','Dad','Grandma','Grandpa','Aunt','Uncle','Brother','Sister','Spouse','Wife','Husband','Child','Cousin','Friend','Other'];
 const privateKinds=['Interest','Knowledge','Skill','Idea to explore','Memory','Other'];
 const heartMax=8;
 const revenueGoalDefault=1000;
@@ -20,10 +20,23 @@ function githubUrl(value){
 function normalizePrivateNotes(items){const seen=new Set();return (Array.isArray(items)?items:[]).slice(0,2000).filter(n=>n&&typeof n.id==='string'&&n.id&&!seen.has(n.id)&&seen.add(n.id)&&typeof n.body==='string'&&n.body.trim()).map(n=>({id:n.id,kind:privateKinds.includes(n.kind)?n.kind:'Other',body:str(n.body),created:Number.isFinite(n.created)?n.created:0}))}
 function normalizeResources(items){const seen=new Set();return (Array.isArray(items)?items:[]).slice(0,500).filter(r=>r&&typeof r.id==='string'&&r.id&&!seen.has(r.id)&&seen.add(r.id)&&githubUrl(r.url)).map(r=>({id:r.id,type:'GitHub',url:githubUrl(r.url),label:str(r.label,180)}))}
 
-const base=()=>({version:1,profile:{id:'self',name:'You',relation:'Me',avatar:0,phone:'',likes:'',knows:'',skills:'',notes:''},members:[],projects:[],drafts:{},settings:{revenueGoal:revenueGoalDefault}});
+const base=()=>({version:1,profile:person({id:'self',name:'You',relation:'Me',avatar:0},'self'),members:[],projects:[],drafts:{},settings:{revenueGoal:revenueGoalDefault}});
 const str=(v,max=6000)=>typeof v==='string'?v.slice(0,max):'';
 const avatarNum=n=>Number.isInteger(n)&&n>=0&&n<16?n:0;
-function person(p,id){return {id,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),avatar:avatarNum(p?.avatar),appearance:AvatarMaker.normalize(p?.appearance,avatarNum(p?.avatar)),phone:str(p?.phone,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)}}
+function sexValue(v){return v==='Male'?'Male':'Female'}
+function todayIso(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function validBirthday(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return '';const d=new Date(v+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==v||v>todayIso()||Number(v.slice(0,4))<1800)return '';return v}
+function ageValue(v){if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isInteger(n)&&n>=0&&n<=130?n:null}
+function currentAge(p){const b=validBirthday(p?.birthday);if(b){const today=todayIso();return Number(today.slice(0,4))-Number(b.slice(0,4))-(today.slice(5)<b.slice(5)?1:0)}return ageValue(p?.age)}
+function ageStage(p){const n=currentAge(p);return n===null?3:n<3?0:n<13?1:n<18?2:n<60?3:4}
+function person(p,id){
+ const sex=sexValue(p?.sex),birthday=validBirthday(p?.birthday),age=ageValue(p?.age),stage=ageStage({birthday,age}),avatar=avatarNum(p?.avatar);
+ return {id,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),sex,birthday,age:birthday?null:age,avatar,appearance:AvatarMaker.migrate(p?.appearance,avatar,sex,stage),phone:str(p?.phone,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)};
+}
+function appearanceFor(p){return AvatarMaker.withContext(p.appearance,avatarNum(p.avatar),sexValue(p.sex),ageStage(p))}
+function ageLabel(p){const n=currentAge(p);return n===null?'':n===0?'Under 1 year':n+' '+(n===1?'year':'years')+' old'}
+function relationLabel(p){return [p.relation||'Family',ageLabel(p)].filter(Boolean).join(' · ')}
+function birthdayLabel(p){const b=validBirthday(p?.birthday);return b?new Date(b+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):''}
 function normalize(raw){
  if(!raw||raw.version!==1||!Array.isArray(raw.members)||!Array.isArray(raw.projects)||!raw.profile)throw Error('Not an Ancestral backup');
  const out=base(),ids=new Set(['self']);out.profile=person(raw.profile,'self');
@@ -58,7 +71,7 @@ function hearts(p,compact=false){
 function heartPanel(p){return `<div class="panel heart-panel"><div class="region-head"><h2>Getting to know you</h2>${textBtn('Milestones','heart-roadmap',p.id)}</div>${hearts(p)}<p class="muted heart-caption">${heartPoints(p)===heartMax?'Full hearts! Keep adding whatever is worth remembering.':'Build up your notes, interests and ideas to fill the hearts.'}</p><div class="heart-actions">${btn('+ Private note','add-private-note',p.id,'small green')}</div></div>`}
 const tasks=()=>state.projects.flatMap(p=>p.tasks.map(t=>({...t,project:p})));
 const icon=(name,cl='')=>`<img class="${cl}" src="art/${name}.png" alt="">`;
-const avatar=(p,cl='avatar',kind='portrait')=>`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(p?.appearance,kind,avatarNum(p?.avatar))}" alt="">`;
+const avatar=(p,cl='avatar',kind='portrait')=>`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(appearanceFor(p),kind,avatarNum(p?.avatar))}" alt="">`;
 const btn=(label,act,id='',cl='')=>`<button type="button" class="btn ${cl}" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const textBtn=(label,act,id='')=>`<button type="button" class="textbtn" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const pageHead=(title,sub,action='')=>`<div class="page-head"><div><h1>${title}</h1>${sub?'<p>'+sub+'</p>':''}</div>${action}</div>`;
@@ -108,11 +121,11 @@ function resourcePanel(p){return `<div class="panel resource-panel"><div class="
  <p class="muted local-status">Links only. Shared access and connected services are coming later.</p></div>`}
 const tags=s=>str(s).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
 function tagSection(label,value){return value.trim()?`<div class="tag-label">${label}</div><div class="field-tags">${tags(value).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>`:''}
-function personCard(p){return `<button class="panel click-card" data-act="open-person" data-id="${escAttr(p.id)}"><div class="card-top">${avatar(p)}<div><h3>${esc(p.name)}</h3><p class="muted">${esc(p.relation||'Family')}</p></div><span class="muted">›</span></div>${hearts(p,true)}${tagSection('Likes',p.likes)}${tagSection('Knows',p.knows)}${tagSection('Skills',p.skills)}</button>`}
+function personCard(p){return `<button class="panel click-card" data-act="open-person" data-id="${escAttr(p.id)}"><div class="card-top">${avatar(p)}<div><h3>${esc(p.name)}</h3><p class="muted">${esc(relationLabel(p))}</p></div><span class="muted">›</span></div>${hearts(p,true)}${tagSection('Likes',p.likes)}${tagSection('Knows',p.knows)}${tagSection('Skills',p.skills)}</button>`}
 function family(){return pageHead('Family','Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+`<div class="panel contact-row">${avatar(state.profile)}<div><h3>${esc(state.profile.name)}</h3><p class="muted">Your profile</p></div>${btn('Edit','profile','','small')}</div>${state.members.length?state.members.map(personCard).join(''):empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green'))}`}
 function personView(id){
  const p=getPerson(id);if(!p){detail=null;return family()}const ventures=state.projects.filter(v=>v.members.includes(id));
- return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(p.relation||'Family')}</p>${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'?'':btn('Invite','invite-person',id,'small')}</div></div>
+ return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'?'':btn('Invite','invite-person',id,'small')}</div></div>
  ${id==='self'?'':heartPanel(p)}
  <div class="panel"><h2>Things ${id==='self'?'you':esc(p.name)} like${id==='self'?'':'s'}</h2>${p.likes?'<p class="details">'+esc(p.likes)+'</p>':'<p class="muted details">Hobbies, fascinations, things that bring joy.</p>'}</div>
  <div class="panel"><h2>Knowledge & skills</h2><h3 class="details">Things ${id==='self'?'you know':'they know'}</h3><p class="details">${esc(p.knows)||'Not added yet.'}</p><h3 class="details">Things ${id==='self'?'you':'they'} can do</h3><p class="details">${esc(p.skills)||'Not added yet.'}</p></div>
@@ -154,7 +167,7 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Everything is private and local today. Invitations, accounts and shared workspaces will come later.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.3.0 · Private, local-first concept.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.4.0 · Private, local-first concept.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
@@ -173,44 +186,58 @@ function avatarEditorMarkup(a,section,presetNumber){
   return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current])}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${list.map((label,i)=>`<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${mk.image({...a,[key]:i},kind)}" alt=""><small>${esc(label)}</small></button>`).join('')}</div></section>`;
  }
  let options='';
- if(section==='face')options=colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
+ if(section==='face')options=styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
  else if(section==='hair')options=styles('hair','Hairstyle')+colorPicker('hairColor','Hair color');
  else if(section==='hats')options=styles('hat','Hat style')+colorPicker('hatColor','Hat color');
  else if(section==='glasses')options=styles('glasses','Eyewear')+colorPicker('glassesColor','Frame color');
  else if(section==='shirts')options=styles('shirt','Top','full')+colorPicker('shirtColor','Top color');
  else if(section==='pants')options=styles('pants','Bottoms','full')+colorPicker('pantsColor','Bottoms color')+styles('shoes','Footwear','full')+colorPicker('shoeColor','Footwear color');
- else options=`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${Array.from({length:16},(_,i)=>`<button type="button" class="sprite-option ${JSON.stringify(a)===JSON.stringify(mk.preset(i))?'chosen':''}" data-avatar-preset="${i}" aria-label="Preset ${i+1}"><img src="${mk.image(mk.preset(i))}" alt=""><small>Preset ${i+1}</small></button>`).join('')}</div></section>`;
+ else options=`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${Array.from({length:16},(_,i)=>`<button type="button" class="sprite-option ${JSON.stringify(a)===JSON.stringify(mk.preset(i,a.sex,a.stage))?'chosen':''}" data-avatar-preset="${i}" aria-label="Preset ${i+1}"><img src="${mk.image(mk.preset(i,a.sex,a.stage))}" alt=""><small>Preset ${i+1}</small></button>`).join('')}</div></section>`;
  return `<div class="maker-title"><h3>Design your character</h3><button type="button" class="btn small plain" data-avatar-random>Shuffle</button></div>
   <div class="character-preview"><div class="full-preview"><img src="${mk.image(a,'full')}" alt="Full-body character preview"></div><div class="portrait-preview"><img src="${mk.image(a,'portrait')}" alt="Profile portrait preview"><span>Portrait</span><small>Change any part below</small></div></div>
   <div class="appearance-tabs" aria-label="Appearance categories">${avatarSections.map(([k,label])=>`<button type="button" class="${section===k?'active':''}" data-avatar-section="${k}" aria-pressed="${section===k}">${label}</button>`).join('')}</div>
   <div class="appearance-options">${options}</div>`;
 }
 function personEditor(id=''){
- const p=getPerson(id)||{name:'',relation:'',avatar:state.members.length%16,phone:'',likes:'',knows:'',skills:'',notes:''};
+ const p=getPerson(id)||{name:'',relation:'',sex:'Female',birthday:'',age:null,avatar:state.members.length%16,phone:'',likes:'',knows:'',skills:'',notes:''};
  const isSelf=id==='self';
  const existing=relationships.includes(p.relation)?p.relation:(p.relation?'Other':'');
- const relationOptions=[['','Select relationship'],...relationships.map(r=>[r,r])];
- const relationFields=select('relation','Relationship',relationOptions,existing)+`<div id="relation-custom" ${existing==='Other'?'':'hidden'}>${input('customRelation','Other relationship',existing==='Other'&&p.relation!=='Other'?p.relation:'','e.g. Stepdad')}</div>`;
- let draft=AvatarMaker.normalize(p.appearance,avatarNum(p.avatar));
+ const relationOptions=[['','Select relationship'],...relationships.map(r=>[r,r==='Other'?'Other (type your own)':r])];
+ const relationFields=select('relation','Relationship',relationOptions,existing)+`<div id="relation-custom" ${existing==='Other'?'':'hidden'}><input name="customRelation" aria-label="Custom relationship" maxlength="150" value="${escAttr(existing==='Other'&&p.relation!=='Other'?p.relation:'')}" placeholder="Type a relationship"></div>`;
+ const demographics=`<fieldset class="sex-field"><legend>Sex</legend><div class="sex-choices">${['Female','Male'].map(sex=>`<label><input type="radio" name="sex" value="${sex}" ${sexValue(p.sex)===sex?'checked':''}><span>${sex}</span></label>`).join('')}</div></fieldset>
+ <div class="birthday-age"><label class="field"><span>Birthday (optional)</span><input type="date" name="birthday" min="1800-01-01" max="${todayIso()}" value="${escAttr(p.birthday||'')}"></label><label class="field"><span>Age (optional)</span><input name="age" type="number" min="0" max="130" step="1" inputmode="numeric" placeholder="Years" value="${currentAge(p)??''}" ${p.birthday?'disabled':''}></label></div>
+ <p class="muted demographic-hint" id="age-hint">${p.birthday?'Age is calculated from the birthday.':'Either birthday or age can set the character’s age.'}</p>`;
+ let draft=p.appearance?appearanceFor(p):AvatarMaker.preset(avatarNum(p.avatar),sexValue(p.sex),ageStage(p));
  let presetNumber=avatarNum(p.avatar),section='face';
  const pics=`<div id="avatar-maker" class="avatar-maker"></div>`;
- showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',pics+input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields:'')+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
- const next=person({name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
+ showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields:'')+demographics+pics+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
+ const next=person({name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),sex:f.get('sex'),birthday:f.get('birthday'),age:f.get('age'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
  if(!f.get('name').trim())return toast('Enter a name');
  if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
  save();closeModal();if(!id)navigate('family',next.id);else render();toast('Profile saved')});
- const maker=$('#avatar-maker');
- function redraw(){
-  maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber);
+ const maker=$('#avatar-maker'),editor=$('#editor'),birth=editor.elements.birthday,age=editor.elements.age;
+ let manualAge=p.birthday?'':(p.age??'');
+ function redraw(){maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber)}
+ function updateDemographic(){
+  const sex=sexValue(editor.elements.sex.value),birthday=validBirthday(birth.value),stage=ageStage({birthday,age:age.value});
+  if(draft.sex!==sex||draft.stage!==stage){draft=AvatarMaker.updateContext(draft,presetNumber,sex,stage);redraw()}
  }
+ birth.addEventListener('input',()=>{
+  const birthday=validBirthday(birth.value);
+  if(birthday){if(!age.disabled)manualAge=age.value;age.disabled=true;age.value=currentAge({birthday});$('#age-hint').textContent='Age is calculated from the birthday.'}
+  else {if(age.disabled)age.value=manualAge;age.disabled=false;$('#age-hint').textContent='Either birthday or age can set the character’s age.'}
+  updateDemographic();
+ });
+ age.addEventListener('input',()=>{manualAge=age.value;updateDemographic()});
+ for(const radio of editor.querySelectorAll('[name=sex]'))radio.addEventListener('change',updateDemographic);
  maker.addEventListener('click',e=>{
   const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-avatar-random]');
   if(!el)return;
   if(el.dataset.avatarSection){section=el.dataset.avatarSection;redraw();return}
   if(el.dataset.styleKey){const k=el.dataset.styleKey,i=Number(el.dataset.styleValue);if(AvatarMaker.styles[k]?.[i]!==undefined)draft={...draft,[k]:i}}
   else if(el.dataset.colorKey){const k=el.dataset.colorKey,v=el.dataset.colorValue;if(AvatarMaker.colors[k]&&AvatarMaker.validHex(v))draft={...draft,[k]:v}}
-  else if(el.dataset.avatarPreset!==undefined){presetNumber=Number(el.dataset.avatarPreset);draft=AvatarMaker.preset(presetNumber)}
-  else if(el.hasAttribute('data-avatar-random')){draft=AvatarMaker.randomize()}
+  else if(el.dataset.avatarPreset!==undefined){presetNumber=Number(el.dataset.avatarPreset);draft=AvatarMaker.preset(presetNumber,draft.sex,draft.stage)}
+  else if(el.hasAttribute('data-avatar-random')){draft=AvatarMaker.randomize(draft.sex,draft.stage)}
   redraw();
  });
  maker.addEventListener('change',e=>{
