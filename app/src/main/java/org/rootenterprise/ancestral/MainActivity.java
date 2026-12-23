@@ -30,6 +30,10 @@ public final class MainActivity extends Activity {
     private ChatAssistant assistant;
     private SnippetFiles snippets;
     private SharedPreferences prefs;
+    // An Activity may be recreated while a previous WebView is finishing a call.
+    // Serialize all family reads and writes across bridges in this process.
+    private static final Object FAMILY_LOCK = new Object();
+    private static final String STATE = "state", AGENT_UNDO = "agentUndo";
     private String pendingBackup;
     private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, SMS_PERMISSION = 15, MAX = 2_000_000;
 
@@ -128,11 +132,57 @@ public final class MainActivity extends Activity {
                 try { startActivityForResult(i, CONTACT); } catch(Exception e) { toast("No contacts app available"); }
             });
         }
-        @JavascriptInterface public String load() { return prefs.getString("state", ""); }
+        @JavascriptInterface public String load() {
+            synchronized (FAMILY_LOCK) { return prefs.getString(STATE, ""); }
+        }
+        private boolean valid(String json, boolean family) {
+            if (json == null || json.isEmpty() || json.length() > MAX) return false;
+            try {
+                JSONObject doc = new JSONObject(json);
+                return !family || (doc.optInt("version")==1 && doc.optJSONObject("profile")!=null
+                        && doc.optJSONArray("members")!=null && doc.optJSONArray("projects")!=null);
+            } catch (Exception invalid) { return false; }
+        }
+        // One synchronous SharedPreferences transaction for the current document
+        // and its undo point. null removes a key. An empty undo string represents
+        // a brand new family with no previously saved document.
+        private boolean writeFamily(String next, String previous) {
+            String current = prefs.getString(STATE, null);
+            String undo = prefs.getString(AGENT_UNDO, null);
+            try {
+                if (prefs.edit().putString(STATE,next).putString(AGENT_UNDO,previous).commit()) return true;
+            } catch (RuntimeException ignored) {}
+            // On a failed disk write Android may already have changed its in-memory
+            // map. Roll back both entries before other bridge calls can see them.
+            try { prefs.edit().putString(STATE,current).putString(AGENT_UNDO,undo).commit(); }
+            catch (RuntimeException ignored) {}
+            return false;
+        }
         @JavascriptInterface public boolean save(String json) {
-            if (json == null || json.length() > MAX) return false;
-            try { new JSONObject(json); return prefs.edit().putString("state",json).commit(); }
-            catch (Exception e) { return false; }
+            if (!valid(json,false)) return false;
+            synchronized (FAMILY_LOCK) {
+                // A later manual edit or backup restore supersedes the undo point.
+                return json.equals(load()) || writeFamily(json,null);
+            }
+        }
+        @JavascriptInterface public boolean saveAgent(String expectedRaw, String nextJson) {
+            if (!valid(nextJson,true) || nextJson.equals(expectedRaw)) return false;
+            synchronized (FAMILY_LOCK) {
+                if (!load().equals(expectedRaw)) return false;
+                if (!expectedRaw.isEmpty() && !valid(expectedRaw,true)) return false;
+                return writeFamily(nextJson,expectedRaw);
+            }
+        }
+        @JavascriptInterface public boolean canUndoAgent() {
+            synchronized (FAMILY_LOCK) { return prefs.contains(AGENT_UNDO); }
+        }
+        @JavascriptInterface public boolean undoAgent(String expectedRaw) {
+            synchronized (FAMILY_LOCK) {
+                if (!load().equals(expectedRaw)) return false;
+                String prior = prefs.getString(AGENT_UNDO,null);
+                if (prior == null || (!prior.isEmpty() && !valid(prior,true))) return false;
+                return writeFamily(prior.isEmpty() ? null : prior,null);
+            }
         }
         @JavascriptInterface public void exportBackup(String json) {
             if (json == null || json.length() > MAX) return;

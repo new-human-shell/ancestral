@@ -53,9 +53,16 @@ function normalize(raw){
  if(raw.drafts&&typeof raw.drafts==='object')for(const id of ids)if(id!=='self'&&typeof raw.drafts[id]==='string')out.drafts[id]=str(raw.drafts[id]);
  return out;
 }
-function load(){try{const raw=native?native.load():localStorage.getItem('ancestral.v1');return raw?normalize(JSON.parse(raw)):base()}catch(e){return base()}}
+const familyKey='ancestral.v1', undoKey=familyKey+'.undo';
+function readFamily(){return native?native.load():localStorage.getItem(familyKey)||''}
+function parseFamily(raw){return raw?normalize(JSON.parse(raw)):base()}
+let lastRead=null;
+function load(){
+ try{const raw=readFamily(),value=parseFamily(raw);lastRead=raw;return value}
+ catch(e){lastRead=null;return base()}
+}
 let state=load(),tab='home',detail=null,query='',stageFilter='All',view={},dialogKind='',toastTimer;
-function save(){try{const json=JSON.stringify(state);if(native){if(!native.save(json))throw Error()}else localStorage.setItem('ancestral.v1',json);return true}catch(e){toast('Could not save changes. Export a backup before leaving.');return false}}
+function save(){try{const json=JSON.stringify(state);if(native){if(!native.save(json))throw Error()}else if(readFamily()!==json){localStorage.removeItem(undoKey);localStorage.setItem(familyKey,json)}lastRead=json;return true}catch(e){toast('Could not save changes. Export a backup before leaving.');return false}}
 const people=()=>[state.profile,...state.members], getPerson=id=>people().find(p=>p.id===id),project=id=>state.projects.find(p=>p.id===id);
 function heartPoints(p){
  const fields=[p.likes,p.knows,p.skills,p.notes].filter(v=>str(v).trim());
@@ -171,7 +178,7 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Your homestead stays on this device. Connecting ChatGPT is optional. Invitations and shared workspaces will come later.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.6.0 · Private, local-first concept.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.7.0 · Private, local-first concept.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}

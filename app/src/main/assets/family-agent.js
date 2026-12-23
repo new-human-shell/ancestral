@@ -114,12 +114,107 @@ function createFamilyAgent(){
    ]}}
  ];
 
+ // Capture exactly the state used to resolve names. Never overwrite a newer
+ // family, re-run a plan on launch, or execute an imported tool automatically.
+ function unchanged(raw){
+  if(raw===null||raw!==lastRead||raw!==readFamily())return false;
+  const current=JSON.stringify(state);
+  return current===raw||current===JSON.stringify(parseFamily(raw));
+ }
+ function preview(changes) {
+  const before=lastRead;
+  if(!unchanged(before))
+   throw Error('Your family has changed. Save your edits or reopen Ancestral, then preview again.');
+  const plan=FamilyChanges.plan(state,changes);
+  const after=JSON.stringify(plan.next);
+  if(after===JSON.stringify(state))throw Error('Already up to date.');
+  if(after.length>4000000)throw Error('Too much family data for a single save.');
+  const next=parseFamily(after);
+  return {
+   summary:plan.summary,
+   label:changes.length===1&&changes[0].op==='addPerson'?'Add '+changes[0].name+' to Family':
+    changes.length===1?'Apply change':'Apply '+changes.length+' changes',
+   save(){
+    if(!unchanged(before))
+     throw Error('Your data changed. Preview this request again.');
+    if(native){
+     if(!native.saveAgent(before,after))throw Error('Could not save these changes. Check storage and preview again.');
+    }else{
+     localStorage.setItem(undoKey,JSON.stringify({before,after}));
+     localStorage.setItem(familyKey,after);
+    }
+    state=next;lastRead=after;
+    return ()=>{navigate(plan.focus.tab,plan.focus.id);toast('Saved. Open Agent to undo this edit.')};
+   }
+  };
+ }
+ function canUndo(){
+  if(lastRead===null||readFamily()!==lastRead)return false;
+  if(native)return !!native.canUndoAgent?.();
+  return JSON.parse(localStorage.getItem(undoKey)||'null')?.after===lastRead;
+ }
+ function undo(){
+  if(!canUndo()||!unchanged(lastRead))
+   throw Error('There is a newer change. Your records were kept.');
+  if(native){
+   if(!native.undoAgent(lastRead))throw Error('Could not restore the last edit.');
+  }else{
+   const {before}=JSON.parse(localStorage.getItem(undoKey));
+   if(before)localStorage.setItem(familyKey,before);else localStorage.removeItem(familyKey);
+   localStorage.removeItem(undoKey);
+  }
+  state=load();navigate('home');toast('Last family edit undone.');
+ }
+ function records(source,find,limit){
+  const query=(find||'').trim().toLowerCase();
+  const matches=(...s)=>!query||s.join(' ').toLowerCase().includes(query);
+  const rows=[];
+  function add(tab,id,text,detail){rows.push({text,detail,open:()=>navigate(tab,id)})}
+  if(source==='family'||source==='birthdays'){
+   const list=source==='birthdays'?orderMembers(state.members.filter(p=>p.birthday),'birthday'):state.members;
+   for(const p of list){
+    if(matches(p.name,p.relation,p.likes,p.skills,p.knows))
+     add('family',p.id,p.name,source==='birthdays'?birthdayLabel(p)+' · '+birthdayIn(p)+' days':relationLabel(p));
+    if(rows.length>=limit)break;
+   }
+  }else{
+   const today=todayIso();
+   for(const p of state.projects){
+    if(source==='ideas'){
+     if(matches(p.title,p.stage,p.description))add('ideas',p.id,p.title,p.stage);
+    }else for(const t of p.tasks){
+     const owner=getPerson(t.assignee)?.name;
+     if(tasksByView[source].match(t,today)&&matches(p.title,t.title,owner))
+      add('ideas',p.id,t.title,[p.title,owner,t.due].filter(Boolean).join(' · '));
+     if(rows.length>=limit)break;
+    }
+    if(rows.length>=limit)break;
+   }
+  }
+  return rows;
+ }
+ // A narrow on-device shortcut for an unambiguous single name. This path is
+ // labelled separately and goes through the same editor as a model response.
+ function localAdd(request){
+  const matches=request.trim().match(/^(?:(?:can|could|would) you\s+)?(?:please\s+)?add\s+(?:(?:a |a new )?(?:person|family member) (?:named|called)\s+)?["“']?([\p{L}][\p{L}\p{M}’'-]{0,49}(?: [\p{L}][\p{L}\p{M}’'-]{0,49}){0,2}?)["”']? to (?:my |our |the )?family(?: inside this app)?(?: to prove (?:that )?the (?:ai|agent) .*)?[.?!]*$/iu);
+  if(!matches||/\b(?:and|or|someone|person|people|member|button|form|tool|card)\b/i.test(matches[1]))return null;
+  return {changes:[{op:'addPerson',name:matches[1]}]};
+ }
+
  function setup() {
   Workshop.setup({
    name:'Ancestral',
    places:{home:'Home',family:'Family list',person:'Each family member’s profile',ideas:'Ideas list',idea:'Each idea’s detail page'},
    scope:place=>(place==='person'&&tab==='family'||place==='idea'&&tab==='ideas')&&detail?detail:'',
-   metrics,read,actions,examples
+   metrics,read,actions,examples,edits:{preview,canUndo,undo,records,localAdd,
+    instructions:FamilyChanges.instructions+' Local date '+todayIso()+'.',
+    example:{title:'Quick add',ask:'Make a reusable form that saves a new person to my family.',tool:{
+     title:'Quick add',place:'family',blocks:[
+      {type:'note',key:'newName',label:'Name'},
+      {type:'mutation',label:'Review new person',changes:[{op:'addPerson',name:{input:'newName'}}]},
+      {type:'records',label:'Family',source:'family',limit:6}
+     ]}}
+   }
   });
   $('#agent-connect').addEventListener('click',()=>Workshop.open());
  }

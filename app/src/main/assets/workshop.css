@@ -55,3 +55,8 @@
 .ws-card .ws-list .ws-line{padding-top:6px}
 .ws-card .ws-list button{width:auto}
 [data-workshop]:empty{display:none!important}
+.ws-change{white-space:pre-wrap;padding:12px;background:var(--ws-tint);border-left:4px solid var(--ws-accent)}
+.ws-card .ws-records{display:grid;gap:7px}
+.ws-card .ws-records button{flex-direction:column;align-items:flex-start;text-align:left;overflow-wrap:anywhere}
+.ws-card .ws-records small{font-weight:normal;color:var(--ws-sub)}
+#ws-dialog #ws-install{overflow-wrap:anywhere}

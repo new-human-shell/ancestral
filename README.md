@@ -1,4 +1,4 @@
-# Ancestral — 0.6.0
+# Ancestral — 0.7.0
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 
@@ -6,9 +6,31 @@ A private, offline-first Android prototype: a family homestead for recording the
 
 Tap **Connect agent**, choose **Continue with ChatGPT**, approve in the browser and return. Sign in separately on each device and in each app. Use a compatible ChatGPT plan and choose one of the models returned for that account. A request uses your plan limits and may consume credits.
 
-Describe a change in the text box. Android voice typing works there too. **Design with ChatGPT** sends the request, a description of the app's capabilities, and the definition currently being revised or previewed. Saved control values, live metrics and other app records stay on the phone. An edited definition can include personal text you put in its labels. The response must pass a local schema check. Preview the snippet, then install it. Preview inputs are for testing and reset on installation. Action buttons run only after installation and a tap.
+### Make a one-time edit
 
-You can also select an offline example or paste a definition under **Edit snippet JSON**. Change a snippet with **Edit**, review a new version and save it. Matching input keys retain their values. Leave a preview without saving to discard it.
+Type or dictate “Add a person named Susie to my family.” Tap **Preview with ChatGPT**, review the profile, then tap **Add Susie to Family**. The new person opens in Family. Open Agent and tap **Undo last family edit** to restore your previous records, even after restarting Ancestral. The next edit replaces this undo point. A manual save that changes family data clears it.
+
+You can try the same save without a model by tapping **Add someone**. A simple “Add Susie to my family” request also offers **Preview on this device**. This shortcut identifies a single name locally. Local previews have their own label.
+
+Try “Add Susie, start an idea called Orchard with me and Susie, and assign her the task Order seeds.” You can review up to 32 operations at once. The app resolves names on the device in the specified order. Missing, duplicate or ambiguous names stop the whole plan. Use the exact names stored on the phone. Unsupported actions include deleting records, inviting people and sending messages.
+
+The following JSON also works under **Edit JSON** and **Preview JSON**.
+
+```json
+{"changes":[
+  {"op":"addPerson","name":"Susie"},
+  {"op":"addProject","title":"Orchard","members":["self","Susie"]},
+  {"op":"addTask","project":"Orchard","title":"Order seeds","assignee":"Susie"}
+]}
+```
+
+### Build a reusable tool
+
+Ask “Make a reusable form for adding family members and show a list of six people” or choose **Quick add** under **Try offline**. A records block renders local people, birthdays, ideas or tasks. A mutation button can use values from the tool’s input fields to propose real changes. Each edit requires a separate preview and tap. Installing, importing and reopening a tool never runs an edit.
+
+**Preview with ChatGPT** sends your request, a description of the app’s capabilities and the definition or proposal being revised. Any details you type into a request or definition are included. Your family database, SMS history and saved input values stay local. To move records to another device, use the family backup as well as the snippets export.
+
+Change a snippet with **Edit**, review the replacement, then save it. Matching input keys retain their values. Preview inputs are for testing and reset on installation.
 
 **My snippets** applies changes in order. Move a snippet down to win a conflict, turn it off to reveal earlier settings, or reset the entire set. **Undo** exchanges the current set with its last saved snapshot, including saved values. It does not reverse actions you already took in the host app.
 

@@ -368,9 +368,17 @@ final class ChatAssistant {
         net.cancel();
     }
     @JavascriptInterface public void command(String op,String payload){
-        if(activity==null||op==null||payload==null||payload.length()>150000)return;
+        if(activity==null||op==null||payload==null)return;
         if("cancel".equals(op)||"signOut".equals(op))stop();
         final int ticket=version.get();
+        if(payload.length()>150000){
+            worker.execute(()->{
+                if(ticket!=version.get())return;
+                stage="Prepare request";
+                respond(op,"The request was too large to send. Try a smaller change.","Size limit",null,ticket);
+            });
+            return;
+        }
         worker.execute(()->{
             if(ticket!=version.get())return;
             String result=null,message=null,reason=null;
