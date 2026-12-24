@@ -23,6 +23,47 @@ async function until(stage, check, timeout = 45000) {
 
 let socket, port, serial = 0;
 const pending = new Map();
+let exceptions = [];
+function recordException(details) {
+  if (!details || exceptions.length >= 8) return;
+  const frame = details.stackTrace?.callFrames?.[0];
+  const file = (frame?.url || details.url || "").split("/").pop();
+  exceptions.push({
+    name: /^[A-Za-z]+Error$/.test(details.exception?.className) ? details.exception.className : "JavaScript exception",
+    file: /^[a-z-]+\.js$/.test(file) ? file : "unknown",
+    line: (frame?.lineNumber ?? details.lineNumber ?? -1) + 1,
+    column: (frame?.columnNumber ?? details.columnNumber ?? -1) + 1,
+  });
+}
+
+async function diagnostics() {
+  if (socket?.readyState !== WebSocket.OPEN) return {webView: "disconnected"};
+  // Keep credentials, account numbers, contact names and message text out of CI.
+  const state = await evaluate(`(() => {
+    const main = document.querySelector('#main');
+    const account = document.querySelector('#mail-account');
+    const text = account?.textContent || '';
+    return {
+      ready: document.readyState,
+      visibility: document.visibilityState,
+      homeOrigin: location.href === ${JSON.stringify(home)},
+      activeTab: document.querySelector('nav [aria-current="page"]')?.dataset.tab,
+      homeRendered: !!main?.querySelector('[data-region=welcome] h1'),
+      messagesRendered: !!account,
+      setupControl: !!document.querySelector('[data-act=mail-setup]'),
+      recoveryControl: !!document.querySelector('[data-act=mail-key]'),
+      openingInbox: text.includes('Opening your inbox'),
+      inboxError: !!account?.querySelector('.mail-error'),
+      timeoutError: text.includes('too long'),
+      nativeInterface: typeof window.AncestralNative,
+      nativeMailbox: typeof window.AncestralNative?.mailRequest,
+      callback: typeof window.mailResult,
+      inboxModule: typeof Inbox,
+      webViewVersion: navigator.userAgent.match(/Chrome\\/([0-9.]+)/)?.[1],
+    };
+  })()`);
+  return {state, exceptions};
+}
 async function launch(clear = false) {
   if (socket) socket.close();
   if (port) adb("forward", "--remove", "tcp:" + port);
@@ -46,9 +87,15 @@ async function launch(clear = false) {
   });
   socket.addEventListener("message", e => {
     const data = JSON.parse(e.data);
+    if (data.method === "Runtime.exceptionThrown") recordException(data.params.exceptionDetails);
     if (pending.has(data.id)) pending.get(data.id)(data);
   });
-  await waitSelector("nav [data-tab=messages]");
+  exceptions = [];
+  socket.send(JSON.stringify({id: ++serial, method: "Runtime.enable"}));
+  // The nav is static HTML. Wait for app.js to install the click handler and
+  // complete its initial render before driving the first interaction.
+  await waitSelector('nav [data-tab=home][aria-current=page]');
+  await waitSelector('#main [data-region=welcome] h1');
 }
 
 async function evaluate(expression) {
@@ -94,6 +141,8 @@ const chat = "[data-act=open-chat]";
 const submit = "#editor button[type=submit]";
 async function claim(phone, recovery = "") {
   await click(messages);
+  await waitSelector('nav [data-tab=messages][aria-current=page]');
+  await waitSelector('#mail-account');
   await click("[data-act=mail-setup]");
   await fill("#editor [name=phone]", phone);
   if (recovery) {
@@ -192,6 +241,10 @@ try {
   await waitText("#chat-log", letter);
   await waitText("#chat-log", reply);
   console.log("PASS recovered sender opened the recipient’s reply after clearing app storage");
+} catch (error) {
+  try { console.error("Android inbox diagnostics:", JSON.stringify(await diagnostics())); }
+  catch { console.error("Android WebView diagnostics unavailable.", JSON.stringify(exceptions)); }
+  throw error;
 } finally {
   if (socket) socket.close();
   if (port) adb("forward", "--remove", "tcp:" + port);

@@ -1,7 +1,7 @@
 name: Ancestral inbox on Android
 on:
   push:
-    branches: [main]
+    branches: [main, checks/ancestral-inbox]
   workflow_dispatch:
 permissions:
   contents: read
