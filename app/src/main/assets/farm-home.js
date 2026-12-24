@@ -53,7 +53,7 @@ const Homestead = (() => {
     tab = 'farm';
     detail = null;
     view = {};
-    FarmGame.open({profile:state.profile, houses:layout(), enterSettings:() => settings(), talk, phone, manage});
+    FarmGame.open({profile:state.profile, houses:layout(), enterSettings:() => settings(), talk, phone, manage, homes:directory, controls});
   }
 
   function refresh() {
@@ -96,6 +96,20 @@ const Homestead = (() => {
     '<button type="button" class="farm-menu-row" data-act="' + action + '" data-id="' + escAttr(id) + '">'
     + (person ? avatar(person, 'member-pic') : '') + '<span><strong>' + esc(label) + '</strong>'
     + (caption ? '<small>' + esc(caption) + '</small>' : '') + '</span><b aria-hidden="true">›</b></button>';
+
+  function controls() {
+    const rows = [
+      ['D-pad','Walk. You can also tap a spot on the farm.'],
+      ['A','Talk, enter or use what’s nearby.'],
+      ['B','Cancel a destination or leave the house.'],
+      ['X','See the homes on your farm.'],
+      ['Y','Open the house telephone.'],
+      ['ZL / ZR','Choose a destination. Press A to walk there.'],
+      ['Start','Open settings.']
+    ];
+    showModal('Farm controls','farm-controls','<dl class="farm-controls-guide">'+rows.map(
+      ([key,description])=>'<dt>'+key+'</dt><dd>'+description+'</dd>').join('')+'</dl>',closeModal);
+  }
 
   function directory() {
     const rows = layout().map(house => menuButton(house.name, house.residents.map(p => p.name).join(', ')

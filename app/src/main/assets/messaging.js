@@ -305,6 +305,8 @@ const Inbox = (() => {
   }
 
   function smsOptions(access, id) {
+    if (access.composerOnly) return '<details class="mail-options"><summary>Text options</summary>'
+      + textBtn('Edit SMS footnote','sms-footer') + '</details>';
     const read = access.read ? '' : btn('Allow SMS history','request-sms','read','small');
     const send = access.send ? '' : btn('Allow sending here','request-sms','send','small');
     return '<details class="mail-options"><summary>SMS options</summary><div class="actions">'
@@ -327,14 +329,14 @@ const Inbox = (() => {
       + ['app','sms'].map(channel => {
         const chosen = sms === (channel === 'sms');
         return '<button type="button" class="btn small' + (chosen ? ' green' : '') + '" data-act="mail-channel" data-id="' + channel
-          + '" aria-pressed="' + chosen + '">' + (channel === 'app' ? 'Ancestral' : 'Carrier SMS') + '</button>';
+          + '" aria-pressed="' + chosen + '">' + (channel === 'app' ? 'Ancestral' : access.composerOnly ? 'Phone text' : 'Carrier SMS') + '</button>';
       }).join('') + '</div>';
-    const status = sms ? (access.roleHeld ? 'Receiving carrier texts in Ancestral.'
+    const status = sms && access.composerOnly ? 'Compose here, then send with Messages on your iPhone.' : sms ? (access.roleHeld ? 'Receiving carrier texts in Ancestral.'
       : access.send ? 'Send from this phone’s SIM.' : 'Send a text using this phone’s SIM.')
       + (access.read ? '' : ' Open SMS options to allow text history.') : cloudStatus(thread);
     const footerText = state.settings.smsFooterEnabled === false ? '' : state.settings.smsFooter ?? footer;
     const options = sms ? smsOptions(access,p.id) : '';
-    const composeLabel = sms ? access.send ? 'Send SMS' : 'Continue to SMS app' : !myPhone && statusLoaded ? 'Set up my number' : 'Send in Ancestral';
+    const composeLabel = sms && access.composerOnly ? 'Continue to Messages' : sms ? access.send ? 'Send SMS' : 'Continue to SMS app' : !myPhone && statusLoaded ? 'Set up my number' : 'Send in Ancestral';
     const compose = !sms || canText(p.phone);
     const draft = sms && 'smsDraft' in view ? view.smsDraft : state.drafts[p.id] || '';
     return heading + (temporary ? '' : channels) + '<p class="mail-status" id="mail-status">' + status + '</p>' + options

@@ -1,0 +1,111 @@
+"""Exercise the production Home Screen bridge at the same subpath used on ld0.org."""
+import functools
+import importlib.util
+import json
+import os
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import tempfile
+import threading
+
+from playwright.sync_api import expect, sync_playwright
+import farm
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('webbuild', ROOT / 'ios-web/build.py')
+webbuild = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(webbuild)
+
+
+class Host(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_POST(self):
+        assert self.path.startswith('/api/ancestral/v1/')
+        auth = self.headers['Authorization']
+        assert auth.startswith('Bearer ') and len(auth) == 50
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        op = self.path.split('/')[-1]
+        if op == 'claim':
+            assert body == {'phone':farm.ME}
+            self.server.token = auth
+            result = body
+        else:
+            assert auth == self.server.token
+            if op == 'inbox':
+                result = {'threads':[], 'nextBefore':None}
+            elif op == 'thread':
+                result = {'messages':[], 'registered':False,'nextBefore':None}
+            elif op == 'peer':
+                result = {'registered':False}
+            elif op == 'send':
+                self.server.sent = body
+                result = {'registered':False,'message':dict(body, **{'id':1,'at':1000,'from':farm.ME,'to':body['peer']})}
+            else:
+                raise ValueError(op)
+        self.send_response(200)
+        self.send_header('Content-Type','application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(result).encode())
+
+
+def run():
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        webbuild.build(Path(tmp)/'yhwh/ios/ancestral')
+        server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Host,directory=tmp))
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        url=f'http://127.0.0.1:{server.server_port}/yhwh/ios/ancestral/'
+        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+        context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+        page=context.new_page()
+        page.set_default_timeout(8000)
+        errors=[]
+        page.on('pageerror',lambda e: errors.append(str(e)))
+        page.goto(url)
+        expect(page.locator('#farm-settings')).to_be_visible()
+        page.evaluate('navigator.serviceWorker.ready')
+        page.wait_for_function('!!navigator.serviceWorker.controller')
+        page.evaluate('config=>AncestralNative.save(JSON.stringify(config))',farm.FAMILY)
+        page.reload()
+        page.click('#farm-settings')
+        page.click('nav [data-tab=messages]')
+        page.click('[data-act=mail-setup]')
+        page.fill('[name=phone]',farm.ME)
+        page.click('#editor button[type=submit]')
+        expect(page.locator('#mail-account')).to_contain_text('Your inbox')
+        page.click('[data-act=open-chat][data-id=rowan]')
+        page.fill('#sms-body','A note before you install.')
+        page.click('[data-act=send-message]')
+        page.wait_for_function('document.getElementById("sms-body")?.value===""')
+        assert server.sent['body']=='A note before you install.' and server.sent['peer']==farm.ROWAN
+        page.reload()
+        page.clock.install()
+        farm.interact(page,'door','home')
+        farm.interact(page,'person','piper')
+        page.click('#farm-teach')
+        page.fill('[name=guidance]','Calls me Juniper and counts the orchard trees.')
+        page.click('#farm-voice-connect')
+        page.click('#farm-voice-generate')
+        prompt=page.locator('#handoff-prompt').input_value()
+        assert 'Juniper' in prompt and 'Piper' in prompt and 'A note before you install' not in prompt
+        lines=[f'Juniper, come see apple tree number {n}!' for n in range(1,13)]
+        answer={'version':1,'personId':'piper','personName':'Piper','lines':lines}
+        page.fill('#handoff-reply',json.dumps(answer))
+        page.get_by_role('button',name='Use reply').click()
+        expect(page.locator('#farm-speech')).to_contain_text('Juniper')
+        assert not any(v in page.evaluate('AncestralNative.load()') for v in [server.token[7:],farm.ME])
+        keys=page.evaluate('''async()=>{const cache=await caches.open((await caches.keys())[0]);return (await cache.keys()).map(r=>new URL(r.url).pathname)}''')
+        assert all(p.startswith('/yhwh/ios/ancestral/') for p in keys) and any(p.endswith('/index.html') for p in keys)
+        context.set_offline(True)
+        page.reload()
+        expect(page.locator('#farm-settings')).to_be_visible()
+        assert page.evaluate("getPerson('piper').voice.lines")==lines
+        assert not errors, errors
+        browser.close()
+        server.shutdown()
+    print('Home Screen: offline farm, stable profile and voice, two-step agent reply, keyed same-origin inbox and pre-install send passed.')
+
+
+if __name__=='__main__':
+    run()

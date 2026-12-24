@@ -1,0 +1,247 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00000000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000001; };
+		A00000000000000000000002 /* Inbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000002; };
+		A00000000000000000000003 /* HomesteadViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000003; };
+		A00000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000004; };
+		A00000000000000000000005 /* Bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000008; };
+		A00000000000000000000006 /* HomesteadUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000009; };
+		A0000000000000000000000B /* Agent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000B; };
+		A0000000000000000000000C /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000C; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		B00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inbox.swift; sourceTree = "<group>"; };
+		B00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomesteadViewController.swift; sourceTree = "<group>"; };
+		B00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B00000000000000000000006 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ancestral.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Build.xcconfig; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000008 /* Bridge.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Bridge.js; sourceTree = "<group>"; };
+		B00000000000000000000009 /* HomesteadUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomesteadUITests.swift; sourceTree = "<group>"; };
+		B0000000000000000000000A /* AncestralUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AncestralUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0000000000000000000000B /* Agent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Agent.swift; sourceTree = "<group>"; };
+		B0000000000000000000000C /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		C00000000000000000000001 = {
+			isa = PBXGroup;
+			children = (C00000000000000000000002, C00000000000000000000004, B00000000000000000000007, C00000000000000000000003);
+			sourceTree = "<group>";
+		};
+		C00000000000000000000002 = {
+			isa = PBXGroup;
+			children = (B00000000000000000000001, B0000000000000000000000C, B0000000000000000000000B, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005, B00000000000000000000008);
+			path = Ancestral;
+			sourceTree = "<group>";
+		};
+		C00000000000000000000003 = {
+			isa = PBXGroup;
+			children = (B00000000000000000000006, B0000000000000000000000A);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C00000000000000000000004 /* AncestralUITests */ = {isa = PBXGroup; children = (B00000000000000000000009); path = AncestralUITests; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D00000000000000000000001 /* Ancestral */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F00000000000000000000002;
+			buildPhases = (E00000000000000000000001, E00000000000000000000002, E00000000000000000000003, E00000000000000000000006);
+			buildRules = ();
+			dependencies = ();
+			name = Ancestral;
+			productName = Ancestral;
+			productReference = B00000000000000000000006;
+			productType = "com.apple.product-type.application";
+		};
+		D00000000000000000000003 /* AncestralUITests */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = F00000000000000000000003;
+            buildPhases = (E00000000000000000000004, E00000000000000000000005);
+            buildRules = ();
+            dependencies = (D00000000000000000000004);
+            name = AncestralUITests;
+            productName = AncestralUITests;
+            productReference = B0000000000000000000000A;
+            productType = "com.apple.product-type.bundle.ui-testing";
+        };
+/* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+        D00000000000000000000005 = {
+            isa = PBXContainerItemProxy;
+            containerPortal = D00000000000000000000002;
+            proxyType = 1;
+            remoteGlobalIDString = D00000000000000000000001;
+            remoteInfo = Ancestral;
+        };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+        D00000000000000000000004 = {isa = PBXTargetDependency; target = D00000000000000000000001; targetProxy = D00000000000000000000005; };
+/* End PBXTargetDependency section */
+
+/* Begin PBXProject section */
+		D00000000000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {D00000000000000000000001 = {CreatedOnToolsVersion = 16.0; }; D00000000000000000000003 = {CreatedOnToolsVersion = 16.0; TestTargetID = D00000000000000000000001; };};
+			};
+			buildConfigurationList = F00000000000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = C00000000000000000000001;
+			productRefGroup = C00000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (D00000000000000000000001, D00000000000000000000003);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		E00000000000000000000001 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A00000000000000000000001, A0000000000000000000000C, A0000000000000000000000B, A00000000000000000000002, A00000000000000000000003);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E00000000000000000000004 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		E00000000000000000000002 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E00000000000000000000005 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E00000000000000000000003 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A00000000000000000000004, A00000000000000000000005);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+        E00000000000000000000006 /* Bundle homestead */ = {
+            isa = PBXShellScriptBuildPhase;
+            alwaysOutOfDate = 1;
+            buildActionMask = 2147483647;
+            files = ();
+            inputPaths = ();
+            name = "Bundle homestead";
+            outputPaths = ();
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "sh \"$SRCROOT/scripts/bundle-homestead.sh\"";
+        };
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F10000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		F10000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F10000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B00000000000000000000007;
+			buildSettings = {};
+			name = Debug;
+		};
+		F10000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = B00000000000000000000007;
+			buildSettings = {};
+			name = Release;
+		};
+        F10000000000000000000005 /* Debug */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_STYLE = Automatic;
+                GENERATE_INFOPLIST_FILE = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+                PRODUCT_BUNDLE_IDENTIFIER = org.rootenterprise.ancestral.uitests;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+                TEST_TARGET_NAME = Ancestral;
+            };
+            name = Debug;
+        };
+        F10000000000000000000006 /* Release */ = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_STYLE = Automatic;
+                GENERATE_INFOPLIST_FILE = YES;
+                IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+                PRODUCT_BUNDLE_IDENTIFIER = org.rootenterprise.ancestral.uitests;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SWIFT_VERSION = 5.0;
+                TARGETED_DEVICE_FAMILY = "1,2";
+                TEST_TARGET_NAME = Ancestral;
+            };
+            name = Release;
+        };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F00000000000000000000001 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (F10000000000000000000001, F10000000000000000000002);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F00000000000000000000002 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (F10000000000000000000003, F10000000000000000000004);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F00000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (F10000000000000000000005, F10000000000000000000006); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = D00000000000000000000002;
+}

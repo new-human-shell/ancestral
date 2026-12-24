@@ -1,0 +1,306 @@
+import UIKit
+import WebKit
+import ContactsUI
+import MessageUI
+import UniformTypeIdentifiers
+
+private final class LocalAssets: NSObject, WKURLSchemeHandler {
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, url.host == "homestead",
+              let folder = Bundle.main.resourceURL?.appendingPathComponent("Homestead") else {
+            task.didFailWithError(URLError(.badURL)); return
+        }
+        let path = url.path == "/" ? "index.html" : String(url.path.dropFirst())
+        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png"]
+        let file = folder.appendingPathComponent(path)
+        guard path.range(of:#"^(art/)?[A-Za-z0-9_.-]+\.(html|js|css|png)$"#,options:.regularExpression) != nil,
+              let mime = types[file.pathExtension], let bytes = try? Data(contentsOf:file) else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        task.didReceive(URLResponse(url:url,mimeType:mime,expectedContentLength:bytes.count,
+                                    textEncodingName:file.pathExtension == "png" ? nil : "utf-8"))
+        task.didReceive(bytes)
+        task.didFinish()
+    }
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+private struct FamilyStore: Codable {
+    var family: String
+    var undo: String?
+    static func location() throws -> URL {
+        let app = try FileManager.default.url(for:.applicationSupportDirectory,in:.userDomainMask,appropriateFor:nil,create:true)
+        let folder = app.appendingPathComponent("Ancestral",isDirectory:true)
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        return folder.appendingPathComponent("family-store.json")
+    }
+    static func read() throws -> FamilyStore {
+        let file = try location()
+        guard FileManager.default.fileExists(atPath:file.path) else { return FamilyStore(family:"",undo:nil) }
+        return try JSONDecoder().decode(FamilyStore.self,from:Data(contentsOf:file))
+    }
+    func save() throws {
+        try JSONEncoder().encode(self).write(to:Self.location(),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+    }
+    static func valid(_ raw: String) -> Bool {
+        guard raw.utf8.count <= 8_000_000, let value = try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any] else { return false }
+        return value["version"] as? Int == 1 && value["members"] is [Any] && value["profile"] is [String:Any] && value["projects"] is [Any]
+    }
+}
+
+final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler,
+                                    UIDocumentPickerDelegate, CNContactPickerDelegate, MFMessageComposeViewControllerDelegate {
+    private var web: WKWebView!
+    private let agent = Agent()
+    private let inbox = Inbox()
+    private var importing: String?
+    private var temporaryExport: URL?
+    private var handoffSheet: UINavigationController?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red:0.20,green:0.30,blue:0.25,alpha:1)
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.setURLSchemeHandler(LocalAssets(),forURLScheme:"ancestral")
+        config.userContentController.add(self,name:"homestead")
+        guard let bridgeURL = Bundle.main.url(forResource:"Bridge",withExtension:"js"),
+              let source = try? String(contentsOf:bridgeURL,encoding:.utf8) else {
+            assertionFailure("Missing native homestead bridge"); return
+        }
+        config.userContentController.addUserScript(WKUserScript(source:source,injectionTime:.atDocumentStart,forMainFrameOnly:true))
+        web = WKWebView(frame:.zero,configuration:config)
+        web.uiDelegate = self; web.navigationDelegate = self
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        view.addSubview(web); web.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor),
+            web.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.bottomAnchor),
+            web.leadingAnchor.constraint(equalTo:view.leadingAnchor),web.trailingAnchor.constraint(equalTo:view.trailingAnchor)])
+        web.load(URLRequest(url:URL(string:"ancestral://homestead/index.html")!))
+    }
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    private func local(_ frame: WKFrameInfo) -> Bool {
+        frame.isMainFrame && frame.request.url?.scheme == "ancestral" && frame.request.url?.host == "homestead"
+    }
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy)->Void) {
+        let url = navigationAction.request.url
+        decisionHandler(url?.scheme == "ancestral" && url?.host == "homestead" ? .allow : .cancel)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt:String, defaultText:String?,
+                 initiatedByFrame frame:WKFrameInfo, completionHandler:@escaping (String?)->Void) {
+        guard local(frame), prompt == "ancestral-family-store", let raw = defaultText,
+              let args = try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String], let op = args.first else {
+            completionHandler(nil); return
+        }
+        do {
+            var store = try FamilyStore.read()
+            var result: Any = false
+            switch op {
+            case "load": result = store.family
+            case "canUndo": result = store.undo != nil
+            case "save" where args.count == 2 && FamilyStore.valid(args[1]):
+                if args[1] != store.family { store = FamilyStore(family:args[1],undo:nil); try store.save() }
+                result = true
+            case "saveAgent" where args.count == 3 && args[1] == store.family && args[2] != store.family && FamilyStore.valid(args[2]):
+                store = FamilyStore(family:args[2],undo:store.family); try store.save(); result = true
+            case "undo" where args.count == 2 && args[1] == store.family:
+                if let before = store.undo { store = FamilyStore(family:before,undo:nil); try store.save(); result = true }
+            default: break
+            }
+            completionHandler(String(decoding:try JSONSerialization.data(withJSONObject:result,options:.fragmentsAllowed),as:UTF8.self))
+        } catch { completionHandler(nil) }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard local(message.frameInfo), let body = message.body as? [String:Any], let op = body["op"] as? String,
+              let args = body["args"] as? [String] else { return }
+        switch op {
+        case "mail" where args.count == 3:
+            Task {
+                do {
+                    let result = try await inbox.request(args[1],payload(args[2]))
+                    call("window.mailResult(id, ok, value)",["id":args[0],"ok":true,"value":result])
+                } catch { call("window.mailResult(id, ok, value)",["id":args[0],"ok":false,"value":error.localizedDescription]) }
+            }
+        case "agent" where args.count == 2:
+            Task {
+                let data = (try? payload(args[1],limit:240000)) ?? [:]
+                let packet = await agent.perform(args[0],data,host:self)
+                call("window.dispatchEvent(new CustomEvent('plan-result',{detail:packet}))",["packet":packet])
+            }
+        case "export" where args.count == 2: exportFile(kind:args[0],raw:args[1])
+        case "import" where args.count == 1: importFile(kind:args[0])
+        case "contact": pickContact()
+        case "sms" where args.count == 2: compose(to:args[0],body:args[1])
+        case "website": UIApplication.shared.open(URL(string:"https://ld0.org/")!)
+        case "github" where args.count == 1:
+            if let url = URL(string:args[0]),url.scheme == "https",url.host == "github.com",url.user == nil,url.password == nil {
+                UIApplication.shared.open(url)
+            }
+        default: break
+        }
+    }
+    private func call(_ script: String, _ args: [String:Any]) {
+        web.callAsyncJavaScript(script,arguments:args,in:nil,in:.page) { _ in }
+    }
+    private func toast(_ text:String) { call("toast(message)",["message":text]) }
+    private func payload(_ raw:String, limit:Int = 36000) throws -> [String:Any] {
+        guard raw.utf8.count <= limit,
+              let object = try JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any] else {
+            throw HomesteadError("Could not read this request.")
+        }
+        return object
+    }
+
+    private func exportFile(kind:String, raw:String) {
+        guard presentedViewController == nil, ["family","snippets"].contains(kind), raw.utf8.count < 16_000_000 else { return }
+        do {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
+            try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
+            temporaryExport = dir
+            let url = dir.appendingPathComponent(kind == "family" ? "ancestral-backup.json" : "Ancestral-snippets.json")
+            try Data(raw.utf8).write(to:url,options:.atomic)
+            let picker = UIDocumentPickerViewController(forExporting:[url],asCopy:true)
+            picker.delegate = self
+            present(picker,animated:true)
+        } catch { cleanupExport();toast("Could not prepare this file for export.") }
+    }
+    private func cleanupExport() {
+        if let dir = temporaryExport { try? FileManager.default.removeItem(at:dir); temporaryExport=nil }
+    }
+    private func importFile(kind:String) {
+        guard presentedViewController == nil, ["family","snippets"].contains(kind) else { return }
+        importing = kind
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes:[.json,.plainText],asCopy:true)
+        picker.delegate=self
+        present(picker,animated:true)
+    }
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { importing=nil;cleanupExport() }
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls:[URL]) {
+        defer { importing=nil;cleanupExport() }
+        guard let kind = importing, let url = urls.first else { return }
+        do {
+            let access=url.startAccessingSecurityScopedResource()
+            defer { if access { url.stopAccessingSecurityScopedResource() } }
+            let size = try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? Int.max
+            guard size <= 16_000_000 else { throw HomesteadError("This file is too large to import.") }
+            let raw=try String(contentsOf:url,encoding:.utf8)
+            if kind == "family" { call("window.receiveBackup(raw)",["raw":raw]) }
+            else {call("window.dispatchEvent(new CustomEvent('snippet-file',{detail:{json:raw}}))",["raw":raw])}
+        } catch {toast(error.localizedDescription)}
+    }
+
+    private func pickContact() {
+        guard presentedViewController == nil else { return }
+        let picker = CNContactPickerViewController()
+        picker.delegate=self; picker.displayedPropertyKeys=[CNContactPhoneNumbersKey]
+        picker.predicateForEnablingContact = NSPredicate(format:"phoneNumbers.@count > 0")
+        picker.predicateForSelectionOfContact = NSPredicate(format:"phoneNumbers.@count == 1")
+        picker.predicateForSelectionOfProperty = NSPredicate(format:"key == %@",CNContactPhoneNumbersKey)
+        present(picker,animated:true)
+    }
+    func contactPicker(_ picker:CNContactPickerViewController,didSelect contact:CNContact) {
+        if let number=contact.phoneNumbers.first?.value { selected(contact,number) }
+    }
+    func contactPicker(_ picker:CNContactPickerViewController,didSelect contactProperty:CNContactProperty) {
+        if let number=contactProperty.value as? CNPhoneNumber { selected(contactProperty.contact,number) }
+    }
+    private func selected(_ contact:CNContact,_ number:CNPhoneNumber) {
+        call("window.receiveContact(JSON.stringify(contact))",["contact":["name":CNContactFormatter.string(from:contact,style:.fullName) ?? "",
+                                                                             "phone":number.stringValue]])
+    }
+    private func compose(to phone:String,body:String) {
+        guard presentedViewController == nil else { return }
+        guard MFMessageComposeViewController.canSendText() else { toast("Messages is unavailable on this device.");return }
+        let composer=MFMessageComposeViewController()
+        composer.messageComposeDelegate=self;composer.recipients=[phone];composer.body=body
+        present(composer,animated:true)
+    }
+    func messageComposeViewController(_ controller:MFMessageComposeViewController,didFinishWith result:MessageComposeResult) {
+        controller.dismiss(animated:true)
+        if result == .failed { toast("Messages could not send this text.") }
+        if result == .sent { toast("Sent with Messages.") }
+    }
+
+    func chooseAgent() async throws -> String {
+        guard presentedViewController == nil else { throw HomesteadError("Close the open sheet and try again.") }
+        return try await withCheckedThrowingContinuation { continuation in
+            let alert=UIAlertController(title:"Connect an agent",message:"Use your ChatGPT account by pasting its reply, or generate directly with a separately billed OpenAI API key.",preferredStyle:.alert)
+            alert.addAction(UIAlertAction(title:"Use ChatGPT",style:.default){ _ in continuation.resume(returning:"handoff") })
+            alert.addAction(UIAlertAction(title:"Use an OpenAI API key",style:.default){ _ in continuation.resume(returning:"api") })
+            alert.addAction(UIAlertAction(title:"Cancel",style:.cancel){ _ in continuation.resume(throwing:HomesteadError("Connection canceled.")) })
+            present(alert,animated:true)
+        }
+    }
+
+    func askAPIKey(model:String) async throws -> (String,String) {
+        // UIKit dismisses the preceding account-choice alert asynchronously.
+        if let shown = presentedViewController { await withCheckedContinuation { c in shown.dismiss(animated:false){ c.resume() } } }
+        return try await withCheckedThrowingContinuation { continuation in
+            let sheet=UIAlertController(title:"Connect OpenAI API",message:"Enter your project key and a Responses API model it can use. The key is kept in this iPhone’s Keychain. Requests are billed to your API project.",preferredStyle:.alert)
+            sheet.addTextField { f in f.placeholder="API key";f.isSecureTextEntry=true;f.autocapitalizationType = .none;f.autocorrectionType = .no }
+            sheet.addTextField { f in f.text=model;f.placeholder="Model ID";f.autocapitalizationType = .none;f.autocorrectionType = .no }
+            sheet.addAction(UIAlertAction(title:"Cancel",style:.cancel){ _ in continuation.resume(throwing:HomesteadError("Connection canceled.")) })
+            sheet.addAction(UIAlertAction(title:"Connect",style:.default){ _ in
+                let key=sheet.textFields?[0].text?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
+                let name=sheet.textFields?[1].text?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
+                if key.isEmpty || name.isEmpty { continuation.resume(throwing:HomesteadError("Enter both a key and model ID.")) }
+                else { continuation.resume(returning:(key,name)) }
+            })
+            present(sheet,animated:true)
+        }
+    }
+    func handoff(instructions:String,input:String) async throws -> String {
+        guard presentedViewController == nil else { throw HomesteadError("Close the open sheet and try again.") }
+        return try await withCheckedThrowingContinuation { continuation in
+            let editor=HandoffEditor()
+            let nav=UINavigationController(rootViewController:editor)
+            nav.isModalInPresentation=true
+            handoffSheet=nav
+            editor.prompt = instructions + "\n\n" + input
+            editor.finish = { [weak self,weak nav] result in
+                nav?.dismiss(animated:true)
+                self?.handoffSheet=nil
+                continuation.resume(with:result)
+            }
+            present(nav,animated:true)
+        }
+    }
+}
+
+private final class HandoffEditor: UIViewController {
+    var prompt = ""
+    var finish: ((Result<String,Error>)->Void)?
+    private let text = UITextView()
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title="ChatGPT reply"; view.backgroundColor = .systemBackground
+        navigationItem.leftBarButtonItem=UIBarButtonItem(barButtonSystemItem:.cancel,target:self,action:#selector(cancel))
+        navigationItem.rightBarButtonItem=UIBarButtonItem(title:"Use reply",style:.done,target:self,action:#selector(done))
+        let tip=UILabel();tip.text="Copy the request and send it in ChatGPT. Return here and paste its reply.";tip.numberOfLines=0
+        tip.font = .preferredFont(forTextStyle:.body)
+        let open=UIButton(type:.system);open.setTitle("Copy request and open ChatGPT",for:.normal)
+        open.addTarget(self,action:#selector(openChat),for:.touchUpInside)
+        text.font = .preferredFont(forTextStyle:.body);text.layer.borderWidth=1;text.layer.borderColor=UIColor.separator.cgColor
+        text.accessibilityLabel="Paste ChatGPT reply";text.autocorrectionType = .no
+        let stack=UIStackView(arrangedSubviews:[tip,open,text]);stack.axis = .vertical;stack.spacing=16
+        view.addSubview(stack);stack.translatesAutoresizingMaskIntoConstraints=false
+        NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor,constant:16),
+            stack.leadingAnchor.constraint(equalTo:view.layoutMarginsGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo:view.layoutMarginsGuide.trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo:view.keyboardLayoutGuide.topAnchor,constant:-12)])
+    }
+    @objc private func openChat() {
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:prompt]],options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(1200)])
+        UIApplication.shared.open(URL(string:"https://chatgpt.com/")!)
+    }
+    @objc private func cancel() { complete(.failure(HomesteadError("Handoff canceled."))) }
+    @objc private func done() {
+        let result=text.text.trimmingCharacters(in:.whitespacesAndNewlines)
+        if !result.isEmpty { complete(.success(result)) }
+    }
+    private func complete(_ result:Result<String,Error>) {let fn=finish;finish=nil;fn?(result)}
+}

@@ -156,6 +156,54 @@ def test_movement_and_messages(page):
     assert {p["id"] for p in scene(page)["actors"]} == {"ellis"}
 
 
+def test_controller(page):
+    """Both thumbs work together. Layout stays physically consistent with RTL or rotation."""
+    for width, height, direction in [(320, 568, "ltr"), (375, 667, "rtl"), (667, 375, "ltr")]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.evaluate("dir => document.documentElement.dir = dir", direction)
+        boxes = {id: page.locator("#farm-" + id).bounding_box() for id in
+                 ["up", "right", "down", "left", "homes", "action", "cancel", "telephone", "start", "select", "zl", "zr"]}
+        for box in boxes.values():
+            assert box and box["x"] >= -1 and box["x"]+box["width"] <= width+1 and box["y"]+box["height"] <= height+1
+        assert boxes["left"]["x"] < boxes["down"]["x"] < boxes["right"]["x"] < boxes["select"]["x"]
+        assert boxes["select"]["x"] < boxes["telephone"]["x"] < boxes["homes"]["x"] < boxes["action"]["x"]
+        assert boxes["homes"]["y"] < boxes["action"]["y"] < boxes["cancel"]["y"]
+        assert boxes["zl"]["y"] < boxes["up"]["y"] and boxes["zr"]["y"] < boxes["homes"]["y"]
+    page.set_viewport_size({"width":390, "height":844})
+    page.evaluate("document.documentElement.dir = 'ltr'")
+
+    page.locator("#farm-select").tap()
+    expect(page.get_by_role("heading", name="Farm controls")).to_be_visible()
+    page.get_by_role("button", name="Close", exact=True).tap()
+    page.locator("#farm-homes").tap()
+    expect(page.get_by_role("heading", name="Homes on the farm")).to_be_visible()
+    page.get_by_role("button", name="Close", exact=True).tap()
+    page.locator("#farm-telephone").tap()
+    expect(page.get_by_role("heading", name="Farm telephone")).to_be_visible()
+    page.get_by_role("button", name="Close", exact=True).tap()
+    page.locator("#farm-start").tap()
+    expect(page.locator("#back-to-farm")).to_be_visible()
+    page.locator("#back-to-farm").tap()
+    page.locator("#farm-zr").tap()
+    expect(page.locator("#farm-action")).to_have_accessible_name("Walk to · Our house")
+    page.locator("#farm-zl").tap()
+    expect(page.locator("#farm-action")).to_have_accessible_name("Walk to · Ellis’s house")
+    page.locator("#farm-cancel").tap()
+    expect(page.locator("#farm-action")).to_have_accessible_name("Enter · Our house")
+
+    # A real second contact is non-primary and may never synthesize a click.
+    session = page.context.new_cdp_session(page)
+    def point(id, selector):
+        box = page.locator(selector).bounding_box()
+        return {"id":id, "x":box["x"]+box["width"]/2,"y":box["y"]+box["height"]/2}
+    up, action = point(2, "#farm-up"), point(3, "#farm-action")
+    for event, points in [("touchStart",[up]), ("touchStart",[up,action]), ("touchEnd",[up]), ("touchEnd",[])]:
+        session.send("Input.dispatchTouchEvent", {"type":event,"touchPoints":points})
+    assert scene(page)["scene"] == "inside", "Second thumb failed to enter the house"
+    page.locator("#farm-cancel").tap()
+    assert scene(page)["scene"] == "outside"
+
+
 def run():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"))
@@ -167,6 +215,7 @@ def run():
         expect(page.locator("#farm-settings")).to_be_visible()
         assert scene(page)["scene"] == "outside"
         assert set(door["id"] for door in scene(page)["doors"]) == {"home", "kin:ellis"}
+        test_controller(page)
         test_family_settings(page)
         test_movement_and_messages(page)
         assert "thread" in packets and not faults, faults

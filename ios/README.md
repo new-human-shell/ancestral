@@ -1,0 +1,23 @@
+# Ancestral for iPhone and iPad
+
+Ancestral opens on the family farm. Its native iOS app bundles the same homestead, family settings and character dialogue as Android. The personal-signing project supports iOS 16 and later.
+
+## Install from Xcode
+
+1. Unzip **Ancestral-Xcode.zip** on a Mac and open **Ancestral.xcodeproj**.
+2. Select the **Ancestral** target and open **Signing & Capabilities**. Choose your Apple development team. If Xcode requests a unique bundle identifier, set one assigned to your team.
+3. Select your iPhone, iPad or a simulator as the run destination and click **Run**.
+
+The **Ancestral-unsigned.ipa** download contains the arm64 iPhone and iPad build. It requires signing and a provisioning profile for installation on physical devices. Use the COO page’s **Open Ancestral** link to run the Home Screen edition directly in Safari.
+
+## Messages and character voices
+
+The Ancestral inbox uses the same phone number and recovery key across platforms. For carrier texts, the native app opens the iOS Messages composer with the recipient, message and optional footnote filled in. You confirm sending in the composer.
+
+In Settings, **Connect agent** offers automatic replies with your own OpenAI API key or a manual ChatGPT handoff. After a valid reply, **Teach their voice** saves that person's sentences in the family backup and uses them offline on the farm.
+
+## Build
+
+The repository's Xcode project reads the homestead from `../app/src/main/assets`. The downloadable Xcode project carries those assets in `Ancestral/Homestead`. The native and Home Screen editions have separate local storage. Use the family backup controls to transfer a saved homestead.
+
+The iOS workflow builds the device app, boots a simulator with a synthetic household, and checks the farm, a resident’s saved voice, and Messages. To produce the same archives locally, run `bash scripts/package.sh "$PWD/packages" "$(mktemp -d)"` from this directory on a Mac with Xcode.

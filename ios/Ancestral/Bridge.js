@@ -1,0 +1,37 @@
+// Installed at document start in the app's bundled main frame only.
+(() => {
+  'use strict';
+  const send = (op, ...args) => window.webkit.messageHandlers.homestead.postMessage({op,args});
+  const disk = (op,...args) => {
+    const value = window.prompt('ancestral-family-store',JSON.stringify([op,...args]));
+    return value === null ? null : JSON.parse(value);
+  };
+  Object.defineProperty(window,'AncestralNative',{value:Object.freeze({
+    platform:'ios',
+    load:()=>disk('load') || '',
+    save:family=>disk('save',family) === true,
+    saveAgent:(expected,next)=>disk('saveAgent',expected,next) === true,
+    canUndoAgent:()=>disk('canUndo') === true,
+    undoAgent:expected=>disk('undo',expected) === true,
+    exportBackup:family=>send('export','family',family),
+    importBackup:()=>send('import','family'),
+    pickContact:()=>send('contact'),
+    openWebsite:()=>send('website'),
+    openGithub:url=>send('github',url),
+    openSms:(phone,body)=>send('sms',phone,body),
+    smsAccess:()=>JSON.stringify({read:false,send:false,roleAvailable:false,roleHeld:false,composerOnly:true}),
+    mailRequest:(id,op,json)=>send('mail',id,op,json)
+  })});
+  let agentLabel='ChatGPT or OpenAI API',manual=false;
+  window.addEventListener('plan-result',({detail})=>{
+    if(typeof detail?.label==='string') agentLabel=detail.label;
+    manual=detail?.manual===true;
+  });
+  Object.defineProperty(window,'Plan',{value:Object.freeze({
+    get label(){return agentLabel;},get manual(){return manual;},command:(op,json)=>send('agent',op,json)
+  })});
+  Object.defineProperty(window,'Snippets',{value:Object.freeze({
+    exportFile:json=>send('export','snippets',json),
+    importFile:()=>send('import','snippets')
+  })});
+})();

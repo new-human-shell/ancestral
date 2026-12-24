@@ -59,7 +59,7 @@ const FarmVoice = (() => {
       const timer = setTimeout(() => {
         finish();
         reject(Error('The agent did not reply in time. Your description is saved here.'));
-      },type === 'voiceLogin' ? 620000 : 150000);
+      },window.Plan?.manual ? 1200000 : type === 'voiceLogin' ? 620000 : 150000);
       window.addEventListener('plan-result',receive);
       try {window.Plan.command(type,JSON.stringify({...payload,requestId}));}
       catch {finish();reject(Error('The agent connection is unavailable. Try again.'));}
@@ -75,7 +75,7 @@ const FarmVoice = (() => {
     showModal('Teach ' + esc(person.name) + '’s voice','farm-voice',
       '<label class="field"><span>How do they talk to you?</span><textarea name="guidance" rows="4" ' +
       'placeholder="What do they call you? What’s on their mind? Give an example in their own words."></textarea></label>' +
-      '<p class="muted">Your connected ChatGPT gets this description, your names, their relationship, age and the interests and skills in their profile. The new lines become their farm greetings.</p>' +
+      '<p class="muted">Your agent gets this description, your names, their relationship, age and the interests and skills in their profile. The new lines become their farm greetings.</p>' +
       '<p id="farm-voice-status" role="status" aria-live="polite"></p>' +
       '<div class="actions"><button type="submit" class="btn green" id="farm-voice-generate" hidden>Generate greetings</button>' +
       '<button type="button" class="btn" id="farm-voice-connect" hidden>Connect ChatGPT</button>' +
@@ -93,7 +93,8 @@ const FarmVoice = (() => {
     function controls() {
       send.hidden = !account?.connected;
       connect.hidden = !window.Plan || !!account?.connected;
-      connect.textContent = account?.signedIn ? 'Enable ChatGPT plan access' : 'Connect ChatGPT';
+      connect.textContent = window.Plan?.label ? 'Connect agent' : account?.signedIn ? 'Enable ChatGPT plan access' : 'Connect ChatGPT';
+      send.textContent = window.Plan?.manual ? 'Prepare ChatGPT request' : 'Generate greetings';
       send.disabled = waiting || !field.value.trim() || length(field.value) > FarmVoiceSpec.maxGuidance;
       connect.disabled = waiting;
       field.readOnly = waiting;
@@ -127,7 +128,7 @@ const FarmVoice = (() => {
       if (waiting || !window.Plan) return;
       waiting = true;
       controls();
-      status.textContent = type === 'voiceLogin' ? 'Complete sign-in in your browser, then return here.' : 'Checking your connected agent…';
+      status.textContent = type === 'voiceLogin' ? (window.Plan?.label ? 'Choose how to connect your agent.' : 'Complete sign-in in your browser, then return here.') : 'Checking your connected agent…';
       try {
         const packet = await command(type,type === 'voiceLogin' ? {index:selected,consent:!!account?.signedIn} : {});
         if (!active()) return;
@@ -146,7 +147,7 @@ const FarmVoice = (() => {
       keepDraft(guidance);
       waiting = true;
       controls();
-      status.textContent = 'Writing greetings for ' + member.name + '…';
+      status.textContent = window.Plan?.manual ? 'Send the request in ChatGPT, then return with its reply.' : 'Writing greetings for ' + member.name + '…';
       try {
         const email = account.email || '', index = selected;
         const packet = await command('generateVoice',{instructions:FarmVoiceSpec.instruction,input,

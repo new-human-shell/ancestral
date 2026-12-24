@@ -1,0 +1,28 @@
+#!/bin/bash
+# On macOS with Xcode. Argument 1 is the output directory; 2 is the temporary build directory.
+set -eu -o pipefail
+cd "$(dirname "$0")/.."
+output="$1"
+work="$2"
+mkdir -p "$output" "$work/Payload" "$work/project/Ancestral"
+xcodebuild -project Ancestral.xcodeproj -scheme Ancestral -configuration Release \
+    -destination 'generic/platform=iOS' -derivedDataPath "$work/device" CODE_SIGNING_ALLOWED=NO build
+app="$work/device/Build/Products/Release-iphoneos/Ancestral.app"
+test "$(lipo -archs "$app/Ancestral")" = "arm64"
+test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$app/Info.plist")" = iphoneos
+test -f "$app/Bridge.js"
+test -f "$app/Homestead/farm-voice.js"
+test -f "$app/Homestead/farm-game.js"
+ditto --norsrc "$app" "$work/Payload/Ancestral.app"
+(cd "$work" && /usr/bin/zip -qr "$output/Ancestral-unsigned.ipa" Payload)
+for item in Ancestral AncestralUITests Ancestral.xcodeproj Build.xcconfig README.md scripts; do
+    ditto --norsrc "$item" "$work/project/Ancestral/$item"
+done
+assets=../app/src/main/assets
+if [ -d Ancestral/Homestead ]; then assets=Ancestral/Homestead; fi
+ditto --norsrc "$assets" "$work/project/Ancestral/Ancestral/Homestead"
+(cd "$work/project" && /usr/bin/zip -qr "$output/Ancestral-Xcode.zip" Ancestral -x '*/xcuserdata/*' '*/__pycache__/*')
+# Both archives are tested independently before the publishing job downloads them.
+unzip -tq "$output/Ancestral-unsigned.ipa"
+unzip -tq "$output/Ancestral-Xcode.zip"
+(cd "$output" && shasum -a 256 Ancestral-unsigned.ipa Ancestral-Xcode.zip > SHA256SUMS)

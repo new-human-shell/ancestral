@@ -1,0 +1,190 @@
+/* Safari and Home Screen adapters for the shared mobile UI. */
+(() => {
+  'use strict';
+  const prefix = 'ancestral.web.';
+  const store = localStorage;
+  const slot = name => prefix + name;
+  const read = name => store.getItem(slot(name)) || '';
+  const write = (name, value) => store.setItem(slot(name), value);
+  const family = () => JSON.parse(read('family') || '{"data":"","undo":null}');
+  let observed = family().data;
+  function commit(expected, next, undo) {
+    try {
+      if (typeof next !== 'string' || family().data !== expected) return false;
+      write('family', JSON.stringify({data:next, undo}));
+      observed = next;
+      return true;
+    } catch {return false;}
+  }
+  function report(message) {
+    const toast = document.getElementById('toast');
+    if (toast) {
+      toast.textContent = message;
+      toast.classList.add('visible');
+      setTimeout(() => toast.classList.remove('visible'), 4200);
+    }
+  }
+  function sms(phone, body) {
+    if (typeof phone !== 'string' || !/^[+\d ()\-.]+$/.test(phone)) return;
+    const number = phone.replace(/[^0-9+]/g,'');
+    if (!/^\+?\d{3,15}$/.test(number)) return;
+    location.href = 'sms:' + number + (body ? '&body=' + encodeURIComponent(body) : '');
+  }
+  async function post(action, input, key) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 15000);
+    try {
+      const response = await fetch('/api/ancestral/v1/' + action, {
+        method:'POST', credentials:'omit', redirect:'error', cache:'no-store', signal:stop.signal,
+        headers:{'Authorization':'Bearer ' + key, 'Content-Type':'application/json', Accept:'application/json'},
+        body:JSON.stringify(input)
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || 'Could not open the inbox. Try again.');
+      return result;
+    } catch (error) {
+      if (error instanceof TypeError || error.name === 'AbortError' || error instanceof SyntaxError)
+        throw Error('Could not reach the inbox. Check your connection and try again.');
+      throw error;
+    } finally {clearTimeout(timer);}
+  }
+  function newKey() {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  async function mail(action, input) {
+    const active = read('activeNumber');
+    if (action === 'status') return {phone:active};
+    if (action === 'claim') {
+      const phone = input.phone || '';
+      if (!/^\+[1-9]\d{6,14}$/.test(phone)) throw Error('Enter your number with its country code.');
+      if (active && active !== phone) throw Error('This installation already has an inbox.');
+      const field = 'mailKey.' + phone;
+      const key = input.recoveryKey || read(field) || newKey();
+      if (!/^[\w-]{32,128}$/.test(key)) throw Error('Check your recovery key.');
+      if (!read(field)) write(field,key);
+      const result = await post(action,{phone},key);
+      if (result.phone !== phone) throw Error('The inbox returned a different number.');
+      write(field,key);
+      write('activeNumber',phone);
+      return result;
+    }
+    if (!active) throw Error('Set up your phone number in Messages.');
+    const key = read('mailKey.' + active);
+    if (action === 'recovery') return {recoveryKey:key};
+    if (!['inbox','peer','thread','send'].includes(action)) throw Error('Unknown inbox action.');
+    return post(action,input,key);
+  }
+  let mailQueue = Promise.resolve();
+  window.AncestralNative = {
+    platform:'web',
+    load() {observed=family().data; return observed;},
+    save(next) {if (next === observed && family().data === next) return true; return commit(observed,next,null);},
+    saveAgent(before,after) {return commit(before,after,before);},
+    canUndoAgent() {return family().undo !== null;},
+    undoAgent(before) {const previous=family().undo; return previous !== null && commit(before,previous,null);},
+    exportBackup(json) {
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+      link.download='ancestral-backup.json';
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    },
+    importBackup() {document.getElementById('backup-file').click();},
+    contactPickerAvailable:!!navigator.contacts?.select,
+    async pickContact() {
+      if (!navigator.contacts?.select) {
+        document.querySelector('#editor [name=phone]')?.focus();
+        report('Enter or paste their phone number.');return;
+      }
+      try {
+        const [contact]=await navigator.contacts.select(['name','tel'],{multiple:false});
+        if (contact) window.receiveContact(JSON.stringify({name:contact.name?.[0],phone:contact.tel?.[0]}));
+      } catch(error) {if(error.name!=='AbortError')report('Enter or paste their phone number.');}
+    },
+    openGithub(url) {try {if (new URL(url).origin==='https://github.com') window.open(url,'_blank','noopener,noreferrer');}catch{}},
+    openWebsite() {window.open('https://ld0.org/','_blank','noopener,noreferrer');},
+    openSms:sms,
+    smsAccess() {return JSON.stringify({read:false,send:false,roleHeld:false,roleAvailable:false,composerOnly:true});},
+    mailRequest(id,action,raw) {
+      mailQueue = mailQueue.then(async () => {
+        try {window.mailResult(id,true,await mail(action,JSON.parse(raw)));}
+        catch(error) {window.mailResult(id,false,error.message);}
+      });
+    }
+  };
+
+  const el = (tag,text) => {
+    const node=document.createElement(tag);
+    if(text!==undefined)node.textContent=text;
+    return node;
+  };
+  function button(text,action) {
+    const b=el('button',text);b.type='button';b.className='btn';b.onclick=action;return b;
+  }
+  let cancelHandoff=null;
+  function handoff(instructions,input) {
+    if (cancelHandoff) return Promise.reject(Error('Finish the open ChatGPT request first.'));
+    const previousFocus=document.activeElement;
+    return new Promise((resolve,reject) => {
+      const prompt=instructions+'\n\n'+input;
+      const dialog=el('dialog');dialog.id='ancestral-handoff';dialog.setAttribute('aria-labelledby','handoff-title');
+      const heading=el('h2','Ask ChatGPT');heading.id='handoff-title';
+      const introduction=el('p','Copy the request into your ChatGPT conversation. Return here and paste its reply.');
+      const status=el('p');status.setAttribute('role','status');
+      const promptBox=el('textarea');promptBox.id='handoff-prompt';promptBox.readOnly=true;promptBox.value=prompt;
+      const promptLabel=el('label','Request');promptLabel.htmlFor=promptBox.id;
+      const reply=el('textarea');reply.id='handoff-reply';reply.spellcheck=false;reply.autocapitalize='none';reply.maxLength=180000;
+      const replyLabel=el('label','ChatGPT reply');replyLabel.htmlFor=reply.id;
+      const actions=el('div');actions.className='handoff-actions';
+      const copy=button('Copy request',async()=>{
+        try {await navigator.clipboard.writeText(prompt);status.textContent='Request copied.';}
+        catch {promptBox.focus();promptBox.select();status.textContent='Select Copy to copy the request.';}
+      });
+      const open=el('a','Open ChatGPT ↗');open.href='https://chatgpt.com/';open.target='_blank';open.rel='noopener noreferrer';open.className='btn';
+      actions.append(copy,open);
+      if (navigator.share) actions.append(button('Share request',async()=>{
+        try {await navigator.share({text:prompt});}
+        catch(e){if(e.name!=='AbortError')status.textContent='Use Copy request to share this text.';}
+      }));
+      function finish(text) {
+        cancelHandoff=null;dialog.close();dialog.remove();
+        if (previousFocus?.isConnected)previousFocus.focus();
+        if(text)resolve(text);else reject(Error('ChatGPT request canceled. Your draft is saved.'));
+      }
+      const apply=button('Use reply',()=>finish(reply.value.trim()));apply.disabled=true;apply.classList.add('green');
+      reply.oninput=()=>{apply.disabled=!reply.value.trim();};
+      const footer=el('div');footer.className='handoff-actions';footer.append(apply,button('Cancel',()=>finish('')));
+      dialog.oncancel=e=>{e.preventDefault();finish('');};
+      cancelHandoff=()=>finish('');
+      dialog.append(heading,introduction,promptLabel,promptBox,actions,status,replyLabel,reply,footer);
+      document.body.append(dialog);dialog.showModal();copy.focus();
+    });
+  }
+  const agentLabel='ChatGPT handoff';
+  window.Plan = {label:agentLabel,manual:true, async command(type,raw) {
+    const args=JSON.parse(raw);
+    let result='',message='';
+    try {
+      if (type==='login' || type==='voiceLogin') write('agent','handoff');
+      else if (type==='cancel') cancelHandoff?.();
+      else if (type==='signOut') {cancelHandoff?.();store.removeItem(slot('agent'));}
+      else if(type==='usage') window.open('https://chatgpt.com/','_blank','noopener,noreferrer');
+      else if(type==='checkPlan') message='Handoff uses the account you choose in ChatGPT. You can check usage there.';
+      else if(type==='generateVoice' || type==='extend') {
+        if(read('agent')!=='handoff')throw Error('Choose ChatGPT handoff first.');
+        result=await handoff(String(args.instructions),String(args.input));
+      }
+    } catch(error) {message=error.message;}
+    const connected=read('agent')==='handoff';
+    // Dispatch after the caller has finished updating its pending UI.
+    queueMicrotask(()=>window.dispatchEvent(new CustomEvent('plan-result',{detail:{
+      type,requestId:args.requestId,label:agentLabel,manual:true,result,message,
+      selected:connected?0:-1,accounts:connected?[{email:agentLabel,connected:true,signedIn:true}]:[],
+      textModels:connected?[{slug:'chatgpt-handoff',display:agentLabel}]:[]
+    }})));
+  }};
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}),{once:true});
+  }
+})();

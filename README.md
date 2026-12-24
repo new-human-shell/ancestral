@@ -1,10 +1,10 @@
-# Ancestral — 0.16.0
+# Ancestral
 
-An offline-first family homestead for Android and Linux. Keep notes about the people you care about, plan projects together and message them from inside Ancestral.
+An offline-first family homestead for Android, iPhone, iPad and Linux. Keep notes about the people you care about, plan projects together and message them from inside Ancestral.
 
-[Download for Linux](https://thedynamiclinker.com/yhwh/linux/ancestral/) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
+[Open on iPhone or iPad](https://ld0.org/yhwh/ios/) · [Download for Linux](https://thedynamiclinker.com/yhwh/linux/ancestral/) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
 
-The Electron window and standalone C terminal client run the same native interface and use the same local family. All three clients can open the same phone-number inbox.
+The Electron window and standalone C terminal client run the same native interface and use the same local family. All clients can open the same phone-number inbox.
 
 ## Walk the homestead
 
@@ -16,7 +16,7 @@ Approach a resident to talk. Farm greetings are generated locally. **Read messag
 
 During a **Farm greeting**, choose **Teach their voice**. Describe how this person talks to you. For example, “Calls me love, asks about the seedlings, and gets straight to the point.” Generate greetings with the connected agent. When its reply names the correct profile and contains a valid set of lines, Ancestral saves them to that resident and uses them on your next exchange. Open the same control to revise the description later.
 
-A greeting can play offline. Generating a new set uses the connected ChatGPT account on Android or the signed-in Codex CLI on Linux. The guidance and saved lines travel with the family backup. A received inbox message always shows the sender’s original words.
+A greeting can play offline. Generating a new set uses the connected ChatGPT account on Android, the signed-in Codex CLI on Linux, or a configured OpenAI API key in the native iOS app. On iPhone and iPad you can also choose ChatGPT handoff to copy a request and paste its reply. The guidance and saved lines travel with the family backup. A received inbox message always shows the sender’s original words.
 
 ## Agent workshop
 
@@ -155,3 +155,7 @@ With playwright-core installed and CHROME_PATH set to a Chromium executable, run
 A tool can include a JavaScript function body in a `plugin` block. It gets a copy of its own saved data and the current event. It returns rows for the app to draw. Running code in a short-lived worker keeps it away from the page, Android bridge and account credentials. The app checks the first view before saving. Bad code leaves the old tool in place. Changes to app settings go through the app's own checks.
 
 Choose a tool's location button to request approximate location, or its file button to pick a text file to read or save. Sharing opens the system chooser. Only use tools you trust with the data you give them. Use history to restore older tools. Restoring a tool cannot take back a file sent or saved outside the app. Adding a new Android capability that the app does not yet expose requires a new build.
+
+## iPhone and iPad
+
+Open [Ancestral on the COO page](https://ld0.org/yhwh/ios/) in Safari. Choose Share → Add to Home Screen for offline farm play after the first load. Use Settings → About to export or import the same family JSON used on Android and Linux. Use Messages and the inbox recovery key to open an existing inbox on a second device. The native Xcode project and unsigned IPA are on the same COO page. [Native build instructions](ios/README.md).

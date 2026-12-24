@@ -1556,7 +1556,7 @@ function showReceipt(result){
     .map(k=>r[k+'_tokens']+' '+k);
   if(counts.length)details.push('Tokens · '+counts.join(' / '));
   if(r.requestId)details.push('Request · '+r.requestId);
-  details.push('Billing source unknown. Check Ancestral under Manage usage for credit activity.');
+  details.push(window.Plan?.label ? 'Connection: '+window.Plan.label+'.' : 'Billing source unknown. Check Ancestral under Manage usage for credit activity.');
   $('receipt').textContent=details.join('\n');
   $('receipt').dataset.result='passed';
   $('receipt').hidden=false;
@@ -1610,14 +1610,15 @@ function command(op,payload={}){
 }
 function controls(){
   const busy=!!pending;
+  const platformAgent=window.Plan?.label;
   for(const b of dialog.querySelectorAll("#ws-install,#ws-check,#ws-discard,#ws-new,#ws-export,#ws-import,#ws-keep,#ws-replace,#ws-versions button,#ws-items button,#ws-items input,#ws-ask,#ws-json"))b.disabled=pending==='extend'||(b.dataset.edge==='1');
   $('undo').disabled=pending==='extend'||!undo;
   $('reset').disabled=pending==='extend'||!items.length;
   for(const el of dialog.querySelectorAll('[data-net]'))el.disabled=busy;
   $('cancel').hidden=!busy;
   $('login').hidden=!window.Plan||online||pending==='login';
-  $('login').textContent=account?.signedIn?'Enable plan access':account?.pending?'Retry sign-in':'Continue with ChatGPT';
-  $("renew").hidden=!online;$("add").hidden=!$("account").length;
+  $('login').textContent=platformAgent?'Connect agent':account?.signedIn?'Enable plan access':account?.pending?'Retry sign-in':'Continue with ChatGPT';
+  $("renew").hidden=!online;$("add").hidden=!!platformAgent||!$("account").length;
   $('logout').hidden=!account?.signedIn&&!online;
   $('reload').hidden=!online;
   $('model').hidden=!online||!$('model').length;
@@ -1632,7 +1633,19 @@ function controls(){
 
 
   $('undo-edit').disabled=busy;
-  $('account-name').textContent=online?'ChatGPT · Account and usage':window.Plan?'Connect ChatGPT':'Offline workshop';
+  $('account-name').textContent=online?(platformAgent?platformAgent+' · Connection':'ChatGPT · Account and usage'):window.Plan?(platformAgent?'Connect agent':'Connect ChatGPT'):'Offline workshop';
+  if(platformAgent){
+    $('apply-chat').textContent=window.Plan.manual?'Prepare ChatGPT request':'Apply with '+platformAgent;
+    $('net').querySelector('p').textContent=window.Plan.manual?'Copy your request into ChatGPT, then paste the reply here.':
+      'Use ChatGPT with a copied request or connect a separately billed OpenAI API key on iPhone.';
+    $('usage').hidden=!online||window.Plan.manual;
+    $('test-info').querySelector('p').textContent=window.Plan.manual
+      ? 'Copy the test code into ChatGPT and paste its reply to check the connection.'
+      : 'The app sends a test code to the model. Your API project is billed for this request.';
+    $('disclosure').textContent='Your agent receives your request, app capabilities and the proposal you’re revising. Your family records stay on this device unless you include them in the request.';
+    $('credits').hidden=true;
+  }
+
   // Keep account and progress together in reading and keyboard order.
   const accountBox=$('account-box'), progress=$('status').parentElement;
   const anchor=online?($('app-updates')||$('source')):$('target');

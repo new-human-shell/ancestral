@@ -13,7 +13,7 @@ window.FarmGame=(()=>{
   let route=[],routeTarget=null,lastHint='',statusMessage='',statusUntil=0,gateUntil=0,previousWorld='';
   let held=new Map(),actors=[],doors=[],phone=null,exitPoint=null,near=null;
   let width=190,height=218,pixelScale=2,resizeWatch,actorSprites=new Map(),terrain=new Map();
-  let currentHouse=null,bounds,blocks=[],returnSpot=null;
+  let currentHouse=null,bounds,blocks=[],returnSpot=null,selected=null;
 
   function element(tag,cls,text){
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
@@ -47,19 +47,50 @@ window.FarmGame=(()=>{
       b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release);
       b.addEventListener('click',e=>{if(e.detail===0&&available()){walk(dir,5);paint();}});
     }
-    const action=button('farm-action','Interact','farm-action');
-    const actionIcon=element('span','farm-action-icon'),actionText=element('span','farm-action-text','Look');
-    action.append(actionIcon,actionText);action.addEventListener('click',act);
-    const group=element('div','farm-actions');group.append(action);
-    deck.append(pad,group);root.append(head,stage,deck);document.body.append(root);
+    const faces=element('div','farm-faces'),system=element('div','farm-system');
+    faces.setAttribute('role','group');faces.setAttribute('aria-label','Actions');
+    const action=controllerButton('action','A','Interact','farm-face face-a',useA);
+    const cancel=controllerButton('cancel','B','B · Back or stop walking','farm-face face-b',cancelWalk);
+    const homes=controllerButton('homes','X','X · Homes on the farm','farm-face face-x',()=>invoke('homes'));
+    const telephone=controllerButton('telephone','Y','Y · House phone','farm-face face-y',()=>invoke('phone'));
+    faces.append(homes,telephone,action,cancel);
+    const guide=controllerButton('select','Select','Select · Controls','farm-meta',()=>invoke('controls'));
+    const start=controllerButton('start','Start','Start · Settings','farm-meta',()=>invoke('enterSettings'));
+    system.append(guide,start);
+    const previous=controllerButton('zl','ZL','ZL · Previous destination','farm-shoulder shoulder-l',()=>cycleTarget(-1));
+    const next=controllerButton('zr','ZR','ZR · Next destination','farm-shoulder shoulder-r',()=>cycleTarget(1));
+    deck.dir='ltr';deck.setAttribute('role','group');deck.setAttribute('aria-label','Farm controller');
+    deck.append(previous,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
     root.addEventListener('contextmenu',e=>e.preventDefault());
     canvas.addEventListener('pointerdown',tapWorld);
-    ui={root,head,stage,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,actionIcon,actionText,place,context,labels,nameTags:new Map()};
+    ui={root,head,stage,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,labels,nameTags:new Map()};
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
+  function controllerButton(id,cap,label,cls,onPress){
+    const b=button('farm-'+id,label,cls);b.textContent=cap;b.title=label;
+    // Secondary touches do not reliably synthesize clicks in mobile WebViews.
+    // Keep each thumb's pointer independent, while retaining ordinary keyboard/AT clicks.
+    let touch=null,lastRelease=-Infinity;
+    b.addEventListener('pointerdown',e=>{
+      if(!available()||e.pointerType==='mouse'||e.button!==0||touch!==null)return;
+      e.preventDefault();touch=e.pointerId;b.setPointerCapture(touch);b.classList.add('pressed');
+    });
+    function finish(e,activate){
+      if(e.pointerId!==touch)return;
+      touch=null;lastRelease=performance.now();b.classList.remove('pressed');
+      if(activate&&available()&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))onPress();
+    }
+    b.addEventListener('pointerup',e=>finish(e,true));
+    b.addEventListener('pointercancel',e=>finish(e,false));
+    b.addEventListener('lostpointercapture',e=>finish(e,false));
+    b.addEventListener('click',e=>{
+      if(available()&&(!e.detail||e.pointerType==='mouse'||performance.now()-lastRelease>500))onPress();
+    });
+    return b;
+  }
   function available(){return playing&&!paused&&!document.hidden&&!document.querySelector('dialog[open]');}
-  function clearInput(){held.clear();route=[];routeTarget=null;moving=false;updatePad();}
-  function begin(key,dir){held.delete(key);held.set(key,dir);route=[];routeTarget=null;updatePad();}
+  function clearInput(){held.clear();selected=null;route=[];routeTarget=null;moving=false;updatePad();}
+  function begin(key,dir){selected=null;held.delete(key);held.set(key,dir);route=[];routeTarget=null;updatePad();}
   function end(key){held.delete(key);updatePad();}
   function updatePad(){
     if(!ui)return;const values=new Set(held.values());
@@ -72,7 +103,7 @@ window.FarmGame=(()=>{
     if((e.key==='Enter'||e.key===' ')&&!e.repeat){
       // A keyboard-focused DOM button retains its normal keyboard action.
       if(e.target.closest?.('button'))return;
-      e.preventDefault();act();
+      e.preventDefault();useA();
     }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();back();}
   }
   function keyup(e){if(keys[e.key])end(e.code||e.key);}
@@ -167,7 +198,7 @@ window.FarmGame=(()=>{
       });
     }
     player.x=clamp(player.x,bounds.x,bounds.x+bounds.w);player.y=clamp(player.y,bounds.y,bounds.y+bounds.h);
-    updateActors();updateNear();centerCamera();updateHud();
+    selected=null;updateActors();updateNear();centerCamera();updateHud();
   }
   function enter(id){
     const door=doors.find(d=>d.id===id);if(!door)return;
@@ -196,6 +227,30 @@ window.FarmGame=(()=>{
     }
     near=best;
   }
+  function destinationName(t){
+    if(t.kind==='door')return model.houses[t.index]?.name||'Home';
+    if(t.kind==='person')return t.person.name||'Family';
+    return t.kind==='phone'?'House phone':'Homestead lane';
+  }
+  function cycleTarget(step){
+    const list=targets();
+    if(!list.length)return;
+    const index=selected?list.findIndex(t=>t.id===selected.id&&t.kind===selected.kind):-1;
+    clearInput();selected=list[index<0?(step<0?list.length-1:0):(index+step+list.length)%list.length];
+    statusMessage='';updateHud();paint();
+  }
+  function useA(){
+    if(!available())return;
+    if(selected){
+      const target=selected;selected=null;approach(target,target);updateHud();return;
+    }
+    act();
+  }
+  function cancelWalk(){
+    if(selected||route.length||held.size){clearInput();note('Stopped.');}
+    else if(scene==='inside')leave();
+    else note('You’re on the farm.');
+  }
   function act(){
     if(!available())return;updateNear();
     if(!near){note(scene==='outside'?'Walk to a doorstep to enter.':'Walk up to someone, the phone, or the door.');return;}
@@ -208,17 +263,16 @@ window.FarmGame=(()=>{
     if(!ui||!model)return;
     const location=scene==='outside'?'Homestead lane':currentHouse?.name||'Home';
     if(ui.place.textContent!==location)ui.place.textContent=location;
-    let name='Look',hint='',icon='look';
-    if(near?.kind==='door'){name='Enter';icon='door';hint=model.houses[near.index]?.name||'Home';}
-    if(near?.kind==='exit'){name='Leave';icon='door';hint='Homestead lane';}
-    if(near?.kind==='person'){name='Talk';icon='talk';hint=near.person.name||'Family';}
-    if(near?.kind==='phone'){name='Use phone';icon='phone';hint='House phone';}
-    if(statusMessage&&clock<statusUntil)hint=statusMessage;
-    if(ui.actionText.textContent!==name)ui.actionText.textContent=name;
-    const label=hint&&name!=='Look'?name+' · '+hint:name;
-    if(ui.action.getAttribute('aria-label')!==label)ui.action.setAttribute('aria-label',label);
-    if(ui.actionIcon.dataset.icon!==icon)ui.actionIcon.dataset.icon=icon;
-    if(hint!==lastHint){ui.context.textContent=hint;ui.context.hidden=!hint;lastHint=hint;}
+    let name='Look',hint='';
+    if(selected){name='Walk to';hint=destinationName(selected);}
+    else if(near){
+      name={door:'Enter',exit:'Leave',person:'Talk',phone:'Use phone'}[near.kind];
+      hint=destinationName(near);
+    }
+    const label=hint?name+' · '+hint:name;
+    if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
+    const caption=statusMessage&&clock<statusUntil?statusMessage:hint?'A  '+label:'';
+    if(caption!==lastHint){ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;}
   }
   function passable(x,y){
     if(x<bounds.x||x>bounds.x+bounds.w||y<bounds.y||y>bounds.y+bounds.h)return false;
@@ -305,6 +359,7 @@ window.FarmGame=(()=>{
     ui.canvas.focus({preventScroll:true});
     if(hit&&near?.id===hit.id&&near.kind===hit.kind){act();return;}
     clearInput();route=pathTo(hit?{x:hit.x,y:hit.y+(hit.kind==='person'?5:0)}:p);routeTarget=route.length?hit:null;
+    if(hit&&!route.length)note('Walk a little closer to '+destinationName(hit)+'.');
   }
   function tile(cx,cy){
     const cacheKey=cx+','+cy;if(terrain.has(cacheKey))return terrain.get(cacheKey);
@@ -527,8 +582,9 @@ window.FarmGame=(()=>{
     }
     sprites.push({y:player.y,draw:()=>character(d,p,model.profile,player.x,player.y,player.face==='left',moving,walkClock,true)});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
-    if(near&&near.kind!=='exit'){
-      const x=Math.round(near.x),y=Math.round(near.y)-(near.kind==='person'?35:near.kind==='phone'?30:59);
+    const marker=selected||near;
+    if(marker&&marker.kind!=='exit'){
+      const x=Math.round(marker.x),y=Math.round(marker.y)-(marker.kind==='person'?35:marker.kind==='phone'?30:59);
       p.poly([[x-3,y],[x+4,y],[x,y+5]],'#725638');p.poly([[x-2,y],[x+3,y],[x,y+3]],'#ffe29a');
     }
     d.restore();nameTags();

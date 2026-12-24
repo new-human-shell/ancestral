@@ -1,0 +1,6 @@
+#ancestral-handoff {width:min(34rem,calc(100vw - 1.5rem));max-height:82dvh;overflow:auto;box-sizing:border-box;background:#ffedbe;color:#422e24;border:3px solid #785534;padding:1rem}
+#ancestral-handoff::backdrop{background:#222c24aa}
+#ancestral-handoff .handoff-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.7rem 0}
+#ancestral-handoff textarea{width:100%;box-sizing:border-box;min-height:5rem;font:inherit}
+#ancestral-handoff label{display:block;font-weight:700;margin:.7rem 0 .25rem}
+#ancestral-handoff h2{margin-top:0}

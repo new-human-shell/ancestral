@@ -1,0 +1,52 @@
+name: Ancestral iOS
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', 'ios-web/**', 'app/src/main/assets/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select installed Xcode
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess
+          apps = []
+          for path in pathlib.Path('/Applications').glob('Xcode*.app'):
+              if re.search(r'(beta|release.candidate)', path.name, re.I):
+                  continue
+              cmd = path / 'Contents/Developer/usr/bin/xcodebuild'
+              if cmd.is_file():
+                  version = subprocess.check_output([cmd, '-version'], text=True).splitlines()[0]
+                  apps.append((tuple(map(int, re.search(r'[\d.]+', version)[0].split('.'))), str(path)))
+          path = pathlib.Path(max(apps)[1]) / 'Contents/Developer'
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              print('DEVELOPER_DIR=' + str(path), file=f)
+          print('Using', path)
+          PY
+      - name: Build iOS Home Screen app
+        run: python3 ios-web/build.py "$RUNNER_TEMP/ancestral-web"
+      - name: Package native iPhone build and self-contained Xcode project
+        run: bash ios/scripts/package.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/ios-build"
+      - name: Run the shared farm through the native app
+        run: bash ios/scripts/test-simulator.sh "$RUNNER_TEMP/simulator-build"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ancestral-ios
+          path: ${{ runner.temp }}/packages/
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ancestral-ios-simulator-result
+          path: ${{ runner.temp }}/simulator-build/AncestralUITests.xcresult/
+          if-no-files-found: ignore
+          retention-days: 3
