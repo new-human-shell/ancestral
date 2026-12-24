@@ -1,6 +1,9 @@
 name: Verify posted Ancestral release
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [release/published.json]
 permissions:
   contents: read
 jobs:
@@ -11,7 +14,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           sparse-checkout: |
-            .github
+            release
             app/src/main/assets
           persist-credentials: false
       - name: Check the Android list and download both copies
@@ -51,10 +54,14 @@ jobs:
               with zipfile.ZipFile(io.BytesIO(apk)) as signed:
                   assert signed.testzip() is None
                   local=pathlib.Path('app/src/main/assets')
-                  for item in local.iterdir():
+                  for item in local.rglob('*'):
                       if item.is_file():
-                          assert signed.read('assets/'+item.name)==item.read_bytes(),item.name
-                  print(host,'all editor and lesson assets match the tested source')
+                          path=item.relative_to(local).as_posix()
+                          expected=item.read_bytes()
+                          if path=='app.js':
+                              expected=expected.replace(b'0.7.0',receipt['version'].encode())
+                          assert signed.read('assets/'+path)==expected,path
+                  print(host,'all packaged assets match the tested source')
               print(host,'verified live release',len(apk),'bytes', flush=True)
               pathlib.Path('ancestral.apk').write_bytes(apk)
           PY
