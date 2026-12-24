@@ -256,7 +256,7 @@ final class PlanProtocol {
         try{
             c.setConnectTimeout(15000); c.setReadTimeout(events?90000:22000);
             c.setUseCaches(false); c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent","Ancestral/0.11.0 (Android)");
+            c.setRequestProperty("User-Agent","Ancestral/0.11.1 (Android)");
             c.setRequestProperty("Accept",events?"text/event-stream":"application/json");
             if(access!=null)c.setRequestProperty("Authorization","Bearer "+access);
             if(body!=null) {

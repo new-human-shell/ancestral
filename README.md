@@ -1,4 +1,11 @@
-# Ancestral — 0.11.0
+# Ancestral — 0.11.1
+
+### Add a tool from chat
+
+Open the workshop to request a new tool. Try **Video shelf** to list MP4 files in a folder and its subfolders. A folder picker opens only when you tap the button. File names stay on this device. Reopen a file with its Android viewer. Stop a running search at any time.
+
+**Test a feature** asks the selected ChatGPT model to build a counter. It can use credits. A successful test installs the tool, runs it and checks the saved value. Use Undo or restore a previous version. The workshop keeps up to ten local versions, subject to available storage. The test does not determine which balance paid for a request.
+
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 

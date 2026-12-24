@@ -27,6 +27,7 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private WebView web;
+    private FolderStream folders;
     private ChatAssistant assistant;
     private SnippetFiles snippets;
     private SharedPreferences prefs;
@@ -59,6 +60,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new LocalStore(), "AncestralNative");
         assistant = ChatAssistant.attach(this, web);
         web.addJavascriptInterface(assistant, "Plan");
+        folders=new FolderStream(this,web);
+        web.addJavascriptInterface(folders,"FolderStream");
         snippets = new SnippetFiles(this,web,"Ancestral");
         web.addJavascriptInterface(snippets,"Snippets");
         setContentView(web);
@@ -213,6 +216,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(folders!=null)folders.result(request,result,data);
         if (snippets.result(request,result,data)) return;
         if (result != RESULT_OK || data == null || data.getData() == null) {
             if (request == EXPORT) pendingBackup = null;
@@ -268,6 +272,8 @@ public final class MainActivity extends Activity {
         if(web!=null){
             web.removeJavascriptInterface("AncestralNative");
             web.removeJavascriptInterface("Plan");
+            web.removeJavascriptInterface("FolderStream");
+            if(folders!=null)folders.close();
             web.removeJavascriptInterface("Snippets");
             if(web.getParent() instanceof ViewGroup) ((ViewGroup)web.getParent()).removeView(web);
             web.destroy();
