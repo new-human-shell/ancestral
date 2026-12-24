@@ -1,0 +1,52 @@
+{
+  "name": "ancestral-linux",
+  "productName": "Ancestral",
+  "desktopName": "ancestral-desktop.desktop",
+  "version": "0.14.0",
+  "description": "The family homestead",
+  "author": "Jason Wilkes",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-builder --linux AppImage --x64 --publish never",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "node-pty": "1.1.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.rootenterprise.ancestral.desktop",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "index.html",
+      "terminal.css",
+      "terminal.js",
+      "icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../ancestral",
+        "to": "ancestral"
+      }
+    ],
+    "linux": {
+      "category": "Utility",
+      "syncDesktopName": true,
+      "icon": "icon.png",
+      "executableName": "ancestral-desktop",
+      "artifactName": "Ancestral-${version}-linux-x64.${ext}"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+CC ?= cc
+PKG_CONFIG ?= pkg-config
+CPPFLAGS += $(shell $(PKG_CONFIG) --cflags libcurl)
+CFLAGS ?= -O2 -g
+CFLAGS += -std=gnu11 -Wall -Wextra
+LDLIBS += $(shell $(PKG_CONFIG) --libs libcurl) -lm -l:libglib-2.0.so.0
+SOURCES = main.c terminal.c store.c discovery.c family.c portrait.c ideas.c mail.c service.c tools.c workshop-view.c changes.c vendor/cJSON.c
+OBJECTS = $(SOURCES:.c=.o)
+
+all: ancestral
+
+ancestral: $(OBJECTS)
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+
+$(OBJECTS): ancestral.h vendor/cJSON.h
+main.o family.o ideas.o mail.o workshop-view.o: ui.h
+main.o: art.h
+family.o: styles.h assets/palettes.h
+portrait.o: assets/portrait-layers.h
+
+clean:
+	$(RM) ancestral $(OBJECTS) tests/changes-test
+
+.PHONY: all clean
+
+tests/changes-test: tests/changes.c store.c discovery.c changes.c vendor/cJSON.c ancestral.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ tests/changes.c store.c discovery.c changes.c vendor/cJSON.c -lm -l:libglib-2.0.so.0
+
+check: ancestral tests/changes-test
+	./tests/changes-test
+	python3 tests/terminal.py
+	python3 tests/workshop.py
+
+.PHONY: check

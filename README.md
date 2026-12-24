@@ -1,6 +1,10 @@
-# Ancestral — 0.13.0
+# Ancestral — 0.14.0
 
-A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
+An offline-first family homestead for Android and Linux. Keep notes about the people you care about, plan projects together and message them from inside Ancestral.
+
+[Download for Linux](https://thedynamiclinker.com/yhwh/linux/ancestral/) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
+
+The Electron window and standalone C terminal client run the same native interface and use the same local family. All three clients can open the same phone-number inbox.
 
 ## Agent workshop
 
@@ -103,7 +107,7 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * Phone-number inboxes on Cloudflare. Open **Messages → Set up my number**. Add someone to Family, open their conversation, and choose **Ancestral**. Their messages wait even if they have never installed the app. When they set up their number, **Message requests → Add & read** lets them add a new sender. Open Messages to sync.
 * This prototype uses first claim. It does not verify number ownership by SMS. The first successful claimant can read the waiting messages. **Show recovery key** lets you save access for another phone or a reinstall. Anyone with that key can open the inbox. The service can read message contents. Family backups omit the inbox credential.
 * Family cards open a profile when tapped. Their disclosure arrow shows interests and skills inline. Choose **Edit profile** to change text and **Edit appearance** to open the character controls.
-* Choosing **Carrier SMS** sends a separate carrier text. The optional SMS footnote can be edited or disabled in Messages. Per-family-member SMS threads and drafts. The user may grant Android READ_SMS and SEND_SMS access. Where the Android installer or OS restricts these permissions, the app opens the installed SMS app with the prepared number and message instead. It does not replace the default SMS app, support RCS/MMS, or claim delivery.
+* Choose **Carrier SMS** to send a carrier text. **Messages → Carrier SMS → Make Ancestral my SMS app** opens Android’s default-app chooser. Ancestral can receive carrier texts with the app closed, show notifications, load text history and track Android’s send result. Manage the optional footnote in Messages. Picture and group MMS show an arrival notice when available. Media download, MMS replies and RCS require a compatible messenger.
 * Contact picking via Android's system UI.
 * Local app-private storage; JSON backup and restore of profiles, private notes, ideas, tasks, repository references, harvest settings, and message drafts. Existing v1 backups load with additive defaults. SMS history is not copied from the system store into Ancestral backups.
 * All pixel graphics, including portraits and launcher art, were drawn for this app.

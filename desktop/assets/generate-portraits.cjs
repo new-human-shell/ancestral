@@ -1,0 +1,103 @@
+// Build-time only. Capture the original mobile renderer's independently selectable layers.
+// A symbolic color palette lets the C program recolor every shaded pixel at runtime.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const input = path.join(__dirname, '../../app/src/main/assets/avatar.js');
+let source = fs.readFileSync(input, 'utf8');
+const stages = {
+  legs: 'flat(P(9,60', shoes: 'const footL=', shirt: 'const armL=',
+  back: 'if(backHair[a.hair])', face: 'const natural=', brows: 'const eyebrow=',
+  eyes: 'const eye=', nose: 'const ns=', mouth: 'const lip=', lines: 'if(lines>0)',
+  detail: 'if(a.detail===1)', facial: 'if(a.facial){', front: 'if(a.hair&&foreHair',
+  frames: 'frames(a.glasses);', hat: 'if(hatStyle===1)'
+};
+for (const [name, point] of Object.entries(stages)) {
+  if (!source.includes(point)) throw Error('Layer missing: '+name);
+  source = source.replace(point, 'mark('+JSON.stringify(name)+');'+point);
+}
+source = source.replace(/function mix\(a,b,t\)\{[^\n]+\}/, 'const mix=symbolicMix;')
+  .replace('return {styles,colors,paletteFor,', 'return {renderSprite,styles,colors,paletteFor,');
+const keys = ['skin','hairColor','eyes','shirtColor','pantsColor','hatColor','glassesColor','shoeColor','background'];
+const colors=[], colorIds=new Map();
+function id(desc) {
+  const key=JSON.stringify(desc);
+  if (!colorIds.has(key)) {colorIds.set(key,colors.length);colors.push(desc);}
+  return colorIds.get(key);
+}
+function color(v) {
+  if(typeof v==='number')return v;
+  const key=keys.indexOf(v);
+  if(key>=0)return id([0,key]);
+  if(!/^#[a-f0-9]{6}$/i.test(v))throw Error('Unexpected color '+v);
+  return id([1,parseInt(v.slice(1),16)]);
+}
+keys.forEach(color);
+let selected,active;
+let grid=new Int32Array(48*64);
+const ctx={
+  fillRect(x,y,w,h) {
+    if(selected!==active)return;
+    const value=color(this.fillStyle);
+    for(let j=Math.max(0,y);j<Math.min(y+h,64);j++)
+      grid.fill(value,48*j+Math.max(0,x),48*j+Math.min(48,x+w));
+  },
+  clearRect(){},drawImage(){}
+};
+const sandbox={window:{},document:{createElement:()=>({getContext:()=>ctx})},
+  mark:k=>{active=k},symbolicMix:(a,b,t)=>id([2,color(a),color(b),t])};
+vm.runInNewContext(source,sandbox);
+const avatar=sandbox.window.AvatarMaker,base=avatar.preset(0,'Male',3);
+const styles=Object.keys(avatar.styles);
+for(const k of keys)base[k]=k;
+const data=[], tables=[];
+function capture(layer,opts={},years=37) {
+  selected=layer;active='';grid.fill(-1);
+  avatar.renderSprite({...base,...opts},years);
+  const start=data.length;
+  for(let y=0;y<64;y++) {
+    let x=0;
+    while(x<48) {
+      const c=grid[y*48+x],beg=x++;
+      while(x<48&&grid[y*48+x]===c)x++;
+      if(c!==-1)data.push([beg,y,x-beg,c]);
+    }
+  }
+  return '{'+start+','+(data.length-start)+'}';
+}
+const table=(name,values)=>tables.push('static const Slice '+name+'[] = {'+values.join(',')+'};');
+function variants(name,field) {table(name,avatar.styles[field].map((v,i)=>capture(name,{[field]:i})));}
+variants('legs','pants');variants('shoes','shoes');variants('shirt','shirt');variants('back','hair');
+const ages=[1,8,15,24,34,44,54,64,74,94,120];
+table('face',ages.flatMap(age=>[1,2,3,4].map(i=>capture('face',{faceShape:i},age))));
+table('brows',['Male','Female'].flatMap(sex=>avatar.styles.brows.map((_,i)=>capture('brows',{brows:i,sex}))));
+variants('eyes','eyeShape');
+table('nose',ages.flatMap(age=>avatar.styles.noseShape.map((_,i)=>capture('nose',{noseShape:i},age))));
+table('mouth',[capture('mouth')]);
+table('lines',ages.map(a=>capture('lines',{},a)));variants('detail','detail');variants('facial','facial');
+variants('front','hair');variants('frames','glasses');variants('hat','hat');
+const stylesInC=styles.map(k=>'STYLE_'+k).join(', ');
+const chunks=['/* Generated from the Android sprite renderer by assets/generate-portraits.cjs. */',
+  'enum { '+stylesInC+', STYLE_COUNT };',
+  'static const char *const style_keys[] = {'+styles.map(k=>JSON.stringify(k)).join(',')+'};',
+  'static const unsigned char style_counts[] = {'+styles.map(k=>avatar.styles[k].length).join(',')+'};',
+  'static const char *const color_keys[] = {'+keys.map(k=>JSON.stringify(k)).join(',')+'};',
+  'static const PortraitPreset presets[2][5][16] = {'];
+for(const s of ['Male','Female']) {
+  chunks.push('{');
+  for(let stage=0;stage<5;stage++) {
+    chunks.push('{');
+    for(let i=0;i<16;i++) {
+      const a=avatar.preset(i,s,stage);
+      chunks.push('{{'+styles.map(k=>a[k]).join(',')+'},{'+keys.map(k=>'0x'+a[k].slice(1)).join(',')+'}},');
+    }
+    chunks.push('},');
+  }
+  chunks.push('},');
+}
+chunks.push('};','static const Recipe recipes[] = {');
+for(const [t,a,b,f] of colors) chunks.push(t===2?`{2,${a},${b},${f.toFixed(6)}},`:`{${t},${a},0,0},`);
+chunks.push('};','static const Run portrait_runs[] = {');
+for(let i=0;i<data.length;i+=10) chunks.push(data.slice(i,i+10).map(row=>'{'+row.join(',')+'},').join(''));
+chunks.push('};',...tables,'');
+fs.writeFileSync(path.join(__dirname,'portrait-layers.h'),chunks.join('\n'));

@@ -1,0 +1,79 @@
+"""Drive the native app through a PTY; no X server, browser, or private records."""
+import contextlib
+import json
+import os
+from pathlib import Path
+import tempfile
+from pty_app import Session, run_cli
+
+
+with tempfile.TemporaryDirectory() as directory:
+    tmp = Path(directory)
+    env = {**os.environ, "ANCESTRAL_HOME": str(tmp / "homestead")}
+    fixture = {
+        "version": 1, "profile": {"id": "self", "name": "Test gardener", "relation": "Me"},
+        "members": [], "projects": [], "drafts": {}, "settings": {"revenueGoal": 1500},
+        "heartStart": {"version": 1, "people": {}}, "extension": {"keep": [1, "two"]},
+    }
+    seed, exported = tmp / "seed.json", tmp / "exported.json"
+    seed.write_text(json.dumps(fixture))
+    run_cli(env, "--import", seed)
+    run_cli(env, "--export", exported)
+    assert json.loads(exported.read_text()) == fixture
+    seed.write_text("null")
+    run_cli(env, "--import", seed, good=False)
+
+    with contextlib.closing(Session(env, "linux")) as app:
+        app.expect("The homestead")
+        app.press("1", "Open a profile")
+        app.press("\r", "What name do you use")
+        app.press("Fern\r", "Edit profile")
+        # Rows occupy one line on this display. Pick the notes field directly by index.
+        app.press("jjjjjj\r", "Edit the text below")
+        app.press("Greenhouses and café\r", "Things they like   ·   Greenhouses")
+        app.press("q", "Open a profile")
+        app.press("q", "The homestead")
+        app.press("2", "Projects for the family")
+        app.press("\r", "What would you like to build")
+        app.press("Seed library\r", "Idea board")
+        app.press("\r", "+  Add task")
+        app.press("\r", "What is the next step")
+        app.press("Collect packets\r", "[ ]  Collect packets")
+        app.press("\r", "Open task")
+        app.press("\r", "Completed task")
+        app.press("q", "[x]  Collect packets")
+        app.press("q", "Idea board")
+        app.press("q", "Projects for the family")
+        app.press("q", "The homestead")
+        os.write(app.master, b"q")
+        app.process.wait(timeout=3)
+        assert app.process.returncode == 0
+
+    with contextlib.closing(Session(env, "xterm-256color")) as app:
+        app.expect("The homestead")
+        app.press("\x1b[<0;6;6M", "Open a profile")
+        app.press("\x1b[<0;8;8M", "Open conversation")
+        # A profile opens in read view. Private notes are a separate explicit action.
+        app.press("\x1b[<0;8;7M", "Add a private note")
+        app.press("\r", "Note category")
+        app.press("\r", "Add a private note")
+        app.press("\x1b[200~First harvest\x1b[201~\r", "Memory   ·   First harvest")
+        app.press("q", "Edit profile")
+        app.press("q", "Open a profile")
+        app.press("q", "The homestead")
+        app.press("5", "Settings & backups")
+        app.press("\x1b[<0;8;9M", "Planned collaboration revenue")
+        app.press("\x152500\r", "Harvest goal   ·   $2500")
+        app.press("q", "The homestead")
+        os.write(app.master, b"q")
+        app.process.wait(timeout=3)
+
+    run_cli(env, "--export", exported)
+    after = json.loads(exported.read_text())
+    member = after["members"][0]
+    assert member["likes"] == "Greenhouses and café"
+    assert member["privateNotes"][0]["body"] == "First harvest"
+    assert after["settings"]["revenueGoal"] == 2500
+    assert after["projects"][0]["tasks"][0]["done"] is True
+    assert after["extension"] == fixture["extension"]
+    print("Native TTY verified: Linux console controls, Unicode, click, profiles, private notes, ideas, tasks, settings, backup round trip.")
