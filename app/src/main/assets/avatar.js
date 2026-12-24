@@ -59,12 +59,29 @@ function preset(id=0,sex='Female',stage=3){
  return {...a,sex,stage,ageLook:0,faceShape:0,eyeShape:0,noseShape:0,brows:0};
 }
 const validHex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+// visualAge is an optional drawing override. No birthday or calculated age is
+// stored in the portrait. Existing ageLook stage selections retain their meaning.
+const stageYears=[1,8,15,37,70];
+function visualAge(a,recordedAge){
+ if(Number.isInteger(a.visualAge)&&a.visualAge>=0&&a.visualAge<=130)return a.visualAge;
+ if(a.ageLook)return stageYears[a.ageLook-1];
+ if(Number.isInteger(recordedAge))return Math.min(130,Math.max(0,recordedAge));
+ return stageYears[a.stage]??37;
+}
+function setVisualAge(a,years){
+ const next={...a,ageLook:0};
+ if(years==='auto')delete next.visualAge;
+ else if(Number.isInteger(years)&&years>=0&&years<=130)next.visualAge=years;
+ else throw Error('Use a visual age between 0 and 130, or auto.');
+ return next;
+}
 function normalize(raw,legacy=0){
  const sex=raw?.sex==='Male'?'Male':'Female',stage=Number.isInteger(raw?.stage)&&raw.stage>=0&&raw.stage<=4?raw.stage:3;
  const v=preset(legacy,sex,stage);
  if(raw&&typeof raw==='object'){
   for(const [k,options] of Object.entries(styles))if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<options.length)v[k]=raw[k];
   for(const k of Object.keys(colors))if(validHex(raw[k]))v[k]=raw[k].toLowerCase();
+  if(Number.isInteger(raw.visualAge)&&raw.visualAge>=0&&raw.visualAge<=130)return setVisualAge(v,raw.visualAge);
  } return v;
 }
 function withContext(raw,legacy,sex,stage){return normalize({...raw,sex,stage},legacy)}
@@ -144,10 +161,13 @@ const foreHair={
  14:[P(12,15,13,10,18,6,24,5,29,6,35,11,36,16,34,24,31,22,31,16,26,15,23,11,20,16,15,19,14,25,12,25)],
  15:[P(12,16,12,12,16,8,20,6,25,4,29,6,34,6,36,12,36,16,32,18,30,12,26,11,22,15,17,17,14,21,13,24)]
 };
-function renderSprite(a){
+function renderSprite(a,years){
  const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
  const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
- const ink='#463339',white='#f1d9bd',female=a.sex==='Female',stage=a.ageLook?a.ageLook-1:a.stage,young=stage<=1,senior=stage===4;
+ const ink='#463339',white='#f1d9bd',female=a.sex==='Female',stage=years<3?0:years<13?1:years<18?2:years<60?3:4,young=stage<=1;
+ // Keep the selected skin and hair colors. Vary the lit planes of the face,
+ // cheek fullness and expression lines even within a single age group.
+ const maturity=years/130,lines=Math.min(1,Math.max(0,(years-25)/85));
  // Ground shadow, then shoes and legs. Each object has its own darker palette outline.
  flat(P(9,60,16,58,32,58,39,60,37,63,11,63),'#8d866b');
  const shoeTone=(x,y,p)=>y<59&&x<24?p.l:y>=61?p.d:p.m;
@@ -197,12 +217,14 @@ function renderSprite(a){
  P(17,11,23,9,29,10,33,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,15),
  P(16,11,22,9,29,9,34,13,35,19,35,28,32,33,28,34,20,34,16,32,13,28,13,19,14,15),
  P(15,12,21,9,29,9,34,12,36,19,34,26,30,31,26,34,23,35,19,32,14,27,12,19,13,15)];
- const softSkin={...s,o:mix(s.m,'#51403b',.40),d:mix(s.m,'#785449',.23)};
+ const softSkin={...s,o:mix(s.m,'#51403b',.40),d:mix(s.m,s.o,.18+maturity*.42),l:mix(s.m,s.h,.7-maturity*.45)};
  shape(P(13,21,15,21,16,26,13,28,11,26,11,23),softSkin,(x,y,p)=>x===12?p.l:p.m);
  shape(P(33,21,35,21,37,23,37,26,35,28,33,26),softSkin,(x,y,p)=>x>=36?p.d:p.m);
  shape(faces[faceKind],softSkin,(x,y,p)=>y>=32||x>=33?p.d:(x<=17&&y<=20?p.l:p.m));
  // A few warm color clusters instead of harsh tiny details.
- const blush=mix(s.m,'#d9897c',young?.47:.25);
+ const blush=mix(s.m,'#e58a7e',.49-maturity*.40);
+ const glow=mix(s.m,'#ffe9c8',.28*(1-maturity));
+ rect(17,26,4,1,glow);rect(28,26,4,1,glow);
  rect(17,27,3,1,blush);rect(29,27,3,1,blush);
  const brow=mix(a.hairColor,s.m,female?.38:.28),lid=mix(a.hairColor,'#4d3638',.31);
  const eyebrow=(x,side)=>{
@@ -231,7 +253,15 @@ function renderSprite(a){
  else {pix(24,24,s.l);rect(23,26,2,1,ns)}
  const lip=mix(s.m,'#984c49',.45);
  rect(22,29,4,1,lip);pix(21,28,lip);pix(26,28,lip);
- if(senior){const crease=mix(s.m,'#775046',.24);rect(20,16,8,1,crease);pix(16,24,crease);pix(32,24,crease);pix(19,29,crease);pix(28,29,crease)}
+ if(lines>0){
+  const crease=mix(s.m,s.o,.08+lines*.76),soft=mix(s.m,s.o,.04+lines*.49);
+  rect(17,25,4,1,soft);rect(28,25,4,1,soft);
+  if(years>=35){pix(16,24,crease);pix(32,24,crease)}
+  if(years>=45){rect(21,17,6,1,soft);pix(19,29,crease);pix(28,29,crease)}
+  if(years>=55){rect(20,16,8,1,crease);pix(18,28,soft);pix(29,28,soft)}
+  if(years>=65){rect(16,26,2,1,crease);rect(31,26,2,1,crease);rect(20,30,1,2,soft);rect(27,30,1,2,soft)}
+  if(years>=75){rect(22,31,4,1,soft);pix(17,28,soft);pix(30,28,soft)}
+ }
  if(a.detail===1){for(const [x,y] of [[16,26],[18,27],[20,26],[23,25],[27,26],[30,27],[32,26]])pix(x,y,mix(s.d,'#a7654c',.37))}
  if(a.detail===2){pix(12,27,'#edc240');pix(36,27,'#edc240');pix(12,28,'#ffe9a0');pix(36,28,'#ffe9a0')}
  if(a.detail===3){rect(16,27,4,2,mix(s.m,'#d47d83',.43));rect(29,27,4,2,mix(s.m,'#d47d83',.43))}
@@ -305,10 +335,10 @@ function renderSprite(a){
  return {sprite:c,head,bodyLayer,backLayer};
 }
 const cache=new Map();
-function image(raw,kind='portrait',legacy=0){
- const a=normalize(raw,legacy),key=kind+'|'+JSON.stringify(a);
+function image(raw,kind='portrait',legacy=0,recordedAge=null){
+ const a=normalize(raw,legacy),years=visualAge(a,recordedAge),key=kind+'|'+years+'|'+JSON.stringify(a);
  if(cache.has(key))return cache.get(key);
- const rendered=renderSprite(a),full=kind==='full',c=canvas(full?48:40,full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
+ const rendered=renderSprite(a,years),full=kind==='full',c=canvas(full?48:40,full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
  for(let y=0;y<c.height;y++){d.fillStyle=mix(bg.l,bg.m,y/c.height);d.fillRect(0,y,c.width,1)}
  d.fillStyle=bg.m;d.fillRect(0,c.height-8,c.width,8);d.fillStyle=bg.d;d.fillRect(0,c.height-1,c.width,1);
  // Sparse, low-contrast patterned corners distinguish portrait backgrounds.
@@ -323,5 +353,5 @@ function randomize(sex='Female',stage=3){
  if(sex==='Female'||stage<2)a.facial=0;
  for(const [key,list] of Object.entries(colors))a[key]=list[Math.floor(Math.random()*list.length)][1];return a;
 }
-return {styles,colors,paletteFor,preset,normalize,withContext,migrate,updateContext,image,swatch,randomize,validHex};
+return {styles,colors,paletteFor,preset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,image,swatch,randomize,validHex};
 })();

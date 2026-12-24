@@ -20,7 +20,7 @@ function githubUrl(value){
 function normalizePrivateNotes(items){const seen=new Set();return (Array.isArray(items)?items:[]).slice(0,2000).filter(n=>n&&typeof n.id==='string'&&n.id&&!seen.has(n.id)&&seen.add(n.id)&&typeof n.body==='string'&&n.body.trim()).map(n=>({id:n.id,kind:privateKinds.includes(n.kind)?n.kind:'Other',body:str(n.body),created:Number.isFinite(n.created)?n.created:0}))}
 function normalizeResources(items){const seen=new Set();return (Array.isArray(items)?items:[]).slice(0,500).filter(r=>r&&typeof r.id==='string'&&r.id&&!seen.has(r.id)&&seen.add(r.id)&&githubUrl(r.url)).map(r=>({id:r.id,type:'GitHub',url:githubUrl(r.url),label:str(r.label,180)}))}
 
-const base=()=>({version:1,profile:person({id:'self',name:'You',relation:'Me',avatar:0},'self'),members:[],projects:[],drafts:{},settings:{revenueGoal:revenueGoalDefault}});
+const base=()=>({version:1,profile:person({id:'self',name:'You',relation:'Me',avatar:0},'self'),members:[],projects:[],drafts:{},heartStart:{version:1,people:{}},settings:{revenueGoal:revenueGoalDefault}});
 const str=(v,max=6000)=>typeof v==='string'?v.slice(0,max):'';
 const avatarNum=n=>Number.isInteger(n)&&n>=0&&n<16?n:0;
 function sexValue(v){return v==='Male'?'Male':'Female'}
@@ -51,6 +51,17 @@ function normalize(raw){
  }
  out.settings.revenueGoal=goal(raw.settings?.revenueGoal);
  if(raw.drafts&&typeof raw.drafts==='object')for(const id of ids)if(id!=='self'&&typeof raw.drafts[id]==='string')out.drafts[id]=str(raw.drafts[id]);
+ // Old installs and old backups start at zero. Derive the baseline in memory,
+ // then include it in the next ordinary save or export, without clearing undo.
+ const storedPeople=raw.heartStart?.people;
+ const previous=raw.heartStart?.version===1&&storedPeople&&typeof storedPeople==='object'&&!Array.isArray(storedPeople)&&storedPeople;
+ for(const person of [out.profile,...out.members]){
+  const stored=previous&&Object.prototype.hasOwnProperty.call(previous,person.id)?previous[person.id]:undefined;
+  if(previous&&stored===undefined)continue;
+  const start=Array.isArray(stored)&&stored.every(n=>Number.isInteger(n)&&n>=0&&n<=4294967295)
+   ?stored:[...heartInfo(person,out,[]).words];
+  if(start.length)out.heartStart.people[person.id]=start;
+ }
  return out;
 }
 const familyKey='ancestral.v1', undoKey=familyKey+'.undo';
@@ -64,21 +75,45 @@ function load(){
 let state=load(),tab='home',detail=null,query='',stageFilter='All',view={},dialogKind='',toastTimer;
 function save(){try{const json=JSON.stringify(state);if(native){if(!native.save(json))throw Error()}else if(readFamily()!==json){localStorage.removeItem(undoKey);localStorage.setItem(familyKey,json)}lastRead=json;return true}catch(e){toast('Could not save changes. Export a backup before leaving.');return false}}
 const people=()=>[state.profile,...state.members], getPerson=id=>people().find(p=>p.id===id),project=id=>state.projects.find(p=>p.id===id);
-function heartPoints(p){
- const fields=[p.likes,p.knows,p.skills,p.notes].filter(v=>str(v).trim());
- const privateNotes=(p.privateNotes||[]).filter(n=>n.body.trim());
- const ideas=state.projects.filter(v=>v.members.includes(p.id));
- const words=[...fields,...privateNotes.map(n=>n.body),...ideas.map(v=>v.title+' '+v.description+' '+v.notes)].join(' ').trim().split(/\s+/).filter(Boolean).length;
- return Math.min(heartMax,fields.length+privateNotes.length+ideas.length+Math.floor(words/30));
+// Baselines contain compact word identifiers, never copies of old notes.
+// Count each normalized word once per person, independent of capitalization,
+// spaces, repeated saves, note IDs, project IDs or how often a profile opens.
+function wordId(word){
+ let id=2166136261;
+ for(let i=0;i<word.length;i++)id=Math.imul(id^word.charCodeAt(i),16777619);
+ return id>>>0;
 }
+function heartInfo(person,family,baseline){
+ const fields=[person.likes,person.knows,person.skills,person.notes,
+  ...(person.privateNotes||[]).map(n=>n.body),
+  ...family.projects.filter(p=>p.members.includes(person.id)).map(p=>[p.title,p.description,p.notes].join(' '))];
+ const seen=new Set(baseline),words=new Set();
+ let entries=0;
+ for(const field of fields){
+  const before=words.size;
+  for(const word of (field||'').normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)||[]){
+   const key=wordId(word);
+   if(!seen.has(key))words.add(key);
+  }
+  if(words.size>before)entries++;
+ }
+ return {words,entries,points:Math.min(heartMax,entries+Math.floor(words.size/30))};
+}
+function discovery(p){
+ const start=state.heartStart?.people?.[p.id];
+ return heartInfo(p,state,Array.isArray(start)?start:[]);
+}
+function heartPoints(p){return discovery(p).points}
 function hearts(p,compact=false){
  const n=heartPoints(p);
  return `<div class="heart-track ${compact?'compact-hearts':''}" aria-label="Getting to know each other: ${n} of ${heartMax} hearts"><div class="heart-row">${Array.from({length:heartMax},(_,i)=>icon(i<n?'heart-full':'heart-empty','heart')).join('')}</div><strong class="heart-count">${n}/${heartMax}</strong></div>`;
 }
-function heartPanel(p){return `<div class="panel heart-panel" data-region="hearts"><div class="region-head"><h2>Getting to know you</h2>${textBtn('Milestones','heart-roadmap',p.id)}</div>${hearts(p)}<p class="muted heart-caption">${heartPoints(p)===heartMax?'Full hearts! Keep adding whatever is worth remembering.':'Build up your notes, interests and ideas to fill the hearts.'}</p><div class="heart-actions">${btn('+ Private note','add-private-note',p.id,'small green')}</div></div>`}
+function heartPanel(p){
+ const info=discovery(p),count=info.words.size;
+ return `<div class="panel heart-panel" data-region="hearts"><div class="region-head"><h2>Getting to know you</h2>${textBtn('Milestones','heart-roadmap',p.id)}</div>${hearts(p)}<p class="muted heart-caption">${info.points===heartMax?'Full hearts! You can keep adding notes.':count?count+' distinct new '+(count===1?'word':'words')+' across '+info.entries+' '+(info.entries===1?'entry.':'entries.'):'Start at zero. Add a new interest, skill, fact, note or shared idea to earn a heart.'}</p><div class="heart-actions">${btn('+ Private note','add-private-note',p.id,'small green')}</div></div>`}
 const tasks=()=>state.projects.flatMap(p=>p.tasks.map(t=>({...t,project:p})));
 const icon=(name,cl='')=>`<img class="${cl}" src="art/${name}.png" alt="">`;
-const avatar=(p,cl='avatar',kind='portrait')=>`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(appearanceFor(p),kind,avatarNum(p?.avatar))}" alt="">`;
+const avatar=(p,cl='avatar',kind='portrait')=>`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(appearanceFor(p),kind,avatarNum(p?.avatar),currentAge(p))}" alt="">`;
 const btn=(label,act,id='',cl='')=>`<button type="button" class="btn ${cl}" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const textBtn=(label,act,id='')=>`<button type="button" class="textbtn" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const pageHead=(title,sub,action='')=>`<div class="page-head"><div><h1>${title}</h1>${sub?'<p>'+sub+'</p>':''}</div>${action}</div>`;
@@ -191,27 +226,34 @@ const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')
 const showModal=(title,kind,html,handler)=>{dialogKind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close">×</button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
 function closeModal(){if(modal.open)modal.close();dialogKind='';modalContent.innerHTML=''}
 const avatarSections=[['face','Face'],['features','Features'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
-function avatarEditorMarkup(a,section,presetNumber){
- const mk=AvatarMaker;
+function avatarEditorMarkup(a,section,presetNumber,recordedAge){
+ const mk=AvatarMaker,years=mk.visualAge(a,recordedAge);
+ const picture=(look,kind)=>mk.image(look,kind,presetNumber,recordedAge);
+ const fineAge=`<section class="maker-group visual-age">
+  <div class="maker-label"><label for="visual-age"><strong>Visual age</strong></label><button type="button" class="btn small plain" data-visual-reset>Reset to automatic</button></div>
+  <div class="visual-age-row"><button type="button" class="btn small" data-visual-step="-5" aria-label="Look five years younger">Younger</button>
+  <input id="visual-age" type="number" inputmode="numeric" min="0" max="130" step="1" placeholder="${years}" value="${a.visualAge??''}">
+  <button type="button" class="btn small" data-visual-step="5" aria-label="Look five years older">Older</button></div>
+  <small>Choose a look in years. The birthday and actual age stay the same.</small></section>`;
  function colorPicker(key,title){
   const list=mk.colors[key],current=a[key];
   return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><label class="color-custom">Custom <input type="color" data-custom-color="${key}" value="${escAttr(current)}" aria-label="Custom ${title.toLowerCase()}"></label></div><div class="swatch-grid">${list.map(([label,color])=>`<button type="button" class="swatch ${current===color?'chosen':''}" data-color-key="${key}" data-color-value="${color}" title="${escAttr(label)}" aria-label="${escAttr(title+': '+label)}" aria-pressed="${current===color}"><img src="${mk.swatch(color)}" alt=""></button>`).join('')}</div><small class="choice-name">${esc(list.find(v=>v[1]===current)?.[0]||current.toUpperCase())}</small></section>`;
  }
  function styles(key,title,kind='portrait'){
-  const list=mk.styles[key],current=a[key],order=key==='facial'?[0,1,6,7,8,9,12,4,2,3,10,11,5]:list.map((_,i)=>i);
-  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current])}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${order.map(i=>{const label=list[i];return `<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${mk.image({...a,[key]:i},kind)}" alt=""><small>${esc(label)}</small></button>`}).join('')}</div></section>`;
+  const list=mk.styles[key],current=key==='ageLook'&&a.visualAge!=null?-1:a[key],order=key==='facial'?[0,1,6,7,8,9,12,4,2,3,10,11,5]:list.map((_,i)=>i);
+  return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current]??'Custom')}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${order.map(i=>{const label=list[i];return `<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${picture({...a,[key]:i,...(key==='ageLook'?{visualAge:undefined}:{})},kind)}" alt=""><small>${esc(label)}</small></button>`}).join('')}</div></section>`;
  }
  let options='';
- if(section==='face')options=styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
+ if(section==='face')options=fineAge+styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
  else if(section==='features')options=styles('faceShape','Face shape')+styles('eyeShape','Eye shape')+styles('noseShape','Nose shape')+styles('brows','Eyebrows');
  else if(section==='hair')options=styles('hair','Hairstyle')+colorPicker('hairColor','Hair color');
  else if(section==='hats')options=styles('hat','Hat style')+colorPicker('hatColor','Hat color');
  else if(section==='glasses')options=styles('glasses','Eyewear')+colorPicker('glassesColor','Frame color');
  else if(section==='shirts')options=styles('shirt','Top','full')+colorPicker('shirtColor','Top color');
  else if(section==='pants')options=styles('pants','Bottoms','full')+colorPicker('pantsColor','Bottoms color')+styles('shoes','Footwear','full')+colorPicker('shoeColor','Footwear color');
- else options=`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${Array.from({length:16},(_,i)=>`<button type="button" class="sprite-option ${JSON.stringify(a)===JSON.stringify(mk.preset(i,a.sex,a.stage))?'chosen':''}" data-avatar-preset="${i}" aria-label="Preset ${i+1}"><img src="${mk.image(mk.preset(i,a.sex,a.stage))}" alt=""><small>Preset ${i+1}</small></button>`).join('')}</div></section>`;
+ else options=`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${Array.from({length:16},(_,i)=>`<button type="button" class="sprite-option ${JSON.stringify(a)===JSON.stringify(mk.preset(i,a.sex,a.stage))?'chosen':''}" data-avatar-preset="${i}" aria-label="Preset ${i+1}"><img src="${picture(mk.preset(i,a.sex,a.stage),'portrait')}" alt=""><small>Preset ${i+1}</small></button>`).join('')}</div></section>`;
  return `<div class="maker-title"><h3>Design your character</h3><button type="button" class="btn small plain" data-avatar-random>Shuffle</button></div>
-  <div class="character-preview"><div class="full-preview"><img src="${mk.image(a,'full')}" alt="Full-body character preview"></div><div class="portrait-preview"><img src="${mk.image(a,'portrait')}" alt="Profile portrait preview"><span>Portrait</span><small>Change any part below</small></div></div>
+  <div class="character-preview"><div class="full-preview"><img src="${picture(a,'full')}" alt="Full-body character preview"></div><div class="portrait-preview"><img src="${picture(a,'portrait')}" alt="Profile portrait preview"><span>Portrait</span><small>Change any part below</small></div></div>
   <div class="appearance-tabs" aria-label="Appearance categories">${avatarSections.map(([k,label])=>`<button type="button" class="${section===k?'active':''}" data-avatar-section="${k}" aria-pressed="${section===k}">${label}</button>`).join('')}</div>
   <div class="appearance-options">${options}</div>`;
 }
@@ -258,10 +300,29 @@ function personEditor(id=''){
  }
 
  let manualAge=p.birthday?'':(p.age??'');
- function redraw(){maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber)}
+ const editorAge=()=>currentAge({birthday:validBirthday(birth.value),age:age.value});
+ function redraw(){maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber,editorAge())}
+ function updatePreview(){
+  for(const kind of ['full','portrait'])maker.querySelector('.'+kind+'-preview img').src=AvatarMaker.image(draft,kind,presetNumber,editorAge());
+ }
+ maker.addEventListener('input',e=>{
+  const input=e.target;
+  if(input.id!=='visual-age'||!input.validity.valid)return;
+  const years=input.value===''?'auto':input.valueAsNumber;
+  draft=AvatarMaker.setVisualAge(draft,years);
+  // Preserve focus and the caret while typing, including the intermediate digits.
+  updatePreview();
+  for(const button of maker.querySelectorAll('[data-style-key=ageLook]')){
+   const selected=years==='auto'&&button.dataset.styleValue==='0';
+   button.classList.toggle('chosen',selected);
+   button.setAttribute('aria-pressed',String(selected));
+  }
+  maker.querySelector('[data-style-key=ageLook]').closest('section').querySelector('.choice-name').textContent=years==='auto'?'Automatic':'Custom';
+ });
  function updateDemographic(){
   const sex=sexValue(editor.elements.sex.value),birthday=validBirthday(birth.value),stage=ageStage({birthday,age:age.value});
-  if(draft.sex!==sex||draft.stage!==stage){draft=AvatarMaker.updateContext(draft,presetNumber,sex,stage);redraw()}
+  if(draft.sex!==sex||draft.stage!==stage)draft=AvatarMaker.updateContext(draft,presetNumber,sex,stage);
+  redraw();
  }
  birth.addEventListener('input',()=>{
   const birthday=validBirthday(birth.value);
@@ -272,10 +333,20 @@ function personEditor(id=''){
  age.addEventListener('input',()=>{manualAge=age.value;updateDemographic()});
  for(const radio of editor.querySelectorAll('[name=sex]'))radio.addEventListener('change',updateDemographic);
  maker.addEventListener('click',e=>{
-  const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-avatar-random]');
+  const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-avatar-random],[data-visual-step],[data-visual-reset]');
   if(!el)return;
   if(el.dataset.avatarSection){section=el.dataset.avatarSection;redraw();return}
-  if(el.dataset.styleKey){const k=el.dataset.styleKey,i=Number(el.dataset.styleValue);if(AvatarMaker.styles[k]?.[i]!==undefined)draft={...draft,[k]:i}}
+  if(el.hasAttribute('data-visual-reset'))draft=AvatarMaker.setVisualAge(draft,'auto');
+  else if(el.dataset.visualStep){
+   const years=AvatarMaker.visualAge(draft,editorAge())+Number(el.dataset.visualStep);
+   draft=AvatarMaker.setVisualAge(draft,Math.min(130,Math.max(0,years)));
+  }else if(el.dataset.styleKey){
+   const k=el.dataset.styleKey,i=Number(el.dataset.styleValue);
+   if(AvatarMaker.styles[k]?.[i]!==undefined){
+    if(k==='ageLook')draft=AvatarMaker.setVisualAge(draft,'auto');
+    draft={...draft,[k]:i};
+   }
+  }
   else if(el.dataset.colorKey){const k=el.dataset.colorKey,v=el.dataset.colorValue;if(AvatarMaker.colors[k]&&AvatarMaker.validHex(v))draft={...draft,[k]:v}}
   else if(el.dataset.avatarPreset!==undefined){presetNumber=Number(el.dataset.avatarPreset);draft=AvatarMaker.preset(presetNumber,draft.sex,draft.stage)}
   else if(el.hasAttribute('data-avatar-random')){draft=AvatarMaker.randomize(draft.sex,draft.stage)}
@@ -323,7 +394,7 @@ function invitePerson(id){
 }
 function heartRoadmap(id){
  const p=getPerson(id);
- stub('Heart milestones',`<div class="milestone"><div class="milestone-title">${icon('heart-full')}<strong>1. Get to know each other</strong></div><p>Live now. One heart for each filled interests, knowledge, skills or notes section, each private notebook entry, and each idea associated with this person. Another heart per 30 words; up to eight. Keep writing after you reach the maximum.</p>${p&&id!=='self'?hearts(p):''}</div>
+ stub('Heart milestones',`<div class="milestone"><div class="milestone-title">${icon('heart-full')}<strong>1. Get to know each other</strong></div><p>Everyone starts at zero. Existing details stay on the profile. Each interest, knowledge, skill or notes section, private note or shared idea earns one heart when it adds new words. Every 30 distinct new words earn another, up to eight. Repeated words, names, birthdays and character edits add nothing. Removing information can lower the total.</p>${p&&id!=='self'?hearts(p):''}</div>
  <div class="milestone"><div class="milestone-title">${icon('heart-shared')}<strong>2. Keep in touch</strong></div><p>Coming later. Unlock the second row when an invitation is accepted. Shared communication and contributions will fill it.</p></div>
  <div class="milestone"><div class="milestone-title">${icon('heart-harvest')}<strong>3. Harvest together</strong></div><p>Coming later. Unlock the third row at your first dollar earned together, then grow toward your chosen goal of ${money(state.settings.revenueGoal)}. No revenue is monitored today.</p></div>`);
 }
@@ -354,7 +425,7 @@ function taskEditor(pId,tId=''){
  if(tId)modalContent.querySelector('[data-act="delete-task"]').dataset.project=pId;
 }
 function confirmBox(title,message,action,label='Confirm'){showModal(title,'confirm',`<p>${esc(message)}</p>`+foot(label),()=>{closeModal();action()})}
-function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confirmBox('Remove family member?',p.name+' will be removed from Ancestral profiles and project assignments. Your phone’s contacts and SMS are not changed.',()=>{state.members=state.members.filter(m=>m.id!==id);delete state.drafts[id];for(const p of state.projects){p.members=p.members.filter(i=>i!==id);for(const t of p.tasks)if(t.assignee===id)t.assignee=''}save();navigate('family');toast('Family member removed')},'Remove')}
+function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confirmBox('Remove family member?',p.name+' will be removed from Ancestral profiles and project assignments. Your phone’s contacts and SMS are not changed.',()=>{state.members=state.members.filter(m=>m.id!==id);delete state.drafts[id];delete state.heartStart.people[id];for(const p of state.projects){p.members=p.members.filter(i=>i!==id);for(const t of p.tasks)if(t.assignee===id)t.assignee=''}save();navigate('family');toast('Family member removed')},'Remove')}
 function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();navigate('ideas');toast('Idea removed')},'Delete')}
 function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
 function exportBackup(){const data=JSON.stringify(state,null,2);if(native)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}

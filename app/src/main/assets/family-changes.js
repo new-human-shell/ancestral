@@ -2,18 +2,22 @@
    snapshot. Only the caller can persist the reviewed result. */
 window.FamilyChanges=(()=>{
  'use strict';
+ const avatarFields=['visualAge','ageDelta',...Object.keys(AvatarMaker.styles),...Object.keys(AvatarMaker.colors)];
  const instructions=[
   'Use 1–32 operations in order. Match existing people by exact name ("self" for the user), projects by title, tasks by title within a project. Names added earlier in this batch work. Never provide IDs, invent facts or guess relationships, age or sex. Omit unspecified fields, no nulls. Fields are strings unless noted.',
   'addPerson requires name. updatePerson requires person (old name). Both allow name, relation, sex (Female or Male), age (integer 0–130) OR birthday (YYYY-MM-DD), phone, likes, knows, skills, notes. Interests or skills are comma-separated text. On update use append:true to add to likes, knows, skills or notes instead of replacing them.',
+  'Editing an avatar IS supported. For visual changes use updateAppearance with person and only the desired fields. “Make NAME look slightly less old without changing their birthday” means {"changes":[{"op":"updateAppearance","person":"NAME","ageDelta":-5}]}. Use this even if the user also says to add the ability if missing. Never change age, birthday or sex for a look. No need to know the current age. Use ageDelta in whole years (negative younger, positive older), visualAge 0–130 for an exact look, or visualAge:"auto" to reset. Pick only one of these or ageLook.',
+  'updateAppearance also accepts these style fields by exact option label or zero-based index '+JSON.stringify(AvatarMaker.styles)+'. Colors as #RRGGBB for '+Object.keys(AvatarMaker.colors).join(', ')+'. To remove an accessory use "None". For person-page mutation buttons use person:"@profile" to target the displayed person. addPerson and updatePerson can also include these fields inside appearance:{...}.',
   'addNote requires person and body. Optional kind is Interest, Knowledge, Skill, Idea to explore, Memory or Other.',
   'addProject requires title. updateProject requires project (old title). Both allow title, description, stage (Idea, Building, Launched or Paused), members (array of names to link), target, pledged, notes. New projects default to self if members omitted. linkPerson requires project and person.',
   'addTask requires project and title. updateTask requires project and task (old title). Both allow title, due (YYYY-MM-DD), assignee (name), done (boolean). completeTask requires project and task. No deletes, clearing, external actions or messages.',
   'Example [{"op":"addPerson","name":"Susie"},{"op":"addProject","title":"Orchard","members":["self","Susie"]},{"op":"addTask","project":"Orchard","title":"Choose seeds","assignee":"Susie"}].'
  ].join('\n');
- const peopleFields='name relation sex age birthday phone likes knows skills notes';
+ const peopleFields='name relation sex age birthday phone likes knows skills notes appearance';
  const projectFields='title description stage members target pledged notes';
  const taskFields='title due assignee done';
  const allowed={
+  updateAppearance:'person '+avatarFields.join(' '),
   addPerson:peopleFields,updatePerson:'person append '+peopleFields,addNote:'person body kind',
   addProject:projectFields,updateProject:'project '+projectFields,linkPerson:'project person',
   addTask:'project '+taskFields,updateTask:'project task '+taskFields,completeTask:'project task'
@@ -44,10 +48,47 @@ window.FamilyChanges=(()=>{
   return v;
  }
 
- function plan(sourceState,operations){
+ function editAvatar(p,patch,changes){
+  check(patch&&typeof patch==='object'&&!Array.isArray(patch)&&Object.getPrototypeOf(patch)===Object.prototype
+    &&Object.keys(patch).length,'Provide the appearance fields to change.');
+  check(['visualAge','ageDelta','ageLook'].filter(k=>has(patch,k)).length<=1,'Choose one way to set visual age.');
+  const mk=AvatarMaker,realAge=currentAge(p);
+  let a={...p.appearance};
+  const describeAge=look=>look.visualAge!=null?String(look.visualAge):mk.styles.ageLook[look.ageLook]+' ('+mk.visualAge(look,realAge)+')';
+  for(const [k,v] of Object.entries(patch)){
+   check(avatarFields.includes(k),'Unsupported appearance field '+quoted(k.slice(0,60))+'.');
+   if(k==='visualAge'||k==='ageDelta'||k==='ageLook'){
+    const before=describeAge(a);
+    if(k==='ageDelta'){
+     check(Number.isInteger(v)&&v!==0&&Math.abs(v)<=130,'Use a nonzero whole number of years from −130 to 130.');
+     const prior=mk.visualAge(a,realAge),years=Math.max(0,Math.min(130,prior+v));
+     check(years!==prior,'Visual age is already at its limit.');
+     a=mk.setVisualAge(a,years);
+    }else if(k==='visualAge')a=mk.setVisualAge(a,v);
+    else a={...mk.setVisualAge(a,'auto'),ageLook:style(k,v)};
+    if(before!==describeAge(a))changes.push('visual age '+before+' → '+describeAge(a));
+   }else if(has(mk.styles,k)){
+    const n=style(k,v),options=mk.styles[k];
+    if(a[k]!==n){changes.push(k+' '+options[a[k]]+' → '+options[n]);a[k]=n}
+   }else{
+    const color=mk.validHex(v)?v.toLowerCase():typeof v==='string'?mk.colors[k].find(([label])=>norm(label)===norm(v))?.[1]:null;
+    check(color,'Choose a palette name or #RRGGBB color for '+k+'.');
+    if(a[k]!==color){changes.push(k+' '+a[k]+' → '+color);a[k]=color}
+   }
+  }
+  p.appearance=a;
+  function style(key,value){
+   const options=mk.styles[key];
+   const index=typeof value==='string'?options.findIndex(label=>norm(label)===norm(value)):value;
+   check(Number.isInteger(index)&&index>=0&&index<options.length,'Choose a listed '+key+' style.');
+   return index;
+  }
+ }
+
+ function plan(sourceState,operations,profileId=null){
   check(Array.isArray(operations)&&operations.length>=1&&operations.length<=32,'Provide between 1 and 32 changes.');
   check(sourceState?.version===1&&sourceState.profile&&Array.isArray(sourceState.members)&&Array.isArray(sourceState.projects),'Open an Ancestral homestead first.');
-  const next=JSON.parse(JSON.stringify(sourceState)),summary=[];
+  const next=JSON.parse(JSON.stringify(sourceState)),summary=[],portraits=new Set();
   let focus={tab:'home',id:null};
   const allPeople=()=>[next.profile,...next.members];
   const self=n=>['self','me'].includes(norm(n));
@@ -78,6 +119,17 @@ window.FamilyChanges=(()=>{
       check(!project.members.includes(p.id),quoted(p.name)+' is already linked to '+quoted(project.title)+'.');
       project.members.push(p.id);changes.push('link '+quoted(p.name));
      }
+    }
+    if(o.op==='updateAppearance'){
+     const p=o.person==='@profile'?next.members.find(member=>member.id===profileId):who(o.person);
+     check(p,'Open a family member’s profile first.');
+     const {op,person:target,...patch}=o;
+     editAvatar(p,patch,changes);
+     describe('Appearance for '+quoted(p.name));
+     if(operations.length===1)summary.push('Only the character changes. The birthday and recorded age stay the same.');
+     portraits.add(p.id);
+     focus={tab:'family',id:p.id==='self'?null:p.id};
+     continue;
     }
     if(['addPerson','updatePerson','addNote'].includes(o.op)){
      const create=o.op==='addPerson';
@@ -135,6 +187,10 @@ window.FamilyChanges=(()=>{
       p.appearance=AvatarMaker.updateContext(p.appearance,p.avatar,p.sex,ageStage(p));
       changes.push('refresh automatic avatar styling');
      }
+     if(has(o,'appearance')){
+      editAvatar(p,o.appearance,changes);
+      portraits.add(p.id);
+     }
      describe(heading);
      continue;
     }
@@ -189,7 +245,7 @@ window.FamilyChanges=(()=>{
    }catch(e){throw Error('Change '+(index+1)+' · '+e.message)}
   }
   check(new TextEncoder().encode(JSON.stringify(next,null,2)).length<=2_000_000,'This update would exceed the 2 MB backup limit.');
-  return {next,summary,focus};
+  return {next,summary,focus,portraits:[...portraits]};
  }
  return Object.freeze({plan,instructions,supports:op=>has(allowed,op)});
 })();

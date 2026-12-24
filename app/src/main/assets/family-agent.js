@@ -41,6 +41,7 @@ function createFamilyAgent(){
   ideas:'All ideas',activeIdeas:'Ideas except paused',goalUsd:'Harvest goal in USD',
   total:'All tasks',done:'Completed tasks',open:'Open tasks',late:'Overdue open tasks',
   today:'Open tasks due today',free:'Unassigned open tasks',
+  avatarYears:'Profile visual age in years or -1',profileYears:'Recorded age from birthday or age on a profile, otherwise -1',
   hearts:'Person only, discovery hearts out of 8',assigned:'Person only, open tasks assigned to this person',
   personIdeas:'Person only, ideas involving this person',birthdayDays:'Person only, days until birthday or -1 for unknown',
   collaborators:'Idea only, number of collaborators',ideaTotal:'Idea only, all tasks',ideaDone:'Idea only, completed tasks',
@@ -54,6 +55,8 @@ function createFamilyAgent(){
    people:state.members.length,birthdays:state.members.filter(p=>birthdayIn(p)<7).length,
    ideas:state.projects.length,activeIdeas:0,goalUsd:state.settings.revenueGoal,
    total:0,done:0,open:0,late:0,today:0,free:0,
+   avatarYears:person?AvatarMaker.visualAge(appearanceFor(person),currentAge(person)):-1,
+   profileYears:person?(currentAge(person)??-1):-1,
    hearts:person?heartPoints(person):0,assigned:0,personIdeas:0,birthdayDays:Number.isFinite(birthday)?birthday:-1,
    collaborators:idea?idea.members.length:0,ideaTotal:0,ideaDone:0,ideaOpen:0
   };
@@ -92,6 +95,10 @@ function createFamilyAgent(){
   byStage:{label:'Filter Ideas by stage',args:{stage:['All',...stages]},run:({stage})=>navigate('ideas',null,{stage})},
   sortFamily:{label:'Sort Family once by name, next birthday, hearts (fewest first) or original order',args:{by:['name','birthday','hearts','original']},run:({by})=>navigate('family',null,{by})},
   tasks:{label:'Show tasks (all = all open, free = unassigned)',args:{view:Object.keys(tasksByView)},run:({view})=>showTasks(view)},
+  editAppearance:{label:'Open the current family member’s avatar editor',run:()=>selected('family',id=>{
+   personEditor(id);
+   $('#avatar-maker')?.scrollIntoView({block:'start'});
+  })},
   addPerson:{label:'Open Add family member form',run:()=>personEditor()},
   addIdea:{label:'Open Plant an idea form, including current person if on a profile',run:()=>projectEditor('',tab==='family'&&detail?detail:'')},
   addTask:{label:'Open Add task form for current idea',run:()=>selected('ideas',id=>taskEditor(id))},
@@ -125,13 +132,30 @@ function createFamilyAgent(){
   const before=lastRead;
   if(!unchanged(before))
    throw Error('Your family has changed. Save your edits or reopen Ancestral, then preview again.');
-  const plan=FamilyChanges.plan(state,changes);
+  const plan=FamilyChanges.plan(state,changes,tab==='family'?detail:null);
   const after=JSON.stringify(plan.next);
   if(after===JSON.stringify(state))throw Error('Already up to date.');
   if(after.length>4000000)throw Error('Too much family data for a single save.');
   const next=parseFamily(after);
   return {
    summary:plan.summary,
+   renderPreview(container){
+    for(const id of plan.portraits){
+     const before=getPerson(id),after=id==='self'?next.profile:next.members.find(p=>p.id===id);
+     const pair=document.createElement('div');
+     pair.className='avatar-comparison';
+     for(const [label,person] of [['Before',before],['After',after]]){
+      if(!person)continue;
+      const picture=document.createElement('img'),caption=document.createElement('figcaption');
+      picture.src=AvatarMaker.image(appearanceFor(person),'full',avatarNum(person.avatar),currentAge(person));
+      picture.alt=label+' · '+person.name;
+      caption.textContent=label;
+      const figure=document.createElement('figure');
+      figure.append(picture,caption);pair.append(figure);
+     }
+     container.append(pair);
+    }
+   },
    label:changes.length===1&&changes[0].op==='addPerson'?'Add '+changes[0].name+' to Family':
     changes.length===1?'Apply change':'Apply '+changes.length+' changes',
    save(){
@@ -194,9 +218,34 @@ function createFamilyAgent(){
   }
   return rows;
  }
+ // A narrow local grammar provides a review when the model declines or the
+ // device is offline. Only parse a visual request, never a change to actual age.
+ function localAppearance(request){
+  const raw=request.trim().replace(/\s+/g,' ').replace(/^(?:(?:can|could|would) you )?(?:please )?/i,'');
+  const body=raw.replace(/[.?!, ]+if you (?:can['’]t|cannot) do (?:that|this)\b.*$/iu,'')
+   .replace(/[.?! ]+$/,'').replace(/,? (?:without changing|without altering) (?:her|his|their|my|the) (?:birthday|birth date|date of birth|age)(?: (?:or|and) (?:birthday|age))?$/i,'');
+  const reset=body.match(/^reset (.+?)['’]s (?:visual|avatar|appearance) age(?: to automatic)?$/iu);
+  const match=body.match(/^make (?:the )?(.+?)(?: family member)?(?: in this app)? look (.+)$/iu);
+  if(!reset&&!match)return null;
+  const name=(reset||match)[1].replace(/^["“]|["”]$/g,'');
+  if(!/^[\p{L}][\p{L}\p{M}’' .-]{0,149}$/u.test(name)||/\b(and|or)\b/i.test(name))return null;
+  const operation={op:'updateAppearance',person:name};
+  if(reset)operation.visualAge='auto';
+  else{
+   const relative=match[2].match(/^(?:(?:slightly|a little|a bit|somewhat|(\d{1,3}) years?) )?(younger|less old|older|less young)$/i);
+   const exact=match[2].match(/^(?:exactly |about )?(\d{1,3})(?: years? old)?$/i);
+   if(relative)operation.ageDelta=(Number(relative[1]??5))*(/^(younger|less old)$/i.test(relative[2])?-1:1);
+   else if(exact)operation.visualAge=Number(exact[1]);
+   else return null;
+  }
+  return {changes:[operation]};
+ }
+
  // A narrow on-device shortcut for an unambiguous single name. This path is
  // labelled separately and goes through the same editor as a model response.
  function localAdd(request){
+  const look=localAppearance(request);
+  if(look)return look;
   const matches=request.trim().match(/^(?:(?:can|could|would) you\s+)?(?:please\s+)?add\s+(?:(?:a |a new )?(?:person|family member) (?:named|called)\s+)?["“']?([\p{L}][\p{L}\p{M}’'-]{0,49}(?: [\p{L}][\p{L}\p{M}’'-]{0,49}){0,2}?)["”']? to (?:my |our |the )?family(?: inside this app)?(?: to prove (?:that )?the (?:ai|agent) .*)?[.?!]*$/iu);
   if(!matches||/\b(?:and|or|someone|person|people|member|button|form|tool|card)\b/i.test(matches[1]))return null;
   return {changes:[{op:'addPerson',name:matches[1]}]};

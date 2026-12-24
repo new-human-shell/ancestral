@@ -140,3 +140,10 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 }
 #agent-connect:focus-visible{outline-color:#fff0c7}
 #agent-connect:active{transform:translateY(2px);box-shadow:inset 0 2px #c28a4b}
+.visual-age-row{display:grid;grid-template-columns:1fr minmax(55px,.75fr) 1fr;gap:6px;align-items:center}
+.visual-age-row input{min-width:0;width:100%;text-align:center;font-variant-numeric:tabular-nums}
+.visual-age-row .btn,.visual-age .maker-label .btn{min-height:38px;padding-inline:6px}
+.visual-age small{display:block;margin-top:8px;color:#684a30;line-height:1.35}
+.avatar-comparison{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0}
+.avatar-comparison figure{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0}
+.avatar-comparison img{width:88px;height:auto;image-rendering:pixelated;border:1px solid currentColor;border-radius:6px}

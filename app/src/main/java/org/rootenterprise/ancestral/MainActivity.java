@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(assistant, "Plan");
         folders=new FolderStream(this,web);
         web.addJavascriptInterface(folders,"FolderStream");
+        DeviceTools.install(this,web);
         snippets = new SnippetFiles(this,web,"Ancestral");
         web.addJavascriptInterface(snippets,"Snippets");
         setContentView(web);
@@ -353,6 +354,7 @@ public final class MainActivity extends Activity {
             web.removeJavascriptInterface("AncestralNative");
             web.removeJavascriptInterface("Plan");
             web.removeJavascriptInterface("FolderStream");
+            web.removeJavascriptInterface("DeviceTools");
             if(folders!=null)folders.close();
             web.removeJavascriptInterface("Snippets");
             if(web.getParent() instanceof ViewGroup) ((ViewGroup)web.getParent()).removeView(web);
