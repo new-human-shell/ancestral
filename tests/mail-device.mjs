@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {fileURLToPath} from 'node:url';
 import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -231,17 +232,6 @@ const gsmPeer = '+15555215556';
 const unknownPeer = '+15555215558';
 const role = 'android.app.role.SMS';
 
-function tapAndroidControl(match) {
-  const xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty');
-  const nodes = xml.match(/<node\s[^>]+>/g) || [];
-  const node = nodes.find(tag => /package="(?:com\.google\.android|com\.android)\.permissioncontroller"/.test(tag)
-    && tag.includes('enabled="true"') && match.test(tag));
-  const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
-  if (!bounds) return false;
-  adb('shell','input','tap',String((+bounds[1]+ +bounds[3])>>1),String((+bounds[2]+ +bounds[4])>>1));
-  return true;
-}
-
 async function defaultSmsRole() {
   await click(messages);
   const roleButton = '[data-act=sms-role]';
@@ -256,9 +246,8 @@ async function defaultSmsRole() {
   assert.ok(point, 'Default SMS button must be visible and unobstructed');
   await command('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
   await command('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
-  await until('system default SMS application choice', () => tapAndroidControl(/text="Ancestral"/));
-  await until('system default confirmation', () =>
-    tapAndroidControl(/resource-id="[^"]*:id\/(?:button1|button_always)"|text="(?:Set as default|Allow|OK)"/i));
+  execFileSync('python3', [fileURLToPath(new URL('./choose-sms-role.py', import.meta.url))],
+    {stdio:'inherit', timeout:150000});
   await until('Ancestral holds the SMS role', () =>
     evaluate('JSON.parse(AncestralNative.smsAccess()).roleHeld === true'));
   console.log('PASS Android offered Ancestral in its SMS app chooser and granted the role');

@@ -21,6 +21,10 @@ jobs:
         run: node --test messaging/worker.test.mjs
       - name: Prepare Android tools and hardware acceleration
         run: |
+          if ! command -v tesseract >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          fi
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
@@ -34,3 +38,10 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 500
           script: bash tests/mail-device.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ancestral-emulator-role-chooser
+          path: ${{ runner.temp }}/ancestral-role-chooser.png
+          if-no-files-found: ignore
+          retention-days: 2
