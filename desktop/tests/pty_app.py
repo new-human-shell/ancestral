@@ -31,9 +31,9 @@ class Session:
             except OSError:
                 pass
 
-    def expect(self, label):
+    def expect(self, label, timeout=4):
         needle = label.encode()
-        deadline = time.monotonic() + 4
+        deadline = time.monotonic() + timeout
         while needle not in self.buffer and time.monotonic() < deadline:
             self.drain(0.05)
         assert needle in self.buffer, (label, bytes(self.buffer[-1800:]))
@@ -49,8 +49,8 @@ class Session:
     def close(self):
         if self.process.poll() is None:
             self.process.terminate()
-        self.process.wait(timeout=3)
         os.close(self.master)
+        self.process.wait(timeout=3)
 
 
 def run_cli(env, *args, good=True):

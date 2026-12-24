@@ -1,5 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
-#include "ui.h"
+#include "farm.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -307,4 +307,82 @@ void messages_view(void) {
         }
         cJSON_Delete(res);
     }
+}
+
+/* Read backwards from the newest page, retaining the earliest 24 unread lines in order.
+   Each entry acquires its read receipt only after the player opens its speech bubble. */
+enum { BATCH=24 };
+typedef struct {
+    Json *ring[BATCH], *latest;
+    int count, head;
+    bool more;
+} FarmMail;
+
+static void free_mail(FarmMail *mail) {
+    for(int i=0;i<BATCH;i++)cJSON_Delete(mail->ring[i]);
+    cJSON_Delete(mail->latest);
+}
+static bool farm_mail(const char *my,const char *peer,double read,FarmMail *mail) {
+    double before=0;
+    for(;;) {
+        Json *page=rpc("thread",lookup_args(peer,before));
+        if(!page)return false;
+        Json *rows=VALUE(page,"messages");
+        for(int i=COUNT(rows)-1;i>=0;i--){
+            Json *m=AT(rows,i);
+            if(strcmp(field(m,"from"),peer)||strcmp(field(m,"to"),my)||!cJSON_IsString(VALUE(m,"body")))continue;
+            double id=id_value(m,"id");
+            if(id<1)continue;
+            if(!mail->latest)mail->latest=cJSON_Duplicate(m,1);
+            if(id<=read)continue;
+            mail->head=(mail->head+BATCH-1)%BATCH;
+            if(mail->count==BATCH){cJSON_Delete(mail->ring[mail->head]);mail->more=true;}
+            else mail->count++;
+            mail->ring[mail->head]=cJSON_Duplicate(m,1);
+        }
+        double next=id_value(page,"nextBefore");cJSON_Delete(page);
+        if(!next||(mail->latest && next<=read)||(before && next>=before))return true;
+        if(key_read(0)==27)return false;
+        before=next;
+    }
+}
+void farm_talk(Json *person,const char *greeting) {
+    char peer[18],my[18]="";
+    FarmMail mail={0}; bool online=true;
+    if(phone(field(person,"phone"),peer)) {
+        char *s=ancestral_service(data_dir,"status","{}");Json *status=s?cJSON_Parse(s):NULL;
+        snprintf(my,sizeof my,"%s",field(status,"phone"));free(s);cJSON_Delete(status);
+        if(*my){
+            Json *seen=VALUE(VALUE(VALUE(family,"desktopInbox"),my),"read");
+            online=farm_mail(my,peer,id_value(seen,peer),&mail);
+        }
+    }
+    if(!online || !mail.count) {
+        farm_speech(person,online?"Farm greeting":"Farm greeting · inbox unavailable",greeting);
+        if(online && mail.latest){
+            const char *actions[]={"Back to the room","Read last message","Open conversation"};
+            int n=choose(name_of(person),actions,3,0);
+            if(n==1)farm_speech(person,"Ancestral message",field(mail.latest,"body"));
+            if(n==2)conversation(person,my,peer);
+        }
+    }else{
+        Menu prompt={0};int selected=0;
+        entry(&prompt,"Read message");entry(&prompt,"Later");
+        if(select_row(&prompt,name_of(person),"I have something to tell you.",&selected,person)==0){
+            for(int i=0;i<mail.count;i++){
+                Json *m=mail.ring[(mail.head+i)%BATCH];
+                farm_speech(person,"Ancestral message",field(m,"body"));
+                Json *seen=object(object(object(family,"desktopInbox"),my),"read");
+                double id=id_value(m,"id");
+                if(id>id_value(seen,peer)){put(seen,peer,cJSON_CreateNumber(id));persist();}
+                bool next=i+1<mail.count;
+                const char *actions[]={next?"Next message":"Back to the room","Open conversation","Back to the room"};
+                int n=choose(name_of(person),actions,next?3:2,0);
+                if(n==1)conversation(person,my,peer);
+                if(!next || n!=0)break;
+            }
+            if(mail.more)show_text("Ancestral inbox","Speak again to read more messages.");
+        }
+    }
+    free_mail(&mail);
 }

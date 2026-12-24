@@ -86,6 +86,7 @@ async function test(browser,dir){
   p=await ctx.newPage();
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
   await p.goto('https://local.test/index.html');
+  if(fs.existsSync(path.join(root,'farm-game.js')))await p.click('#farm-settings');
   await q(launcher).waitFor({state:'attached'});
   if(await dialog())await q('#ws-done').click();
   await denySamples(p);

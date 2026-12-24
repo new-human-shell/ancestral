@@ -48,7 +48,15 @@ async function run(browser,asset){
   await p.waitForSelector('#ws-ask');
  };
  const leave=async()=>{if(await p.isVisible('#ws-dialog'))await p.click('#ws-done')};
- const load=async()=>{await p.reload();await p.waitForSelector(open,{state:'attached'});await leave()};
+ const enterApp=async()=>{
+  if(fs.existsSync(path.join(root,'farm-game.js')))await p.click('#farm-settings');
+ };
+ const load=async()=>{
+  await p.reload();
+  await enterApp();
+  await p.waitForSelector(open,{state:'attached'});
+  await leave();
+ };
  const q=s=>p.locator(s);
  const rootFiles=q('[data-workshop="home"] .ws-files');
  const el=(n,role)=>rootFiles.nth(n).locator('[data-files="'+role+'"]');
@@ -99,6 +107,7 @@ async function run(browser,asset){
  movies[4].size=-1;
  try{
   await p.goto('https://local.test/index.html');
+  await enterApp();
   await workshop();
   await p.waitForSelector('#ws-model:enabled');
   await send(tool,'Create two folder lists. Video shelf recursively lists *.mp4 and Recordings lists *.wav. Let me play a chosen item.');

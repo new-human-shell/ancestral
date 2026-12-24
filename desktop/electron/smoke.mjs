@@ -105,6 +105,16 @@ try {
       );
       return typeof lines === 'string' && lines.includes(text);
     }, text);
+  await waitText('Farm lane');
+  const key = async (key,code,text) => {
+    await call('Input.dispatchKeyEvent',{ type:'keyDown',key,code,text });
+    await call('Input.dispatchKeyEvent',{ type:'keyUp',key,code });
+  };
+  await key(' ','Space',' ');
+  await waitText('Step outside');
+  await key(' ','Space',' ');
+  await waitText('Farm lane');
+  await key('m','KeyM','m');
   await waitText('The homestead');
   await waitText('Desktop smoke test');
   assert.equal(await evaluate('typeof window.require'), 'undefined');
@@ -143,6 +153,8 @@ try {
   await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'q', code: 'KeyQ', text: 'q' }).catch(
     () => {},
   );
+  await waitText('Farm lane');
+  await key('q','KeyQ','q').catch(()=>{});
   // A clean TUI exit must also dismiss the window.
   const result = await Promise.race([exit, sleep(5000, null, { ref: false })]);
   assert.deepEqual(result, [0, null]);
@@ -151,5 +163,5 @@ try {
   socket?.close();
   if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   await exit;
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 });
 }

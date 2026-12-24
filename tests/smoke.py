@@ -8,8 +8,9 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
     page.goto(url)
-    page.locator('h1').wait_for()
-    assert 'Welcome home' in page.locator('h1').inner_text()
+    page.click('#farm-settings')
+    page.locator('#main h1').wait_for()
+    assert 'Welcome home' in page.locator('#main h1').inner_text()
     page.screenshot(path='/tmp/ancestral-home.png')
     page.locator('[data-tab=family]').first.click()
     page.locator('[data-act=add-person]').first.click()
@@ -48,7 +49,7 @@ with sync_playwright() as p:
     page.locator('.character-preview').scroll_into_view_if_needed()
     page.screenshot(path='/tmp/ancestral-avatar-clothes.png')
     page.locator('#editor button[type=submit]').click()
-    assert page.locator('h1').inner_text()=='Aunt Caroline'
+    assert page.locator('#main h1').inner_text()=='Aunt Caroline'
     assert 'local history' in page.locator('main').inner_text()
     assert page.locator('.heart-panel .heart-count').inner_text()=='3/8'
     page.locator('[data-act=invite-person]').click()
@@ -70,7 +71,7 @@ with sync_playwright() as p:
     page.locator('[name=target]').fill('$2,000')
     assert page.locator('[name=members]:checked').count()==2
     page.locator('#editor button[type=submit]').click()
-    assert page.locator('h1').inner_text()=='Family archive'
+    assert page.locator('#main h1').inner_text()=='Family archive'
     page.locator('[data-act=add-task]').first.click()
     page.locator('[name=title]').fill('Gather photographs')
     page.locator('[name=assignee]').select_option(label='Aunt Caroline')
@@ -92,6 +93,7 @@ with sync_playwright() as p:
     page.locator('#sms-body').fill('Could we build a family archive?')
     page.screenshot(path='/tmp/ancestral-chat.png')
     page.reload()
+    page.click('#farm-settings')
     page.locator('nav [data-tab=messages]').click();page.locator('[data-act=open-chat]').click()
     assert page.locator('#sms-body').input_value()=='Could we build a family archive?'
     page.locator('nav [data-tab=ideas]').click();page.locator('[data-act=open-project]').click()
@@ -111,6 +113,7 @@ with sync_playwright() as p:
         page.locator('[data-act=all-family]').click()
     assert page.locator('.click-card').filter(has_text='Spouse').count()==2
     page.reload()
+    page.click('#farm-settings')
     page.locator('nav [data-tab=family]').click()
     member=page.locator('.family-card').filter(has_text='Aunt Caroline')
     toggle=member.locator('.family-disclosure')
@@ -153,7 +156,7 @@ with sync_playwright() as p:
     assert len(state['members'][0]['privateNotes'])==5
     page.evaluate('window.receiveBackup(JSON.stringify({version: 1,profile:{name:"Restored",avatar:1},members:[],projects:[]}))')
     page.locator('#editor button[type=submit]').click()
-    assert 'Restored' in page.locator('h1').inner_text()
+    assert 'Restored' in page.locator('#main h1').inner_text()
     assert page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1")).profile.appearance.skin')=='#b97950'
     assert page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1")).settings.revenueGoal')==1000
     if errors: raise AssertionError(errors)

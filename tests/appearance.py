@@ -8,6 +8,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url)
+    page.click('#farm-settings')
     # All feature options render distinct sprites with an otherwise identical face.
     counts=page.evaluate("""() => {const a={...AvatarMaker.preset(0,'Female',3),hair:0,hat:0,glasses:0};return Object.fromEntries(['faceShape','eyeShape','noseShape','brows','facial','hat','glasses','hair'].map(k=>[k,[new Set(AvatarMaker.styles[k].map((_,i)=>AvatarMaker.image({...a,[k]:i}))).size,AvatarMaker.styles[k].length]]))}""")
     for k,(actual,total) in counts.items():
@@ -63,6 +64,7 @@ with sync_playwright() as p:
     assert st['members'][0]['relation']=='Co-parent'
     assert st['members'][1]['appearance']['facial']==8
     page.reload()
+    page.click('#farm-settings')
     page.locator('nav [data-tab=family]').click()
     assert 'Co-parent' in page.locator('main').inner_text()
     assert not errors,errors

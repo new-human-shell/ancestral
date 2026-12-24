@@ -20,6 +20,7 @@ with sync_playwright() as pw:
       setTimeout(()=>window.dispatchEvent(new CustomEvent('plan-result',{detail:reply})),10);
     }}""")
     page.goto(url)
+    page.click('#farm-settings')
     page.evaluate("""()=>{
       state=FamilyChanges.plan(state,[
        {op:'addPerson',name:'Susie',birthday:'1951-01-02',relation:'Family',notes:'local-only-note',
@@ -78,6 +79,7 @@ with sync_playwright() as pw:
     delta = [sum(x!=y for x,y in zip(a,b)) for a,b in zip(before,after)]
     assert min(delta) > 15, delta
     page.reload()
+    page.click('#farm-settings')
     assert pixels() == after
     page.click("#agent-connect")
     page.click("#ws-undo-edit")
@@ -106,6 +108,7 @@ with sync_playwright() as pw:
     page.fill('#visual-age','27')
     page.click('#editor button[type=submit]')
     page.reload()
+    page.click('#farm-settings')
     assert data()["members"][0]["appearance"]["visualAge"] == 27
     page.evaluate("navigate('family',state.members[0].id)")
     page.click('[data-act=edit-person]')

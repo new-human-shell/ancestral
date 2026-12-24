@@ -108,7 +108,7 @@ const Inbox = (() => {
     const phone = String(intent.phone || '').trim().slice(0,80);
     const body = String(intent.body || '').slice(0,6000);
     if (phone) openCarrier(phone,body);
-    else composeCarrier(body);
+    else { navigate('messages'); composeCarrier(body); }
   }
   window.smsIntentAvailable = receiveSmsIntent;
 
@@ -208,8 +208,43 @@ const Inbox = (() => {
       + '<div class="actions">' + btn('Set up my number','mail-setup','','green') + '</div>';
   }
 
-  function readId(peer) {
-    try { return Number(localStorage.getItem('ancestral.mail.read.' + myPhone + '.' + peer)) || 0; } catch { return 0; }
+  function readId(peer, account = myPhone) {
+    try { return Number(localStorage.getItem('ancestral.mail.read.' + account + '.' + peer)) || 0; } catch { return 0; }
+  }
+
+  function markFarmRead(account,peer,id) {
+    if (Number.isSafeInteger(id) && id > readId(peer,account)) {
+      try {localStorage.setItem('ancestral.mail.read.' + account + '.' + peer, String(id));} catch {}
+    }
+  }
+
+  // Deliver received words in order, sharing the conversation's existing read position.
+  // The relay pages newest-first, so keep a bounded batch of the oldest unread messages.
+  async function farmMessages(number, stillOpen) {
+    const peer = canonical(number);
+    if (!peer) return null;
+    const {phone:account} = await readOnce('status','status',{});
+    if (!account || !stillOpen()) return null;
+    const seen = readId(peer,account);
+    let before = null, latest = null, unread = [], more = false;
+    do {
+      const page = await readOnce('thread/' + peer + '/' + before,'thread',before ? {peer,before} : {peer});
+      if (!stillOpen()) return null;
+      const rows = page.messages;
+      if (!Array.isArray(rows)) throw Error('Invalid thread response.');
+      const incoming = rows.filter(m => m.from === peer && m.to === account && Number.isSafeInteger(m.id) && typeof m.body === 'string');
+      if (!latest && incoming.length) latest = incoming[incoming.length-1];
+      const newer = incoming.filter(m => m.id > seen);
+      if (newer.length) {
+        unread = newer.concat(unread);
+        if (unread.length > 32) {unread.length = 32;more = true;}
+      }
+      if (latest && rows.length && rows[0].id <= seen) break;
+      const next = page.nextBefore;
+      if (!Number.isSafeInteger(next) || next < 1 || before !== null && next >= before) break;
+      before = next;
+    } while (stillOpen());
+    return {account,peer,unread:unread.length>0,more,messages:unread.length ? unread : latest ? [latest] : []};
   }
 
   function members() {
@@ -513,5 +548,5 @@ const Inbox = (() => {
     else {refresh();otherTexts();}
   };
   document.addEventListener('toggle',e=>{if(e.target.id==='sms-other')otherTexts();},true);
-  return {page,refresh,action,openSms,updateDraft,receiveSmsIntent};
+  return {page,refresh,action,openSms,updateDraft,receiveSmsIntent,farmMessages,markFarmRead};
 })();

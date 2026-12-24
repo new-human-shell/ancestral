@@ -40,9 +40,18 @@ async function run(browser,asset){
  const card=p.locator('[data-workshop="home"] .program-view').first();
  const click=async label=>card.getByRole('button',{name:label,exact:true}).click();
  const example=label=>require('./preview-fixture.cjs')(p,label);
- const load=async()=>{await p.reload();await p.waitForSelector(open,{state:'attached'});await leave()};
+ const enterApp=async()=>{
+  if(fs.existsSync(path.join(root,'farm-game.js')))await p.click('#farm-settings');
+ };
+ const load=async()=>{
+  await p.reload();
+  await enterApp();
+  await p.waitForSelector(open,{state:'attached'});
+  await leave();
+ };
  try{
   await p.goto('https://local.test/index.html');
+  await enterApp();
   await workshop();
   const trail={ask:'Plan a walk in weekly stages with rest days. Remember the last day when I close the app.',
   tool:{place:'home',title:'Trail planner',blocks:[{type:'program',key:'walk',
@@ -92,12 +101,12 @@ async function run(browser,asset){
   assert.ok(key);
   // A pre-upgrade undo point remains reachable without a versions record.
   await p.evaluate(k=>localStorage.removeItem(k+'.versions'),key);
-  await p.reload();await workshop();
+  await p.reload();await enterApp();await workshop();
   const versions=p.locator('#ws-versions');
   assert.equal(await versions.locator('.ws-entry').count(),1);
   await example('Scorekeeper');await p.click('#ws-install');
   await workshop();await p.locator('#ws-items input').first().uncheck();
-  await p.reload();await workshop();
+  await p.reload();await enterApp();await workshop();
   assert.equal(await versions.locator('.ws-entry').count(),3);
   await versions.locator('summary').click();
   const restore=()=>versions.locator('.ws-entry button').nth(1).click();

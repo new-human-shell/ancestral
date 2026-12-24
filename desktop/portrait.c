@@ -1,5 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
-#include "ui.h"
+#include "farm.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -105,7 +105,7 @@ const char *portrait_color_default(const Json *person, const char *key, char buf
         }
     return "#000000";
 }
-static void render(const Json *person, uint32_t out[TW * TH]) {
+static void render(const Json *person, uint32_t out[TW * TH], bool transparent) {
     const Json *a = VALUE(person, "appearance");
     int female = is_female(person), actual = person_age(person);
     PortraitPreset look = *starting_look(person);
@@ -137,7 +137,7 @@ static void render(const Json *person, uint32_t out[TW * TH]) {
         for (int x = 0; x < TW; x++) {
             bool left = y >= 4 && y < TH - 7 && y % 8 == 4 && (x == 3 || x == 4);
             bool right = y >= 7 && y - 3 < TH - 7 && y % 8 == 7 && (x == TW - 5 || x == TW - 4);
-            out[y * TW + x] = (left || right) ? mix(background, light, .6) : base;
+            out[y * TW + x] = transparent ? CLEAR : (left || right) ? mix(background, light, .6) : base;
         }
     }
     int proportions[][6] = {{10, 30, 28, 34, 6, 22},
@@ -206,10 +206,19 @@ void portrait_at(const Json *person, int x, int y) {
     rows = (cols * TH / TW) & ~1;
     uint32_t sprite[TW * TH];
     unsigned char screen[TW * TH];
-    render(person, sprite);
+    render(person, sprite, false);
     for (int j = 0; j < rows; j++)
         for (int i = 0; i < cols; i++)
             screen[j * cols + i] = terminal_color(
                 sprite[((2 * j + 1) * TH / (2 * rows)) * TW + (2 * i + 1) * TW / (2 * cols)]);
     draw_image(x, y, cols, rows, screen, false);
+}
+
+void portrait_sprite(const Json *person, uint16_t *pixels, int w, int h) {
+    uint32_t sprite[TW * TH];
+    render(person, sprite, true);
+    for (int y=0;y<h;y++) for (int x=0;x<w;x++) {
+        uint32_t rgb=sprite[((2*y+1)*TH/(2*h))*TW+(2*x+1)*TW/(2*w)];
+        pixels[y*w+x]=rgb==CLEAR ? CLEAR_PIXEL : terminal_color(rgb);
+    }
 }

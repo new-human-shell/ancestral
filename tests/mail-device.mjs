@@ -64,7 +64,7 @@ async function diagnostics() {
   })()`);
   return {state, exceptions};
 }
-async function launch(clear = false) {
+async function launch(clear = false, walk = false) {
   if (socket) socket.close();
   if (port) adb("forward", "--remove", "tcp:" + port);
   adb("shell", "am", "force-stop", app);
@@ -92,13 +92,27 @@ async function launch(clear = false) {
   });
   exceptions = [];
   socket.send(JSON.stringify({id: ++serial, method: "Runtime.enable"}));
-  // The nav is static HTML. Wait for app.js to install the click handler and
-  // complete its initial render before driving the first interaction.
+  await until('playable farm', () => evaluate('window.FarmGame?.inspect()?.scene === "outside"'));
+  if (walk) {
+    const start = await evaluate('FarmGame.inspect().player.x');
+    const point = await evaluate(`(() => {
+      const pad = document.querySelector('#farm-right').getBoundingClientRect();
+      return {x:pad.left+pad.width/2, y:pad.top+pad.height/2};
+    })()`);
+    await command('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
+    try {
+      await until('on-screen D-pad moves the self character', () => evaluate('FarmGame.inspect().player.x > ' + start));
+    } finally {
+      await command('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+    }
+    console.log('PASS farm opens on Android and the on-screen direction pad moves the character');
+  }
+  await click('#farm-settings');
   await waitSelector('nav [data-tab=home][aria-current=page]');
   await waitSelector('#main [data-region=welcome] h1');
 }
 
-async function evaluate(expression) {
+async function command(method, params) {
   const id = ++serial;
   const message = new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -109,11 +123,16 @@ async function evaluate(expression) {
       clearTimeout(timer);
       pending.delete(id);
       if (result.error || result.result?.exceptionDetails) reject(Error("Android WebView evaluation failed."));
-      else resolve(result.result.result.value);
+      else resolve(result.result);
     });
   });
-  socket.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, returnByValue: true } }));
+  socket.send(JSON.stringify({id, method, params}));
   return message;
+}
+
+async function evaluate(expression) {
+  const result = await command('Runtime.evaluate', {expression, returnByValue:true});
+  return result.result.value;
 }
 
 const dom = s => "document.querySelector(" + JSON.stringify(s) + ")";
@@ -303,7 +322,7 @@ async function openWaitingRequest(phone, label) {
 }
 
 try {
-  await launch();
+  await launch(false, true);
   await claim(sender);
   await click("[data-act=mail-key]");
   await waitSelector("#mail-key code");

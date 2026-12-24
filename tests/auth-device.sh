@@ -75,6 +75,7 @@ cat > app/src/main/assets/fixture.js <<'JS'
       catalog=true;
   });
   try {
+    (await find('#farm-settings')).click();
     if(localStorage.getItem('fixture-installed')==='yes'){
       stage='restart';
       await until(()=>count()==='5' && $(card).textContent.includes('Test title'));

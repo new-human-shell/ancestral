@@ -9,6 +9,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url)
+    page.click('#farm-settings')
     page.locator('nav [data-tab=family]').click()
     page.locator('[data-act=add-person]').first.click()
     assert page.locator('[name=sex][value=Female]').is_checked()
@@ -56,6 +57,7 @@ with sync_playwright() as p:
     assert state['members'][1]['appearance']['stage']==4
     assert state['members'][2]['sex']=='Female' and state['members'][2]['appearance']['facial']==0 and state['members'][2]['relation']=='Wife'
     page.reload()
+    page.click('#farm-settings')
     page.locator('nav [data-tab=family]').click()
     page.screenshot(path='/tmp/ancestral-demographicsfamily.png')
     page.locator('[data-act=open-person]').filter(has_text='Grandma').click()

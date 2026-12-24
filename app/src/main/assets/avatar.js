@@ -161,7 +161,7 @@ const foreHair={
  14:[P(12,15,13,10,18,6,24,5,29,6,35,11,36,16,34,24,31,22,31,16,26,15,23,11,20,16,15,19,14,25,12,25)],
  15:[P(12,16,12,12,16,8,20,6,25,4,29,6,34,6,36,12,36,16,32,18,30,12,26,11,22,15,17,17,14,21,13,24)]
 };
-function renderSprite(a,years){
+function renderSprite(a,years,rear=false){
  const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
  const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
  const ink='#463339',white='#f1d9bd',female=a.sex==='Female',stage=years<3?0:years<13?1:years<18?2:years<60?3:4,young=stage<=1;
@@ -305,6 +305,23 @@ function renderSprite(a,years){
   if(style&&style!==7){pix(14,21,g);pix(15,21,g);pix(33,21,g);pix(34,21,g)}
  }
  frames(a.glasses);
+ if(rear){
+  r.d.clearRect(0,0,W,H);
+  shape(faces[faceKind],s,(x,y,p)=>x>30||y>29?p.d:x<20?p.l:p.m);
+  if(a.hair){
+   const longHair=[8,9,13].includes(a.hair),tied=[10,11,12,14].includes(a.hair);
+   const end=longHair?40:tied?28:a.hair===7?32:27;
+   shape(P(12,16,13,11,17,7,22,5,29,5,34,9,37,15,36,end-5,32,end,17,end-1,12,end-5),h,
+    (x,y,p)=>x>=30||y>=end-3?p.d:x<19&&y<22?p.l:p.m);
+   for(let x=17;x<33;x+=5)rect(x,12+(x%4),1,Math.min(12,end-17),h.d);
+   if(a.hair===10||a.hair===11){
+    const y=a.hair===11?6:21;
+    shape(P(19,y,24,y-3,29,y,31,y+6,27,y+10,20,y+9,17,y+5),h,hairTone);
+    if(a.hair===10)shape(P(22,28,28,26,30,34,27,39,24,39,24,33),h,hairTone);
+   }
+   if(a.hair===12||a.hair===14)for(const x of [10,33])for(let y=20;y<37;y+=4)shape(P(x,y,x+4,y-1,x+6,y+2,x+4,y+5,x,y+4),h,hairTone);
+  }
+ }
  // Hats sit above all head layers. Set distinct crown and brim shapes.
  const ht=(x,y,p)=>y>13||x>32?p.d:x<19||y<6?p.l:p.m;
  const band=mix(a.hatColor,'#6f4136',.63),hatStyle=a.hat;
@@ -334,6 +351,10 @@ function renderSprite(a,years){
  r.d.drawImage(head,0,0,W,H,hx,hy,W-2*hx,H-2*hx);
  return {sprite:c,head,bodyLayer,backLayer};
 }
+function worldSprite(raw,legacy=0,recordedAge=null,facing='down'){
+ const a=normalize(raw,legacy);
+ return renderSprite(a,visualAge(a,recordedAge),facing==='up').sprite;
+}
 const cache=new Map();
 function image(raw,kind='portrait',legacy=0,recordedAge=null){
  const a=normalize(raw,legacy),years=visualAge(a,recordedAge),key=kind+'|'+years+'|'+JSON.stringify(a);
@@ -353,5 +374,5 @@ function randomize(sex='Female',stage=3){
  if(sex==='Female'||stage<2)a.facial=0;
  for(const [key,list] of Object.entries(colors))a[key]=list[Math.floor(Math.random()*list.length)][1];return a;
 }
-return {styles,colors,paletteFor,preset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,image,swatch,randomize,validHex};
+return {styles,colors,paletteFor,preset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,worldSprite,image,swatch,randomize,validHex};
 })();

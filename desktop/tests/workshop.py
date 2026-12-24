@@ -49,7 +49,8 @@ path.write_text(json.dumps([{"op":"addProject","title":"Orchard"}]))
     codex.chmod(0o700)
 
     with contextlib.closing(Session(env, "xterm-256color")) as app:
-        app.expect("The homestead")
+        app.expect("Farm lane")
+        app.press("m", "The homestead")
         app.press("4", "Review changes from a JSON file")
         app.press(click(4), "Open file path")
         app.press(str(changes) + "\r", "Proposed family changes")
@@ -85,6 +86,7 @@ path.write_text(json.dumps([{"op":"addProject","title":"Orchard"}]))
         assert json.loads((home / "family.json").read_text())["projects"][0]["title"] == "Orchard"
         app.press("\r", "Review changes from a JSON file")
         app.press("q", "The homestead")
+        app.press("q","Farm lane")
         os.write(app.master, b"q")
         app.process.wait(timeout=3)
         assert app.process.returncode == 0

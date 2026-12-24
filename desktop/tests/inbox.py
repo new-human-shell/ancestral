@@ -1,6 +1,8 @@
 """Exercise the native Linux transport against the same inbox service used by Android.
 Only the relay is contacted. Generated identities use an invalid NANP area code.
 """
+import contextlib
+from pty_app import Session, run_cli
 import ctypes
 import json
 import os
@@ -49,3 +51,34 @@ with tempfile.TemporaryDirectory() as temp:
     assert call("restored", "claim", phone=a, recoveryKey=key)["phone"] == a
     assert call("restored", "thread", peer=b)["messages"][-1]["body"] == "Received."
     print("Native Linux inbox verified: queued before claim, retry, receipt, reply and second-device recovery.")
+
+    note = call("B","send",peer=a,body="There are plums on the kitchen table.",clientId="another")
+    call("A","send",peer=b,body="My own line.",clientId="self")
+    family = base/"test-family.json"
+    family.write_text(json.dumps({
+        "version":1,"profile":{"id":"self","name":"Alex"},
+        "members":[{"id":"resident","name":"Rae","relation":"Spouse","phone":b}],
+        "projects":[],"settings":{},"drafts":{}
+    }))
+    env={**os.environ,"ANCESTRAL_HOME":str(base/"A")}
+    run_cli(env,"--import",family)
+    with contextlib.closing(Session(env,"linux")) as app:
+        app.expect("Enter Our house");app.press(" ","Our house")
+        app.press("aaaaawwww","Talk to Rae")
+        os.write(app.master,b" ")
+        app.expect("Read message",timeout=35)
+        assert "desktopInbox" not in json.loads((base/"A/family.json").read_text())
+        app.press("\r","Received.")
+        app.press("\r","Next message")
+        app.press("\r","There are plums on the kitchen table.")
+        app.press("\r","Back to the room")
+        app.press("\r","Talk to Rae")
+        os.write(app.master,b" ");app.expect("Farm greeting",timeout=35)
+        app.press("\r","Read last message")
+        app.press("j\r","There are plums on the kitchen table.")
+        app.press("\r","Talk to Rae")
+        os.write(app.master,b"q")
+        app.process.wait(timeout=4)
+    current=json.loads((base/"A/family.json").read_text())
+    assert current["desktopInbox"][a]["read"][b] == note["message"]["id"]
+    print("Live native farm verified: oldest incoming first, Next, per-message receipt and replay of the last actual line.")

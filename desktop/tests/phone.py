@@ -11,6 +11,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"), args=["--no-sandbox"])
     page = browser.new_page(viewport={"width": 390, "height": 810})
     page.goto((desktop.parent / "app/src/main/assets/index.html").as_uri())
+    page.locator("#farm-settings").click()
     family = page.evaluate("""() => {
       state = FamilyChanges.plan(state, [
         {op:"addPerson",name:"Rowan",likes:"Café, ＡＰＰＬＥ, 音乐, 𐐀",phone:"+10005550101"},

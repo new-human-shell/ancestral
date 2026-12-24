@@ -83,6 +83,7 @@ def run():
         look("Know your people", page=True, scroll=True)
 
     launch(False)
+    look("Settings", tap=True, exact=True)
     look("Connect agent", tap=True)
     look("Add someone", tap=True, scroll=True)
     look("Add Susie to Family", tap=True, scroll=True)
@@ -92,6 +93,7 @@ def run():
     look("Your profile", page=True)
     look("Susie", page=True, scroll=True)
     launch()
+    look("Settings", tap=True, exact=True)
     look("Family", tap=True, exact=True, page=True)
     look("Your profile", page=True)
     look("Susie", page=True, scroll=True)
@@ -99,6 +101,7 @@ def run():
     look("Undo last family edit", tap=True, scroll=True)
     empty_home()
     launch()
+    look("Settings", tap=True, exact=True)
     empty_home()
     print("Ancestral saved Susie across restart, then preserved Undo across restart.", flush=True)
 

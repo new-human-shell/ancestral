@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; worker-src blob:; base-uri 'none'; form-action 'none'">
-<title>Ancestral</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workshop.css"></head>
+<title>Ancestral</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workshop.css"><link rel="stylesheet" href="farm-game.css"><link rel="stylesheet" href="farm-home.css"></head>
 <body>
 <header id="header"><button id="brand" class="brand" data-act="home"><span class="brand-mark"><img src="art/seed.png" alt=""></span><span>ANCESTRAL<small>THE FAMILY HOMESTEAD</small></span></button>
 <div class="agent-dock">
@@ -20,6 +20,7 @@
   <span>Connect<br>agent</span>
  </button>
 </div><button id="profile" data-act="profile" aria-label="View your profile"></button></header>
+<div id="farm-return"><button type="button" id="back-to-farm" data-act="back-to-farm" aria-label="Back to farm">‹ Farm</button><span>Settings</span></div>
 <main id="main" tabindex="-1"></main>
 <nav id="nav" aria-label="Main navigation">
 <button data-tab="home"><img src="art/home.png" alt=""><span>Home</span></button>
@@ -37,5 +38,8 @@
 <script src="family-changes.js"></script>
 <script src="family-agent.js"></script>
 <script src="messaging.js"></script>
+<script src="farm-art.js"></script>
+<script src="farm-game.js"></script>
+<script src="farm-home.js"></script>
 <script src="app.js"></script>
 </body></html>

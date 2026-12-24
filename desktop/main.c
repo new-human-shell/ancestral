@@ -1,5 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
-#include "ui.h"
+#include "farm.h"
 #include "art.h"
 #include <ctype.h>
 #include <setjmp.h>
@@ -288,14 +288,15 @@ static int home_menu(void) {
         int artx = width >= 77 ? width - 49 : width - 31;
         if (width >= 66 && height >= 18)
             draw_image(artx, 7, 46, 18, homestead_pixels, false);
-        char labels[5][96];
+        char labels[6][96];
         int people = COUNT(VALUE(family, "members")) + 1, projects = COUNT(VALUE(family, "projects"));
         snprintf(labels[0], 96, "Family    ·  %d %s", people, people == 1 ? "person" : "people");
         snprintf(labels[1], 96, "Ideas     ·  %d %s", projects, projects == 1 ? "project" : "projects");
         snprintf(labels[2], 96, "Messages");
         snprintf(labels[3], 96, "Workshop");
         snprintf(labels[4], 96, "Settings & backups");
-        for (int i = 0; i < 5; i++) {
+        snprintf(labels[5],96,"Homes & residents");
+        for (int i = 0; i < 6; i++) {
             int y = 6 + i * (height >= 18 ? 2 : 1);
             style(i == cur ? 230 : 52, i == cur ? 65 : 230, i == cur);
             char s[110];
@@ -304,12 +305,13 @@ static int home_menu(void) {
         }
         style(230, 94, false);
         fill_row(height, 94);
-        draw_string(3, height, width - 4, "1–5  Open     ↑ ↓  Move     Enter  Select     Q  Quit");
+        draw_string(3, height, width - 4, "‹ Farm (Esc)     1–6  Open     ↑ ↓  Move     Enter  Select");
         fflush(stdout);
         int c = key_read(-1);
+        if (c == KEY_CLICK && mouse_y==height && mouse_x<18)return -1;
         if (c == KEY_CLICK) {
             int step = height >= 18 ? 2 : 1;
-            if (mouse_y >= 6 && mouse_y <= 6 + 4 * step && (mouse_y - 6) % step == 0 && mouse_x >= 3 &&
+            if (mouse_y >= 6 && mouse_y <= 6 + 5 * step && (mouse_y - 6) % step == 0 && mouse_x >= 3 &&
                 mouse_x < 29)
                 return cur = (mouse_y - 6) / step;
         }
@@ -319,19 +321,48 @@ static int home_menu(void) {
             c = KEY_DOWN;
         if (c == KEY_STOP || c == 'q' || c == 27)
             return -1;
-        if (c >= '1' && c <= '5')
+        if (c >= '1' && c <= '6')
             return cur = c - '1';
         if (c == '\r' || c == '\n')
             return cur;
         if ((c == KEY_UP || c == 'k') && cur > 0)
             cur--;
-        if ((c == KEY_DOWN || c == 'j') && cur < 4)
+        if ((c == KEY_DOWN || c == 'j') && cur < 5)
             cur++;
+    }
+}
+void settings_view(void) {
+    for (;;) {
+        int nav = home_menu();
+        if (nav < 0)
+            break;
+        switch (nav) {
+        case 0:
+            family_view();
+            break;
+        case 1:
+            ideas_view();
+            break;
+        case 2:
+            messages_view();
+            break;
+        case 3:
+            ancestral_tools(data_dir);
+            if (!store_reload())
+                show_text(sections[3], notice);
+            break;
+        case 5:
+            housing_settings();
+            break;
+        case 4:
+            backups();
+            break;
+        }
     }
 }
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("Ancestral 0.14.0");
+        puts("Ancestral 0.15.0");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help")) {
@@ -359,29 +390,6 @@ int main(int argc, char **argv) {
     }
     atexit(term_close);
     (void)setjmp(home);
-    for (;;) {
-        int nav = home_menu();
-        if (nav < 0)
-            break;
-        switch (nav) {
-        case 0:
-            family_view();
-            break;
-        case 1:
-            ideas_view();
-            break;
-        case 2:
-            messages_view();
-            break;
-        case 3:
-            ancestral_tools(data_dir);
-            if (!store_reload())
-                show_text(sections[3], notice);
-            break;
-        case 4:
-            backups();
-            break;
-        }
-    }
+    farm_walk();
     return 0;
 }

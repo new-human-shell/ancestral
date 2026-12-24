@@ -24,7 +24,8 @@ with tempfile.TemporaryDirectory() as directory:
     run_cli(env, "--import", seed, good=False)
 
     with contextlib.closing(Session(env, "linux")) as app:
-        app.expect("The homestead")
+        app.expect("Farm lane")
+        app.press("m", "The homestead")
         app.press("1", "Open a profile")
         app.press("\r", "What name do you use")
         app.press("Fern\r", "Edit profile")
@@ -45,12 +46,14 @@ with tempfile.TemporaryDirectory() as directory:
         app.press("q", "Idea board")
         app.press("q", "Projects for the family")
         app.press("q", "The homestead")
+        app.press("q","Farm lane")
         os.write(app.master, b"q")
         app.process.wait(timeout=3)
         assert app.process.returncode == 0
 
     with contextlib.closing(Session(env, "xterm-256color")) as app:
-        app.expect("The homestead")
+        app.expect("Farm lane")
+        app.press("m", "The homestead")
         app.press("\x1b[<0;6;6M", "Open a profile")
         app.press("\x1b[<0;8;8M", "Open conversation")
         # A profile opens in read view. Private notes are a separate explicit action.
@@ -65,6 +68,7 @@ with tempfile.TemporaryDirectory() as directory:
         app.press("\x1b[<0;8;9M", "Planned collaboration revenue")
         app.press("\x152500\r", "Harvest goal   ·   $2500")
         app.press("q", "The homestead")
+        app.press("q","Farm lane")
         os.write(app.master, b"q")
         app.process.wait(timeout=3)
 

@@ -6,7 +6,7 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Mat
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const escAttr=esc;
 const stages=['Idea','Building','Launched','Paused'];
-const relationships=['Mom','Dad','Grandma','Grandpa','Aunt','Uncle','Brother','Sister','Spouse','Wife','Husband','Child','Cousin','Friend','Other'];
+const relationships=['Mom','Dad','Grandma','Grandpa','Aunt','Uncle','Brother','Sister','Spouse','Wife','Husband','Child','Son','Daughter','Cousin','Friend','Other'];
 const privateKinds=['Interest','Knowledge','Skill','Idea to explore','Memory','Other'];
 const heartMax=8;
 const revenueGoalDefault=1000;
@@ -49,6 +49,8 @@ function normalize(raw){
   }
   out.projects.push({id:p.id,title:str(p.title,180)||'Untitled idea',description:str(p.description),stage:stages.includes(p.stage)?p.stage:'Idea',members:[...new Set((Array.isArray(p.members)?p.members:[]).filter(i=>ids.has(i)))],target:str(p.target,50),pledged:str(p.pledged,50),notes:str(p.notes),tasks,resources:normalizeResources(p.resources)});
  }
+ const farm = Homestead.normalized(raw.farm, out.members);
+ if(farm) out.farm=farm;
  out.settings.revenueGoal=goal(raw.settings?.revenueGoal);
  if(typeof raw.settings?.smsFooter==='string')out.settings.smsFooter=raw.settings.smsFooter.slice(0,1200);
  if(raw.settings?.smsFooterEnabled===false)out.settings.smsFooterEnabled=false;
@@ -130,8 +132,9 @@ const pageHead=(title,sub,action='')=>`<div class="page-head"><div><h1>${title}<
 const heading=(name,title,action='')=>`<div class="region-head"><h2>${icon(name)}${title}</h2>${action}</div>`;
 const empty=(art,title,body,action='')=>`<div class="panel empty">${icon(art)}<h3>${title}</h3><p>${body}</p>${action}</div>`;
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),3200)}
-function navigate(to,next=null,options={}){tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0}
+function navigate(to,next=null,options={}){if(FarmGame.isOpen())FarmGame.close();tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0}
 function render(){
+ if(FarmGame.isOpen()){Homestead.refresh();return}
  $('#profile').innerHTML=avatar(state.profile,'');$('#profile').setAttribute('aria-label','View profile: '+state.profile.name);
  for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(tab==='home')main.innerHTML=home();
@@ -195,7 +198,7 @@ function toggleFamily(id,button){
 function family(){
  const members=FamilyAgent.orderMembers(state.members,view.by);
  return pageHead('Family','Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+
-  '<div data-workshop="family"></div>'+personCard(state.profile,true)+
+  textBtn('Homes on the farm','farm-houses')+'<div data-workshop="family"></div>'+personCard(state.profile,true)+
   (members.length?members.map(p=>personCard(p)).join(''):empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green')));
 }
 function personView(id){
@@ -227,13 +230,13 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family profiles and ideas stay on this device. Ancestral messages are stored in an online inbox addressed to your phone number.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. Carrier texts use Android’s SMS history. To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.7.0 · Family homestead.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. Carrier texts use Android’s SMS history. To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.15.0 · Family homestead.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
 const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
-const showModal=(title,kind,html,handler)=>{dialogKind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close">×</button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
-function closeModal(){if(modal.open)modal.close();dialogKind='';modalContent.innerHTML=''}
+const showModal=(title,kind,html,handler)=>{dialogKind=kind;modal.dataset.kind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close">×</button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
+function closeModal(){if(modal.open)modal.close();dialogKind='';delete modal.dataset.kind;modalContent.innerHTML=''}
 const avatarSections=[['face','Face'],['features','Features'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
 function avatarEditorMarkup(a,section,presetNumber,recordedAge){
  const mk=AvatarMaker,years=mk.visualAge(a,recordedAge);
@@ -278,10 +281,11 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
  let draft=p.appearance?appearanceFor(p):AvatarMaker.preset(avatarNum(p.avatar),sexValue(p.sex),ageStage(p));
  let presetNumber=avatarNum(p.avatar),section='face';
  const pics=`<details class="appearance-disclosure"><summary><img class="member-pic" alt="" src="${AvatarMaker.image(draft,'portrait',presetNumber,currentAge(p))}">Edit appearance</summary><div id="avatar-maker" class="avatar-maker"></div></details>`;
- showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields:'')+demographics+pics+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
+ showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields+Homestead.chooseHome(p,!id):'')+demographics+pics+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
  const next=person({name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),sex:f.get('sex'),birthday:f.get('birthday'),age:f.get('age'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
  if(!f.get('name').trim())return toast('Enter a name');
  if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
+ if(!isSelf)Homestead.assign(next,f.get('residence'));
  save();closeModal();if(incomingPhone)navigate('messages',next.id,chatOptions);else if(!id)navigate('family',next.id);else render();toast('Profile saved')});
  const maker=$('#avatar-maker'),editor=$('#editor'),birth=editor.elements.birthday,age=editor.elements.age;
  // Other replaces the dropdown temporarily. Only this profile's current custom label
@@ -448,12 +452,12 @@ function taskEditor(pId,tId=''){
  if(tId)modalContent.querySelector('[data-act="delete-task"]').dataset.project=pId;
 }
 function confirmBox(title,message,action,label='Confirm'){showModal(title,'confirm',`<p>${esc(message)}</p>`+foot(label),()=>{closeModal();action()})}
-function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confirmBox('Remove family member?',p.name+' will be removed from Ancestral profiles and project assignments. Your phone’s contacts and SMS are not changed.',()=>{state.members=state.members.filter(m=>m.id!==id);delete state.drafts[id];delete state.heartStart.people[id];for(const p of state.projects){p.members=p.members.filter(i=>i!==id);for(const t of p.tasks)if(t.assignee===id)t.assignee=''}save();navigate('family');toast('Family member removed')},'Remove')}
+function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confirmBox('Remove family member?',p.name+' will be removed from Ancestral profiles and project assignments. Your phone’s contacts and SMS are not changed.',()=>{state.members=state.members.filter(m=>m.id!==id);if(state.farm)state.farm=Homestead.normalized(state.farm,state.members);delete state.drafts[id];delete state.heartStart.people[id];for(const p of state.projects){p.members=p.members.filter(i=>i!==id);for(const t of p.tasks)if(t.assignee===id)t.assignee=''}save();navigate('family');toast('Family member removed')},'Remove')}
 function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();navigate('ideas');toast('Idea removed')},'Delete')}
 function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
 function exportBackup(){const data=JSON.stringify(state,null,2);if(native)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}
 window.receiveBackup=json=>{let restored;try{restored=normalize(JSON.parse(json));}catch(e){toast('This file is not a valid Ancestral backup.');return}confirmBox('Restore this homestead?','Replace local data with '+restored.members.length+' family members and '+restored.projects.length+' ideas? Export your current data first if you want to keep it.',()=>{state=restored;save();navigate('home');toast('Backup restored')},'Restore')};
-function handleAct(act,id,b){switch(act){
+function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'website':if(native)native.openWebsite();else window.open('https://thedynamiclinker.com/','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':navigate('family','self');break;
  case 'toggle-family':toggleFamily(id,b);break;
  case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
@@ -479,11 +483,11 @@ document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.ta
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
-window.handleBack=()=>{if(modal.open){closeModal();return true}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
+window.handleBack=()=>{if(modal.open){closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){Inbox.receiveSmsIntent();window.smsChanged()}});
 const FamilyAgent=createFamilyAgent();
 FamilyAgent.setup();
-render();
+Homestead.open();
 modal.addEventListener('close',()=>Inbox.receiveSmsIntent());
 Inbox.receiveSmsIntent();

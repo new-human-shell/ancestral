@@ -36,13 +36,14 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           export NODE_PATH="$RUNNER_TEMP/test/node_modules" CHROME_PATH="$(which google-chrome)"
           node tests/connection.cjs
+          node tests/farm-inbox.cjs
           node tests/workshop.cjs
           node tests/programs.cjs
           python3 -m venv "$RUNNER_TEMP/test-py"
           source "$RUNNER_TEMP/test-py/bin/activate"
           pip install -q playwright
           export CHROMIUM="$CHROME_PATH"
-          for t in appearance demographics smoke changes controls sms inbox; do python3 "tests/$t.py"; done
+          for t in farm appearance demographics smoke changes controls sms inbox; do python3 "tests/$t.py"; done
       - uses: actions/upload-artifact@v4
         with:
           name: ancestral-release

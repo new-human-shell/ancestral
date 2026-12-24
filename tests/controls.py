@@ -14,6 +14,7 @@ with sync_playwright() as pw:
       }})),15)
     }}""")
     page.goto(url)
+    page.click('#farm-settings')
     page.click('#agent-connect')
     fixture = json.loads((Path(__file__).parent/'workshop-fixtures.json').read_text())['Orchard']
     page.evaluate("""tool => {document.getElementById('ws-json').value=JSON.stringify(tool); document.getElementById('ws-check').click()}""", fixture)
@@ -21,6 +22,7 @@ with sync_playwright() as pw:
     for attempt in range(2):
         if attempt:
             page.reload()
+            page.click('#farm-settings')
         page.wait_for_selector('#agent-connect .fc-text')
         assert page.get_attribute('#agent-connect','aria-label') == 'Family guide, Talk to us'
         assert page.inner_text('nav [data-tab=home]') == 'Orchard'

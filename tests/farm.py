@@ -1,0 +1,178 @@
+"""Exercise the homestead through touch, keyboard and the normal family and inbox UI."""
+import json
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets"
+ME, ROWAN, ELLIS = "+10005550001", "+10005550002", "+10005550003"
+LETTER = "The seedlings are ready <3"
+FAMILY = {
+    "version": 1,
+    "profile": {"id": "self", "name": "Avery"},
+    "members": [
+        {"id": "rowan", "name": "Rowan", "relation": "Wife", "phone": ROWAN, "likes": "Peaches"},
+        {"id": "piper", "name": "Piper", "relation": "Daughter", "birthday": "2021-04-09"},
+        {"id": "ellis", "name": "Ellis", "relation": "Mother", "phone": ELLIS},
+    ],
+    "projects": [],
+}
+
+
+def scene(page):
+    return page.evaluate("FarmGame.inspect()")
+
+
+def show_settings(page):
+    page.click("#farm-settings")
+    expect(page.locator("#back-to-farm")).to_be_visible()
+
+
+def test_family_settings(page):
+    show_settings(page)
+    page.click("nav [data-tab=family]")
+    page.click("[data-act=farm-houses]")
+    page.click('[data-act=farm-house][data-id="home"]')
+    page.fill('[name="houseName"]', "Juniper Cottage")
+    page.click("#editor button[type=submit]")
+    assert page.evaluate("state.farm.names.home") == "Juniper Cottage"
+    page.click("[data-act=farm-houses]")
+    page.click('[data-act=farm-house][data-id="kin:ellis"]')
+    page.click('[data-act=farm-residence][data-id="ellis"]')
+    page.select_option('[name="residence"]', "home")
+    page.click("#editor button[type=submit]")
+    assert page.evaluate("state.farm.residence.ellis") == "home"
+    page.click("[data-act=farm-houses]")
+    page.click('[data-act=farm-house][data-id="home"]')
+    page.click('[data-act=farm-residence][data-id="ellis"]')
+    page.select_option('[name="residence"]', "")
+    page.click("#editor button[type=submit]")
+    assert page.evaluate("state.farm.residence.ellis || null") is None
+    page.click("#back-to-farm")
+    page.reload()
+    expect(page.locator("#farm-settings")).to_be_visible()
+    assert page.evaluate("state.farm.names.home") == "Juniper Cottage"
+
+
+def connect(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    page.set_default_timeout(7000)
+    packets = []
+
+    def relay(op, args):
+        packets.append(op)
+        if op == "status":
+            return {"phone": ME}
+        if op == "inbox":
+            return {"threads": [{"peer": ROWAN, "at": 1000, "lastId": 17}], "nextBefore": None}
+        if op == "thread":
+            rows = [{"id": 16, "from": ME, "to": ROWAN, "body": "My own outbound message.", "at": 900},
+                    {"id": 17, "from": ROWAN, "to": ME, "body": LETTER, "at": 1000}]
+            return {"messages": rows if args.get("peer") == ROWAN else [], "registered": True, "nextBefore": None}
+        if op == "peer":
+            return {"registered": True}
+        raise AssertionError("Unexpected farm test relay operation " + op)
+
+    page.expose_function("relayFixture", relay)
+    page.add_init_script("""
+        window.AncestralNative = {
+            load:()=>localStorage.family || JSON.stringify(FIXTURE),
+            save:s=>{localStorage.family=s;return true},
+            smsAccess:()=>'{"read":false,"send":false}',
+            mailRequest:(id,op,args)=>relayFixture(op,JSON.parse(args)).then(r=>mailResult(id,true,r))
+        };
+    """.replace("FIXTURE", json.dumps(FAMILY)))
+    return page, packets
+
+
+def interact(page, kind, ident=None):
+    """Walk to offscreen houses, then use the same touch target as a person playing."""
+    before = scene(page)["scene"]
+    canvas = page.locator("#farm-canvas")
+    for _ in range(35):
+        current = scene(page)
+        target = next(t for t in current["targets"] if t["kind"] == kind and (ident is None or t["id"] == ident))
+        near = current["near"] or {}
+        if near.get("kind") == kind and near.get("id") == target["id"]:
+            page.locator("#farm-action").tap()
+            break
+        pos_x = target["x"] - current["camera"]["x"]
+        pos_y = target["y"] - current["camera"]["y"] - 4
+        if 4 <= pos_x <= current["width"]-4 and 2 <= pos_y <= current["height"]-2:
+            rect = canvas.bounding_box()
+            page.touchscreen.tap(rect["x"]+pos_x*rect["width"]/current["width"],
+                                 rect["y"]+pos_y*rect["height"]/current["height"])
+            for _ in range(15):
+                page.clock.run_for(200)
+                if scene(page)["scene"] != before or page.locator("dialog[open]").count():
+                    return
+            continue
+        if pos_x < 4 or pos_x > current["width"]-4:
+            key = "ArrowLeft" if pos_x < 4 else "ArrowRight"
+        else:
+            key = "ArrowUp" if pos_y < 2 else "ArrowDown"
+        page.keyboard.down(key)
+        page.clock.run_for(200)
+        page.keyboard.up(key)
+    else:
+        raise AssertionError(("Could not reach", kind, ident, scene(page)))
+
+
+def test_movement_and_messages(page):
+    start = scene(page)
+    right = page.locator("#farm-right").bounding_box()
+    cdp = page.context.new_cdp_session(page)
+    point = {"x":right["x"]+right["width"]/2,"y":right["y"]+right["height"]/2}
+    cdp.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[point]})
+    page.clock.run_for(220)
+    cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+    assert scene(page)["player"]["x"] > start["player"]["x"]
+    interact(page, "door", "home")
+    inside = scene(page)
+    assert inside["scene"] == "inside" and inside["houseId"] == "home"
+    assert {p["id"] for p in inside["actors"]} == {"rowan","piper"}
+    interact(page, "person", "rowan")
+    expect(page.locator("#farm-speech")).to_have_text("I have something to tell you.")
+    expect(page.locator("#farm-read")).to_have_text("Read message")
+    page.locator("#farm-read").tap()
+    expect(page.locator("#farm-speech")).to_have_text(LETTER)
+    page.click("#modal [data-act=close-modal]")
+    interact(page, "person", "piper")
+    expect(page.locator("#farm-speech")).not_to_have_text("")
+    expect(page.locator("#farm-read")).to_be_hidden()
+    page.click("#modal [data-act=close-modal]")
+    interact(page, "phone")
+    assert page.locator("[data-act=farm-phone-person]").count() == 1
+    page.click('[data-act=farm-phone-person][data-id="ellis"]')
+    expect(page.locator("#sms-body")).to_be_visible()
+    expect(page.locator("[data-act=mail-channel][data-id=app]")).to_be_visible()
+    expect(page.locator("[data-act=mail-channel][data-id=sms]")).to_be_visible()
+    page.click("#back-to-farm")
+    if scene(page)["scene"] == "inside":
+        interact(page, "exit")
+    interact(page, "door", "kin:ellis")
+    assert scene(page)["houseId"] == "kin:ellis"
+    assert {p["id"] for p in scene(page)["actors"]} == {"ellis"}
+
+
+def run():
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"))
+        page, packets = connect(browser)
+        faults = []
+        page.on("pageerror", lambda error: faults.append(str(error)))
+        page.clock.install()
+        page.goto((ASSETS / "index.html").as_uri())
+        expect(page.locator("#farm-settings")).to_be_visible()
+        assert scene(page)["scene"] == "outside"
+        assert set(door["id"] for door in scene(page)["doors"]) == {"home", "kin:ellis"}
+        test_family_settings(page)
+        test_movement_and_messages(page)
+        assert "thread" in packets and not faults, faults
+        browser.close()
+    print("PASS playable farm, household defaults, names, incoming letter, distant house and phone")
+
+
+if __name__ == "__main__":
+    run()

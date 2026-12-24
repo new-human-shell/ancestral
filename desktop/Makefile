@@ -4,7 +4,7 @@ CPPFLAGS += $(shell $(PKG_CONFIG) --cflags libcurl)
 CFLAGS ?= -O2 -g
 CFLAGS += -std=gnu11 -Wall -Wextra
 LDLIBS += $(shell $(PKG_CONFIG) --libs libcurl) -lm -l:libglib-2.0.so.0
-SOURCES = main.c terminal.c store.c discovery.c family.c portrait.c ideas.c mail.c service.c tools.c workshop-view.c changes.c vendor/cJSON.c
+SOURCES = main.c farm.c farm-art.c housing.c terminal.c store.c discovery.c family.c portrait.c ideas.c mail.c service.c tools.c workshop-view.c changes.c vendor/cJSON.c
 OBJECTS = $(SOURCES:.c=.o)
 
 all: ancestral
@@ -15,6 +15,7 @@ ancestral: $(OBJECTS)
 $(OBJECTS): ancestral.h vendor/cJSON.h
 main.o family.o ideas.o mail.o workshop-view.o: ui.h
 main.o: art.h
+main.o farm.o farm-art.o housing.o portrait.o mail.o: farm.h ui.h
 family.o: styles.h assets/palettes.h
 portrait.o: assets/portrait-layers.h
 
@@ -30,5 +31,6 @@ check: ancestral tests/changes-test
 	./tests/changes-test
 	python3 tests/terminal.py
 	python3 tests/workshop.py
+	python3 tests/farm.py
 
 .PHONY: check

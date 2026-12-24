@@ -1,10 +1,16 @@
-# Ancestral — 0.14.0
+# Ancestral — 0.15.0
 
 An offline-first family homestead for Android and Linux. Keep notes about the people you care about, plan projects together and message them from inside Ancestral.
 
 [Download for Linux](https://thedynamiclinker.com/yhwh/linux/ancestral/) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
 
 The Electron window and standalone C terminal client run the same native interface and use the same local family. All three clients can open the same phone-number inbox.
+
+## Walk the homestead
+
+Ancestral opens on your farm. Walk to a door and use the action button to enter. Your saved profile supplies the player’s appearance. Spouses and children live in your house by default, and other family members have a nearby house of their own. Change where someone lives in their profile, or use **Settings → Family → Homes on the farm** to rename a house or move a resident.
+
+Approach a resident to talk. Farm greetings are generated locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
 
 ## Agent workshop
 

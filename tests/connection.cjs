@@ -36,6 +36,7 @@ const assets=path.resolve(__dirname,'../app/src/main/assets');
       }};
     });
     await page.goto('https://local.test/index.html');
+    await page.click('#farm-settings');
     await page.click('#agent-connect');
     await page.fill('#ws-ask','private draft');
     await page.selectOption('#ws-model','fixture-two');

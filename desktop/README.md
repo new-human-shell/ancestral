@@ -8,17 +8,23 @@ The x86-64 downloads are at [the family download page](https://thedynamiclinker.
 
 ```sh
 # Graphical desktop
-chmod +x Ancestral-0.14.0-linux-x64.AppImage
-./Ancestral-0.14.0-linux-x64.AppImage
+chmod +x Ancestral-0.15.0-linux-x64.AppImage
+./Ancestral-0.15.0-linux-x64.AppImage
 
 # Terminal, including a bare Linux TTY
-tar -xzf Ancestral-0.14.0-tty-linux-x64.tar.gz
+tar -xzf Ancestral-0.15.0-tty-linux-x64.tar.gz
 ./ancestral
 ```
 
-The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.14.0-linux-x64.AppImage`.
+The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.15.0-linux-x64.AppImage`.
 
-Use the arrows or j/k to move, Enter to open, and Esc to go back. The home screen also accepts number keys. Family profiles open for reading. Select **Edit profile** for text or appearance. Ideas hold collaborators, tasks, revenue targets, notes and GitHub links.
+You arrive on Farm lane as the character from your own profile. Walk with the arrows or WASD. Space or Enter opens the nearby door, talks to a resident, or uses the house phone. Click a door, resident, phone, or stretch of ground to walk to it. The farmhouse is right in front of you and other family homes lie west along the lane.
+
+Spouses and children live with you by default. Talk to a resident to see a local farm greeting or read their own incoming Ancestral messages. The house phone connects you to relatives who live elsewhere. On Linux these conversations use Ancestral’s inbox.
+
+Press **M** or click **Settings** to open the family, ideas, messages, Workshop, and backup tools. **Homes & residents** lets you rename a house or move someone between homes. Choose **Automatic** to let their relationship determine where they live again. An exported family backup includes these choices.
+
+Menus accept arrows or j/k, Enter to open, and Esc to go back. **Esc** from Settings returns you to the farm. **Q** from the farm closes the application. Family profiles open for reading. Select **Edit profile** for text or appearance. Ideas hold collaborators, tasks, revenue targets, notes and GitHub links.
 
 ## Bring your family from Android
 

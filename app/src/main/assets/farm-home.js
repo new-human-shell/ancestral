@@ -1,0 +1,255 @@
+/* Household assignments are part of the family backup. The playable map is a view of that data. */
+const Homestead = (() => {
+  'use strict';
+  const home = 'home';
+  const ownHouse = id => 'kin:' + id;
+  const kin = new Set(['spouse','wife','husband','child','kid','son','daughter','stepchild','stepson','stepdaughter']);
+  const empty = () => ({version:1, names:Object.create(null), residence:Object.create(null)});
+  const shortName = value => typeof value === 'string' ? value.trim().slice(0,80) : '';
+  let farmThread = null;
+  let visits = 0;
+
+  function inferred(person) {
+    const relation = String(person.relation || '').trim().toLowerCase().replace(/^my\s+/, '').replace(/^step[-\s]+/, 'step');
+    return kin.has(relation) ? home : ownHouse(person.id);
+  }
+
+  function normalized(raw, members) {
+    if (!raw || raw.version !== 1) return null;
+    const result = empty();
+    const ids = new Set(members.map(p => p.id));
+    const validHouse = id => id === home || typeof id === 'string' && id.startsWith('kin:') && ids.has(id.slice(4));
+    for (const [id, name] of Object.entries(raw.names || {})) {
+      if (validHouse(id) && shortName(name)) result.names[id] = shortName(name);
+    }
+    for (const [personId, houseId] of Object.entries(raw.residence || {})) {
+      if (ids.has(personId) && validHouse(houseId)) result.residence[personId] = houseId;
+    }
+    return result;
+  }
+
+  function layout(data = state) {
+    const farm = normalized(data.farm, data.members) || empty();
+    const occupied = new Map([[home, []]]);
+    const occupants = id => {
+      if (!occupied.has(id)) occupied.set(id, []);
+      return occupied.get(id);
+    };
+    for (const p of data.members) occupants(farm.residence[p.id] || inferred(p)).push(p);
+    for (const id of Object.keys(farm.names)) occupants(id);
+    const house = (id, name) => ({id, name:farm.names[id] || name, residents:occupied.get(id)});
+    return [house(home, 'Our house'), ...data.members.filter(p => occupied.has(ownHouse(p.id))).map(
+      p => house(ownHouse(p.id), p.name + '’s house'))];
+  }
+
+  function settings(to = 'home', id = null) {
+    farmThread = null;
+    if (modal.open) closeModal();
+    navigate(to, id);
+  }
+
+  function open() {
+    if (modal.open) closeModal();
+    farmThread = null;
+    tab = 'farm';
+    detail = null;
+    view = {};
+    FarmGame.open({profile:state.profile, houses:layout(), enterSettings:() => settings(), talk, phone, manage});
+  }
+
+  function refresh() {
+    if (FarmGame.isOpen()) FarmGame.refresh({profile:state.profile, houses:layout()});
+  }
+
+  function chat(person, channel) {
+    closeModal();
+    farmThread = person.id;
+    navigate('messages', person.id, channel ? {channel} : {});
+  }
+
+  function back() {
+    if (FarmGame.isOpen()) return Boolean(FarmGame.back());
+    if ((farmThread && tab === 'messages' && detail === farmThread) || (tab === 'home' && !detail)) {
+      open();
+      return true;
+    }
+    return false;
+  }
+
+  function chooseHome(person, forNew = false) {
+    const options = [['', 'Use relationship default'], [home, 'Lives with me'], ['@own', 'Their own house']];
+    for (const house of layout()) {
+      if (house.id !== home && (forNew || house.id !== ownHouse(person.id))) options.push([house.id, house.name]);
+    }
+    const current = state.farm?.residence?.[person.id] || '';
+    return select('residence','Home on the farm',options,current === ownHouse(person.id) ? '@own' : current);
+  }
+
+  function assign(person, selection) {
+    if (!selection && !state.farm) return;
+    const farm = normalized(state.farm, state.members) || empty();
+    if (!selection) delete farm.residence[person.id];
+    else farm.residence[person.id] = selection === '@own' ? ownHouse(person.id) : selection;
+    state.farm = farm;
+  }
+
+  const menuButton = (label, caption, action, id, person) =>
+    '<button type="button" class="farm-menu-row" data-act="' + action + '" data-id="' + escAttr(id) + '">'
+    + (person ? avatar(person, 'member-pic') : '') + '<span><strong>' + esc(label) + '</strong>'
+    + (caption ? '<small>' + esc(caption) + '</small>' : '') + '</span><b aria-hidden="true">›</b></button>';
+
+  function directory() {
+    const rows = layout().map(house => menuButton(house.name, house.residents.map(p => p.name).join(', ')
+      || (house.id === home ? state.profile.name : 'Empty house'), 'farm-house',house.id)).join('');
+    showModal('Homes on the farm','farm-directory','<div class="farm-menu">' + rows + '</div>',closeModal);
+  }
+
+  function persist(action) {
+    const before = state.farm;
+    state.farm = normalized(before, state.members) || empty();
+    action(state.farm);
+    if (!save()) {
+      if (before === undefined) delete state.farm;
+      else state.farm = before;
+      return false;
+    }
+    refresh();
+    return true;
+  }
+
+  function manage(houseId = home) {
+    const house = layout().find(h => h.id === houseId);
+    if (!house) return directory();
+    const residents = house.residents.map(p => menuButton(p.name,p.relation,'farm-residence',p.id,p)).join('');
+    const myself = house.id === home ? '<div class="farm-yourself">' + avatar(state.profile,'member-pic')
+      + '<span>' + esc(state.profile.name) + '<small>Your home</small></span></div>' : '';
+    showModal(esc(house.name),'farm-house',
+      input('houseName','House name',house.name,'', 'text',true,80)
+      + '<h3>Who lives here</h3><div class="farm-menu">' + myself + residents + '</div>'
+      + (state.members.length > house.residents.length ? textBtn('Move someone here','farm-move-in',houseId) : '')
+      + (state.members.length ? '' : textBtn('Add family member','farm-add'))
+      + foot('Save house'), values => {
+        const name = shortName(values.get('houseName'));
+        if (!name) return toast('Enter a house name.');
+        if (persist(farm => {farm.names[house.id] = name;})) {closeModal();render();toast('House saved');}
+      });
+  }
+
+  function moveIn(houseId) {
+    const house = layout().find(h => h.id === houseId);
+    if (!house) return;
+    const members = state.members.filter(p => !house.residents.some(r => r.id === p.id));
+    if (!members.length) return manage(houseId);
+    showModal('Move someone in','farm-move-in',select('member','Move to ' + house.name,
+      members.map(p => [p.id,p.name]),members[0].id) + foot('Move here'), values => {
+      const person = getPerson(values.get('member'));
+      if (person && person.id !== 'self' && persist(farm => {farm.residence[person.id] = houseId;})) {
+        closeModal();render();toast(person.name + ' moved to ' + house.name);
+      }
+    });
+  }
+
+  function residence(id) {
+    const p = getPerson(id);
+    if (!p || id === 'self') return;
+    showModal(esc(p.name),'farm-residence',chooseHome(p) + foot('Save home'), values => {
+      if (persist(() => assign(p, values.get('residence')))) {closeModal();render();toast('Home updated');}
+    });
+  }
+
+  function phone() {
+    const coResidents = new Set(layout()[0].residents.map(p => p.id));
+    const neighbors = state.members.filter(p => !coResidents.has(p.id));
+    const rows = neighbors.map(p => menuButton(p.name, p.phone || 'Add a number in their profile',
+      'farm-phone-person',p.id,p)).join('');
+    showModal('Farm telephone','farm-phone',
+      (rows ? '<div class="farm-menu">'+rows+'</div>' : '<p class="farm-message">People who live in other houses will appear here.</p>')
+      + (!rows ? textBtn('Open family settings','farm-family') : ''), closeModal);
+  }
+
+  function greeting(p) {
+    const hour = new Date().getHours();
+    const young = currentAge(p);
+    const lines = young !== null && young < 13
+      ? ['Can we look for beetles under the stones?', 'Come see what I built!', 'I saved you the smoothest pebble.']
+      : ['Come sit for a minute. There’s a good patch of sunlight here.', 'I left the window open so we could hear the birds.', 'I was just thinking about what we could plant by the path.'];
+    if (hour < 11) lines.push('Morning! It’s good to see you.');
+    if (hour >= 18) lines.push('The light by the window is lovely this evening.');
+    let seed = new Date().getDate() + visits++;
+    for (const ch of p.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    return lines[seed % lines.length];
+  }
+
+  function talk(person) {
+    const p = getPerson(person.id);
+    if (!p) return;
+    showModal(esc(p.name),'farm-talk',
+      '<div class="farm-speaker">' + avatar(p,'avatar big') + '<div><small id="farm-speech-kind">Farm greeting</small>'
+      + '<p id="farm-speech" aria-live="polite"></p></div></div>'
+      + '<p id="farm-mail-status" class="muted" role="status"></p>'
+      + '<div class="actions"><button type="button" class="btn green" id="farm-read" hidden>Read message</button>'
+      + btn('Message','farm-chat',p.id,'small') + '</div>', closeModal);
+    const speech = $('#farm-speech'), kind = $('#farm-speech-kind'), status = $('#farm-mail-status'), read = $('#farm-read');
+    const active = () => speech.isConnected && modal.open && dialogKind === 'farm-talk' && FarmGame.isOpen();
+    speech.textContent = greeting(p);
+    if (!native?.mailRequest || !p.phone) return;
+    const checkMail = async () => {
+      status.textContent = 'Checking Ancestral inbox…';
+      try {
+        const batch = await Inbox.farmMessages(p.phone, active);
+        if (!active()) return;
+        status.textContent = '';
+        if (!batch || !batch.messages.length) return;
+        let index = 0;
+        if (batch.unread) {
+          speech.textContent = 'I have something to tell you.';
+          kind.textContent = 'New Ancestral message';
+        }
+        read.textContent = batch.unread ? 'Read message' : 'Read last message';
+        read.hidden = false;
+        read.onclick = () => {
+          if (!active() || index >= batch.messages.length) return;
+          const m = batch.messages[index++];
+          speech.textContent = m.body;
+          kind.textContent = 'Ancestral message · ' + new Date(m.at).toLocaleString();
+          if (batch.unread) Inbox.markFarmRead(batch.account,batch.peer,m.id);
+          const reply = modalContent.querySelector('[data-act="farm-chat"]');
+          if (reply) reply.textContent = 'Reply';
+          if (index < batch.messages.length) read.textContent = 'Next message';
+          else if (batch.more) {read.textContent = 'More messages';read.onclick = () => {read.hidden=true;checkMail();};}
+          else read.hidden = true;
+        };
+      } catch {
+        if (!active()) return;
+        status.textContent = 'Inbox unavailable.';
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'textbtn';
+        retry.textContent = 'Retry';
+        retry.onclick = checkMail;
+        status.append(' ',retry);
+      }
+    };
+    checkMail();
+  }
+
+  function action(act, id) {
+    switch (act) {
+      case 'back-to-farm': open(); break;
+      case 'farm-houses': directory(); break;
+      case 'farm-house': manage(id); break;
+      case 'farm-move-in': moveIn(id); break;
+      case 'farm-residence': residence(id); break;
+      case 'farm-family': settings('family'); break;
+      case 'farm-add': settings('family'); personEditor(); break;
+      case 'farm-chat': case 'farm-phone-person': {
+        const person = getPerson(id);
+        if (person) chat(person,act === 'farm-chat' ? 'app' : null);
+        break;
+      }
+      default: return false;
+    }
+    return true;
+  }
+  return {normalized,layout,open,refresh,back,action,chooseHome,assign};
+})();

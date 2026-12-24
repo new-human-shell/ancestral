@@ -38,7 +38,9 @@ const server=http.createServer((req,res)=>{
         setTimeout(()=>dispatchEvent(new CustomEvent('plan-result',{detail:{type,selected:on?0:-1,accounts:on?[{email:'test@example.invalid',connected:true,signedIn:true}]:[],textModels,result:JSON.stringify(reply)}})),10);
       }};
     });
-    await p.goto(url);await p.waitForSelector(open);return p;
+    await p.goto(url);
+    if(family)await p.click('#farm-settings');
+    await p.waitForSelector(open);return p;
   }
   try{
     const a=await device(376);
@@ -51,6 +53,7 @@ const server=http.createServer((req,res)=>{
     await a.click('#ws-install');await a.click(css+' .ws-step button:last-child');
     assert.equal(await a.textContent(css+' .ws-value output'),'10');
     await a.fill(css+' textarea','local-private-fixture');await a.reload();
+    if(family)await a.click('#farm-settings');
     await a.waitForSelector(css);assert.equal(await a.inputValue(css+' textarea'),'local-private-fixture');
     await a.click(css+' .ws-title button');
     await a.fill('#ws-ask','Rename it');await a.click('#ws-send');
