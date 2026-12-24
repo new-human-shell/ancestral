@@ -68,7 +68,7 @@ async function run(browser,asset){
      ?.querySelectorAll('.ws-file-row').length===count,{n,count});
  };
  const baseBlock={type:'files',label:'Video shelf',glob:'*.mp4',title:'{name}',subtitle:'{path} · {size}',action:'Play',wide:true};
- const audio={...baseBlock,label:'Recordings',glob:'*.wav',action:'Open'};
+ const audio={...baseBlock,label:'Recordings',glob:'*.wav',action:'Listen'};
  const tool={title:'Folder browser',place:'home',blocks:[baseBlock,audio]};
  const send=async (definition,prompt)=>{
    await p.evaluate(tool=>window.proposal=tool,definition);
@@ -160,6 +160,7 @@ async function run(browser,asset){
   await events(second,'done');
   await events(third,'batch',{files:[file(4,'wav')]});await events(third,'done');
   await activeFiles(1,1);
+  assert.equal(await el(1,'open').first().innerText(),'Listen');
   await el(1,'open').first().click();
   assert.deepEqual((await ops('open')).at(-1),{op:'open',id:third,key:file(4,'wav').key});
   const fresh=await pick(0,'*.mp4');assert.notEqual(id,fresh);
@@ -177,7 +178,7 @@ async function run(browser,asset){
   const cfg=JSON.parse(exported);
   assert.equal(cfg.items.length,1);assert.equal(cfg.items[0].tool.blocks.length,2);
   assert.equal(cfg.items[0].tool.blocks[0].glob,'*.mp4');
-  assert.equal(cfg.items[0].tool.blocks[1].action,'Open');
+  assert.equal(cfg.items[0].tool.blocks[1].action,'Listen');
   assert.deepEqual(cfg.items[0].states,{});
   await noLeak(cfg);
   await p.locator('#ws-items button').filter({hasText:'Edit'}).first().click();
@@ -204,7 +205,7 @@ async function run(browser,asset){
   assert.equal((await ops('open')).length,0);
   await noLeak();
   await workshop();await p.click('#ws-source summary');
-  for(const bad of [{glob:'/etc/*'},{glob:'../shared'},{action:'Send'},{title:'{secret}'},{auto:true},{uri:'content://fixture'}]){
+  for(const bad of [{glob:'/etc/*'},{glob:'../shared'},{action:'x'.repeat(33)},{title:'{secret}'},{auto:true},{uri:'content://fixture'}]){
    await p.fill('#ws-json',JSON.stringify({...tool,blocks:[{...baseBlock,...bad}]}));await p.click('#ws-check');
    assert.equal(await p.isVisible('#ws-install'),false,JSON.stringify(bad));
   }

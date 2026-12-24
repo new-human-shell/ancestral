@@ -1,4 +1,4 @@
-# Ancestral — 0.12.0
+# Ancestral — 0.12.1
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 
