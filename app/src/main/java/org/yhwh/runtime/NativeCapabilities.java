@@ -751,7 +751,10 @@ public final class NativeCapabilities implements AutoCloseable {
         c.callback.complete(result);
     }
     @JavascriptInterface public boolean setSurfaceRules(String raw){
-        return org.yhwh.surface.FeatureSurfaceProvider.trusted(web)&&org.yhwh.surface.FeatureSurfaceProvider.replace(owner,raw);
+        if(!org.yhwh.surface.FeatureSurfaceProvider.trusted(web)
+                ||!org.yhwh.surface.FeatureSurfaceProvider.replace(owner,raw))return false;
+        org.yhwh.surface.FeatureSurfaceProvider.documentReady(web);
+        return true;
     }
     @JavascriptInterface public String surfaceCatalog(){
         return org.yhwh.surface.FeatureSurfaceProvider.trusted(web)?org.yhwh.surface.FeatureSurfaceProvider.catalog().toString():"{}";

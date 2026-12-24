@@ -117,6 +117,31 @@ public final class FeatureSurfaceProvider extends ContentProvider {
             return true;
         }catch(Exception e){return false;}
     }
+    /** The main app document may finish loading after its last Android layout pass. */
+    public static void documentReady(WebView view){
+        if(view==null)return;
+        main.post(()->{
+            if(!trusted(view))return;
+            String url=view.getUrl();
+            if(url==null||!"https://appassets.androidplatform.net/index.html".equals(
+                    Uri.parse(url).buildUpon().fragment(null).build().toString()))return;
+            try{
+                JSONArray packages=new JSONArray(saved), documentRules=new JSONArray();
+                for(int i=0;i<packages.length();i++){
+                    JSONArray rules=packages.getJSONObject(i).getJSONArray("rules");
+                    for(int j=0;j<rules.length();j++){
+                        JSONObject rule=rules.getJSONObject(j);
+                        if("dom".equals(rule.optString("kind")))documentRules.put(rule);
+                    }
+                }
+                String apply="()=>{if(location.origin!=='https://appassets.androidplatform.net'||"
+                        +"location.pathname!=='/index.html')return;"+SurfaceScript.SOURCE
+                        +";window.__yhwhSurface.set("+documentRules+");}";
+                view.evaluateJavascript("(()=>{const apply="+apply+";if(document.readyState==='loading')"
+                        +"document.addEventListener('DOMContentLoaded',apply,{once:true});else apply();})()",null);
+            }catch(Exception ignored){}
+        });
+    }
     public static JSONObject catalog(){try{return new JSONObject(snapshot);}catch(Exception e){return fields("native",new JSONArray(),"dom",new JSONArray());}}
     public static void describe(Activity ignored,boolean labels,Callback callback){
         main.post(()->{
