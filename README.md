@@ -1,4 +1,4 @@
-# Ancestral — 0.12.1
+# Ancestral — 0.13.0
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 
@@ -36,7 +36,7 @@ The following JSON also works under **Edit JSON** and **Preview JSON**.
 
 ### Change a character’s appearance
 
-In **Family**, open a profile and choose **Edit profile**. Under **Face**, enter a **Visual age** or use **Younger** and **Older** to adjust the character by five years. **Reset to automatic** follows the recorded age or birthday again. These changes only affect the drawing.
+In **Family**, open a profile and choose **Edit profile**. Open **Edit appearance**. Under **Face**, enter a **Visual age** or use **Younger** and **Older** to adjust the character by five years. **Reset to automatic** follows the recorded age or birthday again. These changes only affect the drawing.
 
 Try “Make Rae look slightly younger without changing her birthday.” The connected model can propose an absolute visual age, a relative adjustment or a reset. Review the change before saving. Undo restores the previous appearance.
 
@@ -100,7 +100,10 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * A local workshop per venture with GitHub repository bookmarks. No GitHub account, token, OAuth, or shared permission is connected.
 * Invitation, collaboration, sync, and integration placeholders; a persistent configurable USD harvest goal (default $1,000). See ROADMAP.md.
 * Ideas with one or more collaborators, stages, funding target and commitments (planning only), notes and checkable tasks with assignee and optional due date.
-* Per-family-member SMS threads and drafts. The user may grant Android READ_SMS and SEND_SMS access. Where the Android installer or OS restricts these permissions, the app opens the installed SMS app with the prepared number and message instead. It does not replace the default SMS app, support RCS/MMS, or claim delivery.
+* Phone-number inboxes on Cloudflare. Open **Messages → Set up my number**. Add someone to Family, open their conversation, and choose **Ancestral**. Their messages wait even if they have never installed the app. When they set up their number, **Message requests → Add & read** lets them add a new sender. Open Messages to sync.
+* This prototype uses first claim. It does not verify number ownership by SMS. The first successful claimant can read the waiting messages. **Show recovery key** lets you save access for another phone or a reinstall. Anyone with that key can open the inbox. The service can read message contents. Family backups omit the inbox credential.
+* Family cards open a profile when tapped. Their disclosure arrow shows interests and skills inline. Choose **Edit profile** to change text and **Edit appearance** to open the character controls.
+* Choosing **Carrier SMS** sends a separate carrier text. The optional SMS footnote can be edited or disabled in Messages. Per-family-member SMS threads and drafts. The user may grant Android READ_SMS and SEND_SMS access. Where the Android installer or OS restricts these permissions, the app opens the installed SMS app with the prepared number and message instead. It does not replace the default SMS app, support RCS/MMS, or claim delivery.
 * Contact picking via Android's system UI.
 * Local app-private storage; JSON backup and restore of profiles, private notes, ideas, tasks, repository references, harvest settings, and message drafts. Existing v1 backups load with additive defaults. SMS history is not copied from the system store into Ancestral backups.
 * All pixel graphics, including portraits and launcher art, were drawn for this app.
@@ -125,7 +128,7 @@ For a separate local development APK, set ANCESTRAL_KEYSTORE and ANCESTRAL_KEY_P
     CHROMIUM=/path/to/chromium python tests/visual-age.py
     CHROMIUM=/path/to/chromium python tests/hearts.py
 
-This Playwright test exercises the packaged HTML/JS in Chromium: layered avatar selection, live previews, custom colors and saved character appearance, migration of legacy portrait presets, creating and editing family members, multiple spouses, heart progression and capped hearts, continued private notes, invitation stubs, shared projects, GitHub bookmarks, configurable harvest goal, tasks, assignment, task completion, message draft persistence, and v1 backup restore. It does not exercise Android's hardware SMS stack; device permission handling and actual sending need an Android phone test.
+This Playwright test exercises the packaged HTML/JS in Chromium: layered avatar selection, live previews, custom colors and saved character appearance, migration of legacy portrait presets, creating and editing family members, multiple spouses, heart progression and capped hearts, continued private notes, text invitations, shared projects, GitHub bookmarks, configurable harvest goal, tasks, assignment, task completion, message draft persistence, and v1 backup restore. It does not exercise Android's hardware SMS stack; device permission handling and actual sending need an Android phone test.
 
 The launcher icon and decorative art are generated by tools/art.py using Pillow; checked-in PNG assets are included. The character generator is original, dependency-free canvas pixel art in app/src/main/assets/avatar.js. Appearance is stored as an additive, validated object on each person, preserving legacy avatar identifiers and compatibility with old backups.
 

@@ -22,6 +22,7 @@ with sync_playwright() as p:
     page.locator('[name=customRelation]').press('Enter')
     assert page.locator('[name=relation]').is_visible() and not page.locator('#relation-custom').is_visible()
     assert page.locator('[name=relation]').input_value()=='Co-parent'
+    page.locator('.appearance-disclosure summary').click()
     page.locator('[data-avatar-section=features]').click()
     page.locator('[data-style-key=faceShape][data-style-value="2"]').click()
     page.locator('[data-style-key=eyeShape][data-style-value="4"]').click()
@@ -52,6 +53,7 @@ with sync_playwright() as p:
     assert page.locator('[name=relation] option[value="Co-parent"]').count()==0
     page.locator('[name=name]').fill('Bearded relative')
     page.locator('[name=sex][value=Male]').check()
+    page.locator('.appearance-disclosure summary').click()
     page.locator('[data-avatar-section=face]').click()
     page.locator('[data-style-key=facial][data-style-value="8"]').click()
     page.locator('#editor button[type=submit]').click()

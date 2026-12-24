@@ -147,3 +147,32 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 .avatar-comparison{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0}
 .avatar-comparison figure{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0}
 .avatar-comparison img{width:88px;height:auto;image-rendering:pixelated;border:1px solid currentColor;border-radius:6px}
+
+#editor [data-act="pick-contact"] { margin-bottom: 20px }
+.mail-channels { display: flex; gap: 6px; margin: 14px 0 10px }
+.mail-channels .btn { flex: 1 }
+.mail-status { font-size: 14px; color: var(--muted); margin-bottom: 12px }
+.mail-requests .settings-line { border-top: 1px solid #d4b27b }
+.mail-options { margin: 8px 0 14px }
+.mail-options summary { cursor: pointer; font-weight: bold; color: #476040 }
+.mail-options .field, .mail-options p { margin-top: 8px }
+.mail-error { color: #862e26; overflow-wrap: anywhere }
+.mail-footer { display: flex; gap: 8px; align-items: center; margin: 8px 0 14px }
+.mail-footer input { width: auto }
+#mail-key { overflow-wrap: anywhere; user-select: all }
+
+/* Keep the portrait and profile as one tap target. The sibling arrow only expands this card. */
+.family-card{position:relative}
+.family-profile .family-summary{display:flex;align-items:center;gap:10px;padding-right:36px}
+.family-summary strong,.family-summary .muted{display:block;overflow-wrap:anywhere}
+.family-summary strong{font-size:20px;line-height:1.3}
+.family-disclosure{position:absolute;right:5px;top:4px;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--muted);font:bold 26px Georgia,serif;cursor:pointer}
+.family-disclosure span{display:block;transition:transform .15s}
+.family-disclosure[aria-expanded=true] span{transform:rotate(90deg)}
+.family-disclosure:focus-visible,.appearance-disclosure summary:focus-visible{outline:2px solid #42664a;outline-offset:-3px}
+.family-tags{margin-top:10px;border-top:1px solid #d1af74}
+.appearance-disclosure{margin:12px 0 18px;border:1px solid #ba955f;background:#ffecba}
+.appearance-disclosure summary{padding:8px 12px;min-height:44px;cursor:pointer;font-weight:bold}
+.appearance-disclosure summary img{vertical-align:middle;margin:0 9px 0 4px;image-rendering:pixelated}
+.appearance-disclosure .avatar-maker{margin:0;border-width:1px 0 0}
+@media(prefers-reduced-motion:reduce){.family-disclosure span{transition:none}}

@@ -42,7 +42,7 @@ jobs:
           source "$RUNNER_TEMP/test-py/bin/activate"
           pip install -q playwright
           export CHROMIUM="$CHROME_PATH"
-          for t in appearance demographics smoke changes controls; do python3 "tests/$t.py"; done
+          for t in appearance demographics smoke changes controls sms inbox; do python3 "tests/$t.py"; done
       - uses: actions/upload-artifact@v4
         with:
           name: ancestral-release

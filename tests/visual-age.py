@@ -98,6 +98,7 @@ with sync_playwright() as pw:
     assert person["birthday"] == "1951-01-02" and person["age"] is None
     assert (look["visualAge"],look["hat"],look["hatColor"],look["glasses"],look["faceShape"],look["brows"]) == (46,4,"#1248be",1,2,2)
     page.click('[data-act=edit-person]')
+    page.click('.appearance-disclosure summary')
     assert page.input_value('#visual-age') == '46'
     page.click('[data-visual-step="-5"]')
     assert page.input_value('#visual-age') == '41'
@@ -108,6 +109,7 @@ with sync_playwright() as pw:
     assert data()["members"][0]["appearance"]["visualAge"] == 27
     page.evaluate("navigate('family',state.members[0].id)")
     page.click('[data-act=edit-person]')
+    page.click('.appearance-disclosure summary')
     page.click('[data-visual-reset]')
     page.click('#editor button[type=submit]')
     restored = data()["members"][0]

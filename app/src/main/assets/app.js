@@ -50,6 +50,8 @@ function normalize(raw){
   out.projects.push({id:p.id,title:str(p.title,180)||'Untitled idea',description:str(p.description),stage:stages.includes(p.stage)?p.stage:'Idea',members:[...new Set((Array.isArray(p.members)?p.members:[]).filter(i=>ids.has(i)))],target:str(p.target,50),pledged:str(p.pledged,50),notes:str(p.notes),tasks,resources:normalizeResources(p.resources)});
  }
  out.settings.revenueGoal=goal(raw.settings?.revenueGoal);
+ if(typeof raw.settings?.smsFooter==='string')out.settings.smsFooter=raw.settings.smsFooter.slice(0,1200);
+ if(raw.settings?.smsFooterEnabled===false)out.settings.smsFooterEnabled=false;
  if(raw.drafts&&typeof raw.drafts==='object')for(const id of ids)if(id!=='self'&&typeof raw.drafts[id]==='string')out.drafts[id]=str(raw.drafts[id]);
  // Old installs and old backups start at zero. Derive the baseline in memory,
  // then include it in the next ordinary save or export, without clearing undo.
@@ -122,14 +124,14 @@ const empty=(art,title,body,action='')=>`<div class="panel empty">${icon(art)}<h
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),3200)}
 function navigate(to,next=null,options={}){tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0}
 function render(){
- $('#profile').innerHTML=avatar(state.profile,'');$('#profile').setAttribute('aria-label','Edit profile: '+state.profile.name);
+ $('#profile').innerHTML=avatar(state.profile,'');$('#profile').setAttribute('aria-label','View profile: '+state.profile.name);
  for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(tab==='home')main.innerHTML=home();
  else if(tab==='ideas')main.innerHTML=detail?projectView(detail):ideas();
  else if(tab==='family')main.innerHTML=detail?personView(detail):family();
- else if(tab==='messages')main.innerHTML=detail?chat(detail):messages();
+ else if(tab==='messages')main.innerHTML=Inbox.page();
  else main.innerHTML=about();
- if(tab==='messages'&&detail)refreshThread(false);
+ if(tab==='messages')Inbox.refresh();
  Workshop.refresh();
 }
 const taskSummary=p=>[p.tasks.filter(t=>t.done).length,p.tasks.length];
@@ -166,8 +168,28 @@ function resourcePanel(p){return `<div class="panel resource-panel"><div class="
  <p class="muted local-status">Links only. Shared access and connected services are coming later.</p></div>`}
 const tags=s=>str(s).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
 function tagSection(label,value){return value.trim()?`<div class="tag-label">${label}</div><div class="field-tags">${tags(value).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>`:''}
-function personCard(p){return `<button class="panel click-card" data-act="open-person" data-id="${escAttr(p.id)}"><div class="card-top">${avatar(p)}<div><h3>${esc(p.name)}</h3><p class="muted">${esc(relationLabel(p))}</p></div><span class="muted">›</span></div>${hearts(p,true)}${tagSection('Likes',p.likes)}${tagSection('Knows',p.knows)}${tagSection('Skills',p.skills)}</button>`}
-function family(){return pageHead('Family','Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+`<div data-workshop="family"></div><div class="panel contact-row">${avatar(state.profile)}<div><h3>${esc(state.profile.name)}</h3><p class="muted">Your profile</p></div>${btn('Edit','profile','','small')}</div>${state.members.length?FamilyAgent.orderMembers(state.members,view.by).map(personCard).join(''):empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green'))}`}
+const expandedFamily = new Set();
+function personCard(p, self=false){
+ const id=escAttr(p.id), expanded=expandedFamily.has(p.id);
+ const tags=tagSection('Likes',p.likes)+tagSection('Knows',p.knows)+tagSection('Skills',p.skills);
+ return `<div class="family-card"><button type="button" class="panel click-card family-profile" data-act="open-person" data-id="${id}" aria-label="View ${escAttr(p.name)}’s profile">
+  <span class="family-summary">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="muted">${self?'Your profile':esc(relationLabel(p))}</span></span></span>
+  ${self?'':hearts(p,true)}${tags?`<div id="family-tags-${id}" class="family-tags" ${expanded?'':'hidden'}>${tags}</div>`:''}
+ </button>${tags?`<button type="button" data-act="toggle-family" data-id="${id}" class="family-disclosure" aria-label="Interests and skills for ${escAttr(p.name)}" aria-controls="family-tags-${id}" aria-expanded="${expanded}"><span aria-hidden="true">›</span></button>`:''}</div>`;
+}
+function toggleFamily(id,button){
+ const tags=document.getElementById(button.getAttribute('aria-controls'));
+ if(!tags)return;
+ tags.hidden=!tags.hidden;
+ button.setAttribute('aria-expanded',String(!tags.hidden));
+ if(tags.hidden)expandedFamily.delete(id);else expandedFamily.add(id);
+}
+function family(){
+ const members=FamilyAgent.orderMembers(state.members,view.by);
+ return pageHead('Family','Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+
+  '<div data-workshop="family"></div>'+personCard(state.profile,true)+
+  (members.length?members.map(p=>personCard(p)).join(''):empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green')));
+}
 function personView(id){
  const p=getPerson(id);if(!p){detail=null;return family()}const ventures=state.projects.filter(v=>v.members.includes(id));
  return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'?'':btn('Invite','invite-person',id,'small')}</div></div>
@@ -182,27 +204,6 @@ function personView(id){
  <section class="region">${heading('seed','Ideas together',btn('+ New','add-project-with',id,'small green'))}${ventures.length?ventures.map(ideaCard).join(''):empty('seed','No ideas yet','What could you make together?',btn('+ Start an idea','add-project-with',id,'green'))}</section>
  ${id==='self'?'':btn('Remove family member','delete-person',id,'small danger')}`;
 }
-function smsAccess(){try{return native?JSON.parse(native.smsAccess()):{read:false,send:false}}catch(e){return {read:false,send:false}}}
-function smsButtons(access){
- return (access.read?'':btn('Read SMS history','request-sms','read','small'))+
-        (access.send?'':btn('Enable direct sending','request-sms','send','small'));
-}
-function messages(){
- const access=smsAccess();
- return pageHead('Messages','Keep in touch. Talk about what you could build.')+`<div class="panel"><h3>Family conversations</h3><p class="muted details">Uses your phone’s SMS service. No Ancestral account or server.</p>${!access.read||!access.send?'<div class="actions">'+smsButtons(access)+'</div><p class="note">History shows texts stored on this phone. Direct sending requires your confirmation and may incur carrier charges. You can use your usual SMS app without granting either permission.</p>':'<p class="muted details">SMS access enabled. Standard carrier rates may apply.</p>'}</div>
- ${state.members.length?state.members.map(p=>`<button class="panel click-card contact-row" data-act="open-chat" data-id="${escAttr(p.id)}">${avatar(p)}<div><h3>${esc(p.name)}</h3><p class="muted">${esc(p.phone||'Add phone number')}</p></div><span>›</span></button>`).join(''):empty('message','Add someone to write to','Choose a family member to start messaging.',btn('+ Add family member','add-person','','green'))}`;
-}
-function chat(id){
- const p=getPerson(id);if(!p||id==='self'){detail=null;return messages()}
- const a=smsAccess();
- return `${btn('‹ Messages','all-messages','','small plain back')}<div class="chat-head">${avatar(p)}<div><h2>${esc(p.name)}</h2><p class="muted">${esc(p.phone||'No phone number yet')}</p></div>${btn('Edit','edit-person',id,'small')}</div>
- ${!p.phone?empty('message','Add a phone number','Choose a contact or enter their phone number.',btn('Edit profile','edit-person',id,'green')):''}
- ${p.phone?`<div class="actions">${btn('Open SMS app','open-sms',id,'small')}${a.read?btn('Refresh','refresh-thread',id,'small'):''}${smsButtons(a)}</div><div class="note">${a.read?'Showing SMS records stored on this phone (not RCS or MMS).':'SMS history is unavailable until Android grants permission.'}</div><div class="chat-log" id="chat-log"><p class="muted">No messages shown.</p></div>
- <div class="sms-compose"><label class="field"><span>Write a message</span><textarea id="sms-body" placeholder="What shall we build together?" maxlength="6000">${esc(state.drafts[id]||'')}</textarea></label><div class="actions">${btn(a.send?'Send SMS':'Continue to SMS app','send-message',id,'green')}</div></div>`:''}`;
-}
-function refreshThread(scroll){const log=$('#chat-log'),p=getPerson(detail);if(!log||!p?.phone||!native||!smsAccess().read)return;
- try{const entries=JSON.parse(native.thread(p.phone));if(!Array.isArray(entries))throw Error();entries.reverse();log.innerHTML=entries.length?entries.map(m=>`<div class="bubble ${m.type!==1?'out':''}">${esc(m.body)}<small>${esc(new Date(m.time).toLocaleString())}${m.type===5?' · Failed':m.type===4||m.type===6?' · Pending':''}</small></div>`).join(''):'<p class="muted">No SMS records found for this number.</p>';if(scroll)main.scrollTop=main.scrollHeight}catch(e){log.innerHTML='<p>Android could not load this conversation. Check SMS access or open your usual SMS app.</p>'+btn('SMS settings','sms-settings','','small')}
-}
 function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>Work like family again.</p></div></div><div class="panel about-copy"><h2>A note from Ancestral</h2>
  <p>Hi there. I’m an app Jason made by whispering very quietly into AI speech-to-text on the drive home from the farm, while Mei and Luna were asleep in the back seat.</p>
  <p>If you’re reading this inside the app, congratulations! You’ve already downloaded me. If Jason sent you a screenshot, go to <a href="https://thedynamiclinker.com/" data-act="website">thedynamiclinker.com</a>, scroll down to <strong>CEO</strong>, and download Ancestral from his secret little app store. I’m not in any public app store yet — remember, I was made on a car ride.</p>
@@ -216,9 +217,9 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p>AI changes what is possible. As agents make it easier to build and maintain businesses, a small family can try things that once took an entire company. An aunt, an uncle, a sibling, or a cousin can become a real collaborator — not just someone we see at Christmas.</p>
  <p>Instead of making small talk, we can undertake meaningful projects together, share the work and the rewards, and build our own little family-centered economy. And perhaps our work can bring us closer to the people it should have been about all along.</p>
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
- <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Your homestead stays on this device. Connecting ChatGPT is optional. Invitations and shared workspaces will come later.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
+ <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family profiles and ideas stay on this device. Ancestral messages are stored in an online inbox addressed to your phone number.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. SMS history remains in Android's own messaging store; use Android's SMS backup and restore for that history.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.7.0 · Private, local-first concept.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. Carrier texts use Android’s SMS history. To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.7.0 · Family homestead.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
@@ -257,8 +258,8 @@ function avatarEditorMarkup(a,section,presetNumber,recordedAge){
   <div class="appearance-tabs" aria-label="Appearance categories">${avatarSections.map(([k,label])=>`<button type="button" class="${section===k?'active':''}" data-avatar-section="${k}" aria-pressed="${section===k}">${label}</button>`).join('')}</div>
   <div class="appearance-options">${options}</div>`;
 }
-function personEditor(id=''){
- const p=getPerson(id)||{name:'',relation:'',sex:'Female',birthday:'',age:null,avatar:state.members.length%16,phone:'',likes:'',knows:'',skills:'',notes:''};
+function personEditor(id='',incomingPhone=''){
+ const p=getPerson(id)||{name:'',relation:'',sex:'Female',birthday:'',age:null,avatar:state.members.length%16,phone:incomingPhone,likes:'',knows:'',skills:'',notes:''};
  const isSelf=id==='self';
  const existing=p.relation||'',customExisting=existing&&!relationships.includes(existing);
  const relationOptions=[['','Select relationship'],...relationships.filter(r=>r!=='Other').map(r=>[r,r]),...(customExisting?[[existing,existing]]:[]),['Other','Other (type your own)']];
@@ -268,12 +269,12 @@ function personEditor(id=''){
  <p class="muted demographic-hint" id="age-hint">${p.birthday?'Age is calculated from the birthday.':'Either birthday or age can set the character’s age.'}</p>`;
  let draft=p.appearance?appearanceFor(p):AvatarMaker.preset(avatarNum(p.avatar),sexValue(p.sex),ageStage(p));
  let presetNumber=avatarNum(p.avatar),section='face';
- const pics=`<div id="avatar-maker" class="avatar-maker"></div>`;
+ const pics=`<details class="appearance-disclosure"><summary><img class="member-pic" alt="" src="${AvatarMaker.image(draft,'portrait',presetNumber,currentAge(p))}">Edit appearance</summary><div id="avatar-maker" class="avatar-maker"></div></details>`;
  showModal(id?'Edit '+esc(isSelf?'your profile':p.name):'Add family member','person',input('name','Name',p.name,'e.g. Aunt Caroline','text',true)+(!isSelf?relationFields:'')+demographics+pics+input('phone','Phone number',p.phone,'+1 …','tel',false,80)+(!isSelf?btn('Choose from contacts','pick-contact','','small'):'')+area('likes','Things they like',p.likes,'Hobbies, favourite topics, passions…')+area('knows','Things they know',p.knows,'Knowledge, experience, subjects…')+area('skills','Things they can do',p.skills,'Skills, craft, work, talents…')+area('notes','Notes',p.notes,'Anything worth remembering')+foot(),f=>{
  const next=person({name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),sex:f.get('sex'),birthday:f.get('birthday'),age:f.get('age'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
  if(!f.get('name').trim())return toast('Enter a name');
  if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
- save();closeModal();if(!id)navigate('family',next.id);else render();toast('Profile saved')});
+ save();closeModal();if(incomingPhone)navigate('messages',next.id);else if(!id)navigate('family',next.id);else render();toast('Profile saved')});
  const maker=$('#avatar-maker'),editor=$('#editor'),birth=editor.elements.birthday,age=editor.elements.age;
  // Other replaces the dropdown temporarily. Only this profile's current custom label
  // is inserted in its own dropdown; it never becomes a global relationship option.
@@ -301,7 +302,12 @@ function personEditor(id=''){
 
  let manualAge=p.birthday?'':(p.age??'');
  const editorAge=()=>currentAge({birthday:validBirthday(birth.value),age:age.value});
- function redraw(){maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber,editorAge())}
+ const appearancePanel=maker.closest('details');
+ function redraw(){
+  appearancePanel.querySelector('summary img').src=AvatarMaker.image(draft,'portrait',presetNumber,editorAge());
+  if(appearancePanel.open)maker.innerHTML=avatarEditorMarkup(draft,section,presetNumber,editorAge());
+ }
+ appearancePanel.addEventListener('toggle',()=>{if(appearancePanel.open)redraw()});
  function updatePreview(){
   for(const kind of ['full','portrait'])maker.querySelector('.'+kind+'-preview img').src=AvatarMaker.image(draft,kind,presetNumber,editorAge());
  }
@@ -390,7 +396,16 @@ function stub(title,body){
 }
 function invitePerson(id){
  const p=getPerson(id);
- stub(p&&id!=='self'?'Invite '+esc(p.name):'Invites &amp; sync',`<p><strong>Not implemented yet.</strong> This menu is a little reminder to Jason.</p><p class="details">Later, family members will be able to accept an invitation, see one another’s profiles, and share chosen ideas, events, resources and updates. Private notes will remain private unless you decide to share them.</p><p class="note">No invitation has been sent. Everything remains on this device.</p>`);
+ if(!p||id==='self'){
+  return stub('Invites &amp; sync','<p>Open someone’s family profile and choose Invite to send the app link by text. Shared profiles and ideas are planned.</p>');
+ }
+ if(!p.phone)return toast('Add a phone number to this profile first.');
+ const body='Join me on Ancestral. Download the app here: https://thedynamiclinker.com/yhwh/android/mobile/ and open Messages to set up your number.';
+ showModal('Invite '+esc(p.name),'invite',area('invite','Text invitation',body)+foot('Open SMS app'),values=>{
+  const text=String(values.get('invite')||'').trim();
+  if(!text)return toast('Enter an invitation.');
+  closeModal();Inbox.openSms(id,text);
+ });
 }
 function heartRoadmap(id){
  const p=getPerson(id);
@@ -430,12 +445,9 @@ function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.
 function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
 function exportBackup(){const data=JSON.stringify(state,null,2);if(native)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}
 window.receiveBackup=json=>{let restored;try{restored=normalize(JSON.parse(json));}catch(e){toast('This file is not a valid Ancestral backup.');return}confirmBox('Restore this homestead?','Replace local data with '+restored.members.length+' family members and '+restored.projects.length+' ideas? Export your current data first if you want to keep it.',()=>{state=restored;save();navigate('home');toast('Backup restored')},'Restore')};
-window.smsChanged=()=>{if(tab==='messages'&&!modal.open){const draft=$('#sms-body')?.value;render();if(draft!==undefined&&$('#sms-body'))$('#sms-body').value=draft}};
-function openSms(id,body=''){const p=getPerson(id);if(!p?.phone)return toast('Add a phone number first');if(native)native.openSms(p.phone,body);else toast('SMS is available on the Android app.')}
-function sendMessage(id){const p=getPerson(id),message=$('#sms-body')?.value.trim();if(!p?.phone||!message)return toast('Enter a phone number and message');if(!native||!smsAccess().send)return openSms(id,message);
- confirmBox('Send SMS?','Send this SMS to '+p.name+' ('+p.phone+')? Carrier charges may apply.',()=>{const result=native.sendSms(p.phone,message);if(result==='Submitted to Android'){delete state.drafts[id];save();render();toast('Submitted to Android. Delivery not confirmed.');setTimeout(()=>refreshThread(true),1200)}else toast(result)},'Send SMS')}
 function handleAct(act,id,b){switch(act){
- case 'website':if(native)native.openWebsite();else window.open('https://thedynamiclinker.com/','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':personEditor('self');break;
+ case 'website':if(native)native.openWebsite();else window.open('https://thedynamiclinker.com/','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':navigate('family','self');break;
+ case 'toggle-family':toggleFamily(id,b);break;
  case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
  case 'add-person':personEditor();break;case 'edit-person':personEditor(id);break;case 'open-person':navigate('family',id);break;case 'delete-person':deletePerson(id);break;
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
@@ -446,9 +458,8 @@ function handleAct(act,id,b){switch(act){
  case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':closeModal();break;
  case 'export-backup':exportBackup();break;case 'import-backup':native?native.importBackup():$('#backup-file').click();break;
  case 'pick-contact':native?native.pickContact():toast('Contact picker available on Android');break;
- case 'sms-settings':native?.smsSettings();break;
- case 'request-sms':native?native.requestSms(id):toast('SMS is available on Android');break;case 'open-chat':navigate('messages',id);break;case 'open-sms':openSms(id,$('#sms-body')?.value||'');break;
- case 'send-message':sendMessage(id);break;case 'refresh-thread':refreshThread(true);break;
+ case 'open-chat':navigate('messages',id);break;
+ default:Inbox.action(act,id);
 }}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(!b)return;if(b.tagName==='A')e.preventDefault();if(b.dataset.tab)navigate(b.dataset.tab);else handleAct(b.dataset.act,b.dataset.id||'',b)});
 document.addEventListener('change',e=>{const t=e.target;
@@ -461,7 +472,8 @@ document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.ta
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
 window.handleBack=()=>{if(modal.open){closeModal();return true}if(detail){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
-setInterval(()=>{if(tab==='messages'&&detail&&!modal.open)refreshThread(false)},8000);
+setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.smsChanged()});
 const FamilyAgent=createFamilyAgent();
 FamilyAgent.setup();
 render();

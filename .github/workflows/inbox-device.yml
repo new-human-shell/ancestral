@@ -1,0 +1,36 @@
+name: Ancestral inbox on Android
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  phone-inboxes:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[inbox-device]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check the inbox contract
+        run: node --test messaging/worker.test.mjs
+      - name: Prepare Android tools and hardware acceleration
+        run: |
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          disable-animations: true
+          emulator-boot-timeout: 500
+          script: bash tests/mail-device.sh

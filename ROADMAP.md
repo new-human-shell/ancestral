@@ -28,4 +28,4 @@ GitHub references and harvest-goal settings are real local data. All other conne
 - Provide a workshop of shared resources: GitHub repositories/code, Cloudflare deployments, project files, apps, payment providers such as Stripe, and other collaboration tools. Start with links rather than holding secrets. Later use explicitly authorized scoped connections and respect each service's account/access controls, never store or transmit API credentials in notes.
 - When an integration eventually exists, transform verified settled revenue events into milestone progress and account for refunds, duplicates, currency, and test mode. Use per-venture attribution, not unrelated personal revenue.
 
-No server, login, invite delivery, connected third-party accounts, or transaction polling is implemented in this version. The release is deliberately useful to Jason on one Android phone first.
+The phone-number messaging service is live in this version. Shared profiles, project invitations, third-party workshop accounts and transaction polling are still planned.

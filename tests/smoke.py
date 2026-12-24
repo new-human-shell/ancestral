@@ -17,6 +17,10 @@ with sync_playwright() as p:
     page.locator('[name=relation]').select_option('Aunt');page.locator('[name=phone]').fill('+15550101010')
     page.locator('[name=likes]').fill('gardening, old photos');page.locator('[name=knows]').fill('local history')
     page.locator('[name=skills]').fill('photography, writing')
+    assert not page.locator('.appearance-disclosure').evaluate('el=>el.open')
+    gap=page.evaluate("document.querySelector('[name=likes]').closest('label').getBoundingClientRect().top-document.querySelector('[data-act=pick-contact]').getBoundingClientRect().bottom")
+    assert gap >= 16, gap
+    page.locator('.appearance-disclosure summary').click()
     page.locator('[data-avatar-section=presets]').click()
     page.locator('[data-avatar-preset="6"]').click()
     page.locator('[data-avatar-section=face]').click()
@@ -48,7 +52,7 @@ with sync_playwright() as p:
     assert 'local history' in page.locator('main').inner_text()
     assert page.locator('.heart-panel .heart-count').inner_text()=='3/8'
     page.locator('[data-act=invite-person]').click()
-    assert 'Not implemented yet' in page.locator('#editor').inner_text()
+    assert 'https://thedynamiclinker.com/yhwh/android/mobile/' in page.locator('[name=invite]').input_value()
     page.locator('#editor button[type=submit]').click()
     page.locator('[data-act=add-private-note]').first.click()
     page.locator('[name=kind]').select_option('Idea to explore')
@@ -108,6 +112,18 @@ with sync_playwright() as p:
     assert page.locator('.click-card').filter(has_text='Spouse').count()==2
     page.reload()
     page.locator('nav [data-tab=family]').click()
+    member=page.locator('.family-card').filter(has_text='Aunt Caroline')
+    toggle=member.locator('.family-disclosure')
+    assert toggle.get_attribute('aria-expanded')=='false'
+    assert not member.locator('.family-tags').is_visible()
+    toggle.click()
+    assert member.locator('.family-tags').is_visible() and 'gardening' in member.inner_text()
+    assert page.locator('main h1').inner_text()=='Family'
+    toggle.click()
+    assert not member.locator('.family-tags').is_visible()
+    page.locator('#profile').click()
+    assert page.locator('[data-act=edit-person]').is_visible() and not page.locator('#modal').is_visible()
+    page.locator('[data-act=all-family]').click()
     page.locator('[data-act=open-person]').filter(has_text='Aunt Caroline').click()
     assert 'Turn family photographs' in page.locator('.notebook-entry').inner_text()
     assert page.locator('.heart-panel .heart-count').inner_text()=='5/8'

@@ -1,0 +1,402 @@
+'use strict';
+
+// Only the native bridge holds the installation credential and talks to the relay.
+const Inbox = (() => {
+  const footer = 'This message was sent from the Ancestral app, which is a real actual app made by Jason Wilkes just by whispering into his phone while driving back home from the farm on Dec. 23rd 2026, while Mei and Luna were asleep in the back seat.';
+  const calls = new Map();
+  const sending = new Set();
+  const readRequests = new Map();
+  let myPhone = '', statusLoaded = false, statusError = '';
+  let activeThread = null, received = [], inboxBefore = null, inboxPages = 0;
+  let lastGrants = '';
+
+  function canonical(value) {
+    const raw = String(value || '').trim().replace(/[().\s-]/g, '');
+    if (/^\+[1-9]\d{6,14}$/.test(raw)) return raw;
+    if (/^1\d{10}$/.test(raw)) return '+' + raw;
+    if (/^\d{10}$/.test(raw)) return '+1' + raw;
+    return '';
+  }
+
+  function request(action, payload = {}) {
+    return new Promise((resolve, reject) => {
+      if (!native?.mailRequest) return reject(Error('Install the Android update to use your Ancestral inbox.'));
+      const id = uid();
+      const timeout = setTimeout(() => {
+        calls.delete(id);
+        reject(Error('The inbox took too long to reply. Try again.'));
+      }, 45000);
+      calls.set(id, {resolve, reject, timeout});
+      try {
+        native.mailRequest(id, action, JSON.stringify(payload));
+      } catch (e) {
+        clearTimeout(timeout);
+        calls.delete(id);
+        reject(e);
+      }
+    });
+  }
+
+  window.mailResult = (id, ok, result) => {
+    const call = calls.get(id);
+    if (!call) return;
+    calls.delete(id);
+    clearTimeout(call.timeout);
+    if (ok) call.resolve(result);
+    else call.reject(Error(typeof result === 'string' ? result : result?.error || 'Could not reach the inbox.'));
+  };
+
+  function readOnce(key, action, payload) {
+    if (!readRequests.has(key)) {
+      readRequests.set(key, request(action, payload).finally(() => readRequests.delete(key)));
+    }
+    return readRequests.get(key);
+  }
+
+  function grants() {
+    try { return JSON.parse(native.smsAccess()); } catch { return {read:false, send:false}; }
+  }
+
+  function setup() {
+    const setupForm = input('phone','Your mobile number',state.profile.phone,'+1 …','tel',true,80)
+      + '<p class="muted">Choose your own number carefully. This family prototype lets the first device claim it without an SMS code.</p>'
+      + '<details class="mail-options"><summary>Restore an existing inbox</summary>'
+      + input('recovery','Inbox recovery key','','Enter your saved key','password',false,128) + '</details>'
+      + '<p id="mail-claim-error" class="mail-error" role="status"></p>' + foot('Open my inbox');
+    showModal('Set up your inbox','mail-claim',setupForm,async values => {
+      const form = $('#editor'), submit = form.querySelector('button[type=submit]');
+      if (submit.disabled) return;
+      const phone = canonical(values.get('phone'));
+      const error = form.querySelector('#mail-claim-error');
+      if (!phone) { error.textContent = 'Enter your mobile number, including the country code outside the US or Canada.'; return; }
+      submit.disabled = true;
+      submit.textContent = 'Opening…';
+      error.textContent = '';
+      try {
+        const recoveryKey = String(values.get('recovery') || '').trim();
+        const result = await request('claim', recoveryKey ? {phone,recoveryKey} : {phone});
+        myPhone = result.phone;
+        statusLoaded = true;
+        statusError = '';
+        if (form.isConnected) closeModal();
+        if (tab === 'messages') render();
+        toast('Inbox opened for ' + myPhone);
+      } catch (e) {
+        error.textContent = e.message;
+        submit.disabled = false;
+        submit.textContent = 'Open my inbox';
+      }
+    });
+  }
+
+  async function showRecovery() {
+    try {
+      const result = await request('recovery');
+      if (tab !== 'messages' || modal.open) return;
+      showModal('Inbox recovery key','mail-key',
+        '<p>Save this key to reopen the inbox for ' + esc(myPhone) + ' after reinstalling. Anyone with it can read your messages.</p>'
+        + '<p id="mail-key"><code>' + esc(result.recoveryKey) + '</code></p>'
+        + '<div class="form-foot"><button class="btn green" type="submit">Done</button></div>',closeModal);
+    } catch (e) { toast(e.message); }
+  }
+
+  function editFooter() {
+    showModal('SMS footnote','sms-footer',
+      '<label class="mail-footer"><input type="checkbox" name="enabled" ' + (state.settings.smsFooterEnabled === false ? '' : 'checked')
+      + '> Add footnote to carrier texts</label><label class="field"><span>Footnote text</span><textarea name="footer" maxlength="1200">'
+      + esc(state.settings.smsFooter ?? footer) + '</textarea></label>' + foot(), values => {
+        state.settings.smsFooterEnabled = values.has('enabled');
+        state.settings.smsFooter = String(values.get('footer') || '').trim();
+        save(); closeModal(); render(); toast('SMS footnote saved');
+      });
+  }
+
+  function inboxHeader() {
+    if (!statusLoaded && !statusError) return '<p>Opening your inbox…</p>';
+    if (statusError) return '<p class="mail-error">' + esc(statusError) + '</p>' + textBtn('Try again','mail-refresh');
+    if (myPhone) return '<h3>Your inbox</h3><p>' + esc(myPhone) + '</p>' + textBtn('Show recovery key','mail-key');
+    return '<h3>Your inbox</h3><p class="muted details">Use your mobile number to send messages and collect any that are already waiting for you.</p>'
+      + '<div class="actions">' + btn('Set up my number','mail-setup','','green') + '</div>';
+  }
+
+  function readId(peer) {
+    try { return Number(localStorage.getItem('ancestral.mail.read.' + myPhone + '.' + peer)) || 0; } catch { return 0; }
+  }
+
+  function members() {
+    if (!state.members.length) return empty('message','Add someone to write to','Choose who belongs in your conversations.',btn('+ Add family member','add-person','','green'));
+    const incoming = new Map(received.map(item => [item.peer, item]));
+    return state.members.map(p => {
+      const peer = canonical(p.phone), request = incoming.get(peer);
+      const unread = request && request.lastId > readId(peer);
+      return '<button class="panel click-card contact-row" data-act="open-chat" data-id="' + escAttr(p.id) + '">' + avatar(p)
+        + '<div><h3>' + esc(p.name) + '</h3><p class="muted">' + esc(p.phone || 'Add phone number') + '</p>'
+        + (unread ? '<small>New message</small>' : '') + '</div><span>›</span></button>';
+    }).join('');
+  }
+
+  function requests() {
+    const known = new Set(state.members.map(p => canonical(p.phone)));
+    const waiting = received.filter(item => !known.has(item.peer));
+    const list = waiting.map(item => '<div class="settings-line"><span>' + esc(item.peer) + '</span>'
+      + btn('Add &amp; read','mail-add',item.peer,'small') + '</div>').join('');
+    const older = inboxBefore ? textBtn('Load more senders','mail-inbox-older') : '';
+    return list || older ? '<section class="panel mail-requests"><h3>Message requests</h3>'
+      + (list ? '<p class="muted details">Add a sender to open their conversation.</p>' : '') + list + older + '</section>' : '';
+  }
+
+  function listPage() {
+    return pageHead('Messages','',textBtn('SMS footnote','sms-footer')) + '<div id="mail-account" class="panel">' + inboxHeader()
+      + '</div><div id="mail-requests">' + requests() + '</div><p id="mail-list-error" class="mail-error" role="status"></p>'
+      + '<div id="mail-members">' + members() + '</div>';
+  }
+
+  function threadState(peer) {
+    if (activeThread?.peer !== peer) {
+      activeThread = {peer, rows:new Map(), before:null, pages:0, registered:null, error:''};
+    }
+    return activeThread;
+  }
+
+  function cloudStatus(thread) {
+    if (statusError) return esc(statusError);
+    if (!myPhone) return statusLoaded ? 'Set up your number to send and receive in-app messages.' : 'Opening your inbox…';
+    if (!thread.peer) return 'Enter a mobile number with its country code in this person’s profile.';
+    if (thread.error) return esc(thread.error) + ' ' + textBtn('Retry','mail-refresh');
+    if (thread.registered === false) return 'This number hasn’t joined yet. Messages will wait here until they open their inbox.';
+    if (thread.registered === true) return 'This number has an Ancestral inbox.';
+    return 'Checking this number’s inbox…';
+  }
+
+  function cloudLog(thread) {
+    const items = [...thread.rows.values()].sort((a,b) => a.id - b.id);
+    if (!items.length) return myPhone && thread.pages ? '<p class="muted">No Ancestral messages yet.</p>' : '';
+    return (thread.before ? textBtn('Earlier messages','mail-older') : '') + items.map(m => bubble(m.body,m.from===myPhone,m.at,'Ancestral')).join('');
+  }
+
+  function bubble(body, outgoing, timestamp, label) {
+    return '<div class="bubble' + (outgoing ? ' out' : '') + '">' + esc(body) + '<small>'
+      + esc(new Date(timestamp).toLocaleString()) + ' · ' + esc(label) + '</small></div>';
+  }
+
+  function smsOptions(access, id) {
+    const read = access.read ? '' : btn('Allow SMS history','request-sms','read','small');
+    const send = access.send ? '' : btn('Allow sending here','request-sms','send','small');
+    return '<details class="mail-options"><summary>SMS options</summary><div class="actions">'
+      + read + send + btn('Open SMS app','open-sms',id,'small') + '</div>'
+      + textBtn('Edit SMS footnote','sms-footer') + '</details>';
+  }
+
+  function threadPage(p) {
+    const sms = view.channel === 'sms', peer = canonical(p.phone), thread = threadState(peer);
+    const access = grants();
+    lastGrants = JSON.stringify(access);
+    const heading = btn('‹ Messages','all-messages','','small plain back') + '<div class="chat-head">' + avatar(p) + '<div><h2>' + esc(p.name)
+      + '</h2><p class="muted">' + esc(p.phone || 'No phone number yet') + '</p></div>' + btn('Edit','edit-person',p.id,'small') + '</div>';
+    if (!p.phone) return heading + empty('message','Add a phone number','Choose a contact or enter their phone number.',btn('Edit profile','edit-person',p.id,'green'));
+    const channels = '<div class="mail-channels" role="group" aria-label="Message service">'
+      + ['app','sms'].map(channel => {
+        const chosen = sms === (channel === 'sms');
+        return '<button type="button" class="btn small' + (chosen ? ' green' : '') + '" data-act="mail-channel" data-id="' + channel
+          + '" aria-pressed="' + chosen + '">' + (channel === 'app' ? 'Ancestral' : 'Carrier SMS') + '</button>';
+      }).join('') + '</div>';
+    const status = sms ? (access.read ? 'Carrier SMS history on this phone.' : 'Choose SMS options to allow carrier text history on this phone.') : cloudStatus(thread);
+    const footerText = state.settings.smsFooterEnabled === false ? '' : state.settings.smsFooter ?? footer;
+    const options = sms ? smsOptions(access,p.id) : '';
+    const composeLabel = sms ? access.send ? 'Send SMS' : 'Continue to SMS app' : !myPhone && statusLoaded ? 'Set up my number' : 'Send in Ancestral';
+    return heading + channels + '<p class="mail-status" id="mail-status">' + status + '</p>' + options
+      + '<div class="chat-log" id="chat-log">' + (sms ? '' : cloudLog(thread)) + '</div><div class="sms-compose">'
+      + '<label class="field"><span>Write a message</span><textarea id="sms-body" maxlength="' + (sms ? 6000 : 4096)
+      + '" placeholder="What shall we build together?">' + esc(state.drafts[p.id] || '') + '</textarea></label>'
+      + (sms && footerText ? '<details class="mail-options"><summary>SMS footnote included</summary><p>' + esc(footerText) + '</p></details>' : '')
+      + '<div class="actions"><button type="button" class="btn green" data-act="send-message" data-id="' + escAttr(p.id) + '"'
+      + (!sms && sending.has(peer) ? ' disabled' : '') + '>' + (sending.has(peer) && !sms ? 'Sending…' : composeLabel) + '</button></div></div>';
+  }
+
+  function page() {
+    const p = detail ? getPerson(detail) : null;
+    if (p && p.id !== 'self') return threadPage(p);
+    detail = null;
+    return listPage();
+  }
+
+  function refreshSms(scroll) {
+    const log = $('#chat-log'), p = getPerson(detail), access = grants();
+    if (!p?.phone || !log || !access.read) return;
+    try {
+      const rows = JSON.parse(native.thread(p.phone));
+      if (!Array.isArray(rows)) throw Error();
+      log.innerHTML = rows.length ? rows.reverse().map(m => bubble(m.body,m.type!==1,m.time,
+        m.type===5 ? 'SMS · Failed' : m.type===4 || m.type===6 ? 'SMS · Pending' : 'SMS')).join('')
+        : '<p class="muted">No SMS records found for this number.</p>';
+      if (scroll) main.scrollTop = main.scrollHeight;
+    } catch {
+      log.innerHTML = '<p>Android could not load this conversation.</p>' + btn('SMS settings','sms-settings','','small');
+    }
+  }
+
+  async function refresh(older=false, scroll=false) {
+    if (tab !== 'messages') return;
+    if (detail && view.channel === 'sms') { refreshSms(scroll); return; }
+    if (!statusLoaded) {
+      try {
+        const result = await readOnce('status','status',{});
+        myPhone = result.phone || '';
+        statusLoaded = true; statusError = '';
+        if (tab === 'messages' && view.channel !== 'sms') render();
+      } catch (e) {
+        statusError = e.message;
+        if (tab === 'messages' && !detail && $('#mail-account')) $('#mail-account').innerHTML = inboxHeader();
+        if (tab === 'messages' && detail && view.channel !== 'sms' && $('#mail-status')) $('#mail-status').textContent = statusError;
+      }
+      return;
+    }
+    if (!myPhone) return;
+    if (!detail) { await refreshList(older); return; }
+    const p = getPerson(detail), peer = canonical(p?.phone);
+    if (!peer) return;
+    const thread = threadState(peer), log = $('#chat-log');
+    const before = older ? thread.before : null;
+    if (older && !before) return;
+    try {
+      const result = await readOnce('thread/' + peer + '/' + before,'thread',before ? {peer,before} : {peer});
+      if (!log || !log.isConnected || activeThread !== thread) return;
+      for (const m of result.messages) thread.rows.set(m.id,m);
+      if (older || !thread.pages) thread.before = result.nextBefore;
+      thread.pages++;
+      thread.registered = result.registered;
+      thread.error = '';
+      const seen = result.messages.filter(m => m.from === peer).at(-1)?.id || 0;
+      if (seen > readId(peer)) { try { localStorage.setItem('ancestral.mail.read.' + myPhone + '.' + peer, String(seen)); } catch {} }
+      const distance = main.scrollHeight - main.scrollTop - main.clientHeight;
+      const height = main.scrollHeight;
+      const sameLog = log.innerHTML === cloudLog(thread);
+      if (!sameLog) log.innerHTML = cloudLog(thread);
+      if (older && !sameLog) main.scrollTop += main.scrollHeight - height;
+      else if (scroll || (!older && (thread.pages===1 || distance < 50))) main.scrollTop = main.scrollHeight;
+    } catch (e) {
+      if (!log?.isConnected) return;
+      thread.error = e.message;
+    }
+    if (log?.isConnected && $('#mail-status')) $('#mail-status').innerHTML = cloudStatus(thread);
+  }
+
+  async function refreshList(older) {
+    const container = $('#mail-requests'), before = older ? inboxBefore : null;
+    if (!container || (older && !before)) return;
+    try {
+      const result = await readOnce('inbox/' + before,'inbox',before ? {before} : {});
+      if (!container.isConnected) return;
+      const peers = new Map(received.map(t => [t.peer,t]));
+      for (const item of result.threads) {
+        if (!peers.has(item.peer) || item.lastId >= peers.get(item.peer).lastId) peers.set(item.peer,item);
+      }
+      received = Array.from(peers.values()).sort((a,b) => b.lastId-a.lastId);
+      if (older || inboxPages <= 1) inboxBefore = result.nextBefore;
+      inboxPages = older ? inboxPages + 1 : Math.max(inboxPages,1);
+      container.innerHTML = requests();
+      $('#mail-members').innerHTML = members();
+      $('#mail-list-error').textContent = '';
+    } catch (e) {
+      if (container.isConnected) $('#mail-list-error').innerHTML = esc(e.message) + ' ' + textBtn('Retry','mail-refresh');
+    }
+  }
+
+  function smsText(body) {
+    const suffix = state.settings.smsFooterEnabled === false ? '' : (state.settings.smsFooter ?? footer).trim();
+    return body && suffix ? body + '\n\n' + suffix : body;
+  }
+
+  function openSms(id, body) {
+    const p = getPerson(id);
+    if (!p?.phone) return toast('Add a phone number first');
+    if (native) native.openSms(p.phone, smsText(body));
+    else toast('SMS is available in the Android app.');
+  }
+
+  function sendSms(p, body) {
+    const composed = smsText(body);
+    if (composed.length > 6000) return toast('Shorten this SMS or its footnote to fit 6,000 characters.');
+    if (!native || !grants().send) return openSms(p.id,body);
+    confirmBox('Send SMS?','Send this carrier text to ' + p.name + ' (' + p.phone + ')? Carrier charges may apply.',() => {
+      const result = native.sendSms(p.phone,composed);
+      if (result !== 'Submitted to Android') return toast(result);
+      delete state.drafts[p.id]; save(); render();
+      toast('Submitted to Android. Delivery not confirmed.');
+      setTimeout(() => { if (detail === p.id && view.channel === 'sms') refresh(false,true); },1200);
+    },'Send SMS');
+  }
+
+  async function send(p) {
+    if (!p?.phone) return;
+    if (view.channel !== 'sms' && !myPhone) {
+      if (!statusLoaded) return toast(statusError || 'Opening your inbox…');
+      return setup();
+    }
+    const body = ($('#sms-body')?.value || '').trim();
+    if (!body) return toast('Write a message first');
+    if (view.channel === 'sms') return sendSms(p,body);
+    const peer = canonical(p.phone);
+    if (!peer) return toast('Edit the contact and include their country code.');
+    if (body.length > 4096) return toast('Ancestral messages can have up to 4,096 characters.');
+    if (sending.has(peer)) return;
+    const tracking = 'ancestral.mail.send.' + myPhone + '.' + peer;
+    const button = document.querySelector('[data-act="send-message"]');
+    sending.add(peer);
+    if (button) { button.disabled = true; button.textContent = 'Sending…'; }
+    try {
+      // A lost reply, app restart or retry must not deliver the same draft twice.
+      const pending = JSON.parse(localStorage.getItem(tracking) || 'null');
+      const clientId = pending?.body === body ? pending.clientId : uid();
+      localStorage.setItem(tracking,JSON.stringify({clientId,body}));
+      const result = await request('send',{peer,body,clientId});
+      if (state.drafts[p.id]?.trim() === body) {
+        delete state.drafts[p.id];
+        save();
+        if (detail === p.id && $('#sms-body')?.value.trim() === body) $('#sms-body').value = '';
+      }
+      localStorage.removeItem(tracking);
+      if (activeThread?.peer === peer) {
+        activeThread.rows.set(result.message.id,result.message);
+        activeThread.registered = result.registered;
+      }
+      if (tab === 'messages' && detail === p.id && view.channel !== 'sms') {
+        render();
+      }
+      toast(result.registered ? 'Sent in Ancestral.' : 'Saved for when they join Ancestral.');
+    } catch (e) {
+      toast(e.message);
+      if (button?.isConnected && $('#mail-status')) $('#mail-status').textContent = 'Your draft is here. ' + e.message;
+    } finally {
+      sending.delete(peer);
+      if (tab === 'messages' && detail === p.id && view.channel !== 'sms') {
+        const current = document.querySelector('[data-act="send-message"]');
+        if (current) { current.disabled = false; current.textContent = 'Send in Ancestral'; }
+      }
+    }
+  }
+
+  function action(act, id) {
+    switch (act) {
+      case 'mail-channel':
+        view.channel = id === 'sms' ? 'sms' : 'app'; render(); break;
+      case 'mail-setup': setup(); break;
+      case 'mail-key': showRecovery(); break;
+      case 'mail-older': case 'mail-inbox-older': refresh(true); break;
+      case 'mail-refresh': refresh(); break;
+      case 'mail-add': personEditor('',id); break;
+      case 'sms-footer': editFooter(); break;
+      case 'request-sms': native ? native.requestSms(id) : toast('SMS is available on Android'); break;
+      case 'sms-settings': native?.smsSettings(); break;
+      case 'open-sms': openSms(id,$('#sms-body')?.value.trim() || ''); break;
+      case 'send-message': send(getPerson(id)); break;
+    }
+  }
+
+  window.smsChanged = () => {
+    if (tab !== 'messages' || modal.open || document.hidden) return;
+    if (view.channel === 'sms' && lastGrants !== JSON.stringify(grants())) render();
+    else refresh();
+  };
+  return {page,refresh,action,openSms};
+})();

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Run only on a fresh, disposable Android emulator. The test APK is never published.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+app=org.rootenterprise.ancestral
+export ANDROID_SERIAL="${ANDROID_SERIAL:-$(adb -e get-serialno)}"
+[[ $ANDROID_SERIAL =~ ^emulator-[0-9]+$ ]] && [[ "$(adb shell getprop ro.boot.qemu | tr -d '\r')" == 1 || "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || {
+    echo 'A disposable Android SDK emulator is required.' >&2
+    exit 2
+}
+if adb shell pm path "$app" | grep -q '^package:'; then
+    echo 'The disposable emulator already contains Ancestral.' >&2
+    exit 2
+fi
+
+temp=$(mktemp -d)
+cleanup() {
+    adb uninstall "$app" >/dev/null 2>&1 || true
+    rm -rf -- "$temp"
+}
+trap cleanup EXIT
+mkdir -p "$temp/tools"
+cp -R app "$temp/app"
+cp tools/build.sh "$temp/tools/"
+cd "$temp"
+python3 - <<'PY'
+from pathlib import Path
+activity = Path("app/src/main/java/org/rootenterprise/ancestral/MainActivity.java")
+source = activity.read_text()
+anchor = "web = new WebView(this);"
+assert source.count(anchor) == 1
+activity.write_text(source.replace(anchor, "WebView.setWebContentsDebuggingEnabled(true);\n        " + anchor))
+PY
+unset ANCESTRAL_KEYSTORE ANCESTRAL_KEY_ALIAS
+export ANCESTRAL_KEY_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+bash tools/build.sh >/dev/null
+adb install build/Ancestral.apk >/dev/null
+timeout 6m node "$root/tests/mail-device.mjs"

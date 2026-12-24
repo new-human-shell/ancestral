@@ -30,6 +30,7 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private WebView web;
     private org.yhwh.runtime.NativeCapabilities capabilities;
+    private MailboxClient mailbox;
     private FolderStream folders;
     private ChatAssistant assistant;
     private SnippetFiles snippets;
@@ -60,6 +61,14 @@ public final class MainActivity extends Activity {
         web.getSettings().setGeolocationEnabled(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebViewClient(new LocalAssets(getAssets()));
+        mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
+                (id, ok, value) -> runOnUiThread(() -> {
+                    if (web != null && !isDestroyed() && LocalAssets.HOME.equals(web.getUrl())) {
+                        String json = JSONObject.quote(value).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+                        web.evaluateJavascript("window.mailResult && window.mailResult(" + JSONObject.quote(id)
+                                + "," + ok + ",JSON.parse(" + json + "))", null);
+                    }
+                }));
         web.addJavascriptInterface(new LocalStore(), "AncestralNative");
         assistant = ChatAssistant.attach(this, web);
         web.addJavascriptInterface(assistant, "Plan");
@@ -74,6 +83,9 @@ public final class MainActivity extends Activity {
     }
 
     private final class LocalStore {
+        @JavascriptInterface public void mailRequest(String id, String action, String json) {
+            mailbox.request(id, action, json);
+        }
         @JavascriptInterface public String smsAccess() {
             JSONObject result = new JSONObject();
             try {
@@ -353,6 +365,7 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy() {
+        if(mailbox!=null)mailbox.close();
         if(capabilities!=null)capabilities.close();
         if(assistant!=null) assistant.detach(this);
         if(web!=null){

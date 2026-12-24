@@ -97,7 +97,8 @@ function createFamilyAgent(){
   tasks:{label:'Show tasks (all = all open, free = unassigned)',args:{view:Object.keys(tasksByView)},run:({view})=>showTasks(view)},
   editAppearance:{label:'Open the current family member’s avatar editor',run:()=>selected('family',id=>{
    personEditor(id);
-   $('#avatar-maker')?.scrollIntoView({block:'start'});
+   const editor=$('.appearance-disclosure');
+   if(editor){editor.open=true;editor.scrollIntoView({block:'start'})}
   })},
   addPerson:{label:'Open Add family member form',run:()=>personEditor()},
   addIdea:{label:'Open Plant an idea form, including current person if on a profile',run:()=>projectEditor('',tab==='family'&&detail?detail:'')},
