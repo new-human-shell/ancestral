@@ -4,7 +4,7 @@ import os
 import re
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright
 
 ASSETS = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 ME, ROWAN, ELLIS = "+10005550001", "+10005550002", "+10005550003"
@@ -200,13 +200,36 @@ def test_controller(page):
     right, upper = point(1, "#farm-right"), point(1, "#farm-up")
     neutral = dict(right, x=upper["x"])
     outside = dict(right, y=right["y"]-170)
+    page.evaluate("""() => {
+        window.padEvents = [];
+        for (const name of ['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture']) {
+            document.addEventListener(name,e=>window.padEvents.push({
+                type:name,id:e.pointerId,x:e.clientX,y:e.clientY,target:e.target.id||e.target.className
+            }),true);
+        }
+    }""")
     session.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[right]})
     expect(page.locator("#farm-right")).to_have_class(re.compile(r"\bpressed\b"))
+    # WebKit and Chromium may report the touched arrow giving up its implicit capture
+    # as the D-pad takes explicit capture. That descendant notification bubbles to the pad.
+    page.evaluate("""() => document.querySelector('#farm-right .farm-arrow').dispatchEvent(
+        new PointerEvent('lostpointercapture',{bubbles:true,pointerId:padEvents[0].id}))""")
+    expect(page.locator("#farm-right")).to_have_class(re.compile(r"\bpressed\b"))
     for contact, active in [(neutral, None), (upper, "farm-up"), (outside, None), (right, None)]:
+        previous = page.evaluate("padEvents.length")
         session.send("Input.dispatchTouchEvent", {"type":"touchMove","touchPoints":[contact]})
-        page.clock.run_for(40)
-        assert page.locator(".farm-direction.pressed").evaluate_all("els => els.map(e => e.id)") == ([active] if active else [])
+        try:
+            page.wait_for_function("""([offset,point,active]) => {
+                const delivered=padEvents.slice(offset).some(e=>e.type==='pointermove'
+                    && Math.abs(e.x-point.x)<2 && Math.abs(e.y-point.y)<2);
+                return delivered && (document.querySelector('.farm-direction.pressed')?.id||null)===active;
+            }""", arg=[previous,contact,active], polling=16, timeout=3000)
+        except PlaywrightTimeout as error:
+            info = page.evaluate("({events:padEvents,pressed:document.querySelector('.farm-direction.pressed')?.id})")
+            raise AssertionError(("D-pad roll",contact,active,info)) from error
     session.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+    page.reload()
+    expect(page.locator("#farm-action")).to_have_accessible_name("Enter · Our house")
 
     up, action = point(2, "#farm-up"), point(3, "#farm-action")
     for event, points in [("touchStart",[up]), ("touchStart",[up,action]), ("touchEnd",[up]), ("touchEnd",[])]:
@@ -222,12 +245,13 @@ def run():
         page, packets = connect(browser)
         faults = []
         page.on("pageerror", lambda error: faults.append(str(error)))
-        page.clock.install()
+        print("Farm test browser",browser.version,flush=True)
         page.goto((ASSETS / "index.html").as_uri())
         expect(page.locator("#farm-settings")).to_be_visible()
         assert scene(page)["scene"] == "outside"
         assert set(door["id"] for door in scene(page)["doors"]) == {"home", "kin:ellis"}
         test_controller(page)
+        page.clock.install()
         test_family_settings(page)
         test_movement_and_messages(page)
         assert "thread" in packets and not faults, faults

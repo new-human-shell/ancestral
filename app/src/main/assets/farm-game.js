@@ -45,9 +45,11 @@ window.FarmGame=(()=>{
       e.preventDefault();padPointer=e.pointerId;pad.setPointerCapture(padPointer);steer(e);
     });
     pad.addEventListener('pointermove',steer);
-    for(const event of ['pointerup','pointercancel','lostpointercapture']){
+    for(const event of ['pointerup','pointercancel']){
       pad.addEventListener(event,e=>{if(e.pointerId===padPointer)releasePad();});
     }
+    // Losing the touched child's implicit capture does not end capture on its parent.
+    pad.addEventListener('lostpointercapture',e=>{if(e.target===pad&&e.pointerId===padPointer)releasePad();});
     const faces=element('div','farm-faces'),system=element('div','farm-system');
     faces.setAttribute('role','group');faces.setAttribute('aria-label','Actions');
     const action=controllerButton('action','A','Interact','farm-face face-a',useA);

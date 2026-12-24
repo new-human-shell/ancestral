@@ -2,7 +2,7 @@ name: Ancestral iOS
 on:
   push:
     branches: [main]
-    paths: ['ios/**', 'ios-web/**', 'app/src/main/assets/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', 'ios-web/**', 'tests/farm.py', 'app/src/main/assets/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
   contents: read
