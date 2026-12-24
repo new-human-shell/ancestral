@@ -45,6 +45,7 @@ const server=http.createServer((req,res)=>{
     const css='[data-workshop="home"] .ws-card';
     await a.click(open);
     await a.screenshot({path:'build/workshop.png'});
+    await a.click('#ws-account-box:not([open]) > summary');
     await a.click('#ws-login');await a.fill('#ws-ask','Add a counter');await a.click('#ws-send');
     await a.waitForSelector('#ws-install');assert.equal(await a.locator(css).count(),0);
     await a.click('#ws-install');await a.click(css+' .ws-step button:last-child');

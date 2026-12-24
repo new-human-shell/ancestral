@@ -40,6 +40,8 @@ const assets=path.resolve(__dirname,'..','app/src/main/assets');
     await p.click('#agent-connect');
     await p.fill('#ws-ask','Build a counter');
     await p.click('#ws-send');
+    await p.waitForSelector('#ws-credits[open]',{state:'attached'});
+    await p.click('#ws-account-box:not([open]) > summary');
     await p.waitForSelector('#ws-credits[open] #ws-retry');
     assert.match(await p.innerText('#ws-credits'),/100%/);
     assert.equal(await p.inputValue('#ws-ask'),'Build a counter');

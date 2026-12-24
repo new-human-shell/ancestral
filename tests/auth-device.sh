@@ -88,6 +88,7 @@ cat > app/src/main/assets/fixture.js <<'JS'
     (await find('#agent-connect')).click();
     await find('#ws-dialog');
     stage='sign-in';
+    if(!$('#ws-account-box').open)(await find('#ws-account-name')).click();
     (await find('#ws-login')).click();
     stage='models';
     await until(()=>catalog && !document.hidden);
