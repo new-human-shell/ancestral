@@ -22,8 +22,6 @@ Token counts alone cannot establish which balance paid for the request. Look for
 
 Type or dictate “Add a person named Susie to my family.” Tap **Preview first**, review the profile, then tap **Add Susie to Family**. The new person opens in Family. Open Agent and tap **Undo last family edit** to restore your previous records, even after restarting Ancestral. The next edit replaces this undo point. A manual save that changes family data clears it.
 
-You can try the same save without a model by tapping **Add someone**. A simple “Add Susie to my family” request also offers **Preview on this device**. This shortcut identifies a single name locally. Local previews have their own label.
-
 Try “Add Susie, start an idea called Orchard with me and Susie, and assign her the task Order seeds.” You can review up to 32 operations at once. The app resolves names on the device in the specified order. Missing, duplicate or ambiguous names stop the whole plan. Use the exact names stored on the phone. Unsupported actions include deleting records, inviting people and sending messages.
 
 The following JSON also works under **Edit JSON** and **Preview JSON**.
@@ -40,7 +38,7 @@ The following JSON also works under **Edit JSON** and **Preview JSON**.
 
 In **Family**, open a profile and choose **Edit profile**. Under **Face**, enter a **Visual age** or use **Younger** and **Older** to adjust the character by five years. **Reset to automatic** follows the recorded age or birthday again. These changes only affect the drawing.
 
-Try “Make Rae look slightly younger without changing her birthday.” **Preview on this device** also understands “Make Rae look 42”, “Make Rae look 3 years older”, and “Reset Rae’s visual age”. Review the change before saving. Undo restores the previous appearance.
+Try “Make Rae look slightly younger without changing her birthday.” The connected model can propose an absolute visual age, a relative adjustment or a reset. Review the change before saving. Undo restores the previous appearance.
 
 For a precise edit, use the name stored in your family with **Edit JSON**.
 
@@ -58,7 +56,7 @@ An older backup starts everyone at zero. New backups preserve the starting point
 
 ### Build a reusable tool
 
-Ask “Make a reusable form for adding family members and show a list of six people” or choose **Quick add** under **Try offline**. A records block renders local people, birthdays, ideas or tasks. A mutation button can use values from the tool’s input fields to propose real changes. Each edit requires a separate preview and tap. Installing, importing and reopening a tool never runs an edit.
+Ask “Make a reusable form for adding family members and show a list of six people”. A records block renders local people, birthdays, ideas or tasks. A mutation button can use values from the tool’s input fields to propose real changes. Each edit requires a separate preview and tap. Installing, importing and reopening a tool never runs an edit.
 
 Either ChatGPT button sends your request, a description of the app’s capabilities and the definition or proposal being revised. Any details you type into a request or definition are included. Your family database, SMS history and saved input values stay local. To move records to another device, use the family backup as well as the snippets export.
 

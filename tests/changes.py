@@ -27,8 +27,8 @@ with sync_playwright() as pw:
   p.click('#agent-connect')
   ask(request,{'changes':[{'op':'addPerson','name':'Susie'}]})
   rules=p.evaluate('calls.at(-1).instructions')
-  assert 'addPerson' in rules and 'NEVER use a card' in rules and len(rules)<32000
-  assert p.is_visible('#ws-local') and p.text_content('#ws-install')=='Add Susie to Family'
+  assert 'addPerson' in rules and 'changes' in rules and len(rules)<32000
+  assert not p.locator('#ws-local').count() and p.text_content('#ws-install')=='Add Susie to Family'
   assert 'ChatGPT' in p.text_content('#ws-preview') and not data()
   p.screenshot(path='build/preview-susie.png')
   p.click('#ws-install')
@@ -43,9 +43,9 @@ with sync_playwright() as pw:
   assert not data()
   p.reload()
   p.click('#agent-connect')
-  ask(request,{'title':'Wrong card','place':'home','blocks':[{'type':'text','text':'Fill out a form'}]})
-  assert 'Local preview' in p.text_content('#ws-preview')
-  p.click('#ws-local')
+  ask(request,{'explanation':'The model supplied no edit.'})
+  assert not p.is_visible('#ws-install') and not data()
+  ask(request,{'changes':[{'op':'addPerson','name':'Susie'}]})
   p.click('#ws-install')
   assert len(data()['members'])==1
   p.click('#agent-connect')
@@ -65,7 +65,8 @@ with sync_playwright() as pw:
   p.click('#ws-undo-edit')
   assert data()['projects']==[] and data()['members'][0]['skills']==''
   p.click('#agent-connect')
-  p.get_by_text('Quick add',exact=True).click()
+  tool=json.loads((Path(__file__).parent/'workshop-fixtures.json').read_text())['Quick add']
+  ask('Design a family member form', tool)
   p.click('#ws-install')
   p.click('nav [data-tab=family]')
   p.fill('.ws-card textarea','Jenny')
@@ -86,7 +87,7 @@ with sync_playwright() as pw:
   p.click('#ws-install')
   assert 'changed' in p.text_content('#ws-message') and not data()['members'][0]['likes']
   assert not errors,errors
-  print('PASS: Susie prompt, preview, native app data, persistence, duplicate and conflict handling, undo, offline fallback, atomic batches, live lists, reusable forms and privacy')
+  print('PASS: Susie prompt, preview, native app data, persistence, duplicate and conflict handling, undo, no offline guessing, atomic batches, live lists, reusable forms and privacy')
  except:
   print('Errors',errors,'UI',p.locator('body').inner_text()[:720],flush=True)
   raise

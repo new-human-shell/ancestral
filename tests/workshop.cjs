@@ -58,7 +58,7 @@ const server=http.createServer((req,res)=>{
     const requests=await a.evaluate(()=>window.calls.filter(x=>x[0]==='extend'));
     assert.equal(requests.length,1);assert(!JSON.stringify(requests).includes('local-private-fixture'));
     assert(requests[0][1].input.includes('Field tracker'));
-    await a.click(open);await a.click('#ws-examples button:first-child');await a.click('#ws-install');
+    await a.click(open);await require('./preview-fixture.cjs')(a,'Task board');await a.click('#ws-install');
     assert.equal(await a.locator(css).count(),2);
     await a.screenshot({path:'build/tools.png'});
     await a.click(open);

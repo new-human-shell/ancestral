@@ -40,9 +40,8 @@ with sync_playwright() as pw:
         page.click("#ws-send")
         page.wait_for_selector("#ws-ask:enabled")
 
-    def preview(text):
-        page.fill("#ws-ask",text)
-        page.click("#ws-local")
+    def preview(text, change):
+        ask(text, {"changes":[change]})
         return json.loads(page.input_value("#ws-json"))["changes"][0]
 
     def pixels():
@@ -63,10 +62,11 @@ with sync_playwright() as pw:
     actual = page.evaluate("currentAge(state.members[0])")
     page.click("#agent-connect")
     ask(question,{"explanation":"Cannot modify the birthday."})
-    assert "visual age" in page.inner_text("#ws-preview").lower(), page.inner_text("#ws-message")
+    assert not page.is_visible("#ws-install") and data() == original
     assert "ageDelta" in page.evaluate("calls.at(-1).instructions")
     assert len(page.evaluate("calls.at(-1).instructions")) < 32000
-    assert preview(question) == {"op":"updateAppearance","person":"Susie","ageDelta":-5}
+    edit = {"op":"updateAppearance","person":"Susie","ageDelta":-5}
+    assert preview(question, edit) == edit
     assert data() == original
     page.click("#ws-install")
     edited = data()
@@ -83,9 +83,9 @@ with sync_playwright() as pw:
     page.click("#ws-undo-edit")
     assert original == data() and pixels() == before
     page.click("#agent-connect")
-    assert preview("Make Rae look 3 years older")["ageDelta"] == 3
-    assert preview("Make Rae look exactly 33")["visualAge"] == 33
-    assert preview("Reset Rae’s visual age")["visualAge"] == "auto"
+    assert preview("Make Rae look 3 years older", {"op":"updateAppearance","person":"Rae","ageDelta":3})["ageDelta"] == 3
+    assert preview("Make Rae look exactly 33", {"op":"updateAppearance","person":"Rae","visualAge":33})["visualAge"] == 33
+    assert preview("Reset Rae’s visual age", {"op":"updateAppearance","person":"Rae","visualAge":"auto"})["visualAge"] == "auto"
     page.fill("#ws-ask","Change Rae’s birthday and make her look older")
     assert not page.is_visible("#ws-local")
     ask("Give Susie a blue hat and make the avatar look 46",{"changes":[

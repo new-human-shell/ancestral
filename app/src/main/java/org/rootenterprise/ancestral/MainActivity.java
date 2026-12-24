@@ -29,6 +29,7 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private WebView web;
+    private org.yhwh.runtime.NativeCapabilities capabilities;
     private FolderStream folders;
     private ChatAssistant assistant;
     private SnippetFiles snippets;
@@ -65,6 +66,7 @@ public final class MainActivity extends Activity {
         folders=new FolderStream(this,web);
         web.addJavascriptInterface(folders,"FolderStream");
         DeviceTools.install(this,web);
+        capabilities=org.yhwh.runtime.NativeCapabilities.install(this,web,LocalAssets.HOME);
         snippets = new SnippetFiles(this,web,"Ancestral");
         web.addJavascriptInterface(snippets,"Snippets");
         setContentView(web);
@@ -279,6 +281,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(capabilities!=null&&capabilities.onActivityResult(request,result,data))return;
         if(folders!=null)folders.result(request,result,data);
         if (snippets.result(request,result,data)) return;
         if (result != RESULT_OK || data == null || data.getData() == null) {
@@ -330,6 +333,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
+        if(capabilities!=null&&capabilities.onRequestPermissionsResult(request,permissions,results))return;
         if (request != READ_SMS && request != SEND_SMS) return;
         refreshSms();
         // A permission result must never send a draft. Sending always needs a fresh confirmation.
@@ -349,6 +353,7 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy() {
+        if(capabilities!=null)capabilities.close();
         if(assistant!=null) assistant.detach(this);
         if(web!=null){
             web.removeJavascriptInterface("AncestralNative");

@@ -1,5 +1,5 @@
-"""UI regression test on an empty installation using a built-in example."""
-import os
+"""UI regression test on an empty installation using an externally supplied definition."""
+import json, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -15,7 +15,8 @@ with sync_playwright() as pw:
     }}""")
     page.goto(url)
     page.click('#agent-connect')
-    page.locator('#ws-examples button').filter(has_text='Rename Home to Orchard').click()
+    fixture = json.loads((Path(__file__).parent/'workshop-fixtures.json').read_text())['Orchard']
+    page.evaluate("""tool => {document.getElementById('ws-json').value=JSON.stringify(tool); document.getElementById('ws-check').click()}""", fixture)
     page.click('#ws-install')
     for attempt in range(2):
         if attempt:

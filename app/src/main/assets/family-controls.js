@@ -25,7 +25,7 @@ window.FamilyControls=(()=>{
  const fields=['target','title','subtitle','icon','bold','showIcon',...colors,...Object.keys(enums),...Object.keys(bounds)];
  const instructions=[
    'To modify an existing control use top-level ui rules, not a new card. Real app controls (target IDs and original labels) '+JSON.stringify(labels)+'.',
-   'Example {"title":"Ask the oracle","place":"home","ui":[{"target":"agent","when":"connected","title":"Oracle","subtitle":"Talk to me","size":19,"subtitleSize":11}],"blocks":[]}. Existing actions are retained. ui can be combined with layout options and blocks. Use distinct rules for different states. Later matching fields win. Do not provide CSS, markup, code or selectors.',
+   "Existing actions are retained. ui can be combined with layout options and blocks. Use distinct rules for different states. Later matching fields win. Do not provide CSS, markup, code or selectors.",
    'Use 1–48 ui rules with target and one or more changes. Optional title and subtitle are plain text (max 120 characters each), icon is a short symbol, showIcon and bold are booleans. '+colors.join(', ')+' use #RRGGBB. Optional choices '+JSON.stringify(enums)+'. Integer ranges '+JSON.stringify(bounds)+'. For a large/small pair use 21 and 12. Use when connected for after agent sign-in.'
  ].join('\n');
  function validate(ui){

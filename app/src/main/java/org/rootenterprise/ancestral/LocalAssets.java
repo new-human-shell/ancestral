@@ -15,6 +15,11 @@ import java.util.Map;
 /** One local origin for storage, no remote pages, subframes or user-supplied assets.
  * Only code packaged in the APK can call the native family and account bridges. */
 final class LocalAssets extends WebViewClient {
+    @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
+        org.yhwh.surface.FeatureSurfaceProvider.navigation(view,url,HOME);
+        super.onPageStarted(view,url,icon);
+    }
+
     private static final String HOST = "appassets.androidplatform.net";
     static final String HOME = "https://" + HOST + "/index.html";
     private final AssetManager assets;

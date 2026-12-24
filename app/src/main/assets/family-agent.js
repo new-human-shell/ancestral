@@ -104,22 +104,7 @@ function createFamilyAgent(){
   addTask:{label:'Open Add task form for current idea',run:()=>selected('ideas',id=>taskEditor(id))},
   note:{label:'Open Add private note form for current person',run:()=>selected('family',id=>privateNoteEditor(id))}
  };
- const examples=[
-  {ask:'Put a task progress bar on Home with shortcuts for overdue and unassigned tasks.',
-   tool:{title:'Task board',place:'home',blocks:[
-    {type:'meter',label:'Tasks finished',expr:'done',max:'total'},
-    {type:'text',text:'{done} of {total} done · {late} overdue · {free} unassigned'},
-    {type:'button',label:'Overdue',action:'tasks',args:{view:'late'}},
-    {type:'button',label:'Unassigned',action:'tasks',args:{view:'free'}}
-   ]}},
-  {ask:'Add a family call counter on Home with a weekly goal and a button to start a new week.',
-   tool:{title:'Keep in touch',place:'home',blocks:[
-    {type:'number',key:'target',label:'Weekly goal',start:3},
-    {type:'stepper',key:'calls',label:'Calls this week',start:0},
-    {type:'meter',label:'Progress',expr:'calls',max:['max','target',1]},
-    {type:'button',label:'Start a new week',set:{calls:0}}
-   ]}}
- ];
+
 
  // Capture exactly the state used to resolve names. Never overwrite a newer
  // family, re-run a plan on launch, or execute an imported tool automatically.
@@ -218,52 +203,16 @@ function createFamilyAgent(){
   }
   return rows;
  }
- // A narrow local grammar provides a review when the model declines or the
- // device is offline. Only parse a visual request, never a change to actual age.
- function localAppearance(request){
-  const raw=request.trim().replace(/\s+/g,' ').replace(/^(?:(?:can|could|would) you )?(?:please )?/i,'');
-  const body=raw.replace(/[.?!, ]+if you (?:can['’]t|cannot) do (?:that|this)\b.*$/iu,'')
-   .replace(/[.?! ]+$/,'').replace(/,? (?:without changing|without altering) (?:her|his|their|my|the) (?:birthday|birth date|date of birth|age)(?: (?:or|and) (?:birthday|age))?$/i,'');
-  const reset=body.match(/^reset (.+?)['’]s (?:visual|avatar|appearance) age(?: to automatic)?$/iu);
-  const match=body.match(/^make (?:the )?(.+?)(?: family member)?(?: in this app)? look (.+)$/iu);
-  if(!reset&&!match)return null;
-  const name=(reset||match)[1].replace(/^["“]|["”]$/g,'');
-  if(!/^[\p{L}][\p{L}\p{M}’' .-]{0,149}$/u.test(name)||/\b(and|or)\b/i.test(name))return null;
-  const operation={op:'updateAppearance',person:name};
-  if(reset)operation.visualAge='auto';
-  else{
-   const relative=match[2].match(/^(?:(?:slightly|a little|a bit|somewhat|(\d{1,3}) years?) )?(younger|less old|older|less young)$/i);
-   const exact=match[2].match(/^(?:exactly |about )?(\d{1,3})(?: years? old)?$/i);
-   if(relative)operation.ageDelta=(Number(relative[1]??5))*(/^(younger|less old)$/i.test(relative[2])?-1:1);
-   else if(exact)operation.visualAge=Number(exact[1]);
-   else return null;
-  }
-  return {changes:[operation]};
- }
 
- // A narrow on-device shortcut for an unambiguous single name. This path is
- // labelled separately and goes through the same editor as a model response.
- function localAdd(request){
-  const look=localAppearance(request);
-  if(look)return look;
-  const matches=request.trim().match(/^(?:(?:can|could|would) you\s+)?(?:please\s+)?add\s+(?:(?:a |a new )?(?:person|family member) (?:named|called)\s+)?["“']?([\p{L}][\p{L}\p{M}’'-]{0,49}(?: [\p{L}][\p{L}\p{M}’'-]{0,49}){0,2}?)["”']? to (?:my |our |the )?family(?: inside this app)?(?: to prove (?:that )?the (?:ai|agent) .*)?[.?!]*$/iu);
-  if(!matches||/\b(?:and|or|someone|person|people|member|button|form|tool|card)\b/i.test(matches[1]))return null;
-  return {changes:[{op:'addPerson',name:matches[1]}]};
- }
 
  function setup() {
   Workshop.setup({
    name:'Ancestral',
    places:{home:'Home',family:'Family list',person:'Each family member’s profile',ideas:'Ideas list',idea:'Each idea’s detail page'},
    scope:place=>(place==='person'&&tab==='family'||place==='idea'&&tab==='ideas')&&detail?detail:'',
-   metrics,read,actions,examples,edits:{preview,canUndo,undo,records,localAdd,
+   metrics,read,actions,edits:{preview,canUndo,undo,records,
     instructions:FamilyChanges.instructions+' Local date '+todayIso()+'.',
-    example:{title:'Quick add',ask:'Make a reusable form that saves a new person to my family.',tool:{
-     title:'Quick add',place:'family',blocks:[
-      {type:'note',key:'newName',label:'Name'},
-      {type:'mutation',label:'Review new person',changes:[{op:'addPerson',name:{input:'newName'}}]},
-      {type:'records',label:'Family',source:'family',limit:6}
-     ]}}
+
    }
   });
   $('#agent-connect').addEventListener('click',()=>Workshop.open());
