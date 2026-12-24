@@ -1,12 +1,12 @@
-# Ancestral — 0.11.2
-
-### Add a tool from chat
-
-Describe a change and choose **Apply with ChatGPT**. The app checks the returned tool, saves it on this device and keeps the earlier version in **My snippets**. To inspect the tool before installing it, choose **Preview first**. You can edit the tool later or undo an update. Each ChatGPT request may use credits. File lists use a folder you choose and stay on the device.
+# Ancestral — 0.11.3
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 
 ## Agent workshop
+
+Choose **Apply with ChatGPT** to add a tool from a description. The app checks the reply before saving it. **Preview first** lets you try the result before installing it. Requests can use credits. A tool can add inputs, buttons, calculations and lists. It can only call actions the app supports. For a file list, choose a folder on your phone. The list stays local.
+
+Open **My snippets** to edit a tool or use **Undo**. **Version history** keeps up to ten previous sets of tools on the device, depending on size and available space. **Export all** saves the current set and its values. Keep that file private. Use **Import** in the same app on another phone to restore it. The export omits older versions and sign-in details.
 
 Tap **Connect agent**, choose **Continue with ChatGPT**, approve in the browser and return. Sign in separately on each device and in each app. Use a compatible ChatGPT plan and choose one of the models returned for that account. A request uses your plan limits and may consume credits.
 
@@ -20,7 +20,7 @@ Token counts alone cannot establish which balance paid for the request. Look for
 
 ### Make a one-time edit
 
-Type or dictate “Add a person named Susie to my family.” Tap **Preview with ChatGPT**, review the profile, then tap **Add Susie to Family**. The new person opens in Family. Open Agent and tap **Undo last family edit** to restore your previous records, even after restarting Ancestral. The next edit replaces this undo point. A manual save that changes family data clears it.
+Type or dictate “Add a person named Susie to my family.” Tap **Preview first**, review the profile, then tap **Add Susie to Family**. The new person opens in Family. Open Agent and tap **Undo last family edit** to restore your previous records, even after restarting Ancestral. The next edit replaces this undo point. A manual save that changes family data clears it.
 
 You can try the same save without a model by tapping **Add someone**. A simple “Add Susie to my family” request also offers **Preview on this device**. This shortcut identifies a single name locally. Local previews have their own label.
 
@@ -40,7 +40,7 @@ The following JSON also works under **Edit JSON** and **Preview JSON**.
 
 Ask “Make a reusable form for adding family members and show a list of six people” or choose **Quick add** under **Try offline**. A records block renders local people, birthdays, ideas or tasks. A mutation button can use values from the tool’s input fields to propose real changes. Each edit requires a separate preview and tap. Installing, importing and reopening a tool never runs an edit.
 
-**Preview with ChatGPT** sends your request, a description of the app’s capabilities and the definition or proposal being revised. Any details you type into a request or definition are included. Your family database, SMS history and saved input values stay local. To move records to another device, use the family backup as well as the snippets export.
+Either ChatGPT button sends your request, a description of the app’s capabilities and the definition or proposal being revised. Any details you type into a request or definition are included. Your family database, SMS history and saved input values stay local. To move records to another device, use the family backup as well as the snippets export.
 
 Change a snippet with **Edit**, review the replacement, then save it. Matching input keys retain their values. Preview inputs are for testing and reset on installation.
 

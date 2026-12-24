@@ -148,8 +148,13 @@ function personView(id){
  ${id==='self'?'':btn('Remove family member','delete-person',id,'small danger')}`;
 }
 function smsAccess(){try{return native?JSON.parse(native.smsAccess()):{read:false,send:false}}catch(e){return {read:false,send:false}}}
+function smsButtons(access){
+ return (access.read?'':btn('Read SMS history','request-sms','read','small'))+
+        (access.send?'':btn('Enable direct sending','request-sms','send','small'));
+}
 function messages(){
- return pageHead('Messages','Keep in touch. Talk about what you could build.')+`<div class="panel"><h3>Family conversations</h3><p class="muted details">Uses your phone’s SMS service. No Ancestral account or server.</p>${!smsAccess().read||!smsAccess().send?'<div class="actions">'+btn('Enable in-app SMS','request-sms','','small green')+'</div><p class="note">Android may restrict SMS permissions for privately installed apps. You can still draft messages here and send them in your usual texting app.</p>':'<p class="muted details">SMS access enabled. Standard carrier rates may apply.</p>'}</div>
+ const access=smsAccess();
+ return pageHead('Messages','Keep in touch. Talk about what you could build.')+`<div class="panel"><h3>Family conversations</h3><p class="muted details">Uses your phone’s SMS service. No Ancestral account or server.</p>${!access.read||!access.send?'<div class="actions">'+smsButtons(access)+'</div><p class="note">History shows texts stored on this phone. Direct sending requires your confirmation and may incur carrier charges. You can use your usual SMS app without granting either permission.</p>':'<p class="muted details">SMS access enabled. Standard carrier rates may apply.</p>'}</div>
  ${state.members.length?state.members.map(p=>`<button class="panel click-card contact-row" data-act="open-chat" data-id="${escAttr(p.id)}">${avatar(p)}<div><h3>${esc(p.name)}</h3><p class="muted">${esc(p.phone||'Add phone number')}</p></div><span>›</span></button>`).join(''):empty('message','Add someone to write to','Choose a family member to start messaging.',btn('+ Add family member','add-person','','green'))}`;
 }
 function chat(id){
@@ -157,11 +162,11 @@ function chat(id){
  const a=smsAccess();
  return `${btn('‹ Messages','all-messages','','small plain back')}<div class="chat-head">${avatar(p)}<div><h2>${esc(p.name)}</h2><p class="muted">${esc(p.phone||'No phone number yet')}</p></div>${btn('Edit','edit-person',id,'small')}</div>
  ${!p.phone?empty('message','Add a phone number','Choose a contact or enter their phone number.',btn('Edit profile','edit-person',id,'green')):''}
- ${p.phone?`<div class="actions">${btn('Open SMS app','open-sms',id,'small')}${a.read?btn('Refresh','refresh-thread',id,'small'):btn('Enable SMS','request-sms','','small')}</div><div class="note">${a.read?'Showing SMS records stored on this phone (not RCS or MMS).':'SMS history is unavailable until Android grants permission.'}</div><div class="chat-log" id="chat-log"><p class="muted">No messages shown.</p></div>
+ ${p.phone?`<div class="actions">${btn('Open SMS app','open-sms',id,'small')}${a.read?btn('Refresh','refresh-thread',id,'small'):''}${smsButtons(a)}</div><div class="note">${a.read?'Showing SMS records stored on this phone (not RCS or MMS).':'SMS history is unavailable until Android grants permission.'}</div><div class="chat-log" id="chat-log"><p class="muted">No messages shown.</p></div>
  <div class="sms-compose"><label class="field"><span>Write a message</span><textarea id="sms-body" placeholder="What shall we build together?" maxlength="6000">${esc(state.drafts[id]||'')}</textarea></label><div class="actions">${btn(a.send?'Send SMS':'Continue to SMS app','send-message',id,'green')}</div></div>`:''}`;
 }
 function refreshThread(scroll){const log=$('#chat-log'),p=getPerson(detail);if(!log||!p?.phone||!native||!smsAccess().read)return;
- try{const entries=JSON.parse(native.thread(p.phone)).reverse();log.innerHTML=entries.length?entries.map(m=>`<div class="bubble ${m.type!==1?'out':''}">${esc(m.body)}<small>${esc(new Date(m.time).toLocaleString())}${m.type===5?' · Failed':m.type===4||m.type===6?' · Pending':''}</small></div>`).join(''):'<p class="muted">No SMS records found for this number.</p>';if(scroll)main.scrollTop=main.scrollHeight}catch(e){log.textContent='Unable to load SMS history.'}
+ try{const entries=JSON.parse(native.thread(p.phone));if(!Array.isArray(entries))throw Error();entries.reverse();log.innerHTML=entries.length?entries.map(m=>`<div class="bubble ${m.type!==1?'out':''}">${esc(m.body)}<small>${esc(new Date(m.time).toLocaleString())}${m.type===5?' · Failed':m.type===4||m.type===6?' · Pending':''}</small></div>`).join(''):'<p class="muted">No SMS records found for this number.</p>';if(scroll)main.scrollTop=main.scrollHeight}catch(e){log.innerHTML='<p>Android could not load this conversation. Check SMS access or open your usual SMS app.</p>'+btn('SMS settings','sms-settings','','small')}
 }
 function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>Work like family again.</p></div></div><div class="panel about-copy"><h2>A note from Ancestral</h2>
  <p>Hi there. I’m an app Jason made by whispering very quietly into AI speech-to-text on the drive home from the farm, while Mei and Luna were asleep in the back seat.</p>
@@ -370,7 +375,8 @@ function handleAct(act,id,b){switch(act){
  case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':closeModal();break;
  case 'export-backup':exportBackup();break;case 'import-backup':native?native.importBackup():$('#backup-file').click();break;
  case 'pick-contact':native?native.pickContact():toast('Contact picker available on Android');break;
- case 'request-sms':native?native.requestSms():toast('SMS is available on Android');break;case 'open-chat':navigate('messages',id);break;case 'open-sms':openSms(id,$('#sms-body')?.value||'');break;
+ case 'sms-settings':native?.smsSettings();break;
+ case 'request-sms':native?native.requestSms(id):toast('SMS is available on Android');break;case 'open-chat':navigate('messages',id);break;case 'open-sms':openSms(id,$('#sms-body')?.value||'');break;
  case 'send-message':sendMessage(id);break;case 'refresh-thread':refreshThread(true);break;
 }}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act],[data-tab]');if(!b)return;if(b.tagName==='A')e.preventDefault();if(b.dataset.tab)navigate(b.dataset.tab);else handleAct(b.dataset.act,b.dataset.id||'',b)});

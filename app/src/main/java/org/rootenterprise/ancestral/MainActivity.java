@@ -1,12 +1,14 @@
 package org.rootenterprise.ancestral;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.ContactsContract;
+import android.provider.Settings;
 import android.provider.Telephony;
 import android.telephony.PhoneNumberUtils;
 import android.telephony.SmsManager;
@@ -36,7 +38,7 @@ public final class MainActivity extends Activity {
     private static final Object FAMILY_LOCK = new Object();
     private static final String STATE = "state", AGENT_UNDO = "agentUndo";
     private String pendingBackup;
-    private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, SMS_PERMISSION = 15, MAX = 2_000_000;
+    private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, READ_SMS = 15, SEND_SMS = 16, MAX = 2_000_000;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -77,15 +79,30 @@ public final class MainActivity extends Activity {
             } catch (Exception ignored) {}
             return result.toString();
         }
-        @JavascriptInterface public void requestSms() {
-            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS}, SMS_PERMISSION));
+        @JavascriptInterface public void requestSms(String action) {
+            if (!"read".equals(action) && !"send".equals(action)) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                boolean read = "read".equals(action);
+                String permission = read ? Manifest.permission.READ_SMS : Manifest.permission.SEND_SMS;
+                if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                    refreshSms();
+                    return;
+                }
+                try {
+                    requestPermissions(new String[]{permission}, read ? READ_SMS : SEND_SMS);
+                } catch (RuntimeException blocked) { smsBlocked(read); }
+            });
         }
+        @JavascriptInterface public void smsSettings() { runOnUiThread(MainActivity.this::openSmsSettings); }
         @JavascriptInterface public String thread(String phone) {
             JSONArray messages = new JSONArray();
-            if (phone == null || phone.trim().isEmpty() || checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return "[]";
+            if (phone == null || phone.trim().isEmpty()) return "[]";
+            if (checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return "null";
             String[] projection = {"_id","address","body","date","type"};
             try (Cursor c = getContentResolver().query(Telephony.Sms.CONTENT_URI, projection, "type IN (1,2,4,5,6)", null, "date DESC")) {
-                if (c != null) while (c.moveToNext() && messages.length() < 250) {
+                if (c == null) return "null";
+                while (c.moveToNext() && messages.length() < 250) {
                     String addr=c.getString(1);
                     if (addr != null && PhoneNumberUtils.compare(phone,addr)) {
                         JSONObject m=new JSONObject();
@@ -93,19 +110,25 @@ public final class MainActivity extends Activity {
                         messages.put(m);
                     }
                 }
-            } catch(Exception ignored) {}
+            } catch(Exception unavailable) { return "null"; }
             return messages.toString();
         }
         @JavascriptInterface public String sendSms(String phone, String body) {
             if (phone==null || phone.isEmpty() || body==null || body.trim().isEmpty() || body.length()>6000) return "Invalid SMS";
-            if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) return "Android has not granted SMS sending";
+            if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+                requestSms("send");
+                return "Review SMS access, then confirm again to send.";
+            }
             try {
                 SmsManager manager=SmsManager.getDefault();
                 java.util.ArrayList<String> parts=manager.divideMessage(body);
                 if (parts.size()==1) manager.sendTextMessage(phone,null,body,null,null);
                 else manager.sendMultipartTextMessage(phone,null,parts,null,null);
                 return "Submitted to Android";
-            } catch(Exception e) { return "Unable to send; check SIM and SMS access"; }
+            } catch(SecurityException blocked) {
+                runOnUiThread(() -> smsBlocked(false));
+                return "Android blocked sending. Your draft is still here.";
+            } catch(Exception e) { return "Check your SIM or use your SMS app."; }
         }
         @JavascriptInterface public void openSms(String phone, String body) {
             runOnUiThread(() -> {
@@ -132,7 +155,8 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void pickContact() {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
-                try { startActivityForResult(i, CONTACT); } catch(Exception e) { toast("No contacts app available"); }
+                try { startActivityForResult(i, CONTACT); }
+                catch(Exception e) { pickerBlocked("Enable a contacts app or enter a phone number manually."); }
             });
         }
         @JavascriptInterface public String load() {
@@ -195,7 +219,11 @@ public final class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("application/json");
                 i.putExtra(Intent.EXTRA_TITLE, "ancestral-backup.json");
-                try { startActivityForResult(i, EXPORT); } catch (Exception e) { toast("Could not open the file picker"); }
+                try { startActivityForResult(i, EXPORT); }
+                catch (Exception e) {
+                    pendingBackup = null;
+                    pickerBlocked("Enable Android Files in Settings, then export again.");
+                }
             });
         }
         @JavascriptInterface public void importBackup() {
@@ -203,12 +231,46 @@ public final class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                try { startActivityForResult(i, IMPORT); } catch (Exception e) { toast("Could not open the file picker"); }
+                try { startActivityForResult(i, IMPORT); }
+                catch (Exception unavailable) {
+                    try { startActivityForResult(i.setAction(Intent.ACTION_GET_CONTENT), IMPORT); }
+                    catch (Exception e) { pickerBlocked("Enable a file picker in Settings, then restore again."); }
+                }
             });
         }
     }
 
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    private void pickerBlocked(String message) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this).setTitle("Picker unavailable").setMessage(message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton("Apps settings", (dialog, which) -> {
+                try { startActivity(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)); }
+                catch (RuntimeException e) { toast("Open Android Settings and choose Apps."); }
+            }).show();
+    }
+
+    private void openSmsSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+        } catch (RuntimeException e) { toast("In Settings, open Apps, Ancestral, Permissions."); }
+    }
+
+    private void smsBlocked(boolean read) {
+        if (isFinishing() || isDestroyed()) return;
+        new AlertDialog.Builder(this)
+            .setTitle(read ? "SMS history unavailable" : "Direct SMS sending unavailable")
+            .setMessage("Open Permissions in Ancestral settings and allow SMS if available. Android may restrict this for downloaded apps. You can still use your usual SMS app.")
+            .setPositiveButton("Open settings", (dialog, which) -> openSmsSettings())
+            .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void refreshSms() {
+        if (web != null) web.evaluateJavascript("window.smsChanged && window.smsChanged()", null);
+    }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (pendingBackup != null) out.putString("pendingBackup", pendingBackup);
@@ -220,15 +282,22 @@ public final class MainActivity extends Activity {
         if (snippets.result(request,result,data)) return;
         if (result != RESULT_OK || data == null || data.getData() == null) {
             if (request == EXPORT) pendingBackup = null;
+            if (result == RESULT_OK && request == CONTACT) toast("Enter the phone number manually.");
+            return;
+        }
+        if ((request == CONTACT || request == IMPORT || request == EXPORT)
+                && !"content".equals(data.getData().getScheme())) {
+            if (request == EXPORT) pendingBackup = null;
+            toast(request == CONTACT ? "Enter the phone number manually." : "Choose a document in Android Files.");
             return;
         }
         try {
             if (request == CONTACT) {
                 try (Cursor c = getContentResolver().query(data.getData(), new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null)) {
-                    if(c!=null && c.moveToFirst()) {
+                    if(c!=null && c.moveToFirst() && c.getString(1)!=null && !c.getString(1).trim().isEmpty()) {
                         JSONObject contact=new JSONObject(); contact.put("name",c.getString(0)); contact.put("phone",c.getString(1));
                         web.evaluateJavascript("window.receiveContact("+JSONObject.quote(contact.toString())+")",null);
-                    }
+                    } else toast("Choose a contact with a phone number or enter one manually.");
                 }
             } else if (request == EXPORT && pendingBackup != null) {
                 try (OutputStream sink = getContentResolver().openOutputStream(data.getData(), "wt")) {
@@ -251,17 +320,28 @@ public final class MainActivity extends Activity {
                     web.evaluateJavascript("window.receiveBackup(" + JSONObject.quote(json) + ")", null);
                 }
             }
-        } catch (Exception e) { toast("Could not read or write that backup"); }
+        } catch (Exception e) {
+            if (request == EXPORT) pendingBackup = null;
+            toast(request == CONTACT ? "Choose a contact again or enter the number manually."
+                    : "Could not access that backup. Choose another document in Files.");
+        }
     }
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
-        if(request==SMS_PERMISSION) web.evaluateJavascript("window.smsChanged && window.smsChanged()",null);
+        if (request != READ_SMS && request != SEND_SMS) return;
+        refreshSms();
+        // A permission result must never send a draft. Sending always needs a fresh confirmation.
+        boolean read = request == READ_SMS;
+        String permission = read ? Manifest.permission.READ_SMS : Manifest.permission.SEND_SMS;
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
+        if (results.length > 0 && !shouldShowRequestPermissionRationale(permission)) smsBlocked(read);
+        else toast("SMS access is off. You can still use your SMS app.");
     }
     @Override protected void onResume() {
         super.onResume();
         if(assistant!=null)assistant.onResume(this);
-        if(web!=null) web.evaluateJavascript("window.smsChanged && window.smsChanged()",null);
+        refreshSms();
     }
     @Override protected void onPause() {
         if(assistant!=null) assistant.onPause(this);
