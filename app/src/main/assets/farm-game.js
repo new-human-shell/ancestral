@@ -11,7 +11,7 @@ window.FarmGame=(()=>{
   let ui,cfg,model,camera={x:0,y:0},player={x:0,y:129,face:'down'},scene='outside',houseId=null;
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,walkClock=0,moving=false,lastPaint=0;
   let route=[],routeTarget=null,lastHint='',statusMessage='',statusUntil=0,gateUntil=0,previousWorld='';
-  let held=new Map(),actors=[],doors=[],phone=null,exitPoint=null,near=null;
+  let padPointer=null,held=new Map(),actors=[],doors=[],phone=null,exitPoint=null,near=null;
   let width=190,height=218,pixelScale=2,resizeWatch,actorSprites=new Map(),terrain=new Map();
   let currentHouse=null,bounds,blocks=[],returnSpot=null,selected=null;
 
@@ -38,14 +38,15 @@ window.FarmGame=(()=>{
     for(const dir of Object.keys(directions)){
       const b=button('farm-'+dir,'Walk '+dir,'farm-direction farm-'+dir);
       b.dataset.dir=dir;b.append(element('span','farm-arrow'));pad.append(b);
-      // Pointer capture keeps a thumb press from sticking when it slides off the pad.
-      b.addEventListener('pointerdown',e=>{
-        if(!available()||e.button!==0)return;
-        e.preventDefault();b.setPointerCapture(e.pointerId);begin('p'+e.pointerId,dir);
-      });
-      const release=e=>end('p'+e.pointerId);
-      b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release);
       b.addEventListener('click',e=>{if(e.detail===0&&available()){walk(dir,5);paint();}});
+    }
+    pad.addEventListener('pointerdown',e=>{
+      if(!available()||e.button!==0||padPointer!==null)return;
+      e.preventDefault();padPointer=e.pointerId;pad.setPointerCapture(padPointer);steer(e);
+    });
+    pad.addEventListener('pointermove',steer);
+    for(const event of ['pointerup','pointercancel','lostpointercapture']){
+      pad.addEventListener(event,e=>{if(e.pointerId===padPointer)releasePad();});
     }
     const faces=element('div','farm-faces'),system=element('div','farm-system');
     faces.setAttribute('role','group');faces.setAttribute('aria-label','Actions');
@@ -89,7 +90,21 @@ window.FarmGame=(()=>{
     return b;
   }
   function available(){return playing&&!paused&&!document.hidden&&!document.querySelector('dialog[open]');}
-  function clearInput(){held.clear();selected=null;route=[];routeTarget=null;moving=false;updatePad();}
+  function releasePad(){
+    if(padPointer===null)return;
+    const pointer=padPointer;padPointer=null;end('p'+pointer);
+    if(ui.pad.hasPointerCapture(pointer))ui.pad.releasePointerCapture(pointer);
+  }
+  function steer(e){
+    if(e.pointerId!==padPointer)return;
+    const box=ui.pad.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+    if(!available()||x<0||y<0||x>box.width||y>box.height){releasePad();return;}
+    const dx=x/box.width-.5,dy=y/box.height-.5,key='p'+e.pointerId;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<=1/6){end(key);return;}
+    const dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
+    if(held.get(key)!==dir)begin(key,dir);
+  }
+  function clearInput(){releasePad();held.clear();selected=null;route=[];routeTarget=null;moving=false;updatePad();}
   function begin(key,dir){selected=null;held.delete(key);held.set(key,dir);route=[];routeTarget=null;updatePad();}
   function end(key){held.delete(key);updatePad();}
   function updatePad(){

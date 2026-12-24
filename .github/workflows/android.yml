@@ -44,6 +44,7 @@ jobs:
           pip install -q playwright
           export CHROMIUM="$CHROME_PATH"
           for t in farm voices ios-web appearance demographics smoke changes controls sms inbox; do python3 "tests/$t.py"; done
+          python3 ios/tests/bridge.py
       - uses: actions/upload-artifact@v4
         with:
           name: ancestral-release

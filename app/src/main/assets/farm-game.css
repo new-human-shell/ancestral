@@ -91,7 +91,7 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
   .farm-shell{grid-template-rows:auto minmax(0,1fr)}.farm-head{min-height:43px;padding-block:3px}.farm-mark{width:29px;height:29px}.farm-names{display:flex;align-items:baseline;gap:10px}.farm-names strong{font-size:21px}.farm-settings{min-height:35px}
   .farm-deck{grid-row:2;grid-column:1;align-self:end;z-index:1;background:none;border:0;box-shadow:none;pointer-events:none;
     padding:0 max(12px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));--key:clamp(35px,11vh,44px)}
-  .farm-stage{grid-row:2;grid-column:1}.farm-deck button{pointer-events:auto}
+  .farm-stage{grid-row:2;grid-column:1}.farm-deck button,.farm-dpad{pointer-events:auto}
   .farm-dpad,.farm-faces,.farm-shoulder{opacity:.94}.farm-system{flex-direction:row;align-self:end}.farm-context{bottom:51px;max-width:40%}
 }
 .farm-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}

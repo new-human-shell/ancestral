@@ -1,6 +1,7 @@
 """Exercise the homestead through touch, keyboard and the normal family and inbox UI."""
 import json
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -196,6 +197,17 @@ def test_controller(page):
     def point(id, selector):
         box = page.locator(selector).bounding_box()
         return {"id":id, "x":box["x"]+box["width"]/2,"y":box["y"]+box["height"]/2}
+    right, upper = point(1, "#farm-right"), point(1, "#farm-up")
+    neutral = dict(right, x=upper["x"])
+    outside = dict(right, y=right["y"]-170)
+    session.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[right]})
+    expect(page.locator("#farm-right")).to_have_class(re.compile(r"\bpressed\b"))
+    for contact, active in [(neutral, None), (upper, "farm-up"), (outside, None), (right, None)]:
+        session.send("Input.dispatchTouchEvent", {"type":"touchMove","touchPoints":[contact]})
+        page.clock.run_for(40)
+        assert page.locator(".farm-direction.pressed").evaluate_all("els => els.map(e => e.id)") == ([active] if active else [])
+    session.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+
     up, action = point(2, "#farm-up"), point(3, "#farm-action")
     for event, points in [("touchStart",[up]), ("touchStart",[up,action]), ("touchEnd",[up]), ("touchEnd",[])]:
         session.send("Input.dispatchTouchEvent", {"type":event,"touchPoints":points})
