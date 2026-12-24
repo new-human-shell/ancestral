@@ -338,10 +338,14 @@ async function openWaitingRequest(phone, label) {
 }
 
 try {
+  adb('shell','wm','size','720x1440');
+  adb('shell','wm','density','280');
   adb('shell','svc','power','stayon','true');
   adb('shell','input','keyevent','KEYCODE_WAKEUP');
   adb('shell','wm','dismiss-keyguard');
   await launch(false, true);
+  await carrierClient();
+  await launch(true);
   await claim(sender);
   await click("[data-act=mail-key]");
   await waitSelector("#mail-key code");
@@ -381,7 +385,6 @@ try {
   await waitText("#chat-log", letter);
   await waitText("#chat-log", reply);
   console.log("PASS recovered sender opened the recipient’s reply after clearing app storage");
-  await carrierClient();
 } catch (error) {
   try { console.error("Android inbox diagnostics:", JSON.stringify(await diagnostics())); }
   catch { console.error("Android WebView diagnostics unavailable.", JSON.stringify(exceptions)); }

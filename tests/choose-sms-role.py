@@ -53,7 +53,8 @@ def screenshot_target(image, labels):
     # Group OCR words by their actual on-screen line so the heading that names
     # the requesting application cannot be mistaken for the selectable row.
     scan = subprocess.run(['tesseract', 'stdin', 'stdout', '--psm', '11', 'tsv'], input=image,
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=12)
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True, timeout=40,
+                          env={**os.environ,'OMP_THREAD_LIMIT':'1'})
     lines = defaultdict(list)
     for word in csv.DictReader(io.StringIO(scan.stdout.decode()), delimiter='\t', quoting=csv.QUOTE_NONE):
         if word.get('level') == '5' and word.get('text', '').strip():
@@ -83,6 +84,8 @@ def choose(labels):
             point = None
         if not point and chooser_visible():
             image = adb('exec-out', 'screencap', '-p')
+            if os.environ.get('RUNNER_TEMP'):
+                (Path(os.environ['RUNNER_TEMP']) / 'ancestral-role-chooser.png').write_bytes(image)
             point = screenshot_target(image, labels)
         if point and chooser_visible():
             adb('shell', 'input', 'tap', *map(str, point))
@@ -95,5 +98,9 @@ def choose(labels):
 
 if __name__ == '__main__':
     assert adb('get-serialno').decode().strip().startswith('emulator-')
-    choose({'ancestral'})
-    choose({'set as default', 'allow', 'ok'})
+    instrument = adb('shell','am','instrument','-w',
+                     'org.rootenterprise.ancestral.uitest/.RoleChooser', timeout=30).decode()
+    if 'stage=confirmed' not in instrument:
+        if 'stage=selected' not in instrument:
+            choose({'ancestral'})
+        choose({'set as default', 'allow', 'ok'})
