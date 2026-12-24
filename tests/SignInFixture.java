@@ -87,7 +87,7 @@ public final class SignInFixture {
         signer.initSign(pair.getPrivate());signer.update(bytes(payload));
         return payload+"."+url64(signer.sign());
     }
-    static String request(String endpoint,String access,String body,boolean events)throws Exception {
+    static String request(String endpoint,String access,String body,boolean events,JSONObject receipt)throws Exception {
         if(endpoint.equals(TOKEN)){
             Uri grant=Uri.parse("https://fixture.invalid/?"+body);
             check(CLIENT.equals(param(grant,"client_id")) && API.equals(param(grant,"resource")));
@@ -123,7 +123,19 @@ public final class SignInFixture {
         check(events&&endpoint.equals(API+"/responses"));
         JSONObject req=new JSONObject(body);
         check("fixture-text".equals(req.getString("model")) && req.getBoolean("stream") && !req.getBoolean("store"));
-        check(req.getJSONArray("input").getJSONObject(0).getString("content").contains("Add a visit tracker"));
+        String input=req.getJSONArray("input").getJSONObject(0).getString("content");
+        if(receipt!=null){
+            check(input.matches("ANCESTRAL-[0-9a-f]{8}"));
+            check(body.equals(checkBody("fixture-text",input)));
+            String delta=new JSONObject().put("type","response.output_text.delta").put("delta",input).toString();
+            JSONObject response=new JSONObject().put("status","completed")
+                    .put("usage",new JSONObject().put("total_tokens",19));
+            String end=new JSONObject().put("type","response.completed").put("response",response).toString();
+            Log.i(TAG,"check-ok");
+            return PlanProtocol.events(new BufferedReader(new StringReader(
+                "data: "+delta+"\n\ndata: "+end+"\n\n")),receipt);
+        }
+        check(input.contains("Add a visit tracker"));
         check(!body.contains("fixture@example.invalid") && !body.contains("fixture-access"));
         JSONObject block=new JSONObject().put("type","stepper").put("key","visits").put("label","Visits").put("start",4);
         JSONObject result=new JSONObject().put("title","Test title").put("place","home").put("blocks",new JSONArray().put(block));

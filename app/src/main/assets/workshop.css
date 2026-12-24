@@ -75,3 +75,6 @@
 #nav .fc-text b{font-size:min(1em,4vw)}
 .fc-preview{width:fit-content;max-width:100%;border:2px solid #654938;background:#efc476;color:#503421;box-shadow:0 2px #243a2a;text-align:center;padding:8px 12px;font:bold 16px monospace}
 @media(max-width:420px){.fc-agent #brand .brand-mark{display:none}.fc-agent #brand{font-size:15px;flex-basis:96px}}
+#ws-test-info{display:grid;gap:7px}
+#ws-receipt{background:var(--ws-tint);padding:10px;border-radius:var(--ws-r);font:13px/1.5 system-ui;white-space:pre-line;user-select:text;-webkit-user-select:text}
+#ws-receipt::first-line{color:var(--ws-accent);font-weight:700}

@@ -1,10 +1,18 @@
-# Ancestral — 0.7.0
+# Ancestral — 0.10.0
 
 A private, offline-first Android prototype: a family homestead for recording the things people like, know, and can do, and the small businesses or projects they might build together.
 
 ## Agent workshop
 
 Tap **Connect agent**, choose **Continue with ChatGPT**, approve in the browser and return. Sign in separately on each device and in each app. Use a compatible ChatGPT plan and choose one of the models returned for that account. A request uses your plan limits and may consume credits.
+
+### Check a ChatGPT connection
+
+1. Choose a model, then expand **ChatGPT · Account and usage**. To check credit use, open **Manage usage** and record the current app usage and balance first.
+2. Tap **Test connection** once. Ancestral refreshes the list of available models, then sends the selected model a random code. The test leaves your family records, SMS and draft on your device. It may use plan allowance or paid credits. There is no automatic retry.
+3. **Live reply verified** means the complete reply matched the code. You can compare its time, model, token counts and request ID when available with **Manage usage**. The result clears when you change account or model or reopen the workshop.
+
+Token counts alone cannot establish which balance paid for the request. Look for corresponding Ancestral credit activity in ChatGPT Usage. Concurrent usage or rounding can make the balance alone inconclusive.
 
 ### Make a one-time edit
 

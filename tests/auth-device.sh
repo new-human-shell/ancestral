@@ -43,8 +43,8 @@ replace("ChatAssistant","activity.startActivity(browser)","SignInFixture.open(ac
 replace("MainActivity",'web.loadUrl(LocalAssets.HOME);',
         'web.addJavascriptInterface(new SignInFixture(), "Fixture"); web.loadUrl(LocalAssets.HOME);')
 protocol=base/"PlanProtocol.java"
-source,n=re.subn(r'(String request\(String endpoint,String access,String body,boolean events\) throws Exception *\{).*?^    \}',
-    lambda m:m.group(1)+'\n        return SignInFixture.request(endpoint,access,body,events);\n    }',
+source,n=re.subn(r'(String request\(String endpoint,String access,String body,boolean events,JSONObject receipt\) throws Exception *\{).*?^    \}',
+    lambda m:m.group(1)+'\n        return SignInFixture.request(endpoint,access,body,events,receipt);\n    }',
     protocol.read_text(),flags=re.M|re.S)
 if n!=1 or '.openConnection(' in source:raise RuntimeError('Fixture transport entry changed')
 protocol.write_text(source)
@@ -91,6 +91,10 @@ cat > app/src/main/assets/fixture.js <<'JS'
     (await find('#ws-login')).click();
     stage='models';
     await until(()=>catalog && !document.hidden);
+    stage='diagnostic';
+    if(!$('#ws-account-box').open)$('#ws-account-name').click();
+    (await find('#ws-test')).click();
+    await until(()=>$('#ws-receipt')?.dataset.result==='passed' && $('#ws-receipt').textContent.includes('19 total'));
     stage='request';
     await find('#ws-ask');
     const fill=()=>{
@@ -163,11 +167,11 @@ if 'PlanLoginService' not in services or 'isForeground=true' not in services:
     sys.exit('No foreground service during approval')
 for marker in ['loopback-ok','grant-ok','identity-issued']:until(marker)
 launch()
-for marker in ['renew-ok','initial-session','extend-ok','passed-installed']:until(marker)
+for marker in ['renew-ok','initial-session','check-ok','extend-ok','passed-installed']:until(marker)
 adb('shell','am','force-stop',app)
 launch()
 until('reopened-session')
 until('passed-restarted')
 if markers().count('settings-open')!=1:sys.exit('Unexpected second sign-in')
-print('Ancestral passed simulated sign-in, refresh, text model, snippet installation, increment and persistence.')
+print('Ancestral passed simulated sign-in, refresh, connection test, text model, snippet installation, increment and persistence.')
 PY

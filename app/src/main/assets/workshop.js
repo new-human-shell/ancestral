@@ -743,12 +743,32 @@ function tell(message){
   $('message').textContent=message||'';
   if(message&&dialog.open)$('message').scrollIntoView({block:'nearest'});
 }
+function clearReceipt(){
+  $('receipt').hidden=true;
+  $('receipt').removeAttribute('data-result');
+  $('receipt').textContent='';
+}
+function showReceipt(result){
+  const r=JSON.parse(result);
+  if(r.matched!==true||r.model!==$('model').value||!online||!Number.isSafeInteger(r.completedAt))throw Error();
+  const details=['Live reply verified · '+r.model,new Date(r.completedAt).toISOString()];
+  const counts=['input','output','total'].filter(k=>Number.isSafeInteger(r[k+'_tokens']))
+    .map(k=>r[k+'_tokens']+' '+k);
+  if(counts.length)details.push('Tokens · '+counts.join(' / '));
+  if(r.requestId)details.push('Request · '+r.requestId);
+  details.push('Billing source unknown. Check Ancestral under Manage usage for credit activity.');
+  $('receipt').textContent=details.join('\n');
+  $('receipt').dataset.result='passed';
+  $('receipt').hidden=false;
+  $('receipt').scrollIntoView({block:'nearest'});
+}
 function command(op,payload={}){
   if(!window.Plan||pending&&op!=='cancel')return;
+  if(['checkPlan','status','login','signOut','select','textModels'].includes(op))clearReceipt();
   pending=op;
   try{
     controls();
-    $('status').textContent=({login:'Approve access in your browser, then return here.',extend:'Preparing a preview…',textModels:'Checking available models…',cancel:'Canceling…'})[op]||'Checking account…';
+    $('status').textContent=({checkPlan:'Checking the model list and sending one test…',login:'Approve access in your browser, then return here.',extend:'Preparing a preview…',textModels:'Checking available models…',cancel:'Canceling…'})[op]||'Checking account…';
     window.Plan.command(op,JSON.stringify(payload));
   }catch{pending='';controls();$('status').textContent='The connection is unavailable. Try reopening this screen.'}
 }
@@ -769,11 +789,13 @@ function controls(){
   $('net').hidden=!window.Plan;
   $('send').hidden=!online;
   $('send').disabled=busy||!$('model').value||!$('ask').value.trim();
+  $('test-info').hidden=!online||!$('model').value;
+  $('test').textContent='Test connection · '+($('model').selectedOptions[0]?.textContent||'ChatGPT');
   $('local').hidden=!cfg.edits.localAdd($('ask').value);
   $('local').disabled=busy;
   $('undo-edit').disabled=busy;
-  $('account-name').textContent=online?'ChatGPT connected':window.Plan?'Connect ChatGPT':'Offline workshop';
-  $('account-box').open=!online||!!pending&&pending!=='extend';
+  $('account-name').textContent=online?'ChatGPT · Account and usage':window.Plan?'Connect ChatGPT':'Offline workshop';
+  if(!online||busy&&pending!=='extend')$('account-box').open=true;
 }
 function receive({detail:d}){
   if(!dialog?.open||!d)return;
@@ -783,7 +805,7 @@ function receive({detail:d}){
   selected=d.selected??-1;
   account=d.accounts?.[selected]||null;
   online=!!account?.connected;
-  $('account').replaceChildren(...(d.accounts||[]).map((a,i)=>new Option(a.email||'Account '+(i+1),String(i))));
+  $('account').replaceChildren(...(d.accounts||[]).map((a,i)=>new Option((i+1)+' · '+(a.email||'Account')+(a.pending?' · unfinished':a.connected?'':a.signedIn?' · plan off':' · signed out'),String(i))));
   $('account').value=String(selected);
   const available=d.textModels||[];
   const last=$('model').value||lastModel;
@@ -791,6 +813,8 @@ function receive({detail:d}){
   if(available.some(m=>m.slug===last))$('model').value=last;
   $('status').textContent=[d.message,d.stage,d.reason].filter(Boolean).join(' · ');
   controls();
+  if(['status','login'].includes(d.type)&&online&&!d.message)$('account-box').open=false;
+  if(!online||d.message&&d.type!=='usage')clearReceipt();
   const exceeded=String(d.reason||'').includes('subscription_sharing_usage_limit_exceeded');
   if(exceeded){
     $('account-box').open=true;
@@ -810,6 +834,11 @@ function receive({detail:d}){
     $('credits').open=false;
   }
   if(d.message){$('account-box').open=true;return}
+  if(d.type==='checkPlan'){
+    try{showReceipt(d.result)}
+    catch{$('status').textContent='Could not verify the test reply.'}
+    return;
+  }
   if(d.type==='extend'){
     try{
       const response=JSON.parse(d.result.trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,''));
@@ -965,7 +994,10 @@ function makeDialog(){
       '<select data-net id="ws-account" aria-label="ChatGPT account"></select>'+
       '<button data-net class="ws-primary" id="ws-login">Continue with ChatGPT</button>'+
       '<div class="ws-line"><button data-net id="ws-add">Add account</button><button data-net id="ws-renew">Reconnect</button><button data-net id="ws-logout">Sign out</button></div>'+
-      '<div class="ws-line"><button data-net id="ws-reload">Reload models</button><button data-net id="ws-usage">Manage usage</button></div></div></details>'+
+      '<div class="ws-line"><button data-net id="ws-reload">Reload models</button><button data-net id="ws-usage">Manage usage</button></div>'+
+      '<div id="ws-test-info" hidden><button data-net id="ws-test">Test connection</button>'+
+      '<p>Send one random code to the selected model. Your family, messages and draft stay on this device. This may use credits. Check Usage before and after to verify spending.</p></div>'+
+      '<div id="ws-receipt" role="status" hidden></div></div></details>'+
     '<div class="ws-line"><div id="ws-status" role="status"></div><button id="ws-cancel" hidden>Cancel</button></div>'+
     '<label for="ws-ask" id="ws-target"></label><textarea id="ws-ask" rows="3" maxlength="3000"></textarea>'+
     '<select data-net id="ws-model" aria-label="Agent model" hidden></select>'+
@@ -997,6 +1029,11 @@ function makeDialog(){
   $('logout').onclick=()=>command('signOut');
   $('reload').onclick=()=>command('textModels');
   $('usage').onclick=()=>command('usage');
+  $('model').onchange=()=>{clearReceipt();controls()};
+  $('test').onclick=()=>{
+    if(!online||pending||!$('model').value)return;
+    command('checkPlan',{model:$('model').value});
+  };
   // ChatGPT controls eligibility and credit spending. No account switching,
   // silent resubmission, credit purchases or billing overrides in this app.
   const limits=E('details',null,'ws-credit-help');
@@ -1064,6 +1101,7 @@ function open(which=''){
 function back(){
   if(!dialog?.open)return false;
   if(pending){window.Plan?.command('cancel','{}');pending=''}
+  clearReceipt();
   dialog.close();return true;
 }
 function setup(config){

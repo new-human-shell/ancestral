@@ -321,6 +321,21 @@ final class ChatAssistant {
         textModels=new JSONArray();
         textModels=catalog(net.request(API+"/models",access(),null,false),false);
     }
+    private String checkPlan(JSONObject data,int ticket)throws Exception{
+        String model=data.getString("model");
+        // A stale cached grant alone doesn't prove this account can make requests.
+        discoverText();
+        if(ticket!=version.get())throw new Notice("Canceled.");
+        for(int i=0;i<textModels.length();i++){
+            if(model.equals(textModels.getJSONObject(i).getString("slug"))){
+                stage="Test request";
+                String token=access();
+                if(ticket!=version.get())throw new Notice("Canceled.");
+                return net.check(model,token).toString();
+            }
+        }
+        throw new Notice("This model is no longer listed. Choose another model to test.");
+    }
     private String extend(JSONObject data)throws Exception{
         stage="Design tool";
         String model=data.getString("model");
@@ -397,13 +412,14 @@ final class ChatAssistant {
                     case "select":select(data.getInt("index"));break;
                     case "signOut":stage="Sign out";signOut();break;
                     case "textModels":discoverText();break;
+                    case "checkPlan":result=checkPlan(data,ticket);break;
                     case "extend":result=extend(data);break;
                     default:return;
                 }
             }catch(HttpFailure ex){
                 message=ex.getMessage();
                 reason="HTTP "+ex.code+(ex.reason.isEmpty()?"":" · "+ex.reason);
-                if(stage.equals("Load models"))message="Account verified. "+message;
+                if(ex.code==401)textModels=new JSONArray();
             }catch(Notice ex){message=ex.getMessage();reason="Action required";}
             catch(SecurityException ex){
                 reason="Verification failed";message="Could not verify the selected ChatGPT account. Check the date and time on this phone and try again.";

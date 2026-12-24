@@ -42,19 +42,40 @@ final class PlanProtocol {
             return Arrays.asList("invalid_grant","invalid_refresh_token","token_expired",
                 "refresh_token_expired","refresh_token_invalidated","refresh_token_reused").contains(reason);
         }
+        // After HTTP 200 the stream can still fail. Use the documented
+        // recovery category only for a matching structured error code.
+        static Notice streamFailure(String reason){
+            switch(reason){
+                case "subscription_sharing_usage_limit_exceeded":return new HttpFailure(429,reason);
+                case "subscription_sharing_usage_unavailable":
+                case "subscription_sharing_user_unavailable":return new HttpFailure(503,reason);
+                case "subscription_sharing_invalid_user":return new HttpFailure(401,reason);
+                case "subscription_sharing_user_not_eligible":
+                case "subscription_sharing_route_not_supported":
+                case "chatpass_v2_scope_not_authorized":
+                case "chatpass_v2_invalid_authorization_context":return new HttpFailure(403,reason);
+                case "subscription_sharing_unsupported_capability":
+                case "invalid_request":return new HttpFailure(400,reason);
+                default:return new Notice("The request stopped. Try another model or continue offline.");
+            }
+        }
         private static String explain(int code,String reason) {
             switch(reason){
                 case "invalid_grant":return "This approval expired or was already used. Retry sign-in with this account.";
                 case "invalid_client":return "OpenAI did not recognize this registration. Try Add account to start a new registration.";
                 case "subscription_sharing_user_not_eligible":return "ChatGPT plan access is unavailable for this account or workspace. Choose a different account or continue offline.";
+                case "subscription_sharing_usage_limit_exceeded":return "ChatGPT reached a plan or app limit. Review both limits in Manage usage.";
                 case "subscription_sharing_usage_unavailable":return "ChatGPT could not check usage. Please try again later.";
-                case "subscription_sharing_unsupported_capability":return "This model could not accept the request. Try another model.";
+                case "subscription_sharing_user_unavailable":return "ChatGPT could not check this account or workspace. Try again later.";
+                case "subscription_sharing_invalid_user":return "ChatGPT could not verify this account. Check the selected account and plan access.";
+                case "subscription_sharing_route_not_supported":return "This request uses an unsupported ChatGPT plan endpoint. Check for an Ancestral update.";
+                case "subscription_sharing_unsupported_capability":return "This model or request feature is unsupported. Simplify the request or choose another model.";
                 case "chatpass_v2_scope_not_authorized":case "chatpass_v2_invalid_authorization_context":
                     return "This account has not authorized that operation. Check plan permissions in ChatGPT.";
                 case "invalid_scope":return "OpenAI did not approve the requested plan permissions.";
             }
             return code==401 ? "This connection needs renewing. Reconnect this account." :
-                code==429 ? "Check your ChatGPT limits in Manage usage, or try again later." :
+                code==429 ? "Requests are limited right now. Check Manage usage or try again later." :
                 code==403 ? "OpenAI declined access. Check plan and workspace permissions in ChatGPT." :
                 code==400 ? "OpenAI could not accept this request. See the connection step below." :
                 "OpenAI is unavailable right now. Continue offline or try again.";
@@ -67,13 +88,15 @@ final class PlanProtocol {
             JSONObject event=o.optJSONObject("response");
             if(event!=null && event.has("error"))o=event;
             JSONObject nested=o.optJSONObject("error");
-            String v=nested==null?o.optString("error",o.optString("code")):
-                nested.optString("code",nested.optString("type"));
+            String v;
+            if(nested!=null)v=nested.isNull("code")?nested.optString("type"):nested.optString("code");
+            else v=o.opt("error") instanceof String?o.optString("error"):o.optString("code");
             switch(v){
                 case "invalid_grant":case "invalid_client":case "invalid_scope":
                 case "invalid_refresh_token":case "token_expired":case "refresh_token_expired":
                 case "refresh_token_invalidated":case "refresh_token_reused":
                 case "subscription_sharing_user_not_eligible":case "subscription_sharing_usage_unavailable":
+                case "subscription_sharing_user_unavailable":
                 case "subscription_sharing_unsupported_capability":case "subscription_sharing_invalid_user":
                 case "subscription_sharing_usage_limit_exceeded":case "subscription_sharing_route_not_supported":
                 case "chatpass_v2_scope_not_authorized":case "chatpass_v2_invalid_authorization_context":
@@ -203,6 +226,27 @@ final class PlanProtocol {
     private volatile HttpsURLConnection running;
     void cancel(){HttpsURLConnection c=running;if(c!=null)c.disconnect();}
     String request(String endpoint,String access,String body,boolean events) throws Exception {
+        return request(endpoint,access,body,events,null);
+    }
+    // The diagnostic is deliberately small. It shares no family data or saved
+    // prompt, and can never dispatch an action from the returned text.
+    static String checkBody(String model,String challenge)throws Exception{
+        return toolRequest(model,new JSONObject()
+            .put("instructions","Echo the user's short code exactly, without punctuation or formatting.")
+            .put("input",challenge));
+    }
+    static void verifyEcho(String reply,String challenge)throws Notice{
+        if(!challenge.equals(reply.trim()))
+            throw new Notice("A reply arrived but the test code did not match. This request may still count toward usage.");
+    }
+    JSONObject check(String model,String access)throws Exception{
+        String challenge="ANCESTRAL-"+java.util.UUID.randomUUID().toString().substring(0,8);
+        JSONObject receipt=new JSONObject().put("model",model);
+        String reply=request(API+"/responses",access,checkBody(model,challenge),true,receipt);
+        verifyEcho(reply,challenge);
+        return receipt.put("completedAt",System.currentTimeMillis()).put("matched",true);
+    }
+    private String request(String endpoint,String access,String body,boolean events,JSONObject receipt) throws Exception {
         if(!(endpoint.equals(TOKEN)||endpoint.equals(ISSUER+"/.well-known/jwks.json")||
             endpoint.equals(ISSUER+"/api/accounts/oauth/revoke")||endpoint.equals(API+"/models")||
             endpoint.equals(API+"/responses"))) throw new SecurityException();
@@ -212,7 +256,7 @@ final class PlanProtocol {
         try{
             c.setConnectTimeout(15000); c.setReadTimeout(events?90000:22000);
             c.setUseCaches(false); c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent","Ancestral/0.9.1 (Android)");
+            c.setRequestProperty("User-Agent","Ancestral/0.10.0 (Android)");
             c.setRequestProperty("Accept",events?"text/event-stream":"application/json");
             if(access!=null)c.setRequestProperty("Authorization","Bearer "+access);
             if(body!=null) {
@@ -225,7 +269,13 @@ final class PlanProtocol {
             if(code==204&&endpoint.endsWith("/revoke"))return "";
             if(code!=200)throw new HttpFailure(code,readFailure(c.getErrorStream()));
             try(InputStream stream=c.getInputStream()){
-                if(events)return events(new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8)));
+                if(events){
+                    if(receipt!=null){
+                        String id=c.getHeaderField("x-request-id");
+                        if(id!=null&&id.matches("[A-Za-z0-9_:-]{1,128}"))receipt.put("requestId",id);
+                    }
+                    return events(new BufferedReader(new InputStreamReader(stream,StandardCharsets.UTF_8)),receipt);
+                }
                 ByteArrayOutputStream buf=new ByteArrayOutputStream();byte[] part=new byte[8192];
                 for(int n;(n=stream.read(part))!=-1;){
                     if(buf.size()+n>4194304)throw new IOException();
@@ -236,6 +286,9 @@ final class PlanProtocol {
         }finally{c.disconnect();running=null;}
     }
     static String events(BufferedReader br)throws Exception{
+        return events(br,null);
+    }
+    static String events(BufferedReader br,JSONObject receipt)throws Exception{
         StringBuilder text=new StringBuilder(), data=new StringBuilder();
         int received=0;
         for(;;){
@@ -254,14 +307,25 @@ final class PlanProtocol {
                 if(text.length()>16000)throw new Notice("The reply was too long. Try asking for a smaller change.");
                 if(type.equals("response.completed")){
                     if(text.length()==0)throw new Notice("No suggestion returned. Try another model.");
+                    JSONObject response=event.optJSONObject("response");
+                    if(response!=null){
+                        if(!"completed".equals(response.optString("status","completed")))
+                            throw new Notice("The model did not complete this request.");
+                        // Only aggregate counts may leave the parser. Token counts
+                        // do not identify the billing source or a credit charge.
+                        JSONObject usage=response.optJSONObject("usage");
+                        if(receipt!=null&&usage!=null){
+                            for(String key:new String[]{"input_tokens","output_tokens","total_tokens"}){
+                                Object n=usage.opt(key);
+                                if((n instanceof Integer||n instanceof Long)&&usage.getLong(key)>=0)
+                                    receipt.put(key,n);
+                            }
+                        }
+                    }
                     return text.toString();
                 }
                 if(type.equals("error")||type.equals("response.failed")||type.equals("response.incomplete")){
-                    String code=errorCode(value);
-                    if(code.equals("subscription_sharing_usage_unavailable"))throw new HttpFailure(503,code);
-                    if(value.contains("subscription_sharing_usage"))throw new HttpFailure(429,code);
-                    if(!code.isEmpty())throw new HttpFailure(400,code);
-                    throw new Notice("The request stopped. Try another model or continue offline.");
+                    throw HttpFailure.streamFailure(errorCode(value));
                 }
             }
             if(s==null)break;
