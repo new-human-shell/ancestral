@@ -1560,7 +1560,7 @@ function showReceipt(result){
   $('receipt').textContent=details.join('\n');
   $('receipt').dataset.result='passed';
   $('receipt').hidden=false;
-  $('receipt').scrollIntoView({block:'nearest'});
+  if($('account-box').open)$('receipt').scrollIntoView({block:'nearest'});
 }
 // Only a deliberate Apply request can install the matching model reply.
 let applyNext=false,applyReply=false;
@@ -1633,7 +1633,11 @@ function controls(){
 
   $('undo-edit').disabled=busy;
   $('account-name').textContent=online?'ChatGPT · Account and usage':window.Plan?'Connect ChatGPT':'Offline workshop';
-  if(!online||busy&&pending!=='extend')$('account-box').open=true;
+  // Keep account and progress together in reading and keyboard order.
+  const accountBox=$('account-box'), progress=$('status').parentElement;
+  const anchor=online?($('app-updates')||$('source')):$('target');
+  if(accountBox.nextElementSibling!==progress||progress.nextElementSibling!==anchor)
+    anchor.before(accountBox,progress);
 }
 function receive({detail:d}){
   if(!dialog?.open||!d)return;
@@ -1657,19 +1661,16 @@ function receive({detail:d}){
   if(available.some(m=>m.slug===last))$('model').value=last;
   $('status').textContent=[d.message,d.stage,d.reason].filter(Boolean).join(' · ');
   controls();
-  if(['status','login'].includes(d.type)&&online&&!d.message)$('account-box').open=false;
   if(!online||d.message&&d.type!=='usage')clearReceipt();
   const exceeded=String(d.reason||'').includes('subscription_sharing_usage_limit_exceeded');
   if(exceeded){
-    $('account-box').open=true;
     $('credits').open=true;
     $('retry').hidden=d.type!=='extend'||!online;
     $('status').textContent='ChatGPT reached a plan or app limit. Check the app limit and credit settings, then retry. No changes applied.';
-    $('credits').scrollIntoView({block:'start'});
+    if($('account-box').open)$('credits').scrollIntoView({block:'start'});
     return;
   }
   if(d.type==='usage'&&!d.message&&$('credits').open){
-    $('account-box').open=true;
     $('status').textContent='After checking your settings, return here and retry when ready.';
     return;
   }
@@ -1677,7 +1678,7 @@ function receive({detail:d}){
     $('retry').hidden=true;
     $('credits').open=false;
   }
-  if(d.message){$('account-box').open=true;return}
+  if(d.message)return;
   if(d.type==='checkPlan'){
     try{showReceipt(d.result)}
     catch{$('status').textContent='Could not verify the test reply.'}
@@ -1874,6 +1875,11 @@ function makeDialog(){
     '<p>Move your snippets and their saved values to another device. Keep this file private. Sign in separately there.</p>'+
     '<div id="ws-restore" hidden><p id="ws-import-note"></p><div class="ws-line"><button id="ws-replace">Replace all</button><button id="ws-keep">Cancel</button></div></div></div>';
   document.body.append(dialog);
+  if(typeof window.NativeCapabilities?.openSuiteUpdates==='function'){
+    const updates=B('App updates',()=>window.NativeCapabilities.openSuiteUpdates(),'ws-link');
+    updates.id='ws-app-updates';
+    $('source').before(updates);
+  }
   $('name').textContent=cfg.name;
   $('done').onclick=back;dialog.oncancel=e=>{e.preventDefault();back()};
   $('ask').oninput=controls;
@@ -1961,7 +1967,11 @@ function makeDialog(){
 }
 function open(which=''){
   if(!dialog)makeDialog();
-  if(!dialog.open)dialog.showModal();
+  if(!dialog.open){
+    $('account-box').open=false;
+    $('credits').open=false;
+    dialog.showModal();
+  }
   manage();edit(which);
   if(loadProblem)tell(loadProblem);
   if(!pending)command('status');
