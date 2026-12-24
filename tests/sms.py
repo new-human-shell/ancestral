@@ -63,6 +63,48 @@ with sync_playwright() as pw:
     page.fill('#sms-body', 'Plain')
     page.click('[data-act=send-message]')
     assert page.evaluate('events.at(-1)') == ['external','Plain']
+    # Ordinary contact entry remembers SMS; accepting the role is a separate decision.
+    page.click('nav [data-tab=home]')
+    page.click('nav [data-tab=messages]')
+    page.evaluate('''() => {
+      Object.assign(grants,{read:true,send:true,roleAvailable:true,roleHeld:false});
+      AncestralNative.requestSmsRole=()=>events.push('open chooser');
+      AncestralNative.smsSenders=()=>JSON.stringify([{phone:'56789',time:123,unread:true}]);
+      AncestralNative.thread=()=>JSON.stringify([{id:'8',time:123,type:1,body:'sample'}]);
+      AncestralNative.markSmsRead=phone=>events.push(['read',phone]);
+      AncestralNative.takeSmsIntent=()=>{const i=window.incoming;window.incoming=null;return JSON.stringify(i)};
+      smsChanged();
+    }''')
+    page.click('[data-act=sms-role]')
+    assert page.evaluate('events.at(-1)')=='open chooser'
+    page.evaluate('grants.roleHeld=true;smsChanged()')
+    assert not page.locator('[data-act=sms-role]').count()
+    page.click('[data-act=open-chat]')
+    assert page.locator('[data-id=sms][aria-pressed=true]').count()
+    page.click('[data-act=mail-channel][data-id=app]')
+    page.fill('#sms-body','Keep this draft')
+    page.evaluate('window.incoming={phone:"202-555-0110",body:"A draft from Android"};smsIntentAvailable()')
+    assert page.input_value('#sms-body')=='A draft from Android'
+    assert page.locator('[data-id=sms][aria-pressed=true]').count()
+    assert page.evaluate('events.filter(e=>e[0]==="send").length')==0
+    page.click('nav [data-tab=messages]')
+    page.click('[data-act=open-chat]')
+    assert page.locator('[data-id=app][aria-pressed=true]').count()
+    assert page.input_value('#sms-body')=='Keep this draft'
+    page.click('nav [data-tab=messages]')
+    assert page.locator('[data-act=open-chat]').count()==1
+    page.locator('#sms-other summary').click()
+    page.click('[data-act=sms-thread][data-id="56789"]')
+    assert page.locator('#chat-log').inner_text().startswith('sample')
+    assert page.locator('[data-act=sms-add]').is_visible()
+    assert page.evaluate('events.filter(e=>e[0]==="read").at(-1)[1]')=='56789'
+    page.click('[data-act=sms-add]')
+    assert page.input_value('[name=phone]')=='56789'
+    page.fill('[name=name]','Code line')
+    page.click('#editor button[type=submit]')
+    assert page.locator('[data-id=sms][aria-pressed=true]').count()
+    page.evaluate('window.incoming={phone:"PostalService",body:""};smsIntentAvailable()')
+    assert not page.locator('#sms-body').count()
     assert not errors, errors
     print('PASS separate SMS grants, settings return, drafts, external and direct SMS, editable footnote, disable after restart')
     browser.close()

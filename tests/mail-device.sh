@@ -36,4 +36,4 @@ unset ANCESTRAL_KEYSTORE ANCESTRAL_KEY_ALIAS
 export ANCESTRAL_KEY_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
 bash tools/build.sh >/dev/null
 adb install build/Ancestral.apk >/dev/null
-timeout 6m node "$root/tests/mail-device.mjs"
+timeout 10m node "$root/tests/mail-device.mjs"

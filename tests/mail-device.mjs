@@ -190,6 +190,108 @@ async function checkSmsGrant() {
   // This check stops at the enabled button. It never dispatches a carrier text.
 }
 
+// Exercise Android's own role chooser and the emulator's simulated modem.
+// These addresses are virtual GSM peers reserved by the Android emulator.
+const gsmPeer = '+15555215556';
+const unknownPeer = '+15555215558';
+const role = 'android.app.role.SMS';
+
+function tapAndroidControl(match) {
+  const xml = adb('exec-out', 'uiautomator', 'dump', '/dev/tty');
+  const nodes = xml.match(/<node\s[^>]+>/g) || [];
+  const node = nodes.find(tag => /package="(?:com\.google\.android|com\.android)\.permissioncontroller"/.test(tag)
+    && tag.includes('enabled="true"') && match.test(tag));
+  const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  if (!bounds) return false;
+  adb('shell','input','tap',String((+bounds[1]+ +bounds[3])>>1),String((+bounds[2]+ +bounds[4])>>1));
+  return true;
+}
+
+async function defaultSmsRole() {
+  await click(messages);
+  await click('[data-act=sms-role]');
+  await until('system default SMS application choice', () => tapAndroidControl(/text="Ancestral"/));
+  await until('system default confirmation', () =>
+    tapAndroidControl(/resource-id="[^"]*:id\/(?:button1|button_always)"|text="(?:Set as default|Allow|OK)"/i));
+  await until('Ancestral holds the SMS role', () =>
+    evaluate('JSON.parse(AncestralNative.smsAccess()).roleHeld === true'));
+  console.log('PASS Android offered Ancestral in its SMS app chooser and granted the role');
+}
+
+const systemRows = phone => evaluate('JSON.parse(AncestralNative.thread(' + JSON.stringify(phone) + '))');
+async function carrierClient() {
+  assert.match(adb('get-serialno'), /^emulator-\d+$/);
+  assert([adb('shell','getprop','ro.boot.qemu'), adb('shell','getprop','ro.kernel.qemu')].includes('1'));
+  await click('nav [data-tab=family]');
+  await click('[data-act=add-person]');
+  await fill('#editor [name=name]', 'Emulator SMS peer');
+  await fill('#editor [name=phone]', gsmPeer);
+  await click(submit);
+  await defaultSmsRole();
+  adb('shell', 'pm', 'grant', app, 'android.permission.POST_NOTIFICATIONS');
+
+  const incoming = 'CarrierFixtureInbound';
+  const unknown = 'CarrierFixtureOutsideFamily';
+  // Leave the UI and terminate the background process without force-stopping
+  // the package, so Android can relaunch its SMS_DELIVER receiver.
+  adb('shell', 'input','keyevent','KEYCODE_HOME');
+  adb('shell', 'am','kill',app);
+  assert.match(adb('emu','sms','send',gsmPeer,incoming), /OK/);
+  assert.match(adb('emu','sms','send',unknownPeer,unknown), /OK/);
+  await until('default client notification for incoming SMS', () =>
+    adb('shell','dumpsys','notification').split('\n').some(line =>
+      line.includes('NotificationRecord(') && line.includes('pkg=' + app + ' ')));
+  await launch();
+  await until('incoming system SMS rows', async () => {
+    const peer = await systemRows(gsmPeer), other = await systemRows(unknownPeer);
+    return peer?.some(m=>m.type===1 && m.body===incoming) && other?.some(m=>m.type===1 && m.body===unknown);
+  });
+  assert.equal(await evaluate('state.members.some(p => p.phone===' + JSON.stringify(unknownPeer) + ')'),false);
+  const peerId = await evaluate('state.members.find(p=>p.phone===' + JSON.stringify(gsmPeer) + ').id');
+  const peerSelector = '[data-act=open-chat][data-id="' + peerId + '"]';
+  await click(messages);
+  await click(peerSelector);
+  await click('[data-act=mail-channel][data-id=sms]');
+  await waitText('#chat-log', incoming);
+  await click(messages);
+  await click(peerSelector);
+  await waitSelector('[data-id=sms][aria-pressed=true]');
+  console.log('PASS cold inbound SMS persisted in system history, notified, and reopened in the saved contact’s SMS thread');
+
+  const draft = 'ExternalDraftFixture';
+  const resolver = adb('shell','cmd','package','resolve-activity','--brief',
+    '-a','android.intent.action.SENDTO','-d','smsto:' + gsmPeer);
+  assert(resolver.includes(app + '/'), 'SMS intent should resolve to the selected Android client');
+  adb('shell','am','start','-W','-a','android.intent.action.SENDTO','-d','smsto:'+gsmPeer,'--es','sms_body',draft);
+  await until('external SMS compose draft', () => evaluate(dom('#sms-body') + '?.value===' + JSON.stringify(draft)));
+  assert(!(await systemRows(gsmPeer)).some(m=>m.body?.includes(draft)));
+  const response = 'CarrierFixtureReply';
+  await fill('#sms-body', response);
+  await click('[data-act=send-message]');
+  await waitSelector(submit);
+  assert(!(await systemRows(gsmPeer)).some(m=>m.body?.startsWith(response)));
+  await click(submit);
+  const result = await until('one finalized outgoing emulator SMS in the system provider', async () => {
+    const rows = (await systemRows(gsmPeer) || []).filter(m => m.body?.startsWith(response));
+    assert(rows.length<=1, 'Duplicate outgoing SMS');
+    return rows.length===1 && [2,5].includes(rows[0].type) && rows[0];
+  }, 75000);
+  await waitText('#chat-log', response);
+  console.log('PASS external SENDTO opened a draft only. Confirmed emulator reply recorded once with '
+    + (result.type===2?'sent':'failed') + ' system status');
+
+  await click('[data-act=mail-channel][data-id=app]');
+  await click(messages);
+  await click(peerSelector);
+  await waitSelector('[data-id=app][aria-pressed=true]');
+  adb('shell','cmd','role','remove-role-holder','--user','0',role,app);
+  await launch();
+  assert.equal(await evaluate('JSON.parse(AncestralNative.smsAccess()).roleHeld'),false);
+  await click(messages);
+  await waitSelector('[data-act=sms-role]');
+  console.log('PASS role revocation reflected and in-app messaging remained available');
+}
+
 async function openWaitingRequest(phone, label) {
   const selector = '[data-act=mail-add][data-id="' + phone + '"]';
   await waitSelector(selector);
@@ -241,6 +343,7 @@ try {
   await waitText("#chat-log", letter);
   await waitText("#chat-log", reply);
   console.log("PASS recovered sender opened the recipient’s reply after clearing app storage");
+  await carrierClient();
 } catch (error) {
   try { console.error("Android inbox diagnostics:", JSON.stringify(await diagnostics())); }
   catch { console.error("Android WebView diagnostics unavailable.", JSON.stringify(exceptions)); }

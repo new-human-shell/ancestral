@@ -6,13 +6,17 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.database.ContentObserver;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Build;
+import android.content.pm.ResolveInfo;
+import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 import android.net.Uri;
 import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.provider.Telephony;
-import android.telephony.PhoneNumberUtils;
-import android.telephony.SmsManager;
-import org.json.JSONArray;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -40,12 +44,25 @@ public final class MainActivity extends Activity {
     private static final Object FAMILY_LOCK = new Object();
     private static final String STATE = "state", AGENT_UNDO = "agentUndo";
     private String pendingBackup;
+    private final AtomicReference<String> pendingSmsIntent = new AtomicReference<>("null");
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable smsRefresh = this::refreshSms;
+    private final ContentObserver smsObserver = new ContentObserver(handler) {
+        @Override public void onChange(boolean selfChange) {
+            handler.removeCallbacks(smsRefresh);
+            handler.postDelayed(smsRefresh, 150);
+        }
+    };
+    private boolean observingSms, resumed;
     private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, READ_SMS = 15, SEND_SMS = 16, MAX = 2_000_000;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("homestead", MODE_PRIVATE);
-        if (state != null) pendingBackup = state.getString("pendingBackup");
+        if (state != null) {
+            pendingBackup = state.getString("pendingBackup");
+            pendingSmsIntent.set(state.getString("smsIntent", "null"));
+        } else captureSmsIntent(getIntent());
         getWindow().setStatusBarColor(Color.rgb(54,69,49));
         getWindow().setNavigationBarColor(Color.rgb(54,69,49));
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -82,13 +99,42 @@ public final class MainActivity extends Activity {
         web.loadUrl(LocalAssets.HOME);
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (captureSmsIntent(intent) && web != null)
+            web.evaluateJavascript("window.smsIntentAvailable && window.smsIntentAvailable()", null);
+    }
+
+    private boolean captureSmsIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_SENDTO.equals(intent.getAction())) return false;
+        try {
+            String[] draft = CarrierSms.draft(intent);
+            if (draft == null) return false;
+            pendingSmsIntent.set(new JSONObject().put("phone", draft[0]).put("body", draft[1]).toString());
+            return true;
+        } catch (Exception invalid) { return false; }
+    }
+
     private final class LocalStore {
+        @JavascriptInterface public String takeSmsIntent() { return pendingSmsIntent.getAndSet("null"); }
+        @JavascriptInterface public void markSmsRead(String phone) { CarrierSms.markRead(MainActivity.this, phone); }
+        @JavascriptInterface public String smsSenders() { return CarrierSms.senders(MainActivity.this); }
+        @JavascriptInterface public void requestSmsRole() {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try { CarrierSms.requestRole(MainActivity.this); }
+                catch (RuntimeException unavailable) { toast("Choose your SMS app in Android settings under Default apps."); }
+            });
+        }
         @JavascriptInterface public void mailRequest(String id, String action, String json) {
             mailbox.request(id, action, json);
         }
         @JavascriptInterface public String smsAccess() {
             JSONObject result = new JSONObject();
             try {
+                result.put("roleHeld", CarrierSms.held(MainActivity.this));
+                result.put("roleAvailable", CarrierSms.available(MainActivity.this));
                 result.put("read", checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED);
                 result.put("send", checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED);
             } catch (Exception ignored) {}
@@ -111,46 +157,13 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void smsSettings() { runOnUiThread(MainActivity.this::openSmsSettings); }
         @JavascriptInterface public String thread(String phone) {
-            JSONArray messages = new JSONArray();
-            if (phone == null || phone.trim().isEmpty()) return "[]";
-            if (checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return "null";
-            String[] projection = {"_id","address","body","date","type"};
-            try (Cursor c = getContentResolver().query(Telephony.Sms.CONTENT_URI, projection, "type IN (1,2,4,5,6)", null, "date DESC")) {
-                if (c == null) return "null";
-                while (c.moveToNext() && messages.length() < 250) {
-                    String addr=c.getString(1);
-                    if (addr != null && PhoneNumberUtils.compare(phone,addr)) {
-                        JSONObject m=new JSONObject();
-                        m.put("id",c.getString(0));m.put("body",c.getString(2));m.put("time",c.getLong(3));m.put("type",c.getInt(4));
-                        messages.put(m);
-                    }
-                }
-            } catch(Exception unavailable) { return "null"; }
-            return messages.toString();
+            return CarrierSms.thread(MainActivity.this, phone);
         }
         @JavascriptInterface public String sendSms(String phone, String body) {
-            if (phone==null || phone.isEmpty() || body==null || body.trim().isEmpty() || body.length()>6000) return "Invalid SMS";
-            if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
-                requestSms("send");
-                return "Review SMS access, then confirm again to send.";
-            }
-            try {
-                SmsManager manager=SmsManager.getDefault();
-                java.util.ArrayList<String> parts=manager.divideMessage(body);
-                if (parts.size()==1) manager.sendTextMessage(phone,null,body,null,null);
-                else manager.sendMultipartTextMessage(phone,null,parts,null,null);
-                return "Submitted to Android";
-            } catch(SecurityException blocked) {
-                runOnUiThread(() -> smsBlocked(false));
-                return "Android blocked sending. Your draft is still here.";
-            } catch(Exception e) { return "Check your SIM or use your SMS app."; }
+            return CarrierSms.send(MainActivity.this, phone, body, -1);
         }
         @JavascriptInterface public void openSms(String phone, String body) {
-            runOnUiThread(() -> {
-                Intent i = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone==null ? "" : phone, null));
-                i.putExtra("sms_body", body==null ? "" : body);
-                try { startActivity(i); } catch(Exception e) { toast("No SMS app available"); }
-            });
+            runOnUiThread(() -> openOtherSms(phone, body));
         }
         @JavascriptInterface public void openWebsite() {
             runOnUiThread(() -> {
@@ -255,6 +268,35 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void openOtherSms(String phone, String body) {
+        Intent text = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone == null ? "" : phone, null));
+        text.putExtra("sms_body", body == null ? "" : body);
+        try {
+            ArrayList<Intent> targets = new ArrayList<>();
+            String preferred = Telephony.Sms.getDefaultSmsPackage(this);
+            for (ResolveInfo app : getPackageManager().queryIntentActivities(text, PackageManager.MATCH_DEFAULT_ONLY)) {
+                String name = app.activityInfo.packageName;
+                if (getPackageName().equals(name)) continue;
+                Intent target = new Intent(text).setClassName(name, app.activityInfo.name);
+                if (name.equals(preferred)) { startActivity(target); return; }
+                targets.add(target);
+            }
+            if (targets.isEmpty()) { toast("No other SMS app is available."); return; }
+            Intent first = targets.remove(0);
+            if (targets.isEmpty()) startActivity(first);
+            else startActivity(Intent.createChooser(first,"Open SMS app")
+                    .putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.toArray(new Intent[0])));
+        } catch (RuntimeException unavailable) { toast("Could not open another SMS app."); }
+    }
+
+    private void watchSms() {
+        if (!resumed || observingSms || checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, smsObserver);
+            observingSms = true;
+        } catch (RuntimeException ignored) {}
+    }
+
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     private void pickerBlocked(String message) {
@@ -289,10 +331,19 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         if (pendingBackup != null) out.putString("pendingBackup", pendingBackup);
+        out.putString("smsIntent", pendingSmsIntent.get());
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == CarrierSms.ROLE_REQUEST) {
+            watchSms();
+            refreshSms();
+            if (result == RESULT_OK && CarrierSms.held(this) && Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, CarrierSms.NOTICE_REQUEST);
+            return;
+        }
         if(capabilities!=null&&capabilities.onActivityResult(request,result,data))return;
         if(folders!=null)folders.result(request,result,data);
         if (snippets.result(request,result,data)) return;
@@ -347,6 +398,7 @@ public final class MainActivity extends Activity {
         super.onRequestPermissionsResult(request,permissions,results);
         if(capabilities!=null&&capabilities.onRequestPermissionsResult(request,permissions,results))return;
         if (request != READ_SMS && request != SEND_SMS) return;
+        watchSms();
         refreshSms();
         // A permission result must never send a draft. Sending always needs a fresh confirmation.
         boolean read = request == READ_SMS;
@@ -357,10 +409,18 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
+        resumed=true;
+        watchSms();
         if(assistant!=null)assistant.onResume(this);
         refreshSms();
     }
     @Override protected void onPause() {
+        resumed=false;
+        if (observingSms) {
+            getContentResolver().unregisterContentObserver(smsObserver);
+            observingSms=false;
+        }
+        handler.removeCallbacks(smsRefresh);
         if(assistant!=null) assistant.onPause(this);
         super.onPause();
     }

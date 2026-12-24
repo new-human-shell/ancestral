@@ -1,8 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="21" android:versionName="0.13.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.rootenterprise.ancestral" android:versionCode="22" android:versionName="0.14.0">
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.READ_SMS"/>
  <uses-permission android:name="android.permission.SEND_SMS"/>
+ <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+ <uses-permission android:name="android.permission.RECEIVE_MMS"/>
+ <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH"/>
+ <uses-permission android:name="android.permission.WRITE_SMS"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
@@ -19,6 +23,10 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.location.network" android:required="false" />
     <queries>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="smsto"/>
+        </intent>
         <provider android:authorities="com.android.contacts;com.android.calendar" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -57,6 +65,12 @@
     <activity android:name="app.featurehost.FeaturePageActivity" android:exported="false" android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode" />
   <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.SENDTO"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:scheme="sms"/><data android:scheme="smsto"/>
+    <data android:scheme="mms"/><data android:scheme="mmsto"/>
+   </intent-filter>
    <!-- Navigation only. Authorization data stays on the temporary loopback listener. -->
    <intent-filter>
     <action android:name="android.intent.action.VIEW"/>
@@ -65,6 +79,24 @@
     <data android:scheme="ancestral-home" android:host="return" android:path="/"/>
    </intent-filter>
   </activity>
+  <receiver android:name=".SmsReceiver" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
+   <intent-filter><action android:name="android.provider.Telephony.SMS_DELIVER"/></intent-filter>
+  </receiver>
+  <receiver android:name=".SmsResultReceiver" android:exported="false"/>
+  <receiver android:name=".MmsReceiver" android:exported="true" android:permission="android.permission.BROADCAST_WAP_PUSH">
+   <intent-filter>
+    <action android:name="android.provider.Telephony.WAP_PUSH_DELIVER"/>
+    <data android:mimeType="application/vnd.wap.mms-message"/>
+   </intent-filter>
+  </receiver>
+  <service android:name=".QuickReplyService" android:exported="true" android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
+   <intent-filter>
+    <action android:name="android.intent.action.RESPOND_VIA_MESSAGE"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <data android:scheme="sms"/><data android:scheme="smsto"/>
+    <data android:scheme="mms"/><data android:scheme="mmsto"/>
+   </intent-filter>
+  </service>
   <service android:name=".PlanLoginService" android:exported="false" android:foregroundServiceType="specialUse" android:stopWithTask="true">
    <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
       android:value="Keep the local ChatGPT sign-in callback available while the user approves access in the browser, then finish verification."/>

@@ -52,6 +52,14 @@ function normalize(raw){
  out.settings.revenueGoal=goal(raw.settings?.revenueGoal);
  if(typeof raw.settings?.smsFooter==='string')out.settings.smsFooter=raw.settings.smsFooter.slice(0,1200);
  if(raw.settings?.smsFooterEnabled===false)out.settings.smsFooterEnabled=false;
+ if(raw.settings?.chatChannels){
+  const channels={};
+  for(const id of ids){
+   const channel=raw.settings.chatChannels[id];
+   if(id!=='self'&&(channel==='app'||channel==='sms'))channels[id]=channel;
+  }
+  out.settings.chatChannels=channels;
+ }
  if(raw.drafts&&typeof raw.drafts==='object')for(const id of ids)if(id!=='self'&&typeof raw.drafts[id]==='string')out.drafts[id]=str(raw.drafts[id]);
  // Old installs and old backups start at zero. Derive the baseline in memory,
  // then include it in the next ordinary save or export, without clearing undo.
@@ -258,7 +266,7 @@ function avatarEditorMarkup(a,section,presetNumber,recordedAge){
   <div class="appearance-tabs" aria-label="Appearance categories">${avatarSections.map(([k,label])=>`<button type="button" class="${section===k?'active':''}" data-avatar-section="${k}" aria-pressed="${section===k}">${label}</button>`).join('')}</div>
   <div class="appearance-options">${options}</div>`;
 }
-function personEditor(id='',incomingPhone=''){
+function personEditor(id='',incomingPhone='',chatOptions={}){
  const p=getPerson(id)||{name:'',relation:'',sex:'Female',birthday:'',age:null,avatar:state.members.length%16,phone:incomingPhone,likes:'',knows:'',skills:'',notes:''};
  const isSelf=id==='self';
  const existing=p.relation||'',customExisting=existing&&!relationships.includes(existing);
@@ -274,7 +282,7 @@ function personEditor(id='',incomingPhone=''){
  const next=person({name:f.get('name').trim(),relation:isSelf?'Me':f.get('relation')==='Other'?(str(f.get('customRelation')).trim()||'Other'):(f.get('relation')||'Family'),sex:f.get('sex'),birthday:f.get('birthday'),age:f.get('age'),avatar:presetNumber,appearance:draft,phone:f.get('phone').trim(),likes:f.get('likes'),knows:f.get('knows'),skills:f.get('skills'),notes:f.get('notes'),privateNotes:p.privateNotes||[]},id||uid());
  if(!f.get('name').trim())return toast('Enter a name');
  if(isSelf)state.profile=next;else if(id)state.members[state.members.findIndex(x=>x.id===id)]=next;else state.members.push(next);
- save();closeModal();if(incomingPhone)navigate('messages',next.id);else if(!id)navigate('family',next.id);else render();toast('Profile saved')});
+ save();closeModal();if(incomingPhone)navigate('messages',next.id,chatOptions);else if(!id)navigate('family',next.id);else render();toast('Profile saved')});
  const maker=$('#avatar-maker'),editor=$('#editor'),birth=editor.elements.birthday,age=editor.elements.age;
  // Other replaces the dropdown temporarily. Only this profile's current custom label
  // is inserted in its own dropdown; it never becomes a global relationship option.
@@ -467,13 +475,15 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='stage-filter'){stageFilter=t.value;render()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.target.value;const lis=state.projects.filter(p=>(stageFilter==='All'||p.stage===stageFilter)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));$('#idea-list').innerHTML=lis.length?lis.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different search.')}
- if(e.target.id==='sms-body'&&detail){state.drafts[detail]=e.target.value;save()}
+ if(e.target.id==='sms-body')Inbox.updateDraft(e.target.value);
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
-window.handleBack=()=>{if(modal.open){closeModal();return true}if(detail){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
+window.handleBack=()=>{if(modal.open){closeModal();return true}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.smsChanged()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){Inbox.receiveSmsIntent();window.smsChanged()}});
 const FamilyAgent=createFamilyAgent();
 FamilyAgent.setup();
 render();
+modal.addEventListener('close',()=>Inbox.receiveSmsIntent());
+Inbox.receiveSmsIntent();
