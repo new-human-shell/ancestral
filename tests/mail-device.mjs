@@ -92,7 +92,11 @@ async function launch(clear = false, walk = false) {
   });
   exceptions = [];
   socket.send(JSON.stringify({id: ++serial, method: "Runtime.enable"}));
-  await until('playable farm', () => evaluate('window.FarmGame?.inspect()?.scene === "outside"'));
+  await until('playable farm', () => evaluate(`
+    document.readyState !== 'loading' && window.FarmGame?.isOpen() &&
+    FarmGame.inspect().scene === 'outside' &&
+    document.querySelector('#farm-right')?.getBoundingClientRect().width > 0
+  `));
   if (walk) {
     const start = await evaluate('FarmGame.inspect().player.x');
     const point = await evaluate(`(() => {
