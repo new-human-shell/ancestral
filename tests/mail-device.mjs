@@ -62,7 +62,12 @@ async function diagnostics() {
       webViewVersion: navigator.userAgent.match(/Chrome\\/([0-9.]+)/)?.[1],
     };
   })()`);
-  return {state, exceptions};
+  const access = await evaluate('JSON.parse(AncestralNative.smsAccess())');
+  const top = adb('shell', 'dumpsys', 'activity', 'activities').match(/(?:mResumedActivity|topResumedActivity)[^\n]*? ([\w.]+\/[\w.]+)/);
+  const nodes = adb('exec-out','uiautomator','dump','/dev/tty').match(/<node\s[^>]+>/g) || [];
+  const rolesUi = [...new Set(nodes.filter(tag => /package="(?:com\.google\.android|com\.android)\.permissioncontroller"/.test(tag))
+    .map(tag => [tag.match(/resource-id="([\w.:/]+)"/)?.[1], tag.match(/text="(Ancestral|Messages|Set as default|Allow|OK|Cancel)"/i)?.[1]].filter(Boolean).join(' ')).filter(Boolean))];
+  return {state, exceptions, roleAvailable:access.roleAvailable,roleHeld:access.roleHeld,top:top?.[1],rolesUi};
 }
 async function launch(clear = false, walk = false) {
   if (socket) socket.close();
@@ -172,12 +177,19 @@ async function claim(phone, recovery = "") {
     await click("#editor details summary");
     await fill("#editor [name=recovery]", recovery);
   }
-  await click(submit);
-  await until("claim result", async () => {
-    const error = await evaluate(dom("#mail-claim-error") + "?.textContent");
-    if (error) throw Error("Inbox claim failed: " + error);
-    return evaluate(dom("#mail-account") + "?.textContent.includes(" + JSON.stringify(phone) + ")");
-  });
+  for (let attempt = 0; ; attempt++) {
+    await click(submit);
+    const outcome = await until('claim result', async () => {
+      const error = await evaluate(dom('#mail-claim-error') + '?.textContent');
+      if (error) return {error};
+      const opened = await evaluate(dom('#mail-account') + '?.textContent.includes(' + JSON.stringify(phone) + ')');
+      return opened && {opened};
+    });
+    if (outcome.opened) return;
+    if (outcome.error !== 'Could not reach your inbox. Check your connection and try again.' || attempt >= 2)
+      throw Error('Inbox claim failed: ' + outcome.error);
+    await sleep(3000 * (attempt + 1));
+  }
 }
 
 async function send(body) {
@@ -232,7 +244,18 @@ function tapAndroidControl(match) {
 
 async function defaultSmsRole() {
   await click(messages);
-  await click('[data-act=sms-role]');
+  const roleButton = '[data-act=sms-role]';
+  await waitSelector(roleButton);
+  await evaluate(dom(roleButton) + '.scrollIntoView({block:"center"})');
+  const point = await evaluate(`(() => {
+    const button = ${dom(roleButton)};
+    const r = button.getBoundingClientRect();
+    const x = r.left + r.width/2, y = r.top + r.height/2;
+    return button.contains(document.elementFromPoint(x,y)) && {x,y};
+  })()`);
+  assert.ok(point, 'Default SMS button must be visible and unobstructed');
+  await command('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:[point]});
+  await command('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
   await until('system default SMS application choice', () => tapAndroidControl(/text="Ancestral"/));
   await until('system default confirmation', () =>
     tapAndroidControl(/resource-id="[^"]*:id\/(?:button1|button_always)"|text="(?:Set as default|Allow|OK)"/i));
@@ -326,6 +349,9 @@ async function openWaitingRequest(phone, label) {
 }
 
 try {
+  adb('shell','svc','power','stayon','true');
+  adb('shell','input','keyevent','KEYCODE_WAKEUP');
+  adb('shell','wm','dismiss-keyguard');
   await launch(false, true);
   await claim(sender);
   await click("[data-act=mail-key]");
