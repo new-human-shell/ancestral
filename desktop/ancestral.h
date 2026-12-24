@@ -53,11 +53,13 @@ void fill_row(int y, int bg);
 void draw_string(int x, int y, int limit, const char *text);
 void draw_image(int x, int y, int columns, int rows, const unsigned char *pixels, bool scale_x);
 int wrap_text(const char *text, int cols, char lines[][512], int capacity);
+bool ask_labeled(const char *title, const char *prompt, char *v, size_t size, bool secret, const char *action);
 bool ask(const char *title, const char *prompt, char *value, size_t size, bool secret);
 int choose(const char *title, const char *const *options, int count, int selected);
 bool confirm(const char *title, const char *body);
 void show_text(const char *title, const char *text);
 char *ancestral_service(const char *data_dir, const char *action, const char *payload_json);
 Json *preview_changes(const Json *source, const Json *changes, char *error, size_t len);
+Json *ask_codex_json(const char *instruction, const char *question);
 int ancestral_tools(const char *data_dir);
 #endif

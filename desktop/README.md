@@ -8,19 +8,21 @@ The x86-64 downloads are at [the family download page](https://thedynamiclinker.
 
 ```sh
 # Graphical desktop
-chmod +x Ancestral-0.15.0-linux-x64.AppImage
-./Ancestral-0.15.0-linux-x64.AppImage
+chmod +x Ancestral-0.16.0-linux-x64.AppImage
+./Ancestral-0.16.0-linux-x64.AppImage
 
 # Terminal, including a bare Linux TTY
-tar -xzf Ancestral-0.15.0-tty-linux-x64.tar.gz
+tar -xzf Ancestral-0.16.0-tty-linux-x64.tar.gz
 ./ancestral
 ```
 
-The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.15.0-linux-x64.AppImage`.
+The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.16.0-linux-x64.AppImage`.
 
 You arrive on Farm lane as the character from your own profile. Walk with the arrows or WASD. Space or Enter opens the nearby door, talks to a resident, or uses the house phone. Click a door, resident, phone, or stretch of ground to walk to it. The farmhouse is right in front of you and other family homes lie west along the lane.
 
 Spouses and children live with you by default. Talk to a resident to see a local farm greeting or read their own incoming Ancestral messages. The house phone connects you to relatives who live elsewhere. On Linux these conversations use Ancestral’s inbox.
+
+Press **V** or click **Teach their voice** on a farm greeting. Describe how this person speaks to you, including the name they call you, subjects they return to, and how much they say at once. Enter sends your description and the selected profile’s name, relationship, age and interests to your signed-in Codex CLI. On success, the open conversation immediately shows a new line. Their saved lines work offline and travel in the family backup. If you use Codex on another device, importing its family backup brings the same voice to Linux.
 
 Press **M** or click **Settings** to open the family, ideas, messages, Workshop, and backup tools. **Homes & residents** lets you rename a house or move someone between homes. Choose **Automatic** to let their relationship determine where they live again. An exported family backup includes these choices.
 

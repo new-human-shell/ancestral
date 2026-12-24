@@ -20,6 +20,10 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         {op:"addTask",project:"Orchard",title:"Choose a pear",assignee:"Rowan",done:true}
       ]).next;
       state.settings.smsFooter = "From my farm."; state.settings.smsFooterEnabled = false;
+      state.members.find(p => p.name === "Rowan").voice = {
+        version: 1, guidance: "Quietly observant. Calls me Finch.",
+        lines: ["elm","beech","pear","apple","ash","birch","oak","lime"].map(s=>"Finch, the "+s+" has new leaves.")
+      };
       delete state.heartStart; return state;
     }""")
     tmp = Path(temp)
@@ -38,6 +42,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     actual = page.evaluate("() => JSON.parse(JSON.stringify(state))")
     restored = next(p for p in actual["members"] if p["name"] == "Rowan")
     idea = next(p for p in actual["projects"] if p["title"] == "Orchard")
+    assert restored["voice"] == member["voice"] == family["members"][0]["voice"]
     assert restored["phone"] == "+10005550101" and restored["appearance"] == member["appearance"]
     assert idea["members"] == [restored["id"]] and idea["tasks"][0]["done"]
     assert idea["tasks"][0]["assignee"] == restored["id"]

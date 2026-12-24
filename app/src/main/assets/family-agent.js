@@ -114,6 +114,23 @@ function createFamilyAgent(){
   const current=JSON.stringify(state);
   return current===raw||current===JSON.stringify(parseFamily(raw));
  }
+ function commitFamily(before,after,next){
+    if(!unchanged(before))
+     throw Error('Your data changed. Preview this request again.');
+    if(native){
+     if(!native.saveAgent(before,after))throw Error('Could not save these changes. Check storage and preview again.');
+    }else{
+     localStorage.setItem(undoKey,JSON.stringify({before,after}));
+     localStorage.setItem(familyKey,after);
+    }
+    if(readFamily()!==after)throw Error('Could not verify the saved records. Reopen Family before trying again.');
+    state=next;lastRead=after;
+ }
+ function saveVoice(member,voice){
+  const next={...state,members:state.members.map(p=>p===member?{...p,voice}:p)};
+  if(!state.members.includes(member))throw Error('This person is no longer in your family.');
+  commitFamily(lastRead,JSON.stringify(next),next);
+ }
  function preview(changes) {
   const before=lastRead;
   if(!unchanged(before))
@@ -145,16 +162,7 @@ function createFamilyAgent(){
    label:changes.length===1&&changes[0].op==='addPerson'?'Add '+changes[0].name+' to Family':
     changes.length===1?'Apply change':'Apply '+changes.length+' changes',
    save(){
-    if(!unchanged(before))
-     throw Error('Your data changed. Preview this request again.');
-    if(native){
-     if(!native.saveAgent(before,after))throw Error('Could not save these changes. Check storage and preview again.');
-    }else{
-     localStorage.setItem(undoKey,JSON.stringify({before,after}));
-     localStorage.setItem(familyKey,after);
-    }
-    if(readFamily()!==after)throw Error('Could not verify the saved records. Reopen Family before trying again.');
-    state=next;lastRead=after;
+    commitFamily(before,after,next);
     return ()=>{navigate(plan.focus.tab,plan.focus.id);toast('Saved. Open Agent to undo this edit.')};
    }
   };
@@ -218,5 +226,5 @@ function createFamilyAgent(){
   });
   $('#agent-connect').addEventListener('click',()=>Workshop.open());
  }
- return {setup,orderMembers,taskList,showTasks};
+ return {setup,orderMembers,taskList,showTasks,saveVoice};
 }

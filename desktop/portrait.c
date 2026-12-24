@@ -36,7 +36,7 @@ static int number(const Json *object, const char *key, int lo, int hi, int fallb
                ? n->valueint
                : fallback;
 }
-static int person_age(const Json *person) {
+int person_age(const Json *person) {
     int year, month, day;
     if (sscanf(field(person, "birthday"), "%4d-%2d-%2d", &year, &month, &day) == 3 && year >= 1800 &&
         month >= 1 && month <= 12 && day >= 1 && day <= 31) {

@@ -380,11 +380,26 @@ final class ChatAssistant {
         throw new Notice("This model is no longer listed. Choose another model to test.");
     }
     private String extend(JSONObject data)throws Exception{
-        stage="Design tool";
         String model=data.getString("model");
         for(int i=0;i<textModels.length();i++)if(model.equals(textModels.getJSONObject(i).getString("slug")))
             return net.request(API+"/responses",access(),toolRequest(model,data),true);
         throw new Notice("Reload the available models and choose one.");
+    }
+    private String generateVoice(JSONObject data,int ticket)throws Exception{
+        JSONObject profile=current();
+        if(db.getInt("selected")!=data.getInt("account") ||
+           !profile.optString("email","Account "+(db.getInt("selected")+1)).equalsIgnoreCase(data.getString("email")))
+            throw new Notice("The connected account changed. Reopen the voice editor and try again.");
+        if(textModels.length()==0)discoverText();
+        if(ticket!=version.get())throw new Notice("Canceled.");
+        if(textModels.length()==0)throw new Notice("No text model is available for this account.");
+        String model=textModels.getJSONObject(0).getString("slug");
+        String preferred=data.optString("model");
+        for(int i=0;i<textModels.length();i++){
+            if(preferred.equals(textModels.getJSONObject(i).getString("slug"))){model=preferred;break;}
+        }
+        stage="Write farm greetings";
+        return net.request(API+"/responses",access(),toolRequest(model,data),true);
     }
     private int selection()throws Exception{
         if(db==null)return -1;
@@ -399,7 +414,7 @@ final class ChatAssistant {
         }
         return -1;
     }
-    private void respond(String op,String message,String reason,String result,int ticket){
+    private void respond(String op,String message,String reason,String result,int ticket,String requestId){
         try{
             JSONArray labels=new JSONArray();
             if(db!=null)for(int i=0;i<profiles().length();i++){
@@ -411,6 +426,7 @@ final class ChatAssistant {
             }
             JSONObject packet=new JSONObject().put("type",op).put("message",message).put("result",result)
                 .put("selected",selection()).put("textModels",textModels).put("accounts",labels);
+            if(requestId!=null)packet.put("requestId",requestId);
             if(message!=null)packet.put("stage",stage).put("reason",reason);
             String js="window.dispatchEvent(new CustomEvent('plan-result',{detail:JSON.parse("+JSONObject.quote(packet.toString())+")}))";
             main.post(()->{
@@ -433,20 +449,23 @@ final class ChatAssistant {
             worker.execute(()->{
                 if(ticket!=version.get())return;
                 stage="Prepare request";
-                respond(op,"The request was too large to send. Try a smaller change.","Size limit",null,ticket);
+                respond(op,"The request was too large to send. Try a smaller change.","Size limit",null,ticket,null);
             });
             return;
         }
         worker.execute(()->{
             if(ticket!=version.get())return;
-            String result=null,message=null,reason=null;
+            String result=null,message=null,reason=null,requestId=null;
             stage="Saved accounts";
             try{
                 JSONObject data=new JSONObject(payload);
+                requestId=data.optString("requestId","");
+                if(requestId.isEmpty())requestId=null;
+                if(requestId!=null&&!requestId.matches("[a-zA-Z0-9_-]{1,96}"))return;
                 if(!op.equals("cancel"))load();
                 switch(op){
-                    case "status":case "cancel":break;
-                    case "login":
+                    case "voiceAccount":case "status":case "cancel":break;
+                    case "voiceLogin":case "login":
                         signingIn=true;
                         try{login(data.getInt("index"),ticket,data.optBoolean("consent",false));}
                         finally{signingIn=false;}
@@ -456,7 +475,8 @@ final class ChatAssistant {
                     case "signOut":stage="Sign out";signOut();break;
                     case "textModels":discoverText();break;
                     case "checkPlan":result=checkPlan(data,ticket);break;
-                    case "extend":result=extend(data);break;
+                    case "generateVoice":result=generateVoice(data,ticket);break;
+                    case "extend":stage="Design tool";result=extend(data);break;
                     default:return;
                 }
             }catch(HttpFailure ex){
@@ -476,7 +496,7 @@ final class ChatAssistant {
                 else reason="Connection interrupted";
                 message="Could not finish this step. Try again or use the connection details below.";
             }
-            respond(op,message,reason,result,ticket);
+            respond(op,message,reason,result,ticket,requestId);
         });
     }
 }

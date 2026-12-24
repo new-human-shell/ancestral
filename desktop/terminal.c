@@ -318,11 +318,14 @@ static int charstart(const char *s, int at) {
         at--;
     return at;
 }
-bool ask(const char *title, const char *prompt, char *v, size_t size, bool secret) {
+bool ask_labeled(const char *title, const char *prompt, char *v, size_t size, bool secret, const char *action) {
+    char hint[128];
+    snprintf(hint, sizeof hint, "%s (Enter)     Cancel (Esc)     Ctrl-U  Clear     Ctrl-J  New line", action);
+    int action_end = 2 + (int)strlen(action) + 7;
     size_t used = strlen(v), at = used;
     bool ok = false;
     for (;;) {
-        dialog(title, "Save (Enter)     Cancel (Esc)     Ctrl-U  Clear     Ctrl-J  New line");
+        dialog(title, hint);
         style(223, 52, false);
         draw_string(3, 3, width - 4, prompt);
         char lines[512][512];
@@ -364,9 +367,9 @@ bool ask(const char *title, const char *prompt, char *v, size_t size, bool secre
         free(mask);
         int c = key_read(-1);
         if (c == KEY_CLICK && mouse_y == height) {
-            if (mouse_x >= 2 && mouse_x <= 13)
+            if (mouse_x >= 2 && mouse_x <= action_end)
                 c = '\r';
-            if (mouse_x >= 19 && mouse_x <= 31)
+            if (mouse_x >= action_end + 6 && mouse_x <= action_end + 17)
                 c = 27;
         }
         if (c == KEY_STOP || c == 27)
@@ -421,6 +424,9 @@ bool ask(const char *title, const char *prompt, char *v, size_t size, bool secre
     }
     printf("\033[?25l");
     return ok;
+}
+bool ask(const char *title, const char *prompt, char *v, size_t size, bool secret) {
+    return ask_labeled(title, prompt, v, size, secret, "Save");
 }
 int choose(const char *title, const char *const *opts, int count, int index) {
     for (;;) {

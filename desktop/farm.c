@@ -187,7 +187,10 @@ static void landline(const Village *v) {
             break;
         }
 }
-void farm_speech(const Json *person, const char *source, const char *body) {
+void farm_speech(Json *person, const char *source, const char *body) {
+    bool generated = body == NULL;
+    if (generated)
+        body = farm_voice_line(person);
     char(*lines)[512] = calloc(4096, sizeof *lines);
     if (!lines)
         return;
@@ -215,10 +218,22 @@ void farm_speech(const Json *person, const char *source, const char *body) {
         for (int i = 0; i < space && i + offset < n; i++)
             draw_string(left, top + 4 + i, width - left - 2, lines[offset + i]);
         style(229, 58, false);
-        draw_string(3, height, width - 4,
-                    n > space ? "↑ ↓  Scroll     Enter  Continue" : "Enter  Continue");
+        if (generated) {
+            draw_string(2, height, width - 2, "V  Teach their voice");
+            draw_string(24, height, width - 24, n > space ? "↑ ↓  Scroll    Enter  Continue" : "Enter  Continue");
+        } else {
+            draw_string(3, height, width - 4,
+                        n > space ? "↑ ↓  Scroll     Enter  Continue" : "Enter  Continue");
+        }
         fflush(stdout);
         int k = key_read(-1);
+        if (generated && (k == 'v' || k == 'V' || (k == KEY_CLICK && mouse_y == height && mouse_x <= 21))) {
+            if (teach_voice(person)) {
+                body = farm_voice_line(person);
+                offset = 0;
+            }
+            continue;
+        }
         if (k == KEY_UP || k == KEY_WHEEL_UP)
             offset--;
         else if (k == KEY_DOWN || k == KEY_WHEEL_DOWN)
@@ -239,15 +254,6 @@ static void controls(void) {
         "Arrows or WASD move. Press Space or Enter at a doorway, person or phone. You can also click a "
         "destination to walk there. Walk west along the lane for neighboring houses. Inside, the phone "
         "is on the table by the left window. M opens Settings. Esc leaves a house. Q closes Ancestral.");
-}
-static void greeting(const Resident *p, unsigned tick) {
-    const char *adult[] = {"I put the kettle on. Come sit with me a minute.",
-                           "Look at the way the light falls across the floorboards.",
-                           "I was just watching the birds out the window.",
-                           "It's good to have you home."};
-    const char *child[] = {"Come see what I drew!", "Can we pick flowers after breakfast?",
-                           "I saved this spot for you.", "I found a tiny feather out by the fence."};
-    farm_talk(p->person, (p->child ? child : adult)[(tick / 8 + (unsigned)p->slot) % 4]);
 }
 void farm_walk(void) {
     Village v;
@@ -425,7 +431,7 @@ void farm_walk(void) {
             continue;
         }
         if (act && target.kind == TALK) {
-            greeting(&v.people[target.index], tick);
+            farm_talk(v.people[target.index].person);
             continue;
         }
         int dx = (k == KEY_RIGHT || k == 'd') - (k == KEY_LEFT || k == 'a');

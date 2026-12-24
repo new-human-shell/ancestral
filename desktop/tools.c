@@ -504,17 +504,12 @@ static bool install_tool(Json *bundle, const Json *tool) {
     cJSON_AddItemToArray(items, item);
     return true;
 }
-static Json *ask_agent(bool tool) {
-    char question[2048] = "";
-    if (!ask("Ask Codex",
-             tool ? "Describe a tool for your homestead."
-                  : "Describe a family change. Only this request is sent to Codex.",
-             question, sizeof question, false) ||
-        !*question)
-        return NULL;
+Json *ask_codex_json(const char *instruction, const char *question) {
     char dir[] = "/tmp/ancestral-agent-XXXXXX";
-    if (!mkdtemp(dir))
+    if (!mkdtemp(dir)) {
+        show_text("Codex", "Could not prepare a private request.");
         return NULL;
+    }
     char prompt[PATH_MAX], reply[PATH_MAX];
     snprintf(prompt, sizeof prompt, "%s/prompt", dir);
     snprintf(reply, sizeof reply, "%s/reply", dir);
@@ -523,28 +518,8 @@ static Json *ask_agent(bool tool) {
         rmdir(dir);
         return NULL;
     }
-    if (tool)
-        fputs(
-            "Return only a JSON object with title (max 60 chars), place (home, person, family, idea or "
-            "ideas), and blocks array of 1-32 controls. Standard controls: heading or text {type,text}; "
-            "note, number, stepper, check, list {type,key,label}; slider {type,key,label,min,max,start}; "
-            "value {type,label,expr}, meter {type,label,expr,max}; button "
-            "{type,label,set:{numericInputKey:expr}}. Input keys are unique, start with lowercase "
-            "letter, letters/digits/underscore only. Expressions are numeric constants, input names, or "
-            "arrays like [\"+\",\"count\",1]. No other fields, no markdown, no tools. Request:\n",
-            f);
-    else
-        fputs(
-            "Return only a JSON array of 1-32 Ancestral operations. You have no tools and need no files. "
-            "Use only explicitly requested facts. Supported: addPerson(name), updatePerson(person); both "
-            "allow name,relation,sex,age,birthday,phone,likes,knows,skills,notes. "
-            "addNote(person,body,kind); addProject(title),updateProject(project) allow "
-            "title,description,stage,members (names),target,pledged,notes; linkPerson(project,person); "
-            "addTask(project,title), updateTask(project,task) allow title,due,assignee,done; "
-            "completeTask(project,task); updateAppearance(person, fields). Each object has an op field "
-            "and its named arguments. Do not send messages, delete records, invent details or output "
-            "markdown. If unclear return [].\nRequest:\n",
-            f);
+    fputs(instruction, f);
+    fputc('\n', f);
     fputs(question, f);
     fclose(f);
     fill_row(height - 1, 22);
@@ -585,17 +560,70 @@ static Json *ask_agent(bool tool) {
         }
     }
     char *raw = done && WIFEXITED(status) && WEXITSTATUS(status) == 0 ? read_text(reply, 65536) : NULL;
-    Json *result = raw ? cJSON_ParseWithOpts(raw, NULL, 1) : NULL;
+    char *content = raw;
+    if (raw && !strncmp(raw, "```", 3)) {
+        char *first = strchr(raw, '\n'), *last = strrchr(raw, '`');
+        if (first && last && last >= first + 3 && !strncmp(last - 2, "```", 3)
+            && strspn(last + 1, " \r\n\t") == strlen(last + 1)
+            && ((first == raw + 3) || (first == raw + 7 && !strncasecmp(raw + 3, "json", 4)))) {
+            last[-2] = 0;
+            content = first + 1;
+        }
+    }
+    /* cJSON exposes NUL-terminated C strings. Reject an encoded NUL rather
+     * than accepting an apparently matching identifier or a truncated line. */
+    if (content) {
+        for (const char *p = content; *p; p++) {
+            if (*p != '\\') continue;
+            if (!strncmp(p + 1, "u0000", 5)) {
+                content = NULL;
+                break;
+            }
+            if (p[1]) p++;
+        }
+    }
+    Json *result = content ? cJSON_ParseWithOpts(content, NULL, 1) : NULL;
     free(raw);
     unlink(prompt);
     unlink(reply);
     rmdir(dir);
-    if (tool ? !cJSON_IsObject(result) : !cJSON_IsArray(result)) {
+    if (!result && !cancel) {
+        show_text("Codex", done && WIFEXITED(status) && WEXITSTATUS(status) == 0 ? "Codex returned an unreadable reply. Try again."
+                               : "Could not reach Codex. Install the Codex CLI, run codex login in a terminal, then try again.");
+    }
+    return result;
+}
+static Json *ask_agent(bool tool) {
+    char question[2048] = "";
+    if (!ask("Ask Codex",
+             tool ? "Describe a tool for your homestead."
+                  : "Describe a family change. Only this request is sent to Codex.",
+             question, sizeof question, false) ||
+        !*question)
+        return NULL;
+    const char *instruction = tool ?
+            "Return only a JSON object with title (max 60 chars), place (home, person, family, idea or "
+            "ideas), and blocks array of 1-32 controls. Standard controls: heading or text {type,text}; "
+            "note, number, stepper, check, list {type,key,label}; slider {type,key,label,min,max,start}; "
+            "value {type,label,expr}, meter {type,label,expr,max}; button "
+            "{type,label,set:{numericInputKey:expr}}. Input keys are unique, start with lowercase "
+            "letter, letters/digits/underscore only. Expressions are numeric constants, input names, or "
+            "arrays like [\"+\",\"count\",1]. No other fields, no markdown, no tools. Request:\n"
+        :
+            "Return only a JSON array of 1-32 Ancestral operations. You have no tools and need no files. "
+            "Use only explicitly requested facts. Supported: addPerson(name), updatePerson(person); both "
+            "allow name,relation,sex,age,birthday,phone,likes,knows,skills,notes. "
+            "addNote(person,body,kind); addProject(title),updateProject(project) allow "
+            "title,description,stage,members (names),target,pledged,notes; linkPerson(project,person); "
+            "addTask(project,title), updateTask(project,task) allow title,due,assignee,done; "
+            "completeTask(project,task); updateAppearance(person, fields). Each object has an op field "
+            "and its named arguments. Do not send messages, delete records, invent details or output "
+            "markdown. If unclear return [].\nRequest:\n";
+    Json *result = ask_codex_json(instruction, question);
+    if (result && (tool ? !cJSON_IsObject(result) : !cJSON_IsArray(result))) {
         cJSON_Delete(result);
         result = NULL;
-        if (!cancel)
-            show_text("Codex", "Install the Codex CLI and run codex login in a terminal, then try again. "
-                               "You can also review a changes JSON file offline.");
+        show_text("Codex", "Codex returned an unexpected reply. Try again.");
     }
     return result;
 }

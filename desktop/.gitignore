@@ -1,3 +1,4 @@
 *.o
 /ancestral
 /tests/changes-test
+/assets/farm-dialogue.h

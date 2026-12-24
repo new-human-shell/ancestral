@@ -7,7 +7,6 @@ const Homestead = (() => {
   const empty = () => ({version:1, names:Object.create(null), residence:Object.create(null)});
   const shortName = value => typeof value === 'string' ? value.trim().slice(0,80) : '';
   let farmThread = null;
-  let visits = 0;
 
   function inferred(person) {
     const relation = String(person.relation || '').trim().toLowerCase().replace(/^my\s+/, '').replace(/^step[-\s]+/, 'step');
@@ -167,19 +166,6 @@ const Homestead = (() => {
       + (!rows ? textBtn('Open family settings','farm-family') : ''), closeModal);
   }
 
-  function greeting(p) {
-    const hour = new Date().getHours();
-    const young = currentAge(p);
-    const lines = young !== null && young < 13
-      ? ['Can we look for beetles under the stones?', 'Come see what I built!', 'I saved you the smoothest pebble.']
-      : ['Come sit for a minute. There’s a good patch of sunlight here.', 'I left the window open so we could hear the birds.', 'I was just thinking about what we could plant by the path.'];
-    if (hour < 11) lines.push('Morning! It’s good to see you.');
-    if (hour >= 18) lines.push('The light by the window is lovely this evening.');
-    let seed = new Date().getDate() + visits++;
-    for (const ch of p.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
-    return lines[seed % lines.length];
-  }
-
   function talk(person) {
     const p = getPerson(person.id);
     if (!p) return;
@@ -188,10 +174,14 @@ const Homestead = (() => {
       + '<p id="farm-speech" aria-live="polite"></p></div></div>'
       + '<p id="farm-mail-status" class="muted" role="status"></p>'
       + '<div class="actions"><button type="button" class="btn green" id="farm-read" hidden>Read message</button>'
-      + btn('Message','farm-chat',p.id,'small') + '</div>', closeModal);
+      + btn('Message','farm-chat',p.id,'small')
+      + '<button type="button" id="farm-teach" class="textbtn">Teach their voice</button></div>', closeModal);
     const speech = $('#farm-speech'), kind = $('#farm-speech-kind'), status = $('#farm-mail-status'), read = $('#farm-read');
     const active = () => speech.isConnected && modal.open && dialogKind === 'farm-talk' && FarmGame.isOpen();
-    speech.textContent = greeting(p);
+    const teach = $('#farm-teach');
+    speech.textContent = FarmLines.greeting(p,currentAge(p));
+    teach.onclick = () => FarmVoice.edit(p,talk);
+
     if (!native?.mailRequest || !p.phone) return;
     const checkMail = async () => {
       status.textContent = 'Checking Ancestral inbox…';
@@ -211,6 +201,7 @@ const Homestead = (() => {
           if (!active() || index >= batch.messages.length) return;
           const m = batch.messages[index++];
           speech.textContent = m.body;
+          teach.hidden = true;
           kind.textContent = 'Ancestral message · ' + new Date(m.at).toLocaleString();
           if (batch.unread) Inbox.markFarmRead(batch.account,batch.peer,m.id);
           const reply = modalContent.querySelector('[data-act="farm-chat"]');

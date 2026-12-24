@@ -346,7 +346,7 @@ static bool farm_mail(const char *my,const char *peer,double read,FarmMail *mail
         before=next;
     }
 }
-void farm_talk(Json *person,const char *greeting) {
+void farm_talk(Json *person) {
     char peer[18],my[18]="";
     FarmMail mail={0}; bool online=true;
     if(phone(field(person,"phone"),peer)) {
@@ -358,7 +358,7 @@ void farm_talk(Json *person,const char *greeting) {
         }
     }
     if(!online || !mail.count) {
-        farm_speech(person,online?"Farm greeting":"Farm greeting · inbox unavailable",greeting);
+        farm_speech(person,online?"Farm greeting":"Farm greeting · inbox unavailable",NULL);
         if(online && mail.latest){
             const char *actions[]={"Back to the room","Read last message","Open conversation"};
             int n=choose(name_of(person),actions,3,0);
@@ -366,9 +366,15 @@ void farm_talk(Json *person,const char *greeting) {
             if(n==2)conversation(person,my,peer);
         }
     }else{
-        Menu prompt={0};int selected=0;
-        entry(&prompt,"Read message");entry(&prompt,"Later");
-        if(select_row(&prompt,name_of(person),"I have something to tell you.",&selected,person)==0){
+        int selected=0, choice;
+        do {
+            Menu prompt={0};
+            entry(&prompt,"Read message");entry(&prompt,"Later");entry(&prompt,"Teach their voice");
+            choice=select_row(&prompt,name_of(person),"I have something to tell you.",&selected,person);
+            if(choice==2 && teach_voice(person))
+                farm_speech(person,"Farm greeting",NULL);
+        } while(choice==2);
+        if(choice==0){
             for(int i=0;i<mail.count;i++){
                 Json *m=mail.ring[(mail.head+i)%BATCH];
                 farm_speech(person,"Ancestral message",field(m,"body"));

@@ -2005,5 +2005,5 @@ function setup(config){
   if(items.some(i=>i.enabled&&i.tool.ui?.some(r=>['connected','disconnected'].includes(r.when))))
     window.Plan?.command('status','{}');
 }
-return {setup,open,back,refresh};
+return {setup,open,back,refresh,preferredModel:()=>dialog && $('model')?.value || lastModel};
 })();

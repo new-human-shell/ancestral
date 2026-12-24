@@ -135,6 +135,20 @@ public final class SignInFixture {
             return PlanProtocol.events(new BufferedReader(new StringReader(
                 "data: "+delta+"\n\ndata: "+end+"\n\n")),receipt);
         }
+        if(req.getString("instructions").contains("personName") && req.getString("instructions").contains("farm greetings")){
+            JSONObject context=new JSONObject(input);
+            check(context.length()==9 && context.getString("personId").equals("voice-resident"));
+            check(context.getString("personName").equals("Fern") && context.getString("guidance").contains("gardening"));
+            check(!input.contains("private fixture note") && !input.contains("+10005550101"));
+            JSONArray lines=new JSONArray();
+            for(int i=1;i<=12;i++)lines.put("Sprout, shall we look in garden bed "+i+"?");
+            String response=new JSONObject().put("version",1).put("personId","voice-resident")
+                .put("personName","Fern").put("lines",lines).toString();
+            String delta=new JSONObject().put("type","response.output_text.delta").put("delta",response).toString();
+            Log.i(TAG,"voice-ok");
+            return PlanProtocol.events(new BufferedReader(new StringReader(
+                "data: "+delta+"\n\ndata: {\"type\":\"response.completed\"}\n\n")));
+        }
         check(input.contains("Add a visit tracker"));
         check(!body.contains("fixture@example.invalid") && !body.contains("fixture-access"));
         JSONObject block=new JSONObject().put("type","stepper").put("key","visits").put("label","Visits").put("start",4);

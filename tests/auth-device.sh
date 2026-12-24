@@ -82,6 +82,7 @@ cat > app/src/main/assets/fixture.js <<'JS'
       // Query the catalog again in a fresh process. There should be no second login.
       Plan.command('textModels','{}');
       await until(()=>catalog);
+      if(getPerson('voice-resident')?.voice?.lines.length!==12)throw Error('Voice missing after cold restart');
       Fixture.report('passed-restarted');
       return;
     }
@@ -121,6 +122,19 @@ cat > app/src/main/assets/fixture.js <<'JS'
     stage='interaction';
     buttons[buttons.length-1].click();
     await until(()=>count()==='5');
+    stage='voice';
+    Workshop.back();
+    const resident = person({name:'Fern',relation:'Wife',likes:'Gardening',notes:'private fixture note',phone:'+10005550101'},'voice-resident');
+    state.members.push(resident);
+    if(!save())throw Error('fixture save');
+    FarmVoice.edit(resident,()=>closeModal());
+    const hints = await find('[name=guidance]');
+    hints.value = 'Calls me Sprout and loves gardening';
+    hints.dispatchEvent(new Event('input',{bubbles:true}));
+    (await find('#farm-voice-generate')).click();
+    await until(()=>getPerson('voice-resident').voice?.lines.length===12);
+    const learned=FarmLines.greeting(getPerson('voice-resident'),null);
+    if(!learned.startsWith('Sprout,'))throw Error('Fixture voice did not play');
     localStorage.setItem('fixture-installed','yes');
     await sleep(900);
     Fixture.report('passed-installed');
@@ -169,7 +183,7 @@ if 'PlanLoginService' not in services or 'isForeground=true' not in services:
     sys.exit('No foreground service during approval')
 for marker in ['loopback-ok','grant-ok','identity-issued']:until(marker)
 launch()
-for marker in ['renew-ok','initial-session','check-ok','extend-ok','passed-installed']:until(marker)
+for marker in ['renew-ok','initial-session','check-ok','extend-ok','voice-ok','passed-installed']:until(marker)
 adb('shell','am','force-stop',app)
 launch()
 until('reopened-session')
