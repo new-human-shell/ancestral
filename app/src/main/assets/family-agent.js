@@ -126,10 +126,14 @@ function createFamilyAgent(){
     if(readFamily()!==after)throw Error('Could not verify the saved records. Reopen Family before trying again.');
     state=next;lastRead=after;
  }
- function saveVoice(member,voice){
-  const next={...state,members:state.members.map(p=>p===member?{...p,voice}:p)};
+ function saveVoiceData(member,patch){
   if(!state.members.includes(member))throw Error('This person is no longer in your family.');
-  commitFamily(lastRead,JSON.stringify(next),next);
+  const updated={...member,...patch};
+  const next={...state,members:state.members.map(p=>p===member?updated:p)};
+  const after=JSON.stringify(next);
+  if(after===lastRead && unchanged(lastRead))return member;
+  commitFamily(lastRead,after,next);
+  return updated;
  }
  function preview(changes) {
   const before=lastRead;
@@ -226,5 +230,5 @@ function createFamilyAgent(){
   });
   $('#agent-connect').addEventListener('click',()=>Workshop.open());
  }
- return {setup,orderMembers,taskList,showTasks,saveVoice};
+ return {setup,orderMembers,taskList,showTasks,saveVoiceData};
 }

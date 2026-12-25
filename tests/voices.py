@@ -9,6 +9,8 @@ GUIDANCE = (
     + 'She points to the margin and asks, “这句话是什么意思？” 📚\n' * 200
     + 'Her last question is always, “Shall we read one more?”'
 )
+SECOND_NOTE = 'She calls the dog 教授 when he tilts his head.'
+ROWAN_NOTE = 'Calls me Button and talks about the peaches.'
 LINES = [f'Chickpea, was page {i} the one you wanted to show me?' for i in range(12)]
 TEST_BRIDGE = """
 window.voiceCalls = [];
@@ -57,6 +59,13 @@ def open_room(page):
 def converse(page, ident):
     farm.interact(page, 'person', ident)
 
+def check_history(page, entries):
+    history = page.locator('#farm-voice-history')
+    if not history.evaluate('element => element.open'):
+        history.locator('summary').click()
+    notes = history.locator('.farm-voice-note-text')
+    assert notes.all_text_contents() == entries
+
 
 def run():
     with sync_playwright() as pw:
@@ -74,7 +83,7 @@ def run():
         converse(page,'rowan')
         expect(page.locator('#farm-read')).to_be_visible()
         page.locator('#farm-teach').tap()
-        page.fill('[name=guidance]', 'Calls me Button and talks about the peaches.')
+        page.fill('[name=guidance]', ROWAN_NOTE)
         page.locator('#farm-voice-connect').tap()
         generate(page)
         args=page.evaluate("voiceCalls.at(-1).args")
@@ -92,20 +101,33 @@ def run():
         page.evaluate('window.testSignedIn=false;window.voiceCalls=[]')
         converse(page,'piper')
         page.locator('#farm-teach').tap()
+        expect(page.locator('[name=guidance]')).to_have_value('')
         page.fill('[name=guidance]',GUIDANCE)
         expect(page.locator('#farm-voice-connect')).to_be_visible()
         page.locator('#farm-voice-back').tap()
         page.locator('#farm-teach').tap()
+        expect(page.locator('[name=guidance]')).to_have_value('')
+        page.locator('#farm-voice-draft').tap()
         expect(page.locator('[name=guidance]')).to_have_value(GUIDANCE)
+        page.locator('#farm-voice-add').tap()
+        expect(page.locator('[name=guidance]')).to_have_value('')
+        check_history(page,[GUIDANCE])
+        assert not page.evaluate("voiceCalls.some(c=>c.type==='generateVoice')")
+        page.locator('#farm-voice-back').tap()
+        page.locator('#farm-teach').tap()
+        expect(page.locator('[name=guidance]')).to_have_value('')
+        expect(page.locator('#farm-voice-draft')).to_be_hidden()
+        page.fill('[name=guidance]',SECOND_NOTE)
         page.locator('#farm-voice-connect').tap()
         expect(page.locator('#farm-voice-generate')).to_be_enabled()
         assert not page.evaluate("voiceCalls.some(c=>c.type==='generateVoice')")
         generate(page)
         args=page.evaluate("voiceCalls.at(-1).args")
         ctx=json.loads(args['input'])
+        combined='\n\n'.join([GUIDANCE,SECOND_NOTE])
         assert ctx == dict(personId='piper',personName='Piper',relationship='Daughter',
                            age=page.evaluate("currentAge(getPerson('piper'))"),likes='',knows='',skills='',
-                           listenerName='Avery',guidance=GUIDANCE)
+                           listenerName='Avery',guidance=combined)
         assert 'PRIVATE-FIXTURE' not in json.dumps(args) and 'personName' in args['instructions']
         valid=dict(version=1,personId='piper',personName='Piper',lines=LINES)
         for bad in [dict(valid,personId='rowan'), dict(valid,personName='Other'),
@@ -116,6 +138,7 @@ def run():
             expect(page.locator('#farm-voice-status')).to_contain_text('mismatched')
             assert not page.evaluate("getPerson('piper').voice")
             generate(page)
+            assert page.evaluate("JSON.parse(voiceCalls.at(-1).args.input).guidance")==combined
         page.evaluate("window.failVoiceSave=true")
         respond(page,valid)
         expect(page.locator('#farm-voice-status')).to_contain_text('Could not save')
@@ -142,14 +165,19 @@ def run():
         respond(page,valid)
         expect(page.locator('#farm-speech')).to_be_visible()
         assert page.locator('#farm-speech').inner_text() in LINES
-        assert page.evaluate("getPerson('piper').voice")==dict(version=1,guidance=GUIDANCE,lines=LINES)
+        assert page.evaluate("getPerson('piper').voice")==dict(version=1,guidance=combined,lines=LINES)
+        saved_notes=page.evaluate("getPerson('piper').voiceNotes")
+        assert [note['text'] for note in saved_notes]==[GUIDANCE,SECOND_NOTE]
+        assert all(note['createdAt'] for note in saved_notes)
+        assert page.evaluate("getPerson('rowan').voiceNotes.map(n=>n.text)")==[ROWAN_NOTE]
         assert page.evaluate("getPerson('rowan').voice.lines[0]").startswith('Button,')
         page.click('#modal [data-act=close-modal]')
         open_room(page)
         converse(page,'piper')
         assert page.locator('#farm-speech').inner_text() in LINES
         page.locator('#farm-teach').tap()
-        expect(page.locator('[name=guidance]')).to_have_value(GUIDANCE)
+        expect(page.locator('[name=guidance]')).to_have_value('')
+        check_history(page,[GUIDANCE,SECOND_NOTE])
         page.click('#modal [data-act=close-modal]')
         page.click('#farm-settings')
         page.click('nav [data-tab=family]')
@@ -158,10 +186,28 @@ def run():
         page.fill('[name=name]','Piper Jane')
         page.click('#editor button[type=submit]')
         assert page.evaluate("getPerson('piper').voice.lines")==LINES
-        exported=page.evaluate('JSON.stringify(state)')
-        page.evaluate('value=>receiveBackup(value)',exported)
+        exported=page.evaluate('JSON.parse(JSON.stringify(state))')
+        # Rowan's data simulates a backup created before teaching notes had their own field.
+        old_rowan=next(p for p in exported['members'] if p['id']=='rowan')
+        del old_rowan['voiceNotes']
+        old_rowan.pop('voiceHistory',None)
+        page.evaluate('value=>receiveBackup(JSON.stringify(value))',exported)
         page.click('#editor button[type=submit]')
-        assert page.evaluate("getPerson('piper').voice.guidance")==GUIDANCE
+        assert page.evaluate("getPerson('piper').voiceNotes")==saved_notes
+        open_room(page)
+        converse(page,'rowan')
+        page.evaluate('delete window.Plan')
+        page.locator('#farm-teach').tap()
+        expect(page.locator('[name=guidance]')).to_have_value('')
+        check_history(page,[ROWAN_NOTE])
+        legacy_addition='She makes up a new name for each peach.'
+        page.fill('[name=guidance]',legacy_addition)
+        page.locator('#farm-voice-add').tap()
+        expect(page.locator('[name=guidance]')).to_have_value('')
+        check_history(page,[ROWAN_NOTE,legacy_addition])
+        migrated=page.evaluate("getPerson('rowan').voiceNotes")
+        assert migrated[0]['text']==ROWAN_NOTE and migrated[0]['createdAt'] is None
+        assert migrated[1]['text']==legacy_addition and migrated[1]['createdAt']
         assert not issues,issues
         browser.close()
     print('PASS connected voice teaching, dialogue playback, defaults, account and member isolation, retry, editing, native save, restart and backup.')

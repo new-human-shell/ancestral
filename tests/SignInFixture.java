@@ -139,7 +139,7 @@ public final class SignInFixture {
             JSONObject context=new JSONObject(input);
             check(context.length()==9 && context.getString("personId").equals("voice-resident"));
             String guidance=context.getString("guidance");
-            check(context.getString("personName").equals("Fern") && guidance.startsWith("Calls me Sprout and loves gardening."));
+            check(context.getString("personName").equals("Fern") && guidance.startsWith("She calls the orchard her office.\n\nCalls me Sprout and loves gardening."));
             check(guidance.length()>150000 && guidance.endsWith("She ends with “晚安”."));
             check(!input.contains("private fixture note") && !input.contains("+10005550101"));
             JSONArray lines=new JSONArray();

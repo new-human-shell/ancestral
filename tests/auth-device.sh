@@ -67,6 +67,7 @@ cat > app/src/main/assets/fixture.js <<'JS'
   const find=s=>until(()=>{const e=$(s);return e&&!e.disabled&&e.getClientRects().length&&e});
   const card='[data-workshop="home"] .ws-card';
   const count=()=>$(card+' .ws-step output')?.textContent.trim();
+  const firstNote='She calls the orchard her office.';
   const voiceDescription='Calls me Sprout and loves gardening.\n'+
     'She jokes about the peas and asks about my day.\n'.repeat(3500)+'She ends with “晚安”.';
   let stage='launch';
@@ -85,7 +86,10 @@ cat > app/src/main/assets/fixture.js <<'JS'
       Plan.command('textModels','{}');
       await until(()=>catalog);
       if(getPerson('voice-resident')?.voice?.lines.length!==12)throw Error('Voice missing after cold restart');
-      if(getPerson('voice-resident').voice.guidance!==voiceDescription)throw Error('Voice description changed after restart');
+      const resident=getPerson('voice-resident');
+      if(resident.voice.guidance!==firstNote+'\n\n'+voiceDescription)throw Error('Voice description changed after restart');
+      if(JSON.stringify(resident.voiceNotes.map(n=>n.text))!==JSON.stringify([firstNote,voiceDescription]))
+        throw Error('Teaching history changed after restart');
       Fixture.report('passed-restarted');
       return;
     }
@@ -131,7 +135,12 @@ cat > app/src/main/assets/fixture.js <<'JS'
     state.members.push(resident);
     if(!save())throw Error('fixture save');
     FarmVoice.edit(resident,()=>closeModal());
-    const hints = await find('[name=guidance]');
+    let hints = await find('[name=guidance]');
+    hints.value = firstNote;
+    hints.dispatchEvent(new Event('input',{bubbles:true}));
+    (await find('#farm-voice-add')).click();
+    hints = await find('[name=guidance]');
+    if(hints.value!=='')throw Error('Saved note remained in editor');
     hints.value = voiceDescription;
     hints.dispatchEvent(new Event('input',{bubbles:true}));
     (await find('#farm-voice-generate')).click();

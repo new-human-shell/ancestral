@@ -66,14 +66,20 @@ def main():
         farm.interact(page,'person','piper')
         page.locator('#farm-teach').tap()
         expect(page.locator('#farm-voice-connect')).to_have_text('Connect agent')
+        page.fill('[name=guidance]','Calls me Finch.')
+        page.locator('#farm-voice-add').tap()
+        expect(page.locator('[name=guidance]')).to_have_value('')
         page.locator('#farm-voice-connect').tap()
-        page.fill('[name=guidance]','Calls me Finch and counts peaches.')
+        page.fill('[name=guidance]','Counts peaches.')
         expect(page.locator('#farm-voice-generate')).to_have_text('Prepare ChatGPT request')
         page.locator('#farm-voice-generate').tap()
         expect(page.locator('#farm-speech')).to_contain_text('Finch, there are')
         assert page.evaluate('AncestralNative.canUndoAgent()')
         raw=page.evaluate('AncestralNative.load()')
-        assert len(next(p for p in json.loads(raw)['members'] if p['id']=='piper')['voice']['lines'])==12
+        piper=next(p for p in json.loads(raw)['members'] if p['id']=='piper')
+        assert len(piper['voice']['lines'])==12
+        assert [n['text'] for n in piper['voiceNotes']]==['Calls me Finch.','Counts peaches.']
+        assert piper['voice']['guidance']=='Calls me Finch.\n\nCounts peaches.'
         assert not page.evaluate("AncestralNative.saveAgent('stale','{}')")
         page.click('#modal [data-act=close-modal]')
         farm.show_settings(page)

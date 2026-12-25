@@ -57,6 +57,18 @@ class Host(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(result).encode())
 
+def generate_greetings(page, guidance, lines):
+    page.click('#farm-voice-generate')
+    prompt=page.locator('#handoff-prompt').input_value()
+    request=json.loads(prompt.rsplit('\n\n',1)[1])
+    assert request['guidance']==guidance and request['personName']=='Piper'
+    assert 'A note before you install' not in prompt
+    answer={'version':1,'personId':'piper','personName':'Piper','lines':lines}
+    page.fill('#handoff-reply',json.dumps(answer))
+    page.get_by_role('button',name='Use reply').click()
+    expect(page.locator('#farm-speech')).to_contain_text('Juniper')
+    return page.evaluate("getPerson('piper').voice")
+
 
 def run():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
@@ -100,17 +112,17 @@ def run():
                     + 'She counts them aloud: “一、二、三棵苹果树。” 🍎\n' * 500
                     + 'At the last tree she whispers.')
         page.fill('[name=guidance]',guidance)
+        page.click('#farm-voice-add')
+        expect(page.locator('[name=guidance]')).to_have_value('')
         page.click('#farm-voice-connect')
-        page.click('#farm-voice-generate')
-        prompt=page.locator('#handoff-prompt').input_value()
-        request = json.loads(prompt.rsplit('\n\n',1)[1])
-        assert request['guidance'] == guidance and request['personName'] == 'Piper'
-        assert 'A note before you install' not in prompt
         lines=[f'Juniper, come see apple tree number {n}!' for n in range(1,13)]
-        answer={'version':1,'personId':'piper','personName':'Piper','lines':lines}
-        page.fill('#handoff-reply',json.dumps(answer))
-        page.get_by_role('button',name='Use reply').click()
-        expect(page.locator('#farm-speech')).to_contain_text('Juniper')
+        first_voice=generate_greetings(page,guidance,lines)
+        page.click('#farm-teach')
+        expect(page.locator('[name=guidance]')).to_have_value('')
+        second='She counts in threes on the way home.'
+        page.fill('[name=guidance]',second)
+        next_lines=[f'Juniper, we passed {n*3} trees already!' for n in range(1,13)]
+        second_voice=generate_greetings(page,guidance+'\n\n'+second,next_lines)
         assert not any(v in page.evaluate('AncestralNative.load()') for v in [server.token[7:],farm.ME])
         keys=page.evaluate('''async()=>{const cache=await caches.open((await caches.keys())[0]);return (await cache.keys()).map(r=>new URL(r.url).pathname)}''')
         assert all(p.startswith('/yhwh/ios/ancestral/') for p in keys) and '/yhwh/ios/ancestral/' in keys
@@ -119,8 +131,31 @@ def run():
         context.set_offline(True)
         page.reload()
         expect(page.locator('#farm-settings')).to_be_visible()
-        assert page.evaluate("getPerson('piper').voice.lines")==lines
-        assert page.evaluate("getPerson('piper').voice.guidance")==guidance
+        assert page.evaluate("getPerson('piper').voice")==second_voice
+        assert page.evaluate("getPerson('piper').voiceNotes.map(n=>n.text)")==[guidance,second]
+        farm.interact(page,'door','home')
+        farm.interact(page,'person','piper')
+        page.click('#farm-teach')
+        history=page.locator('#farm-voice-history')
+        if not history.evaluate('e=>e.open'):
+            history.locator('summary').click()
+        page.evaluate('''() => {
+            const command=Plan.command.bind(Plan);
+            window.generations=0;
+            Plan.command=(op,raw)=>{
+                if(op==='generateVoice')window.generations++;
+                return command(op,raw);
+            };
+        }''')
+        selected=history.locator('button[data-note-id]').filter(has_text=second)
+        selected.click()
+        page.click('#farm-voice-trash')
+        assert page.evaluate("getPerson('piper').voice")==first_voice
+        page.click('#farm-voice-show-trash')
+        selected.click()
+        page.click('#farm-voice-restore')
+        assert page.evaluate("getPerson('piper').voice")==second_voice
+        assert page.evaluate('window.generations')==0
         page.goto(url+'index.html?offline-test=1')
         expect(page.locator('#farm-start')).to_be_visible()
         assert not errors, errors

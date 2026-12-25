@@ -115,13 +115,13 @@ static int next_glyph(const char *p, size_t *n) {
         return -1;
     return wcwidth(wc);
 }
-void draw_string(int x, int y, int limit, const char *s) {
+static void draw_until(int x, int y, int limit, const char *s, const char *end) {
     if (!s || y < 1 || y > height || x < 1 || x > width || limit <= 0)
         return;
     if (limit > width - x + 1)
         limit = width - x + 1;
     move_to(x, y);
-    while (*s && limit > 0) {
+    while (*s && s != end && limit > 0) {
         size_t n = 1;
         int w = next_glyph(s, &n);
         if (w < 0) {
@@ -136,6 +136,7 @@ void draw_string(int x, int y, int limit, const char *s) {
         s += n;
     }
 }
+void draw_string(int x, int y, int limit, const char *s) { draw_until(x, y, limit, s, NULL); }
 int wrap_text(const char *s, int cols, char lines[][512], int cap) {
     if (cols < 1)
         cols = 1;
@@ -350,7 +351,7 @@ static size_t charstart(const char *s, size_t at) {
     return at;
 }
 /* Find one visual row without copying it into a fixed-size display buffer. */
-static char *input_row_end(char *s, int cols, bool secret, int *cells) {
+static const char *input_row_end(const char *s, int cols, bool secret, int *cells) {
     int used = 0;
     for (; *s && (secret || *s != '\n');) {
         size_t bytes = 1;
@@ -365,14 +366,15 @@ static char *input_row_end(char *s, int cols, bool secret, int *cells) {
     *cells = used;
     return s;
 }
-static char *next_input_row(char *end, bool secret) {
+static const char *next_input_row(const char *end, bool secret) {
     return !secret && *end == '\n' ? end + 1 : end;
 }
 static void draw_input(char *text, size_t at, int cols, bool secret) {
-    char *first = text, *row = text, *cursor = text + at;
+    const char *first = text, *row = text;
+    char *cursor = text + at;
     int cursor_y = 5, cursor_x, cells;
     for (;;) {
-        char *end = input_row_end(row, cols, secret, &cells);
+        const char *end = input_row_end(row, cols, secret, &cells);
         if (cursor < end || (cursor == end && (!*end || (!secret && *end == '\n'))))
             break;
         row = next_input_row(end, secret);
@@ -386,18 +388,15 @@ static void draw_input(char *text, size_t at, int cols, bool secret) {
     input_row_end(row, cols, secret, &cursor_x);
     *cursor = old;
     for (int y = 5; y < height - 1; y++) {
-        char *end = input_row_end(first, cols, secret, &cells);
-        old = *end;
+        const char *end = input_row_end(first, cols, secret, &cells);
         if (secret) {
             move_to(3, y);
             for (int i = 0; i < cells; i++)
                 putchar('*');
         } else {
-            *end = 0;
-            draw_string(3, y, cols, first);
-            *end = old;
+            draw_until(3, y, cols, first, end);
         }
-        if (!old)
+        if (!*end)
             break;
         first = next_input_row(end, secret);
     }
@@ -537,16 +536,44 @@ bool confirm(const char *title, const char *body) {
     }
 }
 void show_text(const char *title, const char *s) {
-    int pos = 0;
-    char(*lines)[512] = calloc(8192, sizeof(*lines));
-    if (!lines)
-        return;
+    const char **rows = NULL;
+    size_t pos = 0, count = 0, capacity = 0;
+    int last_width = 0;
     for (;;) {
-        dialog(title, "‹ Back (Esc)     Up / Down  Scroll");
-        int n = wrap_text(s, width - 6, lines, 8192);
-        for (int i = 0; i < height - 4 && i + pos < n; i++) {
+        dialog(title, "‹ Back (Esc)     Up / Down  Scroll     Home / End");
+        int cols = width > 6 ? width - 6 : 1;
+        if (cols != last_width) {
+            last_width = cols;
+            const char *row = s;
+            count = 0;
+            for (;;) {
+                if (count == capacity) {
+                    capacity = capacity ? capacity * 2 : 16;
+                    const char **larger = realloc(rows, capacity * sizeof(*rows));
+                    if (!larger) {
+                        free(rows);
+                        return;
+                    }
+                    rows = larger;
+                }
+                rows[count++] = row;
+                int cells;
+                const char *end = input_row_end(row, cols, false, &cells);
+                if (!*end)
+                    break;
+                row = next_input_row(end, false);
+            }
+        }
+        size_t page = height > 4 ? (size_t)(height - 4) : 1;
+        size_t last = count > page ? count - page : 0;
+        if (pos > last)
+            pos = last;
+        for (size_t i = pos; i < count && i - pos < page; i++) {
+            const char *end = i + 1 < count ? rows[i + 1] : NULL;
+            if (end && end[-1] == '\n')
+                end--;
             style(223, 52, false);
-            draw_string(3, 3 + i, width - 5, lines[pos + i]);
+            draw_until(3, 3 + (int)(i - pos), cols, rows[i], end);
         }
         fflush(stdout);
         int c = key_read(-1);
@@ -559,12 +586,16 @@ void show_text(const char *title, const char *s) {
             c = KEY_DOWN;
         if ((c == KEY_UP || c == 'k') && pos > 0)
             pos--;
-        if ((c == KEY_DOWN || c == 'j') && pos + height - 4 < n)
+        if ((c == KEY_DOWN || c == 'j') && pos < last)
             pos++;
-        if (c == KEY_PGDN && pos + height - 4 < n)
-            pos += height - 4;
+        if (c == KEY_PGDN)
+            pos += page;
         if (c == KEY_PGUP)
-            pos = pos > height - 4 ? pos - height + 4 : 0;
+            pos = pos > page ? pos - page : 0;
+        if (c == KEY_HOME)
+            pos = 0;
+        if (c == KEY_END)
+            pos = last;
     }
-    free(lines);
+    free(rows);
 }
