@@ -21,6 +21,14 @@ class Host(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_GET(self):
+        if self.path.split('?')[0] == '/yhwh/ios/ancestral/index.html':
+            self.send_response(307)
+            self.send_header('Location','/yhwh/ios/ancestral/')
+            self.end_headers()
+            return
+        super().do_GET()
+
     def do_POST(self):
         assert self.path.startswith('/api/ancestral/v1/')
         auth = self.headers['Authorization']
@@ -96,11 +104,15 @@ def run():
         expect(page.locator('#farm-speech')).to_contain_text('Juniper')
         assert not any(v in page.evaluate('AncestralNative.load()') for v in [server.token[7:],farm.ME])
         keys=page.evaluate('''async()=>{const cache=await caches.open((await caches.keys())[0]);return (await cache.keys()).map(r=>new URL(r.url).pathname)}''')
-        assert all(p.startswith('/yhwh/ios/ancestral/') for p in keys) and any(p.endswith('/index.html') for p in keys)
+        assert all(p.startswith('/yhwh/ios/ancestral/') for p in keys) and '/yhwh/ios/ancestral/' in keys
+        landing=page.evaluate('''async()=>{const res=await caches.match(location.origin+'/yhwh/ios/ancestral/');return res && {url:res.url,redirected:res.redirected}}''')
+        assert landing == {'url':url,'redirected':False}, landing
         context.set_offline(True)
         page.reload()
         expect(page.locator('#farm-settings')).to_be_visible()
         assert page.evaluate("getPerson('piper').voice.lines")==lines
+        page.goto(url+'index.html?offline-test=1')
+        expect(page.locator('#farm-start')).to_be_visible()
         assert not errors, errors
         browser.close()
         server.shutdown()
