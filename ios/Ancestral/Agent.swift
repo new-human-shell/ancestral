@@ -137,7 +137,8 @@ final class Agent {
             result["result"] = answer
             return result
         } catch {
-            var result = packet(op,data)
+            var result = mode == "plan" ? await plan.perform("status",data) : packet(op,data)
+            result["type"] = op
             result["message"] = error.localizedDescription
             return result
         }
