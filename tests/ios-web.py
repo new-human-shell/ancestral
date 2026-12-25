@@ -73,7 +73,11 @@ def run():
         page.goto(url)
         expect(page.locator('#farm-settings')).to_be_visible()
         page.evaluate('navigator.serviceWorker.ready')
-        page.wait_for_function('!!navigator.serviceWorker.controller')
+        page.evaluate('''async () => {
+            if (!navigator.serviceWorker.controller) {
+                await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+            }
+        }''')
         page.evaluate('config=>AncestralNative.save(JSON.stringify(config))',farm.FAMILY)
         page.reload()
         page.click('#farm-settings')
@@ -85,7 +89,7 @@ def run():
         page.click('[data-act=open-chat][data-id=rowan]')
         page.fill('#sms-body','A note before you install.')
         page.click('[data-act=send-message]')
-        page.wait_for_function('document.getElementById("sms-body")?.value===""')
+        expect(page.locator('#sms-body')).to_have_value('')
         assert server.sent['body']=='A note before you install.' and server.sent['peer']==farm.ROWAN
         page.reload()
         page.clock.install()
