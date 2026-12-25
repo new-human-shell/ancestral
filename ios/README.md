@@ -14,7 +14,7 @@ The **Ancestral-unsigned.ipa** download contains the arm64 iPhone and iPad build
 
 The Ancestral inbox uses the same phone number and recovery key across platforms. For carrier texts, the native app opens the iOS Messages composer with the recipient, message and optional footnote filled in. You confirm sending in the composer.
 
-In Settings, **Connect agent** offers automatic replies with your own OpenAI API key or a manual ChatGPT handoff. After a valid reply, **Teach their voice** saves that person's sentences in the family backup and uses them offline on the farm.
+In Settings or **Teach their voice**, open **Connect agent**. **Continue with ChatGPT** authorizes direct requests against an eligible ChatGPT plan in Safari. The app keeps the account in Keychain and uses its discovered models for workshop edits and new greetings. **Paste a ChatGPT reply** and **Use an OpenAI API key** remain available. After a valid reply, **Teach their voice** saves that person's sentences in the family backup and uses them offline on the farm.
 
 ## Build
 

@@ -9,6 +9,9 @@ final class Agent {
     private let modelPreference = "ancestral-ios-model"
     private let modePreference = "ancestral-ios-agent"
     private var generation = 0
+    private var directPlan: PlanBridge?
+    private var choosing = false
+    private var authorizing = false
     private var mode: String { UserDefaults.standard.string(forKey:modePreference) ?? "" }
     private var model: String { UserDefaults.standard.string(forKey:modelPreference) ?? "gpt-5-mini" }
     private var label: String { mode == "handoff" ? "ChatGPT handoff" : "OpenAI API" }
@@ -27,15 +30,47 @@ final class Agent {
     func perform(_ op: String, _ data: [String:Any], host: HomesteadViewController) async -> [String:Any] {
         if op == "cancel" || op == "signOut" { generation += 1 }
         let ticket = generation
+        if directPlan == nil { directPlan = PlanBridge(presenter: host) }
+        guard let plan = directPlan else { return packet(op,data) }
+        if op == "cancel" || op == "signOut" { plan.cancel() }
+        let login = op == "login" || op == "voiceLogin"
+        if mode == "plan" && !login { return await plan.perform(op,data) }
         do {
             var answer: String?
             switch op {
             case "voiceAccount","status","textModels","select","cancel":
                 break
             case "voiceLogin","login":
-                let choice = try await host.chooseAgent()
+                guard !choosing && !authorizing else { throw HomesteadError("Finish the current sign-in first.") }
+                choosing = true
+                let choice: String
+                do { choice = try await host.chooseAgent() } catch { choosing = false; throw error }
+                choosing = false
+                guard ticket == generation else { throw HomesteadError("Connection canceled.") }
                 switch choice {
+                case "plan":
+                    authorizing = true
+                    defer { authorizing = false }
+                    await host.finishChoosingAgent()
+                    var request = data
+                    if mode != "plan" {
+                        let saved = await plan.perform("status",[:])
+                        // A different backend's synthetic row zero does not select a plan account.
+                        request["index"] = saved["selected"] as? Int ?? -1
+                        request["consent"] = false
+                    }
+                    let result = await plan.perform(op,request)
+                    guard ticket == generation else { throw HomesteadError("Connection canceled.") }
+                    if let failure = result["message"] as? String, !mode.isEmpty && mode != "plan" {
+                        throw HomesteadError(failure)
+                    }
+                    if result["message"] == nil || (result["selected"] as? Int ?? -1) >= 0 {
+                        generation += 1
+                        UserDefaults.standard.set("plan", forKey:modePreference)
+                    }
+                    return result
                 case "handoff":
+                    plan.cancel()
                     generation += 1
                     UserDefaults.standard.set("handoff",forKey:modePreference)
                 default:
@@ -47,6 +82,7 @@ final class Agent {
                                                                              token:key,method:"GET")
                     guard available["id"] as? String == requestedModel else { throw HomesteadError("This key cannot use that model.") }
                     guard ticket == generation else { throw HomesteadError("Canceled.") }
+                    plan.cancel()
                     try Secrets.set("agent-key",key)
                     UserDefaults.standard.set(requestedModel,forKey:modelPreference)
                     UserDefaults.standard.set("api",forKey:modePreference)

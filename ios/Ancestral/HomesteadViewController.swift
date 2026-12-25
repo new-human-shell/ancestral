@@ -302,17 +302,23 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     func chooseAgent() async throws -> String {
         guard presentedViewController == nil else { throw HomesteadError("Close the open sheet and try again.") }
         return try await withCheckedThrowingContinuation { continuation in
-            let alert=UIAlertController(title:"Connect an agent",message:"Use your ChatGPT account by pasting its reply, or generate directly with a separately billed OpenAI API key.",preferredStyle:.alert)
-            alert.addAction(UIAlertAction(title:"Use ChatGPT",style:.default){ _ in continuation.resume(returning:"handoff") })
+            let alert=UIAlertController(title:"Connect an agent",message:"Use your ChatGPT plan for automatic replies, paste a reply from ChatGPT, or use your separately billed OpenAI API project.",preferredStyle:.alert)
+            alert.addAction(UIAlertAction(title:"Continue with ChatGPT",style:.default){ _ in continuation.resume(returning:"plan") })
+            alert.addAction(UIAlertAction(title:"Paste a ChatGPT reply",style:.default){ _ in continuation.resume(returning:"handoff") })
             alert.addAction(UIAlertAction(title:"Use an OpenAI API key",style:.default){ _ in continuation.resume(returning:"api") })
             alert.addAction(UIAlertAction(title:"Cancel",style:.cancel){ _ in continuation.resume(throwing:HomesteadError("Connection canceled.")) })
             present(alert,animated:true)
         }
     }
 
+    func finishChoosingAgent() async {
+        if let shown = presentedViewController as? UIAlertController {
+            await withCheckedContinuation { c in shown.dismiss(animated:false){ c.resume() } }
+        }
+    }
+
     func askAPIKey(model:String) async throws -> (String,String) {
-        // UIKit dismisses the preceding account-choice alert asynchronously.
-        if let shown = presentedViewController { await withCheckedContinuation { c in shown.dismiss(animated:false){ c.resume() } } }
+        await finishChoosingAgent()
         return try await withCheckedThrowingContinuation { continuation in
             let sheet=UIAlertController(title:"Connect OpenAI API",message:"Enter your project key and a Responses API model it can use. The key is kept in this iPhone’s Keychain. Requests are billed to your API project.",preferredStyle:.alert)
             sheet.addTextField { f in f.placeholder="API key";f.isSecureTextEntry=true;f.autocapitalizationType = .none;f.autocorrectionType = .no }

@@ -30,6 +30,14 @@ final class HomesteadUITests: XCTestCase {
         teach.tap()
         let back = app.buttons["Back to conversation"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 8), app.debugDescription)
+        let connect = app.buttons["Connect agent"].firstMatch
+        XCTAssertTrue(connect.waitForExistence(timeout: 8), app.debugDescription)
+        connect.tap()
+        let chooser = app.alerts["Connect an agent"]
+        XCTAssertTrue(chooser.buttons["Continue with ChatGPT"].waitForExistence(timeout: 8))
+        XCTAssertTrue(chooser.buttons["Paste a ChatGPT reply"].exists)
+        XCTAssertTrue(chooser.buttons["Use an OpenAI API key"].exists)
+        chooser.buttons["Cancel"].tap()
         back.tap()
         XCTAssertTrue(teach.waitForExistence(timeout: 8))
 

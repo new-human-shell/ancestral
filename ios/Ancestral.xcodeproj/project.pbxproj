@@ -14,6 +14,8 @@
 		A00000000000000000000006 /* HomesteadUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000009; };
 		A0000000000000000000000B /* Agent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000B; };
 		A0000000000000000000000C /* Secrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000C; };
+		A0000000000000000000000D /* PlanBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000D; };
+		A0000000000000000000000E /* LoopbackSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000E; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +31,8 @@
 		B0000000000000000000000A /* AncestralUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AncestralUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0000000000000000000000B /* Agent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Agent.swift; sourceTree = "<group>"; };
 		B0000000000000000000000C /* Secrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Secrets.swift; sourceTree = "<group>"; };
+		B0000000000000000000000D /* PlanBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanBridge.swift; sourceTree = "<group>"; };
+		B0000000000000000000000E /* LoopbackSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopbackSignIn.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -39,7 +43,7 @@
 		};
 		C00000000000000000000002 = {
 			isa = PBXGroup;
-			children = (B00000000000000000000001, B0000000000000000000000C, B0000000000000000000000B, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005, B00000000000000000000008);
+			children = (B00000000000000000000001, B0000000000000000000000D, B0000000000000000000000E, B0000000000000000000000C, B0000000000000000000000B, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005, B00000000000000000000008);
 			path = Ancestral;
 			sourceTree = "<group>";
 		};
@@ -117,7 +121,7 @@
 		E00000000000000000000001 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A00000000000000000000001, A0000000000000000000000C, A0000000000000000000000B, A00000000000000000000002, A00000000000000000000003);
+			files = (A00000000000000000000001, A0000000000000000000000D, A0000000000000000000000E, A0000000000000000000000C, A0000000000000000000000B, A00000000000000000000002, A00000000000000000000003);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E00000000000000000000004 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
