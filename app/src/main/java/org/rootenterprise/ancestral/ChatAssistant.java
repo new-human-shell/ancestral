@@ -380,6 +380,7 @@ final class ChatAssistant {
         throw new Notice("This model is no longer listed. Choose another model to test.");
     }
     private String extend(JSONObject data)throws Exception{
+        if(data.getString("input").length()>74000)throw new Notice("Try a shorter request.");
         String model=data.getString("model");
         for(int i=0;i<textModels.length();i++)if(model.equals(textModels.getJSONObject(i).getString("slug")))
             return net.request(API+"/responses",access(),toolRequest(model,data),true);
@@ -445,7 +446,7 @@ final class ChatAssistant {
         if(activity==null||op==null||payload==null)return;
         if("cancel".equals(op)||"signOut".equals(op))stop();
         final int ticket=version.get();
-        if(payload.length()>150000){
+        if(!"generateVoice".equals(op)&&payload.length()>150000){
             worker.execute(()->{
                 if(ticket!=version.get())return;
                 stage="Prepare request";

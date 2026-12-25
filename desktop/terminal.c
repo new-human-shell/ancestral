@@ -5,6 +5,7 @@
 #include <locale.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -198,11 +199,29 @@ static int getbyte(int timeout) {
     return read(0, &c, 1) == 1 ? c : KEY_STOP;
 }
 /* Paste is one edit, including pasted newlines. Menu shortcuts stay inactive. */
-static char pasted[65536];
+static char *pasted;
+static bool reserve_text(char **text, size_t *capacity, size_t needed) {
+    if (*capacity >= needed)
+        return true;
+    size_t size = *capacity && *capacity <= SIZE_MAX / 2 ? *capacity * 2 : needed;
+    if (size < needed)
+        size = needed;
+    if (size < 256)
+        size = 256;
+    char *larger = realloc(*text, size);
+    if (!larger)
+        return false;
+    *text = larger;
+    *capacity = size;
+    return true;
+}
 static int read_paste(void) {
     const char end[] = "\033[201~";
     size_t match = 0, written = 0;
-    bool cr = false;
+    free(pasted);
+    pasted = NULL;
+    size_t capacity = 0;
+    bool cr = false, ok = reserve_text(&pasted, &capacity, 1);
     for (;;) {
         int b = getbyte(-1);
         if (b == KEY_REDRAW) {
@@ -219,18 +238,30 @@ static int read_paste(void) {
         }
         match = b == 27 ? 1 : 0;
         if (b == '\r' || b == '\n') {
-            if ((b == '\r' || !cr) && written + 1 < sizeof(pasted))
-                pasted[written++] = '\n';
+            bool skip = b == '\n' && cr;
             cr = b == '\r';
+            if (skip)
+                continue;
+            b = '\n';
         } else {
             cr = false;
             if (b == '\t')
                 b = ' ';
-            if (b >= 32 && b != 127 && written + 1 < sizeof(pasted))
+            if (b < 32 || b == 127)
+                continue;
+        }
+        if (ok) {
+            ok = written <= SIZE_MAX - 2 && reserve_text(&pasted, &capacity, written + 2);
+            if (ok)
                 pasted[written++] = (char)b;
         }
     }
-    pasted[written] = 0;
+    if (ok)
+        pasted[written] = 0;
+    else {
+        free(pasted);
+        pasted = NULL;
+    }
     return KEY_PASTE;
 }
 int key_read(int timeout) {
@@ -313,12 +344,68 @@ static void dialog(const char *title, const char *hint) {
     style(229, 94, false);
     draw_string(2, height, width - 2, hint);
 }
-static int charstart(const char *s, int at) {
+static size_t charstart(const char *s, size_t at) {
     while (at > 0 && ((unsigned char)s[at] & 0xc0) == 0x80)
         at--;
     return at;
 }
-bool ask_labeled(const char *title, const char *prompt, char *v, size_t size, bool secret, const char *action) {
+/* Find one visual row without copying it into a fixed-size display buffer. */
+static char *input_row_end(char *s, int cols, bool secret, int *cells) {
+    int used = 0;
+    for (; *s && (secret || *s != '\n');) {
+        size_t bytes = 1;
+        int glyph = secret ? 1 : next_glyph(s, &bytes);
+        if (glyph < 0)
+            glyph = 1;
+        if (used && used + glyph > cols)
+            break;
+        used += glyph;
+        s += bytes;
+    }
+    *cells = used;
+    return s;
+}
+static char *next_input_row(char *end, bool secret) {
+    return !secret && *end == '\n' ? end + 1 : end;
+}
+static void draw_input(char *text, size_t at, int cols, bool secret) {
+    char *first = text, *row = text, *cursor = text + at;
+    int cursor_y = 5, cursor_x, cells;
+    for (;;) {
+        char *end = input_row_end(row, cols, secret, &cells);
+        if (cursor < end || (cursor == end && (!*end || (!secret && *end == '\n'))))
+            break;
+        row = next_input_row(end, secret);
+        if (cursor_y < height - 3)
+            cursor_y++;
+        else
+            first = next_input_row(input_row_end(first, cols, secret, &cells), secret);
+    }
+    char old = *cursor;
+    *cursor = 0;
+    input_row_end(row, cols, secret, &cursor_x);
+    *cursor = old;
+    for (int y = 5; y < height - 1; y++) {
+        char *end = input_row_end(first, cols, secret, &cells);
+        old = *end;
+        if (secret) {
+            move_to(3, y);
+            for (int i = 0; i < cells; i++)
+                putchar('*');
+        } else {
+            *end = 0;
+            draw_string(3, y, cols, first);
+            *end = old;
+        }
+        if (!old)
+            break;
+        first = next_input_row(end, secret);
+    }
+    move_to(3 + cursor_x, cursor_y);
+}
+bool ask_labeled(const char *title, const char *prompt, char **value, size_t fixed_size, bool secret, const char *action) {
+    char *v = *value;
+    size_t size = fixed_size ? fixed_size : strlen(v) + 1;
     char hint[128];
     snprintf(hint, sizeof hint, "%s (Enter)     Cancel (Esc)     Ctrl-U  Clear     Ctrl-J  New line", action);
     int action_end = 2 + (int)strlen(action) + 7;
@@ -328,43 +415,9 @@ bool ask_labeled(const char *title, const char *prompt, char *v, size_t size, bo
         dialog(title, hint);
         style(223, 52, false);
         draw_string(3, 3, width - 4, prompt);
-        char lines[512][512];
-        int cols = width > 6 ? width - 5 : 1, start = 0;
-        char *mask = NULL;
-        const char *visible = v;
-        if (secret) {
-            mask = malloc(used + 1);
-            if (!mask)
-                break;
-            memset(mask, '*', used);
-            mask[used] = 0;
-            visible = mask;
-        }
-        int count = wrap_text(visible, cols, lines, 512);
-        char old = v[at];
-        v[at] = 0;
-        char coord[512][512];
-        int line = wrap_text(secret ? "" : v, cols, coord, 512) - 1;
-        int charcol = 0;
-        if (secret) {
-            line = (int)at / cols;
-            charcol = (int)at % cols;
-        } else
-            for (const char *s = coord[line]; *s;) {
-                size_t n;
-                int w = next_glyph(s, &n);
-                charcol += w < 0 ? 1 : w;
-                s += n;
-            }
-        v[at] = old;
-        if (line > height - 8)
-            start = line - height + 8;
-        for (int i = start; i < count && i - start + 5 < height - 1; i++)
-            draw_string(3, i - start + 5, cols, lines[i]);
-        move_to(3 + charcol, 5 + line - start);
+        draw_input(v, at, width > 6 ? width - 5 : 1, secret);
         printf("\033[?25h");
         fflush(stdout);
-        free(mask);
         int c = key_read(-1);
         if (c == KEY_CLICK && mouse_y == height) {
             if (mouse_x >= 2 && mouse_x <= action_end)
@@ -378,18 +431,34 @@ bool ask_labeled(const char *title, const char *prompt, char *v, size_t size, bo
             ok = true;
             break;
         }
-        if (c == KEY_PASTE) {
-            size_t bytes = strlen(pasted), space = size - used - 1;
-            if (bytes > space) {
-                bytes = space;
-                while (bytes && ((unsigned char)pasted[bytes] & 0xc0) == 0x80)
+        if (c == KEY_PASTE || (c >= 32 && c <= 255 && c != 127) || c == '\n') {
+            if (c == KEY_PASTE && !pasted) {
+                show_text(title, "Out of memory while pasting.");
+                continue;
+            }
+            char typed = (char)c;
+            const char *input = c == KEY_PASTE ? pasted : &typed;
+            size_t bytes = c == KEY_PASTE ? strlen(pasted) : 1;
+            if (!fixed_size) {
+                if (bytes > SIZE_MAX - used - 1 || !reserve_text(value, &size, used + bytes + 1)) {
+                    show_text(title, "Out of memory while editing.");
+                    continue;
+                }
+                v = *value;
+            } else if (bytes > size - used - 1) {
+                bytes = size - used - 1;
+                while (bytes && ((unsigned char)input[bytes] & 0xc0) == 0x80)
                     bytes--;
             }
             memmove(v + at + bytes, v + at, used - at + 1);
-            memcpy(v + at, pasted, bytes);
+            memcpy(v + at, input, bytes);
             at += bytes;
             used += bytes;
-            memset(pasted, 0, strlen(pasted));
+            if (c == KEY_PASTE) {
+                memset(pasted, 0, strlen(pasted));
+                free(pasted);
+                pasted = NULL;
+            }
             continue;
         }
         if (c == 21) {
@@ -400,13 +469,13 @@ bool ask_labeled(const char *title, const char *prompt, char *v, size_t size, bo
         else if (c == KEY_END)
             at = used;
         else if (c == KEY_LEFT && at)
-            at = (size_t)charstart(v, (int)at - 1);
+            at = charstart(v, at - 1);
         else if (c == KEY_RIGHT && at < used) {
             at++;
             while (at < used && ((unsigned char)v[at] & 0xc0) == 0x80)
                 at++;
         } else if ((c == 127 || c == 8) && at) {
-            size_t prev = (size_t)charstart(v, (int)at - 1);
+            size_t prev = charstart(v, at - 1);
             memmove(v + prev, v + at, used - at + 1);
             used -= at - prev;
             at = prev;
@@ -416,17 +485,13 @@ bool ask_labeled(const char *title, const char *prompt, char *v, size_t size, bo
                 end++;
             memmove(v + at, v + end, used - end + 1);
             used -= end - at;
-        } else if (((c >= 32 && c <= 255) || c == '\n') && used + 1 < size) {
-            memmove(v + at + 1, v + at, used - at + 1);
-            v[at++] = (char)c;
-            used++;
         }
     }
     printf("\033[?25l");
     return ok;
 }
 bool ask(const char *title, const char *prompt, char *v, size_t size, bool secret) {
-    return ask_labeled(title, prompt, v, size, secret, "Save");
+    return ask_labeled(title, prompt, &v, size, secret, "Save");
 }
 int choose(const char *title, const char *const *opts, int count, int index) {
     for (;;) {

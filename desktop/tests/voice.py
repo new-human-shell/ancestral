@@ -19,7 +19,9 @@ with tempfile.TemporaryDirectory() as directory:
               "profile": {"id": "self", "name": "Alex"}, "projects": [], "settings": {}, "drafts": {}}
     backup.write_text(json.dumps(family))
     run_cli(env, "--import", backup)
-    guide = "Calls me Pip. Always checks the seedlings."
+    # Exercise the full input, including multiline paste and editing after a long note.
+    description = "Calls me 小苗 and checks the seedlings. 🌱\n" * 1700
+    guide = description + "Remembers the last row."
     lines = ["Pip, the %s seedlings need water before lunch." % kind for kind in
              ["pea", "basil", "dill", "fennel", "kale", "carrot", "sage", "bean"]]
 
@@ -53,7 +55,8 @@ Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(
     with contextlib.closing(Session(env, 'xterm-256color')) as app:
         enter(app)
         app.press("v", "Tell Codex how they speak")
-        app.press(guide + "\r", "The reply needs this person's ID")
+        app.press("\x1b[200~" + description + "\x1b[201~Remembers the last row.", "Remembers the last row.")
+        app.press("\r", "The reply needs this person's ID")
         assert "voice" not in json.loads((home/'family.json').read_text())['members'][0]
         app.press("\r", "Tell Codex how they speak")
         reply.write_text(json.dumps({**valid,"lines": [lines[0]] * 8}))
@@ -69,7 +72,7 @@ Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(
             app.press(" ", "seedlings need water")
 
     run_cli(env, "--export", backup)
-    assert json.loads(backup.read_text())["members"][0]["voice"]["lines"] == lines
+    assert json.loads(backup.read_text())["members"][0]["voice"] == data["members"][0]["voice"]
     with contextlib.closing(Session(env, 'linux')) as app:
         enter(app)
         app.press("v", "Tell Codex how they speak")

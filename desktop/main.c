@@ -362,7 +362,7 @@ void settings_view(void) {
 }
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("Ancestral 0.18.0");
+        puts("Ancestral 0.18.1");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help")) {

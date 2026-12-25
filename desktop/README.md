@@ -8,15 +8,15 @@ The x86-64 downloads are at [the family download page](https://thedynamiclinker.
 
 ```sh
 # Graphical desktop
-chmod +x Ancestral-0.18.0-linux-x64.AppImage
-./Ancestral-0.18.0-linux-x64.AppImage
+chmod +x Ancestral-0.18.1-linux-x64.AppImage
+./Ancestral-0.18.1-linux-x64.AppImage
 
 # Terminal, including a bare Linux TTY
-tar -xzf Ancestral-0.18.0-tty-linux-x64.tar.gz
+tar -xzf Ancestral-0.18.1-tty-linux-x64.tar.gz
 ./ancestral
 ```
 
-The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.18.0-linux-x64.AppImage`.
+The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.18.1-linux-x64.AppImage`.
 
 You arrive on Farm lane as the character from your own profile. Walk with the arrows or WASD. Space or Enter opens the nearby door, talks to a resident, or uses the house phone. Click a door, resident, phone, or stretch of ground to walk to it. The farmhouse is right in front of you and other family homes lie west along the lane.
 

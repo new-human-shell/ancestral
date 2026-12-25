@@ -297,7 +297,9 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
                 receipt["matched"] = true
                 return String(decoding: try JSONSerialization.data(withJSONObject: receipt), as: UTF8.self)
             }
-            guard let instructions = data["instructions"] as? String, let input = data["input"] as? String, !instructions.isEmpty, !input.isEmpty, instructions.count <= 49000, input.count <= 74000 else { throw PlanFailure("Try a shorter request.") }
+            guard let instructions = data["instructions"] as? String, let input = data["input"] as? String,
+                  !instructions.isEmpty, !input.isEmpty, instructions.count <= 49000,
+                  op == "generateVoice" || input.count <= 74000 else { throw PlanFailure("Try a shorter request.") }
             return try await response(model: model, instructions: instructions, content: input).0
         default: throw PlanFailure("Unsupported agent operation.")
         }

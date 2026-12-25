@@ -96,11 +96,16 @@ def run():
         farm.interact(page,'door','home')
         farm.interact(page,'person','piper')
         page.click('#farm-teach')
-        page.fill('[name=guidance]','Calls me Juniper and counts the orchard trees.')
+        guidance = ('Calls me Juniper and counts the orchard trees.\n'
+                    + 'She counts them aloud: “一、二、三棵苹果树。” 🍎\n' * 500
+                    + 'At the last tree she whispers.')
+        page.fill('[name=guidance]',guidance)
         page.click('#farm-voice-connect')
         page.click('#farm-voice-generate')
         prompt=page.locator('#handoff-prompt').input_value()
-        assert 'Juniper' in prompt and 'Piper' in prompt and 'A note before you install' not in prompt
+        request = json.loads(prompt.rsplit('\n\n',1)[1])
+        assert request['guidance'] == guidance and request['personName'] == 'Piper'
+        assert 'A note before you install' not in prompt
         lines=[f'Juniper, come see apple tree number {n}!' for n in range(1,13)]
         answer={'version':1,'personId':'piper','personName':'Piper','lines':lines}
         page.fill('#handoff-reply',json.dumps(answer))
@@ -115,6 +120,7 @@ def run():
         page.reload()
         expect(page.locator('#farm-settings')).to_be_visible()
         assert page.evaluate("getPerson('piper').voice.lines")==lines
+        assert page.evaluate("getPerson('piper').voice.guidance")==guidance
         page.goto(url+'index.html?offline-test=1')
         expect(page.locator('#farm-start')).to_be_visible()
         assert not errors, errors

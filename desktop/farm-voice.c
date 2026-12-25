@@ -35,7 +35,7 @@ static bool line_ok(const char *s, int limit, bool multi) {
     bool content = false;
     for (; *s; s = next_char(s)) {
         uint32_t ch = g_utf8_get_char(s);
-        if (++length > limit ||
+        if ((limit && ++length > limit) ||
             (g_unichar_iscntrl(ch) && !(multi && (ch == '\n' || ch == '\r' || ch == '\t'))))
             return false;
         if (!g_unichar_isspace(ch))
@@ -125,23 +125,24 @@ static bool matching_reply(const Json *reply, const Json *person) {
            !strcmp(field(reply, "personName"), field(person, "name")) && lines_ok(VALUE(reply, "lines"));
 }
 bool teach_voice(Json *person) {
-    char guidance[4 * VOICE_MAX_GUIDANCE + 1] = "";
     const char *saved = field(VALUE(person, "voice"), "guidance");
-    if (line_ok(saved, VOICE_MAX_GUIDANCE, true))
-        snprintf(guidance, sizeof guidance, "%s", saved);
+    char *guidance = strdup(line_ok(saved, 0, true) ? saved : "");
+    if (!guidance)
+        return false;
+    bool taught = false;
     char title[256];
     snprintf(title, sizeof title, "Teach their voice · %s", name_of(person));
-    while (ask_labeled(title, "Tell Codex how they speak to you. Include nicknames, topics or an example.", guidance,
-               sizeof guidance, false, "Generate")) {
-        if (!line_ok(guidance, VOICE_MAX_GUIDANCE, true)) {
-            show_text(title, "Describe their voice in 1–1600 characters.");
+    while (ask_labeled(title, "Tell Codex how they speak to you. Include nicknames, topics or an example.",
+                       &guidance, 0, false, "Generate")) {
+        if (!line_ok(guidance, 0, true)) {
+            show_text(title, "Enter a description of how they speak.");
             continue;
         }
         Json *context = voice_context(person, guidance);
         char *payload = cJSON_PrintUnformatted(context);
         cJSON_Delete(context);
         if (!payload)
-            return false;
+            break;
         Json *reply = ask_codex_json(farm_voice_instruction, payload);
         free(payload);
         if (!reply)
@@ -163,14 +164,16 @@ bool teach_voice(Json *person) {
             cJSON_Delete(old);
             if (used_lines)
                 cJSON_DeleteItemFromObjectCaseSensitive(used_lines, field(person, "id"));
-            return true;
+            taught = true;
+            break;
         }
         cJSON_DeleteItemFromObjectCaseSensitive(person, "voice");
         put(person, "voice", old);
         show_text(title, notice);
-        return false;
+        break;
     }
-    return false;
+    free(guidance);
+    return taught;
 }
 static bool contains_line(const Json *array, const char *text) {
     const Json *item;
@@ -262,7 +265,7 @@ const char *farm_voice_line(const Json *person) {
     Json *history = list(used_lines, field(person, "id"));
     const Json *voice = VALUE(person, "voice"), *custom = VALUE(voice, "lines");
     bool taught =
-        version_one(voice) && line_ok(field(voice, "guidance"), VOICE_MAX_GUIDANCE, true) && lines_ok(custom);
+        version_one(voice) && line_ok(field(voice, "guidance"), 0, true) && lines_ok(custom);
     const Json *groups = VALUE(catalog, "byGroup");
     const char *category = group_for(person);
     Choice choice = {.history = history};

@@ -20,8 +20,7 @@ const FarmVoice = (() => {
   }
 
   function normalize(raw) {
-    if (!raw || raw.version !== 1 || typeof raw.guidance !== 'string' ||
-        !raw.guidance.trim() || length(raw.guidance) > FarmVoiceSpec.maxGuidance) return null;
+    if (!raw || raw.version !== 1 || typeof raw.guidance !== 'string' || !raw.guidance.trim()) return null;
     const lines = checkedLines(raw.lines);
     return lines && {version:1,guidance:raw.guidance.trim(),lines};
   }
@@ -95,7 +94,7 @@ const FarmVoice = (() => {
       connect.hidden = !window.Plan || !!account?.connected;
       connect.textContent = window.Plan?.label ? 'Connect agent' : account?.signedIn ? 'Enable ChatGPT plan access' : 'Connect ChatGPT';
       send.textContent = window.Plan?.manual ? 'Prepare ChatGPT request' : 'Generate greetings';
-      send.disabled = waiting || !field.value.trim() || length(field.value) > FarmVoiceSpec.maxGuidance;
+      send.disabled = waiting || !field.value.trim();
       connect.disabled = waiting;
       field.readOnly = waiting;
     }
@@ -105,7 +104,6 @@ const FarmVoice = (() => {
     }
     function baseStatus() {
       if (!window.Plan) return 'Voice generation is available in the installed app with a connected agent.';
-      if (length(field.value)>FarmVoiceSpec.maxGuidance) return 'Keep the description within '+FarmVoiceSpec.maxGuidance+' characters.';
       return account?.connected ? 'Connected to ' + (account.email || 'ChatGPT') + '.' :
         'Connect your agent, then generate greetings from this description.';
     }
@@ -140,7 +138,7 @@ const FarmVoice = (() => {
 
     async function generate() {
       const guidance = field.value.trim();
-      if (waiting || !account?.connected || !guidance || length(guidance)>FarmVoiceSpec.maxGuidance) return;
+      if (waiting || !account?.connected || !guidance) return;
       const member = getPerson(person.id);
       if (!member || member.name !== person.name) {status.textContent = 'This profile changed. Reopen their conversation.';return;}
       const input = JSON.stringify(context(member,guidance)), previous = JSON.stringify(member.voice ?? null);

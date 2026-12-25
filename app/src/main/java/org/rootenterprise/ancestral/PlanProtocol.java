@@ -367,7 +367,7 @@ final class PlanProtocol {
         String rules=data.getString("instructions");
         String message=data.getString("input");
         if(model.length()>150||rules.isEmpty()||rules.length()>49000||
-           message.isEmpty()||message.length()>74000)throw new Notice("Try a shorter request.");
+           message.isEmpty())throw new Notice("Try a shorter request.");
         return new JSONObject().put("model",model).put("instructions",rules)
             .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",message)))
             .put("store",false).put("stream",true).toString();

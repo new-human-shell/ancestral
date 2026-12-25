@@ -35,7 +35,7 @@ static const char farm_voice_instruction[] =
 {c_string(spec['instruction'])};
 enum {{
     VOICE_MIN_LINES = {spec['minLines']}, VOICE_MAX_LINES = {spec['maxLines']},
-    VOICE_MAX_LINE = {spec['maxLine']}, VOICE_MAX_GUIDANCE = {spec['maxGuidance']}
+    VOICE_MAX_LINE = {spec['maxLine']}
 }};
 #endif
 """

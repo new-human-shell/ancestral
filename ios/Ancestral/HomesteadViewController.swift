@@ -201,7 +201,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
         case "agent" where args.count == 2:
             Task {
-                let data = (try? payload(args[1],limit:240000)) ?? [:]
+                let data = (try? payload(args[1],limit:args[0] == "generateVoice" ? nil : 240000)) ?? [:]
                 let packet = await agent.perform(args[0],data,host:self)
                 call("window.dispatchEvent(new CustomEvent('plan-result',{detail:packet}))",["packet":packet])
             }
@@ -221,9 +221,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         web.callAsyncJavaScript(script,arguments:args,in:nil,in:.page) { _ in }
     }
     private func toast(_ text:String) { call("toast(message)",["message":text]) }
-    private func payload(_ raw:String, limit:Int = 36000) throws -> [String:Any] {
-        guard raw.utf8.count <= limit,
-              let object = try JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any] else {
+    private func payload(_ raw:String, limit:Int? = 36000) throws -> [String:Any] {
+        if let limit = limit, raw.utf8.count > limit { throw HomesteadError("Could not read this request.") }
+        guard let object = try JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any] else {
             throw HomesteadError("Could not read this request.")
         }
         return object

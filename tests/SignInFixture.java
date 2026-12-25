@@ -138,7 +138,9 @@ public final class SignInFixture {
         if(req.getString("instructions").contains("personName") && req.getString("instructions").contains("farm greetings")){
             JSONObject context=new JSONObject(input);
             check(context.length()==9 && context.getString("personId").equals("voice-resident"));
-            check(context.getString("personName").equals("Fern") && context.getString("guidance").contains("gardening"));
+            String guidance=context.getString("guidance");
+            check(context.getString("personName").equals("Fern") && guidance.startsWith("Calls me Sprout and loves gardening."));
+            check(guidance.length()>150000 && guidance.endsWith("She ends with “晚安”."));
             check(!input.contains("private fixture note") && !input.contains("+10005550101"));
             JSONArray lines=new JSONArray();
             for(int i=1;i<=12;i++)lines.put("Sprout, shall we look in garden bed "+i+"?");

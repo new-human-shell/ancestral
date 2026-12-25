@@ -4,7 +4,11 @@ import os
 from playwright.sync_api import expect, sync_playwright
 import farm
 
-GUIDANCE = 'Calls me Chickpea. Keeps it short, asks about books and remembers the page.'
+GUIDANCE = (
+    'Calls me Chickpea. Keeps it short, asks about books and remembers the page.\n'
+    + 'She points to the margin and asks, “这句话是什么意思？” 📚\n' * 200
+    + 'Her last question is always, “Shall we read one more?”'
+)
 LINES = [f'Chickpea, was page {i} the one you wanted to show me?' for i in range(12)]
 TEST_BRIDGE = """
 window.voiceCalls = [];

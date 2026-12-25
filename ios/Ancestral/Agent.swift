@@ -102,7 +102,8 @@ final class Agent {
                 let code = "ANCESTRAL-" + UUID().uuidString.prefix(8)
                 let instruction = op == "checkPlan" ? "Echo the user’s code exactly." : data["instructions"] as? String ?? ""
                 let input = op == "checkPlan" ? String(code) : data["input"] as? String ?? ""
-                guard !instruction.isEmpty, !input.isEmpty, instruction.utf8.count <= 100000, input.utf8.count <= 160000
+                guard !instruction.isEmpty, !input.isEmpty, instruction.utf8.count <= 100000,
+                      op == "generateVoice" || input.utf8.count <= 160000
                 else { throw HomesteadError("The request is empty or too large.") }
                 var response: [String:Any] = [:]
                 let text: String
