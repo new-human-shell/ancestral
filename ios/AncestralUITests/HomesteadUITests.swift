@@ -3,11 +3,12 @@ import XCTest
 final class HomesteadUITests: XCTestCase {
     @MainActor
     func testHouseholdVoiceAndSettings() {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
 
         let settings = app.buttons["Settings"].firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 25), app.debugDescription)
+        XCTAssertTrue(settings.waitForExistence(timeout: 50), app.debugDescription)
         let guide = app.buttons["Select · Controls"].firstMatch
         XCTAssertTrue(guide.waitForExistence(timeout: 5), app.debugDescription)
         guide.tap()
@@ -42,5 +43,10 @@ final class HomesteadUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Set up my number"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
         farm.tap()
         XCTAssertTrue(resident.waitForExistence(timeout: 8))
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(settings.waitForExistence(timeout: 50), app.debugDescription)
+        XCTAssertTrue(enter.waitForExistence(timeout: 8), app.debugDescription)
     }
 }

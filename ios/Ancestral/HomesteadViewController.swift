@@ -56,6 +56,12 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var importing: String?
     private var temporaryExport: URL?
     private var handoffSheet: UINavigationController?
+    private var navigation: WKNavigation?
+    private var startupTimer: Timer?
+    private var retriedNavigation = false
+    private var documentReady = false
+    private let retryButton = UIButton(type:.system)
+
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -76,7 +82,75 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor),
             web.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.bottomAnchor),
             web.leadingAnchor.constraint(equalTo:view.leadingAnchor),web.trailingAnchor.constraint(equalTo:view.trailingAnchor)])
-        web.load(URLRequest(url:URL(string:"ancestral://homestead/index.html")!))
+        var retryStyle = UIButton.Configuration.filled()
+        retryStyle.title = "Reopen homestead"
+        retryButton.configuration = retryStyle
+        retryButton.isHidden = true
+        retryButton.addTarget(self,action:#selector(retryFromButton),for:.touchUpInside)
+        view.addSubview(retryButton)
+        retryButton.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([retryButton.centerXAnchor.constraint(equalTo:view.centerXAnchor),
+                                     retryButton.centerYAnchor.constraint(equalTo:view.centerYAnchor)])
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if web != nil && navigation == nil { loadHomestead() }
+    }
+
+    private func loadHomestead() {
+        documentReady = false
+        retryButton.isHidden = true
+        startupTimer?.invalidate()
+        web.stopLoading()
+        let address = URL(string:"ancestral://homestead/index.html")!
+        navigation = web.load(URLRequest(url:address))
+        // A cold WebKit process can stall before sending any delegate callback.
+        startupTimer = Timer.scheduledTimer(withTimeInterval:15,repeats:false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, !self.documentReady else { return }
+                if !self.retriedNavigation && self.web.title == nil { self.recoverNavigation() }
+                else { self.retryButton.isHidden = false }
+            }
+        }
+    }
+
+    @objc private func retryFromButton() {
+        retriedNavigation = false
+        loadHomestead()
+    }
+    private func recoverNavigation() {
+        documentReady = false
+        startupTimer?.invalidate()
+        if !retriedNavigation {
+            retriedNavigation = true
+            loadHomestead()
+        } else {
+            retryButton.isHidden = false
+        }
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        recoverNavigation()
+    }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if self.navigation === navigation && (error as NSError).code != NSURLErrorCancelled { recoverNavigation() }
+    }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if self.navigation === navigation && (error as NSError).code != NSURLErrorCancelled { recoverNavigation() }
+    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard self.navigation === navigation else { return }
+        webView.evaluateJavaScript("Boolean(window.FarmGame && document.querySelector('#farm-settings, nav [aria-current=page]'))") { [weak self] result, _ in
+            guard let self, self.navigation === navigation else { return }
+            if (result as? Bool) == true {
+                self.documentReady = true
+                self.retriedNavigation = false
+                self.retryButton.isHidden = true
+                self.startupTimer?.invalidate()
+            } else {
+                self.recoverNavigation()
+            }
+        }
     }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
