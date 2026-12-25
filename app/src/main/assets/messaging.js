@@ -248,9 +248,10 @@ const Inbox = (() => {
   }
 
   function members() {
-    if (!state.members.length) return empty('message','Add someone to write to','Choose who belongs in your conversations.',btn('+ Add family member','add-person','','green'));
+    const people = state.members.filter(p => !p.pet);
+    if (!people.length) return empty('message','Add someone to write to','Choose who belongs in your conversations.',btn('+ Add family member','add-person','','green'));
     const incoming = new Map(received.map(item => [item.peer, item]));
-    return state.members.map(p => {
+    return people.map(p => {
       const peer = canonical(p.phone), request = incoming.get(peer);
       const unread = request && request.lastId > readId(peer);
       return '<button class="panel click-card contact-row" data-act="open-chat" data-id="' + escAttr(p.id) + '">' + avatar(p)

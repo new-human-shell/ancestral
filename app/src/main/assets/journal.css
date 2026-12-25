@@ -1,0 +1,70 @@
+/* The house trim, controller and family journal share the same painted materials. */
+:root {
+  --ink:#4b3b36; --muted:#725e4b; --paper:#fcf0cc; --pale:#efdcaf;
+  --wood:#94664b; --darkwood:#634b3e; --green:#3b6357; --leaf:#70945a;
+  --light:#f0dcae; --edge:#c29a68; --sun:#d8ab62;
+}
+body { background:var(--light) url("art/paper-grain.png") repeat; }
+#header,.farm-head {
+  background:#344f48 url("art/green-grain.png") repeat;
+  border-bottom-color:#293f3c;
+  box-shadow:inset 0 -2px #8b9b70;
+}
+.brand-mark,.farm-mark {
+  background-color:#e9d3a7;
+  border-color:#2a403a;
+  box-shadow:inset 1px 1px #fff0bf,inset -2px -2px #be9a6e,0 2px #233b35;
+}
+#nav {
+  background:#755044 url("art/wood-grain.png") repeat;
+  border-top-color:#503d37;
+  box-shadow:inset 0 2px #bc9569;
+}
+#nav img { filter:none; }
+#nav button.active,.hero-copy,#farm-return {
+  background-color:#eddbb3;
+}
+#nav button.active {
+  border-color:#594638;
+  box-shadow:inset 1px 1px #fff0c6,inset -2px -2px #d3b48a,0 2px #4e3d35;
+}
+#farm-return { border-color:#b7996e; }
+#farm-return button { background-color:#f8ebc9; }
+.panel,.hero,.stat {
+  border-color:var(--darkwood);
+  box-shadow:inset 0 0 0 2px #e3c797,0 3px #ad8765;
+}
+.panel { background-color:var(--paper); }
+.stat { background:#f7e6be; }
+.btn.green {
+  background:#537b57; border-color:#375444;
+  box-shadow:inset 1px 1px #9aad77,inset -2px -2px #426849,0 2px #3c5343;
+}
+.character-preview {
+  border-color:#65775d;
+  background-color:#ccd4ad;
+  background-image:linear-gradient(to bottom,#dae2bf 0 55%,#ccd6af 55% 77%,#b9c195 77% 100%);
+  box-shadow:inset 0 0 0 2px #dfe1ba;
+}
+.ws-family #ws-dialog,.ws-family .ws-card {
+  --ws-fg:#4b3b36; --ws-bg:#fcf0cc; --ws-tint:#f0deb6; --ws-edge:#b9986b;
+  --ws-accent:#39694d; --ws-sub:#705e4b;
+}
+.ws-family #ws-dialog .ws-head {
+  color:#f7eac2; background:#344f48 url("art/green-grain.png") repeat;
+  border-bottom:2px solid #7e9067;
+}
+.ws-family #ws-dialog .ws-head .ws-kicker { color:#d2dfb7; }
+.ws-family #ws-dialog .ws-head button { color:var(--ws-fg); }
+.farm-gear {
+  background:transparent url("art/gear.png") center / contain no-repeat;
+  clip-path:none; image-rendering:pixelated;
+}
+.farm-gear::after { display:none; }
+@media (min-height:501px),(orientation:portrait) {
+  .farm-deck {
+    background:#344f48 url("art/green-grain.png") repeat;
+    border-top-color:#34463c;
+    box-shadow:inset 0 2px #81906a;
+  }
+}

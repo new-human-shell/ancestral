@@ -126,7 +126,7 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 /* Keep the existing brand and portrait anchored at the two ends of the header. */
 .agent-dock{flex:1;min-width:46px;container-type:inline-size;display:flex;justify-content:flex-end}
 #agent-connect{display:flex;align-items:center;justify-content:center;gap:5px;min-width:46px;height:46px;padding:0 5px;border:2px solid #243a2a;background:#efc476;color:#503421;box-shadow:0 2px #243a2a,inset 0 2px #fff0b8,inset 0 -3px #c28a4b,inset 2px 0 #ffe0a4,inset -2px 0 #d69b5a;text-transform:uppercase;font:bold 10px/1.25 monospace}
-#agent-connect svg{flex:none}
+#agent-connect .agent-icon{flex:none}
 #agent-connect span{display:none}
 @container (min-width:84px){
  #agent-connect{gap:3px;padding:0 3px;font-size:9px}
@@ -135,7 +135,7 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 @container (min-width:95px){#agent-connect{gap:5px;padding:0 5px;font-size:10px}}
 @container (max-width:83.99px){
  #agent-connect{flex-direction:column;gap:0}
- #agent-connect svg{width:24px;height:24px}
+ #agent-connect .agent-icon{width:24px;height:24px}
  #agent-connect::after{content:"Agent"}
 }
 #agent-connect:focus-visible{outline-color:#fff0c7}
@@ -179,3 +179,9 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 
 .sms-sender{border:0;border-top:1px solid #d4b27b;background:transparent;color:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:10px 0;gap:8px;min-height:44px;cursor:pointer}
 .sms-sender small{color:var(--muted);white-space:nowrap}
+
+.family-links{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.pet-portrait{object-fit:contain;image-rendering:pixelated;background-color:#aec5a0;background-image:linear-gradient(to bottom,#c7dbc0 0 70%,#9fb58a 70% 82%,#92a778 82%)}
+.pet-look{display:grid;grid-template-columns:minmax(70px,26%) 1fr;gap:14px;align-items:center;margin:4px 0 12px;border-top:2px solid #d7b67f;border-bottom:2px solid #d7b67f;padding:12px 0}
+.pet-look .pet-portrait{width:100%;height:auto;aspect-ratio:1}
+.pet-look .field:last-child{margin-bottom:0}

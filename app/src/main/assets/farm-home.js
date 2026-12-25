@@ -9,6 +9,7 @@ const Homestead = (() => {
   let farmThread = null;
 
   function inferred(person) {
+    if (person.pet) return home;
     const relation = String(person.relation || '').trim().toLowerCase().replace(/^my\s+/, '').replace(/^step[-\s]+/, 'step');
     return kin.has(relation) ? home : ownHouse(person.id);
   }
@@ -76,7 +77,7 @@ const Homestead = (() => {
   }
 
   function chooseHome(person, forNew = false) {
-    const options = [['', 'Use relationship default'], [home, 'Lives with me'], ['@own', 'Their own house']];
+    const options = [['', person.pet?'Household default · lives with me':'Use relationship default'], [home, 'Lives with me'], ['@own', 'Their own house']];
     for (const house of layout()) {
       if (house.id !== home && (forNew || house.id !== ownHouse(person.id))) options.push([house.id, house.name]);
     }
@@ -172,7 +173,7 @@ const Homestead = (() => {
 
   function phone() {
     const coResidents = new Set(layout()[0].residents.map(p => p.id));
-    const neighbors = state.members.filter(p => !coResidents.has(p.id));
+    const neighbors = state.members.filter(p => !p.pet && !coResidents.has(p.id));
     const rows = neighbors.map(p => menuButton(p.name, p.phone || 'Add a number in their profile',
       'farm-phone-person',p.id,p)).join('');
     showModal('Farm telephone','farm-phone',
@@ -183,6 +184,7 @@ const Homestead = (() => {
   function talk(person) {
     const p = getPerson(person.id);
     if (!p) return;
+    if (p.pet) { FamilyPets.greet(p);return; }
     showModal(esc(p.name),'farm-talk',
       '<div class="farm-speaker">' + avatar(p,'avatar big') + '<div><small id="farm-speech-kind">Farm greeting</small>'
       + '<p id="farm-speech" aria-live="polite"></p></div></div>'

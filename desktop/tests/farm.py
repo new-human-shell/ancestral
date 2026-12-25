@@ -54,3 +54,34 @@ with tempfile.TemporaryDirectory() as directory:
     assert after["farm"]["names"]=={"kin:three":"Granary"}
     assert after["farm"]["residence"]=={"one":"kin:three"}
     print("Farm verified: main house, nearby family, phone routing, neighbor lane, renaming and moving residents.")
+
+with tempfile.TemporaryDirectory() as directory:
+    tmp=Path(directory)
+    env={**os.environ,'ANCESTRAL_HOME':str(tmp/'home')}
+    with contextlib.closing(Session(env,'xterm-256color')) as app:
+        app.expect("Enter Our house")
+        app.press("m","The homestead")
+        app.press("1","Add pet")
+        app.press("j\r","Kind of pet")
+        app.press("\r","Breed or coat")
+        app.press("j\r","What is their name?")
+        app.press("Juniper\r","Golden Retriever")
+        app.press("\r","Edit pet")
+        app.press("j\r","Kind of pet")
+        app.press("j\r","Breed or coat")
+        app.press("jj\r","Black Cat")
+        app.press("q","Black Cat")
+        app.press("q","Add pet")
+        app.press("q","The homestead")
+        app.press("q","Farm lane")
+        app.press(" ","Our house")
+        app.press("aaaaawwww","Pet Juniper")
+        app.press(" ","A soft purr starts up.")
+        app.press("\r","Pet Juniper")
+        app.press(" ","A curled tail brushes your ankles.")
+    backup=tmp/'pet.json'
+    run_cli(env,"--export",backup)
+    member=next(p for p in json.loads(backup.read_text())['members'] if p['name']=='Juniper')
+    assert member['pet']=={'species':'cat','breed':'black'}
+    assert member['relation']=='Cat'
+    print("Native pet creation, change of breed and species, resident interaction and backup passed.")

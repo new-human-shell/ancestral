@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as directory:
         app.expect("Farm lane")
         app.press("m", "The homestead")
         app.press("\x1b[<0;6;6M", "Open a profile")
-        app.press("\x1b[<0;8;8M", "Open conversation")
+        app.press("\x1b[<0;8;9M", "Open conversation")
         # A profile opens in read view. Private notes are a separate explicit action.
         app.press("\x1b[<0;8;7M", "Add a private note")
         app.press("\r", "Note category")

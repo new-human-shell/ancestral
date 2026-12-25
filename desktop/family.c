@@ -1,5 +1,5 @@
 #define _POSIX_C_SOURCE 200809L
-#include "ui.h"
+#include "farm.h"
 #include "styles.h"
 #include "assets/palettes.h"
 #include <ctype.h>
@@ -192,7 +192,29 @@ static void remove_member(Json *p) {
     cJSON_Delete(cJSON_DetachItemViaPointer(VALUE(family, "members"), p));
     persist();
 }
+static bool edit_pet(Json *p) {
+    int cur=0;
+    for (;;) {
+        Menu m={0};
+        entry(&m,"Name   ·   %s",name_of(p));
+        entry(&m,"Breed or coat   ·   %s",pet_breed_name(pet_breed(p)));
+        entry(&m,"Things they like   ·   %s",field(p,"likes"));
+        entry(&m,"Notes   ·   %s",field(p,"notes"));
+        entry(&m,"Remove from family");
+        int i=select_row(&m,"Edit pet",name_of(p),&cur,p);
+        if (i<0) return false;
+        if (i==0) text_edit(p,"name","Name",151,true);
+        if (i==1) {
+            int n=choose_pet(pet_breed(p));
+            if (n>=0) {set_pet_breed(p,n);persist();}
+        }
+        if (i==2) text_edit(p,"likes","Things they like",BODY_MAX,false);
+        if (i==3) text_edit(p,"notes","Notes",BODY_MAX,false);
+        if (i==4 && confirm("Remove pet","Remove this pet from your family?")) {remove_member(p);return true;}
+    }
+}
 static bool edit_profile(Json *p) {
+    if (pet_breed(p)>=0) return edit_pet(p);
     int cur = 0;
     for (;;) {
         Menu m = {0};
@@ -303,7 +325,7 @@ void person_view(Json *p) {
         char buf[40];
         entry(&m, "Edit profile");
         entry(&m, "Private notes   ·   %d", COUNT(VALUE(p, "privateNotes")));
-        if (p != person_at(0))
+        if (p != person_at(0) && pet_breed(p)<0)
             entry(&m, "Open conversation");
         int offset = m.size;
         for (int i = 1; i < LEN(fields); i++) {
@@ -315,7 +337,7 @@ void person_view(Json *p) {
         }
         char summary[256];
         snprintf(summary, sizeof(summary), "%s   ·   %d / 8 discovery hearts",
-                 p == person_at(0) ? "Your profile" : field(p, "relation"), discovery_points(p));
+                 p == person_at(0) ? "Your profile" : pet_breed(p)>=0 ? pet_breed_name(pet_breed(p)) : field(p,"relation"), discovery_points(p));
         int i = select_row(&m, name_of(p), summary, &cur, p);
         if (i < 0)
             return;
@@ -348,11 +370,23 @@ Json *add_person(const char *number) {
     persist();
     return p;
 }
+static Json *add_pet(void) {
+    int breed=choose_pet(-1);
+    if (breed<0) return NULL;
+    char name[151]="";
+    if (!ask("Add pet","What is their name?",name,sizeof(name),false) || !*name) return NULL;
+    Json *p=new_record(list(family,"members"));
+    putstr(p,"name",name);
+    set_pet_breed(p,breed);
+    persist();
+    return p;
+}
 void family_view(void) {
     int cur = 0;
     for (;;) {
         Menu m = {0};
         entry(&m, "+  Add family");
+        entry(&m, "+  Add pet");
         entry(&m, "%s   ·   Your profile", name_of(person_at(0)));
         Json *p;
         cJSON_ArrayForEach(p, VALUE(family, "members"))
@@ -361,7 +395,7 @@ void family_view(void) {
             select_row(&m, "Family", "Open a profile to see their interests, skills and notes.", &cur, NULL);
         if (i < 0)
             return;
-        p = i ? person_at(i - 1) : add_person(NULL);
+        p = i==0 ? add_person(NULL) : i==1 ? add_pet() : person_at(i-2);
         if (p) {
             if (i)
                 person_view(p);

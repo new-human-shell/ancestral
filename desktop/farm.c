@@ -5,9 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct {
-    int x, y;
-} Point;
 typedef enum { QUIET, DOOR, LEAVE, TALK, PHONE } Focus;
 typedef struct {
     Focus kind;
@@ -18,22 +15,14 @@ static int distance(Point a, Point b) { return abs(a.x - b.x) + abs(a.y - b.y); 
 static unsigned clock_tick(void) {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return (unsigned)(t.tv_sec * 4u + t.tv_nsec / 250000000);
-}
-static Point resident_pos(const Resident *p, unsigned beat) {
-    const Point adults[] = {{22, 20}, {40, 19}, {52, 29}, {19, 33}};
-    Point pos = p->child ? (Point){49 + (p->slot % 3) * 7, 17 + (p->slot % 2) * 4} : adults[p->slot % 4];
-    pos.x += p->slot / 4 * ROOM_WIDTH;
-    int motion = (int)((beat / 3 + (unsigned)(p->slot * 5)) % 12);
-    pos.x += motion < 3 ? motion : motion < 6 ? 2 : motion < 9 ? 8 - motion : 0;
-    return pos;
+    return (unsigned)(t.tv_sec * 8u + t.tv_nsec / 125000000);
 }
 static void nearby(Target *best, Focus kind, int index, Point from, Point to, int reach) {
     int d = distance(from, to);
     if (d <= reach && d < best->distance)
         *best = (Target){kind, index, d};
 }
-static Target target_at(const Village *v, int owner, Point p, unsigned tick) {
+static Target target_at(const Village *v, int owner, Point p) {
     Target best = {QUIET, 0, INT_MAX};
     if (owner < 0) {
         int h = clamp((-p.x + HOUSE_SPACING / 2) / HOUSE_SPACING, 0, v->houses - 1);
@@ -44,52 +33,29 @@ static Target target_at(const Village *v, int owner, Point p, unsigned tick) {
             nearby(&best, PHONE, 0, p, (Point){12, 19}, 8);
         for (int i = 1; i < v->count; i++)
             if (v->people[i].owner == owner)
-                nearby(&best, TALK, i, p, resident_pos(&v->people[i], tick), 10);
+                nearby(&best, TALK, i, p, v->people[i].feet, 10);
     }
     return best;
 }
-static int rooms_for(const Village *v, int owner) {
-    return (v->occupants[owner] + 3) / 4 > 0 ? (v->occupants[owner] + 3) / 4 : 1;
-}
-static bool passable(const Village *v, int owner, Point p) {
-    if (owner >= 0) {
-        if (p.x < 3 || p.x > rooms_for(v, owner) * ROOM_WIDTH - 4 || p.y < 15 || p.y > 39)
-            return false;
-        int x = p.x % ROOM_WIDTH;
-        if ((x < 2 || x > 69) && (p.y < 23 || p.y > 29))
-            return false;
-        if (x >= 6 && x <= 18 && p.y < 19)
-            return false;
-        return true;
-    }
-    if (p.x < -(v->houses - 1) * HOUSE_SPACING - 46 || p.x > 55 || p.y < -9 || p.y > 42)
-        return false;
-    int h = clamp((-p.x + HOUSE_SPACING / 2) / HOUSE_SPACING, 0, v->houses - 1),
-        x = p.x + h * HOUSE_SPACING;
-    if (abs(x) <= 17 && p.y < 10)
-        return false;
-    if (x >= -43 && x <= -22 && p.y >= -3 && p.y <= 1)
-        return false;
-    if (x >= 23 && x <= 45 && p.y >= -6 && p.y <= -2)
-        return false;
-    if (x >= -36 && x <= -30 && p.y >= 8 && p.y <= 11)
-        return false;
-    if (x >= 49 && (p.y < 20 || p.y > 29))
-        return false;
-    return true;
-}
-
 typedef struct {
     Point steps[1100];
     int at, count;
     Target action;
+    Point destination;
+    unsigned retries;
 } WalkRoute;
+
+/* Mouse clicks on a solid target stop at a reachable interaction point. */
+static bool arrived(const WalkRoute *route, Point p) {
+    return distance(route->destination,p) <= (route->action.kind==QUIET ? 0 : 5);
+}
 static void find_path(const Village *v, int owner, Point from, Point to, WalkRoute *path) {
-    const int left = (from.x < to.x ? from.x : to.x) - 6, right = (from.x > to.x ? from.x : to.x) + 6;
+    const int left=(from.x<to.x?from.x:to.x)-24, right=(from.x>to.x?from.x:to.x)+24;
+    path->destination=to;
     const int top = owner < 0 ? -9 : 15, bottom = owner < 0 ? 42 : 39, w = right - left + 1;
     path->count = path->at = 0;
     to.y = clamp(to.y, top, bottom);
-    if (w > 640 || !passable(v, owner, to))
+    if (w > 640 || (path->action.kind==QUIET && !farm_passable(v,owner,to,NULL)))
         return;
     const int size = w * (bottom - top + 1);
     int *prev = malloc(sizeof(int) * size), *queue = malloc(sizeof(int) * size);
@@ -100,17 +66,18 @@ static void find_path(const Village *v, int owner, Point from, Point to, WalkRou
     }
     for (int i = 0; i < size; i++)
         prev[i] = -1;
-    int start = (from.y - top) * w + from.x - left, dest = (to.y - top) * w + to.x - left;
+    int start = (from.y - top) * w + from.x - left, dest = -1;
     queue[0] = start;
     prev[start] = start;
     int next = 0, end = 1;
     const Point dirs[] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-    while (next < end && prev[dest] < 0) {
+    while (next < end) {
         int current = queue[next++];
         Point p = {left + current % w, top + current / w};
+        if (arrived(path,p)) { dest=current; break; }
         for (int i = 0; i < 4; i++) {
             Point n = {p.x + dirs[i].x, p.y + dirs[i].y};
-            if (n.x < left || n.x > right || n.y < top || n.y > bottom || !passable(v, owner, n))
+            if (n.x < left || n.x > right || n.y < top || n.y > bottom || !farm_passable(v,owner,n,NULL))
                 continue;
             int id = (n.y - top) * w + n.x - left;
             if (prev[id] < 0) {
@@ -119,7 +86,7 @@ static void find_path(const Village *v, int owner, Point from, Point to, WalkRou
             }
         }
     }
-    if (prev[dest] >= 0) {
+    if (dest >= 0) {
         int route_count = 0;
         for (int id = dest; id != start; id = prev[id])
             queue[route_count++] = id;
@@ -132,10 +99,11 @@ static void find_path(const Village *v, int owner, Point from, Point to, WalkRou
     free(queue);
     free(prev);
 }
-static void click_route(const Village *v, int owner, Point from, Point clicked, unsigned tick,
+static void click_route(const Village *v, int owner, Point from, Point clicked,
                         WalkRoute *route) {
     Point to = clicked;
     route->action = (Target){QUIET, 0, 0};
+    route->retries=0;
     if (owner < 0) {
         int h = clamp((-clicked.x + HOUSE_SPACING / 2) / HOUSE_SPACING, 0, v->houses - 1),
             door = -h * HOUSE_SPACING;
@@ -153,10 +121,10 @@ static void click_route(const Village *v, int owner, Point from, Point clicked, 
         } else
             for (int i = 1; i < v->count; i++)
                 if (v->people[i].owner == owner) {
-                    Point q = resident_pos(&v->people[i], tick);
-                    if (abs(q.x - clicked.x) <= 5 && clicked.y >= q.y - 15 && clicked.y <= q.y + 2) {
+                    Point q = v->people[i].feet;
+                    if (abs(q.x-clicked.x)<=6 && clicked.y>=q.y-WALK_H+1 && clicked.y<=q.y+1) {
                         route->action = (Target){TALK, i, 0};
-                        to = (Point){q.x, q.y + 3};
+                        to = q;
                         break;
                     }
                 }
@@ -167,7 +135,7 @@ static void landline(const Village *v) {
     Menu m = {0};
     int cur = 0;
     for (int i = 1; i < v->count; i++)
-        if (v->people[i].owner != 0) {
+        if (v->people[i].owner != 0 && v->people[i].look.pet<0) {
             char *where = house_name(v, v->people[i].owner);
             entry(&m, "%s   ·   %s", name_of(v->people[i].person), where ? where : "");
             free(where);
@@ -182,7 +150,7 @@ static void landline(const Village *v) {
     if (n < 0)
         return;
     for (int i = 1; i < v->count; i++)
-        if (v->people[i].owner != 0 && n-- == 0) {
+        if (v->people[i].owner != 0 && v->people[i].look.pet<0 && n-- == 0) {
             thread_for(v->people[i].person);
             break;
         }
@@ -258,7 +226,10 @@ static void controls(void) {
 void farm_walk(void) {
     Village v;
     village_open(&v);
-    int owner = -1, street = 0, facing = 1, step = 0;
+    int owner=-1, street=0;
+    Facing facing=SOUTH;
+    unsigned stride=0,last_moved=0;
+    bool walking=false;
     Point p = {0, 16};
     int lastw = 0, lasth = 0;
     unsigned lasttick = UINT_MAX;
@@ -269,13 +240,17 @@ void farm_walk(void) {
         measure();
         int w = clamp(width, 8, 520), h = clamp((height - 3) * 2, 8, 360);
         unsigned tick = clock_tick();
-        Target target = target_at(&v, owner, p, tick);
-        if (redraw || w != lastw || h != lasth || tick / 2 != lasttick / 2) {
+        if (tick!=lasttick) move_residents(&v,owner,p,
+            route.count && route.action.kind==TALK ? route.action.index : -1);
+        if (walking && tick-last_moved>=2) { walking=false;redraw=true; }
+        Target target = target_at(&v,owner,p);
+        if (redraw || w != lastw || h != lasth || tick != lasttick) {
             if (w != lastw || h != lasth) {
-                unsigned char *next = realloc(c.ink, (size_t)w * h);
+                unsigned char *next = realloc(c.ink,(size_t)w*h*2);
                 if (!next)
                     break;
                 c.ink = next;
+                c.depth=(signed char *)(next+(size_t)w*h);
                 c.w = w;
                 c.h = h;
                 lastw = w;
@@ -286,27 +261,19 @@ void farm_walk(void) {
             c.y = p.y - h * 3 / 4;
             if (owner < 0) {
                 c.y = clamp(-30, p.y - h + 3, p.y - h / 3);
-                landscape(&c, &v, tick / 2);
+                landscape(&c, &v, tick / 4);
             } else {
-                int rooms = rooms_for(&v, owner), span = rooms * ROOM_WIDTH;
+                int rooms = farm_rooms(&v,owner), span = rooms * ROOM_WIDTH;
                 c.x = span < w ? -(w - span) / 2 : clamp(c.x, 0, span - w);
                 c.y = h >= 41 ? -(h - 41) / 2 : clamp(c.y, 0, 41 - h);
-                room_art(&c, rooms, owner == 0, tick / 2);
-                for (int i = 1; i < v.count; i++)
-                    if (v.people[i].owner == owner) {
-                        Point q = resident_pos(&v.people[i], tick);
-                        if (q.y <= p.y)
-                            paint_character(&c, q.x, q.y, v.people[i].sprite, (i % 2 ? 1 : -1), 0);
-                    }
+                room_art(&c,rooms,owner==0,tick/4);
+                for (int i=1;i<v.count;i++) {
+                    Resident *r=&v.people[i];
+                    if (r->owner==owner) paint_character(&c,r->feet,&r->look,r->facing,
+                                                        r->walking ? (r->look.pet>=0?1+r->stride/2%4:walk_frame(r->stride)) : 0);
+                }
             }
-            paint_character(&c, p.x, p.y, v.people[0].sprite, facing, step);
-            if (owner >= 0)
-                for (int i = 1; i < v.count; i++)
-                    if (v.people[i].owner == owner) {
-                        Point q = resident_pos(&v.people[i], tick);
-                        if (q.y > p.y)
-                            paint_character(&c, q.x, q.y, v.people[i].sprite, (i % 2 ? 1 : -1), 0);
-                    }
+            paint_character(&c,p,&v.people[0].look,facing,walking?walk_frame(stride):0);
             draw_image(1, 2, w, h, c.ink, false);
             char *name = owner >= 0 ? house_name(&v, owner) : NULL;
             char title[400];
@@ -327,7 +294,7 @@ void farm_walk(void) {
             else if (target.kind == PHONE)
                 snprintf(hint, sizeof hint, "Use house phone");
             else if (target.kind == TALK)
-                snprintf(hint, sizeof hint, "Talk to %s", name_of(v.people[target.index].person));
+                snprintf(hint,sizeof hint,v.people[target.index].look.pet<0?"Talk to %s":"Pet %s",name_of(v.people[target.index].person));
             else if (owner >= 0)
                 snprintf(hint, sizeof hint, "%s",
                          !owner ? "Walk up to a person, the house phone or the door."
@@ -349,20 +316,27 @@ void farm_walk(void) {
         }
         int k = key_read(route.count ? 45 : 160);
         if (k < 0 && route.count) {
-            int old = p.x;
-            for (int i = 0; i < 3 && route.at < route.count; i++)
-                p = route.steps[route.at++];
-            if (p.x != old)
-                facing = p.x > old ? 1 : -1;
-            step++;
-            redraw = true;
-            if (route.at < route.count)
+            int moved=0;
+            while (moved<3 && route.at<route.count) {
+                if (!farm_move_player(&v,owner,&p,&facing,&stride,route.steps[route.at])) break;
+                route.at++;
+                moved++;
+            }
+            walking=moved>0;
+            if (walking) last_moved=tick;
+            redraw=true;
+            if (route.at<route.count) {
+                if (moved<3) {
+                    if (route.retries++<2) find_path(&v,owner,p,route.destination,&route);
+                    else route.count=0;
+                }
                 continue;
-            route.count = 0;
-            target = target_at(&v, owner, p, tick);
-            if (route.action.kind != QUIET && route.action.kind == target.kind &&
-                route.action.index == target.index)
-                k = ' ';
+            }
+            route.count=0;
+            if (route.action.kind!=QUIET && arrived(&route,p)) {
+                k=' ';
+                target=route.action;
+            }
         }
         if (k < 0)
             continue;
@@ -377,12 +351,12 @@ void farm_walk(void) {
                 k = ' ';
             else {
                 Point clicked = {c.x + mouse_x - 1, c.y + (mouse_y - 2) * 2};
-                click_route(&v, owner, p, clicked, tick, &route);
+                click_route(&v,owner,p,clicked,&route);
                 if (route.count)
                     continue;
-                if (route.action.kind != QUIET && target.kind == route.action.kind &&
-                    target.index == route.action.index)
-                    k = ' ';
+                if (route.action.kind!=QUIET && arrived(&route,p)) {
+                    k=' ';target=route.action;
+                }
                 else
                     continue;
             }
@@ -410,19 +384,21 @@ void farm_walk(void) {
             if (owner < 0) {
                 p.x = clamp(p.x, -(v.houses - 1) * HOUSE_SPACING - 43, 45);
                 street = 0;
-            } else if (!passable(&v, owner, p))
+            } else if (!farm_passable(&v,owner,p,NULL))
                 p = (Point){36, 35};
             continue;
         }
         bool act = k == ' ' || k == '\r' || k == '\n' || k == 'e';
         if (owner >= 0 && (k == 27 || (act && target.kind == LEAVE))) {
-            p = (Point){-street * HOUSE_SPACING, 13};
+            walking=false;stride=0;facing=SOUTH;
+            p = (Point){-street * HOUSE_SPACING, 16};
             owner = -1;
             continue;
         }
         if (act && target.kind == DOOR) {
             street = target.index;
             owner = v.street[street];
+            walking=false;stride=0;facing=NORTH;
             p = (Point){36, 34};
             continue;
         }
@@ -431,21 +407,32 @@ void farm_walk(void) {
             continue;
         }
         if (act && target.kind == TALK) {
-            farm_talk(v.people[target.index].person);
+            Resident *r=&v.people[target.index];
+            if (r->look.pet>=0) {
+                static const char *const greetings[3][4]={
+                    {"A tail thumps against the floor. Your hand gets a quick lick.",
+                     "A well-loved toy drops at your feet.", "Two front paws stretch out, ready to play.",
+                     "A warm chin settles on your shoe."},
+                    {"A soft purr starts up. A whiskered cheek presses into your palm.",
+                     "A curled tail brushes your ankles.", "Two eyes blink slowly in the sun.",
+                     "One paw stretches toward your fingertips."},
+                    {"Both ears tip toward you. A little nose nudges your fingers.",
+                     "Both hind feet stretch out in a comfortable flop.", "A little hop ends beside you.",
+                     "Two front paws tuck under a very round chest."}};
+                farm_speech(r->person,pet_breed_name(r->look.pet),greetings[r->look.pet/3][r->greetings++%4]);
+            } else farm_talk(r->person);
             continue;
         }
         int dx = (k == KEY_RIGHT || k == 'd') - (k == KEY_LEFT || k == 'a');
         int dy = (k == KEY_DOWN || k == 's') - (k == KEY_UP || k == 'w');
         if (!dx && !dy)
             continue;
-        if (dx)
-            facing = dx;
-        step++;
-        for (int i = 0; i < 3; i++) {
-            Point next = {p.x + dx, p.y + dy};
-            if (!passable(&v, owner, next))
-                break;
-            p = next;
+        walking=false;
+        for (int i=0;i<3;i++) {
+            Point next = {p.x+dx,p.y+dy};
+            if (!farm_move_player(&v,owner,&p,&facing,&stride,next)) break;
+            walking=true;
+            last_moved=tick;
         }
     }
     free(c.ink);

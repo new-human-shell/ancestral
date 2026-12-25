@@ -184,6 +184,14 @@ function renderSprite(a,years,rear=false){
  const footL=P(15,57,23,57,23,62,12,62,12,59),footR=P(25,57,33,57,36,59,36,62,25,62);
  if(a.shoes===5){shape(footL,s);shape(footR,s)}
  else {shape(footL,shoes,shoeTone);shape(footR,shoes,shoeTone);if(a.shoes===1){rect(13,60,9,1,'#e5d7bd');rect(26,60,9,1,'#e5d7bd');rect(17,58,4,1,'#e5d7bd');rect(27,58,4,1,'#e5d7bd')}else if(a.shoes===3){rect(14,59,7,2,s.m);rect(27,59,7,2,s.m);rect(16,58,2,3,shoes.d);rect(29,58,2,3,shoes.d)}else{rect(15,58,6,1,shoes.l);rect(27,58,6,1,shoes.l);if(a.shoes===4){rect(18,57,2,1,'#d2ad78');rect(28,57,2,1,'#d2ad78')}}}
+ // Folded cuffs, heel leather and a worn toe catch the left-hand light.
+ if(a.shoes!==5){
+  for(const x of [16,27]) {
+   rect(x,58,3,1,shoes.l);
+   if(a.shoes===0||a.shoes===4){rect(x-1,56,6,2,shoes.d);rect(x-1,56,4,1,shoes.l)}
+   if(a.shoes===2){rect(x,59,3,1,shoes.d)}
+  }
+ }
  // Arms with rolled hems and hands; torso contour and collars.
  const armL=P(13,34,9,37,8,46,10,50,15,49,16,40),armR=P(35,34,39,37,40,46,38,50,33,49,32,40);
  shape(armL,s,(x,y,p)=>x<12?p.l:y>=46?p.d:p.m);shape(armR,s,(x,y,p)=>x>36?p.d:p.m);
@@ -204,9 +212,22 @@ function renderSprite(a,years,rear=false){
  else if(a.shirt===10){rect(16,47,16,3,shirt.l);rect(18,39,12,1,shirt.h);pix(23,36,shirt.h)}
  else {rect(19,35,10,1,shirt.d);rect(20,36,8,1,shirt.l);rect(28,40,3,3,shirt.d)}
  if(a.shirt===2){for(let y=39;y<49;y+=4)rect(16,y,16,1,shirt.d);for(let x=17;x<32;x+=5)rect(x,38,1,11,shirt.l)}
+ // The near shoulder, cuff and hem have a few larger connected folds.
+ flat(P(14,34,18,33,20,35,16,36,12,38),shirt.l);
+ rect(10,long?44:40,4,1,shirt.h);rect(34,long?44:40,4,1,shirt.d);
+ flat(P(29,45,33,43,33,45,28,47),shirt.d);
+ if(a.shirt!==4){rect(16,48,5,1,shirt.l);rect(29,49,4,1,shirt.o)}
  const bodyLayer=canvas(W,H);bodyLayer.getContext('2d').drawImage(c,0,0);r.d.clearRect(0,0,W,H);
  // Long and tied hair is behind the face and falls over the shoulder line.
- const hairTone=(x,y,p)=>x>=33||y>=32?p.d:(y<13&&x<25?p.l:p.m);
+ // Highlights follow the crown and the fall of the locks. Broad lit planes
+ // survive reduction to a walking sprite without turning dark hair into a cap.
+ const hairTone=(x,y,p)=>{
+  const crown=7+Math.floor(Math.abs(x-21)*.36);
+  if(y>=crown&&y<crown+2&&x>=13&&x<30)return p.l;
+  if(y>19&&x>=11&&x<=14&&y<36)return p.l;
+  if(x>=33||y>=40||y>24&&x>20)return p.d;
+  return p.m;
+ };
  if(backHair[a.hair])paint(union(backHair[a.hair]),h,hairTone);
  const backLayer=canvas(W,H);backLayer.getContext('2d').drawImage(c,0,0);r.d.clearRect(0,0,W,H);
  // Head silhouette, ears, richly shaded face, eyes and facial expression.
@@ -220,7 +241,14 @@ function renderSprite(a,years,rear=false){
  const softSkin={...s,o:mix(s.m,'#51403b',.40),d:mix(s.m,s.o,.18+maturity*.42),l:mix(s.m,s.h,.7-maturity*.45)};
  shape(P(13,21,15,21,16,26,13,28,11,26,11,23),softSkin,(x,y,p)=>x===12?p.l:p.m);
  shape(P(33,21,35,21,37,23,37,26,35,28,33,26),softSkin,(x,y,p)=>x>=36?p.d:p.m);
- shape(faces[faceKind],softSkin,(x,y,p)=>y>=32||x>=33?p.d:(x<=17&&y<=20?p.l:p.m));
+ shape(faces[faceKind],softSkin,(x,y,p)=>{
+  const farPlane=30+(y<18?0:y<24?2:y<28?1:-1);
+  if(x>=farPlane||y>=32)return p.d;
+  if(x<=17&&y<=22||y===15&&x<=24)return p.l;
+  return p.m;
+ });
+ // Ear bowl, chin and reflected cheek light break up the large flat areas.
+ pix(12,24,softSkin.d);pix(13,23,softSkin.l);rect(21,32,5,1,softSkin.l);
  // A few warm color clusters instead of harsh tiny details.
  const blush=mix(s.m,'#e58a7e',.49-maturity*.40);
  const glow=mix(s.m,'#ffe9c8',.28*(1-maturity));
@@ -245,6 +273,12 @@ function renderSprite(a,years,rear=false){
   else {rect(x,21,5,2,white);rect(x+1,21,3,3,pupil);rect(x+1,21,1,1,glint);pix(x,21,lid)}
  };
  eye(17,false);eye(27,true);
+ const catchlight=mix(a.eyes,'#fff4cd',young?.84:.73);
+ for(const x of [17,27]){
+  if(a.eyeShape!==3&&a.eyeShape!==2)pix(x+2,21,catchlight);
+  pix(x+4,23,mix(s.m,a.eyes,.28));
+ }
+ if(female&&!young){pix(16,21,lid);pix(32,21,lid)}
  const ns=softSkin.d;
  if(a.noseShape===2){rect(24,23,1,3,s.l);rect(23,26,3,1,ns)}
  else if(a.noseShape===3){rect(23,25,3,1,s.l);rect(22,26,5,1,ns);pix(24,26,s.m)}
@@ -253,6 +287,7 @@ function renderSprite(a,years,rear=false){
  else {pix(24,24,s.l);rect(23,26,2,1,ns)}
  const lip=mix(s.m,'#984c49',.45);
  rect(22,29,4,1,lip);pix(21,28,lip);pix(26,28,lip);
+ rect(23,30,2,1,mix(s.m,'#ffd3b3',.42));
  if(lines>0){
   const crease=mix(s.m,s.o,.08+lines*.76),soft=mix(s.m,s.o,.04+lines*.49);
   rect(17,25,4,1,soft);rect(28,25,4,1,soft);
@@ -285,6 +320,20 @@ function renderSprite(a,years,rear=false){
  // Forelocks. Carefully distinct silhouettes, individual strand accents.
  if(a.hair&&foreHair[a.hair]){
   paint(union(foreHair[a.hair]),h,hairTone);
+  const strand=mix(h.m,h.l,.62);
+  // A part and a pair of tapered locks give the hair a direction and volume.
+  if([1,3,7,8,9,10,11,12,13,14].includes(a.hair)){
+   flat(P(14,13,17,9,21,7,24,7,20,9,17,12),h.l);
+   rect(18,9,3,1,h.h);
+   if(a.hair===3||a.hair===8){pix(25,7,h.d);rect(26,8,2,1,h.d);pix(28,9,h.d)}
+  }else if([5,6].includes(a.hair)){
+   for(const [x,y] of [[13,10],[18,6],[24,6],[30,8],[34,12]]){
+    rect(x,y,3,1,h.l);pix(x-1,y+1,h.l);pix(x+2,y+2,h.d);
+   }
+  }else if(a.hair===2||a.hair===15){rect(17,10,5,1,strand);rect(21,9,4,1,strand)}
+  if(a.hair===8||a.hair===9||a.hair===13){
+   rect(12,29,1,6,strand);rect(11,35,1,4,strand);
+  }
   if(a.hair===12){for(let y=25;y<36;y+=3){rect(12,y,2,1,h.l);rect(33,y,2,1,h.l)}pix(11,36,'#d6955b');pix(35,36,'#d6955b')}
   if(a.hair===13){for(let y=24;y<39;y+=4){pix(12,y,h.l);pix(34,y,h.l);pix(15,y+1,h.d);pix(32,y+1,h.d)}}
   if(a.hair===14){rect(8,18,4,1,'#bc6a58');rect(36,18,4,1,'#bc6a58')}
@@ -313,7 +362,10 @@ function renderSprite(a,years,rear=false){
    const end=longHair?40:tied?28:a.hair===7?32:27;
    shape(P(12,16,13,11,17,7,22,5,29,5,34,9,37,15,36,end-5,32,end,17,end-1,12,end-5),h,
     (x,y,p)=>x>=30||y>=end-3?p.d:x<19&&y<22?p.l:p.m);
-   for(let x=17;x<33;x+=5)rect(x,12+(x%4),1,Math.min(12,end-17),h.d);
+   flat(P(14,12,18,8,25,7,28,8,23,9,18,10,15,14),h.l);
+   flat(P(15,18,17,15,17,end-5,15,end-8),mix(h.m,h.l,.58));
+   flat(P(28,14,31,17,33,end-4,30,end-3,29,end-8),h.d);
+   if(longHair){rect(19,26,1,9,h.l);rect(23,31,1,7,h.d)}
    if(a.hair===10||a.hair===11){
     const y=a.hair===11?6:21;
     shape(P(19,y,24,y-3,29,y,31,y+6,27,y+10,20,y+9,17,y+5),h,hairTone);
@@ -351,6 +403,11 @@ function renderSprite(a,years,rear=false){
  r.d.drawImage(head,0,0,W,H,hx,hy,W-2*hx,H-2*hx);
  return {sprite:c,head,bodyLayer,backLayer};
 }
+// Share portrait construction with the farm while leaving the standing editor pose intact.
+function worldHead(appearance,years,rear){
+ const {head,backLayer}=renderSprite(appearance,years,rear);
+ return {head,back:backLayer};
+}
 function worldSprite(raw,legacy=0,recordedAge=null,facing='down'){
  const a=normalize(raw,legacy);
  return renderSprite(a,visualAge(a,recordedAge),facing==='up').sprite;
@@ -360,10 +417,20 @@ function image(raw,kind='portrait',legacy=0,recordedAge=null){
  const a=normalize(raw,legacy),years=visualAge(a,recordedAge),key=kind+'|'+years+'|'+JSON.stringify(a);
  if(cache.has(key))return cache.get(key);
  const rendered=renderSprite(a,years),full=kind==='full',c=canvas(full?48:40,full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
- for(let y=0;y<c.height;y++){d.fillStyle=mix(bg.l,bg.m,y/c.height);d.fillRect(0,y,c.width,1)}
- d.fillStyle=bg.m;d.fillRect(0,c.height-8,c.width,8);d.fillStyle=bg.d;d.fillRect(0,c.height-1,c.width,1);
- // Sparse, low-contrast patterned corners distinguish portrait backgrounds.
- d.fillStyle=mix(bg.m,bg.l,.6);for(let y=4;y<c.height-7;y+=8){d.fillRect(3,y,2,1);d.fillRect(c.width-5,y+3,2,1)}
+ // A tiny pasture vignette uses the selected background's own palette.
+ // Bands of color, stepped hills and a fence read cleanly at card size.
+ const w=c.width,h=c.height,horizon=Math.round(h*.70);
+ d.fillStyle=mix(bg.l,bg.h,.4);d.fillRect(0,0,w,h);
+ d.fillStyle=bg.l;d.fillRect(0,Math.round(h*.28),w,h);
+ d.fillStyle=mix(bg.l,bg.h,.75);d.fillRect(3,6,8,1);d.fillRect(5,5,4,1);
+ for(let x=0;x<w;x+=2){
+  const crest=horizon-Math.round(4*Math.cos(x*.13));
+  d.fillStyle=bg.m;d.fillRect(x,crest,2,h-crest);
+  const field=horizon+4-Math.round(3*Math.sin(x*.11));
+  d.fillStyle=mix(bg.m,bg.d,.3);d.fillRect(x,field,2,h-field);
+ }
+ d.fillStyle=mix(bg.m,bg.d,.65);
+ d.fillRect(0,h-6,w,1);for(let x=3;x<w;x+=9)d.fillRect(x,h-8,1,6);
  if(full)d.drawImage(rendered.sprite,0,0);else {d.drawImage(rendered.backLayer,4,0,40,40,0,0,40,40);d.drawImage(rendered.bodyLayer,4,0,40,40,0,0,40,40);d.drawImage(rendered.head,4,0,40,40,0,0,40,40)}
  const uri=c.toDataURL('image/png');if(cache.size>500)cache.clear();cache.set(key,uri);return uri;
 }
@@ -374,5 +441,5 @@ function randomize(sex='Female',stage=3){
  if(sex==='Female'||stage<2)a.facial=0;
  for(const [key,list] of Object.entries(colors))a[key]=list[Math.floor(Math.random()*list.length)][1];return a;
 }
-return {styles,colors,paletteFor,preset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,worldSprite,image,swatch,randomize,validHex};
+return {styles,colors,paletteFor,preset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,shades:pal,worldHead,worldSprite,image,swatch,randomize,validHex};
 })();

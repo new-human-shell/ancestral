@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "farm.h"
 #include <stdint.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -105,9 +106,8 @@ const char *portrait_color_default(const Json *person, const char *key, char buf
         }
     return "#000000";
 }
-static void render(const Json *person, uint32_t out[TW * TH], bool transparent) {
+static PortraitPreset resolved_look(const Json *person) {
     const Json *a = VALUE(person, "appearance");
-    int female = is_female(person), actual = person_age(person);
     PortraitPreset look = *starting_look(person);
     for (size_t i = 0; i < SIZE(style_keys); i++)
         look.styles[i] = (unsigned char)number(a, style_keys[i], 0, style_counts[i] - 1, look.styles[i]);
@@ -116,11 +116,21 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
         if (strlen(s) == 7 && s[0] == '#' && strspn(s + 1, "0123456789abcdefABCDEF") == 6)
             look.colors[i] = (uint32_t)strtoul(s + 1, NULL, 16);
     }
+    return look;
+}
+static int visual_years(const Json *person, const PortraitPreset *look) {
+    const Json *a = VALUE(person, "appearance");
+    const int actual = person_age(person);
     const int stage_age[] = {1, 8, 15, 37, 70};
-    int years = number(a, "visualAge", 0, 130, -1), age_style = look.styles[STYLE_ageLook];
+    int years = number(a, "visualAge", 0, 130, -1), age_style = look->styles[STYLE_ageLook];
     if (years < 0)
         years = age_style ? stage_age[age_style - 1] : actual < 0 ? 37 : actual;
-    int visual_stage = stage(years), sample_age = age_bucket(years);
+    return years;
+}
+static void render(const Json *person, uint32_t out[TW * TH], bool transparent) {
+    int female = is_female(person);
+    PortraitPreset look = resolved_look(person);
+    int years = visual_years(person, &look), visual_stage = stage(years), sample_age = age_bucket(years);
     uint32_t palette[SIZE(recipes)];
     for (size_t i = 0; i < SIZE(recipes); i++) {
         Recipe r = recipes[i];
@@ -128,16 +138,19 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
                      : r.kind == 1 ? r.a
                                    : mix(palette[r.a], palette[r.b], r.fraction);
     }
-    uint32_t background = look.colors[8], light = mix(background, 0xffe5b3, .23),
-             dark = mix(background, 0x49333a, .27);
-    for (int y = 0; y < TH; y++) {
-        uint32_t base = y == TH - 1   ? dark
-                        : y >= TH - 8 ? background
-                                      : mix(light, background, (double)y / TH);
-        for (int x = 0; x < TW; x++) {
-            bool left = y >= 4 && y < TH - 7 && y % 8 == 4 && (x == 3 || x == 4);
-            bool right = y >= 7 && y - 3 < TH - 7 && y % 8 == 7 && (x == TW - 5 || x == TW - 4);
-            out[y * TW + x] = transparent ? CLEAR : (left || right) ? mix(background, light, .6) : base;
+    uint32_t bg=look.colors[8],light=mix(bg,0xffe5b3,.23),dark=mix(bg,0x49333a,.27);
+    uint32_t sky=mix(light,mix(bg,0xfff1ca,.43),.4), cloud=mix(light,mix(bg,0xfff1ca,.43),.75);
+    uint32_t near=mix(bg,dark,.3), fence=mix(bg,dark,.65);
+    for (int x=0;x<TW;x++) {
+        int col=x&~1;
+        int crest=45-(int)round(4*cos(col*.13)), field_y=49-(int)round(3*sin(col*.11));
+        for (int y=0;y<TH;y++) {
+            uint32_t tone=y<18?sky:light;
+            if ((y==6 && x>=3 && x<11) || (y==5 && x>=5 && x<9)) tone=cloud;
+            if (y>=crest) tone=bg;
+            if (y>=field_y) tone=near;
+            if (y==TH-6 || (x>=3 && (x-3)%9==0 && y>=TH-8 && y<TH-2)) tone=fence;
+            out[y*TW+x]=transparent?CLEAR:tone;
         }
     }
     int proportions[][6] = {{10, 30, 28, 34, 6, 22},
@@ -183,7 +196,7 @@ static int distance(int a, int b) {
     int d = a - b;
     return d * d;
 }
-static unsigned char terminal_color(uint32_t rgb) {
+unsigned char terminal_color(uint32_t rgb) {
     const int levels[] = {0, 95, 135, 175, 215, 255};
     int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
     int i = channel(r), j = channel(g), k = channel(b);
@@ -194,6 +207,21 @@ static unsigned char terminal_color(uint32_t rgb) {
         distance(r, levels[i]) + distance(g, levels[j]) + distance(b, levels[k]))
         return (unsigned char)(232 + t);
     return (unsigned char)(16 + 36 * i + 6 * j + k);
+}
+void walker_style(const Json *person, WalkerStyle *out) {
+    PortraitPreset look = resolved_look(person);
+    const uint32_t *c = look.colors;
+    *out = (WalkerStyle){
+        .pet=pet_breed(person), .skin=terminal_color(c[0]), .skin_shadow=terminal_color(mix(c[0],0x59403b,.35)),
+        .hair=terminal_color(c[1]), .hair_light=terminal_color(mix(c[1],0xd8a981,.30)),
+        .eyes=terminal_color(c[2]), .shirt=terminal_color(c[3]), .sleeve=terminal_color(mix(c[3],0x342e39,.45)),
+        .trousers=terminal_color(c[4]), .footwear=terminal_color(c[7]), .hat=terminal_color(c[5]),
+        .trim=terminal_color(mix(c[5],0xffdb9c,.42)), .glasses=terminal_color(c[6]),
+        .hairstyle=look.styles[STYLE_hair], .hat_style=look.styles[STYLE_hat],
+        .frames=look.styles[STYLE_glasses], .beard=look.styles[STYLE_facial],
+        .shirt_style=look.styles[STYLE_shirt], .pants_style=look.styles[STYLE_pants],
+        .age_stage=(unsigned char)stage(visual_years(person,&look)), .shoes=look.styles[STYLE_shoes],
+    };
 }
 void portrait_at(const Json *person, int x, int y) {
     int cols = width - x, rows = (height - y - 1) * 2;
@@ -206,6 +234,14 @@ void portrait_at(const Json *person, int x, int y) {
     rows = (cols * TH / TW) & ~1;
     uint32_t sprite[TW * TH];
     unsigned char screen[TW * TH];
+    int breed=pet_breed(person);
+    if (breed>=0) {
+        uint16_t pet[TW*TH];
+        pet_sprite(breed,SOUTH,0,pet,cols,rows);
+        for (int i=0;i<cols*rows;i++) screen[i]=pet[i]==CLEAR_PIXEL?151:(unsigned char)pet[i];
+        draw_image(x,y,cols,rows,screen,false);
+        return;
+    }
     render(person, sprite, false);
     for (int j = 0; j < rows; j++)
         for (int i = 0; i < cols; i++)
@@ -216,6 +252,8 @@ void portrait_at(const Json *person, int x, int y) {
 
 void portrait_sprite(const Json *person, uint16_t *pixels, int w, int h) {
     uint32_t sprite[TW * TH];
+    int breed=pet_breed(person);
+    if (breed>=0) { pet_sprite(breed,SOUTH,0,pixels,w,h);return; }
     render(person, sprite, true);
     for (int y=0;y<h;y++) for (int x=0;x<w;x++) {
         uint32_t rgb=sprite[((2*y+1)*TH/(2*h))*TW+(2*x+1)*TW/(2*w)];

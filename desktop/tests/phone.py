@@ -24,6 +24,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         version: 1, guidance: "Quietly observant. Calls me Finch.",
         lines: ["elm","beech","pear","apple","ash","birch","oak","lime"].map(s=>"Finch, the "+s+" has new leaves.")
       };
+      state.members.push(person({name:"Clover", relation:"Rabbit", pet:{species:"rabbit",breed:"angora"}, likes:"Hay"}, "clover"));
       delete state.heartStart; return state;
     }""")
     tmp = Path(temp)
@@ -48,5 +49,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     assert idea["tasks"][0]["assignee"] == restored["id"]
     assert not actual["settings"]["smsFooterEnabled"] and actual["settings"]["smsFooter"] == "From my farm."
     assert page.evaluate("() => heartPoints(state.members.find(p=>p.name==='Rowan'))") == 0
+    clover = next(p for p in actual["members"] if p["id"] == "clover")
+    assert clover["pet"] == {"species":"rabbit","breed":"angora"} and clover["likes"] == "Hay"
     browser.close()
     print("Android → C family import → C export → Android restore passed, including Unicode hearts, portrait and task links.")

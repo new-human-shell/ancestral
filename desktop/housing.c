@@ -83,10 +83,11 @@ void village_open(Village *v) {
         const int rel = relation_kind(field(person, "relation"));
         r->child = rel == 2;
         int owner = explicit_owner(field(table("residence"), field(person, "id")));
-        r->owner = i == 0 ? 0 : owner >= 0 ? owner : rel ? 0 : i;
+        r->owner = i == 0 ? 0 : owner >= 0 ? owner : (rel || pet_breed(person)>=0) ? 0 : i;
         if (i)
             r->slot = v->occupants[r->owner]++;
-        portrait_sprite(person, r->sprite, FARM_SPRITE_W, FARM_SPRITE_H);
+        walker_style(person, &r->look);
+        place_resident(r);
         if (i)
             person = person->next;
     }

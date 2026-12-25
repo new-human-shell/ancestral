@@ -114,7 +114,7 @@ static Json *member_for(const char *peer) {
     Json *p;
     cJSON_ArrayForEach(p, VALUE(family, "members")) {
         char n[18];
-        if (phone(field(p, "phone"), n) && !strcmp(n, peer))
+        if (pet_breed(p)<0 && phone(field(p, "phone"), n) && !strcmp(n, peer))
             return p;
     }
     return NULL;
@@ -249,7 +249,7 @@ void messages_view(void) {
         int known = 0, requests = 0;
         cJSON_ArrayForEach(p, members) {
             char peer[18];
-            if (!phone(field(p, "phone"), peer))
+            if (pet_breed(p)>=0 || !phone(field(p, "phone"), peer))
                 continue;
             entry(&menu, "%s%s   ·   %s", newest(rows, peer) > id_value(seen, peer) ? "●  " : "", name_of(p),
                   peer);
@@ -283,7 +283,7 @@ void messages_view(void) {
             int wanted = choice - 2;
             cJSON_ArrayForEach(p, members) {
                 char peer[18];
-                if (phone(field(p, "phone"), peer) && wanted-- == 0) {
+                if (pet_breed(p)<0 && phone(field(p, "phone"), peer) && wanted-- == 0) {
                     conversation(p, my, peer);
                     break;
                 }

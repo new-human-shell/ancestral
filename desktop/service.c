@@ -65,7 +65,7 @@ static cJSON *post(const char *op, const char *key, cJSON *input) {
         curl_easy_setopt(curl, CURLOPT_CAINFO, ca);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 6L);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 14L);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "Ancestral-Linux/0.16.0");
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "Ancestral-Linux/0.18.0");
     curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body ? body : "{}");
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, append);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &reply);

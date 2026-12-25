@@ -1,0 +1,111 @@
+#include "../farm.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static void movement(void) {
+    Resident residents[6]={0};
+    int counts[]={5};
+    Village v={.people=residents,.occupants=counts,.count=1,.houses=2};
+    const Point solid_outside[]={{0,5},{-30,2},{31,7},{-34,9},{28,34},{-44,41},{53,12},{-96,3}};
+    const Point solid_inside[]={{10,18},{59,18},{7,31},{57,33},{72,18}};
+    for (int i=0;i<LEN(solid_outside);i++) assert(!farm_passable(&v,-1,solid_outside[i],NULL));
+    for (int i=0;i<LEN(solid_inside);i++) assert(!farm_passable(&v,0,solid_inside[i],NULL));
+    const Point floor_outside[]={{0,8},{-34,12},{28,37},{53,24},{-96,10}};
+    const Point floor_inside[]={{12,21},{57,37},{68,26},{72,26},{75,26}};
+    for (int i=0;i<LEN(floor_outside);i++) assert(farm_passable(&v,-1,floor_outside[i],NULL));
+    for (int i=0;i<LEN(floor_inside);i++) assert(farm_passable(&v,0,floor_inside[i],NULL));
+    Point player={0,8};
+    Facing facing=SOUTH;
+    unsigned stride=0;
+    assert(!farm_move_player(&v,-1,&player,&facing,&stride,(Point){0,7}));
+    assert(facing==NORTH && stride==0 && player.y==8);
+    for (int y=9;y<=11;y++) assert(farm_move_player(&v,-1,&player,&facing,&stride,(Point){0,y}));
+    assert(facing==SOUTH && walk_frame(stride)==1);
+    v.count=6;
+    for (int i=1;i<v.count;i++) {
+        residents[i].slot=i-1;
+        residents[i].child=i==2;
+        place_resident(&residents[i]);
+        assert(farm_passable(&v,0,residents[i].feet,&residents[i]));
+        assert(!farm_passable(&v,0,residents[i].feet,NULL));
+    }
+    player=residents[2].feet;
+    player.y+=3;
+    Point stopped=residents[2].feet;
+    unsigned bearings=0;
+    for (int t=0;t<200;t++) {
+        move_residents(&v,0,player,3);
+        for (int i=1;i<v.count;i++) {
+            assert(farm_passable(&v,0,residents[i].feet,&residents[i]));
+            if (residents[i].walking) bearings |= 1u<<residents[i].facing;
+        }
+    }
+    assert(bearings==15 && residents[1].stride>30 && residents[5].stride>30);
+    assert(residents[2].feet.x==stopped.x && residents[2].feet.y==stopped.y);
+    assert(residents[3].stride==0);
+}
+
+typedef uint16_t Frame[WALK_H][WALK_W];
+static void characters(void) {
+    Frame a,b,front,side;
+    WalkerStyle look={.pet=-1,.skin=222,.skin_shadow=179,.shirt=37,.sleeve=30,.eyes=234,.hairstyle=9,
+                      .hair=58,.hair_light=101,.trousers=25,.footwear=95,.age_stage=3};
+    for (Facing f=SOUTH;f<=EAST;f++) {
+        walker_frame(&look,f,0,a);
+        walker_frame(&look,f,1,b);
+        assert(memcmp(a,b,sizeof(a)));
+        walker_frame(&look,f,3,a);
+        assert(memcmp(a,b,sizeof(a)));
+    }
+    walker_frame(&look,SOUTH,1,front);
+    walker_frame(&look,NORTH,1,a);
+    assert(memcmp(front,a,sizeof(front)));
+    walker_frame(&look,EAST,1,side);
+    assert(memcmp(side,a,sizeof(side)) && memcmp(side,front,sizeof(side)));
+    walker_frame(&look,WEST,1,b);
+    for (int y=0;y<WALK_H;y++) for (int x=0;x<WALK_W;x++)
+        assert(side[y][x]==b[y][WALK_W-1-x]);
+    unsigned char ground[30*30], before[sizeof(ground)];
+    signed char depth[sizeof(ground)];
+    memset(ground,22,sizeof(ground));
+    memset(before,22,sizeof(before));
+    memset(depth,20,sizeof(depth));
+    FarmCanvas c={.w=30,.h=30,.ink=ground,.depth=depth};
+    paint_character(&c,(Point){15,19},&look,SOUTH,0);
+    assert(!memcmp(ground,before,sizeof(ground)));
+    paint_character(&c,(Point){15,20},&look,SOUTH,0);
+    assert(memcmp(ground,before,sizeof(ground)));
+}
+
+static void pets(void) {
+    uint16_t front[9][24*32],right[24*32],left[24*32],back[24*32];
+    Json *member=cJSON_Parse("{\"id\":\"one\",\"name\":\"Clover\",\"pet\":{\"tag\":\"garden\"}}");
+    assert(pet_breed(member)==-1);
+    for (int breed=0;breed<9;breed++) {
+        set_pet_breed(member,breed);
+        assert(pet_breed(member)==breed && !strcmp(field(VALUE(member,"pet"),"tag"),"garden"));
+        assert(!strcmp(field(member,"id"),"one") && !strcmp(field(member,"name"),"Clover"));
+        pet_sprite(breed,SOUTH,0,front[breed],24,32);
+        pet_sprite(breed,NORTH,0,back,24,32);
+        assert(memcmp(front[breed],back,sizeof(back)));
+        for (int angle=0;angle<4;angle++) {
+            pet_sprite(breed,EAST,1+angle,right,24,32);
+            pet_sprite(breed,WEST,1+angle,left,24,32);
+            for (int y=0;y<32;y++) for (int x=0;x<24;x++) assert(left[y*24+x]==right[y*24+23-x]);
+        }
+        pet_sprite(breed,EAST,1,right,24,32);
+        pet_sprite(breed,EAST,3,left,24,32);
+        assert(memcmp(right,left,sizeof(right)));
+        for (int i=0;i<breed;i++) assert(memcmp(front[i],front[breed],sizeof(front[i])));
+    }
+    cJSON_Delete(member);
+}
+
+int main(void) {
+    movement();
+    characters();
+    pets();
+    puts("Footprints, occupied tiles, indoor routes, depth ordering, directional walk cycles and 9 pets passed.");
+    return 0;
+}
