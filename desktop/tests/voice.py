@@ -110,8 +110,16 @@ Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(
         current = json.loads((home/'family.json').read_text())
         assert [note['text'] for note in current['members'][0]['voiceNotes']] == [legacy, guide, 'A third independent note.']
         assert current['members'][0]['voice'] == taught
+        # Removing a generated note with an ungenerated note still active selects a safe subset.
+        app.press("\x1b[Hjjjj\r", "Move to trash")
+        app.press("j\r", "Trash (1)")
+        assert json.loads((home/'family.json').read_text())['members'][0]['voice'] == original
+        # Removing the only remaining generated input falls back to the default dialogue.
+        app.press("\x1b[Hjjj\r", "Move to trash")
+        app.press("j\r", "Trash (2)")
+        assert "voice" not in json.loads((home/'family.json').read_text())['members'][0]
         # An edit in another process during note entry must survive. Preserve the draft on conflict.
-        app.press("\r", "How do they speak")
+        app.press("\x1b[H\r", "How do they speak")
         changed = json.loads((home/'family.json').read_text())
         changed['members'][0]['name'] = 'Updated elsewhere'
         (home/'family.json').write_text(json.dumps(changed))
@@ -119,4 +127,4 @@ Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(
         app.press("\r", "Pending edit")
         assert json.loads((home/'family.json').read_text()) == changed
 
-print("Farm voice verified: per-person JSON, scoped prompt, failed replies, immediate dialogue, backups and concurrent edits.")
+print("Verified per-person voice history, long notes, scoped generation, backups, trash, restore and concurrent edits.")
