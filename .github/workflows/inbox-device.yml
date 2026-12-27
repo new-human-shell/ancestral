@@ -2,6 +2,7 @@ name: Ancestral inbox on Android
 on:
   push:
     branches: [main]
+    paths-ignore: [release/published.json]
   workflow_dispatch:
 permissions:
   contents: read

@@ -2,11 +2,13 @@ name: Ancestral Android
 on:
   push:
     branches: [main, master]
+    # The live download check already handles receipt-only commits.
+    paths-ignore: [release/published.json]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: ancestral-android
+  group: ancestral-android-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   build:
@@ -22,14 +24,39 @@ jobs:
           if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
-          for f in app/src/main/assets/*.js; do node --check "$f"; done
-          UNSIGNED_ONLY=1 bash tools/build.sh
+          # Parse every WebView script in one Node process without running it.
+          node - app/src/main/assets/*.js <<'JS'
+          const {readFileSync} = require('node:fs');
+          const {Script} = require('node:vm');
+          for (const filename of process.argv.slice(2))
+            new Script(readFileSync(filename, 'utf8'), {filename});
+          JS
+          # Keep JVM startup short for one-shot javac and D8 invocations.
+          JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 UNSIGNED_ONLY=1 bash tools/build.sh
           apk=build/ancestral-unsigned.apk
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/manifest.txt
           code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" build/manifest.txt | head -n1)
           base64 -d release/transport.b64 > build/transport.der
           python3 release/prepare.py prepare "$apk" build/transport.der "$code"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ancestral-release
+          path: |
+            .github/ancestral/ancestral.cms
+            .github/ancestral/release.json
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+  regression:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[regression]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Exercise Ancestral and migrate tools between fresh mobile sessions
         run: |
           set -euo pipefail
@@ -45,15 +72,6 @@ jobs:
           export CHROMIUM="$CHROME_PATH"
           for t in farm farm-sprites farm-collisions farm-pets voices ios-web appearance demographics smoke changes controls sms inbox; do python3 "tests/$t.py"; done
           python3 ios/tests/bridge.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ancestral-release
-          path: |
-            .github/ancestral/ancestral.cms
-            .github/ancestral/release.json
-          include-hidden-files: true
-          retention-days: 7
-          if-no-files-found: error
   device:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[emulator]')
     runs-on: ubuntu-24.04
