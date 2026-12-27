@@ -219,7 +219,8 @@ void farm_speech(Json *person, const char *source, const char *body) {
 static void controls(void) {
     show_text(
         "Farm controls",
-        "Arrows or WASD move. Press Space or Enter at a doorway, person or phone. You can also click a "
+        "Arrows or WASD move. Keypad 7, 9, 1 and 3 move diagonally. "
+        "Press Space or Enter at a doorway, person or phone. You can also click a "
         "destination to walk there. Walk west along the lane for neighboring houses. Inside, the phone "
         "is on the table by the left window. M opens Settings. Esc leaves a house. Q closes Ancestral.");
 }
@@ -425,10 +426,16 @@ void farm_walk(void) {
         }
         int dx = (k == KEY_RIGHT || k == 'd') - (k == KEY_LEFT || k == 'a');
         int dy = (k == KEY_DOWN || k == 's') - (k == KEY_UP || k == 'w');
+        if (k >= '1' && k <= '9') {
+            dx = (k - '1') % 3 - 1;
+            dy = 1 - (k - '1') / 3;
+        }
         if (!dx && !dy)
             continue;
         walking=false;
-        for (int i=0;i<3;i++) {
+        /* Two diagonal steps cover almost the same distance as three straight ones. */
+        int steps = dx && dy ? 2 : 3;
+        for (int i=0;i<steps;i++) {
             Point next = {p.x+dx,p.y+dy};
             if (!farm_move_player(&v,owner,&p,&facing,&stride,next)) break;
             walking=true;

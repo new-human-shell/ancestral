@@ -61,8 +61,12 @@ static Facing heading(Point a, Point b) {
     return b.y>a.y?SOUTH:NORTH;
 }
 bool farm_move_player(const Village *v,int owner,Point *feet,Facing *face,unsigned *stride,Point next) {
-    if (abs(next.x-feet->x)+abs(next.y-feet->y)!=1) return false;
+    int dx=abs(next.x-feet->x), dy=abs(next.y-feet->y);
+    if (dx>1 || dy>1 || (!dx && !dy)) return false;
     *face=heading(*feet,next);
+    /* A diagonal must clear both edges of the player's footprint. */
+    if (dx && dy && (!farm_passable(v,owner,(Point){feet->x,next.y},NULL) ||
+                     !farm_passable(v,owner,(Point){next.x,feet->y},NULL))) return false;
     if (!farm_passable(v,owner,next,NULL)) return false;
     *feet=next;
     (*stride)++;

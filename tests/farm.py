@@ -239,6 +239,57 @@ def test_controller(page):
     assert scene(page)["scene"] == "outside"
 
 
+def test_eight_way_walk(page):
+    """A single thumb can start in a corner, stop, and roll around the cross."""
+    page.reload()
+    expect(page.locator("#farm-settings")).to_be_visible()
+    session = page.context.new_cdp_session(page)
+    pad = page.locator(".farm-dpad").bounding_box()
+    cx, cy = pad["x"] + pad["width"]/2, pad["y"] + pad["height"]/2
+    dx, dy = pad["width"]/3, pad["height"]/3
+    pressed = page.locator(".farm-direction.pressed")
+
+    def touch(event, xy=None, directions=()):
+        points = [] if xy is None else [{"x": xy[0], "y": xy[1], "id": 1}]
+        session.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+        expect(pressed).to_have_count(len(directions))
+        assert set(pressed.evaluate_all("buttons => buttons.map(b => b.dataset.dir)")) == set(directions)
+
+    def after_step():
+        page.clock.run_for(140)
+        return scene(page)["player"]
+
+    start = scene(page)["player"]
+    touch("touchStart", (cx-dx, cy+dy), ("left", "down"))
+    low = after_step()
+    assert low["x"] < start["x"] and low["y"] > start["y"]
+    touch("touchMove", (cx, cy))
+    assert not after_step()["walking"]
+    for x, y, directions in [
+        (-1, 0, ("left",)), (-1, -1, ("left", "up")), (0, -1, ("up",)),
+        (1, -1, ("up", "right")), (1, 0, ("right",)), (1, 1, ("right", "down")), (0, 1, ("down",)),
+    ]:
+        touch("touchMove", (cx+x*dx, cy+y*dy), directions)
+    touch("touchEnd")
+    assert not after_step()["walking"]
+
+    # A slightly imprecise press still hits the corner even next to a screen edge.
+    corner = (max(1, pad["x"]-10), min(page.viewport_size["height"]-1, pad["y"]+pad["height"]+6))
+    touch("touchStart", corner, ("left", "down"))
+    touch("touchCancel")
+    assert not after_step()["walking"]
+    session.detach()
+
+    before = scene(page)["player"]
+    page.keyboard.down("ArrowRight")
+    page.keyboard.down("ArrowDown")
+    moved = after_step()
+    assert moved["x"] > before["x"] and moved["y"] > before["y"]
+    page.keyboard.up("ArrowRight")
+    page.keyboard.up("ArrowDown")
+    assert not after_step()["walking"]
+
+
 def run():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"))
@@ -254,9 +305,10 @@ def run():
         page.clock.install()
         test_family_settings(page)
         test_movement_and_messages(page)
+        test_eight_way_walk(page)
         assert "thread" in packets and not faults, faults
         browser.close()
-    print("PASS playable farm, household defaults, names, incoming letter, distant house and phone")
+    print("PASS eight-way walking, household defaults, names, incoming letter, distant house and phone")
 
 
 if __name__ == "__main__":

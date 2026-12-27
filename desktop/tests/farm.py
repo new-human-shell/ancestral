@@ -60,6 +60,9 @@ with tempfile.TemporaryDirectory() as directory:
     env={**os.environ,'ANCESTRAL_HOME':str(tmp/'home')}
     with contextlib.closing(Session(env,'xterm-256color')) as app:
         app.expect("Enter Our house")
+        # Only combined movement on both axes takes us out of reach in two presses.
+        app.press("33","Your farmhouse is beside the lane.")
+        app.press("77","Enter Our house")
         app.press("m","The homestead")
         app.press("1","Add pet")
         app.press("j\r","Kind of pet")

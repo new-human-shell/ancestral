@@ -66,7 +66,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         app.press("jjj\r", "Open conversation")
         app.press("\r", "Appearance…")
         app.press("j" * 10 + "\r", "Presets…")
-        app.press("\r", "Susie (older)")
+        app.press("\r", "Appearance presets")
         app.press("jq", "Presets…")
         run_cli(env, "--export", output)
         assert json.loads(output.read_text()) == migrated

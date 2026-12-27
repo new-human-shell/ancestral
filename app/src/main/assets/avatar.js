@@ -30,9 +30,9 @@ const styles={
  eyeShape:['Natural','Round','Almond','Narrow','Hooded','Upturned','Downturned','Deep-set','Bright','Wide almond','Smiling'],
  noseShape:['Natural','Small','Straight','Broad','Rounded'],
  brows:['Natural','Straight','Arched','Full','Soft','Angled','Tapered','Full arch'],
- hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails'],
+ hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved'],
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle','Two-tone','Readers','Fine wire'],
- facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard'],
+ facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper'],
  detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark'],
  hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet'],
  shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries'],
@@ -61,24 +61,17 @@ function preset(id=0,sex='Female',stage=3){
 }
 // Named looks expand to the same editable parts as a hand-built character.
 // Their order is independent of the original 16 avatar numbers in backups.
-const susie={
- visualAge:32,skin:'#efb18e',faceShape:4,eyes:'#74503b',eyeShape:8,noseShape:1,brows:6,expression:1,
- hair:17,hairColor:'#683c31',detail:2,shirt:12,shirtColor:'#fff2d6',pants:7,pantsColor:'#f8e5c9',
- shoes:3,shoeColor:'#b17851',background:'#98c4c2'
-};
-const mark={
+const namedPresets=[
+ {id:'mark',label:'Mark',look:{
   visualAge:63,skin:'#df9f79',faceShape:3,eyes:'#4a352f',eyeShape:7,noseShape:2,brows:5,expression:3,
   hair:16,hairColor:'#59515a',glasses:9,glassesColor:'#352f36',shirt:0,shirtColor:'#a7a6a4',
   pants:0,pantsColor:'#495a78',shoes:0,shoeColor:'#744533',background:'#95b878'
-};
-const namedPresets=[
- {id:'mark',label:'Mark',look:mark},
- {id:'mark-younger',label:'Mark (younger)',look:{
-  ...mark,visualAge:36,hair:21,hairColor:'#393039',glasses:0,shirt:1,shirtColor:'#efe4d6',
-  pants:1,pantsColor:'#b79f7f',shoes:2
  }},
- {id:'susie',label:'Susie',look:susie},
- {id:'susie-older',label:'Susie (older)',look:{...susie,visualAge:51,hair:18,hairColor:'#66423b'}},
+ {id:'susie-older',label:'Susie',look:{
+  visualAge:51,skin:'#efb18e',faceShape:4,eyes:'#74503b',eyeShape:8,noseShape:1,brows:6,expression:1,
+  hair:18,hairColor:'#66423b',detail:2,shirt:12,shirtColor:'#fff2d6',pants:7,pantsColor:'#f8e5c9',
+  shoes:3,shoeColor:'#b17851',background:'#98c4c2'
+ }},
  {id:'ramya',label:'Ramya',look:{
   visualAge:32,skin:'#c8896a',faceShape:2,eyes:'#312329',eyeShape:9,noseShape:4,brows:7,expression:2,
   hair:19,hairColor:'#252330',glasses:8,glassesColor:'#2c2633',shirt:3,shirtColor:'#aec7e2',
@@ -93,6 +86,11 @@ const namedPresets=[
   visualAge:3,skin:'#f3be98',faceShape:1,eyes:'#34232d',eyeShape:9,noseShape:1,brows:4,expression:0,
   hair:22,hairColor:'#352630',detail:3,shirt:13,shirtColor:'#f295ab',
   pants:0,pantsColor:'#755578',shoes:1,shoeColor:'#df596b',background:'#c4c0e3'
+ }},
+ {id:'jason',label:'Jason',look:{
+  visualAge:40,skin:'#e5aa8c',faceShape:2,eyes:'#495251',eyeShape:7,noseShape:2,brows:5,expression:3,
+  hair:23,hairColor:'#684942',facial:13,glasses:9,glassesColor:'#211e26',shirt:0,shirtColor:'#272731',
+  pants:0,pantsColor:'#3a455b',shoes:0,shoeColor:'#41343a',background:'#93b9c3'
  }}
 ];
 function namedPreset(id,sex='Female',stage=3){
@@ -435,6 +433,15 @@ function renderSprite(a,years,rear=false){
    rect(22,29,4,1,lip);rect(22,30,4,1,s.m);
    if(k===8){rect(20,33,7,1,trim.d)}if(k===12){rect(21,35,6,1,trim.l)}
   }
+  if(a.facial===13){
+   const shadow=mix(h.m,s.m,.36),silver=mix(h.m,'#ece4dc',.65);
+   // Follow the jaw and leave the selected expression visible through the beard.
+   shape(P(14,25,17,27,19,30,22,31,26,31,29,30,32,26,34,25,33,30,30,34,27,36,21,36,17,33,15,30),trim,tone);
+   rect(21,27,3,1,shadow);rect(25,27,3,1,shadow);
+   pix(20,28,shadow);pix(28,28,shadow);rect(23,31,3,1,h.d);
+   for(const [x,y] of [[16,28],[17,30],[19,31],[20,33],[23,33],[24,34],[27,32],[29,32],[31,29],[32,27]])pix(x,y,silver);
+   for(const [x,y] of [[15,26],[18,28],[19,29],[21,31],[26,32],[29,29],[30,28],[33,26]])pix(x,y,stubble);
+  }
   if(a.facial===5){rect(14,21,2,7,h.d);rect(32,21,2,7,h.d)}
   if(a.facial===10){shape(P(17,29,20,31,24,33,28,31,31,29,31,33,27,36,21,36,17,33),trim,tone)}
  }
@@ -513,6 +520,15 @@ function renderSprite(a,years,rear=false){
   }
   if(a.hair===14){rect(8,18,4,1,'#bc6a58');rect(36,18,4,1,'#bc6a58')}
  }
+ // Keep the shaved crown independent of hair color, which still tints the brows and beard.
+ function shavedCrown(){
+  const outline=mix(s.m,'#51403b',.48),shade=mix(s.m,s.o,.33);
+  shape(P(13,17,13,13,15,9,19,6,23,5,27,5,31,7,34,10,36,15,35,17,13,17),{...s,o:outline},
+   (x,y)=>x>=32||x>=30&&y<=11?shade:x<18||y<9?s.l:s.m);
+  rect(14,15,20,2,s.m);rect(14,15,3,2,s.l);rect(32,15,2,2,shade);
+  rect(18,9,4,1,s.h);rect(20,8,4,1,s.h);pix(19,10,s.h);rect(21,8,2,1,mix(s.h,'#fff6e3',.66));
+ }
+ if(a.hair===23)shavedCrown();
  // Eyewear is rendered after hair. Lens interiors are transparent except shades.
  const g=mix(a.glassesColor,'#393038',.25),gl=glass.l;
  function frames(style){
@@ -551,7 +567,8 @@ function renderSprite(a,years,rear=false){
  if(rear){
   r.d.clearRect(0,0,W,H);
   shape(faces[faceKind],s,(x,y,p)=>x>30||y>29?p.d:x<20?p.l:p.m);
-  if(a.hair){
+  if(a.hair===23)shavedCrown();
+  else if(a.hair){
    const longHair=[8,9,13,17,18,19].includes(a.hair),tied=[10,11,12,14,20,22].includes(a.hair);
    const end=longHair?40:tied?28:a.hair===7?32:27;
    shape(P(12,16,13,11,17,7,22,5,29,5,34,9,37,15,36,end-5,32,end,17,end-1,12,end-5),h,

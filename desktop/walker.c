@@ -25,7 +25,7 @@ static void cap(Frame f, const WalkerStyle *a, bool side, bool back) {
     } else {
         bar(f,brim,4,14-2*brim,1,a->trim);
         if (side && visor) bar(f,10,4,3,1,a->hat);
-        if (back && (kind==2 || kind==7)) bar(f,6,4,2,1,a->hair);
+        if (back && (kind==2 || kind==7)) bar(f,6,4,2,1,a->hairstyle==23?a->skin_shadow:a->hair);
     }
 }
 
@@ -39,7 +39,12 @@ static void head(Frame f, const WalkerStyle *a, bool side, bool back, int dy) {
     bar(f,x,3+dy,8,4,235);
     bar(f,x+1,3+dy,6,6,a->skin);
     bar(f,x+1,8+dy,5,1,a->skin_shadow);
-    if (hair) {
+    if (hair==23) {
+        bar(f,x+1,2+dy,6,1,a->skin_shadow);
+        bar(f,x+2,2+dy,4,1,a->skin);
+        bar(f,x,3+dy,8,2,a->skin);
+        bar(f,x+1,3+dy,2,1,a->skin_light);
+    } else if (hair) {
         if (back) {
             bar(f,3,3+dy,8,5,a->hair);bar(f,4,2+dy,6,6,a->hair);
             bar(f,4,3+dy,3,1,a->hair_light);bar(f,8,4+dy,2,1,a->hair_light);
@@ -124,8 +129,13 @@ static void head(Frame f, const WalkerStyle *a, bool side, bool back, int dy) {
             int by=7+dy;
             bar(f,side?8:5,by,side?3:4,1,a->hair);
             if (a->beard!=2 && a->beard!=5) bar(f,side?7:5,by+1,side?3:4,1,a->hair);
+            if (a->beard==13) {
+                bar(f,side?7:4,by,1,2,246);
+                bar(f,side?9:6,by+1,1,1,250);
+                if (!side) bar(f,9,by,1,2,247);
+            }
         }
-    } else if (!hair) {
+    } else if (!hair || hair==23) {
         bar(f,4,6+dy,1,1,a->skin_shadow);bar(f,9,6+dy,1,1,a->skin_shadow);
     }
     cap(f,a,side,back);

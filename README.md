@@ -8,6 +8,8 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ## Walk the homestead
 
+Press between two arrows on the D-pad to walk diagonally. Slide your thumb to turn, then lift it or return to the center to stop. The pad also responds just beyond its edges.
+
 Ancestral opens on your farm. Walk to a door and use the action button to enter. Your saved profile supplies the player’s appearance. Spouses and children live in your house by default, and other family members have a nearby house of their own. Change where someone lives in their profile, or use **Settings → Family → Homes on the farm** to rename a house or move a resident.
 
 Approach a resident to talk. Farm greetings are generated locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
@@ -58,7 +60,7 @@ The following JSON also works under **Edit JSON** and **Preview JSON**.
 
 ### Change a character’s appearance
 
-In **Family**, open a profile and choose **Edit profile**. Open **Edit appearance** and tap a portrait. **Presets** also includes all 16 numbered starting looks. The two versions each of Mark and Susie, plus Ramya, Mei and Luna, are fully editable. Try **Features → Expression** to change the smile. Tap **Save** to keep the look on the profile and on the farm.
+In **Family**, open a profile and choose **Edit profile**. Open **Edit appearance** and tap a portrait. **Presets** also includes all 16 numbered starting looks. Mark, Susie, Ramya, Mei, Luna and Jason are all editable. Try **Features → Expression** to change the smile. Tap **Save** to keep the look on the profile and on the farm.
 
 Under **Face**, enter a **Visual age** or use **Younger** and **Older** to adjust the character by five years. **Reset to automatic** follows the recorded age or birthday again. These changes only affect the drawing.
 
@@ -118,7 +120,7 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * Optional birthday or age and a female/male sex selector. When a birthday is set it takes precedence and age is calculated from the local calendar date. Character proportions, optional starting hairstyle and styling follow baby, child, teen, adult and older adult stages; the Face tab can override the automatically selected age appearance. Existing profiles without a sex default to female and migrate away from default facial hair; relationships and custom notes are retained.
 * Relationship choices include Spouse, Wife, Husband and a custom text entry via Other. Multiple spouse profiles remain supported.
 
-* Original layered 48×64 pixel characters with shaded, full-body and portrait previews; 20 skin tones, 23 hairstyles, hair and eye colors, hats, eyewear, facial hair and details, shirts, trousers/skirt, shoes and custom colors. A profile can be customized independently; legacy portrait presets automatically become editable starting appearances.
+* Original layered 48×64 pixel characters with shaded, full-body and portrait previews; 20 skin tones, 24 hairstyles, hair and eye colors, hats, eyewear, facial hair and details, shirts, trousers/skirt, shoes and custom colors. A profile can be customized independently; legacy portrait presets automatically become editable starting appearances.
 * A relationship picker (including any number of Spouse profiles), contact numbers, interests, knowledge, skills, and a categorized private notebook.
 * Eight discovery hearts per family member. See **Discovery hearts** for scoring and backup behavior.
 * A local workshop per venture with GitHub repository bookmarks. No GitHub account, token, OAuth, or shared permission is connected.

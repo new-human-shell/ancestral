@@ -6,11 +6,12 @@ url=(Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_ur
 def check_portrait_presets(page):
     page.locator('[data-act=add-person]').first.click()
     page.fill('[name=name]', 'Cousin')
-    page.check('[name=sex][value=Male]')
+    assert page.is_checked('[name=sex][value=Female]')
     page.click('.appearance-disclosure summary')
     page.click('[data-avatar-section=presets]')
-    expected = [('mark','Mark'), ('mark-younger','Mark (younger)'), ('susie','Susie'), ('susie-older','Susie (older)'),
-                ('ramya','Ramya'), ('mei','Mei'), ('luna','Luna')]
+    expected = [('mark','Mark'), ('susie-older','Susie'), ('ramya','Ramya'),
+                ('mei','Mei'), ('luna','Luna'), ('jason','Jason')]
+    assert page.locator('[data-named-preset]').count() == len(expected)
     assert page.locator('.sprite-option small').all_text_contents()[:len(expected)] == [name for _, name in expected]
     assert page.locator('[data-avatar-preset]').count() == 16
     preview = page.locator('.portrait-preview img')
@@ -24,13 +25,9 @@ def check_portrait_presets(page):
         assert preview.get_attribute('src') == thumbnail, key
         portraits.add(thumbnail)
     assert len(portraits) == len(expected)
-    assert page.evaluate("""() => {
-      const [young,older]=['susie','susie-older'].map(id=>AvatarMaker.namedPreset(id));
-      const farm=a=>FarmSprites.create(a).frame('down',0).toDataURL();
-      return AvatarMaker.namedPreset('mark-younger').visualAge < AvatarMaker.namedPreset('mark').visualAge
-        && young.visualAge < older.visualAge && farm(young)!==farm(older)
-        && ['faceShape','eyeShape','noseShape','eyes'].every(k=>young[k]===older[k]);
-    }""")
+    # Presets supply appearance choices while the profile keeps its own sex.
+    assert preview.get_attribute('src') == page.evaluate("AvatarMaker.image(AvatarMaker.namedPreset('jason','Female'))")
+    assert page.is_checked('[name=sex][value=Female]')
     # At the same foot anchor a child's head sits lower than an adult's.
     assert page.evaluate("""() => {
       const luna=AvatarMaker.namedPreset('luna');
@@ -42,13 +39,16 @@ def check_portrait_presets(page):
       return luna.visualAge<13 && top(luna)>top({...luna,visualAge:32});
     }""")
     # A birthday entered after picking a look should not change its outfit or visual age.
-    page.click('[data-named-preset=ramya]')
     outfit = page.get_attribute('.full-preview img','src')
     page.fill('[name=birthday]', '1950-05-02')
     assert page.get_attribute('.full-preview img','src') == outfit
-    # Customize the last selection, then verify the saved image and actual profile.
-    page.click('[data-avatar-section=hats]')
-    page.click('[data-style-key=hat][data-style-value="13"]')
+    # Check Jason's editable features and take off the glasses.
+    for section, key, value, name in [('hair','hair',23,'Shaved'), ('face','facial',13,'Salt and pepper'),
+                                      ('glasses','glasses',9,'Readers')]:
+        page.click(f'[data-avatar-section={section}]')
+        choice = page.locator(f'[data-style-key={key}][data-style-value="{value}"]')
+        assert choice.get_attribute('aria-pressed') == 'true' and choice.text_content() == name
+    page.click('[data-style-key=glasses][data-style-value="0"]')
     saved = preview.get_attribute('src')
     assert saved not in portraits
     page.click('#editor button[type=submit]')
@@ -58,7 +58,7 @@ def check_portrait_presets(page):
     page.locator('[data-act=open-person]').filter(has_text='Cousin').click()
     page.click('[data-act=edit-person]')
     assert page.input_value('[name=birthday]') == '1950-05-02'
-    assert page.is_checked('[name=sex][value=Male]')
+    assert page.is_checked('[name=sex][value=Female]')
     page.click('.appearance-disclosure summary')
     assert preview.get_attribute('src') == saved
     page.click('[data-avatar-section=presets]')

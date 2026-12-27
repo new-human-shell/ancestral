@@ -252,6 +252,7 @@ void walker_style(const Json *person, WalkerStyle *out) {
     const uint32_t *c = look.colors;
     *out = (WalkerStyle){
         .pet=pet_breed(person), .skin=terminal_color(c[0]), .skin_shadow=terminal_color(mix(c[0],0x59403b,.35)),
+        .skin_light=terminal_color(mix(c[0],0xfff1ca,.54)),
         .hair=terminal_color(c[1]), .hair_light=terminal_color(mix(c[1],0xd8a981,.30)),
         .eyes=terminal_color(c[2]), .shirt=terminal_color(c[3]), .sleeve=terminal_color(mix(c[3],0x342e39,.45)),
         .trousers=terminal_color(c[4]), .footwear=terminal_color(c[7]), .hat=terminal_color(c[5]),

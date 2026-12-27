@@ -44,7 +44,10 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
   background:repeating-linear-gradient(0deg,#344c40 0 3px,#354d41 3px 4px);border-top:3px solid #273d35;
   box-shadow:inset 0 2px #8b9774,inset 0 4px #4b6350;
 }
-.farm-dpad{grid-area:2 / 1}
+.farm-dpad{grid-area:2 / 1;--pad-reach:12px;isolation:isolate;touch-action:none}
+/* Extend the hit area without shifting the controller or covering adjacent buttons. */
+.farm-dpad::after{content:'';position:absolute;inset:calc(-1 * var(--pad-reach));z-index:-1}
+.farm-deck .shoulder-l{z-index:1}
 .farm-dpad{display:grid;grid-template:repeat(3,var(--key))/repeat(3,var(--key));gap:1px;position:relative}
 .farm-dpad:before{content:'';grid-area:2 / 2;background:#455e4b;border:2px solid #2c4136;box-shadow:inset 0 0 0 2px #516c56;pointer-events:none}
 .farm-direction{

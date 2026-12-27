@@ -130,12 +130,17 @@ window.FarmSprites = (() => {
     if (a.faceShape===1) r(11,13,3,2,s.l);
     if (a.facial) {
       if (a.facial!==5 && a.facial!==10) r(16,12,2,1,h.d);
-      if ([4,7,8,9,12].includes(a.facial)) {
+      if (a.facial===13) {
+        r(10,12,2,2,h.l);r(11,14,3,2,h.m);r(13,15,4,2,h.d);
+        r(12,14,1,1,'#b5a497');r(15,15,1,1,'#d3c5b6');
+      } else if ([4,7,8,9,12].includes(a.facial)) {
         r(10,13,4,2,h.d);r(12,15,5,2,h.m);r(13,17,a.facial===4?4:3,a.facial===4?2:1,h.d);
       } else if ([3,10,11].includes(a.facial)) {r(14,15,3,2,h.d);r(15,17,2,1,h.m);}
       else if (a.facial===1 || a.facial===6){r(12,14,1,1,s.d);r(14,15,1,1,h.d);r(15,16,1,1,s.d);}
     }
-    if (a.hair) {
+    if (a.hair===23) {
+      r(8,2,6,1,s.o);r(9,3,4,1,s.l);r(10,3,2,1,s.h);r(9,4,1,1,s.h);
+    } else if (a.hair) {
       stamp(brush,4,1,shortHair,h);
       switch (a.hair) {
         case 2: case 15: r(5,9,3,2,h.d);r(6,10,3,2,s.d);break;
@@ -165,7 +170,7 @@ window.FarmSprites = (() => {
     if (a.detail===2) r(9,12,1,2,'#ebc768');
     if (a.detail===3 || a.detail===1) r(14,12,a.detail===3?2:1,1,'#c48b74');
     if (a.detail===4 || years>=60) r(13,12,1,1,s.d);
-    if (a.hair && a.hair!==2) {
+    if (a.hair && a.hair!==2 && a.hair!==23) {
       r(7,4,2,1,h.l);r(9,3,4,1,h.l);
       if ([1,3,8,9,10,11,12,14].includes(a.hair)) r(9,4,3,1,h.h);
     }

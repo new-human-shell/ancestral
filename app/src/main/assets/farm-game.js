@@ -12,6 +12,7 @@ window.FarmGame=(()=>{
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,moving=false,lastPaint=0;
   let route=[],destination=null,replanAt=0,failedPlans=0,lastHint='',statusMessage='',statusUntil=0,gateUntil=0,previousWorld='';
   let padPointer=null,held=new Map(),actors=[],doors=[],phone=null,exitPoint=null,near=null;
+  let moveX=0,moveY=0;
   let width=190,height=218,pixelScale=2,resizeWatch,actorSprites=new Map(),terrain=new Map();
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
@@ -38,7 +39,7 @@ window.FarmGame=(()=>{
     for(const dir of Object.keys(directions)){
       const b=button('farm-'+dir,'Walk '+dir,'farm-direction farm-'+dir);
       b.dataset.dir=dir;b.append(element('span','farm-arrow'));pad.append(b);
-      b.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType&&available()){walk(dir,5);paint();}});
+      b.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType&&available()){walk(...directions[dir],5);paint();}});
     }
     pad.addEventListener('pointerdown',e=>{
       if(!available()||e.button!==0||padPointer!==null)return;
@@ -101,23 +102,34 @@ window.FarmGame=(()=>{
   function steer(e){
     if(e.pointerId!==padPointer)return;
     const box=ui.pad.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
-    if(!available()||x<0||y<0||x>box.width||y>box.height){releasePad();return;}
-    const dx=x/box.width-.5,dy=y/box.height-.5,key='p'+e.pointerId;
-    if(Math.max(Math.abs(dx),Math.abs(dy))<=1/6){end(key);return;}
-    const dir=Math.abs(dx)>Math.abs(dy)?(dx<0?'left':'right'):(dy<0?'up':'down');
-    if(held.get(key)!==dir)begin(key,dir);
+    const reach=parseFloat(getComputedStyle(ui.pad).getPropertyValue('--pad-reach'));
+    if(!available()||x< -reach||y< -reach||x>box.width+reach||y>box.height+reach){releasePad();return;}
+    const dx=x-box.width/2,dy=y-box.height/2,key='p'+e.pointerId;
+    if(Math.hypot(dx,dy)<box.width*.14){end(key);return;}
+    // Eight equal sectors. Each diagonal presses both neighboring arrows.
+    const threshold=Math.SQRT2-1; // tan(22.5°)
+    const vx=Math.abs(dx)<Math.abs(dy)*threshold?0:Math.sign(dx);
+    const vy=Math.abs(dy)<Math.abs(dx)*threshold?0:Math.sign(dy);
+    const old=held.get(key);
+    if(!old||old[0]!==vx||old[1]!==vy)begin(key,[vx,vy]);
   }
   function clearInput(){releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
-  function begin(key,dir){selected=null;held.delete(key);held.set(key,dir);route=[];destination=null;updatePad();}
+  function begin(key,vector){selected=null;held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();}
   function end(key){held.delete(key);updatePad();}
   function updatePad(){
-    if(!ui)return;const values=new Set(held.values());
-    ui.pad.querySelectorAll('[data-dir]').forEach(el=>el.classList.toggle('pressed',values.has(el.dataset.dir)));
+    // A newer opposing key wins on its axis until released.
+    moveX=moveY=0;
+    for(const [x,y] of held.values()){if(x)moveX=x;if(y)moveY=y;}
+    if(!ui)return;
+    ui.pad.querySelectorAll('[data-dir]').forEach(el=>{
+      const [x,y]=directions[el.dataset.dir];
+      el.classList.toggle('pressed',x*moveX+y*moveY>0);
+    });
   }
   function keydown(e){
     if(!available()||e.ctrlKey||e.metaKey||e.altKey)return;
     const dir=keys[e.key];
-    if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,dir);return;}
+    if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,directions[dir]);return;}
     if((e.key==='Enter'||e.key===' ')&&!e.repeat){
       // A keyboard-focused DOM button retains its normal keyboard action.
       if(e.target.closest?.('button'))return;
@@ -416,26 +428,34 @@ window.FarmGame=(()=>{
     }
     return true;
   }
-  function travel(who,x,y,budget){
+  function travel(who,x,y,budget,slide=false){
     const dx=x-who.x,dy=y-who.y,length=Math.hypot(dx,dy),amount=Math.min(length,budget);
     if(amount<=.0001)return 0;
     who.face=facing(dx,dy);
     // Substeps share the same footprint for held input, routed steps and moving residents.
     const n=Math.ceil(amount),sx=dx/length*amount/n,sy=dy/length*amount/n;
-    let steps=0;
-    for(;steps<n;steps++){
-      if(!passable(who.x+sx,who.y+sy,who))break;
-      who.x+=sx;who.y+=sy;
+    let walked=0;
+    for(let step=0;step<n;step++){
+      if(passable(who.x+sx,who.y+sy,who)){
+        who.x+=sx;who.y+=sy;walked+=amount/n;
+      }else if(slide&&passable(who.x+sx,who.y,who)){
+        who.x+=sx;walked+=Math.abs(sx);
+      }else if(slide&&passable(who.x,who.y+sy,who)){
+        who.y+=sy;walked+=Math.abs(sy);
+      }else break;
     }
-    return amount*steps/n;
+    return walked;
   }
-  function walk(dir,amount){
-    const d=directions[dir];if(!d)return 0;
-    const x=player.x+d[0]*amount,y=player.y+d[1]*amount;player.face=dir;
-    if(clock>gateUntil&&scene==='outside'&&dir==='up'&&y<=doorY-2&&player.y>=doorY-5){
+  function walk(dx,dy,amount){
+    const diagonal=dx!==0&&dy!==0,step=diagonal?amount*Math.SQRT1_2:amount;
+    const x=player.x+dx*step,y=player.y+dy*step;
+    if(clock>gateUntil&&scene==='outside'&&dy<0&&y<=doorY-2&&player.y>=doorY-5){
       const door=doors.find(t=>Math.abs(t.x-x)<8);if(door){enter(door.id);return 0;}
-    }else if(clock>gateUntil&&scene==='inside'&&dir==='down'&&y>=149&&Math.abs(x)<10){leave();return 0;}
-    return travel(player,x,y,amount);
+    }else if(clock>gateUntil&&scene==='inside'&&dy>0&&y>=149&&Math.abs(x)<10){leave();return 0;}
+    const distance=travel(player,x,y,amount,diagonal);
+    // Use the input signs to keep the four-frame facing stable on diagonals.
+    player.face=facing(dx,dy);
+    return distance;
   }
   function centerCamera(){
     if(!model)return;
@@ -456,11 +476,10 @@ window.FarmGame=(()=>{
     const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
     if(available()){
       clock+=dt;updateActors(dt);
-      const activeDirections=[...held.values()],dir=activeDirections[activeDirections.length-1];
-      const distance=dir?walk(dir,dt*speed):followRoute(dt*speed);
+      const distance=held.size?walk(moveX,moveY,dt*speed):followRoute(dt*speed);
       animate(player,distance);moving=player.walking;
       updateNear();centerCamera();
-      if(now-lastPaint>(scene==='outside'&&!moving?140:40)||moving||dir){updateHud();paint();lastPaint=now;}
+      if(now-lastPaint>(scene==='outside'&&!moving?140:40)||moving||held.size){updateHud();paint();lastPaint=now;}
     }else if(held.size||destination)clearInput();
     frameRequest=requestAnimationFrame(tick);
   }

@@ -22,6 +22,17 @@ static void movement(void) {
     assert(facing==NORTH && stride==0 && player.y==8);
     for (int y=9;y<=11;y++) assert(farm_move_player(&v,-1,&player,&facing,&stride,(Point){0,y}));
     assert(facing==SOUTH && walk_frame(stride)==1);
+    for (int dx=-1;dx<=1;dx+=2) for (int dy=-1;dy<=1;dy+=2) {
+        Point diagonal={0,16};
+        unsigned steps=0;
+        assert(farm_move_player(&v,-1,&diagonal,&facing,&steps,(Point){dx,16+dy}));
+        assert(diagonal.x==dx && diagonal.y==16+dy && steps==1);
+    }
+    // Both endpoints are free, but crossing a building corner is still blocked.
+    Point corner={17,8};
+    assert(farm_passable(&v,-1,corner,NULL) && farm_passable(&v,-1,(Point){18,7},NULL));
+    assert(!farm_move_player(&v,-1,&corner,&facing,&stride,(Point){18,7}));
+    assert(corner.x==17 && corner.y==8);
     v.count=6;
     for (int i=1;i<v.count;i++) {
         residents[i].slot=i-1;
@@ -73,6 +84,21 @@ static void characters(void) {
         look.hairstyle=18;
         walker_frame(&look,f,0,b);
         assert(memcmp(a,b,sizeof(a)));
+    }
+    // Shaved skin follows the complexion, independent of beard color.
+    look.hairstyle=23;
+    look.skin_light=230;
+    for (Facing f=SOUTH;f<=EAST;f++) {
+        look.hair=58;
+        walker_frame(&look,f,0,a);
+        look.hair=235;
+        walker_frame(&look,f,0,b);
+        assert(!memcmp(a,b,sizeof(a)));
+        assert(a[4][f==WEST?8:5]==look.skin_light);
+        look.beard=13;
+        walker_frame(&look,f,0,b);
+        assert((memcmp(a,b,sizeof(a))!=0)==(f!=NORTH));
+        look.beard=0;
     }
     unsigned char ground[30*30], before[sizeof(ground)];
     signed char depth[sizeof(ground)];

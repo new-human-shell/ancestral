@@ -100,7 +100,7 @@ const Homestead = (() => {
 
   function controls() {
     const rows = [
-      ['D-pad','Walk. You can also tap a spot on the farm.'],
+      ['D-pad','Hold between two arrows to walk diagonally. Slide to turn, or tap a spot on the farm.'],
       ['A','Talk, enter or use what’s nearby.'],
       ['B','Cancel a destination or leave the house.'],
       ['X','See the homes on your farm.'],
