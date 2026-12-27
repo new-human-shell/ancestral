@@ -16,6 +16,7 @@ typedef struct { int x, y; } Point;
 typedef struct {
     unsigned char skin, skin_shadow, skin_light, hair, hair_light, eyes, shirt, sleeve, trousers, footwear, hat, trim, glasses;
     unsigned char contour, hair_shadow, frame_light, lip, cheek, eye_shape, detail, jaw;
+    unsigned char shirt_light, trouser_light, trouser_shadow, shoe_light, hair_glint;
     int pet;
     unsigned char hairstyle, hat_style, frames, beard, shirt_style, pants_style, age_stage, shoes, expression;
 } WalkerStyle;

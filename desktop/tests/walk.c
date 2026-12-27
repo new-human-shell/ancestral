@@ -74,10 +74,10 @@ static void faces(void) {
         for (Facing f=SOUTH;f<=EAST;f++) {
             walker_frame(&look,f,0,idle);
             walker_frame(&look,f,1,step);
-            int top=WALK_H-heights[age];
-            for (int j=0;j<9;j++) assert(!memcmp(step[top+j],idle[top+j+1],sizeof(step[0])));
+            int top=WALK_H-heights[age]-(age<2);
+            for (int j=0;j<8;j++) assert(!memcmp(step[top+j+1],idle[top+j],sizeof(step[0])));
             int count=0;
-            for (int i=0;i<WALK_W;i++) count+=step[top+6][i]==look.eyes;
+            for (int i=0;i<WALK_W;i++) count+=step[top+1+5][i]==look.eyes;
             assert(count==(f==NORTH||style==6?0:f==SOUTH?2:1));
         }
     }
@@ -118,7 +118,7 @@ static void characters(void) {
         look.hair=235;
         walker_frame(&look,f,0,b);
         assert(!memcmp(a,b,sizeof(a)));
-        assert(a[4][f==WEST?8:5]==look.skin_light);
+        assert(a[2][f==WEST?8:5]==look.skin_light);
         look.beard=13;
         walker_frame(&look,f,0,b);
         assert((memcmp(a,b,sizeof(a))!=0)==(f!=NORTH));

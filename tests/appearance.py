@@ -24,10 +24,10 @@ def check_portrait_presets(page):
         assert button.get_attribute('aria-pressed') == 'true', key
         assert preview.get_attribute('src') == thumbnail, key
         portraits.add(thumbnail)
-        # The photo-based looks must use editable parts, including the new
-        # styles at the ends of the option lists.
+        # Keep Mei's original low ponytail and fine wire frames alongside
+        # Ramya's newer ponytail, silver hoops and zip fleece.
         if key in ('mei', 'ramya'):
-            choices = [('hair','hair',24), ('glasses','glasses',11)] if key == 'mei' else [
+            choices = [('hair','hair',20), ('glasses','glasses',10)] if key == 'mei' else [
                 ('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14)]
             for section, part, value in choices:
                 page.click(f'[data-avatar-section={section}]')

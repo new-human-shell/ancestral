@@ -78,8 +78,8 @@ const namedPresets=[
   pants:0,pantsColor:'#34313f',shoes:1,shoeColor:'#eee0d4',background:'#ecb37f'
  }},
  {id:'mei',label:'Mei',look:{
-  visualAge:32,skin:'#e6a887',faceShape:1,eyes:'#36252a',eyeShape:10,noseShape:1,brows:6,expression:2,
-  hair:24,hairColor:'#20202c',glasses:11,glassesColor:'#513b3e',shirt:0,shirtColor:'#ea8b3c',
+  visualAge:32,skin:'#eab080',faceShape:4,eyes:'#392627',eyeShape:10,noseShape:1,brows:6,expression:0,
+  hair:20,hairColor:'#30242a',glasses:10,glassesColor:'#62443c',shirt:0,shirtColor:'#ea8b3c',
   pants:4,pantsColor:'#5b5147',shoes:1,shoeColor:'#393741',background:'#9cbdab'
  }},
  {id:'luna',label:'Luna',look:{
