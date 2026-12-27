@@ -140,6 +140,7 @@ public final class SignInFixture {
             // Drop the first connection. The bridge must submit just one retry.
             if(++voiceAttempts==1){
                 VoiceRequestTest.main(new String[0]);
+                Log.i(TAG,"voice-interrupted");
                 throw new java.io.IOException("fixture connection lost");
             }
             check(voiceAttempts==2);

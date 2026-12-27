@@ -195,11 +195,11 @@ if 'PlanLoginService' not in services or 'isForeground=true' not in services:
     sys.exit('No foreground service during approval')
 for marker in ['loopback-ok','grant-ok','identity-issued']:until(marker)
 launch()
-for marker in ['renew-ok','initial-session','check-ok','extend-ok','voice-ok','passed-installed']:until(marker)
+for marker in ['renew-ok','initial-session','check-ok','extend-ok','voice-interrupted','voice-ok','passed-installed']:until(marker)
 adb('shell','am','force-stop',app)
 launch()
 until('reopened-session')
 until('passed-restarted')
 if markers().count('settings-open')!=1:sys.exit('Unexpected second sign-in')
-print('Ancestral passed simulated sign-in, refresh, connection test, text model, snippet installation, increment and persistence.')
+print('Ancestral passed simulated sign-in, refresh, connection test, snippet installation, interrupted voice generation, retry and persistence.')
 PY
