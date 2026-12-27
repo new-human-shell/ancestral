@@ -136,6 +136,35 @@ static void characters(void) {
     assert(memcmp(ground,before,sizeof(ground)));
 }
 
+static void preset_features(void) {
+    Frame basic,styled;
+    WalkerStyle look={.pet=-1,.skin=222,.eyes=234,.hair=58,.hair_light=101,.hair_shadow=52,
+                      .hair_glint=180,.hat=236,.trim=244,.age_stage=3};
+    for (Facing f=SOUTH;f<=EAST;f++) {
+        look.hat_style=0;
+        look.hairstyle=1;
+        walker_frame(&look,f,0,basic);
+        look.hairstyle=26;
+        walker_frame(&look,f,0,styled);
+        assert(memcmp(basic,styled,sizeof(basic)));
+        look.beard=14;
+        walker_frame(&look,f,0,basic);
+        assert((memcmp(basic,styled,sizeof(basic))!=0)==(f!=NORTH));
+        if (f==SOUTH) {
+            assert(basic[7][5]!=look.hair && basic[7][7]==look.hair && basic[7][9]!=look.hair);
+        }
+        look.beard=0;
+        look.hairstyle=2;
+        look.hat_style=2;
+        walker_frame(&look,f,0,basic);
+        look.hat_style=17;
+        walker_frame(&look,f,0,styled);
+        // The stitching is visible from the front and sides, with a projecting bill in profile.
+        assert((memcmp(basic,styled,sizeof(basic))!=0)==(f!=NORTH));
+        if (f==EAST || f==WEST) assert(styled[2][f==EAST?12:1]==look.hat);
+    }
+}
+
 static void pets(void) {
     uint16_t front[9][24*32],right[24*32],left[24*32],back[24*32];
     Json *member=cJSON_Parse("{\"id\":\"one\",\"name\":\"Clover\",\"pet\":{\"tag\":\"garden\"}}");
@@ -164,6 +193,7 @@ int main(void) {
     movement();
     faces();
     characters();
+    preset_features();
     pets();
     puts("Footprints, occupied tiles, indoor routes, depth ordering, directional walk cycles and 9 pets passed.");
     return 0;

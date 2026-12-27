@@ -59,6 +59,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         const p = state.members.find(m=>m.name==='Rowan');
         return AvatarMaker.namedPresets.map(({id,label})=>[label, AvatarMaker.namedPreset(id,p.sex,ageStage(p))]);
     }""")
+    looks = dict(presets)
+    assert looks["Gage"]["hair"] == 26 and looks["Gage"]["facial"] == 14
+    assert looks["Campbell"]["hat"] == 17 and not looks["Campbell"]["facial"]
+    for label in ("Gage", "Campbell"):
+        assert not looks[label]["ageLook"] and "visualAge" not in looks[label]
     with closing(Session(env, "xterm-256color")) as app:
         app.expect("Farm lane")
         app.press("m", "The homestead")
@@ -75,7 +80,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
             app.press("j\r" if i else "\x1b[<0;8;6M", "Presets…")
             run_cli(env, "--export", output)
             member["appearance"] = look
-            assert json.loads(output.read_text()) == migrated, label
+            exported = json.loads(output.read_text())
+            assert exported == migrated, label
+            assert page.evaluate("data => normalize(data).members[0].appearance", exported) == look, label
         # The chosen expression can still be edited like any other feature.
         app.press("j" * 6 + "\r", "Enter  Choose")
         app.press("k\r" if look["expression"] else "j\r", "Presets…")

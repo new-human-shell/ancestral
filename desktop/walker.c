@@ -19,7 +19,7 @@ static void cap(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
     int kind=a->hat_style;
     if (!kind) return;
     bool wide=kind==1 || kind==5 || kind==9 || kind==16;
-    bool visor=kind==2 || kind==12 || kind==13;
+    bool visor=kind==2 || kind==12 || kind==13 || kind==17;
     if (kind==8 || kind==14) {
         for (int i=0;i<(kind==14?1:3);i++) {
             bar(f,3+i*3,y+1,3,2,65);
@@ -38,6 +38,7 @@ static void cap(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
     bar(f,wide?2:4,y+2,wide?10:7,1,a->trim);
     if (side && visor) bar(f,10,y+2,3,1,a->hat);
     if (back && visor) bar(f,6,y+2,3,1,a->sleeve);
+    if (kind==17 && !back) dot(f,side?9:7,y+1,44);
 }
 
 /* Give each lens a glint and a dark upper rim. Pupil columns remain
@@ -99,7 +100,17 @@ static void hair(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
         dot(f,l,y+3,dark);
         dot(f,right,y+3,dark);
     }
-    if (h==19 || h==24 || h==25 || h==20) {
+    if (h==26) {
+        // A raised wave over an open forehead, curling back behind the ear.
+        if (!child) bar(f,4,y,3,1,dark);
+        bar(f,5,y+1,4,1,light);
+        dot(f,6,y+1,a->hair_glint);
+        dot(f,4,y+2,light);
+        if (!back) bar(f,side?8:6,y+2,3,1,a->skin_shadow);
+        bar(f,l,y+3,1,2,base);
+        dot(f,l-1,y+4,dark);
+        if (side || back) bar(f,l,y+6,2,1,dark);
+    } else if (h==19 || h==24 || h==25 || h==20) {
         bar(f,5,y+1,2,1,light);
         dot(f,4,y+2,light);
         dot(f,8,y+1,light);
@@ -191,7 +202,10 @@ static void head(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
             dot(f,side?7:5,y+6,a->cheek);
             if (!side) dot(f,9,y+6,a->cheek);
         }
-        if (a->beard) {
+        if (a->beard==14) {
+            bar(f,5+dx,y+6,side?4:5,1,a->hair_light);
+            bar(f,6+dx,y+7,3,1,a->hair);
+        } else if (a->beard) {
             if (a->beard!=2 && a->beard!=5) bar(f,5+dx,y+7,5,1,a->hair);
             if (a->beard==2 || a->beard==4) bar(f,side?8:6,y+6,3,1,a->hair);
             if (a->beard!=2) {

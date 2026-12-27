@@ -32,7 +32,8 @@ window.FarmSprites = (() => {
       O:top[0],D:top[1],S:top[2],M:top[3],L:top[4],H:top[5],
       A:leg[0],B:leg[1],C:leg[2],P:leg[3],Q:leg[4],R:leg[5],
       X:shoe[0],Y:shoe[1],T:shoe[2],V:shoe[3],W:shoe[4],
-      I:hat[0],J:hat[1],K:hat[2],F:hat[3],G:hat[4],U:hat[5]
+      I:hat[0],J:hat[1],K:hat[2],F:hat[3],G:hat[4],U:hat[5],
+      t:'#248ec2',c:'#66d9e2'
     };
   }
 
@@ -149,6 +150,21 @@ window.FarmSprites = (() => {
       if(h===23)draw(3,3,side?['d','s','d','d','s']:['d........d','s........s','d........d']);
       return;
     }
+    if(h===26){
+      const wave=['..00000..00..','.03455400340.','0344333443320','0433222322210'];
+      if(rear){
+        draw(2,0,crown);draw(2,0,wave);
+        draw(2,8,['021121111210','.0211122110.','001211112100','.0011111100.','...000000...']);
+      }else if(side){
+        draw(2,0,['....00000.00.','..00344330340','.034554433320','034433222110.',
+          '04332221d..s.','0322211......','032211.......','02111........',
+          '0211qsf......','.012qfs......','00111d.......','.00110.......']);
+      }else{
+        draw(2,0,wave);draw(1,4,['.0321dsssd120.','0321......s120',
+          '021........110','01..........10','.0..........0.']);
+      }
+      return;
+    }
     if(rear) {
       draw(2,0,crown);
       if(h===16||h===18)draw(2,4,['.n........n','na........an','an........na','n..........n']);
@@ -182,7 +198,7 @@ window.FarmSprites = (() => {
     // corners and a bridge so dark glasses never obscure both pupils.
     const glasses=a.glasses, rounded=[1,10,11].includes(glasses);
     if(a.facial){
-      const beard=a.facial, full=[4,7,8,9,12,13].includes(beard);
+      const beard=a.facial, full=[4,7,8,9,12,13,14].includes(beard);
       if(full){
         draw(side?7:3,9,side?['2....s1','12..s21','0123220','.00100.']:
           ['2........2','12.sdds.21','.12333321.','..001100..']);
@@ -190,6 +206,7 @@ window.FarmSprites = (() => {
         if([4,9,12].includes(beard))draw(side?8:5,12,['123321','.0110.']);
       }else if(beard===5)draw(side?5:3,8,side?['1','1']:['1........1','1........1']);
       else if(beard===1||beard===6)draw(side?9:5,11,beard===1?'dsdsd':'23232');
+      if(beard===14)draw(side?11:6,10,side?'3w2':'3ww3');
       if([2,3,4,8,9,11,12,13].includes(beard))draw(side?12:6,10,side?'21':'2112');
       if([3,10,11].includes(beard))draw(side?10:6,11,['2332','.11.']);
     }
@@ -242,10 +259,11 @@ window.FarmSprites = (() => {
       draw(wide?-1:1,4,wide?['.IIGGGGGGFFFFKKII.','IJKKKKKKKKKKKKKJJI','.IIIIIIIIIIIIIIII.']:
         ['IGGGFFFFKKKKJI','IIIIIIIIIIIIII']);
       if(h===9)draw(-1,3,['II..............II','IGI............IKI']);
-    }else if(h===2||h===12||h===13){
+    }else if(h===2||h===12||h===13||h===17){
       if(h===12)draw(2,3,'IGGFFFFFFKKI');
       if(!rear)draw(side?9:2,4,side?['GGFFFFKKI','IIIIIIIII']:['IGGGFFFFKKKI','.IIIIIIIIII.']);
       else draw(5,3,['IKKKKI','II..II']);
+      if(h===17&&!rear)draw(side?11:7,1,['.cc','tt.','t..']);
     }else if(h===3||h===15){
       draw(2,3,['IGFGFGFGFGKI','IKKKKKKKKKJI','IIIIIIIIIIII']);
       if(h===15)draw(6,-2,['.II.','IGFI','IKKI']);

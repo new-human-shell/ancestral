@@ -30,11 +30,11 @@ const styles={
  eyeShape:['Natural','Round','Almond','Narrow','Hooded','Upturned','Downturned','Deep-set','Bright','Wide almond','Smiling'],
  noseShape:['Natural','Small','Straight','Broad','Rounded'],
  brows:['Natural','Straight','Arched','Full','Soft','Angled','Tapered','Full arch'],
- hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved','Loose part','Sleek ponytail'],
+ hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved','Loose part','Sleek ponytail','Swept back'],
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle','Two-tone','Readers','Fine wire','Round wire'],
- facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper'],
+ facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard'],
  detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark','Silver hoops'],
- hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet'],
+ hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap'],
  shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries','Zip fleece'],
  pants:['Jeans','Chinos','Shorts','Skirt','Work trousers','Wide-leg','Dress trousers','Long skirt'],
  shoes:['Boots','Sneakers','Loafers','Sandals','Hiking boots','Bare feet'],
@@ -91,6 +91,16 @@ const namedPresets=[
   visualAge:40,skin:'#e5aa8c',faceShape:2,eyes:'#495251',eyeShape:7,noseShape:2,brows:5,expression:3,
   hair:23,hairColor:'#684942',facial:13,glasses:9,glassesColor:'#211e26',shirt:0,shirtColor:'#272731',
   pants:0,pantsColor:'#3a455b',shoes:0,shoeColor:'#41343a',background:'#93b9c3'
+ }},
+ {id:'gage',label:'Gage',look:{
+  skin:'#e7a781',faceShape:2,eyes:'#777742',eyeShape:8,noseShape:2,brows:2,expression:1,
+  hair:26,hairColor:'#573b30',facial:14,shirt:0,shirtColor:'#f6eedc',
+  pants:0,pantsColor:'#39384a',shoes:1,shoeColor:'#896043',background:'#98c6ad'
+ }},
+ {id:'campbell',label:'Campbell',look:{
+  skin:'#efb39e',faceShape:3,eyes:'#68553d',eyeShape:9,noseShape:4,brows:6,expression:3,
+  hair:2,hairColor:'#614339',hat:17,hatColor:'#272532',shirt:3,shirtColor:'#898988',
+  pants:2,pantsColor:'#802f44',shoes:1,shoeColor:'#f3ebdf',background:'#ecbe78'
  }}
 ];
 function namedPreset(id,sex='Female',stage=3){
@@ -179,6 +189,7 @@ const tuckBack=P(12,13,14,9,20,5,29,6,36,12,38,18,37,26,39,33,41,37,40,41,37,39,
 const tuckFront=P(11,22,10,16,11,12,14,8,18,6,23,5,27,4,33,6,37,11,38,18,36,23,33,20,31,16,26,13,21,10,18,13,16,17,15,25,14,34,12,39,9,38,11,30);
 const pigtail=P(13,14,9,13,6,15,4,20,4,24,3,29,4,35,3,39,6,37,9,31,8,24,7,22,9,17,13,18);
 const backHair={
+ 26:[P(12,15,17,9,33,9,37,18,37,25,39,28,37,28,36,31,30,32,18,31,13,28,10,26,12,25)],
  24:[P(13,12,18,8,31,7,37,15,39,22,36,28,37,32,31,35,23,36,12,33,10,28,9,20)],
  25:[P(16,17,24,21,22,30,16,35,12,38,7,42,8,37,7,38,8,31,11,23),P(14,16,34,16,37,21,36,27,33,32,25,29,14,32,11,27,11,19)],
  20:[P(17,19,11,18,7,22,8,29,6,36,7,43,11,40,15,32,17,24)],
@@ -196,6 +207,8 @@ const backHair={
  14:[P(12,12,9,9,5,12,4,20,7,27,8,32,12,35,16,29,13,22),P(35,11,40,9,44,13,44,22,41,28,40,34,35,35,32,27,35,22)]
 };
 const foreHair={
+ 26:[P(13,24,9,22,11,19,10,16,13,10,12,6,16,7,19,4,25,4,29,6,33,4,36,6,35,8,
+       38,13,38,18,40,20,37,20,38,22,34,24,33,17,31,13,27,11,20,12,17,14,15,18,14,24)],
  24:[P(11,26,8,19,9,13,13,7,19,4,24,4,27,5,31,5,36,8,39,14,39,20,36,25,35,20,32,15,27,10,24,11,20,14,16,16,14,23,13,20),
      P(12,16,15,16,14,21,15,28,13,25),P(34,15,37,19,36,24,33,28,35,23)],
  25:[P(12,22,11,16,12,11,15,7,21,4,27,4,33,7,36,11,37,17,36,23,33,17,31,13,26,10,22,10,18,12,15,16,14,22)],
@@ -456,6 +469,15 @@ function renderSprite(a,years,rear=false){
    rect(22,29,4,1,lip);rect(22,30,4,1,s.m);
    if(k===8){rect(20,33,7,1,trim.d)}if(k===12){rect(21,35,6,1,trim.l)}
   }
+  if(a.facial===14){
+   // A close cut follows the jaw and leaves the mouth free for any expression.
+   const edge=mix(s.m,h.m,.55),shade=mix(s.m,h.m,.78);
+   flat(P(14,24,17,27,20,30,23,32,26,32,30,30,33,26,34,24,
+          34,29,31,33,27,36,22,36,18,33,15,29),shade);
+   flat(P(15,28,21,33,26,34,32,30,30,33,27,36,22,36,18,33),h.d);
+   rect(21,27,3,1,edge);rect(25,27,3,1,edge);rect(23,31,3,1,shade);
+   for(const [x,y] of [[16,26],[17,28],[19,29],[20,31],[22,33],[28,32],[30,30],[32,27]])pix(x,y,edge);
+  }
   if(a.facial===13){
    const shadow=mix(h.m,s.m,.36),silver=mix(h.m,'#ece4dc',.65);
    // Follow the jaw and leave the selected expression visible through the beard.
@@ -510,6 +532,13 @@ function renderSprite(a,years,rear=false){
    flat(P(13,17,19,13,28,10,25,12,18,14),h.d);
    rect(29,8,3,1,h.l);rect(32,10,2,1,h.l);rect(34,12,1,5,h.l);
    rect(13,19,1,3,h.l);rect(14,22,1,4,h.d);rect(34,20,1,4,h.d);
+  }
+  if(a.hair===26){
+   flat(P(13,13,17,8,21,6,26,7,28,9,24,8,19,9,16,12),h.l);
+   flat(P(14,16,18,11,23,10,18,13,15,19,13,21),h.d);
+   flat(P(28,9,32,6,35,6,32,8,36,12,32,10),strand);
+   rect(19,7,4,1,h.h);rect(16,9,2,1,h.l);rect(12,16,1,4,strand);
+   pix(28,8,h.o);rect(29,9,1,2,h.o);rect(35,14,1,4,strand);
   }
   if(a.hair===21){
    flat(P(13,13,18,8,26,6,23,9,19,10,14,15),h.l);
@@ -653,6 +682,20 @@ function renderSprite(a,years,rear=false){
  const band=mix(a.hatColor,'#6f4136',.63),hatStyle=a.hat;
  if(hatStyle===1){shape(P(15,9,16,5,20,3,28,3,32,5,34,9,34,13,14,13),hat,ht);rect(15,10,19,2,band);shape(P(9,12,38,12,43,14,42,17,35,18,13,18,5,16,6,14),hat,ht);rect(10,13,28,1,hat.l);rect(19,6,9,1,hat.l)}
  if(hatStyle===2){shape(P(12,11,14,6,19,3,28,3,34,6,37,10,37,15,12,15),hat,ht);shape(P(27,13,40,13,43,16,40,18,25,17),hat,ht);rect(24,5,1,7,hat.l);rect(18,9,5,3,hat.h)}
+ if(hatStyle===17){
+  const seam=mix(hat.m,'#99a3c0',.27),rim=mix(hat.m,'#121327',.68);
+  shape(P(11,16,12,11,15,6,21,3,28,3,34,6,37,11,37,17,11,17),hat,
+        (x,y,p)=>x>=33?rim:x<17||y<6?seam:p.m);
+  rect(22,3,4,1,rim);rect(16,9,1,5,seam);rect(31,7,1,6,seam);
+  if(rear){
+   rect(20,12,8,4,rim);rect(21,13,6,2,h.d);rect(19,15,10,1,seam);
+  }else{
+   flat(P(11,16,16,14,32,13,39,15,40,17,35,16,18,17,12,19),rim);
+   rect(17,14,12,1,seam);rect(29,13,5,1,seam);
+   rect(24,7,4,1,'#44c5e1');rect(23,8,2,1,'#2293ba');pix(26,8,'#76dce3');
+   rect(22,9,2,2,'#1675a7');pix(22,11,'#50c5d7');
+  }
+ }
  if(hatStyle===3){shape(P(12,13,12,9,15,5,20,2,28,2,33,5,36,9,36,17,12,17),hat,ht);rect(13,13,22,3,hat.d);for(let x=15;x<34;x+=4)rect(x,14,1,2,hat.l);rect(20,4,7,1,hat.l)}
  if(hatStyle===4){shape(P(9,10,12,6,20,3,30,3,37,6,40,10,37,13,32,15,14,15,10,13),hat,ht);rect(14,13,20,1,hat.d);rect(24,2,2,2,hat.d)}
  if(hatStyle===5){shape(P(14,3,18,1,29,1,34,5,35,11,13,11),hat,ht);shape(P(5,11,42,11,46,15,44,18,4,18,2,15),hat,ht);rect(14,9,20,2,band);rect(7,13,34,1,hat.l);pix(30,9,'#e8c37e')}

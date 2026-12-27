@@ -10,12 +10,19 @@ def check_portrait_presets(page):
     page.click('.appearance-disclosure summary')
     page.click('[data-avatar-section=presets]')
     expected = [('mark','Mark'), ('susie-older','Susie'), ('ramya','Ramya'),
-                ('mei','Mei'), ('luna','Luna'), ('jason','Jason')]
+                ('mei','Mei'), ('luna','Luna'), ('jason','Jason'),
+                ('gage','Gage'), ('campbell','Campbell')]
     assert page.locator('[data-named-preset]').count() == len(expected)
     assert page.locator('.sprite-option small').all_text_contents()[:len(expected)] == [name for _, name in expected]
     assert page.locator('[data-avatar-preset]').count() == 16
     preview = page.locator('.portrait-preview img')
     portraits = set()
+    editable = {
+        'mei': [('hair','hair',20), ('glasses','glasses',10)],
+        'ramya': [('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14)],
+        'gage': [('hair','hair',26), ('face','facial',14), ('features','expression',1)],
+        'campbell': [('hair','hair',2), ('face','facial',0), ('hats','hat',17), ('shirts','shirt',3), ('pants','pants',2)],
+    }
     for key, label in expected:
         button = page.locator(f'[data-named-preset="{key}"]')
         assert button.get_attribute('aria-label') == label
@@ -24,18 +31,15 @@ def check_portrait_presets(page):
         assert button.get_attribute('aria-pressed') == 'true', key
         assert preview.get_attribute('src') == thumbnail, key
         portraits.add(thumbnail)
-        # Keep Mei's original low ponytail and fine wire frames alongside
-        # Ramya's newer ponytail, silver hoops and zip fleece.
-        if key in ('mei', 'ramya'):
-            choices = [('hair','hair',20), ('glasses','glasses',10)] if key == 'mei' else [
-                ('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14)]
-            for section, part, value in choices:
+        if key in editable:
+            for section, part, value in editable[key]:
                 page.click(f'[data-avatar-section={section}]')
                 selected = page.locator(f'[data-style-key={part}][aria-pressed=true]')
                 assert selected.get_attribute('data-style-value') == str(value), (key,part)
             page.click('[data-avatar-section=presets]')
     assert len(portraits) == len(expected)
     # Presets supply appearance choices while the profile keeps its own sex.
+    page.click('[data-named-preset=jason]')
     assert preview.get_attribute('src') == page.evaluate("AvatarMaker.image(AvatarMaker.namedPreset('jason','Female'))")
     assert page.is_checked('[name=sex][value=Female]')
     # At the same foot anchor a child's head sits lower than an adult's.
@@ -78,6 +82,32 @@ def check_portrait_presets(page):
     assert page.get_attribute('.appearance-disclosure summary img','src') == saved
     page.click('#editor [data-act=close-modal]')
 
+    # Apply each new look to an existing profile. Removing a feature must
+    # change the preview, and reselecting the preset must restore it.
+    for key, section, part in [('gage','face','facial'), ('campbell','hats','hat')]:
+        expected_family = page.evaluate('state.members')
+        cousin = next(m for m in expected_family if m['name'] == 'Cousin')
+        cousin['appearance'] = page.evaluate("""([key,p])=>
+            AvatarMaker.namedPreset(key,p.sex,ageStage(p))""", [key,cousin])
+        assert 'visualAge' not in cousin['appearance'] and cousin['appearance']['ageLook'] == 0
+        page.click('[data-act=edit-person]')
+        page.click('.appearance-disclosure summary')
+        preset = page.locator(f'[data-named-preset="{key}"]')
+        preset.click()
+        portrait = preview.get_attribute('src')
+        page.click(f'[data-avatar-section={section}]')
+        page.click(f'[data-style-key={part}][data-style-value="0"]')
+        assert preview.get_attribute('src') != portrait, key
+        page.click('[data-avatar-section=presets]')
+        preset.click()
+        assert preview.get_attribute('src') == portrait, key
+        page.click('#editor button[type=submit]')
+        page.reload()
+        page.click('#farm-settings')
+        page.click('nav [data-tab=family]')
+        assert page.evaluate('state.members') == expected_family, f'{key} must change only the selected appearance'
+        page.locator('[data-act=open-person]').filter(has_text='Cousin').click()
+
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)
@@ -85,6 +115,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url)
     page.click('#farm-settings')
+    assert page.evaluate('state.members') == [], 'Presets must not create family members'
     # All feature options render distinct sprites with an otherwise identical face.
     counts=page.evaluate("""() => {const a={...AvatarMaker.preset(0,'Female',3),hair:0,hat:0,glasses:0};return Object.fromEntries(['faceShape','eyeShape','noseShape','brows','expression','facial','hat','glasses','hair'].map(k=>[k,[new Set(AvatarMaker.styles[k].map((_,i)=>AvatarMaker.image({...a,[k]:i}))).size,AvatarMaker.styles[k].length]]))}""")
     for k,(actual,total) in counts.items():
