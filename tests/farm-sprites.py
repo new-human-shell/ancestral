@@ -106,6 +106,20 @@ def run():
           });
           check(Math.max(...widths)>=10&&Math.max(...widths)<=14,'head width '+widths);
 
+          // Compare one feature at a time against Campbell's previous look.
+          const campbell=AvatarMaker.namedPreset('campbell');
+          const current=FarmSprites.create(campbell);
+          const square=FarmSprites.create({...campbell,faceShape:3});
+          const rounded=FarmSprites.create({...campbell,noseShape:4});
+          const sweater=FarmSprites.create({...campbell,shirt:3});
+          const area=frame=>frame.filter(Boolean).length;
+          for(const face of ['down','right','left','up']){
+            const now=pixels(current.frame(face,0));
+            check(area(now)<area(pixels(sweater.frame(face,0))),'fitted sweater '+face);
+            if(face!=='up')check(area(now)<area(pixels(square.frame(face,0))),'slender jaw '+face);
+            check(same(now,pixels(rounded.frame(face,0)))===(face==='up'),'defined nose '+face);
+          }
+
           // Locate the irises by changing only the eye color. Sampling a larger
           // portrait used to erase pixels from just one eye at some ages.
           const named=AvatarMaker.namedPresets.map(({id})=>AvatarMaker.namedPreset(id));

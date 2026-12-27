@@ -26,16 +26,16 @@ const fabric=[
 const backgrounds=[['Orchard','#a9c790'],['Peach','#ebbe88'],['Pond','#abcecd'],['Parchment','#d8bea5'],['Wheat','#ded399'],['Lavender','#c0b3d2'],['Meadow','#bcce9a'],['Clay','#d4b895']];
 const styles={
  ageLook:['Automatic','Baby','Child','Teen','Adult','Older adult'],
- faceShape:['Natural','Round','Oval','Square','Heart-shaped'],
+ faceShape:['Natural','Round','Oval','Square','Heart-shaped','Slender'],
  eyeShape:['Natural','Round','Almond','Narrow','Hooded','Upturned','Downturned','Deep-set','Bright','Wide almond','Smiling'],
- noseShape:['Natural','Small','Straight','Broad','Rounded'],
+ noseShape:['Natural','Small','Straight','Broad','Rounded','Defined'],
  brows:['Natural','Straight','Arched','Full','Soft','Angled','Tapered','Full arch'],
  hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved','Loose part','Sleek ponytail','Swept back'],
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle','Two-tone','Readers','Fine wire','Round wire'],
  facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard'],
  detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark','Silver hoops'],
  hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap'],
- shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries','Zip fleece'],
+ shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries','Zip fleece','Fitted sweater'],
  pants:['Jeans','Chinos','Shorts','Skirt','Work trousers','Wide-leg','Dress trousers','Long skirt'],
  shoes:['Boots','Sneakers','Loafers','Sandals','Hiking boots','Bare feet'],
  expression:['Smile','Grin','Soft smile','Half smile']
@@ -98,8 +98,8 @@ const namedPresets=[
   pants:0,pantsColor:'#39384a',shoes:1,shoeColor:'#896043',background:'#98c6ad'
  }},
  {id:'campbell',label:'Campbell',look:{
-  skin:'#efb39e',faceShape:3,eyes:'#68553d',eyeShape:9,noseShape:4,brows:6,expression:3,
-  hair:2,hairColor:'#614339',hat:17,hatColor:'#272532',shirt:3,shirtColor:'#898988',
+  skin:'#efb39e',faceShape:5,eyes:'#68553d',eyeShape:9,noseShape:5,brows:6,expression:3,
+  hair:2,hairColor:'#614339',hat:17,hatColor:'#272532',shirt:15,shirtColor:'#898988',
   pants:2,pantsColor:'#802f44',shoes:1,shoeColor:'#f3ebdf',background:'#ecbe78'
  }}
 ];
@@ -267,12 +267,14 @@ function renderSprite(a,years,rear=false){
   }
  }
  // Arms with rolled hems and hands; torso contour and collars.
- const armL=P(13,34,9,37,8,46,10,50,15,49,16,40),armR=P(35,34,39,37,40,46,38,50,33,49,32,40);
+ const armL=a.shirt===15?P(15,34,11,37,10,46,11,50,15,49,16,40):P(13,34,9,37,8,46,10,50,15,49,16,40);
+ const armR=a.shirt===15?P(33,34,37,37,38,46,37,50,33,49,32,40):P(35,34,39,37,40,46,38,50,33,49,32,40);
  shape(armL,s,(x,y,p)=>x<12?p.l:y>=46?p.d:p.m);shape(armR,s,(x,y,p)=>x>36?p.d:p.m);
- const long=[3,5,7,10,11,14].includes(a.shirt);
- const sleeveL=P(13,33,10,35,8,39,9,long?46:41,15,long?46:42,17,36),sleeveR=P(35,33,38,35,40,39,39,long?46:41,33,long?46:42,31,36);
+ const fitted=a.shirt===15,long=fitted||[3,5,7,10,11,14].includes(a.shirt);
+ const sleeveL=fitted?P(15,33,12,35,10,39,10,46,15,46,17,36):P(13,33,10,35,8,39,9,long?46:41,15,long?46:42,17,36);
+ const sleeveR=fitted?P(33,33,36,35,38,39,38,46,33,46,31,36):P(35,33,38,35,40,39,39,long?46:41,33,long?46:42,31,36);
  if(a.shirt!==12){shape(sleeveL,shirt,(x,y,p)=>x<12?p.d:y===36?p.l:p.m);shape(sleeveR,shirt,(x,y,p)=>x>36?p.d:y===36?p.l:p.m)}
- const torso=P(17,32,31,32,35,36,34,48,32,51,16,51,14,48,13,36);
+ const torso=fitted?P(18,32,30,32,34,36,32,46,33,50,15,50,16,46,14,36):P(17,32,31,32,35,36,34,48,32,51,16,51,14,48,13,36);
  shape(torso,shirt,(x,y,p)=>x<17||x>31||y>=48?p.d:(x<=20&&y<=40?p.l:p.m));
  shape(P(20,29,28,29,29,34,26,37,22,37,19,34),s,(x,y,p)=>y>32?p.d:p.m);
  rect(17,47,14,1,shirt.d);
@@ -281,6 +283,11 @@ function renderSprite(a,years,rear=false){
  } else if(a.shirt===4){const den=pal(a.pantsColor);rect(17,35,3,14,den.o);rect(18,35,1,13,den.l);rect(28,35,3,14,den.o);rect(29,35,1,13,den.l);shape(P(19,40,29,40,31,50,17,50),den,(x,y,p)=>x<21?p.l:y>46?p.d:p.m);rect(21,43,6,5,den.d);rect(22,43,4,1,den.l);pix(18,40,'#f1c86e');pix(29,40,'#f1c86e')}
  else if(a.shirt===5||a.shirt===9){rect(21,37,6,13,'#e3d2ac');flat(P(15,34,20,35,23,40,19,47,15,45),shirt.d);flat(P(28,35,33,34,33,45,29,47,25,40),shirt.d);rect(23,41,1,8,shirt.o);for(let y=41;y<49;y+=4)pix(24,y,shirt.h)}
  else if(a.shirt===7){flat(P(18,34,24,38,30,34,29,40,24,42,19,40),shirt.d);rect(21,39,1,6,shirt.h);rect(27,39,1,6,shirt.h);rect(19,45,10,3,shirt.d);rect(20,45,8,1,shirt.l)}
+ else if(fitted){
+  flat(P(17,33,19,33,24,37,29,33,31,33,26,39,22,39),shirt.o);
+  rect(21,37,3,1,shirt.l);rect(25,37,2,1,shirt.d);
+  rect(17,39,1,5,shirt.l);rect(30,39,1,7,shirt.d);
+ }
  else if(a.shirt===3){for(let x=17;x<=31;x+=3)rect(x,39,1,8,shirt.d);rect(18,36,12,1,shirt.l);rect(17,48,14,2,shirt.d)}
  else if(a.shirt===8){for(let y=38;y<48;y+=4)rect(16,y,16,2,shirt.l)}
  else if(a.shirt===10){rect(16,47,16,3,shirt.l);rect(18,39,12,1,shirt.h);pix(23,36,shirt.h)}
@@ -311,7 +318,7 @@ function renderSprite(a,years,rear=false){
  if(a.shirt===2){for(let y=39;y<49;y+=4)rect(16,y,16,1,shirt.d);for(let x=17;x<32;x+=5)rect(x,38,1,11,shirt.l)}
  // The near shoulder, cuff and hem have a few larger connected folds.
  flat(P(14,34,18,33,20,35,16,36,12,38),shirt.l);
- if(a.shirt!==12){rect(10,long?44:40,4,1,shirt.h);rect(34,long?44:40,4,1,shirt.d)}
+ if(a.shirt!==12){rect(fitted?11:10,long?44:40,4,1,shirt.h);rect(fitted?33:34,long?44:40,4,1,shirt.d)}
  flat(P(29,45,33,43,33,45,28,47),shirt.d);
  if(a.shirt!==4){rect(16,48,5,1,shirt.l);rect(29,49,4,1,shirt.o)}
  const bodyLayer=canvas(W,H);bodyLayer.getContext('2d').drawImage(c,0,0);r.d.clearRect(0,0,W,H);
@@ -346,10 +353,12 @@ function renderSprite(a,years,rear=false){
  P(16,12,22,10,28,10,33,13,35,19,35,26,32,31,28,34,20,34,16,31,13,26,13,19,14,15),
  P(17,11,23,9,29,10,33,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,15),
  P(16,11,22,9,29,9,34,13,35,19,35,28,32,33,28,34,20,34,16,32,13,28,13,19,14,15),
- P(15,12,21,9,29,9,34,12,36,19,34,26,30,31,26,34,23,35,19,32,14,27,12,19,13,15)];
+ P(15,12,21,9,29,9,34,12,36,19,34,26,30,31,26,34,23,35,19,32,14,27,12,19,13,15),
+ P(16,12,22,9,29,10,33,15,34,20,34,25,32,29,29,33,27,35,22,35,18,32,15,27,14,21,15,15)];
  const softSkin={...s,o:mix(s.m,'#51403b',.40),d:mix(s.m,s.o,.18+maturity*.42),l:mix(s.m,s.h,.7-maturity*.45)};
- shape(P(13,21,15,21,16,26,13,28,11,26,11,23),softSkin,(x,y,p)=>x===12?p.l:p.m);
- shape(P(33,21,35,21,37,23,37,26,35,28,33,26),softSkin,(x,y,p)=>x>=36?p.d:p.m);
+ const inset=faceKind===5?1:0;
+ shape(P(13+inset,21,15+inset,21,16+inset,26,13+inset,28,11+inset,26,11+inset,23),softSkin,(x,y,p)=>x===12+inset?p.l:p.m);
+ shape(P(33-inset,21,35-inset,21,37-inset,23,37-inset,26,35-inset,28,33-inset,26),softSkin,(x,y,p)=>x>=36-inset?p.d:p.m);
  shape(faces[faceKind],softSkin,(x,y,p)=>{
   const farPlane=30+(y<18?0:y<24?2:y<28?1:-1);
   if(x>=farPlane||y>=32)return p.d;
@@ -357,7 +366,7 @@ function renderSprite(a,years,rear=false){
   return p.m;
  });
  // Ear bowl, chin and reflected cheek light break up the large flat areas.
- pix(12,24,softSkin.d);pix(13,23,softSkin.l);rect(21,32,5,1,softSkin.l);
+ pix(12+inset,24,softSkin.d);pix(13+inset,23,softSkin.l);rect(21,32,5,1,softSkin.l);
  // A few warm color clusters instead of harsh tiny details.
  const blush=mix(s.m,'#e58a7e',.49-maturity*.40);
  const glow=mix(s.m,'#ffe9c8',.28*(1-maturity));
@@ -417,7 +426,14 @@ function renderSprite(a,years,rear=false){
  }
  if(female&&!young&&a.eyeShape<7){pix(16,21,lid);pix(32,21,lid)}
  const ns=softSkin.d;
- if(a.noseShape===2){rect(24,23,1,3,s.l);rect(23,26,3,1,ns)}
+ if(a.noseShape===5){
+  // Light along the bridge, a turned tip and a short cast shadow.
+  rect(24,21,1,4,softSkin.l);rect(25,22,1,3,ns);
+  rect(23,24,2,2,s.l);pix(23,25,s.h);pix(26,25,ns);
+  rect(22,26,4,1,ns);pix(22,26,softSkin.o);pix(25,26,softSkin.o);
+  rect(23,27,2,1,ns);
+ }
+ else if(a.noseShape===2){rect(24,23,1,3,s.l);rect(23,26,3,1,ns)}
  else if(a.noseShape===3){rect(23,25,3,1,s.l);rect(22,26,5,1,ns);pix(24,26,s.m)}
  else if(a.noseShape===4){rect(23,24,2,2,s.l);pix(22,26,ns);pix(25,26,ns);rect(23,27,2,1,ns)}
  else if(a.noseShape===1){pix(24,25,ns)}

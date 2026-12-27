@@ -20,9 +20,12 @@ def check_portrait_presets(page):
     editable = {
         'mei': [('hair','hair',20), ('glasses','glasses',10)],
         'ramya': [('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14)],
-        'gage': [('hair','hair',26), ('face','facial',14), ('features','expression',1)],
-        'campbell': [('hair','hair',2), ('face','facial',0), ('hats','hat',17), ('shirts','shirt',3), ('pants','pants',2)],
+        'gage': [('hair','hair',26), ('face','facial',14), ('features','expression',1),
+                 ('features','faceShape',2), ('features','noseShape',2)],
+        'campbell': [('hair','hair',2), ('face','facial',0), ('hats','hat',17), ('pants','pants',2),
+                     ('features','faceShape',5), ('features','noseShape',5), ('shirts','shirt',15)],
     }
+    previous_campbell = {'faceShape':3, 'noseShape':4, 'shirt':3}
     for key, label in expected:
         button = page.locator(f'[data-named-preset="{key}"]')
         assert button.get_attribute('aria-label') == label
@@ -36,6 +39,14 @@ def check_portrait_presets(page):
                 page.click(f'[data-avatar-section={section}]')
                 selected = page.locator(f'[data-style-key={part}][aria-pressed=true]')
                 assert selected.get_attribute('data-style-value') == str(value), (key,part)
+                if key == 'campbell' and part in previous_campbell:
+                    # Restore one old feature at a time. Each change must be visible on its own.
+                    view = page.locator('.full-preview img') if part == 'shirt' else preview
+                    current = view.get_attribute('src')
+                    page.click(f'[data-style-key={part}][data-style-value="{previous_campbell[part]}"]')
+                    assert view.get_attribute('src') != current, part
+                    page.click(f'[data-style-key={part}][data-style-value="{value}"]')
+                    assert view.get_attribute('src') == current, part
             page.click('[data-avatar-section=presets]')
     assert len(portraits) == len(expected)
     # Presets supply appearance choices while the profile keeps its own sex.

@@ -62,6 +62,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     looks = dict(presets)
     assert looks["Gage"]["hair"] == 26 and looks["Gage"]["facial"] == 14
     assert looks["Campbell"]["hat"] == 17 and not looks["Campbell"]["facial"]
+    assert (looks["Campbell"]["faceShape"], looks["Campbell"]["noseShape"], looks["Campbell"]["shirt"]) == (5, 5, 15)
     for label in ("Gage", "Campbell"):
         assert not looks[label]["ageLook"] and "visualAge" not in looks[label]
     with closing(Session(env, "xterm-256color")) as app:

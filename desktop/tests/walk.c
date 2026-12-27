@@ -165,6 +165,35 @@ static void preset_features(void) {
     }
 }
 
+static void fitted_look(void) {
+    Json *person=cJSON_Parse("{\"appearance\":{\"faceShape\":5,\"noseShape\":5,\"shirt\":15,"
+                             "\"hat\":17,\"hair\":2,\"facial\":0,\"glasses\":0,\"skin\":\"#efb39e\"}}");
+    WalkerStyle look;
+    walker_style(person,&look);
+    cJSON_Delete(person);
+    assert(look.jaw==5 && look.nose==5 && look.shirt_style==15);
+    WalkerStyle original=look;
+    original.jaw=3;
+    original.nose=4;
+    original.shirt_style=3;
+    Frame old,now;
+    for (Facing f=SOUTH;f<=EAST;f++) {
+        walker_frame(&original,f,0,old);
+        walker_frame(&look,f,0,now);
+        // The fitted sleeves narrow the silhouette without shifting the feet.
+        int edge=f==EAST?5:f==WEST?WALK_W-1-5:3;
+        assert(old[10][edge]!=CLEAR_PIXEL && now[10][edge]==CLEAR_PIXEL);
+        assert(!memcmp(old[WALK_H-1],now[WALK_H-1],sizeof(now[0])));
+        if (f==NORTH) assert(!memcmp(old,now,8*sizeof(now[0])));
+        else if (f==SOUTH) {
+            assert(now[6][4]==CLEAR_PIXEL && now[6][10]==CLEAR_PIXEL);
+            assert(now[4][7]==look.skin_light && now[5][7]==look.contour);
+        } else {
+            assert(now[5][f==EAST?11:WALK_W-1-11]==look.contour);
+        }
+    }
+}
+
 static void pets(void) {
     uint16_t front[9][24*32],right[24*32],left[24*32],back[24*32];
     Json *member=cJSON_Parse("{\"id\":\"one\",\"name\":\"Clover\",\"pet\":{\"tag\":\"garden\"}}");
@@ -194,6 +223,7 @@ int main(void) {
     faces();
     characters();
     preset_features();
+    fitted_look();
     pets();
     puts("Footprints, occupied tiles, indoor routes, depth ordering, directional walk cycles and 9 pets passed.");
     return 0;

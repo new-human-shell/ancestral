@@ -176,14 +176,17 @@ static void hair(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
 static void head(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
     int s=a->skin, shade=a->skin_shadow;
     int dx=side?1:0;
+    int inset=a->jaw==5 && !back;
     if (a->age_stage>=2) bar(f,5,y,5,1,INK);
-    bar(f,4,y+1,7,6,INK);
+    bar(f,4,y+1,7,5,INK);
+    bar(f,4+inset,y+6,7-inset*(side?1:2),1,INK);
     bar(f,5,y+1,5,1,shade);
     bar(f,5,y+1,3,1,s);
-    bar(f,5,y+2,5,5,s);
+    bar(f,5,y+2,5,4,s);
+    bar(f,5+inset,y+6,5-inset*(side?1:2),1,s);
     bar(f,4,y+3,7,3,s);
-    bar(f,5+dx,y+7,5,1,INK);
-    bar(f,6+dx,y+7,3,1,a->contour);
+    bar(f,5+dx+inset,y+7,5-2*inset,1,INK);
+    bar(f,6+dx+inset,y+7,3-2*inset,1,a->contour);
     if (side) {
         bar(f,10,y+3,1,4,INK);
         dot(f,10,y+5,shade);
@@ -218,7 +221,10 @@ static void head(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
                 if (!side) dot(f,9,y+6,246);
             }
         }
-        if (!side) dot(f,7,y+5,shade);
+        if (a->nose==5) {
+            dot(f,side?10:7,y+(side?5:4),a->skin_light);
+            dot(f,side?11:7,y+5,a->contour);
+        } else if (!side) dot(f,7,y+5,shade);
         if (a->expression==1) bar(f,side?8:6,y+6,2,1,CREAM);
         else dot(f,side?9:7,y+6,a->expression==2?a->lip:shade);
         eyes(f,a,side,y);
@@ -252,7 +258,7 @@ static void arm(Frame f, const WalkerStyle *a, int x, int shoulder, int belt, in
     int palm=belt-lift, distance=palm-shoulder;
     bool bare=a->shirt_style==12;
     bool long_sleeve=a->shirt_style==3 || a->shirt_style==5 || a->shirt_style==7 ||
-                     a->shirt_style==10 || a->shirt_style==11 || a->shirt_style==14;
+                     a->shirt_style==10 || a->shirt_style==11 || a->shirt_style==14 || a->shirt_style==15;
     int cuff=bare?shoulder:long_sleeve?palm:shoulder+2;
     for (int y=shoulder;y<=palm;y++) {
         int px=x+(distance?swing*(y-shoulder)/distance:0);
@@ -270,8 +276,8 @@ static void arm(Frame f, const WalkerStyle *a, int x, int shoulder, int belt, in
 }
 
 static void torso(Frame f, const WalkerStyle *a, int y, int belt, bool side, bool back) {
-    int l=side?5:4, width=side?5:7;
     int shirt=a->shirt_style;
+    int l=side?(shirt==15?6:5):4, width=side?10-l:7;
     bar(f,l,y,width,belt-y+1,INK);
     bar(f,l+1,y,width-2,belt-y,a->shirt);
     bar(f,l+1,y,width-3,1,a->shirt_light);
@@ -325,10 +331,11 @@ void walker_frame(const WalkerStyle *a, Facing facing, unsigned stride, Frame f)
         leg(f,a,9,belt,0,lead>0?2:0,side,lead>0,true);
     }
     torso(f,a,top,belt,side,back);
-    if (side) arm(f,a,6,top,belt,-2*swing,step);
+    int fitted=a->shirt_style==15;
+    if (side) arm(f,a,6+fitted,top,belt,-2*swing,step);
     else {
-        arm(f,a,4,top,belt,0,back?swing>0:swing<0);
-        arm(f,a,10,top,belt,0,back?swing<0:swing>0);
+        arm(f,a,4+fitted,top,belt,0,back?swing>0:swing<0);
+        arm(f,a,10-fitted,top,belt,0,back?swing<0:swing>0);
     }
     head(f,a,side,back,y);
     if (facing==WEST) {

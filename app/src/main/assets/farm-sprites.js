@@ -65,6 +65,8 @@ window.FarmSprites = (() => {
     'qfllllllllfq.','qsffffllllsq.','qsssffllllfq.','qdsqsfllflfq.',
     'qssqflffllffq','.qdssfffffsq.','..qqdsffffdq.','....qqdsddq..'
   ];
+  const slenderFront=[...front.slice(0,10),'...qsffsq...', '....qddq....'];
+  const slenderProfile=[...profile.slice(0,9),'.qdssfffffsq.','...qdsfffsq..','.....qdsdq...'];
   const crown=[
     '....00000....','..003444300..','.03455443330.','.04333333220.',
     '0344333222220','0433322222110','0332222111110','0322221111210',
@@ -275,7 +277,8 @@ window.FarmSprites = (() => {
   }
 
   function head(draw,a,side,rear,short,pose){
-    draw(2,0,side?profile:front);
+    const slim=a.faceShape===5&&!rear;
+    draw(2,0,slim?(side?slenderProfile:slenderFront):(side?profile:front));
     if(rear) {
       if(!a.hair||a.hair===23)draw(3,6,['sfffffffss','sflllfffsd','sffffffssd','dsffffssdd','.ddssssdd.']);
     }else if(a.faceShape===1||a.faceShape===3){
@@ -285,7 +288,10 @@ window.FarmSprites = (() => {
     if(rear&&[10,14,20,22,25].includes(a.hair))longHair(draw,a,false,true,short,pose);
     if(!rear){
       face(draw,a,side);
-      if(side)draw(13,8,'fd');
+      if(a.noseShape===5){
+        if(side)draw(13,8,['hd','d.']);
+        else draw(7,8,['hs','sd']);
+      }else if(side)draw(13,8,'fd');
     }
     headwear(draw,a,side,rear);
   }
@@ -365,6 +371,13 @@ window.FarmSprites = (() => {
 
   function shirt(draw,a,side,rear,start,waist) {
     const length=waist-start, style=a.shirt;
+    if(style===15){
+      const knit=side?['OqsdqO','OLssMO','OHLDSO','OLMMSO','OMLMSO','OMMMSO','OSMMDO','OSMLSO','ODSSDO','ODDDDO']:
+        ['.OqddqO.','OLMssMSO','OHLDDSMO','OLMLLMSO','OLMMMMSO','OMMLMMSO','OSLMMMSO','ODSMLMSO','ODSSSSDO','ODDDDDDO'];
+      for(let j=0;j<length;j++)draw(side?5:4,start+j,knit[j>=length-2?10-length+j:j]);
+      if(rear)draw(5,start+1,['SDDDDS','MLLLMM']);
+      return;
+    }
     const rows=side?[
       '.OqqdqO.','OLMsfsDO','OHLLMMSO','OLLLLMMO','OMLLLMMO','OMMLMMSO','OSMMMMSO','OSSLMMSO','ODSSSSDO','ODDDDDDO'
     ]:[
@@ -395,7 +408,7 @@ window.FarmSprites = (() => {
   }
 
   function arm(draw,a,x,start,end,swing,flip,far,side) {
-    const sleeve=[3,5,7,10,11,14].includes(a.shirt), tank=a.shirt===12;
+    const sleeve=[3,5,7,10,11,14,15].includes(a.shirt), tank=a.shirt===12;
     const n=end-start;
     for(let j=0;j<n;j++){
       const elbow=side&&swing>0&&j>1&&j<n-1?-1:0;
@@ -422,7 +435,7 @@ window.FarmSprites = (() => {
     const end=waist-(small?1:2);
     if(side) {
       const dx=small?shift:swing;
-      arm(draw,a,8,start+1,end-(dx<0?1:0),-dx,false,true,true);
+      arm(draw,a,a.shirt===15?7:8,start+1,end-(dx<0?1:0),-dx,false,true,true);
       legs(draw,a,true,false,pose,waist,small);
       shirt(draw,a,true,false,start,waist);
       arm(draw,a,5,start+1,end-(dx>0?1:0),dx,false,false,true);
@@ -431,7 +444,7 @@ window.FarmSprites = (() => {
       shirt(draw,a,false,rear,start,waist);
       for(const flip of [false,true]){
         const lead=(flip?-shift:shift)*(rear?-1:1);
-        arm(draw,a,small?2:1,start+1,end-(small?0:lead),small?0:lead>0?2:0,flip,flip,false);
+        arm(draw,a,small||a.shirt===15?2:1,start+1,end-(small?0:lead),small?0:lead>0?2:0,flip,flip,false);
       }
     }
   }

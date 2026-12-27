@@ -211,7 +211,7 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
     int kind = look.styles[STYLE_faceShape];
     if (!kind)
         kind = (female || years < 13) ? 1 : 2;
-    stamp(layer, face[sample_age * 4 + kind - 1], palette);
+    stamp(layer, face[sample_age * (style_counts[STYLE_faceShape] - 1) + kind - 1], palette);
     stamp(layer, brows[female * style_counts[STYLE_brows] + look.styles[STYLE_brows]], palette);
     stamp(layer, eyes[look.styles[STYLE_eyeShape]], palette);
     stamp(layer, nose[sample_age * style_counts[STYLE_noseShape] + look.styles[STYLE_noseShape]], palette);
@@ -256,7 +256,7 @@ void walker_style(const Json *person, WalkerStyle *out) {
         .contour=terminal_color(mix(c[0],0x421e2d,.75)), .cheek=terminal_color(mix(c[0],0xf4776e,.48)),
         .lip=terminal_color(mix(c[0],0x7e233c,.74)), .hair_shadow=terminal_color(mix(c[1],0x241b29,.68)),
         .frame_light=terminal_color(mix(c[6],c[0],.58)), .eye_shape=look.styles[STYLE_eyeShape],
-        .detail=look.styles[STYLE_detail], .jaw=look.styles[STYLE_faceShape],
+        .detail=look.styles[STYLE_detail], .jaw=look.styles[STYLE_faceShape], .nose=look.styles[STYLE_noseShape],
         .shirt_light=terminal_color(mix(c[3],0xffe1ba,.39)), .trouser_light=terminal_color(mix(c[4],0xffe3c5,.28)),
         .trouser_shadow=terminal_color(mix(c[4],0x231a2c,.53)), .shoe_light=terminal_color(mix(c[7],0xffe09e,.42)),
         .hair_glint=terminal_color(mix(c[1],0xffe1b5,.49)),

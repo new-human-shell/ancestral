@@ -69,7 +69,8 @@ const table=(name,values)=>tables.push('static const Slice '+name+'[] = {'+value
 function variants(name,field) {table(name,avatar.styles[field].map((v,i)=>capture(name,{[field]:i})));}
 variants('legs','pants');variants('shoes','shoes');variants('shirt','shirt');variants('back','hair');
 const ages=[1,8,15,24,34,44,54,64,74,94,120];
-table('face',ages.flatMap(age=>[1,2,3,4].map(i=>capture('face',{faceShape:i},age))));
+// "Natural" resolves at render time to an explicit face shape.
+table('face',ages.flatMap(age=>avatar.styles.faceShape.slice(1).map((_,i)=>capture('face',{faceShape:i+1},age))));
 table('brows',['Male','Female'].flatMap(sex=>avatar.styles.brows.map((_,i)=>capture('brows',{brows:i,sex}))));
 variants('eyes','eyeShape');
 table('nose',ages.flatMap(age=>avatar.styles.noseShape.map((_,i)=>capture('nose',{noseShape:i},age))));
