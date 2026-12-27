@@ -44,7 +44,7 @@ reply = json.loads((tmp / 'reply').read_text())
 Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(reply))
 """)
     codex.chmod(0o700)
-    (tmp / 'guide').write_text(legacy + '\n\n' + guide)
+    (tmp / 'guide').write_text(guide)
     valid = {"version": 1, "personId": "one", "personName": "Rowan", "lines": lines}
     reply = tmp / 'reply'
     reply.write_text(json.dumps({**valid, "personId": "two"}))
@@ -77,10 +77,11 @@ Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(
         reply.write_text(json.dumps(valid))
         app.press("\r", "seedlings need water")
         data = json.loads((home/'family.json').read_text())
-        taught = {"version":1, "guidance":legacy + "\n\n" + guide, "lines":lines}
+        taught = {"version":1, "guidance":guide, "lines":lines}
+        assert data["members"][0]["voiceMode"] == "single"
         assert data["members"][0]["voice"] == taught
         assert data["members"][0]["voiceHistory"] == [
-            {"noteIds":["legacy"],"lines":original["lines"]}, {"noteIds":[n["id"] for n in notes],"lines":lines}]
+            {"noteIds":["legacy"],"lines":original["lines"]}, {"noteIds":[notes[1]["id"]],"lines":lines}]
         assert "voice" not in data["members"][1]
         for _ in range(7):
             app.press("\r", "Talk to Rowan")
@@ -110,7 +111,7 @@ Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(
         current = json.loads((home/'family.json').read_text())
         assert [note['text'] for note in current['members'][0]['voiceNotes']] == [legacy, guide, 'A third independent note.']
         assert current['members'][0]['voice'] == taught
-        # Removing a generated note with an ungenerated note still active selects a safe subset.
+        # Removing a generated note with an ungenerated note still active falls back to the old lines.
         app.press("\x1b[Hjjjj\r", "Move to trash")
         app.press("j\r", "Trash (1)")
         assert json.loads((home/'family.json').read_text())['members'][0]['voice'] == original
@@ -127,4 +128,46 @@ Path(sys.argv[sys.argv.index('--output-last-message')+1]).write_text(json.dumps(
         app.press("\r", "Pending edit")
         assert json.loads((home/'family.json').read_text()) == changed
 
-print("Verified per-person voice history, long notes, scoped generation, backups, trash, restore and concurrent edits.")
+    # Restore the exact pre-update greetings, retaining the combined set for offline selection.
+    history = [{"noteIds":["legacy"], "lines":original["lines"]},
+               {"noteIds":["legacy", notes[1]["id"]], "lines":lines}]
+    mixed = {"version":1, "guidance":legacy + "\n\n" + guide, "lines":lines}
+    member.update(voice=mixed, voiceNotes=notes, voiceHistory=history)
+    backup.write_text(json.dumps(family, ensure_ascii=False))
+    run_cli(env, "--import", backup)
+    migrated = json.loads((home/'family.json').read_text())["members"][0]
+    assert migrated["voiceMode"] == "single" and migrated["voice"] == original
+    assert migrated["voiceHistory"] == history[::-1]
+    with contextlib.closing(Session(env, 'linux')) as app:
+        enter(app)
+        app.press("v", "Voice history")
+        app.press("\x1b[F\r", "Choose a set to use offline")
+        app.press("\r", "seedlings need water")
+    run_cli(env, "--export", backup)
+    restored = json.loads(backup.read_text())["members"][0]
+    assert restored["voice"] == mixed and restored["voiceHistory"] == history
+
+    # Repeating a description can produce several distinct sets. Keep every set.
+    with contextlib.closing(Session(env, 'linux')) as app:
+        enter(app)
+        for label in ["Second", "Third", "Third"]:
+            reply.write_text(json.dumps({**valid, "lines":[f"{label} take {i}" for i in range(8)]}))
+            app.press("v", "Voice history")
+            app.press("j\r", label + " take")
+        takes = json.loads((home/'family.json').read_text())["members"][0]["voiceHistory"]
+        assert len(takes) == 4 and takes[:2] == history
+        assert [item["noteIds"] for item in takes[2:]] == [[notes[1]["id"]]] * 2
+        assert [item["lines"][0] for item in takes[2:]] == ["Second take 0", "Third take 0"]
+        app.press("v", "Voice history")
+        app.press("\x1b[F\r", "Choose a set to use offline")
+        app.press("jj\r", "Second take")
+
+    # A trashed original must stay silent, even if the old backup still has its lines.
+    notes[0]["deletedAt"] = "2026-12-25T19:00:00Z"
+    member["voice"] = original
+    backup.write_text(json.dumps(family, ensure_ascii=False))
+    run_cli(env, "--import", backup)
+    trashed = json.loads((home/'family.json').read_text())["members"][0]
+    assert "voice" not in trashed and trashed["voiceHistory"] == history
+
+print("Verified voice rollback, offline selection, repeated generation, long notes, backups, trash and concurrent edits.")

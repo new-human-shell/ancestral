@@ -87,7 +87,7 @@ cat > app/src/main/assets/fixture.js <<'JS'
       await until(()=>catalog);
       if(getPerson('voice-resident')?.voice?.lines.length!==12)throw Error('Voice missing after cold restart');
       const resident=getPerson('voice-resident');
-      if(resident.voice.guidance!==firstNote+'\n\n'+voiceDescription)throw Error('Voice description changed after restart');
+      if(resident.voice.guidance!==voiceDescription)throw Error('Voice description changed after restart');
       if(JSON.stringify(resident.voiceNotes.map(n=>n.text))!==JSON.stringify([firstNote,voiceDescription]))
         throw Error('Teaching history changed after restart');
       Fixture.report('passed-restarted');

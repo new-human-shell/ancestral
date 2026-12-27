@@ -125,6 +125,7 @@ static Json *parse(const char *s) {
                 return NULL;
             }
         }
+    cJSON_ArrayForEach(a, VALUE(d, "members")) migrate_voice(a);
     discovery_baseline(d);
     return d;
 }

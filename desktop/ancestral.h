@@ -19,6 +19,7 @@ void putstr(Json *object, const char *key, const char *value);
 void id_string(char id[37]);
 int discovery_points(const Json *person);
 void discovery_baseline(Json *data);
+void migrate_voice(Json *person);
 bool store_open(void);
 bool store_reload(void);
 bool store_save(void);

@@ -8,21 +8,21 @@ The x86-64 downloads are at [the family download page](https://thedynamiclinker.
 
 ```sh
 # Graphical desktop
-chmod +x Ancestral-0.18.1-linux-x64.AppImage
-./Ancestral-0.18.1-linux-x64.AppImage
+chmod +x Ancestral-0.18.2-linux-x64.AppImage
+./Ancestral-0.18.2-linux-x64.AppImage
 
 # Terminal, including a bare Linux TTY
-tar -xzf Ancestral-0.18.1-tty-linux-x64.tar.gz
+tar -xzf Ancestral-0.18.2-tty-linux-x64.tar.gz
 ./ancestral
 ```
 
-The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.18.1-linux-x64.AppImage`.
+The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.18.2-linux-x64.AppImage`.
 
 You arrive on Farm lane as the character from your own profile. Walk with the arrows or WASD. Space or Enter opens the nearby door, talks to a resident, or uses the house phone. Click a door, resident, phone, or stretch of ground to walk to it. The farmhouse is right in front of you and other family homes lie west along the lane.
 
 Spouses, children and family pets live with you by default. In **Family → Add pet**, choose a dog, cat or rabbit, pick a breed or coat and give your pet a name. Walk up to a pet and press Space to spend time with them. Talk to a resident to see a local farm greeting or read their own incoming Ancestral messages. The house phone connects you to relatives who live elsewhere. On Linux these conversations use Ancestral’s inbox.
 
-Press **V** or click **Teach their voice** on a farm greeting. Choose **Add a note** for a blank entry. **Save note** appends it to this person’s voice history, where you can open any earlier entry or move it to **Trash**. Open **Trash** to restore a note. Trashing a note brings back greetings generated from the remaining notes where available. **Generate greetings** sends their notes in order along with the selected profile’s name, relationship, age and interests to your signed-in Codex CLI. On success, the open conversation immediately shows a new line. Their saved lines work offline and travel in the family backup. If you use Codex on another device, importing its family backup brings the same voice to Linux.
+Press **V** or click **Teach their voice** on a farm greeting. Choose **Add a note** for a blank entry. **Save note** appends it to this person’s voice history, where you can open any earlier entry or move it to **Trash**. Open **Trash** to restore a note. Choose **Saved greetings** to switch between earlier sets offline. Trashing a note hides any greetings that used it until you restore the note. **Generate greetings from latest note** sends only the most recent untrashed description along with your name and the selected profile’s name, relationship, age, interests and skills to your signed-in Codex CLI. On success, the open conversation immediately shows a new line. Their saved lines work offline and travel in the family backup. If you use Codex on another device, importing its family backup brings the same voice to Linux.
 
 Press **M** or click **Settings** to open the family, ideas, messages, Workshop, and backup tools. **Homes & residents** lets you rename a house or move someone between homes. Choose **Automatic** to let their relationship determine where they live again. An exported family backup includes these choices.
 

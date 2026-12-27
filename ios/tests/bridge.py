@@ -79,7 +79,7 @@ def main():
         piper=next(p for p in json.loads(raw)['members'] if p['id']=='piper')
         assert len(piper['voice']['lines'])==12
         assert [n['text'] for n in piper['voiceNotes']]==['Calls me Finch.','Counts peaches.']
-        assert piper['voice']['guidance']=='Calls me Finch.\n\nCounts peaches.'
+        assert piper['voice']['guidance']=='Counts peaches.'
         assert not page.evaluate("AncestralNative.saveAgent('stale','{}')")
         page.click('#modal [data-act=close-modal]')
         farm.show_settings(page)

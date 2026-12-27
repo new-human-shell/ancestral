@@ -114,7 +114,7 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
 }
 .voice-history-body { padding: 0 12px 12px; }
 .voice-history-body ol { margin: 0; padding: 0; list-style: none; }
-.voice-history-body li { padding: 8px 0; border-top: 1px solid var(--edge); }
+.voice-history-body li { overflow-wrap: anywhere; padding: 8px 0; border-top: 1px solid var(--edge); }
 .voice-history-row {
   display: block;
   width: 100%;

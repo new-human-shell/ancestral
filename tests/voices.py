@@ -67,6 +67,51 @@ def check_history(page, entries):
     assert notes.all_text_contents() == entries
 
 
+def check_upgrade(page):
+    # The afternoon build saved both the original and a cumulative replacement.
+    original = [f'Old greeting {i}' for i in range(12)]
+    earlier = dict(version=1, guidance='Original', lines=original)
+    later = dict(version=1, guidance='Original\n\nAddition', lines=LINES)
+    saved = dict(voice=later, voiceNotes=[dict(id='legacy', text='Original'),
+                                         dict(id='new', text='Addition')],
+                 voiceHistory=[dict(noteIds=['legacy'], lines=original),
+                               dict(noteIds=['legacy','new'], lines=LINES)])
+    page.evaluate("""data=>{
+        const raw=JSON.parse(AncestralNative.load());
+        const resident=raw.members.find(p=>p.id==='piper');
+        delete resident.voiceMode;
+        Object.assign(resident,data);
+        AncestralNative.save(JSON.stringify(raw));
+    }""", saved)
+    open_room(page)
+    page.evaluate('delete window.Plan')
+    converse(page,'piper')
+    assert page.locator('#farm-speech').inner_text() in original
+    assert page.evaluate("getPerson('piper').voice")==earlier
+    assert page.evaluate("getPerson('piper').voiceHistory.length")==2
+    page.click('#farm-teach')
+    check_history(page,['Original','Addition'])
+    page.locator('[data-voice-version]').tap()
+    assert page.locator('#farm-speech').inner_text() in LINES
+    open_room(page)
+    assert page.evaluate("getPerson('piper').voice")==later
+    assert page.evaluate("!voiceCalls.some(c=>c.type==='generateVoice')")
+
+    # Regenerating the same description must not overwrite the other take.
+    takes = page.evaluate("""lines=>{
+        const history=FarmVoiceHistory;
+        const source=getPerson('piper');
+        const first=history.generated(source,{version:1,guidance:'Addition',lines});
+        const second=history.generated(first,{version:1,guidance:'Addition',lines:lines.map(s=>'Again '+s)});
+        return history.normalize(second).voiceHistory;
+    }""",original)
+    assert [entry['noteIds'] for entry in takes[-2:]]==[['new'],['new']]
+    assert takes[-2]['lines']==original and takes[-1]['lines']!=original
+    saved['voiceNotes'][0]['deletedAt']='2026-12-25T23:00:00Z'
+    assert not page.evaluate("data=>FarmVoiceHistory.normalize(data).voice",saved)
+    assert page.evaluate("voice=>FarmVoiceHistory.normalize({voice,voiceHistory:[]}).voice",earlier)==earlier
+
+
 def run():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'))
@@ -124,10 +169,9 @@ def run():
         generate(page)
         args=page.evaluate("voiceCalls.at(-1).args")
         ctx=json.loads(args['input'])
-        combined='\n\n'.join([GUIDANCE,SECOND_NOTE])
         assert ctx == dict(personId='piper',personName='Piper',relationship='Daughter',
                            age=page.evaluate("currentAge(getPerson('piper'))"),likes='',knows='',skills='',
-                           listenerName='Avery',guidance=combined)
+                           listenerName='Avery',guidance=SECOND_NOTE)
         assert 'PRIVATE-FIXTURE' not in json.dumps(args) and 'personName' in args['instructions']
         valid=dict(version=1,personId='piper',personName='Piper',lines=LINES)
         for bad in [dict(valid,personId='rowan'), dict(valid,personName='Other'),
@@ -138,7 +182,7 @@ def run():
             expect(page.locator('#farm-voice-status')).to_contain_text('mismatched')
             assert not page.evaluate("getPerson('piper').voice")
             generate(page)
-            assert page.evaluate("JSON.parse(voiceCalls.at(-1).args.input).guidance")==combined
+            assert page.evaluate("JSON.parse(voiceCalls.at(-1).args.input).guidance")==SECOND_NOTE
         page.evaluate("window.failVoiceSave=true")
         respond(page,valid)
         expect(page.locator('#farm-voice-status')).to_contain_text('Could not save')
@@ -165,7 +209,7 @@ def run():
         respond(page,valid)
         expect(page.locator('#farm-speech')).to_be_visible()
         assert page.locator('#farm-speech').inner_text() in LINES
-        assert page.evaluate("getPerson('piper').voice")==dict(version=1,guidance=combined,lines=LINES)
+        assert page.evaluate("getPerson('piper').voice")==dict(version=1,guidance=SECOND_NOTE,lines=LINES)
         saved_notes=page.evaluate("getPerson('piper').voiceNotes")
         assert [note['text'] for note in saved_notes]==[GUIDANCE,SECOND_NOTE]
         assert all(note['createdAt'] for note in saved_notes)
@@ -208,6 +252,7 @@ def run():
         migrated=page.evaluate("getPerson('rowan').voiceNotes")
         assert migrated[0]['text']==ROWAN_NOTE and migrated[0]['createdAt'] is None
         assert migrated[1]['text']==legacy_addition and migrated[1]['createdAt']
+        check_upgrade(page)
         assert not issues,issues
         browser.close()
     print('PASS connected voice teaching, dialogue playback, defaults, account and member isolation, retry, editing, native save, restart and backup.')

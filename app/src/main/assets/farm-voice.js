@@ -72,7 +72,7 @@ const FarmVoice = (() => {
       try {draft = localStorage.getItem(draftKey);} catch {}
     }
     showModal('Teach ' + esc(person.name) + '’s voice','farm-voice',
-      '<label class="field"><span>New voice note</span><textarea name="guidance" rows="4" ' +
+      '<label class="field"><span>How do they talk to you?</span><textarea name="guidance" rows="4" ' +
       'placeholder="What do they call you? Give an example in their own words."></textarea></label>' +
       '<button type="button" class="textbtn" id="farm-voice-draft" hidden>Resume unsaved note</button>' +
       '<div class="actions"><button type="submit" class="btn green" id="farm-voice-add">Save note</button>' +
@@ -80,14 +80,14 @@ const FarmVoice = (() => {
       '<button type="button" class="btn" id="farm-voice-connect" hidden>Connect ChatGPT</button></div>' +
       '<p id="farm-voice-status" role="status" aria-live="polite"></p>' +
       '<details id="farm-voice-history"><summary></summary><div class="voice-history-body"></div></details>' +
-      '<p class="muted">Generating greetings sends this person’s active voice notes, your names, their relationship, age, interests and skills to your agent.</p>' +
+      '<p class="muted">Your agent gets just the new description or the latest saved note, plus your names, their relationship, age, interests and skills.</p>' +
       '<button type="button" class="textbtn" id="farm-voice-back">Back to conversation</button>',saveNote);
     const field = modalContent.querySelector('[name=guidance]'), status = $('#farm-voice-status');
     const send = $('#farm-voice-generate'), connect = $('#farm-voice-connect'), add = $('#farm-voice-add');
     const resume = $('#farm-voice-draft'), history = $('#farm-voice-history');
     const active = () => modal.open && field.isConnected && dialogKind === 'farm-voice';
     let account = null, selected = -1, waiting = false, generating = false;
-    let selectedNote = null, showTrash = false, activeCount = 0;
+    let selectedNote = null, showTrash = false, activeCount = 0, playable = [];
     // Older editors sometimes left a copy of already-submitted guidance in this slot.
     if (draft && (draft === person.voice?.guidance || FarmVoiceHistory.notes(person).some(n => n.text === draft))) draft = '';
 
@@ -119,7 +119,14 @@ const FarmVoice = (() => {
           '" aria-expanded="' + chosen + '"><small>' + esc(date) + '</small><span class="farm-voice-note-text">' +
           esc(note.text) + '</span></button>' + (chosen ? action : '') + '</li>';
       });
-      history.querySelector('.voice-history-body').innerHTML =
+      playable = FarmVoiceHistory.available(notes, current.voiceHistory || []);
+      const greetings = !showTrash && playable.length > 1
+        ? '<h3>Saved greetings</h3><ol>' + playable.map((entry,index) =>
+          '<li><span>“' + esc(entry.lines[0]) + '”</span><br>' +
+          (index === playable.length - 1 ? '<small>In use</small>' :
+            '<button type="button" class="btn small" data-voice-version="' + index + '">Use these greetings</button>') +
+          '</li>').reverse().join('') + '</ol>' : '';
+      history.querySelector('.voice-history-body').innerHTML = greetings +
         '<button type="button" id="farm-voice-show-trash" class="textbtn">' +
         (showTrash ? 'Back to active notes' : 'Trash (' + trashed + ')') + '</button>' +
         (rows.length ? '<ol>' + rows.join('') + '</ol>' : '<p class="muted">' +
@@ -166,9 +173,16 @@ const FarmVoice = (() => {
         if (button.id === 'farm-voice-show-trash') {
           showTrash = !showTrash;
           selectedNote = null;
+        } else if (button.hasAttribute('data-voice-version')) {
+          if (generating) return;
+          const entry = playable[Number(button.dataset.voiceVersion)];
+          const updated = FamilyAgent.saveVoiceData(current,FarmVoiceHistory.restore(current,entry));
+          talk(updated);
+          return;
         } else if (button.dataset.noteId) {
           selectedNote = selectedNote === button.dataset.noteId ? null : button.dataset.noteId;
         } else if (button.id === 'farm-voice-trash' || button.id === 'farm-voice-restore') {
+          if (generating) return;
           const previousLines = current.voice?.lines;
           current = FamilyAgent.saveVoiceData(current,FarmVoiceHistory.toggle(current,selectedNote));
           selectedNote = null;

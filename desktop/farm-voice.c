@@ -180,8 +180,8 @@ static bool ordered_subset(const Json *subset, const Json *all) {
     }
     return false;
 }
-static bool remember_voice(Json *state, const Json *voice) {
-    Json *history = VALUE(state, "voiceHistory"), *ids = note_ids(VALUE(state, "voiceNotes"));
+static bool remember_voice(Json *state, const Json *voice, Json *ids) {
+    Json *history = VALUE(state, "voiceHistory");
     Json *snapshot = cJSON_CreateObject(), *lines = cJSON_Duplicate(VALUE(voice, "lines"), true);
     if (!ids || !snapshot || !lines) {
         cJSON_Delete(ids);
@@ -194,7 +194,7 @@ static bool remember_voice(Json *state, const Json *voice) {
     Json *item = history->child;
     while (item) {
         Json *next = item->next;
-        if (cJSON_Compare(VALUE(item, "noteIds"), ids, true))
+        if (cJSON_Compare(item, snapshot, true))
             cJSON_Delete(cJSON_DetachItemViaPointer(history, item));
         item = next;
     }
@@ -202,6 +202,27 @@ static bool remember_voice(Json *state, const Json *voice) {
     return true;
 }
 static char *joined_notes(const Json *notes, const Json *selected_ids);
+/* A pre-history backup or a partial import may only contain the playing voice. */
+static bool recover_voice(Json *state, const Json *voice) {
+    if (!valid_voice(voice))
+        return true;
+    const Json *item, *notes = VALUE(state, "voiceNotes");
+    cJSON_ArrayForEach(item, VALUE(state, "voiceHistory"))
+        if (cJSON_Compare(VALUE(item, "lines"), VALUE(voice, "lines"), true))
+            return true;
+    cJSON_ArrayForEach(item, notes) {
+        if (!trashed(item) && !strcmp(field(item, "text"), field(voice, "guidance"))) {
+            const char *id = field(item, "id");
+            return remember_voice(state, voice, cJSON_CreateStringArray(&id, 1));
+        }
+    }
+    char *guidance = joined_notes(notes, NULL);
+    if (!guidance)
+        return false;
+    bool matching = !strcmp(guidance, field(voice, "guidance"));
+    free(guidance);
+    return !matching || remember_voice(state, voice, note_ids(notes));
+}
 static Json *new_voice_state(const Json *person) {
     Json *state = cJSON_CreateObject(), *notes = cJSON_CreateArray();
     const Json *saved = VALUE(person, "voiceNotes"), *past = VALUE(person, "voiceHistory");
@@ -214,7 +235,9 @@ static Json *new_voice_state(const Json *person) {
     }
     cJSON_AddItemToObjectCS(state, "voiceNotes", notes);
     cJSON_AddItemToObjectCS(state, "voiceHistory", history);
-    if (cJSON_IsArray(saved)) {
+    if (!cJSON_AddStringToObject(state, "voiceMode", "single"))
+        goto fail;
+    if (cJSON_IsArray(saved) && saved->child) {
         cJSON_ArrayForEach(note, saved) {
             const char *id = field(note, "id"), *text = field(note, "text");
             const char *created = field(note, "createdAt"), *deleted = field(note, "deletedAt");
@@ -226,15 +249,8 @@ static Json *new_voice_state(const Json *person) {
         if (!append_note(notes, "legacy", field(voice, "guidance"), NULL, NULL))
             goto fail;
     }
-    if (!cJSON_IsArray(past) && valid_voice(voice)) {
-        char *guidance = joined_notes(notes, NULL);
-        if (!guidance)
-            goto fail;
-        bool matching = !strcmp(guidance, field(voice, "guidance"));
-        free(guidance);
-        if (matching && !remember_voice(state, voice))
-            goto fail;
-    }
+    if (!recover_voice(state, voice))
+        goto fail;
     return state;
 fail:
     cJSON_Delete(state);
@@ -242,9 +258,9 @@ fail:
 }
 /* Publish linked fields together, restoring the original objects on a failed/conflicting write. */
 static bool save_voice_state(Json *person, const Json *state, bool change_greetings) {
-    static const char *keys[] = {"voiceNotes", "voiceHistory", "voice"};
-    int count = change_greetings ? 3 : 2;
-    Json *old[3] = {0}, *next[3] = {0};
+    static const char *keys[] = {"voiceNotes", "voiceHistory", "voiceMode", "voice"};
+    int count = change_greetings ? LEN(keys) : LEN(keys) - 1;
+    Json *old[LEN(keys)] = {0}, *next[LEN(keys)] = {0};
     for (int i = 0; i < count; i++) {
         const Json *field = VALUE(state, keys[i]);
         if (field && !(next[i] = cJSON_Duplicate(field, true))) {
@@ -331,9 +347,13 @@ static char *joined_notes(const Json *notes, const Json *selected_ids) {
     return text;
 }
 static bool generate_voice(Json *person, Json *state) {
-    char *guidance = joined_notes(VALUE(state, "voiceNotes"), NULL);
-    if (!guidance)
+    const Json *note, *latest = NULL;
+    cJSON_ArrayForEach(note, VALUE(state, "voiceNotes"))
+        if (!trashed(note))
+            latest = note;
+    if (!latest)
         return false;
+    const char *guidance = field(latest, "text"), *id = field(latest, "id");
     Json *context = voice_context(person, guidance);
     char *payload = cJSON_PrintUnformatted(context);
     cJSON_Delete(context);
@@ -346,7 +366,7 @@ static bool generate_voice(Json *person, Json *state) {
         putstr(voice, "guidance", guidance);
         put(voice, "lines", cJSON_DetachItemFromObjectCaseSensitive(reply, "lines"));
         put(state, "voice", voice);
-        if (!valid_voice(voice) || !remember_voice(state, voice))
+        if (!valid_voice(voice) || !remember_voice(state, voice, cJSON_CreateStringArray(&id, 1)))
             show_text("Could not save greetings", "Could not prepare this set of greetings.");
         else {
             saved = save_voice_state(person, state, true);
@@ -358,8 +378,100 @@ static bool generate_voice(Json *person, Json *state) {
                                         "Your current voice is still in use.");
     }
     cJSON_Delete(reply);
-    free(guidance);
     return saved;
+}
+static bool available(const Json *entry, const Json *ids) {
+    return ordered_subset(VALUE(entry, "noteIds"), ids) && lines_ok(VALUE(entry, "lines"));
+}
+/* Only historical sets may have multiple source notes. Recover their exact lines offline. */
+static bool activate(Json *state, Json *snapshot, bool promote) {
+    if (!snapshot) {
+        cJSON_DeleteItemFromObjectCaseSensitive(state, "voice");
+        return true;
+    }
+    char *guidance = joined_notes(VALUE(state, "voiceNotes"), VALUE(snapshot, "noteIds"));
+    if (!guidance)
+        return false;
+    Json *voice = cJSON_CreateObject();
+    put(voice, "version", cJSON_CreateNumber(1));
+    putstr(voice, "guidance", guidance);
+    put(voice, "lines", cJSON_Duplicate(VALUE(snapshot, "lines"), true));
+    free(guidance);
+    if (!valid_voice(voice)) {
+        cJSON_Delete(voice);
+        return false;
+    }
+    put(state, "voice", voice);
+    if (promote) {
+        Json *history = VALUE(state, "voiceHistory");
+        cJSON_AddItemToArray(history, cJSON_DetachItemViaPointer(history, snapshot));
+    }
+    return true;
+}
+/* 0.18.1 labeled pre-update voices "legacy" and preferred the longest combination.
+   Promote the original once, leaving the combined set available for explicit selection. */
+void migrate_voice(Json *person) {
+    Json *history = VALUE(person, "voiceHistory"), *notes = VALUE(person, "voiceNotes");
+    if (!cJSON_IsArray(history) || !cJSON_IsArray(notes) || !notes->child ||
+        !recover_voice(person, VALUE(person, "voice")))
+        return;
+    Json *ids = note_ids(notes), *item, *original = NULL, *last = NULL;
+    if (!ids)
+        return;
+    bool combined = false;
+    cJSON_ArrayForEach(item, history) {
+        const Json *inputs = VALUE(item, "noteIds");
+        if (!available(item, ids))
+            continue;
+        last = item;
+        if (COUNT(inputs) > 1)
+            combined = true;
+        else if (!original && !strcmp(strval(AT(inputs, 0)), "legacy"))
+            original = item;
+    }
+    cJSON_Delete(ids);
+    bool reset = original && combined && strcmp(field(person, "voiceMode"), "single");
+    if (activate(person, reset ? original : last, reset))
+        putstr(person, "voiceMode", "single");
+}
+static bool use_saved(Json *person, Json *state, Json *item, bool promote) {
+    if (!activate(state, item, promote)) {
+        show_text("Could not save voice history", "Could not prepare this set of greetings.");
+        return false;
+    }
+    bool saved = save_voice_state(person, state, true);
+    if (!saved)
+        show_text("Could not save voice history", notice);
+    return saved;
+}
+static bool choose_greetings(Json *person, Json *state) {
+    Json *ids = note_ids(VALUE(state, "voiceNotes")), *item;
+    if (!ids)
+        return false;
+    Menu menu = {0};
+    cJSON_ArrayForEach(item, VALUE(state, "voiceHistory")) {
+        if (available(item, ids)) {
+            const Json *lines = VALUE(item, "lines");
+            bool current = cJSON_Compare(lines, VALUE(VALUE(person, "voice"), "lines"), true);
+            entry(&menu, "%s%s", current ? "Current · " : "", strval(AT(lines, 0)));
+        }
+    }
+    if (!menu.size) {
+        cJSON_Delete(ids);
+        show_text("Saved greetings", "Restore a voice note from Trash to use its greetings.");
+        return false;
+    }
+    int cursor = 0;
+    int position = select_row(&menu, "Saved greetings", "Choose a set to use offline.", &cursor, NULL);
+    Json *selected = NULL;
+    cJSON_ArrayForEach(item, VALUE(state, "voiceHistory")) {
+        if (available(item, ids) && position-- == 0) {
+            selected = item;
+            break;
+        }
+    }
+    cJSON_Delete(ids);
+    return selected && use_saved(person, state, selected, true);
 }
 static bool toggle_note(Json *person, Json *state, Json *note) {
     char stamp[32];
@@ -372,36 +484,12 @@ static bool toggle_note(Json *person, Json *state, Json *note) {
     Json *ids = note_ids(VALUE(state, "voiceNotes"));
     if (!ids)
         return false;
-    const Json *item, *best = NULL;
-    int best_count = 0;
-    cJSON_ArrayForEach(item, VALUE(state, "voiceHistory")) {
-        const Json *inputs = VALUE(item, "noteIds"), *lines = VALUE(item, "lines");
-        int count = COUNT(inputs);
-        if (count >= best_count && ordered_subset(inputs, ids) && lines_ok(lines)) {
-            best = item;
-            best_count = count;
-        }
-    }
+    Json *item, *last = NULL;
+    cJSON_ArrayForEach(item, VALUE(state, "voiceHistory"))
+        if (available(item, ids))
+            last = item;
     cJSON_Delete(ids);
-    if (best) {
-        char *guidance = joined_notes(VALUE(state, "voiceNotes"), VALUE(best, "noteIds"));
-        if (!guidance)
-            return false;
-        Json *voice = cJSON_CreateObject();
-        put(voice, "version", cJSON_CreateNumber(1));
-        putstr(voice, "guidance", guidance);
-        put(voice, "lines", cJSON_Duplicate(VALUE(best, "lines"), true));
-        free(guidance);
-        if (!valid_voice(voice)) {
-            cJSON_Delete(voice);
-            return false;
-        }
-        cJSON_AddItemToObjectCS(state, "voice", voice);
-    }
-    bool saved = save_voice_state(person, state, true);
-    if (!saved)
-        show_text("Could not save voice history", notice);
-    return saved;
+    return use_saved(person, state, last, false);
 }
 bool teach_voice(Json *person) {
     int cursor = 0;
@@ -419,7 +507,7 @@ bool teach_voice(Json *person) {
         if (!in_trash) {
             entry(&menu, "Add a note");
             if (active)
-                entry(&menu, "Generate greetings");
+                entry(&menu, "Generate greetings from latest note");
             entry(&menu, "Trash (%d)", COUNT(notes) - active);
         } else {
             entry(&menu, "Back to voice history");
@@ -431,6 +519,9 @@ bool teach_voice(Json *person) {
                 entry(&menu, "%s   ·   %.256s", *stamp ? stamp : "Earlier note", field(note, "text"));
             }
         }
+        int saved_row = menu.size;
+        if (!in_trash && active && COUNT(VALUE(state, "voiceHistory")) > 1)
+            entry(&menu, "Saved greetings");
         int selected = select_row(&menu, title, in_trash ? "Trashed voice notes" :
                                   active ? "Voice history" : "No voice notes yet", &cursor, NULL);
         bool generated = false;
@@ -440,6 +531,8 @@ bool teach_voice(Json *person) {
         } else if (selected < 0) {
             cJSON_Delete(state);
             return greetings_changed;
+        } else if (selected == saved_row) {
+            generated = choose_greetings(person, state);
         } else if (selected >= first_note) {
             int index = selected - first_note;
             cJSON_ArrayForEach(note, notes) {

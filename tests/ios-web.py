@@ -122,7 +122,7 @@ def run():
         second='She counts in threes on the way home.'
         page.fill('[name=guidance]',second)
         next_lines=[f'Juniper, we passed {n*3} trees already!' for n in range(1,13)]
-        second_voice=generate_greetings(page,guidance+'\n\n'+second,next_lines)
+        second_voice=generate_greetings(page,second,next_lines)
         assert not any(v in page.evaluate('AncestralNative.load()') for v in [server.token[7:],farm.ME])
         keys=page.evaluate('''async()=>{const cache=await caches.open((await caches.keys())[0]);return (await cache.keys()).map(r=>new URL(r.url).pathname)}''')
         assert all(p.startswith('/yhwh/ios/ancestral/') for p in keys) and '/yhwh/ios/ancestral/' in keys

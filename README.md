@@ -14,7 +14,9 @@ Approach a resident to talk. Farm greetings are generated locally. **Read messag
 
 ### Teach a resident’s voice
 
-During a **Farm greeting**, choose **Teach their voice**. Write a new note and save it. Each note is a separate entry in that person’s **Voice history**. For example, “Calls me love, asks about the seedlings, and gets straight to the point.” **Generate greetings** uses all active notes. To undo one, open the history, select its row and choose **Move to trash**. Ancestral returns to saved greetings that fit the remaining notes. Restore the entry from **Trash** to bring it back.
+During a **Farm greeting**, choose **Teach their voice**. Describe how the person talks, for example, “Calls me love, asks about the seedlings, and gets straight to the point.” **Generate greetings** uses just that description. If the box is empty, it uses the latest saved note outside the trash. Saving a note alone leaves the current greetings in place.
+
+Open **Voice history** to switch between saved sets of greetings offline. Choose **Use these greetings** under the first line of the set you want. To remove a note, select it and choose **Move to trash**. **Restore note** makes the note and its greetings available again. When upgrading from 0.18.1, Ancestral brings back the original pre-update greetings if they were saved alongside a combined set and the original note is still active.
 
 A greeting can play offline. Generating a new set uses the connected ChatGPT account on Android, the signed-in Codex CLI on Linux, or a configured OpenAI API key in the native iOS app. On iPhone and iPad you can also choose ChatGPT handoff to copy a request and paste its reply. The guidance and saved lines travel with the family backup. A received inbox message always shows the sender’s original words.
 
