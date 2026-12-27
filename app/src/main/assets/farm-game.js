@@ -141,7 +141,8 @@ window.FarmGame=(()=>{
   function onBlur(){clearInput();}
   function resize(){
     const box=ui.stage.getBoundingClientRect();if(box.width<1||box.height<1)return;
-    pixelScale=clamp(Math.floor(Math.min(box.width/175,box.height/160)),1,4);
+    // Keep at least a two-pixel view of each character pixel on compact phones.
+    pixelScale=clamp(Math.floor(Math.min(box.width/160,box.height/156)),1,4);
     width=Math.max(1,Math.round(box.width/pixelScale));height=Math.max(1,Math.round(box.height/pixelScale));
     if(ui.canvas.width!==width)ui.canvas.width=width;
     if(ui.canvas.height!==height)ui.canvas.height=height;
@@ -827,24 +828,31 @@ window.FarmGame=(()=>{
       p.rect(x+7,y+1,2,1,scene==='outside'?'#cfbd81':'#e0ba81');
     }
   }
+  // Follow the rendered proportions, including when the visual age is
+  // different from the recorded age or family relationship.
+  function headOffset(a){
+    return actorSprites.get(String(a.id))?.headOffset??(a.child?4:0);
+  }
   function activity(p,a){
     if(a.walking||a.species)return;
-    const x=Math.round(a.x),y=Math.round(a.y),{rect:r,poly:f}=p;
+    const x=Math.round(a.x),y=Math.round(a.y)+headOffset(a),{rect:r,poly:f}=p;
     if(a.child||a.seat===0){
-      const h=a.child?10:13;
+      const h=12;
       f([[x-5,y-h],[x-1,y-h+1],[x,y-h+2],[x+5,y-h],[x+4,y-h+4],[x,y-h+5],[x-5,y-h+4]],'#8d6455');
       r(x-4,y-h,3,2,'#e4c997');r(x+1,y-h+1,3,2,'#f0d6a5');
     }else if(a.seat%2===0){
       r(x-6,y-12,4,3,'#b47757');r(x-6,y-12,4,1,'#f0d7a6');r(x-7,y-11,1,1,'#bb9269');
-      if(Math.floor(clock)%3===0)r(x-5,y-15,1,2,'#dacda5');
+      if(Math.floor(clock)%3===0)r(x-7,y-14,1,2,'#dacda5');
     }else{
-      r(x+2,y-12,4,3,'#b99369');r(x+3,y-14,1,3,'#688355');r(x+4,y-15,2,2,'#8c9e62');
+      r(x+2,y-11,4,3,'#b99369');r(x+4,y-13,1,3,'#688355');r(x+5,y-14,2,2,'#8c9e62');
     }
   }
   function nameTags(){
     const visible=new Set();
-    if(scene==='inside')for(const a of actors){
-      if(a.x<camera.x-5||a.x>camera.x+width+5||a.y<camera.y+6||a.y>camera.y+height+18)continue;
+    const nearby=scene==='inside'?actors.filter(a=>a.x>=camera.x-5&&a.x<=camera.x+width+5&&a.y>=camera.y+6&&a.y<=camera.y+height+18):[];
+    const faces=nearby.map(a=>({x:a.x,y:a.y-(a.species?10:21-headOffset(a))}));
+    if(nearby.length)faces.push({x:player.x,y:player.y-21+headOffset(model.profile)});
+    for(const a of nearby){
       visible.add(a.id);
       let label=ui.nameTags.get(a.id);
       if(!label){
@@ -853,8 +861,20 @@ window.FarmGame=(()=>{
         ui.labels.append(label);ui.nameTags.set(a.id,label);
       }
       const name=a.person.name||'Family';
-      if(label.textContent!==name){label.textContent=name;label.setAttribute('aria-label','Walk to '+name);}
-      const left=(clamp(a.x-camera.x,13,width-13)/width*100).toFixed(2)+'%',top=((a.y-camera.y-(a.species?18:a.child?26:34))/height*100).toFixed(2)+'%';
+      if(label.textContent!==name||label.mapWidth!==width||label.mapScale!==pixelScale){
+        label.textContent=name;label.setAttribute('aria-label','Walk to '+name);
+        label.mapWidth=width;label.mapScale=pixelScale;
+        label.half=label.offsetWidth/(2*pixelScale)+1;label.rows=label.offsetHeight/pixelScale+1;
+      }
+      // Move a tag beside the head if its usual spot covers someone else's face.
+      const half=label.half,rows=label.rows;
+      const limit=x=>clamp(x,camera.x+half,camera.x+width-half);
+      const above=a.y-(a.species?18:33-headOffset(a));
+      const normal=[limit(a.x),above],offset=half+10,side=above+(a.species?8:12)+rows/2;
+      const positions=[normal,[limit(a.x+offset),side],[limit(a.x-offset),side],[limit(a.x),a.y+rows+2]];
+      const [x,y]=positions.find(([x,y])=>y-rows>=camera.y&&y<=camera.y+height&&
+        !faces.some(f=>Math.abs(f.x-x)<half+9&&y>f.y-8&&y-rows<f.y+8))||normal;
+      const left=((x-camera.x)/width*100).toFixed(2)+'%',top=((y-camera.y)/height*100).toFixed(2)+'%';
       if(label.style.left!==left)label.style.left=left;if(label.style.top!==top)label.style.top=top;
     }
     for(const [id,label] of ui.nameTags)if(!visible.has(id)){label.remove();ui.nameTags.delete(id);}

@@ -99,7 +99,7 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
 }
 .farm-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .farm-name-tag{
-  position:absolute;transform:translate(-50%,-100%);pointer-events:auto;max-width:27%;
+  position:absolute;transform:translate(-50%,-100%);pointer-events:auto;width:max-content;max-width:27%;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;
   border:1px solid #c9b68e;background:#48584be8;box-shadow:0 1px #5a5645;
   color:#fff0ca;font:600 11px/1.1 system-ui,sans-serif;

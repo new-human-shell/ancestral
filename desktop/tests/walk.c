@@ -58,6 +58,30 @@ static void movement(void) {
 }
 
 typedef uint16_t Frame[WALK_H][WALK_W];
+static void faces(void) {
+    // The unscaled face must stay intact at every height and throughout a
+    // stride, including behind wire frames, two-tone glasses and hat brims.
+    WalkerStyle look={.pet=-1,.skin=222,.skin_shadow=179,.skin_light=230,.eyes=234,.glasses=236,
+                      .frame_light=244,.hair=58,.hair_light=101,.lip=131,.shirt=37};
+    const int heights[]={14,16,18,20,19};
+    Frame idle,step;
+    for (int age=0;age<LEN(heights);age++) for (int style=0;style<=11;style++) {
+        look.age_stage=age;
+        look.frames=style;
+        look.hairstyle=style==11?24:style==8?25:22;
+        look.hat_style=style;
+        look.eye_shape=style==11?10:9;
+        for (Facing f=SOUTH;f<=EAST;f++) {
+            walker_frame(&look,f,0,idle);
+            walker_frame(&look,f,1,step);
+            int top=WALK_H-heights[age];
+            for (int j=0;j<9;j++) assert(!memcmp(step[top+j],idle[top+j+1],sizeof(step[0])));
+            int count=0;
+            for (int i=0;i<WALK_W;i++) count+=step[top+6][i]==look.eyes;
+            assert(count==(f==NORTH||style==6?0:f==SOUTH?2:1));
+        }
+    }
+}
 static void characters(void) {
     Frame a,b,front,side;
     WalkerStyle look={.pet=-1,.skin=222,.skin_shadow=179,.shirt=37,.sleeve=30,.eyes=234,.hairstyle=9,
@@ -138,6 +162,7 @@ static void pets(void) {
 
 int main(void) {
     movement();
+    faces();
     characters();
     pets();
     puts("Footprints, occupied tiles, indoor routes, depth ordering, directional walk cycles and 9 pets passed.");

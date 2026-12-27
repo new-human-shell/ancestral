@@ -35,8 +35,9 @@ def accessibility(labels):
     if 'dumped to' not in result:
         return None
     nodes = list(ET.fromstring(adb('exec-out', 'cat', treepath)).iter('node'))
-    # Some images put a Quickstep ANR above the chooser during startup.
-    if any('Quickstep' in n.get('text', '') and 'responding' in n.get('text', '') for n in nodes):
+    # Both emulator launcher variants can stall over the chooser during startup.
+    if any(n.get('text', '').startswith(('Quickstep ', 'Pixel Launcher ')) and
+           'responding' in n.get('text', '') for n in nodes):
         close = next((n for n in nodes if n.get('resource-id') == 'android:id/aerr_close'), None)
         if close is not None and bounds(close):
             adb('shell', 'input', 'tap', *map(str, bounds(close)))

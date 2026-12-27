@@ -253,8 +253,12 @@ void walker_style(const Json *person, WalkerStyle *out) {
     *out = (WalkerStyle){
         .pet=pet_breed(person), .skin=terminal_color(c[0]), .skin_shadow=terminal_color(mix(c[0],0x59403b,.35)),
         .skin_light=terminal_color(mix(c[0],0xfff1ca,.54)),
+        .contour=terminal_color(mix(c[0],0x421e2d,.75)), .cheek=terminal_color(mix(c[0],0xf4776e,.48)),
+        .lip=terminal_color(mix(c[0],0x7e233c,.74)), .hair_shadow=terminal_color(mix(c[1],0x241b29,.68)),
+        .frame_light=terminal_color(mix(c[6],c[0],.58)), .eye_shape=look.styles[STYLE_eyeShape],
+        .detail=look.styles[STYLE_detail], .jaw=look.styles[STYLE_faceShape],
         .hair=terminal_color(c[1]), .hair_light=terminal_color(mix(c[1],0xd8a981,.30)),
-        .eyes=terminal_color(c[2]), .shirt=terminal_color(c[3]), .sleeve=terminal_color(mix(c[3],0x342e39,.45)),
+        .eyes=terminal_color(mix(c[2],0x261c26,.32)), .shirt=terminal_color(c[3]), .sleeve=terminal_color(mix(c[3],0x342e39,.45)),
         .trousers=terminal_color(c[4]), .footwear=terminal_color(c[7]), .hat=terminal_color(c[5]),
         .trim=terminal_color(mix(c[5],0xffdb9c,.42)), .glasses=terminal_color(c[6]),
         .hairstyle=look.styles[STYLE_hair], .hat_style=look.styles[STYLE_hat],

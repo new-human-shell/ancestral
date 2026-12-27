@@ -120,7 +120,7 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * Optional birthday or age and a female/male sex selector. When a birthday is set it takes precedence and age is calculated from the local calendar date. Character proportions, optional starting hairstyle and styling follow baby, child, teen, adult and older adult stages; the Face tab can override the automatically selected age appearance. Existing profiles without a sex default to female and migrate away from default facial hair; relationships and custom notes are retained.
 * Relationship choices include Spouse, Wife, Husband and a custom text entry via Other. Multiple spouse profiles remain supported.
 
-* Original layered 48×64 pixel characters with shaded, full-body and portrait previews; 20 skin tones, 24 hairstyles, hair and eye colors, hats, eyewear, facial hair and details, shirts, trousers/skirt, shoes and custom colors. A profile can be customized independently; legacy portrait presets automatically become editable starting appearances.
+* Original layered 48×64 pixel characters with shaded, full-body and portrait previews; 20 skin tones, 26 hairstyles, hair and eye colors, hats, eyewear, facial hair and details, shirts, trousers/skirt, shoes and custom colors. A profile can be customized independently; legacy portrait presets automatically become editable starting appearances.
 * A relationship picker (including any number of Spouse profiles), contact numbers, interests, knowledge, skills, and a categorized private notebook.
 * Eight discovery hearts per family member. See **Discovery hearts** for scoring and backup behavior.
 * A local workshop per venture with GitHub repository bookmarks. No GitHub account, token, OAuth, or shared permission is connected.

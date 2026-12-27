@@ -24,6 +24,16 @@ def check_portrait_presets(page):
         assert button.get_attribute('aria-pressed') == 'true', key
         assert preview.get_attribute('src') == thumbnail, key
         portraits.add(thumbnail)
+        # The photo-based looks must use editable parts, including the new
+        # styles at the ends of the option lists.
+        if key in ('mei', 'ramya'):
+            choices = [('hair','hair',24), ('glasses','glasses',11)] if key == 'mei' else [
+                ('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14)]
+            for section, part, value in choices:
+                page.click(f'[data-avatar-section={section}]')
+                selected = page.locator(f'[data-style-key={part}][aria-pressed=true]')
+                assert selected.get_attribute('data-style-value') == str(value), (key,part)
+            page.click('[data-avatar-section=presets]')
     assert len(portraits) == len(expected)
     # Presets supply appearance choices while the profile keeps its own sex.
     assert preview.get_attribute('src') == page.evaluate("AvatarMaker.image(AvatarMaker.namedPreset('jason','Female'))")

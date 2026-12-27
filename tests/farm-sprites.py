@@ -67,9 +67,58 @@ def run():
           const top=frame=>Math.floor(frame.findIndex(v=>v!==0)/24);
           check(top(standing({...adult,visualAge:3}))>top(standing(adult)),'child height');
           check(top(standing({...adult,visualAge:1}))>top(standing({...adult,visualAge:8})),'toddler height');
+
+          // Locate the irises by changing only the eye color. Sampling a larger
+          // portrait used to erase pixels from just one eye at some ages.
+          const named=AvatarMaker.namedPresets.map(({id})=>AvatarMaker.namedPreset(id));
+          const numbered=Array.from({length:16},(_,i)=>AvatarMaker.preset(i,i%2?'Male':'Female'));
+          // Rotate custom combinations too, excluding opaque sunglasses.
+          const {eyeShape,glasses,hat,hair}=AvatarMaker.styles;
+          const clear=glasses.map((_,i)=>i).filter(i=>i!==6);
+          const custom=hair.map((_,i)=>({...adult,hair:i,hat:i%hat.length,
+                         eyeShape:i%eyeShape.length,glasses:clear[i%clear.length]}));
+          // The bonnet, hood and monocle each used to cover one outer lash.
+          const accessories=[{hat:16},{hat:10},{glasses:7}].map(parts=>({...AvatarMaker.namedPreset('ramya'),...parts}));
+          const looks=[...named,...numbered,...accessories,...custom];
+          for(const [n,look] of looks.entries()){
+            for(const visualAge of [1,3,15,32,65]){
+              const sheet=FarmSprites.create({...look,visualAge});
+              const tint=FarmSprites.create({...look,visualAge,eyes:'#15ff51'});
+              for(const face of ['down','right','up']){
+                const label=[n,visualAge,face].join('/');
+                const frame=pixels(sheet.frame(face,0)), other=pixels(tint.frame(face,0));
+                const eyes=frame.flatMap((v,i)=>v===other[i]?[]:[i]);
+                if(face==='up'){
+                  check(!eyes.length,'eyes on rear '+label);
+                  continue;
+                }
+                const left=eyes.filter(i=>i%24<12), right=eyes.filter(i=>i%24>=12);
+                check(right.length>=2&&(face!=='down'||left.length>=2),'missing or collapsed eye '+label);
+                if(face==='down'){
+                  check(Math.min(...right.map(i=>i%24))-Math.max(...left.map(i=>i%24))>=3,'merged eyes '+label);
+                  check(left.length===right.length&&left.every((i,j)=>Math.floor(i/24)===Math.floor(right[j]/24)),
+                        'uneven eyes '+label);
+                }else check(!left.length,'extra profile eye '+label);
+
+                // The face moves as one unit while the arms and feet swing.
+                const y=Math.floor(eyes[0]/24);
+                const features=(f,row)=>f.slice((row-4)*24,(row+4)*24);
+                const idle=features(frame,y);
+                for(let pose=1;pose<=4;pose++){
+                  const moved=pixels(sheet.frame(face,pose));
+                  const bob=pose===2||pose===4?-1:0;
+                  check(same(idle,features(moved,y+bob)),'unstable face '+[label,pose]);
+                }
+              }
+            }
+          }
+          for(const face of ['down','right']){
+            const heads=named.map(a=>pixels(FarmSprites.create({...a,visualAge:32}).frame(face,0)).slice(0,15*24));
+            check(new Set(heads.map(String)).size===heads.length,'indistinguishable named heads '+face);
+          }
         }""")
         browser.close()
-    print('PASS front/profile/back, all four footfalls in the live farm, idle, age, personalized wardrobe and cached frames')
+    print('PASS front/profile/back, stable faces at five ages, live footfalls, personalized wardrobe and cached frames')
 
 
 if __name__ == '__main__':

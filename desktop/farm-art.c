@@ -308,12 +308,10 @@ void paint_character(FarmCanvas *c, Point feet, const WalkerStyle *look, Facing 
     uint16_t sprite[WALK_H][WALK_W];
     if (look->pet>=0) pet_sprite(look->pet,facing,stride,&sprite[0][0],WALK_W,WALK_H);
     else walker_frame(look,facing,stride,sprite);
-    const int heights[]={12,15,18,WALK_H,19};
-    int h=look->pet>=0?WALK_H:heights[look->age_stage], w=(WALK_W*h+WALK_H/2)/WALK_H;
     for (int x=-2;x<=2;x++) actor_pixel(c,feet.x+x,feet.y,101,feet.y);
-    for (int y=0;y<h;y++) for (int x=0;x<w;x++) {
-        int color=sprite[(2*y+1)*WALK_H/(2*h)][(2*x+1)*WALK_W/(2*w)];
+    for (int y=0;y<WALK_H;y++) for (int x=0;x<WALK_W;x++) {
+        int color=sprite[y][x];
         if (color!=CLEAR_PIXEL)
-            actor_pixel(c,feet.x+x-w/2,feet.y-h+1+y,color,feet.y);
+            actor_pixel(c,feet.x+x-WALK_W/2,feet.y-WALK_H+1+y,color,feet.y);
     }
 }
