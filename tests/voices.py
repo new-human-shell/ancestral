@@ -174,6 +174,41 @@ def run():
                            listenerName='Avery',guidance=SECOND_NOTE)
         assert 'PRIVATE-FIXTURE' not in json.dumps(args) and 'personName' in args['instructions']
         valid=dict(version=1,personId='piper',personName='Piper',lines=LINES)
+        status=page.locator('#farm-voice-status')
+        send=page.locator('#farm-voice-generate')
+        # Legacy bridge errors included an unhelpful reference to a connection
+        # panel only available in the workshop. Keep the latest note on retry.
+        page.evaluate("""voiceResponse('',{message:'Could not finish this step. Try again or use the connection details below.',
+                      stage:'Write farm greetings',reason:'Timed out'})""")
+        expect(status).to_contain_text('timed out while writing greetings')
+        expect(status).to_contain_text('Your note is saved')
+        expect(send).to_have_text('Retry greetings')
+        generate(page)
+        assert page.evaluate("voiceCalls.at(-1).args.input")==args['input']
+        assert page.evaluate("getPerson('piper').voiceNotes.length")==2
+        page.evaluate("""voiceResponse('',{reason:'HTTP 401',message:'Reconnect this account.'})""")
+        expect(page.locator('#farm-voice-connect')).to_have_text('Reconnect ChatGPT')
+        page.locator('#farm-voice-connect').tap()
+        generate(page)
+        # Stop and the deadline both cancel only their own request. A late
+        # callback from either must never apply to a new editor or retry.
+        for stop in [True,False]:
+            request=page.evaluate("voiceCalls.at(-1).args.requestId")
+            page.evaluate("() => {window.expired=voiceResponse;}")
+            if stop:
+                page.locator('#farm-voice-stop').tap()
+                expect(status).to_contain_text('Stopped')
+            else:
+                page.clock.fast_forward(190001)
+                expect(status).to_contain_text('did not reply in time')
+            assert page.evaluate('voiceCalls.at(-1)')==dict(type='cancelVoice',args=dict(requestId=request))
+            expect(page.locator('[name=guidance]')).to_be_editable()
+            generate(page)
+            page.evaluate('info=>expired(JSON.stringify(info))',valid)
+            assert not page.evaluate("getPerson('piper').voice")
+        page.evaluate("info=>voiceResponse(JSON.stringify(info)+'\\n'+JSON.stringify(info))",valid)
+        expect(status).to_contain_text('mismatched')
+        generate(page)
         for bad in [dict(valid,personId='rowan'), dict(valid,personName='Other'),
                     dict(valid,lines=LINES[:7]), dict(valid,lines=[LINES[0]]*8),
                     dict(valid,lines=['x'*281]+LINES[1:]), dict(valid,lines=[LINES[0]+'\nmalformed']+LINES[1:]),
@@ -183,12 +218,6 @@ def run():
             assert not page.evaluate("getPerson('piper').voice")
             generate(page)
             assert page.evaluate("JSON.parse(voiceCalls.at(-1).args.input).guidance")==SECOND_NOTE
-        page.evaluate("window.failVoiceSave=true")
-        respond(page,valid)
-        expect(page.locator('#farm-voice-status')).to_contain_text('Could not save')
-        assert not page.evaluate("getPerson('piper').voice")
-        page.evaluate("window.failVoiceSave=false")
-        generate(page)
         page.evaluate("voiceResponse('{}',{selected:1,accounts:[{}, {connected:true,email:'different@example.invalid'}]})")
         expect(page.locator('#farm-voice-status')).to_contain_text('account changed')
         page.locator('#farm-voice-back').tap()
@@ -200,13 +229,35 @@ def run():
         page.locator('#farm-voice-back').tap()
         page.locator('#farm-teach').tap()
         generate(page)
-        page.evaluate("window.earlier=voiceResponse")
+        page.evaluate("() => {window.earlier=voiceResponse;}")
+        request=page.evaluate("voiceCalls.at(-1).args.requestId")
         page.locator('#farm-voice-back').tap()
+        assert page.evaluate('voiceCalls.at(-1)')==dict(type='cancelVoice',args=dict(requestId=request))
         page.locator('#farm-teach').tap()
         generate(page)
         page.evaluate("info=>earlier(JSON.stringify(info))",valid)
         assert not page.evaluate("getPerson('piper').voice")
-        respond(page,valid)
+        # The native bridge defers delivery while the app is backgrounded.
+        # Crossing the foreground deadline must not discard a queued reply.
+        page.evaluate("""() => {
+            Object.defineProperty(document,'hidden',{value:true,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        page.clock.fast_forward(190001)
+        page.evaluate("""() => {
+            delete document.hidden;
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        expect(status).to_contain_text('Writing greetings')
+        page.evaluate("window.failVoiceSave=true")
+        count=page.evaluate("voiceCalls.length")
+        page.evaluate("info=>voiceResponse('Here are your greetings.\\n```json\\n'+JSON.stringify(info)+'\\n```')",valid)
+        expect(status).to_contain_text('Could not save')
+        expect(send).to_have_text('Retry save')
+        assert not page.evaluate("getPerson('piper').voice")
+        page.evaluate("window.failVoiceSave=false")
+        send.tap()
+        assert page.evaluate("voiceCalls.length")==count
         expect(page.locator('#farm-speech')).to_be_visible()
         assert page.locator('#farm-speech').inner_text() in LINES
         assert page.evaluate("getPerson('piper').voice")==dict(version=1,guidance=SECOND_NOTE,lines=LINES)

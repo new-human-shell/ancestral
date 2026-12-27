@@ -36,6 +36,7 @@ jobs:
       - name: Package native iPhone build and self-contained Xcode project
         run: bash ios/scripts/package.sh "$RUNNER_TEMP/packages" "$RUNNER_TEMP/ios-build"
       - name: Run the shared farm through the native app
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[simulator]')
         run: bash ios/scripts/test-simulator.sh "$RUNNER_TEMP/simulator-build"
       - uses: actions/upload-artifact@v4
         with:

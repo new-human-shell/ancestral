@@ -22,7 +22,7 @@ trap cleanup EXIT
 mkdir -p "$temp/app/src" "$temp/tools"
 cp -R app/src/main "$temp/app/src/"
 cp tools/build.sh "$temp/tools/"
-cp tests/SignInFixture.java "$temp/app/src/main/java/org/rootenterprise/ancestral/"
+cp tests/SignInFixture.java tests/VoiceRequestTest.java "$temp/app/src/main/java/org/rootenterprise/ancestral/"
 cd "$temp"
 tag="FamilyFixture$$"
 python3 - "$tag" <<'PY'

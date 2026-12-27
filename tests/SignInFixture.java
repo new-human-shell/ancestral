@@ -31,6 +31,7 @@ public final class SignInFixture {
     private static final String ACCESS="fixture-access";
     private static final String CODE="fixture-code";
     private static volatile Uri attempt;
+    private static int voiceAttempts;
     private static JSONArray keys;
     private static void check(boolean ok){if(!ok)throw new IllegalStateException("Invalid fixture state");}
     private static String param(Uri uri,String key){
@@ -136,6 +137,12 @@ public final class SignInFixture {
                 "data: "+delta+"\n\ndata: "+end+"\n\n")),receipt);
         }
         if(req.getString("instructions").contains("personName") && req.getString("instructions").contains("farm greetings")){
+            // Drop the first connection. The bridge must submit just one retry.
+            if(++voiceAttempts==1){
+                VoiceRequestTest.main(new String[0]);
+                throw new java.io.IOException("fixture connection lost");
+            }
+            check(voiceAttempts==2);
             JSONObject context=new JSONObject(input);
             check(context.length()==9 && context.getString("personId").equals("voice-resident"));
             String guidance=context.getString("guidance");

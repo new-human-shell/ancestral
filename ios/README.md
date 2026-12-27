@@ -20,4 +20,4 @@ In Settings or **Teach their voice**, open **Connect agent**. **Continue with Ch
 
 The repository's Xcode project reads the homestead from `../app/src/main/assets`. The downloadable Xcode project carries those assets in `Ancestral/Homestead`. The native and Home Screen editions have separate local storage. Use the family backup controls to transfer a saved homestead.
 
-The iOS workflow builds the device app, boots a simulator with a synthetic household, and checks the farm, a resident’s saved voice, and Messages. To produce the same archives locally, run `bash scripts/package.sh "$PWD/packages" "$(mktemp -d)"` from this directory on a Mac with Xcode.
+The iOS workflow packages the device app on push. Run it manually or add `[simulator]` to the commit message to also boot a synthetic household and check the farm, a resident’s saved voice, and Messages. To produce the same archives locally, run `bash scripts/package.sh "$PWD/packages" "$(mktemp -d)"` from this directory on a Mac with Xcode.

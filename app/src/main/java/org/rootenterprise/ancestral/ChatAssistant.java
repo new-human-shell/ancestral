@@ -38,13 +38,14 @@ final class ChatAssistant {
     private volatile Activity activity;
     private WebView web;
     private boolean resumed;
-    private String pendingResult;
+    private final java.util.ArrayDeque<String> pendingResults=new java.util.ArrayDeque<>();
     private int pendingTicket;
     private String stage;
     private volatile boolean signingIn;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final AtomicInteger version=new AtomicInteger();
     private final PlanProtocol net=new PlanProtocol();
+    private final ConcurrentHashMap<String,VoiceRequest> voices=new ConcurrentHashMap<>();
     private volatile ServerSocket receiver;
     private JSONObject db;
     private JSONArray textModels=new JSONArray();
@@ -61,13 +62,13 @@ final class ChatAssistant {
     void onResume(Activity owner){
         if(activity!=owner)return;
         resumed=true;
-        if(pendingResult!=null&&pendingTicket==version.get())web.evaluateJavascript(pendingResult,null);
-        pendingResult=null;
+        if(pendingTicket==version.get())for(String js:pendingResults)web.evaluateJavascript(js,null);
+        pendingResults.clear();
         web.evaluateJavascript("window.dispatchEvent(new CustomEvent('plan-resume'))",null);
     }
     void detach(Activity owner){
         if(activity!=owner)return;
-        activity=null;web=null;resumed=false;pendingResult=null;
+        activity=null;web=null;resumed=false;pendingResults.clear();
         if(!signingIn||owner.isFinishing())stop();
     }
     private void progress(String at,String text){
@@ -386,13 +387,17 @@ final class ChatAssistant {
             return net.request(API+"/responses",access(),toolRequest(model,data),true);
         throw new Notice("Reload the available models and choose one.");
     }
-    private String generateVoice(JSONObject data,int ticket)throws Exception{
+    private String generateVoice(JSONObject data,VoiceRequest voice)throws Exception{
+        voice.check();
         JSONObject profile=current();
         if(db.getInt("selected")!=data.getInt("account") ||
            !profile.optString("email","Account "+(db.getInt("selected")+1)).equalsIgnoreCase(data.getString("email")))
             throw new Notice("The connected account changed. Reopen the voice editor and try again.");
-        if(textModels.length()==0)discoverText();
-        if(ticket!=version.get())throw new Notice("Canceled.");
+        if(textModels.length()==0){
+            stage="Load models";
+            textModels=catalog(voice.send(API+"/models",access(),null),false);
+        }
+        voice.check();
         if(textModels.length()==0)throw new Notice("No text model is available for this account.");
         String model=textModels.getJSONObject(0).getString("slug");
         String preferred=data.optString("model");
@@ -400,7 +405,7 @@ final class ChatAssistant {
             if(preferred.equals(textModels.getJSONObject(i).getString("slug"))){model=preferred;break;}
         }
         stage="Write farm greetings";
-        return net.request(API+"/responses",access(),toolRequest(model,data),true);
+        return voice.send(API+"/responses",access(),toolRequest(model,data));
     }
     private int selection()throws Exception{
         if(db==null)return -1;
@@ -433,17 +438,39 @@ final class ChatAssistant {
             main.post(()->{
                 if(ticket!=version.get()||web==null)return;
                 if(resumed)web.evaluateJavascript(js,null);
-                else {pendingTicket=ticket;pendingResult=js;}
+                else {
+                    if(pendingTicket!=ticket)pendingResults.clear();
+                    pendingTicket=ticket;
+                    pendingResults.add(js);
+                }
             });
         }catch(Exception ignored){}
     }
     private void stop(){
         version.incrementAndGet();ServerSocket s=receiver;
         if(s!=null)try{s.close();}catch(IOException ignored){}
+        for(VoiceRequest voice:voices.values())voice.cancel();
         net.cancel();
+    }
+    private String voiceFailure(Exception failure){
+        if("Saved accounts".equals(stage))return "Could not open the saved account. Unlock the phone and check your connection in Settings.";
+        if(failure instanceof java.security.GeneralSecurityException)return "Android could not open the saved sign-in. Reconnect your account in Settings.";
+        if(failure instanceof SocketTimeoutException||failure instanceof TimeoutException)return "ChatGPT timed out. Check your connection and try again.";
+        if(failure instanceof javax.net.ssl.SSLException)return "Could not establish a secure connection. Check the phone’s clock and network.";
+        if(failure instanceof UnknownHostException)return "Could not reach ChatGPT. Check Wi-Fi or mobile data and retry.";
+        if(failure instanceof org.json.JSONException)return "ChatGPT sent an unreadable reply. Try again or choose another model.";
+        if(failure instanceof IOException)return "The connection to ChatGPT dropped. Check your network and retry.";
+        return "The voice request stopped unexpectedly. Reopen the voice editor and try again.";
     }
     @JavascriptInterface public void command(String op,String payload){
         if(activity==null||op==null||payload==null)return;
+        if("cancelVoice".equals(op)){
+            try{
+                VoiceRequest active=voices.get(new JSONObject(payload).getString("requestId"));
+                if(active!=null)active.cancel();
+            }catch(org.json.JSONException ignored){}
+            return;
+        }
         if("cancel".equals(op)||"signOut".equals(op))stop();
         final int ticket=version.get();
         if(!"generateVoice".equals(op)&&payload.length()>150000){
@@ -454,12 +481,27 @@ final class ChatAssistant {
             });
             return;
         }
+        // Register before queuing so closing one editor can cancel its waiting
+        // request without invalidating a newer editor or other plan commands.
+        final JSONObject voiceData;
+        final String voiceId;
+        final VoiceRequest voice;
+        if("generateVoice".equals(op)){
+            try{
+                voiceData=new JSONObject(payload);
+                voiceId=voiceData.getString("requestId");
+            }catch(org.json.JSONException invalid){return;}
+            if(!voiceId.matches("[a-zA-Z0-9_-]{1,96}"))return;
+            voice=new VoiceRequest();
+            if(voices.putIfAbsent(voiceId,voice)!=null)return;
+        }else{voiceData=null;voiceId=null;voice=null;}
         worker.execute(()->{
-            if(ticket!=version.get())return;
-            String result=null,message=null,reason=null,requestId=null;
+            String result=null,message=null,reason=null,requestId=voiceId;
             stage="Saved accounts";
             try{
-                JSONObject data=new JSONObject(payload);
+                if(ticket!=version.get())return;
+                if(voice!=null)voice.check();
+                JSONObject data=voiceData==null?new JSONObject(payload):voiceData;
                 requestId=data.optString("requestId","");
                 if(requestId.isEmpty())requestId=null;
                 if(requestId!=null&&!requestId.matches("[a-zA-Z0-9_-]{1,96}"))return;
@@ -476,7 +518,7 @@ final class ChatAssistant {
                     case "signOut":stage="Sign out";signOut();break;
                     case "textModels":discoverText();break;
                     case "checkPlan":result=checkPlan(data,ticket);break;
-                    case "generateVoice":result=generateVoice(data,ticket);break;
+                    case "generateVoice":result=generateVoice(data,voice);break;
                     case "extend":stage="Design tool";result=extend(data);break;
                     default:return;
                 }
@@ -495,8 +537,9 @@ final class ChatAssistant {
                 else if(ex instanceof java.security.GeneralSecurityException)reason="Android key storage or signature";
                 else if(ex instanceof IOException)reason="Network or storage";
                 else reason="Connection interrupted";
-                message="Could not finish this step. Try again or use the connection details below.";
-            }
+                message=voice!=null||op.startsWith("voice")?voiceFailure(ex):
+                    "Could not finish this step. Try again or use the connection details below.";
+            }finally{if(voice!=null)voices.remove(voiceId);}
             respond(op,message,reason,result,ticket,requestId);
         });
     }

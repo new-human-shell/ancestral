@@ -22,7 +22,8 @@ const FarmVoiceHistory = (() => {
 
   const active = items => items.filter(note => note.deletedAt === null);
   const ids = items => items.map(note => note.id);
-  const guidance = person => active(notes(person)).at(-1)?.text.trim() || '';
+  const latest = person => active(notes(person)).at(-1);
+  const guidance = person => latest(person)?.text.trim() || '';
   // Only historical sets can have more than one source description.
   const combined = items => items.map(note => note.text).join('\n\n').trim();
   const key = entry => JSON.stringify([entry.noteIds, entry.lines]);
@@ -122,5 +123,5 @@ const FarmVoiceHistory = (() => {
     return choose(items, versions(person, items), {noteIds:[latest.id], lines:voice.lines});
   }
 
-  return {notes, versions, available, guidance, normalize, add, toggle, restore, generated};
+  return {notes, versions, available, latest, guidance, normalize, add, toggle, restore, generated};
 })();

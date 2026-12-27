@@ -12,7 +12,7 @@ Press between two arrows on the D-pad to walk diagonally. Slide your thumb to tu
 
 Ancestral opens on your farm. Walk to a door and use the action button to enter. Your saved profile supplies the player’s appearance. Spouses and children live in your house by default, and other family members have a nearby house of their own. Change where someone lives in their profile, or use **Settings → Family → Homes on the farm** to rename a house or move a resident.
 
-Approach a resident to talk. Farm greetings are generated locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
+Approach a resident to talk. Saved farm greetings play locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
 
 ### Put family members in order
 
@@ -21,6 +21,8 @@ In **Family**, hold a card until it lifts, drag it between other cards, then rel
 ### Teach a resident’s voice
 
 During a **Farm greeting**, choose **Teach their voice**. Describe how the person talks, for example, “Calls me love, asks about the seedlings, and gets straight to the point.” **Generate greetings** uses just that description. If the box is empty, it uses the latest saved note outside the trash. Saving a note alone leaves the current greetings in place.
+
+On Android, **Stop** cancels the current greeting request. A brief disconnection or temporary server failure can trigger one automatic retry. **Retry greetings** reuses your saved note. If storage failed after the reply arrived, choose **Retry save** before closing the editor to keep that reply without another model call.
 
 Open **Voice history** to switch between saved sets of greetings offline. Choose **Use these greetings** under the first line of the set you want. To remove a note, select it and choose **Move to trash**. **Restore note** makes the note and its greetings available again. When upgrading from 0.18.1, Ancestral brings back the original pre-update greetings if they were saved alongside a combined set and the original note is still active.
 
@@ -145,6 +147,12 @@ Build a release candidate for the existing LD publisher, which signs with Ancest
 The output is build/ancestral-unsigned.apk. Keep the app ID org.rootenterprise.ancestral and increase the manifest versionCode on future releases. The separate LD publisher branch deploy/ancestral contains the release workflow and signing/transport procedure. Never commit the signing key or an unencrypted private release to a public repository.
 
 For a separate local development APK, set ANCESTRAL_KEYSTORE and ANCESTRAL_KEY_PASSWORD, then run tools/build.sh without UNSIGNED_ONLY. A locally generated development signature is NOT interchangeable with the official release channel's signature.
+
+## Publishing a family build
+
+Push the new version to `main`. Immediately update `.github/ancestral/candidate.json` on the LD publisher’s `deploy/ancestral` branch with the full commit SHA in `commit`, the integer `version_code` and the string `version_name`. The publisher prepares its tools in parallel, finds the exact Android build and verifies the app identity, version and signature before publishing. It checks both downloads and retries the catalog refresh if the mirrors are still updating. Record the verified digest and source in `release/published.json`. A receipt-only change runs just the download verification.
+
+For debugging, run the workflows manually in Actions or add these markers to a push. Use `[regression]` for Android browser checks and Linux integration tests, `[emulator]` for the Android sign-in and voice fixture, `[inbox-device]` for Android inbox tests and `[simulator]` for iOS. For a signed upgrade rehearsal before publication, pass the matching successful inbox run as `device_run_id` in the candidate.
 
 ## Checks
 

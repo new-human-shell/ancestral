@@ -28,9 +28,13 @@ const FarmVoice = (() => {
   function reply(text, person) {
     if (typeof text !== 'string' || text.length > 40000) return null;
     const body = text.trim();
-    const fence = body.match(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i);
+    // Allow a handoff or a model to wrap a single answer. Never choose
+    // between multiple objects, or extract an object from a larger payload.
+    const fence = body.match(/^[^`[\]{}]*```(?:json)?\s*([\s\S]+?)\s*```[^`[\]{}]*$/i);
+    const answer = (fence ? fence[1] : body).match(/^[^`[\]{}]*(\{[\s\S]*\})[^`[\]{}]*$/);
+    if (!answer) return null;
     try {
-      const data = JSON.parse(fence ? fence[1] : body);
+      const data = JSON.parse(answer[1]);
       if (!data || data.version !== 1 || data.personId !== person.id || data.personName !== person.name ||
           Object.keys(data).some(k => !['version','personId','personName','lines'].includes(k))) return null;
       return checkedLines(data.lines);
@@ -43,25 +47,58 @@ const FarmVoice = (() => {
       listenerName:state.profile.name,guidance};
   }
 
-  function command(type,payload={}) {
+  // The Android WebView has a serial worker. Release a dismissed request
+  // before another editor has to wait behind it. Other bridges only support
+  // a global cancel, which could also interrupt a different operation.
+  const canStop = () => native && !native.platform && !window.Plan?.label && !window.Plan?.manual;
+  function command(type,payload,active,stop) {
     return new Promise((resolve,reject) => {
       const requestId = uid();
+      const writing = type === 'generateVoice';
+      let done = false;
       function finish() {
+        done = true;
         clearTimeout(timer);
+        document.removeEventListener('visibilitychange',schedule);
+        observer.disconnect();
+        if (stop) stop.onclick = null;
         window.removeEventListener('plan-result',receive);
+      }
+      function abandon(reason) {
+        if (done) return;
+        finish();
+        if (writing && canStop()) {
+          try {window.Plan.command('cancelVoice',JSON.stringify({requestId}));} catch {}
+        }
+        reject(Error(reason));
       }
       function receive({detail}) {
         if (detail?.type !== type || detail.requestId !== requestId) return;
         finish();
         resolve(detail);
       }
-      const timer = setTimeout(() => {
-        finish();
-        reject(Error('The agent did not reply in time. Your voice notes are saved.'));
-      },window.Plan?.manual ? 1200000 : type === 'voiceLogin' ? 620000 : 150000);
+      const timeout = type === 'voiceAccount' ? 30000 : window.Plan?.manual ? 1200000 :
+        type === 'voiceLogin' ? 620000 : 190000;
+      const deadline = Date.now()+timeout;
+      let timer;
+      function schedule() {
+        clearTimeout(timer);
+        // Android delivers queued replies on resume. Give them a chance to
+        // arrive before declaring a timeout after a long trip to the browser.
+        if (!document.hidden) timer = setTimeout(() => abandon(writing ? 'The agent did not reply in time.' :
+          'The account check timed out. Reopen the voice editor to try again.'),Math.max(5000,deadline-Date.now()));
+      }
+      document.addEventListener('visibilitychange',schedule);
+      schedule();
+      const observer = new MutationObserver(() => {if (!active()) abandon('Canceled.');});
+      observer.observe(modal,{childList:true,subtree:true,attributeFilter:['open']});
+      if (stop) stop.onclick = () => abandon('Stopped writing greetings.');
       window.addEventListener('plan-result',receive);
-      try {window.Plan.command(type,JSON.stringify({...payload,requestId}));}
-      catch {finish();reject(Error('The agent connection is unavailable. Try again.'));}
+      const failed = () => abandon('The agent connection is unavailable. Try again.');
+      try {
+        const result = window.Plan.command(type,JSON.stringify({...payload,requestId}));
+        if (result?.catch) result.catch(failed);
+      } catch {failed();}
     });
   }
 
@@ -77,6 +114,7 @@ const FarmVoice = (() => {
       '<button type="button" class="textbtn" id="farm-voice-draft" hidden>Resume unsaved note</button>' +
       '<div class="actions"><button type="submit" class="btn green" id="farm-voice-add">Save note</button>' +
       '<button type="button" class="btn" id="farm-voice-generate" hidden>Generate greetings</button>' +
+      '<button type="button" class="btn" id="farm-voice-stop" hidden>Stop</button>' +
       '<button type="button" class="btn" id="farm-voice-connect" hidden>Connect ChatGPT</button></div>' +
       '<p id="farm-voice-status" role="status" aria-live="polite"></p>' +
       '<details id="farm-voice-history"><summary></summary><div class="voice-history-body"></div></details>' +
@@ -84,9 +122,11 @@ const FarmVoice = (() => {
       '<button type="button" class="textbtn" id="farm-voice-back">Back to conversation</button>',saveNote);
     const field = modalContent.querySelector('[name=guidance]'), status = $('#farm-voice-status');
     const send = $('#farm-voice-generate'), connect = $('#farm-voice-connect'), add = $('#farm-voice-add');
+    const stop = $('#farm-voice-stop');
     const resume = $('#farm-voice-draft'), history = $('#farm-voice-history');
     const active = () => modal.open && field.isConnected && dialogKind === 'farm-voice';
     let account = null, selected = -1, waiting = false, generating = false;
+    let retry = false, unsaved = null, reconnect = false;
     let selectedNote = null, showTrash = false, activeCount = 0, playable = [];
     // Older editors sometimes left a copy of already-submitted guidance in this slot.
     if (draft && (draft === person.voice?.guidance || FarmVoiceHistory.notes(person).some(n => n.text === draft))) draft = '';
@@ -135,14 +175,20 @@ const FarmVoice = (() => {
     function controls() {
       const hasNew = Boolean(field.value.trim());
       resume.hidden = !draft || Boolean(field.value);
-      send.hidden = !account?.connected;
-      connect.hidden = !window.Plan || !!account?.connected;
-      connect.textContent = window.Plan?.label ? 'Connect agent' : account?.signedIn ? 'Enable ChatGPT plan access' : 'Connect ChatGPT';
-      send.textContent = window.Plan?.manual ? 'Prepare ChatGPT request' : hasNew ? 'Save & generate greetings' : 'Generate greetings';
+      resume.disabled = generating;
+      stop.hidden = !(generating && canStop());
+      send.hidden = !account?.connected || !stop.hidden;
+      connect.hidden = !window.Plan || (!!account?.connected && !reconnect);
+      connect.textContent = window.Plan?.label ? 'Connect agent' : reconnect ? 'Reconnect ChatGPT' :
+        account?.signedIn ? 'Enable ChatGPT plan access' : 'Connect ChatGPT';
+      send.textContent = unsaved ? 'Retry save' : window.Plan?.manual ? 'Prepare ChatGPT request' :
+        hasNew ? 'Save & generate greetings' : retry && !generating ? 'Retry greetings' : 'Generate greetings';
       send.disabled = waiting || !(hasNew || activeCount);
       add.disabled = generating || !hasNew;
       connect.disabled = waiting;
       field.readOnly = generating;
+      for (const action of history.querySelectorAll('[data-voice-version],#farm-voice-trash,#farm-voice-restore'))
+        action.disabled = generating;
     }
     function appendPending() {
       const current = member();
@@ -185,6 +231,8 @@ const FarmVoice = (() => {
           if (generating) return;
           const previousLines = current.voice?.lines;
           current = FamilyAgent.saveVoiceData(current,FarmVoiceHistory.toggle(current,selectedNote));
+          unsaved = null;
+          retry = false;
           selectedNote = null;
           status.textContent = showTrash ? 'Note restored.' : 'Note moved to trash.';
           if (JSON.stringify(previousLines) !== JSON.stringify(current.voice?.lines)) {
@@ -199,12 +247,15 @@ const FarmVoice = (() => {
     };
     resume.onclick = () => {
       field.value = draft || '';
+      unsaved = null;
+      retry = false;
       controls();
       field.focus();
     };
     function setAccount(packet) {
       selected = packet.selected ?? -1;
       account = packet.accounts?.[selected] || null;
+      reconnect = /^HTTP 401\b/.test(packet.reason || '');
     }
     function baseStatus() {
       if (!window.Plan) return 'Voice generation is available in the installed app with a connected agent.';
@@ -214,10 +265,20 @@ const FarmVoice = (() => {
     function errorMessage(packet) {
       if (String(packet.reason || '').includes('subscription_sharing_usage_limit_exceeded'))
         return 'ChatGPT reached its usage limit. Your existing greetings are still available.';
+      if (/Could not finish this step|connection details below|connection step below/i.test(packet.message)){
+        const stage = packet.stage === 'Load models' ? 'loading available models' :
+          packet.stage === 'Refresh sign-in' ? 'renewing sign-in' : generating ? 'writing greetings' : 'checking your account';
+        if (packet.reason === 'Timed out') return 'ChatGPT timed out while ' + stage + '.';
+        if (packet.reason === 'Unexpected response') return 'ChatGPT returned an unreadable reply while ' + stage + '.';
+        if (/^HTTP 400\b/.test(packet.reason)) return 'ChatGPT declined this request. Try a shorter note or a different model.';
+        return 'The connection failed while ' + stage + '. Check your internet connection and try again.';
+      }
       return packet.message || 'The agent could not complete this request.';
     }
     field.oninput = () => {
       keepDraft(field.value);
+      unsaved = null;
+      retry = false;
       status.textContent = baseStatus();
       controls();
     };
@@ -232,7 +293,7 @@ const FarmVoice = (() => {
       controls();
       status.textContent = type === 'voiceLogin' ? (window.Plan?.label ? 'Choose how to connect your agent.' : 'Complete sign-in in your browser, then return here.') : 'Checking your connected agent…';
       try {
-        const packet = await command(type,type === 'voiceLogin' ? {index:selected,consent:!!account?.signedIn} : {});
+        const packet = await command(type,type === 'voiceLogin' ? {index:selected,consent:!!account?.signedIn} : {},active);
         if (!active()) return;
         setAccount(packet);
         status.textContent = packet.message ? errorMessage(packet) : baseStatus();
@@ -240,34 +301,55 @@ const FarmVoice = (() => {
       finally {waiting = false;if (active()) controls();}
     }
 
+    function snapshot(target) {
+      const note = FarmVoiceHistory.latest(target);
+      if (!note) return null;
+      const guidance = note.text.trim();
+      return {id:note.id, input:JSON.stringify(context(target,guidance)), previous:JSON.stringify(target.voice ?? null)};
+    }
+    function commit(request,lines) {
+      const current = getPerson(person.id), now = current && snapshot(current);
+      if (!now || now.id !== request.id || now.input !== request.input || now.previous !== request.previous) {
+        unsaved = null;
+        throw Error('This profile changed while the agent was writing. Reopen the conversation and try again.');
+      }
+      const voice = {version:1,guidance:FarmVoiceHistory.guidance(current),lines};
+      const patch = FarmVoiceHistory.generated(current,voice);
+      // Keep the validated take only in this editor. A storage failure should
+      // not force a second model request or a second copy of the same note.
+      unsaved = {request,lines};
+      const saved = FamilyAgent.saveVoiceData(current,patch);
+      unsaved = null;
+      talk(saved);
+      toast(lines.length + ' greetings saved for ' + current.name + '.');
+    }
     async function generate() {
       if (waiting || !account?.connected) return;
       try {
+        if (unsaved) return commit(unsaved.request,unsaved.lines);
         const target = appendPending();
-        const guidance = FarmVoiceHistory.guidance(target);
-        if (!guidance) return;
-        const input = JSON.stringify(context(target,guidance)), previous = JSON.stringify(target.voice ?? null);
+        const request = snapshot(target);
+        if (!request) return;
         waiting = generating = true;
         controls();
         status.textContent = window.Plan?.manual ? 'Send the request in ChatGPT, then return with its reply.' : 'Writing greetings for ' + target.name + '…';
         const email = account.email || '', index = selected;
-        const packet = await command('generateVoice',{instructions:FarmVoiceSpec.instruction,input,
-          account:index,email,model:Workshop.preferredModel() || ''});
+        const packet = await command('generateVoice',{instructions:FarmVoiceSpec.instruction,input:request.input,
+          account:index,email,model:Workshop.preferredModel() || ''},active,stop);
         if (!active()) return;
         setAccount(packet);
         if (packet.message) throw Error(errorMessage(packet));
         if (selected !== index || !account?.connected || (account.email || '') !== email)
           throw Error('The connected account changed. Check the account and try again.');
-        const current = getPerson(target.id);
-        if (!current || JSON.stringify(context(current,FarmVoiceHistory.guidance(current))) !== input ||
-            JSON.stringify(current.voice ?? null) !== previous)
-          throw Error('This profile changed while the agent was writing. Reopen the conversation and try again.');
-        const lines = reply(packet.result,current);
-        if (!lines) throw Error('The agent returned an incomplete or mismatched voice. Your existing greetings were kept. You can try again.');
-        const saved = FamilyAgent.saveVoiceData(current,FarmVoiceHistory.generated(current,{version:1,guidance,lines}));
-        talk(saved);
-        toast(lines.length + ' greetings saved for ' + current.name + '.');
-      } catch (e) {if (active()) status.textContent = e.message;}
+        const lines = reply(packet.result,target);
+        if (!lines) throw Error('The agent returned an incomplete or mismatched voice. Your existing greetings were kept.');
+        commit(request,lines);
+      } catch (e) {
+        if (!active()) return;
+        retry = generating && !unsaved;
+        status.textContent = unsaved ? 'Could not save these greetings. Check storage and retry the save without asking the agent again.' :
+          e.message + (retry ? ' Your note is saved.' : '');
+      }
       finally {waiting = generating = false;if (active()) controls();}
     }
     send.onclick = generate;

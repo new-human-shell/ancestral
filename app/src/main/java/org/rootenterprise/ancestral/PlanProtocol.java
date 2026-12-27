@@ -31,6 +31,9 @@ final class PlanProtocol {
     static class Notice extends Exception {
         Notice(String s) {super(s);}
     }
+    static final class InterruptedReply extends Notice {
+        InterruptedReply(){super("The reply was interrupted. No changes applied.");}
+    }
     static final class HttpFailure extends Notice {
         final int code;
         final String reason;
@@ -256,7 +259,7 @@ final class PlanProtocol {
         try{
             c.setConnectTimeout(15000); c.setReadTimeout(events?90000:22000);
             c.setUseCaches(false); c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent","Ancestral/0.12.4 (Android)");
+            c.setRequestProperty("User-Agent","Ancestral (Android)");
             c.setRequestProperty("Accept",events?"text/event-stream":"application/json");
             if(access!=null)c.setRequestProperty("Authorization","Bearer "+access);
             if(body!=null) {
@@ -269,7 +272,8 @@ final class PlanProtocol {
             if(code==204&&endpoint.endsWith("/revoke"))return "";
             if(code!=200)throw new HttpFailure(code,readFailure(c.getErrorStream()));
             try(InputStream stream=c.getInputStream()){
-                if(events){
+                String contentType=c.getContentType();
+                if(events && !(contentType!=null && contentType.toLowerCase(Locale.ROOT).startsWith("application/json"))){
                     if(receipt!=null){
                         String id=c.getHeaderField("x-request-id");
                         if(id!=null&&id.matches("[A-Za-z0-9_:-]{1,128}"))receipt.put("requestId",id);
@@ -278,12 +282,22 @@ final class PlanProtocol {
                 }
                 ByteArrayOutputStream buf=new ByteArrayOutputStream();byte[] part=new byte[8192];
                 for(int n;(n=stream.read(part))!=-1;){
-                    if(buf.size()+n>4194304)throw new IOException();
+                    if(buf.size()+n>4194304)throw new Notice("The service returned too much data. Try a shorter request.");
                     buf.write(part,0,n);
                 }
-                return buf.toString("UTF-8");
+                String value=buf.toString("UTF-8");
+                return events?jsonReply(value):value;
             }
         }finally{c.disconnect();running=null;}
+    }
+
+    // A server can answer with a single JSON response instead of an event stream.
+    // Never accept a partial or failed answer, even if it contains some text.
+    static String jsonReply(String value)throws Exception{
+        JSONObject response=new JSONObject(value);
+        if(!response.isNull("error")||!"completed".equals(response.optString("status")))
+            throw HttpFailure.streamFailure(errorCode(value));
+        return completedText(response,new StringBuilder());
     }
 
     // A terminal response may carry the complete output even when the stream
@@ -325,14 +339,19 @@ final class PlanProtocol {
         for(;;){
             String s=br.readLine();
             if(s!=null){
-                received+=s.length();if(received>4000000)throw new IOException();
+                received+=s.length()+1;if(received>4000000)throw new Notice("The reply was too long. Try a shorter request.");
                 if(s.startsWith("data:"))data.append(s.substring(5).trim()).append('\n');
                 if(!s.isEmpty())continue;
             }
             if(data.length()>0){
                 String value=data.toString().trim();data.setLength(0);
                 if(value.equals("[DONE]"))break;
-                JSONObject event=new JSONObject(value);
+                JSONObject event;
+                try{event=new JSONObject(value);}
+                catch(org.json.JSONException invalid){
+                    if(s==null)throw new InterruptedReply();
+                    throw invalid;
+                }
                 String type=event.optString("type");
                 if(type.equals("response.output_text.delta"))text.append(event.optString("delta"));
                 if(text.length()>66000)throw new Notice("The reply was too long. Try asking for a smaller change.");
@@ -360,7 +379,7 @@ final class PlanProtocol {
             }
             if(s==null)break;
         }
-        throw new Notice("The request was interrupted. No changes applied.");
+        throw new InterruptedReply();
     }
 
     static String toolRequest(String model,JSONObject data)throws Exception{
