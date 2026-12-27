@@ -14,7 +14,7 @@ const stages = {
 };
 for (const [name, point] of Object.entries(stages)) {
   if (!source.includes(point)) throw Error('Layer missing: '+name);
-  source = source.replace(point, 'mark('+JSON.stringify(name)+');'+point);
+  source = source.replace(point, 'markLayer('+JSON.stringify(name)+');'+point);
 }
 source = source.replace(/function mix\(a,b,t\)\{[^\n]+\}/, 'const mix=symbolicMix;')
   .replace('return {styles,colors,paletteFor,', 'return {renderSprite,styles,colors,paletteFor,');
@@ -45,7 +45,7 @@ const ctx={
   clearRect(){},drawImage(){}
 };
 const sandbox={window:{},document:{createElement:()=>({getContext:()=>ctx})},
-  mark:k=>{active=k},symbolicMix:(a,b,t)=>id([2,color(a),color(b),t])};
+  markLayer:k=>{active=k},symbolicMix:(a,b,t)=>id([2,color(a),color(b),t])};
 vm.runInNewContext(source,sandbox);
 const avatar=sandbox.window.AvatarMaker,base=avatar.preset(0,'Male',3);
 const styles=Object.keys(avatar.styles);
@@ -73,15 +73,21 @@ table('face',ages.flatMap(age=>[1,2,3,4].map(i=>capture('face',{faceShape:i},age
 table('brows',['Male','Female'].flatMap(sex=>avatar.styles.brows.map((_,i)=>capture('brows',{brows:i,sex}))));
 variants('eyes','eyeShape');
 table('nose',ages.flatMap(age=>avatar.styles.noseShape.map((_,i)=>capture('nose',{noseShape:i},age))));
-table('mouth',[capture('mouth')]);
+variants('mouth','expression');
 table('lines',ages.map(a=>capture('lines',{},a)));variants('detail','detail');variants('facial','facial');
 variants('front','hair');variants('frames','glasses');variants('hat','hat');
+function presetData(a) {
+  const options=styles.map(k=>a[k]);
+  if(!options.every(Number.isInteger))throw Error('Missing style in preset.');
+  return '{{'+options.join(',')+'},{'+keys.map(k=>'0x'+a[k].slice(1)).join(',')+'}}';
+}
 const stylesInC=styles.map(k=>'STYLE_'+k).join(', ');
 const chunks=['/* Generated from the Android sprite renderer by assets/generate-portraits.cjs. */',
   'enum { '+stylesInC+', STYLE_COUNT };',
   'static const char *const style_keys[] = {'+styles.map(k=>JSON.stringify(k)).join(',')+'};',
   'static const unsigned char style_counts[] = {'+styles.map(k=>avatar.styles[k].length).join(',')+'};',
   'static const char *const color_keys[] = {'+keys.map(k=>JSON.stringify(k)).join(',')+'};',
+  'typedef struct {unsigned char styles[STYLE_COUNT]; uint32_t colors['+keys.length+'];} PortraitPreset;',
   'static const PortraitPreset presets[2][5][16] = {'];
 for(const s of ['Male','Female']) {
   chunks.push('{');
@@ -89,11 +95,16 @@ for(const s of ['Male','Female']) {
     chunks.push('{');
     for(let i=0;i<16;i++) {
       const a=avatar.preset(i,s,stage);
-      chunks.push('{{'+styles.map(k=>a[k]).join(',')+'},{'+keys.map(k=>'0x'+a[k].slice(1)).join(',')+'}},');
+      chunks.push(presetData(a)+',');
     }
     chunks.push('},');
   }
   chunks.push('},');
+}
+chunks.push('};','static const struct {const char *label; int years; PortraitPreset look;} named_presets[] = {');
+for(const {id,label} of avatar.namedPresets) {
+  const a=avatar.namedPreset(id);
+  chunks.push('{'+JSON.stringify(label)+','+(a.visualAge??-1)+','+presetData(a)+'},');
 }
 chunks.push('};','static const Recipe recipes[] = {');
 for(const [t,a,b,f] of colors) chunks.push(t===2?`{2,${a},${b},${f.toFixed(6)}},`:`{${t},${a},0,0},`);
@@ -101,3 +112,9 @@ chunks.push('};','static const Run portrait_runs[] = {');
 for(let i=0;i<data.length;i+=10) chunks.push(data.slice(i,i+10).map(row=>'{'+row.join(',')+'},').join(''));
 chunks.push('};',...tables,'');
 fs.writeFileSync(path.join(__dirname,'portrait-layers.h'),chunks.join('\n'));
+const labels=['/* Mobile appearance style indices, in save-file order. */'];
+for(const key of styles) {
+  const options=avatar.styles[key].map(label=>JSON.stringify(label));
+  labels.push('static const char *const styles_'+key+'[] = {'+options.join(',')+',NULL};');
+}
+fs.writeFileSync(path.join(__dirname,'../styles.h'),labels.join('\n')+'\n');

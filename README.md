@@ -12,6 +12,10 @@ Ancestral opens on your farm. Walk to a door and use the action button to enter.
 
 Approach a resident to talk. Farm greetings are generated locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
 
+### Put family members in order
+
+In **Family**, hold a card until it lifts, drag it between other cards, then release. Hold near the top or bottom to scroll. A quick tap still opens the profile. Choose **Reorder** to move people or pets with arrows. Your own profile stays at the top. The order is saved on the device and travels with your backup.
+
 ### Teach a resident’s voice
 
 During a **Farm greeting**, choose **Teach their voice**. Describe how the person talks, for example, “Calls me love, asks about the seedlings, and gets straight to the point.” **Generate greetings** uses just that description. If the box is empty, it uses the latest saved note outside the trash. Saving a note alone leaves the current greetings in place.
@@ -54,7 +58,9 @@ The following JSON also works under **Edit JSON** and **Preview JSON**.
 
 ### Change a character’s appearance
 
-In **Family**, open a profile and choose **Edit profile**. Open **Edit appearance**. Under **Face**, enter a **Visual age** or use **Younger** and **Older** to adjust the character by five years. **Reset to automatic** follows the recorded age or birthday again. These changes only affect the drawing.
+In **Family**, open a profile and choose **Edit profile**. Open **Edit appearance** and tap a portrait. **Presets** also includes all 16 numbered starting looks. The two versions each of Mark and Susie, plus Ramya, Mei and Luna, are fully editable. Try **Features → Expression** to change the smile. Tap **Save** to keep the look on the profile and on the farm.
+
+Under **Face**, enter a **Visual age** or use **Younger** and **Older** to adjust the character by five years. **Reset to automatic** follows the recorded age or birthday again. These changes only affect the drawing.
 
 Try “Make Rae look slightly younger without changing her birthday.” The connected model can propose an absolute visual age, a relative adjustment or a reset. Review the change before saving. Undo restores the previous appearance.
 
@@ -112,7 +118,7 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * Optional birthday or age and a female/male sex selector. When a birthday is set it takes precedence and age is calculated from the local calendar date. Character proportions, optional starting hairstyle and styling follow baby, child, teen, adult and older adult stages; the Face tab can override the automatically selected age appearance. Existing profiles without a sex default to female and migrate away from default facial hair; relationships and custom notes are retained.
 * Relationship choices include Spouse, Wife, Husband and a custom text entry via Other. Multiple spouse profiles remain supported.
 
-* Original layered 48×64 pixel characters with shaded, full-body and portrait previews; 20 skin tones, 16 hairstyles, hair and eye colors, hats, eyewear, facial hair and details, shirts, trousers/skirt, shoes and custom colors. A profile can be customized independently; legacy portrait presets automatically become editable starting appearances.
+* Original layered 48×64 pixel characters with shaded, full-body and portrait previews; 20 skin tones, 23 hairstyles, hair and eye colors, hats, eyewear, facial hair and details, shirts, trousers/skirt, shoes and custom colors. A profile can be customized independently; legacy portrait presets automatically become editable starting appearances.
 * A relationship picker (including any number of Spouse profiles), contact numbers, interests, knowledge, skills, and a categorized private notebook.
 * Eight discovery hearts per family member. See **Discovery hearts** for scoring and backup behavior.
 * A local workshop per venture with GitHub repository bookmarks. No GitHub account, token, OAuth, or shared permission is connected.

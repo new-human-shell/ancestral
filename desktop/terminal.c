@@ -64,12 +64,17 @@ bool term_open(void) {
     measure();
     return true;
 }
+/* Request button motion only while the family list can be reordered. */
+void mouse_drag_mode(bool enabled) {
+    if (!limited)
+        fputs(enabled ? "\033[?1002h" : "\033[?1002l\033[?1000h", stdout);
+}
 void term_close(void) {
     if (!active)
         return;
     tcsetattr(0, TCSANOW, &initial);
     if (!limited)
-        fputs("\033[?2004l\033[?1006l\033[?1000l", stdout);
+        fputs("\033[?2004l\033[?1006l\033[?1002l\033[?1000l", stdout);
     printf("\033[0m\033[?7h\033[?25h\033[?1049l");
     fflush(stdout);
     active = false;
@@ -287,10 +292,14 @@ int key_read(int timeout) {
             int b = getbyte(60);
             if (b == 'M' || b == 'm') {
                 codes[len] = 0;
-                if (sscanf(codes, "%d;%d;%d", &button, &x, &y) != 3 || b == 'm')
+                if (sscanf(codes, "%d;%d;%d", &button, &x, &y) != 3 || x < 1 || y < 1)
                     return KEY_REDRAW;
                 mouse_x = x;
                 mouse_y = y;
+                if (b == 'm')
+                    return button == 0 ? KEY_RELEASE : KEY_REDRAW;
+                if (button == 32)
+                    return KEY_DRAG;
                 if (button == 0)
                     return KEY_CLICK;
                 if (button == 64)

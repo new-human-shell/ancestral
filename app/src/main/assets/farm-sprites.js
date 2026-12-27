@@ -48,12 +48,17 @@ window.FarmSprites = (() => {
   const longSleeves = new Set([3,5,7,10,11]);
 
   function sideHairBack(brush,a,h) {
-    const shape = {6:'bob',7:'bob',8:'long',9:'waves',10:'pony',11:'bun',12:'braid',13:'long',14:'pigtail'}[a.hair];
+    const shape = {6:'bob',7:'bob',8:'long',9:'waves',10:'pony',11:'bun',12:'braid',13:'long',14:'pigtail',17:'long',18:'long',19:'long',20:'pony',22:'pony'}[a.hair];
     if (!shape) return;
-    const x = a.hair===11?4:a.hair===12?4:a.hair===10?1:3;
-    const y = a.hair===11?1:a.hair===10?8:a.hair===12?11:a.hair===14?10:8;
+    const x = [11,12].includes(a.hair)?4:[10,20,22].includes(a.hair)?1:3;
+    const y = a.hair===11?1:a.hair===12?11:a.hair===14||a.hair===20?10:a.hair===22?6:8;
     stamp(brush,x,y,hairTails[shape],h);
     if ([10,12,14].includes(a.hair)) brush.rect(x+1,y+(a.hair===12?7:1),3,1,'#c68a63');
+    if (a.hair===18) brush.rect(x+2,10,1,8,'#b29785');
+    if (a.hair===20) brush.rect(x+1,y+1,4,1,'#963e3d');
+    if (a.hair===22) {
+      brush.rect(x+2,y,2,2,'#f1b74c');brush.rect(x+1,y+5,4,1,'#d95981');
+    }
     if (a.hair===13) {
       brush.rect(x+2,13,1,6,h.d);brush.rect(x+4,15,1,5,h.l);
     }
@@ -119,6 +124,8 @@ window.FarmSprites = (() => {
     const nose = a.noseShape===1?17:a.noseShape===3?19:18;
     r(16,10,nose-15,2,s.m);r(nose,11,1,1,s.l);r(nose-1,12,1,1,s.d);
     r(15,13,2,1,s.d);r(16,14,1,1,s.l);
+    if (a.expression===1) {r(15,13,3,1,'#fff4da');r(14,12,1,1,'#984c49');}
+    if (a.expression===2) r(15,13,3,1,'#cf6470');
     if (a.faceShape===3) r(12,15,4,2,s.d);
     if (a.faceShape===1) r(11,13,3,2,s.l);
     if (a.facial) {
@@ -138,6 +145,16 @@ window.FarmSprites = (() => {
           for(const [x,y] of [[4,5],[7,2],[10,1],[14,2],[16,4]]){r(x,y,3,3,h.m);r(x,y,2,1,h.l);}
           break;
         case 7: case 8: case 9: case 13: r(7,9,3,a.hair===7?5:8,h.d);r(8,10,1,4,h.m);break;
+        case 16:
+          r(6,6,3,4,'#a19a9b');r(7,6,1,4,'#d0c7bf');r(10,4,4,1,'#c8c0be');break;
+        case 17: case 18: case 19:
+          r(6,9,3,9,h.d);r(7,8,1,8,h.l);r(11,5,4,1,h.l);
+          if(a.hair===18){r(9,6,1,4,'#b29785');r(10,5,3,1,'#c3a99a');}
+          if(a.hair===19)r(8,12,2,8,h.m);
+          break;
+        case 20: r(5,9,3,3,h.d);r(6,10,2,1,h.l);r(12,7,3,1,s.m);break;
+        case 21: r(14,5,3,2,h.m);r(11,4,4,1,h.l);break;
+        case 22: r(13,5,5,3,h.m);r(13,7,5,1,h.d);r(14,6,1,1,h.l);break;
         case 12: r(9,10,2,6,h.m);r(9,14,2,1,h.l);r(9,16,2,1,'#c68a63');break;
       }
     }
@@ -154,7 +171,7 @@ window.FarmSprites = (() => {
     }
     if (a.glasses) {
       r(10,9,4,1,g.d);r(14,8,4,1,g.o);r(17,9,1,2,g.o);
-      if(a.glasses!==4){r(14,9,1,2,g.o);r(15,11,2,1,g.d);}
+      if(a.glasses!==4){r(14,9,1,2,g.o);r(15,11,2,1,a.glasses===8?'#d7bda9':a.glasses===10?g.l:g.d);}
       if(a.glasses===6){r(15,9,2,2,g.o);r(15,9,1,1,g.l);}
       if(a.glasses===7)r(16,12,1,2,g.d);
     }
@@ -202,6 +219,7 @@ window.FarmSprites = (() => {
     const elbow=x+Math.round(dx*.40),hand=x+dx;
     limb(p,x,y,elbow,y+3,hand,y+7+dy,2,s,far);
     p.rect(hand-1,y+6+dy,2,2,far?s.d:s.m);
+    if (a.shirt===12) return;
     const cuff = longSleeves.has(a.shirt)?6:3;
     const cuffX=x+Math.round(dx*cuff/7);
     limb(p,x,y,elbow,y+2,cuffX,y+cuff+Math.round(dy*cuff/7),2,c,far);
@@ -216,6 +234,12 @@ window.FarmSprites = (() => {
     if (a.shirt===8 || a.shirt===2) {
       for(const row of [top+2,top+4]) p.rect(l+1,row,w-2,1,a.shirt===8?c.l:c.d);
       if(a.shirt===2)for(let x=l+2;x<l+w-1;x+=3)p.rect(x,top+1,1,6,c.l);
+    } else if (a.shirt===12 || a.shirt===13) {
+      const berry=a.shirt===13;
+      for (const [x,y] of [[l+2,top+2],[l+w-3,top+3],[l+3,top+5]]) {
+        p.rect(x,y,1,1,berry?'#58844b':'#839974');
+        p.rect(x,y+1,2,1,berry?'#cc3e46':'#df9d88');
+      }
     } else if (a.shirt===4) {
       const straps=side?[l+4]:[l+2,l+w-4];
       for (const x of straps) p.rect(x,top,2,6,denim.m);

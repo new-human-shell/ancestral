@@ -68,3 +68,27 @@ body { background:var(--light) url("art/paper-grain.png") repeat; }
     box-shadow:inset 0 2px #81906a;
   }
 }
+/* Family list. A quick swipe still scrolls the journal. */
+#family-order { display:grid; gap:11px; overflow-anchor:none; }
+#family-order .family-profile {
+  margin:0; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+}
+#family-order .family-profile img { -webkit-user-drag:none; pointer-events:none; }
+#family-order .family-moves { display:none; }
+#family-order.show-moves .family-card {
+  display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:6px;
+}
+#family-order.show-moves .family-disclosure { right:55px; }
+#family-order.show-moves .family-moves {
+  display:grid; gap:4px; grid-template-rows:repeat(2,44px); align-self:center;
+}
+#family-order .family-moves button {
+  background:var(--paper); color:var(--green); border:2px solid var(--darkwood); font:bold 24px Georgia,serif;
+}
+#family-order .family-slot { background:#d2cd98; outline:2px dashed var(--green); }
+#family-order .family-slot > * { opacity:.16; }
+.family-lift {
+  position:fixed; top:0; pointer-events:none; z-index:19; cursor:grabbing;
+  border-color:var(--green); box-shadow:inset 0 0 0 2px #b8c58f,0 6px 0 #49352b55;
+}
+.family-lift .family-summary { display:flex; align-items:center; gap:10px; }

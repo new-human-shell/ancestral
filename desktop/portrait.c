@@ -12,10 +12,6 @@
 #define CLEAR UINT32_MAX
 #define SIZE(a) (sizeof(a) / sizeof((a)[0]))
 typedef struct {
-    unsigned char styles[13];
-    uint32_t colors[9];
-} PortraitPreset;
-typedef struct {
     unsigned char kind;
     unsigned int a, b;
     double fraction;
@@ -27,7 +23,7 @@ typedef struct {
 typedef struct {
     unsigned int offset, count;
 } Slice;
-/* Pixel geometry and all 160 starting presets come from app/src/main/assets/avatar.js. */
+/* Pixel geometry and both default and named looks come from app/src/main/assets/avatar.js. */
 #include "assets/portrait-layers.h"
 
 static int number(const Json *object, const char *key, int lo, int hi, int fallback) {
@@ -127,6 +123,49 @@ static int visual_years(const Json *person, const PortraitPreset *look) {
         years = age_style ? stage_age[age_style - 1] : actual < 0 ? 37 : actual;
     return years;
 }
+/* Write just the editable visual fields. Identity and any extension data stay in place. */
+static void set_preset(Json *a, const Json *person, int i) {
+    const PortraitPreset *look = &named_presets[i].look;
+    putstr(a, "sex", is_female(person) ? "Female" : "Male");
+    put(a, "stage", cJSON_CreateNumber(stage(person_age(person))));
+    for (int j = 0; j < STYLE_COUNT; j++)
+        put(a, style_keys[j], cJSON_CreateNumber(look->styles[j]));
+    for (int j = 0; j < LEN(color_keys); j++) {
+        char hex[8];
+        snprintf(hex, sizeof(hex), "#%06x", (unsigned)look->colors[j]);
+        putstr(a, color_keys[j], hex);
+    }
+    if (named_presets[i].years >= 0)
+        put(a, "visualAge", cJSON_CreateNumber(named_presets[i].years));
+    else
+        cJSON_DeleteItemFromObjectCaseSensitive(a, "visualAge");
+}
+bool choose_portrait_preset(Json *person) {
+    Json *previews[LEN(named_presets)];
+    Menu choices = {.previews = previews};
+    const PortraitPreset current = resolved_look(person);
+    int cursor = 0;
+    for (int i = 0; i < LEN(named_presets); i++) {
+        const PortraitPreset *look = &named_presets[i].look;
+        if (!memcmp(current.styles, look->styles, sizeof(current.styles)) &&
+            !memcmp(current.colors, look->colors, sizeof(current.colors)) &&
+            number(VALUE(person, "appearance"), "visualAge", 0, 130, -1) == named_presets[i].years)
+            cursor = i;
+        entry(&choices, "%s", named_presets[i].label);
+        previews[i] = cJSON_CreateObject();
+        Json *a = cJSON_CreateObject();
+        set_preset(a, person, i);
+        put(previews[i], "appearance", a);
+    }
+    int pick = select_row(&choices, "Appearance presets", "Preview with arrows. Enter applies the look. Esc cancels.",
+                          &cursor, NULL);
+    for (int i = 0; i < LEN(previews); i++)
+        cJSON_Delete(previews[i]);
+    if (pick < 0)
+        return false;
+    set_preset(VALUE(person, "appearance"), person, pick);
+    return true;
+}
 static void render(const Json *person, uint32_t out[TW * TH], bool transparent) {
     int female = is_female(person);
     PortraitPreset look = resolved_look(person);
@@ -173,10 +212,10 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
     if (!kind)
         kind = (female || years < 13) ? 1 : 2;
     stamp(layer, face[sample_age * 4 + kind - 1], palette);
-    stamp(layer, brows[female * 5 + look.styles[STYLE_brows]], palette);
+    stamp(layer, brows[female * style_counts[STYLE_brows] + look.styles[STYLE_brows]], palette);
     stamp(layer, eyes[look.styles[STYLE_eyeShape]], palette);
-    stamp(layer, nose[sample_age * 5 + look.styles[STYLE_noseShape]], palette);
-    stamp(layer, mouth[0], palette);
+    stamp(layer, nose[sample_age * style_counts[STYLE_noseShape] + look.styles[STYLE_noseShape]], palette);
+    stamp(layer, mouth[look.styles[STYLE_expression]], palette);
     stamp(layer, lines[sample_age], palette);
     stamp(layer, detail[look.styles[STYLE_detail]], palette);
     stamp(layer, facial[look.styles[STYLE_facial]], palette);
@@ -219,6 +258,7 @@ void walker_style(const Json *person, WalkerStyle *out) {
         .trim=terminal_color(mix(c[5],0xffdb9c,.42)), .glasses=terminal_color(c[6]),
         .hairstyle=look.styles[STYLE_hair], .hat_style=look.styles[STYLE_hat],
         .frames=look.styles[STYLE_glasses], .beard=look.styles[STYLE_facial],
+        .expression=look.styles[STYLE_expression],
         .shirt_style=look.styles[STYLE_shirt], .pants_style=look.styles[STYLE_pants],
         .age_stage=(unsigned char)stage(visual_years(person,&look)), .shoes=look.styles[STYLE_shoes],
     };

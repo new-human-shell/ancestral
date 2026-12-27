@@ -66,6 +66,14 @@ static void characters(void) {
     walker_frame(&look,WEST,1,b);
     for (int y=0;y<WALK_H;y++) for (int x=0;x<WALK_W;x++)
         assert(side[y][x]==b[y][WALK_W-1-x]);
+    // The same hair color should still show the silver strands from every angle.
+    for (Facing f=SOUTH;f<=EAST;f++) {
+        look.hairstyle=17;
+        walker_frame(&look,f,0,a);
+        look.hairstyle=18;
+        walker_frame(&look,f,0,b);
+        assert(memcmp(a,b,sizeof(a)));
+    }
     unsigned char ground[30*30], before[sizeof(ground)];
     signed char depth[sizeof(ground)];
     memset(ground,22,sizeof(ground));

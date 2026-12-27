@@ -2,6 +2,72 @@ from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
 url=(Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri()
+
+def check_portrait_presets(page):
+    page.locator('[data-act=add-person]').first.click()
+    page.fill('[name=name]', 'Cousin')
+    page.check('[name=sex][value=Male]')
+    page.click('.appearance-disclosure summary')
+    page.click('[data-avatar-section=presets]')
+    expected = [('mark','Mark'), ('mark-younger','Mark (younger)'), ('susie','Susie'), ('susie-older','Susie (older)'),
+                ('ramya','Ramya'), ('mei','Mei'), ('luna','Luna')]
+    assert page.locator('.sprite-option small').all_text_contents()[:len(expected)] == [name for _, name in expected]
+    assert page.locator('[data-avatar-preset]').count() == 16
+    preview = page.locator('.portrait-preview img')
+    portraits = set()
+    for key, label in expected:
+        button = page.locator(f'[data-named-preset="{key}"]')
+        assert button.get_attribute('aria-label') == label
+        thumbnail = button.locator('img').get_attribute('src')
+        button.click()
+        assert button.get_attribute('aria-pressed') == 'true', key
+        assert preview.get_attribute('src') == thumbnail, key
+        portraits.add(thumbnail)
+    assert len(portraits) == len(expected)
+    assert page.evaluate("""() => {
+      const [young,older]=['susie','susie-older'].map(id=>AvatarMaker.namedPreset(id));
+      const farm=a=>FarmSprites.create(a).frame('down',0).toDataURL();
+      return AvatarMaker.namedPreset('mark-younger').visualAge < AvatarMaker.namedPreset('mark').visualAge
+        && young.visualAge < older.visualAge && farm(young)!==farm(older)
+        && ['faceShape','eyeShape','noseShape','eyes'].every(k=>young[k]===older[k]);
+    }""")
+    # At the same foot anchor a child's head sits lower than an adult's.
+    assert page.evaluate("""() => {
+      const luna=AvatarMaker.namedPreset('luna');
+      function top(a){
+        const c=FarmSprites.create(a).frame('down',0);
+        const rgba=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        return Math.floor(rgba.findIndex((v,i)=>i%4===3 && v>0)/(4*c.width));
+      }
+      return luna.visualAge<13 && top(luna)>top({...luna,visualAge:32});
+    }""")
+    # A birthday entered after picking a look should not change its outfit or visual age.
+    page.click('[data-named-preset=ramya]')
+    outfit = page.get_attribute('.full-preview img','src')
+    page.fill('[name=birthday]', '1950-05-02')
+    assert page.get_attribute('.full-preview img','src') == outfit
+    # Customize the last selection, then verify the saved image and actual profile.
+    page.click('[data-avatar-section=hats]')
+    page.click('[data-style-key=hat][data-style-value="13"]')
+    saved = preview.get_attribute('src')
+    assert saved not in portraits
+    page.click('#editor button[type=submit]')
+    page.reload()
+    page.click('#farm-settings')
+    page.click('nav [data-tab=family]')
+    page.locator('[data-act=open-person]').filter(has_text='Cousin').click()
+    page.click('[data-act=edit-person]')
+    assert page.input_value('[name=birthday]') == '1950-05-02'
+    assert page.is_checked('[name=sex][value=Male]')
+    page.click('.appearance-disclosure summary')
+    assert preview.get_attribute('src') == saved
+    page.click('[data-avatar-section=presets]')
+    page.click('[data-named-preset=mark]')
+    page.click('#editor [data-act=close-modal]')
+    page.click('[data-act=edit-person]')
+    assert page.get_attribute('.appearance-disclosure summary img','src') == saved
+    page.click('#editor [data-act=close-modal]')
+
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)
@@ -10,7 +76,7 @@ with sync_playwright() as p:
     page.goto(url)
     page.click('#farm-settings')
     # All feature options render distinct sprites with an otherwise identical face.
-    counts=page.evaluate("""() => {const a={...AvatarMaker.preset(0,'Female',3),hair:0,hat:0,glasses:0};return Object.fromEntries(['faceShape','eyeShape','noseShape','brows','facial','hat','glasses','hair'].map(k=>[k,[new Set(AvatarMaker.styles[k].map((_,i)=>AvatarMaker.image({...a,[k]:i}))).size,AvatarMaker.styles[k].length]]))}""")
+    counts=page.evaluate("""() => {const a={...AvatarMaker.preset(0,'Female',3),hair:0,hat:0,glasses:0};return Object.fromEntries(['faceShape','eyeShape','noseShape','brows','expression','facial','hat','glasses','hair'].map(k=>[k,[new Set(AvatarMaker.styles[k].map((_,i)=>AvatarMaker.image({...a,[k]:i}))).size,AvatarMaker.styles[k].length]]))}""")
     for k,(actual,total) in counts.items():
         # Natural / Round can deliberately render identically for the female default.
         assert actual>=total-(1 if k=='faceShape' else 0),(k,actual,total)
@@ -67,14 +133,24 @@ with sync_playwright() as p:
     page.click('#farm-settings')
     page.locator('nav [data-tab=family]').click()
     assert 'Co-parent' in page.locator('main').inner_text()
+    check_portrait_presets(page)
     assert not errors,errors
     # Inspect actual render output in a compact contact sheet at native pixel resolution.
     page.evaluate("""() => {
       const a={...AvatarMaker.preset(0,'Female',3),skin:'#dca874',hairColor:'#34313e',hat:0,glasses:0};
       const b={...AvatarMaker.preset(2,'Male',3),skin:'#a46a4d',hairColor:'#49352d',hat:0,glasses:0};
       const samples=[['Straight',{...a,hair:8,eyeShape:2,faceShape:2}],['Waves',{...a,hair:9,eyeShape:4,glasses:1}],['Bob',{...a,hair:7,eyeShape:3}],['Braids',{...a,hair:12,eyeShape:5}],['Almond',{...b,eyeShape:2,noseShape:3}],['Short boxed',{...b,facial:7}],['Neat trimmed',{...b,facial:8}],['Medium',{...b,facial:9}],['Straw',{...a,hat:1}],['Flat cap',{...b,hat:13,glasses:2}],['Bonnet',{...a,hat:16}],['Rounded beard',{...b,facial:12}]];
-      document.body.innerHTML='<div style="background:#f6e2b6;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px">'+samples.map(([name,x])=>'<div style="font:12px Georgia;text-align:center"><img style="width:96px;height:128px;image-rendering:pixelated;display:block;margin:auto" src="'+AvatarMaker.image(x,'full')+'">'+name+'</div>').join('')+'</div>';
+      samples.unshift(...AvatarMaker.namedPresets.map(({id,label})=>[label,AvatarMaker.namedPreset(id)]));
+      const grid=document.createElement('div');
+      Object.assign(grid.style,{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:'4px',textAlign:'center',font:'12px Georgia'});
+      for(const [label,look] of samples){
+        const item=document.createElement('div'), sprite=new Image(96,128);
+        sprite.src=AvatarMaker.image(look,'full');
+        Object.assign(sprite.style,{display:'block',margin:'auto',imageRendering:'pixelated'});
+        item.append(sprite,label); grid.append(item);
+      }
+      document.body.replaceChildren(grid);
     }""")
     page.screenshot(path='/tmp/ancestral-appearance-v5.png',full_page=True)
     browser.close()
-print('PASS: new feature variants and beard options, current-only custom relationship selection and persistence, existing customization retained')
+print('PASS: named presets, customization, persistence and cancel, feature variants, beard options and custom relationships')

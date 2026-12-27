@@ -136,12 +136,16 @@ const empty=(art,title,body,action='')=>`<div class="panel empty">${icon(art)}<h
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),3200)}
 function navigate(to,next=null,options={}){if(FarmGame.isOpen())FarmGame.close();tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0}
 function render(){
+ cancelFamilyMove?.();
  if(FarmGame.isOpen()){Homestead.refresh();return}
  $('#profile').innerHTML=avatar(state.profile,'');$('#profile').setAttribute('aria-label','View profile: '+state.profile.name);
  for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(tab==='home')main.innerHTML=home();
  else if(tab==='ideas')main.innerHTML=detail?projectView(detail):ideas();
- else if(tab==='family')main.innerHTML=detail?personView(detail):family();
+ else if(tab==='family'){
+  main.innerHTML=detail?personView(detail):family();
+  if($('#family-order'))bindFamilyOrder($('#family-order'));
+ }
  else if(tab==='messages')main.innerHTML=Inbox.page();
  else main.innerHTML=about();
  if(tab==='messages')Inbox.refresh();
@@ -182,13 +186,15 @@ function resourcePanel(p){return `<div class="panel resource-panel"><div class="
 const tags=s=>str(s).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
 function tagSection(label,value){return value.trim()?`<div class="tag-label">${label}</div><div class="field-tags">${tags(value).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>`:''}
 const expandedFamily = new Set();
+let cancelFamilyMove=null;
 function personCard(p, self=false){
  const id=escAttr(p.id), expanded=expandedFamily.has(p.id);
  const tags=tagSection('Likes',p.likes)+tagSection('Knows',p.knows)+tagSection('Skills',p.skills);
  return `<div class="family-card"><button type="button" class="panel click-card family-profile" data-act="open-person" data-id="${id}" aria-label="View ${escAttr(p.name)}’s profile">
   <span class="family-summary">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="muted">${self?'Your profile':esc(relationLabel(p))}</span></span></span>
   ${self?'':hearts(p,true)}${tags?`<div id="family-tags-${id}" class="family-tags" ${expanded?'':'hidden'}>${tags}</div>`:''}
- </button>${tags?`<button type="button" data-act="toggle-family" data-id="${id}" class="family-disclosure" aria-label="Interests and skills for ${escAttr(p.name)}" aria-controls="family-tags-${id}" aria-expanded="${expanded}"><span aria-hidden="true">›</span></button>`:''}</div>`;
+ </button>${tags?`<button type="button" data-act="toggle-family" data-id="${id}" class="family-disclosure" aria-label="Interests and skills for ${escAttr(p.name)}" aria-controls="family-tags-${id}" aria-expanded="${expanded}"><span aria-hidden="true">›</span></button>`:''}
+ ${self||state.members.length<2?'':`<div class="family-moves"><button type="button" data-move="-1" aria-label="Move ${escAttr(p.name)} up">↑</button><button type="button" data-move="1" aria-label="Move ${escAttr(p.name)} down">↓</button></div>`}</div>`;
 }
 function toggleFamily(id,button){
  const tags=document.getElementById(button.getAttribute('aria-controls'));
@@ -199,9 +205,149 @@ function toggleFamily(id,button){
 }
 function family(){
  const members=FamilyAgent.orderMembers(state.members,view.by);
- return pageHead('Family','Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+
-  '<div class="family-links">'+btn('+ Add pet','add-pet','','small')+textBtn('Homes on the farm','farm-houses')+'</div>'+'<div data-workshop="family"></div>'+personCard(state.profile,true)+
-  (members.length?members.map(p=>personCard(p)).join(''):empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green')));
+ const reorder=members.length>1, cards=members.map(p=>personCard(p)).join('');
+ return pageHead('Family',reorder?'Hold a card and drag to reorder.':'Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+
+  '<div class="family-links">'+btn('+ Add pet','add-pet','','small')+textBtn('Homes on the farm','farm-houses')+
+  (reorder?'<button type="button" class="textbtn" id="family-reorder" aria-controls="family-order" aria-pressed="false">Reorder</button>':'')+
+  '</div><div data-workshop="family"></div>'+personCard(state.profile,true)+
+  (reorder?'<div id="family-order">'+cards+'</div>':cards||empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green')));
+}
+function bindFamilyOrder(list){
+ const toggle=$('#family-reorder'), index=card=>Array.prototype.indexOf.call(list.children,card);
+ let drag=null, suppressClick=false;
+ function limits(){
+  list.querySelectorAll('[data-move]').forEach(button=>{
+   const card=button.closest('.family-card');
+   button.disabled=button.dataset.move==='-1'?!card.previousElementSibling:!card.nextElementSibling;
+  });
+ }
+ toggle.onclick=()=>{
+  const show=list.classList.toggle('show-moves');
+  toggle.setAttribute('aria-pressed',String(show));
+  toggle.textContent=show?'Done':'Reorder';
+  if(show)limits();
+ };
+ // Reordering the existing member records keeps references, backups and the home strip in sync.
+ function commit(card,from,originalNext){
+  const to=index(card);
+  if(from===to)return;
+  const previous=state.members, next=FamilyAgent.orderMembers(previous,view.by).slice();
+  next.splice(to,0,next.splice(from,1)[0]);
+  state.members=next;
+  if(!save()){
+   state.members=previous;
+   list.insertBefore(card,originalNext);
+   return;
+  }
+  view={...view,by:'original'};
+  if(list.classList.contains('show-moves'))limits();
+  toast('Moved to position '+(to+1)+' of '+next.length);
+ }
+ list.addEventListener('click',e=>{
+  if(suppressClick&&e.detail){e.preventDefault();e.stopPropagation();return}
+  const button=e.target.closest('[data-move]');
+  if(!button||button.disabled)return;
+  const card=button.closest('.family-card'),from=index(card),next=card.nextElementSibling;
+  list.insertBefore(card,button.dataset.move==='-1'?card.previousElementSibling:next.nextElementSibling);
+  commit(card,from,next);
+  (button.disabled?card.querySelector('[data-move]:enabled'):button).focus({preventScroll:true});
+  card.scrollIntoView({block:'nearest'});
+ },true);
+
+ // Leave native touch scrolling alone until a stationary hold. Keep the touched node
+ // mounted while moving its neighbours so WebKit continues delivering touch events.
+ function start(e,point){
+  suppressClick=false;
+  if(drag||!e.target.closest('.family-profile'))return;
+  const card=e.target.closest('.family-card');
+  drag={card,from:index(card),next:card.nextElementSibling,x:point.clientX,y:point.clientY,
+   pointer:point.pointerId,scroll:main.scrollTop,timer:setTimeout(lift,360)};
+  cancelFamilyMove=cancel;
+  window.addEventListener('blur',cancel);
+  document.addEventListener('visibilitychange',cancel);
+  document.addEventListener('keydown',escape);
+  document.addEventListener('touchstart',multi,{capture:true,passive:true});
+ }
+ function multi(e){if(e.touches.length>1)cancel()}
+ function escape(e){if(e.key==='Escape')cancel()}
+ function lift(){
+  const d=drag, rect=d.card.getBoundingClientRect();
+  suppressClick=true;
+  d.float=document.createElement('div');
+  d.float.className='panel family-lift';
+  d.float.setAttribute('aria-hidden','true');
+  d.float.append(d.card.querySelector('.family-summary').cloneNode(true));
+  d.float.style.left=rect.left+'px';
+  d.float.style.width=rect.width+'px';
+  document.body.append(d.float);
+  d.card.classList.add('family-slot');
+  d.offset=Math.min(d.y-rect.top,d.float.offsetHeight-10);
+  d.current=d.y;
+  position();
+ }
+ const center=card=>{const box=card.getBoundingClientRect();return box.top+box.height/2};
+ function position(time=performance.now()){
+  const d=drag, y=d.current, bounds=main.getBoundingClientRect();
+  cancelAnimationFrame(d.frame);
+  d.float.style.transform='translateY('+(y-d.offset)+'px)';
+  if(Math.abs(y-d.y)>3){
+   const edge=Math.min(60,bounds.height/5);
+   const distance=y<bounds.top+edge?y-bounds.top-edge:Math.max(0,y-bounds.bottom+edge);
+   if(distance){
+    const speed=Math.max(-1,Math.min(1,distance/edge));
+    main.scrollTop+=speed*Math.max(1,Math.min(32,time-d.last))*.7;
+    d.frame=requestAnimationFrame(position);
+   }
+  }
+  d.last=time;
+  const card=d.card;
+  while(card.nextElementSibling&&y>=center(card.nextElementSibling))list.insertBefore(card.nextElementSibling,card);
+  while(card.previousElementSibling&&y<=center(card.previousElementSibling))list.insertBefore(card.previousElementSibling,card.nextElementSibling);
+ }
+ function move(e,point){
+  if(!drag.float){
+   if(Math.hypot(point.clientX-drag.x,point.clientY-drag.y)>9)cancel();
+   return;
+  }
+  if(e.cancelable)e.preventDefault();
+  drag.current=point.clientY;
+  position();
+ }
+ function cancel(){finish(false)}
+ function finish(drop,e){
+  const d=drag;
+  if(!d)return;
+  clearTimeout(d.timer);
+  window.removeEventListener('blur',cancel);
+  document.removeEventListener('visibilitychange',cancel);
+  document.removeEventListener('keydown',escape);
+  document.removeEventListener('touchstart',multi,true);
+  if(d.float){
+   if(e?.cancelable)e.preventDefault();
+   const release=e?.changedTouches?.[0]||e;
+   if(drop&&release&&release.clientY!==d.current){d.current=release.clientY;position()}
+   cancelAnimationFrame(d.frame);
+   d.float.remove();
+   d.card.classList.remove('family-slot');
+   if(drop)commit(d.card,d.from,d.next);
+   else{list.insertBefore(d.card,d.next);main.scrollTop=d.scroll}
+  }
+  drag=cancelFamilyMove=null;
+ }
+ list.addEventListener('touchstart',e=>{if(e.touches.length===1)start(e,e.touches[0])},{passive:true});
+ list.addEventListener('touchmove',e=>{if(drag&&e.touches.length===1)move(e,e.touches[0])},{passive:false});
+ list.addEventListener('touchend',e=>finish(true,e),{passive:false});
+ list.addEventListener('touchcancel',cancel);
+ list.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||e.button!==0)return;
+  start(e,e);
+  if(drag)e.target.setPointerCapture(e.pointerId);
+ });
+ list.addEventListener('pointermove',e=>{if(drag?.pointer===e.pointerId)move(e,e)});
+ list.addEventListener('pointerup',e=>{if(drag?.pointer===e.pointerId)finish(true,e)});
+ list.addEventListener('lostpointercapture',e=>{if(drag?.pointer===e.pointerId)cancel()});
+ list.addEventListener('contextmenu',e=>{if(drag)e.preventDefault()});
+ list.addEventListener('dragstart',e=>e.preventDefault());
 }
 function personView(id){
  const p=getPerson(id);if(!p){detail=null;return family()}if(p.pet)return FamilyPets.view(p);const ventures=state.projects.filter(v=>v.members.includes(id));
@@ -232,7 +378,7 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family profiles and ideas stay on this device. Ancestral messages are stored in an online inbox addressed to your phone number.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.18.2 · Family homestead.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.19.0 · Family homestead.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
@@ -257,15 +403,26 @@ function avatarEditorMarkup(a,section,presetNumber,recordedAge){
   const list=mk.styles[key],current=key==='ageLook'&&a.visualAge!=null?-1:a[key],order=key==='facial'?[0,1,6,7,8,9,12,4,2,3,10,11,5]:list.map((_,i)=>i);
   return `<section class="maker-group"><div class="maker-label"><strong>${title}</strong><span class="choice-name">${esc(list[current]??'Custom')}</span></div><div class="sprite-options ${kind==='full'?'body-options':''}">${order.map(i=>{const label=list[i];return `<button type="button" class="sprite-option ${current===i?'chosen':''}" data-style-key="${key}" data-style-value="${i}" aria-pressed="${current===i}" aria-label="${escAttr(title+': '+label)}"><img src="${picture({...a,[key]:i,...(key==='ageLook'?{visualAge:undefined}:{})},kind)}" alt=""><small>${esc(label)}</small></button>`}).join('')}</div></section>`;
  }
+ function presetTile(label,look,attr){
+  const chosen=JSON.stringify(a)===JSON.stringify(look);
+  return `<button type="button" class="sprite-option ${chosen?'chosen':''}" ${attr} aria-label="${escAttr(label)}" aria-pressed="${chosen}"><img src="${picture(look,'portrait')}" alt=""><small>${esc(label)}</small></button>`;
+ }
+ function namedLooks(){
+  const tiles=mk.namedPresets.map(({id,label})=>presetTile(label,mk.namedPreset(id,a.sex,a.stage),`data-named-preset="${escAttr(id)}"`));
+  return `<section class="maker-group"><div class="maker-label"><strong>Portrait presets</strong></div><div class="sprite-options named-looks">${tiles.join('')}</div></section>`;
+ }
  let options='';
- if(section==='face')options=fineAge+styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
- else if(section==='features')options=styles('faceShape','Face shape')+styles('eyeShape','Eye shape')+styles('noseShape','Nose shape')+styles('brows','Eyebrows');
+ if(section==='face')options=namedLooks()+fineAge+styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
+ else if(section==='features')options=styles('faceShape','Face shape')+styles('eyeShape','Eye shape')+styles('noseShape','Nose shape')+styles('brows','Eyebrows')+styles('expression','Expression');
  else if(section==='hair')options=styles('hair','Hairstyle')+colorPicker('hairColor','Hair color');
  else if(section==='hats')options=styles('hat','Hat style')+colorPicker('hatColor','Hat color');
  else if(section==='glasses')options=styles('glasses','Eyewear')+colorPicker('glassesColor','Frame color');
  else if(section==='shirts')options=styles('shirt','Top','full')+colorPicker('shirtColor','Top color');
  else if(section==='pants')options=styles('pants','Bottoms','full')+colorPicker('pantsColor','Bottoms color')+styles('shoes','Footwear','full')+colorPicker('shoeColor','Footwear color');
- else options=`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${Array.from({length:16},(_,i)=>`<button type="button" class="sprite-option ${JSON.stringify(a)===JSON.stringify(mk.preset(i,a.sex,a.stage))?'chosen':''}" data-avatar-preset="${i}" aria-label="Preset ${i+1}"><img src="${picture(mk.preset(i,a.sex,a.stage),'portrait')}" alt=""><small>Preset ${i+1}</small></button>`).join('')}</div></section>`;
+ else {
+  const numbered=Array.from({length:16},(_,i)=>presetTile(`Preset ${i+1}`,mk.preset(i,a.sex,a.stage),`data-avatar-preset="${i}"`));
+  options=namedLooks()+`<section class="maker-group"><div class="maker-label"><strong>Starting presets</strong></div><div class="sprite-options">${numbered.join('')}</div></section>`;
+ }
  return `<div class="maker-title"><h3>Design your character</h3><button type="button" class="btn small plain" data-avatar-random>Shuffle</button></div>
   <div class="character-preview"><div class="full-preview"><img src="${picture(a,'full')}" alt="Full-body character preview"></div><div class="portrait-preview"><img src="${picture(a,'portrait')}" alt="Profile portrait preview"><span>Portrait</span><small>Change any part below</small></div></div>
   <div class="appearance-tabs" aria-label="Appearance categories">${avatarSections.map(([k,label])=>`<button type="button" class="${section===k?'active':''}" data-avatar-section="${k}" aria-pressed="${section===k}">${label}</button>`).join('')}</div>
@@ -324,6 +481,7 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
  }
  appearancePanel.addEventListener('toggle',()=>{if(appearancePanel.open)redraw()});
  function updatePreview(){
+  appearancePanel.querySelector('summary img').src=AvatarMaker.image(draft,'portrait',presetNumber,editorAge());
   for(const kind of ['full','portrait'])maker.querySelector('.'+kind+'-preview img').src=AvatarMaker.image(draft,kind,presetNumber,editorAge());
  }
  maker.addEventListener('input',e=>{
@@ -333,6 +491,12 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
   draft=AvatarMaker.setVisualAge(draft,years);
   // Preserve focus and the caret while typing, including the intermediate digits.
   updatePreview();
+  for(const button of maker.querySelectorAll('[data-named-preset]')){
+   const look=AvatarMaker.namedPreset(button.dataset.namedPreset,draft.sex,draft.stage);
+   const selected=JSON.stringify(look)===JSON.stringify(draft);
+   button.classList.toggle('chosen',selected);
+   button.setAttribute('aria-pressed',String(selected));
+  }
   for(const button of maker.querySelectorAll('[data-style-key=ageLook]')){
    const selected=years==='auto'&&button.dataset.styleValue==='0';
    button.classList.toggle('chosen',selected);
@@ -354,7 +518,7 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
  age.addEventListener('input',()=>{manualAge=age.value;updateDemographic()});
  for(const radio of editor.querySelectorAll('[name=sex]'))radio.addEventListener('change',updateDemographic);
  maker.addEventListener('click',e=>{
-  const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-avatar-random],[data-visual-step],[data-visual-reset]');
+  const el=e.target.closest('[data-avatar-section],[data-style-key],[data-color-key],[data-avatar-preset],[data-named-preset],[data-avatar-random],[data-visual-step],[data-visual-reset]');
   if(!el)return;
   if(el.dataset.avatarSection){section=el.dataset.avatarSection;redraw();return}
   if(el.hasAttribute('data-visual-reset'))draft=AvatarMaker.setVisualAge(draft,'auto');
@@ -369,6 +533,7 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
    }
   }
   else if(el.dataset.colorKey){const k=el.dataset.colorKey,v=el.dataset.colorValue;if(AvatarMaker.colors[k]&&AvatarMaker.validHex(v))draft={...draft,[k]:v}}
+  else if(el.dataset.namedPreset)draft=AvatarMaker.namedPreset(el.dataset.namedPreset,draft.sex,draft.stage);
   else if(el.dataset.avatarPreset!==undefined){presetNumber=Number(el.dataset.avatarPreset);draft=AvatarMaker.preset(presetNumber,draft.sex,draft.stage)}
   else if(el.hasAttribute('data-avatar-random')){draft=AvatarMaker.randomize(draft.sex,draft.stage)}
   redraw();
@@ -487,7 +652,7 @@ document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.ta
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
-window.handleBack=()=>{if(modal.open){closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
+window.handleBack=()=>{if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){Inbox.receiveSmsIntent();window.smsChanged()}});
 const FamilyAgent=createFamilyAgent();

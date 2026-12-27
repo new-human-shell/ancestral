@@ -8,15 +8,15 @@ The x86-64 downloads are at [the family download page](https://thedynamiclinker.
 
 ```sh
 # Graphical desktop
-chmod +x Ancestral-0.18.2-linux-x64.AppImage
-./Ancestral-0.18.2-linux-x64.AppImage
+chmod +x Ancestral-0.19.0-linux-x64.AppImage
+./Ancestral-0.19.0-linux-x64.AppImage
 
 # Terminal, including a bare Linux TTY
-tar -xzf Ancestral-0.18.2-tty-linux-x64.tar.gz
+tar -xzf Ancestral-0.19.0-tty-linux-x64.tar.gz
 ./ancestral
 ```
 
-The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.18.2-linux-x64.AppImage`.
+The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.19.0-linux-x64.AppImage`.
 
 You arrive on Farm lane as the character from your own profile. Walk with the arrows or WASD. Space or Enter opens the nearby door, talks to a resident, or uses the house phone. Click a door, resident, phone, or stretch of ground to walk to it. The farmhouse is right in front of you and other family homes lie west along the lane.
 
@@ -27,6 +27,10 @@ Press **V** or click **Teach their voice** on a farm greeting. Choose **Add a no
 Press **M** or click **Settings** to open the family, ideas, messages, Workshop, and backup tools. **Homes & residents** lets you rename a house or move someone between homes. Choose **Automatic** to let their relationship determine where they live again. An exported family backup includes these choices.
 
 Menus accept arrows or j/k, Enter to open, and Esc to go back. **Esc** from Settings returns you to the farm. **Q** from the farm closes the application. Family profiles open for reading. Select **Edit profile** for text or appearance. Ideas hold collaborators, tasks, revenue targets, notes and GitHub links.
+
+In **Family**, hold and drag a member to a new position. On a keyboard, highlight a member, press Space, move with the arrows and press Enter. Home and End take the selected member to the top or bottom. Esc cancels a move.
+
+In **Edit profile → Appearance → Presets**, highlight a look to preview it. Enter or a click applies the look, and Esc leaves it unchanged. The features, colors and visual age stay editable. Picking a look keeps the person’s name, birthday and other profile details.
 
 ## Bring your family from Android
 
@@ -62,6 +66,8 @@ Install Python 3, a C compiler, make, pkg-config, the libcurl development header
 make -C desktop
 ./desktop/ancestral
 ```
+
+After editing the mobile appearance presets or pixel art, regenerate the desktop portrait layers and style menus with `node desktop/assets/generate-portraits.cjs` before building.
 
 For Electron, use Node.js 24 with npm and the usual native Node build tools:
 

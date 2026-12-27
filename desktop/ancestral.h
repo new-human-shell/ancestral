@@ -39,6 +39,8 @@ enum {
     KEY_REDRAW,
     KEY_STOP,
     KEY_CLICK,
+    KEY_DRAG,
+    KEY_RELEASE,
     KEY_WHEEL_UP,
     KEY_WHEEL_DOWN,
     KEY_PASTE
@@ -46,6 +48,7 @@ enum {
 extern int width, height, mouse_x, mouse_y;
 bool term_open(void);
 void term_close(void);
+void mouse_drag_mode(bool enabled);
 int key_read(int timeout_ms);
 void measure(void);
 void move_to(int x, int y);

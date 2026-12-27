@@ -25,6 +25,7 @@ static const struct trait traits[] = {{"hair", "Hair", styles_hair},
                                       {"glasses", "Glasses", styles_glasses},
                                       {"facial", "Facial hair", styles_facial},
                                       {"detail", "Face details", styles_detail},
+                                      {"expression", "Expression", styles_expression},
                                       {"ageLook", "Visual age", styles_ageLook},
                                       {"faceShape", "Face shape", styles_faceShape},
                                       {"eyeShape", "Eyes", styles_eyeShape},
@@ -65,6 +66,7 @@ static void appearance(Json *p) {
     int cur = 0;
     for (;;) {
         Menu menu = {0};
+        entry(&menu, "Presets…");
         for (int k = 0; k < LEN(traits); k++) {
             int n = 0;
             while (traits[k].opts[n])
@@ -85,6 +87,12 @@ static void appearance(Json *p) {
         int k = select_row(&menu, "Appearance", name_of(p), &cur, p);
         if (k < 0)
             return;
+        if (k == 0) {
+            if (choose_portrait_preset(p))
+                persist();
+            continue;
+        }
+        k--;
         if (k == LEN(traits) + LEN(colors)) {
             char years[16] = "";
             if (age >= 0)
@@ -388,13 +396,29 @@ void family_view(void) {
         entry(&m, "+  Add family");
         entry(&m, "+  Add pet");
         entry(&m, "%s   ·   Your profile", name_of(person_at(0)));
-        Json *p;
-        cJSON_ArrayForEach(p, VALUE(family, "members"))
+        Json *p, *members = VALUE(family, "members");
+        int fixed = m.size, from = -1;
+        cJSON_ArrayForEach(p, members)
             entry(&m, "%s   ·   %s", name_of(p), field(p, "relation"));
-        int i =
-            select_row(&m, "Family", "Open a profile to see their interests, skills and notes.", &cur, NULL);
+        const char *hint = "Open a profile to see their interests, skills and notes.";
+        if (m.size > fixed + 1) {
+            m.fixed_rows = fixed;
+            m.moved_from = &from;
+            hint = "Open a profile. Hold and drag or press Space to reorder.";
+        }
+        int i = select_row(&m, "Family", hint, &cur, NULL);
         if (i < 0)
             return;
+        if (from >= fixed) {
+            Json *moved = cJSON_DetachItemFromArray(members, from - fixed);
+            if (cJSON_InsertItemInArray(members, i - fixed, moved))
+                persist();
+            else {
+                cJSON_InsertItemInArray(members, from - fixed, moved);
+                show_text("Family", "Could not reorder this profile.");
+            }
+            continue;
+        }
         p = i==0 ? add_person(NULL) : i==1 ? add_pet() : person_at(i-2);
         if (p) {
             if (i)

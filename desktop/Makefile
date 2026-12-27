@@ -19,7 +19,8 @@ main.o farm.o farm-motion.o walker.o pets.o farm-voice.o farm-art.o housing.o po
 farm-voice.o: assets/farm-dialogue.h
 assets/farm-dialogue.h: ../tools/build-dialogue.py ../app/src/main/assets/farm-lines.js ../app/src/main/assets/farm-voice-spec.js
 	python3 ../tools/build-dialogue.py $@
-family.o: styles.h assets/palettes.h
+family.o changes.o: styles.h
+family.o: assets/palettes.h
 portrait.o: assets/portrait-layers.h
 pets.o: assets/farm-pets.h
 assets/farm-pets.h: ../tools/paint-pets.py
@@ -30,7 +31,7 @@ clean:
 
 .PHONY: all clean
 
-tests/changes-test: tests/changes.c store.c discovery.c changes.c vendor/cJSON.c ancestral.h
+tests/changes-test: tests/changes.c store.c discovery.c changes.c vendor/cJSON.c ancestral.h styles.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -ffunction-sections -Wl,--gc-sections -o $@ tests/changes.c store.c discovery.c changes.c vendor/cJSON.c -lm -l:libglib-2.0.so.0
 
 tests/walk-test: tests/walk.c farm-motion.c farm-art.c walker.c pets.c portrait.c store.c vendor/cJSON.c farm.h assets/farm-pets.h assets/portrait-layers.h

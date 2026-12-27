@@ -16,7 +16,7 @@ typedef struct { int x, y; } Point;
 typedef struct {
     unsigned char skin, skin_shadow, hair, hair_light, eyes, shirt, sleeve, trousers, footwear, hat, trim, glasses;
     int pet;
-    unsigned char hairstyle, hat_style, frames, beard, shirt_style, pants_style, age_stage, shoes;
+    unsigned char hairstyle, hat_style, frames, beard, shirt_style, pants_style, age_stage, shoes, expression;
 } WalkerStyle;
 typedef struct {
     Json *person;

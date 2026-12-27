@@ -1,10 +1,12 @@
 """Move a real Android UI backup through both Linux commands and back through Android's importer."""
+from contextlib import closing
 import json
 import os
 import subprocess
 import tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from pty_app import Session, run_cli
 
 desktop = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
@@ -14,7 +16,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     page.locator("#farm-settings").click()
     family = page.evaluate("""() => {
       state = FamilyChanges.plan(state, [
-        {op:"addPerson",name:"Rowan",likes:"Café, ＡＰＰＬＥ, 音乐, 𐐀",phone:"+10005550101"},
+        {op:"addPerson",name:"Rowan",sex:"Male",birthday:"1950-05-02",likes:"Café, ＡＰＰＬＥ, 音乐, 𐐀",phone:"+10005550101"},
         {op:"updateAppearance",person:"Rowan",hair:"Bob",skin:"#ba8466"},
         {op:"addProject",title:"Orchard",members:["Rowan"]},
         {op:"addTask",project:"Orchard",title:"Choose a pear",assignee:"Rowan",done:true}
@@ -51,5 +53,35 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     assert page.evaluate("() => heartPoints(state.members.find(p=>p.name==='Rowan'))") == 0
     clover = next(p for p in actual["members"] if p["id"] == "clover")
     assert clover["pet"] == {"species":"rabbit","breed":"angora"} and clover["likes"] == "Hay"
+    # Browse the native picker without changing a profile, then compare each applied
+    # look to its mobile counterpart. Only appearance should differ in the backup.
+    presets = page.evaluate("""() => {
+        const p = state.members.find(m=>m.name==='Rowan');
+        return AvatarMaker.namedPresets.map(({id,label})=>[label, AvatarMaker.namedPreset(id,p.sex,ageStage(p))]);
+    }""")
+    with closing(Session(env, "xterm-256color")) as app:
+        app.expect("Farm lane")
+        app.press("m", "The homestead")
+        app.press("1", "Open a profile")
+        app.press("jjj\r", "Open conversation")
+        app.press("\r", "Appearance…")
+        app.press("j" * 10 + "\r", "Presets…")
+        app.press("\r", "Susie (older)")
+        app.press("jq", "Presets…")
+        run_cli(env, "--export", output)
+        assert json.loads(output.read_text()) == migrated
+        for i, (label, look) in enumerate(presets):
+            app.press("\r", label)
+            app.press("j\r" if i else "\x1b[<0;8;6M", "Presets…")
+            run_cli(env, "--export", output)
+            member["appearance"] = look
+            assert json.loads(output.read_text()) == migrated, label
+        # The chosen expression can still be edited like any other feature.
+        app.press("j" * 6 + "\r", "Enter  Choose")
+        app.press("k\r" if look["expression"] else "j\r", "Presets…")
+        run_cli(env, "--export", output)
+        member["appearance"]["expression"] += -1 if look["expression"] else 1
+        assert json.loads(output.read_text()) == migrated
+    assert page.evaluate("data => normalize(data).members[0].appearance", migrated) == member["appearance"]
     browser.close()
-    print("Android → C family import → C export → Android restore passed, including Unicode hearts, portrait and task links.")
+    print("Android → C family import → C export → Android restore passed, including Unicode hearts, portrait presets and task links.")

@@ -190,7 +190,7 @@ static const struct {
     const char *const *names;
 } styles[] = {STYLE(ageLook), STYLE(faceShape), STYLE(eyeShape), STYLE(noseShape), STYLE(brows),
               STYLE(hair),    STYLE(glasses),   STYLE(facial),   STYLE(detail),    STYLE(hat),
-              STYLE(shirt),   STYLE(pants),     STYLE(shoes)};
+              STYLE(shirt),   STYLE(pants),     STYLE(shoes),     STYLE(expression)};
 typedef struct {
     const char *label, *hex;
 } Color;
@@ -584,7 +584,7 @@ static bool apply(Plan *p, Json *op) {
         {"updatePerson", "person append " PERSON_FIELDS},
         {"addNote", "person body kind"},
         {"updateAppearance", "person visualAge ageDelta ageLook faceShape eyeShape noseShape brows hair "
-                             "glasses facial detail hat shirt pants shoes skin hairColor eyes "
+                             "glasses facial detail expression hat shirt pants shoes skin hairColor eyes "
                              "shirtColor pantsColor hatColor glassesColor shoeColor background"},
         {"addProject", PROJECT_FIELDS},
         {"updateProject", "project " PROJECT_FIELDS},

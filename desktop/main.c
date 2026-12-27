@@ -60,16 +60,24 @@ static void frame(const char *title, const char *sub) {
     draw_string(3, height, width - 4, "‹ Back (Esc)     ↑ ↓  Move     Enter  Open     PgUp / PgDn");
 }
 int select_row(Menu *m, const char *title, const char *sub, int *cursor, const Json *portrait) {
-    int i = *cursor, result = -1;
+    int i = *cursor, result = -1, lifted = -1, start = 0, scroll = 0;
+    bool dragging = false;
+    if (m->moved_from)
+        mouse_drag_mode(true);
     if (i < 0)
         i = 0;
     if (i >= m->size)
         i = m->size - 1;
     for (;;) {
-        frame(title, sub);
-        int available = height > 9 ? height - 8 : 1, start = i >= available ? i - available + 1 : 0;
+        frame(title, lifted < 0 ? sub : "Moving   ·   ↑ ↓ to move   ·   Release or Enter to drop   ·   Esc cancels");
+        int available = height > 9 ? height - 8 : 1;
+        if (lifted < 0 || i >= start + available)
+            start = i >= available ? i - available + 1 : 0;
+        if (i < start && i >= 0)
+            start = i;
         int picture_width = width >= 96 ? 32 : width >= 78 ? 24 : 18;
-        int cols = portrait && width >= 68 ? width - picture_width - 6 : width - 4;
+        const Json *preview = m->previews && i >= 0 ? m->previews[i] : portrait;
+        int cols = preview && width >= 68 ? width - picture_width - 6 : width - 4;
         for (int k = start; k < start + available && k < m->size; k++) {
             int y = 6 + k - start;
             if (k == i) {
@@ -78,10 +86,17 @@ int select_row(Menu *m, const char *title, const char *sub, int *cursor, const J
             } else
                 style(52, 230, false);
             draw_string(3, y, 2, k == i ? "› " : "  ");
-            draw_string(5, y, cols - 3, m->rows[k]);
+            /* Preview the move without touching the actual family until drop. */
+            int row = k;
+            if (lifted >= 0) {
+                if (k == i) row = lifted;
+                else if (k >= lifted && k < i) row++;
+                else if (k <= lifted && k > i) row--;
+            }
+            draw_string(5, y, cols - 3, m->rows[row]);
         }
-        if (portrait && width >= 68 && height >= 18)
-            portrait_at(portrait, width - picture_width - 2, 7);
+        if (preview && width >= 68 && height >= 18)
+            portrait_at(preview, width - picture_width - 2, 7);
         if (start || start + available < m->size) {
             char s[64];
             snprintf(s, sizeof(s), "%d / %d", i + 1, m->size);
@@ -89,25 +104,82 @@ int select_row(Menu *m, const char *title, const char *sub, int *cursor, const J
             draw_string(3, height - 1, width - 4, s);
         }
         fflush(stdout);
-        int c = key_read(-1);
+        int c = key_read(scroll ? 160 : -1);
+        if (c == -1 && scroll) {
+            i += scroll;
+            if (i == m->fixed_rows || i == m->size - 1)
+                scroll = 0;
+            continue;
+        }
+        scroll = 0;
         if (c == KEY_CLICK && mouse_y == height && mouse_x <= 15)
-            break;
+            c = 27;
         if (c == KEY_CLICK && mouse_y >= 6 && mouse_y < 6 + available && mouse_x <= cols + 1 &&
             start + mouse_y - 6 < m->size) {
-            result = i = start + mouse_y - 6;
-            break;
+            int row = start + mouse_y - 6;
+            if (lifted >= 0) {
+                if (row < m->fixed_rows)
+                    continue;
+                i = row;
+                c = '\r';
+            } else if (m->moved_from && row >= m->fixed_rows) {
+                /* A tap opens the profile. Holding or dragging picks it up. */
+                do {
+                    c = key_read(350);
+                } while (c == KEY_DRAG && mouse_y == 6 + row - start);
+                if (c == KEY_RELEASE && mouse_y == 6 + row - start) {
+                    result = i = row;
+                    break;
+                }
+                if (c == -1 || c == KEY_DRAG || c == KEY_RELEASE) {
+                    i = lifted = row;
+                    dragging = true;
+                }
+            } else {
+                result = i = row;
+                break;
+            }
+        }
+        if (dragging && (c == KEY_DRAG || c == KEY_RELEASE)) {
+            int row = start + mouse_y - 6;
+            bool valid = mouse_y >= 6 && mouse_y < 6 + available && row >= m->fixed_rows && row < m->size;
+            if (valid)
+                i = row;
+            if (c == KEY_DRAG) {
+                if (valid && mouse_y == 6 && i > m->fixed_rows) scroll = -1;
+                if (valid && mouse_y == 5 + available && i < m->size - 1) scroll = 1;
+                continue;
+            }
+            c = valid ? '\r' : 27;
+        }
+        if (m->moved_from && c == ' ' && i >= m->fixed_rows) {
+            if (lifted < 0) {
+                lifted = i;
+                continue;
+            }
+            c = '\r';
         }
         if (c == KEY_WHEEL_UP)
             c = KEY_UP;
         if (c == KEY_WHEEL_DOWN)
             c = KEY_DOWN;
+        if (lifted >= 0 && (c == 27 || c == 'q' || c == 'b' || c == KEY_REDRAW ||
+                            ((c == '\r' || c == '\n') && lifted == i))) {
+            i = lifted;
+            lifted = -1;
+            dragging = false;
+            continue;
+        }
         if (c == 27 || c == 'q' || c == 'b' || c == KEY_STOP)
             break;
         if (c == '\r' || c == '\n') {
+            if (lifted >= 0)
+                *m->moved_from = lifted;
             result = i;
             break;
         }
-        if ((c == 'k' || c == KEY_UP) && i > 0)
+        int first = lifted < 0 ? 0 : m->fixed_rows;
+        if ((c == 'k' || c == KEY_UP) && i > first)
             i--;
         if ((c == 'j' || c == KEY_DOWN) && i + 1 < m->size)
             i++;
@@ -118,10 +190,12 @@ int select_row(Menu *m, const char *title, const char *sub, int *cursor, const J
         }
         if (c == KEY_PGUP || c == KEY_HOME) {
             i = c == KEY_HOME ? 0 : i - available;
-            if (i < 0)
-                i = 0;
+            if (i < first)
+                i = first;
         }
     }
+    if (m->moved_from)
+        mouse_drag_mode(false);
     *cursor = i;
     for (int n = 0; n < m->size; n++)
         free(m->rows[n]);
@@ -362,7 +436,7 @@ void settings_view(void) {
 }
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("Ancestral 0.18.2");
+        puts("Ancestral 0.19.0");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help")) {
