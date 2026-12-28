@@ -8,11 +8,11 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ## A place for two
 
-Pick **Jason** or **Ramya** on a fresh install. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to open the other book. The family already set up on the device remains intact.
+Pick **Jason** or **Ramya** on a fresh install. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to open the other book. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
 
 For two devices, open **Settings → Play together → Invite someone**. Choose the other player, then share the invitation. The other player opens it in the browser or pastes it into **Play together → Use an invitation**. Check that both screens show the same six digits before opening the door. Invitations work once and last a day.
 
-Look for each other in the same place on the same game date. Open **Phone → Calls → Play together** for the other player’s location, letters and memories. A memory gets a star once both of you agree. Personal saves and supplies are separate. Stepping away lets the other player see the usual household routines. Up to forty letters and memories fit in one room. A room closes after thirty days without activity.
+Look for each other in the same place on the same game date. Open **Phone → Calls → Play together** for the other player’s location, letters and memories. On the same date, choose **Walk to** to get directions to the other player’s stop. A memory gets a star once both of you agree. Tap the star to read it again. Personal saves and supplies are separate. Stepping away lets the other player see the usual household routines. Up to forty letters and memories fit in one room. A room closes after thirty days without activity.
 
 For browser notifications choose **Play together → My key → Ring my phone** and allow alerts. On an iPhone, use Safari’s **Add to Home Screen** before pairing, then open that copy and paste the invitation there. Native builds receive letters in the game and check for new ones when you return.
 
@@ -65,7 +65,7 @@ The file holds one current journey, including your location, game calendar, dial
 
 ### An evening and twenty-five years
 
-Choose either portrait on the lane, or open **Settings → Jason or Ramya**. **Farm, phone & saves → Households → Back to my own farm** on the clock switches back. If you have a Jason profile and an empty household, look in **the clock → Farm, phone & saves → Households** for **Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
+Choose either portrait on the lane, or open **Settings → Family / player → Change player**. **Farm, phone & saves → Households → Back to my own farm** on the clock switches back. If you have a Jason profile and an empty household, look in **the clock → Farm, phone & saves → Households** for **Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
 
 At Rabbit’s Howse, open **clock → Farm, phone & saves → By the front door → The desk drawer**. Below, **Drawer** means this collection. It’s available to the household downstairs, upstairs and in the yard from 2023 onward. While exploring, use your phone or check the clock for a local guide.
 
@@ -107,7 +107,7 @@ The clock changes only the game schedule. **Clock → Spend time → Calendar** 
 
 ### Home screen
 
-The cabin under the sun and moon is the default icon. **Settings → App icon** lets you keep it or choose one of eleven standing figures. The picture changes only when you choose one. Android and native iOS can change the launcher icon. The web version changes the picture in the game and the browser tab. Installed web shortcuts use the cabin.
+The cabin under the sun and moon is the default icon. **Settings → App icon** lets you keep it or choose one of eleven standing figures. The optional **Daily slideshow** follows the real date on Android and the web. Picking any fixed icon stops it. Android updates the launcher when the game opens or returns to the foreground, and also at midnight while playing. The web version changes the picture in the game and the browser tab. Installed web shortcuts use the cabin. On native iOS you can preview today’s traveler and apply the icon yourself.
 
 To change the cast, see [tools/portrait-icons.cjs](tools/portrait-icons.cjs).
 

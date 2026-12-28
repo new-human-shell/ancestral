@@ -1,10 +1,12 @@
-// One choice per installation, independent of the clock, player and save files.
+// Icons belong to the installation. The optional slideshow follows real local
+// dates, never the player's calendar, time travel or an imported save.
 'use strict';
 window.FarmIcons=(()=>{
   const key='ancestral.icon.v2';
   // Installed alternate identities must stay stable across updates. Luna was
   // previously the primary image and moves to slot 10 to make room for home.
   const order=[0,10,1,2,3,4,5,6,7,8,9,11];
+  const travelers=order.slice(1),dailyKey='ancestral.icon.daily.v1';
   const valid=i=>order.includes(i);
   const art=i=>'art/icon'+i+'.png';
   const android=()=>typeof window.AncestralNative?.setGameIcon==='function'?window.AncestralNative:null;
@@ -12,7 +14,30 @@ window.FarmIcons=(()=>{
   function read(k){
     try{return JSON.parse(localStorage.getItem(k));}catch{return null;}
   }
-  let selected=0,changing=false;
+  let selected=0,changing=false,timer;
+  function today(){
+    const d=new Date();
+    return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000;
+  }
+  function slideshow(){
+    const value=read(dailyKey);
+    return !ios()&&Number.isSafeInteger(value?.day)&&travelers.includes(value.first)?value:null;
+  }
+  function setSlideshow(plan){
+    try{
+      if(plan)localStorage.setItem(dailyKey,JSON.stringify(plan));
+      else localStorage.removeItem(dailyKey);
+    }catch{return false;}
+    schedule(plan);
+    return true;
+  }
+  function schedule(plan){
+    clearTimeout(timer);
+    if(!plan||document.hidden)return;
+    // Local midnight can be more or less than 24 hours away.
+    const midnight=new Date().setHours(24,0,0,0);
+    timer=setTimeout(refresh,Math.max(100,midnight-Date.now()));
+  }
   const current=()=>art(selected);
   function keep(i){
     selected=i;
@@ -51,9 +76,21 @@ window.FarmIcons=(()=>{
   }
   function refresh(){
     if(document.hidden||changing||ios())return;
+    const api=android(),plan=slideshow(),before=selected;
+    schedule(plan);
     let i=read(key);
-    try{if(android())i=android().gameIcon();}catch{}
+    try{if(api)i=api.gameIcon();}catch{return;}
     if(valid(i)&&i!==selected)keep(i);
+    if(plan){
+      const offset=travelers.indexOf(plan.first)+Math.max(0,today()-plan.day);
+      const next=travelers[offset%travelers.length];
+      if(next!==selected){
+        // A missed week needs at most one change. If the launcher refuses,
+        // leave its actual icon visible and try again on a later visit.
+        try{if(!api||api.setGameIcon(next)===true)keep(next);}catch{}
+      }
+    }
+    if(selected!==before)document.querySelector('.icon-album')?.dispatchEvent(new Event('iconchange'));
   }
 
   function button(panel){
@@ -71,9 +108,10 @@ window.FarmIcons=(()=>{
       '<div class="icon-picture"><button class="kit-action" data-go="prev" aria-label="Previous icon">‹</button>'+
       '<img alt=""><button class="kit-action" data-go="next" aria-label="Next icon">›</button></div>'+
       '<div class="kit-switch"><button data-go="cabin">Cabin</button><button data-go="apply"></button></div>'+
+      '<div class="kit-switch icon-daily"><button data-go="daily"></button></div>'+
       '<small class="icon-result" role="status"></small></div>';
     const root=panel.firstChild,find=s=>root.querySelector(s),control=k=>find('[data-go="'+k+'"]');
-    const status=find('.icon-result'),apply=control('apply');
+    const status=find('.icon-result'),apply=control('apply'),daily=control('daily');
     let at=selected;
     function draw(){
       const name=at===0?'Cabin':'Traveler';
@@ -81,9 +119,13 @@ window.FarmIcons=(()=>{
       find('#icon-count').textContent=name+' · '+(order.indexOf(at)+1)+' / '+order.length;
       control('cabin').hidden=at===0;
       control('cabin').disabled=changing;
-      apply.disabled=at===selected||changing;
-      apply.textContent=changing?'Changing…':at===selected?'In use':api?'Use on Home Screen':'Use in game';
-      apply.setAttribute('aria-pressed',String(at===selected));
+      const on=!!slideshow(),fixed=at===selected&&!on;
+      apply.disabled=fixed||changing;
+      apply.textContent=changing?'Changing…':fixed?'In use':on&&at===selected?'Keep this icon':api?'Use on Home Screen':'Use in game';
+      apply.setAttribute('aria-pressed',String(fixed));
+      daily.disabled=changing;
+      daily.textContent=ios()?'Preview today’s traveler':on?'Daily slideshow · On':api?'Daily slideshow on Home Screen':'Daily slideshow in game';
+      if(!ios())daily.setAttribute('aria-pressed',String(on));
       status.textContent='';
     }
     function move(delta){
@@ -91,16 +133,32 @@ window.FarmIcons=(()=>{
       at=order[(order.indexOf(at)+delta+order.length)%order.length];
       draw();
     }
-    apply.onclick=async()=>{
-      if(changing||at===selected)return;
+    async function choose(icon,plan){
+      if(changing)return;
+      const old=slideshow();
+      if((old||plan)&&!setSlideshow(plan)){
+        status.textContent='Couldn’t save the slideshow setting.';return;
+      }
+      at=icon;
       changing=true;draw();
       let success=false;
-      try{success=!api||await api.setGameIcon(at)===true;}catch{}
-      const saved=success&&keep(at);
+      try{success=icon===selected||!api||await api.setGameIcon(icon)===true;}catch{}
+      if(!success&&(old||plan))setSlideshow(old);
+      const saved=success&&keep(icon);
       changing=false;draw();
       if(!success)status.textContent='Couldn’t change the Home Screen icon. Try again.';
       else if(!saved&&!api)status.textContent='This choice will last until you close the game.';
+    }
+    apply.onclick=()=>choose(at,null);
+    daily.onclick=()=>{
+      if(changing)return;
+      // iOS previews only. The separate Apply tap authorizes the system sheet.
+      if(ios()){at=travelers[today()%travelers.length];draw();return;}
+      if(slideshow())return choose(selected,null);
+      const first=at||travelers[0];
+      choose(first,{day:today(),first});
     };
+    root.addEventListener('iconchange',()=>{at=selected;draw();});
     control('cabin').onclick=()=>{at=0;draw();};
     control('back').onclick=()=>document.getElementById('kit-tab-settings').click();
     control('prev').onclick=()=>move(-1);
@@ -111,7 +169,14 @@ window.FarmIcons=(()=>{
     draw();panel.scrollTop=0;control('next').focus({preventScroll:true});
   }
   window.addEventListener('pageshow',refresh);
-  window.addEventListener('storage',e=>{if(e.key===key)refresh();});
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('storage',e=>{
+    if(e.key===key||e.key===dailyKey){
+      refresh();
+      if(e.key===dailyKey)document.querySelector('.icon-album')?.dispatchEvent(new Event('iconchange'));
+    }
+  });
   restore();
+  refresh();
   return {button,refresh,current};
 })();

@@ -72,7 +72,14 @@ def generate_greetings(page, guidance, lines):
 
 def run():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-        webbuild.build(Path(tmp)/'yhwh/ios/ancestral')
+        bundle = Path(tmp)/'yhwh/ios/ancestral'
+        webbuild.build(bundle)
+        html = (bundle/'index.html').read_text()
+        assert html.count('<script src=') == 3
+        assert html.index('browser-bridge.js') < html.index('homestead.js') < html.index('app.js')
+        offline = (bundle/'sw.js').read_text()
+        assert 'homestead.js' in offline and 'homestead.css' in offline
+        assert 'farm-game.js' not in offline and 'farm-game.css' not in offline
         server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Host,directory=tmp))
         threading.Thread(target=server.serve_forever,daemon=True).start()
         url=f'http://127.0.0.1:{server.server_port}/yhwh/ios/ancestral/'

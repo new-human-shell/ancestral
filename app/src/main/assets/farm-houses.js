@@ -482,6 +482,14 @@ window.FarmHouses=(()=>{
       }else picture(a,12,true);
       e(b,20,9,11,edge);e(b,20,8,10,linen);e(b,20,7,9,'#81c7de');
       for(let i=0;i<7;i++)r(b-5+i,22-i,2,1,'#e5ffff');
+      if(!mermaid){
+        look('kin-mirror',b-3,66,'Change player','',box(b-12,7,24,44));
+        motion.push((p,t)=>{
+          const x=b+4,y=14;
+          if(Math.sin(t*2)<.72)return;
+          p.rect(x-2,y,5,1,'#fff6ad');p.rect(x,y-2,1,5,'#fff');
+        });
+      }
       counter(b-11,51,22);e(b,36,8,3,edge);e(b,35,7,2,'#dbf6fe');r(b-1,30,2,5,blue);
       block('tub',a-17,38,35,20);shadow(a-16,46,33,12);
       frame(a-17,39,35,18,'#b1cce3',edge);r(a-15,44,31,9,'#fefcf4');

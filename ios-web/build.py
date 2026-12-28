@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import re
+import runpy
 import shutil
 from pathlib import Path
 
@@ -19,14 +21,21 @@ def build(destination):
         shutil.copyfile(HERE / name, destination / name)
     shutil.copyfile(ROOT / 'desktop/electron/icon.png', destination / 'icon-512.png')
     shutil.copyfile(ROOT / 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', destination / 'icon-192.png')
-    html = (destination / 'index.html').read_text()
+    # Use the native build's dependency order. Keep the individual files
+    # available for older pages, but fetch and precache each module only once.
+    page = destination / 'index.html'
+    imports = re.compile(r'(?:src|href)="([\w.-]+\.(?:js|css))"')
+    original = set(imports.findall(page.read_text()))
+    runpy.run_path(str(ROOT / 'ios/scripts/combine.py'))['combine'](destination)
+    html = page.read_text()
+    bundled = original - set(imports.findall(html))
     html = html.replace("connect-src 'none'; worker-src blob:", "connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'")
     html = html.replace('</head>', '''<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="handoff.css">
 <meta name="theme-color" content="#354936"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes"></head>''')
-    html = html.replace('<script src="avatar.js">', '<script src="browser-bridge.js"></script>\n<script src="avatar.js">')
+    html = html.replace('<script src="homestead.js">', '<script src="browser-bridge.js"></script>\n<script src="homestead.js">')
     (destination / 'index.html').write_text(html)
     manifest = {
         'id': './', 'name': 'Ancestral', 'short_name': 'Ancestral', 'scope': './', 'start_url': './',
@@ -34,7 +43,7 @@ def build(destination):
         'icons': [{'src': f'icon-{n}.png', 'sizes': f'{n}x{n}', 'type': 'image/png'} for n in (192,512)],
     }
     (destination / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2) + '\n')
-    files = sorted(p.relative_to(destination).as_posix() for p in destination.rglob('*') if p.is_file())
+    files = sorted({p.relative_to(destination).as_posix() for p in destination.rglob('*') if p.is_file()} - bundled)
     digest = hashlib.sha256()
     template = (HERE / 'sw.template.js').read_text()
     digest.update(template.encode())

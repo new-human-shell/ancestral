@@ -220,6 +220,7 @@ window.FarmGame=(()=>{
   function standWhere(pic){
     const house=pic.house&&model.houses.find(h=>h.id===pic.house);
     const place=pic.map;
+    if(place==='school'&&FarmNight.timeFor(model).winterBreak)return false;
     if(place==='cep-room'&&FarmCep.locked())return false;
     if(pic.scene==='inside'&&!elsewhere(place)&&!townMaps.includes(place)){
       if(!house){toast('The house has moved.');return false;}
@@ -655,6 +656,9 @@ window.FarmGame=(()=>{
     if(scene==='inside'&&!currentHouse&&!townMaps.includes(area)&&!elsewhere(area)){scene='outside';houseId=null;Object.assign(player,{x:0,y:129});}
     if(scene==='outside')area=null;
     const street=FarmIV.blocked(area,time);if(street){from=area;area=street;previous=null;}
+    if(area==='school'&&time.winterBreak){
+      area='town';from='school';previous=null;
+    }
     if(area==='cep-room'&&FarmCep.locked(time)){
       area='cep-court';from='cep-room';previous=null;
     }
@@ -933,6 +937,7 @@ window.FarmGame=(()=>{
   }
   function interact(t,local=false){
     if(FarmHands.busy)return;
+    if(t.id==='kin-mirror'&&t.kind==='look')return FarmKin.mirror();
     if(area==='parents-up'&&t.id==='tiny-laptop')return FarmDesk.open('little',closeModal);
     if(t.flights)return FarmFlights.use(t,time);
     if(t.online)return FarmTogether.talk();
@@ -1283,6 +1288,15 @@ window.FarmGame=(()=>{
     if(!available()||e.button!==0)return;
     e.preventDefault();ui.canvas.focus({preventScroll:true});
     const rect=ui.canvas.getBoundingClientRect(),p={x:(e.clientX-rect.left)*width/rect.width+camera.x,y:(e.clientY-rect.top)*height/rect.height+camera.y};
+    if(Math.hypot(p.x-camera.x-12,p.y-camera.y-30)<=10){
+      const m=window.FarmTogether?.remembered(sharedPlace(),sharedDay());
+      if(m){
+        clearInput();
+        return FarmPage.show('We were here',FarmPage.text(m.line),[
+          ['Letters & memories',FarmTogether.letters,'shared-letters'],['Step away',closeModal,'shared-back']
+        ]);
+      }
+    }
     let hit=area==='rabbit'&&FarmHearth.touch?.(p)||null;
     for(const t of targets().slice().sort((a,b)=>b.y-a.y)){
       if(hit)break;

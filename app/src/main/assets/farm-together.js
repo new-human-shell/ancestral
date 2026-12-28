@@ -10,6 +10,7 @@ window.FarmTogether=(()=>{
   const title=k=>names[k]||'A friend';
   const post=window.PorchNative, handlers=new Map();
   let state=null, live=null, remote=null,entries=[],revision=-1, timer, running=false, last=0, next=0, failure=0, busy=false;
+  let statusExpiry;
   let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, unchanged=0, oldPosition='';
   const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
   const link=()=>base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
@@ -19,6 +20,7 @@ window.FarmTogether=(()=>{
   const visible=()=>panel?.isConnected&&modal.open;
   const hint=s=>{const p=visible()&&panel.querySelector('.porch-hint');if(p)p.textContent=s;else toast(s);};
   function panelFor(id,heading,html,choices,people=true){
+    clearTimeout(statusExpiry);
     screen=id;
     const pair=people?'<div class="porch-pair">'+portrait(state?.as||'jason')+'<b>✦</b>'+portrait(state?.other||'ramya')+'</div>':'';
     panel=show(heading,pair+html+'<small role="status" class="life-note porch-hint"></small>',choices,'porch');
@@ -59,7 +61,7 @@ window.FarmTogether=(()=>{
     }finally{clearTimeout(t);}
   }
   function reset(){
-    clearTimeout(timer);state=null;live=null;remote=null;entries=[];revision=-1;failure=0;alertOn=false;ringKey=null;
+    clearTimeout(statusExpiry);clearTimeout(timer);state=null;live=null;remote=null;entries=[];revision=-1;failure=0;alertOn=false;ringKey=null;
     save();
   }
   function enter(){
@@ -176,17 +178,71 @@ window.FarmTogether=(()=>{
         ['Walk as '+title(state.as),()=>{state.paused=false;save();enter();wake();menu();},'porch-return'],
         ['Put away the keys',closeDoor,'porch-end']]);
     }
-    panelFor('menu',title(state.other),'<p class="porch-status"></p>',[
+    panelFor('menu',title(state.other),'<div class="life-strip"><p class="porch-status" role="status"></p></div>',[
       ['Talk to '+title(state.other),talk,'porch-talk'],['Letters & memories',letters,'porch-letters'],['My key',controls,'porch-key']
     ]);
     status();
   }
   function place(p){return ({outside:'Homestead lane',parents:'Wilmington · Downstairs','parents-up':'Wilmington · Upstairs','parents-loft':'Wilmington · Loft','parents-yard':'Wilmington · Backyard',rabbit:'Rabbit’s Howse',bbq:'True Texas BBQ',iv:'Isla Vista',santabarbara:'Isla Vista',heb:'H-E-B'})[p]||p.replace(/[-_:]/g,' ').replace(/^./,s=>s.toUpperCase());}
   const date=n=>String(n).replace(/^(....)(..)(..)$/,'$1-$2-$3');
+  // Resolve only named game stops. A saved place, arbitrary text or an
+  // unknown scene from a newer version is never a navigation instruction.
+  function meetingPlace(key){
+    if(typeof key!=='string'||!key)return;
+    const gate=/^(airport|crossroads):([a-z]+)$/.exec(key);
+    if(gate){
+      const city=FarmTowns.all.find(t=>t.id===gate[2]);
+      if(!city)return;
+      const airport=gate[1]==='airport';
+      if(airport&&city.id==='boone')return; // Boone uses Charlotte's terminal.
+      return {city:city.id,stop:'',airport,label:city.name+(airport?' · '+city.code+' airport':' · Crossroads')};
+    }
+    if(!FarmTowns.routable(key)||['bus','laptop-outlet','family-nc'].includes(key))return;
+    const city=FarmTowns.cityFor(key);
+    if(!city)return;
+    const label=({'iv-street':'Isla Vista','iv-plaza':'Bagel Cafe','iv-beehive':'The Beehive',
+      'cep-court':'UCSB · Psychology','cherokee-lisa':'Chicken Lisa’s','neighbor-scott':'Scott and Sheila’s',
+      'neighbor-nash':'Nash and Taylor’s','boone-walker':'Walker Hall',ualberta:'University of Alberta',
+      town:'Pflugerville',school:'Preschool',yard:'The backyard',upstairs:'Home · Upstairs'})[key]||place(key);
+    return {city,stop:key,label};
+  }
   function status(){
-    const p=panel?.querySelector('.porch-status');if(!p)return;
-    p.textContent=failure?'Reconnecting…':!live?title(state.other)+' is away. Leave a letter or ring the bell.':
-      title(state.other)+' is at '+place(live.place)+' · '+date(live.day);
+    clearTimeout(statusExpiry);
+    if(!visible()||screen!=='menu'||!paired())return;
+    const p=panel.querySelector('.porch-status'),who=title(state.other),mine=FarmGame.presence();
+    const remaining=12000-(performance.now()-last);
+    const fresh=!failure&&live&&remaining>0&&Number.isSafeInteger(live.day);
+    const dest=fresh&&meetingPlace(live.place);
+    const here=fresh&&mine?.place===live.place;
+    let line;
+    if(failure)line='Reconnecting…';
+    else if(!fresh)line=who+' is away. Leave a letter or ring the bell.';
+    else if(mine?.day!==live.day)line=who+' is on '+date(live.day)+'. Meet on the same date to walk together.';
+    else if(here)line=who+' is here with you.';
+    else if(!dest)line=who+' is somewhere off the map.';
+    else line=dest.label+' · '+date(live.day);
+    if(p.textContent!==line)p.textContent=line;
+    if(fresh)statusExpiry=setTimeout(status,Math.ceil(remaining)+1);
+    let button=panel.querySelector('[data-choice="porch-walk"]');
+    if(!dest||here||!peerRole()||!pos()){button?.remove();return;}
+    if(!button){
+      button=document.createElement('button');button.type='button';button.className='btn';
+      button.dataset.choice='porch-walk';p.after(button);
+    }
+    // The peer can change rooms while this panel is open. Recheck both
+    // people on activation and leave the walk under the player's control.
+    const key=live.place,day=live.day;
+    const atGate=dest.airport&&mine.place==='crossroads:'+dest.city;
+    button.textContent=dest.airport&&!atGate?'Walk to the airport junction':'Walk to '+who;
+    button.onclick=()=>{
+      const current=pos();
+      if(!visible()||screen!=='menu'||!current||!peerRole()||failure||live.place!==key||
+          live.day!==day||current.place!==mine.place||current.day!==day)return status();
+      if(atGate){
+        closeModal();
+        FarmGame.walkTo({kind:'portal',id:'airport'});
+      }else FarmTowns.guide(dest.city,dest.stop,who);
+    };
   }
   function choose(){
     const as=FarmLife.role==='ramya'?'ramya':'jason';
@@ -350,7 +406,7 @@ window.FarmTogether=(()=>{
     });
   }
   function peerRole(){
-    if(!paired()||!live||performance.now()-last>12000||FarmYears.future()||FarmGame.presence()?.day!==live.day)return '';
+    if(!paired()||!live||performance.now()-last>=12000||FarmYears.future()||FarmGame.presence()?.day!==live.day)return '';
     return state.other;
   }
   function companion(place,day){
@@ -383,7 +439,7 @@ window.FarmTogether=(()=>{
       if(document.hidden){
         clearTimeout(timer);
         if(paired()&&!state.paused)api('sync',{position:null}).catch(()=>{});
-      }else wake();
+      }else {if(visible()&&screen==='menu')status();wake();}
     });
     window.addEventListener('online',()=>wake());
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});

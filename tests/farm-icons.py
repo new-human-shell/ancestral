@@ -1,4 +1,4 @@
-"""Only an explicit choice should switch the launcher, including on upgrade."""
+"""Fixed icons by default. An opt-in daily traveler uses real, local dates."""
 import os,runpy
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
@@ -36,7 +36,9 @@ def run(browser):
     assert mark()=='art/icon0.png'
     album()
     shot('album')
-    assert not p.locator('[data-go=daily]').count()
+    def daily():
+        return p.locator('[data-go=daily]').get_attribute('aria-pressed')=='true'
+    assert not daily() and p.locator('[data-go=daily]').inner_text()=='Daily slideshow in game'
     assert p.locator('[data-go=apply]').is_disabled()
     assert p.locator('.icon-picture img').get_attribute('alt')=='Cabin under the sun and moon'
     for i in [10,1,2,3,4,5,6,7,8,9,11,0]:
@@ -53,12 +55,47 @@ def run(browser):
     p.reload(timeout=25000)
     tick()
     assert mark()=='art/icon11.png'
+    # Start at the chosen traveler. The cabin never enters the cycle.
+    album()
+    action('daily')
+    assert daily() and mark()=='art/icon11.png'
+    p.evaluate("FarmDay.previewMoment(Date.UTC(2015,9,31,18)/60000);FarmIcons.refresh()")
+    assert mark()=='art/icon11.png'
+    change(14)
+    album()
+    assert mark()=='art/icon10.png'
+    assert p.locator('.icon-picture img').get_attribute('src')==mark()
+    change(25)
+    assert mark()=='art/icon10.png'
+    p.reload(timeout=25000)
+    tick()
+    album()
+    assert daily() and mark()=='art/icon10.png'
+    action('prev')
+    action('apply')
+    assert not daily() and mark()=='art/icon0.png'
+    change(26)
+    assert mark()=='art/icon0.png'
+    # Foreground play crosses a midnight without a new navigation event.
+    p.clock.set_system_time(datetime(2027,1,23,23,59,59,tzinfo=timezone.utc))
+    action('daily')
+    assert daily() and mark()=='art/icon10.png'
+    tick(1200)
+    assert mark()=='art/icon1.png'
+    assert p.locator('.icon-picture img').get_attribute('src')==mark()
+    action('daily')
+    assert not daily() and mark()=='art/icon1.png'
+    action('cabin')
+    action('prev')
+    action('apply')
+    assert mark()=='art/icon11.png'
+    action('back')
     p.evaluate("""()=>{
       window.changes=[];window.nativeIcon=11;
       AncestralNative.gameIcon=()=>nativeIcon;
       AncestralNative.setGameIcon=k=>{changes.push(k);if(window.deny)return false;nativeIcon=k;return true};
     }""")
-    album()
+    tap('#kit-icons')
     action('cabin')
     assert p.evaluate('changes')==[]
     action('apply')
@@ -69,15 +106,45 @@ def run(browser):
     assert mark()=='art/icon0.png'
     p.evaluate('window.deny=false')
     action('apply')
-    change(19)
+    change(30)
     assert mark()=='art/icon10.png'
     assert p.evaluate('changes')==[0,10,10]
+    # Refused changes leave both the real launcher and the game untouched.
+    action('next')
+    p.evaluate('window.deny=true')
+    action('daily')
+    assert not daily() and mark()=='art/icon10.png'
+    p.evaluate('window.deny=false;changes.length=0')
+    action('daily')
+    assert daily() and mark()=='art/icon1.png'
+    p.evaluate("window.deny=true")
+    change(31)
+    assert mark()=='art/icon1.png'
+    p.evaluate("window.deny=false;document.dispatchEvent(new Event('visibilitychange'))")
+    assert mark()=='art/icon2.png'
+    change(31)
+    change(39)
+    assert p.evaluate('changes')==[1,2,2,11]
+    assert mark()=='art/icon11.png'
+    action('apply')
+    change(40)
+    assert not daily() and p.evaluate('changes')==[1,2,2,11]
+    action('next')
+    action('next')
+    action('apply')
+    assert mark()=='art/icon10.png'
     action('back')
     p.evaluate("""()=>{
       window.requests=[];
       window.AncestralIconIOS={gameIcon:async()=>10,setGameIcon:async i=>{requests.push(i);return true}};
     }""")
     tap('#kit-icons')
+    assert p.locator('[data-go=daily]').inner_text()=='Preview today’s traveler'
+    action('daily')
+    change(46)
+    assert p.evaluate('requests')==[] and mark()=='art/icon10.png'
+    action('cabin')
+    action('next')
     action('next')
     assert p.evaluate('requests')==[]
     action('apply')
@@ -117,4 +184,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as w:
         with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:run(b)
-    print('PASS fixed cabin, eleven standing alternatives, date independence, migration, native choices, failures and layouts')
+    print('PASS fixed cabin, daily travelers, time travel, opt-out, migration, native choices, failures and layouts')

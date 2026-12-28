@@ -12,6 +12,7 @@ def run(browser):
     p.clock.install(time=datetime(2026,12,28,11,0,0,tzinfo=timezone.utc))
     p.clock.pause_at(datetime(2026,12,28,11,0,2,tzinfo=timezone.utc))
     p.set_default_timeout(3500)
+    p.set_default_navigation_timeout(30000)
     def tap(selector):
         p.locator(selector).first.tap()
         p.clock.run_for(230)
@@ -39,7 +40,13 @@ def run(browser):
     tap('[data-choice="kin-save"]')
     assert 'Testguest' in cast()
     snap('ramya')
-    switch('inside')
+    p.evaluate('closeModal()')
+    day['walk'](p,'portal','stairs','parents-up',limit=22000)
+    day['walk'](p,'look','kin-mirror','modal',limit=22000)
+    choose('mirror-stay')
+    assert p.evaluate('FarmLife.role')=='ramya'
+    day['walk'](p,'look','kin-mirror','modal')
+    choose('mirror-switch')
     assert 'Testguest' not in cast() and {'Scott','Sheila','Nash','Ramya','Luna'}<=set(cast())
     assert p.evaluate('FarmLife.role')=='jason'
     assert 'story:ramya' in day['actors'](p) and 'story:jason' not in day['actors'](p)
@@ -56,6 +63,12 @@ def run(browser):
     assert 'January 2' in p.locator('#modal').inner_text()
     p.evaluate("closeModal();FarmDay.previewDay('2027-01-04');FarmGame.visitPlace('school')")
     assert p.evaluate('FarmGame.inspect().area')=='school' and p.evaluate('FarmDay.time().school')
+    day['preview_date'](p,'2026-12-27')
+    assert p.evaluate('FarmGame.inspect().area')=='town'
+    p.evaluate("FarmGame.goHome()")
+    day['walk'](p,'portal','stairs','upstairs',limit=21000)
+    day['walk'](p,'look','kin-mirror','modal',limit=23000)
+    assert p.locator('[data-choice=mirror-switch]').inner_text()=='Play as Ramya'
     switch('inside-ramya')
     assert 'Testguest' in cast() and 'Scott' in cast()
     p.reload();p.clock.run_for(500)

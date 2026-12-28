@@ -20,6 +20,17 @@ window.FarmKin=(()=>{
       FarmLife.profile?.story&&['My own farm',()=>start(''),'inside-return']
     ],'porch');
   }
+  function mirror(){
+    if(FarmLife.visiting)return FarmPage.scene('The mirror','You catch your own reflection in the glass.',[['Step away',closeModal]]);
+    if(!players.includes(key()))return choose();
+    const me=title(key()),other=key()==='jason'?'ramya':'jason';
+    const together=FarmTogether.active();
+    const line=together?'Two lights are on. You’re walking together.':'Whose day would you like to see?';
+    show('The mirror','<div class="porch-pair">'+portrait(key())+(together?'':portrait(other))+'</div>'+text(line),[
+      ['Stay as '+me,closeModal,'mirror-stay'],
+      together?['Play together',FarmTogether.menu,'mirror-together']:['Play as '+title(other),()=>start(other),'mirror-switch']
+    ],'porch');
+  }
   function start(id){
     if(FarmLife.visiting||FarmTogether.active())return;
     if(id&&!players.includes(id))return;
@@ -142,5 +153,5 @@ window.FarmKin=(()=>{
       ['Profile & family settings',()=>{closeModal();FarmGame.editFamily();},'kin-settings']
     ],'porch');
   }
-  return {welcome,choose,menu,roster,customHouses,book};
+  return {welcome,choose,mirror,menu,roster,customHouses,book};
 })();

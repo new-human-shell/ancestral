@@ -71,10 +71,31 @@ def run(pw):
   until(a,'document.querySelector("#modal").innerText.includes("★")')
   snap(a,'letters')
   print('double consent',flush=True)
+  a.evaluate("closeModal()")
+  star=a.evaluate("""() => {
+    const rect=document.querySelector('#farm-canvas').getBoundingClientRect();
+    const {width,height}=FarmGame.inspect();
+    return [rect.left+12*rect.width/width,rect.top+30*rect.height/height];
+  }""")
+  a.touchscreen.tap(*star)
+  a.wait_for_selector('[data-choice=shared-letters]')
+  assert 'Our afternoon at home. <3 & <>' in a.locator('#modal').text_content()
+  a.evaluate("closeModal(); FarmKin.mirror()")
+  assert a.locator('[data-choice=mirror-together]').count()==1
+  assert a.locator('[data-choice=mirror-switch]').count()==0
   a.evaluate("closeModal();FarmGame.goHome()");b.evaluate("FarmGame.goHome()")
   until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
   for page,key in [(a,'ramya'),(b,'jason')]:
    until(page,"FarmGame.inspect().actors.filter(a=>a.role==='"+key+"').length===1")
+  a.evaluate("FarmTogether.menu()")
+  assert not a.locator('[data-choice=porch-walk]').count()
+  b.evaluate("FarmGame.visitPlace('panera')")
+  a.wait_for_selector('[data-choice=porch-walk]')
+  assert 'Panera' in a.locator('.porch-status').inner_text()
+  tap(a,'porch-walk')
+  assert a.evaluate("FarmGame.presence().place==='rabbit' && FarmTowns.guiding==='austin'")
+  b.evaluate("FarmGame.goHome()")
+  until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
   a.evaluate("FarmDay.previewMoment(Date.UTC(2016,3,3,12)/60000)")
   until(a,"!FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
   a.evaluate("{const n=new Date();FarmDay.previewMoment(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate(),12)/60000)}")
