@@ -17,18 +17,18 @@ window.FarmReachTown=(()=>{
   const onMap=(room)=>FarmGame.inspect().area==='reach-'+room;
   const heading=()=>late()?'Twelve years on':'The first year';
   const first={
-    dock:'“There are two on that side. Three on mine. How can mine be the end sticking up in the air?”',
-    press:'“I did put the words the right way round. That’s why it came out wrong.”',
-    tram:'“The west train is here. So is the east train. I only made one track. I was pretty sure it would be enough.”',
-    loft:'“I got to the last seam and it was all the way across the room.”',
-    song:'“I don’t know the name for it. The two strings keep coming back together and then going away.”'
+    dock:'Nellie has written her times tables on the crates. “Two on that side. Three on mine. Why am I the one up in the air?”',
+    press:'“I did put the words the right way round. That’s why it came out wrong.” Lin turns the sheet over. “How do you say welcome from behind?”',
+    tram:'“I tried it a hundred times with my fingers. Watch.” Pip runs two fingers along the single track. “Oh. I let one jump.”',
+    loft:'Ada smooths out a drawing of tomorrow’s lantern. “I got to the last seam and it was all the way across the room. Can you put it in my picture?”',
+    song:'“You watch that string. I’ll watch this one. Say now when it gets back.” You and Ari say it together. The next time you don’t.'
   };
   const grown={
-    dock:'Moss whittled a notch halfway between two marks. “Nellie, we could put as many of them in there as we wanted.”',
-    press:'Penny is sanding down a piece of type. “It looks like nothing. There’s an entire word hanging on it.”',
-    tram:'Bo spent the morning on the platform. “We should tell the person waiting what the driver knows.”',
-    loft:'Sage has folded the lantern in half. “Anyone know how to get to the east wing without tying another knot?”',
-    song:'Wren has been watching the strings. “When those two meet, is there room for one more?”'
+    dock:'Moss has tied his pencil to the ruler. “I only wanted to ask Nellie one more question. How many marks can you put between two marks?”',
+    press:'Penny has left the cover blank. “Title’s inside. I want you to open it when I’ve got this little space exactly right.”',
+    tram:'Bo keeps two watches. “One tells me when the train goes. This one tells me when I thought it went. I think we should let the driver know.”',
+    loft:'Sage draws one stitch on each page. “Go slowly. I got from here to here. Now how do I get to that wing without tying another knot?”',
+    song:'“I’d like a concert small enough to fit in here.” Wren cups her hands round the strings. “When those two meet, is there room for one more?”'
   };
   const next={
     dock:'At the top of the page Nellie has written “One mark.” Under it Moss has written “According to whom?” Half the people in town have put their rulers in a bucket outside the workshop.',
@@ -38,11 +38,11 @@ window.FarmReachTown=(()=>{
     song:'Mark leans down to listen, then turns off the amplifier. The third string is moving even when Wren isn’t touching it.'
   };
   const built={
-    dock:'At first the little boat swings on its tether. Then it heads for the far bank with all five crates and a passenger.',
-    press:'The door opens. Lin has arranged the brand new type in a line all the way to the water.',
-    tram:'A small car goes by with nobody in it. It comes back with two people who thought they were walking home.',
-    loft:'Ada takes one last stitch standing on a chair. Nobody has to hold the lantern up any more.',
-    song:'Ari carried the strings to the bandstand. A man who went to the pier for his lunch is still there after dark.'
+    dock:'The boat heads for the far bank with all five crates and a passenger. A little voice out on the water is practicing the sevens.',
+    press:'Lin has set WELCOME facing the water. From inside the shop you can read it perfectly in the kettle.',
+    tram:'Pip puts one hand in his pocket. The car goes by empty and comes back with two people who thought they were walking home.',
+    loft:'Ada takes one last stitch standing on a chair. “I left the chair out of the picture. I thought I’d be taller by now.”',
+    song:'Ari carried the strings to the bandstand. Two voices call out “Now!” A man who went to the pier for lunch is still there after dark.'
   };
   const lessons={
     dock:['Jason','“How many ways can you make eight? I can put two crates four marks out or four crates two marks out. One of those boats can carry more people.”',
@@ -245,9 +245,9 @@ window.FarmReachTown=(()=>{
       const t=R().keys.find(j=>b(j).mentor===name&&(room===j||room==='summit'||room==='orchard'));
       if(t&&room!=='summit'&&room!=='orchard')return teacher(t);
       const row={
-        Aster:['“If you let them go home with the book you find out what belongs on the next shelf.”','The lending desk',()=>shelf()],
-        Sol:['“The children ask me to fix everything. Then I have to sit with them until they’ve worked out how I did it.”','The water wheel',exists('dock')?waterworks:()=>plan('dock')],
-        June:['“I write the names on the envelopes. If I leave one off, somebody always opens it.”','The letter rack',post],
+        Aster:['“I met my oldest friend in the used books. We each put a finger on the same title. I still buy two copies when I can.”','The lending desk',()=>shelf()],
+        Sol:['“I teach repairs on the days I get called out to fix something. I do it once. Then I break it again so the children can have a turn.”','The water wheel',exists('dock')?waterworks:()=>plan('dock')],
+        June:['“I write the names on the envelopes. I get so excited about the answers I’ve started putting stamps on the backs as well.”','The letter rack',post],
         Luna:[s.fridge?'“I know that one. The tall one is the chair.”':'“Bring the whole garden home. I have room.”','What’s growing?',tree],
         Mei:['“We hung the first drawing on a tree. Now the children insist it’s the original leaf.”','A row of pictures',gallery],
         Jason:['“How many things can you tell about a place from its lights? I can tell you who’s still awake.”','Look down the hill',tower]

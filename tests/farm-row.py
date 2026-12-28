@@ -94,8 +94,10 @@ def run(browser):
         visit('station-row')
         pick(k,'work')
         wait()
-        assert k.title() in words() and 'row:'+k in farm.actors(p),(k,words())
+        assert p.evaluate('k=>FarmRow.name(k)',k) in words() and 'row:'+k in farm.actors(p),(k,words())
         assert p.evaluate('document.querySelector("#modal").scrollWidth<=innerWidth')
+        if k=='sakura' and p.locator('[data-choice="greet"]').count():
+            pick('greet')
         pick('more')
         close()
     visit('station-row')

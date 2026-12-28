@@ -144,6 +144,7 @@ def little_words(browser):
     h.close()
     h.click("#farm-clock")
     h.click("#life-years")
+    h.pick("clocks", "marks")
     h.pick("age5")
     if p.evaluate("modal.open"):
         h.close()

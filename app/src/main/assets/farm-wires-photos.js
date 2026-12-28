@@ -2,7 +2,7 @@
    from the device. No duplicate bitmaps are kept in the game save. */
 'use strict';
 window.FarmWirePhotos=(()=>{
-  const L=FarmWireLife,F=FarmWireFilm,A=FarmWireAfter,{text,fine}=FarmPage;
+  const L=FarmWireLife,F=FarmWireFilm,A=FarmWireAfter,{text,fine,group}=FarmPage;
   const {wrap,canvas,option,inbox,prints,chat}=F;
   const shutter=(n,p,stopped=true)=>FarmWireCamera.camera(n,p,stopped);
   const header=(n,i)=>'<div class="wire-time"><span>'+esc(L.nights[n].time)+'</span><span>'+
@@ -25,11 +25,12 @@ window.FarmWirePhotos=(()=>{
     const root=FarmPage.show('The album',wrap('<div class="wire-time"><span>'+total+' / 30</span><span>'+L.rare()+
       ' in focus</span></div><div class="wire-grid">'+contents+'</div>','outofframe')+
       fine('A view to the left, a view to the right and one small thing you might have missed.'),[
-        L.amount()===10&&['One more photograph',()=>FarmWireCrowd.start(),'final'],
-        FarmWireCrowd.invite(),
-        total>0&&['Turn the pages',()=>print(...all()[0]),'turn',A.label()],
-        L.rare()===10&&['In the margins',()=>FarmWireCrowd.margins(),'edges'],
-        inbox,L.back
+        group('The group picture',[L.amount()===10&&['One more photograph',()=>FarmWireCrowd.start(),'final'],FarmWireCrowd.invite()]),
+        group('Look closer',[
+          total>0&&['Turn the pages',()=>print(...all()[0]),'turn',A.label()],
+          L.rare()===10&&['In the margins',()=>FarmWireCrowd.margins(),'edges']
+        ]),
+        group('Put the album away',[inbox,L.back])
       ],'wire');
     const draw=F.make();
     for(const button of root.querySelectorAll('[data-stack]')){
@@ -37,6 +38,7 @@ window.FarmWirePhotos=(()=>{
       button.onclick=()=>p?stack(n):FarmWireTalk.show(n);
       if(p)draw(button.querySelector('canvas').getContext('2d'),n,p);
     }
+    FarmWires.directory(root.querySelector('.wire-grid'));
   }
   function stack(n){
     if(!L.own()||!L.is(n))return;
@@ -50,7 +52,7 @@ window.FarmWirePhotos=(()=>{
         '<span><b>'+esc(label)+'</b><small>'+esc(caption)+'</small></span></button>';
     }).join('');
     const root=FarmPage.show(ns.spot,wrap(html,'outofframe')+text(ns.trace),[
-      ['Take the camera back',()=>shutter(n,null,false),'camera'],chat(n),prints,inbox,L.back
+      ['Take the camera back',()=>shutter(n,null,false),'camera'],prints,group('Put the album away',[chat(n),inbox,L.back])
     ],'wire');
     for(let i=0;i<3;i++){
       const b=root.querySelector('[data-shot="'+i+'"]');
@@ -71,10 +73,12 @@ window.FarmWirePhotos=(()=>{
       FarmWireTalk.print(n,ns.answers[i])+
       (A.echo(n).length?'<div class="wire-small">Some time later</div>'+FarmWireTalk.print(n,A.echo(n)):''),
       'outofframe'),[
-        ['The seconds around it',()=>shutter(n,p,false),'play'],
-        L.chosen(n)!==i&&['Use this one on the cover',()=>{if(L.save(n,{selected:i}))stack(n);},'keep'],
-        ['The other angles',()=>stack(n),'roll'],
-        chat(n),prints,inbox,L.back
+        group('This picture',[
+          ['The seconds around it',()=>shutter(n,p,false),'play'],
+          L.chosen(n)!==i&&['Use this one on the cover',()=>{if(L.save(n,{selected:i}))stack(n);},'keep']
+        ]),
+        group('More pictures',[['The other angles',()=>stack(n),'roll'],prints]),
+        group('Put the album away',[chat(n),inbox,L.back])
       ],'wire');
     const paper=root.querySelector('.wire-paper');
     F.still(paper.querySelector('canvas'),n,p);

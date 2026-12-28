@@ -1,0 +1,165 @@
+/* A small carved frame for conversations. Leave games, maps, forms and
+   other custom panels in their own skins, even when they include a quote. */
+#modal:has(.farm-speaker,.farm-dialogue){
+  --face:clamp(66px,22vw,96px);
+  --voice:'Ancestral Pixel',Georgia,serif;
+  --ink:#4d2e24;
+  margin:auto auto max(14px,env(safe-area-inset-bottom));
+  width:min(580px,calc(100% - 20px));max-width:calc(100% - 20px);
+  max-height:calc(100% - 32px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b67743 #f8dda2;
+  color:var(--ink);border:14px solid #743d25;
+  /* A pixel tile with four pinned corners and repeating rails. The rim
+   stays put as the player scrolls a long conversation. */
+  border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' shape-rendering='crispEdges'%3E\
+%3Cpath fill='%23462722' d='M0 6h2V2h4V0h52v2h4v4h2v52h-2v4h-4v2H6v-2H2v-4H0z'/%3E\
+%3Cpath fill='%23a55027' d='M2 6h2V4h2V2h52v2h2v2h2v52h-2v2h-2v2H6v-2H4v-2H2z'/%3E\
+%3Cpath fill='%23df8538' d='M2 6h2V4h2V2h52v2h2v54H4v-2H2z'/%3E\
+%3Cpath fill='%23ffcb69' d='M6 2h52v2H6zM2 6h2v50H2zM10 58h44v2H10zM58 10h2v44h-2z'/%3E\
+%3Cpath fill='%23ad5729' d='M16 6h8v2h-8zM34 4h6v2h-6zM42 6h6v2h-6zM26 54h14v2H26zM42 52h6v2h-6zM6 18h2v10H6zM4 40h2v6H4zM54 30h2v14h-2z'/%3E\
+%3Cpath fill='%23ffb851' d='M16 8h12v2H16zM30 6h4v2h-4zM22 56h14v2H22zM6 30h2v8H6zM54 16h2v8h-2z'/%3E\
+%3Cpath fill='%23703922' d='M10 10h44v44H10z'/%3E%3Cpath fill='%23ffbd5c' d='M12 12h40v40H12z'/%3E\
+%3Cpath fill='%23532c22' d='M4 4h8v8H4zM52 4h8v8h-8zM4 52h8v8H4zM52 52h8v8h-8z'/%3E\
+%3Cpath fill='%23ffb740' d='M6 6h4v4H6zM54 6h4v4h-4zM6 54h4v4H6zM54 54h4v4h-4z'/%3E\
+%3Cpath fill='%23fff2a7' d='M6 6h2v2H6zM54 6h2v2h-2zM6 54h2v2H6zM54 54h2v2h-2z'/%3E%3C/svg%3E") 14 repeat;
+  background:linear-gradient(#fcaa50e0,#ffd08caa 14%,#ffdea96b 45%,#ffd08caa 77%,#f59944df),
+    url("art/paper-grain.png") 0 0/56px 56px;
+  background-color:#ffe5aa;background-clip:padding-box;
+  box-shadow:inset 0 2px #c67933,inset 0 5px #f3a544,inset 0 -3px #ee9d42;
+  filter:drop-shadow(0 4px #482722a6) drop-shadow(0 8px 6px #1b152040);
+}
+#modal:has(.farm-speaker,.farm-dialogue)::backdrop{
+  background:rgba(30,24,32,.26)
+}
+#modal:has(.farm-speaker,.farm-dialogue) .dialog-inner{
+  padding:9px 14px 14px
+}
+#modal:has(.farm-speaker,.farm-dialogue) .dialog-head{
+  gap:10px;margin:0 0 9px
+}
+#modal:has(.farm-speaker,.farm-dialogue) .dialog-head h2{
+  font:400 clamp(24px,6.2vw,28px)/1.04 var(--voice);color:#673121;overflow-wrap:anywhere;
+  text-shadow:0 1px #fff6d0
+}
+#modal:has(.farm-speaker,.farm-dialogue) .dialog-head .close{
+  flex:0 0 42px;height:42px;border:2px solid #6f3625;background:#f8ae52;color:#643121;
+  box-shadow:inset 2px 2px #ffdd86,inset -2px -2px #cc7131,0 2px #9c4e27;
+  display:grid;place-items:center;
+  font-size:0;touch-action:manipulation
+}
+#modal:has(.farm-speaker,.farm-dialogue) .close::before{
+  content:"";display:block;width:18px;height:18px;background:currentColor;
+  clip-path:polygon(0 0,22% 0,22% 11%,33% 11%,33% 22%,44% 22%,44% 33%,56% 33%,56% 22%,67% 22%,67% 11%,78% 11%,78% 0,100% 0,100% 22%,89% 22%,89% 33%,78% 33%,78% 44%,67% 44%,67% 56%,78% 56%,78% 67%,89% 67%,89% 78%,100% 78%,100% 100%,78% 100%,78% 89%,67% 89%,67% 78%,56% 78%,56% 67%,44% 67%,44% 78%,33% 78%,33% 89%,22% 89%,22% 100%,0 100%,0 78%,11% 78%,11% 67%,22% 67%,22% 56%,33% 56%,33% 44%,22% 44%,22% 33%,11% 33%,11% 22%,0 22%)
+}
+#modal:has(.farm-speaker,.farm-dialogue) .close:focus-visible{
+  outline:2px solid #43593c;outline-offset:1px
+}
+#modal:has(.farm-speaker,.farm-dialogue) .dialog-head .close:active{
+  box-shadow:inset 2px 2px #cb712f,inset -2px -2px #ffda80
+}
+
+/* The name on a family greeting is already printed under the portrait.
+   Use its scene caption as the visible heading and retain the dialog label. */
+#modal[data-kind=life-talk]:has(.life-note:first-child + .life-speaker b) .dialog-head{
+  float:right;margin:0 0 7px 8px
+}
+#modal[data-kind=life-talk]:has(.life-note:first-child + .life-speaker b) #modal-title{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+}
+#modal[data-kind=life-talk] .life-note:first-child{
+  display:flex;align-items:center;gap:8px;min-height:42px;margin:0;
+  color:#733f27;font:400 24px/1.04 var(--voice);overflow-wrap:anywhere
+}
+#modal[data-kind=life-talk] .life-note:first-child::before{
+  content:"";flex:none;width:24px;height:24px;background:url("art/seed.png") center/contain no-repeat;image-rendering:pixelated
+}
+
+/* Keep the speaker above the replies. In a long exchange the name and
+   portrait stay together while the sentence wraps at its natural width. */
+#modal :is(.farm-speaker,.farm-dialogue > .life-speaker){
+  flex-direction:row-reverse;align-items:center;clear:both;gap:14px;margin:10px 0 14px;
+  color:var(--ink);overflow-wrap:anywhere;line-height:1.4
+}
+#modal :is(.farm-speaker,.farm-dialogue > .life-speaker) > div{flex:1;min-width:0}
+#modal :is(.farm-speaker,.farm-dialogue > .life-speaker) p{
+  font:400 clamp(20px,5.5vw,23px)/1.08 var(--voice);margin:0
+}
+#modal :is(.farm-speaker,.farm-dialogue > .life-speaker) p+p{margin-top:.55em}
+#modal :is(.farm-speaker,.farm-dialogue > .life-speaker) > img{
+  width:var(--face,76px);height:var(--face,76px);margin:6px;image-rendering:pixelated;
+  background:#d1daac;border:2px solid #673423;
+  box-shadow:0 0 0 2px #f6b056,0 0 0 4px #763c25,0 3px 0 3px #9e5629
+}
+#modal .farm-dialogue > .life-speaker:has(> div > b:first-child + p:last-child){
+  display:grid;grid-template-columns:minmax(0,1fr) calc(var(--face,76px) + 12px);
+  grid-template-rows:1fr auto auto 1fr;row-gap:0
+}
+#modal .farm-dialogue > .life-speaker:has(> div > b:first-child + p:last-child)::before{
+  content:"";grid-area:2/2/4;align-self:stretch;
+  background:#8b4527 url("art/wood-grain.png");border:2px solid #6f341c;
+  box-shadow:inset 2px 2px #f4a348,inset -2px -2px #bb642f,0 2px #995125
+}
+#modal .farm-dialogue > .life-speaker:has(> div > b:first-child + p:last-child) > div{display:contents}
+#modal .farm-dialogue > .life-speaker > img{grid-area:2/2;z-index:1;box-shadow:0 0 0 2px #f6b056}
+#modal .farm-dialogue > .life-speaker > div > p{grid-area:1/1/5}
+#modal .farm-dialogue > .life-speaker > div > b{
+  grid-area:3/2;align-self:start;text-align:center;font:400 21px/1 var(--voice);
+  padding:1px 2px 2px;margin:0 4px 4px;color:#512e24;border:2px solid #793c20;
+  background:#ffe4ac;box-shadow:inset 0 2px #fff1bd,inset 0 -2px #f5be6e
+}
+#modal .farm-speaker small{display:block;margin-bottom:6px;color:#804326}
+#modal .farm-dialogue > p{font:400 22px/1.08 var(--voice)}
+#modal .farm-dialogue > .life-actions,#modal .farm-speaker ~ .actions{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:1px;margin:11px 0 0;
+  padding-top:5px;border-top:2px solid #b86a30;box-shadow:0 -2px #ffeca2
+}
+#modal .farm-dialogue > .life-actions:empty{display:none}
+#modal :is(.farm-dialogue > .life-actions,.farm-speaker ~ .actions) > button{
+  position:relative;display:block;width:100%;min-width:0;min-height:44px;
+  font:400 22px/1.06 var(--voice);text-align:left;text-decoration:none;overflow-wrap:anywhere;
+  color:#512b21;border:2px solid transparent;border-radius:0;background:none;
+  padding:6px 25px 6px 7px;touch-action:manipulation;box-shadow:none
+}
+#modal :is(.farm-dialogue > .life-actions,.farm-speaker ~ .actions) > button[hidden]{display:none}
+#modal .farm-dialogue > .life-actions > .way-choice::after{color:#894326;right:8px}
+#modal .farm-dialogue .way-trail{font:400 21px/1.06 var(--voice);padding-bottom:4px}
+#modal .farm-dialogue .way-trail strong{font-weight:400}
+#modal .farm-dialogue .way-back{font:400 20px/1 var(--voice)}
+#modal :is(.farm-dialogue > .life-actions,.farm-speaker ~ .actions) > button:is(:focus-visible,:active,.chosen){
+  color:#71251b;background:#ffbf70;border-color:#ab4027;outline:0;box-shadow:inset 0 0 0 2px #ffd997
+}
+#modal .farm-dialogue > .life-actions > button small{
+  color:inherit;font:400 13px/1.3 system-ui,sans-serif
+}
+/* One thumb exit, even if a branch hides the scene’s own farewell. */
+#modal .dialogue-exit{
+  display:block;min-height:44px;min-width:100px;margin:2px 0 -6px auto;padding:6px 9px;
+  background:none;border:2px solid transparent;box-shadow:none;border-radius:0;color:#69391f;
+  font:400 20px/1 var(--voice);text-decoration:underline;text-underline-offset:3px;touch-action:manipulation
+}
+#modal .dialogue-exit:is(:focus-visible,:active){
+  outline:none;background:#ffbf70;border-color:#ab4027;box-shadow:inset 0 0 0 2px #ffd997
+}
+#modal .farm-dialogue:has([data-dismiss]:not([hidden],[data-way-hidden],:disabled)) > .dialogue-exit{display:none}
+@media(hover:hover){
+  #modal :is(.farm-dialogue > .life-actions,.farm-speaker ~ .actions) > button:hover{
+    color:#71251b;background:#ffbf70;border-color:#ab4027;box-shadow:inset 0 0 0 2px #ffd997
+  }
+}
+@media(max-width:355px){
+  #modal:has(.farm-speaker,.farm-dialogue) .dialog-inner{padding:8px 10px 12px}
+  #modal :is(.farm-speaker,.farm-dialogue > .life-speaker){gap:11px}
+}
+@media(max-height:480px){
+  #modal:has(.farm-speaker,.farm-dialogue){--face:44px;width:min(700px,calc(100% - 20px))}
+  #modal:has(.farm-speaker,.farm-dialogue) .dialog-inner{padding:6px 12px 10px}
+  #modal :is(.farm-speaker,.farm-dialogue > .life-speaker){margin:6px 0}
+  #modal :is(.farm-speaker,.farm-dialogue > .life-speaker) p{font-size:20px}
+  #modal .farm-dialogue > .life-speaker > div > b{font-size:17px;padding:1px 2px}
+}
+@media(max-height:480px) and (min-width:520px){
+  #modal .farm-dialogue > .life-actions,#modal .farm-speaker ~ .actions{
+    grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-top:10px
+  }
+  #modal .farm-dialogue > .life-actions .way-choice{grid-column:auto}
+}

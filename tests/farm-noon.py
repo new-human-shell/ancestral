@@ -124,9 +124,11 @@ def audit(browser):
           if(N.here(id,t).length>12)errors.push([id,minutes]);
         }
         FarmLife.open('noon-'+id);
-        for(const o of FarmGame.inspect().targets.filter(t=>t.kind==='look')){
+        // The shared street also has marks from the day off and camera.
+        // Dispatch each native noon prop using its own target metadata.
+        for(const o of N.make('noon-'+id,FarmDay.time()).targets.filter(t=>t.kind==='look')){
           try{
-            N.use({id:o.id,noon:id});
+            N.use(o);
             if(!modal.open)errors.push([id,o.id,'no action']);
             else closeModal();
           }catch(e){errors.push([id,o.id,e.message]);}

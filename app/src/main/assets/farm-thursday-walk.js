@@ -14,7 +14,7 @@ window.FarmThursdayWalk=(()=>{
   function bridge(){
     faces('sakura',[
       '“I said I’d meet him halfway but when I got there he was already waiting. So I kept walking.”',
-      'Twelve planks from one end of the eyebrow bridge to the other. Sakura has a piece of white chalk.',
+      'Twelve planks from one end of the eyebrow bridge to the other. Bagel has a piece of white chalk.',
       '“I want to draw a line where neither of us has to wait.”'
     ],[
       ['Walk toward each other',()=>choose(0,6),'one'],['Walk with Luna',()=>choose(1,6),'two'],
@@ -52,8 +52,8 @@ window.FarmThursdayWalk=(()=>{
     const [u,v]=time(i,k);
     const step=d=>()=>choose(i,k+d);
     page('Draw a line',[
-      trips[i][3],'You start at 0. Sakura starts at 12. The chalk is at '+k+'.',
-      'Time to the line · You '+format(u)+' · Sakura '+format(v)
+      trips[i][3],'You start at 0. Bagel starts at 12. The chalk is at '+k+'.',
+      'Time to the line · You '+format(u)+' · Bagel '+format(v)
     ],[
       k>1&&['← One board toward you',step(-1),'left'],k<11&&['One board toward her →',step(1),'right'],
       ['Try it here',()=>walk(i,k),'go'],['Change walks',bridge,'back'],exit
@@ -65,8 +65,8 @@ window.FarmThursdayWalk=(()=>{
       update({bridges:[...new Set([...(state().bridges||[]),i])]});mark('sakura',k===6?0:1);
     }
     const line=!ok?
-      u<v?'You get to the line. Sakura crouches down and pretends to be tying her shoe. “Now you’re waiting for me.”':
-      'Sakura reaches the line first. “Now I’m waiting for you.” She steps over it and walks right up to you.':
+      u<v?'You get to the line. Bagel crouches down and pretends to be tying her shoe. “Now you’re waiting for me.”':
+      'Bagel reaches the line first. “Now I’m waiting for you.” She steps over it and walks right up to you.':
       ['You meet on the line. She takes your elbow and turns you around so now you’re both walking in the same direction.',
         'You get there at exactly the same time. Luna, who’s been walking with one foot on each plank, keeps going.',
         '“Look at that. Six minutes.” She’s brought your shoes with her.'][i];

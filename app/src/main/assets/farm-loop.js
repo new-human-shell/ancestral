@@ -2,7 +2,7 @@
    by ordinary streets. The stops do not have visiting hours. The people do. */
 'use strict';
 window.FarmLoop=(()=>{
-  const {open,get,set,show,text,scene,fine,actions,animate,canvas,turn,event}=FarmPage;
+  const {open,get,set,show,text,scene,fine,actions,animate,canvas,turn,event,group}=FarmPage;
   const clock=FarmCallClock;
   const read=()=>get('greenLine',{});
   const write=part=>set('greenLine',{...read(),...part});
@@ -42,8 +42,8 @@ window.FarmLoop=(()=>{
     madeleine:['Madeleine',34,4,20,'#412e38','#d89264','#46688a','tttwjtt--','t-whtmtw-','t','An absolutely unmistakable chime'],
     jocelyn:['Jocelyn',32,10,8,'#2f2730','#c27854','#b55840','--jtsjjp-','--wjmjhp-','j','The long answer'],
     marjorie:['Marjorie',36,8,6,'#bc6442','#ffca9c','#bd5578','-jwwbjj--','--pbcjbw-','j','Twenty-five minutes to go'],
-    kara:['Kara',31,1,19,'#92543e','#e5a976','#815397','--hdshhhs','--qhhshhh','h','A dance for somebody else'],
-    rachel:['Rachel',35,5,5,'#512a28','#ffc4a1','#368578','-sbbsbh--','--bcmbbq-','b','Eight or nine'],
+    kara:['Elsa',31,1,19,'#92543e','#e5a976','#815397','--hdshhhs','--qhhshhh','h','A dance for somebody else'],
+    rachel:['Rachel',35,5,8,'#754533','#ffc4a1','#368578','-sbbsbh--','--bcmbbq-','b','Eight or nine'],
     serina:['Serina',33,9,21,'#301e2f','#e49d5d','#8b5083','-ggcmghg-','-mgmgsgg-','g','Showtime before ten'],
     michael:['Michael',38,3,4,'#4d3941','#e99d74','#3d5b8a','--ddqtdd-','--dppdbd-','d','A word nobody can translate'],
     nazanin:['Nazanin',32,7,8,'#2d2530','#df966b','#ad4643','p--qddppd','p--mddppq','p','The music from the balcony']
@@ -67,7 +67,8 @@ window.FarmLoop=(()=>{
     const age=years+(opts?.atAge??FarmYears.age())-3,sex=k==='michael'?'Male':'Female';
     const appearance={...AvatarMaker.preset(preset,sex,3),hair,skin,shirtColor,visualAge:age,
       hairColor:age>55?'#806969':hairColor,hat:k==='madeleine'?13:0,hatColor:'#34526b',
-      glasses:['michael','emily','rachel'].includes(k)?1:0,facial:k==='michael'?3:0,detail:0};
+      glasses:['michael','emily'].includes(k)?1:0,facial:k==='michael'?3:0,detail:k==='rachel'?1:0};
+    if(k==='rachel')appearance.pendant='chai';
     return {id:'tram:'+k,tram:k,name,sex,age,appearance};
   }
   const locals=(area,t)=>here(area.slice(5),t).map(actor);
@@ -102,19 +103,42 @@ window.FarmLoop=(()=>{
     story(name(k),[id?label(id)+(who.length?' · '+who.join(', '):''):'Gone home for the day.',book(k).piece||note(k)],[
       id?['Catch up',()=>arrive(k),'visit',FarmDay.time().label]:
       ['Next time they’re out',()=>arrive(k,soon),'visit',label(soon.id)+' · '+stamp(soon)],
-      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),
-      ['Meet at '+label(base(k)),()=>arrive(k,onDuty),'work',stamp(onDuty)],
-      ['Walk to '+label(base(k)),go(base(k)),'walk'],['Who’s around?',people,'people'],
-      FarmDay.time().preview&&['Return to the present',FarmDay.present,'present'],bye
+      group('Make plans with '+name(k),[
+        ['Meet at '+label(base(k)),()=>arrive(k,onDuty),'work',stamp(onDuty)],
+        group('Go for a visit or a walk',[window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k)]),
+        window.FarmWires?.offer?.(k)
+      ]),
+      group('Back to the street',[
+        ['Walk to '+label(base(k)),go(base(k)),'walk'],['Who’s around?',people,'people'],
+        FarmDay.time().preview&&['Return to the present',FarmDay.present,'present']
+      ]),bye
     ]);
   }
-  function people(){
+  function people(stop){
     const t=FarmDay.time();
-    show('The Green Line',fine(t.label+' · '+clock.date(clock.number(t))),[
+    // Each person gets a permanent place on the board, even after
+    // closing time. The line below their name follows today's schedule.
+    const list=names=>names.map(k=>[name(k),()=>route(k),k,label(place(k,t))+' · '+note(k)]);
+    const board=stops.map(id=>{
+      const regulars=keys.filter(k=>home(base(k))===id);
+      const doors=[id,...maps[id].slice(2)].map(room=>{
+        const groupHere=regulars.filter(k=>base(k)===room);
+        return group(label(room),list(groupHere),groupHere.map(name).join(' · '));
+      });
+      return group(label(id),regulars.length>3?doors:list(regulars),regulars.map(name).join(' · '));
+    });
+    // In person, each notice board points to its own pair of doors.
+    // A visitor can walk to either one without looking up a name first.
+    const nearby=stops.includes(stop)?maps[stop].slice(2).map(id=>['Walk to '+label(id),()=>{
+      closeModal();FarmGame.walkTo({kind:'portal',id});
+    },'near-'+id,here(id,t).map(name).join(' · ')]):[];
+    const all=[
+      group('Find a neighbor',board),
       ['Where the tram goes',()=>FarmTram.guide(),'line'],
-      ...keys.map(k=>[name(k),()=>route(k),k,label(place(k,t))+' · '+note(k)]),
       ['Station Row','station-row','row'],back
-    ],'green');
+    ];
+    show('The Green Line',fine(t.label+' · '+clock.date(clock.number(t))),
+      nearby.length?[...nearby,group('Read the notice board',all,'Neighbors and tram stops')]:all,'green');
   }
   function make(area,t){
     const id=area.slice(5),out=stops.includes(id),street=home(id),map=maps[id];
@@ -172,7 +196,7 @@ window.FarmLoop=(()=>{
     const id=t.tram;
     if(t.id==='tram')return FarmTram.guide(id);
     if(t.id==='lantern')return FarmWinter.stop(id);
-    if(t.id==='notice')return people();
+    if(t.id==='notice')return people(id);
     if(t.id==='table')return FarmTram.sit(id);
     return FarmTram.object(id,+t.id.slice(6));
   }

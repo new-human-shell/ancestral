@@ -136,7 +136,7 @@ def run(browser):
     assert 'got off' in words()
     close()
     walk('folder')
-    pick('future')
+    pick('future');pick('travel')
     assert 'I love him' in words() and 'can stay' in words()
     assert farm.data(p)['yearAge']==5
     shot('wedding')

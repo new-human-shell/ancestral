@@ -1,6 +1,7 @@
 """An offline bowl of ongoing stories. Use real actions, then recover from
 a pre-bowl save, keep a private note and try a future story provider."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -27,6 +28,7 @@ def run(browser):
     def tap(selector):
         el=p.locator(selector)
         assert el.count()==1,(selector,body())
+        reveal(p, el)
         el.evaluate('n=>n.scrollIntoView({block:"center",behavior:"instant"})')
         r=el.bounding_box()
         p.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)

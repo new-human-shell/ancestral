@@ -14,7 +14,7 @@ window.FarmDeskMail=(()=>{
     {id:'weather',from:'Daniel · A model builder',subject:'What does the fourth person think?',wait:4,attachment:['model','Run the little model'],
       lines:[[2012,'Suppose everybody wants to stand near somebody who’s already laughing. Can I get a party out of that?'],
         [2016,'I spent an evening on this. In my version everybody gets stuck in the hallway.','You'],
-        [2019,'That’s the first realistic model of a party I’ve seen.'],
+        [2019,'That’s the first realistic model of a party I’ve seen. Give the man in the doorway a folding chair. See if he lets anybody through.'],
         [2025,'I just read the second half of your message. What if they only move when two neighbors are laughing?']],
       replies:['I left the model running overnight. They elected a hallway.','I thought of a reason to try it on a ring. I’ve put it right here so I’ll see it next time I check my mail.']},
     {id:'seminar',from:'Leda & John · Santa Barbara',subject:'The projector has moved',wait:2,attachment:['seminar','Open the projector case'],
@@ -237,7 +237,7 @@ window.FarmDeskMail=(()=>{
     const canvas='<canvas class="dx-attachment" width="146" height="80" role="img" ';
     if(id==='photo')return {title:'Coast · frame 2',body:canvas+'aria-label="Two friends on a cliff at dusk"></canvas>'+
       '<p>One of us is looking at the camera. The other one is still trying to get back in time.</p>'+
-      '<div class="dx-bar">'+keep('savedPhoto')+travel('years','Remember that year')+'</div>',ready:root=>D.scene(root.querySelector('canvas'),'coast')};
+      '<div class="dx-bar">'+keep('savedPhoto')+travel('years','Take the photo to the diner')+'</div>',ready:root=>D.scene(root.querySelector('canvas'),'coast')};
     if(id==='song'){
       const melody=[60,64,67,69,67,64,62,60],beats=[0,2,3,4,6,8,9,12];
       function play(){

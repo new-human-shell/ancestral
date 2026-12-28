@@ -10,7 +10,7 @@ window.FarmLotFolk=(()=>{
     erin:['shop',{seat:2},'One adjustable pair of legs','yo i’ve been making everything the same height. this has a serious flaw which is that the people are different heights.',
       'She has four people try a chair. On the fourth try a child sits perfectly still with both feet flat on the ground. Erin looks as pleased as if the thing had flown.','A pencil with two marks'],
     sakura:['oven',{fruit:3,pie:1},'Directions to the bakery','Wolkes. I need four pears and you’re allowed to eat one if you replace it with a pie. I have a very good idea for a sign.',
-      'There is a trail of pears leading up to the window. The sign at the end is Sakura, sitting under the awning eating a pie.','Three pear stems'],
+      'There is a trail of pears leading up to the window. The sign at the end is Bagel, sitting under the awning eating a pie.','Three pear stems'],
     leda:['read',{book:1,seat:2},'Office hours','I want to hold office hours on the platform. There’s a woman on the eleven forty who always has about a minute and a half to tell me what she thinks.',
       'At eleven forty the two of them sit down. The doors close. The train leaves. Neither of them looks up.','A timetable with one time circled'],
     avery:['book',{paper:2,cloth:1},'Somebody to do the tickets','We’re showing a movie that’s longer than the last train waits. If you have to go, I want to give you a ticket to come back and see the end.',

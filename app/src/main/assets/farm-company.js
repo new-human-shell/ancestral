@@ -188,7 +188,7 @@ window.FarmCompany=(()=>{
             n.help=s.week;s.used++;save();D.render();
           },'action'):'<small>There are no spare mornings this week.</small>');
         if(age28)body+='<p>A seventh map in the bottom drawer. The paper has gone soft at the folds.</p>'+row(runs[extra],extra);
-        else body+='<p>There’s a map with “Luna, 28” in the bottom drawer.</p>'+travel('years','Visit another year');
+        else body+='<p>There’s a map with “Luna, 28” in the bottom drawer.</p>'+travel('years','Follow the map to the diner');
       }
     }
     const history=runs.slice(0,current<0?extra:current).map(row).join('');

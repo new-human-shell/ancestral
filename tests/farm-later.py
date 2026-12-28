@@ -12,6 +12,7 @@ day = house["day"]
 
 def wait_for_walk(h, age):
     p = h.page
+    if p.locator("[data-choice=travel]").count(): h.pick("travel")
     for _ in range(42):
         if p.evaluate("modal.open"):
             break
@@ -27,6 +28,7 @@ def four_lights(browser):
     p = h.page
     h.click("#farm-clock")
     h.click("#life-years")
+    h.pick("clocks", "marks")
     h.pick("age28", "four-lights", "ride", "view0", "right", "view2", "right", "view1", "right", "view2", "keep", "home")
     assert len(h.value("fourLights")["views"]) == 3
     h.pick("side0", "walk")
@@ -42,7 +44,7 @@ def four_lights(browser):
     h.pick("play", "hit3", "hit1", "hit0", "hit3", "play", "undo", "hit2", "keep", "choice1", "more", "fold")
     h.pick("fold1", "fold0", "fold2", "fold3", "undo", "fold3", "close", "bind", "play", "turn", "turn", "send", "post")
     wait_for_walk(h, 3)
-    h.pick("sheet", "hang", "invite0", "again", "invite1", "again", "invite2", "again", "invite3", "future", "last", "turn")
+    h.pick("sheet", "hang", "invite0", "again", "invite1", "again", "invite2", "again", "invite3", "future", "travel", "last", "turn")
     assert "four-return" in h.value("discoveries")
     assert day.data(p)["viewpoint"] == "luna"
     assert len(h.value("fourLights")["echo"]) == 4
@@ -61,14 +63,16 @@ def wax(browser):
     p = h.page
     h.click("#farm-clock")
     h.click("#life-years")
+    h.pick("clocks", "marks")
     h.pick("capsule", "write")
     p.locator("textarea").fill("Only here. <b>Read once</b>")
     h.pick("fold", "stamp", "stamp1", "seal", "done")
     h.click("#farm-clock")
     h.click("#life-years")
+    h.pick("clocks", "marks")
     h.pick("age15", "letters", "letter1")
     assert "Only here" not in p.locator("#modal").inner_text()
-    h.pick("visit", "letters", "letter1", "stay")
+    h.pick("visit", "travel", "letters", "letter1", "stay")
     assert not h.value("fourLetters")[0].get("opened")
     h.walk("stairs", "portal", "upstairs")
     h.walk("capsule")
@@ -80,7 +84,7 @@ def wax(browser):
     wait_for_walk(h, 3)
     h.pick("reply1")
     assert "<em>Yes</em>" in p.locator("#modal").inner_text()
-    h.pick("letters", "letter1", "respond")
+    h.pick("letters", "travel", "letter1", "respond")
     assert h.value("fourLetters")[0]["opened"]
     assert p.locator("#modal").inner_text().count("Can I bring") == 1
     h.pick("later-present")
@@ -93,6 +97,7 @@ def arcade(browser):
     p = h.page
     h.click("#farm-clock")
     h.click("#life-years")
+    h.pick("clocks", "marks")
     h.pick("age28", "stay")
     day.back(p)
     h.walk("town", "portal", "town")

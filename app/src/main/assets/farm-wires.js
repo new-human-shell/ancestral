@@ -3,7 +3,7 @@
 window.FarmWires=(()=>{
   const L=FarmWireLife,F=FarmWireFilm,T=FarmWireTalk,C=FarmWireCrowd;
   const {ink,pearl,plum,silver,red,white,gold,sky,mint,shadow}=FarmSkyArt.C;
-  const {fine,show}=FarmPage;
+  const {fine,show,group}=FarmPage;
   const unread=()=>L.unread()+(C.ready()&&!L.get().call?1:0);
   const about=()=>L.started()?(unread()?unread()+' new · ':'')+L.amount()+' of ten pictures':'A night with Debbie, Breezy and the rest of town';
   const entry=()=>L.own()&&['Still up?',home,'still-up',about()];
@@ -22,6 +22,23 @@ window.FarmWires=(()=>{
     if(L.choice(n)!=null)return 'Bring a camera · '+ns.spot;
     return ns.first[0][1];
   }
+  function directory(box){
+    // File both inbox and album by the streets where the pictures are taken.
+    const areas={row:'Station Row',loop:'Green Line',noon:'West arcade and the bindery',bindery:'West arcade and the bindery'};
+    const routes=new Map();
+    Array.from(box.children).forEach((b,i)=>{
+      const ns=L.nights[i],area=areas[ns.street.split('-')[0]]||ns.spot;
+      if(!routes.has(area))routes.set(area,[]);
+      routes.get(area).push({button:b,n:i});
+    });
+    const album=box.classList.contains('wire-grid');
+    FarmPage.arrange(box,Array.from(routes,([title,stops])=>{
+      const first=L.nights[stops[0].n],last=L.nights[stops.at(-1).n];
+      const count=stops.filter(({n})=>album?L.done(n):!L.row(n).opened).length;
+      const badge=album?count+' / '+stops.length+' views':count?count+' new':'';
+      return group(title,stops.map(s=>s.button),first.time+' – '+last.time+(badge?' · '+badge:''));
+    }));
+  }
   function home(){
     if(!L.own())return;
     const ns=L.nights,next=L.next(),chosen=L.get().last,saved=L.extent();
@@ -35,19 +52,22 @@ window.FarmWires=(()=>{
     const head=[
       C.open()&&[L.get().end?'The second one':'Everybody’s on the steps',C.start,'final'],
       C.invite(),C.ready()&&L.get().call&&['Breezy · A small favor',C.call,'favor'],
-      saved&&['The album',F.album,'album',saved+' / 30'],
-      L.rare()===10&&['In the margins',C.margins,'edges']
+      group('Photographs',[
+        saved&&['The album',F.album,'album',saved+' / 30'],
+        L.rare()===10&&['In the margins',C.margins,'edges']
+      ])
     ].filter(Boolean);
     const root=show('Still up?',F.wrap(T.clock('One night',L.amount()+' / 10')+
       '<div class="wire-head"></div><div class="wire-chats">'+list+'</div>')+
       fine('One night inside the game. None of these messages or pictures leave this phone.'),[
         L.is(chosen)&&['Where I was',()=>T.show(chosen),'resume',L.title(chosen)],
         next>=0&&['Next conversation',()=>T.show(next),'next',L.title(next)],
-        ['People','people','people'],L.back
+        group('Leave the messages',[['People','people','people'],L.back])
       ],'wire');
     FarmPage.actions(head,root.querySelector('.wire-head'));
     T.faces(root);
     root.querySelectorAll('[data-conversation]').forEach(b=>b.onclick=()=>T.show(+b.dataset.conversation));
+    directory(root.querySelector('.wire-chats'));
   }
   function place(area,map){
     const n=L.at(area);
@@ -85,7 +105,8 @@ window.FarmWires=(()=>{
       const root=show(ns.spot,F.wrap(F.canvas(ns.view)+FarmPage.text(ns.trace)),[
         ['Look through the camera',()=>FarmWireCamera.camera(n),'camera'],
         ['In the album',()=>FarmWirePhotos.stack(n),'album'],
-        n===0&&C.open()&&['On the steps',C.start,'final'],C.invite(),F.chat(n),F.inbox,L.back
+        group('The group picture',[n===0&&C.open()&&['On the steps',C.start,'final'],C.invite()]),
+        group('Put the camera down',[F.chat(n),F.inbox,L.back])
       ],'wire');
       F.still(root.querySelector('canvas'),n,L.photo(n));
     }
@@ -108,5 +129,5 @@ window.FarmWires=(()=>{
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
   FarmLife.register({'still-up':home,'wire-album':F.album,'wire-text':T.show});
-  return {home,unread,entry,album,offer,place,use,map};
+  return {home,unread,entry,album,offer,place,use,map,directory};
 })();

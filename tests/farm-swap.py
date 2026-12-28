@@ -53,9 +53,9 @@ def journeys(h):
         for x in range(3):
             p.touchscreen.tap(box["x"] + box["width"]*(x+.5)/3, box["y"] + box["height"]*(y+.5)/3)
             p.clock.run_for(80)
-    h.pick("finish", "strap", "memory", "age5", "age8", "age15", "age28")
+    h.pick("finish", "strap", "memory", "years", "age5", "travel", "years", "age8", "travel", "years", "age15", "travel", "years", "age28", "travel")
     assert "camera loop" in p.locator("#modal").inner_text()
-    h.pick("age3", "book", "carry-ribbon")
+    h.pick("years", "age3", "travel", "book", "carry-ribbon")
     stall(h, "reach-loft")
     h.pick("give-ribbon", "other")
     stall(h, "loop-counter")
@@ -71,10 +71,10 @@ def journeys(h):
     h.pick("cross", "follow")
     stall(h, "campus-rink")
     p.emulate_media(reduced_motion="reduce")
-    h.pick("work", "aim", "send", "aim", "send", "aim", "send", "finish", "bell", "memory", "drawer", "age28")
+    h.pick("work", "aim", "send", "aim", "send", "aim", "send", "finish", "bell", "memory", "drawer", "age28", "travel")
     assert "drawer I can still open" in p.locator("#modal").inner_text()
     assert h.value("familySwap")["mended"] == {"wash": "strap", "lunch": "scoop", "night": "bell"}
-    h.pick("truck", "age3", "book")
+    h.pick("truck", "years", "age3", "travel", "book")
 
 
 def festival(h):
@@ -92,7 +92,7 @@ def festival(h):
     h.pick("card-yard", "go-yard")
     stall(h, "neighbor-yard")
     h.pick("give-seats", "give-sign", "give-arch", "begin", "stop-sign", "stop-seats", "stall", "continue")
-    h.pick("stop-arch", "door", "sign", "word-here", "age28", "reverse", "new-sock", "book", "mail")
+    h.pick("stop-arch", "door", "sign", "word-here", "years", "age28", "travel", "reverse", "new-sock", "book", "mail")
     result = h.value("familySwap")
     assert len(result["done"]) == 10 and len(result["sent"]) == 18
     assert result["original"]["path"] == ["sign", "seats", "arch", "door"]

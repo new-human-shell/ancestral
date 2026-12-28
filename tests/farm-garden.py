@@ -62,6 +62,8 @@ def test(browser):
     walk('garden-book')
     assert 'California poppy' in body() and '<i>sail</i>' in body()
     choose(1)
+    farm.click(p, '[data-choice="clocks"]')
+    farm.click(p, '[data-choice="marks"]')
     farm.click(p, '[data-choice="age28"]')
     close()
     walk('garden-bench')

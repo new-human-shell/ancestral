@@ -213,7 +213,7 @@ window.FarmKeepsakes=(()=>{
     show('The high shelf',text('Keep up to three local copies of this story, including its drawings and letters. Your actual contacts, the ordinary clock and the old farm settings stay as they are.')+
       fine('These copies are on this device. Removing the app or clearing its data can erase them.'),[
         ...[1,2,3].map(i=>{const slot=FarmLife.snapshot(i);return ['Shelf '+i,()=>choose(i),'slot'+i,slot?label(slot):'Empty'];}),
-        undo&&['Undo the last return',()=>{if(FarmLife.restore('undo'))shelves();},'undo',label(undo)],['Save or open a keepsake file','letterbox','file'],['Copy the letters and journal',transcript,'paper'],back]);
+        undo&&['Undo the last return',()=>{if(FarmLife.restore('undo'))shelves();},'undo',label(undo)],!FarmLife.visiting&&['Save / load game','transfer','transfer'],['Save or open a keepsake file','letterbox','file'],['Copy the letters and journal',transcript,'paper'],back]);
   }
   function transcript(){
     const letters=get('letters',[]).map(l=>l.author+' · '+l.date+' · For Luna at '+l.to+'\n'+l.body);

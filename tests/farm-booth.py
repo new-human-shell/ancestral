@@ -45,6 +45,8 @@ def run(browser):
     def future():
         farm.click(p,'#farm-clock')
         farm.click(p,'#life-years')
+        pick('clocks')
+        pick('marks')
         pick('age28')
         close()
         visit('phone')

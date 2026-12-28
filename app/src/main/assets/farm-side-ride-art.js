@@ -219,11 +219,11 @@ window.FarmSideRideArt=(()=>{
       }
     };
   }
-  function near(a,k,n){
+  function near(a,k,n,w){
     if(k==='street'){
-      a.box(418,119,38,18,pine,ink,mint);a.text(437,125,'BIKES',rice);
-      a.r(424,137,3,17,ink);
-      const x=442+Math.floor(2*Math.sin(n*3));
+      a.box(w-40,119,38,18,pine,ink,mint);a.text(w-21,125,'BIKES',rice);
+      a.r(w-34,137,3,17,ink);
+      const x=w-16+Math.floor(2*Math.sin(n*3));
       a.f([[x,144],[x+8,149],[x,154]],ice);a.r(x-8,148,10,3,mint);
       return;
     }

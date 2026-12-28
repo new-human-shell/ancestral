@@ -1243,7 +1243,7 @@ window.FarmScore=(()=>{
   else watch();
 
   function listen(){
-    const {show,canvas,fine,text,animate}=FarmPage;
+    const {show,canvas,fine,text,animate,group,actions}=FarmPage;
     const {enabled,quiet}=prefs(),track=pieces[route()]||pieces.road;
     const ids=Object.keys(pieces);
     function change(changes){
@@ -1259,9 +1259,11 @@ window.FarmScore=(()=>{
       'Music is off. It only plays in the game.';
     const root=show('The listening room',canvas(160,55,'Notes rising from a lamplit house on the hill')+
       '<b>'+esc(track.title)+'</b>'+fine(track.where+' · '+ids.length+' original pieces')+text(silent),[
-        [enabled?'Mute music':'Turn music on',()=>change({enabled:!enabled}),'score-switch'],
-        [quiet?'Volume · quiet   ›   regular':'Volume · regular   ›   quiet',()=>change({quiet:!quiet}),'score-quiet'],
         ['Listen to a piece',catalog,'score-list'],
+        group('Sound',[
+          [enabled?'Mute music':'Turn music on',()=>change({enabled:!enabled}),'score-switch'],
+          [quiet?'Volume · quiet   ›   regular':'Volume · regular   ›   quiet',()=>change({quiet:!quiet}),'score-quiet']
+        ],(enabled?'Music on':'Music off')+' · '+(quiet?'Quiet':'Regular volume')),
         FarmLife.household&&window.FarmHomeSong&&['After the Oh','home-song-table','home-song','A tune that begins at the kitchen table.'],
         preview&&['Follow the world',()=>select(''),'score-auto']
       ],'score');
@@ -1292,10 +1294,79 @@ window.FarmScore=(()=>{
       }
     },reduced||!enabled?0:147);
     function catalog(){
-      show('Choose a piece',fine('Tap a title to listen. This also turns on music for the farm.'),[
-        ['‹ Listening room',listen,'score-back'],
-        ...ids.map(id=>[pieces[id].title,()=>select(id),'cue-'+id,pieces[id].where])
-      ],'score');
+      // Keep one copy of each recording. A new score stays reachable even
+      // before somebody files it in the room where it was first heard.
+      const left=new Set(ids);
+      const song=id=>[pieces[id].title,()=>select(id),'cue-'+id,pieces[id].where];
+      const record=(label,keys)=>group(label,keys.split(' ').filter(id=>left.delete(id)).map(song));
+      const shelves=[
+        group('The homestead',[
+          group('Under our roof',[
+            record('Homestead Lane','road hook night'),
+            record('Mei and Ramya','arms mornings orange shuttle'),
+            record('Through Luna’s eyes','chair letter papertrain'),
+            record('On the couch','cushion windowsill paws')
+          ]),
+          group('Visiting family',[
+            record('Mark & Susie’s','band secondCup december'),
+            record('On the road','backroad west snow lamps'),
+            record('Together again','wheel orchard swaptable supperbell')
+          ]),
+          group('Up the stairs',[
+            record('Moving the piano','upright hoist castors fourhands'),
+            record('Near the window','stairlight windowlight dawnwatch'),
+            record('After dark','nightwire elevenseconds sleepwalker')
+          ])
+        ],'Family, visits and evenings at home'),
+        group('In town',[
+          group('Station Row',[
+            record('Along the tracks','platform greenway afterhours moontide'),
+            record('The market and fair','yardbell turnstile bankholiday'),
+            record('At the pictures','paperback outofframe pawprints tealeaves')
+          ]),
+          group('Main Street',[
+            record('At the counter','town outlet ladle'),
+            record('Halfway Grocery','aisles porchlight till'),
+            record('Jing’s neighborhood','blueGlass forest noon'),
+            record('With friends','handrail puddles sparrows crossing')
+          ]),
+          group('The school and library',[
+            record('Before and after class','trial class brass spool'),
+            record('Making things','gear sparks reach'),
+            record('Between the pages','ink imprint edges')
+          ])
+        ],'Station Row, Main Street and school'),
+        group('Farther away',[
+          group('Excursions',[
+            record('Bus stops and dining cars','busfare picnic thursdays ferryride'),
+            record('On the coast','unwritten chalk tideline'),
+            record('Across time','else lanterns receiver')
+          ]),
+          group('Above and below',[
+            record('The Upstairs Ocean','updraft starfish columns'),
+            record('Sea crossings','brasswater daywater teacup bottles'),
+            record('The Lower River','silt shards torrent')
+          ]),
+          group('Hills and workshops',[
+            record('Learning to write','signalhill signs'),
+            record('Measuring the night','calipers waterwheel minutehand')
+          ])
+        ],'Excursions, the Upstairs Ocean and other worlds')
+      ];
+      if(left.size)shelves[2].ways.push(group('New recordings',Array.from(left,song)));
+      const back=['‹ Listening room',listen,'score-back'];
+      const panel=show('Choose a piece',
+        '<input type="text" aria-label="Find music by title or place" placeholder="Title or place" autocomplete="off">'+
+        fine('Tap a title to listen. This also turns on music for the farm.'),
+        [...shelves,back],'score');
+      const search=panel.querySelector('input'),list=panel.querySelector('.life-actions');
+      search.oninput=()=>{
+        const q=search.value.trim().toLowerCase();
+        const matches=ids.filter(id=>(pieces[id].title+' '+pieces[id].where).toLowerCase().includes(q));
+        list.replaceChildren();
+        const results=matches.length?matches.map(song):[['No matches · Clear search',()=>{search.value='';search.oninput();}]];
+        actions([...(q?results:shelves),back],list);
+      };
     }
   }
   // A little wordless voice like the short sampled greetings on a cartridge.

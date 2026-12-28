@@ -17,10 +17,7 @@ def run(b):
         return p.locator('#modal').inner_text()
     def see(date,place='kitchen'):
         if p.evaluate('modal.open'):farm.click(p,'#modal .close')
-        farm.click(p,'#farm-clock')
-        p.evaluate("""date=>{document.querySelector('#farm-preview-date').value=date;
-                        document.querySelector('#farm-apply-date').click()}""",date)
-        p.clock.run_for(100)
+        farm.preview_date(p,date)
         p.evaluate('place=>FarmLife.open(place)',place)
         go('afternoon')
 
@@ -46,7 +43,7 @@ def run(b):
     p.reload()
     p.clock.run_for(250)
     p.evaluate("FarmLife.open('years')")
-    go('age28')
+    go('clocks','marks','age28')
     p.evaluate("FarmLife.open('phone')")
     go('afternoon','sit')
     assert 'violet' in read()

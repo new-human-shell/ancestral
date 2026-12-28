@@ -59,13 +59,20 @@ def test_outside(page):
 
     page.reload()
     expect(page.locator('#farm-settings')).to_be_visible()
+    # The town path and the crossing just below the front door are both open.
+    rocks=[b for b in farm.scene(page)['blocks'] if b['key']=='rock']
+    assert all(b['y']+b['h']<130 or b['y']>180 for b in rocks),rocks
+    nudge(page,'down',4)
+    lane=hold(page,'right',1700)
+    assert lane['player']['x']>95 and lane['player']['walking'],lane['player']
+    verify_feet(lane)
+    page.reload()
+    expect(page.locator('#farm-settings')).to_be_visible()
     nudge(page,'down',8)
-    rock = hold(page, 'left', 1000)
-    assert -30 < rock['player']['x'] < -25 and 168 < rock['player']['y'] < 176, rock['player']
-    verify_feet(rock)
+    clear = hold(page, 'left', 1000)
+    assert clear['player']['x'] < -55 and 168 < clear['player']['y'] < 176, clear['player']
+    verify_feet(clear)
     nudge(page,'down',3)
-    clear = hold(page, 'left', 210)
-    assert clear['player']['x'] < -38
     # The pond's sloped west bank stops the player rather than letting them enter the water.
     bank = hold(page, 'right', 2400)
     assert 72 < bank['player']['x'] < 87 and not bank['player']['walking'], bank['player']
@@ -132,6 +139,7 @@ def run():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
         page,_=farm.connect(browser)
+        page.set_default_navigation_timeout(30000)
         page.clock.install()
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
@@ -139,7 +147,7 @@ def run():
         test_inside(page)
         test_wings(page)
         browser.close()
-    print('Farm collision checks passed: walls and eaves, rocks, water, furniture, moving feet, doorways and connected rooms.')
+    print('Farm collision checks passed for walls, open lanes, water, furniture, moving feet, doorways and connected rooms.')
 
 
 if __name__=='__main__':

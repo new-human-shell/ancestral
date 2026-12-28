@@ -10,7 +10,7 @@ window.FarmFootlights=(()=>{
       'I left some more words by the piano. You can read them in a year. You can take longer.',
       'I’m supposed to be at dance class. I’m trying to finish a sentence about dancing.'],
       'Put some steps together',()=>write(),'Read the pages by the piano',papers,['One of the little kids did your dance without the record on. I could hear every note of it.']],
-    rachel:[['I need to get this from nine faces down to eight. It sounds like it should be so easy.',
+    rachel:[['I need to get this from nine faces down to eight. Sounds easy, eh?',
       'Which one of these people told you where to sit?','I can figure the sentences out later. I just need the button to do what it says on it.'],
       'Which picture should come out?',()=>contact(),'Sit for a picture',()=>pose(),['It happened again. Somebody remembered exactly who was in the picture and none of what they said.']]
   };
@@ -87,7 +87,7 @@ window.FarmFootlights=(()=>{
       ['Study a single count',()=>write(seq,r,(held+1)%4),'frame'],
       held>=0&&['Start the record again',()=>write(seq,r),'run']
     ]:moves.map((s,j)=>[s,()=>write([...seq,j],r),'step'+j]);
-    panel(title,'Kara performs the steps under a spotlight. '+seq.map(j=>moves[j]).join(', '),lines,[
+    panel(title,'Elsa performs the steps under a spotlight. '+seq.map(j=>moves[j]).join(', '),lines,[
       ...opts,!FarmScore.inspect().enabled&&['Listen · turn music on',()=>{FarmScore.listenHere();write(seq,r,held);},'play'],
       seq.length&&['Change the last step',()=>write(seq.slice(0,-1),r),'undo'],
       seq.length&&['Start fresh',()=>write(),'redo'],back

@@ -11,7 +11,7 @@ window.FarmYears=(()=>{
     const a=age();if(a===3)return p;
     const luna=key==='luna',i=ages.indexOf(a);
     if(!luna&&!['jason','mei','ramya'].includes(key))return p;
-    const years=luna?a:(key==='jason'?40:32)+a-3;
+    const years=luna?a:(key==='jason'?40:key==='mei'?FarmAge.mei:32)+a-3;
     const appearance={...p.appearance,visualAge:years};
     if(luna)Object.assign(appearance,{hair:[22,22,10,20,9][i],shirt:[13,5,2,1,3][i],shirtColor:['','#eda05c','#bd5869','#605d94','#306b69'][i],detail:i<3?3:2});
     else if(future())Object.assign(appearance,{hairColor:key==='jason'?'#ac9b91':'#655a60'});
@@ -32,13 +32,15 @@ window.FarmYears=(()=>{
       text(a===3?'Three. The lowest mark has a little dip in it where she stood on her toes and Mei caught her.':'A possible visit · Luna at '+a+'\n'+FarmLulu.grownLine())+
       fine('Visit a year and walk around. The hour stays the same. Come back to any mark whenever you like. The future is imagined.'),[
       FarmDay.away(FarmGame.inspect().area,FarmDay.time())&&['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],
-      ...FarmDay.visitRows(),
-      ...ages.map((n,i)=>[n+'   ·   '+titles[i]+(a===n?'   ✓':''),()=>era(n),'age'+n,n===28?'Walk as Luna, twenty-five years later.':n===3?'Go home to today.':null]),
+      FarmPage.group('Pick up a visit',FarmDay.visitRows()),
+      FarmPage.group('Visit a year',[FarmPage.group('Little years',ages.slice(0,3).map(choice)),FarmPage.group('Later years',ages.slice(3).map(choice))],'Luna at 3, 5, 8, 15 or 28'),
+      FarmPage.group('Through the door',[
       window.FarmLater?.entry?.(),
       ['When Mei and Jason first knew one another','apartment','apartment','A reconstruction, before Ramya and Luna.'],
       ['The station in an old photo','elsewhen','elsewhen','Edmonton, Santa Barbara, California, the trading floor and Escondido.'],
-      ['Letters in the house','capsule','capsule'],['Ordinary time','clock','clock']]);
-    animate(root,({rect:r,ellipse:e,poly:f},n,d)=>{
+      ['Letters in the house','capsule','capsule'],['Back to the diner','years','clock']])]);
+    function choice(n){return [n+'   ·   '+titles[ages.indexOf(n)]+(a===n?'   ✓':''),()=>era(n),'age'+n,n===28?'Walk as Luna, twenty-five years later.':n===3?'Go home to today.':null];}
+    const frame=animate(root,({rect:r,ellipse:e,poly:f},n,d)=>{
       r(0,0,154,76,'#c6845c');r(0,0,154,60,'#e9b979');r(0,57,154,4,'#7d4641');
       for(let j=0;j<4;j++)r(0,62+4*j,154,1,'#a25d47');
       r(86,0,68,62,'#513443');r(88,0,10,62,'#976048');r(91,0,4,62,'#c58756');r(100,0,54,60,'#34344d');
@@ -57,12 +59,20 @@ window.FarmYears=(()=>{
       r(15,50,19,7,'#252c41');r(18,45,11,5,'#f1d7a1');r(21,44,5,2,'#be4243');
       for(const x of [18,30])e(x,57,3,3,'#342d40');
     },450);
+    frame.onclick=e=>{
+      const r=frame.getBoundingClientRect(),x=(e.clientX-r.left)*154/r.width,y=(e.clientY-r.top)*76/r.height;
+      if(x<68||x>103||y<7||y>47)return;
+      const heights=[40,34,27,17,12];
+      const nearest=heights.reduce((a,v,j)=>Math.abs(v-y)<Math.abs(heights[a]-y)?j:a,0);
+      FarmVoid.ticket(ages[nearest]);
+    };
   }
-  function era(n){
+  function era(n,after){
     if(!ages.includes(n))return;
     if(!FarmLife.household&&n!==3)return scene('An album for visitors','The family keep their own letters. You can visit a memory through the photograph.',[['Step into the photograph','elsewhen'],['Meet a younger Jason','santabarbara']]);
     if(n===3)FarmDay.present();
     else{if(age()!==n)FarmDay.rememberVisit();set('age',n);FarmGame.recast();}
+    if(after){if(n!==3)event('year'+n,'One possible visit · Luna at '+n+'.');return after();}
     if(n===3)return scene('Three again',get('rangLater')?'The toy phone upstairs is ringing.':'A small hand at the back of your knee. The house goes on about its day.',[get('rangLater')&&['Pick up','toy'],close,['Look at the marks',years]]);
     event('year'+n,'One possible visit · Luna at '+n+'.');
     growing();
@@ -85,7 +95,7 @@ window.FarmYears=(()=>{
       28:[['Walk through the front door',()=>FarmGame.goHome(),'home'],['A secondhand upright','on-three','lift','A Saturday over the old music room'],['The old computer','old-home','computer','There are still two accounts on it.'],['Find the old theater','her-book','theater'],['My little police car',()=>relic('car'),'car'],['How I used to say it','recording','tape'],['See him before he was my father','santabarbara','before'],['Christmas, sometime later','carolina']]
     };
     show(future()?'Twenty-five years later':'Luna at '+a,fine('An imagined visit · '+(future()?'You’re walking as Luna.':'You can always go back.'))+
-      text(FarmLulu.grownLine())+([8,15].includes(a)?fine(schedule()):''),[['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],window.FarmLater?.entry?.(),...paths[a],['Letters in the house','capsule','letters'],['Go to another year',years,'years'],close]);
+      text(FarmLulu.grownLine())+([8,15].includes(a)?fine(schedule()):''),[['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],window.FarmLater?.entry?.(),...paths[a],['Letters in the house','capsule','letters'],close]);
   }
   function switches(n=0){
     const root=show('Up on tiptoe',canvas(112,53,'A wall switch and a small hand')+
@@ -123,12 +133,12 @@ window.FarmYears=(()=>{
     if(!FarmLife.household)return scene('A book on a high shelf','A folded letter. Someone else’s name is on it.',[['Put it back',closeModal]]);
     if(!Object.hasOwn(places,location))location=null;
     const found=letters().map((l,i)=>[l,i]).filter(([l])=>!location||l.location===location);
-    const rows=found.map(([l,i])=>[canRead(l)?'Open · '+l.author:'For Luna at '+l.to,()=>canRead(l)?read(i):scene('Still sealed',places[l.location]+'. The envelope is in '+l.author+'’s handwriting.',[['Visit that year',()=>era(l.to),'visit'],['Leave it here',closeModal]]),'letter'+i,places[l.location]+' · '+l.date]);
+    const rows=found.map(([l,i])=>[canRead(l)?'Open · '+l.author:'For Luna at '+l.to,()=>canRead(l)?read(i):scene('Still sealed',places[l.location]+'. The envelope is in '+l.author+'’s handwriting.',[['Take it to the diner',()=>FarmVoid.ticket(l.to),'visit'],['Leave it here',closeModal]]),'letter'+i,places[l.location]+' · '+l.date]);
     const root=show(location?places[location]:'Letters in the house',canvas(146,45,'A hand-addressed envelope between the pages')+
       text(found.length?future()?'I almost put it back. I thought it was somebody else’s bookmark.':'The fold in the paper tells you how long it’s been here.':'A good place to hide something.')+
       fine('Fiction and your own writing, saved on this device.'),[
       ...rows,...(future()?[window.FarmLater?.entry?.()]:[['Write a letter for later',()=>write(location),'write']]),
-      location&&['Elsewhere in the house',()=>capsule(),'all'],['Visit a different year',years,'years']]);
+      location&&['Elsewhere in the house',()=>capsule(),'all']]);
     animate(root,({rect:r,poly:f},n)=>{
       r(0,0,146,45,'#65424a');
       for(let j=1;j<=3;j++){r(20+j,4,102,37-j,['','#7b5d5e','#b59170','#edc58c'][j]);}
@@ -154,7 +164,7 @@ window.FarmYears=(()=>{
           show('For Luna at '+l.to,'<div class="life-paper">'+text(body)+'</div>'+fine(places[l.location]),[
             ['Seal it and leave it here',()=>{if(!set('letters',[...get('letters',[]),l]))return;
               event('letter-written','While she slept, you left a letter in the house.');
-              scene('For Luna at '+l.to,'You put everything back just as it was.',[close,['Visit her at '+l.to,()=>era(l.to),'visit']]);},'seal'],
+              scene('For Luna at '+l.to,'You put everything back just as it was.',[close,['Take a ticket to the diner',()=>FarmVoid.ticket(l.to),'visit']]);},'seal'],
             window.FarmLater?.foldChoice?.(l,letters().length),
             ['Another draft',()=>write(l.location,l.body,l.to),'edit']]);
         },'fold']]);
@@ -168,7 +178,7 @@ window.FarmYears=(()=>{
       (future()?text('A crease through the same word on both sides. You fold it the other way.'):''),[
        ['Put it back',closeModal,'back'],['Sit with it a little longer',()=>{root.querySelector('.life-actions').replaceChildren();},'sit'],
        window.FarmLater?.answerChoice?.(i,letter),
-       future()&&['What else was on the computer?','old-home','computer'],['Visit another year',years,'years']]);
+       future()&&['What else was on the computer?','old-home','computer']]);
   }
   function relic(id){
     const paths={
@@ -178,7 +188,7 @@ window.FarmYears=(()=>{
       fridge:['The bottom half','I’m taller than the refrigerator. The magnet is still at my eye level at three.','Open the door'],
       'baby-monitor':['The receiver','The screen goes green. For the first time I see what she saw when she looked at me from here.','Look at the screen'],
       'master-tv':['A familiar rectangle','The sound comes on so low that you have to lean in. That was as loud as they could have it once I went to bed.','Sit at the foot of the bed'],
-      ideas:['The drawer','Pages of things to try. A list of things never to build again. The same word is on both lists.','Find the home directory'],
+      ideas:['The drawer','Pages of things to try. A list of things never to build again. The same word is on both lists. A letter from Daniel folds out into a little paper chair.','Find the home directory'],
       toy:['At the bottom of the box','The numbers are mostly worn off. There’s a piece of red yarn where the cord used to be.','Dial my house'],
       wardrobe:['Three hooks','All those dresses, and Daddy’s two shirts. The hanger where the third one should be is still empty.','Look inside']
     };
@@ -197,7 +207,7 @@ window.FarmYears=(()=>{
     }};
     event('older.'+id,spec[1]);
     show(spec[0],text(spec[1]),[loc&&letters().some(l=>l.location===loc)&&['A corner of a folded page',()=>capsule(loc),'envelope'],
-      [spec[2],go,'inspect'],window.FarmLater?.relic?.(id),['The pencil marks',years],close]);
+      [spec[2],go,'inspect'],window.FarmLater?.relic?.(id),['The diner in the Void','years'],close]);
     return true;
   }
   function look(t){
@@ -235,6 +245,6 @@ window.FarmYears=(()=>{
       if(a>=15){r(87,94,23,13,'#ae7754');r(85,92,27,3,'#d59a5d');r(94,94,9,5,'#fff1c6');}
     }
   }
-  FarmLife.register({years,era,growing,capsule,'write-letter':write});
+  FarmLife.register({era,growing,capsule,'write-letter':write});
   return {age,future,schedule,visual,player,talk,look,decorate,growing,years};
 })();

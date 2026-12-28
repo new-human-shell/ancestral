@@ -1,5 +1,6 @@
 """On three. Play through the lift offline from a fresh family game."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -71,6 +72,7 @@ def run(browser):
     def tap(selector, x=.5, y=.5):
         el = p.locator(selector)
         assert el.count() == 1, (selector, area(), body() if p.evaluate('modal.open') else '')
+        reveal(p, el)
         el.evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})')
         box = el.bounding_box()
         p.touchscreen.tap(box['x'] + box['width'] * x, box['y'] + box['height'] * y)

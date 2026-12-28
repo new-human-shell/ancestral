@@ -465,7 +465,7 @@ window.FarmEscondido=(()=>{
   }
   function route(i,older=false){
     if(!FarmLife.household)return remember(i,true);
-    if(older)open('era',28);
+    if(older&&FarmYears.age()!==28)return FarmVoid.ticket(28,()=>route(i));
     if(modal.open)closeModal();
     const [where,,,caption]=labelsHome[i];
     if(FarmGame.inspect().area!==where&&FarmGame.inspect().area!=='rabbit')FarmGame.goHome();

@@ -2,6 +2,7 @@
 import importlib.util
 import os
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 spec=importlib.util.spec_from_file_location('day',Path(__file__).with_name('farm-day.py'))
@@ -21,6 +22,7 @@ def run(browser):
     def touch(loc):
         assert loc.count(),(loc,screen())
         target=loc.first
+        reveal(p, target)
         target.evaluate("b=>b.scrollIntoView({block:'center',behavior:'instant'})")
         rect=target.bounding_box()
         p.touchscreen.tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)

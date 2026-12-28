@@ -75,7 +75,7 @@ window.FarmBookSchool=(()=>{
       scene('Ari’s first lesson','Ari  “It was there all along. You can hear the whole second song by listening to the spaces in the first.”\n\nMark taps his fingers on the old table. Then he stops and listens.','school',classroom);
       c.note('A copy of the two parts has gone to the loom.');
       c.path('workshop','Weave the two parts');
-      c.path('years','Visit a possible future');
+      c.path('years','Walk to the White Spot');
       a('return','Back to the classroom',()=>s.page=1);
       return;
     }

@@ -4,12 +4,13 @@ window.FarmPortraits=(()=>{
   const ink='#322538',cream='#fff4cf';
   // Sky, horizon, complexion, hair shadow, hair, reflected light, shirt.
   const faces={
-    debbie:['#86c5c9','#c6e5c8','#edb58c','#49384a','#78616a','#bda49a','#31628a'],
+    debbie:['#86c5c9','#c6e5c8','#efbe91','#17162d','#29263a','#514863','#31628a'],
+    helen:['#718fb4','#f3deba','#eeb48a','#241728','#39202d','#734044','#528479'],
     jing:['#ef9591','#ffdfa2','#f2b78e','#231e35','#393047','#665269','#24847d'],
     eran:['#e5b566','#ffe3a3','#e5a37e','#352233','#57303c','#985248','#38645a'],
     bagel:['#e6bc62','#fcdf98','#f6c29a','#171a32','#2a2741','#545176','#c44649'],
-    avery:['#88bace','#d5ebd8','#ffd0b4','#8a4137','#cf7241','#ffb461','#355d6c'],
-    breezy:['#92cb9c','#cde699','#b76a49','#281c2c','#46293a','#7d4443','#c65556']
+    avery:['#88bace','#d5ebd8','#ffd0b4','#402128','#744632','#ac7547','#355d6c'],
+    breezy:['#92cb9c','#cde699','#b76a49','#a16536','#eabe62','#fff5ac','#c65556']
   };
   function portrait(id,{rect:r,ellipse:e,poly:f}){
     const [sky,haze,skin,deep,hair,light,shirt]=faces[id];
@@ -18,6 +19,10 @@ window.FarmPortraits=(()=>{
     r(0,0,24,24,sky);r(0,10,24,14,haze);
     for(const [x,y] of [[1,6],[20,8],[3,12]]){r(x-2,y,7,1,cream);r(x,y-1,3,1,cream);}
     // Back layers. Keep the silhouettes clear at contact-list size.
+    if(id==='helen'){
+      e(17,7,5,6,deep);e(17,6,4,5,hair);r(17,2,2,1,light);
+      r(19,7,2,10,deep);r(20,10,2,5,hair);r(20,8,2,1,'#eea84b');
+    }
     if(id==='jing'){
       e(15,4,5,4,deep);e(14,3,4,3,hair);r(12,0,6,1,deep);r(15,4,5,1,'#e48a48');
       r(18,3,4,1,cream);r(20,2,2,1,cream);
@@ -27,7 +32,7 @@ window.FarmPortraits=(()=>{
         e(x,y,4,4,deep);e(x,y-1,3,3,hair);r(x-2,y-2,2,1,light);
       }
     }
-    const bottom=bob?17:id==='jing'?14:20;
+    const bottom=bob?17:id==='jing'||id==='helen'?14:20;
     e(12,9,8,8,deep);r(9,1,7,1,deep);r(4,9,17,bottom-9,deep);r(5,bottom,15,1,deep);
     if(bob){r(3,9,2,7,hair);r(19,9,2,7,hair);}
     // Shoulders, collar and neck.
@@ -79,6 +84,11 @@ window.FarmPortraits=(()=>{
       r(part-4,4,3,1,light);r(5,8,1,5,hair);
       r(18,8,1,5,hair);
       if(id!=='debbie')for(const x of [7,14])r(x,10,3,1,hair);
+      if(id==='helen'){
+        f([[6,7],[15,6],[10,10],[6,11]],hair);r(7,7,4,1,light);
+        r(16,7,3,2,'#ffc148');r(17,7,1,1,cream);
+        r(10,22,4,1,'#f6b14f');r(11,22,2,2,'#7acdc7');
+      }
       if(id==='avery'){
         for(const [x,y] of [[18,15],[17,18],[16,21]]){
           e(x,y,2,2,deep);e(x,y-1,2,2,hair);r(x-1,y-2,2,1,light);
@@ -181,5 +191,10 @@ window.FarmPortraits=(()=>{
     else if(id==='kite')kite(brush);
     else landscape(id,brush);
   }
-  return {draw};
+  function image(id){
+    const canvas=document.createElement('canvas');
+    draw(canvas,id);
+    return canvas.toDataURL();
+  }
+  return {draw,image};
 })();

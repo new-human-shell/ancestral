@@ -45,7 +45,7 @@ window.FarmPictures=(()=>{
     show(p.caption||p.title,thumb(p,p.title)+fine(p.date+' · '+p.hour+' · Luna at '+p.age)+
       (p.friends.length?fine(p.friends.join(' · ')):'')+(line?text(line):''),[
       !p.printOnly&&['Stand in the same spot',()=>{if(FarmGame.standWhere(p))compare(i);},'compare','Keep your present hour and year.'],
-      now!==p.age&&['Visit the year of the picture',()=>open('era',p.age),'year'],
+      now!==p.age&&['Bring the print to the diner',()=>FarmVoid.ticket(p.age),'year'],
       ['Turn it over',()=>edit(i),'edit'],['Other pictures',album,'album'],
       ['Take this picture out',()=>scene('Remove this print?',p.caption||p.title,[
         ['Take it out of the album',()=>{set('roll',roll().filter((_,j)=>j!==i));album();},'delete'],['Leave it here',()=>print(i)]])]]);

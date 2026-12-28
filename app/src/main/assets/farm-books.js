@@ -11,6 +11,50 @@ window.FarmBooks=(()=>{
     ['writing','Get a message past the end of a voice.'],
     ['school','Help the neighbors build a school.'],['workshop','Draw a pattern and work the loom.']
   ];
+  // Group destinations, leaving the actual compass, keys and drawing tools
+  // within reach on every turn. These are the book's own bound buttons.
+  function browse(root,id){
+    const {arrange,group}=FarmPage;
+    const shelf=root.querySelector('.bk-shelf'),map=root.querySelector('.fold-leaves'),choices=root.querySelector('.bk-choices');
+    const box=shelf||map||choices;
+    if(!box||(!shelf&&!map&&(id==='fold'||box.childElementCount<=4)))return;
+    const buttons=new Set(root.querySelectorAll('.bk-foldout,.bk-shelf>button,.fold-leaves>button,.bk-choices>button'));
+    const take=pattern=>[...buttons].filter(b=>pattern.test(b.dataset.bk)&&buttons.delete(b));
+    if(shelf){
+      arrange(shelf,[
+        ...take(/^to-fold$/),
+        group('Numbers & machines',take(/^to-(math|sudo)$/),'Burn Math Class · Sudocode'),
+        group('Stories & signs',take(/^to-(we|radical|writing)$/),'We · Radicalize · A history of writing'),
+        group('Through the doors',take(/^to-(school|workshop)$/),'New Human School · The weaving room'),
+        ...buttons
+      ]);
+      return;
+    }
+    if(map){
+      arrange(map,[
+        group('West shore',take(/^(isle-math|isle-sudo|sea|post)$/),'Wind ferry · A bell for One'),
+        group('East shore',take(/^(isle-we|isle-radical|isle-writing|pane)$/),'Seven Wells · The east window · Before there was a B'),
+        ...buttons
+      ]);
+      choices?.remove();
+      return;
+    }
+    const tools=take(/^(north|east|south|west|swap|neg-x|neg-y)$|^(pair|heb|han|wedge|place|example|boot)-/);
+    if(tools.length){
+      const pad=document.createElement('div');
+      pad.className='bk-choices bk-tools';
+      box.before(pad);pad.append(...tools);
+    }
+    const paths=take(/^to-|^(room|return)$/);
+    const rows=[];
+    if(id==='school')rows.push(group('Meet the teachers',take(/^(jason|mei|ramya|mark)$/),'Jason · Mei · Ramya · Mark'));
+    if(id==='workshop')rows.push(group('Choose a pattern',take(/^(rabbit|plain|duet)$/)));
+    if(id==='sudo')rows.push(group('Compiler tests',take(/^(gcc|fixed|vla)$/)),
+      group('Bash notebook',take(/^(bash|matched|missed)$/)));
+    if(id==='radical')rows.push(group('Let time pass',take(/^(wait|dawn)$/)));
+    if(id==='we')rows.push(group('Write a name',take(/^(david|elhanan)$/)));
+    arrange(box,[...rows,...buttons,group(id==='school'?'Around the school':'Other paths',paths)]);
+  }
   function open(start='library'){
     let id=Object.hasOwn(titles,start)?start:'library',notice='',previous='',leaving=false;
     const books=FarmLife.get('books',{}),name=FarmLife.profile?.name||'Reader';
@@ -86,6 +130,7 @@ window.FarmBooks=(()=>{
         (hint?'<details class="bk-help"><summary>A note in the margin</summary><p>'+esc(hint)+'</p></details>':'')+'</section>';
       showModal(esc(titles[id]),'farm-books',html,()=>{});
       const root=modal.querySelector('.bk');
+      browse(root,id);
       modal.scrollTop=previous===view?top:0;
       previous=view;
       function perform(key){
@@ -96,7 +141,8 @@ window.FarmBooks=(()=>{
         if(leaving)return;
         render();
         if(keepFocus&&modal.matches('[data-kind=farm-books]')){
-          const dest=modal.querySelector('[data-bk="'+key+'"]')||modal.querySelector('.bk-main,.bk-choices button');
+          const dest=modal.querySelector('[data-bk="'+key+'"]:not([data-way-hidden])')||
+            modal.querySelector(':is(.bk-choices,.fold-leaves,.bk-shelf)>button:not([data-way-hidden])');
           dest?.focus({preventScroll:true});
         }
       }
@@ -108,12 +154,12 @@ window.FarmBooks=(()=>{
           if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();if(e.target.dataset.next)perform(e.target.dataset.next);else root.querySelector('.bk-main')?.click();}
           return;
         }
-        const a=Array.from(root.querySelectorAll('button:not([disabled]),summary'));
+        const a=Array.from(root.querySelectorAll('button:not([disabled]),summary')).filter(el=>el.getClientRects().length);
         if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){
           e.preventDefault();const dir=['ArrowLeft','ArrowUp'].includes(e.key)?-1:1;
           a[(a.indexOf(document.activeElement)+dir+a.length)%a.length]?.focus();
         }
-        if(e.key>='1'&&e.key<='9'&&!e.metaKey&&!e.ctrlKey&&!e.altKey)root.querySelectorAll('.bk-choices button')[Number(e.key)-1]?.click();
+        if(e.key>='1'&&e.key<='9'&&!e.metaKey&&!e.ctrlKey&&!e.altKey)a.filter(el=>el.matches(':is(.bk-choices,.fold-leaves,.bk-shelf)>button'))[Number(e.key)-1]?.click();
       };
       const canvas=root.querySelector('.bk-scene');
       if(canvas){

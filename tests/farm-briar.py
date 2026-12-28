@@ -2,6 +2,7 @@
 import importlib.util
 import os
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 
@@ -45,6 +46,7 @@ def run(browser):
         return p.evaluate('FarmBriar.state()')
 
     def tap(key):
+        reveal(p, p.locator(f'[data-away="{key}"]'))
         p.locator(f'[data-away="{key}"]').tap()
         page(key)
 

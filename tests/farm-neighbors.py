@@ -1,5 +1,6 @@
 """A real walk to the projector and back, with the restaurant clock and loose prints."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -13,11 +14,7 @@ def run(browser):
     p,errors=farm.household(browser,10,0)
     p.set_default_timeout(3500)
     def clock(value):
-        farm.click(p,'#farm-clock')
-        if not p.locator('#farm-preview-date').is_visible():
-            farm.click(p,'.farm-times summary')
-        p.fill('#farm-preview-date',value)
-        farm.click(p,'#farm-apply-date')
+        farm.preview_date(p,value)
     def check():
         assert not errors,errors
         if p.locator('.little-life').count():
@@ -34,6 +31,7 @@ def run(browser):
     def tap(key,selector='data-choice'):
         button=p.locator(f'#modal [{selector}="{key}"]')
         assert button.count()==1,(key,screen())
+        reveal(p, button)
         button.evaluate('n=>n.scrollIntoView({block:"center",behavior:"instant"})')
         rect=button.bounding_box()
         p.touchscreen.tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
@@ -42,7 +40,7 @@ def run(browser):
     def save():return p.evaluate('FarmNeighbors.read()')
     def close():farm.click(p,'#modal .close')
     def reload():
-        p.reload()
+        p.reload(timeout=15000)
         p.clock.run_for(300)
         check()
 

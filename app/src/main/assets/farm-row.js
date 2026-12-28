@@ -3,7 +3,7 @@
    Characters, appointments, errands and dialogue here are all fictional. */
 'use strict';
 window.FarmRow=(()=>{
-  const {open,get,set,show,scene,text,fine,animate,canvas,event,turn}=FarmPage;
+  const {open,get,set,show,scene,text,fine,animate,canvas,event,turn,group}=FarmPage;
   const A=()=>FarmRowArt;
   const areas={
     square:['Station Row','Main Street',[]],
@@ -30,11 +30,11 @@ window.FarmRow=(()=>{
   const times=[0,360,540,720,840,1020,1140,1260,1380];
   const places={s:'square',w:'wash',b:'signal',e:'lockup',a:'cinema',k:'river',l:'table',i:'studio',r:'roof'};
   const cast={
-    debbie:['Debbie',31,4,8,'#78616a','#edb58c','#31628a','w','-swwweaar','-kwwwwsrr'],
-    breezy:['Breezy',32,6,9,'#46293a','#b76a49','#c65556','b','-bwbbwa--','-wwwbwsr-'],
+    debbie:['Debbie',FarmAge.debbie,4,8,'#29263a','#efbe91','#31628a','w','-swwweaar','-kwwwwsrr'],
+    breezy:['Breezy',FarmAge.breezy,6,9,'#eabe62','#b76a49','#c65556','b','-bwbbwa--','-wwwbwsr-'],
     erin:['Erin',33,5,10,'#5c3734','#ebb983','#4d8873','e','--eseelr-','--kleea--'],
-    sakura:['Sakura',31,2,7,'#261f38','#f1b887','#cc6a52','k','--lkkkkrk','--skkawwk'],
-    avery:['Avery',32,8,19,'#cc7041','#ffd0b4','#355d6c','a','a--iaaaar','a--akaar-'],
+    sakura:['Bagel',31,2,7,'#261f38','#f1b887','#cc6a52','k','--lkkkkrk','--skkawwk'],
+    avery:['Avery',32,8,19,'#744632','#ffd0b4','#355d6c','a','a--iaaaar','a--akaar-'],
     leda:['Leda',62,11,17,'#a18168','#de986f','#963e50','l','-kllllee-','-kslllk--'],
     isha:['Isha',32,8,20,'#281b29','#b56546','#748042','i','--isiiiir','-seiiisrr']
   };
@@ -52,9 +52,21 @@ window.FarmRow=(()=>{
     const sex='Female',age=years+when-3;
     const appearance={...AvatarMaker.preset(no,sex,age>59?4:3),hair,skin,hairColor:age>=57&&years<60?'#73616e':hairColor,
       shirtColor,visualAge:age,hat:0,facial:0,glasses:k==='erin'?1:k==='leda'?10:k==='isha'?11:0,detail:0};
+    if(k==='debbie')Object.assign(appearance,{stature:'short',shirt:15,faceShape:5,glasses:2,
+      glassesColor:'#592d45',eyes:'#33222b',eyeShape:2,background:'#88bbb4'});
+    if(k==='sakura')Object.assign(appearance,{stature:'short',shirt:5,faceShape:1,eyes:'#382431',background:'#dcb579'});
+    if(k==='avery')Object.assign(appearance,{stature:'tall',detail:1,background:'#92c1c5'});
+    if(k==='breezy')Object.assign(appearance,{expression:1,background:'#a6c680'});
+    if(when===28&&(k==='debbie'||k==='breezy'))appearance.hairColor=AvatarMaker.mix(hairColor,'#d1cddd',.38);
     return {id:'row:'+k,name,sex,age,appearance,stationRow:k};
   }
-  function locals(id,t){return present(id.slice(4),t).map(k=>person(k));}
+  function locals(id,t=FarmDay.time()){
+    return present(id.slice(4),t).map(k=>{
+      const p=person(k);
+      if(k==='sakura'&&id==='row-river'&&t.night)p.appearance.pockets=true;
+      return p;
+    });
+  }
   const names=['Wash house','Radio','Unit 14','Cinema','Bridge','Long table','Photos','Roof'];
   const order=['wash','signal','lockup','cinema','river','table','studio','roof'];
   const centers=order.map((_,i)=>73+120*i);
@@ -92,12 +104,20 @@ window.FarmRow=(()=>{
         const [x,y]=fixtures[i];item(id,label,x,y,i<3?85:89,i<3?94:55,i<3?22:27);
       });
       const spots=[[148,148,1],[209,161,-1],[61,146,1],[287,152,-1],[112,174,1],[247,137,-1],[161,182,1]];
-      namesHere.forEach((k,i)=>seats.push(path(...spots[i])));
+      namesHere.forEach((k,i)=>{
+        if(key==='river'&&k==='sakura'&&t.night){
+          // The gaps on either side of the paper moon lead right up to the rail.
+          const route=[{x:120,y:132},{x:230,y:132},{x:230,y:111},{x:230,y:132},{x:120,y:132},{x:120,y:111}];
+          seats.push({...route[0],face:'right',path:route});
+        }else seats.push(path(...spots[i]));
+      });
     }
     const c=Object.assign(document.createElement('canvas'),{width:w,height:h});
-    return {name:info[0],w,h,targets,blocks,spots:{},seats,
+    const map={name:info[0],w,h,targets,blocks,spots:{},seats,
       bounds:{x:9,y:square?105:93,w:w-18,h:square?153:165},spawn:targets[0].arrival,
       paint:A().room(c,key,t,{centers,names,order,fixtures,namesHere})};
+    if(key==='river'&&t.night&&namesHere.includes('sakura'))A().moonwalk(map);
+    return map;
   }
   // The next visit always moves forward on the preview clock. An entry
   // in the directory can never override an actual clock or device alarm.
@@ -120,17 +140,39 @@ window.FarmRow=(()=>{
     const who=FarmGame.inspect().actors.find(a=>a.id==='row:'+k);
     if(who)FarmGame.walkTo({kind:'person',id:who.id});
   }
-  function directory(){
+  function directory(sign){
     const t=FarmDay.time();
+    // The names stay filed by their usual doors. The note under each
+    // name still follows its owner from room to room during the day.
+    const section=(title,rooms)=>{
+      const people=keys.filter(k=>rooms.includes(base(k)));
+      return group(title,people.map(k=>[name(k),()=>route(k),k,nameOf(location(k,t))]),people.map(name).join(' · '));
+    };
+    const board=[
+      group('Find somebody',[
+        section('From the wash house to Unit 14',['wash','signal','lockup']),
+        section('Cinema and footbridge',['cinema','river']),
+        section('Long table and photo studio',['table','studio'])
+      ]),
+      group('Around the station',[
+        ['Step off at the wash house',room('square'),'row','The radio booth is next door.'],
+        window.FarmThursday?.button?.(),
+        ['Pear Tree Court','jing-landing','jing','Jing Lin · 2F']
+      ]),
+      group('Departures',[
+        ['The Green Line','green-line','tram','Cross the tracks at the far end of the platform.'],
+        ['The last bus',()=>FarmRowNight.board(),'bus','The sign on the windshield has seven windows cut out of it.']
+      ]),back
+    ];
+    // Each of the four signs stands across from two real entrances.
+    // Walk to the chosen door so the player sees how to get back.
+    const nearby=Number.isInteger(sign)?order.slice(sign,sign+2):[];
+    const doors=nearby.map(id=>['Walk to '+nameOf(id),()=>{
+      closeModal();FarmGame.walkTo({kind:'portal',id});
+    },'near-'+id,present(id,t).map(name).join(' · ')]);
     show('Station Row',fine(t.label+' · '+clock.date(clock.number(t)))+
-      text('The old station clock runs a minute fast. People here still come out to wind it.'),[
-      ['Step off at the wash house',room('square'),'row','The radio booth is next door.'],
-      window.FarmThursday?.button?.(),
-      ['The Green Line','green-line','tram','Cross the tracks at the far end of the platform.'],
-      ...keys.map(k=>[name(k),()=>route(k),k,nameOf(location(k,t))]),
-      ['The last bus',()=>FarmRowNight.board(),'bus','The sign on the windshield has seven windows cut out of it.'],
-      ['Pear Tree Court','jing-landing','jing','Jing Lin · 2F'],back
-    ],'station');
+      text('The old station clock runs a minute fast. People here still come out to wind it.'),
+      doors.length?[...doors,sign===0&&window.FarmHelen?.entry?.('sign'),group('Read the station board',board,'People and departures')]:board,'station');
   }
   function route(k){
     const t=FarmDay.time(),id=location(k,t),meet=next(k,'',t),atWork=next(k,base(k),t);
@@ -141,11 +183,19 @@ window.FarmRow=(()=>{
     show(name(k),'<div class="life-speaker">'+avatar(person(k),'life-portrait')+'<div>'+text(where)+fine(line)+'</div></div>',[
       id&&['Go and say hello',()=>find(k),'visit',t.label],
       !id&&['Visit when '+name(k)+' is out',()=>find(k,meet.id,meet.n+3),'wake',hour(meet)+' · '+nameOf(meet.id)],
-      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),
-      ['Meet at '+nameOf(base(k)),()=>find(k,atWork.id,atWork.n+3),'work',hour(atWork)+' · Visit in time'],
-      window.FarmThursday?.option?.(k),
-      ['Walk there now',room(base(k)),'door'],['The other doors',directory,'list'],
-      FarmDay.away(FarmGame.inspect().area,t)&&['Return to the present',FarmDay.present,'present'],done
+      group('Make plans with '+name(k),[
+        ['Meet at '+nameOf(base(k)),()=>find(k,atWork.id,atWork.n+3),'work',hour(atWork)+' · Visit in time'],
+        k==='sakura'&&!(t.night&&id==='river')&&['A walk by moonlight',()=>{
+          // The last hour of every evening is already hers at the bridge.
+          find(k,'river',day(t)*1440+23*60+3);
+        },'moonlight','Three Lines Footbridge · 11:03 PM · Visit in time'],
+        group('Go for a visit or a walk',[window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k)]),
+        group('Meet after hours',[window.FarmThursday?.option?.(k),window.FarmWires?.offer?.(k)])
+      ]),
+      group('Back to the street',[
+        ['Walk there now',room(base(k)),'door',nameOf(base(k))],['The other doors',directory,'list'],
+        FarmDay.away(FarmGame.inspect().area,t)&&['Return to the present',FarmDay.present,'present']
+      ]),done
     ],'station');
   }
   function setPiece(k,detail){
@@ -167,7 +217,7 @@ window.FarmRow=(()=>{
     FarmRowDays.hello(k,id);
   }
   function use(t){
-    if(t.id.startsWith('sign-'))return directory();
+    if(t.id.startsWith('sign-'))return directory(Number(t.id.slice(5)));
     if(t.id.startsWith('seat-'))return overhear();
     if(t.id==='bus'||t.stationRow==='roof')return FarmRowNight.use(t.id);
     FarmRowDays.use(t.stationRow,t.id);

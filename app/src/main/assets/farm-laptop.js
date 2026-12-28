@@ -25,7 +25,7 @@ window.FarmLaptop=(()=>{
     ['Account Robot','Your security review is nearly complete','To make your account easier to access, we have made it harder to access. This is a security feature.'],
     ['Publisher','A letter from a reader','Someone says they used to hate math and now they keep doing it for fun. Please exercise restraint in celebrating.'],
     ['Cloud Company','Scheduled maintenance notification','Our cloud will be briefly unavailable while we move a cloud to another cloud. Your cloud may experience cloudiness.'],
-    ['Daniel','Re: (no subject)','Counterpoint: if the history of civilization is a sequence of increasingly elaborate ways to avoid doing dishes, we have reached its natural conclusion.'],
+    ['Daniel','Re: (no subject)','Counterpoint: if the history of civilization is a sequence of increasingly elaborate ways to avoid doing dishes, we have reached its natural conclusion. I’ll wash. Bring the kids. We’ve got two little chairs now.'],
     ['Store Robot','We noticed you looked at a cable','People who looked at a cable also looked at forty-seven other cables. Here are all forty-seven.'],
     ['Game Store','Thank you for your digital purchase','Your imaginary farm has acquired another imaginary object. Please retain this imaginary receipt.'],
     ['Travel Bot','A getaway you cannot possibly fit in your calendar','We have selected a relaxing trip for the weekend you promised to finish three books, an operating system and twelve apps.'],

@@ -13,6 +13,12 @@ window.FarmNeighbors=(()=>{
   const room=id=>'neighbor-'+id;
   const here=id=>()=>open(room(id));
   const exit=['Stand up',()=>closeModal(),'done'];
+  const streetDoors=['gage','music','yard','campbell','nash'];
+  const hayesBirthday='2026-08-22';
+  function hayesMonths(t=FarmDay.time()){
+    const [year,month,day]=hayesBirthday.split('-').map(Number);
+    return 12*(t.year+FarmYears.age()-3-year)+t.month+1-month-Number(t.day<day);
+  }
   const rooms={
     street:['The side street','neighborhood','The neighborhood',[
       ['post','The bills on the gate'],['prints','A blue envelope']]],
@@ -25,6 +31,8 @@ window.FarmNeighbors=(()=>{
     campbell:['Campbell’s place','street','Side street',[
       ['wash','A row of prints'],['film','Four little pictures'],['hats','A coat stand'],
       ['lamp','Make a shadow'],['c-note','Under the doormat']]],
+    nash:['Nash and Taylor’s place','street','Side street',[
+      ['card','A card on the mantel'],['mobile','A little wooden mobile'],['quilt','A patchwork quilt']]],
     yard:['Susie’s garden','street','Side street',[
       ['plants','The seed table'],['sheet','A clothesline'],['bench','An old bench'],
       ['basket','A picnic basket'],['prints','The blue envelope']]],
@@ -42,6 +50,7 @@ window.FarmNeighbors=(()=>{
     (Object.hasOwn(rooms,id.slice(9))||!!window.FarmSideRide?.has(id));
   const cast={
     gage:['Gage',30,'Male','gage'],campbell:['Campbell',29,'Male','campbell'],
+    nash:['Nash',30,'Male','nash'],taylor:['Taylor',30,'Female','taylor'],hayes:['Baby Hayes',0,'Male','hayes'],
     mark:['Mark',69,'Male','mark'],susie:['Susie',67,'Female','susie-older'],
     grams:['Grandma',74,'Female',5],june:['June',35,'Female',6]
   };
@@ -64,6 +73,7 @@ window.FarmNeighbors=(()=>{
     if(place==='first')return ['susie'];
     if(place==='second')return ['grams'];
     if(t.minutes>=1380||t.minutes<420)return [];
+    if(place==='nash')return hayesMonths(t)<0?['nash','taylor']:['nash','taylor','hayes'];
     const home={mark:'music',susie:'yard',gage:'gage',campbell:'campbell',june:'street'};
     const talk=t.minutes>=930&&t.minutes<1110;
     if(talk&&t.dayOfWeek%2)home.gage='campbell';
@@ -81,8 +91,14 @@ window.FarmNeighbors=(()=>{
     if(window.FarmSideRide?.has(id))return FarmSideRide.locals(id,t,local);
     const place=id.slice(9);
     const group=visitors(place,t).map(k=>{
-      const [name,age,sex,preset]=cast[k];
+      let [name,age,sex,preset]=cast[k];
+      if(k==='hayes'){
+        age=Math.floor(hayesMonths(t)/12);
+        if(age>=2)name='Hayes';
+      }
+      if(k==='nash'||k==='taylor')age+=FarmYears.age()-3;
       const person=local('neighbor-'+k,name,age,sex,preset,k==='grams'?{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}:{});
+      if(k==='hayes')person.birthday=hayesBirthday;
       person.neighbor=place;person.neighborKey=k;return person;
     });
     const guest=read().plusOne;
@@ -97,7 +113,7 @@ window.FarmNeighbors=(()=>{
     if(window.FarmSideRide?.has(id))return FarmSideRide.make(id,t);
     const place=id.slice(9),street=place==='street';
     const [name,out,label,things]=rooms[place];
-    const w=street?458:320,h=252,targets=[],blocks=[],points=[];
+    const w=street?10+streetDoors.length*112:320,h=252,targets=[],blocks=[],points=[];
     function door(key,to,label,x,y,up=false){
       targets.push({kind:'portal',id:key,to,label,x,y,dir:up?'up':'down',
         arrival:{x,y:y+(up?19:-25)},hitbox:up?{x:x-44,y:19,w:88,h:92}:{x:x-24,y:y-6,w:48,h:20}});
@@ -111,7 +127,7 @@ window.FarmNeighbors=(()=>{
       targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
         dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});
     }
-    if(street)for(const [i,key] of ['gage','music','yard','campbell'].entries()){
+    if(street)for(const [i,key] of streetDoors.entries()){
       const x=61+112*i;
       door(key,room(key),rooms[key][0],x,119,true);
       blocks.push({key,x:x-43,y:87,w:86,h:24});
@@ -123,12 +139,14 @@ window.FarmNeighbors=(()=>{
       blocks.push({key,x:x-width/2,y:y-20,w:width,h:20});
       targets.push({kind:'look',id:key,label,x,y:y+7,neighbor:true,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
     });
-    const seats=place==='screening'?
+    const seats=place==='nash'?
+      [{x:102,y:156,fixed:true,face:'right'},{x:218,y:156,fixed:true,face:'left'},{x:160,y:150,fixed:true,face:'down'}]:
+      place==='screening'?
       [[63,146],[123,165],[198,165],[255,146],[222,193]].map(([x,y])=>({x,y,fixed:true,face:'up'})):
       [{x:street?174:87,y:150,path:[{x:street?174:87,y:150},{x:street?220:129,y:150}]},
         {x:street?305:221,y:153,fixed:true,face:'left'},{x:161,y:178,fixed:true,face:'up'}];
     return {name,w,h,targets,blocks,bounds:{x:11,y:89,w:w-22,h:h-97},seats,spots:{},spawn:targets[0].arrival,
-      paint:A.room(place,w,h,t,points,read)};
+      paint:A.room(place,w,h,t,points,read,streetDoors)};
   }
   function meet(person){
     if(person.ride)return FarmSideRide.meet(person);
@@ -136,6 +154,7 @@ window.FarmNeighbors=(()=>{
     const s=read(),visits={...s.visits},d=day();
     const before=visits[k];visits[k]=before===undefined?d:before;
     write({visits});
+    if(place==='nash')return familyVisit(person);
     if(place==='first'||place==='second')return open('photo-detail',place==='first'?'susie-a':'grams-b');
     if(place==='screening'){
       const seat={
@@ -435,17 +454,54 @@ window.FarmNeighbors=(()=>{
       done&&['Thank Mara',()=>waitress(),'mara'],exit],'neighbors');
     drawing(root,(a,n)=>A.booth(a,done?2:side,n),180);
   }
+  function familyVisit(person){
+    const key=person.neighborKey,months=hayesMonths();
+    const first=months<0,small=months<12;
+    const lines={
+      nash:first?'“My wife Taylor made the moon. I got the job of hanging it.”':
+        small?'“My wife Taylor thinks Hayes likes the yellow bird best. Watch what happens when the moon comes around.”':
+        '“My wife Taylor made that little bird for Hayes. Every time we put it away somebody goes looking for it.”',
+      taylor:first?'“I keep finding Nash standing on a chair, trying to get the moon level.”':
+        small?'“Nash and I spent half the morning trying to get a laugh out of Hayes. Then I sneezed.”':
+        '“That first yellow square on the quilt was a pair of baby pajamas. Nash saved the little feet.”',
+      hayes:small?'A fist opens when the yellow bird comes by. It stays open until the moon comes back.':
+        months<36?'“Moon!” Hayes points up with both hands.':'“Can you get them both to go around together?”'
+    };
+    const age=key==='hayes'&&small?fine(months?months+(months===1?' month':' months')+' old':'Newborn'):'';
+    show(person.name,'<div class="life-speaker">'+avatar(person,'life-portrait')+'<div>'+text(lines[key])+age+'</div></div>',[
+      ['Turn the mobile',mobile,'mobile'],['Read the card',card,'card'],exit
+    ],'neighbors');
+  }
+  function card(){
+    const months=hayesMonths();
+    scene('A card on the mantel',months<0?'Two little yellow footprints. The space for the date is still blank.':[
+      'Baby Hayes · August 22, 2026','A tiny footprint in yellow ink. Nash and Taylor each added a thumbprint beside it.'
+    ],[['Look at the mobile',mobile,'mobile'],exit],'neighbors');
+  }
+  function mobile(){
+    const spin=bird=>{
+      const baby=hayesMonths()>=0&&hayesMonths()<12&&visitors('nash',FarmDay.time()).includes('hayes');
+      scene('One slow turn',[
+        bird?'The bird sails through a patch of sunlight.':'The moon throws a crescent on the ceiling.',
+        baby?'Hayes laughs. Nash and Taylor look at each other. “Again?”':'The string winds itself all the way back up.'
+      ],[['Give it another turn',mobile,'again'],exit],'neighbors');
+    };
+    scene('A little wooden mobile','One yellow bird and a blue moon, balanced on a piece of thread.',[
+      ['Send the bird around first',()=>spin(true),'bird'],['Start with the moon',()=>spin(false),'moon'],exit
+    ],'neighbors');
+  }
   function use(target){
     if(target.ride)return FarmSideRide.use(target);
     const id=typeof target==='string'?target:target.id;
     if(/-[ab]$/.test(id))return open('photo-detail',id);
     const s=read();
-    const routes={post:()=>paper(),prints:()=>open('loose-prints'),cabinet:()=>open('mark'),
+    const routes={post:()=>paper(),prints:()=>open('loose-prints'),cabinet:()=>open('mark'),card,mobile,
       belt:belts,film,lamp:shadow,'g-note':()=>note(true),'c-note':()=>note(false),sheet:susie,
       jacket:()=>open('record-shelf'),keys:()=>open('piano'),guitar:()=>open('strings'),
       library:()=>open('music-books'),play:()=>play(),plants:seeds,'camera-night':snapshot};
     if(routes[id])return routes[id]();
     const details={
+      quilt:['A patchwork quilt','Every square is a different size. Taylor stitched a little yellow bird into the corner of each one.', ['Find the bird on the mobile',mobile,'mobile']],
       tools:['The cutlery drawer','One side for forks and spoons. The other side for the things Gage couldn’t identify when he took the projector apart.', ['Try putting them back',belts,'fix']],
       bike:['The chain is on the counter','A loop of string goes around the two wheels. Twisting it once makes the front wheel run backwards.', ['Try it on the projector',belts,'fix']],
       crate:['Free to a good home',s.belt?'A sign reads “Belts, spare.” The box is empty except for a note. “I thought it said books.”':'Three old belts. There are marks on two of them where they’ve rubbed against themselves.', ['Lift the lid',belts,'fix']],

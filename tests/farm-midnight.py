@@ -1,5 +1,6 @@
 """Halfway Grocery. No network, account, camera or real-world time requirements."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -69,6 +70,7 @@ def run(browser):
     def tap(selector, x=.5, y=.5):
         el = p.locator(selector)
         assert el.count() == 1, (selector, area(), body() if p.evaluate('modal.open') else '')
+        reveal(p, el)
         el.evaluate('e=>e.scrollIntoView({block:"center",behavior:"instant"})')
         r = el.bounding_box()
         p.touchscreen.tap(r['x'] + r['width'] * x, r['y'] + r['height'] * y)

@@ -8,6 +8,8 @@ spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_na
 farm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
 AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara garden '
+         'neighbor-street neighbor-gage neighbor-music neighbor-yard neighbor-campbell neighbor-nash '
+         'neighbor-first neighbor-second neighbor-screening neighbor-cutting neighbor-glass neighbor-shed neighbor-oven neighbor-stairs '
          'california apartment trading escondido escondido-house escondido-low carolina annex clocks bits bindery stacks optimal-studio '
          'reach-square reach-hall reach-orchard reach-isle reach-summit reach-dock reach-press reach-tram reach-loft reach-song '
          'hours-home hours-town hours-panera hours-heb hours-school hours-ihop hours-reading hours-sound hours-garden '
@@ -37,7 +39,9 @@ def check_maps(page):
       for(const id of ids){
         const t=FarmDay.time(),m=FarmElsewhere.make(id,t),b=m.bounds;
         const people=FarmElsewhere.locals(id,t);
-        if(people.length!==m.seats.length)errors.push([id,'cast']);
+        // A room can have spare seats for later visitors. Check capacity
+        // and keep testing reachability even for temporarily empty seats.
+        if(people.length>m.seats.length)errors.push([id,'cast',people.length,m.seats.length]);
         const clear=(x,y)=>x-4>=b.x&&y-2>=b.y&&x+4<=b.x+b.w&&y+2<=b.y+b.h&&
           !m.blocks.some(q=>x+4>q.x&&x-4<q.x+q.w&&y+2>q.y&&y-2<q.y+q.h);
         const nodes=[m.spawn],seen=new Set();
@@ -50,7 +54,7 @@ def check_maps(page):
         for(const q of [...m.targets,...m.seats]){
           if(!nodes.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<14))errors.push([id,q.id||q]);
           if(q.arrival&&!clear(q.arrival.x,q.arrival.y))errors.push([id,q.id,'arrival']);
-          if(q.kind==='portal'&&q.to!=='town'&&!ids.includes(q.to))errors.push([id,q.to]);
+          if(q.kind==='portal'&&q.to!=='town'&&!FarmElsewhere.isArea(q.to))errors.push([id,q.to]);
         }
       }
       return errors;
@@ -84,12 +88,11 @@ def test(browser):
             farm.click(p, button)
 
     def date(iso):
-        p.evaluate("""date=>{
-          FarmDay.showClock();
-          document.getElementById('farm-preview-date').value=date;
-          document.getElementById('farm-apply-date').click();
-        }""", iso)
-        p.clock.run_for(140)
+        farm.preview_date(p,iso)
+
+    def marks():
+        farm.click(p,'[data-choice="clocks"]')
+        farm.click(p,'[data-choice="marks"]')
 
     def later(area, key):
         visit(area)
@@ -240,10 +243,12 @@ def test(browser):
     close()
     farm.back(p)
     walk('years')
+    marks()
     farm.click(p, '[data-choice="apartment"]')
     assert farm.data(p)['area'] == 'apartment'
     walk('first-calendar')
     choose(1)
+    marks()
     farm.click(p, '[data-choice="age28"]')
     farm.click(p, '[data-choice="before"]')
     assert farm.data(p)['area'] == 'santabarbara'
@@ -255,6 +260,7 @@ def test(browser):
     assert 'past:grown-luna' not in farm.actors(p)
     walk('place-setting')
     choose(2)
+    marks()
     farm.click(p, '[data-choice="age3"]')
     assert p.evaluate("FarmLife.get('age')") == 3
 

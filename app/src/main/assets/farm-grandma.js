@@ -2,7 +2,7 @@
    the slips still turn up when the app has been shut for a while. */
 'use strict';
 (()=>{
-  const {get,set,event,show,text,fine,canvas,animate}=FarmPage;
+  const {get,set,event,show,text,fine,canvas,animate,group}=FarmPage;
   // Every choice has an immediate reply and two later glimpses of what
   // people did on their own. No one has to wait here for the phone to ring.
   const questions=[
@@ -133,8 +133,10 @@
     const root=show('When in doubt, ask Grandma',picture()+fine(label(n)+' · '+q.title)+text(q.ask)+
       text('Grandma  '+q.gram)+(seen?text(q.who+'  '+q.reply):''),[
       !seen&&['Ask '+q.who,()=>{set('grandmaHeard',n);table();},'ask'],
-      ...q.choices.map(([title],i)=>(seen||i!==2)&&[title,()=>resolve(n,i),'idea'+i]),
-      ['The blue envelope','loose-prints','prints'],earlier&&['What happened next?',drawer,'drawer',questions[order(earlier.day)].title]
+      group('Tell Grandma what you’d do',q.choices.map(([title],i)=>(seen||i!==2)&&[title,()=>resolve(n,i),'idea'+i])),
+      group('Look through her papers',[
+        ['The blue envelope','loose-prints','prints'],earlier&&['What happened next?',drawer,'drawer',questions[order(earlier.day)].title]
+      ])
     ]);
     kitchen(root,seen);
   }
@@ -151,7 +153,7 @@
       (s.heard?text(q.who+'  '+q.reply):'')+text(answer[1])+
       (elapsed>=1?fine('The next day')+text(answer[2]):'')+
       (elapsed>=3?fine('Three days later')+text(answer[3]):fine('Grandma puts a slip in the kitchen drawer. There’ll be more to it '+(elapsed?'in a few days.':'tomorrow.'))),[
-      ['Open the kitchen drawer',drawer,'drawer'],['The blue envelope','loose-prints','prints'],
+      group('Look through her papers',[['Open the kitchen drawer',drawer,'drawer'],['The blue envelope','loose-prints','prints']]),
       elapsed>0&&home,
       ['Another day on the farm','seasons','calendar']
     ]);
@@ -169,7 +171,7 @@
 // The blue envelope. The labels contradict each other. Each witness keeps
 // a separate slip, even after you find the missing stretch of shutter cord.
 (()=>{
-  const {show,scene,canvas,text,fine,event}=FarmPage;
+  const {show,scene,canvas,text,fine,event,group}=FarmPage;
   const {read,write,drawing}=FarmNeighbors;
   const sources={
     'plants-a':['A clay pot','Nothing in it but a little heap of dirt. The yellow tag sticks out on the right.'],
@@ -219,10 +221,12 @@
       '<div class="nb-thirds" data-flip></div>';
     const root=show('Loose prints',body,[
       [which===2?'Go back to picture night':'Step into this print',['neighbor-first','neighbor-second','neighbor-screening'][which],'there'],
-      back&&!guess&&['Tell her who took it',()=>scene('Grandma gets a pencil','“Here, on a slip. There’s no need to rub out what’s already there.”',
-        (which===2?['I did','A friend','We never did find out']:people).map((name,i)=>[name,()=>opinion(which,name),'guess-'+i])),'slip'],
-      ['Lay both pictures down',compare,'compare',ready?'About that long cord…':'Which details changed?'],
-      ['Susie’s garden today','neighbor-yard','now'],['Grandma’s kitchen table','ask-grandma','table']
+      group('About the photographer',[
+        back&&!guess&&['Tell her who took it',()=>scene('Grandma gets a pencil','“Here, on a slip. There’s no need to rub out what’s already there.”',
+          (which===2?['I did','A friend','We never did find out']:people).map((name,i)=>[name,()=>opinion(which,name),'guess-'+i])),'slip'],
+        ['Lay both pictures down',compare,'compare',ready?'About that long cord…':'Which details changed?']
+      ]),
+      group('Back to today',[['Susie’s garden today','neighbor-yard','now'],['Grandma’s kitchen table','ask-grandma','table']])
     ],'neighbors');
     FarmPage.actions([['‹ Earlier',()=>prints((which+n-1)%n,back),'prev'],
       [back?'Front':'Turn over',()=>prints(which,!back),'flip'],['Next ›',()=>prints((which+1)%n,back),'next']],root.querySelector('[data-flip]'));

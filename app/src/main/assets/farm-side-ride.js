@@ -363,19 +363,19 @@ window.FarmSideRide=(()=>{
   const stories={
     oona:[
       '“What do you mean is there any bread left? You’re early. Yesterday’s gone and tomorrow’s in that bowl.”',
-      '“I’ve put a paper bag in the oven on the very lowest heat. You can borrow it while you wait.”',
+      '“There’s a heel of bread for you under that cloth. Miss supper twice and I start putting your name on things.”',
       '“Somebody asked if I’d be making that one again. I said yes. Help me remember which one it was.”',
       '“I bought an alarm clock last week. Thought it would be nice to have it go off at five in the morning so I could turn it off and go to bed.”'
     ],
     ike:[
       '“I like a window you can open all the way. My hat is the only one who’s ever disagreed.”',
-      '“Campbell drew my house on a little square. I put it in the window and from across the street it looks like I’ve got another room.”',
+      '“I was looking for a book about trains. The fellow at the counter put me in touch with a fellow who had a train. Now I’m looking for a book about brakes.”',
       '“I’ve taken out the front seat and put it on the landing. If you know anybody with a spare ticket machine, I’m in business.”',
       '“Do you mind if I sit this trip out? I’ve never seen us go by.”'
     ],
     clem:[
       '“Do you hear the bicycle? No? That’s my part.”',
-      '“I can hear every wheel out there. The one with the funny click is three minutes early.”',
+      '“I turned the ringer off so I could get some work done. Now I know every wheel on the street. The one with the funny click is three minutes early.”',
       '“Listen. Two taps on the ceiling. Next time go upstairs and see how much trouble you have to go to to make it that quiet.”',
       '“I drew the back of your head on that window. You’ve got to turn around before you can see it.”'
     ]

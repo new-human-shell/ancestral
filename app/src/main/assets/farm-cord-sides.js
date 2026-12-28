@@ -434,7 +434,7 @@ window.FarmCordSides=H=>{
       !late&&q.later&&'Lulu picks up the warm receiver and asks if it can be her turn again.',
       q.fifth&&'A faint jangle from the fifth key. A purr. A tin being opened.'
     ],[late&&!q.later&&['Answer it',later,'later'],['Play the number',()=>ring(q.phrase),'number',q.phrase.map(i=>codes[i]).join(' · ')],
-      !q.fifth&&q.ink&&q.wire&&read,!late&&!q.later&&['Visit the house at twenty-eight',()=>FarmLife.open('era',28),'future'],
+      !q.fifth&&q.ink&&q.wire&&read,!late&&!q.later&&['Take the wire to the diner',()=>FarmVoid.ticket(28),'future'],
       !H.has(FarmGame.inspect().area)&&['Back to the toy','toy','toy']
     ],windowView);
   }

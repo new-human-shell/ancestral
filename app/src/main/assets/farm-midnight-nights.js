@@ -15,7 +15,7 @@ window.FarmMidnightNights=(()=>{
     mark:['Mark',69,'Male','mark','#46887d'],susie:['Susie',67,'Female','susie-older','#b34c56'],
     jing:['Jing Lin',22,'Female',5,'#8f71a7'],eli:['Eli',24,'Male',11,'#46689a'],
     ruth:['Ruth',68,'Female',12,'#6a677d'],leon:['Leon',37,'Male',7,'#415991'],
-    breezy:['Breezy',32,'Female'],avery:['Avery',32,'Female'],isha:['Isha',32,'Female'],
+    breezy:['Breezy',FarmAge.breezy,'Female'],avery:['Avery',32,'Female'],isha:['Isha',32,'Female'],
     juneau:['Mrs. Vale',55,'Female',4,'#994058'],gil:['Gil',29,'Male',2,'#55716c'],
     polly:['Polly',34,'Female',9,'#932b42'],fernando:['Fernando',49,'Male',10,'#517483'],
     kirti:['Kirti',28,'Female',14,'#ca7746'],otto:['Otto',40,'Male',1,'#417580']
@@ -24,7 +24,7 @@ window.FarmMidnightNights=(()=>{
   // Time in minutes since the preceding midnight. Some nights run past it.
   const nights=[
     [3,1256,'The sticky end','The woman behind the counter has taken the drawer out of the register. She’s using it to sort buttons.',
-      '“I’m Nita. Can you give me a hand? I’ll show you where everything goes.”',
+      '“I’m Nita. They gave me the night off. I got as far as the door and remembered the buttons. Can you give me a hand?”',
       'Two little squares of tape are stuck to the counter. One has a fingerprint in it.'],
     [3,1427,'Between two machines','A man at the end of the aisle is holding a cup under the spout. There’s no coffee coming out.',
       'Nita says, “He’s already had his. He’s listening.”',
@@ -118,7 +118,7 @@ window.FarmMidnightNights=(()=>{
         ['Hang it outside, facing in','Isha runs out to see the back of it. “Oh, good. It’s got her shopping list on it.”','A photograph in the window']
       ]},
     {k:'ruth',want:[3,2],task:'route',
-      in:'Ruth from the hospital has a paperback in the basket of her cart. The rest of the cart is full of umbrellas.',
+      in:'Ruth from the hospital has a paperback in her cart. It has two bookmarks. “We’re reading it together. I’m only allowed to get a page ahead.” The rest of the cart is full of umbrellas.',
       ask:'“There was a perfectly good umbrella stand over there yesterday. I hope somebody’s using it.”',
       work:'She’ll be taking the cart past three places where people can borrow one. Find a way through with no steps.',
       out:'One of the umbrellas is a little too short for the stand when it turns up. Ruth hands it to you.',
@@ -128,7 +128,7 @@ window.FarmMidnightNights=(()=>{
       ]},
     {k:'eli',want:[6,7],task:'fold',
       in:'A young man sets a damp library card in the middle of the counter. He’s holding it with a pair of chopsticks.',
-      ask:'“Could I have a piece of that brown paper? Jing and I are going to make it a little coat.”',
+      ask:'“Locked my book up for safekeeping and left the card out in the rain. Could I have some brown paper? Jing and I are making it a little coat.”',
       work:'Eli draws a line around the card. Leave room for it to slide out at the short end.',
       out:'“It’s particularly important to be able to get the thing out of this one.”',
       choices:[
@@ -167,7 +167,7 @@ window.FarmMidnightNights=(()=>{
         ['The hollow under the cash drawer','“All right. I’ll have to take the money out each time.”','An empty drawer']
       ]},
     {k:'rafi',want:[4,2],task:'dials',
-      in:'Rafi sets the hand truck on its back and turns one of the wheels. “It does a whole verse before it stops.”',
+      in:'Rafi tips the hand truck up and spins a wheel. “It does a whole verse. Wait for the last squeak. That’s where the little man pops out.”',
       ask:'He’s heard Mark practicing. “I’ll lend him this one. I was going to have it fixed.”',
       work:'Put the little wheel in the mix. Keep enough room for the noise from the door.',
       out:'Rafi stands still for the length of the new verse. “I can tell you exactly how far the last box has to go.”',
@@ -207,7 +207,7 @@ window.FarmMidnightNights=(()=>{
         ['Mark the spot on the pavement','“I’ll have to buy chalk.” She’s back again a minute later. “Do you sell chalk?”','A mark on the curb']
       ]},
     {k:'leon',want:[0,3],task:'route',
-      in:'Leon needs a few paper bags. The hospital book cart has a loose wheel and he’s doing the last run on foot.',
+      in:'Leon needs paper bags. The book cart has a loose wheel. “I used to walk home from the library with all I could carry. Same walk now. Twenty more houses.”',
       ask:'“One of those students over there says I’ve been waiting for a bus for six minutes. I’ve already got a car.”',
       work:'Trace a short walk from this corner to the three book drops without doubling back.',
       out:'The last bag has nothing in it. “I’ve got a lady on this route who leaves me tomatoes.”',
@@ -268,7 +268,7 @@ window.FarmMidnightNights=(()=>{
         ['Make a little mark where she comes in','“She’ll ignore it,” he says with some satisfaction.','A mark before the rest']
       ]},
     {k:'mavis',want:[0,6],task:'route',
-      in:'Mavis sets a driver’s cap over the notebook. “Sorry. Every time I’ve been in here this week I’ve left it behind.”',
+      in:'Mavis sets a driver’s cap over the notebook. “I’ve circled a place on the map. That bit’s just for you. I eat my lunch up there.”',
       ask:'“I’m showing somebody the route. I’ve also got to show them the route when the road’s up.”',
       work:'The late bus has to get to the same three stops, even if it comes round in a different order.',
       out:'“I’ll have to go round once with her when it’s dark. She doesn’t know which windows are which yet.”',
@@ -324,21 +324,21 @@ window.FarmMidnightNights=(()=>{
   // visitors have a duplicate order on a hook. None requires waiting.
   const windowOrders=[
     ['gil',[1,2],'“It’s just me and a very large printing press until three. Have you got a bag that stands up by itself?”',
-      'Gil sets the bag on the ledge. It wobbles a little. He opens it an inch further and lets go.'],
+      'Gil sets the bag on the ledge. It wobbles until he opens it another inch. “There. If I can get the press to do that by midnight I’m ahead.”'],
     ['rafi',[4,3],'“A pear, please. And my wife says if I come home without milk the truck and I can come right back out again.”',
       'He wedges the milk in behind the steering wheel of a tiny wooden truck sitting on the dash.'],
     ['polly',[0,7],'“The coffee’s for the crossing guard. The tape’s for the corner of her sign.”',
-      'The sign is a picture of a very large duck. Polly takes it to the corner under her arm.'],
+      'Polly has tied a bow around the coffee cup. “She said she wanted something pretty.” The sign under her arm is a very large duck.'],
     ['otto',[6,2],'“I found a place with exactly the right kind of table. Can I have a notebook and something to eat while I’m writing?”',
-      'Otto sits down on the low wall outside and puts the notebook on his knee.'],
+      'Otto sits on the low wall with the notebook on his knee. The first line reads HOW TO GET MORE WRITING DONE. He crosses it out and starts his story.'],
     ['kirti',[5,3],'“I’ve been in an office with no windows for six hours. Can I buy a piece of fruit and a cold drink and sit out there?”',
-      'She turns the chair to face the row of little trees on the median.'],
+      'She turns the chair toward the trees on the median. Out comes a sheet of homework. She holds it down with the fruit.'],
     ['juneau',[1,2,2],'“A roll for me and one for the person who said she didn’t want one.”',
-      'By the time they reach the stop the second roll is half gone.'],
+      'By the stop the second roll is half gone. Mrs. Vale has a rule about supper. You can go as soon as you finish telling her about your day.'],
     ['fernando',[0,6],'“There’s a man over there who knows how to draw a bicycle. I’m going to get him to show me.”',
-      'Fernando comes back to borrow a pencil. On the first page of the notebook there are two very good wheels.'],
+      'Fernando comes back for a pencil. Two good wheels on the first page. “Tomorrow I want the handlebars. One lesson a day, otherwise I get lost.”'],
     ['pat',[5,7],'“The gift shop sign fell down. I’m making a new one the same color as this lemonade.”',
-      'Vic holds the bottle up against the streetlight to get the shade right.']
+      'Vic holds the bottle against the streetlight to get the shade right. She takes a picture. “I’ll write the words straight onto that.”']
   ];
   const parcels=[
     ['jing-landing',154,213,'Pear Tree Court','A stack of spare paper','The papers have to be stiff enough for a small theater. Jing has a particular actor in mind.',

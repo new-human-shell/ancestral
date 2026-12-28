@@ -138,7 +138,7 @@ window.FarmOutings=(()=>{
     if(window.FarmHearth?.remote())return;
     const t=FarmGame.inspect().time,current=adultShow(t);
     const on=current.on??(t.bedtime&&!t.sleep&&!t.breakfast&&!t.lightsOut);
-    const html='<div class="farm-tv-menu"><p>Snuggle up. Pick something to watch.</p>'+adult.map(({name,title},i)=>{
+    const html='<p>Snuggle up. Pick something to watch.</p><div class="farm-tv-menu">'+adult.map(({name,title},i)=>{
       const playing=on&&i===current.channel;
       return '<button type="button" class="btn '+(playing?'green':'')+'" aria-pressed="'+playing+'" data-channel="'+i+'"><canvas aria-hidden="true" class="farm-tv-thumb" width="40" height="22"></canvas><span>'+esc(name)+(title===name?'':'<small>'+esc(title)+'</small>')+'</span></button>';
     }).join('')+'<button type="button" class="btn" id="farm-tv-off">Turn TV off</button></div>';
@@ -150,6 +150,12 @@ window.FarmOutings=(()=>{
       b.onclick=()=>{adultChannel=channel;adultOn=true;closeModal();toast('Watching '+adult[channel].name);};
     }
     const guide=modal.querySelector('.farm-tv-menu');
+    const [diner,town,academy,boats,off]=guide.children;
+    FarmPage.arrange(guide,[
+      FarmPage.group('Something funny',[diner,town],'Deep-sea Diner or Snowy Little Town'),
+      FarmPage.group('Something to drift off to',[academy,boats],'The Lantern Academy or Quiet sailboats'),
+      off
+    ]);
     let frame=0;
     function preview(){
       if(!guide.isConnected||!modal.open)return;
@@ -175,17 +181,31 @@ window.FarmOutings=(()=>{
     return true;
   }
   function order(title,items,extra=''){
-    function display(){
-      showModal(esc(title),'farm-market',extra+'<div class="farm-market-list">'+items.map((item,i)=>'<button class="btn" type="button" data-order="'+i+'">'+esc(item)+' · '+price(item)+'g</button>').join('')+'</div><p class="muted">In-game only · '+(state.farm?.coins??1000)+'g · '+(state.farm?.pantry?.length||0)+' items in the family bag.</p><details><summary>Family bag</summary><p>'+esc((state.farm?.pantry||[]).slice(-12).join(', ')||'Empty')+'</p></details>'+btn('Done','close-modal','','green'),closeModal);
-      for(const b of modal.querySelectorAll('[data-order]'))b.onclick=()=>{
-        const item=items[Number(b.dataset.order)];
-        if(item.includes('Beer')&&FarmGame.inspect().role==='luna')return toast('Chocolate milk for you!');
-        if((state.farm?.coins??1000)<price(item))return toast('Not enough game coins.');
-        if(!persist(farm=>{farm.coins=(farm.coins??1000)-price(item);farm.pantry=[...(farm.pantry||[]),item].slice(-100);}))return;
-        toast('Got '+item+'.');display();
-      };
+    showModal(esc(title),'farm-market',extra+'<div class="farm-market-list">'+items.map((item,i)=>'<button class="btn" type="button" data-order="'+i+'">'+esc(item)+' · '+price(item)+'g</button>').join('')+
+      '</div><p class="muted" data-total role="status"></p><details><summary>Family bag</summary><p data-bag></p></details>'+btn('Done','close-modal','','green'),closeModal);
+    // Keep the player in the same aisle when they put something in the bag.
+    function receipt(){
+      const bag=state.farm?.pantry||[];
+      modal.querySelector('[data-total]').textContent='In-game only · '+(state.farm?.coins??1000)+'g · '+bag.length+' items in the family bag.';
+      modal.querySelector('[data-bag]').textContent=bag.slice(-12).join(', ')||'Empty';
     }
-    display();
+    const list=modal.querySelector('.farm-market-list'),buttons=Array.from(list.children);
+    for(const b of buttons)b.onclick=()=>{
+      const item=items[Number(b.dataset.order)];
+      if(item.includes('Beer')&&FarmGame.inspect().role==='luna')return toast('Chocolate milk for you!');
+      if((state.farm?.coins??1000)<price(item))return toast('Not enough game coins.');
+      if(!persist(farm=>{farm.coins=(farm.coins??1000)-price(item);farm.pantry=[...(farm.pantry||[]),item].slice(-100);}))return;
+      toast('Got '+item+'.');receipt();
+    };
+    const aisle=(label,...ids)=>FarmPage.group(label,ids.map(i=>buttons[i]));
+    FarmPage.arrange(list,items===grocery?[
+      aisle('Fruit and vegetables',0,4,9),aisle('The cold case',1,2,5,7),aisle('Bread, pancakes and ketchup',3,6,8)
+    ]:items===barbecue?[
+      aisle('From the pit',0,1,2),buttons[3],aisle('Drinks',4,5)
+    ]:[
+      aisle('Pancakes',0,4),aisle('Something to drink',1,3),buttons[2]
+    ]);
+    receipt();
   }
   function lunaBreakfast(){
     const spellings=['KATCHUP','CATCHUP','KETCHUP'];

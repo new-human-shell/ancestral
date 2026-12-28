@@ -4,7 +4,7 @@
 window.FarmTram=(()=>{
   const L=FarmLoop,A=FarmLoopArt;
   const {read,write,name,note,book,mark,save,panel,story,back,bye,keys,base,place,here,day,room,label,home,go,stops,ahead,route}=L;
-  const {turn,scene,text,open,event}=FarmPage;
+  const {turn,scene,text,open,event,group:choose}=FarmPage;
   const {ink,pitch,slate,plum,berry,red,pink,rose,peach,gold,sun,cream,white,sage,green,pine,foam,sea,lake,dusk,purple,brown,wood,cedar,flax}=A.colors;
   const titles={
     market:'The glass roof has its own weather. A little cloud is forming over the soup.',
@@ -45,11 +45,15 @@ window.FarmTram=(()=>{
       titles[id],text?'Nearby · '+text:'Some of the shops have left a lamp on.'
     ],[
       ['Step out at '+label(id),go(id),'walk',L.maps[id].slice(2).map(label).join(' · ')],
-      ...[1,2,3].map(n=>['Ride to '+label(stop(n)),()=>ride(id,n===3?1:n,n===3?-1:1),'to-'+stop(n),localNames(stop(n))]),
-      ['The Bookbindery','bindery-guide','bindery','Black Kite Quay · print a book and lend it out'],
-      ['Once around the line',()=>ride(id,4,1),'loop','The same ticket gets you home.'],
-      ['Find somebody',L.people,'people'],['Go to Station Row','row-square','station'],
-      ['Meet the last bus','last-bus','bus'],back
+      choose('Board the tram',[
+        ...[1,2,3].map(n=>['Ride to '+label(stop(n)),()=>ride(id,n===3?1:n,n===3?-1:1),'to-'+stop(n),localNames(stop(n))]),
+        ['Once around the line',()=>ride(id,4,1),'loop','The same ticket gets you home.']
+      ]),
+      choose('Ask at the ticket window',[
+        ['Find somebody',L.people,'people'],
+        ['The Bookbindery','bindery-guide','bindery','Black Kite Quay · print a book and lend it out'],
+        choose('Station Row and the bus',[['Go to Station Row','row-square','station'],['Meet the last bus','last-bus','bus']])
+      ],'People and connections'),back
     ],a=>map(a,id));
   }
   const carLines={
@@ -105,9 +109,11 @@ window.FarmTram=(()=>{
     panel('Next · '+label(dest),'A cream and green tram crosses the town.',[line,memory,bell].filter(Boolean),[
       ['Get off here',go(dest),'off'],
       [count>1?'Stay on · '+(count-1)+' to go':'Keep riding',()=>ride(dest,Math.max(1,count-1),dir),'ride'],
-      ['Cross to the other platform',()=>ride(dest,1,-dir),'reverse'],
-      bell&&['Hear the signal again',()=>{FarmScore.listenHere();FarmScore.phrase(ring,false);},'bell'],
-      ['Where are we?',()=>guide(dest),'map']
+      choose('Look out at the platform',[
+        ['Cross to the other platform',()=>ride(dest,1,-dir),'reverse'],
+        bell&&['Hear the signal again',()=>{FarmScore.listenHere();FarmScore.phrase(ring,false);},'bell'],
+        ['Where are we?',()=>guide(dest),'map']
+      ],'Check the map or turn back')
     ],(a,n)=>run(a,n,dest,dir),68,'greenway');
     if(bell)FarmScore.phrase(ring,false);
   }
@@ -127,10 +133,18 @@ window.FarmTram=(()=>{
     const following=!!old.piece&&old.when!==day()&&old.seen!==day()&&day()>old.when;
     save(k,{n:n+1,seen:day()});
     const copy=following?reply:[starts[n%starts.length]];
-    const q=[...(duet?[[duet[0],duet[1],'pair']]:[]),
-      [request,work,'work'],[extra,more,'more'],['Where do you usually go?',()=>route(k),'where'],
-      others.length&&['Who else is here?',()=>sit(there),'others',others.map(name).join(' · ')],
-      ['Next tram',()=>guide(home(there)),'line'],window.FarmFlats?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),window.FarmWinter?.invite?.(k),window.FarmBackroad?.offer?.(k),bye];
+    const q=[
+      [request,work,'work'],
+      choose('Stay and talk',[
+        duet&&[duet[0],duet[1],'pair'],[extra,more,'more'],
+        ['Where do you usually go?',()=>route(k),'where'],
+        others.length&&['Who else is here?',()=>sit(there),'others',others.map(name).join(' · ')]
+      ],others.map(name).join(' · ')),
+      choose('Make plans',[
+        choose('Away from work',[window.FarmFlats?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmWinter?.invite?.(k)]),
+        choose('Around town',[window.FarmSkyTown?.offer?.(k),window.FarmBackroad?.offer?.(k)]),
+        ['Next tram',()=>guide(home(there)),'line']
+      ]),bye];
     story(name(k),copy.map(line=>typeof line==='string'?[k,line]:line),q);
   }
   function sit(id){
@@ -139,13 +153,13 @@ window.FarmTram=(()=>{
       const nearby=keys.filter(k=>place(k)&&home(place(k))===home(id));
       scene(label(id),[titles[home(id)],nearby.length?'There are voices coming from '+label(place(nearby[0]))+'.':
         'There’s a little scratch in the seat. Somebody carved “Back in five minutes” here years ago.'],[
-        ...nearby.map(k=>['Find '+name(k),()=>L.arrive(k),k]),
+        choose('Find somebody nearby',nearby.map(k=>['Find '+name(k),()=>L.arrive(k),k,label(place(k))])),
         ['Who’s around?',L.people,'people'],['Ride the tram',()=>guide(home(id)),'line'],back]);
       return;
     }
     const pair=local.map(k=>main(k).pair?.(k,id,local.filter(j=>j!==k))).find(Boolean);
     story(label(id),local.map(k=>[k,specs(k)[0][book(k).n%3||0]]),[
-      pair&&[pair[0],pair[1],'pair'],...local.map(k=>['Talk to '+name(k),()=>hello(k),k]),bye]);
+      pair&&[pair[0],pair[1],'pair'],choose('Pull up a chair',local.map(k=>['Talk to '+name(k),()=>hello(k),k])),bye]);
   }
   const object=(id,j)=>group(id).object(id,j);
   const echo=k=>main(k).echo(k);

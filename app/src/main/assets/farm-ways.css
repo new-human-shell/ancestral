@@ -1,0 +1,49 @@
+@font-face{font-family:'Ancestral Pixel';src:url('fonts/Jersey10-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+#modal [data-way-hidden], #modal .way-trail[hidden]{display:none!important}
+#modal .way-trail,#modal .way-choice{grid-column:1/-1;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;white-space:normal}
+#modal .way-trail{display:flex;gap:10px;align-items:center;color:#603822;font:bold 16px/1.22 Georgia,serif;text-align:left}
+#modal .way-back,#modal .way-choice{
+  position:relative;display:block;min-height:44px;margin:0;border:2px solid #95502e;
+  border-radius:3px;background:#f8d48c;color:#4b271d;box-shadow:inset 0 2px #fff0bd,inset 0 -2px #d99850;
+  padding:9px 12px;font:bold 16px/1.26 Georgia,serif;text-align:left;touch-action:manipulation;cursor:pointer
+}
+#modal .way-back{flex:none;width:auto;font-size:15px}
+#modal .way-choice{width:100%;padding-right:30px}
+#modal .way-choice::after{
+  content:"";width:9px;height:15px;position:absolute;right:12px;top:calc(50% - 7px);background:currentColor;
+  clip-path:polygon(0 0,33% 0,33% 20%,66% 20%,66% 40%,100% 40%,100% 60%,66% 60%,66% 80%,33% 80%,33% 100%,0 100%)
+}
+#modal .way-choice small{display:block;color:inherit;font:13px/1.35 system-ui,sans-serif;opacity:.91;margin:3px 0 0}
+#modal :is(.way-choice,.way-back):is(:focus-visible,:active){outline:2px solid #f3b152;outline-offset:1px;color:#fff8dc;background:#315548;box-shadow:inset 0 2px #809779;border-color:#253e37}
+
+/* Three little folders on the pocket phone. A folder opens in place. */
+#modal .pocket-apps{align-items:center;gap:8px 5px;min-height:106px}
+#modal .pocket-apps .way-trail,#modal .wire-board .way-trail{color:#fff2bd}
+#modal .pocket-apps .way-choice[data-within=""]{
+  grid-column:auto;display:flex;flex-direction:column-reverse;align-items:center;
+  gap:6px;align-self:stretch;justify-content:flex-end;padding:7px 1px;
+  font:600 13px/1.22 system-ui,sans-serif;text-align:center;color:white;
+  background:#fff1;box-shadow:0 2px #111a29;border:1px solid #fff2;border-radius:8px
+}
+#modal .pocket-apps .way-choice[data-within=""]::after{display:none}
+#modal .pocket-apps .way-choice[data-within=""]:is(:active,:focus-visible){background:#fff3}
+#modal .pocket-apps .way-choice canvas{margin:0}
+#modal .pocket-apps .life-option{grid-column:1/-1;background:#192734;color:white;padding:10px;font:600 14px/1.24 system-ui,sans-serif}
+#modal .pocket-apps .life-option small{color:#ffe2a5}
+#modal .pocket-apps .way-choice:not([data-within=""]),#modal .pocket-apps .way-back{text-shadow:none}
+#modal .clock-ways{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin:10px 0}
+#modal .clock-ways>.btn,#modal .clock-ways>.textbtn{min-height:45px;white-space:normal;overflow-wrap:anywhere;width:100%;text-align:left}
+#modal .clock-ways .way-choice,#modal .clock-ways>.btn,#modal .clock-ways .way-trail{font:400 22px/1.12 'Ancestral Pixel',Georgia,serif}
+#modal .clock-preview{display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal .clock-preview>button{min-height:44px}
+#modal .clock-preview>[data-hour=""]{grid-column:1/-1}
+.farm-era{
+ position:absolute;top:7px;left:7px;pointer-events:none;color:#ffecb5;background:#322738ed;
+ padding:3px 8px 4px;border:2px solid #73452e;box-shadow:inset 0 0 0 1px #f4bc6c,1px 2px #29233777;
+ font:400 18px/1 'Ancestral Pixel',Georgia,serif;letter-spacing:.35px
+}
+.farm-era[data-away]{background:#4c3959ed}
+#modal[data-kind=life-void] .life-pixel{cursor:pointer;max-width:min(100%,46vh,420px)}
+#modal[data-kind=life-void] .life-note{font-weight:bold;letter-spacing:.4px}
+#modal[data-kind=life-void] p{font:400 22px/1.15 'Ancestral Pixel',Georgia,serif}
+#modal .life-option[data-choice=leave]{text-align:center}

@@ -188,10 +188,7 @@ window.FarmPaperPeople=H=>{
     const root=show('Reverse the paper',stamp()+canvas(188,90,'Friends meeting on the same platform years later.')+
       text('Visit another mark on the door. The same railway is still here. The ordinary clock keeps its place.')+
       fine('You can return to the present at any time.'),[
-        ...dates.map(a=>[label(a),()=>{
-          if(a!==age())open('era',a);
-          address(m);
-        },'age'+a,(age()===a?'Here now':seen.includes(a)?'In the book':'A fresh page')]),
+        ['Take the timetable to the diner',()=>FarmVoid.choose('Meet on this platform in another year?',dates,()=>address(m)),'years',seen.map(label).join(' · ')],
         ['The station',()=>address(m),'station'],...back()
       ],'papertrain');
     stage(root,T.byId.lantern,roster[m.id].cast);

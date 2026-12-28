@@ -148,7 +148,7 @@ window.FarmNight=(()=>{
   }
   function sleepIn(sitting,player,actors,t){
     if(!sitting.asleep||!t.lightsOut)return false;
-    const {show,text,fine,canvas,animate,set,event}=FarmPage;
+    const {show,text,fine,canvas,animate,set,event,group}=FarmPage;
     const tom=actors.some(isTom),s=load(t);
     const night=['mei','jason','ramya'].map(k=>FarmSprites.create(AvatarMaker.namedPreset(k,k==='jason'?'Male':'Female'),0,null,true));
     const instructions=()=>s.free?'Your fingers have gone from missing to full of pins. Neither of them has stirred.':
@@ -185,12 +185,15 @@ window.FarmNight=(()=>{
         fine(t.label+' · '+(s.free?'Fingers tingling':'Right arm asleep'))+text(line||instructions())+
         (line?fine(instructions()):''),[
         !s.free&&['Slide your arm out',()=>move('arm'),'arm'],
-        !s.fold&&['Ease the quilt across',()=>move('fold'),'fold'],
-        !s.pillow&&['Trade an arm for a pillow',()=>move('pillow'),'pillow'],
-        tom&&!s.paw&&['Warm a spot with your feet',()=>move('paw'),'paw'],
+        group('Make a little room',[
+          !s.fold&&['Ease the quilt across',()=>move('fold'),'fold'],
+          !s.pillow&&['Trade an arm for a pillow',()=>move('pillow'),'pillow'],
+          tom&&!s.paw&&['Warm a spot with your feet',()=>move('paw'),'paw']
+        ]),
         t.minutes===47&&['Wait, I have an idea','ideas','midnight'],
-        ['Go back to sleep',closeModal,'doze'],
-        [s.free?'Tiptoe out':'Get up anyway',getUp,'tiptoe']]);
+        ...(s.free?[['Go back to sleep',closeModal,'doze'],['Tiptoe out',getUp,'tiptoe']]:
+          [group('Give up for now',[['Go back to sleep',closeModal,'doze'],['Get up anyway',getUp,'tiptoe']])])
+      ]);
       animate(root,(p,n,d)=>{
         const {rect:r,ellipse:e}=p;
         r(0,0,134,69,'#272137');r(18,3,98,57,'#42304e');r(23,6,88,51,'#744757');
@@ -317,5 +320,17 @@ window.FarmNight=(()=>{
     }
     refresh();
   }
-  return {snuggle,quilt,sleepIn,canSettle,timeFor,remember,read,resumeVisit,leaveVisit,talk,mask,receiver,monitor};
+  function resumeBed(record){
+    if(record.preview)preview=record.preview;
+    else preview=null;
+    if(record.saved||!saved?.night?.includes('key-')){
+      const next=record.saved||null;
+      localStorage.setItem(storage,JSON.stringify(next));
+      saved=next;
+    }
+  }
+  function bedState(){
+    return {preview,saved:saved?.night?.includes('key-')?null:saved};
+  }
+  return {resumeBed,bedState,snuggle,quilt,sleepIn,canSettle,timeFor,remember,read,resumeVisit,leaveVisit,talk,mask,receiver,monitor};
 })();

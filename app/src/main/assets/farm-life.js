@@ -6,10 +6,11 @@ window.FarmLife=(()=>{
   let storage='',book={},role='',visiting=false,household=false,profile=null;
   const limits={words:40,lines:60};
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
+  const keyFor=(p,guest=false)=>'ancestral.little-world.v1.'+JSON.stringify([guest?'visit':'home',p.id||'self',FarmDay.role(p)||p.name]);
   function start(model){
     role=FarmDay.role(model.profile);profile=model.profile;visiting=model.visiting;
     household=visiting?model.houseKey:['jason','mei','ramya','luna'].includes(role);
-    const id='ancestral.little-world.v1.'+JSON.stringify([visiting?'visit':'home',profile.id||'self',role||profile.name]);
+    const id=keyFor(profile,visiting);
     if(storage===id)return;
     storage=id;book={};
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
@@ -84,7 +85,7 @@ window.FarmLife=(()=>{
     if(id==='laptop')return FarmLaptop.open('Office',profile);
     toast('That door is closed for now.');
   }
-  return {start,cast,limits,snapshot,restore,get,set,merge,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
+  return {keyFor,copy:()=>JSON.parse(JSON.stringify(book)),invalidate:()=>{storage='';},start,cast,limits,snapshot,restore,get,set,merge,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
 })();
 
 // Tiny pages use the game's own Back/close handling. Bind handlers directly
@@ -96,19 +97,34 @@ window.FarmPage=(()=>{
   const fine=s=>'<small class="life-note">'+esc(String(s))+'</small>';
   const jump=id=>()=>open(id);
   const button=(label,click,id)=>[label,click,id];
+  const {group,arrange}=FarmWays;
+  function option(row){
+    if(row.ways)return group(row.label,row.ways.filter(Boolean).map(option),row.caption);
+    const [label,click,key,caption]=row;
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.className='life-option';
+    if(key)b.dataset.choice=key;
+    if(click===closeModal||/^(step away|walk away|walk on|go on walking|leave|close|done)$/i.test(label))b.dataset.dismiss='';
+    if(row[4]==='instrument')b.dataset.instrument='true';
+    if(caption){const s=document.createElement('small');s.textContent=caption;b.appendChild(s);}
+    b.onclick=()=>typeof click==='function'?click():open(click);
+    return b;
+  }
   function actions(list,container){
-    for(const row of list.filter(Boolean)){
-      const [label,click,key,caption]=row;
-      const b=document.createElement('button');b.type='button';b.textContent=label;b.className='life-option';
-      if(key)b.dataset.choice=key;
-      if(caption){const s=document.createElement('small');s.textContent=caption;b.appendChild(s);}
-      b.onclick=()=>typeof click==='function'?click():open(click);container.appendChild(b);
-    }
+    const rows=list.filter(Boolean).map(option);
+    // Custom game pads, instruments and tools have positional controls.
+    if(container.classList.contains('life-actions')||rows.some(row=>row.ways)){
+      arrange(container,[...FarmWays.previous(container),...rows],container.closest('dialog')?.dataset.kind);
+    }else container.append(...rows);
   }
   function show(title,html='',list=[],kind='page'){
     showModal(esc(title),'life-'+kind,'<section class="little-life">'+html+'<div class="life-actions"></div></section>',()=>{});
     const root=modal.querySelector('.little-life');
+    if(root.querySelector(':scope > p,:scope > .life-speaker')&&!root.querySelector(':scope > :not(p,.life-note,.life-speaker,.life-actions)'))root.classList.add('farm-dialogue');
     actions(list,root.querySelector('.life-actions'));
+    // Branches can hide a scene’s own goodbye. Keep a thumb exit below
+    // the choices without making it a story action or a numbered reply.
+    if(root.classList.contains('farm-dialogue')&&(root.querySelector('.way-choice')||!root.querySelector('[data-dismiss]')))
+      root.insertAdjacentHTML('beforeend',btn('Step away','close-modal','','dialogue-exit'));
     modal.scrollTop=0;modalContent.scrollTop=0;
     return root;
   }
@@ -136,5 +152,5 @@ window.FarmPage=(()=>{
     }
     render();return el;
   }
-  return {get,set,open,event,today,text,fine,jump,button,actions,show,scene,portrait,say,turn,canvas,animate};
+  return {get,set,open,event,today,text,fine,jump,button,group,arrange,actions,show,scene,portrait,say,turn,canvas,animate};
 })();

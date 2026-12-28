@@ -472,7 +472,7 @@ window.FarmDesk=(()=>{
         'Four people, one conversation. Five people, two. I told Ramya. She said, “Did you see it happen?” Yes. “Then which group were you in?” I don’t know. I was trying to listen to both.',
         chair?'On the back, under “Credit,” someone has written “'+chair+'.”':'Somebody’s put three possible bylines in the corner. One of the authors is a restaurant.',
         scraps.join('\n\n')||'A little diagram in the margin shows a sixth person coming over with the check.']},
-      {file:'work',title:'The little square at nine',kind:'Work',by:'Ramya · LD',to:'years',link:'Look back through the years',lines:[
+      {file:'work',title:'The little square at nine',kind:'Work',by:'Ramya · LD',to:'years',link:'The diner in the Void',lines:[
         'This square on the calendar is an hour long. Lulu can get dressed, take everything off, put it all back on backwards, find an ant, lose it and find it again in this square. I’d like to buy a few of them back.',
         morning,
         shipped.length?'There are receipts in the fold for '+shipped.map(p=>p.name).join(', ')+'. The very first order was small enough to pay for lunch.':'Eight project folders. Every one of them has a note about a person who might need the thing.']},
@@ -515,7 +515,7 @@ window.FarmDesk=(()=>{
         '<canvas width="148" height="54" aria-label="A lamp, the old monitor, a pile of books and three mugs"></canvas>'+
         '<p>I plugged in the old family laptop. All the windows were still open.</p>'+link('<b>On Time</b><small>Dec 2016</small>',()=>FarmOnTime.front(render),'kept')+rows+
         '<div class="dx-bar">'+btn('Terminal',()=>{session.cwd='/home';go('terminal');})+
-        travel('years','Go back through the years')+'</div>',ready:root=>drawLamp(root.querySelector('canvas'))};
+        travel('years','The diner in the Void')+'</div>',ready:root=>drawLamp(root.querySelector('canvas'))};
     }
     const p=pages.find(p=>p.file===base(arg||''))||pages[0];
     if(!opened.includes(p.file)){

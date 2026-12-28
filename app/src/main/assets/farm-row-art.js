@@ -371,5 +371,70 @@ window.FarmRowArt=(()=>{
       if(k==='cinema')p.rect(152,37,51,30,'#fff5ca0c');
     };
   }
-  return {room,skyline,sign,bus,bench,monitor,camera,books,cups,colors};
+  function notesInAir(r,x,y,t){
+    for(let i=0;i<2;i++){
+      const beat=(t+i*1.8)%4.4;
+      if(beat>2.6)continue;
+      const u=Math.round(x+3*Math.sin(beat*2+i)),v=Math.round(y-5*beat);
+      const color=i?pink:amber;
+      r(u-1,v-1,5,4,ink);r(u+1,v-6,3,6,ink);r(u+3,v-6,3,4,ink);
+      r(u,v,3,2,color);r(u+2,v-5,1,6,color);r(u+3,v-5,2,2,color);
+      r(u,v,1,1,cream);
+    }
+  }
+  // Use the real actor for the tune. If the walking path is blocked she
+  // can turn round as usual and the notes stay beside her.
+  function moonwalk(map){
+    const paint=map.paint,still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let singer;
+    map.stepActor=a=>{
+      if(a.person.stationRow!=='sakura')return false;
+      singer=a;
+      if(a.y<112&&a.rest>0){
+        if(!a.watchingMoon)a.rest+=2.4;
+        a.watchingMoon=true;a.face='up';
+      }else a.watchingMoon=false;
+      return false;
+    };
+    map.paint=(d,p,t,...rest)=>{
+      paint(d,p,t,...rest);
+      if(!singer)return;
+      const {x,y,face}=singer;
+      notesInAir(p.rect,x+(face==='left'?-16:12),y-18,still?0:t);
+    };
+  }
+  // Close view of the same walk. Keep the sky and its broken reflection
+  // stationary while the shoes and the little music notes have their own beat.
+  function lilac(a,n,sprite){
+    const {r,e,d,box}=a;
+    r(0,0,176,87,night);
+    for(const [y,c] of [[8,'#2d3058'],[18,'#3a426b'],[26,'#514f7d'],[32,'#9b6d87']])r(0,y,176,39-y,c);
+    stars(a,29,176,32);
+    for(const [radius,color] of [[17,'#ffe0ac12'],[13,'#ffe0ac22'],[10,cream]])e(132,17,radius,radius,color);
+    e(128,13,9,9,'#303760');
+    for(let j=0;j<24;j++){
+      const x=j*8,h=4+hash(20,j)%11;
+      r(x,45-h,8,h,night);
+      if(j%3)r(x+2,47-h,2,2,j%4?orange:cream);
+    }
+    r(0,44,176,20,'#264460');
+    for(let j=0;j<8;j++){
+      r(125+Math.sin(j+n*.15)*5,45+j*2,16-j,1,j%2?amber:dawn);
+      for(let k=0;k<3;k++)r((j*19+k*47+n*.4)%176,46+j*2,8,1,'#90bcca65');
+    }
+    r(0,64,176,23,ink);
+    for(let i=0;i<5;i++)r(0,65+i*5,176,4,i%2?walnut:brown);
+    for(let j=0;j<6;j++)box(8+32*j,53,5,15,brown,ink,sand);
+    box(0,52,176,4,walnut,ink,honey);
+    for(const x of [9,165]){
+      r(x,28,3,35,ink);box(x-3,22,9,12,orange,ink,cream);
+      r(x-4,21,11,2,ink);r(x-1,25,5,6,cream);e(x+1,28,14,14,'#ffd87922');
+    }
+    const t=(n+16)%184,side=t<64?'right':t<92?'up':t<156?'left':'up';
+    const x=42+Math.min(t,64,Math.max(0,156-t)),pose=side==='up'?0:1+Math.floor(t/3)%4;
+    e(x,77,10,2,ink);
+    d.drawImage(sprite.frame(side,pose),x-12,46);
+    notesInAir(r,x+(side==='left'?-15:10),55,n*.1);
+  }
+  return {room,skyline,sign,bus,bench,monitor,camera,books,cups,colors,moonwalk,lilac};
 })();

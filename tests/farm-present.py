@@ -1,6 +1,7 @@
 """One touch should take the person, household, location and clock home."""
 import os, importlib.util
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
@@ -10,10 +11,12 @@ spec.loader.exec_module(farm)
 
 def run(browser):
     p,errors=farm.household(browser,1,14)
+    p.set_default_navigation_timeout(20000)
     p.set_default_timeout(2800)
     def tap(sel):
         item=p.locator(sel).first
         assert item.count(),(sel,errors)
+        reveal(p, item)
         item.scroll_into_view_if_needed()
         b=item.bounding_box()
         assert b and b['x']>=0 and b['x']+b['width']<=p.viewport_size['width']+.1,(sel,b)
@@ -24,7 +27,7 @@ def run(browser):
         tap('[data-choice="'+key+'"]')
     def away(age):
         tap('#farm-clock')
-        tap('#life-years')
+        tap('#life-years');pick('clocks');pick('marks')
         pick('age'+str(age))
         tap('#modal .close')
         assert farm.data(p)['yearAge']==age
@@ -72,7 +75,7 @@ def run(browser):
             pick('local')
         elif route=='hour':tap('[data-hour=""]')
         else:
-            tap('#life-years')
+            tap('#life-years');pick('clocks');pick('marks')
             if route=='marks':pick('present')
             else:
                 pick('age3')

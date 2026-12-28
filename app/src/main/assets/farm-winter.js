@@ -43,7 +43,7 @@ window.FarmWinter=(()=>{
   const speaker={
     hayley:['A pear in sugar','Madeleine eats her lunch standing up, right over the wires. Can we make something that won’t leave crumbs?',
       'I put the switch back on the hook. When I turned around my shadow was eating a pear.'],
-    madeleine:['A watch with three hands','Kara puts her watch in her shoe to dance. I’m making one that keeps time in threes.',
+    madeleine:['A watch with three hands','Elsa puts her watch in her shoe to dance. I’m making one that keeps time in threes.',
       'I can hear it from the other side of the floor. The last three steps of every dance have got easier.'],
     kara:['The gull','Michael asked how to spell the sound of a bird landing on the ice. Do you think we could draw it for him?',
       'I tried writing it in the book. All the other words had to move over to make room for the wings.'],
@@ -193,7 +193,7 @@ window.FarmWinter=(()=>{
       t.christmas?'Mark holds the little ladder still. Susie threads a red loop through the glass. Inside the star is a tiny green train.':'A little train in the box of ornaments. A few grains of sugar fall out of the wheels.'),[
         chosen&&['Around the table',N.breakfast,'table'],
         old&&['A second star in the glass',()=>N.oldStar(old),'thread','Christmas '+old],
-        ['A year in the house','years','years'],['The doors in the lid',()=>calendar(),'dates','December '+year()],
+        ['The White Spot','years','years'],['The doors in the lid',()=>calendar(),'dates','December '+year()],
         midnight()?N.board('market'):['Turn the star over',()=>timetable(),'tram','Dec 24 · 11:59 PM'],
         box&&['Strings and tags',()=>tags(box),'tags'],
         ['Christmas in North Carolina','carolina','carolina','An imagined visit'],present(),back],chosen);

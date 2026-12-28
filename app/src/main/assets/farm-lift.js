@@ -456,7 +456,7 @@ window.FarmLift=(()=>{
   function orla(){
     page('Orla',card('friend',{i:-1}),[
       '“People ask all the time what they ought to have done before moving day. Generally speaking it’s buy a smaller piano.”',
-      'She tests the gate with one hand. “You can take the freight pass up and down the well as often as you like. Your end will be exactly where you left it.”'
+      'She tests the gate with one hand. A spare key swings on each wrist. “Somebody’s always late with the key. Take the freight pass up and down as often as you like. Your end will stay put.”'
     ],[
       [read().begun?'Take your end':'Meet Luna',resume,'move'],['Show me how',()=>F().manual(),'help'],
       ['Try the lift',()=>W().list(),'winch'],['Open a door',directory,'pass'],returnTo(),close

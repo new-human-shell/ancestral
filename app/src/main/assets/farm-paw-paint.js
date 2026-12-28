@@ -23,7 +23,7 @@ window.FarmPawPaint=(()=>{
     jing:[night,'#875dac','#efac80'],mira:['#523245',sea,'#db996d'],eli:[wood,teal,'#cf8a6e'],
     ruth:[silk,'#a34869','#e6ab87'],tracy:[oak,brick,'#edb789'],kira:[black,leaf,'#b97556'],
     eva:[wine,vermilion,'#df9367'],ramya:[black,'#8c4c82','#b46d4c'],jocelyn:[night,brick,'#bc754c'],
-    breezy:[wood,red,'#bc734f'],tadeg:[wine,oak,'#e6a77f'],vanessa:[black,rain,'#c47850'],
+    breezy:[gold,red,'#bc734f'],tadeg:[wine,oak,'#e6a77f'],vanessa:[black,rain,'#c47850'],
     kathy:[cocoa,red,'#eab188'],mei:[black,sea,'#eeae7e'],luna:[night,vermilion,'#efa675'],reader:[wine,teal,'#d79467']
   };
   function kit(base,n=0){

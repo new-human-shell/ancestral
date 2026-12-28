@@ -55,7 +55,7 @@ def run(browser):
     p.reload()
     p.clock.run_for(300)
     route('years')
-    press('age28','computer')
+    press('clocks','marks','age28','computer')
     click('.dx-relic:has-text("Two windows")')
     click('#modal button:has-text("Turn it over")')
     assert 'For Lulu <b>1</b>' in ready()
@@ -65,7 +65,7 @@ def run(browser):
     press('garden')
     assert farm.data(p)['area']=='garden'
     route('years')
-    press('age3','stay')
+    press('clocks','marks','age3','stay')
     route('mail')
     click('.dx-mail:has-text("projector has moved")')
     click('#modal button:has-text("Open the projector case")')

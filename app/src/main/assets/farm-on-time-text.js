@@ -1,11 +1,11 @@
 /* An abridged edition of the author's December 2016 correspondence.
-   Addresses, names, contact details and parts of the exchange are omitted.
+   Addresses, surnames, contact details and parts of the exchange are omitted.
    Original spelling, joke tenses and the recursive footnotes are intentional. */
 'use strict';
 window.FarmOnTimeText={
   "letters": [
     {
-      "from": "A reader",
+      "from": "Kara",
       "date": "Nov 26  ·  10:50 PM",
       "subject": "yet another fan email",
       "paragraphs": [
@@ -24,14 +24,14 @@ window.FarmOnTimeText={
       "subject": "On Time",
       "paragraphs": [
         "(Here we go…",
-        "Dear [Nickname],[1]",
+        "Dear Kara,[1]",
         "It's been N days since we started talking.[1]",
         "(Isn't that crazy?... Time flies... (Or something like that.))[1]",
         "N days ago today, after two weeks of seeing \"Respond to that beautiful email from the reader you lazy motherfucker!\" (that's me talking to me (in case that wasn't clear)) on my To-Do list, I decided to sit down with some coffee and a rice-bowl-type-thing from the little food place across the street from my apartment in Isla Vista CA and finally write you the response I'd been planning.",
         "(Well, not \"planning\" so much as \"worrying about.\" It's not often that one receives fan mail so perfect that one become's one's fan's fan and thus becomes definitionally incapable of responding to said fan mail except by writing a response that is itself also, like, fan mail... (Is this making sense? (If not --> [1])))",
         "(Where were we?...) Oh, right. We were back where we started:",
         "N days ago (i.e., December the something'th (I think it was the 10th but I'm not really sure (I'm awful with numbers, and especially time (And it might've been the 11th, depending on the time zone (Plus I'm suddenly feeling an odd deja vu thing. Like I'm repeating myself. Haven't we done this before? ...[1]))))) I'd been running over this not-yet-written response in my mind and trying to think of how to express inexpressible(-ish) things in an expressible (and hopefully understandable [1]) form but it just kept getting pushed until (tomorrow)^n for an increasingly unacceptable value of n until two weeks had passed and I'd taken so long that you (understandably) assumed I'd never respond.",
-        "(I'm expressing this terribly... Apologies, [Nickname]. Here, lemme change style. This shit's really starting to get out of hand.)",
+        "(I'm expressing this terribly... Apologies, Kara. Here, lemme change style. This shit's really starting to get out of hand.)",
         "Okay, starting over:",
         "I loved your first[1] email.",
         "More than I can express.",
@@ -61,7 +61,7 @@ window.FarmOnTimeText={
       ]
     },
     {
-      "from": "A reader",
+      "from": "Kara",
       "date": "Dec 12  ·  11:30 PM",
       "subject": "Re: On Time",
       "paragraphs": [

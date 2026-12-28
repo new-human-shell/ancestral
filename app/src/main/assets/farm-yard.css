@@ -1,0 +1,22 @@
+.yard-belt[hidden],.yard-meter[hidden]{display:none}
+.yard-belt{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:2px;
+  background:#8d4927;border:2px solid #4a2d25;box-shadow:inset 0 2px #f7b34e,0 3px #432e2299;padding:4px;
+  max-width:calc(100% - 8px);border-radius:4px
+}
+.yard-belt button{position:relative;width:clamp(38px,12vw,51px);min-width:0;aspect-ratio:1;display:grid;place-items:center;
+  padding:0;border:2px solid #ab6030;background:#ffcf77;box-shadow:inset 0 2px #ffef9e,inset 0 -3px #e29845;touch-action:manipulation}
+.yard-belt button[aria-pressed=true]{border-color:#fffa98;background:#a6d186;outline:2px solid #442527;transform:translateY(-4px);z-index:1;box-shadow:inset 0 -3px #659659}
+.yard-belt canvas{width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
+.yard-belt small{position:absolute;bottom:0;right:0;background:#285777;color:white;min-width:13px;font:bold 12px/1.16 monospace}
+.yard-meter{position:absolute;top:7px;right:7px;background:#2a4035ec;color:#ffef99;box-shadow:inset 0 0 0 1px #c9e498;border:2px solid #4b392a;padding:2px 7px 4px;font:400 18px/1 'Ancestral Pixel',serif;pointer-events:none}
+.yard-meter.tired{background:#813c23}
+.yard-open .farm-context{bottom:78px}
+.yard-counts{background:#e7ae63;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.yard-counts div{background:#ffe2a6;display:flex;justify-content:space-between;padding:8px;font:400 22px/1 'Ancestral Pixel',serif}
+#modal[data-kind=life-yard] .chosen{background:#357061;color:white}
+@media(orientation:landscape) and (max-height:540px){
+ .yard-belt{bottom:53px}
+ .yard-belt button{width:clamp(31px,5.8vw,45px)}
+ .yard-open .farm-context{bottom:116px}
+}

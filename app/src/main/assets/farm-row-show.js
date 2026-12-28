@@ -75,7 +75,7 @@ window.FarmRowShow=(()=>{
     panel('erin',[flag?'“A table! Dude, this is the first time anything in this room has had a place to go.”':
       '“Alas. The plug is in the other unit. I’ve got tea in the thermos, though.”',
       '“Hot pot tonight? They give you a whole extra bowl if they see you making up your mind.”'],[
-      ['Is Sakura going?',()=>supper(),'supper'],['The thing from the meeting',()=>stopwatch(),'measure'],done]);
+      ['Is Bagel going?',()=>supper(),'supper'],['The thing from the meeting',()=>stopwatch(),'measure'],done]);
   }
 
   // A cut of a movie. Put the ending anywhere, then let the interval
@@ -178,7 +178,7 @@ window.FarmRowShow=(()=>{
     const choose=j=>j===i?supper(i+1):supper(i,'“That’s '+signs[j][1]+'. I’d put it by the '+signs[j][2]+'. Look at this one again.”');
     const choices=[2,0,1].map(j=>[signs[j][0]+'   ·   '+signs[j][1],()=>choose(j),'tile'+j]);
     shot('The dinner hunt · '+(i+1),meaning+' by the water',[
-      !i?'Sakura has drawn the route to supper on three cards. You’re supposed to put each one back as you go.':'',
+      !i?'Bagel has drawn the route to supper on three cards. You’re supposed to put each one back as you go.':'',
       question,note
     ],[...choices,['Turn over the card',()=>supper(i,glyph+' · '+reading+' · '+meaning),'hint'],back],
       (a,n)=>bridge(a,n,i),135);
@@ -186,7 +186,7 @@ window.FarmRowShow=(()=>{
   function meal(){
     shot('On the opposite bank','The word for returning, under a narrow crescent.',[
       'On the other side of the last card there’s one more character. 帰.',
-      'Sakura comes out onto the step in her socks, a bag of takeout balanced on each wrist.',
+      'Bagel comes out onto the step in her socks, a bag of takeout balanced on each wrist.',
       '“That’s for going home. Anyway, I caught dinner. Do you want to walk a little further?”'
     ],[
       ['One more block',()=>walk(0),'walk'],['Sit on the step with her',()=>walk(1),'sit'],done
@@ -205,13 +205,52 @@ window.FarmRowShow=(()=>{
     scene('One word on the way home',[
       ...signs.map(([s,r,m])=>s+'    '+r+'    '+m),
       'Where someone would sign their name, she has drawn a jack-o’-lantern, a croissant and a very small pineapple.'
-    ],[['Try them on the way to dinner',()=>supper(),'supper'],['See the eight mornings','window-pages','window'],from('sakura'),back]);
+    ],[['Try them on the way to dinner',()=>supper(),'supper'],['See the eight mornings','window-pages','window'],
+      entry('sakura').hummed&&['Look for the moon on the way back',moon,'two-moons'],from('sakura'),back]);
+  }
+  function lilac(hello){
+    const person=FarmRow.person('sakura'),sprite=FarmSprites.create({...person.appearance,pockets:true},0,person.age);
+    const view=(words,choices)=>shot('Bagel','Bagel walks along the river, stopping to look up at the moon.',
+      words,choices,(a,n)=>FarmRowArt.lilac(a,n,sprite),100,'forest');
+    const song=()=>panel('sakura',[
+      '“Lilac. The Vampillia one with Jun Togawa.”',
+      'She takes one hand out of her pocket to write it on the back of your hand.',
+      'Lilac (Bombs Jun Togawa)'
+    ],[['Look where she’s looking',moon,'two-moons'],['Say hello',hello,'greet'],done]);
+    const listen=()=>{
+      if(!entry('sakura').hummed)remember('sakura',{hummed:true});
+      view(['There’s a loose board. It knocks once under your heel.',
+        'On the way back she takes two extra little steps so it comes in exactly on the beat.'],[
+        ['What’s that song?',song,'song'],['Look where she’s looking',moon,'two-moons'],done]);
+    };
+    view(['Both hands in her pockets. At the rail she looks up at the moon. She’s singing to herself.',
+      '♪ 気持ちのいいことしよう'],[
+      ['Fall into step',listen,'in-step'],['Say hello',hello,'greet'],['Let her finish',closeModal,'quiet']]);
+  }
+  // Leave the name off every sign, map and progress log. A familiar
+  // piece of paper looks different once you've been to supper with her.
+  function lowerRing(){
+    if(!entry('sakura').piece)return scene('The lower ring',[
+      'It’s a strip of paper torn from a takeout bag. Three little signs on one side.',
+      '川　　本　　月'
+    ],[['Follow the signs to supper',()=>supper(),'supper'],back]);
+    scene('The lower ring',[
+      'The same paper your supper came in. The ink has gone right through.',
+      'There’s writing on the inside of the fold.'
+    ],[['Hold it up to the moon',()=>{
+      scene('In the fold',[
+        'One name in pencil, for the person picking up the order.',
+        'Sakura.',
+        'Below that, in the same hand, “Extra chopsticks. He’s coming too.”'
+      ],[['Slip it back over the rail',closeModal,'quiet']]);
+    },'unfold'],back]);
   }
   function moon(){
     shot('Two moons','A night sky and its reflection on the water.',[
-      'On the way out Sakura put a little ring of paper on the rail. If you bend way down you can see the moon through it.',
+      'On the way out Bagel put a little ring of paper on the rail. If you bend way down you can see the moon through it.',
       'On the way back there’s another one, lower. This one is for the moon in the water.'
-    ],[['See the signs',wordbook,'signs'],['Follow the river',()=>supper(),'walk'],back],(a,n)=>bridge(a,n,2),140,'forest');
+    ],[entry('sakura').hummed&&['Lift the lower ring',lowerRing,'ring'],
+      ['See the signs',wordbook,'signs'],['Follow the river',()=>supper(),'walk'],back],(a,n)=>bridge(a,n,2),140,'forest');
   }
 
   // Leda's problem is a visit to an actual paper world. The projector
@@ -347,5 +386,5 @@ window.FarmRowShow=(()=>{
       model:predict,hand:()=>hand(),screen:()=>hand(1),case:predict,print:()=>hand()};
     scenes[key]();
   }
-  return {use,film,bridge,print,frame};
+  return {use,film,bridge,print,frame,lilac};
 })();

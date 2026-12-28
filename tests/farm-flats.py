@@ -2,6 +2,7 @@
 import os
 import runpy
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 farm=runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
@@ -22,6 +23,7 @@ def run(browser):
     def tap(selector):
         btn=p.locator('#modal '+selector)
         assert btn.count()==1,(selector,p.evaluate("modal.innerText"),errors)
+        reveal(p, btn)
         btn.evaluate("b=>b.scrollIntoView({block:'center',behavior:'instant'})")
         r=btn.bounding_box()
         p.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)

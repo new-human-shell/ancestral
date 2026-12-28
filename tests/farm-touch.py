@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 
+from ways import reveal
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -24,6 +25,7 @@ def try_the_story(browser, url):
     page.set_default_timeout(6500)
 
     def tap(selector):
+        reveal(page, page.locator(selector))
         page.locator(selector).tap()
         assert not errors, errors
 

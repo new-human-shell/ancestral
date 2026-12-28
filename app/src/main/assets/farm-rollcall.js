@@ -3,7 +3,7 @@
 'use strict';
 window.FarmRollCall=(()=>{
   const T=FarmRollTimes,A=FarmRollArt,L=FarmAlongLife;
-  const {show,canvas,fine,animate}=FarmPage;
+  const {show,canvas,fine,animate,group,arrange}=FarmPage;
   const entry=()=>T.own()&&['Who’s out?',()=>home(),'whos-out','Find a neighbor · see where friends cross paths'];
   const present=['Return to the present',FarmDay.present,'present'];
   const people=['Back to People','people','people'];
@@ -12,18 +12,45 @@ window.FarmRollCall=(()=>{
   const pin=k=>T.starred(k)?'★ ':'';
   const kit=c=>FarmPlacesArt.kit(c);
   const key=(name,v,title)=>'<button type="button" data-'+name+'="'+v+'">'+esc(title)+'</button>';
+  // A neighbor is filed by their regular workplace even on a day off.
+  // These same little walks serve the board and both invitation lists.
+  const blocks=[
+    [['Wash house to Unit 14',['wash','signal','lockup']],['Cinema and footbridge',['cinema','river']],['Long table and studio',['table','studio']]],
+    [['Glass Market',['counter','market']],['Bell Street Junction',['garage','tower']],['Winter garden and the Strand',['garden','hall','booth']],['Black Kite Quay',['book','steps']]],
+    [['Tower and office',['tower','office']],['Lecture hall and press',['hall','press']],['The journal club',['club']],['On the roof',['roof']]],
+    [['Out in the yard',['garden','letter','yard']],['From the press to the library',['edit','press','stacks']],['After hours',['wire','stage','dinner']]]
+  ];
+  function neighbors(keys,make){
+    if(keys.length<=4)return keys.map(make);
+    const bases=[FarmRow.base,FarmLoop.base,FarmNoon.base,k=>FarmBinderyCast.people[k].home];
+    const districts=[];
+    T.groups.forEach((title,i)=>{
+      const all=keys.filter(k=>T.F.group(k)===i);
+      if(!all.length)return;
+      if(all.length<=4){districts.push(group(title,all.map(make)));return;}
+      const more=new Set(all);
+      const streets=blocks[i].map(([label,rooms])=>{
+        const here=[...more].filter(k=>rooms.includes(bases[i](k)));
+        for(const k of here)more.delete(k);
+        return group(label,here.map(make),here.map(T.name).join(' · '));
+      });
+      districts.push(group(title,[...streets,...Array.from(more,make)]));
+    });
+    return districts.length===1?districts[0].ways:districts;
+  }
   function home(q=front()){
     if(!T.own())return;
     if(q.live)q.n=T.now();
     const root=show('Who’s out?', '<div class="roll-board">'+canvas(216,98,'Shop fronts · choose a neighborhood below')+
-      '<div class="roll-nav">'+key('day',-1,'−1 day')+key('day',0,'Now')+key('day',1,'+1 day')+'</div>'+
       '<b class="roll-face"></b><input type="range" min="0" max="1439" step="1" aria-label="Time to look up">'+
       fine('Slide to look ahead. Time stays put until you choose a trip.')+
-      '<div class="roll-areas">'+T.groups.map((s,i)=>key('area',i,s)).join('')+'</div>'+
+      '<div class="roll-nav">'+key('day',-1,'−1 day')+key('day',0,'Now')+key('day',1,'+1 day')+
+      T.groups.map((s,i)=>key('area',i,s)).join('')+
+      ['All 40','Out','★ Saved','Recent'].map((s,i)=>key('rolltab',i,s)).join('')+'</div>'+
       '<input type="search" aria-label="Look up a neighbor" placeholder="Find a name or place" autocomplete="off">'+
-      '<div class="roll-nav">'+['All 40','Out','★ Saved','Recent'].map((s,i)=>key('rolltab',i,s)).join('')+'</div>'+
       '<div class="roll-cards"></div></div>',[
-        ['Jing Lin · 静林','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark'],FarmAlong.entry(),people,present
+        group('Jing Lin and Mark',[['Jing Lin · 静林','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark']]),
+        FarmAlong.entry(),group('Leave the board',[people,present])
       ],'rollcall');
     const one=s=>root.querySelector(s),list=one('.roll-cards'),range=one('[type=range]'),search=one('[type=search]');
     let crowd=[],frame=0;
@@ -46,12 +73,15 @@ window.FarmRollCall=(()=>{
         '<canvas height="34" width="30" aria-hidden="true"></canvas><span><b>'+esc(pin(k)+name[k])+
         '</b><small>'+(room?'● ':'')+esc(label)+'</small></span></button>').join('')||
         fine(q.tab===2?'Save a star on a neighbor’s page.':q.tab===3?'Neighbors you visit will appear here.':'No matches at this hour.');
+      const cards=new Map();
       for(let b of list.querySelectorAll('button')){
         const k=b.dataset.friend,c=b.querySelector('canvas');
+        cards.set(k,b);
         if(!stamps[k]){FarmAlongArt.portrait(c,k);stamps[k]=c;}
         else c.getContext('2d').drawImage(stamps[k],0,0);
         b.onclick=()=>person(k,q);
       }
+      if(cards.size>4)arrange(list,neighbors([...cards.keys()],k=>cards.get(k)));
       draw();
     }
     function district(i){q.group=i===q.group?-1:i;update();}
@@ -62,6 +92,8 @@ window.FarmRollCall=(()=>{
     for(const b of root.querySelectorAll('[data-rolltab]'))b.onclick=()=>{
       q.tab=+b.dataset.rolltab;if(!q.tab){q.group=-1;q.search='';}update();
     };
+    const nav=one('.roll-nav'),filter=(title,key)=>group(title,[...nav.querySelectorAll('[data-'+key+']')]);
+    arrange(nav,[filter('Day','day'),filter('Area','area'),filter('Show','rolltab')]);
     range.oninput=()=>{q.n=T.noon(q.n)+Number(range.value);q.live=q.n===T.now();update();};
     search.oninput=()=>{q.search=search.value;if(q.search){q.group=-1;q.tab=0;}update();};
     update();
@@ -87,31 +119,46 @@ window.FarmRollCall=(()=>{
     plate(k,null,n,[
       p.room&&[q.live?'Meet '+name+' now':'Visit at '+T.clock(n),()=>T.visit(k,q.live?null:n),'meet',p.label+' · '+when],
       !p.room&&[p.label+' · See the front door',()=>FarmFlatDoor.door(k),'door',T.F.courts[p.group][0]+' · No time change'],
-      !p.room&&next&&['Next time out · '+next.label,()=>T.visit(k,next.at),'next',T.display(next.at)],
-      [(T.starred(k)?'★ Saved · Remove star':'☆ Save '+name),()=>{T.star(k);person(k,q);},'star'],
-      FarmAlong.offer(k),['Where friends cross paths',()=>friendsPage(k,q),'friends',friends.map(T.name).join(', ')],
-      ['The day’s timetable',()=>schedule(k,q),'times',T.date(n)],back(q),
-      p.room&&['Their front door',()=>FarmFlatDoor.door(k),'door'],FarmDayOff.invite(k),FarmWires.offer(k),FarmLot.offer(k),FarmSkyTown.offer(k),
-      ['Around '+T.groups[p.group],()=>T.H.schedule(k),'district'],people,present
+      group('Times and places',[
+        !p.room&&next&&['Next time out · '+next.label,()=>T.visit(k,next.at),'next',T.display(next.at)],
+        p.room&&['Their front door',()=>FarmFlatDoor.door(k),'door'],
+        ['The day’s timetable',()=>schedule(k,q),'times',T.date(n)],
+        ['Around '+T.groups[p.group],()=>T.H.schedule(k),'district']
+      ],next?next.label+' · '+T.display(next.at):T.date(n)),
+      group('Make plans',[
+        ['Where friends cross paths',()=>friendsPage(k,q),'friends',friends.map(T.name).join(', ')],
+        group('A day together',[FarmAlong.offer(k),FarmDayOff.invite(k)]),
+        group('Out after dark',[FarmWires.offer(k),FarmLot.offer(k),FarmSkyTown.offer(k)])
+      ],friends.map(T.name).join(' · ')),
+      group('At the board',[
+        [(T.starred(k)?'★ Saved · Remove star':'☆ Save '+name),()=>{T.star(k);person(k,q);},'star'],back(q),people,present
+      ],T.starred(k)?'★ Saved':'☆ Save '+name)
     ]);
   }
   function schedule(k,q){
-    const n=q.n;
+    const n=q.n,times=[[],[],[]];
+    T.shifts(k,n).forEach((v,i)=>{
+      const start=v.start-T.noon(n);
+      times[start<720?0:start<1020?1:2].push([v.label,v.room?()=>T.visit(k,v.start+1):()=>FarmFlatDoor.door(k),'shift-'+i,
+        T.clock(v.start)+' – '+T.clock(v.end)+(v.room?' · Go at '+T.clock(v.start+1):' · Front door only')]);
+    });
     plate(k,null,n,[
-      ...T.shifts(k,n).map((v,i)=>[v.label,v.room?()=>T.visit(k,v.start+1):()=>FarmFlatDoor.door(k),'shift-'+i,
-        T.clock(v.start)+' – '+T.clock(v.end)+(v.room?' · Go at '+T.clock(v.start+1):' · Front door only')]),
-      ['Previous day',()=>schedule(k,{...q,live:n-1440===T.now(),n:n-1440}),'previous'],
-      ['Next day',()=>schedule(k,{...q,live:n+1440===T.now(),n:n+1440}),'tomorrow'],
-      [T.name(k),()=>person(k,q),'person'],back(q),present
+      group('Stops today',times.map((rows,i)=>group(['Morning','Afternoon','Evening'][i],rows)),T.date(n)),
+      group('Change the day',[
+        ['Previous day',()=>schedule(k,{...q,live:n-1440===T.now(),n:n-1440}),'previous'],
+        ['Next day',()=>schedule(k,{...q,live:n+1440===T.now(),n:n+1440}),'tomorrow']
+      ]),
+      group('Leave the timetable',[[T.name(k),()=>person(k,q),'person'],back(q),present])
     ]);
   }
   function friendsPage(k,q){
     const list=[...new Set([...T.together(k,q.n),...L.known(k),...T.F.keys])].filter(j=>j!==k);
-    plate(k,null,q.n,[[T.name(k),()=>person(k,q),'person'],back(q),
-      ...list.map(j=>{
+    plate(k,null,q.n,[
+      group('Choose a friend',neighbors(list,j=>{
         const p=T.windowFor(k,q.n,j);
         return [T.name(j),()=>pair(k,j,q),'pair-'+j,p?p.label+' · '+T.display(p.at):'Invite both for a walk'];
-      }),present]);
+      })),
+      group('Leave the board',[[T.name(k),()=>person(k,q),'person'],back(q),present])]);
   }
   function pair(k,j,q){
     const n=q.n,next=T.windowFor(k,n,j),together=T.together(k,n).includes(j);
@@ -119,11 +166,13 @@ window.FarmRollCall=(()=>{
       next&&[together?'Meet them '+(q.live?'now':'at '+T.clock(n)):'Next meeting · '+next.label,
         ()=>{T.remember(j);T.visit(k,together?(q.live?null:n):next.at);},'both',next.label+' · '+T.display(together?n:next.at)],
       ['Ask both for a walk',()=>FarmAlongTalk.invite([k,j]),'walk',next?'All three of us':'Their routes don’t cross this week. You can still walk together.'],
-      ...T.shares(k,j,n).map((p,i)=>[p.label,()=>{T.remember(j);T.visit(k,p.start+1);},'overlap-'+i,caption(p)+' · Go at '+T.clock(p.start+1)]),
-      ...[k,j].map(v=>[T.name(v),()=>person(v,q),'look-'+v,T.state(v,n).label]),
-      ['Another friend',()=>friendsPage(k,q),'friends'],back(q),present
+      group('Other times together',T.shares(k,j,n).map((p,i)=>[p.label,()=>{T.remember(j);T.visit(k,p.start+1);},'overlap-'+i,caption(p)+' · Go at '+T.clock(p.start+1)])),
+      group('Look someone up',[
+        ...[k,j].map(v=>[T.name(v),()=>person(v,q),'look-'+v,T.state(v,n).label]),
+        ['Another friend',()=>friendsPage(k,q),'friends'],group('Leave the board',[back(q),present])
+      ])
     ]);
   }
   FarmLife.register({'whos-out':()=>home()});
-  return {entry,home,person};
+  return {entry,home,person,neighbors};
 })();

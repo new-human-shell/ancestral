@@ -3,6 +3,7 @@ import importlib.util
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import reveal
 
 spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
 farm = importlib.util.module_from_spec(spec)
@@ -39,7 +40,9 @@ def run(browser):
         page(keys)
 
     def tap(key):
-        p.locator(f'[data-bk="{key}"]').tap()
+        button = p.locator(f'[data-bk="{key}"]')
+        reveal(p, button)
+        button.tap()
         page(key)
 
     def snapshot(label):

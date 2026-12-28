@@ -19,11 +19,7 @@ with sync_playwright() as pw:
     def people(day=None):
         if p.evaluate('modal.open'): click('#modal .close')
         if day:
-            click('#farm-clock')
-            if not p.locator('#farm-preview-date').is_visible():
-                p.locator('details:has(#farm-preview-date) summary').evaluate('s=>s.click()')
-            p.fill('#farm-preview-date',day)
-            click('#farm-apply-date')
+            farm.preview_date(p,day)
         click('#farm-clock')
         click('#life-phone')
         click('button[data-app=people]')

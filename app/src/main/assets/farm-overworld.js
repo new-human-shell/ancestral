@@ -68,6 +68,7 @@ window.FarmOverworld=(()=>{
       make('neighbor-gage','Gage','house','Gage’s place'),
       make('neighbor-music','Mark','music','Mark’s music room','guitars piano records'),
       make('neighbor-campbell','Campbell','attic','Campbell’s place'),
+      make('neighbor-nash','Nash & Taylor','house','Nash and Taylor’s place','Baby Hayes mobile quilt'),
       make('neighbor-yard','Susie','garden','Susie’s garden','plants projector movie'),
       get('sideStreet',{}).shows?.length&&make('neighbor-screening','Screening','cinema','An open-air cinema','movie pictures'),
       dir('loose-prints','Two prints','photo','Grandma’s garden prints','photos negatives'),
@@ -135,6 +136,7 @@ window.FarmOverworld=(()=>{
       dir('coast-drive','The drive','car','Four Hours to Breakfast','Mei San Diego road trip')
     ]);
     area('roads','sea','Santa Barbara','school','Santa Barbara','coast',[
+      make('cep-court','CEP','books','Center for Evolutionary Psychology','UCSB lab Daniel John Leda Wednesday meetings Debbie Mei Rachel Joel Danielle Sangin Max Bagel'),
       make('santabarbara','Campus','school','Santa Barbara · by the sea','university'),
       make('campus-courtyard','Courtyard','arcade','The courtyard','graduate school'),
       make('campus-office','Office','flat','Office hours','professor'),
@@ -142,7 +144,7 @@ window.FarmOverworld=(()=>{
       make('campus-dig','The dig','dig','Under the classroom','excavation'),
       make('campus-meeting','Research','radio','A research meeting','physics blackboard'),
       make('campus-tide','Low tide','boat','The long walk at low tide','ocean beach'),
-      make('isla-vista','Isla Vista','palm','On Time · Isla Vista','letter')
+      make('isla-vista','Isla Vista','palm','On Time · Isla Vista · 2016','letter Kara')
     ],'university campus');
     area('roads','north','Edmonton','peak','Edmonton · winter term','snow',[
       make('edmonton','Fountain','tower','Edmonton · the fountain','campus Canada'),
@@ -182,8 +184,8 @@ window.FarmOverworld=(()=>{
       })
     ],'coast highway road trip');
     area('years','photos','Elsewhen','station','Elsewhen','dusk',[
-      make('elsewhen','Elsewhen','station','Elsewhen','old station'),
-      make('garden','Garden','garden','An imagined garden'),
+      make('elsewhen','Elsewhen','station','Elsewhen',age===28?'old station Clark':'old station'),
+      make('garden','Garden','garden','John’s memorial garden','grave flowers tombstone'),
       make('neighbor-first','First print','photo','The garden · first print','Grandma younger Susie'),
       make('neighbor-second','Next print','photo','The garden · second print','Grandma old photograph'),
       dir('loose-prints','Envelope','books','The blue envelope','photographs tape'),
@@ -229,8 +231,8 @@ window.FarmOverworld=(()=>{
         ['attic','shop','cafe','grill','school','diner','library','radio','garden'][i],
         'Two Mornings · '+['Our kitchen','Main Street','Panera','H-E-B','Preschool','IHOP','The reading room','Sound studio','The pear garden'][i])):[])
     ]);
-    area('years','door','Luna','kite','Marks on the door','field',[
-      home&&dir('years','The door','house','Marks on the door','age time future Luna'),
+    area('years','door','Void Diner','kite','The White Spot · time travel','field',[
+      !FarmLife.visiting&&dir('years','The diner','house','The White Spot · time travel','age time future Luna Void marks on the door'),
       home&&dir('capsule','Letters','books','Letters in the house','time capsule'),
       make('carolina','Carolina','cottage','North Carolina · a possible Christmas','Luna'),
       dir('seasons','Calendar','garden','A year in the house','holidays birthdays')

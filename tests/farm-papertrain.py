@@ -52,7 +52,7 @@ def first_train(browser):
     assert not h.value("papertrain")["ran"].get("cross")
     h.pick("edit","delay","delay","go")
     p.clock.run_for(4800)
-    h.pick("arrive","parcel0","years","age28")
+    h.pick("arrive","parcel0","years","years","age28","travel")
     assert day.data(p)["yearAge"] == 28
     assert "timetable" in p.locator("#modal").inner_text()
     h.pick("present")
@@ -96,7 +96,7 @@ def last_train(browser):
     tap(h,"B6","B4","E4","E1")
     h.pick("go","arrive")
     p.locator(".pt-input").fill("The long way <round>")
-    h.pick("title","parcel1","years","age15")
+    h.pick("title","parcel1","years","years","age15","travel")
     assert "If lost" in p.locator("#modal").inner_text()
     h.pick("run")
     assert "The long way <round>" == p.locator("#modal-title").inner_text()

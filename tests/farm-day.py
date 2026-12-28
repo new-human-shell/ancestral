@@ -44,6 +44,12 @@ def preview(page,n):
     page.evaluate("""n=>{document.querySelector('#farm-clock').click();
     document.querySelector('[data-hour="'+n+'"]').click()}""",str(n))
     page.clock.run_for(120)
+def preview_date(page,value):
+    page.evaluate("FarmLife.open('void-calendar')")
+    page.fill('#farm-preview-date',value)
+    page.locator('#farm-apply-date').tap()
+    page.clock.run_for(150)
+
 def click(page,selector):
     page.evaluate('s=>document.querySelector(s).click()',selector)
     page.clock.run_for(100)

@@ -1,6 +1,7 @@
 """A private paper walk in public rooms. This uses only fictional sentences,
 a local profile and the offline walking engine."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -32,6 +33,7 @@ def run(browser):
     def tap(target):
         el=p.locator(target)
         assert el.count()==1,(target,body())
+        reveal(p, el)
         el.evaluate('n=>n.scrollIntoView({block:"center",behavior:"instant"})')
         r=el.bounding_box()
         p.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)

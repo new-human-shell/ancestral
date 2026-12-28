@@ -80,6 +80,7 @@ def run():
         context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         page=context.new_page()
         page.set_default_timeout(8000)
+        page.set_default_navigation_timeout(45000)
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.goto(url)

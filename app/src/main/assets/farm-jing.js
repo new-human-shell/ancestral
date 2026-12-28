@@ -467,7 +467,7 @@ window.FarmJing=(()=>{
     card('The blue folder',['A photo of Jing and a young man trying to get a library card out of a storm drain with two chopsticks.',
       '“His name is Eli. We’d better find him another card.”'],[
       FarmLife.household&&['Visit their wedding · two years later',()=>{
-        set('age',5);FarmGame.recast();open(club);wedding();
+        FarmVoid.ticket(5,()=>{open(club);wedding();});
       },'future','A visit in time. ↶ Present returns home.'],
       ['Close the folder',()=>closeModal(),'leave']]);
   }

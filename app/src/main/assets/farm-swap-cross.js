@@ -216,7 +216,7 @@ window.FarmSwapCross=H=>{
       fine('One possible Saturday · Luna at '+year)+text(s.years[ways][which])+
       (q().stamp===s.item?fine('This is the shape on the back of the ticket.'):'')+
       (which===4?text(s.dispatch[2]):''),[
-      ...ages.filter(n=>n!==year).map(n=>['At '+n,()=>{open('era',n);if(age()===n)memory(k);},'age'+n]),
+      ['Take this to the diner',()=>FarmVoid.choose('Which year shall I stamp?',ages.filter(n=>n!==year),()=>memory(k)),'years'],
       midway()===3&&['At the back of the drawer',drawer,'drawer'],
       ['Open the mail',()=>letters(k),'post'],route(side(k),'Go back to '+s.region,'follow'),
       ['Things worth mending',menu,'roads']
@@ -241,7 +241,7 @@ window.FarmSwapCross=H=>{
       older?'I put a fresh envelope at the front. It takes me a moment to notice that somebody has already put one there.':
         'Nobody can quite remember a day when everybody in the pictures was at the same table. There they are anyway.'
     ],[
-      !older&&['Look inside at 28',()=>{open('era',28);if(age()===28)drawer();},'age28'],
+      !older&&['Show the waitress the ticket',()=>FarmVoid.ticket(28,drawer),'age28'],
       ['Look closely at the stitches',()=>memory('wash'),'sock'],
       ['Look at the mark under the rim',()=>memory('lunch'),'cup'],
       ['Turn a little wheel',()=>memory('night'),'truck'],['The three envelopes',menu,'roads']

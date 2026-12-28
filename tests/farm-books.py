@@ -3,6 +3,7 @@ import importlib.util
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import reveal
 
 spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
 farm = importlib.util.module_from_spec(spec)
@@ -16,6 +17,7 @@ def run(browser):
         for key in keys:
             button = p.locator(f'[data-bk="{key}"]')
             assert button.count() == 1, (key, p.locator('#modal').inner_text(), errors)
+            reveal(p, button)
             button.tap(timeout=2500)
             p.clock.run_for(25)
             assert not errors, (key, errors)

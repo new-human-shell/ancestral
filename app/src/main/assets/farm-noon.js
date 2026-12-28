@@ -34,12 +34,12 @@ window.FarmNoon=(()=>{
     tadeg:   ['Tadeg',   'tower', 7,5, '#442d29','#f5ba8e','#c4633e','-ttaallott--','---talltr---','Five to twelve'],
     joel:    ['Joel',    'office',2,2, '#84422e','#edb47b','#50688b','-aoooooocoo-','--loool-oo--','His own invitation'],
     jami:    ['Jami',    'office',1,13,'#30263b','#9e5e40','#b64a52','-oohollto---','--hool-aa---','The doors lock early'],
-    danielle:['Danielle','hall',  9,6, '#583b38','#d79166','#287b6e','-ahhhhlhhoa-','-----lhaah--','All the way in the back'],
+    danielle:['Danielle','hall',  9,9, '#694033','#d79166','#287b6e','-ahhhhlhhoa-','-----lhaah--','All the way in the back'],
     vanessa: ['Vanessa', 'hall',  8,9, '#55293a','#e3a476','#4f649d','--hhalhphl--','---hallh----','Twenty-five seats'],
     tamsin:  ['Tamsin',  'press', 6,10,'#af733f','#fac694','#6e6b9e','--ppalppc---','--apppcl----','The missing word'],
     chris:   ['Chris',   'press', 4,17,'#322535','#be7654','#368395','---palhpprp-','--lpaapr----','Both answers'],
     jaimie:  ['Jaimie',  'club',  4,8, '#583230','#eab680','#8d5442','--coallccpc-','----clcccor-','Reviewer two'],
-    daniel:  ['Daniel',  'club',  3,4, '#553a39','#ffd09a','#b04d43','r--callrrccc','r---clacccc-','The person you mean'],
+    daniel:  ['Daniel',  'club',  3,0, '#553a39','#ffd09a','#b04d43','r--callrrccc','r---clacccc-','The person you mean'],
     janelle: ['Janelle', 'club',  5,15,'#47283b','#fcbe88','#39837c','-rcclllclcr-','--rccllaar--','Happy almost'],
     andy:    ['Andy',    'roof',  8,3, '#87542d','#ffcf99','#674875','---raltrrrrt','----rllrrart','A challenge in writing'],
     amelie:  ['Amelie',  'roof', 10,19,'#36262e','#ad714f','#b64d51','c--rrlrcccrr','r----lrrccrr','One side of the sky']
@@ -65,7 +65,8 @@ window.FarmNoon=(()=>{
     const sex=['joel','daniel','andy','tadeg','chris'].includes(k)?'Male':'Female';
     const age=27+keys.indexOf(k)%7+(opts?.atAge??FarmYears.age())-3;
     const appearance={...AvatarMaker.preset(preset,sex,3),skin,shirtColor,hair,hairColor:age>=55?'#756972':hairColor,hat:0,
-      facial:k==='daniel'?3:k==='joel'?1:0,glasses:['jami','tadeg','amelie','chris'].includes(k)?1:0,visualAge:age,detail:0};
+      facial:k==='daniel'||k==='joel'?1:0,glasses:['jami','tadeg','amelie','chris'].includes(k)?1:0,visualAge:age,detail:0};
+    if(k==='danielle')appearance.stature='tall';
     return {id:'noon:'+k,noon:k,name:title,sex,age,appearance};
   }
   const locals=(area,t)=>here(area.slice(5),t).map(actor);
@@ -164,7 +165,8 @@ window.FarmNoon=(()=>{
     const following=v.done&&v.day<day()&&v.last!==day();
     keep(k,{met:n+1,last:day()});
     const pair=section(base(k)).pair?.(k,here(id));
-    panel(name(k),[[k,following?next:lines[n%lines.length]]],[
+    const line=following?next:lines[n%lines.length];
+    panel(name(k),[[k,typeof line==='function'?line():line]],[
       pair&&[pair[0],pair[1],'pair'],[title,question,'talk'],[other,ask,'more'],
       ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
       window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),

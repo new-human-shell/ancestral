@@ -2,7 +2,7 @@
 
 An offline-first family homestead for Android, iPhone, iPad and Linux. Keep notes about the people you care about, plan projects together and message them from inside Ancestral.
 
-[Open on iPhone or iPad](https://ld0.org/yhwh/ios/) · [Download for Linux](https://thedynamiclinker.com/yhwh/linux/ancestral/) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
+[Play on iPhone, iPad or a Linux browser](https://ld0.org/yhwh/ios/ancestral/) · [Download for Linux](https://thedynamiclinker.com/yhwh/linux/ancestral/) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
 
 The Electron window and standalone C terminal client run the same native interface and use the same local family. All clients can open the same phone-number inbox.
 
@@ -14,34 +14,56 @@ Ancestral opens on your farm. Walk to a door and use the action button to enter.
 
 Approach a resident to talk. Saved farm greetings play locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
 
+### One small thing to do
+
+In the front yard, tap a tool and then tap what you want to work on. The player walks over. You can also walk up and press **A**. On a keyboard, **1–7** select the tools from left to right. Tap a tool again for empty hands.
+
+- Use the axe on a tree, the pickaxe on a rock or the sickle on tall grass. The backpack counts what you keep. Use four wood and two stone to make the bench beside the house. Try sitting there with somebody.
+- Plant seeds in the six beds. Water once, wait for a sprout, then harvest with the sickle after about a minute or the next farm day. The pond and well refill your can. A sunflower you grow can go in the memorial garden.
+- At the pond, cast your line. Pull when the float goes under. Take a breather from the backpack whenever you get tired.
+
+Nothing in the yard earns cash or blocks a story. The laptop at a restaurant still has a career feed. The new nameboards outside the houses tell you where to find people.
+
+### Carry the game to another screen
+
+Open **Backpack → Save / load game** or **clock → Farm, phone & saves → Save / load game**. Choose **Save to a file**. On a second device open the same menu, choose **Load from a file**, pick `ancestral-game.json` and confirm. On iPhone, use Files. On Linux, open the [browser game](https://ld0.org/yhwh/ios/ancestral/). The native phone builds and the browser share this format. The older Linux family directory is separate.
+
+The file holds one current journey, including your location, game calendar, yard, inventory, letters, drawings and progress in other places. It contains personal writing and is readable as text. Keep it private. The family directory, real inbox, device settings and extra local save slots stay on the device. Settings → About still has the separate family backup. Transfers are manual and limited to 2 MB. **On this device → Undo last load** is available in the same session after importing.
+
 ### An evening and twenty-five years
 
-On a blank install, tap **the clock → Play as Jason → Step inside**. **Back to my own farm** on the clock switches back. If you have a Jason profile and an empty household, tap **the clock → Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
+On a blank install, tap **the clock → Play as Jason → Step inside**. **Farm, phone & saves → Households → Back to my own farm** on the clock switches back. If you have a Jason profile and an empty household, look in **the clock → Farm, phone & saves → Households** for **Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
 
-1. In the house, tap the clock and choose **Music**. Turn it on to hear the 20 original pieces. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
+1. In the house, tap the clock and choose **Farm, phone & saves → In my pocket → Music**. Turn it on to hear the score. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
 2. Around five, look for Lulu playing with one of her moms. At six, try the sofa or the dinner table. **The Carrot Quilt** works with two people passing one phone back and forth or with any of three family opponents. The **Spend time** button lets you visit an hour when nobody is asleep.
-3. Press **Y → With Lulu** and make a drawing together. Pin it to the refrigerator. Leave a letter behind it. If you prefer, start with **Y → Keepsakes → Letters for later** and pick a hiding place.
-4. Use **Y → Pictures** to take a photo. The camera uses only the pixels in the game. A print remembers the tile where you stood. Come back another year and slide a finger across it to compare the room then and now.
-5. Tap **the clock → Visit another year**. At eight Luna can make a language out of pictures and at fifteen she can build a theater for it. On weekday afternoons she works by the window at Panera. At twenty-eight you walk as Luna. Come home, look behind the refrigerator magnet, go upstairs and open a book. Try the laptop, the police car and the toy phone.
+3. Press **Y → People → At home → With Lulu** and make a drawing together. Pin it to the refrigerator. Leave a letter behind it. If you prefer, start with **Y → My things → Photos & notes → Keepsakes → The family drawer → The envelopes → Letters for later** and pick a hiding place.
+4. Use **Y → My things → Photos & notes → Pictures** to take a photo. The camera uses only the pixels in the game. A print remembers the tile where you stood. Come back another year and slide a finger across it to compare the room then and now.
+5. Tap **the clock → Walk to… → The White Spot → The three clocks → Family years**. At eight Luna can make a language out of pictures and at fifteen she can build a theater for it. On weekday afternoons she works by the window at Panera. At twenty-eight you walk as Luna. Come home, look behind the refrigerator magnet, go upstairs and open a book. Try the laptop, the police car and the toy phone.
 6. Walk east to Elsewhen station, or open the old photograph in **Walks**. In Santa Barbara Luna can meet her father before he became her father. In California she can see a reconstruction of an early home. Return to three whenever you like.
 
 The clock and the years are independent. Previewing an hour or a date changes the farm schedule. It leaves your device clock and reminders alone. The things you make and the parts of stories you finish persist through previews. Later years are possibilities. There is no automatic aging and you can revisit an earlier year. Use **Local time** in the clock to end an ordinary time preview.
 
+### The Wednesday meeting
+
+From **the clock → Walk to… → The White Spot**, take **The three clocks → Past → Santa Barbara · the CEP**. Try **2014 – 2016 → 2016**. The tickets drop you in the court on a Wednesday just after noon. Tap the door, then the table. There is a different group of people in 2011. Try the same walk from **Map → Roads → Santa Barbara → CEP** in the present. For a particular date, use the middle clock in the diner. The sign outside the lab is a way back to the diner.
+
+The room, its calendar and the dialogue are scenes from a story. The memorial date follows [UC Santa Barbara](https://chancellor.ucsb.edu/memos/2023-12-05-sad-news-professor-john-tooby). You can leave a flower without growing anything. The cutting bed has fresh ones.
+
 ### Back to the present
 
-Tap **↶ Present** beside the clock. You return home in your original role, with the local date and time and Luna at three. The same action is at the top of the clock while you’re away. Everything you left for another year stays there. To visit again use **the clock → Visit another year**.
+Tap **↶ Present** beside the clock. You return home in your original role, with the local date and time and Luna at three. The same action is at the top of the clock while you’re away. Everything you left for another year stays there. To visit again use **the clock → Walk to… → The White Spot → The three clocks → Family years**.
 
 ### On Time
 
-Find the star in the in-game laptop’s **Gmail** or choose **Y → Keepsakes → On Time**. On Luna’s phone at twenty-eight, look for the letter on her home screen or on the old computer.
+Find the star in the in-game laptop’s **Gmail** or choose **Y → My things → Photos & notes → Keepsakes → The family drawer → The envelopes → On Time**. On Luna’s phone at twenty-eight, look for the letter on her home screen or on the old computer.
 
 Start with the reader’s letter. Follow the footnotes in the reply. If the weather looks strange in the left margin, step through the window. Look for a receipt under the bowl.
 
-The five letters are abridged excerpts from a real exchange in 2016. The reader’s name and identifying details are omitted. The room and its conversations are imagined. Notes you write there stay in your own story.
+The five letters are abridged excerpts from a real exchange in 2016. The reader appears by first name. The room and its conversations are imagined. Notes you write there stay in your own story.
 
 ### Places I remember
 
-Tap **the clock → Places I remember → Keep a place**. Describe an afternoon, a recurring Sunday breakfast, or a room that no longer exists. **Sketch here** works offline. On a connected phone you can also ask the agent for a draft. That button sends what’s in the description. Review the light, object, visitor, words and hour before stepping through the picture.
+Tap **the clock → Farm, phone & saves → By the front door → Places I remember → Keep a place**. Describe an afternoon, a recurring Sunday breakfast, or a room that no longer exists. **Sketch here** works offline. On a connected phone you can also ask the agent for a draft. That button sends what’s in the description. Review the light, object, visitor, words and hour before stepping through the picture.
 
 - Sit with someone, turn an object over and write on the underside of the table. Try coming back on seven different days.
 - Make another year of the same place. Talk to someone who appears in both years to cross between them.
@@ -49,7 +71,7 @@ Tap **the clock → Places I remember → Keep a place**. Describe an afternoon,
 
 ### More places to try
 
-- **Y → Books** opens seven playable projects. Try the missing stair in *Burn Math Class*, Zero and One in *Sudocode*, the two flood accounts in *We – The Nameless*, *Radicalize*, the history of writing, New Human School and the weaving room.
+- **Y → My things → At my desk → Books** opens seven playable projects. Try the missing stair in *Burn Math Class*, Zero and One in *Sudocode*, the two flood accounts in *We – The Nameless*, *Radicalize*, the history of writing, New Human School and the weaving room.
 - **Y → People** follows five pairs of correspondents. Some notes take a long time to get back to you. Plug in at a corner table to find more mail, a terminal, an editor, old projects and the company. The people at Panera, IHOP and preschool notice what you do elsewhere.
 - Ask Mei and Ramya to see their in-game phones. Check the table after they leave or visit **Keepsakes → While I was out**. Some experiments and projects advance through ordinary days. Try **In our own words** to give a character a line in your own save.
 - Take the road past IHOP to Grandma’s. Sit down with her when there’s a problem in the neighborhood. Someone besides Grandma may have a solution. Bring an old photograph, look for the dogs at Briarwood, or stay for a game at Mark and Susie’s house.
@@ -74,13 +96,13 @@ At home, look at the fridge door, ask about the homemade film, or revisit someth
 ### A few half-hidden stories
 
 - **Y → People → Leda & John** opens a projector case from Santa Barbara. You can make a film and pass the phone to someone else. Leave a reel there and look for it on the old computer at twenty-eight. The same case is on campus, near a path down to an imagined memorial garden. Take a flower or just sit awhile.
-- Look out the **kitchen window**. Mei and Ramya have a project that takes four afternoons. They’ll do it even if you never see them work. Find it again in **Y → Keepsakes → While I was out**.
+- Look out the **kitchen window**. Mei and Ramya have a project that takes four afternoons. They’ll do it even if you never see them work. Find it again in **Y → My things → Keepsakes → Keepsakes → While I was out**.
 
 ### After hours
 
-- Walk along the neighborhood path to the **New Human School**, or open **Y → Books → New Human School → Walk around the school**. The four doors lead to the pendulums, the computers, the workshop and the lending library. Leave a question on a desk for a child to find. Look twelve years later.
+- Walk along the neighborhood path to the **New Human School**, or open **Y → My things → At my desk → Books → New Human School → Walk around the school**. The four doors lead to the pendulums, the computers, the workshop and the lending library. Leave a question on a desk for a child to find. Look twelve years later.
 - At **Bits**, change an instruction on a child’s machine. The places you stamp turn into a game. Try taking the battery out. At **Loom**, fix the music box, punch a paper roll and let the school use it for the bell. The hall music picks up your rhythm.
-- At **Y → Books**, unfold **Axiom S**. A stranger wants to visit you in the Void. Finding an address involves a ferry, a bell, two accounts of a well, an east window and a sign. A note in the house can outlast its author.
+- At **Y → My things → At my desk → Books**, unfold **Axiom S**. A stranger wants to visit you in the Void. Finding an address involves a ferry, a bell, two accounts of a well, an east window and a sign. A note in the house can outlast its author.
 - On the café laptop, look for **Back by Morning** in the contract offers. Jason and Ramya get six weeks and two little vans. If something arrives at the school, open the parcel in the room it belongs to.
 - At home, look for **The third window** in the library. Put the room back together inside a cardboard box. You can come back to the traced shadows as Luna.
 
@@ -88,7 +110,7 @@ At home, look at the fridge door, ask about the homemade film, or revisit someth
 
 From inside the house, tap the clock and scroll to **Walk to**. Choose **Homestead lane**. Each time you arrive, open the clock again. Pick **Town**, then **Panera Bread**, then **Plug in & work**. Press **A** once you sit down.
 
-1. Open **Friends → Sakura → Earlier messages**. Scroll up to **On the way home**. Try the three word cards.
+1. Open **Friends → Bagel · 月 → Earlier messages**. Scroll up to **On the way home**. Try the three word cards.
 2. Go back twice. Open **Debbie → Earlier messages → The last bus for small things**. Look at the signs beside the road. Ring the bell when you think somebody wants to get off.
 3. You can name the last stop. Scroll to the back cover before you leave.
 
@@ -98,7 +120,7 @@ You can also find both attachments at IHOP. The two cafés share your laptop. Th
 
 The story uses original art, invented conversations, reconstructed places and fictionalized correspondence inspired by family stories and the author’s work. The five letters in *On Time* are an exception. A few other lines and characters draw on supplied examples. The illustrated mail and borrowed phones have no connection to anyone’s real account. The app’s existing contact and messaging features are separate.
 
-**Y → Keepsakes → Keep a copy of this world** opens three local shelves and an undo slot. They save the new story progress for this profile, separately from your real family backup, older laptop social apps and farm clock. Clearing app data can erase all the shelves.
+**Y → My things → Photos & notes → Keepsakes → The family drawer → Keep a copy of this world** opens three local shelves and an undo slot. They save the new story progress for this profile, separately from your real family backup, older laptop social apps and farm clock. Clearing app data can erase all the shelves.
 
 Choose **Save or open a keepsake file** to move selected pieces between devices.
 
@@ -233,6 +255,28 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * Local app-private storage; JSON backup and restore of profiles, private notes, ideas, tasks, repository references, harvest settings, and message drafts. Existing v1 backups load with additive defaults. SMS history is not copied from the system store into Ancestral backups.
 * All pixel graphics, including portraits and launcher art, were drawn for this app.
 
+## Editing a scene
+
+The phone builds and browser use the same files under [app/src/main/assets](app/src/main/assets). Start with one scene. To change the conversation at the lab, open [farm-cep-talk.js](app/src/main/assets/farm-cep-talk.js), find the first name in `voices`, and change a line or reply. Who is there and when lives in [farm-cep.js](app/src/main/assets/farm-cep.js). Seats, doors and the table live in [farm-cep-map.js](app/src/main/assets/farm-cep-map.js). Change clothes in [farm-cep-people.js](app/src/main/assets/farm-cep-people.js).
+
+For a new decision, offer two or three things the person in the scene might actually do. Put a new activity on its object in the room. When closely related options belong together, keep their original callbacks and keys inside a named group. For example, in a script that runs after `farm-life.js`:
+
+```js
+FarmLife.register({
+  'desk-drawer': () => FarmPage.scene('The drawer', 'A folded page and a pencil.', [
+    FarmPage.group('Unfold the page', [
+      ['Read the letter', 'on-time', 'letter'],
+      ['Look at the drawings', 'gallery', 'drawings']
+    ]),
+    ['Leave it here', () => closeModal(), 'leave']
+  ])
+});
+```
+
+Open the scene from an object with `FarmLife.open('desk-drawer')`. Use `FarmLife.merge({myScene: value})` for a new persistent story detail. Never change existing save keys to change a display name. The shared menu code keeps long lists short, including dynamically generated options. Run `CHROMIUM=/path/to/chrome python tests/farm-ways.py` to check the branches.
+
+For a local preview, build into a new empty folder with `python3 ios-web/build.py /tmp/ancestral-preview`. Run `python3 -m http.server 8080 --bind 127.0.0.1 --directory /tmp/ancestral-preview` and visit `http://127.0.0.1:8080/`. The bundled Jersey 10 font ships with its [OFL license](app/src/main/assets/fonts/OFL.txt).
+
 ## Build
 
 Android SDK platform 35 and build-tools 35.0.0, Java compiler/runtime, zip, and keytool are needed. No Gradle or external app dependency is required.
@@ -283,7 +327,7 @@ Walk east from the farm or choose Town from the clock. Main Street has Panera Br
 
 The door beside Ramya leads to the bathroom and walk-in closet. Check the baby monitor by Mei or tap either adult to talk quietly. Choosing Get the girls to sleep turns out the lights until morning. Reopening the game at night keeps Jason in bed until you get him up. Downstairs, look for the half bath and the garage. Bin day is Thursday.
 
-The farm clock also supports date previews, so you can try a Wednesday evening, the 22nd, or a weekend breakfast without waiting. Preview time never grants after-hours guest access. During the cartoon countdown, Mei approaches Luna, gives three/two/one more episode reminders, and says the Chinese pinky promise. Luna’s police SUV and trampoline, the IHOP booth antics, and Mei’s eye mask and adult bedtime/wake interactions are local animated scenes. Television programs are original silent pixel animations, not footage or soundtracks from real shows.
+The middle clock in the White Spot supports date previews, so you can try a Wednesday evening, the 22nd, or a weekend breakfast without waiting. Preview time never grants after-hours guest access. During the cartoon countdown, Mei approaches Luna, gives three/two/one more episode reminders, and says the Chinese pinky promise. Luna’s police SUV and trampoline, the IHOP booth antics, and Mei’s eye mask and adult bedtime/wake interactions are local animated scenes. Television programs are original silent pixel animations, not footage or soundtracks from real shows.
 
 To invite another household adult with a permanent house key, set up your own Ancestral inbox, add the adult’s phone-number profile, and select the house-key option in the invitation. A digest goes through the existing addressed inbox, and the random private code goes via the SMS composer. On the other phone, set up its inbox, choose Visit → House key, and enter the sender’s number and SMS code. Other visitors can enter the fictional household between 6:45 AM and 8:30 PM local time. The keys grant entry to the local fictional simulation; they do not expose another device’s family backup, messages, or live save data. Device-to-device SMS delivery still needs a real-phone check.
 

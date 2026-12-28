@@ -3,7 +3,7 @@
    A draft is data, never commands, HTML, a contact or a real appointment. */
 'use strict';
 window.FarmAtlas=(()=>{
-  const {get,set,show,scene,text,fine,open,canvas,animate,today}=FarmPage;
+  const {get,set,show,scene,text,fine,open,canvas,animate,today,group}=FarmPage;
   const settings={kitchen:'Kitchen',garden:'Backyard',coast:'Seashore',city:'City street',winter:'Snow',study:'Study',cafe:'Corner booth'};
   const props={letter:'Letter',mug:'Cup',book:'Book',flower:'Flowers',lamp:'Lamp',toy:'Toy',music:'Record player',bag:'Suitcase',photo:'Photograph',clock:'Clock'};
   const lights={now:'Same as here',morning:'Daybreak',day:'Afternoon',evening:'Sunset',night:'After dark'};
@@ -102,6 +102,17 @@ window.FarmAtlas=(()=>{
       if(frame)d.drawImage(frame,72,16,33,44);
     }
   }
+  // Index the player's own tickets by scenery, keeping their original
+  // order and captions. A new kind of scene still has a place outside.
+  function places(list,make){
+    if(list.length<=3)return list.map(make);
+    const shelves=[[],[],[]];
+    for(const q of list){
+      const slot=['kitchen','study','cafe'].includes(q.where)?0:q.where==='coast'?1:2;
+      shelves[slot].push(make(q));
+    }
+    return shelves.map((rows,i)=>group(['Indoors','By the sea','Out in the open'][i],rows,rows.length+' places'));
+  }
   function home(stored=false){
     if(FarmLife.visiting)return scene('At home','Your own places are on your own farm.');
     const list=stored?records().filter(q=>q.stored):live();
@@ -112,11 +123,13 @@ window.FarmAtlas=(()=>{
       (!list.length&&!stored?canvas(162,66,'A lamp in a house beyond the end of the line'):'')+text(intro)+
       (now.length&&!stored?'<div class="atlas-current">'+text('Happening now · '+now.map(q=>q.title).join(' · '))+'</div>':''),
       [!stored&&['Keep a place',()=>write(),'new-place','Start with a sentence. You can do this offline.'],
-       !stored&&window.FarmFootsteps&&['A walk for you','footsteps','walk','Fold a little map for someone. It stays in this profile.'],
-      ...list.map(q=>[q.title,()=>page(q.id),'place-'+q.id,label(q)]),
-      !stored&&records().some(v=>v.stored)&&['Look in the drawer',()=>home(true),'drawer'],
-      !stored&&FarmLife.household&&list.length&&['Make a copy for someone','letterbox','envelope','Only the places you select. Original descriptions, private notes and visits stay here.'],
-      !stored&&['Elsewhen station','elsewhen','train'],stored&&['Back to the map',()=>home(),'back']]);
+       group(stored?'Look through the drawer':'Choose a ticket',places(list,q=>[q.title,()=>page(q.id),'place-'+q.id,label(q)])),
+       !stored&&group('At the writing desk',[
+         window.FarmFootsteps&&['A walk for you','footsteps','walk','Fold a little map for someone. It stays in this profile.'],
+         records().some(v=>v.stored)&&['Look in the drawer',()=>home(true),'drawer'],
+         FarmLife.household&&list.length&&['Make a copy for someone','letterbox','envelope','Only the places you select. Original descriptions, private notes and visits stay here.']
+       ],records().some(v=>v.stored)?'Walks and the drawer':'Walks and copies'),
+       !stored&&['Elsewhen station','elsewhen','train'],stored&&['Back to the map',()=>home(),'back']]);
     if(!list.length&&!stored)paint(root,{where:'kitchen',light:'evening',prop:'lamp'});
   }
   function write(source=''){
@@ -192,15 +205,17 @@ window.FarmAtlas=(()=>{
       (q.source?'<details><summary>Original words</summary><div class="atlas-copy">'+esc(q.source)+'</div></details>':''),[
         q.stored?['Put it back on the map',()=>{if(change(id,{stored:false}))page(id);},'restore']:
           ['Go there',()=>visit(id),'go'],
-        !q.stored&&['Change this place',()=>edit(q,q),'edit'],
+        !q.stored&&group('Work on this place',[
+          ['Change this place',()=>edit(q,q),'edit'],
+          ['Make another year of it',()=>edit({...q,year:'',source:q.source}),'another','You can walk between the two.'],
+          ['Put it in the drawer',()=>{
+            if(change(id,{stored:true,revision:(q.revision||0)+1})){
+              if(FarmGame.inspect().area===code(id))FarmGame.visitPlace('elsewhen');
+              home();
+            }
+          },'store','It will stay in this save until you bring it back.']
+        ],'Edit, add a year or put it away'),
         !q.stored&&window.FarmFootsteps?.link(q.id),
-        !q.stored&&['Make another year of it',()=>edit({...q,year:'',source:q.source}),'another','You can walk between the two.'],
-        !q.stored&&['Put it in the drawer',()=>{
-          if(change(id,{stored:true,revision:(q.revision||0)+1})){
-            if(FarmGame.inspect().area===code(id))FarmGame.visitPlace('elsewhen');
-            home();
-          }
-        },'store','It will stay in this save until you bring it back.'],
         ['All places',()=>home(),'list']
       ]);
     paint(root,q);
@@ -257,7 +272,7 @@ window.FarmAtlas=(()=>{
       (q.line?'<div class="atlas-copy">'+esc(q.line)+'</div>':text(q.detail||q.source||q.title)),[
        q.ritual&&[matches(q)?'It’s time':schedule(q),()=>ritual(q),'ritual'],
        [isPet?'Sit on the floor together':'Sit together',()=>quiet(q),'sit'],
-       ...links.map(v=>[v.year||v.title,()=>visit(v.id),'year-'+v.id,v.title]),
+       group('Another time together',links.map(v=>[v.year||v.title,()=>visit(v.id),'year-'+v.id,v.title])),
        ['The words I remember',()=>page(q.id),'ticket']
       ]);
     const sprite=isPet?null:FarmSprites.create(p.appearance,0,p.age,false);
@@ -293,7 +308,7 @@ window.FarmAtlas=(()=>{
     if(target.id==='crossing'){
       const list=live().filter(v=>v.id!==q.id);
       return scene('The road beyond this one',list.length?'The same road keeps turning up in other places.':'A path ends at the edge of the picture.',[
-        ...list.map(v=>[v.title,()=>visit(v.id),'link-'+v.id,label(v)]),
+        ...places(list,v=>[v.title,()=>visit(v.id),'link-'+v.id,label(v)]),
         ['Continue the road',()=>write(),'new']
       ]);
     }

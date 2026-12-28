@@ -1,6 +1,7 @@
 """Gage and Campbell have separate schedules and can visit without a player
 summoning them. Follow a bell between three invitees, then take the night ride."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -27,6 +28,7 @@ def run(browser):
     def hit(sel):
         button=p.locator(sel)
         assert button.count()==1,(sel,body())
+        reveal(p, button)
         button.evaluate('n=>n.scrollIntoView({block:"center",behavior:"instant"})')
         box=button.bounding_box()
         p.touchscreen.tap(box['x']+box['width']/2,box['y']+box['height']/2)

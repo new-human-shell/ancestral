@@ -132,7 +132,7 @@ window.FarmSwapFair=H=>{
     ],
     sign:[
       'They read the sign in the direction of the train. Then someone turns it around. The little red truck rolls backward to see it.',
-      'On the other side of the bridge Tamsin is playing the chime on the rail with the butt of her pencil. Sakura fits a word into the gap.'
+      'On the other side of the bridge Tamsin is playing the chime on the rail with the butt of her pencil. Bagel fits a word into the gap.'
     ]
   };
   function plan(reset=false){
@@ -176,7 +176,7 @@ window.FarmSwapFair=H=>{
     AGAIN:'“What if you use all the tickets?” Lulu takes the big stamp and makes one more.'
   };
   function sign(path){
-    panel('Going to __',['Sakura left you room for one word. When you turn it around, it will say “Coming from __”.'],[
+    panel('Going to __',['Bagel left you room for one word. When you turn it around, it will say “Coming from __”.'],[
       ...Object.keys(messages).map(k=>[k,()=>{
         const patch={end:{sign:k,path:path.slice(),first:q().first.yard,at:age()},done:{...q().done,yard:true}};
         if(!q().original)patch.original=patch.end;
@@ -201,9 +201,7 @@ window.FarmSwapFair=H=>{
       text(age()===28?'Somebody has kept my ticket in the drawer with the tea towels.':messages[v.sign])+text(late[age()])+
       (v.sign!==old.sign?fine('Under the new word is the first one · '+old.sign):''),[
         age()===28&&['Turn over the ticket',reverse,'reverse'],
-        ...[3,5,8,15,28].filter(n=>n!==age()).map(n=>['Read it at '+n,()=>{
-          open('era',n);if(age()===n)memory();
-        },'age'+n]),
+        ['Take the ticket to the diner',()=>FarmVoid.choose('When do you want to read it?',[3,5,8,15,28].filter(n=>n!==age()),memory),'years'],
         count()===9&&['Nine return stamps',lightbox,'stamps'],
         ['Find the nine stamps',mail,'mail',count()+' of 9'],route('yard','Go to the garden')
       ]);

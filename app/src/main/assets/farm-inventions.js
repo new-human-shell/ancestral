@@ -3,7 +3,7 @@
 'use strict';
 (()=>{
   const {get,set,text,show,canvas,animate,fine,event}=FarmPage;
-  const years=['Another year','years','years'];
+  const years=['Back to the diner','years','years'];
   function open(){
     const age=get('age',3);
     if(!FarmLife.household||![8,15,28].includes(age))return FarmLife.open('years');

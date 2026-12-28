@@ -5,7 +5,7 @@ window.FarmBowlStories=(()=>{
   const size=x=>Object.keys(x||{}).length;
   const count=x=>Array.isArray(x)?x.length:0;
   const card=(what,hint,action,route,finished=false)=>({what,hint,action,route,finished:!!finished});
-  const year=(c,n)=>c&&({...c,hint:'This part happens with Luna at '+n+'. '+c.hint,action:'Find that year',route:'years'});
+  const year=(c,n)=>c&&({...c,hint:'This part happens with Luna at '+n+'. '+c.hint,action:'Find the diner',route:'years'});
   const stand=(area,key)=>()=>{FarmGame.visitPlace(area);FarmGame.walkTo({kind:'look',id:key});};
   function install(register){
     // The first box to open is always a real destination. Hand off all

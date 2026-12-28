@@ -86,7 +86,7 @@ window.FarmWireThreads=(()=>{
       angles:['The kitchen light','A bowl on the steps','An almost perfect eclipse'],
       answers:[
         [[3,'I can see myself in my own kitchen. That’s extremely peculiar.'],[0,'Have you ever seen your house from a boat?'],[3,'no'],[0,'Tomorrow.']],
-        [[1,'You got Sakura’s thumb over one edge. Look how big it is compared with the moon.'],[0,'I have very strong thumbs.']],
+        [[1,'You got Bagel’s thumb over one edge. Look how big it is compared with the moon.'],[0,'I have very strong thumbs.']],
         [[2,'There were three just then.'],[1,'Oh. I thought that was a reflection.'],[3,'It’s the little light on your phone.']]
       ],
       muchLater:[[3,'Went down there last night. The railing’s higher.'],[0,'You have to go down one more step.'],[3,'oh wow'],[3,'there it is']],

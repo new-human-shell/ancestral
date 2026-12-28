@@ -17,6 +17,8 @@
 .along-page .life-pixel{max-width:460px}
 .along-page .life-pixel[height="146"]{cursor:pointer}
 .along-choices{display:flex;gap:4px;flex-wrap:wrap;margin:9px 0}
+#modal .along-choices>.way-choice{flex:1;width:auto;font-size:15px}
+.along-choices>.way-trail{flex-basis:100%}
 .along-choices button,.along-people button{min-height:43px;background:#ffeac0;border:2px solid #985934;border-radius:5px;
   font:700 14px/1.24 Georgia,serif;color:#402535;overflow-wrap:anywhere;padding:7px;box-shadow:inset 0 2px #fffae5;min-width:0}
 .along-choices button{flex:1 1 auto;padding:5px 7px;min-height:37px}

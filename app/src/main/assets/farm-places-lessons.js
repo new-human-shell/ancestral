@@ -344,7 +344,7 @@ window.FarmLessons=(()=>{
     const follow=()=>{
       milestone('before-daddy','I met Daddy when he was still just Jason. I remembered how he explained things.');
       page('Jason','“Luna. Like the moon. Would you draw it for me?” He holds out a marker.\n\nI know this hand from the other side. I used to have to stand on a chair to reach that board.',
-        [['Draw a circle together',()=>circle()],['Look at another year',()=>FarmLife.open('years')]]);
+        [['Draw a circle together',()=>circle()],['Walk to the diner',()=>FarmLife.open('years')]]);
     };
     page('Jason · Santa Barbara','I know the voice before I see him. He has no idea who I am yet.\n\n“Are you here for the class?”',
       [['Tell him my name',follow],['Let him teach',lecture],['Look at the machine',copier]]);
@@ -413,7 +413,7 @@ window.FarmLessons=(()=>{
       ui().milestone('my-christmas','I came to the house in North Carolina on a Christmas of my own choosing.');
       return ui().page('Christmas in North Carolina','They’ve saved me a chair. I can sit a while, or keep my plans and come back before the last light goes out.',
         [['Stay for a biscuit',()=>ui().page('Home','For years I thought the small plate with the chip in it was the only one in the house. It was the one they always gave me.')],
-          ['Step outside',()=>FarmGame.visitPlace('elsewhen')],['Visit another year',()=>FarmLife.open('years')]]);
+          ['Step outside',()=>FarmGame.visitPlace('elsewhen')],['Walk to the diner',()=>FarmLife.open('years')]]);
     }
     const {page,get,day,milestone,put}=ui();
     const plans=[
@@ -490,6 +490,7 @@ window.FarmLessons=(()=>{
     a.box(86,3,23,11,ink);a.r(94,3,7,2,paper);
   }
   const stems={poppy:'California poppy',daisy:'White daisy',lupine:'Lupine',rosemary:'Rosemary'};
+  const flowerNames={...stems,sunflower:'Sunflower from home'};
   const pressings=()=>ui().get('gardenVisits',[]);
   const seminar=()=>FarmLife.open('seminar');
   function garden(t,id){
@@ -498,7 +499,7 @@ window.FarmLessons=(()=>{
     const isToday=v=>v&&v.age===age&&v.day===today;
     const cut=get('cutStem'),carrying=isToday(cut)?cut.kind:null;
     const here=pressings(),last=here.at(-1);
-    const years=['Visit another year',()=>FarmLife.open('years')];
+    const years=['Walk to the diner',()=>FarmLife.open('years')];
     const bench=['Sit on the bench',()=>sit(false)];
     const returnVisit=adultLuna()&&here.some(v=>v.age<28);
     const label=v=>{
@@ -518,28 +519,36 @@ window.FarmLessons=(()=>{
       Object.keys(stems).forEach((kind,i)=>art.bloom(a,kind,18+36*i,42,3));
     }
     function grave(kind){
-      const text=kind?stems[kind]+'. I turn the stem so the flower faces the water.':
+      const text=kind?flowerNames[kind]+'. I turn the stem so the flower faces the water.':
         returnVisit?'I know this spot down to the chip in the stone. There are flowers in the book from when I was little.':
         last?'A stem from my last visit still rests against the stone.':
         'I imagine a garden above the sea, close enough to walk here after class. Just the one name on the stone.';
       const options=[];
       if(kind)options.push(['Leave it for John',()=>{
         const found=here.findIndex(v=>isToday(v)&&v.kind===kind);
-        if(found<0)put('gardenVisits',[...here,{age,day:today,kind}]);
-        put('cutStem',null);
+        const changes={elsewhere:{...FarmLife.get('elsewhere',{}),cutStem:null}};
+        if(found<0)changes.elsewhere.gardenVisits=[...here,{age,day:today,kind}];
+        if(kind==='sunflower'&&found<0){
+          const yard=FarmLife.get('yard',{});
+          if(!(yard.stuff?.sunflower>0))return grave(null);
+          changes.yard={...yard,stuff:{...yard.stuff,sunflower:yard.stuff.sunflower-1}};
+        }
+        if(!FarmLife.merge(changes))return;
         const index=found<0?here.length:found;
         page('For John',found<0?'I lay it against the stone. A second stem, pressed flat, goes into the book under the eaves.':'The first stem holds the second one in place.',
           [['Open the book here',()=>book(index)],bench]);
       }]);
       options.push([kind?'Another flower':'Choose a flower',()=>pick(true)]);
       if(!kind&&last)options.push(['See the pressed flowers',()=>book()]);
+      if(!kind&&FarmLife.get('yard',{}).stuff?.sunflower>0&&!here.some(v=>isToday(v)&&v.kind==='sunflower'))
+        options.push(['Bring a sunflower from home',()=>grave('sunflower')]);
       if(!kind)options.push(bench);
-      const root=page('John’s grave',text,options,canvas('John’s stone in the garden',144,60));
+      const root=page('John’s grave','November 10, 2023\n\n'+text,options,canvas('John’s stone in the garden',144,60));
       const a=view(root);
       a.r(0,0,144,60,'#416757');
       for(const x of [6,16,25,118,130,141])art.bloom(a,x%2?'rosemary':'lupine',x,59,3);
       a.e(72,27,39,23,'#ede6cf');a.r(33,27,79,29,'#ede6cf');
-      a.text(72,22,'JOHN',ink,2);a.box(28,49,89,10,'#aaa69b',ink,paper);
+      a.text(72,18,'JOHN',ink,2);a.text(72,34,'NOV 10 2023',ink);a.box(28,49,89,10,'#aaa69b',ink,paper);
       if(kind||last)art.bloom(a,kind||last.kind,99,57,2);
     }
     function book(i=pressings().length-1){
@@ -557,7 +566,7 @@ window.FarmLessons=(()=>{
       if(i>0)options.push(['Previous flower',()=>book(i-1)]);
       if(i<entries.length-1)options.push(['Next flower',()=>book(i+1)]);
       if(FarmLife.household)options.push(years);
-      const root=page('Pressed flowers',label(v)+'\n'+stems[v.kind]+note+reply,options,canvas('A sprig of '+stems[v.kind]+' held with two paper bands',144,53));
+      const root=page('Pressed flowers',label(v)+'\n'+flowerNames[v.kind]+note+reply,options,canvas('A sprig of '+flowerNames[v.kind]+' held with two paper bands',144,53));
       const a=view(root);
       a.r(0,0,144,53,'#edce95');a.r(4,0,136,53,'#e6dab3');
       for(const x of [13,89])for(let j=0;j<6;j++)a.r(x,12+j*6,24+(j*11)%16,1,'#c7b183');
@@ -566,7 +575,7 @@ window.FarmLessons=(()=>{
     }
     function write(i,key){
       const {panel,action}=ui(),entries=pressings(),v=entries[i];
-      const root=panel(stems[v.kind],'<p>'+esc(label(v))+'</p>'+
+      const root=panel(flowerNames[v.kind],'<p>'+esc(label(v))+'</p>'+
         (key==='later'&&v.line?'<p class="away-pencil">'+esc(v.line)+'</p>':'')+
         '<label>'+(key==='later'?'From here, at twenty-eight':'What I noticed here')+
         '<textarea maxlength="400" rows="3"></textarea></label>'+
@@ -638,7 +647,7 @@ window.FarmLessons=(()=>{
         break;
       }
       case 'first-calendar':page('Before Ramya and Luna','This is how I piece the place together. The books might have been on the other wall. I’m sure about the two circles on the calendar. One day to drive up. One day to drive back.',
-        [['Take the drive',drive],['Another year',()=>FarmLife.open('years')]]);break;
+        [['Take the drive',drive],['Walk to the diner',()=>FarmLife.open('years')]]);break;
       case 'first-sofa':page('A seat for two','We sit side by side on the end with the good spring. She asks me to play the tune I was humming when I came in.',
         [['Hum it together',()=>{play(scores[3][1]);page('Long way home','She gets the last three notes right before I do.');}],['Read together',()=>books()]]);break;
       case 'first-books':books();break;
@@ -650,7 +659,7 @@ window.FarmLessons=(()=>{
       case 'blocks':blocks();break;
       case 'fruit':page('One orange','I turn it in my hands. In this house I still have to cut each segment into little pieces.',[['Find the photograph',()=>FarmAlbum.photo(8,t)]]);break;
       case 'key':page('The hook by the door','On the day we left, my hand went there three times before we got into the car. I can still find that hook in the dark.');break;
-      case 'height':page('Pencil marks','One low mark with L beside it. The little handprint underneath goes halfway up the ruler.',[['Visit another year',()=>FarmLife.open('years')]]);break;
+      case 'height':page('Pencil marks','One low mark with L beside it. The little handprint underneath goes halfway up the ruler.',[['Walk to the diner',()=>FarmLife.open('years')]]);break;
       case 'gift':tree(t);break;
       case 'future-letter':page('An envelope for later','The flap is still open. There’s room for a few words.',[['Letters across time',()=>FarmLife.open('capsule')]]);break;
       case 'window':page('North Carolina','It’s snowing in the porch light. I can make out every shoe that’s come up the steps. Someone has brushed the snow off the smallest pair.');break;

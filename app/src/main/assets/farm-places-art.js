@@ -436,6 +436,7 @@ window.FarmPlacesArt=(()=>{
     sign(147,147,'SEMINAR',teal);
     r(382,110,14,40,grass);r(382,122,14,17,'#f6cf91');
     for(const x of [383,389,395]){bloom(a,'daisy',x,119);bloom(a,'poppy',x,151);}
+    r(0,119,21,21,'#f6cf91');sign(24,119,'CEP',teal);f([[8,120],[2,125],[8,130]],ink);
     sign(359,121,'GARDEN',teal);r(378,126,11,3,ink);f([[386,122],[393,127],[386,133]],ink);
     return (d,p,c)=>{
       const x=Math.round((c*4)%w);p.rect(x,21,12,2,ink);
@@ -453,7 +454,10 @@ window.FarmPlacesArt=(()=>{
     const dot=(i,j,w,h,c)=>r(x+i*s,y+j*s,w*s,h*s,c);
     dot(0,-8,1,9,'#355e48');
     dot(-2,-4,2,2,'#628646');dot(1,-3,2,2,'#4b7452');
-    if(kind==='lupine'){
+    if(kind==='sunflower'){
+      dot(-2,-12,5,7,'#e6922a');dot(-3,-11,7,5,'#ffd454');dot(-1,-10,3,3,'#7a412b');
+      dot(0,-10,1,1,'#d18a37');dot(-2,-12,4,1,'#ffe592');
+    }else if(kind==='lupine'){
       for(let i=0;i<4;i++){
         const j=i%2?0:-2;
         dot(j,-5-i*2,3,2,'#645097');dot(j,-6-i*2,2,1,'#cfb2ed');
@@ -557,7 +561,7 @@ window.FarmPlacesArt=(()=>{
       e(177+dx,87+dy,21,14,col);r(156+dx,87+dy,43,25,col);
     }
     text(174,91,'JOHN','#4a5360');
-    line(166,101,182,101,'#ada58f');
+    text(174,100,'11-10-2023','#4a5360');
     box(149,109,54,9,'#898d87',navy,'#ede3bf');r(152,112,46,1,'#c6c5af');
     for(const [x,y] of [[54,198],[105,209],[302,172],[38,119],[319,213]]){
       e(x,y,14,4,'#4a7752');

@@ -73,24 +73,24 @@
   };
   solo.sakura={
     day:[
-      ['inspect','card','Sakura reads the sign sideways.','“Oh! It’s dinner either way.”'],
-      ['choose','plum','Sakura chooses the bigger plum.','The other stays in her pocket.','plum'],
+      ['inspect','card','Bagel reads the sign sideways.','“Oh! It’s dinner either way.”'],
+      ['choose','plum','Bagel chooses the bigger plum.','The other stays in her pocket.','plum'],
       ['drift','petal','A petal falls into her sleeve.','She keeps very still.']
     ],
-    morning:['shine','shoes','Sakura has polished her shoes.','“It’s a very long walk to lunch.”'],
-    night:['shake','bag','Sakura tests a paper bag.','The last cookie has broken in two.','half'],
-    wet:['float','boat','Sakura tries out a paper boat.','The first puddle is too shallow.'],
+    morning:['shine','shoes','Bagel has polished her shoes.','“It’s a very long walk to lunch.”'],
+    night:['shake','bag','Bagel tests a paper bag.','The last cookie has broken in two.','half'],
+    wet:['float','boat','Bagel tries out a paper boat.','The first puddle is too shallow.'],
     fog:['watch','feather','“I think the river’s still there.”','A feather arrives as proof.'],
-    touch:['fold','paper','Sakura folds a tiny river.','She gives it a bend.','ribbon'],
+    touch:['fold','paper','Bagel folds a tiny river.','She gives it a bend.','ribbon'],
     memory:[
-      ['float','feather','Sakura lets a feather choose.','Her feet are ready to follow.'],
-      ['measure','cake','Sakura measures the last slice.','“Enough for the end seat.”','spoon']
+      ['float','feather','Bagel lets a feather choose.','Her feet are ready to follow.'],
+      ['measure','cake','Bagel measures the last slice.','“Enough for the end seat.”','spoon']
     ],
     again:[
-      ['hang','pattern','Sakura unrolls a strip of paper.','A whole street of wallpaper.','clip'],
-      ['watch','paper','Sakura holds up a spotless map.','“That’s right where we are.”'],
-      ['open','cookie','Sakura snaps a biscuit in two.','“Ready?”','half'],
-      ['sip','tea','Sakura dips the last crumb.','“Don’t breathe.”','chip']
+      ['hang','pattern','Bagel unrolls a strip of paper.','A whole street of wallpaper.','clip'],
+      ['watch','paper','Bagel holds up a spotless map.','“That’s right where we are.”'],
+      ['open','cookie','Bagel snaps a biscuit in two.','“Ready?”','half'],
+      ['sip','tea','Bagel dips the last crumb.','“Don’t breathe.”','chip']
     ]
   };
   solo.avery={
@@ -189,8 +189,8 @@
     ['signal','ruler','Erin holds up a ruler.','Isha shoots the empty space.','camera'],
     ['roll','coin','Erin rolls Isha a lucky coin.','“Measure the wobble!”','watch']);
   duo('erin','sakura',
-    ['pass','feather','Sakura gets the lightest parcel.','“Can you weigh one more?”'],
-    ['measure','cake','Erin divides a cake exactly.','Sakura takes the icing.','ruler']);
+    ['pass','feather','Bagel gets the lightest parcel.','“Can you weigh one more?”'],
+    ['measure','cake','Erin divides a cake exactly.','Bagel takes the icing.','ruler']);
   duo('erin','avery',
     ['trade','ticket','Erin wants the exact runtime.','Avery sends back a watch.','watch'],
     ['roll','apple','A little rolling audition.','Avery asks for more feeling.']);
@@ -198,11 +198,11 @@
     ['measure','ruler','“How long is the question?”','Leda starts at the other end.','pen'],
     ['pourtwo','tea','Erin pours one for each of them.','The quiet lasts half a cup.','mug']);
   duo('sakura','leda',
-    ['trade','leaf','Sakura needs a second opinion.','“Yes. That is a small salad.”','plate'],
-    ['teach','drawing','Leda copies Sakura’s last stroke.','Two rivers, one very long bridge.','pencil']);
+    ['trade','leaf','Bagel needs a second opinion.','“Yes. That is a small salad.”','plate'],
+    ['teach','drawing','Leda copies Bagel’s last stroke.','Two rivers, one very long bridge.','pencil']);
   duo('sakura','avery',
     ['same','cake','They both brought dessert.','“It’s a very good sign.”','pie'],
-    ['throw','plane','Sakura tries a paper airplane.','Avery supplies the engine noise.']);
+    ['throw','plane','Bagel tries a paper airplane.','Avery supplies the engine noise.']);
   duo('isha','avery',
     ['check','camera','Avery blinks at the wrong time.','“Keep it. I look mysterious.”','photo'],
     ['pass','photo','Isha has a new close-up.','Avery wants to meet the elbow.']);
@@ -210,8 +210,8 @@
   // A transient prop can finish a thought across two ordinary visits.
   thread('debbie','breezy','sign','Debbie taps the little red sign.','Breezy has seen the sign.','“It says I’m on in ten!”');
   thread('breezy','debbie','tape','Breezy rewinds the second take.','Debbie hears the second take.','“That was my stomach.”');
-  thread('erin','sakura','ruler','Erin puts a ruler by the cake.','Sakura has borrowed the ruler.','“Nope. Enough for one.”');
-  thread('sakura','leda','leaf','Sakura sets a leaf aside.','Leda marks the place with a leaf.','“It’s the chapter on trees.”');
+  thread('erin','sakura','ruler','Erin puts a ruler by the cake.','Bagel has borrowed the ruler.','“Nope. Enough for one.”');
+  thread('sakura','leda','leaf','Bagel sets a leaf aside.','Leda marks the place with a leaf.','“It’s the chapter on trees.”');
   thread('leda','isha','photo','Leda takes a slide out to clean.','Isha looks at the clean slide.','“That smudge is the moon.”');
   thread('isha','avery','photo','Isha has a print for the cinema.','Avery has framed the new print.','The credits get a little longer.');
   thread('avery','erin','ticket','Avery tears a narrow ticket.','Erin has the narrow ticket.','“It’s an aisle seat.”');

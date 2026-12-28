@@ -2,7 +2,7 @@
    ride can always be taken. Someone new can get on next time. */
 'use strict';
 window.FarmRowNight=(()=>{
-  const {get,open,event,show,scene,canvas,animate,text,fine,turn}=FarmPage;
+  const {get,open,event,show,scene,canvas,animate,text,fine,turn,group}=FarmPage;
   const R=FarmRow,{keys,entry,remember,name,back,done,go,patch}=R;
   const ink='#241f39',blue='#324466',tile='#527997',orange='#ed994d',gold='#ffda77',red='#be5948',cream='#fee7b9',mist='#91bac6',plum='#7b475f',teal='#306869';
   const files={
@@ -13,7 +13,7 @@ window.FarmRowNight=(()=>{
     erin:['A seat by the door','“I’m going to start now.”',
       'Erin clicks the watch. All the way down the block it counts the time she has been sitting with you.'],
     sakura:['An extra block','“You know what’s so good about living on a circle? We’re nearly there the entire time.”',
-      'Sakura is writing something on the glass with the tip of her finger. Where the streetlights pass you can read it backwards.'],
+      'Bagel is writing something on the glass with the tip of her finger. Where the streetlights pass you can read it backwards.'],
     avery:['The last scene','“Okay. When we come around the corner everybody look out the left side.”',
       'Avery watches the right side. She’s looking at a reflection of seven faces waiting for something to happen.'],
     leda:['Who saw what','“Where would you have to sit to see the whole bus without anybody seeing you?”',
@@ -61,15 +61,21 @@ window.FarmRowNight=(()=>{
   }
   function board(){
     const ready=lit(),seen=visited();
+    const seats=(title,passengers)=>group(title,passengers.map(k=>[name(k),()=>R.route(k),k,entry(k).piece||files[k][0]]),
+      passengers.map(name).join(' · '));
     card('The last bus',[
       'The destination blind says NO SERVICE. There’s a card in the window. “We’re going all the way around once, if that’s any good to you.”',
       ready.length?'Lights on · '+ready.map(name).join(', '):'Seven dark windows. The people on Station Row are still working on what goes in them.',
       seen.length&&seen.length<7?'You left a seat for '+keys.filter(k=>!seen.includes(k)).map(name).join(', ')+'.':''
     ],[
       ['Ride the loop',()=>ride(0,ready),'ride',ready.length===7?'All seven windows are lit.':'There’s always room.'],
-      ...keys.map(k=>[name(k),()=>R.route(k),k,entry(k).piece||files[k][0]]),
-      window.FarmThursday?.button?.(),
-      ['Walk through the station',go('square'),'station'],['Change for the Green Line','green-line','tram'],back
+      group('Look down the aisle',[
+        seats('Front seats',keys.slice(0,2)),seats('By the door',keys.slice(2,4)),seats('Back row',keys.slice(4))
+      ]),
+      group('Across the platform',[
+        window.FarmThursday?.button?.(),
+        ['Walk through the station',go('square'),'station'],['Change for the Green Line','green-line','tram']
+      ]),back
     ],(a,n)=>landscape(a,n,ready,false));
   }
   function inside(a,n,k,others,d){

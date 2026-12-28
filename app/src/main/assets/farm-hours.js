@@ -37,8 +37,9 @@ window.FarmHours=(()=>{
         [[8,'#bc85a7',5,'#945ca1'],[5,'#52628c',6,'#3b3659'],[7,'#a43c60',6,'#413a58']]:
         [[7,'#db876c',6,'#4e4e69'],[6,'#387d76',6,'#423649'],[5,'#724774',5,'#4f3a58']];
       const [shirt,shirtColor,pants,pantsColor]=clothes[i];
-      persons[id]={name:who[k],id,age:32,sex:'Female',appearance:{...AvatarMaker.namedPreset(k,'Female'),
-        shirt,shirtColor,pants,pantsColor,visualAge:32}};
+      const age=cast[k][1];
+      persons[id]={name:who[k],id,age,sex:'Female',appearance:{...AvatarMaker.namedPreset(k,'Female'),
+        shirt,shirtColor,pants,pantsColor,visualAge:age}};
     }
     return persons[id];
   }
@@ -157,7 +158,7 @@ window.FarmHours=(()=>{
   // The version of Tuesday on the map has its own call sheet. Familiar
   // people have the same faces as on Main Street. No contact is consulted.
   const cast={
-    mei:['Mei',32,'Female','mei'],ramya:['Ramya',32,'Female','ramya'],luna:['Luna',3,'Female','luna'],
+    mei:['Mei',FarmAge.mei,'Female','mei'],ramya:['Ramya',32,'Female','ramya'],luna:['Luna',3,'Female','luna'],
     jason:['Jason',40,'Male','jason'],june:['June',35,'Female',6],olive:['Olive',59,'Female',11],
     kit:['Kit',19,'Male',9],jo:['Jo',27,'Female',12],bea:['Bea',71,'Female',14],cal:['Cal',32,'Male',10],
     tess:['Tess',21,'Female',2],mara:['Mara',41,'Female',13],sid:['Sid',49,'Male',8],

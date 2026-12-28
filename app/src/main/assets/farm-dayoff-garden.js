@@ -32,7 +32,7 @@ window.FarmDayOffGarden=H=>{
     'Warm air coming up from a grating. It smells like a loaf.',
     'A knot in a railing has worn shiny from all the hands.',
     'Your shoes on gravel. Another pair of shoes falls in beside you.',
-    'The house number is a fraction. Sakura is very pleased.',
+    'The house number is a fraction. Bagel is very pleased.',
     'A curtain lifts an inch, then another. You wave.',
     'A light-green bench in a dark-green hedge. Only the legs show.'
   ];
@@ -106,7 +106,7 @@ window.FarmDayOffGarden=H=>{
 
   function lunch(k){
     const {s,root,update,finish}=begin(k,'A sandwich ten slices long with one last crust. Take small bites or large ones so you both get the same amount.',
-      'You and Sakura take turns eating one or two pieces from opposite ends. Give each of you five pieces. Save the crust.',
+      'You and Bagel take turns eating one or two pieces from opposite ends. Give each of you five pieces. Save the crust.',
       {left:0,right:0,sizes:[],finished:false});
     function eat(i){
       if(s.finished)return;
@@ -120,11 +120,11 @@ window.FarmDayOffGarden=H=>{
       const size=s.sizes.pop();s[s.sizes.length%2?'right':'left']-=size;s.finished=false;sync();
     }
     function sync(hint){
-      const whom=s.sizes.length%2?'Sakura':'You';
+      const whom=s.sizes.length%2?'Bagel':'You';
       let current=whom==='You'?s.left:s.right;
       const other=whom==='You'?s.right:s.left;
       const suggested=other>current?Math.min(2,other-current):1;
-      update(s.finished?'Two hands. One last bit of crust.':hint||'You · '+s.left+' pieces. Sakura · '+s.right+'. '+(whom==='You'?'Your turn.':'Sakura’s turn.'),
+      update(s.finished?'Two hands. One last bit of crust.':hint||'You · '+s.left+' pieces. Bagel · '+s.right+'. '+(whom==='You'?'Your turn.':'Bagel’s turn.'),
         s.finished?[]:[current<5&&['One piece',()=>eat(1),'small'],current<4&&['Two',()=>eat(2),'big'],
           !s.finished&&['Pass it',()=>{s.sizes.push(0);if(s.sizes.length>24)s.sizes.splice(0,2);sync();},'pass']],
         s.finished?[finish('Hold the crust','Five pieces each and one last dry bit.')]:

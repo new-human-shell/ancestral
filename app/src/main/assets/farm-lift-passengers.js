@@ -6,11 +6,11 @@ window.FarmLiftPassengers=(()=>{
   const D=()=>FarmLiftLandings;
   const looks={
     nita:['Nita',71,'Female',8,'#317678'],mark:['Mark',69,'Male','mark','#46887d'],
-    mei:['Mei',34,'Female','mei'],ramya:['Ramya',57,'Female','ramya'],
+    mei:['Mei',FarmAge.mei+2,'Female','mei'],ramya:['Ramya',57,'Female','ramya'],
     jing:['Jing Lin',22,'Female',5],mika:['Mika',24,'Female',9,'#a45548'],
-    breezy:['Breezy',37,'Female',6],mavis:['Mavis',51,'Female',12,'#c78141'],
+    breezy:['Breezy',FarmAge.breezy+5,'Female',6],mavis:['Mavis',51,'Female',12,'#c78141'],
     nellie:['Nellie',9,'Female',8,'#b66b42'],older:['Nellie',21,'Female',8,'#417e6e'],
-    moss:['Moss',9,'Male',5,'#637c84'],debbie:['Debbie',36,'Female',4],
+    moss:['Moss',9,'Male',5,'#637c84'],debbie:['Debbie',FarmAge.debbie+5,'Female',4],
     danielle:['Danielle',57,'Female',9],susie:['Susie',67,'Female','susie-older','#b34c56'],
     gage:['Gage',42,'Male','gage'],campbell:['Campbell',41,'Male','campbell'],
     fifteen:['Luna',15,'Female','luna'],luna:['Luna',28,'Female','luna'],
@@ -38,7 +38,7 @@ window.FarmLiftPassengers=(()=>{
       '“Have they told you how long you’re allowed to have the truck? They told me till noon. Then they put it in writing and I had it till Tuesday.”',
       ['Read the small print together','Tuesday. Nita takes out the screwdriver. “In that case, do you mind? This step has been loose for three years.”','The step that didn’t give'],
       ['Let her try the lowest note','The step rattles. She puts a shoe on it. “Again.” This time you get a very good note.','A shoe on the step'],
-      'Nita hasn’t taken her foot off the truck yet. “When you get up there, take a minute before you bring the key down. People are still going to be trying to give you things.”',
+      'Nita hasn’t taken her foot off the truck yet. “It’s my day off. Take your time bringing the key back. I’ve got a few buttons to sort.”',
       'Under the low A, a little rubber pad cut to exactly the right size.'],
     ['A place to begin',
       'Mark has a piece of music open at a page with no notes on it. There’s a square penciled in at the top.',
@@ -73,7 +73,7 @@ window.FarmLiftPassengers=(()=>{
       '“There’s a bus that comes up the hill on the other side of the road. A boy on it goes by here every morning looking in.”',
       ['Clear the next one','“You see how much further down you have to go?” You end up on your knees. There’s a very good view of the wheels of a bus.','Wheels at eye level'],
       ['Watch from the hall','The bus passes. Six pairs of hands held up in six windows. Mika waves at each one in turn.','Six bus windows'],
-      'Mika blows on her fingers. “I ought to ask what time they come back.”',
+      'Mika blows on her fingers. “Six little portraits in ice, and I forgot to get one of the driver. I ought to ask what time they come back.”',
       'The lower half of the kitchen window is beautifully clean.'],
     ['On the air',
       'Breezy is reading out the names of the stops on a tram line with her finger on a switch. In the headphones, you can hear what she’s doing with her other hand.',
@@ -87,7 +87,7 @@ window.FarmLiftPassengers=(()=>{
       'At the very back, somebody’s stuck the top half of a page from a calendar to the window.',
       ['Try the seat','The sun would be right in your eyes. You leave the calendar up. Mavis straightens it a little.','A month on the window'],
       ['Go round the outside','It’s a picture of the bus from exactly where you’re standing. Mavis has to come out and see for herself.','A picture of this bus'],
-      'There’s a loose coin rattling in the gate. Mavis reaches out and catches it without looking. “That’s my whole first job right there.”',
+      'Mavis catches a coin rattling in the gate. “That’s my whole first job right there.” Her old map still has a little circle round a good place to eat lunch.',
       'A piece of last year’s calendar shades the little glass of water.']
   ];
 
@@ -97,7 +97,7 @@ window.FarmLiftPassengers=(()=>{
       '“Which do you think you could see first from a ship? Me waving or the blue thing?”',
       ['Go to the end of the pier','The ribbon, easily. “Good.” She takes it off the post and ties it round her wrist.','A ribbon on her wrist'],
       ['Climb the little stairs','The whole harbor fits inside a single pane of glass. A blue dot is running all the way round it as fast as she can.','A blue dot on the map'],
-      'Nellie is sitting on a coil of rope with the harbor master. She wants to know if, on the way down, you can lower a bucket to see how deep it is.',
+      'Nellie is on a coil of rope reciting the sevens to the harbor master. “Can you lower a bucket on the way back? I want to see how many sevens deep it is.”',
       'A short piece of blue ribbon marks the page.'],
     ['The first crossing',
       'Nellie is a grown woman now. She’s teaching a boy called Moss to bring a ship in. He’s very good at it. He’s brought it in five times.',

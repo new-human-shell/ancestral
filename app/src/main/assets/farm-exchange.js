@@ -126,15 +126,15 @@ window.FarmExchange=(()=>{
         'Cover the last four with your hand. Tell me what you’d have done if all you had to go on were the first six.',
       east:bell?'There’s a second right after it rings when you can hear all those people taking their first breath.':
         'I know what time it is. I just keep looking at my watch.',
-      inez:s.note?'Do you want to keep both printouts? I’m taping them together this time.':
+      inez:s.note?'Do you want to keep both printouts? I draw a little circle round every change. This morning I caught myself correcting a circle.':
         'The fee slip is yellow because yellow is supposed to be an impossible color to overlook.',
-      bev:bell?'Your hands are still shaking. Mine did too.':'My first morning here I brought the wrong shoes. My son had to bring me the other ones on the train.',
-      parker:s.stamped?.length===3?'I put one little rule in the box and now people think the box is in charge.':'These are practice tickets. One piece of paper per share. Set a price everybody on your two piles can live with.',
-      lou:s.print?'The picture you pick is the one they’ll think happened.':bell?'I leave the camera running after the bell. You should see the way people turn around to look at each other.':'I’ve got three frames left. Save me one for after.',
-      ken:s.served?.length===3?'She wanted an empty one? Why didn’t she say so? I’d have made it a large.':'I can tell what time it is by the people who stop here.',
-      mo:'Nobody wants a newspaper before the first edition. Everybody wants yesterday’s after the second one.',
+      bev:bell?'Your hands are still shaking. Mine did too.':'My first morning here I brought the wrong shoes. My son brought the right ones on the train. I keep a whole second outfit in the booth now. Even the cardigan.',
+      parker:s.stamped?.length===3?'I put one little rule in the box and now people think the box is in charge. I’m going to lend it to a class. Somebody there will ask me why.':'These are practice tickets. One piece of paper per share. Set a price everybody on your two piles can live with.',
+      lou:s.print?'The picture you pick is the one they’ll think happened.':bell?'I leave the camera running after the bell. You should see the way people turn around to look at each other.':'I’ve got three frames left. When I go to the pictures I stay through the very last name. Save me one for after.',
+      ken:s.served?.length===3?'She wanted an empty one? Why didn’t she say so? I’d have made it a large.':'I can tell time by the people who stop here. At a quarter to nine a man buys a coffee and draws his latest theory in the sugar.',
+      mo:'Read a story all the way to the bottom. Sometimes there’s a name there that’ll lead you to a better one. I’ll keep yesterday’s for you.',
       joan:s.print?'I used to take pictures on this boat. Once I got so far out I couldn’t tell which day I’d taken them.':
-        'If you look back you can see the windows you just came out of.'
+        'I do this crossing twice. First time for the water, second time for my book. If you look back you can see the windows you just came out of.'
     };
     const task={west:['The monitors',F.terminal],east:['The bell',bellMenu],inez:['The whiteboard',F.verdict],
       bev:['My visitor pass',old('name-tag')],parker:['Work the paper exchange',stacks],lou:['The negatives',strip],

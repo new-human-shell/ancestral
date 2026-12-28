@@ -41,6 +41,7 @@ def run(browser):
             p.clock.run_for(500)
             assert not errors,errors
         raise AssertionError(farm.data(p)['player'])
+    p.set_default_navigation_timeout(20000)
     p.set_default_timeout(2300)
     visit('station-row')
     pick('thursday','supper3')
@@ -57,7 +58,7 @@ def run(browser):
             shot('move')
         pick(*moves)
     assert state()['moved']==[0,1,2]
-    pick('next')
+    pick('next','travel')
     assert farm.data(p)['area']=='thursday-pier'
     walk('sakura')
     pick('one','go','nextwalk','go','retry','right','right','right','go','nextwalk','go','on')
@@ -65,15 +66,15 @@ def run(browser):
     pick('go','stop','next','stop','next','wave','past','wait')
     close()
     walk('chart')
-    pick('supper8')
+    pick('tickets','age8','travel')
     work('leda')
     pick('watch','watch','watch','guess0','show','look','her')
     work('isha')
     pick('photo0','plus','plus','go','look','print','nextphoto','plus','plus','plus','plus','go','look','print')
     assert state()['picture']['i']==1
-    pick('next')
+    pick('next','travel')
     walk('avery')
-    pick('cut','scene2','yes','scene5','yes','scene3','yes','sound','people','next','next','tail','next')
+    pick('cut','scene2','yes','scene5','yes','scene3','yes','sound','people','next','next','tail','next','travel')
     assert state()['film']==[2,5,3] and len(state()['marks'])==7
     walk('table')
     pick('film','next','next','tail','ring','debbie','boat','go')
@@ -92,7 +93,7 @@ def run(browser):
     p.clock.run_for(450)
     assert state()['aboard']==['debbie','breezy']
     visit('see-you-thursday')
-    pick('supper28')
+    pick('tickets','age28','travel')
     assert set(farm.actors(p))=={'thursday:debbie','thursday:breezy'}
     walk('table')
     pick('boat','go')

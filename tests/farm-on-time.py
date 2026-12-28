@@ -2,6 +2,7 @@
 from pathlib import Path
 import importlib.util
 import os
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 spec=importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
@@ -15,6 +16,7 @@ def run(browser):
     def tap(sel):
         item=p.locator(sel).first
         assert item.count(),(sel,p.locator('#modal').inner_text()[:250],errors)
+        reveal(p, item)
         item.scroll_into_view_if_needed()
         b=item.bounding_box()
         assert b and b['x']>=-1 and b['x']+b['width']<=p.viewport_size['width']+1,(sel,b)
@@ -63,6 +65,12 @@ def run(browser):
     choice('window')
     assert farm.data(p)['area']=='isla-vista'
     photo('isla')
+    assert 'Dec 2016' in p.locator('.farm-era').inner_text()
+    farm.walk(p,'person','past:left-brace','modal',25000)
+    assert 'Kara' in p.locator('#modal').inner_text()
+    choice('scrap1')
+    assert 'show it to you' in words()
+    close()
     for spot in ['mail','notes','snow','clock','dinner']:
         farm.walk(p,'look',spot,'modal',25000)
         if spot=='dinner':
@@ -103,6 +111,17 @@ def run(browser):
     close()
     tap('#farm-now')
     assert farm.data(p)['yearAge']==3
+    for n in (3, 15, 28):
+        p.evaluate("n=>{if(n!==3)FarmLife.open('era',n); closeModal();FarmLife.open('elsewhen')}",n)
+        p.clock.run_for(360)
+        ids=[r['id'] for r in farm.data(p)['targets'] if r['kind']=='person']
+        assert 'past:left-brace' not in ids
+        assert ('past:right-brace' in ids)==(n==28),(n,ids)
+    farm.walk(p,'person','past:right-brace','modal',25000)
+    assert 'Clark' in p.locator('#modal').inner_text()
+    assert 'Under the timetable' in words() and 'A Child Named K' in words()
+    choice('scrap1')
+    assert 'keeping the box' in words()
     assert not errors,errors
     p.close()
 

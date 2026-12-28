@@ -19,7 +19,7 @@ window.FarmLotBank=(()=>{
     ['The sky room',620,'A telescope on the roof of the little round building. You’ll be able to see the moons of Jupiter.',
       'A child who has already had two turns goes to the end of the line again. “What if they moved?”']
   ];
-  const names=['Luna','Sakura','Erin','Breezy','Debbie','Isha'];
+  const names=['Luna','Bagel','Erin','Breezy','Debbie','Isha'];
   const made=(i,q=B.state())=>!!(q.bank&(1<<i));
   const count=(q=B.state())=>works.filter((_,i)=>made(i,q)).length;
   const available=(q=B.state())=>q.day>=3;

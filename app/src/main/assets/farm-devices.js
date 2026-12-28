@@ -2,7 +2,7 @@
    contacts or messages here reach the real phone, inbox or another player. */
 'use strict';
 window.FarmDevices=(()=>{
-  const {open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
+  const {group,arrange,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
     memory:['Then','#595187'],notes:['Notes','#b27539'],desk:['LD','#3f5090'],pocket:['Ancestral','#41755a'],
@@ -12,7 +12,7 @@ window.FarmDevices=(()=>{
     people:['People','#b06554'],score:['Music','#b36d23'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
   };
   const screens={
-    jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','time','phone','lab','people','score'],
+    jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','phone','lab','people','score'],
     mei:['family','album','loom','music','research','words','kitchen','photos','notes'],
     ramya:['family','proofs','desk','thoughts','news','work','photos','music','notes']
   };
@@ -58,24 +58,28 @@ window.FarmDevices=(()=>{
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
       ['Return to the present',FarmDay.present,'three','Home · Today · Local time · Luna at 3'],
-      window.FarmWires?.entry?.(),
-      window.FarmAlong?.entry?.(),
-      window.FarmRollCall?.entry?.(),
-      ['On three','on-three','lift','My place above the music room'],
-      ['People','people','people'],['Walks',map,'walks'],window.FarmDayOff?.entry?.(),
-      ['The computer I grew up with','old-home','old-home'],['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
-      ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
-      get('thirdWindow')&&['A folded sheet','third-window','window'],get('pumpkin')&&['An old home movie','matinee','reel'],
-      get('firstCopy')&&['The first copy','author-copy','copy'],
-      window.FarmBooth?.tucked?.()&&['In the lining of a bag','booth-papers','booth-papers'],
-      ['Marks on the door','years','years'],['Music','score']]);
+      group('Out of the apartment',[
+        group('Call someone',[['People','people','people'],window.FarmRollCall?.entry?.(),window.FarmWires?.entry?.()]),
+        group('Take a walk',[['Walks',map,'walks'],window.FarmAlong?.entry?.(),window.FarmDayOff?.entry?.()]),
+        group('Above the music room',[['On three','on-three','lift','My place above the music room'],['Music','score']])]),
+      group('Back at the house',[
+        group('Through the kitchen window',[
+          ['The kitchen window','afternoon','afternoon'],['Things I recognize','growing']]),
+        group('Pictures and sounds',[
+          group('The album',[['The camera roll','photos','photos'],['The family album','gallery'],['The photograph','elsewhen']]),
+          ['An old recording','recording'],get('pumpkin')&&['An old home movie','matinee','reel']]),
+        group('At Dad’s desk',[
+          ['The computer I grew up with','old-home','old-home'],
+          group('Letters',[['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Letters in the house','capsule']]),
+          group('Folded away',[get('thirdWindow')&&['A folded sheet','third-window','window'],
+            get('firstCopy')&&['The first copy','author-copy','copy'],
+            window.FarmBooth?.tucked?.()&&['In the lining of a bag','booth-papers','booth-papers']])])])]);
     if(!screens[id])id='jason';
     const t=FarmDay.time(),title=FarmLife.names[id]+'’s phone',wall=id==='ramya'&&get('bunnyCount');
     const root=show(title,'<div class="pocket-phone '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-apps">'+screens[id].map(k=>'<button type="button" data-app="'+k+'"><canvas width="18" height="18" data-app="'+k+'" aria-hidden="true"></canvas>'+apps[k][0]+'</button>').join('')+'</div>'+
       (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
-      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[window.FarmAlong?.entry?.(true),FarmDay.visitRow(),window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id),
-        id!=='jason'&&['People','people','people'],id!=='jason'&&['Walks',map,'walks']],'phone');
+      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[],'phone');
     for(const c of root.querySelectorAll('canvas[data-app]'))appIcon(c);
     if(wall)bunnies(root,wall);
     if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');
@@ -85,6 +89,34 @@ window.FarmDevices=(()=>{
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
       journal:journal,words:()=>open('words'),time:()=>open('years')};
     root.querySelectorAll('button[data-app]').forEach(b=>b.onclick=shortcuts[b.dataset.app]);
+    // Keep the original app icons, unread marks and callbacks inside folders.
+    const grid=root.querySelector('.pocket-apps'),iconsById=new Map(
+      [...grid.children].map(b=>[b.dataset.app,b]));
+    const extra=document.createElement('div');
+    FarmPage.actions([window.FarmAlong?.entry?.(true),window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id),
+        id!=='jason'&&['People','people','people'],id!=='jason'&&['Walks',map,'walks']],extra);
+    const pick=ids=>ids.split(' ').map(k=>iconsById.get(k));
+    const folders=id==='jason'?[
+      group('People'+(window.FarmCircles?.unread?.()?' •':''),[
+        ...pick('people family'),group('At home',pick('lab phone'))]),
+      group('Out & about',[
+        ...pick('map calendar'),group('Invitations',[...extra.children])]),
+      group('My things',[
+        group('Photos & notes',pick('journal photos notes')),
+        ...pick('memory'),
+        group('At my desk',[...pick('shelf score'),group('Computers',pick('desk pocket'))])])
+    ]:[
+      group('Home',pick('family album kitchen thoughts')),
+      group('Out & about',[...extra.children]),
+      group('My things',[group('At my desk',pick('research words loom proofs news work desk')),...pick('photos notes music')])
+    ];
+    arrange(grid,folders);
+    for(const folder of grid.querySelectorAll('.way-choice[data-within=""]')){
+      const icon=document.createElement('canvas');icon.width=18;icon.height=18;icon.setAttribute('aria-hidden','true');
+      const slot=Array.from(grid.querySelectorAll('.way-choice[data-within=""]')).indexOf(folder);
+      const id=['family','map','journal'][slot];icon.dataset.app=id;appIcon(icon);delete icon.dataset.app;
+      folder.append(icon);
+    }
   }
   function borrow(id){
     if(!FarmLife.household)return FarmDay.showClock();
@@ -156,9 +188,11 @@ window.FarmDevices=(()=>{
     const root=show('Howse',fine('Family group · '+key)+'<div class="life-chat">'+rows.map(([at,k,body])=>
       '<div class="'+(k===id?'out':'in')+'"><b>'+FarmLife.names[k]+' · '+(Math.floor(at/60)%12||12)+':'+String(at%60).padStart(2,'0')+'</b>'+esc(body)+'</div>').join('')+'</div>'+
       '<div class="life-line"><input type="text" aria-label="Family group message" maxlength="280" placeholder="Write to the Howse"><button type="button" class="life-option" data-send>Send</button></div>',
-      [id==='jason'&&window.FarmBooth?.option?.(),['Where is the charger?',()=>send('Where is the charger?'),'location'],['Tea?',()=>send('Tea?')],
-       ['About the shoe…',()=>send('Did you find her shoe?'),'shoe'],['The box in the library','third-window','window'],
-       ['The shopping list','shopping-list','list'],window.FarmPaws?.entry?.(),get('pumpkin')&&['Watch the home movie','matinee','reel'],back(id)],'family');
+      [group('Ask the family',[['Where is the charger?',()=>send('Where is the charger?'),'location'],['Tea?',()=>send('Tea?')],
+          ['About the shoe…',()=>send('Did you find her shoe?'),'shoe']]),
+       group('Around the house',[['The shopping list','shopping-list','list'],['The box in the library','third-window','window'],
+         group('Pictures from home',[id==='jason'&&window.FarmBooth?.option?.(),window.FarmPaws?.entry?.(),get('pumpkin')&&['Watch the home movie','matinee','reel']])]),
+       back(id)],'family');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');box.scrollTop=box.scrollHeight;
     function send(body){
       body=body.trim();if(!body)return;
@@ -201,38 +235,58 @@ window.FarmDevices=(()=>{
     scene(today(),events,[['The hour before breakfast','first-light','dawn'],['Around the year','seasons'],['Try a different time','clock'],back('jason')]);
   }
   function map(){
+    const {group}=FarmPage;
     show('A walk from here',text('East along Homestead Lane is Main Street. Keep walking past IHOP. Turn at the wooden sign for Briarwood.')+
       fine('Choose a walk to go straight there. The little town runs on your local clock.'),
       [['Open the map','overworld','overworld','Find a place or person.'],
-       !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
-       ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
-       ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
-       window.FarmAlong?.entry?.(),
-       ['On three','on-three','lift','Help Luna move a piano · One possible Saturday'],
-       window.FarmLot?.entry?.(),
-       window.FarmWires?.entry?.(),
-       window.FarmFlats?.entry?.(),
-       window.FarmSky?.entry?.(),
-       window.FarmThursday?.button?.(),window.FarmDawn?.entry?.(),
-       ['The Green Line','green-line','green','Twelve neighbors, four tram stops.'],
-       ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
-       !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Jing’s upstairs apartment','jing-landing','jing','An orange cat sits in the window.'],['The hospital','call-street','hospital','The lamps on the path stay on all night.'],
-       ['Halfway Grocery','midnight-crossing','halfway','The night counter between the hospital and Station Row.'],['Four Hours to Breakfast','coast-drive','coast','A road map in the garage, an early morning with Mei.'],
-       ['Campus by the sea','campus-courtyard','campus'],['Edmonton in winter','campus-snow','snow'],
-       ['Five to twelve','noon-people','noon','Who’s going to lunch?'],
-       ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);
+       group('Stay close to home',[
+         group('By the front door',[
+           !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
+           ['Find a nearby person or object','clock'],
+           FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home']]),
+         group('Call a friend',[window.FarmAlong?.entry?.(),window.FarmWires?.entry?.(),window.FarmFlats?.entry?.()]),
+         group('Along Briarwood Road',[
+           ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
+           ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood']]),
+         group('Out with Luna',[window.FarmDawn?.entry?.(),['On three','on-three','lift','Help Luna move a piano · One possible Saturday']])
+       ],'The house and the neighborhood'),
+       group('Beyond the neighborhood',[
+         group('Walk into town',[
+           group('At the station',[
+             ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
+             window.FarmLot?.entry?.(),window.FarmSky?.entry?.()]),
+           group('Past the hospital',[
+             ['Jing’s upstairs apartment','jing-landing','jing','An orange cat sits in the window.'],
+             ['The hospital','call-street','hospital','The lamps on the path stay on all night.'],
+             ['Halfway Grocery','midnight-crossing','halfway','The night counter between the hospital and Station Row.']]),
+           group('Along the tracks',[
+             ['The Green Line','green-line','green','Twelve neighbors, four tram stops.'],
+             ['Five to twelve','noon-people','noon','Who’s going to lunch?'],window.FarmThursday?.button?.()])
+         ],'Station Row, Pear Tree Court and the tram'),
+         group('Out west',[
+           ['Four Hours to Breakfast','coast-drive','coast','A road map in the garage, an early morning with Mei.'],
+           ['Campus by the sea','campus-courtyard','campus'],['Edmonton in winter','campus-snow','snow']]),
+         group('A different year',[
+           ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
+           !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Christmas, one day','carolina']])
+       ],'Town, long drives and other years'),back('jason')]);
   }
   function journal(){
     const pages=get('journal',[]);
     const notes=rows=>rows.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join('');
     show('Things worth keeping',pages.length?notes(pages.slice(0,2))+(pages.length>2?'<details><summary>Earlier pages · '+(pages.length-2)+'</summary>'+notes(pages.slice(2))+'</details>':''):
       text('The first page is still warm from the printer. There’s room here for what happens next.'),
-      [!FarmLife.visiting&&['What was I doing?','bowl','bowl'],['While I was out','traces','traces'],['In our own words','my-words','remember'],['On Time','on-time','on-time','A letter to a reader · 2016'],!FarmLife.visiting&&['Keep a place','atlas','keep-place'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
+      [group('By the front door',[!FarmLife.visiting&&['What was I doing?','bowl','bowl'],['While I was out','traces','traces'],!FarmLife.visiting&&['Keep a place','atlas','keep-place']]),
+       group('The family drawer',[
+         group('Words and drawings',[['In our own words','my-words','remember'],['Lulu’s first words','words'],['Family drawings','gallery']]),
+         group('The envelopes',[['Letters for later','capsule','letters'],['On Time','on-time','on-time','A letter to Kara · 2016']]),
+         ['Keep a copy of this world','save-world','shelf']]),back('jason')]);
   }
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['Solomon’s box','solomon','solomon'],['The dog on the swing','oakhurst'],['A house in California','escondido'],
       ['Two breakfasts, eight hours apart','california'],['A little brass bell','trading'],['The picture with a name crossed out','grandma']];
-    show('Camera roll',fine('A few photographs have a very long exposure.'),[['Take a picture','camera','take'],['My roll of twelve','roll','roll'],window.FarmWires?.album?.(),...items]);
+    show('Camera roll',fine('A few photographs have a very long exposure.'),[['Take a picture','camera','take'],group('On this phone',[['My roll of twelve','roll','roll'],window.FarmWires?.album?.()]),
+      group('Older pictures',[group('Children and animals',items.slice(0,3)),group('California',items.slice(3,5)),group('Two mysteries',items.slice(5))])]);
   }
   // These are the cat's hiding places, in the order visitors tried them.
   // The order survives in a folded box long after the cat stopped using it.
@@ -242,9 +296,9 @@ window.FarmDevices=(()=>{
     const root=show('Solomon’s box',canvas(144,66,older?'A box in the light from the window':'An orange cat waits behind a box')+
       text(older?(tucked.length?'Under the flap I find '+tucked.map(i=>toys[i][1]).join(', then ')+'.':'A little row of tooth marks along the edge. Nobody ever used the bed that came inside it.'):
         tucked.length===3?'The box contains three toys. Solomon gets out and sits on the floor next to it.':tucked.length?'The tail waves once. Something has gone missing under the flap.':'The new cat bed has been empty for a week.'),[
-        ...(!older?toys.map(([name],i)=>!tucked.includes(i)&&[name,()=>{
+        !older&&group('Put something in the box',toys.map(([name],i)=>!tucked.includes(i)&&[name,()=>{
           set('boxToys',[...tucked,i]);event('solomon-toys','Somebody put '+toys[i][1]+' in Solomon’s box.');solomon();
-        },'toy'+i]):[]),
+        },'toy'+i])),
         [older?'Play one of Mei’s videos':'Wait for his ears',()=>cat(true),'ears'],window.FarmPaws?.entry?.(),
         older&&['Find the person who took the video',()=>scene('In the corner of the picture',
           ['Sometimes I watch these with the sound turned up.','In the kitchen somebody says my name. Mom goes “Shhh.”','She’s trying to get the cat to make a noise.'],[['Play it again',()=>cat(true)],['Close the box',closeModal]]),'behind'],

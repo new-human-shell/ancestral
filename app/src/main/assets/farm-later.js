@@ -103,8 +103,8 @@ window.FarmLater=(()=>{
   }
   function locate(n,id='lamp'){
     // Use the same public year controls and return path as the clock.
+    if(n!==age())return FarmVoid.ticket(n,()=>locate(n,id));
     if(n===3)FarmDay.present();
-    else if(n!==age())open('era',n);
     if(modal.open)closeModal();
     if(FarmGame.inspect().area!=='rabbit')FarmGame.goHome();
     const target=FarmGame.inspect().targets.find(t=>t.kind==='look'&&t.id==='four-'+id);
@@ -609,7 +609,7 @@ window.FarmLater=(()=>{
     event('four-home-'+i,'We let '+names[i]+' into the little room under the table.');
     const root=page(names[i],picture('The small room in the paper house glows')+text(reactions[i][j][0]),[
       ['Bring someone else in',()=>sharing(q),'again'],
-      ['See what she remembers at twenty-eight',()=>{open('era',28);echoes();},'future'],
+      ['Meet me at the diner',()=>FarmVoid.ticket(28,echoes),'future'],
       ['Stay under the table',closeModal,'stay']]);
     play(shared(q.faces)[i]?q.faces[i].notes:[null,0,null,0]);
     animate(root,(p,n,d)=>art.windows(p,n,d,indices.map(j=>j===i)));
@@ -793,7 +793,7 @@ window.FarmLater=(()=>{
         if(!saved)return;
         event('letter-written','While she slept, you left a letter in the house.');
         page('For Luna at '+l.to,text('The '+stamps[mark].toLowerCase()+' just fits on the back. You put the room back together around the envelope.'),[
-          ['Go to the year on the envelope',()=>open('era',l.to),'visit'],
+          ['Show the waitress the envelope',()=>FarmVoid.ticket(l.to),'visit'],
           ['Look where you left it',()=>open('capsule',l.location),'here'],['Leave it there',closeModal,'done']]);
       },'seal'],
       ['Change the letter',()=>open('write-letter',l.location,l.body,l.to),'edit']
@@ -852,7 +852,7 @@ window.FarmLater=(()=>{
       post(text(q.answer)),[
       down&&['Put it back under the rug',underneath,'put'],
       !down&&['Go to the little house',()=>locate(3,'reply'),'find'],
-      ['Read the original in its year',()=>{if(age()!==28)open('era',28);open('capsule');},'letters']
+      ['Take the page to the diner',()=>FarmVoid.ticket(28,()=>open('capsule')),'letters']
     ]);
     animate(root,(p,n,d)=>art.letter(p,n,d,q.stamp,true),115);
   }

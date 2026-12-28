@@ -13,9 +13,7 @@ def run(browser):
     p.set_default_timeout(3000)
 
     def date(value):
-        farm.click(p,'#farm-clock')
-        p.fill('#farm-preview-date',value)
-        farm.click(p,'#farm-apply-date')
+        farm.preview_date(p,value)
     def goto(name):
         farm.walk(p,'portal',name,'town' if name=='exit' else name,26000)
     def view():

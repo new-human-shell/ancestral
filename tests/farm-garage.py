@@ -10,9 +10,7 @@ spec.loader.exec_module(farm)
 
 
 def date(page, day):
-    farm.click(page, '#farm-clock')
-    page.locator('#farm-preview-date').evaluate('(input,d) => input.value=d', day)
-    farm.click(page, '#farm-apply-date')
+    farm.preview_date(page,day)
 
 
 def fixtures(page):

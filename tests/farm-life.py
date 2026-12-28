@@ -59,7 +59,7 @@ def run(browser):
     assert get('drawings')[0]['caption']=='On the wall'
     press('letter')
     letter='The light was on in the kitchen. <img src=bad> I saw your red crayon.'
-    p.fill('.little-life textarea',letter);press('fold','seal','visit')
+    p.fill('.little-life textarea',letter);press('fold','seal','visit','travel')
     assert state()['viewpoint']=='luna' and state()['yearAge']==28 and state()['time']['minutes']==1080
     assert 'luna' not in farm.actors(p)
     assert 'self' in farm.actors(p)
@@ -74,13 +74,13 @@ def run(browser):
     walk('capsule');press('letter0')
     assert 'blanket' in p.locator('#modal').inner_text()
     done()
-    walk('toy');press('inspect','ring','answer','three','stay')
+    walk('toy');press('inspect','ring','answer','three','travel','stay')
     assert state()['yearAge']==3 and state()['viewpoint']=='jason'
     walk('toy');press('ring')
     assert 'I’m here' in p.locator('#modal').inner_text()
     done()
     for age in [5,8,15,28]:
-        tap('#farm-clock');tap('#life-years');press('age'+str(age))
+        tap('#farm-clock');tap('#life-years');press('clocks','marks','age'+str(age))
         assert state()['yearAge']==age
         if age==5:press('switch','switch','switch','stay')
         if age==15:
@@ -92,7 +92,7 @@ def run(browser):
     assert state()['viewpoint']=='luna'
     tap('#farm-telephone');press('old-home')
     assert '/home' in p.locator('#modal').inner_text();done()
-    tap('#farm-telephone');press('three','stay')
+    tap('#farm-telephone');press('three')
     p.set_viewport_size({"width":320,"height":610});p.clock.run_for(250)
     phone('journal');press('remember','mei')
     p.fill('.little-life textarea','One spoon for each of us.')

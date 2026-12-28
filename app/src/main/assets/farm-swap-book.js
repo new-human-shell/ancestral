@@ -11,7 +11,7 @@ window.FarmSwapBook=(()=>{
     voice:['Breezy','row-signal','Radio Room B','Station Row','The station that isn’t there','wheel',1],
     leaf:['Serina','loop-garden','The winter garden','Glass Market','Opening night','wheel',2],
     wire:['Charles','bindery-wire','The listening gallery','The bindery','A change of gate','tray',2],
-    bridge:['Sakura','row-river','Three Lines Footbridge','Station Row','A bridge of words','ink',2],
+    bridge:['Bagel','row-river','Three Lines Footbridge','Station Row','A bridge of words','ink',2],
     yard:['Susie','neighbor-yard','Susie’s garden','The side street','A Saturday of our own','parade',3]
   };
   const links={
@@ -32,7 +32,7 @@ window.FarmSwapBook=(()=>{
     beat:['voice','leaf','The waking beat','Someone plays the counter with two spoons. Then comes the odd little skip of a wheel.'],
     arch:['leaf','yard','A living arch','Every flower opens a little later than the one before.'],
     seats:['wire','yard','A row of seats','Small, large, in between. Each with the ticket in its own pocket.'],
-    sign:['bridge','yard','A bridge sign','The last word is missing. Sakura left the space deliberately.']
+    sign:['bridge','yard','A bridge sign','The last word is missing. Bagel left the space deliberately.']
   };
   const stories={
     wash:{
@@ -131,7 +131,7 @@ window.FarmSwapBook=(()=>{
       first:'I know what to put on this sign. It’s the amount of space between the words that’s giving me trouble.',
       need:'Could I borrow the last page from the press? And the little thing that comes on the radio just after the news.',
       halves:[
-        'Sakura folds the page in half. A black line on one side is the beginning of a different word on the other.',
+        'Bagel folds the page in half. A black line on one side is the beginning of a different word on the other.',
         'The sound comes back at you from the water. “That long.” She marks a space in the air with her thumb.'
       ],
       arrived:'A bridge has two ends. The sign ought to make sense whichever way you approach it.',

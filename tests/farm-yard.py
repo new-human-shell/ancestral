@@ -1,0 +1,81 @@
+"""One season in a minute. Exercise a whole garden cycle and the fishing timer."""
+import os
+import runpy
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+def run(browser):
+    page,errors=day['household'](browser,10,10)
+    page.set_default_timeout(6000)
+    def tool(key):
+        b=page.locator(f'[data-tool="{key}"]')
+        if key=='pack' or b.get_attribute('aria-pressed')!='true':
+            b.tap()
+    def use(key):
+        page.evaluate("id=>{const t=FarmGame.inspect().targets.find(x=>x.id===id);if(!t)throw Error(id);FarmYard.use(t)}",key)
+    def bag():
+        return page.evaluate("FarmLife.get('yard')")
+    def press(key):
+        page.locator(f'#modal [data-choice="{key}"]').tap()
+    def view():
+        return page.evaluate("FarmYard.visual({id:'soil:10:181',resource:'soil'})")
+    def advance(ms):
+        page.clock.fast_forward(ms)
+        page.clock.run_for(120)
+        assert not errors,errors
+
+    tool('seeds')
+    use('soil:10:181')
+    press('bean')
+    assert view()['stage']=='seed' and not view()['watered']
+    advance(62000)
+    assert view()['stage']=='seed'
+    tool('can')
+    use('soil:10:181')
+    assert bag()['water']==4 and view()['watered']
+    advance(16000)
+    assert view()['stage']=='sprout'
+    advance(45000)
+    assert view()['stage']=='ripe'
+    tool('sickle')
+    use('soil:10:181')
+    assert view()['stage']=='bare' and bag()['stuff']['bean']==1
+    tool('line')
+    use('pond')
+    press('pull')
+    assert 'fish' not in bag()['stuff']
+    press('again')
+    advance(3300)
+    press('pull')
+    assert bag()['stuff']['fish']==1
+    press('done')
+    use('pond')
+    advance(7000)
+    assert 'pops back up' in page.locator('#modal').inner_text() and bag()['stuff']['fish']==1
+    press('leave')
+    # Exhaustion or failed storage must leave both inventory and collision intact.
+    page.evaluate("FarmLife.merge({yard:{...FarmLife.get('yard'),energy:0,rested:Date.now()}})")
+    before=bag()
+    tool('pick')
+    use('rock:128:106')
+    assert bag()==before
+    press('rest')
+    before=bag()
+    assert before['energy']==12
+    page.evaluate("()=>{window.write=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')}}")
+    use('rock:128:106')
+    assert bag()==before
+    page.evaluate("()=>{Storage.prototype.setItem=window.write}")
+    use('rock:128:106')
+    assert bag()['stuff']['stone']==2 and bag()['energy']==10
+    tool('pack')
+    assert page.locator('.yard-counts div').filter(has_text='Bean').locator('b').inner_text()=='1' and not errors,errors
+    page.close()
+
+if __name__=='__main__':
+    with sync_playwright() as pl:
+        with pl.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as b:
+            run(b)
+    print('PASS planting, watering, growth, harvesting, casting, missed bites, exhaustion and write failure')

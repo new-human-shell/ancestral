@@ -269,7 +269,7 @@ window.FarmChild=(()=>{
   function sketch(i=0){
     const pages=get('kidSketches',[]),q=pages[i]||(age()<8?newPage():null);
     if(!q)return scene('The bottom drawer','No drawings yet. There’s a handful of broken crayons and a calendar from a very long time ago.',[
-      ['Go back to three',()=>open('era',3),'three'],bench]);
+      ['Walk to the diner',()=>FarmVoid.ticket(3),'three'],bench]);
     display(q,'',i);
   }
   function display(q,where='',i=-1,explained=false){

@@ -24,7 +24,7 @@ window.FarmBinderyCast=(()=>{
         'The last time I called, she let it ring. Good for her.']
     },
     max:{
-      name:'Max',look:[36,2,4,'#3a2530','#4b625a',true],home:'edit',title:'A book with two fronts',work:'Ask about the second cover',
+      name:'Max',look:[36,2,4,'#e0be75','#4b625a',true],home:'edit',title:'A book with two fronts',work:'Ask about the second cover',
       hours:['--yeedssewtd-','---gsedgpdt--'],
       lines:['I sat on the other side of the desk this morning to see how the book would look to a publisher. Much thicker.',
         'Before I say yes I have to ask. Where exactly are you proposing we put the title?',
@@ -177,6 +177,7 @@ window.FarmBinderyCast=(()=>{
     const appearance={...AvatarMaker.preset(preset,sex,3),hair,hairColor:age>63?'#9991a0':hairColor,
       shirtColor,visualAge:age,glasses:k==='diana'||k==='max'?6:0,hat:k==='jenni'?13:0,hatColor:'#bf7842',
       facial:k==='charles'?4:0};
+    if(k==='max')appearance.stature='short';
     return {id:'quay:'+k,name:q.name,age,sex,appearance,bindery:k};
   }
   function gather(t){

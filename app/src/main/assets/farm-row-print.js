@@ -108,7 +108,8 @@ window.FarmRowPrint=(()=>{
     view('The turtle','A turtle in a little cardboard run.',[
       q.turtle?'There’s a second finish line. Someone drew it on the underside of the first.':'The turtle’s name is Hurry. He has all afternoon.',
       'You lay a clean sheet of paper down in front of him.'
-    ],[['Watch him for a little while',()=>{write({turtle:true});watch();},'wait'],['What’s in the press?',instructions,'sheets'],back],(a,n)=>{
+    ],[window.FarmHelen?.entry?.('turtle'),['Watch him for a little while',()=>{write({turtle:true});watch();},'wait'],
+      FarmPage.group('Around the shop',[['What’s in the press?',instructions,'sheets'],back])],(a,n)=>{
       a.r(0,0,176,86,wood);a.box(8,8,160,70,paper,ink);a.r(136,9,1,68,red);
       turtle(a,31+Math.min(101,Math.floor(n/3)),48,Math.floor(n/6)%2);
     },130);

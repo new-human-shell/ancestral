@@ -25,7 +25,7 @@ window.FarmLetterbox=(()=>{
     if(kind==='lines')return {k:one(x.k,Object.keys(FarmLife.names)),when:one(x.when,['Any time','Morning','Evening','In bed']),s:string(x.s,500)};
     if(kind==='flowers'){
       requireThat(Number.isSafeInteger(x.day)&&Math.abs(x.day)<=100000000);
-      const v={age:year(x.age),day:x.day,kind:one(x.kind,['poppy','daisy','lupine','rosemary'])};
+      const v={age:year(x.age),day:x.day,kind:one(x.kind,['poppy','daisy','lupine','rosemary','sunflower'])};
       for(const key of ['line','later'])if(Object.hasOwn(x,key))v[key]=string(x[key],400);
       return v;
     }

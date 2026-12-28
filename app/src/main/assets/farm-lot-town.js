@@ -18,7 +18,7 @@ window.FarmLotTown=(()=>{
     ['Late light','Film to begin when dark','There was a round of applause for the sun going behind a cloud. It came out again and did an encore.',
       'pie','tea','Sun','Avery'],
     ['A race against the train','Freight loses to girl on a bicycle','She was on her way to the store. The engineer has requested a rematch when she has time.',
-      'fruit','horse','Sun','Sakura'],
+      'fruit','horse','Sun','Bagel'],
     ['The sky belongs to everybody','Clothes go up the wrong way','A gust caught a line of clean shirts. According to a reliable witness, for a minute it looked like a row of people leaving for work.',
       'kite','air','Breeze','Jing'],
     ['Study hall','School bell heard at the docks','A boat came all the way back. There were two passengers aboard who remembered being late for class, both over sixty.',

@@ -12,7 +12,12 @@ window.FarmNoonClub=(()=>{
       'Let me read it with you',()=>review(),'What did the second reader say?',reader,
       'They left it in. I had to go back and read it again because I was so sure they’d take it out.'],
     daniel:[['I’m in the middle of writing you a very short answer. Give me a couple of days.',
-      'Do you happen to have a book you’d recommend to somebody who hasn’t quite been born yet?',
+      ()=>{
+        const year=FarmDay.time().year;
+        if(year===2026)return 'My eight-year-old asked which kid was my favorite. The five-year-old leaned in and said, “Take your time. This counts.”';
+        if(year>=2024)return 'I asked my kids if I was the funniest person they knew. They asked if I meant on this side of the street.';
+        return 'Do you happen to have a book you’d recommend to somebody who hasn’t quite been born yet?';
+      },
       'If you’re about to say exactly what I’m thinking, would you mind waiting until I figure out what it is?'],
       'Who’s “we”?',()=>pronouns(),'A book for somebody very new',baby,
       'I used our word in a sentence. The other person was so relieved I was including him that he came to lunch twice.'],

@@ -11,18 +11,20 @@ window.FarmOnTime=(()=>{
   const mark=()=>'<span data-score="unwritten"></span>';
   const end=['Put it down',()=>closeModal(),'end'];
   const months='January February March April May June July August September October November December'.split(' ');
-  const labels=['First letter','On Time','Two days later','The reader writes back','One last thing'];
+  const labels=['First letter','On Time','Two days later','Kara writes back','One last thing'];
   function front(back=null){
     const here=where(),finished=get('timeRead',[]);
     const root=show(title,mark()+canvas(174,73,'A nearly empty desk looking out over the Pacific at night')+
       '<div class="ot-cover"><div class="ot-kicker">ISLA VISTA &nbsp; / &nbsp; DECEMBER 2016</div>'+
-      text('A reader finished Burn Math Class and wrote to the author. Two weeks passed. Then she received a letter from a point in their friendship they hadn’t reached yet.')+
-      fine('Five real emails, abridged. The reader’s name and private details are omitted. Each clock shows the writer’s local time.')+'</div>',[
-        ...letters.map((m,i)=>[(finished.includes(i)?'✓  ':'')+labels[i],()=>read(i,back),'mail-'+i,m.from+' · '+m.date]),
+      text('Kara finished Burn Math Class and wrote to the author. Two weeks passed. Then she received a letter from a point in their friendship they hadn’t reached yet.')+
+      fine('Five real emails, abridged. Private details are omitted. Each clock shows the writer’s local time.')+'</div>',[
+        FarmPage.group('The first envelope',letters.slice(0,3).map((m,i)=>letter(m,i)),'First letter · On Time · Two days later'),
+        FarmPage.group('The reply',letters.slice(3).map((m,i)=>letter(m,i+3)),'Kara writes back · One last thing'),
         !here&&['Step through the window',stepIn,'window','An imagined room in Isla Vista, 11:33 PM.'],
         here&&['Go back to the desk',closeModal,'desk'],
         back&&['Back to the inbox',back,'back']
       ],'on-time');
+    function letter(m,i){return [(finished.includes(i)?'✓  ':'')+labels[i],()=>read(i,back),'mail-'+i,m.from+' · '+m.date];}
     animate(root,(_,n,d)=>FarmOnTimeArt.postcard(d.canvas,n,get('acrosticSnow')),145);
   }
   function markup(s){
@@ -71,7 +73,7 @@ window.FarmOnTime=(()=>{
     };
     if(highlight){
       root.querySelector('#ot-alone')?.scrollIntoView({block:'center'});
-      event('on-time-loop','A footnote in the reply took me all the way back to the reader.');
+      event('on-time-loop','A footnote in the reply took me all the way back to Kara.');
     }
     const readList=get('timeRead',[]);
     if(!readList.includes(i))set('timeRead',[...readList,i]);
@@ -113,6 +115,7 @@ window.FarmOnTime=(()=>{
         [enabled?'Let it clear':'Let it snow',()=>{set('acrosticSnow',!enabled);snow(done);},'weather'],
         !where()&&['Look out the window',stepIn,'window'],done&&['Go back to the letter',done,'letter'],end
       ],'on-time');
+    function letter(m,i){return [(finished.includes(i)?'✓  ':'')+labels[i],()=>read(i,back),'mail-'+i,m.from+' · '+m.date];}
     animate(root,(_,n,d)=>FarmOnTimeArt.postcard(d.canvas,n,enabled),120);
   }
   function clock(side=1){
@@ -129,7 +132,31 @@ window.FarmOnTime=(()=>{
       ],'on-time');
     root.querySelector('[data-choice="'+['then','now','later'][side]+'"]').disabled=true;
   }
-  function meet(){
+  // The correspondence is the original edition. These encounters are fiction.
+  const scraps=[
+    ['Fiddler in the Dark','I drew a hat because the narrator needed one. Now I have to go back and put a hook in the first paragraph.','A perfectly good hook in the middle of a sentence. Someone’s finally hung a hat on it.'],
+    ['A Child Named K','If I make something and never show it to you, can you still be glad I made it?','I’ve got no idea what went in this little box. I’m keeping the box.'],
+    ['I, Carus','If a person’s about to fly too close to the sun, everybody draws the sun. I want to know what the ground looked like.','From up here you can see the place where the ground gave you a push.']
+  ];
+  function margin(late=false){
+    if(late?!(FarmYears.future()&&FarmGame.inspect().area==='elsewhen'):!where())return;
+    const k=get('paperHook',null),kept=Number.isInteger(k)&&scraps[k];
+    const name=late?'Clark':'Kara';
+    const intro=late?'“I started with the right brace. It was going to take a while to get to the left one.” He turns the timetable upside down.':
+      '“I’ve left two little fences around the part I haven’t written.” She draws { } in the margin. “Go on. Pick something to put in there.”';
+    const row=i=>[scraps[i][0],()=>{
+      if(!late)set('paperHook',i);
+      scene(name,['“'+scraps[i][late?2:1]+'”',late?'In the corner of the ticket, in pencil,  }  {':'She closes the book on a very small slip of paper.'],[
+        ['Turn the page',()=>margin(late),'page'],end],'on-time');
+    },'scrap'+i];
+    const opening=late?text(intro):'<div class="life-speaker">'+avatar(FarmCEPPeople.actor('kara',2016),'life-portrait')+'<div>'+text(intro)+'</div></div>';
+    show(name,fine(late?'Elsewhen · Twenty-five years on':'Isla Vista · December 2016')+opening+
+      (late&&kept?text('Under the timetable, a scrap marked “'+kept[0]+'”.'):''),
+      late&&kept?[row(k),FarmPage.group('The other scraps',[0,1,2].filter(i=>i!==k).map(row)),end]:[row(0),row(1),row(2)],'on-time');
+  }
+  function meet(person){
+    if(person?.id==='past:left-brace')return margin();
+    if(person?.id==='past:right-brace')return margin(true);
     const luna=FarmYears.future(),kept=get('senderWord');
     const prompt=luna?'The man at the desk is younger than you expected. He has written the same two sentences on the back of his receipt in three different orders.':
       'There’s a little wheel spinning next to “Sending”. The man at the desk is holding his breath.';
@@ -165,7 +192,9 @@ window.FarmOnTime=(()=>{
   }
   function locals(id,t,local){
     const who=local('before-send','Jason',29,'Male','jason',{hair:3,facial:0,shirtColor:'#38678b'});
-    who.onTime=true;return [who];
+    const kara=FarmCEPPeople.actor('kara',2016);
+    const visitor=local('left-brace',kara.name,kara.age,kara.sex,5,kara.appearance);
+    who.onTime=visitor.onTime=true;return [who,visitor];
   }
   function make(){
     const targets=[],blocks=[],w=448,h=266;
@@ -177,7 +206,7 @@ window.FarmOnTime=(()=>{
     targets.push({kind:'portal',id:'exit',to:'santabarbara',label:'Back to campus',x:224,y:248,arrival:{x:224,y:223},dir:'down',hitbox:{x:183,y:239,w:82,h:27}});
     const floor=document.createElement('canvas');floor.width=w;floor.height=h;
     return {w,h,name:'Isla Vista · 11:33 PM',bounds:{x:9,y:105,w:w-18,h:150},targets,blocks,spots:{},
-      seats:[{x:169,y:155,face:'right',fixed:true}],spawn:targets.at(-1).arrival,paint:FarmOnTimeArt.room(floor)};
+      seats:[{x:169,y:155,face:'right',fixed:true},{x:282,y:167,face:'left',fixed:true}],spawn:targets.at(-1).arrival,paint:FarmOnTimeArt.room(floor)};
   }
   FarmLife.register({'on-time':()=>front()});
   return {front,has,locals,make,meet,use};

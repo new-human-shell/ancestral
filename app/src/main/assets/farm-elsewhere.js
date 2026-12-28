@@ -20,7 +20,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -64,7 +64,11 @@ window.FarmElsewhere=(()=>{
     const commands={},buttons=choices.map(([name,fn],i)=>{
       commands[i]=fn;return action(i,name);
     }).join('');
-    return panel(title,top+'<p>'+esc(copy)+'</p><div class="away-actions">'+buttons+btn('Done','close-modal')+'</div>',commands);
+    const root=panel(title,top+'<p>'+esc(copy)+'</p><div class="away-actions">'+buttons+btn('Done','close-modal')+'</div>',commands);
+    const box=root.querySelector('.away-actions');
+    // Group story choices, never the directional pads or copier switches.
+    if(box.childElementCount>4)FarmPage.arrange(box,[...box.children]);
+    return root;
   }
   function motion(node,draw,fps=15){
     let last=-1000,begin;
@@ -118,7 +122,11 @@ window.FarmElsewhere=(()=>{
       case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
       case 'briarwood':return ['petie','mickey','charles','buddy','yogi','whiskers','archie','jack'].map(dog);
       case 'oakhurst':return [dog('roxy'),dog('oscar')];
-      case 'elsewhen':return [local('conductor','Conductor',64,'Female',12,{hat:13,hatColor:'#24485e',shirtColor:'#23435b'})];
+      case 'elsewhen':{
+        const waiting=[local('conductor','Conductor',64,'Female',12,{hat:13,hatColor:'#24485e',shirtColor:'#23435b'})];
+        if(FarmYears.future())waiting.push({...local('right-brace','Clark',46,'Male',9,{shirtColor:'#398689',hair:3}),onTime:true});
+        return waiting;
+      }
       case 'edmonton':return [jason(22,'student-jason'),local('lab','Lab partner',23,'Female',7)];
       case 'santabarbara':return [jason(28,'grad-jason'),local('pupil','Student',20,'Female',9),local('grad','Office mate',29,'Male',13)];
       case 'california':return [mei(),jason(30,'road-jason')];
@@ -197,9 +205,11 @@ window.FarmElsewhere=(()=>{
           door(to,title,to,'up',x,121,x,138,[x-34,44,68,71]);
         }
         base('timetable','Departures',116,205,69,35,13);
-        base('years','A watch in a lost coat',330,201,45,33,16);
+        base('years','The White Spot · diner in the Void',330,201,45,33,16);
         base('capsule','Letters across time',447,203,27,47,18);
-        pace(191,181,259,181);break;
+        pace(191,181,259,181);
+        if(FarmYears.future())pace(411,155,364,155);
+        break;
       case 'edmonton':
         bounds=rect(9,93,w-18,132);exit('Elsewhen','elsewhen',176);
         base('physics','The frozen fountain',64,137,82,67,21);
@@ -214,6 +224,7 @@ window.FarmElsewhere=(()=>{
         base('dissertation','Unfinished dissertation',72,201,71,42,21);
         base('archive-2017','2017',325,200,66,47,22);
         base('seminar','Leda and John · seminar',147,189,48,42,9);
+        door('cep-court','Center for Evolutionary Psychology','cep-court','left',17,135,39,135,[0,108,40,42]);
         door('garden','Memorial garden','garden','right',380,130,357,130,[339,112,57,38]);
         fixed(121,139);pace(270,126,298,145);fixed(224,128);break;
       case 'garden':
@@ -304,9 +315,21 @@ window.FarmElsewhere=(()=>{
   }
   function departures(){
     const atlas=FarmLife.visiting?'':action('atlas','Places I remember');
-    const body='<p>Take any train. You’ll come back to the life you left.</p><div class="away-board">'+FarmPlacesArt.stops.map(
+    const body='<p>Take any train. You’ll come back to the life you left.</p><div class="away-actions">'+FarmPlacesArt.stops.map(
       ([x,id,title])=>action(id,title)).join('')+atlas+'</div>';
-    panel('Elsewhen',body,{...Object.fromEntries(FarmPlacesArt.stops.map(([,id])=>[id,()=>FarmGame.visitPlace(id)])),atlas:()=>FarmLife.open('atlas')});
+    const root=panel('Elsewhen',body,{...Object.fromEntries(FarmPlacesArt.stops.map(([,id])=>[id,()=>FarmGame.visitPlace(id)])),atlas:()=>FarmLife.open('atlas')});
+    const box=root.querySelector('.away-actions'),trains=new Set(box.querySelectorAll('[data-away]'));
+    const line=(name,ids)=>{
+      const stops=[...trains].filter(b=>ids.includes(b.dataset.away));
+      for(const stop of stops)trains.delete(stop);
+      return FarmPage.group(name,stops,stops.map(b=>b.textContent).join(' · '));
+    };
+    FarmPage.arrange(box,[
+      line('The university years',['edmonton','santabarbara']),
+      line('Two homes out west',['california','escondido']),
+      line('East Coast',['trading','carolina']),
+      ...trains
+    ]);
   }
   function use(target,t){
     for(const [key,name] of Object.entries(regions))if(target[key]&&window[name]){window[name].use(target,t);return true;}

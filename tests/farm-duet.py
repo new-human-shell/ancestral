@@ -2,6 +2,7 @@
 from pathlib import Path
 import importlib.util
 import os
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
@@ -13,6 +14,7 @@ def run(browser):
     p, errors = farm.household(browser, 14, 0)
 
     def tap(key):
+        reveal(p, p.locator(f'[data-choice="{key}"]'))
         p.locator(f'[data-choice="{key}"]').tap(timeout=3000)
         p.clock.run_for(60)
         assert not errors, errors

@@ -11,7 +11,8 @@ def check_portrait_presets(page):
     page.click('[data-avatar-section=presets]')
     expected = [('mark','Mark'), ('susie-older','Susie'), ('ramya','Ramya'),
                 ('mei','Mei'), ('luna','Luna'), ('jason','Jason'),
-                ('gage','Gage'), ('campbell','Campbell')]
+                ('gage','Gage'), ('campbell','Campbell'), ('nash','Nash'),
+                ('taylor','Taylor'), ('hayes','Baby Hayes')]
     assert page.locator('[data-named-preset]').count() == len(expected)
     assert page.locator('.sprite-option small').all_text_contents()[:len(expected)] == [name for _, name in expected]
     assert page.locator('[data-avatar-preset]').count() == 16
@@ -26,6 +27,9 @@ def check_portrait_presets(page):
                  ('features','faceShape',2), ('features','noseShape',2)],
         'campbell': [('hair','hair',2), ('face','facial',0), ('hats','hat',17), ('pants','pants',2),
                      ('features','faceShape',5), ('features','noseShape',5), ('shirts','shirt',15)],
+        'nash': [('hair','hair',3), ('shirts','shirt',3)],
+        'taylor': [('hair','hair',11), ('shirts','shirt',11)],
+        'hayes': [('face','detail',3), ('shirts','shirt',4)],
     }
     alternatives = {
         'mei': {'glasses':0, 'hair':25, 'eyeShape':9, 'expression':1, 'brows':2, 'noseShape':3},

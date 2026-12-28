@@ -42,10 +42,7 @@ window.FarmThursday=(()=>{
   const others=['The other Thursdays',album,'album'];
   function travel(n,place='car',person=''){
     if(n!==3&&!allowed())return;
-    if(n!==age()){
-      if(n===3)FarmDay.present();
-      else{set('age',n);FarmGame.recast();}
-    }
+    if(n!==age())return FarmVoid.ticket(n,()=>travel(n,place,person));
     open('thursday-'+place);
     if(person&&cast(place).includes(person))FarmGame.walkTo({kind:'person',id:'thursday:'+person});
   }
@@ -119,9 +116,10 @@ window.FarmThursday=(()=>{
     page('See you Thursday',[
       'The clock over the table has said 6:18 for as long as anyone can remember.',
       'On the back of a menu Breezy has written “Bring whatever’s in your fridge.” Underneath in Debbie’s writing, “You are going to be sorry.”',
-      allowed()?'Visit a supper, or choose another year at the clock inside.':'The car is on the siding past the river.'
+      allowed()?'Tonight’s supper is on the table. The other menus have tickets for the Void Diner.':'The car is on the siding past the river.'
     ],[
-      ...era.map((n,i)=>(n===3||allowed())&&[title[i],()=>travel(n,n===5?'pier':'car'),'supper'+n,caption(n)+(age()===n?' · This year':'')]),
+      [title[era.indexOf(age())],()=>travel(age(),age()===5?'pier':'car'),'supper'+age(),caption(age())+' · This year'],
+      allowed()&&['The other menus',()=>FarmVoid.choose('Which Thursday shall I stamp?',era.filter(n=>n!==age()),n=>travel(n,n===5?'pier':'car')),'tickets','A ticket to the White Spot'],
       ['Walk down to the pier',land,'pier'],['Station Row',R.directory,'row'],distant()&&home,exit
     ],cover,'A blue railway car looking out over the river.');
   }

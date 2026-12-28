@@ -78,7 +78,7 @@ const namedPresets=[
   pants:0,pantsColor:'#34313f',shoes:1,shoeColor:'#eee0d4',background:'#ecb37f'
  }},
  {id:'mei',label:'Mei',look:{
-  visualAge:32,skin:'#eab080',faceShape:4,eyes:'#392627',eyeShape:10,noseShape:1,brows:6,expression:0,
+  visualAge:FarmAge.mei,skin:'#eab080',faceShape:4,eyes:'#392627',eyeShape:10,noseShape:1,brows:6,expression:0,
   hair:20,hairColor:'#30242a',glasses:10,glassesColor:'#62443c',shirt:0,shirtColor:'#ea8b3c',
   pants:4,pantsColor:'#5b5147',shoes:1,shoeColor:'#393741',background:'#9cbdab'
  }},
@@ -101,6 +101,21 @@ const namedPresets=[
   skin:'#efb39e',faceShape:5,eyes:'#68553d',eyeShape:9,noseShape:5,brows:6,expression:3,
   hair:2,hairColor:'#614339',hat:17,hatColor:'#272532',shirt:15,shirtColor:'#898988',
   pants:2,pantsColor:'#802f44',shoes:1,shoeColor:'#f3ebdf',background:'#ecbe78'
+ }},
+ {id:'nash',label:'Nash',look:{
+  skin:'#e4b092',faceShape:3,eyes:'#543d32',eyeShape:1,noseShape:2,brows:1,expression:0,
+  hair:3,hairColor:'#694033',shirt:3,shirtColor:'#477e75',
+  pants:0,pantsColor:'#344d76',shoes:1,shoeColor:'#ece7dc',background:'#ded399'
+ }},
+ {id:'taylor',label:'Taylor',look:{
+  skin:'#efbd84',faceShape:2,eyes:'#8c7b44',eyeShape:10,noseShape:1,brows:2,expression:1,
+  hair:11,hairColor:'#85543b',shirt:11,shirtColor:'#bc7187',
+  pants:0,pantsColor:'#536e9b',shoes:1,shoeColor:'#e9d5a7',background:'#abcecd'
+ }},
+ {id:'hayes',label:'Baby Hayes',look:{
+  visualAge:0,skin:'#f3c5a6',faceShape:1,eyes:'#543d32',eyeShape:1,noseShape:1,brows:4,expression:2,
+  hair:2,hairColor:'#85543b',detail:3,shirt:4,shirtColor:'#75a9b2',
+  pants:2,pantsColor:'#75a9b2',shoes:5,shoeColor:'#e9d5a7',background:'#c0b3d2'
  }}
 ];
 function namedPreset(id,sex='Female',stage=3){
@@ -131,6 +146,13 @@ function normalize(raw,legacy=0){
  if(raw&&typeof raw==='object'){
   for(const [k,options] of Object.entries(styles))if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<options.length)v[k]=raw[k];
   for(const k of Object.keys(colors))if(validHex(raw[k]))v[k]=raw[k].toLowerCase();
+  // Optional story costume cues survive the walk from a scene to the main map.
+  if(raw.stature==='short'||raw.stature==='tall')v.stature=raw.stature;
+  if(raw.pockets===true)v.pockets=true;
+  if(raw.pear===true)v.pear=true;
+  if(raw.seated===true)v.seated=true;
+  if(raw.suspenders===true)v.suspenders=true;
+  if(raw.pendant==='chai')v.pendant='chai';
   if(Number.isInteger(raw.visualAge)&&raw.visualAge>=0&&raw.visualAge<=130)return setVisualAge(v,raw.visualAge);
  } return v;
 }
@@ -277,7 +299,8 @@ function renderSprite(a,years,rear=false){
  const sleeveL=fitted?P(15,33,12,35,10,39,10,46,15,46,17,36):P(13,33,10,35,8,39,9,long?46:41,15,long?46:42,17,36);
  const sleeveR=fitted?P(33,33,36,35,38,39,38,46,33,46,31,36):P(35,33,38,35,40,39,39,long?46:41,33,long?46:42,31,36);
  if(a.shirt!==12){shape(sleeveL,shirt,(x,y,p)=>x<12?p.d:y===36?p.l:p.m);shape(sleeveR,shirt,(x,y,p)=>x>36?p.d:y===36?p.l:p.m)}
- const torso=fitted?P(18,32,30,32,34,36,32,46,33,50,15,50,16,46,14,36):P(17,32,31,32,35,36,34,48,32,51,16,51,14,48,13,36);
+ const torso=a.pear?P(17,32,31,32,34,37,37,47,36,51,12,51,11,47,14,37):
+  fitted?P(18,32,30,32,34,36,32,46,33,50,15,50,16,46,14,36):P(17,32,31,32,35,36,34,48,32,51,16,51,14,48,13,36);
  shape(torso,shirt,(x,y,p)=>x<17||x>31||y>=48?p.d:(x<=20&&y<=40?p.l:p.m));
  shape(P(20,29,28,29,29,34,26,37,22,37,19,34),s,(x,y,p)=>y>32?p.d:p.m);
  rect(17,47,14,1,shirt.d);
@@ -326,6 +349,20 @@ function renderSprite(a,years,rear=false){
  if(a.shirt!==12){rect(fitted?11:10,long?44:40,4,1,shirt.h);rect(fitted?33:34,long?44:40,4,1,shirt.d)}
  flat(P(29,45,33,43,33,45,28,47),shirt.d);
  if(a.shirt!==4){rect(16,48,5,1,shirt.l);rect(29,49,4,1,shirt.o)}
+ if(a.suspenders){
+  for(const x of [16,29]){
+   rect(x,33,3,17,pants.d);rect(x+1,33,2,16,pants.l);
+   rect(x,43,3,2,'#865b3c');rect(x+1,43,1,1,'#f3d18b');
+  }
+  rect(13,49,22,3,pants.d);rect(14,50,20,1,pants.m);
+ }
+ if(a.pendant==='chai'&&!rear){
+  const gold='#ffd672';
+  for(let i=0;i<3;i++){pix(18+i,34+i,gold);pix(29-i,34+i,gold);}
+  // חי on a fine chain. A short yod to the left of the larger het.
+  rect(20,36,8,5,'#664d3c');rect(21,37,1,2,gold);
+  rect(23,37,4,1,gold);rect(23,38,1,2,gold);rect(26,38,1,2,gold);
+ }
  const bodyLayer=canvas(W,H);bodyLayer.getContext('2d').drawImage(c,0,0);r.d.clearRect(0,0,W,H);
  // Long and tied hair is behind the face and falls over the shoulder line.
  // Highlights follow the crown and the fall of the locks. Broad lit planes
@@ -813,9 +850,10 @@ function renderSprite(a,years,rear=false){
  r.d.clearRect(0,0,W,H);
  const proportions=[[10,30,28,34,6,22],[5,20,38,44,3,13],[2,8,44,56,1,5],[0,0,48,64,0,0],[1,3,46,61,0,2]][stage];
  const [bx,by,bw,bh,hx,hy]=proportions;
- r.d.drawImage(backLayer,0,0,W,H,hx,hy,W-2*hx,H-2*hx);
- r.d.drawImage(bodyLayer,0,0,W,H,bx,by,bw,bh);
- r.d.drawImage(head,0,0,W,H,hx,hy,W-2*hx,H-2*hx);
+ const hem=stage<3?0:a.stature==='short'?4:a.stature==='tall'?-2:0;
+ r.d.drawImage(backLayer,0,0,W,H,hx,hy+hem,W-2*hx,H-2*hx);
+ r.d.drawImage(bodyLayer,0,0,W,H,bx,by+hem,bw,bh-hem);
+ r.d.drawImage(head,0,0,W,H,hx,hy+hem,W-2*hx,H-2*hx);
  return {sprite:c,head,bodyLayer,backLayer};
 }
 // Share portrait construction with the farm while leaving the standing editor pose intact.
@@ -846,7 +884,11 @@ function image(raw,kind='portrait',legacy=0,recordedAge=null){
  }
  d.fillStyle=mix(bg.m,bg.d,.65);
  d.fillRect(0,h-6,w,1);for(let x=3;x<w;x+=9)d.fillRect(x,h-8,1,6);
- if(full)d.drawImage(rendered.sprite,0,0);else {d.drawImage(rendered.backLayer,4,0,40,40,0,0,40,40);d.drawImage(rendered.bodyLayer,4,0,40,40,0,0,40,40);d.drawImage(rendered.head,4,0,40,40,0,0,40,40)}
+ if(full)d.drawImage(rendered.sprite,0,0);
+ else{
+  const top=a.pendant==='chai'?2:0;
+  for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])d.drawImage(layer,4,top,40,40,0,0,40,40);
+ }
  const uri=c.toDataURL('image/png');if(cache.size>500)cache.clear();cache.set(key,uri);return uri;
 }
 const swatchCache=new Map();

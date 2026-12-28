@@ -6,7 +6,7 @@ window.FarmHomeSongArt=(()=>{
   const ink='#231c30',plum='#422638',bark='#78373c',brick='#a74d3c',rust='#cd7045',oak='#e99956',tan='#f3bf71',
     paper='#ffedb9',milk='#fffbe3',ruby='#bc3355',rose='#fa6c63',gold='#ffce55',green='#336862',jade='#3fa283',
     mint='#9ae4ac',sky='#90ccdd',blue='#427798',night='#344268',iris='#5d4a7f',mauve='#9f6286',gray='#9391a0';
-  const people={mei:['Female',32],ramya:['Female',33],mark:['Male',67],luna:['Female',5],jason:['Male',40],ari:['Female',8]};
+  const people={mei:['Female',FarmAge.mei],ramya:['Female',33],mark:['Male',67],luna:['Female',5],jason:['Male',40],ari:['Female',8]};
   const stops=[green,ruby,iris,blue,bark,jade,brick,night];
   const keyX=i=>20+i*20,keyY=i=>72-i*9;
   function keys(x,y){

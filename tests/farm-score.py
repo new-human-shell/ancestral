@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import importlib.util
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
@@ -35,6 +36,7 @@ def run(browser):
         return p.evaluate("FarmScore.inspect()")
 
     def tap(key):
+        reveal(p, p.locator(f'[data-choice="{key}"]'))
         p.locator(f'[data-choice="{key}"]').tap(timeout=3500)
         assert not errors, errors
 
@@ -50,6 +52,7 @@ def run(browser):
     probe()
     assert score()['state'] == 'idle' and not score()['enabled']
     p.locator('#farm-clock').tap()
+    reveal(p, p.locator("#life-score"))
     p.locator('#life-score').tap()
     tap('score-switch')
     audible('road')
@@ -60,6 +63,15 @@ def run(browser):
     tap('score-list')
     tracks = p.locator('[data-choice^="cue-"]')
     assert tracks.count() == score()['tracks'] >= 17
+    assert p.locator('#modal .life-actions > button:visible').count() <= 4
+    query = p.get_by_label('Find music by title or place')
+    query.fill('the two mail boats')
+    assert p.locator('[data-choice=cue-bottles]').is_visible()
+    query.fill('THERE YOU ARE')
+    assert p.locator('[data-choice=cue-road]').is_visible()
+    query.fill('zzzz')
+    p.get_by_text('No matches · Clear search').tap()
+    assert not query.input_value() and tracks.count() == score()['tracks']
     tap('cue-trial')
     audible('trial')
     tap('score-list')
@@ -88,6 +100,8 @@ def run(browser):
     p.evaluate("FarmGame.walkTo({kind:'door',id:'home'})")
     audible('hook')
     p.evaluate("FarmLife.open('years')")
+    tap('clocks')
+    tap('marks')
     tap('age28')
     audible('chair')
     tap('letters')
@@ -110,6 +124,7 @@ def run(browser):
     p.reload()
     assert score()['enabled'] and score()['quiet']
     p.locator('#farm-clock').tap()
+    reveal(p, p.locator("#life-score"))
     p.locator('#life-score').tap()
     tap('score-switch')
     p.reload()

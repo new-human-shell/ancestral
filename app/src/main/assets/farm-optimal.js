@@ -77,7 +77,7 @@ window.FarmOptimal=(()=>{
   // School's runner leads to a second room. The actor here is part of
   // this workshop story, like the cast of other Elsewhere memories.
   function locals(id,t,local){
-    const p=local('optimal-mei','Mei',32,'Female','mei',{shirtColor:'#347671'});
+    const p=local('optimal-mei','Mei',FarmAge.mei,'Female','mei',{shirtColor:'#347671'});
     p.optimalPort=true;return [p];
   }
   function make(id,t){
@@ -520,7 +520,7 @@ window.FarmOptimal=(()=>{
         open('wraps');
       },'wear'],
       ['The folded edge',()=>remnant(q),'edge'],
-      ['Another year','years','years'],['Other cloth',samples,'samples']]);
+      ['Take the cloth to the diner','years','years'],['Other cloth',samples,'samples']]);
     draw(root,(a,n)=>art.sample(a,n,q,!get('weft')));
   }
   function remnant(q){
@@ -564,7 +564,7 @@ window.FarmOptimal=(()=>{
   }
   // For the hour when the sign says closed. She can make a show, run a
   // small observation of her uncooperative audience or have tea in peace.
-  function sprite(){return FarmSprites.create(AvatarMaker.namedPreset('mei','Female'),0,32,false);}
+  function sprite(){return FarmSprites.create(AvatarMaker.namedPreset('mei','Female'),0,FarmAge.mei,false);}
   const evening=['After everybody leaves',()=>solo(),'evening'];
   function solo(){
     const s=state(),mei=sprite();

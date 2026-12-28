@@ -1,7 +1,7 @@
 /* The experiments can go wrong. A mispronunciation can outlive the experiment. */
 'use strict';
 window.FarmLulu=(()=>{
-  const {get,set,open,event,today,show,scene,text,fine,say,canvas,animate,actions,turn}=FarmPage;
+  const {get,set,open,event,today,show,scene,text,fine,say,canvas,animate,actions,turn,group}=FarmPage;
   const music=notes=>FarmDevices.sound(notes);
   const back=['‹ Back to the workbench','lab','lab'];
   const age=()=>get('age',3);
@@ -25,14 +25,24 @@ window.FarmLulu=(()=>{
     const d=get('discoveries',[]);
     const row=(key,title)=>[badges[key][0],key,key,d.includes(key)?'★ '+badges[key][1]:title];
     const root=show('At the workbench','<span data-score="gear"></span>'+canvas(144,52,'A red train, a plant and a pool of afternoon light')+
-      say('luna',age()===3?'No, Daddy. Let ME do it.':grownLine()),[
-      ['The other drawer','more-science','more-science','Singing glasses, the ball machine and a moth’s night.'],
-      row('light','Can you get the sun inside the box?'),row('magnet','Move a train without touching it.'),
-      row('numbers','Count with Mei.'),row('bridge','Get a marble across the river.'),row('seed','Watch it grow.'),
-      ['Chinese with Lulu','words','words'],['Two crayons','draw','draw'],['Lulu’s drawings','little-drawings','little-art'],row('police','Somebody call the police!'),
-      ['Yay Yay Yay House','toy','toy'],['The police department','police-station','station'],
-      ['Play coming home','play-home','greet'],['At preschool','little-preschool','class'],['The pencil marks on the door','years','years']]);
-    animate(root,({rect:r,ellipse:e,poly:f},n)=>{
+      say('luna',age()===3?'No, Daddy. Let ME do it.':grownLine())+
+      fine('Tap the train, the bean or the patch of sunlight.'),[
+      group('Try an experiment',[
+        group('On the windowsill',[row('light','Can you get the sun inside the box?'),row('seed','Watch it grow.')]),
+        group('Along the tracks',[row('magnet','Move a train without touching it.'),row('bridge','Get a marble across the river.')]),
+        ['The other drawer','more-science','more-science','Singing glasses, the ball machine and a moth’s night.']
+      ]),
+      group('Sit at Lulu’s desk',[
+        ['Chinese with Lulu','words','words'],row('numbers','Count with Mei.'),
+        group('The crayon box',[['Two crayons','draw','draw'],['Lulu’s drawings','little-drawings','little-art']])
+      ],'Words, numbers and pictures'),
+      group('Play on the rug',[
+        ['Yay Yay Yay House','toy','toy'],
+        group('Officer Luna',[row('police','Somebody call the police!'),['The police department','police-station','station']]),
+        group('At the door',[['Play coming home','play-home','greet'],['At preschool','little-preschool','class'],['The pencil marks on the door','years','years']])
+      ],'The little phone, Officer Luna and coming home')
+    ]);
+    const c=animate(root,({rect:r,ellipse:e,poly:f},n)=>{
       r(0,0,144,52,'#ad6e54');r(0,0,144,31,'#e4a56a');r(23,0,43,25,'#884c40');r(26,0,37,22,'#89caca');
       for(let x=26;x<60;x+=6)e(x+3,17+Math.sin(x)*2,4,4,'#557958');
       r(43,0,3,22,'#fff2bd');r(26,10,37,2,'#ffedb7');
@@ -40,6 +50,12 @@ window.FarmLulu=(()=>{
       for(let i=0;i<16;i++)r(i*7+3,42,4,5,'#805040');
       train(r,e,15+Math.round(Math.abs(n%96-48)*1.3),42,true);sprout(r,e,118,42,get('bean',0));
     });
+    c.style.cursor='pointer';
+    c.onclick=ev=>{
+      const box=c.getBoundingClientRect();
+      const x=(ev.clientX-box.left)*144/box.width,y=(ev.clientY-box.top)*52/box.height;
+      open(x>99?'seed':y>=29?'magnet':'light');
+    };
   }
   function numbers(count=0,target=turn('eggs',[3,5,2,6,4])){
     const win=count===target;
@@ -118,9 +134,11 @@ window.FarmLulu=(()=>{
     if(pos===0)event('train-home','The railway ran backwards all the way to the station.');
     const root=show('A very small railway',canvas(140,61,'A toy locomotive and two bar magnets')+
       say('luna',pos===4?'It ran away! Now make it come back.':pos===0?'It likes me again!':line),[
-      ['Turn my magnet over',()=>magnet(pos,pole,!hand,'Now what?'),'flip'],
+      group('Turn a magnet over',[
+        ['Turn my magnet over',()=>magnet(pos,pole,!hand,'Now what?'),'flip'],
+        ['Turn the train’s magnet over',()=>magnet(pos,!pole,hand,'What if I turn BOTH of them over?'),'train']
+      ]),
       ['Bring it close',()=>magnet(Math.min(4,Math.max(0,pos+(hand===pole?1:-1))),pole,hand,hand===pole?'Again!':'It’s coming this way!'),'push'],
-      ['Turn the train’s magnet over',()=>magnet(pos,!pole,hand,'What if I turn BOTH of them over?'),'train'],
       result&&['Draw the train','draw'],back]);
     animate(root,({rect:r,ellipse:e,poly:f},n)=>{
       r(0,0,140,61,'#89bec3');e(111,12,8,8,'#ffdf8c');
@@ -141,8 +159,10 @@ window.FarmLulu=(()=>{
     const root=show('The marble and the river',canvas(142,86,'A marble rolls down a stack of books into a little basket')+
       fine('Books under ramp · '+height+'   /   Pages across the gap · '+gap)+
       say('luna',win?'It went IN! Move it way over there.':!attempt?'Roll it into my basket. No throwing.':land<target?'It fell in the river. Do we need another book?':'Too far! It went over my head.'),[
-      ['Change the height',()=>bridge(height%4+1,gap,false,round),'raise'],
-      ['Fold a paper bridge',()=>bridge(height,(gap+1)%4,false,round),'fold'],
+      group('Move the books and paper',[
+        ['Change the height',()=>bridge(height%4+1,gap,false,round),'raise'],
+        ['Fold a paper bridge',()=>bridge(height,(gap+1)%4,false,round),'fold']
+      ]),
       ['Let go',()=>bridge(height,gap,true,round),'roll'],
       win&&round<2&&['Move the basket',()=>bridge(height,gap,false,round+1),'next'],back]);
     animate(root,({rect:r,ellipse:e,poly:f},n)=>{
@@ -203,9 +223,13 @@ window.FarmLulu=(()=>{
           set('keptWords',[...new Set([...kept,s])]);
           event('dictionary','A page of things she said just once.');words(i);},'keep'],
         ['One more',()=>{set('turn.words',i+1);words((i+1)%phrases.length);},'more'],
-        ['One thing, four names','picture-cards','cards'],['Her first words','word-diary','diary'],
-        get('keptWords',[]).length>=FarmLife.limits.words&&['Make room on the tape sleeve',sleeve,'sleeve'],
-        ['The little tape','recording','recording'],['Let Mei show you how to write it','writing'],back]);
+        group('Look through her things',[
+          group('Cards and pencils',[['One thing, four names','picture-cards','cards'],['Let Mei show you how to write it','writing']]),
+          group('Her first sounds',[
+            ['Her first words','word-diary','diary'],['The little tape','recording','recording'],
+            get('keptWords',[]).length>=FarmLife.limits.words&&['Make room on the tape sleeve',sleeve,'sleeve']
+          ]),back
+        ])]);
   }
   function sleeve(){
     const kept=get('keptWords',[]);
@@ -239,8 +263,9 @@ window.FarmLulu=(()=>{
       fine('A toy reconstruction · 0:01')+(playing?text('“BIAO!”')+
       text(age()===28?'I know that laugh behind the camera. For years I’ve only had it from the other side of the room.':'The part after the word is everybody trying not to laugh.'):text('The label says 不要. The file is shorter than the word.'))+
       get('keptWords',[]).map(w=>fine('Written on the sleeve · '+w)).join(''),[
-      [playing?'Play it again':'Play',()=>recording(true),'play'],['The way she said it','word-diary','diary'],
-      ['Flip through the dictionary','words'],['The pencil marks','years']]);
+      [playing?'Play it again':'Play',()=>recording(true),'play'],
+      group('Her words',[['The way she said it','word-diary','diary'],['Flip through the dictionary','words']]),
+      ['The pencil marks','years']]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,124,56,'#825343');r(14,4,96,48,'#352d40');r(18,7,88,31,'#e1c695');r(21,10,82,4,'#ba5b48');r(28,17,68,19,'#574351');
       for(const x of [40,84]){
@@ -272,15 +297,16 @@ window.FarmLulu=(()=>{
       fine((future?'From the hallway':'From the monitor')+'  ·  '+phrase.map(i=>bellNames[i]).join('  '))+
       fine('You  ·  '+(own.map(i=>bellNames[i]).join('  ')||'…')),[
       ['Listen',()=>nurserySong([],true),'hear'],
-      window.FarmCord?.entry?.(),
       own.length&&['Clear the bells',()=>nurserySong(),'clear'],
-      own.length===4&&!future&&['Leave my tune on the line',()=>{
-        set('ringFromThree',own.slice());
-        scene('Before you hang up','A tiny click. The hallway sounds longer than it used to.',[
-          ['Follow the line forward',()=>open('era',28),'forward'],['Put it down',closeModal]]);
-      },'leave-tune'],
-      match&&future&&['Go back to three',()=>open('era',3),'three'],
-      ['Back to the phone','toy','return']]);
+      group('On the line',[
+        own.length===4&&!future&&['Leave my tune on the line',()=>{
+          set('ringFromThree',own.slice());
+          scene('Before you hang up','A tiny click. The hallway sounds longer than it used to.',[
+            ['Follow the line to the diner',()=>FarmVoid.ticket(28),'forward'],['Put it down',closeModal]]);
+        },'leave-tune'],
+        match&&future&&['Walk to the diner',()=>FarmVoid.ticket(3),'three'],
+        window.FarmCord?.entry?.(),['Back to the phone','toy','return']
+      ])]);
     const press=i=>{
       if(!root.isConnected)return;
       music([bells[i]]);nurserySong([...(own.length===4?[]:own),i]);
@@ -320,11 +346,12 @@ window.FarmLulu=(()=>{
       (call?future?text('“Hello? Yay Yay Yay House?”')+text(heard?'There’s somebody in the background telling you how to hold the receiver. You can hear yourself doing it wrong.':'The voice is very small and in an awful hurry. “Daddy is here now!”'):
       answered?text('Somebody picks up. “I’m here.”')+say('luna','Is that ME?'):say('luna',heard%2?'Maybe she’s not home yet.':'Wait, Daddy. It has to ring a long time.'):
       text(future?'There used to be a string. You check under the wheels. There it is.':'The cord is too short to reach anything.')),[['Pick it up',()=>toy(true),'ring'],
-      call&&future&&['Tell her you’re here',()=>{set('rangLater',true);scene('The other end','“I’m here.”\n\nA long, soft rustle. She’s taken the phone to show somebody.',[['Go back to three',()=>open('era',3),'three'],['Put it down',closeModal]]);},'answer'],
-      (future||get('nurseryTune')||answered||call)&&[future?'Touch the worn keys':'Try Lulu’s number',()=>nurserySong([],true),'bells'],
-      window.FarmCord?.entry?.(),
-      window.FarmCord?.echo?.(),
-      ['The tape','recording'],['The pencil marks on the door','years']]);
+      call&&future&&['Tell her you’re here',()=>{set('rangLater',true);scene('The other end','“I’m here.”\n\nA long, soft rustle. She’s taken the phone to show somebody.',[['Walk to the diner',()=>FarmVoid.ticket(3),'three'],['Put it down',closeModal]]);},'answer'],
+      group('Look at the phone',[
+        (future||get('nurseryTune')||answered||call)&&[future?'Touch the worn keys':'Try Lulu’s number',()=>nurserySong([],true),'bells'],
+        window.FarmCord?.entry?.(),window.FarmCord?.echo?.()
+      ]),
+      group('Around her room',[['The tape','recording'],['The pencil marks on the door','years']])]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,112,66,'#ce8467');for(let j=0;j<66;j+=12)r(0,j,112,1,'#c47561');
       e(57,56,38,5,'#965855');r(24,25,64,26,'#9d423d');r(26,24,60,24,'#ffcf64');
@@ -381,7 +408,7 @@ window.FarmLulu=(()=>{
         const row={cells:cells.join(''),age:age(),date:today(),caption:root.querySelector('input').value.trim()||'Untitled'};
         set('drawings',[row,...get('drawings',[])].slice(0,24));set('art',true);
         event('picture','A new picture under the red magnet.');gallery();
-      },'pin'],['Fresh page','draw'],['Look through the drawings','gallery']]);
+      },'pin'],group('The sketchbook',[['Fresh page','draw'],['Look through the drawings','gallery']])]);
     const el=root.querySelector('canvas');el.style.touchAction='none';
     const {rect}=FarmArt.brush(el.getContext('2d')),paint=()=>picture(rect,cells);paint();
     const line=root.querySelector('.life-line');
@@ -411,9 +438,12 @@ window.FarmLulu=(()=>{
     if(!page)return scene('The red magnet','The bottom half of the fridge is yours.',[['Draw something','draw'],['Lulu’s drawings','little-drawings','little-art']]);
     const root=show(page.caption,canvas(48,32,'Drawing from the fridge')+fine(page.date+' · Luna at '+page.age)+
       text(age()>page.age?'The ink has bled through a little. You can feel where she pressed hardest.':page.story||'“That one is you. The tall one is the chair.”'),[
-        i+1<pages.length&&['An older one',()=>gallery(i+1),'older'],i>0&&['A newer one',()=>gallery(i-1),'newer'],
-        ['Put a copy somewhere',()=>FarmChild.pin(page),'hang'],window.FarmReach?.gallery?.(page),['Lulu’s drawings','little-drawings','little-art'],
-        ['Add a drawing','draw'],['Tuck a letter behind it',()=>open('write-letter','fridge'),'letter'],['Check behind the magnet',()=>open('capsule','fridge'),'check']]);
+        group('Flip through the pictures',[
+          i+1<pages.length&&['An older one',()=>gallery(i+1),'older'],i>0&&['A newer one',()=>gallery(i-1),'newer'],
+          ['Lulu’s drawings','little-drawings','little-art']
+        ]),
+        group('Paper and crayons',[['Add a drawing','draw'],['Put a copy somewhere',()=>FarmChild.pin(page),'hang'],window.FarmReach?.gallery?.(page)]),
+        group('Behind the magnet',[['Tuck a letter behind it',()=>open('write-letter','fridge'),'letter'],['Check behind the magnet',()=>open('capsule','fridge'),'check']])]);
     animate(root,({rect})=>picture(rect,page.cells),0);
   }
   function tiny(r,x,y){

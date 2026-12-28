@@ -2,7 +2,7 @@
    here is synthesized. A "recording" saves eight switches, never audio. */
 'use strict';
 (()=>{
-  const {get,set,event,show,say,fine,text,canvas,animate,turn}=FarmPage;
+  const {get,set,event,show,say,fine,text,canvas,animate,turn,group}=FarmPage;
   const {sound}=FarmDevices;
   const navy='#1e2135',plum='#432d3c',mahogany='#77443a',oak='#aa603b',amber='#eca65c',
     gold='#ffcf60',cream='#fff0bf',jade='#50c4a2',red='#cc5054',rose='#ff9d95',slate='#74798d';
@@ -13,7 +13,7 @@
     for(let i=0;i<=n;i++)r(x+(a-x)*i/n,y+(b-y)*i/n,w,w,c);
   }
   function cabinet(root,now=()=>null){
-    animate(root,({rect:r,ellipse:e},n)=>{
+    return animate(root,({rect:r,ellipse:e},n)=>{
       const beat=now(),on=beat!==null;
       for(let x=0;x<160;x+=9){
         r(x,0,9,66,mahogany);r(x,0,1,66,oak);r(x+2,0,1,66,'#663740');
@@ -55,18 +55,28 @@
   function mark(){
     const disc=get('record');
     const away=window.FarmCall?.cabinet();
+    const play=()=>tabulate(!!disc);
     const root=show('Mark’s record cabinet',canvas(160,66,'Walnut turntable between two speakers')+
       (away?text(away):say('mark',disc?'Hang on. I know that one. We cut it right here.':
         turn('cabinet',['If I put the needle down just here, you can hear the piano bench squeak.',
-          'I was trying to count the rests. The refrigerator kicked on exactly on the four.']))),[
-        ['The pager','on-call','call',away?'Check the call schedule.':'An old clip has worn a hole in the belt.'],
-        [disc?'Put our record on':'Tabulate · tap a rhythm',()=>tabulate(!!disc),'tabulate'],
-        ['How did George Martin play that fast?',tape,'martin'],
-        ['Why the high jump clipping?',jump,'fosbury'],
-        ['Susie’s trivia cards',trivia,'trivia'],
-        ['Watch the fish',fish,'fish'],['Step into the music room','neighbor-music','music-room'],['Susie’s picture show','susie','show']
+          'I was trying to count the rests. The refrigerator kicked on exactly on the four.'])))+
+        fine(disc?'Tap the record to play our take.':'Tap the record to try a rhythm.'),[
+        group('At the turntable',[
+          [disc?'Put our record on':'Tabulate · tap a rhythm',play,'tabulate'],
+          ['How did George Martin play that fast?',tape,'martin'],
+          ['Step into the music room','neighbor-music','music-room']
+        ]),
+        group('On top of the cabinet',[
+          ['The pager','on-call','call',away?'Check the call schedule.':'An old clip has worn a hole in the belt.'],
+          ['Why the high jump clipping?',jump,'fosbury']
+        ],'The pager and the clipping'),
+        group('Over by the fish tank',[
+          ['Watch the fish',fish,'fish'],['Susie’s trivia cards',trivia,'trivia'],['Susie’s picture show','susie','show']
+        ],'Spend a little time with Susie')
       ],'mark');
-    cabinet(root);
+    const turntable=cabinet(root);
+    turntable.style.cursor='pointer';
+    turntable.onclick=play;
   }
 
   const tunes=[
@@ -85,9 +95,11 @@
       '<div data-meter></div>'+
       '<p data-feedback role="status"></p><div class="life-line" data-controls></div>',[
         ['Cut this record',cut,'cut'],
-        ['After the Oh','home-song','home-song','Ramya’s unfinished tune. Your rhythm fits in the middle.'],
-        lesson?.song?.includes('1')&&['Borrow the rhythm from school',()=>copy(lesson.song),'borrow'],
-        get('record')&&['Put our old take back',()=>{const d=get('record');s.tune=d.tune;copy(d.pattern);},'restore'],
+        group('Other tunes',[
+          ['After the Oh','home-song','home-song','Ramya’s unfinished tune. Your rhythm fits in the middle.'],
+          lesson?.song?.includes('1')&&['Borrow the rhythm from school',()=>copy(lesson.song),'borrow'],
+          get('record')&&['Put our old take back',()=>{const d=get('record');s.tune=d.tune;copy(d.pattern);},'restore']
+        ]),
         back
       ],'mark');
     const status=root.querySelector('[data-feedback]'),pad=root.querySelector('[data-pad]');
@@ -173,8 +185,10 @@
           sound(tunes[0][1]);note.textContent='Twice as fast. Each note comes out an octave higher.';
           event('mark-tape','The piano had a little help from the tape machine.');
         },'speed'],
-        ['Try it with my own taps',()=>tabulate(),'tabulate'],
-        ['What does that have to do with sports?',jump,'fosbury'],back
+        group('Leave the piano bench',[
+          ['Try it with my own taps',()=>tabulate(),'tabulate'],
+          ['What does that have to do with sports?',jump,'fosbury'],back
+        ])
       ],'mark');
     const note=root.querySelector('.life-note');
     note.setAttribute('role','status');
@@ -208,7 +222,7 @@
       '<div data-tag hidden><label>New name<input type="text" maxlength="20" autocomplete="off"></label><button type="button" class="life-option">Write it on the tank</button></div>',[
         ['Drop three flakes',feed,'feed'],
         ['Give one a new name',rename,'name'],
-        ['Susie’s trivia cards',trivia,'trivia'],back
+        group('Step away from the tank',[['Susie’s trivia cards',trivia,'trivia'],back])
       ],'fish');
     FarmPage.actions(fishBook.map((f,i)=>[names[i],()=>look(i),'fish-'+i,f[1]]),root.querySelector('[data-fish]'));
     const story=root.querySelector('[data-story]'),tag=root.querySelector('[data-tag]'),input=tag.querySelector('input');
@@ -335,7 +349,7 @@
       ],'mark');
     }
     show('Susie’s cards · '+(i+1)+' / '+cards.length,say('susie',question),
-      [...options.map((answer,j)=>[answer,()=>choose(j),'answer-'+j]),['Go find a clue',clue,'clue'],back],'mark');
+      [group('Take a guess',options.map((answer,j)=>[answer,()=>choose(j),'answer-'+j])),['Go find a clue',clue,'clue'],back],'mark');
   }
   FarmLife.register({mark,fish});
 })();
@@ -343,7 +357,7 @@
 // A shelf of short, original records. Isolate the two players by turning
 // one speaker down, learn either part by ear or eye, then write the cadence.
 (()=>{
-  const {get,set,event,show,say,open,fine,canvas,text,scene}=FarmPage;
+  const {get,set,event,show,say,open,fine,canvas,text,scene,group}=FarmPage;
   const {sound}=FarmDevices;
   const records=[
     ['The borrowed sheet','We had to set that piano up outside. The player on the right only knew how to play the holes.',[0,4,7,9],1],
@@ -362,8 +376,7 @@
       '<div class="nb-thirds" data-stereo></div><p role="status" data-staff></p>',[
       ['Play this one for Susie',()=>instrument('piano',i),'learn'],
       ['What did it lead to?',()=>shelf(next),'next',records[next][0]],
-      ['The Beatles scrapbook',scrapbook,'book'],
-      ['Mark’s music room','neighbor-music','room']
+      group('Put the sleeve back',[['The Beatles scrapbook',scrapbook,'book'],['Mark’s music room','neighbor-music','room']])
     ],'neighbors');
     function listen(which){
       const phrase=notes.map((n,j)=>which===2||which===j%2?n:null);
@@ -423,9 +436,12 @@
           fine(describe(played)),[['Play with Mark',()=>sound(played.flatMap(n=>[n,n-12])),'play'],
           ['Take it to Susie','susie','susie'],back]);
       },'save'],
-      ['Play the record',()=>sound(phrase),'hear'],played.length&&['Lift the last note',()=>change(played.slice(0,-1)),'undo'],
-      played.length&&['Start again',()=>change([]),'clear'],
-      [strings?'Try the piano':'Try the guitar',()=>instrument(strings?'piano':'strings',idx),'swap'],back],'neighbors');
+      ['Play the record',()=>sound(phrase),'hear'],
+      played.length&&group('Change the ending',[
+        ['Lift the last note',()=>change(played.slice(0,-1)),'undo'],['Start again',()=>change([]),'clear']
+      ]),
+      group('Try something else',[[strings?'Try the piano':'Try the guitar',()=>instrument(strings?'piano':'strings',idx),'swap'],back])
+    ],'neighbors');
     FarmPage.actions(keys.map((key,i)=>[key,()=>{
       sound([scale[i]+(strings?-12:0)]);
       if(played.length<6)change([...played,scale[i]]);

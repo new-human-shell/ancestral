@@ -12,6 +12,9 @@
 .wire-board p{font-size:14px}
 .wire-head{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
 .wire-head:empty{display:none}
+.wire-head>.way-trail{flex-basis:100%}
+#modal .wire-board .way-choice:not(:focus-visible,:active){color:#fff5d9;background:#30395f;border-color:#717d99;box-shadow:inset 0 2px #556287,inset 0 -2px #202544;font:600 15px/1.3 system-ui,sans-serif}
+#modal .wire-board .way-choice small{font-size:12px}
 .wire-head .life-option{padding:7px 8px;flex:1 1 105px;min-height:40px;text-align:center;color:#fff5d9;background:#3b3065}
 .wire-head .life-option small{color:#fff5d9}
 .wire-chats{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}

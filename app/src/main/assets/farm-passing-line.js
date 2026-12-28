@@ -103,16 +103,16 @@
   };
   solo.kara={
     day:[
-      ['step','shoe','Kara tries someone else’s step.','“Oh, they have longer legs.”'],
-      ['turn','record','Kara holds the record still.','The song keeps turning.']
+      ['step','shoe','Elsa tries someone else’s step.','“Oh, they have longer legs.”'],
+      ['turn','record','Elsa holds the record still.','The song keeps turning.']
     ],
-    morning:['measure','lace','Kara evens out the laces.','One dance to a double knot.','shoe'],
-    night:['play','record','Kara starts the last song.','A tune for walking home.'],
-    wet:['step','boot','Kara dances the mud off.','It takes several turns.'],
-    touch:['offer','record','Kara tips you the record sleeve.','“See? That’s your foot.”'],
+    morning:['measure','lace','Elsa evens out the laces.','One dance to a double knot.','shoe'],
+    night:['play','record','Elsa starts the last song.','A tune for walking home.'],
+    wet:['step','boot','Elsa dances the mud off.','It takes several turns.'],
+    touch:['offer','record','Elsa tips you the record sleeve.','“See? That’s your foot.”'],
     memory:[
-      ['draw','paper','A little chalk line goes east.','Kara points the matching toe.','chalk'],
-      ['hang','ribbon','Kara brings the two lines close.','They just touch.','ribbon']
+      ['draw','paper','A little chalk line goes east.','Elsa points the matching toe.','chalk'],
+      ['hang','ribbon','Elsa brings the two lines close.','They just touch.','ribbon']
     ]
   };
   solo.rachel={
@@ -183,12 +183,12 @@
     ['share','sandwich','Emily asks for half.','Hayley takes the middle out.'],
     ['throw','pancakes','Hayley calls for the next stack.','Emily makes a daring catch.','plate']);
   duo('hayley','rachel',['check','pear','Rachel takes the pear’s portrait.','Hayley wants two copies.','camera']);
-  duo('hayley','kara',['teach','apple','Kara is learning a new balance.','Hayley lets go first.','apple']);
+  duo('hayley','kara',['teach','apple','Elsa is learning a new balance.','Hayley lets go first.','apple']);
   duo('hayley','marjorie',['pass','napkin','Hayley offers a soft landing.','Marjorie unpacks the china.','china']);
   duo('emily','serina',
     ['same','pancakes','Serina brings a lunch guest.','Emily puts out a tiny plate.','snail'],
     ['trade','spoon','Emily needs a spoon back.','Serina has planted it.','leaf']);
-  duo('emily','kara',['copy','plate','Kara tries to copy Emily’s turn.','A standing ovation for the plate.','record']);
+  duo('emily','kara',['copy','plate','Elsa tries to copy Emily’s turn.','A standing ovation for the plate.','record']);
   duo('emily','michelle',['measure','ruler','“How many people for lunch?”','Michelle measures in chairs.','chair']);
   duo('emily','rachel',['signal','cake','Emily holds her breath.','Rachel gets the icing in focus.','camera']);
   duo('emily','nazanin',['pourtwo','tea','Emily has brought the tea.','Nazanin adds a little music.','cup']);
@@ -201,7 +201,7 @@
   duo('michelle','jocelyn',['signal','box','Michelle says it needs wheels.','Jocelyn has a matching pair.','wheel']);
   duo('michelle','rachel',['teach','photo','Michelle shows one good angle.','Rachel has eight.','camera']);
   duo('michelle','marjorie',['same','box','A box marked FRAGILE.','Marjorie makes a nest inside.','towel']);
-  duo('michelle','kara',['copy','chair','Kara copies Michelle’s chair lift.','Both ask what it’s called.']);
+  duo('michelle','kara',['copy','chair','Elsa copies Michelle’s chair lift.','Both ask what it’s called.']);
   duo('rae','madeleine',
     ['echo','bell','Rae rings in the hour.','Madeleine adds the minutes.','platebell'],
     ['check','watch','Rae is three minutes ahead.','Madeleine asks what it’s like.','clock']);
@@ -214,22 +214,22 @@
     ['pass','card','Madeleine leaves instructions.','Marjorie follows the arrows.']);
   duo('madeleine','michael',['duet','bell','Madeleine rings twice.','Michael translates. “Get on.”','notebook']);
   duo('madeleine','jocelyn',['measure','cord','Madeleine measures the delay.','Jocelyn blames a loose wire.','cord']);
-  duo('madeleine','kara',['teach','bell','Madeleine counts out the bells.','Kara steps between them.','shoe']);
+  duo('madeleine','kara',['teach','bell','Madeleine counts out the bells.','Elsa steps between them.','shoe']);
   duo('jocelyn','marjorie',
     ['roll','wheel','Jocelyn sends a wheel ahead.','“Marjorie, stop that one!”'],
     ['trade','watch','Jocelyn takes the early shift.','Marjorie promises fresh tea.','tea']);
   duo('jocelyn','rachel',['signal','wheel','Jocelyn holds the wheel still.','Rachel gets the whole sunset.','camera']);
-  duo('jocelyn','kara',['measure','cord','Kara tries a travelling turn.','Jocelyn feeds out the cable.','lace']);
+  duo('jocelyn','kara',['measure','cord','Elsa tries a travelling turn.','Jocelyn feeds out the cable.','lace']);
   duo('jocelyn','nazanin',['pass','boat','Jocelyn sends Nazanin a boat.','“Is it meant to go backwards?”']);
   duo('marjorie','rachel',['same','china','Marjorie stacks the cups.','Rachel lines up the handles.','camera']);
   duo('marjorie','michael',['teach','cup','Marjorie points at a cup.','Michael has three words for it.','notebook']);
   duo('kara','rachel',
-    ['copy','shoe','Kara shows a little half turn.','Rachel gets the other half.','photo'],
-    ['signal','record','Kara hasn’t moved in a minute.','Rachel takes the picture at last.','camera']);
+    ['copy','shoe','Elsa shows a little half turn.','Rachel gets the other half.','photo'],
+    ['signal','record','Elsa hasn’t moved in a minute.','Rachel takes the picture at last.','camera']);
   duo('kara','michael',
-    ['echo','shoe','Kara tries a step in three.','Michael’s word has four beats.','book'],
+    ['echo','shoe','Elsa tries a step in three.','Michael’s word has four beats.','book'],
     ['teach','ribbon','Michael follows the ribbon.','“You’re meant to step over it.”','lace']);
-  duo('kara','serina',['copy','shoe','Kara waits for the big finish.','Serina’s snail takes a bow.','snail']);
+  duo('kara','serina',['copy','shoe','Elsa waits for the big finish.','Serina’s snail takes a bow.','snail']);
   duo('rachel','serina',['pass','photo','Rachel has a group photograph.','Serina names each little plant.']);
   duo('rachel','michael',['trade','photo','A face in the corner of a print.','Michael’s written the caption.','card']);
   duo('serina','nazanin',['same','plant','Serina brings the audience.','Nazanin gives them a concert.','flute']);
@@ -241,8 +241,8 @@
   thread('rae','madeleine','bell','Rae tries a bell in C.','Madeleine has found the bell.','“It rings in B in the rain.”');
   thread('madeleine','jocelyn','ticket','Madeleine clips a test ticket.','Jocelyn checks the test ticket.','“Ah, the hole is on the move.”');
   thread('jocelyn','marjorie','wheel','Jocelyn sets out a spare wheel.','Marjorie has the wheel ready.','“You never know.”');
-  thread('marjorie','kara','ribbon','Marjorie knots a long ribbon.','Kara has untied the ribbon.','She needs all of it for a turn.');
-  thread('kara','rachel','shoe','Kara has polished one shoe.','Rachel lines up a photograph.','“I can see myself in that shoe.”');
+  thread('marjorie','kara','ribbon','Marjorie knots a long ribbon.','Elsa has untied the ribbon.','She needs all of it for a turn.');
+  thread('kara','rachel','shoe','Elsa has polished one shoe.','Rachel lines up a photograph.','“I can see myself in that shoe.”');
   thread('rachel','serina','photo','Rachel prints the last frame.','Serina has the last frame.','“I planted that tree!”');
   thread('serina','michael','leaf','Serina tucks a leaf in a book.','Michael has found the leaf.','“That’s more of a definition.”');
   thread('michael','nazanin','paper','Michael writes out the long word.','Nazanin is humming syllables.','The last one goes up an octave.');

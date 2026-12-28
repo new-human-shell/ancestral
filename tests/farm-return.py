@@ -1,6 +1,7 @@
 """One-tap return, deliberately revisit four years, clock-safe invitations."""
 from datetime import datetime,timezone
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import os, runpy
 
@@ -9,6 +10,7 @@ farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 def run(browser):
     p,errors=farm['household'](browser,21,32)
     p.context.set_offline(True)
+    p.set_default_navigation_timeout(20000)
     p.set_default_timeout(3200)
     def data():return farm['data'](p)
     def act(js):
@@ -18,6 +20,7 @@ def run(browser):
     def tap(sel):
         el=p.locator(sel)
         assert el.count()==1,(sel,p.evaluate('modal.innerText'),errors)
+        reveal(p, el)
         el.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
         r=el.bounding_box()
         assert r and r['width']>0 and r['height']>0
@@ -47,7 +50,7 @@ def run(browser):
         else:tap('#farm-now')
         here()
         tap('#farm-clock')
-        tap('#farm-resume')
+        tap('#life-years');pick('clocks');pick('marks');pick('return'+str(n))
         same(points[n])
         tap('#farm-now')
         here()
@@ -55,7 +58,7 @@ def run(browser):
     p.clock.run_for(430)
     for n in points:
         tap('#farm-clock')
-        tap('#life-years')
+        tap('#life-years');pick('clocks');pick('marks')
         pick('return'+str(n))
         same(points[n])
         tap('#farm-now')

@@ -20,8 +20,7 @@ window.FarmRowDays=(()=>{
     debbie:['“Dude. The turtle beat the bus again.”','“Beep. I moved the little red chair closer so I could see what you were doing.”',
       '“Have you seen Breezy? I need her for five minutes. It’s been five minutes since the last time I needed her.”'],
     breezy:['“Can I ask you a question? Okay, first of all, say syrup.”',
-      '“I know better than to call you. I’ve been telling the answering machine a very long story.”',
-      '“If I hold my coffee like this I can open the car and get the stroller out with the same hand. Watch.”'],
+      '“I know better than to call you. I’ve been telling the answering machine a very long story.”'],
     erin:['“Yo. I brought tea. I also brought something I am absolutely not going to say out loud in the meeting.”',
       '“I think we can measure it. I also think I should probably eat something before I explain how.”',
       '“They’ve refused to start without you. I tried to talk them out of it.”'],
@@ -38,6 +37,21 @@ window.FarmRowDays=(()=>{
       '“I got it running. I’m going to have a whole weekend. What do people do for a whole weekend?”',
       '“You’re going to like this. I’ve got two hundred photographs and they’re all of the wrong thing.”']
   };
+  function greeting(k,visits){
+    const lines=mornings[k].slice(),year=FarmDay.time().year+FarmYears.age()-3;
+    if(k==='debbie'&&year>=2024){
+      lines.splice(1,0,'“My husband found my wedding ring. It was on a little hook I put up so I wouldn’t lose my wedding ring.”');
+      if(year>=2026)lines.splice(2,0,'“Some people say I am more young now than I was ten years ago.”');
+    }
+    const child=FarmAge.breezyChild+year-2026;
+    if(k==='breezy'&&child>=0){
+      if(child<=2)lines.push('“If I hold my coffee like this I can open the car and get the stroller out with the same hand. Watch.”');
+      lines.splice(1,0,child<=2?
+        '“My guy and I finally got the baby to sleep. Then we sat on the kitchen floor watching videos of the baby.”':
+        '“That little hiccup at the end of the station ID? That’s my kid as a baby. We recorded it in our kitchen. My guy still does the hiccup right on cue.”');
+    }
+    return lines[visits%lines.length];
+  }
   const work={
     debbie:['Help put the pages in order','instructions'],breezy:['Make a station identification','voice'],
     erin:['How would you measure it?','measure'],sakura:['Go looking for dinner','supper'],
@@ -160,21 +174,30 @@ window.FarmRowDays=(()=>{
     leda:['“Someone in the front row wants to try your version. Would you have time on Wednesday?”','She uncaps a pen. “I have Wednesday.”'],
     isha:['“I sent the picture to the printers, and they asked me if I knew there was a hand in it.”','“I said I knew the hand.”']
   };
-  function hello(k,id){
+  function hello(k,id,greet=false){
+    if(!greet&&k==='sakura'&&id==='river'&&FarmDay.time().night&&FarmGame.inspect().area==='row-river'){
+      return FarmRowShow.lilac(()=>hello(k,id,true));
+    }
     const old=entry(k),first=old.day!==day(),visitsSoFar=old.visits||0;
     const company=present(id).filter(j=>j!==k);
     const aside=visits[k]?.[id]||'The little clock over the station ticks once.';
     const follow=old.piece&&old.day<day()&&first;
     remember(k,{day:day(),visits:visitsSoFar+1});
-    const line=mornings[k][visitsSoFar%3];
+    const line=greeting(k,visitsSoFar);
+    const {group}=FarmPage;
     panel(k,follow?later[k]:[line,aside],[
-      company.length&&['Listen for a minute',()=>listen(id,present(id),k),'listen',company.map(name).join(' · ')],
       [work[k][0],()=>use(base(k),work[k][1]),'work'],
-      window.FarmThursday?.option?.(k),window.FarmBackroad?.offer?.(k),
-      window.FarmFlats?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
-      ['What else are you working on?',()=>leisure(k),'more'],
-      ['Can I come along?',()=>followAlong(k),'walk'],
-      old.piece&&['Your window on the night bus',()=>open('last-bus'),'ride',old.piece],done
+      group('Stay and talk',[
+        company.length&&['Listen for a minute',()=>listen(id,present(id),k),'listen',company.map(name).join(' · ')],
+        k==='debbie'&&window.FarmHelen?.entry?.(),
+        ['What else are you working on?',()=>leisure(k),'more'],
+        old.piece&&['Your window on the night bus',()=>open('last-bus'),'ride',old.piece]
+      ],company.length?company.map(name).join(' · '):''),
+      group('Spend time together',[
+        ['Can I come along?',()=>followAlong(k),'walk'],
+        group('Away from work',[window.FarmFlats?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmThursday?.option?.(k)]),
+        group('Around town',[window.FarmBackroad?.offer?.(k),window.FarmSkyTown?.offer?.(k)])
+      ]),done
     ]);
   }
   function followAlong(k){

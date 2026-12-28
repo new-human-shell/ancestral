@@ -138,7 +138,7 @@ window.FarmCampus=(()=>{
     if(s.layers)sheets.push(['Under the classroom',s.layers+' versions of one set of instructions, lying on top of one another.']);
     if(s.lesson)sheets.push(['For the next class',s.lesson]);
     if(s.samples)sheets.push(['At the ledges',pools.filter((_,i)=>s.samples[i]).map(r=>r[0]+' · '+r[1]+' of '+r[2]).join('\n')]);
-    if(s.discussion)sheets.push(['After the meeting','Together, more of the sunny shells were occupied. On either ledge the shaded shells came out ahead.']);
+    if(s.discussion)sheets.push(['After the meeting','Together, more of the sunny shells were occupied. On either ledge the shaded shells came out ahead. Daniel has penciled in a question. “How do we know which shells were available?”']);
     const paper=sheets.map(([title,line])=>'<article class="life-paper">'+fine(title)+text(line)+'</article>').join('');
     show('The same small notebook',paper||text('I keep writing my name in the book, forgetting and writing it in again.'),
       [warm(s)&&['Between the library windows',()=>pane('shelves'),'winter'],

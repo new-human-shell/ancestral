@@ -1,5 +1,6 @@
 """Town, roads and years using only the illustrated map, place list and search."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -24,6 +25,7 @@ def run(browser):
     def tap(key,selector='data-choice'):
         button=p.locator(f'#modal [{selector}="{key}"]')
         assert button.count()==1,(key,screen())
+        reveal(p, button)
         button.evaluate('n=>n.scrollIntoView({block:"center",behavior:"instant"})')
         rect=button.bounding_box()
         p.touchscreen.tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)

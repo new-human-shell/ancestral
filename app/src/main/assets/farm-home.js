@@ -71,18 +71,21 @@ const Homestead = (() => {
   function newPlayer() {
     return state.profile.id==='self' && state.profile.name==='You' && !state.members.length && !FarmDay.role(state.profile);
   }
+  function actor(role) {
+    if(!Object.hasOwn(FarmLife.names,role))return state.profile;
+    const sex=['jason','mark'].includes(role)?'Male':'Female';
+    return {id:'story:'+role,story:true,name:FarmLife.names[role],sex,appearance:AvatarMaker.namedPreset(role,sex)};
+  }
   function player() {
-    if (newPlayer()) {
-      try {
-        if (localStorage.getItem(storyKey)==='jason') return {
-          id:'story:jason', story:true, name:'Jason', sex:'Male', appearance:AvatarMaker.namedPreset('jason','Male')
-        };
-      } catch {}
-    }
+    try {
+      const mode=localStorage.getItem(storyKey);
+      if(mode?.startsWith('file:'))return actor(mode.slice(5));
+      if(newPlayer()&&mode==='jason')return actor('jason');
+    }catch{}
     return state.profile;
   }
   function storyPlayer() {
-    if (!newPlayer() || FarmLife.visiting) return;
+    if ((!newPlayer()&&!FarmLife.profile.story) || FarmLife.visiting) return;
     const leave=!!FarmLife.profile.story;
     const switchPlayer=()=>{
       try {
@@ -93,7 +96,7 @@ const Homestead = (() => {
       if (!leave && !FarmGame.inspect().asleep) FarmGame.goHome();
     };
     if (leave) return switchPlayer();
-    FarmPage.show('An evening at home',FarmPage.text('Walk as Jason. Mei, Ramya and Luna are going about their day. Tap the clock to choose an hour or a year. Press Y for the little phone.')+
+    FarmPage.show('An evening at home',FarmPage.text('Walk as Jason. Mei, Ramya and Luna are going about their day. Tap the clock to wait. For time travel, find the Void Diner on the map under Years. Press Y for the little phone.')+
       FarmPage.fine('The characters stay in this game. Your profile and contacts stay as they are. You can return to your farm from the clock.'),[
         ['Step inside',switchPlayer,'inside'],['Stay on my farm',closeModal]]);
   }
@@ -246,7 +249,8 @@ const Homestead = (() => {
       + '<p id="farm-mail-status" class="muted" role="status"></p>'
       + '<div class="actions"><button type="button" class="btn green" id="farm-read" hidden>Read message</button>'
       + btn('Message','farm-chat',p.id,'small')
-      + '<button type="button" id="farm-teach" class="textbtn">Teach their voice</button></div>', closeModal);
+      + '<button type="button" id="farm-teach" class="textbtn">Teach their voice</button></div>'
+      + btn('Step away','close-modal','','dialogue-exit'), closeModal);
     const speech = $('#farm-speech'), kind = $('#farm-speech-kind'), status = $('#farm-mail-status'), read = $('#farm-read');
     const active = () => speech.isConnected && modal.open && dialogKind === 'farm-talk' && FarmGame.isOpen();
     const teach = $('#farm-teach');
@@ -315,5 +319,5 @@ const Homestead = (() => {
     }
     return true;
   }
-  return {normalized,layout,open,refresh,newPlayer,storyPlayer,back,action,chooseHome,assign,controls,phone,talk};
+  return {actor,storyKey,normalized,layout,open,refresh,newPlayer,storyPlayer,back,action,chooseHome,assign,controls,phone,talk};
 })();

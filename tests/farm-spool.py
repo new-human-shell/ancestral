@@ -1,6 +1,7 @@
 """Walk to both desks, change a real boot file, repair a machine, deliver
 a homebrew game and find its disk in a new generation's computer."""
 from pathlib import Path
+from ways import reveal
 from playwright.sync_api import sync_playwright
 import importlib.util
 import os
@@ -30,6 +31,7 @@ def run(browser):
     def tap(target):
         el=p.locator(target)
         assert el.count()==1,(target,body())
+        reveal(p, el)
         el.evaluate('n=>n.scrollIntoView({block:"center",behavior:"instant"})')
         r=el.bounding_box()
         p.touchscreen.tap(r['x']+r['width']/2,r['y']+r['height']/2)

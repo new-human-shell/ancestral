@@ -1,0 +1,212 @@
+// Nothing in the yard buys access to a story. Returning tomorrow works;
+// sticking around to see the first green leaf works too.
+'use strict';
+window.FarmYard=(()=>{
+  const {get,show,scene,text,fine,canvas,animate}=FarmPage;
+  const tools={
+    axe:['Axe','Chop a tree for wood'],pick:['Pickaxe','Break a rock for stone'],
+    can:['Watering can','Water a bed or refill at the well or pond'],
+    sickle:['Sickle','Cut grass or bring in a ripe crop'],line:['Fishing line','Cast at the pond'],
+    seeds:['Seeds','Choose a crop at an empty bed'],pack:['Backpack','Supplies and rest']
+  };
+  const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean'};
+  const names={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',...crops};
+  const full=12,capacity=5,minute=60000;
+  let belt,meter,water,buttons,selected='',last='',visible=false,redrawAt=Infinity;
+  const clock=()=>{
+    const t=FarmDay.time();
+    return Date.UTC(t.year,t.month,t.day)/86400000;
+  };
+  function read(){
+    const saved=get('yard',{}),now=Date.now();
+    const gained=Math.max(0,Math.floor((now-(saved.rested||now))/minute));
+    return {water:capacity,...saved,stuff:{...saved.stuff},plots:{...saved.plots},
+      energy:Math.min(full,(saved.energy??full)+gained),rested:gained||!saved.rested?now:saved.rested};
+  }
+  function visual(t){
+    const q=get('yard',{}),v=q.plots?.[t.id];
+    if(t.resource==='bench')return {built:!!q.built};
+    if(!v)return t.resource==='soil'?{stage:'bare'}:{};
+    if(t.resource==='soil'){
+      const ms=v.wet?Date.now()-v.wet:0;
+      const ripe=!!v.wet&&(clock()>v.day||ms>=minute);
+      if(v.wet&&!ripe)redrawAt=Math.min(redrawAt,v.wet+(ms<15000?15000:minute));
+      return {crop:v.crop,watered:!!v.wet,stage:ripe?'ripe':ms>=15000?'sprout':'seed'};
+    }
+    // A broken rock stays gone. Wild grass returns sooner than trees.
+    if(t.resource==='rock')return {removed:true};
+    const days=t.resource==='grass'?1:6;
+    const until=v.cut+days*3*minute;
+    const removed=clock()-v.day<days&&Date.now()<until;
+    if(removed)redrawAt=Math.min(redrawAt,until);
+    return {removed};
+  }
+  const say=line=>FarmGame.note(line,3.5);
+  function choose(tool){
+    if(tool==='pack')return pack();
+    selected=selected===tool?'':tool;
+    update();say(selected?tools[selected][1]:'Hands free');
+  }
+  function mount(){
+    if(belt){last='';selected='';redrawAt=Infinity;return;}
+    const stage=document.querySelector('.farm-stage');
+    belt=document.createElement('div');belt.className='yard-belt';belt.role='group';
+    belt.setAttribute('aria-label','Yard tools');belt.hidden=true;
+    meter=document.createElement('div');meter.className='yard-meter';meter.hidden=true;
+    buttons={};
+    for(const [key,[title,hint]] of Object.entries(tools)){
+      const b=document.createElement('button');b.type='button';b.dataset.tool=key;
+      b.setAttribute('aria-label',title);b.title=title+' · '+hint;
+      b.append(FarmYardArt.icon(key));b.onclick=()=>choose(key);
+      belt.append(b);buttons[key]=b;
+    }
+    water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
+    window.addEventListener('keydown',e=>{
+      if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+      const tool=Object.keys(tools)[Number(e.key)-1];
+      if(tool){e.preventDefault();choose(tool);}
+    });
+    setInterval(()=>{
+      if(!visible||!FarmGame.isOpen()||document.hidden||modal.open)return;
+      if(Date.now()>=redrawAt)refresh();
+      update();
+    },1000);
+  }
+  function update(){
+    if(!visible||!belt)return;
+    const q=read(),label='Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity;
+    if(last===label+selected)return;
+    last=label+selected;meter.title=label;meter.setAttribute('aria-label',label);
+    meter.textContent='⚡ '+q.energy+' / '+full;
+    meter.classList.toggle('tired',q.energy<3);
+    water.textContent=q.water;
+    buttons.can.setAttribute('aria-label','Watering can · '+q.water+' of '+capacity);
+    for(const [k,b] of Object.entries(buttons))if(k!=='pack')b.setAttribute('aria-pressed',String(k===selected));
+  }
+  function hud(scene,near){
+    if(!belt)return;
+    const outdoors=scene==='outside'&&!FarmLife.visiting;
+    if(visible!==outdoors){
+      visible=outdoors;belt.hidden=meter.hidden=!visible;
+      belt.parentNode.classList.toggle('yard-open',visible);
+      if(visible){last='';update();}
+    }
+  }
+  function refresh(){
+    redrawAt=Infinity;
+    if(FarmGame.refreshYard)FarmGame.refreshYard();
+    update();
+  }
+  const away=['Step away',()=>closeModal(),'leave'];
+  function rest(){
+    const q=read();q.energy=full;q.rested=Date.now();
+    if(!FarmLife.merge({yard:q}))return;
+    closeModal();update();say('A minute in the shade. Energy restored.');
+  }
+  function pack(){
+    const q=read();
+    const cells=Object.entries(names).map(([k,label])=>'<div>'+label+' <b>'+Number(q.stuff[k]||0)+'</b></div>').join('');
+    show('Backpack',fine('Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity)+
+      '<div class="yard-counts">'+cells+'</div>'+
+      fine(q.built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
+      q.energy<full&&['Take a breather',rest,'rest'],['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']],'yard');
+  }
+  function help(){
+    scene('Outside the house','Tap a tool, then a spot in the yard. You can also walk up and press A. Tap the same tool to put it away.',[
+      ['Plant something',()=>scene('A handful of seeds','Choose seeds at a patch of soil. Water once. You’ll see a sprout in fifteen seconds and a crop in about a minute, or the next farm day. Cut it with the sickle. The well and the pond both fill your can.',[['Back',help],away]),'plant'],
+      ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
+      ['Back to the bag',pack,'pack']],'yard');
+  }
+  function commit(q,cost,msg){
+    if(q.energy<cost)return scene('In the shade','Your arms could use a moment.',[['Rest',rest,'rest'],away],'yard');
+    q.energy-=cost;q.rested=Date.now();
+    if(!FarmLife.merge({yard:q}))return;
+    if(modal.open)closeModal();
+    refresh();say(msg);
+    if(navigator.vibrate)navigator.vibrate(18);
+    return true;
+  }
+  function supply(q,k,n){q.stuff[k]=(q.stuff[k]||0)+n;}
+  function offer(k,label,run){
+    if(selected===k)return run();
+    scene(tools[k][0],selected?'You put down the '+tools[selected][0].toLowerCase()+'.':tools[k][1]+'.',[
+      [label,()=>{selected=k;update();run();},'use-'+k],away],'yard');
+  }
+  function use(t){
+    if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
+    const q=read(),v=visual(t),id=t.id;
+    switch(t.resource){
+      case 'tree':case 'rock':case 'grass':{
+        const [tool,drop,amount,cost,action]={
+          tree:['axe','wood',3,2,'Chop the tree'],rock:['pick','stone',2,2,'Break the rock'],grass:['sickle','grass',1,1,'Cut the grass']
+        }[t.resource];
+        return offer(tool,action,()=>{
+          q.plots[id]={cut:Date.now(),day:clock()};supply(q,drop,amount);
+          commit(q,cost,'+'+amount+' '+names[drop]+'   ·   '+q.stuff[drop]+' in the bag');
+        });
+      }
+      case 'well':return refill();
+      case 'pond':
+        if(selected==='line')return cast();
+        if(selected==='can')return refill();
+        return scene('The pond','Something circles just under the surface.',[
+          ['Cast a line',()=>{selected='line';update();cast();},'fish'],
+          ['Fill the watering can',refill,'refill'],away],'yard');
+      case 'soil':
+        if(v.stage==='bare')return scene('A little patch of earth','What would grow here?',
+          Object.entries(crops).map(([crop,label])=>[label,()=>{
+            selected='seeds';q.plots[id]={crop};
+            commit(q,1,label+' planted. A little water next.');
+          },crop]),'yard');
+        if(v.stage==='ripe')return offer('sickle','Harvest the '+v.crop,()=>{
+          supply(q,v.crop,1);delete q.plots[id];commit(q,1,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
+        });
+        if(v.watered)return say(v.stage==='seed'?'The ground is damp. Give it a moment.':'A little '+v.crop+' is coming up.');
+        if(!q.water)return say('The can is empty. Refill it at the well or pond.');
+        return offer('can','Water the '+v.crop,()=>{
+          q.water--;q.plots[id]={crop:v.crop,wet:Date.now(),day:clock()};
+          commit(q,1,'Watered   ·   '+q.water+' left in the can');
+        });
+      case 'bench':
+        if(q.built)return FarmBench.sit();
+        return scene('A place for two','Two boards, still the length of the tree. Someone’s marked where the legs should go.',[
+          q.stuff.wood>=4&&q.stuff.stone>=2&&['Build a bench',()=>{
+            supply(q,'wood',-4);supply(q,'stone',-2);q.built=true;
+            if(commit(q,2,'Room for two.'))FarmBench.sit();
+          },'build','4 wood · 2 stone'],
+          ['Look in the bag',pack,'pack',(q.stuff.wood||0)+' / 4 wood · '+(q.stuff.stone||0)+' / 2 stone'],away],'yard');
+    }
+  }
+  function refill(){
+    selected='can';const q=read();q.water=capacity;
+    commit(q,0,'Watering can full   ·   '+capacity+' / '+capacity);
+  }
+  function cast(){
+    if(!read().energy)return scene('Beside the pond','Your hands are tired.',[['Take a breather',rest,'rest'],away],'yard');
+    let phase=0;
+    const root=show('At the pond',canvas(160,55,'A striped float resting on the water')+
+      '<p role="status">Wait for the float to dip…</p>',[['Pull the line',pull,'pull'],away],'yard');
+    const line=root.querySelector('p');
+    const active=()=>root.isConnected&&modal.open;
+    animate(root,(b,n,d)=>FarmYardArt.draw(b,n,d,'fish',phase),115);
+    const wait=1350+Math.floor(Math.random()*900);
+    setTimeout(()=>{if(active()){phase=1;line.textContent='A ripple. Hold still…';}},wait);
+    setTimeout(()=>{if(active()){
+      phase=2;line.textContent='It’s under! Pull now!';
+      root.querySelector('[data-choice=pull]').classList.add('chosen');
+    }},wait+950);
+    setTimeout(()=>{if(active()&&phase===2)miss('The float pops back up.');},wait+4400);
+    function miss(line){scene('A silver flash',line,[['Cast again',cast,'again'],away],'yard');}
+    function pull(){
+      if(!active())return;
+      if(phase!==2)return miss('Too soon. A little ring of water widens around the hook.');
+      const q=read();supply(q,'fish',1);
+      if(commit(q,1,'+1 Fish')){
+        const done=show('A sunfish',canvas(160,55,'A bright little sunfish on the line')+text('A whole sunset in the palm of your hand.'),[
+          ['Cast again',cast,'again'],['Head back',()=>closeModal(),'done']],'yard');
+        animate(done,(b,n,d)=>FarmYardArt.draw(b,n,d,'fish',3),120);
+      }
+    }
+  }
+  return {mount,use,hud,visual,pack};
+})();

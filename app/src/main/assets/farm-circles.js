@@ -102,14 +102,26 @@ window.FarmCircles=(()=>{
         newPost?'New letter':r?'You wrote · '+date(r.day):c.letters.map(a=>a[0]).join(' · ')];
     });
     show('People',text('Every so often two letters in different boxes turn out to be about the same thing.')+
-      fine('Old correspondence · all letters stay in the game.'),[window.FarmRollCall?.entry?.(),window.FarmAlong?.entry?.(),window.FarmWires?.entry?.(),['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Sakura, Avery, Leda and Isha'],
-      ['Neighbors on the Green Line','green-people','green','From Glass Market to Black Kite Quay'],
-      window.FarmFlats?.entry?.(),FarmLife.household&&['Plan a day off','dayoff-friends','dayoff','Call any of the forty'],
-      ['West arcade','noon-people','noon'],['Bookbindery','bindery-people','bindery'],
-      ['Quiet Forest','quiet-forest','jing','Jing and Doctor · Pear Tree Court'],...list,['Leda & John','seminar','seminar','A box from Santa Barbara'],
-      ['An invitation from Susie','susie','invite',get('sideStreet',{}).shows?.length?'The next picture show':'Bring a chair. I’ll explain later.'],
-      ['The side street','neighbor-street','street','Gage and Campbell · Mark’s music room'],
-      ['Back to the phone','phone','phone']],'people');
+      fine('Old correspondence · all letters stay in the game.'),[
+        FarmPage.group('Find someone',[
+          window.FarmRollCall?.entry?.(),window.FarmAlong?.entry?.(),
+          FarmPage.group('Make plans',[FarmLife.household&&['Plan a day off','dayoff-friends','dayoff','Call any of the forty'],
+            window.FarmWires?.entry?.(),window.FarmFlats?.entry?.()])],'Who’s out? · Walk with me'),
+        FarmPage.group('Go visiting',[
+          FarmPage.group('Along the tracks',[
+            ['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Bagel, Avery, Leda and Isha'],
+            ['Neighbors on the Green Line','green-people','green','From Glass Market to Black Kite Quay']]),
+          FarmPage.group('The arcade and the quay',[['West arcade','noon-people','noon'],['Bookbindery','bindery-people','bindery']]),
+          FarmPage.group('The side streets',[
+            ['Quiet Forest','quiet-forest','jing','Jing and Doctor · Pear Tree Court'],
+            ['The side street','neighbor-street','street','Gage and Campbell · Mark’s music room'],
+            ['An invitation from Susie','susie','invite',get('sideStreet',{}).shows?.length?'The next picture show':'Bring a chair. I’ll explain later.']])],
+          'Station Row · Green Line · Side streets'),
+        FarmPage.group('Open the letterbox'+(unread()?' •':''),[
+          FarmPage.group('Words and proofs',list.filter(a=>['rest','paper','dots'].includes(a[2]))),
+          FarmPage.group('Getting home',list.filter(a=>!['rest','paper','dots'].includes(a[2]))),
+          ['Leda & John','seminar','seminar','A box from Santa Barbara']],'Letters and the box from Santa Barbara'),
+        ['Back to the phone','phone','phone']],'people');
   }
   function read(c,overlay=false){
     const entries=get('circles',{}),r=entries[c.key],now=today(),n=arrived(c,r,now);

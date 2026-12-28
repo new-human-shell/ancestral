@@ -214,7 +214,7 @@ window.FarmHabits=(()=>{
           event('window-back','I could feel the part of the sheet they held for me.');
           show('A line in the hem',text('I used to think the people in here came from the little hole. I pull the curtain back. There’s a row of pencil marks on the other side of the door. Somebody taught me to stand still by trying to draw around me.')+
             traces.map(m=>fine(m.at+' · '+m.time+' · '+(FarmLife.names[m.shadow]||'Solomon'))).join(''),[
-            ['Show me the first afternoon','afternoon'],['Come back at three',()=>open('era',3),'three']]);
+            ['Show me the first afternoon','afternoon'],['Walk to the diner',()=>FarmVoid.ticket(3),'three']]);
         },'stitch'],
         !future&&['Come back another hour','clock'],['Lift the blanket',closeModal]]);
     const off=document.createElement('canvas');off.width=108;off.height=60;
@@ -749,7 +749,7 @@ window.FarmHabits=(()=>{
       }else{
         actions([
           !future&&!note&&['Write in the back',()=>{writing=true;render();},'write'],
-          note&&!future&&['Find it at twenty-eight',()=>open('era',28),'older'],
+          note&&!future&&['Take the note to the diner',()=>FarmVoid.ticket(28),'older'],
           ['Open the book','we','read'],['Bring it inside',closeModal]
         ],verbs);
       }

@@ -2,6 +2,7 @@
 from pathlib import Path
 import importlib.util
 import os
+from ways import reveal
 from playwright.sync_api import sync_playwright
 
 spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
@@ -20,6 +21,7 @@ def run(browser):
     def hit(selector):
         item = p.locator(selector).first
         assert item.count(), (selector, view(), errors)
+        reveal(p, item)
         item.scroll_into_view_if_needed()
         box = item.bounding_box()
         p.touchscreen.tap(box['x']+box['width']/2, box['y']+box['height']/2)

@@ -3,7 +3,7 @@
    Invitations check the same schedules as the people in their rooms. */
 'use strict';
 window.FarmBackroad=(()=>{
-  const {get,set,open,event,show,canvas,animate,text,fine}=FarmPage;
+  const {get,set,open,event,show,canvas,animate,text,fine,group}=FarmPage;
   const art=()=>FarmBackroadArt,clock=()=>FarmCallClock,now=()=>FarmDay.time();
   const read=()=>get('backroad',{}),write=q=>set('backroad',{...read(),...q});
   const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -212,8 +212,10 @@ window.FarmBackroad=(()=>{
       'Watch · '+elapsed(q)+' of 15 min'+(i?' · '+itin(q):'')
     ],[
       ...stages[i].map((v,j)=>[directions[v][0],stop(v),'ride-'+v,i===2?'3 or 5 min':costs[i][j]+' min']),
-      i>0&&['Try a different route',()=>start(k),'again'],
-      ['Leave the bike here',()=>{write({ride:null});closeModal();},'park']
+      group('Stop the ride',[
+        i>0&&['Try a different route',()=>start(k),'again'],
+        ['Leave the bike here',()=>{write({ride:null});closeModal();},'park']
+      ])
     ],'Or follow the red signs yourself. Only the watch advances.',94);
   }
   function passed(path,k){
@@ -283,7 +285,7 @@ window.FarmBackroad=(()=>{
     ],[
       minutes===14&&['Hold the gate · 1 min',()=>finish(path,true),'hold'],
       [path[1]?'Look at your sleeve':'Turn the ticket over',()=>trail('light'),'light'],
-      ['Try another way',()=>start('gate'),'again'],['Into school',go('annex'),'school']
+      group('At the gate',[['Try another way',()=>start('gate'),'again'],['Into school',go('annex'),'school']])
     ],'Routes in pencil · '+Object.keys(read().routes).length+' of 8',110);
   }
 
@@ -305,13 +307,17 @@ window.FarmBackroad=(()=>{
         s.exact?'An appointment in three places. Weekdays, quarter to twelve, when Gage is in the shed and Campbell is working upstairs.':
         'On the clock face a little pencil star beside 15. “Come back on the ride that gets here in exactly fifteen minutes.”'
     ],[
-      ...[0,1].map(v=>s.tickets[v]&&!marks[v]&&[titleOf(v),()=>registerPrint(v),'print'+v]),
-      s.photo&&['Look at the finished print',reveal,'reveal'],
-      !s.photo&&(marks[0]||marks[1])&&s.exact&&known&&
-        (conditions.photo(now())?['Open all three shutters',()=>expose(),'shoot']:wait('photo',extra('neighbor-glass'))),
-      !known&&['Read the invitation','ride-invite','invite'],
-      !s.exact&&['Try a fourteen-minute ride',home,'rack','Lights • bank • gate, then hold the gate'],
-      s.exact&&!both&&['Try the other side of the river',home,'rack'],
+      group('On the glass',[
+        ...[0,1].map(v=>s.tickets[v]&&!marks[v]&&[titleOf(v),()=>registerPrint(v),'print'+v]),
+        s.photo&&['Look at the finished print',reveal,'reveal'],
+        !s.photo&&(marks[0]||marks[1])&&s.exact&&known&&
+          (conditions.photo(now())?['Open all three shutters',()=>expose(),'shoot']:wait('photo',extra('neighbor-glass')))
+      ]),
+      group('A bicycle ride',[
+        !known&&['Read the invitation','ride-invite','invite'],
+        !s.exact&&['Try a fourteen-minute ride',home,'rack','Lights • bank • gate, then hold the gate'],
+        s.exact&&!both&&['Try the other side of the river',home,'rack']
+      ]),
       ['In the basket',basket,'basket']
     ],both?'There’s room enough on the glass for both sides of the river.':'One print and a fifteen-minute ride make an appointment.');
   }
@@ -581,12 +587,18 @@ window.FarmBackroad=(()=>{
       ready?'A sandwich wrapped in a photograph. A green bookmark sticking out of it and a reel of tape, for a bow. It looks like a present.':
         'On the lining someone has drawn four things to take on a long ride. Somebody else has made little pockets to fit them.'
     ],[
-      ready&&[s.gift?'The present on the rack':'Wrap it up',gift,'gift'],
-      s.ride&&['Get back on the bike',()=>fork(s.ride,'yard'),'ride',itin(s.ride)||'At the rack'],
-      [s.photo?'Three places at once':'A picture on blue paper',s.photo?reveal:()=>trail('light'),'photo',s.photo?'Campbell’s print':'The cutting'],
-      [s.pressRun?'A warm sandwich':'A red bread bag',()=>trail('bread'),'bread',s.pressRun?'The second edition':'Oona’s oven, before eight'],
-      [s.daisy?'A green bookmark':'The dog-eared book',()=>trail('book'),'book',s.daisy?'One extra copy':'From Jing’s little library'],
-      [s.echo?'A reel of tape':'A piece of wire',()=>trail('radio'),'radio',s.echo?score(s.echo.reply):'The tower at Bell Street']
+      group('At the rack',[
+        ready&&[s.gift?'The present on the rack':'Wrap it up',gift,'gift'],
+        s.ride&&['Get back on the bike',()=>fork(s.ride,'yard'),'ride',itin(s.ride)||'At the rack']
+      ],'The bicycle and the present'),
+      group('The two left pockets',[
+        [s.photo?'Three places at once':'A picture on blue paper',s.photo?reveal:()=>trail('light'),'photo',s.photo?'Campbell’s print':'The cutting'],
+        [s.pressRun?'A warm sandwich':'A red bread bag',()=>trail('bread'),'bread',s.pressRun?'The second edition':'Oona’s oven, before eight']
+      ],'The photograph and the bread'),
+      group('The two right pockets',[
+        [s.daisy?'A green bookmark':'The dog-eared book',()=>trail('book'),'book',s.daisy?'One extra copy':'From Jing’s little library'],
+        [s.echo?'A reel of tape':'A piece of wire',()=>trail('radio'),'radio',s.echo?score(s.echo.reply):'The tower at Bell Street']
+      ],'The book and the radio')
     ],s.last?'Pencil · '+itin(s.last.path)+' · '+s.last.minutes+' min':'Four drawings in a child’s hand.');
   }
   function gift(){

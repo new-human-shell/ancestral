@@ -151,7 +151,7 @@ window.FarmNocturneHome=H=>{
       (age===0?say('luna',sc.lulu):text(grown[k][age-1]))+
       (older?say('luna',sc.later):'')+
       (last?fine((older?'My':'Her')+' first version · age '+last.age+' · '+last.keys.map(i=>settings[k][8][i]).join(' · ')):''),
-      [['Try a new version',()=>teach(k,role),'teach'],!older&&['At another age','years','years'],
+      [['Try a new version',()=>teach(k,role),'teach'],!older&&['A table at the diner','years','years'],
         older&&window.FarmLater&&['Four lights, years later','four-lights','later'],['Back to the toy',()=>visit(k,role),'visit']]);
   }
   function teach(k,role){

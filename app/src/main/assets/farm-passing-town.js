@@ -234,12 +234,12 @@
   thread('cal','jo','watch','Cal adjusts his watch.','Jo has checked the time too.','“Right. Fresh pot.”');
   thread('bea','rose','newspaper','Bea sets the paper aside.','Ms. Rose has a piece of news.','It folds down to a square.');
   thread('tess','kit','napkin','Tess redraws the dots.','Kit has a napkin full of dots.','The next row makes a square.');
-  thread('sakura','jing','feather','Sakura lets the wind decide.','Jing has picked up a feather.','“A bookmark with a handle.”');
+  thread('sakura','jing','feather','Bagel lets the wind decide.','Jing has picked up a feather.','“A bookmark with a handle.”');
   thread('jing','ruth','card','Jing checks the postcard.','Ruth slips a card in the book.','A new way to hold a place.');
   thread('ruth','jing','book','Ruth finds a rubber band.','Jing has found her paperback.','A postcard holds its place.');
   thread('mei','isha','photo','Mei holds a picture up to the sun.','Isha checks the light.','“The cat’s the sharpest part.”');
   thread('ramya','leda','pencil','Ramya saves room for a question.','Leda needs one more pencil.','The question’s just arrived.');
-  thread('luna','kara','shoe','Luna taps both toes at once.','Kara invents a little hop.','Both toes at once.');
+  thread('luna','kara','shoe','Luna taps both toes at once.','Elsa invents a little hop.','Both toes at once.');
   thread('mark','madeleine','bell','Mark taps out three quick beats.','Madeleine rings three quick bells.','“That would work on a drum.”');
   thread('susie','kathy','napkin','Susie tries folding it sideways.','Kathy unfolds a good napkin.','“Oh, that’s how that works.”');
 })();

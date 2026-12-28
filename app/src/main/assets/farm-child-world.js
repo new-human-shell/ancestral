@@ -424,7 +424,7 @@ window.FarmChildWorld=(()=>{
   function casebook(index=0){
     const files=get('casebook',[]),row=files[index],older=age()>=8;
     if(!row)return scene('An empty casebook','Across the first page there are five carefully ruled lines. She hasn’t decided what any of them are for.',[
-      older?['Go back to three',()=>open('era',3),'three']:['Take a case',station,'station']]);
+      older?['Walk to the diner',()=>FarmVoid.ticket(3),'three']:['Take a case',station,'station']]);
     const q=cases[row.id];
     const root=show('Case '+(files.length-index)+' / '+files.length,canvas(146,65,'A gold star below an illegible report')+fine(row.day+' · '+q.subject)+
       text(older?'I was very precise. I underlined that last word twice. I wish I knew which word it was.':q.verdict),[
@@ -432,7 +432,7 @@ window.FarmChildWorld=(()=>{
         index+1<files.length&&['An earlier case',()=>casebook(index+1),'past'],
         index>0&&['The next case',()=>casebook(index-1),'later'],
         !older&&[files.length===caseIds.length?'Another shift':'Next case',station,'station'],
-        older&&['At three',()=>open('era',3),'three'],
+        older&&['At the diner',()=>FarmVoid.ticket(3),'three'],
         ['Visit the workbench','lab','lab']
       ]);
     animate(root,p=>paper(p,row.seed,450),0);
@@ -571,7 +571,7 @@ window.FarmChildWorld=(()=>{
       s.friend&&['Run our paper railway',showTrain,'rail'],
       window.FarmPaperTrain?.entry?.(),
       s.tea&&['What the grown-ups remember',()=>scene(q.parent,q.later,[schoolBack]),'tea'],
-      ['One more year at preschool',()=>open('era',3),'three'],schoolBack]);
+      ['Take the yearbook to the diner',()=>FarmVoid.ticket(3),'three'],schoolBack]);
     const story=s.friend?q.gift:q.club;
     const root=show(k,canvas(138,64,k+' and Luna sitting together with a long roll of paper')+text(story)+
       (s.friend?fine(q.hours):''),[

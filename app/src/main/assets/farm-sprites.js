@@ -323,11 +323,13 @@ window.FarmSprites = (() => {
 
   // All the age groups have their own leg and torso lengths. A toddler uses
   // fewer rows in the same coordinate system rather than a reduced image.
-  function proportions(years) {
+  function proportions(years,stature) {
     if(years<3)return {top:12,waist:28,small:true};
     if(years<6)return {top:11,waist:27,small:true};
     if(years<13)return {top:8,waist:26,small:true};
     if(years<18)return {top:4,waist:24,small:false};
+    if(stature==='short')return {top:4,waist:24,small:false};
+    if(stature==='tall')return {top:1,waist:22,small:false};
     return {top:2,waist:23,small:false};
   }
 
@@ -433,6 +435,20 @@ window.FarmSprites = (() => {
     if(style===12&&!rear&&length>5)draw(side?9:5,start+2,side?['.j','rz']:['fssssf','..j..k','.rz..r','k.....','p..j..']);
     if(style===3||style===10)draw(x+1,waist-2,side?'SSSSSS':'SSSSSSSS');
     if(style===4||style===9||style===12||a.pants===1)draw(x+1,waist-1,side?'BYTTTY':rear?'BTTTTTTB':'BTTyuTTB');
+    if(a.pear){
+      const hem=side?['OLMMLMMSO','OLMMMLMSSO','OOSMMMSSDO','ABCCPPPCCA','.ACPPPBCA']:
+        ['OHLMLMMSMSO','OLLMMMMMSSDO','OOSMMMMSSSDO','ABCCPPPPPCCA','.ACPPCPPCBA'];
+      draw(side?3:2,waist-3,hem);
+    }
+    if(a.suspenders){
+      if(side)draw(10,start+1,['C','Q','Q','C','Q','Q','C','Q','B']);
+      else if(rear)draw(4,start+1,['CQ....QC','CQ....QC','.CQ..QC.','..CQQC..','...CC...','...QQ...','...CQ...','...CQ...','...BB...']);
+      else for(const flip of [false,true])draw(4,start+1,['CQ','CQ','CQ','CQ','CQ','CQ','Bu','CQ','BB'],flip);
+    }
+    if(a.pendant==='chai'&&!rear){
+      if(side)draw(11,start+3,['u','y','u']);
+      else draw(5,start+2,['y....y','.y..y.','u.uyy.','y.y.y.','..y.y.']);
+    }
   }
 
   function arm(draw,a,x,start,end,swing,flip,far,side) {
@@ -461,6 +477,27 @@ window.FarmSprites = (() => {
     const {top,small}=size, waist=size.waist+bob, start=top+11+bob;
     const swing=[0,-3,-1,3,1][pose], shift=Math.sign(swing);
     const end=waist-(small?1:2);
+    if(a.seated){
+      // Fixed front-row chairs. The knees turn out under resting hands.
+      shirt(draw,a,false,false,start,waist);
+      for(const flip of [false,true]){
+        draw(2,waist,['.AQQPA','ARPQPA','AQPPCA','.ACBBA','.APCA.'],flip);
+        shoe(draw,a,3,29,false,false,flip,false);
+        arm(draw,a,1,start+1,end,1,flip,false,false);
+      }
+      return;
+    }
+    // Walking with both hands in a jacket. The cuffs follow the waist while
+    // the ordinary foot cycle keeps the stride, shadow and ground contact.
+    if(a.pockets&&!small){
+      legs(draw,a,side,rear,pose,waist,false);
+      shirt(draw,a,side,rear,start,waist);
+      if(side)draw(4,waist-8,['.OOO...','OHLMO..','OLMSO..','OLMSO..','OMSDSO.','.OMSDDO','..ODDDO','...OOSO']);
+      else for(const flip of [false,true])draw(1,waist-8,rear?
+        ['..OO.','.OMSO','OMMSO','OMMSO','OSSDO','ODSO.','.OO..']:
+        ['..OO.','.OHLS','OLMMS','OLMDS','OMSDS','OSMSO','.ODOO','..ODD'],flip);
+      return;
+    }
     if(side) {
       const dx=small?shift:swing;
       arm(draw,a,a.shirt===15?7:8,start+1,end-(dx<0?1:0),-dx,false,true,true);
@@ -478,10 +515,12 @@ window.FarmSprites = (() => {
   }
 
   function create(raw,legacy=0,age=null,asleep=false) {
-    const a=AvatarMaker.normalize(raw,legacy),size=proportions(AvatarMaker.visualAge(a,age));
+    const a=AvatarMaker.normalize(raw,legacy),size=proportions(AvatarMaker.visualAge(a,age),a.stature);
+    if(a.seated){size.top+=25-size.waist;size.waist=25;}
     if(asleep)a.asleep=true;
     const colors=palette(a),frames=new Map();
     function frame(direction='down',pose=0) {
+      if(a.seated){direction='down';pose=0;}
       const key=direction+pose;
       if(frames.has(key))return frames.get(key);
       const canvas=document.createElement('canvas');

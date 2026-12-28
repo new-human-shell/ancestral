@@ -5,9 +5,7 @@ from playwright.sync_api import sync_playwright
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
 farm=importlib.util.module_from_spec(spec);spec.loader.exec_module(farm)
 def date(page,value):
-    farm.click(page,'#farm-clock')
-    page.evaluate("""d=>{document.querySelector('#farm-preview-date').value=d;document.querySelector('#farm-apply-date').click()}""",value)
-    page.clock.run_for(150)
+    farm.preview_date(page,value)
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
     p,errors=farm.household(b,14,0)

@@ -70,6 +70,7 @@ def the_box(browser):
     h.close()
     h.click("#farm-clock")
     h.click("#life-years")
+    h.pick("clocks", "marks")
     h.pick("age28")
     if p.evaluate("modal.open"):
         h.close()
@@ -94,14 +95,14 @@ def telephone(browser):
     h.click("[data-tune]")
     h.pick("bell1", "bell2", "bell2", "bell2", "leave-tune")
     assert h.value("ringFromThree") == [1, 2, 2, 2]
-    h.pick("forward")
+    h.pick("forward", "travel")
     if p.evaluate("modal.open"):
         h.close()
     h.walk("stairs", "portal", "upstairs")
     h.walk("toy")
     h.pick("inspect", "bells", "bell1", "bell2", "bell2", "bell2")
     assert h.value("rangLater")
-    h.pick("three", "stay")
+    h.pick("three", "travel", "stay")
     h.walk("toy")
     h.pick("ring")
     assert "I’m here" in p.locator("#modal").inner_text()

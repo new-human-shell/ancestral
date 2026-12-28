@@ -87,6 +87,7 @@ def both_ends(browser):
 
     h.click("#farm-clock")
     h.click("#life-years")
+    h.pick("clocks", "marks")
     h.pick("age28")
     if p.evaluate("modal.open"):
         h.close()

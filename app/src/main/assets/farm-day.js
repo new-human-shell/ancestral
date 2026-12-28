@@ -207,13 +207,16 @@ window.FarmDay=(()=>{
   const markAges=[5,8,15,28];
   const canBookmark=()=>!!FarmLife.household&&!FarmLife.visiting&&FarmGame.isOpen();
   const book=()=>canBookmark()?FarmLife.get('visitsByAge',{}):{};
+  function position(){
+    const {scene,area,houseId,player,place}=FarmGame.inspect();
+    return {scene,map:area||'outside',house:houseId,x:player.x,y:player.y,face:player.face,
+      preview,previewDate,label:place||'The farm'};
+  }
+  function restoreClock(point){preview=point.preview;previewDate=point.previewDate;}
   function rememberVisit(){
     const n=FarmYears.age();
     if(!canBookmark()||!markAges.includes(n))return;
-    const {scene,area,houseId,player,place}=FarmGame.inspect();
-    if(!player)return;
-    const point={scene,map:area||'outside',house:houseId,x:player.x,y:player.y,face:player.face,
-      preview,previewDate,label:place||'The farm'};
+    const point=position();
     FarmLife.set('visitsByAge',{...book(),[n]:point,last:n});
   }
   function bookmark(n){
@@ -275,13 +278,15 @@ window.FarmDay=(()=>{
       closeModal();FarmGame.changeTime();
     };
     FarmPage.scene('Spend some time','Preview a moment on the farm. The world keeps the things you do here. Your real clock and reminders stay put.',
-      [['Half an hour',()=>shift(30),'half'],['An afternoon',()=>shift(180)],['Tomorrow over breakfast',()=>shift(1440-t.minutes+410)],['This evening at six',()=>shift(1080-t.minutes)],['Tonight after bedtime',()=>shift(1260-t.minutes)],['The next midnight idea',()=>shift(1440-t.minutes+47),'midnight'],['Return to the present',present,'present','Home · Today · Local time']]);
+      [FarmPage.group('Let time pass',[['Half an hour',()=>shift(30),'half'],['An afternoon',()=>shift(180)],['Tomorrow over breakfast',()=>shift(1440-t.minutes+410)]]),
+       FarmPage.group('After sunset',[['This evening at six',()=>shift(1080-t.minutes)],['Tonight after bedtime',()=>shift(1260-t.minutes)],['The next midnight idea',()=>shift(1440-t.minutes+47),'midnight']]),
+       ['Return to the present',present,'present','Home · Today · Local time']]);
   }
   function showClock(){
     const t=time(),data=FarmGame.inspect(),messages=data.visiting?[]:texts(t);
     const routes=data.targets.filter(x=>['person','door','portal','work','bed','look','swing'].includes(x.kind));
     const houses=Homestead.layout(),people=cast(houses[0].residents);
-    const starter=!data.visiting&&Homestead.newPlayer(),inStory=starter&&FarmLife.profile?.story;
+    const inStory=!data.visiting&&FarmLife.profile?.story,starter=!data.visiting&&(Homestead.newPlayer()||inStory);
     const canVisit=!inStory&&!data.visiting&&(!houses.some(h=>homeKind(h,state.profile)==='rabbit')||!!FarmKeys.held());
     const inbox=messages.map(m=>'<div class="evening-text">'+(people[m.id]?avatar(people[m.id]):'')+
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
@@ -296,33 +301,34 @@ window.FarmDay=(()=>{
     const times=[['','Present · Local time'],[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
     const awayNow=away(data.area,t);
-    const again=FarmYears.age()===3&&visitRow();
     showModal('Farm clock','farm-clock',
       (awayNow?'<button type="button" id="farm-present" class="btn green">Return to the present<small>Home · Today · Local time'+(FarmLife.household?' · Luna at 3':'')+'</small></button>':'')+
-      (again?'<button type="button" id="farm-resume" class="btn small">'+esc(again[0])+' · '+esc(again[3])+'</button>':'')+
       '<div class="clock-line"><strong>'+t.label+(t.preview?' · Preview':'')+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
-      '<div class="life-strip"><button type="button" class="btn small" id="life-phone">'+(FarmLife.household?'My phone':'Pocket guide')+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button></div>'+
-      '<div class="life-strip">'+(FarmLife.household?'<button type="button" class="btn small" id="life-years">'+(FarmYears.age()===3?'Visit another year':'Luna at '+FarmYears.age()+' · Change year')+'</button>':'')+
-      '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button></div>'+
+      (inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3?'<p>'+stop+'</p>':'')+
+      (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
+      (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
+      '<div class="clock-ways">'+
+      (!data.visiting?'<button type="button" class="btn small" id="life-save">Save / load game</button>':'')+
+      '<button type="button" class="btn small" id="life-phone">'+(FarmLife.household?'My phone':'Pocket guide')+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
+      (!data.visiting?'<button type="button" class="btn small" id="life-years">The White Spot · diner in the Void<small>Time travel</small></button>':'')+
+      '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button>'+
       (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Play as Jason')+'</button>':'')+
       (!inStory&&!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
-      (inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3?'<p>'+stop+'</p>':'')+
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
         canVisit?'<button type="button" class="btn" id="farm-visit">Visit Rabbit’s Howse</button>':'')+
       (!inStory&&!data.visiting?'<button type="button" class="btn small" id="farm-enter-key">'+(FarmKeys.held()?'House key held':'Enter house key')+'</button>':'')+
-      (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
-      (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
       (!inStory&&!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Bedtime notifications','bedtime-settings'):'')+
       (!data.visiting?'<button type="button" class="btn small" id="life-bowl">What was I doing?</button>':'')+
       (!data.visiting?'<button type="button" class="btn small" id="life-atlas">Places I remember</button>':'')+
-      (routes.length?'<h3>Walk to</h3><div class="farm-destinations">'+routes.map((r,i)=>
-        '<button type="button" class="btn small" data-route="'+i+'">'+esc(r.label)+'</button>').join('')+'</div>':'')+
+      routes.map((r,i)=>
+        '<button type="button" class="btn small" data-route="'+i+'">'+esc(r.label)+'</button>').join('')+
+      '</div>'+
       (state.farm?.story?'<details class="farm-times"><summary>The paper boat · '+state.farm.story+' of 5</summary><p>'+trail[state.farm.story-1].text+'</p></details>':'')+
       '<details class="farm-times"'+(t.preview?' open':'')+'><summary>Preview a time of day</summary>'+
-      '<p class="muted">Only the farm changes. Notifications always use local time.</p><div class="farm-destinations">'+
-      times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div><label class="field"><span>Preview date (trivia, trash day, pharmacy and weekend outings)</span><input id="farm-preview-date" type="date" value="'+(previewDate||t.year+'-'+String(t.month+1).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'))+'"></label><button type="button" class="btn small" id="farm-apply-date">Preview this date</button></details>',closeModal);
+      '<p class="muted">Only the farm changes. Notifications always use local time.</p><div class="clock-preview">'+
+      times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div></details>',closeModal);
     modal.querySelector('#farm-present')?.addEventListener('click',present);
-    if(again)modal.querySelector('#farm-resume').onclick=again[1];
+    modal.querySelector('#life-save')?.addEventListener('click',FarmSave.menu);
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
     modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
     modal.querySelector('#life-story')?.addEventListener('click',()=>FarmLife.open('story'));
@@ -341,14 +347,34 @@ window.FarmDay=(()=>{
       preview=Number(b.dataset.hour);
       closeModal();FarmGame.changeTime();
     };
-    const dateButton=modal.querySelector('#farm-apply-date');
-    if(dateButton)dateButton.onclick=()=>{
-      const date=modal.querySelector('#farm-preview-date').value;
-      previewDay(date);
-    };
     for(const b of modal.querySelectorAll('[data-route]'))b.onclick=()=>{
       closeModal();FarmGame.walkTo(routes[Number(b.dataset.route)]);
     };
+    const {group,arrange}=FarmPage,box=modal.querySelector('.clock-ways');
+    const id=k=>box.querySelector('#'+k);
+    const by=types=>[...box.querySelectorAll('[data-route]')].filter(b=>types.includes(routes[+b.dataset.route].kind));
+    const walk=group('Walk to…',[
+      id('life-years'),
+      group('Someone nearby',by(['person'])),
+      group('Through a door',by(['door','portal'])),
+      group('Look around',[
+        group('Take a seat',by(['work','bed','swing'])),
+        ...by(['look'])])
+    ],'People, doors and the Void Diner');
+    arrange(box,[
+      starter&&!inStory&&id('life-player'),walk,
+      group('Farm, phone & saves',[
+        id('life-save'),
+        group('In my pocket',[id('life-phone'),id('life-score'),box.querySelector('[data-act="bedtime-settings"]')]),
+        group('By the front door',[id('life-bowl'),id('life-atlas'),id('life-map')]),
+        group('Households',[inStory&&id('life-player'),id('life-story'),id('farm-visit'),id('farm-enter-key'),id('farm-return-home')])
+      ],'Save / load game, music and visits'),
+      group('Spend time',[id('life-later'),id('life-season')],'Wait a while or check the calendar')
+    ]);
+    const slots=modal.querySelector('.clock-preview'),hours=[...slots.children];
+    const span=(from,to)=>hours.filter(b=>b.dataset.hour!==''&&+b.dataset.hour>=from&&+b.dataset.hour<to);
+    arrange(slots,[hours[0],group('Morning',span(0,720)),group('Afternoon & dinner',span(720,1200)),group('After eight',[
+      group('Bedtime',span(1200,1320)),group('Late at night',span(1320,1440))])]);
   }
-  return {away,present,rememberVisit,visitRow,visitRows,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
+  return {position,restoreClock,away,present,rememberVisit,visitRow,visitRows,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
 })();

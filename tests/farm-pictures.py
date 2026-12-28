@@ -38,7 +38,7 @@ def run(browser):
     route('my-words');press('ramya')
     p.fill('#modal textarea','Just one more word.');press('keep');close()
     route('write-letter')
-    p.fill('#modal textarea','A little note for later.');press('fold','seal','visit')
+    p.fill('#modal textarea','A little note for later.');press('fold','seal','visit','travel')
     assert farm.data(p)['viewpoint']=='luna'
     press('home')
     # A Saturday away for pancakes must not leak into the 10:47 PM recording.
@@ -50,7 +50,7 @@ def run(browser):
     close()
     farm.preview(p,'')
     # Returning to the present also restores age three. Set a later age for the comparison.
-    route('years');press('age5','stay')
+    route('years');press('clocks','marks','age5','stay')
     farm.walk(p,'portal','stairs','upstairs')
     click('#farm-telephone');click('button[data-app=photos]');press('roll','print0','compare')
     assert farm.data(p)['area']=='rabbit'
@@ -59,7 +59,7 @@ def run(browser):
     assert abs(farm.data(p)['player']['x']-position['x'])<12
     assert 'two-photos' in get('discoveries')
     press('walk')
-    route('years');press('age15','stay')
+    route('years');press('clocks','marks','age15','stay')
     farm.preview(p,960)
     farm.back(p)
     farm.walk(p,'portal','town','town')

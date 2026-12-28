@@ -191,7 +191,7 @@ window.FarmThursdayRiver=(()=>{
       '“Then we’ll have to have breakfast.”'
     ],
     sakura:[
-      'A woman is holding the back of Sakura’s coat at the crossing. When the light changes, Sakura keeps her hands in her pockets and lets the woman take her across.',
+      'A woman is holding the back of Bagel’s coat at the crossing. When the light changes, Bagel keeps her hands in her pockets and lets the woman take her across.',
       '“That’s where we said goodbye the first time. Right there. It took us a long time to figure out we could just say goodbye once.”'
     ],
     leda:[

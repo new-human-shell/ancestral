@@ -97,6 +97,14 @@ def run():
           const top=frame=>Math.floor(frame.findIndex(v=>v!==0)/24);
           check(top(standing({...adult,visualAge:3}))>top(standing(adult)),'child height');
           check(top(standing({...adult,visualAge:1}))>top(standing({...adult,visualAge:8})),'toddler height');
+          // Distinct adult silhouettes share a ground line, even on the river walk.
+          const [debbie,bagel,breezy,avery]=['debbie','sakura','breezy','avery'].map(k=>FarmRow.person(k,3).appearance);
+          const [short,compact,middle,tall]=[debbie,bagel,breezy,avery].map(standing);
+          check(top(short)>top(middle)&&top(compact)>top(middle)&&top(middle)>top(tall),'Station Row statures');
+          check(!same(short,standing({...debbie,glasses:0})),'Debbie’s glasses');
+          const pockets=standing({...bagel,pockets:true});
+          check(!same(compact,pockets)&&same(compact.slice(26*24),pockets.slice(26*24)),'pocketed coat keeps gait');
+          check([short,compact,middle,tall,pockets].every(f=>f.slice(31*24).some(Boolean)),'Station Row feet');
           // Check proportions on a short haircut, away from hat brims and hair ties.
           const plain={...adult,hair:1,hat:0,glasses:0,facial:0};
           const front=age=>pixels(FarmSprites.create({...plain,visualAge:age}).frame('down',0));

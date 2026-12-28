@@ -156,7 +156,7 @@ window.FarmMidnightTill=(()=>{
       m.read(at),hintLine
     ],[
       complete&&[practice?'Put it back':'Hand it to '+D().title(q.k),finish,'finish'],
-      ...(!complete?moves.map(([label,key])=>[label,()=>move(key),key]):[]),
+      ...(!complete?moves.map(([label,key])=>[label,()=>move(key),key,null,'instrument']):[]),
       m.task==='beat'&&['Play our rhythm',()=>FarmMidnightAlley.rhythm(at),'listen',FarmMidnightAlley.caption()],
       m.task==='dials'&&['Listen to the mix',()=>FarmMidnightAlley.mix(at),'listen',FarmMidnightAlley.caption()],
       !complete&&steps.length&&['Undo',()=>set(steps.slice(0,-1)),'undo'],

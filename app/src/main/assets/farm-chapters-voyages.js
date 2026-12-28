@@ -137,7 +137,7 @@ window.FarmVoyages=(()=>{
     ['Minimum fare','Debbie drew a little jetty at the last bus stop. A snail is standing at the end with a coin almost exactly the size of his face.',
       'The snail pushes his fare across the counter. It’s a button with two holes. There’s a thread still attached. The other end disappears under the bus.',
       'You follow the thread. It goes all the way to the driver’s cuff. She’s been sitting there with her arm out the window so he could ring if he needed anything.'],
-    ['Three words','Sakura has written three words on the ticket. 川 at the first stop. 本 at the second. 月 at the last. The river and the book are easy to spot.',
+    ['Three words','Bagel has written three words on the ticket. 川 at the first stop. 本 at the second. 月 at the last. The river and the book are easy to spot.',
       'At the last pier you look down and find the moon. On the reverse of the ticket, in very small letters, she added a second moon for the person sitting opposite.',
       'On the way back, a pair of hands leans out of the upstairs window. For a second they’re cupping the moon. Then you hear a pillow being shaken.'],
     ['The hour that isn’t on the clock','The timetable has a short blank between two printed hours. Luna has been posting things through it. Three cups, a toy telephone and, yesterday, most of a sandwich.',

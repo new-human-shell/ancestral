@@ -34,7 +34,7 @@ def run(browser):
             p.clock.run_for(260)
             assert not errors,errors
             if p.evaluate('modal.open'):break
-        assert 'tram:'+k in farm.actors(p) and k.title() in words(),(k,words(),errors)
+        assert 'tram:'+k in farm.actors(p) and p.evaluate('k=>FarmLoop.name(k)',k) in words(),(k,words(),errors)
     def story(k,*sequence):
         see(k)
         pick('work',*sequence)
@@ -129,9 +129,9 @@ def audit(browser):
         }
         const k='loop-'+id;
         FarmLife.open(k);
-        for(const obj of FarmGame.inspect().targets.filter(t=>t.kind==='look')){
+        for(const obj of FarmLoop.make(k,FarmDay.time()).targets.filter(t=>t.kind==='look')){
           try{
-            FarmLoop.use({id:obj.id,tram:id});
+            FarmLoop.use(obj);
             if(!modal.open)fail.push([id,obj.id,'no action']);
             else closeModal();
           }catch(e){fail.push([id,obj.id,e.message]);}

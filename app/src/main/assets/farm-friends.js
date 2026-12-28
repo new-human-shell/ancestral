@@ -10,7 +10,7 @@ window.FarmFriends=(()=>{
     ['bagel','Bagel','Sep 22','Just got home. My cheeks still hurt from laughing.','I love you, you’re the best thing ever.'],
     ['kite','Kite','Aug 18','can u send me a pic from where u sit at breakfast? with all the stuff on the table pls','i love u. ur the best thing ever'],
     ['debbie','Debbie','Aug 15','I just read the last page.','I love you, you’re the best thing ever.'],
-    ['sakura','Sakura','Aug 4','Did you see 月 on the way back?','Look up. There’s another one.']
+    ['sakura','Bagel · 月','Aug 4','Did you see 月 on the way back?','Look up. There’s another one.']
   ].map(([id,name,day,first,last])=>({id,name,day:day+', 2026',portrait:id,first,last}));
   const old=[
     ['Cal','Nov 24','Hey. Are you okay?'],
@@ -218,7 +218,7 @@ window.FarmFriends=(()=>{
     return replies[id][turn%replies[id].length];
   }
   const portrait=c=>'<canvas data-portrait="'+c.portrait+'" width="24" height="24" aria-hidden="true"></canvas>';
-  const label=c=>'<strong>'+c.name+'</strong>'+(c.first?'<small>best friend</small>':'');
+  const label=c=>'<strong>'+c.name+'</strong>'+(c.first?'<small>best friend'+(FarmAge[c.id]?' · '+FarmAge[c.id]:'')+'</small>':'');
   function open(profile){
     const key='ancestral.pixel.friends.'+JSON.stringify([profile.id,profile.name]);
     const drafts=new Map();
