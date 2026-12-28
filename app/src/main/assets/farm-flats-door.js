@@ -9,7 +9,10 @@ window.FarmFlatDoor=(()=>{
   const {pulse,sparkle}=A;
   const {leave,now}=S;
   const book=['All four landings',start,'landings'];
-  const page=(title,lines,list,pic,opts)=>S.page(title,lines,list,pic,{score:'stairlight',...opts});
+  function page(title,lines,list,pic,opts){
+    const choices=list.some(b=>b?.[2]==='present')?list:[...list,now];
+    return S.page(title,lines,choices,pic,{score:'stairlight',...opts});
+  }
   const porch=n=>[courts[n][0],()=>L.point(n),'stairs','Walk the landing'];
   const back=k=>['Back to '+name(k),()=>visit(k),'talk'];
   const step=k=>['Step outside',()=>L.point(group(k)),'exit',courts[group(k)][0]];
