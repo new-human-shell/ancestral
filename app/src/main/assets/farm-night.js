@@ -111,7 +111,7 @@ window.FarmNight=(()=>{
     return v?.id===id?v:{id,side:(t.day+turn)%2?1:-1,reach:3+turn%4,cat:(turn+t.day)%3,pillow:false,fold:false,paw:false,free:false};
   }
   function snuggle(a,self,t,clock){
-    if(isTom(a))return {...a,x:289,y:72};
+    if(isTom(a))return {...a,x:-100,y:-100}; // The curled-up pose is painted over the quilt.
     if(!self&&(!a.bed||!a.asleep))return;
     const s=load(t);
     const x=self?-2:a.role==='mei'?1:s.pillow?-1:-s.reach;
@@ -187,6 +187,7 @@ window.FarmNight=(()=>{
         !s.fold&&['Ease the quilt across',()=>move('fold'),'fold'],
         !s.pillow&&['Trade an arm for a pillow',()=>move('pillow'),'pillow'],
         tom&&!s.paw&&['Warm a spot with your feet',()=>move('paw'),'paw'],
+        t.minutes===47&&['Wait, I have an idea','ideas','midnight'],
         ['Go back to sleep',closeModal,'doze'],
         [s.free?'Tiptoe out':'Get up anyway',getUp,'tiptoe']]);
       animate(root,(p,n,d)=>{

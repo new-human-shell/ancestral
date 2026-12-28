@@ -12,7 +12,7 @@ window.FarmLaptop=(()=>{
   const mail=[
     ['Math reader','A very small calculus question','I tried to reinvent the derivative on Sunday. Six notebooks later I have reinvented the need for another notebook. Am I doing this correctly?'],
     ['Account Robot','Was this you? Again?','We detected a sign-in from a Linux computer, a suspiciously familiar Linux computer, and another Linux computer. Please confirm you are still the same person.'],
-    ['Daniel-ish Academic','(no subject)','Imagine if the rate at which people invent absurd memes is itself governed by an evolutionary law. I refuse to do the regression.'],
+    ['Daniel','(no subject)','Imagine if the rate at which people invent absurd memes is itself governed by an evolutionary law. I refuse to do the regression.'],
     ['Book Rights Desk','One more signature (probably)','Good news! Your translation amendment is ready. We now need the signature confirming the signature on the confirmation of the amendment.'],
     ['Parcel Universe','Your book has arrived at a facility','Your package has reached the building where it was already located yesterday. We are pleased to announce this progress.'],
     ['Code Forge','[tiny-os] Re: print does not print','A reviewer has requested a test proving that the program does not deadlock when a test for deadlocks is also deadlocked.'],
@@ -25,7 +25,7 @@ window.FarmLaptop=(()=>{
     ['Account Robot','Your security review is nearly complete','To make your account easier to access, we have made it harder to access. This is a security feature.'],
     ['Publisher','A letter from a reader','Someone says they used to hate math and now they keep doing it for fun. Please exercise restraint in celebrating.'],
     ['Cloud Company','Scheduled maintenance notification','Our cloud will be briefly unavailable while we move a cloud to another cloud. Your cloud may experience cloudiness.'],
-    ['Daniel-ish Academic','Re: (no subject)','Counterpoint: if the history of civilization is a sequence of increasingly elaborate ways to avoid doing dishes, we have reached its natural conclusion.'],
+    ['Daniel','Re: (no subject)','Counterpoint: if the history of civilization is a sequence of increasingly elaborate ways to avoid doing dishes, we have reached its natural conclusion.'],
     ['Store Robot','We noticed you looked at a cable','People who looked at a cable also looked at forty-seven other cables. Here are all forty-seven.'],
     ['Game Store','Thank you for your digital purchase','Your imaginary farm has acquired another imaginary object. Please retain this imaginary receipt.'],
     ['Travel Bot','A getaway you cannot possibly fit in your calendar','We have selected a relaxing trip for the weekend you promised to finish three books, an operating system and twelve apps.'],
@@ -43,17 +43,47 @@ window.FarmLaptop=(()=>{
   }
   function storeMailbox(){try{localStorage.setItem(mailboxKey,JSON.stringify({read:[...read],deleted:[...deleted]}));}catch{}}
   function personal(profile){return workRoles.has(FarmDay.role(profile));}
+  const cover=b=>'<canvas aria-hidden="true" class="cp-cover" width="24" height="32" data-binding="'+b.cover+'"></canvas>';
+  function binding(canvas){
+    const {rect:r,ellipse:e,poly:f}=FarmArt.brush(canvas.getContext('2d'));
+    const yellow='#ffc45b',ivory='#fff0c0',ink='#262039',red='#a23a35',blue='#326386',rose='#e26843';
+    const kind=canvas.dataset.binding;
+    if(kind==='nameless'){
+      r(0,0,24,32,ink);r(0,0,2,32,red);r(3,0,1,32,'#51304a');
+      e(13,12,6,6,yellow);e(15,11,5,6,ink);
+      r(15,10,3,1,ivory);r(16,9,1,3,ivory);
+      for(const [x,y] of [[7,4],[13,4],[20,6],[6,15],[21,16],[17,19],[10,21]])r(x,y,1,1,ivory);
+      f([[2,28],[11,23],[23,28],[23,32],[2,32]],red);
+      f([[8,32],[24,22],[24,32]],rose);r(0,30,24,1,yellow);
+    }else if(kind==='sudocode'){
+      r(0,0,24,32,ivory);r(0,0,3,32,blue);r(4,0,1,32,'#c5a37a');
+      for(const [x,y,c] of [[8,6,rose],[16,6,blue],[12,22,ink]]){
+        r(x-1,y-1,6,6,ink);r(x,y,4,4,c);r(x,y,2,1,ivory);
+      }
+      r(9,10,1,6,ink);r(17,10,1,6,ink);r(9,15,8,1,ink);r(13,15,1,7,ink);
+      r(11,14,5,3,red);
+    }else{
+      r(0,0,24,32,yellow);r(0,0,2,32,red);r(3,0,1,32,rose);
+      f([[6,17],[10,12],[9,17],[14,4],[18,15],[20,11],[20,21],[15,24],[9,24],[6,21]],red);
+      f([[9,21],[13,13],[13,17],[16,13],[18,20],[15,24],[11,24]],rose);
+      f([[11,23],[14,17],[16,23]],ivory);
+      r(7,25,13,2,ink);r(13,25,1,2,yellow);r(8,27,4,1,red);r(15,27,4,1,red);
+    }
+  }
   function site(){
-    return '<div class="pixel-site"><div class="pixel-site-brand"><i></i> THE DYNAMIC LINKER</div><small>thedynamiclinker.com</small><h3>Build small. Think big.</h3><p>Books, software, and things made from scratch.</p><div class="pixel-books">'+books.map((b,i)=>'<button type="button" data-book="'+i+'"><span class="pixel-cover '+b.cover+'">'+esc(b.title)+'</span><strong>'+esc(b.title)+'</strong><small>Bookshop ›</small></button>').join('')+'</div></div>';
+    return '<div class="pixel-site"><div class="pixel-site-brand"><i></i> THE DYNAMIC LINKER</div><small>thedynamiclinker.com</small><h3>Build small. Think big.</h3><p>Books, software, and things made from scratch.</p><div class="pixel-books">'+books.map((b,i)=>'<button type="button" data-book="'+i+'">'+cover(b)+'<strong>'+esc(b.title)+'</strong><small>Bookshop ›</small></button>').join('')+'</div></div>';
   }
   function shop(){
     const b=books[session.book];
-    return '<div class="pixel-store"><div class="pixel-store-bar">amazon · little bookshop</div><button type="button" class="btn small" data-laptop-tab="site">‹ All books</button><div class="pixel-product"><div class="pixel-cover '+b.cover+'">'+esc(b.title)+'</div><div><h3>'+esc(b.title)+'</h3><p>'+esc(b.subtitle)+'</p><small>by Jason Wilkes</small><p>'+esc(b.blurb)+'</p></div></div><p>'+esc(b.detail)+'</p><button type="button" class="btn green" data-laptop-tab="site">Back to the library</button><small class="pixel-note">In-game book page · no purchases</small></div>';
+    return '<div class="pixel-store"><div class="pixel-store-bar">amazon · little bookshop</div><button type="button" class="btn small" data-laptop-tab="site">‹ All books</button><div class="pixel-product">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.subtitle)+'</p><small>by Jason Wilkes</small><p>'+esc(b.blurb)+'</p></div></div><p>'+esc(b.detail)+'</p><button type="button" class="btn green" data-open-book="'+['we','sudo','math'][session.book]+'">Step into the book</button><small class="pixel-note">In-game book page · no purchases</small></div>';
   }
   function inbox(){
     if(session.message!==null){
       const i=session.message,m=mail[i];
-      return '<div class="pixel-mail"><button type="button" class="btn small" data-mail-back>‹ Inbox</button><h3>'+esc(m[1])+'</h3><small>From: '+esc(m[0])+'</small><p class="pixel-letter">'+esc(m[2])+'</p><div class="actions"><button type="button" class="btn small" data-trash="'+i+'">Archive</button><button type="button" class="btn small" data-mail-back>Done</button></div></div>';
+      const thread=[2,15].includes(i)?['model','Daniel’s model']:[5,10,20].includes(i)?['ruler','Open Forge']:
+        i===7?['lost-photo','Earlier pictures']:i===13?['handout','Mail from a student']:null;
+      const action=thread?'<button type="button" class="dx-home-link" data-laptop-desk="'+thread[0]+'">'+thread[1]+'</button>':'';
+      return '<div class="pixel-mail"><button type="button" class="btn small" data-mail-back>‹ Inbox</button><h3>'+esc(m[1])+'</h3><small>From: '+esc(m[0])+'</small><p class="pixel-letter">'+esc(m[2])+'</p>'+action+'<div class="actions"><button type="button" class="btn small" data-trash="'+i+'">Archive</button><button type="button" class="btn small" data-mail-back>Done</button></div></div>';
     }
     const query=session.query.toLowerCase().trim(),rows=mail.map((m,i)=>({m,i})).filter(({m,i})=>!deleted.has(i)&&(!query||m.join(' ').toLowerCase().includes(query)));
     return '<div class="pixel-mail"><div class="pixel-mail-head"><h3>Gmail</h3><button type="button" class="dx-home-link" data-laptop-desk="mail">All years</button><small>'+mail.filter((_,i)=>!read.has(i)&&!deleted.has(i)).length+' unread</small></div><label class="field"><span>Search mail</span><input id="pixel-mail-search" value="'+escAttr(session.query)+'" placeholder="Search fictional inbox"></label><div class="pixel-mail-rows">'+(rows.length?rows.map(({m,i})=>'<button type="button" data-mail="'+i+'" class="'+(read.has(i)?'read':'unread')+'"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong><small>'+esc(m[2])+'</small></button>').join(''):'<p>No messages.</p>')+'</div></div>';
@@ -71,13 +101,18 @@ window.FarmLaptop=(()=>{
       const content=apps[active]?'<div class="laptop-app"></div>':session.tab==='site'?site():session.tab==='shop'?shop():session.tab==='mail'?inbox():
         '<div class="pixel-notes">'+area('notebook','Work notes',state.farm?.notebook||'','What are you working on?')+foot('Save notes')+'</div>';
       const home=FarmLife.get('age',3)===28?'<button type="button" class="dx-home-link" data-laptop-desk="old-home">Old home</button>':'';
+      const desk=FarmLife.get('desk',{});
+      const latch='<div class="cp-latch"><button type="button" data-laptop-desk="switchboard">ix · '+FarmCorrespondence.host(desk)+' ▴</button>'+
+        '<button type="button" data-laptop-desk="old-mail">'+FarmCorrespondence.badge(desk)+'</button></div>';
       const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span>'+esc(place)+
-        (home?'':' · plugged in')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div><div class="pixel-tabs">'+buttons+'</div>'+content+'</div>';
+        (home?'':' · plugged in')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
       showModal('Laptop','farm-laptop',html,values=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
       });
       if(apps[active])apps[active](modal.querySelector('.laptop-app'));
+      for(const c of modal.querySelectorAll('[data-binding]'))binding(c);
+      for(const b of modal.querySelectorAll('[data-open-book]'))b.onclick=()=>FarmLife.open(b.dataset.openBook);
       for(const b of modal.querySelectorAll('[data-laptop-desk]'))b.onclick=()=>FarmDesk.open(b.dataset.laptopDesk,render);
       for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{session.tab=b.dataset.laptopTab;session.message=null;render();};
       for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{session.book=Number(b.dataset.book);session.tab='shop';render();};

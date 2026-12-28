@@ -71,6 +71,7 @@ window.FarmChapters=(()=>{
       });
       return;
     }
+    if(leaf==='sea')return FarmVoyages.read({...c,l,turn,grid,tapArt});
     if(!leaf){
       const ready=s.order.length===5;
       illustrated('The five-leaf map',ready?(s.complete?'The house has a light on. Someone’s been keeping your place.':'The house has an address. The stranger has arrived.'):
@@ -82,6 +83,7 @@ window.FarmChapters=(()=>{
       tapArt(c,(x,y)=>{
         for(const [key,[u,v]] of Object.entries(spots))if(Math.hypot(x-u,y-v)<23)return 'isle-'+key;
       });
+      if(s.order.includes('math'))a('sea',s.vessel?'Board '+s.vessel:'Wind Ferry · After the last bus',()=>go('sea'),true);
       c.hint('Each island is separately bookmarked. ↶ Map keeps your place even in the middle of a puzzle. Unfold the map again from the reading room whenever you like.');
       return;
     }
@@ -94,7 +96,8 @@ window.FarmChapters=(()=>{
         writing:'The sign says BEFORE. “Before what?” asks Reader. The person coming to see you already knows.'
       };
       illustrated(info[0],lines[leaf],'atlas','The island is connected to the house by a lane of little lights.',{spots,order:s.order,chosen:leaf});
-      a('return','Back to the map',()=>go(''),true);
+      if(leaf==='math')a('sea','Run the evening ferry',()=>go('sea'),true);
+      a('return','Back to the map',()=>go(''),leaf!=='math');
       a('again','Try a different route',()=>{
         // The old fixture stays in the house until its replacement is ready.
         s.paths[leaf]={stage:0,revisit:true};s.page=0;
@@ -558,6 +561,13 @@ window.FarmChapters=(()=>{
     a('return','Back to the map',()=>c.goLeaf(''));
     c.path('school','Bring the story to school');
   }
-  FarmLife.register({fold:()=>FarmBooks.open('fold')});
+  function embark(){
+    const books=FarmLife.get('books',{}),fold=books.fold??={};
+    fold.leaf=fold.order?.includes('math')?'sea':'math';
+    fold.page=fold.paths?.[fold.leaf]?.stage||0;
+    FarmLife.set('books',books);
+    FarmBooks.open('fold');
+  }
+  FarmLife.register({fold:()=>FarmBooks.open('fold'),'wind-ferry':embark});
   return {read};
 })();

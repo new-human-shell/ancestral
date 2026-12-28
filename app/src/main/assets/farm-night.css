@@ -22,6 +22,13 @@
 .night-top i{width:7px;height:7px;background:#80df9f;box-shadow:0 0 5px #7cffa8}
 .night-readout{margin-top:9px}
 .night-readout time{white-space:nowrap}
+.pocket-phone.ramya .life-pixel{border:0;margin:0 auto;width:100%;mask-image:linear-gradient(transparent,#000 55%);border-radius:8px}
+.little-life .knot-row{display:flex;gap:5px;margin:7px 0}
+.little-life .knot-row .life-option{flex:1;padding:6px 2px;text-align:center;min-width:0;overflow-wrap:anywhere}
+.little-life .howse-matrix{font:13px/1.45 monospace;color:#ffe4a0;padding:10px;background:#2d2239;white-space:pre-wrap;overflow-wrap:anywhere}
+.little-life .howse-matrix b{color:#84eebf}
+.little-life .howse-tap{touch-action:none;cursor:pointer}
+.little-life .howse-tap:focus-visible{outline:2px solid #315548}
 @media(max-height:480px){.night-choices{bottom:4px}.night-choices button{min-height:36px;padding:6px 10px}}
 .night-words{max-width:340px;margin:auto;text-align:center;font:16px/1.38 Georgia,serif;color:#4c3041}
 .night-words p{min-height:2.76em;margin:8px 0}

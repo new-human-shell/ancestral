@@ -45,17 +45,22 @@ window.FarmDevices=(()=>{
   function home(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
+      ['Return to the present',()=>open('era',3),'three','Home · Today · Local time · Luna at 3'],
       ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
-      ['Marks on the door','years','years'],['Music','score'],['Back to three',()=>open('era',3),'three']]);
+      get('thirdWindow')&&['A folded sheet','third-window','window'],get('pumpkin')&&['An old home movie','matinee','reel'],
+      get('firstCopy')&&['The first copy','author-copy','copy'],
+      ['Marks on the door','years','years'],['Music','score']]);
     if(!screens[id])id='jason';
-    const t=FarmDay.time(),title=FarmLife.names[id]+'’s phone';
+    const t=FarmDay.time(),title=FarmLife.names[id]+'’s phone',wall=id==='ramya'&&get('bunnyCount');
     const root=show(title,'<div class="pocket-phone '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-apps">'+screens[id].map(k=>'<button type="button" data-app="'+k+'"><canvas width="18" height="18" data-app="'+k+'" aria-hidden="true"></canvas>'+apps[k][0]+'</button>').join('')+'</div>'+
+      (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
       '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[],'phone');
-    for(const c of root.querySelectorAll('canvas'))appIcon(c);
+    for(const c of root.querySelectorAll('canvas[data-app]'))appIcon(c);
+    if(wall)bunnies(root,wall);
     if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');
-    const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:cat,music:()=>music(id),research:research,
+    const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
       news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,pocket:()=>open('recursive'),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
@@ -93,7 +98,9 @@ window.FarmDevices=(()=>{
     [1305,'mei','Can you bring water too?'],[1380,'ramya','Volume down two clicks. She’s asleep on my arm.']
   ];
   const threads=[
-    [['mei','Where is Luna’s other shoe'],['ramya','Which shoe?'],['mei','The other one']],
+    [['mei','Where is Luna’s other shoe'],['ramya','Which shoe?'],['mei','The other one'],
+      ['ramya','She says only the left shoe knows.'],['jason','How much of a brain do you need for consciousness?'],
+      ['mei','You need to ask a rabbit.'],['ramya','Bun, I believe you’re being addressed.'],['mei','FOUND IT. She was wearing it.']],
     [['ramya','Do you think somebody had to teach the first person to read aloud, or the first person to read quietly?'],['mei','I am reading this out loud.'],['ramya','I know. I can hear you.']],
     [['mei','Can someone put the rice on?'],['ramya','On it.'],['mei','There are two pots of rice now.'],['ramya','Bun this is somehow a distributed systems problem.']],
     [['ramya','I got all three dancers in one picture.'],['mei','Solomon doesn’t count.'],['ramya','He put in the hours.']],
@@ -103,19 +110,33 @@ window.FarmDevices=(()=>{
   ];
   function family(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
-    const t=FarmDay.time(),key=today(t),minute=t.minutes<389?t.minutes+1440:t.minutes;
+    const room=FarmGame.inspect(),t=room.time||FarmDay.time(),key=today(t),minute=t.minutes<389?t.minutes+1440:t.minutes;
     const log=[...regular];
     threads[(t.day+t.month)%threads.length].forEach(([k,s],i)=>log.push([1060+i*2,k,s]));
     if(t.school||!t.weekday)log.splice(0,0,[580,'ramya',t.weekday?'Any word from school about the paint?':'Pancakes? I’m getting shoes.']);
     if(get('wrap'))log.push([579,'mei','Someone made me a wrap. And I know who.']);
     if(get('schoolOpen'))log.push([863,'ramya','Who has the key to the new school? The kids got here first.']);
     if(get('art'))log.push([914,'mei','Another masterpiece for the refrigerator. We need a bigger refrigerator.']);
+    if(get('pumpkin'))log.push([980,'ramya','Our movie is up! She made me leave in the bit where my hand comes in.']);
+    if(get('thirdWindow'))log.push([1023,'mei','We forgot to put a door in the box. Everybody hold still while I get in.']);
+    else if(t.minutes>=540)log.push([540,'mei','Will you come look at the plans in the library? Bring a box.']);
+    const r=room.actors.find(a=>a.role==='ramya');
+    if(room.area==='rabbit'&&r&&!r.asleep&&room.player&&Math.hypot(r.x-room.player.x,r.y-room.player.y)<48){
+      const visits=get('nearbyTexts',[]),at=minute;
+      if(!visits.some(v=>v.date===key&&Math.abs(at-v.at)<90)){
+        const body=turn('nearby',['Boop.','I like you. Look up.','Do you know how far I can stretch my foot without moving the book?','There’s a rabbit on my screen and another one right over there.']);
+        set('nearbyTexts',[...visits,{date:key,at,body}].slice(-14));
+      }
+    }
+    for(const m of get('nearbyTexts',[]))if(m.date===key)log.push([m.at,'ramya',m.body]);
     for(const m of get('chat',[]))if(m.date===key)log.push([m.at,m.who,m.body]);
     const rows=log.filter(m=>m[0]<=minute).sort((a,b)=>a[0]-b[0]).slice(-28);
     const root=show('Howse',fine('Family group · '+key)+'<div class="life-chat">'+rows.map(([at,k,body])=>
       '<div class="'+(k===id?'out':'in')+'"><b>'+FarmLife.names[k]+' · '+(Math.floor(at/60)%12||12)+':'+String(at%60).padStart(2,'0')+'</b>'+esc(body)+'</div>').join('')+'</div>'+
       '<div class="life-line"><input type="text" aria-label="Family group message" maxlength="280" placeholder="Write to the Howse"><button type="button" class="life-option" data-send>Send</button></div>',
-      [['Where is the charger?',()=>send('Where is the charger?')],['Tea?',()=>send('Tea?')],back(id)],'family');
+      [['Where is the charger?',()=>send('Where is the charger?'),'location'],['Tea?',()=>send('Tea?')],
+       ['About the shoe…',()=>send('Did you find her shoe?'),'shoe'],['The box in the library','third-window','window'],
+       ['The shopping list','shopping-list','list'],get('pumpkin')&&['Watch the home movie','matinee','reel'],back(id)],'family');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');box.scrollTop=box.scrollHeight;
     function send(body){
       body=body.trim();if(!body)return;
@@ -124,8 +145,11 @@ window.FarmDevices=(()=>{
       const speaker=['mei','ramya','jason'].find(k=>k!==FarmLife.role&&(k==='mei'?!t.meiSleep:k==='ramya'?!t.ramyaSleep:!t.sleep));
       put(FarmLife.role||'jason',body);
       if(speaker){
-        const item=get('objects',{})['charger'];
-        put(speaker,/charg|where/i.test(body)?'Try '+(item||'the library chair')+'. I was there a minute ago.':
+        const item=FarmHearth.where(body);
+        if(/shoe/i.test(body)){
+          const thread=threads[0];
+          for(const [k,line] of thread.slice(2))put(k,line);
+        }else put(speaker,item?item:
           /tea|coffee/i.test(body)?'Yes please. I’ll find the cups.':/love|miss/i.test(body)?'Come here. I want to tell you in person.':
           /school|lulu|luna/i.test(body)?'She’s been explaining the rules of her game to the cat. He keeps leaving.':
           /book|words?|writing/i.test(body)?'Read me a bit tonight? I like hearing it before you’ve decided.':
@@ -146,27 +170,27 @@ window.FarmDevices=(()=>{
     const root=show('Notes',pages[id].map(s=>'<div class="life-paper">'+esc(s)+'</div>').join('')+
       (own?'<textarea placeholder="Something to remember…">'+esc(get(key,''))+'</textarea>':''),
       [own&&['Keep on my phone',()=>{set(key,root.querySelector('textarea').value.slice(0,2800));home(id);},'save'],
-        id==='jason'&&['Late ideas','ideas'],back(id)]);
+        id==='jason'&&['Late ideas','ideas'],id==='jason'&&get('firstCopy')&&['The first author copy','author-copy','copy'],back(id)]);
   }
   function calendar(){
     const t=FarmDay.time(),jobs=window.FarmDesk?.summary?.();
     const events=['6:30 · Kitchen light','6:45 · Little feet',t.weekday?'8:00 · Preschool':'Morning · Pancakes','3:00 · Back together',t.dayOfWeek===4?'Today · Bins out':t.dayOfWeek===3?'6:00 · Trivia at the barbecue counter':'Thursday · Bins out','8:30 · Pinky promise'];
     if(jobs?.freeMorning)events.splice(2,0,'9:00 · Nothing on the calendar. At last.');
-    scene(today(),events,[['Around the year','seasons'],['Try a different time','clock'],back('jason')]);
+    scene(today(),events,[['The hour before breakfast','first-light','dawn'],['Around the year','seasons'],['Try a different time','clock'],back('jason')]);
   }
   function map(){
     show('A walk from here',text('East along Homestead Lane is Main Street. Keep walking past IHOP. Turn at the wooden sign for Briarwood.')+
       fine('Choose a walk to go straight there. The little town runs on your local clock.'),
       [['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
-       ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);
+       !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);
   }
   function journal(){
     const pages=get('journal',[]);
     const notes=rows=>rows.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join('');
     show('Things worth keeping',pages.length?notes(pages.slice(0,2))+(pages.length>2?'<details><summary>Earlier pages · '+(pages.length-2)+'</summary>'+notes(pages.slice(2))+'</details>':''):
       text('The first page is still warm from the printer. There’s room here for what happens next.'),
-      [['While I was out','traces','traces'],['In our own words','my-words','remember'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
+      [['While I was out','traces','traces'],['In our own words','my-words','remember'],!FarmLife.visiting&&['Keep a place','atlas','keep-place'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
   }
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['Solomon’s box','solomon','solomon'],['The dog on the swing','oakhurst'],['A house in California','escondido'],
@@ -228,7 +252,9 @@ window.FarmDevices=(()=>{
   function music(id){
     const melody=id==='mei'?[0,4,7,9,7,4,2,0]:[7,5,2,0,2,4,7,9];
     scene('Headphones',id==='mei'?'“I was humming it and then Luna started singing the wrong ending. Now I can’t remember the right one.”':'“If we turn the commentary on, we can find out why they left that bit in.”',
-      [['Play a little tune',()=>sound(melody)],['Luna’s ending',()=>sound([...melody.slice(0,5),11,10,9,2,7])],['Take a melody to Mark','mark'],['Visit the fish tank','fish'],back(id)]);
+      [['Play a little tune',()=>sound(melody)],['Luna’s ending',()=>sound([...melody.slice(0,5),11,10,9,2,7])],
+       [id==='mei'?'Watch Mei’s little musical':'Watch with commentary',()=>open('matinee',id==='ramya'),'reel'],
+       ['Make a lantern with Ramya','lantern','carve'],['Take a melody to Mark','mark'],['Visit the fish tank','fish'],back(id)]);
   }
   let audio;
   function sound(notes){
@@ -240,13 +266,90 @@ window.FarmDevices=(()=>{
         osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.35);});
     }catch{toast('This phone is on silent.');}
   }
-  function research(){
-    const round=get('study',0);
-    const hit=round%3===2;
-    scene('A study of one',['Mei sets two different bowls on the table. The red one is on the '+(round%2?'right':'left')+'.',
-      '“She keeps picking red. Is it the color, or is she just reaching with one hand?”'],
-      [['Switch the bowls',()=>{set('study',round+1);scene('One more observation',hit?'Luna reaches past both bowls for the spoon. Mei writes that down too.':'Luna reaches for the '+(round%2?'red bowl.':'bowl on the left.'),
-        [['Run another trial',research],['Look at the notes',()=>{event('study','Mei recorded the trial where Luna took the spoon.');scene('Field notes','The smallest participant has eaten part of the protocol. We are keeping that observation.',[back('mei')]);}]]);}],back('mei')]);
+  // A deterministic participant in a kitchen-table experiment. The fitted
+  // slope is the difference of the two actual proportions, equivalent to
+  // OLS for a binary design. Keep rejected trials on the page.
+  function research(redLeft=get('redLeft',true),result=null){
+    const trials=get('bowlTrials',[]);
+    const name=redLeft?'left':'right',pending=result===null;
+    const root=show('A study of one',canvas(144,73,'Red and blue bowls. The red one is on the '+name+'.')+
+      fine('Mei’s field notes · simulated trial '+(get('study',0)+Number(pending)))+
+      (pending?say('mei',trials.length?'Try putting the red bowl on the '+(!redLeft?'left':'right')+' this time? I’ll keep my hands under the table.':
+        'She keeps picking red. Is it the color, or is she just reaching with one hand?'):
+        text(result===2?'Luna reaches past both bowls for the spoon. Mei writes that down too.':
+          'She picks the '+(result===0?'left':'right')+' bowl. '+(result===Number(!redLeft)?'Red.':'Blue.'))),[
+        pending&&['Switch the bowls',()=>{set('redLeft',!redLeft);research(!redLeft);},'switch','Red is on the '+name],
+        pending&&['See what she does',()=>{
+          const i=get('study',0),choice=[0,0,2,1,0,0,0,1,0,2,0,0,1][i%13];
+          set('bowlTrials',[...trials,[Number(redLeft),choice]].slice(-40));set('study',i+1);
+          if(choice===2)event('study','Mei recorded the trial where Luna took the spoon.');
+          research(redLeft,choice);
+        },'watch'],
+        !pending&&['Run another trial',()=>research(redLeft),'again'],
+        trials.length&&['Open Mei’s R notebook',fieldNotes,'fit'],back('mei')
+      ]);
+    const face=FarmSprites.create(AvatarMaker.namedPreset('luna','Female'),0,3,false);
+    animate(root,({rect:r,ellipse:e},n,d)=>{
+      r(0,0,144,73,'#66a398');r(0,0,144,23,'#508880');
+      for(const x of [6,106]){r(x,2,32,28,'#384459');r(x+2,4,28,24,'#7ad3db');e(x+12,18,9,4,'#ffe4a2');r(x,15,32,2,'#8c604e');r(x+15,3,2,26,'#8c604e');}
+      r(48,8,48,34,'#7d4e43');r(50,10,44,31,'#b77451');
+      d.imageSmoothingEnabled=false;d.drawImage(face.frame('down',0),48,-11,48,64);
+      r(0,39,144,34,'#cc8850');
+      for(let i=0;i<6;i++)r(0,39+i*6,144,1,i?'#ac6649':'#f9ca7a');
+      for(let i=0;i<2;i++){
+        const x=31+i*82,c=i===Number(!redLeft)?'#d64044':'#4779af';
+        e(x,59,17,5,'#a45f46');e(x,52,16,9,c);e(x,49,18,6,creamWhite);
+        e(x,49,16,5,c);e(x,50,10,3,'#ffe3a2');r(x-11,55,4,2,'#ffe4c799');
+      }
+      r(71,47,3,16,'#38546f');r(72,47,1,16,'#dfe4dd');e(72,61,5,6,'#5b7584');e(71,60,3,5,'#e3f0d5');
+      const h=pending?0:Math.min(1,n/10);
+      for(const side of [-1,1]){
+        const dx=side===1?20:-20,active=result===2?side===1:result===0?side===-1:result===1&&side===1;
+        const length=active?h:0;
+        for(let j=0;j<8;j++){
+          const x=72+dx+Math.round((result===2?-dx:dx)*j*length/7),y=31+Math.round((14*length+5)*j/7);
+          e(x,y,4,4,j<5?'#eea158':'#f5c499');
+        }
+      }
+    },90);
+  }
+  const creamWhite='#fff9e2';
+  function fieldNotes(){
+    const all=get('bowlTrials',[]),valid=all.filter(a=>a[1]!==2);
+    const cols=[0,1].map(i=>valid.filter(a=>a[0]===i));
+    const n=cols.map(a=>a.length),red=cols.map((a,i)=>a.filter(b=>b[1]===1-i).length);
+    const frac=n.map((v,i)=>red[i]/v),split=!!n[0]&&!!n[1],slope=frac[1]-frac[0];
+    const note=!split?'We need to try red on both sides before we can separate side from color.':
+      Math.min(...n)<2?'One result could change everything. Two choices on each side, then let’s look again.':
+      Math.abs(slope)<.12?'She picked red about as often on either side. What happens if the spoon goes first?':
+      'When red is on the '+(slope>0?'left':'right')+', she picks it '+Math.round(Math.abs(slope)*100)+' percentage points more often. How many more trials before you’d bet on it?';
+    const root=show('Field notes',canvas(140,63,'Each pair of columns shows red and blue selections. Gold marks the spoon.')+
+      fine('Red on the right · '+red[0]+'/'+n[0]+' red    /    Red on the left · '+red[1]+'/'+n[1]+' red')+
+      '<pre class="howse-matrix">lm(red ~ red_left,\n   data = bowls)\n\n(Intercept)   red_left\n<b>'+
+        (split?frac[0].toFixed(2).padStart(8)+'      '+slope.toFixed(2).padStart(6):'Need both positions')+'</b></pre>'+
+      fine('Last '+all.length+' trials · '+(all.length-valid.length)+' spoon reaches set aside')+say('mei',note),[
+        ['Try red on the '+(n[0]<n[1]?'right':'left'),()=>{set('redLeft',n[0]>=n[1]);research();},'more'],
+        split&&['What does the number mean?',()=>scene('Change one thing at a time',[
+          'First count how often she chose red on the right. Then do that with red on the left. Subtract the first share from the second.',
+          frac[1].toFixed(2)+' − '+frac[0].toFixed(2)+' ≈ '+slope.toFixed(2)+'. The sign tells us which side won out in these observations.',
+          '“An evolutionary story? I could invent one over breakfast. I’d like to watch her reach for the spoon again first.”'
+        ],[['Return to the notebook',fieldNotes]])],back('mei')]);
+    if(Math.min(...n)>=2)event('bowl-fit','Two colored bowls, a spoon and Mei’s model of a very small mind.');
+    animate(root,({rect:r,ellipse:e})=>{
+      r(0,0,140,63,'#222738');
+      for(let i=0;i<=4;i++)r(7,7+9*i,126,1,'#43465a');
+      for(let i=0;i<2;i++){
+        const x=19+i*66;
+        r(x-4,43,42,1,creamWhite);
+        for(let j=0;j<2;j++){
+          const percent=n[i]?(j?1-frac[i]:frac[i]):0;
+          const h=Math.round(percent*36);
+          r(x+j*16,43-h,13,h,j?'#68a7cb':'#dc5a54');
+          e(x+5+j*16,47,4,2,i===j?'#68a7cb':'#dc5a54');
+        }
+      }
+      all.forEach(([side,pick],i)=>r(9+i*3,54,2,4,pick===2?'#f9de85':pick===1-side?'#dc5a54':'#68a7cb'));
+    },0);
   }
   function margins(){
     show('Two bookmarks',say('ramya','One copy says he took two. Now look over here where he takes seven pairs. Shall we try reading them apart?'),[['Open the two accounts','we'],['Her next question',reading],back('ramya')]);
@@ -257,10 +360,13 @@ window.FarmDevices=(()=>{
   function wallpaper(){
     const n=get('bunnywall',0);
     const root=show('Wallpaper',canvas(126,62,'Bunnies in a meadow')+text('“I need an opinion on something extremely important.”'),
-      [['More bunnies',()=>{set('bunnywall',(n+1)%7);wallpaper();}],['Keep this one',()=>{set('bunnyCount',n+1);event('bunnies','A meeting of the partners. The wallpaper was approved.');home('ramya');}]]);
+      [['More bunnies',()=>{set('bunnywall',(n+1)%7);wallpaper();},'more'],['Keep this one',()=>{set('bunnyCount',n+1);event('bunnies','A meeting of the partners. The wallpaper was approved.');home('ramya');},'keep']]);
+    bunnies(root,n+1);
+  }
+  function bunnies(root,count){
     animate(root,({rect:r,ellipse:e},j)=>{
       r(0,0,126,62,'#8bdccc');r(0,32,126,30,'#629552');e(99,14,8,8,'#ffee8d');
-      for(let i=0;i<=n;i++){
+      for(let i=0;i<count;i++){
         const x=10+17*i,y=44+i%3*4-Math.round(8*Math.max(0,Math.sin(j*.25+i)));
         for(const u of [-3,2]){r(x+u,y-12,3,9,'#ffeacc');r(x+u+1,y-12,1,6,'#f8ada9');}
         e(x,y,6,6,'#fff3d2');e(x,y+6,5,4,'#ffeacc');r(x-3,y-1,1,2,'#322238');r(x+3,y-1,1,2,'#322238');r(x,y+1,1,1,'#d36483');

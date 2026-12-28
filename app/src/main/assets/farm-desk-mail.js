@@ -5,25 +5,25 @@ window.FarmDeskMail=(()=>{
   // Lines carry original game dates. A later postmark can belong to the
   // very same thought, even when everyone involved has moved twice.
   const archive=[
-    {id:'four',from:'Coauthor',subject:'One more chair',attachment:['dinner','Try the seating plan'],
+    {id:'four',from:'Jaimie · Coauthor',subject:'One more chair',attachment:['dinner','Try the seating plan'],
       lines:[[2014,'Four of us were talking over dinner. Somebody pulled up a fifth chair. Before he’d even ordered we were having two conversations. Did you notice?'],
         [2014,'I noticed you took the bread with you when you left my conversation.','You'],
         [2017,'We have two stories about who thought of this. In yours it was you. In mine I was sitting where you remember sitting.'],
         [2026,'Found a napkin with two circles and a grease stain. We may have to offer first authorship to the restaurant.']],
       replies:['Fine. But if there are five authors we’ll have to write two papers.','I showed the napkin to my class. Somebody asked what happens at a round table. I should have kept the napkin.']},
-    {id:'weather',from:'A model builder',subject:'What does the fourth person think?',wait:4,attachment:['model','Run the little model'],
+    {id:'weather',from:'Daniel · A model builder',subject:'What does the fourth person think?',wait:4,attachment:['model','Run the little model'],
       lines:[[2012,'Suppose everybody wants to stand near somebody who’s already laughing. Can I get a party out of that?'],
         [2016,'I spent an evening on this. In my version everybody gets stuck in the hallway.','You'],
         [2019,'That’s the first realistic model of a party I’ve seen.'],
         [2025,'I just read the second half of your message. What if they only move when two neighbors are laughing?']],
       replies:['I left the model running overnight. They elected a hallway.','I thought of a reason to try it on a ring. I’ve put it right here so I’ll see it next time I check my mail.']},
-    {id:'seminar',from:'Seminar room · Santa Barbara',subject:'The projector has moved',wait:2,attachment:['seminar','Open the projector case'],
+    {id:'seminar',from:'Leda & John · Santa Barbara',subject:'The projector has moved',wait:2,attachment:['seminar','Open the projector case'],
       lines:[[2013,'Tuesday at four. The sign on the door says Wednesday. That’s the previous sign.'],
         [2013,'Will the room have a blackboard?','You'],
         [2013,'Yes. Both rooms do. We’ll know which one is ours when the speaker gets here.'],
         [2018,'Found your chalk in the projector case. It’s been giving a seminar upstairs every Tuesday.']],
       replies:['The chalk still works. The projector hasn’t for years.']},
-    {id:'mentor',from:'An old mentor',subject:'The paragraph at the bottom',wait:2,attachment:['files','Open the manuscript folder','/drafts'],
+    {id:'mentor',from:'Leda · An old mentor',subject:'The paragraph at the bottom',wait:2,attachment:['files','Open the manuscript folder','/drafts'],
       lines:[[2012,'I liked the last sentence on page nine. How long would the paper be if you started there?'],
         [2015,'Eight pages shorter. I’ve been using this trick on everything.','You'],
         [2024,'I took my own advice today. The paper disappeared. I’m going to the beach.']],
@@ -37,7 +37,7 @@ window.FarmDeskMail=(()=>{
       lines:[[2016,'Is there going to be a formula sheet?'],[2016,'Let’s spend the first five minutes making one.','You'],
         [2026,'My kid wanted to know why the odd numbers keep making squares. I’d forgotten every formula from that class. Then my hand started drawing the dots, just like yours. She made me go up to eleven.']],
       replies:['She wants to know if she can build cubes in layers too. She has taken all the sugar cubes off the table.','I told her you were interested. She wants to know if it’s going to be on the exam.']},
-    {id:'pdf',from:'Another former student',subject:'That handout',wait:1,
+    {id:'pdf',from:'Another former student',subject:'That handout',wait:1,attachment:['handout','Find the old syllabus'],
       lines:[[2016,'Where did you put the notes?'],[2016,'Attached. Let me know if you ever have another question about any of this.','You'],
         [2026,'Hi again. Sorry it took me so long to get back to you. I can’t open the PDF.']],
       draft:'Try the plain text version. I’ll put the whole thing right here.\n\n',
@@ -85,6 +85,14 @@ window.FarmDeskMail=(()=>{
     {id:'thanks',from:'An old mentor',subject:'About that afternoon',wait:13,since:2017,lines:[],
       draft:'You probably don’t remember sitting on the steps with me that day. I still think about it whenever I’m tempted to tell somebody the answer.',
       replies:['I remember the steps. We were sitting outside because I’d locked us out of my office.']},
+    {id:'whistle',from:'The old study group',subject:'Re: Tuesday, probably',wait:17,since:2017,lines:[],
+      draft:'I got a box in the mail today that I packed myself.\n\nI was going to give you the long explanation. I have been typing the long explanation, in fact. It was getting to be about the size of the thing it was supposed to explain.\n\nAnybody still around?',
+      replies:['There’s a picture in the bottom drawer of that computer, I think. Does yours have two chairs or just the one?']},
+    {id:'missing',from:'An address crossed out in pencil',subject:'I should have said',since:2017,lines:[],unsendable:true,
+      draft:'I’m sorry I left you standing on the steps. I had somewhere I had to be and it wasn’t wherever I was going.'},
+    {id:'isha',from:'Isha',subject:'Do you have the other one?',wait:31,since:2017,lines:[],attachment:['lost-photo','Two photographs'],
+      draft:'Were we in the same place when we took these?',
+      replies:['About four feet apart, if I remember right.']},
     {id:'keyboard',from:'Keyboard tester',subject:'Wrong on purpose',attachment:['project','Open We Board','weboard'],
       lines:[[2026,'I made up a name for my dog. Every time I type it the keyboard tries to give him a different name. Can I teach it the one he actually answers to?']],
       replies:['It learned the name. The dog is taking longer.']},
@@ -140,7 +148,8 @@ window.FarmDeskMail=(()=>{
       m.offset+=next-week;session.find='';save();event('desk-postmark','In the mailbox, years can pass between the halves of a thought.');swap('mail');
     },'wide')+'<small>Only the mailbox clock moves.</small>';
     if(id!=='thread'){
-      const filter={mail:a=>!record(a).archived&&(a.lines.length||newest(a)),drafts:a=>draft(a).trim(),sent:a=>record(a).posts.some(p=>p.mine),
+      const filter={mail:a=>!record(a).archived&&(a.lines.length||newest(a)),
+        drafts:a=>draft(a).trim()||(!a.lines.length&&!record(a).turn&&a.draft),sent:a=>record(a).posts.some(p=>p.mine),
         archive:a=>record(a).archived,starred:a=>record(a).starred}[id];
       const folders=[['mail','Inbox'],['drafts','Drafts'],['sent','Sent'],['starred','Stars'],['archive','Archive']];
       const ordered=archive.filter(filter).sort((a,b)=>(newest(b)?.at||0)-(newest(a)?.at||0)||
@@ -153,7 +162,8 @@ window.FarmDeskMail=(()=>{
       });
       const body='<div class="dx-bar">'+folders.map(([k,label])=>btn(label,()=>{session.find='';swap(k);},k===id?'action':'')).join('')+'</div>'+
         '<input id="dx-search" aria-label="Search all years" value="'+escAttr(session.find||'')+'" placeholder="Search by year, sender or words">'+
-        '<div class="dx-line"><small>'+stamp(week)+'</small><small>'+unread(s)+' unread</small></div>'+jump+
+        '<div class="dx-line"><small>'+stamp(week)+'</small><small>'+unread(s)+' unread</small></div>'+
+        btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'drawer')+jump+
         '<div id="dx-letters">'+rows.join('')+'</div><p id="dx-empty">Nothing here yet.</p>';
       return {title:'Gmail · all years',body,ready:root=>{
         const input=root.querySelector('#dx-search'),els=root.querySelectorAll('.dx-mail');
@@ -183,7 +193,10 @@ window.FarmDeskMail=(()=>{
       rec.posts.push({mine:true,body,at:week});rec.turn=turn+1;
       rec.draft='';rec.archived=false;rec.seen=true;
       rec.posts=rec.posts.slice(-11);
-      if(!rec.pending&&a.replies[turn]){
+      if(a.id==='pdf'&&s.drawer?.repaired&&!s.drawer.received&&/sugar cubes/i.test(body)){
+        s.drawer.received=true;
+        rec.pending={at:week+1,body:'She built it! It took her a while to work out the extra cube in the corner. We’re saving the sugar for the next one.'};
+      }else if(!rec.pending&&a.replies[turn]){
         let text=a.replies[turn];
         if(a.id==='four'&&/napkin|restaurant|chair/i.test(body))text='Fine, give the restaurant first authorship. Are you going to tell the bread?';
         if(a.id==='pdf'&&!/text|copy|paste|plain/i.test(body))text='Could you paste the first paragraph right here? I appear to have the same computer.';
@@ -195,13 +208,13 @@ window.FarmDeskMail=(()=>{
     }
     const body='<div class="dx-bar">'+btn('Mail',back)+btn(rec.starred?'Unstar':'Star',()=>{rec.starred=!rec.starred;save();render();})+
       btn(rec.archived?'Move to inbox':'Archive',()=>{rec.archived=!rec.archived;save();back();})+'</div><h3>'+esc(a.subject)+'</h3>'+
-      a.lines.map(line=>note(...line)).join('')+attached+
+      a.lines.map(line=>note(...line)).join('')+attached+FarmCorrespondence.related(D,a.id)+
       rec.posts.map(p=>note(stamp(p.at),p.body,p.mine?'You':null)).join('')+
       (rec.pending?'<small>Sent in game · '+stamp(week)+'</small>'+jump:'')+
       '<label>'+(a.since&&!rec.turn?'Draft started in '+a.since+' · ':'')+'To '+esc(a.from)+
       '<textarea id="dx-reply" maxlength="1400" rows="5" placeholder="Write back…">'+esc(draft(a))+'</textarea></label>'+
       '<small id="dx-saved" role="status">Fictional mail · saved on this device</small>'+
-      '<div class="dx-bar">'+btn('Keep draft',back)+btn('Send in game',send,'action')+'</div>';
+      '<div class="dx-bar">'+btn('Keep draft',back)+(a.unsendable?'<small>The address no longer works. The paper is still here.</small>':btn('Send in game',send,'action'))+'</div>';
     return {title:a.from,body,ready:root=>{
       const field=root.querySelector('#dx-reply');
       field.oninput=()=>{
@@ -250,8 +263,15 @@ window.FarmDeskMail=(()=>{
         }};
     }
     if(id==='dinner'){
-      const n=session.chairs??4,group=n<=4?n:Math.ceil(n/2);
-      function seats(x){session.chairs=Math.max(2,Math.min(8,x));if(x===5)event('desk-fifth','A fifth chair appeared and the conversation split in two.');render();}
+      const n=session.chairs??s.chairs??4,group=n<=4?n:Math.ceil(n/2);
+      function seats(x){
+        session.chairs=s.chairs=Math.max(2,Math.min(8,x));
+        if(x===5){
+          (s.drawer??={}).split=true;
+          event('desk-fifth','A fifth chair appeared and the conversation split in two.');
+        }
+        save();render();
+      }
       function credit(by){s.byline=by;save();event('desk-credit','Our paper has a byline.');render();}
       return {title:'The fifth chair',body:canvas+'aria-label="'+n+' chairs around a dinner table"></canvas>'+
         '<div class="dx-bar">'+btn('− Chair',()=>seats(n-1))+'<b>'+n+' seats</b>'+btn('+ Chair',()=>seats(n+1))+'</div>'+
@@ -259,7 +279,8 @@ window.FarmDeskMail=(()=>{
           group+' people are talking about the bread. The other '+(n-group)+' are discussing the first group.')+'</p>'+
         '<small>A little model to argue about over dinner.</small><details'+(s.byline?' open':'')+'><summary>Whose idea was it?</summary>'+
         ['Both of us','The fifth guest','The restaurant'].map((x,i)=>btn(x,()=>credit(i+1))).join('')+
-        (s.byline?'<blockquote>'+['','Equal contributions. Each author independently believed the idea was theirs.','Special thanks to the last person to arrive.','Bread &amp; colleagues. Table 5.'][s.byline]+'</blockquote>':'')+'</details>'+btn('Back to the letter',back),
+        (s.byline?'<blockquote>'+['','Equal contributions. Each author independently believed the idea was theirs.','Special thanks to the last person to arrive.','Bread &amp; colleagues. Table 5.'][s.byline]+'</blockquote>':'')+'</details>'+
+        btn('Jaimie’s napkin',()=>go('five-chairs'),'drawer')+btn('Back to the letter',back),
         ready:root=>{
           const {rect:r,ellipse:e}=FarmArt.brush(root.querySelector('canvas').getContext('2d'));
           const colors=['#81dac3','#f6ab73'];r(0,0,146,80,'#473c51');e(73,41,49,25,'#2d273e');e(73,39,48,24,'#ad6747');e(73,38,46,22,'#d99750');
@@ -274,15 +295,31 @@ window.FarmDeskMail=(()=>{
         }};
     }
     if(id==='model'){
-      const m=session.party??={cells:[1,1,0,0,0,1,1,0],need:1,n:0};
+      const m=s.party??={cells:[1,1,0,0,0,1,1,0],need:1,n:0};
+      const change=fn=>{fn();delete m.previous;m.streak=0;save();render();};
       const step=()=>{
+        const prev=m.cells.join('');
         m.cells=m.cells.map((_,i,v)=>Number(v[(i+7)%8]+v[(i+1)%8]>=m.need));
-        m.n++;if(m.n===4)event('desk-model','A model of eight people ran for four turns.');render();
+        const next=m.cells.join('');
+        m.streak=prev!==next&&next===m.previous?1:0;m.previous=prev;
+        if(m.streak){
+          const drawer=s.drawer??={};
+          (drawer.cycles??={})[m.need]=[next,prev];
+          event('laughter-'+m.need,'Eight people laughed in turns. Nobody had to hear the whole joke.');
+        }
+        m.n++;if(m.n===4)event('desk-model','A model of eight people ran for four turns.');save();render();
       };
-      return {title:'Contagious laughter',body:'<p>Eight people in a ring. Tap a face to change it. On the next beat, each person laughs if enough neighbors were laughing.</p>'+
-        '<div class="dx-party">'+m.cells.map((on,i)=>btn(on?'◡':'–',()=>{m.cells[i]^=1;render();},on?'action':'')).join('')+'</div>'+
-        '<div class="dx-bar">'+btn('Needs '+(m.need===1?'one neighbor':'both neighbors'),()=>{m.need=3-m.need;render();})+btn('Next beat',step,'action')+'</div>'+
-        '<p>Beat '+m.n+' · '+m.cells.filter(Boolean).length+' laughing.</p>'+btn('Start over',()=>{delete session.party;render();})+travel('lab','Visit the lab')};
+      return {title:'Contagious laughter',body:'<p>Eight people in a ring. Tap a face to change it. Each laughs if enough neighbors were laughing on the last beat.</p>'+
+        '<div class="dx-party">'+m.cells.map((on,i)=>btn(on?'◡':'–',()=>change(()=>m.cells[i]^=1),on?'action':'')).join('')+'</div>'+
+        '<div class="dx-bar">'+btn('Needs '+(m.need===1?'one neighbor':'both neighbors'),()=>change(()=>m.need=3-m.need))+btn('Next beat',step,'action')+'</div>'+
+        '<p>Beat '+m.n+' · '+m.cells.filter(Boolean).length+' laughing.</p>'+
+        '<blockquote>'+(s.drawer?.cycles?.[1]&&s.drawer.cycles[2]?'Daniel  “I’ve got both films here. Which is which? I think I’ve lost the labels.”':
+          m.streak?'Daniel  “They’re taking turns. I’ve kept both frames. Can we get that with the other rule?”':
+          'Daniel  “Can you make the same two different pictures alternate forever? Try two beats.”')+'</blockquote>'+
+        btn('Daniel’s notebook',()=>go('five-chairs'),'drawer')+
+        '<details><summary>Hint</summary><p>Start with every other person laughing. Go round the outside of the table. The second row reads right to left.</p></details>'+
+        btn('Start over',()=>{delete s.party;save();render();})+travel('lab','Visit the lab'),
+        ready:root=>root.querySelectorAll('.dx-party button').forEach((el,i)=>{el.setAttribute('aria-label','Seat '+(i+1));el.setAttribute('aria-pressed',String(!!m.cells[i]));})};
     }
     if(id==='lesson'){
       const n=session.square??2;

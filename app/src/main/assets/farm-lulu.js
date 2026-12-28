@@ -422,5 +422,5 @@ window.FarmLulu=(()=>{
     return turn('older'+a,lines[a]||['Watch me.']);
   }
   FarmLife.register({'nursery-song':()=>nurserySong([],true),lab,numbers,light,magnet,bridge,seed,words,toy,police,draw,gallery,recording});
-  return {grownLine,tiny};
+  return {grownLine,tiny,picture,learn};
 })();

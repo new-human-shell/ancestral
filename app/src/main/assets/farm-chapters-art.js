@@ -530,6 +530,7 @@ window.FarmChapterArt=(()=>{
       }
     }
     switch(o.place){
+      case 'voyage':return FarmVoyageArt.draw({r,e,f,d,box,line,print,gradient,star:glint,actor,cat,tea,lamp,smoke},o,t);
       case 'atlas':return atlas();
       case 'ferry':return voyage();
       case 'stairs':return stairs();

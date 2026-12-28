@@ -106,13 +106,16 @@ window.FarmDesk=(()=>{
       const home=oldHome()?btn('Old home · /home',()=>go('old-home'),'album'):'';
       return {title:'ix',body:home+'<div class="dx-sky"><canvas width="164" height="135" aria-hidden="true"></canvas><div class="dx-grid">'+
         apps.map(([name,label])=>link('<canvas width="20" height="20" aria-hidden="true"></canvas><span>'+label+(name==='mail'&&unread?' · '+unread:'')+'</span>',()=>go(name),'icon')).join('')+
-        '</div></div><div class="dx-status"><b>ix · '+esc(FarmLife.profile?.name||'Home')+'</b><span>'+esc(FarmDay.time().label)+'</span></div>',
+        '</div></div><div class="dx-status">'+btn('ix · '+FarmCorrespondence.host(s)+' ▴',()=>go('switchboard'),'identity')+
+        btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'identity')+'<span>'+esc(FarmDay.time().label)+'</span></div>',
         ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,apps[i][0]));}};
     }
     function render(){
       actions=[];
       const {id,arg}=route;
-      const screen=id==='desktop'?desktop():oldPage(D,id,arg)||FarmDeskMail.page(D,id,arg)||FarmDeskWork.page(D,id,arg)||machine(D,id,arg)||desktop();
+      const screen=id==='desktop'?desktop():oldPage(D,id,arg)||FarmCorrespondence.page(D,id,arg)||FarmDeskMail.page(D,id,arg)||FarmDeskWork.page(D,id,arg)||machine(D,id,arg)||desktop();
+      if(id==='forge')screen.body=FarmCorrespondence.tracker(D)+screen.body;
+      if(id==='project'&&arg==='ancestral')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       const bar=btn('‹',back,'back')+'<b>'+esc(screen.title)+'</b>'+(id!=='desktop'?btn('Desktop',home):'');
       showModal('Laptop','farm-desk','<div class="dx"><div class="dx-title">'+bar+'</div>'+
         '<div class="dx-view '+(id==='desktop'?'dx-home':'')+'">'+screen.body+'</div><div class="dx-foot">In game only · Offline</div></div>',()=>screen.submit?.());
@@ -157,6 +160,11 @@ window.FarmDesk=(()=>{
   const base=p=>p.slice(p.lastIndexOf('/')+1);
   function virtualDisk(s){
     const defaults={...builtins},media={};
+    const mounted=FarmCorrespondence.volume(s);
+    for(const [key,file] of Object.entries(mounted)){
+      const name='/@/'+key;
+      defaults[name]=file.text;media[name]=file.path;
+    }
     if(oldHome())for(const page of oldFiles(s)){
       const path='/home/'+page.file;
       media[path]='old-page';
@@ -166,9 +174,10 @@ window.FarmDesk=(()=>{
     if(s.savedSong)media['/media/parking-lot.tune']='song';
     for(const [p,kind] of Object.entries(media))defaults[p]??=kind==='photo'?'Picture · Coast, frame 2':'Music · Parking lot';
     for(const p of FarmDeskWork.projects)defaults['/root/'+p.id]=p.name+'\n\n'+p.need+'\n\n'+p.test;
-    const docs={...defaults,...s.files},dirs=[...prefixes,...s.folders];
+    const docs={...defaults,...s.files},dirs=[...prefixes,'/@',...s.folders];
     if(oldHome())dirs.push('/home');
     function check(p){
+      if(p==='/@'||parent(p)==='/@')return 'The local disk is read only. Save a copy in /desk.';
       if(p==='/home'||parent(p)==='/home')return 'This folder is read only.';
       if(parent(p)==='/media')return 'Keep copies here from an open letter.';
       if(!dirs.includes(parent(p)))return 'Open an existing folder first.';
@@ -204,7 +213,7 @@ window.FarmDesk=(()=>{
         '<p id="dx-info" role="status"></p><h3>Bookmarks</h3>'+sites.map(([u,n,key])=>link('<b>'+n+'</b><small>'+u+'</small>',()=>go(key),'row')).join('')+
         '<div class="dx-bar">'+travel('library','Library')+travel('school','School')+'</div>',submit:visit};
     }
-    if(id==='recursive')return recursive(D,arg||1);
+    if(id==='recursive')return recursive(D,Number.isInteger(arg)?arg:1);
     if(['gates','tape','star'].includes(id))return logic(D,id);
     if(!['editor','files','terminal'].includes(id))return null;
     const disk=virtualDisk(s);
@@ -212,9 +221,10 @@ window.FarmDesk=(()=>{
       const dir=arg||'/';
       if(dir==='/home'&&oldHome())return oldPage(D,'old-home');
       return {title:dir,body:'<div class="dx-bar">'+(dir!=='/'?btn('Up',()=>swap('files',parent(dir))):'')+
-        btn('New file',()=>go('editor',path(dir,'untitled')))+btn('Terminal',()=>{session.cwd=dir;go('terminal');})+'</div>'+
+        (dir==='/@'?btn('Swap laptop',()=>go('switchboard')):btn('New file',()=>go('editor',path(dir,'untitled'))))+btn('Terminal',()=>{session.cwd=dir;go('terminal');})+'</div>'+
+        (dir==='/@'?'<small>Local to '+FarmCorrespondence.host(s)+' · shared work stays in /desk.</small>':'')+
         (dir==='/media'&&!disk.list(dir).length?'<p>You can keep pictures and music here from old letters.</p>'+btn('Gmail',()=>go('mail')):'')+
-        disk.list(dir).map(p=>link('<b>'+esc(base(p))+(disk.dirs.includes(p)?'/':'')+'</b><small>'+(disk.dirs.includes(p)?'Folder':disk.media[p]?disk.docs[p]:disk.docs[p].length+' characters')+'</small>',
+        disk.list(dir).map(p=>link('<b>'+esc(base(p))+(disk.dirs.includes(p)?'/':'')+'</b><small>'+esc(p==='/@'?FarmCorrespondence.host(s)+' · local disk':disk.dirs.includes(p)?'Folder':disk.media[p]?disk.docs[p].split('\n')[0]:disk.docs[p].length+' characters')+'</small>',
           ()=>go(disk.media[p]||(disk.dirs.includes(p)?'files':'editor'),p),'row')).join('')};
     }
     if(id==='editor'){
@@ -237,9 +247,9 @@ window.FarmDesk=(()=>{
         },'wide')).join('')+'</details>':''),
         submit:commit};
     }
-    const history=session.commands??=['ix · Type help. Nothing leaves this laptop.'];
+    const history=session.commands??=['ix on '+FarmCorrespondence.host(s)+' · Type help. Nothing leaves this laptop.'];
     const cwd=session.cwd||'/';
-    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear';
+    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
     function run(given){
       const value=(given??modal.querySelector('#dx-command').value).trim();
       if(!value)return;
@@ -248,6 +258,11 @@ window.FarmDesk=(()=>{
       history.push(cwd+' $ '+value);
       const enter=(to,a)=>{save();go(to,a);};
       switch(op){
+        case 'hostname':out(FarmCorrespondence.host(s));break;
+        case 'use':
+          if(!FarmCorrespondence.switchTo(D,arg))out('Available: turing, kleene, gates.');
+          else out('ix on '+arg+' · /@ is the local disk.');
+          break;
         case 'help':case 'man':out(help);break;
         case 'pwd':out(cwd);break;
         case 'whoami':out(FarmLife.profile?.name||'You');break;
@@ -274,6 +289,7 @@ window.FarmDesk=(()=>{
           s.simplify=n+1;if(n===3)event('desk-simplify','The simplifier removed itself.');break;
         }
         case 'open':case 'make':
+          if(arg==='drawer')return enter('old-mail');
           if(arg==='ancestral')return enter('recursive',1);
           if(apps.some(([key])=>key===arg))return enter(arg);
           if(FarmDeskWork.projects.some(p=>p.id===arg))return enter('project',arg);
@@ -287,9 +303,9 @@ window.FarmDesk=(()=>{
       history.splice(0,Math.max(0,history.length-60));save();render();
       if(!given)modal.querySelector('#dx-command').focus();
     }
-    return {title:'Terminal',body:'<pre id="dx-output" aria-live="polite">'+esc(history.join('\n'))+'</pre>'+
+    return {title:FarmCorrespondence.host(s),body:'<pre id="dx-output" aria-live="polite">'+esc(history.join('\n'))+'</pre>'+
       '<div class="dx-bar"><input id="dx-command" aria-label="Command" maxlength="300" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="'+escAttr(cwd)+' $">'+btn('Run',()=>run(),'action')+'</div>'+
-      '<div class="dx-bar">'+['help','ls','why','simplify'].map(c=>btn(c,()=>run(c))).join('')+'</div>',submit:run,
+      '<div class="dx-bar">'+['help','ls','why','simplify'].map(c=>btn(c,()=>run(c))).join('')+btn('Laptops',()=>go('switchboard'))+'</div>',submit:run,
       ready:root=>{const box=root.querySelector('pre');box.scrollTop=box.scrollHeight;}};
   }
   function logic(D,id){
@@ -359,17 +375,30 @@ window.FarmDesk=(()=>{
   }
 
   function recursive(D,depth){
-    const {session,go,btn,render,back,event}=D;
+    const {session,go,btn,render,back,event,save}=D;
+    const updates=D.s.drawer||{};
     const levels=session.levels??={};
     const me=FarmLife.role==='ramya'?'ramya':'jason',other=me==='jason'?'ramya':'jason';
     const at=levels[depth]??={x:135,y:205,txt:'The waitress brings a glass of water.'};
     const stations={
       booth:[98,164,['“You’re late.”','“You’re still here?”','“Didn’t we just have this conversation?”']],
       counter:[135,80,['“More coffee?”','“Did I bring you a coffee or was that the other you?”','“I can only charge one of you for the pancakes.”']],
-      desk:[166,162,['The laptop is still warm.','There’s an open project called Ancestral.','The shift key is getting very small.']]
+      desk:[166,162,['The laptop is still warm.','There’s an open project called Ancestral.','The shift key is getting very small.']],
+      spare:[92,164,['Jaimie  “That makes five of us. Who was talking to the people at the other table?”',
+        'Daniel  “How do you know this is the other table?”',
+        'A little voice  “Did you save my seat?”']]
     };
     function walk(key){
-      const [x,y,lines]=stations[key];Object.assign(at,{x,y,txt:lines[depth-1],spot:key});render();
+      const [x,y,lines]=stations[key];Object.assign(at,{x,y,txt:lines[depth-1],spot:key});
+      if(key==='spare'){
+        updates.chairsHeard=(updates.chairsHeard||0)|(1<<(depth-1));
+        if(updates.chairsHeard===7){
+          updates.heardAll=true;at.txt+=' A receipt slides out from under the saucer.';
+          event('three-restaurants','The fifth chair was there in all three restaurants. The last one was just her size.');
+        }
+        save();
+      }
+      render();
     }
     function launch(){
       if(depth>=3){at.txt='Out of tables. Please close at least one IHOP before opening another.';event('desk-recursive','The laptop inside the laptop ran out of tables.');render();}
@@ -379,6 +408,14 @@ window.FarmDesk=(()=>{
       const c=root.querySelector('canvas'),d=c.getContext('2d'),p=FarmArt.brush(d),sprites=[];
       const room=FarmTown.make('ihop',{night:true});room.working=at.spot==='desk';
       room.paint(d,p,depth,{night:true},sprites);
+      if(updates.installed){
+        const {rect:r,ellipse:e}=p;
+        e(92,166,10,3,'#819fa6');
+        for(const x of [86,96])r(x,157,3,9,'#634543');
+        r(82,153,20,8,'#453145');r(83,154,18,5,'#e7a956');r(83,154,18,2,'#ffde8e');
+        r(100,144,3,16,'#553945');r(101,144,1,9,'#ffb457');
+        e(92,143,4,4,'#ffefad');r(92,140,1,5,'#a85c40');r(90,142,5,1,'#a85c40');
+      }
       for(const [who,x,y,face] of [[other,53,148,'down'],[me,at.x,at.y,at.spot==='counter'?'up':at.spot==='booth'?'left':'down']]){
         const person=FarmSprites.create(AvatarMaker.namedPreset(who,who==='jason'?'Male':'Female'));
         sprites.push({y,draw:()=>d.drawImage(person.frame(face),x-12,y-31)});
@@ -391,12 +428,17 @@ window.FarmDesk=(()=>{
       c.onclick=e=>{
         const b=c.getBoundingClientRect(),x=(e.clientX-b.left)*c.width/b.width,y=(e.clientY-b.top)*c.height/b.height;
         if(y>205)return back();
+        if(updates.installed&&Math.abs(x-92)<15&&Math.abs(y-155)<21)return walk('spare');
         if(x>143&&y>137&&at.spot==='desk')launch();else walk(y<90?'counter':x<105?'booth':'desk');
       };
     }
     return {title:'IHOP · '+depth+' / 3',body:'<canvas class="dx-ihop" width="268" height="236" aria-label="IHOP at night"></canvas>'+
       '<p role="status">'+esc(at.txt)+'</p><div class="dx-bar">'+btn('Coffee',()=>walk('counter'))+btn(FarmLife.names[other],()=>walk('booth'))+
-      (at.spot==='desk'?btn('Run Ancestral',launch,'action'):btn('Laptop',()=>walk('desk'),'action'))+'</div>'+btn('Leave this IHOP',back),ready};
+      (at.spot==='desk'?btn('Run Ancestral',launch,'action'):btn('Laptop',()=>walk('desk'),'action'))+
+      (updates.installed?btn('Fifth chair',()=>walk('spare')):'')+'</div>'+
+      (at.spot==='desk'&&updates.merged&&!updates.installed?btn(updates.built?'Install in game':'Build the new copy',()=>go(updates.built?'ruler':'inside'),'wide'):'')+
+      (at.spot==='spare'&&updates.heardAll?btn('Read the receipt',()=>go('ruler')):'')+
+      btn('Leave this IHOP',back),ready};
   }
   // Luna gets the same save, seen from the other side of an old monitor.
   // These pages are assembled from milestones, never from typed mail or files.
@@ -451,6 +493,8 @@ window.FarmDesk=(()=>{
       lines:['I thought Dad had made this for me. There’s a list of his office hours written on the bottom, under the glue.',
         get('reels',[]).length?'There’s a film in here called “'+get('reels')[0].title+'”. The label is newer than the box.':'Two little windows. I used to put my finger through them.',
         'Somebody had to carry this thing all the way from California.']});
+    const extra=FarmCorrespondence.relic(s);
+    if(extra)files.push(extra);
     if(files.every(p=>s.openedAt28?.includes(p.file))){
       files.push({file:'morning',title:'Before anybody got up',kind:'An unsaved window',by:'Luna · 28',to:'capsule',link:'Write a letter of my own',lines:[
         'When I was little I thought my parents turned off when I went to bed. In the morning I’d open the door and there they’d be, three perfectly good parents.',

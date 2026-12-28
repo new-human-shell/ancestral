@@ -31,7 +31,9 @@ window.FarmGame=(()=>{
     names.append(title,place);brand.append(mark,names);
     const settings=button('farm-settings','Settings','farm-settings');settings.append(element('span','farm-gear'),element('span','','Settings'));
     settings.addEventListener('click',()=>invoke('enterSettings'));const watch=button('farm-clock','Farm clock','farm-clock-btn');
-    watch.onclick=()=>invoke('watch');head.append(brand,watch,settings);
+    const present=button('farm-now','Return to the present','farm-now');
+    present.hidden=true;present.textContent='↶ Present';present.onclick=()=>{if(available())FarmDay.present();};
+    watch.onclick=()=>invoke('watch');head.append(brand,watch,present,settings);
     const stage=element('div','farm-stage'),canvas=element('canvas','farm-canvas');canvas.id='farm-canvas';canvas.tabIndex=0;
     canvas.setAttribute('aria-label','Farm. Use arrow keys or the direction pad to walk. Press Enter or the action button to interact.');
     const labels=element('div','farm-labels');
@@ -77,7 +79,7 @@ window.FarmGame=(()=>{
     deck.append(previous,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
     root.addEventListener('contextmenu',e=>e.preventDefault());
     canvas.addEventListener('pointerdown',tapWorld);
-    ui={root,head,stage,watch,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,labels,nameTags:new Map()};
+    ui={root,head,stage,watch,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,labels,nameTags:new Map()};
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -222,6 +224,27 @@ window.FarmGame=(()=>{
     }
     Object.assign(player,{x:pic.x,y:pic.y,face:pic.face});
     placePlayer();centerCamera();updateNear();updateHud();paint();return true;
+  }
+  function returnHomeNow(){
+    if(!playing)return;
+    // Discard a path, a seat, a sleeping pose or a carried child from the
+    // other year before walking the current household back through the gate.
+    clearInput();sitting=null;actorSprites.clear();
+    const previous=time;
+    time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
+    const canGoIn=!model.visiting||FarmKeys.canEnter(model.houseKey);
+    if(canGoIn&&houseId==='home'&&scene==='inside'&&['rabbit','upstairs','yard'].includes(area)){
+      // Keep your spot beside the telephone when answering across years.
+      rebuild();
+    }else{
+      scene='outside';houseId=null;area=null;returnSpot=null;statusMessage='';
+      Object.assign(player,{x:0,y:doorY+20,face:'up'});
+      rebuild();
+      if(canGoIn)enter('home');
+    }
+    if(FarmNight.read(time,model)?.inBed&&map?.spots.jason)restInDark();
+    note('Back in the present · '+time.label,3);
+    paint();ui.canvas.focus({preventScroll:true});
   }
   function goHome(){
     if(modal.open)closeModal();
@@ -768,6 +791,9 @@ window.FarmGame=(()=>{
     const location=map?.roomAt?.(player.x,player.y)||map?.name||(scene==='outside'?'Homestead lane':currentHouse?.name||'Home');
     const watchLabel=time.label+(FarmYears.age()===3?'':' · Luna '+FarmYears.age());
     if(ui.watch.textContent!==watchLabel)ui.watch.textContent=watchLabel;
+    const away=FarmDay.away(area,time);
+    if(ui.present.hidden===away)ui.present.hidden=!away;
+    ui.head.classList.toggle('in-transit',away);
     ui.watch.classList.toggle('preview',time.preview);
     ui.watch.classList.toggle('unread',!model.visiting&&FarmDay.texts(time).length>0);
     if(ui.place.textContent!==location)ui.place.textContent=location;
@@ -1295,6 +1321,7 @@ window.FarmGame=(()=>{
     const pixelsPerFrame=self?6:2.5;
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
+    if(area==='rabbit'&&!self)person=FarmHearth.outfit?.(person,actor,time)||person;
     const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);
@@ -1456,5 +1483,5 @@ window.FarmGame=(()=>{
     const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
     return {scene,area,houseId,yearAge:FarmYears.age(),viewpoint:FarmYears.future()?'luna':FarmLife.role,visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
   }
-  return {standWhere,recast,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {standWhere,recast,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

@@ -359,5 +359,19 @@ const FarmVoice = (() => {
     status.textContent = baseStatus();
     if (window.Plan) accountStep('voiceAccount');
   }
-  return {normalize,checkedLines,edit};
+  // Use the same request IDs, account checks, cancellation and iOS handoff
+  // for other story editors. Callers supply only what the player chose to send.
+  async function illustrate(instructions,input,active,stop){
+    const who=await command('voiceAccount',{},active);
+    const index=who.selected,account=who.accounts?.[index];
+    if(!account?.connected)throw Error('Connect your agent in Settings first, or sketch the place offline.');
+    const email=account.email||'';
+    const answer=await command('generateVoice',{instructions,input,account:index,email,
+      model:Workshop.preferredModel()||''},active,stop);
+    if(answer.message||answer.reason)throw Error('Couldn’t finish the sketch. Your words are still here.');
+    if(answer.selected!==index||!answer.accounts?.[index]?.connected||(answer.accounts[index].email||'')!==email)
+      throw Error('The connected account changed. Please try again.');
+    return answer.result;
+  }
+  return {normalize,checkedLines,edit,illustrate};
 })();

@@ -29,14 +29,14 @@ window.FarmHearth=(()=>{
       ['library','laptop','A very small program','I got it down to a blank file. It still crashes. Come see before I fix it.','Try the empty file','sudo'],
       ['other','laptop','A calendar with a hole in it','If we take this one, we lose the mornings. What were we going to build with the mornings?','Look at the books','company'],
       ['couch','phone','Question for the board','Boop. One of these needs to be our new wallpaper.','Vote on bunnies','wallpaper'],
-      ['train','paint','A small commission','Lulu wants a pumpkin with an inside face too. For when the light goes out.','Paint with them','draw'],
+      ['train','paint','A small commission','Lulu wants a pumpkin with an inside face too. For when the light goes out.','Make a lantern with them','lantern'],
       ['paper','book','Just one more page','You told me you were almost ready. So I started a book. I’m on page eighty.','Read together','library'],
       ['table','paper','A different proof','If you erase the part where you were wrong, the next person has to be wrong all by themselves.','Put the missing stair back','math'],
       ['books','laptop','The disappearing step','I made the installer shorter. Then it occurred to me we could get rid of the installer.','See the projects','projects'],
       ['rug','paint','A grammar of rabbits','Half the characters on this page started out as pictures. Where do you think she’ll put the ears?','Make a sign','writing'],
       ['sink','tea','Two cups','I made tea for whoever got here first. Good timing, Bun Bun.','Take a minute','couch'],
       ['door','book','Reading on the way out','I didn’t know if we were leaving immediately or Jason immediately.','Walk to school','school'],
-      ['blanket','phone','The commentary track','The throwaway line was an accident. Imagine getting to watch the whole thing again, but with the people who made it.','Find the little mistakes','mark']
+      ['blanket','phone','The commentary track','The throwaway line was an accident. Imagine getting to watch the whole thing again, but with the people who made it.','Find the little mistakes','commentary']
     ],
     luna:[
       ['blocks','paint','Two hands','爸爸，我可以拿一个吗？我用两个手。','Count the eggs','numbers'],
@@ -96,6 +96,7 @@ window.FarmHearth=(()=>{
       ['Back out slowly',closeModal]]);
     const faces=['mei','ramya'].map(k=>FarmSprites.create(AvatarMaker.namedPreset(k,'Female'),0,null,false));
     animate(root,({rect:r,ellipse:e},n,d)=>{
+      d.imageSmoothingEnabled=false;
       r(0,0,146,72,'#795547');r(0,0,146,53,'#594157');
       for(let i=0;i<24;i++){
         const x=i*6,y=33+i%5;r(x+1,8,5,y,['#b64754','#63826b','#a05578','#d89352'][i%4]);
@@ -140,6 +141,65 @@ window.FarmHearth=(()=>{
   }
   // Walk beats change independently of the player's dialogue. The two
   // sprites lean towards one another only after both reach the same spot.
+  function invite(a,clock,player,t){
+    if(!player||!t||FarmLife.role!=='jason'||FarmYears.future()||t.bedtime||a.bed||a.trip||a.task.secret||
+       !['mei','ramya'].includes(a.role)||Math.hypot(a.x-player.x,a.y-player.y)>49)return;
+    const id=t.day+'-'+t.month+'-'+Math.floor(t.minutes/60);
+    if(clock<4||get('callToMe')===id||a.walking)return;
+    const ideas=a.task?.pair?[
+      ['Can you come sit with us a minute?','Sit with them','couch'],
+      ['We’re going shopping. Did you see our list?','Check the fridge','shopping-list'],
+      ['Come watch the part where her hand gets into the picture.','See the movie','matinee']
+    ]:a.role==='mei'?[
+      ['Bunny! I need you to listen to the last three notes.','Listen to Mei’s song','matinee'],
+      ['Hold this end of the wrap for me?','Help with the wrap','wraps'],
+      ['Bunny, I need another pair of eyes. Watch which hand she uses.','Watch the bowls','research']
+    ]:[
+      ['Bun, will you try something on my computer?','Look at the empty file','sudo'],
+      ['I think the lamp needs one more tooth. Come see.','Help with the pumpkin','lantern'],
+      ['I have a question about the translation. Do you have ten minutes?','Read with her','margins']
+    ];
+    set('callToMe',id);a.invitation=ideas[index(t)%ideas.length];a.called=clock;
+    FarmGame.note(FarmLife.names[a.role]+' · '+a.invitation[0],4);
+  }
+  // A change of clothes for the in-game sprite only. Each drawing gets its
+  // own cache key, leaving both the actor's identity and the portrait intact.
+  function outfit(person,a,t){
+    if(a.role!=='ramya'||!FarmLife.household||FarmYears.future())return;
+    const sleep=a.bed||t.minutes<540||t.minutes>=1170;
+    const work=t.weekday&&t.minutes>=540&&t.minutes<1020||a.task?.prop==='laptop';
+    if(!sleep&&!work)return;
+    const clothes=sleep?{shirt:8,shirtColor:'#bd84ad',pants:5,pantsColor:'#a579aa',shoeColor:'#f9d8af'}:
+      {shirt:5,shirtColor:'#52547c',pants:6,pantsColor:'#393955',shoeColor:'#503449'};
+    return {...person,id:person.id+(sleep?'#ramya-night':'#ramya-work'),appearance:{...person.appearance,...clothes}};
+  }
+  function wardrobe(evening=FarmDay.time().minutes>=1170||FarmDay.time().minutes<540){
+    const root=show('Mei and Ramya’s clothes',canvas(144,81,'Two full rails and two very different outfits')+
+      text('One rail for Mei, one for Ramya. Both full.')+
+      say('ramya',evening?'These have pockets. One for my phone and one for whichever stuffed animal is having trouble sleeping.':
+        'The jacket goes over the pajamas for calls. Then I have to remember to stay sitting down.'),[
+      [evening?'The meeting jacket':'The bunny pajamas',()=>wardrobe(!evening),'change'],
+      evening?['Make the phone match','wallpaper','match']:['Read the notes for the meeting','company','meeting'],
+      ['What’s on the other rail?','wraps','wraps']]);
+    const ramya=outfit({id:'wardrobe',appearance:AvatarMaker.namedPreset('ramya','Female')},{role:'ramya'},{minutes:evening?1170:600,weekday:true});
+    if(!ramya)return;
+    const sprite=FarmSprites.create(ramya.appearance,0,null,false);
+    animate(root,({rect:r,ellipse:e,poly:f},n,d)=>{
+      r(0,0,144,81,'#6f4444');r(2,1,140,73,'#b6754a');r(4,3,136,63,'#673649');
+      r(4,5,136,3,'#fac376');r(4,66,136,3,'#f0a756');
+      for(let i=0;i<17;i++){
+        const x=4+i*8,y=15+i%3,c=['#ab485f','#c67145','#794269','#747ca7','#85a48a'][i%5];
+        r(x+4,7,2,7,'#e2b674');f([[x+4,11],[x+12,y],[x-2,y]],'#f2c77a');
+        r(x,y,10,32+4*(i%4),c);r(x,y+1,2,31,'#ffffff30');r(x+6,y+1,1,29,'#39182d43');
+      }
+      r(43,1,58,72,'#5f3a41');r(46,3,52,68,'#c68965');r(48,5,48,65,evening?'#886990':'#84a5ac');
+      f([[49,49],[95,9],[95,19],[49,59]],'#fff8e025');
+      e(72,69,19,3,'#58364e80');d.imageSmoothingEnabled=false;
+      d.drawImage(sprite.frame(n%54>45?'left':'down',0),48,9,48,64);
+      const x=evening?107:11;
+      r(x,54,24,11,'#614156');r(x+2,54,20,9,'#a26683');r(x+7,56,10,2,'#fcc878');
+    },100);
+  }
   function beat(actors,clock,player,t){
     catVisit(actors,clock);
     for(const a of actors){
@@ -150,7 +210,8 @@ window.FarmHearth=(()=>{
         a.bubble=player?.x<=577&&a.role==='mei'?1:0;
         continue;
       }
-      passing(a,player,clock);
+      passing(a,player,clock);invite(a,clock,player,t);
+      if(a.invitation&&clock-a.called<5)a.bubble=1;
       if(!a.task.pair||!a.task.left||a.trip||a.carried)continue;
       const b=actors.find(b=>b.role===a.task.other);
       if(!b||b.task?.other!==a.role||b.carried||b.trip||Math.abs(b.x-a.x)>23||Math.abs(b.y-a.y)>6)continue;
@@ -223,6 +284,14 @@ window.FarmHearth=(()=>{
       return;
     }
     if(a.task.secret&&a.face==='left')return;
+    if(a.role==='ramya'&&a.face==='down'&&!a.lean){
+      if(a.task.prop==='laptop'){
+        for(let j=0;j<4;j++)r(x-3+j,y-2+j,7-2*j,1,'#fff4cb');
+        r(x,y+1,1,2,'#db9067');r(x+2,y,2,1,'#eddfc6');
+      }else if(a.task.prop==='book'||a.task.prop==='phone'){
+        r(x+1,y,4,4,'#bc83a7');r(x+1,y-1,1,2,'#f0bed5');r(x+3,y-1,1,2,'#f0bed5');
+      }
+    }
     if(a.touchUntil>clock){
       r(x+(a.gesture>0?5:-10),y-4,6,3,'#efae85');
     }
@@ -303,6 +372,12 @@ window.FarmHearth=(()=>{
   }
   function greeted(a,t){
     const last=get('seen.'+a.role),now=today(t);
+    const bye=get('goodbye.'+a.role);
+    if(bye&&FarmLife.role==='jason'&&!FarmYears.future()){
+      set('goodbye.'+a.role,null);
+      if(bye.day===now&&bye.area===FarmGame.inspect().area)return a.role==='mei'?'Bunny, I knew you’d come back. You left your shoes here.':'We could save an enormous amount of time by just staying here and saying goodbye.';
+      return a.role==='mei'?'There you are. Sit down. I saved you the other half.':'Boop. I missed you.';
+    }
     if(last!==now)set('seen.'+a.role,now);
     if(a.role==='ramya'&&last&&(+new Date(now)-new Date(last))>=2*86400000){
       event('reunion','“WAMYA!” She made it across the hall before the suitcase did.');
@@ -314,7 +389,9 @@ window.FarmHearth=(()=>{
     if(!FarmLife.household||!plans[key])return false;
     const task=a.task||plan(key,t);
     const own=FarmKeepsakes.learned(key,t,!!pillow);
-    const first=own||pillow||greeted(a,t)||later(key);
+    const invite=!pillow&&a.invitation;
+    const first=own||pillow||greeted(a,t)||invite?.[0]||later(key);
+    if(invite)a.invitation=null;
     const older=key==='luna'&&get('age',3)>3;
     const visit=older&&get('age')>=8&&({school:'I let the little ones put the pictures in their own order. They came up with a better ending.',panera:'I’ve almost got it. The moon’s supposed to come up just as the cat goes to sleep.',upstairs:'I can hear you all the way down the hall. You can come in.'})[zone];
     const line=first&&(!older||own)?first:(older?visit||FarmLulu.grownLine():key==='mei'&&t.breakfast?'The other side of the pancake looks like a rabbit. This side looks like the rabbit after it’s been run over.':task.line);
@@ -329,7 +406,7 @@ window.FarmHearth=(()=>{
       ['Hug',()=>affection(key,'hug'),'hug'],
       !older&&zone==='rabbit'&&['Up you go',()=>FarmGame.carry(a.id),'carry']
     ]:[
-      listen,
+      listen,invite&&[invite[1],invite[2],'join-in'],
       !pillow&&[task.label,task.action,'join'],
       [pillow?'Pillow talk':'Ask what’s on her mind',()=>conversation(key,t,!!pillow),'talk'],
       ['Ask to see her phone',()=>open('borrow',key),'borrow'],
@@ -342,7 +419,14 @@ window.FarmHearth=(()=>{
     return true;
   }
   function conversation(key,t,bed){
-    const q=turn(key+'.'+(bed?'pillow':'day'),key==='mei'?[
+    const left=get('unfinished.'+key);
+    if(left&&left.day!==today(t)&&!bed){
+      set('unfinished.'+key,null);event('morning-answer-'+key,FarmLife.names[key]+' finished last night’s sentence in the kitchen.');
+      return show('The rest of the sentence',say(key,'I was halfway through telling you something last night.')+
+        text(left.prompt)+say(key,left.answer),[['Stay with that thought',left.route,'more'],['How did you sleep?',()=>affection(key,'hug')]]);
+    }
+    if(bed)return pillowTalk(key,t);
+    const q=turn(key+'.day',key==='mei'?[
       ['I think I know when she’s about to invent a word. She looks at my mouth and then at the thing and then back at my mouth.','What did she call it?','She hasn’t said it yet. That’s the bit I’m trying to remember.','words'],
       ['Do you remember driving all that way and then we’d just sit and eat?','Where did the time go?','A lot of it went on the road, Bunny. I liked the eating part.','california'],
       ['When nobody else knows a joke the two of us know, where is the joke?','Tell it to someone.','That’s exactly the problem. Then it’s a different joke.','capsule'],
@@ -359,24 +443,69 @@ window.FarmHearth=(()=>{
       ['You know what would make this book easier to understand?','What?','If people could open it and walk around inside it.','library'],
       ['I’ve been thinking about the end of that story where the two of them finally…','Finally what?','…','couch']
     ]);
-    show(bed?'One more thing':'A minute together',say(key,q[0]),[[q[1],()=>{
+    show('A minute together',say(key,q[0]),[[q[1],()=>{
       event('line-'+key+'-'+q[3],q[2]==='…'?'The sentence Ramya finished in her sleep.':FarmLife.names[key]+' — '+q[2]);
       show('A minute later',say(key,q[2]),[['Keep that thought',q[3]],['Stay quiet',closeModal]]);
-    }],['Sit with her',()=>affection(key,bed?'bed':'hug')]]);
+    }],['Sit with her',()=>affection(key,'hug')]]);
+  }
+  function pillowTalk(key,t){
+    const topics=key==='mei'?[
+      ['Do you know why I keep watching the last two seconds of that video?','The cat’s ears?','You can hear my mother laughing, just before it cuts. I wish the camera had stayed on.','recording'],
+      ['I tried to translate the song today. When the words fit, the notes don’t.','What did you do?','Changed the rhyme in the first verse. Now she can sing it all the way round.','matinee'],
+      ['I took one measurement out. Suddenly my model was beautiful.','Which measurement?','The spoon. Without it we’d be perfectly sure of the wrong thing.','research'],
+      ['She came in to say goodnight to the pumpkin.','Did it say anything back?','She thinks so. She said I had to stand on the other side to hear it.','lantern'],
+      ['When did we stop noticing the road to California getting longer?','I remember the last turn.','I always woke up at that turn. I could tell from the way you put your hand on my knee.','california'],
+      ['I like this part of the day.','When it’s quiet?','When you’re both right here and I can tell who’s who by the way you’re breathing.','couch']
+    ]:[
+      ['I got all the way through the book and I think the person who wrote the first line…','Was a different person?','I think the person who wrote the first line had already read the last one.','we'],
+      ['Why did we make the window upside down?','Because that’s where the light went.','No. I mean why did we turn the sheet over, instead of standing on our heads?','third-window'],
+      ['What if we printed the first draft next to the last one?','So people could see how we fixed it?','So somebody could tell us where we took the good part out.','library'],
+      ['I like it when she asks questions she knows the answer to.','Why?','She just wants us to talk to each other. Why do you think I keep asking you things?','words'],
+      ['I have a theory about the disappearing remote.','The small suspect?','I tested it. I left her a second one. Now they’re both gone.','couch'],
+      ['We spent the whole day together and I’m still trying to work out when to tell you…','Tell me now.','That I missed you today. I know. Move over.','couch']
+    ];
+    const page=get('turn.'+key+'.afterdark',0),q=turn(key+'.afterdark',topics);
+    const sleepy=(page%3===1||t.minutes>=1335||t.minutes<390);
+    const root=show('One more thing',canvas(132,61,'Three faces in a dark room')+say(key,q[0]),[
+      [q[1],()=>{
+        const answer=sleepy?q[2].split(' ').slice(0,4).join(' ')+'…':q[2];
+        if(sleepy){
+          set('unfinished.'+key,{prompt:q[0],answer:q[2],day:today(t),route:q[3]});
+          event('nod-off-'+key,'The rest of the sentence would have to wait for morning.');
+        }else event('pillow-'+key+'-'+page%topics.length,FarmLife.names[key]+' — '+answer);
+        const after=show('A minute later',canvas(132,61,'Three heads on the same pillow')+say(key,answer)+
+          (sleepy?text('You wait for the next word. Her hand goes heavy in yours.'):''),[
+          sleepy?['Let her sleep',closeModal,'sleep']:['Keep that thought',q[3],'more'],
+          !sleepy&&['Still awake?',()=>pillowTalk(key,t),'again'],['Stay quiet',closeModal]]);
+        hugScene(after,key,'bed',null,sleepy?[key]:[]);
+      },'answer'],['Sit with her',()=>affection(key,'bed'),'stay']]);
+    hugScene(root,key,'bed');
   }
   function affection(key,mode){
-    const root=show(mode==='bed'?'Under the same blanket':'A little closer',
-      canvas(132,61,'Two people resting together')+
-      text(key==='luna'?'She pats your back just as many times as you pat hers.':mode==='bed'?'A cold foot finds the warmest part of the bed. The three of you solve the problem without speaking.':
-        key==='mei'?'Mei puts her forehead against yours for a moment.':'“Boop.” She stays there a little longer than the word takes.'),
-      [['A little longer',()=>{root.querySelector('p').textContent=turn('affection',['The fridge kicks on in the other room.','A branch taps twice against the house.','A minute goes by. Nobody asks where it went.']);}],['Let go',closeModal]]);
+    const adult=FarmLife.role==='jason'&&!FarmYears.future()&&['mei','ramya'].includes(key);
+    const goodbye=mode==='bye',bed=mode==='bed';
+    const title=bed?'Under the same blanket':goodbye?'One foot out the door':'A little closer';
+    const root=show(title,canvas(132,61,'Two people resting together')+
+      text(key==='luna'?'She pats your back just as many times as you pat hers.':
+        goodbye?key==='mei'?'She catches the edge of your sleeve and pulls you back for a second kiss.':'“You forgot something.” You check both pockets. She points to her cheek.':
+        bed?'A cold foot finds the warmest part of the bed. The three of you solve the problem without speaking.':
+        key==='mei'?'Mei puts her forehead against yours for a moment.':'“Boop.” She stays there a little longer than the word takes.'),[
+        ['A little longer',()=>{root.querySelector('p').textContent=turn('affection',['The fridge kicks on in the other room.','A branch taps twice against the house.','A minute goes by. Nobody asks where it went.']);},'longer'],
+        adult&&!bed&&!goodbye&&['Kiss her goodbye',()=>affection(key,'bye'),'goodbye'],
+        adult&&bed&&['One last question',()=>pillowTalk(key,FarmDay.time()),'question'],
+        goodbye&&['Take a walk','map','walk'],
+        ['Let go',closeModal,'leave']]);
+    if(goodbye){
+      set('goodbye.'+key,{area:FarmGame.inspect().area,day:today()});
+      event('bye-'+key,'It took three goodbyes to get as far as the front step.');
+    }
     event('hug-'+key,'A quiet moment with '+FarmLife.names[key]+'.');hugScene(root,key,mode);
   }
-  function hugScene(root,key,mode,partner){
+  function hugScene(root,key,mode,partner,sleepers=[]){
     const people=mode==='bed'||mode==='couch'?['mei','jason','ramya']:[partner||FarmLife.role,key];
     const faces=people.map(k=>{
       const a=AvatarMaker.namedPreset(k,k==='jason'?'Male':'Female');
-      return FarmSprites.create(FarmYears.visual({appearance:a},k).appearance,0,k==='luna'?FarmYears.age():null,false);
+      return FarmSprites.create(FarmYears.visual({appearance:a},k).appearance,0,k==='luna'?FarmYears.age():null,sleepers.includes(k));
     });
     animate(root,({rect:r,ellipse:e},n,d)=>{
       const bed=mode==='bed';
@@ -386,10 +515,16 @@ window.FarmHearth=(()=>{
       r(33,24,66,29,'#553448');r(35,25,62,24,bed?'#625282':'#bb5c54');
       faces.forEach((f,i)=>{
         const offset=i-(people.length-1)/2,dist=bed||mode==='couch'?18:Math.max(12,29-n*2);
-        d.drawImage(f.frame(bed||mode==='couch'?'down':i?'left':'right',0),Math.round(54+dist*offset),15+Math.round(Math.sin(n/4+i)));
+        const asleep=sleepers.includes(people[i]),x=Math.round(54+dist*offset+(asleep?-offset*5:0)),y=15+(asleep?3:0)+Math.round(Math.sin(n/4+i));
+        d.drawImage(f.frame(bed||mode==='couch'?'down':i?'left':'right',0),x,y);
+        if(asleep){
+          const px=x+(i?18:4),py=y-3-n%8;
+          r(px,py,3,1,'#fff7d8');r(px+1,py+1,1,1,'#fff7d8');r(px,py+2,3,1,'#fff7d8');
+        }
       });
       if(bed){r(34,36,64,15,'#8870ab');r(34,35,64,3,'#d4b8ec');for(let x=38;x<95;x+=7)r(x,41,4,4,'#ab8ec8');}
-      if(n>6){const y=6+Math.round(Math.sin(n*.36));for(let j=0;j<4;j++)r(62+j,y+j,8-2*j,1,'#ff7a72');r(63,y-1,2,1,'#ff7a72');r(67,y-1,2,1,'#ff7a72');}
+      if(mode==='couch'&&sleepers.length){r(34,38,64,12,'#8b67a3');for(let i=0;i<7;i++)r(34+9*i,39,6,8,'#ba99cd');}
+      if(n>6&&!sleepers.length){const y=6+Math.round(Math.sin(n*.36));for(let j=0;j<4;j++)r(62+j,y+j,8-2*j,1,'#ff7a72');r(63,y-1,2,1,'#ff7a72');r(67,y-1,2,1,'#ff7a72');}
     });
   }
   const stuff={
@@ -419,7 +554,7 @@ window.FarmHearth=(()=>{
     set('movedBy',{...get('movedBy',{}),[id]:who});
   }
   function rearrange(t){
-    const date=today(t),bucket=date+' '+Math.floor(t.minutes/180);
+    const date=today(t),bucket=date+' '+Math.floor(t.minutes/180)+(t.bedtime?' · bedtime':'');
     if(get('lastTidy')===bucket&&get('objects',{}).laundry)return;
     const locations=Object.keys(shelves).filter(x=>x!==rug),items=Object.keys(stuff).filter(k=>k!=='remote');
     const moved=things();
@@ -433,7 +568,7 @@ window.FarmHearth=(()=>{
         }
       }
     }
-    if(t.bedtime&&t.day%9===3&&get('hidRemote')!==date){
+    if(t.bedtime&&t.minutes>=1230&&t.day%9===3&&get('hidRemote')!==date){
       if(moved.remote!=='your pocket')moved.remote=['under the quilt','behind Mei’s pillow','in the toy basket'][(t.month+t.dayOfWeek)%3];
       set('hidRemote',date);
     }else if(!t.bedtime&&moved.remote==='in use')moved.remote='the nightstand';
@@ -457,7 +592,7 @@ window.FarmHearth=(()=>{
     if(state.area!=='rabbit'||state.sitting||state.asleep)return;
     if(state.actors.some(a=>Math.abs(point.x-a.x)<9&&point.y>=a.y-26&&point.y<=a.y+2))return;
     const positions=things();
-    if(materialsReady(positions)&&point.x>=261&&point.x<304&&point.y>=253&&point.y<=282)
+    if(materialsReady(positions)&&point.x>=261&&point.x<304&&point.y>=260&&point.y<=282)
       return {kind:'look',id:'third-window',x:278,y:272,label:'The third window'};
     if(FarmYears.future())return;
     for(const {id,x,y,tx,ty} of arranged(positions).reverse()){
@@ -494,12 +629,24 @@ window.FarmHearth=(()=>{
       }
     }
     if(ready)FarmHabits.smallFort(p,clock);
+    if(get('pumpkin'))FarmHabits.smallLantern(p,clock,t.night);
     if(get('wrap',false))for(let i=0;i<9;i++)r(95+i,163,1,10,i%2?'#ec7679':'#84b3dc');
     if(get('art')){r(17,36,10,12,'#fff7df');r(21,35,3,3,'#db5e5d');FarmLulu.tiny(r,18,39);}
     if(t.minutes>=480&&t.minutes<1215&&get('deliveryDay')!==today(t)){
       r(201,304,18,13,'#844432');r(202,305,16,10,'#dda869');r(208,305,4,10,'#f7e39b');
       if(Math.floor(clock*2)%3===0){r(208,294,3,6,'#ffe485');r(208,301,3,1,'#fffdd0');}
     }
+  }
+  function where(body){
+    if(!/where|lost|find|seen|missing|put|moved/i.test(body))return;
+    const types={cup:/cup|mug/,charger:/charg|cable/,sock:/sock/,book:/book/,bottle:/water|bottle/,
+      quilt:/blanket|quilt/,truck:/truck|toy/,parcel:/box|parcel/,remote:/remote/,laundry:/sheet|laundry/,tea:/tea/};
+    const id=Object.keys(types).find(k=>types[k].test(body.toLowerCase()));
+    if(!id)return;
+    const loc=things()[id];
+    if(loc==='your pocket')return 'The last place you’ll look. Your pocket, Bunny.';
+    if(loc==='in use')return 'You JUST turned the volume up with it.';
+    return 'I saw it '+(/^(behind |under |in )/.test(loc)?'':'by ')+loc+'.';
   }
   function find(role){
     const items=things(),movers=get('movedBy',{});
@@ -595,18 +742,66 @@ window.FarmHearth=(()=>{
     ['The little shelf','Ask first',['Mei’s tea','Ramya’s leftovers','Lulu’s chocolate milk','Jason’s increasingly theoretical sandwich']],
     ['Back of the drawer','Origins uncertain',['An optimistically sealed container','The thing from California','A very old lemon']]
   ];
+  function currentList(){
+    const rows=get('onList',['Eggs','Bread','Something for the cat']);
+    return [...new Set([...get('eaten',[]),...rows])];
+  }
+  const groceryName=k=>k==='Lulu’s chocolate milk'?'Chocolate milk':k;
+  function shopping(){
+    const bag=state.farm?.pantry||[],items=currentList(),checked=get('checkedOff',[]);
+    const done=k=>checked.includes(k)||bag.includes(groceryName(k));
+    const root=show('On the back of an envelope',
+      fine('H-E-B · '+(bag.length?bag.slice(-5).join(' · '):'The bag is empty.'))+
+      '<div class="life-line"><input type="text" maxlength="54" aria-label="Add to the shopping list" placeholder="Something else…"><button type="button" class="life-option" data-add>Add</button></div>'+
+      fine('Tap a line to cross it off. The bag checks off matching items.'),[
+        ...items.map((key,i)=>[(done(key)?'✓  ':'□  ')+key,()=>{
+          if(bag.includes(groceryName(key)))return toast('Already in the bag.');
+          set('checkedOff',checked.includes(key)?checked.filter(k=>k!==key):[...checked,key]);shopping();
+        },'line-'+i]),
+        items.some(done)&&['Put away the checked items',()=>{
+          const ready=new Set(items.filter(done));
+          set('eaten',get('eaten',[]).filter(k=>!ready.has(k)));
+          set('onList',items.filter(k=>!ready.has(k)));set('checkedOff',[]);
+          event('groceries','The shopping list has three different kinds of handwriting. The last one is still figuring out the pencil.');
+          fridge();
+        },'unpack'],
+        !FarmLife.visiting&&!FarmYears.future()&&['Order from H-E-B',()=>FarmOutings.look('heb',{id:'groceries'},FarmDay.time()),'order','Use game coins. Reopen the list to see the bag.'],
+        ['Back to the magnets','fridge-door','magnets'],['Open the fridge',fridge,'inside']
+      ]);
+    const input=root.querySelector('input');
+    const add=()=>{
+      const value=input.value.trim().slice(0,54);
+      if(!value||items.includes(value))return;
+      if(items.length>=22)return toast('Only room for the food from the fridge now.');
+      set('onList',[...items,value]);shopping();
+    };
+    root.querySelector('[data-add]').onclick=add;
+    input.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();add();}};
+  }
   function fridge(){
     const eaten=get('eaten',[]),bought=state.farm?.pantry||[];
-    const root=show('The refrigerator',canvas(152,84,'Three shelves, a jug of milk, bottles, strawberries and leftovers')+
+    function inspect(i,j){
+      const k=fridgeRows[i]?.[2]?.[j];if(!k||eaten.includes(k))return;
+      if(i===2)return scene('At the very back',k==='The thing from California'?'There’s a piece of masking tape with an E on it. Escondido? Eggs? Neither of you wants to open it.':'The container gives a little when you press it. You put it back.',[['Close the drawer',fridge],['Remember the old kitchen','escondido']]);
+      const take=()=>{
+        set('eaten',[...eaten,k]);
+        event('fridge','You made a shopping list on the back of an envelope.');fridge();
+      };
+      if(i===1){
+        const role=['mei','ramya','luna','jason'][j];
+        const answer=['Yes, Bunny. You need to leave me enough to keep saying I’m drinking it.','Half. Wait. Give me the fork, I’ll show you which half.','I’m going to have the top half. You can have the bottom half after.','I was wondering if it would be a sandwich before I finished this sentence.'][j];
+        show('Ask first',say(role,answer),[['Split it',take,'split'],['Save it',fridge]]);
+      }else take();
+    }
+    const root=show('The refrigerator',canvas(152,84,'Three shelves. Tap any of the food to take a closer look.')+
+      '<div class="knot-row"></div>'+fine('Touch the food, or take a look behind the magnets.')+
       fridgeRows.map(([s,who,items])=>'<div class="life-paper"><b>'+s+'</b> · '+who+text(items.filter(i=>!eaten.includes(i)).join(' · ')||'Just the little light.')+'</div>').join('')+
-      (bought.length?fine('From H-E-B · '+bought.slice(-7).join(', ')):'')+fine('Shopping list · '+(eaten.join(' · ')||'eggs, bread, something for the cat')),
-      [['Get something',()=>show('Take out…','',fridgeRows.flatMap(([s,w,items],i)=>items.filter(k=>!eaten.includes(k)).map(k=>[k,()=>{
-        if(i===2)return scene('At the very back',k==='The thing from California'?'There’s a piece of masking tape with an E on it. Escondido? Eggs? Neither of you wants to open it.':'The container gives a little when you press it. You put it back.',[['Close the drawer',fridge],['Remember the old kitchen','escondido']]);
-        const take=()=>{set('eaten',[...eaten,k]);event('fridge','You made a shopping list on the back of an envelope.');fridge();};
-        if(i===1)scene('Ask first','You hold it up. From the other room, “Leave me half.”',[['Split it',take],['Save it',fridge]]);else take();
-      }]))),'take-food'],eaten.length&&['Put the groceries away',()=>{set('eaten',[]);fridge();}],
+      (bought.length?fine('From H-E-B · '+bought.slice(-7).join(', ')):'')+fine('Shopping list · '+(currentList().join(' · ')||'All crossed off.')),
+      [['Get something',()=>show('Take out…','',fridgeRows.flatMap(([s,w,items],i)=>items.map((k,j)=>!eaten.includes(k)&&[k,()=>inspect(i,j),'food-'+i+'-'+j]))),'take-food'],
+      eaten.length&&['Put the groceries away',shopping,'away'],
       ['See the drawings','gallery'],['Sit down to eat','table']],'fridge');
-    animate(root,({rect:r,ellipse:e})=>{
+    FarmPage.actions([['Magnets','fridge-door','magnets'],['Shopping list',shopping,'list']],root.querySelector('.knot-row'));
+    const c=animate(root,({rect:r,ellipse:e})=>{
       r(0,0,152,84,'#417277');r(4,3,144,78,'#a7d8cc');r(9,6,134,71,'#f6f8df');
       fridgeRows.forEach((row,i)=>{
         const y=26+24*i;r(7,y,138,3,'#88bdb6');r(8,y,136,1,'#fff');
@@ -614,16 +809,30 @@ window.FarmHearth=(()=>{
           if(eaten.includes(k))return;
           const x=25+33*j;
           if(i===0&&j===1){for(let a=0;a<5;a++){e(x-7+a*4,y-5-a%2*4,4,4,'#de5044');r(x-8+a*4,y-9-a%2*4,3,2,'#377b42');}return;}
+          if(i===0&&j===2){
+            e(x,y-9,13,8,'#307956');e(x,y-10,12,6,'#f3df9b');e(x,y-10,11,5,'#ec665b');
+            for(let a=0;a<6;a++)r(x-8+a*3,y-11+a%2*2,1,2,'#683244');return;
+          }
+          if(i===2&&j===2){
+            e(x,y-4,8,4,'#b6ad49');e(x,y-6,7,4,'#ffdc69');r(x-8,y-8,4,2,'#ffeea8');r(x+3,y-11,5,3,'#71844b');return;
+          }
           if(j===0||j===2&&i===1){r(x-6,y-15,12,15,'#4b839b');r(x-5,y-14,10,13,i===1?'#b57853':'#fffeff');r(x-4,y-19,8,4,'#e1604c');r(x-5,y-10,10,5,'#7fc3af');}
           else{r(x-11,y-10,22,10,'#b9896b');r(x-10,y-8,20,7,i===2?'#91a463':'#ffbd54');r(x-12,y-12,24,3,'#528d86');r(x-7,y-7,13,5,'#fff1bf');}
         });
       });
     },0);
+    c.style.cursor='pointer';c.onclick=ev=>{
+      const box=c.getBoundingClientRect();
+      inspect(Math.floor(((ev.clientY-box.y)*84/box.height-5)/24),Math.floor(((ev.clientX-box.x)*152/box.width-9)/33));
+    };
   }
   function door(){
     const t=FarmDay.time();
+    if(FarmYears.future()&&get('firstCopy'))return open('author-copy');
+    if(get('firstCopy')&&!get('copyOpened'))return open('author-copy');
     if(t.minutes<480||t.minutes>=1215)return scene('The front step','A moth is working on the porch light. A quiet street beyond.',[['Check the morning post','calendar'],['Look at the stars','radical']]);
-    if(get('deliveryDay')===today(t))return scene('The front step','Just an empty square where the parcel kept the dust off.',[['Sort the boxes',()=>house('the pile by the steps')],['Take a walk','map']]);
+    if(get('deliveryDay')===today(t))return scene('The front step','Just an empty square where the parcel kept the dust off.',[
+      get('firstCopy')&&['The first book','author-copy','copy'],['Sort the boxes',()=>house('the pile by the steps')],['Take a walk','map']]);
     const events=[
       ['A reader','An envelope addressed to the author. “I got to the last page. My kid wants to know what happens if the wind blows the other way. We’re going to go find out.”','reader','Show me that page','math'],
       ['Some assembly required','The box is completely empty except for a smaller box and a diagram of how to open the first one.','parcel','See who ordered this','family'],
@@ -637,7 +846,9 @@ window.FarmHearth=(()=>{
       ['Author copy','A box just the width of the book. It takes three tries to get your finger under the tape. There it is. The whole thing weighs something.','firstCopy','Open the book','we'];
     show('Someone at the door',text('Two little knocks.'),[['Open the door',()=>{
       set('deliveryDay',today(t));set(id,true);set('visits',get('visits',0)+Number(id!=='firstCopy'));
-      event('door-'+id,body);scene(title,body,[[label,go],['Bring it inside',closeModal]]);
+      event('door-'+id,body);
+      if(id==='firstCopy')return open('author-copy');
+      scene(title,body,[[label,go],['Bring it inside',closeModal]]);
     },'answer'],['One minute',closeModal]]);
   }
   function table(count=4,phase=0){
@@ -672,7 +883,8 @@ window.FarmHearth=(()=>{
   function wraps(){
     const n=get('wrapIndex',0),pattern=['Ice plum','Plum ice','The other ice plum','Bunny at dusk'][n];
     const root=show('Just look at the back',canvas(128,60,'Handwoven fabric with a reversible figure')+say('mei','This one is '+pattern+'. Completely different.'),
-      [['Turn it over',()=>{set('weft',!get('weft',false));wraps();}],['Compare the next one',()=>{set('wrapIndex',(n+1)%4);wraps();}],['Weave a new one','workshop']]);
+      [['Turn it over',()=>{set('weft',!get('weft',false));wraps();},'flip'],['Compare the next one',()=>{set('wrapIndex',(n+1)%4);wraps();},'next'],
+       ['A walk with Mei and Lulu','wrap-walk','walk'],['Weave a new one','workshop']]);
     animate(root,({rect:r})=>{
       for(let x=0;x<128;x+=2)for(let y=0;y<60;y+=2){
         const a=(Math.abs(x%32-16)+Math.abs(y%28-14)+n*2)%14<7;
@@ -686,20 +898,73 @@ window.FarmHearth=(()=>{
     const root=show('Room for three','<span data-score="arms"></span>'+canvas(132,61,'The three of you on the sofa')+text(turn('couch',[
       'You move a stack of laundry. Mei leans against you and Ramya marks her page with your finger.',
       'A very small orange paw appears between two cushions.','Nobody has said a word in six minutes. The book is still open to the same page.'])),
-      [['Tell me what I missed',()=>exchange(FarmDay.time())],['Play a game on the rug','duet','duet'],['Stay for a song','song'],['Fold the blanket',()=>house('the sofa')]]);
+      [['Tell me what I missed',()=>exchange(FarmDay.time())],['Play a game on the rug','duet','duet'],['Stay for a song','song'],
+        FarmLife.role==='jason'&&!FarmYears.future()&&['Stay until somebody falls asleep',()=>couchNap(),'drift'],
+        ['Fold the blanket',()=>house('the sofa')]]);
     hugScene(root,'ramya','couch');event('couch','The book stayed on the same page for six minutes.');
   }
+  function couchNap(round=0,first=FarmDay.time().day%2?'mei':'ramya'){
+    const other=first==='mei'?'ramya':'mei';
+    const line=round===0?FarmLife.names[first]+'’s head rolls slowly onto your shoulder. '+FarmLife.names[other]+' stops reading and looks at you.':
+      round===1?'A second head arrives on your other shoulder. The book settles into the crease where the cushions meet.':
+      'You wake to a page turning. The lamp is on. Somebody has taken your glasses off for you.';
+    const root=show(round<2?'The last page':'A little later',canvas(132,61,'Three people snuggled up on the sofa')+text(line),[
+      round<2&&[round?'Close your eyes too':'Wait for the page to turn',()=>couchNap(round+1,first),'wait'],
+      round<2&&['Ease a pillow into place',()=>scene('A little engineering','You roll the blanket. The heads find each other in the middle.',[['Go on tiptoe',closeModal]])],
+      round===2&&['Read a little to them','library'],['Leave the lamp on',closeModal]]);
+    if(round===2)event('sofa-nap','Three people fell asleep on the same page.');
+    hugScene(root,first,'couch',null,round===2?[]:round?[first,other]:[first]);
+  }
   function remote(){
-    const place=get('objects',{}).remote;
-    if(!place||['the nightstand','in use','your pocket'].includes(place))return false;
     const sites=['under the quilt','behind Mei’s pillow','in the toy basket'];
-    const search=(tried=[])=>show('Where’s the remote?',text(tried.length?'Nothing here. Try somewhere else.':'The last person to touch it was considerably shorter than the rest of you.'),
-      sites.filter(k=>!tried.includes(k)).map(s=>[s,()=>{
-        if(s!==place)return search([...tried,s]);
-        set('objects',{...get('objects'),remote:'in use'});event('remote','We found the remote '+s+'.');FarmOutings.tv();
-      }]));
-    if(!sites.includes(place))return false;
-    search();return true;
+    const place=get('objects',{}).remote,correct=sites.indexOf(place);
+    if(correct<0)return false;
+    const tried=new Set();
+    const root=show('Where’s the remote?',canvas(150,86,'A quilt, a pillow and a basket of toys. Look for the red light.')+
+      text('The last person to touch it was considerably shorter than the rest of you.')+fine('Tap a hiding place. Something red catches the light.'),[]);
+    function search(i){
+      if(tried.has(i))return;
+      if(i===correct){
+        set('objects',{...get('objects'),remote:'in use'});event('remote','We found the remote '+place+'.');FarmOutings.tv();return;
+      }
+      tried.add(i);
+      root.querySelector('p').textContent=[
+        'Five cracker crumbs in a line. The first piece of evidence.',
+        'A rectangle! A small book, open to a page about someone looking for something.',
+        'A toy phone. The receiver is warm. Somebody has been making calls.'
+      ][i];buttons();
+    }
+    function buttons(){
+      const box=root.querySelector('.life-actions');box.replaceChildren();
+      FarmPage.actions(sites.map((s,i)=>!tried.has(i)&&[s,()=>search(i),'try'+i]),box);
+    }
+    buttons();
+    const c=animate(root,({rect:r,ellipse:e},n)=>{
+      r(0,0,150,86,'#433757');r(0,54,150,32,'#895347');
+      for(let y=55;y<86;y+=7)r(0,y,150,1,'#673a44');
+      r(4,8,99,60,'#482e45');r(6,10,94,20,'#a05c50');
+      for(let x=8;x<100;x+=5)r(x,13,2,16,'#743b42');
+      r(7,28,94,31,'#d0b5c2');r(7,55,94,10,'#80608e');
+      const y=tried.has(1)?9:22;
+      r(48,y,46,21,'#805479');r(49,y,44,19,'#f6e4c5');r(52,y+1,38,12,'#fff4d7');
+      if(tried.has(1)){r(63,32,22,11,'#863651');r(64,33,20,9,'#fff5bb');r(74,33,1,9,'#b27558');}
+      const u=tried.has(0)?48:32;
+      r(8,u,43,65-u,'#795597');
+      for(let j=0;j<3;j++)for(let i=0;i<5;i++)r(10+i*8,u+j*5,6,4,(i+j)%2?'#9d76bc':'#74588c');
+      if(tried.has(0))for(let i=0;i<5;i++)r(15+i*6,39+i%3,2,2,'#bd7744');
+      r(8,u,43,4,'#fff0cb');
+      const h=tried.has(2)?14:0;
+      e(120,37-h,8,9,'#cf7953');e(112,30-h,4,4,'#cf7953');e(125,29-h,4,4,'#cf7953');
+      r(114,35-h,2,2,'#3a2131');r(121,34-h,2,2,'#3a2131');
+      e(135,39-h,7,7,'#83bae3');r(133,32-h,3,14,'#e5d98c');
+      r(107,42,36,24,'#965745');r(105,40,40,4,'#e5aa60');
+      for(let i=0;i<6;i++)r(109+i*6,44,4,19,'#ce904a');
+      if(tried.has(2)){r(115,50,18,12,'#ffdb6e');r(113,48,22,4,'#b33242');e(124,55,4,4,'#ca5346');}
+      const [x,b]=[[19,u-4],[84,y-4],[129,37]][correct];
+      r(x,b,6,5,'#322537');r(x+1,b+1,2,2,n%9<4?'#f4544b':'#913447');r(x+4,b+1,1,1,'#9b9486');
+      if(n%9===2)e(x+2,b+1,5,4,'#ff5f6555');
+    },120);
+    c.style.cursor='pointer';c.onclick=ev=>{const b=c.getBoundingClientRect();search(Math.floor((ev.clientX-b.x)/b.width*3));};return true;
   }
   function look(t,zone,now){
     const id=t.id;
@@ -708,7 +973,8 @@ window.FarmHearth=(()=>{
       const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=id==='library'?'Open a book':id==='art'?'Draw with Lulu':'Listen to the toy phone';
       b.onclick=()=>open(({library:'library',art:'draw',bear:'toy'})[id]);modal.querySelector('#editor').appendChild(b);return true;
     }
-    if(id==='safe'&&atSafe(now)&&FarmGame.inspect().actors.filter(a=>a.activity==='In the closet').length===2)safe();
+    if(id==='wardrobe'&&FarmLife.household&&!FarmYears.future())wardrobe();
+    else if(id==='safe'&&atSafe(now)&&FarmGame.inspect().actors.filter(a=>a.activity==='In the closet').length===2)safe();
     else if(id.startsWith('item-')&&FarmLife.household)house(null,id.slice(5));
     else if(id==='third-window')supplies();
     else if(id==='papers'&&get('collectWindow')&&materials.some(k=>things()[k]==='your pocket'))house(rug);
@@ -727,7 +993,9 @@ window.FarmHearth=(()=>{
   function kitchen(){
     const root=show('While the kettle boils',canvas(128,52,'A little kettle in the light of the kitchen window')+
       text(FarmDay.time().minutes<390?'For a minute the fridge is the only thing awake with you.':'Four cups. The smallest one has handles on both sides.'),
-      [['Put coffee on',()=>{event('coffee','Before anybody came down, coffee.');scene('A small kitchen','There’s enough time to read a page or two.',[['Open a book','library'],['Work on a sentence','editor'],['Stay with the quiet',closeModal]]);}],['Make a pot of tea','radical'],FarmLife.household&&['The kitchen window','afternoon','afternoon'],['Open the refrigerator','fridge'],['Play with light','light']]);
+      [['Put coffee on',()=>{event('coffee','Before anybody came down, coffee.');scene('A small kitchen','There’s enough time to read a page or two.',[['Open a book','library'],['Work on a sentence','editor'],['Stay with the quiet',closeModal]]);}],
+       FarmLife.household&&!FarmYears.future()&&['Before anybody else','first-light','dawn'],
+       ['Make a pot of tea','radical'],FarmLife.household&&['The kitchen window','afternoon','afternoon'],['Open the refrigerator','fridge'],['Play with light','light']]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,128,52,'#ba7350');r(4,3,120,33,'#543444');
       r(7,5,114,29,FarmDay.time().night?'#3b355a':'#e99c65');e(92,14,7,7,'#ffe595');
@@ -739,6 +1007,6 @@ window.FarmHearth=(()=>{
       for(let i=0;i<3;i++){const d=(n+i*7)%20;e(73+Math.round(3*Math.sin(d/4)),27-d,2,2,'#fffdd699');}
     });
   }
-  FarmLife.register({'safe-secret':safe,'third-window':supplies,doorbell:door,table,couch,wraps,fridge,papers:house,kitchen,song:()=>FarmDevices.home('mei')});
-  return {touch,sleepIn:FarmNight.sleepIn,quilt:FarmNight.quilt,snuggle:FarmNight.snuggle,beat,position,attach,routine,arrive,item,talk,look,hugScene,affection,rearrange,decorate,remote,exchange};
+  FarmLife.register({'safe-secret':safe,'third-window':supplies,'shopping-list':shopping,doorbell:door,table,couch,wraps,fridge,papers:house,kitchen,song:()=>FarmDevices.home('mei')});
+  return {touch,where,outfit,sleepIn:FarmNight.sleepIn,quilt:FarmNight.quilt,snuggle:FarmNight.snuggle,beat,position,attach,routine,arrive,item,talk,look,hugScene,affection,rearrange,decorate,remote,exchange};
 })();

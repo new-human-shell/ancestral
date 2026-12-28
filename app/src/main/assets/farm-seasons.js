@@ -276,7 +276,7 @@ window.FarmSeasons=(()=>{
       ['Preview this day',()=>FarmDay.previewDay(root.querySelector('#season-date').value),'preview'],
       ...occasions.map((entry,i)=>[entry.title,()=>{FarmDay.previewDay(entry.date);craft(entry);},'date'+i,dateLabel(entry.date)+' · Visit this day']),
       get('scraps',[]).length&&['Pictures from the year',album,'album'],
-      t.preview&&['Return to local time',()=>{closeModal();FarmDay.localTime();},'local']
+      FarmDay.away(FarmGame.inspect().area,t)&&['Return to the present',FarmDay.present,'local','Home · Today · Local time']
     ],'seasons');
     pageArt(root,kind,kind==='fireflies'?[m%3]:kind==='lights'?[0,1,2,0,1,2,0]:[1,0,2,1,0]);
     for(const b of root.querySelectorAll('[data-month]')){

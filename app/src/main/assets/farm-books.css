@@ -78,3 +78,23 @@
 .bk-fold .bk-term{padding:7px}
 .bk-fold .bk-help summary{padding-top:5px}
 @media (max-width:360px){.fold-grid:not(.fold-steer) button{font-size:13px}.fold-grid button small{font-size:11px}.bk-fold .bk-strip b{font-size:13px}}
+
+/* Keep the compass in the same place as the forecast advances. */
+.fold-n5{--n:5}.fold-n6{--n:6}
+.bk .vf-weather,.bk .vf-forecast,.bk .vf-list,.bk .vf-tape{display:flex;gap:5px;align-items:center;justify-content:space-between;margin:5px 0}
+.vf-weather{color:#5a4166;font-size:14px}
+.vf-forecast b{font-size:13px;flex:1;min-width:85px;text-transform:capitalize}
+.vf-forecast span{font:700 17px/1.4 ui-monospace,monospace;flex:1;max-width:48px;text-align:center;color:#755b49;background:#e9d6aa}
+.vf-forecast span:first-of-type{color:white;background:#9c3839}
+.vf-Green span:first-of-type{background:#176856}
+.bk .vf-route{margin:6px 0;padding-block:4px;border-block:1px solid #9d73475c;font-size:14px;line-height:1.25;font-weight:bold}
+.vf-tape{color:#f8e7b9;background:#3a344c;padding:5px 8px;font-size:14px}
+.vf-tape b{font:700 16px/1.1 ui-monospace,monospace;letter-spacing:2px}
+.bk .vf-controls,.bk .vf-tools,.bk .vf-ports{gap:4px;margin:6px 0}
+.bk .vf-controls button,.bk .vf-ports button{padding:4px 1px;font:700 18px/1.15 Georgia,serif}
+.bk .vf-controls button small,.bk .vf-ports button small{font-size:11px}
+.bk .vf-tools button,.bk .vf-list button{font-size:13px}
+.bk .vf-list{margin-block:7px}
+.vf-list button:first-child{flex:1;text-align:left}
+.bk .vf-ports button{min-height:41px;font-size:14px}
+.bk .vf-ports button small{margin:0}

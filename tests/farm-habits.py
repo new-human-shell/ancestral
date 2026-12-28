@@ -127,11 +127,143 @@ def everybody(browser):
     p.close()
 
 
+def family_visit(browser):
+    h = Howse(browser, 14, 30)
+    p = h.page
+    h.walk("safe")
+    h.pick("ask", "bye")
+    assert "safe" in h.value("discoveries")
+    h.walk("doorbell")
+    h.pick("answer", "peel", "peel", "write")
+    p.fill('.little-life textarea', "For you, with <love>.")
+    h.pick("keep")
+    assert h.value("inscription")["line"] in p.locator("#modal").inner_text()
+    h.close()
+    h.walk("couch")
+    h.pick("drift", "wait", "wait")
+    assert "sofa-nap" in h.value("discoveries")
+    h.close()
+    h.walk("mei", "person")
+    h.pick("hug", "goodbye", "leave")
+    h.walk("mei", "person")
+    h.pick("borrow", "accept")
+    h.click('button[data-app="loom"]')
+    h.pick("next", "flip", "walk", "name2", "name0", "next", "name1", "next", "name2", "home")
+    assert "wrap-walk" in h.value("discoveries")
+    assert {"小猫", "鸭子", "月亮"} <= set(h.value("words"))
+    p.close()
+
+
+def late_night(browser):
+    h = Howse(browser, 21, 30)
+    p = h.page
+    p.evaluate("FarmDay.previewDay('2026-12-30')")
+    p.clock.run_for(300)
+    h.walk("king", "bed", "bed")
+    h.click("#farm-action")
+    h.pick("try1", "try2")
+    assert "remote" in h.value("discoveries")
+    h.click("#farm-tv-off")
+    h.walk("ramya", "person")
+    h.pick("talk", "answer", "again", "answer", "sleep")
+    assert h.value("unfinished.ramya")
+    p.evaluate("FarmDay.previewDay('2026-12-31')")
+    day.preview(p, 1080)
+    h.walk("ramya", "person")
+    h.pick("talk")
+    assert "morning-answer-ramya" in h.value("discoveries")
+    p.close()
+
+
+def fridge(browser):
+    h = Howse(browser, 18)
+    p = h.page
+    h.walk("fridge")
+    h.pick("take-food", "food-1-2", "split", "list")
+    p.fill("[aria-label='Add to the shopping list']", "Bread <i>please</i>")
+    h.click("[data-add]")
+    assert not p.locator(".life-actions i").count()
+    h.pick("line-0", "unpack")
+    assert h.value("eaten") == []
+    h.pick("magnets")
+    # SEHWO -> HESWO -> HOSWE -> HOWSE. Both tap and drag.
+    box = p.locator(".howse-tap").bounding_box()
+    x = lambda n: box["x"] + box["width"]*(22+21*n)/144
+    y = box["y"] + box["height"]*.77
+    p.mouse.move(x(0), y)
+    p.mouse.down()
+    p.mouse.move(x(2), y, steps=6)
+    p.mouse.up()
+    assert h.value("fridgeMagnets") == "HESWO"
+    h.pick("letter1", "letter4", "letter2", "letter3")
+    assert h.value("fridgeMagnets") == "HOWSE"
+    h.pick("letter0", "letter2", "letter1", "letter2")
+    assert h.value("fridgeMagnets") == "WHOSE"
+    h.pick("turn")
+    assert "whose-howse" in h.value("discoveries")
+    p.close()
+
+
+def home_movies(browser):
+    h = Howse(browser, 18)
+    p = h.page
+    h.walk("ramya", "person")
+    h.pick("borrow", "accept")
+    h.click('button[data-app="thoughts"]')
+    h.pick("more", "keep")
+    assert h.value("bunnyCount") == 2
+    assert p.locator(".pocket-phone .life-pixel").count()
+    h.click('button[data-app="music"]')
+    h.pick("carve", "clear")
+    c = p.locator(".howse-tap")
+    box = c.bounding_box()
+    p.touchscreen.tap(box["x"]+box["width"]*.35, box["y"]+box["height"]*.42)
+    h.pick("shade", "light")
+    assert h.value("pumpkin").count("1") == 2
+    h.pick("director", "captions", "play")
+    p.clock.run_for(4650)
+    assert "Scene 2" in p.locator("[data-captions]").inner_text()
+    h.pick("play", "next", "next")
+    assert "little-pumpkin" in h.value("discoveries")
+    h.close()
+    h.click("#farm-telephone")
+    h.click('button[data-app="family"]')
+    h.pick("shoe")
+    assert "consciousness" in p.locator(".life-chat").inner_text()
+    p.fill(".life-line input", "Where is the clean sheet?")
+    h.click("[data-send]")
+    assert h.value("objects")["laundry"] in p.locator(".life-chat").inner_text()
+    h.pick("reel")
+    h.close()
+    h.walk("mei", "person")
+    h.pick("borrow", "accept")
+    h.click('button[data-app="research"]')
+    h.pick("watch", "again", "watch", "again", "switch", "watch", "again", "watch", "again", "watch", "fit")
+    assert "bowl-fit" in h.value("discoveries")
+    assert "0.50" in p.locator(".howse-matrix").inner_text()
+    h.close()
+    h.click("#farm-telephone")
+    h.click('button[data-app="calendar"]')
+    h.pick("dawn", "pot", "line")
+    p.fill(".little-life textarea", "A very <i>early</i> line")
+    h.pick("keep", "next", "bird", "next", "next", "next")
+    p.clock.run_for(8000)
+    assert "dawn" in h.value("discoveries")
+    assert not p.locator(".life-paper i").count()
+    h.pick("save")
+    assert "early" in h.value("memo.jason")
+    p.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--no-sandbox"])
         the_box(b)
         telephone(b)
         everybody(b)
+        home_movies(b)
+        fridge(b)
+        family_visit(b)
+        late_night(b)
         b.close()
-        print("PASS an afternoon in the box, eight monitor moments, the bells and a careful escape")
+        print("PASS fort, monitor, bells, quilt, movie, field notes, dawn, fridge, visitor, wrap, remote and pillow talk")

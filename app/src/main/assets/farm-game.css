@@ -190,3 +190,20 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
 .farm-tv-thumb{width:86px;height:50px;border:3px solid #39313e;flex-shrink:0;image-rendering:pixelated}
 .farm-breakfast-plate{display:grid;gap:6px;justify-items:center;border:4px solid #c4aa87;background:#fff5d6;padding:16px}.farm-breakfast-plate span{font:700 34px monospace;background:#e2a64f;border:4px solid #ad7242;padding:10px;color:#684632}.farm-breakfast-plate b{font-size:12px}
 .ihop-plate{width:132px;height:98px;position:relative;background:#fff9e5;border:5px solid #9bbac6;box-shadow:inset 0 0 0 3px #d7e0dc;border-radius:22%}.ihop-plate i{display:block;position:absolute}.happy-pancake{width:56px;height:47px;background:#d7a24e;border:4px solid #a76c38;left:6px;top:11px;box-shadow:inset 0 0 0 3px #ecc77d;border-radius:20%}.happy-pancake:before{content:"";position:absolute;left:10px;top:8px;width:6px;height:7px;background:#654b43;box-shadow:23px 0 #654b43}.happy-pancake b{position:absolute;left:12px;top:19px;width:26px;height:10px;border:4px solid #654b43;border-top:0;border-radius:0 0 12px 12px}.bacon{left:77px;width:37px;height:8px;background:#ba594a;border:2px solid #803e36;box-shadow:inset 0 2px #f3a47d;transform:rotate(-8deg)}.bacon-one{top:12px}.bacon-two{top:24px}.sausage{width:29px;height:12px;background:#a76c44;border:3px solid #75432f;border-radius:4px;box-shadow:inset 0 2px #d99a59;top:67px}.sausage-one{left:12px}.sausage-two{left:46px}.egg{width:34px;height:26px;background:#fffdf1;border:2px solid #cfccb4;top:48px;left:80px;border-radius:35%}.egg:before{content:"";position:absolute;width:13px;height:13px;background:#f7bf36;left:8px;top:5px;box-shadow:inset 0 0 0 2px #e5a42a;border-radius:30%}
+.farm-now[hidden]{display:none!important}
+.farm-shell .farm-now{flex:none;border:2px solid #233930;background:#ffdb91;color:#503325;box-shadow:inset 0 0 0 2px #ffedb5,inset 0 -4px #c68a57,0 2px #293c31;padding:0 9px;min-height:43px;font:700 14px/1.15 Georgia,serif;white-space:nowrap}
+.farm-now:active{transform:translateY(2px)}
+#farm-present{width:100%;font-size:17px;padding:12px 6px;text-align:center;margin-bottom:13px}
+#farm-present small{display:block;font:500 13px/1.3 system-ui,sans-serif;margin-top:4px}
+@media(max-width:540px){
+  .farm-head.in-transit .farm-settings{flex:none;width:41px;padding:0}
+  .farm-head.in-transit .farm-settings span:last-child,.farm-head.in-transit .farm-mark{display:none}
+  .farm-head.in-transit .farm-gear{display:block}
+  .farm-head.in-transit .farm-clock-btn{white-space:normal;max-width:87px;flex-shrink:0;line-height:1.24}
+  .farm-head.in-transit .farm-names strong{font-size:clamp(15px,4.6vw,20px);letter-spacing:0;overflow:hidden}
+}
+@media(max-width:365px){
+  .farm-shell .farm-head.in-transit{gap:4px;padding-inline:7px}
+  .farm-shell .farm-head .farm-now{font-size:13px;padding-inline:5px}
+}
+@media(orientation:landscape) and (max-height:540px){.farm-shell .farm-now{min-height:35px}}

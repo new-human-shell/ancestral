@@ -96,3 +96,39 @@
 .dx-slip.reverse{background:#e1e9d9;border-left-color:#577367}
 .dx-slip p{font:17px/26px Georgia,serif;margin:0 0 12px}
 .dx-slip p:last-child{margin:0}
+
+/* The two handles on the hinge live on the lid and on the desktop. */
+.pixel-laptop .cp-cover{display:block;width:100%;max-width:88px;aspect-ratio:3/4;height:auto;image-rendering:pixelated;box-shadow:2px 2px #ad946c}
+.pixel-laptop .pixel-product .cp-cover{width:35%;flex-shrink:0}
+.pixel-laptop .pixel-books strong{font:700 11px/1.25 system-ui,sans-serif;margin-top:3px;hyphens:auto}
+.pixel-laptop .pixel-books small{margin-top:auto}
+.pixel-laptop .pixel-tabs button{min-width:0;padding-inline:1px}
+.pixel-laptop .pixel-tabs button:last-child{flex:1.15}
+.cp-latch,.dx-status:has(.dx-identity){display:flex;align-items:center;justify-content:space-between;gap:5px;background:#233b43;color:#ffefcf;padding:6px;flex-wrap:wrap}
+.pixel-laptop .cp-latch button,.dx .dx-identity{
+  color:#fff0ce;background:#335452;border:1px solid #6f9284;box-shadow:none;
+  font:700 12px/1.15 monospace;min-height:36px;margin:0;padding:5px 6px;flex:1 1 auto
+}
+.pixel-laptop .cp-latch button:last-child,.dx .dx-identity:nth-child(2){background:#6a4635;border-color:#ab8660}
+.dx .dx-drawer{display:block;width:100%;margin:7px 0;text-align:left;border-left:5px solid #ae6e3e;background:#f1d7a8;box-shadow:0 2px #bf9a69}
+.dx canvas.cp-art{margin:0 0 8px}
+.cp-post{margin:0 0 8px;background:#fff9e5;padding:8px 10px;border:1px solid #d4bbb3}
+.dx-view .cp-post small{font-weight:650;color:#995437;margin:0 0 4px}
+.dx-view .cp-post p,.dx-view .cp-chain p{font:16px/1.35 Georgia,serif;margin:0}
+.cp-chain{margin:7px auto;padding:10px;background:#e3ead6;border-left:3px solid #46736e}
+.dx-view .cp-chain p{margin:6px 0}
+.cp-hosts,.cp-bench,.cp-ticks{display:flex;gap:5px;margin:5px 0 8px;flex-wrap:wrap}
+.cp-hosts button,.cp-bench button,.cp-ticks button{flex:1;min-width:0;margin:0;padding:5px 1px}
+.dx .cp-bench button small{color:inherit;font:12px/1.2 monospace}
+.dx .cp-ticks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.dx .cp-ticks button{font:700 16px monospace}
+.dx .cp-nudge button{padding-inline:5px}
+.cp-film{background:#1f3942;margin:7px auto;padding:7px 10px}
+.cp-film div{display:flex;gap:4px;justify-content:center;margin:4px auto}
+.cp-film i{flex:1;aspect-ratio:1;max-width:29px;border-radius:50%;background:#72837f}
+.cp-film i.cp-beat1{background:#f7ce6b;box-shadow:inset 0 0 0 2px #ffefae}
+.dx-view pre.cp-boot{min-height:0;margin-top:10px;line-height:1.35}
+@media (prefers-reduced-motion:no-preference){
+  .dx-view pre.cp-boot{animation:cp-power 320ms steps(3)}
+  @keyframes cp-power{from{clip-path:inset(0 0 86%)}to{clip-path:inset(0)}}
+}

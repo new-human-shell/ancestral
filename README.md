@@ -27,6 +27,18 @@ On a blank install, tap **the clock → Play as Jason → Step inside**. **Back 
 
 The clock and the years are independent. Previewing an hour or a date changes the farm schedule. It leaves your device clock and reminders alone. The things you make and the parts of stories you finish persist through previews. Later years are possibilities. There is no automatic aging and you can revisit an earlier year. Use **Local time** in the clock to end an ordinary time preview.
 
+### Back to the present
+
+Tap **↶ Present** beside the clock. You return home in your original role, with the local date and time and Luna at three. The same action is at the top of the clock while you’re away. Everything you left for another year stays there. To visit again use **the clock → Visit another year**.
+
+### Places I remember
+
+Tap **the clock → Places I remember → Keep a place**. Describe an afternoon, a recurring Sunday breakfast, or a room that no longer exists. **Sketch here** works offline. On a connected phone you can also ask the agent for a draft. That button sends what’s in the description. Review the light, object, visitor, words and hour before stepping through the picture.
+
+- Sit with someone, turn an object over and write on the underside of the table. Try coming back on seven different days.
+- Make another year of the same place. Talk to someone who appears in both years to cross between them.
+- **Make a copy for someone** opens the keepsake envelope. Only checked pieces go into the file. A place includes its visitor, dialogue, ritual, details and object. Your source paragraph, private notes and history of visits stay on your device. Check the details before passing it on.
+
 ### More places to try
 
 - **Y → Books** opens seven playable projects. Try the missing stair in *Burn Math Class*, Zero and One in *Sudocode*, the two flood accounts in *We – The Nameless*, *Radicalize*, the history of writing, New Human School and the weaving room.
@@ -34,6 +46,14 @@ The clock and the years are independent. Previewing an hour or a date changes th
 - Ask Mei and Ramya to see their in-game phones. Check the table after they leave or visit **Keepsakes → While I was out**. Some experiments and projects advance through ordinary days. Try **In our own words** to give a character a line in your own save.
 - Take the road past IHOP to Grandma’s. Sit down with her when there’s a problem in the neighborhood. Someone besides Grandma may have a solution. Bring an old photograph, look for the dogs at Briarwood, or stay for a game at Mark and Susie’s house.
 - Open **Calendar** for seasonal visits and birthdays. Check the front step for a parcel, or the nightstand for an idea. If you like the idea, write it down.
+
+### The overnight ferry
+
+After the mathematics chapter in **Axiom S**, look for **Wind Ferry**. Five ports, fifteen daytime crossings. On the night run the family will have to live with the route you actually sailed. Look in on passengers between crossings.
+
+In the laptop, try the bottom drawer. Start with a chair and see how far an idea can travel. A playable paper, the people who read it and a copy of the game inside the game are all on the same computer.
+
+At home, look at the fridge door, ask about the homemade film, or revisit something half said in bed the night before. Ramya changes clothes for the day. Look in the wardrobe.
 
 ### A few half-hidden stories
 

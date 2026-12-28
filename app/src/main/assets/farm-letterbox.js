@@ -4,7 +4,7 @@
 'use strict';
 window.FarmLetterbox=(()=>{
   const {get,set,text,show,scene,fine}=FarmPage;
-  const types={letters:'Letters to Luna',drawings:'Drawings',roll:'Photographs in the game',keptWords:'Words on the tape sleeve',lines:'In our own words',flowers:'Pressed flowers and their notes',reels:'Projector films'};
+  const types={atlasPages:'Walkable places',letters:'Letters to Luna',drawings:'Drawings',roll:'Photographs in the game',keptWords:'Words on the tape sleeve',lines:'In our own words',flowers:'Pressed flowers and their notes',reels:'Projector films'};
   const ages=[3,5,8,15,28];
   const back=['‹ High shelf','save-world'];
   const limit=1800000;
@@ -13,6 +13,14 @@ window.FarmLetterbox=(()=>{
   function one(v,values){requireThat(values.includes(v));return v;}
   const year=n=>one(n,ages);
   function clean(kind,x){
+    if(kind==='atlasPages'){
+      // Deliberately omit source, IDs, notes and all visit metadata. Imported
+      // rooms receive a local UUID and can never point into someone else's map.
+      requireThat(x&&typeof x.title==='string'&&x.title.trim()&&typeof x.where==='string');
+      const q=FarmAtlas.clean(x);delete q.source;
+      requireThat(q.where===x.where&&q.title);
+      return q;
+    }
     if(kind==='keptWords')return string(x,40);
     if(kind==='lines')return {k:one(x.k,Object.keys(FarmLife.names)),when:one(x.when,['Any time','Morning','Evening','In bed']),s:string(x.s,500)};
     if(kind==='flowers'){
@@ -48,23 +56,25 @@ window.FarmLetterbox=(()=>{
   }
   function collect(){
     const lines=Object.keys(FarmLife.names).flatMap(k=>get('told.'+k,[]).map(({when,s})=>({k,when,s})));
-    return {letters:get('letters',[]),drawings:get('drawings',[]),roll:get('roll',[]),keptWords:get('keptWords',[]),lines,
+    return {atlasPages:get('atlasPages',[]).filter(v=>!v.stored),letters:get('letters',[]),drawings:get('drawings',[]),roll:get('roll',[]),keptWords:get('keptWords',[]),lines,
       flowers:FarmElsewhere.ui.get('gardenVisits',[]),reels:get('reels',[])};
   }
   function label(k,v){
+    if(k==='atlasPages')return [v.title,v.year,v.who].filter(Boolean).join(' · ');
     if(k==='flowers')return 'Luna at '+v.age+' · '+v.kind+' · '+new Date(v.day*86400000).toISOString().slice(0,10)+(v.line?' · '+v.line.slice(0,48):'')+(v.later?' · includes a later note':'');
     if(k==='reels')return v.title+' · '+v.by;
     return k==='keptWords'?v:k==='lines'?FarmLife.names[v.k]+' · '+v.s.slice(0,60):
       k==='letters'?v.author+' · '+v.date+' · '+v.body.slice(0,48):v.date+' · '+(v.caption||v.title);
   }
   function box(){
-    if(!FarmLife.household)return;
+    if(!FarmLife.household||FarmLife.visiting)return;
     const all=collect(),rows=[];
     for(const k of Object.keys(types)){
       if(all[k].length)rows.push('<h3>'+types[k]+'</h3>');
       all[k].forEach((v,i)=>rows.push('<label class="keepsake-row"><input type="checkbox" data-list="'+k+'" value="'+i+'"><span>'+esc(label(k,v))+'</span></label>'));
     }
-    const root=show('For another day',fine('Choose the pieces to keep. The file is readable by anyone with a copy, including sealed letters. Your real mailbox, contacts and device photos stay out of it.')+
+    const notice=all.atlasPages.length?fine('Places include the person, their words, object, details and ritual. The original description, notes and visits stay here.'):'';
+    const root=show('For another day',notice+fine('Choose the pieces to keep. The file is readable by anyone with a copy, including sealed letters. Your real mailbox, contacts and device photos stay out of it.')+
       (rows.join('')||text('Your first letters, drawings and photographs will appear here.')),[
       rows.length&&['Save selected pieces as a file',()=>{
         const data={ancestralKeepsakes:1};let count=0;
@@ -85,7 +95,7 @@ window.FarmLetterbox=(()=>{
       back],'letterbox');
   }
   function receive(data){
-    if(!FarmGame.isOpen()||!FarmLife.household)return toast('Open Keepsakes in the family game first.');
+    if(!FarmGame.isOpen()||!FarmLife.household||FarmLife.visiting)return toast('Open Keepsakes in the family game first.');
     const here=collect(),additions={};let count=0;
     try{
       for(const k of Object.keys(types)){
@@ -123,6 +133,9 @@ window.FarmLetterbox=(()=>{
               const key='told.'+who;
               (changes[key]??=[...get(key,[])]).push({s,when});
             }
+          }else if(k==='atlasPages'){
+            const copies=values.map(q=>({...q,source:'',stored:false,created:FarmLife.today(),id:uid().replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50)}));
+            changes.atlasPages=[...copies,...get('atlasPages',[])];
           }else if(k==='flowers'){
             // A second writer can add a note on another device. Keep both
             // versions as separate pages if they differ, never overwrite one.
@@ -132,6 +145,7 @@ window.FarmLetterbox=(()=>{
         }
         if(changes.drawings)changes.art=true;
         if(FarmLife.merge(changes))scene('On the shelf','All the pieces fit.',[
+          changes.atlasPages&&['Walk into a place','atlas','places'],
           changes.reels&&['Open the projector case','seminar','projector'],
           changes.elsewhere&&['Visit the garden','garden','garden'],
           changes.letters&&['See the letters','capsule'],changes.roll&&['See the album','roll'],

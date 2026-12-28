@@ -190,6 +190,17 @@ window.FarmDay=(()=>{
   function localTime(){
     if(preview!==null||previewDate!==null){preview=null;previewDate=null;if(FarmGame.isOpen())FarmGame.changeTime();}
   }
+  // Year, simulated date/hour, and the current map can each carry the
+  // player out of the present. A ticket home always covers all three.
+  function away(area,t){
+    return !!(t.preview||FarmYears.age()!==3||FarmElsewhere.isArea(area));
+  }
+  function present(){
+    if(modal.open)closeModal();
+    preview=null;previewDate=null;
+    if(FarmYears.age()!==3)FarmLife.set('age',3);
+    FarmGame.returnHomeNow();
+  }
   function previewDay(date){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
     previewDate=date;if(modal.open)closeModal();FarmGame.changeTime();
@@ -203,7 +214,7 @@ window.FarmDay=(()=>{
       closeModal();FarmGame.changeTime();
     };
     FarmPage.scene('Spend some time','Preview a moment on the farm. The world keeps the things you do here. Your real clock and reminders stay put.',
-      [['Half an hour',()=>shift(30),'half'],['An afternoon',()=>shift(180)],['Tomorrow over breakfast',()=>shift(1440-t.minutes+410)],['This evening at six',()=>shift(1080-t.minutes)],['Tonight after bedtime',()=>shift(1260-t.minutes)],['The next midnight idea',()=>shift(1440-t.minutes+47),'midnight'],['Return to local time',()=>{closeModal();localTime();}]]);
+      [['Half an hour',()=>shift(30),'half'],['An afternoon',()=>shift(180)],['Tomorrow over breakfast',()=>shift(1440-t.minutes+410)],['This evening at six',()=>shift(1080-t.minutes)],['Tonight after bedtime',()=>shift(1260-t.minutes)],['The next midnight idea',()=>shift(1440-t.minutes+47),'midnight'],['Return to the present',present,'present','Home · Today · Local time']]);
   }
   function showClock(){
     const t=time(),data=FarmGame.inspect(),messages=data.visiting?[]:texts(t);
@@ -221,9 +232,11 @@ window.FarmDay=(()=>{
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
       t.bedtime&&!tvOn?'The TV is off. The house is quiet.':
       t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
-    const times=[['','Local time'],[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
+    const times=[['','Present · Local time'],[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
+    const awayNow=away(data.area,t);
     showModal('Farm clock','farm-clock',
+      (awayNow?'<button type="button" id="farm-present" class="btn green">Return to the present<small>Home · Today · Local time'+(FarmLife.household?' · Luna at 3':'')+'</small></button>':'')+
       '<div class="clock-line"><strong>'+t.label+(t.preview?' · Preview':'')+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
       '<div class="life-strip"><button type="button" class="btn small" id="life-phone">'+(FarmLife.household?'My phone':'Pocket guide')+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button></div>'+
       '<div class="life-strip">'+(FarmLife.household?'<button type="button" class="btn small" id="life-years">'+(FarmYears.age()===3?'Visit another year':'Luna at '+FarmYears.age()+' · Change year')+'</button>':'')+
@@ -237,15 +250,18 @@ window.FarmDay=(()=>{
       (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
       (!inStory&&!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Bedtime notifications','bedtime-settings'):'')+
+      (!data.visiting?'<button type="button" class="btn small" id="life-atlas">Places I remember</button>':'')+
       (routes.length?'<h3>Walk to</h3><div class="farm-destinations">'+routes.map((r,i)=>
         '<button type="button" class="btn small" data-route="'+i+'">'+esc(r.label)+'</button>').join('')+'</div>':'')+
       (state.farm?.story?'<details class="farm-times"><summary>The paper boat · '+state.farm.story+' of 5</summary><p>'+trail[state.farm.story-1].text+'</p></details>':'')+
       '<details class="farm-times"'+(t.preview?' open':'')+'><summary>Preview a time of day</summary>'+
       '<p class="muted">Only the farm changes. Notifications always use local time.</p><div class="farm-destinations">'+
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div><label class="field"><span>Preview date (trivia, trash day, pharmacy and weekend outings)</span><input id="farm-preview-date" type="date" value="'+(previewDate||t.year+'-'+String(t.month+1).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'))+'"></label><button type="button" class="btn small" id="farm-apply-date">Preview this date</button></details>',closeModal);
+    modal.querySelector('#farm-present')?.addEventListener('click',present);
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
     modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
     modal.querySelector('#life-story')?.addEventListener('click',()=>FarmLife.open('story'));
+    modal.querySelector('#life-atlas')?.addEventListener('click',()=>FarmLife.open('atlas'));
     modal.querySelector('#life-score').onclick=()=>FarmLife.open('score');
     modal.querySelector('#life-years')?.addEventListener('click',()=>FarmLife.open('years'));
     modal.querySelector('#life-phone').onclick=()=>FarmLife.open(FarmLife.household?'phone':'map');
@@ -255,7 +271,8 @@ window.FarmDay=(()=>{
     modal.querySelector('#farm-enter-key')?.addEventListener('click',()=>FarmKeys.showRedeem());
     modal.querySelector('#farm-return-home')?.addEventListener('click',()=>{localTime();FarmNight.leaveVisit();Homestead.open();});
     for(const b of modal.querySelectorAll('[data-hour]'))b.onclick=()=>{
-      preview=b.dataset.hour===''?null:Number(b.dataset.hour);if(b.dataset.hour==='')previewDate=null;
+      if(b.dataset.hour==='')return present();
+      preview=Number(b.dataset.hour);
       closeModal();FarmGame.changeTime();
     };
     const dateButton=modal.querySelector('#farm-apply-date');
@@ -267,5 +284,5 @@ window.FarmDay=(()=>{
       closeModal();FarmGame.walkTo(routes[Number(b.dataset.route)]);
     };
   }
-  return {previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
+  return {away,present,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
 })();

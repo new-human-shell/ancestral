@@ -28,7 +28,8 @@ window.FarmYears=(()=>{
     const root=show('Marks on the door',canvas(154,76,'Five pencil marks on the same worn door frame')+
       text(a===3?'Three. The lowest mark has a little dip in it where she stood on her toes and Mei caught her.':'A possible visit · Luna at '+a+'\n'+FarmLulu.grownLine())+
       fine('Visit a year and walk around. The hour stays the same. Come back to any mark whenever you like. The future is imagined.'),[
-      ...ages.map((n,i)=>[n+'   ·   '+titles[i]+(a===n?'   ✓':''),()=>era(n),'age'+n,n===28?'Walk as Luna, twenty-five years later.':n===3?'Return to the present.':null]),
+      FarmDay.away(FarmGame.inspect().area,FarmDay.time())&&['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],
+      ...ages.map((n,i)=>[n+'   ·   '+titles[i]+(a===n?'   ✓':''),()=>era(n),'age'+n,n===28?'Walk as Luna, twenty-five years later.':n===3?'Go home to today.':null]),
       ['When Mei and Jason first knew one another','apartment','apartment','A reconstruction, before Ramya and Luna.'],
       ['The station in an old photo','elsewhen','elsewhen','Edmonton, Santa Barbara, California, the trading floor and Escondido.'],
       ['Letters in the house','capsule','capsule'],['Ordinary time','clock','clock']]);
@@ -55,7 +56,8 @@ window.FarmYears=(()=>{
   function era(n){
     if(!ages.includes(n))return;
     if(!FarmLife.household&&n!==3)return scene('An album for visitors','The family keep their own letters. You can visit a memory through the photograph.',[['Step into the photograph','elsewhen'],['Meet a younger Jason','santabarbara']]);
-    set('age',n);FarmGame.recast();
+    if(n===3)FarmDay.present();
+    else{set('age',n);FarmGame.recast();}
     if(n===3)return scene('Three again',get('rangLater')?'The toy phone upstairs is ringing.':'A small hand at the back of your knee. The house goes on about its day.',[get('rangLater')&&['Pick up','toy'],close,['Look at the marks',years]]);
     event('year'+n,'One possible visit · Luna at '+n+'.');
     growing();
@@ -78,7 +80,7 @@ window.FarmYears=(()=>{
       28:[['Walk through the front door',()=>FarmGame.goHome(),'home'],['The old computer','old-home','computer','There are still two accounts on it.'],['Find the old theater','her-book','theater'],['My little police car',()=>relic('car'),'car'],['How I used to say it','recording','tape'],['See him before he was my father','santabarbara','before'],['Christmas, sometime later','carolina']]
     };
     show(future()?'Twenty-five years later':'Luna at '+a,fine('An imagined visit · '+(future()?'You’re walking as Luna.':'You can always go back.'))+
-      text(FarmLulu.grownLine())+([8,15].includes(a)?fine(schedule()):''),[...paths[a],['Letters in the house','capsule','letters'],['Go to another year',years,'years'],close]);
+      text(FarmLulu.grownLine())+([8,15].includes(a)?fine(schedule()):''),[['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],...paths[a],['Letters in the house','capsule','letters'],['Go to another year',years,'years'],close]);
   }
   function switches(n=0){
     const root=show('Up on tiptoe',canvas(112,53,'A wall switch and a small hand')+
