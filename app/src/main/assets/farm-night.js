@@ -102,7 +102,7 @@ window.FarmNight=(()=>{
   }
   // Draw the actual upstairs floor at half resolution. Only the nursery crop
   // enters the display. Nothing is read from a real camera or a network.
-  function monitor(luna,renderLuna){
+  function monitor(luna,renderLuna,memory=false){
     showModal('Luna’s room','farm-monitor',
       '<div class="night-unit"><div class="night-top"><b>CAM 01</b><span>Night vision</span><i></i></div>'+
       '<canvas width="68" height="62" aria-label="Luna’s room in night vision"></canvas>'+
@@ -115,6 +115,10 @@ window.FarmNight=(()=>{
     function refresh(){
       if(!view.isConnected||!modal.open)return;
       const t=FarmDay.time();
+      if(memory){
+        Object.assign(t,{recording:true,minutes:1367,bedtime:true,school:false,outing:false,morningLuna:false,nap:false,cartoons:false,countdown:0,night:true,label:'10:47 PM'});
+        modal.querySelector('.night-top b').textContent='LUNA · 3';
+      }
       if(lastKey!==t.key){upstairs=FarmHouses.make('upstairs',t);lastKey=t.key;}
       const location=luna?FarmDay.location('luna','rabbit',t):null;
       const here=location==='upstairs'&&!t.cartoons,asleep=here&&FarmDay.inBed('luna',location,t);

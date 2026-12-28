@@ -46,3 +46,9 @@
 .life-chat b{font:11px monospace;display:block;margin-bottom:3px;color:#ffe090}
 .life-chat .out{background:#275e54;border-radius:12px 3px 12px 12px;margin-left:auto}
 .life-line input[type=text]{flex:4 1 100px;min-width:0}
+.life-print{position:relative;margin:8px 0}
+.life-print .life-pixel{margin:0}
+.life-print .life-pixel+img{position:absolute;inset:0}
+.life-print+input{display:block;width:100%;accent-color:#277465;height:36px}
+.little-life .keepsake-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #89563344}
+.little-life .keepsake-row input{width:22px;height:22px;flex:none;accent-color:#315548}

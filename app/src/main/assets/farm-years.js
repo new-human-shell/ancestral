@@ -23,6 +23,8 @@ window.FarmYears=(()=>{
   }
   function years(){
     const a=age();
+    const girl=visual({appearance:AvatarMaker.namedPreset('luna','Female')},'luna');
+    const sheet=FarmSprites.create(girl.appearance,0,a,false);
     const root=show('Marks on the door',canvas(154,76,'Five pencil marks on the same worn door frame')+
       text(a===3?'Three. The lowest mark has a little dip in it where she stood on her toes and Mei caught her.':'A possible visit · Luna at '+a+'\n'+FarmLulu.grownLine())+
       fine('Visit a year and walk around. The hour stays the same. Come back to any mark whenever you like. The future is imagined.'),[
@@ -43,9 +45,8 @@ window.FarmYears=(()=>{
         r(87,top,on?10:6,1,on?'#fff1a6':'#523842');
         d.font='6px monospace';d.fillStyle=on?'#8c383a':'#835539';d.fillText(ages[j],75,top+2);
       }
-      const p=visual({appearance:AvatarMaker.namedPreset('luna','Female')},'luna');
       e(52,64,16,3,'#9f5f49');
-      const src=FarmSprites.create(p.appearance,0,a,false).frame(n%46>35?'down':'right',0);
+      const src=sheet.frame(n%46>35?'down':'right',0);
       d.imageSmoothingEnabled=false;d.drawImage(src,29,4,46,61);
       r(15,50,19,7,'#252c41');r(18,45,11,5,'#f1d7a1');r(21,44,5,2,'#be4243');
       for(const x of [18,30])e(x,57,3,3,'#342d40');
@@ -59,17 +60,25 @@ window.FarmYears=(()=>{
     event('year'+n,'One possible visit · Luna at '+n+'.');
     growing();
   }
+  function schedule(t=FarmDay.time()){
+    const place=FarmDay.location('luna','rabbit',t),older=age()===15;
+    if(place==='panera')return 'At Panera until five. She’s working on the paper theater by the window.';
+    if(place==='upstairs')return FarmDay.inBed('luna',place,t)?'She’s asleep upstairs.':older?'She’s upstairs working out the ending of her song.':'Upstairs, wide awake with a book.';
+    if(place==='school')return older?'She’s back at her old school helping Ms. Rose.':'At school until three, with the picture book under her arm.';
+    if(place==='town')return 'Out in town with Mei.';
+    return older?'She’s home. She’s been borrowing old books from the shelves.':'She’s home. Try the living room.';
+  }
   function growing(){
     const a=age();
     if(a===3)return open('lab');
     const paths={
       5:[['Stand at the light switch',()=>switches(),'switch'],['Put on a puppet show',()=>play(),'show'],['Teach me your word','words']],
-      8:[['Let Luna teach','school','teacher'],['Invent an alphabet','writing'],['Build a better bridge','bridge'],['Make the classroom sign','draw']],
-      15:[['Wait outside the door',()=>knock(),'knock'],['Try her computer','gates'],['Listen to the unfinished song','mark'],['Start a book','editor']],
-      28:[['Walk through the front door',()=>FarmGame.goHome(),'home'],['The old computer','old-home','computer','There are still two accounts on it.'],['My little police car',()=>relic('car'),'car'],['How I used to say it','recording','tape'],['See him before he was my father','santabarbara','before'],['Christmas, sometime later','carolina']]
+      8:[['Invent a picture language','her-book','invent'],['Let Luna teach','school','teacher'],['Invent an alphabet','writing'],['Build a better bridge','bridge'],['Make the classroom sign','draw']],
+      15:[['Build a tiny theater','her-book','theater'],['Wait outside the door',()=>knock(),'knock'],['Try her computer','gates'],['Listen to the unfinished song','mark'],['Start a book','editor']],
+      28:[['Walk through the front door',()=>FarmGame.goHome(),'home'],['The old computer','old-home','computer','There are still two accounts on it.'],['Find the old theater','her-book','theater'],['My little police car',()=>relic('car'),'car'],['How I used to say it','recording','tape'],['See him before he was my father','santabarbara','before'],['Christmas, sometime later','carolina']]
     };
     show(future()?'Twenty-five years later':'Luna at '+a,fine('An imagined visit · '+(future()?'You’re walking as Luna.':'You can always go back.'))+
-      text(FarmLulu.grownLine()),[...paths[a],['Letters in the house','capsule','letters'],['Go to another year',years,'years'],close]);
+      text(FarmLulu.grownLine())+([8,15].includes(a)?fine(schedule()):''),[...paths[a],['Letters in the house','capsule','letters'],['Go to another year',years,'years'],close]);
   }
   function switches(n=0){
     const root=show('Up on tiptoe',canvas(112,53,'A wall switch and a small hand')+
@@ -166,12 +175,14 @@ window.FarmYears=(()=>{
     const spec=paths[id];if(!spec)return false;
     const loc=({car:'car',library:'book',fridge:'fridge'})[id];
     const go=()=>{switch(id){
-      case 'ducks':case 'wardrobe':return FarmSuite.look({id},FarmDay.time(),'luna');
+      case 'ducks':return FarmSuite.look({id},FarmDay.time(),'luna');
+      case 'wardrobe':return scene('The top shelf','The small wrap is folded under everything else. I know the pattern on the back better than the one on the front.',[['Unfold it','wraps'],close]);
       case 'fridge':return open('fridge');
       case 'car':return open('police',{id:'car'});
       case 'library':return open('library');
-      case 'baby-monitor':case 'toy':return open('toy');
-      case 'master-tv':return open('recording');
+      case 'baby-monitor':return FarmGame.watchNursery(true);
+      case 'toy':return open('toy');
+      case 'master-tv':return FarmOutings.tv();
       default:return open('old-home');
     }};
     event('older.'+id,spec[1]);
@@ -197,7 +208,7 @@ window.FarmYears=(()=>{
       ramya:[['Your dad had us save every draft. I still have one where the only thing that worked was the button for quitting.','The old files','old-home'],['You know he used to write a lot of books. I’ve read a few sentences in them more times than he has.','Read together','library'],['You used to hear the door before he did. I’d just be taking my shoes off, and there you’d be.','Find the old house','escondido']]
     };
     const [line,label,route]=turn('family28.'+k,chats[k]);
-    show(FarmLife.names[k],fine('A possible evening · twenty-five years later')+say(k,line),[[label,route,'follow'],['One more minute',()=>talk(a),'again'],['Sit in the quiet',closeModal]]);
+    show(FarmLife.names[k],fine('A possible evening · twenty-five years later')+say(k,FarmKeepsakes.learned(k,FarmDay.time())||line),[[label,route,'follow'],['One more minute',()=>talk(a),'again'],['Sit in the quiet',closeModal]]);
     return true;
   }
   function decorate({rect:r},zone){
@@ -213,5 +224,5 @@ window.FarmYears=(()=>{
     }
   }
   FarmLife.register({years,era,growing,capsule,'write-letter':write});
-  return {age,future,visual,player,talk,look,decorate,growing,years};
+  return {age,future,schedule,visual,player,talk,look,decorate,growing,years};
 })();

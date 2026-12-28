@@ -251,7 +251,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
             try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
             temporaryExport = dir
-            let url = dir.appendingPathComponent(kind == "family" ? "ancestral-backup.json" : "Ancestral-snippets.json")
+            let familyFile = raw.hasPrefix("{\n  \"ancestralKeepsakes\":") ? "ancestral-keepsakes.json" : "ancestral-backup.json"
+            let url = dir.appendingPathComponent(kind == "family" ? familyFile : "Ancestral-snippets.json")
             try Data(raw.utf8).write(to:url,options:.atomic)
             let picker = UIDocumentPickerViewController(forExporting:[url],asCopy:true)
             picker.delegate = self

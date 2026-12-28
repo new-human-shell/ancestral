@@ -63,6 +63,20 @@ window.FarmDay=(()=>{
   function location(key,base,t){
     if(base==='parents'&&parents(key))return t.late?'parents-up':base;
     if(base!=='rabbit')return base;
+    if(!t.recording&&FarmLife.household){
+      const age=FarmYears.age();
+      if(key==='luna'&&age===15){
+        if(t.minutes<420||t.minutes>=1245)return 'upstairs';
+        if(t.weekday&&t.minutes>=900&&t.minutes<1080)return 'panera';
+        return t.school?'school':base;
+      }
+      if(key==='luna'&&age===8){
+        if(t.minutes<410||t.minutes>=1230)return 'upstairs';
+        if(t.school)return 'school';
+        return t.outing?'town':base;
+      }
+      if(key==='mei'&&age>=8&&t.countdown)return base;
+    }
     if(t.lateLaptop&&['ramya','jason'].includes(key))return 'ihop';
     if(t.ihopBreakfast&&['mei','luna'].includes(key))return 'ihop';
     if(t.ihopBreakfast&&key==='ramya'&&t.day%2===0)return 'ihop';
@@ -75,6 +89,10 @@ window.FarmDay=(()=>{
   }
   function inBed(key,area,t){
     if(area==='parents-up')return parents(key)&&t.late;
+    if(key==='luna'&&area==='upstairs'&&!t.recording){
+      if(FarmYears.age()===15)return t.minutes>=1365||t.minutes<420;
+      if(FarmYears.age()===8)return t.minutes>=1275||t.minutes<410;
+    }
     if(area==='upstairs')return key==='luna'&&t.bedtime||key==='mei'&&t.nap;
     if(area!=='rabbit')return false;
     if(key==='ramya')return t.bedtime||t.breakfast;
@@ -196,7 +214,7 @@ window.FarmDay=(()=>{
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
     const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
     const tvOn=FarmOutings.adultShow(t).on??(t.bedtime&&!t.sleep&&!t.breakfast&&!data.time.lightsOut);
-    const stop=FarmYears.future()?'You’re walking as Luna, twenty-five years later.':closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
+    const stop=FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
       data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
@@ -210,7 +228,7 @@ window.FarmDay=(()=>{
       '<div class="life-strip">'+(FarmLife.household?'<button type="button" class="btn small" id="life-years">'+(FarmYears.age()===3?'Visit another year':'Luna at '+FarmYears.age()+' · Change year')+'</button>':'')+
       '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button></div>'+
       (!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
-      (data.visiting||people.luna&&people.mei?'<p>'+stop+'</p>':'')+
+      (data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3?'<p>'+stop+'</p>':'')+
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
         canVisit?'<button type="button" class="btn" id="farm-visit">Visit Rabbit’s Howse</button>':'')+
       (!data.visiting?'<button type="button" class="btn small" id="farm-enter-key">'+(FarmKeys.held()?'House key held':'Enter house key')+'</button>':'')+

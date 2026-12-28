@@ -273,7 +273,8 @@ public final class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("application/json");
-                i.putExtra(Intent.EXTRA_TITLE, "ancestral-backup.json");
+                i.putExtra(Intent.EXTRA_TITLE, json.startsWith("{\n  \"ancestralKeepsakes\":")
+                        ? "ancestral-keepsakes.json" : "ancestral-backup.json");
                 try { startActivityForResult(i, EXPORT); }
                 catch (Exception e) {
                     pendingBackup = null;

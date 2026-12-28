@@ -1,0 +1,109 @@
+/* A deliberately small, readable interchange file. Only story objects that a
+   person explicitly selects may leave the device. Imports add to the archive.
+   They cannot replace a household, send mail, run commands or request URLs. */
+'use strict';
+window.FarmLetterbox=(()=>{
+  const {get,set,text,show,scene,fine}=FarmPage;
+  const types={letters:'Letters to Luna',drawings:'Drawings',roll:'Photographs in the game',keptWords:'Words on the tape sleeve',lines:'In our own words'};
+  const ages=[3,5,8,15,28];
+  const back=['‹ High shelf','save-world'];
+  const limit=1800000;
+  function requireThat(ok){if(!ok)throw new Error('Invalid keepsake');}
+  function string(v,max){requireThat(typeof v==='string'&&v.length<=max);return v;}
+  function one(v,values){requireThat(values.includes(v));return v;}
+  const year=n=>one(n,ages);
+  function clean(kind,x){
+    if(kind==='keptWords')return string(x,40);
+    if(kind==='lines')return {k:one(x.k,Object.keys(FarmLife.names)),when:one(x.when,['Any time','Morning','Evening','In bed']),s:string(x.s,500)};
+    const date=string(x.date,48);
+    if(kind==='letters'){
+      requireThat(x.from<x.to);
+      return {author:string(x.author,35),date,from:year(x.from),to:year(x.to),location:one(x.location,['book','fridge','shelf','car']),body:string(x.body,6000)};
+    }
+    const age=year(x.age),caption=string(x.caption,140);
+    if(kind==='drawings'){
+      requireThat(/^[0-7]{1536}$/.test(string(x.cells,1536)));
+      return {cells:x.cells,caption,age,date};
+    }
+    // Fixed-size in-game frames only. Never pass a borrowed file path or
+    // contact ID to the map. Imported pictures are prints, not travel links.
+    requireThat(/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(string(x.src,110000)));
+    const raw=atob(x.src.slice(22)),header=raw.slice(0,24);
+    requireThat(header.length===24&&btoa(header)==='iVBORw0KGgoAAAANSUhEUgAAAIgAAABs');
+    return {src:x.src,caption,date,age,title:string(x.title,150),hour:string(x.hour,48),friends:[],printOnly:true};
+  }
+  function collect(){
+    const lines=Object.keys(FarmLife.names).flatMap(k=>get('told.'+k,[]).map(({when,s})=>({k,when,s})));
+    return {letters:get('letters',[]),drawings:get('drawings',[]),roll:get('roll',[]),keptWords:get('keptWords',[]),lines};
+  }
+  function label(k,v){
+    return k==='keptWords'?v:k==='lines'?FarmLife.names[v.k]+' · '+v.s.slice(0,60):
+      k==='letters'?v.author+' · '+v.date+' · '+v.body.slice(0,48):v.date+' · '+(v.caption||v.title);
+  }
+  function box(){
+    if(!FarmLife.household)return;
+    const all=collect(),rows=[];
+    for(const k of Object.keys(types)){
+      if(all[k].length)rows.push('<h3>'+types[k]+'</h3>');
+      all[k].forEach((v,i)=>rows.push('<label class="keepsake-row"><input type="checkbox" data-list="'+k+'" value="'+i+'"><span>'+esc(label(k,v))+'</span></label>'));
+    }
+    const root=show('For another day',fine('Choose the pieces to keep. The file is readable by anyone with a copy, including sealed letters. Your real mailbox, contacts and device photos stay out of it.')+
+      (rows.join('')||text('Your first letters, drawings and photographs will appear here.')),[
+      rows.length&&['Save selected pieces as a file',()=>{
+        const data={ancestralKeepsakes:1};let count=0;
+        for(const el of root.querySelectorAll('input:checked')){
+          const k=el.dataset.list;
+          (data[k]??=[]).push(clean(k,all[k][+el.value]));count++;
+        }
+        if(!count)return toast('Choose something to put in the envelope.');
+        const raw=JSON.stringify(data,null,2);
+        if(new Blob([raw]).size>limit)return toast('Choose fewer pieces for this file.');
+        if(window.AncestralNative?.exportBackup)window.AncestralNative.exportBackup(raw);
+        else{
+          const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+          a.download='ancestral-keepsakes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+        }
+      },'export','ancestral-keepsakes.json'],
+      ['Open a keepsake file',()=>window.AncestralNative?.importBackup?window.AncestralNative.importBackup():document.querySelector('#backup-file').click(),'import'],
+      back],'letterbox');
+  }
+  function receive(data){
+    if(!FarmGame.isOpen()||!FarmLife.household)return toast('Open Keepsakes in the family game first.');
+    const here=collect(),additions={};let count=0;
+    try{
+      for(const k of Object.keys(types)){
+        if(!Object.hasOwn(data,k))continue;
+        requireThat(Array.isArray(data[k])&&data[k].length<=500);
+        const known=new Set(here[k].map(v=>JSON.stringify(clean(k,v))));
+        for(const raw of data[k]){
+          const v=clean(k,raw),signature=JSON.stringify(v);
+          if(known.has(signature))continue;
+          known.add(signature);count++;
+          (additions[k]??=[]).push(v);
+        }
+      }
+    }catch{return toast('One of these keepsakes is unreadable. Nothing changed.');}
+    if(!count)return toast('No new pieces in this file.');
+    if(here.drawings.length+(additions.drawings?.length||0)>24||here.roll.length+(additions.roll?.length||0)>12)
+      return scene('A full album','Keep the file. There’s no room for these pictures without losing an earlier one.',[['Close',closeModal]]);
+    const lines=Object.entries(additions).map(([k,rows])=>types[k]+' · '+rows.length);
+    show('Add these to my story?',text(lines.join('\n'))+fine('These will join the pieces on this device. You can return to the previous story with Undo on the high shelf.'),[
+      ['Add to this story',()=>{
+        if(!FarmLife.snapshot('undo',true))return;
+        const changes={};
+        for(const [k,values] of Object.entries(additions)){
+          if(k==='lines'){
+            for(const {k:who,s,when} of values){
+              const key='told.'+who;
+              (changes[key]??=[...get(key,[])]).push({s,when});
+            }
+          }else if(k==='letters')changes[k]=[...here[k],...values];
+          else changes[k]=[...values,...here[k]];
+        }
+        if(changes.drawings)changes.art=true;
+        if(FarmLife.merge(changes))scene('On the shelf','All the pieces fit.',[back,['See the letters','capsule'],['See the album','roll']]);
+      },'add'],['Cancel',closeModal]]);
+  }
+  FarmLife.register({'letterbox':box});
+  return {receive};
+})();

@@ -137,7 +137,7 @@ window.FarmAlbum=(()=>{
     const {page}=ui(),waiting=newMail(t);
     page('Grandma',waiting?'“Somebody’s written back. See if you agree. I think they’ve got the year wrong.”':
       t.night?'“I was going to bed. Then I found one with your handwriting on it.”':'“Sit down. Take the whole stack. We can sort out who’s who while the kettle comes up.”',
-      [['Open the album',()=>photo(0,t)],['Look at the envelopes',()=>mail(t)]]);
+      [['Open the album',()=>photo(0,t)],['Look at the envelopes',()=>mail(t)],['Ask Grandma',()=>FarmLife.open('ask-grandma')]]);
   }
 
   const dossiers={

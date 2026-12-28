@@ -44,7 +44,7 @@ window.FarmDevices=(()=>{
   }
   function home(id=FarmLife.role){
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
-      ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],
+      ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['An old recording','recording'],['The photograph','elsewhen'],
       ['Marks on the door','years','years'],['Music','score'],['Back to three',()=>open('era',3),'three']]);
     if(!screens[id])id='jason';
@@ -154,18 +154,19 @@ window.FarmDevices=(()=>{
       fine('Choose a walk to go straight there. The little town runs on your local clock.'),
       [['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
-       ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],['Find a nearby person or object','clock'],back('jason')]);
+       ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);
   }
   function journal(){
     const pages=get('journal',[]);
-    show('Things worth keeping',pages.length?pages.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join(''):
+    const notes=rows=>rows.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join('');
+    show('Things worth keeping',pages.length?notes(pages.slice(0,2))+(pages.length>2?'<details><summary>Earlier pages · '+(pages.length-2)+'</summary>'+notes(pages.slice(2))+'</details>':''):
       text('The first page is still warm from the printer. There’s room here for what happens next.'),
       [['While I was out','traces','traces'],['In our own words','my-words','remember'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
   }
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['The dog on the swing','oakhurst'],['A house in California','escondido'],
       ['Two breakfasts, eight hours apart','california'],['A little brass bell','trading'],['The picture with a name crossed out','grandma']];
-    show('Camera roll',fine('A few photographs have a very long exposure.'),items);
+    show('Camera roll',fine('A few photographs have a very long exposure.'),[['Take a picture','camera','take'],['My roll of twelve','roll','roll'],...items]);
   }
   function cat(){
     const count=get('cats',302);const root=show('Solomon · '+count,canvas(144,85,'An orange tabby curled up inside the box his bed came in.')+

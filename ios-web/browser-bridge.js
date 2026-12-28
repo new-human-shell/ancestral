@@ -86,7 +86,7 @@
     exportBackup(json) {
       const link=document.createElement('a');
       link.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
-      link.download='ancestral-backup.json';
+      link.download=json.startsWith('{\n  "ancestralKeepsakes":')?'ancestral-keepsakes.json':'ancestral-backup.json';
       document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(link.href),60000);
     },

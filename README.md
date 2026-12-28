@@ -14,6 +14,35 @@ Ancestral opens on your farm. Walk to a door and use the action button to enter.
 
 Approach a resident to talk. Saved farm greetings play locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
 
+### An evening and twenty-five years
+
+The story starts from Jason’s point of view. If you have a Jason profile and an empty household, tap **the clock → Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
+
+1. In the house, tap the clock and choose **Music**. Turn it on to hear the 17 original pieces. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
+2. Around five, look for Lulu playing with one of her moms. At six, try the sofa or the dinner table. **The Carrot Quilt** works with two people passing one phone back and forth or with any of three family opponents. The **Spend time** button lets you visit an hour when nobody is asleep.
+3. Press **Y → With Lulu** and make a drawing together. Pin it to the refrigerator. Leave a letter behind it. If you prefer, start with **Y → Keepsakes → Letters for later** and pick a hiding place.
+4. Use **Y → Pictures** to take a photo. The camera uses only the pixels in the game. A print remembers the tile where you stood. Come back another year and slide a finger across it to compare the room then and now.
+5. Tap **the clock → Visit another year**. At eight Luna can make a language out of pictures and at fifteen she can build a theater for it. On weekday afternoons she works by the window at Panera. At twenty-eight you walk as Luna. Come home, look behind the refrigerator magnet, go upstairs and open a book. Try the laptop, the police car and the toy phone.
+6. Walk east to Elsewhen station, or open the old photograph in **Walks**. In Santa Barbara Luna can meet her father before he became her father. In California she can see a reconstruction of an early home. Return to three whenever you like.
+
+The clock and the years are independent. Previewing an hour or a date changes the farm schedule. It leaves your device clock and reminders alone. The things you make and the parts of stories you finish persist through previews. Later years are possibilities. There is no automatic aging and you can revisit an earlier year. Use **Local time** in the clock to end an ordinary time preview.
+
+### More places to try
+
+- **Y → Books** opens seven playable projects. Try the missing stair in *Burn Math Class*, Zero and One in *Sudocode*, the two flood accounts in *We – The Nameless*, *Radicalize*, the history of writing, New Human School and the weaving room.
+- **Y → People** follows five pairs of correspondents. Some notes take a long time to get back to you. Plug in at a corner table to find more mail, a terminal, an editor, old projects and the company. The people at Panera, IHOP and preschool notice what you do elsewhere.
+- Ask Mei and Ramya to see their in-game phones. Check the table after they leave or visit **Keepsakes → While I was out**. Some experiments and projects advance through ordinary days. Try **In our own words** to give a character a line in your own save.
+- Take the road past IHOP to Grandma’s. Sit down with her when there’s a problem in the neighborhood. Someone besides Grandma may have a solution. Bring an old photograph, look for the dogs at Briarwood, or stay for a game at Mark and Susie’s house.
+- Open **Calendar** for seasonal visits and birthdays. Check the front step for a parcel, or the nightstand for an idea. If you like the idea, write it down.
+
+### Keeping this story
+
+The story uses original art, invented conversations, reconstructed places and fictionalized correspondence inspired by family stories and the author’s work. A few lines and characters draw on supplied examples. The illustrated mail and borrowed phones have no connection to anyone’s real account. The app’s existing contact and messaging features are separate.
+
+**Y → Keepsakes → Keep a copy of this world** opens three local shelves and an undo slot. They save the new story progress for this profile, separately from your real family backup, older laptop social apps and farm clock. Clearing app data can erase all the shelves.
+
+For an independent file, choose **Save or open a keepsake file**. Select letters, drawings, game pictures, words and sayings, then save **ancestral-keepsakes.json**. It is readable by anyone who has it, including the contents of sealed letters. Only share pieces you want another person to have. No message is sent automatically. Open the file from the same shelf on the receiving device. The preview shows what will be added. Existing pieces stay in place. Imported photographs remain prints because a family’s map can change. Keep the original file somewhere safe.
+
 ### Add a pet
 
 Open **Settings → Family → Add pet**. Tap **Solomon** for an orange tabby, or pick a dog, cat or rabbit and choose a breed or coat. You can change the name and choose a home before tapping **Add to family**. Walk up to your pet at home to greet them.
@@ -196,4 +225,4 @@ To invite another household adult with a permanent house key, set up your own An
 
 For the new interactive regression tests, run the following with a working Chromium executable and Playwright:
 
-    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social; do CHROMIUM=/path/to/chromium python tests/$t.py; done
+    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons; do CHROMIUM=/path/to/chromium python tests/$t.py; done
