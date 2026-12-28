@@ -31,6 +31,7 @@ window.FarmLife=(()=>{
   function register(table){for(const [name,method] of Object.entries(table))routes.set(name,method);}
   function open(id,...args){
     if(routes.has(id))return routes.get(id)(...args);
+    if(['years','capsule','write-letter'].includes(id))return open('elsewhen');if(id==='ideas')return open('editor');if(id==='save-world')return open('journal');
     if(window.FarmElsewhere?.isArea?.(id))return FarmGame.visitPlace(id);
     if(window.FarmBooks&&['library','math','sudo','we','radical','writing','school','workshop'].includes(id))return FarmBooks.open(id);
     if(window.FarmDesk&&['desktop','mail','drafts','company','terminal','files','editor','projects','forge','gates','contracts','recursive'].includes(id))return FarmDesk.open(id);
