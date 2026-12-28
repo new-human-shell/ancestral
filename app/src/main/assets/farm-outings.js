@@ -13,10 +13,12 @@ window.FarmOutings=(()=>{
   ];
   const kids=['Metro Critters','Metro Critters: Snow Day','Midnight Pumpkin Parade','Tiny Garden Brigade','Puddle Family','The Dingo Cousins','Bouncy Shapes Singalong','Rabbit Rocket'];
   const adult=['Deep-sea Diner','Snowy Little Town','The Lantern Academy','Quiet sailboats'];
-  let adultChannel=3,adultOn=false,extraKetchup=0;
+  let adultChannel=3,adultOn=null,extraKetchup=0;
+  const price=item=>item.includes('plate')||item.includes('pancake +')?12:item.includes('sandwich')||item.includes('tenders')?8:item.includes('ketchup')?0:item.includes('Coffee')?3:item.length%5+1;
   function kidsTitle(t){return kids[(t.day+Math.floor((t.minutes-960)/25)+kids.length*20)%kids.length];}
   function kidsChannel(t){return kids.indexOf(kidsTitle(t));}
   function adultShow(){return {title:adult[adultChannel],channel:adultChannel,on:adultOn};}
+  function clockChanged(before,after){if(before&&before.day!==after.day)adultOn=null;if(!before?.sleep&&after.sleep)adultOn=false;}
   function tv(){
     const html='<div class="farm-tv-menu"><p>Snuggle up. Pick something to watch.</p>'+adult.map((name,i)=>'<button type="button" class="btn '+(adultOn&&i===adultChannel?'green':'')+'" data-channel="'+i+'"><span class="farm-tv-thumb channel-'+i+'"></span>'+esc(name)+'</button>').join('')+'<button type="button" class="btn" id="farm-tv-off">Turn TV off</button></div>';
     showModal('Bedroom TV','farm-tv',html,closeModal);
@@ -24,7 +26,7 @@ window.FarmOutings=(()=>{
     modal.querySelector('#farm-tv-off').onclick=()=>{adultOn=false;closeModal();};
   }
   function bedtimeLine(n){
-    return 'Okay, Luna, '+n+' more '+(n===1?'episode':'episodes')+'. '+(n===1?'拉钩，上吊，一百年不许变！ (Pinky promise!)':'Then we go brush our teeth, okay?');
+    return 'Okay, Luna, '+n+' more '+(n===1?'episode':'episodes')+'. '+(n===1?'拉钩，上吊，一百年不许变！ Luna: 一百年不变！ (Pinky promise!)':'Then we go brush our teeth, okay?');
   }
   function wake(actor,onWake){
     showModal(esc(actor.person.name),'farm-wake','<p>Sleeping comfortably.</p><div class="actions"><button type="button" class="btn green" id="wake-character">Gently wake up</button>'+btn('Let sleep','close-modal')+'</div>',closeModal);
@@ -39,11 +41,12 @@ window.FarmOutings=(()=>{
   }
   function order(title,items,extra=''){
     function display(){
-      showModal(esc(title),'farm-market',extra+'<div class="farm-market-list">'+items.map((item,i)=>'<button class="btn" type="button" data-order="'+i+'">'+esc(item)+'</button>').join('')+'</div><p class="muted">In-game only · '+(state.farm?.pantry?.length||0)+' items in the family bag.</p>'+btn('Done','close-modal','','green'),closeModal);
+      showModal(esc(title),'farm-market',extra+'<div class="farm-market-list">'+items.map((item,i)=>'<button class="btn" type="button" data-order="'+i+'">'+esc(item)+' · '+price(item)+'g</button>').join('')+'</div><p class="muted">In-game only · '+(state.farm?.coins??1000)+'g · '+(state.farm?.pantry?.length||0)+' items in the family bag.</p><details><summary>Family bag</summary><p>'+esc((state.farm?.pantry||[]).slice(-12).join(', ')||'Empty')+'</p></details>'+btn('Done','close-modal','','green'),closeModal);
       for(const b of modal.querySelectorAll('[data-order]'))b.onclick=()=>{
         const item=items[Number(b.dataset.order)];
         if(item.includes('Beer')&&FarmGame.inspect().role==='luna')return toast('Chocolate milk for you!');
-        if(!persist(farm=>{farm.pantry=[...(farm.pantry||[]),item].slice(-100);}))return;
+        if((state.farm?.coins??1000)<price(item))return toast('Not enough game coins.');
+        if(!persist(farm=>{farm.coins=(farm.coins??1000)-price(item);farm.pantry=[...(farm.pantry||[]),item].slice(-100);}))return;
         toast('Got '+item+'.');display();
       };
     }
@@ -51,7 +54,7 @@ window.FarmOutings=(()=>{
   }
   function lunaBreakfast(){
     const spellings=['KATCHUP','CATCHUP','KETCHUP'];
-    showModal('Luna at IHOP','farm-breakfast','<div class="farm-breakfast-plate"><span>◉‿◉</span><b>🥓 🥓 · 2 sausages · eggs</b><small>Chocolate milk</small></div><p>“Eat eat '+spellings[extraKetchup%3]+'!”</p><p>'+['Luna wiggles in her booth seat.','Luna shakes a little pepper on the table. “Daddy, look!”','Luna hops on the booth seat and laughs.'][extraKetchup%3]+'</p><button type="button" class="btn green" id="extra-ketchup">More ketchup</button> '+btn('Done','close-modal'),closeModal);
+    showModal('Luna at IHOP','farm-breakfast','<div class="farm-breakfast-plate"><div class="ihop-plate"><i class="happy-pancake"><b></b></i><i class="bacon bacon-one"></i><i class="bacon bacon-two"></i><i class="sausage sausage-one"></i><i class="sausage sausage-two"></i><i class="egg"></i></div><b>2 sausages · 2 bacon strips · eggs</b><small>Chocolate milk</small></div><p>“Eat eat '+spellings[extraKetchup%3]+'!”</p><p>'+['Luna wiggles in her booth seat.','Luna shakes a little pepper on the table. “Daddy, look!”','Luna hops on the booth seat and laughs.'][extraKetchup%3]+'</p><button type="button" class="btn green" id="extra-ketchup">More ketchup</button> '+btn('Done','close-modal'),closeModal);
     modal.querySelector('#extra-ketchup').onclick=()=>{extraKetchup++;lunaBreakfast();};
   }
   function triviaNight(t){
@@ -92,5 +95,5 @@ window.FarmOutings=(()=>{
     if(zone==='ihop'&&['order','booth'].includes(id)){order('IHOP breakfast · open 24 hours',breakfast,'<p>Happy-face pancakes all day and all night.</p>');return true;}
     return false;
   }
-  return {look,tv,kidsTitle,kidsChannel,adultShow,bedtimeLine,wake,lunaBreakfast};
+  return {look,tv,kidsTitle,kidsChannel,adultShow,clockChanged,bedtimeLine,wake,lunaBreakfast};
 })();

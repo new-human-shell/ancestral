@@ -301,6 +301,7 @@ const Inbox = (() => {
   }
 
   function bubble(body, outgoing, timestamp, label) {
+    if(label==='Ancestral'&&/^\[Ancestral house key v1\] (jason|mei|ramya) [a-f0-9]{64}$/.test(body))body=outgoing?'House key invitation sent. Share the private code by SMS.':'House key invitation received. Check your SMS for the private code, then open the farm’s Visit menu.';
     return '<div class="bubble' + (outgoing ? ' out' : '') + '">' + esc(body) + '<small>'
       + esc(new Date(timestamp).toLocaleString()) + ' · ' + esc(label) + '</small></div>';
   }
@@ -551,5 +552,5 @@ const Inbox = (() => {
     else {refresh();otherTexts();}
   };
   document.addEventListener('toggle',e=>{if(e.target.id==='sms-other')otherTexts();},true);
-  return {page,refresh,action,openSms,updateDraft,receiveSmsIntent,farmMessages,markFarmRead};
+  return {page,refresh,action,openSms,updateDraft,receiveSmsIntent,farmMessages,markFarmRead,houseRequest:request};
 })();

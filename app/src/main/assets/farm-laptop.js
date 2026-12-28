@@ -35,8 +35,13 @@ window.FarmLaptop=(()=>{
     ['Account Robot','Another new login','Your account was accessed from a device called Laptop. Our investigation has narrowed the suspect down to someone with a laptop.'],
     ['Bookstore Bot','Someone followed your author page','Your fan club now contains at least one person who may or may not be you.']
   ];
-  let read=new Set(),deleted=new Set(),session={tab:'site',book:0,message:null,query:''};
+  let read=new Set(),deleted=new Set(),mailboxKey='',session={tab:'site',book:0,message:null,query:''};
   const workRoles=new Set(['jason','ramya']);
+  function loadMailbox(profile){
+    mailboxKey='ancestral.pixel.mail.'+FarmDay.role(profile);
+    try{const value=JSON.parse(localStorage.getItem(mailboxKey)||'{}');read=new Set(value.read||[]);deleted=new Set(value.deleted||[]);}catch{read=new Set();deleted=new Set();}
+  }
+  function storeMailbox(){try{localStorage.setItem(mailboxKey,JSON.stringify({read:[...read],deleted:[...deleted]}));}catch{}}
   function allowed(profile){return workRoles.has(FarmDay.role(profile));}
   function site(){
     return '<div class="pixel-site"><div class="pixel-site-brand"><i></i> THE DYNAMIC LINKER</div><small>thedynamiclinker.com</small><h3>Build small. Think big.</h3><p>Books, software, and things made from scratch.</p><div class="pixel-books">'+books.map((b,i)=>'<button type="button" data-book="'+i+'"><span class="pixel-cover '+b.cover+'">'+esc(b.title)+'</span><strong>'+esc(b.title)+'</strong><small>Bookshop ›</small></button>').join('')+'</div></div>';
@@ -55,7 +60,7 @@ window.FarmLaptop=(()=>{
   }
   function open(place,profile){
     if(!allowed(profile))return FarmDay.notebook(place);
-    session={tab:'site',book:0,message:null,query:''};
+    loadMailbox(profile);session={tab:'site',book:0,message:null,query:''};
     function render(){
       const tabs=[['site','Website'],['mail','Gmail'],['notes','Notes']];
       const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span>'+esc(place)+' · plugged in</div><div class="pixel-tabs">'+tabs.map(([key,label])=>'<button type="button" class="'+(session.tab===key||key==='site'&&session.tab==='shop'?'active':'')+'" data-laptop-tab="'+key+'">'+label+'</button>').join('')+'</div>'+(session.tab==='site'?site():session.tab==='shop'?shop():session.tab==='mail'?inbox():'<div class="pixel-notes">'+area('notebook','Work notes',state.farm?.notebook||'','What are you working on?')+foot('Save notes')+'</div>')+'</div>';
@@ -65,9 +70,9 @@ window.FarmLaptop=(()=>{
       });
       for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{session.tab=b.dataset.laptopTab;session.message=null;render();};
       for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{session.book=Number(b.dataset.book);session.tab='shop';render();};
-      for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{session.message=Number(b.dataset.mail);read.add(session.message);render();};
+      for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};
       for(const b of modal.querySelectorAll('[data-mail-back]'))b.onclick=()=>{session.message=null;render();};
-      for(const b of modal.querySelectorAll('[data-trash]'))b.onclick=()=>{deleted.add(Number(b.dataset.trash));session.message=null;render();};
+      for(const b of modal.querySelectorAll('[data-trash]'))b.onclick=()=>{deleted.add(Number(b.dataset.trash));storeMailbox();session.message=null;render();};
       const search=modal.querySelector('#pixel-mail-search');
       if(search)search.oninput=()=>{session.query=search.value;const pos=search.selectionStart;render();const next=modal.querySelector('#pixel-mail-search');next.focus();next.setSelectionRange(pos,pos);};
     }

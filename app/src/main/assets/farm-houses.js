@@ -371,7 +371,7 @@ window.FarmHouses=(()=>{
       motion.push((p,clock)=>{
         const {rect:r,ellipse:e,poly:f}=p,beat=Math.floor(clock*3),show=window.FarmOutings;
         const adult=show?.adultShow();
-        const on=cartoon?(time.cartoons||cartoon.manual):id==='rabbit'&&(adult?.on||watching);
+        const on=cartoon?(time.cartoons||cartoon.manual):id==='rabbit'&&(adult?.on??watching);
         if(!on)return;
         const c=cartoon?(cartoon.manual?cartoon.channel:show?.kidsChannel(time)||0):adult?.channel??3;
         const cx=x+Math.round(Math.sin(clock*.9)*5),cy=top+15+(beat%2);

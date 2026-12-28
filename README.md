@@ -186,3 +186,12 @@ Open [Ancestral on the COO page](https://ld0.org/yhwh/ios/) in Safari. Choose Sh
 ### Town and the family evening
 
 Walk east from the farm or choose Town from the clock. Main Street has Panera Bread, the preschool, H-E-B (BBQ through the left-hand entrance, pharmacy to the right) and the always-open IHOP. Work tables at all three restaurants open an offline pixel laptop for Jason or Ramya: the Dynamic Linker, three fictional bookstore pages, a mail inbox of invented composites, and persistent work notes. Grocery purchases are local game items only. Wednesday 6–9 PM is trivia; the in-game pharmacy pickup is the 22nd. Some weekend mornings, Luna and family go to IHOP for pancakes. Some afternoons the upstairs cinema runs original little cartoons, and A opens a channel chooser when in the king bed. Press B to leave the chair or bed.
+
+
+The farm clock also supports date previews, so you can try a Wednesday evening, the 22nd, or a weekend breakfast without waiting. Preview time never grants after-hours guest access. During the cartoon countdown, Mei approaches Luna, gives three/two/one more episode reminders, and says the Chinese pinky promise. Luna’s police SUV and trampoline, the IHOP booth antics, and Mei’s eye mask and adult bedtime/wake interactions are local animated scenes. Television programs are original silent pixel animations, not footage or soundtracks from real shows.
+
+To invite another household adult with a permanent house key, set up your own Ancestral inbox, add the adult’s phone-number profile, and select the house-key option in the invitation. A digest goes through the existing addressed inbox, and the random private code goes via the SMS composer. On the other phone, set up its inbox, choose Visit → House key, and enter the sender’s number and SMS code. Other visitors can enter the fictional household between 8 AM and 8:30 PM local time. The keys grant entry to the local fictional simulation; they do not expose another device’s family backup, messages, or live save data. Device-to-device SMS delivery still needs a real-phone check.
+
+For the new interactive regression tests, run the following with a working Chromium executable and Playwright:
+
+    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules; do CHROMIUM=/path/to/chromium python tests/$t.py; done
