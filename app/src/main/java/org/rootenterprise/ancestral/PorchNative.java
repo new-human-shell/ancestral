@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
 import android.webkit.JavascriptInterface;
@@ -13,6 +14,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.CookieHandler;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.*;
@@ -109,6 +112,36 @@ final class PorchNative {
             if(expiry!=null)expiry.cancel(false);
             if(c!=null)c.disconnect();
         }
+    }
+
+    // Keep the complete, opaque Checkout fragment. Validate the original
+    // authority and path before passing the URL to a different URI parser.
+    static boolean checkoutURL(String raw) {
+        if(raw==null || raw.length()>8192 || !raw.matches("[!-~]+"))return false;
+        try {
+            URI u=new URI(raw);
+            return "https".equals(u.getScheme()) &&
+                "checkout.stripe.com".equals(u.getRawAuthority()) &&
+                "checkout.stripe.com".equals(u.getHost()) &&
+                u.getRawUserInfo()==null && u.getPort()==-1 &&
+                u.getRawPath().matches("/c/pay/[A-Za-z0-9_-]+");
+        } catch(URISyntaxException invalid) { return false; }
+    }
+
+    @JavascriptInterface public void checkout(String raw) {
+        host.runOnUiThread(()->{
+            if(!active() || !view.hasWindowFocus())return;
+            if(!checkoutURL(raw)){
+                Toast.makeText(host,"Invalid checkout link.",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(raw))
+                    .addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch(RuntimeException unavailable) {
+                Toast.makeText(host,"Could not open the browser for checkout.",Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     @JavascriptInterface public void draft(String phone,String text) {

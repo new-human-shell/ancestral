@@ -88,6 +88,8 @@ window.FarmOverworld=(()=>{
       home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
       home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
+      make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
+      make('food-riverwalk','Riverwalk','port','Riverwalk · Battleship North Carolina','Wilmington Downtown Cape Fear river walk cruise BB-55 ship museum binoculars'),
       make('food-row','Food','diner','Food · Three signs, one name','wilmington sweet tea burgers restaurants'),
       make('food-star','Food ★','diner','Food · Yellow star','sweet tea six dollar burger star restaurant wilmington'),
       make('food-fries','Food · Fries','diner','Food · Golden fries','sweet tea fries red yellow restaurant wilmington'),

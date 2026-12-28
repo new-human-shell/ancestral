@@ -119,7 +119,8 @@ window.FarmTowns=(()=>{
   paths('parents','parents-up parents-yard parents-loft');
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
   paths('neighbor-street','food-row');
-  paths('food-row','food-star food-fries food-crown food-mall');
+  paths('food-row','food-star food-fries food-crown food-mall food-downtown');
+  paths('food-downtown','food-riverwalk');
   for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
   for(const [key,s] of Object.entries(FarmMall.stores))paths(s.wing,'food-'+key);
   paths('neighbor-gage','neighbor-campbell');

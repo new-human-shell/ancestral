@@ -318,6 +318,12 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 guard sender === web else { return }
                 call("window.porchResult?.(id,code,body)",["id":id,"code":code,"body":body])
             }
+        case "porchCheckout" where args.count == 1 && message.webView === web:
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+            guard let url = Self.checkoutURL(args[0]) else { toast("Invalid checkout link."); return }
+            UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+                if !opened { self?.toast("Could not open the browser for checkout.") }
+            }
         case "porchDraft" where args.count == 2 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
             guard args[0].utf8.count <= 16,
@@ -599,6 +605,17 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         }
     }
 
+    // Do not rewrite the Checkout fragment. Reject ports, user info and
+    // encoded path segments even when the platform could normalize them.
+    static func checkoutURL(_ raw: String) -> URL? {
+        guard raw.utf8.count <= 8192, raw.hasPrefix("https://checkout.stripe.com/c/pay/"),
+              raw.utf8.allSatisfy({ (33...126).contains($0) && $0 != 92 }),
+              let parts = URLComponents(string:raw), parts.scheme == "https", parts.host == "checkout.stripe.com",
+              parts.user == nil, parts.password == nil, parts.port == nil,
+              parts.percentEncodedPath.range(of:#"\A/c/pay/[A-Za-z0-9_-]+\z"#,options:.regularExpression) != nil,
+              let url = parts.url, url.absoluteString == raw else { return nil }
+        return url
+    }
     private func toast(_ text:String) { call("toast(message)",["message":text]) }
     private func payload(_ raw:String, limit:Int? = 36000) throws -> [String:Any] {
         if let limit = limit, raw.utf8.count > limit { throw HomesteadError("Could not read this request.") }

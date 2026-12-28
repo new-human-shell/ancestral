@@ -24,6 +24,7 @@
   })});
   Object.defineProperty(window,'PorchNative',{value:Object.freeze({
     request:(id,raw)=>send('porchRequest',id,raw),
+    checkout:url=>send('porchCheckout',url),
     draft:(phone,text)=>send('porchDraft',phone,text),
     share:message=>send('porchShare',message),
     copy:text=>send('porchCopy',text)

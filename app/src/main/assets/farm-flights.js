@@ -21,12 +21,13 @@ window.FarmFlights=(()=>{
     beijing:'Tiananmen Square · the hutongs',santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
   };
   function family(){
-    if(!FarmLife.household||FarmLife.visiting||
-       day()<'2026-12-20'||day()>familyDay)return null;
-    const n=day()===familyDay?FarmLife.get('familyFlightLeg',0):0;
-    if(day()===familyDay&&!FarmTowns.holiday(FarmDay.time())&&n!==1)return null;
-    return n===0?{from:'wilmington',to:'charlotte',date:familyDay,family:true}:
-      n===1?{from:'charlotte',to:'austin',date:familyDay,family:true}:null;
+    const date=day(),leg=FarmLife.get('familyFlightLeg',0);
+    if(!FarmLife.household||FarmLife.visiting||date<'2026-12-20')return null;
+    // A boarding pass for a connection survives landing on a later date.
+    // Returning to a December day still shows the original January itinerary.
+    if(leg===1&&date>=familyDay)return {from:'charlotte',to:'austin',date,family:true};
+    if(date>familyDay||date===familyDay&&(leg!==0||!FarmTowns.holiday(FarmDay.time())))return null;
+    return {from:'wilmington',to:'charlotte',date:familyDay,family:true};
   }
   function current(){
     const ticket=FarmLife.get('boardingPass',null);
@@ -41,14 +42,16 @@ window.FarmFlights=(()=>{
   }
   const returned=(source)=>[source==='phone'?'Back to Flights':'Back to departures',()=>open(source),'departures'];
   function open(source='phone'){
+    if(resume())return;
     const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
     const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
     const last=saved[0],note=source==='phone'?'Board in person at '+at.code+' · Gate 1':'Gate 1 · beside the big window';
     show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
       pass&&[route(pass),()=>view(pass,source),'my-pass',city(pass.to).name],
-      home&&['Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
+      home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
       [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'One way · $0'],
-      !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)]
+      !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)],
+      source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>open(source)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
   }
   function stubs(rows,source,i=0){
@@ -78,7 +81,7 @@ window.FarmFlights=(()=>{
   const picture=t=>FarmPage.canvas(166,54,route(t)+' · '+t.date+' · Gate 1');
   function view(t,source,buy=false){
     const to=city(t.to);
-    const info=t.family?'Jason, Ramya, Mei & Luna · Jan 2, 2027':
+    const info=t.family?'Jason, Ramya, Mei & Luna · '+(t.to==='austin'?'Austin connection':'Jan 2, 2027'):
       ground(t)?'Mountain coach · same gate':hints[t.to];
     let action;
     if(buy){
@@ -87,13 +90,13 @@ window.FarmFlights=(()=>{
         if(FarmLife.merge({boardingPass:t}))view(t,source);
       },'buy-ticket'];
     }else if(!ready(t)){
-      action=['Keep in my phone',closeModal,'not-yet','Board Jan 2 in '+city(t.from).name+' · '+city(t.from).code];
+      action=['Keep in my phone',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
     }else if(source==='board'){
       action=['Board for '+to.name,()=>depart(t),'board-flight'];
     }else{
       action=['Keep in my phone',closeModal,'pocket-ticket','Walk to '+city(t.from).code+' · Gate 1'];
     }
-    const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info),[
+    const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
       action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
       !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))open(source);},'cancel-pass']
     ],'flights');
@@ -112,41 +115,154 @@ window.FarmFlights=(()=>{
     if(used){box(124,20,37,12,red,oak,sun);text(142,24,'USED',ivory);}
     text(141,39,t.date,ink);
   }
-  function depart(t){
-    // A closed window stops the animation and leaves the ticket in place.
-    function valid(){
-      const held=t.family?family():current();
-      return held?.from===t.from&&held.to===t.to&&ready(t)&&FarmGame.inspect().area==='airport';
+  // All clocks here measure elapsed wall time, never the user's story date.
+  // Keep one independent record for a boarded leg so a day rollover, a new
+  // save location or a closed window cannot invalidate an occupied seat.
+  function active(){
+    const t=FarmLife.get('activeFlight',null);
+    return t&&city(t.from)&&city(t.to)&&/^[0-9a-f]{32}$/.test(t.flightId)&&
+      Number.isFinite(t.startedAt)&&Number.isFinite(t.endsAt)&&Number.isFinite(t.hours)&&t.hours>0?t:null;
+  }
+  function itinerary(t){
+    if(ground(t))return '';
+    const plan=FarmFlightTimes.plan(t);
+    if(t.family&&t.to==='charlotte'){
+      const next=FarmFlightTimes.plan({from:'charlotte',to:'austin'});
+      return FarmPage.fine(plan.hours+' min to Charlotte · Change at Gate 1 · '+next.hours+' min to Austin'+
+        ' · '+(plan.hours+next.hours)+' real minutes total · Free to wait');
     }
-    if(!valid())return open();
-    const byRoad=ground(t);
-    function land(){
-      if(!root.isConnected||!modal.open||!valid())return;
-      const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
-      if(!FarmLife.merge(t.family?{usedPasses,familyFlightLeg:t.to==='charlotte'?1:2}:{usedPasses,boardingPass:null}))return;
-      closeModal();
-      if(t.family&&t.to==='austin')FarmGame.goHome();
-      else if(t.to==='boone')FarmTowns.coach();
-      else FarmTowns.arrive(t.to);
-      FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
-    }
-    const root=FarmPage.show(route(t),FarmPage.canvas(164,74,'On the way to '+city(t.to).name)+
-      FarmPage.fine(t.family&&t.to==='charlotte'?'Change in Charlotte for Austin':t.to==='boone'?'Charlotte · Coach to Boone':city(t.to).place),[
-        [byRoad?'Get off the coach':'Land now',land,'land']
-      ],'flights');
-    const canvas=root.querySelector('canvas'),a=FarmPlacesArt.kit(canvas),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const night=FarmDay.time().minutes<360||FarmDay.time().minutes>=1170;
-    FarmElsewhere.ui.motion(canvas,s=>{
-      const p=Math.min(1,s/(reduced ? .55 : 2.6));
-      const connection=!byRoad&&t.to==='boone';
-      const coach=connection&&p>=.66;
-      const phase=connection?(coach?(p-.66)/.34:p/.66):p;
-      journey(a,byRoad||coach,night,reduced ? .5 : phase);
-      if(p>=1){land();return false;}
+    return FarmPage.fine(plan.hours+' flight hour'+(plan.hours===1?'':'s')+' · '+plan.hours+' real minute'+(plan.hours===1?'':'s')+
+      (plan.via?' · Via '+plan.via:' · Direct')+' · Free to wait');
+  }
+  function valid(t){
+    const held=t.family?family():current();
+    return held?.from===t.from&&held.to===t.to&&ready(t)&&FarmGame.inspect().area==='airport';
+  }
+  const matches=t=>active()?.flightId===t.flightId;
+  function land(t){
+    if(t.flightId?!matches(t):!valid(t))return false;
+    const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
+    const finished=t.family?{familyFlightLeg:t.to==='charlotte'?1:2}:{boardingPass:null};
+    if(!FarmLife.merge({...finished,activeFlight:null,usedPasses}))return false;
+    closeModal();
+    if(t.family&&t.to==='austin')FarmGame.goHome();
+    else if(t.to==='boone')FarmTowns.coach();
+    else FarmTowns.arrive(t.to);
+    FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
+    return true;
+  }
+  function coach(t){
+    const root=FarmPage.show(route(t),FarmPage.canvas(164,74,'Coach to Boone')+FarmPage.fine('Charlotte · Coach to Boone'),[
+      ['Get off the coach',()=>land(t),'land']
+    ],'flights');
+    const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const night=FarmDay.time().night;
+    FarmElsewhere.ui.motion(pad,s=>{
+      const p=Math.min(1,s/(quiet ? .55 : 2.6));
+      journey(a,true,night,quiet ? .5 : p);
+      if(p>=1){land(t);return false;}
     },24);
+  }
+  function depart(t){
+    if(resume())return;
+    if(!valid(t))return open();
+    if(ground(t))return coach(t);
+    const plan=FarmFlightTimes.plan(t),startedAt=Date.now();
+    const flightId=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+    const leg={...t,flightId,startedAt,endsAt:startedAt+plan.ms,hours:plan.hours,via:plan.via||''};
+    if(FarmLife.merge({activeFlight:leg}))cabin(leg);
+  }
+  function resume(){
+    const flight=active();
+    if(!flight||!FarmGame.isOpen())return false;
+    cabin(flight);return true;
+  }
+  // Android can recreate a WebView after checkout or after a long absence.
+  // Let the checkout or another in-progress dialog handle its own return.
+  function foreground(){
+    if(document.hidden||document.readyState!=='complete')return;
+    setTimeout(()=>{
+      if(!document.hidden&&window.FarmGame?.isOpen()&&!modal.open)resume();
+    },0);
+  }
+  window.addEventListener('pageshow',foreground);
+  window.addEventListener('focus',foreground);
+  document.addEventListener('visibilitychange',foreground);
+  function skip(t,pill){
+    if(!matches(t))return;
+    // Persist arrival first so closing during the animation does not cost a
+    // second token. The effect belongs only to the paid-for leg.
+    const done={...t,endsAt:Date.now()};
+    if(!FarmLife.merge({activeFlight:done}))return;
+    if(!pill||matchMedia('(prefers-reduced-motion: reduce)').matches)return land(done);
+    const root=FarmPage.show('Cabin Nap',FarmPage.canvas(164,74,'The cabin fades to black')+
+      FarmPage.fine('Next stop · '+city(t.to).name),[],'cabin');
+    const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad);
+    root.classList.add('air-nap');
+    FarmElsewhere.ui.motion(pad,s=>{
+      journey(a,false,true,.8+.12*Math.min(1,s));
+      a.r(0,0,a.w,a.h,'rgba(0,0,0,'+Math.min(1,s*1.6)+')');
+      if(s>=1.05){
+        if(matches(done)&&land(done)&&document.body.animate)
+          document.body.animate([{filter:'brightness(0)'},{filter:'brightness(1)'}],{duration:420});
+        return false;
+      }
+    },24);
+  }
+  function cabin(t){
+    if(!matches(t))return;
+    if(Date.now()>=t.endsAt){
+      if(!land(t))FarmPage.show('Arrived',FarmPage.text('Make room in your save to finish this flight.'),[
+        ['Finish landing',()=>land(t),'land']
+      ],'flights');
+      return;
+    }
+    const premium=window.FarmAirPass?.premium?.()===true,dest=city(t.to);
+    const pending=window.FarmAirPass?.pending?.();
+    function upgrades(){
+      if(!matches(t))return;
+      if(Date.now()>=t.endsAt)return land(t);
+      window.FarmAirPass.open(t,()=>{if(matches(t))resume();},pill=>skip(t,pill));
+    }
+    const path=t.via?'Via '+t.via:t.to==='boone'?'Coach from Charlotte':t.family&&t.to==='charlotte'?'Change for Austin':'Direct';
+    const root=FarmPage.show(route(t),
+      '<section class="air-window">'+FarmPage.canvas(164,74,'Flying to '+dest.name)+
+      '<div class="air-stats"><div><strong>'+esc(dest.name)+'</strong><small>'+esc(path)+'</small></div><div><strong role="timer"></strong><small>until arrival</small></div></div>'+
+      '<progress aria-label="Flight progress" max="1" value="0"></progress></section>'+
+      '<div class="air-options">'+FarmPage.fine('Landing is free. The timer runs even with the app closed. Reopen Flights to return.')+'</div>',[
+        premium?['Skip flight',()=>{if(window.FarmAirPass?.premium?.())skip(t,false);else resume();},'skip-flight','Flight pass active']:
+          window.FarmAirPass?.open&&[pending?'Finish checkout':'Flight upgrades',upgrades,'upgrades',
+            pending?'Check the status of your purchase':'Optional · 50¢ Cabin Nap or $5 lifetime pass · real USD'],
+        ['Close for now',closeModal,'keep-flying']
+      ],'cabin');
+    const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const counter=root.querySelector('[role=timer]'),bar=root.querySelector('progress');
+    let prior=-1;
+    function tick(elapsed){
+      if(!matches(t))return false;
+      const left=Math.max(0,t.endsAt-Date.now()),seconds=Math.ceil(left/1000);
+      const progress=Math.max(0,Math.min(1,1-left/(t.hours*60000)));
+      if(seconds!==prior){
+        prior=seconds;
+        counter.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+        bar.value=progress;
+      }
+      if(!left){
+        if(!land(t)&&root.isConnected){
+          counter.textContent='Arrived';
+          root.querySelector('.life-actions').replaceChildren();
+          FarmPage.actions([['Finish landing',()=>land(t),'land']],root.querySelector('.life-actions'));
+        }
+        return false;
+      }
+      journey(a,false,FarmDay.time().night,progress,quiet?0:elapsed);
+    }
+    if(tick(0)===false)return;
+    FarmElsewhere.ui.motion(pad,tick,quiet?2:12);
   }
   function use(t){
     if(!t.flights)return false;
+    if(resume())return true;
     if(t.id==='board'){
       const ticket=current()||family();
       if(ticket&&ready(ticket))return view(ticket,'board');
@@ -167,11 +283,11 @@ window.FarmFlights=(()=>{
     line(x+13,y+14,x+27,y+5,sky);
     e(x+29,y+10,5,2,ink);r(x+25,y+9,8,2,teal);r(x+32,y+9,2,2,jade);
   }
-  function journey(a,road,night,p){
+  function journey(a,road,night,p,elapsed=0){
     const {e,r,line,box}=a;
     a.horizon(65,night);
     for(let i=0;i<8;i++){
-      const x=185-(Math.floor(p*(i%2?150:310))+i*79)%210,y=9+i*7;
+      const x=185-(Math.floor(p*(i%2?150:310)+elapsed*(i%2?5:10))+i*79)%210,y=9+i*7;
       const c=night?'#636999':i%2?'#fae8d9':'#e4f4f0';
       e(x,y,19,3,c);e(x+5,y-3,9,4,c);e(x-4,y-2,6,4,c);
     }
@@ -183,7 +299,7 @@ window.FarmFlights=(()=>{
       box(x,40,42,22,red,ink,sun);r(x+1,43,40,10,sky);r(x+1,54,40,2,sun);
       for(let i=0;i<6;i++)r(x+6+i*6,43,1,10,ink);
       for(const u of [x+8,x+34]){e(u,62,4,4,ink);e(u,62,2,2,ivory);}
-    }else aircraft(a,Math.round(4+100*p),Math.round(45-16*Math.sin(Math.PI*p)));
+    }else aircraft(a,Math.round(4+100*p),Math.round(45-16*Math.sin(Math.PI*p)+2*Math.sin(elapsed*1.3)));
     line(0,73,Math.round(164*p),73,sun);
   }
   function map(t){
@@ -282,5 +398,5 @@ window.FarmFlights=(()=>{
         for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
       }};
   }
-  return {map,open,use,has};
+  return {map,open,use,has,resume};
 })();

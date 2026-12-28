@@ -14,6 +14,13 @@ window.FarmSpaceTime=(()=>{
     ['Asia','India','hyderabad','भारत']
   ];
   const localNames={beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
+  function arrive(id){
+    if(id!=='london')return FarmTowns.walk(id);
+    // Resolve after any date change, using the same schedule as the cast.
+    const stop=FarmFamilyHistory.residence('ramya',FarmDay.time());
+    if(stop==='london-street'||stop==='london-river')return FarmGame.visitPlace(stop);
+    FarmLondon.travel('westminster');
+  }
   function directory(){
     const entries=new Map();
     function add(parent,id,name,visit,terms='',type='stop'){
@@ -30,7 +37,7 @@ window.FarmSpaceTime=(()=>{
       for(const id of ids.split(' ')){
         const c=FarmTowns.all.find(city=>city.id===id);
         if(!c)continue;
-        const city=add(country,id,c.name,()=>id==='london'?FarmLondon.travel('westminster'):FarmTowns.walk(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
+        const city=add(country,id,c.name,()=>arrive(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
         add(city,'air-'+id,c.code+' · '+(id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
         add(city,'walk-'+id,'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
         add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
@@ -44,7 +51,7 @@ window.FarmSpaceTime=(()=>{
     }
     const w=FarmOverworld.world();
     for(const p of w.byId.values()){
-      if(p.personal||p.id==='london-city'||p.id==='london-street')continue;
+      if(p.personal||p.id==='london-city')continue;
       const cityId=FarmTowns.cityFor(p.id)||(p.id.startsWith('exchange-')?'newyork':'');
       if(!cityId&&p.visit&&!FarmElsewhere.isArea(p.id))continue;
       let parent=entries.get(cityId);
@@ -53,13 +60,15 @@ window.FarmSpaceTime=(()=>{
         const key='district-'+p.district.id;
         parent=entries.get(key)||add(extras,key,p.district.label,null,p.district.terms,'region');
       }
-      const name=p.title.startsWith(parent.name+' · ')?p.title.slice(parent.name.length+3):p.title;
+      const name=p.id==='london-street'?'Westminster · Under the clock':
+        p.title.startsWith(parent.name+' · ')?p.title.slice(parent.name.length+3):p.title;
+      const trip=p.id==='london-street'||p.id==='london-river'?' Ramya 2023':'';
       add(parent,'place-'+p.id,name,()=>{
         const live=FarmOverworld.world().byId.get(p.id);
         if(!live)return toast('That door is closed at this time.');
         if(live.visit)return live.visit();
         FarmPage.open(live.id);
-      },p.label+' '+p.terms+' '+p.title);
+      },p.label+' '+p.terms+' '+p.title+trip);
     }
     for(const row of entries.values())row.children.sort((a,b)=>Number(!a.children.length)-Number(!b.children.length)||a.name.localeCompare(b.name));
     return {earth,entries};

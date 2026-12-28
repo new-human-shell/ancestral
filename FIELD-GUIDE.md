@@ -22,7 +22,7 @@ For browser notifications choose **Play together → My key → Ring my phone** 
 
 ## The road out of town
 
-North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between all fifteen towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
+North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between the towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
 Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. Preschool closes December 20 through January 2. The road to Waxhaw starts in Charlotte.
 
@@ -492,3 +492,21 @@ The game includes offline pixel fonts for Telugu and Chinese. After adding Chine
 Follow the **Mall** sign at the right end of Wilmington’s Food Row. Walk past the fountain and through the glass doors. Four wings connect the entrance to the food court. Look for a clockwork band in Clock Atrium, a photo booth in Neon Gallery and koi in Garden Plaza.
 
 Try on a pair of pants or a hat, decorate a giant cookie cake, hunt for a record, try the arcade or stop for a pretzel. The twelve fictional shops use game coins. At the food court, order from one of five counters and tap a table to sit down. Press A to look at your tray and B to stand. To skip the walk, search for **Food court** in Space Time.
+
+## Downtown Wilmington
+
+Turn left at the end of **Food Row**, walk along Market Street and stop at Thalian Hall or the Cotton Exchange. Continue to the Cape Fear Riverwalk. The ship on the far bank is **Battleship North Carolina**. Inspect it to see the bow, signal flags and stern. Try the binoculars or take the river cruise. To go straight there, search **Riverwalk** in Space Time.
+
+## In the air
+
+Each estimated hour of travel takes one minute of real time. Connections count. Wilmington to Charlotte takes about a minute, Seattle to London takes ten. You can close the app and return through **Flights**. Every flight lands for free.
+
+When the shop is open, **Flight upgrades** offers a 50¢ Cabin Nap for one flight or a $5 Forever Flyer pass for unlimited skips. Both are one-time purchases in US dollars. A nap stays in the wallet until you choose to use it on a flight. If you leave during checkout, choose **Finish checkout** or **Flights → Flight wallet** to check your receipt.
+
+Save your private recovery code from **Flight wallet** before switching devices or clearing site data. Game saves do not include this code. Anyone with it can use your upgrades.
+
+### Shop setup for the site owner
+
+The shop stays closed until the Cloudflare Worker named `the-root-enterprise-site` has a secret called `ANCESTRAL_STRIPE_KEY`. Create a restricted Stripe sandbox key for Checkout Sessions with read and write access. Add it in **Settings → Variables and Secrets** as a secret. Keep it out of the app and source control.
+
+Verify checkout, cancellation, return after closing the game, restoration and one-use redemption in test mode. The server checks the paid session against the order and price before granting an upgrade. To accept real payments, change the secret to the corresponding live restricted key. Test wallets and live wallets are separate.

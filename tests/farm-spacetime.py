@@ -52,6 +52,19 @@ def run(browser):
         p.locator('#st [type=time]').fill('15:21')
         press('go')
         assert ev("FarmLondon.here()==='moorgate'&&FarmDay.time().year===1936&&FarmDay.time().minutes===921&&!modal.open")
+    for date,time,area in [('2023-09-21','10:00','london-street'),('2023-10-31','18:00','london-river'),('2023-11-26','14:00','london-city')]:
+        show()
+        find('London')
+        assert p.locator('[data-destination=place-london-street]').count()
+        choose('london')
+        p.locator('#st [type=date]').fill(date)
+        p.locator('#st [type=time]').fill(time)
+        press('go')
+        assert ev('FarmGame.inspect().area')==area,area
+        if area=='london-city':
+            assert ev("FarmLondon.here()==='westminster'")
+        else:
+            assert ev("FarmGame.inspect().actors.some(a=>a.id==='history:ramya')")
     show()
     find('airport')
     assert p.locator('[data-destination^="air-"]').count()==ev('FarmTowns.all.length')
