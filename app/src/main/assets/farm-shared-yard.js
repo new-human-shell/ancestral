@@ -4,7 +4,8 @@
 'use strict';
 window.FarmSharedYard=(()=>{
   const slot=id=>'ancestral.porch.yard.v1.'+id;
-  const world=()=>window.FarmTogether?.worldId?.()||'';
+  const world=()=>window.FarmTogether?.familyCacheId?.()||window.FarmTogether?.worldId?.()||'';
+  const matches=session=>(session?.family?session.cacheId:session?.id)===world();
   const bench='bench:94:130',crops=['turnip','sunflower','bean'];
   const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('');
   const elapsed=at=>Math.max(0,Date.now()-at);
@@ -84,7 +85,7 @@ window.FarmSharedYard=(()=>{
     return true;
   }
   function request(session){
-    if(session?.id!==world())return;
+    if(!matches(session))return;
     const state=current();
     if(!state)return;
     const data={rev:state.rev};
@@ -125,7 +126,7 @@ window.FarmSharedYard=(()=>{
     FarmGame.note(notice);return true;
   }
   function receive(session,reply){
-    if(!reply||session?.id!==world()||!Number.isSafeInteger(reply.rev))return;
+    if(!reply||!matches(session)||!Number.isSafeInteger(reply.rev))return;
     const state=current();
     if(!state||reply.rev<state.rev)return;
     if(!reply.plots&&reply.rev===state.rev&&!reply.ack)return;

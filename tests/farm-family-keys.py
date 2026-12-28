@@ -172,6 +172,14 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         follow(a,'ramya')
         a.locator('#farm-trail').tap()
         assert not a.evaluate('FarmFollow.target')
+        # A locked room would normally put Ramya on the pavement. Never
+        # acknowledge that as a successful teleport or repeatedly retry.
+        assert r.evaluate("""()=>{
+            const here=FarmGame.presence();
+            const locked=FarmGame.joinTrail({...here,place:'iv-hive',day:20161215,preview:true,minutes:730});
+            const after=FarmGame.presence();
+            return !locked&&here.place===after.place&&here.day===after.day;
+        }""")
         print('PASS live follow, trailing, room and clock changes, cycles, manual cancel and offline warning')
         redeem(tablet,invite('mei','+12025550110'),'mei',True)
         until(m,'!FarmTogether.familyActive()',timeout=15000)
@@ -217,6 +225,13 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         r.evaluate('FarmTogether.flush();FarmCards.book()')
         until(r,"!document.querySelector('[data-choice=player-mei]')")
         assert r.locator('[data-choice=player-jason]').is_visible()
+        menu(a);tap(a,'keys-manage');tap(a,'trust-graph')
+        a.locator('article').filter(has_text='Mei → Jan').get_by_text('Manage access').tap()
+        tap(a,'trust-manage-revoke')
+        assert guest.evaluate('FarmTrust.check().then(t=>t.linked)')
+        tap(a,'trust-remove-person')
+        assert not guest.evaluate('FarmTrust.check().then(t=>t.linked)')
+        assert not guest.evaluate('!!FarmLife.profile.invited')
         assert not errors,errors
         print('PASS assigned Mei and Ramya, three people online, control handoff and revocation')
     except:

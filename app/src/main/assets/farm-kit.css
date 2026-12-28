@@ -184,13 +184,18 @@
 #kit-panel[data-page=icons]{align-content:safe center;grid-template-columns:minmax(0,1fr)}
 .icon-album{display:grid;gap:10px;text-align:center}
 .icon-picture{display:flex;justify-content:space-evenly;align-items:center;gap:8px}
-.icon-picture img{display:block;width:min(168px,45vw);aspect-ratio:1;image-rendering:pixelated;outline:3px solid #8e4527;box-shadow:2px 5px #ca8241}
+.icon-picture img{display:block;width:min(132px,45vw);aspect-ratio:1;image-rendering:pixelated;outline:3px solid #8e4527;box-shadow:2px 5px #ca8241}
 .icon-picture .kit-action{flex:0 0 44px;font-size:35px}
 .icon-album .kit-switch [data-go=cabin]{flex:0 0 auto;min-width:30%;padding:0 6px}
 .icon-album .kit-switch [data-go=cabin][hidden]{display:none}
 .icon-album .kit-switch [data-go=apply][aria-pressed=true]{opacity:1}
 .icon-album .icon-daily{grid-column:1/-1}
 .icon-result:empty{display:none}
+.icon-people{grid-column:1/-1;display:grid;gap:5px;padding-top:9px;border-top:2px dashed #ca8a44}
+.icon-people img{width:30px;height:30px;image-rendering:pixelated}
+.icon-people-status{line-height:1.08}
+.farm-head:not(.in-transit) .farm-mark.connected-portrait{display:block;image-rendering:pixelated}
+@media(max-width:385px){.farm-mark.connected-portrait{width:25px;height:25px}}
 @media(max-width:370px){#kit-icons img{display:none}}
 @media(min-width:550px) and (max-height:520px){
   .icon-album{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:7px}
@@ -203,7 +208,7 @@
 }
 @media(max-height:632px) and (max-width:549px){
   .icon-album{gap:7px}
-  .icon-picture img{width:min(40vw,144px)}
+  .icon-picture img{width:min(40vw,128px)}
   .icon-album .kit-pages .kit-action{min-height:36px}
 }
 @media(max-width:400px){

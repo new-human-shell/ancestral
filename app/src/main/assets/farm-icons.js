@@ -38,13 +38,74 @@ window.FarmIcons=(()=>{
     const midnight=new Date().setHours(24,0,0,0);
     timer=setTimeout(refresh,Math.max(100,midnight-Date.now()));
   }
-  const current=()=>art(selected);
+  // Separate from the system icon. The only persistent setting is an opt-in
+  // flag. The service chooses one directly connected account per local day.
+  const peopleKey='ancestral.icon.people.v1',deviceKey='ancestral.family-device.v1';
+  const rotate=()=>read(peopleKey)===true;
+  const help='Rotate your connections’ portraits daily in the game header only.';
+  let portrait='',tip=help,request=0,checkTimer;
+  const current=()=>portrait||art(selected);
+  function paintPortrait(){
+    for(const img of document.querySelectorAll('.farm-mark,#kit-icons img')){
+      img.src=current();img.classList.toggle('connected-portrait',!!portrait);
+    }
+    const button=document.querySelector('.icon-album [data-go="people"]');
+    if(!button)return;
+    button.setAttribute('aria-pressed',String(rotate()));
+    button.querySelector('span').textContent=rotate()?'Daily portraits · On':'Daily portraits';
+    const preview=button.querySelector('img');
+    preview.hidden=!portrait;
+    if(portrait)preview.src=portrait;else preview.removeAttribute('src');
+    document.querySelector('.icon-people-status').textContent=tip;
+  }
+  function stopPortrait(message=help){
+    request++;clearTimeout(checkTimer);
+    portrait='';tip=message;paintPortrait();
+  }
+  function forgetPortrait(message){
+    try{localStorage.removeItem(peopleKey);}catch{}
+    stopPortrait(message);
+  }
+  async function refreshPortrait(){
+    if(!rotate()||!window.FarmTrust||document.hidden)return stopPortrait();
+    const id=++request,day=today();
+    clearTimeout(checkTimer);
+    // A foreground game may be open overnight or across a revocation.
+    const midnight=new Date().setHours(24,0,0,0);
+    checkTimer=setTimeout(refreshPortrait,Math.max(100,Math.min(900000,midnight-Date.now())));
+    try{
+      if(!navigator.onLine)throw Error();
+      const device=FarmTrust.device();
+      const data=await FarmTrust.api('trust-me',{portraits:true,day});
+      if(id!==request)return;
+      if(device!==localStorage.getItem(deviceKey))return forgetPortrait();
+      if(!data.linked)return forgetPortrait('Link this installation in Phone → Keys first.');
+      if(!Number.isSafeInteger(data.count))throw Error();
+      const face=data.portrait,role=['jason','mei','ramya'][face?.preset];
+      const look=role?AvatarMaker.namedPreset(role,role==='jason'?'Male':'Female'):face?.appearance;
+      portrait=look?AvatarMaker.image(AvatarMaker.normalize(look),'portrait'):'';
+      tip=portrait?(data.count===1?'One connection':'One of '+data.count+' connections')+' · Game header only':
+        'Your first confirmed connection will appear here.';
+    }catch{
+      if(id!==request)return;
+      portrait='';tip='Can’t check your connections. Showing your usual icon.';
+    }
+    paintPortrait();
+  }
+  function togglePortrait(){
+    if(rotate())return forgetPortrait();
+    try{localStorage.setItem(peopleKey,'true');}catch{
+      tip='Couldn’t save your portrait setting.';paintPortrait();return;
+    }
+    tip='Checking connections…';paintPortrait();refreshPortrait();
+  }
   function keep(i){
     selected=i;
-    for(const img of document.querySelectorAll('.farm-mark,.brand-mark img,#kit-icons img'))img.src=current();
+    paintPortrait();
+    for(const img of document.querySelectorAll('.brand-mark img'))img.src=art(i);
     let tag=document.querySelector('link[rel="icon"]');
     if(!tag){tag=document.createElement('link');tag.rel='icon';document.head.append(tag);}
-    tag.href=current();
+    tag.href=art(i);
     try{
       localStorage.setItem(key,JSON.stringify(i));
       localStorage.removeItem('ancestral.faces.v1');
@@ -75,6 +136,7 @@ window.FarmIcons=(()=>{
     }).catch(()=>{});
   }
   function refresh(){
+    refreshPortrait();
     if(document.hidden||changing||ios())return;
     const api=android(),plan=slideshow(),before=selected;
     schedule(plan);
@@ -109,7 +171,9 @@ window.FarmIcons=(()=>{
       '<img alt=""><button class="kit-action" data-go="next" aria-label="Next icon">›</button></div>'+
       '<div class="kit-switch"><button data-go="cabin">Cabin</button><button data-go="apply"></button></div>'+
       '<div class="kit-switch icon-daily"><button data-go="daily"></button></div>'+
-      '<small class="icon-result" role="status"></small></div>';
+      '<small class="icon-result" role="status"></small>'+
+      '<div class="icon-people"><div class="kit-switch"><button data-go="people" aria-describedby="people-tip">'+
+      '<img alt="" hidden><span></span></button></div><small id="people-tip" class="icon-people-status" role="status"></small></div></div>';
     const root=panel.firstChild,find=s=>root.querySelector(s),control=k=>find('[data-go="'+k+'"]');
     const status=find('.icon-result'),apply=control('apply'),daily=control('daily');
     let at=selected;
@@ -149,6 +213,8 @@ window.FarmIcons=(()=>{
       if(!success)status.textContent='Couldn’t change the Home Screen icon. Try again.';
       else if(!saved&&!api)status.textContent='This choice will last until you close the game.';
     }
+    control('people').onclick=togglePortrait;
+    paintPortrait();
     apply.onclick=()=>choose(at,null);
     daily.onclick=()=>{
       if(changing)return;
@@ -169,8 +235,12 @@ window.FarmIcons=(()=>{
     draw();panel.scrollTop=0;control('next').focus({preventScroll:true});
   }
   window.addEventListener('pageshow',refresh);
+  window.addEventListener('online',refreshPortrait);
+  window.addEventListener('offline',refreshPortrait);
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('storage',e=>{
+    if(!e.key||e.key===deviceKey)return forgetPortrait();
+    if(e.key===peopleKey)return refreshPortrait();
     if(e.key===key||e.key===dailyKey){
       refresh();
       if(e.key===dailyKey)document.querySelector('.icon-album')?.dispatchEvent(new Event('iconchange'));
@@ -178,5 +248,5 @@ window.FarmIcons=(()=>{
   });
   restore();
   refresh();
-  return {button,refresh,current};
+  return {button,refresh,current,refreshPortrait,forgetPortrait};
 })();

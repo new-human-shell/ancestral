@@ -12,6 +12,10 @@ window.FarmPassing=(()=>{
   const isCall=k=>k==='mark'||k==='susie';
   const people=new WeakMap();
   let room=null;
+  const paintedSky=(area,clock)=>!!room&&room.area===area&&room.clock===clock&&room.q.outside;
+  window.addEventListener('weather-report',e=>{
+    if(room?.q.outside&&FarmClimate.cityId(room.area)===e.detail)room.refresh=true;
+  });
   function owner(){
     // Scope the handful of observations to this play session. Do not
     // look up a name, profile identifier, message or address.
@@ -376,5 +380,5 @@ window.FarmPassing=(()=>{
     if(elapsed<0||elapsed>=v.duration)return '';
     return v.moment[elapsed>=3.85&&v.moment[3]?3:2]||'';
   }
-  return {paint,touch,caption};
+  return {paint,touch,caption,paintedSky};
 })();

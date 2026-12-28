@@ -26,6 +26,16 @@ def run(browser):
         return p.locator('#modal').inner_text()
     def money():
         return ev('[state.farm?.coins??1000,FarmLife.get("londonAccount",0)]')
+    def backup():
+        return ev('''()=>{
+          AncestralNative.exportBackup=raw=>window.backup=raw;
+          exportBackup();return window.backup;
+        }''')
+    def restore(raw):
+        ev('raw=>window.receiveBackup(raw)',raw)
+        assert 'Game money stays' in words()
+        p.locator('#modal button[type=submit]').first.tap()
+        wait()
     def enter():
         ev("FarmLondon.travel('bank')")
         wait()
@@ -34,6 +44,7 @@ def run(browser):
         assert ev("FarmGame.inspect().area==='london-bank'&&FarmLondon.here()==='bank'")
     ev("FarmLondon.travel('bank');FarmLife.set('londonAccount',15)")
     wait()
+    empty_pocket_record=backup()
     look('atm-bank')
     assert 'Vault £15' in words()
     assert not p.locator('[data-choice=deposit],[data-choice=withdraw]').count()
@@ -91,6 +102,11 @@ def run(browser):
     assert not ev('modal.open')
     farm['walk'](p,'portal','exit','london-city')
     assert ev("FarmLondon.here()==='bank'")
+    # A family backup predating the first deposit has no explicit pocket.
+    # It must not reset the pocket to the initial £1,000 while keeping £25.
+    after_deposit=backup()
+    restore(empty_pocket_record)
+    assert money()==[990,25]
     p.reload()
     wait(300)
     assert money()==[990,25]
@@ -109,6 +125,11 @@ def run(browser):
     assert money()==[1000,15]
     assert ev("FarmLife.restore('undo')")
     assert money()==[1000,15]
+    restore(after_deposit)
+    assert money()==[1000,15]
+    p.reload()
+    wait(300)
+    assert money()==[1000,15]
     assert not errors,errors
     p.close()
 
@@ -116,4 +137,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium')) as browser:
             run(browser)
-    print('PASS three clerks, heraldry, both underground lines, brake, vault-only cash, rollback and reload')
+    print('PASS clerks, heraldry, underground lines, brake, vault-only cash, rollback, family restore and reload')

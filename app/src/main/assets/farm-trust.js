@@ -16,11 +16,18 @@ window.FarmTrust=(()=>{
   }
   async function api(op,fields={}){
     let response;
-    try{response=await FarmTogether.transport({id:'0'.repeat(32),key:device(),op,family:true,...fields});}
+    const key=device();
+    try{response=await FarmTogether.transport({id:'0'.repeat(32),key,op,family:true,...fields});}
     catch{throw Error('Couldn’t reach Ancestral. Check your connection.');}
+    if(key!==localStorage.getItem(slot))throw Error('This key changed. Reopen your keys.');
     if(response.code!==200){
       const error=Error(response.body?.error||'Ancestral is unavailable.');
       error.code=response.code;throw error;
+    }
+    if(['trust-revoke','trust-confirm','family-revoke'].includes(op))FarmIcons.refreshPortrait();
+    if(op==='trust-me'&&!fields.portraits&&!response.body?.linked){
+      FarmIcons.forgetPortrait();FarmTogether.forgetFamily();
+      if(FarmLife.profile?.invited)Homestead.resumeStory();
     }
     return response.body;
   }
@@ -69,7 +76,7 @@ window.FarmTrust=(()=>{
     const person=editing?info.profile:member;
     const id=editing?info.as:role,sex=person?.sex||(id==='jason'?'Male':'Female');
     let appearance=AvatarMaker.normalize(person?.appearance||(roles[id]?AvatarMaker.namedPreset(id,sex):AvatarMaker.preset(3,sex)));
-    const existing=role&&info.invites.find(row=>row.role===role&&row.status==='claimed')?.contact;
+    const existing=role&&info.invites.find(row=>row.role===role&&['claimed','offline'].includes(row.status))?.contact;
     const contact=existing||member?.phone||'';
     const field=(name,label,length)=>'<label>'+label+'<input autocomplete="off" name="'+name+'" maxlength="'+length+'"></label>';
     const read=name=>root.querySelector('[name="'+name+'"]');
@@ -142,16 +149,21 @@ window.FarmTrust=(()=>{
       const list=panel.querySelector('.porch-letters');
       if(!rows.length)list.textContent='No invitations yet.';
       for(const row of rows){
-        const node=document.createElement(graph||!row.ticket?'article':'button');
-        const status={reported:'Reported invitation',claimed:'Linked',requested:'Waiting for approval',pending:'Invited',
+        const node=document.createElement(graph||!row.ticket&&!row.legacy?'article':'button');
+        const status={reported:'Reported invitation',claimed:'Linked',offline:'Device signed out',requested:'Waiting for approval',pending:'Invited',
           cancelled:'Cancelled',revoked:'Revoked',expired:'Expired'}[row.status]||row.status;
         const role=row.role&&roles[row.role]!==row.name?roles[row.role]:'';
-        const detail=graph?(row.at?new Date(row.at).toLocaleString():'Unconfirmed'):row.contact;
+        const detail=graph?(row.at?new Date(row.at).toLocaleString():'Earlier invitation'):row.contact;
         node.textContent=graph?row.from+' → '+row.to:row.name;
         const caption=document.createElement('small');
         caption.textContent=[role,status,detail].filter(Boolean).join(' · ');
         node.append(caption);
-        if(!graph&&row.ticket){
+        if(graph&&!row.role&&row.toId&&['claimed','offline'].includes(row.status)){
+          const action=document.createElement('button');
+          action.className='life-option';action.type='button';action.textContent='Manage access';
+          action.onclick=()=>manage(row);node.append(action);
+        }
+        if(!graph&&(row.ticket||row.legacy)){
           node.className='life-option';node.type='button';
           node.onclick=()=>review(row);
         }
@@ -159,12 +171,24 @@ window.FarmTrust=(()=>{
       }
     });
   }
+  function manage(row){
+    sheet('Manage '+row.name,text(row.from+' → '+row.name)+
+      fine('If their inviter has left, invite them again with the original name and address to restore access. Revoking removes all linked devices and pending invitations. It keeps the invitation history.'),[
+        ['Revoke all devices',()=>{
+          const confirm=sheet('Revoke '+row.name+'?',text('Every device linked to this account will be signed out. This cannot be undone.'),[
+            ['Revoke access',()=>act(confirm,async()=>{
+              await api('trust-revoke',{person:row.toId,checked:true});
+              if(confirm.isConnected)historyPage(true);
+            }),'trust-remove-person'],['Back',()=>historyPage(true),'trust-back']]);
+        },'trust-manage-revoke'],['Back',()=>historyPage(true),'trust-back']]);
+  }
   function review(row){
-    const claimed=row.status==='claimed',pending=['pending','requested'].includes(row.status);
+    const claimed=['claimed','offline'].includes(row.status),pending=['pending','requested'].includes(row.status);
     const change=()=>{const confirm=sheet(claimed?'Revoke access?':'Cancel invitation?',
       text(row.name+' · '+row.contact)+fine(claimed?'This removes access on all devices linked to this account. Their offline stories stay on each device.':'This link will no longer work.'),[
         [claimed?'Revoke access':'Cancel invitation',()=>act(confirm,async()=>{
-          await api(claimed?'trust-revoke':'trust-cancel',{ticket:row.ticket});
+          if(row.legacy)await api('family-revoke',{role:row.role,legacy:true});
+          else await api(claimed?'trust-revoke':'trust-cancel',{ticket:row.ticket});
           if(confirm.isConnected)historyPage();
         }),'trust-confirm-change'],back]);};
     sheet(row.name,text(row.contact)+fine(row.status),[

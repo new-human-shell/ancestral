@@ -3,15 +3,15 @@
 'use strict';
 window.FarmWeather=(()=>{
   const air=new Set((
-    'outside yard town parents-yard call-street crossroads town-walk neighborhood neighbor-street neighbor-yard '+
+    'outside crossroads town-walk neighborhood neighbor-street neighbor-yard '+
     'food-row food-mall food-downtown food-riverwalk grandma briar-pasture briarwood oakhurst '+
-    'iv-street cep-court santabarbara campus-courtyard cherokee-lane boone edmonton exchange-street ualberta ualberta-legislature ualberta-churchill family-nc jing-landing '+
+    'iv-street cep-court santabarbara campus-courtyard cherokee-lane boone edmonton exchange-street ualberta ualberta-legislature ualberta-churchill family-nc '+
     'newyork-street losangeles-street seattle-street waterloo-street waterloo-campus '+
     'london-street london-river london-city paris-street paris-river beijing-square beijing-palace beijing-park '+
     'hyderabad-street hyderabad-fish shanghai-bund shanghai-garden fujian-coast fujian-village '+
-    'changchun-city changchun-park yunnan-city yunnan-hills yunnan-stone '+
-    'row-square row-roof row-river loop-market loop-wye loop-strand loop-quay loop-steps noon-roof bindery-yard bindery-garden'
+    'changchun-city changchun-park yunnan-city yunnan-hills yunnan-stone'
   ).split(' '));
+  const outdoor=id=>air.has(id)||FarmPassingData.outdoor(id);
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   let activeArea='';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -103,7 +103,7 @@ window.FarmWeather=(()=>{
     function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors}){
       activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
-      if(!air.has(area)||time.recording||(day===20170821&&['cep-court','santabarbara'].includes(area))){
+      if(!outdoor(area)||time.recording||(day===20170821&&['cep-court','santabarbara'].includes(area))){
         pass=null;return;
       }
       const left=map?Math.max(camera.x,0):camera.x,right=map?Math.min(camera.x+width,map.w):camera.x+width;
@@ -175,5 +175,5 @@ window.FarmWeather=(()=>{
     }
     return {paint,reply};
   }
-  return {create,outdoor:id=>air.has(id),cloud:()=>activeArea};
+  return {create,outdoor,cloud:()=>activeArea};
 })();

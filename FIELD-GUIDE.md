@@ -22,7 +22,9 @@ Select **Check my key** and play your assigned character. The organizer can see 
 
 Tap the mailbox above the game. A number counts unread letters. A gold dot means a release is available. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
 
-**Write a letter** can reach another linked family member. The organizer can also enter the mailbox code displayed on someone’s device or select **Everyone**. Review the audience before sending. The service stores readable message text. The mailbox shows the latest 32 letters.
+**Write a letter** can reach another linked family member. The organizer can also enter the mailbox code displayed on someone’s device or select **Everyone**. Review the audience before sending. The service stores readable message text. The mailbox shows the latest 32 letters. **Manage senders** lets you hide earlier letters and skip new ones from a sender until you unblock them. Updates stay visible. After upgrading from 0.89.0, use your new mailbox code and check **Notify my phone**. Old letters addressed only by installation code stay archived separately.
+
+Under **Settings → App icon**, **Daily portraits** rotates the in-game header among people you invited or who invited you. Only linked connections appear. Personal portraits stay off your phone’s launcher.
 
 ### Walking together
 
@@ -465,9 +467,7 @@ Look for a glint along each of the fifteen paths. Stop there for a closer look. 
 
 Solo stories work offline. **Phone → Keys** opens a separate shared household. The first time, Jason opens **Organizer setup** on the device he wants to use. Register only the public fingerprint with the family service. The private key stays on the device and is excluded from exported saves. Clearing site data or uninstalling the app may require a new setup.
 
-Choose Mei or Ramya, confirm the phone number with country code and prepare an invitation. Check the recipient in Messages and send the text to that number yourself. Each text gives access to a character. Anyone who gets the whole text can use it, so keep it private.
-
-The recipient opens the link in a browser, or pastes it in **Phone → Keys** on the installation they want to use. Enter the eight digits in the text within ten minutes. Link another installation with a fresh text. **Play here** moves control to that device. Removing an assignment signs out its devices and clears the character’s family letters. Solo saves stay on each device.
+Use the [invitation steps](#keys-and-invitations) to link a new device. Check the reply came from the address you entered. **Play here** moves control to that device. Under **Invitations & replies**, select an assignment to revoke all of its devices. The organizer can manage other invited accounts in **Web of trust**. If the original inviter has left, the organizer can restore access with a new invitation to the same name and address. Solo saves stay on each device.
 
 ## The phone
 
@@ -490,13 +490,13 @@ Tap an open spot on the playfield to walk there. Tap near an edge to keep going 
 
 The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. The Family, Projects, Ideas and Inbox icons open your existing records. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
 
-As Jason, Mei or Ramya, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Browse by continent, country and city or type part of a name like “Lon” or “Moorgate”. Choose a date and confirm the trip. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
+With a linked family role or eligible upgrade, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Browse by continent, country and city or type part of a name like “Lon” or “Moorgate”. Choose a date and confirm the trip. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
 
 ## London on foot
 
 Walk from Westminster or the Thames to the roundel. Open **Map** for a north-up view of the city. Pick a destination to get a walking arrow. At a station, choose another stop to ride the Tube and look for the shirt seller on the way out. Distances and the river are compressed for walking. Head east from Covent Garden and watch for dragons at the City boundary.
 
-Use green **Bank Machine™** signs to stash game money for the return journey. Have a panini, find a hot desk at Moorgate or try staying at the youth hostel twice. For a lost photograph, try the terminal command `time travel 1936 Paddington` as root, then inspect the station.
+Use the green **Bank Machine™** signs for a balance or directions. Take the cart below the Bank of England for deposits and withdrawals. Have a panini, find a hot desk at Moorgate or try staying at the youth hostel twice. For a lost photograph, try the terminal command `time travel 1936 Paddington` as root, then inspect the station.
 
 ## Four more journeys in China
 
@@ -537,7 +537,7 @@ Verify checkout, cancellation, return after closing the game, restoration and on
 
 ## The Church of We
 
-On Main Street in Pflugerville, walk east past Cowboys Fit. Look for the two press marks over the door. The room behind the stained glass has a lectern, a math class and a computer lab. Try folding a paper bird with the kids. The books open on the desk. The pages are local, and following an edition link opens the real shop.
+On Main Street in Pflugerville, walk east past Cowboys Fit. Look for the two press marks over the door. The room behind the stained glass has a lectern, a math class and a computer lab. Try folding a paper bird with the kids. The books open on the desk. Read the opening pages and first two chapters of Genesis and I Samuel offline. Tap the alphabet plates to enlarge them, open numbered notes or change the type size with **A−** and **A+**. Each book remembers your place. Samuel is a draft. Edition links open externally.
 
 Elsewhere, watch for a loose page. Turn it over to see where the group meets. The condemned LD building on the walk from each airport has its own account of why the group no longer exists. Read to the bottom.
 

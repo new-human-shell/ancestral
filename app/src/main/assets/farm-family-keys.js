@@ -33,8 +33,10 @@ window.FarmFamilyKeys=(()=>{
     const root=sheet('Remove key?',text('You’ll need a fresh invitation to link this device again. Your offline stories stay here.'),[
       ['Sign out',()=>act(root,async()=>{
         await api('family-logout');
+        FarmIcons.forgetPortrait();
         await FarmMail.signOut();
-        FarmTogether.familyLeave();
+        FarmTogether.forgetFamily();
+        if(FarmLife.profile?.invited)Homestead.resumeStory();
         localStorage.removeItem('ancestral.family-device.v1');
         FarmAccess.refresh();open();
       }),'keys-leave'],back]);
@@ -61,7 +63,7 @@ window.FarmFamilyKeys=(()=>{
       ...(info.owner?['mei','ramya'].map(id=>['Invite '+names[id],()=>invite(info,id),'keys-invite-'+id]):
         [['Invite someone',()=>invite(info),'keys-invite-person']]),
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Check replies'],
-      !info.owner&&role&&['Sign out this device',logout,'keys-logout']
+      !info.owner&&['Sign out this device',logout,'keys-logout']
     ]);
   }
   function open(pick){

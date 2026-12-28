@@ -135,7 +135,7 @@ window.FarmPassingData=(()=>{
   }
 
   function profile(area,t){
-    const actual=['town','yard','parents-yard','call-street','jing-landing'].includes(area)&&!t.weather&&!t.sky?
+    const actual=openAir.has(area)&&!t.weather&&!t.sky?
       FarmClimate.local(FarmClimate.cityId(area),t).kind:null;
     const climate=weather(actual?{...t,weather:actual==='cloud'?'clear':actual}:t,data('dawnwatch'));
     const kind=areas(area),seed=hash(area);
@@ -164,6 +164,6 @@ window.FarmPassingData=(()=>{
     }
     return true;
   }
-  return {family,base,regions,colors,mod,clamp,mix,hash,select,has,inTown,areas,minDistance,identity,weather,
+  return {family,base,regions,colors,mod,clamp,mix,hash,select,has,inTown,areas,minDistance,identity,weather,outdoor:id=>openAir.has(id),
     solo,twos,details,responses,links,duo,when,joint,thread,data,visit,profile,previous,names,active,near,sharesFloor};
 })();

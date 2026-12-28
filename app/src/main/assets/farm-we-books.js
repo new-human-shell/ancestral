@@ -171,7 +171,7 @@ window.FarmWeBooks=(()=>{
       if(shop){
         html='<div class="we-volume"><img alt="" src="'+root+key+'.png"><div><h3>'+book.title+'</h3>'+
           '<p>'+(book.note||'Jason Wilkes')+'</p></div></div>'+
-          '<p>Buy a real copy</p><div class="we-editions">'+book.editions.map(([name,url],i)=>button('go'+i,
+          '<p>'+(key==='samuel'?'Read the draft at LD':'Find an edition')+'</p><div class="we-editions">'+book.editions.map(([name,url],i)=>button('go'+i,
             (url.startsWith('https://www.amazon.com/')?'Amazon · ':'')+name+' ↗')).join('')+'</div>'+
           '<small>Opens outside Ancestral. No order is placed here.</small>'+button('back','Back to the book');
       }else if(leaf){
@@ -185,7 +185,8 @@ window.FarmWeBooks=(()=>{
             '<small>Drag to read the page.</small>'+button('size','Fit to page');
         }
       }else{
-        html='<div class="we-open">'+page(a)+page(b)+'</div><small>Tap either page to read</small>'+
+        html=(FarmWeReader.has(key)?button('preview','Read chapters 1 &amp; 2 · Free preview'):'')+
+          '<div class="we-open">'+page(a)+page(b)+'</div><small>Tap either page to read</small>'+
           '<h3>'+heading+'</h3><p>'+hint+'</p><div class="we-controls">'+button('prev','‹ Prev')+
           '<span>'+(n+1)+' / '+book.leaves.length+'</span>'+button('next','Next ›')+'</div>'+
           '<div class="we-footer">'+button('activity','Play the story')+button('shop','Real copies ↗')+'</div>';
@@ -230,6 +231,7 @@ window.FarmWeBooks=(()=>{
       el.onclick=e=>{
         const btn=e.target.closest('button[data-leaf]');if(!btn)return;
         const id=btn.dataset.leaf;
+        if(id==='preview')return FarmWeReader.open(key,()=>render('preview'),()=>{shop=true;render('back');});
         if(id==='activity')return FarmBooks.open(key==='sudocode'?'sudo':key==='math'?'math':'we');
         if(shop&&id.startsWith('go')){
           const url=book.editions[Number(id.slice(2))]?.[1];

@@ -55,6 +55,7 @@ def source(browser, path):
         localStorage.unrelated='Other app data';
         Homestead.open();
         FarmLife.set('age',8);
+        FarmLife.set('londonAccount',178);
         FarmLife.set('yard',{stuff:{stone:4,fish:2},water:2,energy:6,plots:{'soil:10:181':{crop:'bean'}}});
         FarmLife.event('paper-moon','A paper moon 🌙');
         FarmDay.previewMoment(Date.UTC(2027,2,12,21,5)/60000);
@@ -103,6 +104,7 @@ def verify_loaded(page, data):
     assert after['role'] == 'jason' and after['book']['age'] == 8
     assert 'paper-moon' in after['book']['discoveries']
     assert after['family']['farm']['coins'] == 822 and after['family']['farm']['story'] == 2
+    assert after['book']['londonAccount'] == 178
     assert after['family']['farm']['pantry'] == ['りんご', 'Rice']
     for k, value in data['point'].items():
         assert after['point'][k] == value, (k, after['point'], data['point'])

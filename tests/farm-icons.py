@@ -181,7 +181,91 @@ def run(browser):
         assert p.evaluate("localStorage.getItem('ancestral.faces.v1')===null")
     assert not errors,errors
     p.close()
+def connections(browser):
+    p,errors=day['household'](browser,11,30)
+    p.set_default_timeout(5500)
+    def tick(ms=150):
+        p.clock.run_for(ms)
+        assert not errors,errors
+    def toggle():
+        p.locator('[data-go=people]').tap()
+        tick()
+    def mark():
+        return p.locator('.farm-mark').get_attribute('src')
+    def enabled():
+        return p.locator('[data-go=people]').get_attribute('aria-pressed')=='true'
+    def shot(name):
+        if os.getenv('SNAPS'):p.screenshot(path=os.getenv('SNAPS')+'/portrait-'+name+'.png')
+    p.evaluate('''()=>{
+        window.changeLog=[];
+        AncestralNative.gameIcon=()=>0;
+        AncestralNative.setGameIcon=i=>changeLog.push(i);
+        window.days=[];
+        window.reply='unlinked';
+        FarmTogether.transport=async req=>{
+            if(req.op!=='trust-me'||req.portraits!==true)throw Error('unexpected query');
+            days.push(req.day);
+            if(reply==='wait')await new Promise(done=>window.resolvePortrait=done);
+            if(reply==='offline')throw Error('offline');
+            if(reply==='unlinked')return {code:200,body:{linked:false,count:0,portrait:null}};
+            if(reply==='pending')return {code:200,body:{linked:true,count:0,portrait:null}};
+            const face=req.day%2?{preset:1}:{appearance:AvatarMaker.preset(3,'Female')};
+            return {code:200,body:{linked:true,count:2,portrait:face}};
+        };
+    }''')
+    p.locator('#farm-settings').tap();tick()
+    p.locator('#kit-icons').tap();tick()
+    assert not enabled() and not p.evaluate('days.length')
+    toggle()
+    assert not enabled() and 'Keys' in p.locator('#people-tip').inner_text()
+    assert mark()=='art/icon0.png'
+    p.evaluate("reply='pending'");toggle()
+    assert enabled() and mark()=='art/icon0.png'
+    p.evaluate("reply='ok';FarmIcons.refreshPortrait()");tick()
+    first=mark()
+    assert first.startswith('data:image/png') and enabled()
+    assert p.locator('link[rel=icon]').get_attribute('href')=='art/icon0.png'
+    assert p.evaluate("localStorage.getItem('ancestral.icon.people.v1')")=='true'
+    assert not p.evaluate('src=>JSON.stringify(localStorage).includes(src)||JSON.stringify(FarmLife.copy()).includes(src)',first)
+    p.clock.set_system_time(datetime(2026,12,14,23,59,59,tzinfo=timezone.utc))
+    p.evaluate('FarmIcons.refresh()');tick()
+    assert mark()==first
+    tick(1200)
+    assert mark()!=first and mark().startswith('data:image/png')
+    assert p.evaluate('days.at(-1)-days.at(-2)')==1
+    assert not p.evaluate('changeLog.length')
+    p.evaluate("window.AncestralIconIOS={gameIcon:async()=>0,setGameIcon:async i=>changeLog.push(i)}")
+    p.evaluate("reply='offline';FarmIcons.refreshPortrait()");tick()
+    assert mark()=='art/icon0.png' and enabled()
+    p.evaluate("reply='ok';FarmIcons.refresh()");tick()
+    assert mark().startswith('data:image/png')
+    for w,h in [(320,568),(655,365),(390,844)]:
+        p.set_viewport_size({'width':w,'height':h});tick()
+        assert p.evaluate('''() => ['#kit-panel','#modal','.icon-album','.farm-head'].every(k=>{
+          const e=document.querySelector(k);return e.clientWidth+1>=e.scrollWidth;
+        })''')
+        shot(str(w))
+    p.evaluate("reply='wait';void FarmIcons.refreshPortrait()")
+    toggle()
+    p.evaluate("resolvePortrait()");tick()
+    assert mark()=='art/icon0.png' and not enabled()
+    p.evaluate("reply='ok'");toggle()
+    assert mark().startswith('data:image/png')
+    p.evaluate("reply='unlinked';FarmIcons.refreshPortrait()");tick()
+    assert not enabled() and mark()=='art/icon0.png'
+    p.evaluate("reply='ok'");toggle()
+    p.evaluate("closeModal()");tick()
+    p.set_viewport_size({'width':320,'height':568});tick()
+    assert p.locator('.farm-mark').is_visible()
+    shot('header')
+    p.evaluate("FarmIcons.forgetPortrait()");tick()
+    assert not p.evaluate('changeLog.length')
+    assert mark()=='art/icon0.png'
+    p.close()
+    print('PASS connected portraits, calendar rollover, offline fallback, revocation, stale requests and private launcher')
 if __name__=='__main__':
     with sync_playwright() as w:
-        with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:run(b)
+        with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
+            connections(b)
+            run(b)
     print('PASS fixed cabin, daily travelers, time travel, opt-out, migration, native choices, failures and layouts')

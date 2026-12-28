@@ -41,7 +41,12 @@ window.FarmClimate=(()=>{
   const names={clearsky:'Clear',fair:'Mostly clear',partlycloudy:'Partly cloudy',cloudy:'Overcast',fog:'Fog'};
   function forecast(city,t,fetchNow=true){
     const id=city.id,now=Date.now(),year=t.year+FarmYears.age()-3;
-    const when=new Date(year,t.month,t.day,Math.floor(t.minutes/60),t.minutes%60).getTime();
+    // Shared walks show a Chicago clock on every phone. A live reading is
+    // for the same instant even when the device is in another time zone.
+    const wall=!t.preview&&window.FarmWorld?.now();
+    const live=wall&&year===wall.getFullYear()&&t.month===wall.getMonth()&&t.day===wall.getDate()&&
+      t.minutes===wall.getHours()*60+wall.getMinutes();
+    const when=live?now:new Date(year,t.month,t.day,Math.floor(t.minutes/60),t.minutes%60).getTime();
     const current=Math.abs(when-now)<hour;
     const slot=record(id);
     if(fetchNow&&current&&!slot.pending&&now>=slot.after)refresh(id);
@@ -88,7 +93,9 @@ window.FarmClimate=(()=>{
     const kind=city?'rain':local(id,t).kind;
     if(kind==='clear')return;
     if(id==='santabarbara'&&(FarmIVHistory.marker(t)==='Eclipse'||FarmIVHistory.clouds(t)))return;
-    if(!city&&['town','yard','parents-yard','call-street','jing-landing'].includes(area)&&kind!=='cloud')return;
+    // In Passing draws showers, puddles, snow and fog together. Keep the
+    // general renderer available on visits where that layer is inactive.
+    if(!city&&kind!=='cloud'&&FarmPassing.paintedSky(area,clock))return;
     const {x,y}=camera;
     r(x,y,w,h,city?'#090e35a6':({fog:'#d9e5f261',snow:'#b7ddff20',rain:'#1a22464a',cloud:'#23285623'})[kind]);
     if(kind==='cloud')return;

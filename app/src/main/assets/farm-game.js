@@ -1001,18 +1001,25 @@ window.FarmGame=(()=>{
     const date=new Date(Date.UTC(year,m-1,day));
     if(year<1900||year>2199||date.getUTCMonth()!==m-1||date.getUTCDate()!==day)return false;
     const before=FarmDay.position(),oldAge=FarmYears.age();
+    const origin={map:area,house:houseId,townId:FarmTowns.key,scene,x:player.x,y:player.y,face:player.face};
     if(age!==oldAge)FarmLife.set('age',age);
     const preview=p.preview??(p.day!==sharedDay());
     FarmDay.restoreClock(preview?{previewDate:date.toISOString().slice(0,10),
       preview:p.minutes??time.minutes,ticking:!!p.ticking}:{previewDate:null,preview:null});
     recast();
-    if(p.day!==sharedDay()||!standWhere({map:place,house:house?.id,townId:city,
-       scene:place==='outside'?'outside':'inside',x:p.x,y:p.y,face:p.face})){
+    // Another character may have keys that this player doesn't. A redirect
+    // to the street is not a landing and must not trigger a sync every frame.
+    const landed=p.day===sharedDay()&&!FarmIV.blocked(place,time)&&standWhere({
+      map:place,house:house?.id,townId:city,scene:place==='outside'?'outside':'inside',x:p.x,y:p.y,face:p.face});
+    if(landed&&sharedPlace()===p.place)fallIn(p);
+    if(!landed||sharedPlace()!==p.place||dist(p,player)>42||!passable(player.x,player.y)){
       if(age!==oldAge)FarmLife.set('age',oldAge);
-      FarmDay.restoreClock(before);recast();return false;
+      FarmDay.restoreClock(before);recast();
+      if(landed)standWhere(origin);
+      return false;
     }
     if(FarmTowns.guiding)FarmTowns.guide('');
-    fallIn(p);tracks=[{x:p.x,y:p.y}];detour=[];blocked=tryAt=0;
+    tracks=[{x:p.x,y:p.y}];detour=[];blocked=tryAt=0;
     centerCamera();updateNear();updateHud();paint();ui.canvas.focus({preventScroll:true});
     return true;
   }

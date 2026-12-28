@@ -20,11 +20,26 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
         FarmClimate.paint({rect:(...a)=>rects.push(a)},area,t,3,FarmLondon.nodes.find(s=>s.id===id),{x:0,y:0},350,300);
         return rects;
       };
+      // This device is in UTC. Both players see Chicago time, six hours
+      // behind this display, but are playing at the same actual instant.
+      const solo=FarmTogether.worldId;
+      FarmTogether.worldId=()=>'shared';FarmWorld.clock(Date.now());
+      sample('london');
+      if(FarmDay.time().minutes!==315||cities[0]!=='london')throw Error('Skipped live weather in shared walk');
+      FarmTogether.worldId=solo;
       FarmTowns.all.forEach(c=>sample(c.id));FarmLondon.travel('bank');
     }""")
     p.clock.run_for(300)
     assert ev("sample('london').temp===11 && sample('edmonton').kind==='snow' && sample('seattle').kind==='rain'")
     assert ev("sample('london').source.includes('NOAA')")
+    assert ev("""()=>{
+      const solo=FarmTogether.worldId;
+      FarmTogether.worldId=()=>'shared';
+      const source=sample('london').source;
+      const past=sample('london',{...FarmDay.time(),year:2014,preview:true}).source;
+      FarmTogether.worldId=solo;
+      return source.includes('NOAA')&&past==='Seasonal estimate';
+    }""")
     assert ev("paint('london-city','hyde').length===0")
     for place in ('bank','ankles','jewry','moorgate','city','arms','pub','wick','eat','lane','host'):
         assert ev("id=>paint('london-city',id).length>120",place),place
@@ -39,5 +54,32 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
     p.clock.fast_forward(920000)
     ev("sample('london')")
     assert ev("cities.filter(x=>x==='london').length===2")
+    ev("""()=>{
+      // Every exterior with detailed paving should use the same sky as the
+      // phone. The indoor vignettes keep their own lighting.
+      const D=FarmPassingData,t=FarmDay.time();
+      const outdoor=Object.keys(D.base).filter(D.outdoor);
+      for(const area of outdoor){
+        const city=FarmClimate.cityId(area);
+        const sky=sample(city).kind,ground=D.profile(area,t).climate.sky;
+        if(!FarmWeather.outdoor(area)||ground!==(sky==='cloud'?'clear':sky))throw Error(area+' '+ground+' vs '+sky);
+      }
+      FarmTowns.walk('seattle');
+      const area='row-square',map=FarmRow.make(area,t);
+      const d=document.createElement('canvas').getContext('2d'),p=FarmArt.brush(d);
+      const f={d,p,area,map,time:t,clock:3,player:{...map.spawn},actors:[],sprites:[],
+        camera:{x:0,y:0},width:350,height:300};
+      const seen=[],sky=FarmPassingSky.paint;
+      FarmPassingSky.paint=(frame,q,...args)=>{seen.push(q.climate.sky);sky(frame,q,...args);};
+      FarmPassing.paint(f);
+      if(seen[0]!=='rain'||paint(area).length)throw Error('Duplicate showers on the square');
+      // A refreshed observation arrives before the clock changes minute.
+      const local=FarmClimate.local;
+      FarmClimate.local=()=>({kind:'snow'});
+      window.dispatchEvent(new CustomEvent('weather-report',{detail:'seattle'}));
+      FarmPassing.paint(f);
+      if(seen[1]!=='snow'||paint(area).length)throw Error('Delayed or doubled snow');
+      FarmPassingSky.paint=sky;FarmClimate.local=local;
+    }""")
     assert not errors,errors
-    print('PASS live street and phone reports, cache refresh, past estimates, Square Mile rain and dry interiors')
+    print('PASS shared clock, street and phone reports, one sky per street, cache refresh, past estimates and Square Mile')

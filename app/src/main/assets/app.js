@@ -650,7 +650,21 @@ function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confir
 function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();navigate('ideas');toast('Idea removed')},'Delete')}
 function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
 function exportBackup(){const data=JSON.stringify(state,null,2);if(native)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}
-window.receiveBackup=json=>{let restored;try{const parsed=JSON.parse(json);if(parsed?.ancestralContacts||modal.open&&modal.dataset.kind==='life-cards')return FarmCards.receive(parsed);if(modal.open&&modal.dataset.kind==='life-transfer')return FarmSave.receive(parsed);if(parsed?.ancestralGame)return toast('Open Save / load game from the farm clock.');if(parsed?.ancestralKeepsakes===1)return FarmLetterbox.receive(parsed);if(modal.open&&modal.dataset.kind==='life-letterbox')return toast('Choose a keepsake file. Open a family backup from Settings.');restored=normalize(parsed);}catch(e){toast('This file is not a valid Ancestral backup.');return}confirmBox('Restore this homestead?','Replace local data with '+restored.members.length+' family members and '+restored.projects.length+' ideas? Export your current data first if you want to keep it.',()=>{state=restored;save();navigate('home');toast('Backup restored')},'Restore')};
+window.receiveBackup=json=>{let restored;try{const parsed=JSON.parse(json);if(parsed?.ancestralContacts||modal.open&&modal.dataset.kind==='life-cards')return FarmCards.receive(parsed);if(modal.open&&modal.dataset.kind==='life-transfer')return FarmSave.receive(parsed);if(parsed?.ancestralGame)return toast('Open Save / load game from the farm clock.');if(parsed?.ancestralKeepsakes===1)return FarmLetterbox.receive(parsed);if(modal.open&&modal.dataset.kind==='life-letterbox')return toast('Choose a keepsake file. Open a family backup from Settings.');restored=normalize(parsed);}catch(e){toast('This file is not a valid Ancestral backup.');return}
+ confirmBox('Restore this homestead?','Replace local data with '+restored.members.length+' family members and '+restored.projects.length+' ideas? Game money stays on this device. Export your current data first if you want to keep it.',()=>restoreFamily(restored),'Restore');
+};
+function restoreFamily(restored){
+ // Family backups don't contain the players’ vaults. Only a full game
+ // restore can roll back the pocket and the player's vault together.
+ const before=state;
+ if(before.farm?.coins!==undefined){
+  restored.farm??=Homestead.normalized({version:1},restored.members);
+  restored.farm.coins=before.farm.coins;
+ }else if(restored.farm)delete restored.farm.coins;
+ state=restored;
+ if(!save()){state=before;return;}
+ navigate('home');toast('Backup restored');
+}
 function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'website':if(native)native.openWebsite();else window.open('https://thedynamiclinker.com/','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':navigate('family','self');break;
  case 'toggle-family':toggleFamily(id,b);break;
