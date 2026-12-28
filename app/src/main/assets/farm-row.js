@@ -141,7 +141,7 @@ window.FarmRow=(()=>{
     show(name(k),'<div class="life-speaker">'+avatar(person(k),'life-portrait')+'<div>'+text(where)+fine(line)+'</div></div>',[
       id&&['Go and say hello',()=>find(k),'visit',t.label],
       !id&&['Visit when '+name(k)+' is out',()=>find(k,meet.id,meet.n+3),'wake',hour(meet)+' · '+nameOf(meet.id)],
-      window.FarmFlats?.offer?.(k),window.FarmWires?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),
       ['Meet at '+nameOf(base(k)),()=>find(k,atWork.id,atWork.n+3),'work',hour(atWork)+' · Visit in time'],
       window.FarmThursday?.option?.(k),
       ['Walk there now',room(base(k)),'door'],['The other doors',directory,'list'],

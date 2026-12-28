@@ -59,6 +59,7 @@ window.FarmDevices=(()=>{
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
       ['Return to the present',FarmDay.present,'three','Home · Today · Local time · Luna at 3'],
       window.FarmWires?.entry?.(),
+      window.FarmAlong?.entry?.(),
       ['On three','on-three','lift','My place above the music room'],
       ['People','people','people'],['Walks',map,'walks'],window.FarmDayOff?.entry?.(),
       ['The computer I grew up with','old-home','old-home'],['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
@@ -72,7 +73,7 @@ window.FarmDevices=(()=>{
     const root=show(title,'<div class="pocket-phone '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-apps">'+screens[id].map(k=>'<button type="button" data-app="'+k+'"><canvas width="18" height="18" data-app="'+k+'" aria-hidden="true"></canvas>'+apps[k][0]+'</button>').join('')+'</div>'+
       (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
-      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[FarmDay.visitRow(),window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id),
+      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[window.FarmAlong?.entry?.(true),FarmDay.visitRow(),window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id),
         id!=='jason'&&['People','people','people'],id!=='jason'&&['Walks',map,'walks']],'phone');
     for(const c of root.querySelectorAll('canvas[data-app]'))appIcon(c);
     if(wall)bunnies(root,wall);
@@ -205,6 +206,7 @@ window.FarmDevices=(()=>{
        !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
        ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
+       window.FarmAlong?.entry?.(),
        ['On three','on-three','lift','Help Luna move a piano · One possible Saturday'],
        window.FarmLot?.entry?.(),
        window.FarmWires?.entry?.(),

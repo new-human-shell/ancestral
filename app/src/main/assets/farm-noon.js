@@ -98,7 +98,7 @@ window.FarmNoon=(()=>{
     const stamp=v=>C.date(v.n)+' · '+C.display(v.n)+' · Visit in time';
     panel(name(k),[id?label(id)+' · '+t.label:'Off campus for now.',book(k).done||cast[k][9]],[
       id?['Say hi',()=>visit(k),'visit']:['Catch up next time',()=>visit(k,s),'visit',stamp(s)],
-      window.FarmFlats?.offer?.(k),window.FarmWires?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),
       ['Meet at '+label(base(k)),()=>visit(k,work),'work',stamp(work)],
       ['Look around '+label(base(k)),go(base(k)),'walk'],['Office hours',directory,'directory'],
       t.preview&&['Return to the present',FarmDay.present,'present'],bye]);
@@ -167,7 +167,7 @@ window.FarmNoon=(()=>{
     panel(name(k),[[k,following?next:lines[n%lines.length]]],[
       pair&&[pair[0],pair[1],'pair'],[title,question,'talk'],[other,ask,'more'],
       ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
-      window.FarmFlats?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
       ['What time are you here?',()=>find(k),'find'],bye
     ]);
   }

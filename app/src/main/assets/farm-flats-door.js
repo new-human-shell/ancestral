@@ -226,7 +226,7 @@ window.FarmFlatDoor=(()=>{
       words.push(story[7]);list.push([story[2],()=>FarmSkyTown.home(k),'sky','From the Upstairs Ocean']);
     }
     list.push([rooms[k][2],()=>object(k),'object'],['The view',()=>years(k,L.age()),'view',L.watched(k).length+' of five windows'],
-      window.FarmLot?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmThursday?.option?.(k),['Look for '+name(k)+' in town',()=>L.find(k),'town'],back(k),leave);
+      window.FarmLot?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmThursday?.option?.(k),['Look for '+name(k)+' in town',()=>L.find(k),'town'],back(k),leave);
     page(name(k)+' · The bookshelf',words,list,picture(k,L.age(),'moon'));
   }
   function phone(){

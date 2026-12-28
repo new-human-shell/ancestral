@@ -102,7 +102,7 @@ window.FarmCircles=(()=>{
         newPost?'New letter':r?'You wrote · '+date(r.day):c.letters.map(a=>a[0]).join(' · ')];
     });
     show('People',text('Every so often two letters in different boxes turn out to be about the same thing.')+
-      fine('Old correspondence · all letters stay in the game.'),[window.FarmWires?.entry?.(),['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Sakura, Avery, Leda and Isha'],
+      fine('Old correspondence · all letters stay in the game.'),[window.FarmAlong?.entry?.(),window.FarmWires?.entry?.(),['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Sakura, Avery, Leda and Isha'],
       ['Neighbors on the Green Line','green-people','green','From Glass Market to Black Kite Quay'],
       window.FarmFlats?.entry?.(),FarmLife.household&&['Plan a day off','dayoff-friends','dayoff','Call any of the forty'],
       ['West arcade','noon-people','noon'],['Bookbindery','bindery-people','bindery'],

@@ -274,6 +274,7 @@ window.FarmGame=(()=>{
   }
   function close(){
     if(!playing)return;
+    window.FarmAlongRoad?.flush();window.FarmAlongRoad?.clear();
     playing=false;paused=false;clearInput();cancelAnimationFrame(frameRequest);frameRequest=0;last=0;
     window.FarmScore?.update(area||"outside",time,false);
     window.removeEventListener('keydown',keydown);window.removeEventListener('keyup',keyup);
@@ -1008,6 +1009,7 @@ window.FarmGame=(()=>{
       if(area==='rabbit')FarmHearth.beat(actors,clock,player,time);
       const distance=held.size?walk(moveX,moveY,dt*speed):followRoute(dt*speed);
       animate(player,distance);moving=player.walking;
+      window.FarmAlongRoad?.step({area,scene,map,player,actors,dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
       if(now-lastPaint>(scene==='outside'&&!moving?140:40)||moving||held.size){updateHud();paint();lastPaint=now;}
     }else if(held.size||destination)clearInput();
@@ -1091,6 +1093,7 @@ window.FarmGame=(()=>{
       if(door&&t.home==='rabbit'&&p.x>t.x+43&&p.x<t.x+92&&p.y>=63&&p.y<=105){hit=t;break;}
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}
     }
+    if(!hit&&window.FarmAlongRoad?.tap(p)){clearInput();return;}
     if(sitting&&hit?.kind===sitting.kind){act();return;}
     approach(hit,p);
   }
@@ -1534,6 +1537,7 @@ window.FarmGame=(()=>{
     window.FarmSeasons?.decorate(p,area||(scene==='outside'?'outside':'room'),time,clock,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
     sprites.push({y:player.y,draw:()=>character(d,p,FarmYears.player(model.profile,area),self,true)});
+    window.FarmAlongRoad?.draw({area,map,sprites,d,p,character});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
     if(area==='rabbit')FarmHearth.quilt?.(p,actors,player,sitting,time,clock);
     const rider=actors.find(a=>a.carried);
@@ -1565,7 +1569,7 @@ window.FarmGame=(()=>{
   }
   function inspect(){
     const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
-    return {scene,area,houseId,place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
+    return {scene,area,houseId,place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
   }
   return {streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

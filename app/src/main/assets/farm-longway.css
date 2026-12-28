@@ -1,0 +1,62 @@
+/* A little glass tram ticket, with the transport controls under the film. */
+.longway,.longway+.life-actions{
+  min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;
+}
+.longway{
+  padding:6px;border:2px solid #22223d;border-radius:7px;background:#292847;
+  box-shadow:inset 0 0 0 1px #66547c,0 3px 0 #53344455;
+  color:#ffedbc;max-width:528px;margin:3px auto 10px;
+}
+.longway .lw-slate{
+  display:flex;align-items:center;justify-content:space-between;gap:5px;padding:1px 2px 5px;
+  font:bold 12px/1.2 system-ui,sans-serif;color:#9ce7da;
+}
+.longway .lw-count{flex-shrink:0;color:#ffcd80;font-variant-numeric:tabular-nums}
+.longway .lw-screen{background:#202039;border:1px solid #161629;overflow:hidden;border-radius:3px}
+.longway .life-pixel{
+  display:block;width:100%;height:auto;max-width:100%;margin:0;image-rendering:pixelated;
+  border:0;border-radius:0;box-shadow:none;cursor:pointer;touch-action:manipulation;
+}
+.longway .lw-pad{
+  display:grid;grid-template-columns:1fr 1.25fr 1.45fr 1fr;
+  gap:6px;margin:7px 1px 4px;
+}
+.longway [data-lw]{
+  min-width:0;min-height:42px;padding:4px 3px;white-space:normal;
+  text-align:center;border:1px solid #161629;border-radius:5px;
+  box-shadow:0 2px 0 #151529,inset 0 1px 0 #ffffff55;
+  color:#23223c;background:#91dacf;cursor:pointer;touch-action:manipulation;
+  font:700 14px/1.16 system-ui,sans-serif;user-select:none;-webkit-user-select:none;
+}
+.longway [data-lw="left"],.longway [data-lw="right"]{font:700 23px/1 system-ui,sans-serif}
+.longway [data-lw="do"]{background:#ffcd80}
+.longway [data-lw="hop"]{background:#ffada7}
+.longway [data-lw]:active{transform:translateY(2px);box-shadow:none}
+.longway [data-lw]:focus-visible,.longway .life-pixel:focus-visible{outline:3px solid white;outline-offset:-3px}
+.longway .lw-copy{
+  white-space:pre-line;padding:6px 3px 5px;margin:2px 0;
+  font:15px/1.28 Georgia,serif;color:#fff0cb;text-align:left;
+}
+.longway .lw-actions{display:flex;flex-wrap:wrap;gap:5px;padding-bottom:2px}
+.longway .lw-actions [data-lw]{flex:1 1 28%;font-size:13px;background:#423e65;color:white;border-color:#8b81a3}
+.longway .lw-actions [data-lw^="frog"]{color:#252441;background:#91dacf}
+.longway .lw-actions [data-lw="frog1"]{background:#ffada7}
+.longway .lw-actions [data-lw="frog2"]{background:#ffcd80}
+.longway+.life-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.longway+.life-actions .life-option{min-width:0;font-size:13px;line-height:1.2;white-space:normal;padding:7px 3px;text-align:center}
+@media(max-width:355px){
+  .longway .lw-pad{gap:3px}
+  .longway .lw-copy{font-size:14px}
+  .longway [data-lw]{font-size:13px}
+  .longway .lw-actions [data-lw]{font-size:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .longway{display:grid;grid-template-columns:1.23fr 1fr;align-items:start;gap:6px}
+  .longway .lw-slate,.longway .lw-screen,.longway .lw-pad{grid-column:1}
+  .longway .lw-screen{grid-row:2}
+  .longway .lw-pad{grid-row:3;margin:0;gap:3px}
+  .longway .lw-copy{grid-row:1 / span 2;grid-column:2;font-size:13px;padding:0}
+  .longway .lw-actions{grid-column:2;grid-row:3}
+  .longway .lw-actions [data-lw]{flex-basis:40%;min-height:36px;font-size:12px}
+  .longway [data-lw]{font-size:12px}
+}

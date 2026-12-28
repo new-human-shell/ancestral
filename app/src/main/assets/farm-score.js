@@ -481,6 +481,21 @@ window.FarmScore=(()=>{
     '35---- 8--6-4 3----. 2--46- 57---- 6--.3- 5---38 7----. 68-a-- s---4- 3-5--- 6---3- 4-68-6 5--.27 8--64- 3-----',
     '1--.35 4--6-1 3--.53 2--46-');
 
+  // Two friends take turns with the pickup. The little melody has a
+  // short dry-weather walk, a rainy one and a last pass on the stairs.
+  part('handrail','Whatever Street You Like','A walk with friends',60,221,8,'handrail','reed mallet flute',
+    'FcDG AcFG CAFD GgPC',
+    '.468--.4 3-51-3-. 2.46-82- 5---3-2- 3-68-6.3 5--3-.12 4-6-88-6 5--2.357 8-5-3-58 a--8.36- 4-28-6.4 2--4-686 7-5.9--7 5.7-2--- 3-6-4-2- 1----.1-',
+    '1--4-68- 5.3-1--3 4-2-4.6- 5---2-5-');
+  part('puddles','The Moon Is Following Us','The long way home',60,234,6,'puddles','mallet piano reed',
+    'AFcD gCEA dGCF DgJC',
+    '368-6. 46-8-4 35-8.5 2-6-4- 5--729 8-535- 7.53-7 6--.36 48-6.2 5-72-9 8.358- 6--48- 4-6.98 7-5-27 8--5-3 1----.',
+    '1-.68- 4--6-1 3-5.31 2--.24');
+  part('sparrows','Wait Till You Turn the Corner','One more block',60,146,8,'sparrows','flute piano strings',
+    'FcDA FgCA DFcA FGJC',
+    '.4-68--- 3---5--3 2---4-6- 3--1---- 4-68--a- 9--7-5-- 8--3---5 6------. 2---6-4- 1-4--86- 5--.3--5 6----.3- 4---8-6- 5---2-7- 8--.5-3- 1-------',
+    '1---.468 5--3.1-- 2-.4-6-- 3---1---');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -620,7 +635,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','upright','hoist','fourhands','pawprints','tealeaves','turnstile','moontide','nightwire','elevenseconds','outofframe','aisles','porchlight','till','picnic','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','handrail','puddles','sparrows','upright','hoist','fourhands','pawprints','tealeaves','turnstile','moontide','nightwire','elevenseconds','outofframe','aisles','porchlight','till','picnic','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -916,6 +931,18 @@ window.FarmScore=(()=>{
       if(i===0)beat('cello',root-12+h[1],5.7,.067,1);
       if(i===3||i===5)beat('piano',root+(b%4===3?0:-12)+h[i===3?2:3],2.36,.083,3,.047);
       if(i===4&&b%4===2)beat('celesta',root+19,2.61,.047,4,.24);
+    }else if(k==='handrail'){
+      if(i===2||i===6)beat('piano',root-12+h[i===2?2:3],1.58,.096,i===2?1:3,.06);
+      if(i===4)beat('brush',62,.36,.042,3);
+      if(i===7&&b%2)beat('pluck',root+h[1],.94,.088,0,.1);
+    }else if(k==='puddles'){
+      if(i===1||i===4)beat('pluck',root-12+h[i===1?3:2],1.36,.121,i===1?1:3,.08);
+      if(i===0&&b%2)beat('cello',root-12+h[1],5.22,.066,1);
+      if(i===5&&b%4===1)beat('celesta',root+16,1.44,.061,4,.09);
+    }else if(k==='sparrows'){
+      if(i%4===1)beat('harp',root-12+h[i===1?2:3],3.03,.111,3,.093);
+      if(i===0)beat('cello',root-12+h[1],7.12,.076,1);
+      if(i===7&&b%4===3)beat('celesta',root+19,1.98,.052,4,.23);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
