@@ -1,0 +1,51 @@
+/* Printed sheets, hand-set pairs and a theatre in the margins. */
+[data-kind=life-bindery] .dialog-inner{padding:13px}
+[data-kind=life-bindery] .dialog-head{margin-bottom:5px}
+[data-kind=life-bindery] .dialog-head h2{font-size:clamp(18px,5vw,25px);line-height:1.2;overflow-wrap:anywhere}
+[data-kind=life-bindery] .life-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+[data-kind=life-bindery] .life-actions button{font-size:15px;padding:7px 8px;line-height:1.25}
+[data-kind=life-bindery] .life-actions button:first-child{background:#235453;color:#fff3ce;border-color:#23353c;box-shadow:inset 0 2px #68a188}
+[data-kind=life-bindery] .life-actions button:first-child small{color:#f2edd1}
+[data-kind=life-bindery] .life-actions button:last-child:nth-child(odd){grid-column:1/-1}
+[data-kind=life-bindery] .life-actions :is([data-choice=left],[data-choice=right],[data-choice^=line-],[data-choice=both]){grid-column:1/-1}
+[data-kind=life-bindery] .life-actions :is([data-choice=left],[data-choice=right]) small{font:15px/1.36 Georgia,serif}
+[data-kind=life-bindery] button:focus-visible{outline:3px solid #af3825;outline-offset:1px}
+.bd{color:#482b3d}
+.bd .life-pixel{max-width:360px;margin:7px auto 10px;image-rendering:pixelated}
+.bd p{font-size:15px;margin:7px 0}
+.bd .life-note{font-size:12px;margin:6px 0;line-height:1.36}
+.bd .bd-touch{cursor:crosshair;touch-action:manipulation}
+.bd .bd-count{display:flex;align-items:baseline;justify-content:space-between;gap:7px;margin:7px 0;color:#7b253b;font:600 13px/1.34 system-ui,sans-serif}
+.bd .bd-count span{color:#284b4d;text-align:right;font-weight:500}
+.bd .bd-slip,.bd .bd-speech p{background:#fff4d3;border-left:3px solid #a14437;padding:6px 9px;margin:7px 0}
+.bd .bd-slip b{color:#793044;font:700 13px/1.24 system-ui,sans-serif}
+.bd .bd-slip p,.bd .bd-person p{margin:2px 0}
+.bd .bd-person{gap:8px;margin:9px 0}
+.bd .bd-speech p{background:#39415b;border-left-color:#bd6b31;color:#fff7d7;font-size:14px;line-height:1.36}
+.bd .bd-speech:empty{display:none}
+.bd .bd-grid{display:grid;gap:6px;margin-block:6px}
+.bd-grid.bd-1{grid-template-columns:minmax(0,1fr)}
+.bd-grid.bd-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bd-grid.bd-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bd-grid.bd-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bd-grid.bd-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bd-grid .life-option{padding:6px 4px;text-align:center;font-size:14px;line-height:1.25;min-width:0}
+.bd-grid .life-option small{font:12px/1.28 system-ui,sans-serif}
+.bd-grid.bd-5 .life-option,.bd-grid[data-grid=plates] .life-option{font-size:16px}
+.bd-grid.bd-1 .life-option{text-align:left;font-size:15px;font-weight:normal;padding:8px 10px;line-height:1.33}
+.bd-grid.bd-1 .life-option small{font-weight:600}
+.bd-grid .life-option[aria-pressed=true]{background:#31575c;color:#fff3ce;border-color:#263843;box-shadow:inset 0 2px #729e8a}
+.bd-grid .life-option[aria-pressed=true] small{color:#ffe7b9}
+.bd-grid .life-option:disabled{opacity:.8;background:#edd8ac;border-color:#b99361;color:#73534d;cursor:auto;box-shadow:none}
+.bd-reading{background:#fff5d3;box-shadow:inset 3px 0 #b75c4b;padding:8px 12px;margin:10px 0}
+.bd-reading p{font-size:16px;line-height:1.49}
+.bd-reading summary{cursor:pointer;font-size:14px;color:#653249}
+.bd-reading p+p{text-indent:1.2em}
+.bd input{margin:3px 0}
+@media(max-width:357px){
+  [data-kind=life-bindery] .life-actions button{font-size:14px}
+  .bd-grid.bd-4 .life-option,.bd-grid.bd-3 .life-option{font-size:13px;padding-inline:1px}
+  .bd .bd-grid{gap:4px}
+  .bd .bd-count{font-size:12px}
+}
+@media(max-height:520px){.bd .life-pixel{max-width:50vh}}

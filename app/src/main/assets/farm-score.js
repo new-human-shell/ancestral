@@ -208,6 +208,17 @@ window.FarmScore=(()=>{
     '3-581 5-3.5 2-7-5 6-4.1 4-2-4 3-5-7 8-63. 2-7-- 3-8-3 5-7-2 6-8-6 4-a-8 9-864 s-418 7-52N 1----',
     '1--35 3-1-3 2--57 4-6-1');
 
+  // The press takes three strokes to come down, three to come up,
+  // and two to turn the sheet. By lamplight the reader turns it over.
+  part('imprint','Black on Both Sides','The Bookbindery',62,231,8,'press','reed piano pluck',
+    'CDFG cAFG AEFD CGFC',
+    '358--3.1 246--2.1 468--6.4 7-52-7-- 358--3.1 638--b-a 968--4-6 7-52---- 8-63-618 7-53-25- 6-48-614 2-4--62- 3-58-9a- 7-52-7-- 6-4--231 1-------',
+    '1--35--8 4--21--4 6--41--6 5--72-5-');
+  part('edges','In the Margin','Letters after dark',62,146,6,'letter','flute breath piano',
+    'CFGD FfCG AcFD dGFC',
+    '8--53- 6--42- 7-52-- 4---.2 6--841 s--4.1 3-58-- 2----. 6-18-6 5-3--5 4-68-a 9-46-- 6--42- 7-52N- 4--621 3----.',
+    '3-51-- 4---6- 2-75-- 4-2--1');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -432,6 +443,14 @@ window.FarmScore=(()=>{
       if(i===1||i===5)beat('brush',60,.5,.058,i===1?0:4);
       if(i===3||i===6)beat('pluck',root-12+h[w],.72,.109,i===3?3:1,.047);
       if(b>=8&&i===4)beat('cello',root-12+h[3],2.75,.085,3);
+    }else if(k==='press'){
+      if(i===0||i===3||i===6){
+        beat('mallet',root-12+h[i===0?1:i===3?3:4],1.34,.139,i===3?3:1);
+        beat('brush',60,.36,.042,i===3?0:4,.05);
+      }
+      if(i===2||i===5)beat('pluck',root-12+h[i===2?2:1],.8,.098,i===5?1:3);
+      if(!quiet&&i===7)beat('china',root+h[3]+12,.57,.064,3);
+      if(full&&i===3)beat('bass',bass+7,2.3,.11);
     }else if(k==='noon'){
       if(!i||i===2)beat('piano',root-12+h[i?3:1],1.84,.112,1);
       if(i===2)beat('bass',bass+7,1.53,.09);
@@ -562,6 +581,11 @@ window.FarmScore=(()=>{
         if(page==='radical')return 'night';
         return 'ink';
       }
+    }
+    if(area.startsWith('bindery-')){
+      if(area==='bindery-stage')return 'paperback';
+      if(time.night||['bindery-letter','bindery-stacks','bindery-garden','bindery-dinner'].includes(area))return 'edges';
+      return 'imprint';
     }
     if(area.startsWith('noon-'))return 'noon';
     if(area.startsWith('winter-'))return 'lanterns';

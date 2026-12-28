@@ -108,6 +108,9 @@ def run(browser):
     for q,name in [('mei','Mei'),('静林','Jing Lin'),('Cal','Cal'),('Roxy','Roxy'),('breezy','Breezy'),('nazanin','Nazanin')]:
         search_result(q,name)
     if p.evaluate('!!window.FarmNoon'):search_result('tadeg','Tadeg')
+    if p.evaluate('!!window.FarmBinderyCast'):
+        for name in p.evaluate('Object.values(FarmBinderyCast.people).map(p=>p.name)'):
+            search_result(name.lower(),name)
     query('Breezy')
     tap('Breezy','data-person')
     assert count('[data-choice=work]')==1 and not p.evaluate('FarmDay.time().preview')

@@ -488,6 +488,12 @@ window.FarmLoopArt=(()=>{
         a.e(x+1,286,32,10,'#ffe86735');
       }
     }
+    if(id==='quay'||id==='book'){
+      const back=id==='book',x=back?143:204,y=back?240:269;
+      for(let i=0;i<3;i++)a.line(x-7,y-12+i*4,x+7,y-12+i*4,cream,2);
+      sign(a,x,y,back?'STACKS':'BINDERY',pine);
+      a.f([[x-4,y+18],[x+4,y+18],[x,y+22]],cream);
+    }
     const quiet=FarmLoop.still();
     return (d,p,time)=>{
       d.drawImage(c,0,0);

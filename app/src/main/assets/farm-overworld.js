@@ -253,6 +253,11 @@ window.FarmOverworld=(()=>{
         add(module.name(k),place,local?place?.title:'Out · next visit',()=>{if(key==='noon')module.find(k);else module.route(k);},id,0);
       }
     }
+    const cast=window.FarmBindery&&window.FarmBinderyCast;
+    if(cast)for(const k of cast.identifiers){
+      const who=cast.people[k],at=cast.place(k,w.time),place=w.byId.get(FarmBindery.room(at||who.home));
+      add(who.name,place,at?place?.title:'Out · next visit',()=>cast.route(k),'bindery quay bookbindery',0);
+    }
     for(const p of w.byId.values()){
       if(p.note&&p.id!=='jing-flat')continue;
       const street=town.includes(p.id);
@@ -260,7 +265,7 @@ window.FarmOverworld=(()=>{
       const locals=street?FarmDay.locals(p.id,w.time):FarmElsewhere.locals(p.id,w.time);
       if(p.id==='town'&&FarmJing.lunch(w.time))locals.push(FarmJing.person());
       for(const person of locals){
-        if(/^(row|tram|noon):/.test(person.id))continue;
+        if(/^(row|tram|noon|quay):/.test(person.id))continue;
         const label=p.title+(p.district.sheet==='town'?'':' · '+p.district.title);
         const visit=()=>{
           enter(p);

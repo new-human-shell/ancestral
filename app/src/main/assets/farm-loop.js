@@ -140,11 +140,13 @@ window.FarmLoop=(()=>{
       object(map[2],label(map[2]),92,143,140,117,23,map[2]);
       object('tram','Ride the Green Line',259,143,136,64,25);
       object(map[3],label(map[3]),426,143,140,117,23,map[3]);
+      if(id==='quay')door('bindery','bindery-yard','The Bookbindery',204,284,{x:176,y:262,w:56,h:44},'down');
       object('table','Sit down',117,275,111,57,22);
       if(t.christmas&&window.FarmWinter)object('lantern','A Christmas lantern',310,271,40,58,13);
       object('notice','Today on the Green Line',399,275,85,65,23);
     }else{
       door('exit',room(street),label(street),w/2,h-12,{x:w/2-27,y:h-29,w:54,h:29},'down');
+      if(id==='book')door('stacks','bindery-stacks','The lending library',143,252,{x:117,y:234,w:52,h:32},'down');
       [[67,124,96,94],[197,124,112,105],[327,124,96,94],[71,237,100,59],[323,237,100,59]]
         .forEach(([x,y,wd,ht],i)=>object('object'+i,map[i+3],x,y,wd,ht));
     }

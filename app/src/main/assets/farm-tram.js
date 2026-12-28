@@ -46,6 +46,7 @@ window.FarmTram=(()=>{
     ],[
       ['Step out at '+label(id),go(id),'walk',L.maps[id].slice(2).map(label).join(' · ')],
       ...[1,2,3].map(n=>['Ride to '+label(stop(n)),()=>ride(id,n===3?1:n,n===3?-1:1),'to-'+stop(n),localNames(stop(n))]),
+      ['The Bookbindery','bindery-guide','bindery','Black Kite Quay · print a book and lend it out'],
       ['Once around the line',()=>ride(id,4,1),'loop','The same ticket gets you home.'],
       ['Find somebody',L.people,'people'],['Go to Station Row','row-square','station'],
       ['Meet the last bus','last-bus','bus'],back
