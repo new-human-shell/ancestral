@@ -31,6 +31,23 @@ def hugs(browser):
     p.close()
 
 
+def weekend(browser):
+    # A date jump to a Saturday at IHOP should not queue an inferred
+    # greeting ahead of a parent who actually walks back in the door.
+    h = Howse(browser, 8, 15)
+    p = h.page
+    p.evaluate("FarmDay.previewDay('2027-01-02')")
+    p.clock.run_for(950)
+    assert "ramya" in h.value("absentFromRoom")
+    p.clock.fast_forward(4 * 3600 * 1000)
+    p.clock.run_for(1050)
+    assert "WAMYA!" in p.locator("#farm-game").inner_text()
+    p.clock.run_for(8100)
+    assert h.value("lastWelcome")["key"] == "ramya"
+    assert not h.errors, h.errors
+    p.close()
+
+
 def police(browser):
     h = Howse(browser, 18)
     p = h.page
@@ -169,6 +186,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path=os.getenv("CHROMIUM", "/usr/bin/chromium"), args=["--no-sandbox"])
         hugs(b)
+        weekend(b)
         police(b)
         preschool(b)
         laboratory(b)

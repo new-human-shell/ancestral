@@ -71,10 +71,12 @@ window.FarmChildWorld=(()=>{
     }
     // After a gap in the save, play one welcome. A real outing always
     // takes precedence over guessing who has been away.
-    if(overnight&&!pending.length){pending.push(overnight);changed=true;}
+    if(overnight&&!pending.length&&room.lulu&&!room.lulu.bed&&!room.lulu.trip){
+      pending.push(overnight);changed=true;
+    }
     if(changed){set('lastUnderRoof',seen);set('absentFromRoom',missing);set('welcomeHome',pending);}
     if(pending.length&&room.lulu&&!room.lulu.bed&&!room.lulu.trip&&!room.lulu.carried){
-      const k=pending.find(k=>adult(k));
+      const k=names.find(k=>pending.includes(k)&&adult(k));
       if(k)room.door={k,at:clock+.5};
     }
   }

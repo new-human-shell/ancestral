@@ -54,6 +54,7 @@ window.FarmLater=(()=>{
     return rows;
   }
   function prepare({area,map}){
+    window.FarmEscondido?.labels?.(area,map);
     if(!family())return;
     if(area==='town'&&age()===28)map.targets.push({id:'four-arcade',kind:'look',label:'The station arcade',x:309,y:151,hitbox:{x:295,y:120,w:28,h:24}});
     if(area!=='rabbit')return;
@@ -62,6 +63,7 @@ window.FarmLater=(()=>{
     }
   }
   function paint({area,p,clock,sprites}){
+    window.FarmEscondido?.showTags?.(area,p,clock,sprites);
     if(family()&&area==='town'&&age()===28)sprites.push({y:145,draw:()=>art.sign(p,Math.floor(clock*6),309,144)});
     if(family()&&['rabbit','upstairs'].includes(area)){
       const letters=get('letters',[]);

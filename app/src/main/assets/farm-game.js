@@ -1499,7 +1499,7 @@ window.FarmGame=(()=>{
     }
     window.FarmSeasons?.decorate(p,area||(scene==='outside'?'outside':'room'),time,clock,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
-    sprites.push({y:player.y,draw:()=>character(d,p,FarmYears.player(model.profile),self,true)});
+    sprites.push({y:player.y,draw:()=>character(d,p,FarmYears.player(model.profile,area),self,true)});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
     if(area==='rabbit')FarmHearth.quilt?.(p,actors,player,sitting,time,clock);
     const rider=actors.find(a=>a.carried);

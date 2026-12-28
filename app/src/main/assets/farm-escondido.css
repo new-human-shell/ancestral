@@ -1,0 +1,11 @@
+[data-kind="life-west"] .life-pixel{background:#723b4b;border:3px solid #713a42;box-shadow:0 0 0 2px #d59957}
+[data-kind="life-west"] :is(.west-use,.west-buttons,.west-pad){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:7px 0}
+[data-kind="life-west"] .west-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-kind="life-west"] .west-pad{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:". up ." "left turn right" ". down ."}
+[data-kind="life-west"] .west-pad button{min-height:42px;padding:8px 2px;text-align:center}
+[data-kind="life-west"] .west-pad button:nth-child(1){grid-area:up}
+[data-kind="life-west"] .west-pad button:nth-child(2){grid-area:left}
+[data-kind="life-west"] .west-pad button:nth-child(3){grid-area:turn;background:#efe2a1}
+[data-kind="life-west"] .west-pad button:nth-child(4){grid-area:right}
+[data-kind="life-west"] .west-pad button:nth-child(5){grid-area:down}
+[data-kind="life-west"] button[data-choice=present]{background:#3b655b;color:#fff4c9;border-color:#27443e;box-shadow:inset 0 2px #578277}

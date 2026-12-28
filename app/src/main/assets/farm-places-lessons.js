@@ -316,7 +316,7 @@ window.FarmLessons=(()=>{
         play([988,1976,1479,988,1976],.12,1.7);put('rang',true);
         milestone('bell','I stood where I once rang the opening bell.');
         bell();
-      }]],canvas('A polished brass bell on the balcony',144,69));
+      }],['Step onto the balcony',()=>FarmLife.open('exchange-balcony')]],canvas('A polished brass bell on the balcony',144,69));
     const a=view(root),rang=get('rang');
     motion(root,t=>{
       const x=72+(rang?Math.floor(Math.sin(t*16)*8*Math.exp(-t*2)):0);
@@ -644,7 +644,7 @@ window.FarmLessons=(()=>{
       case 'ticker':ticker();break;
       case 'bell':bell();break;
       case 'name-tag':badge();break;
-      case 'tape':page('Under a strip of paper','The two lines are on different days. Here’s the close on one side and the next morning’s open on the other.',[['Trace the gap',ticker]]);break;
+      case 'tape':page('Under a strip of paper','The two lines are on different days. Here’s the close on one side and the next morning’s open on the other.',[['Trace the gap',ticker],['The office behind the numbers',()=>FarmLife.open('exchange-office')]]);break;
       case 'moving':moving();break;
       case 'blocks':blocks();break;
       case 'fruit':page('One orange','I turn it in my hands. In this house I still have to cut each segment into little pieces.',[['Find the photograph',()=>FarmAlbum.photo(8,t)]]);break;

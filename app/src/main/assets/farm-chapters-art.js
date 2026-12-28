@@ -7,7 +7,7 @@ window.FarmChapterArt=(()=>{
     dirt='#79413f',wood='#aa5d40',oak='#d8864d',peach='#ffb75e',gold='#ffda75',cream='#fff0bb',white='#fffce1',
     red='#c14b4c',rose='#ff8165',leaf='#668844',grass='#acc65d',slate='#605e82',ice='#c2ebe8';
   const font={
-    A:'010101111101101',B:'110101110101110',C:'111100100100111',E:'111100110100111',J:'011001001101010',
+    A:'010101111101101',B:'110101110101110',C:'111100100100111',D:'110101101101110',E:'111100110100111',F:'111100110100100',J:'011001001101010',
     0:'111101101101111',1:'010110010010111',2:'110001010100111',3:'110001110001110',4:'101101111001001',
     5:'111100110001110',6:'011100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001110',
     '?':'110001010000010','!':'010010010000010','-':'000000111000000','+':'000010111010000'
@@ -530,6 +530,7 @@ window.FarmChapterArt=(()=>{
       }
     }
     switch(o.place){
+      case 'pane':return FarmWindowArt.draw({r,e,f,d,box,line,print,gradient,star:glint,actor,cat,tea,lamp,smoke},o,t);
       case 'voyage':return FarmVoyageArt.draw({r,e,f,d,box,line,print,gradient,star:glint,actor,cat,tea,lamp,smoke},o,t);
       case 'atlas':return atlas();
       case 'ferry':return voyage();

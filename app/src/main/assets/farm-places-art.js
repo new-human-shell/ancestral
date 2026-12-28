@@ -730,6 +730,7 @@ window.FarmPlacesArt=(()=>{
       e(x,y,16,15,green);e(x-1,y-3,14,11,'#76b944');
       e(x-5,y+5,4,4,'#d9772c');e(x-6,y+4,3,3,'#ffb537');r(x-7,y-1,2,2,'#2b7b39');
     }
+    window.FarmEscondidoArt?.front?.(a);
     return (d,p,c)=>p.rect(98+Math.sin(c)*9,48,8,1,cream);
   }
   function carolina(a){

@@ -97,7 +97,7 @@ window.FarmRegulars=(()=>{
             reply(s.five===1?'He dries his hand on his apron first. Smack.':s.five%2?
               'He catches your hand on the way past. He’s carrying four plates on the other arm.':'He switches hands at the last second. You both miss.');
           }),!FarmLife.visiting&&['The usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],
-          (t.ihopWork||t.minutes<360)&&['The overnight waitress',()=>FarmNeighbors.waitress(t),'mara'],table()]);
+          (t.ihopWork||t.minutes<360)&&['The overnight waitress',()=>FarmNeighbors.waitress(t),'mara'],table(),window.FarmExchange?.receiptOption()]);
         break;
       case 'Bea':
         talk(s.hung?'“The children sent me a picture of my old newspaper '+(s.fold==='boat'?'sailing across a blue rug.':'on a little boy’s head.')+' I was in the paper for thirty years. This is the first time I’ve put it on my fridge.”':

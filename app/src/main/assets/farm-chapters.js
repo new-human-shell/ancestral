@@ -72,6 +72,7 @@ window.FarmChapters=(()=>{
       return;
     }
     if(leaf==='sea')return FarmVoyages.read({...c,l,turn,grid,tapArt});
+    if(leaf==='pane')return FarmWindow.read({...c,l,turn,grid,tapArt,goLeaf:go});
     if(!leaf){
       const ready=s.order.length===5;
       illustrated('The five-leaf map',ready?(s.complete?'The house has a light on. Someone’s been keeping your place.':'The house has an address. The stranger has arrived.'):
@@ -84,6 +85,7 @@ window.FarmChapters=(()=>{
         for(const [key,[u,v]] of Object.entries(spots))if(Math.hypot(x-u,y-v)<23)return 'isle-'+key;
       });
       if(s.order.includes('math'))a('sea',s.vessel?'Board '+s.vessel:'Wind Ferry · After the last bus',()=>go('sea'),true);
+      a('pane',FarmWindow.invitation(s.paths.pane),()=>go('pane'),true);
       c.hint('Each island is separately bookmarked. ↶ Map keeps your place even in the middle of a puzzle. Unfold the map again from the reading room whenever you like.');
       return;
     }
@@ -97,6 +99,7 @@ window.FarmChapters=(()=>{
       };
       illustrated(info[0],lines[leaf],'atlas','The island is connected to the house by a lane of little lights.',{spots,order:s.order,chosen:leaf});
       if(leaf==='math')a('sea','Run the evening ferry',()=>go('sea'),true);
+      if(['we','writing','radical'].includes(leaf))a('pane',FarmWindow.invitation(s.paths.pane),()=>go('pane'),true);
       a('return','Back to the map',()=>go(''),leaf!=='math');
       a('again','Try a different route',()=>{
         // The old fixture stays in the house until its replacement is ready.

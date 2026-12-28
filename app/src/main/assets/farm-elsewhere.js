@@ -20,7 +20,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus'};
+  const regions={atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -246,6 +246,7 @@ window.FarmElsewhere=(()=>{
         fixed(130,139);pace(245,162,297,162);break;
       case 'escondido':
         bounds=rect(10,65,w-20,158);exit('Elsewhen','elsewhen',166);
+        door('inner-door','Through the house','escondido-house','up',205,79,205,105,[187,10,37,67]);
         base('moving','Things going to Texas',68,96,83,60,22);
         base('height','Pencil marks',171,90,44,71,19);
         base('key','An empty hook',286,96,62,60,19);

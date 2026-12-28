@@ -17,7 +17,8 @@ window.FarmYears=(()=>{
     else if(future())Object.assign(appearance,{hairColor:key==='jason'?'#ac9b91':'#655a60'});
     return {...p,age:years,birthday:null,appearance};
   }
-  function player(p){
+  function player(p,area){
+    if(area==='escondido-low')return window.FarmEscondido?.small?.()||p;
     if(!future())return visual(p,FarmDay.role(p));
     return visual({name:'Luna',id:'older:luna',sex:'Female',appearance:AvatarMaker.namedPreset('luna','Female')},'luna');
   }
@@ -197,6 +198,7 @@ window.FarmYears=(()=>{
     return true;
   }
   function look(t){
+    if(window.FarmEscondido?.openTag?.(t))return true;
     if(!FarmLife.household)return false;
     if(window.FarmLater?.look?.(t))return true;
     if(t.id==='capsule'){capsule('shelf');return true;}
