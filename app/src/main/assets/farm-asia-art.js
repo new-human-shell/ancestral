@@ -7,10 +7,22 @@ window.FarmAsiaArt=(()=>{
     jade='#247467',aqua='#5bbdb4',teal='#184f58',blue='#3964ab',sky='#85cfe8',navy='#23365f',
     moss='#549446',light='#aecf5d',pine='#1d5547',deep='#33233a43';
   const noise=(...n)=>FarmArt.noise(...n);
+  // Cached streets should also get the custom signs if the user arrives
+  // before both local fonts have become available on first launch.
+  let loading=typeof document!=='undefined'&&document.fonts?.load('12px "Ancestral Pixel"','电梯 చాయ్')
+    .catch(()=>{}).finally(()=>{loading=null;});
   function native(a,x,y,s,max,size=12,col=white){
-    const d=a.d;d.save();
-    d.font=size+'px "'+(/[\u0c00-\u0c7f]/.test(s)?'Noto Sans Telugu':'Noto Sans CJK SC')+'",sans-serif';
-    d.textAlign='center';d.textBaseline='middle';d.fillStyle=col;d.fillText(s,x,y,max);d.restore();
+    const d=a.d,te=/[\u0c00-\u0c7f]/.test(s);
+    const face='px "Ancestral Pixel","'+(te?'Noto Sans Telugu':'Noto Sans CJK SC')+'",sans-serif';
+    d.save();d.textAlign='center';d.textBaseline='alphabetic';d.fillStyle=col;
+    // Fit the ink, including the marks beneath Telugu consonant clusters.
+    d.font='23'+face;
+    const ref=d.measureText(s),height=ref.actualBoundingBoxAscent+ref.actualBoundingBoxDescent;
+    d.font=Math.max(size,Math.floor(23*Math.min((size+.5)/(height||23),max/ref.width)))+face;
+    const box=d.measureText(s);
+    const baseline=y+Math.round((box.actualBoundingBoxAscent-box.actualBoundingBoxDescent)/2);
+    d.fillText(s,x,baseline,max);
+    d.globalAlpha=.68;d.fillText(s,x,baseline,max);d.restore();
   }
   function paving(a,y,redStreet=false){
     const {r,w,h}=a;
@@ -227,7 +239,7 @@ window.FarmAsiaArt=(()=>{
     for(const x of [199,261]){e(x,85,5,5,cocoa);e(x,85,4,4,sand);e(x,85,2,2,white);}
     e(230,71,9,9,ink);e(230,71,8,8,white);
     for(let i=0;i<12;i++)r(230+6*Math.sin(i*Math.PI/6),71+6*Math.cos(i*Math.PI/6),1,1,cocoa);
-    box(193,139,75,17,jade,ink,gold);native(a,230,148,'చార్మినార్',71,12);
+    box(185,137,91,21,jade,ink,gold);native(a,230,148,'చార్మినార్',85,16);
   }
   function stall(a,x,y,w,c){
     const {box,r,e}=a;
@@ -515,15 +527,19 @@ window.FarmAsiaArt=(()=>{
   }
   function draw(id,t,w,h,baby,built,pocket){
     const a=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
-    switch(id){
-      case 'beijing-square':square(a,t);break;
-      case 'beijing-lobby':landing(a,t);break;
-      case 'beijing-palace':case 'beijing-park':courtyard(a,t,id==='beijing-palace');break;
-      case 'hyderabad-street':bazaar(a,t);break;
-      case 'hyderabad-fish':fish(a,t,built);break;
-      default:apartment(a,t,id==='beijing-home',baby);
+    function bake(){
+      switch(id){
+        case 'beijing-square':square(a,t);break;
+        case 'beijing-lobby':landing(a,t);break;
+        case 'beijing-palace':case 'beijing-park':courtyard(a,t,id==='beijing-palace');break;
+        case 'hyderabad-street':bazaar(a,t);break;
+        case 'hyderabad-fish':fish(a,t,built);break;
+        default:apartment(a,t,id==='beijing-home',baby);
+      }
+      if(t.night)a.r(0,0,w,h,id.endsWith('home')?'#5123491c':'#24245e55');
     }
-    if(t.night)a.r(0,0,w,h,id.endsWith('home')?'#5123491c':'#24245e55');
+    bake();
+    if(loading)loading.then(bake);
     return (d,p,clock,now,sprites)=>{
       d.drawImage(a.d.canvas,0,0);
       if(id==='beijing-square'){
@@ -562,5 +578,5 @@ window.FarmAsiaArt=(()=>{
       }
     };
   }
-  return {draw,lift,shuttle,dog};
+  return {draw,lift,shuttle,dog,sign:native};
 })();

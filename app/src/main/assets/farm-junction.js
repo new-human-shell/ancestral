@@ -17,6 +17,10 @@ window.FarmJunction=(()=>{
     newyork:['deco','brownstone','#406573','oak','stone'],
     london:['clock','brownstone','#ad3640','oak','stone'],
     paris:['mansard','cafe','#346d75','oak','stone'],
+    changchun:['deco','lodge','#346978','fir','stone'],
+    shanghai:['deco','gate','#b94736','willow','pool'],
+    fujian:['market','court','#ab5436','palm','pool'],
+    yunnan:['court','gate','#397956','willow','field'],
     beijing:['gate','court','#b43129','willow','stone'],
     hyderabad:['minaret','market','#257770','palm','dust']
   };
@@ -25,7 +29,7 @@ window.FarmJunction=(()=>{
   function square(a,c,t,legs,spawn){
     const {d,r,e,f,box,line,text,flowers,stamp,w,h}=a;
     const [left,right,trim,garden,street]=streets[c.id],{night,month}=t;
-    const ice=['waterloo','edmonton','boone'].includes(c.id)&&(month>=10||month<3);
+    const ice=['waterloo','edmonton','boone','changchun'].includes(c.id)&&(month>=10||month<3);
     const stone=street==='stone',pool=street==='pool';
     const horizon=FarmWalks.scene(c,t).canvas;
     const [cx,cy]=[spawn.x,spawn.y],blocks=[],pools=[];
@@ -128,7 +132,7 @@ window.FarmJunction=(()=>{
       tree(x,89+noise(x,2)%7);
     }
     // The archway frames a glimpse of the skyline, not a third shop.
-    const arch=c.id==='beijing',pier=c.id==='hyderabad';
+    const arch=['beijing','yunnan','fujian'].includes(c.id),pier=c.id==='hyderabad';
     d.save();d.translate(doors[1].x-150,doors[1].y-107);
     e(150,102,32,5,'#3e324448');
     for(const x of [125,175]){

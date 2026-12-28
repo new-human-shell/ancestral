@@ -155,6 +155,10 @@ def test(client,browser):
     assert not errors,errors[:3]
     assert any(url==font and h['Content-Type']=='font/ttf' and h.get('X-Content-Type-Options')=='nosniff'
                and data==(MAIN/'assets'/FONT).read_bytes() for url,h,data in fonts)
+    for name in ('Ancestral-Han','Ancestral-Telugu'):
+        path='fonts/'+name+'.woff'
+        assert any(url==origin+'/'+path and h['Content-Type']=='font/woff'
+                   and data==(MAIN/'assets'/path).read_bytes() for url,h,data in fonts)
     # document.fonts.check also succeeds for non-existent family names.
     # Inspect the actual glyph runs instead of trusting the CSS declaration.
     cdp=page.context.new_cdp_session(page)

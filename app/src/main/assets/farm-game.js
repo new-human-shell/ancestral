@@ -558,7 +558,7 @@ window.FarmGame=(()=>{
       actors.push(a);
     }
     for(const p of locals){
-      const seat=seats[p.bbqRegular?4+p.bbqRegular:slot++];
+      const seat=p.chinaVisit?map.spots.jing:seats[p.bbqRegular?4+p.bbqRegular:slot++];
       // Keep earlier chapters readable as snapshots instead of making a
       // second playable Jason or Ramya. Boone's classmate is a namesake.
       if(model.world&&!p.historyId&&!p.pet&&p.termKey!=='friend'&&model.pair.some(k=>p.name===FarmLife.names[k])){

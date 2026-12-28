@@ -64,3 +64,11 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
   #farm-game.at-crossroads .yard-belt.away{left:auto;right:7px;top:7px;bottom:auto;transform:none}
   #farm-game.at-crossroads .farm-context{left:50%;right:auto;transform:translateX(-50%);max-width:42%}
 }
+/* Keep the close button, handset rim and status bar in place on small phones. */
+#modal .pocket-main{display:flex;flex-direction:column;max-height:max(224px,calc(100dvh - 155px))}
+#modal .pocket-main .pocket-dock{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#e8d39591 transparent;touch-action:pan-y}
+#modal .pocket-main .pocket-dock button{touch-action:pan-y}
+#modal .pocket-main .pocket-status,#modal .pocket-main .pocket-bar{flex-shrink:0}
+@media (orientation:landscape) and (max-height:540px){
+  #modal .pocket-main{max-height:max(156px,calc(100dvh - 128px))}
+}

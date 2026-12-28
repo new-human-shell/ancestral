@@ -473,3 +473,16 @@ As Jason, Mei or Ramya, open **Phone → Space Time**. Its icon is the metric te
 Walk from Westminster or the Thames to the roundel. Open **Map** for a north-up view of the city. Pick a destination to get a walking arrow. At a station, choose another stop to ride the Tube and look for the shirt seller on the way out. Distances and the river are compressed for walking. Head east from Covent Garden and watch for dragons at the City boundary.
 
 Use green **Bank Machine™** signs to stash game money for the return journey. Have a panini, find a hot desk at Moorgate or try staying at the youth hostel twice. For a lost photograph, try the terminal command `time travel 1936 Paddington` as root, then inspect the station.
+
+## Four more journeys in China
+
+**Phone → Space Time → Asia → China** lists the cities and rooms. The airports are at Xiamen for Fujian, Pudong for Shanghai, Longjia for Changchun and Kunming for Yunnan. Each has a walk between the arrivals hall and the town. The game compresses travel within each province.
+
+- **Fujian** has a ferry to Gulangyu, a village, an earthen house and a little home with a view of the hills. Fold a boat there and take it to Shanghai.
+- **Shanghai** has the Bund, the river, Pudong, Nanjing Road and Yu Garden. The skyline changes with the year.
+- **Changchun** has Tram 54, a film studio museum and a path to Jingyuetan.
+- **Yunnan** has Green Lake, the Stone Forest, the terraces at Yuanyang and postcard trips to Dali and Lijiang.
+
+Jing’s first year is provisionally 2000. Visit her in **Fujian → Jing’s childhood home** through 2017, on **The Bund** from 2018 through 2025, or at **Yuanyang** for November 2022. In 2026 her story continues in Austin at Pear Tree Court. The terminal equivalents include `time travel 2008 Fujian`, `time travel 2018 Shanghai` and `time travel 2022-11 Yunnan`. Try folding a piece of paper, then listen for number 37.
+
+The game includes offline pixel fonts for Telugu and Chinese. After adding Chinese dialogue or signs, run `python3 tools/build-script-fonts.py` from the repository root to update the set of glyphs. The script lists the fonts it needs. Personal names outside the bundled set can still use the device’s fallback fonts.

@@ -43,6 +43,7 @@ window.FarmVoid=(()=>{
       if(ramya?.startsWith(city+'-'))return ramya;
       if(city==='santabarbara'&&day===20150411)return hour<11?'iv-plaza':hour<17?'iv-street':'iv-coast';
       const door={wilmington:'parents',austin:'rabbit',charlotte:'briar-pasture',
+        fujian:'fujian-home',shanghai:'shanghai-bund',changchun:'changchun-city',yunnan:day>=20221101&&day<20221201?'yunnan-hills':'yunnan-city',
         beijing:'beijing-home',hyderabad:'hyderabad-home',newyork:'newyork-home',losangeles:'losangeles-home'};
       return door[city]||FarmTowns.all.find(row=>row.id===city).left;
     }

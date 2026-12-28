@@ -54,7 +54,7 @@ def run(browser):
         assert ev("FarmLondon.here()==='moorgate'&&FarmDay.time().year===1936&&FarmDay.time().minutes===921&&!modal.open")
     show()
     find('airport')
-    assert p.locator('[data-destination^="air-"]').count()==15
+    assert p.locator('[data-destination^="air-"]').count()==ev('FarmTowns.all.length')
     choose('air-waterloo')
     press('go')
     assert ev("FarmGame.inspect().area==='airport'&&FarmTowns.key==='waterloo'")

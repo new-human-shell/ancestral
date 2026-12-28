@@ -254,9 +254,7 @@ window.FarmWalksFar=(()=>{
     shop(67,61,70,'#a82e56',true);
     shop(194,60,90,'#e8532d',false);
     shop(-7,46,80,'#078778',true);
-    const d=a.d;
-    d.save();d.font='11px "Noto Sans Telugu",sans-serif';d.textAlign='center';d.fillStyle=paper;
-    r(5,32,53,14,wine);d.fillStyle=lit;d.fillText('పట్టు',31,43,48);d.restore();
+    r(5,32,53,14,wine);FarmAsiaArt.sign(a,31,39,'పట్టు',48,11,lit);
 
     // Flower strings hang in loops from the canopies.
     for(let i=0;i<4;i++)for(let j=0;j<70;j+=3){
@@ -675,5 +673,158 @@ window.FarmWalksFar=(()=>{
         }
       }};
   }
-  return {beijing,hyderabad,paris,london,waterloo};
+  // Four walks into China. Each footpath shares a camera and a clear strip
+  // of paving, but the view from the bridge belongs to the province.
+  function promenade(a,t,place){
+    const {r,e,f,line,box}=a;
+    const coast=place==='fujian',bund=place==='shanghai',tram=place==='changchun';
+    const winter=tram&&(t.month<3||t.month>=10);
+    const bloom=winter?snow:tram&&t.month>=8?amber:coast?pink:green;
+    const water=t.night?['#293562','#384168','#504f73']:bund?['#347d9a','#519da9','#72b2b8']:['#368d9e','#5abebe','#76cbd1'];
+    const info={
+      fujian:['The ferry steps','A piano across the water','Somebody on Gulangyu is practicing the same four bars. The ferry whistle fills the gap.','One last crossing. The wake draws a line through every light on the island.'],
+      shanghai:['Along the Huangpu','A window in the river','A red ferry squeezes between two towers in the reflection. From up here it looks as small as a stamp.','The tower lights come on in the river, one floor at a time.'],
+      changchun:['The poplar line','A bell on the rails','The conductor rings twice. A boy next to you is collecting the paper tickets for a film he wants to make.','The carriage windows make a little moving cinema as the last tram goes past.'],
+      yunnan:['The high road','A basket of flowers','The woman who left these here says I can have the ones the bees have finished with. I’ve been waiting quite a while.','The terraces have picked up a second sky. A moon hangs in each little pool.']
+    }[place];
+    sky(a,t,bund?57:193,winter?['#8eaed0','#a1cede','#f4e7cb']:['#549ed6','#7bcbda','#bee4de','#ffe9b3']);
+    if(!bund){
+      for(let j=0;j<3;j++)for(let i=-25;i<320;i+=18){
+        const x=i+seed(i,j)%14,h=(tram?12:35)+seed(i,j)%(coast?20:30)-j*9,y=tram?68:88-j*3;
+        const fill=(winter?['#a7bfdb','#839dbe','#506f94']:['#7797ae','#427f90','#356a74'])[j];
+        f([[x-32,y],[x-6,y-h+6],[x,y-h],[x+7,y-h+5],[x+36,y]],fill);
+        line(x,y-h,x+15,y-h+16,'#b2e1d22e',2);
+      }
+    }
+    if(bund){
+      for(let j=0;j<2;j++)for(let x=-2;x<280;x+=11){
+        const y=53+seed(x,j)%21+j*9;
+        r(x,y,14,90-y,j?slate:'#6c9bad');r(x,y,3,90-y,j?navy:'#8dc7cc');
+        for(let v=y+3;v<85;v+=4)r(x+6,v,4,1,t.night?lit:'#b8e6dc');
+      }
+      for(const x of [52,156,222]){
+        const height=seed(x,32)%14+25;
+        box(x-9,84-height,19,height,'#577e99',navy,paper);
+        for(let v=87-height;v<83;v+=3)r(x-6,v,13,1,t.night?gold:'#93c5c8');
+      }
+      // The two high observation globes and three legs of the Pearl Tower.
+      for(const dx of [-1,0,1]){
+        line(95+dx*4,38,95+dx*6,81,navy,3);
+        line(96+dx*4,38,96+dx*6,81,paper);
+        line(95,63,95+dx*15,81,'#abc4c8',2);
+      }
+      r(95,6,2,72,navy);r(95,9,1,31,lit);
+      for(const [y,z] of [[17,3],[32,7],[59,11]]){
+        e(96,y,z+1,z+1,navy);e(96,y,z,z,wine);e(95,y-1,z-1,z-1,rose);
+        r(96-z,y,2*z,2,navy);r(96-z,y,2*z-2,1,paper);r(93,y-z+2,2,2,lit);
+      }
+      f([[166,84],[175,20],[188,17],[196,84]],navy);
+      f([[169,84],[177,21],[187,19],[193,84]],'#51a5b7');
+      for(let v=22;v<82;v+=3)line(176-(v-22)/9,v+4,188+(v-22)/11,v,t.night?lit:'#9bdce0');
+      line(179,21,188,78,paper);
+    }else if(coast){
+      for(let i=0;i<14;i++){
+        const x=i*22-4,y=54+seed(x,3)%20;
+        e(x,y+4,14,11,pine);r(x-10,y,20,86-y,lit);r(x,y,10,86-y,'#d79d75');
+        f([[x-13,y],[x-3,y-8],[x+10,y-4],[x+12,y+1],[x-13,y+1]],brick);
+        for(let j=-6;j<10;j+=6)for(let k=y+3;k<82;k+=7)r(x+j,k,3,5,t.night?gold:teal);
+      }
+      for(const [x,y] of [[78,45],[220,33]]){
+        box(x-6,y,13,32,paper,oak);
+        f([[x-9,y+2],[x,y-14],[x+9,y+2]],pine);r(x-1,y-17,2,6,gold);e(x,y+8,4,4,oak);e(x,y+8,2,2,lit);
+      }
+      for(let x=0;x<280;x+=12)bush(a,x,84,8,green);
+    }else if(tram){
+      r(0,52,280,35,winter?'#e4f4ff':'#769353');
+      for(let x=0;x<285;x+=14){
+        const y=38+seed(x,51)%13;
+        box(x,y,15,27,winter?'#c4a092':brick,navy,lit);r(x-1,y-2,18,4,winter?paper:slate);
+        for(let v=y+5;v<66;v+=7)for(let u=x+3;u<x+14;u+=6)r(u,v,3,4,t.night?gold:navy);
+      }
+      for(let x=0;x<282;x+=27){
+        r(x,33,2,47,oak);e(x,41,7,22,bloom[0]);e(x-2,38,5,20,bloom[1]);e(x-3,31,3,13,bloom[2]);
+        if(winter)r(x-4,24,7,2,paper);
+      }
+      for(const x of [37,182,257]){r(x,29,3,69,navy);r(x,29,1,67,slate);r(x-4,33,12,2,ink);}
+      for(const y of [36,41])r(0,y,280,1,navy);
+      stones(a,85,114,[slate,'#b99587','#856b69','#dac5b0'],8,5);
+      for(const y of [90,97]){r(0,y,280,3,ink);r(0,y,280,1,paper);}
+    }else{
+      r(0,70,280,46,pine);
+      for(let j=0;j<5;j++)for(let x=0;x<280;x++){
+        const y=Math.round(73+j*8+Math.sin(x/29+j/2)*3+Math.cos(x/11)*1.5);
+        r(x,y,1,7,'#8caa59');r(x,y,1,5,j%2?'#81c7cf':'#e6cd92');r(x,y+5,1,1,lit);
+      }
+      for(let j=0;j<9;j++){
+        const x=8+seed(j,1)%260,y=58+seed(j,2)%17;
+        r(x-7,y,14,10,paper);r(x-2,y+2,4,8,oak);r(x+4,y+2,2,3,teal);
+        f([[x-10,y],[x-4,y-6],[x+6,y-6],[x+11,y+1]],navy);r(x-8,y,19,1,slate);
+      }
+    }
+    if(coast||bund){
+      lake(a,87,28,water);
+      for(let i=0;i<110;i++){
+        const x=seed(i,1)%280,y=87+seed(i,18)%25;
+        r(x,y,2+seed(i,23)%6,1,t.night?'#ffbf7161':bund?'#54477252':'#ffdf8b96');
+      }
+    }
+    const grass=winter?'#d1e1eb':'#76aa4a';
+    r(0,113,280,134,grass);
+    for(let x=0;x<280;x+=13){
+      r(x,105,3,14,ink);r(x,105,1,13,oak);
+      r(x-1,103,5,3,gold);r(x,104,2,1,paper);
+    }
+    r(0,108,280,3,oak);r(0,108,280,1,lit);
+    for(let j=0;j<2;j++)for(const x of [4,60,206,274]){
+      const y=j?228:119;
+      if(j||x<10||x>264)tree(a,x,y,16+seed(x,j)%5,bloom);
+      if(!winter)beds(a,x-14,y-6,9,[rose,paper,red,gold]);
+    }
+    stones(a,127,177,tram?['#645469','#ada5a0','#9e8d89','#e0d4c5']:['#995f52','#d99972','#c68366','#ffd29b'],19,8);
+    for(const y of [127,174]){r(0,y,280,3,oak);r(0,y,280,1,lit);}
+    for(let x=-10;x<290;x+=21){
+      bush(a,x,217+seed(x,1)%20,18,bloom);
+      if(!winter)beds(a,x,209+seed(x,5)%14,5,[paper,rose,red]);
+    }
+    if(coast||bund){
+      for(const x of [77,198]){
+        r(x,80,3,45,ink);line(x,80,x+7,76,ink,2);box(x+4,77,8,11,red,oak,gold);r(x+7,88,2,4,red);
+      }
+    }
+    // A stop sign, little brass telescope or a basket just off the paving.
+    const x=140;
+    if(tram){
+      r(x-1,96,3,30,navy);box(x-10,99,21,14,brick,ink,lit);a.text(x,104,'54',lit);
+    }else if(coast||bund){
+      line(x-5,125,x,109,ink,2);line(x+6,125,x,109,ink,2);r(x-1,108,3,17,oak);
+      line(x-7,110,x+6,104,ink,6);line(x-7,111,x+6,105,gold,3);r(x+7,103,3,7,navy);
+    }else{
+      box(x-10,114,21,11,oak,ink,gold);beds(a,x-9,108,7,[rose,paper,gold]);r(x-8,119,17,1,lit);
+    }
+    shade(a,t,64);
+    if(t.night)for(const x of [77,198])glow(a,x,85,14);
+    return {name:info[0],look:{x,y:131,label:info[1],line:info[2],night:info[3]},
+      animate(p,c){
+        const b=p.rect;
+        if(tram){
+          const u=330-Math.round((c*20+110)%410);
+          b(u,59,72,30,ink);b(u+2,60,68,17,lit);b(u+1,77,70,10,'#276452');b(u-1,56,74,4,slate);
+          for(let k=0;k<4;k++)b(u+9+k*16,88,6,4,ink);
+          for(let k=0;k<8;k++)b(u+4+k*8,63,6,10,t.night?gold:navy);
+          for(let k=0;k<9;k++){b(u+36-k,41+k,2,2,ink);b(u+28+k,49+k,2,2,ink);}
+          b(u,80,3,3,paper);
+          if(winter)for(let k=0;k<68;k++)b((seed(k,1)+c*6)%280,(seed(k,2)+c*15)%247,1,1,paper);
+        }else if(coast||bund){
+          shimmer(p,t,c,0,87,280,23);
+          const u=Math.round((c*9+103)%340)-42,y=97+Math.round(Math.sin(c*2));
+          b(u,y,37,5,ink);b(u+3,y+4,30,3,red);b(u+6,y-6,25,7,paper);
+          for(let k=0;k<5;k++)b(u+8+k*4,y-4,3,3,t.night?gold:navy);
+          b(u+4,y-8,29,2,brick);b(u+16,y-11,6,3,ink);b(u-8,y+6,11,1,paper);
+        }else{
+          for(let k=0;k<8;k++)b(140+Math.sin(c+k*3.3)*16,109+Math.cos(c*3+k)*8,2,1,gold);
+        }
+      }};
+  }
+  const vistas=Object.fromEntries(['fujian','shanghai','changchun','yunnan'].map(id=>[id,(a,t)=>promenade(a,t,id)]));
+  return {beijing,hyderabad,paris,london,waterloo,...vistas};
 })();

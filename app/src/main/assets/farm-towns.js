@@ -17,6 +17,10 @@ window.FarmTowns=(()=>{
     ['london','London','LHR',51.507,-.128,'London, England','london-street','LONDON','london-river','THAMES'],
     ['paris','Paris','CDG',48.857,2.352,'Paris, France','paris-street','PARIS','paris-river','SEINE'],
     ['hyderabad','Hyderabad','HYD',17.385,78.487,'Hyderabad, India','hyderabad-street','CHARMINAR','hyderabad-home','APARTMENT'],
+    ['changchun','Changchun','CGQ',43.817,125.324,'Changchun, Jilin','changchun-city','TRAM 54','changchun-park','JINGYUE'],
+    ['shanghai','Shanghai','PVG',31.230,121.474,'Shanghai, China','shanghai-bund','THE BUND','shanghai-garden','YU GARDEN'],
+    ['fujian','Fujian','XMN',24.479,118.089,'Xiamen, Fujian','fujian-coast','XIAMEN','fujian-village','VILLAGE'],
+    ['yunnan','Yunnan','KMG',25.038,102.718,'Kunming, Yunnan','yunnan-city','KUNMING','yunnan-hills','YUANYANG'],
     ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT']
   ].map(([id,name,code,lat,lon,place,left,l,right,r])=>({id,name,code,lat,lon,place,left,l,right,r}));
   const city=k=>all.find(c=>c.id===k);
@@ -32,7 +36,8 @@ window.FarmTowns=(()=>{
     ['escondido','austin'],['austin','edmonton'],
     ['austin','boone'],['boone','charlotte'],['charlotte','wilmington'],
     ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
-    ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing']
+    ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing'],
+    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun']
   ];
   const compassPoints=[
     ['north','N',0,-1],['northeast','NE',1,-1],['east','E',1,0],['southeast','SE',1,1],
@@ -73,6 +78,7 @@ window.FarmTowns=(()=>{
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor)$)/,
+    fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*)$/
   };
@@ -119,6 +125,8 @@ window.FarmTowns=(()=>{
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
   paths('newyork-street','trading:exchange');
+  paths('fujian-village','fujian-home');
+  paths('yunnan-city','yunnan-stone');
   paths('beijing-square','beijing-park beijing-palace');
   paths('beijing-lobby','beijing-home');
   paths('hyderabad-street','hyderabad-fish');

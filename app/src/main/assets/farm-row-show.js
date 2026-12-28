@@ -170,7 +170,7 @@ window.FarmRowShow=(()=>{
     }
     a.r(23,45,4,39,ink);a.box(8,16,35,34,cream,ink,gold);
     // Give the printed sign its own square, independent of UI scaling.
-    const d=a.d;d.font='bold 23px sans-serif';d.fillStyle=ink;d.fillText(i<3?signs[i][0]:'帰',14,41);
+    const d=a.d;d.font='23px "Ancestral Pixel",sans-serif';d.fillStyle=ink;d.fillText(i<3?signs[i][0]:'帰',14,41);
   }
   function supper(i=0,note=''){
     if(i===3)return meal();

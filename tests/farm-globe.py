@@ -19,7 +19,8 @@ def run(browser):
         page.set_viewport_size({'width':width,'height':height})
         ev("FarmLife.open('phone')")
         step()
-        assert page.locator('.pocket-apps button').count()==12
+        assert page.locator('.pocket-apps button').count()>=24
+        assert page.locator('.pocket-apps [data-shortcut=globe]').count()==1
         for scene in ['phone','roads','switch','cars']:
             if scene=='roads':click('[data-app=roads]')
             elif scene=='switch':click('[data-geo=switch]')
@@ -68,4 +69,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as w:
         with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:run(browser)
-    print('PASS 12 shortcuts, offline globe, local search, directions, four rides, cancellation, reduced motion')
+    print('PASS phone shortcuts, offline globe, local search, directions, four rides, cancellation, reduced motion')

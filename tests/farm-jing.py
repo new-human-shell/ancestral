@@ -2,6 +2,7 @@
 import importlib.util, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import journey
 
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
 farm=importlib.util.module_from_spec(spec)
@@ -44,7 +45,7 @@ def run(browser):
     assert p.evaluate('chimes.length')>0
     who()
     shot('hello')
-    assert 'Jing Lin' in words() and '22' in words()
+    assert 'Jing Lin' in words() and '26' in words()
     pick('name')
     assert 'Quiet Forest' in words()
     pick('home')
@@ -136,7 +137,9 @@ def run(browser):
     assert 'got off' in words()
     close()
     walk('folder')
-    pick('future');pick('travel')
+    pick('future')
+    assert 'time travel luna 5' in words()
+    journey(p,'luna 5')
     assert 'I love him' in words() and 'can stay' in words()
     assert farm.data(p)['yearAge']==5
     shot('wedding')
@@ -146,6 +149,7 @@ def run(browser):
     pick('after')
     assert 'two little bells' in words()
     pick('present')
+    journey(p,'home')
     assert farm.data(p)['area']=='rabbit' and farm.data(p)['yearAge']==3 and not farm.data(p)['time']['preview']
     p.reload();p.clock.run_for(400)
     assert p.evaluate("FarmLife.get('quietForest').guest")=='Two little trees'

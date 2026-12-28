@@ -1,0 +1,22 @@
+/* Same face as Jersey 10 in the game. Script ranges select the local
+   OpenType pixel faces only for these characters, including in mixed lines. */
+@font-face{
+  font-family:'Ancestral Pixel';src:url('fonts/Ancestral-Telugu.woff') format('woff');
+  unicode-range:U+0C00-0C7F,U+200C-200D;font-display:swap;
+}
+@font-face{
+  font-family:'Ancestral Pixel';src:url('fonts/Ancestral-Han.woff') format('woff');
+  unicode-range:U+3001-3002,U+300A-300D,U+3400-9FFF,U+FF01,U+FF08-FF09,U+FF0C,U+FF1A-FF1B,U+FF1F;font-display:swap;
+}
+
+/* Keep the owner's messages, profile text and editable fields in their
+   original Latin body font while including script-specific glyphs. */
+@font-face{
+  font-family:'Ancestral Scripts';src:url('fonts/Ancestral-Telugu.woff') format('woff');
+  unicode-range:U+0C00-0C7F,U+200C-200D;font-display:swap;
+}
+@font-face{
+  font-family:'Ancestral Scripts';src:url('fonts/Ancestral-Han.woff') format('woff');
+  unicode-range:U+3001-3002,U+300A-300D,U+3400-9FFF,U+FF01,U+FF08-FF09,U+FF0C,U+FF1A-FF1B,U+FF1F;font-display:swap;
+}
+body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}

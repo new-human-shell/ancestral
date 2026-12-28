@@ -102,7 +102,7 @@
 .bk .vf-ports button{min-height:41px;font-size:14px}
 .bk .vf-ports button small{margin:0}
 
-/* The east window uses the player's own CJK font for all readable text.
+/* The east window uses local pixel glyphs with device CJK fallback.
    The stamp impressions in the pixel art are decorative. */
 .bk .wp-state{padding:6px 8px;line-height:1.35;margin:5px 0;border:1px solid #8b5743;color:#fff1c6;background:#393650;font-size:14px}
 .bk .wp-actions{margin:7px 0}
@@ -110,7 +110,7 @@
 .bk .wp-actions button small{font-size:12px}
 .bk .wp-actions.wp-arrows button{font-size:18px;line-height:1;padding:4px 2px}
 .bk .wp-actions.wp-arrows button small{font-size:11px}
-.bk .wp-ink,.bk .wp-paper{font:600 22px/1.3 ui-serif,"Noto Serif CJK TC","Noto Sans CJK TC","Songti TC",serif}
+.bk .wp-ink,.bk .wp-paper{font:400 22px/1.3 "Ancestral Pixel",ui-serif,"Noto Serif CJK TC","Noto Sans CJK TC","Songti TC",serif}
 .bk .wp-card,.bk .wp-paper,.bk .wp-words,.bk .wp-stamps{margin:8px 0;display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}
 .bk .wp-print{display:flex;align-items:center;justify-content:center;gap:5px 15px;padding:7px 10px;background:#fff3cb;border:1px solid #bd945b;border-block:2px solid #9c4f40;flex-wrap:wrap;text-align:center;line-height:1.2}
 .bk .wp-print .wp-ink{font-size:24px;color:#983a31;letter-spacing:1px}

@@ -42,7 +42,8 @@ def check_maps(page):
         const people=FarmElsewhere.locals(id,t);
         // A room can have spare seats for later visitors. Check capacity
         // and keep testing reachability even for temporarily empty seats.
-        if(people.length>m.seats.length)errors.push([id,'cast',people.length,m.seats.length]);
+        const seats=m.spots?.jing?[...m.seats,m.spots.jing]:m.seats;
+        if(people.length>seats.length)errors.push([id,'cast',people.length,seats.length]);
         const clear=(x,y)=>x-4>=b.x&&y-2>=b.y&&x+4<=b.x+b.w&&y+2<=b.y+b.h&&
           !m.blocks.some(q=>x+4>q.x&&x-4<q.x+q.w&&y+2>q.y&&y-2<q.y+q.h);
         const nodes=[m.spawn],seen=new Set();
@@ -52,7 +53,7 @@ def check_maps(page):
             if(!seen.has(key)&&clear(u,v)){seen.add(key);nodes.push({x:u,y:v});}
           }
         }
-        for(const q of [...m.targets,...m.seats]){
+        for(const q of [...m.targets,...seats]){
           if(!nodes.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<14))errors.push([id,q.id||q]);
           if(q.arrival&&!clear(q.arrival.x,q.arrival.y))errors.push([id,q.id,'arrival']);
           if(q.kind==='portal'&&q.to!=='town'&&!(q.to==='family-nc'&&q.townLink)&&!FarmElsewhere.isArea(q.to))errors.push([id,q.to]);

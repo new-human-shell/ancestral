@@ -252,6 +252,24 @@ window.FarmOverworld=(()=>{
       make('beijing-lobby','Lift','flat','Beijing · Stairwell','lift elevator'),
       make('beijing-home','Apartment','house','Beijing · Fifth floor','Mei family 梅玫 Zhong Limen 钟立民 Mei Songlin 梅松林')
     ]);
+    area('roads','fujian','Fujian','port','Fujian · 福建','town',[
+      make('fujian-coast','Xiamen','port','Xiamen · Gulangyu','厦门 鼓浪屿 XMN ferry coast'),
+      make('fujian-village','Village','terrace','Village · Fujian tulou','土楼 Wuyi mountains tea'),
+      make('fujian-home','Home','house','Jing’s childhood home','Jing Lin 静林 farmhouse shack')
+    ]);
+    area('roads','shanghai','Shanghai','citygate','Shanghai · 上海','town',[
+      make('shanghai-bund','The Bund','port','The Bund','外滩 Huangpu PVG Pudong Nanjing Road Jing Lin'),
+      make('shanghai-garden','Yu Garden','terrace','Yu Garden · Market','豫园 Yuyuan')
+    ]);
+    area('roads','changchun','Changchun','citygate','Changchun · 长春','town',[
+      make('changchun-city','Tram 54','flat','Film studio · Tram 54','长春 吉林 Jilin museum CGQ cinema'),
+      make('changchun-park','Jingyue','terrace','Jingyuetan National Forest Park','净月潭 lake forest')
+    ]);
+    area('roads','yunnan','Yunnan','terrace','Yunnan · 云南','town',[
+      make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG Dali Lijiang railway'),
+      make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
+      make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 静林 Hani village')
+    ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
       make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
       make('hyderabad-fish','Fish','port','The fish building','National Fisheries Development Board NFDB Rajendranagar'),

@@ -60,6 +60,7 @@ final class LocalAssets extends WebViewClient {
         else if (path.matches("/[a-zA-Z0-9_-]+\\.js")) type = "application/javascript";
         else if (path.matches("/[a-zA-Z0-9_-]+\\.css")) type = "text/css";
         else if (path.matches("/fonts/[a-zA-Z0-9_-]+\\.ttf")) type = "font/ttf";
+        else if (path.matches("/fonts/[a-zA-Z0-9_-]+\\.woff")) type = "font/woff";
         else if (path.matches("/art/[a-zA-Z0-9_-]+\\.png")) type = "image/png";
         else return missing();
 

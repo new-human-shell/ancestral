@@ -6,8 +6,21 @@ window.FarmJing=(()=>{
   const art=FarmJingArt;
   const saved=()=>get('quietForest',{});
   const keep=data=>set('quietForest',{...saved(),...data});
-  const age=()=>FarmYears.age()+19;
-  const married=()=>age()>=24;
+  // Only the year is known. Keep the three date boundaries together so
+  // a real birthday can replace the year-only estimate without editing a save.
+  const birthYear=2000,arrivalYear=2026;
+  const year=t=>t.year+FarmYears.age()-3;
+  const age=(t=FarmDay.time())=>Math.max(0,year(t)-birthYear);
+  function early(t){
+    const y=year(t);
+    if(y<birthYear)return 'absent';
+    if(y<birthYear+18)return 'fujian-home';
+    if(y===2022&&t.month===10)return 'yunnan-hills';
+    if(y<arrivalYear)return 'shanghai-bund';
+    return '';
+  }
+  // Moving the birth year doesn't change the later family chapters.
+  const married=()=>FarmYears.age()>=5;
   const today=()=>FarmCallClock.day(FarmDay.time());
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const flat='jing-flat',court='jing-landing',club='jing-club';
@@ -15,8 +28,9 @@ window.FarmJing=(()=>{
   const leave=['See you later',()=>closeModal(),'leave'];
   const exit=['Put it back',()=>closeModal(),'leave'];
   const home=()=>open(court);
-  const lunch=t=>t.weekday&&t.minutes>=720&&t.minutes<780;
+  const lunch=t=>!early(t)&&t.weekday&&t.minutes>=720&&t.minutes<780;
   function where(t=FarmDay.time()){
+    if(early(t))return early(t);
     if(lunch(t))return 'town';
     if(t.minutes>=990&&t.minutes<1110)return club;
     if(t.minutes>=1260&&t.minutes<1380&&[1,3,5,6].includes(t.dayOfWeek))return 'bench';
@@ -29,22 +43,23 @@ window.FarmJing=(()=>{
     if(years!==null)return years>=18;
     return !/^(child|daughter|son|kid)$/i.test(p.relation||'')&&['jason','mei','ramya','mark','susie'].includes(FarmLife.role);
   }
-  function person(){
-    const sex='Female',years=age();
+  function person(t=FarmDay.time()){
+    const sex='Female',years=age(t);
     return {id:'past:jing',name:'Jing Lin',sex,age:years,jing:true,ornament:true,
-      appearance:{...AvatarMaker.preset(5,sex,3),hair:years>=34?20:8,hairColor:years>=47?'#51404d':'#251d31',
+      appearance:{...AvatarMaker.preset(5,sex,ageStage({age:years})),hair:years<2?0:years<8?6:years>=34?20:8,hairColor:years>=47?'#51404d':'#251d31',
         shirt:2,shirtColor:'#8f71a7',pantsColor:'#34415e',skin:'#efb38a',eyes:'#47323f',eyeShape:3,
         brows:3,hat:0,facial:0,detail:0,glasses:0,visualAge:years}};
   }
   function doctor(){
-    return {id:'past:doctor',name:'Doctor',sex:'Male',age:4+age()-22,jing:true,
+    return {id:'past:doctor',name:'Doctor',sex:'Male',age:4+FarmYears.age()-3,jing:true,
       pet:{species:'cat',breed:'orange-tabby'}};
   }
   function locals(id,t,local){
+    if(early(t))return [];
     const pos=where(t),roster=[];
     const add=(id,name,years,sex,look)=>roster.push({...local(id,name,years,sex,look),jing:true});
     if(id===flat){
-      if(age()<=34)roster.push(doctor());
+      if(FarmYears.age()<=15)roster.push(doctor());
       if(pos===flat)roster.push(person());
       if(married()&&t.minutes>=1080)add('eli','Eli',age()+2,'Male',11);
     }
@@ -86,8 +101,8 @@ window.FarmJing=(()=>{
       thing('tv','The blue television',172,116,112,98,27);
       thing('print','On the wall',290,129,77,110,45);
       thing('shelf','Philosophy shelf',47,216,67,64,41);
-      thing('chair',age()<=34?'Doctor’s chair':'The orange chair',291,220,69,52,35);
-      if(age()<=34)seats.push(patrol([207,185],[220,168],[240,155],[263,165],[215,182]));
+      thing('chair',FarmYears.age()<=15?'Doctor’s chair':'The orange chair',291,220,69,52,35);
+      if(FarmYears.age()<=15)seats.push(patrol([207,185],[220,168],[240,155],[263,165],[215,182]));
       if(pos===flat)seats.push(patrol([157,146],[102,141],[93,167],[139,179],[164,157],[175,137]));
       if(married()&&t.minutes>=1080)seats.push({x:295,y:155,face:'left',fixed:true});
     }else{
@@ -127,10 +142,18 @@ window.FarmJing=(()=>{
     return root;
   }
   function later(min,zone,notice){
-    {if(!FarmDay.waitUntil(today()*1440+min))return;}open(zone);
+    const next=today()*1440+min+(min<FarmDay.time().minutes?1440:0);
+    if(!FarmDay.waitUntil(next))return;
+    open(zone);
     if(notice)FarmGame.note(notice,5);
   }
+  function noTenant(){return card('Pear Tree Court','The name card for 2F is still blank.',[leave]);}
+  function monday(min){
+    const t=FarmDay.time(),days=(8-t.dayOfWeek)%7;
+    if(FarmDay.waitUntil((today()+(days===0&&min<t.minutes?7:days))*1440+min))home();
+  }
   function door(){
+    if(early(FarmDay.time()))return noTenant();
     const at=where();
     if(at===flat){
       return card('Upstairs · 2F',
@@ -140,7 +163,7 @@ window.FarmJing=(()=>{
         ['Go upstairs',flat,'enter'],['Go around to the reading room',club,'room'],leave]);
     }
     const stop=at===club?'The reading room. The bell goes at half past four.':at==='bench'?'A light under the pear tree. Someone is sitting at the far end of the bench.':'A scrap of paper under the bell reads “Main Street. Back at one.”';
-    card('A blue window',[stop,age()<=34?'An orange cat looks down at you from the windowsill.':'Somebody left the television on.'],[
+    card('A blue window',[stop,FarmYears.age()<=15?'An orange cat looks down at you from the windowsill.':'Somebody left the television on.'],[
       at===club&&['Visit the reading room',club,'room'],
       at==='bench'&&['Walk over to the bench',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'bench'});},'bench'],
       ['Wait until Jing gets home',()=>later(at===club?1120:at==='town'?782:1381,court,'There’s the sound of a little bell upstairs.'),'wait'],
@@ -157,6 +180,7 @@ window.FarmJing=(()=>{
   }
   function fujian(){
     say(['“Fujian. Shanghai just before here.”',
+      saved().trees?.fields?'There is a folded drawing of the terraces in Yunnan tucked behind the receipt.':'',
       '“When I first got to Shanghai I kept going to the same noodle place. They’d call out my number in the way people do at home.”',
       '“I used to wait until they’d said it twice.”'],[
       ['Did you go there with your family?',father,'family'],['What did you order?',()=>say('“Oh, all sorts. You got a number even for tea.”',[[ 'Jing’s name',who,'name'],leave]),'order'],leave]);
@@ -221,7 +245,7 @@ window.FarmJing=(()=>{
     ],age()+' · '+(age()===22?'Philosophy · Pear Tree Court':'Pear Tree Court'));
   }
   function cat(){
-    if(age()>34)return oldChair();
+    if(FarmYears.age()>15)return oldChair();
     keep({cat:true});
     const inside=FarmGame.inspect().area===flat;
     const first=inside?turn('doctor',['Doctor, a big orange tabby, walks up your leg as far as the knee. He considers the rest of the trip.',
@@ -358,7 +382,7 @@ window.FarmJing=(()=>{
     if(where()!=='bench')return card('The bench',
       saved().sat?['Somebody has swept the fallen pears out from under the seat.','There’s still a little crescent of clean wood at either end.']:
       ['There’s a mark in the varnish where something warm has sat often enough to leave a ring.','In small writing on the underside, “The last bus comes by here even after it stops taking passengers.”'],[
-        ['Visit on Monday evening',()=>{const t=FarmDay.time();{if(!FarmDay.waitUntil((today()+(8-t.dayOfWeek)%7)*1440+1270))return;}home();},'evening'],
+        ['Visit on Monday evening',()=>monday(1270),'evening'],
         ['Look at the notices',notices,'notice'],exit]);
     const d=today();
     const sad=!married()&&FarmArt.noise(d,19)%4!==0;
@@ -474,7 +498,7 @@ window.FarmJing=(()=>{
   function wedding(){
     if(!married())return folder();
     const guest=saved().guest;
-    still('wedding',age()===24?'Two years later':'The wedding photograph',[
+    still('wedding',FarmYears.age()===5?'Two years later':'The wedding photograph',[
       'Jing has asked everyone to come to the reading room after the courthouse. Somebody has covered the blackboard in little trees.',
       '“It means I can stay here,” she says. “I love him. I want to be an old lady with him.”',
       'Eli is trying to cut a round cake into eleven equal pieces. She takes her shoes off and goes over to help.'
@@ -508,14 +532,50 @@ window.FarmJing=(()=>{
       '2F · 静林 · Jing Lin'+(married()?' & Eli':' · Doctor'),
       'Main Street at noon on weekdays. Reading room every day from 4:30 to 6:30. Sometimes out under the pear tree after nine.',
       'If you need to borrow a screwdriver, knock twice.'
-    ],[['Visit the reading room',club,'room'],['Meet Jing there this afternoon',()=>later(1000,club),'meet'],
-      ['Visit the courtyard on Monday night',()=>{
-        const t=FarmDay.time();{if(!FarmDay.waitUntil((today()+(8-t.dayOfWeek)%7)*1440+1280))return;}home();
-      },'night','9:20 PM · ↶ Present returns home'],
+    ],[['Visit the reading room',club,'room'],['Next afternoon meeting',()=>later(1000,club),'meet'],
+      ['Visit the courtyard on Monday night',()=>monday(1280),'night','9:20 PM · ↶ Present returns home'],
       ['Visit upstairs after supper',()=>later(1170,flat),'home','7:30 PM · ↶ Present returns home'],
       ['The blue folder',folder,'folder'],leave]);
   }
+  function alongTheWay(p){
+    const old=saved(),y=p.age,tag=p.chinaVisit;
+    const place=tag==='fujian-home'?'Fujian':tag==='shanghai-bund'?'Shanghai':'Yunnan';
+    const aside=place+' · '+(y===0?'A baby':y===1?'One year old':y+' years old');
+    function page(words,choices=[]){
+      const root=show('Jing Lin · 静林','<div class="life-speaker">'+avatar(p,'life-portrait')+
+        '<div>'+text(words)+'</div></div>'+fine(aside),[...choices,leave],'jing');
+      FarmScore.murmur?.();
+      return root;
+    }
+    const ring=['Ring the little bell',()=>{FarmScore.chime();page(y<3?
+      'Two fingers close around the string. For a moment, on the tin roof, you can hear every single drop of rain.':
+      '“再来一次！” She waits until the last note is gone. “Once more.”');},'ring'];
+    const tree=(name,part,after)=>[name,()=>{
+      keep({trees:{...saved().trees,[part]:true}});
+      event('jing-slip-'+part,after);
+      page(after);
+    },'tree'];
+    if(y<3)return page(y<1?'Jing stretches a small, determined hand toward the bell hanging above her blanket.':
+      '“铃铃。” Jing puts a spoon in your hand and points at the bell.',[ring]);
+    if(tag==='fujian-home'){
+      const greeting=y<7?'“木！” She draws a tree with a wet finger on the table. “Now you draw one. Quick, before mine dries.”':
+        y<13?'“两个木字。” Jing has put two trees side by side on a scrap of paper. “That’s 林. Now fold it here and see how many are left.”':
+        '“Shanghai is on the other side of this fold.” Jing has made a whole railway timetable fit in her pocket. “Do you think I’ll still hear the rain on the roof?”';
+      return page(greeting,[tree('Draw a tree beside hers','home','Jing folds the scrap down the middle. On one side is your tree. On the other is hers.'),ring]);
+    }
+    if(tag==='shanghai-bund'){
+      return page((y===18?'“First week in Shanghai.” ':y===22?'“I’m twenty-two. Philosophy major.” ':'')+
+        '“Listen. The woman at the noodle stall calls out the numbers the way we say them in Fujian.” A voice from the queue calls, “三十七号！”',[
+        ['Wait for number 37 again',()=>page('“三十七号！” Jing only gets up the second time. “Two chances to be home for the price of a bowl.”',[
+          tree('Keep the number slip','bund',old.trees?.home?'She folds the slip in half. Two very familiar trees, one on each side.':'On the back of the ticket she has drawn a tiny forest. Two trees.')]),'wait'],
+        ['Ask about the river',()=>page('“If I forget which side I’m on, I look for the clock. If I forget the time, I look at the water.”'),'river']]);
+    }
+    return page('“十一月。November.” Jing tips her notebook sideways. The terraces are full of water. “How many moons do you see?”',[
+      ['Just the one',()=>page('“Good. You can take it with you, then. I’ve got another hundred down here.”'),'one'],
+      tree('Sketch the terraces','fields',old.trees?.bund?'The ticket from the Shanghai noodle stall makes an excellent bookmark. A moon peeks out above the number 37.':'A white line of moonlight runs along each step of the folded paper.')]);
+  }
   function meet(p){
+    if(p.chinaVisit)return alongTheWay(p);
     if(p.id==='past:doctor')return cat();
     if(p.id==='past:eli')return eli();
     if(p.id==='past:reading-mira')return card('Mira','“I call her Jinglin’. I waited three weeks to tell her that. Oh, she told you?”',[
@@ -524,6 +584,7 @@ window.FarmJing=(()=>{
     return talk();
   }
   function use(target){
+    if(early(FarmDay.time()))return noTenant();
     switch(target.id){
       case 'bell':return door();
       case 'pear':case 'notice':return notices();
@@ -538,5 +599,5 @@ window.FarmJing=(()=>{
     }
   }
   FarmLife.register({'quiet-forest':notices,'blue-hour':tv,'reading-room':seminar});
-  return {make,has,locals,meet,use,step,person,lunch,lend,where};
+  return {make,has,locals,meet,use,step,person,lunch,lend,where,early};
 })();

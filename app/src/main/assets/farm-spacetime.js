@@ -10,9 +10,10 @@ window.FarmSpaceTime=(()=>{
     ['North America','Canada','edmonton waterloo'],
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],
-    ['Asia','China','beijing','中国'],
+    ['Asia','China','beijing fujian shanghai changchun yunnan','中国'],
     ['Asia','India','hyderabad','भारत']
   ];
+  const localNames={beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
   function directory(){
     const entries=new Map();
     function add(parent,id,name,visit,terms='',type='stop'){
@@ -29,7 +30,7 @@ window.FarmSpaceTime=(()=>{
       for(const id of ids.split(' ')){
         const c=FarmTowns.all.find(city=>city.id===id);
         if(!c)continue;
-        const city=add(country,id,c.name,()=>id==='london'?FarmLondon.travel('westminster'):FarmTowns.walk(id),c.place+' '+c.code+' '+(id==='beijing'?'北京':id==='hyderabad'?'హైదరాబాద్':''),'city');
+        const city=add(country,id,c.name,()=>id==='london'?FarmLondon.travel('westminster'):FarmTowns.walk(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
         add(city,'air-'+id,c.code+' · '+(id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
         add(city,'walk-'+id,'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
         add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
