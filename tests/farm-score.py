@@ -68,10 +68,15 @@ def run(browser):
     tap('score-list')
     tap('cue-sparks')
     audible('sparks')
-    for track in ('secondCup','blueGlass','forest','chalk','orange','lamps'):
+    for track in ('secondCup','blueGlass','forest','chalk','orange','lamps','afterhours','platform','paperback'):
         tap('score-list')
         tap('cue-'+track)
         audible(track)
+    assert p.evaluate('''() => {
+        const before=FarmScore.inspect().played;
+        FarmScore.phrase([0,1,4,2],true);
+        return FarmScore.inspect().played-before;
+    }''')==8
     tap('score-auto')
     audible('road')
     p.evaluate("FarmBooks.open('workshop')")

@@ -142,6 +142,21 @@ window.FarmScore=(()=>{
     '4-6-8-9 6-4.2-- 3-5-8-7 5---2-3 6-3-1-M 3-5-7-9 8--6-4- 3---.5- 4.26-9- 7-52-7- 6-38-9- a---5-3 4-26-8- s-41-2- 5.7.9-7 8------',
     '1-3-1-4 M--12-- 3--5-3- 2----.5');
 
+  // An old bus with a pair of loose windows. The first six notes are
+  // the reflection of the other melody in the glass of the window.
+  part('platform','The Timetable in Green Paint','Station Row',58,219,8,'skip','reed piano flute',
+    'FCAD gCFQ DgCE FfGC',
+    '6.45-8.6 53--.25- 3-1.65-3 42.46--- 7.59--72 3--18.53 4.86-4.6 5-8--t95 9.64-2.4 7.52-7-- 8-5-3-1- N----357 6.4-86.4 s-41--s4 5-9.7-52 1------.',
+    '4-1-2.41 3--1.3-5 M--1-32- 2-----4-');
+  part('afterhours','Are You Still Laughing?','On the last ride round',58,151,6,'tide','piano flute strings',
+    'CFDA FgAS FACD cFGC',
+    '3--1-3 4-68-- 6--42- 3----. .46-8- 9--752 3-1-63 7----. 8--6-4 3-68-- 5--98- 6-4--2 3--5-8 6--4-2 5-72-7 8----.',
+    '1---3- 4--13- 2--1-M 1----.');
+  part('paperback','The Last Page First','The Interval',60,184,6,'waltz','mallet flute horn',
+    'AEFc DgCS AGcF DfSA',
+    '3-6--8 7-35-2 1-4--6 5--3-- 4-2-46 7-29-- 8-5-31 s----. 6-38-9 7--5-9 8-5-3- 4--6-- 2-46-8 s-14-- 3-s-7- 6----.',
+    'M-131- N--2-3 1--4-- 3----.');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -441,6 +456,11 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area.startsWith('row-')){
+      const k=area.slice(4);
+      return k==='river'?'forest':k==='cinema'?'paperback':k==='table'?'chalk':
+        k==='studio'?'sparks':k==='roof'||time.night&&k==='square'?'afterhours':'platform';
+    }
     if(area.startsWith('coast-'))return ['grove','station','breakfast','flat','pools'].includes(area.slice(6))?'orange':'lamps';
     if(area.startsWith('campus-'))return ['rink','shelves','glass','snow'].includes(area.slice(7))?'snow':
       area==='campus-window'?'unwritten':area==='campus-tide'?'west':area==='campus-office'?'ink':'chalk';
@@ -596,6 +616,21 @@ window.FarmScore=(()=>{
     note(bus,'breath',key+7,time+.195,.098,.083,2);
     note(bus,'breath',key+2,time+.38,.235,.058,2);
   }
+  function phrase(row,early){
+    const bus=performanceBus;
+    // A first tap can still be waiting for AudioContext.resume(). Notes
+    // scheduled on that clock start when playback is permitted.
+    if(!bus||!active()||document.hidden||ac.state==='closed')return;
+    const t=ac.currentTime+(bus.index<2?.18:.035);
+    const pickup=early?[0,.34,.49,.87]:[.09,.27,.52,.87];
+    for(let i=0;i<Math.min(row.length,4);i++){
+      const pitch=[0,4,7,9,12][row[i]];if(!Number.isFinite(pitch))continue;
+      const when=t+(row.length===1?0:pickup[i]);
+      const at=bus.piece.root+pitch;
+      note(bus,'flute',at,when,i===3?.41:early&&i===0?.31:.147,.36,2);
+      note(bus,'celesta',at+12,when+.03,.149,.18,3);
+    }
+  }
   function chime(side=2){
     const bus=performanceBus;
     if(!bus||!active()||document.hidden||ac.state!=='running')return;
@@ -618,5 +653,5 @@ window.FarmScore=(()=>{
       position:performanceBus?.index||0,tracks:Object.keys(pieces).length};
   }
   FarmLife.register({score:listen});
-  return {update,duck,inspect,chime,murmur,repeat,listenHere};
+  return {update,duck,inspect,chime,phrase,murmur,repeat,listenHere};
 })();

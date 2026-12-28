@@ -102,7 +102,7 @@ window.FarmCircles=(()=>{
         newPost?'New letter':r?'You wrote · '+date(r.day):c.letters.map(a=>a[0]).join(' · ')];
     });
     show('People',text('Every so often two letters in different boxes turn out to be about the same thing.')+
-      fine('Old correspondence · all letters stay in the game.'),[...list,['Leda & John','seminar','seminar','A box from Santa Barbara'],
+      fine('Old correspondence · all letters stay in the game.'),[['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Sakura, Avery, Leda and Isha'],...list,['Leda & John','seminar','seminar','A box from Santa Barbara'],
       ['An invitation from Susie','susie','invite',get('sideStreet',{}).shows?.length?'The next picture show':'Bring a chair. I’ll explain later.'],
       ['The side street','neighbor-street','street','Gage and Campbell · Mark’s music room'],
       ['Back to the phone','phone','phone']],'people');
