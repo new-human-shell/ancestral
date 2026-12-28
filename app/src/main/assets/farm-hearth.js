@@ -415,6 +415,7 @@ window.FarmHearth=(()=>{
       [pillow?'Pillow talk':'Ask what’s on her mind',()=>conversation(key,t,!!pillow),'talk'],
       ['Ask to see her phone',()=>open('borrow',key),'borrow'],
       ['Come closer',()=>affection(key,pillow?'bed':'hug'),'hug'],
+      !pillow&&window.FarmHours?.entry?.(key),
       !pillow&&['How’s '+FarmKeepsakes.current(key,t).row[0]+' going?',()=>open('undertaking',key),'project'],
       !pillow&&['Have you seen…?',()=>find(key),'find']
     ];
@@ -613,6 +614,7 @@ window.FarmHearth=(()=>{
       return;
     }
     if(zone!=='rabbit')return;
+    window.FarmHours?.decorate?.(p,clock);
     const positions=get('objects',{}),ready=materialsReady(positions);
     for(const {id,where,x,y} of arranged(positions)){
       if(where===rug&&ready&&materials.includes(id))continue;
@@ -991,7 +993,7 @@ window.FarmHearth=(()=>{
     else if(id==='car'&&FarmLife.household){open('police',t);}
     else if(id==='toys'||id==='art')open('draw');
     else if(id==='aquarium')open('fish');
-    else if(id==='tree')open('years');
+    else if(id==='tree')open(window.FarmWinter?'christmas-tree':'years');
     else if(id==='kitchen')open('kitchen');
     else if(id==='bear')open('toy');
     else if(['fridge','lab','toy','years','capsule','doorbell','mark','table','couch','papers','ideas','gallery'].includes(id))open(id);
@@ -1003,6 +1005,8 @@ window.FarmHearth=(()=>{
       text(FarmDay.time().minutes<390?'For a minute the fridge is the only thing awake with you.':'Four cups. The smallest one has handles on both sides.'),
       [['Put coffee on',()=>{event('coffee','Before anybody came down, coffee.');scene('A small kitchen','There’s enough time to read a page or two.',[['Open a book','library'],['Work on a sentence','editor'],['Stay with the quiet',closeModal]]);}],
        FarmLife.household&&!FarmYears.future()&&['Before anybody else','first-light','dawn'],
+       window.FarmHours?.entry?.(),
+       window.FarmWinter&&FarmDay.time().christmas&&['A glass star','christmas-tree','christmas'],
        ['Make a pot of tea','radical'],FarmLife.household&&['The kitchen window','afternoon','afternoon'],['Open the refrigerator','fridge'],['Play with light','light']]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,128,52,'#ba7350');r(4,3,120,33,'#543444');

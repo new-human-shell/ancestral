@@ -228,6 +228,7 @@ window.FarmCampus=(()=>{
       ['Keep the note',()=>{remember();write({marginDay:day()});thesis(i,true);},'save'],
       i===2&&['The napkin with the circles','five-chairs','chairs'],
       i===3&&['The copy room',()=>FarmLessons.use('copier',FarmDay.time()),'copy'],
+      i===3&&['On the back of the list',()=>FarmFolds.project(),'list'],
       i===5&&['Look in the lab book',notebook,'notes'],
       ['Close it and walk outside',()=>{
         remember();mark('walk','I closed the dissertation. I could hear the ocean all the way down the stairs.');open(to('tide'));

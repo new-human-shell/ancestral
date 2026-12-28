@@ -353,7 +353,8 @@ window.FarmAlbum=(()=>{
       case 'album':photo(0,t);break;
       case 'notes':mail(t);break;
       case 'kettle':page('Tea','She pours a little water into the pot, swirls it round, tips it into the sink. I find I’ve been doing that for years.',[['Sit with Grandma',()=>grandma(t)]]);break;
-      case 'boxed':page('A carton marked 2017','The tape has gone yellow at the ends. There is a folded sheet of lined paper between the flaps.',[['Open it',()=>FarmGame.visitPlace('santabarbara')]]);break;
+      case 'boxed':page('A carton marked 2017','The tape has gone yellow at the ends. There is a folded sheet of lined paper between the flaps.',[
+        ['Open it',()=>FarmGame.visitPlace('santabarbara')],['Smooth out the paper',()=>FarmFolds.sheet()]]);break;
       case 'big-stick':stick();break;
       case 'papers':papers();break;
       case 'retriever':rescue();break;

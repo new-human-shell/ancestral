@@ -301,6 +301,7 @@ window.FarmReachTown=(()=>{
       s.loan!==undefined&&['Lend it to someone',()=>lend(k),'lend'],
       s.loan!==undefined&&['Return the book',()=>{write({loan:undefined});shelf(k,i);},'return'],
       ['Follow it home',i<5?visit(to):to,'open'],
+      i===0&&[get('oneRoom',{}).lamp?'The paper lamp':'In the gap between books','one-room','thin'],
       ['Next book',()=>shelf(k,(i+1)%titles.length),'next'],['Previous book',()=>shelf(k,(i+titles.length-1)%titles.length),'prev'],
       ['The lending library upstairs','lending','lending']]);
     paper(root,(a,n)=>A().book(a,n,i),180);

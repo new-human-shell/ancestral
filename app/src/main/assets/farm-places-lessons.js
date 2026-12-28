@@ -481,7 +481,7 @@ window.FarmLessons=(()=>{
     const {page,canvas}=ui();
     const root=page('2017','On the lid, in thick black ink, the year. Under the lid, a stack of manuscripts. The first is held together by an enormous clip.',
       [['Lift the top one',()=>page('2017','The next page has a date in the upper corner. The page after that is blank. I put the lid back.')],
-        ['Read the unfinished chapter',dissertation]],canvas('A box and a clipped manuscript',144,57));
+        ['Read the unfinished chapter',dissertation],['The wire handles',()=>FarmFolds.clip()]],canvas('A box and a clipped manuscript',144,57));
     const a=view(root);
     a.plank(0,0,144,68);a.crate(20,14,'2017');
     for(let i=0;i<4;i++)a.box(71+i,10-i,49,39,paper);

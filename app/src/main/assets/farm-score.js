@@ -172,6 +172,13 @@ window.FarmScore=(()=>{
     '1-3-5.31 4-68--.4 5.328-5- 3------5 8--53-1- 7-52-.35 6.83-1-3 5----.34 6-48.46- 5-31-5-8 6-4-28-6 7----.59 8-3-6-5- 7-52--2- 4--64-2- 1------.',
     '1--35-3- 4---1-4- 3-1-3--2 1----.23');
 
+  // A two-part invention. The upper line enters after the other has
+  // started to go about an ordinary morning.
+  part('mornings','Two Mornings','Mei and Ramya',59,203,6,'invention','piano flute breath',
+    'CdAG FcDG AFcG DfGC',
+    '...35- 4.68-4 3--168 7--5.. 6-48-6 5-3.13 4-2-8- 7---.5 6-3-1- 4----8 5-32.1 2-57-9 8-6-.4 6-41-4 5---72 3-1---',
+    '3-58-3 2-4-8- 6.38-6 5-2N--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -347,7 +354,13 @@ window.FarmScore=(()=>{
         beat(tender?'flute':'horn',pitch-12,n*.91,.071,3,.041);
       }
     }
-    if(k==='boats'){
+    if(k==='invention'){
+      const counter=['3-58-3','2-4-8-','6.38-6','5-2N--','4-.13-','3-58-3','2-4-6-','5.27-5',
+        '3----.','4-68-4','3-5-8-','7--52-','4---26','4.1-4-','2-57--','1-----'][b];
+      if(Object.hasOwn(tones,counter[i])){
+        beat(leader==='flute'?'piano':'flute',root+tones[counter[i]]-12,duration(counter,i)*.96,.137,1,.026);
+      }
+    }else if(k==='boats'){
       // Crossing the harbor. Countermelody starts at the right speaker.
       const line=['..1-3-','4----.','..21--','2-57--','3----.','3-57-.','4--6-4','5----.',
         '8----.','..31-3','2---4-','5----.','..3-1-','2--52-','4---6-','1----.'][b];
@@ -498,6 +511,7 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area.startsWith('hours-'))return 'mornings';
     if(area.startsWith('optimal-'))return 'shuttle';
     if(area.startsWith('reach-'))return 'reach';
     if(area.startsWith('row-')){

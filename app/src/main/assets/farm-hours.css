@@ -1,0 +1,12 @@
+[data-kind="life-hours"] .life-pixel{border:2px solid #80464c;box-shadow:0 0 0 2px #d68d59;margin:6px auto 12px}
+[data-kind="life-hours"] :is(.hours-keys,.hours-tools){display:grid;gap:5px;grid-template-columns:repeat(2,minmax(0,1fr));margin:9px 0}
+[data-kind="life-hours"] .hours-keys:has(button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-kind="life-hours"] .hours-keys:has(button:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+[data-kind="life-hours"] .hours-keys button{padding:4px 2px;text-align:center;font:600 14px/1.25 system-ui,sans-serif}
+[data-kind="life-hours"] .hours-tools button{min-height:42px;padding:6px;font-size:15px;line-height:1.25;text-align:center}
+[data-kind="life-hours"] :is(.hours-keys,.hours-tools) button:last-child:nth-child(odd):not(:nth-child(3)){grid-column:1/-1}
+[data-kind="life-hours"] .hours-tools button:last-child:nth-child(3){grid-column:1/-1}
+[data-kind="life-hours"] button:is([aria-pressed=true],[data-choice=home],[data-choice=plans]){color:#ffefca;background:#245458;border-color:#243046;box-shadow:inset 0 2px #69a492}
+[data-kind="life-hours"] [data-choice=present]{background:#eebf90;border-color:#9a5348}
+[data-kind="life-hours"] .life-note{color:#74304a}
+[data-kind="life-hours"] [data-hour-note] p{margin:8px 0}

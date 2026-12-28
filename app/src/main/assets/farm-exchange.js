@@ -247,7 +247,8 @@ window.FarmExchange=(()=>{
     const root=show('On the way back',canvas(180,93,'A city across the water, receding as the ferry moves')+
       text(s.print?'It’s very hard to see any difference between the window with the bell in it and the ten thousand windows next door.':'The only clock I can see is on shore. It is getting smaller.'),[
       ['Across the deck to breakfast',inside('ferry'),'dock','Take the door on the right.'],
-      ['Write something down',letter,'note'],s.print&&['One more look',print,'photo'],back],'exchange');
+      ['Write something down',letter,'note'],s.print&&['One more look',print,'photo'],
+      ['Under the ticket',()=>FarmFolds.photo(),'stub'],back],'exchange');
     draw(root,(a,n)=>A.ferry(a,n),115);
   }
   function receiptOption(){

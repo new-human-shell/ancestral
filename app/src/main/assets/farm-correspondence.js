@@ -34,6 +34,7 @@ window.FarmCorrespondence=(()=>{
     }[device];
     const links={2014:'five-chairs',rule:'ruler',2017:'lost-photo',clock:'model',2016:'handout',lunch:'recursive'};
     const disk=Object.fromEntries(Object.entries(files).map(([name,data])=>[name,clip(data,links[name])]));
+    if(device==='kleene')disk.queue=clip('One page waiting\nDraft · 2017\nOut of paper','print-queue');
     if(b.published)disk.paper=clip(manuscript(s),'five-chairs');
     if(b.cycles)disk.experiment=clip('Observation log\n'+Object.entries(b.cycles).map(([n,seq])=>n+' needed   '+seq.join('   ')).join('\n'),'model');
     if(b.repaired)disk.cubes=clip(handoutText(b),'handout');
@@ -78,6 +79,8 @@ window.FarmCorrespondence=(()=>{
     },'wide')+'<small>Only the letters move forward.</small>';
   }
   function page(D,id,arg){
+    if(id==='print-queue')return {title:'Print queue',body:caption('2017 · one job waiting','There’s a sheet folded in half in the bottom drawer.')+
+      bar(D.travel('paper-queue','Feed it through'),D.btn('Put it back',D.back))};
     if(!['switchboard','old-mail','five-chairs','relay','abstract','lost-photo','handout','ruler','inside'].includes(id))return null;
     const {s,btn,link,go,render,save}=D;
     const b=s.drawer??={};
@@ -89,7 +92,8 @@ window.FarmCorrespondence=(()=>{
           switchTo(D,name);render();
         },i===chosen?'action':'')).join('')+'</div>'+
         '<pre class="cp-boot">ix    '+host(s)+'\n/@    local disk\n/desk shared work</pre><p>'+captions[chosen]+'</p>'+
-        bar(btn('Open /@',()=>go('files','/@'),'action'),btn('Terminal',()=>go('terminal')),btn('Desktop',D.home)),
+        bar(btn('Open /@',()=>go('files','/@'),'action'),btn('Terminal',()=>go('terminal')),btn('Desktop',D.home),
+          chosen===1?btn('One page waiting',()=>go('print-queue')):''),
         ready:root=>{computers(root.querySelector('canvas'),chosen);}};
     }
     if(id==='old-mail'){

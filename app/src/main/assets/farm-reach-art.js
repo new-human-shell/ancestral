@@ -524,6 +524,7 @@ window.FarmReachArt=(()=>{
         wheel(b,246,94,n*(s.sluice ? .4 : .1),19,12,amber);
         wheel(b,75+15,100,n*.4,13,8,s.paint?.dock?blue:brick);
       }else if(k==='summit')light(b,303,76+4*Math.sin(n));
+      else if(k==='hall')window.FarmFolds?.counter?.(b,58,111,n);
       if(keys.includes(k)&&s.homes?.includes(k)){
         const chime=s.delivered?.[({dock:'loft',press:'tram',tram:'song',loft:'press',song:'dock'})[k]];
         if(chime){
