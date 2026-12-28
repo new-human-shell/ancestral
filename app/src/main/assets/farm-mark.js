@@ -54,10 +54,12 @@
   }
   function mark(){
     const disc=get('record');
+    const away=window.FarmCall?.cabinet();
     const root=show('Mark’s record cabinet',canvas(160,66,'Walnut turntable between two speakers')+
-      say('mark',disc?'Hang on. I know that one. We cut it right here.':
+      (away?text(away):say('mark',disc?'Hang on. I know that one. We cut it right here.':
         turn('cabinet',['If I put the needle down just here, you can hear the piano bench squeak.',
-          'I was trying to count the rests. The refrigerator kicked on exactly on the four.'])),[
+          'I was trying to count the rests. The refrigerator kicked on exactly on the four.']))),[
+        ['The pager','on-call','call',away?'Check the call schedule.':'An old clip has worn a hole in the belt.'],
         [disc?'Put our record on':'Tabulate · tap a rhythm',()=>tabulate(!!disc),'tabulate'],
         ['How did George Martin play that fast?',tape,'martin'],
         ['Why the high jump clipping?',jump,'fosbury'],

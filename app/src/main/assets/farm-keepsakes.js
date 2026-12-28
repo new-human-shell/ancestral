@@ -197,7 +197,7 @@ window.FarmKeepsakes=(()=>{
     if(k==='jason'&&!FarmLife.household)return false;
     const line=learned(k,t)||a.person.line||({jason:'Here. You have to see the part where it breaks.',mark:'I’ve been thinking about the records where they left the mistake in.',susie:'Try feeding them from the other side. Watch the little silver one.'})[k];
     const path={jason:['At the laptop','desktop'],mark:['One more record','mark'],susie:['Go see the fish','fish']}[k];
-    show(names[k],say(k,line),[[...path,'follow'],k==='susie'&&['What are you planning?','susie','plan'],k==='jason'&&['May I see your phone?',()=>FarmDevices.home('jason'),'borrow'],original&&['Usual greeting and messages',original,'original']]);
+    show(names[k],say(k,line),[[...path,'follow'],k==='mark'&&['Are you on call?','on-call','call'],k==='susie'&&['What are you planning?','susie','plan'],k==='jason'&&['May I see your phone?',()=>FarmDevices.home('jason'),'borrow'],original&&['Usual greeting and messages',original,'original']]);
     return true;
   }
   function shelves(){

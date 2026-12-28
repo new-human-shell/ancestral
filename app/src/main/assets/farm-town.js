@@ -239,7 +239,9 @@ window.FarmTown=(()=>{
         ...lamps.flatMap(x=>[block('lamp',x-3,125,6,5),block('tree',x-7,204,14,9)]),
         block('maple',25,105,18,10),block('maple',462,105,18,10),
         block('hedge',0,93,10,39),block('hedge',0,170,10,63)],
-      targets:[portal('neighborhood','East · Briarwood Road','neighborhood','right',843,152,824,152,area(801,127,59,50)),
+      targets:[portal('hospital','Community hospital','call-street','down',550,212,550,179,area(513,187,74,37)),
+        portal('court','Jing’s upstairs apartment','jing-landing','down',750,212,750,179,area(714,187,74,37)),
+        portal('neighborhood','East · Briarwood Road','neighborhood','right',843,152,824,152,area(801,127,59,50)),
         portal('panera','Panera Bread','panera','up',144,120,144,132,area(72,25,145,95)),
         portal('school','Preschool','school','up',367,120,367,132,area(287,11,160,109)),
         portal('heb','H-E-B','heb','up',577,120,577,132,area(489,27,176,93)),
@@ -447,6 +449,12 @@ window.FarmTown=(()=>{
         box(p,x-2,103,5,27,'#477062');box(p,x-4,126,9,5,'#3b5455');
         box(p,x-5,93,11,13,'#efae55');p.rect(x-2,95,5,8,'#fff7ba');
         p.poly([[x-8,94],[x,86],[x+8,94]],'#254648');p.rect(x-6,93,13,1,'#7fb284');
+      });
+    }
+    for(const [x,title,color] of [[550,'HOSPITAL','#2b7266'],[750,'FLATS','#635089']]){
+      layer(212,()=>{
+        p.rect(x-2,197,5,19,ink);box(p,x-32,189,65,16,color,ink,sun);text(p,x,194,title,cream);
+        p.poly([[x-5,207],[x+5,207],[x,213]],cream);
       });
     }
     layer(119,()=>clocktower(p,time));layer(206,()=>bench(p,244,206));

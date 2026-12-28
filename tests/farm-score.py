@@ -39,7 +39,7 @@ def run(browser):
         assert not errors, errors
 
     def audible(track):
-        p.wait_for_function("id=>FarmScore.inspect().track===id && window.level?.()>.001",
+        p.wait_for_function("id=>FarmScore.inspect().track===id && FarmScore.inspect().state==='running' && window.level?.()>.001",
                             arg=track, timeout=3500)
         assert score()['state'] == 'running', score()
 
@@ -68,6 +68,10 @@ def run(browser):
     tap('score-list')
     tap('cue-sparks')
     audible('sparks')
+    for track in ('secondCup','blueGlass','forest'):
+        tap('score-list')
+        tap('cue-'+track)
+        audible(track)
     tap('score-auto')
     audible('road')
     p.evaluate("FarmBooks.open('workshop')")

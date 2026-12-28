@@ -39,6 +39,7 @@ window.FarmNight=(()=>{
   }
   function timeFor(model){
     const t=FarmDay.time();
+    if(window.FarmCallClock)t.key+='.'+FarmCallClock.key(t);
     if(read(t,model)){
       t.lightsOut=true;
       t.meiSleep=!t.breakfast;

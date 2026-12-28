@@ -110,9 +110,27 @@ window.FarmScore=(()=>{
     '.35-9- 8--.53 4--6-8 6----. .35-9- 7-.52- 3--65- 3----. 8--a-9 6--.38 7--95- 6-4--. 2--4-6 s--5-4 2--7-9 8----.',
     '1---3- M----. .35-9- 8--.53');
 
+  // The downbeat is a cup touching a piece of wood. On the third pass
+  // the cello finds the note a bar before the piano does.
+  part('secondCup','Side One, Before the Music','Mark’s kitchen',63,118,6,'letter','piano flute cello',
+    'CcFD GgAC FAED DfGC',
+    '..3-52 3----. 6-5-4- 2---.4 5--.92 7--5-- 3-6-8- 5----. .46-8- 6---.8 7-93-- 4--2-- 6-4--2 1--s-- 2-5--7 8----.',
+    '1---.3 5--3-- 4---1- M----.');
+  // Two tempos for the same pair of notes. The bell on Jing’s bag
+  // comes in slightly out of time with the slow 6/8 on the television.
+  part('blueGlass','The Blue Hour in Room 2','Jing’s television',61,128,6,'glass','piano flute celesta',
+    'AEFC DAgS AFcE DfSA',
+    '7-3--- 5--.32 4--6-- 3----. .27-6- 3--.1- 2-5-7- s----. 7-3--6 8--.64 5-39-- 7--.52 4---1- s--4-- 3--.7- 6----.',
+    '.31--M 3---5- 1--.4- 3----.');
+  part('forest','Quiet Forest · 静林','The bench under the pear tree',61,109,8,'still','celesta piano flute',
+    'FcAG DgCF FfCA DEPC',
+    '7-3----. 5---32-- 3--.6-8- 7----.5- 6--42--- 2-5-.7-- 8---5-3- 4------. 6-8--.b- s--4-1-- 3-5--3-2 6----.83 4--.6-42 3--5-7-- 6-4--21- 1------.',
+    '1----.4- 3--.52-- M--.1-3- 2------.');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
+    breath:[[1,.045,.05,.12,.08,.012,.018],.038,.076,0,.41],
     flute:[[1,.21,.11,.055,.018],.055,.16,0,.17],
     reed:[[1,.055,.51,.035,.21,.06,.057],.044,.12,0,.09],
     horn:[[1,.67,.55,.28,.125,.075,.04],.062,.18,0,.09],
@@ -127,6 +145,7 @@ window.FarmScore=(()=>{
     mallet:[[1,.02,.04,.28,.025,.09],.003,.14,.14,.03],
     celesta:[[1,.04,.35,.048,.14,.08],.006,.37,.35,.03],
     bell:[[1,.025,.16,.016,.23,.04,.012],.009,.53,.48,.06],
+    china:[[1,.18,.59,.15,.047],.001,.14,.054,0],
     kick:[[],.003,.09,.066,0],snare:[[],.002,.067,.058,0],brush:[[],.003,.05,.036,0]
   };
   let ac=null,master=null,bank=new Map(),performanceBus=null,driver=0,muting=0;
@@ -156,6 +175,7 @@ window.FarmScore=(()=>{
         const phase=p*turns+vibrato*Math.sin(p*4);
         for(let h=1;h<=partials.length;h++){
           let detune=0;
+          if(name==='china'&&h>=2)detune=h===3?-73:29;
           if(name==='bell'&&h>=3)detune=h===3?-51:47;
           if(name==='celesta'&&h>=3)detune=h===3?7:-3;
           if(name==='piano'&&h>=4)detune=h-3;
@@ -246,7 +266,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -257,6 +277,14 @@ window.FarmScore=(()=>{
     const beat=(name,midi,n,volume,lane=2,late=0)=>{
       note(song,name,midi,at+late*unit,n*unit,volume*accent*swell,lane);
     };
+    if(p.id==='secondCup'&&bar===0){
+      if(!i){
+        beat('china',84,.35,.28,1,.51);
+        beat('mallet',47,.24,.15,1,.50);
+        beat('china',81,.31,.14,2,.66);
+      }
+      if(i<2){song.next+=unit;song.index++;return;}
+    }
     if(p.id==='brass'&&b%4===0){
       const roll=FarmLife.get('bellSong');
       if(roll?.length===8)beat(roll[i]==='1'?'bell':'mallet',root+h[1+(i%4)]+(roll[i]==='1'?12:0),.93,.072,i%2?1:3);
@@ -283,7 +311,7 @@ window.FarmScore=(()=>{
       }
     }
     const bass=root-24+h[0];
-    if(!i&&!(k==='letter'&&quiet)){
+    if(!i&&!(k==='letter'&&quiet)&&!(k==='glass'&&bar<5)){
       beat(tender?'cello':'bass',bass,tender?m*.83:march?1.55:2.48,.143,2);
       if((!quiet||tender)&&k!=='skip'){
         const strings=tender?'strings':full?'strings':'horn';
@@ -295,7 +323,14 @@ window.FarmScore=(()=>{
     }
     // The pulse changes character with the location. The pottery wheel
     // turns in 2 + 2 + 3. In the cafes the second eighth hangs back.
-    if(k==='gears'){
+    if(k==='glass'){
+      // Widely spaced left-hand keys. The third note is missing every
+      // other bar. A faint, high octave answers from somewhere off screen.
+      if(!i)beat('piano',bass,4.7,.169,1);
+      if(i===1||i===4&&b%2===0)beat('piano',root-12+h[i===1?3:2],2.3,.113,1,.044);
+      if(i===3&&b%4!==3)beat('piano',root+h[1],1.8,.084,3,.015);
+      if(pass&&i===5&&b%4===1)beat('bell',root+12+h[3],3.2,.054,4,.07);
+    }else if(k==='gears'){
       const w=[1,3,2,4,3,1,2][i];
       beat(b%2?'pluck':'mallet',root-12+h[w],.72,.095,i%2?0:4);
       if(i===2||i===4)beat('bass',bass+(i===2?7:12),1.1,.103);
@@ -390,6 +425,15 @@ window.FarmScore=(()=>{
         if(page==='radical')return 'night';
         return 'ink';
       }
+    }
+    if(area==='jing-flat')return 'blueGlass';
+    if(area==='jing-landing'||area==='jing-club')return 'forest';
+    if(area==='call-street')return time.night?'night':'secondCup';
+    if(area==='call-hall')return '';
+    if(['parents','parents-up'].includes(area)&&!FarmYears.future()&&window.FarmCallClock){
+      const duty=FarmCallClock.state(time);
+      if(duty.hard&&(duty.phase==='kitchen'||duty.echo)||duty.phase==='ring')return '';
+      if(duty.away||duty.phase==='kitchen')return 'secondCup';
     }
     if(area==='isla-vista')return 'unwritten';
     if(area==='annex')return time.night||FarmLife.get('bellSong')?'brass':'class';
@@ -522,11 +566,39 @@ window.FarmScore=(()=>{
       ],'score');
     }
   }
+  // A little wordless voice like the short sampled greetings on a cartridge.
+  let lastLine=-1;
+  function murmur(){
+    const bus=performanceBus;
+    if(!bus||!active()||document.hidden||ac.state!=='running'||ac.currentTime-lastLine<.97)return;
+    lastLine=ac.currentTime;
+    const time=ac.currentTime+.013;
+    const key=bus.piece.root;
+    note(bus,'breath',key+4,time,.172,.095,2);
+    note(bus,'breath',key+7,time+.195,.098,.083,2);
+    note(bus,'breath',key+2,time+.38,.235,.058,2);
+  }
+  function chime(side=2){
+    const bus=performanceBus;
+    if(!bus||!active()||document.hidden||ac.state!=='running')return;
+    const t=ac.currentTime+.015;
+    note(bus,'bell',84,t,.17,.043,side);
+    note(bus,'celesta',89,t+.059,.16,.046,side);
+    note(bus,'bell',96,t+.121,.09,.024,side);
+  }
+  function repeat(id){
+    if(performanceBus?.piece?.id!==id)return;
+    release(performanceBus,true);performanceBus=null;
+    sync(true);
+  }
+  function listenHere(){
+    FarmLife.set('score',{...prefs(),enabled:true});sync(true);
+  }
   function inspect(){
     return {scene,track:performanceBus?.piece.id||null,state:ac?.state||'idle',
       playing,enabled:prefs().enabled,quiet:prefs().quiet,played,
       position:performanceBus?.index||0,tracks:Object.keys(pieces).length};
   }
   FarmLife.register({score:listen});
-  return {update,duck,inspect};
+  return {update,duck,inspect,chime,murmur,repeat,listenHere};
 })();

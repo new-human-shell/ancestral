@@ -61,6 +61,9 @@ window.FarmDay=(()=>{
       key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year].join('.')};
   }
   function location(key,base,t){
+    if(base==='parents'&&key==='mark'&&!t.recording){
+      const duty=window.FarmCallClock?.location(t);if(duty)return duty;
+    }
     if(base==='parents'&&parents(key))return t.late?'parents-up':base;
     if(base!=='rabbit')return base;
     if(!t.recording&&FarmLife.household){
@@ -201,6 +204,16 @@ window.FarmDay=(()=>{
     if(FarmYears.age()!==3)FarmLife.set('age',3);
     FarmGame.returnHomeNow();
   }
+  // Interpret the calendar fields as written. The player's timezone and
+  // daylight-saving changes cannot move a remembered call into another day.
+  function previewMoment(n){
+    if(!Number.isSafeInteger(n))return;
+    const d=new Date(n*60000);if(!Number.isFinite(d.getTime()))return;
+    preview=d.getUTCHours()*60+d.getUTCMinutes();
+    previewDate=d.toISOString().slice(0,10);
+    if(modal.open)closeModal();
+    FarmGame.changeTime();
+  }
   function previewDay(date){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
     previewDate=date;if(modal.open)closeModal();FarmGame.changeTime();
@@ -284,5 +297,5 @@ window.FarmDay=(()=>{
       closeModal();FarmGame.walkTo(routes[Number(b.dataset.route)]);
     };
   }
-  return {away,present,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
+  return {away,present,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
 })();

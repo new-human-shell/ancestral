@@ -72,6 +72,7 @@ window.FarmNeighbors=(()=>{
       if(read().belt&&read().strip){home.gage='yard';home.campbell='yard';}
     }
     if(t.minutes<570)home.susie='street';
+    if(window.FarmCallClock?.location(t))delete home.mark;
     return Object.keys(home).filter(k=>home[k]===place);
   }
   function locals(id,t,local){
@@ -136,7 +137,7 @@ window.FarmNeighbors=(()=>{
       '“We’ve put the date of your next show on the calendar. It’s the square with a tiny hat in it.”':
       '“Susie’s hanging the washing out. One white sheet, no pillowcases. Something’s up.”',
       [['Go round to the garden',here('yard'),'yard'],['Borrow my newspaper','street-paper','news'],exit]);
-    if(k==='mark')return open('mark');
+    if(k==='mark')return window.FarmCall?.intercept('mark',FarmDay.time())||open('mark');
     if(k==='susie')return susie();
     const g=k==='gage',away=place!==k,returning=before!==undefined&&before<d;
     const line=g?

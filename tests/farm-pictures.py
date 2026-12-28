@@ -49,8 +49,10 @@ def run(browser):
     assert p.locator('.night-readout strong').inner_text()=='Asleep'
     close()
     farm.preview(p,'')
+    # Returning to the present also restores age three. Set a later age for the comparison.
+    route('years');press('age5','stay')
     farm.walk(p,'portal','stairs','upstairs')
-    click('#farm-telephone');press('photos','roll','print0','compare')
+    click('#farm-telephone');click('button[data-app=photos]');press('roll','print0','compare')
     assert farm.data(p)['area']=='rabbit'
     assert p.locator('.life-print img').count()==2
     assert p.evaluate("Array.from(document.querySelectorAll('.life-print img')).every(e=>e.naturalWidth===136)")

@@ -734,6 +734,8 @@ window.FarmHouses=(()=>{
       frame(186,89,39,17,wood);frame(187,88,37,15,honey);e(197,94,7,6,'#262538');e(197,94,2,2,gold);
       for(let i=0;i<6;i++)r(207+i*2,90+i%3,2,10,[rose[2],teal[1],gold][i%3]);
       block('hi-fi',186,98,39,8);
+      frame(93,177,16,9,blue);r(96,179,9,3,mint);
+      look('pager',105,197,'Mark’s pager','',box(91,169,24,23));
       look('mark',201,115,'Mark’s record player','',box(185,84,40,25));
       return [[54,77],[107,130],[183,148],[58,183],[213,86],[167,190],[124,73],[241,191]];
     }
@@ -741,6 +743,8 @@ window.FarmHouses=(()=>{
       paper(8,w-16,'#b8c682','#93af7d');windowAt(34,teal);windowAt(147,rose);
       picture(91,10);rug(48,63,96,76,teal);bed(91,89,56,teal,2);
       lamp(45,60,!time.late);lamp(138,60,!time.late);planter(24,122);
+      frame(28,67,18,7,blue);r(30,68,10,3,mint);
+      look('pager',34,84,'Mark’s pager','',box(24,52,23,24));
       spot('susie',79,65,97);spot('mark',103,65,97);
       stairs(211,136,'parents',false);books(178,51,2);prop('chair',218,85,19,10);
       wall(161,8,6,89);wall(161,144,6,30);
@@ -758,6 +762,7 @@ window.FarmHouses=(()=>{
     function paint(d,p,clock,time,sprites){
       d.drawImage(canvas,0,0);
       for(const draw of motion)draw(p,clock);
+      if(id==='parents'||id==='parents-up')window.FarmCall?.paintHome(p,id,clock,time);
       if(id==='rabbit'||id==='upstairs')FarmHearth.decorate(p,id,time,clock);
       for(const {x,y,w,h} of fronts){
         sprites.push({y,draw:()=>d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h)});

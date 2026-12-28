@@ -52,3 +52,10 @@
 .life-print+input{display:block;width:100%;accent-color:#277465;height:36px}
 .little-life .keepsake-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #89563344}
 .little-life .keepsake-row input{width:22px;height:22px;flex:none;accent-color:#315548}
+.jing-screen{padding:11px 9px 15px;background:#1e1c2c;color:#e1ead5;border:5px solid #302c38;box-shadow:0 2px 0 #61545d;border-radius:3px;font:13px/1.5 monospace}
+.jing-screen .jing-badge{color:#60d3ff;font-weight:bold}
+.jing-screen pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:22vh;overflow:auto;margin:.6em 0}
+.jing-screen .jing-input{display:flex;align-items:center;gap:4px;color:#a7dec1}
+.jing-screen input[type=text]{color:#fff4c2;background:#110f20;border:0;border-bottom:1px solid #aaa3b7;font:16px monospace;min-width:36px;flex:1;padding:6px 3px}
+.jing-screen button{width:41px;padding:5px;text-align:center;color:#d0c9eb;background:#38334b;border-color:#524858;box-shadow:none}
+.jing-screen i{display:block;width:7px;height:7px;border-radius:50%;background:#d14551;margin:10px auto -10px}
