@@ -188,6 +188,7 @@ window.FarmAnnexArt=(()=>{
     return (d,p,clock,now)=>{
       d.drawImage(floor,0,0);
       const b=FarmPlacesArt.kit(d.canvas);
+      if(id==='bits'||id==='bindery')window.FarmSpoolArt?.miniature(b,105,213,FarmLife.get('spool',{}),clock);
       if(hall)window.FarmReachArt?.model?.(b,155,204,FarmLife.get('reach',{}));
       for(const {id:key,x,y} of live){
         if(key==='engine'){

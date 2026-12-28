@@ -226,6 +226,12 @@ window.FarmScore=(()=>{
     '...3-5 8---.3 4-68-- 7----. ...3-5 7---.3 6-38-- 5----. 8--6-3 7----5 6-81-- 4----. 6--4-1 4-81-- 2---N- 1-----',
     '...1-3 6--3-- 4-6--4 2-----');
 
+  // One gear, sixteen teeth. A brass bird takes two attempts to fly.
+  part('spool','Wound by Hand','School · the brass bird',63,213,8,'spring','mallet flute celesta',
+    'CFcD GgAC FfCE DBGC',
+    '1.355-3. 4.61--.. 3.588-5. 4.62--.. 5-795-2- 7-9-5-2. 6-8a8-6- 5---.35. 6-8b--a9 s-85---- 3-58--75 7-935--- 4-681-2. 2-f96-2. 5.798-7- 8---....',
+    '1--3-5.. 4---31-- 3--5-8.. 2---.4--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -451,6 +457,13 @@ window.FarmScore=(()=>{
       if(i===1||i===5)beat('brush',60,.5,.058,i===1?0:4);
       if(i===3||i===6)beat('pluck',root-12+h[w],.72,.109,i===3?3:1,.047);
       if(b>=8&&i===4)beat('cello',root-12+h[3],2.75,.085,3);
+    }else if(k==='spring'){
+      const slot=(i+8*(b%2))%16;
+      if(slot===0||slot===5||slot===10||slot===13)
+        beat('pluck',root-12+h[slot===0?1:slot===10?2:3],.61,.123,slot<8?1:3);
+      if((i%2)&&b%4!==3)beat('brush',60,.24,.042,i===1?0:4);
+      if(i===6&&b%4===2)beat('bell',root+h[3],1.41,.079,2);
+      if(full&&i===2)beat('cello',root-12+h[2],3.9,.068,1);
     }else if(k==='cord'){
       if(i===0&&b%4!==0)beat('bell',root+12+h[1],3.1,.055,lower?3:1);
       if(i===1||i===4&&b%4!==3)beat('celesta',root-12+h[i===1?1:3],1.57,.076,i===1?0:4);

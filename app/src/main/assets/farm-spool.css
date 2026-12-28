@@ -1,0 +1,57 @@
+/* The desk controls are also the game's touch keys. Keep the whole pad
+   beneath the screen at reading distance on narrow and short displays. */
+.little-life.spool {--button-edge:#584335;--edge:#654935;--panel:#263447;min-width:0}
+.spool .sp-panel {max-width:28rem;margin-inline:auto}
+.spool canvas.life-pixel {width:min(100%,388px);border-radius:3px;margin:4px auto 10px}
+.spool .sp-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px auto}
+.spool .sp-col-3 {grid-template-columns:repeat(3,minmax(0,1fr))}
+.spool .sp-col-1 {grid-template-columns:minmax(0,1fr)}
+.spool .sp-col-5:not([data-sp=keys]) .life-option {font:600 19px/1.1 ui-monospace,monospace;padding:3px 1px}
+.spool button:disabled {opacity:.6;cursor:default}
+.little-life.spool:focus {outline:none}
+.spool .sp-col-5 {grid-template-columns:repeat(5,minmax(0,1fr))}
+.spool .sp-row:empty,.spool .life-note:empty,.spool .sp-note:empty {display:none}
+.spool .sp-row .life-option {
+  display:block;text-align:center;font:600 13.5px/1.22 system-ui,sans-serif;min-height:44px;padding:5px 4px;
+  border-color:#835238;box-shadow:inset 0 2px #fff8ce;
+}
+.spool .sp-row .life-option:focus-visible,.spool .sp-row .life-option:active,.spool .sp-row button[aria-pressed=true],
+.spool [data-sp=saves] .life-option:first-child {
+  background:#225755;color:#fffada;box-shadow:inset 0 2px #538d79;border-color:#243845;
+}
+.spool .life-option:focus-visible {outline:3px solid #a14425;outline-offset:1px}
+.spool .sp-files .life-option {background:#fde9ba;border-left:6px solid #296061}
+.spool .sp-files .life-option:first-child {grid-column:1/-1;background:#285852;color:#ffebbd;box-shadow:inset 0 2px #659776}
+.spool .sp-files .life-option:nth-child(3n+1) {border-left-color:#a7333f}
+.spool .sp-files .life-option:nth-child(3n+2) {border-left-color:#364f78}
+.spool [data-sp=keys] {gap:3px}
+.spool [data-sp=keys] .life-option {padding:5px 1px;text-align:center;font:700 21px/1 system-ui,sans-serif;
+  background:#ffe699;border-radius:6px;user-select:none;-webkit-user-select:none}
+.spool [data-sp=keys] .life-option:last-child {color:#fffadd;background:#ac3c40;box-shadow:inset 0 2px #e8886a;border-color:#702533}
+.spool [data-sp=keys] .life-option:active {transform:translateY(2px)}
+.spool .sp-note,.spool .sp-readout {font:600 13.5px/1.4 ui-monospace,monospace;white-space:pre-line;padding:7px 9px;
+  color:#e6ffdd;background:var(--panel);border:2px solid #4a3a37;border-radius:4px}
+.spool .sp-readout {text-align:center}
+.spool .sp-readout.sp-error {color:#ffcf99}
+.spool .sp-instrument {background:#162334;padding:8px;margin:7px 0;color:#ffdc8d;font:13px/1.4 monospace}
+.spool .sp-list {font:13px/1.46 ui-monospace,monospace;white-space:pre-wrap;margin:6px 0;overflow-wrap:anywhere;
+  background:var(--panel);color:#b3fdd9;padding:7px}
+.spool .sp-instrument .sp-list {padding:4px 6px;margin-bottom:0}
+.spool .sp-label {font:600 13px/1.4 system-ui,sans-serif;display:block;color:var(--edge)}
+.spool .sp-label input[type=text],.spool .sp-label textarea {margin:4px 0;font:16px/22px ui-monospace,monospace;border-radius:4px}
+.spool .sp-label .sp-code {padding:7px 9px;white-space:pre;overflow-wrap:normal;overflow:auto;resize:vertical;
+  background:#1d3041;border:2px solid #513e37;color:#d3ffdc;caret-color:#ffc458}
+.spool .sp-words {font:13px/1.45 system-ui,sans-serif}
+.spool .sp-words summary {font-weight:600;padding:12px 2px;cursor:pointer}
+.spool .sp-words>div {border-top:1px solid #b9946a;padding:5px 0}
+.spool .sp-words code {font-size:13px;color:#1d4850;font-weight:700}
+@media (max-width:355px) {
+ .spool .sp-row .life-option {font-size:13px}
+ .spool [data-sp=keys] .life-option {font-size:18px}
+ .spool .sp-readout,.spool .sp-note {font-size:12px}
+}
+@media (max-height:500px) {
+ .spool canvas.life-pixel {max-width:55vh;margin:2px auto 5px}
+ .spool .sp-row {margin:4px auto}
+ .spool .sp-readout {padding:3px 7px}
+}

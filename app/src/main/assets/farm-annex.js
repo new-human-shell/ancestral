@@ -46,6 +46,11 @@ window.FarmAnnex=(()=>{
     }
     if(id==='bindery')targets.push({kind:'portal',id:'optimal',to:'optimal-studio',label:'Mei’s workshop',dir:'up',x:216,y:114,
       arrival:{x:216,y:135},hitbox:{x:198,y:24,w:34,h:83}});
+    if(window.FarmSpool&&(id==='bits'||id==='bindery')){
+      blocks.push({key:'spool',x:86,y:196,w:38,h:17});
+      targets.push({kind:'look',id:'spool',label:id==='bits'?'Spool · the first disk':'A bird on a wire',annex:true,
+        x:105,y:219,hitbox:{x:85,y:169,w:41,h:44}});
+    }
     const coords=hall?[[76,210],[346,210]]:[[52,106],[160,106],[268,106],[54,213],[267,213]];
     things.forEach(([key,label],i)=>{
       const [x,y]=coords[i],width=key==='parcel'?38:76,tall=['ledger','borrow','parcel','first-room'].includes(key)?36:key==='shelf'?80:64;
@@ -133,6 +138,9 @@ window.FarmAnnex=(()=>{
     };
     const lesson={Ari:'school',Kit:'questions',Pip:'tiny',Lin:'lending',Aster:'lending',Nellie:'waves',Ada:'music-box',Mark:'waves',Mei:'workshop',Ramya:'tiny'};
     scene(k+(p.teacher?' · back to teach':''),turn('campus-'+k,lines[k]),[more,window.FarmReach?.lessonOption?.(k),
+      window.FarmSpool&&['Pip','Ada','Ramya'].includes(k)&&
+        (FarmSpool.summary().delivered?['The envelope on the sill','spool-tray','spool']:
+          k==='Ada'?['A bird on a wire','spool-bird','spool']:['The first disk','spool','spool']),
       ['Come and see',lesson[k],'see'],samples[k]&&['What was your first question?',()=>scene(k,samples[k],[['Open the question book','questions']]),'first']]);
   }
   function cloak(){
@@ -159,7 +167,10 @@ window.FarmAnnex=(()=>{
     'first-room':'school','coat':'cloak','computer':'tiny','rack':'insides','game-desk':'tiny-game',
     'shuttle':'workshop','engine':'music-box','offcuts':'scraps','shelf':'lending','window-shelf':'lending-more',
     'borrow':'returns','parcel':'school-parcel','mark-tape':'duet-table'};
-  function use(key){open(destinations[key]);}
+  function use(key){
+    if(key==='spool')return open(FarmGame.inspect().area==='bits'?'spool':'spool-bird');
+    open(destinations[key]);
+  }
   FarmLife.register({questions:book,cloak});
   return {has,make,locals,meet,use,questions};
 })();

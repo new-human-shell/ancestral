@@ -134,6 +134,7 @@ window.FarmExperiments=(()=>{
       fine(s.broken?'No light. No sound. Someone has removed a part.':'Tap any word to change the instruction. Edges wrap. A turn rotates all the arrows that follow.'),[
         [s.broken?'Open the case':'Run from the top',()=>{if(s.broken)return open('insides');step=0;running=true;},'run'],
         ['One instruction',()=>{running=false;step=(step+1)%tape.length;},'step'],
+        window.FarmSpool&&['Slide in the school disk','spool','spool'],
         ['Lift the lid','insides','case'],['Use these marks as a game','tiny-game','play'],
         ['Put a new word on a key',()=>vocabulary(0),'word'],
         ['Another desk',()=>{const children=['Pip','Ari','Lin','Ada','Nellie'];save('student',children[(children.indexOf(name)+1)%children.length]);tiny();},'child']]);
@@ -214,6 +215,7 @@ window.FarmExperiments=(()=>{
       text(note||'The handle turns twice. The paper should come all the way around exactly once, in the same direction.')+
       fine('Change the number of teeth. The little red tooth marks where you started.'),[
         ['Wind twice',wind,'wind'],[s.hole===1?'Refit the middle wheel':'Remove the middle wheel',()=>{s.hole=s.hole===1?-1:1;save('box',s);musicBox();},'idler'],
+        window.FarmSpool&&['A bird on a wire','spool-bird','spool'],
         get('musicBox')&&['Punch a paper roll','duet-table','punch'],['Look at the scraps','scraps','scraps']
       ]);
     key(root,i=>{s.gears[i]=(s.gears[i]+1)%4;if(i===1)s.hole=-1;save('box',s);musicBox();});
