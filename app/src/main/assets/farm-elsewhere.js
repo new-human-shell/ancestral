@@ -127,11 +127,11 @@ window.FarmElsewhere=(()=>{
         if(FarmYears.future())waiting.push({...local('right-brace','Clark',46,'Male',9,{shirtColor:'#398689',hair:3}),onTime:true});
         return waiting;
       }
-      case 'edmonton':return [jason(22,'student-jason'),local('lab','Lab partner',23,'Female',7)];
-      case 'santabarbara':return [jason(28,'grad-jason'),local('pupil','Student',20,'Female',9),local('grad','Office mate',29,'Male',13)];
+      case 'edmonton':return [jason(22,'student-jason'),local('lab','Lee',22,'Female',7)];
+      case 'santabarbara':return [jason(28,'grad-jason'),local('pupil','Nora',19,'Female',2),local('grad','Sangin',30,'Male',8,FarmCEPPeople.actor('sangin',2016).appearance)];
       case 'california':return [mei(),jason(30,'road-jason')];
       case 'apartment':return [local('first-mei','Mei',26,'Female','mei',{hair:8,shirtColor:'#ba4348'}),jason(29,'first-jason')];
-      case 'trading':return [jason(36,'floor-jason'),local('floor','Floor clerk',51,'Female',7)];
+      case 'trading':return [jason(36,'floor-jason'),local('floor','Bev',51,'Female',7)];
       case 'escondido':return [local('little-luna','Luna',1,'Female','luna'),local('before-mei','Mei',30,'Female','mei')];
       case 'carolina':return adultLuna()?[]:[local('grown-luna','Luna',28,'Female','luna',{hair:9,shirt:3,shirtColor:'#306b69',detail:2})];
       default:return [];

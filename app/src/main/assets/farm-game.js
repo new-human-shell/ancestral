@@ -1414,7 +1414,7 @@ window.FarmGame=(()=>{
       e(x+52,116,7,1,'#ae623a');
     }
   }
-  const spriteKey=(person,asleep)=>String(person.id||'self')+(person.cepYear?'#'+person.cepYear:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
+  const spriteKey=(person,asleep)=>String(person.id||'self')+(person.cepYear?'#'+person.cepYear:person.stationRow?'#'+person.age:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
   function personSprite(person,face,pose,asleep=false){
     if(person.placeDog&&window.FarmElsewhere?.petFrame)return FarmElsewhere.petFrame(person,face,pose);
     if(window.PetArt?.isPet(person))return PetArt.frame(person,face,pose);

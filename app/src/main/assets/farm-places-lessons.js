@@ -675,14 +675,14 @@ window.FarmLessons=(()=>{
       'first-mei':['Mei','“I looked up three of the words. I think the other one might be a name.”','Put the kettle on','first-tea'],
       'first-jason':['Jason','“I drove home with her dictionary. I’m going to have to bring it back.”','Find the dictionary','first-books'],
       'student-jason':['Jason · physics student','“I’m trying to get the answer without looking it up. What do you think happens to the second snowball?”','Try it on the ice','physics'],
-      lab:['Lab partner','“I bet you a coffee twice the string won’t mean twice the time.”','Go to the lab','pendulum'],
+      lab:['Lee','“I bet you a coffee twice the string won’t mean twice the time.”','Go to the lab','pendulum'],
       'grad-jason':['Jason · Santa Barbara',get('copier')?.stack===200?'“Thanks. I got a little sleep after all.”':'“They’re sitting the exam at eight. Can you talk this machine into giving me two hundred copies?”','Check the copier','copier'],
-      pupil:['Student','“Can I ask something? What if nobody ever told us the formula?”','Take the class','lecture'],
-      grad:['Office mate','“I left you the window seat. If you can’t get anywhere with it, the tide’s out.”','Look at the draft','dissertation'],
+      pupil:['Nora','“Can I ask something? What if nobody ever told us the formula?”','Take the class','lecture'],
+      grad:['Sangin','“I left you the window seat. If you can’t get anywhere with it, the tide’s out.”','Look at the draft','dissertation'],
       'early-mei':['Mei','“I found the word you were looking for. Have you had breakfast?”','Read with Mei','two-books'],
       'road-jason':['Jason · California','“It’ll be light in a couple of hours. I think I can make it there before the sun comes up.”','Take the drive','drive'],
       'floor-jason':['Jason · New York',get('rang')?'“I could feel it in my hand all day.”':'“There’s a number missing between these two rows. Would you look?”','Read the tape','ticker'],
-      floor:['Floor clerk','“I’ve seen you before. Up there, I think.”','Follow her gaze','bell'],
+      floor:['Bev','“I’ve seen you before. Up there, I think.”','Follow her gaze','bell'],
       'little-luna':['Luna','She takes my finger in her whole hand and leans forward, pulling me down to the rug.','Play with the blocks','blocks'],
       'before-mei':['Mei','“Keep Teddy out until she’s asleep. If you pack him now we’ll just have to find him again.”','Help Mei pack','moving']
     };

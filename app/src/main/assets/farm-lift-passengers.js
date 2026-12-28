@@ -18,9 +18,11 @@ window.FarmLiftPassengers=(()=>{
     driver:['Orla',48,'Female',7,'#597466'],worker:['A mover',34,'Male',2,'#ba5944']
   };
   function actor(k){
-    const [name,age,sex,preset,shirtColor]=looks[k];
+    const [name,baseline,sex,preset,shirtColor]=looks[k];
+    const stop=k==='breezy'||k==='debbie'?FarmRow.person(k,8):null;
+    const age=stop?.age??baseline;
     let a=typeof preset==='string'?AvatarMaker.namedPreset(preset,sex):AvatarMaker.preset(preset,sex,age>=60?4:3);
-    if(k==='breezy'||k==='debbie')a=FarmRow.person(k,8).appearance;
+    if(stop)a=stop.appearance;
     if(k==='jing')a={...FarmJing.person().appearance,hair:8,hairColor:'#251d31'};
     if(k==='danielle')a={...FarmNoon.actor('danielle').appearance,hairColor:'#806865'};
     if(k==='ramya')a={...a,hairColor:'#655a60'};

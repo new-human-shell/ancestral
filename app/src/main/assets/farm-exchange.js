@@ -18,9 +18,9 @@ window.FarmExchange=(()=>{
   const cast={
     west:['Jason · before dawn',34,'Male','jason',{shirtColor:'#324762',facial:8}],
     east:['Jason · on the balcony',36,'Male','jason',{shirtColor:'#324762',facial:8}],
-    inez:['Inez',32,'Female',9],bev:['Floor clerk',51,'Female',7],
+    inez:['Inez',32,'Female',9],bev:['Bev',51,'Female',7],
     ken:['Ken',41,'Male',12],lou:['Lou',28,'Female',4],mo:['Mo',50,'Male',6],
-    parker:['Second shift',27,'Male',5],joan:['On the ferry',47,'Female',2]
+    parker:['Parker',27,'Male',5],joan:['Joan',47,'Female',2]
   };
   // width, exit, people, then [thing, label, x, baseline, width, height, destination].
   const rooms={

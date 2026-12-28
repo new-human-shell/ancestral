@@ -113,7 +113,7 @@
     touch:['offer','bag','Leon has a spare bag.','“It folds right up.”']
   };
   solo.reader={
-    day:['read','pages','A reader turns a page.','One finger saves the last line.','card'],
+    day:['read','pages','Monique turns a page.','One finger saves the last line.','card'],
     night:['quiet','lamp','A book under a small light.','The thin pages shine through.'],
     wet:['quiet','book','A coat over a paperback.','Not a drop on the cover.']
   };
@@ -124,8 +124,8 @@
     ['same','book','Ruth holds a book up.','Mark has a bookmark ready.','card'],
     ['check','watch','Ruth finds a minute to spare.','Mark takes a second look.','watch']);
   duo('leon','reader',
-    ['same','umbrella','Leon holds an umbrella up.','A reader closes the book.','book'],
-    ['signal','lamp','Leon puts a light on.','A reader marks the page.','bookmark']);
+    ['same','umbrella','Leon holds an umbrella up.','Monique closes the book.','book'],
+    ['signal','lamp','Leon puts a light on.','Monique marks the page.','bookmark']);
 
   solo.jing={
     day:[

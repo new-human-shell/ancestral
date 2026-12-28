@@ -49,7 +49,9 @@ window.FarmRow=(()=>{
   const present=(id,t)=>keys.filter(k=>location(k,t)===id);
   function person(k,when=FarmYears.age()){
     const [name,years,no,hair,hairColor,skin,shirtColor]=cast[k];
-    const sex='Female',age=years+when-3;
+    // Calendar visits and the marks on the door are independent offsets.
+    const t=FarmDay.time(),offset=['debbie','breezy'].includes(k)?t.year-2026:0;
+    const sex='Female',age=Math.max(0,years+when-3+offset);
     const appearance={...AvatarMaker.preset(no,sex,age>59?4:3),hair,skin,hairColor:age>=57&&years<60?'#73616e':hairColor,
       shirtColor,visualAge:age,hat:0,facial:0,glasses:k==='erin'?1:k==='leda'?10:k==='isha'?11:0,detail:0};
     if(k==='debbie')Object.assign(appearance,{stature:'short',shirt:15,faceShape:5,glasses:2,

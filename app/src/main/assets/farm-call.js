@@ -315,7 +315,7 @@ window.FarmCall=(()=>{
     const inside=id==='call-hall',atDesk=!FarmYears.future()&&inside&&C.state(t).phase==='hall';
     const who=inside?local('call-volunteer','Ruth',68,'Female',12):local('call-driver','Leon',37,'Male',7);
     const second=atDesk?local('call-mark','Mark',67,'Male','mark',{shirtColor:'#397979'}):
-      inside?local('call-clerk','Pat',45,'Female',6):local('call-reader','A reader',53,'Female',11);
+      inside?local('call-clerk','Pat',45,'Female',6):local('call-reader','Monique',53,'Female',11);
     who.call=true;second.call=true;return [who,second];
   }
   function meet(p){
@@ -323,7 +323,7 @@ window.FarmCall=(()=>{
     const lines={Ruth:['“It’s a lending library. I only ever get half the books back. That’s a pretty good sign.”','She squeezes three more books into the cart.'],
       Leon:['“I can get you a ride. You can also just stand here for a while and I won’t ask you again.”'],
       Pat:['“The gift shop is shut, but I’ve got an envelope if you want one. I think the pen works.”'],
-      'A reader':['She smiles at you and turns a postcard over to mark her place. The picture on it is of a hospital.']};
+      'Monique':['Monique turns a postcard over to mark her place. The picture on it is of this hospital. “The library has two copies,” she says. “I keep meeting the other person on the stairs.”']};
     scene(p.name,lines[p.name],[['The call schedule',rota,'pager'],putDown]);
   }
   function use(target){

@@ -71,6 +71,10 @@ def run(browser):
     assert 'baby' in greeting(2025, 'breezy', 1)
     assert 'Some people say I am more young now than I was ten years ago.' in greeting(2026, 'debbie', 2)
     assert 'my kid' in greeting(2035, 'breezy', 1)
+    assert page.evaluate("FarmRow.person('breezy').age") == 40
+    page.evaluate("FarmDay.previewDay('2016-12-28')")
+    assert page.evaluate("FarmRow.person('debbie').age") == 21
+    page.evaluate("FarmDay.previewDay('2026-12-28')")
     assert page.evaluate("""()=>{
       for(const key of ['debbie','breezy']){
         const a=FarmRow.person(key,3),b=FarmRow.person(key,28),lift=FarmLiftPassengers.actor(key);

@@ -921,10 +921,10 @@ window.FarmHearth=(()=>{
     if(get('deliveryDay')===today(t))return scene('The front step','Just an empty square where the parcel kept the dust off.',[
       get('firstCopy')&&['The first book','author-copy','copy'],['Sort the boxes',()=>house('the pile by the steps')],['Take a walk','map']]);
     const events=[
-      ['A reader','An envelope addressed to the author. “I got to the last page. My kid wants to know what happens if the wind blows the other way. We’re going to go find out.”','reader','Show me that page','math'],
+      ['A letter from Jorge','An envelope addressed to the author. “I got to the last page. My kid wants to know what happens if the wind blows the other way. We’re going to go find out.”','reader','Show me that page','math'],
       ['Some assembly required','The box is completely empty except for a smaller box and a diagram of how to open the first one.','parcel','See who ordered this','family'],
       ['Delivery','Mei swears the pattern is different. She is correct.','package','Compare them','wraps'],
-      ['A visitor','Grandma is here with an envelope of photographs. She thinks she remembers the dog.','photos','Sit down with her','grandma'],
+      ['Grandma','Grandma is here with an envelope of photographs. She thinks she remembers the dog.','photos','Sit down with her','grandma'],
       ['Solar panels','He has a clipboard and your roof already drawn on it. You end up talking about the angle of the sun until his ride comes.','solar','Try the light experiment','light'],
       ['An extra chair','One of the preschool families brought dinner. They’ve been trying to meet you for weeks.','dinner','Pull up a chair','table'],
       ['A bag of takeout','The note says “I put the extra ketchup in the other bag.” There is only one bag.','supper','Put it in the fridge','fridge']
