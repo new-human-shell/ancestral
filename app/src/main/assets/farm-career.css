@@ -1,0 +1,45 @@
+.career-app{
+  background:#dde5eb;color:#172c41;font:14px/1.35 system-ui,sans-serif;
+  overflow-wrap:anywhere;text-align:left;
+}
+.career-app button{border:0;font-weight:700;background:transparent;min-height:38px;padding:6px}
+.career-mast{
+  display:flex;align-items:center;justify-content:space-between;gap:4px;
+  background:#105281;padding:9px 10px;color:#fff;
+}
+.career-mast strong{flex:none;white-space:nowrap;font:900 18px/1.1 system-ui,sans-serif;letter-spacing:-.6px;display:flex;align-items:center;gap:6px}
+.career-mast strong:before{
+  content:"";display:block;width:17px;height:12px;
+  background:linear-gradient(#ffe295 0 38%,#7d492c 38% 55%,#ebad52 55%);
+  box-shadow:inset 0 0 0 1px #743e26,0 -5px 0 -2px #105281,0 -6px 0 -1px #ffda8c;
+}
+.career-mast small{font-size:11px;text-align:right}
+.career-nav{display:flex;background:white;box-shadow:0 1px #afbdc8}
+.career-nav button{flex:auto;font-size:13px;color:#485a6d;border-bottom:3px solid transparent}
+.career-nav [aria-pressed=true]{color:#0a548e;border-color:currentColor}
+.career-count:not(:empty){display:inline-block;color:white;background:#ae332f;font-size:11px;padding:1px 5px;border-radius:10px}
+.career-scroll{max-height:48vh;max-height:48dvh;overflow:auto;padding:7px;scrollbar-width:thin}
+.career-scroll article,.career-compose,.career-scroll details{background:white;padding:10px;box-shadow:0 1px 0 #9eafbf}
+.career-scroll article{margin-top:7px}
+.career-by,.career-compose{display:flex;align-items:center;gap:7px}
+.career-compose{padding:7px}
+.career-face{flex:none;width:32px;height:32px;background:#d1ebe8;border-radius:50%;image-rendering:pixelated;object-fit:contain}
+.career-compose textarea{
+  resize:vertical;min-width:0;min-height:50px;padding:6px;background:white;color:#1c344e;
+  border:1px solid #8fa8bc;box-shadow:none;font:16px/1.15 system-ui,sans-serif;
+}
+.career-compose textarea::placeholder{color:#526476;font-size:13px}
+#career-post{flex:none;white-space:nowrap;background:#0c5d94;color:white;padding-inline:11px;border-radius:4px;font-size:13px}
+.career-by small,.career-scroll summary small{display:block;color:#506579;font-size:12px}
+.career-by [data-career-remove]{flex:none;margin-left:auto;color:#555e69;font-size:12px;font-weight:500}
+.career-copy{margin:9px 0 0;white-space:pre-wrap}
+.career-praise{margin-top:9px;border-top:1px solid #dce3ea;padding-top:9px;font-size:13px;font-weight:700;color:#095785}
+.career-praise:before{content:"★";display:inline-block;vertical-align:1px;text-align:center;background:#1267ab;color:white;width:17px;border-radius:50%;margin-right:6px;font-size:12px}
+.career-comments p{margin:6px 0 0;background:#eaf2f8;padding:7px;font-size:13px;line-height:1.35}
+.career-scroll details{padding:0;margin-bottom:2px}
+.career-scroll summary{display:block;position:relative;cursor:pointer;padding:10px 10px 10px 22px}
+.career-scroll summary::-webkit-details-marker{display:none}
+.career-scroll details:not(.read) summary:before{content:"";width:7px;height:7px;background:#1470bb;border-radius:50%;position:absolute;left:8px;top:15px}
+.career-scroll .read summary b{font-weight:500}
+.career-scroll details p{padding:0 12px 12px 22px;line-height:1.35}
+@media(max-width:345px){.career-compose .career-face{display:none}}

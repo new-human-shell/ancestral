@@ -1,0 +1,25 @@
+.night-choices{
+  position:absolute;bottom:46px;left:50%;transform:translateX(-50%);display:flex;
+  width:max-content;max-width:calc(100% - 16px);padding:5px;gap:6px;z-index:2;
+  background:#2f243d;border:2px solid #d8a371;box-shadow:0 2px #21172e;
+}
+.night-choices[hidden]{display:none}
+.night-choices button{
+  color:#ffedce;background:#574268;border:1px solid #aa8eaa;padding:9px 13px;
+  min-height:44px;font:700 15px/1.1 Georgia,serif;
+}
+.night-choices button:last-child{background:#f9d8a3;color:#392440;border-color:#ffeacf}
+.night-choices button:active{transform:translateY(1px)}
+.night-unit{
+  padding:12px 14px 10px;width:min(100%,340px,55vh);margin:8px auto 16px;
+  background:#302b37;border:4px solid #544959;border-radius:12px;box-shadow:0 3px 0 #201c27;
+  font:600 13px/1.25 monospace;color:#bdffd3;
+}
+.night-unit canvas{width:100%;display:block;image-rendering:pixelated;border:2px solid #131e1b}
+.night-top,.night-readout{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.night-top{margin-bottom:8px;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+.night-top span{margin-left:auto}
+.night-top i{width:7px;height:7px;background:#80df9f;box-shadow:0 0 5px #7cffa8}
+.night-readout{margin-top:9px}
+.night-readout time{white-space:nowrap}
+@media(max-height:480px){.night-choices{bottom:4px}.night-choices button{min-height:36px;padding:6px 10px}}

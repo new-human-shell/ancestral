@@ -42,7 +42,7 @@ window.FarmLaptop=(()=>{
     try{const value=JSON.parse(localStorage.getItem(mailboxKey)||'{}');read=new Set(value.read||[]);deleted=new Set(value.deleted||[]);}catch{read=new Set();deleted=new Set();}
   }
   function storeMailbox(){try{localStorage.setItem(mailboxKey,JSON.stringify({read:[...read],deleted:[...deleted]}));}catch{}}
-  function allowed(profile){return workRoles.has(FarmDay.role(profile));}
+  function personal(profile){return workRoles.has(FarmDay.role(profile));}
   function site(){
     return '<div class="pixel-site"><div class="pixel-site-brand"><i></i> THE DYNAMIC LINKER</div><small>thedynamiclinker.com</small><h3>Build small. Think big.</h3><p>Books, software, and things made from scratch.</p><div class="pixel-books">'+books.map((b,i)=>'<button type="button" data-book="'+i+'"><span class="pixel-cover '+b.cover+'">'+esc(b.title)+'</span><strong>'+esc(b.title)+'</strong><small>Bookshop ›</small></button>').join('')+'</div></div>';
   }
@@ -59,15 +59,24 @@ window.FarmLaptop=(()=>{
     return '<div class="pixel-mail"><div class="pixel-mail-head"><h3>Gmail</h3><small>'+mail.filter((_,i)=>!read.has(i)&&!deleted.has(i)).length+' unread</small></div><label class="field"><span>Search mail</span><input id="pixel-mail-search" value="'+escAttr(session.query)+'" placeholder="Search fictional inbox"></label><div class="pixel-mail-rows">'+(rows.length?rows.map(({m,i})=>'<button type="button" data-mail="'+i+'" class="'+(read.has(i)?'read':'unread')+'"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong><small>'+esc(m[2])+'</small></button>').join(''):'<p>No messages.</p>')+'</div></div>';
   }
   function open(place,profile){
-    if(!allowed(profile))return FarmDay.notebook(place);
-    loadMailbox(profile);session={tab:'site',book:0,message:null,query:''};
+    const hasMail=personal(profile);
+    if(hasMail)loadMailbox(profile);
+    session={tab:hasMail?'site':'notes',book:0,message:null,query:''};
+    const apps={career:FarmCareer.open(profile),friends:FarmFriends.open(profile)};
+    const tabs=[...(hasMail?[['site','Web'],['mail','Gmail']]:[]),['notes','Notes'],['career','Career'],['friends','Friends']];
     function render(){
-      const tabs=[['site','Website'],['mail','Gmail'],['notes','Notes']];
-      const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span>'+esc(place)+' · plugged in</div><div class="pixel-tabs">'+tabs.map(([key,label])=>'<button type="button" class="'+(session.tab===key||key==='site'&&session.tab==='shop'?'active':'')+'" data-laptop-tab="'+key+'">'+label+'</button>').join('')+'</div>'+(session.tab==='site'?site():session.tab==='shop'?shop():session.tab==='mail'?inbox():'<div class="pixel-notes">'+area('notebook','Work notes',state.farm?.notebook||'','What are you working on?')+foot('Save notes')+'</div>')+'</div>';
+      const active=session.tab==='shop'?'site':session.tab;
+      const buttons=tabs.map(([key,label])=>'<button type="button" class="'+(active===key?'active':'')+
+        '" data-laptop-tab="'+key+'">'+label+'</button>').join('');
+      const content=apps[active]?'<div class="laptop-app"></div>':session.tab==='site'?site():session.tab==='shop'?shop():session.tab==='mail'?inbox():
+        '<div class="pixel-notes">'+area('notebook','Work notes',state.farm?.notebook||'','What are you working on?')+foot('Save notes')+'</div>';
+      const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span>'+esc(place)+
+        ' · plugged in</div><div class="pixel-tabs">'+buttons+'</div>'+content+'</div>';
       showModal('Laptop','farm-laptop',html,values=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
       });
+      if(apps[active])apps[active](modal.querySelector('.laptop-app'));
       for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{session.tab=b.dataset.laptopTab;session.message=null;render();};
       for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{session.book=Number(b.dataset.book);session.tab='shop';render();};
       for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};
@@ -78,5 +87,5 @@ window.FarmLaptop=(()=>{
     }
     render();
   }
-  return {open,allowed};
+  return {open};
 })();

@@ -53,7 +53,9 @@ window.FarmKeys=(()=>{
     });
   }
   // Clock previews cannot get an uninvited visitor through the door at night.
-  function guestHours(date=new Date()){const min=date.getHours()*60+date.getMinutes();return min>=480&&min<1230;}
-  function canEnter(privateKey=false,date=new Date()){return privateKey||guestHours(date);}
+  function guestHours(date=new Date()){const min=date.getHours()*60+date.getMinutes();return min>=405&&min<1230;}
+  function canEnter(privateKey=false,date=new Date()){
+    return privateKey||(guestHours(date)&&!FarmDay.time().bedtime);
+  }
   return {eligible,issue,redeem,showRedeem,held:()=>key,canEnter,guestHours};
 })();

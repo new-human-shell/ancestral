@@ -9,7 +9,7 @@ window.FarmHouses=(()=>{
   const rose=['#773652','#bb4865','#ea7490','#ffafb4'];
   const teal=['#244459','#286e7a','#3f9d96','#8bdabc'];
   const violet=['#473261','#73529a','#a684cb','#d8c7fb'];
-  const sizes={rabbit:[384,336],upstairs:[864,226],parents:[280,232],'parents-up':[258,186]};
+  const sizes={rabbit:[720,336],upstairs:[864,226],parents:[280,232],'parents-up':[258,186]};
   const labels={rabbit:'Rabbit’s Howse',upstairs:'Upstairs',parents:'Downstairs','parents-up':'Upstairs'};
   const point=(x,y)=>({x,y});
   const box=(x,y,w,h)=>({x,y,w,h});
@@ -18,7 +18,7 @@ window.FarmHouses=(()=>{
     const [w,h]=sizes[id],bounds={x:8,y:36,w:w-16,h:h-48};
     // Breakfast overlaps the last 15 minutes of Luna's bedtime. Let Ramya
     // sleep in without switching the TV or the bedside lamps back on.
-    const watching=time.bedtime&&!time.sleep&&!time.breakfast;
+    const watching=time.bedtime&&!time.sleep&&!time.breakfast&&!time.lightsOut;
     const lampsOff=time.bedtime||time.sleep||time.breakfast;
     const blocks=[],targets=[],spots={},seats=[],zones=[],motion=[],fronts=[];
     const actions=new Map();
@@ -370,46 +370,37 @@ window.FarmHouses=(()=>{
       off();
       motion.push((p,clock)=>{
         const {rect:r,ellipse:e,poly:f}=p,beat=Math.floor(clock*3),show=window.FarmOutings;
-        const adult=show?.adultShow();
+        const adult=!cartoon&&show?.adultShow(time);
         const on=cartoon?(time.cartoons||cartoon.manual):id==='rabbit'&&(adult?.on??watching);
         if(!on)return;
-        const c=cartoon?(cartoon.manual?cartoon.channel:show?.kidsChannel(time)||0):adult?.channel??3;
-        const cx=x+Math.round(Math.sin(clock*.9)*5),cy=top+15+(beat%2);
         e(x,top+14,w/2+9,23,'#8fcbff19');
+        if(!cartoon)return show?.drawTV(p,l+3,top+3,adult.channel,clock);
+        const c=cartoon.manual?cartoon.channel:show?.kidsChannel(time)||0;
+        const cx=x+Math.round(Math.sin(clock*.9)*5),cy=top+15+(beat%2);
         const screen=(color,ground)=>{r(l+3,top+3,w-6,22,color);if(ground)r(l+3,top+20,w-6,5,ground);};
         function animal(px,py,color,ears){
           for(const dx of [-3,3])e(px+dx,py-5,2,ears?5:2,color);
           e(px,py,5,5,color);r(px-2,py-1,1,2,ink);r(px+2,py-1,1,2,ink);r(px-1,py+2,3,1,ink);r(px-3,py+4,7,4,'#c9a260');
         }
-        if(cartoon&&c===7){
+        if(c===7){
           screen('#2a215a');for(let i=0;i<17;i++){const sx=l+4+noise(i,1)%(w-8),sy=top+4+Math.floor(clock*4+noise(i,2)%20)%20;r(sx,sy,1,1,linen);}
           e(x+17,top+11,5,5,'#e9855f');f([[cx-5,cy+5],[cx,cy-8],[cx+5,cy+5]],rose[2]);e(cx,cy,3,4,linen);r(cx-1,cy-1,2,2,blue);
-        }else if(cartoon&&c<=1){
+        }else if(c<=1){
           screen(c===1?'#92bfd6':'#7cc8da',c===1?'#dde6eb':'#589e66');
           for(let i=0;i<7;i++){const sx=l+5+i*9,ht=5+noise(i,c)%9;r(sx,top+20-ht,7,ht,'#56738c');r(sx+2,top+22-ht,2,2,'#e9c67b');}
           animal(cx-7,cy,'#dfae83',true);animal(cx+7,cy+1,'#846b97',false);
-        }else if(cartoon&&c===2||!cartoon&&c===2){
+        }else if(c===2){
           screen('#33264e','#433449');e(x+12,top+8,5,5,'#f8de93');
           for(const a of [-14,0,14]){r(x+a-3,top+14,7,7,'#79527d');f([[x+a-5,top+14],[x+a,top+8],[x+a+5,top+14]],'#aa88b3');}
           e(cx,cy+2,5,4,'#e48b39');r(cx-1,cy-3,2,2,'#68a06a');r(cx-2,cy+1,1,1,ink);r(cx+2,cy+1,1,1,ink);
-        }else if(cartoon&&c===3){
+        }else if(c===3){
           screen('#6cae68','#347d52');for(const a of [-13,0,13]){r(x+a,top+6,1,15,'#397340');e(x+a,top+8,5,3,'#aad56e');}
           for(const a of [-8,6]){for(let k=-4;k<=4;k+=4)e(cx+a+k,cy,3,3,a<0?'#c9954d':'#72bfc4');r(cx+a+3,cy-5,1,4,ink);}
-        }else if(cartoon&&(c===4||c===5)){
+        }else if(c===4||c===5){
           screen('#86c7ea','#8ab961');r(x-20,top+6,17,11,'#e1ae75');f([[x-23,top+6],[x-12,top+1],[x,top+6]],'#a96774');
           e(x+16,top+21,7,2,'#5c9cc4');animal(cx-6,cy,c===4?'#df9eac':'#a6b8ce',false);animal(cx+7,cy+1,c===4?'#bf91a6':'#b99a78',false);
-        }else if(cartoon&&c===6){
+        }else if(c===6){
           screen('#f1d5a3');for(let i=0;i<4;i++){const a=x-16+i*10,h=3+Math.round(Math.abs(Math.sin(clock*3+i))*7);e(a,top+20-h,4,4,[rose[2],teal[2],gold,violet[2]][i]);r(a-1,top+19-h,2,1,ink);}
-        }else if(!cartoon&&c===0){
-          screen('#297f9d','#bda868');for(let i=0;i<8;i++)r(l+5+noise(i,8)%(w-9),top+5+((i*4-beat+1000)%18),1,1,'#a9e4e0');
-          e(cx,cy,6,4,'#dd9a54');f([[cx+4,cy],[cx+9,cy-4],[cx+9,cy+4]],'#c27548');r(cx-3,cy-1,1,1,ink);
-        }else if(!cartoon&&c===1){
-          screen('#859cbd','#e5edf3');for(const a of [-13,0,13]){r(x+a-4,top+13,8,7,'#b77c73');f([[x+a-5,top+13],[x+a,top+7],[x+a+5,top+13]],'#ebf0e8');r(x+a-1,top+17,2,3,'#644c67');}
-          e(cx,cy+3,3,3,'#4d7067');r(cx-1,cy+4,3,3,'#b85b73');
-        }else{
-          screen('#4576c1','#3d9f9c');e(x+12,top+9,4,4,'#ffec99');
-          f([[cx-8,cy+4],[cx+7,cy+4],[cx+4,cy+8],[cx-4,cy+8]],ink);
-          f([[cx,cy-9],[cx,cy+3],[cx-7,cy+3]],linen);f([[cx+1,cy-5],[cx+1,cy+3],[cx+6,cy+3]],rose[2]);r(cx-9,cy+8,5,1,'#b4e2ff');
         }
       });
     }
@@ -435,6 +426,7 @@ window.FarmHouses=(()=>{
       paper(217,159,'#8ec8ab','#60ae91');windowAt(241);windowAt(350);
       picture(292,10,true);rug(245,60,92,66,violet);
       bed(292,89,76,violet,3);lamp(242,62,!lampsOff);lamp(343,62,!lampsOff);
+      FarmNight.receiver({frame,block,look,box,r,e,motion});
       if(time.breakfast)spots.mei={x:108,y:61,face:'up',cooking:true};
       else spot('mei',270,65,97);
       spot('jason',292,65,97);spot('ramya',314,65,97);
@@ -451,6 +443,11 @@ window.FarmHouses=(()=>{
       }
       wall(212,9,6,140);wall(212,145,63,6);wall(309,145,67,6);threshold(292,145,34);
       area('Master bedroom',213,0,164,150);
+      const tools={time,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,violet,
+        r,e,f,block,front,area,look,frame,beam,wall,threshold,woodFloor,paper,tile,windowAt,rug,
+        planter,prop,motion,actions,box,noise,targets};
+      FarmSuite.draw(tools);
+      FarmGarage.draw(tools);
       exit(186);
       return [[236,183],[141,130],[89,268],[190,248],[48,72],[272,303],[28,137],[132,272],[322,286],[179,76],[87,208],[29,264]];
     }
@@ -609,6 +606,7 @@ window.FarmHouses=(()=>{
       area('Luna’s room',0,0,146,147);
       paper(8,135,'#f7c0c0','#dc8fa4');windowAt(108,rose);
       rug(37,65,74,62,rose);bed(61,86,34,rose);lamp(30,56,true);spot('luna',61,66,93);
+      spots.morningLuna={x:61,y:109,face:'down',fixed:true};
       books(106,66,1);prop('basket',119,116,16,8);
       for(let j=0;j<9;j++){
         const x=17+8*j,y=11+Math.round(Math.sin(j*.4)*5);

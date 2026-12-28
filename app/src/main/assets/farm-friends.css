@@ -1,0 +1,42 @@
+.pixel-tabs button{padding:3px 2px;min-width:0}
+.pixel-tabs{margin-bottom:2px}
+.friendbook{
+  background:#e7eff6;color:#1c2e47;font:13px/1.35 Arial,sans-serif;
+  height:clamp(246px,55dvh,505px);display:flex;flex-direction:column;
+}
+.friendbook header{
+  background:#355989;border-bottom:3px solid #263f68;display:flex;align-items:center;
+  color:#fff;gap:9px;padding:8px 10px;min-height:47px;
+}
+.friendbook header b{font:700 20px/1.1 Georgia,serif;letter-spacing:-1px}
+.friendbook header b+span{margin-left:auto}
+.friendbook header span,.fb-list button>span{display:grid;min-width:0}
+.friendbook small{font:11px/1.2 monospace;color:#59718b}
+.friendbook header small{color:#c2daf4}
+.friendbook canvas{display:block;image-rendering:pixelated;width:42px;height:42px;box-shadow:0 0 0 1px #36507040}
+.fb-list,.fb-log{overflow-y:auto;min-height:0;flex:1;overscroll-behavior:contain;scrollbar-width:thin}
+.fb-list button{
+  width:100%;display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;position:relative;
+  text-align:left;border:0;border-bottom:1px solid #cad5e1;background:#fbfcff;padding:10px;align-items:center;
+}
+.fb-list button:active,.fb-list button:focus-visible{background:#dceafb}
+.fb-list time{position:absolute;top:10px;right:8px;color:#546984;font-size:10px}
+.fb-list strong{margin-right:63px;font-size:14px;overflow-wrap:anywhere}
+.fb-snippet{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#445265;margin-top:3px}
+.fb-back,.fb-send{border:0;background:#355989;color:#fff;font-weight:bold;min-height:38px}
+.fb-back{font:26px/1 Georgia,serif;padding:0 9px;border:1px solid #9db5d2}
+.fb-log{padding:8px 12px 16px;background:#f5f8fc}
+.fb-log time{display:block;text-align:center;color:#58697b;font-size:11px;margin:8px}
+.friendbook .fb-log p{
+  margin:5px 0;padding:9px 11px;background:#dce6f0;max-width:86%;width:fit-content;white-space:pre-wrap;
+  font:14px/1.35 Arial,sans-serif;overflow-wrap:anywhere;border-radius:8px 8px 8px 1px;
+}
+.friendbook .fb-log .mine{margin-left:auto;background:#3864a3;color:#fff;border-radius:8px 8px 1px}
+.fb-sent{display:block;text-align:right}
+.fb-compose{display:flex;gap:5px;background:#fff;border-top:1px solid #bdcde0;padding:6px}
+.fb-compose input{flex:1;min-width:0;background:#fff;color:#1c2e47;border:1px solid #95abc3;font:16px Arial,sans-serif;padding:6px}
+.fb-send{padding:6px 10px}
+.friendbook footer{font:10px/1.3 monospace;text-align:center;padding:6px;color:#536782}
+.friendbook .fb-blocked{color:#682836;background:#ffebe6;font:13px/1.4 Arial,sans-serif}
+@media(max-width:360px){.pixel-tabs button{font-size:10px}.fb-list button{padding:8px;gap:6px}.fb-list strong{font-size:12px}}
+.fb-recall{display:block;text-align:center;padding:7px 0}

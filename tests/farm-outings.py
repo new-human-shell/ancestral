@@ -48,8 +48,32 @@ with sync_playwright() as pw:
     farm.walk(p,'bed','king','bed')
     farm.click(p,'#farm-action')
     assert p.locator('[data-channel]').count()==4
-    farm.click(p,'[data-channel="0"]')
-    assert p.evaluate('FarmOutings.adultShow().title')=='Deep-sea Diner'
+    def screen():
+        # Inspect only the bedroom screen so a moving actor cannot mask a frozen show.
+        return p.evaluate('''()=>{
+            const {camera,blocks}=FarmGame.inspect(),set=blocks.find(b=>b.key==='television');
+            const ctx=document.querySelector('#farm-canvas').getContext('2d');
+            const pixels=ctx.getImageData(set.x+3-camera.x,set.y-22-camera.y,set.w-6,22);
+            return Array.from(new Uint32Array(pixels.data.buffer));
+        }''')
+    thumbnails=p.locator('.farm-tv-thumb').evaluate_all('nodes=>nodes.map(c=>c.toDataURL())')
+    assert len(set(thumbnails))==4
+    for i,name in enumerate(['SpongeBob SquarePants','South Park','Harry Potter','Quiet sailboats']):
+        button=f'[data-channel="{i}"]'
+        assert name in p.locator(button).inner_text()
+        farm.click(p,button)
+        assert p.evaluate('FarmOutings.adultShow().name')==name
+        if i==0:assert p.evaluate('FarmOutings.adultShow().title')=='Deep-sea Diner'
+        if i<3:
+            frame=screen()
+            p.clock.run_for(510)
+            assert frame!=screen(),name
+        farm.click(p,'#farm-action')
+        assert p.locator(button).get_attribute('aria-pressed')=='true'
+    farm.click(p,'#farm-tv-off')
+    off=screen()
+    p.clock.run_for(510)
+    assert off==screen() and p.evaluate('FarmOutings.adultShow().on') is False
     assert not errors,errors
     browser.close()
     print('PASS H-E-B grocery, BBQ menu and laptop, pharmacy, IHOP ketchup and laptop, bedroom TV')

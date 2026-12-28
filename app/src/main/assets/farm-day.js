@@ -51,11 +51,14 @@ window.FarmDay=(()=>{
     const trivia=dayOfWeek===3&&minutes>=1080&&minutes<1260;
     const cartoons=day%3!==1&&minutes>=960&&minutes<1230;
     const countdown=minutes>=1170&&minutes<1230?3-Math.floor((minutes-1170)/20):0;
-    const meiSleep=minutes>=1350||minutes<390,ramyaSleep=minutes>=1410||minutes<480;
+    const morningLuna=minutes>=405&&minutes<420;
+    // A different last episode some nights. Usually Ramya outlasts Mei.
+    const doze=[1390,1410,1370,1410,1335,1405,1380][dayOfWeek];
+    const meiSleep=minutes>=1350||minutes<390,ramyaSleep=minutes>=doze||minutes<480;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
-    return {minutes,weekday,night,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
-      key:[night,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year].join('.')};
+    return {minutes,weekday,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
+      key:[night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year].join('.')};
   }
   function location(key,base,t){
     if(base==='parents'&&parents(key))return t.late?'parents-up':base;
@@ -63,7 +66,7 @@ window.FarmDay=(()=>{
     if(t.lateLaptop&&['ramya','jason'].includes(key))return 'ihop';
     if(t.ihopBreakfast&&['mei','luna'].includes(key))return 'ihop';
     if(t.ihopBreakfast&&key==='ramya'&&t.day%2===0)return 'ihop';
-    if(key==='luna'&&t.cartoons)return 'upstairs';
+    if(key==='luna'&&(t.cartoons||t.morningLuna))return 'upstairs';
     if(key==='luna')return t.school?'school':t.bedtime?'upstairs':t.outing?'town':base;
     if(key==='mei'&&t.countdown&&t.cartoons)return 'upstairs';
     if(key==='mei'&&t.nap)return 'upstairs';
@@ -175,12 +178,12 @@ window.FarmDay=(()=>{
     const canVisit=!data.visiting&&(!houses.some(h=>homeKind(h,state.profile)==='rabbit')||!!FarmKeys.held());
     const inbox=messages.map(m=>'<div class="evening-text">'+(people[m.id]?avatar(people[m.id]):'')+
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
-    const stop=t.nap?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
+    const stop=data.time.lightsOut?'The bedroom is dark.':t.nap?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
       t.sleep?'The TV is off. The house is quiet.':
       t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
-    const times=[['','Local time'],[390,'6:30 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
+    const times=[['','Local time'],[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
     showModal('Farm clock','farm-clock',
       '<div class="clock-line"><strong>'+t.label+(t.preview?' · Preview':'')+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
@@ -188,6 +191,7 @@ window.FarmDay=(()=>{
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
         canVisit?'<button type="button" class="btn" id="farm-visit">Visit Rabbit’s Howse</button>':'')+
       (!data.visiting?'<button type="button" class="btn small" id="farm-enter-key">'+(FarmKeys.held()?'House key held':'Enter house key')+'</button>':'')+
+      (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
       (!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Bedtime notifications','bedtime-settings'):'')+
       (routes.length?'<h3>Walk to</h3><div class="farm-destinations">'+routes.map((r,i)=>
@@ -195,7 +199,7 @@ window.FarmDay=(()=>{
       (state.farm?.story?'<details class="farm-times"><summary>The paper boat · '+state.farm.story+' of 5</summary><p>'+trail[state.farm.story-1].text+'</p></details>':'')+
       '<details class="farm-times"'+(t.preview?' open':'')+'><summary>Preview a time of day</summary>'+
       '<p class="muted">Only the farm changes. Notifications always use local time.</p><div class="farm-destinations">'+
-      times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div><label class="field"><span>Preview date (trivia, pharmacy and weekend outings)</span><input id="farm-preview-date" type="date" value="'+(previewDate||t.year+'-'+String(t.month+1).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'))+'"></label><button type="button" class="btn small" id="farm-apply-date">Preview this date</button></details>',closeModal);
+      times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div><label class="field"><span>Preview date (trivia, trash day, pharmacy and weekend outings)</span><input id="farm-preview-date" type="date" value="'+(previewDate||t.year+'-'+String(t.month+1).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'))+'"></label><button type="button" class="btn small" id="farm-apply-date">Preview this date</button></details>',closeModal);
     modal.querySelector('#farm-visit')?.addEventListener('click',visit);
     modal.querySelector('#farm-enter-key')?.addEventListener('click',()=>FarmKeys.showRedeem());
     modal.querySelector('#farm-return-home')?.addEventListener('click',()=>{localTime();Homestead.open();});
