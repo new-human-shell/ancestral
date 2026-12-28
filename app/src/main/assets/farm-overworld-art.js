@@ -106,7 +106,16 @@ window.FarmOverworldArt=(()=>{
       e(x+2,y-18,2,2,cedar);
     }
     e(0,0,20,4,'#263c405f');e(-1,-2,18,3,'#263c406d');
-    if(['boat','port','bridge'].includes(icon)){
+    if(icon==='bike'){
+      for(const x of [-12,12]){
+        e(x,-7,10,10,ink);e(x,-7,8,8,wall);
+        for(let j=0;j<6;j++)line(x,-7,x+8*Math.sin(j*Math.PI/3),-7+8*Math.cos(j*Math.PI/3),shade);
+        e(x,-7,2,2,bark);
+      }
+      for(const [x,y,u,v] of [[-12,-7,-6,-20],[-6,-20,0,-7],[0,-7,7,-19],[-6,-18,7,-18],[12,-7,6,-23],[-12,-7,0,-7]])line(x,y,u,v,red,2);
+      r(-10,-21,9,3,ink);r(4,-24,7,2,ink);e(0,-7,3,3,bark);r(-1,-8,2,2,sun);
+      box(10,-23,12,7,shade,bark,pearl);r(14,-29,2,6,bark);r(16,-29,6,3,red);
+    }else if(['boat','port','bridge'].includes(icon)){
       e(0,-2,23,7,water);r(-19,0,12,1,foam);r(4,1,11,1,foam);
       if(icon==='bridge'){
         for(let j=0;j<2;j++){

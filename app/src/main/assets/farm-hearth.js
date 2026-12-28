@@ -851,6 +851,7 @@ window.FarmHearth=(()=>{
     const t=FarmDay.time();
     if(FarmYears.future()&&get('firstCopy'))return open('author-copy');
     if(get('firstCopy')&&!get('copyOpened'))return open('author-copy');
+    if(window.FarmSideRide?.knock?.(t))return;
     if(t.minutes<480||t.minutes>=1215)return scene('The front step','A moth is working on the porch light. A quiet street beyond.',[['Check the morning post','calendar'],['Look at the stars','radical']]);
     if(get('deliveryDay')===today(t))return scene('The front step','Just an empty square where the parcel kept the dust off.',[
       get('firstCopy')&&['The first book','author-copy','copy'],['Sort the boxes',()=>house('the pile by the steps')],['Take a walk','map']]);

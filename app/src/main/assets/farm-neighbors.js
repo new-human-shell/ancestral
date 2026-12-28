@@ -38,7 +38,8 @@ window.FarmNeighbors=(()=>{
       ['plants','The start of a garden'],['play','Start the picture'],['bench','Room on the bench'],
       ['snacks','Something to eat'],['camera-night','The old camera']]]
   };
-  const has=id=>typeof id==='string'&&id.startsWith('neighbor-')&&Object.hasOwn(rooms,id.slice(9));
+  const has=id=>typeof id==='string'&&id.startsWith('neighbor-')&&
+    (Object.hasOwn(rooms,id.slice(9))||!!window.FarmSideRide?.has(id));
   const cast={
     gage:['Gage',30,'Male','gage'],campbell:['Campbell',29,'Male','campbell'],
     mark:['Mark',69,'Male','mark'],susie:['Susie',67,'Female','susie-older'],
@@ -73,9 +74,11 @@ window.FarmNeighbors=(()=>{
     }
     if(t.minutes<570)home.susie='street';
     if(window.FarmCallClock?.location(t))delete home.mark;
+    for(const k of ['gage','campbell'])if(window.FarmSideRide?.at(k,t))delete home[k];
     return Object.keys(home).filter(k=>home[k]===place);
   }
   function locals(id,t,local){
+    if(window.FarmSideRide?.has(id))return FarmSideRide.locals(id,t,local);
     const place=id.slice(9);
     const group=visitors(place,t).map(k=>{
       const [name,age,sex,preset]=cast[k];
@@ -87,9 +90,11 @@ window.FarmNeighbors=(()=>{
       const [age,sex,avatar]=tickets[guest];
       group.push({...local('neighbor-guest',guest,age,sex,avatar),neighbor:place,neighborKey:'guest'});
     }
+    if(window.FarmSideRide&&['gage','campbell'].includes(place))group.push(...FarmSideRide.locals(id,t,local));
     return group;
   }
   function make(id,t){
+    if(window.FarmSideRide?.has(id))return FarmSideRide.make(id,t);
     const place=id.slice(9),street=place==='street';
     const [name,out,label,things]=rooms[place];
     const w=street?458:320,h=252,targets=[],blocks=[],points=[];
@@ -98,6 +103,10 @@ window.FarmNeighbors=(()=>{
         arrival:{x,y:y+(up?19:-25)},hitbox:up?{x:x-44,y:19,w:88,h:92}:{x:x-24,y:y-6,w:48,h:20}});
     }
     door('exit',Object.hasOwn(rooms,out)?room(out):out,label,w/2,h-21);
+    if(street&&window.FarmSideRide){
+      targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
+        dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});
+    }
     if(street)for(const [i,key] of ['gage','music','yard','campbell'].entries()){
       const x=61+112*i;
       door(key,room(key),rooms[key][0],x,119,true);
@@ -113,11 +122,12 @@ window.FarmNeighbors=(()=>{
     const seats=place==='screening'?
       [[63,146],[123,165],[198,165],[255,146],[222,193]].map(([x,y])=>({x,y,fixed:true,face:'up'})):
       [{x:street?174:87,y:150,path:[{x:street?174:87,y:150},{x:street?220:129,y:150}]},
-        {x:street?305:221,y:153,fixed:true,face:'left'}];
+        {x:street?305:221,y:153,fixed:true,face:'left'},{x:161,y:178,fixed:true,face:'up'}];
     return {name,w,h,targets,blocks,bounds:{x:11,y:89,w:w-22,h:h-97},seats,spots:{},spawn:targets[0].arrival,
       paint:A.room(place,w,h,t,points,read)};
   }
   function meet(person){
+    if(person.ride)return FarmSideRide.meet(person);
     const place=person.neighbor,k=person.neighborKey;
     const s=read(),visits={...s.visits},d=day();
     const before=visits[k];visits[k]=before===undefined?d:before;
@@ -154,6 +164,7 @@ window.FarmNeighbors=(()=>{
     scene(person.name,'“'+line+'”',[
       away&&['Stay and listen',()=>visitPair(g),'stay'],
       [g?'Help with the projector':'Look through the drawings',g?belts:film,'help'],
+      window.FarmSideRide?.option(k),
       [away?'Walk over to the house':'On the doormat',away?here(k):()=>note(g),'where'],
       s.invited&&['About the picture show',susie,'show'],exit]);
   }
@@ -170,7 +181,7 @@ window.FarmNeighbors=(()=>{
     scene('A note from '+name,s.shows?.length?'“For the next one, can I sit in the audience for a change?”':
       (g?s.belt:s.strip)?'“Tell Susie I’ll bring it over. If I’m late it’s because I’m testing it outdoors.”':
       '“If I’m out I’m probably at '+(g?'Campbell’s':'Gage’s')+'. Go ahead and have a try, I’ve left everything out.”',
-      [['Walk next door',here(g?'campbell':'gage'),'next'],['Go see Susie',susie,'visit'],exit]);
+      [window.FarmSideRide?.miss(g?'gage':'campbell'),['Walk next door',here(g?'campbell':'gage'),'next'],['Go see Susie',susie,'visit'],exit]);
   }
   function belts(){
     const s=read(),straps=s.belts||[0,0,0],dirs=[1];
@@ -298,6 +309,7 @@ window.FarmNeighbors=(()=>{
       text(guest||'The shadows of the people coming in late are still walking across the sheet.')+
       fine('Gage · projector   /   Campbell · pictures   /   '+(s.tune?'You and Mark · score':'Mark · guitar')),[
       ['Take a picture',snapshot,'camera'],['One more time',()=>play(),'again'],
+      window.FarmSideRide?.rideLink(),
       ['Tomorrow’s paper','street-paper','news'],exit],'neighbors');
   }
   function snapshot(){
@@ -352,6 +364,7 @@ window.FarmNeighbors=(()=>{
     const root=show('The Three Streets',fine(issue)+'<article class="nb-news"><b>'+esc(title)+'</b>'+
       canvas(160,54,'An illustration from this morning’s local paper')+text(first)+text(last)+'</article>',[
       ['Fold to '+rows[(fold+1)%3][0].toLowerCase(),()=>paper((fold+1)%3),'fold'],
+      window.FarmSideRide&&FarmSideRide.summary().known&&FarmSideRide.rideLink(),
       ['Go see for yourself',here('street'),'street'],exit],'neighbors');
     drawing(root,a=>A.paper(a,fold,s));
   }
@@ -419,6 +432,7 @@ window.FarmNeighbors=(()=>{
     drawing(root,(a,n)=>A.booth(a,done?2:side,n),180);
   }
   function use(target){
+    if(target.ride)return FarmSideRide.use(target);
     const id=typeof target==='string'?target:target.id;
     if(/-[ab]$/.test(id))return open('photo-detail',id);
     const s=read();
@@ -437,8 +451,11 @@ window.FarmNeighbors=(()=>{
       basket:['A picnic basket','Susie has put the sugar at the bottom and the plates in the middle. On top, right where the napkins ought to be, are six little paper tickets.', ['Save one',gate,'gate']],
       snacks:['The interval',s.shows?.length?'Gage gives you the last biscuit. Nobody tells Campbell which tin it came out of.':'A voice behind you asks, “Is it all right if I eat the refreshments before the picture?”', ['Start the picture',()=>play(),'show']]
     };
-    const [title,line,button]=details[id];scene(title,line,[button,exit]);
+    const [title,line,button]=details[id];
+    const k=['bike','crate','tools'].includes(id)?'gage':['wash','hats'].includes(id)?'campbell':'';
+    scene(title,line,[button,k&&window.FarmSideRide?.option(k),
+      k&&window.FarmSideRide?.gifted(k==='gage'?'campbell':'gage')&&FarmSideRide.giftLink(k),exit]);
   }
   FarmLife.register({susie,'street-paper':()=>paper()});
-  return {has,make,locals,meet,use,walk,day,read,write,drawing,customer,waitress};
+  return {has,make,locals,visitors,meet,use,walk,day,read,write,drawing,customer,waitress};
 })();

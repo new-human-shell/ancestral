@@ -250,6 +250,13 @@ window.FarmScore=(()=>{
     '1.3.5.9. 8--5-.3. 4.6.8.c. a--9-6.. 7.9.5.2. f-9-6-2. 7.9.5.2. 4--2-5-. 6-38-.6. 4-18-.4. 7-35-.7. 9-6-f-21 2.46--4. 6.8.a-65 7.52-97. 8--5.3..',
     '1...5-.. 3.53.1.. 4...6-.. 2-4-6-..');
 
+  // The ratchet of the bike and the paper lantern, one part plucked,
+  // the other tied over the first beat as the wheel comes round again.
+  part('wheel','The Light in the Spokes','Gage & Campbell',62,218,6,'rider','reed violin piano',
+    'CgAE FDBR FcDS AFJC',
+    '385-3- 2-757- 618-6- 3-535- 46b-a8 9-6-42 6-f-29 7----5 8-648- 5-3-18 6-219- 7-s-35 8-a-98 6-8b-a 9-7-52 1-----',
+    '1--3-5 N--2-5 M--3-6 3-5-3-');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -483,6 +490,12 @@ window.FarmScore=(()=>{
       if(i%2===0&&b!==15)beat('harp',root-12+h[[1,3,2,4][i/2]],2.3,.109,i<4?1:3);
       if(i===3||i===7&&b%4!==3)beat('brush',60,.53,.049,i===3?3:1,.14);
       if(i===6&&b%4===3)beat('celesta',root+h[3],1.98,.066,4);
+    }else if(k==='rider'){
+      if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
+      if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
+      if(!quiet&&i===2)beat('mallet',root-12+h[2],1.52,.072,2);
+      if(b%4===3&&i===4)beat('bell',root+h[4],2.57,.071,3);
+      if(full&&i===5&&b%2===0)beat('breath',root+h[1],2.87,.081,1,.04);
     }else if(k==='tail'){
       if(i===1||i===5){
         beat('pluck',root-12+h[i===1?2:3],.65,.139,i===1?4:0);
@@ -643,6 +656,7 @@ window.FarmScore=(()=>{
       }
     }
     if(area==='booth-lane')return 'crossing';
+    if(['neighbor-cutting','neighbor-shed','neighbor-glass','neighbor-oven','neighbor-stairs'].includes(area))return 'wheel';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

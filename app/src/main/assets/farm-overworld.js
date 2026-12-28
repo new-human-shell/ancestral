@@ -73,6 +73,14 @@ window.FarmOverworld=(()=>{
       dir('loose-prints','Two prints','photo','Grandma’s garden prints','photos negatives'),
       dir('street-paper','The paper','press','The neighborhood paper','newspaper')
     ],'neighbors neighbourhood');
+    if(window.FarmSideRide)area('town','spokes','The cutting','bike','The light in the spokes','dawn',[
+      make('neighbor-cutting','Cutting','street','Through the cutting','evening ride bicycle'),
+      make('neighbor-shed','Cycle shed','bike','The old cycle shed','Gage bicycle repair wheel'),
+      make('neighbor-glass','Blue room','photo','The blue room','Campbell slide photo'),
+      make('neighbor-oven','Night oven','cafe','Oona’s night oven','bread bakery'),
+      make('neighbor-stairs','Last stop','flat','Beyond the last landing','Clem Ike steps'),
+      dir('ride-people','Visitors','books','The names on the spokes','family visitors')
+    ],'side street community');
     area('town','court','Pear Tree','flat','Pear Tree Court','dusk',[
       make('jing-landing','The court','garden','Pear Tree Court','garden bench'),
       make('jing-flat','Upstairs','flat','Jing’s door','静林 quiet forest jing lin flat upstairs apartment',openFrom('jing-landing','bell'),'Ring the bell'),
