@@ -195,6 +195,13 @@ window.FarmScore=(()=>{
     '...4-6 8--63- 5-32-1 4---.3 2-46-8 7--52- 1-35-8 9----. 8--6-3 4-8-s4 3--5-3 4-68-a 9-6-42 4-1--4 5--72N 1-----',
     '...1-4 3--1-3 5-32-1 4---6-');
 
+  // Short piano strokes over three tuned cooking pots. The little
+  // double knock between phrases is an answer from the kitchen window.
+  part('ladle','Take One Over','The Blue Plate',60,213,6,'kitchen','piano pluck reed',
+    'CGDc FCDG AEGC FfGC',
+    '3.58-5 2.57-2 4.68-6 5---.3 4-684- 3.58-5 6.4-2- 5---.7 8-63-6 7-53.3 2.57-2 3---.5 6.8a-8 s.84-1 2-5.2N 1-----',
+    '1--35- 7-52-- 2.46-4 3---.1');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -419,6 +426,15 @@ window.FarmScore=(()=>{
       if(i===1||i===5)beat('brush',60,.5,.058,i===1?0:4);
       if(i===3||i===6)beat('pluck',root-12+h[w],.72,.109,i===3?3:1,.047);
       if(b>=8&&i===4)beat('cello',root-12+h[3],2.75,.085,3);
+    }else if(k==='kitchen'){
+      if(i===0||i===3)beat('mallet',root-12+h[i===0?1:3],1.48,.099,i===0?1:3);
+      if(i===2||i===5&&b%2===1){
+        beat('china',root+h[i===2?3:2]+12,.73,.076,i===2?4:0);
+        if(i===5&&b%4===3)beat('china',root+h[1]+12,.47,.06,1,.48);
+      }
+      if(i===4&&full)beat('brush',60,.49,.056,4);
+      if(i===3&&b%4===1)beat('bass',bass+7,1.15,.11);
+      if(i===1||i===4)beat('pluck',root-12+h[i],.85,.086,i===1?0:3);
     }else if(k==='ice'){
       if(!i||i===3)beat('harp',root-12+h[i===0?1:3],2.8,.148,i===0?1:3,.02);
       if(!quiet&&i%2===0)beat('piano',root-12+h[1+(i>>1)],1.4,.079,4-i,.085);

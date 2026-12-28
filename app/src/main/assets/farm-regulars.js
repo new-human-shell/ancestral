@@ -50,7 +50,7 @@ window.FarmRegulars=(()=>{
     function talk(line,choices=[],aside=''){
       const speech='<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+(greeting?text(greeting):'')+(line?text(line):'')+'</div></div>';
-      show(name,(aside?fine(aside):'')+speech,[...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),finish],'neighbor');
+      show(name,(aside?fine(aside):'')+speech,[window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),finish],'neighbor');
     }
     function table(){
       const guests=FarmDay.locals(area,t).slice(1);

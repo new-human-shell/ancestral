@@ -615,6 +615,7 @@ window.FarmHearth=(()=>{
     }
     if(zone!=='rabbit')return;
     window.FarmHours?.decorate?.(p,clock);
+    window.FarmSupper?.decorate?.(p,t,clock);
     const positions=get('objects',{}),ready=materialsReady(positions);
     for(const {id,where,x,y} of arranged(positions)){
       if(where===rug&&ready&&materials.includes(id))continue;
@@ -804,7 +805,7 @@ window.FarmHearth=(()=>{
       fridgeRows.map(([s,who,items])=>'<div class="life-paper"><b>'+s+'</b> · '+who+text(items.filter(i=>!eaten.includes(i)).join(' · ')||'Just the little light.')+'</div>').join('')+
       (bought.length?fine('From H-E-B · '+bought.slice(-7).join(', ')):'')+fine('Shopping list · '+(currentList().join(' · ')||'All crossed off.')),
       [['Get something',()=>show('Take out…','',fridgeRows.flatMap(([s,w,items],i)=>items.map((k,j)=>!eaten.includes(k)&&[k,()=>inspect(i,j),'food-'+i+'-'+j]))),'take-food'],
-      eaten.length&&['Put the groceries away',shopping,'away'],
+      window.FarmSupper?.entry?.('fridge'),eaten.length&&['Put the groceries away',shopping,'away'],
       ['See the drawings','gallery'],['Sit down to eat','table']],'fridge');
     FarmPage.actions([['Magnets','fridge-door','magnets'],['Shopping list',shopping,'list']],root.querySelector('.knot-row'));
     const c=animate(root,({rect:r,ellipse:e})=>{
@@ -868,7 +869,8 @@ window.FarmHearth=(()=>{
     const root=show('One more chair',canvas(154,78,'Dinner table and conversation paths')+
       groups.map((g,i)=>'<div class="life-paper">'+fine(g.join(' · '))+text(lines[i]+(i===0&&count<=4?' '+lines[2]:''))+'</div>').join('')+
       fine(count<=4?'For the moment everybody can hear everybody.':'There’s still one table. How many conversations?'),
-      [count<8&&['Pull up a chair for '+guests[count],()=>table(count+1,phase),'invite'],count>2&&['Make the table smaller',()=>table(count-1,phase),'less'],['Stay for another story',()=>table(count,phase+1)],['Bring the board to the table','duet','duet'],['Who first asked this?','mail'],['Ask Grandma','ask-grandma','grandma']]);
+      [count<8&&['Pull up a chair for '+guests[count],()=>table(count+1,phase),'invite'],count>2&&['Make the table smaller',()=>table(count-1,phase),'less'],['Stay for another story',()=>table(count,phase+1)],
+       window.FarmSupper?.entry?.('table'),['Bring the board to the table','duet','duet'],['Who first asked this?','mail'],['Ask Grandma','ask-grandma','grandma']]);
     if(count>=5)event('whyFour','We had one table until we brought in the fifth chair. Then we had two conversations.');
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,154,78,'#764336');for(let j=0;j<78;j+=7)r(0,j,154,1,'#a55f41');
@@ -1006,6 +1008,7 @@ window.FarmHearth=(()=>{
       [['Put coffee on',()=>{event('coffee','Before anybody came down, coffee.');scene('A small kitchen','There’s enough time to read a page or two.',[['Open a book','library'],['Work on a sentence','editor'],['Stay with the quiet',closeModal]]);}],
        FarmLife.household&&!FarmYears.future()&&['Before anybody else','first-light','dawn'],
        window.FarmHours?.entry?.(),
+       window.FarmSupper?.entry?.(),
        window.FarmWinter&&FarmDay.time().christmas&&['A glass star','christmas-tree','christmas'],
        ['Make a pot of tea','radical'],FarmLife.household&&['The kitchen window','afternoon','afternoon'],['Open the refrigerator','fridge'],['Play with light','light']]);
     animate(root,({rect:r,ellipse:e},n)=>{

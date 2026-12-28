@@ -21,7 +21,7 @@ const target={
   }
 };
 vm.runInNewContext(source.replace('return {update,duck,inspect',
-  'Object.assign(globalThis,{pieces,scoreTick,voices,tones,chords});note=check;return {update,duck,inspect'),target);
+  'Object.assign(globalThis,{pieces,scoreTick,voices,tones,chords});note=(...values)=>check(...values);return {update,duck,inspect'),target);
 for(const [id,p] of Object.entries(target.pieces)){
   assert.equal(p.harmony.length,16,id);
   for(const h of p.harmony)assert.ok(Object.hasOwn(target.chords,h),id+' '+h);
@@ -42,4 +42,22 @@ for(const [id,p] of Object.entries(target.pieces)){
   }
   cues++;
 }
+// A two-bar tune on the kitchen table replaces precisely the second
+// statement of the melody at home. Rests must stay rests, including after
+// disabling the custom arrangement.
+const kitchen=[9,4,null,5,12,null,null,null,null,11,null,null];
+function replay(air){
+  const events=[];
+  target.window.FarmHomeSong={refrain:()=>air};
+  target.check=(song,voice,key,when,length,gain,lane)=>events.push([song.index,voice,key,lane]);
+  const song={piece:target.pieces.hook,index:0,next:0};
+  for(let i=0;i<48*6;i++)target.scoreTick(song);
+  return events;
+}
+const regular=replay(null), custom=replay(kitchen);
+const outside=e=>e[0]<96||e[0]>=108;
+assert.deepEqual(custom.filter(outside),regular.filter(outside));
+assert.deepEqual(custom.filter(e=>!outside(e)&&e[1]==='celesta'&&e[3]===2),
+  kitchen.flatMap((pitch,i)=>pitch===null?[]:[[96+i,'celesta',60+pitch,2]]));
+assert.deepEqual(replay(null),regular);
 console.log('Played through',cues,'scores and',count,'notes.');

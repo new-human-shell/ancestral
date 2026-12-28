@@ -77,13 +77,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             assertionFailure("Missing native homestead bridge"); return
         }
         config.userContentController.addUserScript(WKUserScript(source:source,injectionTime:.atDocumentStart,forMainFrameOnly:true))
-        web = WKWebView(frame:.zero,configuration:config)
-        web.uiDelegate = self; web.navigationDelegate = self
-        web.scrollView.contentInsetAdjustmentBehavior = .never
-        view.addSubview(web); web.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor),
-            web.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.bottomAnchor),
-            web.leadingAnchor.constraint(equalTo:view.leadingAnchor),web.trailingAnchor.constraint(equalTo:view.trailingAnchor)])
+        installWebView(config)
         var retryStyle = UIButton.Configuration.filled()
         retryStyle.title = "Reopen homestead"
         retryButton.configuration = retryStyle
@@ -93,6 +87,22 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         retryButton.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([retryButton.centerXAnchor.constraint(equalTo:view.centerXAnchor),
                                      retryButton.centerYAnchor.constraint(equalTo:view.centerYAnchor)])
+    }
+
+    private func installWebView(_ configuration: WKWebViewConfiguration) {
+        if let previous = web {
+            previous.navigationDelegate = nil
+            previous.uiDelegate = nil
+            previous.stopLoading()
+            previous.removeFromSuperview()
+        }
+        web = WKWebView(frame:.zero,configuration:configuration)
+        web.uiDelegate = self; web.navigationDelegate = self
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        view.insertSubview(web, at:0); web.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor),
+            web.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.bottomAnchor),
+            web.leadingAnchor.constraint(equalTo:view.leadingAnchor),web.trailingAnchor.constraint(equalTo:view.trailingAnchor)])
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -117,22 +127,31 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         }
     }
 
+    // Replace a stalled content view while retaining the local asset
+    // handler, family bridge and data store. Retrying the same stalled
+    // navigation can otherwise leave an empty view on a cold launch.
+    private func restartContent() {
+        navigation = nil
+        installWebView(web.configuration)
+        loadHomestead()
+    }
+
     @objc private func retryFromButton() {
         retriedNavigation = false
-        loadHomestead()
+        restartContent()
     }
     private func recoverNavigation() {
         documentReady = false
         startupTimer?.invalidate()
         if !retriedNavigation {
             retriedNavigation = true
-            loadHomestead()
+            restartContent()
         } else {
             retryButton.isHidden = false
         }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        recoverNavigation()
+        if self.web === webView { recoverNavigation() }
     }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
         if self.navigation === navigation && (error as NSError).code != NSURLErrorCancelled { recoverNavigation() }
