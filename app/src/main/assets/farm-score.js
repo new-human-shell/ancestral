@@ -279,6 +279,13 @@ window.FarmScore=(()=>{
     '5-3-58 9---.3 4-68-- 6--4-2 3-2-57 8---.5 7--s-7 9----. 8-6-8a b---.s 5-83-- 6--3-2 4-2-6- 8--s-4 5--2-- 1----.',
     '3----1 2--5-- 4--1-- 3----.');
 
+  // The red bird on the sill calls 5 7 . 5 7 6 5 2. Let it finish
+  // before the reed answers. Sometimes breakfast is running late.
+  part('dawnwatch','A Comma at the Window','Dawn Chorus',62,169,8,'dawnwatch','flute reed piano',
+    'CGAF DfCG AcFP DcGC',
+    '57.57652 3--.5--- 68.68753 4----.32 46.46542 1---.s-4 3-5--832 2-----.. 68.68a98 5--.3--- 46.46b86 5----.12 46.4-6-9 8--5-3-- 57.57652 3-----..',
+    '1---3-5- 2--5-7-- 3---1-2- 1----.32');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -418,7 +425,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -529,6 +536,10 @@ window.FarmScore=(()=>{
     }else if(k==='supperbell'){
       if((i===1||i===4)&&b!==15)beat('piano',root-12+h[i===1?1:2],2.79,.107,i===1?1:3);
       if(b%4===3&&i===4)beat('china',root+h[4],2.81,.062,3,.27);
+    }else if(k==='dawnwatch'){
+      if(i===2||i===6)beat('harp',root-12+h[i===2?1:3],2.75,.091,i===2?0:4,.07);
+      if(b%2&&i===4)beat('celesta',root+h[3],2.02,.073,b%4===1?4:0);
+      if(full&&i===3&&b%2===1)beat('breath',root-12+h[2],3.48,.102,1);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -698,6 +709,7 @@ window.FarmScore=(()=>{
     if(['neighbor-cutting','neighbor-shed','neighbor-glass','neighbor-oven','neighbor-stairs'].includes(area))return 'wheel';
     if(area==='thursday-river')return 'ferryride';
     if(area.startsWith('thursday-'))return FarmYears.age()===28?'supperbell':'thursdays';
+    if(area.startsWith('dawn-'))return 'dawnwatch';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

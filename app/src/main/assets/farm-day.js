@@ -267,6 +267,7 @@ window.FarmDay=(()=>{
       (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
       (!inStory&&!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Bedtime notifications','bedtime-settings'):'')+
+      (!data.visiting?'<button type="button" class="btn small" id="life-bowl">What was I doing?</button>':'')+
       (!data.visiting?'<button type="button" class="btn small" id="life-atlas">Places I remember</button>':'')+
       (routes.length?'<h3>Walk to</h3><div class="farm-destinations">'+routes.map((r,i)=>
         '<button type="button" class="btn small" data-route="'+i+'">'+esc(r.label)+'</button>').join('')+'</div>':'')+
@@ -278,6 +279,7 @@ window.FarmDay=(()=>{
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
     modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
     modal.querySelector('#life-story')?.addEventListener('click',()=>FarmLife.open('story'));
+    modal.querySelector('#life-bowl')?.addEventListener('click',()=>FarmLife.open('bowl'));
     modal.querySelector('#life-atlas')?.addEventListener('click',()=>FarmLife.open('atlas'));
     modal.querySelector('#life-score').onclick=()=>FarmLife.open('score');
     modal.querySelector('#life-years')?.addEventListener('click',()=>FarmLife.open('years'));

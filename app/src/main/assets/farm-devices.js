@@ -45,6 +45,7 @@ window.FarmDevices=(()=>{
   function home(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
     if(window.FarmThursdayRiver?.op?.())return FarmThursdayRiver.phone();
+    if(window.FarmDawn?.has?.(FarmGame.inspect().area))return FarmDawn.phone();
     if(window.FarmCord?.has?.(FarmGame.inspect().area))return FarmCord.phone();
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
@@ -134,6 +135,7 @@ window.FarmDevices=(()=>{
     }
     for(const m of get('nearbyTexts',[]))if(m.date===key)log.push([m.at,'ramya',m.body]);
     for(const m of window.FarmPaws?.messages?.(key)||[])log.push([m.at,m.who,m.body]);
+    for(const m of window.FarmDawn?.messages?.(key)||[])log.push([m.at,m.who,m.body]);
     for(const m of get('chat',[]))if(m.date===key)log.push([m.at,m.who,m.body]);
     const rows=log.filter(m=>m[0]<=minute).sort((a,b)=>a[0]-b[0]).slice(-28);
     const root=show('Howse',fine('Family group · '+key)+'<div class="life-chat">'+rows.map(([at,k,body])=>
@@ -186,8 +188,11 @@ window.FarmDevices=(()=>{
   function map(){
     show('A walk from here',text('East along Homestead Lane is Main Street. Keep walking past IHOP. Turn at the wooden sign for Briarwood.')+
       fine('Choose a walk to go straight there. The little town runs on your local clock.'),
-      [['Open the map','overworld','overworld','Find a place or person.'],['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
+      [['Open the map','overworld','overworld','Find a place or person.'],
+       !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
+       ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
+       window.FarmThursday?.button?.(),window.FarmDawn?.entry?.(),
        ['The Green Line','green-line','green','Twelve neighbors, four tram stops.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
        !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Jing’s upstairs apartment','jing-landing','jing','An orange cat sits in the window.'],['The hospital','call-street','hospital','The lamps on the path stay on all night.'],['Four Hours to Breakfast','coast-drive','coast','A road map in the garage, an early morning with Mei.'],
@@ -200,7 +205,7 @@ window.FarmDevices=(()=>{
     const notes=rows=>rows.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join('');
     show('Things worth keeping',pages.length?notes(pages.slice(0,2))+(pages.length>2?'<details><summary>Earlier pages · '+(pages.length-2)+'</summary>'+notes(pages.slice(2))+'</details>':''):
       text('The first page is still warm from the printer. There’s room here for what happens next.'),
-      [['While I was out','traces','traces'],['In our own words','my-words','remember'],['On Time','on-time','on-time','A letter to a reader · 2016'],!FarmLife.visiting&&['Keep a place','atlas','keep-place'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
+      [!FarmLife.visiting&&['What was I doing?','bowl','bowl'],['While I was out','traces','traces'],['In our own words','my-words','remember'],['On Time','on-time','on-time','A letter to a reader · 2016'],!FarmLife.visiting&&['Keep a place','atlas','keep-place'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
   }
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['Solomon’s box','solomon','solomon'],['The dog on the swing','oakhurst'],['A house in California','escondido'],

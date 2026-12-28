@@ -456,6 +456,8 @@ window.FarmHabits=(()=>{
         phase<2&&!bird&&['Whistle out the window',()=>{
           bird=true;save();FarmDevices.sound([7,11,null,null,7,11,null,7,11,9,7,2]);choose();
         },'bird'],
+        bird&&window.FarmDawn?.entry?.(),
+        window.FarmDawn?.sillEntry?.(),
         phase<3&&[line?'Try a different sentence':'Write one sentence',write,'line'],
         phase<4&&['Watch the light change',()=>{
           phase++;choose();

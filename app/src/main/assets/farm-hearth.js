@@ -201,6 +201,7 @@ window.FarmHearth=(()=>{
     },100);
   }
   function beat(actors,clock,player,t){
+    window.FarmDawn?.wake?.(actors,clock,player,t);
     catVisit(actors,clock);
     for(const a of actors){
       if(!a.task)continue;
@@ -420,7 +421,7 @@ window.FarmHearth=(()=>{
       !pillow&&['Have you seen…?',()=>find(key),'find']
     ];
     show(FarmLife.names[key],fine(pillow?'In the dark':older?'A possible afternoon':task.title)+say(key,line),
-      [...p,original&&['More · usual greeting and messages',original,'original']],'talk');
+      [...p,!pillow&&zone==='rabbit'&&window.FarmDawn?.hello?.(key),original&&['More · usual greeting and messages',original,'original']],'talk');
     return true;
   }
   function conversation(key,t,bed){
@@ -610,6 +611,7 @@ window.FarmHearth=(()=>{
     const state=FarmGame.inspect();
     if(state.area!=='rabbit'||state.sitting||state.asleep)return;
     if(state.actors.some(a=>Math.abs(point.x-a.x)<9&&point.y>=a.y-26&&point.y<=a.y+2))return;
+    const bird=window.FarmDawn?.touch?.(point);if(bird)return bird;
     const positions=things();
     if(materialsReady(positions)&&point.x>=261&&point.x<304&&point.y>=260&&point.y<=282)
       return {kind:'look',id:'third-window',x:278,y:272,label:'The third window'};
@@ -630,6 +632,7 @@ window.FarmHearth=(()=>{
     if(zone!=='rabbit')return;
     window.FarmHours?.decorate?.(p,clock);
     window.FarmSupper?.decorate?.(p,t,clock);
+    window.FarmDawn?.decorate?.(p,t,clock);
     const positions=get('objects',{}),ready=materialsReady(positions);
     for(const {id,where,x,y} of arranged(positions)){
       if(where===rug&&ready&&materials.includes(id))continue;
@@ -1004,6 +1007,7 @@ window.FarmHearth=(()=>{
     else if(id==='safe'&&atSafe(now)&&FarmGame.inspect().actors.filter(a=>a.activity==='In the closet').length===2)safe();
     else if(id.startsWith('item-')&&FarmLife.household)house(null,id.slice(5));
     else if(id==='third-window')supplies();
+    else if(id==='dawn-sill'&&zone==='rabbit'&&FarmLife.household)window.FarmDawn?.sill?.();
     else if(id==='papers'&&get('collectWindow')&&materials.some(k=>things()[k]==='your pocket'))house(rug);
     else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');
@@ -1022,6 +1026,7 @@ window.FarmHearth=(()=>{
       text(FarmDay.time().minutes<390?'For a minute the fridge is the only thing awake with you.':'Four cups. The smallest one has handles on both sides.'),
       [['Put coffee on',()=>{event('coffee','Before anybody came down, coffee.');scene('A small kitchen','There’s enough time to read a page or two.',[['Open a book','library'],['Work on a sentence','editor'],['Stay with the quiet',closeModal]]);}],
        FarmLife.household&&!FarmYears.future()&&['Before anybody else','first-light','dawn'],
+       window.FarmDawn?.entry?.(),window.FarmDawn?.sillEntry?.(),
        window.FarmHours?.entry?.(),
        window.FarmSupper?.entry?.(),
        window.FarmWinter&&FarmDay.time().christmas&&['A glass star','christmas-tree','christmas'],

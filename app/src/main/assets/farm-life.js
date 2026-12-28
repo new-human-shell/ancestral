@@ -54,11 +54,13 @@ window.FarmLife=(()=>{
   function get(key,fallback){return Object.hasOwn(book,key)?book[key]:fallback;}
   function merge(values){
     const next={...book,...values};
+    window.FarmBowl?.mark?.(next,Object.keys(values));
     try{localStorage.setItem(storage,JSON.stringify(next));book=next;return true;}
     catch{toast('The device is full. Nothing was imported.');return false;}
   }
   function set(key,value){
     book[key]=value;
+    window.FarmBowl?.mark?.(book,[key]);
     try{localStorage.setItem(storage,JSON.stringify(book));return true;}
     catch{toast('Storage full. Your last change will last until you close the app.');return false;}
   }
