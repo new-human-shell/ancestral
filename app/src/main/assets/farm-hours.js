@@ -158,7 +158,7 @@ window.FarmHours=(()=>{
   // The version of Tuesday on the map has its own call sheet. Familiar
   // people have the same faces as on Main Street. No contact is consulted.
   const cast={
-    mei:['Mei',FarmAge.mei,'Female','mei'],ramya:['Ramya',32,'Female','ramya'],luna:['Luna',3,'Female','luna'],
+    mei:['Mei',FarmAge.mei,'Female','mei'],ramya:['Ramya',FarmAge.ramya,'Female','ramya'],luna:['Luna',3,'Female','luna'],
     jason:['Jason',40,'Male','jason'],june:['June',35,'Female',6],olive:['Olive',59,'Female',11],
     kit:['Kit',19,'Male',9],jo:['Jo',27,'Female',12],bea:['Bea',71,'Female',14],cal:['Cal',32,'Male',10],
     tess:['Tess',21,'Female',2],mara:['Mara',41,'Female',13],sid:['Sid',49,'Male',8],

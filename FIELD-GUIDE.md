@@ -22,9 +22,15 @@ For browser notifications choose **Play together → My key → Ring my phone** 
 
 ## The road out of town
 
-North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between all seven towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
+North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between all fifteen towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
 Austin has the family house, preschool, Panera and H-E-B. In Wilmington try the side street or follow the stairs at Mark and Susie’s. The loft has its own way up from the kitchen. The family visits over Christmas 2026 and returns on January 2 through Charlotte. Preschool closes December 20 through January 2. The road to Waxhaw starts in Charlotte.
+
+Tap the year in the upper left to read the old calendar. Tap it again to switch back. The clock keeps running in both.
+
+Try the lift or the stairs in Beijing. At the fifth floor, turn over the photo on the desk. In Hyderabad, take an auto from Charminar to the fish building. Save a view for the postcard tin. The pictures in both homes change as the family grows up.
+
+The little green gate at Grandma’s house opens onto a pasture. Each dog gets there once and stays. The dates in the book are estimates. You can still turn the clock back and find the same dog at home.
 
 ## A game in your pocket
 

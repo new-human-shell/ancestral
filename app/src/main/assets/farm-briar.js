@@ -17,7 +17,7 @@ window.FarmBriar=(()=>{
     garden:['yogi','whiskers','buddy'],woods:['oscar','jack','archie'],yard:['roxy','oscar'],
     fields:['petie','jack','roxy'],kitchen:['grandma','archie']};
   const area=k=>'briar-'+k;
-  const has=id=>typeof id==='string'&&id.startsWith('briar-')&&Object.hasOwn(residents,id.slice(6));
+  const has=id=>id===FarmDogs.pasture||typeof id==='string'&&id.startsWith('briar-')&&Object.hasOwn(residents,id.slice(6));
   const room=k=>rolls.find(rec=>rec.key===k);
   const visit=k=>FarmGame.visitPlace(area(k));
   const state=()=>FarmLife.get('briar',{});
@@ -32,14 +32,21 @@ window.FarmBriar=(()=>{
   const faces={buddy:'Buddy',yogi:'Yogi',whiskers:'Whiskers',petie:'Petie',roxy:'Roxy',mickey:'Mickey',
     piper:'Piper',charles:'Charles',jack:'Jack',archie:'Archie',oscar:'Oscar'};
   function locals(id,t,local,dog){
+    if(id===FarmDogs.pasture)return FarmDogs.locals(id,t);
     const key=id.slice(6);
-    return residents[key].map(name=>{
+    // Album scenes belong to their own plates. In the fields and kitchen
+    // the actual date determines which dogs have arrived at the farm.
+    const cast=residents[key].filter(name=>name==='grandma'||room(key)||
+      FarmDogs.day(t)>=FarmDogs.records[name].arrived||
+      (FarmDogs.records[name].home==='briarwood'&&FarmDogs.alive(name,t)));
+    return cast.map(name=>{
       const actor=name==='grandma'?local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}):dog(name);
       return {...actor,name:faces[name]||actor.name,briar:key};
     });
   }
 
   function make(id,t){
+    if(id===FarmDogs.pasture)return FarmDogs.make(t);
     const key=id.slice(6),rec=room(key),field=key==='fields';
     const w=field?614:348,h=field?306:248;
     const targets=[],blocks=[],seats=[];
@@ -158,11 +165,13 @@ window.FarmBriar=(()=>{
     const root=panel('The Russell family sitting',body,commands,'briar');
     FarmBriarArt.print(root.querySelector('canvas'),'map',{done});
   }
-  function use(target){
+  function use(target,t){
+    if(target.briar==='pasture')return FarmDogs.use(target,t);
     if(target.id==='field-map')return map();
     FarmBriarStories.use(target.id,target.briar);
   }
-  function meet(person){
+  function meet(person,t){
+    if(person.briar==='pasture'||person.briar==='yard-visit')return FarmDogs.meet(person,t);
     if(person.id==='past:grandma')return FarmBriarStories.use('kettle','kitchen');
     FarmBriarStories.meet(person.placeDog,person.briar);
   }

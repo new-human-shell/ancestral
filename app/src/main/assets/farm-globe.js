@@ -87,7 +87,8 @@ window.FarmGlobe=(()=>{
     if(!s.globe){
       // Keep pins on their surveyed coordinates, but separate the captions
       // (especially in the Carolinas) into larger, independent tap targets.
-      const labels={edmonton:[101,13],santabarbara:[32,74],escondido:[81,113],
+      const labels={edmonton:[101,13],seattle:[30,17],waterloo:[164,36],newyork:[225,49],
+        santabarbara:[34,63],losangeles:[29,101],escondido:[81,113],
         austin:[127,133],boone:[161,82],charlotte:[163,102],wilmington:[226,110]};
       for(const town of FarmTowns.all){
         if(!labels[town.id])continue;
@@ -144,6 +145,7 @@ window.FarmGlobe=(()=>{
       paint(d,s);
     }
     function choose(town){
+      if(!s.globe&&town.lon>-63)return openMap(true,town.id,selected());
       s.target=town;chooser.value=town.id;
       s.lon=town.lon;s.lat=town.lat;draw();
     }
@@ -152,7 +154,7 @@ window.FarmGlobe=(()=>{
     function step(n){const rows=FarmTowns.all;choose(rows[(chooser.selectedIndex+n+rows.length)%rows.length]);}
     button('prev',()=>step(-1));button('next',()=>step(1));
     button('local',()=>FarmOverworld.open());
-    button('switch',()=>openMap(!globe,s.target.id,selected()));
+    button('switch',()=>globe&&s.target.lon>-63?openMap(false,'austin'):openMap(!globe,s.target.id,selected()));
     let press;
     function coords(e){
       const rect=canvas.getBoundingClientRect();
@@ -296,5 +298,5 @@ window.FarmGlobe=(()=>{
       }
     },still?0:56);
   }
-  return {open:id=>openMap(true,id),usa:(id,place)=>openMap(false,id,place),cars};
+  return {open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
 })();

@@ -44,6 +44,8 @@ window.FarmIV=(()=>{
       }
     }
     if(key==='mei'&&room(t))return 'iv-room';
+    if(key==='mei'&&t.year<=2016&&FarmFamilyHistory.residence('mei',t)==='santabarbara'&&h>=7&&h<21)
+      return h<11?'iv-plaza':h<17?'iv-street':'iv-coast';
     return null;
   }
   function roster(id,t=FarmDay.time()){return keys.filter(k=>where(k,t)===id);}
@@ -52,6 +54,10 @@ window.FarmIV=(()=>{
     if(key==='solomon')return {...base,name:'Solomon',age:0,pet:{species:'cat',breed:'orange-tabby'}};
     if(['mei','bagel','debbie','avery','breezy','erin'].includes(key)){
       const {name,age,appearance,sex}=['avery','breezy','erin'].includes(key)?FarmRow.person(key,3):FarmCEPPeople.actor(key,t.year);
+      if(key==='mei'){
+        const years=FarmFamilyHistory.age(key,FarmDogs.day(t));
+        return {...base,name,age:years,appearance:{...FarmIVHistory.style(key,t,appearance),visualAge:years},sex};
+      }
       return {...base,name,age,appearance:FarmIVHistory.style(key,t,appearance),sex};
     }
     const names={michelle:'Michelle',lauren:'Lauren',helen:'Helen',student:'Undergrad',friend:'Roommate'};
@@ -69,6 +75,9 @@ window.FarmIV=(()=>{
   const walk=(x,y,u,v)=>({x,y,path:[{x,y},{x:u,y:v}]});
   function seat(k,t){
     const place=where(k,t);
+    if(k==='mei'&&place==='iv-street')return walk(355,195,443,195);
+    if(k==='mei'&&place==='iv-plaza')return walk(178,202,292,202);
+    if(k==='mei'&&place==='iv-coast')return walk(188,181,244,181);
     if(place==='iv-labyrinth')return walk(268,100,335,99);
     if(place==='iv-erin')return walk(80,129,144,123);
     if(place==='iv-street')return {breezy:walk(297,140,350,140),bagel:stop(233,135),michelle:walk(195,145,118,130)}[k];
@@ -162,7 +171,11 @@ window.FarmIV=(()=>{
       case 'solomon':return scene('Solomon','A baby orange tabby is sitting in the lid of a shoebox. He has very serious eyebrows.',[
         ['Slide a pencil toward him',()=>{event('iv-paw','Solomon helped with the homework on Abrego Road.');one('One orange paw','The pencil rolls right back to you. He waits for you to take your turn.');},'pencil'],
         ['Offer a fingertip',()=>one('A small engine','He bumps your hand so hard he has to put a foot out.'),'pat'],leave]);
-      case 'mei':return where('mei',t)==='iv-room'?say(p,'Can you see whether I put the minus sign inside the parentheses?',[
+      case 'mei':return ['iv-plaza','iv-street','iv-coast'].includes(where('mei',t))?
+        say(p,'I’m studying evolutionary psychology. See those two bikes? How long do you have to watch before you know if the riders are friends?',[
+          ['Watch the slower one',()=>one('Two bicycles','The one in front has stopped pedaling. “Now watch what happens when they get to the corner.”'),'bikes'],
+          ['Walk over to Psychology','cep-court','psychology'],leave]):
+        where('mei',t)==='iv-room'?say(p,'Can you see whether I put the minus sign inside the parentheses?',[
         ['Look over the desk',()=>use({id:'homework'},t),'homework'],['What’s in the boxes?',()=>use({id:'herbs'},t),'herbs'],leave]):
         say(p,'I went around the block and came back from the other side. Same people. Different order.',[
           ['Walk back to Abrego','iv-abrego','abrego'],leave]);

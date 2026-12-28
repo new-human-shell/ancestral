@@ -58,7 +58,10 @@ def run(browser):
         assert not errors,errors
 
     travel('2016-05-04 12:05')
-    assert '2016' in p.locator('.farm-era').inner_text()
+    assert p.locator('.farm-era').inner_text()=='0x02 B.A.'
+    tap('#farm-era')
+    assert p.locator('.farm-era').inner_text().splitlines()==['2016','(old calendar)']
+    tap('#farm-era')
     shot('approach')
     lab()
     shot('meeting')

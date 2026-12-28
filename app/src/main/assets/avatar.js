@@ -73,7 +73,7 @@ const namedPresets=[
   shoes:3,shoeColor:'#b17851',background:'#98c4c2'
  }},
  {id:'ramya',label:'Ramya',look:{
-  visualAge:32,skin:'#bf7a59',faceShape:2,eyes:'#382124',eyeShape:9,noseShape:4,brows:7,expression:1,
+  visualAge:FarmAge.ramya,skin:'#bf7a59',faceShape:2,eyes:'#382124',eyeShape:9,noseShape:4,brows:7,expression:1,
   hair:25,hairColor:'#211c26',glasses:8,glassesColor:'#211b25',detail:5,shirt:14,shirtColor:'#e0a9a1',
   pants:0,pantsColor:'#34313f',shoes:1,shoeColor:'#eee0d4',background:'#ecb37f'
  }},

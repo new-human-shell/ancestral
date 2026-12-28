@@ -50,7 +50,8 @@ window.FarmGame=(()=>{
       choice.onclick=()=>{if(available()&&sitting?.kind==='bed'&&!sitting.asleep)action();};
       choices.append(choice);
     }
-    const era=element('div','farm-era');era.id='farm-era';
+    const era=button('farm-era','Switch calendar','farm-era');
+    era.addEventListener('click',()=>{FarmFamilyHistory.toggle();updateHud();});
     stage.append(canvas,labels,era,context,choices);
     const deck=element('div','farm-deck'),pad=element('div','farm-dpad');pad.setAttribute('role','group');pad.setAttribute('aria-label','Movement');
     for(const dir of Object.keys(directions)){
@@ -543,7 +544,7 @@ window.FarmGame=(()=>{
       const seat=seats[p.bbqRegular?4+p.bbqRegular:slot++];
       // Keep earlier chapters readable as snapshots instead of making a
       // second playable Jason or Ramya. Boone's classmate is a namesake.
-      if(model.world&&!p.pet&&p.termKey!=='friend'&&model.pair.some(k=>p.name===FarmLife.names[k])){
+      if(model.world&&!p.historyId&&!p.pet&&p.termKey!=='friend'&&model.pair.some(k=>p.name===FarmLife.names[k])){
         if(seat&&elsewhere(area))map.targets.push({kind:'look',id:p.id,label:'A photograph',snapshot:p,
           x:seat.x,y:seat.y,hitbox:{x:seat.x-10,y:seat.y-22,w:21,h:23}});
       }else position(p,'',seat);
@@ -1145,10 +1146,7 @@ window.FarmGame=(()=>{
     if(!ui||!model)return;
     const location=map?.roomAt?.(player.x,player.y)||map?.name||(scene==='outside'?'Homestead lane':currentHouse?.name||'Home');
     const watchLabel=time.label;
-    const era=FarmVoid.era(area,time);
-    if(ui.era.textContent!==era){
-      ui.era.textContent=era;ui.era.toggleAttribute('data-away',!era.startsWith('Present'));
-    }
+    FarmFamilyHistory.counter(ui.era,time);
     if(ui.watch.textContent!==watchLabel)ui.watch.textContent=watchLabel;
     const away=FarmDay.away(area,time);
     if(ui.present.hidden===away)ui.present.hidden=!away;
@@ -1731,8 +1729,9 @@ window.FarmGame=(()=>{
       e(x+52,116,7,1,'#ae623a');
     }
   }
-  const spriteKey=(person,asleep)=>String(person.id||'self')+(person.cepYear?'#'+person.cepYear:person.stationRow?'#'+person.age:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
+  const spriteKey=(person,asleep)=>String(person.id||'self')+(person.historyId?'#'+person.age:'')+(person.cepYear?'#'+person.cepYear:person.stationRow?'#'+person.age:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
   function personSprite(person,face,pose,asleep=false){
+    if(person.historyId&&person.age===0&&!person.pet)return FarmFamilyHistory.newborn(person,pose);
     if(person.placeDog&&window.FarmElsewhere?.petFrame)return FarmElsewhere.petFrame(person,face,pose);
     if(window.PetArt?.isPet(person))return PetArt.frame(person,face,pose);
     if(typeof cfg.sprite==='function'){

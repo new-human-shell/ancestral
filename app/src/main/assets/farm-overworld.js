@@ -18,7 +18,7 @@ window.FarmOverworld=(()=>{
   const ribbons=()=>get('mapRibbons',[]);
   const privateMap=()=>!FarmLife.visiting;
   const family=()=>!!FarmLife.household;
-  const fold=s=>String(s).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u2018\u2019']/g,'').replace(/[^a-z0-9\u3400-\u9fff]+/g,' ').trim();
+  const fold=s=>String(s).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u2018\u2019']/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
   const cut=s=>[...s].length>12?[...s].slice(0,10).join('')+'…':s;
   // More districts can register before the map is opened. The provider
   // receives {time,game,age}. Return {sheet,label,title,icon,style,places}
@@ -210,6 +210,7 @@ window.FarmOverworld=(()=>{
     area('roads','waxhaw','Briarwood','barn','Charlotte · Waxhaw','field',[
       make('grandma','Grandma','cottage','Grandma’s house','album photographs kitchen'),
       make('briarwood','The farm','barn','Briarwood Farm · Waxhaw','Russell dynasty dogs'),
+      make('briar-pasture','Pasture','barn','Grandma’s pasture','dogs afterlife forever Peter Simba'),
       make('briar-fields','Back fields','garden','The back fields'),
       make('briar-kitchen','Kitchen','house','The farm kitchen'),
       make('oakhurst','Oakhurst','cottage','Oakhurst · the backyard'),
@@ -217,6 +218,8 @@ window.FarmOverworld=(()=>{
         ['barn','shop','radio','bus','path','garden'][i],r.place,r.date+' '+r.title))
     ],'dogs Russell dynasty');
     area('roads','city','New York','city','The exchange','town',[
+      make('newyork-street','Manhattan','city','Manhattan · New York','deli JFK'),
+      make('newyork-home','Upstairs','flat','New York · Upstairs','apartment'),
       make('exchange-office','Night shift','radio','San Diego · night shift','office courier'),
       make('exchange-street','Manhattan','city','Lower Manhattan · before nine','New York'),
       make('trading','Old photo','photo','New York · before the bell','trading floor'),
@@ -237,6 +240,34 @@ window.FarmOverworld=(()=>{
           'hour '+(leg+1),seen?undefined:call(drive),seen?'':'Drive to hour '+(leg+1));
       })
     ],'coast highway road trip');
+    area('roads','beijing','Beijing','citygate','Beijing · 北京','town',[
+      make('beijing-square','Tiananmen','citygate','Tiananmen Square','北京 天安门 PEK'),
+      make('beijing-palace','Palace','terrace','Forbidden City','故宫'),
+      make('beijing-park','Temple','dome','Temple of Heaven','天坛 park'),
+      make('beijing-lobby','Lift','flat','Beijing · Stairwell','lift elevator'),
+      make('beijing-home','Apartment','house','Beijing · Fifth floor','Mei family')
+    ]);
+    area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
+      make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
+      make('hyderabad-fish','Fish','port','The fish building','National Fisheries Development Board NFDB Rajendranagar'),
+      make('hyderabad-home','Apartment','flat','Hyderabad · Family apartment','Rupa Roopa Satish')
+    ]);
+    area('roads','schools','West Coast','palm','Los Angeles & Seattle','coast',[
+      make('losangeles-street','Griffith','dome','Los Angeles · Griffith Observatory','LAX telescope'),
+      make('losangeles-home','LA home','flat','Los Angeles · The apartment'),
+      make('seattle-street','Pike Place','market','Seattle · Pike Place','Space Needle SEA'),
+      make('seattle-home','Seattle','flat','Seattle · The apartment','Aicadium')
+    ]);
+    area('roads','waterloo','Waterloo','school','Waterloo · Ontario','snow',[
+      make('waterloo-campus','Campus','school','University of Waterloo','YKF computer science'),
+      make('waterloo-home','Apartment','flat','Waterloo · Uncle’s apartment')
+    ]);
+    area('roads','europe','Europe','bridge','London & Paris','coast',[
+      make('london-street','London','city','London · Westminster','Big Ben Buckingham Palace LHR'),
+      make('london-river','Thames','bridge','London · Thames','London Eye Tower Bridge'),
+      make('paris-street','Paris','city','Paris · Along the avenue','Eiffel Tower Arc de Triomphe CDG'),
+      make('paris-river','Seine','bridge','Paris · Seine','Louvre Notre Dame')
+    ]);
     area('years','photos','Elsewhen','station','Elsewhen','dusk',[
       make('elsewhen','Elsewhen','station','Elsewhen',age===28?'old station Clark':'old station'),
       make('carolina','Carolina','cottage','North Carolina · a possible Christmas','Luna'),
@@ -373,7 +404,7 @@ window.FarmOverworld=(()=>{
             FarmGame.walkTo({kind:'person',id:person.id});
           }
         };
-        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',p.district.sheet==='town'?1:2);
+        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
     const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop','Ms. Rose':'school',Daisy:'school',
@@ -387,7 +418,7 @@ window.FarmOverworld=(()=>{
     if(family()){
       for(const key of ['mei','ramya','luna','jason','susie','mark']){
         const name=FarmLife.names[key],parents=key==='mark'||key==='susie';
-        if(key===w.game.viewpoint||!name)continue;
+        if(key===w.game.viewpoint||!name||FarmFamilyHistory.residence(key,w.time))continue;
         const where=FarmDay.location(key,parents?'parents':'rabbit',w.time),p=w.byId.get(where);
         if(!p||result.some(q=>q.title===name&&q.place.id===where))continue;
         add(name,p,p.title+' · '+w.time.label,()=>enter(p),'family',0);

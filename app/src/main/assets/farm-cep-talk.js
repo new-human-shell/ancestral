@@ -55,8 +55,8 @@ window.FarmCepTalk=(()=>{
       ['What are the squares for?','“A choice you can make without having to read a paragraph first. I’ve got it down to half a paragraph.”']
     ],
     mei:[
-      'Mei is taking notes in the space between two lecture slides. “They left out the best part.”',
-      'Mei empties a thick folder onto her knees. “I’m putting the slides in order. I keep stopping to see if I still know the answers.”',
+      'Mei is taking notes between two slides on evolutionary psychology. “They left out the best part.”',
+      'Mei empties a thick evolutionary psychology folder onto her knees. “I’m putting the slides in order. I keep stopping to see if I still know the answers.”',
       ['What did you write down?','“The part where she said, ‘Wait a minute.’ Everything after that was new.”'],
       ['Hold the next page','She answers the first two without looking. “Okay. Now cover the picture too.”']
     ],

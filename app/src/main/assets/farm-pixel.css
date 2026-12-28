@@ -1,6 +1,6 @@
 /* One local pixel face for play. Leave embedded computers, editable fields,
    music notation and foreign-script fallback in their own type systems. */
-:root{--farm-pixel:'Ancestral Pixel',sans-serif}
+:root{--farm-pixel:'Ancestral Pixel','Noto Telugu','Noto Chinese',sans-serif}
 #farm-game,#farm-game :is(button,strong,span,small,.yard-meter),
 body.farm-active #modal:not([data-kind^=desk],[data-kind^=farm-tty],[data-kind*=laptop]) :is(h1,h2,h3,h4,small,button,p,summary,.life-note,.way-trail,.life-line,.clock-line,.life-chat div,.life-chat b,.life-speaker b,.pocket-status,.calling,.yard-counts div,.farm-controls-guide dt,.farm-controls-guide dd,.field>span){
   font-family:var(--farm-pixel);font-weight:400;letter-spacing:normal;font-synthesis:none;

@@ -1,4 +1,4 @@
-"""Check all 42 city pairs and physically walk both ways along every trail."""
+"""Check every city pair and physically walk both ways along every trail."""
 from pathlib import Path
 import math, os, runpy
 from playwright.sync_api import sync_playwright
@@ -9,7 +9,7 @@ def run(browser):
     page, errors = farm['household'](browser, 10, 0)
     ev = page.evaluate
     cities = {c['id']: c for c in ev("FarmTowns.all")}
-    expected = {'edmonton': {'S': 'santabarbara', 'SE': 'austin'},
+    expected = {'edmonton': {'S': 'santabarbara', 'SE': 'austin', 'SW': 'seattle'},
                 'austin': {'NW': 'edmonton', 'W': 'escondido', 'NE': 'boone'}}
     trails = {}
     for start, city in cities.items():

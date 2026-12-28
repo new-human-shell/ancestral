@@ -9,7 +9,15 @@ window.FarmTowns=(()=>{
     ['austin','Austin','AUS',30.267,-97.743,'Austin, TX','outside','HOME','town','PFLUGERVILLE'],
     ['boone','Boone','CLT',36.217,-81.675,'Boone, NC','boone','APP STATE','boone','DUCK POND'],
     ['charlotte','Charlotte','CLT',35.227,-80.843,'Charlotte, NC','grandma','WAXHAW','briarwood','BRIARWOOD'],
-    ['wilmington','Wilmington','ILM',34.225,-77.945,'Wilmington, NC','family-nc','MARK SUSIE','neighbor-street','SIDE STREET']
+    ['wilmington','Wilmington','ILM',34.225,-77.945,'Wilmington, NC','family-nc','MARK SUSIE','neighbor-street','SIDE STREET'],
+    ['losangeles','Los Angeles','LAX',34.052,-118.244,'Los Angeles, CA','losangeles-street','GRIFFITH','losangeles-home','APARTMENT'],
+    ['seattle','Seattle','SEA',47.606,-122.332,'Seattle, WA','seattle-street','PIKE PLACE','seattle-home','APARTMENT'],
+    ['waterloo','Waterloo','YKF',43.465,-80.521,'Waterloo, ON','waterloo-campus','U WATERLOO','waterloo-home','APARTMENT'],
+    ['newyork','New York','JFK',40.713,-74.006,'New York, NY','newyork-street','MANHATTAN','newyork-home','APARTMENT'],
+    ['london','London','LHR',51.507,-.128,'London, England','london-street','LONDON','london-river','THAMES'],
+    ['paris','Paris','CDG',48.857,2.352,'Paris, France','paris-street','PARIS','paris-river','SEINE'],
+    ['hyderabad','Hyderabad','HYD',17.385,78.487,'Hyderabad, India','hyderabad-street','CHARMINAR','hyderabad-home','APARTMENT'],
+    ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT']
   ].map(([id,name,code,lat,lon,place,left,l,right,r])=>({id,name,code,lat,lon,place,left,l,right,r}));
   const city=k=>all.find(c=>c.id===k);
   const here=()=>city(FarmLife.get('townId'))||city('austin');
@@ -19,9 +27,11 @@ window.FarmTowns=(()=>{
   // even if the phone lists towns alphabetically, north stays up. Bearings
   // are clockwise from north on a local equirectangular projection.
   const links=[
-    ['edmonton','santabarbara'],['santabarbara','escondido'],
+    ['edmonton','santabarbara'],['santabarbara','losangeles'],['losangeles','escondido'],
     ['escondido','austin'],['austin','edmonton'],
-    ['austin','boone'],['boone','charlotte'],['charlotte','wilmington']
+    ['austin','boone'],['boone','charlotte'],['charlotte','wilmington'],
+    ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
+    ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing']
   ];
   const compassPoints=[
     ['north','N',0,-1],['northeast','NE',1,-1],['east','E',1,0],['southeast','SE',1,1],
@@ -61,6 +71,8 @@ window.FarmTowns=(()=>{
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
+    losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor)$)/,
+    london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*)$/
   };
   const cityFor=k=>Object.keys(known).find(id=>known[id].test(k||'outside'))||'';
@@ -100,7 +112,11 @@ window.FarmTowns=(()=>{
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-campbell neighbor-nash neighbor-scott neighbor-cutting');
   paths('neighbor-yard','neighbor-screening:sheet');
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
-  paths('grandma','oakhurst:album');
+  paths('grandma','oakhurst:album briar-pasture');
+  paths('newyork-street','trading:exchange');
+  paths('beijing-square','beijing-park beijing-palace');
+  paths('beijing-lobby','beijing-home');
+  paths('hyderabad-street','hyderabad-fish');
   paths('briarwood','briar-fields:field-map');
   paths('briar-fields','briar-barn briar-wire briar-signals briar-garden briar-woods briar-yard briar-kitchen');
   paths('boone','boone-walker boone-garwood');
@@ -155,7 +171,7 @@ window.FarmTowns=(()=>{
     }
     return byId('road-sign')||toward(parent.get(k))||byId('exit')||targets.find(q=>q.kind==='portal');
   }
-  const main=new Set(['town','boone','ualberta','edmonton','santabarbara','iv-street','neighbor-street','neighborhood','briarwood','cherokee-lane','escondido','cep-court','grandma']);
+  const main=new Set(['trading','town','boone','ualberta','edmonton','santabarbara','iv-street','neighbor-street','neighborhood','briarwood','cherokee-lane','escondido','cep-court','grandma']);
   const gate={kind:'portal',to:'crossroads',id:'road-sign',label:'Austin · airport & footpaths',x:6,y:229,dir:'down',arrival:{x:6,y:211}};
   function addRoad(k,map){
     if(!main.has(k)||!map)return;
@@ -263,12 +279,12 @@ window.FarmTowns=(()=>{
     // stand in the central plaza rather than behind a sign or in a door.
     const signposts=[];
     for(const {id,abbr,dx,dy,to} of adjacent){
-      const x=spawn.x+dx*(dy?42:49),y=spawn.y+(dy<0?-40:dy*36);
+      const x=spawn.x+dx*(dy?47:49),y=spawn.y+(dy<0?-40:dy*36);
       const name=to.name.toUpperCase();
       const length=name.length*4+2*(name.match(/[MNW]/g)||[]).length;
       const half=Math.ceil((length+7)/2);
-      // Two southbound signs share Edmonton's lower edge.
-      const sx=spawn.x+dx*49+(dx===0&&dy===1&&adjacent.some(a=>a.dy===1&&a.dx===1)?-12:0);
+      // Center the long southbound sign between the two diagonals.
+      const sx=spawn.x+dx*Math.min(51,78-half);
       const top=y-16;
       r(x-2,top+12,5,10,shade);r(x-1,top+12,2,9,'#c48047');
       box(sx-half,top,2*half+1,13,'#803e2e',shade,'#eeac62');

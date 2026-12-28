@@ -14,7 +14,9 @@ window.FarmFlights=(()=>{
   const hints={
     austin:'Pflugerville · the drive home',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
-    santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
+    losangeles:'Griffith Observatory',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
+    london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
+    beijing:'Tiananmen Square · the hutongs',santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
   };
   function family(){
     if(!FarmLife.household||FarmLife.visiting||
@@ -55,12 +57,19 @@ window.FarmFlights=(()=>{
   }
   function choose(source){
     const from=origin().id;
-    const rows=[['Carolina',['charlotte','wilmington','boone']],['Pacific',['santabarbara','escondido']],['Inland',['austin','edmonton']]];
-    const choices=rows.map(([name,list])=>{
+    function region(name,list){
       const towns=list.filter(id=>id!==from&&id!==FarmTowns.here().id).map(city).filter(Boolean);
       const options=towns.map(c=>[c.name,()=>view({from,to:c.id,date:day()},source,true),'to-'+c.id,hints[c.id]]);
-      return towns.length===1?options[0]:FarmPage.group(name,options,towns.map(c=>c.name).join(' · '));
-    });
+      return !towns.length?null:towns.length===1?options[0]:FarmPage.group(name,options,towns.map(c=>c.name).join(' · '));
+    }
+    const choices=[
+      FarmPage.group('North America',[
+        region('Carolina',['charlotte','wilmington','boone']),
+        FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido']),region('Northwest',['seattle'])].filter(Boolean)),
+        FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton']),region('Great Lakes & Atlantic',['waterloo','newyork'])])
+      ],'US & Canada'),
+      region('Europe',['london','paris']),region('Asia',['hyderabad','beijing'])
+    ];
     FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
   }
   const picture=t=>FarmPage.canvas(166,54,route(t)+' · '+t.date+' · Gate 1');

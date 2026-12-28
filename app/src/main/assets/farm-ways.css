@@ -38,10 +38,13 @@
 #modal .clock-preview>button{min-height:44px}
 #modal .clock-preview>[data-hour=""]{grid-column:1/-1}
 .farm-era{
- position:absolute;top:7px;left:7px;pointer-events:none;color:#ffecb5;background:#322738ed;
+ position:absolute;top:7px;left:7px;z-index:3;pointer-events:auto;touch-action:manipulation;cursor:pointer;color:#ffecb5;background:#322738ed;
  padding:3px 8px 4px;border:2px solid #73452e;box-shadow:inset 0 0 0 1px #f4bc6c,1px 2px #29233777;
  font:400 18px/1 'Ancestral Pixel',Georgia,serif;letter-spacing:.35px
 }
+.farm-era::before{content:'';position:absolute;inset:-6px -4px}
+#farm-game .farm-era small{display:block;font:400 15px/1 var(--farm-pixel);color:#f4d095}
+.farm-era:focus-visible{outline:2px solid #ffe }
 .farm-era[data-away]{background:#4c3959ed}
 #modal[data-kind=life-void] .life-pixel{cursor:pointer;max-width:min(100%,46vh,420px)}
 #modal[data-kind=life-void] .life-note{font-weight:bold;letter-spacing:.4px}

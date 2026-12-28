@@ -11,7 +11,7 @@ window.FarmYears=(()=>{
     const a=age();if(a===3)return p;
     const luna=key==='luna',i=ages.indexOf(a);
     if(!luna&&!['jason','mei','ramya'].includes(key))return p;
-    const years=luna?a:(key==='jason'?40:key==='mei'?FarmAge.mei:32)+a-3;
+    const years=luna?a:(key==='jason'?40:key==='mei'?FarmAge.mei:FarmAge.ramya)+a-3;
     const appearance={...p.appearance,visualAge:years};
     if(luna)Object.assign(appearance,{hair:[22,22,10,20,9][i],shirt:[13,5,2,1,3][i],shirtColor:['','#eda05c','#bd5869','#605d94','#306b69'][i],detail:i<3?3:2});
     else if(future())Object.assign(appearance,{hairColor:key==='jason'?'#ac9b91':'#655a60'});
