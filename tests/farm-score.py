@@ -68,7 +68,7 @@ def run(browser):
     tap('score-list')
     tap('cue-sparks')
     audible('sparks')
-    for track in ('secondCup','blueGlass','forest','chalk','orange','lamps','afterhours','platform','paperback','bottles','reach','shuttle','mornings','greenway','tideline','lanterns','ladle','noon','imprint','edges','receiver','spool','outlet','crossing','paws','wheel','papertrain','thursdays','ferryride','supperbell','dawnwatch','silt','shards','torrent','swaptable','backroad','signalhill','signs','windowlight','sleepwalker','updraft','starfish','columns','brasswater','minutehand','teacup','daywater'):
+    for track in ('secondCup','blueGlass','forest','chalk','orange','lamps','afterhours','platform','paperback','bottles','reach','shuttle','mornings','greenway','tideline','lanterns','ladle','noon','imprint','edges','receiver','spool','outlet','crossing','paws','wheel','papertrain','thursdays','ferryride','supperbell','dawnwatch','silt','shards','torrent','swaptable','backroad','signalhill','signs','windowlight','sleepwalker','updraft','starfish','columns','brasswater','minutehand','teacup','daywater','stairlight','cushion','windowsill'):
         tap('score-list')
         tap('cue-'+track)
         audible(track)

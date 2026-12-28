@@ -102,6 +102,7 @@ window.FarmLoop=(()=>{
     story(name(k),[id?label(id)+(who.length?' · '+who.join(', '):''):'Gone home for the day.',book(k).piece||note(k)],[
       id?['Catch up',()=>arrive(k),'visit',FarmDay.time().label]:
       ['Next time they’re out',()=>arrive(k,soon),'visit',label(soon.id)+' · '+stamp(soon)],
+      window.FarmFlats?.offer?.(k),
       ['Meet at '+label(base(k)),()=>arrive(k,onDuty),'work',stamp(onDuty)],
       ['Walk to '+label(base(k)),go(base(k)),'walk'],['Who’s around?',people,'people'],
       FarmDay.time().preview&&['Return to the present',FarmDay.present,'present'],bye

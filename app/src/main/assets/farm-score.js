@@ -366,6 +366,22 @@ window.FarmScore=(()=>{
     '1-358- 5-3853 6.38-a 8--4-6 3-5-8a 9-5-27 6.9b-9 8----. a-8-65 b-86-4 3-5-8a 9---64 6-48-- s.654- 5-2385 8-----',
     '4---1- 3-1-35 8---63 4--6--');
 
+  // One Flight Up. The staircase goes up in pairs. The room takes
+  // the same four notes a bar late. The window box grows a new part
+  // as the cuttings are handed around the town.
+  part('stairlight','Two Steps at a Time','The landings',62,243,6,'stairlight','pluck reed horn',
+    'CPDG AEFD CgAF DfGC',
+    '1.355- 4-631- 2.466- 5----2 3.586- 5-375- 4.6a86 5---52 1.355- 7-52-- 6.8a8- 4-68-- 2.4a6- 6-4s5- 2.3752 1----.',
+    '3--1-3 6---4- 4--2-- 2.5.7-');
+  part('cushion','What I Came In to Say','On the couch',60,174,8,'cushion','piano breath cello',
+    'FcDE AgFC dGCE FfJC',
+    '6---.813 5--3-5-- 4--2-6-4 3----.53 6---.81a 7--5-2-- 4--6-8-a 8----.53 6-49---- 7--5-2-5 3--8--5- 7-5-3--- 6--a-8-6 s-4-3--- 5---2-3- 1------.',
+    '4---6--- 3--1-3-- 2--4-2-- 5----.2-');
+  part('windowsill','All One Plant','The long window box',65,214,6,'windowsill','mallet flute harp',
+    'FCGD AFcG DEAF dGPC',
+    '4.68-a 8--531 2.57-9 6----4 3-36-8 a-86-4 3-58-5 7---.5 6-49-- 7--537 8-6-38 a--864 6-9--4 5.29-7 6-438- 8-----',
+    '6---4- 5--3-- 2-52-7 6-42--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -505,7 +521,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -702,6 +718,20 @@ window.FarmScore=(()=>{
         const reply=[0,4,7,9,12][cue?.[i]];
         if(Number.isFinite(reply))beat('celesta',root+reply+12,1.3,.094,i%2?1:3,.195);
       }
+    }else if(k==='stairlight'){
+      if(i===0||i===3)beat('piano',root-12+h[i?3:1],1.61,.132,i?3:1);
+      if(i%3===1)beat('mallet',root+h[i===1?2:3],.98,.077,i===1?1:3,.092);
+      if(!quiet&&i===5&&b%2)beat('brush',57,.51,.076,1);
+    }else if(k==='cushion'){
+      if(i===0||i===4)beat('harp',root-12+h[i?2:1],3.5,.088,i?3:1);
+      if(i===6&&b%4===1)beat('celesta',root+h[3]+12,2.32,.049,4,.18);
+    }else if(k==='windowsill'){
+      const leaves=Object.keys(FarmLife.get('oneFlight',{}).roots||{}).length;
+      if(!i||i===3)beat('harp',root-12+h[i?3:1],2.12,.122,i?1:3);
+      if(leaves&&i===1)beat('celesta',root+h[2],1.23,.077,3,.12);
+      if(leaves>=8&&i===4)beat('piano',root+h[4],1.7,.083,1);
+      if(leaves>=20&&i===2)beat('strings',root-12+h[3],4.4,.095,4,.05);
+      if(leaves===40&&i===5&&b%4===1)beat('bell',root+19,3,.085,1,.14);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -884,6 +914,8 @@ window.FarmScore=(()=>{
     if(area.startsWith('sky-deep'))return 'columns';
     if(area.startsWith('sky-upper'))return 'teacup';
     if(area.startsWith('sky-dock'))return area==='sky-dock7'?(FarmSky.state().ending?'daywater':'minutehand'):'updraft';
+    if(area.startsWith('flat-court'))return 'stairlight';
+    if(area.startsWith('flat-'))return 'cushion';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

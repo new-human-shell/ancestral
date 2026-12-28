@@ -135,12 +135,13 @@ window.FarmRow=(()=>{
   function route(k){
     const t=FarmDay.time(),id=location(k,t),meet=next(k,'',t),atWork=next(k,base(k),t);
     const others=present(id,t).filter(j=>j!==k);
-    const where=id?nameOf(id)+(others.length?' · '+others.map(name).join(' and '):''):'The last light is out.';
+    const where=id?nameOf(id)+(others.length?' · '+others.map(name).join(' and '):''):window.FarmFlatLife?.light(k)||'The last light is out.';
     const hour=s=>clock.date(s.n)+' · '+clock.display(s.n);
     const line=FarmRowDays.sign(k,id);
     show(name(k),'<div class="life-speaker">'+avatar(person(k),'life-portrait')+'<div>'+text(where)+fine(line)+'</div></div>',[
       id&&['Go and say hello',()=>find(k,id),'visit',t.label],
       !id&&['Visit when '+name(k)+' is out',()=>find(k,meet.id,meet.n+3),'wake',hour(meet)+' · '+nameOf(meet.id)],
+      window.FarmFlats?.offer?.(k),
       ['Meet at '+nameOf(base(k)),()=>find(k,atWork.id,atWork.n+3),'work',hour(atWork)+' · Visit in time'],
       window.FarmThursday?.option?.(k),
       ['Walk there now',room(base(k)),'door'],['The other doors',directory,'list'],

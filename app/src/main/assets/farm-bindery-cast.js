@@ -197,6 +197,7 @@ window.FarmBinderyCast=(()=>{
     b.page(q.name,b.dateLine()+b.span(q.title,at?b.label(at):'Away from the quay. The board has the next shift.')+
       text('Next at '+b.label(q.home)+'   ·   '+b.date(shift.n)),[
       at?['Find '+q.name,()=>arrive(k),'visit']:['Next time they’re here',()=>arrive(k,soon.n),'visit',b.date(soon.n)],
+      window.FarmFlats?.offer?.(k),
       ['Visit their shift',()=>arrive(k,shift.n),'shift',b.date(shift.n)],
       [b.label(q.home),b.go(q.home),'walk'],['Everyone',directory,'people'],b.present(),b.back,b.close
     ],{kind:'person',person:k,key:q.home});
@@ -259,7 +260,7 @@ window.FarmBinderyCast=(()=>{
       stage(k)===0&&['Need anything carried?',()=>receive(k),'parcel'],
       ...company.map(v=>['Listen in with '+b.name(v),()=>listen(k,v),'with-'+v]),
       ['Stay a little longer',()=>meet(k),'more'],
-      window.FarmSkyTown?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmSkyTown?.offer?.(k),
       ['When are you here?',()=>route(k),'schedule'],window.FarmBackroad?.offer?.(k),
       b.back,b.present(),b.close
     ],{kind:'person',person:k,key:id});
