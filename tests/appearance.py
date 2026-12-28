@@ -19,13 +19,17 @@ def check_portrait_presets(page):
     portraits = set()
     editable = {
         'mei': [('hair','hair',20), ('glasses','glasses',10)],
-        'ramya': [('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14)],
+        'ramya': [('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14),
+                  ('features','eyeShape',9), ('features','brows',7), ('features','expression',1)],
         'gage': [('hair','hair',26), ('face','facial',14), ('features','expression',1),
                  ('features','faceShape',2), ('features','noseShape',2)],
         'campbell': [('hair','hair',2), ('face','facial',0), ('hats','hat',17), ('pants','pants',2),
                      ('features','faceShape',5), ('features','noseShape',5), ('shirts','shirt',15)],
     }
-    previous_campbell = {'faceShape':3, 'noseShape':4, 'shirt':3}
+    alternatives = {
+        'campbell': {'faceShape':3, 'noseShape':4, 'shirt':3},
+        'ramya': {'glasses':0, 'hair':20, 'shirt':0, 'eyeShape':8, 'brows':2, 'expression':0},
+    }
     for key, label in expected:
         button = page.locator(f'[data-named-preset="{key}"]')
         assert button.get_attribute('aria-label') == label
@@ -39,11 +43,11 @@ def check_portrait_presets(page):
                 page.click(f'[data-avatar-section={section}]')
                 selected = page.locator(f'[data-style-key={part}][aria-pressed=true]')
                 assert selected.get_attribute('data-style-value') == str(value), (key,part)
-                if key == 'campbell' and part in previous_campbell:
-                    # Restore one old feature at a time. Each change must be visible on its own.
+                if part in alternatives.get(key, {}):
+                    # Each feature can be changed and restored independently.
                     view = page.locator('.full-preview img') if part == 'shirt' else preview
                     current = view.get_attribute('src')
-                    page.click(f'[data-style-key={part}][data-style-value="{previous_campbell[part]}"]')
+                    page.click(f'[data-style-key={part}][data-style-value="{alternatives[key][part]}"]')
                     assert view.get_attribute('src') != current, part
                     page.click(f'[data-style-key={part}][data-style-value="{value}"]')
                     assert view.get_attribute('src') == current, part

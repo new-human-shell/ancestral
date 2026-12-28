@@ -77,6 +77,10 @@ window.FarmSprites = (() => {
     '.043321d232210','03221dsfs12210','0321s....s1210','021.......0110',
     '.01........10.','.01........10.'
   ];
+  const sweptBack=[
+    '....000000....','..0033443300..','.034544333220.','.044321ds3220.',
+    '0321sllfffs210','021sllffffss10','01..........10','.0..........0.'
+  ];
   const sweep=[
     '....00000....','..003444300..','.03455433330.','0344433322210',
     '0433222111220','03211dsfss1210','021.......0110','.01........10.'
@@ -108,6 +112,7 @@ window.FarmSprites = (() => {
   ];
   const plait=['.00.','0430','0320','.230','0320','.220','0210','.120','.pp.','.10.','.0..'];
   const tail=['..000.','.03430','043220','032210','03210.','02110.','0210..','0120..','0210..','010...','0.....'];
+  const lowTail=['..00.','.0320','03420','04320','03210','0310.','0210.','0120.','.010.','.010.','..0..'];
   const bunch=['.00.','0430','0320','0320','0220','0120','0210','010.','0...'];
 
   function longHair(draw,a,side,rear,short,pose) {
@@ -122,9 +127,10 @@ window.FarmSprites = (() => {
     }
     if(pony||pair){
       const high=hair===10||hair===14, y=high?4:hair===25?7:8;
-      const band=hair===22?'yy':hair===25?'pp':'22';
+      const band=hair===22?'yy':hair===25?'MS':'22';
+      const loose=hair===25?lowTail:tail;
       if(side) {
-        drape(-1,y-1,cut(pair?bunch:tail));
+        drape(-1,y-1,cut(pair?bunch:loose));
         draw(1,y-1,[band,band]);
       }else if(pair) {
         for(const flip of [false,true]){
@@ -132,7 +138,7 @@ window.FarmSprites = (() => {
           if(hair===22)draw(0,y+2,'pz',flip);
         }
       }else if(rear) {
-        drape(5,y+1,cut(tail));draw(6,y,['0'+band+'0','1'+band+'1']);
+        drape(5,y+1,cut(loose));draw(6,y,['0'+band+'0','1'+band+'1']);
       }else if(hair!==10)drape(1,y+1,cut(hair===25?locks:tail));
     }else if([7,8,9,12,13,17,18,19,21,24].includes(hair)){
       const braid=hair===12||hair===13, bob=hair===7;
@@ -177,18 +183,17 @@ window.FarmSprites = (() => {
       if(h===16)draw(3,4,['..nnan','.naaa1','nnan','nn','n']);
       if(h===18)draw(3,2,['...aa','..n..a','.n','n','n']);
       if(h===22||h===7)draw(9,4,['232210','11.110']);
-      if(h===25)draw(4,4,['34321','221']);
+      if(h===25)draw(3,2,['.345443321','34433211ds','433321s...','33221s....','22111.....']);
       if(h===2||h===15)draw(3,5,['1111','11d','1']);
       if(h===5||h===6)draw(1,0,curls.slice(0,5));
       draw(6,7,['qsf','qfs','.d.']);
     }else{
-      const style=h===16?temple:[1,2,3,4,15,21].includes(h)?sweep:
+      const style=h===25?sweptBack:h===16?temple:[1,2,3,4,15,21].includes(h)?sweep:
         [7,12,14,22].includes(h)?bangs:[5,6].includes(h)?curls:part;
       draw(1,0,style);
       if(h===18)draw(2,1,['....a..n','...a....a','..an.....n','.n.......n','n']);
       if(h===20)draw(2,3,['..44321','..321s','..1']);
       if(h===3||h===21)draw(2,1,['...344431','..45532d','..431ds','.21ds']);
-      if(h===25)draw(3,3,['4321dfs232','21s....s12','1........1']);
       if(h===2||h===15)draw(3,4,['2211111112','1s......s1']);
     }
     if(h===4)draw(2,-1,['..0..0...0','.030040.030','03434304320','03223322210']);
@@ -222,11 +227,17 @@ window.FarmSprites = (() => {
       draw(side?7:2,6,side?['gggggggg','..gvoog','...ggg']:['gggggggggggg','gvoooggoovog','.gggg..gggg.']);
       return;
     }
-    const heavy=[2,3,8,9].includes(glasses), up=a.eyeShape===5||a.eyeShape===9;
+    if(!a.facial&&a.eyeShape===9&&a.expression===1){
+      draw(side?9:4,9,side?['rr..','..wb']:['rr....rr','..dwwd..','...ss...']);
+    }
+    const heavy=[2,3,9].includes(glasses), up=a.eyeShape===5||a.eyeShape===9;
     for(const flip of side?[false]:[false,true]){
       const lens=glasses&&(glasses!==7||!flip);
       if(lens){
-        if(side)draw(6,6,[rounded?'....vvg.':'....gggg','.gggv..v','....v..v','.....vv.']);
+        if(glasses===8){
+          if(side)draw(6,6,['.gggbggg','....v..v','....v..v','.....hh.']);
+          else draw(2,6,['.ggggv','gb...v','..v...','...hs.'],flip);
+        }else if(side)draw(6,6,[rounded?'....vvg.':'....gggg','.gggv..v','....v..v','.....vv.']);
         else{
           draw(2,6,heavy?['..gggg','gvv...','..v...','...vv.']:
             [rounded?'...vv.':'..vvv.','.gv..v','..v...',rounded?'...vv.':'......'],flip);
@@ -396,7 +407,10 @@ window.FarmSprites = (() => {
     if(rear){
       draw(5,start+1,['SDDDDS','MLLLMM']);
       if([7,14].includes(style))draw(4,start+1,['DMMMMSSD','DSLLMMSD','.DSSSSD.','..DDDD..'].slice(0,length-1));
-    }else if(style===14||style===7){
+    }else if(style===14){
+      // A striped tee, folded collar and a glint on the half-zip pull.
+      draw(side?8:4,start+1,(side?['LswD','HLaD','SMwD','.Lbn']:['LswbbwsM','HLaaaaLM','SMHwwLMS','.SSbnSS.','...wS...']).slice(0,length-1));
+    }else if(style===7){
       draw(side?8:5,start+1,(side?['LswD','HLwD','.HSD']:['LswwsL','HLwwLH','.HSSM.']).slice(0,length-1));
     }else if(style===1||style===5||style===9||style===11){
       draw(side?8:5,start+1,side?'HSSD':'HHssHH');

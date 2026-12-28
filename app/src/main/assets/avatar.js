@@ -191,7 +191,7 @@ const pigtail=P(13,14,9,13,6,15,4,20,4,24,3,29,4,35,3,39,6,37,9,31,8,24,7,22,9,1
 const backHair={
  26:[P(12,15,17,9,33,9,37,18,37,25,39,28,37,28,36,31,30,32,18,31,13,28,10,26,12,25)],
  24:[P(13,12,18,8,31,7,37,15,39,22,36,28,37,32,31,35,23,36,12,33,10,28,9,20)],
- 25:[P(16,17,24,21,22,30,16,35,12,38,7,42,8,37,7,38,8,31,11,23),P(14,16,34,16,37,21,36,27,33,32,25,29,14,32,11,27,11,19)],
+ 25:[P(13,22,21,25,15,36,10,40,6,44,7,39,5,40,8,32,11,29),P(14,16,34,16,37,21,35,28,32,31,25,29,14,32,11,27,11,19)],
  20:[P(17,19,11,18,7,22,8,29,6,36,7,43,11,40,15,32,17,24)],
  22:[pigtail,pigtail.map(([x,y])=>[48-x,y])],
  17:[tuckBack],18:[tuckBack],
@@ -211,7 +211,7 @@ const foreHair={
        38,13,38,18,40,20,37,20,38,22,34,24,33,17,31,13,27,11,20,12,17,14,15,18,14,24)],
  24:[P(11,26,8,19,9,13,13,7,19,4,24,4,27,5,31,5,36,8,39,14,39,20,36,25,35,20,32,15,27,10,24,11,20,14,16,16,14,23,13,20),
      P(12,16,15,16,14,21,15,28,13,25),P(34,15,37,19,36,24,33,28,35,23)],
- 25:[P(12,22,11,16,12,11,15,7,21,4,27,4,33,7,36,11,37,17,36,23,33,17,31,13,26,10,22,10,18,12,15,16,14,22)],
+ 25:[P(12,22,10,15,11,11,14,7,19,4,24,3,30,4,34,7,37,12,37,19,35,22,33,16,30,13,29,11,25,9,20,11,16,14,14,18,14,22)],
  20:[P(11,19,11,14,14,8,19,5,26,4,33,6,37,11,38,17,36,23,33,21,31,15,29,12,23,14,18,15,15,18,14,23)],
  21:[P(12,23,10,15,12,11,11,10,16,6,23,4,28,5,33,7,37,13,36,22,34,23,32,17,29,12,25,13,21,17,20,15,15,19,16,17,14,24)],
  22:[P(12,23,10,16,11,12,14,8,20,5,26,4,32,6,36,10,38,16,36,23,34,21,33,17,31,19,27,19,26,15,25,19,20,19,18,18,17,15,16,19,14,22)],
@@ -293,12 +293,14 @@ function renderSprite(a,years,rear=false){
  else if(a.shirt===10){rect(16,47,16,3,shirt.l);rect(18,39,12,1,shirt.h);pix(23,36,shirt.h)}
  else if(a.shirt===14){
   // A striped undershirt between the open folds of a half-zip.
-  flat(P(17,33,31,33,25,42,23,42),'#f6ede4');
-  rect(20,36,8,1,'#a59aa5');rect(22,39,4,1,'#a59aa5');
-  for(const edge of [P(14,33,18,31,24,41,17,39),P(34,33,30,31,24,41,31,39)]){
-   shape(edge,shirt,(x,y,p)=>x<24?p.h:p.l);
+  flat(P(17,33,31,33,25,42,23,42),'#fff4e6');
+  rect(19,36,10,1,'#998591');rect(21,39,6,1,'#998591');
+  for(const edge of [P(12,36,14,32,18,30,23,40,18,38),P(36,36,34,32,30,30,25,40,30,38)]){
+   shape(edge,shirt,(x,y,p)=>x<24?p.l:p.m);
   }
-  rect(23,40,2,8,shirt.d);rect(24,40,1,8,'#95838a');rect(24,41,1,2,'#fff1df');
+  rect(14,35,4,1,shirt.h);rect(29,36,5,1,shirt.l);
+  rect(23,40,2,7,shirt.d);rect(24,40,1,7,'#897683');rect(24,41,1,2,'#fff1df');
+  rect(17,44,3,1,shirt.l);rect(28,45,3,1,shirt.d);
  }
  else if(a.shirt===12){
   // A scoop neck with tiny embroidered leaves and blossoms.
@@ -334,8 +336,9 @@ function renderSprite(a,years,rear=false){
  };
  if(backHair[a.hair])paint(union(backHair[a.hair]),h,hairTone);
  if(a.hair===25){
-  flat(P(12,24,12,29,8,38,9,32),mix(h.m,'#97889f',.40));
-  rect(13,27,1,5,h.d);rect(10,34,1,3,h.d);
+  flat(P(13,26,12,31,7,38,9,32),mix(h.m,'#97889f',.33));
+  flat(P(11,28,8,30,5,36,7,31),h.d);
+  rect(10,33,1,3,h.d);
  }
  if(a.hair===20){rect(9,24,1,7,h.l);rect(8,31,1,6,h.l);rect(8,22,5,2,'#973e40')}
  if(a.hair===22){
@@ -362,6 +365,10 @@ function renderSprite(a,years,rear=false){
  shape(faces[faceKind],softSkin,(x,y,p)=>{
   const farPlane=30+(y<18?0:y<24?2:y<28?1:-1);
   if(x>=farPlane||y>=32)return p.d;
+  if(a.hair===25&&y<=17){
+   const light=x<=17||y===13&&x>=20&&x<=23||y===12&&x>=22&&x<=24;
+   return light?mix(p.m,p.l,.48):p.m;
+  }
   if(x<=17&&y<=22||y===15&&x<=24)return p.l;
   return p.m;
  });
@@ -373,16 +380,26 @@ function renderSprite(a,years,rear=false){
  rect(17,26,4,1,glow);rect(28,26,4,1,glow);
  rect(17,27,3,1,blush);rect(29,27,3,1,blush);
  const brow=mix(a.hairColor,s.m,female?.38:.28),lid=mix(a.hairColor,'#4d3638',.31);
+ // Lift the cheeks and round the lower eyelids together in a wide-eyed grin.
+ const beaming=a.eyeShape===9&&a.expression===1;
+ if(beaming){
+  const rose=mix(s.m,'#fa7178',.42);
+  for(const x of [16,29]){
+   rect(x,25,4,2,rose);rect(x+1,27,2,1,blush);
+   rect(x+1,26,2,1,mix(rose,'#ffd2b0',.48));
+  }
+ }
  const eyebrow=(x,side)=>{
   const dark=mix(a.hairColor,'#38232a',.38);
   if(a.brows>=5){
    const at=i=>side<0?x+i:x+4-i;
    if(a.brows===5){
     rect(x,17,5,1,dark);rect(side<0?x+2:x,18,3,1,dark);pix(at(0)+side,18,brow);
+   }else if(a.brows===7){
+    rect(x+1,15,3,1,dark);pix(at(0),16,dark);pix(at(0)+side,17,brow);
+    pix(at(1),16,brow);pix(at(2),16,dark);pix(at(3),16,dark);pix(at(4),16,brow);
    }else{
-    const y=a.brows===7?16:17;
-    rect(x+1,y,3,1,dark);pix(at(0),y+1,dark);pix(at(4),y+1,dark);
-    if(a.brows===7){rect(x+1,17,3,1,dark);pix(at(0)+side,18,brow)}
+    rect(x+1,17,3,1,dark);pix(at(0),18,dark);pix(at(4),18,dark);
    }
    return;
   }
@@ -401,7 +418,12 @@ function renderSprite(a,years,rear=false){
    rect(x,21,5,3,light);rect(x+1,21,3,3,color);
    rect(x+1,20,3,1,line);rect(x+1,21,2,2,pupil);
    pix(x+2,21,light);pix(x+2,23,mix(color,'#dc9459',.48));
-   if(k===10){
+   if(beaming){
+    rect(x+1,20,3,1,line);pix(outer,20,line);pix(outer+(right?1:-1),20,line);
+    rect(x+1,21,3,2,mix(color,line,.54));
+    pix(x+1,21,'#fffbf2');pix(x+2,23,mix(color,'#dc9459',.55));pix(x+3,22,mix(color,'#ffdece',.30));
+    pix(outer,21,line);pix(x,23,blush);pix(x+4,23,blush);
+   }else if(k===10){
     rect(x,20,5,1,s.m);rect(x+1,21,3,1,line);pix(outer,21,line);
     rect(x,23,5,1,s.m);rect(x+1,23,3,1,color);pix(x+1,22,light);pix(x+2,23,glint);
    }else if(k===7){rect(x,21,5,1,line);pix(x+2,22,glint);rect(x,24,4,1,mix(s.m,ink,.28))}
@@ -422,7 +444,7 @@ function renderSprite(a,years,rear=false){
  const catchlight=mix(a.eyes,'#fff4cd',young?.84:.73);
  for(const x of [17,27]){
   if(a.eyeShape<7&&a.eyeShape!==3&&a.eyeShape!==2)pix(x+2,21,catchlight);
-  pix(x+4,23,mix(s.m,a.eyes,.28));
+  if(!beaming)pix(x+4,23,mix(s.m,a.eyes,.28));
  }
  if(female&&!young&&a.eyeShape<7){pix(16,21,lid);pix(32,21,lid)}
  const ns=softSkin.d;
@@ -435,12 +457,22 @@ function renderSprite(a,years,rear=false){
  }
  else if(a.noseShape===2){rect(24,23,1,3,s.l);rect(23,26,3,1,ns)}
  else if(a.noseShape===3){rect(23,25,3,1,s.l);rect(22,26,5,1,ns);pix(24,26,s.m)}
- else if(a.noseShape===4){rect(23,24,2,2,s.l);pix(22,26,ns);pix(25,26,ns);rect(23,27,2,1,ns)}
+ else if(a.noseShape===4){
+  rect(24,24,1,2,s.l);pix(23,25,s.h);pix(22,25,ns);pix(26,25,ns);
+  rect(23,26,3,1,mix(ns,s.o,.2));
+ }
  else if(a.noseShape===1){pix(24,25,ns)}
  else {pix(24,24,s.l);rect(23,26,2,1,ns)}
  const lip=mix(s.m,'#984c49',.45);
  const mouthLine=mix(s.m,'#681f29',.77);
- if(a.expression===1){
+ if(beaming){
+  const rose=mix(s.m,'#e4486e',.72);
+  rect(20,28,9,1,mouthLine);pix(19,27,lip);pix(29,27,mouthLine);
+  pix(20,27,lip);pix(28,27,lip);
+  rect(21,28,7,1,'#fff8e8');rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#fbe1cf');
+  rect(22,30,5,1,rose);rect(23,30,2,1,mix(rose,'#ffdad2',.51));
+  rect(23,31,3,1,lip);
+ }else if(a.expression===1){
   rect(20,28,9,1,'#fff7dd');rect(21,29,7,1,'#fff4da');
   rect(22,30,5,1,mix(s.m,'#b14540',.68));rect(22,27,5,1,lip);
   pix(20,28,mouthLine);pix(28,28,mouthLine);pix(21,29,lip);pix(27,29,lip);
@@ -521,10 +553,12 @@ function renderSprite(a,years,rear=false){
     rect(10,17,1,5,sheen);rect(13,16,1,4,h.d);rect(36,17,1,5,sheen);
     rect(14,25,1,3,sheen);pix(15,28,h.o);
    }else{
-    flat(P(12,17,14,10,20,6,26,5,21,7,16,11),sheen);
-    flat(P(27,6,33,9,36,15,32,11),sheen);
-    rect(17,8,2,1,rim);rect(20,6,3,1,rim);rect(13,15,1,3,sheen);
-    rect(16,12,2,1,h.d);rect(31,11,2,1,h.d);
+    flat(P(11,16,13,10,18,6,24,5,17,9),sheen);
+    flat(P(27,5,32,7,36,14,31,9),sheen);
+    rect(16,8,3,1,rim);rect(13,11,2,1,rim);rect(30,7,2,1,rim);
+    flat(P(14,17,16,12,22,9,17,13),h.d);
+    rect(11,15,1,4,sheen);rect(35,14,1,3,sheen);
+    rect(13,19,1,4,h.m);rect(34,18,1,4,h.d);
    }
   }
   // A part and a pair of tapered locks give the hair a direction and volume.
@@ -645,15 +679,28 @@ function renderSprite(a,years,rear=false){
    }
    rect(13,21,2,1,g);rect(34,21,2,1,g);rect(23,20,3,1,wire);return;
   }
-  if(style===8||style===9){
-   const lower=style===8?mix(g,'#ffefcf',.70):mix(g,a.skin,.16);
+  if(style===8){
+   // Narrow upswept temples and transparent lower rims leave a gap above the lashes.
+   const edge=mix(g,s.m,.46),clear=mix(s.m,'#ffe1d6',.46);
+   for(const side of [-1,1]){
+    const dot=(dx,y,color)=>pix(24+side*dx,y,color);
+    for(let i=4;i<=10;i++)dot(i,18,g);
+    dot(11,18,'#fff3de');dot(10,19,g);dot(10,20,edge);dot(10,21,edge);
+    dot(9,22,edge);dot(9,23,clear);dot(8,24,clear);
+    for(let i=3;i<=7;i++)dot(i,25,mix(s.m,clear,.5));
+    dot(2,24,clear);dot(1,23,edge);dot(1,22,edge);dot(1,21,g);dot(1,20,g);dot(2,19,g);
+    dot(3,19,g);dot(9,19,'#ffe3c6');
+   }
+   bar(23,20,3,1);return;
+  }
+  if(style===9){
+   const lower=mix(g,a.skin,.16);
    for(const x of [14,25]){
     bar(x+1,19,8,1);bar(x,20,1,3);bar(x+9,20,1,3);
     rect(x+1,23,1,2,lower);rect(x+8,23,1,2,lower);rect(x+2,25,6,1,lower);
     pix(x+1,20,'#fff1ca');pix(x+2,20,gl);pix(x+7,24,lower);
    }
    bar(23,20,3,1);bar(12,20,3,1);bar(34,20,3,1);
-   if(style===8){bar(13,18,4,1);bar(32,18,4,1);pix(13,19,'#ffe3ac');pix(35,19,'#ffe3ac')}
    return;
   }
   if(style&&style!==7){pix(14,21,g);pix(15,21,g);pix(33,21,g);pix(34,21,g)}
