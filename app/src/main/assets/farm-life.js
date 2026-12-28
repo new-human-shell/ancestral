@@ -15,12 +15,16 @@ window.FarmLife=(()=>{
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
   }
   function cast(houses){
-    if(visiting||role!=='jason'||!get('storyFamily'))return houses;
+    if(visiting||role!=='jason'||(!profile.story&&!get('storyFamily')))return houses;
     const seen=FarmDay.cast(houses.flatMap(h=>h.residents)),result=houses.map(h=>({...h,residents:[...h.residents]}));
     const make=k=>{const sex=k==='mark'?'Male':'Female';return {id:'story:'+k,story:true,name:names[k],sex,appearance:AvatarMaker.namedPreset(k==='susie'?'susie-older':k,sex)};};
     const reserved=result.find(h=>h.id==='home');
     if(!reserved)return houses;
+    if(profile.story)reserved.name='Rabbit’s Howse';
     for(const k of ['mei','ramya','luna'])if(!seen[k])reserved.residents.push(make(k));
+    if(!houses.some(h=>h.residents.some(p=>p.name?.trim().toLowerCase()==='solomon'))){
+      reserved.residents.push({id:'story:solomon',story:true,name:'Solomon',pet:{species:'cat',breed:'orange-tabby'}});
+    }
     const adults=['mark','susie'].filter(k=>!seen[k]).map(make);
     if(adults.length){
       const h=result.find(h=>h.residents.some(p=>FarmDay.parents(FarmDay.role(p))));

@@ -12,7 +12,8 @@ window.FarmNight=(()=>{
   }
   function key(t,model){
     if(FarmDay.role(model.profile)!=='jason'||(model.visiting&&!model.houseKey))return null;
-    return nightId(t,model.visiting);
+    const night=nightId(t,model.visiting);
+    return night&&model.profile.story?'story-'+night:night;
   }
   function resumeVisit(){
     return FarmKeys.held()?.role==='jason'&&saved?.inBed===true&&saved.night===nightId(FarmDay.time(),true);

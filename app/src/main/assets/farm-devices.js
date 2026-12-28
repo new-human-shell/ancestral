@@ -169,14 +169,50 @@ window.FarmDevices=(()=>{
       [['While I was out','traces','traces'],['In our own words','my-words','remember'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
   }
   function photos(){
-    const items=[['A girl in a paper crown','gallery'],['The dog on the swing','oakhurst'],['A house in California','escondido'],
+    const items=[['A girl in a paper crown','gallery'],['Solomon’s box','solomon','solomon'],['The dog on the swing','oakhurst'],['A house in California','escondido'],
       ['Two breakfasts, eight hours apart','california'],['A little brass bell','trading'],['The picture with a name crossed out','grandma']];
     show('Camera roll',fine('A few photographs have a very long exposure.'),[['Take a picture','camera','take'],['My roll of twelve','roll','roll'],...items]);
   }
-  function cat(){
+  // These are the cat's hiding places, in the order visitors tried them.
+  // The order survives in a folded box long after the cat stopped using it.
+  function solomon(){
+    const older=FarmYears.future(),tucked=get('boxToys',[]);
+    const toys=[['The red yarn','a length of red yarn'],['A bit of crinkly paper','a scrap of paper'],['One of Lulu’s socks','a very small sock']];
+    const root=show('Solomon’s box',canvas(144,66,older?'A box in the light from the window':'An orange cat waits behind a box')+
+      text(older?(tucked.length?'Under the flap I find '+tucked.map(i=>toys[i][1]).join(', then ')+'.':'A little row of tooth marks along the edge. Nobody ever used the bed that came inside it.'):
+        tucked.length===3?'The box contains three toys. Solomon gets out and sits on the floor next to it.':tucked.length?'The tail waves once. Something has gone missing under the flap.':'The new cat bed has been empty for a week.'),[
+        ...(!older?toys.map(([name],i)=>!tucked.includes(i)&&[name,()=>{
+          set('boxToys',[...tucked,i]);event('solomon-toys','Somebody put '+toys[i][1]+' in Solomon’s box.');solomon();
+        },'toy'+i]):[]),
+        [older?'Play one of Mei’s videos':'Wait for his ears',()=>cat(true),'ears'],
+        older&&['Find the person who took the video',()=>scene('In the corner of the picture',
+          ['Sometimes I watch these with the sound turned up.','In the kitchen somebody says my name. Mom goes “Shhh.”','She’s trying to get the cat to make a noise.'],[['Play it again',()=>cat(true)],['Close the box',closeModal]]),'behind'],
+        ['Leave the box alone',closeModal]]);
+    animate(root,({rect:r,ellipse:e},n)=>{
+      r(0,0,144,66,'#674654');r(0,0,144,33,'#ad7d6a');
+      for(let i=0;i<6;i++)r(0,33+i*6,144,1,'#513749');
+      r(13,0,39,29,'#554052');r(16,0,33,26,'#f4c77d');r(31,0,3,26,'#a16f57');r(16,12,33,2,'#a16f57');
+      e(78,56,51,5,'#4a3342');r(30,25,81,29,'#955342');r(33,27,75,18,'#513146');
+      if(!older&&tucked.length<3){
+        const y=27-Math.round(7*Math.max(0,Math.sin(n*.16)));
+        for(const x of [51,77])for(let j=0;j<10;j++)r(x+(x===51?0:-j),y+j,1+j,1,'#ea8b48');
+        e(64,y+14,19,11,'#e68944');r(55,y+11,3,3,'#392336');r(69,y+11,3,3,'#392336');
+      }
+      if(!older)for(let i=0;i<28;i++)r(110+i*.6+Math.sin(i*.21+n*.28)*i*.14,43-i,6,4,i>23?'#ffd096':i%8>5?'#af5232':'#de7937');
+      tucked.forEach((i,j)=>{const x=40+j*25;
+        if(i===0){e(x,41,6,5,'#dc5143');r(x-3,39,5,1,'#ff9872');}
+        if(i===1){r(x,35,7,7,'#fff0b4');r(x-2,38,9,3,'#d4a570');}
+        if(i===2){r(x,33,6,12,'#8bcdb6');r(x,33,6,2,'#fff1ad');r(x-5,40,8,4,'#8bcdb6');}
+      });
+      r(30,44,81,12,'#d48b54');r(31,44,79,1,'#f1b975');r(56,46,27,8,'#f9d38d');
+      for(let i=0;i<5;i++)r(69+6*i,44,1,2,'#784246');
+    },older?0:105);
+  }
+  function cat(fromBox=false){
     const count=get('cats',302);const root=show('Solomon · '+count,canvas(144,85,'An orange tabby curled up inside the box his bed came in.')+
       text(turn('cat',['Wait for the ears.','Look. He’s never done exactly THAT before.','Bunny, this one is completely different.'])),
-      [['Take another picture',()=>{set('cats',count+1);event('cat','Mei had 302 pictures of Solomon. Now she has one more.');cat();}],back('mei')]);
+      [!FarmYears.future()&&['Take another picture',()=>{set('cats',count+1);event('cat','Mei had 302 pictures of Solomon. Now she has one more.');cat(fromBox);}],
+       fromBox?['Back to the box',solomon,'box']:back('mei')]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,144,85,'#cc9e6b');for(let i=0;i<7;i++)r(0,i*14,144,1,'#ae774e');
       e(70,69,56,9,'#995c50');r(23,19,94,49,'#824431');r(27,23,86,41,'#592f35');
@@ -231,6 +267,6 @@ window.FarmDevices=(()=>{
       }
     });
   }
-  FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,wallpaper,margins,research,calendar});
+  FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
   return {home,borrow,family,back,sound,wallpaper,map,journal};
 })();

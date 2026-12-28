@@ -209,7 +209,8 @@ window.FarmDay=(()=>{
     const t=time(),data=FarmGame.inspect(),messages=data.visiting?[]:texts(t);
     const routes=data.targets.filter(x=>['person','door','portal','work','bed','look','swing'].includes(x.kind));
     const houses=Homestead.layout(),people=cast(houses[0].residents);
-    const canVisit=!data.visiting&&(!houses.some(h=>homeKind(h,state.profile)==='rabbit')||!!FarmKeys.held());
+    const starter=!data.visiting&&Homestead.newPlayer(),inStory=starter&&FarmLife.profile?.story;
+    const canVisit=!inStory&&!data.visiting&&(!houses.some(h=>homeKind(h,state.profile)==='rabbit')||!!FarmKeys.held());
     const inbox=messages.map(m=>'<div class="evening-text">'+(people[m.id]?avatar(people[m.id]):'')+
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
     const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
@@ -227,14 +228,15 @@ window.FarmDay=(()=>{
       '<div class="life-strip"><button type="button" class="btn small" id="life-phone">'+(FarmLife.household?'My phone':'Pocket guide')+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button></div>'+
       '<div class="life-strip">'+(FarmLife.household?'<button type="button" class="btn small" id="life-years">'+(FarmYears.age()===3?'Visit another year':'Luna at '+FarmYears.age()+' · Change year')+'</button>':'')+
       '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button></div>'+
-      (!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
-      (data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3?'<p>'+stop+'</p>':'')+
+      (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Play as Jason')+'</button>':'')+
+      (!inStory&&!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
+      (inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3?'<p>'+stop+'</p>':'')+
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
         canVisit?'<button type="button" class="btn" id="farm-visit">Visit Rabbit’s Howse</button>':'')+
-      (!data.visiting?'<button type="button" class="btn small" id="farm-enter-key">'+(FarmKeys.held()?'House key held':'Enter house key')+'</button>':'')+
+      (!inStory&&!data.visiting?'<button type="button" class="btn small" id="farm-enter-key">'+(FarmKeys.held()?'House key held':'Enter house key')+'</button>':'')+
       (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
-      (!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Bedtime notifications','bedtime-settings'):'')+
+      (!inStory&&!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Bedtime notifications','bedtime-settings'):'')+
       (routes.length?'<h3>Walk to</h3><div class="farm-destinations">'+routes.map((r,i)=>
         '<button type="button" class="btn small" data-route="'+i+'">'+esc(r.label)+'</button>').join('')+'</div>':'')+
       (state.farm?.story?'<details class="farm-times"><summary>The paper boat · '+state.farm.story+' of 5</summary><p>'+trail[state.farm.story-1].text+'</p></details>':'')+
@@ -242,6 +244,7 @@ window.FarmDay=(()=>{
       '<p class="muted">Only the farm changes. Notifications always use local time.</p><div class="farm-destinations">'+
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div><label class="field"><span>Preview date (trivia, trash day, pharmacy and weekend outings)</span><input id="farm-preview-date" type="date" value="'+(previewDate||t.year+'-'+String(t.month+1).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'))+'"></label><button type="button" class="btn small" id="farm-apply-date">Preview this date</button></details>',closeModal);
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
+    modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
     modal.querySelector('#life-story')?.addEventListener('click',()=>FarmLife.open('story'));
     modal.querySelector('#life-score').onclick=()=>FarmLife.open('score');
     modal.querySelector('#life-years')?.addEventListener('click',()=>FarmLife.open('years'));

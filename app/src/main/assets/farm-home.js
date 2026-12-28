@@ -65,6 +65,38 @@ const Homestead = (() => {
     navigate(to, id);
   }
 
+  // A first visit to the game on a blank install can start in the story
+  // without renaming the person who owns the device or creating contacts.
+  const storyKey='ancestral.story-player.v1';
+  function newPlayer() {
+    return state.profile.id==='self' && state.profile.name==='You' && !state.members.length && !FarmDay.role(state.profile);
+  }
+  function player() {
+    if (newPlayer()) {
+      try {
+        if (localStorage.getItem(storyKey)==='jason') return {
+          id:'story:jason', story:true, name:'Jason', sex:'Male', appearance:AvatarMaker.namedPreset('jason','Male')
+        };
+      } catch {}
+    }
+    return state.profile;
+  }
+  function storyPlayer() {
+    if (!newPlayer() || FarmLife.visiting) return;
+    const leave=!!FarmLife.profile.story;
+    const switchPlayer=()=>{
+      try {
+        if (leave) localStorage.removeItem(storyKey);
+        else localStorage.setItem(storyKey,'jason');
+      } catch { return toast('Cannot save the story on this device. Check your storage.'); }
+      open();
+      if (!leave && !FarmGame.inspect().asleep) FarmGame.goHome();
+    };
+    if (leave) return switchPlayer();
+    FarmPage.show('An evening at home',FarmPage.text('Walk as Jason. Mei, Ramya and Luna are going about their day. Tap the clock to choose an hour or a year. Press Y for the little phone.')+
+      FarmPage.fine('The characters stay in this game. Your profile and contacts stay as they are. You can return to your farm from the clock.'),[
+        ['Step inside',switchPlayer,'inside'],['Stay on my farm',closeModal]]);
+  }
   function open() {
     if (modal.open) closeModal();
     farmThread = null;
@@ -72,11 +104,12 @@ const Homestead = (() => {
     detail = null;
     view = {};
     FarmDay.sync();
-    FarmGame.open({profile:state.profile, houses:layout(), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:directory, controls});
+    const p=player();
+    FarmGame.open({profile:p, houses:layout(), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story?FarmDay.showClock:directory, controls});
   }
 
   function refresh() {
-    if (FarmGame.isOpen()) FarmGame.refresh({profile:state.profile, houses:layout()});
+    if (FarmGame.isOpen()) FarmGame.refresh({profile:player(), houses:layout()});
   }
 
   function chat(person, channel) {
@@ -279,5 +312,5 @@ const Homestead = (() => {
     }
     return true;
   }
-  return {normalized,layout,open,refresh,back,action,chooseHome,assign,controls,phone,talk};
+  return {normalized,layout,open,refresh,newPlayer,storyPlayer,back,action,chooseHome,assign,controls,phone,talk};
 })();

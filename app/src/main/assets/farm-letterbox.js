@@ -4,7 +4,7 @@
 'use strict';
 window.FarmLetterbox=(()=>{
   const {get,set,text,show,scene,fine}=FarmPage;
-  const types={letters:'Letters to Luna',drawings:'Drawings',roll:'Photographs in the game',keptWords:'Words on the tape sleeve',lines:'In our own words'};
+  const types={letters:'Letters to Luna',drawings:'Drawings',roll:'Photographs in the game',keptWords:'Words on the tape sleeve',lines:'In our own words',flowers:'Pressed flowers and their notes',reels:'Projector films'};
   const ages=[3,5,8,15,28];
   const back=['‹ High shelf','save-world'];
   const limit=1800000;
@@ -15,6 +15,20 @@ window.FarmLetterbox=(()=>{
   function clean(kind,x){
     if(kind==='keptWords')return string(x,40);
     if(kind==='lines')return {k:one(x.k,Object.keys(FarmLife.names)),when:one(x.when,['Any time','Morning','Evening','In bed']),s:string(x.s,500)};
+    if(kind==='flowers'){
+      requireThat(Number.isSafeInteger(x.day)&&Math.abs(x.day)<=100000000);
+      const v={age:year(x.age),day:x.day,kind:one(x.kind,['poppy','daisy','lupine','rosemary'])};
+      for(const key of ['line','later'])if(Object.hasOwn(x,key))v[key]=string(x[key],400);
+      return v;
+    }
+    if(kind==='reels'){
+      requireThat(Array.isArray(x.frames)&&x.frames.length>=2&&x.frames.length<=8);
+      const frames=x.frames.map(f=>{
+        requireThat(Array.isArray(f)&&f.length===2);
+        return [one(f[0],[0,1,2]),one(f[1],[0,1,2,3])];
+      });
+      return {title:string(x.title,55),by:string(x.by,64),who:one(x.who,[0,1,2]),frames};
+    }
     const date=string(x.date,48);
     if(kind==='letters'){
       requireThat(x.from<x.to);
@@ -34,9 +48,12 @@ window.FarmLetterbox=(()=>{
   }
   function collect(){
     const lines=Object.keys(FarmLife.names).flatMap(k=>get('told.'+k,[]).map(({when,s})=>({k,when,s})));
-    return {letters:get('letters',[]),drawings:get('drawings',[]),roll:get('roll',[]),keptWords:get('keptWords',[]),lines};
+    return {letters:get('letters',[]),drawings:get('drawings',[]),roll:get('roll',[]),keptWords:get('keptWords',[]),lines,
+      flowers:FarmElsewhere.ui.get('gardenVisits',[]),reels:get('reels',[])};
   }
   function label(k,v){
+    if(k==='flowers')return 'Luna at '+v.age+' · '+v.kind+' · '+new Date(v.day*86400000).toISOString().slice(0,10)+(v.line?' · '+v.line.slice(0,48):'')+(v.later?' · includes a later note':'');
+    if(k==='reels')return v.title+' · '+v.by;
     return k==='keptWords'?v:k==='lines'?FarmLife.names[v.k]+' · '+v.s.slice(0,60):
       k==='letters'?v.author+' · '+v.date+' · '+v.body.slice(0,48):v.date+' · '+(v.caption||v.title);
   }
@@ -86,6 +103,8 @@ window.FarmLetterbox=(()=>{
     if(!count)return toast('No new pieces in this file.');
     if(here.drawings.length+(additions.drawings?.length||0)>24||here.roll.length+(additions.roll?.length||0)>12)
       return scene('A full album','Keep the file. There’s no room for these pictures without losing an earlier one.',[['Close',closeModal]]);
+    if(additions.reels&&here.reels.length+additions.reels.length>12)
+      return scene('The case is full','The projector case holds twelve films. Nothing changed.',[['Close',closeModal]]);
     if(additions.keptWords&&here.keptWords.length+additions.keptWords.length>FarmLife.limits.words)
       return scene('A full sleeve','There’s no room on the tape sleeve for that many new words. Keep the file. Nothing changed.',[['Close',closeModal]]);
     if(additions.lines)for(const k of new Set(additions.lines.map(x=>x.k))){
@@ -104,11 +123,19 @@ window.FarmLetterbox=(()=>{
               const key='told.'+who;
               (changes[key]??=[...get(key,[])]).push({s,when});
             }
-          }else if(k==='letters')changes[k]=[...here[k],...values];
+          }else if(k==='flowers'){
+            // A second writer can add a note on another device. Keep both
+            // versions as separate pages if they differ, never overwrite one.
+            changes.elsewhere={...get('elsewhere',{}),gardenVisits:[...here.flowers,...values]};
+          }else if(k==='letters'||k==='reels')changes[k]=[...here[k],...values];
           else changes[k]=[...values,...here[k]];
         }
         if(changes.drawings)changes.art=true;
-        if(FarmLife.merge(changes))scene('On the shelf','All the pieces fit.',[back,['See the letters','capsule'],['See the album','roll']]);
+        if(FarmLife.merge(changes))scene('On the shelf','All the pieces fit.',[
+          changes.reels&&['Open the projector case','seminar','projector'],
+          changes.elsewhere&&['Visit the garden','garden','garden'],
+          changes.letters&&['See the letters','capsule'],changes.roll&&['See the album','roll'],
+          changes.drawings&&['See the drawings','gallery'],changes.keptWords&&['See the tape sleeve','recording'],back]);
       },'add'],['Cancel',closeModal]]);
   }
   FarmLife.register({'letterbox':box});

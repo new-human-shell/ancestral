@@ -53,7 +53,7 @@ window.FarmSeminar=(()=>{
     const n=i+1;
     const root=show(strip.title,canvas(160,78,line)+
       fine('Frame '+n+' / '+strip.frames.length+' · '+(view===-1?'From above':'Through '+(view===2?'both windows':windows[view]+' shutters')))+
-      (i===0?text(strip.lead):'')+text(line)+fine('Remember the last thing '+which(strip.who)+' saw.'),[
+      (i===0?text(strip.lead||'A film someone saved for you. Watch '+which(strip.who)+'.'):'')+text(line)+fine('Remember the last thing '+which(strip.who)+' saw.'),[
       end?['Make a guess',()=>guess(strip),'guess']:['Next slide',()=>watch(strip,i+1,view),'next'],
       i>0&&['Previous slide',()=>watch(strip,i-1,view),'prev'],
       [view<0?'See only what '+which(strip.who)+' saw':'Look from above',()=>watch(strip,i,view<0?strip.who:-1),'view'],
@@ -76,7 +76,7 @@ window.FarmSeminar=(()=>{
       event('shutters'+index,strip.note);
     }
     const explain=frame<0?(strip.who===2?'The shutters never opened together.':'That window never opened.'):'Frame '+(frame+1)+' was the last time. The boat was at '+moorings[place]+'.';
-    const after=correct?strip.note:'Try the view through the shutters. You can wind the film back one slide at a time.';
+    const after=correct?(strip.note||'Someone moved the boat on another table. You watched it from here.'):'Try the view through the shutters. You can wind the film back one slide at a time.';
     scene(correct?'Lights up':'Look again',[explain,after],[
       correct&&index>=0&&index<strips.length-1&&['Next film',()=>watch(strips[index+1]),'another'],
       correct&&get('reelsDone',[]).length===strips.length&&['Look underneath the model',under,'under'],

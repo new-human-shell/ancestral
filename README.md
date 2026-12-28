@@ -16,7 +16,7 @@ Approach a resident to talk. Saved farm greetings play locally. **Read message**
 
 ### An evening and twenty-five years
 
-The story starts from Jason’s point of view. If you have a Jason profile and an empty household, tap **the clock → Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
+On a blank install, tap **the clock → Play as Jason → Step inside**. **Back to my own farm** on the clock switches back. If you have a Jason profile and an empty household, tap **the clock → Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
 
 1. In the house, tap the clock and choose **Music**. Turn it on to hear the 17 original pieces. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
 2. Around five, look for Lulu playing with one of her moms. At six, try the sofa or the dinner table. **The Carrot Quilt** works with two people passing one phone back and forth or with any of three family opponents. The **Spend time** button lets you visit an hour when nobody is asleep.
@@ -47,7 +47,7 @@ The story uses original art, invented conversations, reconstructed places and fi
 
 **Y → Keepsakes → Keep a copy of this world** opens three local shelves and an undo slot. They save the new story progress for this profile, separately from your real family backup, older laptop social apps and farm clock. Clearing app data can erase all the shelves.
 
-For an independent file, choose **Save or open a keepsake file**. Select letters, drawings, game pictures, words and sayings, then save **ancestral-keepsakes.json**. It is readable by anyone who has it, including the contents of sealed letters. Only share pieces you want another person to have. No message is sent automatically. Open the file from the same shelf on the receiving device. The preview shows what will be added. Existing pieces stay in place. Imported photographs remain prints because a family’s map can change. Keep the original file somewhere safe.
+For an independent file, choose **Save or open a keepsake file**. Select letters, drawings, game pictures, pressed flowers with their notes, projector films, words and sayings, then save **ancestral-keepsakes.json**. It is readable by anyone who has it, including the contents of sealed letters. Only share pieces you want another person to have. No message is sent automatically. Open the file from the same shelf on the receiving device. The preview shows what will be added. Existing pieces stay in place. Imported photographs remain prints because a family’s map can change. Keep the original file somewhere safe.
 
 ### Add a pet
 
@@ -231,4 +231,4 @@ To invite another household adult with a permanent house key, set up your own An
 
 For the new interactive regression tests, run the following with a working Chromium executable and Playwright:
 
-    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons farm-afternoon farm-garden farm-seminar; do CHROMIUM=/path/to/chromium python tests/$t.py; done
+    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons farm-afternoon farm-garden farm-seminar farm-story; do CHROMIUM=/path/to/chromium python tests/$t.py; done

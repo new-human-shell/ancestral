@@ -364,7 +364,7 @@ window.FarmGame=(()=>{
     if(map.swinging)note('B to hop off.');
     else if(map.working)note('Laptop plugged in. A opens the laptop.');
     else{
-      if(!time.preview&&!model.visiting&&FarmDay.role(model.profile)==='jason')window.BedtimeAlerts?.goodnight();
+      if(!time.preview&&!model.visiting&&!model.profile.story&&FarmDay.role(model.profile)==='jason')window.BedtimeAlerts?.goodnight();
       note('Right in the middle. B to get up.');
     }
     centerCamera();updateHud();paint();
@@ -443,7 +443,7 @@ window.FarmGame=(()=>{
     if(!family.length||['yard','panera','heb','bbq'].includes(area))return;
     for(const person of family){
       const role=FarmDay.role(person),key=roles[role]===person?role:'';
-      if(FarmYears.future()&&['luna','jason','mei','ramya'].includes(key))continue;
+      if(FarmYears.future()&&(['luna','jason','mei','ramya'].includes(key)||person.story&&person.id==='story:solomon'))continue;
       const dest=FarmDay.location(key,source,time);
       const old=previous?.find(a=>a.id===person.id);
       const bed=FarmDay.inBed(key,area,time)&&map.spots[key]?.approach?map.spots[key]:null;
@@ -752,6 +752,7 @@ window.FarmGame=(()=>{
       if(window.FarmHearth?.talk(t,time,area,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
       if(window.FarmRegulars?.meet?.(t,area,time,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
       if(window.FarmKeepsakes?.meet?.(t,area,time,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
+      if(t.person.story&&t.id==='story:solomon')return FarmLife.open('solomon');
       if(t.person.story)return FarmDay.showText(t.person.name,t.person.line||'You’re here. Come sit with us.');
       if(t.person.line)return FarmDay.showText(t.person.name,t.person.line);
       if(!t.bed&&dist(player,t)>.01){
