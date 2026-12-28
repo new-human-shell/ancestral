@@ -103,6 +103,13 @@ window.FarmScore=(()=>{
     '1.35-83 2.35-75 4.26-94 5--3-2. 3.16-83 4.26-94 5-7-9-8 6---.54 3.58-a5 5.79-b7 6-85-3. 4-64-2. 24-6-4- 57-9-7- 8-35-23 1------',
     '1-35-3. 2-35-2. 4-62-4. 5--72-.');
 
+  // A question floats in on the second quaver. The other side answers
+  // with the same four notes, two bars later.
+  part('unwritten','N Days','On Time · Isla Vista',62,139,6,'letter','piano celesta cello',
+    'PcFD EgAC FAED DfGC',
+    '.35-9- 8--.53 4--6-8 6----. .35-9- 7-.52- 3--65- 3----. 8--a-9 6--.38 7--95- 6-4--. 2--4-6 s--5-4 2--7-9 8----.',
+    '1---3- M----. .35-9- 8--.53');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -384,6 +391,7 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area==='isla-vista')return 'unwritten';
     if(area==='annex')return time.night||FarmLife.get('bellSong')?'brass':'class';
     if(area==='clocks')return 'brass';
     if(area==='bits')return 'sparks';

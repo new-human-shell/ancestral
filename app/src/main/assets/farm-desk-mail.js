@@ -163,6 +163,7 @@ window.FarmDeskMail=(()=>{
       const body='<div class="dx-bar">'+folders.map(([k,label])=>btn(label,()=>{session.find='';swap(k);},k===id?'action':'')).join('')+'</div>'+
         '<input id="dx-search" aria-label="Search all years" value="'+escAttr(session.find||'')+'" placeholder="Search by year, sender or words">'+
         '<div class="dx-line"><small>'+stamp(week)+'</small><small>'+unread(s)+' unread</small></div>'+
+        (id==='mail'||id==='starred'||id==='sent'?link('<b>★ &nbsp;On Time</b><small>Dec 2016 · 5 letters</small>',()=>FarmOnTime.front(render),'kept'):'')+
         btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'drawer')+jump+
         '<div id="dx-letters">'+rows.join('')+'</div><p id="dx-empty">Nothing here yet.</p>';
       return {title:'Gmail · all years',body,ready:root=>{
@@ -175,6 +176,11 @@ window.FarmDeskMail=(()=>{
             const text=[a.from,a.subject,a.since||'',...a.lines.flat(),...r.posts.map(p=>p.body),draft(a)].join(' ').toLowerCase();
             node.hidden=!text.includes(q.toLowerCase().trim());if(!node.hidden)count++;
           });
+          const kept=root.querySelector('.dx-kept');
+          if(kept){
+            kept.hidden=!'2016 on time yet another fan email burn math class a reader jason december isla vista'.includes(q.toLowerCase().trim());
+            if(!kept.hidden)count++;
+          }
           root.querySelector('#dx-empty').hidden=!!count;
         }
         input.oninput=filter;filter();

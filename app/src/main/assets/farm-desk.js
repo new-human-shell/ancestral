@@ -513,7 +513,7 @@ window.FarmDesk=(()=>{
         ()=>go('old-page','/home/'+p.file),'relic')).join('');
       return {title:'/home · Luna, 28',body:'<h3>What they were doing while I slept</h3>'+
         '<canvas width="148" height="54" aria-label="A lamp, the old monitor, a pile of books and three mugs"></canvas>'+
-        '<p>I plugged in the old family laptop. All the windows were still open.</p>'+rows+
+        '<p>I plugged in the old family laptop. All the windows were still open.</p>'+link('<b>On Time</b><small>Dec 2016</small>',()=>FarmOnTime.front(render),'kept')+rows+
         '<div class="dx-bar">'+btn('Terminal',()=>{session.cwd='/home';go('terminal');})+
         travel('years','Go back through the years')+'</div>',ready:root=>drawLamp(root.querySelector('canvas'))};
     }

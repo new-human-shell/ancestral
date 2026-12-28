@@ -46,7 +46,7 @@ window.FarmDevices=(()=>{
     if(!FarmLife.household)return FarmDay.showClock();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
       ['Return to the present',()=>open('era',3),'three','Home · Today · Local time · Luna at 3'],
-      ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
+      ['The computer I grew up with','old-home','old-home'],['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
       get('thirdWindow')&&['A folded sheet','third-window','window'],get('pumpkin')&&['An old home movie','matinee','reel'],
       get('firstCopy')&&['The first copy','author-copy','copy'],
@@ -190,7 +190,7 @@ window.FarmDevices=(()=>{
     const notes=rows=>rows.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join('');
     show('Things worth keeping',pages.length?notes(pages.slice(0,2))+(pages.length>2?'<details><summary>Earlier pages · '+(pages.length-2)+'</summary>'+notes(pages.slice(2))+'</details>':''):
       text('The first page is still warm from the printer. There’s room here for what happens next.'),
-      [['While I was out','traces','traces'],['In our own words','my-words','remember'],!FarmLife.visiting&&['Keep a place','atlas','keep-place'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
+      [['While I was out','traces','traces'],['In our own words','my-words','remember'],['On Time','on-time','on-time','A letter to a reader · 2016'],!FarmLife.visiting&&['Keep a place','atlas','keep-place'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
   }
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['Solomon’s box','solomon','solomon'],['The dog on the swing','oakhurst'],['A house in California','escondido'],

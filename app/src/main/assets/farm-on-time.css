@@ -1,0 +1,24 @@
+.ot-cover{margin:16px 2px 8px}
+.ot-kicker{color:#854638;font:700 12px/1.35 system-ui;letter-spacing:.085em}
+.ot-page{margin:0 0 12px;padding:14px;background:#fff3d3;color:#392d34;border:1px solid #be865a;box-shadow:0 2px #af6c47;font:400 17px/1.55 Georgia,serif;overflow-wrap:anywhere}
+.little-life .ot-page p{font:inherit;white-space:pre-line;margin:0 0 1em}
+.little-life .ot-page h3{color:#2d4348;font:700 1.4em/1.14 Georgia,serif;margin:12px 0 24px}
+.ot-large{font-size:21px}
+.ot-tools,.ot-line{display:flex;align-items:center;justify-content:space-between;gap:4px;font:600 13px/1.4 system-ui,sans-serif}
+.ot-tools{margin-bottom:8px}
+.ot-line{color:#713830;border-bottom:1px dotted #a7744a;padding-bottom:12px;flex-wrap:wrap}
+.ot-tools button,.ot-page button,.ot-grid button,.ot-aside button{color:#1f5155;background:#ffedb8;border:1px solid #906749;font:700 15px/1.25 Georgia,serif;padding:6px 8px;min-height:40px;border-radius:4px}
+.ot-tools [aria-pressed=true]{background:#23595a;color:#ffe8b8}
+.ot-page .ot-foot,.ot-aside .ot-foot{padding:3px 4px;min-height:30px;min-width:29px;margin:1px 2px;border:0;background:#eecfa4;color:#7b2f31;vertical-align:baseline}
+.ot-aside{display:block;margin:12px 0;padding:12px 13px;color:#fcf2d0;background:#314658;border-left:4px solid #cd7957;font:400 16px/1.5 Georgia,serif;white-space:normal}
+.ot-aside strong,.ot-aside small{display:block;margin:4px 0;color:#ffd68e}
+.ot-aside .ot-resume{display:block;margin:9px 0 0;width:100%;padding:8px}
+.ot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ot-snow{padding:12px 0 12px 16px;background:#fff4ce;line-height:1.75;font-family:Georgia,serif}
+.ot-page p>b,.ot-snow b{color:#963d32;margin-right:1px}
+#ot-acrostic{display:block;margin:12px auto 6px;color:#fcf6cd;background:#2a505b}
+.ot-n{font:700 46px/1.3 Georgia,serif;text-align:center;color:#ffe39f;background:#203b50;margin:8px auto 12px}
+.ot-page mark{background:#ffe293;color:inherit;padding-inline:1px;text-decoration:underline;text-decoration-color:#c6884c}
+.dx .dx-kept{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#304f58;color:#fff3cd;font:600 15px Georgia,serif;border:1px solid #c99862;padding:12px 10px;width:100%;margin:6px 0 9px}
+.dx .dx-kept small{color:#f3c889;font-size:12px}
+.dx .dx-kept[hidden]{display:none}

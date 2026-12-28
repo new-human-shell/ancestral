@@ -18,7 +18,17 @@ window.FarmElsewhere=(()=>{
     escondido:['Escondido · before Texas',352,234],
     carolina:['North Carolina · a Christmas to come',384,246]
   };
-  const isArea=id=>Object.hasOwn(areas,id)||FarmAnnex.has(id)||!!window.FarmAtlas?.has(id);
+  // Each new region supplies its own map, cast and interactions. A missing
+  // region cannot accidentally handle an unrelated household or town target.
+  const regions={atlas:'FarmAtlas',onTime:'FarmOnTime'};
+  function region(id){
+    if(typeof id!=='string')return null;
+    for(const name of Object.values(regions)){
+      const module=window[name];if(module?.has?.(id))return module;
+    }
+    return null;
+  }
+  const isArea=id=>Object.hasOwn(areas,id)||FarmAnnex.has(id)||!!region(id);
   const get=(k,def=null)=>FarmLife.get('elsewhere',{})?.[k]??def;
   function put(k,v){FarmLife.set('elsewhere',{...FarmLife.get('elsewhere',{}),[k]:v});}
   const milestone=(id,text)=>FarmLife.event('away-'+id,text);
@@ -99,7 +109,7 @@ window.FarmElsewhere=(()=>{
     return day(t)*86400000>=Date.UTC(year,month,end)?'Nell':'Dipper’s person';
   }
   function locals(id,t){
-    if(window.FarmAtlas?.has(id))return FarmAtlas.locals(id,t,local);
+    const other=region(id);if(other)return other.locals(id,t,local,dog);
     if(FarmAnnex.has(id))return FarmAnnex.locals(id,t,local);
     switch(id){
       case 'neighborhood':return [
@@ -123,7 +133,7 @@ window.FarmElsewhere=(()=>{
   // Coordinates are floor contact points. Keep a separate tap rectangle for
   // the picture itself, e.g. a print hanging several feet above an armchair.
   function make(id,t){
-    if(window.FarmAtlas?.has(id))return FarmAtlas.make(id,t);
+    const other=region(id);if(other)return other.make(id,t);
     if(FarmAnnex.has(id))return FarmAnnex.make(id,t);
     const [name,w,h]=areas[id],targets=[],blocks=[],seats=[];
     const block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
@@ -271,7 +281,7 @@ window.FarmElsewhere=(()=>{
     }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][(day(t)%3+3)%3]);
   }
   function talk(actor,t){
-    if(actor.person.atlas){FarmAtlas.meet(actor.person);return true;}
+    for(const [key,name] of Object.entries(regions))if(actor.person[key]&&window[name]){window[name].meet(actor.person,t);return true;}
     if(actor.person.annex){FarmAnnex.meet(actor.person);return true;}
     const id=actor.id;
     if(!id.startsWith('past:'))return false;
@@ -296,7 +306,7 @@ window.FarmElsewhere=(()=>{
     panel('Elsewhen',body,{...Object.fromEntries(FarmPlacesArt.stops.map(([,id])=>[id,()=>FarmGame.visitPlace(id)])),atlas:()=>FarmLife.open('atlas')});
   }
   function use(target,t){
-    if(target.atlas){FarmAtlas.use(target);return true;}
+    for(const [key,name] of Object.entries(regions))if(target[key]&&window[name]){window[name].use(target,t);return true;}
     if(target.annex){FarmAnnex.use(target.id);return true;}
     if(!target.place)return false;
     switch(target.id){

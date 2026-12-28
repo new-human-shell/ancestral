@@ -18,7 +18,7 @@ Approach a resident to talk. Saved farm greetings play locally. **Read message**
 
 On a blank install, tap **the clock → Play as Jason → Step inside**. **Back to my own farm** on the clock switches back. If you have a Jason profile and an empty household, tap **the clock → Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
 
-1. In the house, tap the clock and choose **Music**. Turn it on to hear the 19 original pieces. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
+1. In the house, tap the clock and choose **Music**. Turn it on to hear the 20 original pieces. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
 2. Around five, look for Lulu playing with one of her moms. At six, try the sofa or the dinner table. **The Carrot Quilt** works with two people passing one phone back and forth or with any of three family opponents. The **Spend time** button lets you visit an hour when nobody is asleep.
 3. Press **Y → With Lulu** and make a drawing together. Pin it to the refrigerator. Leave a letter behind it. If you prefer, start with **Y → Keepsakes → Letters for later** and pick a hiding place.
 4. Use **Y → Pictures** to take a photo. The camera uses only the pixels in the game. A print remembers the tile where you stood. Come back another year and slide a finger across it to compare the room then and now.
@@ -30,6 +30,14 @@ The clock and the years are independent. Previewing an hour or a date changes th
 ### Back to the present
 
 Tap **↶ Present** beside the clock. You return home in your original role, with the local date and time and Luna at three. The same action is at the top of the clock while you’re away. Everything you left for another year stays there. To visit again use **the clock → Visit another year**.
+
+### On Time
+
+Find the star in the in-game laptop’s **Gmail** or choose **Y → Keepsakes → On Time**. On Luna’s phone at twenty-eight, look for the letter on her home screen or on the old computer.
+
+Start with the reader’s letter. Follow the footnotes in the reply. If the weather looks strange in the left margin, step through the window. Look for a receipt under the bowl.
+
+The five letters are abridged excerpts from a real exchange in 2016. The reader’s name and identifying details are omitted. The room and its conversations are imagined. Notes you write there stay in your own story.
 
 ### Places I remember
 
@@ -80,7 +88,7 @@ You can also find both attachments at IHOP. The two cafés share your laptop. Th
 
 ### Keeping this story
 
-The story uses original art, invented conversations, reconstructed places and fictionalized correspondence inspired by family stories and the author’s work. A few lines and characters draw on supplied examples. The illustrated mail and borrowed phones have no connection to anyone’s real account. The app’s existing contact and messaging features are separate.
+The story uses original art, invented conversations, reconstructed places and fictionalized correspondence inspired by family stories and the author’s work. The five letters in *On Time* are an exception. A few other lines and characters draw on supplied examples. The illustrated mail and borrowed phones have no connection to anyone’s real account. The app’s existing contact and messaging features are separate.
 
 **Y → Keepsakes → Keep a copy of this world** opens three local shelves and an undo slot. They save the new story progress for this profile, separately from your real family backup, older laptop social apps and farm clock. Clearing app data can erase all the shelves.
 
