@@ -188,8 +188,8 @@ window.FarmNeighborsArt=(()=>{
   }
   function house(a,x,index,night){
     const {r,e,f,box,line}=a;
-    const paint=[teal,red,leaf,blue,sand][index];
-    const roof=[plum,ink,dark,mud,teal][index];
+    const paint=[teal,red,leaf,blue,sand,'#759a88'][index];
+    const roof=[plum,ink,dark,mud,teal,plum][index];
     e(x,108,51,5,'#3022394a');box(x-44,57,88,51,paint,ink,sand);
     for(let y=61;y<105;y+=7)r(x-42,y,84,1,'#fff4be40');
     if(index===2){
@@ -212,7 +212,21 @@ window.FarmNeighborsArt=(()=>{
       box(x-10,74,20,33,oak);box(x-7,78,14,12,night?gold:cream);r(x+5,95,2,2,gold);
     }
     box(x-17,105,34,6,caramel,ink,sand);box(x-20,110,40,4,sand);
-    a.sign(x,57,['GAGE','MUSIC','GARDEN','CAMPBELL','NASH + TAYLOR'][index],roof);
+    a.sign(x,57,['GAGE','MUSIC','GARDEN','CAMPBELL','NASH + TAYLOR','SCOTT + SHEILA'][index],roof);
+  }
+  // The tip plants for one step and swings forward on the next.
+  function cane(p,actor,x,y,pose){
+    const side=['left','down'].includes(actor.face)?-1:1;
+    const lift=pose===2?2:pose===3?1:0;
+    const u=x+side*6,v=y-12-lift;
+    const reach=[2,1,3,4,3][pose];
+    for(let j=0;j<12;j++){
+      const l=u+side*Math.round(j*reach/11);
+      p.rect(l-1,v+j,3,1,ink);p.rect(l,v+j,1,1,caramel);
+    }
+    p.rect(u+side*reach-1,v+10,3,2,ink);
+    p.rect(u-3,v-1,7,3,ink);p.rect(u-2,v,5,1,gold);
+    p.rect(u-side*2-1,v-1,3,3,'#e7b38d');
   }
   function piano(a,x,y){
     const {box,r,e}=a;
@@ -251,6 +265,46 @@ window.FarmNeighborsArt=(()=>{
     const {r,e,box,line,table}=a;
     const old=place==='first'||place==='second',screen=place==='screening';
     switch(key.replace(/-[ab]$/,'')){
+      case 'rocker':
+        for(const d of [-15,15]){
+          for(let j=-16;j<=16;j++){
+            const v=y-2-Math.floor(j*j/74);
+            r(x+d+j,v,2,3,ink);r(x+d+j,v,2,1,caramel);
+          }
+          for(const h of [8,23])box(x+d-3,y-h-10,5,10,oak,ink,sand);
+        }
+        box(x-21,y-62,42,36,oak,ink,caramel);
+        for(let j=-17;j<19;j+=6)r(x+j,y-57,3,27,sand);
+        box(x-23,y-63,46,6,caramel,ink,sand);
+        box(x-20,y-28,40,12,plum,ink,red);
+        for(const d of [-22,15])box(x+d,y-37,7,19,caramel,ink,sand);
+        box(x-16,y-44,32,16,teal,ink,cream);
+        for(let j=0;j<5;j++)e(x-12+j*6,y-35,2,2,gold);
+        break;
+      case 'tea-tray':
+        table(x,y,70);e(x,y-22,28,7,cream);e(x,y-23,26,5,oak);
+        box(x+1,y-48,13,16,cream,ink,sand);r(x+3,y-45,9,10,oak);
+        box(x-14,y-54,20,31,'#a2dfe5',ink,cream);r(x-13,y-44,18,19,'#b45628');
+        box(x-17,y-55,25,4,cream,teal);r(x-12,y-50,2,22,'#fff6c9aa');
+        for(const u of [-6,0]){e(x+u,y-42,4,4,gold);e(x+u,y-42,3,3,cream);r(x+u,y-45,1,6,sand);}
+        for(const u of [-24,9,18]){
+          box(x+u,y-35,9,15,'#cbe2e1',ink,cream);
+          r(x+u+1,y-30,7,8,caramel);r(x+u+2,y-31,4,3,cream);
+        }
+        break;
+      case 'family-frame':
+        box(x-29,y-29,58,27,oak,ink,sand);
+        for(let j=0;j<2;j++){box(x-26,y-25+j*11,52,10,caramel);r(x-3,y-21+j*11,6,2,gold);}
+        box(x-32,y-32,64,6,sand,ink,cream);
+        box(x-22,y-68,44,36,caramel,ink,sand);box(x-19,y-65,38,30,cream,plum);
+        r(x-16,y-62,32,21,'#91b8bc');
+        for(const d of [-8,8]){
+          e(x+d,y-46,7,6,d<0?blue:red);
+          e(x+d,y-54,6,6,d<0?'#ded1bd':oak);
+          e(x+d,y-52,5,4,'#efb88a');
+          for(const q of [-2,2])r(x+d+q,y-53,1,2,ink);
+        }
+        break;
       case 'card':
         box(x-28,y-39,56,39,oak,ink,sand);box(x-21,y-30,42,30,plum);
         for(let i=0;i<4;i++)box(x-20+i*10,y-7,11,7,caramel);
@@ -370,7 +424,7 @@ window.FarmNeighborsArt=(()=>{
       for(const x of [2,w-29])for(const y of [115,182,231])a.flowers(x,y,8);
       if(old){a.r(5,116,9,3,cream);a.r(9,112,2,10,cream);a.r(299,118,9,3,cream);a.r(303,114,2,10,cream);}
     }else{
-      a.room(...({music:['#806277','#997681'],campbell:['#da9564','#f4b978'],gage:['#598a8a','#72aa9f'],nash:['#c07851','#e7b379']}[place]),0,87);
+      a.room(...({music:['#806277','#997681'],campbell:['#da9564','#f4b978'],gage:['#598a8a','#72aa9f'],nash:['#c07851','#e7b379'],scott:['#6d8f83','#efc997']}[place]),0,87);
       const theme=place==='music'?[plum,red,gold]:[dark,teal,'#8ecba8'];
       a.rug(25,127,w-50,38,theme);a.rug(w/2-24,173,48,48,theme);
       if(place==='nash'){
@@ -414,5 +468,5 @@ window.FarmNeighborsArt=(()=>{
       }
     };
   }
-  return {room,garden,belts,shadow,hand,seed,walk,booth,paper,record};
+  return {room,garden,belts,shadow,hand,seed,walk,booth,paper,record,cane};
 })();

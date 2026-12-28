@@ -1,0 +1,49 @@
+/* Connections opens over the current desk or notebook. Keep its frame still
+   while longer lists scroll, including landscape with the keyboard raised. */
+#connections{
+  margin:auto;inset:0;padding:0;overflow:auto;overscroll-behavior:contain;
+  width:min(440px,calc(100% - 32px));max-width:none;max-height:90vh;max-height:90dvh;
+  border:3px solid #572c1b;border-radius:2px;outline:3px solid #bd6235;
+  background:linear-gradient(#ffe3a5,#f8ce86);color:#49271d;
+  box-shadow:inset 0 0 0 3px #ffb756,0 6px #542717,0 12px 28px #28162766;
+  font:400 23px/1.12 'Ancestral Pixel',monospace;overflow-wrap:anywhere
+}
+#connections::backdrop{background:#1724359c}
+#connections header{display:flex;position:sticky;top:0;z-index:1;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;background:#e69b4c;border-bottom:3px solid #834123;box-shadow:inset 0 3px #ffd275}
+#connections header button{flex:none}
+#connections h2{font:400 29px/1 'Ancestral Pixel',monospace;margin:0;padding:0}
+#connections section,#connections .links-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#connections section{padding:15px}
+#connections :is(button,input,select),#ws-dialog .connections-mic,#modal .connections-mic,#modal .dx .dx-accounts{
+  border:2px solid #874a29;border-radius:2px;box-shadow:inset 0 2px #ffefb9,inset 0 -3px #d4803d;
+  padding:7px 11px;background:#ffd287;color:#512d22;min-height:44px;
+  font:400 23px/1.06 'Ancestral Pixel',monospace;white-space:normal;overflow-wrap:anywhere;
+  touch-action:manipulation;min-width:0;text-align:left
+}
+#connections button{cursor:pointer}
+#connections button:active,#connections button:focus-visible{background:#ffb44f}
+#connections :is(button,input,select):focus-visible{outline:3px solid #325e48;outline-offset:1px}
+#connections button img{width:26px;height:26px;image-rendering:pixelated;vertical-align:middle;margin-right:11px}
+#connections button small{display:block;font:400 18px/1.13 'Ancestral Pixel',monospace;color:#804327;margin-top:2px}
+#connections p,#connections label{font:inherit;margin:0}
+#connections :is(input,select){background:#fff1c7;box-shadow:inset 0 3px #e6b563;min-width:0;max-width:100%;width:100%;user-select:text;-webkit-user-select:text}
+#connections :is(p,.links-row,.links-list):empty{display:none}
+#connections #links-connect,#connections #links-pin{color:#fff9d9;background:#39654a;box-shadow:inset 0 2px #74a25c,inset 0 -3px #203e37;text-align:center}
+#connections .links-row,.links-mic-row{display:flex;gap:8px;align-items:center}
+#connections #links-eye{min-width:48px;display:grid;place-items:center}
+#links-eye:before{content:'';width:24px;height:16px;image-rendering:pixelated;background:center/cover url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%23502f21' d='M4 0h4v1h2v1h1v1h1v2h-1v1h-1v1H8v1H4V7H2V6H1V5H0V3h1V2h1V1h2z'/%3E%3Cpath fill='%23fff0bc' d='M4 1h4v1h2v1h1v2h-1v1H8v1H4V6H2V5H1V3h1V2h2z'/%3E%3Cpath fill='%23442b24' d='M4 2h4v4H4z'/%3E%3Cpath fill='white' d='M4 2h1v1H4z'/%3E%3C/svg%3E")}
+#links-eye[aria-pressed="true"]:before{filter:sepia(1)}
+#links-eye[aria-pressed="true"]:after{content:'';position:absolute;width:30px;height:3px;transform:rotate(-40deg);background:#88321e}
+#connections #links-eye{position:relative}
+#modal .dx .dx-accounts{min-height:40px;font-size:21px;text-align:center;width:100%;padding:5px}
+.links-mic-row{font:400 19px/1.1 'Ancestral Pixel',monospace}
+#modal .links-mic-row{margin:5px 0}
+#modal .little-life textarea.connections-notes{font:400 22px/1.12 'Ancestral Pixel',monospace}
+.ws-family #ws-dialog,.ws-family #ws-dialog :is(p,button,summary,select,input,textarea,label,small,.ws-kicker,#ws-status,.ws-head){
+  font-family:'Ancestral Pixel',monospace;font-size:21px;font-weight:400;line-height:1.12
+}
+.ws-family #ws-dialog .ws-head{font-size:26px}
+.ws-family #ws-dialog .ws-kicker{font-size:18px}
+.ws-family #ws-dialog #ws-json{font:15px/1.4 monospace}
+.ws-family #ws-dialog #ws-send{background:#345f45;color:#fff5d9;border:2px solid #412a20;box-shadow:inset 0 2px #669b65,inset 0 -3px #1f3c34}
+.ws-family #ws-dialog #ws-apply-chat{background:var(--ws-bg);color:var(--ws-fg)}

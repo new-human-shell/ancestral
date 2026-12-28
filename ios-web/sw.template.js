@@ -27,3 +27,17 @@ self.addEventListener('fetch', event => {
   if (!files.has(url.href)) return;
   event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(url.href)) || fetch(event.request)));
 });
+
+// No text from the household is sent to a notification provider or lock screen.
+self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('Ancestral',{
+  body:'Someone rang the bell at home.',tag:'porch',icon:new URL('icon-192.png',scope).href
+})));
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const list=await self.clients.matchAll({type:'window'});
+    const home=list.find(c=>c.url.startsWith(scope));
+    if(!home)return self.clients.openWindow(scope+'#letters');
+    await home.focus();home.postMessage('porch-open');
+  })());
+});

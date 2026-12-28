@@ -31,11 +31,13 @@ def run(browser):
         assert all(n in words for n in ['Rabbit’s Howse','Jason','Mei','Ramya','Luna']),words
         if os.getenv('HOUSE_SHOTS'):p.screenshot(path=f'/tmp/read-{w}.png')
         p.evaluate('closeModal()')
-        words=read(p,1)
-        assert 'Susie' in words and 'Mark' in words,words
-        p.locator('[data-choice=knock]').tap()
-        p.clock.run_for(1800)
-        assert day.data(p)['area']=='parents' and not p.locator('.porch-post').count()
+        # The parents live in Wilmington now, not next door in Austin.
+        assert len(day.data(p)['doors'])==1
+        p.evaluate("FarmTowns.walk('wilmington')")
+        door=next(t for t in day.data(p)['targets'] if t['id']=='family-nc')
+        assert 'SUSIE' in door['label'] and 'MARK' in door['label'],door
+        day.walk(p,'portal','family-nc','parents')
+        assert not p.locator('.porch-post').count()
         assert not errors,errors
         p.close()
     p,_=farm.connect(browser)

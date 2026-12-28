@@ -56,6 +56,58 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
         return URLSession(configuration:config,delegate:self,delegateQueue:nil)
     }()
 
+    // Keep frequent porch updates outside both the system cookie jar and the
+    // account session. Bound the entire transfer, even on a slow connection.
+    @MainActor private lazy var porchSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        config.urlCache = nil
+        config.timeoutIntervalForResource = 12
+        return URLSession(configuration:config,delegate:self,delegateQueue:nil)
+    }()
+
+    @MainActor func porch(_ raw: String) async -> (Int,[String:Any]) {
+        let offline = ["error":"No signal. Try again."]
+        guard raw.utf8.count <= 6144,
+              let url = URL(string:"https://thedynamiclinker.com/yhwh/ios/ancestral/api/together") else { return (0,offline) }
+        let body = Data(raw.utf8)
+        guard (try? JSONSerialization.jsonObject(with:body)) is [String:Any] else { return (0,offline) }
+        var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12)
+        request.httpMethod = "POST"
+        request.httpShouldHandleCookies = false
+        request.setValue("application/json",forHTTPHeaderField:"Accept")
+        request.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        request.setValue("no-store",forHTTPHeaderField:"Cache-Control")
+        request.httpBody = body
+        do {
+            let (data,response) = try await porchSession.data(for:request)
+            guard let http = response as? HTTPURLResponse, data.count <= 262144,
+                  let reply = (try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else { return (0,offline) }
+            return (http.statusCode,reply)
+        } catch { return (0,offline) }
+    }
+
+    // No user-provided URL, method or query text. Reuse the same stateless,
+    // redirect-denying transport as the existing account connections.
+    @MainActor func githubRead(_ page: Int, token: String) async -> (Int,String) {
+        guard (0...9999).contains(page), token.utf8.count <= 256,
+              token.range(of:#"^github_pat_[A-Za-z0-9_]{20,230}$"#, options:.regularExpression) != nil
+            else { return (401,"") }
+        let path = page == 0 ? "/user" : "/user/repos?sort=updated&direction=desc&per_page=30&page=\(page)"
+        guard let url = URL(string:"https://api.github.com" + path) else { return (0,"") }
+        var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:16)
+        request.setValue("Ancestral",forHTTPHeaderField:"User-Agent")
+        request.setValue("Bearer "+token,forHTTPHeaderField:"Authorization")
+        request.setValue("application/vnd.github+json",forHTTPHeaderField:"Accept")
+        do {
+            let (data,response) = try await session.data(for:request)
+            guard let http = response as? HTTPURLResponse, data.count <= 1_000_000 else { return (0,"") }
+            return (http.statusCode,http.statusCode == 200 ? String(decoding:data,as:UTF8.self) : "")
+        } catch { return (0,"") }
+    }
+
     @MainActor func json(_ url: URL, token: String, method: String = "POST", body: [String:Any]? = nil,
               timeout: TimeInterval = 25) async throws -> [String:Any] {
         var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:timeout)

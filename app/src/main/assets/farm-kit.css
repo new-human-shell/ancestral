@@ -165,6 +165,9 @@
 .icon-picture{display:flex;justify-content:space-evenly;align-items:center;gap:8px}
 .icon-picture img{display:block;width:min(168px,45vw);aspect-ratio:1;image-rendering:pixelated;outline:3px solid #8e4527;box-shadow:2px 5px #ca8241}
 .icon-picture .kit-action{flex:0 0 44px;font-size:35px}
+.icon-album .kit-switch [data-go=cabin]{flex:0 0 auto;min-width:30%;padding:0 6px}
+.icon-album .kit-switch [data-go=cabin][hidden]{display:none}
+.icon-album .kit-switch [data-go=apply][aria-pressed=true]{opacity:1}
 .icon-result:empty{display:none}
 @media(max-width:370px){#kit-icons img{display:none}}
 @media(min-width:550px) and (max-height:520px){
@@ -172,12 +175,13 @@
   .icon-album .kit-pages{grid-column:1/-1}
   .icon-picture img{width:clamp(60px,12vw,96px)}
   .icon-album .kit-pages .kit-action{min-height:35px}
-  .icon-album .kit-switch{grid-column:1/-1}
-  .icon-album:has([data-go=ios]) .kit-switch{grid-column:auto}
+  .icon-album .kit-switch{flex-direction:column}
+  .icon-album .kit-switch button{width:100%}
+  .icon-album .icon-result{grid-column:1/-1}
 }
 @media(max-height:632px) and (max-width:549px){
   .icon-album{gap:7px}
-  .icon-picture img{width:112px}
+  .icon-picture img{width:min(40vw,144px)}
   .icon-album .kit-pages .kit-action{min-height:36px}
 }
 @media(max-width:400px){

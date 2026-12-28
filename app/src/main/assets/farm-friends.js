@@ -261,6 +261,23 @@ window.FarmFriends=(()=>{
       save();
     }
     function mount(root){
+      // Travelling to an earlier year cannot deliver a message from a
+      // later one or advance the delivery clock in the present.
+      const day=FarmPocket.date(),earlier=day<'2026-12-12';
+      const stamps=FarmVoid.postmarks().filter(s=>s.date<=day).reverse();
+      const kiteButton=()=>'<button type="button" class="fb-stamp" data-kite-card>'+
+        (FarmCards.people().some(c=>c.key==='kite')?'Open card':'Ask for card')+'</button>';
+      function post(){
+        const sheets=stamps.map(s=>'<article><time>'+s.date+'</time><strong>'+s.names+'</strong>'+
+          '<h3>'+s.title+'</h3><p>'+s.detail+'</p>'+(s.names==='Kite'?kiteButton():'')+'</article>').join('');
+        paint('<header>'+(earlier?'':'<button type="button" class="fb-back" aria-label="Back to messages">‹</button>')+
+          '<b>Postmarks</b><span>'+day+'</span></header><div class="fb-paper">'+
+          (sheets||'<p>Nothing tucked in here yet.</p>')+'</div><footer>Saved pages</footer>');
+        const back=root.querySelector('.fb-back');
+        if(back)back.onclick=list;
+        for(const b of root.querySelectorAll('[data-kite-card]'))b.onclick=FarmCards.kite;
+      }
+      if(earlier)return post();
       checkMail();
       function paint(html){
         root.innerHTML='<div class="friendbook">'+html+'</div>';
@@ -278,8 +295,10 @@ window.FarmFriends=(()=>{
             '<span>'+label(c)+'<span class="fb-snippet">'+(last?.mine?'You: ':'')+esc(last?.body||c.last)+'</span></span>'+
             '<time>'+esc(last?.day||c.day)+'</time></button>';
         }).join('');
-        paint('<header><b>friendbook</b><span>Messages</span></header>'+
+        paint('<header><b>friendbook</b>'+(stamps.length?'<button type="button" class="fb-stamp">Postmarks</button>':'<span>Messages</span>')+'</header>'+
           '<div class="fb-list">'+cards+'</div><footer>Conversation history</footer>');
+        const folder=root.querySelector('.fb-stamp');
+        if(folder)folder.onclick=post;
         const list=root.querySelector('.fb-list');
         list.scrollTop=offset;
         for(const b of list.children)b.onclick=()=>{
@@ -387,9 +406,11 @@ window.FarmFriends=(()=>{
         const sent=messages.at(-1)?.mine;
         if(sent)html+='<small class="fb-sent">Sent</small>';
         paint('<header><button type="button" class="fb-back" aria-label="Back to messages">‹</button>'+
-          portrait(c)+'<span>'+label(c)+'</span></header><div class="fb-log" aria-live="polite">'+html+'</div>'+
+          portrait(c)+'<span>'+label(c)+'</span>'+(c.id==='kite'&&stamps.length?kiteButton():'')+'</header><div class="fb-log" aria-live="polite">'+html+'</div>'+
           (c.first?'<div class="fb-compose"><input type="text" maxlength="400" placeholder="Write a message…" aria-label="Write a message" autocomplete="off"><button type="button" class="fb-send">Reply</button></div>':'')+
           '<footer role="status">'+(c.first?'Conversation history':'Archived conversation')+'</footer>');
+        const card=root.querySelector('[data-kite-card]');
+        if(card)card.onclick=FarmCards.kite;
         const log=root.querySelector('.fb-log');
         log.scrollTop=expanded?0:log.scrollHeight;
         const earlier=log.querySelector('.fb-earlier'),file=log.querySelector('.fb-file');

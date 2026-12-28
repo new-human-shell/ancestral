@@ -1,0 +1,273 @@
+/* The app and the counter issue the same little paper ticket. The only
+   departure point is the gate in the airport of the city on the ticket. */
+'use strict';
+window.FarmFlights=(()=>{
+  const ink='#182c45',slate='#395873',teal='#187b80',jade='#48b7ac',cream='#fff1c7',ivory='#fff9e8',
+    sun='#ffd578',red='#ca5144',orange='#f38347',oak='#8f4a38',tan='#d99760',sky='#8ad2df',pea='#98be50';
+  const has=id=>id==='airport';
+  const city=id=>FarmTowns.all.find(c=>c.id===id);
+  // Boone's airport door is the shuttle to Charlotte. Bookings made
+  // before the ride need to survive arriving at the CLT terminal.
+  const origin=()=>FarmTowns.here().id==='boone'?city('charlotte'):FarmTowns.here();
+  const day=()=>FarmPocket.date();
+  const familyDay='2027-01-02';
+  const hints={
+    austin:'Pflugerville · the drive home',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
+    boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
+    santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
+  };
+  function family(){
+    if(!FarmLife.household||FarmLife.visiting||
+       day()<'2026-12-20'||day()>familyDay)return null;
+    const n=FarmLife.get('familyFlightLeg',0);
+    return n===0?{from:'wilmington',to:'charlotte',date:familyDay,family:true}:
+      n===1?{from:'charlotte',to:'austin',date:familyDay,family:true}:null;
+  }
+  function current(){
+    const ticket=FarmLife.get('boardingPass',null);
+    if(ticket?.from===origin().id&&city(ticket.to)&&ticket.to!==ticket.from&&ticket.date===day())return ticket;
+    return null;
+  }
+  const ready=t=>t.from===origin().id&&t.date===day();
+  const ground=t=>[t.from,t.to].every(id=>id==='charlotte'||id==='boone');
+  function route(t){
+    const a=city(t.from),b=city(t.to);
+    return ground(t)?a.name+' → '+b.name:a.code+' → '+b.code+(t.family&&t.to==='charlotte'?' → AUS':t.to==='boone'?' → Boone':'');
+  }
+  const returned=(source)=>[source==='phone'?'Back to Flights':'Back to departures',()=>open(source),'departures'];
+  function open(source='phone'){
+    const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
+    const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
+    const last=saved[0],note=source==='phone'?'Board in person at '+at.code+' · Gate 1':'Gate 1 · beside the big window';
+    show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
+      pass&&[route(pass),()=>view(pass,source),'my-pass',city(pass.to).name],
+      home&&['Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
+      [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'One way · $0'],
+      !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)]
+    ],'flights');
+  }
+  function stubs(rows,source,i=0){
+    const t=rows[i],root=FarmPage.show('Ticket stubs',picture(t)+FarmPage.fine(t.date+' · '+city(t.to).name),[
+      i>0&&['Newer',()=>stubs(rows,source,i-1),'newer'],
+      i+1<rows.length&&['Older',()=>stubs(rows,source,i+1),'older'],returned(source)
+    ],'flights');
+    print(root,t,true);
+  }
+  function choose(source){
+    const from=origin().id;
+    const rows=[['Carolina',['charlotte','wilmington','boone']],['Pacific',['santabarbara','escondido']],['Inland',['austin','edmonton']]];
+    const choices=rows.map(([name,list])=>{
+      const towns=list.filter(id=>id!==from&&id!==FarmTowns.here().id).map(city).filter(Boolean);
+      const options=towns.map(c=>[c.name,()=>view({from,to:c.id,date:day()},source,true),'to-'+c.id,hints[c.id]]);
+      return towns.length===1?options[0]:FarmPage.group(name,options,towns.map(c=>c.name).join(' · '));
+    });
+    FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
+  }
+  const picture=t=>FarmPage.canvas(166,54,route(t)+' · '+t.date+' · Gate 1');
+  function view(t,source,buy=false){
+    const to=city(t.to);
+    const info=t.family?'Jason, Ramya, Mei & Luna · Jan 2, 2027':
+      ground(t)?'Mountain coach · same gate':hints[t.to];
+    let action;
+    if(buy){
+      action=['Buy ticket · $0',()=>{
+        if(!ready(t))return open(source);
+        if(FarmLife.merge({boardingPass:t}))view(t,source);
+      },'buy-ticket'];
+    }else if(!ready(t)){
+      action=['Keep in my phone',closeModal,'not-yet','Board Jan 2 in '+city(t.from).name+' · '+city(t.from).code];
+    }else if(source==='board'){
+      action=['Board for '+to.name,()=>depart(t),'board-flight'];
+    }else{
+      action=['Keep in my phone',closeModal,'pocket-ticket','Walk to '+city(t.from).code+' · Gate 1'];
+    }
+    const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info),[
+      action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
+      !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))open(source);},'cancel-pass']
+    ],'flights');
+    print(root,t,false);
+  }
+  function print(root,t,used){
+    const {box,r,line,text}=FarmPlacesArt.kit(root.querySelector('canvas'));
+    const shade=used?slate:teal;
+    r(0,0,166,54,cream);r(0,0,166,13,shade);r(0,13,166,1,sun);
+    text(57,4,ground(t)?'MOUNTAIN COACH':t.family?'FAMILY PASS':'BOARDING PASS',ivory);text(142,4,'GATE 1',ivory);
+    text(24,20,city(t.from).code,ink,2);text(88,20,ground(t)?'BUS':city(t.to).code,ink,2);
+    line(43,24,67,24,red,2);line(62,19,67,24,red,2);line(62,29,67,24,red,2);
+    text(55,39,city(t.to).name.toUpperCase(),shade);
+    for(let i=0;i<54;i+=4)r(116,i,1,2,tan);
+    for(let i=0;i<19;i++)r(124+i*2,19,1+Number(i%5===0),15,ink);
+    if(used){box(124,20,37,12,red,oak,sun);text(142,24,'USED',ivory);}
+    text(141,39,t.date,ink);
+  }
+  function depart(t){
+    // A closed window stops the animation and leaves the ticket in place.
+    function valid(){
+      const held=t.family?family():current();
+      return held?.from===t.from&&held.to===t.to&&ready(t)&&FarmGame.inspect().area==='airport';
+    }
+    if(!valid())return open();
+    const byRoad=ground(t);
+    function land(){
+      if(!root.isConnected||!modal.open||!valid())return;
+      const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
+      if(!FarmLife.merge(t.family?{usedPasses,familyFlightLeg:t.to==='charlotte'?1:2}:{usedPasses,boardingPass:null}))return;
+      closeModal();
+      if(t.to==='boone')FarmTowns.walk('boone');
+      else FarmTowns.arrive(t.to);
+      FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
+    }
+    const root=FarmPage.show(route(t),FarmPage.canvas(164,74,'On the way to '+city(t.to).name)+
+      FarmPage.fine(t.family&&t.to==='charlotte'?'Change in Charlotte for Austin':t.to==='boone'?'Charlotte · Coach to Boone':city(t.to).place),[
+        [byRoad?'Get off the coach':'Land now',land,'land']
+      ],'flights');
+    const canvas=root.querySelector('canvas'),a=FarmPlacesArt.kit(canvas),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const night=FarmDay.time().minutes<360||FarmDay.time().minutes>=1170;
+    FarmElsewhere.ui.motion(canvas,s=>{
+      const p=Math.min(1,s/(reduced ? .55 : 2.6));
+      const connection=!byRoad&&t.to==='boone';
+      const coach=connection&&p>=.66;
+      const phase=connection?(coach?(p-.66)/.34:p/.66):p;
+      journey(a,byRoad||coach,night,reduced ? .5 : phase);
+      if(p>=1){land();return false;}
+    },24);
+  }
+  function use(t){
+    if(!t.flights)return false;
+    if(t.id==='board'){
+      const ticket=current()||family();
+      if(ticket&&ready(ticket))return view(ticket,'board');
+    }
+    open(t.id);
+    return true;
+  }
+  // The little red tail is visible both through the glass and in flight.
+  function aircraft({r,f,line,e},x,y){
+    f([[x+26,y+2],[x+12,y-8],[x+18,y-8],[x+39,y+2]],slate);
+    f([[x,y-11],[x+7,y-11],[x+14,y],[x+48,y],[x+57,y+6],[x+51,y+9],[x+15,y+9],[x+2,y+4]],ink);
+    f([[x+1,y-10],[x+6,y-10],[x+14,y+1],[x+6,y+1]],red);
+    line(x+4,y-4,x+8,y-5,sun,2);
+    f([[x+3,y+1],[x+47,y+1],[x+55,y+6],[x+50,y+8],[x+16,y+8],[x+3,y+4]],ivory);
+    r(x+15,y+6,36,2,jade);r(x+44,y+2,5,2,slate);
+    for(let i=12;i<=38;i+=3)r(x+i,y+3,2,2,slate);
+    f([[x+27,y+5],[x+36,y+5],[x+17,y+15],[x+11,y+15]],slate);
+    line(x+13,y+14,x+27,y+5,sky);
+    e(x+29,y+10,5,2,ink);r(x+25,y+9,8,2,teal);r(x+32,y+9,2,2,jade);
+  }
+  function journey(a,road,night,p){
+    const {e,r,line,box}=a;
+    a.horizon(65,night);
+    for(let i=0;i<8;i++){
+      const x=185-(Math.floor(p*(i%2?150:310))+i*79)%210,y=9+i*7;
+      const c=night?'#636999':i%2?'#fae8d9':'#e4f4f0';
+      e(x,y,19,3,c);e(x+5,y-3,9,4,c);e(x-4,y-2,6,4,c);
+    }
+    r(0,64,164,10,night?ink:teal);
+    if(road){
+      r(0,57,164,14,slate);
+      for(let j=0;j<9;j++)r(j*22-(Math.round(p*262)%22),68,14,2,cream);
+      const x=Math.round(24+80*p);
+      box(x,40,42,22,red,ink,sun);r(x+1,43,40,10,sky);r(x+1,54,40,2,sun);
+      for(let i=0;i<6;i++)r(x+6+i*6,43,1,10,ink);
+      for(const u of [x+8,x+34]){e(u,62,4,4,ink);e(u,62,2,2,ivory);}
+    }else aircraft(a,Math.round(4+100*p),Math.round(45-16*Math.sin(Math.PI*p)));
+    line(0,73,Math.round(164*p),73,sun);
+  }
+  function map(t){
+    const at=FarmTowns.here(),w=240,h=212,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
+    const a=FarmPlacesArt.kit(canvas),{box,r,e,f,line,text}=a,night=t.minutes<360||t.minutes>=1170;
+    const blocks=[],block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
+    const spawn={x:120,y:163};
+    const targets=[
+      {kind:'portal',id:'exit',label:at.name+' · city exit',dir:'down',to:'crossroads',
+        x:120,y:200,arrival:spawn,hitbox:{x:92,y:181,w:56,h:30}},
+      {kind:'look',flights:true,id:'tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
+      {kind:'look',flights:true,id:'board',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
+    ];
+    a.horizon(61,night);
+    const snow=at.id==='edmonton'&&(t.month>=10||t.month<4);
+    r(0,58,w,17,snow?'#e2efe2':night?'#314451':'#8bb065');
+    r(0,62,w,9,slate);
+    for(let x=3;x<w;x+=12)r(x,65,7,1,cream);
+    for(let x=22;x<220;x+=23){
+      r(x,58,2,2,sun);r(x+7,71,1,2,sky);
+    }
+    // Control tower, runway and apron.
+    box(68,33,7,28,cream,slate);r(67,47,9,3,red);r(67,55,9,3,red);
+    box(63,30,17,9,teal,ink,sky);r(61,28,21,3,ink);r(71,20,1,9,ink);r(70,19,3,2,red);
+    e(119,68,29,2,ink);aircraft(a,93,54);
+    r(111,62,2,5,ink);r(136,62,2,5,ink);
+    for(const x of [3,39,81,157,199,235]){
+      r(x-1,0,4,75,ink);r(x,0,1,75,sky);
+      f([[x+4,10],[x+10,10],[x-1,31],[x-1,20]],'#ffffff26');
+    }
+    r(0,14,w,3,slate);r(0,14,w,1,sky);
+    for(const y of [0,73])box(0,y,w,8,slate,ink,sky);
+    for(const x of [19,212]){line(x,1,x,18,ink);box(x-9,16,20,6,orange,ink,cream);r(x-6,21,14,2,sun);}
+    box(94,0,52,23,teal,ink,sky);text(120,7,at.code,cream,2);
+    // Honey-colored tile with a terrazzo border and a clear central aisle.
+    r(0,81,w,h-81,'#b88a75');
+    for(let y=81;y<h;y+=13)for(let x=0;x<w;x+=16){
+      const n=FarmArt.noise(x,y);
+      r(x,y,15,12,['#e9bd8a','#efc795','#edc18e'][n%3]);
+      r(x+1,y,14,1,'#ffe5ae');r(x+5+n%6,y+4,2,1,'#c29371');
+    }
+    for(const x of [3,233,97,139]){r(x,85,3,h-86,teal);r(x,85,1,h-86,jade);}
+    for(const x of [0,w-5])r(x,0,5,h,ink);
+    // Mosaic compass set into the middle of the departures hall.
+    e(120,122,15,12,tan);e(120,122,14,11,cream);e(120,122,13,10,teal);
+    for(const [dx,dy] of [[0,-9],[11,0],[0,9],[-11,0]]){
+      f([[120+dx,122+dy],[120+dy/4,122+dx/4],[120-dy/4,122-dx/4]].map(([x,y])=>[Math.round(x),Math.round(y)]),dy<0?sun:cream);
+    }
+    e(120,122,2,2,red);
+    // Ticket counter under the split-flap board.
+    block('tickets',14,83,78,23);
+    box(22,47,68,35,ink,slate,sky);text(56,52,'TICKETS',sun,2);
+    for(const [i,col] of [teal,jade,sky].entries()){
+      r(24,67+i*4,18+i%2*7,2,col);r(54,67+i*4,9+i,2,cream);r(72,67+i*4,6,2,sun);
+    }
+    box(14,86,77,21,oak,ink,cream);box(12,82,81,9,tan,ink,cream);
+    for(let x=18;x<89;x+=4)r(x,91,2,13,tan);
+    box(31,92,43,11,red,oak,sun);text(52,95,'CHECK IN',ivory);
+    for(const x of [25,66]){
+      box(x,74,14,10,slate,ink,sky);r(x+2,77,9,3,sky);r(x+5,84,4,2,ink);
+    }
+    r(48,84,12,4,cream);r(49,85,5,1,red);
+    // Gate scanner and glass ramp.
+    block('board',160,83,52,23);
+    box(162,47,49,54,teal,ink,sky);box(158,45,57,17,ink,slate,sun);text(186,49,'GATE 1',ivory,2);
+    for(const x of [165,187]){
+      box(x,62,21,38,'#63aab5',ink,sky);r(x+3,64,3,28,'#b4e6de');r(x,85,20,3,slate);
+    }
+    box(157,96,59,8,teal,ink,jade);text(186,97,'BOARD HERE',cream);
+    box(153,79,13,27,slate,ink,sky);box(150,78,18,12,ink,slate,sky);r(154,81,10,4,pea);
+    for(const x of [22,167]){
+      const y=160;
+      block('seats-'+x,x,y-10,51,13);
+      for(let i=0;i<3;i++){
+        const u=x+i*17;e(u+8,y,10,3,'#5b354458');
+        for(const k of [1,13])r(u+k,y-11,3,13,slate);
+        box(u,y-23,17,14,teal,ink,jade);box(u,y-12,17,9,slate,ink,sky);
+        r(u+2,y-10,13,4,teal);r(u+2,y-20,2,7,jade);
+      }
+      // Paired potted palms at the curbside doors.
+      const u=x+19;
+      block('plant-'+x,u-7,189,15,13);
+      e(u,201,13,3,'#71545677');box(u-7,187,15,14,red,oak,orange);r(u-8,186,17,3,oak);
+      r(u-1,174,3,14,oak);
+      for(const dx of [-13,13,-8,9,0]){
+        const v=165+Math.abs(dx);
+        line(u,184,u+dx,v,teal,2);e(u+dx,v,4,6,teal);e(u+dx-1,v-1,3,5,dx%2?pea:jade);
+      }
+    }
+    box(91,182,59,29,teal,ink,jade);text(120,187,'EXIT',cream,2);
+    for(let i=0;i<5;i++)r(115+i,200+i,11-2*i,1,sun);
+    return {name:at.code+' · '+at.name+' airport',w,h,blocks,targets,spawn,spots:{},seats:[],
+      bounds:{x:9,y:84,w:w-18,h:h-91},paint(d,p,clock){
+        d.drawImage(canvas,0,0);
+        if(clock%2<1){p.rect(70,19,3,2,sun);p.rect(155,82,8,2,cream);}
+        for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
+      }};
+  }
+  return {map,open,use,has};
+})();

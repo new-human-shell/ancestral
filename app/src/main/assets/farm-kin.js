@@ -1,0 +1,146 @@
+/* The two story players use separate journals. A new person in either book
+   belongs to that player, even if both players share a browser. */
+'use strict';
+window.FarmKin=(()=>{
+  const {show,text,fine,portrait,get,set}=FarmPage;
+  const players=['jason','ramya'];
+  const key=()=>FarmLife.role;
+  const titles={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',susie:'Susie',mark:'Mark',scott:'Scott',sheila:'Sheila',gage:'Gage',campbell:'Campbell',nash:'Nash',taylor:'Taylor',hayes:'Baby Hayes',solomon:'Solomon',grandma:'Grandma'};
+  const family={scott:'Dad',sheila:'Stepmom',susie:'Mom',mark:'Stepdad',luna:'Daughter',hayes:'Nash & Taylor’s baby',solomon:'Cat'};
+  const city={jason:'austin',ramya:'austin',mei:'austin',luna:'austin',solomon:'austin',grandma:'charlotte'};
+  const title=id=>titles[id]||'Your farm';
+  const clean=s=>typeof s==='string'?s.trim().slice(0,56):'';
+  const normalized=s=>s.trim().toLowerCase();
+  function choose(){
+    if(FarmLife.visiting)return;
+    if(FarmTogether.active())return FarmTogether.menu();
+    show('Who’s playing?','<div class="porch-pair">'+portrait('jason')+portrait('ramya')+'</div>',[
+      ['Jason',()=>start('jason'),'inside','With Mei, Ramya and Luna'],
+      ['Ramya',()=>start('ramya'),'inside-ramya','With Jason, Mei and Luna'],
+      FarmLife.profile?.story&&['My own farm',()=>start(''),'inside-return']
+    ],'porch');
+  }
+  function start(id){
+    if(FarmLife.visiting||FarmTogether.active())return;
+    if(id&&!players.includes(id))return;
+    try{
+      if(!id||id===Homestead.owner())localStorage.removeItem(Homestead.storyKey);
+      else localStorage.setItem(Homestead.storyKey,'file:'+id);
+      localStorage.setItem('ancestral.chosen.v1','1');
+    }catch{return toast('Couldn’t save your place.');}
+    Homestead.open();
+    if(id&&!FarmGame.inspect().asleep){
+      if(FarmTowns.vacation(FarmDay.time()))FarmGame.visitParents();
+      else FarmGame.goHome();
+    }
+  }
+  let dismissFirst=()=>{};
+  function welcome(stage){
+    dismissFirst();
+    stage.querySelector('.kin-first')?.remove();
+    if(FarmLife.visiting||FarmLife.profile?.story||!Homestead.newPlayer()||localStorage.getItem('ancestral.chosen.v1'))return;
+    const first=document.createElement('div');first.className='kin-first';
+    for(const id of players){
+      const b=document.createElement('button');b.type='button';
+      b.innerHTML=portrait(id);b.append(title(id));b.setAttribute('aria-label','Play as '+title(id));
+      b.dataset.player=id;b.onclick=()=>start(id);first.append(b);
+    }
+    stage.append(first);
+    const dismiss=()=>{first.remove();stage.removeEventListener('pointerdown',outside,true);};
+    function outside(e){if(!first.contains(e.target))dismiss();}
+    dismissFirst=dismiss;
+    stage.addEventListener('pointerdown',outside,true);
+  }
+  function extra(){
+    const list=get('kinBook',[]);
+    return Array.isArray(list)?list.filter(c=>c&&clean(c.name)&&typeof c.id==='string').slice(0,150):[];
+  }
+  function roster(){
+    const ids=key()==='ramya'?['jason','mei','luna']:Object.keys(titles).filter(id=>id!==key());
+    const all=new Map(),add=c=>{const n=normalized(c.name);if(n&&n!==key()&&!all.has(n))all.set(n,c);};
+    if(Homestead.owner()===key())for(const c of state.members)add({name:c.name,id:normalized(c.name),relation:clean(c.relation),local:c.id});
+    for(const id of ids)add({id,name:title(id),relation:(key()==='jason'?family[id]:'')||'',city:city[id]||'wilmington'});
+    for(const c of extra())add(c);
+    return [...all.values()];
+  }
+  function customHouses(houses){
+    if(FarmLife.visiting||!players.includes(key()))return houses;
+    const result=[...houses];
+    for(const c of extra()){
+      if(!c.created||!/^kin-[a-z0-9]+$/.test(c.id)||result.some(h=>h.id===c.id))continue;
+      const sex=c.sex==='Male'?'Male':'Female';
+      const person={id:c.id,story:true,name:clean(c.name),sex,appearance:AvatarMaker.preset(c.id.charCodeAt(4)%16,sex),line:clean(c.greeting)||'Good to see you. Come on in.'};
+      result.push({id:c.id,name:person.name+'’s house',residents:[person]});
+    }
+    return result;
+  }
+  function member(c){
+    const spot=Object.hasOwn(city,c.id)?city[c.id]:c.city;
+    const inTown=FarmTowns.all.find(t=>t.id===spot);
+    const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-campbell',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
+    const where=c.created?'Homestead Lane':inTown?.name;
+    const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
+    const person=c.local&&state.members.find(p=>p.id===c.local);
+    const face=person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
+    show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where].filter(Boolean).join(' · '))+
+      (c.greeting?text(c.greeting):''),[
+      FarmTogether.partner(c.id)&&['Leave a letter',FarmTogether.talk,'kin-talk'],
+      (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,holiday?'parents':c.created?'outside':doors[c.id]||'',c.name),'kin-map'],
+      ['Family book',book,'kin-home']
+    ],'porch');
+  }
+  function create(){
+    const root=show('Someone new','<div class="kin-form"><label>First name<input maxlength="45" autocomplete="off" data-kin-name></label>'+
+      '<label>Relation<input maxlength="44" placeholder="Friend, cousin…" data-kin-relation></label>'+
+      '<label>Greeting<input maxlength="56" data-kin-greeting></label>'+
+      '<label>Portrait<select data-kin-sex><option>Female</option><option>Male</option></select></label><small role="status"></small></div>',[
+        ['Add to family',()=>{
+          const field=k=>clean(root.querySelector('[data-kin-'+k+']').value),name=field('name');
+          if(!name||normalized(name)===key()||roster().some(c=>normalized(c.name)===normalized(name))){
+            root.querySelector('small').textContent=name?'That name is in the book already.':'What’s their name?';return;
+          }
+          append({id:'kin-'+Date.now().toString(36),name,created:true,relation:field('relation'),greeting:field('greeting'),sex:field('sex')});
+        },'kin-save'],['Back',book,'kin-back']
+      ],'porch');
+  }
+  function append(c){
+    if(extra().length>=150)return toast('The family book is full.');
+    if(!set('kinBook',[...extra(),c]))return;
+    if(c.created)Homestead.refresh();
+    book();
+  }
+  function list(add=false){
+    const known=new Set([key(),...roster().map(c=>normalized(c.name))]);
+    const records=add?Object.keys(titles).map(id=>({name:title(id),id,city:city[id]||'wilmington'}))
+      .concat(FarmCards.people().map(c=>({id:c.key,name:c.name})),AvatarMaker.namedPresets.map(p=>({id:p.id,name:p.label})))
+      .filter(c=>{const n=normalized(c.name);if(known.has(n))return false;known.add(n);return true;}):roster();
+    const root=show(add?'Someone I know':title(key())+'’s family','<div class="kin-form"><input type="search" aria-label="Find someone" placeholder="Find someone…"><div data-kin-rows></div></div>',[['Back',book,'kin-back']],'porch');
+    const field=root.querySelector('input'),rows=root.querySelector('[data-kin-rows]');
+    function draw(page=0){
+      rows.replaceChildren();
+      const match=records.filter(c=>normalized(c.name).includes(normalized(field.value)));
+      if(!match.length)rows.textContent='No names here yet.';
+      function button(label,action){
+        const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;rows.append(b);
+      }
+      for(const c of match.slice(page,page+3))button(c.name,()=>add?append(c):member(c));
+      if(match.length>3)button((page+3<match.length?'Next':'First')+' · '+(page/3+1)+' / '+Math.ceil(match.length/3),()=>draw(page+3<match.length?page+3:0));
+    }
+    field.oninput=()=>draw();draw();
+  }
+  function book(){
+    if(!players.includes(key()))return choose();
+    const people=roster();
+    show(title(key())+'’s family',text(people.slice(0,3).map(c=>c.name).join(' · '))+fine(people.length+' in the family book'),[
+      ['Open the book',()=>list(),'kin-list'],['Add someone I know',()=>list(true),'kin-known'],['Someone new',create,'kin-new']
+    ],'porch');
+  }
+  function menu(){
+    if(!players.includes(key()))return choose();
+    show(title(key()),'<div class="porch-pair">'+portrait(key())+'</div>',[
+      ['My family',book,'kin-book'],['Change player',choose,'kin-switch'],
+      ['Profile & family settings',()=>{closeModal();FarmGame.editFamily();},'kin-settings']
+    ],'porch');
+  }
+  return {welcome,choose,menu,roster,customHouses,book};
+})();

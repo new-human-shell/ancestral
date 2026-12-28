@@ -81,6 +81,18 @@ def run(browser):
     assert root()
     submit('time travel --help')
     assert 'The White Spot' in transcript()
+    submit('date')
+    assert 'Panera' in transcript()
+    submit('time where')
+    assert 'Panera' in transcript()
+    type_keys('time when av')
+    key('Tab')
+    assert draft()=='time when avery '
+    key('Enter')
+    assert '2017-03-30' in transcript() and '2017-10-14' in transcript()
+    submit('time travel --check 2009 OCT 1')
+    assert '2009-10-01' in transcript() and 'Boone' in transcript()
+    assert page.evaluate('FarmVoid.plugged()')
     submit('time travel 2009-02-29')
     assert root() and not farm['data'](page)['time']['preview']
     submit('<b>hello</b>')
@@ -144,13 +156,22 @@ def unplugged(browser):
     enter('su')
     assert roles()==[False,True]
     enter('time travel 2009-10-01')
-    arrived('boone')
+    assert 'No power' in page.locator('.tty-log').inner_text() and roles()==[False,True]
+    assert not farm['data'](page)['time']['preview']
+    tap('#modal .close')
     page.evaluate("FarmDesk.open('terminal')")
     enter('ls /sbin','#dx-command')
     assert page.locator('.tty-program').inner_text()=='time'
     tap('[data-tty-back]')
     enter('sudo -s','#dx-command')
     assert roles()==[False,True]
+    enter('time travel home')
+    assert 'No power' in page.locator('.tty-log').inner_text()
+    tap('#modal .close')
+    page.evaluate("FarmGame.visitPlace('panera')")
+    farm['walk'](page,'work','work','work')
+    page.evaluate("FarmDesk.open('terminal')")
+    enter('sudo -s','#dx-command')
     enter('time travel home')
     arrived('rabbit')
     # The cable quest has a separate end-to-end test.

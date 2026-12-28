@@ -9,13 +9,13 @@ window.FarmHouses=(()=>{
   const rose=['#773652','#bb4865','#ea7490','#ffafb4'];
   const teal=['#244459','#286e7a','#3f9d96','#8bdabc'];
   const violet=['#473261','#73529a','#a684cb','#d8c7fb'];
-  const sizes={rabbit:[720,336],upstairs:[864,226],parents:[280,232],'parents-up':[258,186]};
-  const labels={rabbit:'Rabbit’s Howse',upstairs:'Upstairs',parents:'Downstairs','parents-up':'Upstairs'};
+  const sizes={rabbit:[720,336],upstairs:[864,226]};
+  const labels={rabbit:'Rabbit’s Howse',upstairs:'Upstairs'};
   const point=(x,y)=>({x,y});
   const box=(x,y,w,h)=>({x,y,w,h});
   const noise=(x,y)=>FarmArt.noise(x,y);
   function make(id,time){
-    const [w,h]=sizes[id],bounds={x:8,y:36,w:w-16,h:h-48};
+    const [w,h]=sizes[id]||FarmWilmington.sizes[id],name=labels[id]||FarmWilmington.labels[id],bounds={x:8,y:36,w:w-16,h:h-48};
     // Breakfast overlaps the last 15 minutes of Luna's bedtime. Let Ramya
     // sleep in without switching the TV or the bedside lamps back on.
     const watching=time.bedtime&&!time.sleep&&!time.breakfast&&!time.lightsOut;
@@ -36,7 +36,7 @@ window.FarmHouses=(()=>{
     function front(x,y,w,h){fronts.push({x,y,w,h});}
     function area(name,x,y,w,h){zones.push({name,x,y,w,h});}
     function roomAt(x,y){
-      return zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)?.name||labels[id];
+      return zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)?.name||name;
     }
     function portal(key,x,y,label,to,dir,ax,ay,hitbox){
       targets.push({kind:'portal',id:key,x,y,label,to,dir,arrival:point(ax,ay),hitbox});
@@ -146,13 +146,13 @@ window.FarmHouses=(()=>{
       r(x-18,y-7,36,13,wood);frame(x-17,y-7,34,11,'#b95639','#f9ba67');
       for(let dx=-13;dx<14;dx+=4)r(x+dx,y-3,2,2,gold);
     }
-    function exit(x){
+    function exit(x,label='Homestead lane'){
       const y=h-12;
       mats(x,y-5);r(x-15,y,30,11,ink);r(x-14,y+1,28,3,honey);r(x-14,y+5,28,3,cedar);
       f([[x-4,y-10],[x+4,y-10],[x,y-6]],linen);
-      portal('exit',x,y-4,'Homestead lane','outside','down',x,y-21,box(x-18,y-13,36,24));
+      portal('exit',x,y-4,label,'outside','down',x,y-21,box(x-18,y-13,36,24));
     }
-    function stairs(x,y,to,up){
+    function stairs(x,y,to,up,key='stairs',label=up?'Upstairs':'Downstairs'){
       block('stairs',x-22,y-39,44,37);
       front(x-22,y,44,44);
       shadow(x-22,y-35,44,35);r(x-22,y-44,44,43,ink);
@@ -169,7 +169,7 @@ window.FarmHouses=(()=>{
       for(let i=0;i<4;i++){
         const yy=y+(up?-34+i:-27-i);r(x-i,yy,1,1,linen);r(x+i,yy,1,1,linen);
       }
-      portal('stairs',x,y+3,up?'Upstairs':'Downstairs',to,'up',x,y+14,box(x-23,y-49,46,50));
+      portal(key,x,y+3,label,to,'up',x,y+14,box(x-23,y-49,46,50));
     }
     function gardenDoor(x){
       frame(x-20,5,41,31,wood);
@@ -722,43 +722,18 @@ window.FarmHouses=(()=>{
       });
       look('tree',x,y+9,'Christmas tree','The lights blink in the glass ornaments. Three presents are tucked under the branches.',box(x-22,y-60,44,61));
     }
-    function parents(){
-      windowAt(42);windowAt(224,rose);picture(87,12,true);
-      rug(25,82,76,68,teal);couch(29,106,66);prop('table',64,137,29,14);
-      fishTank(17,64);prop('stove',111,51,28,16);phone(249,67);books(160,53,2);
-      stairs(228,162,'parents-up',true);exit(141);
-      rug(125,115,37,71,rose);planter(21,183);prop('chair',104,191,19,12);
-      if(time.christmas)christmasTree(158,96);
-      else planter(164,84);
-      area('Living room',8,36,111,169);
-      frame(186,89,39,17,wood);frame(187,88,37,15,honey);e(197,94,7,6,'#262538');e(197,94,2,2,gold);
-      for(let i=0;i<6;i++)r(207+i*2,90+i%3,2,10,[rose[2],teal[1],gold][i%3]);
-      block('hi-fi',186,98,39,8);
-      frame(93,177,16,9,blue);r(96,179,9,3,mint);
-      look('pager',105,197,'Mark’s pager','',box(91,169,24,23));
-      look('mark',201,115,'Mark’s record player','',box(185,84,40,25));
-      return [[54,77],[107,130],[183,148],[58,183],[213,86],[167,190],[124,73],[241,191]];
-    }
-    function parentsUp(){
-      paper(8,w-16,'#b8c682','#93af7d');windowAt(34,teal);windowAt(147,rose);
-      picture(91,10);rug(48,63,96,76,teal);bed(91,89,56,teal,2);
-      lamp(45,60,!time.late);lamp(138,60,!time.late);planter(24,122);
-      frame(28,67,18,7,blue);r(30,68,10,3,mint);
-      look('pager',34,84,'Mark’s pager','',box(24,52,23,24));
-      spot('susie',79,65,97);spot('mark',103,65,97);
-      stairs(211,136,'parents',false);books(178,51,2);prop('chair',218,85,19,10);
-      wall(161,8,6,89);wall(161,144,6,30);
-      if(time.late)r(8,8,153,166,'#19164d75');
-      area('Bedroom',8,36,155,139);
-      return [[110,131],[44,93],[177,80],[134,151]];
-    }
     r(0,0,w,h,'#1e2638');
     woodFloor(8,36,w-16,h-48);paper(8,w-16);
     beam(2,3,w-4,5);beam(2,h-12,w-4,7);
     beam(1,4,7,h-8);beam(w-8,4,7,h-8);
-    const places={rabbit,upstairs,parents,'parents-up':parentsUp}[id]();
+    const places=sizes[id]?{rabbit,upstairs}[id]():FarmWilmington.draw({
+      id,time,w,h,canvas,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,violet,
+      block,front,area,look,frame,beam,wall,threshold,tile,windowAt,picture,rug,planter,prop,motion,
+      box,noise,targets,portal,mats,stairs,exit,phone,books,counter,steam,kitchen,dining,couch,paper,
+      lamp,bed,spot,tv,bathroom,fishTank,christmasTree
+    });
     for(const [x,y] of places)seats.push(point(x,y));
-    const spawn=targets.find(t=>t.id==='exit'||t.id==='stairs'&&t.to!=='upstairs'&&t.to!=='parents-up').arrival;
+    const spawn=(targets.find(t=>t.id==='exit')||targets.find(t=>t.kind==='portal')).arrival;
     function paint(d,p,clock,time,sprites){
       d.drawImage(canvas,0,0);
       for(const draw of motion)draw(p,clock);
@@ -768,7 +743,7 @@ window.FarmHouses=(()=>{
         sprites.push({y,draw:()=>d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h)});
       }
     }
-    return {name:labels[id],w,h,bounds,blocks,targets,spots,seats,spawn,paint,roomAt,use};
+    return {name,w,h,bounds,blocks,targets,spots,seats,spawn,paint,roomAt,use};
   }
   return {make};
 })();

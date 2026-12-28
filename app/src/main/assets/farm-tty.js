@@ -11,10 +11,15 @@ window.FarmTTY=(()=>{
     'SYNOPSIS',
     '  time travel DESTINATION',
     '  time travel --help',
+    '  time travel --check DATE',
+    '  time when [NAME or YEAR]',
+    '  time where',
     '',
     'ACCESS',
     '  Run su or sudo -s to become',
     '  root in this Terminal.',
+    '  Sit at a powered table or use',
+    '  a phone with a root of its own.',
     '  Root has /sbin in PATH.',
     '  ls /sbin/ lists the program.',
     '',
@@ -23,8 +28,10 @@ window.FarmTTY=(()=>{
   ].join('\n');
   const usage=[
     'time travel YYYY[-MM[-DD]] [HH:MM]',
-    'time travel YYYY MON [HH:MM]',
+    'time travel YYYY MON [DD] [HH:MM]',
+    'time travel --check DATE  preview',
     'time travel luna 3|5|8|15|28',
+    'time travel back [AGE]   resume',
     'time travel home   present day',
     'time travel void   The White Spot',
     '',
@@ -33,7 +40,7 @@ window.FarmTTY=(()=>{
     'Oct 1. The default time is 12:05.',
     '',
     'Try time travel 2016-05-04 12:05',
-    'Routes and examples: man time-travel'
+    'Look up a postmark: time when'
   ].join('\n');
   const travelManual=[
     'TIME-TRAVEL(8)   Ancestral',
@@ -50,7 +57,7 @@ window.FarmTTY=(()=>{
     '',
     'SANTA BARBARA',
     '  The lab through April 20, 2015.',
-    '  Isla Vista in summer 2015–17.',
+    '  Isla Vista through 2017.',
     '  Back to campus from 2018.',
     '  Try Wednesday at noon for a',
     '  lab meeting before the doors shut.',
@@ -62,12 +69,16 @@ window.FarmTTY=(()=>{
     '  time travel 2015-09-12',
     '  time travel 2016-05-04 12:05',
     '  time travel 2017-08-21',
+    '  time travel --check 2018 JUN 4',
+    '  time when 2017',
+    '  time where',
     '  time travel luna 8',
+    '  time travel back 8',
     '  time travel void',
     '  time travel home'
   ].join('\n');
   const months='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
-  const common=['clear','exit','help','ls','man','su','sudo','whoami','which'];
+  const common=['clear','date','exit','help','ls','man','su','sudo','whoami','which'];
   const timeCmd=word=>word==='time'||word==='/sbin/time';
   const options=word=>word==='--help'||word==='-h';
   function candidates(words,admin){
@@ -78,10 +89,14 @@ window.FarmTTY=(()=>{
       if(cmd==='ls')return ['/sbin/'];
       if(cmd==='sudo')return ['-s'];
       if(cmd==='which')return ['time'];
-      if(admin&&timeCmd(cmd))return ['travel','--help'];
+      if(admin&&timeCmd(cmd))return ['travel','when','where','--help'];
     }
+    if(admin&&timeCmd(cmd)&&sub==='when'&&words.length===2)
+      return [...new Set(FarmVoid.postmarks().flatMap(s=>s.names.toLowerCase().split(' + ')))].sort();
     if(admin&&timeCmd(cmd)&&sub==='travel'){
-      if(words.length===2)return ['home','luna','void','--help'];
+      if(words.length===2)return ['home','luna','back','void','--help','--check'];
+      if(words.length===3&&value==='back')return ['5','8','15','28'].filter(age=>FarmDay.visitRow(Number(age)));
+      if(words.length===4&&value==='--check'&&/^\d{4}$/.test(words[3]))return months;
       if(words.length===3&&value==='luna')return ['3','5','8','15','28'];
       if(words.length===3&&/^\d{4}$/.test(value))return months;
     }
@@ -181,21 +196,37 @@ window.FarmTTY=(()=>{
       sessions.delete(panel);
       back();
     }
+    function here(){
+      const t=FarmDay.time();
+      return FarmVoid.era(FarmGame.inspect().area,t)+' · '+t.label+'\n'+FarmGame.inspect().place;
+    }
+    function when(filter){
+      const all=FarmVoid.postmarks();
+      if(!all.length)return print('No postmarks in this notebook.','tty-dim');
+      if(!filter||options(filter)){
+        return print('time when NAME or YEAR\n'+[...new Set(all.flatMap(s=>s.names.split(' + ')))].sort().join('  ')+
+          '\nTry time when 2017.','tty-program');
+      }
+      const matches=FarmVoid.postmarks(filter);
+      if(!matches.length)return print('No matching dates. Try time when.','tty-dim');
+      print(matches.map(s=>s.date+'  '+s.names+'\n  '+s.title).join('\n')+'\n\nOn that day, open Calendar.','tty-program');
+    }
     function execute(s){
       const words=s.split(/\s+/),[cmd,arg,sub]=words,n=words.length;
       if(cmd==='exit'&&n===1){
         if(run.admin)roleChange(false);else leave();
       }else if(cmd==='clear'&&n===1)log.replaceChildren();
       else if(cmd==='whoami'&&n===1)print(run.admin?'root':'user');
+      else if(s==='date')print(here());
       else if(s==='echo $PATH')print(run.admin?'/bin:/sbin':'/bin');
       else if(s==='which time')print(run.admin?'/sbin/time':'time not found');
       else if(cmd==='help'){
-        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
+        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
       }else if(cmd==='su'||cmd==='sudo'){
         if(s!=='su'&&s!=='sudo -s')return print('Use su or sudo -s.','tty-error');
         if(mobile&&!paired())return print('Connect to a laptop first.','tty-error');
         roleChange(true);
-        print('Root shell. Try ls /sbin/ or man time.','tty-dim');
+        print('Root shell · ls /sbin/ or man time\nTry time travel --help or time when.','tty-dim');
       }else if(cmd==='ls'){
         if(n===1||s==='ls ~')return;
         if(s==='ls /')return print('bin/  sbin/');
@@ -208,9 +239,15 @@ window.FarmTTY=(()=>{
         else print('Try man time or man time-travel.');
       }else if(timeCmd(cmd)){
         if(!root())return print(cmd==='time'?'time: command not found\nTry su or sudo -s.':'/sbin/time: permission denied','tty-error');
-        if(n===1||options(arg))return print('time travel DESTINATION\nTry time travel --help or man time.');
+        if(n===1||options(arg))return print('time travel DESTINATION\ntime when [NAME or YEAR]\ntime where\nTry time travel --help or man time.');
+        if(arg==='when'&&n<=3)return when(sub);
+        if(arg==='where'&&n===2)return print(here(),'tty-program');
         if(arg!=='travel')return print('Unknown subcommand. Try time --help.','tty-error');
         if(n===2||options(sub))return print(usage);
+        if(sub==='--check'){
+          const trip=FarmVoid.plan(words.slice(3).join(' '));
+          return trip?print(trip.summary,'tty-program'):print('Try time travel --check 2009 OCT 1.','tty-error');
+        }
         const result=FarmVoid.travel(words.slice(2).join(' '));
         if(result===true)sessions.delete(panel);
         else print(typeof result==='string'?result:'Try time travel --help.','tty-error');
@@ -234,8 +271,11 @@ window.FarmTTY=(()=>{
         if(matches.length)print(matches.join('  '),'tty-dim');
         return;
       }
-      const space=input.selectionEnd===input.value.length?' ':'';
-      input.setRangeText(matches[0]+space,before.length-stub.length,input.selectionEnd,'end');
+      const end=input.selectionEnd+input.value.slice(input.selectionEnd).search(/\s|$/);
+      const space=end===input.value.length?' ':'';
+      const next=input.value.slice(0,before.length-stub.length)+matches[0]+space;
+      if(next.length+input.value.length-end>input.maxLength)return;
+      input.setRangeText(matches[0]+space,before.length-stub.length,end,'end');
     }
     function press(key){
       if(key==='Enter'){submit();return;}
@@ -268,7 +308,13 @@ window.FarmTTY=(()=>{
     }
     panel.addEventListener('keydown',e=>{
       if(e.isComposing||e.target!==input)return;
-      if(e.ctrlKey&&e.key.toLowerCase()==='c'){
+      if(e.ctrlKey&&['e','l','u'].includes(e.key.toLowerCase())){
+        e.preventDefault();e.stopPropagation();
+        const key=e.key.toLowerCase();
+        if(key==='l')log.replaceChildren();
+        if(key==='u')input.setRangeText('',0,input.selectionEnd,'end');
+        if(key==='e')input.setSelectionRange(input.value.length,input.value.length);
+      }else if(e.ctrlKey&&e.key.toLowerCase()==='c'&&input.selectionStart===input.selectionEnd){
         e.preventDefault();print(input.value+'^C','tty-echo');replace('');index=history.length;
       }else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['Tab','Enter','ArrowUp','ArrowDown'].includes(e.key)){
         e.preventDefault();e.stopPropagation();press(e.key);
@@ -282,7 +328,8 @@ window.FarmTTY=(()=>{
       focus();press(button.dataset.ttyKey);
     });
     roleChange(false);
-    print('Ancestral · '+(mobile?'Phone':'Desktop')+'\nType su or sudo -s for root.\nTab completes a word. Try help.','tty-dim');
+    const source=mobile?'Phone':FarmVoid.plugged()?'Plugged in':'Battery · plug in to travel';
+    print(source+'\n'+here()+'\nType su or sudo -s for root.\nTab completes a word. Try help.','tty-dim');
     modal.scrollTop=0;
     focus();
     if(firstCommand){

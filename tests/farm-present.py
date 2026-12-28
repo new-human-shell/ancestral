@@ -1,7 +1,7 @@
-"""One touch should take the person, household, location and clock home."""
+"""Terminal travel should take the person, household, location and clock home."""
 import os, importlib.util
 from pathlib import Path
-from ways import reveal
+from ways import journey, reveal
 from playwright.sync_api import sync_playwright
 
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
@@ -26,10 +26,7 @@ def run(browser):
     def pick(key):
         tap('[data-choice="'+key+'"]')
     def away(age):
-        tap('#farm-clock')
-        tap('#life-years');pick('clocks');pick('marks')
-        pick('age'+str(age))
-        tap('#modal .close')
+        journey(p,'luna '+str(age))
         assert farm.data(p)['yearAge']==age
         assert p.locator('#farm-now').is_visible()
     def here():
@@ -49,49 +46,44 @@ def run(browser):
         assert 'Pocket map' in p.locator('#modal').inner_text()
         tap('#modal .close')
         away(age)
-        p.evaluate("FarmDay.previewDay('2033-06-20')")
+        p.evaluate("FarmDay.previewMoment(Date.UTC(2033,5,20)/60000)")
         p.evaluate("FarmGame.visitPlace('santabarbara')")
         assert farm.data(p)['time']['preview']
         if os.environ.get('PRESENT_SHOTS'):p.screenshot(path='/tmp/now-%s.png'%age)
         tap('#farm-chart')
         assert 'Pocket map' in p.locator('#modal').inner_text()
         tap('#modal .close')
-        tap('#farm-now')
+        journey(p,'home')
         here()
     p.set_viewport_size({'width':390,'height':844})
-    for route in ['main','clock','calendar','hour','marks','old']:
-        away(28)
-        tap('#farm-clock')
-        tap('#life-later')
-        pick('half')
-        p.evaluate("FarmGame.visitPlace('carolina')")
-        tap('#farm-clock')
-        if route=='main':tap('#farm-present')
-        elif route=='clock':
-            tap('#life-later')
-            pick('present')
-        elif route=='calendar':
-            tap('#life-season')
-            pick('local')
-        elif route=='hour':tap('[data-hour=""]')
-        else:
-            tap('#life-years');pick('clocks');pick('marks')
-            if route=='marks':pick('present')
-            else:
-                pick('age3')
-                pick('stay')
-        here()
-    p.evaluate("FarmGame.visitPlace('edmonton')")
+    # Former time controls may point to an outlet, but never change
+    # the year directly. A local wait still advances the clock normally.
+    away(28)
+    tap('#farm-clock')
+    assert not p.locator('#farm-present,#life-years,[data-hour=""]').count()
+    tap('#life-later')
+    pick('half')
+    p.evaluate("FarmGame.visitPlace('carolina')")
+    for route in ["FarmDay.present()","FarmDay.previewDay('2016-12-10')",
+                  "FarmLife.open('era',3)","FarmYears.years()"]:
+        p.evaluate(route)
+        if route=='FarmYears.years()':pick('present')
+        assert 'time travel' in p.locator('#modal').inner_text()
+        assert farm.data(p)['yearAge']==28 and farm.data(p)['time']['preview']
+        tap('#modal .close')
     tap('#farm-now')
+    assert farm.data(p)['yearAge']==28 and farm.data(p)['area']=='panera'
+    journey(p,'home')
     here()
-    p.evaluate("FarmDay.previewDay('2016-12-10')")
-    tap('#farm-now')
+    journey(p,'2016-12-10')
+    assert farm.data(p)['time']['year']==2016
+    journey(p,'home')
     here()
     away(28)
     p.reload()
     p.clock.run_for(350)
     assert farm.data(p)['viewpoint']=='luna'
-    tap('#farm-now')
+    journey(p,'home')
     here()
     p.reload()
     p.clock.run_for(350)
@@ -104,4 +96,4 @@ if __name__=='__main__':
     with sync_playwright() as playwright:
         with playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('Present restores family, local date, hour and home from every return control.')
+    print('Present restores family, local date, hour and home only through Terminal.')

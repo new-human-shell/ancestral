@@ -1,0 +1,25 @@
+#kit-together{grid-column:1/-1;width:100%;min-height:40px}
+#modal[data-kind="life-porch"] .little-life {line-height:1.1}
+.porch-pair{display:flex;gap:14px;align-items:center;justify-content:center;margin:0 auto 8px}
+.porch-pair b{font-size:24px;color:#974822}
+.porch-pair .life-portrait{height:clamp(48px,10dvh,96px);width:auto;max-height:none;aspect-ratio:1;image-rendering:pixelated;object-fit:cover;background:#ffd88e;border:solid 3px #8e4428;box-shadow:0 2px #fcba5b,0 3px #78381e}
+.porch-code{font:inherit;font-size:clamp(29px,7vw,44px);letter-spacing:.16em;background:#703d30;text-align:center;color:#fff1b0;padding:7px 0;margin:6px 0;box-shadow:inset 0 0 0 3px #562836}
+#modal .porch-box{font:inherit;box-sizing:border-box;background:#fff1bf;color:#452333;border:solid 3px #9e5733;padding:9px;width:100%;margin:7px 0;resize:vertical;border-radius:0}
+#modal .porch-hint:empty{display:none}
+#modal .porch-hint{color:#783622}
+.porch-letters{max-height:35dvh;overflow:auto;margin:0 0 10px;overscroll-behavior:contain}
+.porch-letters article{border-bottom:2px solid #c58045;padding-block:8px;overflow-wrap:anywhere;white-space:pre-wrap}
+.porch-letters article:last-child{border-bottom:0}
+#modal .porch-letters p{margin:4px 0}
+@media(max-height:480px){.porch-pair{display:none}}
+
+#kit-player{width:100%;grid-column:1/-1;min-height:40px}
+.kin-first{position:absolute;display:flex;gap:7px;left:50%;transform:translateX(-50%);bottom:18%;z-index:4;pointer-events:auto}
+.kin-first button,.kin-form button{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;min-height:44px;color:#542917;font:inherit;font-size:20px;border:3px solid #64351e;box-shadow:inset 0 0 0 2px #ffebaf,0 3px #442132;background:#ffd589;padding:3px 11px;touch-action:manipulation}
+.kin-first button:hover,.kin-first button:focus,.kin-form button:focus{background:#fff0b1}
+.kin-first .life-portrait{width:38px;height:38px;image-rendering:pixelated}
+.kin-form{display:grid;gap:8px}
+.kin-form :is(input,select){display:block;width:100%;box-sizing:border-box;min-height:42px;background:#ffedb9;color:#52261b;border:2px solid #8f4527;font:inherit;padding:4px 7px}
+.kin-form button{text-align:left;justify-content:flex-start;width:100%;margin:8px 0}
+.kin-form small{color:#822d22}
+@media(max-height:440px){.kin-first{bottom:5%}.kin-first button{font-size:17px;padding:0 6px;min-height:37px}.kin-first .life-portrait{width:31px;height:31px}}

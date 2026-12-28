@@ -1,45 +1,61 @@
-// The picture belongs to the installation. Neither a visit to 2015 nor a
-// different player's save should change tomorrow's launcher icon.
+// One choice per installation, independent of the clock, player and save files.
 'use strict';
 window.FarmIcons=(()=>{
-  // This series has its own start day. A pinned object from an older
-  // release must not silently turn into an arbitrary pinned person.
-  const key='ancestral.faces.v1',count=10;
-  const valid=n=>Number.isInteger(n)&&n>=0&&n<count;
-  const wrap=i=>((i%count)+count)%count;
+  const key='ancestral.icon.v2';
+  // Installed alternate identities must stay stable across updates. Luna was
+  // previously the primary image and moves to slot 10 to make room for home.
+  const order=[0,10,1,2,3,4,5,6,7,8,9,11];
+  const valid=i=>order.includes(i);
   const art=i=>'art/icon'+i+'.png';
-  function day(){
-    const n=new Date();
-    return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/86400000;
-  }
-  let prefs={};
-  try{prefs=JSON.parse(localStorage.getItem(key))||{};}catch{}
-  if(!prefs||typeof prefs!=='object'||Array.isArray(prefs)||!Number.isSafeInteger(prefs.start)||!valid(prefs.first))prefs={start:day(),first:0};
-  if(!valid(prefs.pin))delete prefs.pin;
-  if(!Array.isArray(prefs.opens)||prefs.opens.length!==count||!prefs.opens.every(v=>Number.isSafeInteger(v)&&v>=0))
-    prefs.opens=Array(count).fill(0);
-  const index=()=>prefs.pin??wrap(day()-prefs.start+prefs.first);
-  const current=()=>art(index());
-  function save(){
-    try{localStorage.setItem(key,JSON.stringify(prefs));return true;}catch{return false;}
-  }
   const android=()=>typeof window.AncestralNative?.setGameIcon==='function'?window.AncestralNative:null;
-  let applied=-1,lastDay,success=true;
-  function refresh(){
-    if(document.hidden)return;
-    const i=index(),today=day(),api=android();
-    // An open is the initial page load, or the first return on a new day.
-    // Browsing the album, holding a button and resuming do not count again.
-    if(today!==lastDay){prefs.opens[i]++;save();lastDay=today;}
-    if(applied===i&&success)return;
-    applied=i;
-    for(const img of document.querySelectorAll('.farm-mark,.brand-mark img,#kit-icons img'))img.src=art(i);
+  const ios=()=>window.AncestralIconIOS;
+  function read(k){
+    try{return JSON.parse(localStorage.getItem(k));}catch{return null;}
+  }
+  let selected=0,changing=false;
+  const current=()=>art(selected);
+  function keep(i){
+    selected=i;
+    for(const img of document.querySelectorAll('.farm-mark,.brand-mark img,#kit-icons img'))img.src=current();
     let tag=document.querySelector('link[rel="icon"]');
     if(!tag){tag=document.createElement('link');tag.rel='icon';document.head.append(tag);}
-    tag.href=art(i);
-    try{success=!api||api.gameIcon()===i||api.setGameIcon(i)===true;}
-    catch{success=false;}
+    tag.href=current();
+    try{
+      localStorage.setItem(key,JSON.stringify(i));
+      localStorage.removeItem('ancestral.faces.v1');
+      return true;
+    }catch{return false;}
   }
+
+  function restore(){
+    const saved=read(key),old=read('ancestral.faces.v1');
+    const pinned=Number.isInteger(old?.pin)&&old.pin>=0&&old.pin<10;
+    let i=valid(saved)?saved:pinned?(old.pin===0?10:old.pin):0;
+    const api=android();
+    if(api){
+      try{
+        // Retire a previous daily rotation once. After migration Android's
+        // actual launcher selection wins, including after clearing WebView data.
+        const home=api.gameIcon();
+        if(!valid(saved)&&old&&i!==home){
+          if(!api.setGameIcon(i)&&valid(home))i=home;
+        }else if(valid(home))i=home;
+      }catch{}
+    }
+    keep(i);
+    // iOS has always required an explicit tap, even in the old rotating album.
+    // Reflect that choice in the game without initiating a system prompt.
+    if(ios())ios().gameIcon().then(home=>{
+      if(valid(home)&&!changing&&selected===i&&home!==i)keep(home);
+    }).catch(()=>{});
+  }
+  function refresh(){
+    if(document.hidden||changing||ios())return;
+    let i=read(key);
+    try{if(android())i=android().gameIcon();}catch{}
+    if(valid(i)&&i!==selected)keep(i);
+  }
+
   function button(panel){
     const b=document.createElement('button'),img=new Image();
     img.src=current();img.alt='';
@@ -48,64 +64,54 @@ window.FarmIcons=(()=>{
     return b;
   }
   function albumPage(panel){
-    const ios=window.AncestralIconIOS;
+    const api=ios()||android();
     panel.dataset.page='icons';
     panel.innerHTML='<div class="icon-album">'+
-      '<div class="kit-pages"><button class="kit-action" data-go="back">‹ Settings</button><small id="icon-count"></small></div>'+
+      '<div class="kit-pages"><button class="kit-action" data-go="back">‹ Settings</button><small id="icon-count" aria-live="polite"></small></div>'+
       '<div class="icon-picture"><button class="kit-action" data-go="prev" aria-label="Previous icon">‹</button>'+
       '<img alt=""><button class="kit-action" data-go="next" aria-label="Next icon">›</button></div>'+
-      '<div class="icon-caption" aria-live="polite"><small></small></div>'+
-      '<div class="kit-switch"><button data-go="daily">Daily</button><button data-go="pin">Keep this one</button></div>'+
-      (ios?'<button class="kit-action" data-go="ios">Use on Home Screen</button>':'')+
+      '<div class="kit-switch"><button data-go="cabin">Cabin</button><button data-go="apply"></button></div>'+
       '<small class="icon-result" role="status"></small></div>';
     const root=panel.firstChild,find=s=>root.querySelector(s),control=k=>find('[data-go="'+k+'"]');
-    const status=find('.icon-result'),say=s=>status.textContent=s;
-    let at=index(),home=-1,changing=false;
+    const status=find('.icon-result'),apply=control('apply');
+    let at=selected;
     function draw(){
-      const n=prefs.opens[at];
-      find('img').src=art(at);find('img').alt='Portrait '+(at+1);
-      find('#icon-count').textContent=(at+1)+' / '+count;
-      find('.icon-caption small').textContent=n+' open'+(n===1?'':'s')+(at===index()?'  ·  In use':'');
-      control('daily').setAttribute('aria-pressed',String(prefs.pin===undefined));
-      control('pin').setAttribute('aria-pressed',String(prefs.pin===at));
-      if(ios){
-        control('ios').disabled=at===home||changing;
-        control('ios').textContent=home===at?'On Home Screen':'Use on Home Screen';
-      }
-      say(!success?'Launcher busy. Try again.':'');
+      const name=at===0?'Cabin':'Traveler';
+      find('img').src=art(at);find('img').alt=at===0?'Cabin under the sun and moon':'Standing avatar '+order.indexOf(at);
+      find('#icon-count').textContent=name+' · '+(order.indexOf(at)+1)+' / '+order.length;
+      control('cabin').hidden=at===0;
+      control('cabin').disabled=changing;
+      apply.disabled=at===selected||changing;
+      apply.textContent=changing?'Changing…':at===selected?'In use':api?'Use on Home Screen':'Use in game';
+      apply.setAttribute('aria-pressed',String(at===selected));
+      status.textContent='';
     }
-    function move(delta){at=wrap(at+delta);draw();}
-    function choose(pin){
-      if(pin)prefs.pin=at;
-      else{delete prefs.pin;prefs.start=day();prefs.first=at;}
-      const ok=save();refresh();draw();
-      if(!ok)say('Couldn’t keep this choice.');
+    function move(delta){
+      if(changing)return;
+      at=order[(order.indexOf(at)+delta+order.length)%order.length];
+      draw();
     }
-    control('daily').onclick=()=>choose(false);
-    control('pin').onclick=()=>choose(true);
+    apply.onclick=async()=>{
+      if(changing||at===selected)return;
+      changing=true;draw();
+      let success=false;
+      try{success=!api||await api.setGameIcon(at)===true;}catch{}
+      const saved=success&&keep(at);
+      changing=false;draw();
+      if(!success)status.textContent='Couldn’t change the Home Screen icon. Try again.';
+      else if(!saved&&!api)status.textContent='This choice will last until you close the game.';
+    };
+    control('cabin').onclick=()=>{at=0;draw();};
     control('back').onclick=()=>document.getElementById('kit-tab-settings').click();
     control('prev').onclick=()=>move(-1);
     control('next').onclick=()=>move(1);
     root.onkeydown=e=>{
       if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'?-1:1);}
     };
-    if(ios){
-      // iOS acknowledges a Home Screen change. Never ask on launch or resume.
-      ios.gameIcon().then(i=>{if(home===-1&&valid(i)){home=i;draw();}}).catch(()=>{});
-      control('ios').onclick=async()=>{
-        const chosen=at;
-        changing=true;draw();
-        let ok=false;
-        try{ok=await ios.setGameIcon(chosen);}catch{}
-        if(ok)home=chosen;
-        changing=false;draw();if(!ok)say('Couldn’t change the Home Screen icon.');
-      };
-    }
     draw();panel.scrollTop=0;control('next').focus({preventScroll:true});
   }
-  document.addEventListener('visibilitychange',refresh);
   window.addEventListener('pageshow',refresh);
-  window.addEventListener('focus',refresh);
-  refresh();
+  window.addEventListener('storage',e=>{if(e.key===key)refresh();});
+  restore();
   return {button,refresh,current};
 })();

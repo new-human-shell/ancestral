@@ -1,5 +1,6 @@
 """Two responses at each desk and a chair in several corners of the world."""
 import os
+from ways import journey, reveal
 from pathlib import Path
 import runpy
 from playwright.sync_api import sync_playwright
@@ -44,7 +45,10 @@ def run(browser):
     assert page.evaluate('FarmLife.copy()') == saved
 
     def tap(key):
-        page.locator(f'[data-choice="{key}"]').tap()
+        item=page.locator(f'[data-choice="{key}"]')
+        reveal(page,item)
+        item.tap()
+        page.clock.run_for(180)
 
     def body():
         return page.locator('#modal').inner_text()
@@ -61,7 +65,7 @@ def run(browser):
     assert 'Santiago' in body() and 'Ricardo' in body()
     page.evaluate("FarmCepTalk.meet('mei',2018,false)")
     assert 'grad student' in body()
-    page.evaluate("FarmLife.open('years')")
+    journey(page,'void')
     tap('coffee')
     tap('stool')
     assert 'Daniel' in body()
@@ -71,7 +75,8 @@ def run(browser):
     assert 'Daniel' in body() and 'little chairs' in body()
     page.evaluate("FarmCampus.write({discussion:true});FarmCampus.notebook()")
     assert 'Daniel' in body()
-    page.evaluate("FarmLife.open('era',28);FarmYears.look({id:'ideas'})")
+    journey(page,'luna 28')
+    page.evaluate("FarmYears.look({id:'ideas'})")
     assert 'Daniel' in body()
     assert not errors, errors
     page.close()

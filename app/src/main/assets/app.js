@@ -184,7 +184,7 @@ function projectView(id){
 function resourcePanel(p){return `<div class="panel resource-panel"><div class="region-head"><h2>Workshop</h2>${textBtn('Integrations','integration-roadmap',p.id)}</div><p class="muted">Keep the resources for this venture together.</p>
  <div class="resource-list">${(p.resources||[]).map(r=>`<div class="resource"><button class="resource-open" data-act="open-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">${icon('github')}<div><strong>${esc(r.label||r.url.replace('https://github.com/',''))}</strong><small>GitHub · Local reference</small></div></button><button class="textbtn" data-act="delete-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">Remove</button></div>`).join('')}</div>
  <button class="github-add" data-act="add-github" data-id="${escAttr(p.id)}">${icon('github')}<span><img class="github-label" src="art/githublabel.png" alt="GitHub"><small>Add repository</small></span><span class="github-plus">+</span></button>
- <p class="muted local-status">Links only. Shared access and connected services are coming later.</p></div>`}
+ <p class="muted local-status">Browse your GitHub account in Integrations or add a link by hand.</p></div>`}
 const tags=s=>str(s).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
 function tagSection(label,value){return value.trim()?`<div class="tag-label">${label}</div><div class="field-tags">${tags(value).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>`:''}
 const expandedFamily = new Set();
@@ -626,7 +626,6 @@ function removeResource(projectId,resourceId){
  const p=project(projectId);if(!p)return;
  confirmBox('Remove repository reference?','This only removes the local reference. The GitHub repository is not changed.',()=>{p.resources=p.resources.filter(r=>r.id!==resourceId);save();render();toast('Reference removed')},'Remove');
 }
-function integrationRoadmap(){stub('Connected workshop',`<p>Not implemented yet. A reminder for Jason to connect shared resources in a future version:</p><ul class="roadmap-list"><li>GitHub repositories and code</li><li>Cloudflare sites and apps</li><li>Stripe revenue and shared venture milestones</li><li>Shared files, accounts and permissions</li></ul><p class="note">No accounts are linked. Never store credentials or API keys in notes.</p>`)}
 function taskEditor(pId,tId=''){
  const p=project(pId);if(!p)return;const t=p.tasks.find(x=>x.id===tId)||{title:'',done:false,assignee:'',due:''};
  showModal(tId?'Edit task':'Add a next step','task',input('title','Task',t.title,'The smallest useful next step','text',true,300)+select('assignee','Assign to',[['','Unassigned'],...people().map(m=>[m.id,m.name])],t.assignee)+input('due','Due date (optional)',t.due,'','date')+(tId?btn('Delete task','delete-task',tId,'danger small'):'')+foot(),f=>{const title=f.get('title').trim();if(!title)return toast('Enter a task');const next={id:tId||uid(),title,done:t.done,assignee:f.get('assignee'),due:f.get('due')};if(tId)p.tasks[p.tasks.findIndex(x=>x.id===tId)]=next;else p.tasks.push(next);save();closeModal();render();toast('Task saved')});
@@ -645,7 +644,7 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'add-pet':FamilyPets.editor();break;case 'edit-pet':FamilyPets.editor(id);break;case 'farm-pet-again':{const pet=getPerson(id);if(pet?.pet)FamilyPets.greet(pet);break;}case 'add-person':personEditor();break;case 'edit-person':personEditor(id);break;case 'open-person':navigate('family',id);break;case 'delete-person':deletePerson(id);break;
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
  case 'add-private-note':privateNoteEditor(id);break;case 'edit-private-note':privateNoteEditor(detail,id);break;case 'delete-private-note':removePrivateNote(b.dataset.person,id);break;
- case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':integrationRoadmap();break;
+ case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':FarmConnections.open(id);break;
  case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'open-project':navigate('ideas',id);break;case 'delete-project':deleteProject(id);break;
  case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;
  case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':closeModal();break;
@@ -664,7 +663,7 @@ document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.ta
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!FarmWays.back(modal))closeModal()});
-window.handleBack=()=>{if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){if(!FarmWays.back(modal))closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
+window.handleBack=()=>{if(window.FarmConnections?.back())return true;if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){if(!FarmWays.back(modal))closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){FarmDay.sync();Inbox.receiveSmsIntent();window.smsChanged()}});
 window.showBedtimeTexts=()=>{

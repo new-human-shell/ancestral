@@ -3,15 +3,46 @@ import importlib.util
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import reveal
 
 spec = importlib.util.spec_from_file_location("day", Path(__file__).with_name("farm-day.py"))
 day = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(day)
 
 
+def travel(page, age, click):
+    """Follow a ticket or the clock to the work table, then type in Terminal."""
+    if page.locator('[data-choice=outlet]').count():
+        assert f"time travel luna {age}" in page.locator('#modal').inner_text()
+        click('[data-choice=outlet]')
+    else:
+        if page.evaluate("modal.open"):
+            click("#modal .close")
+        click("#farm-clock")
+        click("#life-outlet")
+    for _ in range(45):
+        if page.evaluate("FarmVoid.plugged()"):
+            break
+        page.clock.run_for(300)
+    assert page.evaluate("FarmVoid.plugged()"), day.data(page)["area"]
+    click("#farm-action")
+    click("[data-laptop-tab=tty]")
+    assert not page.evaluate("FarmTTY.root()")
+    for command in ("su", f"time travel luna {age}"):
+        page.locator("#tty-input").fill(command)
+        page.keyboard.press("Enter")
+        page.clock.run_for(120)
+        if command == "su":
+            assert page.evaluate("FarmTTY.root()")
+    assert day.data(page)["yearAge"] == age
+    assert not page.locator("#tty-input").count()
+    if page.evaluate("modal.open"):
+        click("#modal .close")
+
+
 class Howse:
-    def __init__(self, browser, hour, minute=0):
-        p, self.errors = day.household(browser, hour, minute)
+    def __init__(self, browser, hour, minute=0, *, calendar_day=28):
+        p, self.errors = day.household(browser, hour, minute, day=calendar_day)
         self.page = p
         p.set_default_timeout(2500)
         p.set_viewport_size({"width": 340, "height": 690})
@@ -24,9 +55,19 @@ class Howse:
     def click(self, selector):
         p = self.page
         assert p.locator(selector).count() == 1, (selector, p.locator("#modal").inner_text(), self.errors)
+        reveal(p, p.locator(selector))
         day.click(p, selector)
         assert not self.errors, (selector, self.errors)
         assert p.evaluate("!modal.open||modal.scrollWidth<=modal.clientWidth+1"), selector
+
+    def drawer(self, app):
+        self.click("#farm-clock")
+        self.click("#life-drawer")
+        self.click(f'button[data-app="{app}"]')
+
+    def travel(self, age):
+        travel(self.page, age, self.click)
+        assert not self.errors, self.errors
 
     def pick(self, *options):
         for name in options:
@@ -68,12 +109,7 @@ def the_box(browser):
     h.tap_at(289, 261)
     assert p.locator("[data-choice=reverse]").count(), p.locator("#modal").inner_text()
     h.close()
-    h.click("#farm-clock")
-    h.click("#life-years")
-    h.pick("clocks", "marks")
-    h.pick("age28")
-    if p.evaluate("modal.open"):
-        h.close()
+    h.travel(28)
     h.walk("papers")
     h.pick("plans", "stitch")
     assert "window-back" in h.value("discoveries")
@@ -95,14 +131,15 @@ def telephone(browser):
     h.click("[data-tune]")
     h.pick("bell1", "bell2", "bell2", "bell2", "leave-tune")
     assert h.value("ringFromThree") == [1, 2, 2, 2]
-    h.pick("forward", "travel")
-    if p.evaluate("modal.open"):
-        h.close()
+    h.pick("forward")
+    h.travel(28)
     h.walk("stairs", "portal", "upstairs")
     h.walk("toy")
     h.pick("inspect", "bells", "bell1", "bell2", "bell2", "bell2")
     assert h.value("rangLater")
-    h.pick("three", "travel", "stay")
+    h.pick("three")
+    h.travel(3)
+    h.walk("stairs", "portal", "upstairs")
     h.walk("toy")
     h.pick("ring")
     assert "I’m here" in p.locator("#modal").inner_text()
@@ -227,8 +264,7 @@ def home_movies(browser):
     h.pick("play", "next", "next")
     assert "little-pumpkin" in h.value("discoveries")
     h.close()
-    h.click("#farm-telephone")
-    h.click('button[data-app="family"]')
+    h.drawer("family")
     h.pick("shoe")
     assert "consciousness" in p.locator(".life-chat").inner_text()
     p.fill(".life-line input", "Where is the clean sheet?")
@@ -243,8 +279,7 @@ def home_movies(browser):
     assert "bowl-fit" in h.value("discoveries")
     assert "0.50" in p.locator(".howse-matrix").inner_text()
     h.close()
-    h.click("#farm-telephone")
-    h.click('button[data-app="calendar"]')
+    h.drawer("calendar")
     h.pick("dawn", "pot", "line")
     p.fill(".little-life textarea", "A very <i>early</i> line")
     h.pick("keep", "next", "bird", "next", "next", "next")

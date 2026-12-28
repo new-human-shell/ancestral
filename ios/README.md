@@ -12,7 +12,7 @@ The **Ancestral-unsigned.ipa** download contains the arm64 iPhone and iPad build
 
 ## Home Screen icon
 
-In the native app, open **Settings → App icon** and tap **Use on Home Screen** to apply your choice. iOS displays a confirmation when the icon changes. The artwork in the game can keep rotating while your Home Screen choice stays in place.
+In the native app, open **Settings → App icon** and tap **Use on Home Screen** to apply your choice. iOS displays a confirmation when the icon changes. The cabin is the default. Your choice of cabin or standing avatar stays in place until you change it.
 
 ## Messages and character voices
 

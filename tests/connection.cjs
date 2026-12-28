@@ -10,6 +10,7 @@ const assets=path.resolve(__dirname,'../app/src/main/assets');
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.setDefaultTimeout(6000);
+    page.setDefaultNavigationTimeout(45000);
     await page.route('**/*',route=>{
       const file=path.resolve(assets,'.'+new URL(route.request().url()).pathname);
       if(!file.startsWith(assets+'/')||!fs.existsSync(file))return route.abort();
@@ -37,6 +38,7 @@ const assets=path.resolve(__dirname,'../app/src/main/assets');
     });
     await page.goto('https://local.test/index.html');
     await page.click('#farm-settings');
+    await page.click('#kit-family');
     await page.click('#agent-connect');
     await page.fill('#ws-ask','private draft');
     await page.selectOption('#ws-model','fixture-two');

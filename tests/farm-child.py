@@ -21,8 +21,7 @@ def hugs(browser):
     assert "homecoming-ramya" in h.value("discoveries")
     p.clock.run_for(4500)
     for role in ("mei", "jason"):
-        h.click("#farm-telephone")
-        h.click('button[data-app="lab"]')
+        h.drawer("lab")
         h.pick("greet", "home-"+role)
         p.clock.run_for(12500)
         assert h.value("lastWelcome")["key"] == role, (role, day.actors(p), h.errors)
@@ -36,8 +35,11 @@ def weekend(browser):
     # greeting ahead of a parent who actually walks back in the door.
     h = Howse(browser, 8, 15)
     p = h.page
-    p.evaluate("FarmDay.previewDay('2027-01-02')")
+    # Advance the running device clock. The time-travel preview stays
+    # fixed until another command and cannot model a family coming home.
+    p.clock.fast_forward(5 * 24 * 3600 * 1000)
     p.clock.run_for(950)
+    assert day.data(p)["time"]["ihopBreakfast"]
     assert "ramya" in h.value("absentFromRoom")
     p.clock.fast_forward(4 * 3600 * 1000)
     p.clock.run_for(1050)
@@ -71,7 +73,8 @@ def police(browser):
 
 
 def preschool(browser):
-    h = Howse(browser, 14, 30)
+    # Monday before the Christmas closure.
+    h = Howse(browser, 14, 30, calendar_day=14)
     p = h.page
     day.back(p)
     h.walk("town", "portal", "town")
@@ -142,18 +145,12 @@ def little_words(browser):
     h.pick("diary")
     assert {"杯子", "Moon", "Pelota", "Tasse"} <= set(h.value("words"))
     h.close()
-    h.click("#farm-clock")
-    h.click("#life-years")
-    h.pick("clocks", "marks")
-    h.pick("age5")
-    if p.evaluate("modal.open"):
-        h.close()
+    h.travel(5)
     for _ in range(4):
         h.walk("luna", "person")
         h.close()
     assert h.value("saidNo")
-    h.click("#farm-telephone")
-    h.click('button[data-app="lab"]')
+    h.drawer("lab")
     h.pick("words", "diary")
     assert "the last time" in p.locator("#modal").inner_text()
     p.close()

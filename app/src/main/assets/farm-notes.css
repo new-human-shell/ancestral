@@ -1,0 +1,43 @@
+/* Matching text metrics keep each tap target directly over the ink. */
+#modal .note-book{font:400 21px/1.12 var(--farm-pixel);min-width:0}
+#modal .note-book [hidden]{display:none}
+#modal .note-book button{
+  background:#fff0c6;border:2px solid #8d4e2a;box-shadow:inset 0 2px #fff9e8,inset 0 -3px #ebbb75;
+  padding:7px 9px;min-height:41px;font:400 20px/1.05 var(--farm-pixel);overflow-wrap:anywhere;color:#54301e
+}
+#modal .note-book button:is(:active,:focus-visible,[aria-selected=true],[data-note-new]){
+  background:#346054;border-color:#233f39;color:#fff8cd;box-shadow:inset 0 2px #6d9d73,inset 0 -3px #193c38
+}
+.note-heading,.note-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+#modal .note-heading h3{font:400 23px/1.06 var(--farm-pixel);flex:1 1 96px;margin:0;overflow-wrap:anywhere}
+#modal .note-heading [data-note-prev]{font-size:27px;line-height:.8;min-width:42px}
+#modal .note-tools small{font:400 17px/1 var(--farm-pixel);margin-left:auto;color:#456344}
+#modal .note-tools .links-mic-row{margin:0;max-width:100%;gap:4px;flex-wrap:wrap}
+#modal .note-tools .links-mic-row span:empty{display:none}
+#modal .note-sheet{position:relative;isolation:isolate}
+#modal .note-book .note-sheet :is(textarea.connections-notes,.note-ink){
+  width:100%;height:clamp(128px,26vh,280px);box-sizing:border-box;display:block;margin:0;resize:none;scrollbar-width:none;
+  font:400 22px/1.17 var(--farm-pixel);letter-spacing:normal;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;
+  padding:9px;border:2px solid #915634;border-radius:0;tab-size:4;text-align:left;text-indent:0;text-transform:none
+}
+#modal .note-sheet textarea{overflow:auto;user-select:text;-webkit-user-select:text}
+#modal .note-sheet textarea::-webkit-scrollbar{display:none}
+#modal .note-book .note-sheet .note-ink{
+  pointer-events:none;position:absolute;inset:0;overflow:hidden;color:transparent;border-color:transparent
+}
+#modal .note-ink a{
+  color:transparent;font:inherit;pointer-events:auto;cursor:pointer;touch-action:manipulation;
+  text-decoration:underline solid #277b70 2px;text-underline-offset:2px;background:#43b98f26
+}
+#modal .note-ink a.note-missing{background:#d7772729;text-decoration:dashed underline #b34e24 2px}
+#modal .note-ink a:focus-visible{outline:2px solid #1c5341}
+#modal .note-book input{font:400 21px/1.12 var(--farm-pixel)}
+#modal .note-search,#modal #note-options{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:3px;max-height:44vh;overflow-y:auto;margin:5px 0;position:relative
+}
+#modal #note-options{max-height:132px}
+#modal #note-options button,#modal .note-search button{text-align:left}
+#modal #note-options button[aria-selected=true]::before{content:'▸ ';color:#ffd778}
+#modal .note-incoming{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:135px;overflow:auto}
+#modal .note-incoming:empty{display:none}
+@media(max-height:490px){#modal .note-book .note-sheet :is(textarea.connections-notes,.note-ink){height:96px}}

@@ -116,6 +116,22 @@ const namedPresets=[
   visualAge:0,skin:'#f3c5a6',faceShape:1,eyes:'#543d32',eyeShape:1,noseShape:1,brows:4,expression:2,
   hair:2,hairColor:'#85543b',detail:3,shirt:4,shirtColor:'#75a9b2',
   pants:2,pantsColor:'#75a9b2',shoes:5,shoeColor:'#e9d5a7',background:'#c0b3d2'
+ }},
+ // Keep the loose hair and teal sleeve from the picture in Kite’s letters.
+ {id:'kite',label:'Kite',look:{
+  skin:'#ffcf9c',faceShape:1,eyes:'#30202c',eyeShape:9,noseShape:1,brows:2,expression:1,
+  hair:9,hairColor:'#43303b',shirt:11,shirtColor:'#36b4b0',
+  pants:0,pantsColor:'#19445b',shoes:1,shoeColor:'#fff6de',background:'#9dcec7'
+ }},
+ {id:'scott',label:'Scott',look:{
+  visualAge:70,skin:'#e7b38d',faceShape:3,eyes:'#485968',eyeShape:4,noseShape:2,brows:3,expression:3,
+  hair:16,hairColor:'#c2b7a5',shirt:1,shirtColor:'#467596',cane:true,
+  pants:1,pantsColor:'#bca371',shoes:2,shoeColor:'#603e34',background:'#daab69'
+ }},
+ {id:'sheila',label:'Sheila',look:{
+  visualAge:66,skin:'#eab089',faceShape:1,eyes:'#5c4234',eyeShape:10,noseShape:1,brows:2,expression:1,
+  hair:17,hairColor:'#b58866',detail:2,shirt:11,shirtColor:'#a74b60',
+  pants:0,pantsColor:'#415875',shoes:2,shoeColor:'#83432d',background:'#84b7ad'
  }}
 ];
 function namedPreset(id,sex='Female',stage=3){
@@ -149,6 +165,7 @@ function normalize(raw,legacy=0){
   // Optional story costume cues survive the walk from a scene to the main map.
   if(raw.stature==='short'||raw.stature==='tall')v.stature=raw.stature;
   if(raw.pockets===true)v.pockets=true;
+  if(raw.cane===true)v.cane=true;
   if(raw.pear===true)v.pear=true;
   if(raw.seated===true)v.seated=true;
   if(raw.suspenders===true)v.suspenders=true;
@@ -869,14 +886,9 @@ const cache=new Map();
 function image(raw,kind='portrait',legacy=0,recordedAge=null){
  const a=normalize(raw,legacy),years=visualAge(a,recordedAge),key=kind+'|'+years+'|'+JSON.stringify(a);
  if(cache.has(key))return cache.get(key);
- const rendered=renderSprite(a,years),full=kind==='full',close=kind==='icon',c=canvas(close?28:full?48:40,close?28:full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
- if(close){
-  // A single eye line for the entire series. Head layers stay at full size
-  // even for the youngest character and no clothing or scenery is needed.
-  d.fillStyle=mix(a.background,'#ffedcd',.36);d.fillRect(0,0,28,28);
-  for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])d.drawImage(layer,-10,-7);
-  return c.toDataURL('image/png');
- }
+ const rendered=renderSprite(a,years),full=kind==='full',icon=kind==='icon';
+ const c=canvas(icon?72:full?48:40,icon?72:full?64:40),d=c.getContext('2d'),bg=pal(a.background);
+ d.imageSmoothingEnabled=false;
  // A tiny pasture vignette uses the selected background's own palette.
  // Bands of color, stepped hills and a fence read cleanly at card size.
  const w=c.width,h=c.height,horizon=Math.round(h*.70);
@@ -891,7 +903,13 @@ function image(raw,kind='portrait',legacy=0,recordedAge=null){
  }
  d.fillStyle=mix(bg.m,bg.d,.65);
  d.fillRect(0,h-6,w,1);for(let x=3;x<w;x+=9)d.fillRect(x,h-8,1,6);
- if(full)d.drawImage(rendered.sprite,0,0);
+ if(icon){
+  // Leave enough room for round launcher masks, even for tall people.
+  d.fillStyle=mix(bg.m,bg.d,.68);
+  d.fillRect(21,62,30,3);d.fillRect(25,61,22,5);
+  d.drawImage(rendered.sprite,12,2);
+ }
+ else if(full)d.drawImage(rendered.sprite,0,0);
  else{
   const top=a.pendant==='chai'?2:0;
   for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])d.drawImage(layer,4,top,40,40,0,0,40,40);

@@ -11,7 +11,7 @@ spec.loader.exec_module(farm)
 
 
 def run(browser):
-    p,errors=farm.household(browser,10,0)
+    p,errors=farm.household(browser,10,0,day=14)
     p.set_default_timeout(3500)
     def check():
         assert not errors,errors
@@ -48,7 +48,19 @@ def run(browser):
         raise AssertionError((k,farm.data(p)['area'],farm.data(p)['near']))
     def sheet(k):tap(k,'data-sheet')
     def district(k):tap(k,'data-district')
-    def place(k):tap(k,'data-place')
+    def place(k):
+        tap(k,'data-place')
+        if count('[data-choice=local-visit]'):tap('local-visit')
+    def remote(k,city):
+        before=farm.data(p)['area']
+        place(k)
+        assert p.locator('.geo select').input_value()==city
+        tap('guide')
+        assert area(before) and p.evaluate('FarmTowns.guiding')==city
+        # Exercise actual footpaths separately in farm-footpaths.py.
+        p.evaluate('id=>FarmTowns.walk(id)',city)
+        p.clock.run_for(180)
+        map()
     def tool(k):tap(k,'data-map')
     def query(q):
         p.locator('.ow-tools input').fill(q)
@@ -68,7 +80,8 @@ def run(browser):
 
     open_page('phone')
     tap('roads','data-app')
-    assert count('[data-district]')>=7 and count('.ow-plate canvas')==1
+    tap('local','data-geo')
+    assert count('[data-district]')>=4 and not count('[data-district=green]') and count('.ow-plate canvas')==1
     district('lane')
     assert on_map('outside')
     place('rabbit')
@@ -81,9 +94,15 @@ def run(browser):
     map()
     tool('here')
     assert on_map('upstairs')
+    tool('up')
+    district('street-east')
+    remote('parents','wilmington')
+    district('street-east')
     place('parents')
     assert area('parents')
     map()
+    district('street')
+    remote('bbq','austin')
     district('street')
     place('bbq')
     assert area('bbq')
@@ -93,6 +112,9 @@ def run(browser):
         place(place_id)
         assert area(place_id)
     map()
+    sheet('roads')
+    district('sea')
+    remote('campus-class','santabarbara')
     sheet('roads')
     district('sea')
     place('campus-class')
@@ -118,6 +140,8 @@ def run(browser):
     query('Breezy')
     assert not count('[data-person]')
     query('laptop outlet')
+    remote('laptop-outlet','austin')
+    query('laptop outlet')
     place('laptop-outlet')
     waiting('panera')
     for _ in range(28):
@@ -140,7 +164,7 @@ def run(browser):
     assert count('[data-place=call-hall]')==1
     query('SANTA BARBARA')
     assert count('[data-place=campus-office]')==1
-    for q,name in [('mei','Mei'),('静林','Jing Lin'),('Cal','Cal'),('Roxy','Roxy'),('breezy','Breezy'),('nazanin','Nazanin')]:
+    for q,name in [('mei','Mei'),('静林','Jing Lin'),('Cal','That guy'),('Roxy','Roxy'),('breezy','Breezy'),('nazanin','Nazanin')]:
         search_result(q,name)
     if p.evaluate('!!window.FarmNoon'):search_result('tadeg','Tadeg')
     if p.evaluate('!!window.FarmBinderyCast'):
@@ -209,11 +233,11 @@ def run(browser):
     for width,height in [(320,610),(691,350)]:
         p.set_viewport_size({'width':width,'height':height})
         map()
-        for item in ['town','roads','years']:
+        for item in ['town','roads','drawn','years']:
             sheet(item)
             assert p.locator('.ow-door').evaluate_all('rows=>rows.every(b=>b.offsetHeight>=43&&b.offsetWidth>=43)')
             assert p.locator('.ow-tools').evaluate('n=>n.scrollWidth<=n.clientWidth+2')
-        sheet('town')
+        sheet('drawn')
         district('green')
         assert count('.ow-door')==12
         place('loop-quay')

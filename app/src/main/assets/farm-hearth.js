@@ -10,6 +10,14 @@ window.FarmHearth=(()=>{
     lamp:[237,80],blanket:[292,111],books:[284,273]
   };
   const plans={
+    jason:[
+      ['chair','laptop','Ancestral','Come look. I finally got the little me to sit down and work on the game. Now he won’t get up.'],
+      ['kettle','tea','Waiting for coffee','I put our houses five minutes apart. You can walk the whole way before this gets cold.'],
+      ['table','paper','The book is open to Genesis','I keep thinking about the strangers in the doorway. Who gets up to let them in?'],
+      ['rug','book','One more page','Luna wants me to put her in the book. She’s got her finger on the exact spot.'],
+      ['window','phone','A smaller screen','I put your window over here so I can tell when you’re home.'],
+      ['paper','laptop','Ancestral','You can open my laptop in there. Here, try it.']
+    ],
     mei:[
       ['kettle','music','Just a little song','I made up the end because I couldn’t remember it. Then Lulu sang it back. Now whose song is it?','Song from the kitchen','song'],
       ['couch','phone','A remarkably long video','Three minutes. Watch the ears at the end. The entire first two minutes and fifty-nine seconds are important.','Watch with her','cat'],
@@ -229,13 +237,13 @@ window.FarmHearth=(()=>{
   }
   function plan(key,t,phase=0){
     if(!plans[key])return;
-    if(atSafe(t)&&key!=='luna'&&phase===0){
+    if(key!=='jason'&&atSafe(t)&&key!=='luna'&&phase===0){
       const first=key==='mei';
       return {site:'closet',x:first?636:655,y:first?158:165,secret:true,prop:'key',
         title:'In the closet',line:first?'Would you mind shutting the door?':'From the other side, Bun.',
         label:'What’s in the safe?',action:'safe-secret',pair:true,left:first,other:first?'ramya':'mei'};
     }
-    const nocturne=window.FarmNocturne?.plan?.(key,t,phase);
+    const nocturne=key!=='jason'&&window.FarmNocturne?.plan?.(key,t,phase);
     if(nocturne)return nocturne;
     const rows=plans[key],n=(index(t)+(key==='mei'?2:key==='ramya'?5:0)+phase)%rows.length;
     let choice=rows[n];
@@ -395,6 +403,14 @@ window.FarmHearth=(()=>{
     if(!FarmLife.household||!plans[key])return false;
     const child=key==='luna'?window.FarmChildWorld?.hello?.(a,t,zone):null;
     const task=a.task||plan(key,t);
+    if(key==='jason'){
+      const work=zone==='parents-up'&&!a.bed?{title:'Working on Ancestral',line:'I just put this room in the game. Do you think the little laptop needs a little laptop?'}:task;
+      show('Jason',fine(work.title)+say(key,pillow||work.line),[
+        ['Let me play Ancestral',()=>FarmDesk.open('little',closeModal),'little'],
+        ['Look at the laptop',()=>FarmDesk.open('desktop',closeModal),'laptop'],
+        original&&['Catch up',original,'personal']
+      ].filter(Boolean),'talk');return true;
+    }
     const own=FarmKeepsakes.learned(key,t,!!pillow);
     const invite=!pillow&&a.invitation;
     const first=own||pillow||child?.line||greeted(a,t)||invite?.[0]||later(key);

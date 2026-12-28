@@ -17,7 +17,7 @@ window.FarmPocket=(()=>{
     };
     if(familyNow())for(const key of ['mei','ramya','jason','luna'])add({name:FarmLife.names[key],key});
     if(missed()&&FarmLife.role==='jason')add({name:'Breezy',key:'breezy'});
-    for(const c of FarmCards.people())if(c.year<=t.year)add(c);
+    for(const c of FarmCards.people())if(c.date?c.date<=date():c.year<=t.year)add(c);
     return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
   }
   function directory(rows){
@@ -37,7 +37,8 @@ window.FarmPocket=(()=>{
     const log=get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse();
     const root=show('Calls',log.length?fine('Recent calls')+log.map(x=>text(x.name+'  ·  '+x.label)).join(''):fine('Choose someone to ring or listen to a message.'),[
       people().length&&choose('Call someone',call),
-      ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':'No messages yet'],back
+      ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':'No messages yet'],
+      ['Play together',()=>FarmTogether.menu(),'together']
     ],'calls');
     root.querySelector('[data-choice=voicemail]').dataset.app='voicemail';
   }
@@ -59,6 +60,28 @@ window.FarmPocket=(()=>{
     const t=FarmDay.time(),night=t.minutes<390||t.minutes>=1350;
     if(c.id==='helen')return night?'🌙💤':where?'🚲🥯':'👋💛';
     if(night)return '';
+    // A later letter in Sent is not a reply. These are story cards, never
+    // the player's linked contacts or the real Ancestral inbox.
+    if(FarmLife.role==='jason'&&c.key===c.id){
+      const d=date();
+      switch(c.id){
+        case 'avery':
+          if(d>'2017-03-30')return '';
+          if(d>='2017-03-26')return 'I have so much to tell you. Are you still awake?';
+          break;
+        case 'debbie':
+          if(d>'2017-10-07')return '';
+          if(d>'2017-08-21')return 'Hey. Do you have a minute?';
+          break;
+        case 'erin':return d<='2015-04-20'?'Hey, do we need anything on the way home?':d==='2015-05-08'?'Oh, hey. Have a good weekend.':'';
+        case 'john':return d<='2017-04-24'?'Are you on campus? There’s a talk you ought to catch.':'';
+        case 'leda':
+          if(d<='2017-05-05')return 'Have you tried the new buttons yet?';
+          if(d<='2017-06-15')return 'How’s the CV coming along?';
+          return d==='2017-08-29'?'Did you get my letter?':'';
+        case 'bagel':if(d>'2017-10-03')return '';break;
+      }
+    }
     if(where&&['ramya','mei'].includes(c.id)&&familyNow()){
       const place=FarmDay.location(c.id,'rabbit',t);
       if(place==='school')return 'At preschool. Let me get back to you.';
@@ -75,6 +98,7 @@ window.FarmPocket=(()=>{
     })[c.id]||'';
   }
   function call(c){
+    if(FarmTogether.partner(c.id))return FarmTogether.talk();
     const words=reply(c),t=FarmDay.time();
     set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
     const end=['Hang up',calls,'end'];
@@ -83,6 +107,7 @@ window.FarmPocket=(()=>{
       ['Send a message',()=>thread(c),'message'],end]);
   }
   function thread(c){
+    if(FarmTogether.partner(c.id))return FarmTogether.letters();
     const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>x.id===c.id&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
     const root=show(c.name,fine('Messages · '+date())+'<div class="life-chat">'+rows.slice(-24).map(x=>
       '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join('')+'</div>'+
@@ -106,12 +131,17 @@ window.FarmPocket=(()=>{
     const t=FarmDay.time(),area=FarmGame.inspect().area||'',entries=[];
     if(area.startsWith('iv-')&&FarmIV.phone(t))entries.push('Indian Provokers · messages');
     if(area.startsWith('cep-')&&t.year>=2011&&date()<'2017-08-21')entries.push('Wednesday · Noon to 3 PM · Lab meeting');
-    if(FarmDevices.atHome())entries.push(t.weekday?'8 AM · Preschool':'Breakfast together');
+    if(FarmDevices.atHome()&&familyNow()&&FarmYears.age()===3)entries.push(t.weekday?'8 AM · Preschool':'Breakfast together');
     if(t.year===2017&&t.month===7&&t.day===21)entries.push('Solar eclipse');
+    const trip=['jason','ramya','mei','luna'].includes(FarmLife.role)&&date()>='2026-12-20'&&date()<='2027-01-02';
+    if(trip)entries.push('January 2 · Fly home together · Wilmington → Charlotte → Austin');
+    const post=FarmVoid.postmarks(date())[0];
     const memo='agenda.'+date();
+    const paper=post?fine(post.names+' · '+post.title)+text(post.detail):'';
+    const letter=post?.names==='Kara'&&date()>='2016-12-13'&&['Read On Time','on-time','letters'];
     const root=show('Calendar',fine(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][t.dayOfWeek]+' · '+date())+
-      entries.map(text).join('')+'<textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…">'+esc(get(memo,''))+'</textarea>',[
-        ['Save note',()=>{set(memo,root.querySelector('textarea').value.trim());open('phone');},'save'],back]);
+      entries.map(text).join('')+paper+'<textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…">'+esc(get(memo,''))+'</textarea>',[
+        ['Save note',()=>{set(memo,root.querySelector('textarea').value.trim());open('phone');},'save'],trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter,back],'calendar');
   }
   return {calls,messages,reach,missed,date,dates};
 })();

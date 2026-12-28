@@ -1,0 +1,68 @@
+"""Two story books on one phone, the holiday house and the tiny game."""
+from pathlib import Path
+from datetime import datetime,timezone
+from playwright.sync_api import sync_playwright
+import os,runpy
+day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+def run(browser):
+    p=browser.new_page(viewport={'width':360,'height':730},is_mobile=True,has_touch=True,timezone_id='UTC')
+    errors=[]
+    p.on('pageerror',lambda error:errors.append(str(error)))
+    p.clock.install(time=datetime(2026,12,28,11,0,0,tzinfo=timezone.utc))
+    p.clock.pause_at(datetime(2026,12,28,11,0,2,tzinfo=timezone.utc))
+    p.set_default_timeout(3500)
+    def tap(selector):
+        p.locator(selector).first.tap()
+        p.clock.run_for(230)
+        assert not errors,errors
+    def choose(key):tap('[data-choice="'+key+'"]')
+    def snap(name):
+        if os.getenv('SNAPS'):p.screenshot(path=os.getenv('SNAPS')+'/players-'+name+'.png')
+    def cast():return p.evaluate('FarmKin.roster().map(p=>p.name)')
+    def switch(key):
+        p.evaluate('if(modal.open)closeModal()')
+        tap('#farm-settings');tap('#kit-player');choose('kin-switch');choose(key)
+    p.goto(day['URL'])
+    p.clock.run_for(500)
+    snap('start')
+    tap('[data-player=ramya]')
+    assert cast()==['Jason','Mei','Luna']
+    assert p.evaluate('FarmGame.inspect().area')=='parents'
+    assert 'story:jason' in day['actors'](p) and 'story:ramya' not in day['actors'](p)
+    tap('#farm-settings');tap('#kit-player');choose('kin-book');choose('kin-known')
+    p.fill('[aria-label="Find someone"]','scott');tap('[data-kin-rows] button')
+    assert 'Scott' in cast()
+    choose('kin-new')
+    p.fill('[data-kin-name]','Testguest')
+    p.fill('[data-kin-greeting]','I brought some tea!')
+    tap('[data-choice="kin-save"]')
+    assert 'Testguest' in cast()
+    snap('ramya')
+    switch('inside')
+    assert 'Testguest' not in cast() and {'Scott','Sheila','Nash','Ramya','Luna'}<=set(cast())
+    assert p.evaluate('FarmLife.role')=='jason'
+    assert 'story:ramya' in day['actors'](p) and 'story:jason' not in day['actors'](p)
+    tap('#farm-telephone')
+    tap('[data-shortcut=pocket]')
+    tap('button:text-is("Mailbox")');tap('button:text-is("Light window")')
+    p.clock.run_for(710)
+    snap('tiny')
+    assert p.evaluate("FarmLife.get('desk').tinyLight")
+    tap('button:text-is("Laptop")');tap('button:text-is("Run Ancestral")')
+    assert 'IHOP · 1' in p.locator('.dx-title').inner_text()
+    p.evaluate("closeModal();FarmGame.visitPlace('town')")
+    day['walk'](p,'portal','school','modal',limit=25000)
+    assert 'January 2' in p.locator('#modal').inner_text()
+    p.evaluate("closeModal();FarmDay.previewDay('2027-01-04');FarmGame.visitPlace('school')")
+    assert p.evaluate('FarmGame.inspect().area')=='school' and p.evaluate('FarmDay.time().school')
+    switch('inside-ramya')
+    assert 'Testguest' in cast() and 'Scott' in cast()
+    p.reload();p.clock.run_for(500)
+    assert 'Testguest' in cast() and p.evaluate('FarmLife.role')=='ramya'
+    assert not errors,errors
+    print('PASS separate families, both characters, nested game, holiday closure and return to school')
+    p.close()
+
+with sync_playwright() as pw:
+    run(pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium')))

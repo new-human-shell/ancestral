@@ -1,0 +1,101 @@
+"""Two browser installs, using an in-memory instance of the actual Worker.
+Set ANCESTRAL_PORCH to an absolute checkout path for ancestral/porch.mjs.
+No invitations, push messages or network requests leave this process.
+"""
+import sys,os,subprocess,tempfile,runpy,json,traceback
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright
+assert os.environ.get('ANCESTRAL_PORCH'), 'Set ANCESTRAL_PORCH to the hub module path'
+td=tempfile.TemporaryDirectory()
+out=Path(td.name)
+runpy.run_path('ios-web/build.py')['build'](out)
+server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+def respond(route):
+ req=route.request
+ path=urlparse(req.url).path.split('/ancestral/')[1]
+ if req.method=='POST':
+  assert path=='api/together'
+  server.stdin.write(req.post_data+'\n');server.stdin.flush()
+  status,result=json.loads(server.stdout.readline())
+  if status!=200:print(status,result)
+  return route.fulfill(status=status,json=result)
+ f=out/(path or 'index.html')
+ if f.is_file():return route.fulfill(path=f)
+ return route.fulfill(status=404,body="")
+def until(p,expr):
+ for _ in range(130):
+  if p.evaluate(expr):return
+  p.wait_for_timeout(130)
+ raise AssertionError(expr)
+def tap(p,c):
+ el=p.locator(c if c.startswith('#') else '[data-choice="'+c+'"]').first
+ el.tap(timeout=10000)
+ p.wait_for_timeout(230)
+def snap(p,f):
+ if os.getenv('SNAPS'):p.screenshot(path=os.getenv('SNAPS')+'/pair-'+f+'.png')
+def joined(p):return p.evaluate('FarmGame.inspect().actors.filter(a=>a.id.startsWith("porch:"))')
+def run(pw):
+ browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+ errors=[]
+ def new():
+  page=browser.new_page(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,timezone_id='America/New_York',service_workers='block')
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  page.route('**/*',respond)
+  page.set_default_navigation_timeout(60000);page.set_default_timeout(12000)
+  page.add_init_script('window.shared=null;Object.defineProperty(navigator,"share",{value:async data=>{window.shared=data}})')
+  return page
+ a=new();b=new()
+ try:
+  a.goto('https://ld0.org/yhwh/ios/ancestral/')
+  tap(a,'#farm-settings');snap(a,'settings');tap(a,'#kit-together')
+  tap(a,'porch-start');tap(a,'porch-ramya');tap(a,'porch-share')
+  snap(a,'invite')
+  url=a.evaluate('shared.url')
+  assert 'ramya' in url and 'jason' in url
+  b.goto(url)
+  snap(b,'knock');tap(b,'porch-knock')
+  b.wait_for_selector('.porch-code');a.wait_for_selector('.porch-code');snap(b,'check')
+  assert a.locator('.porch-code').inner_text()==b.locator('.porch-code').inner_text()
+  tap(a,'porch-accept');tap(a,'porch-go');tap(b,'porch-go')
+  until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
+  until(b,"FarmGame.inspect().actors.some(a=>a.id==='porch:jason')")
+  print('paired',a.evaluate('FarmLife.role'),b.evaluate('FarmLife.role'),flush=True)
+  b.keyboard.down('ArrowRight');b.wait_for_timeout(470);b.keyboard.up('ArrowRight')
+  until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya'&&a.x>19)")
+  assert joined(a)[0]["label"]=="Ramya" and joined(b)[0]["label"]=="Jason";snap(a,'movement')
+  a.evaluate("FarmGame.walkTo({kind:'person',id:'porch:ramya'})")
+  tap(a,'porch-memory');a.locator('.porch-box').fill('Our afternoon at home. <3 & <>')
+  tap(a,'porch-send')
+  b.evaluate("FarmTogether.menu()");tap(b,'porch-letters');tap(b,'porch-yes')
+  until(a,'document.querySelector("#modal").innerText.includes("★")')
+  snap(a,'letters')
+  print('double consent',flush=True)
+  a.evaluate("closeModal();FarmGame.goHome()");b.evaluate("FarmGame.goHome()")
+  until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
+  for page,key in [(a,'ramya'),(b,'jason')]:
+   until(page,"FarmGame.inspect().actors.filter(a=>a.role==='"+key+"').length===1")
+  a.evaluate("FarmDay.previewMoment(Date.UTC(2016,3,3,12)/60000)")
+  until(a,"!FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
+  a.evaluate("{const n=new Date();FarmDay.previewMoment(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate(),12)/60000)}")
+  until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
+  b.reload()
+  until(b,"FarmGame.inspect().role==='ramya'");b.evaluate("FarmTogether.menu()");tap(b,'porch-key');tap(b,'porch-pause')
+  until(a,"!FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
+  print('away',a.evaluate('FarmGame.inspect().actors.map(a=>a.role)'),flush=True)
+  a.evaluate("FarmTogether.menu()");tap(a,'porch-key');tap(a,'porch-end');tap(a,'porch-close')
+  until(a,'!localStorage.getItem("ancestral.porch.v1")')
+  assert not errors,errors
+  print('SUCCESS',flush=True)
+ except Exception:
+  print(errors,flush=True)
+  for name,page in [('a',a),('b',b)]:
+   try:
+    snap(page,'failed'+name)
+   except:pass
+  traceback.print_exc()
+  raise
+ finally:browser.close()
+try:
+ with sync_playwright() as pw:run(pw)
+finally:server.terminate()

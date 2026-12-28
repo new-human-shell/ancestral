@@ -106,6 +106,21 @@ window.FarmCep=(()=>{
       return scene('The door',t.year<2011?'The brass plate is missing.':'The handle goes down. The door doesn’t open.',[
         ['Read the notice',()=>use({id:'notice'},t),'notice'],leave]);
     }
+    if(id==='notice'){
+      const stamp=FarmVoid.postmarks(FarmPocket.date())[0];
+      if(stamp&&/John|Leda|Danielle|Joel|Daniel/.test(stamp.names)){
+        return scene('Pinned by the door',[
+          stamp.names+' · '+stamp.title+' · '+stamp.date,stamp.detail
+        ],[leave]);
+      }
+    }
+    if(id==='notice'&&locked(t)&&t.year>=2017){
+      const post=FarmVoid.postmarks().filter(s=>s.title==='Lab circular'&&s.date<=FarmPocket.date()).at(-1);
+      return scene('Center for Evolutionary Psychology',post?[
+        'Under the old timetable, a newer sheet of paper. The door is still locked.',
+        post.date+' · '+post.names+' · '+post.detail
+      ]:['Wednesdays, noon to three.','There’s no change to the notice. The door is still locked.'],[leave]);
+    }
     if(id==='notice')return scene('Center for Evolutionary Psychology',[
       'University of California, Santa Barbara',
       'Lab meeting · Wednesdays · noon to three',

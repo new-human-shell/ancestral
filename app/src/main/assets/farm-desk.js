@@ -1,5 +1,5 @@
 /* A small offline computer. Commands below operate only on a finite set of
-   virtual documents and game views. No shell, eval, network or native bridge. */
+   virtual documents and game views. Real accounts open in a separate dialog. */
 'use strict';
 window.FarmDesk=(()=>{
   const apps=[
@@ -105,7 +105,7 @@ window.FarmDesk=(()=>{
       const unread=FarmDeskMail.unread(s);
       const home=oldHome()?btn('Old home · /home',()=>go('old-home'),'album'):'';
       return {title:'ix',body:home+'<div class="dx-sky"><canvas width="164" height="135" aria-hidden="true"></canvas><div class="dx-grid">'+
-        apps.map(([name,label])=>link('<canvas width="20" height="20" aria-hidden="true"></canvas><span>'+label+(name==='mail'&&unread?' · '+unread:'')+'</span>',()=>go(name),'icon')).join('')+
+        apps.map(([name,label])=>link('<canvas width="20" height="20" aria-hidden="true"></canvas><span>'+label+(name==='mail'&&unread?' · '+unread:'')+'</span>',()=>go(name==='recursive'?'little':name),'icon')).join('')+
         '</div></div><div class="dx-status">'+btn('ix · '+FarmCorrespondence.host(s)+' ▴',()=>go('switchboard'),'identity')+
         btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'identity')+'<span>'+esc(FarmDay.time().label)+'</span></div>',
         ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,apps[i][0]));}};
@@ -117,8 +117,8 @@ window.FarmDesk=(()=>{
       if(id==='forge')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       if(id==='project'&&arg==='ancestral')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       const bar=btn('‹',back,'back')+'<b>'+esc(screen.title)+'</b>'+(id!=='desktop'?btn('Desktop',home):'');
-      showModal('Laptop','farm-desk','<div class="dx"><div class="dx-title">'+bar+'</div>'+
-        '<div class="dx-view '+(id==='desktop'?'dx-home':'')+'">'+screen.body+'</div><div class="dx-foot">In game only · Offline</div></div>',()=>screen.submit?.());
+      showModal(id==='little'?'Ancestral':'Laptop','farm-desk','<div class="dx"><div class="dx-title">'+bar+'</div>'+
+        '<div class="dx-view '+(id==='desktop'?'dx-home':'')+'">'+screen.body+'</div><div class="dx-foot">'+(id==='desktop'?btn('Connections · ChatGPT & GitHub',()=>FarmConnections.open(),'accounts'):'')+'</div></div>',()=>screen.submit?.());
       const root=modal.querySelector('.dx');
       for(const b of root.querySelectorAll('[data-dx]'))b.onclick=actions[Number(b.dataset.dx)];
       root.querySelector('.dx-back').setAttribute('aria-label','Back');
@@ -213,6 +213,7 @@ window.FarmDesk=(()=>{
         '<p id="dx-info" role="status"></p><h3>Bookmarks</h3>'+sites.map(([u,n,key])=>link('<b>'+n+'</b><small>'+u+'</small>',()=>go(key),'row')).join('')+
         '<div class="dx-bar">'+travel('library','Library')+travel('school','School')+'</div>',submit:visit};
     }
+    if(id==='little')return little(D);
     if(id==='recursive')return recursive(D,Number.isInteger(arg)?arg:1);
     if(['gates','tape','star'].includes(id))return logic(D,id);
     if(!['editor','files','terminal'].includes(id))return null;
@@ -377,6 +378,95 @@ window.FarmDesk=(()=>{
         row[j]=j===0?1-v:j===1?-v:(v+1)%3;save();render();
       })).join('')).join('')+'</div><small>H halts. Each run stops after at most 64 steps.</small>'+
       btn('Restore original rules',()=>{delete s.rules;session.tape=initial();save();render();})};
+  }
+
+  // A cartridge small enough to fit on Jason’s phone. Both machines remember
+  // which window you lit. The computer on the table leads into the old diner.
+  function little(D){
+    const {s,session,btn,go,render,save,event}=D;
+    const game=session.garden??={x:54,y:60,letter:false,line:'Jason is making a game about this house.'};
+    const lit=!!s.tinyLight;
+    function visit(place){
+      if(place==='desk'&&game.place==='desk')return go('recursive',1);
+      game.place=place;
+      if(place==='post'){
+        game.letter=true;
+        game.line=lit?'A drawing of the house. This time the windows are yellow.':'In crayon, “Daddy, leave a light on for me.”';
+      }else if(place==='door'){
+        if(!lit&&game.letter){
+          s.tinyLight=true;save();
+          event('tiny-light','Luna drew the house. You colored in the windows.');
+          game.line='From inside, a little voice. “There you are!”';
+        }else game.line=lit?'Luna is holding the drawing up against the real window.':'There’s a note sticking out of the mailbox.';
+      }else game.line='“I just got the laptop working. The one on my laptop.”';
+      render();
+    }
+    const desk=game.place==='desk';
+    const body='<div class="dx-little"><canvas role="img" width="112" height="68" aria-label="The mailbox, the house and Jason working at his laptop"></canvas>'+
+      '<p role="status">'+esc(game.line)+'</p><div class="dx-bar">'+btn('Mailbox',()=>visit('post'))+
+      btn(game.letter&&!lit?'Light window':'Home',()=>visit('door'))+btn(desk?'Run Ancestral':'Laptop',()=>visit('desk'),'action')+'</div></div>';
+    function ready(root){
+      const c=root.querySelector('.dx-little canvas'),d=c.getContext('2d');
+      const {rect:r,ellipse:e}=FarmArt.brush(d);
+      const ink='#2a2039',gold='#ffdf81',pale='#fff2c3',green='#335945',dark='#233451';
+      const at=({post:[23,51],door:[51,41],desk:[82,51]})[game.place]||[54,60];
+      const guest=FarmLife.role==='ramya'?'ramya':FarmLife.role==='mei'?'mei':'jason';
+      const avatars=Object.fromEntries([...new Set(['jason','luna',guest])].map(id=>[id,FarmSprites.create(AvatarMaker.namedPreset(id,id==='jason'?'Male':'Female'))]));
+      function draw(id,x,y,w,face='down'){
+        e(x,y,w>>1,1,'#191b3255');
+        d.drawImage(avatars[id].frame(face),x-Math.floor(w/2),y-Math.round(w*4/3),w,Math.round(w*4/3));
+      }
+      d.imageSmoothingEnabled=false;
+      let next=0,step=0;
+      const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function frame(t){
+        if(!c.isConnected||!modal.open)return;
+        if(!still)requestAnimationFrame(frame);
+        if(t<next)return;
+        next=t+82;step++;
+        [dark,'#57426a','#ad647a','#eb946c',gold].forEach((color,i)=>r(0,i*5,112,5,color));
+        for(let i=0;i<15;i++)r(i*23%111,i*i%10,1,1,(step+i)%12===1?gold:pale);
+        e(92,9,5,5,pale);e(94,7,4,4,'#57426a');
+        for(let i=0;i<112;i++)r(i,Math.round(20+Math.sin(i*.17)*3),1,12,'#473e62');
+        r(0,25,112,43,'#548952');r(0,38,112,30,'#75a353');
+        r(45,38,13,30,'#d59a60');r(0,48,112,7,'#dbab6c');
+        for(let i=0;i<85;i++)r((i*29)%112,38+i*i%30,2,1,i%2?'#fff0a438':'#713e3b26');
+        for(const [x,y] of [[6,37],[17,32],[28,35],[74,31],[83,35],[106,36],[8,66],[103,66]]){
+          r(x-1,y-12,3,13,ink);
+          for(let i=0;i<3;i++){
+            e(x,y-9-i*4,8-i*2,5,green);e(x-1,y-11-i*4,6-i*2,3,i===2?'#92b855':'#578e49');
+          }
+        }
+        r(32,22,38,17,ink);r(34,23,34,14,'#cd7c47');
+        for(let i=0;i<4;i++)r(34,26+i*3,34,1,'#9e503c');
+        r(59,7,5,10,ink);r(60,7,3,9,'#93423a');
+        for(let i=0;i<13;i++){
+          r(39-i,10+i,24+2*i,1,ink);
+          if(i>0&&i<12)r(41-i,10+i,20+2*i,1,i%3?'#b44334':'#ed7639');
+        }
+        r(46,25,10,14,ink);r(47,26,8,12,lit?gold:'#30605a');r(53,32,1,1,pale);
+        for(const x of [36,58]){
+          if(lit)e(x+4,29,8,6,'#ffd14855');
+          r(x,25,8,8,ink);r(x+1,26,6,6,lit?gold:'#7195a1');
+          r(x+4,26,1,6,ink);r(x+1,29,6,1,ink);
+        }
+        if(lit)draw('luna',58,42,7);
+        r(16,41,2,7,ink);r(13,38,8,5,ink);r(14,38,6,4,'#b95042');r(19,36,1,5,gold);
+        if(!game.letter)r(13,39,4,2,pale);
+        draw('jason',91,43,10);r(84,42,15,5,ink);r(84,43,15,2,'#df8651');
+        r(86,37,10,7,ink);r(87,38,8,5,'#64c2b9');r(88,41,6,2,green);
+        r(90,39,3,2,'#dd7139');r(91,41,1,1,lit?gold:pale);
+        r(85+step%2,41,1,2,gold);r(97-step%2,41,1,2,gold);
+        const dx=at[0]-game.x,dy=at[1]-game.y;
+        const inc=n=>still?n:Math.sign(n)*Math.min(Math.abs(n),5);
+        game.x+=inc(dx);game.y+=inc(dy);
+        draw(guest,game.x,game.y,10,Math.abs(dx)>4?dx>0?'right':'left':game.place?'up':'down');
+        for(let j=0;j<6;j++)r((j*29+step%7)%110,37+(j*9+Math.floor(step/4))%30,1,1,(step+j)%4?gold:pale);
+      }
+      c.onclick=ev=>{const b=c.getBoundingClientRect(),x=(ev.clientX-b.left)/b.width;visit(x<.29?'post':x<.68?'door':'desk');};
+      frame(0);
+    }
+    return {title:'Ancestral · a work in progress',body,ready};
   }
 
   function recursive(D,depth){

@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const send = (op, ...args) => window.webkit.messageHandlers.homestead.postMessage({op,args});
-  // Native Home Screen choices are independent of the artwork in the game.
-  const validIcon = index => Number.isInteger(index) && index >= 0 && index <= 9;
+  // Only an explicit choice in Field notes asks UIKit to update the Home Screen.
+  const validIcon = index => Number.isInteger(index) && index >= 0 && index <= 11;
   const iconRequest = async value => {
     try { return await window.webkit.messageHandlers.gameIcon.postMessage(value); }
     catch { return false; }
@@ -16,6 +16,11 @@
     async setGameIcon(index) {
       return validIcon(index) && await iconRequest(String(index)) === true;
     }
+  })});
+  Object.defineProperty(window,'PorchNative',{value:Object.freeze({
+    request:(id,raw)=>send('porchRequest',id,raw),
+    share:message=>send('porchShare',message),
+    copy:text=>send('porchCopy',text)
   })});
   const disk = (op,...args) => {
     const value = window.prompt('ancestral-family-store',JSON.stringify([op,...args]));
@@ -34,6 +39,8 @@
     pickContact:()=>send('contact'),
     openWebsite:()=>send('website'),
     openGithub:url=>send('github',url),
+    githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
+    githubSetup:()=>send('githubSetup'),
     openSms:(phone,body)=>send('sms',phone,body),
     smsAccess:()=>JSON.stringify({read:false,send:false,roleAvailable:false,roleHeld:false,composerOnly:true}),
     mailRequest:(id,op,json)=>send('mail',id,op,json)

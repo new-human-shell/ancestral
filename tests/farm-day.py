@@ -5,12 +5,12 @@ from playwright.sync_api import sync_playwright
 import os
 
 URL=(Path(__file__).resolve().parents[1]/"app/src/main/assets/index.html").as_uri()
-def household(browser,hour=20,minute=29):
+def household(browser,hour=20,minute=29,*,vacation=False,day=28):
     page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,timezone_id='UTC')
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
-    page.clock.install(time=datetime(2026,12,28,hour,minute,0,tzinfo=timezone.utc))
-    page.clock.pause_at(datetime(2026,12,28,hour,minute,2,tzinfo=timezone.utc))
+    page.clock.install(time=datetime(2026,12,day,hour,minute,0,tzinfo=timezone.utc))
+    page.clock.pause_at(datetime(2026,12,day,hour,minute,2,tzinfo=timezone.utc))
     page.add_init_script("""window.calls=[];window.AncestralNative={
       load:()=>localStorage.family||JSON.stringify((()=>{
         function make(name){
@@ -24,6 +24,10 @@ def household(browser,hour=20,minute=29):
     };""")
     page.goto(URL)
     page.clock.run_for(250)
+    # The fixture Monday is in the holiday window. Ordinary Austin tests
+    # assume the family has flown back. Travel tests exercise the real dates.
+    if not vacation:
+        page.evaluate("FarmLife.set('familyFlightLeg',2)")
     assert not errors,errors
     return page,errors
 
@@ -65,8 +69,8 @@ def actors(page):
     return {a['id']:a for a in data(page)['actors']}
 
 def run(browser):
-    p,errors=household(browser)
-    assert len(data(p)['doors'])==2
+    p,errors=household(browser,day=7)
+    assert len(data(p)['doors'])==1
     assert p.evaluate("FarmDay.role({name:'May'})")== 'mei'
     assert p.evaluate("FarmDay.role({name:'Amy'})")== 'ramya'
     walk(p,'door','home','rabbit')
@@ -113,7 +117,8 @@ def run(browser):
     back(p)
     walk(p,'portal','exit','rabbit')
     walk(p,'portal','exit','outside')
-    walk(p,'door','kin:susie','parents')
+    p.evaluate('FarmGame.visitParents()')
+    assert data(p)['area']=='parents'
     assert set(actors(p))=={'susie','mark'}
     assert {'tree','aquarium'}<={a['id'] for a in data(p)['targets']}
     preview(p,1320)
@@ -121,6 +126,8 @@ def run(browser):
     walk(p,'portal','stairs','parents-up')
     assert all(actors(p)[r]['asleep'] for r in ['mark','susie'])
     back(p);back(p)
+    assert data(p)['area']=='crossroads'
+    p.evaluate('FarmGame.lane()')
     preview(p,540)
     walk(p,'portal','town','town')
     walk(p,'portal','school','school')
@@ -148,7 +155,7 @@ def run(browser):
     back(p);back(p)
     preview(p,'')
     assert p.evaluate("""() => ['2026-11-30','2026-12-01','2027-01-03','2027-01-04'].map(day=>FarmDay.time(new Date(day+'T12:00')).christmas)""")==[False,True,True,False]
-    assert p.evaluate("""() => ['26T09:00','28T07:59','28T08:00','28T14:59','28T15:00'].map(x=>FarmDay.time(new Date('2026-12-'+x)).school)""")==[False,False,True,True,False]
+    assert p.evaluate("""() => ['12T09:00','14T07:59','14T08:00','14T14:59','14T15:00','28T10:00'].map(x=>FarmDay.time(new Date('2026-12-'+x)).school)""")==[False,False,True,True,False,False]
     p.reload()
     p.clock.run_for(300)
     p.keyboard.down('ArrowRight')
@@ -165,13 +172,13 @@ def run(browser):
     p.goto(URL)
     click(p,'#farm-clock')
     click(p,'#farm-visit')
-    assert data(p)['visiting'] and len(data(p)['doors'])==2
+    assert data(p)['visiting'] and len(data(p)['doors'])==1
     click(p,'#farm-clock')
     click(p,'#farm-return-home')
     assert not data(p)['visiting'] and p.evaluate('state.members.length')==0
     print("PASS two houses, bedtime, school, backyard, town, Panera, native bridge, holidays")
 def test_routines(browser):
-    p,errors=household(browser,6,29)
+    p,errors=household(browser,6,29,day=14)
     walk(p,'door','home','rabbit')
     assert all(actors(p)[k]['asleep'] for k in ['mei','ramya'])
     p.clock.fast_forward(58000)

@@ -53,7 +53,7 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
   if(request==='current')return Number(localStorage.icon||0);
   calls.push({op:'icon',args:[request]});
   if(window.failIcon)throw Error('unavailable');
-  if(window.denyIcon||!/^[0-9]$/.test(request))return false;
+  if(window.denyIcon||!/^(?:[0-9]|1[01])$/.test(request))return false;
   localStorage.icon=request;
   return true;
 }}}};
@@ -63,7 +63,7 @@ def check_icons(page):
     config = (ROOT/'ios/Build.xcconfig').read_text()
     settings = dict(re.findall(r'^ASSETCATALOG_COMPILER_(\w+)\s*=\s*(.+)$', config, re.M))
     names = [settings['APPICON_NAME'], *settings['ALTERNATE_APPICON_NAMES'].split()]
-    assert names == ['AppIcon', *(f'Alt{i}' for i in range(1, 10))]
+    assert names == ['AppIcon', *(f'Alt{i}' for i in range(1, 12))]
     icons = set()
     for name in names:
         folder = ROOT / 'ios/Ancestral/Assets.xcassets' / (name + '.appiconset')
@@ -74,10 +74,10 @@ def check_icons(page):
         assert struct.unpack_from('>IIBB', data, 16) == (1024, 1024, 8, 2), name
         icons.add(data)
     assert len(icons) == len(names)
-    # The in-game rotation and even a page reload leave the system choice alone.
+    # Reloading the game must leave the system choice alone.
     assert page.evaluate('AncestralIconIOS.gameIcon()') == 0
     assert page.evaluate("""async()=>{
-      for(const x of [-1, 10, 1.5, NaN, Infinity, true, null, '1', {}])
+      for(const x of [-1, 12, 1.5, NaN, Infinity, true, null, '1', {}])
         if(await AncestralIconIOS.setGameIcon(x)!==false)return false;
       return !calls.some(c=>c.op==='icon');
     }""")
@@ -86,12 +86,12 @@ def check_icons(page):
         assert page.evaluate('AncestralIconIOS.gameIcon()') == index
     page.reload()
     expect(page.locator('#farm-settings')).to_be_visible()
-    assert page.evaluate('AncestralIconIOS.gameIcon()') == 9
+    assert page.evaluate('AncestralIconIOS.gameIcon()') == 11
     assert not page.evaluate("calls.some(c=>c.op==='icon')")
     for flag in ['denyIcon', 'failIcon']:
         page.evaluate('flag=>window[flag]=true', flag)
         assert page.evaluate('AncestralIconIOS.setGameIcon(0)') is False
-        assert page.evaluate('AncestralIconIOS.gameIcon()') == 9
+        assert page.evaluate('AncestralIconIOS.gameIcon()') == 11
         page.evaluate('flag=>window[flag]=false', flag)
     assert page.evaluate('AncestralIconIOS.setGameIcon(0)') is True
     assert page.evaluate('AncestralIconIOS.gameIcon()') == 0
@@ -106,7 +106,7 @@ def main():
            for font in re.findall(r"""url\(['"]?(fonts/[^'")]+)""",css.read_text())]
     assert fonts and all(allowed.fullmatch(font) and (assets/font).is_file() for font in fonts)
     assert '"ttf":"font/ttf"' in swift and not allowed.fullmatch("fonts/../index.html")
-    for index in range(10):
+    for index in range(12):
         preview = f'art/icon{index}.png'
         assert allowed.fullmatch(preview) and (assets/preview).is_file()
     with sync_playwright() as pw:

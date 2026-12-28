@@ -263,23 +263,23 @@ window.FarmCall=(()=>{
   function homeSpot(t){
     if(FarmYears.future())return null;
     const s=C.state(t);
-    if(s.phase==='ring')return {x:208,y:141,face:'down',fixed:true};
-    if(s.phase==='kitchen'||s.echo)return {x:113,y:160,face:'left',fixed:true,returning:s.phase==='kitchen'&&s.now-s.a.home<3};
+    if(s.phase==='ring')return {x:425,y:270,face:'down',fixed:true};
+    if(s.phase==='kitchen'||s.echo)return {x:498,y:102,face:'left',fixed:true,returning:s.phase==='kitchen'&&s.now-s.a.home<3};
     return null;
   }
   function paintHome({rect:r,ellipse:e},id,clock,t){
     if(FarmYears.future())return;
     const s=C.state(t),k=s.a&&kept(s.a);
-    const [x,y]=id==='parents'?[95,178]:[30,68];
+    const [x,y]=id==='parents'?[475,241]:[607,58];
     if(s.phase==='ring'){
       e(x+4,y,11,9,'#ffb93340');
       r(x,y,10,3,clock%1>.6?'#ffe36e':'#98cd84');
     }
     if(id==='parents'){
-      if(s.away&&k.light)e(111,46,29,22,'#ffe99055');
+      if(s.away&&k.light)e(339,46,29,22,'#ffe99055');
       if(s.phase==='kitchen'||s.echo){
-        for(const x of [62,67]){r(x,123,4,6,'#fff5b7');r(x,124,4,1,'#955d51');if(!k.sat)break;}
-        for(const x of [121,128])r(x,208,5,3,'#623d3c');
+        for(const x of [546,553]){r(x,91,4,6,'#fff5b7');r(x,92,4,1,'#955d51');if(!k.sat)break;}
+        for(const x of [390,397])r(x,312,5,3,'#623d3c');
       }
     }
   }

@@ -167,7 +167,7 @@ function createFamilyAgent(){
     changes.length===1?'Apply change':'Apply '+changes.length+' changes',
    save(){
     commitFamily(before,after,next);
-    return ()=>{navigate(plan.focus.tab,plan.focus.id);toast('Saved. Open Agent to undo this edit.')};
+    return ()=>{closeModal();navigate(plan.focus.tab,plan.focus.id);toast('Saved. Open Agent to undo this edit.')};
    }
   };
  }
@@ -186,7 +186,7 @@ function createFamilyAgent(){
    if(before)localStorage.setItem(familyKey,before);else localStorage.removeItem(familyKey);
    localStorage.removeItem(undoKey);
   }
-  state=load();navigate('home');toast('Last family edit undone.');
+  state=load();closeModal();navigate('home');toast('Last family edit undone.');
  }
  function records(source,find,limit){
   const query=(find||'').trim().toLowerCase();

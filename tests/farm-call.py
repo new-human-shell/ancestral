@@ -2,13 +2,14 @@
 import importlib.util, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import journey
 
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
 farm=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
 
 def run(browser):
-    p,errors=farm.household(browser,11,14)
+    p,errors=farm.household(browser,11,14,vacation=True)
     def pick(k):
         sel=f'[data-choice="{k}"]'
         assert p.locator(sel).count(),(k,p.locator('#modal').inner_text(),errors)
@@ -32,7 +33,8 @@ def run(browser):
     assert sum(x['night'] for x in samples)==300
     for i in range(0,1000,100):
         assert [sum(x['kind']==k for x in samples[i:i+100]) for k in ['quiet','long','lost']]==[97,2,1]
-    farm.walk(p,'door','kin:susie','parents')
+    p.evaluate('FarmGame.visitParents()')
+    assert farm.data(p)['area']=='parents'
     farm.walk(p,'look','pager','modal')
     pick('day')
     assert state()['phase']=='ring' and not state()['a']['night']
@@ -57,14 +59,20 @@ def run(browser):
     assert state()['phase']=='back'
     pick('home')
     assert farm.data(p)['area']=='parents' and farm.actors(p)['mark']['trip']
-    p.clock.run_for(8500)
+    # The kitchen is behind the living room in the expanded floor plan.
+    for _ in range(36):
+        if not farm.actors(p)['mark']['trip']:break
+        p.clock.run_for(500)
     assert not farm.actors(p)['mark']['trip'],farm.actors(p)['mark']
     farm.walk(p,'person','mark','modal')
     assert 'pies' in words() and 'empty bag' in words(),words()
     pick('sit')
     pick('morning')
     pick('present')
+    assert farm.data(p)['time']['preview'] and 'time travel' in words()
+    journey(p,'home')
     assert not farm.data(p)['time']['preview']
+    p.evaluate('FarmGame.visitParents()')
     rota()
     pick('night')
     assert state()['phase']=='ring' and state()['a']['night']

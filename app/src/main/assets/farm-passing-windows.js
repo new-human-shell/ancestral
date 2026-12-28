@@ -132,33 +132,33 @@
   });
 
   room('parents',[
-    ['aquarium',53,46,'ring','bubble','A bubble reaches the surface.','Another takes its place.'],
-    ['phone',239,51,'turn','card','A card tucked beside the phone.','A number written in pencil.','pencil'],
-    ['mark',198,99,'spin','record','The light moves round the label.','One trip round the room.','note'],
-    ['pager',114,183,'shine',q=>q.lived.away?'thread':'watch','A loop of gold thread.','The clasp has been mended again.'],
-    ['stairs',211,143,'still','glove','A glove on the banister.','A very good way to find the other.']
+    ['aquarium',511,171,'ring','bubble','A bubble reaches the surface.','Another takes its place.'],
+    ['phone',626,162,'turn','card','A card tucked beside the phone.','A number written in pencil.','pencil'],
+    ['mark',303,172,'spin','record','The light moves round the label.','One trip round the room.','note'],
+    ['pager',480,241,'shine',q=>q.lived.away?'thread':'watch','A loop of gold thread.','The clasp has been mended again.'],
+    ['stairs',380,234,'still','glove','A glove on the banister.','A very good way to find the other.']
   ],(f,q,n)=>{
     const p=f.p,w=q.climate,h=q.lived;
-    sill(p,224,29,q,n);
+    sill(p,603,29,q,n);
     if(h.away||h.shift==='kitchen'||h.echo){
-      if(h.leftOn)p.ellipse(109,43,14,9,'#ffcc6734');
-      if(!h.space)item(p,'cup',55,121,n,1,C.lapis);
-      if(h.second)item(p,'tea',66,121,n,1,C.sky);
-      if(h.stayed)item(p,'spoon',76,121,n);
+      if(h.leftOn)p.ellipse(339,43,14,9,'#ffcc6734');
+      if(!h.space)item(p,'cup',531,91,n,1,C.lapis);
+      if(h.second)item(p,'tea',546,91,n,1,C.sky);
+      if(h.stayed)item(p,'spoon',554,91,n);
     }else{
-      if(w.morning)item(p,'newspaper',80,122,n);
-      if(w.night)item(p,'lamp',81,124,n);
+      if(w.morning)item(p,'newspaper',551,92,n);
+      if(w.night)item(p,'lamp',554,94,n);
     }
-    if(w.wet)item(p,'umbrella',241,170,n);
-    if(h.coffee&&h.answered)item(p,'cup',96,41,n,1,C.teal);
+    if(w.wet)item(p,'umbrella',425,315,n);
+    if(h.coffee&&h.answered)item(p,'cup',383,41,n,1,C.teal);
   });
   room('parents-up',[
-    ['pager',32,69,'shine',q=>q.lived.away?'thread':'button','The little clip catches the light.','One golden stitch at the edge.'],
-    ['stairs',224,81,'page','pages','A page turns with the door.','It stops at the bookmark.','bookmark']
+    ['pager',612,58,'shine',q=>q.lived.away?'thread':'button','The little clip catches the light.','One golden stitch at the edge.'],
+    ['stairs',377,190,'page','pages','A page turns with the door.','It stops at the bookmark.','bookmark']
   ],(f,q,n)=>{
     if(q.t.late)return;
-    sill(f.p,146,28,q,n);
-    if(q.lived.stayed)item(f.p,'cup',135,56,n,1,C.lapis);
+    sill(f.p,643,28,q,n);
+    if(q.lived.stayed)item(f.p,'cup',518,56,n,1,C.lapis);
   });
 
   room('yard',[

@@ -178,6 +178,12 @@ window.FarmKit=(()=>{
     edit.id='kit-family';
     const row=el('div','kit-actions kit-personal');
     row.append(FarmIcons.button(panel),edit);panel.append(row);
+    if(!FarmLife.visiting){
+      const who=['jason','ramya'].includes(FarmLife.role)?FarmLife.names[FarmLife.role]+' · Family / player':'Jason or Ramya';
+      const pick=action(who,()=>FarmKin.menu(),'player','family');pick.id='kit-player';panel.append(pick);
+    }
+    const light=action('Play together',()=>FarmTogether.menu(),'together','key');
+    light.classList.add('porch-open');light.id='kit-together';panel.append(light);
   }
   function bag(panel){
     const q=FarmLife.get('yard',{})||{},grid=el('div','kit-inventory');

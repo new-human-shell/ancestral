@@ -3,7 +3,7 @@
 'use strict';
 window.FarmCards=(()=>{
   const {show,text,fine,open,get,set,group}=FarmPage;
-  const professors={jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
+  const cardNames={kite:'Yuzheng Sun',jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
     leda:'Leda Cosmides',john:'John Tooby'};
   const leave=['Step away',()=>closeModal(),'leave'];
   const privateKey=()=>FarmLife.keyFor(FarmLife.profile)+'.private-cards';
@@ -60,7 +60,7 @@ window.FarmCards=(()=>{
     const rec=links().get(c.key);
     if(rec)return rec;
     const person=state.members.find(p=>'local:'+p.id===c.key);
-    return person?{name:person.name,phone:person.phone}:{name:professors[c.key]||c.name};
+    return person?{name:person.name,phone:person.phone}:{name:cardNames[c.key]||c.name};
   }
   function face(c,rec={}){
     const src=rec.photo||c.face;
@@ -72,9 +72,9 @@ window.FarmCards=(()=>{
     const key=keyOf(p),known=list().find(x=>x.key===key);
     if(known)return card(known);
     const name=p.counterName||p.counterRole?p.name:p.name.split(' ')[0];
-    const picture=p.cardKey?window.FarmCampusNorthArt?.portrait?.(p.cardKey)?.toDataURL?.():
+    const picture=key==='kite'?FarmPortraits.image('kite'):p.cardKey?window.FarmCampusNorthArt?.portrait?.(p.cardKey)?.toDataURL?.():
       p.appearance?AvatarMaker.image(p.appearance,'portrait'):'';
-    const row={key,name,face:allowedPhoto(picture)?picture:'',place:FarmGame.inspect().place,year:t.year};
+    const row={key,name,face:allowedPhoto(picture)?picture:'',place:key==='kite'?'Friendbook':FarmGame.inspect().place,year:t.year,date:FarmPocket.date()};
     if(['friend','student','baby'].includes(key)||p.age<4)return show(name,text('A wave will do.'),[leave],'cards');
     show(name,'<div class="calling">'+face(row)+text('You take a blank card out of your pocket. Ask '+name+' for a name and number?')+'</div>',[
       ['Exchange cards',()=>{
@@ -82,14 +82,17 @@ window.FarmCards=(()=>{
       },'exchange','Save to Contacts on your game phone'],leave
     ],'cards');
   }
+  function kite(){
+    if(FarmLife.role!=='jason'||FarmLife.visiting||FarmPocket.date()<'2022-03-16')return;
+    exchange({id:'story:kite',name:'Kite',age:FarmAge.kite},null,FarmDay.time());
+  }
   function card(c){
     const rec=details(c),y=FarmDay.time().year;
     const title=rec.later&&y>=rec.after?rec.later:rec.name||c.name;
     const words=text(title)+text(rec.phone||'No number on this card')+
       fine(c.place+' · '+c.year);
     show(c.name+'’s card','<div class="calling">'+face(c,rec)+'<div>'+words+'</div></div>',[
-      ['Call or message',()=>FarmPocket.reach(c),'reach'],['Contacts',book,'contacts'],[links().has(c.key)?'Change link':'Link a contact',()=>link(c),'link'],
-      ['Put the card away',()=>closeModal(),'leave']
+      ['Call or message',()=>FarmPocket.reach(c),'reach'],['Contacts',book,'contacts'],[links().has(c.key)?'Change link':'Link a contact',()=>link(c),'link']
     ],'cards');
   }
   function book(){
@@ -181,5 +184,5 @@ window.FarmCards=(()=>{
     ],'cards');
   }
   FarmLife.register({contacts:book,voicemail});
-  return {clubNumber:()=>links().get('sip-club')?.phone||'',people:()=>list().map(({key,name,year})=>({key,name,year})),book,exchange,receive,receiveContact,check,voicemail};
+  return {clubNumber:()=>links().get('sip-club')?.phone||'',people:()=>list().map(({key,name,year,date})=>({key,name,year,date})),book,exchange,kite,receive,receiveContact,check,voicemail};
 })();

@@ -207,6 +207,10 @@ window.FarmIVHistory=(()=>{
     if(storm(t))return {breezy:'Hey! Over here! I started a group chat. Check your phone!',michelle:'Wait up! Did you see my message?',bagel:'Psst. Tell the warrior to check his phone.'}[key]||fallback;
     if(key==='breezy'&&day(t)<20150613)return (jason()?'JASON!':'HEY!')+' I knew it was you! I waved so hard I nearly lost a bracelet.';
     if(key==='breezy'&&day(t)===20150910)return 'I’m BACK! You missed me. Go ahead, admit it.';
+    if(key==='avery'&&day(t)===20170330)return 'I was going to tell you one thing. Then I thought of about eighty others. Walk with me?';
+    if(key==='avery'&&day(t)===20160318)return 'Oh! You found me. Can I send you something? Wait, stay right here. I want to see your face when you get it.';
+    if(key==='debbie'&&day(t)===20161012)return 'Can you believe that whole conversation fits on a phone? I was there and I can’t.';
+    if(key==='debbie'&&day(t)===20160222)return 'Oh, hey! I’ve already talked to everybody. We’re meeting at the house. Walk with me?';
     if(key==='avery'&&t.minutes>=60)return 'I have a plan for tonight! Wait. Did you see that dog? What was I saying?';
     if(key==='debbie'&&FarmIV.where(key,t)==='iv-houses')return 'Breezy has the keys. Bagel has the food. I found Avery. You can come if you want. We’ll take care of it either way.';
     return fallback;
@@ -253,7 +257,13 @@ window.FarmIVHistory=(()=>{
       case 'iv-boxes':return settle();
       case 'iv-keys':return keyring();
       case 'iv-mat':return scene('First night','There’s a sun-shaped stain on the floor where a mattress might go one day.',[leave]);
-      case 'iv-friends':return scene('On the back of an envelope','Debbie’s list. “Keep Breezy’s bracelets out of the sink. Pick up bagels. Go back for Avery.” Everything is checked off.',[leave]);
+      case 'iv-friends':{
+        const stamp=FarmVoid.postmarks(FarmPocket.date())[0];
+        if(stamp)return scene(stamp.names+' · '+stamp.title,stamp.detail,[leave]);
+        if(day(t)<20160222)return scene('On the back of an envelope','A hand-drawn map of the block. The balcony has five arches, carefully counted in pencil.',[leave]);
+        if(day(t)>20170821)return scene('On the back of an envelope','The writing has faded. You can still see little check marks beside everybody’s name.',[leave]);
+        return scene('On the back of an envelope','Debbie’s list. “Keep Breezy’s bracelets out of the sink. Pick up bagels. Go back for Avery.” Everything is checked off.',[leave]);
+      }
     }
   }
   return {interior,storm,clouds,marker,chapter,shared,keys,blocked,chat,phone,keyring,where,style,affection,gesture,words,abrego,entry,use};

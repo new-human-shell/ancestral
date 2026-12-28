@@ -22,3 +22,14 @@ def reveal(page, locator):
     for branch in path:
         box.locator(f':scope > [data-way="{branch}"]').tap(timeout=2500)
     assert locator.is_visible()
+
+
+def journey(page,destination):
+    """Use the phone Terminal in a fixture where the cable puzzle is complete."""
+    page.evaluate("if(modal.open)closeModal();FarmLife.set('phoneRooted',true);FarmLife.open('phone')")
+    page.locator('[data-shortcut=shell]').tap()
+    for command in ('su','time travel '+destination):
+        page.locator('#tty-input').fill(command)
+        page.keyboard.press('Enter')
+        page.clock.run_for(100)
+    assert not page.locator('#tty-input').count(),page.locator('.tty-log').inner_text()

@@ -1,4 +1,4 @@
-"""Conversation, date and locality checks for the nine-app phone."""
+"""Conversation, date and locality checks for the twelve-app phone."""
 import os,runpy
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -17,7 +17,7 @@ def run(browser):
     def app(id):
         if page.evaluate('modal.open'):page.evaluate('closeModal()')
         tap('#farm-telephone')
-        assert page.locator('.pocket-apps button:visible').count()==9
+        assert page.locator('.pocket-apps button:visible').count()==12
         tap('[data-app="'+id+'"]')
     def choose(id):tap('[data-choice="'+id+'"]')
     def words():return page.locator('#modal').inner_text()

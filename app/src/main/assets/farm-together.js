@@ -1,0 +1,393 @@
+/* The two porch lights. Credentials stay outside FarmLife and its export.
+   Nothing from a personal address book or household backup is transmitted. */
+'use strict';
+window.FarmTogether=(()=>{
+  const slot='ancestral.porch.v1',path='/yhwh/ios/ancestral/api/together',base='https://ld0.org/yhwh/ios/ancestral/';
+  const names={jason:'Jason',ramya:'Ramya',mei:'Mei'};
+  const {show,text,fine,portrait}=FarmPage;
+  const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+  const parse=s=>String(s).match(/#porch=([0-9a-f]{32})\.([0-9a-f]{64})\.(ramya|jason|mei)\.(ramya|jason|mei)$/);
+  const title=k=>names[k]||'A friend';
+  const post=window.PorchNative, handlers=new Map();
+  let state=null, live=null, remote=null,entries=[],revision=-1, timer, running=false, last=0, next=0, failure=0, busy=false;
+  let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, unchanged=0, oldPosition='';
+  const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
+  const link=()=>base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
+  const prose=()=>title(state.other)+', come walk with me in Ancestral. You can play as yourself on your phone or computer. — '+title(state.as);
+  const isHere=()=>!!state&&FarmGame.isOpen()&&!FarmLife.visiting&&FarmLife.role===state.as;
+  const paired=()=>state?.stage==='together'&&!state.paused&&!state.expired&&isHere();
+  const visible=()=>panel?.isConnected&&modal.open;
+  const hint=s=>{const p=visible()&&panel.querySelector('.porch-hint');if(p)p.textContent=s;else toast(s);};
+  function panelFor(id,heading,html,choices,people=true){
+    screen=id;
+    const pair=people?'<div class="porch-pair">'+portrait(state?.as||'jason')+'<b>✦</b>'+portrait(state?.other||'ramya')+'</div>':'';
+    panel=show(heading,pair+html+'<small role="status" class="life-note porch-hint"></small>',choices,'porch');
+    return panel;
+  }
+  function save(){
+    if(state)localStorage.setItem(slot,JSON.stringify(state));else localStorage.removeItem(slot);
+  }
+  function remember(){
+    try{const saved=JSON.parse(localStorage.getItem(slot));
+      if(saved&&Object.hasOwn(names,saved.as)&&Object.hasOwn(names,saved.other)&&/^[a-f0-9]{64}$/.test(saved.key))state=saved;
+    }catch{}
+  }
+  function pos(){
+    if(!isHere()||document.hidden||FarmYears.future())return null;
+    const p=FarmGame.presence();
+    if(!p||!p.place||!/^[-a-zA-Z0-9_:]{1,75}$/.test(p.place))return null;
+    return p;
+  }
+  window.porchResult=(id,code,body)=>{
+    const h=handlers.get(id);
+    if(h){handlers.delete(id);h({code,body});}
+  };
+  async function transport(data){
+    const raw=JSON.stringify(data);
+    if(post){
+      const id=token(8);
+      return new Promise((resolve,reject)=>{
+        const t=setTimeout(()=>{handlers.delete(id);reject(Error('The line went quiet. Try again.'));},15500);
+        handlers.set(id,response=>{clearTimeout(t);resolve(response);});
+        post.request(id,raw);
+      });
+    }
+    const controller=new AbortController(),t=setTimeout(()=>controller.abort(),12000);
+    try{
+      const r=await fetch(path,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:raw,signal:controller.signal});
+      return {code:r.status,body:await r.json()};
+    }finally{clearTimeout(t);}
+  }
+  function reset(){
+    clearTimeout(timer);state=null;live=null;remote=null;entries=[];revision=-1;failure=0;alertOn=false;ringKey=null;
+    save();
+  }
+  function enter(){
+    if(modal.open)closeModal();
+    if(isHere())return;
+    if(!Object.hasOwn(state,'previous'))state.previous=localStorage.getItem(Homestead.storyKey);
+    if(Homestead.owner()===state.as)localStorage.removeItem(Homestead.storyKey);
+    else localStorage.setItem(Homestead.storyKey,'file:'+state.as);
+    save();Homestead.open();
+  }
+  function restore(){
+    if(state&&Object.hasOwn(state,'previous')&&isHere()){
+      if(state.previous===null)localStorage.removeItem(Homestead.storyKey);
+      else localStorage.setItem(Homestead.storyKey,state.previous);
+      Homestead.open();
+    }
+  }
+  function announce(line){
+    if(FarmGame.isOpen())FarmGame.note(line,5);
+    if(document.hidden||visible())return;
+    toast(line);
+  }
+  function update(msg){
+    if(!state||!msg?.state||msg.state==='closed')return;
+    const before=state.stage, seq=revision, was=!!live;
+    if(msg.as&&msg.other){state.as=msg.as;state.other=msg.other;}
+    state.stage=msg.state;
+    if(msg.check)state.check=msg.check;
+    if(msg.state==='together'){
+      delete state.ticket;delete state.check;
+      if(msg.entries)entries=msg.entries;
+      alertOn=msg.bell;revision=msg.seq;
+      const received=entries.filter(e=>e.id>(state.read||0)&&e.who===state.other);
+      if(received.length&&before==='together'){
+        const e=received.at(-1);
+        announce(title(e.who)+(e.kind==='wave'?' waved!':e.kind==='memory'?' left a memory.':e.kind==='ring'?' is calling.':' left a letter.'));
+      }
+      state.read=revision;
+      live=msg.presence||null;last=performance.now();
+      if(!live)remote=null;
+      if(!was&&live&&before==='together')announce(title(state.other)+' is here.');
+      if(was&&!live&&before==='together')announce(title(state.other)+' stepped away.');
+    }
+    if(before!==msg.state||seq!==revision)save();
+    if(before!==msg.state){
+      if(msg.state==='together'){
+        enter();FarmGame.porchStart(state.host);welcome();
+      }else if(msg.state==='knocking'){
+        if(visible())menu();
+        else announce('Someone knocked. Check Play together.');
+      }
+    }else if(visible()){
+      if(screen==='menu')status();
+      if(screen==='letters'&&seq!==revision)letters();
+    }
+  }
+  async function api(op,extra={},session=state){
+    let response;
+    try{response=await transport({id:session.id,key:session.key,op,since:revision,position:pos(),...extra});}
+    catch{throw Error('No signal. Check your connection and try again.');}
+    if(response.code!==200||!response.body) {
+      const err=Error(response.body?.error||'The line went quiet. Try again.');err.code=response.code;throw err;
+    }
+    return response.body;
+  }
+  function wake(ms=120){
+    clearTimeout(timer);
+    if(!document.hidden&&state&&!state.paused&&!state.expired)timer=setTimeout(sync,ms);
+  }
+  async function sync(){
+    if(!state||document.hidden||state.paused)return;
+    if(running||busy)return wake(400);
+    running=true;
+    const session=state;
+    try{
+      const p=pos(),loc=JSON.stringify(p);
+      const msg=await api('sync');
+      if(session!==state||busy||session.paused)return;
+      failure=0;update(msg);
+      unchanged=oldPosition===loc?unchanged+1:0;oldPosition=loc;
+    }catch(e){
+      if(session===state){
+        failure++;live=null;remote=null;
+        if([403,410].includes(e.code)){state.expired=true;save();if(visible())menu();else announce('The shared door has closed.');}
+        else if(visible()&&screen==='menu')status();
+      }
+    }finally{
+      running=false;
+      next=failure?Math.min(30000,1500*2**failure):state?.stage!=='together'?2200:!live?4150:unchanged>12&&!live.walking?1100:360;
+      wake(next);
+    }
+  }
+  async function act(fn){
+    if(busy)return;
+    busy=true;hint('One moment…');
+    try{await fn();failure=0;}
+    catch(e){hint(e.message||'Try again.');}
+    finally{busy=false;wake();}
+  }
+  const row=['Back',menu,'porch-back'];
+  function menu(){
+    if(state?.expired)return panelFor('expired','The door is closed',text('This invitation was put away or expired.'),[
+      ['Put away my key',()=>{restore();reset();menu();},'porch-forget']]);
+    if(!state){
+      return panelFor('start','Play together',text('One house, two people. Whoever steps away goes back to their everyday routine.'),[
+        ['Invite someone',choose,'porch-start'],['Use an invitation',paste,'porch-paste']
+      ],false);
+    }
+    if(state.stage==='waiting')return offer();
+    if(state.stage==='knocking')return compare();
+    if(state.stage!=='together')return;
+    if(!isHere()||state.paused){
+      return panelFor('pause','Two porch lights',text('Your place beside '+title(state.other)+' is still here.'),[
+        ['Walk as '+title(state.as),()=>{state.paused=false;save();enter();wake();menu();},'porch-return'],
+        ['Put away the keys',closeDoor,'porch-end']]);
+    }
+    panelFor('menu',title(state.other),'<p class="porch-status"></p>',[
+      ['Talk to '+title(state.other),talk,'porch-talk'],['Letters & memories',letters,'porch-letters'],['My key',controls,'porch-key']
+    ]);
+    status();
+  }
+  function place(p){return ({outside:'Homestead lane',parents:'Wilmington · Downstairs','parents-up':'Wilmington · Upstairs','parents-loft':'Wilmington · Loft','parents-yard':'Wilmington · Backyard',rabbit:'Rabbit’s Howse',bbq:'True Texas BBQ',iv:'Isla Vista',santabarbara:'Isla Vista',heb:'H-E-B'})[p]||p.replace(/[-_:]/g,' ').replace(/^./,s=>s.toUpperCase());}
+  const date=n=>String(n).replace(/^(....)(..)(..)$/,'$1-$2-$3');
+  function status(){
+    const p=panel?.querySelector('.porch-status');if(!p)return;
+    p.textContent=failure?'Reconnecting…':!live?title(state.other)+' is away. Leave a letter or ring the bell.':
+      title(state.other)+' is at '+place(live.place)+' · '+date(live.day);
+  }
+  function choose(){
+    const as=FarmLife.role==='ramya'?'ramya':'jason';
+    const others=['ramya','jason'].filter(k=>k!==as);
+    panelFor('choose','Walk as '+title(as),text('Who’s on the other side of the door?'),
+      others.map(k=>['Invite '+title(k),()=>invite(as,k),'porch-'+k]),false);
+  }
+  function invite(as,other){
+    const candidate={id:token(16),key:token(32),ticket:token(32),as,other,host:true,stage:'waiting'};
+    act(async()=>{
+      const r=await api('invite',{as,other,ticket:candidate.ticket},candidate);
+      if(r.state!=='waiting')throw Error('Choose a fresh key.');
+      state=candidate;save();offer();
+    });
+  }
+  function offer(){
+    panelFor('offer','Invite '+title(state.other),text('Send the invitation, then compare the six digits when they knock.')+fine('One use · open for 24 hours'),[
+      ['Send invitation',()=>share(prose(),link()),'porch-share'],
+      ['Copy the link',()=>copy(link()),'porch-copy'],
+      ['Cancel invitation',closeDoor,'porch-end']
+    ]);
+  }
+  async function copy(s){
+    try{
+      if(post?.copy)post.copy(s);
+      else await navigator.clipboard.writeText(s);
+      hint('Copied.');
+    }catch{
+      const field=document.createElement('textarea');field.readOnly=true;field.value=s;field.className='porch-box';
+      panel.prepend(field);field.select();
+    }
+  }
+  async function share(message,url=base){
+    if(post?.share)return post.share(message+'\n'+url);
+    if(navigator.share){
+      try{await navigator.share({title:'Ancestral',text:message,url});return;}
+      catch(e){if(e.name==='AbortError')return;}
+    }
+    location.href='mailto:?subject=Ancestral&body='+encodeURIComponent(message+'\n'+url);
+  }
+  function paste(){
+    const root=panelFor('paste','Use an invitation','<textarea class="porch-box" aria-label="Invitation" placeholder="Paste the link here" maxlength="750"></textarea>',[
+      ['Read invitation',()=>{const m=parse(root.querySelector('textarea').value.trim());if(m)read(m);else hint('Paste the whole invitation link.');},'porch-read'],row
+    ],false);
+  }
+  function read(m){
+    if(state){
+      if(m[1]===state.id)return menu();
+      return panelFor('conflict','One pair at a time',text('Put away your current keys before using another invitation.'),[row]);
+    }
+    const [,id,ticket,other,as]=m;
+    panelFor('read',title(other)+' invites you',text('Walk as '+title(as)+'. You’ll see each other’s game location and share the letters you write here.')+fine('Your own farm will be here when you return.'),[
+      ['Knock as '+title(as),()=>act(async()=>{
+        const candidate={id,ticket,key:token(32),other,as,host:false,stage:'waiting'};
+        const msg=await api('knock',{ticket},candidate);
+        if(msg.as!==as||msg.other!==other)throw Error('The names on this invitation do not match.');
+        state=candidate;delete state.ticket;update(msg);
+      }),'porch-knock'],['Maybe later',closeModal,'porch-decline']
+    ],false);
+  }
+  function compare(){
+    const host=state.host;
+    panelFor('compare','A knock at the door','<div class="porch-code">'+esc(state.check)+'</div>'+text(host?
+      'Check these digits with '+title(state.other)+' in person or over a call. Only open the door if they match.':
+      'Show these digits to '+title(state.other)+'. When they open the door, you’ll step inside.'),[
+      host&&['The digits match',()=>act(async()=>update(await api('accept',{check:state.check}))),'porch-accept'],
+      ['Cancel invitation',closeDoor,'porch-end']
+    ]);
+  }
+  function welcome(){
+    panelFor('welcome','Both lights are on',text('You’re '+title(state.as)+'. Meet in the same place on the same date. Open Phone → Calls → Play together to see where '+title(state.other)+' is.'),[
+      ['Start walking',closeModal,'porch-go'],['My key',controls,'porch-key']]);
+  }
+  function talk(){
+    if(!paired())return menu();
+    panelFor('talk',title(state.other),text(live?'Their porch light is on.':'The house is quiet. They’ll find your letter when they return.'),[
+      ['Write a letter',()=>write('note'),'porch-note'],
+      [live?'Wave hello':'Ring the bell',()=>send(live?'wave':'ring',live?'Waves hello.':'Want to go for a walk?'),'porch-ring'],
+      ['Remember this place',()=>write('memory'),'porch-memory']
+    ]);
+  }
+  function write(kind){
+    const memory=kind==='memory',p=pos();
+    if(memory&&!p)return hint('Pick a spot in the world first.');
+    const root=panelFor('write',memory?'Do you remember?':'To '+title(state.other),
+      (memory?fine(place(p.place)+' · '+date(p.day))+text('If you both remember it, a star will mark this place on that date.'):fine('A real letter for '+title(state.other)))+
+      '<textarea class="porch-box" aria-label="Letter" maxlength="320" rows="4" placeholder="'+(memory?'The first time we…':'Hey, I was thinking…')+'"></textarea>',
+      [[memory?'Ask '+title(state.other):'Send to '+title(state.other),()=>send(kind,root.querySelector('textarea').value,p),'porch-send'],row],false);
+  }
+  function send(kind,line,point){
+    if(!line.trim())return hint('Write a line first.');
+    if(!paired())return menu();
+    const nonce=token(12);
+    act(async()=>{
+      const r=await api('send',{kind,line,nonce,position:point||pos()});
+      update(r);
+      if(kind==='wave'){closeModal();FarmGame.note('You waved.',3);}
+      else if(kind==='ring'){
+        panelFor('ring','At the bell',text('Your call is waiting. You can also send a reminder from your phone.'),[
+          ['Share a reminder',()=>share('Come take a walk with me in Ancestral. — '+title(state.as)),'porch-remind'],row]);
+      }else letters();
+    });
+  }
+  function letters(){
+    const ask=entries.find(e=>e.kind==='memory'&&!e.agreed&&e.who===state.other);
+    const list=entries.filter(e=>e!==ask).map(e=>{
+      const note=e.kind==='memory'?place(e.place)+' · '+date(e.day)+(e.agreed?'  ★':'  ·  waiting'):new Date(e.at).toLocaleString();
+      return '<article><strong>'+esc(title(e.who))+'</strong>'+fine(note)+text(e.line)+'</article>';
+    }).reverse().join('');
+    const decide=yes=>act(async()=>{update(await api('answer',{entry:ask.id,yes}));letters();});
+    const header=ask?text(title(ask.who)+' remembers…')+fine(place(ask.place)+' · '+date(ask.day))+text(ask.line):'';
+    const root=panelFor('letters','Letters & memories',header+(list?'':ask?'':text('Two empty pages.')),
+      ask?[[ 'I remember too',()=>decide(true),'porch-yes'],['Let this one go',()=>decide(false),'porch-no'],row]:
+        [['Write a letter',()=>write('note'),'porch-note'],row],false);
+    if(list){
+      const book=document.createElement('div');book.className='porch-letters';book.innerHTML=list;
+      if(ask)root.append(book);else root.prepend(book);
+    }
+  }
+  function controls(){
+    panelFor('controls','My key',text('Playing as '+title(state.as)+' with '+title(state.other)+'.')+
+      fine('The last 40 letters and memories stay by the door for 30 days after your last visit.'),[
+      ['Pause sharing',()=>{state.paused=true;save();live=null;remote=null;clearTimeout(timer);api('sync',{position:null}).catch(()=>{});restore();closeModal();FarmGame.note('Porch light off.');},'porch-pause'],
+      [alertOn?'Turn off alerts':'Ring my phone',alerts,'porch-alerts'],
+      ['Put away both keys',closeDoor,'porch-end']
+    ]);
+  }
+  function closeDoor(){
+    panelFor('end','Put away the keys?',text('This closes the door on both sides and clears the letters and memories here.'),[
+      ['Close the door',()=>act(async()=>{
+        try{await api('close');}catch(e){if(![403,410].includes(e.code))throw e;}
+        restore();reset();closeModal();FarmGame.note('The door is closed.');
+      }),'porch-close'],['Keep the keys',menu,'porch-back']
+    ]);
+  }
+  function alerts(){
+    if(!supportsPush())return panelFor('alerts','Ring my phone',text('For alerts when the game is closed, use the browser edition. On iPhone, add it to the Home Screen before pairing.')+fine('You can still send reminders through the share menu.'),[row],false);
+    if(alertOn)return act(async()=>{
+      update(await api('bell',{endpoint:null}));
+      const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      await sub?.unsubscribe();controls();hint('The bell is quiet.');
+    });
+    act(async()=>{
+      const session=state;
+      const {public:key}=await api('bell-key');
+      if(session!==state)return;
+      ringKey=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+      panelFor('bell','Ring my phone',text('Get a notification when '+title(state.other)+' sends a letter or rings the bell.'),[
+        ['Allow notifications',subscribe,'porch-subscribe'],row],false);
+    });
+  }
+  function subscribe(){
+    const permit=Notification.requestPermission();
+    act(async()=>{
+      if(await permit!=='granted')throw Error('Notifications are off in your browser settings.');
+      const reg=await navigator.serviceWorker.ready;
+      const old=await reg.pushManager.getSubscription();
+      if(old&&new Uint8Array(old.options.applicationServerKey).join()!==ringKey.join())await old.unsubscribe();
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ringKey});
+      update(await api('bell',{endpoint:sub.endpoint}));controls();hint('Your bell is on.');
+    });
+  }
+  function peerRole(){
+    if(!paired()||!live||performance.now()-last>12000||FarmYears.future()||FarmGame.presence()?.day!==live.day)return '';
+    return state.other;
+  }
+  function companion(place,day){
+    const who=peerRole();
+    if(!who||place!==live.place||day!==live.day){remote=null;return null;}
+    if(!remote||remote.role!==who){
+      const person=Homestead.actor(who);
+      remote={id:'porch:'+who,kind:'person',person,role:who,online:true,anchor:{fixed:true},x:live.x,y:live.y,stamp:performance.now()};
+    }
+    const now=performance.now(),dx=live.x-remote.x,dy=live.y-remote.y;
+    const d=Math.hypot(dx,dy),step=d>46?1:Math.min(1,(now-remote.stamp)/140);
+    remote.x+=dx*step;remote.y+=dy*step;remote.stamp=now;
+    remote.face=live.face;remote.walking=d>1||live.walking;remote.stride=remote.walking?Math.floor(now/110)%4:0;
+    return remote;
+  }
+  function remembered(place,day){
+    if(!paired())return;
+    return entries.find(e=>e.agreed&&e.day===day&&e.place===place);
+  }
+  function boot(){
+    remember();
+    newInvite=parse(location.hash);
+    if(newInvite){
+      try{history.replaceState(null,'',location.pathname+location.search);}catch{}
+      read(newInvite);
+    }
+    if(location.hash==='#letters'&&paired()){history.replaceState(null,'',location.pathname);letters();}
+    if(state&&!state.expired&&!state.paused)wake();
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){
+        clearTimeout(timer);
+        if(paired()&&!state.paused)api('sync',{position:null}).catch(()=>{});
+      }else wake();
+    });
+    window.addEventListener('online',()=>wake());
+    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
+  }
+  window.addEventListener('load',boot,{once:true});
+  return {menu,active:paired,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&!state.paused&&!state.expired&&key===state.other};
+})();

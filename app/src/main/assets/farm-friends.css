@@ -61,3 +61,35 @@
 .fb-study i{font:italic 19px Georgia,serif}
 .fb-pages:has(.fb-study) p{font:14px/1.4 Arial,sans-serif}
 @media(max-height:500px){.fb-pages canvas.fb-bus{max-width:210px}}
+
+/* Folded letters in the same blue folder as the old conversations. */
+.friendbook :is(header b,.fb-list strong,.fb-log p,.fb-snippet,.fb-file,.fb-earlier,.fb-picks button,.fb-pages p,.fb-pages .fb-stop){
+  font-family:var(--farm-pixel);letter-spacing:0
+}
+.friendbook .fb-log p,.friendbook .fb-pages p,.friendbook .fb-list strong{font-size:16px}
+.friendbook .fb-snippet{font-size:14px}
+.friendbook .fb-stamp{
+  margin-left:auto;min-height:38px;padding:5px 9px;color:#402a23;background:#ffdc92;
+  border:2px solid #633e34;box-shadow:inset 0 2px #fff0bc,inset 0 -3px #d49a57;
+  font:16px/1.15 var(--farm-pixel)
+}
+.friendbook .fb-stamp:active{background:#ffc26c;transform:translateY(1px)}
+.friendbook .fb-stamp:focus-visible{outline:2px solid #ffc56a;outline-offset:2px}
+.fb-paper{
+  flex:1;overflow:auto;overscroll-behavior:contain;min-height:0;padding:10px;
+  background:#cec3ae;color:#462d25;font:17px/1.3 var(--farm-pixel)
+}
+.fb-paper article{
+  background:#ffedc3;margin-bottom:10px;padding:12px;border:2px solid #8c5f43;box-shadow:0 3px #865a4044
+}
+.fb-paper time{float:right;font-size:14px;color:#804f36}
+.fb-paper strong{color:#934936}
+.fb-paper h3{font:19px/1.2 var(--farm-pixel);margin:9px 0 3px}
+.fb-paper p{font:inherit;margin:5px 0}
+#modal[data-kind=farm-laptop] #modal-title,
+#modal[data-kind=farm-laptop] .friendbook :is(input,.fb-send,header strong,header span),
+#modal[data-kind=life-calendar] textarea{
+  font-family:var(--farm-pixel);font-weight:400;font-synthesis:none
+}
+#modal[data-kind=farm-laptop] .friendbook header span{font-size:16px}
+#modal[data-kind=life-calendar] textarea{font-size:20px;line-height:1.15}

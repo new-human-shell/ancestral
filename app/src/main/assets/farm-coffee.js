@@ -3,8 +3,12 @@
 'use strict';
 window.FarmCoffee=(()=>{
   const {show,scene,text,fine,get,event}=FarmPage;
-  const labels={Jo:'Jasmine',Bea:'That lady',Cal:'That guy',Tess:'That girl',Sid:'That guy',
+  const labels={Mara:'Overnight waitress',Jo:'Jasmine',Bea:'That lady',Cal:'That guy',Tess:'That girl',Sid:'That guy',
     Headset:'That lady','Window seat':'That guy','Tuesday regular':'That lady'};
+  const label=name=>Object.hasOwn(labels,name)?labels[name]:name;
+  function diner(p){
+    return Object.hasOwn(labels,p.name)?{...p,counterName:p.name,name:label(p.name)}:p;
+  }
   const local=s=>typeof s==='string'?s.replace(/\b(Jo|Bea|Cal|Tess|Sid)\b/g,(k,i)=>k==='Jo'||i<2?labels[k]:labels[k].toLowerCase()):s;
   function shift(id,group,make){
     const people=group.map(row=>make(...row));
@@ -74,5 +78,5 @@ window.FarmCoffee=(()=>{
           ['Find a plug',()=>{closeModal();FarmGame.walkTo({kind:'work',id:'work'});},'seat'],leave]);
     }
   }
-  return {shift,chat,local,checkIn,named};
+  return {shift,chat,local,checkIn,named,diner,label};
 })();

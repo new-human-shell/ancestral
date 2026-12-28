@@ -1,0 +1,140 @@
+package org.rootenterprise.ancestral;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.PersistableBundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.widget.Toast;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.CookieHandler;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONObject;
+
+/** The local game can post to one endpoint. Invitations leave through the system chooser. */
+final class PorchNative {
+    private static final String URL_STRING="https://thedynamiclinker.com/yhwh/ios/ancestral/api/together";
+    private static final String FAILURE="{\"error\":\"No signal. Try again.\"}";
+    private final Activity host;
+    private final WebView view;
+    private final ExecutorService workers=new ThreadPoolExecutor(0,4,30,TimeUnit.SECONDS,new SynchronousQueue<Runnable>());
+    private final ScheduledExecutorService timeout=Executors.newSingleThreadScheduledExecutor();
+
+    PorchNative(Activity host, WebView view) { this.host=host;this.view=view; }
+
+    void close() {
+        workers.shutdownNow();
+        timeout.shutdownNow();
+    }
+
+    private boolean active() {
+        return !workers.isShutdown()&&!host.isDestroyed()&&!host.isFinishing()&&LocalAssets.HOME.equals(view.getUrl());
+    }
+
+    private void reply(String id,int code,String packet) {
+        String json=JSONObject.quote(packet).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
+        host.runOnUiThread(()->{
+            if(active())view.evaluateJavascript("window.porchResult?.("+JSONObject.quote(id)+","+code+",JSON.parse("+json+"))",null);
+        });
+    }
+
+    @JavascriptInterface public void request(String id,String raw) {
+        if(id==null||!id.matches("[a-fA-F0-9]{16}"))return;
+        host.runOnUiThread(()->{
+            if(!active())return;
+            try{workers.execute(()->post(id,raw));}
+            catch(RejectedExecutionException busy){reply(id,0,FAILURE);}
+        });
+    }
+
+    private void post(String id,String raw) {
+        AtomicBoolean done=new AtomicBoolean();
+        HttpsURLConnection c=null;
+        ScheduledFuture<?> expiry=null;
+        try {
+            if(raw==null||raw.length()>6144)throw new IllegalArgumentException();
+            byte[] body=raw.getBytes(StandardCharsets.UTF_8);
+            if(body.length>6144)throw new IllegalArgumentException();
+            new JSONObject(raw);
+            // The application does not install a global cookie handler. Fail closed
+            // if another module ever adds one, without changing its global policy.
+            if(CookieHandler.getDefault()!=null)throw new IllegalStateException();
+            c=(HttpsURLConnection)new URL(URL_STRING).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(12000);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setFixedLengthStreamingMode(body.length);
+            c.setRequestProperty("Accept","application/json");
+            c.setRequestProperty("Content-Type","application/json");
+            c.setRequestProperty("Cache-Control","no-store");
+            // Individual socket timeouts do not bound a stalled response in total.
+            final HttpsURLConnection pending=c;
+            expiry=timeout.schedule(()->{
+                if(done.compareAndSet(false,true)){
+                    reply(id,0,FAILURE);
+                    pending.disconnect();
+                }
+            },12,TimeUnit.SECONDS);
+            try(OutputStream out=c.getOutputStream()){out.write(body);}
+            int status=c.getResponseCode();
+            String result=FAILURE;
+            try(InputStream in=status>=400?c.getErrorStream():c.getInputStream()){
+                if(in!=null){
+                    ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                    byte[] buf=new byte[4096];
+                    for(int n;(n=in.read(buf))!=-1;){
+                        if(bytes.size()+n>262144)throw new java.io.IOException();
+                        bytes.write(buf,0,n);
+                    }
+                    String json=new String(bytes.toByteArray(),StandardCharsets.UTF_8);
+                    result=new JSONObject(json).toString();
+                }
+            }
+            if(done.compareAndSet(false,true))reply(id,status,result);
+        } catch(Exception unavailable) {
+            if(done.compareAndSet(false,true))reply(id,0,FAILURE);
+        } finally {
+            if(expiry!=null)expiry.cancel(false);
+            if(c!=null)c.disconnect();
+        }
+    }
+
+    @JavascriptInterface public void share(String message) {
+        if(message==null||message.isEmpty()||message.length()>4096)return;
+        host.runOnUiThread(()->{
+            if(!active())return;
+            Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,message);
+            try{host.startActivity(Intent.createChooser(send,"Share Ancestral"));}
+            catch(RuntimeException unavailable){Toast.makeText(host,"Try Copy link instead.",Toast.LENGTH_SHORT).show();}
+        });
+    }
+
+    @JavascriptInterface public void copy(String text) {
+        if(text==null||text.isEmpty()||text.length()>4096)return;
+        host.runOnUiThread(()->{
+            if(!active())return;
+            try{
+                ClipData data=ClipData.newPlainText("Ancestral",text);
+                if(Build.VERSION.SDK_INT>=24){
+                    PersistableBundle extras=new PersistableBundle();
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE",true);
+                    data.getDescription().setExtras(extras);
+                }
+                ((ClipboardManager)host.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(data);
+            }catch(RuntimeException unavailable){Toast.makeText(host,"Could not copy. Try Share.",Toast.LENGTH_SHORT).show();}
+        });
+    }
+}

@@ -108,7 +108,7 @@ window.FarmLaptop=(()=>{
       const tty='<button type="button" class="tty-switch" data-laptop-tab="tty">Terminal</button>';
       const cable=plugged?'<button type="button" class="dx-cable" data-laptop-tab="cable">Cable</button>':'';
       const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span><span class="pixel-outlet">'+esc(place)+
-        (plugged?' · plugged in':'')+'</span><div class="laptop-tools">'+tty+cable+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div></div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
+        (plugged?' · plugged in':'')+'</span><div class="laptop-tools">'+tty+cable+(hasMail?'<button type="button" class="dx-home-link" data-laptop-desk="little">Ancestral</button>':'')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div></div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
       showModal('Laptop','farm-laptop',html,values=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));

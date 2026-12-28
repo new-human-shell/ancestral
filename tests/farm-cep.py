@@ -40,7 +40,8 @@ def run(browser):
 
     def travel(destination):
         if area()=='cep-court':
-            tap('#farm-now')
+            tap('#farm-clock')
+            tap('#life-outlet')
             for _ in range(40):
                 if p.evaluate('FarmVoid.plugged()'):break
                 p.clock.run_for(250)

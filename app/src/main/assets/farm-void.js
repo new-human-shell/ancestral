@@ -12,11 +12,11 @@ window.FarmVoid=(()=>{
     FarmGame.note('Sit at the outlet. Press A to open the laptop.',5);
   }
   function civil(input){
-    const m=/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?| ([a-z]{3,9}))?(?:[ T](\d{1,2}):(\d{2}))?$/i.exec(input);
+    const m=/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?| ([a-z]{3,9})(?: (\d{1,2}))?)?(?:[ T](\d{1,2}):(\d{2}))?$/i.exec(input);
     if(!m)return;
     const months='january february march april may june july august september october november december'.split(' ');
     const y=+m[1],mo=m[4]?months.findIndex(v=>[v,v.slice(0,3)].includes(m[4].toLowerCase())):+(m[2]||9)-1;
-    const d=+(m[3]||(m[2]||m[4]?1:15)),h=+(m[5]??12),mi=+(m[6]??5);
+    const d=+(m[3]||m[5]||(m[2]||m[4]?1:15)),h=+(m[6]??12),mi=+(m[7]??5);
     if(y<1900||y>2199||mo<0||mo>11||h>23||mi>59||d<1)return;
     const date=new Date(Date.UTC(y,mo,d,h,mi));
     if(date.getUTCMonth()!==mo)return;
@@ -25,6 +25,10 @@ window.FarmVoid=(()=>{
   function landing(date){
     const year=date.getUTCFullYear(),day=year*10000+100*(date.getUTCMonth()+1)+date.getUTCDate();
     const hour=date.getUTCHours();
+    // On days with a dated notice, arrive within walking distance of it.
+    if([20170424,20170505,20170615,20170719,20170829,20170830].includes(day))return 'cep-court';
+    if([20160318,20161012,20170330].includes(day)&&hour>=11&&hour<17&&date.getUTCDay()!==3)return 'iv-houses';
+    if([20151019,20151026,20171129].includes(day))return 'iv-beehive';
     if(year>=2005&&year<=2009)return 'boone';
     if(year===2010)return 'ualberta';
     if(year>=2011&&year<=2020){
@@ -39,24 +43,93 @@ window.FarmVoid=(()=>{
     }
     if(year>=2021&&year<=2024)return 'cherokee-lane';
   }
+  // Each stamp is a local civil day. A sent letter, missed call, circular or
+  // note to self is never evidence of an answer. The text is a game scene.
+  const stamps=[
+    ['2011-10-25','Edmonton','Guest tickets','On a folded slip of paper, the date of convocation. November 17, ten in the morning.'],
+    ['2011-11-21','Leda','The lecture','A lecture to put on the website. Compress a whole afternoon into a link the size of one word.'],
+    ['2012-10-19','Rick','A letter from Boone','You turn back to page one of the book. Someone who taught you mathematics thinks people should see it.'],
+    ['2012-12-04','Danielle','An invitation','There’s a lab get-together on Friday. You put a circle around the seventh.'],
+    ['2013-12-26','Joel','Winter applications','Winter quarter is barely over the horizon. Joel already has the applications in a tidy stack.'],
+    ['2013-12-29','Daniel','A letter about the old days','You read the subject line and smile. Already? You thought you were still in them.'],
+    ['2014-08-15','Leda','Santiago','A note about teaching mathematics, with a name in Chile. On the map the coast keeps going and going.'],
+    ['2015-04-17','UCSB','Thesis','One more look through the pages, and off it goes. The desk is exactly as messy as it was five minutes ago.'],
+    ['2015-05-08','Erin','An ordinary Friday','The old key no longer fits. Your phone still knows her name.'],
+    ['2015-06-17','UCSB','The letter arrives','Five days after the date on your degree, a little envelope to tell you it really happened.'],
+    ['2015-09-14','Bagel','Two calls','One little mark for a call. A second, longer mark three minutes later. You can still hear rain in the spaces.'],
+    ['2015-09-17','Abrego','An apartment viewing','On the back of a floor plan, somebody drew a bicycle route. The last turn is on Abrego.'],
+    ['2015-09-27','Breezy','Where to meet','The map has a little dot in the middle of the street. The front door is still a secret.'],
+    ['2015-10-02','Helen','A little message','📱  ➡️  🐢  ➡️  💬'],
+    ['2015-10-19','Trigo','The lease','The name of the street at the top of a page. A long, empty line at the bottom.'],
+    ['2015-10-26','Trigo','Another envelope','The lease papers have changed hands. You can almost see the folded corners.'],
+    ['2015-12-08','Breezy','A waffle','A file about a waffle. You can tell who sent it without looking at the name.'],
+    ['2015-12-15','John','A book jacket','There’s more here than will fit on the back of a book. You fold the extra page carefully and put it inside the cover.'],
+    ['2016-02-20','Debbie','The first page','A page of little messages. A few words on each line, then whole rows of laughter.'],
+    ['2016-03-18','Avery','The first page','The history on this phone begins here. The conversation sounds as though you’re already in the middle of it.'],
+    ['2016-08-23','Avery','A text','A little bubble on a long, long thread. You put your thumb on the screen to keep your place.'],
+    ['2016-10-12','Debbie + Avery','Two folded conversations','Two chat histories, saved five minutes apart. Both fit in one pocket.'],
+    ['2016-11-26','Kara','The first letter','Someone has finished the book. She’s writing to the author.'],
+    ['2016-12-10','Kara','On Time','Isla Vista, 11:33 at night. A letter leaves from a point in the friendship that hasn’t happened yet.'],
+    ['2016-12-12','Kara','Two clocks','A letter arrives before midnight. There’s a reason the clocks on the two envelopes disagree.'],
+    ['2016-12-13','Kara','One last thing','Two thirty-one in the morning. Another envelope.'],
+    ['2017-03-30','Avery','A reply before dawn','Two in the morning, and a little envelope has made the whole room bright.'],
+    ['2017-04-24','John','A visiting speaker','A note about a talk on campus. There’s a time in the subject line. You look at the clock.'],
+    ['2017-05-05','Leda','New equations','Ricardo’s been working on the interface. The little buttons on the screen have a lot of mathematics behind them.'],
+    ['2017-06-15','Leda','In the margin','Beside the list of courses on the CV, a pencilled reminder to put the names in.'],
+    ['2017-07-19','Leda','A missed call','The time of the call is still here. The sound the telephone made is gone.'],
+    ['2017-08-29','Leda','The interface','The door has been locked for eight days. There’s still a letter from Leda.'],
+    ['2017-08-30','Leda + John','Sent mail','The last three envelopes all point the same way. Out.'],
+    ['2017-09-11','Debbie','An email','The first thing you see when the screen lights up is her name.'],
+    ['2017-10-03','Bagel','A string of messages','The last little cluster of messages comes in just after noon. The clock keeps going.'],
+    ['2017-10-07','Debbie','A text','Two little speech bubbles in the middle of a very long day.'],
+    ['2017-10-14','Avery','Sent mail','The envelope slides away. You leave the little window open for a while.'],
+    ['2017-10-16','Debbie','A missed call','The telephone is quiet. There’s a tiny red mark beside her name.'],
+    ['2017-11-29','Trigo','A renewal notice','The old key is missing from the ring. The office is still sending paperwork.'],
+    ['2018-04-19','Leda','Lab circular','A job notice addressed to the whole lab. The list still knows your address.'],
+    ['2018-06-04','John','Lab circular','The last seminar of the quarter. Five speakers on Wednesday, half past two. The notice is for everybody.'],
+    ['2022-03-16','Kite','Kite and Tree','In the sent folder there’s a letter addressed to yourself. Two names on the flap.'],
+    ['2024-09-15','Kite','A note to myself','A page about something Kite taught you. You remember writing it down so you could stop being afraid of forgetting.'],
+    ['2026-09-08','Debbie','Sent mail','An envelope in the outbox. The whole year seems to fit inside it.']
+  ].map(([date,names,title,detail])=>Object.freeze({date,names,title,detail}));
+  const postmarks=filter=>FarmLife.role!=='jason'||FarmLife.visiting?[]:stamps.filter(s=>
+    !filter||s.date.startsWith(filter)||s.names.toLowerCase().split(' + ').includes(filter.toLowerCase()));
+  const towns={boone:'Boone',ualberta:'Edmonton','cep-court':'UCSB · Psychology',
+    'iv-houses':'Isla Vista · rental office','iv-street':'Isla Vista · Pardall','iv-abrego':'Isla Vista · Abrego',
+    'iv-plaza':'Isla Vista · Trigo','iv-beehive':'Isla Vista · Beehive','cherokee-lane':'Escondido · Cherokee Lane'};
+  function plan(raw){
+    const date=civil(raw.trim());
+    if(!date)return;
+    const town=landing(date),stamp=date.toISOString().slice(0,16).replace('T',' ');
+    const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()];
+    const post=postmarks(stamp.slice(0,10))[0];
+    return {date,town,summary:day+' '+stamp+'\n'+(towns[town]||'Home')+(post?'\nCalendar · '+post.names:'')};
+  }
   function travel(raw){
     if(FarmLife.visiting||!window.FarmTTY?.root())return 'Run su first.';
     const input=raw.trim().toLowerCase(),family=/^luna (3|5|8|15|28)$/.exec(input);
+    if(!FarmTTY.mobile()&&!plugged())return 'No power. Sit at an outlet, then open the laptop. Try Panera or True Texas BBQ.';
     if(input==='void'){diner();return true;}
+    const back=/^back(?: (5|8|15|28))?$/.exec(input);
+    if(back){
+      const n=back[1]?Number(back[1]):get('visitsByAge',{}).last;
+      if(!n||!FarmDay.visitRow(n))return 'No saved visit there yet. Try time travel luna 8.';
+      pending=null;departing=true;
+      try{FarmDay.backTo(n);return true;}finally{departing=false;}
+    }
     if(family&&!FarmLife.household)return 'Use a household profile to visit the family years.';
-    const date=civil(input);
+    const trip=plan(input),date=trip?.date;
     if(!date&&!family&&input!=='home')return 'Invalid destination. Try a real date in 1900–2199 or time travel --help.';
     departing=true;
     try{
       if(date){
         if(FarmYears.age()!==3){FarmDay.rememberVisit();FarmLife.set('age',3);FarmGame.recast();}
         FarmDay.previewMoment(date.getTime()/60000);
-        const town=landing(date);
+        const {town}=trip;pending=null;
         if(town)FarmGame.visitPlace(town);else FarmGame.goHome();
         FarmGame.note(date.toISOString().slice(0,10)+'  ·  '+FarmGame.inspect().place,4);
       }else{
         const n=family?+family[1]:3;
-        const job=pending?.n===n&&pending.owner===FarmLife.role?pending:null;
+        const job=family&&pending?.n===n&&pending.owner===FarmLife.profile?.id?pending:null;
         pending=null;
         if(job?.restore)FarmDay.backTo(n);
         else if(n===3){FarmDay.present();job?.then?.();}
@@ -113,7 +186,7 @@ window.FarmVoid=(()=>{
     ]);
   }
   function instructions(command='time travel --help'){
-    FarmPage.scene('A note beside the outlet',(FarmLife.get('phoneRooted')?'In Terminal on your phone or laptop':'Open Terminal on a laptop')+'\n\nsu\n'+command+'\n\nThe timetable is in man time-travel.',[
+    FarmPage.scene('A note beside the outlet',(FarmLife.get('phoneRooted')?'In Terminal on your phone or a plugged-in laptop':'Plug in at a work table and open Terminal')+'\n\nsu\n'+command+'\n\nThe timetable is in man time-travel.',[
       FarmLife.get('phoneRooted')&&['Phone','phone','phone'],!plugged()&&['Find a table at Panera',outlet,'outlet','A to sit down, then A for the laptop.'],leave]);
   }
   function iv(){instructions('time travel 2015-09-12');}
@@ -141,7 +214,7 @@ window.FarmVoid=(()=>{
   function ticket(n,then,restore=false){
     if(!Object.hasOwn(names,n))return;
     if(n===FarmYears.age()&&then&&!restore)return then();
-    pending={owner:FarmLife.role,n,then,restore};
+    pending={owner:FarmLife.profile?.id,n,then,restore};
     instructions('time travel luna '+n);
   }
   function choose(label,ages,then){
@@ -150,5 +223,5 @@ window.FarmVoid=(()=>{
   }
   const directions=()=>instructions('time travel void');
   FarmLife.register({years:directions,'void-diner':directions,'void-calendar':calendar});
-  return {era,diner:directions,ticket,choose,lab,iv,plugged,travel,instructions,outlet,get departing(){return departing;}};
+  return {era,postmarks,plan,diner:directions,ticket,choose,lab,iv,plugged,travel,instructions,outlet,get departing(){return departing;}};
 })();

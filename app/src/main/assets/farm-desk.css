@@ -132,3 +132,7 @@
   .dx-view pre.cp-boot{animation:cp-power 320ms steps(3)}
   @keyframes cp-power{from{clip-path:inset(0 0 86%)}to{clip-path:inset(0)}}
 }
+.dx-little canvas{display:block;width:100%;max-width:448px;height:auto;margin:auto;image-rendering:pixelated;cursor:pointer;border:3px solid #443637}
+.dx-little p{font-size:20px;line-height:1.16;min-height:2.4em}
+.dx-little .dx-bar{flex-wrap:wrap;gap:4px}
+.dx-little .dx-bar button{flex:1;min-height:44px;margin:0;padding:5px}

@@ -1,7 +1,7 @@
-"""One-tap return, deliberately revisit four years, clock-safe invitations."""
+"""Terminal return, deliberately revisit four years, clock-safe invitations."""
 from datetime import datetime,timezone
 from pathlib import Path
-from ways import reveal
+from ways import journey, reveal
 from playwright.sync_api import sync_playwright
 import os, runpy
 
@@ -40,37 +40,31 @@ def run(browser):
         assert all(a['player'][k]==b['player'][k] for k in ['face','x','y']),(a['player'],b['player'])
     points={}
     for n,place in [(5,'row-wash'),(8,'noon-hall'),(15,'edmonton'),(28,'santabarbara')]:
-        act(f"FarmLife.open('era',{n});FarmGame.visitPlace('{place}')")
+        journey(p,'luna '+str(n))
+        act(f"FarmGame.visitPlace('{place}')")
         if n==28:
             act("FarmDay.previewMoment(Date.UTC(2036,4,13,18,10)/60000)")
         points[n]=data()
-        if n==28:
-            act("FarmLife.open('phone')")
-            pick('three')
-        else:tap('#farm-now')
+        journey(p,'home')
         here()
-        tap('#farm-clock')
-        tap('#life-years');pick('clocks');pick('marks');pick('return'+str(n))
+        journey(p,'back')
         same(points[n])
-        tap('#farm-now')
+        journey(p,'home')
         here()
     p.reload()
     p.clock.run_for(430)
     for n in points:
-        tap('#farm-clock')
-        tap('#life-years');pick('clocks');pick('marks')
-        pick('return'+str(n))
+        journey(p,'back '+str(n))
         same(points[n])
-        tap('#farm-now')
+        journey(p,'home')
         here()
     # The explicit 28 mark starts here, even though a remembered place exists.
-    act("FarmLife.open('era',28);FarmLife.open('phone')")
+    journey(p,'luna 28')
+    act("FarmLife.open('phone')")
     assert data()['area']=='rabbit' and not data()['time']['preview']
-    pick('people')
-    for key in ['row','green','noon','bindery','one-flight','dayoff','jing']:
-        assert p.locator(f'#modal [data-choice="{key}"]').count()==1,key
-    pick('phone')
-    pick('three')
+    assert 'Luna' in p.locator('#modal').inner_text() and p.locator('[data-shortcut=shell]').count()
+    assert not p.locator('[data-choice=three]').count()
+    journey(p,'home')
     here()
     # Save an actual bedtime. Visiting an upstairs room in a different
     # year can't silently wake Jason up when we return.
@@ -81,10 +75,10 @@ def run(browser):
     tap('#farm-lights-out')
     assert data()['asleep']
     for where in ['upstairs','yard']:
-        act("FarmLife.open('era',28)")
+        journey(p,'luna 28')
         act("""if(!FarmGame.standWhere({scene:'inside',map:'%s',house:'home',x:160,y:156,face:'down'}))throw Error('up')""" % where)
         assert data()['area']==where
-        tap('#farm-now')
+        journey(p,'home')
         here()
         assert data()['asleep']
     assert not errors,errors

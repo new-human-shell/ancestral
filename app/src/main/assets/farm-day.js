@@ -42,7 +42,8 @@ window.FarmDay=(()=>{
     const sleep=minutes>=1410||minutes<390; // 11:30 pm to 6:30 am
     const breakfast=minutes>=390&&minutes<480;
     const nap=weekday&&minutes>=720&&minutes<840;
-    const school=weekday&&minutes>=480&&minutes<900;
+    const winterBreak=date.getMonth()===11&&date.getDate()>=20||date.getMonth()===0&&date.getDate()<=2;
+    const school=weekday&&!winterBreak&&minutes>=480&&minutes<900;
     const outing=weekday?minutes>=945&&minutes<1005:minutes>=600&&minutes<690;
     const day=date.getDate(),dayOfWeek=date.getDay(),month=date.getMonth(),year=date.getFullYear();
     const ihopBreakfast=!weekday&&day%3!==0&&minutes>=480&&minutes<600;
@@ -57,10 +58,18 @@ window.FarmDay=(()=>{
     const meiSleep=minutes>=1350||minutes<390,ramyaSleep=minutes>=doze||minutes<480;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
-    return {minutes,weekday,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
+    return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
       key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=715,minutes>=765].join('.')};
   }
   function location(key,base,t){
+    if(FarmTowns.vacation(t)){
+      if(['jason','mei','ramya','luna'].includes(key)){
+        if(key==='jason'&&t.minutes>=13*60&&t.minutes<17*60)return 'parents-up';
+        if(key==='luna'&&(t.bedtime||t.nap))return 'parents-loft';
+        if(key!=='luna'&&(t.minutes<405||t.minutes>=1320))return 'parents-up';
+        return 'parents';
+      }
+    }
     if(base==='parents'&&key==='mark'&&!t.recording){
       const duty=window.FarmCallClock?.location(t);if(duty)return duty;
     }
@@ -91,6 +100,10 @@ window.FarmDay=(()=>{
     return base;
   }
   function inBed(key,area,t){
+    if(FarmTowns.vacation(t)){
+      if(area==='parents-loft'&&key==='luna')return t.bedtime||t.nap;
+      if(area==='parents-up'&&['mei','ramya','jason'].includes(key))return t.minutes<405||t.minutes>=1320;
+    }
     if(area==='parents-up')return parents(key)&&t.late;
     if(key==='luna'&&area==='upstairs'&&!t.recording){
       if(FarmYears.age()===15)return t.minutes>=1365||t.minutes<420;
@@ -128,6 +141,7 @@ window.FarmDay=(()=>{
     if(window.FarmRegulars)group.push(...FarmRegulars.locals(id,t));
     if(id==='bbq'&&t.trivia)group.push(['Trivia host',9,'Male',38,'Who on a 90s sitcom said “How you doin’?” Come on, folks!'],['Team 1',10,'Female',42,'Was it... a person named Chandler?'],['Team 2',5,'Male',43,'Can we use a lifeline?'],['Team 3',3,'Female',37,'We’ve been debating this for twenty minutes.']);
     if(id==='panera'||id==='bbq')return FarmCoffee.shift(id,group,visitor);
+    if(id==='ihop')return group.map(args=>FarmCoffee.diner(visitor(...args)));
     return group.slice(0,id==='town'&&t.night?2:group.length).map(args=>visitor(...args));
   }
   function showText(title,text){
@@ -302,8 +316,8 @@ window.FarmDay=(()=>{
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
     const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
     const tvOn=FarmOutings.adultShow(t).on??(t.bedtime&&!t.sleep&&!t.breakfast&&!data.time.lightsOut);
-    const stop=FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
-      data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
+    const stop=FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlet is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Preschool is closed for Christmas break.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
+      data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap&&t.school?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
       t.bedtime&&!tvOn?'The TV is off. The house is quiet.':
@@ -320,7 +334,7 @@ window.FarmDay=(()=>{
       '<button type="button" class="btn small" id="life-phone">'+'My phone'+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
       (!data.visiting?'<button type="button" class="btn small" id="life-outlet">Panera · a table with an outlet<small>Laptop and Terminal</small></button>':'')+
       '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button>'+
-      (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Play as Jason')+'</button>':'')+
+      (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Jason or Ramya')+'</button>':'')+
       (!inStory&&!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
         canVisit?'<button type="button" class="btn" id="farm-visit">Visit Rabbit’s Howse</button>':'')+

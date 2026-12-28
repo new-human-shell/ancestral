@@ -2,6 +2,18 @@
    Leave the original exits, timetables and story gates in place. */
 'use strict';
 window.FarmGeography=(()=>{
+  // The sketchbook has its own map sheet. A place drawn on an old ticket
+  // can still be pinned, resumed, searched and walked into by its original ID.
+  const sketches={
+    station:'Trigo Road · show flyer',green:'Edmonton · tram ticket',arcade:'UCSB · seminar handout',
+    binding:'Del Playa · endpaper',spokes:'Briarwood · bicycle sketch',schoolhouse:'New Human School · plans',
+    freight:'Station Row · piano score',stationlot:'Trigo Road · market plan',halfway:'Station Row · shift book',
+    'number-zero':'Edmonton · day ticket',upstairs:'Escondido · moving box',stillup:'Station Row · photo strip',
+    walking:'Station Row · walk notes'
+  };
+  function page(id){
+    return /^upstairs-flat[0-9]+$/.test(id)?'Apartment sketches':sketches[id];
+  }
   const ends=new Map();
   function pair(left,right,title,story,color,special){
     for(const [here,there,reverse] of [[left,right,false],[right,left,true]]){
@@ -90,5 +102,5 @@ window.FarmGeography=(()=>{
       [label,visit,'follow'],['Put it back',()=>closeModal(),'leave']
     ]);
   }
-  return {has:()=>false,attach,use};
+  return {has:()=>false,attach,use,page};
 })();

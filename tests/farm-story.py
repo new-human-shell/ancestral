@@ -3,24 +3,27 @@ from ways import reveal
 from pathlib import Path
 from datetime import datetime,timezone
 from playwright.sync_api import sync_playwright
-import os,importlib.util
+import os,importlib.util,runpy
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
 farm=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
+
+travel=runpy.run_path(str(Path(__file__).with_name("farm-habits.py")))["travel"]
 
 def run(b):
     errors=[]
     def start():
         page=b.new_page(viewport={'width':360,'height':720},is_mobile=True,has_touch=True,timezone_id='UTC')
         page.on('pageerror',lambda err:errors.append(str(err)))
-        page.clock.install(time=datetime(2026,12,28,22,0,0,tzinfo=timezone.utc))
-        page.clock.pause_at(datetime(2026,12,28,22,0,2,tzinfo=timezone.utc))
+        page.clock.install(time=datetime(2026,12,14,22,0,0,tzinfo=timezone.utc))
+        page.clock.pause_at(datetime(2026,12,14,22,0,2,tzinfo=timezone.utc))
         page.goto(farm.URL)
         page.clock.run_for(350)
         assert not errors,errors
         return page
     def choose(s):
         assert p.locator(s).count(),(s,p.locator('#modal').inner_text()[:250],errors)
+        reveal(p,p.locator(s).first)
         farm.click(p,s)
         assert not errors,errors
     def enter(*keys):
@@ -58,17 +61,19 @@ def run(b):
     farm.walk(p,'person','story:solomon','modal',27000)
     enter('toy2','toy1','toy0','ears','box')
     choose('#modal .close')
-    p.evaluate("FarmLife.open('years')")
-    enter('clocks','marks','age28','home')
+    travel(p,28,choose)
+    assert farm.data(p)['viewpoint']=='luna' and farm.data(p)['area']=='rabbit'
     assert 'story:solomon' not in farm.actors(p)
-    choose('#farm-telephone')
+    choose('#farm-clock')
+    choose('#life-drawer')
     enter('photos','solomon')
     assert 'very small sock, then a scrap of paper, then a length of red yarn' in p.locator('#modal').inner_text()
     enter('behind')
-    p.evaluate("FarmLife.open('years')")
-    enter('clocks','marks','age3','stay')
-    choose('#farm-telephone')
-    choose('[data-app=people]')
+    travel(p,3,choose)
+    assert farm.data(p)['viewpoint']=='jason' and farm.data(p)['area']=='rabbit'
+    choose('#farm-clock')
+    choose('#life-drawer')
+    choose('button[data-app=people]')
     enter('seminar','make','keep','shutter0','place2','finish')
     p.fill('[aria-label="Film title"]','A <b>film</b>')
     enter('ask0')
@@ -79,8 +84,9 @@ def run(b):
         FarmLife.set('chat',[{body:'also private'}]);
         window.AncestralNative={exportBackup:s=>window.out=JSON.parse(s)};
     }""")
-    choose('#farm-telephone')
-    choose('[data-app=journal]')
+    choose('#farm-clock')
+    choose('#life-drawer')
+    choose('button[data-app=journal]')
     enter('shelf','file')
     choose('[data-list=reels]')
     choose('[data-list=flowers]')
@@ -107,8 +113,11 @@ def run(b):
     assert p.evaluate("FarmElsewhere.ui.get('gardenVisits')[0].line")=='Tiny white petals.'
     open_file(package)
     assert not p.locator('[data-choice=add]').count()
-    p.evaluate("FarmLife.open('save-world')")
-    enter('undo')
+    choose('#modal .close')
+    choose('#farm-clock')
+    choose('#life-drawer')
+    choose('button[data-app=journal]')
+    enter('shelf','undo')
     assert not p.evaluate("FarmLife.get('reels')") and not p.evaluate("FarmElsewhere.ui.get('gardenVisits')")
     assert p.evaluate("FarmElsewhere.ui.get('other')==='keep me'")
     assert not errors,errors

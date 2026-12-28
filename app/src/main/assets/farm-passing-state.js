@@ -5,7 +5,7 @@
 window.FarmPassingData=(()=>{
   const family=['jason','mei','ramya','luna','mark','susie'];
   const base={
-    rabbit:'home',upstairs:'home',parents:'home','parents-up':'home',
+    rabbit:'home',upstairs:'home',parents:'home','parents-up':'home','parents-loft':'home','parents-yard':'garden',
     yard:'garden',town:'town',school:'town',heb:'town',panera:'town',ihop:'town',bbq:'town',
     'jing-landing':'jing','jing-flat':'jing','jing-club':'jing','call-street':'mark','call-hall':'mark'
   };
@@ -16,7 +16,7 @@ window.FarmPassingData=(()=>{
     bindery:['yard','edit','wire','press','loft','stacks','garden','letter','stage','dinner']
   };
   for(const [region,rooms] of Object.entries(regions))for(const k of rooms)base[region+'-'+k]=region;
-  const openAir=new Set(['town','yard','jing-landing','call-street','row-square','row-roof','row-river',
+  const openAir=new Set(['town','yard','parents-yard','jing-landing','call-street','row-square','row-roof','row-river',
     'loop-market','loop-wye','loop-strand','loop-quay','loop-steps','noon-arcade','noon-roof','bindery-yard','bindery-garden','bindery-letter']);
   const cast={
     'walk:June':'june','walk:Kit':'kit','walk:Olive':'olive','walk:Finn':'finn',

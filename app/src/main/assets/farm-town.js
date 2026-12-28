@@ -387,7 +387,12 @@ window.FarmTown=(()=>{
     for(const x of [54,191,278,431])flowers(p,x,193,8);
     for(let x=33;x<845;x+=30)flowers(p,x,231,4);
     for(const x of [84,303]){r(x,103,138,13,'#8e654d');r(x,116,133,2,'#b27f61');}
-    bakery(p,time.night);preschool(p,time.night);marketFront(p,577,164,'H-E-B','#c73838',time.night);marketFront(p,764,142,'IHOP','#3e77aa',true);
+    bakery(p,time.night);preschool(p,time.night||time.winterBreak);
+    if(time.winterBreak){
+      box(p,344,88,45,12,'#a43731',ink,'#f9df95');
+      text(p,366,91,'CLOSED',cream);
+    }
+    marketFront(p,577,164,'H-E-B','#c73838',time.night);marketFront(p,764,142,'IHOP','#3e77aa',true);
     for(const x of [10,50]){r(x,225,4,8,ink);r(x+1,227,1,6,cream);}
     box(p,3,207,58,21,'#205654',ink,'#aad08a');
     text(p,32,211,'PFLUGERVILLE',cream);text(p,32,219,'TEXAS',sun);

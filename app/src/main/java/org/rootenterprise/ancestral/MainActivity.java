@@ -38,8 +38,10 @@ public final class MainActivity extends Activity {
     private WebView web;
     private org.yhwh.runtime.NativeCapabilities capabilities;
     private MailboxClient mailbox;
+    private PorchNative porch;
     private FolderStream folders;
     private ChatAssistant assistant;
+    private AccountDrawer accounts;
     private SnippetFiles snippets;
     private SharedPreferences prefs;
     // An Activity may be recreated while a previous WebView is finishing a call.
@@ -102,6 +104,9 @@ public final class MainActivity extends Activity {
                     }
                 }));
         web.addJavascriptInterface(new LocalStore(), "AncestralNative");
+        porch=new PorchNative(this,web);
+        web.addJavascriptInterface(porch,"PorchNative");
+        accounts = new AccountDrawer(this,web);
         assistant = ChatAssistant.attach(this, web);
         web.addJavascriptInterface(assistant, "Plan");
         folders=new FolderStream(this,web);
@@ -214,6 +219,9 @@ public final class MainActivity extends Activity {
                 catch(Exception e) { toast("No web browser available"); }
             });
         }
+        @JavascriptInterface public void githubRead(String id,int page,String token) { accounts.read(id,page,token); }
+        @JavascriptInterface public void githubSetup() { accounts.setup(); }
+        @JavascriptInterface public void dictate(String id) { accounts.dictate(id); }
         @JavascriptInterface public void openGithub(String url) {
             if (url == null || !url.matches("https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")) return;
             Uri target = Uri.parse(url);
@@ -395,6 +403,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(accounts!=null&&accounts.result(request,result,data))return;
         if (request == CarrierSms.ROLE_REQUEST) {
             watchSms();
             refreshSms();
@@ -517,10 +526,12 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if(mailbox!=null)mailbox.close();
+        if(porch!=null)porch.close();
         if(capabilities!=null)capabilities.close();
         if(assistant!=null) assistant.detach(this);
         if(web!=null){
             web.removeJavascriptInterface("AncestralNative");
+            web.removeJavascriptInterface("PorchNative");
             web.removeJavascriptInterface("Plan");
             web.removeJavascriptInterface("FolderStream");
             web.removeJavascriptInterface("DeviceTools");

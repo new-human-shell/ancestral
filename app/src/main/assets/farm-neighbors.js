@@ -13,7 +13,7 @@ window.FarmNeighbors=(()=>{
   const room=id=>'neighbor-'+id;
   const here=id=>()=>open(room(id));
   const exit=['Stand up',()=>closeModal(),'done'];
-  const streetDoors=['gage','music','yard','campbell','nash'];
+  const streetDoors=['gage','music','yard','campbell','nash','scott'];
   const hayesBirthday='2026-08-22';
   function hayesMonths(t=FarmDay.time()){
     const [year,month,day]=hayesBirthday.split('-').map(Number);
@@ -33,6 +33,8 @@ window.FarmNeighbors=(()=>{
       ['lamp','Make a shadow'],['c-note','Under the doormat']]],
     nash:['Nash and Taylor’s place','street','Side street',[
       ['card','A card on the mantel'],['mobile','A little wooden mobile'],['quilt','A patchwork quilt']]],
+    scott:['Scott and Sheila’s house','street','Side street',[
+      ['rocker','A rocking chair'],['tea-tray','A pitcher of tea'],['family-frame','The photo by the window']]],
     yard:['Susie’s garden','street','Side street',[
       ['plants','The seed table'],['sheet','A clothesline'],['bench','An old bench'],
       ['basket','A picnic basket'],['prints','The blue envelope']]],
@@ -51,6 +53,7 @@ window.FarmNeighbors=(()=>{
   const cast={
     gage:['Gage',30,'Male','gage'],campbell:['Campbell',29,'Male','campbell'],
     nash:['Nash',30,'Male','nash'],taylor:['Taylor',30,'Female','taylor'],hayes:['Baby Hayes',0,'Male','hayes'],
+    scott:['Scott',70,'Male','scott'],sheila:['Sheila',66,'Female','sheila'],
     mark:['Mark',69,'Male','mark'],susie:['Susie',67,'Female','susie-older'],
     grams:['Grandma',74,'Female',5],june:['June',35,'Female',6]
   };
@@ -73,6 +76,7 @@ window.FarmNeighbors=(()=>{
     if(place==='first')return ['susie'];
     if(place==='second')return ['grams'];
     if(t.minutes>=1380||t.minutes<420)return [];
+    if(place==='scott')return ['scott','sheila'];
     if(place==='nash')return hayesMonths(t)<0?['nash','taylor']:['nash','taylor','hayes'];
     const home={mark:'music',susie:'yard',gage:'gage',campbell:'campbell',june:'street'};
     const talk=t.minutes>=930&&t.minutes<1110;
@@ -99,12 +103,18 @@ window.FarmNeighbors=(()=>{
       if(k==='nash'||k==='taylor')age+=FarmYears.age()-3;
       const person=local('neighbor-'+k,name,age,sex,preset,k==='grams'?{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}:{});
       if(k==='hayes')person.birthday=hayesBirthday;
+      if(k==='scott'||k==='sheila'){
+        const year=t.year+FarmYears.age()-3;
+        person.appearance.visualAge=Math.max(18,age+year-2026);
+        person.age=person.appearance.visualAge;
+        if(k==='scott')person.appearance.cane=year>=2026;
+      }
       person.neighbor=place;person.neighborKey=k;return person;
     });
     const guest=read().plusOne;
     if(place==='screening'&&Object.hasOwn(tickets,guest)){
       const [age,sex,avatar]=tickets[guest];
-      group.push({...local('neighbor-guest',guest,age,sex,avatar),neighbor:place,neighborKey:'guest'});
+      group.push({...local('neighbor-guest',FarmCoffee.label(guest),age,sex,avatar),guestKey:guest,neighbor:place,neighborKey:'guest'});
     }
     if(window.FarmSideRide&&['gage','campbell'].includes(place))group.push(...FarmSideRide.locals(id,t,local));
     return group;
@@ -139,7 +149,10 @@ window.FarmNeighbors=(()=>{
       blocks.push({key,x:x-width/2,y:y-20,w:width,h:20});
       targets.push({kind:'look',id:key,label,x,y:y+7,neighbor:true,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
     });
-    const seats=place==='nash'?
+    const seats=place==='scott'?
+      [{x:71,y:147,path:[{x:127,y:147},{x:127,y:177},{x:71,y:177},{x:71,y:147}]},
+       {x:211,y:140,path:[{x:249,y:140},{x:249,y:167},{x:211,y:167},{x:211,y:140}]}]:
+      place==='nash'?
       [{x:102,y:156,fixed:true,face:'right'},{x:218,y:156,fixed:true,face:'left'},{x:160,y:150,fixed:true,face:'down'}]:
       place==='screening'?
       [[63,146],[123,165],[198,165],[255,146],[222,193]].map(([x,y])=>({x,y,fixed:true,face:'up'})):
@@ -155,13 +168,14 @@ window.FarmNeighbors=(()=>{
     const before=visits[k];visits[k]=before===undefined?d:before;
     write({visits});
     if(place==='nash')return familyVisit(person);
+    if(place==='scott')return visitDad(person);
     if(place==='first'||place==='second')return open('photo-detail',place==='first'?'susie-a':'grams-b');
     if(place==='screening'){
       const seat={
         gage:'I’m directly below the beam. Can you tell how much taller I can sit?',
         campbell:s.ending?'Keep your eye on the flowerpot.':'I think I’ve got the height of the hat about right.',
         mark:s.tune?'When you hear the bit we wrote, watch Susie’s left hand.':'I’ll follow the crank with the guitar.',
-        guest:tickets[person.name]?.[3],
+        guest:tickets[person.guestKey||person.name]?.[3],
         susie:s.shows?.length?'Nobody got up. I suppose we have to run it again.':'If you sit by the screen you can watch the faces. That’s the best part.'
       };
       return scene(person.name,'“'+seat[k]+'”',[['Watch the film',play,'show'],exit]);
@@ -266,7 +280,7 @@ window.FarmNeighbors=(()=>{
       ready&&['Find a seat',goShow,'show'],
       !s.belt&&['Gage has the projector',here('gage'),'gage'],
       !s.strip&&['Campbell has the picture',here('campbell'),'campbell'],
-      ['A place by the gate',gate,'gate',s.plusOne?'Saved for '+s.plusOne:'Who always misses the show?'],
+      ['A place by the gate',gate,'gate',s.plusOne?'Saved for '+FarmCoffee.label(s.plusOne):'Who always misses the show?'],
       ['Susie’s seed packets',seeds,'seeds'],
       !s.tune&&['Ask Mark about music',here('music'),'music'],
       ['One of the old pictures','loose-prints','prints'],
@@ -283,7 +297,7 @@ window.FarmNeighbors=(()=>{
       ...(!s.seed?['nasturtiums','sunflowers','sweet peas'].map((seed,i)=>[seed,()=>{
         write({seed,planted:d});event('side-seeds','Susie found a use for the empty milk cartons.');seeds();
       },'seed-'+i]):[]),
-      grown&&!s.seedGift&&['Leave the extras at Panera',()=>{write({seedGift:true});scene('A sunny window','“Jo says we can have the windowsill if she gets to keep the first one that blooms.”',[exit]);},'gift'],
+      grown&&!s.seedGift&&['Leave the extras at Panera',()=>{write({seedGift:true});scene('A sunny window','“Jasmine says we can have the windowsill if she gets to keep the first one that blooms.”',[exit]);},'gift'],
       ['About the picture show',susie,'show'],exit],'neighbors');
     drawing(root,a=>A.seed(a,s.seed,grown));
   }
@@ -292,9 +306,9 @@ window.FarmNeighbors=(()=>{
     const candidates=['Bea','Cal','Tess','Sid','Chef','Jo','Mara'].filter(name=>regulars.visits?.[name]||name==='Mara'&&s.nights?.length);
     if(s.pavement)candidates.push(get('elsewhere',{}).knowNell?'Nell':'Dipper and company');
     const pick=name=>{write({plusOne:name});scene('One handwritten ticket',name==='Mara'?'“I get off at six.” Susie turns the ticket over and writes “Also showing at breakfast.”':
-      'Susie writes '+name+' in very small letters. “Plenty of room in case they’re bringing someone.”',[['Back to Susie',susie,'back']]);};
+      'Susie writes '+FarmCoffee.label(name)+' in very small letters. “Plenty of room in case they’re bringing someone.”',[['Back to Susie',susie,'back']]);};
     scene('One more chair','“Somebody who works when the rest of us play. Who do you know?”',[
-      ...candidates.map((name,i)=>[name,()=>pick(name),'invite-'+i]),
+      ...candidates.map((name,i)=>[FarmCoffee.label(name),()=>pick(name),'invite-'+i]),
       !candidates.length&&['The people at the counter','people','people','Try Panera by day or IHOP after eight.'],
       ['Back to Susie',susie,'back']]);
   }
@@ -312,7 +326,7 @@ window.FarmNeighbors=(()=>{
       credits();
     }
     const root=show('The travelling hat',canvas(160,74,'The film projected on the sheet')+
-      text(captions[frame])+fine(s.cord?'Mara’s extension cord reaches all the way to the fence.':'The crank clicks once between pictures.'),[
+      text(captions[frame])+fine(s.cord?'The extension cord from IHOP reaches all the way to the fence.':'The crank clicks once between pictures.'),[
       [last?'Let the light come back':s.cord?'Next picture':'Turn the handle',last?done:()=>play(frame+1),'next'],
       frame>0&&['Run it backwards',()=>play(frame-1),'reverse'],exit],'neighbors');
     drawing(root,(a,n)=>frame===5?A.hand(a,s.hand,n):A.shadow(a,frame,s.ending,n),180);
@@ -321,7 +335,7 @@ window.FarmNeighbors=(()=>{
   }
   function credits(){
     const s=read(),name=s.plusOne;
-    const guest=({Mara:'Mara has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
+    const guest=({Mara:'The overnight waitress has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
       Chef:'The chef high-fives the hand on the screen.',Tess:'Tess had the front two rows put the pictures back in order.',
       Sid:'Sid wants to know if we could do one with a bus.',Bea:'Bea asks who to credit for the wind.',
       Jo:'Jo is sitting down. Nobody has seen her sit down in weeks.',Cal:'Cal timed the whole picture. We beat the coffee.',
@@ -329,7 +343,7 @@ window.FarmNeighbors=(()=>{
       Nell:'Her hand goes straight to Dipper’s collar when he sees the hat.',
       'Dipper and company':'Dipper went round the back to see where the hat came down.'})[name];
     show('Nobody leaves',say('susie','I didn’t know a picture that short could have an intermission.')+
-      text(guest||'The shadows of the people coming in late are still walking across the sheet.')+
+      text(FarmCoffee.local(guest)||'The shadows of the people coming in late are still walking across the sheet.')+
       fine('Gage · projector   /   Campbell · pictures   /   '+(s.tune?'You and Mark · score':'Mark · guitar')),[
       ['Take a picture',snapshot,'camera'],['One more time',()=>play(),'again'],
       window.FarmSideRide?.rideLink(),
@@ -428,10 +442,10 @@ window.FarmNeighbors=(()=>{
     const named=count>1;
     const first=FarmLife.role==='ramya'?'Ramya':'Jason',second=first==='Jason'?'Ramya':'Jason';
     const copy=s.cord?'“I’ve kept your cord behind the till. If Susie needs it she can take it, too.”':
-      count>=3?'Mara sets down two glasses of water and a coil of orange cable. “There’s another outlet behind the sign.”':
-      count===2?'“'+(FarmLife.household?first+', right? And that’s '+second+'’s seat. ':'')+'I’m Mara. Hang on, I can get you something for the laptop tomorrow night.”':
+      count>=3?'She sets down two glasses of water and a coil of orange cable. “There’s another outlet behind the sign.”':
+      count===2?'“'+(FarmLife.household?first+', right? And that’s '+second+'’s seat. ':'')+'I remember the two laptops. Hang on, I can get you something for the laptop tomorrow night.”':
       repeat?'She fills both glasses from the same side of the table.':'“Two computers? I’d put them over here. If you run that cable across the aisle I’ll have to learn to jump.”';
-    const root=show(named?'Mara · overnight waitress':'Overnight waitress',canvas(160,58,'A booth with two laptops under a neon sign')+
+    const root=show(named?'IHOP · overnight waitress':'Overnight waitress',canvas(160,58,'A booth with two laptops under a neon sign')+
       text(copy),[
       count>=3&&!s.cord&&['Run the cord under the booth',()=>cord(0),'cord'],
       !s.cord&&count<3&&['Sit a little longer',()=>{
@@ -448,11 +462,41 @@ window.FarmNeighbors=(()=>{
     const root=show('An orange extension cord',canvas(160,58,'Cable from a wall socket to the booth')+
       text(done?'“That’s it. Neither of you has to go home when the battery runs out.”':
         side?'“If it goes round the back, how do we get it to the other computer?”':'“Keep the aisle clear. And I have to be able to open that door.”'),[
-      !done&&['Across the aisle',()=>scene('The short way','Mara steps right over the cord with four cups balanced on one arm. “Just the once.”',[['Try another way',()=>cord(0),'retry']]),'across'],
+      !done&&['Across the aisle',()=>scene('The short way','She steps right over the cord with four cups balanced on one arm. “Just the once.”',[['Try another way',()=>cord(0),'retry']]),'across'],
       !done&&!side&&['Along the wall',()=>cord(1),'wall'],
       !done&&side&&['Up behind the seat',()=>{write({cord:true});event('side-cord','At IHOP they keep an extension cord behind the till for us.');cord(2);},'back'],
-      done&&['Thank Mara',()=>waitress(),'mara'],exit],'neighbors');
+      done&&['Thank her',()=>waitress(),'mara'],exit],'neighbors');
     drawing(root,(a,n)=>A.booth(a,done?2:side,n),180);
+  }
+  function visitDad(person){
+    const dad=person.neighborKey==='scott',isJason=FarmLife.role==='jason';
+    const s=read(),today=day();
+    const words=dad?
+      s.stayed===today?'“I was wondering if you were going to stay a little longer.”':
+        isJason?'“Hey, son. Got a minute? I wanted to sit out here with you.”':'“Come on in. Did Jason tell you I’m his dad?”':
+      s.tea===today?'“Don’t you hurry off, now. There’s plenty more where that came from.”':
+        isJason?'“Well, hey, honey. Your daddy saw you coming up the walk. Y’all want some tea?”':
+        '“I’m Sheila, Jason’s stepmom. Come on in, y’all. There’s fresh tea.”';
+    const actions=dad?[['Sit with him',rocker,'sit'],['Look at the picture',familyFrame,'frame'],exit]:
+      [['Have a glass',pourTea,'pour'],exit];
+    show(person.name,'<div class="life-speaker">'+avatar(person,'life-portrait')+'<div>'+text(words)+'</div></div>',actions,'neighbors');
+  }
+  function rocker(){
+    if(!visitors('scott',FarmDay.time()).length)return scene('Rocking chair','A folded throw across the back. The house is quiet.',[exit]);
+    const s=read(),today=day();
+    write({stayed:today});
+    scene('Two chairs',s.stayed===today?'Scott rocks back. A moment later, you do too.':
+      [s.tea===today?'The ice shifts in your glasses.':'The floorboards creak in the same two places.',
+       '“What did you do today?” Scott asks. “Just today.”'],[
+       ['Tell him about the walk',()=>scene('Scott','“Next time, come get me. We’ll walk it together.”',[exit]),'walk'],
+       ['Stay a little longer',()=>scene('Two chairs','Somebody down the street starts a car. Neither of you gets up.',[exit]),'stay'],exit]);
+  }
+  function pourTea(){
+    write({tea:day()});
+    scene('The tea tray','A slice of lemon comes loose from the pitcher and slips into your glass.',[exit]);
+  }
+  function familyFrame(){
+    scene('The photo by the window','Scott, Jason’s father, and Sheila, his stepmom. One corner of the print has faded in the sun.',[exit]);
   }
   function familyVisit(person){
     const key=person.neighborKey,months=hayesMonths();
@@ -495,7 +539,7 @@ window.FarmNeighbors=(()=>{
     const id=typeof target==='string'?target:target.id;
     if(/-[ab]$/.test(id))return open('photo-detail',id);
     const s=read();
-    const routes={post:()=>paper(),prints:()=>open('loose-prints'),cabinet:()=>open('mark'),card,mobile,
+    const routes={rocker,'tea-tray':pourTea,'family-frame':familyFrame,post:()=>paper(),prints:()=>open('loose-prints'),cabinet:()=>open('mark'),card,mobile,
       belt:belts,film,lamp:shadow,'g-note':()=>note(true),'c-note':()=>note(false),sheet:susie,
       jacket:()=>open('record-shelf'),keys:()=>open('piano'),guitar:()=>open('strings'),
       library:()=>open('music-books'),play:()=>play(),plants:seeds,'camera-night':snapshot};

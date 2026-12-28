@@ -1625,8 +1625,9 @@ function controls(){
   $('account').hidden=!$('account').length;
   $('net').hidden=!window.Plan;
   $('send').hidden=!online;
+  $('send').textContent=window.Plan?.manual?'Prepare ChatGPT request':'Preview first';
   $('send').disabled=busy||!$('model').value||!$('ask').value.trim();
-  $('apply-chat').hidden=!online;
+  $('apply-chat').hidden=!online||!!window.Plan?.manual;
   $('apply-chat').disabled=$('send').disabled;
   $('test-info').hidden=!online||!$('model').value;
   $('test').textContent='Test connection · '+($('model').selectedOptions[0]?.textContent||'ChatGPT');
@@ -1635,14 +1636,14 @@ function controls(){
   $('undo-edit').disabled=busy;
   $('account-name').textContent=online?(platformAgent?platformAgent+' · Connection':'ChatGPT · Account and usage'):window.Plan?(platformAgent?'Connect agent':'Connect ChatGPT'):'Offline workshop';
   if(platformAgent){
-    $('apply-chat').textContent=window.Plan.manual?'Prepare ChatGPT request':'Apply with '+platformAgent;
+    $('apply-chat').textContent='Apply with '+platformAgent;
     $('net').querySelector('p').textContent=window.Plan.manual?'Copy your request into ChatGPT, then paste the reply here.':
       'Use ChatGPT with a copied request or connect a separately billed OpenAI API key on iPhone.';
     $('usage').hidden=!online||window.Plan.manual;
     $('test-info').querySelector('p').textContent=window.Plan.manual
       ? 'Copy the test code into ChatGPT and paste its reply to check the connection.'
       : 'The app sends a test code to the model. Your API project is billed for this request.';
-    $('disclosure').textContent='Your agent receives your request, app capabilities and the proposal you’re revising. Your family records stay on this device unless you include them in the request.';
+    $('disclosure').textContent='The request includes your words, available tools and any proposal you’re revising.';
     $('credits').hidden=true;
   }
 
@@ -1868,14 +1869,14 @@ function makeDialog(){
       '<div class="ws-line"><button data-net id="ws-add">Add account</button><button data-net id="ws-renew">Reconnect</button><button data-net id="ws-logout">Sign out</button></div>'+
       '<div class="ws-line"><button data-net id="ws-reload">Reload models</button><button data-net id="ws-usage">Manage usage</button></div>'+
       '<div id="ws-test-info" hidden><button data-net id="ws-test">Test connection</button>'+
-      '<p>Send one random code to the selected model. Your family, messages and draft stay on this device. This may use credits. Check Usage before and after to verify spending.</p></div>'+
+      '<p>Send a test code to this model. This may use credits.</p></div>'+
       '<div id="ws-receipt" role="status" hidden></div></div></details>'+
     '<div class="ws-line"><div id="ws-status" role="status"></div><button id="ws-cancel" hidden>Cancel</button></div>'+
     '<label for="ws-ask" id="ws-target"></label><textarea id="ws-ask" rows="3" maxlength="3000"></textarea>'+
     '<select data-net id="ws-model" aria-label="Agent model" hidden></select>'+
-    '<button data-net class="ws-primary" id="ws-apply-chat" hidden>Apply with ChatGPT</button>'+
     '<button data-net class="ws-link" id="ws-send" hidden>Preview first</button>'+
-    '<p id="ws-disclosure">Ask for an edit to your records or a reusable tool. ChatGPT gets your request, app capabilities and the proposal you’re revising. Your family database stays on this device.</p>'+
+    '<button data-net class="ws-primary" id="ws-apply-chat" hidden>Apply with ChatGPT</button>'+
+    '<p id="ws-disclosure">Ask for a change or a new tool. ChatGPT receives your request, available tools and any proposal you’re revising.</p>'+
     '<button id="ws-undo-edit" hidden>Undo last family edit</button>'+
     '<div id="ws-message" role="status" class="ws-message"></div>'+
     '<div id="ws-proposal" hidden><div id="ws-preview"></div><button id="ws-install" class="ws-primary"></button>'+
@@ -1888,6 +1889,7 @@ function makeDialog(){
     '<p>Move your snippets and their saved values to another device. Keep this file private. Sign in separately there.</p>'+
     '<div id="ws-restore" hidden><p id="ws-import-note"></p><div class="ws-line"><button id="ws-replace">Replace all</button><button id="ws-keep">Cancel</button></div></div></div>';
   document.body.append(dialog);
+  window.FarmConnections?.addMic($('ask'));
   if(typeof window.NativeCapabilities?.openSuiteUpdates==='function'){
     const updates=B('App updates',()=>window.NativeCapabilities.openSuiteUpdates(),'ws-link');
     updates.id='ws-app-updates';

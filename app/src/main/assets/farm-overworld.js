@@ -4,7 +4,7 @@
 'use strict';
 window.FarmOverworld=(()=>{
   const {open:go,show,get,set}=FarmPage;
-  const sheets={town:'Town',roads:'Roads',years:'More'};
+  const sheets={town:'Town',roads:'Roads',drawn:'Paper',years:'Album'};
   const extra=new Map();
   const town=['town','school','ihop','heb','bbq','panera'];
   const make=(id,label,icon,title=label,terms='',visit,note='')=>({id,label,icon,title,terms,visit,note});
@@ -32,7 +32,7 @@ window.FarmOverworld=(()=>{
   // The map outside the house is a travel guide. Include ordinary walkable
   // areas, and only those special callbacks that take us to a physical door.
   // Filter before building pins, search results and the illustrated sheets.
-  const routes=new Set([...town,'outside','rabbit','upstairs','yard','parents','parents-up',
+  const routes=new Set([...town,'outside','rabbit','upstairs','yard','parents','parents-up','parents-yard','parents-loft',
     'bus','laptop-outlet','jing-flat','lift-yard']);
   function destination(p){
     if(p.personal)return false;
@@ -53,17 +53,17 @@ window.FarmOverworld=(()=>{
     function area(sheet,id,label,icon,title,style,places,terms=''){
       places=places.filter(p=>p&&(atHome||destination(p)));
       if(!places.length)return;
-      districts.push({sheet,id,label,icon,title,style,terms,places});
+      const sketch=window.FarmGeography?.page(id);
+      if(sketch){sheet='drawn';terms+=' sketchbook '+sketch;}
+      districts.push({sheet,id,label,icon,title,style,terms,places,sketch});
     }
     const dir=(id,label,icon,title,terms='',visit)=>make(id,label,icon,title,terms,visit||call(id));
-    const home=family(),parents=home&&game.doors.some(d=>d.home==='parents'||/susie|mark|parents/i.test(d.label));
+    const home=family();
     area('town','lane','Homestead','house','Homestead Lane · Pflugerville, Texas','field',[
       make('outside','The lane','path','Homestead Lane · Pflugerville','front gate homes',()=>{FarmGame.visitPlace('town');FarmGame.walkTo({kind:'portal',id:'lane'});}),
       make('rabbit','Home','house',home?'Rabbit’s Howse · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family',wing(false)),
       home&&make('upstairs','Upstairs','attic','Home · upstairs','nursery bed bedroom laptop books',wing(false,'stairs')),
       home&&make('yard','Back yard','garden','Home · back yard','swing yard garden tree',wing(false,'yard')),
-      parents&&make('parents','Parents','cottage','Mark and Susie’s house','grandparents parents',wing(true)),
-      parents&&make('parents-up','Top floor','attic','Mark and Susie · upstairs','bedroom',wing(true,'stairs')),
       home&&dir('home-song','Our song','music','After the Oh','household music kitchen song piano'),
       home&&[3,28].includes(age)&&window.FarmSupper&&dir('blue-plate','Blue Plate','diner','The Blue Plate','recipe cards dinner kitchen')
     ],'home rabbit house Pflugerville Texas north Austin TX');
@@ -81,14 +81,18 @@ window.FarmOverworld=(()=>{
       make('call-street','Hospital','hospital','Community hospital','hospital visitors hall surgery'),
       make('jing-landing','Pear Tree','flat','Pear Tree Court','jing apartment')
     ],'town main street north austin texas tx');
-    area('town','street-east','Side street','garden','Briarwood Road','field',[
+    area('town','street-east','Wilmington','garden','Wilmington · North Carolina','field',[
+      home&&make('parents','Parents','cottage','Mark and Susie’s house','grandparents parents',wing(true)),
+      home&&make('parents-up','Upstairs','attic','Mark and Susie · upstairs','bedroom',wing(true,'stairs')),
+      home&&make('parents-loft','Loft','attic','Mark and Susie · loft','guest bedroom',wing(true,'loft')),
+      home&&make('parents-yard','Patio','garden','Mark and Susie · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
-      make('grandma','Grandma','cottage','Grandma’s house','album photographs kitchen'),
       make('neighbor-street','Side street','street','The side street','Dipper'),
       make('neighbor-gage','Gage','house','Gage’s place'),
       make('neighbor-music','Mark','music','Mark’s music room','guitars piano records'),
       make('neighbor-campbell','Campbell','attic','Campbell’s place'),
       make('neighbor-nash','Nash & Taylor','house','Nash and Taylor’s place','Baby Hayes mobile quilt'),
+      make('neighbor-scott','Scott & Sheila','house','Scott and Sheila’s house','Wilmington Scott Sheila'),
       make('neighbor-yard','Susie','garden','Susie’s garden','plants projector movie'),
       get('sideStreet',{}).shows?.length&&make('neighbor-screening','Screening','cinema','An open-air cinema','movie pictures'),
       dir('loose-prints','Two prints','photo','Grandma’s garden prints','photos negatives'),
@@ -167,6 +171,7 @@ window.FarmOverworld=(()=>{
     area('roads','boone','Boone','peak','Boone · Appalachian State','field',[
       make('boone','App State','school','Appalachian State University','Boone North Carolina mountains'),
       make('boone-walker','Walker Hall','books','Math · Walker Hall','Jeff Hirst Rick Richard Vicky Klima Eric Marland'),
+      ...['jeff','rick','vicky','eric'].map((key,i)=>make('boone-'+key,['Jeff','Rick','Vicky','Eric'][i],'books',['Jeff Hirst','Rick Klima','Vicky Klima','Eric Marland'][i]+' · office','Walker Hall')),
       make('boone-garwood','Garwood','tower','Physics · Garwood Hall','physics astronomy')
     ],'Boone mathematics');
     area('roads','cherokee','Cherokee Ln','house','Cherokee Lane · Escondido','field',[
@@ -182,6 +187,7 @@ window.FarmOverworld=(()=>{
       make('cep-court','CEP','books','Center for Evolutionary Psychology','UCSB lab Daniel John Leda Wednesday meetings Debbie Mei Rachel Joel Danielle Sangin Max Bagel'),
       make('santabarbara','Campus','school','Santa Barbara · by the sea','university'),
       make('campus-courtyard','Courtyard','arcade','The courtyard','graduate school'),
+      make('garden','Memorial','garden','Memorial garden · John’s grave','flowers'),
       make('campus-office','Office','flat','Office hours','professor'),
       make('campus-class','Classroom','library','Writing by the sea','syllabus'),
       make('campus-dig','The dig','dig','Under the classroom','excavation'),
@@ -201,7 +207,8 @@ window.FarmOverworld=(()=>{
       make('campus-glass','Optics','dome','The dark room','glass optics'),
       make('campus-window','Panes','attic','Between the panes','ice window')
     ],'Canada campus snow');
-    area('roads','waxhaw','Briarwood','barn','Briarwood Farm','field',[
+    area('roads','waxhaw','Briarwood','barn','Charlotte · Waxhaw','field',[
+      make('grandma','Grandma','cottage','Grandma’s house','album photographs kitchen'),
       make('briarwood','The farm','barn','Briarwood Farm · Waxhaw','Russell dynasty dogs'),
       make('briar-fields','Back fields','garden','The back fields'),
       make('briar-kitchen','Kitchen','house','The farm kitchen'),
@@ -366,15 +373,16 @@ window.FarmOverworld=(()=>{
             FarmGame.walkTo({kind:'person',id:person.id});
           }
         };
-        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':'',p.district.sheet==='town'?1:2);
+        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',p.district.sheet==='town'?1:2);
       }
     }
     const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop','Ms. Rose':'school',Daisy:'school',
       Gage:'neighbor-gage',Campbell:'neighbor-campbell',Susie:'neighbor-yard',Mark:'neighbor-music',June:'town'};
     for(const [name,id] of Object.entries(hints)){
       const p=w.byId.get(id);
-      if(result.some(person=>person.title===name&&person.place.district.sheet==='town'))continue;
-      add(name,p,'Often at '+p.title,()=>enter(p),'',2);
+      const label=FarmCoffee.label(name);
+      if(result.some(person=>person.title===label&&person.place.district.sheet==='town'))continue;
+      add(label,p,'Often at '+p.title,()=>enter(p),name,2);
     }
     if(family()){
       for(const key of ['mei','ramya','luna','jason','susie','mark']){
@@ -388,6 +396,16 @@ window.FarmOverworld=(()=>{
     return result;
   }
   function enter(p){
+    const city=FarmTowns.cityFor(p.id);
+    if(!city||!FarmTowns.routable(p.id))return visit(p);
+    if(city!==FarmTowns.key)return FarmGlobe.usa(city,p);
+    if((FarmGame.inspect().area||'outside')===p.id)return closeModal();
+    FarmPage.show(p.title,'',[
+      ['Walk with directions',()=>FarmTowns.guide(city,p.id,p.title),'directions'],
+      ['Visit nearby',()=>{if(FarmTowns.guiding)FarmTowns.guide('');visit(p);},'local-visit']
+    ],'directions');
+  }
+  function visit(p){
     if(p.visit)return p.visit();
     if(FarmElsewhere.isArea(p.id))return go(p.id);
     open();
@@ -453,7 +471,7 @@ window.FarmOverworld=(()=>{
       const label=person?person.title:p.title;
       const visit=button('',person?person.visit:()=>enter(p),'ow-destination');
       visit.dataset[person?'person':'place']=person?person.title:p.id;
-      const sub=person?person.note:(p.note||p.district.title)+(w.here===p.id?' · Here':'');
+      const sub=(p.district.sketch?'On paper · ':'')+(person?person.note:(p.note||p.district.title)+(w.here===p.id?' · Here':''));
       visit.append(node('b',null,label),node('small',null,sub));row.append(visit);
       const zoom=button('Map',()=>locate(p),'ow-point');zoom.setAttribute('aria-label','Show '+p.title+' on the map');
       row.append(zoom);
@@ -516,7 +534,7 @@ window.FarmOverworld=(()=>{
         save.forEach(p=>item(p));return;
       }
       if(district)back();
-      showTitle(district?.title||({town:'Around town',roads:'Farther out',years:'More places'})[sheet]);
+      showTitle(district?.title||({town:'Around town',roads:'Farther out',drawn:'The sketchbook',years:'Books & keepsakes'})[sheet]);
       const toggle=button(list?'Map':'List',()=>{list=!list;draw();scroll();},'ow-prev');toggle.dataset.map='list';head.append(toggle);
       if(list){
         const places=[...w.byId.values()].filter(p=>!district||p.district===district||district.places.some(q=>q.id===p.id));
@@ -528,7 +546,7 @@ window.FarmOverworld=(()=>{
       const box=node('div','ow-plate'),canvas=node('canvas');canvas.setAttribute('aria-hidden','true');
       box.append(canvas);body.append(box);
       const here=district?w.here:home?.id;
-      const config={id:district?.id||sheet,style:district?.style||({town:'town',roads:'coast',years:'dusk'})[sheet],
+      const config={id:district?.id||sheet,style:district?.style||({town:'town',roads:'coast',drawn:'field',years:'dusk'})[sheet],
         night:w.time.night,here,whole:!district};
       const {w:width,h:height,points}=FarmOverworldArt.paint(canvas,marks,config);
       marks.forEach((p,i)=>{
@@ -551,9 +569,9 @@ window.FarmOverworld=(()=>{
         }
         body.append(paging);
       }
-      const hint=district?(district.id==='drive'?'Follow the highway to open more stops.':'Tap a place to go there.'):'Tap a district for a closer look.';
+      const hint=sheet==='drawn'?(district?.sketch||'Open a drawing to step inside.') : district?(district.id==='drive'?'Follow the highway to open more stops.':'Tap a place for directions.'):'Tap a district for a closer look.';
       tail.append(node('small',null,hint));
-      const time=node('small',null,w.time.label);tail.append(time);
+      const usa=button('US map',()=>FarmGlobe.usa());usa.dataset.map='usa';tail.append(usa);
     }
     for(const [key,name] of Object.entries(sheets)){
       const b=button(name,()=>switchTo(null,key));b.dataset.sheet=key;tabs.append(b);

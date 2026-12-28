@@ -20,7 +20,7 @@ def build(destination):
     shutil.copyfile(ROOT / 'desktop/electron/icon.png', destination / 'icon-512.png')
     shutil.copyfile(ROOT / 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', destination / 'icon-192.png')
     html = (destination / 'index.html').read_text()
-    html = html.replace("connect-src 'none'; worker-src blob:", "connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'")
+    html = html.replace("connect-src 'none'; worker-src blob:", "connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'")
     html = html.replace('</head>', '''<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="handoff.css">

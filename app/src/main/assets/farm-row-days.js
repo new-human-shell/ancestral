@@ -39,6 +39,16 @@ window.FarmRowDays=(()=>{
   };
   function greeting(k,visits){
     const lines=mornings[k].slice(),year=FarmDay.time().year+FarmYears.age()-3;
+    if(visits===0&&year>=2018&&FarmLife.role==='jason'){
+      const hello={
+        avery:'Avery gives you a quick smile. She’s halfway past you before she gives a little wave, too.',
+        debbie:'Debbie smiles and moves her things over a little to make room.',
+        leda:'Leda looks up, nods, then goes back to the page. The pencil never left the paper.',
+        erin:'Erin gives you a small wave from across the room.',
+        sakura:'Bagel tilts her head in greeting. Both hands stay in her pockets.'
+      };
+      if(hello[k])return hello[k];
+    }
     if(k==='debbie'&&year>=2024){
       lines.splice(1,0,'“My husband found my wedding ring. It was on a little hook I put up so I wouldn’t lose my wedding ring.”');
       if(year>=2026)lines.splice(2,0,'“Some people say I am more young now than I was ten years ago.”');

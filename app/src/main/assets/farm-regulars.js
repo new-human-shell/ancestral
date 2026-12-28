@@ -1,9 +1,9 @@
-/* Fictional walk-ins only. A table changes hands on the farm clock.
+/* Walk-in IDs survive changes to the names we remember.
    Small favors belong to the current game, never to a contact or mailbox. */
 'use strict';
 window.FarmRegulars=(()=>{
   const people={
-    Bea:['Bea',14,'Female',71,'I used to put this paper to bed at two in the morning. Now I pay somebody to leave it on my steps at six.'],
+    Bea:['Bea',14,'Female',71,'I keep the paper folded like this until the first cup’s gone. Otherwise the whole table knows how I did on the crossword.'],
     Cal:['Cal',10,'Male',32,'I’m writing a little timer for the coffee pots. I think Jo’s about to catch me watching her make the coffee.'],
     Tess:['Tess',2,'Female',21,'I have to teach a lesson for my education class. The first line of my notes says “Make eye contact.”'],
     Sid:['Sid',8,'Male',49,'This is my second novel. Did you ever notice how many tables you can sit at without writing a sentence?'],
@@ -28,7 +28,7 @@ window.FarmRegulars=(()=>{
   };
   function meet(actor,area,t){
     const p=actor.person,name=p.counterName||p.name;
-    const local=s=>area==='panera'?FarmCoffee.local(s):s;
+    const local=s=>area==='panera'||area==='ihop'||area==='town'?FarmCoffee.local(s):s;
     // An actual resident with the same name keeps the normal family actions.
     if(actor.id!=='walk:'+name||!talkers[area])return false;
     if(!talkers[area].includes(name)&&!locals(area,t).some(x=>x[0]===name))return false;
@@ -101,13 +101,13 @@ window.FarmRegulars=(()=>{
           (t.ihopWork||t.minutes<360)&&['The overnight waitress',()=>FarmNeighbors.waitress(t),'mara'],table(),window.FarmExchange?.receiptOption()]);
         break;
       case 'Bea':
-        talk(s.hung?'“The children sent me a picture of my old newspaper '+(s.fold==='boat'?'sailing across a blue rug.':'on a little boy’s head.')+' I was in the paper for thirty years. This is the first time I’ve put it on my fridge.”':
+        talk(s.hung?'“The children sent me a picture of my old newspaper '+(s.fold==='boat'?'sailing across a blue rug.':'on a little boy’s head.')+' My first front page on the fridge.”':
           s.fold?'“Did the class like the '+s.fold+'? There’s a whole Sunday section left if they want it.”':
           n?turn(['“I skip straight to the corrections. Force of habit.”','“The photograph is upside down. There’s the swimming pool in the sky.”']):'“Do you suppose they’d have a use for yesterday’s paper at the preschool?”',
           [['Read this morning’s paper','street-paper','paper'],...(!s.fold?['boat','hat'].map(k=>choice(k,'Fold a paper '+k,()=>{
             s.fold=k;reply('Bea creases the corners with a thumbnail. “That’ll do. Would you drop it off with Ms. Rose?”');
           })):[['Read together',()=>reply('For about ten minutes there’s just the sound of the paper. She slides half of it across to you.'),'read']])],
-          area==='ihop'?'Lunch break · the crossword is almost finished.':'Retired from the paper · same seat by the wall.');
+          area==='ihop'?'Lunch break · the crossword is almost finished.':'Sunday section · same seat by the wall.');
         break;
       case 'Cal':{
         const done=['clock','chalk'].includes(s.coffee);
@@ -120,10 +120,10 @@ window.FarmRegulars=(()=>{
           '“Jo uses the timer every day. I took the sound out.”':s.coffee==='asked'?'“Right. One glance from across the room. What would you do?”':
           s.coffee==='idea'?'“Jo’s at Panera. She always remembers who likes what. I never thought to ask her.”':
           n?'“I’ve got five different sounds for when the coffee gets cold. Want to hear them?”':'',[
-            !s.coffee&&choice('ask','Has Jo said what she needs?',()=>{s.coffee='idea';reply('He looks at the five different alarm sounds on the screen. “I should probably find out.”');}),
+            !s.coffee&&choice('ask','Has Jasmine said what she needs?',()=>{s.coffee='idea';reply('He looks at the five different alarm sounds on the screen. “I should probably find out.”');}),
             s.coffee==='asked'&&pick('clock','Show the minutes in big numbers'),
             s.coffee==='asked'&&pick('chalk','Write the time on a slate'),
-            done&&['What else are you building?',()=>reply('“A program that remembers where I left off. I’m trying to remember where I left off.”',[familiar&&['Open the terminal','terminal']]),'next']
+            done&&['What else are you building?',()=>reply('“A program that remembers where I left off. I’m trying to remember where I left off.”',[familiar&&['Where can I plug in?',()=>reply('“The booths at Panera and both work tables at True Texas BBQ. Look for the yellow sockets.”'),'outlets']]),'next']
           ],area==='ihop'?'Breakfast for dinner · the computer is still open.':'A programmer with a very long extension cord.');
         break;
       }
@@ -199,10 +199,10 @@ window.FarmRegulars=(()=>{
           n?turn(['“It’s a good day for finger painting.”','“Quiet time ended early. Somebody had a very good question.”','“All the people in today’s pictures have very long arms.”']):'';
         talk(same?'“Daisy asked me to lower the picture. She wants to see it from the floor.”':
           picture?'“Could I hang a copy of ‘'+caption+'’ down here? At their eye level.”':details,[
-            s.fold&&!s.hung&&choice('paper','Give her Bea’s paper '+s.fold,()=>{
+            s.fold&&!s.hung&&choice('paper','Give her the paper '+s.fold,()=>{
               s.hung=true;note('paper','Yesterday’s news made its way into a preschool classroom.');
-              reply(s.fold==='boat'?'“Daisy’s putting the boat on the blue rug. I’ll send Bea a picture.”':
-                '“Pip has been asking for a hat since Monday. I’ll send Bea a picture.”');
+              reply(s.fold==='boat'?'“Daisy’s putting the boat on the blue rug. I’ll send the lady a picture.”':
+                '“Pip has been asking for a hat since Monday. I’ll send the lady a picture.”');
             }),
             picture&&!same&&choice('hang','Make a copy for the wall',()=>{
               s.wall=picture.cells||caption;s.wallCaption=caption;s.pinned=(s.pinned||0)+1;

@@ -223,7 +223,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard message.name == "gameIcon", message.webView === web, local(message.frameInfo),
               let request = message.body as? String else { replyHandler(false,nil); return }
         let app = UIApplication.shared
-        let names: [String?] = [nil,"Alt1","Alt2","Alt3","Alt4","Alt5","Alt6","Alt7","Alt8","Alt9"]
+        let names: [String?] = [nil,"Alt1","Alt2","Alt3","Alt4","Alt5","Alt6","Alt7","Alt8","Alt9","Alt10","Alt11"]
         if request == "current" {
             replyHandler(names.firstIndex(of:app.alternateIconName) ?? 0,nil)
             return
@@ -255,6 +255,27 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 let result = await BedtimeNotifications.command(args[0],plan:args[1])
                 call("window.BedtimeAlerts?.update(packet)",["packet":result])
             }
+        case "porchRequest" where args.count == 2 && message.webView === web:
+            let id = args[0], sender = web
+            guard id.utf8.count == 16, id.allSatisfy({ $0.isHexDigit && $0.isASCII }) else { return }
+            Task {
+                let (code,body) = await HomesteadTransport.shared.porch(args[1])
+                guard sender === web else { return }
+                call("window.porchResult?.(id,code,body)",["id":id,"code":code,"body":body])
+            }
+        case "porchShare" where args.count == 1 && message.webView === web:
+            guard presentedViewController == nil, !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }
+            let sheet = UIActivityViewController(activityItems:[args[0]],applicationActivities:nil)
+            if let popover = sheet.popoverPresentationController {
+                popover.sourceView = view
+                popover.sourceRect = CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
+                popover.permittedArrowDirections = []
+            }
+            present(sheet,animated:true)
+        case "porchCopy" where args.count == 1 && message.webView === web:
+            guard !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }
+            UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:args[0]]],
+                options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(1200)])
         case "mail" where args.count == 3:
             Task {
                 do {
@@ -273,6 +294,17 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "contact": pickContact()
         case "sms" where args.count == 2: compose(to:args[0],body:args[1])
         case "website": UIApplication.shared.open(URL(string:"https://ld0.org/")!)
+        case "githubSetup" where args.isEmpty:
+            UIApplication.shared.open(URL(string:"https://github.com/settings/personal-access-tokens/new?name=Ancestral&expires_in=7")!)
+        case "githubRead" where args.count == 3 && message.webView === web:
+            guard let page = Int(args[1]) else { return }
+            let sender = web
+            Task {
+                let (status,raw) = await HomesteadTransport.shared.githubRead(page,token:args[2])
+                guard sender === web else { return }
+                call("window.dispatchEvent(new CustomEvent('ancestral-repositories',{detail:{id,status,raw}}))",
+                     ["id":args[0],"status":status,"raw":raw])
+            }
         case "github" where args.count == 1:
             if let url = URL(string:args[0]),url.scheme == "https",url.host == "github.com",url.user == nil,url.password == nil {
                 UIApplication.shared.open(url)

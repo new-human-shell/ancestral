@@ -85,20 +85,15 @@ const Homestead = (() => {
     return state.profile;
   }
   function storyPlayer() {
-    if ((!newPlayer()&&!FarmLife.profile.story) || FarmLife.visiting) return;
-    const leave=!!FarmLife.profile.story;
-    const switchPlayer=()=>{
-      try {
-        if (leave) localStorage.removeItem(storyKey);
-        else localStorage.setItem(storyKey,'jason');
-      } catch { return toast('Cannot save the story on this device. Check your storage.'); }
-      open();
-      if (!leave && !FarmGame.inspect().asleep) FarmGame.goHome();
-    };
-    if (leave) return switchPlayer();
-    FarmPage.show('An evening at home',FarmPage.text('Walk as Jason. Mei, Ramya and Luna are going about their day. Tap the clock to wait. For time travel, find the Void Diner on the map under Years. Press Y for the little phone.')+
-      FarmPage.fine('Your profile and contacts stay as they are. Use the clock to return to your farm.'),[
-        ['Step inside',switchPlayer,'inside'],['Stay on my farm',closeModal]]);
+    if(FarmLife.visiting)return;
+    if(FarmTogether.active())return FarmTogether.menu();
+    if(!FarmLife.profile?.story)return FarmKin.choose();
+    localStorage.removeItem(storyKey);open();
+  }
+  // Playing the other part on a shared device never imports the owner's
+  // contacts into that player's house.
+  function forPlayer(p){
+    return p.story&&FarmDay.role(p)!==FarmDay.role(state.profile)?layout({profile:p,members:[]}):layout();
   }
   function open() {
     if (modal.open) closeModal();
@@ -108,11 +103,11 @@ const Homestead = (() => {
     view = {};
     FarmDay.sync();
     const p=player();
-    FarmGame.open({profile:p, houses:layout(), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story?FarmDay.showClock:directory, controls});
+    FarmGame.open({profile:p, houses:forPlayer(p), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story?FarmDay.showClock:directory, controls});
   }
 
   function refresh() {
-    if (FarmGame.isOpen()) FarmGame.refresh({profile:player(), houses:layout()});
+    if (FarmGame.isOpen()) FarmGame.refresh({profile:player(), houses:forPlayer(player())});
   }
 
   function chat(person, channel) {
@@ -228,8 +223,8 @@ const Homestead = (() => {
 
   function phone() {
     if(newPlayer()&&!FarmLife.visiting&&!FarmLife.profile?.story)return FarmPage.show('Farm telephone',
-      FarmPage.text('Walk into Jason’s story and press Y for People. Debbie and Breezy are over on Station Row.'),
-      [['Play as Jason',storyPlayer,'story'],['Open family settings',()=>settings('family'),'family']]);
+      FarmPage.text('Choose who’s picking up the phone.'),
+      [['Jason or Ramya',storyPlayer,'story'],['Open family settings',()=>settings('family'),'family']]);
     const coResidents = new Set(layout()[0].residents.map(p => p.id));
     const neighbors = state.members.filter(p => !p.pet && !coResidents.has(p.id));
     const rows = neighbors.map(p => menuButton(p.name, p.phone || 'Add a number in their profile',
@@ -319,5 +314,5 @@ const Homestead = (() => {
     }
     return true;
   }
-  return {actor,storyKey,normalized,layout,open,refresh,newPlayer,storyPlayer,back,action,chooseHome,assign,controls,phone,talk};
+  return {owner:()=>FarmDay.role(state.profile),actor,storyKey,normalized,layout,open,refresh,newPlayer,storyPlayer,back,action,chooseHome,assign,controls,phone,talk};
 })();

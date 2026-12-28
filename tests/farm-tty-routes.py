@@ -31,7 +31,7 @@ def run(browser):
         return farm['data'](page)
     assert page.evaluate("typeof FarmVoid.travel('2016')==='string'")
     laptop()
-    for bad in ['1899','2200','2024-13','2023-02-29','2009 OCT 24:00','2011-11-11 12:60','luna 12']:
+    for bad in ['1899','2200','2024-13','2023-02-29','2009 OCT 24:00','2011-11-11 12:60','2016 FEB 30','2016 JAN 00','luna 12']:
         enter('time travel '+bad)
         assert page.evaluate('FarmTTY.root()') and not farm['data'](page)['time']['preview']
     enter('time travel void')
@@ -41,6 +41,7 @@ def run(browser):
     for destination,area,ymdhm in [
         ('2009','boone',[2009,8,15,725]),
         ('2009-10-01','boone',[2009,9,1,725]),
+        ('2010 FEB 1 5:07','ualberta',[2010,1,1,307]),
         ('2010-02','ualberta',[2010,1,1,725]),
         ('2015-09-12','iv-abrego',[2015,8,12,725]),
         ('2016-05-04 12:05','cep-court',[2016,4,4,725]),
