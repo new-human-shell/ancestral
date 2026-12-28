@@ -103,7 +103,10 @@ window.FarmCircles=(()=>{
     });
     show('People',text('Every so often two letters in different boxes turn out to be about the same thing.')+
       fine('Old correspondence · all letters stay in the game.'),[window.FarmWires?.entry?.(),['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Sakura, Avery, Leda and Isha'],
-      ['Neighbors on the Green Line','green-people','green','From Glass Market to Black Kite Quay'],...list,['Leda & John','seminar','seminar','A box from Santa Barbara'],
+      ['Neighbors on the Green Line','green-people','green','From Glass Market to Black Kite Quay'],
+      window.FarmFlats?.entry?.(),FarmLife.household&&['Plan a day off','dayoff-friends','dayoff','Call any of the forty'],
+      ['West arcade','noon-people','noon'],['Bookbindery','bindery-people','bindery'],
+      ['Quiet Forest','quiet-forest','jing','Jing and Doctor · Pear Tree Court'],...list,['Leda & John','seminar','seminar','A box from Santa Barbara'],
       ['An invitation from Susie','susie','invite',get('sideStreet',{}).shows?.length?'The next picture show':'Bring a chair. I’ll explain later.'],
       ['The side street','neighbor-street','street','Gage and Campbell · Mark’s music room'],
       ['Back to the phone','phone','phone']],'people');

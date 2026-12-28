@@ -58,7 +58,7 @@ window.FarmDay=(()=>{
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
     return {minutes,weekday,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
-      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=765].join('.')};
+      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=715,minutes>=765].join('.')};
   }
   function location(key,base,t){
     if(base==='parents'&&key==='mark'&&!t.recording){
@@ -202,7 +202,51 @@ window.FarmDay=(()=>{
   function away(area,t){
     return !!(t.preview||FarmYears.age()!==3||FarmElsewhere.isArea(area));
   }
+  // Like a pencil between the pages. Coordinates belong only to this
+  // profile. A bookmark never owns a game, a conversation or a clock.
+  const markAges=[5,8,15,28];
+  const canBookmark=()=>!!FarmLife.household&&!FarmLife.visiting&&FarmGame.isOpen();
+  const book=()=>canBookmark()?FarmLife.get('visitsByAge',{}):{};
+  function rememberVisit(){
+    const n=FarmYears.age();
+    if(!canBookmark()||!markAges.includes(n))return;
+    const {scene,area,houseId,player,place}=FarmGame.inspect();
+    if(!player)return;
+    const point={scene,map:area||'outside',house:houseId,x:player.x,y:player.y,face:player.face,
+      preview,previewDate,label:place||'The farm'};
+    FarmLife.set('visitsByAge',{...book(),[n]:point,last:n});
+  }
+  function bookmark(n){
+    const p=book()[n];
+    if(!markAges.includes(n)||!p||!['inside','outside'].includes(p.scene)||typeof p.map!=='string'||
+      !Number.isFinite(p.x)||!Number.isFinite(p.y)||!['up','down','right','left'].includes(p.face)||
+      !(p.preview===null||(Number.isInteger(p.preview)&&p.preview>=0&&p.preview<1440))||
+      !(p.previewDate===null||/^\d{4}-\d{2}-\d{2}$/.test(p.previewDate))||
+      typeof p.label!=='string')return null;
+    return p;
+  }
+  function backTo(n){
+    const p=bookmark(n);
+    if(!p)return;
+    if(FarmYears.age()!==n)rememberVisit();
+    if(modal.open)closeModal();
+    preview=p.preview;previewDate=p.previewDate;
+    FarmLife.set('age',n);
+    FarmGame.recast();
+    // The same gates and collision checks as a saved photograph.
+    if(!FarmGame.standWhere(p)){
+      FarmGame.goHome();FarmGame.note('That place has changed. Back at the house.',5);
+    }else FarmGame.note('Luna at '+n+' · '+p.label,4);
+  }
+  function visitRow(n=book().last){
+    const p=bookmark(n);
+    if(!p||n===FarmYears.age())return;
+    const hour=p.preview===null?'Local time':String(Math.floor(p.preview/60)).padStart(2,'0')+':'+String(p.preview%60).padStart(2,'0');
+    return ['Back to Luna at '+n,()=>backTo(n),'return'+n,p.label+' · '+(p.previewDate?p.previewDate+' · ':'')+hour];
+  }
+  const visitRows=()=>markAges.map(n=>visitRow(n)).filter(Boolean);
   function present(){
+    rememberVisit();
     if(modal.open)closeModal();
     preview=null;previewDate=null;
     if(FarmYears.age()!==3)FarmLife.set('age',3);
@@ -252,8 +296,10 @@ window.FarmDay=(()=>{
     const times=[['','Present · Local time'],[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
     const awayNow=away(data.area,t);
+    const again=FarmYears.age()===3&&visitRow();
     showModal('Farm clock','farm-clock',
       (awayNow?'<button type="button" id="farm-present" class="btn green">Return to the present<small>Home · Today · Local time'+(FarmLife.household?' · Luna at 3':'')+'</small></button>':'')+
+      (again?'<button type="button" id="farm-resume" class="btn small">'+esc(again[0])+' · '+esc(again[3])+'</button>':'')+
       '<div class="clock-line"><strong>'+t.label+(t.preview?' · Preview':'')+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
       '<div class="life-strip"><button type="button" class="btn small" id="life-phone">'+(FarmLife.household?'My phone':'Pocket guide')+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button></div>'+
       '<div class="life-strip">'+(FarmLife.household?'<button type="button" class="btn small" id="life-years">'+(FarmYears.age()===3?'Visit another year':'Luna at '+FarmYears.age()+' · Change year')+'</button>':'')+
@@ -276,6 +322,7 @@ window.FarmDay=(()=>{
       '<p class="muted">Only the farm changes. Notifications always use local time.</p><div class="farm-destinations">'+
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div><label class="field"><span>Preview date (trivia, trash day, pharmacy and weekend outings)</span><input id="farm-preview-date" type="date" value="'+(previewDate||t.year+'-'+String(t.month+1).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'))+'"></label><button type="button" class="btn small" id="farm-apply-date">Preview this date</button></details>',closeModal);
     modal.querySelector('#farm-present')?.addEventListener('click',present);
+    if(again)modal.querySelector('#farm-resume').onclick=again[1];
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
     modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
     modal.querySelector('#life-story')?.addEventListener('click',()=>FarmLife.open('story'));
@@ -303,5 +350,5 @@ window.FarmDay=(()=>{
       closeModal();FarmGame.walkTo(routes[Number(b.dataset.route)]);
     };
   }
-  return {away,present,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
+  return {away,present,rememberVisit,visitRow,visitRows,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
 })();

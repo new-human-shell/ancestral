@@ -145,7 +145,7 @@ window.FarmGame=(()=>{
     if(!available()||e.ctrlKey||e.metaKey||e.altKey)return;
     const dir=keys[e.key];
     if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,directions[dir]);return;}
-    if(e.key.toLowerCase()==='y'&&!e.repeat&&FarmLife.household){e.preventDefault();FarmLife.open('phone');return;}
+    if(e.key.toLowerCase()==='y'&&!e.repeat){e.preventDefault();if(FarmLife.household)FarmLife.open('phone');else invoke('phone');return;}
     if((e.key==='Enter'||e.key===' ')&&!e.repeat){
       // A keyboard-focused DOM button retains its normal keyboard action.
       if(e.target.closest?.('button'))return;
@@ -236,7 +236,7 @@ window.FarmGame=(()=>{
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
     const canGoIn=!model.visiting||FarmKeys.canEnter(model.houseKey);
-    if(canGoIn&&houseId==='home'&&scene==='inside'&&['rabbit','upstairs','yard'].includes(area)){
+    if(canGoIn&&(!FarmNight.read(time,model)?.inBed||area==='rabbit')&&houseId==='home'&&scene==='inside'&&['rabbit','upstairs','yard'].includes(area)){
       // Keep your spot beside the telephone when answering across years.
       rebuild();
     }else{
@@ -265,12 +265,11 @@ window.FarmGame=(()=>{
     if(!model||model.visiting)return;
     if(data.profile)model.profile=data.profile;
     if(data.houses)model.houses=sortedHouses(data.houses);
-    const restore=sitting?.asleep;
     FarmLife.start(model);
     model.houses=FarmLife.cast(model.houses);
     time=FarmNight.timeFor(model);
     actorSprites.clear();rebuild();
-    if(restore&&time.lightsOut&&map?.spots.jason)restInDark();
+    if(!FarmYears.future()&&FarmNight.read(time,model)?.inBed&&area==='rabbit'&&map?.spots.jason)restInDark();
     if(playing)paint();
   }
   function close(){
@@ -390,6 +389,10 @@ window.FarmGame=(()=>{
     if(elsewhere(target.to)){houseId=null;returnSpot=townGate.arrival;}
     if(from==='outside'){returnSpot=townGate.arrival;houseId=null;}
     clearInput();standUp();
+    // An invitation can sit open through the end of a shift. Populate
+    // the street with the same clock the phone just used for directions.
+    const previous=time;
+    time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
     scene='inside';area=target.to;gateUntil=clock+.45;statusMessage='';
     rebuild({from});paint();
   }
@@ -795,6 +798,7 @@ window.FarmGame=(()=>{
     },memory);
   }
   function interact(t){
+    window.FarmPassing?.touch?.(t,area,clock);
     if(window.FarmFootsteps?.interact?.(t,area))return;
     if(window.FarmBackroad?.interact?.(t,area,time))return;
     if(t.kind==='portal')changeArea(t);
@@ -876,7 +880,7 @@ window.FarmGame=(()=>{
     }
     const label=hint?name+' · '+hint:name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
-    const caption=statusMessage&&clock<statusUntil?statusMessage:hint?'A  '+label:'';
+    const caption=statusMessage&&clock<statusUntil?statusMessage:hint?'A  '+label:(window.FarmPassing?.caption?.(area,clock)||'');
     if(caption!==lastHint){ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;}
   }
   function groundClear(x,y,rx,ry){
@@ -1519,6 +1523,7 @@ window.FarmGame=(()=>{
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
       window.FarmFootsteps?.paint?.({d,area,map,clock,sprites});
       window.FarmBackroad?.paint?.({area,map,time,d,clock,sprites});
+      window.FarmPassing?.paint?.({d,p,area,map,time,clock,sprites,actors,player,camera,width,height,sitting,near,selected,moving});
       window.FarmMidnight?.paint?.({area,map,time,d,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of actors){
@@ -1560,7 +1565,7 @@ window.FarmGame=(()=>{
   }
   function inspect(){
     const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
-    return {scene,area,houseId,yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
+    return {scene,area,houseId,place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
   }
   return {streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

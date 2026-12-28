@@ -16,7 +16,7 @@ window.FarmWires=(()=>{
   function labels(n){
     const ns=L.nights[n],i=L.chosen(n);
     if(L.done(n)){
-      if(L.age()&&L.row(n).readAge!==L.age())return 'New · '+FarmWireAfter.label();
+      if(L.age()&&!(L.row(n).ages&(1<<L.age())))return 'New · '+FarmWireAfter.label();
       return ns.angles[i];
     }
     if(L.choice(n)!=null)return 'Bring a camera · '+ns.spot;

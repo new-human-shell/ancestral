@@ -60,6 +60,7 @@ window.FarmDevices=(()=>{
       ['Return to the present',FarmDay.present,'three','Home · Today · Local time · Luna at 3'],
       window.FarmWires?.entry?.(),
       ['On three','on-three','lift','My place above the music room'],
+      ['People','people','people'],['Walks',map,'walks'],window.FarmDayOff?.entry?.(),
       ['The computer I grew up with','old-home','old-home'],['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
       get('thirdWindow')&&['A folded sheet','third-window','window'],get('pumpkin')&&['An old home movie','matinee','reel'],
@@ -71,7 +72,8 @@ window.FarmDevices=(()=>{
     const root=show(title,'<div class="pocket-phone '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-apps">'+screens[id].map(k=>'<button type="button" data-app="'+k+'"><canvas width="18" height="18" data-app="'+k+'" aria-hidden="true"></canvas>'+apps[k][0]+'</button>').join('')+'</div>'+
       (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
-      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id)],'phone');
+      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[FarmDay.visitRow(),window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id),
+        id!=='jason'&&['People','people','people'],id!=='jason'&&['Walks',map,'walks']],'phone');
     for(const c of root.querySelectorAll('canvas[data-app]'))appIcon(c);
     if(wall)bunnies(root,wall);
     if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');

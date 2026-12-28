@@ -67,6 +67,7 @@ window.FarmWireTalk=(()=>{
       if(p){
         html+='<div class="wire-post">'+F.canvas(ns.angles[L.chosen(n)])+'</div>'+print(n,ns.answers[L.chosen(n)]);
         if(A.echo(n).length)html+='<div class="wire-small">Some time later</div>'+print(n,A.echo(n));
+        html+='<div class="wire-small">'+esc(A.label())+'</div>'+text(A.note(n));
       }
     }
     html+='</div>';

@@ -224,6 +224,9 @@ const Homestead = (() => {
   }
 
   function phone() {
+    if(newPlayer()&&!FarmLife.visiting&&!FarmLife.profile?.story)return FarmPage.show('Farm telephone',
+      FarmPage.text('Walk into Jason’s story and press Y for People. Debbie and Breezy are over on Station Row.'),
+      [['Play as Jason',storyPlayer,'story'],['Open family settings',()=>settings('family'),'family']]);
     const coResidents = new Set(layout()[0].residents.map(p => p.id));
     const neighbors = state.members.filter(p => !p.pet && !coResidents.has(p.id));
     const rows = neighbors.map(p => menuButton(p.name, p.phone || 'Add a number in their profile',

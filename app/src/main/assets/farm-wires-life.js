@@ -65,7 +65,7 @@ window.FarmWireLife=(()=>{
   }
   function unread(){
     if(!started())return 0;
-    return nights.filter((_,n)=>done(n)&&age()>0&&row(n).readAge!==age()).length+
+    return nights.filter((_,n)=>done(n)&&age()>0&&!(row(n).ages&(1<<age()))).length+
       (amount()===nights.length&&!get().end?1:0);
   }
   return {nights,where,at,is,own,get,put,row,save,cast,name,sender,title,who,root,person,age,started,choice,

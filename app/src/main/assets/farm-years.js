@@ -32,6 +32,7 @@ window.FarmYears=(()=>{
       text(a===3?'Three. The lowest mark has a little dip in it where she stood on her toes and Mei caught her.':'A possible visit · Luna at '+a+'\n'+FarmLulu.grownLine())+
       fine('Visit a year and walk around. The hour stays the same. Come back to any mark whenever you like. The future is imagined.'),[
       FarmDay.away(FarmGame.inspect().area,FarmDay.time())&&['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],
+      ...FarmDay.visitRows(),
       ...ages.map((n,i)=>[n+'   ·   '+titles[i]+(a===n?'   ✓':''),()=>era(n),'age'+n,n===28?'Walk as Luna, twenty-five years later.':n===3?'Go home to today.':null]),
       window.FarmLater?.entry?.(),
       ['When Mei and Jason first knew one another','apartment','apartment','A reconstruction, before Ramya and Luna.'],
@@ -61,7 +62,7 @@ window.FarmYears=(()=>{
     if(!ages.includes(n))return;
     if(!FarmLife.household&&n!==3)return scene('An album for visitors','The family keep their own letters. You can visit a memory through the photograph.',[['Step into the photograph','elsewhen'],['Meet a younger Jason','santabarbara']]);
     if(n===3)FarmDay.present();
-    else{set('age',n);FarmGame.recast();}
+    else{if(age()!==n)FarmDay.rememberVisit();set('age',n);FarmGame.recast();}
     if(n===3)return scene('Three again',get('rangLater')?'The toy phone upstairs is ringing.':'A small hand at the back of your knee. The house goes on about its day.',[get('rangLater')&&['Pick up','toy'],close,['Look at the marks',years]]);
     event('year'+n,'One possible visit · Luna at '+n+'.');
     growing();
