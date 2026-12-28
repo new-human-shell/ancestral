@@ -366,43 +366,50 @@ window.FarmHouses=(()=>{
       frame(l+3,y-10,w-6,10,'#3e3145');r(l+5,y-9,w-10,1,'#75545e');
       frame(l,top,w,29,'#1c1830','#130e20');r(l+1,top+1,w-2,1,'#63526d');r(x-1,y-9,3,1,aqua);
       block('television',l,y-11,w,12);
-      const on=cartoon||watching;
-      if(!on){r(l+3,top+3,w-6,22,'#273052');f([[l+4,top+4],[x+1,top+4],[x-12,top+23],[l+4,top+23]],'#35405c');return;}
+      const off=()=>{r(l+3,top+3,w-6,22,'#273052');f([[l+4,top+4],[x+1,top+4],[x-12,top+23],[l+4,top+23]],'#35405c');};
+      off();
       motion.push((p,clock)=>{
-        const {rect:r,ellipse:e}=p,beat=Math.floor(clock*3);
+        const {rect:r,ellipse:e,poly:f}=p,beat=Math.floor(clock*3),show=window.FarmOutings;
+        const adult=show?.adultShow();
+        const on=cartoon?(time.cartoons||cartoon.manual):id==='rabbit'&&(adult?.on||watching);
+        if(!on)return;
+        const c=cartoon?(cartoon.manual?cartoon.channel:show?.kidsChannel(time)||0):adult?.channel??3;
         const cx=x+Math.round(Math.sin(clock*.9)*5),cy=top+15+(beat%2);
-        e(x,top+14,w/2+15,25,beat%5?'#8fcbff19':'#c2e5ff22');
-        if(cartoon&&cartoon.space){
-          // A second channel with a bobbing rocket and a scrolling star field.
-          r(l+3,top+3,w-6,22,'#2a215a');
-          for(let i=0;i<21;i++){
-            const sx=l+4+noise(i,1)%64,sy=top+4+Math.floor(clock*5+noise(i,2)%20)%20;
-            r(sx,sy,1,1,i%3?'#9fb9fa':linen);
-          }
-          e(x+18,top+11,5,5,'#e9855f');e(x+17,top+10,4,4,'#ffbe74');
-          for(let i=0;i<15;i++)r(x+11+i,top+13-Math.floor(i/3),2,1,'#fcbad7');
-          p.poly([[cx-2,cy+4],[cx+3,cy+4],[cx,cy+9]],'#ff9636');
-          p.poly([[cx-6,cy+6],[cx,cy-4],[cx+6,cy+6],[cx,cy+3]],rose[2]);
-          e(cx,cy,3,5,linen);p.poly([[cx-3,cy-3],[cx,cy-8],[cx+4,cy-3]],'#fe5245');
-          e(cx,cy,2,2,blue);r(cx-1,cy-1,2,2,'#76dcff');
-          return;
+        e(x,top+14,w/2+9,23,'#8fcbff19');
+        const screen=(color,ground)=>{r(l+3,top+3,w-6,22,color);if(ground)r(l+3,top+20,w-6,5,ground);};
+        function animal(px,py,color,ears){
+          for(const dx of [-3,3])e(px+dx,py-5,2,ears?5:2,color);
+          e(px,py,5,5,color);r(px-2,py-1,1,2,ink);r(px+2,py-1,1,2,ink);r(px-1,py+2,3,1,ink);r(px-3,py+4,7,4,'#c9a260');
         }
-        const sky=cartoon?'#55c9e9':'#4576c1';
-        r(l+3,top+3,w-6,22,sky);e(x+12,top+9,4,4,'#ffec99');
-        for(let i=0;i<3;i++)r(x-14+i*2,top+6+(i%2),6,2,'#fffde1');
-        r(l+3,top+19,w-6,6,cartoon?'#73be52':'#3d9f9c');
-        if(cartoon){
-          // A little bunny hopping through a picture-book meadow.
-          for(const dx of [-20,-13,15,24]){r(x+dx,top+20,1,3,'#458545');r(x+dx-1,top+20,3,1,linen);r(x+dx,top+20,1,1,gold);}
-          for(const dx of [-3,3]){e(cx+dx,cy-5,1,5,linen);r(cx+dx,cy-8,1,4,'#ee93a4');}
-          r(cx-4,cy+4,9,5,rose[1]);e(cx,cy,6,5,linen);
-          for(const dx of [-2,2])r(cx+dx,cy-1,1,2,ink);
-          r(cx-1,cy+1,3,1,'#ea7057');
+        if(cartoon&&c===7){
+          screen('#2a215a');for(let i=0;i<17;i++){const sx=l+4+noise(i,1)%(w-8),sy=top+4+Math.floor(clock*4+noise(i,2)%20)%20;r(sx,sy,1,1,linen);}
+          e(x+17,top+11,5,5,'#e9855f');f([[cx-5,cy+5],[cx,cy-8],[cx+5,cy+5]],rose[2]);e(cx,cy,3,4,linen);r(cx-1,cy-1,2,2,blue);
+        }else if(cartoon&&c<=1){
+          screen(c===1?'#92bfd6':'#7cc8da',c===1?'#dde6eb':'#589e66');
+          for(let i=0;i<7;i++){const sx=l+5+i*9,ht=5+noise(i,c)%9;r(sx,top+20-ht,7,ht,'#56738c');r(sx+2,top+22-ht,2,2,'#e9c67b');}
+          animal(cx-7,cy,'#dfae83',true);animal(cx+7,cy+1,'#846b97',false);
+        }else if(cartoon&&c===2||!cartoon&&c===2){
+          screen('#33264e','#433449');e(x+12,top+8,5,5,'#f8de93');
+          for(const a of [-14,0,14]){r(x+a-3,top+14,7,7,'#79527d');f([[x+a-5,top+14],[x+a,top+8],[x+a+5,top+14]],'#aa88b3');}
+          e(cx,cy+2,5,4,'#e48b39');r(cx-1,cy-3,2,2,'#68a06a');r(cx-2,cy+1,1,1,ink);r(cx+2,cy+1,1,1,ink);
+        }else if(cartoon&&c===3){
+          screen('#6cae68','#347d52');for(const a of [-13,0,13]){r(x+a,top+6,1,15,'#397340');e(x+a,top+8,5,3,'#aad56e');}
+          for(const a of [-8,6]){for(let k=-4;k<=4;k+=4)e(cx+a+k,cy,3,3,a<0?'#c9954d':'#72bfc4');r(cx+a+3,cy-5,1,4,ink);}
+        }else if(cartoon&&(c===4||c===5)){
+          screen('#86c7ea','#8ab961');r(x-20,top+6,17,11,'#e1ae75');f([[x-23,top+6],[x-12,top+1],[x,top+6]],'#a96774');
+          e(x+16,top+21,7,2,'#5c9cc4');animal(cx-6,cy,c===4?'#df9eac':'#a6b8ce',false);animal(cx+7,cy+1,c===4?'#bf91a6':'#b99a78',false);
+        }else if(cartoon&&c===6){
+          screen('#f1d5a3');for(let i=0;i<4;i++){const a=x-16+i*10,h=3+Math.round(Math.abs(Math.sin(clock*3+i))*7);e(a,top+20-h,4,4,[rose[2],teal[2],gold,violet[2]][i]);r(a-1,top+19-h,2,1,ink);}
+        }else if(!cartoon&&c===0){
+          screen('#297f9d','#bda868');for(let i=0;i<8;i++)r(l+5+noise(i,8)%(w-9),top+5+((i*4-beat+1000)%18),1,1,'#a9e4e0');
+          e(cx,cy,6,4,'#dd9a54');f([[cx+4,cy],[cx+9,cy-4],[cx+9,cy+4]],'#c27548');r(cx-3,cy-1,1,1,ink);
+        }else if(!cartoon&&c===1){
+          screen('#859cbd','#e5edf3');for(const a of [-13,0,13]){r(x+a-4,top+13,8,7,'#b77c73');f([[x+a-5,top+13],[x+a,top+7],[x+a+5,top+13]],'#ebf0e8');r(x+a-1,top+17,2,3,'#644c67');}
+          e(cx,cy+3,3,3,'#4d7067');r(cx-1,cy+4,3,3,'#b85b73');
         }else{
-          p.poly([[cx-8,cy+4],[cx+7,cy+4],[cx+4,cy+8],[cx-4,cy+8]],ink);
-          p.poly([[cx,cy-9],[cx,cy+3],[cx-7,cy+3]],linen);
-          p.poly([[cx+1,cy-5],[cx+1,cy+3],[cx+6,cy+3]],rose[2]);
-          r(cx-9,cy+8,5,1,'#b4e2ff');
+          screen('#4576c1','#3d9f9c');e(x+12,top+9,4,4,'#ffec99');
+          f([[cx-8,cy+4],[cx+7,cy+4],[cx+4,cy+8],[cx-4,cy+8]],ink);
+          f([[cx,cy-9],[cx,cy+3],[cx-7,cy+3]],linen);f([[cx+1,cy-5],[cx+1,cy+3],[cx+6,cy+3]],rose[2]);r(cx-9,cy+8,5,1,'#b4e2ff');
         }
       });
     }
@@ -434,7 +441,7 @@ window.FarmHouses=(()=>{
       // Hit the quilt to get in, leaving the pillows free to tap each person.
       targets.push({kind:'bed',id:'king',x:292,y:97,label:'King bed',hitbox:box(254,67,76,24)});
       tv(346,136,46);planter(230,125);prop('basket',363,77,14,9);
-      look('master-tv',316,123,'Bedroom TV',watching?'A sailboat glides across a blue sea. The volume is turned way down.':'The TV is off. The remote is on the nightstand.',box(323,100,46,36));
+      look('master-tv',316,123,'Bedroom TV','Choose something to watch together.',box(323,100,46,36));
       if(lampsOff){
         r(217,8,159,136,time.sleep?'#181344a8':time.breakfast?'#4029575c':'#1b1a558e');
         if(watching){
@@ -526,7 +533,7 @@ window.FarmHouses=(()=>{
         frame(x,17,12,28,'#090714','#32304b');
         for(const y of [23,37]){e(x+6,y,4,4,'#403d58');e(x+6,y,2,2,'#151529');}
       }
-      const channel={space:false},bunny='A little rabbit hops through a field of daisies on the big screen.';
+      const channel={manual:false,channel:0},bunny=time.cartoons?FarmOutings.kidsTitle(time):'The TV is off. It usually comes on some afternoons.';
       tv(784,49,72,channel);look('cartoons',784,59,'Cartoons',bunny,box(748,13,72,36));
       f([[750,48],[817,48],[840,135],[726,135]],'#778aff16');
       // Rear view of a child-sized police SUV, nose toward the screen.
@@ -551,8 +558,8 @@ window.FarmHouses=(()=>{
         // A single slow swell of light. Another press can change channels
         // without making the light bar strobe.
         if(clock-lightsAt>3)lightsAt=clock;
-        channel.space=!channel.space;
-        targets.find(t=>t.id==='cartoons').text=channel.space?'A tiny rocket zooms past a planet with pink rings.':bunny;
+        channel.manual=true;channel.channel=(channel.channel+1)%8;
+        targets.find(t=>t.id==='cartoons').text='A tiny cartoon is playing.';
       });
       motion.push(({ellipse:e,rect:r},clock)=>{
         const age=clock-lightsAt;
@@ -565,6 +572,14 @@ window.FarmHouses=(()=>{
           r(a-3,88,7,2,'rgba(255,250,226,'+swell+')');
         }
       });
+      const tx=734,ty=99;
+      e(tx,ty+4,15,7,'#0c0b16');e(tx,ty,15,7,'#8d9ba9');e(tx,ty-1,12,5,'#363745');
+      for(const dx of [-10,10]){r(tx+dx,ty+4,2,7,'#7b8392');r(tx+dx-2,ty+11,5,1,'#141326');}
+      for(let i=0;i<8;i++)r(tx-11+i*3,ty-1,1,1,'#687180');
+      spots.cinemaLuna={x:784,y:119,face:'up',fixed:true,cinema:true};
+      if(time.countdown&&time.cartoons)spots.mei={x:816,y:125,face:'left',fixed:true};
+      spots.trampoline={x:734,y:104};
+      look('trampoline',734,112,'Little trampoline','Luna bounces a few times, giggles, then returns to her little police car.',box(719,88,30,23));
       look('car',784,121,'Police car','Luna’s little Ford Explorer Police Interceptor has the best view in Daddy Black Car Room.',box(767,73,35,42));
       prop('table',784,151,33,14);couch(751,194,66,violet);
     }

@@ -181,3 +181,8 @@ Choose a tool's location button to request approximate location, or its file but
 ## iPhone and iPad
 
 Open [Ancestral on the COO page](https://ld0.org/yhwh/ios/) in Safari. Choose Share → Add to Home Screen for offline farm play after the first load. Use Settings → About to export or import the same family JSON used on Android and Linux. Use Messages and the inbox recovery key to open an existing inbox on a second device. The native Xcode project and unsigned IPA are on the same COO page. [Native build instructions](ios/README.md).
+
+
+### Town and the family evening
+
+Walk east from the farm or choose Town from the clock. Main Street has Panera Bread, the preschool, H-E-B (BBQ through the left-hand entrance, pharmacy to the right) and the always-open IHOP. Work tables at all three restaurants open an offline pixel laptop for Jason or Ramya: the Dynamic Linker, three fictional bookstore pages, a mail inbox of invented composites, and persistent work notes. Grocery purchases are local game items only. Wednesday 6–9 PM is trivia; the in-game pharmacy pickup is the 22nd. Some weekend mornings, Luna and family go to IHOP for pancakes. Some afternoons the upstairs cinema runs original little cartoons, and A opens a channel chooser when in the king bed. Press B to leave the chair or bed.

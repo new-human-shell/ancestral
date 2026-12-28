@@ -19,6 +19,8 @@ const Homestead = (() => {
     const result = empty();
     if (Number.isInteger(raw.story) && raw.story>0 && raw.story<=5) result.story=raw.story;
     if (typeof raw.notebook === 'string') result.notebook=raw.notebook.slice(0,6000);
+    if(Array.isArray(raw.pantry))result.pantry=raw.pantry.filter(s=>typeof s==='string').map(s=>s.slice(0,100)).slice(-100);
+    if(raw.refill&&/^\d{4}-\d{1,2}$/.test(raw.refill.month))result.refill={month:raw.refill.month,done:raw.refill.done===true};
     const ids = new Set(members.map(p => p.id));
     const validHouse = id => id === home || typeof id === 'string' && id.startsWith('kin:') && ids.has(id.slice(4));
     for (const [id, name] of Object.entries(raw.names || {})) {

@@ -2,7 +2,7 @@
 'use strict';
 window.FarmDay=(()=>{
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
-  const aliases={bunny:'jason',may:'mei',amy:'ramya',rami:'ramya',ram:'ramya',suzy:'susie',suzie:'susie'};
+  const aliases={bunny:'jason',may:'mei',amy:'ramya',rami:'ramya',ram:'ramya',romeo:'ramya',cat:'mei',una:'luna',suzy:'susie',suzie:'susie'};
   const parents=role=>role==='mark'||role==='susie';
   const presets=Object.keys(names).map(role=>[role,AvatarMaker.namedPreset(role==='susie'?'susie-older':role)]);
   let preview=null;
@@ -39,15 +39,26 @@ window.FarmDay=(()=>{
     const nap=weekday&&minutes>=720&&minutes<840;
     const school=weekday&&minutes>=480&&minutes<900;
     const outing=weekday?minutes>=945&&minutes<1005:minutes>=600&&minutes<690;
+    const day=date.getDate(),dayOfWeek=date.getDay(),month=date.getMonth(),year=date.getFullYear();
+    const ihopBreakfast=!weekday&&day%3!==0&&minutes>=480&&minutes<600;
+    const ihopWork=minutes>=1200||minutes<120;
+    const trivia=dayOfWeek===3&&minutes>=1080&&minutes<1260;
+    const cartoons=day%3!==1&&minutes>=960&&minutes<1230;
+    const countdown=minutes>=1170&&minutes<1230?3-Math.floor((minutes-1170)/20):0;
+    const meiSleep=minutes>=1350||minutes<390,ramyaSleep=minutes>=1410||minutes<480;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
-    return {minutes,weekday,night,bedtime,late,sleep,breakfast,nap,school,outing,christmas,label,preview:preview!==null,
-      key:[night,bedtime,late,sleep,breakfast,nap,school,outing,christmas].join('.')};
+    return {minutes,weekday,night,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null,
+      key:[night,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,trivia,cartoons,countdown,meiSleep,ramyaSleep,day].join('.')};
   }
   function location(key,base,t){
     if(base==='parents'&&parents(key))return t.late?'parents-up':base;
     if(base!=='rabbit')return base;
+    if(t.ihopBreakfast&&['mei','luna'].includes(key))return 'ihop';
+    if(t.ihopBreakfast&&key==='ramya'&&t.day%2===0)return 'ihop';
+    if(key==='luna'&&t.cartoons)return 'upstairs';
     if(key==='luna')return t.school?'school':t.bedtime?'upstairs':t.outing?'town':base;
+    if(key==='mei'&&t.countdown&&t.cartoons)return 'upstairs';
     if(key==='mei'&&t.nap)return 'upstairs';
     if(key==='mei'&&t.outing)return 'town';
     return base;
@@ -74,11 +85,15 @@ window.FarmDay=(()=>{
       ['Kit',9,'Male',19,'I’m taking the long way home today.'],['Olive',11,'Female',59,'The little school is just up the street.'],
       ['Finn',4,'Male',28,'If you head west you’ll end up on Homestead lane.']],
     school:[['Ms. Rose',3,'Female',37,'It’s a good day for finger painting.'],['Pip',7,'Male',4,'I made the tallest tower!'],['Daisy',13,'Female',4,'Would you like a crayon?']],
-    panera:[['Jo',12,'Female',27,'You’re welcome to stay and work. There’s an outlet right by the table.']]
+    panera:[['Jo',12,'Female',27,'You’re welcome to stay and work. There’s an outlet right by the table.']],
+    heb:[['Cashier',6,'Female',29,'Did you find everything? The barbecue is through the door on the left.'],['Pharmacist',9,'Male',36,'The computer says the computer is waiting for the other computer.']],
+    bbq:[['Pitmaster',12,'Female',35,'Chicken tenders, brisket, cold drinks. The outlet by the table works, we think.']],
+    ihop:[['Chef',4,'Male',42,'Hey man! ✋ High five! You want the usual?']]
   };
   function locals(id,t){
     if(id==='school'&&!t.school)return [];
-    const group=visitors[id]||[];
+    const group=(visitors[id]||[]).slice();
+    if(id==='bbq'&&t.trivia)group.push(['Trivia host',9,'Male',38,'Who on a 90s sitcom said “How you doin’?” Come on, folks!'],['Team 1',10,'Female',42,'Was it... a person named Chandler?'],['Team 2',5,'Male',43,'Can we use a lifeline?'],['Team 3',3,'Female',37,'We’ve been debating this for twenty minutes.']);
     return group.slice(0,id==='town'&&t.night?2:group.length).map(args=>visitor(...args));
   }
   function showText(title,text){
@@ -95,6 +110,10 @@ window.FarmDay=(()=>{
   ];
   function clue(){return trail[state.farm?.story||0];}
   function look(t){
+    const zone=FarmGame.inspect().area;
+    if(['heb','bbq','ihop'].includes(zone)&&window.FarmOutings?.look(zone,t,time()))return;
+    if(t.id==='master-tv')return window.FarmOutings?.tv();
+    if(t.id==='cartoons'&&time().cartoons)return showText('Cartoons',window.FarmOutings?.kidsTitle(time())||t.text);
     if(t.id!==clue()?.id){
       if(t.id==='bridge'&&!clue())return showText('A little voyage','The rabbit floats under the bridge. For a moment, one ear sticks out on each side.');
       return showText(t.label,t.text);
@@ -148,7 +167,7 @@ window.FarmDay=(()=>{
       t.sleep?'The TV is off. The house is quiet.':
       t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
     const times=[['','Local time'],[390,'6:30 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
-      [1245,'8:45 PM'],[1320,'10 PM'],[1410,'11:30 PM']];
+      [1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
     showModal('Farm clock','farm-clock',
       '<div class="clock-line"><strong>'+t.label+(t.preview?' · Preview':'')+'</strong> '+new Date().toLocaleDateString(undefined,{weekday:'long'})+'</div>'+
       (data.visiting||people.luna&&people.mei?'<p>'+stop+'</p>':'')+
