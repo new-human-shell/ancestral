@@ -86,17 +86,18 @@ window.FarmKin=(()=>{
     return result;
   }
   function member(c){
-    const spot=Object.hasOwn(city,c.id)?city[c.id]:c.city;
+    const t=FarmDay.time(),entry=c.created?undefined:FarmFamilyHistory.find(c.id,t);
+    const spot=entry===null?'':entry?FarmTowns.cityFor(entry.door):Object.hasOwn(city,c.id)?city[c.id]:c.city;
     const inTown=FarmTowns.all.find(t=>t.id===spot);
     const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-campbell',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
-    const where=c.created?'Homestead Lane':inTown?.name;
+    const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
     const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
-    const person=c.local&&state.members.find(p=>p.id===c.local);
-    const face=person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
-    show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where].filter(Boolean).join(' · '))+
+    const person=entry?.person||(c.local&&state.members.find(p=>p.id===c.local));
+    const face=entry===null||person?.pet?'':person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
+    show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
       FarmTogether.partner(c.id)&&['Leave a letter',FarmTogether.talk,'kin-talk'],
-      (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,holiday?'parents':c.created?'outside':doors[c.id]||'',c.name),'kin-map'],
+      (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||'',c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');
   }
@@ -123,7 +124,7 @@ window.FarmKin=(()=>{
   function list(add=false){
     const known=new Set([key(),...roster().map(c=>normalized(c.name))]);
     const records=add?Object.keys(titles).map(id=>({name:title(id),id,city:city[id]||'wilmington'}))
-      .concat(FarmCards.people().map(c=>({id:c.key,name:c.name})),AvatarMaker.namedPresets.map(p=>({id:p.id,name:p.label})))
+      .concat(FarmFamilyHistory.connections(),FarmCards.people().map(c=>({id:c.key,name:c.name})),AvatarMaker.namedPresets.map(p=>({id:p.id,name:p.label})))
       .filter(c=>{const n=normalized(c.name);if(known.has(n))return false;known.add(n);return true;}):roster();
     const root=show(add?'Someone I know':title(key())+'’s family','<div class="kin-form"><input type="search" aria-label="Find someone" placeholder="Find someone…"><div data-kin-rows></div></div>',[['Back',book,'kin-back']],'porch');
     const field=root.querySelector('input'),rows=root.querySelector('[data-kin-rows]');

@@ -245,12 +245,12 @@ window.FarmOverworld=(()=>{
       make('beijing-palace','Palace','terrace','Forbidden City','故宫'),
       make('beijing-park','Temple','dome','Temple of Heaven','天坛 park'),
       make('beijing-lobby','Lift','flat','Beijing · Stairwell','lift elevator'),
-      make('beijing-home','Apartment','house','Beijing · Fifth floor','Mei family')
+      make('beijing-home','Apartment','house','Beijing · Fifth floor','Mei family 梅玫 Zhong Limen 钟立民 Mei Songlin 梅松林')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
       make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
       make('hyderabad-fish','Fish','port','The fish building','National Fisheries Development Board NFDB Rajendranagar'),
-      make('hyderabad-home','Apartment','flat','Hyderabad · Family apartment','Rupa Roopa Satish')
+      make('hyderabad-home','Apartment','flat','Hyderabad · Family apartment','Rupa Roopa Satish రమ్య సింబా')
     ]);
     area('roads','schools','West Coast','palm','Los Angeles & Seattle','coast',[
       make('losangeles-street','Griffith','dome','Los Angeles · Griffith Observatory','LAX telescope'),
@@ -418,7 +418,7 @@ window.FarmOverworld=(()=>{
     if(family()){
       for(const key of ['mei','ramya','luna','jason','susie','mark']){
         const name=FarmLife.names[key],parents=key==='mark'||key==='susie';
-        if(key===w.game.viewpoint||!name||FarmFamilyHistory.residence(key,w.time))continue;
+        if(key===w.game.viewpoint||!name||FarmFamilyHistory.residence(key,w.time)!=='')continue;
         const where=FarmDay.location(key,parents?'parents':'rabbit',w.time),p=w.byId.get(where);
         if(!p||result.some(q=>q.title===name&&q.place.id===where))continue;
         add(name,p,p.title+' · '+w.time.label,()=>enter(p),'family',0);

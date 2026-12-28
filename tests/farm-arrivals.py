@@ -49,6 +49,9 @@ def run(browser):
         for day,year in [('2017-08-20','0x01 B.A.'),('2017-08-21','0x00 P.A.'),('2027-08-21','0x0A P.A.')]:
             journey(p,day)
             assert era.inner_text()==year,(day,era.inner_text())
+        journey(p,'2011-03-01 Austin')
+        at('rabbit')
+        assert not {'story:mei','story:ramya'}.intersection(farm['actors'](p))
         journey(p,'home')
         at('parents')
         p.clock.fast_forward(int((datetime(2027,1,2,11,59,52)-datetime(2026,12,28,10,15,2)).total_seconds()*1000))

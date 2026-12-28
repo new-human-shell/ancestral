@@ -2,7 +2,7 @@
 from pathlib import Path
 import importlib.util
 import os
-from ways import reveal
+from ways import journey, reveal
 from playwright.sync_api import sync_playwright
 
 spec=importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
@@ -31,9 +31,12 @@ def run(browser):
         tap('#modal .close')
     def photo(tag):
         if os.environ.get('ONTIME_SHOTS'):p.screenshot(path='/tmp/ot-'+tag+'.png')
-    tap('#farm-telephone')
-    tap('[data-app=journal]')
+    farm.walk(p,'door','home','rabbit')
+    tap('#farm-clock')
+    tap('#life-drawer')
+    tap('button[data-app=journal]')
     choice('on-time')
+    assert 'DECEMBER 2016' in words()
     photo('index')
     choice('mail-0')
     assert 'feel less alone' in words()
@@ -65,9 +68,15 @@ def run(browser):
     choice('window')
     assert farm.data(p)['area']=='isla-vista'
     photo('isla')
-    assert 'Dec 2016' in p.locator('.farm-era').inner_text()
+    # The letters are dated. Entering the scene leaves the player's clock alone.
+    assert 'Isla Vista' in p.locator('#farm-place').inner_text()
+    assert p.locator('#farm-era').inner_text()=='0x09 P.A.'
+    tap('#farm-era')
+    assert '2026' in p.locator('#farm-era').inner_text()
+    tap('#farm-era')
     farm.walk(p,'person','past:left-brace','modal',25000)
     assert 'Kara' in p.locator('#modal').inner_text()
+    assert 'December 2016' in words()
     choice('scrap1')
     assert 'show it to you' in words()
     close()
@@ -89,10 +98,13 @@ def run(browser):
     choice('reply')
     assert 'Condition S' in words()
     close()
-    tap('#farm-now')
+    journey(p,'home')
     assert farm.data(p)['area']=='rabbit'
     p.set_viewport_size({'width':320,'height':625})
-    p.evaluate("FarmLife.open('mail')")
+    tap('#farm-telephone')
+    tap('[data-shortcut=pocket]')
+    tap('.dx-title button:has-text("Desktop")')
+    tap('.dx-icon:has-text("Gmail")')
     p.fill('#dx-search','on time')
     tap('.dx-kept')
     choice('mail-1')
@@ -102,17 +114,22 @@ def run(browser):
     choice('back')
     assert p.locator('#dx-search').input_value()=='on time'
     close()
-    p.evaluate("FarmLife.open('era',28)")
-    choice('computer')
+    journey(p,'luna 28')
+    tap('#farm-clock')
+    tap('#life-drawer')
+    choice('old-home')
     tap('.dx-kept')
     choice('window')
     farm.walk(p,'person','past:before-send','modal',25000)
     assert 'Later <i>now</i>' in words() and 'younger' in words()
     close()
-    tap('#farm-now')
+    journey(p,'home')
     assert farm.data(p)['yearAge']==3
     for n in (3, 15, 28):
-        p.evaluate("n=>{if(n!==3)FarmLife.open('era',n); closeModal();FarmLife.open('elsewhen')}",n)
+        if n!=3:
+            journey(p,'luna '+str(n))
+        assert farm.data(p)['yearAge']==n
+        p.evaluate("FarmLife.open('elsewhen')")
         p.clock.run_for(360)
         ids=[r['id'] for r in farm.data(p)['targets'] if r['kind']=='person']
         assert 'past:left-brace' not in ids

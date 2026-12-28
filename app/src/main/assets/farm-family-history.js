@@ -28,8 +28,8 @@ window.FarmFamilyHistory=(()=>{
   ];
   const birth={mei:19950411,ramya:20010522};
   const age=(key,n)=>Math.floor((n-birth[key])/10000);
-  function residence(key,t){
-    const n=FarmDogs.day(t),m=t.minutes;
+  function residence(key,t,n=FarmDogs.day(t)){
+    const m=t.minutes;
     if(!Object.hasOwn(birth,key))return '';
     if(n<birth[key])return null;
     if(key==='mei'){
@@ -64,7 +64,10 @@ window.FarmFamilyHistory=(()=>{
       hat:0,facial:key==='uncle'?2:0,eyes:'#312125',glassesColor:'#312435',
       hairColor:age>=65?'#ad9e91':age>=55?'#685c59':'#241e28',
       visualAge:age,shirt:sex==='Female'?6:11,pantsColor:'#36334a',detail:key==='roopa'?5:0};
-    if(key==='satish')appearance.stature='tall';
+    if(key==='satish')Object.assign(appearance,{stature:'tall',shirt:15,pants:6,eyeShape:4,faceShape:5});
+    if(key==='roopa')Object.assign(appearance,{pear:true,shirt:12,pants:0,eyeShape:9,pantsColor:'#214962'});
+    if(key==='father')Object.assign(appearance,{shirt:14,hairColor:age>=58?'#918887':'#231f2c'});
+    if(key==='mother')Object.assign(appearance,{shirt:8,hair:age>=50?7:9,hairColor:age>=55?'#7d6968':'#2d202b'});
     return {id:'history:'+key,historyId:key,name,age,sex,appearance,historyLine:words};
   }
   function daughter(key,t,n){
@@ -144,6 +147,36 @@ window.FarmFamilyHistory=(()=>{
     }
     return cast;
   }
+  // Keep the default family books as the players left them. These figures
+  // are available under "Add someone I know". The book saves only a name
+  // and role. Re-read the address each time the player opens a page.
+  function connections(){
+    const relatives=['mother','father','roopa','satish'].map(k=>({id:'history:'+k,name:portraits[k][0]}));
+    const dogs=Object.values(FarmDogs.records).map(d=>({id:'dog:'+d.key,name:d.name}));
+    return [...relatives,...dogs];
+  }
+  function find(id,t){
+    const day=FarmDogs.day(t);
+    if(id.startsWith('dog:')){
+      const key=id.slice(4),place=FarmDogs.location(key,t);
+      if(!place)return null;
+      const door=({hyderabad:'hyderabad-home',beijing:'beijing-home',neighborhood:'neighborhood'})[place]||place;
+      return {door,person:FarmDogs.actor(key,t),note:door===FarmDogs.pasture?'At Grandma’s farm':''};
+    }
+    const key=id.replace(/^history:/,'');
+    let door=residence(key,t,day);
+    if(door===null)return null;
+    if(key==='mother'||key==='father')door='beijing-home';
+    if(key==='satish'||key==='roopa')door=day<20040522?'newyork-home':'hyderabad-home';
+    if(!door)return;
+    if(door==='santabarbara'){
+      const where=FarmIV.where('mei',t);
+      const lab=FarmCep.roster('cep-room',t).includes('mei');
+      return {door:where==='iv-room'?'iv-abrego':where||(lab?'cep-court':'santabarbara'),person:FarmIV.actor(key,t)};
+    }
+    const person=people(door,t).find(p=>p.historyId===key);
+    return person?{door,person}:null;
+  }
   const babies=new Map();
   function newborn(p){
     if(babies.has(p.historyId))return babies.get(p.historyId);
@@ -159,5 +192,5 @@ window.FarmFamilyHistory=(()=>{
     r(8,26,4,1,'#fff0ce');r(9,28,6,1,'#ffdd98');
     babies.set(p.historyId,c);return c;
   }
-  return {counter,toggle,people,residence,newborn,age};
+  return {counter,toggle,people,residence,newborn,age,connections,find};
 })();

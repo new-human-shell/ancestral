@@ -316,8 +316,7 @@ window.FarmTowns=(()=>{
   }
   // Only the return flight on its own date can shorten the holiday.
   // An old boarding pass must never move the family out of a December visit.
-  const holiday=t=>{
-    const n=FarmDogs.day(t);
+  const holiday=(t,n=FarmDogs.day(t))=>{
     return n>=20261220&&(n<20270102||n===20270102&&t.minutes<720&&FarmLife.get('familyFlightLeg',0)!==2);
   };
   const vacation=t=>!FarmLife.visiting&&FarmLife.household&&holiday(t);

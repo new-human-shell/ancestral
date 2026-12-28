@@ -24,7 +24,9 @@ For browser notifications choose **Play together → My key → Ring my phone** 
 
 North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between all fifteen towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
-Austin has the family house, preschool, Panera and H-E-B. In Wilmington try the side street or follow the stairs at Mark and Susie’s. The loft has its own way up from the kitchen. The family visits over Christmas 2026 and returns on January 2 through Charlotte. Preschool closes December 20 through January 2. The road to Waxhaw starts in Charlotte.
+Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell have separate front doors. Look on the other side of Mark and Susie’s for Nash, Taylor and baby Hayes. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. Preschool closes December 20 through January 2. The road to Waxhaw starts in Charlotte.
+
+Under **My family → Add someone I know**, try Satish, Roopa, 钟立民, 梅松林？ or a dog’s name. Open their entry and use **Show the way**. As you travel in time their addresses follow them.
 
 Tap the year in the upper left to read the old calendar. Tap it again to switch back. The clock keeps running in both.
 
@@ -102,6 +104,13 @@ Hold out the contact card and tap a person, or face them and press **Y → Excha
 
 | Command after `su` | Where to look |
 | --- | --- |
+| `time travel 1995-04-11` | Meet 梅玫 and Peter in Beijing. |
+| `time travel 2001-05-22` | Find Satish, Roopa and baby Ramya in New York. |
+| `time travel 2012-05-22 HYD` | Hyderabad on Ramya’s eleventh birthday. Look for Simba, then take the auto to the fish building. |
+| `time travel 2015-04-11` | Walk down Pardall and ask Mei about her studies. |
+| `time travel 2020 NOV 4 16:30 Waterloo` | Catch Ramya on campus. After five, look at her uncle’s place. |
+| `time travel 2023-10-31 18:00 London` | Find Ramya by the Thames after the bus ride. |
+| `time travel 2024-02-25 Paris` | Start at the café. After four, try the river. |
 | `time travel 2008` | Boone. From 2005 through 2009, check the board for Beth, Leslie and the other Jason. Try the pottery puzzle, the duck photo and the balancing act. Visit Jeff, Rick, Vicky and Eric in Walker Hall. |
 | `time travel 2010` | Edmonton. Look for Kira and student Jason at noon. Try the bike route and graph-paper puzzle. Walk indoors from CAB to the library or take the train to Churchill and the Legislature. |
 | `time travel 2015-09-12` | Abrego Road in Isla Vista. Check Messages and the keys in your bag. Try the Friday balcony, the Wednesday bagel line and the labyrinth above Del Playa. Check Voicemail after a ride in 2016. |
@@ -111,7 +120,7 @@ Hold out the contact card and tap a person, or face them and press **Y → Excha
 | `time travel void` | The White Spot diner. |
 | `time travel home` | Return to your original role at home, with the local date and time and Luna at three. |
 
-A year alone means September 15 at 12:05. Add a month and day to choose another date. Watch Jason’s hair change over the years. His edited present-day appearance stays saved. Jason’s degrees appear in May 2009, November 2011 and June 2015. First-visit stamps stay in your book when you travel back.
+End a date with a city name or airport code to choose where you land. Try `time travel --check 2013-04-11 Charlotte` to preview the trip before going to the pasture. A year alone means September 15 at 12:05. Add a month and day to choose another date. Watch Jason’s hair change over the years. His edited present-day appearance stays saved. Jason’s degrees appear in May 2009, November 2011 and June 2015. First-visit stamps stay in your book when you travel back.
 
 The clock changes only the game schedule. **Clock → Spend time → Calendar** lets you wait up to seven days ahead at home. Earlier or more distant dates give you a Terminal command. Away from home the month grid is read-only. Your progress, letters and drawings persist across visits.
 

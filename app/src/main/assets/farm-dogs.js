@@ -23,7 +23,7 @@ window.FarmDogs=(()=>{
     ['buddy',    19980408,20120120,'briarwood','Operation Retriever with both brothers'],
     ['jack',     19981103,20140520,'briarwood','The fifth sitting, 1998'],
     ['peter',    19950411,20130411,'beijing','The first eighteen years in Beijing'],
-    ['simba',    20120101,20310513,'hyderabad','Born about January, joined the family in March 2012'],
+    ['simba',    20120201,20310513,'hyderabad','Born about February, joined the family in March 2012'],
     ['dipper',   20190318,20320809,'neighborhood','The morning walk'],
     ['archie',   20210215,20360602,'briarwood','The sixth sitting, 2023']
   ];

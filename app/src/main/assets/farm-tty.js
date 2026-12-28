@@ -27,8 +27,8 @@ window.FarmTTY=(()=>{
     '  man time-travel'
   ].join('\n');
   const usage=[
-    'time travel YYYY[-MM[-DD]] [HH:MM]',
-    'time travel YYYY MON [DD] [HH:MM]',
+    'time travel YYYY[-MM[-DD]] [HH:MM] [CITY]',
+    'time travel YYYY MON [DD] [HH:MM] [CITY]',
     'time travel --check DATE  preview',
     'time travel luna 3|5|8|15|28',
     'time travel back [AGE]   resume',
@@ -53,7 +53,10 @@ window.FarmTTY=(()=>{
     '  2010     Edmonton',
     '  2011–20  Santa Barbara',
     '  2021–24  Cherokee Lane',
-    '  Other dates land at the farm.',
+    '  Album dates stop at family doors.',
+    '  End a date with a city or airport',
+    '  code to choose your own stop.',
+    '  Other dates land at home.',
     '',
     'SANTA BARBARA',
     '  The lab through April 20, 2015.',
@@ -63,6 +66,10 @@ window.FarmTTY=(()=>{
     '  lab meeting before the doors shut.',
     '',
     'EXAMPLES',
+    '  time travel 1995-04-11 Beijing',
+    '  time travel 2001-05-22 New York',
+    '  time travel 2012-05-22 HYD',
+    '  time travel 2023-10-31 18:00 London',
     '  time travel 2009',
     '  time travel 2009 OCT',
     '  time travel 2009-10-01',

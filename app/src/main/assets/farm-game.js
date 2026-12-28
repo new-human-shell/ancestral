@@ -529,6 +529,10 @@ window.FarmGame=(()=>{
         family=[...family,...guests.filter(p=>!family.includes(p))];
       }else family=family.filter(p=>!party(p));
     }
+    // A child met in another year must not also be waiting as an adult
+    // in Austin. Keep personal contacts and live partners in their own saves.
+    if(time.preview&&!model.world&&!model.visiting)
+      family=family.filter(p=>!p.story||FarmFamilyHistory.residence(FarmDay.role(p),time)==='');
     const roles=FarmDay.cast(family);
     const seats=map.seats;
     let slot=0;

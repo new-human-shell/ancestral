@@ -339,48 +339,133 @@ window.FarmAsiaArt=(()=>{
     a.rug(92,156,56,24);arrow(a,120,184,'SQUARE');arrow(a,30,146,'ROADS','left');
     box(201,135,15,13,wine,ink,coral);a.stamp('planter',209,140);
   }
-  function apartment(a,t,china,baby){
-    const {r,e,box,line}=a;
-    if(china)a.room('#edc99f','#ffdfb1',0,58);
-    else a.room('#e1b284','#f6c993',0,58);
-    a.window(111,12,70,40,t.night);
+  function fifthFloor(a,t){
+    const {r,e,box,f}=a;
+    a.room('#edc99f','#ffdfb1',0,58);
+    box(37,16,47,31,ink,cocoa,gold);r(40,19,41,25,blue);
+    e(49,25,4,4,yellow);f([[40,40],[57,24],[68,40],[75,34],[81,38],[81,44],[40,44]],jade);
+    elevator(a,271,false);amberLamp(a,25,21);amberLamp(a,205,21);
+    // A high view over the roofs. The dark red lattice sits behind the curtains.
+    box(111,10,70,44,t.night?navy:sky,cocoa,ochre);
+    e(135,22,5,5,t.night?white:yellow);
+    f([[113,40],[129,27],[139,35],[150,24],[178,37],[178,49],[113,49]],t.night?'#405477':'#67a3bb');
+    for(const [x,y] of [[117,31],[129,37],[140,33],[152,28],[164,36]]){
+      r(x,y,12,18,t.night?'#516082':'#b0c9c5');r(x-1,y,14,2,teal);
+      for(let i=x+2;i<x+11;i+=4)for(let j=y+4;j<48;j+=5)r(i,j,2,3,t.night&&noise(i,j)%2?gold:navy);
+    }
+    for(const x of [118,126,161,169])r(x,12,2,38,wine);
+    for(const y of [17,23,39,45])for(const x of [118,161])r(x,y,10,2,wine);
+    box(110,49,72,6,cocoa,wine,sand);
     for(const u of [106,173])for(let x=0;x<12;x+=4){
-      r(u+x,11,4,43,china?'#ad494d':jade);r(u+x,11,2,42,china?'#f17d69':aqua);
+      r(u+x,11,4,43,'#ad494d');r(u+x,11,2,42,'#f17d69');
     }
     r(104,8,85,3,cocoa);
-    if(china){
-      elevator(a,271,false);amberLamp(a,25,21);amberLamp(a,205,21);
-    }else{
-      for(let x=100;x<192;x+=6)e(x,17+Math.sin((x-100)*Math.PI/90)*9,3,3,(x%12)?gold:coral);
-      box(216,12,61,39,cocoa,ink,sand);
-      a.books(219,28,13);a.books(219,47,13);r(216,29,61,2,gold);
-      r(289,28,2,44,pine);a.flowers(282,69,3);
+    // Paired borders and a square-knot medallion on the living-room carpet.
+    for(let x=99;x<210;x+=4)r(x,89,1,78,sand);
+    box(99,91,111,74,sand,wine);box(101,93,107,70,wine,red);
+    box(108,100,93,56,ruby,sand);
+    for(const x of [119,189])for(const y of [111,145]){
+      for(const [n,c] of [[7,sand],[5,red],[2,white]])f([[x-n,y],[x,y-n],[x+n,y],[x,y+n]],c);
     }
-    box(37,16,47,31,ink,cocoa,gold);r(40,19,41,25,blue);
-    e(49,25,4,4,yellow);a.f([[40,40],[57,24],[68,40],[75,34],[81,38],[81,44],[40,44]],jade);
-    a.rug(99,91,111,74,china?[wine,red,sand]:[navy,jade,gold]);
+    for(const [n,c] of [[24,gold],[22,red],[18,wine],[14,sand],[12,red]])f([[154-n,128],[154,128-n],[154+n,128],[154,128+n]],c);
+    for(const x of [144,152])for(const y of [118,126])box(x,y,13,13,red,sand);
+    for(let j=0;j<12;j++)for(const y of [96,159])r(108+j*8,y,4,1,sand);
+  }
+  function oldCityFlat(a,t){
+    const {r,e,box,line,f}=a;
+    a.room('#ffe5b7','#ffe5b7',0,58);
+    r(10,43,286,15,teal);r(10,45,286,9,jade);
+    for(let x=15;x<295;x+=10)f([[x-3,49],[x,46],[x+3,49],[x,52]],aqua);
+    // Stone tiles with dark insets, in place of the timber floor upstairs in Beijing.
+    r(10,58,286,160,'#b69e84');
+    for(let x=10;x<296;x+=22)for(let y=58;y<218;y+=20){
+      r(x+1,y+1,21,19,['#ebd6b1','#f2debc','#efe0c2'][noise(x,y)%3]);
+      r(x+1,y+1,21,1,'#fff3da');r(x+2,y+3,4,1,'#fff0d1');
+      if(x>10&&y>58)f([[x-2,y],[x,y-2],[x+2,y],[x,y+2]],jade);
+    }
+    for(const x of [11,291])r(x,58,4,160,teal);
+    r(11,213,284,4,teal);
+    // Paired arches frame the rooftops and the wire that caught a kite.
+    for(const x of [126,166]){
+      gate(a,x,55,43,49,teal);gate(a,x,55,39,46,aqua);
+      gate(a,x,55,35,44,t.night?navy:sky);
+      for(let i=0;i<3;i++){
+        const u=x-17+i*11,y=33+(noise(x,i)%7);
+        r(u,y,12,13,t.night?'#816578':[coral,sand,ochre][i]);r(u,y,12,1,white);
+        r(u+3,y+3,3,5,t.night?gold:navy);
+      }
+    }
+    line(110,22,143,28,ink);line(150,28,183,22,ink);
+    f([[153,23],[159,18],[165,23],[160,31]],red);f([[153,23],[159,18],[160,31]],yellow);
+    for(let x=108;x<186;x+=6)r(x,41,2,14,teal);
+    r(106,39,80,3,teal);box(105,52,83,6,ochre,cocoa,white);
+    for(const x of [92,186]){
+      box(x,13,14,42,jade,teal,aqua);
+      for(let y=18;y<53;y+=4)r(x+2,y,10,2,aqua);
+    }
+    for(let x=92;x<=200;x+=4)e(x,8+Math.abs(Math.sin((x-92)*Math.PI/54))*7,2,2,(x%8)?gold:coral);
+    box(216,12,61,39,cocoa,ink,sand);
+    a.books(219,28,13);a.books(219,47,13);r(216,29,61,2,gold);
+    r(288,38,2,29,pine);
+    for(const y of [40,49,58]){
+      e(284,y,5,3,pine);e(292,y-4,4,3,moss);r(283,y-1,4,1,light);
+    }
+    box(282,64,14,9,coral,cocoa,gold);
+    // An ivory mat around a small, sepia family photograph.
+    box(37,16,47,31,white,cocoa,gold);r(40,19,41,25,'#b68056');
+    if(FarmFamilyHistory.people('hyderabad-home',t).some(p=>!p.pet))for(const x of [47,73,60]){
+      const y=x===60?30:26;
+      e(x,y+10,7,4,x===47?teal:x===60?gold:ruby);
+      e(x,y,5,5,ink);e(x,y+2,4,4,sand);r(x-4,y-2,9,2,cocoa);
+      r(x-2,y+1,1,1,ink);r(x+2,y+1,1,1,ink);
+    }
+    // Concentric flower petals and little rice-flour dots around the centre.
+    for(let i=0;i<16;i++){
+      const point=(angle,n)=>[154+Math.sin(angle)*n,128+Math.cos(angle)*n*.79];
+      const u=i*Math.PI/8;
+      for(const [size,c] of [[46,white],[42,i%2?jade:'#b84153'],[32,i%2?aqua:coral]]){
+        f([[154,128],point(u-.25,size*.68),point(u,size),point(u+.25,size*.68)],c);
+      }
+      e(...point(u+.196,48),2,2,white);
+    }
+    for(const [n,c] of [[19,white],[17,red],[14,gold],[8,ruby],[5,yellow]])e(154,128,n,n*.79,c);
+  }
+  function apartment(a,t,china,baby){
+    const {r,e,box}=a;
+    if(china)fifthFloor(a,t);
+    else oldCityFlat(a,t);
     const accent=china?red:jade;
-    for(const x of [116,173])for(const y of [108,147]){
-      for(const [n,c] of [[7,sand],[5,accent],[2,white]])a.f([[x-n,y],[x,y-n],[x+n,y],[x,y+n]],c);
-    }
-    for(let j=0;j<8;j++)for(const y of [98,157])r(111+j*12,y,4,1,sand);
     for(const x of [184,196]){
       box(x,181,8,12,accent,cocoa,sand);r(x,183,8,3,white);
     }
-    for(let x=65;x<105;x+=16)box(x,74,12,13,sand,cocoa,white);
+    for(const x of [36,57,78])box(x,74,12,13,sand,cocoa,white);
     a.table(63,114,63);
     if(china){
       e(59,93,17,6,teal);e(59,92,16,5,white);
       for(let i=0;i<4;i++){e(47+i*7,92,3,3,sand);r(46+i*7,90,4,2,white);}
       r(79,88,1,11,wine);r(82,88,1,11,wine);
     }else{
+      box(33,85,61,16,jade,teal,aqua);
+      for(let i=36;i<=90;i+=6)r(i,86,2,14,teal);
       for(let i=0;i<3;i++)box(53,94-i*5,18,6,'#8d979a',ink,white);
       box(56,79,12,5,'#9faca9',ink,white);r(51,84,2,13,ink);r(70,84,2,13,ink);
+      e(81,94,7,4,white);e(81,94,6,3,gold);e(81,93,4,2,coral);
     }
-    box(27,139,66,43,china?'#426c88':'#ad4a3f',ink,white);
-    for(const x of [31,60]){
-      box(x,149,29,23,china?'#6c99aa':'#ed8c54',ink,white);
-      box(x+6,144,16,13,china?'#f7dc9b':'#376977',cocoa,gold);
+    if(china){
+      box(27,139,66,43,'#426c88',ink,white);
+      for(const x of [31,60]){
+        box(x,149,29,23,'#6c99aa',ink,white);box(x+6,144,16,13,'#f7dc9b',cocoa,gold);
+      }
+    }else{
+      box(27,144,66,35,cocoa,ink,sand);
+      for(let x=31;x<92;x+=5)r(x,146,2,17,ochre);
+      box(28,157,64,17,ruby,ink,gold);
+      for(let x=31;x<92;x+=6)r(x,160,1,11,coral);
+      for(const x of [31,78]){
+        box(x,148,11,22,jade,ink,aqua);
+        for(const y of [151,154,165])r(x+1,y,9,1,yellow);
+        box(x,175,6,7,cocoa,ink,sand);
+      }
     }
     a.table(246,164,62);
     if(china){

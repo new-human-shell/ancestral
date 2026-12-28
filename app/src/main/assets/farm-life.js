@@ -24,7 +24,7 @@ window.FarmLife=(()=>{
     const seen=FarmDay.cast(houses.flatMap(h=>h.residents)),result=houses.map(h=>({...h,residents:[...h.residents]}));
     const reserved=result.find(h=>h.id==='home');
     if(!reserved)return houses;
-    if(profile.story)reserved.name='Rabbit’s Howse';
+    if(profile.story)reserved.name='Yayayay House';
     // A story role can already have a local card. Don't seat them twice.
     if(profile.story&&seen[role])for(const h of result)h.residents=h.residents.filter(p=>FarmDay.role(p)!==role);
     for(const k of ['jason','mei','ramya','luna'])if(k!==role&&!seen[k])reserved.residents.push(storyActor(k));

@@ -22,9 +22,28 @@ window.FarmVoid=(()=>{
     if(date.getUTCMonth()!==mo)return;
     return date;
   }
-  function landing(date){
+  // A few dates from the albums open at the right door. An explicit city
+  // overrides the day itinerary without touching anyone's schedule.
+  const album={
+    19950411:'beijing',20030411:'beijing',20010522:'newyork',20040522:'hyderabad',
+    20120301:'hyderabad',20120522:'hyderabad',20130411:'losangeles',20140910:'losangeles',
+    20150411:'santabarbara',20190522:'waterloo',20201104:'waterloo',20220522:'seattle',
+    20230817:'seattle',20230921:'london',20231031:'london',20240225:'paris'
+  };
+  function landing(date,requested){
     const year=date.getUTCFullYear(),day=year*10000+100*(date.getUTCMonth()+1)+date.getUTCDate();
-    const hour=date.getUTCHours();
+    const hour=date.getUTCHours(),dow=date.getUTCDay();
+    const t={minutes:hour*60+date.getUTCMinutes(),weekday:dow>0&&dow<6};
+    const city=requested||album[day];
+    if(city){
+      const ramya=FarmFamilyHistory.residence('ramya',t,day);
+      if(ramya?.startsWith(city+'-'))return ramya;
+      if(city==='santabarbara'&&day===20150411)return hour<11?'iv-plaza':hour<17?'iv-street':'iv-coast';
+      const door={wilmington:'parents',austin:'rabbit',charlotte:'briar-pasture',
+        beijing:'beijing-home',hyderabad:'hyderabad-home',newyork:'newyork-home',losangeles:'losangeles-home'};
+      return door[city]||FarmTowns.all.find(row=>row.id===city).left;
+    }
+    if(FarmLife.household&&FarmTowns.holiday(t,day))return 'parents';
     // On days with a dated notice, arrive within walking distance of it.
     if([20170424,20170505,20170615,20170719,20170829,20170830].includes(day))return 'cep-court';
     if([20160318,20161012,20170330].includes(day)&&hour>=11&&hour<17&&date.getUTCDay()!==3)return 'iv-houses';
@@ -97,12 +116,22 @@ window.FarmVoid=(()=>{
     'iv-houses':'Isla Vista · rental office','iv-street':'Isla Vista · Pardall','iv-abrego':'Isla Vista · Abrego',
     'iv-plaza':'Isla Vista · Trigo','iv-beehive':'Isla Vista · Beehive','cherokee-lane':'Escondido · Cherokee Lane'};
   function plan(raw){
-    const date=civil(raw.trim());
+    const input=raw.trim().toLowerCase();
+    let destination=input,city;
+    for(const c of FarmTowns.all){
+      const aliases=[c.id,c.name.toLowerCase()];
+      // Boone shares Charlotte's airport. CLT means Charlotte.
+      if(c.id!=='boone')aliases.push(c.code.toLowerCase());
+      const match=aliases.find(k=>input.endsWith(' '+k));
+      if(match){city=c;destination=input.slice(0,-match.length-1);break;}
+    }
+    const date=civil(destination);
     if(!date)return;
-    const town=landing(date),stamp=date.toISOString().slice(0,16).replace('T',' ');
+    const town=landing(date,city?.id),stamp=date.toISOString().slice(0,16).replace('T',' ');
     const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()];
     const post=postmarks(stamp.slice(0,10))[0];
-    return {date,town,summary:day+' '+stamp+'\n'+(towns[town]||'Home')+(post?'\nCalendar · '+post.names:'')};
+    const place=towns[town]||(town&&FarmTowns.all.find(c=>c.id===FarmTowns.cityFor(town))?.name)||'Home';
+    return {date,town,summary:day+' '+stamp+'\n'+place+(post?'\nCalendar · '+post.names:'')};
   }
   function travel(raw){
     if(FarmLife.visiting||!window.FarmTTY?.root())return 'Run su first.';
@@ -125,7 +154,9 @@ window.FarmVoid=(()=>{
         if(FarmYears.age()!==3){FarmDay.rememberVisit();FarmLife.set('age',3);FarmGame.recast();}
         FarmDay.previewMoment(date.getTime()/60000);
         const {town}=trip;pending=null;
-        if(town)FarmGame.visitPlace(town);else FarmGame.goHome();
+        if(town==='parents')FarmGame.visitParents();
+        else if(!town||town==='rabbit')FarmGame.goHome();
+        else FarmGame.visitPlace(town);
         FarmGame.note(date.toISOString().slice(0,10)+'  ·  '+FarmGame.inspect().place,4);
       }else{
         const n=family?+family[1]:3;
