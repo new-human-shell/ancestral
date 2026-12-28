@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuild the platform sizes from the nine 64-pixel game sprites.
+# Rebuild the platform sizes from the ten 28-pixel game sprites.
 set -eu
 cd "$(dirname "$0")/.."
 catalog=ios/Ancestral/Assets.xcassets
@@ -7,7 +7,7 @@ mipmap=app/src/main/res/mipmap-xxxhdpi
 scale() {
   magick "$src" -alpha off -sample "$1x$1" -depth 8 -strip -define png:exclude-chunks=time,date "PNG24:$2"
 }
-for i in {0..8}; do
+for i in {0..9}; do
   src=app/src/main/assets/art/icon$i.png
   name=Alt$i
   resource=ic_launch_$i

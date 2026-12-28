@@ -2,18 +2,9 @@
 // different player's save should change tomorrow's launcher icon.
 'use strict';
 window.FarmIcons=(()=>{
-  const album=[
-    ['Two cups','One is still warm.'],
-    ['The cardigan','You saved me a seat.'],
-    ['Kitchen light','Somebody remembered the basil.'],
-    ['Aisle seven','She let me go ahead of her.'],
-    ['After class','I locked mine to yours.'],
-    ['First snow','The little one used to fit.'],
-    ['Enclosed','It kept its color all these years.'],
-    ['Make a wish','We got down to two.'],
-    ['Still up','I left it open for you.']
-  ];
-  const key='ancestral.icon.v1',count=album.length;
+  // This series has its own start day. A pinned object from an older
+  // release must not silently turn into an arbitrary pinned person.
+  const key='ancestral.faces.v1',count=10;
   const valid=n=>Number.isInteger(n)&&n>=0&&n<count;
   const wrap=i=>((i%count)+count)%count;
   const art=i=>'art/icon'+i+'.png';
@@ -26,7 +17,7 @@ window.FarmIcons=(()=>{
   if(!prefs||typeof prefs!=='object'||Array.isArray(prefs)||!Number.isSafeInteger(prefs.start)||!valid(prefs.first))prefs={start:day(),first:0};
   if(!valid(prefs.pin))delete prefs.pin;
   if(!Array.isArray(prefs.opens)||prefs.opens.length!==count||!prefs.opens.every(v=>Number.isSafeInteger(v)&&v>=0))
-    prefs.opens=album.map(()=>0);
+    prefs.opens=Array(count).fill(0);
   const index=()=>prefs.pin??wrap(day()-prefs.start+prefs.first);
   const current=()=>art(index());
   function save(){
@@ -63,7 +54,7 @@ window.FarmIcons=(()=>{
       '<div class="kit-pages"><button class="kit-action" data-go="back">‹ Settings</button><small id="icon-count"></small></div>'+
       '<div class="icon-picture"><button class="kit-action" data-go="prev" aria-label="Previous icon">‹</button>'+
       '<img alt=""><button class="kit-action" data-go="next" aria-label="Next icon">›</button></div>'+
-      '<div class="icon-caption" aria-live="polite"><strong></strong><p></p><small></small></div>'+
+      '<div class="icon-caption" aria-live="polite"><small></small></div>'+
       '<div class="kit-switch"><button data-go="daily">Daily</button><button data-go="pin">Keep this one</button></div>'+
       (ios?'<button class="kit-action" data-go="ios">Use on Home Screen</button>':'')+
       '<small class="icon-result" role="status"></small></div>';
@@ -71,10 +62,9 @@ window.FarmIcons=(()=>{
     const status=find('.icon-result'),say=s=>status.textContent=s;
     let at=index(),home=-1,changing=false;
     function draw(){
-      const [name,note]=album[at],n=prefs.opens[at];
-      find('img').src=art(at);find('img').alt=name;
+      const n=prefs.opens[at];
+      find('img').src=art(at);find('img').alt='Portrait '+(at+1);
       find('#icon-count').textContent=(at+1)+' / '+count;
-      find('strong').textContent=name;find('p').textContent=note;
       find('.icon-caption small').textContent=n+' open'+(n===1?'':'s')+(at===index()?'  ·  In use':'');
       control('daily').setAttribute('aria-pressed',String(prefs.pin===undefined));
       control('pin').setAttribute('aria-pressed',String(prefs.pin===at));

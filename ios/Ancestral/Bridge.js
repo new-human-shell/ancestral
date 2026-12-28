@@ -3,7 +3,7 @@
   'use strict';
   const send = (op, ...args) => window.webkit.messageHandlers.homestead.postMessage({op,args});
   // Native Home Screen choices are independent of the artwork in the game.
-  const validIcon = index => Number.isInteger(index) && index >= 0 && index <= 8;
+  const validIcon = index => Number.isInteger(index) && index >= 0 && index <= 9;
   const iconRequest = async value => {
     try { return await window.webkit.messageHandlers.gameIcon.postMessage(value); }
     catch { return false; }

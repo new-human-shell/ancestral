@@ -20,9 +20,9 @@ def manifest():
     assert {'android.intent.action.VIEW','android.intent.action.SENDTO'}<=actions
     launchers=[node for node in app if any(c.get(A+'name')=='android.intent.category.LAUNCHER'
               for c in node.findall('intent-filter/category'))]
-    assert len(launchers)==9
+    assert len(launchers)==10
     icons=set()
-    for i in range(9):
+    for i in range(10):
         alias=app.find(f'activity-alias[@{A}name=".Launcher{i}"]')
         assert alias in launchers and list(app).index(alias)>list(app).index(main)
         assert alias.get(A+'targetActivity')=='.MainActivity' and alias.get(A+'exported')=='true'
@@ -33,7 +33,7 @@ def manifest():
         assert png.startswith(b'\x89PNG\r\n\x1a\n') and png[16:20]==png[20:24]
         icons.add(png)
         assert [e.get(A+'name') for e in alias.findall('intent-filter/action')]==['android.intent.action.MAIN']
-    assert len(icons)==9
+    assert len(icons)==10
     code=(JAVA/'MainActivity.java').read_text()
     assert '@JavascriptInterface public int gameIcon()' in code
     assert '@JavascriptInterface public boolean setGameIcon(int index)' in code
@@ -46,7 +46,7 @@ public class ComponentName {
     public ComponentName(String pkg, String name) {
         assert name.startsWith(pkg+".Launcher");
         i=Integer.parseInt(name.substring((pkg+".Launcher").length()));
-        assert i>=0 && i<9;
+        assert i>=0 && i<10;
     }
 }""",
 'android.content.Context':"""
@@ -71,12 +71,12 @@ public class PackageManager {
             index=name.i;value=setting;
         }
     }
-    public int[] states=new int[9];
+    public int[] states=new int[10];
     public int writes, deny=-1, ignore=-1;
     public int getComponentEnabledSetting(ComponentName c){return states[c.i];}
     public int enabled(){
         int set=0;
-        for(int i=0;i<9;i++)if(states[i]==1 || (i==0 && states[i]==0))set|=1<<i;
+        for(int i=0;i<states.length;i++)if(states[i]==1 || (i==0 && states[i]==0))set|=1<<i;
         return set;
     }
     public void setComponentEnabledSetting(ComponentName c,int value,int flags){
@@ -113,9 +113,9 @@ public class Probe {
             Context c=new Context();
             PackageManager pm=c.getPackageManager();
             assert LauncherIcons.current(c)==0;
-            assert !LauncherIcons.select(c,-1) && !LauncherIcons.select(c,9);
+            assert !LauncherIcons.select(c,-1) && !LauncherIcons.select(c,10);
             assert pm.writes==0;
-            for(int a=0;a<9;a++)for(int b=0;b<9;b++){
+            for(int a=0;a<10;a++)for(int b=0;b<10;b++){
                 assert LauncherIcons.select(c,a);
                 int start=pm.writes;
                 assert LauncherIcons.select(c,b);
@@ -123,15 +123,15 @@ public class Probe {
                 assert pm.writes-start==(a==b?0:sdk>=33?1:2);
             }
             // A denied enable or disable must leave the previous icon available.
-            for(int blocked:new int[]{2,8}){
+            for(int blocked:new int[]{2,9}){
                 pm.deny=blocked;
                 assert !LauncherIcons.select(c,2);
-                assert pm.enabled()==(1<<8);
+                assert pm.enabled()==(1<<9);
                 pm.deny=-1;
                 if(sdk<33){
                     pm.ignore=blocked;
                     assert !LauncherIcons.select(c,2);
-                    assert pm.enabled()==(1<<8);
+                    assert pm.enabled()==(1<<9);
                     pm.ignore=-1;
                 }
             }

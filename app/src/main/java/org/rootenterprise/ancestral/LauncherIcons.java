@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 /** The PackageManager is the source of truth, including after an APK update. */
 final class LauncherIcons {
-    private static final int COUNT = 9;
+    private static final int COUNT = 10;
     private static final int FLAGS = PackageManager.DONT_KILL_APP;
 
     private static ComponentName alias(Context context, int i) {

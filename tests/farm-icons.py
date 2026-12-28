@@ -31,31 +31,33 @@ def run(browser):
       AncestralNative.gameIcon=()=>nativeIcon;
       AncestralNative.setGameIcon=k=>{changes.push(k);nativeIcon=k;return true};
     }""")
-    for i in range(1,10):
+    for i in range(1,11):
         change(i)
-        assert mark()==f'art/icon{i%9}.png'
-        assert p.evaluate('nativeIcon')==i%9
-    assert p.evaluate('changes')==[1,2,3,4,5,6,7,8,0]
+        assert mark()==f'art/icon{i%10}.png'
+        assert p.evaluate('nativeIcon')==i%10
+    assert p.evaluate('changes')==[1,2,3,4,5,6,7,8,9,0]
     p.evaluate("FarmDay.previewMoment(Date.UTC(2016,4,4,12)/60000);FarmIcons.refresh()")
     assert mark()=='art/icon0.png'
     tap('#farm-settings')
     shot('settings')
     tap('#kit-icons')
     shot('album')
-    assert 'Two cups' in p.locator('.icon-caption').inner_text()
-    for i in range(1,10):
+    assert p.locator('.icon-picture img').get_attribute('alt')=='Portrait 1'
+    assert all(name not in p.locator('.icon-album').inner_text() for name in
+               ['Luna','Mei','Ramya','Jason','Debbie','Erin','Sakura','Bagel','Avery','John','Jing','Isha'])
+    for i in range(1,11):
         action('next')
-        p.wait_for_function("document.querySelector('.icon-picture img').naturalWidth===64")
-        assert p.locator('.icon-picture img').get_attribute('src')==f'art/icon{i%9}.png'
+        p.wait_for_function("document.querySelector('.icon-picture img').naturalWidth===28")
+        assert p.locator('.icon-picture img').get_attribute('src')==f'art/icon{i%10}.png'
         assert mark()=='art/icon0.png'
     action('prev')
     action('pin')
-    assert mark()=='art/icon8.png'
+    assert mark()=='art/icon9.png'
     change(13)
-    assert mark()=='art/icon8.png'
+    assert mark()=='art/icon9.png'
     p.reload(timeout=25000)
     tick()
-    assert mark()=='art/icon8.png'
+    assert mark()=='art/icon9.png'
     p.evaluate("""()=>{
       window.requests=[];
       window.AncestralIconIOS={gameIcon:async()=>0,setGameIcon:async i=>{requests.push(i);return true}};
@@ -84,4 +86,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as w:
         with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:run(b)
-    print('PASS nine day rotation, history, preview, keeping one, restart, iOS tap and phone layouts')
+    print('PASS ten unnamed portraits in daily rotation, history, preview, keeping one, restart, iOS tap and phone layouts')

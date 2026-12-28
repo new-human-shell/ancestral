@@ -869,7 +869,14 @@ const cache=new Map();
 function image(raw,kind='portrait',legacy=0,recordedAge=null){
  const a=normalize(raw,legacy),years=visualAge(a,recordedAge),key=kind+'|'+years+'|'+JSON.stringify(a);
  if(cache.has(key))return cache.get(key);
- const rendered=renderSprite(a,years),full=kind==='full',c=canvas(full?48:40,full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
+ const rendered=renderSprite(a,years),full=kind==='full',close=kind==='icon',c=canvas(close?28:full?48:40,close?28:full?64:40),d=c.getContext('2d'),bg=pal(a.background);d.imageSmoothingEnabled=false;
+ if(close){
+  // A single eye line for the entire series. Head layers stay at full size
+  // even for the youngest character and no clothing or scenery is needed.
+  d.fillStyle=mix(a.background,'#ffedcd',.36);d.fillRect(0,0,28,28);
+  for(const layer of [rendered.backLayer,rendered.bodyLayer,rendered.head])d.drawImage(layer,-10,-7);
+  return c.toDataURL('image/png');
+ }
  // A tiny pasture vignette uses the selected background's own palette.
  // Bands of color, stepped hills and a fence read cleanly at card size.
  const w=c.width,h=c.height,horizon=Math.round(h*.70);

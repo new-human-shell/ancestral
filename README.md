@@ -81,13 +81,13 @@ A year alone means September 15 at 12:05. Add a month and day to choose another 
 
 The clock changes only the game schedule. **Clock → Spend time → Calendar** lets you wait up to seven days ahead at home. Earlier or more distant dates give you a Terminal command. Away from home the month grid is read-only. Your progress, letters and drawings persist across visits.
 
-### Nine everyday things
+### The faces
 
-The first picture shows two cups. Only one is steaming. **Settings → App icon** opens a little album. Browse with the arrows. **Keep this one** pins the picture. **Daily** begins a nine-day rotation with the picture on the page. The date comes from the device, so a visit to 2009 leaves tomorrow’s picture alone.
+**Settings → App icon** opens an album of ten portraits. Browse with the arrows. **Keep this one** pins a face. **Daily** begins a rotation with the face on the page. It starts with Luna on a fresh install. The device calendar sets the pace. A visit to 2009 leaves tomorrow’s picture alone.
 
-On Android the launcher follows the album as you open or return to the game. Some launchers take a moment to refresh shortcuts. On native iOS, tap **Use on Home Screen** for a change outside the game. On the web the tab and the game change, and installed shortcuts use the cups. The count below each picture records app loads and first returns on a new day with that picture in the game. It stays on the device. There are no streaks or reminders.
+On Android the launcher changes as you open or return to the game. Some launchers take a moment to refresh shortcuts. On native iOS, tap **Use on Home Screen** to change the system icon. In the browser, the tab and game change. Installed web shortcuts use the first portrait. The count under a face records app loads and first returns on a new day with that portrait in the game. There are no streaks or reminders.
 
-The nine 64-pixel sources are in `app/src/main/assets/art/icon0.png` through `icon8.png`. Run `bash tools/icons.sh` with ImageMagick to rebuild the launchers. Titles, lines and the daily order live in `farm-icons.js`.
+To edit the cast or the order, see [tools/portrait-icons.cjs](tools/portrait-icons.cjs). It reads the character designs from the game in a new empty browser profile and uses the avatar renderer for both poses. Run `CHROMIUM=/path/to/chromium node tools/portrait-icons.cjs` with playwright-core available. Then run `bash tools/icons.sh` with ImageMagick to rebuild the launcher sizes. The number of entries must match the Android launcher aliases, iOS catalog and game album.
 
 ### Working in town
 

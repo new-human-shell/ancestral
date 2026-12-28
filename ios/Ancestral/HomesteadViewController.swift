@@ -223,7 +223,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard message.name == "gameIcon", message.webView === web, local(message.frameInfo),
               let request = message.body as? String else { replyHandler(false,nil); return }
         let app = UIApplication.shared
-        let names: [String?] = [nil,"Alt1","Alt2","Alt3","Alt4","Alt5","Alt6","Alt7","Alt8"]
+        let names: [String?] = [nil,"Alt1","Alt2","Alt3","Alt4","Alt5","Alt6","Alt7","Alt8","Alt9"]
         if request == "current" {
             replyHandler(names.firstIndex(of:app.alternateIconName) ?? 0,nil)
             return
