@@ -1,0 +1,173 @@
+"""Two independent mobile installs and the real garden room, entirely offline.
+Set ANCESTRAL_PORCH to the local hub/ancestral/porch.mjs checkout.
+"""
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+
+from playwright.sync_api import sync_playwright
+
+day = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+worker = Path(os.environ['ANCESTRAL_PORCH']).resolve().with_name('yard.mjs')
+relay = """
+import {createInterface} from 'node:readline';
+import {pathToFileURL} from 'node:url';
+const {syncYard}=await import(pathToFileURL(process.argv[1]));
+let room={};
+for await (const raw of createInterface({input:process.stdin})){
+  const [me,data,now]=JSON.parse(raw);
+  // Simulate a fresh Durable Object instance between every two requests.
+  const next=structuredClone(room),{changed,reply}=syncYard(next,me,data,now);
+  if(changed)room=next;
+  console.log(JSON.stringify([changed,reply]));
+}
+"""
+soil = 'soil:10:181'
+other = 'soil:29:181'
+third = 'soil:48:181'
+tree = 'tree:-84:81'
+rock = 'rock:-77:225'
+bench = 'bench:94:130'
+room = 'f' * 32
+
+
+def run(browser, server):
+    a, ae = day['household'](browser, 10, 23)
+    b, be = day['household'](browser, 10, 23)
+
+    def load(p):
+        # The porch transport has its own pairing test. Here we control when
+        # each device sends, loses, or replays its next authenticated batch.
+        p.evaluate("""id=>{
+          window.room=id;window.flushes=0;
+          FarmTogether.worldId=()=>window.room;
+          FarmTogether.flush=()=>window.flushes++;
+          FarmGame.refreshYard();
+        }""", room)
+
+    def refresh(p):
+        p.reload()
+        p.clock.run_for(200)
+        load(p)
+
+    def request(p):
+        return p.evaluate("FarmSharedYard.request({id:room})")
+
+    def deliver(p, reply):
+        p.evaluate("reply=>FarmSharedYard.receive({id:room},reply)", reply)
+
+    def submit(p, req=None):
+        payload = {'op':'sync', 'yard':request(p) if req is None else req}
+        assert len(json.dumps(payload).encode()) < 4096
+        raw = json.dumps([int(p == b), payload, p.evaluate('Date.now()')])
+        server.stdin.write(raw+'\n')
+        server.stdin.flush()
+        return json.loads(server.stdout.readline())
+
+    def sync(p):
+        changed, reply = submit(p)
+        deliver(p, reply)
+        return changed
+
+    def see(p, key):
+        return p.evaluate("id=>FarmYard.visual({id,resource:id.split(':')[0]})", key)
+
+    def use(p, key, tool, choice=None):
+        p.evaluate("""([key,tool])=>{
+          if(modal.open)closeModal();
+          FarmYard.choose(tool);
+          const t=FarmGame.inspect().targets.find(t=>t.kind==='yard'&&t.id===key);
+          if(!t)throw Error('No target '+key);
+          FarmYard.use(t);
+        }""", [key, tool])
+        if choice:
+            p.locator('#modal [data-choice="'+choice+'"]').tap(timeout=5000)
+            p.clock.run_for(150)
+        assert not ae+be, ae+be
+
+    def bag(p):
+        return p.evaluate("FarmLife.get('yard')")
+
+    for p, key, crop in [(a,other,'turnip'), (b,third,'sunflower')]:
+        p.evaluate("""([key,crop])=>FarmLife.set('yard',{
+          energy:12,water:5,stuff:{wood:4,stone:2},
+          plots:{[key]:{crop},private:{text:'not a square'}}
+        })""", [key,crop])
+        load(p)
+        assert 'private' not in json.dumps(request(p))
+        assert 'wood' not in json.dumps(request(p))
+        assert sync(p)
+    assert not sync(a)
+    assert see(a,third)['crop']=='sunflower' and see(b,other)['crop']=='turnip'
+    assert 'plots' not in submit(a)[1]  # idle polls do not send the garden again
+
+    # The phones can restart before submitting a batch or before the reply.
+    use(a,soil,'seeds','bean')
+    assert a.evaluate('flushes>0')
+    refresh(a)
+    assert see(a,soil)['crop']=='bean' and sync(a)
+    sync(b)
+    use(b,soil,'can')
+    assert sync(b)
+    assert bag(a)['water']==5 and bag(b)['water']==4
+    a.goto('about:blank')
+    b.clock.fast_forward(16000)
+    assert see(b,soil)['stage']=='sprout'
+    # A's context is still the same installation. Reopen only the game tab.
+    b.clock.fast_forward(46000)
+    assert see(b,soil)['stage']=='ripe'
+    a.goto(day['URL'])
+    a.clock.run_for(150)
+    a.clock.fast_forward(63000)
+    load(a)
+    sync(a)
+    assert see(a,soil)['stage']=='ripe'
+    use(a,soil,'sickle')
+    use(b,soil,'sickle')
+    assert 'bean' not in bag(a)['stuff'] and 'bean' not in bag(b)['stuff']
+    # A wins on the server, but the response goes missing. B gets supplies
+    # back and replants before A finally retries.
+    lost = request(a)
+    assert submit(a, lost)[0]
+    assert sync(b)
+    assert 'bean' not in bag(b)['stuff'] and see(b,soil)['stage']=='bare'
+    use(b,soil,'seeds','turnip')
+    assert sync(b)
+    refresh(a)
+    assert not sync(a)
+    assert bag(a)['stuff']['bean']==1 and see(a,soil)['crop']=='turnip'
+    deliver(a,submit(a,lost)[1])
+    assert bag(a)['stuff']['bean']==1
+    assert set(bag(a)['plots']) == {other,'private'}
+    assert set(bag(b)['plots']) == {third,'private'}
+
+    # Concurrent cuts get one credit. A bench spends one player's materials.
+    for p in [a,b]:
+        use(p,tree,'axe')
+        use(p,rock,'pick')
+        use(p,bench,'phone','build')
+    assert sync(a) and sync(b)
+    assert bag(a)['stuff']['wood']==3 and bag(a)['stuff']['stone']==2
+    assert bag(b)['stuff']['wood']==4 and bag(b)['stuff']['stone']==2
+    for p in [a,b]:
+        assert see(p,bench)['built'] and see(p,rock)['removed'] and see(p,tree)['removed']
+        p.clock.fast_forward(19*60000)
+        assert not see(p,tree)['removed'] and see(p,rock)['removed']
+        p.evaluate("window.room='';FarmGame.refreshYard()")
+        assert not see(p,bench)['built'] and not see(p,rock).get('removed')
+        assert see(p,soil)['stage']=='bare'
+        p.evaluate("id=>FarmSharedYard.leave(id)",room)
+        assert p.evaluate("!Object.keys(localStorage).some(k=>k.endsWith('"+room+"'))")
+        p.close()
+    assert not ae+be, ae+be
+
+
+if __name__=='__main__':
+    with subprocess.Popen(['node','--input-type=module','-e',relay,str(worker)],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
+        with sync_playwright() as w:
+            with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+                run(browser,server)
+    print('PASS two gardens, durable edits, joint growth, competing harvests, household and solo gardens')

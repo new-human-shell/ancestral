@@ -167,6 +167,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             guard let self, self.navigation === navigation else { return }
             if (result as? Bool) == true {
                 self.documentReady = true
+                // Activation can precede the initial load or a WebKit restart.
+                self.setPorchActive(UIApplication.shared.applicationState == .active)
                 if self.pendingBedtime { self.openBedtime() }
                 self.retriedNavigation = false
                 self.retryButton.isHidden = true
@@ -177,6 +179,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         }
     }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    func setPorchActive(_ active: Bool) {
+        guard documentReady else { return }
+        call(active ? "window.FarmTogether?.foreground?.()" : "window.FarmTogether?.background?.()", [:])
+    }
 
     func openBedtime() {
         pendingBedtime = !documentReady

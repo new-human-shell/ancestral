@@ -25,7 +25,7 @@ def run(browser):
         b=page.locator(f'#modal [data-choice="{key}"]')
         reveal(page,b)
         b.tap()
-        page.clock.run_for(150)
+        page.clock.run_for(400)
     def stand(x,y):
         page.evaluate("([x,y])=>FarmGame.standWhere({scene:'outside',x,y,face:'up'})",[x,y])
         page.clock.run_for(150)
@@ -51,7 +51,9 @@ def run(browser):
         page.set_viewport_size({'width':width,'height':height})
         page.clock.run_for(250)
         buttons=page.locator('.yard-belt button')
-        assert buttons.count()==7
+        assert {b.get_attribute('data-tool') for b in buttons.all()}=={
+            'phone','card','axe','pick','can','sickle','line','seeds','pack',None}
+        assert page.locator('.yard-belt .belt-latch').count()==1
         left=0
         for button in buttons.all():
             box=button.bounding_box()
@@ -88,11 +90,12 @@ def run(browser):
     stand(55,151)
     tap(118,190)
     assert bag()['water']==5 and farm.data(page)['player']['x']<80
-    # The line can also be cast directly from the eastern shore with A.
+    # The line can also be cast directly from the eastern shore with the use-tool button.
     stand(190,201)
     tool('line')
     assert farm.data(page)['near']['resource']=='pond'
-    page.locator('#farm-action').tap()
+    page.locator('#farm-telephone').tap()
+    page.clock.run_for(650)  # cast animation lands before the pull prompt
     assert page.locator('[data-choice="pull"]').count()==1
     pick('leave')
     stand(135,143)

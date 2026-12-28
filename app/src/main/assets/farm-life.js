@@ -15,20 +15,23 @@ window.FarmLife=(()=>{
     storage=id;book={};
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
   }
+  function storyActor(k){
+    const sex=['mark','jason'].includes(k)?'Male':'Female';
+    return {id:'story:'+k,story:true,name:names[k],sex,appearance:AvatarMaker.namedPreset(k==='susie'?'susie-older':k,sex)};
+  }
   function cast(houses){
     if(visiting||!(role==='jason'&&(profile.story||get('storyFamily'))||profile.story&&['mei','ramya'].includes(role)))return houses;
     const seen=FarmDay.cast(houses.flatMap(h=>h.residents)),result=houses.map(h=>({...h,residents:[...h.residents]}));
-    const make=k=>{const sex=['mark','jason'].includes(k)?'Male':'Female';return {id:'story:'+k,story:true,name:names[k],sex,appearance:AvatarMaker.namedPreset(k==='susie'?'susie-older':k,sex)};};
     const reserved=result.find(h=>h.id==='home');
     if(!reserved)return houses;
     if(profile.story)reserved.name='Rabbit’s Howse';
     // A story role can already have a local card. Don't seat them twice.
     if(profile.story&&seen[role])for(const h of result)h.residents=h.residents.filter(p=>FarmDay.role(p)!==role);
-    for(const k of ['jason','mei','ramya','luna'])if(k!==role&&!seen[k])reserved.residents.push(make(k));
+    for(const k of ['jason','mei','ramya','luna'])if(k!==role&&!seen[k])reserved.residents.push(storyActor(k));
     if(!houses.some(h=>h.residents.some(p=>p.name?.trim().toLowerCase()==='solomon'))){
       reserved.residents.push({id:'story:solomon',story:true,name:'Solomon',pet:{species:'cat',breed:'orange-tabby'}});
     }
-    const adults=['mark','susie'].filter(k=>!seen[k]).map(make);
+    const adults=['mark','susie'].filter(k=>!seen[k]).map(storyActor);
     if(adults.length){
       const h=result.find(h=>h.residents.some(p=>FarmDay.parents(FarmDay.role(p))));
       if(h)h.residents.push(...adults);
@@ -87,7 +90,7 @@ window.FarmLife=(()=>{
     if(id==='laptop')return FarmLaptop.open('Office',profile);
     toast('That door is closed for now.');
   }
-  return {keyFor,copy:()=>JSON.parse(JSON.stringify(book)),invalidate:()=>{storage='';},start,cast,limits,snapshot,restore,get,set,merge,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
+  return {keyFor,copy:()=>JSON.parse(JSON.stringify(book)),invalidate:()=>{storage='';},start,cast,storyActor,limits,snapshot,restore,get,set,merge,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
 })();
 
 // Tiny pages use the game's own Back/close handling. Bind handlers directly

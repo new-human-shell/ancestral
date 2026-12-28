@@ -15,6 +15,14 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         return true
     }
 
+    func applicationWillResignActive(_ application: UIApplication) {
+        (window?.rootViewController as? HomesteadViewController)?.setPorchActive(false)
+    }
+
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        (window?.rootViewController as? HomesteadViewController)?.setPorchActive(true)
+    }
+
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {

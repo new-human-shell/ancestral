@@ -49,7 +49,7 @@ window.FarmKin=(()=>{
   function welcome(stage){
     dismissFirst();
     stage.querySelector('.kin-first')?.remove();
-    if(FarmLife.visiting||FarmLife.profile?.story||!Homestead.newPlayer()||localStorage.getItem('ancestral.chosen.v1'))return;
+    if(FarmLife.visiting||FarmLife.profile?.story||!Homestead.newPlayer()||FarmTogether.active()||localStorage.getItem('ancestral.chosen.v1'))return;
     const first=document.createElement('div');first.className='kin-first';
     for(const id of players){
       const b=document.createElement('button');b.type='button';
@@ -153,5 +153,5 @@ window.FarmKin=(()=>{
       ['Profile & family settings',()=>{closeModal();FarmGame.editFamily();},'kin-settings']
     ],'porch');
   }
-  return {welcome,choose,mirror,menu,roster,customHouses,book};
+  return {welcome,dismiss:()=>dismissFirst(),choose,mirror,menu,roster,customHouses,book};
 })();

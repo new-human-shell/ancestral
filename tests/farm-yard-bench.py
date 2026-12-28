@@ -10,7 +10,7 @@ farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 
 def run(browser):
-    p, errors = farm['household'](browser, 10, 30)
+    p, errors = farm['household'](browser, 10, 30, day=7)
     p.context.set_offline(True)
     p.set_viewport_size({'width': 320, 'height': 640})
     p.emulate_media(reduced_motion='reduce')

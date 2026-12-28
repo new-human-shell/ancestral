@@ -10,7 +10,8 @@ assert os.environ.get('ANCESTRAL_PORCH'), 'Set ANCESTRAL_PORCH to the hub module
 td=tempfile.TemporaryDirectory()
 out=Path(td.name)
 runpy.run_path('ios-web/build.py')['build'](out)
-server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
+ env={**os.environ,'ANCESTRAL_TEST_CLOCK':'2026-12-28T17:30:00Z'})
 def respond(route):
  req=route.request
  path=urlparse(req.url).path.split('/ancestral/')[1]
@@ -38,14 +39,17 @@ def joined(p):return p.evaluate('FarmGame.inspect().actors.filter(a=>a.id.starts
 def run(pw):
  browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
  errors=[]
- def new():
-  page=browser.new_page(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,timezone_id='America/New_York',service_workers='block')
+ def new(context):
+  page=context.new_page()
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.route('**/*',respond)
   page.set_default_navigation_timeout(60000);page.set_default_timeout(12000)
   page.add_init_script('window.shared=null;Object.defineProperty(navigator,"share",{value:async data=>{window.shared=data}})')
   return page
- a=new();b=new()
+ contexts=[browser.new_context(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,timezone_id=tz,service_workers='block')
+           for tz in ('America/New_York','Asia/Tokyo')]
+ a,b=map(new,contexts)
+ url_home='https://ld0.org/yhwh/ios/ancestral/'
  try:
   a.goto('https://ld0.org/yhwh/ios/ancestral/')
   tap(a,'#farm-settings');snap(a,'settings');tap(a,'#kit-together')
@@ -98,8 +102,39 @@ def run(pw):
   until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
   a.evaluate("FarmDay.previewMoment(Date.UTC(2016,3,3,12)/60000)")
   until(a,"!FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
-  a.evaluate("{const n=new Date();FarmDay.previewMoment(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate(),12)/60000)}")
+  a.evaluate("{const n=FarmWorld.now();FarmDay.previewMoment(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate(),12)/60000)}")
   until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
+  # Same holiday room on two devices many time zones apart. A clean hide
+  # immediately returns control to the routine. A lost tab falls back to it too.
+  for p in (a,b):
+   p.evaluate('FarmGame.visitParents()')
+   assert p.evaluate('FarmWorld.now().getHours()')==11
+  until(a,"FarmTogether.peerRole()==='ramya'&&FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
+  auto="!FarmTogether.peerRole()&&FarmGame.inspect().actors.filter(x=>x.role==='ramya'&&!x.id.startsWith('porch:')).length===1"
+  b.evaluate("window.dispatchEvent(new Event('pagehide'))")
+  until(a,auto)
+  a.evaluate('FarmTogether.menu()')
+  assert 'Wilmington' in a.locator('.porch-status').inner_text()
+  a.evaluate('closeModal()')
+  b.evaluate("window.dispatchEvent(new Event('pageshow'))")
+  until(a,"FarmTogether.peerRole()==='ramya'&&FarmGame.inspect().actors.filter(a=>a.role==='ramya').length===1")
+  b.close()
+  until(a,auto)
+  print('handoff after hide, resume and actual tab close',flush=True)
+  a.close()
+  server.stdin.write('restart\n');server.stdin.flush();assert server.stdout.readline().strip()=='ok'
+  for context in contexts:
+   context.add_init_script("""const room=JSON.parse(localStorage.getItem('ancestral.porch.v1'));
+     if(room)localStorage.setItem('ancestral.lastWalk.'+room.id, String(Date.now()-90000));""")
+  a,b=map(new,contexts)
+  for p in (a,b):
+   p.goto(url_home)
+   until(p,"FarmTogether.active()&&FarmWorld.now().getHours()===11")
+   assert p.evaluate("FarmTogether.remembered('outside',20261228)?.agreed")
+  until(a,"FarmTogether.peerRole()==='ramya'")
+  until(b,"FarmTogether.peerRole()==='jason'")
+  assert a.evaluate('FarmTogether.worldId()')==b.evaluate('FarmTogether.worldId()')
+  print('both devices returned, same world after server restart',flush=True)
   b.reload()
   until(b,"FarmGame.inspect().role==='ramya'");b.evaluate("FarmTogether.menu()");tap(b,'porch-key');tap(b,'porch-pause')
   until(a,"!FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")

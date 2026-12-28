@@ -30,7 +30,7 @@ window.FarmDay=(()=>{
     return roles.some(r=>r&&!parents(r))?'rabbit':roles.some(parents)?'parents':'';
   }
   function time(date){
-    const now=date||new Date();
+    const now=date||window.FarmWorld?.now?.()||new Date();
     if(!date&&previewDate){
       const [y,m,d]=previewDate.split('-').map(Number);
       date=new Date(y,m-1,d,now.getHours(),now.getMinutes());
@@ -92,6 +92,10 @@ window.FarmDay=(()=>{
     if(t.lateLaptop&&['ramya','jason'].includes(key))return 'ihop';
     if(t.ihopBreakfast&&['mei','luna'].includes(key))return 'ihop';
     if(t.ihopBreakfast&&key==='ramya'&&t.day%2===0)return 'ihop';
+    // Alternate a morning at the café in a shared household. The booth is
+    // still there for a visitor who arrives after the other player signs off.
+    if(t.weekday&&t.minutes>=540&&t.minutes<630&&key===(t.dayOfWeek%2?'jason':'ramya')&&
+      !t.recording&&!FarmYears.future()&&window.FarmTogether?.worldId?.())return 'panera';
     if(key==='luna'&&(t.cartoons||t.morningLuna))return 'upstairs';
     if(key==='luna')return t.school?'school':t.bedtime?'upstairs':t.outing?'town':base;
     if(key==='mei'&&t.countdown&&t.cartoons)return 'upstairs';

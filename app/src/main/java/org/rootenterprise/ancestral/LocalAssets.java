@@ -19,6 +19,7 @@ final class LocalAssets extends WebViewClient {
         super.onPageFinished(view,url);
         org.yhwh.surface.FeatureSurfaceProvider.navigation(view,url,HOME);
         org.yhwh.surface.FeatureSurfaceProvider.documentReady(view);
+        if (HOME.equals(url)) onHomeReady.run();
     }
     @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){
         org.yhwh.surface.FeatureSurfaceProvider.navigation(view,url,HOME);
@@ -28,9 +29,15 @@ final class LocalAssets extends WebViewClient {
     private static final String HOST = "appassets.androidplatform.net";
     static final String HOME = "https://" + HOST + "/index.html";
     private final AssetManager assets;
+    private final Runnable onHomeReady;
 
     LocalAssets(AssetManager assets) {
+        this(assets, () -> {});
+    }
+
+    LocalAssets(AssetManager assets, Runnable onHomeReady) {
         this.assets = assets;
+        this.onHomeReady = onHomeReady;
     }
 
     @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

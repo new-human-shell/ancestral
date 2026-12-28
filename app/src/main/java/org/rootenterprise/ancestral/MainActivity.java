@@ -94,7 +94,9 @@ public final class MainActivity extends Activity {
         web.getSettings().setBlockNetworkLoads(true);
         web.getSettings().setGeolocationEnabled(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        web.setWebViewClient(new LocalAssets(getAssets()));
+        // The first resume can precede script loading. Replay the current
+        // state when the local page finishes, including after recreation.
+        web.setWebViewClient(new LocalAssets(getAssets(), this::syncPorchVisibility));
         mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
                 (id, ok, value) -> runOnUiThread(() -> {
                     if (web != null && !isDestroyed() && LocalAssets.HOME.equals(web.getUrl())) {
@@ -503,9 +505,16 @@ public final class MainActivity extends Activity {
         if (results.length > 0 && !shouldShowRequestPermissionRationale(permission)) smsBlocked(read);
         else toast("SMS access is off. You can still use your SMS app.");
     }
+    private void syncPorchVisibility() {
+        if (web == null || isDestroyed() || !LocalAssets.HOME.equals(web.getUrl())) return;
+        web.evaluateJavascript(resumed ? "window.FarmTogether?.foreground?.()"
+                : "window.FarmTogether?.background?.()", null);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        syncPorchVisibility();
         watchSms();
         // Android notification settings can return without a WebView visibility event.
         if (bedtimeReady) bedtimeCommand("sync",null);
@@ -516,6 +525,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         resumed=false;
+        syncPorchVisibility();
         if (observingSms) {
             getContentResolver().unregisterContentObserver(smsObserver);
             observingSms=false;

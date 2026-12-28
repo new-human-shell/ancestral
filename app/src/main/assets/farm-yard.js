@@ -25,12 +25,13 @@ window.FarmYard=(()=>{
       energy:Math.min(full,(saved.energy??full)+gained),rested:gained||!saved.rested?now:saved.rested};
   }
   function visual(t){
-    const q=get('yard',{}),v=q.plots?.[t.id];
-    if(t.resource==='bench')return {built:!!q.built};
-    if(!v)return t.resource==='soil'?{stage:'bare'}:{};
+    const q=get('yard',{}),shared=window.FarmSharedYard?.garden();
+    const v=shared?shared[t.id]:q.plots?.[t.id];
+    if(t.resource==='bench')return {built:shared?!!v?.built:!!q.built};
+    if(!v||t.resource==='soil'&&!v.crop)return t.resource==='soil'?{stage:'bare'}:{};
     if(t.resource==='soil'){
       const ms=v.wet?Date.now()-v.wet:0;
-      const ripe=!!v.wet&&(clock()>v.day||ms>=minute);
+      const ripe=!!v.wet&&(!shared&&clock()>v.day||ms>=minute);
       if(v.wet&&!ripe)redrawAt=Math.min(redrawAt,v.wet+(ms<15000?15000:minute));
       return {crop:v.crop,watered:!!v.wet,stage:ripe?'ripe':ms>=15000?'sprout':'seed'};
     }
@@ -38,7 +39,7 @@ window.FarmYard=(()=>{
     if(t.resource==='rock')return {removed:true};
     const days=t.resource==='grass'?1:6;
     const until=v.cut+days*3*minute;
-    const removed=clock()-v.day<days&&Date.now()<until;
+    const removed=(shared||clock()-v.day<days)&&Date.now()<until;
     if(removed)redrawAt=Math.min(redrawAt,until);
     return {removed};
   }
@@ -160,7 +161,7 @@ window.FarmYard=(()=>{
     show('Backpack',fine('Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity)+
       '<div class="yard-counts">'+cells+'</div>'+
       fine(FarmIV.keys(FarmDay.time()).map(k=>'Key · '+k).join('   '))+
-      fine(q.built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
+      fine(visual({id:'bench:94:130',resource:'bench'}).built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
       FarmPage.group('Take a break',[
         q.stuff.coffee>0&&['Drink coffee',()=>eat('coffee'),'drink','+3 energy'],
         q.stuff.pastry>0&&['Eat a pastry',()=>eat('pastry'),'pastry','+5 energy'],
@@ -172,10 +173,12 @@ window.FarmYard=(()=>{
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
   }
-  function commit(q,cost,msg){
+  function commit(q,cost,msg,start,action){
     if(q.energy<cost)return scene('In the shade','Your arms could use a moment.',[['Rest',rest,'rest'],away],'yard');
     q.energy-=cost;q.rested=Date.now();
-    if(!FarmLife.merge({yard:q}))return;
+    if(start){
+      if(!FarmSharedYard.commit(start,action,q,cost))return;
+    }else if(!FarmLife.merge({yard:q}))return;
     if(modal.open)closeModal();
     refresh();say(msg);
     if(navigator.vibrate)navigator.vibrate(18);
@@ -193,12 +196,13 @@ window.FarmYard=(()=>{
     if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
     const tool=needs(t);
     if(tool&&tool!==selected)return say(tools[tool][0]+' · '+tools[tool][1]);
-    const q=read(),v=visual(t),id=t.id;
+    const q=read(),v=visual(t),id=t.id,start=window.FarmSharedYard?.begin(id);
     switch(t.resource){
       case 'tree':case 'rock':case 'grass':{
         const [drop,amount,cost]={
           tree:['wood',3,2],rock:['stone',2,2],grass:['grass',1,1]
         }[t.resource];
+        if(start)return commit(q,cost,'Gathering '+drop+'…',start,'cut');
         q.plots[id]={cut:Date.now(),day:clock()};supply(q,drop,amount);
         return commit(q,cost,'+'+amount+' '+names[drop]+'   ·   '+q.stuff[drop]+' in the bag');
       }
@@ -209,23 +213,30 @@ window.FarmYard=(()=>{
       case 'soil':
         if(v.stage==='bare')return scene('A little patch of earth','What would grow here?',
           Object.entries(crops).map(([crop,label])=>[label,()=>{
-            selected='seeds';q.plots[id]={crop};
-            commit(q,1,label+' planted. A little water next.');
+            const bag=read();
+            selected='seeds';
+            if(!start)bag.plots[id]={crop};
+            commit(bag,1,label+' planted. A little water next.',start,crop);
           },crop]),'yard');
         if(v.stage==='ripe'){
+          if(start)return commit(q,1,'Gathering '+v.crop+'…',start,'harvest:'+v.crop);
           supply(q,v.crop,1);delete q.plots[id];
           return commit(q,1,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
         }
         if(v.watered)return say(v.stage==='seed'?'The ground is damp. Give it a moment.':'A little '+v.crop+' is coming up.');
         if(!q.water)return say('The can is empty. Refill it at the well or pond.');
-        q.water--;q.plots[id]={crop:v.crop,wet:Date.now(),day:clock()};
-        return commit(q,1,'Watered   ·   '+q.water+' left in the can');
+        q.water--;
+        if(!start)q.plots[id]={crop:v.crop,wet:Date.now(),day:clock()};
+        return commit(q,1,'Watered   ·   '+q.water+' left in the can',start,'water');
       case 'bench':
-        if(q.built)return FarmBench.sit();
+        if(v.built)return FarmBench.sit();
         return scene('A place for two','Two boards, still the length of the tree. Someone’s marked where the legs should go.',[
           q.stuff.wood>=4&&q.stuff.stone>=2&&['Build a bench',()=>{
-            supply(q,'wood',-4);supply(q,'stone',-2);q.built=true;
-            if(commit(q,2,'Room for two.'))FarmBench.sit();
+            const bag=read();
+            if(!(bag.stuff.wood>=4&&bag.stuff.stone>=2))return pack();
+            supply(bag,'wood',-4);supply(bag,'stone',-2);
+            if(!start)bag.built=true;
+            if(commit(bag,2,'Room for two.',start,'build'))FarmBench.sit();
           },'build','4 wood · 2 stone'],
           ['Look in the bag',pack,'pack',(q.stuff.wood||0)+' / 4 wood · '+(q.stuff.stone||0)+' / 2 stone'],away],'yard');
     }
@@ -261,5 +272,5 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,visual,pack,cycle,needs,choose,get selected(){return selected;}};
+  return {mount,pour,use,hud,preference,refresh,visual,pack,cycle,needs,choose,get selected(){return selected;}};
 })();

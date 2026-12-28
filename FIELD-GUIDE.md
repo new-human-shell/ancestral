@@ -12,7 +12,11 @@ Pick **Jason** or **Ramya** on a fresh install. **Settings → Family / player**
 
 For two devices, open **Settings → Play together → Invite someone**. Choose the other player, then share the invitation. The other player opens it in the browser or pastes it into **Play together → Use an invitation**. Check that both screens show the same six digits before opening the door. Invitations work once and last a day.
 
-Look for each other in the same place on the same game date. Open **Phone → Calls → Play together** for the other player’s location, letters and memories. On the same date, choose **Walk to** to get directions to the other player’s stop. A memory gets a star once both of you agree. Tap the star to read it again. Personal saves and supplies are separate. Stepping away lets the other player see the usual household routines. Up to forty letters and memories fit in one room. A room closes after thirty days without activity.
+Look for each other in the same place on the same game date. Open **Phone → Calls → Play together** to see where the other person is. Choose **Walk to** to get directions. When someone closes the game, their character returns to their usual routine. A lost connection can take about eight seconds plus the next check. The household follows Austin time on both devices. Each person can still take a separate trip through time.
+
+Plant something together. One of you can water it and the other can pick it tomorrow. Trees, grass, stones and the bench belong to the same yard. Your bag, energy, notes and individual saves stay separate. A memory gets a star once you both agree. Tap the star to read it again. The last 40 entries and up to 60 agreed memories stay in the book.
+
+Reopen the same app or browser profile to return. Keep the app data on both devices. An exported solo save does not include the key. **My key → Pause sharing** lets you visit your own garden. **End shared world** deletes the shared garden and book for both people. Closing the app never ends the world.
 
 For browser notifications choose **Play together → My key → Ring my phone** and allow alerts. On an iPhone, use Safari’s **Add to Home Screen** before pairing, then open that copy and paste the invitation there. Native builds receive letters in the game and check for new ones when you return.
 

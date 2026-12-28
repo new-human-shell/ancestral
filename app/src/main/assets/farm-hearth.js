@@ -264,11 +264,18 @@ window.FarmHearth=(()=>{
     return {site:station,x:sites[station][0],y:sites[station][1],prop,title,line,label,action,pair:false};
   }
   function position(role,t,zone){
+    if(zone==='panera'&&['jason','ramya'].includes(role)){
+      const task=role==='jason'?
+        {title:'Working on Ancestral',line:'Look. I put us in the booth. Now I have to give the little us something to do.'}:
+        {title:'Reading two translations',line:'Look at the word they both left out. What if it was the important one?',label:'Read with her',action:'margins'};
+      return {x:66,y:161,face:'down',fixed:true,task:{...task,prop:'laptop'}};
+    }
     if(zone!=='rabbit'||t.bedtime||t.breakfast||!plans[role])return null;
     const task=plan(role,t);return {x:task.x,y:task.y,face:'down',task};
   }
   function attach(a,t,clock){
     a.task=a.anchor.task;a.phase=0;a.nextTask=clock+14+a.seat*4;a.rest=0;
+    if(a.anchor.fixed)a.nextTask=Infinity;
     a.face=a.task.pair?(a.task.left?'right':'left'):'down';
     if(a.task.secret)a.nextTask=clock+86;
   }

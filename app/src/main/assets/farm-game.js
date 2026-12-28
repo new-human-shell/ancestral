@@ -184,13 +184,42 @@ window.FarmGame=(()=>{
     const homes=(input||[]).filter(h=>h&&typeof h.id==='string');
     return homes.length?homes:[{id:'home',name:'Home',residents:[]}];
   }
+  const sharedWorld=()=>!model.visiting&&window.FarmTogether?.worldId?.()||'';
+  const parentsHome=()=>({id:'story:parents',name:'Susie & Mark’s house',residents:['mark','susie'].map(FarmLife.storyActor)});
+  function castHouses(input){
+    model.alone=FarmKin.customHouses(FarmLife.cast(input));
+    model.world=null;
+  }
+  function sharedHousehold(){
+    const world=sharedWorld();
+    if(model.world===world)return;
+    model.world=world;model.houses=model.alone;model.pair=[];
+    if(!world)return;
+    // A shared home is a view, never an edit to either player's family book.
+    // Keep an existing local card and its portrait. Move it into this cast only
+    // once, even if the owner previously gave the same role a separate house.
+    const peer=['jason','ramya','mei'].find(k=>FarmTogether.partner(k))||
+      (FarmLife.role==='jason'?'ramya':'jason');
+    const home=model.alone.find(h=>h.id==='home');
+    if(!home)return;
+    model.pair=[FarmLife.role,peer];
+    const people=FarmDay.cast(model.alone.flatMap(h=>h.residents));
+    model.houses=model.alone.map(h=>{
+      const residents=h.residents.filter(p=>!model.pair.includes(FarmDay.role(p)));
+      if(h===home)residents.push(people[peer]||FarmLife.storyActor(peer));
+      return {...h,residents};
+    }).filter((h,i)=>h.id==='home'||h.residents.length||!model.alone[i].residents.length);
+    if(!model.houses.some(h=>FarmDay.homeKind(h,model.profile)==='parents')){
+      model.houses.push(parentsHome());
+    }
+  }
   function open(options){
     if(!ui)build();
     actorSprites.clear();cfg=options;model={visiting:!!options.visiting,houseKey:!!options.houseKey,profile:options.profile||{id:'self',name:'You'},houses:sortedHouses(options.houses)};
     FarmLife.start(model);
     FarmYard.mount();
     time=FarmNight.timeFor(model);
-    model.houses=FarmKin.customHouses(FarmLife.cast(model.houses));
+    castHouses(model.houses);
     const restore=FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
     const world=String(model.profile.id||'self');
     if(previousWorld!==world){sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
@@ -266,7 +295,7 @@ window.FarmGame=(()=>{
   function visitParents(){
     const h=model?.houses.find(h=>FarmDay.homeKind(h,model.profile)==='parents');
     if(!h){
-      model.houses.push({id:'story:parents',name:'Susie & Mark’s house',residents:[Homestead.actor('mark'),Homestead.actor('susie')]});
+      model.houses.push(parentsHome());
       return visitParents();
     }
     if(modal.open)closeModal();clearInput();
@@ -281,9 +310,8 @@ window.FarmGame=(()=>{
   function refresh(data={}){
     if(!model||model.visiting)return;
     if(data.profile)model.profile=data.profile;
-    if(data.houses)model.houses=sortedHouses(data.houses);
     FarmLife.start(model);
-    model.houses=FarmKin.customHouses(FarmLife.cast(model.houses));
+    castHouses(data.houses?sortedHouses(data.houses):model.alone);
     time=FarmNight.timeFor(model);
     actorSprites.clear();rebuild();
     if(!FarmYears.future()&&FarmNight.read(time,model)?.inBed&&area==='rabbit'&&map?.spots.jason)restInDark();
@@ -511,7 +539,15 @@ window.FarmGame=(()=>{
       if(spot.task){a.anchor=spot;FarmHearth.attach(a,time,clock);}
       actors.push(a);
     }
-    for(const p of locals)position(p,'',seats[p.bbqRegular?4+p.bbqRegular:slot++]);
+    for(const p of locals){
+      const seat=seats[p.bbqRegular?4+p.bbqRegular:slot++];
+      // Keep earlier chapters readable as snapshots instead of making a
+      // second playable Jason or Ramya. Boone's classmate is a namesake.
+      if(model.world&&!p.pet&&p.termKey!=='friend'&&model.pair.some(k=>p.name===FarmLife.names[k])){
+        if(seat&&elsewhere(area))map.targets.push({kind:'look',id:p.id,label:'A photograph',snapshot:p,
+          x:seat.x,y:seat.y,hitbox:{x:seat.x-10,y:seat.y-22,w:21,h:23}});
+      }else position(p,'',seat);
+    }
     if(area==='town'&&window.FarmJing?.lunch(time)){
       const path=[{x:667,y:158},{x:788,y:157},{x:761,y:181},{x:645,y:176}];
       position(FarmJing.person(),'',{...path[0],path});
@@ -531,6 +567,10 @@ window.FarmGame=(()=>{
     }
     if(area==='panera'&&roles.luna&&FarmDay.location('luna','rabbit',time)==='panera'){
       position(roles.luna,'luna',{x:135,y:93,face:'right',fixed:true});
+    }
+    if(area==='panera'&&model.world&&!FarmYears.future()){
+      for(const k of model.pair)if(roles[k]&&FarmDay.location(k,'rabbit',time)===area)
+        position(roles[k],k,FarmHearth.position(k,time,area));
     }
     if(!family.length||['yard','panera','heb','bbq'].includes(area))return;
     for(const person of family){
@@ -615,7 +655,7 @@ window.FarmGame=(()=>{
       leave();note('Visiting hours are over. Good night!');return;
     }
     if(time.minutes===47&&(force||before.minutes!==47)&&FarmLife.household&&!FarmYears.future())note('A thought · Y → Notes → Late ideas',7);
-    if(force||time.key!==before.key){
+    if(force||time.key!==before.key||sharedWorld()!==model.world){
       const previous=force||Math.abs(current.minutes-before.minutes)>1?null:actors;
       const seat=force||(sitting?.asleep&&!time.lightsOut)?null:sitting;
       rebuild({previous});FarmCards.check(area,time);
@@ -634,7 +674,7 @@ window.FarmGame=(()=>{
     updateHud();paint();
   }
   function walkTo({id,kind}){
-    const live=targets().find(t=>t.kind===kind&&t.id===id);
+    const live=targets().find(t=>(t.kind===kind||kind==='person'&&t.snapshot)&&t.id===id);
     if(live)approach(live,live);
   }
   function refreshYard(){
@@ -652,6 +692,7 @@ window.FarmGame=(()=>{
   }
   function rebuild({from,previous,doorId}={}){
     if(sitting)standUp(false);
+    sharedHousehold();
     currentHouse=model.houses.find(h=>h.id===houseId)||null;
     if(scene==='inside'&&!currentHouse&&!townMaps.includes(area)&&!elsewhere(area)){scene='outside';houseId=null;Object.assign(player,{x:0,y:129});}
     if(scene==='outside')area=null;
@@ -776,7 +817,7 @@ window.FarmGame=(()=>{
   }
   function updateActors(dt){
     // Residents walk a short circuit around their activity station, pausing at each corner.
-    const playingKids=window.FarmChildWorld?.step?.({actors,area,time,clock,player,dt,pathTo,travel,animate,sitting,dist,note});
+    const playingKids=window.FarmChildWorld?.step?.({actors:localActors(),area,time,clock,player,dt,pathTo,travel,animate,sitting,dist,note});
     for(const a of actors){
       if(playingKids?.has(a))continue;
       if(map?.stepActor?.(a,{player,dt,clock,pathTo,travel,animate,dist,note}))continue;
@@ -824,26 +865,107 @@ window.FarmGame=(()=>{
       }
     }
   }
-  // A real player temporarily takes the place of their scheduled resident.
-  // The schedule continues offstage and resumes without respawning anyone.
-  const sharedPlace=()=>scene==='outside'?'outside':FarmTowns.has(area)?area+':'+FarmTowns.key:area||null;
+  // Both sides of a shared home use the same clock and the same casting
+  // rules. A lookup doesn't visit the room, mutate a save or move a player.
+  function routineFor(role){
+    if(!model||!['jason','ramya','mei'].includes(role))return null;
+    const t=FarmNight.timeFor(model);
+    if(FarmYears.future())return {place:'rabbit',activity:'Looking through old photographs'};
+    const place=FarmDay.location(role,'rabbit',t);
+    const a=area===place&&time?.key===t.key&&actors.find(a=>a.role===role);
+    const asleep=role==='jason'?t.sleep:role==='ramya'?t.ramyaSleep:t.meiSleep;
+    let activity;
+    if(FarmDay.inBed(role,place,t))activity=(a?.bed?a.asleep:asleep)?'Sleeping':'Settling in';
+    else if(place==='parents-up'&&role==='jason')activity='Working on Ancestral';
+    else if(place==='parents')activity=t.breakfast?'Having breakfast':'Visiting Susie and Mark';
+    else if(place==='ihop')activity=t.lateLaptop?'Working over coffee':'Having pancakes';
+    else if(place==='town')activity='Out for a walk';
+    else if(place==='upstairs')activity=t.nap?'Resting':'Watching cartoons';
+    else if(t.breakfast)activity='Having breakfast';
+    else{
+      const task=a?.task||FarmHearth.position(role,t,place)?.task;
+      activity=task?.title==='Ancestral'?'Working on Ancestral':task?.title||'At home';
+    }
+    return {place,activity};
+  }
+  // Called by the porch on a returning player's first turn only. Never move
+  // someone who has already started playing, or take them out of a visit.
+  function takeTurn(role){
+    if(!available()||!sharedWorld()||role!==FarmLife.role||FarmYears.age()!==3||FarmDay.time().preview||
+      scene!=='outside'||held.size||destination||sitting||FarmHands.busy||dist(player,{x:0,y:129})>3)return false;
+    const routine=routineFor(role);
+    if(!routine)return false;
+    const {place}=routine;
+    sharedHousehold();
+    time=FarmNight.timeFor(model);
+    if(place==='rabbit'||place==='upstairs'){
+      enter('home');
+      if(place==='upstairs')changeArea({to:place});
+    }else if(place==='parents'||place==='parents-up'){
+      visitParents();
+      if(place==='parents-up')changeArea({to:place});
+    }else if(townMaps.includes(place))visitPlace(place);
+    if(area!==place||!map)return false;
+    const spot=map.spots[role],desk=place==='parents-up'&&role==='jason'&&map.targets.find(t=>t.id==='tiny-laptop');
+    const start=FarmDay.inBed(role,place,time)?spot?.approach:
+      desk||FarmHearth.position(role,time,place)||(!spot?.approach&&spot)||map.seats[0];
+    if(start)Object.assign(player,{x:start.x,y:start.y,face:desk?'up':start.face||'down'});
+    placePlayer();centerCamera();updateNear();updateHud();paint();return true;
+  }
+  function sharedPlace(){
+    if(scene==='outside')return 'outside';
+    if(houseId&&houseId!=='home'&&sourceMap()==='rabbit')return null;
+    return FarmTowns.has(area)?area+':'+FarmTowns.key:area||null;
+  }
   const sharedDay=()=>(time.year+FarmYears.age()-3)*10000+(time.month+1)*100+time.day;
   function presence(){
     if(!playing||!time)return null;
     return {place:sharedPlace(),day:sharedDay(),x:Math.round(player.x),y:Math.round(player.y),face:player.face,walking:player.walking};
   }
-  function porchStart(host){
+  function porchStart(host,friend){
     if(scene!=='outside'||Math.hypot(player.x,player.y-129)>3)return;
+    const beside=()=>{
+      if(sharedPlace()!==friend.place||dist(player,friend)>17)return;
+      for(const [dx,dy] of [[22,0],[-22,0],[18,-10],[-18,-10],[0,-27]]){
+        const x=player.x+dx,y=player.y+dy;
+        if(!passable(x,y)||dist({x,y},friend)<18)continue;
+        Object.assign(player,{x,y,face:dx>0?'left':dx<0?'right':'down'});
+        centerCamera();updateNear();paint();break;
+      }
+    };
+    // If the invitation came from home, ring that doorbell. Otherwise
+    // meet on the lane and use directions for the rest of the walk.
+    if(!host&&friend?.day===sharedDay()&&!FarmDay.time().preview){
+      if(['parents','parents-up','parents-loft','parents-yard'].includes(friend.place)){
+        visitParents();
+        if(friend.place!=='parents')changeArea({to:friend.place});
+        return beside();
+      }
+      if(['rabbit','upstairs','yard'].includes(friend.place)){
+        goHome();
+        if(friend.place!=='rabbit')changeArea({to:friend.place});
+        return beside();
+      }
+    }
     const x=host?-14:14;
     if(passable(x,129))Object.assign(player,{x,face:host?'right':'left'});
   }
+  // A local routine keeps its place offstage while the other player is
+  // online. Reactions, conversations and collision checks only see the
+  // active cast. Keep the array stable for scenes that run over many frames.
+  let castSource,castRole,castList,castCount,shownPeer='';
+  function localActors(who=window.FarmTogether?.peerRole()){
+    if(!who){castSource=castList=null;return actors;}
+    if(castSource!==actors||castRole!==who||castCount!==actors.length){
+      castSource=actors;castRole=who;castCount=actors.length;
+      castList=actors.filter(a=>a.role!==who);
+    }
+    return castList;
+  }
   function visibleActors(){
-    const who=window.FarmTogether?.peerRole();
-    if(!who)return actors;
-    const visitor=FarmTogether.companion(sharedPlace(),sharedDay());
-    const list=actors.filter(a=>a.role!==who);
-    if(visitor)list.push(visitor);
-    return list;
+    const who=window.FarmTogether?.peerRole(),list=localActors(who);
+    const visitor=who&&FarmTogether.companion(sharedPlace(),sharedDay());
+    return visitor?[...list,visitor]:list;
   }
   function targets(){
     const people=visibleActors();
@@ -852,7 +974,10 @@ window.FarmGame=(()=>{
   function updateNear(){
     let best=null,score=Infinity;
     yardMap?.bank(player);
-    for(const t of targets()){
+    const list=targets();
+    const stale=t=>t?.kind==='person'&&!list.includes(t);
+    if(stale(selected)||stale(destination?.hit))clearInput();
+    for(const t of list){
       const d=dist(player,t.bed?.approach||t);
       if(d<score&&reachable(player,t)){best=t;score=d;}
     }
@@ -918,7 +1043,7 @@ window.FarmGame=(()=>{
       if(sitting.kind==='work')FarmLaptop.open(map.name,model.profile);
       else if(sitting.kind==='bed'&&area?.startsWith('parents'))back();
       else if(sitting.kind==='bed'&&!sitting.asleep)FarmOutings.tv();
-      else if(sitting.kind==='bed'&&sitting.asleep&&FarmHearth.sleepIn?.(sitting,player,actors,time))return;
+      else if(sitting.kind==='bed'&&sitting.asleep&&FarmHearth.sleepIn?.(sitting,player,localActors(),time))return;
       else back();
       return;
     }
@@ -937,6 +1062,8 @@ window.FarmGame=(()=>{
   }
   function interact(t,local=false){
     if(FarmHands.busy)return;
+    if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
+    if(t.kind==='person'&&!visibleActors().includes(t))return;
     if(t.id==='kin-mirror'&&t.kind==='look')return FarmKin.mirror();
     if(area==='parents-up'&&t.id==='tiny-laptop')return FarmDesk.open('little',closeModal);
     if(t.flights)return FarmFlights.use(t,time);
@@ -999,7 +1126,7 @@ window.FarmGame=(()=>{
         return FarmDay.showText(t.person.name,'The phone disappears under the quilt. “I’m asleep!”');
       }
       if(t.bed&&area==='rabbit'&&['mei','ramya'].includes(t.role))
-        return FarmNight.talk(t,actors.find(a=>a.role==='mei'));
+        return FarmNight.talk(t,localActors().find(a=>a.role==='mei'));
       if(t.carried)return carry(t.id);
       if(window.FarmHearth?.talk(t,time,area,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
       if(window.FarmRegulars?.meet?.(t,area,time,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
@@ -1196,6 +1323,15 @@ window.FarmGame=(()=>{
   function tick(now){
     frameRequest=0;if(!playing||document.hidden)return;
     const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+    // A link may go quiet while a dialog is open or a path is in progress.
+    // Retire stale hit areas and prompts before the next input is handled.
+    const who=window.FarmTogether?.peerRole();
+    const peer=who&&FarmTogether.companion(sharedPlace(),sharedDay())||who;
+    if(shownPeer!==peer){
+      if(!who&&map&&!sitting)placePlayer();
+      if(who&&modal.open&&modal.querySelector('[data-choice=porch-write]'))closeModal();
+      shownPeer=peer;updateNear();updateHud();paint();
+    }
     gamepad();
     // A visitor can have a dialog open as the door closes.
     if(!paused&&modal.open&&model.visiting&&now>=nextTime){
@@ -1211,10 +1347,10 @@ window.FarmGame=(()=>{
       if(now>=nextTime){nextTime=now+1000;checkTime();}
       updateActors(dt);
       window.FarmNocturne?.step?.(area,player,clock,time);
-      if(area==='rabbit')FarmHearth.beat(actors,clock,player,time);
+      if(area==='rabbit')FarmHearth.beat(localActors(),clock,player,time);
       const distance=held.size?walk(moveX,moveY,dt*speed):followRoute(dt*speed);
       animate(player,distance);moving=player.walking;
-      window.FarmAlongRoad?.step({area,scene,map,player,actors,dt,ui,time,clock,groundClear,sitting,bounds});
+      window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
       if(now-lastPaint>(scene==='outside'&&!moving?140:40)||moving||held.size){updateHud();paint();lastPaint=now;}
     }else if(held.size||destination)clearInput();
@@ -1618,7 +1754,7 @@ window.FarmGame=(()=>{
     const pixelsPerFrame=self?6:2.5;
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
-    if(area==='rabbit'&&!self)person=FarmHearth.outfit?.(person,actor,time)||person;
+    if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
     const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);
@@ -1753,11 +1889,19 @@ window.FarmGame=(()=>{
     if(map){
       p.rect(camera.x,camera.y,width,height,'#203239');
       map.paint(d,p,clock,time,sprites,player);
-      window.FarmChildWorld?.paint?.({p,d,area,time,actors,clock,player,sprites});
+      for(const t of map.targets)if(t.snapshot)sprites.push({y:t.y,draw:()=>{
+        const x=Math.round(t.x),y=Math.round(t.y);
+        p.rect(x-9,y-21,19,22,'#603a35');p.rect(x-8,y-20,17,20,'#ffebbb');
+        p.rect(x-7,y-19,15,15,'#c48155');
+        const frame=personSprite(t.snapshot,'down',0);
+        if(frame)d.drawImage(frame,3,0,18,18,x-7,y-19,15,15);
+        p.rect(x-4,y-3,9,1,'#a55f37');
+      }});
+      window.FarmChildWorld?.paint?.({p,d,area,time,actors:localActors(),clock,player,sprites});
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
       window.FarmFootsteps?.paint?.({d,area,map,clock,sprites});
       window.FarmBackroad?.paint?.({area,map,time,d,clock,sprites});
-      window.FarmPassing?.paint?.({d,p,area,map,time,clock,sprites,actors,player,camera,width,height,sitting,near,selected,moving});
+      window.FarmPassing?.paint?.({d,p,area,map,time,clock,sprites,actors:localActors(),player,camera,width,height,sitting,near,selected,moving});
       window.FarmMidnight?.paint?.({area,map,time,d,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of visibleActors()){
@@ -1781,7 +1925,7 @@ window.FarmGame=(()=>{
     }});
     window.FarmAlongRoad?.draw({area,map,sprites,d,p,character});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
-    if(area==='rabbit')FarmHearth.quilt?.(p,actors,player,sitting,time,clock);
+    if(area==='rabbit')FarmHearth.quilt?.(p,localActors(),player,sitting,time,clock);
     const rider=actors.find(a=>a.carried);
     if(rider){
       const x=player.x+(player.face==='left'?-6:6),y=player.y-10;
@@ -1833,5 +1977,5 @@ window.FarmGame=(()=>{
     const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
     return {scene,area,houseId,place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
   }
-  return {porchStart,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
