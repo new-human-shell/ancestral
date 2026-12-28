@@ -92,9 +92,19 @@ window.FarmAlbum=(()=>{
     if(day(t)>=entry.day+4)out.push(prints[n].fourth);
     return out;
   }
+  function newMail(t){
+    const {get,day}=ui(),today=day(t);
+    return Object.values(get('prints',{})).some(entry=>today>=entry.day+2+(entry.read||0)*2&&(entry.read||0)<2);
+  }
   function photo(n,t,back=false){
     const {action,panel,canvas,page,get,put,milestone,day}=ui(),p=prints[n],notes=testimony(n,t);
-    const front=canvas(p.title,128,70)+'“'+esc(p.title)+'”';
+    const entry=get('prints',{})[n];
+    if(entry&&notes.length-1>(entry.read||0)){
+      put('prints',{...get('prints',{}),[n]:{...entry,read:notes.length-1}});
+    }
+    const corrected=n===0&&notes.length===3;
+    const caption=corrected?'<s>Jack</s> Oscar in the woods':esc(p.title);
+    const front=canvas(corrected?'Oscar in the woods':p.title,128,70)+'“'+caption+'”';
     const writing='<div class="away-back">'+esc(p.date)+'</div>';
     const body='<div class="away-line">'+action('prev','‹ Back')+action('flip',back?'Picture':'Turn over')+action('next','Next ›')+'</div>'+
       '<div class="away-photo">'+(back?writing:front)+'</div>'+
@@ -124,7 +134,7 @@ window.FarmAlbum=(()=>{
       [...choices,['Browse the album',()=>photo(0,t)]]);
   }
   function grandma(t){
-    const {get,page}=ui(),waiting=Object.keys(get('prints',{})).some(n=>testimony(n,t).length>1);
+    const {page}=ui(),waiting=newMail(t);
     page('Grandma',waiting?'“Somebody’s written back. See if you agree. I think they’ve got the year wrong.”':
       t.night?'“I was going to bed. Then I found one with your handwriting on it.”':'“Sit down. Take the whole stack. We can sort out who’s who while the kettle comes up.”',
       [['Open the album',()=>photo(0,t)],['Look at the envelopes',()=>mail(t)]]);
@@ -150,7 +160,7 @@ window.FarmAlbum=(()=>{
     const {page,canvas,get}=ui(),[name,first,next]=dossiers[key];
     const work={
       petie:['Big Stick diplomacy',stick],charles:['Compare the files',papers],mickey:['Compare the files',papers],
-      yogi:['Take the helm',rescue],whiskers:['Send a signal',rescue],buddy:['Listen to the radio',rescue],
+      yogi:['Take the helm',helm],whiskers:['Send a signal',rescue],buddy:['Listen to the radio',rescue],
       archie:['Follow Archie’s map',directions],jack:['Get Jack home',directions],
       roxy:['Test the fence',escape],oscar:['The print in the woods',()=>photo(0,t)]
     };
@@ -225,7 +235,7 @@ window.FarmAlbum=(()=>{
       const save=()=>{
         put('rescued',true);milestone('launch','Buddy heard Whiskers. Yogi brought the launch in.');
         const root=page('Operation Retriever','Buddy puts down the two soup cans, copies the location onto his cuff and runs. Yogi swings the bow round. The pilot has been complaining for twenty minutes and is expected to make a full recovery.',
-          [['Read the official record',()=>dog('buddy',FarmDay.time(),1)]],canvas('The crew together again',128,70));
+          [['Read the official record',()=>dog('buddy',FarmDay.time(),1)],['Take the helm as Yogi',helm]],canvas('The crew together again',128,70));
         illustration(art().kit(root.querySelector('canvas')),'signals');
       };
       return page('A shirt cuff','Buddy has the bearing. There’s a tin opener and two cans of Campbell’s soup at the signals desk. Yogi is waiting at the helm.',
@@ -237,6 +247,62 @@ window.FarmAlbum=(()=>{
     const a=art().kit(root.querySelector('canvas'));
     a.horizon(28,true);a.r(0,26,144,26,'#244869');a.dog('whiskers',71,45);
     for(let i=0;i<26;i++)a.r(i*19%144,37+i%12,9,2,i%3?'#4596ad':paper);
+  }
+  function helm(){
+    const {page,panel,action,motion,canvas,get,put,milestone}=ui();
+    // An old chart of two skerries. The tide turns when Whiskers comes aboard.
+    const rocks=[[3,0],[3,1],[3,2],[3,3],[3,4],[5,2],[5,3],[7,3],[7,4],[7,5],[7,6],[9,5],[9,6]];
+    const currents=[[4,5],[2,2],[8,4]];
+    let x=1,y=4,rescued=false,moves=0;
+    const root=panel('Take the helm',canvas('Yogi’s launch, the reefs and a pilot in the water',154,98)+
+      '<p aria-live="polite">Get to Whiskers in the top right. Avoid the rocks. A current moves you one extra square.</p>'+
+      '<div class="away-controls">'+action('up','↑')+action('left','←')+action('chart','Chart')+
+      action('right','→')+action('down','↓')+action('reset','Reset')+'</div>',{
+        up:()=>steer(0,-1),left:()=>steer(-1,0),down:()=>steer(0,1),right:()=>steer(1,0),reset:helm,
+        chart:()=>tell(rescued?'Back to the striped lighthouse. The ebb now draws you south.':'Pass below the first reef and above the second. The flood tide draws you north.')
+      },'helm');
+    const a=art().kit(root.querySelector('canvas'));
+    const tell=msg=>root.querySelector('p').textContent=msg;
+    const on=(points,x,y)=>points.some(([u,v])=>u===x&&v===y);
+    const clear=(x,y)=>x>0&&x<11&&y>=0&&y<7&&!on(rocks,x,y);
+    function steer(dx,dy){
+      if(!clear(x+dx,y+dy)){tell('Yogi refuses to put a perfectly good boat on the rocks.');return;}
+      x+=dx;y+=dy;moves++;
+      const tide=rescued?1:-1;
+      if(on(currents,x,y)&&clear(x,y+tide)){
+        y+=tide;tell('The tide has carried us one square '+(tide===1?'south.':'north.'));
+      }else tell((rescued?'To the lighthouse':'To the pilot')+' · '+moves+' strokes');
+      if(!rescued&&x===9&&y===1){
+        rescued=true;tell('Whiskers is aboard. The tide has turned. Back to the dock by the lighthouse.');
+      }else if(rescued&&x===1&&y===4){
+        const best=Math.min(get('helmBest',Infinity),moves);put('helmBest',best);
+        milestone('helm','I took Yogi’s launch through the reefs and brought both brothers home.');
+        page('Safe in harbor','“Good. Now who’s got the towel?” The log records '+moves+' strokes for the round trip. Best passage, '+best+'.',
+          [['Sail again',helm],['Read the pilot’s account',()=>dog('whiskers',FarmDay.time())]]);
+      }
+    }
+    motion(root,t=>{
+      a.r(0,0,154,98,'#294b6a');
+      for(let j=0;j<7;j++)for(let i=0;i<11;i++){
+        a.r(i*14,j*14,13,13,i?(i+j)%2?'#427c96':'#42758b':'#678455');
+        if(i)a.r(14*i+4+3*Math.sin(t*2+i+j),j*14+8,4,1,'#82b2b7');
+      }
+      for(const [u,v] of rocks){
+        const cx=14*u+6,cy=14*v+6;
+        a.e(cx,cy+2,7,5,'#9bc2bf');a.e(cx,cy+1,6,5,ink);a.e(cx-1,cy-1,4,4,'#696575');a.r(cx-3,cy-4,4,2,'#958590');
+      }
+      for(const [u,v] of currents){
+        const cx=14*u+6,cy=14*v+6,s=rescued?1:-1;
+        a.line(cx,cy-4*s,cx,cy+4*s,gold,2);
+        a.line(cx-4,cy,cx,cy+4*s,gold,2);a.line(cx+4,cy,cx,cy+4*s,gold,2);
+      }
+      for(let j=0;j<4;j++)a.r(4,45+j*5,7,5,j%2?paper:red);
+      a.box(2,39,11,7,Math.sin(t*4)>0?gold:paper);a.r(11,64,16,4,'#ca894c');
+      if(!rescued){a.dog('whiskers',133,30);a.r(124,26,18,4,'#42758b');a.r(125,24,16,2,paper);}
+      const cx=14*x+7,cy=14*y+7+Math.round(Math.sin(t*4));
+      a.box(cx-6,cy-4,12,8,red);a.r(cx-5,cy-3,10,3,paper);a.box(cx-3,cy-7,6,5,gold);
+      if(rescued)a.r(cx+3,cy-6,3,3,paper);
+    },10);
   }
   function directions(step=0,lost=false){
     const {page,canvas,milestone}=ui();
@@ -296,5 +362,5 @@ window.FarmAlbum=(()=>{
     }
     return true;
   }
-  return {use,grandma,dog,photo};
+  return {use,grandma,dog,photo,newMail};
 })();

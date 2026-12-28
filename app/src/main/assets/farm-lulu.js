@@ -23,7 +23,7 @@ window.FarmLulu=(()=>{
   function lab(){
     const d=get('discoveries',[]);
     const row=(key,title)=>[badges[key][0],key,key,d.includes(key)?'★ '+badges[key][1]:title];
-    const root=show('At the workbench',canvas(144,52,'A red train, a plant and a pool of afternoon light')+
+    const root=show('At the workbench','<span data-score="gear"></span>'+canvas(144,52,'A red train, a plant and a pool of afternoon light')+
       say('luna',age()===3?'No, Daddy. Let ME do it.':grownLine()),[
       row('light','Can you get the sun inside the box?'),row('magnet','Move a train without touching it.'),
       row('numbers','Count with Mei.'),row('bridge','Get a marble across the river.'),row('seed','Watch it grow.'),

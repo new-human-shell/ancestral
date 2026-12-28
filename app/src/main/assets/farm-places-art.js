@@ -254,8 +254,13 @@ window.FarmPlacesArt=(()=>{
     r(21,145,8,3,teal);e(45,150,4,4,teal);r(48,145,3,3,cream);
     crate(215,148,'HOME');crate(242,146,'BOOKS');crate(227,126,'2017');stamp('pot',274,100);
     sign(72,84,'ALBUMS',teal);
-    return (d,p,clock)=>{
+    return (d,p,clock,now)=>{
       for(let j=0;j<3;j++)p.rect(21+Math.sin(j+clock*2)*2,143-(j*5+clock*8)%17,2,3,'#fff9cebc');
+      if(FarmAlbum.newMail(now)){
+        const y=48+Math.round(Math.sin(clock*2));
+        p.rect(230,y,17,12,ink);p.rect(231,y+1,15,10,cream);
+        p.poly([[231,y+1],[246,y+1],[238,y+7]],'#dfa16b');p.rect(237,y+5,3,3,red);
+      }
     };
   }
 
@@ -275,7 +280,7 @@ window.FarmPlacesArt=(()=>{
       for(let x=141;x<225;x+=8)box(x,69,7,30,'#cc8752',walnut,cream);
       box(138,81,86,5,'#b46439');sign(181,65,'GATE',green);
       stamp('basket',279,111);
-      for(const [x,c] of [[268,'#d83d4c'],[274,'#397a58'],[281,red]]){
+      for(const [x,c] of [[268,'#d83d4c'],[274,'#397a58']]){
         r(x,88,4,14,c);r(x-3,99,6,4,c);r(x,90,4,2,cream);
       }
       for(const x of [232,258,285])stamp('tree',x,191);
@@ -295,8 +300,19 @@ window.FarmPlacesArt=(()=>{
       flowers(19,217,8);flowers(289,230,12);
     }
     for(let x=0;x<w;x+=46)if(Math.abs(x-(roxy?144:233))>38)stamp('fence',x,h-3);
-    return (d,p,c)=>{
-      if(!roxy){
+    return (d,p,c,now,sprites)=>{
+      if(roxy){
+        if(!FarmElsewhere.ui.get('sock')){
+          p.rect(281,88,4,14,red);p.rect(278,99,6,4,red);p.rect(281,90,4,2,cream);
+        }
+      }else{
+        // Petie keeps his stick between diplomatic missions.
+        sprites.push({y:151.1,draw:()=>{
+          for(let j=0;j<48;j++){
+            const y=144-Math.floor(j/8);p.rect(26+j,y,1,3,ink);p.rect(26+j,y+1,1,1,amber);
+          }
+          for(let j=0;j<6;j++)p.rect(66+j,139-j,2,2,walnut);
+        }});
         p.rect(318,77,3,2,Math.floor(c*2)%2?gold:red);
         for(let i=0;i<8;i++)p.rect(372+i*14+Math.sin(c+i)*3,228+i%3*6,7,1,cream);
       }
@@ -407,7 +423,11 @@ window.FarmPlacesArt=(()=>{
     return (d,p,c)=>{
       const x=Math.round((c*4)%w);p.rect(x,21,12,2,ink);
       p.poly([[x+1,20],[x+6,10],[x+6,20]],cream);p.poly([[x+7,12],[x+10,20],[x+7,20]],red);
-      if(Math.floor(2*c)%2)p.rect(194,79,2,2,'#93e997');
+      const job=FarmElsewhere.ui.get('copier');
+      if(Math.floor(2*c)%2)p.rect(194,79,2,2,job?.jam?red:'#93e997');
+      for(let i=0;i<Math.floor((job?.stack||0)/20);i++){
+        p.rect(200+i%2,89-i*2,24,2,navy);p.rect(201+i%2,89-i*2,22,1,cream);
+      }
     };
   }
   function car({r,e,box,f},x,y){
@@ -560,6 +580,7 @@ window.FarmPlacesArt=(()=>{
     table(298,211,85);e(293,189,12,7,cream);e(293,188,8,5,'#f1bf76');r(273,181,2,14,snow);r(312,181,2,14,snow);
     box(323,178,10,10,teal);e(328,178,4,2,cream);
     return (d,p,c)=>{
+      if(FarmLife.get('wrap',false))for(let i=0;i<8;i++)p.rect(65+i,117,1,16,i%2?'#dc7894':'#81c8df');
       for(let i=0;i<17;i++)p.rect(282+noise(i,5)%60,41+(i*3+c*10)%54,2,2,snow);
       for(let i=0;i<16;i++){
         const x=72+Math.sin(i*7)*(10+i),y=42+i*5;

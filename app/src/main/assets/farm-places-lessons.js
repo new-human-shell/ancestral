@@ -160,6 +160,7 @@ window.FarmLessons=(()=>{
   let sound;
   function play(notes,duration=.22,decay=.32){
     try{
+      window.FarmScore?.duck?.(Math.ceil(1000*(duration*notes.length+decay)));
       sound??=new AudioContext();
       if(sound.state==='suspended')sound.resume().catch(()=>{});
       const now=sound.currentTime;
@@ -431,14 +432,27 @@ window.FarmLessons=(()=>{
       [['Ask about her day',sit],['Ask what she’ll be when she grows up',()=>page('Luna','“I have grown up.” She grins. “I might change my mind again next year. You did.”',
         [['Ask what she wants to do tonight',sit]])],['Give her room',closeModal]]);
   }
+  function familyGift(t){
+    const {page,milestone,adultLuna}=ui();
+    const art=FarmLife.get('drawings',[]).length>0;
+    milestone('parcel','Two hands on opposite ends of a Christmas ribbon.');
+    const story=art?adultLuna()?'He’s holding the picture by the edges, like something valuable. I nearly threw that away.':
+      'The drawing from the fridge. She’s had it framed. There’s a little circle of clean paper where the magnet used to be.':
+      adultLuna()?'He holds the little strip of paper against the doorframe. I have to kneel to get my hand down where it used to fit.':
+      'A strip of paper with a mark near the bottom and a tiny handprint. She’s copied it from the wall in Escondido. We both have to kneel to line it up with the door.';
+    page('One end each',story,[
+      art?['Look at the drawing',()=>FarmLife.open('gallery')]:['Remember Escondido',()=>FarmGame.visitPlace('escondido')],
+      ['Stay for Christmas',()=>grown(t)]
+    ]);
+  }
   function tree(t){
     const {page,canvas,milestone,get}=ui(),wrap=FarmLife.get('wrap',false);
     if(wrap)milestone('cloth','I recognized a scrap of the baby wrap under a Christmas tree years away.');
-    if(ui().adultLuna())return page('Under the tree',wrap?'I recognize the cloth around the first parcel. I have a piece of that same weave at home.':'I recognize the bend in the star Dad always puts on top.',[['Sit with the family',()=>grown(t)]]);
+    if(ui().adultLuna())return page('Under the tree',wrap?'I recognize the cloth around the first parcel. I have a piece of that same weave at home.':'I recognize the bend in the star Dad always puts on top.',[['Give Dad his present',()=>familyGift(t)],['Sit with the family',()=>grown(t)]]);
     const root=page('Under the tree',wrap?'A bit of woven cloth tied round a little box. I recognize the pattern I made when she was small. A thread still sticks out where I missed a turn.':
       get('texas',[]).includes(1)?'Teddy is propped up against the trunk. One ear has had to be sewn back on.':
       'Old wrapping paper under the tree, flattened out and folded into little squares to save for next time.',
-      [['Look for Luna',()=>grown(t)],['Read the tag',()=>page('In familiar handwriting','“Daddy, you can open this one with me. I know what you’re like.”',[['Wait for her',()=>grown(t)]])]],
+      [['Look for Luna',()=>grown(t)],['Read the tag',()=>page('In familiar handwriting','“Daddy, you can open this one with me. I know what you’re like.”',[['Open it together',()=>familyGift(t)]])]],
       canvas('Gifts under the low branches',144,65));
     const a=view(root);a.plank(0,0,144,72);
     for(let i=0;i<8;i++)a.e(18*i,6,21,15+i%3*4,i%2?green:'#2e6954');

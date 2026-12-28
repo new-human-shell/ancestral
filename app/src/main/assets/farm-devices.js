@@ -9,10 +9,10 @@ window.FarmDevices=(()=>{
     phone:['Landline','#447557'],album:['Solomon','#bb6555'],music:['Music','#973f66'],research:['Research','#715094'],
     loom:['Wraps','#307f77'],words:['Words','#8a546c'],kitchen:['Kitchen','#a94b49'],news:['Reading','#754975'],
     proofs:['Margins','#336396'],work:['Workshop','#a76337'],thoughts:['Bunny','#805675'],art:['Gallery','#8e4857'],
-    time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
+    people:['People','#b06554'],score:['Music','#b36d23'],lab:['With Lulu','#2d7974'],time:['Years','#644260'],friends:['Company','#497a97'],calendar:['Today','#895837'],shelf:['Books','#576b50']
   };
   const screens={
-    jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','time','phone'],
+    jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','time','phone','lab','people','score'],
     mei:['family','album','loom','music','research','words','kitchen','photos','notes'],
     ramya:['family','proofs','desk','thoughts','news','work','photos','music','notes']
   };
@@ -35,7 +35,7 @@ window.FarmDevices=(()=>{
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    const pattern=icons[id]||icons[({people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
     if(pattern)pattern.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='*')r(i+3,j+4,1,1,'#fff3c6');}));
     else if(id==='desk'){r(3,4,12,9,'#1b223e');for(let i=0;i<3;i++){r(5+i,6+i,1,1,'#6de3b0');r(5+i,10-i,1,1,'#6de3b0');}r(9,10,4,1,'#fff');}
     else if(id==='calendar'){e(9,9,6,6,'#fff1b5');r(9,5,1,5,color);r(10,9,3,1,color);}
@@ -43,13 +43,18 @@ window.FarmDevices=(()=>{
     else{r(4,3,10,11,'#fff1cb');r(4,3,10,2,'#ffc040');for(let i=0;i<3;i++)r(6,6+i*2,6-i,1,'#9b6250');}
   }
   function home(id=FarmLife.role){
+    if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
+      ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],
+      ['The family album','gallery'],['An old recording','recording'],['The photograph','elsewhen'],
+      ['Marks on the door','years','years'],['Music','score'],['Back to three',()=>open('era',3),'three']]);
     if(!screens[id])id='jason';
     const t=FarmDay.time(),title=FarmLife.names[id]+'’s phone';
     const root=show(title,'<div class="pocket-phone '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-apps">'+screens[id].map(k=>'<button type="button" data-app="'+k+'"><canvas width="18" height="18" data-app="'+k+'" aria-hidden="true"></canvas>'+apps[k][0]+'</button>').join('')+'</div>'+
       '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[],'phone');
     for(const c of root.querySelectorAll('canvas'))appIcon(c);
-    const shortcuts={family:()=>family(id),notes:()=>notes(id),album:cat,music:()=>music(id),research:research,
+    if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');
+    const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:cat,music:()=>music(id),research:research,
       news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,pocket:()=>open('recursive'),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
@@ -142,7 +147,7 @@ window.FarmDevices=(()=>{
     const t=FarmDay.time(),jobs=window.FarmDesk?.summary?.();
     const events=['6:30 · Kitchen light','6:45 · Little feet',t.weekday?'8:00 · Preschool':'Morning · Pancakes','3:00 · Back together',t.dayOfWeek===4?'Today · Bins out':t.dayOfWeek===3?'6:00 · Trivia at the barbecue counter':'Thursday · Bins out','8:30 · Pinky promise'];
     if(jobs?.freeMorning)events.splice(2,0,'9:00 · Nothing on the calendar. At last.');
-    scene(today(),events,[['Try a different time','clock'],back('jason')]);
+    scene(today(),events,[['Around the year','seasons'],['Try a different time','clock'],back('jason')]);
   }
   function map(){
     show('A walk from here',text('East along Homestead Lane is Main Street. Keep walking past IHOP. Turn at the wooden sign for Briarwood.')+
@@ -155,7 +160,7 @@ window.FarmDevices=(()=>{
     const pages=get('journal',[]);
     show('Things worth keeping',pages.length?pages.map(({caption,day})=>'<div class="life-paper">'+fine(day)+text(caption)+'</div>').join(''):
       text('The first page is still warm from the printer. There’s room here for what happens next.'),
-      [['Letters for later','capsule'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world'],back('jason')]);
+      [['While I was out','traces','traces'],['In our own words','my-words','remember'],['Letters for later','capsule','letters'],['Lulu’s first words','words'],['Family drawings','gallery'],['Keep a copy of this world','save-world','shelf'],back('jason')]);
   }
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['The dog on the swing','oakhurst'],['A house in California','escondido'],

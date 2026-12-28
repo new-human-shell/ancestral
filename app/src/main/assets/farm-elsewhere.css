@@ -16,6 +16,9 @@
 .away-back{display:grid;min-height:145px;align-content:center;padding:12px;font-size:18px;background:repeating-linear-gradient(0deg,#fff4d1,#fff4d1 24px,#b2abab 25px);box-shadow:inset 0 0 13px #a9753640}
 .away-pencil{border-left:3px solid #915435;padding:6px 9px;background:#fff0cb;margin:7px auto;font-size:15px}
 .away-controls{grid-template-columns:repeat(3,minmax(0,1fr));max-width:300px}
+.away-controls .btn.away-arrow{font:bold 22px/1 system-ui,sans-serif;padding:4px}
+#modal[data-kind="away-helm"] .away-panel p[aria-live]{min-height:4.2em}
+#modal[data-kind="away-stick"] .away-panel p[aria-live]{min-height:2.8em}
 .away-controls [data-away="up"]{grid-column:2}
 .away-controls [data-away="left"]{grid-column:1}
 .away-controls [data-away="down"]{grid-column:2}
@@ -23,3 +26,10 @@
 .away-panel output{display:block;font:600 14px/1.45 ui-monospace,monospace;padding:9px;color:#fdf0c8;background:#324f51;white-space:pre-line}
 .away-panel .away-dots{color:#43604a;font:bold 18px monospace;letter-spacing:3px}
 @media(max-height:490px){.away-panel .away-picture{max-width:49vh}.away-panel .btn{padding:6px;min-height:39px}.away-panel p{margin:5px 0}.away-photo .away-picture{margin-bottom:6px}}
+@media(orientation:landscape) and (max-height:490px){
+ #modal:is([data-kind="away-helm"],[data-kind="away-stick"]) .away-panel{display:grid;grid-template-columns:1.2fr 1fr;column-gap:14px;align-items:center}
+ #modal:is([data-kind="away-helm"],[data-kind="away-stick"]) .away-picture{max-width:67vh;margin:2px auto}
+ #modal:is([data-kind="away-helm"],[data-kind="away-stick"]) .away-panel p[aria-live]{grid-column:1/-1;grid-row:2;min-height:2.8em;margin:8px 0 0}
+ .away-controls{grid-column:2;grid-row:1;width:100%;margin:3px auto}
+ .away-controls .btn{padding-inline:2px;min-height:43px}
+}

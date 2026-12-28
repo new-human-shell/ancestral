@@ -174,7 +174,8 @@ window.FarmGame=(()=>{
     actorSprites.clear();cfg=options;model={visiting:!!options.visiting,houseKey:!!options.houseKey,profile:options.profile||{id:'self',name:'You'},houses:sortedHouses(options.houses)};
     FarmLife.start(model);
     time=FarmNight.timeFor(model);
-    const restore=FarmNight.read(time,model)?.inBed===true;
+    model.houses=FarmLife.cast(model.houses);
+    const restore=FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
     const world=String(model.profile.id||'self');
     if(previousWorld!==world){sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
     previousWorld=world;
@@ -192,12 +193,23 @@ window.FarmGame=(()=>{
     paint();schedule();
     ui.canvas.focus({preventScroll:true});
   }
+  function recast(){
+    actorSprites.clear();checkTime(true);
+    if(!FarmYears.future()&&FarmNight.read(time,model)?.inBed&&area==='rabbit')restInDark();
+    paint();
+  }
+  function goHome(){
+    if(modal.open)closeModal();
+    if(scene==='inside')leave();
+    enter('home');
+  }
   function refresh(data={}){
     if(!model||model.visiting)return;
     if(data.profile)model.profile=data.profile;
     if(data.houses)model.houses=sortedHouses(data.houses);
     const restore=sitting?.asleep;
     FarmLife.start(model);
+    model.houses=FarmLife.cast(model.houses);
     time=FarmNight.timeFor(model);
     actorSprites.clear();rebuild();
     if(restore&&time.lightsOut&&map?.spots.jason)restInDark();
@@ -314,6 +326,7 @@ window.FarmGame=(()=>{
     rebuild({from});paint();
   }
   function workOrRest(t){
+    if(FarmYears.future()&&t.kind==='bed')return FarmPage.scene('The middle of the bed','The spot in the middle is still a little lower than the other two.',[['Find my room','growing'],['Put the quilt back',closeModal]]);
     const bedRole=FarmDay.role(model.profile);
     if(t.kind==='bed'&&model.visiting&&!model.houseKey)return note('This bed is for the household.');
     const bedSpot=map.spots[bedRole];
@@ -353,7 +366,7 @@ window.FarmGame=(()=>{
     placePlayer();centerCamera();updateNear();
   }
   function makeActor(person,spot,i,key=''){
-    const child=key==='luna'||isChild(person),species=person.pet?.species;
+    const child=key==='luna'?FarmYears.age()<13:isChild(person),species=person.pet?.species;
     return {kind:'person',id:person.id,person,x:spot.x,y:spot.y,anchor:spot,seat:i%6,child,species,role:key,
       face:spot.face||'down',walking:false,stride:0,nextStop:1,rest:spot.cooking||spot.fixed?Infinity:(hash(person.id)%22)/10,
       speed:spot.path?16:species?14:child?12:9};
@@ -374,8 +387,7 @@ window.FarmGame=(()=>{
     let slot=0;
     function position(person,key,spot){
       if(!spot)return;
-      const age=key==='luna'?FarmLife.get('age',3):3;
-      if(age!==3)person={...person,age,birthday:null,appearance:{...person.appearance,visualAge:age}};
+      person=FarmYears.visual(person,key);
       const a=makeActor(person,spot,actors.length,key);
       if(!passable(a.x,a.y,a)){
         // Multiple pets and unrelated residents can outnumber the drawn stations.
@@ -394,9 +406,16 @@ window.FarmGame=(()=>{
     }
     for(const p of locals)position(p,'',seats[slot++]);
     if(elsewhere(area))return;
+    if(FarmYears.future()&&area==='rabbit'){
+      for(const k of ['jason','mei','ramya']){
+        const guest=roles[k]||(FarmDay.role(model.profile)===k?model.profile:null);
+        if(guest)position(guest,k,{...({jason:{x:312,y:277},mei:{x:78,y:135},ramya:{x:249,y:284}}[k]),fixed:true});
+      }
+    }
     if(!family.length||['yard','panera','heb','bbq'].includes(area))return;
     for(const person of family){
       const role=FarmDay.role(person),key=roles[role]===person?role:'';
+      if(FarmYears.future()&&['luna','jason','mei','ramya'].includes(key))continue;
       const dest=FarmDay.location(key,source,time);
       const old=previous?.find(a=>a.id===person.id);
       const bed=FarmDay.inBed(key,area,time)&&map.spots[key]?.approach?map.spots[key]:null;
@@ -409,7 +428,7 @@ window.FarmGame=(()=>{
         continue;
       }
       if(bed){
-        const a=makeActor(person,old||bed,actors.length,key);
+        const a=makeActor(FarmYears.visual(person,key),old||bed,actors.length,key);
         if(old&&!old.bed)a.trip={goal:bed.approach,bed,until:clock+25};
         else bedPose(a,bed);
         actors.push(a);
@@ -457,6 +476,7 @@ window.FarmGame=(()=>{
       if(modal.open)closeModal();
       leave();note('Visiting hours are over. Good night!');return;
     }
+    if(time.minutes===47&&(force||before.minutes!==47)&&FarmLife.household&&!FarmYears.future())note('A thought · Y → Notes → Late ideas',7);
     if(force||time.key!==before.key){
       const previous=force||Math.abs(current.minutes-before.minutes)>1?null:actors;
       const seat=force||(sitting?.asleep&&!time.lightsOut)?null:sitting;
@@ -488,6 +508,7 @@ window.FarmGame=(()=>{
       const base=sourceMap();
       if(!area||!({rabbit:['rabbit','upstairs','yard'],parents:['parents','parents-up']}[base]||[]).includes(area))area=base||null;
     }
+    FarmKeepsakes.advance(time);
     map=area?areaFor(area):null;
     window.FarmScore?.update(area||"outside",time,playing);
     doors=model.houses.map((h,i)=>({kind:'door',id:h.id,x:-i*spacing,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}));
@@ -668,6 +689,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
     else if(t.kind==='look'){
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
+      if(FarmYears.look(t))return;
       if(window.FarmHearth?.look?.(t,area,time))return;
       if(area==='rabbit'){
         if(t.id==='baby-monitor')return watchNursery();
@@ -682,6 +704,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='phone')invoke('phone');
     else if(t.kind==='person'){
       if(elsewhere(area)&&FarmElsewhere.talk(t,time))return;
+      if(FarmYears.talk(t))return;
       if(t.asleep){
         if(['mei','ramya'].includes(t.role)&&(!model.visiting||model.houseKey))return FarmOutings.wake(t,()=>{t.asleep=false;t.awakeUntil=clock+120;paint();});
         return FarmDay.showText(t.person.name,'Fast asleep. You quietly tuck the blanket in.');
@@ -695,9 +718,10 @@ window.FarmGame=(()=>{
       if(t.bed&&area==='rabbit'&&['mei','ramya'].includes(t.role))
         return FarmNight.talk(t,actors.find(a=>a.role==='mei'));
       if(t.carried)return carry(t.id);
-      if(window.FarmHearth?.talk(t,time,area,model.visiting?null:()=>invoke('talk',t.person)))return;
-      if(window.FarmRegulars?.meet?.(t,area,time,model.visiting?null:()=>invoke('talk',t.person)))return;
-      if(window.FarmKeepsakes?.meet?.(t,area,time,model.visiting?null:()=>invoke('talk',t.person)))return;
+      if(window.FarmHearth?.talk(t,time,area,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
+      if(window.FarmRegulars?.meet?.(t,area,time,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
+      if(window.FarmKeepsakes?.meet?.(t,area,time,model.visiting||t.person.story?null:()=>invoke('talk',t.person)))return;
+      if(t.person.story)return FarmDay.showText(t.person.name,t.person.line||'You’re here. Come sit with us.');
       if(t.person.line)return FarmDay.showText(t.person.name,t.person.line);
       if(!t.bed&&dist(player,t)>.01){
         player.face=facing(t.x-player.x,t.y-player.y);
@@ -709,7 +733,8 @@ window.FarmGame=(()=>{
   function updateHud(){
     if(!ui||!model)return;
     const location=map?.roomAt?.(player.x,player.y)||map?.name||(scene==='outside'?'Homestead lane':currentHouse?.name||'Home');
-    if(ui.watch.textContent!==time.label)ui.watch.textContent=time.label;
+    const watchLabel=time.label+(FarmYears.age()===3?'':' · Luna '+FarmYears.age());
+    if(ui.watch.textContent!==watchLabel)ui.watch.textContent=watchLabel;
     ui.watch.classList.toggle('preview',time.preview);
     ui.watch.classList.toggle('unread',!model.visiting&&FarmDay.texts(time).length>0);
     if(ui.place.textContent!==location)ui.place.textContent=location;
@@ -1360,8 +1385,9 @@ window.FarmGame=(()=>{
       if(a.x<camera.x-20||a.x>camera.x+width+20)continue;
       sprites.push({y:a.y,draw:()=>{character(d,p,a.person,a);if(a.task)FarmHearth.item(p,a,clock);if(!map&&!window.PetArt?.isPet(a.person))activity(p,a);}});
     }
+    window.FarmSeasons?.decorate(p,area||(scene==='outside'?'outside':'room'),time,clock,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
-    sprites.push({y:player.y,draw:()=>character(d,p,model.profile,self,true)});
+    sprites.push({y:player.y,draw:()=>character(d,p,FarmYears.player(model.profile),self,true)});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
     const rider=actors.find(a=>a.carried);
     if(rider){
@@ -1392,7 +1418,7 @@ window.FarmGame=(()=>{
   }
   function inspect(){
     const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,pair:!!t.task?.pair,carried:!!t.carried}:{})}:null;
-    return {scene,area,houseId,visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
+    return {scene,area,houseId,yearAge:FarmYears.age(),viewpoint:FarmYears.future()?'luna':FarmLife.role,visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
   }
-  return {flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {recast,goHome,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

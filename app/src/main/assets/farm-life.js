@@ -13,6 +13,39 @@ window.FarmLife=(()=>{
     storage=id;book={};
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
   }
+  function cast(houses){
+    if(visiting||role!=='jason'||!get('storyFamily'))return houses;
+    const seen=FarmDay.cast(houses.flatMap(h=>h.residents)),result=houses.map(h=>({...h,residents:[...h.residents]}));
+    const make=k=>{const sex=k==='mark'?'Male':'Female';return {id:'story:'+k,story:true,name:names[k],sex,appearance:AvatarMaker.namedPreset(k==='susie'?'susie-older':k,sex)};};
+    const reserved=result.find(h=>h.id==='home');
+    if(!reserved)return houses;
+    for(const k of ['mei','ramya','luna'])if(!seen[k])reserved.residents.push(make(k));
+    const adults=['mark','susie'].filter(k=>!seen[k]).map(make);
+    if(adults.length){
+      const h=result.find(h=>h.residents.some(p=>FarmDay.parents(FarmDay.role(p))));
+      if(h)h.residents.push(...adults);
+      else result.push({id:'story:parents',name:'Susie & Mark’s house',residents:adults});
+    }
+    return result;
+  }
+  // Per-player checkpoints cannot be loaded into another profile or visit.
+  const slotKey=i=>storage+'.shelf.'+i;
+  function snapshot(i,write=false){
+    try{
+      if(write)localStorage.setItem(slotKey(i),JSON.stringify({at:new Date().toISOString(),data:book}));
+      return JSON.parse(localStorage.getItem(slotKey(i)));
+    }catch{toast('Could not access this shelf. Check available storage.');return null;}
+  }
+  function restore(i){
+    const slot=snapshot(i);if(!slot?.data)return false;
+    try{
+      const saved=JSON.stringify(slot.data);
+      if(!snapshot('undo',true))return false;
+      localStorage.setItem(storage,saved);book=slot.data;
+      if(visiting)FarmGame.recast();else FarmGame.refresh({houses:Homestead.layout()});
+      return true;
+    }catch{toast('The shelf couldn’t be restored.');return false;}
+  }
   function get(key,fallback){return Object.hasOwn(book,key)?book[key]:fallback;}
   function set(key,value){
     book[key]=value;
@@ -31,7 +64,6 @@ window.FarmLife=(()=>{
   function register(table){for(const [name,method] of Object.entries(table))routes.set(name,method);}
   function open(id,...args){
     if(routes.has(id))return routes.get(id)(...args);
-    if(['years','capsule','write-letter'].includes(id))return open('elsewhen');if(id==='ideas')return open('editor');if(id==='save-world')return open('journal');
     if(window.FarmElsewhere?.isArea?.(id))return FarmGame.visitPlace(id);
     if(window.FarmBooks&&['library','math','sudo','we','radical','writing','school','workshop'].includes(id))return FarmBooks.open(id);
     if(window.FarmDesk&&['desktop','mail','drafts','company','terminal','files','editor','projects','forge','gates','contracts','recursive'].includes(id))return FarmDesk.open(id);
@@ -40,7 +72,7 @@ window.FarmLife=(()=>{
     if(id==='laptop')return FarmLaptop.open('Office',profile);
     toast('That door is closed for now.');
   }
-  return {start,get,set,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
+  return {start,cast,snapshot,restore,get,set,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
 })();
 
 // Tiny pages use the game's own Back/close handling. Bind handlers directly
@@ -73,7 +105,7 @@ window.FarmPage=(()=>{
   }
   function portrait(key){
     const sex=['mark','jason'].includes(key)?'Male':'Female';
-    return avatar({id:'life:'+key,name:names[key],sex,appearance:AvatarMaker.namedPreset(key==='susie'?'susie-older':key,sex)},'life-portrait');
+    return avatar({id:'life:'+key,name:names[key],sex,appearance:FarmYears.visual({appearance:AvatarMaker.namedPreset(key==='susie'?'susie-older':key,sex)},key).appearance},'life-portrait');
   }
   function say(key,line){
     return '<div class="life-speaker">'+portrait(key)+'<div><b>'+esc(names[key])+'</b>'+text(line)+'</div></div>';

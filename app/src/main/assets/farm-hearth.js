@@ -67,6 +67,10 @@ window.FarmHearth=(()=>{
     if(!plans[key])return;
     const rows=plans[key],n=(index(t)+(key==='mei'?2:key==='ramya'?5:0)+phase)%rows.length;
     let choice=rows[n];
+    if(key==='luna'&&get('age',3)>3){
+      const older={5:['door','paint','I can reach'],8:['rug','book','Class is in session'],15:['library','phone','Working on a song']};
+      choice=[...(older[get('age')]||older[15]),'I’m still working on it.','Show me','growing'];
+    }
     if(key==='ramya'&&t.minutes<600&&window.FarmDesk?.summary?.().freeMorning)
       choice=['kettle','tea','Nothing at nine','I woke up trying to remember which call we’re late for. And then I remembered. There isn’t one.','Stay here','couch'];
     if(key==='mei'&&get('wrap',false)&&phase===0)choice=['table','wrap','The first wash','Feel the edge now, Bunny. It’s softer. She knows it’s hers even when it’s folded up.','See her weave','wraps'];
@@ -151,9 +155,10 @@ window.FarmHearth=(()=>{
     const key=a.role;
     if(!FarmLife.household||!plans[key])return false;
     const task=a.task||plan(key,t);
+    const own=FarmKeepsakes.learned(key,t,!!pillow);
     const first=greeted(a,t)||later(key);
     const older=key==='luna'&&get('age',3)>3;
-    const line=pillow||(!older&&first)||(older?FarmLulu.grownLine():key==='mei'&&t.breakfast?'The other side of the pancake looks like a rabbit. This side looks like the rabbit after it’s been run over.':task.line);
+    const line=own||pillow||(!older&&first)||(older?FarmLulu.grownLine():key==='mei'&&t.breakfast?'The other side of the pancake looks like a rabbit. This side looks like the rabbit after it’s been run over.':task.line);
     const pair=a.task?.pair&&FarmGame.inspect().actors.some(b=>b.id!==a.id&&b.pair);
     if(key==='luna')set('turn.lulucall',get('turn.lulucall',0)+1);
     const p=key==='luna'?[
@@ -167,6 +172,7 @@ window.FarmHearth=(()=>{
       [pillow?'Pillow talk':'Ask what’s on her mind',()=>conversation(key,t,!!pillow),'talk'],
       ['Ask to see her phone',()=>open('borrow',key),'borrow'],
       ['Come closer',()=>affection(key,pillow?'bed':'hug'),'hug'],
+      !pillow&&['How’s '+FarmKeepsakes.current(key,t).row[0]+' going?',()=>open('undertaking',key),'project'],
       !pillow&&['Have you seen…?',()=>find(key),'find']
     ];
     show(FarmLife.names[key],fine(pillow?'In the dark':older?'A possible afternoon':task.title)+say(key,line),
@@ -205,10 +211,10 @@ window.FarmHearth=(()=>{
     event('hug-'+key,'A quiet moment with '+FarmLife.names[key]+'.');hugScene(root,key,mode);
   }
   function hugScene(root,key,mode){
-    const people=mode==='bed'?['mei','jason','ramya']:[FarmLife.role,key];
+    const people=mode==='bed'||mode==='couch'?['mei','jason','ramya']:[FarmLife.role,key];
     const faces=people.map(k=>{
       const a=AvatarMaker.namedPreset(k,k==='jason'?'Male':'Female');
-      return FarmSprites.create(a,0,k==='luna'?3:null,false);
+      return FarmSprites.create(FarmYears.visual({appearance:a},k).appearance,0,k==='luna'?FarmYears.age():null,false);
     });
     animate(root,({rect:r,ellipse:e},n,d)=>{
       const bed=mode==='bed';
@@ -217,8 +223,8 @@ window.FarmHearth=(()=>{
       for(const x of [6,102]){r(x,5,24,26,'#63353d');r(x+2,7,20,22,'#273359');e(x+8,13,4,4,'#fff39f');r(x+11,7,2,22,'#936345');r(x+2,17,20,2,'#936345');}
       r(33,24,66,29,'#553448');r(35,25,62,24,bed?'#625282':'#bb5c54');
       faces.forEach((f,i)=>{
-        const offset=i-(people.length-1)/2,dist=bed?18:Math.max(12,29-n*2);
-        d.drawImage(f.frame(bed?'down':i?'left':'right',0),Math.round(54+dist*offset),15+Math.round(Math.sin(n/4+i)));
+        const offset=i-(people.length-1)/2,dist=bed||mode==='couch'?18:Math.max(12,29-n*2);
+        d.drawImage(f.frame(bed||mode==='couch'?'down':i?'left':'right',0),Math.round(54+dist*offset),15+Math.round(Math.sin(n/4+i)));
       });
       if(bed){r(34,36,64,15,'#8870ab');r(34,35,64,3,'#d4b8ec');for(let x=38;x<95;x+=7)r(x,41,4,4,'#ab8ec8');}
       if(n>6){const y=6+Math.round(Math.sin(n*.36));for(let j=0;j<4;j++)r(62+j,y+j,8-2*j,1,'#ff7a72');r(63,y-1,2,1,'#ff7a72');r(67,y-1,2,1,'#ff7a72');}
@@ -258,6 +264,7 @@ window.FarmHearth=(()=>{
   }
   function decorate(p,zone,t,clock){
     const {rect:r,ellipse:e}=p;
+    FarmYears.decorate(p,zone);
     if(zone==='upstairs'){
       if(t.bedtime&&Math.floor(clock/9)%4===1)r(96,97,2,2,'#fffaa9');
       return;
@@ -381,7 +388,7 @@ window.FarmHearth=(()=>{
     const root=show('One more chair',canvas(154,78,'Dinner table and conversation paths')+
       groups.map((g,i)=>'<div class="life-paper">'+fine(g.join(' · '))+text(lines[i]+(i===0&&count<=4?' '+lines[2]:''))+'</div>').join('')+
       fine(count<=4?'For the moment everybody can hear everybody.':'There’s still one table. How many conversations?'),
-      [count<8&&['Pull up a chair for '+guests[count],()=>table(count+1,phase),'invite'],count>2&&['Make the table smaller',()=>table(count-1,phase),'less'],['Stay for another story',()=>table(count,phase+1)],['Who first asked this?','mail']]);
+      [count<8&&['Pull up a chair for '+guests[count],()=>table(count+1,phase),'invite'],count>2&&['Make the table smaller',()=>table(count-1,phase),'less'],['Stay for another story',()=>table(count,phase+1)],['Bring the board to the table','duet','duet'],['Who first asked this?','mail']]);
     if(count>=5)event('whyFour','We had one table until we brought in the fifth chair. Then we had two conversations.');
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,154,78,'#764336');for(let j=0;j<78;j+=7)r(0,j,154,1,'#a55f41');
@@ -413,11 +420,11 @@ window.FarmHearth=(()=>{
     },0);
   }
   function couch(){
-    const root=show('Room for three',canvas(132,61,'The three of you on the sofa')+text(turn('couch',[
+    const root=show('Room for three','<span data-score="arms"></span>'+canvas(132,61,'The three of you on the sofa')+text(turn('couch',[
       'You move a stack of laundry. Mei leans against you and Ramya marks her page with your finger.',
       'A very small orange paw appears between two cushions.','Nobody has said a word in six minutes. The book is still open to the same page.'])),
-      [['Tell me what I missed',()=>exchange(FarmDay.time())],['Stay for a song','song'],['Fold the blanket',()=>house('the sofa')]]);
-    hugScene(root,'ramya','bed');event('couch','The book stayed on the same page for six minutes.');
+      [['Tell me what I missed',()=>exchange(FarmDay.time())],['Play a game on the rug','duet','duet'],['Stay for a song','song'],['Fold the blanket',()=>house('the sofa')]]);
+    hugScene(root,'ramya','couch');event('couch','The book stayed on the same page for six minutes.');
   }
   function remote(){
     const place=get('objects',{}).remote;

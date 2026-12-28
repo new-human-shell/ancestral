@@ -31,6 +31,21 @@ window.FarmElsewhere=(()=>{
       const id=b.dataset.away;
       b.onclick=()=>commands[id]?.(b);
     }
+    const pad=root.querySelector('.away-controls');
+    if(pad){
+      const keys={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',r:'turn',R:'turn'};
+      for(const dir of ['up','down','left','right']){
+        const button=pad.querySelector('[data-away="'+dir+'"]');
+        button.setAttribute('aria-label','Move '+dir);
+        button.classList.add('away-arrow');
+      }
+      pad.addEventListener('keydown',e=>{
+        if(e.ctrlKey||e.metaKey||e.altKey)return;
+        const id=keys[e.key];
+        if(id&&commands[id]){e.preventDefault();commands[id]();}
+      });
+      pad.querySelector('[data-away="turn"],[data-away="chart"]').focus({preventScroll:true});
+    }
     modal.scrollTop=0;modalContent.scrollTop=0;
     return root;
   }
