@@ -226,6 +226,7 @@ window.FarmOutings=(()=>{
     if(zone==='heb'&&id==='pharmacy'){pharmacy(t);return true;}
     if(zone==='bbq'&&id==='trivia'){triviaNight(t);return true;}
     if(zone==='bbq'&&['order','booth'].includes(id)){order('BBQ menu',barbecue);return true;}
+    if(zone==='ihop'&&id==='booth'&&t.ihopWork&&window.FarmBooth?.eligible()){FarmBooth.menu();return true;}
     if(zone==='ihop'&&id==='ketchup'){lunaBreakfast();return true;}
     if(zone==='ihop'&&['order','booth'].includes(id)){order('IHOP breakfast · open 24 hours',breakfast,'<p>Happy-face pancakes all day and all night.</p>');return true;}
     return false;

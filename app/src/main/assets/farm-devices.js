@@ -52,6 +52,7 @@ window.FarmDevices=(()=>{
       ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
       get('thirdWindow')&&['A folded sheet','third-window','window'],get('pumpkin')&&['An old home movie','matinee','reel'],
       get('firstCopy')&&['The first copy','author-copy','copy'],
+      window.FarmBooth?.tucked?.()&&['In the lining of a bag','booth-papers','booth-papers'],
       ['Marks on the door','years','years'],['Music','score']]);
     if(!screens[id])id='jason';
     const t=FarmDay.time(),title=FarmLife.names[id]+'’s phone',wall=id==='ramya'&&get('bunnyCount');
@@ -136,7 +137,7 @@ window.FarmDevices=(()=>{
     const root=show('Howse',fine('Family group · '+key)+'<div class="life-chat">'+rows.map(([at,k,body])=>
       '<div class="'+(k===id?'out':'in')+'"><b>'+FarmLife.names[k]+' · '+(Math.floor(at/60)%12||12)+':'+String(at%60).padStart(2,'0')+'</b>'+esc(body)+'</div>').join('')+'</div>'+
       '<div class="life-line"><input type="text" aria-label="Family group message" maxlength="280" placeholder="Write to the Howse"><button type="button" class="life-option" data-send>Send</button></div>',
-      [['Where is the charger?',()=>send('Where is the charger?'),'location'],['Tea?',()=>send('Tea?')],
+      [id==='jason'&&window.FarmBooth?.option?.(),['Where is the charger?',()=>send('Where is the charger?'),'location'],['Tea?',()=>send('Tea?')],
        ['About the shoe…',()=>send('Did you find her shoe?'),'shoe'],['The box in the library','third-window','window'],
        ['The shopping list','shopping-list','list'],get('pumpkin')&&['Watch the home movie','matinee','reel'],back(id)],'family');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');box.scrollTop=box.scrollHeight;

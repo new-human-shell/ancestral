@@ -592,6 +592,7 @@ window.FarmTown=(()=>{
   const maps={town,yard:garden,panera:cafe,school,heb,bbq:()=>restaurant(true),ihop:()=>restaurant(false)};
   function make(id,time={}){
     const room=maps[id]();
+    if(id==='ihop'&&time.ihopWork&&window.FarmBooth?.eligible())room.targets.find(t=>t.id==='booth').label='The corner by the outlet';
     if(id==='ihop'&&time.lateLaptop){room.spots.ramya={x:212,y:134,face:'up',fixed:true};room.spots.jason={x:111,y:130,face:'right',fixed:true};}
     let floor,night;
     room.paint=(d,p,t,now=time,sprites=[])=>{

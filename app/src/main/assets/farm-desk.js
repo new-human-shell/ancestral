@@ -81,10 +81,10 @@ window.FarmDesk=(()=>{
       default:box(7,3,6,6,gold);box(1,6,18,11,'#c57c4f');r(2,10,16,1,ink);box(8,9,4,4,gold);
     }
   }
-  function open(id='desktop',resume){
+  function open(id='desktop',resume,startArg){
     const s=data(),session={},stack=[];
     FarmDeskWork.summary(s);
-    let route={id},actions=[];
+    let route={id,arg:startArg},actions=[];
     const save=()=>FarmLife.set('desk',s);
     const event=(key,line)=>FarmLife.event(key,line);
     const go=(id,arg)=>{stack.push(route);if(stack.length>40)stack.shift();swap(id,arg);};
@@ -556,5 +556,27 @@ window.FarmDesk=(()=>{
   }
 
   FarmLife.register({'old-home':()=>open(oldHome()?'old-home':'desktop')});
-  return {open,summary};
+  // Table seven works on a new page, even when a saved copy was used
+  // on a previous visit. No path entered by the player is overwritten.
+  function pagesForBooth(){
+    if(!window.FarmBooth?.eligible())return [];
+    return Object.entries(data().files).reverse().filter(([k,v])=>typeof v==='string'&&v.length<=2400)
+      .map(([path,value])=>({path,value}));
+  }
+  function keepBoothCopy(body,serial){
+    if(!window.FarmBooth?.eligible())return {error:'The laptop is closed.'};
+    if(!body.trim())return {error:'There’s nothing to save yet.'};
+    const base=data(),s={...base,files:{...base.files},revisions:{...base.revisions}};
+    const disk=virtualDisk(s);
+    for(let i=1;i<=49;i++){
+      const path='/desk/booth-'+serial+(i===1?'':'-'+i)+'.txt';
+      if(Object.hasOwn(disk.docs,path)||disk.dirs.includes(path))continue;
+      const error=disk.write(path,body);
+      if(error)return {error};
+      if(!FarmLife.set('desk',s))return {error:'Storage full. This copy won’t survive a restart.'};
+      return {path};
+    }
+    return {error:'There’s no room for another copy.'};
+  }
+  return {open,summary,pagesForBooth,keepBoothCopy};
 })();

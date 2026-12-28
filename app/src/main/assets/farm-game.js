@@ -681,6 +681,7 @@ window.FarmGame=(()=>{
     const playingKids=window.FarmChildWorld?.step?.({actors,area,time,clock,player,dt,pathTo,travel,animate,sitting,dist,note});
     for(const a of actors){
       if(playingKids?.has(a))continue;
+      if(map?.stepActor?.(a,{player,dt,clock,pathTo,travel,animate,dist,note}))continue;
       if(a.carried){a.x=player.x;a.y=player.y;a.face=player.face;continue;}
       if(a.awakeUntil&&clock>a.awakeUntil){a.awakeUntil=0;if(a.bed)a.asleep=true;}
       if(a.role==='luna'&&a.anchor.cinema){
