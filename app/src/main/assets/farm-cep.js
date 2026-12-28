@@ -12,8 +12,11 @@ window.FarmCep=(()=>{
   const flowers=()=>FarmElsewhere.ui.get('gardenVisits',[]).length;
   const make=id=>FarmCepMap.make(id);
   const leave=['Step away',()=>closeModal(),'leave'];
-  function roster(id,t){
+  // Mei attends the May 4 lab meeting before moving into Abrego in August.
+  const firstDay={bagel:20150911,debbie:20160222,mei:20160504};
+  function scheduled(id,t){
     const y=t.year,wed=t.dayOfWeek===3,inSession=meeting(t),early=y<=2012;
+    const today=date(t),debbie=today>=firstDay.debbie;
     const manager=early?'danielle':'joel';
     if(y<2011||t.minutes<480||t.minutes>=1200)return [];
     const names=[];
@@ -22,17 +25,17 @@ window.FarmCep=(()=>{
       if(wed&&t.minutes>=690&&t.minutes<930)names.push('john','leda');
       names.push(manager);
       if(names.length===1)names.push('sangin','daniel');
-      if(y>=2014)names.push('bagel');
+      if(today>=firstDay.bagel)names.push('bagel');
       if(inSession)names.push('daniel','sangin');
       if(y<=2015&&(early||wed))names.push('max');
       if(wed||t.dayOfWeek===2)names.push('rachel');
-      if(y>=2016&&(wed||t.dayOfWeek===1))names.push('mei');
-      if(y===2016&&wed&&t.minutes>=690&&t.minutes<930)names.push('debbie');
+      if(today>=firstDay.mei&&(wed||t.dayOfWeek===1))names.push('mei');
+      if(debbie&&y===2016&&wed&&t.minutes>=690&&t.minutes<930)names.push('debbie');
     }else if(!inSession){
       if(!locked(t)){
         if(!wed&&t.dayOfWeek!==2)names.push('rachel');
-        if(!wed&&y>=2016)names.push('debbie');
-        if(wed&&y>=2016&&t.minutes>=930)names.push('debbie');
+        if(!wed&&debbie)names.push('debbie');
+        if(wed&&debbie&&t.minutes>=930)names.push('debbie');
       }else if(y<=2020){
         names.push('mei',manager);
         if(wed)names.push('daniel','sangin');
@@ -40,6 +43,15 @@ window.FarmCep=(()=>{
       }else if(wed&&t.minutes>=720&&t.minutes<900)names.push('daniel');
     }
     return [...new Set(names)];
+  }
+  // The meeting takes precedence for those on that year's guest list.
+  // Outside it, honour an existing stop in IV before filling an open desk.
+  function atMeeting(key,t){
+    return Object.hasOwn(firstDay,key)&&meeting(t)&&scheduled('cep-room',t).includes(key);
+  }
+  function roster(id,t){
+    const names=scheduled(id,t);
+    return meeting(t)?names:names.filter(key=>!Object.hasOwn(firstDay,key)||!FarmIV.where(key,t));
   }
   function locals(id,t,local){
     return roster(id,t).map(key=>({...FarmCEPPeople.local(key,t.year,local),cep:true,cepKey:key}));
@@ -113,5 +125,5 @@ window.FarmCep=(()=>{
       FarmGame.walkTo({kind:'look',id:id==='grave'?'john-grave':'cut-flowers'});
     }
   }
-  return {has,year,make,locals,meet,use,roster,locked,meeting,memorial,flowers};
+  return {has,year,make,locals,meet,use,roster,locked,meeting,atMeeting,memorial,flowers};
 })();

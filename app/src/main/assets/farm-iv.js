@@ -24,6 +24,7 @@ window.FarmIV=(()=>{
   // One IV stop per person at any given time. Overnight pacing belongs
   // to the day that just began, so midnight is part of the first hour.
   function where(key,t=FarmDay.time()){
+    if(FarmCep.atMeeting(key,t))return null;
     const special=FarmIVHistory.where(key,t);
     if(special!==undefined)return special;
     const h=t.minutes/60;
@@ -68,6 +69,7 @@ window.FarmIV=(()=>{
   const walk=(x,y,u,v)=>({x,y,path:[{x,y},{x:u,y:v}]});
   function seat(k,t){
     const place=where(k,t);
+    if(place==='iv-labyrinth')return walk(268,100,335,99);
     if(place==='iv-erin')return walk(80,129,144,123);
     if(place==='iv-street')return {breezy:walk(297,140,350,140),bagel:stop(233,135),michelle:walk(195,145,118,130)}[k];
     if(place==='iv-abrego')return {breezy:walk(252,141,293,139),bagel:stop(174,144),michelle:walk(131,130,95,149)}[k];
@@ -152,7 +154,11 @@ window.FarmIV=(()=>{
     switch(p.ivKey){
       case 'erin':return say(p,FarmIVHistory.shared(t)?'I left a mug for you on the shelf.':'Hi.',[
         FarmIVHistory.gesture(p,t)||leave],FarmIVHistory.shared(t)?'Erin is home. Your key is still warm in your pocket.':'Erin has dyed her hair blue.');
-      case 'bagel':return bagel(p,t);
+      case 'bagel':
+        if(where('bagel',t)==='iv-labyrinth')return FarmRowShow.lilac(()=>say(p,
+          'The moon moves if you walk. Watch.',[
+            ['Walk with her',()=>one('Lagoon Island','Three steps to the left. She waits for the reflection to catch up.'),'moon-walk'],leave]));
+        return bagel(p,t);
       case 'solomon':return scene('Solomon','A baby orange tabby is sitting in the lid of a shoebox. He has very serious eyebrows.',[
         ['Slide a pencil toward him',()=>{event('iv-paw','Solomon helped with the homework on Abrego Road.');one('One orange paw','The pencil rolls right back to you. He waits for you to take your turn.');},'pencil'],
         ['Offer a fingertip',()=>one('A small engine','He bumps your hand so hard he has to put a foot out.'),'pat'],leave]);

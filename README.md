@@ -95,6 +95,8 @@ At Panera, tap the little **SIP** keypad between the bakery and the counter or a
 
 At H-E-B, follow the red runner on the left under the **BBQ** sign. There are two powered tables near the door. Open **Start → Bag** to see your supplies. In **Backpack**, drink the coffee or have a pastry when you get tired.
 
+At 9 PM on May 4, 2016, take the path from Del Playa to the stone labyrinth and head up to the lagoon. Listen for somebody walking with her hands in her pockets.
+
 ### The Wednesday meeting
 
 Try the lab on a Wednesday between noon and 3 PM in 2011, then again in 2016. After the August 2017 eclipse, look for people in the courtyard. You can also find the campus, Isla Vista, Boone and Edmonton under **Map → Roads** in other years.

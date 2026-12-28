@@ -103,6 +103,15 @@ def test(browser):
     assert set(actors) >= {'iv:'+key for key in ['bagel','helen','breezy','avery','debbie','mei']}
     p.clock.run_for(4000)
     assert actors['iv:avery']['x'] != farm.actors(p)['iv:avery']['x']
+    visit('2016-05-04T21:00','labyrinth')
+    assert 'iv:bagel' in farm.actors(p)
+    assert 'bagel' not in p.evaluate("FarmIV.roster('iv-beehive')")
+    farm.walk(p,'person','iv:bagel','modal',41000)
+    assert '気持ち' in body() and 'moon' in body(),body()
+    choose('in-step')
+    choose('song')
+    assert 'Vampillia' in body()
+    close()
     visit('2018-01-01T10:05','abrego')
     walk('door')
     assert '2017' in body()

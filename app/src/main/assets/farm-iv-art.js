@@ -256,6 +256,12 @@ window.FarmIVArt=(()=>{
     }
     return (d,p,time,sprites)=>{
       if(cycle)cyclists(d,sprites,w,time,cycle,id==='iv-street'?8:6);
+      if(id==='iv-labyrinth'&&t.night){
+        for(let i=0;i<7;i++){
+          const glint=Math.round(4*Math.sin(time*1.7+i*2.8));
+          p.rect(w-43-i+glint,47+i*3,4+i*2,1,i%2?'#e4e7b4':'#9edbde');
+        }
+      }
       if(water)for(let i=0;i<w;i+=5){
         const height=Math.round(3*Math.sin(i/14+time*2)+2*Math.sin(i/9+time));
         p.rect(i,299+height,6,2,paper);p.rect(i,310+height,4,1,'#b3ece6');
@@ -535,6 +541,11 @@ window.FarmIVArt=(()=>{
   function accessories(d,actor,clock,t){
     const key=actor.person.ivKey;
     const {rect:r}=FarmArt.brush(d),x=Math.round(actor.x),y=Math.round(actor.y);
+    if(key==='bagel'&&actor.person.appearance?.pockets){
+      const beat=clock%2,v=y-33-Math.round(beat*4),u=x+9+Math.round(Math.sin(beat*3)*2);
+      r(u,v,4,3,ink);r(u+2,v-6,2,7,ink);r(u+3,v-6,4,3,ink);
+      r(u,v,3,2,paper);r(u+2,v-5,1,6,paper);r(u+3,v-5,3,1,paper);
+    }
     if(key==='breezy'){
       const left=actor.face==='left',side=left||actor.face==='right',u=x+(side?left?-2:1:-7);
       for(const [i,c] of [sun,rose,'#70eded'].entries())r(u,y-11+i,3,1,c);

@@ -163,10 +163,12 @@ window.FarmIVHistory=(()=>{
     if(['breezy','bagel','debbie','avery'].includes(key)&&marker(t))return 'iv-houses';
     if(d>=20150920&&d<=20170821&&['debbie','breezy','bagel','avery','michelle'].includes(key)&&h>=11&&h<17)
       return 'iv-houses';
+    if(key==='bagel'&&d>=20150920&&t.year<2017&&h>=20.5&&h<23.5)return 'iv-labyrinth';
     if(t.year===2017&&['breezy','bagel','debbie','avery'].includes(key)&&h>=17)return 'iv-houses';
     return undefined;
   }
   function style(key,t,a){
+    if(key==='bagel'&&where(key,t)==='iv-labyrinth')return {...a,pockets:true};
     if(key==='erin')return {...a,pendant:'chai',hairColor:shared(t)?a.hairColor:'#306fd3'};
     if(key==='breezy')return {...a,hairColor:'#f5cd69',glasses:t.day%2?2:0,glassesColor:'#201828',
       shirtColor:['#f15569','#3cc2b7','#d461bd'][t.day%3],detail:1,shirt:4};
