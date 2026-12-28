@@ -54,7 +54,8 @@ def run(browser):
     p.reload()
     p.clock.run_for(490)
     directory()
-    tap('[data-tab="2"]')
+    tap('[data-rolltab="2"]')
+    assert p.evaluate('FarmGame.isOpen()')
     assert p.locator('#modal [data-friend]').count()==1
     tap('[data-friend=debbie]')
     pick('friends','pair-jenni','walk')

@@ -21,7 +21,7 @@ window.FarmRollCall=(()=>{
       fine('Slide to look ahead. Time stays put until you choose a trip.')+
       '<div class="roll-areas">'+T.groups.map((s,i)=>key('area',i,s)).join('')+'</div>'+
       '<input type="search" aria-label="Look up a neighbor" placeholder="Find a name or place" autocomplete="off">'+
-      '<div class="roll-nav">'+['All 40','Out','★ Saved','Recent'].map((s,i)=>key('tab',i,s)).join('')+'</div>'+
+      '<div class="roll-nav">'+['All 40','Out','★ Saved','Recent'].map((s,i)=>key('rolltab',i,s)).join('')+'</div>'+
       '<div class="roll-cards"></div></div>',[
         ['Jing Lin · 静林','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark'],FarmAlong.entry(),people,present
       ],'rollcall');
@@ -36,7 +36,7 @@ window.FarmRollCall=(()=>{
       one('.roll-face').textContent=label(q)+' · '+crowd.filter(z=>z.room).length+' out';
       search.value=q.search;
       for(let b of root.querySelectorAll('[data-area]'))b.setAttribute('aria-pressed',+b.dataset.area===q.group);
-      for(let b of root.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',+b.dataset.tab===q.tab);
+      for(let b of root.querySelectorAll('[data-rolltab]'))b.setAttribute('aria-pressed',+b.dataset.rolltab===q.tab);
       const s=q.search.trim().toLowerCase(),stars=T.stars(),rec=T.recent(),order=q.tab===3?rec:stars;
       const rows=crowd.filter(z=>(q.group===-1||q.group===z.group)&&
         (name[z.k]+' '+z.label+' '+T.groups[z.group]).toLowerCase().includes(s)&&
@@ -59,8 +59,8 @@ window.FarmRollCall=(()=>{
     for(const b of root.querySelectorAll('[data-day]'))b.onclick=()=>{
       const d=+b.dataset.day;q.n=d?q.n+d*1440:T.now();q.live=q.n===T.now();update();
     };
-    for(const b of root.querySelectorAll('[data-tab]'))b.onclick=()=>{
-      q.tab=+b.dataset.tab;if(!q.tab){q.group=-1;q.search='';}update();
+    for(const b of root.querySelectorAll('[data-rolltab]'))b.onclick=()=>{
+      q.tab=+b.dataset.rolltab;if(!q.tab){q.group=-1;q.search='';}update();
     };
     range.oninput=()=>{q.n=T.noon(q.n)+Number(range.value);q.live=q.n===T.now();update();};
     search.oninput=()=>{q.search=search.value;if(q.search){q.group=-1;q.tab=0;}update();};
