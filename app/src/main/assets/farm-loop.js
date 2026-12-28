@@ -62,9 +62,9 @@ window.FarmLoop=(()=>{
       if(id&&(!where||where===id))return {n,id};
     }
   }
-  function actor(k){
+  function actor(k,opts){
     const [name,years,preset,hair,hairColor,skin,shirtColor]=cast[k];
-    const age=years+FarmYears.age()-3,sex=k==='michael'?'Male':'Female';
+    const age=years+(opts?.atAge??FarmYears.age())-3,sex=k==='michael'?'Male':'Female';
     const appearance={...AvatarMaker.preset(preset,sex,3),hair,skin,shirtColor,visualAge:age,
       hairColor:age>55?'#806969':hairColor,hat:k==='madeleine'?13:0,hatColor:'#34526b',
       glasses:['michael','emily','rachel'].includes(k)?1:0,facial:k==='michael'?3:0,detail:0};
@@ -102,7 +102,7 @@ window.FarmLoop=(()=>{
     story(name(k),[id?label(id)+(who.length?' · '+who.join(', '):''):'Gone home for the day.',book(k).piece||note(k)],[
       id?['Catch up',()=>arrive(k),'visit',FarmDay.time().label]:
       ['Next time they’re out',()=>arrive(k,soon),'visit',label(soon.id)+' · '+stamp(soon)],
-      window.FarmFlats?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmWires?.offer?.(k),
       ['Meet at '+label(base(k)),()=>arrive(k,onDuty),'work',stamp(onDuty)],
       ['Walk to '+label(base(k)),go(base(k)),'walk'],['Who’s around?',people,'people'],
       FarmDay.time().preview&&['Return to the present',FarmDay.present,'present'],bye

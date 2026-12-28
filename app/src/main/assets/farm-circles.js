@@ -92,7 +92,7 @@ window.FarmCircles=(()=>{
   }
   function unread(){
     const entries=get('circles',{}),day=today();
-    return cards.filter(c=>arrived(c,entries[c.key],day)>(entries[c.key]?.read||0)).length;
+    return (window.FarmWires?.unread?.()||0)+cards.filter(c=>arrived(c,entries[c.key],day)>(entries[c.key]?.read||0)).length;
   }
   function home(){
     const entries=get('circles',{}),day=today();
@@ -102,7 +102,7 @@ window.FarmCircles=(()=>{
         newPost?'New letter':r?'You wrote · '+date(r.day):c.letters.map(a=>a[0]).join(' · ')];
     });
     show('People',text('Every so often two letters in different boxes turn out to be about the same thing.')+
-      fine('Old correspondence · all letters stay in the game.'),[['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Sakura, Avery, Leda and Isha'],
+      fine('Old correspondence · all letters stay in the game.'),[window.FarmWires?.entry?.(),['Who’s on Station Row?','station-row','row','Debbie, Breezy, Erin, Sakura, Avery, Leda and Isha'],
       ['Neighbors on the Green Line','green-people','green','From Glass Market to Black Kite Quay'],...list,['Leda & John','seminar','seminar','A box from Santa Barbara'],
       ['An invitation from Susie','susie','invite',get('sideStreet',{}).shows?.length?'The next picture show':'Bring a chair. I’ll explain later.'],
       ['The side street','neighbor-street','street','Gage and Campbell · Mark’s music room'],

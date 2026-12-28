@@ -60,10 +60,10 @@ window.FarmNoon=(()=>{
       if(id&&(!stop||stop===id))return {n,id};
     }
   }
-  function actor(k){
+  function actor(k,opts){
     const [title,id,preset,hair,hairColor,skin,shirtColor]=cast[k];
     const sex=['joel','daniel','andy','tadeg','chris'].includes(k)?'Male':'Female';
-    const age=27+keys.indexOf(k)%7+FarmYears.age()-3;
+    const age=27+keys.indexOf(k)%7+(opts?.atAge??FarmYears.age())-3;
     const appearance={...AvatarMaker.preset(preset,sex,3),skin,shirtColor,hair,hairColor:age>=55?'#756972':hairColor,hat:0,
       facial:k==='daniel'?3:k==='joel'?1:0,glasses:['jami','tadeg','amelie','chris'].includes(k)?1:0,visualAge:age,detail:0};
     return {id:'noon:'+k,noon:k,name:title,sex,age,appearance};
@@ -98,7 +98,7 @@ window.FarmNoon=(()=>{
     const stamp=v=>C.date(v.n)+' · '+C.display(v.n)+' · Visit in time';
     panel(name(k),[id?label(id)+' · '+t.label:'Off campus for now.',book(k).done||cast[k][9]],[
       id?['Say hi',()=>visit(k),'visit']:['Catch up next time',()=>visit(k,s),'visit',stamp(s)],
-      window.FarmFlats?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmWires?.offer?.(k),
       ['Meet at '+label(base(k)),()=>visit(k,work),'work',stamp(work)],
       ['Look around '+label(base(k)),go(base(k)),'walk'],['Office hours',directory,'directory'],
       t.preview&&['Return to the present',FarmDay.present,'present'],bye]);
@@ -167,7 +167,7 @@ window.FarmNoon=(()=>{
     panel(name(k),[[k,following?next:lines[n%lines.length]]],[
       pair&&[pair[0],pair[1],'pair'],[title,question,'talk'],[other,ask,'more'],
       ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
-      window.FarmFlats?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
       ['What time are you here?',()=>find(k),'find'],bye
     ]);
   }

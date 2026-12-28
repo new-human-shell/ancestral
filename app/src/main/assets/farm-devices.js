@@ -56,6 +56,7 @@ window.FarmDevices=(()=>{
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
       ['Return to the present',()=>open('era',3),'three','Home · Today · Local time · Luna at 3'],
+      window.FarmWires?.entry?.(),
       ['The computer I grew up with','old-home','old-home'],['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
       get('thirdWindow')&&['A folded sheet','third-window','window'],get('pumpkin')&&['An old home movie','matinee','reel'],
@@ -199,6 +200,7 @@ window.FarmDevices=(()=>{
        !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
        ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
+       window.FarmWires?.entry?.(),
        window.FarmFlats?.entry?.(),
        window.FarmSky?.entry?.(),
        window.FarmThursday?.button?.(),window.FarmDawn?.entry?.(),
@@ -220,7 +222,7 @@ window.FarmDevices=(()=>{
   function photos(){
     const items=[['A girl in a paper crown','gallery'],['Solomon’s box','solomon','solomon'],['The dog on the swing','oakhurst'],['A house in California','escondido'],
       ['Two breakfasts, eight hours apart','california'],['A little brass bell','trading'],['The picture with a name crossed out','grandma']];
-    show('Camera roll',fine('A few photographs have a very long exposure.'),[['Take a picture','camera','take'],['My roll of twelve','roll','roll'],...items]);
+    show('Camera roll',fine('A few photographs have a very long exposure.'),[['Take a picture','camera','take'],['My roll of twelve','roll','roll'],window.FarmWires?.album?.(),...items]);
   }
   // These are the cat's hiding places, in the order visitors tried them.
   // The order survives in a folded box long after the cat stopped using it.

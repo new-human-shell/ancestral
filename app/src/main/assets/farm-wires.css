@@ -1,0 +1,68 @@
+/* A pocket screen in a dark room. */
+.wire-board{background:#141731;color:#fff3d5;padding:10px;border:2px solid #31213f;border-radius:11px;box-shadow:inset 0 2px #566189;font:15px/1.39 system-ui,sans-serif;min-width:0;overflow-wrap:anywhere}
+.wire-board *{box-sizing:border-box;min-width:0}
+.wire-board button{color:inherit;background:#293258;border:1px solid #717d99;padding:8px 7px;border-radius:6px;box-shadow:0 2px #0e0f27;font:600 14px/1.25 system-ui,sans-serif;min-height:41px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wire-board button:focus-visible,.wire-board button:active,.wire-board .wire-main{background:#ffcc79;color:#242341;border-color:#fff0bd}
+.wire-board .life-pixel{margin:5px auto;box-shadow:0 0 0 1px #837aa8;max-width:100%}
+.wire-board .wire-finder{touch-action:none;cursor:grab}
+.wire-count{text-align:center;min-height:2.8em}
+.wire-board .wire-time{color:#cdcce8;font:600 12px/1.4 ui-monospace,monospace;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 7px}
+.wire-time span:last-child{text-align:right}
+.wire-time .in-focus{color:#ffe77f}
+.wire-board p{font-size:14px}
+.wire-head{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 8px}
+.wire-head:empty{display:none}
+.wire-head .life-option{padding:7px 8px;flex:1 1 105px;min-height:40px;text-align:center;color:#fff5d9;background:#3b3065}
+.wire-head .life-option small{color:#fff5d9}
+.wire-chats{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.wire-board .wire-thread{display:grid;align-items:center;grid-template-columns:36px 1fr auto;width:100%;text-align:left;gap:7px;background:#202544;border:0;border-bottom:1px solid #5f5479;padding:9px 5px}
+.wire-thread:active *,.wire-thread:focus-visible *{color:#242341}
+.wire-thread b{display:block;font-size:15px}
+.wire-thread small{display:block;color:#aedcda;font-size:11px;line-height:1.22;margin:3px 0}
+.wire-excerpt{display:block;color:#f0e5cb;font-size:12px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wire-hour{color:#e6bad2;font-size:10px;font-variant-numeric:tabular-nums;font-weight:500;align-self:flex-start}
+.wire-stamp{position:relative}
+.wire-stamp small{position:absolute;right:-1px;bottom:-5px;background:#141731;color:#ffd066;padding:2px;border-radius:5px}
+.wire-board [data-portrait]{image-rendering:pixelated;width:100%;display:block;aspect-ratio:1;border-radius:6px}
+.wire-names{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;color:#ded6f5;font-size:11px;text-align:center;margin:5px auto 8px}
+.wire-names canvas{max-width:33px;margin:0 auto 2px}
+.wire-log{max-height:clamp(164px,38vh,385px);overflow:auto;overscroll-behavior:contain;padding:0 3px;scrollbar-color:#9c8fb1 #202544}
+.wire-log::-webkit-scrollbar{width:4px}
+.wire-log::-webkit-scrollbar-thumb{background:#9c8fb1}
+.wire-line{display:block;padding:7px 10px;background:#2c3358;margin:3px 0;border-radius:3px 12px 12px 12px;max-width:93%;width:fit-content;line-height:1.34}
+.wire-line[hidden]{display:none}
+.wire-line b{display:block;color:#ffb79b;font-size:12px;margin:0 0 2px}
+.wire-1 b{color:#91f4da}.wire-2 b{color:#ffe78e}.wire-3 b{color:#b5d3ff}
+.wire-self{background:#14605e;border-radius:12px 3px 12px 12px;margin-left:auto}
+.wire-self b{color:#a4e6d3}
+.wire-small,.wire-live,.wire-wait{margin:9px auto 7px;font-size:13px;text-align:center;color:#d5cbed;min-height:19px}
+.wire-wait{padding:39px 0}
+.wire-tools,.wire-move{display:flex;gap:6px;margin:8px 0 5px}
+.wire-tools button,.wire-move button{flex:1 1 auto;text-align:center}
+.wire-move button{font-size:13px;min-height:38px;padding:5px 3px}
+.wire-slider{display:grid;grid-template-columns:43px minmax(0,1fr) 45px;align-items:center;gap:5px;color:#d6d9ee;font-size:12px}
+.wire-slider input[type=range]{width:100%;accent-color:#e8bd6d;min-height:33px;margin:0;touch-action:pan-y;background:transparent;box-shadow:none;padding:0}
+.wire-slider output{text-align:right;font:12px ui-monospace,monospace}
+.wire-cue summary{cursor:pointer;padding:7px 0;color:#ffdd98;font-size:13px}
+.wire-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.wire-grid .wire-thumb{font-size:13px;padding:3px 5px 7px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.wire-sky,.wire-negative{aspect-ratio:208/120;display:grid;place-content:center;color:#b2bad8;background:#141731;width:100%;margin:5px auto}
+.wire-grid small{font-size:12px;font-weight:400}
+.wire-board .wire-sheet{display:grid;width:100%;grid-template-columns:42% 1fr;text-align:left;gap:10px;align-items:center;margin:5px 0}
+.wire-sheet small{display:block;margin-top:5px;font-weight:400}
+.wire-paper{overflow-x:auto;padding:0 1px}
+.wire-large .life-pixel{width:200%;max-width:none}
+.wire-strips button{display:block;border:0;padding:0;position:relative;width:100%;margin:3px auto}
+.wire-strips button .life-pixel{height:50px;object-fit:cover}
+.wire-strips span{position:absolute;bottom:4px;right:3px;font:10px monospace;color:#fff5de;background:#141731;padding:2px 3px}
+@media(max-height:490px){
+  .wire-board .wire-finder{width:min(100%,79vh)}
+  .wire-board .wire-names{display:none}
+  .wire-log{max-height:36vh}
+}
+@media(max-width:390px){
+  .wire-board{padding:7px}
+  .wire-board .wire-thread{grid-template-columns:32px minmax(0,1fr)}
+  .wire-hour{grid-column:2;font-size:11px;line-height:1;margin-top:-3px}
+  .wire-move{gap:4px}
+}

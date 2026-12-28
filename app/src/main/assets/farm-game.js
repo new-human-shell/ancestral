@@ -607,6 +607,7 @@ window.FarmGame=(()=>{
       if(map)window.FarmNocturne?.place?.(area,map);
       window.FarmSkyTown?.place?.(area,map);
       window.FarmFlats?.place?.(area,map);
+      window.FarmWires?.place?.(area,map);
     }
     window.FarmScore?.update(area||"outside",time,playing);
     doors=model.houses.map((h,i)=>({kind:'door',id:h.id,x:-i*spacing,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}));
@@ -800,6 +801,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='look'){
       if((area==='town'&&t.id==='bus'||area==='call-hall'&&t.id==='book')&&window.FarmJing?.lend(t.id))return;
       if(t.familySwap&&window.FarmSwap?.use?.(t))return;
+      if(t.fromWires&&window.FarmWires?.use?.(t,area))return;
       if(t.fromSky&&window.FarmSkyTown?.use?.(t))return;
       if(t.nocturneHome&&window.FarmNocturne?.useHome?.(t))return;
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
