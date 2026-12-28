@@ -1,0 +1,30 @@
+#modal[data-kind=system] {width:min(95vw,450px);max-height:calc(100dvh - 12px);background:#17223b;color:#fff4da;border:3px solid #101426;box-shadow:0 0 0 2px #dfa758}
+#modal[data-kind=system] .dialog-inner {padding:11px}
+#modal[data-kind=system] .dialog-head {margin-bottom:6px}
+#modal[data-kind=system] h2 {color:#ffdd9e}
+#modal .sys {display:grid;gap:7px;font:400 20px/1.06 var(--farm-pixel);min-width:0}
+#modal .sys :is(button,.sys-version) {display:flex;align-items:center;justify-content:space-between;gap:4px;padding:7px 9px}
+#modal .sys .sys-version {color:#a7e5cc;background:#0f182b;border:2px solid #304761}
+#modal .sys button {font:inherit;text-align:left;min-height:46px;min-width:0;background:#2a3c5c;box-shadow:inset 0 2px #526f96,inset 0 -3px #1f304f;border:2px solid #0c172b;border-radius:2px;color:#fff4da;cursor:pointer}
+#modal .sys button:active,#modal .sys button[aria-expanded=true] {background:#43375a;box-shadow:inset 0 2px #86608c}
+#modal .sys button:focus-visible {outline:2px solid #ffe099;outline-offset:-4px}
+#modal .sys button.sys-primary {background:#ffcd77;box-shadow:inset 0 2px #ffefb7,inset 0 -3px #d58e53;color:#372536;justify-content:center;text-align:center}
+#modal .sys .sys-grid,#modal .sys .sys-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#modal .sys .sys-grid button {justify-content:flex-start;gap:8px;line-height:1;min-height:64px}
+#modal .sys .sys-grid img {width:30px;height:30px;image-rendering:pixelated}
+#modal .sys .sys-toolbar button {justify-content:center;color:#ffdb8a;min-height:40px}
+#modal .sys .sys-note {font-size:18px;color:#d6eaff;text-align:center;line-height:1.15}
+#modal .sys .sys-list {max-height:calc(100dvh - 268px);min-height:68px;overflow:auto;overscroll-behavior:contain}
+#modal .sys .sys-list button {width:100%}
+#modal .sys .sys-state {color:#fed194;white-space:nowrap}
+#modal .sys .sys-allowed {color:#9affc5}
+#modal .sys .sys-blocked,#modal .sys .sys-off {color:#ffada6}
+#modal .sys .sys-detail {background:#0f182b;line-height:1.12;padding:9px 12px}
+#modal .sys .sys-detail button {margin-top:8px}
+@media(max-width:365px){#modal .sys{font-size:18px}#modal .sys .sys-grid button{gap:4px;padding-inline:6px}#modal .sys .sys-grid img{width:24px;height:24px}}
+@media(orientation:landscape) and (max-height:500px){
+  #modal[data-kind=system] {width:min(96vw,740px)}
+  #modal .sys .sys-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #modal .sys .sys-grid button {min-height:45px}
+  #modal .sys .sys-list {max-height:none;overflow:visible}
+}

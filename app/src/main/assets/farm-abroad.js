@@ -14,6 +14,7 @@ window.FarmAbroad=(()=>{
   const has=id=>Object.hasOwn(places,id);
   function make(id,t){
     const map=FarmAbroadArt.map(id,t);
+    if(id.startsWith('london-'))FarmLondon.connect(map,id);
     map.name=places[id];return map;
   }
   const leave=['Step away',()=>closeModal(),'leave'];

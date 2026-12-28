@@ -268,6 +268,7 @@ window.FarmOverworld=(()=>{
       make('waterloo-home','Apartment','flat','Waterloo · Uncle’s apartment')
     ]);
     area('roads','europe','Europe','bridge','London & Paris','coast',[
+      make('london-city','London map','city','London · On foot and by Tube',FarmLondon.nodes.map(s=>s.name).join(' ')),
       make('london-street','London','city','London · Westminster','Big Ben Buckingham Palace LHR'),
       make('london-river','Thames','bridge','London · Thames','London Eye Tower Bridge'),
       make('paris-street','Paris','city','Paris · Along the avenue','Eiffel Tower Arc de Triomphe CDG'),
@@ -623,5 +624,5 @@ window.FarmOverworld=(()=>{
     draw();
   }
   FarmLife.register({overworld:open});
-  return {open,register};
+  return {open,register,world};
 })();

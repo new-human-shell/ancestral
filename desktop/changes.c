@@ -449,6 +449,8 @@ static bool change_person(Plan *p, Json *op, const char *verb) {
         const char *s = text_value(p, VALUE(op, "phone"), "phone", 80);
         if (!s)
             return false;
+        char address[18];
+        if (normalize_phone(s,address)) s = address;
         const char *n = s + (*s == '+');
         if (!strpbrk(n, "0123456789") || strspn(n, "0123456789(). -") != strlen(n))
             return reject(p, "Enter a phone number with digits and ordinary separators.");

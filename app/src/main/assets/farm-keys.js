@@ -7,10 +7,7 @@ window.FarmKeys=(()=>{
   const roles=['jason','mei','ramya'];
   let key=null;
   try{const saved=JSON.parse(localStorage.getItem(storage));if(saved&&roles.includes(saved.role))key=saved;}catch{}
-  const phone=raw=>{
-    const v=String(raw||'').replace(/[().\s-]/g,'');
-    return /^\+[1-9]\d{6,14}$/.test(v)?v:/^1\d{10}$/.test(v)?'+'+v:/^\d{10}$/.test(v)?'+1'+v:'';
-  };
+  const phone=FarmPhoneNumbers.canonical;
   const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   async function digest(token){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));}
   function eligible(person){return roles.includes(FarmDay.role(state.profile))&&roles.includes(FarmDay.role(person))&&!!phone(person.phone);}

@@ -30,6 +30,7 @@ def test(browser):
             page.screenshot(path=os.environ['STREET_SHOTS'] + '/street-' + name + '.png')
 
     page.evaluate("FarmTowns.walk('wilmington')")
+    travel('family-nc', 'neighbor-street')
     travel('family-nc', 'parents')
     shot('door')
     assert route('neighbor-gage') == 'side-street'
@@ -65,7 +66,10 @@ def test(browser):
         shot(key)
     assert route('parents-up') == 'family-nc'
     travel('family-nc', 'parents')
-    travel('exit', 'crossroads')
+    travel('exit', 'neighbor-street')
+    outside = farm['data'](page)
+    door = next(t for t in outside['targets'] if t['id'] == 'family-nc')
+    assert outside['player']['x'] == door['x'] and abs(outside['player']['y'] - door['y']) < 26, outside['player']
 
     page.evaluate("FarmNeighbors.write({pavement:[1], plusOne:'Dipper and company'})")
     for stamp, alive in [('2016-05-09', False), ('2026-12-28', True), ('2060-01-01', False), ('2026-12-28', True)]:

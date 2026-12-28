@@ -41,7 +41,7 @@ window.FarmCoffee=(()=>{
     const hint=bbq?'Look for the little yellow sockets. Both tables are good.':'By the window. I can keep an eye on your stuff if you get up for a refill.';
     show(p.name,speech,[!bbq&&['Enter my number',checkIn,'sip-club'],['Where’s a good place to work?',()=>scene(p.name,hint,[leave]),'outlet'],leave],'neighbor');
   }
-  const digits=value=>value.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'');
+  const digits=value=>FarmPhoneNumbers.canonical(value).replace(/^\+1(?=\d{10}$)/,'');
   async function usual(number){
     const own=digits(FarmCards.clubNumber());
     if(own&&number===own)return true;
@@ -63,7 +63,7 @@ window.FarmCoffee=(()=>{
     async function submit(){
       if(button.disabled)return;
       const number=digits(input.value);
-      if(number.length!==10){input.setCustomValidity('Ten digits, please.');input.reportValidity();return;}
+      if(!/^\d{10}$/.test(number)){input.setCustomValidity('Ten digits, please.');input.reportValidity();return;}
       button.disabled=true;input.value='';
       const mei=await usual(number).catch(()=>false);
       if(!reader.isConnected||!modal.open||FarmGame.inspect().area!=='panera')return;

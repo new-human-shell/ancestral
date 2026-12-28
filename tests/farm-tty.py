@@ -74,6 +74,23 @@ def run(browser):
     assert draft()=='man time-travel'
     key('ArrowDown')
     assert draft()==''
+    for onscreen in (True, False):
+        type_keys('time')
+        for action,offset in (('a',0),('e',4),('c',0)):
+            if onscreen:
+                key('Control')
+                key(action)
+            else:
+                page.keyboard.press('Control+' + action)
+            assert page.eval_on_selector('#tty-input','i=>i.selectionStart')==offset
+        assert draft()=='' and '^C' in transcript() and root()
+    key('CapsLock')
+    key('a')
+    key('CapsLock')
+    key('b')
+    assert draft()=='Ab'
+    key('Escape')
+    assert draft()==''
     submit('exit')
     assert not root() and prompt()=='~ $ '
     type_keys('sudo -s')

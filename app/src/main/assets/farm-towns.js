@@ -9,7 +9,7 @@ window.FarmTowns=(()=>{
     ['austin','Austin','AUS',30.267,-97.743,'Austin, TX','outside','HOME','town','PFLUGERVILLE'],
     ['boone','Boone','CLT',36.217,-81.675,'Boone, NC','boone','APP STATE','boone','DUCK POND'],
     ['charlotte','Charlotte','CLT',35.227,-80.843,'Charlotte, NC','grandma','WAXHAW','briarwood','BRIARWOOD'],
-    ['wilmington','Wilmington','ILM',34.225,-77.945,'Wilmington, NC','family-nc','MARK SUSIE','neighbor-street','SIDE STREET'],
+    ['wilmington','Wilmington','ILM',34.225,-77.945,'Wilmington, NC','family-nc','FAMILY ST','food-row','FOOD ROW'],
     ['losangeles','Los Angeles','LAX',34.052,-118.244,'Los Angeles, CA','losangeles-street','GRIFFITH','losangeles-home','APARTMENT'],
     ['seattle','Seattle','SEA',47.606,-122.332,'Seattle, WA','seattle-street','PIKE PLACE','seattle-home','APARTMENT'],
     ['waterloo','Waterloo','YKF',43.465,-80.521,'Waterloo, ON','waterloo-campus','U WATERLOO','waterloo-home','APARTMENT'],
@@ -104,6 +104,7 @@ window.FarmTowns=(()=>{
   }
   paths('outside','rabbit:home');
   paths('rabbit','yard upstairs');
+  paths('london-street','london-city');
   paths('town','call-street jing-landing school panera ihop cowboys heb bus:bus');
   paths('jing-landing','jing-flat:bell jing-club');
   paths('call-street','call-hall');
@@ -166,9 +167,11 @@ window.FarmTowns=(()=>{
     if(k==='crossroads'){
       if(local&&has(stop))return byId('airport');
       if(!local)return byId(route(here().id,guiding)[0]?.id);
-      return byId(steps[0]==='parents'?'family-nc':steps[0]);
+      if(local&&steps.includes('food-row'))return byId('food-row');
+      return byId(['parents','neighbor-street'].includes(steps[0])?'family-nc':steps[0]);
     }
     if(local&&stop){
+      if(k==='london-river'&&stop==='london-city')return byId('london-city');
       if(k==='neighbor-street'&&steps[0]==='parents')return byId('family-nc');
       if(k==='parents'&&steps[0]==='neighbor-street')return byId('side-street');
       const i=steps.indexOf(k);
@@ -181,21 +184,36 @@ window.FarmTowns=(()=>{
     return byId('road-sign')||toward(parent.get(k))||byId('exit')||targets.find(q=>q.kind==='portal');
   }
   const main=new Set(['trading','town','boone','ualberta','edmonton','santabarbara','iv-street','neighbor-street','neighborhood','briarwood','cherokee-lane','escondido','cep-court','grandma']);
-  const gate={kind:'portal',to:'crossroads',id:'road-sign',label:'Austin · airport & footpaths',x:6,y:229,dir:'down',arrival:{x:6,y:211}};
+  const gate={kind:'portal',to:'crossroads',id:'road-sign',label:'Austin · airport & footpaths',x:6,y:229,dir:'down',arrival:{x:6,y:211},post:{x:24,y:229},hitbox:{x:14,y:208,w:20,h:24}};
   function addRoad(k,map){
     if(!main.has(k)||!map)return;
     const {bounds:b,spawn:s}=map;
     if(!s||!b)return;
-    for(let d=22;d<=64;d+=6)for(const [x,y] of [[s.x+d,s.y],[s.x-d,s.y],[s.x,s.y-d],[s.x,s.y+d]]){
+    // Find the nearest clear walking point with a verge beside it. Keep
+    // the clickable board separate from the point where the feet stop.
+    let best,score=Infinity;
+    for(let d=22;d<=82;d+=6)for(const [x,y] of [[s.x+d,s.y],[s.x-d,s.y],[s.x,s.y-d],[s.x,s.y+d]]){
       if(x<b.x+7||y<b.y+7||x>b.x+b.w-7||y>b.y+b.h-7||
         map.targets.some(q=>Math.hypot(q.x-x,q.y-y)<20)||
         map.blocks.some(q=>x>=q.x-6&&x<=q.x+q.w+6&&y>=q.y-7&&y<=q.y+q.h+6))continue;
-      map.targets.push({...gate,x,y,dir:null,arrival:s,label:here().name+' · airport & footpaths',hitbox:{x:x-9,y:y-21,w:18,h:24}});
-      return;
+      for(const [u,v] of [[x,y-15],[x,y+20],[x+17,y],[x-17,y]]){
+        if(u<11||u>map.w-11||v<22||v>map.h-3||Math.hypot(u-s.x,v-s.y)<21)continue;
+        const occupied=map.targets.some(q=>{
+          const h=q.hitbox;
+          return h?u+10>h.x&&u-10<h.x+h.w&&v+2>h.y&&v-21<h.y+h.h:Math.hypot(q.x-u,q.y-v)<21;
+        });
+        const edge=Math.min(Math.abs(u-b.x),Math.abs(b.x+b.w-u),Math.abs(v-b.y),Math.abs(b.y+b.h-v));
+        const cost=d*.46+edge+(occupied?180:0)+(y===s.y&&x===u?0:4);
+        if(cost<score){score=cost;best={...gate,x,y,dir:null,arrival:s,post:{x:u,y:v},
+          label:here().name+' · airport & footpaths',hitbox:{x:u-10,y:v-21,w:20,h:24}};}
+      }
     }
+    if(best)map.targets.push(best);
   }
   function sign(p,s){
-    const {rect:r,poly:f}=p,{x,y}=s;
+    const {rect:r,poly:f}=p,{x,y}=s.post||{x:s.x+18,y:s.y};
+    p.ellipse(x,y,10,3,'#31584a');
+    for(const dx of [-8,5,8]){r(x+dx,y-4,1,5,'#95c94a');r(x+dx-1,y-5,3,2,'#ffcf5b');}
     r(x-2,y-12,4,12,'#492639');r(x-1,y-9,2,8,'#c9854a');
     r(x-9,y-19,18,12,'#392339');r(x-8,y-18,16,10,'#286479');r(x-7,y-17,14,1,'#7ac4bd');
     f([[x-6,y-13],[x+5,y-13],[x+6,y-12],[x-5,y-11]],'#fff6cd');r(x-6,y-15,2,3,'#ffca5e');
@@ -219,7 +237,7 @@ window.FarmTowns=(()=>{
   function use(t,time){
     if(t.townRoads&&t.id==='view')return FarmWalks.pause(time);
     if(t.next)walk(t.next);
-    else if(t.to==='family-nc')FarmGame.visitParents();
+    else if(t.to==='family-nc')FarmGame.inspect().area==='crossroads'?FarmGame.visitPlace('neighbor-street'):FarmGame.visitParents();
     else if(t.to==='airport')airport();
     else if(t.to==='outside')FarmGame.lane();
     else if(t.to==='crossroads')walk();
@@ -228,40 +246,44 @@ window.FarmTowns=(()=>{
   function make(k,t){
     if(k==='airport')return FarmFlights.map(t);
     if(k==='town-walk')return FarmWalks.make(here(),t);
-    const town=here(),c=town.id==='wilmington'&&FarmKin.pine(t)?{...town,l:'MARK'}:town;
-    const adjacent=trails.get(c.id),w=300,h=247,spawn={x:150,y:179};
+    const c=here(),adjacent=trails.get(c.id),w=364,h=282,spawn={x:182,y:190};
     const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const brush=FarmPlacesArt.kit(canvas),{r,box,text}=brush;
-    const {move,blocks}=FarmJunction.square(brush,c,t,adjacent);
+    const {move,blocks,doors}=FarmJunction.square(brush,c,t,adjacent,spawn);
     const shade='#46233a',cream='#fff3be',navy='#27455a';
     const targets=[];
-    for(const [x,id,label,to=id] of [[53,c.left,c.l],[150,'airport',c.id==='boone'?'Charlotte coach':'Path to '+c.code,'town-walk'],[247,c.right,c.r]]){
-      blocks.push({key:id,x:x-31,y:58,w:62,h:43});
-      targets.push({kind:'portal',townLink:true,to,id,label,x,y:107,dir:'up',arrival:spawn,hitbox:{x:x-32-(x>150?30:0),y:37,w:x===150?64:94,h:76}});
+    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte coach':'Path to '+c.code,'town-walk'],[c.right,c.r]];
+    for(const [i,{x,y}] of doors.entries()){
+      const [id,label,to=id]=labels[i],wide=i===1?31:41;
+      blocks.push({key:id,x:x-wide,y:y-47,w:wide*2,h:41});
+      targets.push({kind:'portal',townLink:true,to,id,label,x,y,dir:'up',arrival:{x,y:y+16},
+        hitbox:{x:x-wide,y:y-72,w:wide*2,h:75}});
     }
-    // Both endpoints of a trail are mirrored compass points. All arrivals
-    // stand in the central plaza rather than behind a sign or in a door.
+    // The portal stays on the trail, so a straight walk always works.
+    // Its board has its own hit area on the grass beside the trail.
     const signposts=[];
     for(const {id,abbr,dx,dy,to} of adjacent){
-      const x=spawn.x+dx*(dy?47:49),y=spawn.y+(dy<0?-40:dy*36);
-      const name=to.name.toUpperCase();
-      const length=name.length*4+2*(name.match(/[MNW]/g)||[]).length;
-      const half=Math.ceil((length+7)/2);
-      // Center the long southbound sign between the two diagonals.
-      const sx=spawn.x+dx*Math.min(51,78-half);
-      const top=y-16;
-      r(x-2,top+12,5,10,shade);r(x-1,top+12,2,9,'#c48047');
-      box(sx-half,top,2*half+1,13,'#803e2e',shade,'#eeac62');
-      text(sx,top+4,name,cream);
+      const x=spawn.x+dx*48,y=spawn.y+dy*48;
+      const words=to.name.toUpperCase().split(' '),height=words.length===1?12:19;
+      const length=Math.max(...words.map(v=>v.length*4+2*(v.match(/[MNW]/g)||[]).length));
+      const half=Math.ceil((length+8)/2);
+      const sx=spawn.x+(dx?dx*Math.min(58,78-half):dy<0?42:21);
+      const top=spawn.y+(dy<0?-43:!dy?15:dx?-1:22);
+      const foot=top+height+7;
+      brush.e(sx,foot,11,3,'#42664c');
+      for(const b of [-8,-5,5,8]){
+        r(sx+b,foot-3,1,4,'#8dbc3f');r(sx+b-1,foot-4,3,2,b%2?cream:'#f3a445');
+      }
+      r(sx-2,foot-8,5,9,shade);r(sx-1,foot-8,2,8,'#c48047');
+      box(sx-half,top,2*half+1,height,'#743826',shade,'#eeac62');
+      words.forEach((name,j)=>text(sx,top+4+7*j,name,cream));
       const tab=abbr.length===1?6:8;
       box(sx-tab,top-9,2*tab+1,10,navy,shade,'#73bcaa');text(sx,top-6,abbr,'#ffdf81');
       signposts.push({x:sx,y:top+5,id,half});
-      const left=Math.min(x-14,sx-half),right=Math.max(x+14,sx+half);
       targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · Walk to '+to.name,
-        dir:dx?(dx>0?'right':'left'):dy>0?'down':'up',x,y,
-        hitbox:{x:left,y:top-9,w:right-left+1,h:29},arrival:spawn});
+        dir:dx?(dx>0?'right':'left'):dy>0?'down':'up',x,y,post:{x:sx,y:foot},
+        hitbox:{x:sx-half,y:top-9,w:half*2+1,h:height+15},arrival:spawn});
     }
-    box(111,2,78,13,navy,shade,cream);text(150,6,c.name.toUpperCase(),cream);
     return {name:c.place,w,h,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
       paint(d,p,clock){d.drawImage(canvas,0,0);const next=route(c.id,guiding)[0];
         const post=next&&signposts.find(s=>s.id===next.id);

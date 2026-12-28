@@ -46,6 +46,12 @@ def run(browser):
               const screen=(x,y)=>[rect.left+(x-camera.x)*scale,rect.top+(y-camera.y)*scale];
               for(const q of a.targets.filter(t=>t.next)){
                 const {x,y,w,h}=q.hitbox;
+                const sx=q.post.x-a.spawn.x,sy=q.post.y-a.spawn.y;
+                for(const z of a.targets.filter(t=>t.next||t.id==='airport')){
+                  const dx=z.x-a.spawn.x,dy=z.y-a.spawn.y;
+                  if(sx*dx+sy*dy>0&&Math.abs(sx*dy-sy*dx)/Math.hypot(dx,dy)<11)
+                    bad.push(q.id+' signpost in '+z.id+' path');
+                }
                 for(const other of a.targets){
                   if(q===other)continue;
                   const b=other.hitbox;
@@ -74,8 +80,9 @@ def run(browser):
               const {targets,camera,area}=FarmGame.inspect();
               const q=FarmTowns.waypoint(targets,area);
               const rect=document.querySelector('#farm-canvas').getBoundingClientRect();
-              return [rect.left+(q.x-camera.x)*rect.width/camera.w,
-                      rect.top+(q.y-10-camera.y)*rect.height/camera.h];
+              const b=FarmTowns.make(area,FarmDay.time()).targets.find(t=>t.id===q.id).hitbox;
+              return [rect.left+(b.x+b.w/2-camera.x)*rect.width/camera.w,
+                      rect.top+(b.y+b.h/2-camera.y)*rect.height/camera.h];
             }""")
             page.touchscreen.tap(*tap)
             page.clock.run_for(1350)

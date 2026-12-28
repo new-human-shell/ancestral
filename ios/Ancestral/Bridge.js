@@ -34,6 +34,9 @@
   };
   Object.defineProperty(window,'AncestralNative',{value:Object.freeze({
     platform:'ios',
+    appPermissions:()=>send('appPermissions','list'),
+    requestAppPermission:id=>send('appPermissions',id),
+    appSettings:()=>send('appPermissions','settings'),
     bedtime:(action,plan)=>send('bedtime',action,plan),
     load:()=>disk('load') || '',
     save:family=>disk('save',family) === true,

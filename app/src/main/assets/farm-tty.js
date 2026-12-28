@@ -126,31 +126,37 @@ window.FarmTTY=(()=>{
     return el;
   }
   const rows=[
-    [...'1234567890'],
-    [...'qwertyuiop'],
-    [...'asdfghjkl','-'],
-    ['Shift',...'zxcvbnm','Backspace'],
-    ['Tab','/',':',' ','Enter']
+    [...'1234567890-','Backspace'],
+    ['Tab',...'qwertyuiop','/'],
+    ['CapsLock',...'asdfghjkl',':','Enter'],
+    ['Shift',...'zxcvbnm,.','ShiftRight']
   ];
-  const nav=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-  const shifted=k=>({'4':'$',':':'~'}[k]||k.toUpperCase());
-  const labels={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Shift:'⇧',Backspace:'⌫',' ':'Space'};
-  const names={ArrowUp:'Previous command',ArrowDown:'Next command',ArrowLeft:'Cursor left',ArrowRight:'Cursor right',Shift:'Shift',Backspace:'Backspace',' ':'Space'};
+  const nav=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
+  const shifted=k=>({'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','-':'_',':':'~','/':'?',',':'<','.':'>'}[k]||k.toUpperCase());
+  const labels={Escape:'Esc',Control:'Ctrl',CapsLock:'Caps',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Shift:'⇧',ShiftRight:'⇧',Backspace:'⌫',' ':'Space',Enter:'↵'};
+  const names={Escape:'Escape',Control:'Control',CapsLock:'Caps Lock',ArrowUp:'Previous command',ArrowDown:'Next command',ArrowLeft:'Cursor left',ArrowRight:'Cursor right',Shift:'Shift',ShiftRight:'Right shift',Enter:'Enter',Backspace:'Backspace',' ':'Space'};
   function keyboard(panel){
     const keys=panel.querySelector('.tty-keys'),arrows=panel.querySelector('.tty-arrows');
     function button(row,key){
       const b=document.createElement('button');
       b.type='button';b.dataset.ttyKey=key;b.textContent=labels[key]||key;
       if(names[key])b.setAttribute('aria-label',names[key]);
-      if(key==='Shift')b.setAttribute('aria-pressed','false');
-      row.appendChild(b);
+      if(['Shift','ShiftRight','Control','CapsLock'].includes(key))b.setAttribute('aria-pressed','false');
+      row.appendChild(b);return b;
     }
+    const tools=panel.querySelector('.tty-tools');
+    tools.prepend(button(tools,'Escape'));
+    for(const k of ['Home','End','Delete'])button(tools,k);
+    tools.append(tools.querySelector('[data-tty-back]'));
     for(const k of nav)button(arrows,k);
     for(const keysOfRow of rows){
       const row=document.createElement('div');row.className='tty-row';
       for(const k of keysOfRow)button(row,k);
       keys.appendChild(row);
     }
+    const foot=document.createElement('div');foot.className='tty-foot';
+    for(const k of ['Control',' ','='])button(foot,k);
+    foot.append(arrows);keys.append(foot);
   }
   function open(back,mobile=false,firstCommand=''){
     if(mobile&&!paired()){
@@ -173,7 +179,7 @@ window.FarmTTY=(()=>{
     const panel=modal.querySelector('.tty-panel'),log=panel.querySelector('.tty-log');
     const input=panel.querySelector('#tty-input'),role=panel.querySelector('.tty-role');
     const run={admin:false,mobile},history=[];
-    let index=0,draft='',shift=false;
+    let index=0,draft='',shift=false,caps=false,ctrl=false;
     sessions.set(panel,run);
     keyboard(panel);
     function focus(){
@@ -284,18 +290,36 @@ window.FarmTTY=(()=>{
       if(next.length+input.value.length-end>input.maxLength)return;
       input.setRangeText(matches[0]+space,before.length-stub.length,end,'end');
     }
+    const letter=k=>/^[a-z]$/.test(k)?(caps!==shift?k.toUpperCase():k):shift?shifted(k):k;
+    function modifiers(){
+      for(const b of panel.querySelectorAll('[data-tty-key]')){
+        const k=b.dataset.ttyKey;
+        if(b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',String(k==='Control'?ctrl:k==='CapsLock'?caps:shift));
+        if(k.length===1&&k!==' ')b.textContent=letter(k);
+      }
+    }
+    function control(k){
+      const pos=input.selectionEnd;
+      switch(k){
+        case 'a':input.setSelectionRange(0,0);input.scrollLeft=0;break;
+        case 'e':input.setSelectionRange(input.value.length,input.value.length);input.scrollLeft=input.scrollWidth;break;
+        case 'c':print(input.value+'^C','tty-echo');replace('');index=history.length;draft='';break;
+        case 'l':log.replaceChildren();break;
+        case 'u':input.setRangeText('',0,pos,'end');break;
+        case 'k':input.setRangeText('',pos,input.value.length,'end');break;
+        default:return false;
+      }
+      return true;
+    }
     function press(key){
+      if(key==='Shift'||key==='ShiftRight'){shift=!shift;return modifiers();}
+      if(key==='CapsLock'){caps=!caps;return modifiers();}
+      if(key==='Control'){ctrl=!ctrl;return modifiers();}
+      if(key==='Escape'){ctrl=shift=false;modifiers();return replace('');}
+      if(ctrl){ctrl=false;modifiers();return control(key);}
+      if(key==='Home'||key==='End')return control(key==='Home'?'a':'e');
       if(key==='Enter'){submit();return;}
       if(key==='Tab'){complete();return;}
-      if(key==='Shift'){
-        shift=!shift;
-        panel.querySelector('[data-tty-key=Shift]').setAttribute('aria-pressed',String(shift));
-        for(const b of panel.querySelectorAll('.tty-row button')){
-          const k=b.dataset.ttyKey;
-          if(/^[a-z4:]$/.test(k))b.textContent=shift?shifted(k):k;
-        }
-        return;
-      }
       if(key==='ArrowUp'||key==='ArrowDown'){
         if(index===history.length)draft=input.value;
         index=Math.max(0,Math.min(history.length,index+(key==='ArrowUp'?-1:1)));
@@ -303,26 +327,21 @@ window.FarmTTY=(()=>{
         return;
       }
       const a=input.selectionStart,b=input.selectionEnd;
-      if(key==='Backspace')input.setRangeText('',a===b?Math.max(0,a-1):a,b,'end');
+      if(key==='Delete')input.setRangeText('',a,a===b?Math.min(input.value.length,b+1):b,'end');
+      else if(key==='Backspace')input.setRangeText('',a===b?Math.max(0,a-1):a,b,'end');
       else if(key==='ArrowLeft'||key==='ArrowRight'){
         const pos=key==='ArrowLeft'?Math.max(0,a-1):Math.min(input.value.length,b+1);
         input.setSelectionRange(pos,pos);
       }else if(key.length===1&&input.value.length-b+a<input.maxLength){
-        input.setRangeText(shift?shifted(key):key,a,b,'end');
+        input.setRangeText(letter(key),a,b,'end');
         if(shift)press('Shift');
       }
       if(input.selectionEnd===input.value.length)input.scrollLeft=input.scrollWidth;
     }
     panel.addEventListener('keydown',e=>{
       if(e.isComposing||e.target!==input)return;
-      if(e.ctrlKey&&['e','l','u'].includes(e.key.toLowerCase())){
+      if(e.ctrlKey&&!e.metaKey&&!e.altKey&&control(e.key.toLowerCase())){
         e.preventDefault();e.stopPropagation();
-        const key=e.key.toLowerCase();
-        if(key==='l')log.replaceChildren();
-        if(key==='u')input.setRangeText('',0,input.selectionEnd,'end');
-        if(key==='e')input.setSelectionRange(input.value.length,input.value.length);
-      }else if(e.ctrlKey&&e.key.toLowerCase()==='c'&&input.selectionStart===input.selectionEnd){
-        e.preventDefault();print(input.value+'^C','tty-echo');replace('');index=history.length;
       }else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['Tab','Enter','ArrowUp','ArrowDown'].includes(e.key)){
         e.preventDefault();e.stopPropagation();press(e.key);
       }

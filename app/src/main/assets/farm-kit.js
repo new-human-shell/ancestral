@@ -2,8 +2,8 @@
    campus stamps, the yard and the journal from one device to the next. */
 'use strict';
 window.FarmKit=(()=>{
-  const tabs={settings:'Settings',bag:'Bag',journal:'Journal',degrees:'Degrees'};
-  const choices={text:['quick','slow','instant'],belt:['auto','small','full']};
+  const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Journal',degrees:'Degrees',audio:'Sound',system:'System'};
+  const choices={text:['quick','slow','instant'],belt:['auto','small','full'],pad:['right','left']};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
     {id:'boone',award:'Bachelor’s degree',where:'Appalachian State University',place:'Boone',at:20090531,date:'May 2009',color:'#bb7430'},
@@ -20,7 +20,12 @@ window.FarmKit=(()=>{
   }
   // A visit is a separate keepsake. Going back to freshman year rewinds
   // degree eligibility, but does not erase a stamp from another visit.
+  function applyPad(){
+    const controls=document.querySelector('.farm-deck');
+    if(controls)controls.classList.toggle('kit-left',option('pad')==='left');
+  }
   function record(area,t){
+    applyPad();
     if(!area||FarmLife.visiting)return;
     const k=/^boone(?:-|$)/.test(area)?'boone':
       /^(ualberta(?:-|$)|edmonton$|campus-(snow|rink|shelves|glass|window)$)/.test(area)?'edmonton':
@@ -59,6 +64,27 @@ window.FarmKit=(()=>{
       }
       for(const [rad,col] of [[9,ink],[8,gold],[6,copper],[5,cream],[4,ink],[3,teal]])e(12,12,rad,rad,col);
       r(6,7,3,1,paper);r(7,6,3,1,paper);r(16,16,2,1,oak);r(10,10,4,2,navy);
+    }else if(k==='system'){
+      box(1,3,22,16,navy,ink,aqua);box(4,6,16,10,pine,ink,teal);
+      line(6,8,9,10,cream);line(9,10,6,13,cream);r(12,12,5,1,light);
+      box(9,18,6,4,blue);box(5,21,14,2,navy);r(18,17,2,1,gold);
+    }else if(k==='pad'){
+      box(1,6,22,14,teal,ink,aqua);box(3,5,7,3,navy);box(14,5,7,3,navy);
+      r(6,10,3,8,ink);r(3,12,9,3,ink);r(6,10,2,2,cream);
+      e(18,12,2,2,rose);e(15,16,2,2,gold);r(17,11,2,1,paper);
+    }else if(k==='audio'){
+      box(1,9,8,8,copper,ink,cream);f([[5,10],[14,3],[14,22],[5,16]],ink);
+      f([[6,11],[12,7],[12,18],[6,15]],gold);r(9,10,2,6,cream);
+      for(let i=0;i<2;i++){
+        const u=16+i*3;line(u,9-i*3,u+2,11-i,teal,2);r(u+2,11-i,2,4+i*2,teal);line(u+2,14+i,u,16+i*3,teal,2);
+      }
+    }else if(k==='music'){
+      line(8,6,19,3,ink,3);line(8,8,19,5,plum,2);r(8,7,3,12,ink);r(19,5,3,11,ink);
+      for(const [x,y] of [[6,18],[17,15]]){e(x,y,4,4,ink);e(x,y,3,2,rose);r(x-2,y-1,2,1,cream);}
+    }else if(k==='calendar'){
+      box(2,5,20,17,paper,ink);r(3,6,18,5,red);
+      for(const x of [6,16])box(x,2,3,6,amber,ink);
+      for(const x of [5,10,15])for(const y of [12,16])r(x,y,3,3,x===10?rose:teal);
     }else if(k==='journal'){
       box(3,4,18,18,oak,ink,copper);box(4,3,16,17,paper,dark,cream);
       box(3,2,17,16,teal,ink,aqua);r(3,3,3,14,pine);r(6,3,1,14,dark);
@@ -148,42 +174,110 @@ window.FarmKit=(()=>{
     if(image)b.append(icon(image));
     b.append(el('span','',title));return b;
   }
-  function settings(panel){
-    const descriptions={
-      text:{slow:'Take your time with each line.',quick:'A brisk pace for conversations.',instant:'Show the whole line at once.'},
-      belt:{auto:'The belt changes as you travel.',small:'Keep the short belt on screen.',full:'Keep all your tools in view.'}
-    };
-    function switcher(k,title,image,buttons){
-      const row=el('section','kit-row'),head=el('h3','',title),group=el('div','kit-switch'),hint=el('p','kit-note');
-      head.prepend(icon(image));head.id='kit-'+k;
-      group.setAttribute('role','group');group.setAttribute('aria-labelledby',head.id);
-      const refresh=()=>{
-        const selected=option(k);
-        for(const btn of group.children)btn.setAttribute('aria-pressed',String(btn.dataset.value===selected));
-        hint.textContent=descriptions[k][selected];
-      };
-      for(const value of buttons){
-        const btn=button('',()=>{
-          if(option(k)===value||!write({[k]:value}))return;
-          refresh();
-          if(k==='belt')FarmYard.preference();
-        },value[0].toUpperCase()+value.slice(1));
-        btn.dataset.option=k;btn.dataset.value=value;group.append(btn);
-      }
-      refresh();row.append(head,group,hint);panel.append(row);
+  function switcher(panel,k,title,image,buttons,current=()=>option(k),change=v=>write({[k]:v})){
+    const row=el('section','kit-row'),head=el('h3','',title),group=el('div','kit-switch');
+    head.prepend(icon(image));head.id='kit-'+k;
+    group.setAttribute('role','group');group.setAttribute('aria-labelledby',head.id);
+    function refresh(){
+      for(const b of group.children)b.setAttribute('aria-pressed',String(b.dataset.value===current()));
     }
-    if(!FarmLife.visiting){
-      const who=['jason','ramya','mei','luna'].includes(FarmLife.role)?FarmLife.names[FarmLife.role]+' · Family / player':'Jason or Ramya';
-      const pick=action(who,()=>FarmKin.menu(),'player','family');pick.id='kit-player';panel.append(pick);
+    for(const v of buttons){
+      const btn=button('',()=>{
+        if(current()===v)return;
+        change(v);refresh();
+        if(k==='belt')FarmYard.preference();
+        if(k==='pad')applyPad();
+      },v[0].toUpperCase()+v.slice(1));
+      btn.dataset.option=k;btn.dataset.value=v;group.append(btn);
     }
+    refresh();row.append(head,group);panel.append(row);
+  }
+  function actions(panel,...buttons){
+    const row=el('div','kit-actions');row.append(...buttons.filter(Boolean));panel.append(row);
+  }
+  function postcard(panel,t,family=false){
+    const town=FarmTowns.here(),who=FarmLife.names[FarmLife.role]||FarmLife.profile?.name||'Player';
+    const b=button('kit-postcard',()=>family?FarmAdmin.open('family'):FarmKin.menu());
+    b.id=family?'kit-people':'kit-player';
+    const scene=FarmWalks.scene(town,t),view=canvas(212,48),a=FarmPlacesArt.kit(view);
+    a.d.drawImage(scene.canvas,0,0,280,92,0,0,212,48);
+    a.r(0,43,212,5,'#557539');
+    for(let i=0;i<7;i++)a.flowers(4+32*i,45,5);
+    const party=family?['jason','mei','ramya','luna']:[FarmLife.role];
+    const figures=canvas(family?98:42,48),ink=FarmPlacesArt.kit(figures);
+    figures.className='kit-figures';
+    for(const [i,k] of party.entries()){
+      const look=family?AvatarMaker.namedPreset(k,k==='jason'?'Male':'Female'):FarmLife.profile?.appearance;
+      if(!look)continue;
+      const sprite=FarmSprites.create(look,0,k==='luna'?FarmYears.age():look.visualAge||30);
+      const x=family?17+21*i:21;
+      ink.e(x,44,10,2,'#27343888');
+      ink.d.drawImage(sprite.frame('down',0),x-17,1,34,45);
+    }
+    const caption=el('span','kit-caption');
+    caption.append(el('strong','',family?'Family':who),el('small','',family?'Open address book':town.name+' · '+t.label));
+    b.append(view,figures,caption);b.setAttribute('aria-label',family?'Open family':who+' · Player & family');
+    panel.append(b);
+  }
+  function settings(panel,t){
+    if(!FarmLife.visiting)postcard(panel,t);
+    switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
+    switcher(panel,'belt','Tool belt','belt',choices.belt);
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');
-    light.classList.add('porch-open');light.id='kit-together';panel.append(light);
-    switcher('text','Dialogue speed','speech',['slow','quick','instant']);
-    switcher('belt','Tool belt','belt',choices.belt);
+    light.classList.add('porch-open');light.id='kit-together';
+    actions(panel,light,FarmIcons.button(panel));
     const edit=action('Profile & family',()=>{closeModal();FarmGame.editFamily();},'family','family');
-    edit.id='kit-family';
-    const row=el('div','kit-actions kit-personal');
-    row.append(FarmIcons.button(panel),edit);panel.append(row);
+    edit.id='kit-family';panel.append(edit);
+  }
+  function family(panel,t){
+    if(FarmLife.visiting){
+      panel.append(el('h3','kit-count','Visiting'),el('p','kit-note','Return home to edit your family.'));
+      return;
+    }
+    postcard(panel,t,true);
+    actions(panel,action('My profile',()=>FarmAdmin.open('profile'),'profile','stamp'),
+      action('Change player',()=>FarmKin.menu(),'switch','family'));
+    panel.append(action('My family book',()=>FarmKin.book(),'people','journal'),
+      action('Family keys',()=>FarmFamilyKeys.open(),'family-keys','key'),
+      action('Play together',()=>FarmTogether.menu(),'porch','star'));
+  }
+  function audio(panel){
+    const current=()=>FarmScore.inspect();
+    panel.append(el('h3','kit-count','Music on your walks'));
+    const first=canvas(160,37),{e,box,line,r}=FarmPlacesArt.kit(first);
+    first.className='kit-radio';
+    r(0,0,160,37,pine);
+    for(let i=0;i<19;i++){
+      const x=i*9,h=Math.round(8+5*Math.sin(i*2)+4*Math.cos(i*.7));
+      box(x,32-h,6,h,teal,navy,aqua);
+    }
+    for(let y=7;y<28;y+=4)r(0,y,160,1,'#fff5ce30');
+    for(let i=0;i<7;i++){
+      const x=15+21*i,y=[25,19,23,13,17,9,21][i];
+      line(x+2,y,x+2,y-8,ink,2);e(x,y,4,3,ink);e(x,y-1,3,2,i%2?gold:cream);
+    }
+    panel.append(first);
+    switcher(panel,'music','Soundtrack','audio',['off','quiet','full'],()=>{
+      const s=current();return s.enabled?(s.quiet?'quiet':'full'):'off';
+    },v=>{
+      FarmLife.set('score',{...FarmLife.get('score',{}),enabled:v!=='off',quiet:v==='quiet'});
+      if(v==='off')FarmScore.update(FarmGame.inspect().area||'outside',FarmDay.time(),FarmGame.isOpen());
+      else FarmScore.listenHere();
+    });
+    panel.append(el('p','kit-note','The music changes with the place and time of day.'),
+      action('Listen to a track',()=>FarmLife.open('score'),'score','music'),
+      action('Open Videos',()=>FarmVideos.open(),'videos','system'));
+  }
+  function system(panel,t){
+    switcher(panel,'pad','Action buttons','pad',choices.pad);
+    switcher(panel,'calendar','Calendar','calendar',['P.A.','old'],
+      ()=>FarmLife.get('oldCalendar',false)?'old':'P.A.',()=>{
+        FarmFamilyHistory.toggle();FarmFamilyHistory.counter(document.getElementById('farm-era'),t);
+      });
+    panel.append(action('System & permissions',()=>FarmSystem.open(),'system','system'));
+    actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
+      !FarmLife.visiting&&action('Save / load',()=>FarmSave.menu(),'save-file','journal'));
+    if(!FarmLife.visiting)panel.append(action('Home & projects',()=>FarmAdmin.open('home'),'admin','family'));
   }
   function bag(panel){
     const q=FarmLife.get('yard',{})||{},grid=el('div','kit-inventory');
@@ -265,18 +359,19 @@ window.FarmKit=(()=>{
   }
   function open(first='settings'){
     const t=FarmDay.time(),title=el('span','kit-heading');
-    title.append(el('span','','Field notes'),el('small','',label(day(t))));
-    showModal('Field notes','farm-kit','<div class="kit-case"><div class="kit-tabs" role="tablist" aria-label="Field notes"></div>'+
+    title.append(el('span','','Settings'),el('small','',label(day(t))));
+    showModal('Settings','farm-kit','<div class="kit-case"><div class="kit-tabs" role="tablist" aria-label="Game menu"></div>'+
       '<div id="kit-panel" role="tabpanel"></div></div>',()=>{});
     modal.querySelector('#modal-title').replaceChildren(title);
     const strip=modal.querySelector('.kit-tabs'),panel=modal.querySelector('#kit-panel');
-    const pages={settings,bag,journal,degrees};
+    const pages={settings,family,bag,journal,degrees,audio,system};
     function select(key,focus=false){
       for(const tab of strip.children){
         const on=tab.dataset.kitTab===key;
         tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;
         if(on&&focus)tab.focus({preventScroll:true});
       }
+      title.firstChild.textContent=document.getElementById('kit-tab-'+key).textContent;
       panel.setAttribute('aria-labelledby','kit-tab-'+key);panel.dataset.page=key;
       panel.replaceChildren();pages[key](panel,t);
       modal.scrollTop=0;modalContent.scrollTop=0;panel.scrollTop=0;
@@ -285,15 +380,61 @@ window.FarmKit=(()=>{
       const tab=button('kit-tab',()=>select(key,true));tab.id='kit-tab-'+key;tab.dataset.kitTab=key;
       tab.setAttribute('role','tab');tab.setAttribute('aria-controls','kit-panel');
       const stamps=key==='degrees'&&(FarmLife.role!=='jason'||FarmLife.visiting);
+      tab.title=stamps?'Stamps':name;tab.setAttribute('aria-label',tab.title);
       tab.append(icon(stamps?'stamp':key),el('span','',stamps?'Stamps':name));strip.append(tab);
     }
-    strip.onkeydown=e=>{
-      const keys=Object.keys(tabs),n=keys.indexOf(e.target.dataset.kitTab);
-      const next={ArrowLeft:n-1,ArrowUp:n-1,ArrowRight:n+1,ArrowDown:n+1,Home:0,End:keys.length-1}[e.key];
-      if(next===undefined)return;
-      e.preventDefault();select(keys[(next+keys.length)%keys.length],true);
+    const menu=strip.parentElement,keys=Object.keys(tabs);
+    function cycle(delta){
+      const i=keys.indexOf(strip.querySelector('[aria-selected=true]').dataset.kitTab);
+      select(keys[(keys.length+i+delta)%keys.length],true);
+    }
+    function move(dir){
+      const tab=strip.querySelector('[aria-selected=true]'),active=document.activeElement;
+      const enabled=[...panel.querySelectorAll('button:enabled')].filter(b=>b.offsetWidth);
+      const vertical=matchMedia('(min-width:550px) and (max-height:520px)').matches;
+      if(!enabled.includes(active)){
+        if(!enabled.length&&(dir==='up'||dir==='down')){panel.scrollBy(0,(dir==='up'?-1:1)*panel.clientHeight*.8);return;}
+        if(dir===(vertical?'right':'down')){
+          if(enabled.length)enabled[0].focus();
+          else panel.scrollBy(0,panel.clientHeight*.8);
+        }else if(dir==='up'&&panel.scrollTop>0)panel.scrollBy(0,-panel.clientHeight*.8);
+        else cycle(dir==='left'||dir==='up'?-1:1);
+        return;
+      }
+      const rect=active.getBoundingClientRect(),dx=Number(dir==='right')-Number(dir==='left'),dy=Number(dir==='down')-Number(dir==='up');
+      let pick,best=Infinity;
+      for(const b of enabled){
+        const box=b.getBoundingClientRect(),x=box.left-rect.left+(box.width-rect.width)/2,y=box.top-rect.top+(box.height-rect.height)/2;
+        const along=x*dx+y*dy,across=Math.abs(y*dx-x*dy);
+        if(along<3||dx&&Math.abs(y)>rect.height/2)continue;
+        const cost=along+across*.7;
+        if(cost<best){pick=b;best=cost;}
+      }
+      if(pick){pick.focus({preventScroll:true});pick.scrollIntoView({block:'nearest'});}
+      else if(dir==='up'||dir==='left')tab.focus();
+    }
+    menu.onkeydown=e=>{
+      if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+      if(e.key==='Home'||e.key==='End')select(e.key==='Home'?keys[0]:keys.at(-1),true);
+      else if(e.key==='['||e.key===']')cycle(e.key==='['?-1:1);
+      else if(e.key.startsWith('Arrow'))move(e.key.slice(5).toLowerCase());
+      else return;
+      e.preventDefault();e.stopPropagation();
+    };
+    menu.pad=(hit,a,b)=>{
+      if(hit(b)||hit(9)){
+        if(panel.dataset.page==='icons'&&!hit(9))select('settings',true);
+        else closeModal();
+      }else if(hit(4)||hit(6))cycle(-1);
+      else if(hit(5)||hit(7))cycle(1);
+      else if(hit(a)){
+        if(panel.contains(document.activeElement))document.activeElement.click();
+        else move(matchMedia('(min-width:550px) and (max-height:520px)').matches?'right':'down');
+      }else for(const [i,key] of ['up','down','left','right'].entries())if(hit(i+12))move(key);
+      return true;
     };
     select(Object.hasOwn(tabs,first)?first:'settings',true);
   }
-  return {open,option,record,awards};
+  const pad=(hit,a,b)=>modal.querySelector('.kit-case')?.pad?.(hit,a,b);
+  return {open,option,record,awards,pad,icon};
 })();

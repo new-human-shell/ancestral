@@ -475,7 +475,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("Ancestral 0.19.9");
+        puts("Ancestral 0.19.10");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help")) {

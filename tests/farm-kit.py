@@ -31,7 +31,7 @@ def run(browser):
             .every(n=>n.scrollWidth<=n.clientWidth+1)"""), name
 
     tap(p, gear)
-    assert p.locator('.kit-tab').count() == 4
+    assert p.locator('.kit-tab').count() == 7
     assert p.evaluate("[FarmKit.option('text'),FarmKit.option('belt')]") == ['quick', 'auto']
     for k, v in [('text', 'slow'), ('text', 'instant'), ('belt', 'full'), ('belt', 'small')]:
         choice = f'[data-option={k}][data-value={v}]'
@@ -69,7 +69,7 @@ def run(browser):
         p.set_viewport_size({'width': w, 'height': h})
         p.clock.run_for(100)
         origin = p.locator('.kit-tabs').bounding_box()['y']
-        for name in ['settings', 'bag', 'journal', 'degrees']:
+        for name in ['settings', 'family', 'audio', 'system', 'bag', 'journal', 'degrees']:
             tab(name)
             assert p.locator('.kit-tabs').bounding_box()['y'] == origin
     p.keyboard.press('ArrowLeft')
@@ -94,6 +94,23 @@ def run(browser):
     p.clock.run_for(275)
     assert p.evaluate("FarmLife.get('kit')") == {'text':'instant', 'belt':'small', 'visits':visits}
     tap(p, gear)
+    tab('system')
+    tap(p,'[data-option=pad][data-value=left]')
+    assert p.evaluate("document.querySelector('.farm-dpad').getBoundingClientRect().left>document.querySelector('.farm-faces').getBoundingClientRect().left")
+    tap(p,'[data-option=calendar][data-value=old]')
+    assert 'old calendar' in p.locator('#farm-era').inner_text()
+    tap(p,'[data-option=calendar][data-value="P.A."]')
+    tab('audio')
+    tap(p,'[data-option=music][data-value=quiet]')
+    assert p.evaluate('FarmScore.inspect().enabled && FarmScore.inspect().quiet')
+    tap(p,'[data-option=music][data-value=off]')
+    assert not p.evaluate('FarmScore.inspect().enabled')
+    p.evaluate('FarmKit.pad(i=>i===5,0,1)')
+    assert p.locator('#kit-panel').get_attribute('data-page')=='system'
+    p.evaluate('FarmKit.pad(i=>i===13,0,1)')
+    assert p.evaluate("document.activeElement.dataset.option==='pad'")
+    p.evaluate('FarmKit.pad(i=>i===0,0,1)')
+    assert p.evaluate("FarmKit.option('pad')==='right'")
     tab('degrees')
     assert p.locator('.kit-visit').count() == 3
     for action, kind in [('pack', 'life-yard'), ('save', 'life-transfer')]:

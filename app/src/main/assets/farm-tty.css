@@ -114,3 +114,32 @@
   .tty-board button[data-tty-key=Enter]{font-size:13px}
   .tty-tools button[data-tty-back]{font-size:11px}
 }
+/* A compact laptop deck. Keep every row inside the safe area even at 320 px. */
+.tty-panel{grid-template-rows:minmax(0,1fr) minmax(0,min(55%,380px))}
+.tty-board{gap:5px;grid-template-rows:minmax(0,1fr) minmax(0,6.25fr)}
+.tty-keys{grid-template-rows:repeat(4,minmax(0,1fr)) minmax(0,2.15fr)}
+.tty-tools,.tty-foot{display:flex;gap:3px;align-items:stretch;min-height:0;min-width:0}
+.tty-foot{align-items:end}
+.tty-foot>button{height:68%}
+.tty-foot>button[data-tty-key=Control]{flex:1.7}
+.tty-foot>button[data-tty-key=" "]{flex:4}
+.tty-foot .tty-arrows{height:100%;width:38%;margin-left:1.5%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px 3px}
+.tty-arrows [data-tty-key=ArrowUp]{grid-column:2}
+.tty-arrows [data-tty-key=ArrowLeft]{grid-column:1;grid-row:2}
+.tty-board button,.tty-board .tty-row:first-child button{background:#283745;box-shadow:inset 0 1px #748497,0 3px #090f19;color:#fff8e5;font-size:clamp(13px,3.6vw,17px)}
+.tty-board .tty-tools button,.tty-board button:is([data-tty-key=Tab],[data-tty-key=CapsLock],[data-tty-key=Control],[data-tty-key=" "]){font-size:clamp(10px,2.9vw,13px)}
+.tty-tools button[data-tty-back]{flex:1.7;font-size:11px}
+.tty-tools button[data-tty-key=Delete]{flex:1.3}
+.tty-role{margin-inline:4px;font-size:11px}
+.tty-board button[data-tty-key=CapsLock]{flex:1.75}
+.tty-board button[data-tty-key=Enter]{flex:1.35;color:white;background:#27639a;font-size:20px}
+.tty-board button[data-tty-key=ShiftRight],.tty-board button[data-tty-key=Shift]{flex:1.9;font-size:18px}
+.tty-board .tty-arrows button{font-size:21px;background:#3b5167;color:#ffedae}
+.tty-board button[aria-pressed=true]{background:#86d9b7;color:#152b37}
+.tty-board button[data-tty-key=g]{position:relative}
+.tty-board button[data-tty-key=g]::after{content:"";position:absolute;width:7px;height:7px;right:-6px;bottom:-6px;border-radius:100%;background:#ed4141;border:1px solid #932036;z-index:3;pointer-events:none}
+@media(orientation:landscape) and (max-height:570px) and (min-width:520px){
+ .tty-panel{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,1.45fr)}
+ .tty-foot>button{height:80%}
+}
+@media(max-height:380px){.tty-keys,.tty-board,.tty-foot .tty-arrows{row-gap:4px}}

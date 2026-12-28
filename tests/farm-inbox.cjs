@@ -25,6 +25,8 @@ const globals = {
   } }
 };
 vm.createContext(globals);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../app/src/main/assets/farm-phone-numbers.js'),'utf8'),globals);
+globals.FarmPhoneNumbers = globals.window.FarmPhoneNumbers;
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../app/src/main/assets/messaging.js'),'utf8'),globals);
 const inbox = vm.runInContext('Inbox',globals);
 (async () => {

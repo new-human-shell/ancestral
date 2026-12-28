@@ -1,0 +1,90 @@
+"""Phone apps, saved profiles, projects, settings and return to the world."""
+import os
+from pathlib import Path
+import runpy
+
+from playwright.sync_api import sync_playwright
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p, errors = farm['household'](browser, 14, 0)
+    p.clock.resume()
+    p.set_default_timeout(12000)
+    p.set_default_navigation_timeout(30000)
+    ev = p.evaluate
+    tap = lambda selector: p.locator(selector).first.tap()
+    start = farm['data'](p)
+    tap('#farm-telephone')
+    tap('[data-shortcut=familyBook]')
+    tap('#profile')
+    assert not ev('FarmGame.isOpen()')
+    assert p.inner_text('main h1') == 'Jason'
+    assert ev("getComputedStyle(document.querySelector('.avatar')).imageRendering") == 'pixelated'
+    tap('[data-act=edit-person]')
+    fields = dict(likes='Sailing', skills='Navigation', knows='Astronomy')
+    for key, value in fields.items():
+        p.fill('#editor [name=' + key + ']', value)
+    tap('#editor [type=submit]')
+    assert all(value in p.inner_text('main') for value in fields.values())
+    tap('[data-act=all-family]')
+    for term in ['ramYa', 'sailing', 'navi', 'astronomy']:
+        p.fill('#family-find', term)
+        assert p.locator('.family-card:visible').count() == 1, term
+        assert p.locator('#family-reorder').is_disabled()
+    p.fill('#family-find', 'zzzz')
+    assert p.locator('#family-empty').is_visible()
+    p.fill('#family-find', '')
+    assert p.locator('.family-card:visible').count() == 6
+    assert p.locator('#family-reorder').is_enabled()
+    tap('#back-to-farm')
+    tap('#farm-telephone')
+    tap('[data-shortcut=projects]')
+    assert p.inner_text('main h1') == 'Projects'
+    tap('[data-act=add-project]')
+    p.fill('#editor [name=title]', 'Harbour log')
+    tap('#editor [name=members][value=mei]')
+    tap('#editor [type=submit]')
+    assert p.inner_text('main h1') == 'Harbour log'
+    tap('[data-act=all-projects]')
+    assert 'In progress' in p.inner_text('main')
+    tap('#back-to-farm')
+    tap('#farm-telephone')
+    tap('[data-shortcut=inbox]')
+    assert p.inner_text('main h1') == 'Messages'
+    tap('nav [data-tab=about]')
+    assert 'Why Ancestral?' in p.inner_text('main')
+    tap('#admin-settings')
+    assert all(p.locator('[data-act=' + act + ']').is_visible() for act in
+               ['export-backup', 'import-backup', 'invite-person', 'revenue-settings'])
+    tap('[data-admin=gpt]')
+    assert p.locator('#ws-dialog').is_visible()
+    assert ev("handleBack()")
+    assert not p.locator('#ws-dialog').is_visible()
+    tap('[data-admin=connections]')
+    assert p.locator('#connections').is_visible()
+    assert ev("handleBack()")
+    tap('#back-to-farm')
+    end = farm['data'](p)
+    assert ev('FarmGame.isOpen()')
+    assert [end.get(k) for k in ['scene', 'area']] == [start.get(k) for k in ['scene', 'area']]
+    p.reload()
+    assert ev('state.profile.likes') == fields['likes']
+    assert ev('state.projects[0].members') == ['self', 'mei']
+    for width, height in [(320, 568), (740, 380)]:
+        p.set_viewport_size({'width': width, 'height': height})
+        for section in ('home', 'family', 'profile', 'projects', 'ideas', 'messages', 'about', 'settings'):
+            ev("section=>FarmAdmin.open(section)", section)
+            assert ev("""document.body.scrollWidth <= innerWidth &&
+                       main.scrollWidth <= main.clientWidth + 1 &&
+                       main.clientHeight > 100"""), (width, section)
+    assert not errors, errors
+    print('Phone journal, profile search, saved project, workshop and return to world passed.')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'))
+        run(b)
+        b.close()

@@ -5,6 +5,8 @@ import MessageUI
 import UniformTypeIdentifiers
 import AVFoundation
 import Speech
+import Photos
+import UserNotifications
 
 private final class LocalAssets: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -73,6 +75,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var pendingBedtime = false
     private var changingIcon = false
     private var checkingRelease = false
+    private var requestingGrant = false
     private var bedtimeTask: Task<Void,Never>?
     private let retryButton = UIButton(type:.system)
 
@@ -197,6 +200,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     func setPorchActive(_ active: Bool) {
         if !active && speechEngine != nil { finishSpeech() }
         guard documentReady else { return }
+        if active { call("window.FarmSystem?.refresh?.()",[:]) }
         call(active ? "window.FarmTogether?.foreground?.()" : "window.FarmTogether?.background?.()", [:])
     }
 
@@ -322,6 +326,26 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 toast("Check the phone number and message."); return
             }
             compose(to:args[0],body:args[1])
+        case "appPermissions" where args.count == 1 && message.webView === web:
+            let key = args[0]
+            if key == "settings" {
+                guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
+                      let url = URL(string:UIApplication.openSettingsURLString) else { return }
+                UIApplication.shared.open(url)
+                return
+            }
+            guard !requestingGrant else { return }
+            let sender = web
+            requestingGrant = key != "list"
+            Task { @MainActor in
+                if key != "list", UIApplication.shared.applicationState == .active, presentedViewController == nil {
+                    await requestGrant(key)
+                }
+                let rows = await permissionRows()
+                if key != "list" { requestingGrant = false }
+                guard sender === web else { return }
+                call("window.FarmSystem?.receive?.(rows)",["rows":rows])
+            }
         case "camera" where args.isEmpty && message.webView === web:
             openCamera()
         case "clipPart" where args.count == 4 && message.webView === web:
@@ -408,6 +432,64 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private func call(_ script: String, _ args: [String:Any]) {
         web.callAsyncJavaScript(script,arguments:args,in:nil,in:.page) { _ in }
     }
+    // Listing permissions doesn't start a capture session or open the library.
+    private func permissionRows() async -> [String:String] {
+        func capture(_ media:AVMediaType) -> String {
+            switch AVCaptureDevice.authorizationStatus(for:media) {
+            case .authorized: return "allowed"
+            case .denied: return "blocked"
+            case .restricted: return "restricted"
+            case .notDetermined: return "ask"
+            @unknown default: return "unknown"
+            }
+        }
+        var rows = ["microphone":capture(.audio),"camera":capture(.video),
+                    "contacts":"picker","sms":"composer"]
+        if !UIImagePickerController.isSourceTypeAvailable(.camera) { rows["camera"] = "unavailable" }
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized: rows["speech"] = "allowed"
+        case .denied: rows["speech"] = "blocked"
+        case .restricted: rows["speech"] = "restricted"
+        case .notDetermined: rows["speech"] = "ask"
+        @unknown default: rows["speech"] = "unknown"
+        }
+        switch PHPhotoLibrary.authorizationStatus(for:.addOnly) {
+        case .authorized: rows["savePhotos"] = "allowed"
+        case .limited: rows["savePhotos"] = "limited"
+        case .denied: rows["savePhotos"] = "blocked"
+        case .restricted: rows["savePhotos"] = "restricted"
+        case .notDetermined: rows["savePhotos"] = "ask"
+        @unknown default: rows["savePhotos"] = "unknown"
+        }
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized: rows["notifications"] = "allowed"
+        case .provisional, .ephemeral: rows["notifications"] = "limited"
+        case .denied: rows["notifications"] = "blocked"
+        case .notDetermined: rows["notifications"] = "ask"
+        @unknown default: rows["notifications"] = "unknown"
+        }
+        return rows
+    }
+
+    private func requestGrant(_ key:String) async {
+        switch key {
+        case "camera" where UIImagePickerController.isSourceTypeAvailable(.camera):
+            _ = await AVCaptureDevice.requestAccess(for:.video)
+        case "microphone":
+            _ = await AVCaptureDevice.requestAccess(for:.audio)
+        case "speech":
+            await withCheckedContinuation { (continuation:CheckedContinuation<Void,Never>) in
+                SFSpeechRecognizer.requestAuthorization { _ in continuation.resume() }
+            }
+        case "savePhotos":
+            _ = await PHPhotoLibrary.requestAuthorization(for:.addOnly)
+        case "notifications":
+            _ = try? await UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound])
+        default: break
+        }
+    }
+
     // Speech is foreground only. Authorization sheets temporarily resign
     // active, so keep only the permission request alive through that state.
     @objc private func speechBackground() { finishSpeech() }

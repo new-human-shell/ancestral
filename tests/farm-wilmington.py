@@ -31,6 +31,7 @@ def run(browser):
         assert all(a['bed'] and a['asleep'] for a in people.values()), people
 
     p.evaluate("FarmTowns.walk('wilmington')")
+    travel('family-nc', 'neighbor-street')
     travel('family-nc', 'parents')
     assert not farm.actors(p)
     inspect('piano')
@@ -61,7 +62,10 @@ def run(browser):
     assert people['mei']['x'] < farm.data(p)['player']['x'] < people['ramya']['x'] < people['susie']['x']
     farm.back(p)
     travel('stairs', 'parents')
-    travel('exit', 'crossroads')
+    travel('exit', 'neighbor-street')
+    outside = farm.data(p)
+    door = next(t for t in outside['targets'] if t['id'] == 'family-nc')
+    assert outside['player']['x'] == door['x'] and abs(outside['player']['y'] - door['y']) < 26, outside['player']
     assert p.evaluate("FarmTowns.key") == 'wilmington'
 
     # The rooms and the second staircase stay after the family flies back.

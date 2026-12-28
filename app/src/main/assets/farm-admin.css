@@ -1,0 +1,160 @@
+/* The owner's pocket journal uses the farm's ink, paper and beveled keys.
+   Keep native-sized, unambiguous text for user-written messages and fields. */
+html:has(body:not(.farm-active)){
+  background:#192639;
+  background-image:linear-gradient(135deg,#1f3947 25%,transparent 25%),linear-gradient(315deg,#203442 25%,transparent 25%);
+  background-size:16px 16px;
+}
+body:not(.farm-active){
+  --case:#273650;--case-light:#475776;--night:#171f35;--lit:#ffcd76;--oak:#663829;
+  --ink:#462d2b;--muted:#755039;--paper:#fff0bf;--darkwood:#734331;--green:#285b4d;
+  --label:var(--farm-pixel);--caption:system-ui,sans-serif;
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  max-width:700px;width:100%;height:100%;height:100dvh;overflow:hidden;
+  background:#edbb76;font:15px/1.4 var(--caption);
+  box-shadow:0 0 0 3px #171f35,0 0 0 6px #61728a,0 0 0 9px #171f35,0 12px 48px #080e1d99;
+}
+body:not(.farm-active) :is(#header,#farm-return){
+  grid-row:1;min-height:58px;height:auto;padding:calc(6px + env(safe-area-inset-top)) 10px 8px 0;
+  background:var(--case);border:0;border-bottom:3px solid var(--night);
+  box-shadow:inset 0 2px var(--case-light),inset 0 -2px #536280;gap:7px;
+}
+body:not(.farm-active) #header{grid-column:2;justify-content:flex-end}
+body:not(.farm-active) #farm-return{grid-column:1;padding-inline:10px 7px}
+body:not(.farm-active) #farm-return button,
+body:not(.farm-active) #header :is(#admin-settings,#profile,#agent-connect){
+  display:flex;align-items:center;justify-content:center;padding:0;gap:3px;min-width:40px;height:40px;
+  width:40px;border:2px solid #10182d;border-radius:6px;flex:none;
+  color:#fff2bd;background:#3a4b68;box-shadow:inset 2px 2px #657a96,inset -2px -2px #243148,0 2px #11192b;
+  font:400 19px/1 var(--label);letter-spacing:normal;image-rendering:pixelated;
+}
+body:not(.farm-active) #farm-return button{
+  width:auto;gap:4px;padding:0 10px 1px 6px;color:#392729;
+  background:#ffcc72;box-shadow:inset 2px 2px #ffedab,inset -2px -2px #b9693d,0 2px #11192b;
+}
+body:not(.farm-active) #back-to-farm span{font:700 23px/1 var(--caption);margin-top:-2px}
+#header #admin-settings img{width:29px;height:29px}
+#header #admin-settings[aria-pressed=true]{background:#a5603e}
+body:not(.farm-active) #profile img{border-radius:4px}
+body:not(.farm-active) #brand{
+  margin-right:auto;justify-content:center;min-width:0;font:400 clamp(16px,5.4vw,24px)/1 var(--label);
+  color:#ffe7a5;letter-spacing:0;text-shadow:0 2px #1d1723;
+}
+body:not(.farm-active) #brand :is(small,.brand-mark){display:none}
+body:not(.farm-active) #header .agent-dock{flex:none;width:40px;container-type:normal}
+#header #agent-connect::after{content:none}
+#header #agent-connect .agent-icon{width:29px;height:29px}
+#header #agent-connect span:not(.fc-text){display:none}
+body.fc-agent:not(.farm-active) #header{flex-wrap:wrap}
+body.fc-agent:not(.farm-active) #header .agent-dock,
+body.fc-agent:not(.farm-active) #header #agent-connect{width:auto;max-width:100%;height:auto;min-height:40px}
+body:not(.farm-active) #main{
+  grid-column:1/-1;grid-row:2;
+  background:#ffe5a8 url('art/paper-grain.png');padding:14px clamp(12px,4vw,24px) 22px;
+  scrollbar-color:#ae6944 #f4d28d;box-shadow:inset 3px 0 #db934e,inset -3px 0 #db934e;
+  scroll-padding-block:10px;
+}
+body:not(.farm-active) #nav{
+  grid-column:1/-1;grid-row:3;padding:7px 7px calc(7px + env(safe-area-inset-bottom));
+  background:var(--case);border-top:3px solid var(--night);box-shadow:inset 0 2px #667994;
+  gap:4px;grid-template-columns:repeat(5,minmax(0,1fr));
+}
+body:not(.farm-active) #nav button{
+  font:400 clamp(15px,4.55vw,19px)/1 var(--label);letter-spacing:0;
+  min-width:0;gap:4px;color:#fff1c4;padding:4px 0 6px;border-radius:6px;
+  text-shadow:0 2px var(--night);border:2px solid transparent;
+}
+body:not(.farm-active) #nav img{width:30px;height:30px;image-rendering:pixelated;filter:drop-shadow(0 2px #151831)}
+body:not(.farm-active) #nav .active{
+  background:#f5b55e;border-color:var(--night);color:#512b25;text-shadow:0 1px #ffdda0;
+  box-shadow:inset 2px 2px #ffe7a8,inset -2px -2px #b96132,0 2px #121725;
+}
+body:not(.farm-active) #nav .active img{filter:drop-shadow(0 2px #ac5e3a)}
+body:not(.farm-active) :is(#main,#modal) :is(h1,h2,h3,summary,.field>span,.stat strong,.stat span,.family-summary strong,
+  .btn,.textbtn,.person-small,.person-link,.stage,.tag-label,.maker-label strong,.appearance-tabs button,.badge){
+  font-family:var(--label);font-weight:400;letter-spacing:0;font-synthesis:none;line-height:1.08;
+}
+body:not(.farm-active) :is(#main,#modal) h1{font-size:32px}
+body:not(.farm-active) :is(#main,#modal) h2{font-size:24px}
+body:not(.farm-active) :is(#main,#modal) :is(h3,.field>span,.family-summary strong,.stat strong){font-size:21px}
+body:not(.farm-active) :is(#main,#modal) :is(.btn,.textbtn,summary,.stat span,.person-small,.person-link,.maker-label strong,.appearance-tabs button){font-size:19px}
+body:not(.farm-active) :is(#main,#modal) :is(.badge,.tag-label){font-size:16px}
+body:not(.farm-active) :is(#main,#modal) :is(.btn.small,.textbtn){font-size:18px}
+body:not(.farm-active) :is(#main,#modal) :is(.panel,.hero,.stat,.admin-list){
+  border:2px solid var(--oak);border-radius:6px;background:var(--paper);
+  box-shadow:inset 2px 2px #fffbe4,inset -2px -2px #edba68,0 3px #b27440;
+}
+body:not(.farm-active) #main .panel{padding:13px}
+body:not(.farm-active) #main .click-card:active{background:#f9d783}
+body:not(.farm-active) .hero-art{height:clamp(100px,34vw,170px);object-position:50% 57%;border-radius:4px 4px 0 0}
+body:not(.farm-active) .hero-copy{background:transparent;padding:11px 14px 14px}
+body:not(.farm-active) #main .hero-copy h1{font-size:26px}
+body:not(.farm-active) .page-head{margin:1px 0 13px}
+body:not(.farm-active) .page-head p{margin-top:2px}
+body:not(.farm-active) :is(#main,#modal) .btn{
+  background:#f8bc66;border:2px solid var(--oak);border-radius:5px;min-height:41px;
+  box-shadow:inset 2px 2px #ffdf93,inset -2px -2px #d5803e,0 2px #80402b;
+}
+body:not(.farm-active) :is(#main,#modal) .btn.green{
+  background:#357461;color:#fff8d8;border-color:#1b453e;
+  box-shadow:inset 2px 2px #66aa77,inset -2px -2px #245548,0 2px #1c463c;
+}
+body:not(.farm-active) :is(#main,#modal) .btn.danger{background:#ffbf95;color:#872f2b}
+body:not(.farm-active) :is(#main,#modal) .btn.plain{background:#ffe7ac;border-color:#ab633f;box-shadow:0 2px #d89451}
+body:not(.farm-active) :is(#main,#modal) .btn:active{box-shadow:none;transform:translateY(2px)}
+body:not(.farm-active) :is(#main,#modal) :is(input:not([type]),input:is([type=text],[type=search],[type=tel],[type=url]),textarea,select){
+  color:var(--ink);background:#fff9d9;border:2px solid #915433;border-radius:4px;
+  box-shadow:inset 0 2px #f6d9a0;font:16px/1.3 var(--caption);
+}
+body:not(.farm-active) #family-find{margin-bottom:12px;width:100%;padding:9px 11px}
+body:not(.farm-active) #family-empty{margin:16px 0}
+body:not(.farm-active) .family-card[hidden]{display:none}
+body:not(.farm-active) #main .family-profile:has(.compact-hearts){
+  display:grid;grid-template-columns:58px minmax(0,1fr);column-gap:11px;row-gap:4px;
+}
+body:not(.farm-active) #main .family-profile:has(.compact-hearts) .family-summary{display:contents}
+body:not(.farm-active) #main .family-profile .family-summary>span{min-width:0;padding-right:28px}
+body:not(.farm-active) #main .family-profile .avatar{grid-row:1/3;width:58px;height:58px;align-self:center}
+body:not(.farm-active) #main .family-profile .compact-hearts{margin:0;grid-column:2;align-self:start}
+body:not(.farm-active) #main .family-tags{grid-column:1/-1}
+body:not(.farm-active) #main .family-summary .muted{font-size:13px}
+body:not(.farm-active) #main .heart-count{font:400 17px/1 var(--label)}
+body:not(.farm-active) #main .family-disclosure{color:#824a2d}
+body:not(.farm-active) #main .avatar{border-color:var(--oak);box-shadow:0 2px #c28649;border-radius:3px}
+body:not(.farm-active) :is(#main,#modal,#header,#nav) img{image-rendering:pixelated}
+body:not(.farm-active) #main .admin-list{margin-bottom:13px;padding:3px 11px}
+body:not(.farm-active) .admin-row{
+  text-align:left;display:grid;align-items:center;grid-template-columns:38px minmax(0,1fr) 16px;
+  width:100%;gap:10px;padding:12px 0;background:none;border:0;font:400 22px/1.1 var(--label);
+}
+body:not(.farm-active) .admin-row+.admin-row{border-top:2px dotted #deb46d}
+body:not(.farm-active) .admin-row img{width:36px;height:36px}
+body:not(.farm-active) .admin-row i{font:24px/1 var(--caption)}
+body:not(.farm-active) .admin-row small{display:block;color:var(--muted);font:13px/1.35 var(--caption);margin-top:3px}
+body:not(.farm-active) #modal{
+  color:var(--ink);background:#ffe5a8;border:3px solid var(--oak);border-radius:8px;
+  box-shadow:inset 0 0 0 3px #e59c54,0 5px #492525;
+}
+body:not(.farm-active) #modal::backdrop{background:#141329a6}
+body:not(.farm-active) #modal .dialog-head h2{font-size:25px}
+body:not(.farm-active) #modal .close{font:22px/1 var(--caption);width:40px;height:40px}
+body:not(.farm-active) #ws-dialog .ws-head,
+body:not(.farm-active) #connections header{background:var(--case);color:#fff0bd}
+body:not(.farm-active) :is(#connections,#ws-dialog) h2{font:400 24px/1 var(--label)}
+@media(max-width:365px){
+  body:not(.farm-active) #farm-return{padding-inline:6px 4px}
+  body:not(.farm-active) #header{gap:4px;padding-right:6px}
+  body:not(.farm-active) #farm-return button{padding:0 6px;font-size:17px}
+  body:not(.farm-active) #brand{font-size:16px}
+  body:not(.farm-active) #nav{padding-inline:3px;gap:1px}
+  body:not(.farm-active) #nav button{font-size:15px}
+  body:not(.farm-active) #main .family-profile .compact-hearts{grid-column:1/-1}
+}
+@media(max-height:490px) and (orientation:landscape){
+  body:not(.farm-active){max-width:none;grid-template-columns:auto minmax(0,1fr) 83px}
+  body:not(.farm-active) #header,body:not(.farm-active) #farm-return{min-height:49px;padding-block:4px}
+  body:not(.farm-active) #main{grid-column:1/3}
+  body:not(.farm-active) #nav{grid-column:3;grid-row:1/3;grid-template-columns:1fr;grid-template-rows:repeat(5,1fr);padding:4px;gap:1px;border-top:0;overflow:auto}
+  body:not(.farm-active) #nav button{padding:3px 0;justify-content:center;font-size:16px}
+  body:not(.farm-active) #nav img{width:24px;height:24px}
+}

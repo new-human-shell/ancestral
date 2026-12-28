@@ -35,7 +35,7 @@ tests/changes-test: tests/changes.c store.c discovery.c changes.c vendor/cJSON.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -ffunction-sections -Wl,--gc-sections -o $@ tests/changes.c store.c discovery.c changes.c vendor/cJSON.c -lm -l:libglib-2.0.so.0
 
 tests/walk-test: tests/walk.c farm-motion.c farm-art.c walker.c pets.c portrait.c store.c vendor/cJSON.c farm.h assets/farm-pets.h assets/portrait-layers.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) -ffunction-sections -fdata-sections -Wl,--gc-sections -o $@ $(filter %.c,$^) -lm
+	$(CC) $(CPPFLAGS) $(CFLAGS) -ffunction-sections -fdata-sections -Wl,--gc-sections -o $@ $(filter %.c,$^) -lm -l:libglib-2.0.so.0
 
 check: ancestral tests/changes-test tests/walk-test
 	./tests/changes-test

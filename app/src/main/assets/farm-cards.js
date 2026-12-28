@@ -24,7 +24,7 @@ window.FarmCards=(()=>{
     return [...rows.values()];
   }
   function links(){
-    try{return new Map(JSON.parse(localStorage.getItem(privateKey())||'[]').map(([k,v])=>[canonical(k),v]));}
+    try{return new Map(JSON.parse(localStorage.getItem(privateKey())||'[]').map(([k,v])=>[canonical(k),{...v,phone:FarmPhoneNumbers.normalize(v.phone)}]));}
     catch{return new Map();}
   }
   function write(data){
@@ -135,7 +135,7 @@ window.FarmCards=(()=>{
     const root=show('Link '+c.name,'<label class="field">Full name<input maxlength="90" name="fullname" autocomplete="off"></label>'+
       '<label class="field">Number<input name="number" type="tel" maxlength="60" autocomplete="off"></label>',[
       ['Save card',async()=>{
-        const name=root.querySelector('[name=fullname]').value.trim(),phone=root.querySelector('[name=number]').value.trim();
+        const name=root.querySelector('[name=fullname]').value.trim(),phone=FarmPhoneNumbers.normalize(root.querySelector('[name=number]').value);
         if(!name)return toast('Add a name first.');
         const photo=await miniature(entry.photo).catch(()=>'');
         if(!root.isConnected||!modal.open)return;
@@ -143,7 +143,7 @@ window.FarmCards=(()=>{
       },'keep'],['Go back',()=>card(c),'back']
     ],'cards');
     root.querySelector('[name=fullname]').value=entry.name||c.name;
-    root.querySelector('[name=number]').value=entry.phone||'';
+    root.querySelector('[name=number]').value=FarmPhoneNumbers.normalize(entry.phone);
   }
   function receive(doc){
     if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → My address book first.');
@@ -156,7 +156,7 @@ window.FarmCards=(()=>{
       ['Add to address book',async()=>{
         const d=links();
         try{
-          for(const c of items)if(!d.has(c.key))d.set(c.key,{name:c.name,phone:c.phone||'',photo:await miniature(c.photo),archived:true,after:c.after,later:c.later});
+          for(const c of items)if(!d.has(c.key))d.set(c.key,{name:c.name,phone:FarmPhoneNumbers.normalize(c.phone),photo:await miniature(c.photo),archived:true,after:c.after,later:c.later});
           if(root.isConnected&&modal.open&&write(d))book();
         }catch{toast('Couldn’t read a portrait. No links changed.');}
       },'accept'],['Cancel',book,'back']

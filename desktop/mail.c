@@ -14,36 +14,6 @@ static Json *object(Json *parent, const char *key) {
         put(parent, key, cJSON_CreateObject());
     return VALUE(parent, key);
 }
-static bool phone(const char *s, char normalized[18]) {
-    char digits[16] = "";
-    size_t n = 0;
-    bool plus = false;
-    for (; *s; s++) {
-        if (*s == '+') {
-            if (plus || n)
-                return false;
-            plus = true;
-            continue;
-        }
-        if (strchr(" -.()\t", *s))
-            continue;
-        if (!isdigit((unsigned char)*s) || n >= 15)
-            return false;
-        digits[n++] = *s;
-    }
-    if (!plus) {
-        if (n == 10) {
-            snprintf(normalized, 18, "+1%s", digits);
-            return true;
-        }
-        if (n != 11 || digits[0] != '1')
-            return false;
-    }
-    if (n < 7 || digits[0] == '0')
-        return false;
-    snprintf(normalized, 18, "+%s", digits);
-    return true;
-}
 static Json *rpc(const char *action, Json *args) {
     if (!args)
         args = cJSON_CreateObject();
@@ -89,7 +59,7 @@ static bool own_number(char my[18]) {
     if (!ask("Your mobile number", "Include your country code outside the US or Canada.", input,
              sizeof(input), false))
         return false;
-    if (!phone(input, my)) {
+    if (!normalize_phone(input, my)) {
         show_text("Mobile number", "Enter a valid mobile number with its country code.");
         return false;
     }
@@ -114,7 +84,7 @@ static Json *member_for(const char *peer) {
     Json *p;
     cJSON_ArrayForEach(p, VALUE(family, "members")) {
         char n[18];
-        if (pet_breed(p)<0 && phone(field(p, "phone"), n) && !strcmp(n, peer))
+        if (pet_breed(p)<0 && normalize_phone(field(p, "phone"), n) && !strcmp(n, peer))
             return p;
     }
     return NULL;
@@ -219,7 +189,7 @@ static void conversation(Json *person, const char *my, const char *peer) {
 }
 void thread_for(Json *person) {
     char peer[18], my[18];
-    if (!phone(field(person, "phone"), peer)) {
+    if (!normalize_phone(field(person, "phone"), peer)) {
         show_text("Ancestral inbox", "Add a mobile number to this profile first.");
         return;
     }
@@ -249,7 +219,7 @@ void messages_view(void) {
         int known = 0, requests = 0;
         cJSON_ArrayForEach(p, members) {
             char peer[18];
-            if (pet_breed(p)>=0 || !phone(field(p, "phone"), peer))
+            if (pet_breed(p)>=0 || !normalize_phone(field(p, "phone"), peer))
                 continue;
             entry(&menu, "%s%s   ·   %s", newest(rows, peer) > id_value(seen, peer) ? "●  " : "", name_of(p),
                   peer);
@@ -283,7 +253,7 @@ void messages_view(void) {
             int wanted = choice - 2;
             cJSON_ArrayForEach(p, members) {
                 char peer[18];
-                if (pet_breed(p)<0 && phone(field(p, "phone"), peer) && wanted-- == 0) {
+                if (pet_breed(p)<0 && normalize_phone(field(p, "phone"), peer) && wanted-- == 0) {
                     conversation(p, my, peer);
                     break;
                 }
@@ -349,7 +319,7 @@ static bool farm_mail(const char *my,const char *peer,double read,FarmMail *mail
 void farm_talk(Json *person) {
     char peer[18],my[18]="";
     FarmMail mail={0}; bool online=true;
-    if(phone(field(person,"phone"),peer)) {
+    if(normalize_phone(field(person,"phone"),peer)) {
         char *s=ancestral_service(data_dir,"status","{}");Json *status=s?cJSON_Parse(s):NULL;
         snprintf(my,sizeof my,"%s",field(status,"phone"));free(s);cJSON_Delete(status);
         if(*my){

@@ -35,7 +35,8 @@ def run(browser):
         assert len(day.data(p)['doors'])==1
         p.evaluate("FarmTowns.walk('wilmington')")
         door=next(t for t in day.data(p)['targets'] if t['id']=='family-nc')
-        assert 'SUSIE' in door['label'] and 'MARK' in door['label'],door
+        assert 'FAMILY' in door['label'],door
+        day.walk(p,'portal','family-nc','neighbor-street')
         day.walk(p,'portal','family-nc','parents')
         assert not p.locator('.porch-post').count()
         assert not errors,errors

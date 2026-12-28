@@ -35,7 +35,7 @@ window.FarmGame=(()=>{
     present.hidden=true;present.textContent='Outlet';present.onclick=()=>{if(available())FarmVoid.outlet();};
     const chart=button('farm-chart','Pocket map','farm-chart');
     chart.append(element('span','chart-fold'),element('span','','Map'));
-    chart.onclick=()=>{if(available()){clearInput();FarmLife.open('overworld');}};
+    chart.onclick=()=>{if(available()){clearInput();if(FarmLondon.hasMap())FarmLondon.map();else FarmLife.open('overworld');}};
     watch.onclick=()=>invoke('watch');head.append(brand,chart,watch,present,settings);
     const stage=element('div','farm-stage'),canvas=element('canvas','farm-canvas');canvas.id='farm-canvas';canvas.tabIndex=0;
     canvas.setAttribute('aria-label','Farm. Use arrow keys or the direction pad to walk. Press Enter or the action button to interact.');
@@ -136,7 +136,7 @@ window.FarmGame=(()=>{
     if(!old||old[0]!==vx||old[1]!==vy)begin(key,[vx,vy]);
   }
   function clearInput(){releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
-  function begin(key,vector){standUp();selected=null;held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();}
+  function begin(key,vector){if(key!=='edge')held.delete('edge');standUp();selected=null;held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();}
   function end(key){held.delete(key);updatePad();}
   function updatePad(){
     // A newer opposing key wins on its axis until released.
@@ -271,7 +271,7 @@ window.FarmGame=(()=>{
     }
     if(modal.open)closeModal();
     clearInput();standUp();
-    if(scene==='inside')leave();
+    if(scene==='inside')laneReturn();
     if(pic.scene==='inside'){
       if(elsewhere(place)||townMaps.includes(place))changeArea({to:place});
       else{enter(house.id);if(place!=='outside'&&place!==area)changeArea({to:place});}
@@ -311,12 +311,12 @@ window.FarmGame=(()=>{
       return visitParents();
     }
     if(modal.open)closeModal();clearInput();
-    if(scene==='inside')leave();
+    if(scene==='inside')laneReturn();
     enter(h.id);return true;
   }
   function goHome(){
     if(modal.open)closeModal();
-    if(scene==='inside')leave();
+    if(scene==='inside')laneReturn();
     enter('home');
   }
   function refresh(data={}){
@@ -777,7 +777,7 @@ window.FarmGame=(()=>{
       bounds=map.bounds;
       for(const b of map.blocks)addBlock(b.key,b.x,b.y,b.w,b.h);
       if(from){
-        const arrival=map.targets.find(t=>t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
+        const arrival=map.targets.find(t=>from==='parents'&&t.to==='family-nc'||t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
         Object.assign(player,{x:arrival.x,y:arrival.y,face:from==='outside'&&area==='town'?'right':from==='outside'?'up':'down'});
       }
       phone=map.targets.find(t=>t.kind==='phone')||null;
@@ -827,7 +827,11 @@ window.FarmGame=(()=>{
     statusMessage='';gateUntil=clock+.35;rebuild({from:'outside'});paint();
   }
   function leave(){
-    if(area?.startsWith('parents')&&houseId!=='home')return FarmTowns.walk('wilmington');
+    if(area?.startsWith('parents')){
+      // The front door always opens onto its own porch, including on a cold start.
+      area='parents';houseId=null;
+      changeArea({to:'neighbor-street',id:'family-nc'});return;
+    }
     laneReturn();
   }
   function laneReturn(){
@@ -1003,6 +1007,7 @@ window.FarmGame=(()=>{
   }
   function updateNear(){
     let best=null,score=Infinity;
+    if(area==='london-city')FarmLondon.tick(player);
     yardMap?.bank(player);
     const list=targets();
     const stale=t=>t?.kind==='person'&&!list.includes(t);
@@ -1319,6 +1324,7 @@ window.FarmGame=(()=>{
       const door=doors.find(t=>Math.abs(t.x-x)<8);if(door){enter(door.id);return 0;}
     }else if(clock>gateUntil&&!map&&scene==='inside'&&dy>0&&y>=149&&Math.abs(x)<10){leave();return 0;}
     const distance=travel(player,x,y,amount,diagonal);
+    if(!distance&&area==='london-city')FarmLondon.bump(actors.find(a=>Math.hypot(a.x-x,a.y-y)<13),clock);
     // Use the input signs to keep the four-frame facing stable on diagonals.
     player.face=facing(dx,dy);
     return distance;
@@ -1362,6 +1368,7 @@ window.FarmGame=(()=>{
     const switchPad=/Nintendo|057e|Joy-Con|Switch Pro/i.test(pad?.id||'');
     const a=switchPad?1:0,b=switchPad?0:1,y=switchPad?2:3;
     if(modal.open){
+      if(modal.dataset.kind==='farm-kit'&&FarmKit.pad?.(hit,a,b))return;
       if(hit(b))handleBack();
       else if(hit(12))FarmSpeech.press('up');
       else if(hit(13))FarmSpeech.press('down');
@@ -1404,6 +1411,7 @@ window.FarmGame=(()=>{
       window.FarmNocturne?.step?.(area,player,clock,time);
       if(area==='rabbit')FarmHearth.beat(localActors(),clock,player,time);
       const distance=held.size?walk(moveX,moveY,dt*speed):followRoute(dt*speed);
+      if(held.has('edge')&&dt>0&&distance<.001)end('edge');
       animate(player,distance);moving=player.walking;
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
@@ -1505,6 +1513,23 @@ window.FarmGame=(()=>{
       const door=t.kind==='door',w=door?49:t.kind==='exit'?16:12,h=door?(t.home?111:82):30;
       if(door&&t.home==='rabbit'&&p.x>t.x+43&&p.x<t.x+92&&p.y>=63&&p.y<=105){hit=t;break;}
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}
+    }
+    // Measure the playfield in CSS pixels so device pixel density and the
+    // controls below it do not change the touch strip. Targets keep priority.
+    if(e.pointerType==='touch'||e.pointerType==='pen'){
+      const distances=[e.clientX-rect.left,rect.right-e.clientX,e.clientY-rect.top,rect.bottom-e.clientY];
+      const gap=Math.min(...distances),edge=Math.min(34,rect.width*.095,rect.height*.105);
+      if(!hit&&gap<=edge){
+        const v=[directions.left,directions.right,directions.up,directions.down][distances.indexOf(gap)];
+        const stop=held.get('edge')===v;
+        clearInput();
+        if(!stop)begin('edge',v);
+        return;
+      }
+      if(held.has('edge')){
+        clearInput();
+        if(!hit)return;
+      }
     }
     if(!hit&&e.pointerType==='mouse'&&FarmHands.physical(FarmYard.selected)&&dist(player,p)<31){
       player.face=facing(p.x-player.x,p.y-player.y);return useTool();
@@ -1818,7 +1843,7 @@ window.FarmGame=(()=>{
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
-    if(self)person=FarmWalkies.outfit(person,area||'outside',time);
+    if(self)person=FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time));
     const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);
@@ -2023,6 +2048,12 @@ window.FarmGame=(()=>{
       p.rect(x-3,y-1,7,3,'#814831');p.rect(x-1,y-4,3,9,'#814831');p.rect(x-2,y,5,1,'#ffe577');p.rect(x,y-3,1,7,'#ffe577');
     }
     FarmTowns.compass(p,player,targets(),area,clock);
+    if(area==='london-city')FarmLondon.compass(p,player,camera,width,height);
+    if(held.has('edge')){
+      const [dx,dy]=held.get('edge'),x=camera.x+width/2+dx*(width/2-12),y=camera.y+height/2+dy*(height/2-12);
+      p.ellipse(x,y,9,9,'#1a3346');
+      for(let i=-1;i<=1;i+=2)p.poly([[4,-4],[4,4],[8,0]].map(([l,j])=>[x+(l+i*3-6)*dx-j*dy,y+(l+i*3-6)*dy+j*dx]),'#ffda73');
+    }
     const marker=selected||near;
     if(!sitting&&marker&&marker.kind!=='exit'){
       const x=Math.round(marker.x),top=Math.round(marker.y)-(marker.kind==='person'?(marker.species?22:35-headOffset(marker)):marker.kind==='door'?(marker.home?38:59):marker.kind==='phone'?30:19);

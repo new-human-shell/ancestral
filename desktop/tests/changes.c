@@ -18,6 +18,11 @@ static Json *preview(Json *state, const char *json, bool ok) {
     return result;
 }
 int main(void) {
+    char phone[18];
+    assert(normalize_phone("(202) 555–0119",phone) && !strcmp(phone,"+12025550119"));
+    assert(normalize_phone("00 44 (0)20 7946 0000",phone) && !strcmp(phone,"+442079460000"));
+    assert(normalize_phone("011 91 ९८७६५ ४३२१०",phone) && !strcmp(phone,"+919876543210"));
+    assert(!normalize_phone("555-0110",phone) && !normalize_phone("202-555-0110 x92",phone));
     Json *family = cJSON_Parse(
         "{\"version\":1,\"profile\":{\"id\":\"self\",\"name\":\"Sam\"},\"members\":[],\"projects\":[]}");
     assert(family);

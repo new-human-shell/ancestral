@@ -10,13 +10,7 @@ const Inbox = (() => {
   let activeThread = null, received = [], inboxBefore = null, inboxPages = 0;
   let lastGrants = '';
 
-  function canonical(value) {
-    const raw = String(value || '').trim().replace(/[().\s-]/g, '');
-    if (/^\+[1-9]\d{6,14}$/.test(raw)) return raw;
-    if (/^1\d{10}$/.test(raw)) return '+' + raw;
-    if (/^\d{10}$/.test(raw)) return '+1' + raw;
-    return '';
-  }
+  const {canonical,normalize:addressKey}=FarmPhoneNumbers;
 
   function request(action, payload = {}) {
     return new Promise((resolve, reject) => {
@@ -57,10 +51,6 @@ const Inbox = (() => {
     try { return JSON.parse(native.smsAccess()); } catch { return {read:false, send:false}; }
   }
 
-  function addressKey(phone) {
-    return canonical(phone) || String(phone || '').trim();
-  }
-
   function canText(phone) {
     return /^\+?\d{1,20}$/.test(String(phone || '').replace(/[().\s-]/g,''));
   }
@@ -79,6 +69,7 @@ const Inbox = (() => {
   }
 
   function openCarrier(phone, body = '') {
+    phone = addressKey(phone);
     const member = state.members.find(p => addressKey(p.phone) === addressKey(phone));
     const options = {channel:'sms'};
     if (!member) options.smsRecipient = {id:'',name:phone,phone};
@@ -90,7 +81,7 @@ const Inbox = (() => {
     showModal('New carrier text','sms-compose',
       input('phone','Recipient number','','Phone number','tel',true,80)
       + '<p id="sms-address-error" class="mail-error" role="status"></p>' + foot('Open conversation'),values => {
-        const phone = String(values.get('phone') || '').trim();
+        const phone = addressKey(values.get('phone'));
         if (!canText(phone)) {
           $('#sms-address-error').textContent = 'Enter a phone number or numeric short code.';
           return;

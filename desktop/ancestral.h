@@ -15,6 +15,7 @@ const char *strval(const Json *value);
 const char *field(const Json *object, const char *key);
 void put(Json *object, const char *key, Json *value);
 Json *list(Json *object, const char *key);
+bool normalize_phone(const char *value, char output[18]);
 void putstr(Json *object, const char *key, const char *value);
 void id_string(char id[37]);
 int discovery_points(const Json *person);

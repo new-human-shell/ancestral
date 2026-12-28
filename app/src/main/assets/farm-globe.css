@@ -28,6 +28,7 @@
 
 /* Twenty slots on the personal phone. Borrowed phones keep their story layout. */
 #modal .pocket-main{width:min(100%,370px)}
+body.farm-active #modal .little-life .pocket-main button[data-shortcut=spacetime]{font-size:clamp(11px,3.35vw,15px);letter-spacing:-.35px}
 #modal .pocket-main .pocket-apps{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 2px}
 #modal .pocket-main .pocket-apps canvas{width:clamp(36px,6dvh,52px)}
 body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:clamp(14px,4.3vw,18px)}

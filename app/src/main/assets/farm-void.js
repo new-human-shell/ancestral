@@ -128,18 +128,27 @@ window.FarmVoid=(()=>{
       const match=aliases.find(k=>input.endsWith(' '+k));
       if(match){city=c;destination=input.slice(0,-match.length-1);break;}
     }
+    const district=FarmLondon.nodes.find(s=>[s.id,s.name.toLowerCase()].some(k=>destination.endsWith(' '+k)));
+    if(district){
+      const alias=[district.id,district.name.toLowerCase()].find(k=>destination.endsWith(' '+k));
+      destination=destination.slice(0,-alias.length-1);
+    }
     const date=civil(destination);
     if(!date)return;
-    const town=landing(date,city?.id),stamp=date.toISOString().slice(0,16).replace('T',' ');
+    const town=district?'london-city':landing(date,city?.id),stamp=date.toISOString().slice(0,16).replace('T',' ');
     const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()];
     const post=postmarks(stamp.slice(0,10))[0];
     const place=towns[town]||(town&&FarmTowns.all.find(c=>c.id===FarmTowns.cityFor(town))?.name)||'Home';
-    return {date,town,summary:day+' '+stamp+'\n'+place+(post?'\nCalendar · '+post.names:'')};
+    return {date,town,district:district?.id,summary:day+' '+stamp+'\n'+place+(post?'\nCalendar · '+post.names:'')};
   }
-  function travel(raw){
-    if(FarmLife.visiting||!window.FarmTTY?.root())return 'Run su first.';
+  function warp(raw){
+    if(!window.FarmSpaceTime?.allowed()||FarmLife.visiting)return 'Space Time is unavailable.';
+    return travel(raw,true);
+  }
+  function travel(raw,metric=false){
+    if(FarmLife.visiting||(!metric&&!window.FarmTTY?.root()))return 'Run su first.';
     const input=raw.trim().toLowerCase(),family=/^luna (3|5|8|15|28)$/.exec(input);
-    if(!FarmTTY.mobile()&&!plugged())return 'No power. Sit at an outlet, then open the laptop. Try Panera or True Texas BBQ.';
+    if(!metric&&!FarmTTY.mobile()&&!plugged())return 'No power. Sit at an outlet, then open the laptop. Try Panera or True Texas BBQ.';
     if(input==='void'){diner();return true;}
     const back=/^back(?: (5|8|15|28))?$/.exec(input);
     if(back){
@@ -157,7 +166,8 @@ window.FarmVoid=(()=>{
         if(FarmYears.age()!==3){FarmDay.rememberVisit();FarmLife.set('age',3);FarmGame.recast();}
         FarmDay.previewMoment(date.getTime()/60000);
         const {town}=trip;pending=null;
-        if(town==='parents')FarmGame.visitParents();
+        if(trip.district)FarmLondon.travel(trip.district);
+        else if(town==='parents')FarmGame.visitParents();
         else if(!town||town==='rabbit')FarmGame.goHome();
         else FarmGame.visitPlace(town);
         FarmGame.note(date.toISOString().slice(0,10)+'  ·  '+FarmGame.inspect().place,4);
@@ -257,5 +267,5 @@ window.FarmVoid=(()=>{
   }
   const directions=()=>instructions('time travel void');
   FarmLife.register({years:directions,'void-diner':directions,'void-calendar':calendar});
-  return {era,postmarks,plan,diner:directions,ticket,choose,lab,iv,plugged,travel,instructions,outlet,get departing(){return departing;}};
+  return {era,postmarks,plan,diner:directions,ticket,choose,lab,iv,plugged,warp,travel:raw=>travel(raw),instructions,outlet,get departing(){return departing;}};
 })();

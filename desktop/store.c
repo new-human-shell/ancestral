@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <stdint.h>
+#include <ctype.h>
 
 char data_dir[PATH_MAX], notice[512];
 Json *family;
@@ -27,7 +29,70 @@ void put(Json *o, const char *k, Json *v) {
     else
         cJSON_AddItemToObject(o, k, v);
 }
-void putstr(Json *o, const char *k, const char *v) { put(o, k, cJSON_CreateString(v)); }
+/* Same address format as farm-phone-numbers.js. Leave short codes, sender
+ * names, extensions and ambiguous domestic numbers alone. */
+extern int g_utf8_validate(const char *, ssize_t, const char **);
+extern uint32_t g_utf8_get_char(const char *);
+extern int g_unichar_digit_value(uint32_t);
+extern int g_unichar_isspace(uint32_t);
+
+bool normalize_phone(const char *s, char output[18]) {
+    if (!s || !*s || strlen(s) > 512 || !g_utf8_validate(s, -1, NULL))
+        return false;
+    while (*s && isspace((unsigned char)*s)) s++;
+    if (!strncasecmp(s,"tel:",4)) s += 4;
+    char raw[129], digits[16];
+    size_t n = 0;
+    while (*s) {
+        uint32_t c = g_utf8_get_char(s);
+        do { s++; } while (((unsigned char)*s & 0xc0)==0x80);
+        int digit = g_unichar_digit_value(c);
+        if (n >= sizeof(raw)-1) return false;
+        if (digit >= 0) raw[n++] = '0' + digit;
+        else if (c == '+' || c == 0xff0b) raw[n++] = '+';
+        else if (c == '(' || c == 0xff08) raw[n++] = '(';
+        else if (c == ')' || c == 0xff09) raw[n++] = ')';
+        else if (!(c == '-' || c == '.' || c == 0xff0e || c == 0xff0d || c == 0x2212 ||
+                   (c >= 0x2010 && c <= 0x2015) || c == 0x200b || c == 0x200e || c == 0x200f ||
+                   (c >= 0x2066 && c <= 0x2069) || g_unichar_isspace(c))) return false;
+    }
+    raw[n] = 0;
+    const char *p = raw;
+    bool international = true;
+    if (*p == '+') p++;
+    else if (!strncmp(p,"00",2)) p += 2;
+    else if (!strncmp(p,"011",3)) p += 3;
+    else international = false;
+    n = 0;
+    for (; *p; p++) {
+        if (international && n == 2 && !strncmp(p,"(0)",3)) {
+            const char *codes[] = {"27","31","33","41","44","49","61","64","81","82","86","91"};
+            bool trunk = false;
+            for (size_t i=0;i<sizeof(codes)/sizeof(codes[0]);i++)
+                if (!memcmp(codes[i],digits,2)) trunk = true;
+            if (trunk) {p+=2; continue;}
+        }
+        if (*p == '(' || *p == ')') continue;
+        if (!isdigit((unsigned char)*p) || n >= 15) return false;
+        digits[n++] = *p;
+    }
+    if (n < 7 || digits[0] == '0') return false;
+    if (!international && !(n == 10 && digits[0] >= '2') && !(n == 11 && digits[0] == '1'))
+        return false;
+    digits[n] = 0;
+    snprintf(output,18,"%s%s", !international && n==10?"+1":"+",digits);
+    return true;
+}
+void putstr(Json *o, const char *k, const char *v) {
+    char address[18];
+    if (!strcmp(k,"phone") && normalize_phone(v,address)) v = address;
+    put(o, k, cJSON_CreateString(v));
+}
+static void migrate_phone(Json *person) {
+    char address[18];
+    const char *s = field(person,"phone");
+    if (normalize_phone(s,address) && strcmp(address,s)) putstr(person,"phone",address);
+}
 Json *list(Json *o, const char *k) {
     Json *v = VALUE(o, k);
     if (!cJSON_IsArray(v)) {
@@ -125,7 +190,11 @@ static Json *parse(const char *s) {
                 return NULL;
             }
         }
-    cJSON_ArrayForEach(a, VALUE(d, "members")) migrate_voice(a);
+    migrate_phone(VALUE(d,"profile"));
+    cJSON_ArrayForEach(a, VALUE(d, "members")) {
+        migrate_phone(a);
+        migrate_voice(a);
+    }
     discovery_baseline(d);
     return d;
 }

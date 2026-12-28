@@ -171,7 +171,7 @@ window.FamilyChanges=(()=>{
       if(p.age!=null){changes.push('calculate age from birthday instead of '+p.age);p.age=null}
      }
      if(has(o,'phone')){
-      const phone=text(o.phone,'phone',80);
+      const phone=FarmPhoneNumbers.normalize(text(o.phone,'phone',80));
       check(/^\+?[0-9(). -]+$/.test(phone)&&/\d/.test(phone),'Enter a phone number using digits and ordinary separators.');
       set(p,'phone',phone);
      }

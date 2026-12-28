@@ -169,6 +169,17 @@ public final class MainActivity extends Activity {
     }
 
     private final class LocalStore {
+        @JavascriptInterface public String appPermissions() {
+            return DevicePermissions.read(MainActivity.this);
+        }
+        @JavascriptInterface public void requestAppPermission(String key) {
+            runOnUiThread(() -> {
+                if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+                if (!DevicePermissions.request(MainActivity.this,key)) {
+                    web.evaluateJavascript("window.FarmSystem?.refresh?.()",null);
+                }
+            });
+        }
         @JavascriptInterface public int gameIcon() {
             return LauncherIcons.current(MainActivity.this);
         }
@@ -552,6 +563,11 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
+        if (request == DevicePermissions.REQUEST || request == READ_SMS || request == SEND_SMS) {
+            if (web != null && LocalAssets.HOME.equals(web.getUrl()))
+                web.evaluateJavascript("window.FarmSystem?.refresh?.()",null);
+            if (request == DevicePermissions.REQUEST) return;
+        }
         if(gpt!=null&&gpt.permission(request))return;
         if (request == BedtimeReceiver.PERMISSION) {
             bedtimeCommand("sync",null);
@@ -583,7 +599,7 @@ public final class MainActivity extends Activity {
         // Android notification settings can return without a WebView visibility event.
         if (bedtimeReady) bedtimeCommand("sync",null);
         if (web != null && LocalAssets.HOME.equals(web.getUrl()))
-            web.evaluateJavascript("window.FarmIcons?.refresh?.();window.FarmUpdates?.resume?.()", null);
+            web.evaluateJavascript("window.FarmIcons?.refresh?.();window.FarmUpdates?.resume?.();window.FarmSystem?.refresh?.()", null);
         if(assistant!=null)assistant.onResume(this);
         refreshSms();
     }

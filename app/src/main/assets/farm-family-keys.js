@@ -94,20 +94,18 @@ window.FarmFamilyKeys=(()=>{
     const p=state.members.find(m=>m.phone&&!m.pet&&FarmDay.role(m)===role);
     const existing=record.phone;
     const title=names[role];
-    const root=sheet(title+'’s number',face(role)+field('Mobile with country code','type="tel" autocomplete="off" maxlength="26" placeholder="+1 555 123 4567"'+(existing?' readonly':''))+
+    const root=sheet(title+'’s number',face(role)+field('Mobile with country code','type="tel" autocomplete="off" maxlength="80" placeholder="+1 555 123 4567"'+(existing?' readonly':''))+
       fine('Check the destination. Only this number and the character assignment go to the family service. You’ll send the text yourself.'),[
         [existing?'Link another device':'Prepare invitation',()=>act(async()=>{
-          let phone=root.querySelector('input').value.replace(/[ ().-]/g,'');
-          if(/^\d{10}$/.test(phone))phone='+1'+phone;
-          else if(/^1\d{10}$/.test(phone))phone='+'+phone;
-          if(!/^\+[1-9]\d{6,14}$/.test(phone))throw Error('Use a mobile number with country code.');
+          const phone=FarmPhoneNumbers.canonical(root.querySelector('input').value);
+          if(!phone)throw Error('Use a mobile number with country code.');
           const result=await api('invite',{role,phone});
           if(panel===root&&root.isConnected)draft(result);
         }),'keys-prepare'],
         record.waiting&&['Cancel pending text',()=>act(async()=>list(await api('cancel',{role}))),'keys-cancel'],
         existing&&['Remove assignment',()=>sheet('Remove '+title+'?',text('This signs out all of '+title+'’s devices, cancels invitations and clears their family letters. Their offline game stays on each device.'),[
           ['Remove and sign out',()=>act(async()=>list(await api('revoke',{role}))),'keys-revoke'],back]),'keys-remove'],back]);
-    root.querySelector('input').value=existing||record.waiting||p?.phone||'';
+    root.querySelector('input').value=FarmPhoneNumbers.normalize(existing||record.waiting||p?.phone);
   }
   function list(data){
     sheet('Family numbers',text('Choose who can play in your family world.'),[...data.seats.map(row=>[

@@ -459,3 +459,17 @@ In Wilmington, leave Mark and Susie’s by the **Family** mat. Walk left to the 
 When Ramya is in Texas, look for her at **Cowboys Fit** past IHOP in Pflugerville on Mondays, Wednesdays and Fridays from 3 to 4 PM. Try the treadmill, squats, rowing and water cooler. On her phone or laptop, open **Walkies** to see her prototype or **Ancestral** to see the game inside the game.
 
 Find her walking in a baseball cap near home at 11:30 AM or 5:30 PM for twenty minutes, even when the family is in Wilmington. Playing as Ramya, use the clock’s **Walk to** menu at home to head out for walkies yourself.
+
+## Finding a door, a place or a year
+
+Tap an open spot on the playfield to walk there. Tap near an edge to keep going in that direction. A second tap at that edge, a tap on open ground, or B stops you. Tap a different edge to turn. Doors, people and signs still respond to a direct tap. The boards beside the paths point to nearby towns. When leaving a house, look for the same front step you came in by.
+
+The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. The Family, Projects, Ideas and Inbox icons open your existing records. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
+
+As Jason, Mei or Ramya, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Browse by continent, country and city or type part of a name like “Lon” or “Moorgate”. Choose a date and confirm the trip. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
+
+## London on foot
+
+Walk from Westminster or the Thames to the roundel. Open **Map** for a north-up view of the city. Pick a destination to get a walking arrow. At a station, choose another stop to ride the Tube and look for the shirt seller on the way out. Distances and the river are compressed for walking. Head east from Covent Garden and watch for dragons at the City boundary.
+
+Use green **Bank Machine™** signs to stash game money for the return journey. Have a panini, find a hot desk at Moorgate or try staying at the youth hostel twice. For a lost photograph, try the terminal command `time travel 1936 Paddington` as root, then inspect the station.
