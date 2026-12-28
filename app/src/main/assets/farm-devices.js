@@ -60,6 +60,7 @@ window.FarmDevices=(()=>{
       ['Return to the present',FarmDay.present,'three','Home · Today · Local time · Luna at 3'],
       window.FarmWires?.entry?.(),
       window.FarmAlong?.entry?.(),
+      window.FarmRollCall?.entry?.(),
       ['On three','on-three','lift','My place above the music room'],
       ['People','people','people'],['Walks',map,'walks'],window.FarmDayOff?.entry?.(),
       ['The computer I grew up with','old-home','old-home'],['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
