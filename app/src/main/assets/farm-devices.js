@@ -132,6 +132,7 @@ window.FarmDevices=(()=>{
       }
     }
     for(const m of get('nearbyTexts',[]))if(m.date===key)log.push([m.at,'ramya',m.body]);
+    for(const m of window.FarmPaws?.messages?.(key)||[])log.push([m.at,m.who,m.body]);
     for(const m of get('chat',[]))if(m.date===key)log.push([m.at,m.who,m.body]);
     const rows=log.filter(m=>m[0]<=minute).sort((a,b)=>a[0]-b[0]).slice(-28);
     const root=show('Howse',fine('Family group · '+key)+'<div class="life-chat">'+rows.map(([at,k,body])=>
@@ -139,7 +140,7 @@ window.FarmDevices=(()=>{
       '<div class="life-line"><input type="text" aria-label="Family group message" maxlength="280" placeholder="Write to the Howse"><button type="button" class="life-option" data-send>Send</button></div>',
       [id==='jason'&&window.FarmBooth?.option?.(),['Where is the charger?',()=>send('Where is the charger?'),'location'],['Tea?',()=>send('Tea?')],
        ['About the shoe…',()=>send('Did you find her shoe?'),'shoe'],['The box in the library','third-window','window'],
-       ['The shopping list','shopping-list','list'],get('pumpkin')&&['Watch the home movie','matinee','reel'],back(id)],'family');
+       ['The shopping list','shopping-list','list'],window.FarmPaws?.entry?.(),get('pumpkin')&&['Watch the home movie','matinee','reel'],back(id)],'family');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');box.scrollTop=box.scrollHeight;
     function send(body){
       body=body.trim();if(!body)return;
@@ -216,7 +217,7 @@ window.FarmDevices=(()=>{
         ...(!older?toys.map(([name],i)=>!tucked.includes(i)&&[name,()=>{
           set('boxToys',[...tucked,i]);event('solomon-toys','Somebody put '+toys[i][1]+' in Solomon’s box.');solomon();
         },'toy'+i]):[]),
-        [older?'Play one of Mei’s videos':'Wait for his ears',()=>cat(true),'ears'],
+        [older?'Play one of Mei’s videos':'Wait for his ears',()=>cat(true),'ears'],window.FarmPaws?.entry?.(),
         older&&['Find the person who took the video',()=>scene('In the corner of the picture',
           ['Sometimes I watch these with the sound turned up.','In the kitchen somebody says my name. Mom goes “Shhh.”','She’s trying to get the cat to make a noise.'],[['Play it again',()=>cat(true)],['Close the box',closeModal]]),'behind'],
         ['Leave the box alone',closeModal]]);
@@ -244,7 +245,7 @@ window.FarmDevices=(()=>{
     const count=get('cats',302);const root=show('Solomon · '+count,canvas(144,85,'An orange tabby curled up inside the box his bed came in.')+
       text(turn('cat',['Wait for the ears.','Look. He’s never done exactly THAT before.','Bunny, this one is completely different.'])),
       [!FarmYears.future()&&['Take another picture',()=>{set('cats',count+1);event('cat','Mei had 302 pictures of Solomon. Now she has one more.');cat(fromBox);}],
-       fromBox?['Back to the box',solomon,'box']:back('mei')]);
+       window.FarmPaws?.entry?.(),fromBox?['Back to the box',solomon,'box']:back('mei')]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,144,85,'#cc9e6b');for(let i=0;i<7;i++)r(0,i*14,144,1,'#ae774e');
       e(70,69,56,9,'#995c50');r(23,19,94,49,'#824431');r(27,23,86,41,'#592f35');

@@ -549,6 +549,20 @@ window.FarmHearth=(()=>{
     bottle:'the front mat',quilt:'the sofa',truck:'the basket',parcel:'the pile by the steps',remote:'the nightstand',
     laundry:'the library chair',tea:'the kitchen counter'};
   const things=()=>({...defaults,...get('objects',{})});
+  // These are the same small things everyone else can pick up. Do not let
+  // the cat take a toy out of a pocket, a letter, or an unfinished fort.
+  function catThings(){
+    if(!FarmLife.household||FarmYears.future())return {};
+    const live=things();
+    return Object.fromEntries(['remote','sock','truck','charger']
+      .filter(k=>!['in use','your pocket',rug].includes(live[k])).map(k=>[k,live[k]]));
+  }
+  function catMove(k,from,to){
+    const loose=catThings();
+    if(!Object.hasOwn(loose,k)||loose[k]!==from||from===to||!Object.hasOwn(shelves,to)||to===rug)return false;
+    moveItem(k,to,'solomon');
+    return true;
+  }
   const materialsReady=positions=>materials.every(k=>positions[k]===rug);
   function moveItem(id,place,who){
     const positions=things(),from=positions[id];
@@ -684,7 +698,7 @@ window.FarmHearth=(()=>{
         parcel:'Two handles cut in the sides. A moving box, according to the label.',
         quilt:'Held up to the light, the purple looks almost black. No light comes through the middle.',
         tea:'One sip left. Half a moon of lip balm on the rim.',cup:'Dry now. Somebody washed it and put it back exactly where they found it.'};
-      const who=owner?(owner===FarmLife.role?'You put it here.':FarmLife.names[owner]+' was here.'):'';
+      const who=owner?(owner==='solomon'?'Solomon was here.':owner===FarmLife.role?'You put it here.':FarmLife.names[owner]+' was here.'):'';
       scene(stuff[k][0],[(clues[k]||'You find it by '+s+'.'),who].filter(Boolean),[
         k==='book'&&['Read it','math'],k==='remote'&&['Put it by the bed',()=>move(k,'the nightstand')],
         !pocket&&['Pick it up',()=>move(k,'your pocket'),'take'],
@@ -716,7 +730,7 @@ window.FarmHearth=(()=>{
     const list=path.map(({id,from,place,who,at})=>{
       const start=from==='your pocket'?'out of a pocket':'from '+from;
       const end=place==='your pocket'?'into a pocket':'to '+place;
-      return '<div class="life-paper">'+fine(at)+text((FarmLife.names[who]||'Somebody')+' took '+stuff[id][0]+' '+start+' '+end+'.')+'</div>';
+      return '<div class="life-paper">'+fine(at)+text((who==='solomon'?'Solomon':FarmLife.names[who]||'Somebody')+' took '+stuff[id][0]+' '+start+' '+end+'.')+'</div>';
     });
     show('Who put that there?',list.join(''),[['Go looking',()=>house()]]);
   }
@@ -948,7 +962,7 @@ window.FarmHearth=(()=>{
     }
     function buttons(){
       const box=root.querySelector('.life-actions');box.replaceChildren();
-      FarmPage.actions(sites.map((s,i)=>!tried.has(i)&&[s,()=>search(i),'try'+i]),box);
+      FarmPage.actions([...sites.map((s,i)=>!tried.has(i)&&[s,()=>search(i),'try'+i]),window.FarmPaws?.entry?.('remote')],box);
     }
     buttons();
     const c=animate(root,({rect:r,ellipse:e},n)=>{
@@ -1023,5 +1037,5 @@ window.FarmHearth=(()=>{
     });
   }
   FarmLife.register({'safe-secret':safe,'third-window':supplies,'shopping-list':shopping,doorbell:door,table,couch,wraps,fridge,papers:house,kitchen,song:()=>FarmDevices.home('mei')});
-  return {touch,where,outfit,sleepIn:FarmNight.sleepIn,quilt:FarmNight.quilt,snuggle:FarmNight.snuggle,beat,position,attach,routine,arrive,item,talk,look,hugScene,affection,rearrange,decorate,remote,exchange};
+  return {touch,where,outfit,sleepIn:FarmNight.sleepIn,quilt:FarmNight.quilt,snuggle:FarmNight.snuggle,beat,position,attach,routine,arrive,item,talk,look,hugScene,affection,rearrange,decorate,remote,exchange,catThings,catMove};
 })();

@@ -243,6 +243,13 @@ window.FarmScore=(()=>{
     '3-5-6--- 5---3--. 2-4--62- 3-----.. 6-8-5-6- 7---5--3 2-f---6- 5-----.3 8-5-6--- 5---3--. 2-4--62- 3-----.. 4---s-5- 3----21- 2---7-5- 1-------',
     '1---3-4- 3---1--- 2---4-2- M-------');
 
+  // The first three notes creep up the stairs. The fourth misses
+  // the landing. Every other bar, the strings try the jump again.
+  part('paws','He Can Absolutely Reach That','Solomon',63,261,8,'tail','pluck reed mallet',
+    'CcFD GBGR AFEB DFgC',
+    '1.3.5.9. 8--5-.3. 4.6.8.c. a--9-6.. 7.9.5.2. f-9-6-2. 7.9.5.2. 4--2-5-. 6-38-.6. 4-18-.4. 7-35-.7. 9-6-f-21 2.46--4. 6.8.a-65 7.52-97. 8--5.3..',
+    '1...5-.. 3.53.1.. 4...6-.. 2-4-6-..');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -476,6 +483,14 @@ window.FarmScore=(()=>{
       if(i%2===0&&b!==15)beat('harp',root-12+h[[1,3,2,4][i/2]],2.3,.109,i<4?1:3);
       if(i===3||i===7&&b%4!==3)beat('brush',60,.53,.049,i===3?3:1,.14);
       if(i===6&&b%4===3)beat('celesta',root+h[3],1.98,.066,4);
+    }else if(k==='tail'){
+      if(i===1||i===5){
+        beat('pluck',root-12+h[i===1?2:3],.65,.139,i===1?4:0);
+        if(!quiet)beat('brush',60,.3,.069,1,.048);
+      }
+      if(i===3&&b%2===1)beat('bass',bass+7,1.4,.126);
+      if(i===7&&b%2===0)beat('mallet',root+h[3],.63,.074,4,.13);
+      if(full&&i===4)beat('cello',root-12+h[1],.88,.113,2);
     }else if(k==='spring'){
       const slot=(i+8*(b%2))%16;
       if(slot===0||slot===5||slot===10||slot===13)
