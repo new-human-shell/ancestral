@@ -4,6 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import os
 import runpy
+import shutil
 import tempfile
 import threading
 from playwright.sync_api import sync_playwright, expect
@@ -21,6 +22,68 @@ class Host(SimpleHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
+
+
+def refresh(browser, directory):
+    # Exercise real builds, including the page and worker hashes. Keep the
+    # source tree untouched while publishing successive releases to one URL.
+    source = directory / 'fixture'
+    shutil.copytree(ROOT / 'ios-web', source / 'ios-web')
+    (source / 'ios').mkdir()
+    for name in ('ios/scripts', 'desktop', 'app'):
+        (source / name).symlink_to(ROOT / name, target_is_directory=True)
+    package = runpy.run_path(str(source / 'ios-web/build.py'))['build']
+    root = directory / 'yhwh/ios/ancestral'
+
+    def publish(version):
+        (source / 'ios/Build.xcconfig').write_text(f'MARKETING_VERSION = {version}\n')
+        package(directory / 'next')
+        if root.exists():
+            shutil.rmtree(root)
+        root.parent.mkdir(parents=True, exist_ok=True)
+        (directory / 'next').rename(root)
+
+    publish('1.0.0')
+    with ThreadingHTTPServer(('127.0.0.1', 0), partial(Host, directory=str(directory))) as server:
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        page = browser.new_page(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True)
+        errors = []
+        page.on('pageerror',lambda err:errors.append(str(err)))
+        version = page.locator('meta[name=ancestral-version]')
+        try:
+            page.goto(f'http://127.0.0.1:{server.server_port}/yhwh/ios/ancestral/')
+            page.evaluate('''async () => {
+                await navigator.serviceWorker.ready;
+                if(!navigator.serviceWorker.controller)
+                    await new Promise(done=>navigator.serviceWorker.addEventListener('controllerchange',done,{once:true}));
+            }''')
+            page.locator('[data-player=jason]').click()
+            page.evaluate("FarmTowns.walk('seattle');FarmLife.set('update-test',42)")
+            page.evaluate("caches.open('another-app')")
+            publish('1.1.0')
+            page.reload()
+            expect(version).to_have_attribute('content','1.1.0',timeout=30000)
+            page.wait_for_load_state()
+            assert page.evaluate('FarmGame.inspect().area') == 'crossroads'
+            assert page.evaluate('FarmTowns.key') == 'seattle'
+            assert page.evaluate('FarmLife.get("update-test")') == 42
+            # A player already using this tab must not be interrupted.
+            page.keyboard.press('Shift')
+            publish('1.2.0')
+            page.evaluate('FarmUpdates.open()')
+            expect(page.locator('[data-choice=apply-update]')).to_be_visible(timeout=20000)
+            expect(version).to_have_attribute('content','1.1.0')
+            # Another push overtakes the staged copy before the player refreshes.
+            publish('1.3.0')
+            page.reload()
+            expect(version).to_have_attribute('content','1.3.0',timeout=30000)
+            page.wait_for_load_state()
+            assert page.evaluate('FarmLife.get("update-test")') == 42
+            assert page.evaluate("caches.has('another-app')")
+            assert not errors, errors
+        finally:
+            page.close()
+            server.shutdown()
 
 
 def web(browser, directory):
@@ -101,6 +164,7 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             web(browser,Path(tmp))
+            refresh(browser,Path(tmp)/'refresh')
             native(browser,False)
             native(browser,True)
-    print("PASS partial rollout rejection, in-session refresh, offline saves and native handoff prompts")
+    print("PASS browser refresh across releases, partial rollout rejection, in-session refresh, offline saves and native handoff prompts")

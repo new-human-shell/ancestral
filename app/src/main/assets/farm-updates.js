@@ -9,6 +9,10 @@ window.FarmUpdates=(()=>{
   const slot='ancestral.after-update';
   const period=15*60*1000;
   let step='idle',last=0,watchdog,registration,applying=false,noticed='';
+  // Only the tab that is opening can switch automatically. As soon as the
+  // player interacts, leave the verified update for Updates or the next load.
+  let opening=!!sw?.controller&&!location.hash&&!location.search&&!document.hidden;
+  const canSwitch=()=>opening&&!document.hidden&&!modal.open&&performance.now()<30000;
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
   const ready=()=>['ready','permission','ipa','web','refresh','metered'].includes(step);
   const busy=()=>['checking','downloading','applying'].includes(step);
@@ -64,19 +68,27 @@ window.FarmUpdates=(()=>{
     reply('applying',current,next);
     try{android.install();}catch{reply('failed');}
   }
+  function staged(){
+    if(canSwitch()&&registration.waiting)apply();
+    else reply('web');
+  }
   async function browserCheck(){
     if(!sw)return reply('local');
     const reg=await sw.getRegistration()||await sw.register('./sw.js');
     if(!reg.active)await sw.ready;
     registration=reg;
-    if(reg.waiting)return reply('web');
-    if(!reg.installing)await reg.update();
-    if(reg.waiting)return reply('web');
+    // A waiting copy may already be several pushes behind. Offline, it is
+    // still safe to apply the last complete copy.
+    if(!reg.installing){
+      try{await reg.update();}catch(error){if(!reg.waiting)throw error;}
+    }
+    if(step!=='checking')return;
     const worker=reg.installing;
-    if(!worker)return reply('current');
+    if(!worker)return reg.waiting?staged():reply('current');
     const watch=()=>{
-      if(worker.state==='installed')reply('web');
-      else if(worker.state==='redundant')reply('failed');
+      if(step!=='checking')return;
+      if(worker.state==='installed')staged();
+      else if(worker.state==='redundant')reg.waiting?staged():reply('failed');
     };
     worker.addEventListener('statechange',watch);watch();
   }
@@ -91,14 +103,17 @@ window.FarmUpdates=(()=>{
       else reply('local');
     }catch{reply('failed');}
   }
-  function reload(){
+  function rememberSpot(onExit=false){
     // Saves are written on each action. Only the player's current spot needs
     // to cross this refresh. Keep it in this tab and bind it to this player.
     try{
       if(FarmGame.isOpen()&&!FarmLife.visiting&&!FarmGame.inspect().asleep)
         sessionStorage.setItem(slot,JSON.stringify({key:FarmLife.keyFor(FarmLife.profile),
-          point:FarmDay.position(),town:FarmTowns.key,at:Date.now()}));
+          point:FarmDay.position(),town:FarmTowns.key,at:Date.now(),onExit}));
     }catch{}
+  }
+  function reload(){
+    rememberSpot();
     location.reload();
   }
   function restore(){
@@ -106,7 +121,8 @@ window.FarmUpdates=(()=>{
       const raw=sessionStorage.getItem(slot);
       if(!raw)return;
       sessionStorage.removeItem(slot);
-      const {key,point,town,at}=JSON.parse(raw);
+      const {key,point,town,at,onExit}=JSON.parse(raw);
+      if(onExit&&performance.getEntriesByType('navigation')[0]?.type!=='reload')return;
       if(Date.now()-at>120000||!FarmGame.isOpen()||FarmLife.visiting||FarmGame.inspect().asleep||
         key!==FarmLife.keyFor(FarmLife.profile)||!point||![point.x,point.y].every(Number.isFinite))return;
       if(point.preview!==null||point.previewDate){FarmDay.restoreClock(point);FarmGame.recast();}
@@ -128,21 +144,29 @@ window.FarmUpdates=(()=>{
     if(!document.hidden&&(step==='permission'||Date.now()-last>=period))check();
   }
   function open(){
+    opening=false;
     if(!busy()&&!ready())check();
     render();
   }
   if(ios||android||web){
     if(sw){
+      const playing=()=>{opening=false;};
+      for(const event of ['pointerdown','keydown','input','click','pagehide','visibilitychange'])
+        window.addEventListener(event,playing,{capture:true,once:true});
+      window.addEventListener('pagehide',event=>{
+        if(!event.persisted&&!applying)rememberSpot(true);
+      });
       let controlled=!!sw.controller;
       sw.addEventListener('controllerchange',()=>{
         if(!controlled){controlled=true;return;}
-        if(applying&&visible())reload();
+        if(applying&&(visible()||canSwitch()))reload();
         else{applying=false;reply('refresh');}
       });
     }
     window.addEventListener('load',()=>{
       if(web)restore();
-      setTimeout(resume,5000);
+      if(opening)check();
+      else setTimeout(resume,5000);
       setInterval(resume,period);
     },{once:true});
     document.addEventListener('visibilitychange',resume);

@@ -56,8 +56,11 @@ def build(destination):
         digest.update(name.encode() + b'\0' + content_hash)
         if name.endswith(('.js', '.css')):
             integrity[name] = 'sha256-' + base64.b64encode(content_hash).decode('ascii')
+    # Match the release even if the edge decorates the HTML in transit.
+    revision = digest.hexdigest()[:20]
+    page.write_text(html.replace('</head>', f'<meta name="ancestral-build" content="{revision}"></head>'))
     template = template.replace('__INTEGRITY__', json.dumps(integrity))
-    script = template.replace('__REVISION__', digest.hexdigest()[:20]).replace('__FILES__', json.dumps(files))
+    script = template.replace('__REVISION__', revision).replace('__FILES__', json.dumps(files))
     (destination / 'sw.js').write_text(script)
 
 

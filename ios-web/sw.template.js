@@ -8,10 +8,21 @@ const files = new Set(__FILES__.map(path => path === 'index.html' ? scope : new 
 const integrity = __INTEGRITY__;
 const indexPath = new URL('index.html', scope).pathname;
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(
-    [...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
-      integrity:integrity[url.slice(scope.length)] || ''}))
-  )));
+  event.waitUntil((async () => {
+    const previous = self.registration.active && await caches.match(scope);
+    const cache = await caches.open(cacheName);
+    await cache.addAll([...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
+      integrity:integrity[url.slice(scope.length)] || ''})));
+    const page = await cache.match(scope);
+    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="__REVISION__">')) {
+      await caches.delete(cacheName);
+      throw Error('The page and scripts belong to different releases.');
+    }
+    // Older pages cannot apply a waiting worker on reload. Hand off once,
+    // without navigating any open game. Future builds wait for the page.
+    if (previous && !(await previous.text()).includes('<meta name="ancestral-build"'))
+      await self.skipWaiting();
+  })());
 });
 // Keep the current release alive through a conversation or unsent draft.
 // A player can switch to the staged copy without closing the Home Screen app.

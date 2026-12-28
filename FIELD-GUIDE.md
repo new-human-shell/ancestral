@@ -450,7 +450,7 @@ The recipient opens the link in a browser, or pastes it in **Phone → Keys** on
 - **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
 - **GPT** keeps its own conversations on this device. Try dictation, then edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, use **Release → Copy & open ChatGPT**, paste into a conversation with repository access and send it there.
 - **Music** lets you search the score by place or instrument. Tap the heart to keep a track. Find a movie on a town walk or get a reel in **Videos**.
-- **Updates** checks for new versions when you return. Apply a staged web version to refresh in place. Android asks you to approve installation of a verified download. For the browser version on iPhone, open [Ancestral](https://ld0.org/ancestral/) in Safari and choose **Share → Add to Home Screen**.
+- **Updates** checks for new versions when you return. Open or refresh [Ancestral](https://ld0.org/ancestral/) to pick up the latest verified web release. If you start playing while it downloads, switch when you're ready with **Y → Updates → Refresh now**. Your saved game stays in this browser. On iPhone, choose **Share → Add to Home Screen** in Safari. Android asks you to approve installation of a verified download.
 
 ## Walkies, a workout and sweet tea
 
