@@ -56,7 +56,7 @@ window.FarmLaptop=(()=>{
       return '<div class="pixel-mail"><button type="button" class="btn small" data-mail-back>‹ Inbox</button><h3>'+esc(m[1])+'</h3><small>From: '+esc(m[0])+'</small><p class="pixel-letter">'+esc(m[2])+'</p><div class="actions"><button type="button" class="btn small" data-trash="'+i+'">Archive</button><button type="button" class="btn small" data-mail-back>Done</button></div></div>';
     }
     const query=session.query.toLowerCase().trim(),rows=mail.map((m,i)=>({m,i})).filter(({m,i})=>!deleted.has(i)&&(!query||m.join(' ').toLowerCase().includes(query)));
-    return '<div class="pixel-mail"><div class="pixel-mail-head"><h3>Gmail</h3><small>'+mail.filter((_,i)=>!read.has(i)&&!deleted.has(i)).length+' unread</small></div><label class="field"><span>Search mail</span><input id="pixel-mail-search" value="'+escAttr(session.query)+'" placeholder="Search fictional inbox"></label><div class="pixel-mail-rows">'+(rows.length?rows.map(({m,i})=>'<button type="button" data-mail="'+i+'" class="'+(read.has(i)?'read':'unread')+'"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong><small>'+esc(m[2])+'</small></button>').join(''):'<p>No messages.</p>')+'</div></div>';
+    return '<div class="pixel-mail"><div class="pixel-mail-head"><h3>Gmail</h3><button type="button" class="dx-home-link" data-laptop-desk="mail">All years</button><small>'+mail.filter((_,i)=>!read.has(i)&&!deleted.has(i)).length+' unread</small></div><label class="field"><span>Search mail</span><input id="pixel-mail-search" value="'+escAttr(session.query)+'" placeholder="Search fictional inbox"></label><div class="pixel-mail-rows">'+(rows.length?rows.map(({m,i})=>'<button type="button" data-mail="'+i+'" class="'+(read.has(i)?'read':'unread')+'"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong><small>'+esc(m[2])+'</small></button>').join(''):'<p>No messages.</p>')+'</div></div>';
   }
   function open(place,profile){
     const hasMail=personal(profile);
@@ -70,13 +70,15 @@ window.FarmLaptop=(()=>{
         '" data-laptop-tab="'+key+'">'+label+'</button>').join('');
       const content=apps[active]?'<div class="laptop-app"></div>':session.tab==='site'?site():session.tab==='shop'?shop():session.tab==='mail'?inbox():
         '<div class="pixel-notes">'+area('notebook','Work notes',state.farm?.notebook||'','What are you working on?')+foot('Save notes')+'</div>';
+      const home=FarmLife.get('age',3)===28?'<button type="button" class="dx-home-link" data-laptop-desk="old-home">Old home</button>':'';
       const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span>'+esc(place)+
-        ' · plugged in</div><div class="pixel-tabs">'+buttons+'</div>'+content+'</div>';
+        (home?'':' · plugged in')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div><div class="pixel-tabs">'+buttons+'</div>'+content+'</div>';
       showModal('Laptop','farm-laptop',html,values=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
       });
       if(apps[active])apps[active](modal.querySelector('.laptop-app'));
+      for(const b of modal.querySelectorAll('[data-laptop-desk]'))b.onclick=()=>FarmDesk.open(b.dataset.laptopDesk,render);
       for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{session.tab=b.dataset.laptopTab;session.message=null;render();};
       for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{session.book=Number(b.dataset.book);session.tab='shop';render();};
       for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};

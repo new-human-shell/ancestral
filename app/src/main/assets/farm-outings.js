@@ -135,6 +135,7 @@ window.FarmOutings=(()=>{
     if((!before?.sleep&&after.sleep)||(!before?.lightsOut&&after.lightsOut))tvOff();
   }
   function tv(){
+    if(window.FarmHearth?.remote())return;
     const t=FarmGame.inspect().time,current=adultShow(t);
     const on=current.on??(t.bedtime&&!t.sleep&&!t.breakfast&&!t.lightsOut);
     const html='<div class="farm-tv-menu"><p>Snuggle up. Pick something to watch.</p>'+adult.map(({name,title},i)=>{

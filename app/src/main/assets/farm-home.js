@@ -123,7 +123,7 @@ const Homestead = (() => {
       ['B','Stop walking, get up or go back.'],
       ['Clock','See bedtime texts, preview the day or walk to a door. Follow the lane east to town.'],
       ['X','See the homes on your farm.'],
-      ['Y','Open the house telephone.'],
+      ['Y','Open your phone. Find the landline at home.'],
       ['ZL / ZR','Choose a destination. Press A to walk there.'],
       ['Start','Open settings.']
     ];
@@ -279,5 +279,5 @@ const Homestead = (() => {
     }
     return true;
   }
-  return {normalized,layout,open,refresh,back,action,chooseHome,assign,controls};
+  return {normalized,layout,open,refresh,back,action,chooseHome,assign,controls,phone,talk};
 })();

@@ -1,0 +1,95 @@
+/* The little world's save file. Separate from real family contacts, the relay,
+   device mail and public visits. Games can share consequences without touching
+   one another's saves. Nothing in here is sent to a server. */
+'use strict';
+window.FarmLife=(()=>{
+  let storage='',book={},role='',visiting=false,household=false,profile=null;
+  const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
+  function start(model){
+    role=FarmDay.role(model.profile);profile=model.profile;visiting=model.visiting;
+    household=visiting?model.houseKey:['jason','mei','ramya','luna'].includes(role);
+    const id='ancestral.little-world.v1.'+JSON.stringify([visiting?'visit':'home',profile.id||'self',role||profile.name]);
+    if(storage===id)return;
+    storage=id;book={};
+    try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
+  }
+  function get(key,fallback){return Object.hasOwn(book,key)?book[key]:fallback;}
+  function set(key,value){
+    book[key]=value;
+    try{localStorage.setItem(storage,JSON.stringify(book));return true;}
+    catch{toast('Storage full. Your last change will last until you close the app.');return false;}
+  }
+  function today(t=FarmDay.time()){return new Date(t.year,t.month,t.day,12).toDateString();}
+  function event(id,caption){
+    const list=get('discoveries',[]);
+    if(list.includes(id))return false;
+    book.discoveries=[...list,id];
+    set('journal',[{id,caption,day:today()},...get('journal',[])]);
+    return true;
+  }
+  const routes=new Map();
+  function register(table){for(const [name,method] of Object.entries(table))routes.set(name,method);}
+  function open(id,...args){
+    if(routes.has(id))return routes.get(id)(...args);
+    if(window.FarmElsewhere?.isArea?.(id))return FarmGame.visitPlace(id);
+    if(window.FarmBooks&&['library','math','sudo','we','radical','writing','school','workshop'].includes(id))return FarmBooks.open(id);
+    if(window.FarmDesk&&['desktop','mail','drafts','company','terminal','files','editor','projects','forge','gates','contracts','recursive'].includes(id))return FarmDesk.open(id);
+    if(id==='clock')return FarmDay.showClock();
+    if(id==='housephone')return Homestead.phone();
+    if(id==='laptop')return FarmLaptop.open('Office',profile);
+    toast('That door is closed for now.');
+  }
+  return {start,get,set,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
+})();
+
+// Tiny pages use the game's own Back/close handling. Bind handlers directly
+// so player text never becomes commands or markup.
+window.FarmPage=(()=>{
+  const {get,set,open,event,today}=FarmLife;
+  const names=FarmLife.names;
+  const text=s=>'<p>'+esc(String(s))+'</p>';
+  const fine=s=>'<small class="life-note">'+esc(String(s))+'</small>';
+  const jump=id=>()=>open(id);
+  const button=(label,click,id)=>[label,click,id];
+  function actions(list,container){
+    for(const row of list.filter(Boolean)){
+      const [label,click,key,caption]=row;
+      const b=document.createElement('button');b.type='button';b.textContent=label;b.className='life-option';
+      if(key)b.dataset.choice=key;
+      if(caption){const s=document.createElement('small');s.textContent=caption;b.appendChild(s);}
+      b.onclick=()=>typeof click==='function'?click():open(click);container.appendChild(b);
+    }
+  }
+  function show(title,html='',list=[],kind='page'){
+    showModal(esc(title),'life-'+kind,'<section class="little-life">'+html+'<div class="life-actions"></div></section>',()=>{});
+    const root=modal.querySelector('.little-life');
+    actions(list,root.querySelector('.life-actions'));
+    modal.scrollTop=0;modalContent.scrollTop=0;
+    return root;
+  }
+  function scene(title,lines,list,kind){
+    return show(title,(Array.isArray(lines)?lines:[lines]).map(text).join(''),list,kind);
+  }
+  function portrait(key){
+    const sex=['mark','jason'].includes(key)?'Male':'Female';
+    return avatar({id:'life:'+key,name:names[key],sex,appearance:AvatarMaker.namedPreset(key==='susie'?'susie-older':key,sex)},'life-portrait');
+  }
+  function say(key,line){
+    return '<div class="life-speaker">'+portrait(key)+'<div><b>'+esc(names[key])+'</b>'+text(line)+'</div></div>';
+  }
+  function turn(key,entries){
+    const i=get('turn.'+key,0);set('turn.'+key,i+1);return entries[i%entries.length];
+  }
+  function canvas(w,h,label){return '<canvas class="life-pixel" width="'+w+'" height="'+h+'" aria-label="'+escAttr(label)+'"></canvas>';}
+  function animate(root,draw,rate=100){
+    const el=root.querySelector('.life-pixel'),d=el.getContext('2d'),brush=FarmArt.brush(d);
+    let frame=0;
+    function render(){
+      if(!el.isConnected||!modal.open)return;
+      draw(brush,frame++,d);
+      if(rate)setTimeout(render,rate);
+    }
+    render();return el;
+  }
+  return {get,set,open,event,today,text,fine,jump,button,actions,show,scene,portrait,say,turn,canvas,animate};
+})();

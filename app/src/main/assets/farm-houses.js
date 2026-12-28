@@ -450,6 +450,18 @@ window.FarmHouses=(()=>{
       FarmSuite.draw(tools);
       FarmGarage.draw(tools);
       exit(186);
+      FarmHearth.rearrange(time);
+      look('fridge',25,65,'Refrigerator','',box(12,10,26,47));
+      if(!time.breakfast)look('table',71,144,'Pull up a chair','',box(38,147,67,41));
+      look('doorbell',211,294,'Front step','',box(203,288,23,28));
+      look('papers',246,294,'Things left around','',box(227,287,29,29));
+      couch(253,305,60,violet);look('couch',282,315,'Make room on the sofa','',box(253,278,60,29));
+      frame(15,246,31,18,wood);r(17,248,27,11,honey);
+      for(let i=0;i<3;i++){r(19+i*7,243,5,13,[rose[1],teal[2],blue][i]);r(20+i*7,241,3,5,linen);}
+      block('workbench',15,255,31,9);
+      look('lab',54,259,'Daddy’s laboratory','',box(14,235,35,31));
+      look('ideas',241,77,'Nightstand notebook','',box(239,41,15,22));
+      look('years',295,101,'A photograph','',box(278,8,28,20));
       return [[236,183],[141,130],[89,268],[190,248],[48,72],[272,303],[28,137],[132,272],[322,286],[179,76],[87,208],[29,264]];
     }
     function bathroom(x,w,mermaid){
@@ -621,6 +633,11 @@ window.FarmHouses=(()=>{
         r(x,97,2,2,ink);e(x,114,4,4,wood);e(x,114,3,3,'#ffcc85');e(x,107,3,2,rose[1]);
       }
       r(29,106,3,3,rose[2]);
+      e(99,102,9,4,rose[0]);r(92,95,15,7,rose[2]);e(99,98,3,3,linen);
+      r(90,90,19,3,'#bd3a43');
+      for(const x of [90,104])r(x,92,5,3,rose[1]);
+      look('toy',99,117,'Yay Yay Yay House','',box(86,85,27,22));
+      look('capsule',114,74,'Something between the pages','',box(104,32,33,36));
       look('bear',35,123,'Teddy bear','A soft bear keeps watch over Luna’s picture books.',box(19,89,23,30));
       if(time.bedtime){
         r(8,8,135,132,'#28225a60');
@@ -714,6 +731,10 @@ window.FarmHouses=(()=>{
       if(time.christmas)christmasTree(158,96);
       else planter(164,84);
       area('Living room',8,36,111,169);
+      frame(186,89,39,17,wood);frame(187,88,37,15,honey);e(197,94,7,6,'#262538');e(197,94,2,2,gold);
+      for(let i=0;i<6;i++)r(207+i*2,90+i%3,2,10,[rose[2],teal[1],gold][i%3]);
+      block('hi-fi',186,98,39,8);
+      look('mark',201,115,'Mark’s record player','',box(185,84,40,25));
       return [[54,77],[107,130],[183,148],[58,183],[213,86],[167,190],[124,73],[241,191]];
     }
     function parentsUp(){
@@ -737,6 +758,7 @@ window.FarmHouses=(()=>{
     function paint(d,p,clock,time,sprites){
       d.drawImage(canvas,0,0);
       for(const draw of motion)draw(p,clock);
+      if(id==='rabbit'||id==='upstairs')FarmHearth.decorate(p,id,time,clock);
       for(const {x,y,w,h} of fronts){
         sprites.push({y,draw:()=>d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h)});
       }

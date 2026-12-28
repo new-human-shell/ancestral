@@ -1,0 +1,273 @@
+/* A public side street and eleven other walkable places. Historic scenes make
+   their own cast. They never alter ages, households, mail or the farm clock. */
+'use strict';
+window.FarmElsewhere=(()=>{
+  const point=(x,y)=>({x,y}),rect=(x,y,w,h)=>({x,y,w,h});
+  const areas={
+    neighborhood:['The neighborhood',568,248],
+    grandma:['Grandma’s house',292,224],
+    briarwood:['Briarwood Farm · Waxhaw',492,264],
+    oakhurst:['Oakhurst · the backyard',336,238],
+    elsewhen:['Elsewhen',526,236],
+    edmonton:['Edmonton · winter term',372,240],
+    santabarbara:['Santa Barbara · by the sea',396,232],
+    california:['California · eight hours',474,228],
+    apartment:['California · the early apartment',302,232],
+    trading:['New York · before the bell',360,232],
+    escondido:['Escondido · before Texas',352,234],
+    carolina:['North Carolina · a Christmas to come',384,246]
+  };
+  const isArea=id=>Object.hasOwn(areas,id);
+  const get=(k,def=null)=>FarmLife.get('elsewhere',{})?.[k]??def;
+  function put(k,v){FarmLife.set('elsewhere',{...FarmLife.get('elsewhere',{}),[k]:v});}
+  const milestone=(id,text)=>FarmLife.event('away-'+id,text);
+  const day=t=>Date.UTC(t.year,t.month,t.day)/86400000;
+  const action=(id,label,extra='')=>'<button type="button" class="btn '+extra+'" data-away="'+id+'">'+esc(label)+'</button>';
+  const canvas=(label,w=144,h=74)=>'<canvas class="away-picture" width="'+w+'" height="'+h+'" role="img" aria-label="'+escAttr(label)+'"></canvas>';
+  function panel(title,body,commands={},kind='visit'){
+    showModal(esc(title),'away-'+kind,'<section class="away-panel">'+body+'</section>',closeModal);
+    const root=modal.querySelector('.away-panel');
+    for(const b of root.querySelectorAll('[data-away]')){
+      const id=b.dataset.away;
+      b.onclick=()=>commands[id]?.(b);
+    }
+    modal.scrollTop=0;modalContent.scrollTop=0;
+    return root;
+  }
+  function page(title,copy,choices=[],top=''){
+    const commands={},buttons=choices.map(([name,fn],i)=>{
+      commands[i]=fn;return action(i,name);
+    }).join('');
+    return panel(title,top+'<p>'+esc(copy)+'</p><div class="away-actions">'+buttons+btn('Done','close-modal')+'</div>',commands);
+  }
+  function motion(node,draw,fps=15){
+    let last=-1000,begin;
+    function frame(now){
+      if(!node.isConnected||!modal.open)return;
+      if(begin===undefined)begin=now;
+      if(now-last>=1000/fps){last=now;if(draw((now-begin)/1000)===false)return;}
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  const adultLuna=()=>FarmLife.get('age',3)===28;
+  const ui={get,put,milestone,day,action,canvas,panel,page,motion,adultLuna};
+  const dogNames={petie:'Petie',charles:'Charles',mickey:'Mickey',whiskers:'Whiskers',yogi:'Yogi',
+    buddy:'Buddy',archie:'Archie',jack:'Jack',roxy:'Roxy',oscar:'Oscar',dipper:'Dipper'};
+  function dog(key){
+    return {id:'past:'+key,name:dogNames[key],placeDog:key,pet:{species:'dog',
+      breed:key==='buddy'||key==='dipper'?'golden-retriever':'jack-russell'}};
+  }
+  const dogCache=new Map();
+  function petFrame(person,face,pose){
+    const key=person.placeDog,cacheKey=[key,face,pose].join('.');
+    if(dogCache.has(cacheKey))return dogCache.get(cacheKey);
+    const src=PetArt.frame(person,face,pose);
+    if(!src)return null;
+    const c=document.createElement('canvas');c.width=24;c.height=32;
+    const d=c.getContext('2d');d.drawImage(src,0,0);
+    FarmPlacesArt.markings(d,key,face,pose);
+    dogCache.set(cacheKey,c);return c;
+  }
+  function local(key,name,age,sex,preset,extra={}){
+    const look=typeof preset==='number'?AvatarMaker.preset(preset,sex,ageStage({age})):AvatarMaker.namedPreset(preset,sex);
+    return {id:'past:'+key,name,age,sex,appearance:{...look,visualAge:age,...extra}};
+  }
+  const jason=(age,part)=>local(part,'Jason',age,'Male','jason',{hair:age<30?3:16,facial:age<26?0:8,shirtColor:age<26?'#38678b':'#4d505e'});
+  const mei=()=>local('early-mei','Mei',27,'Female','mei',{hair:8,shirtColor:'#b84b57'});
+  const neighborName=t=>day(t)-get('dipperDay',day(t))>=60?'Nell':'Dipper’s person';
+  function locals(id,t){
+    switch(id){
+      case 'neighborhood':return [
+        dog('dipper'),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
+        t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4)];
+      case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
+      case 'briarwood':return ['petie','mickey','charles','buddy','yogi','whiskers','archie','jack'].map(dog);
+      case 'oakhurst':return [dog('roxy'),dog('oscar')];
+      case 'elsewhen':return [local('conductor','Conductor',64,'Female',12,{hat:13,hatColor:'#24485e',shirtColor:'#23435b'})];
+      case 'edmonton':return [jason(22,'student-jason'),local('lab','Lab partner',23,'Female',7)];
+      case 'santabarbara':return [jason(28,'grad-jason'),local('pupil','Student',20,'Female',9),local('grad','Office mate',29,'Male',13)];
+      case 'california':return [mei(),jason(30,'road-jason')];
+      case 'apartment':return [local('first-mei','Mei',26,'Female','mei',{hair:8,shirtColor:'#ba4348'}),jason(29,'first-jason')];
+      case 'trading':return [jason(36,'floor-jason'),local('floor','Floor clerk',51,'Female',7)];
+      case 'escondido':return [local('little-luna','Luna',1,'Female','luna'),local('before-mei','Mei',30,'Female','mei')];
+      case 'carolina':return adultLuna()?[]:[local('grown-luna','Luna',28,'Female','luna',{hair:9,shirt:3,shirtColor:'#306b69',detail:2})];
+      default:return [];
+    }
+  }
+
+  // Coordinates are floor contact points. Keep a separate tap rectangle for
+  // the picture itself, e.g. a print hanging several feet above an armchair.
+  function make(id,t){
+    const [name,w,h]=areas[id],targets=[],blocks=[],seats=[];
+    const block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
+    const stop=(id,label,x,y,box)=>targets.push({kind:'look',id,label,x,y,hitbox:rect(...box),place:true});
+    const door=(id,label,to,dir,x,y,ax,ay,box)=>targets.push({kind:'portal',id,label,to,dir,x,y,arrival:point(ax,ay),hitbox:rect(...box)});
+    const fixed=(x,y,face='down')=>seats.push({x,y,face,fixed:true});
+    const pace=(x,y,u,v)=>seats.push({x,y,path:[point(x,y),point(u,v)]});
+    const front=(to,label,x,y=111)=>door(to,label,to,'up',x,y+5,x,y+24,[x-42,y-82,85,83]);
+    const west=(label,to)=>door('exit',label,to,'left',14,160,35,160,[3,130,40,27]);
+    const exit=(label,to,x)=>door('exit',label,to,'down',x,h-19,x,h-40,[x-23,h-32,46,29]);
+    const base=(key,label,x,y,width,height,depth=12)=>{
+      block(key,x-(width>>1),y-depth,width,depth);
+      stop(key,label,x,y+6,[x-(width>>1),y-height,width,height+1]);
+    };
+    let bounds=rect(10,54,w-20,h-65);
+    switch(id){
+      case 'neighborhood':
+        bounds=rect(6,99,w-16,112);west('Main Street','town');
+        for(const [to,title,x] of [['grandma','Grandma’s house',97],['briarwood','Briarwood Farm',235],['elsewhen','Elsewhen station',500]]){
+          block(to,x-44,93,88,25);front(to,title,x,118);
+        }
+        base('new-school','The New Human School',368,118,128,103,25);
+        stop('notice','A note by the path',183,184,[161,181,43,25]);
+        block('notice',179,198,8,9);
+        block('chestnut',297,197,12,9);block('bench',373,196,35,10);
+        stop('bench','Warm seat',390,188,[370,183,40,24]);
+        pace(62,178,143,178);pace(56,196,136,196);
+        pace(339,140,408,140);break;
+      case 'grandma':
+        exit('The neighborhood','neighborhood',132);
+        base('album','Loose photographs',72,99,70,44,27);
+        base('notes','Notes from the family',226,83,49,55,24);
+        base('kettle','Kettle',36,182,41,44,23);
+        base('boxed','Things in boxes',241,173,62,49,21);
+        block('chair',139,60,35,21);fixed(156,t.night?87:103);
+        break;
+      case 'briarwood':
+        bounds=rect(9,91,w-18,157);exit('The neighborhood','neighborhood',233);
+        base('big-stick','Big Stick diplomacy',73,109,85,70,20);
+        base('papers','The Silent Generation',192,110,72,46,19);
+        base('retriever','Operation Retriever',306,108,79,55,18);
+        base('map-home','Archie’s street map',426,106,66,44,16);
+        base('field-book','The Russell Dynasty',104,228,59,42,19);
+        block('pond',351,214,140,39);
+        fixed(50,151);pace(146,127,163,157);pace(238,143,221,170);
+        fixed(287,143);pace(292,192,356,192);pace(377,166,396,188);
+        fixed(439,150);pace(141,208,178,208);
+        break;
+      case 'oakhurst':
+        bounds=rect(10,78,w-20,148);exit('Grandma’s house','grandma',144);
+        base('swing-print','The swing',73,112,65,90,23);
+        base('fence','The fence',181,99,88,52,20);
+        base('socks','Laundry basket',279,112,38,34,18);
+        base('woods','At the edge of the woods',264,197,79,50,19);
+        pace(95,145,183,145);pace(219,134,274,134);break;
+      case 'elsewhen':
+        bounds=rect(6,96,w-16,127);west('The neighborhood','neighborhood');
+        for(const [x,to,title] of FarmPlacesArt.stops){
+          block(to,x-34,91,68,23);
+          door(to,title,to,'up',x,121,x,138,[x-34,44,68,71]);
+        }
+        base('timetable','Departures',116,205,69,35,13);
+        base('years','A watch in a lost coat',330,201,45,33,16);
+        base('capsule','Letters across time',447,203,27,47,18);
+        pace(191,181,259,181);break;
+      case 'edmonton':
+        bounds=rect(9,93,w-18,132);exit('Elsewhen','elsewhen',176);
+        base('physics','The frozen fountain',64,137,82,67,21);
+        base('pendulum','The physics lab',184,117,72,82,20);
+        base('snow','A warm window',302,115,74,72,20);
+        block('pine',332,190,10,8);pace(100,168,166,168);fixed(265,152);break;
+      case 'santabarbara':
+        bounds=rect(9,75,w-18,146);exit('Elsewhen','elsewhen',195);
+        base('whiteboard','Grad office whiteboard',66,99,85,55,18);
+        base('copier','Copy room',172,108,60,48,20);
+        base('lecture','A class by the sea',301,101,115,55,18);
+        base('dissertation','Unfinished dissertation',72,201,71,42,21);
+        base('archive-2017','2017',325,200,66,47,22);
+        fixed(121,139);pace(270,126,298,145);fixed(224,128);break;
+      case 'california':
+        bounds=rect(10,91,w-20,124);exit('Elsewhen','elsewhen',144);
+        base('drive','The eight-hour drive',82,125,112,60,26);
+        base('breakfast-menu','Breakfast for two',258,114,102,83,26);
+        base('two-books','Books on the passenger seat',277,202,64,42,21);
+        block('apartment',353,92,99,29);front('apartment','The early apartment',402,121);
+        fixed(230,149);fixed(186,151);break;
+      case 'apartment':
+        bounds=rect(11,65,w-22,156);exit('The diner','california',147);
+        base('first-tea','Tea for two',53,100,68,63,25);
+        base('first-lamp','A lamp by the books',248,99,68,60,19);
+        base('first-calendar','The first year',166,72,46,61,12);
+        base('first-sofa','The sofa',63,193,73,48,31);
+        base('first-books','The dictionary',243,198,79,44,25);
+        pace(71,128,135,116);fixed(196,148);break;
+      case 'trading':
+        bounds=rect(9,75,w-18,145);exit('Elsewhen','elsewhen',193);
+        base('ticker','The overnight desk',73,108,112,64,26);
+        base('bell','The opening bell',225,108,86,70,23);
+        base('name-tag','Visitor badges',318,109,45,42,18);
+        base('tape','A long strip of paper',91,202,72,37,18);
+        fixed(130,139);pace(245,162,297,162);break;
+      case 'escondido':
+        bounds=rect(10,65,w-20,158);exit('Elsewhen','elsewhen',166);
+        base('moving','Things going to Texas',68,96,83,60,22);
+        base('height','Pencil marks',171,90,44,71,19);
+        base('key','An empty hook',286,96,62,60,19);
+        base('blocks','Luna’s blocks',80,194,65,38,19);
+        base('fruit','An orange in the garden',279,195,79,89,23);
+        pace(73,137,153,147);fixed(198,124);break;
+      case 'carolina':
+        bounds=rect(10,75,w-20,157);exit('Elsewhen','elsewhen',194);
+        base('gift','Under the tree',72,134,93,117,27);
+        base('future-letter','An envelope for later',204,112,52,46,20);
+        base('window','Porch light',313,118,78,80,23);
+        base('place-setting','An extra place',298,212,87,46,22);
+        pace(123,164,216,155);break;
+    }
+    const spawn=targets.find(q=>q.id==='exit').arrival;
+    const floor=document.createElement('canvas');floor.width=w;floor.height=h;
+    const motion=FarmPlacesArt.paint(floor,id,t,targets);
+    function paint(d,p,clock,now,sprites){
+      d.drawImage(floor,0,0);
+      motion(d,p,clock,now,sprites);
+      if(now.night&&['neighborhood','briarwood','oakhurst','grandma'].includes(id))
+        sprites.push({y:h+1,draw:()=>p.rect(0,0,w,h,'#24235a49')});
+    }
+    return {name,w,h,bounds,blocks,targets,spots:{},seats,spawn,paint};
+  }
+
+  function neighbor(t){
+    const since=get('dipperDay');
+    if(since===null)put('dipperDay',day(t));
+    if(neighborName(t)==='Nell'){
+      milestone('nell','After two months of good mornings, I know Dipper’s person’s name.');
+      page('Nell','“Nell. It just occurred to me that when we’re both at the store without him you have no idea what to call me.”');
+    }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][day(t)%3]);
+  }
+  function talk(actor,t){
+    const id=actor.id;
+    if(!id.startsWith('past:'))return false;
+    const key=id.slice(5);
+    if(key==='neighbor')neighbor(t);
+    else if(key==='dipper'){
+      if(get('dipperDay')===null)put('dipperDay',day(t));
+      page('Dipper','He sits on my foot. This is how we agreed I would stay a little longer.');
+    }else if(actor.person.placeDog)FarmAlbum.dog(key,t);
+    else if(key==='grandma')FarmAlbum.grandma(t);
+    else if(key==='conductor')departures();
+    else if(key==='student'||key==='custodian'){
+      page(actor.person.name,key==='student'?'“We ran out of room on the board, so we took the chalk outside.”':'“I leave the lights on until the last question is out of the building.”',
+        [['Visit the school',()=>FarmLife.open('school')]]);
+    }else FarmLessons.talk(key,t);
+    return true;
+  }
+  function departures(){
+    const body='<p>Take any train. You’ll come back to the life you left.</p><div class="away-board">'+FarmPlacesArt.stops.map(
+      ([x,id,title])=>action(id,title)).join('')+'</div>';
+    panel('Elsewhen',body,Object.fromEntries(FarmPlacesArt.stops.map(([,id])=>[id,()=>FarmGame.visitPlace(id)])));
+  }
+  function use(target,t){
+    if(!target.place)return false;
+    switch(target.id){
+      case 'new-school':FarmLife.open('school');break;
+      case 'notice':page('On the neighborhood board','Grandma needs help with the photographs. The family dogs are holding office hours at Briarwood. The train at the far end of this street stops at years as well as towns.');break;
+      case 'bench':page('By the school',t.night?'The cleaning cart squeaks. A single classroom window glows.':'Someone has covered the sidewalk in chalk. Every square of the hopscotch court has a fraction in it.');break;
+      case 'timetable':departures();break;
+      case 'years':case 'capsule':FarmLife.open(target.id);break;
+      default:if(!FarmAlbum.use(target.id,t))FarmLessons.use(target.id,t);
+    }
+    return true;
+  }
+  return {isArea,make,locals,talk,use,petFrame,ui};
+})();

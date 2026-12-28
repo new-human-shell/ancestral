@@ -1,0 +1,25 @@
+/* Keep the album, chalkboard and games inside the farm's single dialog. */
+.away-panel{font:16px/1.38 Georgia,serif;text-align:left;color:#492e30;overflow-wrap:anywhere}
+.away-panel p{margin:10px 0;white-space:pre-line}
+.away-panel small{font:13px/1.3 system-ui,sans-serif;color:#80533e;display:block;margin:5px 0}
+.away-panel .btn{white-space:normal;font:600 15px/1.24 Georgia,serif;touch-action:manipulation;min-height:44px}
+.away-actions,.away-board,.away-line,.away-controls{display:grid;gap:8px;margin:12px auto 5px}
+.away-actions{grid-template-columns:minmax(0,1fr)}
+.away-actions>.btn:not(.green){text-align:left;justify-content:flex-start;background:#fff0bf}
+.away-actions>.btn[data-act]{justify-content:center;background:#e8c383}
+.away-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+.away-line{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.away-line .btn{padding-inline:5px}
+.away-picture{display:block;width:100%;height:auto;image-rendering:pixelated;margin:10px auto;box-shadow:0 0 0 2px #603b37;background:#303c53}
+.away-photo{box-shadow:0 1px 3px #55312f85,0 0 0 1px #c8a265;background:#fff6d3;padding:11px 11px 7px;text-align:center;font-style:italic;margin:9px 2px 15px}
+.away-photo .away-picture{margin:0 auto 8px}
+.away-back{display:grid;min-height:145px;align-content:center;padding:12px;font-size:18px;background:repeating-linear-gradient(0deg,#fff4d1,#fff4d1 24px,#b2abab 25px);box-shadow:inset 0 0 13px #a9753640}
+.away-pencil{border-left:3px solid #915435;padding:6px 9px;background:#fff0cb;margin:7px auto;font-size:15px}
+.away-controls{grid-template-columns:repeat(3,minmax(0,1fr));max-width:300px}
+.away-controls [data-away="up"]{grid-column:2}
+.away-controls [data-away="left"]{grid-column:1}
+.away-controls [data-away="down"]{grid-column:2}
+.away-panel textarea{background:#fff5dc;color:#593430;width:100%;min-height:105px;font:16px/1.4 Georgia,serif;padding:10px;border:2px solid #875234}
+.away-panel output{display:block;font:600 14px/1.45 ui-monospace,monospace;padding:9px;color:#fdf0c8;background:#324f51;white-space:pre-line}
+.away-panel .away-dots{color:#43604a;font:bold 18px monospace;letter-spacing:3px}
+@media(max-height:490px){.away-panel .away-picture{max-width:49vh}.away-panel .btn{padding:6px;min-height:39px}.away-panel p{margin:5px 0}.away-photo .away-picture{margin-bottom:6px}}

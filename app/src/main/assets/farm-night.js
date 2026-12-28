@@ -67,7 +67,7 @@ window.FarmNight=(()=>{
     const set=lines[a.role];
     let line=set[next[a.role]++%set.length];
     if(a.role==='ramya'&&line===set[3]&&!other?.asleep)line='“Are we all still watching, or is it just me?”';
-    FarmDay.showText(a.person.name,line);
+    if(!window.FarmHearth?.talk(a,FarmDay.time(),'rabbit',null,line))FarmDay.showText(a.person.name,line);
   }
   // Satin piping, a scooped nose bridge, and two embroidered closed eyes.
   function mask(p,x,y){

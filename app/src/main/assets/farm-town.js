@@ -239,7 +239,8 @@ window.FarmTown=(()=>{
         ...lamps.flatMap(x=>[block('lamp',x-3,125,6,5),block('tree',x-7,204,14,9)]),
         block('maple',25,105,18,10),block('maple',462,105,18,10),
         block('hedge',0,93,10,39),block('hedge',0,170,10,63)],
-      targets:[portal('panera','Panera Bread','panera','up',144,120,144,132,area(72,25,145,95)),
+      targets:[portal('neighborhood','East · Briarwood Road','neighborhood','right',843,152,824,152,area(801,127,59,50)),
+        portal('panera','Panera Bread','panera','up',144,120,144,132,area(72,25,145,95)),
         portal('school','Preschool','school','up',367,120,367,132,area(287,11,160,109)),
         portal('heb','H-E-B','heb','up',577,120,577,132,area(489,27,176,93)),
         portal('ihop','IHOP · 24 hours','ihop','up',764,120,764,132,area(687,27,154,93)),
@@ -393,6 +394,9 @@ window.FarmTown=(()=>{
     r(25,116,4,18,ink);box(p,6,107,44,16,wood,ink,sun);text(p,32,112,'FARM',cream);
     for(let j=0;j<5;j++)r(10+j,114-j,1,1+j*2,cream);
     r(14,113,5,3,cream);
+    r(827,139,4,15,ink);box(p,799,128,59,15,wood,ink,sun);text(p,824,133,'BRIARWOOD',cream);
+    for(let j=0;j<5;j++)r(853-j,135-j,1,1+j*2,cream);
+    r(846,134,5,3,cream);
     r(448,93,1,35,'#61713a');
     for(const x of lamps)stamp(d,'pot',x+10,123);
     for(let y=191;y<220;y+=7)for(let x=94;x<150;x+=8)r(x,y,7,6,'#d79f60');
@@ -469,7 +473,7 @@ window.FarmTown=(()=>{
     return {...room,blocks:[block('counter',16,48,110,23),block('coffee',151,46,55,14),
       block('work-seat',156,107,24,16),block('desk',150,123,51,19),block('booth',19,109,52,37),
       block('plant',188,172,16,8),block('plant',18,171,17,9)],
-      spots:{work:{x:167,y:120,face:'down'}},seats:[point(97,81)],base:cafeFloor,animate:cafeLife};
+      spots:{work:{x:167,y:120,face:'down'}},seats:[point(97,81),{x:82,y:130,fixed:true,face:'left'},{x:47,y:156,fixed:true,face:'up'}],base:cafeFloor,animate:cafeLife};
   }
   function school(){
     const room=interior('Preschool',111);
@@ -532,7 +536,7 @@ window.FarmTown=(()=>{
       room.spots.work2={x:114,y:162,face:'down'};
       room.blocks.push(block('desk',96,166,43,17),block('work-seat',106,151,17,13));
     }
-    room.seats=isBBQ?[point(114,79),point(105,109),point(226,85),point(209,134),point(119,132)]:[point(136,85)];
+    room.seats=isBBQ?[point(114,79),point(105,109),point(226,85),point(209,134),point(119,132)]:[point(136,85),{x:177,y:102,fixed:true,face:'right'}];
     room.roomAt=()=>room.name;
     room.base=(d,p,time)=>{
       const r=p.rect;
