@@ -44,6 +44,7 @@ window.FarmDevices=(()=>{
   }
   function home(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
+    if(window.FarmSky?.aboard?.())return FarmSky.phone();
     if(window.FarmThursdayRiver?.op?.())return FarmThursdayRiver.phone();
     if(window.FarmDawn?.has?.(FarmGame.inspect().area))return FarmDawn.phone();
     if(window.FarmNocturne?.has?.(FarmGame.inspect().area))return FarmNocturne.phone();
@@ -194,6 +195,7 @@ window.FarmDevices=(()=>{
        !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
        ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
+       window.FarmSky?.entry?.(),
        window.FarmThursday?.button?.(),window.FarmDawn?.entry?.(),
        ['The Green Line','green-line','green','Twelve neighbors, four tram stops.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],

@@ -166,6 +166,7 @@ window.FarmNoon=(()=>{
     panel(name(k),[[k,following?next:lines[n%lines.length]]],[
       pair&&[pair[0],pair[1],'pair'],[title,question,'talk'],[other,ask,'more'],
       ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
+      window.FarmSkyTown?.offer?.(k),
       ['What time are you here?',()=>find(k),'find'],bye
     ]);
   }

@@ -171,6 +171,7 @@ window.FarmRowDays=(()=>{
       company.length&&['Listen for a minute',()=>listen(id,present(id),k),'listen',company.map(name).join(' · ')],
       [work[k][0],()=>use(base(k),work[k][1]),'work'],
       window.FarmThursday?.option?.(k),window.FarmBackroad?.offer?.(k),
+      window.FarmSkyTown?.offer?.(k),
       ['What else are you working on?',()=>leisure(k),'more'],
       ['Can I come along?',()=>followAlong(k),'walk'],
       old.piece&&['Your window on the night bus',()=>open('last-bus'),'ride',old.piece],done

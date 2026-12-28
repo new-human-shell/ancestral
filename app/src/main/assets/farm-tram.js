@@ -130,7 +130,7 @@ window.FarmTram=(()=>{
     const q=[...(duet?[[duet[0],duet[1],'pair']]:[]),
       [request,work,'work'],[extra,more,'more'],['Where do you usually go?',()=>route(k),'where'],
       others.length&&['Who else is here?',()=>sit(there),'others',others.map(name).join(' · ')],
-      ['Next tram',()=>guide(home(there)),'line'],window.FarmWinter?.invite?.(k),window.FarmBackroad?.offer?.(k),bye];
+      ['Next tram',()=>guide(home(there)),'line'],window.FarmSkyTown?.offer?.(k),window.FarmWinter?.invite?.(k),window.FarmBackroad?.offer?.(k),bye];
     story(name(k),copy.map(line=>typeof line==='string'?[k,line]:line),q);
   }
   function sit(id){

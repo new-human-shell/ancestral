@@ -334,6 +334,38 @@ window.FarmScore=(()=>{
     '3.5358 9-853- 4.684- 2--6-4 5.759- 7--2-5 6-3a-6 7----. 6.86-a s-8b-a a-5853 7---.5 6-49-6 5-38-5 2.7597 8----.',
     '1--3-- 3--1-5 4--6-- 2---46');
 
+  // The first four notes are the laundry rising on three gusts.
+  // At the clock the same figure falls, one beat too soon. The dinner
+  // table puts it back in six and makes room for the player's own calls.
+  part('updraft','Above the Chimney Pots','The Upstairs Ocean',62,267,6,'updraft','flute horn violin',
+    'CGAF cDGg AFcD FJGC',
+    '1.358- 7-5257 6.8a-8 6-48-- 3.58a- 9-6b-9 7.9c-9 7---.5 a-8-36 b-864- a.98-5 6.49-- 4-6b-a 8-3853 2.57-9 8---..',
+    '3--5-- 2--5-7 3-68-- 4---6-');
+  part('starfish','Five Small Hands','The people in the water',65,206,6,'starfish','mallet pluck reed',
+    'FDGC AGEF dGCF fGJC',
+    '6.84.6 4-29-- 5.27.5 3-1-35 6.38.a 7-59-- 5.37.5 4---.6 9.64.2 7.59-7 8-358a 6-4-68 s.48-- 7-2-57 8.53-5 1----.',
+    '4--6-8 2---46 2-5--- 3--1--');
+  part('columns','The Sound Below the School','The underside',59,163,8,'columns','cello breath harp',
+    'AgFE DAEG FDcA FfJE',
+    '6----.38 7---5--- 4-6--8-- 7-----.. 6----.42 3-6--8-6 5---3-57 9------- b----.86 9---4--2 3-5--8-9 a-----8- 6-4--8-6 s---8-54 5-2--3-5 7-----..',
+    '3---1--- 2---5--- 1---4-6- 5-----..');
+  part('brasswater','Three Strokes to a Wave','Crossings',60,282,6,'brasswater','violin trumpet horn',
+    'ADGS AFGB EGCA FDSE',
+    '6.386- 4.296- 5.27-9 s--3-s 6.38a- 6-8486 7.2597 9----2 3.57a- 7-5297 8-53-8 a--368 b-8684 9-6496 s.37-s 7--5-3',
+    '1-3-68 4--2-6 5.7-52 3-s---');
+  part('minutehand','What Time It Was','The escapement',59,262,8,'minutehand','horn violin cello',
+    'AagE FfSH AdGE FfSJ',
+    '8-5-31.3 6--3-5.6 7.79--75 3---.537 8-6-41.4 s--4-8.s 7.7a--7s 8----.53 6.68-a8- 9--6-46- 7.795.29 a-----7- b.8-4-68 s.8-4-s8 7--s-7.3 5-------',
+    '3.18--63 5.386-5- 7.527-9- 7--3-57-');
+  part('teacup','Hands at the Other End','The red umbrella',63,198,6,'teacup','piano celesta reed',
+    'CGAE FGCQ FEAD FfJC',
+    '1.35-- 2---.5 6.83-6 5---.3 4.68-- 7--2-5 8-35-- t---.8 6.48-a 7-3579 a.86-- 4--6-9 8-6-4- s-814- 5--2-3 1----.',
+    '3---1- 2-5--- 3--1-3 5---2-');
+  part('daywater','The Way the Tables Fit','Two towns, one sea',62,204,6,'daywater','harp strings flute',
+    'PCAF cGDF AFcD FfJC',
+    '1-358- 5-3853 6.38-a 8--4-6 3-5-8a 9-5-27 6.9b-9 8----. a-8-65 b-86-4 3-5-8a 9---64 6-48-- s.654- 5-2385 8-----',
+    '4---1- 3-1-35 8---63 4--6--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -473,7 +505,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -631,6 +663,45 @@ window.FarmScore=(()=>{
       if(i===0||i===2||i===3)beat('pluck',root-12+h[i===2?2:i===3?3:1],1.6,.114,i===0?1:3);
       if(i===4&&b%4===1)beat('bell',root+h[3]+12,1.8,.073,4,.15);
       if(!quiet&&i===5)beat('brush',60,.37,.061,b%2?1:3);
+    }else if(k==='updraft'){
+      if(i===0||i===2||i===4)beat('harp',root-12+h[i===0?1:i===2?3:4],1.94,.125,i===4?3:1);
+      if(!quiet&&(i===0||i===3))beat('kick',57,.5,.069,2);
+      if(i===5&&b%2===1)beat('bell',root+h[2]+12,1.4,.057,4,.06);
+      if(i===1||i===4)beat('brush',60,.46,.067,i===1?0:4,.133);
+    }else if(k==='starfish'){
+      if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.23,.146,i?1:3);
+      if(i===2||i===5)beat('china',root+h[i===2?3:4],.45,.073,i===2?0:4,.12);
+      if(!i&&b%4===2)beat('celesta',root+h[3]+12,1.68,.081,4);
+    }else if(k==='columns'){
+      if(i===0||i===3||i===6)beat('harp',root-12+h[i?i===3?2:4:1],3.7,.12,i?3:1);
+      if(i===2&&b%2===1)beat('bell',root+h[1]+12,2.89,.068,4,.26);
+      if(i===5&&b%4===2)beat('breath',root+h[1],5.2,.125,0,.12);
+    }else if(k==='brasswater'){
+      if(!(i%2))beat('pluck',root-12+h[[1,3,2][i/2]],1.17,.163,i===2?3:1);
+      if(i===2||i===4||!i)beat('kick',60,.52,i===0?.115:.081,2);
+      if((i===1||i===5)&&!quiet)beat('snare',60,.47,.097,i===5?3:1,.06);
+      if(i===3)beat('horn',root-12+h[3],1.76,.128,3);
+    }else if(k==='minutehand'){
+      // The regulator beats in three, three, two against the oar.
+      if(i===0||i===3||i===6){
+        beat('bass',bass+7,1.36,.145,1);
+        beat('kick',60,.55,.143,2);
+        beat('mallet',root+h[1],.73,.086,3,.067);
+      }
+      beat('china',root+(i%2?16:12),.17,.045,i%2?1:3);
+      if(i===7&&b%4===3)beat('bell',root+7,3.1,.139,0,.41);
+      if(!quiet&&i===2)beat('snare',61,.58,.09,2,.08);
+    }else if(k==='teacup'){
+      if(i===2||i===5)beat('mallet',root-12+h[i===2?2:3],2.18,.096,i===2?3:1);
+      if(i===4&&b%4===0)beat('china',root+h[4],.5,.055,4,.31);
+    }else if(k==='daywater'){
+      if(i===0||i===2||i===4)beat('piano',root-12+h[i===0?1:i===2?3:4],2.06,.109,i===2?1:3);
+      if(i===3&&b%4===0)beat('strings',root-12+h[2],5.8,.088,1);
+      if((b===3||b===7||b===11||b===15)&&i<4){
+        const cue=FarmLife.get('upstairsOcean',{}).lofts?.[b%8===3?1:5]?.cue;
+        const reply=[0,4,7,9,12][cue?.[i]];
+        if(Number.isFinite(reply))beat('celesta',root+reply+12,1.3,.094,i%2?1:3,.195);
+      }
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -809,6 +880,10 @@ window.FarmScore=(()=>{
     if(area.startsWith('backroad-'))return 'backroad';
     if(area.startsWith('hill-'))return 'signalhill';
     if(area.startsWith('nocturne-'))return 'sleepwalker';
+    if(area==='sky-sea')return window.FarmSkySea?.deep?.()?'columns':'updraft';
+    if(area.startsWith('sky-deep'))return 'columns';
+    if(area.startsWith('sky-upper'))return 'teacup';
+    if(area.startsWith('sky-dock'))return area==='sky-dock7'?(FarmSky.state().ending?'daywater':'minutehand'):'updraft';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';
@@ -1014,6 +1089,24 @@ window.FarmScore=(()=>{
     }
     note(bus,'breath',key+2,t+1.11,1.73,.147,1);
   }
+  // Forty arrivals in eight groups of five. Two footsteps, a latch,
+  // a breath and the little thing going back on its shelf.
+  function arrival(i){
+    const b=performanceBus;
+    if(!b||!active()||document.hidden||ac.state!=='running')return;
+    const t=ac.currentTime+.02,j=i%5,z=Math.floor(i/5);
+    const root=b.piece.root+[0,-3,-7,0,-3,-5,-7,0][z];
+    const first=root+[0,4,7,12,4][j],voice=['reed','flute','breath','horn','strings'][j];
+    const delay=.09+.017*((i*7)%5);
+    for(let f=0;f<2;f++){
+      note(b,'mallet',root-16+f*3,t+f*delay,.055,.11,f?j:4-j);
+      note(b,'brush',60,t+.015+f*delay,.068,.066,f?j:4-j);
+    }
+    note(b,'china',root+7,t+delay+.048,.092,.076,j);
+    note(b,voice,first,t+delay+.139,.185,.164,j);
+    note(b,voice,first+[7,3,-3,-5,-4][j],t+delay+.317,j===4?.46:.207,.153,2);
+    note(b,['pluck','celesta','mallet','piano'][z%4],first+12,t+delay+.548,.17,.135,4-j);
+  }
   function chime(side=2){
     const bus=performanceBus;
     if(!bus||!active()||document.hidden||ac.state!=='running')return;
@@ -1036,5 +1129,5 @@ window.FarmScore=(()=>{
       position:performanceBus?.index||0,tracks:Object.keys(pieces).length};
   }
   FarmLife.register({score:listen});
-  return {update,duck,inspect,chime,phrase,choir,murmur,repeat,listenHere};
+  return {update,duck,inspect,arrival,chime,phrase,choir,murmur,repeat,listenHere};
 })();

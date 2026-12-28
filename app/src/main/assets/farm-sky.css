@@ -1,0 +1,31 @@
+/* The chart should work on a small screen without precision taps. */
+[data-kind="life-sky"] .life-pixel{box-sizing:border-box;display:block;width:100%;height:auto;margin:8px auto 12px;image-rendering:pixelated;box-shadow:0 0 0 2px #211936,0 0 0 4px #ffd178,0 3px 0 4px #884447}
+[data-kind="life-sky"] .sky-pic{max-width:345px;margin:auto}
+.sky-race{margin:0 auto 10px;width:min(100%,450px);text-align:center;line-height:1.15;font:600 13px/1.2 system-ui,sans-serif}
+[data-kind="life-sky"] .sky-race canvas.life-pixel{cursor:crosshair;touch-action:manipulation;max-width:min(100%,46dvh);max-height:none;margin:0 auto;box-shadow:0 0 0 1px #211936}
+.sky-race .sky-course{margin:0 auto;display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;gap:5px;background:#211936;padding:6px 4px;color:#ffe8a8;border:2px solid #241932}
+.sky-race .sky-course b:first-child{color:#b4f8ec}
+.sky-line{margin:5px auto 3px;color:#4c2641;min-height:1.35em}
+.sky-pad,.sky-skills{display:grid;gap:5px;margin-bottom:6px}
+.sky-pad{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-areas:"undo n n n hint" "w w o e e" ". s s s ."}
+.sky-n{grid-area:n}.sky-s{grid-area:s}.sky-o{grid-area:o}.sky-e{grid-area:e}.sky-w{grid-area:w}.sky-undo{grid-area:undo}.sky-hint{grid-area:hint}
+.sky-skills{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sky-race button.sky-key{padding:2px 1px;color:#49223c;border:2px solid #593048;background:#ffe6ae;box-shadow:inset 0 2px #fff9d3,0 2px #9c4a46;
+  border-radius:5px;min-width:0;width:100%;min-height:44px;height:100%;font:750 13px/1.1 system-ui,sans-serif;touch-action:manipulation;overflow-wrap:anywhere}
+.sky-race button.sky-key small{display:block;font-weight:600;font-size:11px}
+.sky-race button.sky-key:disabled{opacity:.55;box-shadow:none}
+.sky-race button.sky-key:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.sky-race button.sky-key:focus-visible,.sky-race .life-pixel:focus-visible{outline:3px solid #0c9087;outline-offset:1px}
+.sky-race .sky-tip button.sky-key{background:#bbf5bb;border-color:#305d46;color:#194032}
+.sky-race .sky-bite button.sky-key{background:#ffac94}
+.sky-race .sky-skills button.sky-key{color:#fff2bf;background:#29385e;box-shadow:inset 0 2px #7482a6,0 2px #1c1a38}
+.sky-race summary{cursor:pointer;padding:6px}
+.sky-race details{margin-bottom:6px}
+.sky-race details p{text-align:left}
+@media(orientation:landscape) and (min-width:535px){
+  [data-kind="life-sky"]:has(.sky-race){width:min(96vw,860px);max-width:96vw}
+  .sky-race{width:100%;display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:8px}
+  .sky-race .sky-course,.sky-race canvas,.sky-race .sky-line{grid-column:1}
+  .sky-race .sky-deck{grid-column:2;grid-row:1/5}
+  [data-kind="life-sky"] .sky-race canvas.life-pixel{max-width:min(100%,68dvh)}
+}
