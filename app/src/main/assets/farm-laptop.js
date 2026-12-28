@@ -75,7 +75,7 @@ window.FarmLaptop=(()=>{
   }
   function shop(){
     const b=books[session.book];
-    return '<div class="pixel-store"><div class="pixel-store-bar">amazon · little bookshop</div><button type="button" class="btn small" data-laptop-tab="site">‹ All books</button><div class="pixel-product">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.subtitle)+'</p><small>by Jason Wilkes</small><p>'+esc(b.blurb)+'</p></div></div><p>'+esc(b.detail)+'</p><button type="button" class="btn green" data-open-book="'+['we','sudo','math'][session.book]+'">Step into the book</button><small class="pixel-note">In-game book page · no purchases</small></div>';
+    return '<div class="pixel-store"><div class="pixel-store-bar">amazon · little bookshop</div><button type="button" class="btn small" data-laptop-tab="site">‹ All books</button><div class="pixel-product">'+cover(b)+'<div><h3>'+esc(b.title)+'</h3><p>'+esc(b.subtitle)+'</p><small>by Jason Wilkes</small><p>'+esc(b.blurb)+'</p></div></div><p>'+esc(b.detail)+'</p><button type="button" class="btn green" data-open-book="'+['we','sudo','math'][session.book]+'">Step into the book</button></div>';
   }
   function inbox(){
     if(session.message!==null){
@@ -86,7 +86,7 @@ window.FarmLaptop=(()=>{
       return '<div class="pixel-mail"><button type="button" class="btn small" data-mail-back>‹ Inbox</button><h3>'+esc(m[1])+'</h3><small>From: '+esc(m[0])+'</small><p class="pixel-letter">'+esc(m[2])+'</p>'+action+'<div class="actions"><button type="button" class="btn small" data-trash="'+i+'">Archive</button><button type="button" class="btn small" data-mail-back>Done</button></div></div>';
     }
     const query=session.query.toLowerCase().trim(),rows=mail.map((m,i)=>({m,i})).filter(({m,i})=>!deleted.has(i)&&(!query||m.join(' ').toLowerCase().includes(query)));
-    return '<div class="pixel-mail"><div class="pixel-mail-head"><h3>Gmail</h3><button type="button" class="dx-home-link" data-laptop-desk="mail">All years</button><small>'+mail.filter((_,i)=>!read.has(i)&&!deleted.has(i)).length+' unread</small></div><label class="field"><span>Search mail</span><input id="pixel-mail-search" value="'+escAttr(session.query)+'" placeholder="Search fictional inbox"></label><div class="pixel-mail-rows">'+(rows.length?rows.map(({m,i})=>'<button type="button" data-mail="'+i+'" class="'+(read.has(i)?'read':'unread')+'"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong><small>'+esc(m[2])+'</small></button>').join(''):'<p>No messages.</p>')+'</div></div>';
+    return '<div class="pixel-mail"><div class="pixel-mail-head"><h3>Gmail</h3><button type="button" class="dx-home-link" data-laptop-desk="mail">All years</button><small>'+mail.filter((_,i)=>!read.has(i)&&!deleted.has(i)).length+' unread</small></div><label class="field"><span>Search mail</span><input id="pixel-mail-search" value="'+escAttr(session.query)+'" placeholder="Search inbox"></label><div class="pixel-mail-rows">'+(rows.length?rows.map(({m,i})=>'<button type="button" data-mail="'+i+'" class="'+(read.has(i)?'read':'unread')+'"><span>'+esc(m[0])+'</span><strong>'+esc(m[1])+'</strong><small>'+esc(m[2])+'</small></button>').join(''):'<p>No messages.</p>')+'</div></div>';
   }
   function open(place,profile){
     const hasMail=personal(profile);
@@ -104,8 +104,11 @@ window.FarmLaptop=(()=>{
       const desk=FarmLife.get('desk',{});
       const latch='<div class="cp-latch"><button type="button" data-laptop-desk="switchboard">ix · '+FarmCorrespondence.host(desk)+' ▴</button>'+
         '<button type="button" data-laptop-desk="old-mail">'+FarmCorrespondence.badge(desk)+'</button></div>';
-      const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span>'+esc(place)+
-        (home?'':' · plugged in')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
+      const plugged=FarmVoid.plugged();
+      const tty='<button type="button" class="tty-switch" data-laptop-tab="tty">Terminal</button>';
+      const cable=plugged?'<button type="button" class="dx-cable" data-laptop-tab="cable">Cable</button>':'';
+      const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span><span class="pixel-outlet">'+esc(place)+
+        (plugged?' · plugged in':'')+'</span><div class="laptop-tools">'+tty+cable+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div></div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
       showModal('Laptop','farm-laptop',html,values=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
@@ -114,7 +117,22 @@ window.FarmLaptop=(()=>{
       for(const c of modal.querySelectorAll('[data-binding]'))binding(c);
       for(const b of modal.querySelectorAll('[data-open-book]'))b.onclick=()=>FarmLife.open(b.dataset.openBook);
       for(const b of modal.querySelectorAll('[data-laptop-desk]'))b.onclick=()=>FarmDesk.open(b.dataset.laptopDesk,render);
-      for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{session.tab=b.dataset.laptopTab;session.message=null;render();};
+      for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{
+        if(b.dataset.laptopTab==='cable'){
+          if(FarmVoid.plugged())FarmCable.start();
+          return;
+        }
+        if(b.dataset.laptopTab==='tty'){
+          // Keep an unsaved note on the laptop when opening Terminal.
+          const draft=modal.querySelector('[name=notebook]')?.value;
+          FarmTTY.open(()=>{
+            render();
+            if(draft!==undefined)modal.querySelector('[name=notebook]').value=draft;
+          });
+          return;
+        }
+        session.tab=b.dataset.laptopTab;session.message=null;render();
+      };
       for(const b of modal.querySelectorAll('[data-book]'))b.onclick=()=>{session.book=Number(b.dataset.book);session.tab='shop';render();};
       for(const b of modal.querySelectorAll('[data-mail]'))b.onclick=()=>{session.message=Number(b.dataset.mail);read.add(session.message);storeMailbox();render();};
       for(const b of modal.querySelectorAll('[data-mail-back]'))b.onclick=()=>{session.message=null;render();};

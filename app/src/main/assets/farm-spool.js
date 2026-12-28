@@ -291,7 +291,7 @@ window.FarmSpool=(()=>{
       text('Nobody’s at the other desk yet. The last thing you hear is a paper clip falling into an empty drawer.')),[
       ready&&!s.sent[1]&&['Run the return ticket',()=>trial(),'return','From box 5 to box 2'],
       ready&&s.sent[1]&&['Follow the second piece of string',ending,'coda'],
-      !ready&&['Visit the next morning',()=>{FarmDay.previewMoment((q.day+1)*1440+9*60);correspondence();},'tomorrow','Preview 9 AM at school · your real clock stays put'],
+      !ready&&['Visit the next morning',()=>{{if(!FarmDay.waitUntil((q.day+1)*1440+9*60))return;}correspondence();},'tomorrow','9 AM at school'],
       ['Play the copy at '+q.to+'’s desk',()=>{set('experiment.student',q.to);play('gift');},'gift'],
       ready&&bug&&['Show '+q.to+' the mistake',mistake,'bug'],
       ['Back to the workshop','spool-bird','workshop'],nav()

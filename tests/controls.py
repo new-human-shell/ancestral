@@ -15,6 +15,7 @@ with sync_playwright() as pw:
     }}""")
     page.goto(url)
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.click('#agent-connect')
     fixture = json.loads((Path(__file__).parent/'workshop-fixtures.json').read_text())['Orchard']
     page.evaluate("""tool => {document.getElementById('ws-json').value=JSON.stringify(tool); document.getElementById('ws-check').click()}""", fixture)
@@ -23,6 +24,7 @@ with sync_playwright() as pw:
         if attempt:
             page.reload()
             page.click('#farm-settings')
+            page.click('#kit-family')
         page.wait_for_selector('#agent-connect .fc-text')
         assert page.get_attribute('#agent-connect','aria-label') == 'Family guide, Talk to us'
         assert page.inner_text('nav [data-tab=home]') == 'Orchard'
@@ -49,6 +51,7 @@ with sync_playwright() as pw:
     def reopen():
         page.reload()
         page.click('#farm-settings')
+        page.click('#kit-family')
         page.click('nav [data-tab=family]')
     reopen()
     cdp=page.context.new_cdp_session(page)

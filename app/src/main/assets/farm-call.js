@@ -22,7 +22,7 @@ window.FarmCall=(()=>{
     return root;
   }
   function at(n,then){
-    FarmDay.previewMoment(n);
+    {if(!FarmDay.waitUntil(n))return;}
     if(then)then();
   }
   function kitchen(a){

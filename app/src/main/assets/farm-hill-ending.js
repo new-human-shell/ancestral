@@ -75,7 +75,7 @@ window.FarmHillEnding=(()=>{
     const pic={kind:'answer',ids:greetings[p.choice||0][1],stamp:G.glyph(s,27)};
     const root=c.page('The next line',c.text('Someone on the first bridge has been waiting six hundred and thirty-one years for this evening.')+
       c.grid('answers',2)+c.status('slip')+c.field('message','Add a line in your own words, if you like',124,p.draft||'')+
-      c.fine('The pictures go back to the two children. The words stay on your page in this game.'),[
+      c.fine('The pictures go back to the two children. The words stay on your page.'),[
         ['Press the seal',seal,'seal'],['The first letter',G.review,'letter'],c.menuLink,c.close
       ],pic);
     function draw(){

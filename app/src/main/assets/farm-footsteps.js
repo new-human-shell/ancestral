@@ -37,7 +37,7 @@ window.FarmFootsteps=(()=>{
   const point=k=>current()?.pins.find(p=>p.place===k&&visible(p));
   const short=k=>sites[k]?.[0]||'A place';
   const sign=k=>sites[k]?.[1]||'';
-  const notice='Only people using this profile on this device can see the walk. Nothing is sent. A visit to someone else’s farm hides it.';
+  const notice='The map stays with this profile. It folds away on visits to other farms.';
   const undoLabel=()=>read().undo&&['Undo the last change',undo,'undo'];
   const back=()=>['All walks',home,'home'];
   const done=['Close the map',()=>closeModal(),'done'];
@@ -95,7 +95,7 @@ window.FarmFootsteps=(()=>{
       q.who=FarmLife.names[k];q.line=limited(s,220);q.title=q.who+' · '+when;
       q.time=({'Morning':1,'Evening':3,'In bed':4})[when]||0;
       atlas().edit(q);
-    }),'footsteps','Opens a separate, editable sketch on this device.'];
+    }),'footsteps','Start a separate sketch you can edit.'];
   }
   function home(){
     if(!own())return deny();
@@ -356,8 +356,8 @@ window.FarmFootsteps=(()=>{
       (p.ritual&&kept&&due?fine('You were here together today.'):'')+
       (p.at?fine('First rubbing · '+p.at):''),[
         waiting&&['Visit at that hour',()=>{
-          FarmDay.previewMoment(appointment(q));visit(p);
-        },'wait','Preview the next visit. Your real clock stays put.'],
+          {if(!FarmDay.waitUntil(appointment(q)))return;}visit(p);
+        },'wait','Wait for the next visit.'],
         p.ritual&&due&&!kept&&['Stay for this',()=>join(p),'stay'],
         ['Take a rubbing',()=>trace(p),'trace'],
         p.at&&[complete(w)?'Unfold the picture':'Follow the next thread',()=>follow(w.id),'follow'],

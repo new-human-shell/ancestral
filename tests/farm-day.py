@@ -41,13 +41,18 @@ def walk(page,kind,key,expected=None,limit=14000):
     raise AssertionError((kind,key,expected,result,data(page)['player'],data(page)['near']))
 
 def preview(page,n):
-    page.evaluate("""n=>{document.querySelector('#farm-clock').click();
-    document.querySelector('[data-hour="'+n+'"]').click()}""",str(n))
+    # Fixtures set a civil clock independent of the user's forward-only wait menu.
+    page.evaluate("""n=>{
+        if(n===''){if(modal.open)closeModal();FarmDay.localTime();return;}
+        const t=FarmDay.time();
+        FarmDay.previewMoment(Date.UTC(t.year,t.month,t.day)/60000+Number(n));
+    }""",n)
     page.clock.run_for(120)
 def preview_date(page,value):
-    page.evaluate("FarmLife.open('void-calendar')")
-    page.fill('#farm-preview-date',value)
-    page.locator('#farm-apply-date').tap()
+    page.evaluate("""value=>{
+        const [year,month,day]=value.split('-').map(Number);
+        FarmDay.previewMoment(Date.UTC(year,month-1,day)/60000+FarmDay.time().minutes);
+    }""",value)
     page.clock.run_for(150)
 
 def click(page,selector):

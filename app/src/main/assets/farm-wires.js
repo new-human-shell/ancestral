@@ -59,7 +59,7 @@ window.FarmWires=(()=>{
     ].filter(Boolean);
     const root=show('Still up?',F.wrap(T.clock('One night',L.amount()+' / 10')+
       '<div class="wire-head"></div><div class="wire-chats">'+list+'</div>')+
-      fine('One night inside the game. None of these messages or pictures leave this phone.'),[
+      fine('Ten conversations from one long night.'),[
         L.is(chosen)&&['Where I was',()=>T.show(chosen),'resume',L.title(chosen)],
         next>=0&&['Next conversation',()=>T.show(next),'next',L.title(next)],
         group('Leave the messages',[['People','people','people'],L.back])

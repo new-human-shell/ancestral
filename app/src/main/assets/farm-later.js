@@ -560,7 +560,7 @@ window.FarmLater=(()=>{
   function send(q){
     const root=page('If I could send it back',picture('A folded envelope with a seal')+
       text('When I was three, if I left something under that rug before I went to sleep it would be exactly where I’d put it when I woke up. This feels like a reasonable way to get a piece of paper through twenty-five years.')+
-      fine('An imagined delivery inside this save only. '+(state().sent?'This will replace the copy under the workbench.':'')),[
+      fine(state().sent?'This will replace the copy under the workbench.':'Look under the workbench when you’re three.'),[
       ['Slip it under the rug',()=>{
         save({sent:q,openedDownstairs:false});
         event('four-away','A second copy of the little book is waiting under the rug.');
@@ -785,7 +785,7 @@ window.FarmLater=(()=>{
   }
   function fold(l,index){
     let mark=0;
-    const root=page('A little wax',picture('Press a stamp into the wax')+tabs+blank+fine('A paper seal inside the game. Anyone using this save can open it in the year you chose.'),[
+    const root=page('A little wax',picture('Press a stamp into the wax')+tabs+blank+fine('Anyone using this save can break the seal in the year you chose.'),[
       ['Seal the letter',()=>{
         const letters=get('letters',[]);
         if(index!==letters.length+1)return open('capsule',l.location);
@@ -827,7 +827,7 @@ window.FarmLater=(()=>{
   }
   function reply(q,draft='',stamp=q.stamp){
     const root=page('The other side',picture('A letter folded the other way')+
-      fine('An imagined reply from Luna at twenty-eight. It will appear under the workbench at three. Nothing is sent outside this save.')+
+      fine('Luna at twenty-eight writes back to Luna at three. Look under the workbench.')+
       '<textarea rows="4" maxlength="1400" aria-label="A page for the envelope" placeholder="What would I want them to know?">'+esc(draft)+'</textarea>'+tabs,[
       ['Read it before I fold it',()=>{
         const body=root.querySelector('textarea').value.trim();

@@ -106,7 +106,7 @@ window.FarmCareer=(()=>{
     }
     return function mount(root){
       function render(){
-        root.innerHTML='<section class="career-app" aria-label="Thrilled career network"><div class="career-mast"><strong>Thrilled</strong><small>In-game only · Offline</small></div>'+
+        root.innerHTML='<section class="career-app" aria-label="Thrilled career network"><div class="career-mast"><strong>Thrilled</strong><small>Career network</small></div>'+
           '<div class="career-nav"><button type="button" data-career-tab="feed" aria-pressed="'+(tab==='feed')+'">Feed</button>'+
           '<button type="button" data-career-tab="messages" aria-pressed="'+(tab==='messages')+'">Messages <span class="career-count"></span></button>'+
           (window.FarmCompany?'<button type="button" data-career-tab="jobs" aria-pressed="'+(tab==='jobs')+'">Jobs</button>':'')+'</div>'+

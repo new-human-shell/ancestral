@@ -384,7 +384,7 @@ window.FarmSideRide=(()=>{
     const dest={oona:['oven',1290,'Oona at 9:30 PM'],ike:['stairs',480,'Ike at 8 AM'],clem:['glass',520,'Clem at 8:40 AM']}[k];
     function arrive(){
       const t=FarmDay.time();
-      FarmDay.previewMoment((day(t)+Number(t.minutes>=dest[1]))*1440+dest[1]);go(dest[0])();
+      {if(!FarmDay.waitUntil((day(t)+Number(t.minutes>=dest[1]))*1440+dest[1]))return;}go(dest[0])();
       FarmGame.walkTo({kind:'person',id:'past:neighbor-'+k});
     }
     return find(k)||['Catch '+dest[2],arrive,'find','Preview the next visit'];
@@ -549,9 +549,9 @@ window.FarmSideRide=(()=>{
       (missed?fine('There’s a picture from '+date(q.last)+' tucked in the envelope.'):'')+
       (s.promise&&!q.open?fine('An extra seat for '+s.promise+'.'):''),
       [q.open?['Get on the bicycle',passenger,'ride']:
-        ['Visit that evening',()=>{FarmDay.previewMoment(q.night*1440+start);open(room('cutting'));invite();},'night','Preview '+date(q.night)+' · '+hour],
+        ['Visit that evening',()=>{{if(!FarmDay.waitUntil(q.night*1440+start))return;}open(room('cutting'));invite();},'night','Preview '+date(q.night)+' · '+hour],
        s.progress&&['Pick up the last ride',()=>{
-         FarmDay.previewMoment(s.progress.day*1440+start);open(room('cutting'));ride(s.progress);
+         {if(!FarmDay.waitUntil(s.progress.day*1440+start))return;}open(room('cutting'));ride(s.progress);
        },'resume','Preview '+date(s.progress.day)+' · '+hour],
        !q.open&&['Save a seat',passenger,'save'],
        (missed||s.runs?.length)&&photo(),next('shed'),next('glass'),['Who invited whom?',directory,'people'],finish]);

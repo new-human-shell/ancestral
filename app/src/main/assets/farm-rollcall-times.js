@@ -95,7 +95,7 @@ window.FarmRollTimes=(()=>{
     if(!valid(k)||!own())return;
     remember(k);
     const explicit=Number.isSafeInteger(n);
-    if(explicit&&n!==now())FarmDay.previewMoment(n);
+    if(explicit&&n!==now()){if(!FarmDay.waitUntil(n))return;}
     const q=state(k,now());
     if(!q.room)return FarmFlatDoor.door(k);
     FarmGame.visitPlace(q.room);

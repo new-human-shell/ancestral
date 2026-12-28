@@ -97,7 +97,7 @@ const Homestead = (() => {
     };
     if (leave) return switchPlayer();
     FarmPage.show('An evening at home',FarmPage.text('Walk as Jason. Mei, Ramya and Luna are going about their day. Tap the clock to wait. For time travel, find the Void Diner on the map under Years. Press Y for the little phone.')+
-      FarmPage.fine('The characters stay in this game. Your profile and contacts stay as they are. You can return to your farm from the clock.'),[
+      FarmPage.fine('Your profile and contacts stay as they are. Use the clock to return to your farm.'),[
         ['Step inside',switchPlayer,'inside'],['Stay on my farm',closeModal]]);
   }
   function open() {

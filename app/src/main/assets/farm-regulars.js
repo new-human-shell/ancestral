@@ -27,7 +27,8 @@ window.FarmRegulars=(()=>{
     panera:['Jo'],ihop:['Chef'],town:['June','Kit','Olive','Finn'],school:['Ms. Rose','Pip','Daisy']
   };
   function meet(actor,area,t){
-    const p=actor.person,name=p.name;
+    const p=actor.person,name=p.counterName||p.name;
+    const local=s=>area==='panera'?FarmCoffee.local(s):s;
     // An actual resident with the same name keeps the normal family actions.
     if(actor.id!=='walk:'+name||!talkers[area])return false;
     if(!talkers[area].includes(name)&&!locals(area,t).some(x=>x[0]===name))return false;
@@ -37,11 +38,11 @@ window.FarmRegulars=(()=>{
     s.visits[name]=n+1;
     const day=Date.UTC(t.year,t.month,t.day)/86400000,shift=day*48+Math.floor(t.minutes/30);
     const turn=lines=>lines[n%lines.length];
-    const greeting=n?'':'“'+p.line+'”';
+    const greeting=name==='Jo'&&FarmCoffee.named()?'“Mei! Your usual?”':n?'':'“'+p.line+'”';
     const homeOnly=key=>familiar&&get('discoveries',[]).includes(key);
     const finish=['See you around',closeModal,'bye'];
     function reply(line,choices=[]){
-      scene(name,line,[...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),finish],'neighbor');
+      scene(p.name,Array.isArray(line)?line.map(local):local(line),[...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),finish],'neighbor');
     }
     function choice(key,title,doIt){
       return [title,()=>{doIt();set('regulars',s);},key];
@@ -49,11 +50,11 @@ window.FarmRegulars=(()=>{
     function note(id,caption){event('neighbor-'+id,caption);}
     function talk(line,choices=[],aside=''){
       const speech='<div class="life-speaker">'+avatar(p,'life-portrait')+
-        '<div>'+(greeting?text(greeting):'')+(line?text(line):'')+'</div></div>';
-      show(name,(aside?fine(aside):'')+speech,[window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
+        '<div>'+(greeting?text(local(greeting)):'')+(line?text(local(line)):'')+'</div></div>';
+      show(p.name,(aside?fine(local(aside)):'')+speech,[name==='Jo'&&['Enter my number',FarmCoffee.checkIn,'sip-club','Coffee'],window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
     }
     function table(){
-      const guests=FarmDay.locals(area,t).slice(1);
+      const guests=FarmDay.locals(area,t).slice(1).filter(q=>!q.counterRole);
       return guests.length&&['At the corner table',()=>{
         const lines=guests.map(q=>({
           Bea:'Bea is folding the newspaper back to the comics.',
@@ -64,10 +65,10 @@ window.FarmRegulars=(()=>{
           'Window seat':'Only the shoes are visible below the newspaper.',
           Headset:'A woman mutes the meeting long enough to take a bite of her lunch.',
           'Tuesday regular':'A woman with a blue folder watches the door.'
-        })[q.name]);
+        })[q.counterName||q.name]);
         const meetOne=q=>['Sit with '+(q.name==='Tuesday regular'?'the woman in blue':q.name),
           ()=>meet({id:q.id,person:q},area,t),'sit-'+q.avatar];
-        scene('Corner table',lines,[...guests.map(meetOne),
+        scene('Corner table',lines.map(local),[...guests.map(meetOne),
           guests.length===2&&['Listen for a minute',()=>listen(s,t,guests),'listen'],finish],'neighbor');
       },'table'];
     }
@@ -278,14 +279,14 @@ window.FarmRegulars=(()=>{
   function listen(s,t,guests){
     const {show,text,fine,canvas,animate,event,set}=FarmPage;
     const names=guests.map(q=>q.name).join(' and ');
-    const thought=guests.some(q=>q.name==='Tuesday regular')?'Jo takes the question to the other end of the table. The woman in blue has a finger in her book.':
-      guests.some(q=>q.name==='Tess')?'Tess asks whether you can write on a paper napkin in pencil. Someone gets out a pen.':
+    const thought=guests.some(q=>(q.counterName||q.name)==='Tuesday regular')?'Jo takes the question to the other end of the table. The woman in blue has a finger in her book.':
+      guests.some(q=>(q.counterName||q.name)==='Tess')?'Tess asks whether you can write on a paper napkin in pencil. Someone gets out a pen.':
       'Sid asks what time they lock up. Cal asks if he means tonight or in the book.';
     function sit(five){
       if(five){s.corner=true;set('regulars',s);event('neighbor-table','Someone pulled up a chair at Panera. We nearly missed half the story.');}
       const root=show('At the corner table',canvas(126,54,'Cups around a table')+
-        fine('You, Jo, '+names+(five?' and the person in the next booth':''))+
-        text(five?'You’re still talking about it. When you turn around, the people on the other side are already talking about something else.':thought),
+        fine('You, Jasmine, '+names+(five?' and the person in the next booth':''))+
+        text(five?'You’re still talking about it. When you turn around, the people on the other side are already talking about something else.':FarmCoffee.local(thought)),
         [!five&&['Pull up a chair for the next table',()=>sit(true),'seat'],
          five&&['Turn around',()=>FarmPage.scene('The other conversation','“I said I could get you a piano. I didn’t say I could get it upstairs.”',
            [['Where did it end up?','neighbor-music','music'],['I’ve seen this before','five-chairs','paper']]),'hear'],

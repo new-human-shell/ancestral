@@ -92,7 +92,7 @@ window.FarmLoop=(()=>{
     save(k,{piece:detail,when:day()});
   }
   function arrive(k,there){
-    if(there)FarmDay.previewMoment(there.n);
+    if(there){if(!FarmDay.waitUntil(there.n))return;}
     const id=place(k);
     if(!id)return route(k);
     open(room(id));FarmGame.walkTo({kind:'person',id:'tram:'+k});

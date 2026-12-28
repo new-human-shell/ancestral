@@ -287,7 +287,7 @@ window.FarmBinderyEditions=(()=>{
     const b=B(),q=draft(),m=manuscripts[q.ms],subtitle=q.other==null?m.title:m.title+' · The other way';
     const root=b.page('On the front',text('What would you like the person coming in off the quay to see?')+
       b.field('title','Give it a title',54,q.title||subtitle)+b.field('sign','A name or a dedication',84,q.signature)+
-      fine('This copy lives on the in-game shelf. A stamp can be added later.'),[
+      fine('You can stamp this copy later.'),[
       ['Bind this edition',finish,'bind'],['Read it once more',()=>reading(q,work),'read'],
       ['Back to the sewing room',()=>to('stitch'),'back'],b.back
     ],{kind:'book',ink:q.ink,ms:q.ms});
@@ -380,7 +380,7 @@ window.FarmBinderyEditions=(()=>{
     b.page(v.title,text(waiting?b.name(q.to)+' has Eva’s copy. There will be something in the return box after '+b.date(q.due)+'.':
       'The parcel is here. Somebody wrapped it up in a sheet of the local paper.')+
       b.span('The shipping label',b.name(q.to)+'   ·   '+b.date(q.due)),[
-        waiting?['Visit the return time',()=>{FarmDay.previewMoment(q.due);track(id);},'later','Preview the quay at this time.']:
+        waiting?['Visit the return time',()=>{{if(!FarmDay.waitUntil(q.due))return;}track(id);},'later','Preview the quay at this time.']:
           ['Open the parcel',()=>{
             const allLoans={...loans()};delete allLoans[id];
             const key=logKey(id,q.to);

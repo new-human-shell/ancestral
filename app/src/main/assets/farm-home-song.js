@@ -115,7 +115,7 @@ window.FarmHomeSong=(()=>{
         ['Mark’s record cabinet','mark','mark'],out],false);
     p.advice(destination==='tin'?'Mei’s tune stays in the red tin. Pick out the kitchen tune first, then play both together.':
       destination==='teen'?'Before Luna takes her part upstairs, she needs the notes she heard when she was three.':
-      'Play uses sounds made on this device. The pictures tell the same story with the sound off.');
+      'You can follow the pictures with the sound off.');
   }
   function washing(){
     const target=M.home.map(v=>v!=null),cells=read().knocks||[true,false,false,false,false,false,false,false];
@@ -588,7 +588,7 @@ window.FarmHomeSong=(()=>{
     const s=read();
     const p=scene('Where the tune can go',{view:'sleeve',steps:s.air.steps,who:0},
       text('Let the first eight beats turn up in the music at home, or let the town learn them. You can change your mind whenever you like.')+
-      story('Only in this game','The tune stays in this save. The note on the sleeve and Mei’s music stay in the kitchen.')+
+      story('In the red tin','The note on the sleeve and Mei’s music stay in the kitchen.')+
       meter()+status,
       [[s.home?'Stop the home refrain':'Let it play at home',()=>travel('share',{home:!s.home}),'home',
         'The celesta in Three Coats on One Hook plays it on the second pass.'],

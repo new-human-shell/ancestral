@@ -25,6 +25,7 @@ with sync_playwright() as pw:
  try:
   p.goto(url)
   p.click('#farm-settings')
+  p.click('#kit-family')
   p.click('#agent-connect')
   ask(request,{'changes':[{'op':'addPerson','name':'Susie'}]})
   rules=p.evaluate('calls.at(-1).instructions')
@@ -37,6 +38,7 @@ with sync_playwright() as pw:
   assert not p.locator('[data-workshop] .ws-card').count()
   p.reload()
   p.click('#farm-settings')
+  p.click('#kit-family')
   assert p.inner_text('.family-strip').find('Susie')!=-1
   p.click('#agent-connect')
   ask(request,{'changes':[{'op':'addPerson','name':'susie'}]})
@@ -45,6 +47,7 @@ with sync_playwright() as pw:
   assert not data()
   p.reload()
   p.click('#farm-settings')
+  p.click('#kit-family')
   p.click('#agent-connect')
   ask(request,{'explanation':'The model supplied no edit.'})
   assert not p.is_visible('#ws-install') and not data()
@@ -62,6 +65,7 @@ with sync_playwright() as pw:
   assert original['members'][0]['id']==original['projects'][0]['tasks'][0]['assignee']
   p.reload()
   p.click('#farm-settings')
+  p.click('#kit-family')
   p.click('#agent-connect')
   ask('Add someone and complete a task',{'changes':[{'op':'addPerson','name':'Jessie'},{'op':'completeTask','project':'Missing','task':'Task'}]})
   assert 'Missing' in p.text_content('#ws-message') and original==data()
@@ -80,6 +84,7 @@ with sync_playwright() as pw:
   p.click('#ws-install')
   p.reload()
   p.click('#farm-settings')
+  p.click('#kit-family')
   p.click('nav [data-tab=family]')
   assert p.locator('.ws-records button').count()==2
   assert not p.is_visible('#ws-proposal')

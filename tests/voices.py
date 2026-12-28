@@ -275,6 +275,7 @@ def run():
         check_history(page,[GUIDANCE,SECOND_NOTE])
         page.click('#modal [data-act=close-modal]')
         page.click('#farm-settings')
+        page.click('#kit-family')
         page.click('nav [data-tab=family]')
         page.click('[data-act=open-person][data-id=piper]')
         page.click('[data-act=edit-person][data-id=piper]')

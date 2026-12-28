@@ -89,7 +89,7 @@ window.FarmNoon=(()=>{
     keep(k,{done:detail,day:day()});
   }
   function visit(k,moment){
-    if(moment)FarmDay.previewMoment(moment.n);
+    if(moment){if(!FarmDay.waitUntil(moment.n))return;}
     const id=place(k);
     if(!id)return find(k);
     open(room(id));FarmGame.walkTo({kind:'person',id:'noon:'+k});

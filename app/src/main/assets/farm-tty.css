@@ -1,0 +1,116 @@
+/* The in-game Terminal. Keep the prompt and every key on screen,
+   including on short touchscreens with a landscape safe area. */
+.pixel-laptop .pixel-laptop-top{flex-wrap:wrap;padding-inline:0;gap:5px}
+.pixel-laptop .pixel-led{flex:none}
+.pixel-laptop .pixel-outlet{flex:1 1 76px;line-height:1.3}
+.pixel-laptop .laptop-tools{width:100%;display:flex;gap:4px;flex-wrap:wrap}
+.pixel-laptop .laptop-tools button{flex:1 0 auto;padding-inline:5px;min-height:36px}
+.pixel-laptop .dx-cable{background:#623f33;color:#fff1ca;border:1px solid #b58c76;font:700 12px monospace}
+.pixel-laptop .tty-switch{
+  background:#111e29;color:#b6ddff;border:1px solid #7faabe;
+  font:700 12px/1.1 monospace;min-height:36px;padding:5px 8px;white-space:nowrap
+}
+.pixel-laptop .tty-switch::before{content:">_ ";color:#8be7c6}
+#modal[data-kind=farm-tty]{
+  --tty-safe-x:calc(env(safe-area-inset-left,0px) + env(safe-area-inset-right,0px));
+  --tty-safe-y:calc(env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px));
+  --tty-height:min(720px,calc(100vh - var(--tty-safe-y) - 18px));
+  width:min(590px,calc(100% - var(--tty-safe-x) - 14px));max-width:none;
+  height:var(--tty-height);max-height:var(--tty-height);
+  background:#293846;color:#f3edcf;border:3px solid #15202a;box-shadow:inset 0 0 0 2px #627683,0 4px #131d2a;
+  overscroll-behavior:contain;overflow:hidden;color-scheme:dark
+}
+@supports(height:100dvh){
+  #modal[data-kind=farm-tty]{--tty-height:min(720px,calc(100dvh - var(--tty-safe-y) - 18px))}
+}
+#modal[data-kind=farm-tty] .dialog-inner{
+  padding:7px 8px 11px;display:grid;height:100%;grid-template-rows:auto minmax(0,1fr);
+  font-family:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace
+}
+#modal[data-kind=farm-tty] .dialog-head{margin:0 0 5px;padding-left:5px}
+#modal[data-kind=farm-tty] #modal-title{
+  font:700 15px/1.2 monospace;color:#f2ebd1;display:flex;align-items:center;gap:10px
+}
+#modal[data-kind=farm-tty] #modal-title::before{
+  content:"";width:7px;height:7px;background:#a2db98;box-shadow:0 0 0 2px #111e2c,0 0 9px #a6dea380
+}
+#modal[data-kind=farm-tty] .close{
+  min-width:38px;height:34px;min-height:30px;background:#304558;border:1px solid #748695;
+  color:#f4e6be;font:700 18px/1 monospace;box-shadow:none
+}
+#modal[data-kind=farm-tty] #editor{min-height:0;min-width:0}
+.tty-panel{
+  height:100%;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,min(45%,346px));
+  grid-template-columns:minmax(0,1fr);gap:6px
+}
+.tty-screen{
+  display:flex;flex-direction:column;
+  padding:11px 9px 4px;min-height:0;min-width:0;
+  color:#f5f2d9;background:#0c151e;border:2px solid #09121d;box-shadow:0 1px #73838b;
+  font-size:clamp(13px,3.75vw,16px);line-height:1.42
+}
+.tty-log{min-height:0;overflow:auto;position:relative;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#647d8c #131f28}
+.tty-log>div{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:4px}
+.tty-line{display:flex;align-items:center;position:relative;min-width:0;font-size:16px;flex:none}
+.tty-line:has(#tty-input:focus:placeholder-shown)::after{
+  content:"";height:1.16em;width:.95ch;background:#ffe9b0;position:absolute;left:4ch;pointer-events:none
+}
+@media(prefers-reduced-motion:no-preference){
+  .tty-line::after{animation:tty-cursor 1.15s steps(2,end) infinite}
+}
+@keyframes tty-cursor{0%,50%{opacity:.9}51%,100%{opacity:.2}}
+.tty-prompt{white-space:pre;flex:none;color:#f6de92}
+.tty-user{color:#6bb9ff}
+.tty-root,.tty-error{color:#ff8381}
+.tty-dim{color:#aec5cc}
+.tty-program{color:#96e8b0}
+#modal #tty-input{
+  min-width:0;flex:1;width:0;margin:0;padding:6px 0;
+  font:inherit;color:#fff5dd;background:transparent;caret-color:#fff4b8;
+  border:0;outline:0;box-shadow:none;min-height:0;height:auto;letter-spacing:0;border-radius:0
+}
+.tty-board,.tty-keys{
+  display:grid;min-width:0;min-height:0;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) minmax(0,5fr);gap:6px
+}
+.tty-keys{grid-template-rows:repeat(5,minmax(0,1fr));gap:5px}
+.tty-row,.tty-tools,.tty-arrows{display:flex;align-items:stretch;min-width:0;min-height:0;gap:3px}
+.tty-tools{gap:6px;justify-content:space-between}
+.tty-arrows{width:47%}
+.tty-role{align-self:center;font-size:13px;font-weight:700}
+.tty-board button{
+  touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  border:1px solid #19232c;background:#e8dbbd;box-shadow:inset 0 2px #fff2d5,0 3px #9e8467;
+  color:#233246;font:700 clamp(14px,4.1vw,19px)/1 monospace;
+  padding:0;min-height:0;min-width:0;flex:1 1 0;border-radius:3px
+}
+.tty-row:first-child button{background:#cac8b8;box-shadow:inset 0 2px #e6e3d3,0 3px #878980}
+.tty-board button:is([data-tty-key=Tab],[data-tty-key=Shift],[data-tty-key=Backspace]),.tty-tools button{
+  background:#42586a;color:#edf1e4;box-shadow:inset 0 1px #738c9d,0 3px #12212d;font-size:14px
+}
+.tty-board button[data-tty-key=Shift]{flex:1.35;font-size:19px}
+.tty-board button[data-tty-key=Shift][aria-pressed=true]{color:#132d41;background:#91d5fa}
+.tty-board button[data-tty-key=Backspace]{flex:1.65;font-size:18px}
+.tty-board button[data-tty-key=" "]{flex:3;font-size:13px}
+.tty-board button[data-tty-key=Tab]{flex:1.5;font-size:13px}
+.tty-board button[data-tty-key=Enter]{
+  flex:2;background:#82d7ba;box-shadow:inset 0 2px #bbf2d8,0 3px #438b7c;color:#132b35;font-size:14px
+}
+.tty-tools button[data-tty-back]{flex:0 0 26%;font:700 12px/1 monospace}
+.tty-arrows button{font-size:18px}
+.tty-board button:focus-visible{outline:2px solid #fed465;outline-offset:0}
+.tty-board button:active{transform:translateY(2px);box-shadow:inset 0 2px #121e3044}
+@media(max-width:354px){
+  #modal[data-kind=farm-tty] .dialog-inner{padding-inline:5px}
+  .tty-row{gap:2px}
+  .tty-screen{padding-inline:6px}
+  .tty-tools button[data-tty-back]{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:570px) and (min-width:520px){
+  #modal[data-kind=farm-tty]{width:min(1040px,calc(100% - var(--tty-safe-x) - 12px))}
+  .tty-panel{grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);grid-template-rows:minmax(0,1fr);gap:9px}
+  .tty-screen{font-size:13px;padding:8px 7px 2px}
+  .tty-board button{font-size:16px}
+  .tty-board button[data-tty-key=Enter]{font-size:13px}
+  .tty-tools button[data-tty-back]{font-size:11px}
+}

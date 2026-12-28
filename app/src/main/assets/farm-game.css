@@ -98,32 +98,10 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
   .farm-dpad,.farm-faces,.farm-shoulder{opacity:.94}.farm-system{flex-direction:row;align-self:end}.farm-context{bottom:51px;max-width:40%}
 }
 .farm-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.farm-house-tag{
-  position:absolute;transform:translateX(-50%);pointer-events:auto;touch-action:manipulation;
-  width:max-content;box-sizing:border-box;padding:5px 11px 6px;
-  background:#365750;color:#fff0cb;border:2px solid #342b2a;border-radius:2px;
-  box-shadow:inset 0 0 0 1px #e9bd78,0 2px #674328;text-shadow:0 1px #233833;
-  text-align:center;font:700 14px/1.16 Georgia,serif;
-}
-.farm-house-tag strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.farm-house-tag span{
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-  overflow-wrap:anywhere;margin-top:2px;font:600 12px/1.2 system-ui,sans-serif;
-}
-.farm-house-tag:active{background:#456c58}
 .farm-name-tag{
   position:absolute;transform:translate(-50%,-100%);pointer-events:auto;
   background:none;border:0;padding:0;touch-action:manipulation;
 }
-.farm-caption{
-  position:absolute;transform:translate(-50%,-100%);pointer-events:none;
-  width:max-content;max-width:27vw;visibility:hidden;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 5px;
-  border:1px solid #c9b68e;background:#48584be8;box-shadow:0 1px #5a5645;
-  color:#fff0ca;font:600 11px/1.1 system-ui,sans-serif;
-}
-.farm-name-tag:is(.identified,:focus-visible,:active) .farm-caption{visibility:visible}
-@media(hover:hover){.farm-name-tag:hover .farm-caption{visibility:visible}}
 
 #farm-voice-history {
   margin: 12px 0;

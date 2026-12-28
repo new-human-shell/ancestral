@@ -56,6 +56,169 @@ window.FarmCampusNorth=(()=>{
     return {temp,wet,ice,frost,dark,fall:!frost&&(boone?m===9:m===8||m===9),
       description:temp+'°C · '+(ice?'snow flurries':wet?'rain':dark?'clear night':frost?'bright over snow':'clear sky')};
   }
+  // A route is a list of [first minute, room, feet x, feet y]. Use the
+  // same entries for the chalkboard directory, actors and their seats.
+  const ridge={
+    beth:['Beth',[0,'boone-walker',98,142],[660,'boone',125,153],[1020,'boone-walker',82,126]],
+    leslie:['Leslie',[0,'boone',234,160],[840,'boone-walker',264,122],[1020,'boone',224,194]],
+    friend:['Jason',[0,'boone-garwood',175,148],[720,'boone',208,194],[900,'boone-garwood',95,146],[1080,'boone',129,151]]
+  };
+  const valley={
+    kira:['Kira',[0,'ualberta-cab',317,144],[540,'ualberta',224,151],[900,'ualberta-cab',308,146],[1080,'ualberta-legislature',134,154]],
+    student:['Jason',[0,'ualberta-cab',123,146],[720,'ualberta',130,147],[810,'ualberta-cab',102,143]]
+  };
+  function term(id,t){
+    if(id.startsWith('boone')&&t.year>=2005&&t.year<=2009)return ridge;
+    if(id.startsWith('ualberta')&&t.year===2010)return valley;
+  }
+  function visitors(id,t){
+    const route=term(id,t);
+    if(!route)return [];
+    return Object.entries(route).map(([key,[name,...stops]])=>{
+      const [,room,x,y]=stops.filter(stop=>stop[0]<=t.minutes).at(-1);
+      return {name,key,room,x,y};
+    });
+  }
+  function current(id,t){return visitors(id,t).filter(v=>v.room===id);}
+  function classmate({key,name,room},t,local){
+    let person;
+    if(key==='kira'){
+      const {id,age,sex,appearance}=FarmBinderyCast.actor('kira',{atAge:3});
+      person={id,name,age,sex,appearance};
+    }else if(key==='student'){
+      person=local('student-jason',name,22,'Male','jason',{hair:3,facial:0,shirtColor:'#38678b'});
+    }else{
+      const style={
+        beth:{hair:8,hairColor:'#7b452e',shirt:11,shirtColor:'#ac384e'},
+        leslie:{hair:10,hairColor:'#503227',shirt:8,shirtColor:'#367a9e'},
+        friend:{hair:3,hairColor:'#4d3028',shirt:7,shirtColor:'#8c592a',pants:5,pear:true,pockets:true}
+      };
+      person=local('boone-'+key,name,19+t.year-2005,key==='friend'?'Male':'Female',2,{...style[key],hat:0});
+    }
+    return {...person,northCampus:true,room,termKey:key};
+  }
+  function directory(id,t){
+    const pairs=visitors(id,t),app=term(id,t)===ridge;
+    const labels={'boone':'Rivers Street','boone-walker':'Walker Hall','boone-garwood':'Garwood Hall',
+      'ualberta':'Main Quad','ualberta-cab':'Inside CAB','ualberta-legislature':'Legislature grounds'};
+    const go=v=>()=>{
+      const person=classmate(v,t,(k,name)=>({id:'past:'+k,name}));
+      if(v.room!==id)FarmLife.open(v.room);else closeModal();
+      FarmGame.walkTo({kind:'person',id:person.id});
+    };
+    const rows=pairs.map(v=>[v.key==='friend'?'The other Jason':v.name,go(v),v.key,labels[v.room]]);
+    scene((app?'Rivers Street':'North Campus')+' · '+t.year,
+      app?'Three names on the board. Below them somebody has pencilled in where to find everybody.':
+      'A map folded to the width of a bookmark. Kira’s marked her route in green. Jason’s left a coffee ring on the Quad.',[...rows,away]);
+  }
+  const finished=key=>FarmLife.get('discoveries',[]).includes('north-'+key);
+  function record(key,line){
+    if(!FarmLife.visiting)FarmLife.event('north-'+key,line);
+  }
+  function conversation(p,t){
+    const key=p.termKey,app=term(p.room,t)===ridge;
+    const done=finished(key),morning=t.minutes<720;
+    const say=(words,rows)=>show(p.name,fine((app?'App State':'U of A')+' · '+t.year)+
+      '<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>'+esc(p.name)+'</b>'+text(words)+'</div></div>',[...rows,away],'talk');
+    const entry={
+      beth:[done?'Beth runs her thumb down the join. “I can still feel it, even with my eyes shut.”':
+        'Beth opens an archaeology book across both your knees. “The page ripped right through the picture. Here, hold this half.”',
+        'Put the page together',()=>pottery(t),'Look at the bookmark',
+        'A strip cut from an old envelope. There’s a pencil line where you both stopped reading. Beth moves it down one sentence.'],
+      leslie:[done?'“See, we got them both. The little one looks like it’s walking on the big one’s back.”':
+        'Leslie makes a rectangle with her thumbs and forefingers. “Stand here. For one second they’re going to fit in the same picture.”',
+        'Frame the two ducks',()=>pond(t),'Walk round the pond',
+        'Halfway round, you reach for her hand at exactly the same moment she reaches for yours. You bump elbows. Neither of you says anything.'],
+      friend:[done?'“You’re in charge of the books. I’ll take the end that doesn’t weigh anything.”':
+        '“Jason?” You both turn. He grins. “I got your lab sheet again. I think we need to start signing these with little pictures.”',
+        'Share the physics bench',()=>lever(t),'Sign your name',
+        'He draws a big square beside his name. You draw a little circle next to yours. The lab sheet now appears to be signed by two planets.'],
+      kira:[done?'Kira taps her handlebars. “All the way back and the last digit rolled over just as I stopped.”':
+        morning?'“I brought the bike up the hill. Come look at the map. I think I can get the odometer to turn over right at the bridge.”':
+        'Kira has her bike map spread over a physics notebook. “I want the last kilometre to finish right on the bridge. Help me count?”',
+        'Plan a ride',()=>bicycle(t),'What’s in the notebook?',
+        '“Physics. Every time I try to explain something to somebody, I find the bit I didn’t understand. So. Have you got ten minutes?”'],
+      student:[done?'“I’ve just realised. I’ve been doing that calculation on the backs of all my coffee receipts.”':
+        'The younger Jason has a stack of graph paper. “They let me do the maths upstairs. I come down here to see if I can draw it.”',
+        'Try a square of graph paper',()=>squares(t),'Which way to the library?',
+        '“The little maths library’s up on five. For Cameron just head east through the pedway. Leave your coat here if you like.”']
+    }[key];
+    const [line,action,play,ask,answer]=entry;
+    say(line,[[action,play,'play'],[ask,()=>say(answer,[[action,play,'play']]),'ask']]);
+  }
+  function game(title,caption,words,rows){
+    return show(title,'<p>'+canvas(164,66,caption)+'</p>'+text(words),[...rows,away]);
+  }
+  function pottery(t,step=0,miss=false){
+    const answer=(t.year+t.day+step)%2,done=step===2;
+    const bands=['high and middle','middle and low','low and high'];
+    const choose=i=>()=>pottery(t,step+(i===answer?1:0),i!==answer);
+    if(done)record('beth','Beth and I put the torn picture in her archaeology book back together.');
+    const root=game('Beth’s book',done?'The restored bowl':'Two stripes cross a torn page. Choices A and B.',done?
+      'Both stripes go all the way round. Beth closes the book to flatten the tape. “Hold it a minute.” She puts her hand on top of yours.':
+      (miss?'One stripe jumps at the join. ':step?'One more tear. ':'')+'Match both stripes on the torn page. They run '+bands[step]+'.',
+      done?[['Turn back a page',()=>pottery(t),'again']]:[
+        ['A · '+bands[step+answer],choose(0),'a'],
+        ['B · '+bands[step+1-answer],choose(1),'b']]);
+    art.pottery(root,step,answer,done);
+  }
+  function pond(t,beat=-2){
+    const done=beat===0,delta=Math.abs(beat);
+    const shoot=()=>pond(t,beat+1);
+    const snap=()=>{
+      if(!done)return scene('The edge of the picture','Two little tips of two beaks. Leslie turns the camera over. “Let’s try that again.”',[
+        ['Wind back the film',()=>pond(t),'retry'],away]);
+      record('leslie','Leslie and I caught both ducks in one picture at the Duck Pond in Boone.');
+      const picture=game('One print for each of us','Both ducks in the same frame',
+        'One duck in front, one behind. The mountains go all the way down to the bottom of the picture.',
+        [['Take another picture',()=>pond(t),'again']]);
+      art.ducks(picture,beat,true,weather(t,true).frost);
+    };
+    const root=game('The Duck Pond','Two ducks moving in opposite directions',done?
+      'Both ducks are between the gold lines.':'The ducks are '+delta+' step'+(delta===1?'':'s')+(beat<0?' from the centre.':' past the centre.'),
+      [['Take the picture',snap,'snap'],[beat===2?'Wind back the film':'Wait one beat',beat===2?()=>pond(t):shoot,'wait']]);
+    art.ducks(root,beat,false,weather(t,true).frost);
+  }
+  function lever(t,right=1){
+    const left=2+(t.year+t.day)%3,done=left===right;
+    if(done)record('friend','Two Jasons balanced three textbooks on a ruler in Garwood Hall.');
+    const root=game('The two Jasons','A ruler balances one book against two of equal weight.',done?
+      'Level. One book twice as far from the pivot as two. He signs the page for both of you. A square and a circle.':
+      'One book sits '+left*2+' marks to the left. Two sit '+right+' to the right. '+(left>right?'The left end dips.':'The right end dips.'),
+      done?[['Reset the ruler',()=>lever(t,1),'again']]:[
+        right<5&&['Move the pair out',()=>lever(t,right+1),'out'],
+        right>1&&['Move the pair in',()=>lever(t,right-1),'in']]);
+    art.balance(root,left*2,right);
+  }
+  function bicycle(t,km=0){
+    const goal=9+(t.month+t.day)%4,done=km===goal,over=km>goal;
+    if(done)record('kira','We worked out a route for Kira that ended right on the bridge over the North Saskatchewan.');
+    const root=game('Kira’s bike map','A bike crossing the North Saskatchewan River',done?
+      'The odometer clicks over at the railing. Kira leans her bike against it. “Now, how do we get home?”':over?
+      'You’ve gone '+(km-goal)+' km too far. Rub out the route and try the other loop first.':
+      'Two loops from the bridge. Pick a route that adds up to exactly '+goal+' km. So far, '+km+' km.',
+      done||over?[[done?'Another ride':'Start again',()=>bicycle(t),'again']]:[
+        ['River loop · 3 km',()=>bicycle(t,km+3),'river'],['Campus loop · 4 km',()=>bicycle(t,km+4),'campus']]);
+    art.cycle(root,km,goal,weather(t));
+  }
+  function squares(t,n=3,miss=false){
+    const done=n===6;
+    if(done)record('student','We drew the odd numbers around the edges of a square in Edmonton.');
+    const step=()=>squares(t,n+1),wrong=()=>squares(t,n,true);
+    const choices=[[2*n+1+' squares',step,'edge'],[2*n+' squares',wrong,'sides']];
+    if(n%2)choices.reverse();
+    const root=game('At the maths board','Graph paper showing a filled square with an empty border on two sides.',done?
+      'One, three, five, seven, nine, eleven. Together they make six squared. Jason folds the page to the size of a coffee receipt.':
+      (miss?'The new corner needs a square too. ':'')+'Make a '+(n+1)+' by '+(n+1)+' square from a '+n+' by '+n+'. How many squares do you need to add?',
+      done?[['Start at one',()=>squares(t,1),'again']]:choices);
+    const {r,box,text}=FarmPlacesArt.kit(root.querySelector('canvas'));
+    r(0,0,164,66,pine);
+    for(let i=0;i<6;i++)for(let j=0;j<6;j++){
+      const edge=Math.max(i,j);
+      box(20+i*10,3+j*10,10,10,edge<n?(edge%2?sky:gold):edge===n?teal:pine,edge<=n?cream:teal);
+    }
+    text(119,19,n+' X '+n,cream);text(119,32,String(n*n),gold,2);
+  }
   function make(id,t){
     const [w,h,name,to,sign]=rooms[id],cx=w/2,boone=id.startsWith('boone');
     const outdoor=Object.hasOwn(stops,id)||id==='boone',c=weather(t,boone);
@@ -118,6 +281,11 @@ window.FarmCampusNorth=(()=>{
         if(campus)a.sign(294,136,'MAIN QUAD',pine);
         else a.sign(294,136,city?'CHURCHILL':'GROUNDS',pine);
       }
+      if((id==='boone'||id==='ualberta')&&term(id,t)){
+        const bx=boone?180:104;
+        art.termBoard(a,bx,143,t.year);
+        point('term','Where is everybody?',bx,143,48,30,6);
+      }
       bench(70,216);point('bench',boone?'Rivers Street':'The weather on the bench',70,216,46,26,10);
       a.sign(69,179,boone?'RIVERS ST':'EDMONTON',navy);
       seats.push({x:118,y:178,path:[{x:118,y:178},{x:238,y:178}]});
@@ -151,7 +319,7 @@ window.FarmCampusNorth=(()=>{
           if(rad===6){line(x-10,y+4,x+10,y-4,gold,2);}
           x+=20;
         }
-        a.sign(196,69,'CCIS  PHYSICS',teal);
+        a.sign(196,69,t.year<2011?'PHYSICS':'CCIS  PHYSICS',teal);
         a.sign(151,98,'MATH',navy);a.sign(263,98,'CAMERON',navy);
         a.sign(151,169,'MITCHELL',pine);a.sign(263,169,'COFFEE',wood);
         for(const y of [101,172])for(let i=0;i<4;i++){
@@ -199,6 +367,16 @@ window.FarmCampusNorth=(()=>{
         a.stamp('planter',37,168);
       }
     }
+    for(const {x,y} of current(id,t))seats.push({x,y,fixed:true});
+    if(term(id,t)&&id==='boone-walker'){
+      art.book(a,220,152);point('clay','Beth’s torn picture',220,152,30,18);
+    }
+    if(term(id,t)&&id==='boone-garwood'){
+      art.book(a,39,164);point('ruler','The two Jasons · the ruler',39,164,30,18);
+    }
+    if(term(id,t)&&id==='ualberta-cab'){
+      art.book(a,208,150);point('bike','Kira’s bike map',208,150,30,18);
+    }
     a.sign(cx,h-29,sign,pine);
     for(let j=0;j<4;j++)r(cx-4+j,h-14+j,8-2*j,1,gold);
     return {w,h,name,bounds,targets,blocks,spawn,seats,spots:{},paint(d,p,clock,now,sprites){
@@ -208,13 +386,21 @@ window.FarmCampusNorth=(()=>{
   }
 
   function locals(id,t,local){
-    if(id!=='boone'&&id!=='ualberta-cab'&&!Object.hasOwn(stops,id))return [];
-    const app=id==='boone',c=weather(t,app);
-    return [{...local(app?'reach-aster':'lab',app?'Aster':'Lee',app?56:22,'Female',app?10:7,
-      {hat:c.frost?2:0,shirtColor:app?'#b94d38':'#2c7261'}),northCampus:true,room:id}];
+    const people=current(id,t).map(v=>classmate(v,t,local));
+    if(id==='boone'||id==='ualberta-cab'||Object.hasOwn(stops,id)){
+      const app=id==='boone',c=weather(t,app);
+      people.unshift(local(app?'reach-aster':'lab',app?'Aster':'Lee',app?56:22,'Female',app?10:7,
+        {hat:c.frost?2:0,shirtColor:app?'#b94d38':'#2c7261'}));
+    }
+    return people.map(person=>({...person,northCampus:true,room:id}));
   }
   function meet(person,t){
     const id=person.room;
+    if(person.termKey)return conversation(person,t);
+    if(term(id,t)===ridge)return scene('Aster','Aster has two copies of the same calculus book. “We’ll need the other one in Walker. Last time I lent it out I had to ask which Jason.”',[
+      ['Where is everybody?',()=>directory(id,t),'term'],['Find the math offices','boone-walker','walker'],away]);
+    if(term(id,t)===valley)return scene('Lee','“You can tell who’s working late from the windows. Maths is still lit up and I can see a green bike by the door.”',[
+      ['Check the board',()=>directory(id,t),'term'],['The air table','campus-rink','rink'],away]);
     if(id==='boone')return scene('Aster','Aster has two copies of Burn Math Class from the used book sale. “The one with clean pages is for the library. This one has all four names underlined. Show me their offices?”',[
       ['Find the math offices','boone-walker','walker'],['Back to the lending desk','reach-hall','reach'],away]);
     if(id==='ualberta-cab')return scene('Lee','“I got here before sunrise. I’ve had two lectures, lunch and a trip to Cameron. I’ve still got dry socks.”',[
@@ -247,6 +433,12 @@ window.FarmCampusNorth=(()=>{
   function use({id,room},t){
     const key=room.slice(6),app=room.startsWith('boone'),c=weather(t,app);
     const view=(title,body,...choices)=>scene(title,body,[...choices,away]);
+    if(term(room,t)){
+      if(id==='term')return directory(room,t);
+      if(id==='clay')return pottery(t);
+      if(id==='ruler')return lever(t);
+      if(id==='bike')return bicycle(t);
+    }
     switch(id){
       case 'desk':
         if(!FarmLife.visiting&&window.FarmYard?.selected==='card'&&window.FarmCards)
@@ -260,6 +452,7 @@ window.FarmCampusNorth=(()=>{
         ['Try the optical bench','campus-glass','light']);
       case 'pendulum':return FarmLessons.use('pendulum',t);
       case 'pond':return view('The Duck Pond',c.frost?'A pair of tracks come down the bank. At the ice the footprints turn into two long scratches.':'The mountain has turned upside down. A duck swims through the top of it.',
+        term(room,t)&&['Take a picture with Leslie',()=>pond(t),'photo'],
         ['Wait for the ripples',()=>view('The Duck Pond','For one breath you can see the bare tip of every branch reflected in the water.'),'wait']);
       case 'bench':return view(c.description,app?'Rivers Street curls away from campus. Above King Street, another ridge comes into view.':
         c.frost?'Every tree casts a long blue shadow. You can hear the squeak of someone’s boots a block away.':
@@ -273,8 +466,11 @@ window.FarmCampusNorth=(()=>{
         ['Take the long path',()=>view('Above the river','A train crosses the valley far below you. From here the cars look the size of postage stamps.'),'path'],
         ['Back to the train',()=>platform(room,t),'lrt']);
       case 'math':return view('Mathematical and Statistical Sciences','The chalk tray is full of little white stubs. Someone’s worked out the sum of the odd numbers in the space above the door.',
+        term(room,t)&&['Draw with Jason',()=>squares(t),'square'],
         ['Try the chalk',()=>FarmLessons.use('whiteboard',t),'chalk'],['Find the math library',()=>use({id:'mitchell',room},t),'library']);
-      case 'physics':return view('Physics · CCIS','Walk through Chemistry and down the ramp. In the west atrium the whole solar system hangs above you. The lifts are over by Saturn.',
+      case 'physics':return view(t.year<2011?'Physics':'Physics · CCIS',t.year<2011?
+        'At the end of the hall a narrow shaft of light spills out of the optics lab. There’s a cloth over the telescope.':
+        'Walk through Chemistry and down the ramp. In the west atrium the whole solar system hangs above you. The lifts are over by Saturn.',
         ['Up to the telescope','campus-glass','glass'],['Down to the air table','campus-rink','rink']);
       case 'mitchell':return view('Mitchell Mathematics Library','Fifth floor. A soft click as the door shuts, and suddenly you can hear the scratch of a pencil three tables away.',
         ['Read Burn Math Class','math','math'],['Browse the shelves','library','library']);
@@ -285,5 +481,5 @@ window.FarmCampusNorth=(()=>{
         ['A box of Timbits',()=>view('One of each','The box has a little paper handle. Two places left to sit. You put the box between them.'),'timbits']);
     }
   }
-  return {has,make,locals,use,meet,weather};
+  return {has,make,locals,use,meet,weather,visitors};
 })();

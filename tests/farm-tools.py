@@ -77,6 +77,7 @@ def run(browser):
     p.evaluate("FarmGame.visitPlace('iv-plaza')")
     tap('button[data-tool=phone]')
     tap('#farm-telephone')
+    tap('[data-app=calls]')
     tap('[data-app=voicemail]')
     assert 'Breezy' in p.locator('#modal').inner_text()
     close()

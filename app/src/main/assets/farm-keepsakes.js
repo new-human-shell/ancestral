@@ -7,8 +7,8 @@ window.FarmKeepsakes=(()=>{
   function story(){
     if(FarmLife.role!=='jason'||FarmLife.visiting)return;
     const on=get('storyFamily',false);
-    scene('A family to come home to',on?'Put the extra characters away for now? The story stays on this device.':
-      'Add the missing members of Jason’s story family to the game on this device. Your own people and their house assignments stay as you made them. The extra characters won’t appear in Contacts or Messages.',[
+    scene('A family to come home to',on?'Go back to your own household for now? Your story will be here when you return.':
+      'Invite the rest of Jason’s family home? Everyone you’ve added keeps their house. Your address book stays as it is.',[
       [on?'Use my household':'Bring them home',()=>{
         set('storyFamily',!on);closeModal();FarmGame.refresh({houses:Homestead.layout()});
         if(!on)FarmGame.goHome();
@@ -174,7 +174,7 @@ window.FarmKeepsakes=(()=>{
   function remember(k=FarmLife.role){
     if(!Object.hasOwn(names,k))k='jason';
     const data=get('told.'+k,[]),who=names[k];
-    const root=show('In '+who+'’s own words',fine('Something you actually say, a little memory, or a plan. On this device only. Additions can turn up when you meet in the house.')+
+    const root=show('In '+who+'’s own words',fine('Something you actually say, a little memory, or a plan. You may hear it again when you meet in the house.')+
       '<textarea rows="3" maxlength="500" placeholder="As I would say it…" aria-label="A line in my own words"></textarea>'+
       '<label>When <select aria-label="When"><option>Any time</option><option>Morning</option><option>Evening</option><option>In bed</option></select></label>',
       [['Keep this line',()=>{
@@ -185,7 +185,7 @@ window.FarmKeepsakes=(()=>{
       ...data.map(({s,when},i)=>[s,()=>scene(when,s,[window.FarmFootsteps?.words(k,s,when),['Remove this line',()=>{set('told.'+k,data.filter((_,j)=>i!==j));remember(k);},'remove'],['Leave it here',()=>remember(k)]]),'line'+i,when]),
       ['Switch person',people,'people'],back]);
   }
-  const people=()=>show('In our own words',fine('Personal touches stay in this save. Let each person choose the words they want to keep.'),Object.entries(names).map(([k,n])=>[n,()=>remember(k),k]));
+  const people=()=>show('In our own words',fine('Let each person choose the words they want to keep.'),Object.entries(names).map(([k,n])=>[n,()=>remember(k),k]));
   function learned(k,t,bed=false){
     const period=bed?'In bed':t.minutes<720?'Morning':t.minutes>=1020?'Evening':'Afternoon';
     const list=get('told.'+k,[]).filter(q=>q.when==='Any time'||q.when===period);

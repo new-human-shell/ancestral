@@ -83,7 +83,7 @@ window.FarmHillSigns=(()=>{
     const root=c.page('Leave a light',c.ribbon(west+'   →   '+east,'Year 1')+
       c.text('You tie six little pictures to the rope. The two in the middle, a lamp under a roof, are a request. “Leave a light for me.”')+
       c.field('note','A line on the back, if you wish',112,draft.note||'')+
-      c.fine('The letter goes under the bridge, inside this game. You can cut your seal before you send it.'),[
+      c.fine('The letter goes under the bridge. You can cut your seal before you send it.'),[
         ['Put my seal here',()=>cut(own,send),'seal'],
         ['Tie the letter to the bridge',()=>{
           draft.note=c.get(root,'note').value.trim();

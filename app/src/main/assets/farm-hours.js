@@ -91,7 +91,7 @@ window.FarmHours=(()=>{
     if(!allowed()||!people.includes(k))return;
     const clue=story.guide(k),q=mine(k);
     const root=card(who[k]+' · '+dates[day(k)],'Morning light and a portrait of '+who[k],
-      text(story.start(k))+fine('A fictional day · Y opens my plans and directions. Present brings me home.'),[
+      text(story.start(k))+fine('Look under Local guide on the clock for my plans and directions.'),[
         ['Start in my kitchen',()=>enter(k,'home'),'home'],
         q.begun&&clue.place!=='home'&&['Pick up at '+names[clue.place],()=>enter(k,clue.place),'resume',clue.hint],
         ['The other side of the week',select,'switch'],['Maybe later',closeModal,'stay']
@@ -107,7 +107,7 @@ window.FarmHours=(()=>{
     if(!active())return select();
     const k=focus(),guide=story.guide(k),q=mine();
     const root=card(who[k]+'’s day','A handwritten map of the places on Main Street',
-      text(guide.hint)+fine('A story phone · Touch the map to walk there.'),[
+      text(guide.hint)+fine('Tap the map to walk there.'),[
         [guide.title,go(guide.place),'next',names[guide.place]],
         ['Messages from town',story.inbox,'inbox',story.latest()],
         ['What’s in my bag?',story.bag,'bag'],['All the doors',directory,'map'],

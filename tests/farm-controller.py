@@ -1,0 +1,63 @@
+"""Feed the browser Gamepad API real button edges while the farm is running."""
+import os, runpy
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+def run(browser):
+    page,errors=farm['household'](browser,12,5)
+    page.evaluate("""()=>{
+      window.pad={connected:true,id:'USB Gamepad',mapping:'standard',
+        axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))};
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[null,pad]});
+      dispatchEvent(new Event('gamepadconnected'));
+    }""")
+    def press(i,ms=60):
+        page.evaluate('i=>pad.buttons[i].pressed=true',i)
+        page.clock.run_for(ms)
+        page.evaluate('i=>pad.buttons[i].pressed=false',i)
+        page.clock.run_for(40)
+        assert not errors,errors
+    def equip(k):assert page.evaluate('FarmYard.selected')==k
+    def talk():
+        page.evaluate("""()=>{
+          window.answer=0;
+          FarmPage.scene('Outside','The path between the houses has almost grown over.',[
+            ['Take the path',()=>window.answer=1,'path'],
+            ['Go around',()=>window.answer=2,'road']
+          ]);
+        }""")
+        page.clock.run_for(70)
+    def check_choices(confirm):
+        talk()
+        assert page.evaluate("CSS.highlights.has('farm-unread')")
+        press(confirm)
+        assert not page.evaluate("CSS.highlights.has('farm-unread')||window.answer")
+        press(13,240)
+        press(confirm)
+        assert page.evaluate('window.answer')==2
+        page.evaluate('closeModal()')
+    equip('phone')
+    press(7,440)
+    equip('axe')
+    press(6)
+    equip('phone')
+    press(3)
+    assert page.locator('.pocket-apps button:visible').count()==9
+    press(1)
+    assert not page.evaluate('modal.open')
+    check_choices(0)
+    page.evaluate("pad.id='Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)'")
+    press(2)
+    assert page.locator('.pocket-apps button:visible').count()==9
+    press(0)
+    assert not page.evaluate('modal.open')
+    check_choices(1)
+    assert not errors,errors
+    page.close()
+
+if __name__=='__main__':
+    with sync_playwright() as w:
+        with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:run(b)
+    print('PASS Gamepad polling, triggers, held buttons, phone, skip, choose and Nintendo layout')

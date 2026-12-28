@@ -94,6 +94,7 @@ def run():
         page.evaluate('config=>AncestralNative.save(JSON.stringify(config))',farm.FAMILY)
         page.reload()
         page.click('#farm-settings')
+        page.click('#kit-family')
         page.click('nav [data-tab=messages]')
         page.click('[data-act=mail-setup]')
         page.fill('[name=phone]',farm.ME)

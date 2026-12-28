@@ -55,7 +55,7 @@ window.FarmBackroad=(()=>{
   function wait(id,act){
     const n=nextTime(id);
     return n&&['Visit at '+clock().display(n)+' · '+clock().date(n),()=>{
-      FarmDay.previewMoment(n);act();
+      {if(!FarmDay.waitUntil(n))return;}act();
     },'time','Preview the farm clock'];
   }
   function door(id,to,label,x,y,dir,sign){
@@ -619,7 +619,7 @@ window.FarmBackroad=(()=>{
     ],[
       ['Hear the bells',play(s.echo.reply),'listen'],
       later?['Choose another passenger',()=>{write({gift:null});gift();},'again']:
-        ['Visit the rack tomorrow',()=>{FarmDay.previewMoment((g.day+1)*1440+480);go(road('yard'))();gift();},'tomorrow','Preview the farm clock · 8 AM'],
+        ['Visit the rack tomorrow',()=>{{if(!FarmDay.waitUntil((g.day+1)*1440+480))return;}go(road('yard'))();gift();},'tomorrow','Preview the farm clock · 8 AM'],
       ['Walk the back roads',go(road('yard')),'yard']
     ],null,155);
   }

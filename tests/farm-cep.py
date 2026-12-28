@@ -1,4 +1,4 @@
-"""Go to the lab by way of the diner. The only edits are to a throwaway save."""
+"""Go to the lab by way of a powered laptop. Only a throwaway save changes."""
 import os,runpy
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -20,7 +20,7 @@ def run(browser):
         farm['walk'](p,kind,k,expected,22000)
         assert not errors,errors
     def date(ymd):
-        p.evaluate("ymd=>FarmDay.previewDay(ymd)",ymd)
+        p.evaluate("ymd=>FarmDay.previewMoment(Date.parse(ymd+'T00:00Z')/60000+FarmDay.time().minutes)",ymd)
         p.clock.run_for(200)
         assert not errors,errors
     def people():
@@ -38,10 +38,25 @@ def run(browser):
     def words():
         return p.locator('#modal').inner_text()
 
-    tap('#farm-clock')
-    tap('#life-years')
-    for key in ['clocks','past','campus','cep2016']:
-        choice(key)
+    def travel(destination):
+        if area()=='cep-court':
+            tap('#farm-now')
+            for _ in range(40):
+                if p.evaluate('FarmVoid.plugged()'):break
+                p.clock.run_for(250)
+        else:
+            p.evaluate("FarmGame.visitPlace('panera')")
+            walk('work','work','work')
+        assert p.evaluate('FarmVoid.plugged()')
+        tap('#farm-action')
+        tap('[data-laptop-tab=tty]')
+        for command in ['su','time travel '+destination]:
+            p.locator('#tty-input').fill(command)
+            p.keyboard.press('Enter')
+        p.clock.run_for(220)
+        assert not errors,errors
+
+    travel('2016-05-04 12:05')
     assert '2016' in p.locator('.farm-era').inner_text()
     shot('approach')
     lab()
@@ -94,7 +109,7 @@ def run(browser):
     assert 'Sunflower from home' in words()
     assert p.evaluate("FarmLife.get('yard').stuff.sunflower===0 && FarmCep.flowers()===1")
     close()
-    tap('#farm-now')
+    travel('home')
     assert area()=='rabbit'
     assert not errors,errors
     p.close()

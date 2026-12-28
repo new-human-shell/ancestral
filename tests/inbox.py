@@ -57,6 +57,7 @@ def device(browser, members):
     """.replace("INITIAL",family))
     page.goto(url)
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.click('nav [data-tab=messages]')
     return page
 
@@ -81,6 +82,7 @@ with sync_playwright() as pw:
     expect(sender.locator('#sms-body')).to_have_value('Waiting before you install <3')
     sender.reload()
     sender.click('#farm-settings')
+    sender.click('#kit-family')
     sender.click('nav [data-tab=messages]')
     sender.click('[data-act=open-chat]')
     expect(sender.locator('#mail-status')).to_contain_text('hasn’t joined')

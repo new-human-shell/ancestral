@@ -21,7 +21,16 @@ window.FarmYears=(()=>{
     const morning=window.FarmHours?.player?.(area);
     if(morning)return morning;
     if(area==='escondido-low')return window.FarmEscondido?.small?.()||p;
-    if(!future())return visual(p,FarmDay.role(p));
+    if(!future()){
+      const role=FarmDay.role(p),actor=visual(p,role);
+      if(role!=='jason')return actor;
+      const t=FarmDay.time();
+      if(!t.preview)return actor; // Leave hand-edited present-day avatars alone.
+      const year=t.year+age()-3;
+      const stage=year>=2020?4:year>=2018?3:year>=2016?2:year>=2014?1:0;
+      return {...actor,id:actor.id+'-cut'+stage,whorl:stage,
+        appearance:{...actor.appearance,hair:stage===4?23:3,visualAge:Math.min(95,Math.max(18,year-1986))}};
+    }
     return visual({name:'Luna',id:'older:luna',sex:'Female',appearance:AvatarMaker.namedPreset('luna','Female')},'luna');
   }
   function years(){
@@ -69,9 +78,10 @@ window.FarmYears=(()=>{
   }
   function era(n,after){
     if(!ages.includes(n))return;
+    if(!FarmVoid.departing)return FarmVoid.ticket(n,after);
     if(!FarmLife.household&&n!==3)return scene('An album for visitors','The family keep their own letters. You can visit a memory through the photograph.',[['Step into the photograph','elsewhen'],['Meet a younger Jason','santabarbara']]);
     if(n===3)FarmDay.present();
-    else{if(age()!==n)FarmDay.rememberVisit();set('age',n);FarmGame.recast();}
+    else{set('age',n);FarmGame.recast();}
     if(after){if(n!==3)event('year'+n,'One possible visit · Luna at '+n+'.');return after();}
     if(n===3)return scene('Three again',get('rangLater')?'The toy phone upstairs is ringing.':'A small hand at the back of your knee. The house goes on about its day.',[get('rangLater')&&['Pick up','toy'],close,['Look at the marks',years]]);
     event('year'+n,'One possible visit · Luna at '+n+'.');
@@ -133,10 +143,10 @@ window.FarmYears=(()=>{
     if(!FarmLife.household)return scene('A book on a high shelf','A folded letter. Someone else’s name is on it.',[['Put it back',closeModal]]);
     if(!Object.hasOwn(places,location))location=null;
     const found=letters().map((l,i)=>[l,i]).filter(([l])=>!location||l.location===location);
-    const rows=found.map(([l,i])=>[canRead(l)?'Open · '+l.author:'For Luna at '+l.to,()=>canRead(l)?read(i):scene('Still sealed',places[l.location]+'. The envelope is in '+l.author+'’s handwriting.',[['Take it to the diner',()=>FarmVoid.ticket(l.to),'visit'],['Leave it here',closeModal]]),'letter'+i,places[l.location]+' · '+l.date]);
+    const rows=found.map(([l,i])=>[canRead(l)?'Open · '+l.author:'For Luna at '+l.to,()=>canRead(l)?read(i):scene('Still sealed',places[l.location]+'. The envelope is in '+l.author+'’s handwriting.',[['How to visit that year',()=>FarmVoid.ticket(l.to),'visit'],['Leave it here',closeModal]]),'letter'+i,places[l.location]+' · '+l.date]);
     const root=show(location?places[location]:'Letters in the house',canvas(146,45,'A hand-addressed envelope between the pages')+
       text(found.length?future()?'I almost put it back. I thought it was somebody else’s bookmark.':'The fold in the paper tells you how long it’s been here.':'A good place to hide something.')+
-      fine('Fiction and your own writing, saved on this device.'),[
+      fine('Each envelope has an age on the front.'),[
       ...rows,...(future()?[window.FarmLater?.entry?.()]:[['Write a letter for later',()=>write(location),'write']]),
       location&&['Elsewhere in the house',()=>capsule(),'all']]);
     animate(root,({rect:r,poly:f},n)=>{
@@ -152,7 +162,7 @@ window.FarmYears=(()=>{
   function write(location='shelf',draft='',to=28){
     if(!FarmLife.household||future())return capsule();
     if(!Object.hasOwn(places,location))location='shelf';
-    const root=show('While you were asleep',fine('A private letter on this device. It opens in the year you choose.')+
+    const root=show('While you were asleep',fine('Pick a hiding place and the age when Luna can open your letter.')+
       '<textarea maxlength="6000" rows="7" placeholder="Dear Luna," aria-label="Letter to Luna">'+esc(draft)+'</textarea>'+
       '<label>Open at age <select aria-label="Open at age">'+ages.filter(n=>n>age()).map(n=>'<option '+(n===to?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
       '<label>Leave it <select aria-label="Hiding place">'+Object.entries(places).map(([k,v])=>'<option value="'+k+'" '+(k===location?'selected':'')+'>'+v+'</option>').join('')+'</select></label>',[

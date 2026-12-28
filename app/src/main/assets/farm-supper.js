@@ -243,7 +243,7 @@ window.FarmSupper=(()=>{
     const root=page('A school morning','The blue plate waits in its little bag',
       text('Ms. Rose will be at school at a quarter past nine. Try that morning on the game clock, or leave the plate on the shelf.')+
       fine('Present always takes you back to the house and your own time.'),[
-        ['Go to school · 9:15 AM',()=>{FarmDay.previewMoment(n);FarmGame.streetAt('school');},'visit'],
+        ['Go to school · 9:15 AM',()=>{{if(!FarmDay.waitUntil(n))return;}FarmGame.streetAt('school');},'visit'],
         ['Another stop',delivery,'deliver']
       ]);
     paint(root,(a,n)=>A.served(a,n,setAside(),true));

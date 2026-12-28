@@ -247,9 +247,9 @@ window.FarmDesk=(()=>{
         },'wide')).join('')+'</details>':''),
         submit:commit};
     }
-    const history=session.commands??=['ix on '+FarmCorrespondence.host(s)+' · Type help. Nothing leaves this laptop.'];
+    const history=session.commands??=['ix on '+FarmCorrespondence.host(s)+' · Type help.'];
     const cwd=session.cwd||'/';
-    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
+    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nsu    sudo -s    man time-travel\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
     function run(given){
       const value=(given??modal.querySelector('#dx-command').value).trim();
       if(!value)return;
@@ -257,6 +257,11 @@ window.FarmDesk=(()=>{
       const out=v=>history.push(String(v));
       history.push(cwd+' $ '+value);
       const enter=(to,a)=>{save();go(to,a);};
+      // Keep the original ix filesystem and its commands. The same local
+      // shell handles root, the clock manual and /sbin on every computer.
+      if(['su','sudo','time','/sbin/time'].includes(op)||op==='ls'&&/^\/sbin\/?$/.test(arg)||op==='man'&&arg.startsWith('time')){
+        save();return FarmTTY.open(()=>render(),false,value);
+      }
       switch(op){
         case 'hostname':out(FarmCorrespondence.host(s));break;
         case 'use':

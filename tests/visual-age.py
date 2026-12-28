@@ -21,6 +21,7 @@ with sync_playwright() as pw:
     }}""")
     page.goto(url)
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.evaluate("""()=>{
       state=FamilyChanges.plan(state,[
        {op:'addPerson',name:'Susie',birthday:'1951-01-02',relation:'Family',notes:'local-only-note',
@@ -80,6 +81,7 @@ with sync_playwright() as pw:
     assert min(delta) > 15, delta
     page.reload()
     page.click('#farm-settings')
+    page.click('#kit-family')
     assert pixels() == after
     page.click("#agent-connect")
     page.click("#ws-undo-edit")
@@ -109,6 +111,7 @@ with sync_playwright() as pw:
     page.click('#editor button[type=submit]')
     page.reload()
     page.click('#farm-settings')
+    page.click('#kit-family')
     assert data()["members"][0]["appearance"]["visualAge"] == 27
     page.evaluate("navigate('family',state.members[0].id)")
     page.click('[data-act=edit-person]')

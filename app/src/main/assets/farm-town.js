@@ -478,13 +478,24 @@ window.FarmTown=(()=>{
   }
   function cafe(){
     const room=interior('Panera Bread · Stone Hill',109);
-    room.targets.push({kind:'work',id:'work',label:'Plug in & work',x:143,y:132,hitbox:area(149,69,62,74)},
-      look('bread','Bakery case',57,81,area(15,36,110,36),'The sourdough has a crackly crust. The baguettes are still warm.'),
-      look('coffee','Coffee bar',176,67,area(150,28,58,33),'The dark roast smells like chocolate. There’s an empty outlet by the window.'));
-    return {...room,blocks:[block('counter',16,48,110,23),block('coffee',151,46,55,14),
-      block('work-seat',156,107,24,16),block('desk',150,123,51,19),block('booth',19,109,52,37),
-      block('plant',188,172,16,8),block('plant',18,171,17,9)],
-      spots:{work:{x:167,y:120,face:'down'}},seats:[point(97,81),{x:82,y:130,fixed:true,face:'left'},{x:47,y:156,fixed:true,face:'up'}],base:cafeFloor,animate:cafeLife};
+    room.h=224;room.bounds={x:10,y:60,w:202,h:156};
+    room.targets[0].y=208;room.targets[0].hitbox=area(91,200,37,24);
+    room.targets.push(look('bread','Bakery case',57,81,area(52,39,38,31),'The sourdough has a crackly crust. The baguettes are still warm.'),
+      look('sip-club','Coffee · Phone number',116,81,area(106,36,21,35),'The little green screen lights up.'),
+      look('coffee','Coffee bar',169,81,area(149,34,34,37),'The dark roast smells like chocolate. There’s an empty outlet by the window.'));
+    // Staff can step into the open end of the counter or stand by the urns.
+    room.blocks=[block('fireplace',10,60,42,11),block('counter',52,60,77,11),block('coffee',146,60,37,11),
+      block('table',15,106,57,36),block('table',15,169,68,26),
+      block('plant',13,83,18,9),block('plant',195,66,13,8),block('plant',14,203,16,8),block('plant',190,203,16,8)];
+    room.spots={};
+    for(const [id,y,label] of [['work',120,'Plug in & work'],['work2',178,'Plug in at the second booth']]){
+      room.targets.push({kind:'work',id,spot:id,label,x:143,y:y+12,hitbox:area(149,y-25,62,48)});
+      room.blocks.push(block('work-seat',151,y-17,59,19),block('desk',150,y+2,59,20));
+      room.spots[id]={x:167,y,face:'down'};
+    }
+    room.seats=[[97,81,'down'],[82,130,'left'],[47,156,'up'],[136,64,'down'],[193,78,'left']]
+      .map(([x,y,face])=>({x,y,face,fixed:true}));
+    return {...room,...FarmCafeArt({box,text,light,noise,pastry})};
   }
   function school(){
     const room=interior('Preschool · Pflugerville',111);
@@ -504,10 +515,11 @@ window.FarmTown=(()=>{
       blocks:[],spots:{},seats:[],animate:()=>{}};
   }
   function heb(){
-    const room=shopShell('H-E-B · Pflugerville Parkway',372,232,184);
+    const room=shopShell('H-E-B · Pflugerville Parkway',372,232,86);
     room.blocks=[block('carts',151,179,55,15),...([100,156,212].flatMap(x=>[block('shelf',x,64,22,83)])),
-      block('checkout',282,133,46,22),block('pharmacy',286,43,68,27),block('wall',272,39,5,79),block('wall',8,40,62,62)];
-    room.targets.push(portal('bbq','True Texas BBQ','bbq','left',76,155,85,155,area(10,112,63,57)),
+      block('checkout',282,133,46,22),block('pharmacy',286,43,68,27),block('wall',272,39,5,79),block('bbq wall',8,40,86,93),
+      block('pier',8,132,16,12),block('pier',80,132,14,12)];
+    room.targets.push(portal('bbq','True Texas BBQ','bbq','up',51,140,51,160,area(6,51,90,122)),
       look('groceries','Groceries',144,159,area(96,51,140,104),'Browse the produce and grocery shelves.'),
       look('checkout','Checkout',304,164,area(282,123,46,38),'Pick up groceries for the house.'),
       look('pharmacy','Pharmacy',319,82,area(286,35,68,36),'The pharmacy counter.'));
@@ -515,9 +527,8 @@ window.FarmTown=(()=>{
     room.base=(d,p,time)=>{
       const r=p.rect;
       storeFloor(p,372,232,'#ded2b1','#a6a99b');
-      sign(p,42,22,'BBQ','#8b4635');sign(p,185,22,'H-E-B','#bd3b38');sign(p,319,22,'PHARMACY','#3c736e');
-      box(p,9,43,62,60,'#8d573c',ink,cream);box(p,13,48,54,48,'#df985a',ink);
-      box(p,9,115,61,36,'#542d29');text(p,40,128,'BBQ',sun,2);r(13,148,52,3,cream);
+      sign(p,137,22,'H-E-B','#bd3b38');sign(p,319,22,'PHARMACY','#3c736e');
+      FarmBBQArt.entrance(p,text);
       for(const x of [100,156,212]){
         box(p,x,64,22,83,'#95724c',ink,cream);
         for(let y=68;y<145;y+=9)for(let i=0;i<3;i++)box(p,x+2+i*6,y,6,6,['#d7513e','#69a65f','#efc45b','#82a9d1'][(i+y+x)%4],ink);
@@ -527,59 +538,75 @@ window.FarmTown=(()=>{
       r(286,62,68,4,'#316763');text(p,319,58,'RX',cream);
       box(p,282,133,46,22,'#c66d56',ink,cream);box(p,299,126,13,10,'#333849');r(301,128,9,3,'#e9ffe0');
       for(let x=153;x<199;x+=12){box(p,x,179,12,11,'#bfc2bd',ink);r(x+2,181,8,6,'#707778');r(x+2,190,2,2,ink);r(x+8,190,2,2,ink);}
-      r(166,214,36,6,'#b63932');text(p,184,215,'EXIT',cream);
+      r(68,211,36,8,'#b63932');text(p,86,212,'EXIT',cream);
     };
+    room.animate=(d,p,t)=>FarmBBQArt.arrows(p,t);
     room.roomAt=(x,y)=>x>277&&y<120?'H-E-B Pharmacy':room.name;
     return room;
   }
-  function restaurant(isBBQ){
-    const room=shopShell(isBBQ?'H-E-B BBQ':'IHOP · 24 hours',268,236,135,isBBQ?'heb':'town');
+
+  function barbecue(){
+    const room=shopShell('H-E-B BBQ',268,236,119,'heb');
+    room.blocks=[
+      block('wall tables',7,40,118,30),block('counter',125,40,136,31),block('kiosk',159,66,19,11),
+      block('table',24,100,54,27),block('table',187,93,54,34),block('booth',24,148,54,35),
+      block('wall table',214,151,32,35),block('condiments',22,202,51,13)
+    ];
+    room.targets.push(
+      look('order','Self-order kiosk & counter',168,85,area(124,5,138,68),'Order at the counter.'),
+      look('booth','Restaurant table',85,169,area(22,135,58,49),'Have something to eat.'),
+      look('trivia','Wednesday trivia',212,84,area(201,73,47,17),'Trivia night.'));
+    // The front edge is the approach. The chair is occupied only after
+    // plugging in, so both outlets remain easy to tap from the entrance.
+    for(const [id,x,label] of [['work',172,'Plug in & work'],['work2',114,'Plug in at second table']]){
+      room.blocks.push(block('desk',x-22,166,48,24),block('work-seat',x-8,152,17,14));
+      room.spots[id]={x,y:162,face:'down'};
+      room.targets.push({kind:'work',id,spot:id,label,x,y:197,hitbox:area(x-24,145,52,47)});
+    }
+    const seat=(x,y,face='down')=>({x,y,fixed:true,face});
+    room.seats=[seat(129,79),point(189,84),point(178,115),point(85,135),point(84,174),
+      seat(39,97),seat(62,97)];
+    room.roomAt=()=>room.name;
+    room.base=(d,p)=>FarmBBQArt.room(p,text);
+    room.animate=(d,p,t,time,layer)=>FarmBBQArt.activity(p,t,time,layer,room);
+    return room;
+  }
+  function restaurant(){
+    const room=shopShell('IHOP · 24 hours',268,236,135);
     room.blocks=[block('counter',17,42,233,28),block('table',24,94,54,28),block('table',187,94,54,28),
       block('work-seat',158,151,18,12),block('desk',150,166,55,18),block('booth',24,150,62,30)];
     room.targets.push({kind:'work',id:'work',label:'Plug in & work',x:143,y:179,hitbox:area(149,143,65,41)},
-      look('order',isBBQ?'BBQ counter':'Pancake counter',135,79,area(17,38,233,32),'Order at the counter.'),
-      look('booth',isBBQ?'Restaurant table':'Family breakfast booth',99,167,area(22,140,65,42),'Have something to eat.'));
-    if(isBBQ)room.targets.push(look('trivia','Wednesday trivia',226,79,area(202,74,43,17),'Trivia night.'));
-    else room.targets.push(look('ketchup','Ketchup & chocolate milk',92,119,area(23,96,57,26),'Eat eat katchup!'));
+      look('order','Pancake counter',135,79,area(17,38,233,32),'Order at the counter.'),
+      look('booth','Family breakfast booth',99,167,area(22,140,65,42),'Have something to eat.'));
+    room.targets.push(look('ketchup','Ketchup & chocolate milk',92,119,area(23,96,57,26),'Eat eat katchup!'));
     room.spots={work:{x:166,y:162,face:'down'},luna:{x:51,y:147,fixed:true,booth:true},mei:{x:72,y:148,fixed:true},ramya:{x:43,y:129,fixed:true},jason:{x:212,y:136,fixed:true,face:'up'}};
-    if(isBBQ){
-      room.targets.push({kind:'work',id:'work2',spot:'work2',label:'Plug in at second table',x:114,y:194,hitbox:area(96,142,44,43)});
-      room.spots.work2={x:114,y:162,face:'down'};
-      room.blocks.push(block('desk',96,166,43,17),block('work-seat',106,151,17,13));
-    }
-    room.seats=isBBQ?[point(114,79),point(105,109),point(226,85),point(209,134),point(119,132)]:[point(136,85),{x:177,y:102,fixed:true,face:'right'}];
+    room.seats=[point(136,85),{x:177,y:102,fixed:true,face:'right'}];
     room.roomAt=()=>room.name;
     room.base=(d,p,time)=>{
       const r=p.rect;
-      storeFloor(p,268,236,isBBQ?'#d7a979':'#c9dbe1',isBBQ?'#c18b60':'#91adc3');
-      sign(p,135,21,isBBQ?'TRUE TEXAS BBQ':'IHOP',isBBQ?'#884235':'#376da2');
-      box(p,17,42,233,28,isBBQ?'#8a4d35':'#4f87a8',ink,cream);
-      for(let x=23;x<244;x+=22){box(p,x,47,14,10,'#f4d9b6',ink);p.ellipse(x+7,51,5,3,isBBQ?'#a45a31':'#e1a350');}
-      if(isBBQ)sign(p,223,79,'TRIVIA','#573f50');
+      storeFloor(p,268,236,'#c9dbe1','#91adc3');
+      sign(p,135,21,'IHOP','#376da2');
+      box(p,17,42,233,28,'#4f87a8',ink,cream);
+      for(let x=23;x<244;x+=22){box(p,x,47,14,10,'#f4d9b6',ink);p.ellipse(x+7,51,5,3,'#e1a350');}
       for(const [x,y] of [[24,94],[187,94],[24,150]]){
-        box(p,x,y-9,54,11,isBBQ?'#9a5537':'#597eaa',ink,cream);box(p,x,y+21,54,12,isBBQ?'#9a5537':'#597eaa',ink,cream);
+        box(p,x,y-9,54,11,'#597eaa',ink,cream);box(p,x,y+21,54,12,'#597eaa',ink,cream);
         box(p,x+4,y,46,25,'#f6d9a0',ink,cream);
         box(p,x+10,y+1,5,7,'#be3034');box(p,x+18,y+1,4,6,'#d0bf94');
-        if(!isBBQ){p.ellipse(x+33,y+12,10,8,'#fdf4dc');p.ellipse(x+33,y+12,8,6,'#dba04d');r(x+30,y+10,2,2,'#5d3730');r(x+35,y+10,2,2,'#5d3730');r(x+31,y+14,5,1,'#5d3730');}
+        p.ellipse(x+33,y+12,10,8,'#fdf4dc');p.ellipse(x+33,y+12,8,6,'#dba04d');r(x+30,y+10,2,2,'#5d3730');r(x+35,y+10,2,2,'#5d3730');r(x+31,y+14,5,1,'#5d3730');
       }
       box(p,150,144,55,12,'#496356',ink,cream);text(p,177,148,'WORK',cream);
       box(p,206,153,11,10,'#fff5cf');r(209,155,1,3,ink);r(213,155,1,3,ink);
       box(p,158,152,18,12,'#4e636f');box(p,150,166,55,18,'#ba803d',ink,cream);
-      if(isBBQ){
-        box(p,96,145,43,10,'#496356',ink,cream);text(p,117,148,'WORK',cream);
-        box(p,96,166,43,17,'#ba803d',ink,cream);box(p,106,151,17,13,'#4e636f');
-        box(p,139,153,8,10,'#fff5cf');r(141,155,1,3,ink);r(144,155,1,3,ink);
-      }
       box(p,119,218,32,7,'#52706c',ink,cream);text(p,135,220,'EXIT',cream);
     };
     room.animate=(d,p,t,time,layer,room)=>{
       if(room.working)layer(184,()=>{
-        const r=p.rect,left=room.workSpot==='work2'?101:155,outlet=room.workSpot==='work2'?142:211;
+        const r=p.rect,left=155,outlet=211;
         r(left+22,172,outlet-left-22,2,'#302c36');r(outlet,158,2,15,'#302c36');
         box(p,left,159,23,14,'#566c81',ink,cream);r(left+2,161,19,10,'#eee6cd');r(left+2,161,19,2,'#22212b');
         for(const [i,c] of ['#8d3138','#425f83','#d3a944'].entries())r(left+4+i*5,164,4,6,c);
       });
-      if(!isBBQ&&time.ihopBreakfast)layer(181,()=>{
+      if(time.ihopBreakfast)layer(181,()=>{
         const r=p.rect;box(p,64,158,8,9,'#754a38',ink,'#ceac87');r(65,159,6,3,'#d8b286');r(75,161,4,5,'#cf382f');
         if(Math.floor(t/5)%3===1)for(let i=0;i<6;i++)r(35+noise(i,11)%20,158+noise(i,12)%8,1,1,'#524c46');
       });
@@ -592,7 +619,7 @@ window.FarmTown=(()=>{
     r(7,35,w-14,5,ink);r(7,36,w-14,2,cream);r(7,5,w-14,29,accent);
   }
   function sign(p,x,y,label,color){const w=label.length*4+12;box(p,x-w/2,y-4,w,13,color,ink,cream);text(p,x,y,label,cream);}
-  const maps={town,yard:garden,panera:cafe,school,heb,bbq:()=>restaurant(true),ihop:()=>restaurant(false)};
+  const maps={town,yard:garden,panera:cafe,school,heb,bbq:barbecue,ihop:restaurant};
   function make(id,time={}){
     const room=maps[id]();
     if(id==='ihop'&&time.ihopWork&&window.FarmBooth?.eligible())room.targets.find(t=>t.id==='booth').label='The corner by the outlet';
@@ -636,78 +663,6 @@ window.FarmTown=(()=>{
     text(p,110,185,'TOWN',cream);
     for(let i=0;i<4;i++)r(106+i,197+i,9-i*2,1,cream);
   }
-  function chalk(p,x,y,label){
-    box(p,x,y,39,27,'#26463f',ink,cream);text(p,x+19,y+5,label,sun);
-    for(let i=0;i<4;i++){
-      p.rect(x+5,y+12+3*i,10+noise(x,i)%10,1,'#cfddba');
-      p.rect(x+29,y+12+3*i,4,1,'#f4bb84');
-    }
-  }
-  function mug(p,x,y){
-    box(p,x+5,y+1,5,5,wood,cream);
-    box(p,x,y,8,8,'#eee0ab',ink,'#fffcd8');p.rect(x+1,y+1,6,2,'#57352d');p.rect(x+2,y+4,4,2,leaf);
-  }
-  function cafeFloor(d,p,time){
-    const {rect:r,ellipse:e}=p;
-    floor(p,false);
-    windowPane(p,145,16,53,21,time.night);
-    for(let i=0;i<3;i++)chalk(p,14+i*42,10,['BAKERY','COFFEE','SOUP'][i]);
-    for(const x of [11,54,96,138,204]){
-      r(x,0,2,18,ink);e(x+1,20,6,5,'#823828');r(x-7,20,16,3,ink);r(x-3,23,8,2,sun);
-      light(p,x+1,26,14,11);
-    }
-    box(p,16,46,110,26,'#7d4127');box(p,17,43,109,10,'#df9b49',ink,sun);
-    for(let i=0;i<9;i++){r(20+i*12,54,8,15,'#a95627');r(20+i*12,54,1,15,'#d98436');}
-    // A two-shelf glass bread case and a little register at the end.
-    box(p,19,37,65,29,'#324d50');r(20,50,63,2,'#f5c773');
-    for(let x=28;x<80;x+=15){
-      pastry(p,x,45);
-      e(x,59,6,4,'#723129');e(x,58,6,4,'#d88139');
-      e(x,57,5,3,x<50?'#ffd476':'#f59982');e(x,57,2,1,'#6a4938');
-      r(x-4,56,2,1,cream);r(x+2,55,2,1,cream);
-    }
-    for(let i=0;i<22;i++)r(23+i,61-i,5,1,'rgba(183,255,255,.32)');
-    r(50,38,2,27,'#fddb92');r(19,65,65,2,'#d99d56');
-    box(p,93,45,18,7,'#adaa8e');box(p,95,37,14,10,'#253533');r(97,39,9,2,'#6fa34f');r(101,42,6,1,cream);
-    mug(p,114,43);
-    box(p,151,42,56,18,wood,ink,'#ffc16e');r(151,48,55,2,ink);
-    for(let i=0;i<3;i++){
-      const x=154+i*13;
-      box(p,x,29,11,17,'#ac9378');r(x+2,30,3,13,'#e9e6cb');r(x+4,36,6,3,'#30474a');r(x+7,38,2,4,ink);r(x+1,30,9,2,'#3c3636');
-    }
-    mug(p,195,39);
-    // Low green bench on the west wall.
-    box(p,17,96,55,28,'#255649',ink,cream);
-    for(let x=20;x<70;x+=10){r(x,99,8,15,'#5f904e');r(x,99,1,14,'#8db965');r(x+4,105,2,2,'#486341');}
-    box(p,17,114,56,10,'#5d984f',ink,'#acd36f');
-    for(const x of [27,60])r(x,128,4,17,ink);
-    box(p,20,119,51,18,'#dc8a3c',ink,'#ffe391');r(21,137,49,3,'#883b23');
-    e(43,127,11,5,'#efdfac');pastry(p,43,126);mug(p,55,121);
-    for(const x of [27,196])stamp(d,'pot',x,181);
-    stamp(d,'chair',167,122);
-    box(p,151,69,51,13,'#48693d',ink,cream);text(p,176,73,'WORK NOOK',cream);
-    box(p,202,103,9,12,'#fff5cf');r(204,106,1,3,ink);r(207,106,1,3,ink);
-    r(205,111,2,2,ink);
-  }
-  function cafeLife(d,p,t,time,layer,room){
-    layer(142,()=>{
-      const {rect:r}=p;
-      for(const x of [154,192])box(p,x,126,6,16,wood);
-      box(p,149,118,52,17,'#df9247',ink,sun);r(150,134,50,3,'#7b4127');
-      mug(p,187,119);
-      for(let j=0;j<3;j++)r(189+2*Math.sin(t*2+j),116-(j*3+t*4)%10,3,1,'rgba(255,252,220,.8)');
-      box(p,156,120,23,10,'#d2ccb6');
-      if(room.working){
-        // Power cord runs up to the outlet once the player takes the seat.
-        r(178,127,27,2,'#392936');r(203,110,2,19,'#392936');r(202,105,7,5,'#3b2f3b');
-        r(205,106,2,2,'#7ef837');box(p,157,117,21,13,'#566c81',ink,'#c7eaec');
-        r(159,119,17,9,'#eee6c9');r(159,119,17,2,'#252731');r(161,122,4,5,'#832e35');r(166,122,4,5,'#354e76');r(171,122,3,5,'#ce9e37');r(158,128,3,1,'#8dff70');
-      }else{
-        r(157,127,21,2,'#716578');r(164,123,6,2,'#7795a4');r(179,126,5,2,ink);
-      }
-    });
-  }
-
   const paints=['#e8534a','#ffbe36','#4fa37e','#339cdc','#9556a0'];
   function classFloor(d,p,time){
     const {rect:r,ellipse:e,poly:f}=p;

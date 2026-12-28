@@ -186,7 +186,7 @@ window.FarmOutings=(()=>{
     // Keep the player in the same aisle when they put something in the bag.
     function receipt(){
       const bag=state.farm?.pantry||[];
-      modal.querySelector('[data-total]').textContent='In-game only · '+(state.farm?.coins??1000)+'g · '+bag.length+' items in the family bag.';
+      modal.querySelector('[data-total]').textContent=(state.farm?.coins??1000)+'g · '+bag.length+' items in the family bag.';
       modal.querySelector('[data-bag]').textContent=bag.slice(-12).join(', ')||'Empty';
     }
     const list=modal.querySelector('.farm-market-list'),buttons=Array.from(list.children);

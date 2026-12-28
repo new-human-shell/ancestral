@@ -195,5 +195,123 @@ window.FarmCampusNorthArt=(()=>{
     box(0,47,164,11,navy,ink,ice);box(0,0,164,5,slate,navy,sky);
     for(const x of [23,112])box(x,50,28,9,red,ink,sand);
   }
-  return {portrait,tree,outside,building,weather,shelf,station,ride};
+  // Four pocket games, each on the same 164 x 66 card as the LRT window.
+  function picture(root,paint){
+    const a=FarmPlacesArt.kit(root.querySelector('canvas'));
+    a.box(0,0,a.w,a.h,navy,ink,slate);paint(a);
+  }
+  function book(a,x,y){
+    a.box(x-15,y-17,30,18,oak,wood,gold);
+    for(const dx of [-13,1]){
+      a.box(x+dx,y-18,13,17,cream,wood,snow);
+      for(let i=0;i<4;i++)a.r(x+dx+2,y-15+i*3,i===3?5:9,1,i===0?red:slate);
+    }
+  }
+  function pottery(root,step,answer,done){
+    picture(root,({r,e,box,line,text})=>{
+      for(let i=0;i<95;i++)r(2+noise(i,2)%157,2+noise(i,3)%62,2,1,slate);
+      // Pieces in the right column each have two painted bands. Follow
+      // the colours, or just follow the heights, across the broken seam.
+      function piece(x,y,left,variant,whole=false){
+        const u=left?x-32:x;
+        box(u,y,33,24,wood,ink,cream);
+        r(u+1,y+2,31,19,'#e5a364');
+        for(let k=0;k<2;k++){
+          const v=y+4+9*k+((variant+k)%3)*2;
+          r(u+1,v,31,3,k?teal:navy);
+          for(let j=0;j<6;j++)r(u+3+j*5,v,2,1,cream);
+        }
+        if(!whole)for(let j=0;j<23;j++){
+          const cut=Math.floor(j/4)%2?3:1;
+          r(left?x-cut+1:x,y+j,cut,1,navy);
+          r(left?x-cut:x+cut,y+j,1,1,ink);
+        }
+      }
+      if(done){
+        e(82,50,44,6,ink);piece(82,23,true,step,true);piece(82,23,false,step,true);
+        box(47,18,70,6,oak,ink,cream);box(52,46,60,6,oak,ink,gold);
+        e(82,18,34,3,cream);e(82,18,31,2,wood);text(82,56,'BOTH LINES MEET',gold);
+      }else{
+        piece(55,20,true,step);text(38,49,'BOOK',cream);
+        for(const i of [0,1]){
+          const y=5+i*31;
+          piece(94,y,false,i===answer?step:step+1);
+          text(143,y+9,i?'B':'A',gold,2);
+          line(58,31,91,y+10,slate);
+        }
+      }
+    });
+  }
+  function ducks(root,beat,print,frozen){
+    picture(root,a=>{
+      const {r,e,f,line}=a;
+      a.fade(0,35,[sky,ice,cream]);
+      for(let j=0;j<3;j++){
+        const p=[[0,35]];
+        for(let x=0;x<=168;x+=4)p.push([x,11+j*5+Math.round(Math.sin(x/17+j)*6)-noise(x,j)%3]);
+        p.push([164,35]);f(p,[slate,teal,pine][j]);
+      }
+      r(0,32,164,34,frozen?ice:'#4f9cbe');
+      for(let i=0;i<35;i++)r(noise(i,2)%162,33+noise(i,3)%31,6,1,i%2?sky:snow);
+      function duck(x,y,d){
+        e(x,y+2,12,2,sky);e(x,y,9,4,wood);e(x,y-1,8,3,cream);
+        e(x-d,y-2,4,2,sand);e(x+d*6,y-6,4,4,pine);
+        r(x+d*6,y-7,1,1,cream);r(x+(d>0?9:-13),y-5,5,2,gold);
+      }
+      duck(82+beat*21,43,1);duck(82-beat*21,56,-1);
+      for(const x of [63,101]){
+        r(x,31,1,31,print?cream:gold);
+        for(const y of [31,61])r(x===63?x:x-6,y,7,1,cream);
+      }
+      if(print)for(let j=0;j<3;j++){
+        r(j,j,164-j*2,1,cream);r(j,65-j,164-j*2,1,cream);r(j,j,1,66-j*2,cream);r(163-j,j,1,66-j*2,cream);
+      }
+    });
+  }
+  function balance(root,left,right){
+    picture(root,({r,e,box,f,line,text})=>{
+      const slope=Math.sign(left-2*right);
+      f([[68,57],[82,27],[96,57]],gold);r(7,57,150,2,oak);
+      const at=x=>30+Math.round((82-x)*slope*.19);
+      line(17,at(17),147,at(147),wood,3);line(17,at(17),147,at(147),cream);
+      for(let i=-10;i<=10;i++)r(82+6*i,at(82+6*i),1,3,oak);
+      for(const x of [82-6*left,82+6*right]){
+        const y=at(x);
+        for(let j=0;j<(x<82?1:2);j++)box(x-9,y-9-j*8,18,9,x<82?red:teal,ink,cream);
+      }
+      e(82,31,4,4,ink);e(82,31,2,2,sky);
+      text(82,6,'GARWOOD',gold);
+    });
+  }
+  function cycle(root,distance,goal,c){
+    picture(root,({r,e,box,line,text,fade})=>{
+      fade(0,40,[c.dark?navy:sky,c.dark?slate:ice]);
+      for(let x=0;x<162;x+=10){
+        const y=13+noise(x,2)%18;
+        box(x,y,11,41-y,slate,navy,cream);
+        for(let j=y+3;j<36;j+=5)r(x+3,j,5,2,c.dark?gold:sky);
+      }
+      r(0,38,164,28,c.frost?ice:teal);
+      r(0,44,164,7,wood);r(0,44,164,2,cream);
+      for(let i=0;i<6;i++){
+        const u=i*30;
+        r(u,41,2,26,ink);line(u,64,u+15,50,navy,2);line(u+15,50,u+30,64,navy,2);
+      }
+      const x=18+Math.round(124*Math.min(distance/goal,1));
+      r(144,17,2,28,ink);r(146,18,14,8,red);r(146,18,14,2,cream);
+      for(const u of [x-8,x+8]){e(u,38,6,6,ink);e(u,38,4,4,ice);r(u,38,2,2,navy);}
+      line(x-8,38,x-1,38,gold,2);line(x-1,38,x+4,30,gold,2);
+      line(x-8,38,x-3,30,gold,2);line(x-3,30,x+5,30,gold,2);
+      line(x-3,30,x-1,38,gold,2);line(x+8,38,x+3,24,ink,2);
+      r(x-6,28,6,2,ink);r(x+2,24,5,2,ink);
+      box(3,2,71,11,navy);text(38,5,distance+' OF '+goal+' KM',cream);
+    });
+  }
+  function termBoard(a,x,y,year){
+    for(const dx of [-15,13])a.box(x+dx,y-28,4,29,wood,ink,oak);
+    a.box(x-24,y-30,48,25,pine,wood,gold);
+    a.box(x-20,y-27,40,16,cream,wood,snow);a.text(x,y-24,String(year),wood,2);
+    for(const dx of [-17,16])a.r(x+dx,y-25,2,2,red);
+  }
+  return {pottery,ducks,balance,cycle,termBoard,book,portrait,tree,outside,building,weather,shelf,station,ride};
 })();

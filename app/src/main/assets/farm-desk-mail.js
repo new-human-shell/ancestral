@@ -216,16 +216,16 @@ window.FarmDeskMail=(()=>{
       btn(rec.archived?'Move to inbox':'Archive',()=>{rec.archived=!rec.archived;save();back();})+'</div><h3>'+esc(a.subject)+'</h3>'+
       a.lines.map(line=>note(...line)).join('')+attached+FarmCorrespondence.related(D,a.id)+
       rec.posts.map(p=>note(stamp(p.at),p.body,p.mine?'You':null)).join('')+
-      (rec.pending?'<small>Sent in game · '+stamp(week)+'</small>'+jump:'')+
+      (rec.pending?'<small>Sent · '+stamp(week)+'</small>'+jump:'')+
       '<label>'+(a.since&&!rec.turn?'Draft started in '+a.since+' · ':'')+'To '+esc(a.from)+
       '<textarea id="dx-reply" maxlength="1400" rows="5" placeholder="Write back…">'+esc(draft(a))+'</textarea></label>'+
-      '<small id="dx-saved" role="status">Fictional mail · saved on this device</small>'+
+      '<small id="dx-saved" role="status"></small>'+
       '<div class="dx-bar">'+btn('Keep draft',back)+(a.unsendable?'<small>The address no longer works. The paper is still here.</small>':btn('Send in game',send,'action'))+'</div>';
     return {title:a.from,body,ready:root=>{
       const field=root.querySelector('#dx-reply');
       field.oninput=()=>{
         rec.draft=field.value;
-        root.querySelector('#dx-saved').textContent=FarmLife.set('desk',s)?'Draft saved here':'Draft kept until close';
+        root.querySelector('#dx-saved').textContent=FarmLife.set('desk',s)?'Draft saved':'Draft kept until close';
       };
     }};
   }

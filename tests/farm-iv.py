@@ -14,7 +14,7 @@ def module(name):
 
 farm = module('farm-day')
 other = module('farm-elsewhere')
-other.AREAS = ['iv-'+suffix for suffix in 'street plaza abrego room beehive coast labyrinth'.split()]
+other.AREAS = ['iv-'+suffix for suffix in 'street plaza abrego room beehive coast labyrinth houses erin lease hive bungalow'.split()]
 
 
 def test(browser):
@@ -82,9 +82,8 @@ def test(browser):
     assert farm.data(p)['area']=='iv-abrego'
     assert not {'iv:mei','iv:solomon'}.intersection(farm.actors(p))
 
-    # Breakfast via the White Spot should put the player in sight of the line.
-    p.evaluate("FarmVoid.iv()")
-    choose('iv16')
+    # A visit on a Wednesday morning should put the player in sight of the line.
+    visit('2016-05-04T09:15','plaza')
     assert farm.data(p)['area']=='iv-plaza'
     assert abs(farm.actors(p)['iv:bagel']['x']-farm.data(p)['player']['x']) < 92
     walk('cafe')

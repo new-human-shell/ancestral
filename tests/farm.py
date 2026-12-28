@@ -27,6 +27,7 @@ def scene(page):
 
 def show_settings(page):
     page.click("#farm-settings")
+    page.click('#kit-family')
     expect(page.locator("#back-to-farm")).to_be_visible()
 
 
@@ -181,10 +182,12 @@ def test_controller(page):
     page.get_by_role("button", name="Close", exact=True).tap()
     page.locator("#farm-telephone").tap()
     expect(page.get_by_role("heading", name="My phone")).to_be_visible()
-    page.locator('[data-shortcut="phone"]').tap()
-    expect(page.get_by_role("heading", name="Farm telephone")).to_be_visible()
+    page.locator('[data-shortcut="calls"]').tap()
+    expect(page.get_by_role("heading", name="Calls")).to_be_visible()
+    expect(page.locator('[data-choice=voicemail]')).to_be_visible()
     page.get_by_role("button", name="Close", exact=True).tap()
     page.locator("#farm-start").tap()
+    page.click('#kit-family')
     expect(page.locator("#back-to-farm")).to_be_visible()
     page.locator("#back-to-farm").tap()
     page.locator("#farm-zr").tap()

@@ -234,6 +234,26 @@ window.FarmSeasons=(()=>{
     }
     play(false);
   }
+  // The clock stores a base year. Convert from the year shown on the clock
+  // only when waiting locally. The laptop takes an absolute calendar date.
+  const homeCalendar=()=>!FarmLife.visiting&&FarmDevices.atHome();
+  function daysAhead(date,t=FarmDay.time()){
+    const [year,month,day]=date.split('-').map(Number);
+    return (Date.UTC(year-FarmYears.age()+3,month-1,day)-Date.UTC(t.year,t.month,t.day))/86400000;
+  }
+  function canWait(date){
+    const delta=daysAhead(date);
+    return delta>=0&&delta<=7;
+  }
+  function waitHere(date){
+    if(!homeCalendar())return false;
+    if(!canWait(date)){
+      FarmVoid.instructions('time travel '+date);
+      return false;
+    }
+    const t=FarmDay.time();
+    return FarmDay.waitUntil(Date.UTC(t.year,t.month,t.day+daysAhead(date,t))/60000+t.minutes);
+  }
   function finish(day,picks,saved=false){
     const {kind,title,date}=day;
     const copy=kind==='fireflies'?'They answer all at once. We sit in the dark until we’ve lost count.':menus[kind][3];
@@ -243,10 +263,10 @@ window.FarmSeasons=(()=>{
         set('scraps',[{...day,picks},...old].slice(0,36));
         event('season-'+kind,'I kept a picture from '+dateLabel(date)+'.');album();
       },'save'],
-      ['Do it again',()=>{FarmDay.previewDay(date);craft(day);},'retry'],
+      canWait(date)&&['Do it again',()=>{if(waitHere(date))craft(day);},'retry'],
       kind==='fireflies'&&['Play the crickets',()=>picks.forEach((i,n)=>setTimeout(()=>{if(root.isConnected)cricket(i);},n*320)),'listen'],
-      ['Return to this day',()=>FarmDay.previewDay(date),'walk'],back]);
-    if(kind==='lights'&&window.FarmWinter){
+      saved&&[canWait(date)?'Wait for this day':'Look up the laptop command',()=>waitHere(date),'walk'],back]);
+    if(kind==='lights'&&window.FarmWinter&&daysAhead(date)===0){
       FarmPage.actions([['An ornament with a train inside','christmas-tree','star']],root.querySelector('.life-actions'));
     }
     pageArt(root,kind,picks);
@@ -256,38 +276,67 @@ window.FarmSeasons=(()=>{
     show('Around the year',fine('The latest 36 pictures stay in this book.'),[back,
       ...list.map((s,i)=>[s.title,()=>finish(s,s.picks,true),'scrap'+i,dateLabel(s.date)])]);
   }
-  function seasons(year,month){
-    const t=FarmDay.time(),y=year??t.year,m=month??t.month;
-    const [day,title,kind,line]=days[m],high=new Date(y,m+1,0).getDate();
-    const selected=iso(y,m,y===t.year&&m===t.month?t.day:day);
-    const occasions=[{title,date:iso(y,m,day),kind,line}];
-    // Birthdays come only from the local family. Never surface a profile or
-    // even its birthday on the visiting side of the farm.
-    if(!FarmLife.visiting){
-      for(const p of [state.profile,...state.members]){
-        const b=validBirthday(p?.birthday);
-        if(b&&Number(b.slice(5,7))===m+1&&Number(b.slice(0,4))<=y){
-          const date=iso(y,m,Math.min(high,Number(b.slice(-2))));
-          occasions.push({title:p.name+'’s birthday',date,kind:'cake',line:'I found the box of candles in the back of the drawer. Now for the icing.'});
-        }
+  function monthGrid(y,m,t){
+    const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();
+    let grid='<table style="width:100%;text-align:center;line-height:1.8"><thead><tr>';
+    for(const name of ['Su','Mo','Tu','We','Th','Fr','Sa'])grid+='<th scope="col">'+name+'</th>';
+    grid+='</tr></thead><tbody>';
+    for(let start=1-first;start<=last;start+=7){
+      grid+='<tr>';
+      for(let d=start;d<start+7;d++){
+        const current=d===t.day&&m===t.month&&y===t.year+FarmYears.age()-3;
+        grid+='<td>'+(d<1||d>last?'':current?'<mark aria-current="date">'+d+'</mark>':d)+'</td>';
       }
+      grid+='</tr>';
     }
+    return grid+'</tbody></table>';
+  }
+  function seasons(year,month){
+    const t=FarmDay.time(),now=t.year+FarmYears.age()-3,y=year??now,m=month??t.month;
     const nav='<div class="life-strip"><button class="btn small" type="button" data-month="-1">‹ Previous</button>'+
       '<button class="btn small" type="button" data-month="1">Next ›</button></div>';
-    const root=show(months[m]+' '+y,nav+picture(title)+fine('Choose a day to preview on the farm. Local time and reminders stay as they are.')+
-      '<label class="field"><span>Day on the farm</span><input type="date" id="season-date" value="'+selected+'"></label>',[
-      ['Preview this day',()=>FarmDay.previewDay(root.querySelector('#season-date').value),'preview'],
-      ...occasions.map((entry,i)=>[entry.title,()=>{FarmDay.previewDay(entry.date);craft(entry);},'date'+i,dateLabel(entry.date)+' · Visit this day']),
-      window.FarmWinter&&(m===11||m===0)&&['The little doors',()=>FarmWinter.calendar(m===0?y-1:y),'advent','December on the Green Line'],
-      get('scraps',[]).length&&['Pictures from the year',album,'album'],
-      FarmDay.away(FarmGame.inspect().area,t)&&['Return to the present',FarmDay.present,'local','Home · Today · Local time']
-    ],'seasons');
-    pageArt(root,kind,kind==='fireflies'?[m%3]:kind==='lights'?[0,1,2,0,1,2,0]:[1,0,2,1,0]);
-    for(const b of root.querySelectorAll('[data-month]')){
-      const next=new Date(y,m+Number(b.dataset.month),1);
-      b.disabled=next.getFullYear()<1000||next.getFullYear()>9999;
-      b.onclick=()=>seasons(next.getFullYear(),next.getMonth());
+    function page(html,choices){
+      const root=show(months[m]+' '+y,nav+html,choices,'seasons');
+      for(const b of root.querySelectorAll('[data-month]')){
+        const next=new Date(y,m+Number(b.dataset.month),1);
+        b.disabled=next.getFullYear()<1900||next.getFullYear()>2199;
+        b.onclick=()=>seasons(next.getFullYear(),next.getMonth());
+      }
+      return root;
     }
+    // An ordinary paper calendar on the road. Don't even read the household
+    // birthday list, saved pictures or winter parcels while away.
+    if(!homeCalendar()){
+      const place=FarmGame.inspect().place;
+      page(fine([place,dateLabel(iso(now,t.month,t.day)),t.label].filter(Boolean).join(' · '))+
+        monthGrid(y,m,t),[['Step away',closeModal,'leave']]);
+      return;
+    }
+    const [day,title,kind,line]=days[m],high=new Date(y,m+1,0).getDate();
+    const selected=iso(y,m,y===now&&m===t.month?t.day:day);
+    const occasions=[{title,date:iso(y,m,day),kind,line}];
+    for(const p of [state.profile,...state.members]){
+      const b=validBirthday(p?.birthday);
+      if(b&&Number(b.slice(5,7))===m+1&&Number(b.slice(0,4))<=y){
+        const date=iso(y,m,Math.min(high,Number(b.slice(-2))));
+        occasions.push({title:p.name+'’s birthday',date,kind:'cake',line:'I found the box of candles in the back of the drawer. Now for the icing.'});
+      }
+    }
+    const root=page(picture(title)+fine('Wait here up to seven days. For any other date, look up the laptop command.')+
+      '<label class="field"><span>Day on the farm</span><input type="date" min="1900-01-01" max="2199-12-31" required id="season-date" value="'+selected+'"></label>',[
+      ['Check this day',()=>{
+        const input=root.querySelector('#season-date');
+        if(input.reportValidity())waitHere(input.value);
+      },'preview'],
+      ...occasions.map((entry,i)=>[entry.title,()=>{if(waitHere(entry.date))craft(entry);},'date'+i,
+        dateLabel(entry.date)+' · '+(canWait(entry.date)?daysAhead(entry.date)?'Wait here':'Today':'Laptop command')]),
+      window.FarmWinter&&(m===11||m===0)&&['The little doors',()=>FarmWinter.calendar((m===0?y-1:y)-FarmYears.age()+3),'advent','December on the Green Line'],
+      get('scraps',[]).length&&['Pictures from the year',album,'album']
+    ]);
+    const input=root.querySelector('#season-date'),button=root.querySelector('[data-choice="preview"]');
+    input.oninput=()=>{button.textContent=!input.validity.valid?'Check this day':canWait(input.value)?'Wait for this day':'Look up the laptop command';};
+    input.oninput();
+    pageArt(root,kind,kind==='fireflies'?[m%3]:kind==='lights'?[0,1,2,0,1,2,0]:[1,0,2,1,0]);
   }
   FarmLife.register({seasons});
   return {decorate};

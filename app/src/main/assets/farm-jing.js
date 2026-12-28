@@ -127,7 +127,7 @@ window.FarmJing=(()=>{
     return root;
   }
   function later(min,zone,notice){
-    FarmDay.previewMoment(today()*1440+min);open(zone);
+    {if(!FarmDay.waitUntil(today()*1440+min))return;}open(zone);
     if(notice)FarmGame.note(notice,5);
   }
   function door(){
@@ -358,7 +358,7 @@ window.FarmJing=(()=>{
     if(where()!=='bench')return card('The bench',
       saved().sat?['Somebody has swept the fallen pears out from under the seat.','There’s still a little crescent of clean wood at either end.']:
       ['There’s a mark in the varnish where something warm has sat often enough to leave a ring.','In small writing on the underside, “The last bus comes by here even after it stops taking passengers.”'],[
-        ['Visit on Monday evening',()=>{const t=FarmDay.time();FarmDay.previewMoment((today()+(8-t.dayOfWeek)%7)*1440+1270);home();},'evening'],
+        ['Visit on Monday evening',()=>{const t=FarmDay.time();{if(!FarmDay.waitUntil((today()+(8-t.dayOfWeek)%7)*1440+1270))return;}home();},'evening'],
         ['Look at the notices',notices,'notice'],exit]);
     const d=today();
     const sad=!married()&&FarmArt.noise(d,19)%4!==0;
@@ -510,7 +510,7 @@ window.FarmJing=(()=>{
       'If you need to borrow a screwdriver, knock twice.'
     ],[['Visit the reading room',club,'room'],['Meet Jing there this afternoon',()=>later(1000,club),'meet'],
       ['Visit the courtyard on Monday night',()=>{
-        const t=FarmDay.time();FarmDay.previewMoment((today()+(8-t.dayOfWeek)%7)*1440+1280);home();
+        const t=FarmDay.time();{if(!FarmDay.waitUntil((today()+(8-t.dayOfWeek)%7)*1440+1280))return;}home();
       },'night','9:20 PM · ↶ Present returns home'],
       ['Visit upstairs after supper',()=>later(1170,flat),'home','7:30 PM · ↶ Present returns home'],
       ['The blue folder',folder,'folder'],leave]);

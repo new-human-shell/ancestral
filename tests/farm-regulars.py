@@ -21,7 +21,8 @@ def run(browser):
     def meet(name,expect=''):
         assert 'walk:'+name in farm.actors(p),farm.actors(p)
         farm.walk(p,'person','walk:'+name,'modal',22000)
-        assert name in view() and expect in view(),(expect,view())
+        screen_name=farm.actors(p)['walk:'+name]['label']
+        assert screen_name in view() and expect in view(),(screen_name,expect,view())
         assert not errors,errors
     def choose(key):
         farm.click(p,'[data-choice="'+key+'"]')
@@ -34,7 +35,7 @@ def run(browser):
       for (let dayOfWeek=0;dayOfWeek<7;dayOfWeek++) for(let minutes=0;minutes<1440;minutes+=30){
         const t={dayOfWeek,minutes};
         const a=FarmDay.locals('panera',t), b=FarmDay.locals('ihop',t);
-        if(a.length>3||b.length>2||a.some(x=>b.some(y=>x.id===y.id)))return false;
+        if(a.length>5||b.length>2||a.some(x=>b.some(y=>x.id===y.id)))return false;
       }
       return true;
     }""")
@@ -112,7 +113,7 @@ def run(browser):
     choose('cake')
     close()
     farm.preview(p,1320)
-    assert set(farm.actors(p))=={'walk:Jo'}
+    assert set(farm.actors(p))=={'walk:Jo','walk:cafe-bread','walk:cafe-pastry'}
     goto('exit')
     goto('ihop')
     meet('Sid','changed')

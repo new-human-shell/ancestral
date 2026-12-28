@@ -9,8 +9,7 @@ window.FarmSave=(()=>{
   let undo=null;
   function menu(){
     if(!canUse())return toast('Return to your farm to save or load a game.');
-    show('Save / load game',text('One file takes your journey to another phone or computer. You’ll start on the map where you saved.')+
-      fine('Includes your game letters, drawings and in-game conversations. Keep the file private. Your family directory, private notes and real messages stay here.'),[
+    show('Save / load game',text(FarmGame.inspect().place+' · '+FarmPocket.date()),[
       ['Save to a file',write,'export-game','ancestral-game.json'],
       ['Load from a file',()=>native?native.importBackup():$('#backup-file').click(),'import-game'],
       group('On this device',[undo&&['Undo last load',()=>confirmUndo(),'undo-load','Available until you close the game'],

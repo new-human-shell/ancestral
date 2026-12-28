@@ -48,7 +48,7 @@ window.FarmYard=(()=>{
     if(!cycle&&tool==='pack')return pack();
     if(!cycle&&tool==='card'&&selected===tool)return FarmCards.book();
     if(!cycle&&tool==='phone'&&selected===tool)return FarmLife.open('phone');
-    selected=tool;
+    selected=tool;reveal();
     update();say(tools[selected][0]+' · '+tools[selected][1]);
   }
   function cycle(step){
@@ -68,6 +68,10 @@ window.FarmYard=(()=>{
       b.append(FarmYardArt.icon(key));b.onclick=()=>choose(key);
       belt.append(b);buttons[key]=b;
     }
+    toggle=document.createElement('button');toggle.type='button';toggle.className='belt-latch';
+    toggle.title='Show or tuck away the tool belt';toggle.setAttribute('aria-label',toggle.title);
+    toggle.onclick=()=>{expanded=!expanded;manual=true;preference(false);};
+    belt.append(toggle);
     water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
     window.addEventListener('keydown',e=>{
       if(visible&&modal.open&&modal.dataset.kind==='life-yard'&&!e.repeat&&
@@ -99,10 +103,27 @@ window.FarmYard=(()=>{
     const button=document.getElementById('farm-telephone');
     button?.setAttribute('aria-label','Y · Use tool · '+tools[selected][0]);
   }
+  let toggle,manual=false,expanded=false,mode='',lastOutside;
+  function reveal(){
+    if(!belt||mode==='small')return;
+    manual=false;expanded=true;preference(false);
+  }
+  function preference(reset=true){
+    if(!belt||!toggle)return;
+    if(reset)manual=false;
+    mode=window.FarmKit?.option('belt')||'auto';
+    if(!manual)expanded=mode==='full'||(mode==='auto'&&lastOutside);
+    belt.dataset.mode=mode;
+    belt.classList.toggle('folded',!expanded);
+    toggle.setAttribute('aria-expanded',String(expanded));
+    toggle.setAttribute('aria-label',expanded?'Tuck away tools':'Show all tools');
+    belt.parentNode.classList.toggle('belt-folded',!expanded);
+  }
   function hud(scene,near){
     if(!belt)return;
     const outdoors=scene==='outside'&&!FarmLife.visiting;
     const active=!FarmLife.visiting;
+    if(lastOutside!==outdoors||active!==visible){lastOutside=outdoors;preference();}
     meter.hidden=!outdoors;
     belt.classList.toggle('away',!outdoors);
     if(visible!==active){
@@ -122,13 +143,28 @@ window.FarmYard=(()=>{
     if(!FarmLife.merge({yard:q}))return;
     closeModal();update();say('A minute in the shade. Energy restored.');
   }
+  function pour(mei){
+    const q=read();
+    supply(q,'coffee',1);
+    if(mei)supply(q,'pastry',1);
+    return FarmLife.merge({yard:q});
+  }
+  function eat(key){
+    const q=read();if(!(q.stuff[key]>0))return pack();
+    q.stuff[key]--;q.energy=Math.min(full,q.energy+(key==='coffee'?3:5));
+    if(FarmLife.merge({yard:q})){update();pack();}
+  }
   function pack(){
     const q=read();
-    const cells=Object.entries(names).map(([k,label])=>'<div>'+label+' <b>'+Number(q.stuff[k]||0)+'</b></div>').join('');
+    const cells=Object.entries({...names,...(q.stuff.coffee?{coffee:'Coffee'}:{}),...(q.stuff.pastry?{pastry:'Pastry'}:{})}).map(([k,label])=>'<div>'+label+' <b>'+Number(q.stuff[k]||0)+'</b></div>').join('');
     show('Backpack',fine('Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity)+
       '<div class="yard-counts">'+cells+'</div>'+
+      fine(FarmIV.keys(FarmDay.time()).map(k=>'Key · '+k).join('   '))+
       fine(q.built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
-      q.energy<full&&['Take a breather',rest,'rest'],['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']],'yard');
+      FarmPage.group('Take a break',[
+        q.stuff.coffee>0&&['Drink coffee',()=>eat('coffee'),'drink','+3 energy'],
+        q.stuff.pastry>0&&['Eat a pastry',()=>eat('pastry'),'pastry','+5 energy'],
+        q.energy<full&&['Take a breather',rest,'rest']]),['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']],'yard');
   }
   function help(){
     scene('Outside the house','ZL and ZR change tools. Face a spot and press Y or C. Or tap a tool, then tap your target. Choose the phone to open it with Y again.',[
@@ -225,5 +261,5 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,use,hud,visual,pack,cycle,needs,choose,get selected(){return selected;}};
+  return {mount,pour,use,hud,preference,visual,pack,cycle,needs,choose,get selected(){return selected;}};
 })();

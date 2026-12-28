@@ -9,6 +9,7 @@ with sync_playwright() as p:
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
     page.goto(url)
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.locator('#main h1').wait_for()
     assert 'Welcome home' in page.locator('#main h1').inner_text()
     page.screenshot(path='/tmp/ancestral-home.png')
@@ -94,6 +95,7 @@ with sync_playwright() as p:
     page.screenshot(path='/tmp/ancestral-chat.png')
     page.reload()
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.locator('nav [data-tab=messages]').click();page.locator('[data-act=open-chat]').click()
     assert page.locator('#sms-body').input_value()=='Could we build a family archive?'
     page.locator('nav [data-tab=ideas]').click();page.locator('[data-act=open-project]').click()
@@ -114,6 +116,7 @@ with sync_playwright() as p:
     assert page.locator('.click-card').filter(has_text='Spouse').count()==2
     page.reload()
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.locator('nav [data-tab=family]').click()
     member=page.locator('.family-card').filter(has_text='Aunt Caroline')
     toggle=member.locator('.family-disclosure')

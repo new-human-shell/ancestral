@@ -282,7 +282,7 @@ window.FarmRiverHouse=(()=>{
   function letter(i){
     const c=C(),s=read(),q=s.mail[i],name=P().name(q.from);
     const root=c.page('From '+name,c.slip('Day '+q.day,q.line)+(q.answer?c.slip('A line on the back',q.answer):
-      c.field('reply','Write on the other side',110))+c.fine('The letter stays inside the game.'),[
+      c.field('reply','Write on the other side',110))+c.fine('Look for the reply on the back of the letter.'),[
         !q.answer&&['Keep my reply',()=>{
           q.answer=root.querySelector('input').value.trim()||'I’ve kept this.';
           save(s);letter(i);

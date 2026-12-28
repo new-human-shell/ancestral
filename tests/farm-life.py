@@ -24,7 +24,22 @@ def run(browser):
         farm.walk(p,kind,k,expect,27000)
         assert not errors,(k,errors)
     def phone(app):
-        tap('#farm-telephone');tap('button[data-app='+app+']')
+        tap('#farm-clock');tap('#life-drawer');tap('button[data-app='+app+']')
+    def travel(age):
+        if p.locator('[data-choice=outlet]').count():press('outlet')
+        else:
+            if p.evaluate('modal.open'):done()
+            tap('#farm-clock');tap('#life-outlet')
+        for _ in range(35):
+            if p.evaluate('FarmVoid.plugged()'):break
+            p.clock.run_for(300)
+        assert p.evaluate('FarmVoid.plugged()'),state()['area']
+        tap('#farm-action');tap('[data-laptop-tab=tty]')
+        for command in ('su','time travel luna '+str(age)):
+            p.fill('#tty-input',command)
+            p.keyboard.press('Enter')
+            p.clock.run_for(120)
+        assert not errors and state()['yearAge']==age,(errors,age)
     def done():tap('#modal .close')
     def reload():
         p.reload();p.clock.run_for(340);assert not errors,errors
@@ -59,11 +74,11 @@ def run(browser):
     assert get('drawings')[0]['caption']=='On the wall'
     press('letter')
     letter='The light was on in the kitchen. <img src=bad> I saw your red crayon.'
-    p.fill('.little-life textarea',letter);press('fold','seal','visit','travel')
+    p.fill('.little-life textarea',letter);press('fold','seal','visit');travel(28)
     assert state()['viewpoint']=='luna' and state()['yearAge']==28 and state()['time']['minutes']==1080
     assert 'luna' not in farm.actors(p)
     assert 'self' in farm.actors(p)
-    press('home')
+    route('growing');press('home')
     walk('fridge');press('envelope','letter1')
     assert letter in p.locator('#modal').inner_text()
     assert not p.locator('.life-paper img').count()
@@ -74,13 +89,15 @@ def run(browser):
     walk('capsule');press('letter0')
     assert 'blanket' in p.locator('#modal').inner_text()
     done()
-    walk('toy');press('inspect','ring','answer','three','travel','stay')
+    walk('toy');press('inspect','ring','answer','three');travel(3)
+    if p.evaluate('modal.open'):done()
     assert state()['yearAge']==3 and state()['viewpoint']=='jason'
+    if state()['area']=='rabbit':walk('stairs','upstairs','portal')
     walk('toy');press('ring')
     assert 'I’m here' in p.locator('#modal').inner_text()
     done()
     for age in [5,8,15,28]:
-        tap('#farm-clock');tap('#life-years');press('clocks','marks','age'+str(age))
+        travel(age);route('growing')
         assert state()['yearAge']==age
         if age==5:press('switch','switch','switch','stay')
         if age==15:
@@ -90,9 +107,10 @@ def run(browser):
         if p.evaluate('modal.open'):done()
     reload()
     assert state()['viewpoint']=='luna'
-    tap('#farm-telephone');press('old-home')
+    if state()['area']!='rabbit':p.evaluate('FarmGame.goHome()')
+    tap('#farm-clock');tap('#life-drawer');press('old-home')
     assert '/home' in p.locator('#modal').inner_text();done()
-    tap('#farm-telephone');press('three')
+    travel(3)
     p.set_viewport_size({"width":320,"height":610});p.clock.run_for(250)
     phone('journal');press('remember','mei')
     p.fill('.little-life textarea','One spoon for each of us.')
@@ -100,7 +118,7 @@ def run(browser):
     phone('journal');press('shelf','slot1','save');done()
     route('ideas');press('forget');done()
     assert len(get('forgotten'))==1
-    p.evaluate("FarmDay.previewDay('2027-01-10')");p.clock.run_for(100)
+    farm.preview_date(p,'2027-01-10')
     route('traces')
     assert len(get('happenings'))==8
     done();route('save-world');press('slot1','restore')

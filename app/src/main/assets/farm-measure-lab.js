@@ -157,7 +157,7 @@ window.FarmMeasureLab=(()=>{
     const sheet=s.boards[i]??=blank(i);
     const root=page('Sign the page',text(B().objective(card))+field('title','Title of this experiment',40,sheet.title||title(i))+
       field('note','A suggestion or a question',150,sheet.note||'',true)+
-      fine('A copy stays in this book, even if you change the design. The notebook and its visitors live inside the game.'),[
+      fine('A copy stays in this book, even if you change the design.'),[
         ['File a copy',()=>{
           const id=++s.serial,name=get(root,'title').value.trim()||title(i),note=get(root,'note').value.trim();
           s.papers.unshift({i,id,name,note,d:M.copy(d),at:s.clock});

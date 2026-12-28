@@ -312,7 +312,7 @@ window.FarmRiverStory=(()=>{
       c.fine('Here '+q.mark+' means '+lex[k][hand+1]+'. '+laws[k][hand])+
       c.field('note','A line the copyist may keep',120,r.note||'')+
       c.fine(jump?'Sealing this roll takes the city twenty-two years forward. The children will grow up, the elders will leave. Your household and all the copies stay.':
-        'The roll and your line stay in the book on this device.'),[
+        'The copyist will bind your line into the book.'),[
         [jump?'Seal it and let twenty-two years pass':'Seal this copy',()=>seal(hand,root),'seal'],
         ['Hear both again',copy,'back'],c.guide,c.close
       ],{kind:'word',mark:k});
@@ -545,7 +545,7 @@ window.FarmRiverStory=(()=>{
     const title=s.final?.title||'The Lower River',note=s.final?.note||'I’m here. There is time.';
     const root=c.page('The last line',c.speak(person,'Could you write it down? What it’s like on your side of the wall?',s)+
       c.field('title','Name this account',64,title)+c.field('answer','A line for the person below',125,note)+
-      c.fine('The writing stays on this device.'),[
+      c.fine('Leave a little room for the next hand.'),[
         ['Put the line in the wall',()=>{
           s.final={title:root.querySelector('[data-river=title]').value.trim()||title,note:root.querySelector('[data-river=answer]').value.trim()||note};
           S.event('last','A child under the river asked for a line from our side of the page.');save(s);family();

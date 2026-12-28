@@ -98,7 +98,7 @@ window.FarmBookWorlds=(()=>{
         scene('Ω · The Book','The Book  “Hold on. '+c.name+' called multiplication ‘'+word+'’. And made '+s.zoom+' cuts in a stretch of time. I didn’t write that.”\nAuthor  “Who did?”','letter',{fire:true});
         c.input('reply','Write the line Reader actually says',180);
         a('sign','Write back',()=>{s.reply=(s.reply||'').trim()||'I’m here.';next();c.finish('Mathematics moved into the book. Reader wrote back.');},true);
-        c.hint('The author used to have to write both sides of the conversation. Your line stays on this device.');
+        c.hint('The author used to write both sides of the conversation. This line is yours.');
         break;
       default:
         scene('Ω · A home','Reader  “'+s.reply+'”\n\nAuthor sets down the pen. For once he got to read that part. Mathematics has already put a little rug down between the pages.','letter',{fire:true});

@@ -119,7 +119,7 @@ window.FarmBooth=(()=>{
   }
   function visit(s){
     const t=FarmDay.time();
-    if(C.day(t)!==s.date||!t.lateLaptop)FarmDay.previewMoment(s.date*1440+s.start);
+    if(C.day(t)!==s.date||!t.lateLaptop){if(!FarmDay.waitUntil(s.date*1440+s.start))return;}
     if(FarmGame.inspect().area!=='ihop')FarmGame.visitPlace('ihop');
   }
   function begin(n){
@@ -415,7 +415,7 @@ window.FarmBooth=(()=>{
     // The late work shift is over. This is an explicit clock visit and
     // Present still restores the original current day from the doorway.
     const t=FarmDay.time();
-    if(C.day(t)!==s.date||t.minutes<1320)FarmDay.previewMoment(s.date*1440+Math.min(1370,s.start+70));
+    if(C.day(t)!==s.date||t.minutes<1320){if(!FarmDay.waitUntil(s.date*1440+Math.min(1370,s.start+70)))return;}
     FarmGame.goHome();
     panel('The floorboard',[
       text('The front door opens without a sound. The little stretch of floor in front of the stairs makes enough noise for the whole trip.'),
@@ -450,7 +450,7 @@ window.FarmBooth=(()=>{
   }
   function morning(s){
     if(!eligible())return;
-    FarmDay.previewMoment((s.date+1)*1440+496);
+    {if(!FarmDay.waitUntil((s.date+1)*1440+496))return;}
     FarmGame.goHome();
     const first=!s.read;
     s=amend(s,{read:true});

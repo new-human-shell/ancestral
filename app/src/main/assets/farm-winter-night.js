@@ -50,7 +50,7 @@ window.FarmWinterNight=(()=>{
         text('The driver’s coat hangs on the hook. All the seats face the window at the back.'),[
           ['Pull the cord',()=>{
             const t=W().clock();
-            if(t.preview&&W().day(t)===24&&t.minutes===1439)FarmDay.previewMoment(W().stamp(W().year(),25,0));
+            if(t.preview&&W().day(t)===24&&t.minutes===1439){if(!FarmDay.waitUntil(W().stamp(W().year(),25,0)))return;}
             open(id('yard'));
           },'cord'],['Listen at the glass',()=>FarmDevices.sound(phrase()),'listen']]);
       live(root,(a,n)=>A().car(a,n,place,true),120);
@@ -261,7 +261,7 @@ window.FarmWinterNight=(()=>{
     live(root,(a,n)=>A().skyMap(a,n,s,s.sky.order),135);
   }
   function morning(){
-    FarmDay.previewMoment(W().stamp(W().year(),25,470));open('loop-'+(read().platform||'market'));breakfast();
+    {if(!FarmDay.waitUntil(W().stamp(W().year(),25,470)))return;}open('loop-'+(read().platform||'market'));breakfast();
   }
   function oldStar(year){
     const w=W(),s=w.read(year),first=s.sky.order.find(i=>s.chairs?.[w.mirrors[i]]);
@@ -270,7 +270,7 @@ window.FarmWinterNight=(()=>{
         'The word is back on the glass. I slide over.','I put my hand in my own coat pocket. There’s an orange in it.'][first];
     const root=card('Christmas '+year,'The stars you tied together under the ice',text(line),[
       ['Play it again',()=>FarmDevices.sound(s.sky.chord),'hear'],
-      ['See the table',()=>{FarmDay.previewMoment(w.stamp(year,25,470));breakfast();},'table','Visit Dec 25 · '+year],
+      ['See the table',()=>{{if(!FarmDay.waitUntil(w.stamp(year,25,470)))return;}breakfast();},'table','Visit Dec 25 · '+year],
       ['The box of ornaments','christmas-tree','tree']]);
     live(root,(a,n)=>A().skyMap(a,n,s,s.sky.order));
   }

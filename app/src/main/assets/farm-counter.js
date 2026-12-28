@@ -138,7 +138,7 @@ window.FarmCounter=(()=>{
   }
   function tomorrow(){
     const s=counter();
-    FarmDay.previewMoment((day()+1)*1440+723);
+    {if(!FarmDay.waitUntil((day()+1)*1440+723))return;}
     open('loop-counter');
     panel('Your table','A coat hangs from the chair you used yesterday.',[
       s.choice==='alone'?'Michelle’s coat is already there, holding the room still for you.':

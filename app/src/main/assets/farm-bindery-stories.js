@@ -274,7 +274,7 @@ window.FarmBinderyStories=(()=>{
     if(!room){
       const root=page('The other side of the envelope',b.span('Four stops',parts.join(' '))+
         b.field('extra','A line of your own, if you like',110,v.note||'')+
-        fine('Diana keeps the letter in this game.'),[
+        fine('Diana folds the page along an old crease.'),[
         ['Post it on the quay',()=>{
           b.save('walk',{done:true,note:root.querySelector('input').value.trim()});
           b.mark('walk','Diana wrote a letter that took exactly one walk.');walk();

@@ -136,7 +136,7 @@ window.FarmRow=(()=>{
     }
   }
   function find(k,id=location(k),n){
-    if(n)FarmDay.previewMoment(n);
+    if(n){if(!FarmDay.waitUntil(n))return;}
     if(!id)return route(k);
     open(room(id));
     const who=FarmGame.inspect().actors.find(a=>a.id==='row:'+k);

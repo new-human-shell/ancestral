@@ -23,6 +23,7 @@ with sync_playwright() as pw:
     """)
     page.goto(url)
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.click('nav [data-tab=messages]')
     page.click('[data-act=open-chat]')
     page.click('[data-act=mail-channel][data-id=sms]')
@@ -55,6 +56,7 @@ with sync_playwright() as pw:
     assert page.evaluate('events.filter(e=>e[0]==="send")') == [['send','Draft\n\nFrom home']]
     page.reload()
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.click('nav [data-tab=messages]')
     page.click('[data-act=sms-footer]')
     assert page.input_value('[name=footer]') == 'From home'

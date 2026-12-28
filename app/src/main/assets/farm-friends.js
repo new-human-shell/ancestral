@@ -279,7 +279,7 @@ window.FarmFriends=(()=>{
             '<time>'+esc(last?.day||c.day)+'</time></button>';
         }).join('');
         paint('<header><b>friendbook</b><span>Messages</span></header>'+
-          '<div class="fb-list">'+cards+'</div><footer>In-game messages · saved here</footer>');
+          '<div class="fb-list">'+cards+'</div><footer>Conversation history</footer>');
         const list=root.querySelector('.fb-list');
         list.scrollTop=offset;
         for(const b of list.children)b.onclick=()=>{
@@ -290,7 +290,7 @@ window.FarmFriends=(()=>{
       function fileView(c,title,body){
         paint('<header><button type="button" class="fb-back" aria-label="Back to thread">‹</button>'+
           '<span><strong>'+esc(title)+'</strong><small>'+c.name+' · saved attachment</small></span></header>'+
-          '<div class="fb-pages">'+body+'</div><footer role="status">Your copy · changes stay on this device</footer>');
+          '<div class="fb-pages">'+body+'</div><footer role="status">Your copy</footer>');
         root.querySelector('.fb-back').onclick=()=>thread(c,true,true);
       }
       function keepFile(){
@@ -389,7 +389,7 @@ window.FarmFriends=(()=>{
         paint('<header><button type="button" class="fb-back" aria-label="Back to messages">‹</button>'+
           portrait(c)+'<span>'+label(c)+'</span></header><div class="fb-log" aria-live="polite">'+html+'</div>'+
           (c.first?'<div class="fb-compose"><input type="text" maxlength="400" placeholder="Write a message…" aria-label="Write a message" autocomplete="off"><button type="button" class="fb-send">Reply</button></div>':'')+
-          '<footer role="status">'+(c.first?'In-game messages · saved here':'Archived conversation')+'</footer>');
+          '<footer role="status">'+(c.first?'Conversation history':'Archived conversation')+'</footer>');
         const log=root.querySelector('.fb-log');
         log.scrollTop=expanded?0:log.scrollHeight;
         const earlier=log.querySelector('.fb-earlier'),file=log.querySelector('.fb-file');

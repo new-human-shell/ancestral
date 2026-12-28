@@ -4,7 +4,7 @@
 'use strict';
 window.FarmOverworld=(()=>{
   const {open:go,show,get,set}=FarmPage;
-  const sheets={town:'Town',roads:'Roads',years:'Years'};
+  const sheets={town:'Town',roads:'Roads',years:'More'};
   const extra=new Map();
   const town=['town','school','ihop','heb','bbq','panera'];
   const make=(id,label,icon,title=label,terms='',visit,note='')=>({id,label,icon,title,terms,visit,note});
@@ -29,11 +29,29 @@ window.FarmOverworld=(()=>{
     extra.set(id,{provider,order});
     return ()=>extra.delete(id);
   }
+  // The map outside the house is a travel guide. Include ordinary walkable
+  // areas, and only those special callbacks that take us to a physical door.
+  // Filter before building pins, search results and the illustrated sheets.
+  const routes=new Set([...town,'outside','rabbit','upstairs','yard','parents','parents-up',
+    'bus','laptop-outlet','jing-flat','lift-yard']);
+  function destination(p){
+    if(p.personal)return false;
+    if(routes.has(p.id))return true;
+    if(!FarmElsewhere.isArea(p.id))return false;
+    if(!p.visit)return true;
+    if(p.id.startsWith('dawn-'))return !!get('dawnwatch',{}).started;
+    // Keep the existing travel checks of unlocked destinations, including
+    // landings. The individual flats' invitation screens stay at home.
+    return /^(flat-court[0-9]+|measure-[a-z]+|lot-(market|hall|pier)|sky-(dock|upper|deep)[0-9]+)$/.test(p.id);
+  }
+  const approaches={'iv-lease':'iv-abrego','iv-room':'iv-abrego','iv-erin':'iv-houses','iv-bungalow':'iv-houses',
+    'iv-hive':'iv-beehive','cep-room':'cep-court'};
   function world(){
     const game=FarmGame.inspect(),time=FarmDay.time(),age=FarmYears.age();
-    const here=game.area||'outside',districts=[];
+    const here=approaches[game.area]||game.area||'outside',districts=[];
+    const atHome=privateMap()&&family()&&game.houseId==='home'&&FarmDevices.atHome();
     function area(sheet,id,label,icon,title,style,places,terms=''){
-      places=places.filter(Boolean);
+      places=places.filter(p=>p&&(atHome||destination(p)));
       if(!places.length)return;
       districts.push({sheet,id,label,icon,title,style,terms,places});
     }
@@ -50,6 +68,8 @@ window.FarmOverworld=(()=>{
       home&&[3,28].includes(age)&&window.FarmSupper&&dir('blue-plate','Blue Plate','diner','The Blue Plate','recipe cards dinner kitchen')
     ],'home rabbit house Pflugerville Texas north Austin TX');
     const street=(id,label,icon,title,terms)=>make(id,label,icon,title,terms,()=>FarmGame.visitPlace(id));
+    const outlet=!FarmLife.visiting&&make('laptop-outlet','Laptop outlet','radio','Panera · Laptop outlet',
+      'plug in laptop terminal tty clock day dates years time travel',()=>FarmVoid.outlet(),'Sit down at the work table');
     area('town','street','Pflugerville','shop','Pflugerville, Texas · North Austin','river',[
       street('panera','Panera','cafe','Panera Bread · Stone Hill','bakery cafe sandwich outlet limestone commercial drive'),
       street('school','Preschool','school','Preschool · Pflugerville','daycare play school'),
@@ -57,7 +77,7 @@ window.FarmOverworld=(()=>{
       street('town','Town clock','tower','Main Street · Pflugerville','town clock high street'),
       street('bbq','BBQ','grill','True Texas BBQ · H-E-B','barbecue counter trivia barbecue night ribs'),
       street('ihop','IHOP','diner','IHOP · Stone Hill · 24 hours','pancakes diner breakfast work laptop limestone commercial drive'),
-      make('bus','Bus stop','bus','The school bus','bus stop',()=>FarmGame.streetAt('bus')),
+      outlet,make('bus','Bus stop','bus','The school bus','bus stop',()=>FarmGame.streetAt('bus')),
       make('call-street','Hospital','hospital','Community hospital','hospital visitors hall surgery'),
       make('jing-landing','Pear Tree','flat','Pear Tree Court','jing apartment')
     ],'town main street north austin texas tx');
@@ -137,6 +157,7 @@ window.FarmOverworld=(()=>{
     ]);
     area('roads','iv','Isla Vista','palm','Isla Vista · by bicycle','coast',[
       make('iv-street','Pardall','path','Isla Vista · Pardall Road','Freebirds Silvergreens IV Drip bicycles playground'),
+      make('iv-houses','Rentals','house','Isla Vista · rental office','Erin keys eclipse old duplex'),
       make('iv-plaza','Bagel Cafe','cup','Bagel Cafe and Owner Guy’s','ONAGIAI laundry burritos'),
       make('iv-beehive','The Beehive','house','The Beehive · upstairs balcony','Helen Debbie Breezy Lauren Avery'),
       make('iv-abrego','Abrego Road','house','Abrego Road','Mei Solomon'),
@@ -211,6 +232,7 @@ window.FarmOverworld=(()=>{
     ],'coast highway road trip');
     area('years','photos','Elsewhen','station','Elsewhen','dusk',[
       make('elsewhen','Elsewhen','station','Elsewhen',age===28?'old station Clark':'old station'),
+      make('carolina','Carolina','cottage','North Carolina · a possible Christmas','Luna'),
       make('garden','Garden','garden','John’s memorial garden','grave flowers tombstone'),
       make('neighbor-first','First print','photo','The garden · first print','Grandma younger Susie'),
       make('neighbor-second','Next print','photo','The garden · second print','Grandma old photograph'),
@@ -250,17 +272,16 @@ window.FarmOverworld=(()=>{
       ],'we the nameless');
     }
     const view=get('duetHours',{}).focus;
-    if(home&&age===3)area('years','hours','Mornings','cafe','Two Mornings','dawn',[
+    if(atHome&&age===3)area('years','hours','Mornings','cafe','Two Mornings','dawn',[
       dir('two-mornings','Begin','house','Two Mornings','Ramya Mei'),
       ...(view?['home','town','panera','heb','school','ihop','reading','sound','garden'].map((id,i)=>make('hours-'+id,
         ['Kitchen','Main St','Panera','H-E-B','School','IHOP','Reading','Studio','Garden'][i],
         ['attic','shop','cafe','grill','school','diner','library','radio','garden'][i],
         'Two Mornings · '+['Our kitchen','Main Street','Panera','H-E-B','Preschool','IHOP','The reading room','Sound studio','The pear garden'][i])):[])
     ]);
-    area('years','door','Void Diner','kite','The White Spot · time travel','field',[
-      !FarmLife.visiting&&dir('years','The diner','house','The White Spot · time travel','age time future Luna Void marks on the door'),
+    area('years','door','Laptop outlet','radio','Panera · Laptop outlet','field',[outlet]);
+    area('years','letters','Letters','books','Letters in the house','field',[
       home&&dir('capsule','Letters','books','Letters in the house','time capsule'),
-      make('carolina','Carolina','cottage','North Carolina · a possible Christmas','Luna'),
       dir('seasons','Calendar','garden','A year in the house','holidays birthdays')
     ],'family');
     const under=here.startsWith('winter-');
@@ -272,7 +293,7 @@ window.FarmOverworld=(()=>{
         ['Stop 13','Glass','Belfry','Rink','Tide'][i],['station','car','tower','garden','boat'][i],
         ['The thirteenth stop','Under Glass Market','The silent belfry','A ballroom of ice','The tide overhead'][i])):[])
     ],'winter');
-    if(privateMap())area('years','atlas','My places','photo','Places I remember','dusk',[
+    if(atHome&&privateMap())area('years','atlas','My places','photo','Places I remember','dusk',[
       dir('atlas','My album','books','Places I remember','private atlas'),
       ...get('atlasPages',[]).filter(p=>!p.stored&&FarmAtlas.has('remember-'+p.id)).map(p=>({
         ...make('remember-'+p.id,cut(p.title),({garden:'garden',city:'city',coast:'palm',winter:'peak'})[p.where]||'house',p.title,p.who),
@@ -291,7 +312,7 @@ window.FarmOverworld=(()=>{
       if(!p.visit&&!town.includes(p.id)&&!FarmElsewhere.isArea(p.id))continue;
       if(!byId.has(p.id)||district.id==='court'||district.id==='reach')byId.set(p.id,{...p,district});
     }
-    return {age,time,game,here,districts,byId,current:byId.get(here)};
+    return {age,time,game,here,districts,byId,current:byId.get(here),atHome};
   }
   function people(w){
     const result=[];
@@ -394,6 +415,10 @@ window.FarmOverworld=(()=>{
       '<div class="ow-caption" aria-live="polite"></div><div class="ow-locations"></div><div class="ow-tail"></div>',[],'overworld');
     const tabs=root.querySelector('.ow-tabs'),filter=root.querySelector('input'),head=root.querySelector('.ow-caption'),
       body=root.querySelector('.ow-locations'),tail=root.querySelector('.ow-tail'),pins=root.querySelector('[data-map=pins]');
+    if(!w.atHome){
+      filter.placeholder='Find a place';
+      filter.setAttribute('aria-label','Find a place');
+    }
     const current=root.querySelector('[data-map=here]');
     current.disabled=!home;
     current.setAttribute('aria-label',home?'Show my location · '+w.current.title:'No nearby point');
@@ -456,7 +481,7 @@ window.FarmOverworld=(()=>{
     function directory(){
       const q=fold(filter.value);
       if(!q)return draw(false);
-      clearView();persons??=people(w);
+      clearView();persons??=w.atHome?people(w):[];
       const tokens=q.split(' ');
       const score=(name,extra)=>{
         const title=fold(name),all=title+' '+fold(extra);
@@ -491,7 +516,7 @@ window.FarmOverworld=(()=>{
         save.forEach(p=>item(p));return;
       }
       if(district)back();
-      showTitle(district?.title||({town:'Around town',roads:'Farther out',years:'Other years'})[sheet]);
+      showTitle(district?.title||({town:'Around town',roads:'Farther out',years:'More places'})[sheet]);
       const toggle=button(list?'Map':'List',()=>{list=!list;draw();scroll();},'ow-prev');toggle.dataset.map='list';head.append(toggle);
       if(list){
         const places=[...w.byId.values()].filter(p=>!district||p.district===district||district.places.some(q=>q.id===p.id));

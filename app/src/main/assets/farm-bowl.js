@@ -179,7 +179,7 @@ window.FarmBowl=(()=>{
   }
   function edit(id,mode,page){
     const old=snippet(data().notes?.[id]),done=()=>pick(id,mode,page);
-    const root=top('A note to myself',fine('Up to 120 characters. Anyone using this profile can see this note. It stays here on the device.')+
+    const root=top('A note to myself',fine('Up to 120 characters. Anyone using this profile can see this note.')+
       '<textarea rows="3" maxlength="120" aria-label="A reminder for next time" placeholder="Next time, try…"></textarea>',[
       button('Fold it up','keep',()=>{
         const note=snippet(field.value);

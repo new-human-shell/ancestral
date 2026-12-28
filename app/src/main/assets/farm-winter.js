@@ -68,7 +68,7 @@ window.FarmWinter=(()=>{
   };
   const title=k=>speaker[k][0];
   function showYear(y,d,m,where){
-    FarmDay.previewMoment(stamp(y,d,m));open('loop-'+where);
+    {if(!FarmDay.waitUntil(stamp(y,d,m)))return;}open('loop-'+where);
   }
   function calendar(y=year(),where='market'){
     const s=read(y),t=clock(),delta=y===year()?day(t):0,box=tagYear(y),old=previous(y);
@@ -78,7 +78,7 @@ window.FarmWinter=(()=>{
         ['The last tram',()=>timetable(y,where),'tram','Dec 24 · 11:59 PM'],
         box&&['The box of tags',()=>tags(box),'tags'],
         old&&['A thread caught in the hinge',()=>N.oldStar(old),'thread','Christmas '+old],
-        ['Christmas morning',()=>{if(!delta||day()!==25)FarmDay.previewMoment(stamp(y,25,470));tree();},'morning'],
+        ['Christmas morning',()=>{if(!delta||day()!==25){if(!FarmDay.waitUntil(stamp(y,25,470)))return;}tree();},'morning'],
         ['The whole calendar','seasons','calendar'],present(),back]);
     const buttons=row(root,'wx-doors',keys.map(k=>[String(date(k)),()=>dated(k,y),'day-'+date(k)]));
     keys.forEach((k,i)=>{
@@ -182,7 +182,7 @@ window.FarmWinter=(()=>{
     const root=page('One last car',art('A green car with snow on the steps')+
       fine('Christmas Eve · '+y)+text('On the sign the minute before midnight has been written down twice.'),[
         local?N.board(where):['Wait by the lamp',()=>{showYear(y,24,1439,where);stop(where);},'wait','Visit Dec 24 · 11:59 PM'],
-        ['Early Christmas morning',()=>{FarmDay.previewMoment(stamp(y,25,470));tree();},'morning','Visit Dec 25 · 7:50 AM'],
+        ['Early Christmas morning',()=>{{if(!FarmDay.waitUntil(stamp(y,25,470)))return;}tree();},'morning','Visit Dec 25 · 7:50 AM'],
         ['The little calendar',()=>calendar(y,where),'dates'],present(),back],local);
     draw(root,(a,n)=>A.car(a,n,where,local),145);
   }

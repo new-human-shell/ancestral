@@ -390,7 +390,7 @@ window.FarmHillEngine=(()=>{
     c.page('A street in an envelope',c.ribbon(desk+'’s desk',movie.size+' frames')+
       c.text(key?'Make a new Spool animation of this crossing. The card carries footsteps, lamp positions and a few notes. The child can open it and change the words.':
         'The little case at this desk has all eight hill cards. The desk at the next window might have room.')+
-      c.fine('This stays inside the game. It leaves the other cards and their startup order alone.'),[
+      c.fine('The other cards will start in the same order.'),[
         key&&['Add this card to '+desk+'’s desk',()=>{
           const post=mail(),b=post.boards[desk]??=spool.board(desk),selected=room(b.files);
           if(!selected)return postcard(j);

@@ -89,6 +89,7 @@ def check_portrait_presets(page):
     page.click('#editor button[type=submit]')
     page.reload()
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.click('nav [data-tab=family]')
     page.locator('[data-act=open-person]').filter(has_text='Cousin').click()
     page.click('[data-act=edit-person]')
@@ -125,6 +126,7 @@ def check_portrait_presets(page):
         page.click('#editor button[type=submit]')
         page.reload()
         page.click('#farm-settings')
+        page.click('#kit-family')
         page.click('nav [data-tab=family]')
         assert page.evaluate('state.members') == expected_family, f'{key} must change only the selected appearance'
         page.locator('[data-act=open-person]').filter(has_text='Cousin').click()
@@ -136,6 +138,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(url)
     page.click('#farm-settings')
+    page.click('#kit-family')
     assert page.evaluate('state.members') == [], 'Presets must not create family members'
     # All feature options render distinct sprites with an otherwise identical face.
     counts=page.evaluate("""() => {const a={...AvatarMaker.preset(0,'Female',3),hair:0,hat:0,glasses:0};return Object.fromEntries(['faceShape','eyeShape','noseShape','brows','expression','facial','hat','glasses','hair'].map(k=>[k,[new Set(AvatarMaker.styles[k].map((_,i)=>AvatarMaker.image({...a,[k]:i}))).size,AvatarMaker.styles[k].length]]))}""")
@@ -193,6 +196,7 @@ with sync_playwright() as p:
     assert st['members'][1]['appearance']['facial']==8
     page.reload()
     page.click('#farm-settings')
+    page.click('#kit-family')
     page.locator('nav [data-tab=family]').click()
     assert 'Co-parent' in page.locator('main').inner_text()
     check_portrait_presets(page)

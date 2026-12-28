@@ -1,0 +1,294 @@
+/* The in-game Terminal. Input only matches the small
+   vocabulary below. Neither commands nor the session are sent or saved. */
+'use strict';
+window.FarmTTY=(()=>{
+  const manual=[
+    'TIME(8)          Ancestral',
+    '',
+    'NAME',
+    '  time — visit another day',
+    '',
+    'SYNOPSIS',
+    '  time travel DESTINATION',
+    '  time travel --help',
+    '',
+    'ACCESS',
+    '  Run su or sudo -s to become',
+    '  root in this Terminal.',
+    '  Root has /sbin in PATH.',
+    '  ls /sbin/ lists the program.',
+    '',
+    'SEE ALSO',
+    '  man time-travel'
+  ].join('\n');
+  const usage=[
+    'time travel YYYY[-MM[-DD]] [HH:MM]',
+    'time travel YYYY MON [HH:MM]',
+    'time travel luna 3|5|8|15|28',
+    'time travel home   present day',
+    'time travel void   The White Spot',
+    '',
+    '1900–2199 · local clock',
+    '2009 means Sep 15. 2009 OCT means',
+    'Oct 1. The default time is 12:05.',
+    '',
+    'Try time travel 2016-05-04 12:05',
+    'Routes and examples: man time-travel'
+  ].join('\n');
+  const travelManual=[
+    'TIME-TRAVEL(8)   Ancestral',
+    '',
+    'SYNOPSIS',
+    usage,
+    '',
+    'ROUTES',
+    '  2005–09  Boone',
+    '  2010     Edmonton',
+    '  2011–20  Santa Barbara',
+    '  2021–24  Cherokee Lane',
+    '  Other dates land at the farm.',
+    '',
+    'SANTA BARBARA',
+    '  The lab through April 20, 2015.',
+    '  Isla Vista in summer 2015–17.',
+    '  Back to campus from 2018.',
+    '  Try Wednesday at noon for a',
+    '  lab meeting before the doors shut.',
+    '',
+    'EXAMPLES',
+    '  time travel 2009',
+    '  time travel 2009 OCT',
+    '  time travel 2009-10-01',
+    '  time travel 2015-09-12',
+    '  time travel 2016-05-04 12:05',
+    '  time travel 2017-08-21',
+    '  time travel luna 8',
+    '  time travel void',
+    '  time travel home'
+  ].join('\n');
+  const months='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
+  const common=['clear','exit','help','ls','man','su','sudo','whoami','which'];
+  const timeCmd=word=>word==='time'||word==='/sbin/time';
+  const options=word=>word==='--help'||word==='-h';
+  function candidates(words,admin){
+    const [cmd,sub,value]=words;
+    if(!words.length)return admin?[...common,'time','/sbin/time']:common;
+    if(words.length===1){
+      if(cmd==='man')return ['time','time-travel'];
+      if(cmd==='ls')return ['/sbin/'];
+      if(cmd==='sudo')return ['-s'];
+      if(cmd==='which')return ['time'];
+      if(admin&&timeCmd(cmd))return ['travel','--help'];
+    }
+    if(admin&&timeCmd(cmd)&&sub==='travel'){
+      if(words.length===2)return ['home','luna','void','--help'];
+      if(words.length===3&&value==='luna')return ['3','5','8','15','28'];
+      if(words.length===3&&/^\d{4}$/.test(value))return months;
+    }
+    return [];
+  }
+  // A live console is the only owner of a role. Closing or replacing the
+  // modal discards it, including when the firmware lands in another year.
+  const sessions=new WeakMap();
+  function session(){
+    if(modal.open&&modal.dataset.kind==='farm-tty')return sessions.get(modal.querySelector('.tty-panel'));
+  }
+  const mobile=()=>session()?.mobile===true;
+  const paired=()=>FarmLife.get('phoneRooted')===true;
+  const root=()=>session()?.admin===true&&(!mobile()||paired());
+  function prompt(admin){
+    const el=document.createElement('span'),mark=document.createElement('b');
+    el.className='tty-prompt';mark.className=admin?'tty-root':'tty-user';
+    mark.textContent=admin?'#':'$';
+    el.append('~ ',mark,' ');
+    return el;
+  }
+  const rows=[
+    [...'1234567890'],
+    [...'qwertyuiop'],
+    [...'asdfghjkl','-'],
+    ['Shift',...'zxcvbnm','Backspace'],
+    ['Tab','/',':',' ','Enter']
+  ];
+  const nav=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  const shifted=k=>({'4':'$',':':'~'}[k]||k.toUpperCase());
+  const labels={ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Shift:'⇧',Backspace:'⌫',' ':'Space'};
+  const names={ArrowUp:'Previous command',ArrowDown:'Next command',ArrowLeft:'Cursor left',ArrowRight:'Cursor right',Shift:'Shift',Backspace:'Backspace',' ':'Space'};
+  function keyboard(panel){
+    const keys=panel.querySelector('.tty-keys'),arrows=panel.querySelector('.tty-arrows');
+    function button(row,key){
+      const b=document.createElement('button');
+      b.type='button';b.dataset.ttyKey=key;b.textContent=labels[key]||key;
+      if(names[key])b.setAttribute('aria-label',names[key]);
+      if(key==='Shift')b.setAttribute('aria-pressed','false');
+      row.appendChild(b);
+    }
+    for(const k of nav)button(arrows,k);
+    for(const keysOfRow of rows){
+      const row=document.createElement('div');row.className='tty-row';
+      for(const k of keysOfRow)button(row,k);
+      keys.appendChild(row);
+    }
+  }
+  function open(back,mobile=false,firstCommand=''){
+    if(mobile&&!paired()){
+      FarmPage.scene('Terminal','Connect the phone to a plugged-in laptop using the cable first.',[
+        ['Back to phone',back,'phone'],['Close',()=>closeModal(),'leave']
+      ]);
+      return;
+    }
+    showModal('Terminal','farm-tty',
+      '<div class="tty-panel">'+
+        '<div class="tty-screen">'+
+          '<div class="tty-log" role="log" aria-live="polite" aria-label="Console output" tabindex="0"></div>'+
+          '<label class="tty-line"><input id="tty-input" aria-label="Command" placeholder=" " inputmode="none" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="96"></label>'+
+        '</div>'+
+        '<div class="tty-board">'+
+          '<div class="tty-tools"><button type="button" data-tty-back>‹ '+(mobile?'Phone':'Back')+'</button><span class="tty-role"></span><div class="tty-arrows"></div></div>'+
+          '<div class="tty-keys" role="group" aria-label="Terminal keyboard"></div>'+
+        '</div>'+
+      '</div>',submit);
+    const panel=modal.querySelector('.tty-panel'),log=panel.querySelector('.tty-log');
+    const input=panel.querySelector('#tty-input'),role=panel.querySelector('.tty-role');
+    const run={admin:false,mobile},history=[];
+    let index=0,draft='',shift=false;
+    sessions.set(panel,run);
+    keyboard(panel);
+    function focus(){
+      if(panel.isConnected)input.focus({preventScroll:true});
+    }
+    function replace(s){
+      input.value=s;
+      input.setSelectionRange(s.length,s.length);
+      input.scrollLeft=input.scrollWidth;
+    }
+    function print(s,style=''){
+      const line=document.createElement('div');
+      line.className=style;
+      if(style==='tty-echo')line.append(prompt(run.admin));
+      line.append(document.createTextNode(s||' '));log.appendChild(line);
+      if(log.childElementCount>80)log.firstChild.remove();
+      const tall=line.offsetHeight>log.clientHeight;
+      log.scrollTop=tall?line.offsetTop:log.scrollHeight;
+    }
+    function roleChange(admin){
+      run.admin=admin;
+      const next=prompt(admin),last=panel.querySelector('.tty-line .tty-prompt');
+      if(last)last.replaceWith(next);else input.before(next);
+      role.textContent=admin?'root':'user';role.className='tty-role '+(admin?'tty-root':'tty-user');
+    }
+    function leave(){
+      sessions.delete(panel);
+      back();
+    }
+    function execute(s){
+      const words=s.split(/\s+/),[cmd,arg,sub]=words,n=words.length;
+      if(cmd==='exit'&&n===1){
+        if(run.admin)roleChange(false);else leave();
+      }else if(cmd==='clear'&&n===1)log.replaceChildren();
+      else if(cmd==='whoami'&&n===1)print(run.admin?'root':'user');
+      else if(s==='echo $PATH')print(run.admin?'/bin:/sbin':'/bin');
+      else if(s==='which time')print(run.admin?'/sbin/time':'time not found');
+      else if(cmd==='help'){
+        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
+      }else if(cmd==='su'||cmd==='sudo'){
+        if(s!=='su'&&s!=='sudo -s')return print('Use su or sudo -s.','tty-error');
+        if(mobile&&!paired())return print('Connect to a laptop first.','tty-error');
+        roleChange(true);
+        print('Root shell. Try ls /sbin/ or man time.','tty-dim');
+      }else if(cmd==='ls'){
+        if(n===1||s==='ls ~')return;
+        if(s==='ls /')return print('bin/  sbin/');
+        if(s==='ls /bin'||s==='ls /bin/')return print(common.join('  '));
+        if(s==='ls /sbin'||s==='ls /sbin/')return print('time','tty-program');
+        print('ls: no such directory','tty-error');
+      }else if(cmd==='man'){
+        if(s==='man time')print(manual);
+        else if(s==='man time-travel'||s==='man time travel')print(travelManual);
+        else print('Try man time or man time-travel.');
+      }else if(timeCmd(cmd)){
+        if(!root())return print(cmd==='time'?'time: command not found\nTry su or sudo -s.':'/sbin/time: permission denied','tty-error');
+        if(n===1||options(arg))return print('time travel DESTINATION\nTry time travel --help or man time.');
+        if(arg!=='travel')return print('Unknown subcommand. Try time --help.','tty-error');
+        if(n===2||options(sub))return print(usage);
+        const result=FarmVoid.travel(words.slice(2).join(' '));
+        if(result===true)sessions.delete(panel);
+        else print(typeof result==='string'?result:'Try time travel --help.','tty-error');
+      }else print(cmd+': command not found. Try help.','tty-error');
+    }
+    function submit(){
+      if(!sessions.has(panel)||!panel.isConnected)return;
+      if(run.admin&&mobile&&!paired())roleChange(false);
+      const s=input.value.trim().replace(/\s+/g,' ');
+      print(input.value,'tty-echo');replace('');
+      if(!s)return;
+      if(s!==history.at(-1))history.push(s);
+      if(history.length>48)history.shift();
+      index=history.length;draft='';
+      execute(s);
+    }
+    function complete(){
+      const before=input.value.slice(0,input.selectionStart),words=before.trimStart().split(/\s+/);
+      const stub=words.pop(),matches=candidates(words,run.admin).filter(s=>s.toLowerCase().startsWith(stub.toLowerCase()));
+      if(matches.length!==1){
+        if(matches.length)print(matches.join('  '),'tty-dim');
+        return;
+      }
+      const space=input.selectionEnd===input.value.length?' ':'';
+      input.setRangeText(matches[0]+space,before.length-stub.length,input.selectionEnd,'end');
+    }
+    function press(key){
+      if(key==='Enter'){submit();return;}
+      if(key==='Tab'){complete();return;}
+      if(key==='Shift'){
+        shift=!shift;
+        panel.querySelector('[data-tty-key=Shift]').setAttribute('aria-pressed',String(shift));
+        for(const b of panel.querySelectorAll('.tty-row button')){
+          const k=b.dataset.ttyKey;
+          if(/^[a-z4:]$/.test(k))b.textContent=shift?shifted(k):k;
+        }
+        return;
+      }
+      if(key==='ArrowUp'||key==='ArrowDown'){
+        if(index===history.length)draft=input.value;
+        index=Math.max(0,Math.min(history.length,index+(key==='ArrowUp'?-1:1)));
+        replace(history[index]??draft);
+        return;
+      }
+      const a=input.selectionStart,b=input.selectionEnd;
+      if(key==='Backspace')input.setRangeText('',a===b?Math.max(0,a-1):a,b,'end');
+      else if(key==='ArrowLeft'||key==='ArrowRight'){
+        const pos=key==='ArrowLeft'?Math.max(0,a-1):Math.min(input.value.length,b+1);
+        input.setSelectionRange(pos,pos);
+      }else if(key.length===1&&input.value.length-b+a<input.maxLength){
+        input.setRangeText(shift?shifted(key):key,a,b,'end');
+        if(shift)press('Shift');
+      }
+      if(input.selectionEnd===input.value.length)input.scrollLeft=input.scrollWidth;
+    }
+    panel.addEventListener('keydown',e=>{
+      if(e.isComposing||e.target!==input)return;
+      if(e.ctrlKey&&e.key.toLowerCase()==='c'){
+        e.preventDefault();print(input.value+'^C','tty-echo');replace('');index=history.length;
+      }else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&['Tab','Enter','ArrowUp','ArrowDown'].includes(e.key)){
+        e.preventDefault();e.stopPropagation();press(e.key);
+      }
+    });
+    panel.querySelector('[data-tty-back]').onclick=leave;
+    panel.addEventListener('click',e=>{
+      if(e.target.classList.contains('tty-screen'))focus();
+      const button=e.target.closest('[data-tty-key]');
+      if(!button)return;
+      focus();press(button.dataset.ttyKey);
+    });
+    roleChange(false);
+    print('Ancestral · '+(mobile?'Phone':'Desktop')+'\nType su or sudo -s for root.\nTab completes a word. Try help.','tty-dim');
+    modal.scrollTop=0;
+    focus();
+    if(firstCommand){
+      if(firstCommand.length>input.maxLength)return print('Command too long.','tty-error');
+      replace(firstCommand);submit();
+    }
+  }
+  return {open,root,mobile};
+})();

@@ -1,0 +1,38 @@
+/* One local pixel face for play. Leave embedded computers, editable fields,
+   music notation and foreign-script fallback in their own type systems. */
+:root{--farm-pixel:'Ancestral Pixel',sans-serif}
+#farm-game,#farm-game :is(button,strong,span,small,.yard-meter),
+body.farm-active #modal:not([data-kind^=desk],[data-kind^=farm-tty],[data-kind*=laptop]) :is(h1,h2,h3,h4,small,button,p,summary,.life-note,.way-trail,.life-line,.clock-line,.life-chat div,.life-chat b,.life-speaker b,.pocket-status,.calling,.yard-counts div,.farm-controls-guide dt,.farm-controls-guide dd,.field>span){
+  font-family:var(--farm-pixel);font-weight:400;letter-spacing:normal;font-synthesis:none;
+}
+body.farm-active #modal:not([data-kind*=laptop]) .little-life :is(.life-note,.life-actions button small,.way-choice small),
+body.farm-active #modal .farm-dialogue .life-note{font-size:18px;line-height:1.06}
+body.farm-active #modal .little-life :is(.pocket-apps button,.pocket-status,.life-chat div){font-size:18px;line-height:1.05}
+body.farm-active #modal .life-chat b{font-size:16px}
+body.farm-active #modal .little-life:not(.farm-dialogue)>.life-actions :is(button.life-option,.way-choice){font-size:20px;line-height:1.08}
+body.farm-active #modal .little-life:not(.farm-dialogue)>p{font-size:21px;line-height:1.1}
+body.farm-active #modal .clock-ways :is(button,small),body.farm-active #modal :is(.clock-preview button,.farm-times summary,.clock-line){font-size:19px;line-height:1.08}
+body.farm-active #modal .clock-ways button small{font-size:17px}
+body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pixel)}
+#farm-game .farm-names strong{font-size:clamp(21px,6.5vw,29px)}
+#farm-game .farm-place{font-size:16px;line-height:1}
+#farm-game .farm-head :is(button,.farm-chart span:last-child){font-size:19px;line-height:1.04}
+#farm-game .farm-meta{font-size:16px;line-height:1.04}
+#farm-game .farm-era{font:400 19px/1 var(--farm-pixel)}
+#farm-game .farm-face{font-size:22px}
+#farm-game .farm-context{font:400 18px/1.03 var(--farm-pixel)}
+@media(max-width:365px){
+ #farm-game .farm-head :is(button,.farm-chart span:last-child),#farm-game .farm-place{font-size:16px}
+ #farm-game .farm-era{font-size:17px}
+ #farm-game .farm-names strong{font-size:19px}
+}
+#farm-game .farm-prompt{
+  grid-area:1/1/2/4;align-self:center;justify-self:center;max-width:calc(100% - 198px);
+  text-align:center;color:#ffe29a;pointer-events:none;font-size:17px;line-height:1;
+  text-shadow:1px 2px #213a2e;overflow-wrap:anywhere
+}
+#farm-game .farm-shoulder{font-size:16px}
+#farm-game .farm-context{background:#ffe3a8;color:#512b21;border:2px solid #8d4e2a;box-shadow:inset 0 2px #fff3bc,0 0 0 2px #4f3025}
+@media(orientation:landscape) and (max-height:540px){#farm-game .farm-prompt{visibility:hidden}}
+#modal .sip-reader{background:#253831;color:#ffe39c;box-shadow:inset 0 2px #11231b;padding:10px 14px;border:3px solid #663c26;text-align:center;font:400 24px/1.1 var(--farm-pixel)}
+#modal .sip-reader input{width:100%;text-align:center;font:400 28px/1.1 var(--farm-pixel);color:#462d20;background:#fff0c9;padding:6px;margin-top:8px}

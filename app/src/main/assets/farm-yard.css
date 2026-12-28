@@ -31,3 +31,22 @@
 .calling p{margin:5px 0;line-height:1.05}
 .calling-face{width:min(38vw,152px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;flex:none;background:#e6ab65;border:4px solid #783e27;box-shadow:0 0 0 2px #edb757,inset 0 0 0 2px #ffd990}
 b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif}
+/* Auto gives the whole strip to the yard and just everyday things to town.
+   A manual tuck hides every tool except the one in hand. */
+.yard-belt{width:max-content;max-width:calc(100% - 10px);box-sizing:border-box}
+.yard-belt .belt-latch{flex:0 0 26px;aspect-ratio:auto;align-self:stretch;background:#d98a43}
+.belt-latch::after{content:'';width:12px;height:8px;background:#61331d;clip-path:polygon(0 0,100% 0,100% 33%,75% 33%,75% 66%,58% 66%,58% 100%,42% 100%,42% 66%,25% 66%,25% 33%,0 33%)}
+.belt-latch[aria-expanded=false]::after{transform:rotate(180deg)}
+.yard-belt.away:not(.folded) button[data-tool]{display:grid}
+.yard-belt.folded button[data-tool][aria-pressed=false]{display:none}
+.yard-belt.away.folded[data-mode=auto] button:is([data-tool=phone],[data-tool=card],[data-tool=pack]){display:grid}
+.yard-belt.away .belt-latch{display:grid!important}
+.yard-belt.folded{left:auto;right:8px;transform:none}
+.yard-belt.folded button[data-tool]{width:40px}
+.yard-belt.folded .belt-latch{flex-basis:34px}
+#modal .root-wire{cursor:pointer;image-rendering:pixelated;display:block;width:min(100%,340px);margin:0 auto;border:4px solid #713e29;background:#2a393a}
+@media(orientation:landscape) and (max-height:540px){
+ .yard-belt.folded,.yard-belt.away{left:50%;right:auto;transform:translateX(-50%)}
+ .yard-belt.folded button[data-tool]{width:32px}
+ #modal .root-wire{width:144px}
+}

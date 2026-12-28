@@ -12,6 +12,7 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.goto(url)
     p.click('#farm-settings')
+    p.click('#kit-family')
     p.evaluate("""()=>{
       state=FamilyChanges.plan(state,[
         {op:'addPerson',name:'Susie',birthday:'1971-02-03',likes:'Lemons and oranges',skills:'Painting',notes:'A fond memory'},
@@ -33,6 +34,7 @@ with sync_playwright() as pw:
 
     p.reload()
     p.click('#farm-settings')
+    p.click('#kit-family')
     assert counts()==[0,0]
     p.click('nav [data-tab=family]')
     assert p.locator('main .heart-count').all_inner_texts()==['0/8','0/8']
@@ -51,6 +53,7 @@ with sync_playwright() as pw:
     assert counts()==[1,0]
     p.reload()
     p.click('#farm-settings')
+    p.click('#kit-family')
     assert counts()==[1,0]
     p.click('#agent-connect')
     p.click('#ws-undo-edit')
@@ -72,6 +75,7 @@ with sync_playwright() as pw:
     assert current['heartStart']['version']==1
     p.reload()
     p.click('#farm-settings')
+    p.click('#kit-family')
     assert counts()==[3,1] and read()==current
     change('Susie',notes=' '.join('word'+str(i) for i in range(300)))
     assert counts()==[8,1]
@@ -82,6 +86,7 @@ with sync_playwright() as pw:
         p.click('#editor button[type=submit]')
         p.reload()
         p.click('#farm-settings')
+        p.click('#kit-family')
         assert counts()==expected
     assert read()['members'][0]['privateNotes'][0]['body']=='Kayaking with friends'
     assert read()['members'][0]['birthday']=='1971-02-03'

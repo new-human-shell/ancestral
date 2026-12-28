@@ -310,6 +310,12 @@ window.FarmSprites = (() => {
       if(!side)draw(3,9,['qsffffffsq','.qsffffsq.']);
     }else if(a.faceShape===4&&!side)draw(4,10,['.dsffsd.','..qddq..']);
     hairline(draw,a,side,rear);
+    // A shift of the grain at the crown, still entirely in hair tones.
+    if(rear&&a.hair===3){
+      if(a.whorl===1)draw(8,4,'4');
+      if(a.whorl===2)draw(7,3,['.4.','323','.3.']);
+      if(a.whorl===3)draw(6,3,['.434.','43233','.323.','..3..']);
+    }
     if(rear&&[10,14,20,22,25].includes(a.hair))longHair(draw,a,false,true,short,pose);
     if(!rear){
       face(draw,a,side);
@@ -514,8 +520,9 @@ window.FarmSprites = (() => {
     }
   }
 
-  function create(raw,legacy=0,age=null,asleep=false) {
+  function create(raw,legacy=0,age=null,asleep=false,whorl=0) {
     const a=AvatarMaker.normalize(raw,legacy),size=proportions(AvatarMaker.visualAge(a,age),a.stature);
+    a.whorl=whorl;
     if(a.seated){size.top+=25-size.waist;size.waist=25;}
     if(asleep)a.asleep=true;
     const colors=palette(a),frames=new Map();

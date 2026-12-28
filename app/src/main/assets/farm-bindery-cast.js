@@ -188,7 +188,7 @@ window.FarmBinderyCast=(()=>{
     return line+' at '+B().label(busy[0]).replace(/^The /,'the ').replace(/^A /,'a ')+'.';
   }
   function arrive(k,n){
-    const b=B();if(n!=null)FarmDay.previewMoment(n);
+    const b=B();if(n!=null){if(!FarmDay.waitUntil(n))return;}
     const id=place(k,b.now());
     if(!id)return route(k);
     open(b.room(id));FarmGame.walkTo({kind:'person',id:'quay:'+k});

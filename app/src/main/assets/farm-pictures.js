@@ -24,7 +24,7 @@ window.FarmPictures=(()=>{
     const root=show('Hold still',thumb(picture,'The room as it looks right now')+
       fine(picture.title+' · '+picture.date+' · '+picture.hour)+
       '<input type="text" maxlength="140" placeholder="Write on the back" aria-label="Photo caption">'+
-      fine(full?'This roll is full. Take a print out before saving another.':(limit-roll().length)+' empty frames on this device.'),[
+      fine(full?'This roll is full. Take a print out before saving another.':(limit-roll().length)+' empty frames on this roll.'),[
         !full&&['Keep the print',()=>{
           picture.caption=root.querySelector('input').value.trim();
           if(set('roll',[picture,...roll()])){event('exposure','Somebody stopped for long enough to take a picture.');print(0);}

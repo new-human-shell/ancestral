@@ -60,8 +60,14 @@ def run(browser):
     def search_result(q,k):
         query(q)
         assert count('[data-person="'+k+'"]')>0,(q,k,screen())
-    open_page('map')
-    tap('overworld')
+    def home():
+        p.evaluate('FarmGame.goHome()')
+        p.clock.run_for(200)
+        assert area('rabbit')
+        map()
+
+    open_page('phone')
+    tap('roads','data-app')
     assert count('[data-district]')>=7 and count('.ow-plate canvas')==1
     district('lane')
     assert on_map('outside')
@@ -95,6 +101,33 @@ def run(browser):
     tool('here')
     assert on_map('campus-class')
     tool('up')
+    assert not count('[data-district=drive]')
+    district('iv')
+    place('iv-houses')
+    assert area('iv-houses')
+    map()
+    tool('here')
+    assert on_map('iv-houses')
+    place('iv-street')
+    assert area('iv-street')
+    map()
+    tool('list')
+    for k in ['years','home-song','blue-plate','ride-people','station-lot','walk-with-me',
+              'math','still-up','on-call','capsule','seasons','two-mornings','coast-drive']:
+        assert not count('[data-place="'+k+'"]'), (k,screen())
+    query('Breezy')
+    assert not count('[data-person]')
+    query('laptop outlet')
+    place('laptop-outlet')
+    waiting('panera')
+    for _ in range(28):
+        if farm.data(p)['sitting']=='work':
+            break
+        p.clock.run_for(350)
+    assert farm.data(p)['sitting']=='work'
+    assert not p.evaluate('FarmDay.time().preview')
+    home()
+    sheet('roads')
     district('drive')
     place('coast-breakfast')
     assert not area('coast-breakfast') and 'Four Hours' in screen()
@@ -153,7 +186,7 @@ def run(browser):
           {title:'A hidden room',where:'garden',id:'hidden',stored:true}]);
     }""")
     p.emulate_media(reduced_motion='reduce')
-    map()
+    home()
     district('lane-end')
     assert count('[data-place=apartment]')==1
     sheet('years')
@@ -206,7 +239,7 @@ def run(browser):
           FarmRiverPeople.place=(s,k)=>k===7?'reed':'road';
           FarmRiverPeople.name=k=>k===7?'Sailmaker':'Lampseller';
         }""")
-        map()
+        home()
         sheet('years')
         district('river')
         assert count('.ow-door')==12 and count('[data-place=rivercity-ford]')==1

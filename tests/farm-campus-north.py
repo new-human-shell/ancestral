@@ -26,7 +26,7 @@ def run(browser):
         if os.environ.get('NORTH_SHOTS'):
             p.screenshot(path='/tmp/north-'+key+'.png')
     def day(date):
-        p.evaluate("value=>FarmDay.previewDay(value)",date)
+        p.evaluate("value=>FarmDay.previewMoment(Date.parse(value+'T12:05Z')/60000)",date)
         p.clock.run_for(120)
     def close():
         p.locator('#modal .close').tap()

@@ -40,7 +40,7 @@ window.FarmSeminar=(()=>{
       (garden().length?fine('The '+garden().at(-1).kind+' has left a little color on the page opposite.'):''),
       [...strips.map((s,i)=>[s.title+(done.includes(i)?'  ✓':''),()=>watch(s), 'strip'+i,s.by]),
        ...reels.map((s,i)=>[s.title,()=>watch(s),'own'+i,s.by]),
-       ['Make a film for someone else',()=>edit([],[0,3]),'make','On this phone · or for another year'],
+       ['Make a film for someone else',()=>edit([],[0,3]),'make','Show it now or save it for another year'],
        done.length===strips.length&&['Look underneath the model',under,'under'],
        ['The path by the ocean','garden','garden'],
        FarmLife.household&&!older&&['Back to People','people','people'],['Put the lid back on',closeModal]]);
@@ -118,7 +118,7 @@ window.FarmSeminar=(()=>{
   }
   function finish(frames){
     const root=show('Writing on the box',text('Whose view will the next person have to remember?')+
-      '<input type="text" aria-label="Film title" maxlength="55" placeholder="Give the film a name">'+fine(frames.length+' slides · local to this game'),[
+      '<input type="text" aria-label="Film title" maxlength="55" placeholder="Give the film a name">'+fine(frames.length+' slides on the reel'),[
       ...['Blue','Gold','Both together'].map((s,i)=>[s,()=>{
         const title=root.querySelector('input').value.trim()||'The boat · '+(saved().length+1);
         const roll={title,who:i,frames,lead:'Someone cut each of these pictures out by hand. Watch '+which(i)+'.',
