@@ -81,6 +81,14 @@ A year alone means September 15 at 12:05. Add a month and day to choose another 
 
 The clock changes only the game schedule. **Clock → Spend time → Calendar** lets you wait up to seven days ahead at home. Earlier or more distant dates give you a Terminal command. Away from home the month grid is read-only. Your progress, letters and drawings persist across visits.
 
+### Nine everyday things
+
+The first picture shows two cups. Only one is steaming. **Settings → App icon** opens a little album. Browse with the arrows. **Keep this one** pins the picture. **Daily** begins a nine-day rotation with the picture on the page. The date comes from the device, so a visit to 2009 leaves tomorrow’s picture alone.
+
+On Android the launcher follows the album as you open or return to the game. Some launchers take a moment to refresh shortcuts. On native iOS, tap **Use on Home Screen** for a change outside the game. On the web the tab and the game change, and installed shortcuts use the cups. The count below each picture records app loads and first returns on a new day with that picture in the game. It stays on the device. There are no streaks or reminders.
+
+The nine 64-pixel sources are in `app/src/main/assets/art/icon0.png` through `icon8.png`. Run `bash tools/icons.sh` with ImageMagick to rebuild the launchers. Titles, lines and the daily order live in `farm-icons.js`.
+
 ### Working in town
 
 At Panera, tap the little **SIP** keypad between the bakery and the counter or ask Jasmine to check in. A ten-digit number gets a free coffee. A familiar number gets something from the bakery too. Take a seat by either yellow socket. If you used the clock shortcut, press **B** to stand up first.

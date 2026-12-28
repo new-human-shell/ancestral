@@ -26,7 +26,7 @@ window.FarmGame=(()=>{
   function build(){
     const root=element('section','farm-shell');root.id='farm-game';root.hidden=true;root.setAttribute('aria-label','Ancestral farm');
     const head=element('div','farm-head'),brand=element('div','farm-brand'),mark=element('img','farm-mark');
-    mark.src='art/howse.png';mark.alt='';
+    mark.src=FarmIcons.current();mark.alt='';
     const names=element('div','farm-names'),title=element('strong','','Ancestral'),place=element('span','farm-place');place.id='farm-place';
     names.append(title,place);brand.append(mark,names);
     const settings=button('farm-settings','Settings','farm-settings');settings.append(element('span','farm-gear'),element('span','','Settings'));

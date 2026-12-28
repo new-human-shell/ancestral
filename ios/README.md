@@ -10,6 +10,10 @@ Ancestral opens on the family farm. Its native iOS app bundles the same homestea
 
 The **Ancestral-unsigned.ipa** download contains the arm64 iPhone and iPad build. It requires signing and a provisioning profile for installation on physical devices. Use the COO page’s **Open Ancestral** link to run the Home Screen edition directly in Safari.
 
+## Home Screen icon
+
+In the native app, open **Settings → App icon** and tap **Use on Home Screen** to apply your choice. iOS displays a confirmation when the icon changes. The artwork in the game can keep rotating while your Home Screen choice stays in place.
+
 ## Messages and character voices
 
 The Ancestral inbox uses the same phone number and recovery key across platforms. For carrier texts, the native app opens the iOS Messages composer with the recipient, message and optional footnote filled in. You confirm sending in the composer.

@@ -10,9 +10,14 @@ xcodebuild -project Ancestral.xcodeproj -scheme Ancestral -configuration Release
 app="$work/device/Build/Products/Release-iphoneos/Ancestral.app"
 test "$(lipo -archs "$app/Ancestral")" = "arm64"
 test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$app/Info.plist")" = iphoneos
+# Verify what the asset catalog compiler emitted into the actual device bundle.
+for index in {1..8}; do
+    /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:Alt$index" "$app/Info.plist" >/dev/null
+done
 test -f "$app/Bridge.js"
 test -f "$app/Homestead/farm-voice.js"
 test -f "$app/Homestead/farm-game.js"
+for index in {0..8}; do test -s "$app/Homestead/art/icon$index.png"; done
 ditto --norsrc "$app" "$work/Payload/Ancestral.app"
 (cd "$work" && /usr/bin/zip -qr "$output/Ancestral-unsigned.ipa" Payload)
 for item in Ancestral AncestralUITests Ancestral.xcodeproj Build.xcconfig README.md scripts; do

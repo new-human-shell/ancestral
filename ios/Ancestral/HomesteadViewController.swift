@@ -48,7 +48,7 @@ private struct FamilyStore: Codable {
     }
 }
 
-final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler,
+final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply,
                                     UIDocumentPickerDelegate, CNContactPickerDelegate, MFMessageComposeViewControllerDelegate {
     private var web: WKWebView!
     private let agent = Agent()
@@ -61,6 +61,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var retriedNavigation = false
     private var documentReady = false
     private var pendingBedtime = false
+    private var changingIcon = false
     private var bedtimeTask: Task<Void,Never>?
     private let retryButton = UIButton(type:.system)
 
@@ -72,6 +73,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         config.websiteDataStore = .default()
         config.setURLSchemeHandler(LocalAssets(),forURLScheme:"ancestral")
         config.userContentController.add(self,name:"homestead")
+        config.userContentController.addScriptMessageHandler(self,contentWorld:.page,name:"gameIcon")
         guard let bridgeURL = Bundle.main.url(forResource:"Bridge",withExtension:"js"),
               let source = try? String(contentsOf:bridgeURL,encoding:.utf8) else {
             assertionFailure("Missing native homestead bridge"); return
@@ -213,6 +215,32 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
             completionHandler(String(decoding:try JSONSerialization.data(withJSONObject:result,options:.fragmentsAllowed),as:UTF8.self))
         } catch { completionHandler(nil) }
+    }
+
+    // UIKit owns the selected icon. Only reply to a change after it completes.
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
+        guard message.name == "gameIcon", message.webView === web, local(message.frameInfo),
+              let request = message.body as? String else { replyHandler(false,nil); return }
+        let app = UIApplication.shared
+        let names: [String?] = [nil,"Alt1","Alt2","Alt3","Alt4","Alt5","Alt6","Alt7","Alt8"]
+        if request == "current" {
+            replyHandler(names.firstIndex(of:app.alternateIconName) ?? 0,nil)
+            return
+        }
+        guard let index = Int(request), String(index) == request, names.indices.contains(index),
+              !changingIcon, app.applicationState == .active else { replyHandler(false,nil); return }
+        let name = names[index]
+        if name == app.alternateIconName { replyHandler(true,nil); return }
+        guard app.supportsAlternateIcons else { replyHandler(false,nil); return }
+        changingIcon = true
+        Task { @MainActor in
+            defer { self.changingIcon = false }
+            do {
+                try await app.setAlternateIconName(name)
+                replyHandler(true,nil)
+            } catch { replyHandler(false,nil) }
+        }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {

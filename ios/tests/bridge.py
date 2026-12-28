@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import re
+import struct
 import sys
 import json
 from playwright.sync_api import expect, sync_playwright
@@ -48,8 +49,52 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
     }
     queueMicrotask(()=>window.dispatchEvent(new CustomEvent('plan-result',{detail:result})));
   }
+}},gameIcon:{async postMessage(request) {
+  if(request==='current')return Number(localStorage.icon||0);
+  calls.push({op:'icon',args:[request]});
+  if(window.failIcon)throw Error('unavailable');
+  if(window.denyIcon||!/^[0-8]$/.test(request))return false;
+  localStorage.icon=request;
+  return true;
 }}}};
 """
+
+def check_icons(page):
+    config = (ROOT/'ios/Build.xcconfig').read_text()
+    settings = dict(re.findall(r'^ASSETCATALOG_COMPILER_(\w+)\s*=\s*(.+)$', config, re.M))
+    names = [settings['APPICON_NAME'], *settings['ALTERNATE_APPICON_NAMES'].split()]
+    assert names == ['AppIcon', *(f'Alt{i}' for i in range(1, 9))]
+    icons = set()
+    for name in names:
+        folder = ROOT / 'ios/Ancestral/Assets.xcassets' / (name + '.appiconset')
+        image = json.loads((folder/'Contents.json').read_text())['images'][0]
+        assert image['idiom'] == 'universal' and image['size'] == '1024x1024'
+        data = (folder/image['filename']).read_bytes()
+        assert data.startswith(b'\x89PNG\r\n\x1a\n')
+        assert struct.unpack_from('>IIBB', data, 16) == (1024, 1024, 8, 2), name
+        icons.add(data)
+    assert len(icons) == len(names)
+    # The in-game rotation and even a page reload leave the system choice alone.
+    assert page.evaluate('AncestralIconIOS.gameIcon()') == 0
+    assert page.evaluate("""async()=>{
+      for(const x of [-1, 9, 1.5, NaN, Infinity, true, null, '1', {}])
+        if(await AncestralIconIOS.setGameIcon(x)!==false)return false;
+      return !calls.some(c=>c.op==='icon');
+    }""")
+    for index in range(1, 9):
+        assert page.evaluate('n=>AncestralIconIOS.setGameIcon(n)', index) is True
+        assert page.evaluate('AncestralIconIOS.gameIcon()') == index
+    page.reload()
+    expect(page.locator('#farm-settings')).to_be_visible()
+    assert page.evaluate('AncestralIconIOS.gameIcon()') == 8
+    assert not page.evaluate("calls.some(c=>c.op==='icon')")
+    for flag in ['denyIcon', 'failIcon']:
+        page.evaluate('flag=>window[flag]=true', flag)
+        assert page.evaluate('AncestralIconIOS.setGameIcon(0)') is False
+        assert page.evaluate('AncestralIconIOS.gameIcon()') == 8
+        page.evaluate('flag=>window[flag]=false', flag)
+    assert page.evaluate('AncestralIconIOS.setGameIcon(0)') is True
+    assert page.evaluate('AncestralIconIOS.gameIcon()') == 0
 
 def main():
     # The JS bridge fixture uses file URLs. Also check the separate native
@@ -61,6 +106,9 @@ def main():
            for font in re.findall(r"""url\(['"]?(fonts/[^'")]+)""",css.read_text())]
     assert fonts and all(allowed.fullmatch(font) and (assets/font).is_file() for font in fonts)
     assert '"ttf":"font/ttf"' in swift and not allowed.fullmatch("fonts/../index.html")
+    for index in range(9):
+        preview = f'art/icon{index}.png'
+        assert allowed.fullmatch(preview) and (assets/preview).is_file()
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
         page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
@@ -73,6 +121,7 @@ def main():
         page.clock.install()
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
+        check_icons(page)
         farm.interact(page,'door','home')
         farm.interact(page,'person','piper')
         page.locator('#farm-teach').tap()
@@ -114,7 +163,7 @@ def main():
         assert page.evaluate("calls.some(c=>c.op==='import' && c.args[0]==='family')")
         assert not errors,errors
         browser.close()
-    print('iOS bridge passed: native storage and undo, voice handoff, invite, text composer, backups')
+    print('iOS bridge passed for icon catalogs and choices, storage and undo, voice handoff, invite, text composer, backups')
 
 if __name__=='__main__':
     main()

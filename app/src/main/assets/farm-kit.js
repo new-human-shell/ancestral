@@ -175,7 +175,9 @@ window.FarmKit=(()=>{
     switcher('text','Dialogue speed','speech',['slow','quick','instant']);
     switcher('belt','Tool belt','belt',choices.belt);
     const edit=action('Profile & family',()=>{closeModal();FarmGame.editFamily();},'family','family');
-    edit.id='kit-family';panel.append(edit);
+    edit.id='kit-family';
+    const row=el('div','kit-actions kit-personal');
+    row.append(FarmIcons.button(panel),edit);panel.append(row);
   }
   function bag(panel){
     const q=FarmLife.get('yard',{})||{},grid=el('div','kit-inventory');

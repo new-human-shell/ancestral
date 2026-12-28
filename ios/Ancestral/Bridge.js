@@ -2,6 +2,21 @@
 (() => {
   'use strict';
   const send = (op, ...args) => window.webkit.messageHandlers.homestead.postMessage({op,args});
+  // Native Home Screen choices are independent of the artwork in the game.
+  const validIcon = index => Number.isInteger(index) && index >= 0 && index <= 8;
+  const iconRequest = async value => {
+    try { return await window.webkit.messageHandlers.gameIcon.postMessage(value); }
+    catch { return false; }
+  };
+  Object.defineProperty(window,'AncestralIconIOS',{value:Object.freeze({
+    async gameIcon() {
+      const current = await iconRequest('current');
+      return validIcon(current) ? current : 0;
+    },
+    async setGameIcon(index) {
+      return validIcon(index) && await iconRequest(String(index)) === true;
+    }
+  })});
   const disk = (op,...args) => {
     const value = window.prompt('ancestral-family-store',JSON.stringify([op,...args]));
     return value === null ? null : JSON.parse(value);

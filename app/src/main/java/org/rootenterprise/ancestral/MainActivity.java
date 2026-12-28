@@ -151,6 +151,12 @@ public final class MainActivity extends Activity {
     }
 
     private final class LocalStore {
+        @JavascriptInterface public int gameIcon() {
+            return LauncherIcons.current(MainActivity.this);
+        }
+        @JavascriptInterface public boolean setGameIcon(int index) {
+            return !isFinishing() && !isDestroyed() && LauncherIcons.select(MainActivity.this, index);
+        }
         @JavascriptInterface public void bedtime(String action, String plan) {
             runOnUiThread(() -> bedtimeCommand(action,plan));
         }
@@ -494,6 +500,8 @@ public final class MainActivity extends Activity {
         watchSms();
         // Android notification settings can return without a WebView visibility event.
         if (bedtimeReady) bedtimeCommand("sync",null);
+        if (web != null && LocalAssets.HOME.equals(web.getUrl()))
+            web.evaluateJavascript("window.FarmIcons?.refresh?.()", null);
         if(assistant!=null)assistant.onResume(this);
         refreshSms();
     }
