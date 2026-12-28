@@ -37,6 +37,10 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
     const [id,raw]=args, msg=JSON.parse(raw);
     if(msg.op==='mail-sync')queueMicrotask(()=>porchResult(id,200,{entries:[],seq:0,code:'4'.repeat(16)}));
     if(msg.op==='space-access')queueMicrotask(()=>porchResult(id,200,{grant:null}));
+    if(msg.op==='trust-me')queueMicrotask(()=>porchResult(id,200,{linked:true,owner:true,as:'jason',invites:[]}));
+    if(msg.op==='trust-invite')queueMicrotask(()=>porchResult(id,200,{
+      name:msg.profile.name,contact:msg.contact,ticket:'a'.repeat(32),until:Date.now()+86400000
+    }));
   }
   if(op==='mailConfigure'){
     window.mailOptedIn=args[2]==='1'&&!window.rejectMail;
@@ -219,7 +223,11 @@ def main():
         page.locator('nav [data-tab=family]').tap()
         page.locator('[data-act=open-person][data-id=rowan]').first.tap()
         page.locator('[data-act=invite-person][data-id=rowan]').tap()
-        expect(page.locator('[name=invite]')).to_have_value(__import__('re').compile(r'https://ld0\.org/yhwh/ios/'))
+        expect(page.locator('[name=contact]')).to_have_value(farm.ROWAN)
+        expect(page.locator('[name=display]')).to_have_value('Rowan')
+        page.get_by_role('button',name='Prepare invitation').tap()
+        expect(page.get_by_label('Invitation text')).to_have_value(re.compile(r'https://ld0\.org/yhwh/ios/ancestral/#join=a{32}'))
+        assert not page.evaluate("calls.some(c=>c.op==='porchDraft')")
         page.click('#modal [data-act=close-modal]')
         page.locator('[data-act=open-chat][data-id=rowan]').tap()
         page.get_by_role('button',name='Phone text',exact=True).tap()
@@ -234,9 +242,26 @@ def main():
         assert export[0]=='family' and len(json.loads(export[1])['members'])==3
         page.locator('[data-act=import-backup]').tap()
         assert page.evaluate("calls.some(c=>c.op==='import' && c.args[0]==='family')")
+        # Only the synthetic message handler receives these requests.
+        page.evaluate("""() => {
+            const button=document.createElement('button');
+            button.id='test-native-actions';
+            button.onclick=()=>{
+              AncestralGPT.compose('work','Add a hat & keep the scarf.');
+              AncestralGPT.playRecord('PVjiKRfKpPI',140);
+              AncestralNative.openMaury();
+            };
+            document.body.prepend(button);
+            button.style='position:fixed;top:20px;left:20px;z-index:99999;width:100px;height:50px';
+        }""")
+        page.locator('#test-native-actions').tap()
+        assert page.evaluate("calls.filter(c=>['gptCompose','playRecord','maury','gptCopy'].includes(c.op))")==[
+            {'op':'gptCompose','args':['work','Add a hat & keep the scarf.','']},
+            {'op':'playRecord','args':['PVjiKRfKpPI','140']},
+            {'op':'maury','args':[]}]
         assert not errors,errors
         browser.close()
-    print('iOS bridge passed for mail toggles, native grant checks, icons, storage and undo, voice handoff, invite, text composer, backups')
+    print('iOS bridge passed for mail, grants, icons, storage and undo, voices, invites, text, backups, GPT drafts, recordings and show link')
 
 if __name__=='__main__':
     main()
