@@ -313,3 +313,11 @@ def run():
 
 if __name__ == "__main__":
     run()
+    # Run complete recent journeys with the same browser as the farm checks.
+    import subprocess, sys
+    from pathlib import Path
+    tests = Path(__file__).parent
+    for trip in ["footsteps","atlas","present"]:
+        subprocess.run([sys.executable, str(tests / ("farm-" + trip + ".py"))], check=True)
+    if os.environ.get("GITHUB_ACTIONS"):
+        subprocess.run(["node", str(tests / "farm-score-book.cjs")], check=True)

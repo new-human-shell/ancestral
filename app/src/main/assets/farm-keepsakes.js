@@ -181,7 +181,7 @@ window.FarmKeepsakes=(()=>{
         if(data.length>=FarmLife.limits.lines)return toast('These pages are full. Choose a line below to remove it first.');
         set('told.'+k,[{s,when:root.querySelector('select').value},...data]);remember(k);
       },'keep'],
-      ...data.map(({s,when},i)=>[s,()=>scene(when,s,[['Remove this line',()=>{set('told.'+k,data.filter((_,j)=>i!==j));remember(k);},'remove'],['Leave it here',()=>remember(k)]]),'line'+i,when]),
+      ...data.map(({s,when},i)=>[s,()=>scene(when,s,[window.FarmFootsteps?.words(k,s,when),['Remove this line',()=>{set('told.'+k,data.filter((_,j)=>i!==j));remember(k);},'remove'],['Leave it here',()=>remember(k)]]),'line'+i,when]),
       ['Switch person',people,'people'],back]);
   }
   const people=()=>show('In our own words',fine('Personal touches stay in this save. Let each person choose the words they want to keep.'),Object.entries(names).map(([k,n])=>[n,()=>remember(k),k]));

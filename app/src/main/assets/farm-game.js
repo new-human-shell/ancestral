@@ -627,6 +627,7 @@ window.FarmGame=(()=>{
       addActors(previous);
       window.FarmChildWorld?.prepare?.({area,map,time,actors,clock,player,makeActor,passable,previous});
       window.FarmLater?.prepare?.({area,map,time,actors,player,passable});
+      window.FarmFootsteps?.prepare?.({area,map,time,actors,makeActor,passable});
     }else{
       const count=rooms();
       bounds={x:-84,y:42,w:168+(count-1)*roomW,h:112};
@@ -783,6 +784,7 @@ window.FarmGame=(()=>{
     },memory);
   }
   function interact(t){
+    if(window.FarmFootsteps?.interact?.(t,area))return;
     if(t.kind==='portal')changeArea(t);
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
     else if(t.kind==='look'){
@@ -1497,6 +1499,7 @@ window.FarmGame=(()=>{
       map.paint(d,p,clock,time,sprites,player);
       window.FarmChildWorld?.paint?.({p,d,area,time,actors,clock,player,sprites});
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
+      window.FarmFootsteps?.paint?.({d,area,map,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of actors){
       if(a.carried)continue;

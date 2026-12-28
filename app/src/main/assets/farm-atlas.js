@@ -112,6 +112,7 @@ window.FarmAtlas=(()=>{
       (!list.length&&!stored?canvas(162,66,'A lamp in a house beyond the end of the line'):'')+text(intro)+
       (now.length&&!stored?'<div class="atlas-current">'+text('Happening now · '+now.map(q=>q.title).join(' · '))+'</div>':''),
       [!stored&&['Keep a place',()=>write(),'new-place','Start with a sentence. You can do this offline.'],
+       !stored&&window.FarmFootsteps&&['A walk for you','footsteps','walk','Fold a little map for someone. It stays in this profile.'],
       ...list.map(q=>[q.title,()=>page(q.id),'place-'+q.id,label(q)]),
       !stored&&records().some(v=>v.stored)&&['Look in the drawer',()=>home(true),'drawer'],
       !stored&&FarmLife.household&&list.length&&['Make a copy for someone','letterbox','envelope','Only the places you select. Original descriptions, private notes and visits stay here.'],
@@ -177,7 +178,7 @@ window.FarmAtlas=(()=>{
       const fresh=clean(q),status=root.querySelector('[role=status]');
       if(!fresh.title){status.textContent='Give this place a name.';root.querySelector('[data-at=title]').focus();return;}
       const id=old?.id||uid().replace(/[^a-zA-Z0-9_-]/g,'').slice(0,50);
-      const saved={...old,...fresh,id,created:old?.created||today(),stored:false};
+      const saved={...old,...fresh,id,created:old?.created||today(),stored:false,revision:(old?.revision||0)+1};
       const next=old?records().map(v=>v.id===id?saved:v):[saved,...records()];
       if(!FarmLife.merge({atlasPages:next})){status.textContent='No space left. Your draft is still here.';return;}
       visit(id);
@@ -192,9 +193,10 @@ window.FarmAtlas=(()=>{
         q.stored?['Put it back on the map',()=>{if(change(id,{stored:false}))page(id);},'restore']:
           ['Go there',()=>visit(id),'go'],
         !q.stored&&['Change this place',()=>edit(q,q),'edit'],
+        !q.stored&&window.FarmFootsteps?.link(q.id),
         !q.stored&&['Make another year of it',()=>edit({...q,year:'',source:q.source}),'another','You can walk between the two.'],
         !q.stored&&['Put it in the drawer',()=>{
-          if(change(id,{stored:true})){
+          if(change(id,{stored:true,revision:(q.revision||0)+1})){
             if(FarmGame.inspect().area===code(id))FarmGame.visitPlace('elsewhen');
             home();
           }
@@ -299,7 +301,7 @@ window.FarmAtlas=(()=>{
     const root=show(q.thing||props[q.prop],canvas(162,74,'A close look at '+(q.thing||props[q.prop]))+text(q.about||q.detail||q.source||q.title)+
       (found?fine('First held · '+found.at+(FarmLife.household?' · Luna at '+found.age:'')):''),
       [!found&&['Pick it up',()=>{set('atlasTouch',{...touched,[q.id]:{at:today(),age:FarmYears.age()}});use(target);},'pick'],
-       ['Turn it over',()=>notes(q),'turn'],['Look at this place',()=>page(q.id),'ticket']]);
+       ['Turn it over',()=>notes(q),'turn'],window.FarmFootsteps?.link(q.id),['Look at this place',()=>page(q.id),'ticket']]);
     animate(root,(_,n,d)=>{
       const a=FarmPlacesArt.kit(d.canvas);a.r(0,0,162,74,'#273345');
       const b=document.createElement('canvas');b.width=42;b.height=32;
@@ -349,5 +351,5 @@ window.FarmAtlas=(()=>{
       bounds:{x:10,y:outside?90:78,w:w-20,h:outside?130:142},paint:draw};
   }
   FarmLife.register({atlas:()=>home()});
-  return {has,locals,make,use,meet,sketch,parse,clean,due:(q,t)=>!!q.ritual&&matches(q,t)};
+  return {has,locals,make,use,meet,sketch,parse,clean,due:(q,t)=>!!q.ritual&&matches(q,t),matches,schedule,casting,animal,edit,write};
 })();

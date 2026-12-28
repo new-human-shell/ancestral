@@ -1,0 +1,19 @@
+/* A walk for you */
+.fw .fw-grid{display:grid;gap:6px;margin:9px 0}
+.fw .fw-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fw .fw-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fw .fw-grid button{font-size:15px;text-align:center;min-width:0;min-height:44px;padding:6px 4px;overflow-wrap:anywhere}
+.fw .fw-grid button[aria-pressed=true]{color:#fff5d8;background:#294c47;box-shadow:inset 0 2px #81ac89}
+.fw label{display:block;font-size:15px;font-weight:bold;margin:13px 0 5px}
+.fw label input[type=text],.fw textarea{display:block;font-weight:normal;min-width:0;max-width:100%;margin-top:4px;box-sizing:border-box}
+.fw .fw-check{display:flex;align-items:flex-start;gap:11px;padding:10px 7px;cursor:pointer;background:#ffefc4;border:1px dashed #86573c}
+.fw .fw-check input{width:23px;height:23px;margin:0;flex:none;accent-color:#2f574a}
+.fw .fw-check span{min-width:0}
+.fw .fw-check p{font-size:16px;font-weight:normal;margin:4px 0}
+.fw .fw-proof{border-left:3px solid #a3543c;padding:0 10px}
+.fw .fw-proof p{margin:0 0 9px}
+.fw .fw-proof .life-note{margin:8px 0 2px}
+.fw .fw-note{font:600 14px/1.4 system-ui,sans-serif;text-align:center;color:#583342}
+.fw .fw-rub{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.fw summary{cursor:pointer;padding:7px 0}
+@media(max-width:355px){.fw .fw-grid button{font-size:14px}.fw .fw-grid{gap:4px}}
