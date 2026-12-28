@@ -126,6 +126,7 @@ window.FarmThursday=(()=>{
     ],cover,'A blue railway car looking out over the river.');
   }
   function option(k){
+    if(!Object.hasOwn(story,k))return;
     const [n,line,place]=story[k];
     return (n===3||allowed())&&[line,()=>travel(n,place,k),'thursday','Thursday at 6:18 · '+caption(n)];
   }
