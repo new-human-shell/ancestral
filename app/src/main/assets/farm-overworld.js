@@ -302,7 +302,9 @@ window.FarmOverworld=(()=>{
       const locals=street?FarmDay.locals(p.id,w.time):FarmElsewhere.locals(p.id,w.time);
       if(p.id==='town'&&FarmJing.lunch(w.time))locals.push(FarmJing.person());
       for(const person of locals){
-        if(/^(row|tram|noon|quay):/.test(person.id))continue;
+        // A character in a supper or a field sketch is already in the
+        // live timetable. Keep the story searchable as a place.
+        if(person.thursday||person.dawnPort||/^(row|tram|noon|quay):/.test(person.id))continue;
         const label=p.title+(p.district.sheet==='town'?'':' · '+p.district.title);
         const visit=()=>{
           enter(p);
@@ -510,4 +512,3 @@ window.FarmOverworld=(()=>{
   FarmLife.register({overworld:open});
   return {open,register};
 })();
-

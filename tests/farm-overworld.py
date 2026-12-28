@@ -112,6 +112,7 @@ def run(browser):
         for name in p.evaluate('Object.values(FarmBinderyCast.people).map(p=>p.name)'):
             search_result(name.lower(),name)
     query('Breezy')
+    assert count('[data-place=thursday-car]')==1
     tap('Breezy','data-person')
     assert count('[data-choice=work]')==1 and not p.evaluate('FarmDay.time().preview')
     close()
@@ -236,4 +237,3 @@ with sync_playwright() as pw:
     run(browser)
     browser.close()
 print('PASS illustrated map, travel, zoom, gated places, search, saved pins, names, custom district and both orientations')
-
