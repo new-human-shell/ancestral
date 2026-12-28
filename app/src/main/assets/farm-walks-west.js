@@ -372,7 +372,7 @@ window.FarmWalksWest=(()=>{
           for(let j=2;j<27;j+=5)r(x+j,33,4,4,cream);
           r(x,38,28,1,honey);r(x+26,38,2,2,foam);
         }
-        if(snow)for(let i=0;i<36;i++)r(n(i,9)%280+5*Math.sin(c+i),(n(i,5)%247+c*(6+i%5))%247,1+i%2,1,foam);
+
       }};
   }
   // The cars have staircase floors but level windows.

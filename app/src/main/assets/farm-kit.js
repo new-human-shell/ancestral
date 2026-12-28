@@ -279,6 +279,87 @@ window.FarmKit=(()=>{
       !FarmLife.visiting&&action('Save / load',()=>FarmSave.menu(),'save-file','journal'));
     if(!FarmLife.visiting)panel.append(action('Home & projects',()=>FarmAdmin.open('home'),'admin','family'));
   }
+  function purchaseIcon(name,snack,shirt){
+    const c=canvas(16,16),{r,e,box,line,f}=FarmPlacesArt.kit(c);
+    if(snack?.art==='pie'){
+      e(8,12,7,2,ink);e(8,11,7,2,aqua);
+      box(3,7,11,6,oak,ink,copper);e(8,7,7,4,dark);e(8,7,6,3,amber);
+      r(5,5,7,1,cream);
+      for(const x of [5,8,11])line(x-1,8,x,6,oak);
+    }else if(snack?.art==='bun'){
+      e(8,9,7,5,dark);e(8,8,6,5,copper);e(8,7,6,4,gold);
+      for(const x of [3,7,11]){line(x,6,x+2,9,oak);line(x,9,x+2,6,oak);}
+      r(6,4,4,1,paper);
+    }else if(name==='Eggs'){
+      box(1,7,14,7,teal,ink,aqua);
+      for(const [x,y] of [[4,7],[12,7],[8,6]]){
+        e(x,y,3,4,dark);e(x,y,2,3,cream);r(x-1,y-2,2,2,paper);
+      }
+      r(2,9,12,3,teal);r(2,9,12,1,aqua);
+    }else if(snack?.art==='ginger'){
+      box(6,1,5,9,oak,ink,gold);box(4,6,9,10,copper,ink,amber);
+      r(5,8,7,5,cream);r(6,9,5,2,pine);r(5,1,7,2,red);r(7,3,1,4,gold);
+    }else if(snack?.art==='crisps'){
+      box(2,1,12,14,red,ink,rose);r(3,4,10,7,teal);
+      for(const x of [3,6,9,12]){r(x,1,1,2,cream);r(x,13,1,2,gold);}
+      e(7,7,4,2,gold);e(10,9,2,2,amber);r(5,6,4,1,paper);
+    }else if(shirt){
+      f([[0,6],[5,2],[11,2],[16,6],[14,9],[12,8],[12,15],[4,15],[4,8],[2,9]],ink);
+      r(5,3,6,11,shirt.color);r(3,5,10,3,shirt.color);r(6,2,4,2,ink);
+      e(8,9,3,3,paper);e(8,9,2,2,rose);r(5,9,7,1,navy);
+    }else{
+      const types=[[/^Apples$/,'apple'],[/milk|tea\b|smoothie/i,'glass'],[/cookie/i,'cookie'],
+        [/bread|pretzel/i,'bread'],[/pancake/i,'pancakes'],[/burger|melt|sandwich/i,'sandwich'],
+        [/cap\b|hat\b/i,'hat'],[/field guide|last bus|lighthouse/i,'book'],[/coffee/i,'mug'],
+        [/ketchup/i,'jar'],[/noodles|bowl/i,'bowl'],[/carrots|greens/i,'basket'],[/duck/i,'duck']];
+      const art=snack?.art||types.find(([re])=>re.test(name))?.[1]||'parcel';
+      FarmPassingArt.item(FarmArt.brush(c.getContext('2d')),art,8,13);
+    }
+    return c;
+  }
+  // Render from the household's actual purchase list in both bags. Never
+  // copy purchases into the yard save or into a visiting player's inventory.
+  function purchases(refresh){
+    const bag=state.farm?.pantry;
+    if(!bag?.length||FarmLife.visiting)return document.createDocumentFragment();
+    const snacks=Object.values(FarmLondon.snacks),stacks=new Map();
+    for(const item of bag.slice().reverse()){
+      const food=snacks.find(s=>s.item===item||s.single===item);
+      const name=food?.single||item;
+      if(!stacks.has(name))stacks.set(name,{food,count:0});
+      stacks.get(name).count+=food?.item===item?food.count||1:1;
+    }
+    const section=el('section','kit-purchases'),head=el('div','kit-purchase-title','Family bag');
+    section.setAttribute('aria-label','Family bag');
+    head.append(el('span','',bag.length+' / 100 slots'));section.append(head);
+    for(const [name,{food,count}] of stacks){
+      const shirt=FarmLondonMap.shirt(name);
+      const verb=food?(food.drink?'Drink':'Eat'):shirt?(shirt.wearing?'Take off':'Wear'):'';
+      const tile=el(verb?'button':'div','kit-bought');
+      tile.dataset.purchase=name;
+      tile.append(purchaseIcon(name,food,shirt),el('span','',name+' ×'+count));
+      if(verb){
+        tile.type='button';
+        tile.append(el('span','kit-use',verb));
+        tile.setAttribute('aria-label',verb+' '+name+' · '+count+' in bag');
+        tile.onclick=()=>{
+          if(!tile.isConnected||!modal.open)return;
+          const focused=document.activeElement===tile;
+          const scroll=[modal.scrollTop,modalContent.scrollTop,section.parentNode.scrollTop];
+          if(!(food?FarmYard.snack(food):shirt.toggle()))return;
+          refresh();
+          const next=modal.querySelector('.kit-purchases');
+          if(next){
+            next.parentNode.scrollTop=scroll[2];
+            if(focused)Array.from(next.querySelectorAll('button')).find(b=>b.dataset.purchase===name)?.focus({preventScroll:true});
+          }
+          modalContent.scrollTop=scroll[1];modal.scrollTop=scroll[0];
+        };
+      }
+      section.append(tile);
+    }
+    return section;
+  }
   function bag(panel){
     const q=FarmLife.get('yard',{})||{},grid=el('div','kit-inventory');
     const goods={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',can:'Water'};
@@ -295,7 +376,7 @@ window.FarmKit=(()=>{
       tile.append(icon(key),label,quantity);
       grid.append(tile);
     }
-    panel.append(el('h3','kit-count','Yard supplies'),grid);
+    panel.append(purchases(()=>{panel.replaceChildren();bag(panel);}),el('h3','kit-count','Yard supplies'),grid);
     const ring=FarmIV.keys();
     if(ring.length){
       const key=el('p','kit-key');key.append(icon('key'),el('span','',ring.join(' · ')));panel.append(key);
@@ -436,5 +517,5 @@ window.FarmKit=(()=>{
     select(Object.hasOwn(tabs,first)?first:'settings',true);
   }
   const pad=(hit,a,b)=>modal.querySelector('.kit-case')?.pad?.(hit,a,b);
-  return {open,option,record,awards,pad,icon};
+  return {open,option,record,awards,pad,icon,purchases};
 })();

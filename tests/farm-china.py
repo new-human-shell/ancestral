@@ -1,5 +1,6 @@
 """Jing has one home at a time. Visit all ten maps via in-game doors."""
 from pathlib import Path
+from space_access import linked
 from playwright.sync_api import sync_playwright
 import os,runpy
 from ways import journey
@@ -9,6 +10,7 @@ places='fujian-coast fujian-village fujian-home shanghai-bund shanghai-garden ch
 
 def run(b):
     p,errors=farm.household(b,10,30)
+    linked(p)
     p.context.set_offline(True)
     p.set_default_timeout(4500)
     ev=p.evaluate

@@ -19,6 +19,7 @@ window.FarmLondon=(()=>{
     ['islington',1578,158,'Islington','Angel'],
     ['arms',1428,348,'The Queen’s Arms',''],
     ['pub',1465,541,'The Cock and Gobbler',''],
+    ['wick',1619,485,'Wickersham’s Clocks',''],
     ['city',1532,735,'St Paul’s Cathedral','St Paul’s'],
     ['host',1774,332,'Youth hostel',''],
     ['jewry',1798,552,'Old Jewry',''],
@@ -30,7 +31,7 @@ window.FarmLondon=(()=>{
     ['tower',2255,777,'Tower of London','Tower Hill'],
     ['bridge',2392,1004,'Tower Bridge','']
   ].map(([id,x,y,name,station])=>({id,x,y,name,station}));
-  const byId=id=>nodes.find(s=>s.id===id),has=id=>id==='london-city';
+  const byId=id=>nodes.find(s=>s.id===id),has=id=>id==='london-city'||id==='london-bank'||!!window.FarmSquareMile?.has(id);
   const bankIds=['paddington','hyde','piccadilly','covent','westminster','moorgate','bank','tower','islington'];
   const river=x=>{
     const points=[[0,1520],[600,1450],[818,1250],[957,1142],[1030,1138],[1191,1041],[1450,920],[1800,897],[2160,949],[2540,949]];
@@ -44,6 +45,8 @@ window.FarmLondon=(()=>{
   let guideTo=null,front=null;
   function here(){
     const s=FarmGame.inspect(),p=s.player;
+    if(window.FarmSquareMile?.has(s.area))return FarmSquareMile.key(s.area);
+    if(s.area==='london-bank')return 'bank';
     if(!has(s.area))return s.area==='london-river'?'eye':'westminster';
     return nodes.reduce((a,b)=>Math.hypot(p.x-b.x,p.y-b.y-20)<Math.hypot(p.x-a.x,p.y-a.y-20)?b:a).id;
   }
@@ -56,13 +59,13 @@ window.FarmLondon=(()=>{
   function guide(id){
     const s=byId(id);if(!s)return;
     if(modal.open)closeModal();
-    if(!has(FarmGame.inspect().area))travel(here());
+    if(FarmGame.inspect().area!=='london-city')travel(here());
     guideTo=s;FarmGame.note('On foot · '+s.name,3);
   }
   function map(){FarmLondonMap.open(null);}
   const hasMap=()=>FarmTowns.key==='london';
   function underfoot(p){
-    return p.x>=border&&p.y>=265&&p.y<=river(p.x)-26&&p.x<2175;
+    return p.x>=border&&p.y>=265&&p.y<=river(p.x)-26&&(p.x<2175||p.x<2410&&p.y>=395&&p.y<=625);
   }
   function tick(p){
     const inside=underfoot(p);
@@ -170,11 +173,13 @@ window.FarmLondon=(()=>{
     for(let y=275;y<938;y+=55)FarmLondonEast.draw(a,'dragon',border,y,t);
     a.sign(border,664,'CITY OF LONDON','#682734');
     for(const s of nodes){
-      const {x,y,id}=s;art(s).draw(a,id,x,y,t);
+      const {x,y,id}=s;
+      if(id==='wick')window.FarmSquareMile?.shop(a,x,y);
+      else art(s).draw(a,id,x,y,t);
       if(id!=='bridge')blocks.push({key:id,x:x-72,y:y-89,w:144,h:90});
       if(s.station)roundel(a,x-68,y+24);
       if(bankIds.includes(id))atm(a,x+68,y+24);
-      const short={arms:'QUEENS ARMS',city:'ST PAULS',moorgate:'MOORGATE',lane:'NEW COURT',pub:'COCK AND GOBBLER',ankles:'SHAKESPEARES ANKLES',bank:'BANK',eye:'LONDON EYE',bloom:'BRITISH MUSEUM',tower:'THE TOWER'};
+      const short={wick:'WICKERSHAM',arms:'QUEENS ARMS',city:'ST PAULS',moorgate:'MOORGATE',lane:'NEW COURT',pub:'COCK AND GOBBLER',ankles:'SHAKESPEARES ANKLES',bank:'BANK',eye:'LONDON EYE',bloom:'BRITISH MUSEUM',tower:'THE TOWER'};
       a.sign(x,y-9,short[id]||s.name.toUpperCase(),east(s)?'#422d42':'#205650');
     }
     for(const x of [122,405,576,868,1120,1379,1689,1940,2188]){
@@ -191,15 +196,19 @@ window.FarmLondon=(()=>{
     ['Busker',946,1092,'Cheers, love. Any requests that aren’t for the rain to stop?']
   ];
   function locals(id,t,local){
+    if(window.FarmSquareMile?.has(id))return FarmSquareMile.locals(id,local);
+    if(id==='london-bank')return [];
     return pedestrians.map(([name],i)=>({...local('ldn-'+i,name,25+i*6,i%2?'Male':'Female',i+3,{hat:i===1?2:0}),londonWalk:true,ldn:i}));
   }
-  function meet(p){FarmDay.showText(p.name,pedestrians[p.ldn][3]);}
+  function meet(p){if(p.squareMile)return FarmSquareMile.meet(p);FarmDay.showText(p.name,pedestrians[p.ldn][3]);}
   let lastBump=-9;
   function bump(a,n){
-    if(a?.person?.londonWalk&&n-lastBump>3){lastBump=n;FarmGame.note(pedestrians[a.person.ldn][3],3);}
+    if(a?.person?.londonWalk&&!a.person.squareMile&&n-lastBump>3){lastBump=n;FarmGame.note(pedestrians[a.person.ldn][3],3);}
   }
   let memory;
   function make(id,t){
+    if(window.FarmSquareMile?.has(id))return FarmSquareMile.make(id,t);
+    if(id==='london-bank')return FarmBank.hall(t);
     const {w,h}=bounds;front=null;lastBump=-9;
     if(!memory||memory.night!==t.night){
       const floor=document.createElement('canvas');floor.width=w;floor.height=h;
@@ -211,6 +220,8 @@ window.FarmLondon=(()=>{
     for(const s of nodes){
       const {x,y,id,name}=s;
       stop(id,name,x,y+11,x-76,y-109,152,118);
+      if(window.FarmSquareMile?.ids.includes(id))Object.assign(targets.at(-1),{to:'london-room-'+id,arrival:{x,y:y+27}});
+      if(id==='bank')Object.assign(targets.at(-1),{to:'london-bank',arrival:{x,y:y+27}});
       if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42);
       if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55);
     }
@@ -224,15 +235,6 @@ window.FarmLondon=(()=>{
         d.drawImage(floor,0,0);
         if(matchMedia('(prefers-reduced-motion: reduce)').matches)n=0;
         for(const s of nodes)if(Math.abs(s.x-x)<470&&Math.abs(s.y-y)<395)art(s).motion?.(a,s.id,s.x,s.y,time,n);
-        const opacity=Math.max(0,Math.min(1,(x-border+36)/72))*Math.min(1,Math.max(0,(river(x)-y+60)/90));
-        if(opacity>0){
-          a.r(x-450,y-390,900,780,'rgba(16,15,39,'+.29*opacity+')');
-          for(let i=0;i<280;i++){
-            const u=x-430+(noise(i,3)+n*23)%860,v=y-360+(noise(i,4)+n*98)%720;
-            a.line(u,v,u+1,v+4,'rgba(182,199,228,'+.37*opacity+')');
-          }
-          for(let i=0;i<5;i++)a.e(x-120+i*63+Math.sin(n+i)*48,y+40+i*8,94,13,'#bbb8c610');
-        }
       }};
   }
   const stories={
@@ -249,9 +251,10 @@ window.FarmLondon=(()=>{
     westminster:'The bell sounds. It takes a little longer than you expect for the echo to come back across the river.',
     eye:'At the top of the wheel you can almost trace your whole walk through the city.',
     islington:'Angel, Islington. Beyond the Square Mile, the last bus of the evening has just turned into a replacement bus for itself.',
+    wick:'Three clocks in the window. The middle one has a small card on it. PLEASE DO NOT SET YOUR WATCH BY THE OTHERS.',
     city:'St Paul’s. The cathedral clock chimes. Across the street a machine prints out a bill for the noise.',
     jewry:'Old Jewry runs between Poultry and Gresham Street, west of Bank. Its name remembers the medieval Jewish community who lived here.',
-    bank:'The Bank of England, Threadneedle Street. A guard is keeping an eye on a very expensive patch of empty pavement.',
+    bank:'Threadneedle Street. Behind the great bronze doors, a bell rings twice. Something on iron wheels rattles under your feet.',
     lane:'New Court, St Swithin’s Lane. In 1809 Nathan Mayer Rothschild took a lease here for his home and London business.',
     moorgate:'120 Moorgate · WeWork. Somebody has booked the entire floor for a meeting called “Can we do this by email?”',
     eat:'One panini press. One panini. On the counter, a form from the Office of Sandwiches requesting £8,000,000,000 for permission to turn it over.',
@@ -278,26 +281,39 @@ window.FarmLondon=(()=>{
     r(69,39,3,1,oak());for(let i=0;i<3;i++)a.line(51+i*5,49,72+i*4,67,cream,3);
     a.text(70,72,'ALAN   1912',ink);
   }
-  function machine(){
-    const {show,fine,text}=FarmPage;
-    const cash=state.farm?.coins??1000,account=FarmLife.get('londonAccount',0);
-    const move=n=>{
-      if((state.farm?.coins??1000)<n||FarmLife.get('londonAccount',0)<-n)return toast('Not enough game money.');
-      if(!FarmOutings.persist(f=>{f.coins=(f.coins??1000)-n;}))return;
-      FarmLife.set('londonAccount',account+n);machine();
-    };
-    show('Bank Machine™','<div style="background:#096c4b;color:white;padding:12px;text-align:center;font-size:24px;border:3px solid #154636">Bank Machine™</div>'+
-      text('In your pocket £'+cash+' · On deposit £'+account)+fine('Game money only. You can use your balance at any green machine in London.'),
-      [['Deposit £10',()=>move(10),'deposit'],['Withdraw £10',()=>move(-10),'withdraw'],done]);
+  // The old receipt is the save-file item. Keep it even for multipacks so
+  // earlier purchases and a full bag behave exactly like a fresh purchase.
+  const snacks={
+    eat:{item:'One panini',price:4,art:'sandwich',energy:4},
+    pub:{item:'A bag of crisps',price:1,art:'crisps',energy:2},
+    arms:{item:'Ginger beer',price:3,art:'ginger',energy:3,drink:true},
+    ankles:{item:'Two pies',price:5,art:'pie',energy:5,single:'Pie',count:2},
+    chinatown:{item:'A warm pineapple bun',price:2,art:'bun',energy:3}
+  };
+  function snackOption(k){
+    const snack=snacks[k];
+    if(!snack)return;
+    return [snack.item+' · £'+snack.price,()=>{
+      if((state.farm?.coins??1000)<snack.price)return toast('Not enough game money.');
+      if((state.farm?.pantry||[]).length>=100)return toast('The family bag is full.');
+      if(FarmOutings.persist(f=>{f.coins=(f.coins??1000)-snack.price;(f.pantry??=[]).push(snack.item);})){
+        closeModal();FarmGame.note(snack.item+' · Phone → Bag',3);
+      }
+    },'order'];
   }
   function use(o,t){
     const {scene,get,set}=FarmPage,k=o.id;
     if(k.startsWith('tube-'))return FarmLondonMap.open(k.slice(5));
-    if(k.startsWith('atm-'))return machine();
+    if(k.startsWith('atm-'))return FarmBank.machine();
+    if(o.bank)return FarmBank.use(o);
+    if(o.squareMile)return FarmSquareMile.use(o);
     if(k==='paddington'&&t.preview&&t.year===1936)return portrait();
     const day=Date.UTC(t.year,t.month,t.day)/86400000,opts=[];
+    if(!o.inside&&window.FarmSquareMile?.ids.includes(k))
+      opts.push(['Enter '+byId(k).name,()=>FarmGame.visitPlace('london-room-'+k),'enter-'+k]);
+    if(k==='bank')opts.push(['Enter the Bank of England',()=>FarmGame.visitPlace('london-bank'),'enter-bank']);
     if(k==='host'){
-      if(get('londonCheckout',-1)===day)return scene('No vacancies','“But that’s my bed.” “Exactly. Off you go.”',[done]);
+      if(get('londonCheckout',-1)===day)return scene('No vacancies','“But that’s my bed.” “Exactly. Off you go.”',[...opts,done]);
       opts.push(['Stay one night · £10',()=>{
         if((state.farm?.coins??1000)<10)return toast('The clerk counts your change twice. Still short.');
         if(!FarmOutings.persist(f=>{f.coins=(f.coins??1000)-10;}))return;
@@ -305,14 +321,7 @@ window.FarmLondon=(()=>{
         scene('8 AM · Out you go','A knock, a paper bag with one piece of toast, and your backpack is already outside. Nobody will tell you why.',[done]);
       },'sleep']);
     }
-    const snack={eat:['One panini',4],pub:['A bag of crisps',1],arms:['Ginger beer',3],ankles:['Two pies',5],chinatown:['A warm pineapple bun',2]}[k];
-    if(snack)opts.push([snack[0]+' · £'+snack[1],()=>{
-      if((state.farm?.coins??1000)<snack[1])return toast('Not enough game money.');
-      if((state.farm?.pantry||[]).length>=100)return toast('The family bag is full.');
-      if(FarmOutings.persist(f=>{f.coins=(f.coins??1000)-snack[1];(f.pantry??=[]).push(snack[0]);})){
-        closeModal();FarmGame.note(snack[0]+' · Added to the family bag.',3);
-      }
-    },'order']);
+    if(snacks[k])opts.push(snackOption(k));
     if(k==='moorgate')opts.push(['Use the hot desk',()=>FarmLife.open('laptop'),'work'],['Sudocode · by the keyboard',()=>FarmWeBooks.open('sudocode'),'book']);
     if(byId(k)?.station)opts.push(['Take the Tube',()=>FarmLondonMap.open(k),'tube']);
     scene(byId(k).name,stories[k],[...opts,['London map',map,'atlas'],done]);
@@ -328,5 +337,5 @@ window.FarmLondon=(()=>{
       a.sign(x,y-14,'LONDON',blue);roundel(a,x-29,y);
     };
   }
-  return {nodes,bounds,river,here,travel,guide,map,hasMap,has,make,locals,meet,use,connect,tick,bump,compass};
+  return {nodes,snacks,snackOption,bounds,river,underfoot,here,travel,guide,map,hasMap,has,make,locals,meet,use,connect,tick,bump,compass};
 })();

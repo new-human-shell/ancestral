@@ -80,6 +80,35 @@ def run(pw):
   until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
   until(b,"FarmGame.inspect().actors.some(a=>a.id==='porch:jason')")
   print('paired',a.evaluate('FarmLife.role'),b.evaluate('FarmLife.role'),flush=True)
+  # One service worker subscription is shared between Mail and the porch.
+  # Exercise both directions with a stub manager, without contacting a push provider.
+  a.evaluate("""async () => {
+    const scope='https://ld0.org/yhwh/ios/ancestral/';
+    window.bellTest={unsub:0,cache:await caches.open('ancestral-mail-push'),marker:scope+'mail-bell'};
+    const f=bellTest;
+    f.make=key=>({options:{applicationServerKey:key.buffer},endpoint:'https://fcm.googleapis.com/fcm/send/test-device',
+      unsubscribe:async()=>{f.sub=null;f.unsub++;return true}});
+    f.sub=f.make(new Uint8Array([2,3]));
+    await f.cache.put(f.marker,new Response('on'));
+    Object.defineProperty(navigator.serviceWorker,'ready',{value:Promise.resolve({scope,pushManager:{
+      getSubscription:async()=>f.sub, subscribe:async opts=>f.sub=f.make(opts.applicationServerKey)}})});
+    window.PushManager??=class {};
+    window.Notification=class { static requestPermission(){return Promise.resolve('granted')} };
+    FarmTogether.menu();
+  }""")
+  tap(a,'porch-key');tap(a,'porch-alerts');tap(a,'porch-subscribe')
+  until(a,"document.querySelector('.porch-hint').textContent.includes('mailbox first')")
+  assert a.evaluate("bellTest.unsub===0")
+  a.evaluate("bellTest.sub=null")
+  tap(a,'porch-subscribe')
+  until(a,"document.querySelector('.porch-hint').textContent.includes('bell is on')")
+  assert not a.evaluate("async()=>!!(await bellTest.cache.match(bellTest.marker))")
+  a.evaluate("bellTest.sub=bellTest.make(new Uint8Array([4,5]))")
+  tap(a,'porch-alerts')
+  until(a,"document.querySelector('.porch-hint').textContent.includes('quiet')")
+  assert a.evaluate("bellTest.unsub===0&&!!bellTest.sub")
+  a.evaluate("closeModal()")
+  print('Porch and mailbox alerts never silently replace each other',flush=True)
   until(a,"FarmMotion.delay(['ramya'],true)>1000")
   until(b,"FarmMotion.delay(['jason'],true)>1000")
   moves.clear()
@@ -164,25 +193,33 @@ def run(pw):
   # The other role can start the invitation from inside the house.
   # Both should appear in Wilmington without standing on top of each other.
   for ctx in contexts:ctx.close()
-  a,b=[new(browser.new_context(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,
-              timezone_id='America/New_York',service_workers='block')) for _ in range(2)]
-  b.goto(url_home)
-  b.locator('[data-player=ramya]').tap()
-  b.evaluate('FarmGame.visitParents();FarmTogether.menu()')
-  tap(b,'porch-start');tap(b,'porch-jason');tap(b,'porch-share')
-  a.goto(b.evaluate('shared.url'));tap(a,'porch-knock')
-  b.wait_for_selector('.porch-code')
-  assert b.locator('.porch-code').inner_text()==a.locator('.porch-code').inner_text()
-  tap(b,'porch-accept');tap(a,'porch-go');tap(b,'porch-go')
-  for p,key in ((a,'ramya'),(b,'jason')):
-   until(p,"FarmGame.inspect().actors.some(x=>x.id==='porch:"+key+"')")
-   assert p.evaluate("FarmGame.presence().place==='parents'")
-   assert p.locator('.kin-first').count()==0
-  assert a.evaluate('FarmLife.role')=='jason' and b.evaluate('FarmLife.role')=='ramya'
-  assert a.evaluate('FarmGame.presence().x')!=b.evaluate('FarmGame.presence().x')
-  a.close()
-  until(b,"!FarmTogether.peerRole()")
-  print('Ramya hosted, Jason joined and left',flush=True)
+  for host,guest in (('ramya','jason'),('mei','ramya'),('jason','mei')):
+   a,b=[new(browser.new_context(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,
+               timezone_id='America/New_York',service_workers='block')) for _ in range(2)]
+   b.goto(url_home)
+   b.locator('[data-player='+host+']').tap()
+   b.evaluate('FarmGame.visitParents();FarmTogether.menu()')
+   tap(b,'porch-start')
+   assert not b.locator('[data-choice=porch-'+host+']').count()
+   tap(b,'porch-'+guest);tap(b,'porch-share')
+   a.goto(b.evaluate('shared.url'));tap(a,'porch-knock')
+   b.wait_for_selector('.porch-code')
+   assert b.locator('.porch-code').inner_text()==a.locator('.porch-code').inner_text()
+   tap(b,'porch-accept');tap(a,'porch-go');tap(b,'porch-go')
+   for p,key in ((a,host),(b,guest)):
+    until(p,"FarmGame.inspect().actors.some(x=>x.id==='porch:"+key+"')")
+    assert p.evaluate("FarmGame.presence().place==='parents'")
+    assert p.locator('.kin-first').count()==0
+    assert p.evaluate('FarmTogether.members()')==[key]
+    assert p.evaluate("k=>!FarmGame.inspect().actors.some(x=>x.id==='story:'+k)",key)
+   assert a.evaluate('FarmLife.role')==guest and b.evaluate('FarmLife.role')==host
+   assert a.evaluate('FarmGame.presence().x')!=b.evaluate('FarmGame.presence().x')
+   a.close()
+   until(b,"!FarmTogether.peerRole()")
+   b.evaluate("FarmTogether.menu()");tap(b,'porch-key');tap(b,'porch-end');tap(b,'porch-close')
+   until(b,'!localStorage.getItem("ancestral.porch.v1")')
+   b.close()
+   print(host,'hosted,',guest,'joined and left',flush=True)
   assert not errors,errors
   print('SUCCESS',flush=True)
  except Exception:

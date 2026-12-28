@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import worker, { AncestralInbox } from "./worker.mjs";
 
-// With a disposable local wrangler dev instance, set ANCESTRAL_TEST_ORIGIN to
-// its loopback URL to run the exact same HTTP contract against workerd.
+// The closed registration check can also target local workerd. Recovery
+// tests seed old credentials directly in disposable in-memory SQLite only.
 const origin = new URL(process.env.ANCESTRAL_TEST_ORIGIN || "http://127.0.0.1");
 assert(["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname));
 const db = new DatabaseSync(":memory:");
@@ -43,17 +43,35 @@ const you = "+12025550101";
 const third = "+12025550102";
 const a = newKey(), b = newKey(), c = newKey();
 
-test("offline recipient, durable history, participants and idempotent sends", async () => {
+function seed(phone, key) {
+  db.prepare("INSERT INTO accounts(phone,credential) VALUES (?,?)").run(phone, createHash("sha256").update(key).digest("hex"));
+}
+test("the old claim route cannot create an account", async () => {
+  const key = newKey();
+  assert.equal((await call("claim", key, {phone: me})).status, 403);
+  assert.equal((await call("inbox", key, {})).status, 401);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM accounts").get().n, 0);
+});
+
+const seeded = {skip: !!process.env.ANCESTRAL_TEST_ORIGIN};
+test("legacy recovery, offline recipient, durable history and idempotent sends", seeded, async () => {
+  seed(me, a);
   assert.equal((await call("inbox", b, {})).status, 401);
   assert.equal((await call("inbox", "", {})).status, 401);
   assert.equal((await call("claim", a, { phone: " 1-202-555-0100" })).status, 400);
   assert.deepEqual(await ok("claim", a, { phone: me }), { phone: me });
   assert.deepEqual(await ok("claim", a, { phone: me }), { phone: me });
   assert.deepEqual(await ok("peer", a, { peer: you }), { registered: false });
-  const outbound = { peer: you, body: "Waiting for your first install 🌱", clientId: "pre-install" };
+  const bad = await call("claim", c, {phone: me}), unknown = await call("claim", c, {phone: you});
+  assert.equal(bad.status, 403);
+  assert.deepEqual(await bad.json(), await unknown.json());
+  assert.equal((await call("send", a, {peer: you, body:"Test", clientId:"unknown"})).status, 409);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM messages").get().n, 0);
+  seed(you, b);
+  const outbound = { peer: you, body: "Welcome back 🌱", clientId: "pre-install" };
   const [first, duplicate] = await Promise.all([ok("send", a, outbound), ok("send", a, outbound)]);
   assert.deepEqual(first, duplicate);
-  assert.equal(first.registered, false);
+  assert.equal(first.registered, true);
   assert.equal(first.message.from, me);
   assert.equal(first.message.to, you);
   assert.equal((await call("send", a, { ...outbound, body: "Different" })).status, 409);
@@ -61,8 +79,8 @@ test("offline recipient, durable history, participants and idempotent sends", as
   // Re-create the object over the same SQLite database to exercise cold starts.
   service = new AncestralInbox(ctx);
   assert.deepEqual(await ok("claim", b, { phone: you }), { phone: you });
-  assert.equal((await call("claim", c, { phone: you })).status, 409);
-  assert.equal((await call("claim", b, { phone: third })).status, 409);
+  assert.equal((await call("claim", c, { phone: you })).status, 403);
+  assert.equal((await call("claim", b, { phone: third })).status, 403);
   assert.deepEqual(await ok("peer", a, { peer: you }), { registered: true });
   assert.deepEqual(await ok("inbox", b, {}), {
     threads: [{ peer: me, lastId: first.message.id, at: first.message.at }], nextBefore: null,
@@ -73,6 +91,7 @@ test("offline recipient, durable history, participants and idempotent sends", as
   assert.deepEqual((await ok("thread", a, { peer: you })).messages, [first.message]);
   const reply = await ok("send", b, { peer: me, body: "Got it.", clientId: "reply" });
   assert.deepEqual((await ok("thread", a, { peer: you })).messages, [first.message, reply.message]);
+  seed(third, c);
   await ok("claim", c, { phone: third });
   assert.deepEqual((await ok("inbox", c, { phone: me })).threads, []);
   assert.deepEqual((await ok("thread", c, { peer: you, phone: me })).messages, []);
@@ -96,11 +115,13 @@ test("offline recipient, durable history, participants and idempotent sends", as
   assert.equal((await ok("inbox", b, { before: page1.messages.at(-1).id })).threads.length, 0);
 });
 
-test("incoming request pagination covers distinct senders without returning message bodies", async () => {
+test("incoming request pagination covers distinct senders without returning message bodies", seeded, async () => {
   const recipient = "+16045550100", key = newKey();
+  seed(recipient, key);
   for (let i = 0; i < 101; i++) {
     const source = "+" + (1303 + i) + "5550100";
     const senderKey = newKey();
+    seed(source, senderKey);
     await ok("claim", senderKey, { phone: source });
     await ok("send", senderKey, { peer: recipient, body: "Request", clientId: "first" });
   }

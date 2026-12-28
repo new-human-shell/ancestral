@@ -5,7 +5,10 @@ if(process.env.ANCESTRAL_TEST_CLOCK){
  Date.now=()=>clock()+offset;
 }
 const store=new Map();let obj,init;
-const ctx={blockConcurrencyWhile:f=>init=f(),storage:{get:key=>store.get(key),put:(key,v)=>store.set(key,structuredClone(v)),deleteAll:()=>store.clear(),setAlarm(){},deleteAlarm(){}},waitUntil(){}};
+const ctx={blockConcurrencyWhile:f=>init=f(),storage:{
+ get:key=>structuredClone(store.get(key)),delete:key=>store.delete(key),
+ list:({prefix,startAfter=''})=>new Map([...store].filter(([k])=>k.startsWith(prefix)&&k>startAfter)),
+ put:(key,v)=>store.set(key,structuredClone(v)),deleteAll:()=>store.clear(),setAlarm(){},deleteAlarm(){}},waitUntil(){}};
 obj=new AncestralPorch(ctx,{ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN});
 await init;
 const env={ANCESTRAL_PORCH:{getByName:key=>({fetch:(url,request)=>obj.fetch(new Request(url,request))})}};

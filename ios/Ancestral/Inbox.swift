@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 @MainActor
 final class Inbox {
@@ -21,18 +20,12 @@ final class Inbox {
             let stored = try Secrets.get("mail."+phone)
             var key = input["recoveryKey"] as? String ?? ""
             if key.isEmpty { key = stored ?? "" }
-            if key.isEmpty {
-                var bytes = [UInt8](repeating:0,count:32)
-                guard SecRandomCopyBytes(kSecRandomDefault,bytes.count,&bytes) == errSecSuccess else {
-                    throw HomesteadError("Could not create your inbox credential.")
-                }
-                key = Data(bytes).base64EncodedString().replacingOccurrences(of:"+",with:"-")
-                    .replacingOccurrences(of:"/",with:"_").replacingOccurrences(of:"=",with:"")
-            }
             guard key.range(of:#"^[a-zA-Z0-9_-]{32,128}$"#,options:.regularExpression) != nil else {
                 throw HomesteadError("Check the inbox recovery key.")
             }
-            if stored == nil { try Secrets.set("mail."+phone,key) }
+            // A legacy relay must authenticate this credential before claim.
+            let peer = try await HomesteadTransport.shared.json(endpoint.appendingPathComponent("peer"),token:key,body:["peer":phone])
+            guard peer["registered"] as? Bool == true else { throw HomesteadError("Check the original number and inbox recovery key.") }
             let result = try await HomesteadTransport.shared.json(endpoint.appendingPathComponent("claim"),token:key,body:["phone":phone])
             guard result["phone"] as? String == phone else { throw HomesteadError("The inbox did not confirm this number.") }
             try Secrets.set("mail."+phone,key)
@@ -40,7 +33,7 @@ final class Inbox {
             return result
         }
         guard !active.isEmpty, let key = try Secrets.get("mail."+active) else {
-            throw HomesteadError("Set up your number in Messages.")
+            throw HomesteadError("Restore your existing inbox in Messages.")
         }
         if operation == "recovery" { return ["recoveryKey":key] }
         guard ["inbox","peer","thread","send"].contains(operation) else { throw HomesteadError("Unknown inbox request.") }

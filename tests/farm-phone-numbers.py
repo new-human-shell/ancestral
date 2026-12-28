@@ -46,15 +46,14 @@ def run(browser):
     assert ev("JSON.parse(localStorage.family).members.find(m=>m.id==='mei').phone") == '+442079460000'
     p.tap('#back-to-farm')
     ev("""window.invites=[]; FarmTogether.transport=async req=>{
-        if(req.op==='family-me')return {code:200,body:{owner:true,as:'jason'}};
-        if(req.op==='family-list')return {code:200,body:{seats:[{role:'mei'}]}};
-        if(req.op==='family-invite'){
-          invites.push(req.phone);
-          return {code:200,body:{ticket:'0'.repeat(32),code:'12345678',role:'mei',phone:req.phone}};
+        if(req.op==='trust-me')return {code:200,body:{owner:true,as:'jason',linked:true,invites:[]}};
+        if(req.op==='trust-invite'){
+          invites.push(req.contact);
+          return {code:200,body:{ticket:'0'.repeat(32),name:'Mei',role:'mei',contact:req.contact,until:Date.now()+1000}};
         }
         throw new Error('unexpected local request');
       };FarmFamilyKeys.open('mei')""")
-    field = p.locator('#modal input[type=tel]')
+    field = p.locator('#modal input[name=contact]')
     assert field.input_value() == '+442079460000'
     field.fill('555-0119')
     p.tap('[data-choice=keys-prepare]')

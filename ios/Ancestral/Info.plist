@@ -22,6 +22,14 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>org.rootenterprise.ancestral.mail</string>
+	</array>
 	<key>NSContactsUsageDescription</key>
 	<string>Choose a phone number for someone you add to your family.</string>
 	<key>NSMicrophoneUsageDescription</key>

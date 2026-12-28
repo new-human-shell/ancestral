@@ -69,6 +69,7 @@ window.FarmAirPass=(()=>{
         if(recover)localStorage.setItem(slot,key);
         if(info.pending)localStorage.setItem(waiting,'yes');else localStorage.removeItem(waiting);
         lifetime=info.pass===true&&!info.test;
+        if(lifetime||recover)FarmAccess.refresh();
         if(op==='air-use'&&info.used&&flying())return skip(true);
         if(op==='air-use'&&info.pass&&flying())return skip(false);
         if(info.pending){

@@ -5,7 +5,7 @@ window.FarmWeather=(()=>{
   const air=new Set((
     'outside yard town parents-yard call-street crossroads town-walk neighborhood neighbor-street neighbor-yard '+
     'food-row food-mall food-downtown food-riverwalk grandma briar-pasture briarwood oakhurst '+
-    'iv-street cep-court santabarbara campus-courtyard cherokee-lane boone edmonton exchange-street '+
+    'iv-street cep-court santabarbara campus-courtyard cherokee-lane boone edmonton exchange-street ualberta ualberta-legislature ualberta-churchill family-nc jing-landing '+
     'newyork-street losangeles-street seattle-street waterloo-street waterloo-campus '+
     'london-street london-river london-city paris-street paris-river beijing-square beijing-palace beijing-park '+
     'hyderabad-street hyderabad-fish shanghai-bund shanghai-garden fujian-coast fujian-village '+
@@ -13,6 +13,7 @@ window.FarmWeather=(()=>{
     'row-square row-roof row-river loop-market loop-wye loop-strand loop-quay loop-steps noon-roof bindery-yard bindery-garden'
   ).split(' '));
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  let activeArea='';
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   // A silver edge, violet half-tones and a core of blue-black smoke.
   // Work in a tiny local grid. Each roll swells out of the leading edge
@@ -100,6 +101,7 @@ window.FarmWeather=(()=>{
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
     let quiet=Math.floor(random()*3);
     function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors}){
+      activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
       if(!air.has(area)||time.recording||(day===20170821&&['cep-court','santabarbara'].includes(area))){
         pass=null;return;
@@ -145,6 +147,7 @@ window.FarmWeather=(()=>{
       d.save();
       if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
       d.globalAlpha=(time.night?.86:.95)*(still?Math.min(1,t/3,(q.half*2-t)/3):1);
+      if(x>left-40&&x<right+42)activeArea=area;
       d.translate(x,y);if(q.leftward)d.scale(-1,1);
       d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
       d.restore();
@@ -172,5 +175,5 @@ window.FarmWeather=(()=>{
     }
     return {paint,reply};
   }
-  return {create};
+  return {create,outdoor:id=>air.has(id),cloud:()=>activeArea};
 })();

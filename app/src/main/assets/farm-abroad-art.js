@@ -586,14 +586,6 @@ window.FarmAbroadArt=(()=>{
         e(296+Math.sin(y*.23)*3,129-y,7-y*.18,2,'#ffffff35');
       }
     }
-    if(id==='seattle-street'||id==='waterloo-campus'&&(t.month===11||t.month<3)){
-      const rain=id==='seattle-street';
-      for(let i=0;i<70;i++){
-        const y=(n(i,7)%263+clock*(rain?101+i%19:8+i%9))%263;
-        const x=n(2,i)%400+(rain?-(y%85)*.2:Math.sin(clock+i)*6);
-        r(x,y,rain?1:2,rain?5:2,rain?'#ddfdff83':snow);
-      }
-    }
     if(id.endsWith('-home')){
       for(let i=0;i<4;i++)r(15+2*Math.sin(4*clock+i),109-((clock*8+i*3)%13),2,2,'#fff6dddd');
       if(id==='seattle-home'&&FarmLife.get('abroadFlowers',false)==='home'){

@@ -385,7 +385,7 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p>Instead of making small talk, we can undertake meaningful projects together, share the work and the rewards, and build our own little family-centered economy. And perhaps our work can bring us closer to the people it should have been about all along.</p>
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  `+settingsPanels()}
-function settingsPanels(){return `<div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family profiles and ideas stay on this device. Ancestral messages are stored in an online inbox addressed to your phone number.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
+function settingsPanels(){return `<div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family notes and ideas stay on this device. An invitation shares the character’s name and portrait with the recipient.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
  <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
@@ -585,24 +585,33 @@ function stub(title,body){
 }
 function invitePerson(id){
  const p=getPerson(id);
- if(!p||id==='self'){
-  return stub('Invites &amp; sync','<p>Open someone’s family profile and choose Invite to send the app link by text. Shared profiles and ideas are planned.</p>');
- }
- if(!p.phone)return toast('Add a phone number to this profile first.');
- const appLink=native?.platform==='ios'||native?.platform==='web'?'https://ld0.org/yhwh/ios/':'https://thedynamiclinker.com/yhwh/android/mobile/';
- const body='Join me on Ancestral. Download the app here: '+appLink+' and open Messages to set up your number.';
- const keyOption=FarmKeys.eligible(p)?'<label class="field"><span><input type="checkbox" name="houseKey" checked> Include a permanent key to Rabbit’s Howse</span></label><p class="muted">The private code goes in the SMS; the matching invitation goes to this phone number’s Ancestral inbox.</p>':'';
- showModal('Invite '+esc(p.name),'invite',area('invite','Text invitation',body)+keyOption+'<p role="status" id="invite-key-status"></p>'+foot('Open SMS app'),async values=>{
-  let text=String(values.get('invite')||'').trim();
-  if(!text)return toast('Enter an invitation.');
+ if(!p||id==='self')return FarmFamilyKeys.open();
+ const root=FarmTrust.sheet('Invite '+p.name,FarmPage.fine('Checking your invitation privileges.'),[FarmTrust.back]);
+ FarmTrust.act(root,async()=>{
+  const info=await FarmTrust.check();
+  if(!root.isConnected)return;
+  if(!info.linked)return FarmFamilyKeys.open();
+  const role=info.owner&&FarmDay.role(p);
+  const profile=()=>FarmTrust.invite(info,'',p);
+  const reserved=['mei','ramya'].includes(role);
+  if(!reserved&&!FarmKeys.eligible(p))return profile();
+  FarmTrust.sheet('Invite '+p.name,FarmPage.text('Choose what to share.'),[
+   reserved&&['Invite as '+(role==='mei'?'Mei':'Ramya'),()=>FarmTrust.invite(info,role,p),'contact-seat','Family play and developer access'],
+   ['Invite as a new player',profile,'contact-account','Use this name and portrait'],
+   FarmKeys.eligible(p)&&['Send a house key',()=>houseInvite(p),'contact-house','Existing phone inboxes only · local visits'],
+   FarmTrust.back]);
+ });
+}
+function houseInvite(p){
+ showModal('House key for '+esc(p.name),'invite','<p>This gives access to Rabbit’s Howse in the story. You both need an existing phone inbox. The private key goes by SMS.</p><p role="status" id="invite-key-status"></p>'+foot('Open SMS app'),async()=>{
   const status=modal.querySelector('#invite-key-status'),submit=modal.querySelector('button[type=submit]');
-  if(values.get('houseKey')){
-    submit.disabled=true;status.textContent='Creating private house key…';
-    try{const grant=await FarmKeys.issue(p);text+='\n\nYour Rabbit’s Howse key: '+grant.token+'\nSender: '+grant.sender+'\nSet up your own number in Messages, then open the Farm Clock > Enter house key.';}
-    catch(e){if(status.isConnected){status.textContent=e.message;submit.disabled=false;}return;}
-    if(!status.isConnected)return;
-  }
-  closeModal();Inbox.openSms(id,text);
+  if(submit.disabled)return;
+  submit.disabled=true;status.textContent='Creating private house key…';
+  try{
+   const grant=await FarmKeys.issue(p);
+   if(!status.isConnected)return;
+   closeModal();Inbox.openSms(p.id,'Your Rabbit’s Howse key: '+grant.token+'\nSender: '+grant.sender+'\nOpen Farm Clock → Enter house key.');
+  }catch(e){if(status.isConnected){status.textContent=e.message;submit.disabled=false;}}
  });
 }
 function heartRoadmap(id){

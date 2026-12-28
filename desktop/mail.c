@@ -50,7 +50,7 @@ static bool own_number(char my[18]) {
     cJSON_Delete(s);
     if (*my)
         return true;
-    const char *options[] = {"Set up a new inbox", "Restore an existing inbox"};
+    const char *options[] = {"Restore an existing inbox"};
     int option = choose("Open your Ancestral inbox", options, LEN(options), 0);
     if (option < 0)
         return false;
@@ -63,10 +63,9 @@ static bool own_number(char my[18]) {
         show_text("Mobile number", "Enter a valid mobile number with its country code.");
         return false;
     }
-    if (option &&
-        !ask("Restore inbox", "Enter the recovery key from your other device.", key, sizeof(key), true))
+    if (!ask("Restore inbox", "Enter the recovery key from your other device.", key, sizeof(key), true))
         return false;
-    if (option && !*key)
+    if (!*key)
         return false;
     Json *args = cJSON_CreateObject();
     putstr(args, "phone", my);
@@ -144,10 +143,10 @@ static void conversation(Json *person, const char *my, const char *peer) {
         bool joined = cJSON_IsTrue(VALUE(thread, "registered"));
         double older = id_value(thread, "nextBefore");
         snprintf(subtitle, sizeof(subtitle), "%s   ·   %s", peer,
-                 joined ? "Ancestral inbox" : "Messages wait for them to join.");
+                 joined ? "Ancestral inbox" : "No legacy inbox. Invite them in the game.");
         Menu menu = {0};
         entry(&menu, "%s",
-              *field(VALUE(family, "drafts"), field(person, "id")) ? "Continue draft" : "Write a message");
+              !joined ? "How to reach this person" : *field(VALUE(family, "drafts"), field(person, "id")) ? "Continue draft" : "Write a message");
         entry(&menu, "Refresh latest messages");
         int offset = menu.size;
         for (int i = COUNT(rows) - 1; i >= 0; i--) {
@@ -169,7 +168,8 @@ static void conversation(Json *person, const char *my, const char *peer) {
         }
         if (i == 0) {
             cJSON_Delete(thread);
-            send_message(person, my, peer);
+            if (joined) send_message(person, my, peer);
+            else show_text("Ancestral inbox", "Use an invitation or carrier SMS on your phone.");
             before = 0;
             cur = 0;
             continue;

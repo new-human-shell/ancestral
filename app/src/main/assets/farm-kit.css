@@ -103,6 +103,27 @@
 .kit-empty .kit-qty{background:#84563e}
 .kit-key{display:flex;gap:9px;align-items:center}
 .kit-count{justify-content:center;color:#663326}
+.kit-purchases{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr));gap:5px;
+  min-width:0;margin-bottom:5px;color:#4b2c25;font:400 20px/1.02 var(--farm-pixel);
+}
+.kit-purchase-title{
+  grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;
+  gap:4px;color:#6a3529;font-size:24px;padding:0 1px 3px;
+}
+.kit-purchase-title span{font-size:18px;color:#824831}
+#modal .kit-purchases .kit-bought{
+  display:flex;align-items:center;text-align:left;min-width:0;min-height:46px;gap:7px;padding:4px 7px;
+  background:#ffe6aa;border:2px solid #a15c36;border-radius:3px;color:#4b2c25;
+  box-shadow:inset 2px 2px #fff2cb,inset -2px -2px #efb46e;margin:0;
+  overflow-wrap:anywhere;font:400 20px/1 var(--farm-pixel);
+}
+.kit-purchases .kit-bought canvas{display:block;flex:none;width:32px;height:32px;image-rendering:pixelated}
+.kit-bought .kit-use{
+  flex:none;margin-left:auto;background:#2c6056;color:#fff5c8;border:1px solid #173f39;
+  padding:4px 6px;font-size:18px;box-shadow:inset 1px 1px #67937a,inset -1px -1px #213f36;
+}
+#modal .kit-purchases button.kit-bought:is(:active,:hover,:focus-visible){background:#ffce78;border-color:#265a52}
 .kit-entries{align-content:start;list-style:none;display:grid;gap:10px;padding:0;margin:0}
 .kit-award,.kit-entry{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
 .kit-entry+.kit-entry{border-top:2px dashed #d9a15d;padding-top:9px}

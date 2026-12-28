@@ -7,7 +7,7 @@ from ways import journey
 farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 def run(browser):
-    for role in ('jason','ramya'):
+    for role in ('jason','ramya','mei'):
         p=browser.new_page(viewport=dict(width=360,height=730),is_mobile=True,has_touch=True,timezone_id='UTC')
         errors=[]
         p.on('pageerror',lambda error: errors.append(str(error)))
@@ -15,6 +15,7 @@ def run(browser):
         p.clock.pause_at(datetime(2026,12,28,10,15,2,tzinfo=timezone.utc))
         p.context.set_offline(True)
         p.set_default_timeout(4500)
+        p.set_default_navigation_timeout(30000)
         p.goto(farm['URL'])
         def at(area):
             p.clock.run_for(250)
@@ -26,7 +27,10 @@ def run(browser):
         p.locator('[data-player='+role+']').tap()
         at('parents')
         assert p.evaluate('FarmLife.role')==role
-        assert {'story:mei','story:luna','story:' + ('ramya' if role=='jason' else 'jason')} <= farm['actors'](p).keys(),farm['actors'](p)
+        cast=farm['actors'](p)
+        assert {'story:'+k for k in ('jason','ramya','mei','luna') if k!=role} <= cast.keys(),cast
+        assert 'story:'+role not in cast
+        assert not p.evaluate('FarmAccess.allowed()')
         era=p.locator('#farm-era')
         assert era.inner_text()=='0x09 P.A.'
         era.tap()
@@ -42,6 +46,7 @@ def run(browser):
         }""")
         p.reload()
         at('parents')
+        assert p.evaluate('FarmLife.role')==role and not p.locator('.kin-first').count()
         assert era.inner_text().splitlines()==['2026','(old calendar)']
         era.tap()
         assert era.inner_text()=='0x09 P.A.'

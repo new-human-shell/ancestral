@@ -26,6 +26,7 @@
     request:(id,raw)=>send('porchRequest',id,raw),
     checkout:url=>send('porchCheckout',url),
     draft:(phone,text)=>send('porchDraft',phone,text),
+    email:(address,text)=>send('porchEmail',address,text),
     share:message=>send('porchShare',message),
     copy:text=>send('porchCopy',text)
   })});
@@ -33,8 +34,17 @@
     const value = window.prompt('ancestral-family-store',JSON.stringify([op,...args]));
     return value === null ? null : JSON.parse(value);
   };
+  Object.defineProperty(window,'AncestralMail',{value:Object.freeze({
+    enabled:()=>disk('mailEnabled')===true,
+    configure(key,lastRead,enabled){
+      if(enabled===true && typeof key==='string' && /^[a-f0-9]{64}$/.test(key)
+          && Number.isSafeInteger(lastRead) && lastRead>=0)send('mailConfigure',key,String(lastRead),'1');
+      else send('mailConfigure','','0','0');
+    }
+  })});
   Object.defineProperty(window,'AncestralNative',{value:Object.freeze({
     platform:'ios',
+    verifySpaceReceipt:(grant,sig,x,y,key)=>disk('spaceReceipt',grant,sig,x,y,key)===true,
     appPermissions:()=>send('appPermissions','list'),
     requestAppPermission:id=>send('appPermissions',id),
     appSettings:()=>send('appPermissions','settings'),

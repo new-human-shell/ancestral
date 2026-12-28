@@ -99,5 +99,5 @@ window.FarmMotion=(()=>{
     if(walking||performance.now()-lastMove<1100)return 105;
     return 465;
   }
-  return {connect,reset,wants,paint,tick,delay};
+  return {connect,reset,wants,paint,tick,delay,sample};
 })();

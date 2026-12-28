@@ -16,10 +16,27 @@
 #kit-player{width:100%;grid-column:1/-1;min-height:40px}
 .kin-first{position:absolute;display:flex;gap:7px;left:50%;transform:translateX(-50%);bottom:18%;z-index:4;pointer-events:auto}
 .kin-first button,.kin-form button{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;min-height:44px;color:#542917;font:inherit;font-size:20px;border:3px solid #64351e;box-shadow:inset 0 0 0 2px #ffebaf,0 3px #442132;background:#ffd589;padding:3px 11px;touch-action:manipulation}
+.kin-first button{flex-direction:column;gap:2px;width:clamp(76px,24vw,96px);padding:5px 2px}
+.porch-pair.kin-portraits{gap:7px}
+.kin-portraits .life-portrait{max-width:17vw;height:auto;width:clamp(48px,10dvh,96px)}
 .kin-first button:hover,.kin-first button:focus,.kin-form button:focus{background:#fff0b1}
 .kin-first .life-portrait{width:38px;height:38px;image-rendering:pixelated}
 .kin-form{display:grid;gap:8px}
 .kin-form :is(input,select){display:block;width:100%;box-sizing:border-box;min-height:42px;background:#ffedb9;color:#52261b;border:2px solid #8f4527;font:inherit;padding:4px 7px}
 .kin-form button{text-align:left;justify-content:flex-start;width:100%;margin:8px 0}
 .kin-form small{color:#822d22}
-@media(max-height:440px){.kin-first{bottom:5%}.kin-first button{font-size:17px;padding:0 6px;min-height:37px}.kin-first .life-portrait{width:31px;height:31px}}
+@media(max-height:440px){.kin-first{bottom:clamp(42px,16%,70px)}.kin-first button{font-size:17px;padding:0 6px;min-height:37px}.kin-first .life-portrait{width:31px;height:31px}}
+.kin-first::before{content:"Choose a story";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#522f28;color:#fff1c7;font-size:16px;padding:2px 10px;border:2px solid #edba67;margin-bottom:4px}
+.trust-form,.trust-look,.trust-identity{display:grid;gap:8px}
+.trust-identity{grid-template-columns:auto 1fr;align-items:center}
+.trust-identity .porch-pair{display:flex;margin:0}
+.trust-identity .life-portrait{height:60px}
+.trust-form summary{cursor:pointer;padding:10px 0}
+.trust-look{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}
+.trust-check{display:flex;align-items:center;gap:9px;padding:12px 0}
+.trust-check input{flex:none;width:23px;height:23px}
+.porch-letters button.life-option{width:100%;overflow-wrap:anywhere;margin:3px 0}
+#modal[data-kind="life-porch"] .little-life{overflow-wrap:anywhere}
+#modal .trust-form label,#modal .trust-log article,#modal .trust-check{font:400 18px/1.1 var(--farm-pixel)}
+#modal .trust-log small{display:block;margin-top:4px;color:#834b31;font-size:16px}
+#modal .trust-identity label{min-width:0}

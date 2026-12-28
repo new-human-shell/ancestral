@@ -139,22 +139,22 @@ const Inbox = (() => {
 
   function setup() {
     const setupForm = input('phone','Your mobile number',state.profile.phone,'+1 …','tel',true,80)
-      + '<p class="muted">Choose your own number carefully. This family prototype lets the first device claim it without an SMS code.</p>'
-      + '<details class="mail-options"><summary>Restore an existing inbox</summary>'
-      + input('recovery','Inbox recovery key','','Enter your saved key','password',false,128) + '</details>'
-      + '<p id="mail-claim-error" class="mail-error" role="status"></p>' + foot('Open my inbox');
-    showModal('Set up your inbox','mail-claim',setupForm,async values => {
+      + '<p class="muted">Only existing phone inboxes can be restored. Use the key from Messages on your original device.</p>'
+      + input('recovery','Inbox recovery key','','Enter your saved key','password',true,128)
+      + '<p id="mail-claim-error" class="mail-error" role="status"></p>' + foot('Restore inbox');
+    showModal('Restore a phone inbox','mail-claim',setupForm,async values => {
       const form = $('#editor'), submit = form.querySelector('button[type=submit]');
       if (submit.disabled) return;
       const phone = canonical(values.get('phone'));
       const error = form.querySelector('#mail-claim-error');
       if (!phone) { error.textContent = 'Enter your mobile number, including the country code outside the US or Canada.'; return; }
+      const recoveryKey = String(values.get('recovery') || '').trim();
+      if (!/^[A-Za-z0-9_-]{32,128}$/.test(recoveryKey)) { error.textContent = 'Enter your original inbox recovery key.'; return; }
       submit.disabled = true;
       submit.textContent = 'Opening…';
       error.textContent = '';
       try {
-        const recoveryKey = String(values.get('recovery') || '').trim();
-        const result = await request('claim', recoveryKey ? {phone,recoveryKey} : {phone});
+        const result = await request('claim', {phone,recoveryKey});
         myPhone = result.phone;
         statusLoaded = true;
         statusError = '';
@@ -164,7 +164,7 @@ const Inbox = (() => {
       } catch (e) {
         error.textContent = e.message;
         submit.disabled = false;
-        submit.textContent = 'Open my inbox';
+        submit.textContent = 'Restore inbox';
       }
     });
   }
@@ -192,11 +192,13 @@ const Inbox = (() => {
   }
 
   function inboxHeader() {
-    if (!statusLoaded && !statusError) return '<p>Opening your inbox…</p>';
-    if (statusError) return '<p class="mail-error">' + esc(statusError) + '</p>' + textBtn('Try again','mail-refresh');
-    if (myPhone) return '<h3>Your inbox · Ancestral</h3><p>' + esc(myPhone) + '</p>' + textBtn('Show recovery key','mail-key');
-    return '<h3>Your inbox · Ancestral</h3><p class="muted details">Use your mobile number to send messages and collect any that are already waiting for you.</p>'
-      + '<div class="actions">' + btn('Set up my number','mail-setup','','green') + '</div>';
+    const links = '<div class="actions">' + (window.FarmMail ? btn('Open mailbox','mail-home','','green') : '')
+      + btn('My keys & invitations','mail-invites','','small') + '</div>';
+    if (!statusLoaded && !statusError) return links + '<p>Opening your inbox…</p>';
+    if (statusError) return links + '<p class="mail-error">' + esc(statusError) + '</p>' + textBtn('Try again','mail-refresh');
+    if (myPhone) return links + '<h3>Your inbox · Ancestral</h3><p>' + esc(myPhone) + '</p>' + textBtn('Show recovery key','mail-key');
+    return '<h3>Messages in Ancestral</h3><p class="muted details">Joining someone? Open the invitation they sent by text or email.</p>'
+      + links + textBtn('Restore a phone inbox','mail-setup');
   }
 
   function readId(peer, account = myPhone) {
@@ -276,10 +278,10 @@ const Inbox = (() => {
 
   function cloudStatus(thread) {
     if (statusError) return esc(statusError)+' '+textBtn('Switch to carrier SMS','mail-channel','sms');
-    if (!myPhone) return statusLoaded ? 'Set up your number to send and receive in-app messages.' : 'Opening your inbox…';
+    if (!myPhone) return statusLoaded ? textBtn('Open My keys & invitations','mail-invites')+' or restore an existing phone inbox.' : 'Opening your inbox…';
     if (!thread.peer) return 'Enter a mobile number with its country code in this person’s profile.';
     if (thread.error) return esc(thread.error) + ' ' + textBtn('Retry','mail-refresh');
-    if (thread.registered === false) return 'This person hasn’t joined Ancestral yet. Send here to leave a message for later, or '
+    if (thread.registered === false) return 'This number has no phone inbox. '+ textBtn('Send an invitation','mail-invites')+' or '
       + textBtn('text now with carrier SMS','mail-channel','sms') + '.';
     if (thread.registered === true) return 'This number has an Ancestral inbox.';
     return 'Checking this number’s inbox…';
@@ -329,7 +331,7 @@ const Inbox = (() => {
       + (access.read ? '' : ' Open SMS options to allow text history.') : cloudStatus(thread);
     const footerText = state.settings.smsFooterEnabled === false ? '' : state.settings.smsFooter ?? footer;
     const options = sms ? smsOptions(access,p.id) : '';
-    const composeLabel = sms && access.composerOnly ? 'Continue to Messages' : sms ? access.send ? 'Send SMS' : 'Continue to SMS app' : !myPhone && statusLoaded ? 'Set up my number' : 'Send in Ancestral';
+    const composeLabel = sms && access.composerOnly ? 'Continue to Messages' : sms ? access.send ? 'Send SMS' : 'Continue to SMS app' : !myPhone && statusLoaded ? 'Restore a phone inbox' : thread.registered===false ? 'My keys & invitations' : 'Send in Ancestral';
     const compose = !sms || canText(p.phone);
     const draft = sms && 'smsDraft' in view ? view.smsDraft : state.drafts[p.id] || '';
     return heading + (temporary ? '' : channels) + '<p class="mail-status" id="mail-status">' + status + '</p>' + options
@@ -400,6 +402,8 @@ const Inbox = (() => {
       if (older || !thread.pages) thread.before = result.nextBefore;
       thread.pages++;
       thread.registered = result.registered;
+      const submit = document.querySelector('[data-act=send-message]');
+      if (submit && !sending.has(peer)) submit.textContent = thread.registered ? 'Send in Ancestral' : 'My keys & invitations';
       thread.error = '';
       const seen = result.messages.filter(m => m.from === peer).at(-1)?.id || 0;
       if (seen > readId(peer)) { try { localStorage.setItem('ancestral.mail.read.' + myPhone + '.' + peer, String(seen)); } catch {} }
@@ -468,6 +472,7 @@ const Inbox = (() => {
       if (!statusLoaded) return toast(statusError || 'Opening your inbox…');
       return setup();
     }
+    if (view.channel !== 'sms' && activeThread?.registered===false) return FarmFamilyKeys.open();
     const body = ($('#sms-body')?.value || '').trim();
     if (!body) return toast('Write a message first');
     if (view.channel === 'sms') return sendSms(p,body);
@@ -498,7 +503,7 @@ const Inbox = (() => {
       if (tab === 'messages' && detail === p.id && view.channel !== 'sms') {
         render();
       }
-      toast(result.registered ? 'Sent in Ancestral.' : 'Saved for when they join Ancestral.');
+      toast(result.registered ? 'Sent in Ancestral.' : 'No phone inbox. Use an invitation instead.');
     } catch (e) {
       toast(e.message);
       if (button?.isConnected && $('#mail-status')) $('#mail-status').textContent = 'Your draft is here. ' + e.message;
@@ -524,6 +529,8 @@ const Inbox = (() => {
       case 'sms-new': composeCarrier(); break;
       case 'sms-thread': openCarrier(id); break;
       case 'sms-add': personEditor('',id,{channel:'sms',smsDraft:view.smsDraft || ''}); break;
+      case 'mail-invites': FarmFamilyKeys.open(); break;
+      case 'mail-home': window.FarmMail.open(); break;
       case 'mail-setup': setup(); break;
       case 'mail-key': showRecovery(); break;
       case 'mail-older': case 'mail-inbox-older': refresh(true); break;

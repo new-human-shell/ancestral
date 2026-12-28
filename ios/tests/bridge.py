@@ -5,6 +5,7 @@ import re
 import struct
 import sys
 import json
+import plistlib
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,6 +17,8 @@ window.calls = [];
 window.prompt = (title, input) => {
   if (title !== 'ancestral-family-store') throw Error(title);
   const [op,...args] = JSON.parse(input);
+  if (op === 'mailEnabled') return JSON.stringify(window.mailOptedIn===true);
+  if (op === 'spaceReceipt') return JSON.stringify(window.verifyReceipt?.(...args)===true);
   const current = localStorage.getItem('family') || '';
   if (op === 'load') return JSON.stringify(current);
   if (op === 'canUndo') return JSON.stringify(!!localStorage.undo);
@@ -30,6 +33,15 @@ window.prompt = (title, input) => {
 };
 window.webkit = {messageHandlers:{homestead:{postMessage(packet){
   const {op,args}=packet;calls.push(packet);
+  if(op==='porchRequest'){
+    const [id,raw]=args, msg=JSON.parse(raw);
+    if(msg.op==='mail-sync')queueMicrotask(()=>porchResult(id,200,{entries:[],seq:0,code:'4'.repeat(16)}));
+    if(msg.op==='space-access')queueMicrotask(()=>porchResult(id,200,{grant:null}));
+  }
+  if(op==='mailConfigure'){
+    window.mailOptedIn=args[2]==='1'&&!window.rejectMail;
+    window.dispatchEvent(new Event('ancestral-mail-change'));
+  }
   if(op==='mail') {
     const [id,action]=args;
     const payload={status:{phone:''},inbox:{threads:[]}}[action];
@@ -96,6 +108,65 @@ def check_icons(page):
     assert page.evaluate('AncestralIconIOS.setGameIcon(0)') is True
     assert page.evaluate('AncestralIconIOS.gameIcon()') == 0
 
+def check_mail(page):
+    plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
+    assert 'fetch' in plist['UIBackgroundModes']
+    assert 'org.rootenterprise.ancestral.mail' in plist['BGTaskSchedulerPermittedIdentifiers']
+    assert 'MailNotifications.swift in Sources' in (ROOT/'ios/Ancestral.xcodeproj/project.pbxproj').read_text()
+    assert not page.evaluate('AncestralMail.enabled()')
+    page.evaluate("""() => {
+      window.mailChanged=0;
+      window.addEventListener('ancestral-mail-change',()=>window.mailChanged++);
+      window.rejectMail=true;
+      AncestralMail.configure('c'.repeat(64),17,true);
+    }""")
+    assert not page.evaluate('AncestralMail.enabled()')
+    page.evaluate("window.rejectMail=false;AncestralMail.configure('c'.repeat(64),18,true)")
+    assert page.evaluate('AncestralMail.enabled()')
+    assert page.evaluate("calls.filter(x=>x.op==='mailConfigure').at(-1).args")==['c'*64,'18','1']
+    page.evaluate("AncestralMail.configure('c'.repeat(64),18,false)")
+    assert not page.evaluate('AncestralMail.enabled()')
+    assert page.evaluate("calls.filter(x=>x.op==='mailConfigure').at(-1).args")==['','0','0']
+    page.evaluate("AncestralMail.configure('untrusted',0,true)")
+    assert not page.evaluate('AncestralMail.enabled()')
+    assert page.evaluate('window.mailChanged')==4
+    page.evaluate('FarmMail.open()')
+    bell=page.locator('[data-post="bell"]')
+    expect(bell).to_have_text('Notify my phone')
+    bell.tap()
+    expect(bell).to_have_text('Turn off alerts')
+    assert page.evaluate("calls.filter(x=>x.op==='mailConfigure').at(-1).args[0]===localStorage.getItem('ancestral.family-device.v1')")
+    bell.tap()
+    expect(bell).to_have_text('Notify my phone')
+    page.evaluate('closeModal()')
+
+def check_native_receipt(browser):
+    # Simulate a WKWebView custom URL scheme with no WebCrypto. Only a
+    # positive response from the bundled native verifier may restore a grant.
+    page=browser.new_page()
+    page.route('https://ios.invalid/',lambda r:r.fulfill(status=200,content_type='text/html',body='<body>'))
+    page.goto('https://ios.invalid/')
+    page.add_script_tag(content=HOST+(ROOT/'ios/Ancestral/Bridge.js').read_text())
+    page.evaluate("""() => {
+      Object.defineProperty(window.crypto,'subtle',{value:undefined});
+      window.FarmTogether={familyActive:()=>false,transport:async()=>({code:0})};
+      window.FarmLife={role:'ramya'};
+      const key='7'.repeat(64),slot='ancestral.space-access.v1',issued=Date.now();
+      const grant=JSON.stringify({scope:'space-time/v1',kind:'developer',type:'device',
+        subject:'fixture',issued,until:issued+60000});
+      localStorage.setItem(slot+'.public',JSON.stringify({x:'coordX',y:'coordY'}));
+      localStorage.setItem(slot,JSON.stringify({grant,signature:'signature'}));
+      localStorage.setItem('ancestral.family-device.v1',key);
+      window.verifyReceipt=(s,sig,x,y,k)=>s===grant && sig==='signature' && x==='coordX' &&
+        y==='coordY' && k===key && window.acceptReceipt===true;
+    }""")
+    page.add_script_tag(content=(ROOT/'app/src/main/assets/farm-access.js').read_text())
+    assert page.evaluate('FarmAccess.refresh()')=='offline'
+    assert not page.evaluate('FarmAccess.allowed()')
+    assert page.evaluate('window.acceptReceipt=true;FarmAccess.refresh()')=='developer'
+    assert page.evaluate('FarmAccess.allowed()')
+    page.close()
+
 def main():
     # The JS bridge fixture uses file URLs. Also check the separate native
     # URL handler against the actual paths used by bundled CSS.
@@ -111,6 +182,7 @@ def main():
         assert allowed.fullmatch(preview) and (assets/preview).is_file()
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+        check_native_receipt(browser)
         page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         page.set_default_timeout(6000)
         page.set_default_navigation_timeout(45000)
@@ -121,6 +193,7 @@ def main():
         page.clock.install()
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
+        check_mail(page)
         check_icons(page)
         farm.interact(page,'door','home')
         farm.interact(page,'person','piper')
@@ -163,7 +236,7 @@ def main():
         assert page.evaluate("calls.some(c=>c.op==='import' && c.args[0]==='family')")
         assert not errors,errors
         browser.close()
-    print('iOS bridge passed for icon catalogs and choices, storage and undo, voice handoff, invite, text composer, backups')
+    print('iOS bridge passed for mail toggles, native grant checks, icons, storage and undo, voice handoff, invite, text composer, backups')
 
 if __name__=='__main__':
     main()

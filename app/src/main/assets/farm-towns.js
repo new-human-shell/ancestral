@@ -111,6 +111,7 @@ window.FarmTowns=(()=>{
   paths('outside','rabbit:home');
   paths('rabbit','yard upstairs');
   paths('london-street','london-city');
+  paths('london-city','london-bank:bank london-room-arms:arms london-room-pub:pub london-room-city:city london-room-host:host london-room-jewry:jewry london-room-moorgate:moorgate london-room-lane:lane london-room-eat:eat london-room-ankles:ankles london-room-tower:tower london-room-bridge:bridge london-room-wick:wick');
   paths('town','call-street jing-landing school panera ihop cowboys heb bus:bus');
   paths('jing-landing','jing-flat:bell jing-club');
   paths('call-street','call-hall');

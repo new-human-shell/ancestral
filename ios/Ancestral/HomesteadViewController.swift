@@ -73,6 +73,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var retriedNavigation = false
     private var documentReady = false
     private var pendingBedtime = false
+    private var pendingMail = false
     private var changingIcon = false
     private var checkingRelease = false
     private var requestingGrant = false
@@ -187,6 +188,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 // Activation can precede the initial load or a WebKit restart.
                 self.setPorchActive(UIApplication.shared.applicationState == .active)
                 if self.pendingBedtime { self.openBedtime() }
+                if self.pendingMail { self.openMail() }
                 self.retriedNavigation = false
                 self.retryButton.isHidden = true
                 self.startupTimer?.invalidate()
@@ -209,6 +211,15 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         if documentReady { call("window.showBedtimeTexts?.()",[:]) }
     }
 
+    func openMail() {
+        pendingMail = !documentReady
+        if documentReady { call("window.FarmMail?.open?.()",[:]) }
+    }
+
+    func mailChanged() {
+        if documentReady { call("window.dispatchEvent(new Event('ancestral-mail-change'))",[:]) }
+    }
+
     private func local(_ frame: WKFrameInfo) -> Bool {
         frame.isMainFrame && frame.request.url?.scheme == "ancestral" && frame.request.url?.host == "homestead"
     }
@@ -223,6 +234,14 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard local(frame), prompt == "ancestral-family-store", let raw = defaultText,
               let args = try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String], let op = args.first else {
             completionHandler(nil); return
+        }
+        if op == "mailEnabled", webView === web {
+            completionHandler(MailNotifications.enabled ? "true" : "false")
+            return
+        }
+        if op == "spaceReceipt", webView === web {
+            completionHandler(SpaceTimeReceipt.verify(args) ? "true" : "false")
+            return
         }
         do {
             var store = try FamilyStore.read()
@@ -302,6 +321,12 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                     if sender === web { call("window.FarmUpdates?.reply('failed',current,'')",["current":current]) }
                 }
             }
+        case "mailConfigure" where args.count == 3 && message.webView === web:
+            Task { @MainActor in
+                if await MailNotifications.configure(key:args[0],lastRead:Int(args[1]) ?? -1,enable:args[2] == "1") {
+                    self.mailChanged()
+                }
+            }
         case "bedtime" where args.count == 2:
             // Keep a return from Settings or a roster update behind any permission prompt.
             let previous = bedtimeTask
@@ -323,6 +348,19 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             guard let url = Self.checkoutURL(args[0]) else { toast("Invalid checkout link."); return }
             UIApplication.shared.open(url, options: [:]) { [weak self] opened in
                 if !opened { self?.toast("Could not open the browser for checkout.") }
+            }
+        case "porchEmail" where args.count == 2 && message.webView === web:
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+            guard args[0].utf8.count <= 254,
+                  args[0].range(of:#"\A[A-Za-z0-9_.+'-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}\z"#,options:.regularExpression) != nil,
+                  !args[1].isEmpty, args[1].utf16.count <= 512,
+                  let body = args[1].addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+                  let address = args[0].addingPercentEncoding(withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "@.-_"))),
+                  let url = URL(string: "mailto:\(address)?subject=Ancestral&body=\(body)") else {
+                toast("Check the address and message."); return
+            }
+            UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+                if !opened { self?.toast("No email app available. Use Copy invitation.") }
             }
         case "porchDraft" where args.count == 2 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }

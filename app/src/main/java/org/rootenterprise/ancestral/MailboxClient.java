@@ -1,14 +1,12 @@
 package org.rootenterprise.ancestral;
 
 import android.content.SharedPreferences;
-import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.net.ssl.HttpsURLConnection;
@@ -18,7 +16,6 @@ import org.json.JSONObject;
 final class MailboxClient {
     private static final String API = "https://thedynamiclinker.com/api/ancestral/v1/";
     private static final String ACTIVE = "activeNumber";
-    private static final SecureRandom RANDOM = new SecureRandom();
     private final SharedPreferences prefs;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Callback callback;
@@ -57,19 +54,16 @@ final class MailboxClient {
             String field = "key." + phone;
             String key = input.optString("recoveryKey");
             if (key.isEmpty()) key = prefs.getString(field, "");
-            if (key.isEmpty()) {
-                byte[] random = new byte[32];
-                RANDOM.nextBytes(random);
-                key = Base64.encodeToString(random, Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
-            }
-            if (!key.matches("[a-zA-Z0-9_-]{32,128}")) throw new MailboxException("Check the recovery key and try again.");
-            if (active.isEmpty() && !prefs.contains(field)) save(prefs.edit().putString(field, key));
+            if (!key.matches("[a-zA-Z0-9_-]{32,128}")) throw new MailboxException("Enter your original inbox recovery key.");
+            // Even on an older relay, never submit a new credential to claim.
+            JSONObject peer = post("peer", new JSONObject().put("peer", phone), key);
+            if (!peer.optBoolean("registered")) throw new MailboxException("Check the original number and inbox recovery key.");
             JSONObject result = post(action, new JSONObject().put("phone", phone), key);
             if (!phone.equals(result.optString("phone"))) throw new IOException("Unexpected claim response");
             save(prefs.edit().putString(field, key).putString(ACTIVE, phone));
             return result;
         }
-        if (active.isEmpty()) throw new MailboxException("Set up your phone number in Messages.");
+        if (active.isEmpty()) throw new MailboxException("Restore your existing inbox in Messages.");
         String key = prefs.getString("key." + active, "");
         if ("recovery".equals(action)) return new JSONObject().put("recoveryKey", key);
         if (!"inbox".equals(action) && !"peer".equals(action) && !"thread".equals(action) && !"send".equals(action))

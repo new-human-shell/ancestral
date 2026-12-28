@@ -68,6 +68,18 @@ const Homestead = (() => {
   // A first visit to the game on a blank install can start in the story
   // without renaming the person who owns the device or creating contacts.
   const storyKey='ancestral.story-player.v1';
+  // This view lasts only until the story is resumed or the app closes.
+  // Keep the last story choice intact. Only a fresh server response can
+  // select this profile, and its account id never becomes a family role.
+  let account=null;
+  function useAccount(info){
+    if(!info.linked||!/^[0-9a-f]{32}$/.test(info.as)||!info.profile?.name||!info.profile.appearance)return false;
+    account={id:'account:'+info.as,invited:true,name:info.profile.name,sex:info.profile.sex,
+      appearance:AvatarMaker.normalize(info.profile.appearance)};
+    return true;
+  }
+  function leaveAccount(){account=null;}
+  function resumeStory(){leaveAccount();open();}
   function newPlayer() {
     return state.profile.id==='self' && state.profile.name==='You' && !state.members.length && !FarmDay.role(state.profile);
   }
@@ -77,6 +89,7 @@ const Homestead = (() => {
     return {id:'story:'+role,story:true,name:FarmLife.names[role],sex,appearance:AvatarMaker.namedPreset(role,sex)};
   }
   function player() {
+    if(account)return account;
     try {
       const mode=localStorage.getItem(storyKey);
       if(mode?.startsWith('file:'))return actor(mode.slice(5));
@@ -93,7 +106,7 @@ const Homestead = (() => {
   // Playing the other part on a shared device never imports the owner's
   // contacts into that player's house.
   function forPlayer(p){
-    return p.story&&FarmDay.role(p)!==FarmDay.role(state.profile)?layout({profile:p,members:[]}):layout();
+    return p.invited||p.story&&FarmDay.role(p)!==FarmDay.role(state.profile)?layout({profile:p,members:[]}):layout();
   }
   function open() {
     if (modal.open) closeModal();
@@ -103,7 +116,7 @@ const Homestead = (() => {
     view = {};
     FarmDay.sync();
     const p=player();
-    FarmGame.open({profile:p, houses:forPlayer(p), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story?FarmDay.showClock:directory, controls});
+    FarmGame.open({profile:p, houses:forPlayer(p), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:p.story||p.invited?FarmDay.showClock:directory, controls});
   }
 
   function refresh() {
@@ -224,7 +237,7 @@ const Homestead = (() => {
   function phone() {
     if(newPlayer()&&!FarmLife.visiting&&!FarmLife.profile?.story)return FarmPage.show('Farm telephone',
       FarmPage.text('Choose who’s picking up the phone.'),
-      [['Jason or Ramya',storyPlayer,'story'],['Open family settings',()=>settings('family'),'family']]);
+      [['Jason, Ramya or Mei',storyPlayer,'story'],['Open family settings',()=>settings('family'),'family']]);
     const coResidents = new Set(layout()[0].residents.map(p => p.id));
     const neighbors = state.members.filter(p => !p.pet && !coResidents.has(p.id));
     const rows = neighbors.map(p => menuButton(p.name, p.phone || 'Add a number in their profile',
@@ -314,5 +327,6 @@ const Homestead = (() => {
     }
     return true;
   }
-  return {owner:()=>FarmDay.role(state.profile),actor,storyKey,normalized,layout,open,refresh,newPlayer,storyPlayer,back,action,chooseHome,assign,controls,phone,talk};
+  return {owner:()=>FarmDay.role(state.profile),actor,storyKey,normalized,layout,open,refresh,newPlayer,storyPlayer,back,action,chooseHome,assign,controls,phone,talk,
+    useAccount,leaveAccount,resumeStory};
 })();

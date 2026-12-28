@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 import {fileURLToPath} from 'node:url';
 import { execFileSync } from "node:child_process";
-import { randomInt } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const app = "org.rootenterprise.ancestral";
 const home = "https://appassets.androidplatform.net/index.html";
-const sender = "+1000" + String(randomInt(1e10)).padStart(10, "0");
-const recipient = sender.slice(0, -1) + ((Number(sender.at(-1)) + 1) % 10);
-const letter = "A letter written before your first install.";
-const reply = "I found it after installing Ancestral.";
+const sender = "+12025550151", recipient = "+12025550152";
+const letter = "A letter written before your next visit.";
+const reply = "I found it after restoring my inbox.";
 const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", timeout: 20000 }).trim();
 
 async function until(stage, check, timeout = 45000) {
@@ -118,6 +116,7 @@ async function launch(clear = false, walk = false) {
     console.log('PASS farm opens on Android and the on-screen direction pad moves the character');
   }
   await click('#farm-settings');
+  await click('#kit-family');
   await waitSelector('nav [data-tab=home][aria-current=page]');
   await waitSelector('#main [data-region=welcome] h1');
 }
@@ -168,19 +167,16 @@ function waitText(selector, value) {
 const messages = "nav [data-tab=messages]";
 const chat = "[data-act=open-chat]";
 const submit = "#editor button[type=submit]";
-async function claim(phone, recovery = "") {
+async function restore(phone, recovery) {
   await click(messages);
   await waitSelector('nav [data-tab=messages][aria-current=page]');
   await waitSelector('#mail-account');
   await click("[data-act=mail-setup]");
   await fill("#editor [name=phone]", phone);
-  if (recovery) {
-    await click("#editor details summary");
-    await fill("#editor [name=recovery]", recovery);
-  }
+  await fill("#editor [name=recovery]", recovery);
   for (let attempt = 0; ; attempt++) {
     await click(submit);
-    const outcome = await until('claim result', async () => {
+    const outcome = await until('recovery result', async () => {
       const error = await evaluate(dom('#mail-claim-error') + '?.textContent');
       if (error) return {error};
       const opened = await evaluate(dom('#mail-account') + '?.textContent.includes(' + JSON.stringify(phone) + ')');
@@ -188,7 +184,7 @@ async function claim(phone, recovery = "") {
     });
     if (outcome.opened) return;
     if (outcome.error !== 'Could not reach your inbox. Check your connection and try again.' || attempt >= 2)
-      throw Error('Inbox claim failed: ' + outcome.error);
+      throw Error('Inbox recovery failed: ' + outcome.error);
     await sleep(3000 * (attempt + 1));
   }
 }
@@ -346,7 +342,7 @@ try {
   await launch(false, true);
   await carrierClient();
   await launch(true);
-  await claim(sender);
+  await restore(sender,"a".repeat(43));
   await click("[data-act=mail-key]");
   await waitSelector("#mail-key code");
   const recovery = await evaluate(dom("#mail-key code") + ".textContent");
@@ -359,17 +355,17 @@ try {
   await click(submit);
   await click(messages);
   await click(chat);
-  await waitText("#mail-status", "hasn’t joined");
+  await waitText("#mail-status", "has an Ancestral inbox");
   await send(letter);
-  console.log("PASS sender queued a letter for an unregistered number in the Android app");
+  console.log("PASS sender left a letter in an existing inbox in the Android app");
   await checkSmsGrant();
 
   await launch(true);
-  await claim(recipient);
+  await restore(recipient,"b".repeat(43));
   await openWaitingRequest(sender, "Test sender");
   await waitText("#chat-log", letter);
   await send(reply);
-  console.log("PASS fresh recipient claimed their number, added the waiting sender and replied");
+  console.log("PASS recipient recovered their inbox, added the waiting sender and replied");
 
   await launch();
   await click(messages);
@@ -380,7 +376,7 @@ try {
   console.log("PASS inbox identity, family contact and both messages survived a cold restart");
 
   await launch(true);
-  await claim(sender, recovery);
+  await restore(sender, recovery);
   await openWaitingRequest(recipient, "Test recipient");
   await waitText("#chat-log", letter);
   await waitText("#chat-log", reply);

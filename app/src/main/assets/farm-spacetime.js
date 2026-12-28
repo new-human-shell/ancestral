@@ -2,9 +2,53 @@
    personal rooms follow the same rules as the pocket atlas. */
 'use strict';
 window.FarmSpaceTime=(()=>{
-  const allowed=()=>!FarmLife.visiting&&!FarmYears.future()&&['jason','mei','ramya'].includes(FarmLife.role);
+  const allowed=()=>!FarmLife.visiting&&!FarmYears.future()&&FarmAccess.allowed();
   const fold=v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
   const pad=n=>String(n).padStart(2,'0');
+  const dateOf=t=>t.year+'-'+pad(t.month+1)+'-'+pad(t.day);
+  const hm=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+  // Keep one working bookmark alongside the household's other saved visits.
+  // The source is the player on the ground, never a destination in the picker.
+  function setAt(){
+    if(!allowed()||!FarmGame.isOpen())return false;
+    const t=FarmDay.time();
+    const point={...FarmDay.position(),townId:FarmTowns.key,age:FarmYears.age(),
+      previewDate:dateOf(t),preview:t.minutes,ticking:!t.preview||t.ticking};
+    if(point.map==='london-city'){
+      const district=FarmLondon.here();
+      point.label=FarmLondon.nodes.find(s=>s.id===district)?.name||point.label;
+    }
+    return FarmLife.set('visitsByAge',{...FarmLife.get('visitsByAge',{}),'@':point});
+  }
+  function at(){
+    if(!allowed()||!FarmGame.isOpen())return;
+    const p=FarmLife.get('visitsByAge')?.['@'];
+    if(!p||!['inside','outside'].includes(p.scene)||typeof p.map!=='string'||typeof p.label!=='string'||
+      !['up','down','right','left'].includes(p.face)||![p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<1000000)||
+      !FarmTowns.all.some(c=>c.id===p.townId)||![3,5,8,15].includes(p.age)||
+      !Number.isInteger(p.preview)||p.preview<0||p.preview>=1440||
+      typeof p.previewDate!=='string'||!/^\d{4}-\d\d-\d\d$/.test(p.previewDate)||!FarmVoid.plan(p.previewDate))return;
+    return p;
+  }
+  function goAt(){
+    const point=at();
+    if(!point)return false;
+    FarmFollow.end();
+    const before=FarmDay.position(),age=FarmYears.age();
+    if(age!==point.age){FarmDay.rememberVisit();FarmLife.set('age',point.age);}
+    FarmDay.restoreClock(point);
+    FarmGame.recast();
+    // Use the same locks and walkable floor as a saved photograph.
+    if(!FarmGame.standWhere(point)){
+      if(age!==point.age)FarmLife.set('age',age);
+      FarmDay.restoreClock(before);
+      FarmGame.recast();
+      return false;
+    }
+    if(FarmTowns.guiding)FarmTowns.guide('');
+    FarmGame.note('@ · '+point.label+' · '+hm(point.preview),4);
+    return true;
+  }
   const globe=[
     ['North America','United States','austin boone charlotte escondido losangeles newyork santabarbara seattle wilmington','USA US America'],
     ['North America','Canada','edmonton waterloo'],
@@ -46,7 +90,7 @@ window.FarmSpaceTime=(()=>{
     const london=entries.get('london');
     const city=add(london,'square-mile','City of London',()=>FarmLondon.travel('city'),'financial district square mile','city');
     for(const s of FarmLondon.nodes){
-      const district=s.x>=1350&&s.x<2175&&s.y>=265?city:london;
+      const district=FarmLondon.underfoot(s)?city:london;
       add(district,'ldn-'+s.id,s.id==='moorgate'?'WeWork Moorgate':s.name,()=>FarmLondon.travel(s.id),s.station?'Tube station '+s.station:'');
     }
     const w=FarmOverworld.world();
@@ -92,25 +136,123 @@ window.FarmSpaceTime=(()=>{
     const {earth,entries}=directory(),t=FarmDay.time();
     showModal('Space Time','spacetime',`<div id="st">
       <div class="st-tools">
-        <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Find anywhere" placeholder="Find anywhere" spellcheck="false"></div>
-        <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${t.year}-${pad(t.month+1)}-${pad(t.day)}">
-        <input type="time" aria-label="Travel time" value="${pad(Math.floor(t.minutes/60))}:${pad(t.minutes%60)}">
+        <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Find anywhere" placeholder="Place or follow Ramya" enterkeyhint="go" spellcheck="false"><button type="button" data-st="globe" aria-pressed="false">Globe</button></div>
+        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">@</button>
+          <div aria-live="polite"><span></span><time></time></div>
+          <button type="button" data-st="set-at" title="Save your current place and time">Set @</button></div>
+        <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
+        <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
+        <button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button>
         <div class="st-trip"><div><small></small><strong></strong></div><button type="button" data-st="go">Teleport</button></div>
         <div class="st-msg" role="status"></div>
-      </div><div class="st-list"></div></div>`,()=>{});
+      </div><div class="st-list"></div>
+      <div class="st-orbit" hidden>
+        <canvas width="256" height="160" tabindex="0"></canvas>
+        <small>Drag to spin · Tap a pin or select a city</small>
+        <div><select aria-label="Space Time city"></select><button type="button" data-st="explore">Explore ›</button></div>
+      </div></div>`,()=>{});
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
-    const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg');
-    let row=earth,stamp='',history=[];
+    const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
+    const jump=get('[data-st=at]');
+    function showAt(){
+      const p=at();
+      jump.disabled=!p;
+      get('.st-at span').textContent=p?p.label:'No @ yet';
+      get('.st-at time').textContent=p?p.previewDate+' · '+hm(p.preview):'Save this spot in time';
+      jump.title=p?'Go to @ · '+p.label:'Set @ first';
+    }
+    get('[data-st=set-at]').onclick=()=>{
+      const saved=setAt();
+      showAt();
+      msg.textContent=saved?'Saved your current place and time.':'Couldn’t save @ on this device.';
+    };
+    jump.onclick=()=>{if(!goAt())msg.textContent='That spot is unavailable. Try setting @ again.';};
+    showAt();
+    let row=earth,stamp='',history=[],beforeOrbit;
+    const orbit=get('.st-orbit'),globeButton=get('[data-st=globe]'),citySelect=get('select');
+    const stops=FarmTowns.all.filter(t=>entries.has(t.id)).sort((a,b)=>a.name.localeCompare(b.name));
+    for(const town of stops)citySelect.add(new Option(town.name,town.id));
+    function folders(restore){
+      if(orbit.hidden)return;
+      orbit.hidden=true;list.hidden=false;globeButton.textContent='Globe';globeButton.ariaPressed='false';
+      if(restore)[row,find.value]=beforeOrbit;
+      else history.push(beforeOrbit);
+      display(restore?beforeOrbit[2]:0);
+    }
+    globeButton.onclick=()=>{
+      if(!orbit.hidden){folders(true);return;}
+      beforeOrbit=[row,find.value,list.scrollTop];find.value='';
+      globeButton.textContent='Folders';globeButton.ariaPressed='true';
+      orbit.hidden=false;list.hidden=true;
+      let city=row;
+      while(city&&!stops.some(t=>t.id===city.id))city=city.parent;
+      row=city||entries.get(FarmTowns.here().id)||entries.get(stops[0].id);
+      citySelect.value=row.id;
+      const pick=FarmGlobe.picker(get('canvas'),row.id,town=>{
+        if(!entries.has(town.id))return;
+        row=entries.get(town.id);citySelect.value=row.id;display();
+      });
+      citySelect.onchange=()=>pick(citySelect.value);
+      display();
+    };
+    get('[data-st=explore]').onclick=()=>folders(false);
+    const people=['jason','ramya','mei'];
+    function command(q){
+      if(/^(unfollow|stop following|stop follow|follow off)( |$)/.test(q))return [''];
+      if(!/^follow( |$)/.test(q))return null;
+      const key=q.slice(7).split(' ')[0];
+      return people.filter(k=>key?k.startsWith(key):k!==FarmLife.role);
+    }
+    let waiting=false;
+    async function execute(role){
+      if(waiting||!allowed())return;
+      if(!role){
+        const stopped=FarmFollow.stop();
+        find.value='';display();msg.textContent=stopped?'Stopped following.':'You’re walking on your own.';
+        return;
+      }
+      waiting=true;msg.textContent='Checking for '+FarmFollow.name(role)+'…';
+      const value=find.value;
+      const reason=await FarmFollow.start(role,()=>root.isConnected&&modal.open&&find.value===value);
+      waiting=false;
+      if(reason&&root.isConnected&&modal.open)msg.textContent=reason;
+    }
+    function action(role){
+      const b=document.createElement('button');b.type='button';b.dataset.follow=role;
+      b.textContent=role?'Follow '+FarmFollow.name(role):'Stop following';
+      b.onclick=()=>execute(role);
+      if(role&&FarmTogether.pose(role)){
+        const live=document.createElement('small');live.textContent='● Live';b.append(live);
+      }
+      return b;
+    }
+    find.onkeydown=e=>{
+      if(e.key!=='Enter'||e.isComposing)return;
+      const choices=command(fold(find.value));
+      if(!choices)return;
+      e.preventDefault();e.stopPropagation();
+      if(choices.length===1)execute(choices[0]);
+      else msg.textContent='Try follow Ramya, follow Mei or follow Jason.';
+    };
     function display(scroll=0){
-      const q=fold(find.value),results=q?search(entries,q):row.children;
+      const q=fold(find.value),choices=command(q);
+      if(choices){
+        get('small').textContent='Live players · Shared world';
+        get('strong').textContent='Follow through space and time';
+        go.hidden=true;msg.textContent=choices.length?'':'No such player. Try follow Ramya.';
+        list.replaceChildren(...choices.map(action));return;
+      }
+      const results=q?search(entries,q):row.children;
       const temporal=!q&&!row.visit&&stamp;
       get('small').textContent=q?'Across all worlds':row.path.slice(-2).join(' › ')||'Space Time';
-      get('strong').textContent=q?results.length+' results':row.visit?'Go to '+row.name+'?':temporal?'Travel in time?':row.name;
+      get('strong').textContent=q?results.length+' results':row.visit?'Go to '+row.name+'?':temporal?'Stay right here':row.name;
+      go.textContent=temporal?'Set time':'Teleport';
       go.hidden=!!q||(!row.visit&&!stamp);
-      msg.textContent=stamp==='home'?'Returning to local time':stamp?'Arriving '+stamp:'';
+      msg.textContent=stamp==='home'?'Return to the live clock':stamp?stamp+(run.ariaPressed==='true'?' · Running':' · Paused'):'';
       const fragment=document.createDocumentFragment();
+      if(!q&&FarmFollow.target)fragment.append(action(''));
       for(const r of results){
         const b=document.createElement('button');
         b.type='button';b.dataset.destination=r.id;b.className='st-'+(r.children.length?'folder':r.type);
@@ -132,26 +274,41 @@ window.FarmSpaceTime=(()=>{
       history.push([row,find.value,list.scrollTop]);
       row=entries.get(id);find.value='';display();
     };
-    find.oninput=()=>display();
+    find.oninput=()=>{if(!orbit.hidden)folders(false);else display();};
     back.onclick=()=>{
+      if(!orbit.hidden){folders(true);return;}
       if(find.value){find.value='';display();return;}
       if(!history.length)return closeModal();
       const [prev,q,scroll]=history.pop();
       row=prev;find.value=q;display(scroll);
     };
     date.oninput=time.oninput=()=>{stamp=date.value+' '+time.value;display(list.scrollTop);};
+    run.onclick=()=>{
+      run.ariaPressed=run.ariaPressed!=='true'?'true':'false';
+      time.oninput();
+    };
     get('[data-st=now]').onclick=()=>{
-      const d=new Date();
+      const d=window.FarmWorld?.now?.()||new Date();
       date.value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
       time.value=pad(d.getHours())+':'+pad(d.getMinutes());
+      run.ariaPressed='true';
       stamp='home';display(list.scrollTop);
     };
     go.onclick=()=>{
       if(!allowed()||go.hidden)return;
+      const trip=stamp&&stamp!=='home'?FarmVoid.plan(stamp):null;
+      if(stamp&&stamp!=='home'&&(!time.value||!date.value||!trip)){msg.textContent='Choose a valid date and time, 1900–2199.';return;}
+      FarmFollow.end();
+      // Save the origin on the first departure. Only Set @ can replace it.
+      if(!at())setAt();
       if(stamp){
-        if(stamp!=='home'&&(!time.value||!date.value||!FarmVoid.plan(stamp))){msg.textContent='Choose a valid date and time, 1900–2199.';return;}
-        const result=FarmVoid.warp(stamp);
-        if(result!==true){msg.textContent=result||'Unable to travel.';return;}
+        // Unlike the terminal's album itinerary, a clock-only jump never
+        // picks a city. A destination, if selected, resolves after the clock.
+        if(FarmYears.age()!==3&&(stamp==='home'||date.value!==dateOf(t))){
+          FarmDay.rememberVisit();FarmLife.set('age',3);FarmGame.recast();
+        }
+        if(stamp==='home')FarmDay.localTime();
+        else FarmDay.previewMoment(trip.date.getTime()/60000,run.ariaPressed==='true');
       }
       if(modal.open)closeModal();
       if(FarmTowns.guiding)FarmTowns.guide('');
@@ -160,5 +317,5 @@ window.FarmSpaceTime=(()=>{
     display();
     return true;
   }
-  return {allowed,open};
+  return {allowed,open,setAt,at,goAt};
 })();

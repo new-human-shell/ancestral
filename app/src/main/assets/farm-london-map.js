@@ -10,6 +10,16 @@ window.FarmLondonMap=(()=>{
   ];
   const item=i=>'Mind the Gap T-shirt · '+shirts[i][0];
   const owned=i=>state.farm?.pantry?.includes(item(i));
+  function shirt(name){
+    const i=shirts.findIndex((_,j)=>item(j)===name);
+    if(i<0||!owned(i))return;
+    const wearing=FarmLife.get('tubeTee',-1)===i;
+    return {color:shirts[i][1],wearing,toggle(){
+      if(!owned(i)||!FarmLife.merge({tubeTee:wearing?-1:i}))return;
+      FarmGame.recast();
+      return true;
+    }};
+  }
   function outfit(person){
     const i=FarmLife.get('tubeTee',-1);
     if(!person||!Number.isInteger(i)||!shirts[i]||!owned(i))return person;
@@ -91,8 +101,9 @@ window.FarmLondonMap=(()=>{
       const got=owned(i),wear=got&&FarmLife.get('tubeTee',-1)===i;
       ui.select.value=String(i);
       ui.canvas.setAttribute('aria-label',shirts[i][0]+' Mind the Gap T-shirt');
-      ui.get('buy').textContent=wear?'Take off':got?'Wear shirt':'Buy & wear · £12';
-      ui.get('buy').disabled=!got&&money()<12;
+      const full=!got&&state.farm?.pantry?.length>=100;
+      ui.get('buy').textContent=wear?'Take off':got?'Wear shirt':full?'Family bag full':'Buy & wear · £12';
+      ui.get('buy').disabled=full||(!got&&money()<12);
       ui.status.textContent=(note|| (wear?'Wearing it':got?'In your bag':money()<12?'Short of coins':'Family purse'))+' · £'+money()+' in game';
     }
     controls(ui,shirts.map(([name],j)=>[j,name]),key=>{i=+key;update();kiosk(a,i,60);});
@@ -100,14 +111,13 @@ window.FarmLondonMap=(()=>{
     ui.get('buy').onclick=()=>{
       const got=owned(i),off=got&&FarmLife.get('tubeTee',-1)===i;
       if(!got){
-        if(money()<12)return update();
+        if(money()<12||state.farm?.pantry?.length>=100)return update();
         if(!FarmOutings.persist(farm=>{
           farm.coins=money()-12;
-          farm.pantry=[...(farm.pantry||[]),item(i)].slice(-100);
+          (farm.pantry??=[]).push(item(i));
         }))return;
       }
-      FarmLife.set('tubeTee',off?-1:i);
-      FarmGame.recast();
+      if(!shirt(item(i)).toggle())return update();
       update(off?'Back in your bag':got?'Wearing it':'Shirt bought');
     };
     const a=FarmPlacesArt.kit(ui.canvas);
@@ -407,5 +417,5 @@ window.FarmLondonMap=(()=>{
       if(nearest&&dist(nearest)<16)pick(nearest.n.id);
     };
   }
-  return {open,shop,outfit};
+  return {open,shop,outfit,shirt};
 })();

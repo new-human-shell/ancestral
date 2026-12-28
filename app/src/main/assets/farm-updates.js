@@ -57,6 +57,7 @@ window.FarmUpdates=(()=>{
       applying=false;
       reply('failed');
     },value==='downloading'?180000:45000);
+    window.FarmMail?.badge();
     if(visible())render();
     else if(ready()&&noticed!==(next||step)){
       noticed=next||step;
@@ -172,5 +173,13 @@ window.FarmUpdates=(()=>{
     document.addEventListener('visibilitychange',resume);
     window.addEventListener('online',()=>{if(step==='failed'||step==='metered')check();});
   }
-  return {open,reply,resume,ready};
+  function quick(){
+    opening=false;
+    if(!ready())return open();
+    render();
+    if(step==='web'||step==='refresh')apply();
+    else if(step==='ready'||step==='permission')install();
+    else if(step==='ipa'||step==='metered')check(true);
+  }
+  return {open,reply,resume,ready,quick,action:()=>({ipa:'Save unsigned IPA',metered:'Download update',permission:'Allow installs'})[step]||(ready()?'Update now':'Check for updates')};
 })();

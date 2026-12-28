@@ -14,7 +14,7 @@ window.FarmTogether=(()=>{
   let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, markedAt=-Infinity;
   const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
   const link=()=>base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
-  const prose=()=>title(state.other)+', come walk with me in Ancestral. You can play as yourself on your phone or computer. — '+title(state.as);
+  const prose=()=>title(state.other)+', come walk with me in Ancestral. Join my two-player story on your phone or computer. — '+title(state.as);
   const isHere=()=>!!state&&FarmGame.isOpen()&&!FarmLife.visiting&&FarmLife.role===state.as;
   const paired=()=>state?.stage==='together'&&!state.paused&&!state.expired&&isHere();
   const worldId=()=>paired()?state.id:'';
@@ -37,7 +37,7 @@ window.FarmTogether=(()=>{
   }
   function remember(){
     try{const saved=JSON.parse(localStorage.getItem(slot));
-      if(saved&&Object.hasOwn(names,saved.as)&&Object.hasOwn(names,saved.other)&&/^[a-f0-9]{64}$/.test(saved.key))state=saved;
+      if(saved&&!saved.family&&Object.hasOwn(names,saved.as)&&Object.hasOwn(names,saved.other)&&/^[a-f0-9]{64}$/.test(saved.key))state=saved;
     }catch{}
   }
   function pos(){
@@ -67,6 +67,7 @@ window.FarmTogether=(()=>{
     }finally{clearTimeout(t);}
   }
   function reset(){
+    FarmFollow.end('',false);
     FarmMotion.reset();familySprites.clear();
     if(state)FarmWorld.forget(state.id);
     epoch++;dirty=false;
@@ -76,6 +77,7 @@ window.FarmTogether=(()=>{
   function enter(){
     if(modal.open)closeModal();
     FarmKin.dismiss();
+    Homestead.leaveAccount();
     if(isHere()){FarmGame.refresh();return;}
     if(!Object.hasOwn(state,'previous'))state.previous=localStorage.getItem(Homestead.storyKey);
     if(Homestead.owner()===state.as)localStorage.removeItem(Homestead.storyKey);
@@ -154,6 +156,14 @@ window.FarmTogether=(()=>{
     if(!hidden()&&state&&!state.paused&&!state.expired)timer=setTimeout(sync,ms);
   }
   function flush(){dirty=true;if(!running)wake(30);}
+  function pose(role){
+    if(!members().includes(role)||hidden())return null;
+    const p=state.family?visitors[role]:fresh()?live:null;
+    const now=performance.now();
+    if(!p||state.family&&now-heard>=p.ms)return null;
+    const fast=FarmMotion.sample(role,p,now);
+    return fast===p?p:{...p,x:fast.x,y:fast.y,face:fast.face,walking:fast.walking};
+  }
   function motion(){
     if(paired()&&!hidden()&&!failure)FarmMotion.tick(pos(),flush);
   }
@@ -165,10 +175,13 @@ window.FarmTogether=(()=>{
     dirty=false;
     try{
       const offer=paired()&&FarmMotion.wants();
-      const msg=await api('sync',offer?{wantMotion:true}:{});
+      const sent=paired()?FarmFollow.outgoing():null;
+      const msg=await api('sync',{...(offer?{wantMotion:true}:{}),
+        ...(sent?{follow:sent.role}:{}),...(sent?.role&&!session.family?FarmAccess.credentials():{})});
       if(session!==state||busy||session.paused||hidden()||cycle!==epoch)return;
       failure=0;update(msg);
       if(paired()){
+        FarmFollow.confirm(sent,msg);
         const now=performance.now();
         if(now-markedAt>=2000){FarmWorld.mark(session.id);markedAt=now;}
         if(offer&&msg.motion)FarmMotion.connect(msg.motion,session.family?'family':session.id,
@@ -177,10 +190,11 @@ window.FarmTogether=(()=>{
     }catch(e){
       if(session===state&&cycle===epoch&&!hidden()){
         failure++;
+        if(FarmFollow.outgoing()?.role)FarmFollow.end('No signal. Follow cancelled.');
         if(state.family&&[403,409,410,503].includes(e.code)){
-          familyLeave(false);announce(e.code===409?'Control moved to another device.':'Your family key needs to be checked.');
+          familyLeave(false);FarmAccess.refresh();announce(e.code===409?'Control moved to another device.':'Your family key needs to be checked.');
         }else if([403,410].includes(e.code)){
-          FarmMotion.reset();state.expired=true;live=remote=null;entries=[];FarmWorld.forget(state.id);save();
+          FarmFollow.end('',false);FarmMotion.reset();state.expired=true;live=remote=null;entries=[];FarmWorld.forget(state.id);save();
           if(FarmGame.isOpen())FarmGame.refresh();
           if(visible())menu();else announce('The shared door has closed.');
         }
@@ -220,6 +234,7 @@ window.FarmTogether=(()=>{
     flush();
   }
   function familyLeave(send=true){
+    FarmFollow.end('',false);
     if(!state?.family)return;
     if(send)depart();
     FarmMotion.reset();familySprites.clear();
@@ -281,7 +296,7 @@ window.FarmTogether=(()=>{
     if(state?.expired)return panelFor('expired','The door is closed',text('This invitation was put away or expired.'),[
       ['Put away my key',()=>{restore();reset();menu();},'porch-forget']]);
     if(!state){
-      return panelFor('start','Play together',text('One house, two people. Whoever steps away goes back to their everyday routine.'),[
+      return panelFor('start','Play together',text('Use Family keys for your own character. A two-player story shares a garden and leaves your accounts unchanged.'),[
         ['Family keys',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
         ['Invite someone',choose,'porch-start','Separate two-player game'],['Use an invitation',paste,'porch-paste']
       ],false);
@@ -361,8 +376,8 @@ window.FarmTogether=(()=>{
     };
   }
   function choose(){
-    const as=FarmLife.role==='ramya'?'ramya':'jason';
-    const others=['ramya','jason'].filter(k=>k!==as);
+    const as=Object.hasOwn(names,FarmLife.role)?FarmLife.role:'jason';
+    const others=Object.keys(names).filter(k=>k!==as);
     panelFor('choose','Walk as '+title(as),text('Who’s on the other side of the door?'),
       others.map(k=>['Invite '+title(k),()=>invite(as,k),'porch-'+k]),false);
   }
@@ -498,31 +513,49 @@ window.FarmTogether=(()=>{
       }),'porch-close'],['Keep the keys',menu,'porch-back']
     ]);
   }
+  const matchesBell=(sub,key)=>key&&new Uint8Array(sub?.options?.applicationServerKey).join()===key.join();
+  const mailMarker=reg=>new URL('./mail-bell',reg.scope).href;
   function alerts(){
     if(!supportsPush())return panelFor('alerts','Ring my phone',text('For alerts when the game is closed, use the browser edition. On iPhone, add it to the Home Screen before pairing.')+fine('You can still send reminders through the share menu.'),[row],false);
-    if(alertOn)return act(async()=>{
-      update(await api('bell',{endpoint:null}));
-      const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-      await sub?.unsubscribe();controls();hint('The bell is quiet.');
-    });
     act(async()=>{
-      const session=state;
+      const session=state,disable=alertOn;
       const {public:key}=await api('bell-key');
       if(session!==state)return;
       ringKey=Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
+      if(disable){
+        const msg=await api('bell',{endpoint:null});
+        if(session!==state)return;
+        update(msg);
+        const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        // The room can remember an endpoint already replaced in Mail or a
+        // different room. Never silence that service when stopping this bell.
+        if(session===state&&matchesBell(sub,ringKey))await sub.unsubscribe();
+        if(session===state){controls();hint('The bell is quiet.');}
+        return;
+      }
       panelFor('bell','Ring my phone',text('Get a notification when '+title(state.other)+' sends a letter or rings the bell.'),[
         ['Allow notifications',subscribe,'porch-subscribe'],row],false);
     });
   }
   function subscribe(){
-    const permit=Notification.requestPermission();
+    const permit=Notification.requestPermission(),session=state,key=ringKey;
     act(async()=>{
       if(await permit!=='granted')throw Error('Notifications are off in your browser settings.');
       const reg=await navigator.serviceWorker.ready;
       const old=await reg.pushManager.getSubscription();
-      if(old&&new Uint8Array(old.options.applicationServerKey).join()!==ringKey.join())await old.unsubscribe();
-      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ringKey});
-      update(await api('bell',{endpoint:sub.endpoint}));controls();hint('Your bell is on.');
+      const cache=await caches.open('ancestral-mail-push'),marker=mailMarker(reg);
+      if(session!==state)return;
+      if(old&&!matchesBell(old,key)){
+        if(await cache.match(marker))throw Error('Turn off alerts in your mailbox first. This browser allows one notification channel per app.');
+        if(!confirm('Replace the other Ancestral alerts on this browser with your porch bell?'))return hint('Other alerts are still on.');
+        if(session!==state)return;
+        await old.unsubscribe();
+      }
+      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+      if(session!==state)return;
+      await cache.delete(marker);
+      const msg=await api('bell',{endpoint:sub.endpoint});
+      if(session===state){update(msg);controls();hint('Your bell is on.');}
     });
   }
   function peerRole(){
@@ -545,6 +578,8 @@ window.FarmTogether=(()=>{
     return entries.find(e=>e.agreed&&e.day===day&&e.place===place);
   }
   function depart(){
+    FarmFollow.end('',false);
+    visitors={};
     FarmMotion.reset();familySprites.clear();
     clearTimeout(timer);clearTimeout(statusExpiry);epoch++;
     live=remote=null;
@@ -588,5 +623,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,members,contact,motion,transport,familyEnter,familyLeave,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
+  return {menu,members,pose,contact,motion,transport,familyEnter,familyLeave,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();

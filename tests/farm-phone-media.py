@@ -114,6 +114,8 @@ def run(browser):
     assert ios.evaluate("AncestralNative.openCamera();window.last") == {'op':'camera','args':[]}
     assert ios.evaluate("PorchNative.draft('+12025550123','Example');window.last") == {
         'op':'porchDraft','args':['+12025550123','Example']}
+    assert ios.evaluate("PorchNative.email('abc@example.invalid','Example');window.last") == {
+        'op':'porchEmail','args':['abc@example.invalid','Example']}
     assert ios.evaluate("AncestralNative.clipPart('mp4',0,3,'YWJj');window.last") == {
         'op':'clipPart','args':['mp4','0','3','YWJj']}
     ios.close()

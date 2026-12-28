@@ -363,14 +363,6 @@ window.FarmPlacesArt=(()=>{
       }
     };
   }
-  function snowflakes(w,h){
-    return (d,p,c)=>{
-      for(let i=0;i<65;i++){
-        const x=(noise(8,i)+Math.floor(c*6)+Math.sin(c+i)*4)%w;
-        p.rect(x,(noise(i,7)+c*(6+i%9))%h,1+i%2,1+i%2,i%2?'#ffffffad':snow);
-      }
-    };
-  }
   function edmonton(a){
     const {r,w,h,e,f,box,sign,horizon,stamp,line}=a;
     horizon(70,true);r(0,63,w,h-63,'#c6ddee');
@@ -395,9 +387,8 @@ window.FarmPlacesArt=(()=>{
     box(265,46,74,67,walnut);r(266,46,72,3,snow);
     for(const x of [270,293,316]){box(x,55,18,37,gold);r(x+8,55,2,37,ink);r(x,72,18,2,ink);}
     sign(302,94,'LIBRARY',red);stamp('pine',337,194);
-    const flakes=snowflakes(w,h);
     return (d,p,c)=>{
-      flakes(d,p,c);
+
       const angle=Math.sin(c*3)*.66,x=184+Math.sin(angle)*40,y=61+Math.cos(angle)*40;
       for(let j=0;j<40;j++)p.rect(184+Math.sin(angle)*j,61+Math.cos(angle)*j,1,1,cream);
       p.ellipse(x,y,5,5,amber);p.ellipse(x-1,y-1,3,3,gold);

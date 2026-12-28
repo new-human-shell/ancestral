@@ -4,7 +4,7 @@
 'use strict';
 window.FarmOverworld=(()=>{
   const {open:go,show,get,set}=FarmPage;
-  const sheets={town:'Town',roads:'Roads',drawn:'Paper',years:'Album'};
+  const sheets={town:'Streets',roads:'Trips',drawn:'Drawings',years:'Keepsakes'};
   const extra=new Map();
   const town=['town','school','ihop','heb','bbq','panera','cowboys'];
   const make=(id,label,icon,title=label,terms='',visit,note='')=>({id,label,icon,title,terms,visit,note});
@@ -487,7 +487,10 @@ window.FarmOverworld=(()=>{
     const w=world(),home=w.current?.district;
     let district=typeof start==='string'?w.districts.find(d=>d.id===start):null;
     let sheet=district?.sheet||home?.sheet||'town',offset=0,list=false,persons;
-    const root=show('Pocket map','<nav class="ow-tabs" aria-label="Map sheets"></nav>'+
+    const atlas=FarmCartography,origin=FarmTowns.here();
+    let city=origin,level=district?'archive':'here';
+    const root=show('Map','<nav class="ow-route" aria-label="Map scale"></nav>'+
+      '<nav class="ow-tabs" aria-label="Archive collections"></nav>'+
       '<div class="ow-tools"><input type="search" autocomplete="off" spellcheck="false" aria-label="Find a place or person" placeholder="Place or person"><button type="button" data-map="pins" aria-label="Pinned places">★</button><button type="button" data-map="here">Here</button></div>'+
       '<div class="ow-caption" aria-live="polite"></div><div class="ow-locations"></div><div class="ow-tail"></div>',[],'overworld');
     const tabs=root.querySelector('.ow-tabs'),filter=root.querySelector('input'),head=root.querySelector('.ow-caption'),
@@ -496,19 +499,24 @@ window.FarmOverworld=(()=>{
       filter.placeholder='Find a place';
       filter.setAttribute('aria-label','Find a place');
     }
-    const current=root.querySelector('[data-map=here]');
-    current.disabled=!home;
-    current.setAttribute('aria-label',home?'Show my location · '+w.current.title:'No nearby point');
+    const route=root.querySelector('.ow-route'),current=root.querySelector('[data-map=here]');
+    current.setAttribute('aria-label','Show my location · '+w.game.place);
     function scroll(){
-      modal.scrollTop=0;modalContent.scrollTop=0;
+      modal.scrollTop=0;modalContent.scrollTop=0;body.scrollTop=0;
     }
     function switchTo(area,key,page=0,mode=false){
-      district=area;sheet=key;offset=page;list=mode;
+      level='archive';district=area;sheet=key;offset=page;list=mode;
+      filter.value='';filter.blur();draw();scroll();
+    }
+    function browse(scale,id=city.id,mode=false){
+      level=scale;list=mode;
+      city=level==='here'?origin:FarmTowns.all.find(c=>c.id===id)||origin;
       filter.value='';filter.blur();draw();scroll();
     }
     function locate(p){
-      const d=p.district;
-      switchTo(d,d.sheet,Math.floor(d.places.findIndex(v=>v.id===p.id)/12));
+      const d=p.district,id=atlas.cityFor(p);
+      if(id)browse('city',id,true);
+      else switchTo(d,d.sheet,Math.floor(d.places.findIndex(v=>v.id===p.id)/12));
       body.querySelectorAll('[data-place]').forEach(el=>{
         if(el.dataset.place===p.id){
           el.classList.add('ow-found');el.focus({preventScroll:true});
@@ -547,9 +555,64 @@ window.FarmOverworld=(()=>{
     }
     const showTitle=label=>head.append(node('strong',null,label));
     function clearView(){
-      for(const el of [body,tail,head])el.replaceChildren();
+      for(const el of [body,tail,head,route])el.replaceChildren();
+      body.scrollTop=0;
+      tabs.hidden=level!=='archive'||!!filter.value||list==='pins';
       pins.setAttribute('aria-pressed',String(list==='pins'));
       [...tabs.children].forEach(btn=>btn.setAttribute('aria-pressed',String(sheet===btn.dataset.sheet&&list!=='pins'&&!filter.value)));
+      const zone=atlas.country(city.id);
+      const path=[['world','World'],['country',zone.label],['city',city.name]];
+      if(level==='here')path.push(['local','Here']);
+      for(const [key,title] of path){
+        if(route.childElementCount)route.append(node('span',null,'›'));
+        const b=button(title,()=>browse(key==='local'?'here':key));
+        if((key==='local'?'here':key)===level&&list!=='pins'&&!filter.value)b.setAttribute('aria-current','page');
+        b.dataset.map=key;route.append(b);
+      }
+    }
+    function tool(parent,key,label,fn){
+      const b=button(label,fn,'ow-prev');b.dataset.map=key;parent.append(b);return b;
+    }
+    function select(entry){
+      if(entry.kind==='country'){
+        const zone=atlas.countries.find(c=>c.id===entry.id);
+        return browse('country',zone.ids.includes(city.id)?city.id:zone.ids[0]);
+      }
+      if(entry.kind==='city')return browse('city',entry.id);
+      if(entry.kind==='walk'){
+        closeModal();FarmGame.walkTo(entry.target);return;
+      }
+      const p=w.byId.get(entry.id);
+      if(p)return enter(p);
+      if(city===origin)return FarmTowns.guide(city.id,entry.id,entry.title);
+      FarmGlobe.usa(city.id,entry);
+    }
+    function chart(){
+      const zone=atlas.country(city.id);
+      const names={here:w.game.place,world:'World',country:zone.name,city:city.place};
+      if(level!=='world'){
+        const up={here:'city',city:'country',country:'world'}[level];
+        tool(head,'up','‹',()=>browse(up)).setAttribute('aria-label','Back to '+names[up]);
+      }
+      showTitle(list&&level==='here'?city.name:names[level]);
+      tool(head,'list',list?'Map':'Places',()=>{list=!list;draw();scroll();});
+      if(list){
+        const places=[...w.byId.values()].filter(p=>{
+          const id=atlas.cityFor(p);
+          if(level==='world')return true;
+          if(level==='country')return zone.ids.includes(id);
+          return id===city.id||level==='here'&&!id&&p.district===home;
+        });
+        for(const p of places)item(p);
+      }else{
+        atlas.draw(body,level,city,w,select);
+        const hint={world:'Choose a country',country:'Choose a city',city:'Tap a gate for directions',here:'Tap a door to walk there'};
+        body.append(node('div','ow-key',hint[level]));
+      }
+      if(city.id==='london'&&origin===city&&['city','here'].includes(level))
+        tool(tail,'london','London streets',()=>FarmLondon.map());
+      if(level==='city'&&city!==origin)
+        tool(tail,'guide','Directions',()=>FarmGlobe.usa(city.id));
     }
     function back(){
       const b=button('‹ '+sheets[sheet],()=>switchTo(null,sheet),'ow-prev');
@@ -567,7 +630,9 @@ window.FarmOverworld=(()=>{
         if(title.includes(q))return 2;
         return tokens.every(t=>all.includes(t))?3:9;
       };
-      const results=[];
+      const results=[],matches=[];
+      for(const c of atlas.countries)if(score(c.name,c.label)<3||fold(c.label)===q)matches.push({kind:'country',...c});
+      for(const c of FarmTowns.all)if(score(c.name,c.code)<3||fold(c.code)===q)matches.push({kind:'city',...c});
       for(const p of w.byId.values()){
         const weight=score(p.title,p.label+' '+(p.terms||'')+' '+p.district.title+' '+p.district.terms);
         if(weight!==9)results.push({p,weight});
@@ -577,9 +642,14 @@ window.FarmOverworld=(()=>{
         if(weight!==9)results.push({p:person.place,person,weight:weight+.1*(person.priority||0)});
       }
       results.sort((a,b)=>a.weight-b.weight);
-      showTitle(results.length?results.length+' found':'No matches here');
+      const count=matches.length+results.length;
+      showTitle(count?count+' found':'No matches here');
       const clear=button('Clear',()=>{filter.value='';filter.focus();draw();},'ow-prev');head.append(clear);
-      if(!results.length)body.append(node('p','ow-empty','Try a shorter name or the name of a nearby street.'));
+      if(!count)body.append(node('p','ow-empty','Try a shorter name or the name of a nearby street.'));
+      for(const c of matches){
+        const row=button(c.name+' · '+(c.kind==='city'?'City map':'Country map')+' ›',()=>select(c),'ow-match');
+        row.dataset[c.kind]=c.id;body.append(row);
+      }
       for(const {p,person} of results)item(p,person);
     }
     function draw(search=true){
@@ -587,10 +657,17 @@ window.FarmOverworld=(()=>{
       clearView();
       if(list==='pins'){
         showTitle('Pinned places');
-        head.append(button('Show all',()=>switchTo(null,sheet,0,true),'ow-prev'));
+        head.append(button('Show all',()=>browse('world',city.id,true),'ow-prev'));
         const save=ribbons().map(k=>w.byId.get(k)).filter(Boolean);
         if(!save.length)body.append(node('p','ow-empty','Open a district list or find a place by name. Tap its star to keep the way back.'));
         save.forEach(p=>item(p));return;
+      }
+      if(level!=='archive'){
+        chart();
+        tool(tail,'archive','Archive',()=>switchTo(null,sheet));
+        tool(tail,'usa','US map',()=>FarmGlobe.usa(origin.lon>-63?'austin':origin.id));
+        tool(tail,'globe','Globe',()=>FarmGlobe.open(city.id)).dataset.geo='switch';
+        return;
       }
       if(district)back();
       showTitle(district?.title||({town:'Around town',roads:'Farther out',drawn:'The sketchbook',years:'Books & keepsakes'})[sheet]);
@@ -640,8 +717,8 @@ window.FarmOverworld=(()=>{
       if(e.key==='Escape'&&filter.value){e.preventDefault();e.stopPropagation();filter.value='';draw();}
       if(e.key==='Enter'){e.preventDefault();body.querySelector('button')?.focus();}
     };
-    current.onclick=()=>home&&locate(w.current);
-    pins.onclick=()=>switchTo(null,sheet,0,list==='pins'?false:'pins');
+    current.onclick=()=>browse('here');
+    pins.onclick=()=>{list=list==='pins'?false:'pins';filter.value='';draw();scroll();};
     draw();
   }
   FarmLife.register({overworld:open});

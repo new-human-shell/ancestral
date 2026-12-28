@@ -131,6 +131,24 @@ window.FarmFamilyHistory=(()=>{
         ['రా, తిను. Come eat. I found that bug while I was making the chutney.',
          'అయ్యో! The loop is fine. We just started counting one place too late.']);
     }
+    if(id==='hyderabad-home'&&year>=2026&&FarmLife.role==='ramya'&&!FarmYears.future()){
+      const lines={
+        satish:[
+          'Making a living is serious business. I’ve put your invoice on the fridge. There was a gold star left over.',
+          'I did the accounts. We can afford two cups of tea. Three, if you’re staying.',
+          'I rang your uncle to ask him something. Forty minutes. Never did remember the question.'
+        ],
+        roopa:[
+          'You can’t put a child to bed by pressing a button. I tried. She pressed it back.',
+          'I was going to remind you to call your mother. Then I thought, అబ్బా, she’s standing in my kitchen.',
+          'You get no points for remembering how somebody takes their tea. Two sugars, still?'
+        ]
+      };
+      for(const p of cast)if(lines[p.historyId]){
+        p.salutation='This isn’t a game, Ramya.';
+        p.historyLine=lines[p.historyId];
+      }
+    }
     if(id==='waterloo-home'&&year>=2019)add('uncle','రా! Take the spare key. I’ll leave the hallway light on in case the lab runs late.');
     if(id==='seattle-home'&&year>=2022){
       add('aunt','వచ్చావా? Come in. I put a towel by the door for the rain.');

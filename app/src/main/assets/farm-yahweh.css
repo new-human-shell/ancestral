@@ -1,0 +1,56 @@
+/* A smaller, night-blue shell inside the everyday phone. */
+#modal[data-kind=yahweh]{max-width:430px;overscroll-behavior:contain}
+#modal[data-kind=yahweh] .dialog-inner{padding:13px}
+#modal[data-kind=yahweh] .dialog-head{margin-bottom:9px}
+#modal[data-kind=yahweh] .dialog-head h2{font-size:27px;line-height:1}
+.yh-pane{
+  display:flex;flex-direction:column;gap:8px;background:#20283d;color:#ffedbf;overflow-wrap:anywhere;
+  padding:12px;border:5px solid #3d2834;box-shadow:inset 0 0 0 2px #45606d,0 3px #ce9558;
+  border-radius:12px;font:400 21px/1.06 var(--farm-pixel)
+}
+.yh-pane button{
+  color:#ffefc3;background:#345465;border:2px solid #13192b;box-shadow:inset 0 2px #688795,inset 0 -2px #2e3d57;
+  padding:6px 8px;font:inherit;min-height:44px;min-width:0;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere
+}
+.yh-pane button[aria-pressed=true],.yh-pane [data-yh=set],.yh-pane [data-yh=keep],.yh-pane [data-yh=save]{
+  color:#182635;background:#a4dcb3;box-shadow:inset 0 2px #d6f4c8,inset 0 -3px #4fa789
+}
+.yh-pane button[aria-pressed=true] small{color:#1c4a48}
+.yh-pane button:active{transform:translateY(1px)}
+.yh-pane button:focus-visible,.yh-pane :is(input,textarea):focus-visible{outline:3px solid #ffc863;outline-offset:0}
+.yh-pane button:disabled{opacity:.65}
+.yh-pane button[data-yh=home],.yh-pane button[data-yh=phone]{
+  align-self:flex-start;color:#b0dfdf;background:transparent;box-shadow:none;text-align:left;border:0;padding:0 6px
+}
+.yh-pane .yh-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px 8px;padding:5px 0}
+.yh-pane .yh-grid button{border:none;display:grid;justify-items:center;gap:4px;background:none;box-shadow:none;font-size:23px}
+.yh-pane canvas{display:block;image-rendering:pixelated}
+.yh-grid canvas{width:min(19vw,84px);height:auto}
+.yh-view{width:100%;height:auto;box-shadow:0 2px #162233}
+.yh-row{display:flex;gap:5px}
+.yh-row>*{flex:1;min-width:0}
+.yh-status{padding:0 3px 3px;color:#d3f1f0}
+.yh-status div:last-child{text-align:right}
+.yh-pane .yh-sub,.yh-pane small{font-size:18px;line-height:1.08;display:block;color:#acd0d9}
+.yh-title{font-size:25px;color:#ffdda0}
+.yh-good{color:#a6edac;font-size:23px}
+.yh-error{padding:7px;color:#ffe4c2;background:#753a45}
+.yh-caption{font-size:20px;color:#e0caf8}
+.yh-big{font-size:34px;color:#fff2ce;line-height:1}
+.yh-big sub{color:#a8e0f7;font-size:19px}
+.yh-field{min-width:0;display:block}
+.yh-pane .yh-field input,.yh-pane textarea{
+  display:block;width:100%;min-width:0;max-width:100%;color:#fff4d4;background:#151e2e;border:2px solid #658998;
+  padding:5px 7px;box-shadow:none;font:400 21px/1.05 var(--farm-pixel);color-scheme:dark;margin-top:4px
+}
+.yh-paper{font:15px/1.3 monospace;color:#c4f3d2;margin:8px 0;white-space:pre-wrap;max-height:42vh;overflow:auto;background:#121d2f;padding:7px}
+.yh-pane .yh-list{display:grid;gap:4px;max-height:42vh;overflow:auto;scrollbar-color:#7a9da8 #20283d}
+.yh-pane .yh-list button{text-align:left}
+.yh-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.yh-pane .yh-week button{font-size:18px;padding:4px 0}
+.yh-pane .yh-week button[aria-pressed=true]{background:#23394d;color:#ffdd70;box-shadow:inset 0 0 0 2px #e3a458}
+.yh-week canvas{width:60%;height:54px;margin:2px auto 3px}
+@media(max-width:350px){.yh-pane{font-size:19px;padding:8px}.yh-pane button{padding-inline:4px}.yh-big{font-size:29px}}
+.yh-alert{width:min(340px,90vw);margin:auto;max-height:85vh;overflow:auto;border:4px solid #efc479;padding:5px;background:#8d5860}
+.yh-alert::backdrop{background:#141428ad}
+.yh-alert button{background:#ac4654;box-shadow:inset 0 2px #da7780,inset 0 -2px #6b3144}

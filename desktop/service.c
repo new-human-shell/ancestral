@@ -96,19 +96,6 @@ static int valid_key(const char *s) {
     return n >= 32 && n <= 128 &&
            strspn(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") == n;
 }
-static int random_key(char key[65]) {
-    unsigned char bytes[32];
-    FILE *f = fopen("/dev/urandom", "rb");
-    if (!f)
-        return 0;
-    size_t n = fread(bytes, 1, sizeof bytes, f);
-    fclose(f);
-    if (n != sizeof bytes)
-        return 0;
-    for (size_t i = 0; i < n; i++)
-        sprintf(key + 2 * i, "%02x", bytes[i]);
-    return 1;
-}
 static cJSON *load_account(int dir) {
     int fd = openat(dir, "inbox.json", O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0)
@@ -168,18 +155,23 @@ static cJSON *run_service(int dir, const char *op, cJSON *args, cJSON *account) 
             return failure("Include the country code (for example +1).");
         if (active && strcmp(mine, phone))
             return failure("This desktop already has a different inbox.");
-        char generated[65];
         if (*recovery)
             key = recovery;
-        else if (strcmp(mine, phone) || !*key) {
-            if (!random_key(generated))
-                return failure("Could not generate an inbox key.");
-            key = generated;
-        }
+        else if (strcmp(mine, phone))
+            return failure("Enter your original inbox recovery key.");
         if (!valid_key(key))
             return failure("Check your inbox recovery key.");
-        if (!active && !write_account(dir, phone, key, 0))
-            return failure("Could not save the inbox key.");
+        /* Authenticate before calling claim, even on a legacy relay. */
+        cJSON *probe = cJSON_CreateObject();
+        cJSON_AddStringToObject(probe, "peer", phone);
+        cJSON *checked = post("peer", key, probe);
+        cJSON_Delete(probe);
+        if (*field(checked, "error"))
+            return checked;
+        int known = cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(checked, "registered"));
+        cJSON_Delete(checked);
+        if (!known)
+            return failure("Check the original number and inbox recovery key.");
         cJSON *claim = cJSON_CreateObject();
         cJSON_AddStringToObject(claim, "phone", phone);
         cJSON *result = post("claim", key, claim);
@@ -191,7 +183,7 @@ static cJSON *run_service(int dir, const char *op, cJSON *args, cJSON *account) 
         return result;
     }
     if (!active)
-        return failure("Set up your number or restore your inbox with its recovery key first.");
+        return failure("Restore your existing inbox with its recovery key first.");
     if (!strcmp(op, "recovery")) {
         cJSON *o = cJSON_CreateObject();
         cJSON_AddStringToObject(o, "recoveryKey", key);

@@ -6,11 +6,29 @@ An offline-first family homestead for Android, iPhone, iPad and Linux. Keep note
 
 The Electron window and standalone C terminal client run the same native interface and use the same local family. All clients can open the same phone-number inbox.
 
-## A place for two
+## A place for the family
 
-Pick **Jason** or **Ramya** on a fresh install. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to try a solo story as Jason, Ramya, Mei or Luna. You can visit your own childhood. Keep a little distance from your younger self. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
+Pick **Jason**, **Ramya** or **Mei** on a fresh install. You can try any of their stories offline. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to try a solo story as Jason, Ramya, Mei or Luna. You can visit your own childhood. Keep a little distance from your younger self. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
 
-For two devices, open **Settings → Play together → Invite someone**. Choose the other player, then share the invitation. The other player opens it in the browser or pastes it into **Play together → Use an invitation**. Check that both screens show the same six digits before opening the door. Invitations work once and last a day.
+### Keys and invitations
+
+Open **Phone → Keys** on the installation that holds your account. The organizer can choose **Invite Mei** or **Invite Ramya**. Any linked player can use **Profile & invitations → Invite someone**. Enter a phone number or email, check the name and portrait, then send the prepared invitation in Messages or email. A link expires in 48 hours.
+
+Open the link on the device you want to use. For the installed app, paste it into **Phone → Keys → Use a link** there. Choose **Request access** and reply to the original text or email with the reply link. The inviter checks the actual sender in that same conversation and approves the device. If a reply opens in another browser, paste it on the sending device under **Profile & invitations → Invitations & replies → Use a reply link**. Returning players keep their key. Clearing app data can remove it.
+
+Select **Check my key** and play your assigned character. The organizer can see the invitation history under **Profile & invitations → Web of trust**. A reported invitation records an introduction that predates the ledger. Only an approved device can join the family as that person.
+
+### Mail and updates
+
+Tap the mailbox above the game. A number counts unread letters. A gold dot means a release is available. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
+
+**Write a letter** can reach another linked family member. The organizer can also enter the mailbox code displayed on someone’s device or select **Everyone**. Review the audience before sending. The service stores readable message text. The mailbox shows the latest 32 letters.
+
+### Walking together
+
+For family play use **Phone → Keys**. In **Phone → Space Time**, enter `follow Ramya` to jump to her live location and trail her through doors. Walk, press **B**, or type `unfollow` to stop. Only players in the same active world can follow each other. A local character keeps their ordinary schedule when the real player leaves. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
+
+For a separate two-player story, open **Settings → Play together → Invite someone**. Choose the other player, then share the invitation. The other player opens it in the browser or pastes it into **Play together → Use an invitation**. Check that both screens show the same six digits before opening the door. Invitations work once and last a day.
 
 Look for each other in the same place on the same game date. Open **Phone → Calls → Play together** to see where the other person is. Choose **Walk to** to get directions. When someone closes the game, their character returns to their usual routine. A lost connection can take about eight seconds plus the next check. The household follows Austin time on both devices. Each person can still take a separate trip through time.
 
@@ -18,7 +36,13 @@ Plant something together. One of you can water it and the other can pick it tomo
 
 Reopen the same app or browser profile to return. Keep the app data on both devices. An exported solo save does not include the key. **My key → Pause sharing** lets you visit your own garden. **End shared world** deletes the shared garden and book for both people. Closing the app never ends the world.
 
-For browser notifications choose **Play together → My key → Ring my phone** and allow alerts. On an iPhone, use Safari’s **Add to Home Screen** before pairing, then open that copy and paste the invitation there. Native builds receive letters in the game and check for new ones when you return.
+For browser notifications choose **Play together → My key → Ring my phone** and allow alerts. On an iPhone, use Safari’s **Add to Home Screen** before pairing, then open that copy and paste the invitation there. A browser can have one active notification channel per installation. Choose between porch alerts and mailbox alerts.
+
+## Weather and the Square Mile
+
+The game uses nearby station observations from [NOAA Aviation Weather](https://aviationweather.gov/data/api/) and hourly forecasts from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The station codes and fixed map coordinates represent the game’s 19 towns. This works without your device location. Dates beyond available reports use a repeatable seasonal estimate. **Yahweh → Weather** shows the source and converts units.
+
+London follows its actual weather until you enter the City. There, bring an umbrella. Try a round at Shakespeare’s Ankles, then check **Bag** or **Backpack** for anything you bought. At the Bank of England, ask the clerk for the cart. All deposits and withdrawals happen underground.
 
 ## The road out of town
 
@@ -341,8 +365,8 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * A local workshop per venture with GitHub repository bookmarks. No GitHub account, token, OAuth, or shared permission is connected.
 * Invitation, collaboration, sync, and integration placeholders; a persistent configurable USD harvest goal (default $1,000). See ROADMAP.md.
 * Ideas with one or more collaborators, stages, funding target and commitments (planning only), notes and checkable tasks with assignee and optional due date.
-* Phone-number inboxes on Cloudflare. Open **Messages → Set up my number**. Add someone to Family, open their conversation, and choose **Ancestral**. Their messages wait even if they have never installed the app. When they set up their number, **Message requests → Add & read** lets them add a new sender. Open Messages to sync.
-* This prototype uses first claim. It does not verify number ownership by SMS. The first successful claimant can read the waiting messages. **Show recovery key** lets you save access for another phone or a reinstall. Anyone with that key can open the inbox. The service can read message contents. Family backups omit the inbox credential.
+* Open **Messages → My keys & invitations** to use the link from an invitation sent by text or email. Reply in that conversation so the person who invited you can check the sender and approve this device. A local family card alone grants no account access.
+* Existing phone inboxes still work. Open **Messages → Restore a phone inbox** with the original number and the key from **Show recovery key** on your old device. Keep the key private. Anyone with it can access that inbox. The service can read message contents. Family backups omit the inbox credential. For a contact without a phone inbox, use an invitation or a carrier text.
 * Family cards open a profile when tapped. Their disclosure arrow shows interests and skills inline. Choose **Edit profile** to change text and **Edit appearance** to open the character controls.
 * Choose **Carrier SMS** to send a carrier text. **Messages → Carrier SMS → Make Ancestral my SMS app** opens Android’s default-app chooser. Ancestral can receive carrier texts with the app closed, show notifications, load text history and track Android’s send result. Manage the optional footnote in Messages. Picture and group MMS show an arrival notice when available. Media download, MMS replies and RCS require a compatible messenger.
 * Contact picking via Android's system UI.
@@ -424,7 +448,7 @@ The door beside Ramya leads to the bathroom and walk-in closet. Check the baby m
 
 Try a Wednesday evening, the 22nd, or a weekend breakfast using the in-game Terminal. Travel never grants after-hours guest access. During the cartoon countdown, Mei approaches Luna, gives three/two/one more episode reminders, and says the Chinese pinky promise. Luna’s police SUV and trampoline, the IHOP booth antics, and Mei’s eye mask and adult bedtime/wake interactions are local animated scenes. Television programs are original silent pixel animations, not footage or soundtracks from real shows.
 
-To invite another household adult with a permanent house key, set up your own Ancestral inbox, add the adult’s phone-number profile, and select the house-key option in the invitation. A digest goes through the existing addressed inbox, and the random private code goes via the SMS composer. On the other phone, set up its inbox, choose Visit → House key, and enter the sender’s number and SMS code. Other visitors can enter the fictional household between 6:45 AM and 8:30 PM local time. The keys grant entry to the local fictional simulation; they do not expose another device’s family backup, messages, or live save data. Device-to-device SMS delivery still needs a real-phone check.
+For a local story visit between two existing phone inboxes, open the household member’s family profile and choose **Invite → Send a house key**. The inbox carries a digest. Send the private house key by SMS. On the receiving phone choose **Farm Clock → Enter house key** and enter the sender’s number and private key. Other visitors can enter the fictional household between 6:45 AM and 8:30 PM local time. The keys grant entry to the local fictional simulation; they do not expose another device’s family backup, messages, or live save data. Device-to-device SMS delivery still needs a real-phone check.
 
 For the new interactive regression tests, run the following with a working Chromium executable and Playwright:
 

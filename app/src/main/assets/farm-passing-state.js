@@ -135,7 +135,9 @@ window.FarmPassingData=(()=>{
   }
 
   function profile(area,t){
-    const climate=weather(t,data('dawnwatch'));
+    const actual=['town','yard','parents-yard','call-street','jing-landing'].includes(area)&&!t.weather&&!t.sky?
+      FarmClimate.local(FarmClimate.cityId(area),t).kind:null;
+    const climate=weather(actual?{...t,weather:actual==='cloud'?'clear':actual}:t,data('dawnwatch'));
     const kind=areas(area),seed=hash(area);
     return {area,t,kind,outside:openAir.has(area),seed,climate,lived:previous(climate,t),
       age:FarmYears.age(),role:FarmYears.future()?'luna':FarmLife.role,home:kind==='home',district:has(regions,kind)};

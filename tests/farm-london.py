@@ -41,12 +41,11 @@ def run(browser):
     stand('moorgate')
     look('atm-moorgate')
     old,account=money()
-    act('deposit')
-    assert money()==[old-10,account+10]
+    assert 'mine cart' in words() and p.locator('[data-choice=deposit]').count()==0
     act('done')
     stand('westminster')
     look('atm-westminster')
-    act('withdraw')
+    assert 'mine cart' in words() and p.locator('[data-choice=withdraw]').count()==0
     assert money()==[old,account]
     act('done')
     stand('host')

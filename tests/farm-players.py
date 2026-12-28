@@ -1,4 +1,4 @@
-"""Two story books on one phone, the holiday house and the tiny game."""
+"""Three story books on one phone, the holiday house and the tiny game."""
 from pathlib import Path
 from datetime import datetime,timezone
 from playwright.sync_api import sync_playwright
@@ -26,6 +26,15 @@ def run(browser):
         tap('#farm-settings');tap('#kit-player');choose('kin-switch');choose(key)
     p.goto(day['URL'])
     p.clock.run_for(500)
+    assert p.locator('.kin-first [data-player]').evaluate_all('bs=>bs.map(b=>b.dataset.player)')==['jason','ramya','mei']
+    for w,h in [(320,568),(640,320),(360,730)]:
+        p.set_viewport_size(dict(width=w,height=h));p.clock.run_for(150)
+        assert p.locator('.kin-first button').evaluate_all('''buttons=>buttons.every(b=>{
+            const r=b.getBoundingClientRect();
+            return r.x>=0&&r.right<=innerWidth&&r.y>=0&&r.bottom<=innerHeight&&
+              [0.5,0.8].every(frac=>b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*frac)));
+        })''')
+        snap('start-'+str(w))
     snap('start')
     tap('[data-player=ramya]')
     assert cast()==['Jason','Mei','Luna']
@@ -69,12 +78,18 @@ def run(browser):
     day['walk'](p,'portal','stairs','upstairs',limit=21000)
     day['walk'](p,'look','kin-mirror','modal',limit=23000)
     assert p.locator('[data-choice=mirror-switch]').inner_text()=='Play as Ramya'
+    choose('mirror-mei')
+    assert p.evaluate('FarmLife.role')=='mei' and 'Testguest' not in cast()
+    p.evaluate("FarmLife.set('playerNote','A note for Mei')")
     switch('inside-ramya')
+    assert p.evaluate("FarmLife.get('playerNote')") is None
     assert 'Testguest' in cast() and 'Scott' in cast()
     p.reload();p.clock.run_for(500)
     assert 'Testguest' in cast() and p.evaluate('FarmLife.role')=='ramya'
+    switch('inside-mei')
+    assert p.evaluate("FarmLife.get('playerNote')")=='A note for Mei'
     assert not errors,errors
-    print('PASS separate families, both characters, nested game, holiday closure and return to school')
+    print('PASS three first-launch characters and journals, nested game, holiday closure and return to school')
     p.close()
 
 with sync_playwright() as pw:

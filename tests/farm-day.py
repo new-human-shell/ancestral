@@ -125,7 +125,7 @@ def run(browser):
     walk(p,'portal','stairs','parents-up')
     assert all(actors(p)[r]['asleep'] for r in ['mark','susie'])
     back(p);back(p)
-    assert data(p)['area']=='crossroads'
+    assert data(p)['area']=='neighbor-street',data(p)['area']
     p.evaluate('FarmGame.lane()')
     preview(p,540)
     walk(p,'portal','town','town')

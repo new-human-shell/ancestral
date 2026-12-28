@@ -40,7 +40,7 @@ public final class DeviceTools extends Fragment implements LocationListener {
     private boolean waiting;
     private final Runnable timeout=()->finish("Location unavailable. Try again outdoors or use a saved place.",null);
 
-    public static void install(Activity owner,WebView web) {
+    public static DeviceTools install(Activity owner,WebView web) {
         DeviceTools tools=(DeviceTools)owner.getFragmentManager().findFragmentByTag(TAG);
         if(tools==null){
             tools=new DeviceTools();
@@ -49,6 +49,11 @@ public final class DeviceTools extends Fragment implements LocationListener {
         tools.view=web;
         // Expose only request(), never the Fragment lifecycle.
         web.addJavascriptInterface(tools.new Gate(),"DeviceTools");
+        return tools;
+    }
+
+    void weather(String id) {
+        begin("weather."+id,"location","","");
     }
 
     public final class Gate {
@@ -61,6 +66,10 @@ public final class DeviceTools extends Fragment implements LocationListener {
     private void emit(String token,String reason,JSONObject data) {
         if(view==null || token==null || !isAdded())return;
         try {
+            if (token.startsWith("weather.")) {
+                Physical.reply(view,token.substring(8),reason == null ? data : new JSONObject().put("error",reason));
+                return;
+            }
             JSONObject event=new JSONObject().put("token",token).put("error",reason).put("value",data);
             view.evaluateJavascript("window.dispatchEvent(new CustomEvent('tool-result',{detail:JSON.parse("+
                 JSONObject.quote(event.toString())+")}))",null);

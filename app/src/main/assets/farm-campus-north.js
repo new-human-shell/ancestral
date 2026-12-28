@@ -42,19 +42,14 @@ window.FarmCampusNorth=(()=>{
   for(const [key,[name]] of Object.entries(faculty))rooms['boone-'+key]=[242,196,name+' · Walker Hall','boone-walker','WALKER'];
   const has=id=>Object.hasOwn(rooms,id);
 
-  // A seasonal sketch, not a live forecast. Re-entering the same day keeps
-  // the same weather across downtown, the quad and the station windows.
   function weather(t,boone=false){
-    const m=t.month,seed=FarmArt.noise(t.year*12+m,t.day,boone?8:3);
-    const mean=(boone?[0,2,6,10,15,19,21,20,17,11,6,2]:[-11,-9,-3,5,11,16,18,17,11,5,-4,-10])[m];
-    const cycle=Math.cos((t.minutes-900)*Math.PI/720);
-    const temp=Math.round(mean+(seed%15-7)*(mean<1?1.6:.8)+5*cycle);
-    const wet=seed%100<(boone?34:mean<1?21:29),ice=wet&&temp<=0;
+    const m=t.month,report=FarmClimate.local(boone?'boone':'edmonton',t);
+    const temp=report.temp,ice=report.kind==='snow',wet=ice||report.kind==='rain',mean=temp;
     const frost=ice||(!boone&&(mean<-3||mean<0&&temp<4));
     const dusk=(boone?1140:1110)-Math.round((boone?80:161)*Math.cos((m+.45)*Math.PI/6));
     const dark=t.minutes>=dusk||t.minutes<1530-dusk;
     return {temp,wet,ice,frost,dark,fall:!frost&&(boone?m===9:m===8||m===9),
-      description:temp+'°C · '+(ice?'snow flurries':wet?'rain':dark?'clear night':frost?'bright over snow':'clear sky')};
+      description:temp+'°C · '+(report.kind==='clear'&&dark?'clear night':report.sky.toLowerCase())};
   }
   // A route is a list of [first minute, room, feet x, feet y]. Use the
   // same entries for the chalkboard directory, actors and their seats.
@@ -381,7 +376,7 @@ window.FarmCampusNorth=(()=>{
     for(let j=0;j<4;j++)r(cx-4+j,h-14+j,8-2*j,1,gold);
     return {w,h,name,bounds,targets,blocks,spawn,seats,spots:{},paint(d,p,clock,now,sprites){
       d.drawImage(floor,0,0);
-      if(outdoor)sprites.push({y:h+1,draw:()=>art.weather(p,clock,c,w,h)});
+      if(outdoor)sprites.push({y:h+1,draw:()=>art.weather(p,clock,{...c,wet:false},w,h)});
     }};
   }
 

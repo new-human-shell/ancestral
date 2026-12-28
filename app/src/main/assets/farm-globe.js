@@ -155,6 +155,27 @@ window.FarmGlobe=(()=>{
     button('prev',()=>step(-1));button('next',()=>step(1));
     button('local',()=>FarmOverworld.open());
     button('switch',()=>globe&&s.target.lon>-63?openMap(false,'austin'):openMap(!globe,s.target.id,selected()));
+    controls(canvas,s,draw,choose,step);
+  }
+
+  // Space Time shares the atlas projection, pin hit boxes and gesture rules.
+  // Selection is local until the traveller explicitly confirms a jump.
+  function picker(canvas,id,onChoose){
+    const target=pick(id),s={globe:true,target,lat:target.lat,lon:target.lon};
+    const draw=()=>{
+      paint(canvas.getContext('2d'),s);
+      canvas.setAttribute('aria-label','Spin Earth with a drag or arrow keys. Tap a city. Selected · '+s.target.name);
+    };
+    function choose(town){
+      Object.assign(s,{target:town,lat:town.lat,lon:town.lon});
+      draw();onChoose(town);
+    }
+    draw();controls(canvas,s,draw,choose);
+    return id=>choose(pick(id));
+  }
+
+  function controls(canvas,s,draw,choose,step){
+    const globe=s.globe;
     let press;
     function coords(e){
       const rect=canvas.getBoundingClientRect();
@@ -298,5 +319,5 @@ window.FarmGlobe=(()=>{
       }
     },still?0:56);
   }
-  return {open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
+  return {picker,open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
 })();

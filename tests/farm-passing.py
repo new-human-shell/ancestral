@@ -1,4 +1,4 @@
-"""Ordinary movements, old street actions and the single existing caption."""
+"""Ordinary movement, street actions, passing lines and the independent status caption."""
 import os
 import runpy
 from pathlib import Path
@@ -13,7 +13,13 @@ def street(browser):
     h = Howse(browser, 9, 40)
     p = h.page
     p.evaluate("""() => {
-      const saved=FarmPassing.touch;
+      // Since 0.72 the HUD reserves its caption for a command or status.
+      // Read passing lines with the actual room clock, just as weather does.
+      const saved=FarmPassing.touch,paint=FarmPassing.paint;
+      FarmPassing.paint=f=>{
+        paint(f);
+        window.passingLine=FarmPassing.caption(f.area,f.clock);
+      };
       window.lastPass=null;
       FarmPassing.touch=(t,area,n)=>{
         window.lastPass=[t.id,area];
@@ -29,16 +35,18 @@ def street(browser):
     assert context.get_attribute("aria-live") == "polite"
     assert context.text_content() == "At the wash house"
     p.clock.run_for(1250)
-    first = context.text_content()
+    assert not context.text_content()
+    first = p.evaluate("window.passingLine")
     assert first and first != "At the wash house" and not first.startswith("A  "), first
     p.clock.run_for(3500)
-    assert context.text_content() and context.text_content() != first
+    second = p.evaluate("window.passingLine")
+    assert second and second != first
     h.walk("turtle")
     assert p.evaluate("window.lastPass") == ["turtle", "row-wash"]
     assert p.locator('[data-choice="wait"]').count() == 1
     h.close()
     p.clock.run_for(230)
-    assert "turtle" in context.text_content().lower()
+    assert "turtle" in p.locator("#farm-action").get_attribute("aria-label").lower()
     assert not h.errors, h.errors
     p.close()
 
@@ -59,7 +67,8 @@ def details(browser):
   const exposures=['clear','rain','wind','fog','snow'];
   const tickets=new Set(),shapes=new Set(),scenes=new Set();
   for(const [area,kind] of Object.entries(D.base)){
-    const model=models[kind];
+    // Both expanded Wilmington rooms use FarmHouses, including the garden.
+    const model=area==='parents-yard'?FarmHouses:models[kind];
     for(const [i,weather] of exposures.entries()){
       const time={...FarmDay.time(new Date(2026,i*2,9+i,[16,7,12,18,22][i])),weather};
       const map=model.make(area,time);
@@ -74,8 +83,11 @@ def details(browser):
         width:230,height:205,moving:false,near:null,sitting:null,selected:null};
       const snapshot=()=>JSON.stringify([map.targets,map.blocks,player,actors]);
       const before=snapshot(),q=D.profile(area,time);
-      if(!D.details[area]?.length||q.climate.sky!==weather)throw Error(area+' weather');
-      for(const v of D.details[area]){
+      if(q.climate.sky!==weather)throw Error(area+' weather');
+      // The loft and patio supply their own furnishings in FarmWilmington.
+      const details=D.details[area]||[];
+      if(!details.length&&!['parents-loft','parents-yard'].includes(area))throw Error(area+' missing details');
+      for(const v of details){
         const key=area+'/'+v.id;
         const thing=B.picture(v.thing,q),other=B.picture(v.other,q);
         if(!A.pictures.has(thing)||other&&!A.pictures.has(other)||!B.gestures.has(v.motion))

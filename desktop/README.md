@@ -48,7 +48,7 @@ The standalone executable also accepts `--import /path/to/family.json` and `--ex
 
 ## Use the same inbox on the phone and computer
 
-On Android open **Messages → Show recovery key**. On Linux open **Messages → Restore an existing inbox** and enter the same phone number and key. You can also claim a new inbox from either device. Messages addressed to an unclaimed number wait for the recipient to set up their inbox. The first release uses a first-claim prototype with no phone verification. Someone with the recovery key can read and send from that inbox. Keep it private. The local key lives in `inbox.json` and is excluded from family and snippet exports. Carrier SMS uses the Android app.
+On Android open **Messages → Show recovery key**. On Linux open **Messages → Restore an existing inbox** and enter the same phone number and key. Only existing phone inboxes are supported. New players use an invitation sent by email or SMS from the game. Someone with the recovery key can read and send from that inbox. Keep it private. The local key lives in `inbox.json` and is excluded from family and snippet exports. Carrier SMS uses the Android app.
 
 ## Workshop
 

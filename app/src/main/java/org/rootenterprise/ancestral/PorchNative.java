@@ -59,6 +59,24 @@ final class PorchNative {
         });
     }
 
+    static HttpsURLConnection connection(int length) throws java.io.IOException {
+        // The application does not install a global cookie handler. Fail closed
+        // if another module ever adds one, without changing its global policy.
+        if(CookieHandler.getDefault()!=null)throw new IllegalStateException();
+        HttpsURLConnection c=(HttpsURLConnection)new URL(URL_STRING).openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setUseCaches(false);
+        c.setConnectTimeout(12000);
+        c.setReadTimeout(12000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setFixedLengthStreamingMode(length);
+        c.setRequestProperty("Accept","application/json");
+        c.setRequestProperty("Content-Type","application/json");
+        c.setRequestProperty("Cache-Control","no-store");
+        return c;
+    }
+
     private void post(String id,String raw) {
         AtomicBoolean done=new AtomicBoolean();
         HttpsURLConnection c=null;
@@ -68,20 +86,7 @@ final class PorchNative {
             byte[] body=raw.getBytes(StandardCharsets.UTF_8);
             if(body.length>6144)throw new IllegalArgumentException();
             new JSONObject(raw);
-            // The application does not install a global cookie handler. Fail closed
-            // if another module ever adds one, without changing its global policy.
-            if(CookieHandler.getDefault()!=null)throw new IllegalStateException();
-            c=(HttpsURLConnection)new URL(URL_STRING).openConnection();
-            c.setInstanceFollowRedirects(false);
-            c.setUseCaches(false);
-            c.setConnectTimeout(12000);
-            c.setReadTimeout(12000);
-            c.setRequestMethod("POST");
-            c.setDoOutput(true);
-            c.setFixedLengthStreamingMode(body.length);
-            c.setRequestProperty("Accept","application/json");
-            c.setRequestProperty("Content-Type","application/json");
-            c.setRequestProperty("Cache-Control","no-store");
+            c=connection(body.length);
             // Individual socket timeouts do not bound a stalled response in total.
             final HttpsURLConnection pending=c;
             expiry=timeout.schedule(()->{
@@ -140,6 +145,23 @@ final class PorchNative {
                     .addCategory(Intent.CATEGORY_BROWSABLE));
             } catch(RuntimeException unavailable) {
                 Toast.makeText(host,"Could not open the browser for checkout.",Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    @JavascriptInterface public void email(String address,String text) {
+        host.runOnUiThread(()->{
+            if(!active()||!view.hasWindowFocus())return;
+            if(address==null||address.length()>254||
+                    !address.matches("[A-Za-z0-9_.+'-]{1,64}@[A-Za-z0-9.-]+[.][A-Za-z]{2,63}")||
+                    text==null||text.isEmpty()||text.length()>512){
+                Toast.makeText(host,"Check the address and message.",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Uri mail=Uri.parse("mailto:"+Uri.encode(address,"@")+"?subject=Ancestral&body="+Uri.encode(text));
+            try{host.startActivity(new Intent(Intent.ACTION_SENDTO,mail));}
+            catch(RuntimeException unavailable){
+                Toast.makeText(host,"No email app available. Use Copy invitation.",Toast.LENGTH_LONG).show();
             }
         });
     }

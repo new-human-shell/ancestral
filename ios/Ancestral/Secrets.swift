@@ -26,12 +26,13 @@ enum Secrets {
         return value
     }
 
-    static func set(_ name: String, _ value: String) throws {
+    static func set(_ name: String, _ value: String, forBackgroundRefresh: Bool = false) throws {
         var request = query(name)
         let data = Data(value.utf8)
         var status = SecItemUpdate(request as CFDictionary,[kSecValueData as String:data] as CFDictionary)
         if status == errSecItemNotFound {
-            request[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            request[kSecAttrAccessible as String] = forBackgroundRefresh
+                ? kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly : kSecAttrAccessibleWhenUnlockedThisDeviceOnly
             request[kSecValueData as String] = data
             status = SecItemAdd(request as CFDictionary,nil)
         }
@@ -43,6 +44,29 @@ enum Secrets {
         if status != errSecSuccess && status != errSecItemNotFound {
             throw HomesteadError("The device could not remove the saved connection.")
         }
+    }
+}
+
+// A custom WKWebView scheme may have no WebCrypto. Validate the same P-256
+// receipt and installation fingerprint natively in that case.
+enum SpaceTimeReceipt {
+    static func verify(_ args: [String]) -> Bool {
+        func coordinate(_ encoded: String) -> Data? {
+            guard encoded.utf8.count == 43 else { return nil }
+            let raw = encoded.replacingOccurrences(of:"-",with:"+").replacingOccurrences(of:"_",with:"/")
+            return Data(base64Encoded:raw+"=")
+        }
+        guard args.count == 6, args[1].utf8.count <= 1024, args[2].utf8.count == 88,
+              args[5].utf8.count == 64, let x = coordinate(args[3]), let y = coordinate(args[4]),
+              let raw = Data(base64Encoded:args[2]),
+              let signature = try? P256.Signing.ECDSASignature(rawRepresentation:raw),
+              let key = try? P256.Signing.PublicKey(x963Representation:Data([0x04]) + x + y) else { return false }
+        let grant = Data(args[1].utf8)
+        guard key.isValidSignature(signature,for:grant),
+              let fields = try? JSONSerialization.jsonObject(with:grant) as? [String:Any],
+              fields["scope"] as? String == "space-time/v1" else { return false }
+        let fingerprint = SHA256.hash(data:Data(args[5].utf8)).map { String(format:"%02x",$0) }.joined()
+        return fields["subject"] as? String == fingerprint
     }
 }
 

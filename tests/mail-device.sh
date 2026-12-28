@@ -16,17 +16,39 @@ fi
 
 temp=$(mktemp -d)
 cleanup() {
+    if [[ -n "${relay_pid:-}" ]]; then
+        adb reverse --remove tcp:18881 >/dev/null 2>&1 || true
+        kill "$relay_pid" 2>/dev/null || true
+    fi
     adb uninstall "$app" >/dev/null 2>&1 || true
     adb uninstall org.rootenterprise.ancestral.uitest >/dev/null 2>&1 || true
     rm -rf -- "$temp"
 }
 trap cleanup EXIT
+node tests/mail-relay.mjs > "$temp/mail-port" &
+relay_pid=$!
+for _ in {1..100}; do
+    if [[ -s "$temp/mail-port" ]]; then break; fi
+    sleep .1
+done
+port=$(cat "$temp/mail-port")
+[[ $port =~ ^[0-9]+$ ]]
+adb reverse tcp:18881 "tcp:$port"
 mkdir -p "$temp/tools"
 cp -R app "$temp/app"
 cp tools/build.sh "$temp/tools/"
 cd "$temp"
 python3 - <<'PY'
 from pathlib import Path
+# Only the test APK connects over loopback to the seeded fixture.
+mailbox = Path("app/src/main/java/org/rootenterprise/ancestral/MailboxClient.java")
+code = mailbox.read_text()
+assert code.count("https://thedynamiclinker.com/api/ancestral/v1/") == 1
+mailbox.write_text(code.replace("https://thedynamiclinker.com/api/ancestral/v1/", "http://127.0.0.1:18881/api/ancestral/v1/")
+                  .replace("javax.net.ssl.HttpsURLConnection", "java.net.HttpURLConnection")
+                  .replace("HttpsURLConnection", "HttpURLConnection"))
+manifest = Path("app/src/main/AndroidManifest.xml")
+manifest.write_text(manifest.read_text().replace('android:usesCleartextTraffic="false"', 'android:usesCleartextTraffic="true"'))
 activity = Path("app/src/main/java/org/rootenterprise/ancestral/MainActivity.java")
 source = activity.read_text()
 anchor = "web = new WebView(this);"

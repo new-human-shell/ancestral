@@ -1,9 +1,8 @@
-/* The story players use separate journals. A new person in either book
-   belongs to that player, even if both players share a browser. */
+/* Each story player has a separate journal, even on a shared browser. */
 'use strict';
 window.FarmKin=(()=>{
   const {show,text,fine,portrait,get,set}=FarmPage;
-  const players=['jason','ramya','mei','luna'];
+  const adults=['jason','ramya','mei'],players=[...adults,'luna'];
   const pine=t=>FarmDogs.day(t)>=19900101&&FarmDogs.day(t)<19970101;
   const key=()=>FarmLife.role;
   const titles={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',susie:'Susie',mark:'Mark',scott:'Scott',sheila:'Sheila',gage:'Gage',campbell:'Campbell',nash:'Nash',taylor:'Taylor',hayes:'Baby Hayes',solomon:'Solomon',grandma:'Grandma'};
@@ -15,23 +14,23 @@ window.FarmKin=(()=>{
   function choose(){
     if(FarmLife.visiting)return;
     if(FarmTogether.active())return FarmTogether.menu();
-    show('Who’s playing?','<div class="porch-pair">'+portrait('jason')+portrait('ramya')+'</div>',[
+    const luna=['Luna',()=>start('luna'),'inside-luna','With Jason, Mei and Ramya'];
+    show('Who’s playing?','<div class="porch-pair kin-portraits">'+adults.map(portrait).join('')+'</div>',[
       ['Jason',()=>start('jason'),'inside','With Mei, Ramya and Luna'],
       ['Ramya',()=>start('ramya'),'inside-ramya','With Jason, Mei and Luna'],
       ['Mei',()=>start('mei'),'inside-mei','With Jason, Ramya and Luna'],
-      ['Luna',()=>start('luna'),'inside-luna','With Jason, Mei and Ramya'],
-      FarmLife.profile?.story&&['My own farm',()=>start(''),'inside-return']
+      FarmLife.profile?.story?FarmPage.group('Other farms',[luna,['My own farm',()=>start(''),'inside-return']],'Luna · My own farm'):luna
     ],'porch');
   }
   function mirror(){
     if(FarmLife.visiting)return FarmPage.scene('The mirror','You catch your own reflection in the glass.',[['Step away',closeModal]]);
     if(!players.includes(key()))return choose();
-    const me=title(key()),other=key()==='jason'?'ramya':'jason';
-    const together=FarmTogether.active();
-    const line=together?'Two lights are on. You’re walking together.':'Whose day would you like to see?';
-    show('The mirror','<div class="porch-pair">'+portrait(key())+(together?'':portrait(other))+'</div>'+text(line),[
-      ['Stay as '+me,closeModal,'mirror-stay'],
-      together?['Play together',FarmTogether.menu,'mirror-together']:['Play as '+title(other),()=>start(other),'mirror-switch']
+    const together=FarmTogether.active(),others=together?[]:adults.filter(id=>id!==key());
+    const line=together?'You’re walking together.':'Whose day would you like to see?';
+    show('The mirror','<div class="porch-pair kin-portraits">'+[key(),...others].map(portrait).join('')+'</div>'+text(line),[
+      ['Stay as '+title(key()),closeModal,'mirror-stay'],
+      together&&['Play together',FarmTogether.menu,'mirror-together'],
+      ...others.map((id,i)=>['Play as '+title(id),()=>start(id),i?'mirror-'+id:'mirror-switch'])
     ],'porch');
   }
   function start(id){
@@ -42,7 +41,7 @@ window.FarmKin=(()=>{
       else localStorage.setItem(Homestead.storyKey,'file:'+id);
       localStorage.setItem('ancestral.chosen.v1','1');
     }catch{return toast('Couldn’t save your place.');}
-    Homestead.open();
+    Homestead.leaveAccount();Homestead.open();
     if(id&&!FarmGame.inspect().asleep){
       if(FarmTowns.vacation(FarmDay.time()))FarmGame.visitParents();
       else FarmGame.goHome();
@@ -52,9 +51,9 @@ window.FarmKin=(()=>{
   function welcome(stage){
     dismissFirst();
     stage.querySelector('.kin-first')?.remove();
-    if(FarmLife.visiting||FarmLife.profile?.story||!Homestead.newPlayer()||FarmTogether.active()||localStorage.getItem('ancestral.chosen.v1'))return;
+    if(FarmLife.visiting||FarmLife.profile?.story||FarmLife.profile?.invited||!Homestead.newPlayer()||FarmTogether.active()||localStorage.getItem('ancestral.chosen.v1'))return;
     const first=document.createElement('div');first.className='kin-first';
-    for(const id of players.slice(0,2)){
+    for(const id of adults){
       const b=document.createElement('button');b.type='button';
       b.innerHTML=portrait(id);b.append(title(id));b.setAttribute('aria-label','Play as '+title(id));
       b.dataset.player=id;b.onclick=()=>start(id);first.append(b);
@@ -167,6 +166,11 @@ window.FarmKin=(()=>{
     ],'porch');
   }
   function menu(){
+    if(FarmLife.profile?.invited)return show(FarmLife.profile.name,FarmTrust.profileFace(FarmLife.profile),[
+      ['Profile & invitations',()=>FarmFamilyKeys.open(),'keys-open'],
+      ['Return to previous story',Homestead.resumeStory,'keys-story'],
+      ['Change story character',choose,'kin-switch']
+    ],'porch');
     if(!players.includes(key()))return choose();
     show(title(key()),'<div class="porch-pair">'+portrait(key())+'</div>',[
       ['My family',book,'kin-book'],['Change player',choose,'kin-switch'],

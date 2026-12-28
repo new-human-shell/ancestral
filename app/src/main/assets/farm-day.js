@@ -5,9 +5,9 @@ window.FarmDay=(()=>{
   const aliases={bunny:'jason',may:'mei',amy:'ramya',rami:'ramya',ram:'ramya',romeo:'ramya',cat:'mei',una:'luna',suzy:'susie',suzie:'susie'};
   const parents=role=>role==='mark'||role==='susie';
   const presets=Object.keys(names).map(role=>[role,AvatarMaker.namedPreset(role==='susie'?'susie-older':role)]);
-  let preview=null,previewDate=null;
+  let preview=null,previewDate=null,tickFrom=null;
   function role(p){
-    if(!p||p.pet)return '';
+    if(!p||p.pet||p.invited)return '';
     const name=String(p.name||'').trim().toLowerCase().split(/[\s(]+/)[0];
     if(Object.hasOwn(names,name))return name;
     if(Object.hasOwn(aliases,name))return aliases[name];
@@ -25,11 +25,27 @@ window.FarmDay=(()=>{
   }
   function homeKind(house,profile){
     if(!house)return '';
-    if(house.id==='home'&&role(profile)==='jason')return 'rabbit';
+    if(house.id==='home'&&(profile?.invited||role(profile)==='jason'))return 'rabbit';
     const roles=house.residents.map(role);
     return roles.some(r=>r&&!parents(r))?'rabbit':roles.some(parents)?'parents':'';
   }
+  // Space Time can let its private clock run. Add whole civil minutes so
+  // switching zones or daylight-saving rules can't move a visit. Catch up
+  // after sleep without a timer or a change to the shared house clock.
+  function advance(){
+    if(tickFrom===null)return;
+    const elapsed=Math.floor((Date.now()-tickFrom)/60000);
+    if(elapsed<1)return;
+    tickFrom+=elapsed*60000;
+    const n=Date.parse(previewDate+'T00:00Z')+(preview+elapsed)*60000;
+    const end=Date.UTC(2199,11,31,23,59);
+    const d=new Date(Math.min(n,end));
+    if(n>=end)tickFrom=null;
+    preview=d.getUTCHours()*60+d.getUTCMinutes();
+    previewDate=d.toISOString().slice(0,10);
+  }
   function time(date){
+    advance();
     const now=date||window.FarmWorld?.now?.()||new Date();
     if(!date&&previewDate){
       const [y,m,d]=previewDate.split('-').map(Number);
@@ -58,7 +74,7 @@ window.FarmDay=(()=>{
     const meiSleep=minutes>=1350||minutes<390,ramyaSleep=minutes>=doze||minutes<480;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
-    return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
+    return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,ticking:tickFrom!==null,
       key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070].join('.')};
   }
   function location(key,base,t){
@@ -221,7 +237,7 @@ window.FarmDay=(()=>{
       enterSettings:()=>{FarmNight.leaveVisit();navigate('home');}});
   }
   function localTime(){
-    if(preview!==null||previewDate!==null){preview=null;previewDate=null;if(FarmGame.isOpen())FarmGame.changeTime();}
+    if(preview!==null||previewDate!==null){restoreClock({preview:null,previewDate:null});if(FarmGame.isOpen())FarmGame.changeTime();}
   }
   // Year, simulated date/hour, and the current map can each carry the
   // player out of the present. A ticket home always covers all three.
@@ -234,11 +250,15 @@ window.FarmDay=(()=>{
   const canBookmark=()=>!!FarmLife.household&&!FarmLife.visiting&&FarmGame.isOpen();
   const book=()=>canBookmark()?FarmLife.get('visitsByAge',{}):{};
   function position(){
+    advance();
     const {scene,area,houseId,player,place}=FarmGame.inspect();
     return {scene,map:area||'outside',house:houseId,x:player.x,y:player.y,face:player.face,
-      preview,previewDate,label:place||'The farm'};
+      preview,previewDate,...(tickFrom!==null?{ticking:true}:{}),label:place||'The farm'};
   }
-  function restoreClock(point){preview=point.preview;previewDate=point.previewDate;}
+  function restoreClock(point){
+    preview=point.preview;previewDate=point.previewDate;
+    tickFrom=point.ticking===true&&Number.isInteger(preview)&&Number.isFinite(Date.parse(previewDate+'T00:00Z'))?Date.now():null;
+  }
   function rememberVisit(){
     const n=FarmYears.age();
     if(!canBookmark()||!markAges.includes(n))return;
@@ -260,7 +280,7 @@ window.FarmDay=(()=>{
     if(!p)return;
     if(FarmYears.age()!==n)rememberVisit();
     if(modal.open)closeModal();
-    preview=p.preview;previewDate=p.previewDate;
+    restoreClock(p);
     FarmLife.set('age',n);
     FarmGame.recast();
     // The same gates and collision checks as a saved photograph.
@@ -279,17 +299,16 @@ window.FarmDay=(()=>{
     if(!FarmVoid.departing&&(time().preview||FarmYears.age()!==3))return FarmVoid.instructions('time travel home');
     rememberVisit();
     if(modal.open)closeModal();
-    preview=null;previewDate=null;
+    restoreClock({preview:null,previewDate:null});
     if(FarmYears.age()!==3)FarmLife.set('age',3);
     FarmGame.returnHomeNow();
   }
   // Interpret the calendar fields as written. The player's timezone and
   // daylight-saving changes cannot move a remembered call into another day.
-  function previewMoment(n){
+  function previewMoment(n,ticking=false){
     if(!Number.isSafeInteger(n))return;
     const d=new Date(n*60000);if(!Number.isFinite(d.getTime()))return;
-    preview=d.getUTCHours()*60+d.getUTCMinutes();
-    previewDate=d.toISOString().slice(0,10);
+    restoreClock({preview:d.getUTCHours()*60+d.getUTCMinutes(),previewDate:d.toISOString().slice(0,10),ticking});
     if(modal.open)closeModal();
     FarmGame.changeTime();
   }
@@ -300,7 +319,7 @@ window.FarmDay=(()=>{
     if(delta<0||delta>7*1440){
       FarmVoid.instructions('time travel '+new Date(n*60000).toISOString().slice(0,16).replace('T',' '));return false;
     }
-    previewMoment(n);return true;
+    previewMoment(n,t.ticking);return true;
   }
   function previewDay(date){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
@@ -352,7 +371,7 @@ window.FarmDay=(()=>{
       '<button type="button" class="btn small" id="life-phone">'+'My phone'+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
       (!data.visiting?'<button type="button" class="btn small" id="life-outlet">Panera · a table with an outlet<small>Laptop and Terminal</small></button>':'')+
       '<button type="button" class="btn small" id="life-season">Calendar</button><button type="button" class="btn small" id="life-score">♫ Music</button>'+
-      (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Jason or Ramya')+'</button>':'')+
+      (starter?'<button type="button" class="btn" id="life-player">'+(inStory?'Back to my own farm':'Jason, Ramya or Mei')+'</button>':'')+
       (!inStory&&!data.visiting&&data.role==='jason'&&(!people.luna||!people.mei||!people.ramya||FarmLife.get('storyFamily'))?'<button type="button" class="btn" id="life-story">'+(FarmLife.get('storyFamily')?'Use only my own household':'Play with the story family')+'</button>':'')+
       (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
         canVisit?'<button type="button" class="btn" id="farm-visit">Visit Rabbit’s Howse</button>':'')+

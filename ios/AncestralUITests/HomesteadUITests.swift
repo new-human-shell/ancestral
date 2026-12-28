@@ -51,7 +51,7 @@ final class HomesteadUITests: XCTestCase {
         let farm = app.buttons["Back to farm"].firstMatch
         XCTAssertTrue(farm.waitForExistence(timeout: 8), app.debugDescription)
         app.buttons["Messages"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Set up my number"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertTrue(app.buttons["My keys & invitations"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
         farm.tap()
         XCTAssertTrue(resident.waitForExistence(timeout: 8))
 

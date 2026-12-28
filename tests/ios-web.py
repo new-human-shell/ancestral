@@ -30,12 +30,26 @@ class Host(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        if self.path=='/yhwh/ios/ancestral/api/together':
+            data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            if data['op']=='mail-sync':
+                self.send_response(200)
+                self.send_header('Content-Type','application/json')
+                self.end_headers()
+                self.wfile.write(b'{"entries":[],"code":"0000000000000000","seq":0}')
+            else:
+                self.send_error(404)
+            return
         assert self.path.startswith('/api/ancestral/v1/')
         auth = self.headers['Authorization']
         assert auth.startswith('Bearer ') and len(auth) == 50
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         op = self.path.split('/')[-1]
-        if op == 'claim':
+        assert auth == 'Bearer ' + ('t'*43)
+        if op == 'peer':
+            assert body == {'peer':farm.ME}
+            result = {'registered':True}
+        elif op == 'claim':
             assert body == {'phone':farm.ME}
             self.server.token = auth
             result = body
@@ -44,12 +58,10 @@ class Host(SimpleHTTPRequestHandler):
             if op == 'inbox':
                 result = {'threads':[], 'nextBefore':None}
             elif op == 'thread':
-                result = {'messages':[], 'registered':False,'nextBefore':None}
-            elif op == 'peer':
-                result = {'registered':False}
+                result = {'messages':[], 'registered':True,'nextBefore':None}
             elif op == 'send':
                 self.server.sent = body
-                result = {'registered':False,'message':dict(body, **{'id':1,'at':1000,'from':farm.ME,'to':body['peer']})}
+                result = {'registered':True,'message':dict(body, **{'id':1,'at':1000,'from':farm.ME,'to':body['peer']})}
             else:
                 raise ValueError(op)
         self.send_response(200)
@@ -105,6 +117,7 @@ def run():
         page.click('nav [data-tab=messages]')
         page.click('[data-act=mail-setup]')
         page.fill('[name=phone]',farm.ME)
+        page.fill('[name=recovery]','t'*43)
         page.click('#editor button[type=submit]')
         expect(page.locator('#mail-account')).to_contain_text('Your inbox')
         page.click('[data-act=open-chat][data-id=rowan]')
@@ -170,7 +183,7 @@ def run():
         assert not errors, errors
         browser.close()
         server.shutdown()
-    print('Home Screen: offline farm, stable profile and voice, two-step agent reply, keyed same-origin inbox and pre-install send passed.')
+    print('Home Screen: offline farm, stable profile and voice, two-step agent reply, keyed same-origin inbox and recovered inbox send passed.')
 
 
 if __name__=='__main__':

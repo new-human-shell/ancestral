@@ -194,7 +194,8 @@ window.FarmOutings=(()=>{
       const item=items[Number(b.dataset.order)];
       if(item.includes('Beer')&&FarmGame.inspect().role==='luna')return toast('Chocolate milk for you!');
       if((state.farm?.coins??1000)<price(item))return toast('Not enough game coins.');
-      if(!persist(farm=>{farm.coins=(farm.coins??1000)-price(item);farm.pantry=[...(farm.pantry||[]),item].slice(-100);}))return;
+      if(state.farm?.pantry?.length>=100)return toast('The family bag is full.');
+      if(!persist(farm=>{farm.coins=(farm.coins??1000)-price(item);(farm.pantry??=[]).push(item);}))return;
       toast('Got '+item+'.');receipt();
     };
     const aisle=(label,...ids)=>FarmPage.group(label,ids.map(i=>buttons[i]));

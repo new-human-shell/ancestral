@@ -48,15 +48,19 @@ self.addEventListener('fetch', event => {
 });
 
 // No text from the household is sent to a notification provider or lock screen.
-self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('Ancestral',{
-  body:'Someone rang the bell at home.',tag:'porch',icon:new URL('icon-192.png',scope).href
-})));
+self.addEventListener('push',event=>event.waitUntil((async()=>{
+  const mail=!!await (await caches.open('ancestral-mail-push')).match(new URL('./mail-bell',scope).href);
+  await self.registration.showNotification('Ancestral',{
+    body:mail?'You have new mail.':'Someone rang the bell at home.',tag:mail?'mail':'porch',icon:new URL('icon-192.png',scope).href
+  });
+})()));
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const list=await self.clients.matchAll({type:'window'});
     const home=list.find(c=>c.url.startsWith(scope));
-    if(!home)return self.clients.openWindow(scope+'#letters');
-    await home.focus();home.postMessage('porch-open');
+    const mail=event.notification.tag==='mail';
+    if(!home)return self.clients.openWindow(scope+(mail?'#mail':'#letters'));
+    await home.focus();home.postMessage(mail?'mail-open':'porch-open');
   })());
 });

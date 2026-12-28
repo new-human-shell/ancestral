@@ -48,10 +48,6 @@
       throw error;
     } finally {clearTimeout(timer);}
   }
-  function newKey() {
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  }
   async function mail(action, input) {
     const active = read('activeNumber');
     if (action === 'status') return {phone:active};
@@ -60,16 +56,17 @@
       if (!/^\+[1-9]\d{6,14}$/.test(phone)) throw Error('Enter your number with its country code.');
       if (active && active !== phone) throw Error('This installation already has an inbox.');
       const field = 'mailKey.' + phone;
-      const key = input.recoveryKey || read(field) || newKey();
+      const key = input.recoveryKey || read(field);
       if (!/^[\w-]{32,128}$/.test(key)) throw Error('Check your recovery key.');
-      if (!read(field)) write(field,key);
+      // Require an authenticated lookup first, including on pre-update relays.
+      if (!(await post('peer',{peer:phone},key)).registered) throw Error('Check the original number and inbox recovery key.');
       const result = await post(action,{phone},key);
       if (result.phone !== phone) throw Error('The inbox returned a different number.');
       write(field,key);
       write('activeNumber',phone);
       return result;
     }
-    if (!active) throw Error('Set up your phone number in Messages.');
+    if (!active) throw Error('Restore your existing inbox in Messages.');
     const key = read('mailKey.' + active);
     if (action === 'recovery') return {recoveryKey:key};
     if (!['inbox','peer','thread','send'].includes(action)) throw Error('Unknown inbox action.');

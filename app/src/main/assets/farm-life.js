@@ -6,7 +6,7 @@ window.FarmLife=(()=>{
   let storage='',book={},role='',visiting=false,household=false,profile=null;
   const limits={words:40,lines:60};
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
-  const keyFor=(p,guest=false)=>'ancestral.little-world.v1.'+JSON.stringify([guest?'visit':'home',p.id||'self',FarmDay.role(p)||p.name]);
+  const keyFor=(p,guest=false)=>'ancestral.little-world.v1.'+JSON.stringify([guest?'visit':'home',p.id||'self',p.invited?'account':FarmDay.role(p)||p.name]);
   function start(model){
     role=FarmDay.role(model.profile);profile=model.profile;visiting=model.visiting;
     household=visiting?model.houseKey:['jason','mei','ramya','luna'].includes(role);
@@ -50,6 +50,10 @@ window.FarmLife=(()=>{
   function restore(i){
     const slot=snapshot(i);if(!slot?.data)return false;
     try{
+      // A story shelf doesn't restore the cash in the household pocket.
+      // Keep its matching ledger too. Full game imports restore both together.
+      if(Object.hasOwn(book,'londonAccount'))slot.data.londonAccount=book.londonAccount;
+      else delete slot.data.londonAccount;
       const saved=JSON.stringify(slot.data);
       if(!snapshot('undo',true))return false;
       localStorage.setItem(storage,saved);book=slot.data;

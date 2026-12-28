@@ -680,5 +680,23 @@ window.FarmDesk=(()=>{
     }
     return {error:'There’s no room for another copy.'};
   }
-  return {open,summary,pagesForBooth,keepBoothCopy};
+  // The game phone mounts the laptop's existing disk. Use the same path,
+  // capacity and read-only checks for both devices.
+  function handset(){
+    const state=data(),s={...state,files:{...state.files},folders:[...state.folders],revisions:{...state.revisions}};
+    const disk=virtualDisk(s);
+    function save(path,value){
+      if(value===undefined){
+        const error=disk.check(path);if(error)return error;
+        if(Object.hasOwn(disk.docs,path))return 'A file already has that name.';
+        if(s.folders.length>=20)return 'No space for another folder.';
+        s.folders.push(path);
+      }else{
+        const error=disk.write(path,value);if(error)return error;
+      }
+      return FarmLife.set('desk',s)?'':'Storage full. Try a shorter note.';
+    }
+    return {...disk,save};
+  }
+  return {open,summary,pagesForBooth,keepBoothCopy,handset};
 })();

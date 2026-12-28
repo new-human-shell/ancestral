@@ -36,9 +36,12 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private WebView web;
+    private Physical phone;
     private org.yhwh.runtime.NativeCapabilities capabilities;
     private MailboxClient mailbox;
     private PorchNative porch;
+    private FamilyMailJob.Bridge mailAlerts;
+    private boolean mailReady,pendingMail;
     private AppUpdates updates;
     private FolderStream folders;
     private ChatAssistant assistant;
@@ -83,9 +86,11 @@ public final class MainActivity extends Activity {
             if (staged.matches("story--?[0-9]+[.]tmp")) pendingBackup = new File(getCacheDir(), staged);
             pendingSmsIntent.set(state.getString("smsIntent", "null"));
             pendingBedtime = state.getBoolean("pendingBedtime");
+            pendingMail = state.getBoolean("pendingMail");
         } else {
             captureSmsIntent(getIntent());
             pendingBedtime = BedtimeReceiver.OPEN.equals(getIntent().getAction());
+            pendingMail = FamilyMailJob.OPEN.equals(getIntent().getAction());
         }
         getWindow().setStatusBarColor(Color.rgb(54,69,49));
         getWindow().setNavigationBarColor(Color.rgb(54,69,49));
@@ -98,12 +103,16 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowFileAccessFromFileURLs(false);
         web.getSettings().setAllowUniversalAccessFromFileURLs(false);
-        web.getSettings().setBlockNetworkLoads(true);
+        web.getSettings().setBlockNetworkLoads(false); // LocalAssets enforces the endpoint allowlist and CSP.
         web.getSettings().setGeolocationEnabled(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         // The first resume can precede script loading. Replay the current
         // state when the local page finishes, including after recreation.
-        web.setWebViewClient(new LocalAssets(getAssets(), this::syncPorchVisibility));
+        web.setWebViewClient(new LocalAssets(getAssets(), () -> {
+            syncPorchVisibility();
+            mailReady = true;
+            openMailIfReady();
+        }));
         mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
                 (id, ok, value) -> runOnUiThread(() -> {
                     if (web != null && !isDestroyed() && LocalAssets.HOME.equals(web.getUrl())) {
@@ -117,6 +126,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(updates,"AncestralUpdates");
         porch=new PorchNative(this,web);
         web.addJavascriptInterface(porch,"PorchNative");
+        mailAlerts = new FamilyMailJob.Bridge(this,web);
+        web.addJavascriptInterface(mailAlerts,"AncestralMail");
         accounts = new AccountDrawer(this,web);
         gpt = new GPTBridge(this,web);
         web.addJavascriptInterface(gpt,"AncestralGPT");
@@ -124,7 +135,7 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(assistant, "Plan");
         folders=new FolderStream(this,web);
         web.addJavascriptInterface(folders,"FolderStream");
-        DeviceTools.install(this,web);
+        phone = new Physical(this,web,DeviceTools.install(this,web));
         capabilities=org.yhwh.runtime.NativeCapabilities.install(this,web,LocalAssets.HOME);
         snippets = new SnippetFiles(this,web,"Ancestral");
         web.addJavascriptInterface(snippets,"Snippets");
@@ -135,12 +146,23 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (FamilyMailJob.OPEN.equals(intent.getAction())) {
+            pendingMail = true;
+            openMailIfReady();
+        }
         if (BedtimeReceiver.OPEN.equals(intent.getAction())) {
             pendingBedtime = true;
             showBedtimeIfReady();
         }
         if (captureSmsIntent(intent) && web != null)
             web.evaluateJavascript("window.smsIntentAvailable && window.smsIntentAvailable()", null);
+    }
+
+    private void openMailIfReady() {
+        if (pendingMail && mailReady && web != null && LocalAssets.HOME.equals(web.getUrl())) {
+            pendingMail = false;
+            web.evaluateJavascript("window.FarmMail?.open()",null);
+        }
     }
 
     private void showBedtimeIfReady() {
@@ -169,6 +191,11 @@ public final class MainActivity extends Activity {
     }
 
     private final class LocalStore {
+        @JavascriptInterface public void physical(String id,String kind,String data) {
+            runOnUiThread(() -> {
+                if (phone != null && resumed) phone.open(id,kind,data);
+            });
+        }
         @JavascriptInterface public String appPermissions() {
             return DevicePermissions.read(MainActivity.this);
         }
@@ -475,10 +502,12 @@ public final class MainActivity extends Activity {
         if (pendingBackup != null) out.putString("exportName", pendingBackup.getName());
         out.putString("smsIntent", pendingSmsIntent.get());
         out.putBoolean("pendingBedtime",pendingBedtime);
+        out.putBoolean("pendingMail",pendingMail);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (phone != null && phone.result(request,result,data)) return;
         if(accounts!=null&&accounts.result(request,result,data))return;
         if (request == CarrierSms.ROLE_REQUEST) {
             watchSms();
@@ -577,6 +606,10 @@ public final class MainActivity extends Activity {
             if (request == DevicePermissions.REQUEST) return;
         }
         if(gpt!=null&&gpt.permission(request))return;
+        if (request == FamilyMailJob.PERMISSION) {
+            if (mailAlerts != null) mailAlerts.permissionResult();
+            return;
+        }
         if (request == BedtimeReceiver.PERMISSION) {
             bedtimeCommand("sync",null);
             return;
@@ -634,6 +667,7 @@ public final class MainActivity extends Activity {
         if(web!=null){
             web.removeJavascriptInterface("AncestralNative");
             web.removeJavascriptInterface("PorchNative");
+            web.removeJavascriptInterface("AncestralMail");
             web.removeJavascriptInterface("AncestralUpdates");
             web.removeJavascriptInterface("Plan");
             web.removeJavascriptInterface("FolderStream");

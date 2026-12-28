@@ -1,4 +1,4 @@
-"""Family verification on four installations. Local worker, dummy numbers and no texts."""
+"""Invitation-only profiles and family play. Local worker, dummy contacts, no messages sent."""
 import os,sys,runpy,json,subprocess,tempfile,hashlib,re
 from pathlib import Path
 from urllib.parse import urlparse
@@ -45,28 +45,52 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         p.evaluate("FarmLife.open('phone')")
         if os.getenv('SNAPS'):p.screenshot(path=os.environ['SNAPS']+'/keysphone.png')
         p.locator('[data-shortcut=keys]').tap()
+    def prepare(page,contact,name):
+        inp=page.locator('#modal input[name=contact]')
+        if not inp.input_value():inp.fill(contact)
+        assert inp.input_value()==contact
+        page.locator('#modal input[name=display]').fill(name)
+        if os.getenv('SNAPS'):page.screenshot(path=os.environ['SNAPS']+'/keys-edit.png')
+        tap(page,'keys-prepare')
+        message=page.locator('[aria-label="Invitation text"]').input_value()
+        assert contact not in message and 'Code ' not in message and name in message
+        url=re.search(r'https://[^ ]+?#join=[a-f0-9]{32}',message)[0]
+        # Capture the hand-off to the composer. Never open a real SMS or email app.
+        page.evaluate("""window.PorchNative={draft:(contact,line)=>window.draft=['sms',contact,line],
+                        email:(contact,line)=>window.draft=['email',contact,line]}""")
+        tap(page,'keys-text')
+        assert page.evaluate('window.draft')==['email' if '@' in contact else 'sms',contact,message]
+        page.evaluate('delete window.PorchNative;delete window.draft;closeModal()')
+        return url
     def invite(role,phone):
-        menu(a);tap(a,'keys-manage');tap(a,'keys-'+role)
-        inp=a.locator('#modal input[type=tel]')
-        if not inp.input_value():inp.fill(phone)
-        assert inp.input_value()==phone
-        tap(a,'keys-prepare')
-        message=a.locator('[aria-label="Invitation text"]').input_value()
-        assert phone not in message
-        url=re.search(r'https://[^ ]+?#family=[a-f0-9]{32}',message)[0]
-        code=re.search(r'Code (\d{8})',message)[1]
-        assert code not in url
-        a.evaluate('closeModal()')
-        return url,code
-    def redeem(p,invite,role,take=False):
-        url,code=invite
+        menu(a)
+        a.locator('[data-choice=keys-invite-mei]').wait_for()
+        assert a.locator('[data-choice=keys-invite-ramya]').is_visible()
+        if os.getenv('SNAPS'):a.screenshot(path=os.environ['SNAPS']+'/keys-invites.png')
+        tap(a,'keys-invite-'+role)
+        return prepare(a,phone,role.title())
+    def linkDevice(p,url,sender):
         p.goto(url)
-        p.locator('#modal input').fill(code)
-        assert '#' not in p.url
-        tap(p,'keys-prove');tap(p,'keys-play')
+        until(p,"!location.hash")
+        tap(p,'trust-claim')
+        response=p.locator('[aria-label="Reply link"]').input_value()
+        assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
+        assert not p.evaluate('FarmAccess.allowed()')
+        sender.goto(response)
+        tap(sender,'trust-confirm')
+        assert 'Check the sender' in sender.locator('.porch-hint').inner_text()
+        assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
+        sender.locator('.trust-check input').check()
+        tap(sender,'trust-confirm')
+        assert 'Device linked' in sender.locator('#modal-title').inner_text()
+        tap(p,'keys-retry')
+        assert not p.locator('[data-choice=keys-invite-mei]').count()
+    def redeem(p,url,role,take=False):
+        linkDevice(p,url,approval)
+        tap(p,'keys-play')
         if take:tap(p,'keys-take')
         until(p,"r=>FarmTogether.familyActive()&&FarmLife.role===r",arg=role)
-    a,m,r,tablet=new(True),new(),new(),new()
+    a,m,r,tablet,approval=new(True),new(),new(),new(),new(True)
     try:
         a.goto(home+'#family-keys')
         tap(a,'keys-play')
@@ -106,9 +130,88 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         for p in (a,m,r):p.evaluate("FarmTowns.walk('wilmington');FarmTogether.flush()")
         for p in (a,m,r):
             until(p,"FarmGame.inspect().actors.filter(q=>q.id.startsWith('porch:')).length===2",timeout=15000)
+        # Follow a live family member even when the active mailbox peer is different.
+        def command(page,words):
+            assert page.evaluate('FarmSpaceTime.open()')
+            field=page.locator('#st input[type=search]')
+            field.fill(words)
+            field.press('Enter')
+        def follow(page,role):
+            command(page,'FoLLow  '+role)
+            until(page,"k=>!modal.open&&FarmFollow.target===k",role)
+        def paradox(page,role):
+            command(page,'follow '+role)
+            page.locator('.st-msg').filter(has_text='Causality paradox').wait_for()
+            page.evaluate('closeModal()')
+        r.evaluate("FarmLondon.travel('bank'); FarmTogether.flush()")
+        until(a,"FarmTogether.pose('ramya')?.place==='london-city'")
+        follow(a,'ramya')
+        assert a.evaluate("FarmLondon.here()==='bank'&&!!FarmSpaceTime.at()")
+        before=a.evaluate("FarmGame.presence().x")
+        r.keyboard.down('ArrowLeft');r.wait_for_timeout(730);r.keyboard.up('ArrowLeft')
+        until(a,"x=>FarmGame.presence().x<x-5",before)
+        a.wait_for_timeout(900)
+        x,y=[p.evaluate('FarmGame.presence().x') for p in [a,r]]
+        assert 10<=x-y<=26,(x,y)
+        paradox(r,'jason')
+        follow(m,'jason')
+        paradox(r,'mei')
+        r.evaluate("FarmGame.visitPlace('london-bank');FarmTogether.flush()")
+        for p in [a,m]:until(p,"FarmGame.inspect().area==='london-bank'")
+        m.keyboard.press('ArrowUp')
+        assert not m.evaluate('FarmFollow.target')
+        r.evaluate("FarmDay.previewMoment(Date.UTC(2015,3,22,18,7)/60000);FarmTowns.arrive('beijing');FarmTogether.flush()")
+        until(a,"FarmTowns.key==='beijing'&&FarmGame.presence().place==='airport:beijing'&&FarmDay.time().minutes===1087&&FarmDay.time().year===2015")
+        r.evaluate("FarmTogether.background()")
+        until(a,"!FarmFollow.target&&!FarmTogether.pose('ramya')")
+        command(a,'follow Ramya')
+        a.locator('.st-msg').filter(has_text='zombie').wait_for()
+        a.evaluate('closeModal(); FarmDay.localTime()')
+        r.evaluate('FarmDay.localTime();FarmTogether.foreground();FarmTogether.flush()')
+        until(a,"!!FarmTogether.pose('ramya')")
+        follow(a,'ramya')
+        a.locator('#farm-trail').tap()
+        assert not a.evaluate('FarmFollow.target')
+        print('PASS live follow, trailing, room and clock changes, cycles, manual cancel and offline warning')
         redeem(tablet,invite('mei','+12025550110'),'mei',True)
         until(m,'!FarmTogether.familyActive()',timeout=15000)
-        menu(a);tap(a,'keys-manage');tap(a,'keys-mei');tap(a,'keys-remove');tap(a,'keys-revoke')
+        # A verified family member can vouch for someone else without assigning a reserved role.
+        guest=new()
+        guest.goto(home)
+        guest.locator('[data-player=ramya]').tap()
+        guest.evaluate("FarmLife.set('story-note','my old story')")
+        menu(m);tap(m,'keys-invite-person')
+        m.locator('.trust-form summary').tap()
+        m.locator('select[name=hair]').select_option('3')
+        email=prepare(m,'friend@example.invalid','Jan')
+        linkDevice(guest,email,m)
+        assert not guest.locator('[data-choice=keys-play]').count()
+        assert guest.evaluate('FarmTrust.check().then(t=>t.profile.appearance.hair)')==3
+        tap(guest,'keys-profile-play')
+        assert guest.evaluate("FarmLife.profile.name==='Jan'&&FarmLife.profile.invited&&FarmLife.profile.appearance.hair===3")
+        assert not guest.evaluate("FarmLife.get('story-note')||FarmAccess.allowed()||FarmTogether.active()")
+        assert guest.evaluate("FarmGame.inspect().area==='rabbit'")
+        guest.evaluate("FarmLife.set('guest-note','my own journal')")
+        menu(guest);tap(guest,'keys-manage');tap(guest,'trust-profile')
+        guest.locator('[name=display]').fill('Ramya')
+        tap(guest,'trust-save')
+        assert guest.evaluate('FarmTrust.check().then(t=>t.profile.name)')=='Ramya'
+        assert guest.evaluate("FarmLife.profile.name==='Ramya'&&!FarmLife.role&&FarmLife.get('guest-note')==='my own journal'")
+        assert not guest.evaluate('FarmAccess.allowed()')
+        assert not guest.locator('[data-choice=trust-graph]').count()
+        menu(guest);tap(guest,'keys-story')
+        assert guest.evaluate("FarmLife.role==='ramya'&&FarmLife.get('story-note')==='my old story'&&!FarmLife.get('guest-note')")
+        guest.reload()
+        menu(guest);tap(guest,'keys-profile-play')
+        assert guest.evaluate("FarmLife.profile.invited&&!FarmLife.role&&!FarmAccess.allowed()&&FarmLife.get('guest-note')==='my own journal'")
+        menu(a);tap(a,'keys-manage');tap(a,'trust-graph')
+        a.locator('article').filter(has_text='Mei → Jan').first.wait_for()
+        assert 'example.invalid' not in a.locator('#modal').inner_text()
+        if os.getenv('SNAPS'):a.screenshot(path=os.environ['SNAPS']+'/keys-graph.png')
+        print('PASS email invitations, inviter verification, saved profile and owner-only trust history')
+        menu(a);tap(a,'keys-manage');tap(a,'trust-history')
+        a.locator('.porch-letters button').filter(has_text='Mei').first.tap()
+        tap(a,'trust-change');tap(a,'trust-confirm-change')
         until(tablet,'!FarmTogether.familyActive()',timeout=15000)
         assert r.evaluate('FarmTogether.familyActive()')
         r.evaluate('FarmTogether.flush();FarmCards.book()')

@@ -1,0 +1,18 @@
+#farm-game #farm-mail{position:absolute;z-index:5;top:4px;right:5px;width:43px;height:43px;margin:0;padding:2px;cursor:pointer;touch-action:manipulation;pointer-events:auto;border:0;background:none;filter:drop-shadow(0 2px #261b2988)}
+#farm-mail canvas{display:block;width:36px;height:36px;image-rendering:pixelated}
+#farm-mail b,#farm-mail i{position:absolute;right:0;top:0;min-width:19px;padding:0 3px;color:#fff8ce;background:#ad222e;border-radius:10px;box-shadow:0 0 0 2px #ffe1a6;font:18px/18px var(--farm-pixel)}
+#farm-mail b:empty,#farm-mail i{display:none}
+#farm-mail.update i{display:block;top:27px;right:3px;min-width:10px;height:10px;background:#ffcb35;box-shadow:0 0 0 2px #583325,0 0 0 3px #ffed99}
+#farm-mail small{position:absolute;right:41px;top:7px;white-space:nowrap;font:17px/1 var(--farm-pixel);padding:5px 7px;background:#2c233eec;color:#ffebc2;border:2px solid #edbb6d}
+#farm-game.at-crossroads .farm-context{right:52px;max-width:49%}
+.farm-stage:has(#farm-trail:not([hidden])) #farm-mail small,.at-crossroads #farm-mail small{display:none}
+.postbox{display:grid;gap:12px;font:20px/1.14 var(--farm-pixel);color:#522e27}
+.postbox .post-actions,.postbox .post-tools{display:flex;flex-wrap:wrap;gap:8px}
+.postbox article{padding:10px 12px;background:#fff3cd;border:2px solid #c98d55;box-shadow:inset 0 2px #fffba9,0 2px #99572c;margin-bottom:10px;overflow-wrap:anywhere}
+.postbox article.fresh{border-left:5px solid #c53939}
+.postbox article small{display:block;color:#7a4e3d;margin-top:2px}
+.postbox article p{font:21px/1.16 var(--farm-pixel);white-space:pre-wrap;margin:6px 0 0}
+.postbox .post-code{user-select:all;width:100%;font:16px/1.15 var(--farm-pixel);overflow-wrap:anywhere}
+.postbox label,.postbox textarea,.postbox select,.postbox input{width:100%;min-width:0;font:20px/1.15 var(--farm-pixel)}
+.postbox [hidden]{display:none!important}
+.postbox small:empty{display:none}

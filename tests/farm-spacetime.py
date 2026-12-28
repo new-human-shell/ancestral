@@ -1,5 +1,6 @@
 """Privileged time and space picker. Exercise the real game on mobile."""
 from pathlib import Path
+from space_access import linked
 from playwright.sync_api import sync_playwright
 import os, runpy
 
@@ -7,6 +8,7 @@ farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 def run(browser):
     p,errors=farm['household'](browser,10,0)
+    linked(p)
     p.context.set_offline(True)
     p.set_default_timeout(3000)
     ev=p.evaluate

@@ -155,10 +155,33 @@ window.FarmYard=(()=>{
     q.stuff[key]--;q.energy=Math.min(full,q.energy+(key==='coffee'?3:5));
     if(FarmLife.merge({yard:q})){update();pack();}
   }
+  function snack(food){
+    if(FarmLife.visiting||!Object.values(FarmLondon.snacks).includes(food))return;
+    const before=state.farm,bag=before?.pantry;
+    if(!bag)return;
+    // Finish an open packet before starting another. Splitting in place
+    // lets even a packed 100-slot bag hold the remaining pie.
+    const single=food.single||food.item;
+    let i=bag.lastIndexOf(single);
+    if(i<0)i=bag.lastIndexOf(food.item);
+    if(i<0)return;
+    const q=read(),gain=Math.min(full-q.energy,food.energy);
+    if(!FarmOutings.persist(f=>{
+      if(f.pantry[i]===single)f.pantry.splice(i,1);
+      else f.pantry[i]=single;
+    }))return;
+    q.energy+=gain;
+    if(gain&&!FarmLife.merge({yard:q})){
+      state.farm=before;save();return;
+    }
+    update();
+    toast(single+(gain?' · +'+gain+' energy':food.drink?' · Last sip.':' · Just crumbs.'));
+    return true;
+  }
   function pack(){
     const q=read();
     const cells=Object.entries({...names,...(q.stuff.coffee?{coffee:'Coffee'}:{}),...(q.stuff.pastry?{pastry:'Pastry'}:{})}).map(([k,label])=>'<div>'+label+' <b>'+Number(q.stuff[k]||0)+'</b></div>').join('');
-    show('Backpack',fine('Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity)+
+    const root=show('Backpack',fine('Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity)+
       '<div class="yard-counts">'+cells+'</div>'+
       fine(FarmIV.keys(FarmDay.time()).map(k=>'Key · '+k).join('   '))+
       fine(visual({id:'bench:94:130',resource:'bench'}).built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
@@ -166,6 +189,7 @@ window.FarmYard=(()=>{
         q.stuff.coffee>0&&['Drink coffee',()=>eat('coffee'),'drink','+3 energy'],
         q.stuff.pastry>0&&['Eat a pastry',()=>eat('pastry'),'pastry','+5 energy'],
         q.energy<full&&['Take a breather',rest,'rest']]),['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']],'yard');
+    root.querySelector('.yard-counts').before(FarmKit.purchases(pack));
   }
   function help(){
     scene('Outside the house','ZL and ZR change tools. Face a spot and press Y or C. Or tap a tool, then tap your target. Choose the phone to open it with Y again.',[
@@ -272,5 +296,5 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,refresh,visual,pack,cycle,needs,choose,get selected(){return selected;}};
+  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,choose,get selected(){return selected;}};
 })();

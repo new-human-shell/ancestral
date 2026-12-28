@@ -1,28 +1,47 @@
-"""Exercise the native Linux transport against the same inbox service used by Android.
-Only the relay is contacted. Generated identities use an invalid NANP area code.
-"""
+"""Exercise the native Linux transport against a disposable loopback Worker."""
 import contextlib
+import pty_app
 from pty_app import Session, run_cli
 import ctypes
 import json
 import os
-import secrets
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
+@contextlib.contextmanager
+def relay():
+    server = subprocess.Popen(['node',root.parent/'tests/mail-relay.mjs'],stdout=subprocess.PIPE,text=True)
+    try:
+        yield int(server.stdout.readline())
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+
 root = Path(__file__).resolve().parents[1]
-with tempfile.TemporaryDirectory() as temp:
+with tempfile.TemporaryDirectory() as temp, relay() as port:
     base = Path(temp)
+    # Route only a throwaway copy of both native test clients to loopback.
+    build = base / "desktop"
+    shutil.copytree(root, build, ignore=shutil.ignore_patterns("*.o","node_modules","ancestral","build"))
+    for d in ("tools","app"):
+        (base/d).symlink_to(root.parent/d,target_is_directory=True)
+    source=build/"service.c"
+    code=source.read_text()
+    assert code.count("https://thedynamiclinker.com/api/ancestral/v1/")==1
+    source.write_text(code.replace("https://thedynamiclinker.com/api/ancestral/v1/",f"http://127.0.0.1:{port}/api/ancestral/v1/"))
+    subprocess.run(["make","-s","-j2","ancestral"],cwd=build,check=True)
+    pty_app.executable=build/"ancestral"
     so = base / "native.so"
-    subprocess.run(["cc", "-fPIC", "-shared", str(root / "service.c"), str(root / "vendor/cJSON.c"), "-lcurl", "-lm", "-o", str(so)], check=True)
+    subprocess.run(["cc", "-fPIC", "-shared", source, build/"vendor/cJSON.c", "-lcurl", "-lm", "-o", so], check=True)
     service = ctypes.CDLL(str(so)).ancestral_service
     service.argtypes = [ctypes.c_char_p] * 3
     service.restype = ctypes.c_void_p
     free = ctypes.CDLL(None).free
     free.argtypes = [ctypes.c_void_p]
 
-    def call(device, action, **args):
+    def call(device, action, expect_error=False, **args):
         directory = base / device
         directory.mkdir(mode=0o700, exist_ok=True)
         ptr = service(os.fsencode(directory), action.encode(), json.dumps(args).encode())
@@ -30,27 +49,28 @@ with tempfile.TemporaryDirectory() as temp:
             result = json.loads(ctypes.string_at(ptr))
         finally:
             free(ptr)
-        assert "error" not in result, (action, result.get("error"))
+        assert ("error" in result) == expect_error, (action, result.get("error"))
         return result
 
-    pair = secrets.randbelow(5_000_000)
-    a = "+1000%07d" % (2 * pair)
-    b = "+1000%07d" % (2 * pair + 1)
-    assert call("A", "claim", phone=a)["phone"] == a
-    assert not call("A", "peer", peer=b)["registered"]
-    body = "A message waiting before setup."
+    a, b = "+12025550151", "+12025550152"
+    call("A", "claim", phone=a, expect_error=True)
+    call("A", "claim", phone=a, recoveryKey="x"*43, expect_error=True)
+    assert not (base/"A/inbox.json").exists()
+    assert call("A", "claim", phone=a, recoveryKey="a"*43)["phone"] == a
+    assert call("A", "peer", peer=b)["registered"]
+    body = "A message waiting before recovery."
     payload = dict(peer=b, body=body, clientId="pending-one")
     queued = call("A", "send", **payload)
-    assert not queued["registered"]
+    assert queued["registered"]
     assert call("A", "send", **payload)["message"]["id"] == queued["message"]["id"]
-    assert call("B", "claim", phone=b)["phone"] == b
+    assert call("B", "claim", phone=b, recoveryKey="b"*43)["phone"] == b
     assert call("B", "inbox")["threads"][0]["peer"] == a
     assert call("B", "thread", peer=a)["messages"][0]["body"] == body
     assert call("B", "send", peer=a, body="Received.", clientId="reply")["registered"]
     key = call("A", "recovery")["recoveryKey"]
     assert call("restored", "claim", phone=a, recoveryKey=key)["phone"] == a
     assert call("restored", "thread", peer=b)["messages"][-1]["body"] == "Received."
-    print("Native Linux inbox verified: queued before claim, retry, receipt, reply and second-device recovery.")
+    print("Native Linux inbox verified: recovery required, retry, receipt, reply and second-device recovery.")
 
     note = call("B","send",peer=a,body="There are plums on the kitchen table.",clientId="another")
     call("A","send",peer=b,body="My own line.",clientId="self")
@@ -67,9 +87,9 @@ with tempfile.TemporaryDirectory() as temp:
         app.press("aaaaawwww","Talk to Rae")
         os.write(app.master,b" ")
         app.expect("Read message",timeout=35)
-        app.press("jj\r","Tell Codex how they speak")
+        app.press("jj\r","No voice notes yet")
         app.press("\x1b","Read message")
-        app.press("kk","Read message")
+        app.press("\x1b[H","Read message")
         assert "desktopInbox" not in json.loads((base/"A/family.json").read_text())
         app.press("\r","Received.")
         app.press("\r","Next message")

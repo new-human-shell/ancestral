@@ -38,6 +38,7 @@ window.FarmSystem=(()=>{
     const apps=[
       ['permissions','Permissions','lock',()=>open('permissions')],
       ['updates',FarmUpdates.ready()?'Update ready':'Updates','seed',()=>FarmUpdates.open()],
+      ['space','Space Time','star',()=>space()],
       ['connections','Connections','github',()=>FarmConnections.open()],
       ['gpt','GPT workshop','agent',()=>FarmAdmin.open('gpt')],
       ['profile','My profile','kin',()=>FarmAdmin.open('profile')],
@@ -51,6 +52,20 @@ window.FarmSystem=(()=>{
       '</span><span>'+platform()+'</span></div><div class="sys-grid">'+
       apps.map(([key,title,art])=>button(key,icon(art)+'<span>'+title+'</span>')).join('')+'</div></div>',()=>{});
     modal.querySelectorAll('[data-system]').forEach((el,i)=>el.onclick=apps[i][3]);
+  }
+  function space(){
+    if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
+    const {show,text,fine}=FarmPage;
+    const pane=show('Space Time',text('Use a developer key, all permanent upgrades or an active top-tier subscription.')+
+      fine('Ordinary travel is always available from Map.')+'<small role="status" class="life-note"></small>',[
+      ['Check access',async()=>{
+        const line=pane.querySelector('[role=status]');line.textContent='Checking…';
+        const status=await FarmAccess.refresh();
+        if(!pane.isConnected||!modal.open)return;
+        if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
+        line.textContent=status==='offline'?'No signal. Try again online.':status==='locked'?'No matching key or upgrades.':'Return to your own character first.';
+      },'access-check'],['Family keys',()=>FarmFamilyKeys.open(),'access-keys'],
+      ['Flight wallet',()=>FarmAirPass.open(null,space),'access-wallet'],['Back',home,'access-back']]);
   }
   function open(tab='home'){
     if(tab!=='permissions')return home();

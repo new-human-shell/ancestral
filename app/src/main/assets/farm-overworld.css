@@ -51,3 +51,52 @@
   .ow-tail{flex-wrap:wrap;align-self:start}
   .ow-door>span{font-size:12px}
 }
+
+/* A thumb-sized hierarchy. Only the archive has collections. */
+.ow-route{display:flex;align-items:center;gap:3px;padding:2px 4px;background:#253d49;color:#f7d591;box-shadow:inset 0 -3px #192d3b}
+.ow-route button{min-height:39px;min-width:0;flex:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:0;color:#b8eddd;background:transparent;padding:1px 3px;font-size:19px}
+.ow-route span{font:22px var(--farm-pixel)}
+.ow-route [aria-current]{color:#ffe09c;background:#395861;box-shadow:inset 0 -3px #ffca71}
+.ow-route button:active,.ow-route button:hover{color:white;background:#417275}
+.ow-tabs[hidden],.ow-label[hidden]{display:none}
+.ow-tabs{margin-top:6px;gap:3px}
+.ow-tabs>button{font-size:17px;min-width:0;padding:3px 1px}
+.ow-tools>button{font-size:18px}
+.ow-tools input[type=search]{font:19px var(--farm-pixel);height:43px;padding:4px 9px}
+.ow-caption{gap:4px;min-height:51px}
+.ow-caption strong{font:21px/1 var(--farm-pixel);flex:1;text-align:center}
+.ow-caption .ow-prev{font-size:18px;min-width:38px;text-decoration:none;padding:4px}
+.ow-caption [data-map=up]{font-size:32px}
+.ow-caption [data-map=list]{padding-inline:7px;border:2px solid #77452b;background:#f9d38c;box-shadow:inset 0 -3px #d39851;color:#633528;min-height:36px}
+.ow-tail{justify-content:center;gap:5px;margin-top:9px;flex-wrap:wrap}
+.ow-tail button,.ow-match{background:#2c6566;color:#fff5c9;font-size:19px;min-height:42px;flex:1;border:2px solid #253642;box-shadow:inset 0 2px #68a58a,inset 0 -3px #204c51;white-space:nowrap;padding:3px 6px}
+.ow-match{width:100%;margin-bottom:4px;text-align:left;padding-inline:10px}
+.ow-tail button:first-child{background:#ae5435;box-shadow:inset 0 2px #e08850,inset 0 -3px #844337}
+.ow-chart{touch-action:pan-y;margin:5px 4px 9px;overflow:hidden}
+.ow-chart canvas{cursor:pointer}
+.ow-label{position:absolute;z-index:1;display:grid;align-items:center;transform:translate(-50%,-50%);width:max-content;min-width:44px;max-width:35%;height:36px;padding:0;border:0;background:transparent;box-shadow:none;grid-template-columns:minmax(0,1fr);-webkit-tap-highlight-color:transparent}
+.ow-label>span{height:24px;font:17px/19px var(--farm-pixel);padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:inset 0 -2px #dca659,0 2px #15243866;background:#fff1bf;color:#322635;border:2px solid #382539;border-radius:3px}
+.ow-road>span{color:#eefcea;background:#19596b;box-shadow:inset 0 -2px #114451,0 2px #15243866}
+.ow-label[aria-current]>span{color:#fff2bf;background:#a33739;box-shadow:inset 0 -2px #762431,0 2px #15243866}
+.ow-label:is(:focus-visible,:active,:hover)>span,.ow-item .ow-found{background:#213d5a;color:white;box-shadow:inset 0 -2px #437587}
+.ow-item .ow-found small{color:#c9ecdf}
+.ow-key{text-align:center;font:18px/1.1 var(--farm-pixel);color:#573c2e}
+.ow-item .ow-destination{font-size:19px}
+.ow-destination b{font-weight:400;line-height:1.02}
+.ow-destination small,.ow-tail small,.ow-empty{font:16px/1.1 var(--farm-pixel)}
+.ow-item>button.ow-point{font-size:17px}
+@media(max-width:360px){
+  .ow-route button{font-size:16px}
+  .ow-label{height:31px}
+  .ow-label>span{font-size:15px;height:21px;line-height:16px;padding-inline:2px}
+  .ow-tabs>button{font-size:15px}
+  .ow-tail button{font-size:16px}
+}
+@media (orientation:landscape) and (max-height:590px) and (min-width:600px){
+  #modal[data-kind=life-overworld] .little-life{grid-template-rows:auto auto auto auto minmax(0,1fr)}
+  .ow-route{grid-column:1}
+  .ow-caption strong{font-size:18px}
+  .ow-route button{font-size:16px}
+  .ow-tail button{font-size:16px;padding-inline:5px}
+  .ow-tabs>button{font-size:15px}
+}

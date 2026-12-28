@@ -79,12 +79,10 @@ export class AncestralInbox {
     if (typeof phone !== "string" || !phonePattern.test(phone)) {
       return error("Enter your number with its country code.");
     }
-    this.sql.exec("INSERT OR IGNORE INTO accounts(phone, credential) VALUES (?, ?)", phone, credential);
+    // Keep the old operation name for installed clients. A number and a
+    // newly generated bearer token must never create a mailbox.
     const owner = first(this.sql.exec("SELECT phone FROM accounts WHERE credential = ?", credential));
-    if (owner?.phone !== phone) {
-      return error(owner ? "This inbox key already belongs to another number."
-        : "This number is already claimed. Use the original inbox key.", 409);
-    }
+    if (owner?.phone !== phone) return error("Check the original number and inbox recovery key.", 403);
     return json({ phone });
   }
 
@@ -99,6 +97,7 @@ export class AncestralInbox {
     if (typeof clientId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(clientId)) {
       return error("Invalid message ID.");
     }
+    if (!this.registered(peer)) return error("No legacy inbox here. Use an invitation or carrier SMS.", 409);
     this.sql.exec(
       "INSERT INTO messages(sender, recipient, body, at, client_id) VALUES (?, ?, ?, ?, ?) " +
       "ON CONFLICT(sender, client_id) DO NOTHING", sender, peer, body, Date.now(), clientId
@@ -109,7 +108,7 @@ export class AncestralInbox {
     if (message.to !== peer || message.body !== body) {
       return error("This message ID has already been used for another message.", 409);
     }
-    return json({ message, registered: this.registered(peer) });
+    return json({ message, registered: true });
   }
 
   thread(phone, peer, before) {
@@ -150,7 +149,7 @@ export class AncestralInbox {
     // All database work after this point is synchronous on this one Durable Object.
     if (op === "claim") return this.claim(data.phone, credential);
     const account = first(this.sql.exec("SELECT phone FROM accounts WHERE credential = ?", credential));
-    if (!account) return error("Set up your Ancestral inbox first.", 401);
+    if (!account) return error("Restore your existing inbox with its recovery key.", 401);
     const before = data.before === undefined ? Number.MAX_SAFE_INTEGER : data.before;
     if (!Number.isSafeInteger(before) || before < 1) return error("Invalid page cursor.");
     if (op === "inbox") return this.inbox(account.phone, before);

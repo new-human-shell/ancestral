@@ -41,7 +41,7 @@ def travel(page, age, click):
 
 
 class Howse:
-    def __init__(self, browser, hour, minute=0, *, calendar_day=28):
+    def __init__(self, browser, hour, minute=0, *, calendar_day=None):
         p, self.errors = day.household(browser, hour, minute, day=calendar_day)
         self.page = p
         p.set_default_timeout(2500)
@@ -193,19 +193,19 @@ def family_visit(browser):
 
 
 def late_night(browser):
-    h = Howse(browser, 21, 30)
+    # A pre-holiday Thursday when the remote is under the quilt and Ramya is home.
+    h = Howse(browser, 21, 30, calendar_day=3)
     p = h.page
-    p.evaluate("FarmDay.previewDay('2026-12-30')")
     p.clock.run_for(300)
     h.walk("king", "bed", "bed")
     h.click("#farm-action")
-    h.pick("try1", "try2")
+    h.pick("try1", "try0")
     assert "remote" in h.value("discoveries")
     h.click("#farm-tv-off")
     h.walk("ramya", "person")
     h.pick("talk", "answer", "again", "answer", "sleep")
     assert h.value("unfinished.ramya")
-    p.evaluate("FarmDay.previewDay('2026-12-31')")
+    p.evaluate("FarmDay.previewDay('2026-12-04')")
     day.preview(p, 1080)
     h.walk("ramya", "person")
     h.pick("talk")
