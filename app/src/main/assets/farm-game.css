@@ -207,3 +207,43 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
   .farm-shell .farm-head .farm-now{font-size:13px;padding-inline:5px}
 }
 @media(orientation:landscape) and (max-height:540px){.farm-shell .farm-now{min-height:35px}}
+/* A folded road map. The clock and the one-tap trip home always stay in reach. */
+.farm-head .farm-chart{
+  display:flex;flex:none;align-items:center;gap:5px;justify-content:center;min-height:42px;
+  padding:0 9px;margin-left:auto;background:#e9d6a0;color:#443828;border:2px solid #213830;
+  box-shadow:inset 0 0 0 2px #ffebbc,inset 0 -4px #bc9a67,0 2px #22392e;
+  font:700 14px/1 Georgia,serif
+}
+.farm-chart:active{transform:translateY(2px)}
+.farm-chart .chart-fold{
+  display:block;width:22px;height:19px;position:relative;clip-path:polygon(0 15%,33% 0,66% 15%,100% 0,100% 85%,66% 100%,33% 85%,0 100%);
+  background:linear-gradient(130deg,transparent 0 48%,#285870 48% 56%,#a0e8ed 56% 64%,transparent 64%),
+    linear-gradient(to right,#4d8059 0 31%,#324c38 31% 36%,#8bac58 36% 62%,#384f34 62% 69%,#518252 69%)
+}
+.farm-chart .chart-fold:after{content:"";position:absolute;top:4px;left:4px;width:4px;height:4px;background:#b0382d;box-shadow:0 0 0 1px #fff5c9,0 1px 0 2px #62372e}
+.farm-chart+.farm-clock-btn{margin-left:0}
+@media(max-width:490px){
+  .farm-head{gap:6px;padding-inline:max(9px,env(safe-area-inset-left,0px)) max(9px,env(safe-area-inset-right,0px))}
+  .farm-head .farm-settings{flex:none;width:42px;padding:0}
+  .farm-head .farm-settings span:last-child{display:none}
+  .farm-head .farm-gear{display:block}
+  .farm-head.in-transit .farm-chart{width:41px;padding:0}
+  .farm-head.in-transit .farm-chart span:last-child{display:none}
+}
+@media(max-width:376px){
+  .farm-head .farm-chart{width:41px;padding:0}
+  .farm-head .farm-chart span:last-child{display:none}
+  .farm-head.in-transit .farm-names strong{font-size:14px}
+  .farm-head.in-transit .farm-names strong,.farm-head.in-transit .farm-place{overflow:hidden;text-overflow:ellipsis}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .farm-head .farm-chart{min-height:35px}
+}
+@media(max-width:376px) and (orientation:portrait){
+  .farm-head.in-transit .farm-names strong{display:none}
+  .farm-head.in-transit .farm-names .farm-place{
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;
+    white-space:normal;line-height:1.15;overflow:hidden;font-size:10.5px;letter-spacing:0
+  }
+  .farm-head.in-transit .farm-clock-btn{max-width:74px;padding-inline:4px}
+}

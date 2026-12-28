@@ -182,7 +182,7 @@ window.FarmDevices=(()=>{
   function map(){
     show('A walk from here',text('East along Homestead Lane is Main Street. Keep walking past IHOP. Turn at the wooden sign for Briarwood.')+
       fine('Choose a walk to go straight there. The little town runs on your local clock.'),
-      [['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
+      [['Open the map','overworld','overworld','Find a place or person.'],['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
        ['The Green Line','green-line','green','Twelve neighbors, four tram stops.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],

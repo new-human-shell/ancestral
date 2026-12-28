@@ -33,7 +33,10 @@ window.FarmGame=(()=>{
     settings.addEventListener('click',()=>invoke('enterSettings'));const watch=button('farm-clock','Farm clock','farm-clock-btn');
     const present=button('farm-now','Return to the present','farm-now');
     present.hidden=true;present.textContent='↶ Present';present.onclick=()=>{if(available())FarmDay.present();};
-    watch.onclick=()=>invoke('watch');head.append(brand,watch,present,settings);
+    const chart=button('farm-chart','Pocket map','farm-chart');
+    chart.append(element('span','chart-fold'),element('span','','Map'));
+    chart.onclick=()=>{if(available()){clearInput();FarmLife.open('overworld');}};
+    watch.onclick=()=>invoke('watch');head.append(brand,chart,watch,present,settings);
     const stage=element('div','farm-stage'),canvas=element('canvas','farm-canvas');canvas.id='farm-canvas';canvas.tabIndex=0;
     canvas.setAttribute('aria-label','Farm. Use arrow keys or the direction pad to walk. Press Enter or the action button to interact.');
     const labels=element('div','farm-labels');
@@ -369,8 +372,9 @@ window.FarmGame=(()=>{
     placePlayer();centerCamera();updateNear();updateHud();paint();
   }
   function visitPlace(id){
-    if(!playing||!elsewhere(id))return;
+    if(!playing||(!elsewhere(id)&&!townMaps.includes(id)))return;
     if(modal.open)closeModal();
+    if(townMaps.includes(id))houseId=null;
     changeArea({to:id});
   }
   function sourceMap(){

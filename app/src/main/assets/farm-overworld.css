@@ -1,0 +1,53 @@
+/* Map signs stay native text, even where every roof is only a few pixels. */
+#modal[data-kind=life-overworld]{width:min(100% - 10px,480px);max-width:100%;max-height:calc(100% - 12px);background:#ffedba;border-color:#4d3a32;box-shadow:0 4px #4d3a32,inset 0 0 0 3px #cb9154}
+#modal[data-kind=life-overworld] .dialog-inner{padding:10px 11px}
+#modal[data-kind=life-overworld] .dialog-head{margin:0 1px 7px}
+#modal[data-kind=life-overworld] .dialog-head h2{font:700 22px/1.16 Georgia,serif;color:#4f3030}
+#modal[data-kind=life-overworld] .close{width:38px;height:36px}
+#modal[data-kind=life-overworld] .life-actions{display:none}
+.ow-tools,.ow-tabs,.ow-caption,.ow-tail,.ow-item,.ow-pages{display:flex;align-items:center;gap:6px}
+.ow-tabs>button,.ow-tools>button,.ow-caption>button,.ow-item>button,.ow-pages>button{background:#f5d18c;color:#55312c;border:2px solid #945234;min-height:41px;border-radius:4px;box-shadow:inset 0 -2px 0 #de995d;font:bold 15px Georgia,serif;cursor:pointer}
+.ow-tabs>button{flex:1}
+.ow-tabs>button[aria-pressed=true],.ow-tools>button[aria-pressed=true],.ow-item .ow-pin[aria-pressed=true]{background:#26635c;border-color:#193f45;color:#fff7d2;box-shadow:inset 0 -2px 0 #0f4b4a}
+.ow-tools{margin-top:6px}
+.ow-tools>input{width:100%;min-width:0;flex:1;border:2px solid #88573d;background:#fff9db;color:#3f2831;padding:7px;height:42px;border-radius:3px;font:16px system-ui,sans-serif}
+.ow-tools>input::placeholder{color:#79634f}
+.ow-tools>button{min-width:43px;padding:4px 8px}
+.ow-tools [data-map=pins]{font-size:19px}
+.ow-caption{color:#4b3033;min-height:48px;justify-content:space-between}
+.ow-caption strong{font:bold 17px/1.2 Georgia,serif}
+.ow-caption .ow-prev{font:bold 14px system-ui,sans-serif;border:0;background:none;box-shadow:none;color:#135451;min-width:44px;text-decoration:underline;text-underline-offset:3px;flex:none;padding:0}
+.ow-plate{position:relative;isolation:isolate;background:#439ab4;outline:3px solid #664234;box-shadow:0 0 0 5px #e1ab5e;margin:4px 3px 8px}
+.ow-plate canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+.ow-plate .ow-door{position:absolute;width:30%;aspect-ratio:1.18;transform:translate(-50%,-63%);background:none;border:none;box-shadow:none;padding:0;display:flex;justify-content:center;align-items:flex-end;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:1}
+.ow-door>span{max-width:100%;display:block;background:#fff0bd;border:1.5px solid #4b3536;color:#382333;box-shadow:inset 0 -2px #e8b678,0 2px #57413788;border-radius:2px;font:700 clamp(11px,3.2vw,15px)/1.14 Georgia,serif;text-shadow:0 1px #fffcdd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 4px 3px}
+.ow-door[aria-current]>span{background:#9a372c;color:#fff9db;border-color:#612531;box-shadow:inset 0 -2px #70272e;text-shadow:none}
+.ow-door.ow-approach>span{border-style:dashed}
+.ow-door:is(:focus-visible,:hover,.ow-found)>span{background:#193e47;color:#fff2b8;box-shadow:inset 0 -2px #286f64;text-shadow:none}
+.ow-plate .ow-door:active{transform:translate(-50%,-60%)}
+#modal[data-kind=life-overworld] :focus-visible{outline:3px solid #133d52;outline-offset:1px}
+#modal[data-kind=life-overworld] .ow-door:focus-visible{outline:2px solid #ffe995;box-shadow:0 0 0 4px #133d52;z-index:2}
+.ow-tail{color:#714332;justify-content:space-between;margin:12px 2px 0}
+.ow-tail:empty{display:none}
+.ow-item{border-top:1px solid #ba8254;padding:6px 0;align-items:stretch}
+.ow-item>button{padding:4px;min-width:43px;font-size:21px}
+.ow-item>button.ow-point{font-size:14px}
+.ow-item .ow-destination{text-align:left;flex:1;min-width:0;display:grid;gap:4px;padding:8px 9px;background:#fff5d2;font-size:16px;border-color:#ac7243;overflow-wrap:anywhere}
+.ow-item small{color:#634b40}
+.ow-pages{margin:10px 0;flex-wrap:wrap}
+.ow-pages>button{flex:1}
+.ow-pages>button:disabled{background:#f7efc3}
+.ow-empty{padding:12px 6px}
+@media (max-width:350px){.ow-tools>button{padding:4px 5px}.ow-caption strong{font-size:15px}.ow-door>span{padding:2px}.ow-tools>input{font-size:15px}}
+@media (orientation:landscape) and (max-height:590px) and (min-width:600px){
+  #modal[data-kind=life-overworld]{width:min(98%,850px)}
+  #modal[data-kind=life-overworld] .little-life{display:grid;grid-template-columns:41% minmax(0,1fr);column-gap:14px;grid-template-rows:auto auto auto 1fr}
+  #modal[data-kind=life-overworld] .dialog-head{max-width:41%}
+  .ow-tools,.ow-tabs,.ow-tail,.ow-caption{grid-column:1}
+  .ow-tools>button{padding:4px 5px}
+  .ow-tools>input{padding:4px;font-size:15px}
+  .ow-caption strong{font-size:15px}
+  .ow-locations{grid-row:1 / -1;grid-column:2;margin-top:-41px;max-height:calc(100dvh - 46px);padding:6px;overflow:auto}
+  .ow-tail{flex-wrap:wrap;align-self:start}
+  .ow-door>span{font-size:12px}
+}

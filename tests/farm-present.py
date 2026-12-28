@@ -41,11 +41,18 @@ def run(browser):
     for age,width,height in [(28,390,844),(8,320,640),(15,736,365),(5,355,705)]:
         p.set_viewport_size({'width':width,'height':height})
         p.clock.run_for(140)
+        if os.environ.get('PRESENT_SHOTS'):p.screenshot(path='/tmp/home-%s.png'%age)
+        tap('#farm-chart')
+        assert 'Pocket map' in p.locator('#modal').inner_text()
+        tap('#modal .close')
         away(age)
         p.evaluate("FarmDay.previewDay('2033-06-20')")
         p.evaluate("FarmGame.visitPlace('santabarbara')")
         assert farm.data(p)['time']['preview']
         if os.environ.get('PRESENT_SHOTS'):p.screenshot(path='/tmp/now-%s.png'%age)
+        tap('#farm-chart')
+        assert 'Pocket map' in p.locator('#modal').inner_text()
+        tap('#modal .close')
         tap('#farm-now')
         here()
     p.set_viewport_size({'width':390,'height':844})

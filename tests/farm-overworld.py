@@ -1,0 +1,203 @@
+"""Town, roads and years using only the illustrated map, place list and search."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import importlib.util
+import os
+
+spec=importlib.util.spec_from_file_location('farm',Path(__file__).with_name('farm-day.py'))
+farm=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(farm)
+
+
+def run(browser):
+    p,errors=farm.household(browser,10,0)
+    p.set_default_timeout(3500)
+    def check():
+        assert not errors,errors
+        if p.locator('.little-life').count():
+            assert p.locator('.little-life').evaluate('n=>n.scrollWidth<=n.clientWidth+2')
+    def open_page(id):
+        p.evaluate('id=>FarmLife.open(id)',id)
+        p.clock.run_for(250)
+        check()
+    def screen():return p.locator('#modal').inner_text()
+    def tap(key,selector='data-choice'):
+        button=p.locator(f'#modal [{selector}="{key}"]')
+        assert button.count()==1,(key,screen())
+        button.evaluate('n=>n.scrollIntoView({block:"center",behavior:"instant"})')
+        rect=button.bounding_box()
+        p.touchscreen.tap(rect['x']+rect['width']/2,rect['y']+rect['height']/2)
+        p.clock.run_for(150)
+        check()
+    def save():return p.evaluate("FarmLife.get('mapRibbons',[])")
+    def close():farm.click(p,'#modal .close')
+    def reload():
+        p.reload()
+        p.clock.run_for(300)
+        check()
+
+    p.context.set_offline(True)
+    def area(k):return farm.data(p)['area']==k
+    def waiting(k):
+        for _ in range(36):
+            if area(k):return
+            p.clock.run_for(350)
+            check()
+        raise AssertionError((k,farm.data(p)['area'],farm.data(p)['near']))
+    def sheet(k):tap(k,'data-sheet')
+    def district(k):tap(k,'data-district')
+    def place(k):tap(k,'data-place')
+    def tool(k):tap(k,'data-map')
+    def query(q):
+        p.locator('.ow-tools input').fill(q)
+        p.clock.run_for(150)
+        check()
+    def map():open_page('overworld')
+    def count(k):return p.locator(k).count()
+    def on_map(k):return count('.ow-door[aria-current=location][data-place="'+k+'"]')==1
+    def search_result(q,k):
+        query(q)
+        assert count('[data-person="'+k+'"]')>0,(q,k,screen())
+    open_page('map')
+    tap('overworld')
+    assert count('[data-district]')>=7 and count('.ow-plate canvas')==1
+    district('lane')
+    assert on_map('outside')
+    place('rabbit')
+    assert area('rabbit')
+    map()
+    tool('here')
+    assert on_map('rabbit')
+    place('upstairs')
+    waiting('upstairs')
+    map()
+    tool('here')
+    assert on_map('upstairs')
+    place('parents')
+    assert area('parents')
+    map()
+    district('street')
+    place('bbq')
+    assert area('bbq')
+    for place_id in ['town','panera','school','heb','ihop','town']:
+        map()
+        district('street')
+        place(place_id)
+        assert area(place_id)
+    map()
+    sheet('roads')
+    district('sea')
+    place('campus-class')
+    assert area('campus-class')
+    map()
+    tool('here')
+    assert on_map('campus-class')
+    tool('up')
+    district('drive')
+    place('coast-breakfast')
+    assert not area('coast-breakfast') and 'Four Hours' in screen()
+    close()
+
+    map()
+    query('Observatory')
+    assert 'No matches' in screen()
+    query('hospital')
+    assert count('[data-place=call-hall]')==1
+    query('SANTA BARBARA')
+    assert count('[data-place=campus-office]')==1
+    for q,name in [('mei','Mei'),('静林','Jing Lin'),('Cal','Cal'),('Roxy','Roxy'),('breezy','Breezy'),('nazanin','Nazanin')]:
+        search_result(q,name)
+    if p.evaluate('!!window.FarmNoon'):search_result('tadeg','Tadeg')
+    query('Breezy')
+    tap('Breezy','data-person')
+    assert count('[data-choice=work]')==1 and not p.evaluate('FarmDay.time().preview')
+    close()
+    map()
+    query('Pear Tree Court')
+    place('jing-flat')
+    for _ in range(33):
+        if p.evaluate('modal.open'):break
+        p.clock.run_for(300)
+    assert area('jing-landing') and count('[data-choice=enter]')==1
+    close()
+    map()
+    query('IHOP')
+    star=p.locator('[data-place=ihop] + .ow-point + .ow-pin')
+    star.click()
+    assert 'ihop' in save()
+    reload()
+    map()
+    tool('pins')
+    assert count('[data-place=ihop]')==1
+    p.locator('.ow-item .ow-point').click()
+    assert count('[data-place=ihop].ow-found')==1
+    place('ihop')
+    assert area('ihop')
+    map()
+    tool('pins')
+    p.locator('.ow-pin').click()
+    assert not save()
+
+    # A world may register a district without editing the atlas.
+    p.evaluate("""() => {
+        FarmOverworld.register('lane-end',()=>({sheet:'town',label:'End',title:'End of the lane',icon:'cottage',
+            places:[{id:'apartment',title:'An apartment',label:'Flat',icon:'flat'},{id:'oakhurst',title:'Oakhurst',label:'Oaks',icon:'garden'}]}));
+        FarmLife.set('reach',{homes:['dock','loft','press','tram','song']});
+        FarmLife.set('atlasPages',[{title:'<b>On the beach</b>',where:'coast',id:'clean',stored:false},
+          {title:'A hidden room',where:'garden',id:'hidden',stored:true}]);
+    }""")
+    p.emulate_media(reduced_motion='reduce')
+    map()
+    district('lane-end')
+    assert count('[data-place=apartment]')==1
+    sheet('years')
+    district('reach')
+    assert count('[data-place=reach-summit]')==1 and count('[data-place=reach-isle]')==1
+    sheet('years')
+    district('atlas')
+    assert count('[data-place=remember-clean]')==1
+    query('hidden room')
+    assert 'No matches' in screen()
+    query('the beach')
+    assert count('[data-place=remember-clean] b b')==0
+    assert '<b>On the beach</b>' in screen()
+    sheet('years')
+    district('snow')
+    place('last-tram')
+    assert count('[data-choice=wait]')==1
+    close()
+    assert not p.evaluate('FarmDay.time().preview')
+    for width,height in [(320,610),(691,350)]:
+        p.set_viewport_size({'width':width,'height':height})
+        map()
+        for item in ['town','roads','years']:
+            sheet(item)
+            assert p.locator('.ow-door').evaluate_all('rows=>rows.every(b=>b.offsetHeight>=43&&b.offsetWidth>=43)')
+            assert p.locator('.ow-tools').evaluate('n=>n.scrollWidth<=n.clientWidth+2')
+        sheet('town')
+        district('green')
+        assert count('.ow-door')==12
+        place('loop-quay')
+        assert area('loop-quay')
+    # Visitor profiles have no private places or household-only shortcuts,
+    # and the map uses the front door and its regular closing hours.
+    p.close()
+    p,errors=farm.household(browser,23,40)
+    p.context.set_offline(True)
+    p.evaluate('FarmDay.visit()')
+    p.clock.run_for(300)
+    map()
+    tool('list')
+    for k in ['upstairs','yard','years','atlas','two-mornings','blue-plate']:
+        assert count('[data-place="'+k+'"]')==0
+    place('rabbit')
+    assert farm.data(p)['scene']=='outside'
+    assert not errors,errors
+    p.close()
+
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+    run(browser)
+    browser.close()
+print('PASS illustrated map, travel, zoom, gated places, search, saved pins, names, custom district and both orientations')
