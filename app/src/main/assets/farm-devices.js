@@ -2,8 +2,9 @@
    phones still show only the character's story and imaginary contacts. */
 'use strict';
 window.FarmDevices=(()=>{
-  const {group,arrange,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
+  const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],inbox:['Inbox','#3b5786'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
@@ -44,12 +45,13 @@ window.FarmDevices=(()=>{
     loom:['.*.*.*.*.*..','***********.','.*.*.*.*.*..','.**********.','.*.*.*.*.*..','***********.','.*.*.*.*.*..','.**********.'],
     heart:['..***..***..','.**********.','.**********.','..********..','...******...','....****....','.....**.....']
   };
-  function appIcon(el){
-    const id=el.dataset.app,{rect:r,ellipse:e}=FarmArt.brush(el.getContext('2d'));
+  function appIcon(el,id,star){
+    const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
+    d.clearRect(0,0,18,18);
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({familyBook:'heart',ideas:'time',projects:'shelf',inbox:'family',messages:'family',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',ideas:'time',projects:'shelf',inbox:'family',messages:'family',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
     if(id==='spacetime'){
       // Hand-pixelled italic g with Greek mu and nu sharing a lower baseline.
       const glyph=(x,y,rows,c)=>rows.forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit==='1')r(x+i,y+j,1,1,c);}));
@@ -78,23 +80,67 @@ window.FarmDevices=(()=>{
     else if(id==='calendar'){e(9,9,6,6,'#fff1b5');r(9,5,1,5,color);r(10,9,3,1,color);}
     else if(id==='kitchen'){r(3,7,10,6,'#fff1b5');r(12,8,3,4,'#fff1b5');r(12,9,2,2,color);r(6,4,1,2,'#fff1b5');r(9,3,1,3,'#fff1b5');}
     else{r(4,3,10,11,'#fff1cb');r(4,3,10,2,'#ffc040');for(let i=0;i<3;i++)r(6,6+i*2,6-i,1,'#9b6250');}
+    if(star){
+      const starRows=['...##...','..#**#..','###**###','#******#','.#****#.','.#****#.','.#*##*#.','.##..##.'];
+      starRows.forEach((row,y)=>[...row].forEach((v,x)=>{
+        if(v!=='.')r(x+10,y,1,1,v==='#'?'#4a2a2e':'#ffda44');
+      }));
+    }
+  }
+  // Keep a stable button through a long press. Moving it to the top
+  // before release could turn that same touch into a tap on another app.
+  function launcher(root,entries,slot){
+    const dock=document.createElement('div'),hint=document.createElement('div');
+    dock.className='pocket-apps pocket-dock';
+    hint.className='pocket-hint';hint.setAttribute('role','status');
+    hint.textContent=matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
+    root.querySelector('.pocket-status').after(dock,hint);
+    const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
+    const icons=entries.map(({id,click,choice,note,alert})=>{
+      const b=document.createElement('button'),icon=document.createElement('canvas');
+      b.type='button';b.dataset.instrument='true';b.dataset.app=id;
+      if(slot==='phone')b.dataset.shortcut=id;
+      if(choice)b.dataset.choice=choice;
+      if(note)b.title=note;
+      b.setAttribute('aria-keyshortcuts','F');
+      b.onclick=click;
+      icon.width=icon.height=18;icon.setAttribute('aria-hidden','true');
+      b.append(icon,apps[id][0]+(alert?' •':''));
+      function draw(){
+        const star=stars.has(id);
+        b.toggleAttribute('data-starred',star);
+        const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
+        b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
+        b.setAttribute('aria-description',(note?note+'. ':'')+'Hold or press F to '+(star?'unstar':'star')+'.');
+        appIcon(icon,id,star);
+      }
+      draw();
+      return {id,b,draw};
+    });
+    function arrange(){
+      icons.sort((a,b)=>Number(stars.has(b.id))-Number(stars.has(a.id))||apps[a.id][0].localeCompare(apps[b.id][0],'en'));
+      dock.replaceChildren(...icons.map(x=>x.b));
+      dock.scrollTop=0;
+    }
+    function toggle(b){
+      const {id,draw}=icons.find(icon=>icon.b===b);
+      if(stars.has(id))stars.delete(id);else stars.add(id);
+      set(key,[...stars]);draw();
+      hint.textContent=apps[id][0]+(stars.has(id)?' starred':' unstarred');
+    }
+    arrange();
+    FarmDirectory.press(dock,toggle,arrange);
   }
   function quick(root,ids){
-    const dock=document.createElement('div');dock.className='pocket-apps pocket-dock';
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),inbox:()=>FarmAdmin.open('messages'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       keys:()=>FarmFamilyKeys.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmLondon.hasMap()?FarmLondon.map():FarmGlobe.usa(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
-    for(const id of ids){
-      const b=document.createElement('button'),icon=document.createElement('canvas');
-      b.type='button';b.dataset.instrument='true';b.dataset.shortcut=id;
-      if(id==='spacetime')b.setAttribute('aria-label','Space Time · g subscript μν');
-      b.dataset.app=id;
-      b.onclick=actions[id];icon.width=icon.height=18;icon.dataset.app=id;appIcon(icon);delete icon.dataset.app;
-      b.append(icon,apps[id][0]+((id==='calls'||id==='voicemail')&&FarmPocket.missed()||id==='messages'&&FarmIV.phone(FarmDay.time())?' •':''));if(id==='updates'&&window.FarmUpdates?.ready())b.append(' •');dock.append(b);
-    }
-    root.querySelector('.pocket-status').after(dock);
+    launcher(root,ids.map(id=>({id,click:actions[id],alert:
+      (id==='calls'||id==='voicemail')&&FarmPocket.missed()||
+      id==='messages'&&FarmIV.phone(FarmDay.time())||
+      id==='updates'&&window.FarmUpdates?.ready()})),'phone');
   }
   function atHome(){
     return ['rabbit','upstairs','yard'].includes(FarmGame.inspect().area)&&FarmDay.time().year>=2023;
@@ -121,7 +167,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     quick(root,['keys','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),'roads','calls','messages','contacts','familyBook','camera','record','videos','score','updates','notes','ideas','projects','inbox',
-      'dates',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
+      'dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();
@@ -146,48 +192,23 @@ window.FarmDevices=(()=>{
             window.FarmBooth?.tucked?.()&&['In the lining of a bag','booth-papers','booth-papers']])])])]);
     if(!screens[id])id='jason';
     const t=FarmDay.time(),title=id===FarmLife.role?'The desk drawer':FarmLife.names[id]+'’s phone',wall=id==='ramya'&&get('bunnyCount');
-    const root=show(title,'<div class="pocket-phone '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
-      '<div class="pocket-apps">'+screens[id].map(k=>'<button type="button" data-app="'+k+'"><canvas width="18" height="18" data-app="'+k+'" aria-hidden="true"></canvas>'+apps[k][0]+'</button>').join('')+'</div>'+
+    const root=show(title,'<div class="pocket-phone pocket-main '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
       '<div class="pocket-bar"></div></div>',[],'phone');
-    for(const c of root.querySelectorAll('canvas[data-app]'))appIcon(c);
     if(wall)bunnies(root,wall);
-    if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');
     const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
       news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,walkies:()=>FarmRamyaApp.open(()=>drawer(id)),pocket:()=>FarmDesk.open('little',()=>drawer(id),null,id),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
       journal:journal,words:()=>open('words'),time:()=>open('years')};
-    root.querySelectorAll('button[data-app]').forEach(b=>b.onclick=shortcuts[b.dataset.app]);
-    // Keep the original app icons, unread marks and callbacks inside folders.
-    const grid=root.querySelector('.pocket-apps'),iconsById=new Map(
-      [...grid.children].map(b=>[b.dataset.app,b]));
-    const extra=document.createElement('div');
-    FarmPage.actions([window.FarmAlong?.entry?.(true),window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id),
-        id!=='jason'&&['People','people','people'],id!=='jason'&&['Walks',map,'walks']],extra);
-    const pick=ids=>ids.split(' ').map(k=>iconsById.get(k));
-    const folders=id==='jason'?[
-      group('People'+(window.FarmCircles?.unread?.()?' •':''),[
-        ...pick('people family'),group('At home',pick('lab phone'))]),
-      group('Out & about',[
-        ...pick('map calendar'),group('Invitations',[...extra.children])]),
-      group('My things',[
-        group('Photos & notes',pick('journal photos notes')),
-        ...pick('memory'),
-        group('At my desk',[...pick('shelf score'),group('Computers',pick('desk pocket'))])])
-    ]:[
-      group('Home',pick('family album kitchen thoughts')),
-      group('Out & about',[...pick('walkies'),...extra.children]),
-      group('My things',[group('At my desk',pick('research words loom proofs news work desk pocket')),...pick('photos notes music')])
-    ];
-    arrange(grid,folders);
-
-    for(const folder of grid.querySelectorAll('.way-choice[data-within=""]')){
-      const icon=document.createElement('canvas');icon.width=18;icon.height=18;icon.setAttribute('aria-hidden','true');
-      const slot=Array.from(grid.querySelectorAll('.way-choice[data-within=""]')).indexOf(folder);
-      const id=['family','map','journal'][slot];icon.dataset.app=id;appIcon(icon);delete icon.dataset.app;
-      folder.append(icon);
+    const entries=screens[id].map(k=>({id:k,click:shortcuts[k],alert:k==='people'&&window.FarmCircles?.unread?.()}));
+    const extras=[window.FarmAlong?.entry?.(true),window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id),
+      id!=='jason'&&['People','people','people'],id!=='jason'&&['Walks',map,'walks']];
+    for(const [name,action,choice,detail] of extras.filter(Boolean)){
+      entries.push({id:choice==='walks'?'map':choice,choice,note:[name,detail].filter(Boolean).join(' · '),
+        click:typeof action==='function'?action:()=>open(action)});
     }
+    launcher(root,entries,'drawer.'+id);
   }
   function borrow(id){
     if(!FarmLife.household)return FarmDay.showClock();

@@ -26,7 +26,7 @@
   #modal[data-kind=life-globe] .life-actions{grid-template-columns:1fr 1fr;margin:0}
 }
 
-/* Twenty slots on the personal phone. Borrowed phones keep their story layout. */
+/* Flat, scrollable apps on personal and borrowed phones. */
 #modal .pocket-main{width:min(100%,370px)}
 body.farm-active #modal .little-life .pocket-main button[data-shortcut=spacetime]{font-size:clamp(11px,3.35vw,15px);letter-spacing:-.35px}
 #modal .pocket-main .pocket-apps{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 2px}
@@ -66,9 +66,21 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 }
 /* Keep the close button, handset rim and status bar in place on small phones. */
 #modal .pocket-main{display:flex;flex-direction:column;max-height:max(224px,calc(100dvh - 155px))}
-#modal .pocket-main .pocket-dock{overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#e8d39591 transparent;touch-action:pan-y}
+#modal .pocket-main .pocket-dock{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:#e8d39591 transparent;touch-action:pan-y}
 #modal .pocket-main .pocket-dock button{touch-action:pan-y}
 #modal .pocket-main .pocket-status,#modal .pocket-main .pocket-bar{flex-shrink:0}
 @media (orientation:landscape) and (max-height:540px){
   #modal .pocket-main{max-height:max(156px,calc(100dvh - 128px))}
 }
+#modal .pocket-main .pocket-dock button{
+  -webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+  outline-offset:-2px
+}
+#modal .pocket-main .pocket-dock button:focus-visible{outline:2px solid #ffe082}
+#modal .pocket-main .pocket-dock canvas{pointer-events:none}
+#modal .pocket-hint{
+  flex:none;text-align:center;color:#ffe2a3;
+  font:400 15px/1 var(--farm-pixel);min-height:1em
+}
+#modal .pocket-main .pocket-hint+.pocket-bar{margin-top:8px}
+#modal .pocket-main.ramya .life-pixel{max-height:12dvh;object-fit:contain;flex:none}

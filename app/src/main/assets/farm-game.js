@@ -1432,8 +1432,9 @@ window.FarmGame=(()=>{
       const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33);
       if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
       warned=past;
-      if(now-lastPaint>(scene==='outside'&&!moving?140:40)||moving||held.size){updateHud();paint();lastPaint=now;}
+      if(now-lastPaint>(scene==='outside'&&!moving&&!who?140:who?25:40)||moving||held.size){updateHud();paint();lastPaint=now;}
     }else if(held.size||destination)clearInput();
+    window.FarmTogether?.motion();
     frameRequest=requestAnimationFrame(tick);
   }
   // Four-neighbor search on the same foot grid as manual walking. Anchor it to the player's

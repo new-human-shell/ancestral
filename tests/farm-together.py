@@ -11,7 +11,21 @@ td=tempfile.TemporaryDirectory()
 out=Path(td.name)
 runpy.run_path('ios-web/build.py')['build'](out)
 server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
- env={**os.environ,'ANCESTRAL_TEST_CLOCK':'2026-12-28T17:30:00Z'})
+ env={**os.environ,'TEST_SOCKETS':'1','ANCESTRAL_TEST_CLOCK':'2026-12-28T17:30:00Z'})
+sockets=[]
+moves=[]
+def attach(ws):
+ assert '?motion=' in ws.url and 'key=' not in ws.url
+ key=len(sockets)
+ sockets.append(ws)
+ def feed(raw):
+  if 'position' in json.loads(raw):moves.append(key)
+  server.stdin.write('socket '+json.dumps([key,raw])+'\n')
+  server.stdin.flush()
+  for peer,value in json.loads(server.stdout.readline()):
+   if value is not None:sockets[peer].send(value)
+   else:sockets[peer].close()
+ ws.on_message(feed)
 def respond(route):
  req=route.request
  path=urlparse(req.url).path.split('/ancestral/')[1]
@@ -43,6 +57,7 @@ def run(pw):
   page=context.new_page()
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.route('**/*',respond)
+  page.route_web_socket('**/*',attach)
   page.set_default_navigation_timeout(60000);page.set_default_timeout(12000)
   page.add_init_script('window.shared=null;Object.defineProperty(navigator,"share",{value:async data=>{window.shared=data}})')
   return page
@@ -65,8 +80,13 @@ def run(pw):
   until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
   until(b,"FarmGame.inspect().actors.some(a=>a.id==='porch:jason')")
   print('paired',a.evaluate('FarmLife.role'),b.evaluate('FarmLife.role'),flush=True)
+  until(a,"FarmMotion.delay(['ramya'],true)>1000")
+  until(b,"FarmMotion.delay(['jason'],true)>1000")
+  moves.clear()
   b.keyboard.down('ArrowRight');b.wait_for_timeout(470);b.keyboard.up('ArrowRight')
   until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya'&&a.x>19)")
+  assert len(moves)>=3, moves
+  print('Live motion packets',len(moves),flush=True)
   assert joined(a)[0]["label"]=="Ramya" and joined(b)[0]["label"]=="Jason";snap(a,'movement')
   a.evaluate("FarmGame.walkTo({kind:'person',id:'porch:ramya'})")
   tap(a,'porch-memory');a.locator('.porch-box').fill('Our afternoon at home. <3 & <>')

@@ -5,7 +5,7 @@
 window.FarmWeDoors=(()=>{
   const addresses=[
     ['austin','town',1144,120,'church','Church of We','on Main Street, just past Cowboys Fit'],
-    ['edmonton','edmonton',262,139,'cellar','Library · snow-covered hatch','beneath the library steps'],
+    ['edmonton','edmonton',296,139,'cellar','Library · snow-covered hatch','beneath the library steps'],
     ['santabarbara','iv-street',495,120,'attic','Freebirds · roof ladder','above Freebirds in Isla Vista'],
     ['escondido','cherokee-lane',100,197,'shed','Cherokee Lane · potting shed','in the potting shed on Cherokee Lane'],
     ['boone','boone',34,140,'attic','Math · fire escape','in the attic of the math building'],
@@ -19,7 +19,7 @@ window.FarmWeDoors=(()=>{
     ['paris','paris-street',206,142,'attic','Café · roof ladder','above a café by the Eiffel Tower'],
     ['hyderabad','hyderabad-street',374,191,'sewer','Bangle shop · iron cover','under the bangle market by Charminar'],
     ['changchun','changchun-city',23,194,'shed','Tram depot · signal box','in the old signal box by Tram 54'],
-    ['shanghai','shanghai-bund',127,175,'cellar','Customs House · service hatch','in a storeroom beneath the Bund'],
+    ['shanghai','shanghai-bund',127,221,'cellar','Customs House · service hatch','in a storeroom beneath the Bund'],
     ['fujian','fujian-village',120,241,'shed','Village · drying shed','in a tea shed across from the tulou'],
     ['yunnan','yunnan-city',24,149,'attic','Noodle stand · loft ladder','above the noodle stand in Kunming'],
     ['beijing','beijing-lobby',74,112,'cellar','Stairwell · loose tile','under the stairs in the apartment block']
@@ -117,7 +117,7 @@ window.FarmWeDoors=(()=>{
   // the character always goes to the same spot to read it.
   function loose(q){
     const [dx,dy]=({
-      charlotte:[36,-8],yunnan:[62,35],changchun:[58,24],
+      edmonton:[10,46],shanghai:[36,8],charlotte:[36,-36],yunnan:[62,35],changchun:[58,24],
       losangeles:[36,30],santabarbara:[-33,26],wilmington:[-33,24],london:[-33,26],fujian:[-36,10]
     })[q.id]||[36,26];
     const x=q.x+dx,y=q.y+dy;

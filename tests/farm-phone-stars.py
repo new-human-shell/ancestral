@@ -1,0 +1,123 @@
+"""The phone stays flat. Holding, scrolling and opening are separate gestures."""
+import os
+import runpy
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from ways import reveal
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p, errors = farm['household'](browser, 10, 0)
+    p.context.set_offline(True)
+    p.set_default_timeout(4000)
+    ev = p.evaluate
+
+    def click(q):
+        reveal(p,p.locator(q))
+        p.locator(q).tap()
+        p.clock.run_for(90)
+        assert not errors, errors
+
+    def shot(name):
+        if os.getenv('SNAPS'):
+            p.screenshot(path=Path(os.environ['SNAPS'])/('apps-'+name+'.png'))
+
+    def ordered(*pins):
+        assert not p.locator('.pocket-apps .way-choice, .pocket-apps [data-within]').count()
+        items = ev("""()=>Array.from(document.querySelectorAll('.pocket-apps button'), b=>[
+          b.dataset.app,b.textContent.toLowerCase().replace(' •',''),b.hasAttribute('data-starred')
+        ])""")
+        assert items and len(items)==len({i[0] for i in items})
+        assert [i[0] for i in items if i[2]] == list(pins), items
+        assert items == sorted(items, key=lambda item: (not item[2],item[1])), items
+        assert ev("modal.scrollWidth<=modal.clientWidth+1")
+        assert ev("""()=>[...document.querySelectorAll('.pocket-apps button')].every(
+          b=>b.scrollWidth<=b.clientWidth+1 && b.scrollHeight<=b.clientHeight+1)"""), ev("""()=>[...document.querySelectorAll('.pocket-apps button')]
+          .filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>[b.textContent,b.clientWidth,b.scrollWidth])""")
+        assert not errors, errors
+
+    def press(app, move=False):
+        b = p.locator('button[data-app="'+app+'"]')
+        b.scroll_into_view_if_needed()
+        pt = b.bounding_box()
+        x,y = pt['x']+pt['width']/2, pt['y']+pt['height']/2
+        p.mouse.move(x,y)
+        p.mouse.down()
+        if move:
+            p.mouse.move(x+16, y)
+        p.clock.run_for(620)
+        p.mouse.up()
+        p.clock.run_for(60)
+        assert ev("modal.dataset.kind==='life-phone'")
+        assert not errors, errors
+
+    click('#farm-telephone')
+    ordered()
+    shot('personal')
+    # A real touch release after pinning must never launch the icon below.
+    client = p.context.new_cdp_session(p)
+    box = p.locator('button[data-app=camera]').bounding_box()
+    client.send('Input.dispatchTouchEvent', dict(type='touchStart',touchPoints=[
+        dict(x=box['x']+box['width']/2,y=box['y']+box['height']/2)]))
+    p.clock.run_for(640)
+    client.send('Input.dispatchTouchEvent', dict(type='touchEnd',touchPoints=[]))
+    p.clock.run_for(160)
+    ordered('camera')
+    press('camera')
+    ordered()
+    press('calls', move=True)
+    ordered()
+    press('updates')
+    ordered('updates')
+    press('keys')
+    ordered('keys','updates')
+    shot('starred')
+    click('#modal .close')
+    p.reload()
+    p.clock.run_for(320)
+    click('#farm-telephone')
+    ordered('keys','updates')
+    p.locator('button[data-app=updates]').press('f')
+    ordered('keys')
+    press('keys')
+    ordered()
+    click('button[data-shortcut=system]')
+    assert p.locator('#modal-title').inner_text()=='System'
+    click('#modal .close')
+    farm['walk'](p,'door','home','rabbit')
+    click('#farm-clock')
+    click('#life-drawer')
+    ordered()
+    press('lab')
+    ordered('lab')
+    shot('drawer')
+    click('#modal .close')
+    ev("FarmDevices.drawer('ramya')")
+    ordered()
+    press('thoughts')
+    ordered('thoughts')
+    shot('borrowed')
+    assert not ev("document.querySelector('[data-shortcut],[data-app=camera],[data-app=keys]')")
+    ev("closeModal();FarmDevices.drawer('mei')")
+    ordered()
+    ev("closeModal();FarmDevices.drawer('ramya')")
+    ordered('thoughts')
+    ev("closeModal();FarmDevices.drawer()")
+    ordered('lab')
+    ev("closeModal();FarmLife.open('phone')")
+    for w,h in [(320,568),(740,360)]:
+        p.set_viewport_size({'width':w,'height':h})
+        p.clock.run_for(320)
+        shot(str(w))
+        ordered()
+    assert not errors, errors
+    p.close()
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium')) as b:
+            run(b)
+    print('PASS flat apps, scroll cancellation, long hold, keyboard, persisted and borrowed favorites')

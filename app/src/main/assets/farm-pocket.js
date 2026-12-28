@@ -2,7 +2,7 @@
    or dispatch a message outside the game. Conversations travel in the save. */
 'use strict';
 window.FarmPocket=(()=>{
-  const {open,get,set,group,show,scene,text,fine}=FarmPage;
+  const {open,get,set,show,scene,text,fine}=FarmPage;
   const back=['Phone','phone','phone'];
   const date=()=>{const t=FarmDay.time();return [t.year+FarmYears.age()-3,t.month+1,t.day].map(n=>String(n).padStart(2,'0')).join('-');};
   const stamp=()=>date()+' '+String(FarmDay.time().minutes).padStart(4,'0');
@@ -13,47 +13,37 @@ window.FarmPocket=(()=>{
     const add=c=>{
       const id=c.name.toLowerCase();
       if(id===FarmLife.role||id==='luna'&&FarmYears.age()<8||id==='mei'&&date()<'2016-09-01'||id==='ramya'&&t.year<2023)return;
-      if(!out.has(id))out.set(id,{...c,id});
+      // Keep different cards from people with the same first name distinct.
+      if(!out.has(c.key))out.set(c.key,{...c,id:[...out.values()].some(q=>q.id===id)?c.key:id});
     };
     if(familyNow())for(const key of ['mei','ramya','jason','luna'])add({name:FarmLife.names[key],key});
     if(missed()&&FarmLife.role==='jason')add({name:'Breezy',key:'breezy'});
     for(const c of FarmCards.people())if(c.date?c.date<=date():c.year<=t.year)add(c);
     return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
   }
-  function directory(rows){
-    if(rows.length<=3)return rows;
-    const n=Math.ceil(rows.length/3),groups=[];
-    for(let i=0;i<rows.length;i+=n){
-      const part=rows.slice(i,i+n);
-      groups.push(group(part[0][0]+' – '+part.at(-1)[0],directory(part)));
-    }
-    return groups;
+  function directory(action){
+    return people().map(c=>({key:c.key,name:c.name,choice:'to-'+c.id,action:()=>action(c),
+      face:c.face||(Object.hasOwn(FarmLife.names,c.key)?FarmPage.portrait(c.key):''),
+      detail:c.place?c.place+' · '+c.year:'In game'}));
   }
-  function choose(label,action){
-    const cards=people().map(c=>[c.name,()=>action(c),'to-'+c.id]);
-    return group(label,directory(cards));
-  }
-  function calls(){
+  const together=['Play together',()=>FarmTogether.menu(),'together'];
+  function calls(prefer){
     const log=get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse();
-    const root=show('Calls',log.length?fine('Recent calls')+log.map(x=>text(x.name+'  ·  '+x.label)).join(''):fine('Choose someone to ring or listen to a message.'),[
-      people().length&&choose('Call someone',call),
+    FarmDirectory.open('calls',directory(call),[
       ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':'No messages yet'],
-      ['Play together',()=>FarmTogether.menu(),'together']
-    ],'calls');
-    root.querySelector('[data-choice=voicemail]').dataset.app='voicemail';
+      together,back
+    ],[],log,prefer==='game'?'game':'');
   }
-  function messages(){
+  function messages(prefer){
     const storm=FarmIV.phone(FarmDay.time());
-    const available=people();
-    show('Messages',fine(storm?'Rain on the windows. The group is typing…':available.length||familyNow()?'Conversations':'Exchange cards with somebody nearby to start a conversation.'),[
-      storm,familyNow()&&['Howse · family chat',()=>FarmDevices.family(),'family'],
-      available.length&&choose('Direct messages',thread),back
-    ],'messages');
+    FarmDirectory.open('messages',directory(thread),[together,back],[
+      storm,familyNow()&&['Howse · family chat',()=>FarmDevices.family(),'family']
+    ],[],prefer==='game'?'game':'');
   }
   function reach(c){
-    const person=people().find(p=>p.name===c.name);
+    const person=people().find(p=>c.key?p.key===c.key:p.name===c.name);
     if(!person)return scene(c.name,'No connection in this year.',[['Contacts',FarmCards.book],back]);
-    scene(c.name,'The line is free.',[
+    scene(c.name,'The game line is free.',[
       ['Call',()=>call(person),'call'],['Message',()=>thread(person),'message'],['Contacts',FarmCards.book]]);
   }
   function reply(c,where=false){
@@ -99,21 +89,19 @@ window.FarmPocket=(()=>{
     })[c.id]||'';
   }
   function call(c){
-    if(FarmTogether.partner(c.id))return FarmTogether.talk();
     const words=reply(c),t=FarmDay.time();
     set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
-    const end=['Hang up',calls,'end'];
+    const end=['Hang up',()=>calls('game'),'end'];
     scene(c.name,words||'It rings and rings. After the tone, you can leave a message.',[
       words&&['Got a minute?',()=>scene(c.name,reply(c,true)||'The line goes quiet.',[end]),'ask'],
       ['Send a message',()=>thread(c),'message'],end]);
   }
   function thread(c){
-    if(FarmTogether.partner(c.id))return FarmTogether.letters();
     const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>x.id===c.id&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
-    const root=show(c.name,fine('Messages · '+date())+'<div class="life-chat">'+rows.slice(-24).map(x=>
+    const root=show(c.name,fine('Game messages · '+date())+'<div class="life-chat">'+rows.slice(-24).map(x=>
       '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join('')+'</div>'+
       '<div class="life-line"><input type="text" maxlength="280" aria-label="Write a message" placeholder="Message"><button type="button" class="life-option" data-send>Send</button></div>',[
-      ['Call',()=>call(c),'call'],['Messages',messages,'messages'],back
+      ['Call',()=>call(c),'call'],['Messages',()=>messages('game'),'messages'],back
     ],'messages');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');
     box.scrollTop=box.scrollHeight;

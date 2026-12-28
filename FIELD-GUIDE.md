@@ -516,3 +516,11 @@ Verify checkout, cancellation, return after closing the game, restoration and on
 On Main Street in Pflugerville, walk east past Cowboys Fit. Look for the two press marks over the door. The room behind the stained glass has a lectern, a math class and a computer lab. Try folding a paper bird with the kids. The books open on the desk. The pages are local, and following an edition link opens the real shop.
 
 Elsewhere, watch for a loose page. Turn it over to see where the group meets. The condemned LD building on the walk from each airport has its own account of why the group no longer exists. Read to the bottom.
+
+## People on the phone
+
+Hold an app or a name for half a second to pin a star. Hold again to remove it. A keyboard works too. Focus the item and press F. Starred entries come first, with each section in alphabetical order.
+
+Calls, Contacts and Messages show players who joined your shared world separately from people you met in the story. An exchanged card and a saved phone number both stay on the story side. To send a real letter, choose the player on the Joined tab.
+
+The shared world now sends walking positions over a live connection while both people are playing. If either connection is unavailable, the regular check-ins still carry positions. Turn off sharing or put the game away to leave the room.

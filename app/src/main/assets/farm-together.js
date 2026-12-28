@@ -11,7 +11,7 @@ window.FarmTogether=(()=>{
   const post=window.PorchNative, handlers=new Map();
   let state=null, live=null, remote=null,entries=[],revision=-1, timer, running=false, last=0, next=0, failure=0, busy=false;
   let statusExpiry,lease=8000,dirty=false,sleeping=false,epoch=0,tick=0,tab=token(12);
-  let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, unchanged=0, oldPosition='';
+  let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, markedAt=-Infinity;
   const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
   const link=()=>base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
   const prose=()=>title(state.other)+', come walk with me in Ancestral. You can play as yourself on your phone or computer. — '+title(state.as);
@@ -67,10 +67,11 @@ window.FarmTogether=(()=>{
     }finally{clearTimeout(t);}
   }
   function reset(){
+    FarmMotion.reset();familySprites.clear();
     if(state)FarmWorld.forget(state.id);
     epoch++;dirty=false;
     clearTimeout(statusExpiry);clearTimeout(timer);state=null;live=null;remote=null;entries=[];revision=-1;failure=0;alertOn=false;ringKey=null;
-    save();if(FarmGame.isOpen())FarmGame.refresh();
+    save();window.FarmDirectory?.refresh();if(FarmGame.isOpen())FarmGame.refresh();
   }
   function enter(){
     if(modal.open)closeModal();
@@ -135,6 +136,7 @@ window.FarmTogether=(()=>{
       if(screen==='letters'&&seq!==revision)letters();
     }
     if(paired()&&msg.yard)FarmSharedYard.receive(state,msg.yard);
+    window.FarmDirectory?.refresh();
   }
   async function api(op,extra={},session=state){
     let response;
@@ -151,7 +153,10 @@ window.FarmTogether=(()=>{
     clearTimeout(timer);
     if(!hidden()&&state&&!state.paused&&!state.expired)timer=setTimeout(sync,ms);
   }
-  function flush(){dirty=true;wake(30);}
+  function flush(){dirty=true;if(!running)wake(30);}
+  function motion(){
+    if(paired()&&!hidden()&&!failure)FarmMotion.tick(pos(),flush);
+  }
   async function sync(){
     if(!state||hidden()||state.paused||state.expired)return;
     if(running||busy)return wake(400);
@@ -159,19 +164,23 @@ window.FarmTogether=(()=>{
     const session=state,cycle=epoch;
     dirty=false;
     try{
-      const p=pos(),loc=JSON.stringify(p);
-      const msg=await api('sync');
+      const offer=paired()&&FarmMotion.wants();
+      const msg=await api('sync',offer?{wantMotion:true}:{});
       if(session!==state||busy||session.paused||hidden()||cycle!==epoch)return;
       failure=0;update(msg);
-      if(paired())FarmWorld.mark(session.id);
-      unchanged=oldPosition===loc?unchanged+1:0;oldPosition=loc;
+      if(paired()){
+        const now=performance.now();
+        if(now-markedAt>=2000){FarmWorld.mark(session.id);markedAt=now;}
+        if(offer&&msg.motion)FarmMotion.connect(msg.motion,session.family?'family':session.id,
+          k=>session===state&&members().includes(k),flush);
+      }else FarmMotion.reset();
     }catch(e){
       if(session===state&&cycle===epoch&&!hidden()){
         failure++;
         if(state.family&&[403,409,410,503].includes(e.code)){
           familyLeave(false);announce(e.code===409?'Control moved to another device.':'Your family key needs to be checked.');
         }else if([403,410].includes(e.code)){
-          state.expired=true;live=remote=null;entries=[];FarmWorld.forget(state.id);save();
+          FarmMotion.reset();state.expired=true;live=remote=null;entries=[];FarmWorld.forget(state.id);save();
           if(FarmGame.isOpen())FarmGame.refresh();
           if(visible())menu();else announce('The shared door has closed.');
         }
@@ -179,7 +188,9 @@ window.FarmTogether=(()=>{
       }
     }finally{
       running=false;
-      next=dirty?30:failure?Math.min(30000,1500*2**failure):state?.stage!=='together'?1800:!live?2300:unchanged>12&&!live.walking?950:360;
+      const roles=state?.family?Object.keys(visitors):live?[state.other]:[];
+      const walking=state?.family?roles.some(k=>visitors[k]?.walking):live?.walking;
+      next=failure?Math.min(30000,1500*2**failure):dirty?12:state?.stage!=='together'?1800:FarmMotion.delay(roles,walking);
       wake(next);
     }
   }
@@ -201,6 +212,7 @@ window.FarmTogether=(()=>{
     if(state){
       depart();state.paused=true;save();parked=state;
     }
+    FarmMotion.reset();familySprites.clear();
     ++epoch;state=session;revision=-1;entries=[];live=remote=null;visitors={};
     clearTimeout(statusExpiry);clearTimeout(timer);
     enter();update(msg);FarmWorld.resume(state.id,state.as);
@@ -210,12 +222,26 @@ window.FarmTogether=(()=>{
   function familyLeave(send=true){
     if(!state?.family)return;
     if(send)depart();
+    FarmMotion.reset();familySprites.clear();
     ++epoch;clearTimeout(statusExpiry);clearTimeout(timer);
     const original=state.previous;
     state=parked;parked=null;live=remote=null;visitors={};revision=-1;entries=[];
     if(original==null)localStorage.removeItem(Homestead.storyKey);
     else localStorage.setItem(Homestead.storyKey,original);
     Homestead.open();
+    window.FarmDirectory?.refresh();
+  }
+  // Only a completed pairing or the server's accepted seats identify real
+  // players. Neither a game card nor a matching number is an invitation.
+  function members(){
+    if(!paired())return [];
+    const roster=state.family?['jason',...(state.people||[])]:[state.other];
+    return roster.filter(k=>k!==state.as&&Object.hasOwn(names,k));
+  }
+  function contact(role){
+    if(!members().includes(role))return menu();
+    if(state.family&&role!==state.other)choosePeer(role);
+    else menu();
   }
   function familyRoles(){
     if(!familyActive()||hidden()||FarmYears.future())return '';
@@ -230,7 +256,7 @@ window.FarmTogether=(()=>{
     return familyRoles().split(',').filter(k=>k&&visitors[k].place===place&&visitors[k].day===day).map(k=>{
       const v=visitors[k];
       if(!familySprites.has(k))familySprites.set(k,{id:'porch:'+k,kind:'person',person:Homestead.actor(k),role:k,online:true,anchor:{fixed:true}});
-      return Object.assign(familySprites.get(k),{x:v.x,y:v.y,face:v.face,walking:v.walking,stride:v.walking?Math.floor(performance.now()/110)%4:0});
+      return FarmMotion.paint(familySprites.get(k),k,v);
     });
   }
   function choosePeer(k){
@@ -512,17 +538,14 @@ window.FarmTogether=(()=>{
       const person=Homestead.actor(who);
       remote={id:'porch:'+who,kind:'person',person,role:who,online:true,anchor:{fixed:true},x:live.x,y:live.y,stamp:performance.now()};
     }
-    const now=performance.now(),dx=live.x-remote.x,dy=live.y-remote.y;
-    const d=Math.hypot(dx,dy),step=d>46?1:Math.min(1,(now-remote.stamp)/140);
-    remote.x+=dx*step;remote.y+=dy*step;remote.stamp=now;
-    remote.face=live.face;remote.walking=d>1||live.walking;remote.stride=remote.walking?Math.floor(now/110)%4:0;
-    return remote;
+    return FarmMotion.paint(remote,who,live);
   }
   function remembered(place,day){
     if(!paired())return;
     return entries.find(e=>e.agreed&&e.day===day&&e.place===place);
   }
   function depart(){
+    FarmMotion.reset();familySprites.clear();
     clearTimeout(timer);clearTimeout(statusExpiry);epoch++;
     live=remote=null;
     if(paired()){
@@ -565,5 +588,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,transport,familyEnter,familyLeave,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
+  return {menu,members,contact,motion,transport,familyEnter,familyLeave,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();

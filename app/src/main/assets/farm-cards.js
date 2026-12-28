@@ -2,7 +2,7 @@
 // local to this installation and deliberately outside every save/visit.
 'use strict';
 window.FarmCards=(()=>{
-  const {show,text,fine,open,get,set,group}=FarmPage;
+  const {show,text,fine,get,set}=FarmPage;
   const cardNames={kite:'Yuzheng Sun',jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
     leda:'Leda Cosmides',john:'John Tooby'};
   const leave=['Step away',()=>closeModal(),'leave'];
@@ -90,25 +90,20 @@ window.FarmCards=(()=>{
     const rec=details(c),y=FarmDay.time().year;
     const title=rec.later&&y>=rec.after?rec.later:rec.name||c.name;
     const words=text(title)+text(rec.phone||'No number on this card')+
-      fine(c.place+' · '+c.year);
+      fine('Game card · '+c.place+' · '+c.year)+(links().has(c.key)?fine('Linked on this device only.'):'');
     show(c.name+'’s card','<div class="calling">'+face(c,rec)+'<div>'+words+'</div></div>',[
-      ['Call or message',()=>FarmPocket.reach(c),'reach'],['Contacts',book,'contacts'],[links().has(c.key)?'Change link':'Link a contact',()=>link(c),'link']
+      ['Call or message in game',()=>FarmPocket.reach(c),'reach'],['Contacts',()=>book('game'),'contacts'],[links().has(c.key)?'Change link':'Link a contact',()=>link(c),'link']
     ],'cards');
   }
-  function book(){
+  function book(prefer){
     if(FarmLife.visiting)return;
-    const people=list().sort((a,b)=>a.name.localeCompare(b.name));
-    const rows=people.map(c=>[c.name,()=>card(c),'card-'+c.key,c.place]);
-    const choose=(rs)=>rs.length<=3?rs:Array.from({length:Math.ceil(rs.length/Math.ceil(rs.length/3))},(_,i)=>{
-      const n=Math.ceil(rs.length/3),a=rs.slice(n*i,n*(i+1));
-      return group(a[0][0]+' – '+a.at(-1)[0],choose(a));
-    });
-    show('Contacts',(people.length?fine(people.length+' exchanged'):'')+
-      (rows.length?'':text('Your first card goes here. Hold out a card when you meet someone.')),[
-        rows.length&&group('People I’ve met',choose(rows)),
+    const rows=list().map(c=>({name:c.name,key:c.key,choice:'card-'+c.key,action:()=>card(c),
+      face:face(c),detail:c.place+' · '+c.year}));
+    FarmDirectory.open('cards',rows,[
         ['My address book',settings,'links'],
+        ['Play together',()=>FarmTogether.menu(),'together'],
         ['Back to phone','phone','phone']
-      ],'cards');
+      ],[],[],prefer==='game'?'game':'');
   }
   function settings(){
     show('My address book',text(links().size?links().size+' names in the book.':'The pages are blank.'),[
@@ -184,5 +179,7 @@ window.FarmCards=(()=>{
     ],'cards');
   }
   FarmLife.register({contacts:book,voicemail});
-  return {clubNumber:()=>links().get('sip-club')?.phone||'',people:()=>list().map(({key,name,year,date})=>({key,name,year,date})),book,exchange,kite,receive,receiveContact,check,voicemail};
+  return {clubNumber:()=>links().get('sip-club')?.phone||'',
+    people:()=>list().map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
+    book,exchange,kite,receive,receiveContact,check,voicemail};
 })();

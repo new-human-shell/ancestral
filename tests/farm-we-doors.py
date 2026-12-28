@@ -12,6 +12,18 @@ def run(browser):
     page, errors = farm['household'](browser, 14, 0, day=28)
     page.context.set_offline(True)
     ev = page.evaluate
+
+    def tap_art(target, offset):
+        """Hit painted pixels, including any character labels or road signs over them."""
+        page.clock.run_for(180)
+        x, y = ev("""([t,dy]) => {
+          const s=FarmGame.inspect(), c=s.camera;
+          const rect=document.getElementById('farm-canvas').getBoundingClientRect();
+          return [rect.x+(t.x-c.x)*rect.width/s.width,rect.y+(t.y-dy-c.y)*rect.height/s.height];
+        }""", [target, offset])
+        page.touchscreen.tap(x, y)
+        page.clock.run_for(1500)
+
     doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id))')
     assert all(doors) and len(doors) >= 19
     assert [q['id'] for q in doors if q['style'] == 'church'] == ['austin']
@@ -35,7 +47,11 @@ def run(browser):
         assert [t['id'] for t in targets] == ['we-entry', 'we-board' if city == 'austin' else 'we-page'], (city, targets)
         hall = 'we-' + city
         assert targets[0]['to'] == hall
-        walk(page, 'look', targets[1]['id'], 'modal')
+        if city == 'charlotte':
+            tap_art(targets[1], 15)
+            assert ev("!!modal.querySelector('.we-fragment')"), city
+        else:
+            walk(page, 'look', targets[1]['id'], 'modal')
         if city == 'austin':
             assert 'promise' in ev('modal.innerText')
             farm['click'](page, '[data-choice="we-enter"]')
@@ -45,7 +61,11 @@ def run(browser):
             farm['click'](page, 'article.we-paper button')
             assert q['detail'] in ev("modal.querySelector('.we-fragment').textContent"), city
             ev('closeModal()')
-            walk(page, 'portal', 'we-entry', hall)
+            if city in ('edmonton', 'shanghai'):
+                tap_art(targets[0], 13)
+                assert ev('FarmGame.inspect().area') == hall, city
+            else:
+                walk(page, 'portal', 'we-entry', hall)
         assert ev("FarmGame.inspect().targets.find(t=>t.id==='exit').to") == street
         walk(page, 'portal', 'exit', street)
         x, y = ev('[FarmGame.inspect().player.x,FarmGame.inspect().player.y]')

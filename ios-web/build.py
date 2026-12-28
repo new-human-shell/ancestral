@@ -32,7 +32,7 @@ def build(destination):
     version = re.search(r'^MARKETING_VERSION = ([0-9.]+)$', (ROOT / 'ios/Build.xcconfig').read_text(), re.M)[1]
     html = html.replace('</head>', f'<meta name="ancestral-version" content="{version}"></head>')
     bundled = original - set(imports.findall(html))
-    html = html.replace("connect-src 'none'; worker-src blob:", "connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'")
+    html = html.replace("connect-src wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together; worker-src blob:", "connect-src 'self' https://api.github.com wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together; worker-src 'self' blob:; manifest-src 'self'")
     html = html.replace('</head>', '''<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="handoff.css">

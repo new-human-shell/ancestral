@@ -9,11 +9,33 @@ const ctx={blockConcurrencyWhile:f=>init=f(),storage:{get:key=>store.get(key),pu
 obj=new AncestralPorch(ctx,{ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN});
 await init;
 const env={ANCESTRAL_PORCH:{getByName:key=>({fetch:(url,request)=>obj.fetch(new Request(url,request))})}};
+// Old clients and the ordinary test suites exercise HTTPS fallback. The
+// two-player suite also wires real browser socket frames into this object.
+const lines=new Map(),frames=[];
+function line(id,raw){
+ let ws=lines.get(id);
+ if(!ws){
+    ws=new EventTarget();
+    ws.send=value=>frames.push([id,value]);
+    ws.close=()=>{lines.delete(id);frames.push([id,null]);};
+    obj.steps.attach(ws);
+    lines.set(id,ws);
+ }
+ if(raw===null)ws.dispatchEvent(new Event('close'));
+ else ws.dispatchEvent(new MessageEvent('message',{data:raw}));
+ console.log(JSON.stringify(frames.splice(0)));
+}
 for await(const data of readline.createInterface({input:process.stdin})){
+ if(data.startsWith('socket ')){
+  line(...JSON.parse(data.slice(7)));continue;
+ }
  if(data==='restart'){
+  obj.steps?.clear();frames.length=0;lines.clear();
   obj=new AncestralPorch(ctx,{ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN});await init;
   console.log('ok');continue;
  }
  const result=await porch(new Request("https://test.invalid",{method:'POST',body:data,headers:{'content-type':'application/json'}}),env);
- console.log(JSON.stringify([result.status,await result.json()]));
+ const reply=await result.json();
+ if(!process.env.TEST_SOCKETS)delete reply.motion;
+ console.log(JSON.stringify([result.status,reply]));
 }
