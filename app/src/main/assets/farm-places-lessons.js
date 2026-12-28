@@ -417,7 +417,7 @@ window.FarmLessons=(()=>{
       '“I think I’ll stay here tonight. I want to get up early and see what’s making those tracks behind the house.”',
       '“I’m heading out early to help with the last bus. I came by to steal a biscuit and give you a hug.”'
     ];
-    const i=day(t)%plans.length;
+    const i=(day(t)%plans.length+plans.length)%plans.length;
     const sit=()=>{
       milestone('carolina','One possible Christmas, I sat beside my grown daughter and let her tell me about her day.');
       put('visitLuna',day(t));

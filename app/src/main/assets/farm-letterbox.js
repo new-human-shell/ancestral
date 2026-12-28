@@ -86,6 +86,13 @@ window.FarmLetterbox=(()=>{
     if(!count)return toast('No new pieces in this file.');
     if(here.drawings.length+(additions.drawings?.length||0)>24||here.roll.length+(additions.roll?.length||0)>12)
       return scene('A full album','Keep the file. There’s no room for these pictures without losing an earlier one.',[['Close',closeModal]]);
+    if(additions.keptWords&&here.keptWords.length+additions.keptWords.length>FarmLife.limits.words)
+      return scene('A full sleeve','There’s no room on the tape sleeve for that many new words. Keep the file. Nothing changed.',[['Close',closeModal]]);
+    if(additions.lines)for(const k of new Set(additions.lines.map(x=>x.k))){
+      const extra=additions.lines.filter(x=>x.k===k).length;
+      if(get('told.'+k,[]).length+extra>FarmLife.limits.lines)
+        return scene('Full pages',FarmLife.names[k]+' has too many lines to fit. Make room under “In our own words”, then open the file again. Nothing changed.',[['Close',closeModal]]);
+    }
     const lines=Object.entries(additions).map(([k,rows])=>types[k]+' · '+rows.length);
     show('Add these to my story?',text(lines.join('\n'))+fine('These will join the pieces on this device. You can return to the previous story with Undo on the high shelf.'),[
       ['Add to this story',()=>{

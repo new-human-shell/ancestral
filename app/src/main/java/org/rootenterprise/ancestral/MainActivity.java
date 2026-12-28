@@ -26,6 +26,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -43,7 +46,13 @@ public final class MainActivity extends Activity {
     // Serialize all family reads and writes across bridges in this process.
     private static final Object FAMILY_LOCK = new Object();
     private static final String STATE = "state", AGENT_UNDO = "agentUndo";
-    private String pendingBackup;
+    // A file picker can outlive the Activity. Keep large exports out of the
+    // saved-state transaction and retain only a name in our private cache.
+    private File pendingBackup;
+    private void clearExport() {
+        if (pendingBackup != null) pendingBackup.delete();
+        pendingBackup = null;
+    }
     private final AtomicReference<String> pendingSmsIntent = new AtomicReference<>("null");
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable smsRefresh = this::refreshSms;
@@ -61,7 +70,8 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         prefs = getSharedPreferences("homestead", MODE_PRIVATE);
         if (state != null) {
-            pendingBackup = state.getString("pendingBackup");
+            String staged = state.getString("exportName", "");
+            if (staged.matches("story--?[0-9]+[.]tmp")) pendingBackup = new File(getCacheDir(), staged);
             pendingSmsIntent.set(state.getString("smsIntent", "null"));
             pendingBedtime = state.getBoolean("pendingBedtime");
         } else {
@@ -269,7 +279,21 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void exportBackup(String json) {
             if (json == null || json.length() > MAX) return;
             runOnUiThread(() -> {
-                pendingBackup = json;
+                if (pendingBackup != null) { toast("Finish the open export first."); return; }
+                try {
+                    byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                    if (bytes.length > MAX) { toast("Choose fewer pieces for this file."); return; }
+                    File cache = getCacheDir();
+                    File[] abandoned = cache.listFiles((dir,name) -> name.matches("story--?[0-9]+[.]tmp"));
+                    if (abandoned != null) for (File f : abandoned)
+                        if (f.lastModified() < System.currentTimeMillis() - 86400000L) f.delete();
+                    pendingBackup = File.createTempFile("story-", ".tmp", cache);
+                    try (OutputStream stage = new FileOutputStream(pendingBackup)) { stage.write(bytes); }
+                } catch (Exception e) {
+                    clearExport();
+                    toast("Could not prepare that backup. Check available storage.");
+                    return;
+                }
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("application/json");
@@ -277,7 +301,7 @@ public final class MainActivity extends Activity {
                         ? "ancestral-keepsakes.json" : "ancestral-backup.json");
                 try { startActivityForResult(i, EXPORT); }
                 catch (Exception e) {
-                    pendingBackup = null;
+                    clearExport();
                     pickerBlocked("Enable Android Files in Settings, then export again.");
                 }
             });
@@ -358,7 +382,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
-        if (pendingBackup != null) out.putString("pendingBackup", pendingBackup);
+        if (pendingBackup != null) out.putString("exportName", pendingBackup.getName());
         out.putString("smsIntent", pendingSmsIntent.get());
         out.putBoolean("pendingBedtime",pendingBedtime);
     }
@@ -377,13 +401,13 @@ public final class MainActivity extends Activity {
         if(folders!=null)folders.result(request,result,data);
         if (snippets.result(request,result,data)) return;
         if (result != RESULT_OK || data == null || data.getData() == null) {
-            if (request == EXPORT) pendingBackup = null;
+            if (request == EXPORT) clearExport();
             if (result == RESULT_OK && request == CONTACT) toast("Enter the phone number manually.");
             return;
         }
         if ((request == CONTACT || request == IMPORT || request == EXPORT)
                 && !"content".equals(data.getData().getScheme())) {
-            if (request == EXPORT) pendingBackup = null;
+            if (request == EXPORT) clearExport();
             toast(request == CONTACT ? "Enter the phone number manually." : "Choose a document in Android Files.");
             return;
         }
@@ -395,12 +419,20 @@ public final class MainActivity extends Activity {
                         web.evaluateJavascript("window.receiveContact("+JSONObject.quote(contact.toString())+")",null);
                     } else toast("Choose a contact with a phone number or enter one manually.");
                 }
-            } else if (request == EXPORT && pendingBackup != null) {
-                try (OutputStream sink = getContentResolver().openOutputStream(data.getData(), "wt")) {
-                    if (sink == null) throw new Exception();
-                    sink.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
+            } else if (request == EXPORT) {
+                if (pendingBackup == null || !pendingBackup.isFile()) {
+                    clearExport();
+                    toast("That copy expired. Please export again.");
+                    return;
                 }
-                pendingBackup = null;
+                try (InputStream source = new FileInputStream(pendingBackup);
+                     OutputStream sink = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    if (sink == null) throw new Exception();
+                    byte[] buffer = new byte[8192];
+                    int n;
+                    while ((n = source.read(buffer)) != -1) sink.write(buffer, 0, n);
+                }
+                clearExport();
                 toast("Backup saved");
             } else if (request == IMPORT) {
                 try (InputStream in = getContentResolver().openInputStream(data.getData())) {
@@ -417,7 +449,7 @@ public final class MainActivity extends Activity {
                 }
             }
         } catch (Exception e) {
-            if (request == EXPORT) pendingBackup = null;
+            if (request == EXPORT) clearExport();
             toast(request == CONTACT ? "Choose a contact again or enter the number manually."
                     : "Could not access that backup. Choose another document in Files.");
         }

@@ -4,6 +4,7 @@
 'use strict';
 window.FarmLife=(()=>{
   let storage='',book={},role='',visiting=false,household=false,profile=null;
+  const limits={words:40,lines:60};
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
   function start(model){
     role=FarmDay.role(model.profile);profile=model.profile;visiting=model.visiting;
@@ -77,7 +78,7 @@ window.FarmLife=(()=>{
     if(id==='laptop')return FarmLaptop.open('Office',profile);
     toast('That door is closed for now.');
   }
-  return {start,cast,snapshot,restore,get,set,merge,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
+  return {start,cast,limits,snapshot,restore,get,set,merge,event,today,open,register,names,get role(){return role;},get visiting(){return visiting;},get household(){return household;},get profile(){return profile;}};
 })();
 
 // Tiny pages use the game's own Back/close handling. Bind handlers directly

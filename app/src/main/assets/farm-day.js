@@ -177,7 +177,7 @@ window.FarmDay=(()=>{
     const visitors=[
       actor('jason','Let’s build something from scratch.'),actor('mei','Did you find the book with the folded corner?'),
       actor('ramya','I saved your spot in the middle.'),actor('luna','Daddy, let’s ride the swings!'),
-      {id:'visit:solomon',name:'Solomon',pet:{species:'cat',breed:'orange-tabby'}}];
+      {id:'visit:solomon',name:'Solomon',line:'Solomon presses his forehead against your shin. Then the other shin, to be fair.',pet:{species:'cat',breed:'orange-tabby'}}];
     const profile=member?actor(member):{...state.profile,id:'guest:'+state.profile.id};
     closeModal();
     FarmGame.open({visiting:true,houseKey:!!key,profile,houses:[

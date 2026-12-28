@@ -178,6 +178,15 @@ def test_guest(browser):
     p, errors = farm.household(browser, 6, 44)
     p.evaluate("""() => { state.profile={name:'Visitor',id:'other'}; FarmDay.visit(); }""")
     assert farm.data(p)["visiting"]
+    farm.click(p,"#farm-clock")
+    farm.click(p,"#life-phone")
+    assert 'Back to the phone' not in p.locator('#modal').inner_text()
+    farm.click(p,'[data-choice="back"]')
+    assert p.locator('#life-phone').inner_text() == 'Pocket guide'
+    for route in ('phone','family','borrow'):
+        p.evaluate("k=>FarmLife.open(k,'jason')",route)
+        assert p.locator('#life-phone').count() and not p.locator('.pocket-phone').count()
+    farm.click(p,'#modal .close')
     blocked(p)
     farm.preview(p, 540)
     blocked(p)  # A daytime preview cannot override actual closing hours.
@@ -185,6 +194,9 @@ def test_guest(browser):
     p.clock.fast_forward(60000)
     p.clock.run_for(1300)
     farm.walk(p, "door", "home", "rabbit")
+    farm.walk(p, "person", "visit:solomon", "modal")
+    assert "shin" in p.locator("#modal").inner_text()
+    farm.click(p, "#modal .close")
     farm.preview(p, 1245)
     assert farm.data(p)["scene"] == "outside"
     blocked(p)  # A night preview cannot show the private household either.

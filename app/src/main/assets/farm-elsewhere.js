@@ -248,7 +248,7 @@ window.FarmElsewhere=(()=>{
     if(neighborName(t)==='Nell'){
       milestone('nell','After two months of good mornings, I know Dipper’s person’s name.');
       page('Nell','“Nell. It just occurred to me that when we’re both at the store without him you have no idea what to call me.”');
-    }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][day(t)%3]);
+    }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][(day(t)%3+3)%3]);
   }
   function talk(actor,t){
     const id=actor.id;

@@ -116,7 +116,7 @@ window.FarmNight=(()=>{
       if(!view.isConnected||!modal.open)return;
       const t=FarmDay.time();
       if(memory){
-        Object.assign(t,{recording:true,minutes:1367,bedtime:true,school:false,outing:false,morningLuna:false,nap:false,cartoons:false,countdown:0,night:true,label:'10:47 PM'});
+        Object.assign(t,{recording:true,ihopBreakfast:false,minutes:1367,bedtime:true,school:false,outing:false,morningLuna:false,nap:false,cartoons:false,countdown:0,night:true,label:'10:47 PM'});
         modal.querySelector('.night-top b').textContent='LUNA · 3';
       }
       if(lastKey!==t.key){upstairs=FarmHouses.make('upstairs',t);lastKey=t.key;}

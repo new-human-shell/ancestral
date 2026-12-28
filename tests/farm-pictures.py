@@ -41,9 +41,14 @@ def run(browser):
     p.fill('#modal textarea','A little note for later.');press('fold','seal','visit')
     assert farm.data(p)['viewpoint']=='luna'
     press('home')
+    # A Saturday away for pancakes must not leak into the 10:47 PM recording.
+    p.evaluate("FarmDay.previewDay('2027-01-02')")
+    farm.preview(p,540)
+    assert p.evaluate('FarmDay.time().ihopBreakfast')
     walk('baby-monitor');press('inspect')
     assert p.locator('.night-readout strong').inner_text()=='Asleep'
     close()
+    farm.preview(p,'')
     farm.walk(p,'portal','stairs','upstairs')
     click('#farm-telephone');press('photos','roll','print0','compare')
     assert farm.data(p)['area']=='rabbit'
@@ -91,6 +96,18 @@ def run(browser):
     close()
     route('save-world');press('undo')
     assert len(get('drawings'))==1 and not get('roll')
+    for key,too_many in [('keptWords',[str(i) for i in range(41)]),
+                         ('lines',[dict(s=str(i),when='In bed',k='mei') for i in range(61)])]:
+        p.evaluate("a=>window.receiveBackup(JSON.stringify(a))",{**archive,key:too_many})
+        assert not p.locator('[data-choice="add"]').count()
+        assert 'Nothing changed' in p.locator('#modal').inner_text()
+        assert not get('letters') and not get('roll')
+        close()
+    p.evaluate("FarmLife.set('keptWords',Array.from({length:40},(_,i)=>String(i)))")
+    route('words');press('keep')
+    assert len(get('keptWords'))==40
+    press('word0','remove')
+    assert get('keptWords')[0]=='1' and len(get('keptWords'))==39
     assert not errors,errors
     p.close()
     print('PASS family affection, then/now photography, file selection, importing, deduplication, undo')

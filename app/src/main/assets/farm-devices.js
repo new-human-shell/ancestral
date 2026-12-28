@@ -43,6 +43,7 @@ window.FarmDevices=(()=>{
     else{r(4,3,10,11,'#fff1cb');r(4,3,10,2,'#ffc040');for(let i=0;i<3;i++)r(6,6+i*2,6-i,1,'#9b6250');}
   }
   function home(id=FarmLife.role){
+    if(!FarmLife.household)return FarmDay.showClock();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
       ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['An old recording','recording'],['The photograph','elsewhen'],
@@ -62,11 +63,14 @@ window.FarmDevices=(()=>{
     root.querySelectorAll('button[data-app]').forEach(b=>b.onclick=shortcuts[b.dataset.app]);
   }
   function borrow(id){
+    if(!FarmLife.household)return FarmDay.showClock();
     if(id===FarmLife.role)return home(id);
     const ok=id==='mei'?'Here, Bunny. Look at the one where his ears go backwards.':'Here you go, Bun. Don’t close the tab with the two translations. I finally got them lined up.';
     show('Can I see your phone?',say(id,ok),[['Take a look',()=>home(id),'accept'],['Maybe later',closeModal]]);
   }
-  function back(id){return ['‹ Back to the phone',()=>home(id),'back'];}
+  function back(id){
+    return FarmLife.household?['‹ Back to the phone',()=>home(id),'back']:['‹ Farm clock','clock','back'];
+  }
   // Saved at household time. A late arrival sees the tail of a conversation
   // that started without them. Watching or closing the thread never rerolls it.
   const regular=[
@@ -98,6 +102,7 @@ window.FarmDevices=(()=>{
     [['mei','Is a picture of a duck a duck?'],['ramya','What happened?'],['mei','Lulu says we have ducks in the bathroom and I cannot argue with her.']]
   ];
   function family(id=FarmLife.role){
+    if(!FarmLife.household)return FarmDay.showClock();
     const t=FarmDay.time(),key=today(t),minute=t.minutes<389?t.minutes+1440:t.minutes;
     const log=[...regular];
     threads[(t.day+t.month)%threads.length].forEach(([k,s],i)=>log.push([1060+i*2,k,s]));

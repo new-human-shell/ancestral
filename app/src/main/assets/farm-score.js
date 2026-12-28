@@ -339,11 +339,12 @@ window.FarmScore=(()=>{
     if(performanceBus){release(performanceBus,true);performanceBus=null;}
     if(ac&&ac.state==='running')ac.suspend().catch(()=>{});
   }
-  let duckEnd=0;
+  let duckEnd=0,quietSetting;
   function adjust(){
     if(!master)return;
     const quiet=performance.now()<duckEnd;
-    ramp(master.gain,(prefs().quiet?.19:.51)*(quiet?.2:1),quiet?.057:.22);
+    quietSetting=prefs().quiet;
+    ramp(master.gain,(quietSetting?.19:.51)*(quiet?.2:1),quiet?.057:.22);
   }
   function duck(ms=1400){
     if(!performanceBus)return;
@@ -398,7 +399,11 @@ window.FarmScore=(()=>{
         if(!gesture&&performanceBus)return;
         ac.resume().catch(()=>{});
       }
-      if(performanceBus?.piece.id===scene){if(!driver)pump();return;}
+      if(performanceBus?.piece.id===scene){
+        if(prefs().quiet!==quietSetting)adjust();
+        if(!driver)pump();
+        return;
+      }
       if(performanceBus)release(performanceBus,false);
       performanceBus=bus(pieces[scene]);
       adjust();pump();

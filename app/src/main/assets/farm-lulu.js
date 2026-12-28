@@ -193,17 +193,30 @@ window.FarmLulu=(()=>{
     const root=show('Lulu’s dictionary',say('luna',word)+fine(meaning)+text(story)+
       '<div class="life-paper">'+text(list.join('  ·  '))+'</div>'+
       '<input type="text" maxlength="40" aria-label="A word of our own" placeholder="A word of our own">',[
-        ['Keep the way she says it',()=>{const s=root.querySelector('input').value.trim();if(s)learn(s);
-          set('keptWords',[...new Set([...get('keptWords',[]),s||word])].slice(-40));
+        ['Keep the way she says it',()=>{
+          const s=root.querySelector('input').value.trim()||word,kept=get('keptWords',[]);
+          if(!kept.includes(s)&&kept.length>=FarmLife.limits.words)return sleeve();
+          learn(s);
+          set('keptWords',[...new Set([...kept,s])]);
           event('dictionary','A page of things she said just once.');words(i);},'keep'],
         ['One more',()=>{set('turn.words',i+1);words((i+1)%phrases.length);},'more'],
+        get('keptWords',[]).length>=FarmLife.limits.words&&['Make room on the tape sleeve',sleeve,'sleeve'],
         ['The little tape','recording','recording'],['Let Mei show you how to write it','writing'],back]);
+  }
+  function sleeve(){
+    const kept=get('keptWords',[]);
+    show('The sleeve is full',fine('Choose a word to take off the sleeve. This only changes the sleeve.'),[
+      ['‹ Keep them all',()=>words(),'back'],
+      ...kept.map((s,i)=>[s,()=>scene('Take this word off the sleeve?',s,[
+        ['Take it off',()=>{set('keptWords',kept.filter((_,j)=>i!==j));words();},'remove'],
+        ['Leave it here',sleeve]]),'word'+i])]);
   }
   let tape;
   // A short two-vowel toy synthesizer. No use of a microphone or saved audio.
   function biao(){
     try{
       tape??=new (window.AudioContext||window.webkitAudioContext)();tape.resume();
+      window.FarmScore?.duck(850);
       const t=tape.currentTime+.05;
       const osc=tape.createOscillator(),vol=tape.createGain();
       osc.type='sawtooth';osc.frequency.setValueAtTime(312,t);osc.frequency.linearRampToValueAtTime(418,t+.13);osc.frequency.exponentialRampToValueAtTime(196,t+.54);
