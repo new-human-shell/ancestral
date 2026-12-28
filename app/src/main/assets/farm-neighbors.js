@@ -13,14 +13,19 @@ window.FarmNeighbors=(()=>{
   const room=id=>'neighbor-'+id;
   const here=id=>()=>open(room(id));
   const exit=['Stand up',()=>closeModal(),'done'];
-  const streetDoors=['gage','music','yard','campbell','nash','scott'];
+  // Share the actual porch positions with the art. The two small houses
+  // have separate doors and rooms, only a few steps from the family porch.
+  const streetDoors=[
+    ['music',61,88],['yard',173,88],['gage',259,54],['campbell',317,54],
+    ['family-nc',393,88],['nash',478,70],['scott',571,88]
+  ];
   const hayesBirthday='2026-08-22';
   function hayesMonths(t=FarmDay.time()){
     const [year,month,day]=hayesBirthday.split('-').map(Number);
     return 12*(t.year+FarmYears.age()-3-year)+t.month+1-month-Number(t.day<day);
   }
   const rooms={
-    street:['The side street','neighborhood','The neighborhood',[
+    street:['Wilmington · Side street','neighborhood','The neighborhood',[
       ['post','The bills on the gate'],['prints','A blue envelope']]],
     music:['Mark’s music room','street','Side street',[
       ['jacket','The record collection'],['keys','Play the piano'],['guitar','The guitar'],
@@ -69,6 +74,11 @@ window.FarmNeighbors=(()=>{
     Nell:[46,'Female',10,'Dipper has a thing about hats. He swallowed most of one.'],
     'Dipper and company':[46,'Female',10,'We’ll stay by the gate. He’s never seen a picture before.']
   };
+  function guestFor(t=FarmDay.time()){
+    const guest=read().plusOne;
+    if(guest==='Dipper and company'&&!FarmDogs.alive('dipper',t))return;
+    return guest;
+  }
   // A pair of visiting hours. If someone leaves a house, their empty
   // workbench still invites you to try the thing they were figuring out.
   function visitors(place,t){
@@ -111,8 +121,8 @@ window.FarmNeighbors=(()=>{
       }
       person.neighbor=place;person.neighborKey=k;return person;
     });
-    const guest=read().plusOne;
-    if(place==='screening'&&Object.hasOwn(tickets,guest)){
+    const guest=place==='screening'?guestFor(t):null;
+    if(Object.hasOwn(tickets,guest)){
       const [age,sex,avatar]=tickets[guest];
       group.push({...local('neighbor-guest',FarmCoffee.label(guest),age,sex,avatar),guestKey:guest,neighbor:place,neighborKey:'guest'});
     }
@@ -123,7 +133,7 @@ window.FarmNeighbors=(()=>{
     if(window.FarmSideRide?.has(id))return FarmSideRide.make(id,t);
     const place=id.slice(9),street=place==='street';
     const [name,out,label,things]=rooms[place];
-    const w=street?10+streetDoors.length*112:320,h=252,targets=[],blocks=[],points=[];
+    const w=street?632:320,h=252,targets=[],blocks=[],points=[];
     function door(key,to,label,x,y,up=false){
       targets.push({kind:'portal',id:key,to,label,x,y,dir:up?'up':'down',
         arrival:{x,y:y+(up?19:-25)},hitbox:up?{x:x-44,y:19,w:88,h:92}:{x:x-24,y:y-6,w:48,h:20}});
@@ -137,10 +147,13 @@ window.FarmNeighbors=(()=>{
       targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
         dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});
     }
-    if(street)for(const [i,key] of streetDoors.entries()){
-      const x=61+112*i;
-      door(key,room(key),rooms[key][0],x,119,true);
-      blocks.push({key,x:x-43,y:87,w:86,h:24});
+    if(street)for(const [key,x,width] of streetDoors){
+      const parents=key==='family-nc';
+      door(key,parents?key:room(key),parents?'Mark and Susie’s house':rooms[key][0],x,119,true);
+      const porch=targets.at(-1);
+      if(parents)porch.townLink=true;
+      porch.hitbox={x:x-width/2,y:11,w:width,h:103};
+      blocks.push({key,x:x-width/2,y:87,w:width,h:24});
     }
     const coords=street?[[82,211],[w-82,211]]:[[51,108],[160,108],[269,108],[51,216],[269,216]];
     things.forEach(([key,label],i)=>{
@@ -158,7 +171,8 @@ window.FarmNeighbors=(()=>{
       [[63,146],[123,165],[198,165],[255,146],[222,193]].map(([x,y])=>({x,y,fixed:true,face:'up'})):
       [{x:street?174:87,y:150,path:[{x:street?174:87,y:150},{x:street?220:129,y:150}]},
         {x:street?305:221,y:153,fixed:true,face:'left'},{x:161,y:178,fixed:true,face:'up'}];
-    return {name,w,h,targets,blocks,bounds:{x:11,y:89,w:w-22,h:h-97},seats,spots:{},spawn:targets[0].arrival,
+    const entry=street?targets.find(target=>target.id==='family-nc'):targets[0];
+    return {name,w,h,targets,blocks,bounds:{x:11,y:89,w:w-22,h:h-97},seats,spots:{},spawn:entry.arrival,
       paint:A.room(place,w,h,t,points,read,streetDoors)};
   }
   function meet(person){
@@ -175,7 +189,8 @@ window.FarmNeighbors=(()=>{
         gage:'I’m directly below the beam. Can you tell how much taller I can sit?',
         campbell:s.ending?'Keep your eye on the flowerpot.':'I think I’ve got the height of the hat about right.',
         mark:s.tune?'When you hear the bit we wrote, watch Susie’s left hand.':'I’ll follow the crank with the guitar.',
-        guest:tickets[person.guestKey||person.name]?.[3],
+        guest:person.guestKey==='Nell'&&!FarmDogs.alive('dipper',FarmDay.time())?
+          'I always keep the seat by the gate. You get a good view of the whole garden.':tickets[person.guestKey||person.name]?.[3],
         susie:s.shows?.length?'Nobody got up. I suppose we have to run it again.':'If you sit by the screen you can watch the faces. That’s the best part.'
       };
       return scene(person.name,'“'+seat[k]+'”',[['Watch the film',play,'show'],exit]);
@@ -270,7 +285,7 @@ window.FarmNeighbors=(()=>{
   const goShow=()=>open(room('screening'));
   function susie(){
     if(!read().invited)write({invited:day()});
-    const s=read(),ready=s.strip&&s.belt,last=s.shows?.[0];
+    const s=read(),ready=s.strip&&s.belt,last=s.shows?.[0],guest=guestFor();
     const line=last?'There were people standing at the gate who never came in. I’ve put the chairs on the other side of it this time.':
       ready?'I sent everybody a ticket. There’s no charge. I thought they’d like having something to hand me.':
       s.strip?'Campbell left the film in a biscuit tin. The biscuits are in a film tin now. Will you see how Gage is getting on?':
@@ -280,7 +295,7 @@ window.FarmNeighbors=(()=>{
       ready&&['Find a seat',goShow,'show'],
       !s.belt&&['Gage has the projector',here('gage'),'gage'],
       !s.strip&&['Campbell has the picture',here('campbell'),'campbell'],
-      ['A place by the gate',gate,'gate',s.plusOne?'Saved for '+FarmCoffee.label(s.plusOne):'Who always misses the show?'],
+      ['A place by the gate',gate,'gate',guest?'Saved for '+FarmCoffee.label(guest):'Who always misses the show?'],
       ['Susie’s seed packets',seeds,'seeds'],
       !s.tune&&['Ask Mark about music',here('music'),'music'],
       ['One of the old pictures','loose-prints','prints'],
@@ -304,7 +319,8 @@ window.FarmNeighbors=(()=>{
   function gate(){
     const regulars=get('regulars',{}),s=read();
     const candidates=['Bea','Cal','Tess','Sid','Chef','Jo','Mara'].filter(name=>regulars.visits?.[name]||name==='Mara'&&s.nights?.length);
-    if(s.pavement)candidates.push(get('elsewhere',{}).knowNell?'Nell':'Dipper and company');
+    if(s.pavement&&get('elsewhere',{}).knowNell)candidates.push('Nell');
+    else if(s.pavement&&FarmDogs.alive('dipper',FarmDay.time()))candidates.push('Dipper and company');
     const pick=name=>{write({plusOne:name});scene('One handwritten ticket',name==='Mara'?'“I get off at six.” Susie turns the ticket over and writes “Also showing at breakfast.”':
       'Susie writes '+FarmCoffee.label(name)+' in very small letters. “Plenty of room in case they’re bringing someone.”',[['Back to Susie',susie,'back']]);};
     scene('One more chair','“Somebody who works when the rest of us play. Who do you know?”',[
@@ -320,7 +336,7 @@ window.FarmNeighbors=(()=>{
     if(s.hand)captions.push(s.hand===1?'An enormous bird steals the picture.':'Two ears come up behind the fence.');
     const last=frame===captions.length-1;
     function done(){
-      const d=day(),showings=[{day:d,guest:s.plusOne,seed:s.seed,music:!!s.tune,power:!!s.cord,hand:s.hand},...(s.shows||[]).filter(v=>v.day!==d)].slice(0,12);
+      const d=day(),showings=[{day:d,guest:guestFor(),seed:s.seed,music:!!s.tune,power:!!s.cord,hand:s.hand},...(s.shows||[]).filter(v=>v.day!==d)].slice(0,12);
       write({shows:showings});
       event('side-show','The first night we hung a sheet in the garden and watched a hat fly.');
       credits();
@@ -334,13 +350,14 @@ window.FarmNeighbors=(()=>{
     FarmDevices.sound([notes[frame],notes[(frame+1)%6]-12]);
   }
   function credits(){
-    const s=read(),name=s.plusOne;
+    const s=read(),name=guestFor();
     const guest=({Mara:'The overnight waitress has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
       Chef:'The chef high-fives the hand on the screen.',Tess:'Tess had the front two rows put the pictures back in order.',
       Sid:'Sid wants to know if we could do one with a bus.',Bea:'Bea asks who to credit for the wind.',
       Jo:'Jo is sitting down. Nobody has seen her sit down in weeks.',Cal:'Cal timed the whole picture. We beat the coffee.',
       Roy:'Roy says it was better than the book. You find out he’s seen it three times.',
-      Nell:'Her hand goes straight to Dipper’s collar when he sees the hat.',
+      Nell:FarmDogs.alive('dipper',FarmDay.time())?'Her hand goes straight to Dipper’s collar when he sees the hat.':
+        'Nell stays to help fold the sheet. The hat on the screen slips out of sight.',
       'Dipper and company':'Dipper went round the back to see where the hat came down.'})[name];
     show('Nobody leaves',say('susie','I didn’t know a picture that short could have an intermission.')+
       text(FarmCoffee.local(guest)||'The shadows of the people coming in late are still walking across the sheet.')+
@@ -355,6 +372,7 @@ window.FarmNeighbors=(()=>{
     write({souvenir:s.shows[0]});open('loose-prints',2);
   }
   function walk(t=FarmDay.time()){
+    if(!FarmDogs.alive('dipper',t))return null;
     return ['Walk to the corner together',()=>pavement(t)];
   }
   function pavement(t){
@@ -395,7 +413,8 @@ window.FarmNeighbors=(()=>{
       ['Corrections',s.shows?.length?'We called it a silent picture. The chair in the second row made a little noise throughout.':
         'The article about the pool was printed right side up. The photograph was upside down.',
         v.coffee==='chalk'?'The digital timer reported at Panera is in fact a small slate.':v.coffee==='clock'?'The digits above the counter refer to the age of the coffee. They are not the price.':
-        'The guest of honor at Tuesday’s breakfast was a dog. We misspelled his name. It is Dipper.']
+        FarmDogs.alive('dipper',t)?'The guest of honor at Tuesday’s breakfast was a dog. We misspelled his name. It is Dipper.':
+        'The woman walking to the corner on Tuesday was walking home. We printed the photograph backwards.']
     ];
     const [title,first,last]=rows[fold];
     const root=show('The Three Streets',fine(issue)+'<article class="nb-news"><b>'+esc(title)+'</b>'+

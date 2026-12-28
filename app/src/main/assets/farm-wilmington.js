@@ -128,6 +128,10 @@ window.FarmWilmington=(()=>{
       block('toilet',410,151,18,18);rug(373,176,38,18,teal);
       wall(348,206,6,47);wall(438,206,6,47);
       rug(374,266,44,40,rose);stairs(396,257,'parents-up',true);exit(396,'Wilmington');
+      // A second mat at the front opens straight onto the family street.
+      mats(351,319);frame(334,324,35,10,teal[0]);text(351,326,'FAMILY',linen);
+      f([[347,311],[355,311],[351,315]],linen);
+      portal('side-street',351,320,'Gage, Campbell & Nash','neighbor-street','down',351,298,box(333,309,36,26));
       area('Front hall',344,208,98,115);
       musicRoom();
       area('Living room',444,144,204,181);

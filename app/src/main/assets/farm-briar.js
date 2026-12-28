@@ -13,9 +13,11 @@ window.FarmBriar=(()=>{
     ['yard','June 4','The fence committee','The swing','Keep Roxy in the yard long enough for a picture.','fence','Half a tube sock']
   ].map(([key,date,title,place,task,action,mark],i)=>({key,date,title,place,task,action,mark,i}));
   const order=[4,5,0,3,2];
+  // Only the six photographs recreate their cast. Outside them each dog
+  // lives in one place, either at home or in Grandma's pasture.
   const residents={barn:['petie'],wire:['charles','mickey','piper'],signals:['buddy','yogi','whiskers'],
     garden:['yogi','whiskers','buddy'],woods:['oscar','jack','archie'],yard:['roxy','oscar'],
-    fields:['petie','jack','roxy'],kitchen:['grandma','archie']};
+    fields:[],kitchen:['grandma']};
   const area=k=>'briar-'+k;
   const has=id=>id===FarmDogs.pasture||typeof id==='string'&&id.startsWith('briar-')&&Object.hasOwn(residents,id.slice(6));
   const room=k=>rolls.find(rec=>rec.key===k);
@@ -34,12 +36,7 @@ window.FarmBriar=(()=>{
   function locals(id,t,local,dog){
     if(id===FarmDogs.pasture)return FarmDogs.locals(id,t);
     const key=id.slice(6);
-    // Album scenes belong to their own plates. In the fields and kitchen
-    // the actual date determines which dogs have arrived at the farm.
-    const cast=residents[key].filter(name=>name==='grandma'||room(key)||
-      FarmDogs.day(t)>=FarmDogs.records[name].arrived||
-      (FarmDogs.records[name].home==='briarwood'&&FarmDogs.alive(name,t)));
-    return cast.map(name=>{
+    return residents[key].map(name=>{
       const actor=name==='grandma'?local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}):dog(name);
       return {...actor,name:faces[name]||actor.name,briar:key};
     });
@@ -76,7 +73,6 @@ window.FarmBriar=(()=>{
         base('deposit','The Russell bank',470,244,72,55);
         base('socks','A moving basket',553,245,38,32);
         block('apple',57,218,15,15);block('apple',226,218,15,15);block('stone',388,222,24,12);
-        pace(176,160,260,160);pace(459,158,526,184);pace(336,219,405,172);
         break;
       case 'barn':
         base('court','Three diplomatic missions',176,111,82,74);
@@ -133,7 +129,7 @@ window.FarmBriar=(()=>{
         base('editor','The editors’ desk',286,110,65,46);
         base('album','The old envelope',57,210,66,39);
         base('field-map','Back fields map',286,210,67,47);
-        seat(93,141,'right');pace(197,139,252,146);
+        seat(93,141,'right');
         break;
     }
     const name=field?'Back fields · Waxhaw':rec?rec.place+' · '+rec.date:'Kitchen darkroom';

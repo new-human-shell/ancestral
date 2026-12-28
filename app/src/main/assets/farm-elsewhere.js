@@ -108,6 +108,7 @@ window.FarmElsewhere=(()=>{
   const mei=()=>local('early-mei','Mei',27,'Female','mei',{hair:8,shirtColor:'#b84b57'});
   function neighborName(t){
     if(get('knowNell')||FarmLife.get('discoveries',[]).includes('away-nell'))return 'Nell';
+    if(!FarmDogs.alive('dipper',t))return 'A neighbor';
     const met=new Date(get('dipperDay',day(t))*86400000);
     const month=met.getUTCMonth()+18,year=met.getUTCFullYear();
     const end=Math.min(met.getUTCDate(),new Date(Date.UTC(year,month+1,0)).getUTCDate());
@@ -118,10 +119,10 @@ window.FarmElsewhere=(()=>{
     if(FarmAnnex.has(id))return FarmAnnex.locals(id,t,local);
     switch(id){
       case 'neighborhood':return [
-        ...(FarmDogs.alive('dipper',t)?[dog('dipper')]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
+        ...(FarmDogs.alive('dipper',t)?[FarmDogs.actor('dipper',t)]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
         t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4)];
       case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
-      case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t,dog);
+      case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t);
       case 'elsewhen':{
         const waiting=[local('conductor','Conductor',64,'Female',12,{hat:13,hatColor:'#24485e',shirtColor:'#23435b'})];
         if(FarmYears.future())waiting.push({...local('right-brace','Clark',46,'Male',9,{shirtColor:'#398689',hair:3}),onTime:true});
@@ -305,6 +306,11 @@ window.FarmElsewhere=(()=>{
 
   const walkOptions=t=>[window.FarmNeighbors?.walk?.(t)].filter(Boolean);
   function neighbor(t){
+    const where=FarmDogs.location('dipper',t);
+    if(!where)return page(neighborName(t),'“Can you hear the wind chimes? They’re three houses down.”');
+    if(where===FarmDogs.pasture)return page(neighborName(t),
+      '“I saw Dipper at Grandma’s. He still sits on your foot if he thinks you’re about to leave.”',
+      [['Visit Grandma’s pasture',()=>FarmGame.visitPlace(FarmDogs.pasture)]]);
     const since=get('dipperDay');
     if(since===null)put('dipperDay',day(t));
     if(neighborName(t)==='Nell'){
@@ -321,6 +327,7 @@ window.FarmElsewhere=(()=>{
     const key=id.slice(5);
     if(key==='neighbor')neighbor(t);
     else if(key==='dipper'){
+      if(!FarmDogs.alive('dipper',t))return false;
       if(get('dipperDay')===null)put('dipperDay',day(t));
       page('Dipper','He sits on my foot. This is how we agreed I would stay a little longer.',walkOptions(t));
     }else if(actor.person.placeDog)FarmAlbum.dog(key,t);

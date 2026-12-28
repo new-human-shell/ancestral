@@ -3,6 +3,7 @@ import importlib.util
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import journey
 
 spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
 farm = importlib.util.module_from_spec(spec)
@@ -54,7 +55,7 @@ def check_maps(page):
         for(const q of [...m.targets,...m.seats]){
           if(!nodes.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<14))errors.push([id,q.id||q]);
           if(q.arrival&&!clear(q.arrival.x,q.arrival.y))errors.push([id,q.id,'arrival']);
-          if(q.kind==='portal'&&q.to!=='town'&&!FarmElsewhere.isArea(q.to))errors.push([id,q.to]);
+          if(q.kind==='portal'&&q.to!=='town'&&!(q.to==='family-nc'&&q.townLink)&&!FarmElsewhere.isArea(q.to))errors.push([id,q.to]);
         }
       }
       return errors;
@@ -63,7 +64,8 @@ def check_maps(page):
 
 
 def test(browser):
-    p, errors = farm.household(browser, 10, 15)
+    p, errors = farm.household(browser, 10, 15, day=14)
+    p.set_default_navigation_timeout(20000)
     p.set_default_timeout(3000)
     check_maps(p)
 
@@ -91,6 +93,8 @@ def test(browser):
         farm.preview_date(p,iso)
 
     def marks():
+        assert 'time travel void' in body()
+        journey(p,'void')
         farm.click(p,'[data-choice="clocks"]')
         farm.click(p,'[data-choice="marks"]')
 
@@ -119,12 +123,12 @@ def test(browser):
     close()
     farm.back(p)
     assert farm.data(p)['area'] == 'grandma'
-    date('2026-12-30')
+    date('2026-12-16')
     assert p.evaluate('FarmAlbum.newMail(FarmDay.time())')
     walk('notes')
     assert 'One reply' in body()
     close()
-    date('2027-01-01')
+    date('2026-12-18')
     walk('notes')
     choose(0)
     assert 'I told Grandma “Jack.”' in body() and 'This one is Oscar' in body()
@@ -133,11 +137,11 @@ def test(browser):
     assert 'swing' in body()
     close()
     farm.back(p)
-    date('2028-06-27')
+    date('2028-06-13')
     walk('past:neighbor', 'person')
     assert 'Dipper’s person' in body()
     close()
-    date('2028-06-28')
+    date('2028-06-14')
     walk('past:neighbor', 'person')
     assert 'Nell' in body()
     close()
@@ -250,6 +254,10 @@ def test(browser):
     choose(1)
     marks()
     farm.click(p, '[data-choice="age28"]')
+    assert 'time travel luna 28' in body()
+    journey(p,'luna 28')
+    assert farm.data(p)['viewpoint']=='luna'
+    p.evaluate("FarmLife.open('growing')")
     farm.click(p, '[data-choice="before"]')
     assert farm.data(p)['area'] == 'santabarbara'
     walk('past:grad-jason', 'person')
@@ -262,6 +270,9 @@ def test(browser):
     choose(2)
     marks()
     farm.click(p, '[data-choice="age3"]')
+    assert 'time travel luna 3' in body()
+    journey(p,'home')
+    assert farm.data(p)['viewpoint']=='jason'
     assert p.evaluate("FarmLife.get('age')") == 3
 
     p.reload()

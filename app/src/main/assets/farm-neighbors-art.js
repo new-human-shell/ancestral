@@ -158,9 +158,12 @@ window.FarmNeighborsArt=(()=>{
     meadow(16);a.stamp('fence',35,36);a.stamp('fence',101,36);
     r(0,37,160,27,'#deb575');for(let j=-1;j<5;j++)line(13+52*j,37,4+52*j,64,caramel);
     const x=74+Math.round(6*Math.sin(n/4));
-    const img=FarmElsewhere.petFrame({placeDog:'dipper',pet:{species:'dog',breed:'golden-retriever'}},'right',Math.floor(n/3)%2);
-    e(x,57,24,3,'#7d432d55');
-    if(img)d.drawImage(img,x-24,0,48,64);
+    const t=FarmDay.time();
+    if(FarmDogs.alive('dipper',t)){
+      const img=FarmElsewhere.petFrame(FarmDogs.actor('dipper',t),'right',Math.floor(n/3)%2);
+      e(x,57,24,3,'#7d432d55');
+      if(img)d.drawImage(img,x-24,0,48,64);
+    }else pot(a,x,48,true,red);
     for(let i=0;i<6;i++)e(120+i*3,48+4*Math.sin(i*.6),1,1,cream);
   }
   function paper(a,fold,s){
@@ -186,13 +189,60 @@ window.FarmNeighborsArt=(()=>{
       if(side===2||side===true){line(48,27,56,20,'#f98a33',2);line(56,20,104,20,'#f98a33',2);}
     }
   }
+  function nameplate(a,x,y,sign,roof){
+    a.sign(x,y,sign,roof);
+    if(!sign.includes('+'))return;
+    // Leave room for the plus in the pixel font, which only has letters and digits.
+    const mid=x+(sign.startsWith('NASH')?-3:-1);
+    a.r(mid-2,y+6,5,1,cream);a.r(mid,y+4,1,5,cream);
+  }
+  function porch(a,x,key,width,t){
+    const {r,e,f,box,line}=a;
+    const large=key==='family-nc',half=width/2;
+    const [siding,roof,sign]={
+      gage:[teal,plum,'GAGE'],campbell:[blue,mud,'CAMPBELL'],
+      'family-nc':['#d1825a',dark,'MARK + SUSIE'],nash:[sand,teal,'NASH + TAYLOR']
+    }[key];
+    const top=large?33:52;
+    e(x,108,half+2,6,'#3022394a');
+    box(x-half,top,width,110-top,siding,ink,cream);
+    for(let y=top+4;y<107;y+=5)r(x-half+1,y,width-2,1,'#fff6d144');
+    box(x+half-15,top-17,9,14,oak);box(x+half-17,top-18,13,5,sand);
+    f([[x-half-2,top+3],[x-half+9,top-16],[x+half-9,top-16],[x+half+2,top+3]],ink);
+    f([[x-half,top+1],[x-half+10,top-14],[x+half-10,top-14],[x+half,top+1]],roof);
+    for(let j=0;j<3;j++)r(x-half+9-j*3,top-11+5*j,width-18+j*6,1,'#ffffff33');
+    if(large){
+      for(const off of [-27,0,27])a.window(x+off-7,37,14,17,t.night);
+      box(x-half+1,55,width-2,7,dark,ink,cream);
+      box(x-half+3,63,24,45,oak,ink,sand);
+      for(let j=0;j<6;j++)box(x-half+5,70+j*6,20,7,cream,caramel);
+      for(let i=0;i<3;i++)r(x-half+6+i*6,72,5,3,blue);
+      a.window(x+15,72,22,21,t.night);
+      r(x+16,83,20,8,'#53bccc');r(x+20,86,4,2,gold);r(x+24,85,2,4,red);
+      pot(a,x+32,110,true,peach);
+      if(t.christmas)for(let i=-39;i<=39;i+=6)e(x+i,33,1,2,[red,gold,lime][(i+39)/6%3]);
+    }else{
+      for(const u of [-1,1])a.window(x+u*(half-9)-5,74,10,17,t.night);
+      pot(a,x+half-8,109,true,key==='campbell'?peach:gold);
+      if(key==='gage'){
+        for(const u of [-24,-14]){e(x+u,104,4,4,ink);e(x+u,104,3,3,siding);}
+        line(x-24,104,x-19,98,cream);line(x-19,98,x-14,104,cream);
+        line(x-14,104,x-16,95,red);r(x-18,95,5,2,ink);r(x-23,97,5,2,ink);
+      }
+      if(key==='campbell')for(let i=0;i<3;i++)box(x-13+i*9,43,8,9,[peach,cream,gold][i],ink);
+    }
+    box(x-9,73,18,36,large?red:oak,ink,sand);box(x-6,77,12,12,t.night?gold:cream);
+    r(x,78,1,10,caramel);r(x-5,82,10,1,caramel);r(x+5,95,2,2,gold);
+    box(x-13,108,26,5,caramel,ink,sand);box(x-15,112,30,3,sand);
+    nameplate(a,x,55,sign,roof);
+  }
   function house(a,x,index,night){
     const {r,e,f,box,line}=a;
-    const paint=[teal,red,leaf,blue,sand,'#759a88'][index];
-    const roof=[plum,ink,dark,mud,teal,plum][index];
+    const paint=[red,leaf,'#759a88'][index];
+    const roof=[ink,dark,plum][index];
     e(x,108,51,5,'#3022394a');box(x-44,57,88,51,paint,ink,sand);
     for(let y=61;y<105;y+=7)r(x-42,y,84,1,'#fff4be40');
-    if(index===2){
+    if(index===1){
       for(let j=0;j<5;j++)a.stamp('tree',x-43+j*20,87,j%2);
       for(const u of [-1,1]){a.stamp('fence',x+u*33,106);pot(a,x+u*29,109);}
       sheet(a,x,62,39,24,night,true);
@@ -207,12 +257,12 @@ window.FarmNeighborsArt=(()=>{
       }
       r(x-46,62,92,4,caramel);r(x-44,66,88,2,ink);
       for(const u of [-1,1]){
-        a.window(x+u*27-10,71,20,22,night);pot(a,x+u*33,109,true,index===1?gold:peach);
+        a.window(x+u*27-10,71,20,22,night);pot(a,x+u*33,109,true,index===0?gold:peach);
       }
       box(x-10,74,20,33,oak);box(x-7,78,14,12,night?gold:cream);r(x+5,95,2,2,gold);
     }
     box(x-17,105,34,6,caramel,ink,sand);box(x-20,110,40,4,sand);
-    a.sign(x,57,['GAGE','MUSIC','GARDEN','CAMPBELL','NASH + TAYLOR','SCOTT + SHEILA'][index],roof);
+    nameplate(a,x,57,['MUSIC','GARDEN','SCOTT + SHEILA'][index],roof);
   }
   // The tip plants for one step and swings forward on the next.
   function cane(p,actor,x,y,pose){
@@ -410,8 +460,11 @@ window.FarmNeighborsArt=(()=>{
     if(outdoor){
       a.meadow(49,night);
       a.lane(0,154,w,154,18);a.lane(w/2,157,w/2,h,17);
-      if(street)for(let i=0;i<doors.length;i++){
-        const x=61+112*i;a.lane(x,154,x,100,10);house(a,x,i,night);
+      if(street)for(const [key,x,width] of doors){
+        a.lane(x,154,x,100,10);
+        const index=['music','yard','scott'].indexOf(key);
+        if(index<0)porch(a,x,key,width,t);
+        else house(a,x,index,night);
       }
       else{
         for(let j=4;j<w;j+=44)a.stamp('fence',j,84);

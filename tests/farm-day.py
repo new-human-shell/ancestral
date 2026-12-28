@@ -5,7 +5,10 @@ from playwright.sync_api import sync_playwright
 import os
 
 URL=(Path(__file__).resolve().parents[1]/"app/src/main/assets/index.html").as_uri()
-def household(browser,hour=20,minute=29,*,vacation=False,day=28):
+def household(browser,hour=20,minute=29,*,vacation=False,day=None):
+    # Separate ordinary Mondays from the December visit, with no mutation
+    # of the player's boarding passes or game calendar.
+    if day is None:day=28 if vacation else 14
     page=browser.new_page(viewport={"width":390,"height":844},is_mobile=True,has_touch=True,timezone_id='UTC')
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
@@ -24,10 +27,6 @@ def household(browser,hour=20,minute=29,*,vacation=False,day=28):
     };""")
     page.goto(URL)
     page.clock.run_for(250)
-    # The fixture Monday is in the holiday window. Ordinary Austin tests
-    # assume the family has flown back. Travel tests exercise the real dates.
-    if not vacation:
-        page.evaluate("FarmLife.set('familyFlightLeg',2)")
     assert not errors,errors
     return page,errors
 

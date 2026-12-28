@@ -61,7 +61,7 @@ window.FarmOverworld=(()=>{
     const home=family();
     area('town','lane','Homestead','house','Homestead Lane · Pflugerville, Texas','field',[
       make('outside','The lane','path','Homestead Lane · Pflugerville','front gate homes',()=>{FarmGame.visitPlace('town');FarmGame.walkTo({kind:'portal',id:'lane'});}),
-      make('rabbit','Home','house',home?'Rabbit’s Howse · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family',wing(false)),
+      make('rabbit','Home','house',home?'Yayayay House · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family yayayay house yay yay yay scarlett charlie solomon',wing(false)),
       home&&make('upstairs','Upstairs','attic','Home · upstairs','nursery bed bedroom laptop books',wing(false,'stairs')),
       home&&make('yard','Back yard','garden','Home · back yard','swing yard garden tree',wing(false,'yard')),
       home&&dir('home-song','Our song','music','After the Oh','household music kitchen song piano'),

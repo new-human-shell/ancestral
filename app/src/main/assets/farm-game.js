@@ -221,7 +221,12 @@ window.FarmGame=(()=>{
     FarmYard.mount();
     time=FarmNight.timeFor(model);
     castHouses(model.houses);
-    const restore=FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
+    // A cold launch chooses the family's address. Coming back from Settings
+    // or resuming a walk must leave the player exactly where they stood.
+    const first=!previousWorld&&!model.visiting&&!time.preview&&FarmYears.age()===3;
+    const chooser=first&&!FarmLife.role&&Homestead.newPlayer()&&!localStorage.getItem('ancestral.chosen.v1');
+    const wilmington=first&&(FarmTowns.vacation(time)||chooser&&FarmTowns.holiday(time));
+    const restore=!wilmington&&FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
     const world=String(model.profile.id||'self');
     if(previousWorld!==world){sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
     previousWorld=world;
@@ -235,7 +240,9 @@ window.FarmGame=(()=>{
       FarmOutings.tvOff();
     }
     paused=false;clearInput();rebuild();resize();
-    if(restore&&map?.spots.jason)restInDark();
+    if(wilmington)visitParents();
+    else if(restore&&map?.spots.jason)restInDark();
+    else if(first&&FarmLife.household&&FarmDogs.day(time)>=20270102&&!sharedWorld())goHome();
     paint();schedule();
     FarmKin.welcome(ui.stage);
     ui.canvas.focus({preventScroll:true});
@@ -279,6 +286,10 @@ window.FarmGame=(()=>{
     clearInput();sitting=null;actorSprites.clear();
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
+    if(FarmTowns.vacation(time)){
+      visitParents();note('Wilmington · '+time.label,3);
+      ui.canvas.focus({preventScroll:true});return;
+    }
     const canGoIn=!model.visiting||FarmKeys.canEnter(model.houseKey);
     if(canGoIn&&(!FarmNight.read(time,model)?.inBed||area==='rabbit')&&houseId==='home'&&scene==='inside'&&['rabbit','upstairs','yard'].includes(area)){
       // Keep your spot beside the telephone when answering across years.
@@ -555,6 +566,9 @@ window.FarmGame=(()=>{
     }
     if(elsewhere(area))return;
     if(holiday&&area==='rabbit'){
+      if(!family.some(p=>p.pet&&p.name?.trim().toLowerCase()==='solomon')){
+        family=[...family,{id:'story:solomon',story:true,name:'Solomon',pet:{species:'cat',breed:'orange-tabby'}}];
+      }
       const [mother,child]=FarmTowns.sitters(time);
       const feed=time.minutes<600||time.minutes>=1035;
       position(mother,'',{x:86,y:98,path:feed?[{x:86,y:98},{x:51,y:106},{x:38,y:93}]:[{x:86,y:98},{x:198,y:167}]});
@@ -650,6 +664,10 @@ window.FarmGame=(()=>{
       const start=FarmCallClock.state(before),next=FarmCallClock.state(time);
       if(start.phase!==next.phase&&next.phase==='ring')note('Mark’s pager is going off.',8);
       if(start.phase!==next.phase&&next.phase==='kitchen')note('A key turns in the front door.',8);
+    }
+    if(!time.preview&&!before.preview&&FarmTowns.vacation(before)&&!FarmTowns.vacation(time)&&
+        area?.startsWith('parents')&&!modal.open){
+      goHome();note('Austin · Yayayay House. Solomon is waiting.',5);return;
     }
     if(guestClosing()){
       if(modal.open)closeModal();
@@ -1153,7 +1171,8 @@ window.FarmGame=(()=>{
     ui.head.classList.toggle('in-transit',away);
     ui.watch.classList.toggle('preview',time.preview);
     ui.watch.classList.toggle('unread',!model.visiting&&FarmDay.texts(time).length>0);
-    if(ui.place.textContent!==location)ui.place.textContent=location;
+    const heading=area==='parents'&&location==='Front hall'?'Wilmington · Front hall':location;
+    if(ui.place.textContent!==heading)ui.place.textContent=heading;
     const inBed=sitting?.kind==='bed';
     ui.choices.hidden=!(inBed&&!sitting.asleep&&FarmNight.canSettle(time,model,currentHouse));
     ui.labels.hidden=!!sitting?.asleep;

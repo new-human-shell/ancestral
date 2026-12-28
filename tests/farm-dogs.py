@@ -11,7 +11,7 @@ farm, elsewhere = modules['farm'], modules['elsewhere']
 
 
 def run(browser):
-    p, errors = farm.household(browser, 10, 30)
+    p, errors = farm.household(browser, 10, 30, vacation=True)
     p.context.set_offline(True)
     p.set_viewport_size({'width': 360, 'height': 740})
     elsewhere.AREAS = ['grandma', 'briarwood', 'oakhurst', 'briar-pasture']
@@ -56,6 +56,30 @@ def run(browser):
       return new Set([sprite('simba',20120401),sprite('simba',20150401),
          sprite('simba',20260401),sprite('peter',20010401)]).size===4;
     }""")
+    # Each transition and its eve cover every distinct roster. Use the same
+    # local casts the walking engine combines, including the two apartments.
+    failures=p.evaluate("""()=>{
+      const dogs=Object.values(FarmDogs.records),dates=new Set([20261228,21000101]);
+      const rooms=['grandma','briarwood','oakhurst','briar-fields','briar-kitchen',
+                   'neighborhood','beijing-home','hyderabad-home','briar-pasture'];
+      const issues=[];
+      for(const d of dogs)for(const n of [d.joined,d.arrived])dates.add(n);
+      for(const date of dates)for(const offset of [-1,0]){
+        const t=FarmDay.time(new Date(Math.floor(date/10000),Math.floor(date/100)%100-1,date%100+offset,10));
+        const n=FarmDogs.day(t),seen={};
+        for(const id of rooms)for(const p of FarmElsewhere.locals(id,t)){
+          if(p.placeDog)(seen[p.placeDog]??=[]).push(id);
+        }
+        for(const {key,joined,arrived,home} of dogs){
+          const own=['beijing','hyderabad'].includes(home)?home+'-home':home;
+          const expected=n<joined?'':n<arrived?own:'briar-pasture';
+          const actual=(seen[key]||[]).join(',');
+          if(actual!==expected)issues.push([n,key,expected,actual]);
+        }
+      }
+      return issues;
+    }""")
+    assert not failures, failures
     visit('grandma')
     snap('door')
     walk('portal','briar-pasture','briar-pasture')
@@ -96,6 +120,29 @@ def run(browser):
     farm.preview_date(p,'1962-04-01')
     assert not farm.actors(p)
     walk('portal','exit','grandma')
+    visit('neighborhood')
+
+    def acquaintance():
+        return p.evaluate("""()=>{
+          const s=FarmLife.get('elsewhere',{});
+          return [s.dipperDay,s.knowNell,FarmLife.get('discoveries',[]).includes('away-nell')];
+        }""")
+
+    for date in ('2019-03-17','2032-08-09','2019-03-18','2051-08-22','2032-08-08'):
+        farm.preview_date(p,date)
+        alive='2019-03-18'<=date<'2032-08-09'
+        assert ('past:dipper' in farm.actors(p)) == alive
+        before=acquaintance()
+        walk('person','past:neighbor')
+        body=p.locator('#modal').inner_text()
+        assert ('Walk to the corner together' in body)==alive, (date,body)
+        if not alive:
+            assert 'Dipper’s person' not in body and before==acquaintance()
+            if date<'2019-03-18':
+                assert 'Dipper' not in body
+            else:
+                assert 'Visit Grandma’s pasture' in body
+        close()
     assert not errors,errors
     p.close()
 

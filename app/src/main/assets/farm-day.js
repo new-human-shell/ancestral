@@ -320,7 +320,7 @@ window.FarmDay=(()=>{
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
     const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
     const tvOn=FarmOutings.adultShow(t).on??(t.bedtime&&!t.sleep&&!t.breakfast&&!data.time.lightsOut);
-    const stop=FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlet is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Preschool is closed for Christmas break.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
+    const stop=FarmTowns.vacation(t)?'Christmas break. The family is in Wilmington. Scarlett is looking after Solomon.':t.winterBreak&&!FarmYears.future()?'Preschool is closed for Christmas break.':FarmYears.future()?'You’re walking as Luna, twenty-five years later.':FarmYears.age()>=8?FarmYears.schedule(t):closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
       data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap&&t.school?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':

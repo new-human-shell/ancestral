@@ -162,6 +162,8 @@ window.FarmTowns=(()=>{
       return byId(steps[0]==='parents'?'family-nc':steps[0]);
     }
     if(local&&stop){
+      if(k==='neighbor-street'&&steps[0]==='parents')return byId('family-nc');
+      if(k==='parents'&&steps[0]==='neighbor-street')return byId('side-street');
       const i=steps.indexOf(k);
       for(let j=steps.length-1;j>i;j--){
         const dest=steps[j],door=toward(dest);
@@ -312,20 +314,29 @@ window.FarmTowns=(()=>{
         const x=Math.floor(clock*13)%350-24;
         p.rect(x,22,14,2,cream);p.rect(x+3,19,4,7,cream);p.rect(x,20,2,3,'#b44c39');}};
   }
-  const vacation=t=>{
-    const n=(t.year+FarmYears.age()-3)*10000+(t.month+1)*100+t.day;
-    return !FarmLife.visiting&&FarmLife.household&&FarmLife.get('familyFlightLeg',0)!==2&&n>=20261220&&(n<20270102||n===20270102&&t.minutes<12*60);
+  // Only the return flight on its own date can shorten the holiday.
+  // An old boarding pass must never move the family out of a December visit.
+  const holiday=t=>{
+    const n=FarmDogs.day(t);
+    return n>=20261220&&(n<20270102||n===20270102&&t.minutes<720&&FarmLife.get('familyFlightLeg',0)!==2);
   };
+  const vacation=t=>!FarmLife.visiting&&FarmLife.household&&holiday(t);
   function sitters(t){
-    function person(id,name,years,look,line){
-      const appearance={...AvatarMaker.namedPreset(look,'Female'),visualAge:years,shirtColor:id==='scarlet'?'#be4b42':'#e59740',hairColor:'#291e28'};
-      return {id:'austin:'+id,name,age:years,sex:'Female',appearance,story:true,line};
-    }
+    const mother={...AvatarMaker.preset(7,'Female'),visualAge:32,skin:'#efb48a',eyes:'#412630',
+      shirt:11,shirtColor:'#be4b42',hair:9,hairColor:'#291e28',glasses:0,hat:0};
+    // Charlie has a short, straight fringe and overalls. Her card and walk
+    // cycle deliberately share no template or accessories with Luna.
+    const child={...AvatarMaker.preset(4,'Female',1),visualAge:3,skin:'#f2bc92',eyes:'#38202a',
+      faceShape:0,eyeShape:3,brows:2,noseShape:2,expression:1,hair:7,hairColor:'#211b24',
+      shirt:4,shirtColor:'#f8be45',pants:2,pantsColor:'#367d85',shoes:1,shoeColor:'#b04338',
+      hat:0,glasses:0,detail:0,background:'#95cfc6'};
     return [
-      person('scarlet','Scarlet',32,'mei',t.minutes<600?'I fed Solomon. He says I didn’t.':'He sits on the bag before I’ve even got it open.'),
-      person('charlie','Charlie',3,'luna','Here, kitty. I saved you a seat.')
+      {id:'austin:scarlet',name:'Scarlett',age:32,sex:'Female',appearance:mother,story:true,
+        line:t.minutes<600?'I fed Solomon. He says I didn’t.':'He sits on the bag before I’ve even got it open.'},
+      {id:'austin:charlie',name:'Charlie',age:3,sex:'Female',appearance:child,story:true,
+        line:'Here, kitty. I saved you a seat.'}
     ];
   }
-  return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,guide,compass,gate,addRoad,use,make,locals:()=>[],vacation,sitters,
+  return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
     get guiding(){return guiding;},get key(){return here().id;}};
 })();

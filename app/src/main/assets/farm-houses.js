@@ -10,7 +10,7 @@ window.FarmHouses=(()=>{
   const teal=['#244459','#286e7a','#3f9d96','#8bdabc'];
   const violet=['#473261','#73529a','#a684cb','#d8c7fb'];
   const sizes={rabbit:[720,336],upstairs:[864,226]};
-  const labels={rabbit:'Rabbit’s Howse',upstairs:'Upstairs'};
+  const labels={rabbit:'Yayayay House',upstairs:'Upstairs'};
   const point=(x,y)=>({x,y});
   const box=(x,y,w,h)=>({x,y,w,h});
   const noise=(x,y)=>FarmArt.noise(x,y);

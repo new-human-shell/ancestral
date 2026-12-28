@@ -32,7 +32,7 @@ def run(browser):
     def here():
         s=farm.data(p)
         assert s['yearAge']==3 and s['viewpoint']=='jason' and s['area']=='rabbit', (s['area'],s['yearAge'],s['viewpoint'])
-        assert s['time']['minutes']==74 and not s['time']['preview'] and s['time']['day']==28 and s['time']['year']==2026
+        assert s['time']['minutes']==74 and not s['time']['preview'] and s['time']['day']==14 and s['time']['year']==2026
         assert not p.locator('#farm-now').is_visible()
         assert p.evaluate("FarmLife.get('proof')")==['untouched']
         assert not p.evaluate('modal.open')

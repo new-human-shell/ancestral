@@ -12,7 +12,7 @@ window.FarmFlights=(()=>{
   const day=()=>FarmPocket.date();
   const familyDay='2027-01-02';
   const hints={
-    austin:'Pflugerville · the drive home',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
+    austin:'Pflugerville · Yayayay House',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
     losangeles:'Griffith Observatory',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
@@ -21,7 +21,8 @@ window.FarmFlights=(()=>{
   function family(){
     if(!FarmLife.household||FarmLife.visiting||
        day()<'2026-12-20'||day()>familyDay)return null;
-    const n=FarmLife.get('familyFlightLeg',0);
+    const n=day()===familyDay?FarmLife.get('familyFlightLeg',0):0;
+    if(day()===familyDay&&!FarmTowns.holiday(FarmDay.time())&&n!==1)return null;
     return n===0?{from:'wilmington',to:'charlotte',date:familyDay,family:true}:
       n===1?{from:'charlotte',to:'austin',date:familyDay,family:true}:null;
   }
@@ -122,7 +123,8 @@ window.FarmFlights=(()=>{
       const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
       if(!FarmLife.merge(t.family?{usedPasses,familyFlightLeg:t.to==='charlotte'?1:2}:{usedPasses,boardingPass:null}))return;
       closeModal();
-      if(t.to==='boone')FarmTowns.walk('boone');
+      if(t.family&&t.to==='austin')FarmGame.goHome();
+      else if(t.to==='boone')FarmTowns.walk('boone');
       else FarmTowns.arrive(t.to);
       FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
     }

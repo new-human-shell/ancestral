@@ -34,16 +34,18 @@ window.FarmDogs=(()=>{
     if(Number.isInteger(t))return t;
     return (t.year+FarmYears.age()-3)*10000+(t.month+1)*100+t.day;
   }
-  function alive(key,t){
+  function location(key,t){
     const row=records[key],n=day(t);
-    return !!row&&row.joined<=n&&n<row.arrived;
+    if(!row||n<row.joined)return null;
+    return n<row.arrived?row.home:pasture;
   }
+  const alive=(key,t)=>!!records[key]&&location(key,t)===records[key].home;
   function age(key,t){
     const row=records[key];
     if(!row)return null;
     return Math.max(0,Math.floor((Math.min(day(t),row.arrived)-row.born)/10000));
   }
-  const arrivals=t=>Object.values(records).filter(d=>d.arrived<=day(t)).sort((a,b)=>a.arrived-b.arrived);
+  const arrivals=t=>Object.values(records).filter(d=>location(d.key,t)===pasture).sort((a,b)=>a.arrived-b.arrived);
   const breeds={peter:'scottish-terrier',simba:'pomeranian',dipper:'golden-retriever',buddy:'golden-retriever',katie:'corgi'};
   function actor(key,t){
     const {name,arrived}=records[key],years=age(key,t),farm=day(t)>=arrived;
@@ -51,7 +53,7 @@ window.FarmDogs=(()=>{
       dogStage:farm?'farm':years<1?'puppy':years>=10?'senior':'grown'};
   }
   function locals(id,t){
-    const waiting=id===pasture?arrivals(t):Object.values(records).filter(d=>d.home===id&&alive(d.key,t));
+    const waiting=id===pasture?arrivals(t):Object.values(records).filter(d=>location(d.key,t)===id);
     return waiting.map(d=>({...actor(d.key,t),briar:id===pasture?'pasture':'yard-visit'}));
   }
 
@@ -243,7 +245,9 @@ window.FarmDogs=(()=>{
       FarmLife.event('pasture-'+key,row.name+' brought the ball back.');
       show('One more throw?',[['One more',fetch],['Sit a while',hello]],true);
     };
-    show(lines[key],[['Throw a ball',fetch],...(roll?[['Open the old photograph',()=>FarmBriar.visit(roll.key)]]:[])]);
+    const waiting=key==='whiskers'&&location('yogi',t)!==location(key,t);
+    show(waiting?'Two short barks. He listens at the gate for an answer.':lines[key],
+      [['Throw a ball',fetch],...(roll?[['Open the old photograph',()=>FarmBriar.visit(roll.key)]]:[])]);
   }
   function use(target,t){
     const {page}=FarmElsewhere.ui,here=arrivals(t);
@@ -270,5 +274,5 @@ window.FarmDogs=(()=>{
     };
     here.reverse();turn(0);
   }
-  return {pasture,records,day,age,alive,arrivals,actor,locals,frame,attach,make,meet,use};
+  return {pasture,records,day,age,location,alive,arrivals,actor,locals,frame,attach,make,meet,use};
 })();

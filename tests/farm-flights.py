@@ -35,14 +35,16 @@ def run(browser):
     def walk(id):
         farm['walk'](p,'look',id,'modal')
         assert not errors,errors
-    def fly(id,skip=True):
+    def fly(id,skip=True,arrival='airport'):
         walk('board')
         tap('board-flight')
         shot('sky')
         if skip:tap('land')
         p.clock.run_for(2800)
-        at(id,'crossroads' if id=='boone' else 'airport')
+        at(id,'crossroads' if id=='boone' else arrival)
         assert not p.evaluate('modal.open')
+    at('wilmington','parents')
+    p.evaluate("FarmGame.lane()")
     phone()
     tap('family-pass')
     assert p.locator('[data-choice=not-yet]').count()
@@ -53,6 +55,8 @@ def run(browser):
     p.reload(timeout=30000)
     p.clock.run_for(400)
     assert p.evaluate("FarmLife.get('boardingPass').to")=='charlotte'
+    at("wilmington","parents")
+    p.evaluate("FarmGame.lane()")
     phone()
     tap('my-pass')
     tap('cancel-pass')
@@ -89,10 +93,12 @@ def run(browser):
     fly('wilmington')
     farm['preview_date'](p,'2027-01-02')
     fly('charlotte')
-    fly('austin')
+    fly('austin',arrival='rabbit')
+    assert 'austin:charlie' not in farm['actors'](p)
     phone()
     assert not p.locator('[data-choice=family-pass]').count()
     book('santabarbara')
+    p.evaluate("FarmTowns.airport()")
     fly('santabarbara')
     walk('tickets')
     book('escondido')

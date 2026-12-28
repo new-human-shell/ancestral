@@ -159,6 +159,8 @@ def run(browser):
 
     map()
     query('Observatory')
+    assert count('[data-place=losangeles-street]')==1
+    query('Missing expedition')
     assert 'No matches' in screen()
     query('hospital')
     assert count('[data-place=call-hall]')==1
