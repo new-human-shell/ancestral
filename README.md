@@ -16,7 +16,9 @@ Approach a resident to talk. Saved farm greetings play locally. **Read message**
 
 ### One small thing to do
 
-In the front yard, tap a tool and then tap what you want to work on. The player walks over. You can also walk up and press **A**. On a keyboard, **1–7** select the tools from left to right. Tap a tool again for empty hands.
+The phone starts in your hand. **ZL / ZR** cycle the belt. **Y** uses the selected tool. **A** talks, opens doors and interacts. Tap a tool and tap a target to walk over and use it. Face a rock and press Y with the pickaxe to break it immediately. The motion and impact play on the map.
+
+On a keyboard use **C** or **Y**, **[** and **]** or the mouse wheel. **1–6** select the axe, pickaxe, can, sickle, line or seeds. **7** opens your bag, **8** selects the card and **9** selects the phone. Tab and Shift+Tab highlight destinations. Enter walks to one.
 
 - Use the axe on a tree, the pickaxe on a rock or the sickle on tall grass. The backpack counts what you keep. Use four wood and two stone to make the bench beside the house. Try sitting there with somebody.
 - Plant seeds in the six beds. Water once, wait for a sprout, then harvest with the sickle after about a minute or the next farm day. The pond and well refill your can. A sunflower you grow can go in the memorial garden.
@@ -42,6 +44,21 @@ On a blank install, tap **the clock → Play as Jason → Step inside**. **Farm,
 6. Walk east to Elsewhen station, or open the old photograph in **Walks**. In Santa Barbara Luna can meet her father before he became her father. In California she can see a reconstruction of an early home. Return to three whenever you like.
 
 The clock and the years are independent. Previewing an hour or a date changes the farm schedule. It leaves your device clock and reminders alone. The things you make and the parts of stories you finish persist through previews. Later years are possibilities. There is no automatic aging and you can revisit an earlier year. Use **Local time** in the clock to end an ordinary time preview.
+
+### The phone and the little card
+
+Use the little card beside the backpack. Tap a person, or walk up and press **Y**, then **Exchange cards**. In the same place in any year, open **Phone → Contacts → People I’ve met**. Cards travel with the game. Open one to connect a single number from your device or to type one in. Nothing calls or texts outside the game.
+
+**Contacts → My address book → Load a private file** accepts an optional personal JSON file. The format is `{"ancestralContacts":1,"cards":[{"key":"example","name":"Example","phone":""}]}`. A card may include a small base64 JPEG or PNG data URL in `photo`. Images become pixel portraits. The links and converted pictures stay with this player on this device. Use the same file on a second device to reconnect a transferred save. Clear links in My address book. An old number can belong to someone else today.
+
+### Around the universities
+
+- In the White Spot, take **The three clocks → Past → Isla Vista**. Friday has a balcony, Wednesday has a bagel line and Saturday starts just after midnight. Try the fourth ticket for Abrego Road. Check Voicemail after a ride in 2016.
+- **Map → Roads** also has Isla Vista today. Follow Del Playa to the bluffs or take the short path from the CEP.
+- In **Boone**, find the math offices in Walker Hall. In **Edmonton**, there's a dry way to the library from CAB. Ride the train to Churchill and the Legislature. Weather follows the game calendar.
+- In **Cherokee Ln**, climb the stairs, cross the plaza and order something at Chicken Lisa’s. Try the left side around five.
+
+The streets compress real walks. The placement of keepsakes, dialogue, weather, office visits and private routines are invented for the story.
 
 ### The Wednesday meeting
 

@@ -47,3 +47,6 @@
 #modal[data-kind=life-void] .life-note{font-weight:bold;letter-spacing:.4px}
 #modal[data-kind=life-void] p{font:400 22px/1.15 'Ancestral Pixel',Georgia,serif}
 #modal .life-option[data-choice=leave]{text-align:center}
+#modal .pocket-apps.pocket-dock{min-height:0;margin-bottom:9px}
+#modal .pocket-phone:has(.way-trail:not([hidden])) .pocket-dock{display:none}
+#modal .pocket-dock button{font-size:13px}

@@ -54,11 +54,11 @@ window.FarmRow=(()=>{
     const sex='Female',age=Math.max(0,years+when-3+offset);
     const appearance={...AvatarMaker.preset(no,sex,age>59?4:3),hair,skin,hairColor:age>=57&&years<60?'#73616e':hairColor,
       shirtColor,visualAge:age,hat:0,facial:0,glasses:k==='erin'?1:k==='leda'?10:k==='isha'?11:0,detail:0};
-    if(k==='debbie')Object.assign(appearance,{stature:'short',shirt:15,faceShape:5,glasses:2,
+    if(k==='debbie')Object.assign(appearance,{stature:'short',shirt:15,shirtColor:'#873646',faceShape:5,glasses:2,
       glassesColor:'#592d45',eyes:'#33222b',eyeShape:2,background:'#88bbb4'});
     if(k==='sakura')Object.assign(appearance,{stature:'short',shirt:5,faceShape:1,eyes:'#382431',background:'#dcb579'});
     if(k==='avery')Object.assign(appearance,{stature:'tall',detail:1,background:'#92c1c5'});
-    if(k==='breezy')Object.assign(appearance,{expression:1,background:'#a6c680'});
+    if(k==='breezy')Object.assign(appearance,{expression:1,shirtColor:'#353347',background:'#a6c680'});
     if(when===28&&(k==='debbie'||k==='breezy'))appearance.hairColor=AvatarMaker.mix(hairColor,'#d1cddd',.38);
     return {id:'row:'+k,name,sex,age,appearance,stationRow:k};
   }

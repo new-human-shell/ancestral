@@ -4,15 +4,16 @@
 window.FarmYard=(()=>{
   const {get,show,scene,text,fine,canvas,animate}=FarmPage;
   const tools={
+    phone:['Phone','Y · Open your phone'],
     axe:['Axe','Chop a tree for wood'],pick:['Pickaxe','Break a rock for stone'],
     can:['Watering can','Water a bed or refill at the well or pond'],
     sickle:['Sickle','Cut grass or bring in a ripe crop'],line:['Fishing line','Cast at the pond'],
-    seeds:['Seeds','Choose a crop at an empty bed'],pack:['Backpack','Supplies and rest']
+    seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Exchange cards with someone nearby'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean'};
   const names={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',...crops};
   const full=12,capacity=5,minute=60000;
-  let belt,meter,water,buttons,selected='',last='',visible=false,redrawAt=Infinity;
+  let belt,meter,water,buttons,selected='phone',last='',visible=false,redrawAt=Infinity;
   const clock=()=>{
     const t=FarmDay.time();
     return Date.UTC(t.year,t.month,t.day)/86400000;
@@ -42,13 +43,20 @@ window.FarmYard=(()=>{
     return {removed};
   }
   const say=line=>FarmGame.note(line,3.5);
-  function choose(tool){
-    if(tool==='pack')return pack();
-    selected=selected===tool?'':tool;
-    update();say(selected?tools[selected][1]:'Hands free');
+  function choose(tool,cycle=false){
+    if(FarmHands.busy||!tools[tool])return;
+    if(!cycle&&tool==='pack')return pack();
+    if(!cycle&&tool==='card'&&selected===tool)return FarmCards.book();
+    if(!cycle&&tool==='phone'&&selected===tool)return FarmLife.open('phone');
+    selected=tool;
+    update();say(tools[selected][0]+' · '+tools[selected][1]);
+  }
+  function cycle(step){
+    const ids=Object.keys(tools),i=ids.indexOf(selected);
+    choose(ids[(i+step+ids.length)%ids.length],true);
   }
   function mount(){
-    if(belt){last='';selected='';redrawAt=Infinity;return;}
+    FarmHands.cancel();if(belt){last='';selected='phone';redrawAt=Infinity;return;}
     const stage=document.querySelector('.farm-stage');
     belt=document.createElement('div');belt.className='yard-belt';belt.role='group';
     belt.setAttribute('aria-label','Yard tools');belt.hidden=true;
@@ -63,7 +71,7 @@ window.FarmYard=(()=>{
     water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
     window.addEventListener('keydown',e=>{
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
-      const tool=Object.keys(tools)[Number(e.key)-1];
+      const tool=['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
       if(tool){e.preventDefault();choose(tool);}
     });
     setInterval(()=>{
@@ -81,13 +89,18 @@ window.FarmYard=(()=>{
     meter.classList.toggle('tired',q.energy<3);
     water.textContent=q.water;
     buttons.can.setAttribute('aria-label','Watering can · '+q.water+' of '+capacity);
-    for(const [k,b] of Object.entries(buttons))if(k!=='pack')b.setAttribute('aria-pressed',String(k===selected));
+    for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k===selected));
+    const button=document.getElementById('farm-telephone');
+    button?.setAttribute('aria-label','Y · Use tool · '+tools[selected][0]);
   }
   function hud(scene,near){
     if(!belt)return;
     const outdoors=scene==='outside'&&!FarmLife.visiting;
-    if(visible!==outdoors){
-      visible=outdoors;belt.hidden=meter.hidden=!visible;
+    const active=!FarmLife.visiting;
+    meter.hidden=!outdoors;
+    belt.classList.toggle('away',!outdoors);
+    if(visible!==active){
+      visible=active;belt.hidden=!visible;
       belt.parentNode.classList.toggle('yard-open',visible);
       if(visible){last='';update();}
     }
@@ -112,7 +125,7 @@ window.FarmYard=(()=>{
       q.energy<full&&['Take a breather',rest,'rest'],['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']],'yard');
   }
   function help(){
-    scene('Outside the house','Tap a tool, then a spot in the yard. You can also walk up and press A. Tap the same tool to put it away.',[
+    scene('Outside the house','ZL and ZR change tools. Face a spot and press Y or C. Or tap a tool, then tap your target. Choose the phone to open it with Y again.',[
       ['Plant something',()=>scene('A handful of seeds','Choose seeds at a patch of soil. Water once. You’ll see a sprout in fifteen seconds and a crop in about a minute, or the next farm day. Cut it with the sickle. The well and the pond both fill your can.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
@@ -127,13 +140,21 @@ window.FarmYard=(()=>{
     return true;
   }
   function supply(q,k,n){q.stuff[k]=(q.stuff[k]||0)+n;}
+  function needs(t){
+    if(t?.resource==='soil'){
+      const v=visual(t);
+      return v.stage==='bare'?'seeds':v.stage==='ripe'?'sickle':'can';
+    }
+    return {tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
+  }
   function offer(k,label,run){
     if(selected===k)return run();
-    scene(tools[k][0],selected?'You put down the '+tools[selected][0].toLowerCase()+'.':tools[k][1]+'.',[
-      [label,()=>{selected=k;update();run();},'use-'+k],away],'yard');
+    return say(tools[k][0]+' · '+tools[k][1]);
   }
   function use(t){
     if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
+    const tool=needs(t);
+    if(tool&&tool!==selected)return say(tools[tool][0]+' · '+tools[tool][1]);
     const q=read(),v=visual(t),id=t.id;
     switch(t.resource){
       case 'tree':case 'rock':case 'grass':{
@@ -148,10 +169,7 @@ window.FarmYard=(()=>{
       case 'well':return refill();
       case 'pond':
         if(selected==='line')return cast();
-        if(selected==='can')return refill();
-        return scene('The pond','Something circles just under the surface.',[
-          ['Cast a line',()=>{selected='line';update();cast();},'fish'],
-          ['Fill the watering can',refill,'refill'],away],'yard');
+        return refill();
       case 'soil':
         if(v.stage==='bare')return scene('A little patch of earth','What would grow here?',
           Object.entries(crops).map(([crop,label])=>[label,()=>{
@@ -208,5 +226,5 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,use,hud,visual,pack};
+  return {mount,use,hud,visual,pack,cycle,needs,choose,get selected(){return selected;}};
 })();

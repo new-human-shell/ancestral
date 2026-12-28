@@ -8,6 +8,7 @@ window.FarmVoid=(()=>{
     apartment:'Early California',california:'California years',trading:'Trading years',escondido:'Before Texas',
     carolina:'Future Christmas',elsewhen:'Between years',garden:'A memory'};
   function era(area,t,a=FarmYears.age()){
+    if(area?.startsWith('iv-'))return 'IV · '+(t.month+1)+'/'+t.day+'/'+t.year;
     if(area==='cep-room'||area==='cep-court')return 'UCSB · '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.dayOfWeek]+' '+(t.month+1)+'/'+t.day+'/'+t.year;
     const anchor=Object.hasOwn(anchors,area)?anchors[area]:
       area?.startsWith('campus-')?'Grad school':area?.startsWith('exchange-')?'Trading years':
@@ -46,8 +47,22 @@ window.FarmVoid=(()=>{
   function past(){
     page('A stack of tickets, held down by a jar of pencils.',[
       ['Santa Barbara · the CEP',lab,'campus','Wednesday at noon, 2011–2020'],
-      ['Elsewhen station',station,'station','Old photographs and the train to Isla Vista'],back
+      ['Isla Vista',iv,'iv','Late 2015 to the fall of 2017'],
+      ['Elsewhen station',station,'station','Boone, Edmonton and the old photographs']
     ]);
+  }
+  function iv(){
+    const ride=(label,date,hour,area,code,hint)=>[label,()=>{
+      FarmDay.previewMoment(Date.parse(date+'T'+hour+':00Z')/60000);
+      FarmGame.visitPlace(area);
+    },code,hint];
+    page('“How about the booth by the window? I can see your bike from here.”',[
+      ride('The balcony · 2015','2015-11-20','19:15','iv-beehive','iv15','Friday evening · The Beehive'),
+      group('Two tickets · 2016',[
+        ride('The bagel line','2016-05-04','09:15','iv-plaza','iv16','May · Wednesday morning'),
+        ride('A light upstairs','2016-09-24','00:15','iv-beehive','ivnight','September · Just after midnight')]),
+      ride('Abrego Road · 2017','2017-09-21','15:25','iv-abrego','iv17','A warm afternoon')
+    ],'Isla Vista · Four tickets behind the till');
   }
   function lab(){
     function ticket(year){
@@ -107,5 +122,5 @@ window.FarmVoid=(()=>{
     function row(n){return ['Luna at '+n,()=>ticket(n,()=>then(n)),'age'+n,names[n]];}
   }
   FarmLife.register({years:diner,'void-diner':diner,'void-calendar':calendar});
-  return {era,diner,ticket,choose,clocks,lab};
+  return {era,diner,ticket,choose,clocks,lab,iv};
 })();

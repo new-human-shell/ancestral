@@ -31,32 +31,32 @@ window.FarmExchange=(()=>{
       ['archive','The other monitor',62,214,84,61],['invitation','In the pigeonhole',338,214,73,47]
     ]],
     street:['Lower Manhattan · before nine',650,'office',['ken','mo'],[
-      ['cart','The coffee cart',65,147,99,75],['news','The early edition',175,135,77,93],
-      ['floor','The exchange',314,126,140,110,'floor'],
+      ['cart','Ken’s cart · Wall Street',65,147,99,75],['news','Mo’s early edition',175,135,77,93],
+      ['floor','The exchange · Broad Street',314,126,140,110,'floor'],
       ['darkroom','One hour photo',469,124,99,107,'darkroom'],
-      ['ferry','Through to the water',589,123,85,107,'ferry'],
+      ['ferry','Whitehall Terminal',589,123,85,107,'ferry'],
       ['taxi','Cab to the ticker tape',126,226,118,48,'trading'],
       ['steam','Steam from a grate',535,227,68,24]
     ]],
     floor:['The paper exchange',424,'street',['bev','parker'],[
-      ['visitor','Visitor passes',66,112,74,55],['tickets','Practice orders',212,116,108,78],
+      ['visitor','Bev’s visitor passes',66,112,74,55],['tickets','Parker’s practice orders',212,116,108,78],
       ['ticker','Official tape',361,114,91,79],
       ['next','Stamped envelopes',63,216,75,50],['balcony','Stairs to the bell',361,218,79,64,'balcony']
     ]],
     balcony:['Above the floor',364,'floor',['east','lou'],[
-      ['camera','The press camera',59,121,64,70],['ring','The opening bell',182,121,96,73],
+      ['camera','Lou’s press camera',59,121,64,70],['ring','The opening bell',182,121,96,73],
       ['prints','The proof sheet',306,121,74,66],
       ['rail','The brass rail',55,217,70,30],['lift','Down to the print shop',307,216,80,57,'darkroom']
     ]],
     darkroom:['One hour photo',346,'street',['lou'],[
       ['strip','Three negatives',57,115,78,62],['bath','Bring up a print',173,118,96,82],
       ['line','Drying line',288,115,80,67],
-      ['box','An empty carton',58,216,74,50],['dock','To the ferry',288,216,76,48,'ferry']
+      ['box','An empty carton',58,216,74,50],['dock','Ferry at Whitehall',288,216,76,48,'ferry']
     ]],
-    ferry:['Out on the water',458,'street',['joan'],[
+    ferry:['Whitehall to St. George',458,'street',['joan'],[
       ['wake','Manhattan in the wake',60,121,84,59],['seat','An empty bench',228,121,91,47],
       ['ihop','A booth by the window',393,122,78,80,'ihop'],
-      ['letter','The receipt in my pocket',64,217,71,50],['stand','News from an hour ago',392,217,72,54]
+      ['letter','The receipt in my pocket',64,217,71,50],['stand','Mo’s paper · an hour later',392,217,72,54]
     ]]
   };
   function make(id,t){
@@ -93,7 +93,7 @@ window.FarmExchange=(()=>{
   const names={black:'Black coffee',empty:'An empty cup',milk:'Coffee with milk'};
   function cart(){
     const s=read(),list=s.requests||[],done=s.served||[];
-    const root=show('A cart on the corner',canvas(162,60,'A coffee cart and folded newspapers in the rain')+
+    const root=show('Ken’s cart · Wall and Broad',canvas(162,60,'A coffee cart and folded newspapers in the rain')+
       text(s.cup?'“You’re still carrying something. Shall I swap that for you?”':'“Open at five. Sometimes earlier, if I see a light up there.”')+
       list.filter(k=>!done.includes(k)).map(k=>fine(cast[k][0]+' · '+coffee[k][0])).join(''),[
       ...Object.entries(names).map(([key,name])=>[name,()=>{
@@ -134,7 +134,7 @@ window.FarmExchange=(()=>{
       ken:s.served?.length===3?'She wanted an empty one? Why didn’t she say so? I’d have made it a large.':'I can tell time by the people who stop here. At a quarter to nine a man buys a coffee and draws his latest theory in the sugar.',
       mo:'Read a story all the way to the bottom. Sometimes there’s a name there that’ll lead you to a better one. I’ll keep yesterday’s for you.',
       joan:s.print?'I used to take pictures on this boat. Once I got so far out I couldn’t tell which day I’d taken them.':
-        'I do this crossing twice. First time for the water, second time for my book. If you look back you can see the windows you just came out of.'
+        'I put my bookmark in at Whitehall. By St. George I’m usually a chapter further on. Today I’ve been watching the gulls and I’m still on the same line.'
     };
     const task={west:['The monitors',F.terminal],east:['The bell',bellMenu],inez:['The whiteboard',F.verdict],
       bev:['My visitor pass',old('name-tag')],parker:['Work the paper exchange',stacks],lou:['The negatives',strip],
@@ -145,7 +145,7 @@ window.FarmExchange=(()=>{
   }
   function news(){
     const s=read(),done=s.stamped?.length||0;
-    const root=show('On the front page',canvas(158,80,'A folded newspaper and a strip of paper tape')+
+    const root=show('Mo’s early edition',canvas(158,80,'A folded newspaper and a strip of paper tape')+
       text(done?['PAPER EXCHANGE OPENS AT TEN','SECOND ROUND SETTLES AT ELEVEN','TIE RESOLVED BY HOUSE RULE'][done-1]:
         'PRICES TO BE DETERMINED')+fine('Practice edition · '+(s.note?'Night desk reports mixed results.':'Night desk still working.')),[
         ['Read the practice tickets',stacks,'read'],['Yesterday’s edition',old('ticker'),'old'],back],'exchange');
@@ -158,7 +158,7 @@ window.FarmExchange=(()=>{
   function bellMenu(){
     const s=read(),b=away();
     const root=show('Just above the floor',canvas(164,80,'A brass bell and two rows of lights')+
-      text(b.rang?'The metal’s still warm where I touched it.':b.badge?'The floor clerk is counting down.':'Someone in a blue jacket points to the strip of paper under the visitor pass.'),[
+      text(b.rang?'The metal’s still warm where I touched it.':b.badge?'Bev is counting down.':'Bev leans over the counter to point out the strip of paper under your visitor pass.'),[
         !b.badge&&['Get a visitor pass',old('name-tag'),'pass'],
         b.badge&&[b.rang?'Listen again':'Up to the bell',old('bell'),'ring'],
         b.rang&&['See the three pictures',strip,'film'],['Take a place in the picture',camera,'place'],back],'exchange');
@@ -233,7 +233,7 @@ window.FarmExchange=(()=>{
   }
   function letter(){
     const s=read();
-    const root=show('On the back',text(s.print?'The print is almost dry. Someone has left you a soft pencil.':'I have a pencil and half an inch of space on this check.')+
+    const root=show('On the back',text(s.print?'The print is almost dry. Lou has left you the soft pencil she keeps for the backs of pictures.':'I have a pencil and half an inch of space on this check.')+
       '<textarea aria-label="A note for breakfast" maxlength="280" placeholder="Something to remember…"></textarea>'+
       fine('It goes in the booth at IHOP.'),[
       ['Fold it into the check',()=>{
@@ -244,7 +244,8 @@ window.FarmExchange=(()=>{
   }
   function ferry(){
     const s=read();
-    const root=show('On the way back',canvas(180,93,'A city across the water, receding as the ferry moves')+
+    const root=show('The Staten Island Ferry',canvas(180,93,'Lower Manhattan from the deck')+
+      fine('Whitehall to St. George · 25 minutes')+
       text(s.print?'It’s very hard to see any difference between the window with the bell in it and the ten thousand windows next door.':'The only clock I can see is on shore. It is getting smaller.'),[
       ['Across the deck to breakfast',inside('ferry'),'dock','Take the door on the right.'],
       ['Write something down',letter,'note'],s.print&&['One more look',print,'photo'],
@@ -271,9 +272,9 @@ window.FarmExchange=(()=>{
   function use(target){
     const key=typeof target==='string'?target:target.id;
     const call={terminal:F.terminal,result:F.verdict,archive:old('ticker'),
-      invitation:()=>scene('An envelope with my name on it','A drawing of the front of a building in New York. Six columns, five strips of deep shadow.',[
+      invitation:()=>scene('An envelope with my name on it','A drawing of the exchange on Broad Street. Six columns, five strips of deep shadow.',[
         ['The old visitor passes',old('name-tag'),'old'],['The flight east',inside('street'),'street'],back]),
-      cart,news,steam:()=>scene('Below the sidewalk','The steam smells like the inside of a pencil sharpener. Every leg in the crowd disappears up to the knee.',[
+      cart,news,steam:()=>scene('Broad Street','The steam smells like the inside of a pencil sharpener. The cobblestones shine with rain. Everybody disappears up to the knee.',[
         ['Follow a pair of blue shoes',inside('floor'),'shoes'],['Cross to the cart',cart,'cart'],back]),
       visitor:old('name-tag'),tickets:stacks,ticker:old('ticker'),next:stacks,camera,ring:bellMenu,prints:strip,
       rail:()=>scene('At the railing',away().rang?'A small half moon where somebody gripped the rail. My thumbnail fits exactly.':

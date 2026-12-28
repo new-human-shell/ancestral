@@ -20,7 +20,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -141,6 +141,10 @@ window.FarmElsewhere=(()=>{
   // Coordinates are floor contact points. Keep a separate tap rectangle for
   // the picture itself, e.g. a print hanging several feet above an armchair.
   function make(id,t){
+    const map=makeArea(id,t);
+    return window.FarmGeography?.attach(id,map)||map;
+  }
+  function makeArea(id,t){
     const other=region(id);if(other)return other.make(id,t);
     if(FarmAnnex.has(id))return FarmAnnex.make(id,t);
     const [name,w,h]=areas[id],targets=[],blocks=[],seats=[];
@@ -275,6 +279,21 @@ window.FarmElsewhere=(()=>{
     const spawn=targets.find(q=>q.id==='exit').arrival;
     const floor=document.createElement('canvas');floor.width=w;floor.height=h;
     const motion=FarmPlacesArt.paint(floor,id,t,targets);
+    // Post the local connections directly on the walkable map.
+    const signs={
+      elsewhen:['boone','Boone · Appalachian State','BOONE',47,207],
+      edmonton:['ualberta','University of Alberta','CAB',350,153],
+      santabarbara:['iv-street','Isla Vista','IV',377,207],
+      escondido:['cherokee-lane','Cherokee Lane','CHEROKEE',310,148]
+    };
+    if(signs[id]){
+      const [to,title,short,x,y]=signs[id],p=FarmPlacesArt.kit(floor);
+      const r=short.length*3+4;
+      p.box(x-2,y-14,5,15,'#a85b35','#643522');
+      p.box(x-r,y-22,2*r,14,'#236057','#362338','#ffcf71');
+      p.text(x,y-18,short,'#fff0bc');
+      door(to,title,to,'up',x,y,x-12,y+4,[x-r,y-23,r*2,26]);
+    }
     function paint(d,p,clock,now,sprites){
       d.drawImage(floor,0,0);
       motion(d,p,clock,now,sprites);
@@ -316,8 +335,8 @@ window.FarmElsewhere=(()=>{
   function departures(){
     const atlas=FarmLife.visiting?'':action('atlas','Places I remember');
     const body='<p>Take any train. You’ll come back to the life you left.</p><div class="away-actions">'+FarmPlacesArt.stops.map(
-      ([x,id,title])=>action(id,title)).join('')+atlas+'</div>';
-    const root=panel('Elsewhen',body,{...Object.fromEntries(FarmPlacesArt.stops.map(([,id])=>[id,()=>FarmGame.visitPlace(id)])),atlas:()=>FarmLife.open('atlas')});
+      ([x,id,title])=>action(id,title)).join('')+action('boone','Boone')+action('iv-street','Isla Vista')+action('ualberta','University of Alberta')+action('cherokee-lane','Cherokee Lane')+atlas+'</div>';
+    const root=panel('Elsewhen',body,{...Object.fromEntries(FarmPlacesArt.stops.map(([,id])=>[id,()=>FarmGame.visitPlace(id)])),...Object.fromEntries(['boone','iv-street','ualberta','cherokee-lane'].map(k=>[k,()=>FarmGame.visitPlace(k)])),atlas:()=>FarmLife.open('atlas')});
     const box=root.querySelector('.away-actions'),trains=new Set(box.querySelectorAll('[data-away]'));
     const line=(name,ids)=>{
       const stops=[...trains].filter(b=>ids.includes(b.dataset.away));
@@ -325,8 +344,9 @@ window.FarmElsewhere=(()=>{
       return FarmPage.group(name,stops,stops.map(b=>b.textContent).join(' · '));
     };
     FarmPage.arrange(box,[
-      line('The university years',['edmonton','santabarbara']),
-      line('Two homes out west',['california','escondido']),
+      line('Mountain and prairie',['boone','ualberta','edmonton']),
+      line('Santa Barbara',['santabarbara','iv-street']),
+      line('Two homes out west',['california','escondido','cherokee-lane']),
       line('East Coast',['trading','carolina']),
       ...trains
     ]);

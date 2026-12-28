@@ -150,6 +150,9 @@ window.FarmExchangeArt=(()=>{
       box(x-3,58,6,67,marine,ink);box(x-6,112,12,14,marine);
       box(x-7,47,14,18,amber);box(x-9,42,18,7,ink);light(a,x,55);
     }
+    // At the two lamps bracketing the exchange entrance.
+    a.sign(226,65,'WALL ST',teal);
+    a.sign(404,65,'BROAD ST',teal);
   }
   function ticker(a,x,y,w){
     const {r,box}=a;
@@ -263,7 +266,7 @@ window.FarmExchangeArt=(()=>{
       case 'steam':
         box(x-32,y-21,64,20,ink,slate,sky);for(let j=0;j<13;j++)r(x-30+j*5,y-18,1,14,denim);break;
       case 'darkroom':shop(a,x,y,'PHOTO',red);break;
-      case 'ferry':stairs(a,x,y,'FERRY');break;
+      case 'ferry':stairs(a,x,y,'WHITEHALL');break;
       case 'result':
         box(x-53,y-69,106,68,cream,ink,paper);
         for(let j=0;j<4;j++){
@@ -314,7 +317,7 @@ window.FarmExchangeArt=(()=>{
         table(x,y,91);box(x-36,y-39,72,18,ink,rose);box(x-32,y-34,64,11,plum);
         r(x-23,y-33,42,7,cream);r(x+17,y-76,6,37,ink);box(x-23,y-72,46,20,aubergine,ink,red);
         box(x-11,y-56,22,10,ink);a.f([[x-9,y-46],[x+9,y-46],[x+28,y-25],[x-28,y-25]],'#ff836474');break;
-      case 'dock':stairs(a,x,y,'FERRY');break;
+      case 'dock':stairs(a,x,y,'WHITEHALL');break;
       case 'ihop':shop(a,x,y,'IHOP',marine);break;
       case 'seat':
         for(const i of [-34,28])box(x+i,y-32,8,32,ink);

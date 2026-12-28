@@ -39,28 +39,28 @@ window.FarmOverworld=(()=>{
     }
     const dir=(id,label,icon,title,terms='',visit)=>make(id,label,icon,title,terms,visit||call(id));
     const home=family(),parents=home&&game.doors.some(d=>d.home==='parents'||/susie|mark|parents/i.test(d.label));
-    area('town','lane','Homestead','house','Homestead Lane','field',[
-      make('outside','The lane','path','Homestead Lane','front gate homes',()=>{FarmGame.visitPlace('town');FarmGame.walkTo({kind:'portal',id:'lane'});}),
-      make('rabbit','Home','house',home?'Rabbit’s Howse':'The front door','kitchen dinner downstairs home family',wing(false)),
+    area('town','lane','Homestead','house','Homestead Lane · Pflugerville, Texas','field',[
+      make('outside','The lane','path','Homestead Lane · Pflugerville','front gate homes',()=>{FarmGame.visitPlace('town');FarmGame.walkTo({kind:'portal',id:'lane'});}),
+      make('rabbit','Home','house',home?'Rabbit’s Howse · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family',wing(false)),
       home&&make('upstairs','Upstairs','attic','Home · upstairs','nursery bed bedroom laptop books',wing(false,'stairs')),
       home&&make('yard','Back yard','garden','Home · back yard','swing yard garden tree',wing(false,'yard')),
       parents&&make('parents','Parents','cottage','Mark and Susie’s house','grandparents parents',wing(true)),
       parents&&make('parents-up','Top floor','attic','Mark and Susie · upstairs','bedroom',wing(true,'stairs')),
       home&&dir('home-song','Our song','music','After the Oh','household music kitchen song piano'),
       home&&[3,28].includes(age)&&window.FarmSupper&&dir('blue-plate','Blue Plate','diner','The Blue Plate','recipe cards dinner kitchen')
-    ],'home rabbit house');
+    ],'home rabbit house Pflugerville Texas north Austin TX');
     const street=(id,label,icon,title,terms)=>make(id,label,icon,title,terms,()=>FarmGame.visitPlace(id));
-    area('town','street','Main St','shop','Main Street','river',[
-      street('panera','Panera','cafe','Panera Bread','bakery cafe sandwich bakery outlet'),
-      street('school','Preschool','school','Preschool','daycare play school'),
-      street('heb','H-E-B','shop','H-E-B','grocery groceries shopping store heb'),
-      street('town','Town clock','tower','Main Street','town clock high street'),
-      street('bbq','BBQ','grill','Barbecue counter','barbecue trivia barbecue night ribs'),
-      street('ihop','IHOP','diner','IHOP · 24 hours','pancakes diner breakfast work laptop'),
+    area('town','street','Pflugerville','shop','Pflugerville, Texas · North Austin','river',[
+      street('panera','Panera','cafe','Panera Bread · Stone Hill','bakery cafe sandwich outlet limestone commercial drive'),
+      street('school','Preschool','school','Preschool · Pflugerville','daycare play school'),
+      street('heb','H-E-B','shop','H-E-B · Pflugerville Parkway','grocery groceries shopping store heb'),
+      street('town','Town clock','tower','Main Street · Pflugerville','town clock high street'),
+      street('bbq','BBQ','grill','True Texas BBQ · H-E-B','barbecue counter trivia barbecue night ribs'),
+      street('ihop','IHOP','diner','IHOP · Stone Hill · 24 hours','pancakes diner breakfast work laptop limestone commercial drive'),
       make('bus','Bus stop','bus','The school bus','bus stop',()=>FarmGame.streetAt('bus')),
       make('call-street','Hospital','hospital','Community hospital','hospital visitors hall surgery'),
       make('jing-landing','Pear Tree','flat','Pear Tree Court','jing apartment')
-    ],'town');
+    ],'town main street north austin texas tx');
     area('town','street-east','Side street','garden','Briarwood Road','field',[
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
       make('grandma','Grandma','cottage','Grandma’s house','album photographs kitchen'),
@@ -135,6 +135,28 @@ window.FarmOverworld=(()=>{
       make('escondido-low','Low down','garden','Escondido · small feet','Luna'),
       dir('coast-drive','The drive','car','Four Hours to Breakfast','Mei San Diego road trip')
     ]);
+    area('roads','iv','Isla Vista','palm','Isla Vista · by bicycle','coast',[
+      make('iv-street','Pardall','path','Isla Vista · Pardall Road','Freebirds Silvergreens IV Drip bicycles playground'),
+      make('iv-plaza','Bagel Cafe','cup','Bagel Cafe and Owner Guy’s','ONAGIAI laundry burritos'),
+      make('iv-beehive','The Beehive','house','The Beehive · upstairs balcony','Helen Debbie Breezy Lauren Avery'),
+      make('iv-abrego','Abrego Road','house','Abrego Road','Mei Solomon'),
+      make('iv-coast','Del Playa','boat','Del Playa · beach','cliffs ocean'),
+      make('iv-labyrinth','Labyrinth','garden','The lagoon labyrinth','stones maze island')
+    ],'Santa Barbara IV UCSB');
+    area('roads','boone','Boone','peak','Boone · Appalachian State','field',[
+      make('boone','App State','school','Appalachian State University','Boone North Carolina mountains'),
+      make('boone-walker','Walker Hall','books','Math · Walker Hall','Jeff Hirst Rick Richard Vicky Klima Eric Marland'),
+      make('boone-garwood','Garwood','tower','Physics · Garwood Hall','physics astronomy')
+    ],'Boone mathematics');
+    area('roads','cherokee','Cherokee Ln','house','Cherokee Lane · Escondido','field',[
+      make('cherokee-lane','Cherokee Ln','house','Cherokee Lane','Escondido California'),
+      make('cherokee-house','Garage','car','The stairs to the house','Escondido'),
+      make('cherokee-up','Kitchen','cup','Kitchen and front room','Escondido'),
+      make('cherokee-top','Top floor','attic','Up under the roof','Escondido'),
+      make('cherokee-plaza','The plaza','path','Escondido Hills Plaza','shops'),
+      make('cherokee-lisa','Chicken Lisa','cup','Chicken Lisa’s','Alyssa burrito'),
+      make('cherokee-bar','Frankie’s','radio','Frankie’s bar','beer wrestling')
+    ],'California');
     area('roads','sea','Santa Barbara','school','Santa Barbara','coast',[
       make('cep-court','CEP','books','Center for Evolutionary Psychology','UCSB lab Daniel John Leda Wednesday meetings Debbie Mei Rachel Joel Danielle Sangin Max Bagel'),
       make('santabarbara','Campus','school','Santa Barbara · by the sea','university'),
@@ -144,9 +166,13 @@ window.FarmOverworld=(()=>{
       make('campus-dig','The dig','dig','Under the classroom','excavation'),
       make('campus-meeting','Research','radio','A research meeting','physics blackboard'),
       make('campus-tide','Low tide','boat','The long walk at low tide','ocean beach'),
-      make('isla-vista','Isla Vista','palm','On Time · Isla Vista · 2016','letter Kara')
+      make('isla-vista','Kara’s letter','palm','On Time · Isla Vista · 2016','letter Kara')
     ],'university campus');
-    area('roads','north','Edmonton','peak','Edmonton · winter term','snow',[
+    area('roads','north','Edmonton','peak','Edmonton · University of Alberta','snow',[
+      make('ualberta','U of A','school','University of Alberta','math physics Tim Hortons LRT Edmonton Canada'),
+      make('ualberta-cab','CAB','books','Central Academic Building','Cameron Library pedway'),
+      make('ualberta-churchill','Churchill','tower','Churchill Square','Edmonton transit'),
+      make('ualberta-legislature','Legislature','garden','Alberta Legislature','Edmonton transit'),
       make('edmonton','Fountain','tower','Edmonton · the fountain','campus Canada'),
       make('campus-snow','Across snow','peak','Across the snow','graduate school'),
       make('campus-rink','Air table','garden','After hours','air table rink'),

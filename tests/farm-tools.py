@@ -1,0 +1,79 @@
+"""Phone, card exchanges and directional tools on the same controller."""
+import os,runpy
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+def run(browser):
+    p,errors=day['household'](browser,12,5)
+    p.set_default_timeout(4000)
+    def tick(n=130):
+        p.clock.run_for(n)
+        assert not errors,errors
+    def shot(name):
+        if os.getenv('TOOL_SHOTS'):p.screenshot(path='/tmp/tool-'+name+'.png')
+    def tap(sel):
+        p.locator(sel).first.tap()
+        tick()
+    def press(k):tap('[data-choice="'+k+'"]')
+    def close():p.evaluate('closeModal()');tick()
+    def choice():return p.evaluate("FarmYard.selected")
+    assert choice()=='phone'
+    tap('#farm-telephone')
+    assert p.locator('.pocket-apps button:visible').count()==9
+    shot('phone')
+    tap('[data-app=contacts]')
+    press('links')
+    pack={'ancestralContacts':1,'cards':[{'key':'debbie','name':'Debbie Test','phone':'555-0100'}]}
+    p.evaluate('v=>receiveBackup(JSON.stringify(v))',pack)
+    press('accept')
+    close()
+    tap('#farm-zr')
+    assert choice()=='axe'
+    tap('#farm-zr')
+    assert choice()=='pick'
+    tap('#farm-zl')
+    assert choice()=='axe'
+    p.keyboard.press(']')
+    assert choice()=='pick'
+    shot('belt')
+    # Walk up to a rock with empty hands. The informational hint does not open a menu.
+    p.keyboard.press('9')
+    p.evaluate("FarmGame.walkTo({kind:'yard',id:'rock:128:106'})")
+    tick(3700)
+    assert not p.evaluate('modal.open')
+    p.keyboard.press('2')
+    p.keyboard.press('c')
+    tick(140)
+    shot('pick')
+    tick(380)
+    assert p.evaluate("FarmLife.get('yard',{}).stuff?.stone===2"), (day['data'](p)['player'],day['data'](p)['near'])
+    assert not p.evaluate('modal.open')
+    p.keyboard.press('y')
+    tick(600)
+    assert p.evaluate("FarmLife.get('yard').stuff.stone===2")
+    p.evaluate("FarmDay.previewMoment(Date.UTC(2016,4,4,12,5)/60000);FarmGame.visitPlace('cep-room')")
+    tap('button[data-tool=card]')
+    day['walk'](p,'person','past:cep-debbie','modal',21000)
+    assert '555-0100' not in p.locator('#modal').inner_text()
+    press('exchange')
+    assert '555-0100' in p.locator('#modal').inner_text()
+    assert '555-0100' not in p.evaluate('JSON.stringify(FarmLife.copy())')
+    shot('card')
+    close()
+    tap('#farm-telephone')
+    assert '555-0100' in p.locator('#modal').inner_text()
+    press('contacts')
+    assert '1 exchanged' in p.locator('#modal').inner_text()
+    close()
+    p.evaluate("FarmGame.visitPlace('iv-plaza')")
+    tap('button[data-tool=phone]')
+    tap('#farm-telephone')
+    tap('[data-app=voicemail]')
+    assert 'Breezy' in p.locator('#modal').inner_text()
+    close()
+    assert not errors,errors
+    p.close()
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as b:run(b)
+    print('PASS nine icons, Y and C, triggers, pickaxe, exchange, privacy, deduplication and voicemail')

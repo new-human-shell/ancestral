@@ -15,7 +15,15 @@ window.FarmYardArt=(()=>{
   }
   function tool(a,kind){
     const {r,f,e,line,box}=a;
-    if(kind==='axe'){
+    if(kind==='phone'){
+      box(5,1,14,22,slate,ink,metal);box(6,4,12,15,sea,ink,sky);
+      for(let i=0;i<6;i++)r(8+i%2*5,6+Math.floor(i/2)*4,3,3,[gold,red,sky,cream,lime,honey][i]);
+      r(11,20,2,1,white);
+    }else if(kind==='card'){
+      box(1,5,22,15,gold,bark,cream);r(2,9,20,10,cream);
+      r(3,10,8,8,sky);e(7,13,2,2,oak);r(4,15,6,3,pine);
+      r(13,11,7,2,slate);r(13,15,5,1,slate);r(9,4,6,3,ink);r(10,4,4,2,metal);
+    }else if(kind==='axe'){
       handle(a,15);
       f([[8,4],[11,2],[16,6],[18,7],[22,7],[22,12],[18,17],[13,19],[13,14],[11,10],[7,6]],slate);
       f([[8,5],[11,2],[16,6],[17,8],[22,8],[20,14],[14,18],[14,13],[11,9]],metal);

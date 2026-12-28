@@ -23,7 +23,15 @@ window.FarmCepMap=(()=>{
     targets.push({kind:'portal',id:'exit',label:lab?'Outside the CEP':'Santa Barbara · by the sea',
       to:lab?'cep-court':'santabarbara',dir:'down',x:cx,y:h-18,arrival:spawn,
       hitbox:{x:cx-24,y:h-34,w:48,h:33}});
+    if(!lab){
+      targets.push({kind:'portal',id:'iv-street',label:'Isla Vista',to:'iv-street',dir:'left',
+        x:26,y:227,arrival:{x:43,y:228},hitbox:{x:5,y:200,w:47,h:35}});
+    }
     const room=lab?laboratory(a,look,block):court(a,look,block);
+    if(!lab){
+      a.box(23,215,4,12,oak,brown);a.box(7,203,37,15,pine,ink,gold);
+      a.text(25,207,'< IV',cream);
+    }
     const bounds={x:9,y:lab?60:128,w:w-18,h:h-(lab?69:137)};
     return {name:lab?'Center for Evolutionary Psychology':'CEP · The garden',w,h,targets,blocks,bounds,
       spawn,spots:{},seats:room.seats,

@@ -98,8 +98,18 @@
         report('Enter or paste their phone number.');return;
       }
       try {
-        const [contact]=await navigator.contacts.select(['name','tel'],{multiple:false});
-        if (contact) window.receiveContact(JSON.stringify({name:contact.name?.[0],phone:contact.tel?.[0]}));
+        const fields=['name','tel'];
+        const supported=await navigator.contacts.getProperties?.();
+        if(supported?.includes('icon'))fields.push('icon');
+        const [contact]=await navigator.contacts.select(fields,{multiple:false});
+        if(!contact)return;
+        const value={name:contact.name?.[0],phone:contact.tel?.[0]},icon=contact.icon?.[0];
+        if(icon&&icon.size<175000){
+          value.photo=await new Promise(resolve=>{
+            const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>resolve('');r.readAsDataURL(icon);
+          });
+        }
+        window.receiveContact(JSON.stringify(value));
       } catch(error) {if(error.name!=='AbortError')report('Enter or paste their phone number.');}
     },
     openGithub(url) {try {if (new URL(url).origin==='https://github.com') window.open(url,'_blank','noopener,noreferrer');}catch{}},

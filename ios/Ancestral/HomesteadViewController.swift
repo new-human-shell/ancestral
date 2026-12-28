@@ -319,8 +319,15 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         if let number=contactProperty.value as? CNPhoneNumber { selected(contactProperty.contact,number) }
     }
     private func selected(_ contact:CNContact,_ number:CNPhoneNumber) {
-        call("window.receiveContact(JSON.stringify(contact))",["contact":["name":CNContactFormatter.string(from:contact,style:.fullName) ?? "",
-                                                                             "phone":number.stringValue]])
+        var card=["name":CNContactFormatter.string(from:contact,style:.fullName) ?? "",
+                  "phone":number.stringValue]
+        if contact.isKeyAvailable(CNContactThumbnailImageDataKey),
+           let data=contact.thumbnailImageData, let image=UIImage(data:data),
+           let thumb=image.preparingThumbnail(of:CGSize(width:96,height:96)),
+           let bytes=thumb.jpegData(compressionQuality:0.9) {
+            card["photo"]="data:image/jpeg;base64,"+bytes.base64EncodedString()
+        }
+        call("window.receiveContact(JSON.stringify(contact))",["contact":card])
     }
     private func compose(to phone:String,body:String) {
         guard presentedViewController == nil else { return }

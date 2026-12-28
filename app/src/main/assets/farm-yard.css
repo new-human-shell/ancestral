@@ -20,3 +20,14 @@
  .yard-belt button{width:clamp(31px,5.8vw,45px)}
  .yard-open .farm-context{bottom:116px}
 }
+.yard-belt button{width:clamp(28px,10vw,46px)}
+.yard-belt.away{left:auto;right:9px;transform:none}
+.yard-belt.away button:not([data-tool=phone],[data-tool=card],[data-tool=pack],[aria-pressed=true]){display:none}
+@media(orientation:landscape) and (max-height:540px){
+ .yard-belt button{width:clamp(28px,7vh,39px)}
+ .yard-belt.away{left:50%;right:auto;transform:translateX(-50%)}
+}
+.calling{display:flex;gap:14px;align-items:center;overflow-wrap:anywhere}
+.calling p{margin:5px 0;line-height:1.05}
+.calling-face{width:min(38vw,152px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;flex:none;background:#e6ab65;border:4px solid #783e27;box-shadow:0 0 0 2px #edb757,inset 0 0 0 2px #ffd990}
+b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif}

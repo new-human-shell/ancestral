@@ -413,9 +413,25 @@ public final class MainActivity extends Activity {
         }
         try {
             if (request == CONTACT) {
-                try (Cursor c = getContentResolver().query(data.getData(), new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null)) {
+                try (Cursor c = getContentResolver().query(data.getData(), new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.PHOTO_THUMBNAIL_URI}, null, null, null)) {
                     if(c!=null && c.moveToFirst() && c.getString(1)!=null && !c.getString(1).trim().isEmpty()) {
                         JSONObject contact=new JSONObject(); contact.put("name",c.getString(0)); contact.put("phone",c.getString(1));
+                        // The picker grants access only to the chosen row. A provider
+                        // can decline its thumbnail without losing the name or number.
+                        if (c.getColumnCount()>2 && c.getString(2)!=null) {
+                            Uri thumb=Uri.parse(c.getString(2));
+                            if ("content".equals(thumb.getScheme()) && ContactsContract.AUTHORITY.equals(thumb.getAuthority())) {
+                                try (InputStream in=getContentResolver().openInputStream(thumb)) {
+                                    android.graphics.Bitmap image=android.graphics.BitmapFactory.decodeStream(in);
+                                    if (image!=null) {
+                                        ByteArrayOutputStream out=new ByteArrayOutputStream();
+                                        android.graphics.Bitmap.createScaledBitmap(image,96,96,true)
+                                            .compress(android.graphics.Bitmap.CompressFormat.JPEG,90,out);
+                                        contact.put("photo","data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP));
+                                    }
+                                } catch (Exception ignored) { /* The display fields remain usable. */ }
+                            }
+                        }
                         web.evaluateJavascript("window.receiveContact("+JSONObject.quote(contact.toString())+")",null);
                     } else toast("Choose a contact with a phone number or enter one manually.");
                 }

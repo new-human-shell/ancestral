@@ -232,7 +232,7 @@ window.FarmTown=(()=>{
   const lamps=[68,223,285,448,674,846];
   function town(){
     return {
-      name:'Main Street',w:860,h:260,bounds:{x:4,y:93,w:846,h:139},spawn:point(38,151),
+      name:'Pflugerville, Texas · Main Street',w:860,h:260,bounds:{x:4,y:93,w:846,h:139},spawn:point(38,151),
       blocks:[block('bakery',77,89,135,26),block('preschool',296,89,142,26),
         block('grocer',495,89,164,26),block('diner',693,89,142,26),block('square',237,93,32,26),block('bench',227,196,35,10),
         block('terrace',96,186,50,22),block('bus',348,191,73,22),
@@ -242,9 +242,9 @@ window.FarmTown=(()=>{
       targets:[portal('hospital','Community hospital','call-street','down',550,212,550,179,area(513,187,74,37)),
         portal('court','Jing’s upstairs apartment','jing-landing','down',750,212,750,179,area(714,187,74,37)),
         portal('neighborhood','East · Briarwood Road','neighborhood','right',843,152,824,152,area(801,127,59,50)),
-        portal('panera','Panera Bread','panera','up',144,120,144,132,area(72,25,145,95)),
+        portal('panera','Panera Bread · Stone Hill','panera','up',144,120,144,132,area(72,25,145,95)),
         portal('school','Preschool','school','up',367,120,367,132,area(287,11,160,109)),
-        portal('heb','H-E-B','heb','up',577,120,577,132,area(489,27,176,93)),
+        portal('heb','H-E-B · Pflugerville Parkway','heb','up',577,120,577,132,area(489,27,176,93)),
         portal('ihop','IHOP · 24 hours','ihop','up',764,120,764,132,area(687,27,154,93)),
         portal('lane','Homestead lane','outside','left',11,151,38,151,area(0,105,50,29)),
         look('clock','Town clock',253,126,area(236,74,34,46),'The little brass hands tell the same time as your phone.'),
@@ -388,6 +388,9 @@ window.FarmTown=(()=>{
     for(let x=33;x<845;x+=30)flowers(p,x,231,4);
     for(const x of [84,303]){r(x,103,138,13,'#8e654d');r(x,116,133,2,'#b27f61');}
     bakery(p,time.night);preschool(p,time.night);marketFront(p,577,164,'H-E-B','#c73838',time.night);marketFront(p,764,142,'IHOP','#3e77aa',true);
+    for(const x of [10,50]){r(x,225,4,8,ink);r(x+1,227,1,6,cream);}
+    box(p,3,207,58,21,'#205654',ink,'#aad08a');
+    text(p,32,211,'PFLUGERVILLE',cream);text(p,32,219,'TEXAS',sun);
     for(let i=0;i<=70;i++){
       const y=59+Math.round(Math.sin(i*Math.PI/70)*13);
       r(218+i,y,1,2,ink);
@@ -474,7 +477,7 @@ window.FarmTown=(()=>{
       targets:[portal('exit','Main Street','town','down',x,192,x,172,area(92,180,37,25))]};
   }
   function cafe(){
-    const room=interior('Panera Bread',109);
+    const room=interior('Panera Bread · Stone Hill',109);
     room.targets.push({kind:'work',id:'work',label:'Plug in & work',x:143,y:132,hitbox:area(149,69,62,74)},
       look('bread','Bakery case',57,81,area(15,36,110,36),'The sourdough has a crackly crust. The baguettes are still warm.'),
       look('coffee','Coffee bar',176,67,area(150,28,58,33),'The dark roast smells like chocolate. There’s an empty outlet by the window.'));
@@ -484,7 +487,7 @@ window.FarmTown=(()=>{
       spots:{work:{x:167,y:120,face:'down'}},seats:[point(97,81),{x:82,y:130,fixed:true,face:'left'},{x:47,y:156,fixed:true,face:'up'}],base:cafeFloor,animate:cafeLife};
   }
   function school(){
-    const room=interior('Preschool',111);
+    const room=interior('Preschool · Pflugerville',111);
     room.targets.push(look('art','Drawing table',47,123,area(21,84,49,30),'A purple rabbit, a very tall moon and two blue handprints.'),
       look('toys','Play corner',156,139,area(155,122,51,46),'A block tower is balanced on a wooden train. It’s almost tall enough to reach the moon.'));
     return {...room,blocks:[block('paint',23,94,45,19),block('board',61,47,98,12),
@@ -501,10 +504,10 @@ window.FarmTown=(()=>{
       blocks:[],spots:{},seats:[],animate:()=>{}};
   }
   function heb(){
-    const room=shopShell('H-E-B',372,232,184);
+    const room=shopShell('H-E-B · Pflugerville Parkway',372,232,184);
     room.blocks=[block('carts',151,179,55,15),...([100,156,212].flatMap(x=>[block('shelf',x,64,22,83)])),
       block('checkout',282,133,46,22),block('pharmacy',286,43,68,27),block('wall',272,39,5,79),block('wall',8,40,62,62)];
-    room.targets.push(portal('bbq','BBQ','bbq','left',76,155,85,155,area(10,112,63,57)),
+    room.targets.push(portal('bbq','True Texas BBQ','bbq','left',76,155,85,155,area(10,112,63,57)),
       look('groceries','Groceries',144,159,area(96,51,140,104),'Browse the produce and grocery shelves.'),
       look('checkout','Checkout',304,164,area(282,123,46,38),'Pick up groceries for the house.'),
       look('pharmacy','Pharmacy',319,82,area(286,35,68,36),'The pharmacy counter.'));
@@ -526,7 +529,7 @@ window.FarmTown=(()=>{
       for(let x=153;x<199;x+=12){box(p,x,179,12,11,'#bfc2bd',ink);r(x+2,181,8,6,'#707778');r(x+2,190,2,2,ink);r(x+8,190,2,2,ink);}
       r(166,214,36,6,'#b63932');text(p,184,215,'EXIT',cream);
     };
-    room.roomAt=(x,y)=>x>277&&y<120?'H-E-B Pharmacy':'H-E-B';
+    room.roomAt=(x,y)=>x>277&&y<120?'H-E-B Pharmacy':room.name;
     return room;
   }
   function restaurant(isBBQ){
@@ -549,7 +552,7 @@ window.FarmTown=(()=>{
     room.base=(d,p,time)=>{
       const r=p.rect;
       storeFloor(p,268,236,isBBQ?'#d7a979':'#c9dbe1',isBBQ?'#c18b60':'#91adc3');
-      sign(p,135,21,isBBQ?'BBQ':'IHOP',isBBQ?'#884235':'#376da2');
+      sign(p,135,21,isBBQ?'TRUE TEXAS BBQ':'IHOP',isBBQ?'#884235':'#376da2');
       box(p,17,42,233,28,isBBQ?'#8a4d35':'#4f87a8',ink,cream);
       for(let x=23;x<244;x+=22){box(p,x,47,14,10,'#f4d9b6',ink);p.ellipse(x+7,51,5,3,isBBQ?'#a45a31':'#e1a350');}
       if(isBBQ)sign(p,223,79,'TRIVIA','#573f50');

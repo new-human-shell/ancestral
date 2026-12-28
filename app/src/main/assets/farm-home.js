@@ -159,8 +159,8 @@ const Homestead = (() => {
       ['B','Stop walking, get up or go back.'],
       ['Clock','See bedtime texts, preview the day or walk to a door. Follow the lane east to town.'],
       ['X','See the homes on your farm.'],
-      ['Y','Open your phone. Find the landline at home.'],
-      ['ZL / ZR','Choose a destination. Press A to walk there.'],
+      ['Y / C','Use the selected tool. Start with the phone. Select the card and approach someone to trade contacts.'],
+      ['ZL / ZR','Change tools. Use [ and ] or the mouse wheel on a computer. Tab cycles destinations.'],
       ['Start','Open settings.']
     ];
     showModal('Farm controls','farm-controls','<dl class="farm-controls-guide">'+rows.map(

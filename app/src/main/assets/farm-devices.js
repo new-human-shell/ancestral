@@ -4,6 +4,8 @@
 window.FarmDevices=(()=>{
   const {group,arrange,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
+    field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
     memory:['Then','#595187'],notes:['Notes','#b27539'],desk:['LD','#3f5090'],pocket:['Ancestral','#41755a'],
     phone:['Landline','#447557'],album:['Solomon','#bb6555'],music:['Music','#973f66'],research:['Research','#715094'],
@@ -17,6 +19,10 @@ window.FarmDevices=(()=>{
     ramya:['family','proofs','desk','thoughts','news','work','photos','music','notes']
   };
   const icons={
+    contacts:['************','*..........*','*.***.****.*','*.***......*','*.....***..*','*****......*','*****.****.*','*..........*','************'],
+    voicemail:['.***....***.','*...*..*...*','*...*..*...*','*...*..*...*','.**********.','............','............','..********..'],
+    field:['....****....','...*....*...','.**********.','.**......**.','***.****.***','***......***','***.****.***','.**......**.','.**********.'],
+    saves:['***********.','**.*****..**','**.*****..**','**........**','************','**........**','**..*****.**','**........**','************'],
     family:['..******....','.********...','.**.**.**...','.********...','..**...****.','..*..******.','.....******.','......*****.','.........**.'],
     map:['..*...**..*.','***.****.***','***.****.***','***.*..*.***','**..****..**','***.****.***','***.****.***','.*..****.*..'],
     photos:['....****....','..********..','.***....***.','.**..**..**.','.**.****.**.','.**..**..**.','.***....***.','..********..'],
@@ -35,15 +41,33 @@ window.FarmDevices=(()=>{
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    const pattern=icons[id]||icons[({contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
     if(pattern)pattern.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='*')r(i+3,j+4,1,1,'#fff3c6');}));
     else if(id==='desk'){r(3,4,12,9,'#1b223e');for(let i=0;i<3;i++){r(5+i,6+i,1,1,'#6de3b0');r(5+i,10-i,1,1,'#6de3b0');}r(9,10,4,1,'#fff');}
     else if(id==='calendar'){e(9,9,6,6,'#fff1b5');r(9,5,1,5,color);r(10,9,3,1,color);}
     else if(id==='kitchen'){r(3,7,10,6,'#fff1b5');r(12,8,3,4,'#fff1b5');r(12,9,2,2,color);r(6,4,1,2,'#fff1b5');r(9,3,1,3,'#fff1b5');}
     else{r(4,3,10,11,'#fff1cb');r(4,3,10,2,'#ffc040');for(let i=0;i<3;i++)r(6,6+i*2,6-i,1,'#9b6250');}
   }
+  function quick(root,ids){
+    const dock=document.createElement('div');dock.className='pocket-apps pocket-dock';
+    const actions={contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>open('overworld'),
+      field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
+      score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
+      photos,people:()=>open('people')};
+    for(const id of ids){
+      const b=document.createElement('button'),icon=document.createElement('canvas');
+      b.type='button';b.dataset.instrument='true';b.dataset.shortcut=id;
+      if(['contacts','voicemail'].includes(id))b.dataset.app=id;
+      b.onclick=actions[id];icon.width=icon.height=18;icon.dataset.app=id;appIcon(icon);delete icon.dataset.app;
+      b.append(icon,apps[id][0]+(id==='voicemail'&&get('ivCalls',[]).length?' •':''));dock.append(b);
+    }
+    root.querySelector('.pocket-status').after(dock);
+  }
   function home(id=FarmLife.role){
-    if(!FarmLife.household)return FarmDay.showClock();
+    if(!FarmLife.household){
+      const root=show('My phone','<div class="pocket-phone"><div class="pocket-status">Ancestral</div></div>',[],'phone');
+      quick(root,['contacts','phone','roads','field','saves','watch','calendar','score','voicemail']);return;
+    }
     if(window.FarmLift?.has?.(FarmGame.inspect().area))return FarmLift.home();
     if(window.FarmLot?.has?.(FarmGame.inspect().area))return FarmLot.phone();
     if(window.FarmMeasure?.has?.(FarmGame.inspect().area))return FarmMeasure.guide();
@@ -111,6 +135,7 @@ window.FarmDevices=(()=>{
       group('My things',[group('At my desk',pick('research words loom proofs news work desk')),...pick('photos notes music')])
     ];
     arrange(grid,folders);
+    if(!FarmLife.visiting)quick(root,['contacts','voicemail','roads','field','saves','score']);
     for(const folder of grid.querySelectorAll('.way-choice[data-within=""]')){
       const icon=document.createElement('canvas');icon.width=18;icon.height=18;icon.setAttribute('aria-hidden','true');
       const slot=Array.from(grid.querySelectorAll('.way-choice[data-within=""]')).indexOf(folder);
