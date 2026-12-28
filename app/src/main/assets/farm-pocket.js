@@ -84,6 +84,7 @@ window.FarmPocket=(()=>{
     }
     if(where&&['ramya','mei'].includes(c.id)&&familyNow()){
       const place=FarmDay.location(c.id,'rabbit',t);
+      if(c.id==='ramya'&&FarmWalkies.walking(place))return 'On a walk '+FarmWalkies.whereabouts[place]+'. Come find me!';
       if(place==='school')return 'At preschool. Let me get back to you.';
       if(place==='panera')return 'Panera. The table with the plug.';
       if(place==='upstairs')return 'Upstairs. I thought I heard you come in.';

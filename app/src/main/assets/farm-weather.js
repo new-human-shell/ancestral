@@ -1,0 +1,176 @@
+/* Passing weather. Everything here runs on the outdoor play clock. No
+   timers, dialog boxes, collision targets, saved flags or network traffic. */
+'use strict';
+window.FarmWeather=(()=>{
+  const air=new Set((
+    'outside yard town parents-yard call-street crossroads town-walk neighborhood neighbor-street neighbor-yard '+
+    'food-row food-mall food-downtown food-riverwalk grandma briar-pasture briarwood oakhurst '+
+    'iv-street cep-court santabarbara campus-courtyard cherokee-lane boone edmonton exchange-street '+
+    'newyork-street losangeles-street seattle-street waterloo-street waterloo-campus '+
+    'london-street london-river london-city paris-street paris-river beijing-square beijing-palace beijing-park '+
+    'hyderabad-street hyderabad-fish shanghai-bund shanghai-garden fujian-coast fujian-village '+
+    'changchun-city changchun-park yunnan-city yunnan-hills yunnan-stone '+
+    'row-square row-roof row-river loop-market loop-wye loop-strand loop-quay loop-steps noon-roof bindery-yard bindery-garden'
+  ).split(' '));
+  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  // A silver edge, violet half-tones and a core of blue-black smoke.
+  // Work in a tiny local grid. Each roll swells out of the leading edge
+  // and frays into thin streamers astern. One small loop shared by all skies.
+  const tones=['#151525','#201e32','#302c44','#413b57','#57516e','#736e88','#9895a9','#bbb6be'];
+  const rolls=[
+    [10,25,10,1,3],[21,23,9,3,4],[28,28,14,3,1],[32,18,9,2,3],[40,24,13,7,3],
+    [44,15,7,4,4],[51,18,11,8,4],[57,24,17,11,2],[64,13,13,11,5],[77,15,12,8,4],
+    [88,20,10,7,4],[97,23,7,4,3],[85,25,14,7,2],[72,24,16,10,2],[65,31,13,5,1],
+    [51,31,11,3,1],[39,32,7,1,2],[54,36,6,1,1],[78,34,7,1,2],[103,27,6,1,2]
+  ];
+  const frames=[];
+  function smoke(index){
+    if(frames[index])return frames[index];
+    const c=document.createElement('canvas');c.width=112;c.height=40;
+    const d=c.getContext('2d'),t=index*Math.PI/24;
+    const depth=new Float32Array(c.width*c.height);
+    for(const [i,[x,y,rx,ry,lit]] of rolls.entries()){
+      const phase=t+i*2.4;
+      const cx=x+Math.cos(phase)*(x<44?5:1.8),cy=y+Math.sin(phase)*1.3;
+      const w=rx+Math.sin(phase)*1.8,h=ry*(1+.12*Math.cos(phase));
+      for(let v=Math.max(0,Math.floor(cy-h));v<=cy+h;v++){
+        const dy=(v-cy)/h;
+        for(let u=Math.max(0,Math.floor(cx-w));u<=cx+w;u++){
+          const dx=(u-cx)/w,round=1-dx*dx-dy*dy;
+          if(round<0)continue;
+          const k=v*c.width+u,z=Math.sqrt(round)*ry;
+          if(depth[k]>z)continue;
+          depth[k]=z;
+          const rim=Math.max(0,-dy-.35*dx);
+          const grain=(FarmArt.noise(u>>1,v,5)%5-2)*.14;
+          const tone=clamp(Math.floor(lit+rim*rim*2.6-dy*1.55-dx*.68-z*.21+grain),0,7);
+          d.fillStyle=tones[tone];d.fillRect(u,v,1,1);
+        }
+      }
+    }
+    // Wisps climb and break from the tail at different speeds.
+    for(let i=0;i<13;i++){
+      const f=(index*(i%2+1)/48+i*.3819)%1;
+      d.fillStyle=tones[2+i%4];
+      d.fillRect(Math.round(54-49*f),Math.round((i%2?21:31)-f*7+Math.sin(t+i)*2),1+Math.floor(6*(1-f)),1);
+    }
+    return frames[index]=c;
+  }
+  // Two voices. The cloud is all words. The other bubble has no letters.
+  const letters={
+    A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],r:[0,0,11,12,8,8,8],
+    a:[0,0,14,1,15,9,15],h:[8,8,14,9,9,9,9],m:[0,0,26,21,21,21,21],
+    B:[30,17,17,30,17,17,30],R:[30,17,17,30,20,18,17],
+    H:[17,17,17,31,17,17,17],M:[17,27,21,21,17,17,17],'.':[0,0,0,0,0,1,1]
+  };
+  function words(r,x,y,line){
+    let left=x;
+    for(const ch of line){
+      const w=ch==='.'?1:ch==='m'||ch<'a'?5:4;
+      letters[ch].forEach((bits,j)=>{
+        for(let i=0;i<w;i++)if(bits&(1<<(w-1-i)))r(left+i,y+j,1,1,'#fff3d1');
+      });
+      left+=w+1;
+    }
+  }
+  function bubble(r,x,y,half,dark){
+    const edge=dark?'#c9bed1':'#3d2a40',fill=dark?'#211d34':'#fff1cd';
+    r(x-half+2,y,half*2-3,15,edge);r(x-half,y+2,half*2+1,11,edge);
+    r(x-half+2,y+1,half*2-3,13,fill);r(x-half+1,y+2,half*2-1,11,fill);
+    for(let i=0;i<4;i++){
+      const py=dark?y-i:y+14+i;
+      r(x-2+i,py,6-i,1,edge);r(x-1+i,py,4-i,1,fill);
+    }
+  }
+  function reply(p,s){
+    if(!s?.reaction)return;
+    const r=p.rect,ink='#5b3540',x=s.rx,y=s.ry;
+    bubble(r,x,y,10,false);
+    for(const sign of [-1,1]){
+      const eye=x-(sign>0?1:0);
+      for(let j=0;j<3;j++)r(eye+sign*(5-j),y+3+j,2,1,ink);
+      r(eye+4*sign,y+6,2,1,ink);r(eye+5*sign,y+7,2,1,ink);
+      r(eye+6*sign,y+9,2,1,'#e78276');
+      r(x+13*sign,y+3,1,2,'#674453');r(x+12*sign,y+5,1,2,'#ffe49e');
+    }
+    r(x-3,y+8,7,2,ink);r(x-2,y+10,5,2,ink);r(x-1,y+10,3,1,'#ea7166');
+  }
+  function create(random=Math.random){
+    let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
+    let quiet=Math.floor(random()*3);
+    function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors}){
+      const dt=clamp(clock-previous,0,.5);previous=clock;
+      if(!air.has(area)||time.recording||(day===20170821&&['cep-court','santabarbara'].includes(area))){
+        pass=null;return;
+      }
+      const left=map?Math.max(camera.x,0):camera.x,right=map?Math.min(camera.x+width,map.w):camera.x+width;
+      const top=map?Math.max(camera.y,0):camera.y,span=right-left;
+      let ramya=role==='ramya'?player:null,jason=role==='jason'?player:null;
+      for(const a of actors){
+        if(a.asleep||a.carried||a.species||a.x<left+4||a.x>right-4||a.y<top+32||a.y>camera.y+height-2)continue;
+        const who=a.role||a.person?.historyId;
+        if(who==='ramya'&&!ramya)ramya=a;
+        if(who==='jason'&&!jason)jason=a;
+      }
+      // Count time spent seeing a person, never a visit to a different
+      // part of their city. A circuit of short streets counts as one walk.
+      if(pass&&pass.day!==day)pass=null;
+      const river=area==='food-riverwalk'&&ramya&&time.minutes>=960&&time.minutes<965&&riverDay!==day;
+      if(river){
+        riverDay=day;
+        pass=null;delay=0;
+      }
+      if(!pass){
+        delay-=dt/(ramya?37:jason?106:245);
+        if(delay>0)return;
+        const who=ramya&&(river||!jason||random()<.82)?'ramya':jason?'jason':'';
+        const speak=who&&(river||quiet--<=0);
+        if(speak)quiet=2+Math.floor(random()*3);
+        pass={day,who,age:0,leftward:random()<.5,phase:random()*6.28,shift:0,
+          half:clamp((span+128)/25,11,18),speak,twice:speak&&(river||random()<.32)};
+        delay=.75+random()*.5;
+      }
+      const q=pass,person=q.who==='ramya'?ramya:q.who==='jason'?jason:null;
+      q.age+=dt;
+      const t=q.age,u=t/(q.half*2),still=reduced.matches;
+      if(u>=1){pass=null;return;}
+      // Approach gradually and trail a moving person. A turn on the ground
+      // should take a little while to register up in the sky.
+      const middle=(left+right)/2,aim=person?clamp(person.x-middle,-span*.32,span*.32):0;
+      q.shift+=clamp(aim-q.shift,-dt*12,dt*12);
+      const drift=(q.leftward?-1:1)*(span+132)*(u-.5);
+      const x=Math.round(middle+(still?0:drift+q.shift*Math.sin(Math.PI*u)));
+      const y=top+22+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
+      d.save();
+      if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
+      d.globalAlpha=(time.night?.86:.95)*(still?Math.min(1,t/3,(q.half*2-t)/3):1);
+      d.translate(x,y);if(q.leftward)d.scale(-1,1);
+      d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
+      d.restore();
+      const beat=t-q.half;
+      if(!person||!q.speak||beat< -2.5||beat>4.5||FarmPassing.caption(area,clock))return;
+      // Genesis 17. Lose the thread, then try the same name more firmly.
+      const listener=person===player?player:(person.id||person);
+      const first=beat<-.25,again=q.twice&&beat>.42&&beat<2.25;
+      if(first||again){
+        const half=again?26:23,bx=clamp(x,left+half+1,right-half-1);
+        // On short screens the waterline is already at head height.
+        const by=y+(height<220?1:19);
+        bubble(p.rect,bx,by,half,true);
+        words(p.rect,bx-(again?21:19),by+4,again?'ABRAHAM.':'Abraham.');
+        q.listener=listener;q.place=area;
+        return {call:q.who};
+      }
+      if(q.place!==area||q.listener!==listener)return;
+      const laugh=beat-(q.twice?2.5:.06);
+      if(laugh<0||laugh>1.86||person.y<top+57)return;
+      const hop=still?0:Math.round(2*Math.abs(Math.sin(laugh*7)));
+      const rx=clamp(Math.round(person.x-1),left+14,right-15);
+      const ry=Math.round(person.y)-56-hop;
+      return {reaction:q.who,rx,ry};
+    }
+    return {paint,reply};
+  }
+  return {create};
+})();

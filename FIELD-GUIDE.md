@@ -458,7 +458,7 @@ In Wilmington, leave Mark and Susie’s by the **Family** mat. Walk left to the 
 
 When Ramya is in Texas, look for her at **Cowboys Fit** past IHOP in Pflugerville on Mondays, Wednesdays and Fridays from 3 to 4 PM. Try the treadmill, squats, rowing and water cooler. On her phone or laptop, open **Walkies** to see her prototype or **Ancestral** to see the game inside the game.
 
-Find her walking in a baseball cap near home at 11:30 AM or 5:30 PM for twenty minutes, even when the family is in Wilmington. Playing as Ramya, use the clock’s **Walk to** menu at home to head out for walkies yourself.
+On foot, look for her baseball cap. In Pflugerville she likes the pond and Main Street. In Wilmington her afternoon walk takes her downtown at 3:30 PM, along the Cape Fear Riverwalk at 4 and on to Food Row at 5. Take a minute by the rail at four and watch the sky over the battleship. To catch up with her, try **Clock → Walk to → Find Ramya**. Playing as Ramya, use the clock’s **Walk to** menu at home to head out for walkies yourself.
 
 ## Finding a door, a place or a year
 

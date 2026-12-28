@@ -335,19 +335,19 @@ window.FarmDay=(()=>{
     const outing=data.role!=='ramya'&&(people.ramya||inStory||FarmLife.get('storyFamily'))&&
       !window.FarmTogether?.peerRole()?.split(',').includes('ramya')&&window.FarmWalkies?.schedule(t);
     const awayLine=outing==='cowboys'?'Ramya is working out at Cowboys Fit.':
-      outing==='neighbor-street'?'Ramya is out for walkies on the side street.':
-      outing==='outside'?'Ramya is out for walkies by the pond in Pflugerville.':'';
+      outing?'Ramya is out for walkies '+FarmWalkies.whereabouts[outing]+'.':'';
     const status=awayLine?(stop==='The family is home.'?awayLine:stop+' '+awayLine):stop;
     const times=[[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(!t.weekday?[[630,'10:30 AM']]:[]),[690,'11:30 AM'],
-      ...(t.weekday?[[750,'12:30 PM'],[900,'3 PM'],[960,'4 PM']]:[]),[1050,'5:30 PM'],
+      ...(t.weekday?[[750,'12:30 PM']]:[]),[840,'2 PM'],...(t.weekday?[[900,'3 PM']]:[]),[960,'4 PM'],[1050,'5:30 PM'],
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
     showModal('Farm clock','farm-clock',
       '<div class="clock-line"><strong>'+t.label+(' · '+(t.year+FarmYears.age()-3))+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
-      (home&&(inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3)?'<p>'+status+'</p>':'')+
+      (home&&(inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3)?'<p>'+status+'</p>':awayLine?'<p>'+awayLine+'</p>':'')+
       (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
       '<div class="clock-ways">'+
       (window.FarmWalkies?.button(data,t)||'')+
+      (outing&&outing!==(data.area||data.scene)?'<button type="button" class="btn small" id="life-find-walkies">Find Ramya</button>':'')+
       (!data.visiting?'<button type="button" class="btn small" id="life-save">Save / load game</button>':'')+
       '<button type="button" class="btn small" id="life-phone">'+'My phone'+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
       (!data.visiting?'<button type="button" class="btn small" id="life-outlet">Panera · a table with an outlet<small>Laptop and Terminal</small></button>':'')+
@@ -369,6 +369,7 @@ window.FarmDay=(()=>{
       '<p class="muted">An earlier hour means tomorrow. Reminders stay on local time.</p><div class="clock-preview">'+
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div></details>',closeModal);
     modal.querySelector('#life-walkies')?.addEventListener('click',FarmWalkies.start);
+    modal.querySelector('#life-find-walkies')?.addEventListener('click',()=>FarmTowns.guide(FarmTowns.cityFor(outing),outing,'Ramya'));
     modal.querySelector('#life-save')?.addEventListener('click',FarmSave.menu);
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
     modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
@@ -395,7 +396,7 @@ window.FarmDay=(()=>{
     const id=k=>box.querySelector('#'+k);
     const by=types=>[...box.querySelectorAll('[data-route]')].filter(b=>types.includes(routes[+b.dataset.route].kind));
     const walk=group('Walk to…',[
-      id('life-walkies'),id('life-outlet'),
+      id('life-walkies'),id('life-find-walkies'),id('life-outlet'),
       group('Someone nearby',by(['person'])),
       group('Through a door',by(['door','portal'])),
       group('Look around',[

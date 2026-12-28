@@ -1,11 +1,26 @@
-/* Ramya's short walks stay on the street outside the house she is visiting.
-   Keep the cap on the walking sprite, never on her saved contact card. */
+/* Ramya takes the long way home. The house, the clock, the phone and the
+   street all use the same itinerary. Her cap stays off the saved contact. */
 'use strict';
 window.FarmWalkies=(()=>{
   const local=t=>FarmTowns.vacation(t)?'neighbor-street':'outside';
   const loops={
     outside:[[26,136],[87,136],[124,146],[91,151],[52,170],[31,190],[13,176],[13,146]],
-    'neighbor-street':[[393,148],[342,146],[256,147],[240,165],[326,172],[424,169],[478,152],[425,147]]
+    'neighbor-street':[[393,148],[342,146],[256,147],[240,165],[326,172],[424,169],[478,152],[425,147]],
+    'food-row':[[217,186],[126,181],[78,156],[130,140],[260,131],[418,141],[444,178],[344,194]],
+    'food-downtown':[[551,184],[402,170],[323,187],[237,176],[120,172],[83,213],[260,234],[411,221],[528,239]],
+    'food-riverwalk':[[286,222],[323,210],[370,212],[392,227],[365,239],[282,236],[244,222],[253,208]],
+    town:[[90,137],[155,132],[243,145],[369,134],[528,145],[586,132],[724,144],[928,135],
+      [970,164],[830,185],[634,174],[495,187],[355,176],[229,181],[113,175],[54,161]]
+  };
+  const walking=place=>Object.hasOwn(loops,place);
+  const whereabouts={
+    outside:'by the pond in Pflugerville',
+    town:'on Main Street in Pflugerville',
+    'neighbor-street':'on the side street',
+    'food-row':'on Food Row',
+    'food-downtown':'on Market Street in downtown Wilmington',
+    'food-riverwalk':'on the Cape Fear Riverwalk',
+    cowboys:'at Cowboys Fit'
   };
   const lines={
     outside:[
@@ -18,38 +33,95 @@ window.FarmWalkies=(()=>{
       'I can hear somebody practicing piano all the way down the block. Let’s do another lap.',
       'The porch lights are coming on. That one’s Mark and Susie’s. I can see the Christmas tree from here.'
     ],
+    'food-row':[
+      'Bun, I said meet me at Food. I’m starting to see the problem.',
+      'I was going to walk until I got thirsty. There’s sweet tea every thirty steps.',
+      'I’m getting tea for the walk back. You want one?'
+    ],
+    'food-downtown':[
+      'That bookshop had a little stack of maps by the door. Come see where the river used to be.',
+      'I think if we walk fast we can get to the water before the light changes.',
+      'I’ve done this block twice. Every time I pass that window I find another book I want.'
+    ],
+    'food-riverwalk':[
+      'See the reflection of the ship? Watch it when that little boat goes by.',
+      'Every time I turn around, the wind gets under the brim of my cap. Try it.',
+      'I keep walking back to these same two boards. They go da-DUM when you step on them.'
+    ],
+    town:[
+      'I walked all the way to Cowboys Fit. The app says I still need to warm up.',
+      'One lap from the bakery to the gym and back. You can pick which end we stop at.',
+      'Every time I pass the bus I check if the little paper dinosaur’s still in the window.'
+    ],
     cowboys:[
       'I’m getting a few sets in before dinner. Want to work out with me?',
       'I put a song on and tried to row to the beat. I should’ve picked a slower song.'
     ]
   };
   const eligible=t=>FarmLife.household&&!FarmLife.visiting&&!t.recording&&!t.lightsOut&&
-    !FarmYears.future()&&(!t.preview||FarmFamilyHistory.residence('ramya',t)==='');
-  function schedule(t){
+    !FarmYears.future()&&FarmFamilyHistory.residence('ramya',t)==='';
+  // Extra departures fall on the clock's half-hour ticks. Leave breakfast,
+  // the café shift, the closet visits and the workout itself undisturbed.
+  // Record a connected walk as one session even when the street changes.
+  function outing(t){
+    if(!eligible(t))return;
     const m=t.minutes;
-    if(!eligible(t))return '';
-    if(m>=690&&m<710||m>=1050&&m<1070)return local(t);
-    if(m>=900&&m<960&&[1,3,5].includes(t.dayOfWeek)&&!FarmTowns.vacation(t))return 'cowboys';
-    return '';
+    if(m>=690&&m<710)return {from:690,until:710,place:local(t)};
+    if(FarmTowns.vacation(t)){
+      if(m>=570&&m<600)return {from:570,until:600,place:'neighbor-street'};
+      if(m>=930&&m<1070)return {from:930,until:1070,
+        place:m<960?'food-downtown':m<1020?'food-riverwalk':m<1050?'food-row':'neighbor-street'};
+    }else{
+      const late=[3,6].includes(t.dayOfWeek);
+      if(m>=810&&m<(late?840:870))return {from:810,until:late?840:870,place:m<840?'outside':'town'};
+      if(late&&m>=870&&m<900)return {from:870,until:900,place:'town'};
+      if(m>=900&&m<960&&[1,3,5].includes(t.dayOfWeek))return {from:900,until:960,place:'cowboys'};
+      if(m>=990&&m<1020)return {from:990,until:1020,place:'town'};
+      if(m>=1050&&m<1070)return {from:1050,until:1070,place:'outside'};
+    }
   }
+  const schedule=t=>outing(t)?.place||'';
   function cap(person){
     const hatColor=FarmRamyaApp.capColor();
     return {...person,id:person.id+':walkies:'+hatColor,appearance:{
       ...(person.appearance||AvatarMaker.namedPreset('ramya','Female')),hat:2,hatColor
     }};
   }
-  function place({area,model,time,actors,makeActor,passable}){
-    if(!Object.hasOwn(loops,area)||schedule(time)!==area||FarmLife.role==='ramya'||actors.some(a=>a.role==='ramya'))return;
+  function place({area,model,time,actors,makeActor,passable,previous}){
+    if(!walking(area)||schedule(time)!==area||FarmLife.role==='ramya')return;
+    // Main Street seats family members itself. Give that resident a route
+    // instead of putting another copy of her on the street.
+    const resident=actors.find(a=>a.role==='ramya');
     const home=model.houses.filter(h=>FarmDay.homeKind(h,model.profile)==='rabbit');
-    const ramya=FarmDay.cast(home.flatMap(h=>h.residents)).ramya;
+    const ramya=resident?.person||FarmDay.cast(home.flatMap(h=>h.residents)).ramya;
     if(!ramya)return;
     const path=loops[area].map(([x,y])=>({x,y}));
-    const actor=makeActor(ramya,{...path[0],path},actors.length,'ramya');
+    const actor=resident||makeActor(ramya,path[0],actors.length,'ramya');
+    // Out of the gym she walks west. Earlier she starts by the bakery.
+    if(area==='town'&&time.minutes>=990)path.push(...path.splice(0,7));
     const start=path.findIndex(p=>passable(p.x,p.y,actor));
     if(start<0)return;
-    Object.assign(actor,path[start],{nextStop:(start+1)%path.length,person:cap(FarmYears.visual(ramya,'ramya')),
-      walkies:area,rest:0,speed:22});
-    actors.push(actor);
+    const old=previous?.find(a=>a.walkies===area);
+    Object.assign(actor,path[start],{anchor:{...path[start],path},nextStop:(start+1)%path.length,
+      person:cap(resident?ramya:FarmYears.visual(ramya,'ramya')),walkies:area,rest:0,speed:22});
+    // A clock tick can repaint the street partway through a lap.
+    if(old&&passable(old.x,old.y,actor)){
+      for(const k of ['x','y','face','nextStop','rest','stride','walkLine','laps','speed'])actor[k]=old[k];
+    }
+    if(!resident)actors.push(actor);
+  }
+  function turn(actor,blocked){
+    const {nextStop:i,anchor:{path}}=actor;
+    if(i===0)actor.laps=(actor.laps||0)+1;
+    const n=i*5+(actor.laps||0)*3;
+    actor.nextStop=(i+1)%path.length;
+    actor.speed=20+n%7;
+    actor.rest=blocked ? .15 : .24+(n%3)*.16;
+    if(!blocked&&i>0&&n%4===1){
+      // Turn to the water or a shop window, lingering at different stops.
+      actor.face='up';
+      actor.rest=1.8+(n%5)*.32;
+    }
   }
   function talk(actor,t){
     if(actor.online||actor.role!=='ramya')return false;
@@ -64,28 +136,33 @@ window.FarmWalkies=(()=>{
   // As Ramya, take a walk whenever you like, using the actual front door.
   let manual=null;
   const stamp=t=>Date.UTC(t.year,t.month,t.day)/60000+t.minutes;
-  function wearing(t){
-    if(manual?.profile===FarmLife.profile&&stamp(t)>=manual.from&&stamp(t)<manual.from+20)return manual.on;
-    return schedule(t)===local(t);
-  }
+  const override=t=>manual?.profile===FarmLife.profile&&stamp(t)>=manual.from&&stamp(t)<manual.until;
+  const wearing=t=>override(t)?manual.on:walking(schedule(t));
   function outfit(person,area,t){
-    return FarmLife.role==='ramya'&&Object.hasOwn(loops,area)&&eligible(t)&&area===local(t)&&wearing(t)?cap(person):person;
+    return FarmLife.role==='ramya'&&walking(area)&&eligible(t)&&wearing(t)?cap(person):person;
   }
   function button(data,t){
     if(data.role!=='ramya'||!eligible(t)||data.time.lightsOut)return '';
     const street=local(t),area=data.area||data.scene;
-    if(area!==street&&area!==(street==='outside'?'rabbit':'parents'))return '';
+    if(!walking(area)&&area!==(street==='outside'?'rabbit':'parents'))return '';
     return '<button type="button" class="btn small" id="life-walkies">'+
-      (area===street&&wearing(t)?'End walkies · Take off my cap':'Walkies · Put on my baseball cap')+'</button>';
+      (walking(area)&&wearing(t)?'End walkies · Take off my cap':'Walkies · Put on my baseball cap')+'</button>';
   }
   function start(){
     const t=FarmDay.time(),data=FarmGame.inspect();
     if(!button(data,t))return;
-    const street=local(t),outside=(data.area||data.scene)===street;
+    const street=local(t),outside=walking(data.area||data.scene);
     const on=!outside||!wearing(t),now=stamp(t);
-    const began=manual?.on&&manual.profile===FarmLife.profile&&manual.from<=now&&manual.from+20>now?
-      manual.from:now-t.minutes+(t.minutes>=1050?1050:690);
-    manual={profile:FarmLife.profile,from:now,on};
+    let began=now,until=now+20;
+    if(!on){
+      if(override(t))began=manual.from;
+      else{
+        const walk=outing(t);
+        began=now-t.minutes+walk.from;
+        until=now-t.minutes+walk.until;
+      }
+    }
+    manual={profile:FarmLife.profile,from:now,until,on};
     closeModal();
     if(!outside)return FarmGame.walkTo({kind:'portal',id:street==='outside'?'exit':'side-street'});
     if(on)return FarmGame.note('Walkies! A little lap around the block.',4);
@@ -98,5 +175,5 @@ window.FarmWalkies=(()=>{
       ['Skip',()=>closeModal(),'walkies-skip']
     ]);
   }
-  return {schedule,place,talk,outfit,button,start};
+  return {schedule,walking,whereabouts,place,turn,talk,outfit,button,start};
 })();
