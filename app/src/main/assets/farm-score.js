@@ -92,6 +92,17 @@ window.FarmScore=(()=>{
     '6----. 5---32 4-6-2- 1----. .36-8- 5---.3 4--62- 2----. 6---54 s-8--4 5--3-1 N----. 2--4-6 7-5--- 8--6-4 3----.',
     '1---4- 3--1-- M--2-- 1----.');
 
+  // A four-note question answered by the same four notes in reverse.
+  // A child can change the bell line at the workshop without restarting.
+  part('brass','Who Left the Light On?','School hall after hours',60,167,8,'tide','celesta flute piano',
+    'PCDA FcRG ACFE DfGC',
+    '3.5.8-9- 9-8-5.3. 4.6.9-a- a-9-6.3. 4-1-6--5 3-53-2-- 2-48-79- 7----.52 3.5.8-9- 9-8-5.3. 4-68-6-4 3--2-1-N 2.4.6-8- 8-6-4.2. 5-327--2 1------.',
+    '1---3-2- 3-1-5--- 4--2--4- 3------.');
+  part('sparks','Things That Fit in a Pocket','The computer room',65,257,7,'gears','pluck flute mallet',
+    'CcDG ADGF CgAF DGJC',
+    '1.35-83 2.35-75 4.26-94 5--3-2. 3.16-83 4.26-94 5-7-9-8 6---.54 3.58-a5 5.79-b7 6-85-3. 4-64-2. 24-6-4- 57-9-7- 8-35-23 1------',
+    '1-35-3. 2-35-2. 4-62-4. 5--72-.');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -239,6 +250,10 @@ window.FarmScore=(()=>{
     const beat=(name,midi,n,volume,lane=2,late=0)=>{
       note(song,name,midi,at+late*unit,n*unit,volume*accent*swell,lane);
     };
+    if(p.id==='brass'&&b%4===0){
+      const roll=FarmLife.get('bellSong');
+      if(roll?.length===8)beat(roll[i]==='1'?'bell':'mallet',root+h[1+(i%4)]+(roll[i]==='1'?12:0),.93,.072,i%2?1:3);
+    }
     const [solo,second,third]=p.voices;
     const leader=pass===1?second:pass===2&&b<8?third:solo;
     const shift=leader==='cello'?-12:leader==='bell'&&p.root<63?12:0;
@@ -369,6 +384,11 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area==='annex')return time.night||FarmLife.get('bellSong')?'brass':'class';
+    if(area==='clocks')return 'brass';
+    if(area==='bits')return 'sparks';
+    if(area==='bindery')return 'gear';
+    if(area==='stacks')return 'ink';
     if(area==='garden')return 'letter';
     if(FarmLife.get('age',3)===28)return 'chair';
     if(area==='upstairs')return 'arms';

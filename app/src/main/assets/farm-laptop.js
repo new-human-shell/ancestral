@@ -62,7 +62,7 @@ window.FarmLaptop=(()=>{
     const hasMail=personal(profile);
     if(hasMail)loadMailbox(profile);
     session={tab:hasMail?'site':'notes',book:0,message:null,query:''};
-    const apps={career:FarmCareer.open(profile),friends:FarmFriends.open(profile)};
+    const apps={career:FarmCareer.open(profile,render),friends:FarmFriends.open(profile)};
     const tabs=[...(hasMail?[['site','Web'],['mail','Gmail']]:[]),['notes','Notes'],['career','Career'],['friends','Friends']];
     function render(){
       const active=session.tab==='shop'?'site':session.tab;

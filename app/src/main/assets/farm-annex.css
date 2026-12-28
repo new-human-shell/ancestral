@@ -1,0 +1,22 @@
+.nhs-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}
+.nhs-pad button,.nhs-program button{font:600 15px/1.2 system-ui,sans-serif;display:block;min-width:0;color:#543527;border:2px solid #96613e;background:#ffe1a4;border-radius:4px;padding:5px 1px;min-height:44px}
+.nhs-pad button[aria-pressed=true],.nhs-program button.on{background:#356664;border-color:#173d3c;color:#fff7d3;box-shadow:inset 0 3px #a7d38e}
+.nhs-pad button:active,.nhs-program button:active{transform:translateY(1px)}
+.nhs-pad button:focus-visible,.nhs-program button:focus-visible{outline:3px solid #f1863a;outline-offset:1px}
+.nhs-pitch{grid-template-columns:repeat(6,minmax(0,1fr))}
+.nhs-board{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.nhs-board button{min-height:38px}
+.nhs-strip{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.nhs-strip button{flex:1 1 28%;min-height:42px;display:block;text-align:center}
+.nhs-program{margin:8px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.nhs-program button{font:600 13px/1.3 monospace;padding:5px 0;overflow-wrap:anywhere}
+.nhs-console{background:#172e39;color:#abedc2;font:14px/1.5 monospace;white-space:pre-wrap;padding:9px;border:3px solid #3a4650;word-break:break-word;margin:8px 0}
+.nhs-cards{display:grid;gap:8px;margin:6px 0 12px}
+.nhs-cards button{width:100%;border:1px solid #a3673f;border-left:8px solid #823b3f;background:#ffecc0;box-shadow:0 2px #ba8156;font:600 16px/1.35 Georgia,serif;color:#492d2a;padding:8px 12px;text-align:left;min-height:44px}
+.nhs-cards small{display:block;color:#73442f;font-weight:400}
+.nhs-cards button:nth-child(3n+2){border-left-color:#346660}
+.nhs-cards button:nth-child(3n){border-left-color:#40608a}
+.nhs-cards button:active{background:#ecc782}
+.nhs-play{touch-action:manipulation}
+.little-life .nhs-sub{font:600 12px/1.45 system-ui,sans-serif;color:#86402c;letter-spacing:.08em;margin:6px 0 0;text-transform:uppercase}
+.little-life .nhs-gauge{font-variant-numeric:tabular-nums;display:block;color:#573530}

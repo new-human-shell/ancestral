@@ -62,6 +62,12 @@ def run(browser):
     assert tracks.count() == score()['tracks'] >= 17
     tap('cue-trial')
     audible('trial')
+    tap('score-list')
+    tap('cue-brass')
+    audible('brass')
+    tap('score-list')
+    tap('cue-sparks')
+    audible('sparks')
     tap('score-auto')
     audible('road')
     p.evaluate("FarmBooks.open('workshop')")

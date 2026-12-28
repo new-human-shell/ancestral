@@ -699,6 +699,7 @@ window.FarmGame=(()=>{
     if(sitting){
       if(sitting.kind==='work')FarmLaptop.open(map.name,model.profile);
       else if(sitting.kind==='bed'&&!sitting.asleep)FarmOutings.tv();
+      else if(sitting.kind==='bed'&&sitting.asleep&&FarmHearth.sleepIn?.(sitting,player,actors,time))return;
       else back();
       return;
     }
@@ -774,7 +775,7 @@ window.FarmGame=(()=>{
     ui.choices.hidden=!(inBed&&!sitting.asleep&&FarmNight.canSettle(time,model,currentHouse));
     ui.labels.hidden=!!sitting?.asleep;
     let name='Look',hint='';
-    if(sitting?.asleep){name='Get up';hint='B to stand';}
+    if(sitting?.asleep){name='Stir';hint='B to stand';}
     else if(sitting){name=sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':'Watch TV';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
@@ -906,7 +907,7 @@ window.FarmGame=(()=>{
     if(available()){
       clock+=dt;
       if(now>=nextTime){nextTime=now+1000;checkTime();}
-      updateActors(dt);if(area==='rabbit')FarmHearth.beat(actors,clock);
+      updateActors(dt);if(area==='rabbit')FarmHearth.beat(actors,clock,player,time);
       const distance=held.size?walk(moveX,moveY,dt*speed):followRoute(dt*speed);
       animate(player,distance);moving=player.walking;
       updateNear();centerCamera();
@@ -982,8 +983,9 @@ window.FarmGame=(()=>{
     if(!available()||e.button!==0)return;
     e.preventDefault();ui.canvas.focus({preventScroll:true});
     const rect=ui.canvas.getBoundingClientRect(),p={x:(e.clientX-rect.left)*width/rect.width+camera.x,y:(e.clientY-rect.top)*height/rect.height+camera.y};
-    let hit=null;
+    let hit=area==='rabbit'&&FarmHearth.touch?.(p)||null;
     for(const t of targets().slice().sort((a,b)=>b.y-a.y)){
+      if(hit)break;
       const box=t.hitbox;
       if(box&&p.x>=box.x&&p.x<box.x+box.w&&p.y>=box.y&&p.y<box.y+box.h){hit=t;break;}
       if(box&&t.kind==='look')continue;
@@ -1288,6 +1290,7 @@ window.FarmGame=(()=>{
     return actorSprites.get(id).frame(face,pose);
   }
   function character(d,p,person,actor,self=false,animTime=clock){
+    if(area==='rabbit'&&sitting?.kind==='bed'&&sitting.asleep)actor=FarmHearth.snuggle?.(actor,self,time,clock)||actor;
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
@@ -1421,6 +1424,7 @@ window.FarmGame=(()=>{
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
     sprites.push({y:player.y,draw:()=>character(d,p,FarmYears.player(model.profile),self,true)});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
+    if(area==='rabbit')FarmHearth.quilt?.(p,actors,player,sitting,time,clock);
     const rider=actors.find(a=>a.carried);
     if(rider){
       const x=player.x+(player.face==='left'?-6:6),y=player.y-10;

@@ -18,7 +18,7 @@ Approach a resident to talk. Saved farm greetings play locally. **Read message**
 
 On a blank install, tap **the clock → Play as Jason → Step inside**. **Back to my own farm** on the clock switches back. If you have a Jason profile and an empty household, tap **the clock → Play with the story family**. This supplies missing characters in the game. It leaves the contacts and house assignments you made alone. Existing families can keep playing their own saves. Ordinary visits to Rabbit’s Howse still respect the guest hours.
 
-1. In the house, tap the clock and choose **Music**. Turn it on to hear the 17 original pieces. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
+1. In the house, tap the clock and choose **Music**. Turn it on to hear the 19 original pieces. Try the listening room to play a favorite. The score rests when you leave, turn the lights out or put the app in the background.
 2. Around five, look for Lulu playing with one of her moms. At six, try the sofa or the dinner table. **The Carrot Quilt** works with two people passing one phone back and forth or with any of three family opponents. The **Spend time** button lets you visit an hour when nobody is asleep.
 3. Press **Y → With Lulu** and make a drawing together. Pin it to the refrigerator. Leave a letter behind it. If you prefer, start with **Y → Keepsakes → Letters for later** and pick a hiding place.
 4. Use **Y → Pictures** to take a photo. The camera uses only the pixels in the game. A print remembers the tile where you stood. Come back another year and slide a finger across it to compare the room then and now.
@@ -39,6 +39,14 @@ The clock and the years are independent. Previewing an hour or a date changes th
 
 - **Y → People → Leda & John** opens a projector case from Santa Barbara. You can make a film and pass the phone to someone else. Leave a reel there and look for it on the old computer at twenty-eight. The same case is on campus, near a path down to an imagined memorial garden. Take a flower or just sit awhile.
 - Look out the **kitchen window**. Mei and Ramya have a project that takes four afternoons. They’ll do it even if you never see them work. Find it again in **Y → Keepsakes → While I was out**.
+
+### After hours
+
+- Walk along the neighborhood path to the **New Human School**, or open **Y → Books → New Human School → Walk around the school**. The four doors lead to the pendulums, the computers, the workshop and the lending library. Leave a question on a desk for a child to find. Look twelve years later.
+- At **Bits**, change an instruction on a child’s machine. The places you stamp turn into a game. Try taking the battery out. At **Loom**, fix the music box, punch a paper roll and let the school use it for the bell. The hall music picks up your rhythm.
+- At **Y → Books**, unfold **Axiom S**. A stranger wants to visit you in the Void. Finding an address involves a ferry, a bell, two accounts of a well, an east window and a sign. A note in the house can outlast its author.
+- On the café laptop, look for **Back by Morning** in the contract offers. Jason and Ramya get six weeks and two little vans. If something arrives at the school, open the parcel in the room it belongs to.
+- At home, look for **The third window** in the library. Put the room back together inside a cardboard box. You can come back to the traced shadows as Luna.
 
 ### The last bus for small things
 

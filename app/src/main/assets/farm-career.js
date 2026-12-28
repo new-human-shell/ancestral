@@ -53,9 +53,9 @@ window.FarmCareer=(()=>{
     ['Steve · Growth','Marv said to reach out',
       'He mentioned you’re big on keeping your inbox clear. We sell a three-day course on that. I’ll send the syllabus in eight separate messages.']
   ];
-  function open(profile){
+  function open(profile,resume){
     const name=profile.name||'You',key='ancestral.pixel.career.'+JSON.stringify([profile.id,name]);
-    let posts=[],read=new Set(),draft='',inbox=false;
+    let posts=[],read=new Set(),draft='',tab='feed';
     try{
       const saved=JSON.parse(localStorage.getItem(key));
       if(Array.isArray(saved?.posts))posts=saved.posts.filter(s=>typeof s==='string');
@@ -90,16 +90,35 @@ window.FarmCareer=(()=>{
       return spam.map(([sender,subject,body],i)=>'<details data-career-spam="'+i+'" class="'+(read.has(i)?'read':'')+'">'+
         '<summary><small>'+esc(sender)+'</small><b>'+esc(subject)+'</b></summary><p>'+esc(body)+'</p></details>').join('');
     }
+    function jobs(){
+      const q=FarmDesk.summary();
+      const current=q.contract?'You’re working with '+q.contract+'.':'You have '+q.available+' mornings left this week.';
+      const rows=FarmDeskWork.offers.map(o=>{
+        const [who,ask,reply]=FarmCompany.talent[o.id];
+        return '<details><summary><small>'+who+' · '+o.name+' · '+o.pay+' g/week</small><b>'+o.job+'</b></summary>'+
+          '<p>'+ask+'</p><p>'+reply+'</p></details>';
+      }).join('');
+      return '<div class="career-hiring"><article><small>Jason &amp; Ramya · LD</small><p>'+current+'</p>'+
+        '<button type="button" data-hiring="contracts">'+(q.contract?'Visit client':'Compare offers')+'</button></article>'+
+        '<article><small>Mira · Back by Morning</small><b>Two founding engineers</b>'+
+        '<p>Six weeks. Two vans. The entire company. Can you both start this morning?</p>'+
+        '<button type="button" data-hiring="night-dispatch">'+(FarmLife.get('desk',{}).night?'Open dispatch':'Talk to Mira')+'</button></article>'+rows+'</div>';
+    }
     return function mount(root){
       function render(){
         root.innerHTML='<section class="career-app" aria-label="Thrilled career network"><div class="career-mast"><strong>Thrilled</strong><small>In-game only · Offline</small></div>'+
-          '<div class="career-nav"><button type="button" data-career-tab="feed" aria-pressed="'+!inbox+'">Feed</button>'+
-          '<button type="button" data-career-tab="messages" aria-pressed="'+inbox+'">Messages <span class="career-count"></span></button></div>'+
-          '<div class="career-scroll">'+(inbox?messages():feed())+'</div></section>';
+          '<div class="career-nav"><button type="button" data-career-tab="feed" aria-pressed="'+(tab==='feed')+'">Feed</button>'+
+          '<button type="button" data-career-tab="messages" aria-pressed="'+(tab==='messages')+'">Messages <span class="career-count"></span></button>'+
+          (window.FarmCompany?'<button type="button" data-career-tab="jobs" aria-pressed="'+(tab==='jobs')+'">Jobs</button>':'')+'</div>'+
+          '<div class="career-scroll">'+(tab==='messages'?messages():tab==='jobs'?jobs():feed())+'</div></section>';
         const updateCount=()=>{root.querySelector('.career-count').textContent=spam.length-read.size||'';};
         updateCount();
-        for(const b of root.querySelectorAll('[data-career-tab]'))b.onclick=()=>{inbox=b.dataset.careerTab==='messages';render();};
-        if(inbox){
+        for(const b of root.querySelectorAll('[data-career-tab]'))b.onclick=()=>{tab=b.dataset.careerTab;render();};
+        if(tab==='jobs'){
+          for(const b of root.querySelectorAll('[data-hiring]'))b.onclick=()=>FarmDesk.open(b.dataset.hiring,resume||(()=>FarmLife.open('laptop')));
+          return;
+        }
+        if(tab==='messages'){
           for(const d of root.querySelectorAll('[data-career-spam]'))d.ontoggle=()=>{
             if(!d.open||d.classList.contains('read'))return;
             read.add(Number(d.dataset.careerSpam));d.classList.add('read');updateCount();saveHere();

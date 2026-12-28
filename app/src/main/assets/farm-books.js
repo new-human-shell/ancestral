@@ -3,7 +3,7 @@
    the farm clock. A few finished objects can live outside the book. */
 'use strict';
 window.FarmBooks=(()=>{
-  const titles={library:'The reading room',math:'Burn Math Class',sudo:'Sudocode',we:'We · The Nameless',
+  const titles={library:'The reading room',fold:'Axiom S',math:'Burn Math Class',sudo:'Sudocode',we:'We · The Nameless',
     radical:'Radicalize',writing:'A history of writing',school:'New Human School',workshop:'The weaving room'};
   const shelf=[
     ['math','Carry Mathematics across a gap.'],['sudo','Wake a world with two keys.'],
@@ -22,7 +22,7 @@ window.FarmBooks=(()=>{
     }
     function render(){
       const s=books[id]??={page:0};
-      const view=id+'-'+s.page+'-'+(s.lesson||'');
+      const view=id+'-'+s.page+'-'+(s.lesson||'')+'-'+(s.leaf||'');
       const actions=new Map(),buttons=[],body=[],top=modal.scrollTop;
       let scene='',picture=null,chapter='',text='',hint='',mount;
       function bind(key,fn){
@@ -54,17 +54,28 @@ window.FarmBooks=(()=>{
         replay:label=>action('again',label||'Read again',()=>{books[id]={page:0,done:true};notice='';})};
       if(id==='library'){
         sceneAt('','',id,{done:shelf.map(([k])=>!!books[k]?.done)});
+        const fold=books.fold;
+        add('<button class="bk-foldout" '+bind('to-fold',()=>go('fold'))+'>'+
+            '<span aria-hidden="true">✧</span><span><b>Axiom S</b><small>'+
+            (fold?.complete?'Visit the house you made in the Void.':fold?.accepted?'Unfold your map of the Void.':'A folded map falls out of five books.')+
+            '</small></span><i>›</i></button>');
         add('<div class="bk-shelf">'+shelf.map(([k,caption],i)=>{
           const seen=books[k],flag=seen?.done?'Read':seen?'Resume':'';
           return '<button '+bind('to-'+k,()=>go(k))+'><i class="bk-spine spine-'+i+'"></i>'+
             '<span><b>'+esc(titles[k])+'</b><small>'+esc(caption)+'</small></span>'+
             (flag?'<em>'+flag+'</em>':'')+'</button>';
         }).join('')+'</div>');
-      }else if(id==='school'||id==='workshop')FarmBookSchool[id](c);
-      else FarmBookWorlds[id](c);
+      }else if(id==='fold')FarmChapters.read(c);
+      else if(id==='school'||id==='workshop')FarmBookSchool[id](c);
+      else{
+        FarmBookWorlds[id](c);
+        if(s.done)path('fold',books.fold?.accepted?'Unfold the map':'A folded map in the spine');
+      }
+      const folded=scene==='fold';
+      const mapButton=folded&&s.leaf?'<button '+bind('atlas',()=>{s.leaf='';s.page=0;})+'>↶ Map</button>':'';
       const html='<section class="bk bk-'+id+'" data-book="'+id+'" data-page="'+s.page+'">'+
-        (id==='library'?'':'<div class="bk-strip"><button '+bind('shelf',()=>go('library'))+'>‹ Shelf</button><b>'+esc(chapter)+'</b></div>')+
-        (scene?'<canvas class="bk-scene" width="160" height="70" role="img" aria-label="'+esc(picture.alt||chapter||'An open book beside a window')+'"></canvas>':'')+
+        (id==='library'?'':'<div class="bk-strip"><button '+bind('shelf',()=>go('library'))+'>‹ Shelf</button>'+mapButton+'<b>'+esc(chapter)+'</b></div>')+
+        (scene?'<canvas class="bk-scene" width="'+(folded?176:160)+'" height="'+(folded?104:70)+'" role="img" aria-label="'+esc(picture.alt||chapter||'An open book beside a window')+'"></canvas>':'')+
         (text?'<p class="bk-story">'+esc(text)+'</p>':'')+body.join('')+
         (notice?'<p role="status" class="bk-status">'+esc(notice)+'</p>':'')+
         (buttons.length?'<div class="bk-choices">'+buttons.join('')+'</div>':'')+
@@ -102,7 +113,11 @@ window.FarmBooks=(()=>{
       };
       const canvas=root.querySelector('.bk-scene');
       if(canvas){
-        const draw=()=>FarmBookArt.draw(canvas,scene,picture,Math.floor(performance.now()/170));
+        const draw=()=>{
+          const frame=Math.floor(performance.now()/170);
+          if(folded)FarmChapterArt.draw(canvas,picture,frame);
+          else FarmBookArt.draw(canvas,scene,picture,frame);
+        };
         draw();
         if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
           const tick=()=>{

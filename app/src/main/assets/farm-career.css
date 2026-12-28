@@ -43,3 +43,42 @@
 .career-scroll .read summary b{font-weight:500}
 .career-scroll details p{padding:0 12px 12px 22px;line-height:1.35}
 @media(max-width:345px){.career-compose .career-face{display:none}}
+
+/* Career's recruiters hand off to the same local LD calendar as the desktop.
+   The transparent street buttons follow the integer grid of the illustrated map. */
+.career-hiring article{margin:0 0 7px;border-left:3px solid #347fa2}
+.career-hiring article small{display:block;color:#476474;margin-bottom:3px}
+.career-hiring article button{background:#145688;color:white;padding:7px 12px;border-radius:5px}
+.career-hiring article p{margin:6px 0 8px}
+.career-hiring details summary{padding-left:12px}
+.career-hiring details:not(.read) summary:before{display:none}
+.dx button.dx-nightlink{width:100%;display:block;padding:9px 12px;text-align:left;color:#ffedb8;
+  margin:7px 0 10px;background:#2e405d;border-color:#263349;box-shadow:0 2px #192c42}
+.dx button.dx-nightlink b{font:700 16px/1.2 Georgia,serif}
+.dx .dx-nightlink small{color:#b8ebe1;margin:3px 0 0;font-size:12px}
+.dx .nx-desks{margin-bottom:9px}
+.nx-board{max-width:360px;margin:auto}
+.nx-users,.nx-tools{display:flex;gap:5px;align-items:stretch}
+.dx .nx-users button,.dx .nx-tools button{flex:1 1 auto;min-width:0;margin:0;font-size:13px;padding:6px}
+.dx .nx-users button{width:50%;border-radius:3px;background:#3a414b;border:2px solid transparent;box-shadow:none}
+.dx .nx-users button span{display:block;font:12px/1.2 monospace;margin-top:2px;color:#e3e5e9}
+.dx .nx-users [data-nx-user="0"]{color:#ffd373}
+.dx .nx-users [data-nx-user="1"]{color:#7af1df}
+.dx .nx-users [aria-pressed=true]{background:#112844;border-color:currentColor}
+.nx-map{position:relative;isolation:isolate;margin:6px auto;max-width:37vh;max-width:max(218px,37dvh)}
+.nx-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr)}
+.dx .nx-grid button,.dx .nx-grid button:active,.dx .nx-grid button:disabled{
+  padding:0;margin:0;border:0;box-shadow:none;border-radius:0;min-height:0;background:transparent;
+  touch-action:manipulation;outline-offset:-2px;
+}
+.dx .nx-grid button:disabled{cursor:default}
+.dx .nx-grid button.nx-next{box-shadow:inset 0 0 0 2px #fff6b987}
+.dx .nx-grid button:active:not(:disabled){background:#ffe79633}
+.nx-msg{margin:9px 0 0;min-height:2.5em;font:14px/1.3 system-ui,sans-serif;color:#323846}
+.dx-view .nx-board details{padding:0 0 8px;border:0}
+@media(max-height:520px) and (orientation:landscape){
+  .dx .nx-board{display:grid;grid-template-columns:minmax(170px,34%) minmax(0,1fr);gap:5px;max-width:none;align-items:center}
+  .nx-map{grid-column:1;grid-row:1/5;width:100%;margin:0 auto}
+  .nx-users,.nx-tools,.nx-msg,.nx-board details{grid-column:2}
+  .dx .nx-tools button,.dx .nx-users button{padding:4px;font-size:12px}
+}

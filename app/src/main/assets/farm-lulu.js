@@ -245,14 +245,77 @@ window.FarmLulu=(()=>{
       r(35,43,54,2,'#655356');r(35,43,playing?Math.min(n*5,54):1,2,'#f6cb85');
     },75);
   }
+  // Four worn bells. The answering end always plays the phrase you put
+  // through the line. Flashing keys make the whole call playable silently.
+  const bells=[0,2,4,7],firstCall=[3,2,0,2],bellNames=['Moon','Cup','Cat','House'];
+  function nurserySong(own=[],hint=false){
+    const future=age()===28;
+    const phrase=future?get('ringFromThree',firstCall):firstCall;
+    const match=own.length===4&&own.every((x,i)=>x===phrase[i]);
+    if(match){
+      set(future?'rangLater':'phoneKnows',true);
+      event(future?'answer-song':'hum-song',future?'I was humming before I knew what I’d picked up.':'The phone rang back in a different room.');
+    }
+    const notes=letters=>letters.map(i=>bells[i]);
+    const root=show(future?'A number I still know':'Four little bells',canvas(144,68,'Four keys on the toy telephone. Moon, cup, cat, house.')+
+      '<div class="life-line"></div>'+
+      (match?text(future?'A very small voice says, “I knew you knew it too.” She holds the receiver against Teddy’s ear.':
+        'After the fourth note, a click. A voice on the other end finishes the little song. “I’m here.”')+
+        (future?'':say('luna','She knows the number!')):
+        text(own.length===4?'A tiny wrong number. Somebody two rooms away tries it your way.':
+          future?'The marks are enough. I know which keys make the phone sing.':'Lulu has a tune that makes the phone ring back. Play it the way she does.'))+
+      fine((future?'From the hallway':'From the monitor')+'  ·  '+phrase.map(i=>bellNames[i]).join('  '))+
+      fine('You  ·  '+(own.map(i=>bellNames[i]).join('  ')||'…')),[
+      ['Listen',()=>nurserySong([],true),'hear'],
+      own.length&&['Clear the bells',()=>nurserySong(),'clear'],
+      own.length===4&&!future&&['Leave my tune on the line',()=>{
+        set('ringFromThree',own.slice());
+        scene('Before you hang up','A tiny click. The hallway sounds longer than it used to.',[
+          ['Follow the line forward',()=>open('era',28),'forward'],['Put it down',closeModal]]);
+      },'leave-tune'],
+      match&&future&&['Go back to three',()=>open('era',3),'three'],
+      ['Back to the phone','toy','return']]);
+    const press=i=>{
+      if(!root.isConnected)return;
+      music([bells[i]]);nurserySong([...(own.length===4?[]:own),i]);
+    };
+    const line=root.querySelector('.life-line');
+    actions(bellNames.map((name,i)=>[name,()=>press(i),'bell'+i]),line);
+    if(hint)music(notes(phrase));
+    const el=animate(root,({rect:r,ellipse:e,poly:f},n)=>{
+      const lit=hint&&n<16?phrase[Math.floor(n/4)]:!hint&&n<6?own.at(-1):-1;
+      r(0,0,144,68,'#4e394e');for(let y=4;y<68;y+=9)r(0,y,144,2,'#5c4152');
+      r(6,13,132,48,'#9d443e');r(4,8,136,49,'#ffb545');r(6,6,132,47,'#ffd566');
+      r(25,7,94,8,'#874039');r(23,4,98,7,'#bf3e3a');r(25,4,94,2,'#f4674a');
+      for(const x of [20,124])e(x,9,12,8,'#d64e3d');
+      for(let i=0;i<4;i++){
+        const x=25+i*31,y=34+(lit===i?3:0),color=['#46638a','#b4494b','#407576','#6f527c'][i],light=lit===i?'#fff8ad':'#fff5d7';
+        r(x-13,22,26,28,'#783a36');r(x-13,y-13,26,24,lit===i?'#fffbd6':color);r(x-12,y-11,24,21,color);
+        if(i===0){e(x,y,8,8,light);e(x+3,y-2,7,7,color);}
+        if(i===1){e(x+5,y,5,5,light);e(x+5,y,3,3,color);r(x-8,y-5,13,10,light);r(x-6,y-4,9,2,color);r(x-8,y+6,17,2,light);}
+        if(i===2){r(x-7,y-5,15,12,light);for(const j of [-5,4]){r(x+j-2,y-8,4,5,light);r(x+j,y-2,2,2,color);}r(x-1,y+2,3,2,color);}
+        if(i===3){r(x-6,y-1,13,8,light);f([[x-10,y],[x,y-9],[x+10,y]],light);r(x-1,y+2,4,5,color);}
+        r(x-3,56,6,3,i<own.length?'#fff7bc':'#ae5241');
+      }
+    },45);
+    el.onclick=ev=>{
+      const box=el.getBoundingClientRect(),x=(ev.clientX-box.left)*144/box.width,y=(ev.clientY-box.top)*68/box.height;
+      if(y>16&&y<54&&x>9&&x<135)press(Math.min(3,Math.floor((x-9)/31)));
+    };
+  }
   function toy(call=false){
     const future=age()===28,heard=get('toyRings',0);
-    if(call){music([7,4,7,null,7,4,7]);set('toyRings',heard+1);if(future||get('rangLater'))event('line','For a second the two ends of the hall were twenty-five years apart.');}
+    const closeBy=FarmLife.role==='jason'&&FarmGame.inspect().area==='upstairs'&&age()<=5;
+    const answered=get('rangLater')||get('phoneKnows')||closeBy&&heard>=2;
+    if(call){
+      if(!future&&answered&&!get('phoneKnows'))set('phoneKnows',true);
+      music([7,4,7,null,7,4,7]);set('toyRings',heard+1);if(future||answered)event('line','For a second the two ends of the hall were twenty-five years apart.');}
     const root=show('Yay Yay Yay House',canvas(112,66,'A red and butter-yellow telephone on wheels')+
       (call?future?text('“Hello? Yay Yay Yay House?”')+text(heard?'There’s somebody in the background telling you how to hold the receiver. You can hear yourself doing it wrong.':'The voice is very small and in an awful hurry. “Daddy is here now!”'):
-      get('rangLater')?text('Somebody picks up. “I’m here.”')+say('luna','Is that ME?'):say('luna',heard%2?'Maybe she’s not home yet.':'Wait, Daddy. It has to ring a long time.'):
+      answered?text('Somebody picks up. “I’m here.”')+say('luna','Is that ME?'):say('luna',heard%2?'Maybe she’s not home yet.':'Wait, Daddy. It has to ring a long time.'):
       text(future?'There used to be a string. You check under the wheels. There it is.':'The cord is too short to reach anything.')),[['Pick it up',()=>toy(true),'ring'],
       call&&future&&['Tell her you’re here',()=>{set('rangLater',true);scene('The other end','“I’m here.”\n\nA long, soft rustle. She’s taken the phone to show somebody.',[['Go back to three',()=>open('era',3),'three'],['Put it down',closeModal]]);},'answer'],
+      (future||get('nurseryTune')||answered||call)&&[future?'Touch the worn keys':'Try Lulu’s number',()=>nurserySong([],true),'bells'],
       ['The tape','recording'],['The pencil marks on the door','years']]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,112,66,'#ce8467');for(let j=0;j<66;j+=12)r(0,j,112,1,'#c47561');
@@ -358,6 +421,6 @@ window.FarmLulu=(()=>{
     };
     return turn('older'+a,lines[a]||['Watch me.']);
   }
-  FarmLife.register({lab,numbers,light,magnet,bridge,seed,words,toy,police,draw,gallery,recording});
+  FarmLife.register({'nursery-song':()=>nurserySong([],true),lab,numbers,light,magnet,bridge,seed,words,toy,police,draw,gallery,recording});
   return {grownLine,tiny};
 })();

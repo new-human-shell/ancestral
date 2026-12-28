@@ -8,7 +8,7 @@ spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_na
 farm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
 AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara garden '
-         'california apartment trading escondido carolina').split()
+         'california apartment trading escondido carolina annex clocks bits bindery stacks').split()
 
 
 def check_maps(page):
@@ -112,7 +112,11 @@ def test(browser):
     assert 'swing' in body()
     close()
     farm.back(p)
-    date('2027-03-02')
+    date('2028-06-27')
+    walk('past:neighbor', 'person')
+    assert 'Dipper’s person' in body()
+    close()
+    date('2028-06-28')
     walk('past:neighbor', 'person')
     assert 'Nell' in body()
     close()

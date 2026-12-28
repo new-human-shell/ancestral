@@ -88,28 +88,38 @@ window.FarmDeskWork=(()=>{
       scope:'One file. We’ll type in the eggs.',note:'We kept the file and all four chickens.'}
   ];
   const costs=570,bookBase=64,days=4;
+  function employer(s){
+    return window.FarmCompany?.active(s)?FarmCompany.offer:offers.find(o=>o.id===s.job?.id);
+  }
   function init(s){
     s.week??=1;s.balance??=2050;s.used??=0;s.projects??={};s.books??=[];s.history??=[];
   }
   function summary(s){
     init(s);
-    const job=offers.find(o=>o.id===s.job?.id);
+    const job=employer(s);
     const pay=job?job.pay-(s.job.short?255:0):0;
     const busy=job?job.days-Number(s.job.short):0;
     const booksIn=bookBase+s.books.reduce((sum,i)=>sum+(books[i]?.[2]||0),0);
     const sales=projects.reduce((sum,p)=>sum+p.price*(s.projects[p.id]?.customers||0),0);
-    const products=booksIn+sales;
-    return {week:s.week,contract:job?.name||null,products,booksIn,sales,pay,busy,
-      available:days-busy-s.used,net:products+pay-costs,costs,balance:s.balance,
+    const shift=window.FarmCompany?.summary(s)||{service:0,extraShift:0,equity:0};
+    // The town license is recurring. A cover shift or a one-time sale
+    // cannot by itself buy a lifetime of free Monday mornings.
+    const products=booksIn+sales+shift.service;
+    return {...shift,week:s.week,contract:job?.name||null,products,booksIn,sales,pay,busy,
+      available:days-busy-s.used,net:products+pay+shift.extraShift+shift.equity-costs,costs,balance:s.balance,
       runway:products>=costs?null:Math.max(0,Math.floor(s.balance/(costs-products))),
       freeMorning:!!s.freeMorning};
   }
   function page(D,id,arg){
     const {s,btn,link,go,swap,back,render,save,event,travel}=D;
     const partner=FarmLife.role==='ramya'?'Jason':'Ramya';
-    const q=summary(s),job=offers.find(o=>o.id===s.job?.id);
+    const q=summary(s),job=employer(s);
+    const delivery=window.FarmCompany?.page(D,id,q,arg);
+    if(delivery)return delivery;
     const status=()=>'<div class="dx-balance"><b>Week '+s.week+'</b><span>'+q.available+' of '+days+' mornings free</span></div>';
     const ledger=(k,n)=>'<div class="dx-line"><span>'+k+'</span><b>'+n+' g</b></div>';
+    const courier=row=>(row.service?ledger('Town license',row.service):'')+
+      (row.extraShift?ledger('Extra shift',row.extraShift):'')+(row.equity?ledger('Shares sold',row.equity):'');
     function spend(label,fn){
       if(q.available<1)return '<small>'+label+' takes a free morning.</small>'+btn('Calendar',()=>go('company'));
       return btn(label+' · 1 morning',()=>{s.used++;fn();save();render();},'action');
@@ -119,7 +129,8 @@ window.FarmDeskWork=(()=>{
       const body=status()+'<h3>LD · Jason &amp; Ramya</h3>'+
         '<div class="dx-slots">'+[0,1,2,3].map(i=>'<span class="'+(i<q.busy?'busy':i<q.busy+s.used?'solid':'')+'">'+(i<q.busy?'Client':i<q.busy+s.used?'Built':'Free')+'</span>').join('')+'</div>'+
         (job?'<p>'+job.name+' · '+s.job.left+' weeks left</p>':'')+
-        ledger('Books',q.booksIn)+ledger('Products',q.sales)+ledger('Contract',q.pay)+
+        (window.FarmCompany?.banner(D)||'')+
+        ledger('Books',q.booksIn)+ledger('Products',q.sales)+ledger('Contract',q.pay)+courier(q)+
         ledger('Two salaries','−500')+ledger('Servers &amp; bills','−70')+
         '<div class="dx-total">'+ledger('Net this week',(q.net>0?'+':'')+q.net)+'</div>'+
         '<p>'+s.balance+' g saved. '+(q.runway===null?'Our work covers both of us.':q.runway+' full weeks without clients.')+'</p>'+
@@ -133,7 +144,9 @@ window.FarmDeskWork=(()=>{
     function settle(){
       const left=s.job&&--s.job.left;
       const row={week:s.week,net:q.net,books:q.booksIn,sales:q.sales,job:job?.name,pay:q.pay};
-      if(job&&!left){row.note=job.note;delete s.job;}
+      if(job&&!left)row.note=job.note;
+      window.FarmCompany?.settle(s,row,event);
+      if(job&&!left)delete s.job;
       s.balance+=q.net;s.history.unshift(row);s.history.length=Math.min(s.history.length,32);
       s.week++;s.used=0;
       if(!s.freeMorning&&!s.job&&q.products>=costs&&s.balance>=0){
@@ -145,28 +158,33 @@ window.FarmDeskWork=(()=>{
     }
     if(id==='company')return company();
     if(id==='friday')return {title:'Friday',body:'<h3>Close week '+s.week+'?</h3>'+
+      (window.FarmCompany?.friday(s)||'')+
       '<p>Next week starts with '+(s.balance+q.net)+' g. '+(q.available?'You’ll leave '+q.available+' unused mornings behind.':'The calendar is full.')+'</p>'+
       (s.job?.left===1?'<p>Last invoice for '+job.name+'.</p>':'')+
       '<small>Only the company calendar advances.</small><div class="dx-bar">'+btn('Keep working',back)+btn('Next week',settle,'action')+'</div>'};
     if(id==='ledger')return {title:'Ledger',body:s.history.map(row=>'<details><summary>Week '+row.week+' · '+row.net+' g</summary>'+
-      ledger('Books',row.books)+ledger('Products',row.sales)+(row.job?ledger(row.job,row.pay):'')+ledger('Wages &amp; bills','−570')+
+      ledger('Books',row.books)+ledger('Products',row.sales)+(row.job?ledger(row.job,row.pay):'')+courier(row)+ledger('Wages &amp; bills','−570')+
       (row.note?'<p>'+row.note+'</p>':'')+'</details>').join('')};
     if(id==='morning'&&s.freeMorning)return {title:'Monday',body:'<canvas id="dx-sun" width="146" height="78"></canvas>'+
       '<small>Week '+s.freeMorning+' · 8:59 AM</small><p>'+partner+' sets a cup down next to yours. Neither laptop is open.</p>'+
       '<p>9:00.</p><p>“Did we forget a meeting?”</p><p>There isn’t one.</p>'+
+      (window.FarmCompany?btn('Wake up and walk downstairs',()=>go('stairs'),'wide'):'')+
       '<div class="dx-bar">'+btn('Sit a little longer',()=>{event('coffee-for-two','We stayed at the table until the coffee got cold.');swap('coffee');})+btn('Open the calendar',()=>swap('company'))+'</div>',
       ready:root=>D.scene(root.querySelector('canvas'),'sunrise')};
     if(id==='coffee')return {title:'9:17 AM',body:'<p>The kitchen is getting bright. You can hear somebody upstairs trying very hard to walk quietly.</p>'+
       '<p>“Do you want to work on the thing?”</p><p>“Which thing?”</p><p>“Exactly.”</p>'+travel('phone','Call home')+btn('Choose a project',()=>go('projects'))};
     if(id==='contracts'){
       const body=status()+(job?'<h3>'+job.name+'</h3><p>'+job.job+' · '+s.job.left+' weeks to go.</p><p>'+(s.job.short?job.scope:job.pitch)+'</p>'+
-        ledger(q.busy+' client mornings a week',q.pay)+'<p>'+partner+' has circled the last day in blue pencil.</p>'+btn('Calendar',()=>go('company')):
+        ledger(q.busy+' client mornings a week',q.pay)+'<p>'+partner+' has circled the last day in blue pencil.</p>'+
+        (window.FarmCompany?.referral(D,job)||'')+btn('Calendar',()=>go('company')):
         '<p>Both founders share four working mornings each week. Client work uses some of them until the last invoice.</p>'+
-        offers.map(o=>link('<b>'+o.job+'</b><small>'+o.name+' · '+o.pay+' g/week</small>',()=>go('offer',o.id),'row')).join(''));
+        offers.map(o=>link('<b>'+o.job+'</b><small>'+o.name+' · '+o.pay+' g/week</small>',()=>go('offer',o.id),'row')).join(''))+
+        (window.FarmCompany?.banner(D)||'');
       return {title:'Contract offers',body};
     }
     if(id==='offer'){
       const o=offers.find(o=>o.id===arg);
+      const contact=window.FarmCompany?.talent[o.id];
       const accept=short=>{
         const busy=o.days-Number(short);
         if(s.job||s.used+busy>days)return;
@@ -175,6 +193,7 @@ window.FarmDeskWork=(()=>{
       };
       const bid=short=>btn((short?'Offer a smaller job':'Accept')+' · '+(o.days-Number(short))+' mornings · '+(o.pay-(short?255:0))+' g/week',()=>accept(short),'wide');
       return {title:o.name,body:status()+'<h3>'+o.job+'</h3><p>'+o.pitch+'</p><p>Term · '+o.length+' weeks</p>'+
+        (contact?'<details><summary>Ask '+contact[0]+' about a pair</summary><p>'+contact[2]+'</p><p>'+contact[1]+'</p></details>':'')+
         (s.job?'<p>Finish the current contract first.</p>':
           (o.days<=q.available?bid(false):'<p>The full job won’t fit this week.</p>')+
           (o.days>1&&o.days-1<=q.available?'<p>'+partner+'’s counteroffer</p><blockquote>'+o.scope+'</blockquote>'+bid(true):''))+

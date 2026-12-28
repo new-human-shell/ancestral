@@ -52,3 +52,29 @@
 .bk-slots button{flex:1;min-width:0;padding:4px}
 .bk-slots button.bk-play{outline:3px solid #bf6333;outline-offset:-3px}
 @media(max-height:480px){.bk-scene{max-width:260px;margin-inline:auto}.bk-strip{margin-bottom:3px}}
+
+/* The small folded chart tucked into five different spines. */
+.bk .bk-foldout{display:flex;align-items:center;text-align:left;gap:10px;background:#312c4d;color:#fff3cf;width:100%;padding:8px;border:2px solid #3f2f46;box-shadow:inset 0 0 0 1px #cf9862,0 2px #b68858}
+.bk-foldout span:first-child{font-size:26px;color:#ffda71}
+.bk-foldout b{font:700 17px/1.15 Georgia,serif;letter-spacing:.2px}
+.bk-foldout small{display:block;color:#f7cea0;font-size:13px;font-weight:normal;margin-top:3px}
+.bk-foldout i{margin-left:auto;font:21px/1 Georgia,serif}
+.bk-fold{--binding:#4c426b;--deep:#2b2f46}
+.bk-fold .bk-strip{gap:4px}
+.bk-fold .bk-strip b{margin-left:auto}
+.bk-fold .bk-strip button{font-size:13px}
+.fold-grid{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:6px;margin:10px 0}
+.fold-n3{--n:3}.fold-n4{--n:4}.fold-n8{--n:8}
+.fold-grid button{padding:6px 3px;min-width:0}
+#modal[data-kind=farm-books]:has(.bk-fold){min-height:min(635px,calc(100% - 40px))}
+.fold-grid button small{display:block;font-weight:400;margin-top:3px;font-size:12px}
+.fold-steer button{font-size:19px;line-height:1}
+.fold-ruler{gap:2px}
+.fold-ruler button{padding-inline:0}
+.fold-touch{cursor:pointer;touch-action:manipulation}
+.bk-fold .bk-story{font-size:16px}
+.bk-fold .bk-status{line-height:1.26}
+.bk-fold .bk-choices{margin-top:9px}
+.bk-fold .bk-term{padding:7px}
+.bk-fold .bk-help summary{padding-top:5px}
+@media (max-width:360px){.fold-grid:not(.fold-steer) button{font-size:13px}.fold-grid button small{font-size:11px}.bk-fold .bk-strip b{font-size:13px}}

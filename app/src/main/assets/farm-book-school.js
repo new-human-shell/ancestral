@@ -42,6 +42,7 @@ window.FarmBookSchool=(()=>{
   }
   function school(c){
     const {s,scene,action:a,say}=c;
+    c.path('annex','Walk around the school');
     s.rooms??=[];s.taught??=[];
     const classroom={rooms:s.rooms,classes:s.taught,future:s.page>=2};
     if(s.page===0){

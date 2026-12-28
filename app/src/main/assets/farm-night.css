@@ -23,3 +23,9 @@
 .night-readout{margin-top:9px}
 .night-readout time{white-space:nowrap}
 @media(max-height:480px){.night-choices{bottom:4px}.night-choices button{min-height:36px;padding:6px 10px}}
+.night-words{max-width:340px;margin:auto;text-align:center;font:16px/1.38 Georgia,serif;color:#4c3041}
+.night-words p{min-height:2.76em;margin:8px 0}
+.night-words [hidden]{display:none}
+.little-life .window-steer button:nth-child(-n+4){flex:1 1 20%;font-size:20px;text-align:center;padding:6px}
+.little-life .window-steer button:nth-child(n+5){flex:1 1 45%;text-align:center;padding:7px}
+.little-life .window-steer [data-choice=trace]{background:#346857;color:#fff8d9;box-shadow:none}

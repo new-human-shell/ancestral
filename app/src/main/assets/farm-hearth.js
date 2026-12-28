@@ -71,12 +71,86 @@ window.FarmHearth=(()=>{
     }
     if(together(t))return ['mei','ramya'];
   }
+  // At different times on different days the closet is occupied. It's
+  // possible to cross the whole room without hearing the end of a sentence.
+  function atSafe(t){
+    if(!FarmLife.household||FarmLife.role!=='jason'||FarmYears.future())return false;
+    const when=[870,870,690,840,630,870,840][t.dayOfWeek];
+    return t.minutes>=when&&t.minutes<when+20&&!t.nap&&!t.outing;
+  }
+  function safe(){
+    const times=get('safeSightings',0);
+    const encounter=[
+      ['Get the other end.','Wait. I can see him in the doorknob.','We were trying to see if the key still works.','It works.'],
+      ['What did we write on it last time?','Hi, Bun. Could you turn around and come in again?','Oh look! A safe.','Have you ever seen that before?'],
+      ['Does it still fit?','It would if you stopped laughing.','We’re measuring the closet.','With a key.']
+    ][times%3];
+    set('safeSightings',times+1);
+    const root=show('The walk-in closet',canvas(146,72,'Two people turn to look at you. A key disappears into a pocket.')+
+      say('mei',encounter[0])+say('ramya',encounter[1])+fine('Only the girls have the key to this.'),[
+      ['What’s in there?',()=>{
+        event('safe','The conversation in the closet ended the instant I came in.');
+        show('The walk-in closet',say('mei',encounter[2])+say('ramya',encounter[3]),
+          [['Close the door behind you',closeModal,'bye'],['Ask them in the family group','family']]);
+      },'ask'],
+      ['Back out slowly',closeModal]]);
+    const faces=['mei','ramya'].map(k=>FarmSprites.create(AvatarMaker.namedPreset(k,'Female'),0,null,false));
+    animate(root,({rect:r,ellipse:e},n,d)=>{
+      r(0,0,146,72,'#795547');r(0,0,146,53,'#594157');
+      for(let i=0;i<24;i++){
+        const x=i*6,y=33+i%5;r(x+1,8,5,y,['#b64754','#63826b','#a05578','#d89352'][i%4]);
+        r(x+1,8,1,y,'#ffffff52');
+      }
+      r(0,6,146,3,'#ecb458');e(70,61,62,6,'#5c3948');
+      r(61,16,41,42,'#2a2643');r(63,18,37,38,'#5d7489');r(67,21,30,33,'#31435a');
+      e(81,36,9,9,'#708a99');e(81,36,6,6,'#493e59');r(80,31,2,5,'#f6d788');r(94,33,3,11,'#e19954');
+      for(let i=0;i<2;i++)d.drawImage(faces[i].frame(n<7?(i?'left':'right'):'down',0),i?89:23,12,36,48);
+      if(n<9){r(59,34+n,8,2,'#fff3ad');e(58,35+n,3,3,'#ffd780');r(65,36+n,2,2,'#efae4d');}
+      const w=36-Math.min(23,n*3);
+      for(const x of [0,146-w]){r(x,0,w,72,'#513549');r(x+3,0,w-6,72,'#a65f48');}
+    },125);
+  }
+  function catVisit(actors,clock){
+    if(!FarmLife.household||FarmYears.future())return;
+    const tom=actors.find(a=>a.species==='cat'&&a.person.name?.trim().toLowerCase()==='solomon');
+    if(!tom||tom.trip||clock<(tom.visitAt??5))return;
+    tom.visitAt=clock+21;
+    const busy={laptop:7,paper:6,book:5,paint:4,wrap:3,phone:2,tea:1};
+    let best=null,score=0;
+    for(const a of actors){
+      if(a.trip||a.walking||a.carried||a.task?.secret||!a.task||a.species)continue;
+      const rank=busy[a.task.prop];
+      if(rank>score){best=a;score=rank;}
+    }
+    if(!best)return;
+    const x=best.x+(best.x<40?10:-9),y=best.y+5;
+    tom.task={x,y,prop:'purr',title:'Helping '+FarmLife.names[best.role],visiting:best.role};
+    tom.trip={goal:tom.task,task:true,until:clock+16};tom.rest=0;
+  }
+  function passing(a,player,clock){
+    if(!player||a.role==='luna'||a.species||a.trip||a.task?.pair||a.walking||a.bed||FarmLife.role!=='jason'||FarmYears.future())return;
+    const x=player.x-a.x,y=player.y-a.y;
+    if(player.walking&&Math.abs(x)<=14&&Math.abs(y)<5&&clock>(a.touchAfter||0)){
+      a.touchUntil=clock+1.15;a.touchAfter=clock+25;a.gesture=x<0?-1:1;
+    }
+    if(clock<a.touchUntil){
+      a.face=a.gesture<0?'left':'right';
+      a.lean=Math.round(a.gesture*Math.sin((a.touchUntil-clock)*2.7)*2);a.tender=true;
+    }else if(a.touchUntil){a.face='down';a.touchUntil=0;}
+  }
   // Walk beats change independently of the player's dialogue. The two
   // sprites lean towards one another only after both reach the same spot.
-  function beat(actors,clock){
+  function beat(actors,clock,player,t){
+    catVisit(actors,clock);
     for(const a of actors){
       if(!a.task)continue;
       a.lean=0;a.tender=false;a.bubble=0;
+      if(a.task.secret){
+        a.face=player?.x>577?'left':'right';
+        a.bubble=player?.x<=577&&a.role==='mei'?1:0;
+        continue;
+      }
+      passing(a,player,clock);
       if(!a.task.pair||!a.task.left||a.trip||a.carried)continue;
       const b=actors.find(b=>b.role===a.task.other);
       if(!b||b.task?.other!==a.role||b.carried||b.trip||Math.abs(b.x-a.x)>23||Math.abs(b.y-a.y)>6)continue;
@@ -93,6 +167,12 @@ window.FarmHearth=(()=>{
   }
   function plan(key,t,phase=0){
     if(!plans[key])return;
+    if(atSafe(t)&&key!=='luna'&&phase===0){
+      const first=key==='mei';
+      return {site:'closet',x:first?636:655,y:first?158:165,secret:true,prop:'key',
+        title:'In the closet',line:first?'Would you mind shutting the door?':'From the other side, Bun.',
+        label:'What’s in the safe?',action:'safe-secret',pair:true,left:first,other:first?'ramya':'mei'};
+    }
     const rows=plans[key],n=(index(t)+(key==='mei'?2:key==='ramya'?5:0)+phase)%rows.length;
     let choice=rows[n];
     if(key==='luna'&&get('age',3)>3){
@@ -118,11 +198,12 @@ window.FarmHearth=(()=>{
   function attach(a,t,clock){
     a.task=a.anchor.task;a.phase=0;a.nextTask=clock+14+a.seat*4;a.rest=0;
     a.face=a.task.pair?(a.task.left?'right':'left'):'down';
+    if(a.task.secret)a.nextTask=clock+86;
   }
   function routine(a,t,clock){
     if(!a.task||a.trip||a.bed)return false;
     a.walking=false;
-    if(clock<a.nextTask)return true;
+    if(a.species||clock<a.nextTask)return true;
     const goal=plan(a.role,t,++a.phase);
     a.task=goal;a.nextTask=clock+28+(a.seat*5+a.phase*3)%16;
     a.trip={goal,task:true,until:clock+21};
@@ -137,6 +218,14 @@ window.FarmHearth=(()=>{
     const {rect:r,ellipse:e}=p,x=Math.round(a.x),y=Math.round(a.y)-(a.role==='luna'?7:10);
     const ink='#392239',cream='#fff0c1',col='#d15d47';
     const frame=Math.floor(clock*3);
+    if(a.task.prop==='purr'){
+      if(frame%11<6)for(const i of [0,1])r(x+5+i*3,y-11-(frame+i)%3,1,2,'#ffe9aa');
+      return;
+    }
+    if(a.task.secret&&a.face==='left')return;
+    if(a.touchUntil>clock){
+      r(x+(a.gesture>0?5:-10),y-4,6,3,'#efae85');
+    }
     if(a.bubble){
       const bx=x+(a.bubble===1?5:15),by=y-19;
       r(bx-6,by-4,13,7,ink);r(bx-5,by-5,11,9,ink);r(bx-5,by-3,11,5,cream);r(bx-4,by-4,9,7,cream);
@@ -144,12 +233,14 @@ window.FarmHearth=(()=>{
       for(let i=0;i<3;i++)r(bx+i*3-3,by-(frame%3===i?1:0),1,1,ink);
     }
     if(a.tender){
-      const bx=x+10,by=y-18+Math.round(Math.sin(clock*3));
+      const bx=x+(a.touchUntil>clock?a.gesture*7:10),by=y-18+Math.round(Math.sin(clock*3));
       for(let j=0;j<4;j++)r(bx-4+j,by+j,8-j*2,1,'#d44060');
       r(bx-3,by-1,2,1,'#ed5576');r(bx+1,by-1,2,1,'#ed5576');r(bx-2,by,1,1,'#ffd8ba');
     }
     if(a.lean)return;
     switch(a.task.prop){
+      case 'key':
+        e(x+6,y-3,2,2,'#ffcc6f');r(x+6,y-3,7,1,cream);r(x+11,y-3,2,3,'#ffcc6f');break;
       case 'tea':
         r(x-5,y-3,6,5,cream);r(x+1,y-2,2,3,'#f3ba6a');r(x-4,y-3,4,1,'#8d573d');
         r(x-3+(frame%2),y-5-frame%4,1,2,'#fff9de97');break;
@@ -229,7 +320,7 @@ window.FarmHearth=(()=>{
     const line=first&&(!older||own)?first:(older?visit||FarmLulu.grownLine():key==='mei'&&t.breakfast?'The other side of the pancake looks like a rabbit. This side looks like the rabbit after it’s been run over.':task.line);
     const other=a.task?.other,childPair=key==='luna'||other==='luna';
     const pair=a.task?.pair&&!a.trip&&FarmGame.inspect().actors.some(b=>b.role===other&&b.partner===key&&!b.trip&&Math.hypot(b.x-a.x,b.y-a.y)<28);
-    const listen=pair&&['What are you two talking about?',()=>childPair?familyMoment(key==='luna'?other:key):exchange(t),'overhear'];
+    const listen=pair&&!task.secret&&['What are you two talking about?',()=>childPair?familyMoment(key==='luna'?other:key):exchange(t),'overhear'];
     if(key==='luna')set('turn.lulucall',get('turn.lulucall',0)+1);
     const p=key==='luna'?[listen,
       [older?'What are you working on?':task.label,older?'growing':task.action,'join'],
@@ -304,34 +395,76 @@ window.FarmHearth=(()=>{
   const stuff={
     cup:['a mug','cup','#e9eeeb'],charger:['the charger','wire','#39486c'],sock:['the other sock','sock','#ed8cb1'],
     book:['the open book','paper','#efe5a7'],bottle:['a water bottle','bottle','#5687ba'],quilt:['the purple blanket','quilt','#976caa'],
-    truck:['the truck','truck','#e64e39'],parcel:['an empty box','box','#daa46a'],remote:['the remote','remote','#302d42']
+    truck:['the truck','truck','#e64e39'],parcel:['an empty box','box','#daa46a'],remote:['the remote','remote','#302d42'],
+    laundry:['the clean sheet','laundry','#fff4dd'],tea:['the cold tea','tea','#b46539']
   };
   const shelves={
     'the library chair':[351,292,327,302],'the kitchen counter':[57,93,51,117],'the front mat':[178,264,166,264],
     'the basket':[25,298,45,298],'the sofa':[284,299,281,319],'the nightstand':[343,59,343,81],
-    'the dining table':[74,169,72,144],'the pile by the steps':[252,193,264,189]
+    'the dining table':[74,169,72,144],'the pile by the steps':[252,193,264,189],
+    'the rug in the library':[268,280,274,273]
   };
-  const defaults=['the kitchen counter','the library chair','the basket','the dining table','the front mat','the sofa','the basket','the pile by the steps','the nightstand'];
+  const rug='the rug in the library',materials=['parcel','quilt','laundry'];
+  const defaults={cup:'the kitchen counter',charger:'the library chair',sock:'the basket',book:'the dining table',
+    bottle:'the front mat',quilt:'the sofa',truck:'the basket',parcel:'the pile by the steps',remote:'the nightstand',
+    laundry:'the library chair',tea:'the kitchen counter'};
+  const things=()=>({...defaults,...get('objects',{})});
+  const materialsReady=positions=>materials.every(k=>positions[k]===rug);
+  function moveItem(id,place,who){
+    const positions=things(),from=positions[id];
+    if(place===from)return;
+    const path=get('thingPath',[]);
+    set('thingPath',[{id,from,place,who,at:today()},...path].slice(0,24));
+    set('objects',{...positions,[id]:place});
+    set('movedBy',{...get('movedBy',{}),[id]:who});
+  }
   function rearrange(t){
     const date=today(t),bucket=date+' '+Math.floor(t.minutes/180);
-    if(get('lastTidy')===bucket)return;
-    const locations=Object.keys(shelves),items=Object.keys(stuff);
-    const moved=get('objects',Object.fromEntries(items.map((id,i)=>[id,defaults[i]])));
-    const who=get('movedBy',{});
-    if(t.minutes>=405&&t.minutes<1230){
-      const k=(index(t)+t.day)%8,id=items[k];
-      if(moved[id]!=='your pocket'){
+    if(get('lastTidy')===bucket&&get('objects',{}).laundry)return;
+    const locations=Object.keys(shelves).filter(x=>x!==rug),items=Object.keys(stuff).filter(k=>k!=='remote');
+    const moved=things();
+    if(t.minutes>=405&&t.minutes<1230&&!FarmYears.future()){
+      const k=FarmArt.noise(t.day+31*t.month,Math.floor(t.minutes/180))%items.length,id=items[k];
+      if(!['your pocket',rug].includes(moved[id])){
         const destination=locations[(index(t)+k+3)%locations.length];
         if(Object.values(moved).filter(s=>s===destination).length<3&&moved[id]!==destination){
-          moved[id]=destination;who[id]=t.school?'mei':['mei','ramya','luna'][k%3];
+          moveItem(id,destination,t.school?'mei':['mei','ramya','luna'][k%3]);
+          moved[id]=destination;
         }
       }
     }
     if(t.bedtime&&t.day%9===3&&get('hidRemote')!==date){
-      if(!['your pocket','in use'].includes(moved.remote))moved.remote=['under the quilt','behind Mei’s pillow','in the toy basket'][(t.month+t.dayOfWeek)%3];
+      if(moved.remote!=='your pocket')moved.remote=['under the quilt','behind Mei’s pillow','in the toy basket'][(t.month+t.dayOfWeek)%3];
       set('hidRemote',date);
+    }else if(!t.bedtime&&moved.remote==='in use')moved.remote='the nightstand';
+    set('objects',moved);set('lastTidy',bucket);
+  }
+  // Draw and hit-test with identical coordinates. Extra items on the same
+  // surface form a shallow pile instead of stretching into the next room.
+  function arranged(positions){
+    const items=[],offsets={};
+    for(const [id,where] of Object.entries(positions)){
+      if(!Object.hasOwn(shelves,where)||!Object.hasOwn(stuff,id))continue;
+      const [a,b,tx,ty]=shelves[where],n=offsets[where]||0;
+      offsets[where]=n+1;
+      items.push({id,where,x:a+n%3*9,y:b-Math.floor(n/3)*6,tx,ty});
     }
-    set('objects',moved);set('movedBy',who);set('lastTidy',bucket);
+    return items;
+  }
+  function touch(point){
+    if(!FarmLife.household)return;
+    const state=FarmGame.inspect();
+    if(state.area!=='rabbit'||state.sitting||state.asleep)return;
+    if(state.actors.some(a=>Math.abs(point.x-a.x)<9&&point.y>=a.y-26&&point.y<=a.y+2))return;
+    const positions=things();
+    if(materialsReady(positions)&&point.x>=261&&point.x<304&&point.y>=253&&point.y<=282)
+      return {kind:'look',id:'third-window',x:278,y:272,label:'The third window'};
+    if(FarmYears.future())return;
+    for(const {id,x,y,tx,ty} of arranged(positions).reverse()){
+      if(Math.abs(point.x-x)<=(id==='quilt'?8:5)&&point.y>=y-9&&point.y<=y+2){
+        return {kind:'look',id:'item-'+id,x:tx,y:ty,label:stuff[id][0]};
+      }
+    }
   }
   function decorate(p,zone,t,clock){
     const {rect:r,ellipse:e}=p;
@@ -341,11 +474,9 @@ window.FarmHearth=(()=>{
       return;
     }
     if(zone!=='rabbit')return;
-    const positions=get('objects',{}),offsets={};
-    for(const [id,where] of Object.entries(positions)){
-      if(!shelves[where]||!stuff[id])continue;
-      const [a,b]=shelves[where],n=offsets[where]||0,x=a+n*8,y=b;
-      offsets[where]=n+1;
+    const positions=get('objects',{}),ready=materialsReady(positions);
+    for(const {id,where,x,y} of arranged(positions)){
+      if(where===rug&&ready&&materials.includes(id))continue;
       const c=stuff[id][2],ink='#59374a';
       e(x,y+1,4,1,'#34204050');
       switch(id){
@@ -357,9 +488,12 @@ window.FarmHearth=(()=>{
         case 'truck':r(x-5,y-5,9,4,c);r(x,y-8,3,4,c);for(const u of [-3,2])e(x+u,y,2,2,ink);break;
         case 'book':r(x-6,y-6,12,7,ink);for(const u of [-5,1])r(x+u,y-5,4,5,c);break;
         case 'cup':r(x-3,y-5,5,5,c);r(x-2,y-5,3,1,ink);r(x+2,y-4,2,3,c);break;
+        case 'laundry':for(let j=0;j<3;j++){r(x-6,y-7+j*3,12,3,'#957f88');r(x-5,y-7+j*3,11,2,c);r(x+2,y-7+j*3,1,2,'#537eaf');}break;
+        case 'tea':r(x-3,y-9,6,9,'#a0e5eb');r(x-2,y-6,4,6,c);r(x-2,y-7,2,2,'#ffecd0');r(x,y-11,1,6,'#ed6354');break;
         case 'quilt':for(let j=0;j<4;j++)r(x-11,y-4+j*2,17,2,j%2?c:'#cdc0ef');break;
       }
     }
+    if(ready)FarmHabits.smallFort(p,clock);
     if(get('wrap',false))for(let i=0;i<9;i++)r(95+i,163,1,10,i%2?'#ec7679':'#84b3dc');
     if(get('art')){r(17,36,10,12,'#fff7df');r(21,35,3,3,'#db5e5d');FarmLulu.tiny(r,18,39);}
     if(t.minutes>=480&&t.minutes<1215&&get('deliveryDay')!==today(t)){
@@ -368,35 +502,93 @@ window.FarmHearth=(()=>{
     }
   }
   function find(role){
-    const items=get('objects',{}),movers=get('movedBy',{});
-    show('Where is it?',say(role,role==='mei'?'Which one?':'Let me think.'),Object.keys(stuff).map((id,i)=>[
+    const items=things(),movers=get('movedBy',{});
+    show('Where is it?',say(role,role==='mei'?'Which one?':'Let me think.'),Object.keys(stuff).map(id=>[
       stuff[id][0],()=>{
-        const s=items[id]||defaults[i];
+        const s=items[id];
         const message=s==='your pocket'?'Check your pocket, Bunny.':s==='in use'?'It’s in your hand.':movers[id]===role?'I moved it. Try '+s+'.':'Last time I saw it? Try '+s+'.';
         show('Have you seen '+stuff[id][0]+'?',say(role,message),[['Look around',()=>house(s)],['Ask about something else',()=>find(role)]]);
       },id]));
   }
-  function house(where){
-    const positions=get('objects',{}),items=Object.keys(positions),pocket=items.find(k=>positions[k]==='your pocket');
+  function house(where,what){
+    const positions=things(),items=Object.keys(stuff),pocket=items.find(k=>positions[k]==='your pocket');
+    const gathering=get('collectWindow',false)&&!get('thirdWindow');
     function move(id,place){
-      positions[id]=place;set('objects',positions);set('movedBy',{...get('movedBy',{}),[id]:FarmLife.role});
-      event('moved','Tomorrow someone will ask where you put '+stuff[id][0]+'.');house(place);
+      moveItem(id,place,FarmLife.role);
+      event('moved','Tomorrow someone will ask where you put '+stuff[id][0]+'.');
+      if(place===rug&&materials.includes(id))return supplies();
+      house(place);
     }
+    const walkBack=['Walk it to the library',()=>{
+      closeModal();FarmGame.walkTo({kind:'look',id:'papers'});
+    },'carry-home'];
     const pick=k=>[stuff[k][0],()=>{
-      const s=positions[k];
-      scene(stuff[k][0],k==='book'?'A folded page. Somebody’s underlined the phrase about the wind twice.':k==='sock'?'Inside the cuff, a single grain of sand.':k==='remote'?'A faint row of teeth marks along the back.':'You find it by '+s+'.',
-        [k==='book'&&['Read it','math'],k==='remote'&&['Put it by the bed',()=>move(k,'the nightstand')],
-          !pocket&&['Pick it up',()=>move(k,'your pocket'),'take'],['Leave it here',()=>house(s)]]);
+      const s=positions[k],owner=get('movedBy',{})[k];
+      const clues={book:'A folded page. Somebody’s underlined the phrase about the wind twice.',
+        sock:'Inside the cuff, a single grain of sand.',remote:'A faint row of teeth marks along the back.',
+        laundry:'A folded white sheet with a small blue ink stain in one corner.',
+        parcel:'Two handles cut in the sides. A moving box, according to the label.',
+        quilt:'Held up to the light, the purple looks almost black. No light comes through the middle.',
+        tea:'One sip left. Half a moon of lip balm on the rim.',cup:'Dry now. Somebody washed it and put it back exactly where they found it.'};
+      const who=owner?(owner===FarmLife.role?'You put it here.':FarmLife.names[owner]+' was here.'):'';
+      scene(stuff[k][0],[(clues[k]||'You find it by '+s+'.'),who].filter(Boolean),[
+        k==='book'&&['Read it','math'],k==='remote'&&['Put it by the bed',()=>move(k,'the nightstand')],
+        !pocket&&['Pick it up',()=>move(k,'your pocket'),'take'],
+        pocket&&pocket!==k&&['Leave '+stuff[pocket][0]+' and take this',()=>{
+          moveItem(pocket,s,FarmLife.role);move(k,'your pocket');
+        },'swap'],
+        materials.includes(k)&&FarmLife.household&&['What’s it for?',supplies,'plans'],
+        ['Leave it here',()=>house(s)]]);
     },k];
+    if(what&&items.includes(what))return pick(what)[1]();
     if(where&&Object.values(positions).includes(where)||shelves[where]){
-      show(where==='your pocket'?'In your pocket':where,text(where==='your pocket'?'Find a place for it.':'You can still see a little ring where a glass once stood.'),
-        [...items.filter(id=>positions[id]===where&&where!=='your pocket').map(pick),
+      const held=where==='your pocket';
+      show(held?'In your pocket':where,text(held?'You’re carrying '+stuff[pocket][0]+'.':'You can still see a little ring where a glass once stood.'),
+        [pocket&&gathering&&materials.includes(pocket)&&held&&FarmGame.inspect().area==='rabbit'&&walkBack,
+          pocket&&gathering&&materials.includes(pocket)&&held&&['Lay it on the rug',()=>move(pocket,rug),'lay'],
           pocket&&shelves[where]&&['Leave '+stuff[pocket][0]+' here',()=>move(pocket,where),'put'],
-          ['Elsewhere in the house',()=>house()]]);
+          where===rug&&['What they’re making',supplies,'plans'],
+          ...items.filter(id=>positions[id]===where&&!held).map(pick),
+          ['Elsewhere in the house',()=>house(),'elsewhere']]);
       return;
     }
     show('Around the house',text(pocket?'You’re carrying '+stuff[pocket][0]+'.':'The things we put down without thinking.'),
-      [...new Set([...Object.keys(shelves),...Object.values(positions)])].filter(k=>k!=='your pocket').map(s=>[s,()=>house(s),null,items.filter(k=>positions[k]===s).map(k=>stuff[k][0]).join(' · ')]));
+      [FarmLife.household&&[get('thirdWindow')?'Climb inside the third window':'A note from Mei and Ramya',supplies,'plans'],
+       get('thingPath',[]).length&&['Who put that there?',history,'trail'],
+       ...[...new Set([...Object.keys(shelves),...Object.values(positions)])].filter(k=>k!=='your pocket').map(s=>[s,()=>house(s),null,items.filter(k=>positions[k]===s).map(k=>stuff[k][0]).join(' · ')])]);
+  }
+  function history(){
+    const path=get('thingPath',[]);
+    const list=path.map(({id,from,place,who,at})=>{
+      const start=from==='your pocket'?'out of a pocket':'from '+from;
+      const end=place==='your pocket'?'into a pocket':'to '+place;
+      return '<div class="life-paper">'+fine(at)+text((FarmLife.names[who]||'Somebody')+' took '+stuff[id][0]+' '+start+' '+end+'.')+'</div>';
+    });
+    show('Who put that there?',list.join(''),[['Go looking',()=>house()]]);
+  }
+  function supplies(){
+    if(!FarmLife.household)return;
+    if(FarmYears.future()){
+      if(get('thirdWindow'))return FarmHabits.inside();
+      return scene('On the back of a label','In Mei’s handwriting, “Can we get a whole room into this box?” A smaller hand has put a tick beside the question.',[['Look for the box at three',()=>open('era',3)]]);
+    }
+    if(!get('collectWindow'))set('collectWindow',true);
+    const obj=things(),packed=materials.filter(k=>obj[k]===rug);
+    if(packed.length===materials.length)return FarmHabits.inside();
+    const root=show('The third window',canvas(148,70,'A fort coming together in the library')+
+      (packed.length===0?say('mei','We have a hole in a box and an idea. Can you bring these to the rug in the library?'):
+      packed.length===1?say('ramya','The box keeps shrinking. Or there are more of us in here than we planned for.'):
+      say('mei','If you can see your hand in here, it’s too bright.'))+
+      fine('One thing at a time. You can tap the objects in the house too.'),[
+        ...materials.filter(k=>!packed.includes(k)).map(k=>{
+          const carried=obj[k]==='your pocket';
+          return [carried?'Leave '+stuff[k][0]+' on the rug':stuff[k][0],()=>{
+            if(carried){moveItem(k,rug,FarmLife.role);supplies();}else house(obj[k],k);
+          },'bring-'+k,carried?'Here in the library':obj[k]];
+        }),
+        ['The rest of the house',()=>house(),'elsewhere'],
+        ['Leave them to it',closeModal]]);
+    FarmHabits.fort(root,packed);
   }
   const fridgeRows=[
     ['Top shelf','For everybody',['Milk','Strawberries','Half a watermelon','A jar with one pickle left']],
@@ -516,7 +708,11 @@ window.FarmHearth=(()=>{
       const b=document.createElement('button');b.className='btn';b.type='button';b.textContent=id==='library'?'Open a book':id==='art'?'Draw with Lulu':'Listen to the toy phone';
       b.onclick=()=>open(({library:'library',art:'draw',bear:'toy'})[id]);modal.querySelector('#editor').appendChild(b);return true;
     }
-    if(id==='library')open('library');
+    if(id==='safe'&&atSafe(now)&&FarmGame.inspect().actors.filter(a=>a.activity==='In the closet').length===2)safe();
+    else if(id.startsWith('item-')&&FarmLife.household)house(null,id.slice(5));
+    else if(id==='third-window')supplies();
+    else if(id==='papers'&&get('collectWindow')&&materials.some(k=>things()[k]==='your pocket'))house(rug);
+    else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');
     else if(id==='car'&&FarmLife.household){open('police',t);}
     else if(id==='toys'||id==='art')open('draw');
@@ -543,6 +739,6 @@ window.FarmHearth=(()=>{
       for(let i=0;i<3;i++){const d=(n+i*7)%20;e(73+Math.round(3*Math.sin(d/4)),27-d,2,2,'#fffdd699');}
     });
   }
-  FarmLife.register({doorbell:door,table,couch,wraps,fridge,papers:house,kitchen,song:()=>FarmDevices.home('mei')});
-  return {beat,position,attach,routine,arrive,item,talk,look,hugScene,affection,rearrange,decorate,remote,exchange};
+  FarmLife.register({'safe-secret':safe,'third-window':supplies,doorbell:door,table,couch,wraps,fridge,papers:house,kitchen,song:()=>FarmDevices.home('mei')});
+  return {touch,sleepIn:FarmNight.sleepIn,quilt:FarmNight.quilt,snuggle:FarmNight.snuggle,beat,position,attach,routine,arrive,item,talk,look,hugScene,affection,rearrange,decorate,remote,exchange};
 })();
