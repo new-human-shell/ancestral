@@ -11,14 +11,14 @@ private final class LocalAssets: NSObject, WKURLSchemeHandler {
             task.didFailWithError(URLError(.badURL)); return
         }
         let path = url.path == "/" ? "index.html" : String(url.path.dropFirst())
-        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png"]
+        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","ttf":"font/ttf"]
         let file = folder.appendingPathComponent(path)
-        guard path.range(of:#"^(art/)?[A-Za-z0-9_.-]+\.(html|js|css|png)$"#,options:.regularExpression) != nil,
+        guard path.range(of:#"^(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|fonts/[A-Za-z0-9_-]+\.ttf)$"#,options:.regularExpression) != nil,
               let mime = types[file.pathExtension], let bytes = try? Data(contentsOf:file) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
         task.didReceive(URLResponse(url:url,mimeType:mime,expectedContentLength:bytes.count,
-                                    textEncodingName:file.pathExtension == "png" ? nil : "utf-8"))
+                                    textEncodingName:["png","ttf"].contains(file.pathExtension) ? nil : "utf-8"))
         task.didReceive(bytes)
         task.didFinish()
     }

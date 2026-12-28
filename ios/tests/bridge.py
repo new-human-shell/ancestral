@@ -1,6 +1,7 @@
 """Exercise the real iOS JavaScript bridge and shared screens with synthetic native replies."""
 from pathlib import Path
 import os
+import re
 import sys
 import json
 from playwright.sync_api import expect, sync_playwright
@@ -51,10 +52,20 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
 """
 
 def main():
+    # The JS bridge fixture uses file URLs. Also check the separate native
+    # URL handler against the actual paths used by bundled CSS.
+    swift=(ROOT/'ios/Ancestral/HomesteadViewController.swift').read_text()
+    allowed=re.compile(re.search(r'path.range\(of:#"(.*?)"#',swift).group(1))
+    assets=ROOT/'app/src/main/assets'
+    fonts=[font for css in assets.glob('*.css')
+           for font in re.findall(r"""url\(['"]?(fonts/[^'")]+)""",css.read_text())]
+    assert fonts and all(allowed.fullmatch(font) and (assets/font).is_file() for font in fonts)
+    assert '"ttf":"font/ttf"' in swift and not allowed.fullmatch("fonts/../index.html")
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
         page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
         page.set_default_timeout(6000)
+        page.set_default_navigation_timeout(45000)
         errors=[]
         page.on('pageerror', lambda exc: errors.append(str(exc)))
         bridge=(ROOT/'ios/Ancestral/Bridge.js').read_text()
