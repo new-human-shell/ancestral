@@ -446,6 +446,11 @@ window.FarmDesk=(()=>{
           get('art')?'She put one of my drawings in here. A line runs off the edge of the page onto the next one.':'There’s a little drawing in the corner. Three heads squeezed together in front of a screen.',
         'A second note in the same hand. “All three of us said ‘I see you too’ at exactly the same time.”']}
     ];
+    if(get('reels',[]).length||get('reelsDone',[]).length)files.push({
+      file:'projector',title:'Two windows',kind:'Film',by:'Santa Barbara · kitchen table',to:'seminar',link:'Try the projector',
+      lines:['I thought Dad had made this for me. There’s a list of his office hours written on the bottom, under the glue.',
+        get('reels',[]).length?'There’s a film in here called “'+get('reels')[0].title+'”. The label is newer than the box.':'Two little windows. I used to put my finger through them.',
+        'Somebody had to carry this thing all the way from California.']});
     if(files.every(p=>s.openedAt28?.includes(p.file))){
       files.push({file:'morning',title:'Before anybody got up',kind:'An unsaved window',by:'Luna · 28',to:'capsule',link:'Write a letter of my own',lines:[
         'When I was little I thought my parents turned off when I went to bed. In the morning I’d open the door and there they’d be, three perfectly good parents.',

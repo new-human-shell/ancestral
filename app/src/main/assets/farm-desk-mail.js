@@ -17,7 +17,7 @@ window.FarmDeskMail=(()=>{
         [2019,'That’s the first realistic model of a party I’ve seen.'],
         [2025,'I just read the second half of your message. What if they only move when two neighbors are laughing?']],
       replies:['I left the model running overnight. They elected a hallway.','I thought of a reason to try it on a ring. I’ve put it right here so I’ll see it next time I check my mail.']},
-    {id:'seminar',from:'Seminar room · Santa Barbara',subject:'The projector has moved',wait:2,
+    {id:'seminar',from:'Seminar room · Santa Barbara',subject:'The projector has moved',wait:2,attachment:['seminar','Open the projector case'],
       lines:[[2013,'Tuesday at four. The sign on the door says Wednesday. That’s the previous sign.'],
         [2013,'Will the room have a blackboard?','You'],
         [2013,'Yes. Both rooms do. We’ll know which one is ours when the speaker gets here.'],
@@ -102,7 +102,7 @@ window.FarmDeskMail=(()=>{
       lines:[[2016,'First commit. Draw equally spaced ticks.'],[2026,'A stranger just starred this repository.']],
       replies:['No automatic replies are monitored. A real person might be hanging around the issue tracker.']}
   ];
-  const world=new Set(['math','school','lab','phone','years','library','capsule']);
+  const world=new Set(['seminar','math','school','lab','phone','years','library','capsule']);
   function box(s){
     const m=s.mail??={records:{},offset:0};
     const week=(s.week||1)+m.offset;

@@ -40,3 +40,24 @@
 .friendbook .fb-blocked{color:#682836;background:#ffebe6;font:13px/1.4 Arial,sans-serif}
 @media(max-width:360px){.pixel-tabs button{font-size:10px}.fb-list button{padding:8px;gap:6px}.fb-list strong{font-size:12px}}
 .fb-recall{display:block;text-align:center;padding:7px 0}
+
+/* Attachments stay inside the message reader. The paper and ink belong to
+   the book. Friendbook itself keeps its usual narrow blue header. */
+.fb-earlier,.fb-file,.fb-picks button{min-height:39px;font:600 13px/1.3 Arial,sans-serif;color:#264979;background:#fbfdff;border:1px solid #b8cbe0;padding:6px 10px}
+.fb-earlier{display:block;margin:auto;background:none;border:0;font-weight:400;text-decoration:underline;text-underline-offset:3px}
+.fb-file{display:block;width:100%;text-align:left;margin:7px 0;border-left:4px solid #5278a6;padding:10px}
+.fb-file small{display:block;margin-top:4px}
+.fb-pages{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;background:#fff5df;padding:12px;color:#443448}
+.fb-pages p{font:16px/1.35 Georgia,serif;margin:9px 0}
+.fb-pages p.fb-detail{font-size:14px;color:#754951;font-style:italic}
+.fb-pages .fb-stop{display:block;font:700 16px/1.3 Georgia,serif;overflow-wrap:anywhere;margin-top:8px}
+.fb-pages canvas.fb-bus{width:100%;height:auto;margin:auto;max-width:364px;box-shadow:0 0 0 2px #372546}
+.fb-pages input{font:16px/1.3 Arial,sans-serif;padding:7px;width:100%;border:1px solid #74586e;background:#fffdfa;color:#362a3a;margin-top:5px}
+.fb-picks{display:flex;gap:5px;margin:10px 0}
+.fb-picks button{flex:1;min-width:0;min-height:43px;padding:5px 4px;background:#fffdfa;border-color:#b5989c;color:#543547}
+.fb-picks button:active,.fb-picks button[aria-pressed=true]{background:#513753;border-color:#513753;color:#fff}
+.fb-study{background:#fffdf6;border:1px solid #c8b18e;padding:10px;text-align:center}
+.fb-study b{display:block;font:66px/1.2 serif;color:#2e3854}
+.fb-study i{font:italic 19px Georgia,serif}
+.fb-pages:has(.fb-study) p{font:14px/1.4 Arial,sans-serif}
+@media(max-height:500px){.fb-pages canvas.fb-bus{max-width:210px}}

@@ -484,6 +484,129 @@ window.FarmLessons=(()=>{
     for(let j=0;j<6;j++)a.r(79,20+j*4,34-j*2,1,'#a09489');
     a.box(86,3,23,11,ink);a.r(94,3,7,2,paper);
   }
+  const stems={poppy:'California poppy',daisy:'White daisy',lupine:'Lupine',rosemary:'Rosemary'};
+  const pressings=()=>ui().get('gardenVisits',[]);
+  const seminar=()=>FarmLife.open('seminar');
+  function garden(t,id){
+    const {get,put,page,day,adultLuna,canvas,motion}=ui();
+    const art=FarmPlacesArt,age=FarmYears.age(),today=day(t);
+    const isToday=v=>v&&v.age===age&&v.day===today;
+    const cut=get('cutStem'),carrying=isToday(cut)?cut.kind:null;
+    const here=pressings(),last=here.at(-1);
+    const years=['Visit another year',()=>FarmLife.open('years')];
+    const bench=['Sit on the bench',()=>sit(false)];
+    const returnVisit=adultLuna()&&here.some(v=>v.age<28);
+    const label=v=>{
+      const date=new Date(v.day*86400000).toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+      return date+(FarmLife.household?'  ·  Luna at '+v.age:'');
+    };
+    function pick(atStone){
+      const options=Object.entries(stems).map(([kind,name])=>[name,()=>{
+        if(atStone)return grave(kind);
+        put('cutStem',{day:today,age,kind});
+        closeModal();FarmGame.walkTo({kind:'look',id:'john-grave'});
+      }]);
+      const root=page('The cutting bed',atStone?'A few stems in a jar of water.':'I can carry a stem over to John’s grave. There’s a book here for pressing flowers.',
+        options,canvas('Poppy, daisy, lupine and rosemary',144,50));
+      const a=view(root);
+      a.r(0,0,144,50,'#243f43');
+      Object.keys(stems).forEach((kind,i)=>art.bloom(a,kind,18+36*i,42,3));
+    }
+    function grave(kind){
+      const text=kind?stems[kind]+'. I turn the stem so the flower faces the water.':
+        returnVisit?'I know this spot down to the chip in the stone. There are flowers in the book from when I was little.':
+        last?'A stem from my last visit still rests against the stone.':
+        'I imagine a garden above the sea, close enough to walk here after class. Just the one name on the stone.';
+      const options=[];
+      if(kind)options.push(['Leave it for John',()=>{
+        const found=here.findIndex(v=>isToday(v)&&v.kind===kind);
+        if(found<0)put('gardenVisits',[...here,{age,day:today,kind}]);
+        put('cutStem',null);
+        const index=found<0?here.length:found;
+        page('For John',found<0?'I lay it against the stone. A second stem, pressed flat, goes into the book under the eaves.':'The first stem holds the second one in place.',
+          [['Open the book here',()=>book(index)],bench]);
+      }]);
+      options.push([kind?'Another flower':'Choose a flower',()=>pick(true)]);
+      if(!kind&&last)options.push(['See the pressed flowers',()=>book()]);
+      if(!kind)options.push(bench);
+      const root=page('John’s grave',text,options,canvas('John’s stone in the garden',144,60));
+      const a=view(root);
+      a.r(0,0,144,60,'#416757');
+      for(const x of [6,16,25,118,130,141])art.bloom(a,x%2?'rosemary':'lupine',x,59,3);
+      a.e(72,27,39,23,'#ede6cf');a.r(33,27,79,29,'#ede6cf');
+      a.text(72,22,'JOHN',ink,2);a.box(28,49,89,10,'#aaa69b',ink,paper);
+      if(kind||last)art.bloom(a,kind||last.kind,99,57,2);
+    }
+    function book(i=pressings().length-1){
+      const entries=pressings(),v=entries[i];
+      if(!v){
+        const choices=[bench];if(FarmLife.household)choices.push(years);
+        return page('Between the pages','Two sheets of blotting paper. I can press a flower here for each visit to John’s grave.',choices);
+      }
+      const note=v.line?'\n\n'+v.line:'';
+      const reply=v.later?'\n\nLuna at 28\n'+v.later:'';
+      const lookingBack=adultLuna()&&v.age<28;
+      const options=[];
+      if(lookingBack)options.push([v.later?'Edit my line':'Add what I see now',()=>write(i,'later')]);
+      else if(age===v.age)options.push([v.line?'Edit my line':'Note what I saw',()=>write(i,'line')]);
+      if(i>0)options.push(['Previous flower',()=>book(i-1)]);
+      if(i<entries.length-1)options.push(['Next flower',()=>book(i+1)]);
+      if(FarmLife.household)options.push(years);
+      const root=page('Pressed flowers',label(v)+'\n'+stems[v.kind]+note+reply,options,canvas('A sprig of '+stems[v.kind]+' held with two paper bands',144,53));
+      const a=view(root);
+      a.r(0,0,144,53,'#edce95');a.r(4,0,136,53,'#e6dab3');
+      for(const x of [13,89])for(let j=0;j<6;j++)a.r(x,12+j*6,24+(j*11)%16,1,'#c7b183');
+      art.bloom(a,v.kind,65,44,3);
+      for(const y of [32,40])a.box(57,y,20,4,'#eddaaa','#bf9f77',paper);
+    }
+    function write(i,key){
+      const {panel,action}=ui(),entries=pressings(),v=entries[i];
+      const root=panel(stems[v.kind],'<p>'+esc(label(v))+'</p>'+
+        (key==='later'&&v.line?'<p class="away-pencil">'+esc(v.line)+'</p>':'')+
+        '<label>'+(key==='later'?'From here, at twenty-eight':'What I noticed here')+
+        '<textarea maxlength="400" rows="3"></textarea></label>'+
+        '<div class="away-line">'+action('keep','Keep this line')+action('return','Go back')+'</div>',{
+          keep:()=>{
+            const copy=entries.slice();copy[i]={...v,[key]:root.querySelector('textarea').value.trim()};
+            put('gardenVisits',copy);book(i);
+          },return:()=>book(i)
+        });
+      root.querySelector('textarea').value=v[key]||'';
+    }
+    function sit(low){
+      const text=low?'From down here the whole ocean is gone. A snail is working its way along the wall.':
+        returnVisit?'This bench used to be so high I had to climb up with both hands. I can still put my feet where they were.':
+        'A question from the seminar with Leda and John keeps coming back.\n\nHow do you find out what somebody else has seen?';
+      const options=[[low?'Stand up':'Look from a child’s height',()=>sit(!low)],['Remember the seminar',seminar]];
+      if(!adultLuna()&&low&&last)options.push(['Put a note in the book',()=>book()]);
+      if(returnVisit)options.push(['Find a flower from my childhood',()=>book(here.findIndex(v=>v.age<28))]);
+      if(FarmLife.household)options.push(years);
+      const root=page('Facing the water',text,options,'<div data-score="mute">'+canvas(low?'A little snail on the garden wall':'A white sail passing the islands',144,79)+'</div>');
+      const a=view(root),{r,e,f,d}=a;
+      art.coast(a,t.night);
+      const y=low?38:72;
+      r(0,y,144,79-y,'#9b836e');r(0,y,144,3,'#edd3a0');
+      for(let i=0;i<9;i++)r(i*22,y+4,2,39,'#846c68');
+      for(const x of [0,14,133,143])art.bloom(a,x%2?'daisy':'poppy',x,82,low?5:2);
+      const still=d.getImageData(0,0,144,79);
+      motion(root,c=>{
+        d.putImageData(still,0,0);
+        if(low){
+          const x=43+(c*2)%66;
+          r(34,41,Math.floor(x-34),1,'#dfeac6');e(x,36,8,2,'#ba8a53');r(x+5,31,3,5,gold);
+          r(x+4,29,1,3,ink);r(x+8,29,1,3,ink);e(x-2,32,5,5,ink);e(x-2,32,4,4,'#c76638');e(x-2,32,2,2,ink);r(x-3,32,3,1,gold);
+        }else{
+          art.glints(r,97,c);
+          const x=36+(c*3)%91;
+          r(x,56,15,2,ink);r(x+2,58,10,1,red);f([[x,55],[x+8,42],[x+8,55]],paper);f([[x+9,55],[x+9,45],[x+14,55]],gold);
+        }
+      },10);
+    }
+    if(id==='john-grave')grave(carrying);
+    if(id==='cut-flowers')pick(false);
+    if(id==='garden-book')book();
+    if(id==='garden-bench')sit(false);
+  }
   function use(id,t){
     const {page}=ui();
     switch(id){
@@ -495,6 +618,8 @@ window.FarmLessons=(()=>{
       case 'copier':copier();break;
       case 'dissertation':dissertation();break;
       case 'lecture':lecture();break;
+      case 'seminar':seminar();break;
+      case 'john-grave':case 'garden-bench':case 'garden-book':case 'cut-flowers':garden(t,id);break;
       case 'archive-2017':archive();break;
       case 'drive':drive();break;
       case 'breakfast-menu':breakfast();break;

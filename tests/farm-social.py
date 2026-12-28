@@ -49,17 +49,62 @@ def send(page, text):
     farm.click(page, '.fb-send')
 
 
+def keepsakes(page):
+    thread(page, 'sakura')
+    send(page, 'Learn Japanese?')
+    assert 'three cards' in page.locator('.fb-log p').last.inner_text()
+    farm.click(page, '.fb-earlier')
+    farm.click(page, '.fb-file')
+    farm.click(page, '[data-guess="2"]')
+    assert 'Try again' in page.locator('.fb-study').inner_text()
+    for i in (0, 1, 2):
+        farm.click(page, f'[data-card="{i}"]')
+        farm.click(page, f'[data-guess="{i}"]')
+    assert '3 of 3' in page.locator('.fb-pages').inner_text()
+    farm.click(page, '.fb-back')
+    send(page, 'Moon?')
+    assert 'tsuki' in page.locator('.fb-log p').last.inner_text()
+    farm.click(page, '.fb-back')
+    thread(page, 'debbie')
+    assert not page.locator('.fb-file').count()
+    page.locator('.fb-compose input').fill('Just looking')
+    farm.click(page, '.fb-earlier')
+    farm.click(page, '.fb-file')
+    farm.click(page, '[data-bell]')
+    assert 'socks' in page.locator('.fb-pages').inner_text()
+    for word in ('kawa', 'hon', 'tsuki'):
+        farm.click(page, '[data-next]')
+        assert word in page.locator('.fb-stop').inner_text()
+        farm.click(page, '[data-bell]')
+    page.locator('.fb-pages input').fill('<b>Two desks</b>')
+    farm.click(page, '[data-title]')
+    assert page.locator('.fb-stop').inner_text() == '<b>Two desks</b>'
+    assert not page.locator('.fb-stop b').count()
+    farm.click(page, '.fb-back')
+    assert page.locator('.fb-compose input').input_value() == 'Just looking'
+    farm.click(page, '.fb-send')
+    assert page.locator('.fb-blocked').is_visible()
+    assert not page.locator('.fb-log .mine').count()
+    farm.click(page, '.fb-back')
+
+
 def friends(page):
     page.evaluate('Math.random = () => .99')
     tab(page, 'friends')
-    ids = {'kite', 'jing', 'eran', 'debbie', 'bagel', 'breezy', 'avery'}
+    ids = {'kite', 'jing', 'eran', 'debbie', 'bagel', 'breezy', 'avery', 'sakura'}
     cards = page.locator('[data-friend]')
-    assert set(cards.evaluate_all('rows => rows.map(b => b.dataset.friend)')[:7]) == ids
+    assert set(cards.evaluate_all('rows => rows.map(b => b.dataset.friend)')[:8]) == ids
     years = [d[-4:] for d in page.locator('.fb-list time').all_inner_texts()]
-    assert len(years) > 7 and years[:7] == ['2026'] * 7 and set(years[7:]) == {'2017'}
+    assert len(years) > 8 and years[:8] == ['2026'] * 8 and set(years[8:]) == {'2017'}
     assert page.locator('.fb-list canvas').evaluate_all(
-        'cs => cs.length > 7 && cs.every(c => c.width === 24 && c.height === 24) && '
-        'new Set(cs.slice(0,7).map(c => c.toDataURL())).size === 7')
+        'cs => cs.length > 8 && cs.every(c => c.width === 24 && c.height === 24) && '
+        'new Set(cs.slice(0,8).map(c => c.toDataURL())).size === 8')
+    for friend in ('debbie','sakura'):
+        thread(page,friend)
+        farm.click(page,'.fb-earlier')
+        dates=page.locator('.fb-log time').all_inner_texts()
+        assert all(d.startswith('Aug ') and d.endswith(', 2026') for d in dates),dates
+        farm.click(page,'.fb-back')
     thread(page, 'old-0')
     assert '2017' in page.locator('.fb-log').inner_text() and not page.locator('.fb-send').count()
     farm.click(page, '.fb-back')
@@ -80,6 +125,7 @@ def friends(page):
             send(page, 'Hello again')
             assert 'talk to me' in page.locator('.fb-log p').last.inner_text().lower()
         farm.click(page, '.fb-back')
+    keepsakes(page)
     thread(page, 'kite')
     send(page, 'Test note')
     assert page.locator('.fb-sent').is_visible()
@@ -125,6 +171,14 @@ def persisted(page, saved):
     farm.click(page, '.fb-back')
     thread(page, 'avery')
     assert page.locator('.fb-log .mine').last.inner_text() == 'Coffee?'
+    farm.click(page, '.fb-back')
+    thread(page, 'debbie')
+    farm.click(page, '.fb-earlier')
+    farm.click(page, '.fb-file')
+    assert page.locator('.fb-stop').inner_text() == '<b>Two desks</b>'
+    farm.click(page, '[data-loop]')
+    farm.click(page, '[data-next]')
+    assert 'kawa' in page.locator('.fb-stop').inner_text()
 
 
 with sync_playwright() as pw:
@@ -136,4 +190,4 @@ with sync_playwright() as pw:
     persisted(page, saved)
     assert not errors, errors
     browser.close()
-    print('PASS Career posts, praise and spam, Friends archive, replies, blocks, sent status and scheduled messages')
+    print('PASS Career, Friends archive, Debbie’s book, Sakura’s cards, replies, blocks and scheduled messages')

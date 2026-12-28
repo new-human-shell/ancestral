@@ -531,7 +531,7 @@ window.FarmHearth=(()=>{
   function kitchen(){
     const root=show('While the kettle boils',canvas(128,52,'A little kettle in the light of the kitchen window')+
       text(FarmDay.time().minutes<390?'For a minute the fridge is the only thing awake with you.':'Four cups. The smallest one has handles on both sides.'),
-      [['Put coffee on',()=>{event('coffee','Before anybody came down, coffee.');scene('A small kitchen','There’s enough time to read a page or two.',[['Open a book','library'],['Work on a sentence','editor'],['Stay with the quiet',closeModal]]);}],['Make a pot of tea','radical'],['Open the refrigerator','fridge'],['Play with light','light']]);
+      [['Put coffee on',()=>{event('coffee','Before anybody came down, coffee.');scene('A small kitchen','There’s enough time to read a page or two.',[['Open a book','library'],['Work on a sentence','editor'],['Stay with the quiet',closeModal]]);}],['Make a pot of tea','radical'],FarmLife.household&&['The kitchen window','afternoon','afternoon'],['Open the refrigerator','fridge'],['Play with light','light']]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,128,52,'#ba7350');r(4,3,120,33,'#543444');
       r(7,5,114,29,FarmDay.time().night?'#3b355a':'#e99c65');e(92,14,7,7,'#ffe595');

@@ -35,6 +35,12 @@ The clock and the years are independent. Previewing an hour or a date changes th
 - Take the road past IHOP to Grandma’s. Sit down with her when there’s a problem in the neighborhood. Someone besides Grandma may have a solution. Bring an old photograph, look for the dogs at Briarwood, or stay for a game at Mark and Susie’s house.
 - Open **Calendar** for seasonal visits and birthdays. Check the front step for a parcel, or the nightstand for an idea. If you like the idea, write it down.
 
+### A few half-hidden stories
+
+- **Y → People → Leda & John** opens a projector case from Santa Barbara. You can make a film and pass the phone to someone else. Leave a reel there and look for it on the old computer at twenty-eight. The same case is on campus, near a path down to an imagined memorial garden. Take a flower or just sit awhile.
+- Look out the **kitchen window**. Mei and Ramya have a project that takes four afternoons. They’ll do it even if you never see them work. Find it again in **Y → Keepsakes → While I was out**.
+- At a café, plug in the laptop. Look for **Earlier messages** in Sakura’s and Debbie’s threads in Friends. It helps to know three words of Japanese. Sakura can teach you all three.
+
 ### Keeping this story
 
 The story uses original art, invented conversations, reconstructed places and fictionalized correspondence inspired by family stories and the author’s work. A few lines and characters draw on supplied examples. The illustrated mail and borrowed phones have no connection to anyone’s real account. The app’s existing contact and messaging features are separate.
@@ -225,4 +231,4 @@ To invite another household adult with a permanent house key, set up your own An
 
 For the new interactive regression tests, run the following with a working Chromium executable and Playwright:
 
-    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons; do CHROMIUM=/path/to/chromium python tests/$t.py; done
+    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons farm-afternoon farm-garden farm-seminar; do CHROMIUM=/path/to/chromium python tests/$t.py; done

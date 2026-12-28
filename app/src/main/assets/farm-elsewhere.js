@@ -1,4 +1,4 @@
-/* A public side street and eleven other walkable places. Historic scenes make
+/* A public side street and other walkable places. Historic scenes make
    their own cast. They never alter ages, households, mail or the farm clock. */
 'use strict';
 window.FarmElsewhere=(()=>{
@@ -11,6 +11,7 @@ window.FarmElsewhere=(()=>{
     elsewhen:['Elsewhen',526,236],
     edmonton:['Edmonton · winter term',372,240],
     santabarbara:['Santa Barbara · by the sea',396,232],
+    garden:['An imagined garden',354,254],
     california:['California · eight hours',474,228],
     apartment:['California · the early apartment',302,232],
     trading:['New York · before the bell',360,232],
@@ -191,7 +192,15 @@ window.FarmElsewhere=(()=>{
         base('lecture','A class by the sea',301,101,115,55,18);
         base('dissertation','Unfinished dissertation',72,201,71,42,21);
         base('archive-2017','2017',325,200,66,47,22);
+        base('seminar','Leda and John · seminar',147,189,48,42,9);
+        door('garden','Memorial garden','garden','right',380,130,357,130,[339,112,57,38]);
         fixed(121,139);pace(270,126,298,145);fixed(224,128);break;
+      case 'garden':
+        bounds=rect(9,89,w-18,155);exit('Back to campus','santabarbara',177);
+        base('john-grave','John’s grave',177,118,54,46,30);
+        base('cut-flowers','Choose flowers',84,155,70,42,26);
+        base('garden-book','Pressed flowers',262,136,52,51,19);
+        base('garden-bench','Sit a while',244,211,69,34,22);break;
       case 'california':
         bounds=rect(10,91,w-20,124);exit('Elsewhen','elsewhen',144);
         base('drive','The eight-hour drive',82,125,112,60,26);

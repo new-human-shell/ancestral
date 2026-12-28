@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 spec = importlib.util.spec_from_file_location('farm_day', Path(__file__).with_name('farm-day.py'))
 farm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
-AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara '
+AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara garden '
          'california apartment trading escondido carolina').split()
 
 

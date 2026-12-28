@@ -46,7 +46,7 @@ window.FarmDevices=(()=>{
     if(!FarmLife.household)return FarmDay.showClock();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
       ['The computer I grew up with','old-home','old-home'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
-      ['The family album','gallery'],['An old recording','recording'],['The photograph','elsewhen'],
+      ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
       ['Marks on the door','years','years'],['Music','score'],['Back to three',()=>open('era',3),'three']]);
     if(!screens[id])id='jason';
     const t=FarmDay.time(),title=FarmLife.names[id]+'’s phone';

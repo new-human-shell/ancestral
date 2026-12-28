@@ -102,7 +102,7 @@ window.FarmCircles=(()=>{
         newPost?'New letter':r?'You wrote · '+date(r.day):c.letters.map(a=>a[0]).join(' · ')];
     });
     show('People',text('Every so often two letters in different boxes turn out to be about the same thing.')+
-      fine('Old correspondence · all letters stay in the game.'),[...list,['Back to the phone','phone','phone']],'people');
+      fine('Old correspondence · all letters stay in the game.'),[...list,['Leda & John','seminar','seminar','A box from Santa Barbara'],['Back to the phone','phone','phone']],'people');
   }
   function read(c,overlay=false){
     const entries=get('circles',{}),r=entries[c.key],now=today(),n=arrived(c,r,now);

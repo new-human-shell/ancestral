@@ -161,6 +161,7 @@ window.FarmKeepsakes=(()=>{
     const history=get('happenings',[]).filter(x=>x.at<=tick(t));
     show('While I was out',text('A few of the things they’ve left on the table.'),[
       ...['mei','ramya'].map(k=>[names[k]+' · '+current(k).row[0],()=>undertaking(k),'now-'+k]),
+      ['The kitchen window','afternoon','afternoon','Mei & Ramya'],
       ...history.map(({k,i,line,at})=>[projects[k][i][0],()=>undertaking(k,i),'past-'+k+i,names[k]+' · '+new Date(Math.floor(at/3)*86400000).toLocaleDateString(undefined,{timeZone:'UTC'})+'\n'+line]),back]);
   }
   function trace(k,t){

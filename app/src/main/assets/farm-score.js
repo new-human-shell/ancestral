@@ -369,6 +369,7 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area==='garden')return 'letter';
     if(FarmLife.get('age',3)===28)return 'chair';
     if(area==='upstairs')return 'arms';
     if(area==='rabbit')return time.night?'night':time.morningLuna?'arms':'hook';
