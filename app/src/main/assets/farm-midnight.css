@@ -1,0 +1,43 @@
+/* Halfway Grocery. All precision work is also possible with the
+   ordinary controls below the picture. */
+.md-page,.md-page+.life-actions{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.md-page p{margin:.52em .12em}
+.md-page .life-note{margin:.46em .12em;font-variant-numeric:tabular-nums;color:#6c4839}
+.md-frame{box-sizing:border-box;margin:6px auto 12px;width:100%;max-width:450px;
+  border-radius:4px;border:2px solid #42263e;box-shadow:0 3px 0 #50384b4a;
+  background:#211a33;overflow:hidden}
+.md-frame .life-pixel{display:block;margin:0;width:100%;height:auto;max-width:100%;
+  box-shadow:none;image-rendering:pixelated}
+.md-frame .md-touch{cursor:pointer;touch-action:manipulation}
+.md-page+.life-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:7px;margin-top:10px}
+.md-page+.life-actions .life-option{grid-column:span 6;min-width:0;white-space:normal;line-height:1.22;
+  overflow-wrap:anywhere;touch-action:manipulation;scroll-margin:8px}
+.md-page+.life-actions .life-option:is([data-choice^="bin0"],[data-choice^="bin1"],
+  [data-choice^="bin2"],[data-choice^="bin3"],[data-choice^="item"],[data-choice^="coin"],
+  [data-choice^="hour"],[data-choice^="road"],[data-choice^="mix"],[data-choice^="night"],
+  [data-choice^="pack"],[data-choice^="clip"],[data-choice^="cut"],.md-move){
+  grid-column:span 3;padding:10px 8px;font-variant-numeric:tabular-nums}
+.md-page+.life-actions .life-option:is([data-choice^="coin"],.md-move){
+  background:#fff7d9;text-align:center}
+.md-page+.life-actions .life-option:is([data-choice=pin],[data-choice=resume],[data-choice=finish],
+  [data-choice=give0],[data-choice=give1],[data-choice=sign],[data-choice=work]){
+  color:#214740;border-color:#456457;background:#eaf1cb}
+.md-page+.life-actions .life-option:is(.md-clue,[aria-pressed=true]){
+  color:#233346;border-color:#1d4b52;background:#f8da81;box-shadow:inset 0 0 0 2px #fff4b7}
+.md-page+.life-actions .life-option.md-clue::after{content:" ◆";font-size:.82em;color:#934132}
+.md-page+.life-actions .life-option:is(:active,:focus-visible){
+  background:#195356;color:#fff4d6;box-shadow:none;border-color:#1b3639}
+.md-page+.life-actions .life-option:focus-visible{outline:3px solid #854131;outline-offset:1px}
+.md-page+.life-actions .life-option:is(:active,:focus-visible) small{color:white}
+@media(min-width:375px){
+  .md-page+.life-actions .life-option:is([data-choice^="swap"],[data-choice^="knob"],
+    [data-choice^="lane"]){grid-column:span 2}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .md-page .md-frame{max-width:264px}
+  .md-page+.life-actions .life-option{padding-block:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .md-page,.md-page+.life-actions,.md-page+.life-actions button{animation:none;transition:none}
+}

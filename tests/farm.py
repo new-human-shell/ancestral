@@ -317,7 +317,7 @@ if __name__ == "__main__":
     import subprocess, sys
     from pathlib import Path
     tests = Path(__file__).parent
-    for trip in ["dayoff","flats","overworld","present"]:
+    for trip in ["midnight","dayoff","flats","overworld","present"]:
         subprocess.run([sys.executable, str(tests / ("farm-" + trip + ".py"))], check=True)
     if os.environ.get("GITHUB_ACTIONS"):
         subprocess.run(["node", str(tests / "farm-score-book.cjs")], check=True)

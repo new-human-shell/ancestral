@@ -50,6 +50,7 @@ window.FarmDevices=(()=>{
     if(window.FarmThursdayRiver?.op?.())return FarmThursdayRiver.phone();
     if(window.FarmDawn?.has?.(FarmGame.inspect().area))return FarmDawn.phone();
     if(window.FarmNocturne?.has?.(FarmGame.inspect().area))return FarmNocturne.phone();
+    if(window.FarmMidnight?.has?.(FarmGame.inspect().area))return FarmMidnight.guide();
     if(window.FarmDayOff?.has?.(FarmGame.inspect().area))return FarmDayOff.phone();
     if(window.FarmCord?.has?.(FarmGame.inspect().area))return FarmCord.phone();
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
@@ -203,7 +204,8 @@ window.FarmDevices=(()=>{
        window.FarmThursday?.button?.(),window.FarmDawn?.entry?.(),
        ['The Green Line','green-line','green','Twelve neighbors, four tram stops.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
-       !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Jing’s upstairs apartment','jing-landing','jing','An orange cat sits in the window.'],['The hospital','call-street','hospital','The lamps on the path stay on all night.'],['Four Hours to Breakfast','coast-drive','coast','A road map in the garage, an early morning with Mei.'],
+       !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Jing’s upstairs apartment','jing-landing','jing','An orange cat sits in the window.'],['The hospital','call-street','hospital','The lamps on the path stay on all night.'],
+       ['Halfway Grocery','midnight-crossing','halfway','The night counter between the hospital and Station Row.'],['Four Hours to Breakfast','coast-drive','coast','A road map in the garage, an early morning with Mei.'],
        ['Campus by the sea','campus-courtyard','campus'],['Edmonton in winter','campus-snow','snow'],
        ['Five to twelve','noon-people','noon','Who’s going to lunch?'],
        ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);

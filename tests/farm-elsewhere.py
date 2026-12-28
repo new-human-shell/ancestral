@@ -21,6 +21,7 @@ AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara
          'nocturne-landing nocturne-frame nocturne-glass nocturne-scale nocturne-patch nocturne-road nocturne-breath nocturne-eaves '
          'flat-court0 flat-court1 flat-court2 flat-court3 flat-debbie flat-breezy flat-erin flat-sakura flat-avery flat-leda flat-isha flat-hayley flat-emily flat-michelle flat-rae flat-madeleine flat-jocelyn flat-marjorie flat-kara flat-rachel flat-serina flat-michael flat-nazanin flat-tadeg flat-joel flat-jami flat-danielle flat-vanessa flat-tamsin flat-chris flat-jaimie flat-daniel flat-janelle flat-andy flat-amelie flat-charles flat-max flat-tracy flat-eva flat-kira flat-linn flat-kathy flat-diana flat-jenni '
          'dayoff-yard dayoff-bus dayoff-garden dayoff-court dayoff-parade dayoff-hall dayoff-fields dayoff-cut dayoff-arches dayoff-lido dayoff-extra '
+         'midnight-crossing midnight-market midnight-porch midnight-dock '
          'row-square row-wash row-signal row-lockup row-cinema row-river row-table row-studio row-roof '
          'loop-market loop-counter loop-garden loop-wye loop-tower loop-garage loop-strand loop-hall loop-booth '
          'loop-quay loop-book loop-steps').split()

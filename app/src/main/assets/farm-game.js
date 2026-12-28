@@ -601,6 +601,7 @@ window.FarmGame=(()=>{
     map=area?areaFor(area):null;
     if(map){
       window.FarmBackroad?.prepare?.(area,map,time);
+      window.FarmMidnight?.prepare?.(area,map,time);
       window.FarmSwap?.place?.(area,map);
       if(map)window.FarmDayOff?.place?.(area,map);
       if(map)window.FarmNocturne?.place?.(area,map);
@@ -1515,6 +1516,7 @@ window.FarmGame=(()=>{
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
       window.FarmFootsteps?.paint?.({d,area,map,clock,sprites});
       window.FarmBackroad?.paint?.({area,map,time,d,clock,sprites});
+      window.FarmMidnight?.paint?.({area,map,time,d,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of actors){
       if(a.carried)continue;

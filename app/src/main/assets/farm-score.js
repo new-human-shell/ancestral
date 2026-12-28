@@ -402,6 +402,21 @@ window.FarmScore=(()=>{
     '4-6-8a 8-53-- 4.62-4 5---.2 6-38-- 5-83-5 6.48-a 9---.6 a-86-4 6-24-6 7.52-5 8---.5 6-38-a 6.48-6 5-232- 1-----',
     '4--1-- 3-58-- 2--4-- 5-7-2-');
 
+  // A shop between the station and the hospital. The single high A
+  // which greets a customer becomes the last low note on the reel.
+  part('aisles','The Automatic Door','Halfway Grocery',60,218,8,'aisles','mallet piano cello',
+    'FAcD GgCJ dEGC FfJC',
+    '6.48-a86 8-536--- 3.58-535 4---.269 7-52-7-5 2--79-57 8.35-8-5 3----.13 4-96-426 5.37-9-5 7-25-32- 1---.358 6-8a-684 s-46---- 5-2-375- 1-------',
+    '4---1-4- 3--8--6- 5-3-1--3 2---4---');
+  part('porchlight','Only the Coffee Is Hot','The night counter',60,192,6,'porchlight','reed breath harp',
+    'AcFD EGAF DcFD FfJC',
+    '6--853 5-3--- 4-68-- 9---.6 5-37-- 2.57-- 8--653 4---.8 9-46-a 8-53-- 6--864 2---.6 a.86-4 s--4-6 5-37-2 1-----',
+    '3--1-- 3-5-1- 4---6- 2--4--');
+  part('till','Keep the Little Slip','On the loading bay wall',60,205,6,'till','piano strings flute',
+    'FAcD FgCG dEAF cDJC',
+    '4-68-a 8-356- 5--381 2----. 6-84-6 7-52-- 3-13-5 7----. 9-6-24 5.37-- 8---63 4--68a 8-53-- 6-49-6 5--327 8-----',
+    '1--4-6 3---1- 5--3-- 2-4-6-');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -541,7 +556,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','picnic','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','aisles','porchlight','till','picnic','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -772,6 +787,18 @@ window.FarmScore=(()=>{
       if(i%2===0)beat('harp',root-12+h[[1,2,4][i/2]],2.38,.125,i?1:3);
       if(i===3&&b%2===1)beat('mallet',root+h[2],1.29,.087,3,.12);
       if(i===5&&b%4===2)beat('celesta',root+h[3]+12,1.56,.058,0,.157);
+    }else if(k==='aisles'){
+      if(i===0||i===4)beat('pluck',root-12+h[i?3:1],2.15,.136,2);
+      if(i===2||i===7)beat('brush',60,.37,.065,i===2?1:3,.168);
+      if(i===1&&b%4===0)beat('bell',root+21,1.17,.049,4,.23);
+    }else if(k==='porchlight'){
+      if(i===2||i===5)beat('piano',root-12+h[i===2?2:3],2.42,.096,i===2?1:3,.051);
+      if(i===0&&b%4===2)beat('cello',root-12+h[1],4.14,.106,2);
+      if(i===4&&b%4===1)beat('china',root+h[3],.41,.057,3,.217);
+    }else if(k==='till'){
+      if(i%2===0)beat('harp',root-12+h[i===0?1:i===2?3:4],2.11,.127,i?1:3);
+      if(i===3&&b%2===1)beat('mallet',root+h[3],1.61,.08,4,.095);
+      if(i===0&&b%4===3)beat('piano',root-3,2.14,.109,1);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -958,6 +985,7 @@ window.FarmScore=(()=>{
     if(area.startsWith('flat-'))return 'cushion';
     if(area.startsWith('measure-'))return /^measure-(tank|drive|wheel|below)$/.test(area)?'waterwheel':'calipers';
     if(area.startsWith('dayoff-'))return area==='dayoff-bus'||area==='dayoff-yard'?'busfare':'picnic';
+    if(area.startsWith('midnight-'))return area==='midnight-market'||area==='midnight-dock'?'aisles':'porchlight';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';
