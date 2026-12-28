@@ -19,7 +19,7 @@ window.FarmFlats=(()=>{
     return {sheet:'town',icon:'flat',style:['rose','field','night','river'][n],label:title,title,places,terms:'one flight up flats homes'};
   }
   function install(){
-    L.courts.forEach((_,n)=>window.FarmOverworld?.register('upstairs-flat'+n,({time})=>map(n,time)));
+    L.courts.forEach((_,n)=>window.FarmOverworld?.register('upstairs-flat'+n,({time})=>map(n,time),10));
     window.FarmBowl?.register({id:'flat',key:'oneFlight',icon:'house',name:'The red stair',district:'upstairs-flat0',
       place:'One flight up',title:'The long window box',read:q=>q.last&&{
         what:L.count()+' front doors · '+P.count()+' cuttings in the light.',

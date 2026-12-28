@@ -24,9 +24,9 @@ window.FarmOverworld=(()=>{
   // receives {time,game,age}. Return {sheet,label,title,icon,style,places}
   // or null when unavailable. A place needs {id,label,icon}, optionally
   // {title,terms,visit,note}. By default the id is a walkable area.
-  function register(id,provider){
+  function register(id,provider,order=0){
     if(typeof id!=='string'||!id||typeof provider!=='function')return;
-    extra.set(id,provider);
+    extra.set(id,{provider,order});
     return ()=>extra.delete(id);
   }
   function world(){
@@ -251,7 +251,8 @@ window.FarmOverworld=(()=>{
         personal:true
       }))
     ]);
-    for(const [id,provider] of extra){
+    // Late additions can keep the first pocket sheet stable as the town grows.
+    for(const [id,{provider}] of [...extra].sort((a,b)=>a[1].order-b[1].order)){
       const a=provider({time,game,age});
       if(a&&Object.hasOwn(sheets,a.sheet)&&a.places?.length)area(a.sheet,id,a.label,a.icon,a.title||a.label,a.style,a.places,a.terms);
     }
