@@ -4,10 +4,20 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+from ways import reveal
 
 spec = importlib.util.spec_from_file_location("farm_day", Path(__file__).with_name("farm-day.py"))
 farm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
+
+
+def choose(p, selector, label=None):
+    button = p.locator(selector)
+    reveal(p, button)
+    if label:
+        assert label in button.inner_text()
+    button.tap(timeout=3000)
+    p.clock.run_for(130)
 
 
 def pixel_data(p, x, y, w, h):
@@ -62,16 +72,16 @@ def check_dark(p):
 
 
 def test_evening(browser):
-    p, errors = farm.household(browser, 21, 30)
+    # An ordinary school Monday, before Christmas break and without a late
+    # IHOP shift. Both adults are in bed and Luna leaves for school tomorrow.
+    p, errors = farm.household(browser, 21, 30, day=14)
     p.set_default_timeout(3000)
     farm.walk(p, "door", "home", "rabbit")
     bed(p)
     frames = []
     for i, name in enumerate(["SpongeBob", "South Park", "Harry Potter"]):
         farm.click(p, "#farm-stay-awake" if i == 0 else "#farm-action")
-        selector = f'[data-channel="{i}"]'
-        assert name in p.locator(selector).inner_text()
-        farm.click(p, selector)
+        choose(p, f'[data-channel="{i}"]', name)
         assert farm.data(p)["sitting"] == "bed"
         frame = pixel_data(p, 326, 103, 40, 22)
         p.clock.run_for(750)
@@ -79,7 +89,8 @@ def test_evening(browser):
         assert frame not in frames
         frames.append(frame)
     farm.click(p, "#farm-action")
-    farm.click(p, "#farm-tv-off")
+    choose(p, "#farm-tv-off")
+    assert p.evaluate("FarmOutings.adultShow().on === false")
     farm.click(p, "#farm-clock")
     assert "TV is off" in p.locator("#modal").inner_text()
     farm.click(p, "#modal .close")
@@ -118,7 +129,7 @@ def test_evening(browser):
     p.clock.fast_forward(3 * 3600 * 1000)
     p.reload()
     p.clock.run_for(350)
-    assert farm.data(p)["time"]["day"] == 29
+    assert farm.data(p)["time"]["day"] == 15
     check_dark(p)
     p.keyboard.down("ArrowRight")
     p.clock.run_for(550)
@@ -139,22 +150,26 @@ def blocked(p):
     p.evaluate("FarmGame.walkTo({kind:'door',id:'home'})")
     p.clock.run_for(1600)
     assert farm.data(p)["scene"] == "outside"
-    assert "Visiting hours" in p.locator("#farm-context").text_content()
+    notice = p.locator("#farm-context").inner_text()
+    assert "Visiting hours" in notice and "6:45 AM" in notice and "8:30 PM" in notice
     farm.click(p, "#farm-clock")
-    status = p.locator("#editor > p").first.inner_text()
-    assert "Visiting hours" in status and "Luna" not in status and "TV" not in status
+    # The notice belongs to the door. The clock outside no longer reports
+    # anything about the people in the bedroom.
+    status = p.locator("#modal").inner_text()
+    assert "Luna" not in status and "TV" not in status
+    assert not p.locator("#life-drawer, .evening-text").count()
     farm.click(p, "#modal .close")
 
 
 def test_key_resume(browser):
-    p, errors = farm.household(browser, 23, 45)
+    p, errors = farm.household(browser, 23, 45, day=14)
     # The invitation handshake is covered by farm-keys.py. Start with the redeemed key.
     p.evaluate("""() => localStorage.setItem('ancestral.farm.house-key.v1', JSON.stringify({role:'jason'}))""")
     p.reload()
     p.clock.run_for(350)
     assert not farm.data(p)["visiting"]
     farm.click(p, "#farm-clock")
-    farm.click(p, "#farm-visit")
+    choose(p, "#farm-visit")
     farm.walk(p, "door", "home", "rabbit")
     bed(p)
     farm.click(p, "#farm-lights-out")
@@ -165,7 +180,7 @@ def test_key_resume(browser):
     assert farm.data(p)["visiting"] and farm.data(p)["role"] == "jason"
     check_dark(p)
     farm.click(p, "#farm-clock")
-    farm.click(p, "#farm-return-home")
+    choose(p, "#farm-return-home")
     assert not farm.data(p)["visiting"]
     p.reload()
     p.clock.run_for(350)
@@ -175,18 +190,23 @@ def test_key_resume(browser):
 
 
 def test_guest(browser):
-    p, errors = farm.household(browser, 6, 44)
+    p, errors = farm.household(browser, 6, 44, day=14)
     p.evaluate("""() => { state.profile={name:'Visitor',id:'other'}; FarmDay.visit(); }""")
     assert farm.data(p)["visiting"]
-    farm.click(p,"#farm-clock")
-    farm.click(p,"#life-phone")
-    assert 'Back to the phone' not in p.locator('#modal').inner_text()
-    farm.click(p,'[data-choice="back"]')
-    assert p.locator('#life-phone').inner_text() == 'Pocket guide'
-    for route in ('phone','family','borrow'):
-        p.evaluate("k=>FarmLife.open(k,'jason')",route)
-        assert p.locator('#life-phone').count() and not p.locator('.pocket-phone').count()
-    farm.click(p,'#modal .close')
+    farm.click(p, "#farm-clock")
+    # Messages on the guest's phone start empty. Household-only routes
+    # still return the visitor to the clock.
+    choose(p, "#life-phone")
+    choose(p, "[data-shortcut=messages]")
+    assert not p.locator("[data-choice=family], [data-choice^=to-]").count()
+    choose(p, "[data-choice=phone]")
+    assert p.locator(".pocket-phone").is_visible()
+    p.evaluate("FarmLife.open('phone','jason')")
+    assert not p.locator("[data-app=family], [data-app=lab], [data-app=photos]").count()
+    for route in ("family", "borrow"):
+        p.evaluate("k=>FarmLife.open(k,'jason')", route)
+        assert p.locator("#life-phone").count() and not p.locator(".pocket-phone").count()
+    farm.click(p, "#modal .close")
     blocked(p)
     farm.preview(p, 540)
     blocked(p)  # A daytime preview cannot override actual closing hours.

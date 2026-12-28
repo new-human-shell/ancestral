@@ -9,11 +9,16 @@ house = runpy.run_path(str(Path(__file__).with_name("farm-habits.py")))
 Howse, day = house["Howse"], house["day"]
 
 
+def local_guide(h):
+    h.click("#farm-clock")
+    h.click("#life-drawer")
+
+
 def visit(h, place):
     p = h.page
     if p.evaluate("modal.open"):
         h.close()
-    h.click("#farm-telephone")
+    local_guide(h)
     h.pick("map", "go-"+place)
     p.clock.run_for(300)
     assert day.data(p)["area"] == "hours-"+place
@@ -50,7 +55,7 @@ def week(browser):
     h.pick("note", "note0", "switch", "home")
     check(h, "hours-home", "mei")
 
-    h.click("#farm-telephone")
+    local_guide(h)
     h.pick("inbox")
     assert "mitten" in p.locator("#modal").inner_text()
     h.pick("next")
@@ -99,13 +104,16 @@ def week(browser):
     check(h, "rabbit", "jason")
     marks = h.value("discoveries")
     assert all(key in marks for key in ("hours-keys", "hours-two", "hours-gloves"))
-    p.evaluate("FarmLife.open('era',28)")
-    if p.evaluate("modal.open"):
-        h.close()
+    h.travel(28)
     h.walk("kitchen")
     h.pick("two-mornings", "after", *(["turn"] * 6))
     assert "I thought the keys were mine" in p.locator("#modal").inner_text()
     h.pick("present")
+    # Leaving a real time jump requires the terminal, unlike leaving the story.
+    assert "time travel home" in p.locator("#modal").inner_text()
+    check(h, "rabbit", "luna")
+    h.close()
+    h.travel(3)
     check(h, "rabbit", "jason")
     assert not h.errors, h.errors
     p.close()
@@ -114,7 +122,7 @@ def week(browser):
 def solo(browser):
     h = Howse(browser, 10)
     p = h.page
-    h.click("#farm-telephone")
+    h.walk("kitchen")
     h.pick("two-mornings", "mei", "home")
     visit(h, "ihop")
     h.walk("booth")
@@ -128,9 +136,10 @@ def solo(browser):
     h.pick("call2", "next")
     h.walk("kettle")
     h.pick("note", "note1", "pause")
-    h.click("#farm-now")
+    local_guide(h)
+    h.pick("present")
     check(h, "rabbit", "jason")
-    h.click("#farm-telephone")
+    h.walk("kitchen")
     h.pick("two-mornings", "mei", "resume")
     check(h, "hours-sound", "mei")
     h.walk("duet")

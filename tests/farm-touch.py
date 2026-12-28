@@ -2,6 +2,7 @@
 import functools
 import importlib.util
 import os
+from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +16,9 @@ def try_the_story(browser, url):
     ctx = browser.new_context(viewport={"width": 360, "height": 680}, is_mobile=True,
                               has_touch=True, timezone_id="America/New_York")
     page = ctx.new_page()
+    # The Friends archive is open, but the family hasn't yet left for
+    # Wilmington. Keep real timers for walking, taps and service-worker startup.
+    page.clock.set_fixed_time(datetime(2026, 12, 14, 14, tzinfo=timezone.utc))
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
@@ -29,18 +33,17 @@ def try_the_story(browser, url):
         page.locator(selector).tap()
         assert not errors, errors
 
-    tap("#farm-clock")
-    tap("#life-player")
-    tap('[data-choice="inside"]')
-    for label in ("Homestead lane", "Town", "Panera Bread", "Plug in & work"):
-        previous = page.evaluate("FarmGame.inspect().area")
+    tap('[data-player="jason"]')
+    assert page.evaluate("FarmLife.role === 'jason' && FarmGame.inspect().area === 'rabbit'")
+    for label, destination in (("Homestead lane", "outside"), ("Town", "town"),
+                               ("Panera Bread · Stone Hill", "panera"), ("Plug in & work", "work")):
         tap("#farm-clock")
         tap(f'[data-route]:text-is("{label}")')
         # Walk in real time. Only observe game state, never jump the player to a chair.
-        page.wait_for_function("""was => {
+        page.wait_for_function("""expected => {
             const here = FarmGame.inspect()
-            return here.area !== was || here.sitting === 'work'
-        }""", arg=previous, timeout=40000)
+            return (here.sitting || here.area || here.scene) === expected
+        }""", arg=destination, timeout=40000)
 
     tap("#farm-action")
     tap('[data-laptop-tab="friends"]')
@@ -61,6 +64,7 @@ def try_the_story(browser, url):
         expect(page.locator(".fb-stop")).to_contain_text(word)
         tap("[data-bell]")
     expect(page.locator(".fb-stop")).to_have_text("End of the line")
+    assert not errors, errors
     ctx.close()
 
 
@@ -85,4 +89,4 @@ if __name__ == "__main__":
                 browser.close()
             finally:
                 server.shutdown()
-        print("PASS offline touch walk from the front door to Sakura’s cards and Debbie’s bus")
+        print("PASS offline touch walk from the front door to Bagel’s cards and Debbie’s bus")

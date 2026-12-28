@@ -141,6 +141,28 @@ def run(pw):
   print('away',a.evaluate('FarmGame.inspect().actors.map(a=>a.role)'),flush=True)
   a.evaluate("FarmTogether.menu()");tap(a,'porch-key');tap(a,'porch-end');tap(a,'porch-close')
   until(a,'!localStorage.getItem("ancestral.porch.v1")')
+  # The other role can start the invitation from inside the house.
+  # Both should appear in Wilmington without standing on top of each other.
+  for ctx in contexts:ctx.close()
+  a,b=[new(browser.new_context(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,
+              timezone_id='America/New_York',service_workers='block')) for _ in range(2)]
+  b.goto(url_home)
+  b.locator('[data-player=ramya]').tap()
+  b.evaluate('FarmGame.visitParents();FarmTogether.menu()')
+  tap(b,'porch-start');tap(b,'porch-jason');tap(b,'porch-share')
+  a.goto(b.evaluate('shared.url'));tap(a,'porch-knock')
+  b.wait_for_selector('.porch-code')
+  assert b.locator('.porch-code').inner_text()==a.locator('.porch-code').inner_text()
+  tap(b,'porch-accept');tap(a,'porch-go');tap(b,'porch-go')
+  for p,key in ((a,'ramya'),(b,'jason')):
+   until(p,"FarmGame.inspect().actors.some(x=>x.id==='porch:"+key+"')")
+   assert p.evaluate("FarmGame.presence().place==='parents'")
+   assert p.locator('.kin-first').count()==0
+  assert a.evaluate('FarmLife.role')=='jason' and b.evaluate('FarmLife.role')=='ramya'
+  assert a.evaluate('FarmGame.presence().x')!=b.evaluate('FarmGame.presence().x')
+  a.close()
+  until(b,"!FarmTogether.peerRole()")
+  print('Ramya hosted, Jason joined and left',flush=True)
   assert not errors,errors
   print('SUCCESS',flush=True)
  except Exception:
