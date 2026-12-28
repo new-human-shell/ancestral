@@ -80,7 +80,7 @@ window.FarmYears=(()=>{
     const paths={
       5:[['Stand at the light switch',()=>switches(),'switch'],['Put on a puppet show',()=>play(),'show'],['Teach me your word','words']],
       8:[['Invent a picture language','her-book','invent'],['Let Luna teach','school','teacher'],['Invent an alphabet','writing'],['Build a better bridge','bridge'],['Make the classroom sign','draw']],
-      15:[['Build a tiny theater','her-book','theater'],['Wait outside the door',()=>knock(),'knock'],['Try her computer','gates'],['Listen to the unfinished song',window.FarmHomeSong?'home-song':'mark'],['Start a book','editor']],
+      15:[['Build a tiny theater','her-book','theater'],['Wait outside the door',()=>knock(),'knock'],['Try her computer','gates'],['Listen to the unfinished song',window.FarmHomeSong?'home-song-teen':'mark'],['Start a book','editor']],
       28:[['Walk through the front door',()=>FarmGame.goHome(),'home'],['The old computer','old-home','computer','There are still two accounts on it.'],['Find the old theater','her-book','theater'],['My little police car',()=>relic('car'),'car'],['How I used to say it','recording','tape'],['See him before he was my father','santabarbara','before'],['Christmas, sometime later','carolina']]
     };
     show(future()?'Twenty-five years later':'Luna at '+a,fine('An imagined visit · '+(future()?'You’re walking as Luna.':'You can always go back.'))+

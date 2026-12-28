@@ -246,6 +246,9 @@ window.FarmSeasons=(()=>{
       ['Do it again',()=>{FarmDay.previewDay(date);craft(day);},'retry'],
       kind==='fireflies'&&['Play the crickets',()=>picks.forEach((i,n)=>setTimeout(()=>{if(root.isConnected)cricket(i);},n*320)),'listen'],
       ['Return to this day',()=>FarmDay.previewDay(date),'walk'],back]);
+    if(kind==='lights'&&window.FarmWinter){
+      FarmPage.actions([['An ornament with a train inside','christmas-tree','star']],root.querySelector('.life-actions'));
+    }
     pageArt(root,kind,picks);
   }
   function album(){
@@ -275,6 +278,7 @@ window.FarmSeasons=(()=>{
       '<label class="field"><span>Day on the farm</span><input type="date" id="season-date" value="'+selected+'"></label>',[
       ['Preview this day',()=>FarmDay.previewDay(root.querySelector('#season-date').value),'preview'],
       ...occasions.map((entry,i)=>[entry.title,()=>{FarmDay.previewDay(entry.date);craft(entry);},'date'+i,dateLabel(entry.date)+' · Visit this day']),
+      window.FarmWinter&&(m===11||m===0)&&['The little doors',()=>FarmWinter.calendar(m===0?y-1:y),'advent','December on the Green Line'],
       get('scraps',[]).length&&['Pictures from the year',album,'album'],
       FarmDay.away(FarmGame.inspect().area,t)&&['Return to the present',FarmDay.present,'local','Home · Today · Local time']
     ],'seasons');

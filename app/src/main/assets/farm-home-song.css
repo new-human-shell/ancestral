@@ -1,0 +1,53 @@
+/* The red tin and the windows over the kitchen table. */
+[data-kind=life-home-song] .dialog-inner{padding:13px}
+[data-kind=life-home-song] .dialog-head{margin-bottom:5px}
+[data-kind=life-home-song] .dialog-head h2{font-size:clamp(18px,5.25vw,25px);line-height:1.18;overflow-wrap:anywhere}
+[data-kind=life-home-song] .life-actions{gap:6px;margin-top:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-kind=life-home-song] .life-actions button{font-size:14px;padding:7px;text-align:center}
+[data-kind=life-home-song] .life-actions button:last-child:nth-child(odd){grid-column:1/-1}
+[data-kind=life-home-song] .life-actions button:first-child{color:#fff4ce;background:#3f3c65;border-color:#312944;box-shadow:inset 0 2px #9388ad}
+[data-kind=life-home-song] .life-actions button:first-child small{color:#fff8e8}
+[data-kind=life-home-song] .life-actions button:disabled{background:#dbcca8;color:#66574e;box-shadow:none;border-color:#b69364}
+.hs{color:#492b30}
+.hs .life-pixel{margin:6px auto 10px;image-rendering:pixelated}
+.hs .hs-touch{cursor:crosshair;touch-action:manipulation}
+.hs p{font-size:15px;margin:7px 0}
+.hs .life-note{font-size:12px;line-height:1.3;margin:6px 0}
+.hs p.hs-story{padding:6px 8px;background:#fff0cb;border-left:3px solid #b34842}
+.hs p.hs-story b{display:block;color:#892e31;font:700 13px/1.35 Georgia,serif;margin-bottom:2px}
+.hs p.hs-advice{background:#354466;color:#fff4ce;padding:6px 8px;border-left:3px solid #e0934c;font-size:14px;line-height:1.35}
+.hs .hs-advice:empty{display:none}
+.hs .hs-top{display:flex;gap:6px;align-items:center;justify-content:space-between;color:#604147}
+.hs .hs-key{background:#ffdf9c;color:#563637;min-width:0;min-height:42px;border:2px solid #965639;font-size:14px;line-height:1.13;font-weight:bold;padding:5px 3px;box-shadow:inset 0 0 0 2px #fff3cb,0 2px #955737;touch-action:manipulation}
+.hs .hs-key:focus-visible{outline:3px solid #c1442c;outline-offset:1px}
+.hs .hs-key:active{transform:translateY(1px);box-shadow:none}
+.hs .hs-key:disabled{box-shadow:none;color:#604346;background:#edd9b3;border-color:#af875a;opacity:.7}
+.hs .hs-key.hs-yes,.hs .hs-key[aria-pressed=true]{background:#325d59;color:#fff8e0;box-shadow:inset 0 0 0 1px #70ae87,0 2px #24383a;border-color:#203d42}
+.hs .hs-top .hs-key{min-height:32px;padding:4px 5px;border:none;font-size:13px;background:none;box-shadow:none;color:#5b3859}
+.hs .hs-top b{font-size:13px}
+.hs .hs-key[data-hm=halt]{color:#8a2627}
+.hs .hs-key[data-hm=silent]{margin-left:auto}
+.hs .hs-row,.hs .hs-hits,.hs .hs-meter,.hs .hs-chords,.hs .hs-choices{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:7px 0}
+.hs .hs-hits,.hs .hs-keys,.hs .hs-meter,.hs .hs-chords,.hs .hs-choices{gap:3px}
+.hs .hs-hits button,.hs .hs-keys button,.hs .hs-choices button{padding-inline:0;font-size:13px;min-height:39px}
+.hs .hs-hits .hs-lock{background:#dfc596;border:1px dashed #985135;box-shadow:none}
+.hs .hs-row.hs-keys button{color:#ffedb5;background:#544469;border-color:#36253e;box-shadow:0 3px #392445;min-height:48px}
+.hs .hs-row.hs-keys button[aria-pressed=true]{background:#9f392e;color:#fff5db;box-shadow:inset 0 0 0 1px #ffb470,0 3px #522230}
+.hs .hs-meter i{height:7px;background:#d69d67;border:1px solid #ad6c43}
+.hs .hs-meter i.sounding{background:#b12449;border-color:#72223f;box-shadow:0 0 0 1px #9c2a33}
+.hs .hs-rules{background:#fff5d3;padding:3px 7px}
+.hs .hs-rules div{display:flex;justify-content:space-between;align-items:center;gap:5px;line-height:1.4;font-size:14px}
+.hs .hs-rules b{color:#a03937}
+.hs .hs-rules div+div b{color:#2b5f58}
+.hs .hs-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0}
+.hs .hs-pages .life-option{font-size:14px;padding:7px}
+.hs .hs-pages button:last-child:nth-child(odd){grid-column:1/-1}
+.hs .hs-chords button{font-size:13px;min-height:44px}
+.hs .hs-choices button.hs-miss{border-bottom:4px solid #b03d3d}
+.hs .hs-choices button.hs-ok{border-bottom:4px solid #4d8764}
+.hs .hs-caption{padding:6px 8px;color:#4d2b41;font:italic 15px/1.37 Georgia,serif;border-left:2px solid #b5494f}
+.hs summary{color:#6d3248;font-size:14px;padding:6px 0;cursor:pointer}
+@media(max-width:350px){
+  .hs .hs-hits button,.hs .hs-keys button,.hs .hs-chords button{font-size:12px;padding-inline:1px}
+  .hs .hs-rules div{font-size:13px}
+}

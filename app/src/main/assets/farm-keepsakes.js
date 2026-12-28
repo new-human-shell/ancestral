@@ -97,7 +97,7 @@ window.FarmKeepsakes=(()=>{
       ['An unfinished tune','record','There are dots on a scrap of paper by the kettle.',
         'I thought I was remembering a song. Then I realized it was the way the washing machine used to stop.',
         'There’s a recording of the last spin cycle, a door opening and somebody going “Oh!”',
-        'Mark said leave the “Oh!” in. I was going to, anyway.','Go play it','mark'],
+        'Mark said leave the “Oh!” in. I was going to, anyway.','Go play it','home-song'],
       ['Who gets to teach?','school','An index card taped to the door reads “What did you figure out this week?”',
         'I want the first person who comes to our school to be the first teacher. I have no idea what they know.',
         'One child brought in a knot that nobody else could untie. He went home with enough string for everybody.',

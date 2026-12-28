@@ -491,6 +491,7 @@ window.FarmLoopArt=(()=>{
     const quiet=FarmLoop.still();
     return (d,p,time)=>{
       d.drawImage(c,0,0);
+      if(out&&t.christmas)window.FarmWinter?.paint?.(d,id,quiet?0:time);
       if(quiet)return;
       const n=Math.floor(time*9);
       if(out){

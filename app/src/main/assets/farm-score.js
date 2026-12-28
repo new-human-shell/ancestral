@@ -188,6 +188,13 @@ window.FarmScore=(()=>{
     '6--18- 7---.5 6-4-21 3----. 2-4-8- 7--5-2 3-1-53 6----. .35-8- 9--75- 8-6-43 2--42- 3-68-a 9--752 4-1-6- 8----.',
     '3---1- 2-57-- 6-4-31 3--1--');
 
+  // At the rink the left-hand part falls on two long strokes. The
+  // reflection answers in threes. Only the little bell crosses the ice.
+  part('lanterns','There Is a Town Below the Ice','Twelve nights',62,181,6,'ice','celesta flute strings',
+    'FAcF DgCG AfCF DfGC',
+    '...4-6 8--63- 5-32-1 4---.3 2-46-8 7--52- 1-35-8 9----. 8--6-3 4-8-s4 3--5-3 4-68-a 9-6-42 4-1--4 5--72N 1-----',
+    '...1-4 3--1-3 5-32-1 4---6-');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -327,7 +334,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -356,7 +363,11 @@ window.FarmScore=(()=>{
     const leader=k==='loom'&&b>7?'breath':k==='boats'?(b>=8?second:solo):
       pass===1?second:pass===2&&b<8?third:solo;
     const shift=leader==='cello'?-12:leader==='bell'&&p.root<63?12:0;
-    if(Object.hasOwn(tones,row[i])){
+    const air=p.id==='hook'&&(bar===16||bar===17)?window.FarmHomeSong?.refrain?.():null;
+    if(air){
+      const pitch=air[(bar-16)*m+i];
+      if(Number.isFinite(pitch))beat('celesta',root+pitch,1.49,.17,2);
+    }else if(Object.hasOwn(tones,row[i])){
       const n=duration(row,i),pitch=root+tones[row[i]];
       beat(leader,pitch+shift,n*(march?.76:.96),leader==='trumpet'?.21:.18,k==='boats'?(b<7?0:b>8?4:2):2);
       if(full&&b>=8&&b<=13&&n>=2&&k!=='letter'){
@@ -408,6 +419,11 @@ window.FarmScore=(()=>{
       if(i===1||i===5)beat('brush',60,.5,.058,i===1?0:4);
       if(i===3||i===6)beat('pluck',root-12+h[w],.72,.109,i===3?3:1,.047);
       if(b>=8&&i===4)beat('cello',root-12+h[3],2.75,.085,3);
+    }else if(k==='ice'){
+      if(!i||i===3)beat('harp',root-12+h[i===0?1:3],2.8,.148,i===0?1:3,.02);
+      if(!quiet&&i%2===0)beat('piano',root-12+h[1+(i>>1)],1.4,.079,4-i,.085);
+      if(b%4===3&&i===5)beat('bell',root+h[2]+12,2.97,.083,Math.floor(b/4));
+      if(full&&b%2===0&&i===1)beat('breath',root+h[4],3.95,.053,3,.21);
     }else if(k==='village'){
       // The rooms join the band in the order the children open them.
       if(i===2||i===6)beat('pluck',root-12+h[3],1.15,.114,i===2?0:4);
@@ -520,6 +536,7 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area.startsWith('winter-'))return 'lanterns';
     if(area.startsWith('hours-'))return 'mornings';
     if(area.startsWith('optimal-'))return 'shuttle';
     if(area.startsWith('reach-'))return 'reach';
@@ -642,6 +659,7 @@ window.FarmScore=(()=>{
         [enabled?'Mute music':'Turn music on',()=>change({enabled:!enabled}),'score-switch'],
         [quiet?'Volume · quiet   ›   regular':'Volume · regular   ›   quiet',()=>change({quiet:!quiet}),'score-quiet'],
         ['Listen to a piece',catalog,'score-list'],
+        FarmLife.household&&window.FarmHomeSong&&['After the Oh','home-song-table','home-song','A tune that begins at the kitchen table.'],
         preview&&['Follow the world',()=>select(''),'score-auto']
       ],'score');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -85,6 +85,7 @@
       '<div data-meter></div>'+
       '<p data-feedback role="status"></p><div class="life-line" data-controls></div>',[
         ['Cut this record',cut,'cut'],
+        ['After the Oh','home-song','home-song','Ramya’s unfinished tune. Your rhythm fits in the middle.'],
         lesson?.song?.includes('1')&&['Borrow the rhythm from school',()=>copy(lesson.song),'borrow'],
         get('record')&&['Put our old take back',()=>{const d=get('record');s.tune=d.tune;copy(d.pattern);},'restore'],
         back

@@ -452,11 +452,12 @@ window.FarmLessons=(()=>{
   function tree(t){
     const {page,canvas,milestone,get}=ui(),wrap=FarmLife.get('wrap',false);
     if(wrap)milestone('cloth','I recognized a scrap of the baby wrap under a Christmas tree years away.');
-    if(ui().adultLuna())return page('Under the tree',wrap?'I recognize the cloth around the first parcel. I have a piece of that same weave at home.':'I recognize the bend in the star Dad always puts on top.',[['Give Dad his present',()=>familyGift(t)],['Sit with the family',()=>grown(t)]]);
+    const star=['The little train in the star',()=>FarmLife.open('christmas-tree')];
+    if(ui().adultLuna())return page('Under the tree',wrap?'I recognize the cloth around the first parcel. I have a piece of that same weave at home.':'I recognize the bend in the star Dad always puts on top.',[['Give Dad his present',()=>familyGift(t)],['Sit with the family',()=>grown(t)],star]);
     const root=page('Under the tree',wrap?'A bit of woven cloth tied round a little box. I recognize the pattern I made when she was small. A thread still sticks out where I missed a turn.':
       get('texas',[]).includes(1)?'Teddy is propped up against the trunk. One ear has had to be sewn back on.':
       'Old wrapping paper under the tree, flattened out and folded into little squares to save for next time.',
-      [['Look for Luna',()=>grown(t)],['Read the tag',()=>page('In familiar handwriting','“Daddy, you can open this one with me. I know what you’re like.”',[['Open it together',()=>familyGift(t)]])]],
+      [['Look for Luna',()=>grown(t)],['Read the tag',()=>page('In familiar handwriting','“Daddy, you can open this one with me. I know what you’re like.”',[['Open it together',()=>familyGift(t)]])],star],
       canvas('Gifts under the low branches',144,65));
     const a=view(root);a.plank(0,0,144,72);
     for(let i=0;i<8;i++)a.e(18*i,6,21,15+i%3*4,i%2?green:'#2e6954');

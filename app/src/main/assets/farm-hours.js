@@ -139,7 +139,7 @@ window.FarmHours=(()=>{
         ...people.map(k=>mine(k).day&&[who[k]+'’s side',()=>story.after(k),k+'-after']),
         people.some(k=>mine(k).done)&&['Put the reel on',()=>story.playback('home'),'watch'],
         people.every(k=>mine(k).done)&&['An extra minute',story.postscript,'after'],
-        window.FarmHomeSong&&mine('mei').tune&&['Sing it back to Mei','home-song','home-song'],
+        window.FarmHomeSong&&mine('mei').tune&&['Sing it back to Mei','home-song-tin','home-song'],
         !older&&['Walk a morning',select,'days'],['Put it back',closeModal,'stay'],!active()&&older&&present
       ],false);
     draw(root,(a,n,d)=>art.kettle(a,n,d,s()));

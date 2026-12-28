@@ -141,6 +141,7 @@ window.FarmLoop=(()=>{
       object('tram','Ride the Green Line',259,143,136,64,25);
       object(map[3],label(map[3]),426,143,140,117,23,map[3]);
       object('table','Sit down',117,275,111,57,22);
+      if(t.christmas&&window.FarmWinter)object('lantern','A Christmas lantern',310,271,40,58,13);
       object('notice','Today on the Green Line',399,275,85,65,23);
     }else{
       door('exit',room(street),label(street),w/2,h-12,{x:w/2-27,y:h-29,w:54,h:29},'down');
@@ -167,6 +168,7 @@ window.FarmLoop=(()=>{
   function use(t){
     const id=t.tram;
     if(t.id==='tram')return FarmTram.guide(id);
+    if(t.id==='lantern')return FarmWinter.stop(id);
     if(t.id==='notice')return people();
     if(t.id==='table')return FarmTram.sit(id);
     return FarmTram.object(id,+t.id.slice(6));

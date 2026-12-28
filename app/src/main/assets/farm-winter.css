@@ -1,0 +1,15 @@
+#modal[data-kind=life-winter] .little-life{overflow-wrap:anywhere}
+#modal[data-kind=life-winter] .life-pixel{box-shadow:0 0 0 3px #38415b,0 0 0 5px #ce8a42;margin:10px auto 15px}
+.wx-doors,.wx-row{display:grid;gap:5px;margin:11px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wx-row.wx-thirds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wx-doors{grid-template-columns:repeat(4,minmax(0,1fr));background:#273452;box-shadow:0 0 0 3px #985042;padding:6px}
+#modal .wx-row .life-option,#modal .wx-doors .life-option{font:650 14px/1.25 system-ui,sans-serif;text-align:center;padding:4px 1px;min-width:0;min-height:44px}
+#modal .wx-doors .life-option{font:bold 18px/1 Georgia,serif;background:#81425a;color:#fff6d0;border-color:#daa45d;box-shadow:inset -3px -3px #5e3549}
+#modal .wx-row .life-option[aria-pressed=true],#modal .wx-row .life-option.lit,#modal .wx-doors .life-option.ready{background:#245955;color:#ffffff}
+#modal .wx-doors .life-option.hung{background:#ffe79e;color:#352443}
+#modal .wx-doors .life-option[aria-current=date]{box-shadow:inset 0 0 0 3px #64e6ea}
+#modal .wx-row button:disabled{opacity:.6}
+#modal .wx-row button:focus-visible,#modal .wx-doors button:focus-visible{outline:3px solid #f29835;outline-offset:1px}
+#modal .wx-status{background:#f3d897;padding:8px 10px;font:14px/1.35 system-ui,sans-serif}
+#modal .wx-status:empty{display:none}
+#modal[data-kind=life-winter] summary{font-weight:700;padding:9px 0 10px;cursor:pointer}
