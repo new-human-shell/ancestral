@@ -70,6 +70,12 @@ window.FarmYard=(()=>{
     }
     water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
     window.addEventListener('keydown',e=>{
+      if(visible&&modal.open&&modal.dataset.kind==='life-yard'&&!e.repeat&&
+          !e.altKey&&!e.ctrlKey&&!e.metaKey&&['y','c'].includes(e.key.toLowerCase())){
+        const pull=modal.querySelector('[data-choice=pull]');
+        if(pull){e.preventDefault();pull.click();}
+        return;
+      }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
       const tool=['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
       if(tool){e.preventDefault();choose(tool);}
@@ -147,10 +153,6 @@ window.FarmYard=(()=>{
     }
     return {tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
   }
-  function offer(k,label,run){
-    if(selected===k)return run();
-    return say(tools[k][0]+' · '+tools[k][1]);
-  }
   function use(t){
     if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
     const tool=needs(t);
@@ -158,13 +160,11 @@ window.FarmYard=(()=>{
     const q=read(),v=visual(t),id=t.id;
     switch(t.resource){
       case 'tree':case 'rock':case 'grass':{
-        const [tool,drop,amount,cost,action]={
-          tree:['axe','wood',3,2,'Chop the tree'],rock:['pick','stone',2,2,'Break the rock'],grass:['sickle','grass',1,1,'Cut the grass']
+        const [drop,amount,cost]={
+          tree:['wood',3,2],rock:['stone',2,2],grass:['grass',1,1]
         }[t.resource];
-        return offer(tool,action,()=>{
-          q.plots[id]={cut:Date.now(),day:clock()};supply(q,drop,amount);
-          commit(q,cost,'+'+amount+' '+names[drop]+'   ·   '+q.stuff[drop]+' in the bag');
-        });
+        q.plots[id]={cut:Date.now(),day:clock()};supply(q,drop,amount);
+        return commit(q,cost,'+'+amount+' '+names[drop]+'   ·   '+q.stuff[drop]+' in the bag');
       }
       case 'well':return refill();
       case 'pond':
@@ -176,15 +176,14 @@ window.FarmYard=(()=>{
             selected='seeds';q.plots[id]={crop};
             commit(q,1,label+' planted. A little water next.');
           },crop]),'yard');
-        if(v.stage==='ripe')return offer('sickle','Harvest the '+v.crop,()=>{
-          supply(q,v.crop,1);delete q.plots[id];commit(q,1,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
-        });
+        if(v.stage==='ripe'){
+          supply(q,v.crop,1);delete q.plots[id];
+          return commit(q,1,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
+        }
         if(v.watered)return say(v.stage==='seed'?'The ground is damp. Give it a moment.':'A little '+v.crop+' is coming up.');
         if(!q.water)return say('The can is empty. Refill it at the well or pond.');
-        return offer('can','Water the '+v.crop,()=>{
-          q.water--;q.plots[id]={crop:v.crop,wet:Date.now(),day:clock()};
-          commit(q,1,'Watered   ·   '+q.water+' left in the can');
-        });
+        q.water--;q.plots[id]={crop:v.crop,wet:Date.now(),day:clock()};
+        return commit(q,1,'Watered   ·   '+q.water+' left in the can');
       case 'bench':
         if(q.built)return FarmBench.sit();
         return scene('A place for two','Two boards, still the length of the tree. Someone’s marked where the legs should go.',[

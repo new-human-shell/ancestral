@@ -48,7 +48,7 @@ def run(browser):
     assert 'fish' not in bag()['stuff']
     press('again')
     advance(3300)
-    press('pull')
+    page.keyboard.press('y')
     assert bag()['stuff']['fish']==1
     press('done')
     use('pond')

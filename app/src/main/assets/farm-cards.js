@@ -7,9 +7,24 @@ window.FarmCards=(()=>{
     leda:'Leda Cosmides',john:'John Tooby'};
   const leave=['Step away',()=>closeModal(),'leave'];
   const privateKey=()=>FarmLife.keyFor(FarmLife.profile)+'.private-cards';
-  const list=()=>Array.isArray(get('exchanges'))?get('exchanges').filter(q=>q&&typeof q.key==='string'&&typeof q.name==='string'):[];
+  // A few original characters carry scene IDs. A card collected in the
+  // first release must still open after the same visitor changes rooms.
+  const aliases=new Map([
+    ['local:past:left-brace','kara'],['local:past:grad','sangin'],
+    ['local:past:first-mei','mei'],['local:past:before-mei','mei']
+  ]);
+  const canonical=k=>aliases.get(k)||k;
+  function list(){
+    const entries=get('exchanges'),rows=new Map();
+    if(Array.isArray(entries))for(const row of entries){
+      if(!row||typeof row.key!=='string'||typeof row.name!=='string')continue;
+      const key=canonical(row.key);
+      if(!rows.has(key))rows.set(key,{...row,key});
+    }
+    return [...rows.values()];
+  }
   function links(){
-    try{return new Map(JSON.parse(localStorage.getItem(privateKey())||'[]'));}
+    try{return new Map(JSON.parse(localStorage.getItem(privateKey())||'[]').map(([k,v])=>[canonical(k),v]));}
     catch{return new Map();}
   }
   function write(data){
@@ -39,7 +54,7 @@ window.FarmCards=(()=>{
     const first=p.name?.toLowerCase().split(' ')[0];
     if(first&&/^(past:|noon:|loop:|tram:|bindery:|row:|[a-z]+-)/.test(id)&&
       (id.split(/[:_-]/).includes(first)||first==='bagel'&&id.includes('sakura')))return first;
-    return 'local:'+id;
+    return canonical('local:'+id);
   }
   function details(c){
     const rec=links().get(c.key);

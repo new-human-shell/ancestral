@@ -8,6 +8,10 @@ window.FarmVoid=(()=>{
     apartment:'Early California',california:'California years',trading:'Trading years',escondido:'Before Texas',
     carolina:'Future Christmas',elsewhen:'Between years',garden:'A memory'};
   function era(area,t,a=FarmYears.age()){
+    if(t.preview&&a===3&&/^(boone|ualberta|cherokee)(-|$)/.test(area)){
+      const town=area.startsWith('boone')?'Boone':area.startsWith('ualberta')?'Edmonton':'Escondido';
+      return town+' · '+(t.month+1)+'/'+t.day+'/'+t.year;
+    }
     if(area?.startsWith('iv-'))return 'IV · '+(t.month+1)+'/'+t.day+'/'+t.year;
     if(area==='cep-room'||area==='cep-court')return 'UCSB · '+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][t.dayOfWeek]+' '+(t.month+1)+'/'+t.day+'/'+t.year;
     const anchor=Object.hasOwn(anchors,area)?anchors[area]:

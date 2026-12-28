@@ -65,6 +65,15 @@ def run(browser):
     press('contacts')
     assert '1 exchanged' in p.locator('#modal').inner_text()
     close()
+    # The same visitor by campus, at the station and on the island.
+    p.evaluate("FarmCards.exchange(FarmRow.person('debbie',3),'row-wash',FarmDay.time())")
+    assert '555-0100' in p.locator('#modal').inner_text()
+    close()
+    p.evaluate("FarmGame.visitPlace('isla-vista')")
+    day['walk'](p,'person','past:left-brace','modal',21000)
+    press('exchange')
+    assert p.evaluate("FarmLife.get('exchanges').map(x=>x.key)")==['kara','debbie']
+    close()
     p.evaluate("FarmGame.visitPlace('iv-plaza')")
     tap('button[data-tool=phone]')
     tap('#farm-telephone')
