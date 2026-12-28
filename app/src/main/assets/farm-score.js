@@ -257,6 +257,13 @@ window.FarmScore=(()=>{
     '385-3- 2-757- 618-6- 3-535- 46b-a8 9-6-42 6-f-29 7----5 8-648- 5-3-18 6-219- 7-s-35 8-a-98 6-8b-a 9-7-52 1-----',
     '1--3-5 N--2-5 M--3-6 3-5-3-');
 
+  // The wheel repeats. At each stop the whistle gets one note higher
+  // until the whole caravan ducks to fit under the bridge.
+  part('papertrain','One Finger Taller','Preschool · the railway',60,249,8,'papertrain','flute pluck reed',
+    'CcFC DGBG CcFA DFRC',
+    '355.3-1. 383.5--- 466.4-1. 585.3--- 466.4-2. 595.2--- 6f6.9-2. 7---5-23 588.5-3. 5a5.3--- 688.6-4. a9863--- 466.4-2. 6-8-6-4- 5-2-7-5- 8-----..',
+    '1-3-5-.. 3-1-3-.. 1-4-6-.. 1--3-5--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -490,6 +497,12 @@ window.FarmScore=(()=>{
       if(i%2===0&&b!==15)beat('harp',root-12+h[[1,3,2,4][i/2]],2.3,.109,i<4?1:3);
       if(i===3||i===7&&b%4!==3)beat('brush',60,.53,.049,i===3?3:1,.14);
       if(i===6&&b%4===3)beat('celesta',root+h[3],1.98,.066,4);
+    }else if(k==='papertrain'){
+      if((i%2===0||i===7)&&b!==15)beat('brush',60,.56,i%4?.057:.087,i<4?1:3,.11);
+      if(i===2||i===6)beat('pluck',root-12+h[i===2?2:3],.66,.102,4);
+      if(i===4&&b!==15)beat('bass',bass+7,.97,.131,2);
+      if(!quiet&&b%4===1&&i===6)beat('mallet',root+h[3],.72,.084,0);
+      if(b===15&&i===7)beat('china',root+h[4],.66,.067,3);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);

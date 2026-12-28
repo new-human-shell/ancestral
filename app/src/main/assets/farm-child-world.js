@@ -545,6 +545,7 @@ window.FarmChildWorld=(()=>{
       text(older?'We kept in touch in the oddest ways.':'Ms. Rose unrolls the paper all the way down the hall. “They want to build a railway. I’m trying to find out where it goes.”'),[
       ...friends.map(k=>[k,()=>meet(k),k.toLowerCase(),stateOf(k).tea?'A friend of the family':stateOf(k).friend?'A note from '+roster[k].parent:roster[k].cue]),
       lived.length&&['Run the paper railway',showTrain,'rail'],
+      window.FarmPaperTrain?.entry?.(),
       ['The workbench','lab','lab']
     ]);
     animate(root,({rect:r,ellipse:e},n,d)=>{
@@ -568,6 +569,7 @@ window.FarmChildWorld=(()=>{
     const q=roster[k],s=stateOf(k),older=age()>=8;
     if(older)return scene(k,s.friend?q.memory:'A name I remember from the cubbies. I wonder if we ever sat at the same table.',[
       s.friend&&['Run our paper railway',showTrain,'rail'],
+      window.FarmPaperTrain?.entry?.(),
       s.tea&&['What the grown-ups remember',()=>scene(q.parent,q.later,[schoolBack]),'tea'],
       ['One more year at preschool',()=>open('era',3),'three'],schoolBack]);
     const story=s.friend?q.gift:q.club;
@@ -779,7 +781,7 @@ window.FarmChildWorld=(()=>{
       (flags?text('Twelve of Mei’s flags hang over the line. Ivo waves at the very last one. It takes its time waving back.'):'')+
       text(full?'The train went past every cubby. On the way back the grown-ups had to lift their feet.':
         k?roster[k].gift:'The paper goes all the way round the room. There’s space for more tracks.'),[
-      k&&['Meet '+roster[k].parent,()=>visitParent(k),'parent'],
+      window.FarmPaperTrain?.entry?.(),k&&['Meet '+roster[k].parent,()=>visitParent(k),'parent'],
       classList.includes('Miko')&&['Play the signal',()=>FarmDevices.sound([0,0,9,5,9]),'signal'],
       age()>=8&&['The page that grew into a play','her-book','page'],schoolBack]);
     animate(root,(p,n,d)=>{

@@ -1,0 +1,29 @@
+#modal[data-kind=life-papertrain] .little-life{overflow-wrap:anywhere}
+#modal[data-kind=life-papertrain] .dialog-head{margin-bottom:8px}
+#modal[data-kind=life-papertrain] .dialog-head h2{font-size:22px}
+#modal[data-kind=life-papertrain] .life-pixel{display:block;box-sizing:border-box;max-height:none;width:100%;height:auto;image-rendering:pixelated;margin:6px auto 8px;box-shadow:0 0 0 2px #905146,0 3px 0 2px #cf915d}
+#modal[data-kind=life-papertrain] .pt-grid{touch-action:none;cursor:crosshair;margin-bottom:10px}
+#modal[data-kind=life-papertrain] .pt-grid:focus-visible{outline:3px solid #30767a;outline-offset:1px}
+#modal[data-kind=life-papertrain] .little-life p{margin:7px 0;line-height:1.34}
+#modal[data-kind=life-papertrain] .pt-brief p{font:15px/1.25 Georgia,serif;margin:3px 0 8px}
+#modal[data-kind=life-papertrain] .pt-progress{font:600 13px/1.3 system-ui,sans-serif;text-align:center;color:#522738;min-height:34px;display:grid;align-items:center}
+#modal[data-kind=life-papertrain] :is(.pt-keys,.pt-controls,.pt-tools){display:grid;gap:6px;grid-template-columns:repeat(var(--pt,2),minmax(0,1fr))}
+#modal[data-kind=life-papertrain] :is(.pt-keys,.pt-controls,.pt-tools):not(:empty){margin:6px 0 9px}
+#modal[data-kind=life-papertrain] :is(.pt-keys,.pt-controls,.pt-tools) button{font:650 14px/1.23 system-ui,sans-serif;text-align:center;min-width:0;min-height:44px;overflow-wrap:anywhere;padding:6px 2px}
+#modal[data-kind=life-papertrain] .pt-controls button:first-child:nth-last-child(odd){grid-column:1/-1}
+#modal[data-kind=life-papertrain] .pt-controls button:first-child{background:#286159;color:#fff7d8;border-color:#253e44;box-shadow:inset 0 2px #75a48c,0 2px #674436}
+#modal[data-kind=life-papertrain] .pt-keys button{background:#594069;color:#fff4da;border-color:#402841;box-shadow:inset 0 2px #996d91,0 2px #774845}
+#modal[data-kind=life-papertrain] .pt-keys button small{font-size:13px;line-height:1.21;color:#ffd37e}
+#modal[data-kind=life-papertrain] .pt-tools button{background:#e8b47b}
+#modal[data-kind=life-papertrain] details{margin-top:11px}
+#modal[data-kind=life-papertrain] summary{font:600 14px system-ui,sans-serif;padding:7px 0}
+#modal[data-kind=life-papertrain] .pt-input{font-size:16px;box-sizing:border-box;width:100%}
+#modal[data-kind=life-papertrain] .pt-letter{margin:10px 0;padding:4px 12px;background:#fff3d4;border-left:4px solid #478c84}
+#modal[data-kind=life-papertrain] .life-note{color:#6e3c43}
+#modal[data-kind=life-papertrain] .life-actions [data-choice=present]{background:#e9b076}
+@media(max-height:490px) and (orientation:landscape){
+  #modal[data-kind=life-papertrain]{width:min(97%,820px)}
+  #modal[data-kind=life-papertrain] .pt-grid{float:left;width:45%;margin:0 14px 8px 0}
+  #modal[data-kind=life-papertrain] details{clear:both}
+  #modal[data-kind=life-papertrain] :is(.pt-keys,.pt-controls,.pt-tools){gap:4px}
+}
