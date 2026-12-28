@@ -202,6 +202,12 @@ window.FarmScore=(()=>{
     '3.58-5 2.57-2 4.68-6 5---.3 4-684- 3.58-5 6.4-2- 5---.7 8-63-6 7-53.3 2.57-2 3---.5 6.8a-8 s.84-1 2-5.2N 1-----',
     '1--35- 7-52-- 2.46-4 3---.1');
 
+  // Four beats to cross a courtyard, a fifth to hold the door.
+  part('noon','Five to Twelve','The west arcade',57,220,5,'noon','pluck flute reed',
+    'CcGF DEAG CgAF DfGC',
+    '3-581 5-3.5 2-7-5 6-4.1 4-2-4 3-5-7 8-63. 2-7-- 3-8-3 5-7-2 6-8-6 4-a-8 9-864 s-418 7-52N 1----',
+    '1--35 3-1-3 2--57 4-6-1');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -426,6 +432,11 @@ window.FarmScore=(()=>{
       if(i===1||i===5)beat('brush',60,.5,.058,i===1?0:4);
       if(i===3||i===6)beat('pluck',root-12+h[w],.72,.109,i===3?3:1,.047);
       if(b>=8&&i===4)beat('cello',root-12+h[3],2.75,.085,3);
+    }else if(k==='noon'){
+      if(!i||i===2)beat('piano',root-12+h[i?3:1],1.84,.112,1);
+      if(i===2)beat('bass',bass+7,1.53,.09);
+      if(i===1||i===4)beat('mallet',root-12+h[i===1?2:4],1.08,.084,4);
+      if(i===4&&b%4===3)beat('bell',root+12+h[1],1.98,.071,3,.08);
     }else if(k==='kitchen'){
       if(i===0||i===3)beat('mallet',root-12+h[i===0?1:3],1.48,.099,i===0?1:3);
       if(i===2||i===5&&b%2===1){
@@ -552,6 +563,7 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area.startsWith('noon-'))return 'noon';
     if(area.startsWith('winter-'))return 'lanterns';
     if(area.startsWith('hours-'))return 'mornings';
     if(area.startsWith('optimal-'))return 'shuttle';
@@ -738,6 +750,18 @@ window.FarmScore=(()=>{
       note(bus,'celesta',at+12,when+.03,.149,.18,3);
     }
   }
+  function choir(){
+    const bus=performanceBus;
+    if(!bus||!active()||document.hidden||ac.state==='closed')return;
+    const t=ac.currentTime+(bus.index<2?.18:.035),key=bus.piece.root;
+    for(const [i,n] of [7,4,7,0].entries()){
+      const start=t+[0,.32,.59,1.06][i],len=[.31,.26,.46,.65][i];
+      note(bus,'breath',key+n,start,len,.158,2);
+      note(bus,'flute',key+12+n,start+.02,len,.088,0);
+      note(bus,'strings',key+n-12,start,len,.116,4);
+    }
+    note(bus,'breath',key+2,t+1.11,1.73,.147,1);
+  }
   function chime(side=2){
     const bus=performanceBus;
     if(!bus||!active()||document.hidden||ac.state!=='running')return;
@@ -760,5 +784,5 @@ window.FarmScore=(()=>{
       position:performanceBus?.index||0,tracks:Object.keys(pieces).length};
   }
   FarmLife.register({score:listen});
-  return {update,duck,inspect,chime,phrase,murmur,repeat,listenHere};
+  return {update,duck,inspect,chime,phrase,choir,murmur,repeat,listenHere};
 })();

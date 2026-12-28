@@ -57,15 +57,17 @@ window.FarmCampus=(()=>{
       ['cold','A light on the ice'],['both','Write through glass'],['sea','Outside the office'],
       ['notes','The notebook'],['slip','A letter to the next reader']]]
   };
-  function locals(id,t,local){
-    const place=id.slice(7),k=rooms[place][2];
-    if(place==='office'&&t.minutes>=840&&t.minutes<960)return [person('south'),person('pip')];
-    if(place==='meeting'&&read().discussion)return [person('boots'),person('wind')];
+  function roster(place,t){
+    if(place==='office'&&t.minutes>=840&&t.minutes<960)return ['south','pip'];
+    if(place==='meeting'&&read().discussion)return ['boots','wind'];
     if(place==='courtyard'&&t.night)return [];
-    return [person(k)];
-    function person(code){
+    return [rooms[place][2]];
+  }
+  function locals(id,t,local){
+    const place=id.slice(7);
+    return roster(place,t).map(code=>{
       const p=local('campus-'+code,...list[code]);p.campus=place;p.campusKey=code;return p;
-    }
+    });
   }
   function make(id,t){
     const place=id.slice(7),[name,back,,things,doors]=rooms[place];
@@ -89,7 +91,7 @@ window.FarmCampus=(()=>{
       targets.push({kind:'look',id:key,label,campus:true,x,y:y+7,hitbox:{x:x-width/2,y:y-tall,w:width,h:tall}});
     });
     const seats=[{x:beach?250:100,y:159,path:[{x:beach?250:100,y:159},{x:beach?312:135,y:161}]},
-      {x:232,y:163,face:'left',fixed:true}];
+      {x:232,y:163,face:'left',fixed:true}].slice(0,roster(place,t).length);
     if(place==='class'||place==='shelves'){
       for(const x of [8,w-137])blocks.push({key:'front-'+x,x,y:236,w:129,h:19});
     }
@@ -456,7 +458,8 @@ window.FarmCampus=(()=>{
     if(k.startsWith('pool-'))return pool(Number(k.at(-1)));
     const old=id=>()=>FarmLessons.use(id,FarmDay.time());
     const go={wayfinder:notebook,notices:()=>scene('Office hours','The room at the west end of the courtyard. If the chairs are all gone, come to the water.',[
-      ['Go up to the office',enter('office'),'office'],['The long walk',enter('tide'),'shore'],exit]),
+      ['Go up to the office',enter('office'),'office'],['The long walk',enter('tide'),'shore'],
+      ['Five to twelve','noon-arcade','west','Lunch is somewhere under the arches.'],['Office hours','noon-people','people'],exit]),
       drawer:()=>thesis(),schedule:hours,pigeon:papers,copier:old('copier'),'glass-pane':()=>pane(area),
       board:()=>P.slate('class'),plan:teach,trap:enter('dig'),rub:rubbing,papers,'drawer-label':rack,brush:dig,dry:rack,postcard,lesson:syllabus,
       join:()=>report(true),report,whiteboard:()=>P.slate('meeting'),agenda:()=>scene('An hour on the calendar','“Ten minutes on methods. Fifty minutes arguing about whether to leave the ledges in.”',[
