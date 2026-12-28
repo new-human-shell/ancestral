@@ -23,6 +23,7 @@ AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara
          'dayoff-yard dayoff-bus dayoff-garden dayoff-court dayoff-parade dayoff-hall dayoff-fields dayoff-cut dayoff-arches dayoff-lido dayoff-extra '
          'midnight-crossing midnight-market midnight-porch midnight-dock '
          'lot-market lot-hall lot-pier '
+         'lift-yard lift-flat lift-car lift-0 lift-1 lift-2 lift-3 lift-4 lift-5 lift-6 lift-7 lift-8 lift-9 lift-10 lift-11 lift-12 lift-13 lift-14 lift-15 lift-seam0 lift-seam1 lift-seam2 lift-seam3 lift-seam4 lift-seam5 lift-seam6 lift-seam7 '
          'row-square row-wash row-signal row-lockup row-cinema row-river row-table row-studio row-roof '
          'loop-market loop-counter loop-garden loop-wye loop-tower loop-garage loop-strand loop-hall loop-booth '
          'loop-quay loop-book loop-steps').split()

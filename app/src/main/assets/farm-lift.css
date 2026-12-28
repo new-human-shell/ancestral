@@ -1,0 +1,59 @@
+/* On three. The visible controls are the complete alternative to the
+   canvas and the live brake, including on a small phone held sideways. */
+.lf,.lf+.life-actions{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.lf p{margin:.48em .08em}
+.lf .life-note{margin:.47em .08em;font-variant-numeric:tabular-nums;color:#674035}
+.lf-card{
+  box-sizing:border-box;width:100%;max-width:480px;margin:5px auto 11px;
+  border:2px solid #3e2c45;background:#211c33;overflow:hidden;
+  border-radius:4px;box-shadow:0 3px 0 #552e4447}
+.lf-card .life-pixel{
+  display:block;width:100%;max-width:100%;height:auto;margin:0;
+  image-rendering:pixelated;box-shadow:none}
+.lf-card .lf-touch{cursor:pointer;touch-action:manipulation}
+.lf-card .lf-touch:focus-visible{outline:3px solid #ffe47e;outline-offset:-3px}
+.lf+.life-actions{
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:8px}
+.lf+.life-actions .life-option{
+  grid-column:span 12;min-width:0;line-height:1.22;white-space:normal;
+  touch-action:manipulation;overflow-wrap:anywhere;scroll-margin:7px}
+.lf+.life-actions .life-option:is(.lf-move,.lf-note,.lf-pull,
+  [data-choice^="wall"],[data-choice^="minute"],[data-choice^="pad"],
+  [data-choice^="side"],[data-choice^="meet"],[data-choice^="floor"],
+  [data-choice^="log"],[data-choice^="item"],[data-choice^="winch"],
+  [data-choice^="ride"],[data-choice^="crossing"]){
+  grid-column:span 6;padding:9px 7px;font-variant-numeric:tabular-nums}
+.lf+.life-actions .life-option:is(.lf-note,.lf-move,.lf-pull){
+  text-align:center;background:#fff8db;font-size:15px}
+.lf+.life-actions .life-option.lf-pull{grid-column:span 4;padding-inline:3px}
+.lf+.life-actions .life-option:is([data-choice="move"],[data-choice="roll"],
+  [data-choice="here"],[data-choice="arrive"],[data-choice="down"]:not(.lf-pull),
+  [data-choice="more"],[data-choice="ask"],[data-choice="serve"]){
+  color:#164540;background:#e3f2d6;border-color:#436b58}
+.lf+.life-actions .life-option:is(.lf-hint,[data-choice="brake"]){
+  color:#26374c;border-color:#31554f;background:#ffd97a;box-shadow:inset 0 0 0 2px #fff4c8}
+.lf+.life-actions .life-option.lf-hint::after{
+  content:" ◆";font-size:.78em;color:#904331}
+.lf+.life-actions .life-option:is(:focus-visible,:active){
+  background:#174c51;color:#fff9df;border-color:#202941;box-shadow:none}
+.lf+.life-actions .life-option:is(:focus-visible,:active) small{color:white}
+.lf+.life-actions .life-option:focus-visible{outline:3px solid #92342c;outline-offset:1px}
+.lf-board .lf p{font:14px/1.31 Georgia,serif;margin:.35em .1em}
+.lf-board .lf p+p{font:12px/1.35 system-ui,sans-serif;color:#563837}
+.lf-board .lf .life-note{margin:.3em .1em}
+.lf-board .lf-card{margin:4px auto 8px;max-width:401px}
+@media(min-width:320px){
+  .lf+.life-actions .life-option.lf-note{grid-column:span 3;padding:7px 2px;font-size:14px}
+}
+@media(min-width:370px){
+  .lf+.life-actions .life-option.lf-move{grid-column:span 4;padding:8px 3px}
+}
+@media(max-height:495px) and (orientation:landscape){
+  .lf-card,.lf-board .lf-card{max-width:268px}
+  .lf-board .lf .life-note{font-size:11px}
+  .lf-board .lf-card{margin-block:2px}
+  .lf+.life-actions .life-option{padding-block:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .lf,.lf+.life-actions,.lf+.life-actions .life-option{animation:none;transition:none}
+}

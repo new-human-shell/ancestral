@@ -103,6 +103,10 @@ window.FarmNeighbors=(()=>{
         arrival:{x,y:y+(up?19:-25)},hitbox:up?{x:x-44,y:19,w:88,h:92}:{x:x-24,y:y-6,w:48,h:20}});
     }
     door('exit',Object.hasOwn(rooms,out)?room(out):out,label,w/2,h-21);
+    if(place==='music'&&window.FarmLift){
+      targets.push({kind:'portal',id:'service',to:'lift-yard',label:'On three · The piano truck',
+        x:303,y:153,dir:'right',arrival:{x:273,y:153},hitbox:{x:282,y:119,w:38,h:60}});
+    }
     if(street&&window.FarmSideRide){
       targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
         dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});

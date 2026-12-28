@@ -354,6 +354,13 @@ window.FarmNeighborsArt=(()=>{
       for(const x of [73,248]){a.r(x,9,1,16,ink);bright(a,x,27);}
     }
     for(const {key,x,y} of points)item(a,key,x,y,s,place);
+    if(place==='music'&&window.FarmLift){
+      box(287,117,33,59,oak,ink,cream);box(291,121,28,50,dark,ink,caramel);
+      for(let i=0;i<6;i++)r(293+4*i,125,3,13,cream);
+      for(let i of [1,2,4,5])r(291+4*i,125,3,8,ink);
+      a.text(305,143,'LIFT',gold);r(291,153,24,1,sand);e(295,158,2,2,gold);
+      r(288,172,32,2,gold);
+    }
     a.sign(w/2,h-20,street?'BACK':'OUT');
     if(old)r(0,0,w,h,'#ce884744');
     if(night&&outdoor)r(0,0,w,h,'#15214766');

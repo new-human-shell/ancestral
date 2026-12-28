@@ -44,6 +44,7 @@ window.FarmDevices=(()=>{
   }
   function home(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
+    if(window.FarmLift?.has?.(FarmGame.inspect().area))return FarmLift.home();
     if(window.FarmLot?.has?.(FarmGame.inspect().area))return FarmLot.phone();
     if(window.FarmMeasure?.has?.(FarmGame.inspect().area))return FarmMeasure.guide();
     if(window.FarmFlats?.has?.(FarmGame.inspect().area||''))return FarmFlats.phone();
@@ -56,8 +57,9 @@ window.FarmDevices=(()=>{
     if(window.FarmCord?.has?.(FarmGame.inspect().area))return FarmCord.phone();
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
-      ['Return to the present',()=>open('era',3),'three','Home · Today · Local time · Luna at 3'],
+      ['Return to the present',FarmDay.present,'three','Home · Today · Local time · Luna at 3'],
       window.FarmWires?.entry?.(),
+      ['On three','on-three','lift','My place above the music room'],
       ['The computer I grew up with','old-home','old-home'],['On Time','on-time','on-time','A letter Dad wrote in 2016'],['Things I recognize','growing'],['Letters in the house','capsule'],['The camera roll','photos','photos'],
       ['The family album','gallery'],['The kitchen window','afternoon','afternoon'],['An old recording','recording'],['The photograph','elsewhen'],
       get('thirdWindow')&&['A folded sheet','third-window','window'],get('pumpkin')&&['An old home movie','matinee','reel'],
@@ -201,6 +203,7 @@ window.FarmDevices=(()=>{
        !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
        ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
+       ['On three','on-three','lift','Help Luna move a piano · One possible Saturday'],
        window.FarmLot?.entry?.(),
        window.FarmWires?.entry?.(),
        window.FarmFlats?.entry?.(),
