@@ -10,7 +10,9 @@ spec.loader.exec_module(farm)
 AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara garden '
          'california apartment trading escondido escondido-house escondido-low carolina annex clocks bits bindery stacks optimal-studio '
          'reach-square reach-hall reach-orchard reach-isle reach-summit reach-dock reach-press reach-tram reach-loft reach-song '
-         'row-square row-wash row-signal row-lockup row-cinema row-river row-table row-studio row-roof').split()
+         'row-square row-wash row-signal row-lockup row-cinema row-river row-table row-studio row-roof '
+         'loop-market loop-counter loop-garden loop-wye loop-tower loop-garage loop-strand loop-hall loop-booth '
+         'loop-quay loop-book loop-steps').split()
 
 
 def check_maps(page):

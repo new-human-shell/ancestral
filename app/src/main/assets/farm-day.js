@@ -148,7 +148,7 @@ window.FarmDay=(()=>{
     if(t.id==='bus'&&zone==='town')return FarmPage.scene(t.label,[t.text,
       'On the timetable someone has added a stop in green paint. Station Row.'],[
       ['Ride over to Station Row','row-square','row'],['Look at the timetable','station-row','people'],
-      ['Wait for the night bus','last-bus','ride'],['Done',closeModal,'done']]);
+      ['Find the Green Line','green-line','green'],['Wait for the night bus','last-bus','ride'],['Done',closeModal,'done']]);
     if(t.id==='master-tv')return window.FarmOutings?.tv();
     if(t.id==='cartoons'&&time().cartoons)return showText('Cartoons',window.FarmOutings?.kidsTitle(time())||t.text);
     if(t.id!==clue()?.id){

@@ -338,7 +338,11 @@ window.FarmRowArt=(()=>{
   function room(c,k,t,dims){
     const a=FarmPlacesArt.kit(c),{w,h,r,box}=a;
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(k==='square')square(a,t,dims);
+    if(k==='square'){
+      square(a,t,dims);
+      sign(a,952,151,'TRAM',sea);
+      a.line(946,171,961,171,cream,2);a.line(956,166,961,171,cream,2);a.line(961,171,956,176,cream,2);
+    }
     else{
       if(k==='river'||k==='roof'){
         skyline(a,75,t);r(0,75,w,36,k==='river'?water:indigo);

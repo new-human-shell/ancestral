@@ -83,6 +83,8 @@ window.FarmRow=(()=>{
         else if(i===1)item('bus','The last bus',x,221,93,46,17);
         else item('seat-'+i,'Sit and listen',x,214,64,29);
       }
+      portal('tram','Glass Market · Green Line','loop-market',962,171,'right',171,{x:928,y:140,w:56,h:48});
+      targets.at(-1).arrival.x=931;
       namesHere.forEach((k,i)=>seats.push(path(107+i*49,164,i%2?-1:1)));
     }else{
       portal('exit',info[1],room('square'),177,252,'down',222,{x:144,y:237,w:66,h:28});
@@ -123,6 +125,7 @@ window.FarmRow=(()=>{
     show('Station Row',fine(t.label+' · '+clock.date(clock.number(t)))+
       text('The old station clock runs a minute fast. People here still come out to wind it.'),[
       ['Step off at the wash house',room('square'),'row','The radio booth is next door.'],
+      ['The Green Line','green-line','tram','Cross the tracks at the far end of the platform.'],
       ...keys.map(k=>[name(k),()=>route(k),k,nameOf(location(k,t))]),
       ['The last bus',()=>FarmRowNight.board(),'bus','The sign on the windshield has seven windows cut out of it.'],
       ['Pear Tree Court','jing-landing','jing','Jing Lin · 2F'],back

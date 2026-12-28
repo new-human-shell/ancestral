@@ -179,6 +179,15 @@ window.FarmScore=(()=>{
     '...35- 4.68-4 3--168 7--5.. 6-48-6 5-3.13 4-2-8- 7---.5 6-3-1- 4----8 5-32.1 2-57-9 8-6-.4 6-41-4 5---72 3-1---',
     '3-58-3 2-4-8- 6.38-6 5-2N--');
 
+  part('greenway','The Fare on the Way Home','Green Line tram',58,248,8,'skip','reed pluck piano',
+    'CFAG FgAD cGAE FfGC',
+    '3..58-35 4.61-46- 8-38-853 2--.575- 4.61-3-4 7--52.57 8.62-6-3 4--.2--- 3.53-1-5 2-7-97-5 8..638-6 7-3---.3 4-68-a-8 6.412-4- 5-279.52 1-------',
+    '1--3-5-3 4-1-6--4 3-6-1.3- 2---N-2-');
+  part('tideline','Count the Sea Stairs','Black Kite Quay',63,162,6,'tide','harp breath flute',
+    'AGFE DgCA CgFd AgFC',
+    '6--18- 7---.5 6-4-21 3----. 2-4-8- 7--5-2 3-1-53 6----. .35-8- 9--75- 8-6-43 2--42- 3-68-a 9--752 4-1-6- 8----.',
+    '3---1- 2-57-- 6-4-31 3--1--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -514,6 +523,12 @@ window.FarmScore=(()=>{
     if(area.startsWith('hours-'))return 'mornings';
     if(area.startsWith('optimal-'))return 'shuttle';
     if(area.startsWith('reach-'))return 'reach';
+    if(area.startsWith('loop-')){
+      if(['loop-quay','loop-steps','loop-book'].includes(area))return 'tideline';
+      if(area==='loop-hall')return 'paperback';
+      if(area==='loop-garage'&&time.night)return 'lamps';
+      return 'greenway';
+    }
     if(area.startsWith('row-')){
       const k=area.slice(4);
       return k==='river'?'forest':k==='cinema'?'paperback':k==='table'?'chalk':
