@@ -323,6 +323,17 @@ window.FarmScore=(()=>{
     '1.35.. 6.492- 3.5-7. 6-42-5 4.68.. 7.59-. 8.53-8 7----. 6.8-a8 6.49-6 4-68-4 s-854- 5.83-5 7.295- 3.58-a 8---..',
     '1--3-- 2-46-- 3-57-- 6---..');
 
+  // A voice through the bedroom wall. The first two notes rock
+  // back and forth until a listener picks up the end of the phrase.
+  part('windowlight','A Small Pool of Light','The room where someone is reading',61,336,6,'windowlight','piano breath cello',
+    'CaFD CGAE FfCE DFJC',
+    '3.53-- 3.536- 4-6--4 2----. 3.58-- 7---.5 6-3-56 7---.5 6.86-- s-854- 3--5-8 7----. 6-4-2- 4--6-8 5-3-25 3----.',
+    '1----3 5----3 4--6-1 2-----');
+  part('sleepwalker','The Street Under the Door','The night walk',61,228,6,'sleepwalker','flute harp celesta',
+    'CaFD GgAE FfCE DJGC',
+    '3.5358 9-853- 4.684- 2--6-4 5.759- 7--2-5 6-3a-6 7----. 6.86-a s-8b-a a-5853 7---.5 6-49-6 5-38-5 2.7597 8----.',
+    '1--3-- 3--1-5 4--6-- 2---46');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -462,7 +473,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -613,6 +624,13 @@ window.FarmScore=(()=>{
       if(i===0||i===3)beat('mallet',root-12+h[i?2:1],.92,.125,i?3:1);
       if(i===2&&b%2)beat('brush',60,.33,.053,1);
       if(i===5)beat('china',root+h[2],1.1,b%4===3?.047:.074,3);
+    }else if(k==='windowlight'){
+      if(!i||i===3)beat('harp',root-12+h[i===3?3:1],2.3,.11,i===3?3:1);
+      if(i===5&&b%4===1)beat('celesta',root+h[2],2,.073,4,.25);
+    }else if(k==='sleepwalker'){
+      if(i===0||i===2||i===3)beat('pluck',root-12+h[i===2?2:i===3?3:1],1.6,.114,i===0?1:3);
+      if(i===4&&b%4===1)beat('bell',root+h[3]+12,1.8,.073,4,.15);
+      if(!quiet&&i===5)beat('brush',60,.37,.061,b%2?1:3);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -790,6 +808,7 @@ window.FarmScore=(()=>{
     }
     if(area.startsWith('backroad-'))return 'backroad';
     if(area.startsWith('hill-'))return 'signalhill';
+    if(area.startsWith('nocturne-'))return 'sleepwalker';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

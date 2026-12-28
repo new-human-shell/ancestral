@@ -18,6 +18,7 @@ AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara
          'thursday-car thursday-pier thursday-river '
          'dawn-porch dawn-wood dawn-bridge dawn-reed dawn-hide dawn-hill dawn-orchard '
          'hill-west hill-stone hill-east hill-shop hill-school hill-lamp '
+         'nocturne-landing nocturne-frame nocturne-glass nocturne-scale nocturne-patch nocturne-road nocturne-breath nocturne-eaves '
          'row-square row-wash row-signal row-lockup row-cinema row-river row-table row-studio row-roof '
          'loop-market loop-counter loop-garden loop-wye loop-tower loop-garage loop-strand loop-hall loop-booth '
          'loop-quay loop-book loop-steps').split()

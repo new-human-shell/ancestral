@@ -602,6 +602,7 @@ window.FarmGame=(()=>{
     if(map){
       window.FarmBackroad?.prepare?.(area,map,time);
       window.FarmSwap?.place?.(area,map);
+      if(map)window.FarmNocturne?.place?.(area,map);
     }
     window.FarmScore?.update(area||"outside",time,playing);
     doors=model.houses.map((h,i)=>({kind:'door',id:h.id,x:-i*spacing,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}));
@@ -795,6 +796,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='look'){
       if((area==='town'&&t.id==='bus'||area==='call-hall'&&t.id==='book')&&window.FarmJing?.lend(t.id))return;
       if(t.familySwap&&window.FarmSwap?.use?.(t))return;
+      if(t.nocturneHome&&window.FarmNocturne?.useHome?.(t))return;
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
       if(window.FarmChildWorld?.look?.(t,area,time))return;
       if(t.id==='pager'&&window.FarmCall)return FarmLife.open('on-call');
@@ -989,7 +991,9 @@ window.FarmGame=(()=>{
     if(available()){
       clock+=dt;
       if(now>=nextTime){nextTime=now+1000;checkTime();}
-      updateActors(dt);if(area==='rabbit')FarmHearth.beat(actors,clock,player,time);
+      updateActors(dt);
+      window.FarmNocturne?.step?.(area,player,clock,time);
+      if(area==='rabbit')FarmHearth.beat(actors,clock,player,time);
       const distance=held.size?walk(moveX,moveY,dt*speed):followRoute(dt*speed);
       animate(player,distance);moving=player.walking;
       updateNear();centerCamera();

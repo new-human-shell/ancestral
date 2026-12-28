@@ -1,0 +1,59 @@
+/* Deep-blue frames around the small pictures. All controls have button
+   alternatives and the strips can be operated without dragging. */
+.little-life.nc-page .life-pixel{
+  max-width:min(100%,62vh,416px);
+  margin:7px auto 12px;
+  box-shadow:0 0 0 2px #231936,0 0 0 4px #cf954f,0 4px 0 2px #74434b;
+}
+.little-life.nc-page .nc-touch{cursor:pointer;touch-action:manipulation}
+.little-life.nc-page .life-option{min-width:0}
+.little-life.nc-page .nc-status{
+  background:#252949;
+  color:#fff2ca;
+  margin:8px 0 6px;
+  padding:7px 10px;
+  min-height:3.5em;
+  line-height:1.32;
+  font-size:15px;
+  border:2px solid #3a2b44;
+  box-shadow:inset 0 2px #525c83;
+}
+.nc-keys,.nc-lower{display:grid;gap:5px;align-items:stretch}
+.nc-keys{grid-template-columns:repeat(var(--nc-cols,3),minmax(0,1fr))}
+.nc-lower{grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));margin-top:6px}
+.nc-keys:empty,.nc-lower:empty{display:none}
+.nc-keys .life-option,.nc-lower .life-option{
+  background:#37304e;
+  color:#fff2c5;
+  font:600 14px/1.22 system-ui,sans-serif;
+  text-align:center;
+  padding:7px 3px;
+  border:2px solid #28223d;
+  border-bottom-width:3px;
+  box-shadow:inset 0 2px #625e87;
+}
+.nc-keys .life-option small,.nc-lower .life-option small{color:#d9ddff;font-size:12px}
+.nc-lower .life-option{
+  background:#326162;color:#fff9d9;
+  border-color:#20354a;
+  box-shadow:inset 0 2px #80a891;
+}
+.nc-keys .life-option[aria-pressed=true],
+.nc-page .life-option:is(:focus-visible,:active){
+  background:#ffda7d;
+  color:#371f33;
+  border-color:#67374f;
+  box-shadow:inset 0 2px #fff0b4,0 1px #7b3e48;
+}
+.nc-keys .life-option[aria-pressed=true] small,
+.nc-page .life-option:is(:focus-visible,:active) small{color:#582e39}
+.nc-page .life-option:focus-visible{outline:2px solid #25355c;outline-offset:1px}
+.nc-page .life-actions [data-choice="present"]{font-size:14px;text-align:center}
+@media(max-width:335px){
+  .nc-keys,.nc-lower{gap:4px}
+  .nc-keys .life-option,.nc-lower .life-option{font-size:13px;padding:6px 2px}
+}
+@media(max-height:510px){
+  .little-life.nc-page .life-pixel{max-width:min(100%,48vh)}
+  .little-life.nc-page .nc-status{min-height:0;font-size:14px}
+}

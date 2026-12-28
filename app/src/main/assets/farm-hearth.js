@@ -235,6 +235,8 @@ window.FarmHearth=(()=>{
         title:'In the closet',line:first?'Would you mind shutting the door?':'From the other side, Bun.',
         label:'What’s in the safe?',action:'safe-secret',pair:true,left:first,other:first?'ramya':'mei'};
     }
+    const nocturne=window.FarmNocturne?.plan?.(key,t,phase);
+    if(nocturne)return nocturne;
     const rows=plans[key],n=(index(t)+(key==='mei'?2:key==='ramya'?5:0)+phase)%rows.length;
     let choice=rows[n];
     if(key==='luna'&&get('age',3)>3){
@@ -279,6 +281,7 @@ window.FarmHearth=(()=>{
     if(!a.task||a.bed||a.trip)return;
     const wearing=window.FarmOptimal?.wear?.(p,a);
     if(a.walking)return;
+    window.FarmNocturne?.gesture?.(p,a,clock);
     const {rect:r,ellipse:e}=p,x=Math.round(a.x),y=Math.round(a.y)-(a.role==='luna'?7:10);
     const ink='#392239',cream='#fff0c1',col='#d15d47';
     const frame=Math.floor(clock*3);
@@ -421,7 +424,8 @@ window.FarmHearth=(()=>{
       !pillow&&['Have you seen…?',()=>find(key),'find']
     ];
     show(FarmLife.names[key],fine(pillow?'In the dark':older?'A possible afternoon':task.title)+say(key,line),
-      [...p,!pillow&&zone==='rabbit'&&window.FarmDawn?.hello?.(key),original&&['More · usual greeting and messages',original,'original']],'talk');
+      [...p,zone==='rabbit'&&!pillow&&!task.shimmer&&window.FarmNocturne?.hello?.(key),
+       !pillow&&zone==='rabbit'&&window.FarmDawn?.hello?.(key),original&&['More · usual greeting and messages',original,'original']],'talk');
     return true;
   }
   function conversation(key,t,bed){
@@ -482,6 +486,7 @@ window.FarmHearth=(()=>{
         const after=show('A minute later',canvas(132,61,'Three heads on the same pillow')+say(key,answer)+
           (sleepy?text('You wait for the next word. Her hand goes heavy in yours.'):''),[
           sleepy?['Let her sleep',closeModal,'sleep']:['Keep that thought',q[3],'more'],
+          window.FarmNocturne?.pillow?.(key,page,sleepy),
           !sleepy&&['Still awake?',()=>pillowTalk(key,t),'again'],['Stay quiet',closeModal]]);
         hugScene(after,key,'bed',null,sleepy?[key]:[]);
       },'answer'],['Sit with her',()=>affection(key,'bed'),'stay']]);
@@ -1033,6 +1038,7 @@ window.FarmHearth=(()=>{
        window.FarmDawn?.entry?.(),window.FarmDawn?.sillEntry?.(),
        window.FarmHours?.entry?.(),
        window.FarmSupper?.entry?.(),
+       window.FarmNocturne?.entry?.(),
        window.FarmWinter&&FarmDay.time().christmas&&['A glass star','christmas-tree','christmas'],
        ['Make a pot of tea','radical'],FarmLife.household&&['The kitchen window','afternoon','afternoon'],['Open the refrigerator','fridge'],['Play with light','light']]);
     animate(root,({rect:r,ellipse:e},n)=>{

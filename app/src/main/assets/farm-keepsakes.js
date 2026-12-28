@@ -55,6 +55,7 @@ window.FarmKeepsakes=(()=>{
       current&&['Write it down',()=>choose('save'),'save'],current&&['Tell Ramya',()=>choose('tell'),'tell'],
       current&&['I’ll remember it tomorrow',()=>choose('forget'),'forget'],
       ...written.map((w,i)=>['Follow the idea · '+w.line.slice(0,32)+'…',thoughts[w.n][2],'follow'+i]),
+      window.FarmNocturne?.ideasEntry?.(),
       ['Write to Luna instead','write-letter','letter'],['Put the pen down',closeModal]]);
     animate(root,({rect:r,ellipse:e,poly:f},n)=>{
       r(0,0,140,50,'#2c233e');r(0,36,140,14,'#593a48');r(9,4,34,26,'#3c4873');

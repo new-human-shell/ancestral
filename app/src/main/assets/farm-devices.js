@@ -46,6 +46,7 @@ window.FarmDevices=(()=>{
     if(!FarmLife.household)return FarmDay.showClock();
     if(window.FarmThursdayRiver?.op?.())return FarmThursdayRiver.phone();
     if(window.FarmDawn?.has?.(FarmGame.inspect().area))return FarmDawn.phone();
+    if(window.FarmNocturne?.has?.(FarmGame.inspect().area))return FarmNocturne.phone();
     if(window.FarmCord?.has?.(FarmGame.inspect().area))return FarmCord.phone();
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
@@ -135,6 +136,7 @@ window.FarmDevices=(()=>{
     }
     for(const m of get('nearbyTexts',[]))if(m.date===key)log.push([m.at,'ramya',m.body]);
     for(const m of window.FarmPaws?.messages?.(key)||[])log.push([m.at,m.who,m.body]);
+    for(const m of window.FarmNocturne?.messages?.(key)||[])log.push([m.at,m.who,m.body]);
     for(const m of window.FarmDawn?.messages?.(key)||[])log.push([m.at,m.who,m.body]);
     for(const m of get('chat',[]))if(m.date===key)log.push([m.at,m.who,m.body]);
     const rows=log.filter(m=>m[0]<=minute).sort((a,b)=>a[0]-b[0]).slice(-28);
