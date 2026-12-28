@@ -170,6 +170,7 @@ window.FarmFlatDoor=(()=>{
       q.sat!=null&&quiet(k)?[k,couch[k][2]]:L.detail(k,L.age())],[
       [thing,()=>object(k),'object',q.choice!=null?rooms[k][4+q.choice][0]:'Lend a hand'],
       ['Sit together',()=>sit(k),'sofa'],FarmFlatParcel.deliver(k),
+      window.FarmDayOff?.invite?.(k),
       ['The plant by the door',()=>FarmFlatParcel.plant(k),'plant'],
       ['Look through the years',()=>years(k,L.age()),'years',when(L.age())],
       ['The bookshelf',()=>shelf(k),'shelf'],leave,step(k),book,now

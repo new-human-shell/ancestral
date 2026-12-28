@@ -1,0 +1,150 @@
+/* Days away from the Green Line. */
+'use strict';
+FarmDayOffData.write('line',{
+  hayley:[
+    'The one that won’t come down','fields','fly','A long green glider','trees',
+    'Will you take the green one? I can get them both in the air but I can’t watch them both come down.',
+    'There’s a red one up there. It’s always the tidier of the two trees that gets it.',
+    'Hayley is on the grass laying little coins on the noses of two balsa planes.',
+    'See that old white line? I want to land right on it. Give yours a push first.',
+    'The gliders come down almost wing to wing. “The green one’s my favorite. I gave it to you so I could look up and see it go.”',
+    ['You take my turn. I’ll watch this time.','Hayley waits to see if you’re really looking. Then she lets it go.',
+      'Could I borrow your eyes for the blue one?','She can’t stop grinning. She’s made a plane so slow there’s time to wave at it.','The very slow blue plane'],
+    ['Let’s send them off together.','“On three. Wait. When I say three or the part where I’d say four?”',
+      'Can we do the thing with the two planes?','There’s a new rule. You both have to be looking straight up when you count.','Both looking up'],
+    ['amelie','Shall we ask Amelie where the wind is?','At present? Inside that man’s newspaper.','Quick. Before he turns the page.']
+  ],
+  emily:[
+    'The underside of a pancake','hall','pan','A heavy black pan','clock',
+    'Do you want to be my guest at the breakfast club? It’s at four in the afternoon. I made the rule.',
+    'My kind of clock. It’s been time to eat since we got on.',
+    'The hall is empty apart from a camping stove and two places laid for breakfast on the stage.',
+    'I’ve got a stack going. Could you try the flip? I’d like one with all the edges still on.',
+    'Emily sets out a third fork. “I keep waiting to have enough matching plates before I invite anybody. I’ve decided to have the club anyway.”',
+    ['I’ll bring a plate from home.','She turns her own plate over. “Lovely. You can cover the bit that says PROPERTY OF THE HALL.”',
+      'Could you bring that blue plate back?','She’s got five other colors now. There’s a little mark on the table showing where yours goes.','A place for blue'],
+    ['Let’s set the whole table now.','You count out twelve napkins. Somebody comes in looking for the bathroom and stays.',
+      'Do you know how to turn twelve places into thirteen?','The caretaker has been coming in for breakfast. This time she’s brought her sister.','A baker’s dozen']
+  ],
+  michelle:[
+    'Everything goes upstairs','court','stack','Six odd boxes','ladder',
+    'Could you stand on the pavement and tell me if this looks at all reasonable? I’ve rented a room up three flights of stairs.',
+    'How many ladders before you have stairs? I’m asking for a very particular reason.',
+    'Michelle has an armchair on a wheeled platform. The boxes are numbered ONE, TWO, THREE, ANOTHER TWO and so on.',
+    'I’d like to take everything up at once. Could you figure out what goes on the little trolley?',
+    '“There’s one more thing.” She brings out a sewing machine with a painted gold foot. “I took the room because of that big window. I want to see what I’m doing.”',
+    ['Put the machine by the glass.','A piece of red cloth goes under the foot. For a second you can see the light through every hole.',
+      'Can you come in and put your arm out straight?','She’s making a sleeve. There’s a little tuck at the elbow where your arm wanted to bend.','The sleeve in the window'],
+    ['How about the chair?','Michelle sits down to try it. A little later she asks if you could toss her the cushion.',
+      'Would you like the chair today?','She’s sewn a second cushion and put it on the windowsill. From up here you can see the buses change drivers.','The windowsill seat'],
+    ['max','Could we see if Max has finished with that little trolley?','I did. I left something on it.','An entire armchair, Max.']
+  ],
+  rae:[
+    'The five-minute band','arches','brass','A dented brass horn','van',
+    'Can you hold a note for as long as a train goes over a bridge? I’m looking for a second horn.',
+    'He honks in the same key as the low one. We’ve asked him to come back.',
+    'Rae has two folding music stands and no music. A tremor goes through the puddle under the arch.',
+    'Try for the high part. We can stop the minute the rumble stops.',
+    'When it goes quiet there’s another person playing the low note under the next arch. “Do we go and say hello? I’ve been looking forward to that note all day.”',
+    ['Answer with two notes.','Two more come back. Rae grins so hard the next one goes very wrong.',
+      'Will you help me answer a question?','Three notes come back from the next arch. She’s worked out a way of saying “yes, if you are.”','Three notes for yes'],
+    ['Let’s go over.','A woman with a blue case puts a hand out. “Oh good. Can you show me where you stand to make that sound?”',
+      'Can you make a three-person band out of two horns?','The lady from the other arch has brought a triangle. Rae says you’re all going to get a turn.','A place under the next arch']
+  ],
+  madeleine:[
+    'A house as long as the block','court','chalk','Pavement chalk','rug',
+    'Could you take the far end of this tape? I’ve got chalk all over me and I’ve only done the bedroom.',
+    'That one’s going in the dining room. I might have to make the dining room longer.',
+    'Madeleine has drawn a floor plan on the sidewalk. The real front doors open straight into her imaginary kitchen.',
+    'Would you put the pattern on the floor? Everybody needs a way through without stepping on the bath.',
+    'A boy comes through an invisible door, wipes his shoes and sits down in the middle of the pavement. “I put that room there for him. He always wants somewhere to sit while they find his coat.”',
+    ['Draw him a chair.','He asks for an arm on either side. Madeleine adds a cup holder.',
+      'Do you have any blue chalk?','Someone has drawn nine little chairs beside the first one. She wants to give them all the same upholstery.','The blue waiting room'],
+    ['Ask him where the stairs go.','“To the tree.” Madeleine hands him a whole new stick of chalk.',
+      'Can you help me get under the stairs?','There’s a little chalk room under the tree now. You have to bend almost double to get through the door.','The room under the tree']
+  ],
+  jocelyn:[
+    'All the way to the bend','cut','paddle','A clockwork tugboat','puddle',
+    'Will you walk beside the canal with me? I’ve got a very slow boat. You can tell me the long version of absolutely anything.',
+    'That puddle’s got better weather than we have.',
+    'The boat is red and about a foot long. Jocelyn has tied a spool of bright string to the back.',
+    'It wants to go round in a circle. Can you get the paddles turning together?',
+    'She undoes the string. “I’ve been trying to have one walk in a day where I don’t have to get somewhere.” The little tug gets as far as the bend.',
+    ['Walk on to the next bend.','“We could go as far as that tree. Now that tree.”',
+      'Do you have room in your day for another tree?','There’s a seat on the other side of the third bend. She’s put two little red boats underneath it.','One tree further'],
+    ['Let’s sit until it comes back.','The wind shifts twice. You manage to finish the long version.',
+      'Can you tell me how it starts again?','She wants to hear the first part in exactly the place where you sat before.','The long version on the bank']
+  ],
+  marjorie:[
+    'Six cups and an elephant','parade','find','A table of blue china','dog',
+    'Will you keep me company at a jumble sale? I am going to try to come out of it with less than I went in with.',
+    'The little one is in charge of the upstairs window. His whole job is to be surprised by the bus.',
+    'Marjorie empties a box of china on a trestle table. She sets a little blue elephant apart from the rest.',
+    'Can you find the two pieces with the same mark under them? They belong together.',
+    'Somebody offers her a coin for the elephant. Marjorie has it halfway into a bag before she stops. “Hang on. I’m quite attached to his ridiculous little ears.”',
+    ['Tell her the elephant’s busy.','“He has to sit on this end of the tablecloth. There’s quite a breeze.”',
+      'Can you come and see his new job?','On the windowsill a little blue elephant holds down a row of very large drawings.','A job on the windowsill'],
+    ['Ask what she’s going to do with him.','“I have six.” The customer opens her bag a little. Marjorie leans over and counts the ears.',
+      'Would you like to meet a very large family?','By arrangement, seven blue elephants are lined up in the front window of a house across the street.','Seven pairs of ears']
+  ],
+  kara:[
+    'Just the soles of our shoes','parade','chalk','A tray of clean chalk','bicycle',
+    'Do you mind if we get two colors of chalk on your good shoes? I’m trying something on the pavement.',
+    'There’s an excellent tire on that. If we see him again ask him to ride slowly.',
+    'Kara has marked the edge of a square. People crossing it leave little tracks in pink and blue.',
+    'I want those two tracks to come right through the middle. Could you start at the other side?',
+    'Two lines come together for a few yards and part at the curb. Kara takes her shoes off. “Give me one more minute. I’ve got to know what it looks like in bare feet.”',
+    ['Cross beside her.','Her toes are all in a row. One of yours is making a separate journey.',
+      'Can you get here before they wash the square?','The little sideways toe has its own line of followers now.','The sideways toe'],
+    ['Watch from up on the steps.','She turns at the exact place where you would have gone straight ahead.',
+      'Would you tell me when I get there?','She’s going to try the whole walk again. You have to call out when the two lines touch.','When the lines touch']
+  ],
+  rachel:[
+    'The club with the big hats','lido','swim','A bright float','balloons',
+    'Are you free to take a meeting in the shallow pool? There’s only one item and we’ve agreed not to talk about it.',
+    'They’re marking our end with balloons. We’re the ones in the shade.',
+    'Rachel has a very wide hat on. There’s an empty place in a ring of bright floats.',
+    'We’re trying to get this one into the middle. Can you give it a nudge?',
+    'A woman takes a bowl of grapes out of her hat. “That’s the item. We can’t decide who’s bringing grapes next time.” Rachel pushes the bowl toward you.',
+    ['Volunteer for grapes.','“Good. Meeting adjourned.” Everybody floats in a different direction.',
+      'Can you bring fewer grapes?','A second bowl has appeared. This one’s full of strawberries.','Two floating bowls'],
+    ['Propose a change of fruit.','“Oh, now we have an agenda.” Rachel pulls a pencil out of the brim.',
+      'Would you come and cast a deciding vote?','The club is split down the middle on peaches. Everybody agrees on a little extra shade.','The peach committee']
+  ],
+  serina:[
+    'A fort for absolutely nobody','fields','stack','A heap of cushions','chairs',
+    'Can you help with a construction project? You’re going to need both arms. Do you have a spare pillow?',
+    'Those people are half finished. Two more chairs and they can put the roof on.',
+    'Serina has a sheet, a mountain of pillows and the use of a patch of grass for the afternoon.',
+    'I want to see how high we can get the back wall before it all falls in. Could you take that side?',
+    'She crawls inside. “Everyone keeps asking who I’m making it for. I think I’m going to have a nap.” A hand pushes a spare pillow out through the door.',
+    ['Take the watch.','The only thing that tries to get in is a ladybird. You let it.',
+      'Can I take the watch today?','She has a book, a flask and instructions about letting in small red visitors.','One ladybird welcome'],
+    ['Claim half the floor.','She moves over. From where you’re lying the seams in the sheet look like two roads meeting.',
+      'Can you bring the sheet with the roads?','She’s added a line with a yellow pencil. It runs all the way from one cushion to the other.','The road across the roof']
+  ],
+  michael:[
+    'One song for the canal','cut','brass','A low brass bugle','piano',
+    'Could you come and make a sound on this bank? I’d like to hear it from over there.',
+    'That piano’s moved about a mile since breakfast. I hope it likes its new house.',
+    'Michael puts a bugle in your hand. Then he runs up the steps of the footbridge, looks back and runs down the other side.',
+    'Can you play those few notes in order? There’s a little extra sound on the last one.',
+    'The echo arrives just as Michael starts to sing. He loses his place, starts again and lets the echo get ahead. “Oh. That’s considerably nicer.”',
+    ['Let the echo lead.','He’s halfway through the second verse before either of you notices that there are no words.',
+      'Will you start me off?','The second half of the song belongs entirely to the arch under the bridge.','An echo for a duet'],
+    ['Swap banks.','Michael brings you the coat he’s been sitting on. “You’ll hear everything through here.”',
+      'Can we change places again?','He’s found the low note you get when you play into the wind. He wants you to feel it through the coat.','The low note in the wool']
+  ],
+  nazanin:[
+    'A tree indoors','arches','grow','A windowsill lemon','ladder',
+    'Can you come and help me rescue my ceiling? There’s a lemon tree growing straight into it.',
+    'I went to buy a ladder. That’s when I realized which end of the problem I was supposed to be dealing with.',
+    'She’s rolled the pot to the open doorway of a railway arch. One branch has had to come out before the rest.',
+    'Will you show this branch how to go sideways? I want to keep the bit with the little green lemon on it.',
+    'The new growth turns toward the light. Nazanin backs into the room to see what it looks like. “I can’t bear to take it back inside now.”',
+    ['Leave it out for the day.','“All right. We’ll have to stay with it.” She finds two saucers for cups of tea.',
+      'Would you like to sit outside with the tree?','There’s something yellow just visible between the leaves. She’s brought enough sugar for two glasses.','Tea beside the tree'],
+    ['Let’s give it the window.','She takes down a curtain. The whole room smells of lemons.',
+      'Could you come and look up at my window?','One of the leaves is pressing a green hand against the glass.','A hand against the glass']
+  ]
+});

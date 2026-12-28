@@ -1,0 +1,90 @@
+/* The dark green enamel from Number Zero, with its brass stop cord. */
+.little-life.off-page{
+  --off-deep:#163f45;
+  --off-green:#196354;
+  --off-ink:#292039;
+  --off-paper:#fff5d7;
+  --off-stop:#ffcf66;
+  --off-rose:#87394a;
+}
+.little-life.off-page .life-pixel{
+  max-width:min(100%,62vh,464px);
+  aspect-ratio:232/146;
+  margin:7px auto 12px;
+  border-radius:2px;
+  box-shadow:0 0 0 2px #1d2736,0 0 0 4px #e4ae4f,0 4px 0 2px #774033;
+}
+.little-life.off-page .off-touch{cursor:pointer;touch-action:manipulation}
+.little-life.off-page .life-option{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.little-life.off-page .off-person{
+  align-items:flex-start;
+  min-width:0;
+}
+.little-life.off-page .off-person>div{min-width:0}
+.little-life.off-page .off-person b{color:var(--off-rose)}
+.little-life.off-page .off-status{
+  background:var(--off-deep);
+  color:var(--off-paper);
+  border:2px solid #242033;
+  border-left:6px solid var(--off-stop);
+  box-shadow:inset 0 2px #427c71;
+  font:600 15px/1.32 system-ui,sans-serif;
+  padding:8px 10px;
+  margin:8px 0;
+  min-height:3.6em;
+}
+.off-keys,.off-extra{
+  display:grid;
+  gap:5px;
+  align-items:stretch;
+}
+.off-keys{grid-template-columns:repeat(var(--off-cols,3),minmax(0,1fr))}
+.off-extra{
+  margin-top:6px;
+  grid-template-columns:repeat(auto-fit,minmax(min(117px,100%),1fr));
+}
+.off-keys:empty,.off-extra:empty{display:none}
+.off-keys .life-option,.off-extra .life-option{
+  background:var(--off-green);
+  color:var(--off-paper);
+  font:600 14px/1.22 system-ui,sans-serif;
+  min-height:44px;
+  padding:7px 4px;
+  border:2px solid var(--off-ink);
+  border-bottom-width:3px;
+  box-shadow:inset 0 2px #79b4a0;
+  text-align:center;
+}
+.off-keys .life-option small,.off-extra .life-option small{font-size:12px;color:#d1f3ed}
+.off-extra .life-option{
+  background:var(--off-rose);
+  color:#fff4c8;
+  box-shadow:inset 0 2px #cb827c;
+}
+.off-keys .life-option[aria-pressed=true],
+.off-page .life-option:is(:active,:focus-visible),
+.off-keys .life-option[data-choice=bell],
+.off-extra .life-option:is([data-choice=finish],[data-choice=settle]){
+  color:var(--off-ink);
+  background:var(--off-stop);
+  border-color:#613321;
+  box-shadow:inset 0 2px #fff1b4,0 1px #7f392e;
+}
+.off-keys .life-option[aria-pressed=true] small,
+.off-page .life-option:is(:active,:focus-visible) small{color:#5d2c25}
+.off-page .life-option:focus-visible{outline:3px solid var(--off-deep);outline-offset:1px}
+.off-page .life-actions [data-choice^=off-]{font-size:14px;text-align:center}
+@media(max-width:335px){
+  .off-keys,.off-extra{gap:4px}
+  .off-keys .life-option,.off-extra .life-option{font-size:13px;padding:6px 2px}
+}
+@media(max-height:510px){
+  .little-life.off-page .life-pixel{max-width:min(100%,49vh)}
+  .little-life.off-page .off-status{font-size:14px;min-height:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .off-page .life-option{transition:none;animation:none}
+}

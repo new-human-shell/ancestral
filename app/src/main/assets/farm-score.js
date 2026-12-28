@@ -393,6 +393,15 @@ window.FarmScore=(()=>{
     '6-735- 4-86-- 3.58-- 2-37-- 6-962- 5-279- 8-35-- 4---.6 a-9426 9-52.3 6.38-- 7-53-- 4-68-a s--4-3 2.3752 8-----',
     '3--6-- 4--1-- 5-38-- 2.57--');
 
+  part('busfare','Number Zero','Between two stops',63,252,8,'busfare','reed horn mallet',
+    'CGAF dGJC FgCE AcDG',
+    '1.35-531 2.5-7-52 3-58-63- 4---.864 2.46-69- 7-52-757 8-53-1-2 3----.13 6.8a-864 5.72-579 8-5-31-3 7---.537 8.63-68a 8-53-853 2-4-69-4 5-72-51.',
+    '3--1-53- 2-5-7-2- 3--6-38- 4---6---');
+  part('picnic','On the Roof of a Bus','A day off',65,195,6,'picnic','flute pluck strings',
+    'FcDG AJFD FdGC AFJC',
+    '4-6-8a 8-53-- 4.62-4 5---.2 6-38-- 5-83-5 6.48-a 9---.6 a-86-4 6-24-6 7.52-5 8---.5 6-38-a 6.48-6 5-232- 1-----',
+    '4--1-- 3-58-- 2--4-- 5-7-2-');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -532,7 +541,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','picnic','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -754,6 +763,15 @@ window.FarmScore=(()=>{
       if(i===0)beat('cello',root-12+h[1],3.6,.11,1);
       if(i===4&&b%2)beat('china',root+h[3],.38,.061,4,.13);
       if(!i&&b%4===0)beat('bell',root+h[2]+12,2.4,.066,2,.22);
+    }else if(k==='busfare'){
+      if(i%4===0)beat('piano',root-12+h[i?2:1],1.68,.13,1);
+      if(i%4===2)beat('pluck',root+h[3],.93,.12,3,.09);
+      if(!quiet&&i%2)beat('brush',57,.28,.066,i%4===1?0:4,.09);
+      if(b%4===3&&i===4)beat('bell',root+19,1.8,.078,3,.12);
+    }else if(k==='picnic'){
+      if(i%2===0)beat('harp',root-12+h[[1,2,4][i/2]],2.38,.125,i?1:3);
+      if(i===3&&b%2===1)beat('mallet',root+h[2],1.29,.087,3,.12);
+      if(i===5&&b%4===2)beat('celesta',root+h[3]+12,1.56,.058,0,.157);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -939,6 +957,7 @@ window.FarmScore=(()=>{
     if(area.startsWith('flat-court'))return 'stairlight';
     if(area.startsWith('flat-'))return 'cushion';
     if(area.startsWith('measure-'))return /^measure-(tank|drive|wheel|below)$/.test(area)?'waterwheel':'calipers';
+    if(area.startsWith('dayoff-'))return area==='dayoff-bus'||area==='dayoff-yard'?'busfare':'picnic';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

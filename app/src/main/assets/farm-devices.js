@@ -50,6 +50,7 @@ window.FarmDevices=(()=>{
     if(window.FarmThursdayRiver?.op?.())return FarmThursdayRiver.phone();
     if(window.FarmDawn?.has?.(FarmGame.inspect().area))return FarmDawn.phone();
     if(window.FarmNocturne?.has?.(FarmGame.inspect().area))return FarmNocturne.phone();
+    if(window.FarmDayOff?.has?.(FarmGame.inspect().area))return FarmDayOff.phone();
     if(window.FarmCord?.has?.(FarmGame.inspect().area))return FarmCord.phone();
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
@@ -65,7 +66,7 @@ window.FarmDevices=(()=>{
     const root=show(title,'<div class="pocket-phone '+id+'"><div class="pocket-status"><span>▰ ▰ ▰</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-apps">'+screens[id].map(k=>'<button type="button" data-app="'+k+'"><canvas width="18" height="18" data-app="'+k+'" aria-hidden="true"></canvas>'+apps[k][0]+'</button>').join('')+'</div>'+
       (wall?canvas(126,62,wall+' bunnies on Ramya’s home screen'):'')+
-      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[window.FarmHours?.entry?.(id)],'phone');
+      '<div class="pocket-bar"></div></div>'+fine('In-game phone · everything here stays in this world.'),[window.FarmHours?.entry?.(id),window.FarmDayOff?.entry?.(id)],'phone');
     for(const c of root.querySelectorAll('canvas[data-app]'))appIcon(c);
     if(wall)bunnies(root,wall);
     if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');

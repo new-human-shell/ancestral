@@ -1,0 +1,150 @@
+/* The people who can usually be found five minutes before noon. */
+'use strict';
+FarmDayOffData.write('noon',{
+  tadeg:[
+    'A stadium for the six of us','fields','stack','Folding seats','piano',
+    'Can I count you in? I’ve told both teams there’s going to be a crowd. At present it’s me.',
+    'I invited the piano player. We may have to play round him until he gets here.',
+    'A red rope divides the field in two. Tadeg has brought a terrible number of folding chairs on one small cart.',
+    'Will you help with the seats? I’d like to get most of them down to the end where the interesting things happen.',
+    'The first player arrives, then the second. They are both carrying badminton rackets. “Everybody thinks you need two teams for a stadium. I thought we could start with the stadium.”',
+    ['Sit at opposite ends and cheer.','Tadeg begins a chant at one end. You’re just finishing it when the shuttle comes down on your knee.',
+      'Could you bring your half of the crowd?','He’s got three people at his end. There’s a whole family waiting to learn your half of the chant.','Half a cheer each'],
+    ['Ask for a game of doubles.','“But who’s going to sit in all those chairs?” A couple walking a dog solves the problem.',
+      'Can I put your name down as a regular?','The dog occupies the chair right beside the line. He’s there in a professional capacity now.','The regular doubles game'],
+    ['danielle','Shall we see if Danielle wants a seat?','Is there one right up against the line?','They’re all right up against the line. We could use a longer line.']
+  ],
+  joel:[
+    'The vacancy on the balcony','court','grow','A row of climbing peas','chairs',
+    'Do you have a few minutes to help me give something away? It’s getting very attached to the rail.',
+    'I would rather like to put a chair up there. There’s some negotiating to do with the peas.',
+    'The balcony has disappeared behind a wall of climbing peas. Joel is on the other side trying to find the gate.',
+    'I promised half to the neighbors. Could you lead one of these little tendrils over to their side?',
+    'A hand appears between two leaves holding out a drinking glass. “I did this so I’d have a reason to go next door. We’ve been having lemonade through the railings for a week.”',
+    ['Find the gate.','There’s a little click. The gate swings open and two people take a very long time to walk through it.',
+      'Could you hold the gate for one more chair?','There’s a jug of lemonade in the middle of the balcony on a table made from a piece of fence.','The gate standing open'],
+    ['Pass a glass through.','You work out a system involving three hands and a very small tray.',
+      'Would you come and see our new arrangement?','A little sliding shelf goes directly through the peas. He sends you a biscuit on it.','The shelf in the peas']
+  ],
+  jami:[
+    'A dish for the loose change','arches','pot','A lump of red clay','puddle',
+    'Will you meet me under the railway line? I think I’ve found something nice we can do with all the change in my pockets.',
+    'There’s enough sky in that one to make you put a foot right in it by mistake.',
+    'Jami drops a handful of coins into the box by the wheel. The woman behind the counter drops a ball of clay into Jami’s hand.',
+    'Could you help me make one with a lip? I leave coins on the windowsill and a train takes half of them off.',
+    'In the middle of the first little dish she puts the outline of a very small house. “I’d like to get one of these into every room where I take my coat off.”',
+    ['Make one for the back step.','She presses the edge of a leaf into the wet clay. “Then you’ll know where this one goes.”',
+      'Could you bring me one leaf?','There’s a new dish drying in the window. Your leaf makes the little roof.','The house with the leaf roof'],
+    ['Make one for your own pockets.','She shows you how to put a thumbprint in the middle without making a hole.',
+      'Have you got any change left?','The little dish is on its way to you. She’s put one coin inside to get it started.','A thumbprint and a penny']
+  ],
+  danielle:[
+    'A noise on the bandstand','fields','tap','The bandstand steps','dog',
+    'Will you come out to the park and see if these steps make a noise? Bring shoes with a little weight to them.',
+    'That dog has two completely different barks. I would like you to remember the second one.',
+    'Danielle goes up the bandstand steps, comes down very slowly and points at the third board from the bottom.',
+    'Do the little pattern with me. If we get all the way across we’ll hear it.',
+    'The board gives a startlingly good imitation of a dog. Danielle sits down on the step above it. “I’d like to bring somebody here on a date. Is this going to be as funny the second time?”',
+    ['Try it again.','It’s funnier. She tries to write down how hard you were stepping.',
+      'Can I tell you about the third time?','They spent forty minutes on the steps and missed the start of the concert. She’s still smiling about it.','A very good third time'],
+    ['Let it surprise you both.','“I’ll have to come up from the other side. Otherwise I’ll start laughing when I see the rail.”',
+      'Could you walk up the back way with me?','She wants you to try the board they found on the other side. It does a very small duck.','The other side of the bandstand']
+  ],
+  vanessa:[
+    'Two feet short of the pool','lido','bowl','A row of blue discs','bicycle',
+    'Do you want to settle something at the pool? You don’t have to get in. I’m taking a broom.',
+    'That’s my competition. She gets here early enough to take the side in the shade.',
+    'There are rings in chalk on the flat part behind the pool. Vanessa is polishing a row of little wooden discs on her sleeve.',
+    'We’ve invented dry curling. See if you can leave yours in the middle. I’m going to do the sweeping.',
+    'A disc comes to rest just touching the chalk. Two girls on the steps give opposite decisions. Vanessa looks delighted. “I think we need a rule.”',
+    ['Touching the line counts.','The two girls go off to get chalk in another color. The next line is exceptionally wide.',
+      'Are you free to defend a ruling?','There’s a little blue disc sitting on a six-inch line. One of the girls has brought you a broom.','The six-inch line'],
+    ['Give the thrower another turn.','There are sixteen consecutive turns. Nobody has gone swimming yet.',
+      'Would you like another turn?','There is now a special ring for people who want to stay all afternoon. It’s about a foot from the start.','The all-afternoon ring']
+  ],
+  tamsin:[
+    'The dry part of the canal','cut','chalk','An outline on the towpath','puddle',
+    'Could you come help me put a puddle back? It’s dried up and left a wonderful shape behind.',
+    'That one’s very good. I like the little peninsula with the pigeon on it.',
+    'A fine rim of dust wanders across the pavement. Tamsin has saved the outline in a very thin blue line.',
+    'Will you put something inside it? Imagine you’re up in a plane looking down at a whole country.',
+    'She puts a dot in the smallest corner. “There. That’s where I want to live.” There’s just enough room beside the dot for one more.',
+    ['Move in next door.','“We can have a path through the middle. I’m trusting you with the gate.”',
+      'Would you come and look after the gate?','It’s rained. The whole country is underwater. There’s a paper boat moored at your front door.','The gate under water'],
+    ['Build a road out.','Tamsin finishes it just past a little crack in the pavement. “Somebody else can take it from there.”',
+      'Can you come see where the road went?','Another hand has carried the line all the way to the real canal.','The road somebody finished']
+  ],
+  chris:[
+    'The committee of sparrows','fields','pot','A bowl for the sparrows','trees',
+    'Would you come out to the little pottery stand? I need someone to think like a sparrow for about five minutes.',
+    'The sparrows are all in the first tree. The second one is essentially an expansion plan.',
+    'Chris has paid for a turn at the potter’s wheel at the edge of the field. On the ground beside him are three shallow pans.',
+    'Can you give this a very wide bottom? I want to see if two sparrows can get a bath at the same time.',
+    'By the time he looks up there are four birds in the pan of water for washing hands. “That’s a fairly emphatic vote for the old model.”',
+    ['Leave both out.','One sparrow gets out of the old pan and puts a single foot on the new one. Chris whispers, “Progress.”',
+      'Would you mind taking a shift on the bench?','He’s left one end empty so you can see them run from one dish to the other. They do it in pairs.','A bath at either end'],
+    ['Give the new one to the bees.','Chris finds three flat stones and makes a tiny beach on one side.',
+      'Can you hear them from the path?','The little beach has an astonishing number of visitors. He’s added a second stone landing.','A beach for bees']
+  ],
+  jaimie:[
+    'The two left hands','hall','find','A basket of gloves','phone',
+    'Hi hi. Do you have two hands? I have a ballroom full of gloves and a plan to make the lost ones useful.',
+    'There’s another glove. Somebody’s put it over the receiver to keep the rain out.',
+    'The table at the clothing exchange is full of gloves with little eyes pinned on them. Jaimie makes a purple one bite her elbow.',
+    'Can you find two with the same little mark inside? I want to see if we can put on a play.',
+    'One glove fits. The other keeps flopping down over her wrist. “I need a voice for this one. I’d rather like to do the whole first scene without making the children cry.”',
+    ['Give it a very polite voice.','The glove asks for permission to eat a chair. Jaimie gets the giggles halfway through saying yes.',
+      'Will you be the chair tonight?','The glove is so popular they’ve added an extra scene in which it apologizes to the furniture.','The very polite glove'],
+    ['Let it whisper into your ear.','“What does she say?” asks a small voice under the table. Jaimie holds the glove down to listen.',
+      'Do you think we can fit three more people under the table?','The entire first row has moved down to where you can hear the whispers.','The audience under the table']
+  ],
+  daniel:[
+    'The smallest possible regatta','lido','paddle','A bathtub paddle boat','van',
+    'Could I ask you to participate in an extremely brief sporting event? It’s at the pool in a bowl of water.',
+    'That van has room for about six hundred of the things I’m going to race you in.',
+    'Daniel takes a tiny paddle boat out of his pocket. The race committee sets down an enamel washbasin.',
+    'See if you can get it across to the other handle. It’s a figure of eight if you go round the little cork.',
+    'The race is over before the woman with the watch is ready. “I had a very stirring speech prepared for the halfway mark.”',
+    ['Make a second lap.','Daniel delivers the entire speech to a boat caught against the side of the bowl.',
+      'Can you bring a bigger bowl?','There are three corks in the new circuit. You get all the way round before he’s finished thanking the organizers.','The three-cork course'],
+    ['Give the speech anyway.','Everyone claps, including a man in the queue for the diving board.',
+      'Are you willing to say a few words?','He hands you the cork. “This is the microphone. We found it gives the occasion a little weight.”','A very small microphone']
+  ],
+  janelle:[
+    'An ordinary cake','hall','pan','A round iron griddle','balloons',
+    'Can you come over for cake? Please don’t ask me what it’s for. Nobody’s turned anything.',
+    'Those are for somebody else. We’ll have ours with the ordinary air in it.',
+    'There’s a griddle warming under the window and a whole bowl of batter on a chair. Janelle has a knife ready for slicing the first little cake.',
+    'Could you try to turn this one before the middle starts getting those holes? I want to stack them with jam in between.',
+    'She carries a very tall cake to the table. “I realized I’d like to see all of you when nobody has to have a reason to turn up.”',
+    ['Cut very thin slices for everyone.','A little later somebody comes in with a tangerine and asks if there’s room.',
+      'Can we do another one on an ordinary day?','The tangerine has acquired a place setting. Its owner arrives with an entire bag.','An ordinary Thursday'],
+    ['Leave the knife beside the cake.','People start drifting in. They take wildly different slices and stay to discuss them.',
+      'Would you bring the knife?','She’s made two cakes this time because everybody wanted to try cutting the first piece.','Two first slices'],
+    ['emily','Can I ask Emily? It’s getting very close to her breakfast.','It’s always close to my breakfast. Which one has the most jam?','I believe we have a quorum.']
+  ],
+  andy:[
+    'An entirely indoor sport','arches','bowl','A leather ball','ladder',
+    'Sir. Will you accept a challenge? The venue is dry and the rules are getting considerably simpler.',
+    'There’s the man who gets things off roofs. I was hoping we wouldn’t need him today.',
+    'Somebody has painted a long white target on the floor under the arches. Andy produces two small balls from a coat pocket and rubs them together.',
+    'I’d like to see you get it right up to the middle without going past. Watch the slope. It has opinions.',
+    'His goes about six inches. He turns it over. It has a little tag on it saying PRACTICE. “I was going to give you that one. I’m extremely glad I didn’t.”',
+    ['Play the next round with the practice ball.','It stops within reach of your shoes. Andy tips an imaginary hat.',
+      'May I borrow you for another six inches?','There’s a new game laid out on the floor between two pairs of shoes.','An extremely short league'],
+    ['Swap every other turn.','The score becomes hopelessly confused. Andy suggests calling it even and getting something to eat.',
+      'Will you settle a tie for me?','Two hot rolls. One’s bigger than the other. He cuts them both in half.','Half of each']
+  ],
+  amelie:[
+    'An umbrella that likes the wind','parade','fly','A paper parasol','rug',
+    'Do you know whether an umbrella can fly? I’ve been asked by a very small person and I’d like to give a good answer.',
+    'That rug’s one gust away from being a very persuasive answer.',
+    'Amelie is waiting under a market awning with a paper parasol. A girl in a yellow coat has made a row of tiny passengers out of folded receipts.',
+    'Could you get this one over the line? We’ve agreed to try it without passengers first.',
+    'The little parasol comes down quite gently. The girl looks at the receipts. “She’s worried they won’t know how to get back,” says Amelie.',
+    ['Send a return ticket.','The girl folds a new passenger with an enormous pocket in front.',
+      'Can you come see the return flight?','A paper passenger floats all the way back to the market stall with a tiny ticket sticking out of his pocket.','A return ticket'],
+    ['Walk along underneath it.','The three of you follow the parasol round the corner and out of sight.',
+      'Will you come and do the walk again?','Somebody has put up a real sign at the corner. It says LOOK UP.','The corner where you look up']
+  ]
+});

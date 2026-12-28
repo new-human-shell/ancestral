@@ -602,6 +602,7 @@ window.FarmGame=(()=>{
     if(map){
       window.FarmBackroad?.prepare?.(area,map,time);
       window.FarmSwap?.place?.(area,map);
+      if(map)window.FarmDayOff?.place?.(area,map);
       if(map)window.FarmNocturne?.place?.(area,map);
       window.FarmSkyTown?.place?.(area,map);
       window.FarmFlats?.place?.(area,map);

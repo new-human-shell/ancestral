@@ -260,7 +260,7 @@ window.FarmBinderyCast=(()=>{
       stage(k)===0&&['Need anything carried?',()=>receive(k),'parcel'],
       ...company.map(v=>['Listen in with '+b.name(v),()=>listen(k,v),'with-'+v]),
       ['Stay a little longer',()=>meet(k),'more'],
-      window.FarmFlats?.offer?.(k),window.FarmSkyTown?.offer?.(k),
+      window.FarmFlats?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
       ['When are you here?',()=>route(k),'schedule'],window.FarmBackroad?.offer?.(k),
       b.back,b.present(),b.close
     ],{kind:'person',person:k,key:id});
