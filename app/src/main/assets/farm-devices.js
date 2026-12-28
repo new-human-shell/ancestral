@@ -44,6 +44,7 @@ window.FarmDevices=(()=>{
   }
   function home(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
+    if(window.FarmLot?.has?.(FarmGame.inspect().area))return FarmLot.phone();
     if(window.FarmMeasure?.has?.(FarmGame.inspect().area))return FarmMeasure.guide();
     if(window.FarmFlats?.has?.(FarmGame.inspect().area||''))return FarmFlats.phone();
     if(window.FarmSky?.aboard?.())return FarmSky.phone();
@@ -200,6 +201,7 @@ window.FarmDevices=(()=>{
        !FarmLife.visiting&&['What was I doing?','bowl','bowl','In the bowl by the door'],
        ['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['Station Row','row-square','row','The wash house, the cinema and the last bus.'],
+       window.FarmLot?.entry?.(),
        window.FarmWires?.entry?.(),
        window.FarmFlats?.entry?.(),
        window.FarmSky?.entry?.(),

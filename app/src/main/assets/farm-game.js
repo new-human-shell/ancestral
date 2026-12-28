@@ -608,6 +608,7 @@ window.FarmGame=(()=>{
       window.FarmSkyTown?.place?.(area,map);
       window.FarmFlats?.place?.(area,map);
       window.FarmWires?.place?.(area,map);
+      window.FarmLot?.place?.(area,map);
     }
     window.FarmScore?.update(area||"outside",time,playing);
     doors=model.houses.map((h,i)=>({kind:'door',id:h.id,x:-i*spacing,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}));
