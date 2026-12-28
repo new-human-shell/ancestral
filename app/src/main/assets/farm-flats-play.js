@@ -60,7 +60,9 @@ window.FarmFlatWalk=(()=>{
     if(n<0||!map||!L.own()||map.targets.some(q=>q.id==='upstairs-flat'))return;
     const pos=FarmSkyTown.locate(map);if(!pos)return;
     const {x,y,hitbox}=pos;
-    map.targets.push({kind:'look',id:'upstairs-flat',label:L.courts[n][0],flatPort:area,
+    // A stair in the middle of a square needs a deliberate tap or A.
+    // Omitting the edge direction lets a walker pass without taking it.
+    map.targets.push({kind:'portal',id:'upstairs-flat',label:L.courts[n][0],
       to:L.court(n),arrival:{x,y},x,y,hitbox:{...hitbox,y:y-46,h:48}});
     const base=map.paint;let a;
     map.paint=function(d,p,clock,time,sprites,player){
@@ -72,7 +74,6 @@ window.FarmFlatWalk=(()=>{
   function use(t){
     const id=t.flatPort,key=t.id,D=FarmFlatDoor;
     if(!L.own()||L.current()!==id)return;
-    if(key==='upstairs-flat')return L.point(L.courts.findIndex(q=>q[2]===id));
     if(key==='notes')return D.directory(L.hall());
     if(key.startsWith('door-'))return D.door(key.slice(5));
     const k=L.room();
