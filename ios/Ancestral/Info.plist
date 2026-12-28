@@ -24,6 +24,14 @@
 	<true/>
 	<key>NSContactsUsageDescription</key>
 	<string>Choose a phone number for someone you add to your family.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate a draft when you tap the microphone in GPT. Recording stops when you leave.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turn your spoken words into editable text. Apple may process speech if on-device recognition is unavailable.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo when you open Camera on your in-game phone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save the photo you chose to keep to your photo library.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

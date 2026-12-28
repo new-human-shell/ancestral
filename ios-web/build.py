@@ -1,5 +1,6 @@
 """Build the standalone Ancestral Home Screen app from the mobile app assets."""
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -28,6 +29,8 @@ def build(destination):
     original = set(imports.findall(page.read_text()))
     runpy.run_path(str(ROOT / 'ios/scripts/combine.py'))['combine'](destination)
     html = page.read_text()
+    version = re.search(r'^MARKETING_VERSION = ([0-9.]+)$', (ROOT / 'ios/Build.xcconfig').read_text(), re.M)[1]
+    html = html.replace('</head>', f'<meta name="ancestral-version" content="{version}"></head>')
     bundled = original - set(imports.findall(html))
     html = html.replace("connect-src 'none'; worker-src blob:", "connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'")
     html = html.replace('</head>', '''<link rel="manifest" href="manifest.webmanifest">
@@ -47,8 +50,13 @@ def build(destination):
     digest = hashlib.sha256()
     template = (HERE / 'sw.template.js').read_text()
     digest.update(template.encode())
+    integrity = {}
     for name in files:
-        digest.update(name.encode() + b'\0' + hashlib.sha256((destination / name).read_bytes()).digest())
+        content_hash = hashlib.sha256((destination / name).read_bytes()).digest()
+        digest.update(name.encode() + b'\0' + content_hash)
+        if name.endswith(('.js', '.css')):
+            integrity[name] = 'sha256-' + base64.b64encode(content_hash).decode('ascii')
+    template = template.replace('__INTEGRITY__', json.dumps(integrity))
     script = template.replace('__REVISION__', digest.hexdigest()[:20]).replace('__FILES__', json.dumps(files))
     (destination / 'sw.js').write_text(script)
 

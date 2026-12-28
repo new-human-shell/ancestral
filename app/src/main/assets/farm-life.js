@@ -20,7 +20,7 @@ window.FarmLife=(()=>{
     return {id:'story:'+k,story:true,name:names[k],sex,appearance:AvatarMaker.namedPreset(k==='susie'?'susie-older':k,sex)};
   }
   function cast(houses){
-    if(visiting||!(role==='jason'&&(profile.story||get('storyFamily'))||profile.story&&['mei','ramya'].includes(role)))return houses;
+    if(visiting||!(role==='jason'&&(profile.story||get('storyFamily'))||profile.story&&['mei','ramya','luna'].includes(role)))return houses;
     const seen=FarmDay.cast(houses.flatMap(h=>h.residents)),result=houses.map(h=>({...h,residents:[...h.residents]}));
     const reserved=result.find(h=>h.id==='home');
     if(!reserved)return houses;

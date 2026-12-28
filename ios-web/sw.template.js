@@ -5,11 +5,19 @@ const cacheName = prefix + '__REVISION__';
 // The static host redirects index.html to its directory. Precache the final
 // navigation URL so the offline browser receives a non-redirected response.
 const files = new Set(__FILES__.map(path => path === 'index.html' ? scope : new URL(path, scope).href));
+const integrity = __INTEGRITY__;
 const indexPath = new URL('index.html', scope).pathname;
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(
-    [...files].map(url => new Request(url, {cache:'reload', credentials:'omit'}))
+    [...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
+      integrity:integrity[url.slice(scope.length)] || ''}))
   )));
+});
+// Keep the current release alive through a conversation or unsent draft.
+// A player can switch to the staged copy without closing the Home Screen app.
+self.addEventListener('message', event => {
+  if (event.data === 'ancestral-apply' && event.source?.url.startsWith(scope))
+    event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {

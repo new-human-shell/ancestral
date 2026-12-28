@@ -2,6 +2,8 @@
 #include "farm.h"
 #include "art.h"
 #include <ctype.h>
+#include <errno.h>
+#include <sys/wait.h>
 #include <setjmp.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -355,14 +357,44 @@ static void backups(void) {
                   ok ? (action ? "Family imported." : "Family exported.") : notice);
     }
 }
+/* Both desktop front ends use the same browser profile for the shared
+   world. No local person, inbox key or invitation travels in the URL. */
+#define WORLD_URL "https://ld0.org/yhwh/ios/ancestral/#family-keys"
+static void open_world(bool cli) {
+    const char *x = getenv("DISPLAY"), *wayland = getenv("WAYLAND_DISPLAY");
+    if ((x && *x) || (wayland && *wayland)) {
+        /* A browser can outlive the terminal and xdg-open can wait for it.
+           Detach both, including stdin, before returning to the farm. */
+        pid_t child = fork();
+        if (child == 0) {
+            if (setsid() < 0 || fork() != 0)
+                _exit(0);
+            if (!freopen("/dev/null", "r", stdin) || !freopen("/dev/null", "w", stdout) ||
+                !freopen("/dev/null", "w", stderr))
+                _exit(1);
+            execlp("xdg-open", "xdg-open", WORLD_URL, (char *)NULL);
+            _exit(1);
+        }
+        if (child > 0)
+            while (waitpid(child, NULL, 0) < 0 && errno == EINTR) {}
+    }
+    if (cli) {
+        puts(WORLD_URL);
+        return;
+    }
+    show_text("Shared world", "If a browser didn't open, visit\n\n" WORLD_URL
+              "\n\nUse your invitation or link this browser from your verified device. "
+              "Your local homestead and inbox stay separate.");
+}
 static int home_menu(void) {
     static int cur = 0;
     for (;;) {
         frame("The homestead", name_of(person_at(0)));
+        const int step = height >= 20 ? 2 : 1;
         int artx = width >= 77 ? width - 49 : width - 31;
         if (width >= 66 && height >= 18)
             draw_image(artx, 7, 46, 18, homestead_pixels, false);
-        char labels[6][96];
+        char labels[7][96];
         int people = COUNT(VALUE(family, "members")) + 1, projects = COUNT(VALUE(family, "projects"));
         snprintf(labels[0], 96, "Family    ·  %d %s", people, people == 1 ? "person" : "people");
         snprintf(labels[1], 96, "Ideas     ·  %d %s", projects, projects == 1 ? "project" : "projects");
@@ -370,8 +402,9 @@ static int home_menu(void) {
         snprintf(labels[3], 96, "Workshop");
         snprintf(labels[4], 96, "Settings & backups");
         snprintf(labels[5],96,"Homes & residents");
-        for (int i = 0; i < 6; i++) {
-            int y = 6 + i * (height >= 18 ? 2 : 1);
+        snprintf(labels[6], 96, "Shared world");
+        for (int i = 0; i < 7; i++) {
+            int y = 6 + i * step;
             style(i == cur ? 230 : 52, i == cur ? 65 : 230, i == cur);
             char s[110];
             snprintf(s, sizeof(s), " %d   %.95s ", i + 1, labels[i]);
@@ -379,13 +412,12 @@ static int home_menu(void) {
         }
         style(230, 94, false);
         fill_row(height, 94);
-        draw_string(3, height, width - 4, "‹ Farm (Esc)     1–6  Open     ↑ ↓  Move     Enter  Select");
+        draw_string(3, height, width - 4, "‹ Farm (Esc)     1–7  Open     ↑ ↓  Move     Enter  Select");
         fflush(stdout);
         int c = key_read(-1);
         if (c == KEY_CLICK && mouse_y==height && mouse_x<18)return -1;
         if (c == KEY_CLICK) {
-            int step = height >= 18 ? 2 : 1;
-            if (mouse_y >= 6 && mouse_y <= 6 + 5 * step && (mouse_y - 6) % step == 0 && mouse_x >= 3 &&
+            if (mouse_y >= 6 && mouse_y <= 6 + 6 * step && (mouse_y - 6) % step == 0 && mouse_x >= 3 &&
                 mouse_x < 29)
                 return cur = (mouse_y - 6) / step;
         }
@@ -395,13 +427,13 @@ static int home_menu(void) {
             c = KEY_DOWN;
         if (c == KEY_STOP || c == 'q' || c == 27)
             return -1;
-        if (c >= '1' && c <= '6')
+        if (c >= '1' && c <= '7')
             return cur = c - '1';
         if (c == '\r' || c == '\n')
             return cur;
         if ((c == KEY_UP || c == 'k') && cur > 0)
             cur--;
-        if ((c == KEY_DOWN || c == 'j') && cur < 5)
+        if ((c == KEY_DOWN || c == 'j') && cur < 6)
             cur++;
     }
 }
@@ -425,6 +457,9 @@ void settings_view(void) {
             if (!store_reload())
                 show_text(sections[3], notice);
             break;
+        case 6:
+            open_world(false);
+            break;
         case 5:
             housing_settings();
             break;
@@ -435,13 +470,17 @@ void settings_view(void) {
     }
 }
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--world")) {
+        open_world(true);
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("Ancestral 0.19.8");
+        puts("Ancestral 0.19.9");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help")) {
         puts("Ancestral — the family homestead\nUsage: ancestral [--import FAMILY.json | --export "
-             "FAMILY.json | --version]\nUse ANCESTRAL_HOME to choose a data folder.");
+             "FAMILY.json | --world | --version]\nUse ANCESTRAL_HOME to choose a data folder.");
         return 0;
     }
     if (argc != 1 && (argc != 3 || (strcmp(argv[1], "--import") && strcmp(argv[1], "--export")))) {

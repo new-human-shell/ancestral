@@ -39,10 +39,10 @@ def run(browser):
             select('kin-map')
             assert p.evaluate('FarmTowns.guiding')==place.lower().replace(' ','')
         assert not errors,errors
-    lookup('Satish','Hyderabad',True)
+    lookup('Satish','Hyderabad')
     lookup('Peter','Charlotte',True)
     lookup('Simba','Hyderabad',True)
-    lookup('钟立民','Beijing',True)
+    lookup('钟立民','Beijing')
     for bad in ('2023-02-29 London','2020 OCT Atlantis','1987-14 PEK','May New York','2001-05-22 25:03 New York'):
         assert not p.evaluate('s=>FarmVoid.plan(s)',bad)
     visit('1995-04-11','beijing-home','history:father','history:mother','history:mei','past:peter')

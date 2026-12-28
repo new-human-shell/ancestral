@@ -58,7 +58,7 @@ window.FarmOverworld=(()=>{
       districts.push({sheet,id,label,icon,title,style,terms,places,sketch});
     }
     const dir=(id,label,icon,title,terms='',visit)=>make(id,label,icon,title,terms,visit||call(id));
-    const home=family();
+    const home=family(),pine=FarmKin.pine(time),parentsName=pine?'Mark':'Mark and Susie';
     area('town','lane','Homestead','house','Homestead Lane · Pflugerville, Texas','field',[
       make('outside','The lane','path','Homestead Lane · Pflugerville','front gate homes',()=>{FarmGame.visitPlace('town');FarmGame.walkTo({kind:'portal',id:'lane'});}),
       make('rabbit','Home','house',home?'Yayayay House · Pflugerville':'The front door · Pflugerville','kitchen dinner downstairs home family yayayay house yay yay yay scarlett charlie solomon',wing(false)),
@@ -82,18 +82,18 @@ window.FarmOverworld=(()=>{
       make('jing-landing','Pear Tree','flat','Pear Tree Court','jing apartment')
     ],'town main street north austin texas tx');
     area('town','street-east','Wilmington','garden','Wilmington · North Carolina','field',[
-      home&&make('parents','Parents','cottage','Mark and Susie’s house','grandparents parents',wing(true)),
-      home&&make('parents-up','Upstairs','attic','Mark and Susie · upstairs','bedroom',wing(true,'stairs')),
-      home&&make('parents-loft','Loft','attic','Mark and Susie · loft','guest bedroom',wing(true,'loft')),
-      home&&make('parents-yard','Patio','garden','Mark and Susie · backyard','kayaks garage',wing(true,'patio')),
+      home&&make('parents','Parents','cottage',parentsName+'’s house','grandparents parents',wing(true)),
+      home&&make('parents-up','Upstairs','attic',parentsName+' · upstairs','bedroom',wing(true,'stairs')),
+      home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
+      home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
       make('neighbor-street','Side street','street','The side street','Dipper'),
-      make('neighbor-gage','Gage','house','Gage’s place'),
+      make('neighbor-gage','Gage','house','Gage and Campbell’s house'),
       make('neighbor-music','Mark','music','Mark’s music room','guitars piano records'),
-      make('neighbor-campbell','Campbell','attic','Campbell’s place'),
+      make('neighbor-campbell','Campbell','attic','Campbell’s studio'),
       make('neighbor-nash','Nash & Taylor','house','Nash and Taylor’s place','Baby Hayes mobile quilt'),
-      make('neighbor-scott','Scott & Sheila','house','Scott and Sheila’s house','Wilmington Scott Sheila'),
-      make('neighbor-yard','Susie','garden','Susie’s garden','plants projector movie'),
+      make('neighbor-scott',pine?'Scott & Susie':'Scott & Sheila','house',pine?'5005 Pine Street':'Scott and Sheila’s house',pine?'Wilmington Scott Susie Jason 5005 Pine Street':'Wilmington Scott Sheila Roxy'),
+      make('neighbor-yard',pine?'Garden':'Susie','garden',pine?'The garden':'Susie’s garden','plants projector movie'),
       get('sideStreet',{}).shows?.length&&make('neighbor-screening','Screening','cinema','An open-air cinema','movie pictures'),
       dir('loose-prints','Two prints','photo','Grandma’s garden prints','photos negatives'),
       dir('street-paper','The paper','press','The neighborhood paper','newspaper')
@@ -408,7 +408,7 @@ window.FarmOverworld=(()=>{
       }
     }
     const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop','Ms. Rose':'school',Daisy:'school',
-      Gage:'neighbor-gage',Campbell:'neighbor-campbell',Susie:'neighbor-yard',Mark:'neighbor-music',June:'town'};
+      Gage:'neighbor-gage',Campbell:'neighbor-gage',Susie:FarmKin.pine(w.time)?'neighbor-scott':'neighbor-yard',Mark:'neighbor-music',June:'town'};
     for(const [name,id] of Object.entries(hints)){
       const p=w.byId.get(id);
       const label=FarmCoffee.label(name);
@@ -418,6 +418,7 @@ window.FarmOverworld=(()=>{
     if(family()){
       for(const key of ['mei','ramya','luna','jason','susie','mark']){
         const name=FarmLife.names[key],parents=key==='mark'||key==='susie';
+        if((key==='susie'||key==='jason')&&FarmKin.pine(w.time))continue;
         if(key===w.game.viewpoint||!name||FarmFamilyHistory.residence(key,w.time)!=='')continue;
         const where=FarmDay.location(key,parents?'parents':'rabbit',w.time),p=w.byId.get(where);
         if(!p||result.some(q=>q.title===name&&q.place.id===where))continue;

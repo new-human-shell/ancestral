@@ -69,7 +69,7 @@ final class LocalAssets extends WebViewClient {
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
             headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
-                + "style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; worker-src blob:; "
+                + "style-src 'self'; font-src 'self'; img-src 'self' data:; media-src blob:; connect-src 'none'; worker-src blob:; "
                 + "frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
             return new WebResourceResponse(type, type.startsWith("image/") || type.startsWith("font/") ? null : "UTF-8",
                 200, "OK", headers, data);

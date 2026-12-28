@@ -1,10 +1,11 @@
-/* The phones on the farm are props with local lives of their own. No calls,
-   contacts or messages here reach the real phone, inbox or another player.
-   The owner's notebook also opens their separate account drawer. */
+/* Real device tools are confined to the player's own phone. Borrowed
+   phones still show only the character's story and imaginary contacts. */
 'use strict';
 window.FarmDevices=(()=>{
   const {group,arrange,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
+    camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
+    updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
     globe:['Globe','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
@@ -21,6 +22,9 @@ window.FarmDevices=(()=>{
     ramya:['family','proofs','desk','thoughts','news','work','photos','music','notes']
   };
   const icons={
+    gpt:['..********..','.**********.','**........**','**.*.**.*.**','**........**','.**********.','..****......','..**........','..*.........'],
+    updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
+    keys:['..***.......','.**.**......','**...**.....','**...*******','.**.**..*.*.','..***...*.*.','...........*'],
     contacts:['************','*..........*','*.***.****.*','*.***......*','*.....***..*','*****......*','*****.****.*','*..........*','************'],
     voicemail:['.***....***.','*...*..*...*','*...*..*...*','*...*..*...*','.**********.','............','............','..********..'],
     field:['....****....','...*....*...','.**********.','.**......**.','***.****.***','***......***','***.****.***','.**......**.','.**********.'],
@@ -44,7 +48,12 @@ window.FarmDevices=(()=>{
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({messages:'family',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='globe'){e(9,9,6,6,'#b5ece9');e(9,9,5,5,'#3285bc');r(5,6,5,3,'#b2db69');r(8,9,3,4,'#8dcd51');r(12,7,2,4,'#b2db69');}
+    if(id==='camera'){
+      r(3,6,12,7,'#fff7d2');r(5,4,5,2,'#fff7d2');e(9,9,3,3,'#122438');e(9,9,2,2,'#6eabc4');r(8,8,2,1,'#fff');
+      r(13,6,1,1,'#ee7d4a');
+    }else if(id==='record'){e(9,8,5,5,'#ffefc2');e(9,8,4,4,color);e(9,8,2,2,'#fff6d7');}
+    else if(id==='videos'){for(let i=0;i<8;i++)r(8-i/2,4+i,2+i,1,i%4<2?'#fffad7':'#fead49');r(3,12,12,2,'#fff8da');}
+    else if(id==='globe'){e(9,9,6,6,'#b5ece9');e(9,9,5,5,'#3285bc');r(5,6,5,3,'#b2db69');r(8,9,3,4,'#8dcd51');r(12,7,2,4,'#b2db69');}
     else if(id==='flights'){r(3,8,12,2,'#fff8cb');for(let i=0;i<5;i++)r(7+i,4+i,2,10-i*2,'#fff8cb');r(3,6,2,6,'#ffca5f');}
     else if(id==='cars'){r(3,8,12,4,'#ffda65');r(5,5,8,4,'#fff6ba');r(6,6,6,2,'#427a92');r(4,11,3,3,'#29263a');r(11,11,3,3,'#29263a');}
     else if(id==='shell'){for(let i=0;i<4;i++){r(4+i,5+i,2,1,'#97f6a9');r(4+i,11-i,2,1,'#97f6a9');}r(9,11,5,1,'#fff6bf');}
@@ -60,7 +69,8 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const dock=document.createElement('div');dock.className='pocket-apps pocket-dock';
-    const actions={shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmGlobe.usa(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+    const actions={camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+      keys:()=>FarmFamilyKeys.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmGlobe.usa(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -69,7 +79,7 @@ window.FarmDevices=(()=>{
       b.type='button';b.dataset.instrument='true';b.dataset.shortcut=id;
       b.dataset.app=id;
       b.onclick=actions[id];icon.width=icon.height=18;icon.dataset.app=id;appIcon(icon);delete icon.dataset.app;
-      b.append(icon,apps[id][0]+((id==='calls'||id==='voicemail')&&FarmPocket.missed()||id==='messages'&&FarmIV.phone(FarmDay.time())?' •':''));dock.append(b);
+      b.append(icon,apps[id][0]+((id==='calls'||id==='voicemail')&&FarmPocket.missed()||id==='messages'&&FarmIV.phone(FarmDay.time())?' •':''));if(id==='updates'&&window.FarmUpdates?.ready())b.append(' •');dock.append(b);
     }
     root.querySelector('.pocket-status').after(dock);
   }
@@ -97,7 +107,8 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    quick(root,['calls','messages','contacts','roads','dates','notes',id==='jason'?'pocket':'score',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars']);
+    quick(root,['calls','messages','contacts','roads','camera','gpt','record','updates','score','videos','keys','notes',
+      'dates',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars',...(id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();

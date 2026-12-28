@@ -1,6 +1,5 @@
 package org.rootenterprise.ancestral;
 
-import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -25,12 +24,12 @@ import org.json.JSONObject;
 final class PorchNative {
     private static final String URL_STRING="https://thedynamiclinker.com/yhwh/ios/ancestral/api/together";
     private static final String FAILURE="{\"error\":\"No signal. Try again.\"}";
-    private final Activity host;
+    private final MainActivity host;
     private final WebView view;
     private final ExecutorService workers=new ThreadPoolExecutor(0,4,30,TimeUnit.SECONDS,new SynchronousQueue<Runnable>());
     private final ScheduledExecutorService timeout=Executors.newSingleThreadScheduledExecutor();
 
-    PorchNative(Activity host, WebView view) { this.host=host;this.view=view; }
+    PorchNative(MainActivity host, WebView view) { this.host=host;this.view=view; }
 
     void close() {
         workers.shutdownNow();
@@ -110,6 +109,19 @@ final class PorchNative {
             if(expiry!=null)expiry.cancel(false);
             if(c!=null)c.disconnect();
         }
+    }
+
+    @JavascriptInterface public void draft(String phone,String text) {
+        host.runOnUiThread(()->{
+            if(!active()||!view.hasWindowFocus())return;
+            if(phone==null||!phone.matches("[+][1-9][0-9]{6,14}")||text==null||text.isEmpty()||text.length()>512){
+                Toast.makeText(host,"Check the phone number and message.",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            // The user reviews and sends in another SMS app, even if
+            // Ancestral is currently the default SMS handler.
+            host.openOtherSms(phone,text);
+        });
     }
 
     @JavascriptInterface public void share(String message) {

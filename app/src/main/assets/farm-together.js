@@ -30,6 +30,9 @@ window.FarmTogether=(()=>{
     return panel;
   }
   function save(){
+    // Family sessions are resumed with a fresh authorization check. Keep
+    // the previous two-person world and its keys intact on this install.
+    if(state?.family)return;
     if(state)localStorage.setItem(slot,JSON.stringify(state));else localStorage.removeItem(slot);
   }
   function remember(){
@@ -92,6 +95,11 @@ window.FarmTogether=(()=>{
   }
   function update(msg){
     if(!state||!msg?.state||msg.state==='closed')return;
+    if(state.family){
+      if(msg.other!==state.other)return;
+      visitors=msg.visitors||{};heard=performance.now();
+      if(msg.people)state.people=msg.people;
+    }
     const before=state.stage, seq=revision, was=!!live;
     if(msg.as&&msg.other){state.as=msg.as;state.other=msg.other;}
     state.stage=msg.state;
@@ -132,7 +140,7 @@ window.FarmTogether=(()=>{
     let response;
     const yard=op==='sync'&&paired()?FarmSharedYard.request(session):undefined;
     try{response=await transport({id:session.id,key:session.key,op,since:revision,position:pos(),
-      world:1,session:tab,tick:++tick,yard,...extra});}
+      world:1,session:tab,tick:++tick,yard,...(session.family?{family:true,other:session.other}:{}),...extra});}
     catch{throw Error('No signal. Check your connection and try again.');}
     if(response.code!==200||!response.body) {
       const err=Error(response.body?.error||'The line went quiet. Try again.');err.code=response.code;throw err;
@@ -160,7 +168,9 @@ window.FarmTogether=(()=>{
     }catch(e){
       if(session===state&&cycle===epoch&&!hidden()){
         failure++;
-        if([403,410].includes(e.code)){
+        if(state.family&&[403,409,410,503].includes(e.code)){
+          familyLeave(false);announce(e.code===409?'Control moved to another device.':'Your family key needs to be checked.');
+        }else if([403,410].includes(e.code)){
           state.expired=true;live=remote=null;entries=[];FarmWorld.forget(state.id);save();
           if(FarmGame.isOpen())FarmGame.refresh();
           if(visible())menu();else announce('The shared door has closed.');
@@ -181,12 +191,73 @@ window.FarmTogether=(()=>{
     finally{busy=false;wake();}
   }
   const row=['Back',menu,'porch-back'];
+  let visitors={},heard=0,parked=null;
+  const familyActive=()=>state?.family===true&&paired();
+  async function familyEnter(info,take){
+    if(FarmLife.visiting||state?.family)throw Error('Leave the current visit first.');
+    const session={...info,family:true,host:info.owner,stage:'together',read:0};
+    const msg=await api(take?'take':'sync',{since:-1,position:null},session);
+    if(msg.as!==info.as||msg.state!=='together')throw Error('Check your character key.');
+    if(state){
+      depart();state.paused=true;save();parked=state;
+    }
+    ++epoch;state=session;revision=-1;entries=[];live=remote=null;visitors={};
+    clearTimeout(statusExpiry);clearTimeout(timer);
+    enter();update(msg);FarmWorld.resume(state.id,state.as);
+    FarmGame.porchStart(info.owner,live);FarmGame.note('Family world · '+title(state.as),4);
+    flush();
+  }
+  function familyLeave(send=true){
+    if(!state?.family)return;
+    if(send)depart();
+    ++epoch;clearTimeout(statusExpiry);clearTimeout(timer);
+    const original=state.previous;
+    state=parked;parked=null;live=remote=null;visitors={};revision=-1;entries=[];
+    if(original==null)localStorage.removeItem(Homestead.storyKey);
+    else localStorage.setItem(Homestead.storyKey,original);
+    Homestead.open();
+  }
+  function familyRoles(){
+    if(!familyActive()||hidden()||FarmYears.future())return '';
+    return Object.keys(names).filter(k=>{
+      const v=visitors[k];
+      return k!==state.as&&v&&performance.now()-heard<v.ms&&v.day===FarmGame.presence()?.day;
+    }).join(',');
+  }
+  const familySprites=new Map();
+  function guests(place,day){
+    if(!familyActive())return [];
+    return familyRoles().split(',').filter(k=>k&&visitors[k].place===place&&visitors[k].day===day).map(k=>{
+      const v=visitors[k];
+      if(!familySprites.has(k))familySprites.set(k,{id:'porch:'+k,kind:'person',person:Homestead.actor(k),role:k,online:true,anchor:{fixed:true}});
+      return Object.assign(familySprites.get(k),{x:v.x,y:v.y,face:v.face,walking:v.walking,stride:v.walking?Math.floor(performance.now()/110)%4:0});
+    });
+  }
+  function choosePeer(k){
+    if(!familyActive()||!Object.hasOwn(names,k)||k===state.as)return;
+    ++epoch;state.other=k;entries=[];revision=-1;live=visitors[k]||null;remote=null;
+    last=heard;lease=live?.ms||0;
+    menu();flush();
+  }
   function menu(){
+    if(state?.family){
+      if(!familyActive())return familyLeave();
+      const peers=['jason',...state.people].filter(k=>k!==state.as&&k!==state.other);
+      const ready=state.other==='jason'||state.people.includes(state.other);
+      panelFor('menu','Family · '+title(state.as),'<div class="life-strip"><p class="porch-status" role="status"></p></div>',[
+        ready&&['Talk to '+title(state.other),talk,'porch-talk'],
+        ready&&['Letters & memories',letters,'porch-letters'],
+        ...peers.map(k=>['Find '+title(k),()=>choosePeer(k),'peer-'+k]),
+        ['My family key',()=>FarmFamilyKeys.open(),'keys-open'],['Pause family play',familyLeave,'keys-pause']
+      ]);
+      status();return;
+    }
     if(state?.expired)return panelFor('expired','The door is closed',text('This invitation was put away or expired.'),[
       ['Put away my key',()=>{restore();reset();menu();},'porch-forget']]);
     if(!state){
       return panelFor('start','Play together',text('One house, two people. Whoever steps away goes back to their everyday routine.'),[
-        ['Invite someone',choose,'porch-start'],['Use an invitation',paste,'porch-paste']
+        ['Family keys',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
+        ['Invite someone',choose,'porch-start','Separate two-player game'],['Use an invitation',paste,'porch-paste']
       ],false);
     }
     if(state.stage==='waiting')return offer();
@@ -308,6 +379,7 @@ window.FarmTogether=(()=>{
     ],false);
   }
   function read(m){
+    if(state?.family)return menu();
     if(state){
       if(m[1]===state.id)return menu();
       return panelFor('conflict','One pair at a time',text('Put away your current keys before using another invitation.'),[row]);
@@ -428,10 +500,12 @@ window.FarmTogether=(()=>{
     });
   }
   function peerRole(){
+    if(familyActive())return familyRoles();
     if(!paired()||!fresh()||FarmYears.future()||FarmGame.presence()?.day!==live.day)return '';
     return state.other;
   }
   function companion(place,day){
+    if(familyActive())return null;
     const who=peerRole();
     if(!who||place!==live.place||day!==live.day){remote=null;return null;}
     if(!remote||remote.role!==who){
@@ -491,5 +565,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&key===state.other};
+  return {menu,transport,familyEnter,familyLeave,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();

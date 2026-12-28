@@ -173,7 +173,7 @@ window.FarmKit=(()=>{
       refresh();row.append(head,group,hint);panel.append(row);
     }
     if(!FarmLife.visiting){
-      const who=['jason','ramya'].includes(FarmLife.role)?FarmLife.names[FarmLife.role]+' · Family / player':'Jason or Ramya';
+      const who=['jason','ramya','mei','luna'].includes(FarmLife.role)?FarmLife.names[FarmLife.role]+' · Family / player':'Jason or Ramya';
       const pick=action(who,()=>FarmKin.menu(),'player','family');pick.id='kit-player';panel.append(pick);
     }
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');

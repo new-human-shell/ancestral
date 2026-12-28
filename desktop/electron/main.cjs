@@ -91,6 +91,14 @@ ipcMain.on('terminal:paste', (event) => {
 });
 
 app.whenReady().then(() => {
+  if (process.argv.includes('--world')) {
+    const url = 'https://ld0.org/yhwh/ios/ancestral/#family-keys';
+    console.log(url);
+    require('electron').shell.openExternal(url).catch(() => {
+      console.error('Open the address above to join the shared world.');
+    }).finally(() => app.quit());
+    return;
+  }
   Menu.setApplicationMenu(null);
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
     callback(false),

@@ -572,7 +572,7 @@ window.FarmScore=(()=>{
     master.connect(silk);silk.connect(ac.destination);
     ac.onstatechange=()=>{if(ac.state==='running')pump();};
   }
-  function bus(piece){
+  function bus(piece,index=0){
     const output=ac.createGain();output.gain.value=0;output.connect(master);
     const lanes=[-.58,-.27,0,.26,.53].map(pan=>{
       const channel=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();
@@ -591,7 +591,7 @@ window.FarmScore=(()=>{
       send.connect(returnPath);returnPath.connect(level);level.connect(output);
       return level;
     });
-    const song={piece,output,lanes,taps,live:new Set(),index:0,next:ac.currentTime+.055};
+    const song={piece,output,lanes,taps,live:new Set(),index,next:ac.currentTime+.055};
     ramp(output.gain,1,.36);
     return song;
   }
@@ -628,6 +628,11 @@ window.FarmScore=(()=>{
     let n=1;
     while(i+n<row.length&&row[i+n]==='-')n++;
     return n;
+  }
+  function beatLength(p,index){
+    const bar=Math.floor(index/p.meter),fraction=(index%p.meter)/p.meter;
+    const ritard=bar===47?1+.31*fraction:bar%16===15?1+.115*fraction:1;
+    return 60/p.tempo*ritard;
   }
   // Three passes. The first introduces the tune, the middle hands it to a
   // second player against a written reply. The last starts in the
@@ -1058,8 +1063,8 @@ window.FarmScore=(()=>{
       }
       if(b%4===3&&i===m-2&&!quiet)beat('bell',root+12+h[1],1.94,.046,4,.08);
     }
-    const ritard=bar===47?1+.31*i/m:b===15?1+.115*i/m:1;
-    song.next+=unit*ritard;song.index=(song.index+1)%(m*48);
+    song.next+=beatLength(p,song.index);song.index=(song.index+1)%(m*48);
+    if(!song.index)song.wrapAt=song.next;
   }
 
   // The transport schedules a short way ahead on the audio clock. A slow
@@ -1189,7 +1194,7 @@ window.FarmScore=(()=>{
     if(time.minutes<480)return 'west';
     return 'road';
   }
-  function sync(gesture=false){
+  function sync(gesture=false,index=0){
     scene=route();
     if(!playing||time.lightsOut||away||document.hidden||!scene||!prefs().enabled){
       if(ac)hush();
@@ -1209,7 +1214,7 @@ window.FarmScore=(()=>{
         return;
       }
       if(performanceBus)release(performanceBus,false);
-      performanceBus=bus(pieces[scene]);
+      performanceBus=bus(pieces[scene],index);
       adjust();pump();
     }catch{
       available=false;
@@ -1242,132 +1247,304 @@ window.FarmScore=(()=>{
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});
   else watch();
 
+  // Small record sleeves share a horizon and a palette with the player.
+  // The light, sky and little details vary from one arrangement to the next.
+  const sleeveColors=[
+    ['#393267','#a25375','#ef8565','#ffd48a','#502e57','#292042','#191b36'],
+    ['#28377d','#5269ae','#67aabe','#b6ece4','#365c84','#253963','#1c2144'],
+    ['#3c2458','#67407f','#b36799','#fdad8f','#603969','#382958','#221d3b'],
+    ['#275979','#408d9c','#93cfa2','#fedb8a','#42786d','#225559','#152e42'],
+    ['#533758','#a94362','#e37059','#f8b257','#64334b','#39253e','#211c35']
+  ];
+  function sleeve(canvas,id){
+    const {rect:r,ellipse:e,poly:f}=FarmArt.brush(canvas.getContext('2d'));
+    const seed=Object.keys(pieces).indexOf(id),noise=i=>FarmArt.noise(i,seed);
+    const sea='west bottles thursdays teacup updraft chalk unwritten starfish tideline daywater ferryride silt shards torrent columns brasswater minutehand coast'.split(' ').includes(id);
+    const town='town trial gear sparks class brass platform afterhours noon crossing bankholiday turnstile outlet aisles till yardbell'.split(' ').includes(id);
+    const snow=['snow','december','lanterns','dawnwatch'].includes(id);
+    const palette=sleeveColors[snow?1:seed%5];
+    const [top,mid,glow,sun,haze,hill,ink]=palette,cream='#fff3b5';
+    for(const [y,c] of [[0,top],[12,mid+'40'],[17,mid+'70'],[22,mid],[29,glow+'68'],[34,glow+'9e'],[39,glow],[46,sun+'85'],[51,sun]])r(0,y,144,96-y,c);
+    const sx=101+noise(70)%20;
+    e(sx,34,22,22,sun+'20');e(sx,34,17,17,sun+'50');e(sx,34,13,13,cream);
+    if(seed%4===1)e(sx-4,30,11,11,mid);
+    for(let i=0;i<90;i++){
+      const x=noise(i)%144,y=noise(i+918)%30;
+      r(x,y,1,1,i%3?cream+'8f':cream);if(!i||i%29===0){r(x-1,y,3,1,cream);r(x,y-1,1,3,cream);}
+    }
+    for(let i=0;i<6;i++){
+      const x=noise(i+5)%144,y=25+noise(i+31)%20;
+      r(x-13,y,26,1,sun);r(x-4,y-1,10,1,sun);r(x+5,y+2,14,1,cream+'99');
+    }
+    for(let j=0;j<2;j++)for(let x=0;x<144;x++){
+      const y=44+j*9+Math.round(7*Math.sin(x/16+j*2+seed)+4*Math.cos(x/10))+noise((x>>2)+j)%3;
+      r(x,y,1,96-y,j?hill:haze);
+    }
+    function fir(x,y,h){
+      r(x-1,y-h+3,2,h,ink);
+      for(let j=1;j<=3;j++){
+        const u=y-h+(j-1)*h/5,b=Math.floor(j*h/11),v=Math.round(u+h*.39);
+        f([[x,Math.round(u)],[x-b,v],[x+b+1,v]],ink);
+        if(snow)f([[x,Math.round(u)],[x-b+1,v-1],[x,v-4]],'#b2d5e6');
+      }
+    }
+    if(town){
+      for(let x=0;x<144;x+=12){
+        const y=32+noise(x)%25;
+        r(x,y,11,70-y,hill);r(x+3,y-4,4,4,hill);
+        for(let i=0;i<7;i++)for(let k=0;k<2;k++)
+          r(x+2+k*4,y+3+i*5,2,3,noise(x+3*i+k)%3?haze:sun);
+      }
+      r(59,27,14,49,hill);r(61,23,10,5,hill);r(64,14,3,10,hill);
+      for(let i=0;i<3;i++)r(61+i*4,28,1,39,sun);
+    }
+    if(sea||town){
+      r(0,62,144,34,hill);r(0,62,144,2,glow);
+      for(let i=0;i<162;i++){
+        const x=noise(i+10)%144,y=63+noise(i)%33;
+        r(x,y,1+i%9,1,Math.abs(x-sx)<10?(i%2?sun:cream):i%3?haze:ink);
+      }
+    }
+    if(sea){
+      f([[0,59],[27,60],[43,72],[60,75],[71,83],[0,91]],ink);
+      f([[28,31],[36,31],[41,72],[23,72]],ink);r(29,34,6,30,cream);
+      r(28,47,8,7,glow);r(27,56,10,11,cream);
+      r(24,27,16,8,ink);r(27,28,10,5,sun);r(25,25,14,2,ink);r(30,22,4,3,ink);
+      f([[37,30],[100,20],[100,40]],cream+'36');
+      f([[85,65],[94,53],[94,65]],cream);r(84,66,15,2,ink);
+    }else if(!town){
+      for(let i=0;i<22;i++)fir(i*7,69,8+noise(i+34)%22);
+      f([[0,70],[33,63],[65,66],[130,89],[144,89],[144,96],[0,96]],ink);
+      // A light through the kitchen window, a plume of smoke and a path.
+      r(39,45,27,22,hill);r(38,52,30,16,ink);r(43,33,5,18,ink);
+      for(let j=0;j<4;j++)e(45-j*2,30-j*3,2+j,1+j%2,cream+'85');
+      f([[31,53],[52,35],[74,53]],ink);f([[40,51],[52,40],[65,51]],haze);
+      r(50,45,5,5,sun);r(52,45,1,5,ink);
+      for(const x of [41,58]){
+        r(x,55,7,7,sun);r(x+1,56,5,5,cream);r(x+3,55,1,7,ink);r(x,58,7,1,ink);
+      }
+      r(50,55,6,13,glow);r(51,55,4,9,sun);
+      f([[50,68],[57,68],[76,75],[62,81],[92,96],[57,96],[46,81],[67,75]],haze);
+      for(let j=0;j<17;j++)r(52+noise(j)%39,71+noise(j+80)%23,2,1,sun+'99');
+    }
+    for(const x of [3,15,132,141])fir(x,96,31+noise(x)%36);
+    for(let i=0;i<68;i++){
+      const x=noise(i+234)%144,y=80+noise(i+72)%18;
+      if(x<39||x>108){r(x,y,2,16,ink);r(x,y-1,2,2,i%3?haze:glow);}
+    }
+    if(snow)for(let j=0;j<160;j++)r(noise(j)%144,noise(j+7)%96,1,1,cream);
+    return palette;
+  }
+
+  // A beat index is the scheduler's next note. Convert it to a listening
+  // position using the actual audio clock, including the slowed cadences.
+  function timeline(p){
+    const points=[0];
+    for(let i=0;i<48*p.meter;i++)points.push(points.at(-1)+beatLength(p,i));
+    return points;
+  }
   function listen(){
-    const {show,canvas,fine,text,animate,group,actions}=FarmPage;
-    const {enabled,quiet}=prefs(),track=pieces[route()]||pieces.road;
     const ids=Object.keys(pieces);
-    function change(changes){
-      FarmLife.set('score',{enabled,quiet,...changes});
-      sync(true);adjust();listen();
+    const liked=FarmLife.get('scoreLikes',[]);
+    const hearts=new Set(Array.isArray(liked)?liked.filter(id=>ids.includes(id)):[]);
+    let current=pieces[route()]||pieces.road,points=timeline(current),hold=0;
+    let favorites=false,queue=ids,library=false,moving=false,repeat=false;
+    const icon={
+      play:'M6 3v18l15-9Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',
+      prev:'M4 4h3v16H4zm16 0L7 12l13 8Z',next:'M20 4h-3v16h3zM4 4l13 8-13 8Z',
+      heart:'M12 21 3 12Q-1 5 6 3Q10 2 12 6Q14 2 18 3Q25 5 21 12Z',
+      quiet:'M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8',volume:'M3 9h4l6-5v16l-6-5H3Z M16 8q4 4 0 8M19 5q7 7 0 14',
+      world:'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3q-8 9 0 18q8-9 0-18Z',
+      list:'M3 4v16M8 4v16M13 4v16M17 4l4 16',
+      loop:'M4 11V9q0-3 3-3h12l-3-3m3 3-3 3M20 13v2q0 3-3 3H5l3 3m-3-3 3-3',
+      search:'M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15 15l6 6',
+      notes:'M8 18a3 2 0 1 0-6 0a3 2 0 1 0 6 0V6l13-3v12a3 2 0 1 0-6 0a3 2 0 1 0 6 0',
+      back:'M10 5l-7 7 7 7M4 12h17'
+    };
+    function glyph(id,fill=false){
+      const solid=fill||['play','pause','prev','next'].includes(id);
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icon[id]+'" fill="'+(solid?'currentColor':'none')+
+        '" stroke="currentColor" stroke-width="'+(solid?1:2)+'" stroke-linejoin="round" stroke-linecap="round"/></svg>';
     }
-    function select(id){
-      preview=id;change({enabled:true});
+    const button=(action,label,shape,caption='')=>'<button type="button" data-choice="score-'+action+
+      '" aria-label="'+label+'" title="'+label+'">'+glyph(shape)+caption+'</button>';
+    const root=FarmPage.show('Music',
+      '<div class="mix"><section class="mix-player">'+
+      '<canvas width="144" height="96" class="mix-art" aria-hidden="true"></canvas>'+
+      '<div class="mix-meta"><div aria-live="polite"><h3></h3><span></span></div>'+
+      button('heart','Add to favorites','heart')+'</div>'+
+      '<div class="mix-time"><span></span><input type="range" aria-label="Playback position" min="0" step="0.1"><span></span></div>'+
+      '<div class="mix-transport">'+button('quiet','Quiet volume','volume')+
+       button('previous','Previous track','prev')+button('switch','Play','play')+
+       button('next','Next track','next')+button('repeat','Repeat track','loop')+'</div>'+
+      '<div class="mix-modes">'+button('list','Open library','list','Library')+
+      button('auto','Follow the world','world','Follow world')+'</div>'+
+      '<div class="mix-status"></div></section>'+
+      '<section class="mix-library" hidden><div class="mix-find">'+glyph('search')+
+      '<input type="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Title, place or instrument"></div>'+
+      '<div class="mix-filters">'+button('all','All tracks','list','All')+
+       button('liked','Favorites','heart','Favorites')+'</div><div class="mix-list"></div>'+
+       '<div class="mix-bar">'+button('back','Back to player','back')+
+       '<button type="button" data-choice="score-now"><b></b><small></small></button>'+
+       button('toggle','Play','play')+'</div></section></div>',[],'score');
+    const find=s=>root.querySelector(s),choice=key=>find('[data-choice=score-'+key+']');
+    const artwork=find('.mix-art'),seek=find('.mix-time input'),search=find('input[type=search]'),list=find('.mix-list');
+    const secs=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+    const set=(key,action)=>choice(key).onclick=action;
+    const label=(key,title)=>{choice(key).title=title;choice(key).setAttribute('aria-label',title);};
+    const pressed=(key,value)=>choice(key).setAttribute('aria-pressed',String(value));
+    const player=find('.mix-player'),shelf=find('.mix-library');
+    const position=()=>{
+      if(!performanceBus||performanceBus.piece!==current)return hold;
+      const {next,index,wrapAt}=performanceBus;
+      if(!index&&!wrapAt)return 0;
+      return Math.min(points.at(-1),Math.max(0,(index?points[index]:points.at(-1))+ac.currentTime-next));
+    };
+    function meter(seconds){
+      const elapsed=find('.mix-time span');
+      if(elapsed.textContent!==secs(seconds))elapsed.textContent=secs(seconds);
+      seek.value=seconds;seek.style.setProperty('--progress',100*seconds/points.at(-1)+'%');
+      seek.setAttribute('aria-valuetext',secs(seconds)+' of '+secs(points.at(-1)));
     }
-    const silent=time.lightsOut?'Lights out. The music will wait until morning.':
-      !available?'Audio is unavailable on this device.':
-      enabled?preview?'Listening here. Close to follow the world again.':'Music follows the places you visit.':
-      'Music is off. It only plays in the game.';
-    const root=show('The listening room',canvas(160,55,'Notes rising from a lamplit house on the hill')+
-      '<b>'+esc(track.title)+'</b>'+fine(track.where+' · '+ids.length+' original pieces')+text(silent),[
-        ['Listen to a piece',catalog,'score-list'],
-        group('Sound',[
-          [enabled?'Mute music':'Turn music on',()=>change({enabled:!enabled}),'score-switch'],
-          [quiet?'Volume · quiet   ›   regular':'Volume · regular   ›   quiet',()=>change({quiet:!quiet}),'score-quiet']
-        ],(enabled?'Music on':'Music off')+' · '+(quiet?'Quiet':'Regular volume')),
-        FarmLife.household&&window.FarmHomeSong&&['After the Oh','home-song-table','home-song','A tune that begins at the kitchen table.'],
-        preview&&['Follow the world',()=>select(''),'score-auto']
-      ],'score');
-    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    animate(root,({rect:r,ellipse:e,poly:f},j)=>{
-      const n=enabled&&!time.lightsOut?j:0;
-      for(let i=0;i<5;i++)r(0,i*11,160,11,['#212441','#39355f','#704c71','#c17471','#eca466'][i]);
-      for(let i=0;i<52;i++){
-        const x=FarmArt.noise(i,6)%160,y=FarmArt.noise(i,2)%32;
-        r(x,y,(i+n)%25===0?2:1,1,'#ead6a7');
+    function render(){
+      const {enabled,quiet}=prefs();
+      const [top,mid]=sleeve(artwork,current.id);
+      modal.style.setProperty('--mix-sky',top);modal.style.setProperty('--mix-glow',mid);
+      find('.mix-meta h3').textContent=find('.mix-bar b').textContent=current.title;
+      find('.mix-meta span').textContent=find('.mix-bar small').textContent=current.where;
+      find('.mix-time span:last-child').textContent=secs(points.at(-1));
+      seek.max=points.at(-1);meter(position());
+      for(const id of ['switch','toggle']){
+        choice(id).innerHTML=glyph(enabled?'pause':'play');label(id,enabled?'Pause':'Play');
       }
-      e(135,13,9,9,'#ffe5a8');e(131,11,8,9,'#39355f');
-      for(let x=0;x<160;x++){
-        const y=Math.floor(40+Math.sin(x/13)*4+Math.cos(x/27)*4);
-        r(x,y,1,55-y,'#373350');r(x,43+Math.cos(x/17)*4,1,21,'#212039');
+      pressed('quiet',quiet);label('quiet',quiet?'Restore regular volume':'Quiet volume');
+      choice('quiet').innerHTML=glyph(quiet?'quiet':'volume');
+      pressed('auto',!preview);pressed('repeat',repeat);
+      pressed('heart',hearts.has(current.id));
+      choice('heart').innerHTML=glyph('heart',hearts.has(current.id));
+      label('heart',hearts.has(current.id)?'Remove from favorites':'Add to favorites');
+      find('.mix-status').textContent=!available?'Sound is unavailable on this device.':
+        time.lightsOut?'Music resumes in the morning.':!route()?'A quiet moment.':
+        preview?'Close to follow the world again.':'Music changes as you travel.';
+      if(library)tracks();
+    }
+    function select(id,autoplay=true){
+      preview=id;
+      current=pieces[id]||pieces[route()]||pieces.road;
+      points=timeline(current);hold=0;
+      if(autoplay&&!prefs().enabled)FarmLife.set('score',{...prefs(),enabled:true});
+      if(performanceBus?.piece===current){
+        release(performanceBus,true);performanceBus=null;
       }
-      for(const x of [6,12,19,111,117,141,149,155]){
-        const h=18+FarmArt.noise(x,4)%16;
-        f([[x,53-h],[x-8,50],[x+8,50]],'#171d31');
+      sync(true);render();
+    }
+    function skip(by){
+      const at=queue.indexOf(current.id);
+      select(queue[(Math.max(0,at)+by+queue.length)%queue.length]);
+    }
+    function toggle(){
+      const {enabled}=prefs();
+      if(enabled)hold=position();
+      FarmLife.set('score',{...prefs(),enabled:!enabled});
+      sync(true,beat(hold));render();
+    }
+    function favorite(id){
+      if(hearts.has(id))hearts.delete(id);else hearts.add(id);
+      FarmLife.set('scoreLikes',[...hearts]);render();
+    }
+    const beat=seconds=>Math.max(0,Math.min(points.length-2,points.findLastIndex(t=>t<=seconds)));
+    seek.oninput=()=>{moving=true;meter(Number(seek.value));};
+    seek.onchange=()=>{
+      moving=false;hold=Number(seek.value);
+      if(performanceBus){
+        release(performanceBus,true);performanceBus=null;sync(true,beat(hold));
       }
-      r(31,32,30,17,'#493247');r(40,19,4,11,'#39283c');
-      f([[26,34],[46,19],[66,34]],'#1d2035');
-      for(const x of [34,49]){r(x,36,8,8,'#f6ad54');r(x+3,36,1,8,'#473145');r(x,39,8,1,'#473145');}
-      for(let i=0;i<6;i++){
-        const d=(n+i*11)%66,x=46+d*1.2,y=22-13*Math.sin(d/31)+Math.cos((d+i)/5)*4;
-        e(x,y,2,1,'#ffde95');r(x+1,y-6,1,7,'#ffde95');
-        if(i%3===1)r(x+2,y-5,2,2,'#ffde95');
-      }
-    },reduced||!enabled?0:147);
-    function catalog(){
-      // Keep one copy of each recording. A new score stays reachable even
-      // before somebody files it in the room where it was first heard.
-      const left=new Set(ids);
-      const song=id=>[pieces[id].title,()=>select(id),'cue-'+id,pieces[id].where];
-      const record=(label,keys)=>group(label,keys.split(' ').filter(id=>left.delete(id)).map(song));
-      const shelves=[
-        group('The homestead',[
-          group('Under our roof',[
-            record('Homestead Lane','road hook night'),
-            record('Mei and Ramya','arms mornings orange shuttle'),
-            record('Through Luna’s eyes','chair letter papertrain'),
-            record('On the couch','cushion windowsill paws')
-          ]),
-          group('Visiting family',[
-            record('Mark & Susie’s','band secondCup december'),
-            record('On the road','backroad west snow lamps'),
-            record('Together again','wheel orchard swaptable supperbell')
-          ]),
-          group('Up the stairs',[
-            record('Moving the piano','upright hoist castors fourhands'),
-            record('Near the window','stairlight windowlight dawnwatch'),
-            record('After dark','nightwire elevenseconds sleepwalker')
-          ])
-        ],'Family, visits and evenings at home'),
-        group('In town',[
-          group('Station Row',[
-            record('Along the tracks','platform greenway afterhours moontide'),
-            record('The market and fair','yardbell turnstile bankholiday'),
-            record('At the pictures','paperback outofframe pawprints tealeaves')
-          ]),
-          group('Main Street',[
-            record('At the counter','town outlet ladle'),
-            record('Halfway Grocery','aisles porchlight till'),
-            record('Jing’s neighborhood','blueGlass forest noon'),
-            record('With friends','handrail puddles sparrows crossing')
-          ]),
-          group('The school and library',[
-            record('Before and after class','trial class brass spool'),
-            record('Making things','gear sparks reach'),
-            record('Between the pages','ink imprint edges')
-          ])
-        ],'Station Row, Main Street and school'),
-        group('Farther away',[
-          group('Excursions',[
-            record('Bus stops and dining cars','busfare picnic thursdays ferryride'),
-            record('On the coast','unwritten chalk tideline'),
-            record('Across time','else lanterns receiver')
-          ]),
-          group('Above and below',[
-            record('The Upstairs Ocean','updraft starfish columns'),
-            record('Sea crossings','brasswater daywater teacup bottles'),
-            record('The Lower River','silt shards torrent')
-          ]),
-          group('Hills and workshops',[
-            record('Learning to write','signalhill signs'),
-            record('Measuring the night','calipers waterwheel minutehand')
-          ])
-        ],'Excursions, the Upstairs Ocean and other worlds')
-      ];
-      if(left.size)shelves[2].ways.push(group('New recordings',Array.from(left,song)));
-      const back=['‹ Listening room',listen,'score-back'];
-      const panel=show('Choose a piece',
-        '<input type="text" aria-label="Find music by title or place" placeholder="Title or place" autocomplete="off">'+
-        fine('Tap a title to listen. This also turns on music for the farm.'),
-        [...shelves,back],'score');
-      const search=panel.querySelector('input'),list=panel.querySelector('.life-actions');
-      search.oninput=()=>{
-        const q=search.value.trim().toLowerCase();
-        const matches=ids.filter(id=>(pieces[id].title+' '+pieces[id].where).toLowerCase().includes(q));
-        list.replaceChildren();
-        const results=matches.length?matches.map(song):[['No matches · Clear search',()=>{search.value='';search.oninput();}]];
-        actions([...(q?results:shelves),back],list);
+    };
+    seek.onpointercancel=()=>{moving=false;};
+    set('switch',toggle);set('toggle',toggle);
+    set('next',()=>skip(1));set('previous',()=>skip(-1));
+    set('quiet',()=>{FarmLife.set('score',{...prefs(),quiet:!prefs().quiet});adjust();render();});
+    set('auto',()=>{queue=ids;repeat=false;select('',false);});
+    set('repeat',()=>{repeat=!repeat;if(repeat&&!preview)preview=current.id;render();});
+    set('heart',()=>favorite(current.id));
+    function libraryMode(show){
+      library=show;player.hidden=show;shelf.hidden=!show;
+      document.getElementById('modal-title').textContent=show?'Library':'Music';
+      modal.scrollTop=0;
+      if(show){search.value='';favorites=false;tracks();list.scrollTop=0;}
+      else list.replaceChildren();
+    }
+    set('list',()=>libraryMode(true));set('back',()=>libraryMode(false));set('now',()=>libraryMode(false));
+    set('all',()=>{favorites=false;tracks();});set('liked',()=>{favorites=true;tracks();});
+    // Keep album art while browsing and searching. The whole cache leaves
+    // with this sheet, including every offscreen row.
+    const cache=new Map();
+    function trackRow(id){
+      if(cache.has(id))return cache.get(id);
+      const {title,where}=pieces[id],row=document.createElement('div');
+      row.className='mix-row';
+      row.innerHTML='<button type="button" class="mix-cue" data-choice="cue-'+id+'">'+
+        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+
+        '</small></span></button><button type="button" class="mix-like"></button>';
+      row.firstChild.onclick=()=>{
+        queue=favorites?ids.filter(key=>hearts.has(key)):ids;
+        libraryMode(false);select(id);
       };
+      row.lastChild.onclick=()=>favorite(id);
+      sleeve(row.querySelector('canvas'),id);
+      cache.set(id,row);
+      return row;
     }
+    function tracks(){
+      const query=search.value.trim().toLowerCase();
+      const rows=ids.filter(id=>{
+        const {title,where,voices}=pieces[id];
+        return (!favorites||hearts.has(id))&&[title,where,...voices].join(' ').toLowerCase().includes(query);
+      });
+      pressed('all',!favorites);pressed('liked',favorites);
+      const at=list.scrollTop;
+      list.replaceChildren();
+      for(const id of rows){
+        const row=trackRow(id),saved=hearts.has(id),button=row.lastChild;
+        row.firstChild.setAttribute('aria-current',String(id===current.id));
+        if(button.getAttribute('aria-pressed')!==String(saved)){
+          button.setAttribute('aria-label',(saved?'Remove from favorites':'Add to favorites')+' · '+pieces[id].title);
+          button.setAttribute('aria-pressed',String(saved));
+          button.innerHTML=glyph('heart',saved);
+        }
+        list.append(row);
+      }
+      if(!rows.length){
+        const clear=document.createElement('button');clear.type='button';clear.className='mix-none';
+        clear.textContent=query?'No matches · Clear search':'Heart a track to save it here. See all tracks';
+        clear.onclick=()=>{if(query)search.value='';else favorites=false;tracks();};
+        list.append(clear);
+      }
+      list.scrollTop=at;
+    }
+    search.oninput=()=>{tracks();list.scrollTop=0;};
+    if(FarmLife.household&&window.FarmHomeSong){
+      const song=document.createElement('button');song.type='button';song.dataset.choice='home-song';
+      song.className='mix-home';song.innerHTML=glyph('notes')+'After the Oh · At the kitchen table';
+      song.onclick=()=>FarmLife.open('home-song-table');
+      player.append(song);
+    }
+    render();
+    function tick(){
+      if(!root.isConnected||!modal.open)return;
+      const song=performanceBus;
+      if(!moving&&song&&song.piece===current){
+        if(song.wrapAt&&ac.currentTime>=song.wrapAt){
+          song.wrapAt=0;
+          if(preview&&!repeat&&queue.length>1)skip(1);
+        }
+        if(!library)meter(position());
+      }else if(!preview&&song&&song.piece!==current){
+        current=song.piece;points=timeline(current);hold=0;render();
+      }
+      setTimeout(tick,250);
+    }
+    tick();
   }
   // A little wordless voice like the short sampled greetings on a cartridge.
   let lastLine=-1;

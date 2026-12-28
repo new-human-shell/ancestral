@@ -38,12 +38,22 @@ def test(browser):
     state = farm['data'](page)
     porches = {t['id']: t['x'] for t in state['targets'] if t['kind'] == 'portal'}
     assert state['player']['x'] == porches['family-nc']
-    row = [porches[k] for k in ('gage', 'campbell', 'family-nc', 'nash')]
-    assert all(0 < b-a < 90 for a, b in zip(row, row[1:])), row
+    assert 'campbell' not in porches
+    row = [porches[k] for k in ('gage', 'family-nc', 'nash')]
+    assert all(0 < b-a < 112 for a, b in zip(row, row[1:])), row
     assert route('neighbor-gage') == 'gage'
-    for key in ('gage', 'campbell', 'nash'):
+    assert route('neighbor-campbell') == 'gage'
+    for key in ('gage', 'nash'):
         travel(key, 'neighbor-' + key)
         assert 'past:neighbor-' + key in farm['actors'](page)
+        if key == 'gage':
+            assert 'past:neighbor-campbell' in farm['actors'](page)
+            assert route('neighbor-campbell') == 'campbell'
+            assert any(t['id'] == 'belt' for t in farm['data'](page)['targets'])
+            travel('campbell', 'neighbor-campbell')
+            assert any(t['id'] == 'film' for t in farm['data'](page)['targets'])
+            assert route('neighbor-street') == 'exit'
+            travel('exit', 'neighbor-gage')
         if key == 'nash':
             assert set(farm['actors'](page)) == {'past:neighbor-' + n for n in ('nash', 'taylor', 'hayes')}
             farm['preview_date'](page, '2026-08-21')

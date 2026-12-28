@@ -49,6 +49,60 @@ def run(browser):
     assert 'stepmom' in walk('look', 'family-frame')
     choose('done')
     walk('portal', 'exit', 'neighbor-street')
+
+    def date(value):
+        farm['preview_date'](p, value)
+        assert not errors, errors
+
+    def home():
+        return p.evaluate("FarmElsewhere.make('neighbor-scott', FarmDay.time()).w")
+
+    current_width = home()
+    date('2013-10-21')
+    assert home() > current_width
+    walk('portal', 'scott', 'neighbor-scott')
+    assert set(farm['actors'](p)) == {'past:neighbor-scott', 'past:neighbor-sheila', 'past:roxy'}
+    assert 'Roxy' in walk('person', 'past:roxy')
+    farm['click'](p, '#modal .close')
+    assert 'socks' in walk('look', 'roxy-bed')
+    choose('done')
+    assert 'muddy paw' in walk('look', 'family-frame')
+    choose('done')
+    for day, present in [('2001-07-12',False),('2001-07-13',True),('2016-07-12',True),('2016-07-13',False)]:
+        date(day)
+        assert ('past:roxy' in farm['actors'](p)) == present
+        assert any(t['id']=='roxy-bed' for t in farm['data'](p)['targets']) == present
+
+    walk('portal', 'exit', 'neighbor-street')
+    date('1994-10-03')
+    assert p.evaluate("""() => {
+      const t=FarmDay.time(), map=FarmElsewhere.make('neighbor-street', t);
+      return map.targets.find(q=>q.id==='scott').label.includes('5005 Pine Street') &&
+        map.targets.find(q=>q.id==='family-nc').label==='Mark’s house' &&
+        [500,660,1170].every(minutes=>['street','yard','music'].every(place=>
+          !FarmNeighbors.visitors(place,{...t,minutes}).includes('susie')));
+    }""")
+    walk('portal', 'scott', 'neighbor-scott')
+    assert set(farm['actors'](p)) == {'past:neighbor-' + k for k in ('scott','susie','jason')}
+    assert p.evaluate("""FarmElsewhere.locals('neighbor-scott', FarmDay.time())
+      .some(c=>c.historyId==='jason' && c.age===7 && !c.appearance.facial && !c.appearance.glasses)""")
+    assert 'Jason, 7' in walk('look', 'pencil')
+    choose('done')
+    assert 'engine' in walk('look', 'wood-train')
+    choose('whistle')
+    choose('done')
+    assert 'Scott and Susie' in walk('look', 'family-frame')
+    choose('done')
+    assert 'Jason' in walk('person', 'past:neighbor-susie')
+    choose('done')
+    for day,pine in [('1989-12-31',False),('1990-01-01',True),('1996-12-31',True),('1997-01-01',False)]:
+        date(day)
+        assert ('past:neighbor-susie' in farm['actors'](p)) == pine
+        assert ('past:neighbor-jason' in farm['actors'](p)) == pine
+        assert ('past:neighbor-sheila' in farm['actors'](p)) != pine
+    date('2026-12-14')
+    assert home() == current_width
+    walk('portal', 'exit', 'neighbor-street')
     assert not errors, errors
     p.close()
 

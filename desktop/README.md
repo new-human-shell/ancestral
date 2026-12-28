@@ -8,15 +8,15 @@ The x86-64 downloads are at [the family download page](https://thedynamiclinker.
 
 ```sh
 # Graphical desktop
-chmod +x Ancestral-0.19.8-linux-x64.AppImage
-./Ancestral-0.19.8-linux-x64.AppImage
+chmod +x Ancestral-0.19.9-linux-x64.AppImage
+./Ancestral-0.19.9-linux-x64.AppImage
 
 # Terminal, including a bare Linux TTY
-tar -xzf Ancestral-0.19.8-tty-linux-x64.tar.gz
+tar -xzf Ancestral-0.19.9-tty-linux-x64.tar.gz
 ./ancestral
 ```
 
-The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.19.8-linux-x64.AppImage`.
+The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.19.9-linux-x64.AppImage`.
 
 You arrive on Farm lane as the character from your own profile. Walk with the arrows or WASD. On the numeric keypad, use 7, 9, 1 and 3 to walk diagonally. Space or Enter opens the nearby door, talks to a resident, or uses the house phone. Click a door, resident, phone, or stretch of ground to walk to it. The farmhouse is right in front of you and other family homes lie west along the lane.
 
@@ -31,6 +31,12 @@ Menus accept arrows or j/k, Enter to open, and Esc to go back. **Esc** from Sett
 In **Family**, hold and drag a member to a new position. On a keyboard, highlight a member, press Space, move with the arrows and press Enter. Home and End take the selected member to the top or bottom. Esc cancels a move.
 
 In **Edit profile → Appearance → Presets**, highlight a look to preview it. Enter or a click applies the look, and Esc leaves it unchanged. The features, colors and visual age stay editable. Picking a look keeps the person’s name, birthday and other profile details.
+
+## Play together
+
+From either desktop interface, press **M** then **7** for **Shared world**. You can also start the executable or AppImage with `--world`. Use your invitation or link your browser from a verified device. On a bare console, follow the printed [family link](https://ld0.org/yhwh/ios/ancestral/#family-keys) on any device with a browser.
+
+The shared map and verified character run in your regular browser. Your browser remembers the link. The standalone terminal homestead stays playable offline, and your local family file and inbox credentials stay on disk.
 
 ## Bring your family from Android
 

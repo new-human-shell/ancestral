@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import CryptoKit
 
 struct HomesteadError: LocalizedError {
     let message: String
@@ -67,6 +68,42 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
         config.timeoutIntervalForResource = 12
         return URLSession(configuration:config,delegate:self,delegateQueue:nil)
     }()
+
+    // The COO publishes the native receipt and the unsigned package at fixed
+    // paths. The app can hand a verified file to a signer, never execute it.
+    @MainActor func release(download: Bool) async throws -> (String, URL?) {
+        let base = URL(string:"https://ld0.org/yhwh/ios/ancestral/")!
+        let name = "Ancestral-unsigned.ipa"
+        let request = URLRequest(url:base.appendingPathComponent("coo-release.json"),
+                                 cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12)
+        let (data,response) = try await porchSession.data(for:request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 512 * 1024,
+              let receipt = try JSONSerialization.jsonObject(with:data) as? [String:Any],
+              let version = receipt["version"] as? String,
+              version.range(of:#"\A[0-9]{1,6}([.][0-9]{1,6}){2}\z"#,options:.regularExpression) != nil,
+              let hashes = receipt["sha256"] as? [String:String], let hash = hashes[name],
+              hash.range(of:#"\A[0-9a-f]{64}\z"#,options:.regularExpression) != nil else {
+            throw URLError(.badServerResponse)
+        }
+        let installed = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+        guard !installed.isEmpty, version.compare(installed,options:.numeric) == .orderedDescending else {
+            return ("",nil)
+        }
+        guard download else { return (version,nil) }
+        let url = base.appendingPathComponent(name)
+        let (temp,res) = try await session.download(for:URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:60))
+        defer { try? FileManager.default.removeItem(at:temp) }
+        guard (res as? HTTPURLResponse)?.statusCode == 200,
+              let count = try temp.resourceValues(forKeys:[.fileSizeKey]).fileSize,
+              count > 0, count <= 96 * 1024 * 1024 else { throw URLError(.badServerResponse) }
+        let bytes = try Data(contentsOf:temp,options:.mappedIfSafe)
+        guard SHA256.hash(data:bytes).map({String(format:"%02x",$0)}).joined() == hash else {
+            throw URLError(.cannotDecodeContentData)
+        }
+        let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        try bytes.write(to:target,options:.atomic)
+        return (version,target)
+    }
 
     @MainActor func porch(_ raw: String) async -> (Int,[String:Any]) {
         let offline = ["error":"No signal. Try again."]

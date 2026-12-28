@@ -61,7 +61,7 @@ def run(browser):
     failures=p.evaluate("""()=>{
       const dogs=Object.values(FarmDogs.records),dates=new Set([20261228,21000101]);
       const rooms=['grandma','briarwood','oakhurst','briar-fields','briar-kitchen',
-                   'neighborhood','beijing-home','hyderabad-home','briar-pasture'];
+                   'neighborhood','neighbor-scott','beijing-home','hyderabad-home','briar-pasture'];
       const issues=[];
       for(const d of dogs)for(const n of [d.joined,d.arrived])dates.add(n);
       for(const date of dates)for(const offset of [-1,0]){

@@ -166,7 +166,7 @@ window.FarmSideRide=(()=>{
     if(!place)return null;
     return ['Look for '+name(k),()=>{
       open(room(place));FarmGame.walkTo({kind:'person',id:'past:neighbor-'+k});
-    },'find',rooms[place]?.[0]||({street:'The side street',gage:'Gage’s place',campbell:'Campbell’s place',yard:'Susie’s garden'})[place]];
+    },'find',rooms[place]?.[0]||({street:'The side street',gage:'Gage and Campbell’s house',campbell:'Campbell’s studio',yard:'Susie’s garden'})[place]];
   }
   const miss=k=>['At '+name(k)+'’s door',()=>door(k),'knock-'+k];
   function door(k,s=read()){

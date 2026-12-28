@@ -14,7 +14,7 @@ window.FarmWalks=(()=>{
     const row=(name,go,id)=>[name,()=>{closeModal();FarmGame.walkTo({kind:'portal',id:go});},id];
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
-        ['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
+        window.FarmVideos?.offer(c),['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
         row(c.id==='boone'?'To the Charlotte coach':'Back to '+c.code,'exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;

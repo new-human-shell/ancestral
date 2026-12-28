@@ -48,7 +48,7 @@ window.FarmFamilyHistory=(()=>{
     return '';
   }
   const portraits={
-    father:['梅松林？','Male',1964,2,'#e7ac81',2,'#347186',3],
+    father:['梅松林','Male',1964,2,'#e7ac81',2,'#347186',3],
     mother:['钟立民','Female',1967,6,'#edb583',9,'#b74254',0],
     satish:['Satish','Male',1969,8,'#af6946',3,'#538fb5',2],
     roopa:['Roopa','Female',1973,11,'#bd7956',10,'#be3e67',0],
@@ -147,9 +147,8 @@ window.FarmFamilyHistory=(()=>{
     }
     return cast;
   }
-  // Keep the default family books as the players left them. These figures
-  // are available under "Add someone I know". The book saves only a name
-  // and role. Re-read the address each time the player opens a page.
+  // Jason's family book and the optional directory use the same identities.
+  // Re-read the address each time the player opens a page.
   function connections(){
     const relatives=['mother','father','roopa','satish'].map(k=>({id:'history:'+k,name:portraits[k][0]}));
     const dogs=Object.values(FarmDogs.records).map(d=>({id:'dog:'+d.key,name:d.name}));
@@ -164,6 +163,10 @@ window.FarmFamilyHistory=(()=>{
       return {door,person:FarmDogs.actor(key,t),note:door===FarmDogs.pasture?'At Grandma’s farm':''};
     }
     const key=id.replace(/^history:/,'');
+    if(day>=19900101&&day<19970101){
+      if(key==='sheila')return null;
+      if(['scott','susie','jason'].includes(key))return {door:'neighbor-scott',note:'5005 Pine Street'};
+    }
     let door=residence(key,t,day);
     if(door===null)return null;
     if(key==='mother'||key==='father')door='beijing-home';

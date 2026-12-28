@@ -1,12 +1,13 @@
-/* The two story players use separate journals. A new person in either book
+/* The story players use separate journals. A new person in either book
    belongs to that player, even if both players share a browser. */
 'use strict';
 window.FarmKin=(()=>{
   const {show,text,fine,portrait,get,set}=FarmPage;
-  const players=['jason','ramya'];
+  const players=['jason','ramya','mei','luna'];
+  const pine=t=>FarmDogs.day(t)>=19900101&&FarmDogs.day(t)<19970101;
   const key=()=>FarmLife.role;
   const titles={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',susie:'Susie',mark:'Mark',scott:'Scott',sheila:'Sheila',gage:'Gage',campbell:'Campbell',nash:'Nash',taylor:'Taylor',hayes:'Baby Hayes',solomon:'Solomon',grandma:'Grandma'};
-  const family={scott:'Dad',sheila:'Stepmom',susie:'Mom',mark:'Stepdad',luna:'Daughter',hayes:'Nash & Taylor’s baby',solomon:'Cat'};
+  const family={nash:'Stepbrother',scott:'Dad',sheila:'Stepmom',susie:'Mom',mark:'Stepdad',luna:'Daughter',hayes:'Nash & Taylor’s baby',solomon:'Cat'};
   const city={jason:'austin',ramya:'austin',mei:'austin',luna:'austin',solomon:'austin',grandma:'charlotte'};
   const title=id=>titles[id]||'Your farm';
   const clean=s=>typeof s==='string'?s.trim().slice(0,56):'';
@@ -17,6 +18,8 @@ window.FarmKin=(()=>{
     show('Who’s playing?','<div class="porch-pair">'+portrait('jason')+portrait('ramya')+'</div>',[
       ['Jason',()=>start('jason'),'inside','With Mei, Ramya and Luna'],
       ['Ramya',()=>start('ramya'),'inside-ramya','With Jason, Mei and Luna'],
+      ['Mei',()=>start('mei'),'inside-mei','With Jason, Ramya and Luna'],
+      ['Luna',()=>start('luna'),'inside-luna','With Jason, Mei and Ramya'],
       FarmLife.profile?.story&&['My own farm',()=>start(''),'inside-return']
     ],'porch');
   }
@@ -51,7 +54,7 @@ window.FarmKin=(()=>{
     stage.querySelector('.kin-first')?.remove();
     if(FarmLife.visiting||FarmLife.profile?.story||!Homestead.newPlayer()||FarmTogether.active()||localStorage.getItem('ancestral.chosen.v1'))return;
     const first=document.createElement('div');first.className='kin-first';
-    for(const id of players){
+    for(const id of players.slice(0,2)){
       const b=document.createElement('button');b.type='button';
       b.innerHTML=portrait(id);b.append(title(id));b.setAttribute('aria-label','Play as '+title(id));
       b.dataset.player=id;b.onclick=()=>start(id);first.append(b);
@@ -71,7 +74,21 @@ window.FarmKin=(()=>{
     const all=new Map(),add=c=>{const n=normalized(c.name);if(n&&n!==key()&&!all.has(n))all.set(n,c);};
     if(Homestead.owner()===key())for(const c of state.members)add({name:c.name,id:normalized(c.name),relation:clean(c.relation),local:c.id});
     for(const id of ids)add({id,name:title(id),relation:(key()==='jason'?family[id]:'')||'',city:city[id]||'wilmington'});
-    for(const c of extra())add(c);
+    if(key()==='jason'){
+      const inLaws={'history:satish':'Father-in-law','history:roopa':'Mother-in-law',
+        'history:father':'Father-in-law','history:mother':'Mother-in-law'};
+      for(const c of FarmFamilyHistory.connections()){
+        if(!inLaws[c.id])continue;
+        const n=normalized(c.name),old=all.get(n);
+        all.set(n,{...old,...c,relation:old?.relation||inLaws[c.id]});
+      }
+      const nash=all.get('nash');
+      if(nash&&!nash.relation)nash.relation=family.nash;
+    }
+    for(const c of extra()){
+      if(c.id==='history:father'&&c.name==='梅松林？')add({...c,name:'梅松林'});
+      else add(c);
+    }
     return [...all.values()];
   }
   function customHouses(houses){
@@ -89,14 +106,15 @@ window.FarmKin=(()=>{
     const t=FarmDay.time(),entry=c.created?undefined:FarmFamilyHistory.find(c.id,t);
     const spot=entry===null?'':entry?FarmTowns.cityFor(entry.door):Object.hasOwn(city,c.id)?city[c.id]:c.city;
     const inTown=FarmTowns.all.find(t=>t.id===spot);
-    const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-campbell',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
+    const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-gage',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
     const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
     const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
     const person=entry?.person||(c.local&&state.members.find(p=>p.id===c.local));
     const face=entry===null||person?.pet?'':person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
     show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
-      FarmTogether.partner(c.id)&&['Leave a letter',FarmTogether.talk,'kin-talk'],
+      ['mei','ramya'].includes(c.id)&&key()==='jason'&&['Family key',()=>FarmFamilyKeys.open(c.id),'kin-key'],
+      FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
       (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||'',c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');
@@ -130,7 +148,7 @@ window.FarmKin=(()=>{
     const field=root.querySelector('input'),rows=root.querySelector('[data-kin-rows]');
     function draw(page=0){
       rows.replaceChildren();
-      const match=records.filter(c=>normalized(c.name).includes(normalized(field.value)));
+      const match=records.filter(c=>normalized(c.name+' '+(c.relation||'')).includes(normalized(field.value)));
       if(!match.length)rows.textContent='No names here yet.';
       function button(label,action){
         const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=action;rows.append(b);
@@ -154,5 +172,5 @@ window.FarmKin=(()=>{
       ['Profile & family settings',()=>{closeModal();FarmGame.editFamily();},'kin-settings']
     ],'porch');
   }
-  return {welcome,dismiss:()=>dismissFirst(),choose,mirror,menu,roster,customHouses,book};
+  return {pine,welcome,dismiss:()=>dismissFirst(),choose,mirror,menu,roster,customHouses,book};
 })();

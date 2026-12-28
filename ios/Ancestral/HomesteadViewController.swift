@@ -3,6 +3,8 @@ import WebKit
 import ContactsUI
 import MessageUI
 import UniformTypeIdentifiers
+import AVFoundation
+import Speech
 
 private final class LocalAssets: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -55,6 +57,14 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private let inbox = Inbox()
     private var importing: String?
     private var temporaryExport: URL?
+    private var clipStage = Data()
+    private var speechID: String?
+    private var speechEngine: AVAudioEngine?
+    private var speechRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var speechTask: SFSpeechRecognitionTask?
+    private var speechRecognizer: SFSpeechRecognizer?
+    private var speechDeadline: Timer?
+    private var priorAudio: (AVAudioSession.Category,AVAudioSession.Mode,AVAudioSession.CategoryOptions)?
     private var handoffSheet: UINavigationController?
     private var navigation: WKNavigation?
     private var startupTimer: Timer?
@@ -62,6 +72,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var documentReady = false
     private var pendingBedtime = false
     private var changingIcon = false
+    private var checkingRelease = false
     private var bedtimeTask: Task<Void,Never>?
     private let retryButton = UIButton(type:.system)
 
@@ -80,6 +91,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         }
         config.userContentController.addUserScript(WKUserScript(source:source,injectionTime:.atDocumentStart,forMainFrameOnly:true))
         installWebView(config)
+        NotificationCenter.default.addObserver(self,selector:#selector(speechBackground),
+            name:UIApplication.didEnterBackgroundNotification,object:nil)
         var retryStyle = UIButton.Configuration.filled()
         retryStyle.title = "Reopen homestead"
         retryButton.configuration = retryStyle
@@ -133,6 +146,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     // handler, family bridge and data store. Retrying the same stalled
     // navigation can otherwise leave an empty view on a cold launch.
     private func restartContent() {
+        finishSpeech()
         navigation = nil
         installWebView(web.configuration)
         loadHomestead()
@@ -181,6 +195,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
     func setPorchActive(_ active: Bool) {
+        if !active && speechEngine != nil { finishSpeech() }
         guard documentReady else { return }
         call(active ? "window.FarmTogether?.foreground?.()" : "window.FarmTogether?.background?.()", [:])
     }
@@ -254,6 +269,35 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard local(message.frameInfo), let body = message.body as? [String:Any], let op = body["op"] as? String,
               let args = body["args"] as? [String] else { return }
         switch op {
+        case "release" where args.count == 1 && message.webView === web:
+            guard !checkingRelease, ["check","download"].contains(args[0]) else { return }
+            checkingRelease = true
+            let sender = web, download = args[0] == "download"
+            let current = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+            Task { @MainActor in
+                defer { checkingRelease = false }
+                do {
+                    let (version,file) = try await HomesteadTransport.shared.release(download:download)
+                    guard sender === web else { return }
+                    if let file {
+                        guard UIApplication.shared.applicationState == .active, presentedViewController == nil else {
+                            try? FileManager.default.removeItem(at:file)
+                            throw URLError(.cancelled)
+                        }
+                        let sheet = UIActivityViewController(activityItems:[file],applicationActivities:nil)
+                        if let popover = sheet.popoverPresentationController {
+                            popover.sourceView = view
+                            popover.sourceRect = CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
+                        }
+                        sheet.completionWithItemsHandler = { _,_,_,_ in try? FileManager.default.removeItem(at:file) }
+                        present(sheet,animated:true)
+                    }
+                    call("window.FarmUpdates?.reply(step,current,version)",
+                         ["step":version.isEmpty ? "current" : "ipa","current":current,"version":version])
+                } catch {
+                    if sender === web { call("window.FarmUpdates?.reply('failed',current,'')",["current":current]) }
+                }
+            }
         case "bedtime" where args.count == 2:
             // Keep a return from Settings or a roster update behind any permission prompt.
             let previous = bedtimeTask
@@ -270,6 +314,30 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 guard sender === web else { return }
                 call("window.porchResult?.(id,code,body)",["id":id,"code":code,"body":body])
             }
+        case "porchDraft" where args.count == 2 && message.webView === web:
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+            guard args[0].utf8.count <= 16,
+                  args[0].range(of:#"\A[+][1-9][0-9]{6,14}\z"#,options:.regularExpression) != nil,
+                  !args[1].isEmpty, args[1].utf16.count <= 512 else {
+                toast("Check the phone number and message."); return
+            }
+            compose(to:args[0],body:args[1])
+        case "camera" where args.isEmpty && message.webView === web:
+            openCamera()
+        case "clipPart" where args.count == 4 && message.webView === web:
+            guard let offset = Int(args[1]), let size = Int(args[2]), ["mp4","webm"].contains(args[0]),
+                  size > 0, size <= 24 * 1024 * 1024, args[3].utf8.count <= 131072,
+                  let bytes = Data(base64Encoded:args[3]), !bytes.isEmpty else { return }
+            if offset == 0 { clipStage = Data() }
+            guard offset == clipStage.count, offset + bytes.count <= size else {
+                clipStage = Data(); toast("Recording interrupted. Try saving again."); return
+            }
+            clipStage.append(bytes)
+            if clipStage.count == size {
+                defer { clipStage = Data() }
+                guard presentedViewController == nil else { toast("Close the open sheet and try saving again."); return }
+                exportData(clipStage,name:"Ancestral-\(Int(Date().timeIntervalSince1970)).\(args[0])")
+            }
         case "porchShare" where args.count == 1 && message.webView === web:
             guard presentedViewController == nil, !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }
             let sheet = UIActivityViewController(activityItems:[args[0]],applicationActivities:nil)
@@ -279,6 +347,24 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 popover.permittedArrowDirections = []
             }
             present(sheet,animated:true)
+        case "gptStart" where args.count == 1 && message.webView === web:
+            guard args[0].range(of:#"\A[A-Za-z0-9-]{5,96}\z"#,options:.regularExpression) != nil,
+                  UIApplication.shared.applicationState == .active else { return }
+            requestSpeech(args[0])
+        case "gptStop" where args.count == 2 && message.webView === web:
+            guard args[0] == speechID else { return }
+            if args[1] == "1" || speechEngine == nil { finishSpeech() }
+            else {
+                stopAudio()
+                speechLimit(3)
+            }
+        case "gptCopy" where args.count == 2 && message.webView === web:
+            guard args[0].utf8.count <= 800000 else { return }
+            if !args[0].isEmpty {
+                UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:args[0]]],
+                    options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(1200)])
+            }
+            if args[1] == "1" { UIApplication.shared.open(URL(string:"https://chatgpt.com/")!) }
         case "porchCopy" where args.count == 1 && message.webView === web:
             guard !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }
             UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:args[0]]],
@@ -322,6 +408,115 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private func call(_ script: String, _ args: [String:Any]) {
         web.callAsyncJavaScript(script,arguments:args,in:nil,in:.page) { _ in }
     }
+    // Speech is foreground only. Authorization sheets temporarily resign
+    // active, so keep only the permission request alive through that state.
+    @objc private func speechBackground() { finishSpeech() }
+    private func speechLimit(_ seconds:TimeInterval) {
+        let id = speechID
+        speechDeadline?.invalidate()
+        speechDeadline = Timer.scheduledTimer(withTimeInterval:seconds,repeats:false) { [weak self] _ in
+            Task { @MainActor in if self?.speechID == id { self?.finishSpeech() } }
+        }
+    }
+    private func speechEvent(_ id:String,_ event:String,_ text:String) {
+        call("window.dispatchEvent(new CustomEvent('gpt-speech',{detail:{id,event,text}}))",
+             ["id":id,"event":event,"text":text])
+    }
+    private func stopAudio() {
+        guard let engine = speechEngine else { return }
+        speechEngine = nil
+        engine.stop()
+        engine.inputNode.removeTap(onBus:0)
+        speechRequest?.endAudio()
+        restoreAudio()
+    }
+    private func restoreAudio() {
+        guard let prior = priorAudio else { return }
+        priorAudio = nil
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(false,options:.notifyOthersOnDeactivation)
+        try? session.setCategory(prior.0,mode:prior.1,options:prior.2)
+    }
+    private func finishSpeech(_ error:String = "") {
+        guard let id = speechID else { return }
+        speechID = nil
+        speechDeadline?.invalidate()
+        speechDeadline = nil
+        stopAudio()
+        speechTask?.cancel()
+        speechTask = nil
+        speechRequest = nil
+        speechRecognizer = nil
+        speechEvent(id,"done",error)
+    }
+    private func requestSpeech(_ id:String) {
+        finishSpeech()
+        speechID = id
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            Task { @MainActor in
+                guard let self, self.speechID == id else { return }
+                guard status == .authorized else {
+                    self.finishSpeech("Enable speech recognition in Settings or use your keyboard."); return
+                }
+                let ok = await AVCaptureDevice.requestAccess(for:.audio)
+                guard self.speechID == id else { return }
+                guard ok else { self.finishSpeech("Allow microphone access in Settings."); return }
+                // UIKit may return the permission result a few frames before
+                // the authorization sheet finishes dismissing.
+                for _ in 0..<20 where UIApplication.shared.applicationState == .inactive {
+                    try? await Task.sleep(nanoseconds:50_000_000)
+                }
+                guard self.speechID == id else { return }
+                self.beginSpeech(id)
+            }
+        }
+    }
+    private func beginSpeech(_ id:String) {
+        guard UIApplication.shared.applicationState == .active,
+              let recognizer = SFSpeechRecognizer(), recognizer.isAvailable else {
+            finishSpeech("Speech recognition is unavailable. Try the keyboard microphone."); return
+        }
+        let session = AVAudioSession.sharedInstance()
+        do {
+            priorAudio = (session.category,session.mode,session.categoryOptions)
+            try session.setCategory(.record,mode:.measurement)
+            try session.setActive(true)
+            let engine = AVAudioEngine()
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus:0)
+            guard format.sampleRate > 0, format.channelCount > 0 else {
+                throw HomesteadError("Microphone unavailable.")
+            }
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = true
+            request.taskHint = .dictation
+            request.addsPunctuation = true
+            request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+            input.installTap(onBus:0,bufferSize:1024,format:format) { buffer,_ in request.append(buffer) }
+            speechEngine = engine
+            speechRecognizer = recognizer
+            speechRequest = request
+            speechTask = recognizer.recognitionTask(with:request) { [weak self] result,error in
+                let text = result?.bestTranscription.formattedString ?? ""
+                let final = result?.isFinal == true
+                Task { @MainActor in
+                    guard let self, self.speechID == id else { return }
+                    if !text.isEmpty { self.speechEvent(id,final ? "segment" : "partial",text) }
+                    if final || error != nil {
+                        self.finishSpeech(!final && self.speechEngine != nil ? "Dictation stopped. Check the last words." : "")
+                    }
+                }
+            }
+            engine.prepare()
+            try engine.start()
+            speechLimit(305)
+            speechEvent(id,"ready","")
+        } catch {
+            finishSpeech("Microphone unavailable. Try keyboard dictation.")
+            restoreAudio()
+        }
+    }
+
     private func toast(_ text:String) { call("toast(message)",["message":text]) }
     private func payload(_ raw:String, limit:Int? = 36000) throws -> [String:Any] {
         if let limit = limit, raw.utf8.count > limit { throw HomesteadError("Could not read this request.") }
@@ -333,13 +528,16 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
 
     private func exportFile(kind:String, raw:String) {
         guard presentedViewController == nil, ["family","snippets"].contains(kind), raw.utf8.count < 16_000_000 else { return }
+        let familyFile = raw.hasPrefix("{\"ancestralGame\":") ? "ancestral-game.json" : raw.hasPrefix("{\n  \"ancestralKeepsakes\":") ? "ancestral-keepsakes.json" : "ancestral-backup.json"
+        exportData(Data(raw.utf8), name:kind == "family" ? familyFile : "Ancestral-snippets.json")
+    }
+    private func exportData(_ data:Data,name:String) {
         do {
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString,isDirectory:true)
             try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
             temporaryExport = dir
-            let familyFile = raw.hasPrefix("{\"ancestralGame\":") ? "ancestral-game.json" : raw.hasPrefix("{\n  \"ancestralKeepsakes\":") ? "ancestral-keepsakes.json" : "ancestral-backup.json"
-            let url = dir.appendingPathComponent(kind == "family" ? familyFile : "Ancestral-snippets.json")
-            try Data(raw.utf8).write(to:url,options:.atomic)
+            let url = dir.appendingPathComponent(name)
+            try data.write(to:url,options:.atomic)
             let picker = UIDocumentPickerViewController(forExporting:[url],asCopy:true)
             picker.delegate = self
             present(picker,animated:true)
@@ -458,6 +656,51 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
             present(nav,animated:true)
         }
+    }
+}
+
+// Keep the full-resolution photo inside UIKit. Neither the game's save
+// file nor the shared world receives the image or its metadata.
+extension HomesteadViewController: UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    private func openCamera() {
+        guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+        guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+            toast("Camera is unavailable on this device."); return
+        }
+        switch AVCaptureDevice.authorizationStatus(for:.video) {
+        case .authorized, .notDetermined:
+            let camera = UIImagePickerController()
+            camera.sourceType = .camera
+            camera.mediaTypes = [UTType.image.identifier]
+            camera.cameraCaptureMode = .photo
+            camera.delegate = self
+            camera.modalPresentationStyle = .fullScreen
+            present(camera,animated:true)
+        default:
+            toast("Allow camera access for Ancestral in Settings to take a photo.")
+        }
+    }
+
+    func imagePickerControllerDidCancel(_ picker:UIImagePickerController) {
+        picker.dismiss(animated:true)
+    }
+
+    func imagePickerController(_ picker:UIImagePickerController,
+                               didFinishPickingMediaWithInfo info:[UIImagePickerController.InfoKey:Any]) {
+        let image = info[.originalImage] as? UIImage
+        picker.dismiss(animated:true) {
+            guard let image else { self.toast("No photo was captured."); return }
+            let alert = UIAlertController(title:"Save to Photos?",message:"Ancestral won’t keep a copy.",preferredStyle:.alert)
+            alert.addAction(UIAlertAction(title:"Discard",style:.cancel))
+            alert.addAction(UIAlertAction(title:"Save",style:.default) { _ in
+                UIImageWriteToSavedPhotosAlbum(image,self,#selector(self.cameraSaved(_:error:context:)),nil)
+            })
+            self.present(alert,animated:true)
+        }
+    }
+
+    @objc private func cameraSaved(_ image:UIImage,error:Error?,context:UnsafeMutableRawPointer?) {
+        toast(error == nil ? "Saved to Photos." : "Could not save. Check Photos access in Settings.")
     }
 }
 

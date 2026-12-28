@@ -99,10 +99,8 @@ def run(browser):
     audible('road')
     p.evaluate("FarmGame.walkTo({kind:'door',id:'home'})")
     audible('hook')
-    p.evaluate("FarmLife.open('years')")
-    tap('clocks')
-    tap('marks')
-    tap('age28')
+    # Set up the future directly. The former clock menu now points to Terminal.
+    p.evaluate("FarmLife.set('age',28);FarmGame.recast();FarmYears.growing()")
     audible('chair')
     tap('letters')
     tap('letter0')

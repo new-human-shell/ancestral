@@ -373,5 +373,5 @@ const FarmVoice = (() => {
       throw Error('The connected account changed. Please try again.');
     return answer.result;
   }
-  return {normalize,checkedLines,edit,illustrate};
+  return {normalize,checkedLines,edit,illustrate,command};
 })();

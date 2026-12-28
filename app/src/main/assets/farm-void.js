@@ -35,6 +35,9 @@ window.FarmVoid=(()=>{
     const hour=date.getUTCHours(),dow=date.getUTCDay();
     const t={minutes:hour*60+date.getUTCMinutes(),weekday:dow>0&&dow<6};
     const city=requested||album[day];
+    if((!city||city==='wilmington')&&year>=1990&&year<=1996)return 'neighbor-scott';
+    if(city==='wilmington'&&year>=2001&&year<=2016)return 'neighbor-scott';
+    if(city==='escondido'&&year>=2023&&year<=2025)return 'escondido-house';
     if(city){
       const ramya=FarmFamilyHistory.residence('ramya',t,day);
       if(ramya?.startsWith(city+'-'))return ramya;

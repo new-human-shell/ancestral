@@ -17,8 +17,14 @@
       return validIcon(index) && await iconRequest(String(index)) === true;
     }
   })});
+  Object.defineProperty(window,'AncestralGPT',{value:Object.freeze({
+    start:id=>send('gptStart',id),
+    stop:(id,cancel)=>send('gptStop',id,cancel?'1':'0'),
+    copy:(text,launch)=>send('gptCopy',text,launch?'1':'0')
+  })});
   Object.defineProperty(window,'PorchNative',{value:Object.freeze({
     request:(id,raw)=>send('porchRequest',id,raw),
+    draft:(phone,text)=>send('porchDraft',phone,text),
     share:message=>send('porchShare',message),
     copy:text=>send('porchCopy',text)
   })});
@@ -42,6 +48,8 @@
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
     githubSetup:()=>send('githubSetup'),
     openSms:(phone,body)=>send('sms',phone,body),
+    openCamera:()=>send('camera'),
+    clipPart:(ext,offset,size,raw)=>send('clipPart',ext,String(offset),String(size),raw),
     smsAccess:()=>JSON.stringify({read:false,send:false,roleAvailable:false,roleHeld:false,composerOnly:true}),
     mailRequest:(id,op,json)=>send('mail',id,op,json)
   })});

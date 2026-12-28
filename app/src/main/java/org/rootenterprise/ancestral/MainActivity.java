@@ -39,9 +39,11 @@ public final class MainActivity extends Activity {
     private org.yhwh.runtime.NativeCapabilities capabilities;
     private MailboxClient mailbox;
     private PorchNative porch;
+    private AppUpdates updates;
     private FolderStream folders;
     private ChatAssistant assistant;
     private AccountDrawer accounts;
+    private GPTBridge gpt;
     private SnippetFiles snippets;
     private SharedPreferences prefs;
     // An Activity may be recreated while a previous WebView is finishing a call.
@@ -51,6 +53,11 @@ public final class MainActivity extends Activity {
     // A file picker can outlive the Activity. Keep large exports out of the
     // saved-state transaction and retain only a name in our private cache.
     private File pendingBackup;
+    private File clipStage;
+    private synchronized void clearClip() {
+        if (clipStage != null) clipStage.delete();
+        clipStage = null;
+    }
     private void clearExport() {
         if (pendingBackup != null) pendingBackup.delete();
         pendingBackup = null;
@@ -106,9 +113,13 @@ public final class MainActivity extends Activity {
                     }
                 }));
         web.addJavascriptInterface(new LocalStore(), "AncestralNative");
+        updates=new AppUpdates(this,web);
+        web.addJavascriptInterface(updates,"AncestralUpdates");
         porch=new PorchNative(this,web);
         web.addJavascriptInterface(porch,"PorchNative");
         accounts = new AccountDrawer(this,web);
+        gpt = new GPTBridge(this,web);
+        web.addJavascriptInterface(gpt,"AncestralGPT");
         assistant = ChatAssistant.attach(this, web);
         web.addJavascriptInterface(assistant, "Plan");
         folders=new FolderStream(this,web);
@@ -215,6 +226,15 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void openSms(String phone, String body) {
             runOnUiThread(() -> openOtherSms(phone, body));
         }
+        @JavascriptInterface public void openCamera() {
+            runOnUiThread(() -> {
+                if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+                // Hand control to the regular still camera. Its shutter, storage,
+                // and permissions stay with that app. No image returns to the game.
+                try { startActivity(new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); }
+                catch (RuntimeException unavailable) { toast("Could not open Camera. Check that your camera app is enabled."); }
+            });
+        }
         @JavascriptInterface public void openWebsite() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://thedynamiclinker.com/"))); }
@@ -292,6 +312,41 @@ public final class MainActivity extends Activity {
                 return writeFamily(prior.isEmpty() ? null : prior,null);
             }
         }
+        // The local recorder exports only after Save. Stage in small chunks
+        // to avoid moving a single multi-megabyte string across WebView.
+        @JavascriptInterface public boolean clipPart(String ext, int offset, int size, String raw) {
+            synchronized (MainActivity.this) {
+                try {
+                    if (!("webm".equals(ext) || "mp4".equals(ext)) || raw == null || raw.length() > 131072 ||
+                            offset < 0 || size <= 0 || size > 24 * 1024 * 1024 || isDestroyed()) return false;
+                    byte[] bytes = android.util.Base64.decode(raw, android.util.Base64.NO_WRAP);
+                    if (bytes.length == 0 || offset > size - bytes.length) return false;
+                    if (offset == 0) {
+                        clearClip();
+                        clipStage = File.createTempFile("story-", ".tmp", getCacheDir());
+                    }
+                    if (clipStage == null || clipStage.length() != offset) return false;
+                    try (OutputStream stream = new FileOutputStream(clipStage, true)) { stream.write(bytes); }
+                    if (offset + bytes.length == size) {
+                        final File staged = clipStage;
+                        clipStage = null;
+                        runOnUiThread(() -> {
+                            if (pendingBackup != null || !resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) {
+                                staged.delete();
+                                if (resumed) toast("Finish the open export first.");
+                                return;
+                            }
+                            pendingBackup = staged;
+                            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                                .setType("video/" + ext).putExtra(Intent.EXTRA_TITLE,"Ancestral-" + System.currentTimeMillis() + "." + ext);
+                            try { startActivityForResult(i, EXPORT); }
+                            catch (RuntimeException e) { clearExport(); toast("Could not open Android Files."); }
+                        });
+                    }
+                    return true;
+                } catch (Exception e) { clearClip(); return false; }
+            }
+        }
         @JavascriptInterface public void exportBackup(String json) {
             if (json == null || json.length() > MAX) return;
             runOnUiThread(() -> {
@@ -336,7 +391,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void openOtherSms(String phone, String body) {
+    void openOtherSms(String phone, String body) {
         Intent text = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone == null ? "" : phone, null));
         text.putExtra("sms_body", body == null ? "" : body);
         try {
@@ -458,15 +513,22 @@ public final class MainActivity extends Activity {
                     toast("That copy expired. Please export again.");
                     return;
                 }
-                try (InputStream source = new FileInputStream(pendingBackup);
-                     OutputStream sink = getContentResolver().openOutputStream(data.getData(), "wt")) {
-                    if (sink == null) throw new Exception();
-                    byte[] buffer = new byte[8192];
-                    int n;
-                    while ((n = source.read(buffer)) != -1) sink.write(buffer, 0, n);
-                }
-                clearExport();
-                toast("Backup saved");
+                final File file = pendingBackup;
+                final Uri destination = data.getData();
+                pendingBackup = null;
+                new Thread(() -> {
+                    try (InputStream source = new FileInputStream(file);
+                         OutputStream sink = getContentResolver().openOutputStream(destination, "wt")) {
+                        if (sink == null) throw new Exception();
+                        byte[] buffer = new byte[32768];
+                        int n;
+                        while ((n = source.read(buffer)) != -1) sink.write(buffer, 0, n);
+                    } catch (Exception e) {
+                        runOnUiThread(() -> toast("Could not write this file. Choose another destination."));
+                        return;
+                    } finally { file.delete(); }
+                    runOnUiThread(() -> toast("File saved"));
+                },"ancestral-export").start();
             } else if (request == IMPORT) {
                 try (InputStream in = getContentResolver().openInputStream(data.getData())) {
                     if (in == null) throw new Exception();
@@ -490,6 +552,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
+        if(gpt!=null&&gpt.permission(request))return;
         if (request == BedtimeReceiver.PERMISSION) {
             bedtimeCommand("sync",null);
             return;
@@ -514,17 +577,19 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        if(gpt!=null)gpt.resume();
         syncPorchVisibility();
         watchSms();
         // Android notification settings can return without a WebView visibility event.
         if (bedtimeReady) bedtimeCommand("sync",null);
         if (web != null && LocalAssets.HOME.equals(web.getUrl()))
-            web.evaluateJavascript("window.FarmIcons?.refresh?.()", null);
+            web.evaluateJavascript("window.FarmIcons?.refresh?.();window.FarmUpdates?.resume?.()", null);
         if(assistant!=null)assistant.onResume(this);
         refreshSms();
     }
     @Override protected void onPause() {
         resumed=false;
+        if(gpt!=null)gpt.pause();
         syncPorchVisibility();
         if (observingSms) {
             getContentResolver().unregisterContentObserver(smsObserver);
@@ -535,13 +600,17 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy() {
+        if(gpt!=null)gpt.destroy();
+        clearClip();
         if(mailbox!=null)mailbox.close();
         if(porch!=null)porch.close();
+        if(updates!=null)updates.close();
         if(capabilities!=null)capabilities.close();
         if(assistant!=null) assistant.detach(this);
         if(web!=null){
             web.removeJavascriptInterface("AncestralNative");
             web.removeJavascriptInterface("PorchNative");
+            web.removeJavascriptInterface("AncestralUpdates");
             web.removeJavascriptInterface("Plan");
             web.removeJavascriptInterface("FolderStream");
             web.removeJavascriptInterface("DeviceTools");

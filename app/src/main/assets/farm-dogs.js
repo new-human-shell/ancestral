@@ -13,7 +13,7 @@ window.FarmDogs=(()=>{
     ['rex',      19730312,19871017,'briarwood','Rex at the door and his friend Katie'],
     ['katie',    19741020,19890616,'briarwood','The corgi in Rex’s entry'],
     ['petie',    19920403,20100314,'briarwood','Early 1990s to around 2010'],
-    ['roxy',     19930516,20070713,'oakhurst','Childhood soccer uniforms'],
+    ['roxy',     20010713,20160713,'neighbor-scott','Scott and Sheila’s Wilmington house'],
     ['mickey',   19950826,19990909,'briarwood','The second sitting, died young'],
     ['charles',  19960322,19990517,'briarwood','The third sitting, died young'],
     ['piper',    19960714,20101022,'briarwood','Mickey’s correspondent'],

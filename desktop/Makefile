@@ -41,6 +41,7 @@ check: ancestral tests/changes-test tests/walk-test
 	./tests/changes-test
 	./tests/walk-test
 	python3 tests/terminal.py
+	python3 tests/world.py
 	python3 tests/workshop.py
 	python3 tests/farm.py
 	python3 tests/voice.py

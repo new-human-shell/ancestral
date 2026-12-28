@@ -28,7 +28,10 @@ window.FarmWalksFar=(()=>{
     }
   }
   function shade(a,t,from=0){
-    if(t.night||dusk(t))a.r(0,from,280,247-from,t.night?'#1d1a525e':'#ce535421');
+    if(!t.night&&!dusk(t))return;
+    const base=t.night?'#1d1a52':'#ce5354',alpha=t.night?94:33;
+    for(let i=0;i<from;i++)a.r(0,i,280,1,base+Math.round(i*alpha/from).toString(16).padStart(2,'0'));
+    a.r(0,from,280,247-from,base+alpha.toString(16));
   }
   function glow(a,x,y,s){
     for(const n of [s,Math.ceil(s*.68),Math.ceil(s*.46)])a.e(x,y,n,n,'#ffb13d26');
@@ -41,6 +44,8 @@ window.FarmWalksFar=(()=>{
   function bush(a,x,y,s,colors=green){
     const {e,r}=a;
     e(x,y,s,Math.ceil(.65*s),colors[0]);
+    e(x-1,y-3,s-1,Math.ceil(.56*s),colors[1]);
+    for(let i=0;i<s;i++)r(x+seed(x,i)%(s+1)-Math.floor(s/2),y-seed(y,i)%Math.ceil(s/2),3,1,colors[2]);
     for(let j=0;j<7;j++){
       const u=x+(seed(j,x)%s*2)-s,b=y-Math.floor(s*.13)-seed(j,y)%Math.ceil(s*.46);
       const z=2+seed(j,3)%Math.ceil(s*.35);
@@ -136,6 +141,12 @@ window.FarmWalksFar=(()=>{
       }
     }
     stones(a,115,204,['#b68a72','#deb58b','#edc696','#f6d6a1'],19);
+    for(const u of [0,280]){
+      for(let i=0;i<38;i++){
+        const x=u+(u?-1:1)*(seed(i,u)%42),y=117+seed(u,i)%69;
+        e(x,y,3+i%5,2,'#4b484516');r(x,y,3,1,i%4?'#acc158':'#cb6e36');
+      }
+    }
     // White balustrade, red posts and silk lamps.
     box(0,109,280,7,'#d39d79',oak,paper);
     for(let u=0;u<280;u+=11)box(u-2,96,5,14,'#d5ae8c',oak,paper);
@@ -190,7 +201,7 @@ window.FarmWalksFar=(()=>{
       for(let j=0;j<3;j++)r(x+1+j*5,y+3,2,6,'#eb9775');
     }
     // A scalloped skyline beyond the bazaar roofs.
-    for(const [x,y,s] of [[193,37,26],[149,31,13],[239,30,13],[166,23,6],[221,23,6]]){
+    for(const [x,y,s] of [[193,37,25],[149,31,13],[239,30,13],[166,23,6],[221,23,6]]){
       const pale='#ffd094';
       box(x-s,y,2*s+1,45,'#da8c63',wine,pale);
       e(x,y,s,s,wine);e(x,y-1,s-1,s-1,pale);e(x+2,y-1,Math.ceil(s*.66),s-1,'#eca56c');
@@ -240,22 +251,27 @@ window.FarmWalksFar=(()=>{
       }
       r(x-2,y-1,w+6,2,ink);
     }
-    shop(67,61,70,'#a82e56',false);
-    shop(194,60,90,'#e8532d',true);
+    shop(67,61,70,'#a82e56',true);
+    shop(194,60,90,'#e8532d',false);
     shop(-7,46,80,'#078778',true);
     const d=a.d;
     d.save();d.font='11px "Noto Sans Telugu",sans-serif';d.textAlign='center';d.fillStyle=paper;
-    r(3,28,57,16,wine);d.fillStyle=lit;d.fillText('పట్టు',31,40,48);d.restore();
-    box(208,41,60,16,pine,ink,gold);a.text(238,47,'BANGLES',paper);
+    r(5,32,53,14,wine);d.fillStyle=lit;d.fillText('పట్టు',31,43,48);d.restore();
+
     // Flower strings hang in loops from the canopies.
     for(let i=0;i<4;i++)for(let j=0;j<70;j+=3){
       const u=i*70+j,v=22+(j*(70-j))*.012+i*5;
       e(u,v,2,2,brick);e(u,v-1,2,2,j%5?gold:paper);
       if(j%12===0){r(u,v+2,2,4,pine);e(u+1,v+7,2,2,red);}
     }
+    box(208,41,60,16,pine,ink,gold);a.text(238,47,'BANGLES',paper);
     for(const u of [12,66,210,268]){
       box(u-9,106,19,10,oak,ink,gold);
       for(let i=0;i<22;i++)e(u-7+seed(u,i)%15,100+seed(i,5)%8,2,2,i%2?gold:'#fc8227');
+    }
+    for(let i=0;i<93;i++){
+      const u=seed(i,32)%280,v=(i%2?116:181)+seed(i,12)%13;
+      r(u,v,2,2,[gold,red,rose,lit][i%4]);r(u+1,v+2,2,1,shadow);
     }
     // Blue tea handcart. A striped jar and six tiny glasses on the tray.
     const x=159;
@@ -399,6 +415,7 @@ window.FarmWalksFar=(()=>{
     for(const x of [95,113])e(x,99,3,6,pine);
     r(100,101,11,1,oak);r(99,103,14,1,oak);
     box(119,113,9,9,teal,ink,paper);line(122,115,118,106,ink);line(124,115,127,105,oak);
+    for(let i=0;i<75;i++)r(seed(i,66)%280,121+seed(i,41)%70,2,1,i%2?rose:paper);
     // Café tables, stone wall and a sea of geraniums below.
     for(const u of [51,207]){
       for(const x of [u-24,u+24]){
@@ -457,7 +474,7 @@ window.FarmWalksFar=(()=>{
     stones(a,51,121,['#692f3e','#b5523f','#aa4138','#ce7051'],8,4);
     for(let u=0;u<=280;u+=7)r(u,44,2,8,navy);
     box(-1,50,282,7,navy,ink,'#fab454');r(0,44,280,1,ink);r(0,47,280,1,slate);
-    stones(a,120,196,['#88707c','#be9b8a','#b69994','#dbc9b2'],19,7);
+    a.d.save();a.d.beginPath();a.d.rect(0,0,280,121);a.d.clip();
     for(const [u,col,word] of [[42,'#296656','FLOWERS'],[140,'#a13d3c','BAKERY'],[238,'#254862','BOOKS']]){
       e(u,120,48,5,shadow);
       for(const [rad,hue] of [[43,ink],[42,'#cf8151'],[36,wine],[34,ink]]){
@@ -495,6 +512,9 @@ window.FarmWalksFar=(()=>{
         for(let j=0;j<5;j++)box(u-27+j%2*2,116-4*j,17,5,[red,teal][j%2],ink,lit);
       }
     }
+    a.d.restore();
+    stones(a,121,196,['#88707c','#be9b8a','#b69994','#dbc9b2'],19,7);
+    for(const u of [42,140,238])e(u,122,46,3,shadow);
     for(const u of [7,76,264]){
       box(u-4,94,9,15,lit,ink,gold);r(u,94,1,14,wine);
       f([[u-6,94],[u,86],[u+6,94]],ink);
@@ -532,7 +552,7 @@ window.FarmWalksFar=(()=>{
       for(const u of [7,76,264])glow(a,u,101,17);
       glow(a,92,77,13);
     }
-    return {name:'London · Under the arches',look:{x:92,y:128,label:'Red telephone box',
+    return {name:'Under the arches',look:{x:92,y:128,label:'Red telephone box',
       line:'You lift the receiver. The dial tone disappears under the rumble of the train. When the last carriage passes, it’s still there.',
       night:'Someone has used the back of a train ticket as a bookmark. A whole little library is crammed into the box.'},
       animate(p,c){
@@ -642,7 +662,7 @@ window.FarmWalksFar=(()=>{
       if(folded)b(x+7,y-7,6,4,ink);
       o(u,v,4,4,ink);b(u+2,v,5,2,ink);b(u-3,v,4,2,paper);b(u+1,v-2,1,1,lit);
     };
-    return {name:'Waterloo Park · Silver Lake',look:{x:124,y:133,label:'Give the goose a moment',
+    return {name:'Park · Silver Lake',look:{x:124,y:133,label:'Give the goose a moment',
       line:'You step to the left. The goose steps to the left. You both apologize.',
       night:'Somewhere on the far bank, a goose answers a car horn.'},
       animate(p,c){

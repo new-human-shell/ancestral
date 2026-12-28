@@ -533,6 +533,7 @@ window.FarmGame=(()=>{
     // in Austin. Keep personal contacts and live partners in their own saves.
     if(time.preview&&!model.world&&!model.visiting)
       family=family.filter(p=>!p.story||FarmFamilyHistory.residence(FarmDay.role(p),time)==='');
+    if(FarmKin.pine(time))family=family.filter(p=>FarmDay.role(p)!=='susie');
     const roles=FarmDay.cast(family);
     const seats=map.seats;
     let slot=0;
@@ -552,6 +553,7 @@ window.FarmGame=(()=>{
         }
         if(!found)return;
       }
+      if(youngerSelf(a))a.anchor={...spot,path:null,fixed:true};
       if(spot.task){a.anchor=spot;FarmHearth.attach(a,time,clock);}
       actors.push(a);
     }
@@ -981,12 +983,14 @@ window.FarmGame=(()=>{
     if(!who){castSource=castList=null;return actors;}
     if(castSource!==actors||castRole!==who||castCount!==actors.length){
       castSource=actors;castRole=who;castCount=actors.length;
-      castList=actors.filter(a=>a.role!==who);
+      const live=who.split(',');
+      castList=actors.filter(a=>!live.includes(a.role));
     }
     return castList;
   }
   function visibleActors(){
     const who=window.FarmTogether?.peerRole(),list=localActors(who);
+    if(who&&FarmTogether.familyActive())return [...list,...FarmTogether.guests(sharedPlace(),sharedDay())];
     const visitor=who&&FarmTogether.companion(sharedPlace(),sharedDay());
     return visitor?[...list,visitor]:list;
   }
@@ -1087,10 +1091,11 @@ window.FarmGame=(()=>{
     if(FarmHands.busy)return;
     if(t.snapshot)return FarmElsewhere.talk({id:t.id,person:t.snapshot},time);
     if(t.kind==='person'&&!visibleActors().includes(t))return;
+    if(youngerSelf(t))return paradox(t);
     if(t.id==='kin-mirror'&&t.kind==='look')return FarmKin.mirror();
     if(area==='parents-up'&&t.id==='tiny-laptop')return FarmDesk.open('little',closeModal);
     if(t.flights)return FarmFlights.use(t,time);
-    if(t.online)return FarmTogether.talk();
+    if(t.online)return FarmTogether.familyActive()?FarmTogether.choosePeer(t.role):FarmTogether.talk();
     if(t.kind==='sign')return readSign(t.door);
     if(t.kind==='yard'&&yardMap){
       const k=FarmYard.selected;
@@ -1210,13 +1215,36 @@ window.FarmGame=(()=>{
     if(who.species==='cat'||who.child)return 3;
     return 4;
   }
+  // Compare stable historical identities. Two people can have the same
+  // first name. A normal relative or another live player is never a double.
+  function youngerSelf(a){
+    const p=a?.person;
+    if(!p||a.online||p.pet||!(p.age<18))return false;
+    const then=p.historyId||(p.escondidoPort==='luna'?'luna':'');
+    return then&&then===(FarmYears.future()?'luna':FarmLife.role);
+  }
+  let warned=null;
+  function paradox(a){
+    const line={
+      jason:'You remember that green house. You don’t remember a grown man who looked exactly like you. Let’s keep it that way.',
+      mei:'小心！ She’s about to turn around. You know because you remember almost seeing yourself.',
+      ramya:'If she sees you now, you’ll remember this room twice. Back up a step.',
+      luna:'She’s reaching for your hand. Somebody else needs to help you take that first step.'
+    };
+    const id=a.person.historyId||'luna';
+    clearInput();
+    return FarmPage.scene('Don’t touch your younger self',[line[id],'Give causality a little room.'],[
+      ['Keep my distance',closeModal,'paradox-back']]);
+  }
   function passable(x,y,who=player){
     const rx=footWidth(who),ry=2;
     if(!groundClear(x,y,rx,ry))return false;
     if(scene!=='inside')return true;
     const overlaps=a=>!a.carried&&a!==who&&Math.abs(a.x-x)<rx+footWidth(a)&&Math.abs(a.y-y)<ry+2;
     if(who!==player&&overlaps(player))return false;
-    if(map)return !actors.some(a=>overlaps(a)&&(!a.role||a.role!==window.FarmTogether?.peerRole()));
+    if(who===player&&actors.some(a=>youngerSelf(a)&&Math.hypot(a.x-x,a.y-y)<23))return false;
+    if(who!==player&&youngerSelf(who)&&actors.includes(who)&&Math.hypot(player.x-x,player.y-y)<23)return false;
+    if(map)return !actors.some(a=>overlaps(a)&&(!a.role||!window.FarmTogether?.peerRole()?.split(',').includes(a.role)));
     const wing=Math.floor((x+roomW/2)/roomW);
     for(let i=Math.max(0,wing-1);i<=Math.min(residentsByWing.length-1,wing+1);i++){
       if(residentsByWing[i]?.some(overlaps))return false;
@@ -1238,7 +1266,7 @@ window.FarmGame=(()=>{
   }
   function reachable(from,to){
     if(to.bed)to=to.bed.approach;
-    const d=dist(from,to),radius=to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
+    const d=dist(from,to),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
     const n=Math.ceil(d/2);
@@ -1277,6 +1305,7 @@ window.FarmGame=(()=>{
         const [vx,vy]=directions[t.dir];
         if(dx*vx+dy*vy<1)return false;
         if(area==='town'&&t.to==='outside')return x<=12&&y>=132&&y<=170;
+        if(area==='town-walk')return Math.abs(t.x-x)<9&&Math.abs(t.y-y)<39;
         return Math.abs(t.x-x)<9&&Math.abs(t.y-y)<6&&reachable(player,t);
       });
       if(door){changeArea(door);return 0;}
@@ -1347,7 +1376,7 @@ window.FarmGame=(()=>{
     // A link may go quiet while a dialog is open or a path is in progress.
     // Retire stale hit areas and prompts before the next input is handled.
     const who=window.FarmTogether?.peerRole();
-    const peer=who&&FarmTogether.companion(sharedPlace(),sharedDay())||who;
+    const peer=who&&FarmTogether.familyActive()?who+':'+FarmTogether.guests(sharedPlace(),sharedDay()).map(p=>p.role).join(','):who&&FarmTogether.companion(sharedPlace(),sharedDay())||who;
     if(shownPeer!==peer){
       if(!who&&map&&!sitting)placePlayer();
       if(who&&modal.open&&modal.querySelector('[data-choice=porch-write]'))closeModal();
@@ -1373,6 +1402,9 @@ window.FarmGame=(()=>{
       animate(player,distance);moving=player.walking;
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
+      const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33);
+      if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
+      warned=past;
       if(now-lastPaint>(scene==='outside'&&!moving?140:40)||moving||held.size){updateHud();paint();lastPaint=now;}
     }else if(held.size||destination)clearInput();
     frameRequest=requestAnimationFrame(tick);

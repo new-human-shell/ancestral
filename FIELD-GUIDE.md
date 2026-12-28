@@ -8,7 +8,7 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ## A place for two
 
-Pick **Jason** or **Ramya** on a fresh install. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to open the other book. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
+Pick **Jason** or **Ramya** on a fresh install. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to try a solo story as Jason, Ramya, Mei or Luna. You can visit your own childhood. Keep a little distance from your younger self. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
 
 For two devices, open **Settings → Play together → Invite someone**. Choose the other player, then share the invitation. The other player opens it in the browser or pastes it into **Play together → Use an invitation**. Check that both screens show the same six digits before opening the door. Invitations work once and last a day.
 
@@ -24,9 +24,9 @@ For browser notifications choose **Play together → My key → Ring my phone** 
 
 North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between all fifteen towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
-Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell have separate front doors. Look on the other side of Mark and Susie’s for Nash, Taylor and baby Hayes. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. Preschool closes December 20 through January 2. The road to Waxhaw starts in Charlotte.
+Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. Preschool closes December 20 through January 2. The road to Waxhaw starts in Charlotte.
 
-Under **My family → Add someone I know**, try Satish, Roopa, 钟立民, 梅松林？ or a dog’s name. Open their entry and use **Show the way**. As you travel in time their addresses follow them.
+Jason’s family book includes Nash, Satish, Roopa, 钟立民 and 梅松林. Under **My family → Add someone I know**, try a dog’s name. Open their entry and use **Show the way**. As you travel in time their addresses follow them.
 
 Tap the year in the upper left to read the old calendar. Tap it again to switch back. The clock keeps running in both.
 
@@ -104,6 +104,9 @@ Hold out the contact card and tap a person, or face them and press **Y → Excha
 
 | Command after `su` | Where to look |
 | --- | --- |
+| `time travel 1994 Wilmington` | Look for the train and pencil marks at 5005 Pine Street. Scott and Susie live here with a younger Jason. |
+| `time travel 2012 Wilmington` | Visit Scott and Sheila’s bigger house with Roxy. Try July 13, 2016 at Grandma’s pasture next. |
+| `time travel 2024-08-01 Escondido` | Meet little Luna. |
 | `time travel 1995-04-11` | Meet 梅玫 and Peter in Beijing. |
 | `time travel 2001-05-22` | Find Satish, Roopa and baby Ramya in New York. |
 | `time travel 2012-05-22 HYD` | Hyderabad on Ramya’s eleventh birthday. Look for Simba, then take the auto to the fish building. |
@@ -432,3 +435,19 @@ For the new interactive regression tests, run the following with a working Chrom
 Walk out of arrivals. Head right along the path to town, or left toward the airport code to catch a flight. The chevrons in the pavement and the signs at either end are tappable. Boone’s path starts at the coach from Charlotte.
 
 Look for a glint along each of the fifteen paths. Stop there for a closer look. Try the fishing line in Wilmington, the wheel at Boone’s mill, or the little boat on Beihai. Visit again by moonlight. From the compass rose, take either local entrance or follow a compass sign to another town. The arch over the steps leads back to the terminal.
+
+
+## Family keys
+
+Solo stories work offline. **Phone → Keys** opens a separate shared household. The first time, Jason opens **Organizer setup** on the device he wants to use. Register only the public fingerprint with the family service. The private key stays on the device and is excluded from exported saves. Clearing site data or uninstalling the app may require a new setup.
+
+Choose Mei or Ramya, confirm the phone number with country code and prepare an invitation. Check the recipient in Messages and send the text to that number yourself. Each text gives access to a character. Anyone who gets the whole text can use it, so keep it private.
+
+The recipient opens the link in a browser, or pastes it in **Phone → Keys** on the installation they want to use. Enter the eight digits in the text within ten minutes. Link another installation with a fresh text. **Play here** moves control to that device. Removing an assignment signs out its devices and clears the character’s family letters. Solo saves stay on each device.
+
+## The phone
+
+- **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
+- **GPT** keeps its own conversations on this device. Try dictation, then edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, use **Release → Copy & open ChatGPT**, paste into a conversation with repository access and send it there.
+- **Music** lets you search the score by place or instrument. Tap the heart to keep a track. Find a movie on a town walk or get a reel in **Videos**.
+- **Updates** checks for new versions when you return. Apply a staged web version to refresh in place. Android asks you to approve installation of a verified download. For the browser version on iPhone, open [Ancestral](https://ld0.org/ancestral/) in Safari and choose **Share → Add to Home Screen**.

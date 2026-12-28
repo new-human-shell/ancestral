@@ -110,7 +110,8 @@ window.FarmTowns=(()=>{
   paths('panera','laptop-outlet:work');
   paths('heb','bbq');
   paths('parents','parents-up parents-yard parents-loft');
-  paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-campbell neighbor-nash neighbor-scott neighbor-cutting');
+  paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
+  paths('neighbor-gage','neighbor-campbell');
   paths('neighbor-yard','neighbor-screening:sheet');
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
@@ -225,7 +226,8 @@ window.FarmTowns=(()=>{
   function make(k,t){
     if(k==='airport')return FarmFlights.map(t);
     if(k==='town-walk')return FarmWalks.make(here(),t);
-    const c=here(),adjacent=trails.get(c.id),w=300,h=247,spawn={x:150,y:179};
+    const town=here(),c=town.id==='wilmington'&&FarmKin.pine(t)?{...town,l:'MARK'}:town;
+    const adjacent=trails.get(c.id),w=300,h=247,spawn={x:150,y:179};
     const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const brush=FarmPlacesArt.kit(canvas),{r,box,text}=brush;
     const {move,blocks}=FarmJunction.square(brush,c,t,adjacent);

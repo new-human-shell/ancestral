@@ -26,19 +26,22 @@
   #modal[data-kind=life-globe] .life-actions{grid-template-columns:1fr 1fr;margin:0}
 }
 
-/* Turn the handset sideways on shallow screens. Keep the four rows of
-   three available without scrolling even on compact portrait phones. */
+/* Twenty slots on the personal phone. Borrowed phones keep their story layout. */
+#modal .pocket-main{width:min(100%,370px)}
+#modal .pocket-main .pocket-apps{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 2px}
+#modal .pocket-main .pocket-apps canvas{width:clamp(36px,6dvh,52px)}
+body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:clamp(14px,4.3vw,18px)}
 #modal .pocket-main .pocket-apps button{white-space:nowrap;padding-inline:0}
 @media(max-width:350px),(max-height:620px){
   #modal .pocket-main .pocket-apps{gap:4px 1px}
-  #modal .pocket-main .pocket-apps canvas{width:40px}
+  #modal .pocket-main .pocket-apps canvas{width:34px}
   #modal .pocket-main .pocket-bar{margin-top:9px}
-  body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:16px}
+  body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:14px}
 }
 @media(max-height:520px) and (orientation:landscape){
   #modal[data-kind=life-phone]{width:min(96vw,590px);max-height:calc(100dvh - 10px)}
   #modal .pocket-main{width:100%;padding:3px 5px 6px;margin:2px auto 6px}
-  #modal .pocket-main .pocket-apps{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+  #modal .pocket-main .pocket-apps{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
   #modal .pocket-main .pocket-apps canvas{width:clamp(30px,11dvh,44px)}
   #modal .pocket-main .pocket-status{padding-bottom:4px}
   #modal .pocket-main .pocket-bar{margin-top:6px}
