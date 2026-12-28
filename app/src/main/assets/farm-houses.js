@@ -1,6 +1,6 @@
 /* Walkable cutaway floors. Coordinates in art pixels, measured at a person's feet.
-   Bake the architecture once on entry. Only the aquarium, screens and fairy lights
-   need per-frame work. The same plan places the furniture and its solid footprint. */
+   Bake the architecture once on entry. Only small effects need per-frame work.
+   The same plan places the furniture and its solid footprint. */
 'use strict';
 window.FarmHouses=(()=>{
   const ink='#472736',wood='#85412d',cedar='#b96734',honey='#e89b48',gold='#ffcf72',linen='#fff1c7';
@@ -16,6 +16,10 @@ window.FarmHouses=(()=>{
   const noise=(x,y)=>FarmArt.noise(x,y);
   function make(id,time){
     const [w,h]=sizes[id],bounds={x:8,y:36,w:w-16,h:h-48};
+    // Breakfast overlaps the last 15 minutes of Luna's bedtime. Let Ramya
+    // sleep in without switching the TV or the bedside lamps back on.
+    const watching=time.bedtime&&!time.sleep&&!time.breakfast;
+    const lampsOff=time.bedtime||time.sleep||time.breakfast;
     const blocks=[],targets=[],spots={},seats=[],zones=[],motion=[],fronts=[];
     const actions=new Map();
     function use(key,clock){
@@ -204,6 +208,16 @@ window.FarmHouses=(()=>{
       }
       frame(x-1,y-h,w+2,h-10,linen);r(x,y-13,w,2,'#d59972');
     }
+    function steam(x,y,height){
+      // Staggered wisps curl sideways and fade as they rise.
+      motion.push(({rect:r},clock)=>{
+        for(let i=0;i<3;i++){
+          const t=(clock*.56+i/3)%1,a=x+3*(i-1)+Math.sin(t*8+i)*1.6,b=y-t*height;
+          const color=t<.48?'#fffbe4d0':t<.76?'#fffae295':'#fffbe451';
+          r(a,b,1,3,color);r(a+1,b-1,1,2,color);
+        }
+      });
+    }
     function kitchen(x,y){
       // Jade fridge, glazed backsplash, little sink, a simmering copper kettle.
       tile(x,36,122,83,['#c78152','#f6d79b','#e8bb85']);
@@ -215,13 +229,26 @@ window.FarmHouses=(()=>{
       frame(x+62,y-24,4,8,'#b4d4c6',blue);r(x+55,y-24,8,2,blue);r(x+56,y-23,6,1,linen);
       frame(x+83,y-20,27,20,blue);frame(x+85,y-11,23,9,'#843d36');r(x+86,y-8,19,2,'#ba5c36');
       for(let i=0;i<3;i++){e(x+87+9*i,y-16,3,2,ink);r(x+87+9*i,y-12,2,1,linen);}
-      e(x+96,y-20,5,4,'#ab4336');r(x+92,y-22,7,2,'#f99c50');r(x+94,y-25,5,2,ink);r(x+90,y-22,3,2,ink);
+      const kettle=x+(time.breakfast?105:96);
+      e(kettle,y-20,5,4,'#ab4336');r(kettle-4,y-22,7,2,'#f99c50');r(kettle-2,y-25,5,2,ink);r(kettle-6,y-22,3,2,ink);
       frame(x+81,y-38,30,5,cedar);r(x+83,y-38,26,1,honey);
       for(let i=0;i<4;i++){r(x+84+7*i,y-33,1,4,ink);e(x+84+7*i,y-29,2,2,i%2?cedar:teal[1]);}
       for(let i=0;i<3;i++){
         const a=x+30+i*5;r(a,y-23,4,7,[rose[2],honey,aqua][i]);r(a,y-24,4,2,wood);r(a,y-20,3,2,linen);
       }
       windowAt(x+60);picture(x+26,9);counter(x+26,108,67);
+      if(time.breakfast){
+        // The pan sits on the left burner so the eggs stay visible beside Mei.
+        const a=x+85,b=y-19;
+        e(a,b+3,7,2,'#ff8c39');r(a+4,b,9,2,wood);r(a+4,b,8,1,honey);
+        e(a,b,7,4,ink);e(a,b-1,6,3,'#505366');e(a,b-1,5,2,'#fff5d8');
+        for(const dx of [-2,2]){e(a+dx,b-1,1,1,'#f19621');r(a+dx,b-2,1,1,gold);}
+        steam(a,b-4,15);
+        f([[x+47,55],[x+72,55],[x+56,86],[x+21,86]],'#fff7aa36');
+        motion.push(({rect:r},clock)=>{
+          for(let i=0;i<4;i++)r(a-5+i*3,b+3,2,1+((i+Math.floor(clock*4))%2),'#ffda56');
+        });
+      }
       front(x+26,108,67,19);
       frame(x+38,90,23,6,honey,cedar);
       for(let i=0;i<5;i++)r(x+41+3*i,91,2,3,i<2?'#589448':'#ea6538');
@@ -231,6 +258,30 @@ window.FarmHouses=(()=>{
     function plate(x,y){
       e(x,y,6,3,'#916050');e(x,y-1,6,3,linen);e(x,y-1,4,2,'#d49668');e(x,y-1,3,2,'#ffefac');
     }
+    function breakfast(x,y){
+      // A short stack with melting butter, four plates and fresh juice.
+      plate(x,y-16);
+      for(let i=0;i<3;i++){
+        const b=y-18-i*2;
+        e(x,b,6,2,'#873524');e(x,b-1,6,2,i===2?'#f4b653':'#ce722e');
+      }
+      r(x-1,y-24,4,2,'#fff197');r(x-4,y-22,2,4,'#ae5028');
+      steam(x,y-27,11);
+      for(const dir of [-1,1]){
+        const a=x+18*dir;
+        for(const b of [y-23,y-14]){
+          e(a-2,b,2,2,'#fffef2');r(a-2,b-1,2,2,'#ff9f18');
+          r(a+1,b-2,4,4,wood);r(a+1,b-2,3,3,'#f6a335');
+          r(a-8,b-2,1,5,linen);r(a-9,b-2,3,2,linen);
+        }
+        frame(x+dir*27-2,y-24,5,7,'#f88d27',wood);r(x+dir*27-1,y-23,3,2,linen);
+      }
+      // Luna's heart-shaped strawberry slice.
+      r(x+16,y-16,2,2,'#d43546');r(x+19,y-16,2,2,'#d43546');
+      r(x+17,y-15,3,2,'#d43546');r(x+18,y-13,1,1,'#c33449');
+      r(x+17,y-17,2,1,'#4a832e');r(x+17,y-15,1,1,rose[3]);
+      look('breakfast',x,y+21,'Luna’s breakfast','The pancakes are still steaming. Mei saved Luna the little strawberry shaped like a heart.',box(x-33,y-29,66,29));
+    }
     function dining(x,y){
       rug(x-43,y-30,86,52,rose);block('dining',x-33,y-28,66,42);
       for(const dx of [-18,18])prop('chair',x+dx,y-12);
@@ -239,8 +290,11 @@ window.FarmHouses=(()=>{
       frame(x-32,y-26,65,21,cedar);r(x-30,y-25,61,16,honey);r(x-30,y-25,61,2,gold);
       r(x-6,y-26,13,22,teal[1]);r(x-5,y-25,11,16,teal[2]);r(x-4,y-11,9,1,linen);
       for(const dx of [-18,18])for(const dy of [-13,-22])plate(x+dx,y+dy);
-      e(x,y-19,5,4,'#d66a3e');r(x-2,y-29,4,10,'#5b9043');
-      for(let i=-1;i<=1;i++)e(x+i*5,y-30+3*Math.abs(i),3,3,i?rose[2]:gold);
+      if(time.breakfast)breakfast(x,y);
+      else{
+        e(x,y-19,5,4,'#d66a3e');r(x-2,y-29,4,10,'#5b9043');
+        for(let i=-1;i<=1;i++)e(x+i*5,y-30+3*Math.abs(i),3,3,i?rose[2]:gold);
+      }
       for(const dx of [-18,18]){frame(x+dx-9,y-5,19,16,wood);frame(x+dx-7,y-3,15,9,teal[2]);r(x+dx-6,y-2,13,2,teal[3]);}
     }
     function couch(x,y,w,colors=teal){
@@ -312,7 +366,7 @@ window.FarmHouses=(()=>{
       frame(l+3,y-10,w-6,10,'#3e3145');r(l+5,y-9,w-10,1,'#75545e');
       frame(l,top,w,29,'#1c1830','#130e20');r(l+1,top+1,w-2,1,'#63526d');r(x-1,y-9,3,1,aqua);
       block('television',l,y-11,w,12);
-      const on=cartoon||time.bedtime;
+      const on=cartoon||watching;
       if(!on){r(l+3,top+3,w-6,22,'#273052');f([[l+4,top+4],[x+1,top+4],[x-12,top+23],[l+4,top+23]],'#35405c');return;}
       motion.push((p,clock)=>{
         const {rect:r,ellipse:e}=p,beat=Math.floor(clock*3);
@@ -373,15 +427,20 @@ window.FarmHouses=(()=>{
       // A south-facing bedroom. Cool reflected light across the quilt at night.
       paper(217,159,'#8ec8ab','#60ae91');windowAt(241);windowAt(350);
       picture(292,10,true);rug(245,60,92,66,violet);
-      bed(292,89,76,violet,3);lamp(242,62,!time.bedtime);lamp(343,62,!time.bedtime);
-      spot('mei',270,65,97);spot('jason',292,65,97);spot('ramya',314,65,97);
+      bed(292,89,76,violet,3);lamp(242,62,!lampsOff);lamp(343,62,!lampsOff);
+      if(time.breakfast)spots.mei={x:108,y:61,face:'up',cooking:true};
+      else spot('mei',270,65,97);
+      spot('jason',292,65,97);spot('ramya',314,65,97);
       // Hit the quilt to get in, leaving the pillows free to tap each person.
       targets.push({kind:'bed',id:'king',x:292,y:97,label:'King bed',hitbox:box(254,67,76,24)});
       tv(346,136,46);planter(230,125);prop('basket',363,77,14,9);
-      look('master-tv',316,123,'Bedroom TV',time.bedtime?'A sailboat glides across a blue sea. The volume is turned way down.':'The TV is off. The remote is on the nightstand.',box(323,100,46,36));
-      if(time.bedtime){
-        r(217,8,159,136,'#1b1a558e');e(292,65,56,34,'#a4b6ff20');e(292,69,40,28,'#8bc7ff18');
-        f([[323,118],[255,60],[330,50],[366,117]],'#80d6ff16');
+      look('master-tv',316,123,'Bedroom TV',watching?'A sailboat glides across a blue sea. The volume is turned way down.':'The TV is off. The remote is on the nightstand.',box(323,100,46,36));
+      if(lampsOff){
+        r(217,8,159,136,time.sleep?'#181344a8':time.breakfast?'#4029575c':'#1b1a558e');
+        if(watching){
+          e(292,65,56,34,'#a4b6ff20');e(292,69,40,28,'#8bc7ff18');
+          f([[323,118],[255,60],[330,50],[366,117]],'#80d6ff16');
+        }
       }
       wall(212,9,6,140);wall(212,145,63,6);wall(309,145,67,6);threshold(292,145,34);
       area('Master bedroom',213,0,164,150);
@@ -435,6 +494,17 @@ window.FarmHouses=(()=>{
       planter(323,51);beam(307,74,32,14);block('tea tray',307,76,32,12);
       e(321,76,5,4,linen);r(317,71,9,2,blue);r(320,69,3,2,gold);r(314,74,4,2,linen);
       for(const i of [310,331]){frame(i,78,5,5,linen);r(i+1,79,3,1,wood);}
+      if(time.nap){
+        spots.mei={x:273,y:70,approach:point(273,106),nap:true};
+        // Warm strips of afternoon light fall through the window onto the quilt.
+        r(239,8,108,132,'#fb924521');
+        for(const x of [280,294]){
+          f([[x,31],[x+11,31],[x-4,66],[x-20,66]],'#fff0a23a');
+          f([[x-5,70],[x-21,70],[x-32,91],[x-12,91]],'#ffe2a62c');
+        }
+        for(const x of [254,332])e(x,20,14,12,'#ffba412e');
+        steam(321,68,9);
+      }
       look('tea',322,96,'Tea tray','A porcelain teapot and two little cups sit beneath the red lanterns.',box(307,69,32,19));
     }
     function office(){
@@ -544,7 +614,7 @@ window.FarmHouses=(()=>{
       }
       bathroom(149,84,true);bathroom(481,72,false);
       area('Mermaid bathroom',146,0,90,147);area('En suite',478,0,78,147);
-      guest();area('Guest room',236,0,114,147);
+      guest();area(time.nap?'Cozy guest room':'Guest room',236,0,114,147);
       area('Princess room',350,0,128,147);
       paper(353,122,'#f2a6c2','#ce6eb2');windowAt(453,rose);
       rug(376,65,74,63,violet);bed(410,89,56,rose,2,true);lamp(367,67,true);lamp(451,67,true);

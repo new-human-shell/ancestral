@@ -158,8 +158,45 @@ def run(browser):
     click(p,'#farm-return-home')
     assert not data(p)['visiting'] and p.evaluate('state.members.length')==0
     print("PASS two houses, bedtime, school, backyard, town, Panera, native bridge, holidays")
+def test_routines(browser):
+    p,errors=household(browser,6,29)
+    walk(p,'door','home','rabbit')
+    assert all(actors(p)[k]['asleep'] for k in ['mei','ramya'])
+    p.clock.fast_forward(58000)
+    p.clock.run_for(1500)
+    assert actors(p)['mei']['trip']
+    assert actors(p)['ramya']['asleep']
+    p.clock.run_for(13000)
+    pair=actors(p)
+    assert not pair['mei']['trip'] and pair['mei']['face']=='up' and pair['mei']['x']==108,pair
+    assert 'luna' not in pair and pair['ramya']['asleep']
+    walk(p,'look','breakfast','modal')
+    click(p,'#modal .close')
+    preview(p,540)
+    assert 'luna' not in actors(p)
+    assert not actors(p)['ramya']['bed']
+    preview(p,750)
+    assert set(actors(p))=={'ramya'}
+    walk(p,'portal','stairs','upstairs')
+    a=actors(p)['mei']
+    assert a['bed'] and not a['asleep'] and a['x']==273
+    walk(p,'person','mei','modal')
+    assert 'quilt' in p.locator('#modal').inner_text()
+    click(p,'#modal .close')
+    preview(p,1410)
+    assert set(actors(p))=={'luna'}
+    back(p)
+    assert all(actors(p)[k]['asleep'] for k in ['mei','ramya'])
+    preview(p,'')
+    assert p.evaluate("""() => ['26T13:00','28T11:59','28T12:00','28T13:59','28T14:00'].map(x=>FarmDay.time(new Date('2026-12-'+x)).nap)""")==[False,False,True,True,False]
+    assert p.evaluate("""() => ['26T06:29','26T06:30','27T07:59','28T08:00'].map(x=>FarmDay.time(new Date('2026-12-'+x)).breakfast)""")==[False,True,True,False]
+    assert not errors,errors
+    p.close()
+    print('PASS wake-up, breakfast, weekday guest-room nap and late-night sleep')
+
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+        test_routines(b)
         run(b)
         b.close()

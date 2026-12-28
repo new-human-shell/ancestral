@@ -291,12 +291,12 @@ window.FarmGame=(()=>{
   function makeActor(person,spot,i,key=''){
     const child=key==='luna'||isChild(person),species=person.pet?.species;
     return {kind:'person',id:person.id,person,x:spot.x,y:spot.y,anchor:spot,seat:i%6,child,species,role:key,
-      face:spot.face||'down',walking:false,stride:0,nextStop:1,rest:(hash(person.id)%22)/10,
+      face:spot.face||'down',walking:false,stride:0,nextStop:1,rest:spot.cooking?Infinity:(hash(person.id)%22)/10,
       speed:spot.path?16:species?14:child?12:9};
   }
   function bedPose(a,spot){
     a.x=spot.x;a.y=spot.y;a.face='down';a.rest=Infinity;a.bed=spot;
-    a.asleep=['luna','mark','susie'].includes(a.role);
+    a.asleep=['luna','mark','susie'].includes(a.role)||time.sleep||a.role==='ramya'&&time.breakfast;
     animate(a,0);
   }
   function addActors(previous){
@@ -331,9 +331,9 @@ window.FarmGame=(()=>{
       const role=FarmDay.role(person),key=roles[role]===person?role:'';
       const dest=FarmDay.location(key,source,time);
       const old=previous?.find(a=>a.id===person.id);
-      const bed=time.bedtime&&key!=='jason'&&map.spots[key]?.approach?map.spots[key]:null;
+      const bed=FarmDay.inBed(key,area,time)&&map.spots[key]?.approach?map.spots[key]:null;
       if(dest!==area){
-        // When the clock crosses bedtime on screen, actually walk to the stairs.
+        // Walk to the stairs or front door when the schedule changes on screen.
         if(old&&area===source){
           const portal=map.targets.find(t=>t.to===dest)||map.targets.find(t=>t.id==='exit');
           if(portal)actors.push({...old,trip:{goal:portal,until:clock+25},rest:0,bed:null,asleep:false});
@@ -344,6 +344,10 @@ window.FarmGame=(()=>{
         const a=makeActor(person,old||bed,actors.length,key);
         if(old&&!old.bed)a.trip={goal:bed.approach,bed,until:clock+25};
         else bedPose(a,bed);
+        actors.push(a);
+      }else if(old?.bed&&map.spots[key]?.cooking){
+        const stove=map.spots[key],a=makeActor(person,old.bed.approach,actors.length,key);
+        a.trip={goal:stove,stove,until:clock+24};
         actors.push(a);
       }else{
         const spot=map.spots[key]&&!map.spots[key].approach?map.spots[key]:seats[slot++%seats.length];
@@ -361,6 +365,11 @@ window.FarmGame=(()=>{
     if(dist(a,trip.goal)<5||clock>=trip.until){
       a.trip=null;
       if(trip.bed)bedPose(a,trip.bed);
+      else if(trip.stove){
+        a.anchor=trip.stove;a.face=trip.stove.face;a.rest=Infinity;
+        if(passable(trip.stove.x,trip.stove.y,a))Object.assign(a,{x:trip.stove.x,y:trip.stove.y});
+        animate(a,0);
+      }
       else{
         actors=actors.filter(p=>p!==a);
         if(destination?.hit===a||selected===a)clearInput();
@@ -548,9 +557,16 @@ window.FarmGame=(()=>{
     else if(t.kind==='exit')leave();
     else if(t.kind==='phone')invoke('phone');
     else if(t.kind==='person'){
-      if(t.person.line)return FarmDay.showText(t.person.name,t.person.line);
       if(t.asleep)return FarmDay.showText(t.person.name,'Fast asleep. You quietly tuck the blanket in.');
-      if(!t.bed&&dist(player,t)>.01){player.face=facing(t.x-player.x,t.y-player.y);t.face=facing(player.x-t.x,player.y-t.y);}
+      if(t.bed?.nap){
+        t.caughtUntil=clock+3;
+        return FarmDay.showText(t.person.name,'The phone disappears under the quilt. “I’m asleep!”');
+      }
+      if(t.person.line)return FarmDay.showText(t.person.name,t.person.line);
+      if(!t.bed&&dist(player,t)>.01){
+        player.face=facing(t.x-player.x,t.y-player.y);
+        if(!t.anchor.cooking)t.face=facing(player.x-t.x,player.y-t.y);
+      }
       invoke('talk',t.person);
     }
   }
@@ -1066,27 +1082,29 @@ window.FarmGame=(()=>{
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
-    const src=personSprite(person,actor.face||'down',pose,!!actor.asleep);
+    const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
+    const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);
     if(actor.bed||self&&sitting?.kind==='bed'){
       // The head rests against the pillow. Stop the sprite at the folded sheet.
       const tuck=actor.role==='luna'?11:7;
-      const top=y-31-headOffset(actor)+(actor.asleep?5:1),h=y-tuck-top;
+      const top=y-31-headOffset(actor)+(actor.asleep||actor.bed?.nap?5:1),h=y-tuck-top;
       d.save();
       if(time.night||time.bedtime)d.globalAlpha=actor.asleep?.85:.95;
       d.drawImage(src,0,0,24,h,x-12,top,24,h);d.restore();
-      if(actor.asleep){
+      if(actor.asleep||pretending){
         const rise=Math.floor((clock*.8+actor.seat*.42)%2*4);
         if(rise<7){
           const left=x+7,base=top+4-rise;
           p.rect(left,base,3,1,'#f5eeef');p.rect(left+1,base+1,1,1,'#f5eeef');p.rect(left,base+2,3,1,'#f5eeef');
         }
-      }else if(!self&&time.bedtime&&(clock+(actor.role==='mei'?0:9))%17<5){
-        const px=x+(actor.role==='mei'?2:-7),py=y-16;
+      }else if(!self&&(actor.bed?.nap||time.bedtime&&(clock+(actor.role==='mei'?0:9))%17<5)){
+        const px=x+(actor.role==='mei'?2:-7),py=y-16+(actor.bed?.nap?1:0);
         p.ellipse(px+2,py+2,8,8,'rgba(161,235,255,.18)');
         p.rect(px,py,5,8,'#272238');p.rect(px+1,py+1,3,5,'#79cff4');
-        p.rect(px+1,py+2,2,1,'#fff8e3');p.rect(px+2,py+4,2,1,'#e0f5ff');
+        const scroll=actor.bed?.nap?Math.floor(clock*2)%4:1;
+        p.rect(px+1,py+1+scroll,2,1,'#fff8e3');p.rect(px+2,py+1+(scroll+2)%5,2,1,'#e0f5ff');
         p.rect(px-1,py+5,2,2,'#d6967b');p.rect(px+4,py+5,2,2,'#d6967b');
       }
       return;

@@ -34,19 +34,30 @@ window.FarmDay=(()=>{
     const weekday=date.getDay()>0&&date.getDay()<6;
     const night=minutes>=19*60||minutes<6*60;
     const bedtime=minutes>=1230||minutes<405,late=minutes>=1305||minutes<405;
+    const sleep=minutes>=1410||minutes<390; // 11:30 pm to 6:30 am
+    const breakfast=minutes>=390&&minutes<480;
+    const nap=weekday&&minutes>=720&&minutes<840;
     const school=weekday&&minutes>=480&&minutes<900;
     const outing=weekday?minutes>=945&&minutes<1005:minutes>=600&&minutes<690;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
-    return {minutes,weekday,night,bedtime,late,school,outing,christmas,label,preview:preview!==null,
-      key:[night,bedtime,late,school,outing,christmas].join('.')};
+    return {minutes,weekday,night,bedtime,late,sleep,breakfast,nap,school,outing,christmas,label,preview:preview!==null,
+      key:[night,bedtime,late,sleep,breakfast,nap,school,outing,christmas].join('.')};
   }
   function location(key,base,t){
     if(base==='parents'&&parents(key))return t.late?'parents-up':base;
     if(base!=='rabbit')return base;
     if(key==='luna')return t.school?'school':t.bedtime?'upstairs':t.outing?'town':base;
+    if(key==='mei'&&t.nap)return 'upstairs';
     if(key==='mei'&&t.outing)return 'town';
     return base;
+  }
+  function inBed(key,area,t){
+    if(area==='parents-up')return parents(key)&&t.late;
+    if(area==='upstairs')return key==='luna'&&t.bedtime||key==='mei'&&t.nap;
+    if(area!=='rabbit')return false;
+    if(key==='ramya')return t.bedtime||t.breakfast;
+    return key==='mei'&&t.bedtime&&!t.breakfast;
   }
   function texts(t){
     return (window.BedtimeAlerts?.messages()||[]).filter(m=>t.minutes>=1200+m.minute||t.minutes<405);
@@ -131,9 +142,13 @@ window.FarmDay=(()=>{
     const canVisit=!data.visiting&&!houses.some(h=>homeKind(h,state.profile)==='rabbit');
     const inbox=messages.map(m=>'<div class="evening-text">'+(people[m.id]?avatar(people[m.id]):'')+
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
-    const stop=t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
+    const stop=t.nap?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
+      t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
+      t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
+      t.sleep?'The TV is off. The house is quiet.':
       t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
-    const times=[['','Local time'],[540,'9 AM'],[t.weekday?960:630,t.weekday?'4 PM':'10:30 AM'],[1245,'8:45 PM'],[1320,'10 PM']];
+    const times=[['','Local time'],[390,'6:30 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
+      [1245,'8:45 PM'],[1320,'10 PM'],[1410,'11:30 PM']];
     showModal('Farm clock','farm-clock',
       '<div class="clock-line"><strong>'+t.label+(t.preview?' · Preview':'')+'</strong> '+new Date().toLocaleDateString(undefined,{weekday:'long'})+'</div>'+
       (data.visiting||people.luna&&people.mei?'<p>'+stop+'</p>':'')+
@@ -157,5 +172,5 @@ window.FarmDay=(()=>{
       closeModal();FarmGame.walkTo(routes[Number(b.dataset.route)]);
     };
   }
-  return {role,parents,cast,homeKind,time,location,texts,sync,locals,showClock,localTime,showText,look,notebook,clue};
+  return {role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,localTime,showText,look,notebook,clue};
 })();
