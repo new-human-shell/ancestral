@@ -34,11 +34,27 @@ const styles={
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle','Two-tone','Readers','Fine wire','Round wire'],
  facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard'],
  detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark','Silver hoops'],
- hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap'],
+ hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap','Santa hat'],
  shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries','Zip fleece','Fitted sweater'],
  pants:['Jeans','Chinos','Shorts','Skirt','Work trousers','Wide-leg','Dress trousers','Long skirt','Printed pajamas'],
  shoes:['Boots','Sneakers','Loafers','Sandals','Hiking boots','Bare feet','House socks'],
  expression:['Smile','Grin','Soft smile','Half smile']
+};
+// The festive cap has its own dyes. Changing back to a regular hat restores its colour.
+const santa={
+ id:styles.hat.indexOf('Santa hat'),
+ colors:{'!':'#531933','+':'#ff7061','*':'#e32432','-':'#a10e2c','#':'#fffdf3','~':'#cac7dc'},
+ rows:[
+  '.....!!!!!!!.....',
+  '...!!++++***!!...',
+  '..!++*****--**!..',
+  '.!+*****---!-*!..',
+  '!!##!##!###!!-!..',
+  '!#########~~!!!!.',
+  '.!!!!!!!!!!!~###!',
+  '............!##~!',
+  '.............!!..'
+ ]
 };
 const colors={skin,hairColor:hairColors,eyes:eyeColors,shirtColor:fabric,pantsColor:fabric,hatColor:fabric,glassesColor:fabric,shoeColor:fabric,background:backgrounds};
 const paletteFor=(key)=>colors[key];
@@ -409,7 +425,7 @@ function renderSprite(a,years,rear=false){
   if(x>=33||y>=40||y>24&&x>20)return p.d;
   return p.m;
  };
- if(backHair[a.hair])paint(union(backHair[a.hair]),h,hairTone);
+ if(backHair[a.hair]&&!(a.hat===santa.id&&a.hair===11))paint(union(backHair[a.hair]),h,hairTone);
  if(a.hair===25){
   flat(P(13,26,12,31,7,38,9,32),mix(h.m,'#97889f',.33));
   flat(P(11,28,8,30,5,36,7,31),h.d);
@@ -890,6 +906,23 @@ function renderSprite(a,years,rear=false){
  if(hatStyle===14){shape(P(25,8,32,5,35,8,35,11,39,12,39,16,32,14,29,12,24,15,21,13,21,9),hat,ht);rect(29,9,3,4,hat.d);pix(30,9,hat.h)}
  if(hatStyle===15){shape(P(12,13,13,8,16,4,21,2,29,2,34,6,36,10,36,17,12,17),hat,ht);shape(P(21,1,23,0,27,0,29,2,27,4,23,4),hat,ht);rect(13,13,22,3,hat.d);rect(17,14,14,1,hat.l)}
  if(hatStyle===16){shape(P(13,9,16,4,21,2,29,2,34,5,36,10,35,14,13,14),hat,ht);shape(P(10,12,38,12,41,15,38,19,32,17,16,17,9,19,6,16),hat,ht);rect(14,13,20,2,band);rect(11,15,26,1,hat.l);pix(34,14,hat.h)}
+ if(hatStyle===santa.id){
+  // Fold the tip over one ear. The pom-pom changes sides in the rear view.
+  const felt={o:'#5a1734',d:'#a10e2c',m:'#e32432',l:'#ff6352'};
+  const fleece={o:'#59415b',d:'#b7b1cd',m:'#e8e6f1',l:'#fffdf3'};
+  const cap=(...xy)=>P(...xy.map((v,i)=>rear&&i%2===0?W-v:v));
+  shape(cap(10,14,13,8,19,3,25,1,33,1,38,4,41,9,41,15,37,16,34,9,36,14),felt,
+   (x,y,p)=>y<4||x+y<24?p.l:y>10||y>6&&x>28?p.d:p.m);
+  flat(cap(27,12,33,5,35,6,32,10,33,13),felt.d);
+  flat(cap(34,7,37,9,39,14,37,15),felt.m);
+  flat(cap(34,7,35,7,37,12,36,12),felt.o);
+  flat(cap(14,10,19,6,24,5,20,7,17,10),felt.l);
+  shape(cap(9,14,12,11,16,11,19,10,23,11,27,10,31,11,35,11,38,13,38,17,35,18,31,17,27,18,23,17,18,18,15,17,11,18,9,17),
+    fleece,(x,y,p)=>y>15||x>34?p.d:y<14||x<17?p.l:p.m);
+  for(const x of [13,19,26,32]){rect(x,14,3,2,fleece.l);pix(x-1,15,fleece.m)}
+  shape(cap(35,16,37,13,41,13,44,16,43,20,40,22,36,21,34,18),fleece,
+    (x,y,p)=>y>18?p.d:y<17||x<38?p.l:p.m);
+ }
  // Compose head and body separately for height and age proportions, with no interpolation.
  const head=canvas(W,H);head.getContext('2d').drawImage(c,0,0);
  r.d.clearRect(0,0,W,H);
@@ -935,6 +968,9 @@ function swaddle(a){
   '...oooooo...'
  ].forEach((row,y)=>{for(let x=0;x<row.length;x++)if(colors[row[x]]){
   d.fillStyle=colors[row[x]];d.fillRect(x+6,y+15,1,1);
+ }});
+ if(a.hat===santa.id)santa.rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(santa.colors[row[x]]){
+  d.fillStyle=santa.colors[row[x]];d.fillRect(x+5,y+12,1,1);
  }});
  return c;
 }
@@ -983,5 +1019,5 @@ function randomize(sex='Female',stage=3){
  if(sex==='Female'||stage<2)a.facial=0;
  for(const [key,list] of Object.entries(colors))a[key]=list[Math.floor(Math.random()*list.length)][1];return a;
 }
-return {styles,colors,paletteFor,preset,namedPresets,namedPreset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,shades:pal,mix,worldHead,worldSprite,swaddle,image,swatch,randomize,validHex};
+return {styles,colors,paletteFor,santa,preset,namedPresets,namedPreset,normalize,visualAge,setVisualAge,withContext,migrate,updateContext,shades:pal,mix,worldHead,worldSprite,swaddle,image,swatch,randomize,validHex};
 })();

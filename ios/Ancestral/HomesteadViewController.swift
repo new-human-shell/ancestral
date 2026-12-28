@@ -29,6 +29,23 @@ private final class LocalAssets: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
 }
 
+// Encode only the prompt or message body. Destinations and mail headers stay fixed.
+private enum GPTDraft {
+    private static let plain = CharacterSet(charactersIn:"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.!~*'()")
+    static func chat(_ text:String, work:Bool = false) -> URL? {
+        guard !text.isEmpty, text.utf16.count <= 8000,
+              let encoded = text.addingPercentEncoding(withAllowedCharacters:plain) else { return nil }
+        let link = "https://chatgpt.com/?prompt=" + encoded + (work ? "&surface=work" : "")
+        return link.utf8.count <= 8000 ? URL(string:link) : nil
+    }
+    static func email(_ address:String, text:String) -> URL? {
+        guard !text.isEmpty, text.utf16.count <= 64000, address.utf8.count <= 106, !address.contains(".."),
+              address.range(of:#"\A[a-z0-9-](?:[a-z0-9.-]{0,28}[a-z0-9-])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)?dotmail\.com\z"#,options:.regularExpression) != nil,
+              let body = text.addingPercentEncoding(withAllowedCharacters:plain) else { return nil }
+        return URL(string:"mailto:\(address)?subject=Ancestral%20release&body=\(body)")
+    }
+}
+
 private struct FamilyStore: Codable {
     var family: String
     var undo: String?
@@ -408,13 +425,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             }
         case "porchShare" where args.count == 1 && message.webView === web:
             guard presentedViewController == nil, !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }
-            let sheet = UIActivityViewController(activityItems:[args[0]],applicationActivities:nil)
-            if let popover = sheet.popoverPresentationController {
-                popover.sourceView = view
-                popover.sourceRect = CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
-                popover.permittedArrowDirections = []
-            }
-            present(sheet,animated:true)
+            shareText(args[0])
         case "gptStart" where args.count == 1 && message.webView === web:
             guard args[0].range(of:#"\A[A-Za-z0-9-]{5,96}\z"#,options:.regularExpression) != nil,
                   UIApplication.shared.applicationState == .active else { return }
@@ -425,6 +436,42 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             else {
                 stopAudio()
                 speechLimit(3)
+            }
+        case "playRecord" where args.count == 2 && message.webView === web:
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
+                  let offset = Int(args[1]), (0...86400).contains(offset),
+                  args[0] == "astounding" || args[0].range(of:#"\A[A-Za-z0-9_-]{11}\z"#,options:.regularExpression) != nil else {
+                toast("Could not start playback."); return
+            }
+            let player = RecordPlayer()
+            player.source = args[0]
+            player.offset = offset
+            player.finished = { [weak self] in
+                self?.call("window.dispatchEvent(new Event('record-closed'))",[:])
+            }
+            let nav = UINavigationController(rootViewController:player)
+            nav.isModalInPresentation = true
+            present(nav,animated:true)
+        case "gptCompose" where args.count == 3 && message.webView === web:
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil else {
+                toast("Close the open sheet and try again."); return
+            }
+            let destination: URL?
+            switch args[0] {
+            case "dots": destination = URL(string:"https://chatgpt.com/dots")
+            case "work": destination = GPTDraft.chat(args[1],work:true)
+            case "email": destination = GPTDraft.email(args[2],text:args[1])
+            case "share":
+                guard !args[1].isEmpty, args[1].utf16.count <= 200000 else { toast("Check the draft length."); return }
+                shareText(args[1]); return
+            default: toast("Choose how to open this draft."); return
+            }
+            guard let url = destination else {
+                toast(args[0] == "email" ? "Check your Dot address or use Share for a long draft." : "Use Share for a long draft.")
+                return
+            }
+            UIApplication.shared.open(url,options:[:]) { [weak self] opened in
+                if !opened { self?.toast(args[0] == "email" ? "Could not open email. Try Share." : "Could not open ChatGPT. Try Copy.") }
             }
         case "gptCopy" where args.count == 2 && message.webView === web:
             guard args[0].utf8.count <= 800000 else { return }
@@ -458,6 +505,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             let editions = ["B0HNQ23QKT","B0HNTRXTLP","B0HNR3B4MB","B0HVR5ZZS4","B0HVQT2XPZ","0465053734"]
             if (args[0] == "https://ld0.org/order?book=samuel" || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
                let url = URL(string:args[0]) { UIApplication.shared.open(url) }
+        case "maury" where args.isEmpty && message.webView === web:
+            UIApplication.shared.open(URL(string:"https://titansoftalk.com/maury/")!)
         case "website": UIApplication.shared.open(URL(string:"https://ld0.org/")!)
         case "githubSetup" where args.isEmpty:
             UIApplication.shared.open(URL(string:"https://github.com/settings/personal-access-tokens/new?name=Ancestral&expires_in=7")!)
@@ -659,6 +708,15 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         return url
     }
     private func toast(_ text:String) { call("toast(message)",["message":text]) }
+    private func shareText(_ text:String) {
+        let sheet = UIActivityViewController(activityItems:[text],applicationActivities:nil)
+        if let popover = sheet.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(x:view.bounds.midX,y:view.bounds.midY,width:1,height:1)
+            popover.permittedArrowDirections = []
+        }
+        present(sheet,animated:true)
+    }
     private func payload(_ raw:String, limit:Int? = 36000) throws -> [String:Any] {
         if let limit = limit, raw.utf8.count > limit { throw HomesteadError("Could not read this request.") }
         guard let object = try JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String:Any] else {
@@ -845,27 +903,76 @@ extension HomesteadViewController: UIImagePickerControllerDelegate, UINavigation
     }
 }
 
+// A clean player receives no scripts, credentials, game storage or native handlers.
+private final class RecordPlayer: UIViewController {
+    var source = ""
+    var offset = 0
+    var finished: (() -> Void)?
+    private let movie = "https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4"
+    override func loadView() {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        let player = WKWebView(frame:.zero,configuration:config)
+        view = player
+        navigationItem.leftBarButtonItem = UIBarButtonItem(title:"Back to Music",style:.done,target:self,action:#selector(done))
+        navigationItem.rightBarButtonItem = UIBarButtonItem(title:source == "astounding" ? "Open video" : "Open YouTube",style:.plain,target:self,action:#selector(original))
+        let identity = "https://" + (Bundle.main.bundleIdentifier ?? "org.rootenterprise.ancestral").lowercased() + "/"
+        if source == "astounding" {
+            player.loadHTMLString("<meta name=viewport content='width=device-width'><body style='margin:0;background:black'><video playsinline controls autoplay style='width:100%;height:100%' src='\(movie)'></video>",baseURL:URL(string:identity))
+        } else {
+            var request = URLRequest(url:URL(string:"https://www.youtube-nocookie.com/embed/\(source)?playsinline=1&autoplay=1&start=\(offset)")!)
+            request.setValue(identity,forHTTPHeaderField:"Referer")
+            player.load(request)
+        }
+    }
+    @objc private func done() {
+        (view as? WKWebView)?.pauseAllMediaPlayback(completionHandler:nil)
+        dismiss(animated:true,completion:finished)
+    }
+    @objc private func original() {
+        let link = source == "astounding" ? movie : "https://www.youtube.com/watch?v=\(source)&t=\(offset)s"
+        UIApplication.shared.open(URL(string:link)!)
+        done()
+    }
+}
+
 private final class HandoffEditor: UIViewController {
     var prompt = ""
     var finish: ((Result<String,Error>)->Void)?
     private let text = UITextView()
+    private let tip = UILabel()
     override func viewDidLoad() {
         super.viewDidLoad()
         title="ChatGPT reply"; view.backgroundColor = .systemBackground
         navigationItem.leftBarButtonItem=UIBarButtonItem(barButtonSystemItem:.cancel,target:self,action:#selector(cancel))
         navigationItem.rightBarButtonItem=UIBarButtonItem(title:"Use reply",style:.done,target:self,action:#selector(done))
-        let tip=UILabel();tip.text="Copy the request and send it in ChatGPT. Return here and paste its reply.";tip.numberOfLines=0
-        tip.font = .preferredFont(forTextStyle:.body)
+        let prefill = UIButton(type:.system)
+        prefill.setTitle("Open ChatGPT with request",for:.normal)
+        prefill.addTarget(self,action:#selector(openDraft),for:.touchUpInside)
+        prefill.isHidden = GPTDraft.chat(prompt) == nil
+        tip.text = prefill.isHidden
+            ? "Copy the request and send it in ChatGPT. Return here to paste the reply."
+            : "Opening with the request puts it in a link that may appear in browser history. Review it in ChatGPT, then paste the reply here."
+        tip.numberOfLines=0
+        tip.font = .preferredFont(forTextStyle:.subheadline)
         let open=UIButton(type:.system);open.setTitle("Copy request and open ChatGPT",for:.normal)
         open.addTarget(self,action:#selector(openChat),for:.touchUpInside)
         text.font = .preferredFont(forTextStyle:.body);text.layer.borderWidth=1;text.layer.borderColor=UIColor.separator.cgColor
         text.accessibilityLabel="Paste ChatGPT reply";text.autocorrectionType = .no
-        let stack=UIStackView(arrangedSubviews:[tip,open,text]);stack.axis = .vertical;stack.spacing=16
+        let stack=UIStackView(arrangedSubviews:[tip,prefill,open,text]);stack.axis = .vertical;stack.spacing=8
         view.addSubview(stack);stack.translatesAutoresizingMaskIntoConstraints=false
         NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor,constant:16),
             stack.leadingAnchor.constraint(equalTo:view.layoutMarginsGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo:view.layoutMarginsGuide.trailingAnchor),
             stack.bottomAnchor.constraint(equalTo:view.keyboardLayoutGuide.topAnchor,constant:-12)])
+    }
+    @objc private func openDraft() {
+        guard let url = GPTDraft.chat(prompt) else { return }
+        UIApplication.shared.open(url,options:[:]) { [weak self] opened in
+            if !opened { self?.tip.text = "Could not open this link. Use Copy request below." }
+        }
     }
     @objc private func openChat() {
         UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:prompt]],options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(1200)])

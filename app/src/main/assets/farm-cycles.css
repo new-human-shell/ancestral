@@ -1,0 +1,43 @@
+/* The health journal stays inside the little phone's night-blue frame. */
+.cy-book,.cy-story{display:flex;flex-direction:column;gap:7px;min-width:0}
+.cy-book [hidden],.cy-story:empty,.cy-summary:empty{display:none}
+.cy-head{display:flex;align-items:center;gap:7px}
+.cy-head canvas{width:36px;height:36px;flex:none}
+.cy-head>div{flex:1;min-width:0}
+.cy-head button{max-width:38%}
+.cy-owner{align-self:center;text-align:right}
+.cy-summary{background:#151d30;border-left:4px solid #f195b1;padding:6px 9px}
+.cy-book .cy-summary small{color:#ffd1dc}
+.cy-book .yh-row button,.cy-book .cy-month button{padding:4px 2px}
+.cy-book button:is([data-cycle=log],[data-cycle=save]){background:#a83f65;color:#fff2e7;box-shadow:inset 0 2px #f788a4,inset 0 -3px #68294b}
+.cy-book button:is([data-cycle=delete],[data-cycle=confirm],[data-cycle=clear]){background:#713646;box-shadow:inset 0 2px #b8697c,inset 0 -3px #502838}
+.cy-month{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px;text-align:center}
+.cy-month button{font-size:26px}
+.cy-month button[data-cycle=today]{font-size:23px;color:#ffdda0;background:transparent;box-shadow:none;border:none}
+.cy-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cy-book .cy-grid button{position:relative;min-height:37px;padding:3px 0 5px;font-size:20px;line-height:1;border:0;box-shadow:inset 0 -2px #1c3245;background:#304656}
+.cy-book .cy-grid button.cy-out{background:#273647;color:#a8c3cf}
+.cy-book .cy-grid button[aria-current=date]{outline:2px solid #ffcf7c;outline-offset:-2px}
+.cy-book .cy-grid button:focus-visible{outline:2px solid #fff8ed;outline-offset:-2px}
+.cy-key{display:flex;justify-content:space-around;align-items:center;flex-wrap:wrap;gap:3px}
+.cy-grid [data-mark]::after,.cy-grid .cy-note::before{content:'';position:absolute;bottom:4px;left:calc(50% - 5px);width:10px}
+.cy-grid [data-mark]::after,.cy-key [data-mark]::before{height:4px;background:#ff8dac}
+.cy-grid [data-mark=estimate]::after,.cy-key [data-mark=estimate]::before{box-sizing:border-box;background:none;border:1px dashed #fabae0}
+.cy-grid .cy-note::before,.cy-key .cy-note::before{background:#a7ecc5;width:4px;height:4px;left:auto;right:4px}
+.cy-key small::before{content:'';display:inline-block;vertical-align:middle;margin-right:4px;width:10px}
+.cy-flows,.cy-tags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.cy-flows>button:first-child{grid-column:1/-1}
+.cy-book .cy-flows button[aria-pressed=true]{background:#ffb0c4;color:#461f39;box-shadow:inset 0 2px #ffedd5,inset 0 -3px #cd6081}
+.cy-book .cy-list small{white-space:pre-wrap;margin-top:3px}
+.cy-book .yh-field input[type=date]{appearance:none;-webkit-appearance:none;text-align:left}
+.cy-book .yh-field input::-webkit-date-and-time-value{text-align:left}
+.cy-book .cy-chart{width:100%;height:75px;background:repeating-linear-gradient(0deg,#384357 0 2px,#141d2e 2px 17.58px);touch-action:pan-y}
+.cy-book input.cy-scrub[type=range]{padding:0;min-width:0;min-height:32px;box-shadow:none;background:transparent;border:0;accent-color:#ffbaaa}
+.cy-counts{display:grid;grid-template-columns:2fr 1fr 1fr;text-align:center;background:#172035;padding:7px;gap:4px}
+.cy-counts>:nth-child(3n+1){text-align:left}
+.cy-counts>:nth-child(3n+2){color:#ffb6c9}
+@media(max-width:360px){
+  .cy-head canvas{width:26px;height:26px}
+  .cy-book .yh-title{font-size:22px}
+  .cy-book .yh-row button,.cy-book .cy-tags button{font-size:18px;padding-inline:1px}
+}

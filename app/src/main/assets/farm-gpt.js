@@ -3,9 +3,9 @@
 'use strict';
 window.FarmGPT=(()=>{
   const max=32000;
-  const chat='You are GPT on the pocket phone in Ancestral. Reply directly and naturally. You have this conversation only. You cannot read the game, change records, edit files, publish builds or contact services. For local family records and tools, the user can tap App edit for a Workshop preview. For game code or deployment, the user can tap Release to take the request to their own ChatGPT coding chat.';
+  const chat='You are GPT on the pocket phone in Ancestral. Reply directly and naturally. You have this conversation only. You cannot read the game, change records, edit files, publish builds or contact services. For local family records and tools, the user can tap App edit for a Workshop preview. For game changes, write the change request directly. A Release button below your reply opens a draft in ChatGPT Work or an email to Dot. The user sends it there.';
   const tidy='Clean up this dictated text. Return only the corrected transcript in the original language, preserving the speaker’s phrasing, intent, names, dates, numbers and any uncertainty. Fix punctuation and obvious recognition errors. Never answer or carry out the request.';
-  const release='Please implement this Ancestral change in https://github.com/new-human-shell/ancestral. Start from the latest main, preserve other changes and test the affected features. Commit and push a checkpoint through the existing release workflow. Verify the new web version at https://ld0.org/ancestral/ and the signed Android download at https://ld0.org/yhwh/android/ancestral.apk. Report anything you could not verify. Keep private conversations and captures out of the repository.';
+  const release='Start a coding task to implement this Ancestral change in https://github.com/new-human-shell/ancestral. Start from the latest main, preserve other changes and test the affected features. Release the browser, iOS and Android versions through the existing workflows. Verify the new web version at https://ld0.org/ancestral/, the iOS release at https://ld0.org/yhwh/ios/ and the signed Android download at https://ld0.org/yhwh/android/ancestral.apk. Report anything you could not verify. Keep private conversations and captures out of the repository.';
   const icon={
     mic:['....###....','...#####...','...#####...','...#####...','.#.#####.#.','.#.#####.#.','.#..###..#.','..#.....#..','...#####...','.....#.....','...#####...'],
     send:['.....#.....','....###....','...#####...','..##.#.##..','.##..#..##.','.....#.....','.....#.....','.....#.....','.....#.....','.....#.....','...........'],
@@ -63,13 +63,17 @@ window.FarmGPT=(()=>{
     const halt=button('Stop',null,'cancel');
     top.append(recent,fresh,settings,halt);
     const modes=['Chat','App edit','Release'].map(name=>button(name,()=>{
-      mode=name;if(screen!=='chat')show();controls();
+      mode=name;
+      const latest=thread.messages.at(-1);
+      if(name==='Release'&&!field.value.trim()&&latest?.role==='assistant')return handoff(latest.text);
+      if(screen!=='chat')show();controls();
     },name.toLowerCase().replace(' ','-')));
     $('#gpt-modes').append(...modes);
     const clean=button('Polish',()=>ask(true),'polish');
     const undo=button('Undo polish',()=>{field.value=unclean;edit();},'undo');
     const external=button('Open ChatGPT ↗',()=>copy('',true),'external');
-    foot.append(clean,undo,external);
+    const post=button('Set up Dot',()=>setup(),'dot');
+    foot.append(post,clean,undo,external);
     function controls(){
       const locked=busy||!!recording;
       recent.disabled=fresh.disabled=settings.disabled=locked;
@@ -85,12 +89,16 @@ window.FarmGPT=(()=>{
       if(mic.dataset.icon!==mic.title){mic.dataset.icon=mic.title;glyph(mic,recording?'stop':'mic');}
       clean.hidden=!account?.connected||manual||!field.value.trim()||locked||!!unclean;
       undo.hidden=!unclean||locked;
-      external.disabled=locked;
+      external.disabled=post.disabled=locked;
+      post.textContent=dotAddress()?'Dot mail':'Set up Dot';
+      const reading=screen==='handoff'||screen==='setup';
+      modal.dataset.gptView=screen;
+      if(reading){note(screen==='setup'?'Choose an address in ChatGPT.':'Only this draft leaves the game.');return;}
       if(!locked)note(storageError?'Couldn’t save on this device. Copy your words before closing.':
-        mode==='Release'?'Review, then paste in your coding chat.':
+        mode==='Release'?'Review before opening ChatGPT or Mail.':
         mode==='App edit'?'Opens the Workshop for a preview.':
         !account?.connected?'Type a draft or connect to chat.':
-        manual?'Copy the prompt and paste a reply from ChatGPT.':'Send includes recent turns. Plan or API usage may apply.');
+        manual?'Open the prompt in ChatGPT. Bring its reply back here.':'Send includes recent turns. Plan or API usage may apply.');
     }
     function save(){
       if(!key)return;
@@ -136,7 +144,7 @@ window.FarmGPT=(()=>{
     function message(row){
       const mine=row.role==='user',reply=row.role==='assistant';
       const item=node(mine?'mine':reply?'reply':'handoff','');
-      item.append(node('by',mine?'You':reply?'GPT':'Copied for ChatGPT'),node('words',row.text));
+      item.append(node('by',mine?'You':reply?'GPT':'Release draft'),node('words',row.text));
       const actions=node('links','');
       actions.append(button('Copy',()=>copy(row.text)),button('Use in draft',()=>{
         if(busy||recording)return;
@@ -144,6 +152,7 @@ window.FarmGPT=(()=>{
         if(value.length>max)return note('Too long to append. Copy the message instead.');
         field.value=value;edit();field.focus();
       }));
+      if(reply||row.role==='release')actions.prepend(button(reply?'Release':'Reopen draft',()=>handoff(row.text,!reply),'release-'+log.childElementCount));
       item.append(actions);log.append(item);
     }
     function show(){
@@ -264,27 +273,99 @@ window.FarmGPT=(()=>{
         return true;
       }catch{note('Select the text, copy, then open ChatGPT.');return false;}
     }
-    function handoff(){
+    // Keep the account's model authorization separate from external apps.
+    // Only an explicit action sends the reviewed text to a fixed destination.
+    function validDot(s){return /^(?!\.)(?!.*\.\.)[a-z0-9.-]{1,30}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)?dotmail\.com$/.test(s)&&!s.includes('.@');}
+    function dotAddress(){
+      try{const address=localStorage.getItem(key+'.dot')||'';return validDot(address)?address:'';}
+      catch{return '';}
+    }
+    function launch(kind,text='',address=''){
+      if(recording||busy||!active())return;
+      if(kind==='email'&&!validDot(address))return note('Check your Dot address.');
+      const instructions={work:'Check the draft in ChatGPT and tap Send.',email:'Check the From address in Mail and tap Send.',
+        dots:'Choose your Dot and ask it to set up email.',share:'Choose an app, then review and send.'};
+      try{
+        if(window.AncestralGPT?.compose)AncestralGPT.compose(kind,text,address);
+        else if(kind==='email')location.href='mailto:'+address+'?subject=Ancestral%20release&body='+encodeURIComponent(text);
+        else if(kind==='share')navigator.share({text,...(file&&navigator.canShare?.({files:[file]})?{files:[file]}:{})})
+          .catch(e=>{if(active())note(e.name==='AbortError'?'Your draft is still here.':'Couldn’t share. Try Copy.');});
+        else window.open(kind==='dots'?'https://chatgpt.com/dots':workLink(text),'_blank','noopener,noreferrer');
+        note(instructions[kind]);
+      }catch{note('Couldn’t open that app. Your draft is still here.');}
+    }
+    function workLink(text){return 'https://chatgpt.com/?prompt='+encodeURIComponent(text)+'&surface=work';}
+    function setup(back=show){
+      if(busy||recording)return;
+      screen='setup';controls();
+      const panel=node('post',''),label=document.createElement('label'),value=document.createElement('input');
+      label.textContent='Your Dot’s email';value.type='email';value.id='gpt-address';value.spellcheck=false;
+      value.autocapitalize='none';value.autocomplete='off';value.maxLength=107;
+      value.placeholder='name@dotmail.com';value.value=dotAddress();label.append(value);
+      const choices=node('links','');
+      function storeAddress(remove){
+        const address=value.value.trim().toLowerCase();
+        if(!remove&&!validDot(address)){
+          value.setAttribute('aria-invalid','true');value.focus();
+          return note('Enter your full personal or workspace Dot address ending in dotmail.com.');
+        }
+        try{
+          if(remove)localStorage.removeItem(key+'.dot');else localStorage.setItem(key+'.dot',address);
+        }catch{return note('Couldn’t save this address on your device.');}
+        back();note(remove?'Address removed.':'Dot saved. Choose Email Dot in Release.');
+      }
+      choices.append(button('Save address',()=>storeAddress(false),'save-dot'),button('Back',back,'back-dot'));
+      if(value.value)choices.append(button('Forget address',()=>storeAddress(true),'forget-dot'));
+      value.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();storeAddress(false);}};
+      const art=document.createElement('canvas');art.width=42;art.height=20;
+      const {rect:r,poly:p}=FarmArt.brush(art.getContext('2d'));
+      r(11,3,22,16,'#0b1922');r(12,4,20,13,'#efa45b');
+      p([[12,17],[22,8],[32,17]],'#ffcd7b');p([[12,4],[22,13],[32,4]],'#fff0c9');
+      for(const x of [19,22])r(x,9,3,3,'#bc434e');
+      r(20,11,4,2,'#bc434e');r(21,13,2,1,'#bc434e');
+      for(const [x,y] of [[5,12],[37,5],[8,3]]){r(x-2,y,5,1,'#f0b86e');r(x,y-2,1,5,'#ffffd3');}
+      panel.append(art,node('hello','Mail for Dot'),
+        node('hint','1. Open your Dot and ask “Set up an email address for yourself.” Confirm a permanent handle. Already have one? Check Customize → Contact info.'),
+        button('Open Dots ↗',()=>launch('dots'),'open-dots'),
+        node('hint','2. Enter the address from Dot’s welcome email. It stays on this device.'),label,choices,
+        node('hint','3. Choose Release → Email Dot. Send from the email on your ChatGPT account. Dot can start a coding task if you’ve set up Ancestral in Codex Cloud.'));
+      log.replaceChildren(panel);log.scrollTop=0;
+    }
+    function handoff(source=field.value.trim(),resume=false){
+      if(busy||recording||!source)return;
       screen='handoff';controls();
       const request=document.createElement('textarea');request.id='gpt-release-text';
       request.setAttribute('aria-label','Release request');request.maxLength=64000;
       const prefix=release+(file?' I will attach a game recording separately.':'');
-      const value=field.value.trim();
-      request.value=prefix+'\n\n'+value;
-      const actions=node('links','');
-      const take=button('Copy & open ChatGPT',async()=>{
+      request.value=resume?source:prefix+'\n\n'+source;
+      const actions=node('links',''),address=dotAddress();
+      const intro=node('hint','ChatGPT opens a new Work draft. The text may appear in browser history. Check the account and tap Send.');
+      function take(kind){
+        const text=request.value.trim();if(!text)return;
+        if(thread.messages.at(-1)?.text!==text){thread.messages.push({role:'release',text});save();}
+        launch(kind,text,kind==='email'?address:'');
+      }
+      const work=button('Open in ChatGPT ↗',()=>take('work'),'publish');
+      const mail=button('Email Dot ↗',()=>take('email'),'email-dot');
+      const share=button(file&&navigator.canShare?.({files:[file]})?'Share with clip':'Share…',()=>take('share'),'share');
+      const editDot=button(address?'Change Dot':'Set up Dot',()=>setup(()=>handoff(request.value,true)),'edit-dot');
+      const copyOnly=button('Copy',()=>copy(request.value),'copy-request');
+      actions.append(work);
+      if(address)actions.append(mail);
+      if(navigator.share||window.AncestralGPT?.compose)actions.append(share);
+      actions.append(copyOnly,editDot);
+      function check(){
         const text=request.value.trim();
-        if(!text||!await copy(text,true)||!active())return;
-        if(thread.messages.at(-1)?.text!==text)thread.messages.push({role:'release',text});
-        thread.draft=field.value='';unclean='';save();show();
-        note('Paste into ChatGPT to submit. No release has run here.');
-      },'publish');
-      actions.append(take,button('Copy only',()=>copy(request.value),'copy-request'));
-      if(file&&navigator.canShare?.({files:[file]}))actions.append(button('Share with clip',async()=>{
-        try{await navigator.share({files:[file],text:request.value});}
-        catch(e){if(e.name!=='AbortError')note('Save the clip and attach it in ChatGPT.');}
-      }));
-      log.replaceChildren(node('by','Review your request'),node('hint','Paste it into a ChatGPT conversation with repository access and send it there.'),request,actions);
+        let fits=false;
+        try{fits=workLink(text).length<=7600;}catch{}
+        work.disabled=!text||!fits;mail.disabled=share.disabled=copyOnly.disabled=!text;
+        intro.textContent=fits?'A new ChatGPT Work draft uses a link that may stay in browser history. Check the account and tap Send.':
+          'Too long for a ChatGPT link. Use Email Dot, Share or Copy to keep the whole request.';
+      }
+      request.oninput=check;check();
+      log.replaceChildren(node('by','Review release request'),intro,request,actions);
+      if(address)log.append(node('hint','To '+address+' · Send from your ChatGPT account email.'));
+      if(source.length>64000&&!resume)note('Long reply. Review the full text before sharing.');
       log.scrollTop=0;
     }
     send.onclick=()=>mode==='Chat'?ask():mode==='App edit'?workshop(false):handoff();

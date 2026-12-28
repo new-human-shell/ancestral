@@ -1,0 +1,42 @@
+/* The little button is tucked into Keys, never on a shared family card. */
+#modal button[data-choice=keys-vows]{
+  display:flex;align-items:center;justify-content:center;margin-left:auto;width:44px;height:44px;font-size:0;
+  color:#803950;border:none;background:none;box-shadow:none;text-align:center
+}
+#modal button[data-choice=keys-vows]::before{
+  content:'';display:block;width:28px;height:28px;image-rendering:pixelated;
+  background:center/cover url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 14 14' shape-rendering='crispEdges'%3E%3Cpath fill='%233f634c' d='M6 6h2v5h1v-1h1V9h3v2h-1v1h-2v1H8v1H6v-2H4v-1H2V9h3v1h1Z'/%3E%3Cpath fill='%238fb058' d='M7 9h1v3H7zM10 10h2v1h-2zM3 9h2v1H3z'/%3E%3Cpath fill='%23903551' d='M5 0h4v2h2v1h1v3h-2v2H8v1H6V8H4V6H2V3h1V2h2Z'/%3E%3Cpath fill='%23db5678' d='M6 1h2v2h3v2H9v2H8v1H6V7H5V5H3V3h3Z'/%3E%3Cpath fill='%23ffbf9e' d='M3 3h2v1H3zM6 1h2v1H6zM9 3h2v1H9z'/%3E%3Cpath fill='%23ffdb69' d='M6 3h2v2H6z'/%3E%3C/svg%3E")
+}
+#modal[data-kind=farm-vows]{max-width:415px;overscroll-behavior:contain}
+#modal[data-kind=farm-vows] .dialog-inner{padding:13px}
+#modal[data-kind=farm-vows] .dialog-head{margin-bottom:9px}
+#modal[data-kind=farm-vows] .dialog-head h2{color:#773853;font:400 29px/1 var(--farm-pixel)}
+.vow-book{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:12px;
+  border:3px solid #934f49;background:#ffe7b4;box-shadow:inset 0 0 0 3px #e3a467,0 3px #be754b;
+  color:#4a2c36;font:400 23px/1.1 var(--farm-pixel);overflow-wrap:anywhere
+}
+.vow-book canvas{display:block;width:100%;height:auto;image-rendering:pixelated;border:2px solid #542f39}
+.vow-book .vow-title{font-size:28px;color:#892f50}
+.vow-book small{display:block;color:#66433a;font:400 19px/1.1 var(--farm-pixel)}
+.vow-book button{
+  min-height:44px;padding:6px 9px;cursor:pointer;min-width:0;touch-action:manipulation;
+  color:#482935;background:#f9c27d;border:2px solid #743c39;box-shadow:inset 0 2px #ffe0a1,inset 0 -3px #dc8348;
+  font:inherit;overflow-wrap:anywhere
+}
+.vow-book button:active{transform:translateY(1px)}
+.vow-book button:focus-visible,.vow-check:focus-within{outline:3px solid #3f6179;outline-offset:1px}
+.vow-book button:is(.vow-yes,[aria-pressed=true]){background:#376354;color:#ffeec1;box-shadow:inset 0 2px #739674,inset 0 -3px #214236;border-color:#273b31}
+.vow-book button.vow-quiet{background:transparent;box-shadow:none;border:0;color:#763950;text-decoration:underline;text-underline-offset:4px}
+.vow-book button.vow-peer{text-align:left;background:#ffe1a0}
+.vow-book button.vow-caution{color:#fff3c7;background:#893c51;box-shadow:inset 0 2px #bc6369,inset 0 -3px #632942}
+.vow-book .vow-options{display:flex;gap:4px;flex-wrap:wrap}
+.vow-book .vow-options button{font-size:20px;flex:1 0 auto;padding-inline:6px}
+.vow-book .vow-check{display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.vow-book .vow-check input{width:24px;height:24px;flex:none;accent-color:#306455;margin:0}
+.vow-book .vow-status{color:#733e58}
+.vow-book[aria-busy=true] button{opacity:.65}
+@media(max-width:350px){
+  .vow-book{font-size:21px;padding:10px}
+  .vow-book .vow-options button{font-size:18px;padding-inline:3px}
+}

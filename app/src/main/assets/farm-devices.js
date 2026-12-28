@@ -6,7 +6,7 @@ window.FarmDevices=(()=>{
   const apps={
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],inbox:['Inbox','#3b5786'],ideas:['Ideas','#98702f'],
-    walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
+    walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
     globe:['Globe','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
@@ -25,7 +25,6 @@ window.FarmDevices=(()=>{
   };
   const icons={
     walkies:['..**....**..','..**....**..','..**....**..','..**....**..','..********..','.**********.','.**.****.**.','..***..***..','...******...'],
-    gpt:['..********..','.**********.','**........**','**.*.**.*.**','**........**','.**********.','..****......','..**........','..*.........'],
     updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
     keys:['..***.......','.**.**......','**...**.....','**...*******','.**.**..*.*.','..***...*.*.','...........*'],
     contacts:['************','*..........*','*.***.****.*','*.***......*','*.....***..*','*****......*','*****.****.*','*..........*','************'],
@@ -47,12 +46,36 @@ window.FarmDevices=(()=>{
   };
   function appIcon(el,id,star){
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
+    if(id==='gpt')d.setTransform(2,0,0,2,0,0);
     d.clearRect(0,0,18,18);
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
     const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',ideas:'time',projects:'shelf',inbox:'family',messages:'family',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
-    if(id==='spacetime'){
+    if(id==='gpt'){
+      // A finer pixel grid leaves six open loops even on the smallest phone.
+      // Turn the top half through 180° to complete the knot.
+      const knot=[
+        '........#####.............',
+        '......##############......',
+        '.....###.....########.....',
+        '....###.......###..###....',
+        '....##.........##....##...',
+        '....######......##...###..',
+        '..##########....##....##..',
+        '.###.....####...##....##..',
+        '.##........####.##....##..',
+        '##.......#########....###.',
+        '##.....####....###....####',
+        '##....####......##...##.##',
+        '##..######......##..###.##'
+      ];
+      d.save();d.resetTransform();
+      knot.forEach((row,y)=>[...row].forEach((v,x)=>{
+        if(v==='#'){r(5+x,4+y,1,1,'#111116');r(30-x,29-y,1,1,'#111116');}
+      }));
+      d.restore();
+    }else if(id==='spacetime'){
       // Hand-pixelled italic g with Greek mu and nu sharing a lower baseline.
       const glyph=(x,y,rows,c)=>rows.forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit==='1')r(x+i,y+j,1,1,c);}));
       // Distant stars and an inclined violet ring around the metric.
@@ -117,7 +140,7 @@ window.FarmDevices=(()=>{
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts','F');
       b.onclick=click;
-      icon.width=icon.height=18;icon.setAttribute('aria-hidden','true');
+      icon.width=icon.height=id==='gpt'?36:18;icon.setAttribute('aria-hidden','true');
       b.append(icon,apps[id][0]+(alert?' •':''));
       function draw(){
         const star=stars.has(id);

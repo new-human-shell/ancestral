@@ -9,10 +9,11 @@ def run(browser):
     p.context.set_offline(True)
     ev=p.evaluate
     ev("""()=>{
-        window.requests=[];window.clipboardTests=[];
+        window.requests=[];window.clipboardTests=[];window.drafts=[];
         window.AncestralGPT={
             start(id){window.sid=id;},
             stop(id,cancel){if(!cancel)window.speechTest('done','')},
+            compose(...args){drafts.push(args)},
             copy(text,launch){clipboardTests.push([text,launch])}
         };
         window.speechTest=(event,text)=>window.dispatchEvent(new CustomEvent('gpt-speech',{detail:{id:sid,event,text}}));
@@ -49,6 +50,12 @@ def run(browser):
     press('send')
     assert p.locator('.gpt-reply .gpt-words').text_content()=='A <button>text</button> answer'
     assert not p.locator('.gpt-words button').count()
+    assert 'Ancestral Pixel' in p.locator('.gpt-reply .gpt-words').evaluate('el=>getComputedStyle(el).fontFamily')
+    press('release-1')
+    assert 'A <button>text</button> answer' in p.locator('#gpt-release-text').input_value()
+    assert 'A long dictation.' not in p.locator('#gpt-release-text').input_value()
+    press('chats')
+    press('chat')
     ask.fill("Keep going")
     press('send')
     assert 'A long dictation.' in ev("requests.at(-1).input")
@@ -62,8 +69,29 @@ def run(browser):
     press('send')
     assert 'github.com/new-human-shell/ancestral' in p.locator('#gpt-release-text').input_value()
     assert ev("clipboardTests.length")==0
+    press('edit-dot')
+    press('open-dots')
+    assert ev('drafts.pop()')==['dots','','']
+    addr=p.locator('#gpt-address')
+    for bad in ['.bad@dotmail.com','non@dotmail.com.test','a..b@dotmail.com','mail@-bad.dotmail.com','x@y.com','x@a.dotmail.com?cc=a@b.com']:
+        addr.fill(bad)
+        press('save-dot')
+        assert addr.is_visible()
+    addr.fill('name@space-1234.dotmail.com')
+    press('save-dot')
+    prompt=p.locator('#gpt-release-text')
+    assert 'Paint a gate.' in prompt.input_value()
+    prompt.fill('Paint a gate. ? & # 👒')
     press('publish')
-    assert ev("clipboardTests[0][1] && clipboardTests[0][0].includes('Paint a gate.')")
+    assert ev('drafts.pop()')==['work',prompt.input_value(),'']
+    press('email-dot')
+    assert ev('drafts.pop()')==['email',prompt.input_value(),'name@space-1234.dotmail.com']
+    prompt.fill('門'*1000)
+    assert p.locator('#gpt-publish').is_disabled()
+    press('share')
+    assert ev('drafts.pop()')==['share','門'*1000,'']
+    assert not ev('clipboardTests.length')
+    assert not any('Paint a gate' in q.get('input','') for q in ev('requests'))
     ev("closeModal(); FarmGPT.open()")
     press('chats')
     assert p.locator('.gpt-row').count()==2
@@ -95,6 +123,16 @@ def run(browser):
     press('mic')
     ev("browserMic.onresult({results:[spoken('late',true)]})")
     assert ask.input_value()=='one two'
+    ev('()=>{window.links=[];window.open=(...args)=>links.push(args)}')
+    press('release')
+    press('send')
+    p.locator('#gpt-release-text').fill('Try & inspect #1 + 2 🎄')
+    press('publish')
+    assert ev('links.length')==1
+    assert ev("new URL(links[0][0]).origin")=='https://chatgpt.com'
+    assert ev("new URL(links[0][0]).searchParams.get('prompt')")=='Try & inspect #1 + 2 🎄'
+    assert ev("new URL(links[0][0]).searchParams.get('surface')")=='work'
+    assert ev("links[0][2]")=='noopener,noreferrer'
     assert not errors,errors
     p.close()
 if __name__=='__main__':

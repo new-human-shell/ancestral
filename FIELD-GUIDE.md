@@ -472,8 +472,11 @@ Use the [invitation steps](#keys-and-invitations) to link a new device. Check th
 ## The phone
 
 - **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
-- **GPT** keeps its own conversations on this device. Try dictation, then edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, use **Release → Copy & open ChatGPT**, paste into a conversation with repository access and send it there.
-- **Music** lets you search the score by place or instrument. Tap the heart to keep a track. Find a movie on a town walk or get a reel in **Videos**.
+- **GPT** keeps its conversations on this device. Try dictation and edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, review **Release → Open in ChatGPT**. Check the account and send the new Work draft there. Its text can appear in browser history. **Set up Dot** walks you through emailing a request from your ChatGPT account address. For long requests try **Email Dot** or **Share**.
+- **Music** searches the original score and the **YHWH El** shelf as you type. Press Enter to play the first match. The recordings need a connection. Tap the heart to keep a track or choose a picture to turn it into a pixel cover on this device. Find a movie on a town walk or get a reel in **Videos**.
+- **Yahweh → Health → Cycle** keeps separate calendars for real life and your character. The real journal stays on this device. A surprise in the game has no effect on it.
+- Look for a pressed flower in **Keys**. Linked adult players can opt in there. Each pair makes its own choices in private.
+- **Optional Headgear** includes a red Santa hat. Switch hats or take it off whenever you like.
 - **Updates** checks for new versions when you return. Open or refresh [Ancestral](https://ld0.org/ancestral/) to pick up the latest verified web release. If you start playing while it downloads, switch when you're ready with **Y → Updates → Refresh now**. Your saved game stays in this browser. On iPhone, choose **Share → Add to Home Screen** in Safari. Android asks you to approve installation of a verified download.
 
 ## Walkies, a workout and sweet tea

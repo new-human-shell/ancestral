@@ -26,6 +26,7 @@ window.FarmTrust=(()=>{
     }
     if(['trust-revoke','trust-confirm','family-revoke'].includes(op))FarmIcons.refreshPortrait();
     if(op==='trust-me'&&!fields.portraits&&!response.body?.linked){
+      localStorage.removeItem('ancestral.flowers.local.v1');
       FarmIcons.forgetPortrait();FarmTogether.forgetFamily();
       if(FarmLife.profile?.invited)Homestead.resumeStory();
     }

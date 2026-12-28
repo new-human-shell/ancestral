@@ -137,7 +137,9 @@
       const prompt=instructions+'\n\n'+input;
       const dialog=el('dialog');dialog.id='ancestral-handoff';dialog.setAttribute('aria-labelledby','handoff-title');
       const heading=el('h2','Ask ChatGPT');heading.id='handoff-title';
-      const introduction=el('p','Copy the request into your ChatGPT conversation. Return here and paste its reply.');
+      const link='https://chatgpt.com/?prompt='+encodeURIComponent(prompt);
+      const fits=link.length<=7600;
+      const introduction=el('p',fits?'Open this request in ChatGPT and tap Send. The link may stay in browser history. Paste the reply here.':'This request is long. Share or copy it to ChatGPT, then paste the reply here.');
       const status=el('p');status.setAttribute('role','status');
       const promptBox=el('textarea');promptBox.id='handoff-prompt';promptBox.readOnly=true;promptBox.value=prompt;
       const promptLabel=el('label','Request');promptLabel.htmlFor=promptBox.id;
@@ -148,8 +150,8 @@
         try {await navigator.clipboard.writeText(prompt);status.textContent='Request copied.';}
         catch {promptBox.focus();promptBox.select();status.textContent='Select Copy to copy the request.';}
       });
-      const open=el('a','Open ChatGPT ↗');open.href='https://chatgpt.com/';open.target='_blank';open.rel='noopener noreferrer';open.className='btn';
-      actions.append(copy,open);
+      const open=el('a',fits?'Open request in ChatGPT ↗':'Open ChatGPT ↗');open.href=fits?link:'https://chatgpt.com/';open.target='_blank';open.rel='noopener noreferrer';open.className='btn';
+      actions.append(open,copy);
       if (navigator.share) actions.append(button('Share request',async()=>{
         try {await navigator.share({text:prompt});}
         catch(e){if(e.name!=='AbortError')status.textContent='Use Copy request to share this text.';}
@@ -165,7 +167,7 @@
       dialog.oncancel=e=>{e.preventDefault();finish('');};
       cancelHandoff=()=>finish('');
       dialog.append(heading,introduction,promptLabel,promptBox,actions,status,replyLabel,reply,footer);
-      document.body.append(dialog);dialog.showModal();copy.focus();
+      document.body.append(dialog);dialog.showModal();open.focus();
     });
   }
   const agentLabel='ChatGPT handoff';

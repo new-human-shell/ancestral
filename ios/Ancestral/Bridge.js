@@ -20,6 +20,13 @@
   Object.defineProperty(window,'AncestralGPT',{value:Object.freeze({
     start:id=>send('gptStart',id),
     stop:(id,cancel)=>send('gptStop',id,cancel?'1':'0'),
+    playRecord:(source,start)=>send('playRecord',source,String(start)),
+    compose(kind,text='',address=''){
+      if(window.navigator?.userActivation?.isActive===false){
+        window.toast?.('Tap the draft button to open it.');return;
+      }
+      send('gptCompose',kind,text,address);
+    },
     copy:(text,launch)=>send('gptCopy',text,launch?'1':'0')
   })});
   Object.defineProperty(window,'PorchNative',{value:Object.freeze({
@@ -59,6 +66,7 @@
     pickContact:()=>send('contact'),
     openBook:url=>send('openBook',url),
     openWebsite:()=>send('website'),
+    openMaury:()=>send('maury'),
     openGithub:url=>send('github',url),
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
     githubSetup:()=>send('githubSetup'),

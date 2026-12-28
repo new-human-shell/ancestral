@@ -281,6 +281,13 @@ public final class MainActivity extends Activity {
                 catch (RuntimeException e) { toast("Could not open the book in a browser."); }
             });
         }
+        @JavascriptInterface public void openMaury() {
+            runOnUiThread(() -> {
+                if (!LocalAssets.HOME.equals(web.getUrl())) return;
+                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://titansoftalk.com/maury/"))); }
+                catch (RuntimeException e) { toast("No web browser available"); }
+            });
+        }
         @JavascriptInterface public void openWebsite() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://thedynamiclinker.com/"))); }
@@ -507,6 +514,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(gpt!=null&&gpt.activityResult(request,result,data))return;
         if (phone != null && phone.result(request,result,data)) return;
         if(accounts!=null&&accounts.result(request,result,data))return;
         if (request == CarrierSms.ROLE_REQUEST) {

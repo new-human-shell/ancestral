@@ -1,0 +1,24 @@
+.rank-letter {
+  display:flex;align-items:center;gap:12px;padding:12px;
+  background:#202838;border:3px solid #382832;box-shadow:inset 0 0 0 2px #b58e61;
+  color:#fff0c9;font:400 23px/1.05 var(--farm-pixel)
+}
+.little-life .rank-letter p {margin:0;color:inherit;font:inherit}
+.rank-photo {
+  display:block;flex:none;width:min(32vw,144px);aspect-ratio:1;
+  background:#c39867 url("art/london-visitors.png") left center/200% 100% no-repeat;
+  image-rendering:pixelated;box-shadow:0 0 0 2px #f0c886
+}
+.rank-photo.rank-gold {background-position:right center}
+.directory-face .rank-photo {width:100%;box-shadow:none}
+.rank-card {
+  display:grid;gap:5px;padding:12px;margin:12px 0;text-align:center;
+  border:3px double #735042;background:#fff5d7;color:#2e3c4a;
+  font:400 24px/1 var(--farm-pixel);overflow-wrap:anywhere
+}
+.rank-card small {color:#78412a;letter-spacing:2px;font-size:18px}
+.rank-card strong {font-weight:400}
+@media(max-width:380px) {
+  .rank-letter {display:block;font-size:21px}
+  .rank-letter .rank-photo {margin:0 auto 10px}
+}

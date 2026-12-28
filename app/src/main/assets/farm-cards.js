@@ -63,12 +63,14 @@ window.FarmCards=(()=>{
     return person?{name:person.name,phone:person.phone}:{name:cardNames[c.key]||c.name};
   }
   function face(c,rec={}){
+    if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
     const src=rec.photo||c.face;
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
   }
   function exchange(p,area,t){
     if(FarmLife.visiting||!p?.name||p.pet)return;
+    if(p.cabRank)return FarmLondonVisitors.exchange(p.cabRank);
     const key=keyOf(p),known=list().find(x=>x.key===key);
     if(known)return card(known);
     const name=p.counterName||p.counterRole?p.name:p.name.split(' ')[0];
@@ -87,6 +89,7 @@ window.FarmCards=(()=>{
     exchange({id:'story:kite',name:'Kite',age:FarmAge.kite},null,FarmDay.time());
   }
   function card(c){
+    if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.card();
     const rec=details(c),y=FarmDay.time().year;
     const title=rec.later&&y>=rec.after?rec.later:rec.name||c.name;
     const words=text(title)+text(rec.phone||'No number on this card')+
@@ -97,6 +100,7 @@ window.FarmCards=(()=>{
   }
   function book(prefer){
     if(FarmLife.visiting)return;
+    if(prefer!=='game'&&window.FarmLondonVisitors?.nearby())return FarmLondonVisitors.card(true);
     const rows=list().map(c=>({name:c.name,key:c.key,choice:'card-'+c.key,action:()=>card(c),
       face:face(c),detail:c.place+' · '+c.year}));
     FarmDirectory.open('cards',rows,[
@@ -180,6 +184,6 @@ window.FarmCards=(()=>{
   }
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
-    people:()=>list().map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
+    people:()=>list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
     book,exchange,kite,receive,receiveContact,check,voicemail};
 })();

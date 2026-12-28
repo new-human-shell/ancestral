@@ -424,7 +424,7 @@ function avatarEditorMarkup(a,section,presetNumber,recordedAge){
  if(section==='face')options=namedLooks()+fineAge+styles('ageLook','Age appearance','full')+colorPicker('skin','Skin tone')+colorPicker('eyes','Eye color')+styles('facial','Facial hair')+styles('detail','Face details')+colorPicker('background','Portrait background');
  else if(section==='features')options=styles('faceShape','Face shape')+styles('eyeShape','Eye shape')+styles('noseShape','Nose shape')+styles('brows','Eyebrows')+styles('expression','Expression');
  else if(section==='hair')options=styles('hair','Hairstyle')+colorPicker('hairColor','Hair color');
- else if(section==='hats')options=styles('hat','Hat style')+colorPicker('hatColor','Hat color');
+ else if(section==='hats')options=styles('hat','Optional Headgear')+(a.hat===mk.santa.id?'':colorPicker('hatColor','Hat color'));
  else if(section==='glasses')options=styles('glasses','Eyewear')+colorPicker('glassesColor','Frame color');
  else if(section==='shirts')options=styles('shirt','Top','full')+colorPicker('shirtColor','Top color');
  else if(section==='pants')options=styles('pants','Bottoms','full')+colorPicker('pantsColor','Bottoms color')+styles('shoes','Footwear','full')+colorPicker('shoeColor','Footwear color');

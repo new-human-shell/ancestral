@@ -69,3 +69,37 @@
  .mix .mix-home{grid-column:1/-1;margin-top:7px;padding-top:5px}
  .mix-list{height:max(108px,100dvh - 247px)}
 }
+/* The game draws the sleeve and lettering. Video controls belong to the player. */
+#modal[data-kind=life-score] .mix,
+#modal[data-kind=life-score] .mix :is(input,button,small,span,b,h3,p,a){
+ font-family:var(--farm-pixel);font-weight:400;letter-spacing:normal;font-synthesis:none
+}
+.mix .mix-find{border-radius:2px;box-shadow:inset 0 -2px #0003;margin-bottom:10px}
+.mix .mix-find input[type=search]{font-size:20px;flex:1}
+.mix .mix-cover,.mix .mix-photo button,.mix-record :is(button,a){
+ color:var(--lime);background:#16172c66;padding:6px 11px;font-size:19px;line-height:1;min-height:40px
+}
+.mix-photo,.mix-record>div:last-child{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:8px 0}
+.mix-record h3{font-size:26px;line-height:1.1;margin-top:12px}
+.mix-record p{font-size:19px;color:var(--muted)}
+.mix-record a{display:inline-flex;align-items:center;text-decoration:underline}
+.mix-stage :is(iframe,video){display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:none;background:#000}
+.mix-filters{grid-template-columns:.75fr 1.25fr 1.25fr}
+.mix-filters button{padding:3px;gap:4px}
+.mix-list{scroll-padding-block:6px}
+.mix-status,.mix-meta span,.mix-time{font:400 17px/1.1 var(--farm-pixel)}
+.mix-meta h3{font-size:27px}
+.mix-art,.mix-filters button,.mix-modes button,.mix-bar,.mix-row canvas{border-radius:2px}
+.mix-modes button,.mix-filters button,.mix-row b{font-size:19px}
+.mix-row .mix-cue,.mix-bar [data-choice=score-now]{overflow-wrap:anywhere}
+@media(max-height:680px){
+ .mix .mix-find input[type=search]{font-size:18px;padding:5px 1px}
+ .mix .mix-find{margin-bottom:5px}
+ .mix-art{width:min(100%,32vh)}
+ .mix-meta{margin:6px 0 2px}
+ .mix-meta h3{font-size:22px}
+}
+@media(max-width:350px){
+ .mix-filters svg{display:none}
+ .mix-filters button{font-size:17px}
+}

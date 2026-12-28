@@ -133,6 +133,38 @@ def check_portrait_presets(page):
         assert page.evaluate('state.members') == expected_family, f'{key} must change only the selected appearance'
         page.locator('[data-act=open-person]').filter(has_text='Cousin').click()
 
+    # Switch from Campbell's embroidered cap to Santa, take it off and restore the cap.
+    for hat, label in [(18, 'Santa hat'), (0, 'None'), (17, 'Embroidered cap')]:
+        page.click('[data-act=edit-person]')
+        page.click('.appearance-disclosure summary')
+        page.click('[data-avatar-section=hats]')
+        tile = page.locator(f'[data-style-key=hat][data-style-value="{hat}"]')
+        assert tile.text_content() == label
+        thumbnail = tile.locator('img').get_attribute('src')
+        tile.click()
+        assert preview.get_attribute('src') == thumbnail
+        assert page.locator('[data-custom-color=hatColor]').is_visible() == (hat != 18)
+        page.click('#editor button[type=submit]')
+        page.reload()
+        page.click('#farm-settings')
+        page.click('#kit-family')
+        page.click('nav [data-tab=family]')
+        cousin['appearance']['hat'] = hat
+        assert page.evaluate('state.members') == expected_family, 'Must only change the selected hat'
+        page.locator('[data-act=open-person]').filter(has_text='Cousin').click()
+
+    assert page.evaluate("""() => {
+      const a = {...AvatarMaker.namedPreset('campbell'), hat:18};
+      const sheet = FarmSprites.create(a);
+      return AvatarMaker.image(a) === AvatarMaker.image({...a,hatColor:'#00ff00'}) &&
+        ['down','up','left','right'].every(face => {
+          const frame = sheet.frame(face,2);
+          const px = frame.getContext('2d').getImageData(0,0,24,10).data;
+          const has = (r,g,b) => px.some((v,i)=>i%4===0 && v===r && px[i+1]===g && px[i+2]===b);
+          return has(227,36,50) && has(255,253,243);
+        });
+    }""")
+
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)

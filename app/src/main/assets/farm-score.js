@@ -1348,10 +1348,12 @@ window.FarmScore=(()=>{
   }
   function listen(){
     const ids=Object.keys(pieces);
+    const records=FarmRecords.catalog,collection={...pieces,...records};
+    const elIds=Object.keys(records),allIds=[...ids,...elIds];
     const liked=FarmLife.get('scoreLikes',[]);
-    const hearts=new Set(Array.isArray(liked)?liked.filter(id=>ids.includes(id)):[]);
+    const hearts=new Set(Array.isArray(liked)?liked.filter(id=>allIds.includes(id)):[]);
     let current=pieces[route()]||pieces.road,points=timeline(current),hold=0;
-    let favorites=false,queue=ids,library=false,moving=false,repeat=false;
+    let favorites=false,elOnly=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null;
     const icon={
       play:'M6 3v18l15-9Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',
       prev:'M4 4h3v16H4zm16 0L7 12l13 8Z',next:'M20 4h-3v16h3zM4 4l13 8-13 8Z',
@@ -1372,7 +1374,14 @@ window.FarmScore=(()=>{
     const button=(action,label,shape,caption='')=>'<button type="button" data-choice="score-'+action+
       '" aria-label="'+label+'" title="'+label+'">'+glyph(shape)+caption+'</button>';
     const root=FarmPage.show('Music',
-      '<div class="mix"><section class="mix-player">'+
+      '<div class="mix"><div class="mix-find">'+glyph('search')+
+      '<input type="search" enterkeyhint="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Song or artist">'+
+      '<button type="button" class="mix-cover" aria-label="Edit cover">Cover</button></div>'+
+      '<div class="mix-photo" hidden><input type="file" accept="image/*" hidden>'+
+      '<button type="button" class="mix-choose">Pixelate photo</button><button type="button" class="mix-reset">Restore art</button></div>'+
+      '<section class="mix-record" hidden><div class="mix-stage"></div><h3></h3><p></p>'+
+      '<div><button type="button">Back to music</button><a target="_blank" rel="noopener"></a></div></section>'+
+      '<section class="mix-player">'+
       '<canvas width="144" height="96" class="mix-art" aria-hidden="true"></canvas>'+
       '<div class="mix-meta"><div aria-live="polite"><h3></h3><span></span></div>'+
       button('heart','Add to favorites','heart')+'</div>'+
@@ -1383,10 +1392,9 @@ window.FarmScore=(()=>{
       '<div class="mix-modes">'+button('list','Open library','list','Library')+
       button('auto','Follow the world','world','Follow world')+'</div>'+
       '<div class="mix-status"></div></section>'+
-      '<section class="mix-library" hidden><div class="mix-find">'+glyph('search')+
-      '<input type="search" autocapitalize="off" autocomplete="off" aria-label="Find music by title or place" placeholder="Title, place or instrument"></div>'+
+      '<section class="mix-library" hidden>'+
       '<div class="mix-filters">'+button('all','All tracks','list','All')+
-       button('liked','Favorites','heart','Favorites')+'</div><div class="mix-list"></div>'+
+       button('el','YHWH El songs','notes','YHWH El')+button('liked','Favorites','heart','Favorites')+'</div><div class="mix-list"></div>'+
        '<div class="mix-bar">'+button('back','Back to player','back')+
        '<button type="button" data-choice="score-now"><b></b><small></small></button>'+
        button('toggle','Play','play')+'</div></section></div>',[],'score');
@@ -1412,6 +1420,7 @@ window.FarmScore=(()=>{
     function render(){
       const {enabled,quiet}=prefs();
       const [top,mid]=sleeve(artwork,current.id);
+      FarmRecords.custom(artwork,current.id);
       modal.style.setProperty('--mix-sky',top);modal.style.setProperty('--mix-glow',mid);
       find('.mix-meta h3').textContent=find('.mix-bar b').textContent=current.title;
       find('.mix-meta span').textContent=find('.mix-bar small').textContent=current.where;
@@ -1470,48 +1479,73 @@ window.FarmScore=(()=>{
     set('auto',()=>{queue=ids;repeat=false;select('',false);});
     set('repeat',()=>{repeat=!repeat;if(repeat&&!preview)preview=current.id;render();});
     set('heart',()=>favorite(current.id));
-    function libraryMode(show){
+    function libraryMode(show,keep=false){
       library=show;player.hidden=show;shelf.hidden=!show;
+      find('.mix-cover').hidden=show;find('.mix-photo').hidden=true;
       document.getElementById('modal-title').textContent=show?'Library':'Music';
       modal.scrollTop=0;
-      if(show){search.value='';favorites=false;tracks();list.scrollTop=0;}
+      if(!keep){search.value='';favorites=false;elOnly=false;}
+      if(show){tracks();list.scrollTop=0;}
       else list.replaceChildren();
     }
     set('list',()=>libraryMode(true));set('back',()=>libraryMode(false));set('now',()=>libraryMode(false));
-    set('all',()=>{favorites=false;tracks();});set('liked',()=>{favorites=true;tracks();});
+    for(const filter of ['all','liked','el'])set(filter,()=>{
+      favorites=filter==='liked';elOnly=filter==='el';tracks();list.scrollTop=0;
+    });
     // Keep album art while browsing and searching. The whole cache leaves
     // with this sheet, including every offscreen row.
     const cache=new Map();
+    const releaseCovers=FarmRecords.covers(root,()=>current.id,id=>{cache.delete(id);render();});
+    function record(id){
+      const scroll=list.scrollTop;
+      shelf.hidden=true;find('.mix-find').hidden=true;search.blur();modal.scrollTop=0;
+      document.getElementById('modal-title').textContent='YHWH El';
+      endRecord=FarmRecords.play(root,records[id],()=>{
+        endRecord=null;find('.mix-find').hidden=false;
+        libraryMode(true,true);list.scrollTop=scroll;sync(true);
+      });
+      sync();
+    }
     function trackRow(id){
       if(cache.has(id))return cache.get(id);
-      const {title,where}=pieces[id],row=document.createElement('div');
+      const {title,where,source}=collection[id],row=document.createElement('div');
       row.className='mix-row';
-      row.innerHTML='<button type="button" class="mix-cue" data-choice="cue-'+id+'">'+
-        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+
+      row.innerHTML='<button type="button" class="mix-cue" data-choice="'+(source?'record-':'cue-')+id+'">'+
+        '<canvas width="144" height="96" aria-hidden="true"></canvas><span><b>'+esc(title)+'</b><small>'+esc(where)+(source?(source==='astounding'?' · Video':' · YouTube'):'')+
         '</small></span></button><button type="button" class="mix-like"></button>';
       row.firstChild.onclick=()=>{
+        if(source){record(id);return;}
         queue=favorites?ids.filter(key=>hearts.has(key)):ids;
         libraryMode(false);select(id);
       };
       row.lastChild.onclick=()=>favorite(id);
-      sleeve(row.querySelector('canvas'),id);
+      const cover=row.querySelector('canvas');
+      if(source)FarmRecords.art(cover,records[id]);
+      else{sleeve(cover,id);FarmRecords.custom(cover,id);}
       cache.set(id,row);
       return row;
     }
+    const clean=value=>value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     function tracks(){
-      const query=search.value.trim().toLowerCase();
-      const rows=ids.filter(id=>{
-        const {title,where,voices}=pieces[id];
-        return (!favorites||hearts.has(id))&&[title,where,...voices].join(' ').toLowerCase().includes(query);
+      const query=clean(search.value),terms=query.split(' ');
+      const rows=(elOnly?elIds:allIds).filter(id=>{
+        const {title,where,voices}=collection[id];
+        const words=clean([title,where,...voices].join(' '));
+        return (!favorites||hearts.has(id))&&terms.every(term=>words.includes(term));
       });
-      pressed('all',!favorites);pressed('liked',favorites);
+      if(query){
+        const rank=id=>clean(collection[id].title)===query?0:clean(collection[id].title).startsWith(query)?1:
+          clean(collection[id].where).startsWith(query)?2:3;
+        rows.sort((a,b)=>rank(a)-rank(b));
+      }
+      pressed('all',!favorites&&!elOnly);pressed('el',elOnly);pressed('liked',favorites);
       const at=list.scrollTop;
       list.replaceChildren();
       for(const id of rows){
         const row=trackRow(id),saved=hearts.has(id),button=row.lastChild;
         row.firstChild.setAttribute('aria-current',String(id===current.id));
         if(button.getAttribute('aria-pressed')!==String(saved)){
-          button.setAttribute('aria-label',(saved?'Remove from favorites':'Add to favorites')+' · '+pieces[id].title);
+          button.setAttribute('aria-label',(saved?'Remove from favorites':'Add to favorites')+' · '+collection[id].title);
           button.setAttribute('aria-pressed',String(saved));
           button.innerHTML=glyph('heart',saved);
         }
@@ -1525,7 +1559,16 @@ window.FarmScore=(()=>{
       }
       list.scrollTop=at;
     }
-    search.oninput=()=>{tracks();list.scrollTop=0;};
+    search.onfocus=()=>{if(!library)libraryMode(true,true);};
+    search.oninput=()=>{if(!library)libraryMode(true,true);else tracks();list.scrollTop=0;};
+    search.onkeydown=e=>{
+      if(e.isComposing||!['Enter','ArrowDown'].includes(e.key))return;
+      e.preventDefault();e.stopPropagation();
+      const first=list.querySelector('.mix-cue');
+      if(e.key==='ArrowDown')first?.focus();
+      else if(first&&clean(search.value))first.click();
+      else if(!first)toast('No matches. Try another title or artist.');
+    };
     if(FarmLife.household&&window.FarmHomeSong){
       const song=document.createElement('button');song.type='button';song.dataset.choice='home-song';
       song.className='mix-home';song.innerHTML=glyph('notes')+'After the Oh · At the kitchen table';
@@ -1534,7 +1577,7 @@ window.FarmScore=(()=>{
     }
     render();
     function tick(){
-      if(!root.isConnected||!modal.open)return;
+      if(!root.isConnected||!modal.open){releaseCovers();endRecord?.();return;}
       const song=performanceBus;
       if(!moving&&song&&song.piece===current){
         if(song.wrapAt&&ac.currentTime>=song.wrapAt){

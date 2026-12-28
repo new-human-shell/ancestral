@@ -37,6 +37,7 @@ window.FarmFamilyKeys=(()=>{
         await FarmMail.signOut();
         FarmTogether.forgetFamily();
         if(FarmLife.profile?.invited)Homestead.resumeStory();
+        localStorage.removeItem('ancestral.flowers.local.v1');
         localStorage.removeItem('ancestral.family-device.v1');
         FarmAccess.refresh();open();
       }),'keys-leave'],back]);
@@ -65,6 +66,10 @@ window.FarmFamilyKeys=(()=>{
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Check replies'],
       !info.owner&&['Sign out this device',logout,'keys-logout']
     ]);
+    const flower=document.createElement('button');
+    flower.type='button';flower.dataset.choice='keys-vows';flower.textContent='✿';
+    flower.setAttribute('aria-label','Pressed flowers');flower.onclick=()=>FarmVows.open();
+    root.append(flower);
   }
   function open(pick){
     if(FarmLife.visiting)return;

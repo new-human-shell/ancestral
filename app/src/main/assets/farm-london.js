@@ -198,12 +198,19 @@ window.FarmLondon=(()=>{
   function locals(id,t,local){
     if(window.FarmSquareMile?.has(id))return FarmSquareMile.locals(id,local);
     if(id==='london-bank')return [];
-    return pedestrians.map(([name],i)=>({...local('ldn-'+i,name,25+i*6,i%2?'Male':'Female',i+3,{hat:i===1?2:0}),londonWalk:true,ldn:i}));
+    const people=pedestrians.map(([name],i)=>({...local('ldn-'+i,name,25+i*6,i%2?'Male':'Female',i+3,{hat:i===1?2:0}),londonWalk:true,ldn:i}));
+    return people.concat(FarmLondonVisitors.porters(t,local));
   }
-  function meet(p){if(p.squareMile)return FarmSquareMile.meet(p);FarmDay.showText(p.name,pedestrians[p.ldn][3]);}
+  function meet(p){
+    if(p.squareMile)return FarmSquareMile.meet(p);
+    if(p.cabRank)return FarmLondonVisitors.talk(p.cabRank);
+    FarmDay.showText(p.name,pedestrians[p.ldn][3]);
+  }
   let lastBump=-9;
   function bump(a,n){
-    if(a?.person?.londonWalk&&!a.person.squareMile&&n-lastBump>3){lastBump=n;FarmGame.note(pedestrians[a.person.ldn][3],3);}
+    if(a?.person?.londonWalk&&!a.person.squareMile&&n-lastBump>3){
+      lastBump=n;FarmGame.note(a.person.cabRank?'Someone in the cab wants a word.':pedestrians[a.person.ldn][3],3);
+    }
   }
   let memory;
   function make(id,t){
@@ -229,6 +236,7 @@ window.FarmLondon=(()=>{
     portal('exit','london-street','Westminster · Return to junction',883,1104,957,1088);
     portal('south','london-river','Thames riverboat',1254,1270,1191,1265);
     const seats=pedestrians.map(([,x,y])=>({x,y,path:[{x,y},{x:x-41,y},{x:x+38,y}]}));
+    seats.push(...FarmLondonVisitors.routes(t));
     return {name:'London · On foot',w,h,bounds:{x:10,y:22,w:w-20,h:h-32},blocks,targets,seats,spots:{},spawn:targets[targets.length-2].arrival,
       paint(d,p,n,time,sprites,player){
         const a=FarmPlacesArt.kit(d.canvas),x=player.x,y=player.y;

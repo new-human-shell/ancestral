@@ -29,6 +29,7 @@ def build(destination):
     original = set(imports.findall(page.read_text()))
     runpy.run_path(str(ROOT / 'ios/scripts/combine.py'))['combine'](destination)
     html = page.read_text()
+    html = html.replace("media-src blob:;", "media-src blob: https://raw.githubusercontent.com/new-human-shell/yhwh-el/; frame-src https://www.youtube-nocookie.com;")
     version = re.search(r'^MARKETING_VERSION = ([0-9.]+)$', (ROOT / 'ios/Build.xcconfig').read_text(), re.M)[1]
     html = html.replace('</head>', f'<meta name="ancestral-version" content="{version}"></head>')
     bundled = original - set(imports.findall(html))

@@ -3,7 +3,7 @@
 'use strict';
 window.FarmYahweh=(()=>{
   const {get,set}=FarmLife;
-  const allowed=()=>!FarmLife.visiting&&!FarmYears.future()&&['jason','mei','ramya'].includes(FarmLife.role);
+  const allowed=()=>!FarmLife.visiting&&!FarmYears.future()&&(FarmLife.profile?.invited||['jason','mei','ramya'].includes(FarmLife.role));
   const day=1440,stride=12; // two six-pixel poses between successive footfalls
   const pad=n=>String(n).padStart(2,'0');
   const stamp=t=>Date.UTC(t.year+FarmYears.age()-3,t.month,t.day)/60000+t.minutes;
@@ -224,11 +224,43 @@ window.FarmYahweh=(()=>{
     try{localStorage.setItem(privateKey(k),JSON.stringify(data));return true;}
     catch{toast('Out of storage on this device.');return false;}
   }
-  function health(realm='game',part='activity',preview){
+  function health(realm='game',part='activity',preview,actor=FarmStork.asPlayer()){
     flush();
     const real=realm==='real',night=part==='sleep',metric=night?'sleepMinutes':'steps';
-    const root=page('health',realm,r=>health(r,part));
-    tabs(root,{activity:'Activity',sleep:'Sleep'},part,a=>health(realm,a,preview));
+    const root=page('health',realm,r=>health(r,part,null,actor));
+    tabs(root,{activity:'Activity',sleep:'Sleep',cycle:'Cycle'},part,a=>health(realm,a,preview,actor));
+    if(part==='cycle'){
+      // A character on this farm never changes another player's saved world.
+      const player=FarmLife.profile,owner=real?'Real life':FarmLife.names[actor]||player.name;
+      const date=real?localDay():iso(stamp(FarmDay.time()));
+      const slot=privateKey('cycles'),key='yhwhCycle.'+actor;
+      if(!real&&!player.invited){
+        const who=line(root,'','yh-row');
+        for(const id of ['jason','mei','ramya'])
+          button(who,FarmLife.names[id],'cycle-'+id,()=>health('game',part,null,id),id===actor);
+      }
+      const view=line(root,'','yh-tracker');
+      const current=()=>alive(view)&&player===FarmLife.profile;
+      function read(){
+        if(!real)return get(key,{});
+        try{return JSON.parse(localStorage.getItem(slot)||'{}');}
+        catch{throw Error('Could not read your local cycle log. No entries were changed.');}
+      }
+      function write(value){
+        if(!current())return false;
+        if(!real)return FarmLife.merge({[key]:value});
+        try{localStorage.setItem(slot,JSON.stringify(value));return true;}
+        catch{toast('The cycle log could not be saved on this device.');return false;}
+      }
+      try{
+        FarmCycles.open({root:view,real,date,owner,read,write,story:real?null:
+          data=>FarmStork.show({...data,actor,current,button,line,input})});
+        if(!real&&actor===FarmStork.asPlayer())FarmStork.sync(current,()=>{
+          if(!view.querySelector('input:focus,textarea:focus,[name=day],[name=cycleLength]'))health('game',part,null,actor);
+        });
+      }catch(e){warn(root,e);}
+      return;
+    }
     const h=activity(),saved=real?readPrivate('health'):[],date=real?localDay():iso(stamp(FarmDay.time()));
     if(night){
       picture(root,'sleep');
@@ -250,7 +282,7 @@ window.FarmYahweh=(()=>{
       button(root,'Discard preview','discard',()=>health(realm,part));
       return;
     }
-    const label=line(root,(real?'Real life':FarmLife.names[FarmLife.role])+' · '+date,'yh-sub');
+    const label=line(root,(real?'Real life':FarmLife.names[FarmLife.role]||FarmLife.profile.name)+' · '+date,'yh-sub');
     const total=line(root,amount(value(date)),'yh-big');
     const dates=Array.from({length:7},(_,i)=>iso(Date.parse(date+'T00:00:00Z')/60000+(i-6)*day));
     const cap=Math.max(1,...dates.map(d=>value(d)||0));
@@ -258,11 +290,11 @@ window.FarmYahweh=(()=>{
     const readout=line(root,'','yh-sub');
     function detail(d){
       const row=real?saved.find(a=>a.day===d):null;
-      label.textContent=(real?'Real life':FarmLife.names[FarmLife.role])+' · '+d;
+      label.textContent=(real?'Real life':FarmLife.names[FarmLife.role]||FarmLife.profile.name)+' · '+d;
       total.textContent=amount(value(d));
       readout.textContent=real?row?.sleepEstimatedIncomplete&&night?'The sleep estimate may be incomplete.':row?'Saved on this device':'No entry saved':
         night?h.nights.filter(([a,b])=>iso(b)===d).map(([a,b])=>clock(a%day)+' – '+clock(b%day)).join(' · ')||'No sleep recorded':
-        'Walking in '+FarmLife.names[FarmLife.role]+'’s world';
+        'Walking in '+(FarmLife.names[FarmLife.role]||FarmLife.profile.name)+'’s world';
       for(const b of chart.children)b.setAttribute('aria-pressed',String(b.dataset.yh===d));
     }
     dates.forEach(d=>{

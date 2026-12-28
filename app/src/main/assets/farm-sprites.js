@@ -216,6 +216,7 @@ window.FarmSprites = (() => {
       if(h===3||h===21)draw(2,1,['...344431','..45532d','..431ds','.21ds']);
       if(h===2||h===15)draw(3,4,['2211111112','1s......s1']);
     }
+    if(a.hat===AvatarMaker.santa.id)return; // Tuck the spikes or top bun inside the cap.
     if(h===4)draw(2,-1,['..0..0...0','.030040.030','03434304320','03223322210']);
     if(h===11)draw(side?1:5,-1,['.0000.','045430','032210','.0110.']);
   }
@@ -274,6 +275,10 @@ window.FarmSprites = (() => {
   function headwear(draw,a,side,rear) {
     const h=a.hat;
     if(!h)return;
+    if(h===AvatarMaker.santa.id){
+      draw(1,-1,AvatarMaker.santa.rows,side||rear);
+      return;
+    }
     if(h===14){
       draw(side?1:2,0,['II...II','IGIJIFI','IFFyFKI','II...II']);
       return;
@@ -546,6 +551,7 @@ window.FarmSprites = (() => {
     if(a.seated){size.top+=25-size.waist;size.waist=25;}
     if(asleep)a.asleep=true;
     const colors=palette(a),frames=new Map();
+    if(a.hat===AvatarMaker.santa.id)Object.assign(colors,AvatarMaker.santa.colors);
     function frame(direction='down',pose=0) {
       if(a.seated){direction='down';pose=0;}
       const key=direction+pose;
