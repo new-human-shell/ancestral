@@ -57,12 +57,12 @@ window.FarmRollCall=(()=>{
     function district(i){q.group=i===q.group?-1:i;update();}
     for(const b of root.querySelectorAll('[data-area]'))b.onclick=()=>district(+b.dataset.area);
     for(const b of root.querySelectorAll('[data-day]'))b.onclick=()=>{
-      const d=+b.dataset.day;q.live=!d;q.n=d?q.n+d*1440:T.now();update();
+      const d=+b.dataset.day;q.n=d?q.n+d*1440:T.now();q.live=q.n===T.now();update();
     };
     for(const b of root.querySelectorAll('[data-tab]'))b.onclick=()=>{
       q.tab=+b.dataset.tab;if(!q.tab){q.group=-1;q.search='';}update();
     };
-    range.oninput=()=>{q.live=false;q.n=T.noon(q.n)+Number(range.value);update();};
+    range.oninput=()=>{q.n=T.noon(q.n)+Number(range.value);q.live=q.n===T.now();update();};
     search.oninput=()=>{q.search=search.value;if(q.search){q.group=-1;q.tab=0;}update();};
     update();
     const c=animate(root,(_,t,d)=>{frame=t;draw(d.canvas);},FarmSkyArt.motion()?180:0);
@@ -100,8 +100,8 @@ window.FarmRollCall=(()=>{
     plate(k,null,n,[
       ...T.shifts(k,n).map((v,i)=>[v.label,v.room?()=>T.visit(k,v.start+1):()=>FarmFlatDoor.door(k),'shift-'+i,
         T.clock(v.start)+' – '+T.clock(v.end)+(v.room?' · Go at '+T.clock(v.start+1):' · Front door only')]),
-      ['Previous day',()=>schedule(k,{...q,live:false,n:n-1440}),'previous'],
-      ['Next day',()=>schedule(k,{...q,live:false,n:n+1440}),'tomorrow'],
+      ['Previous day',()=>schedule(k,{...q,live:n-1440===T.now(),n:n-1440}),'previous'],
+      ['Next day',()=>schedule(k,{...q,live:n+1440===T.now(),n:n+1440}),'tomorrow'],
       [T.name(k),()=>person(k,q),'person'],back(q),present
     ]);
   }
