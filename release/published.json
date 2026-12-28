@@ -1,9 +1,9 @@
 {
   "app": "org.rootenterprise.ancestral",
-  "version": "0.23.0",
-  "code": 42,
-  "sha256": "efb812958b6a25ef7725f47adbba411e490d811353d5cd9b1ff98b49a50d2ef9",
+  "version": "0.24.0",
+  "code": 43,
+  "sha256": "d9ad2261cc6af9fc6e3cdca7577d4055d1daed7f7a7bf39d06d1b2623bfd7986",
   "signer": "e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511",
-  "source": "af08fd33ae25f93e0669a40216f4375f57e15cb7",
-  "publisher": "b2cef05d360bbf53aa2e5d33ac67a02cd2b19941"
+  "source": "1df6950ccc1fdc2c1681abf8856e3d48c2beb22a",
+  "publisher": "dae1bd4dbe1dbf677d65a719cc1d57c4e068a6e4"
 }
