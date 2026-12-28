@@ -231,11 +231,12 @@ window.FarmJing=(()=>{
       inside&&['Hold out a finger',()=>card('Doctor','He puts the top of his head under your finger and does all the petting himself.',[
         ['Let him choose the program',()=>{keep({paws:true});tv();},'film'],exit]),'pet'],
       inside&&['See what he typed',()=>terminal('cat doctor'),'type'],
+      doctorFilm(),
       ['Why Doctor?',()=>card('Doctor’s office','Jing has written the answer on a card. “He sits on the right page of a book and looks at the left page. He’s examining the patient.”',[leave]),'why'],leave]);
   }
   function oldChair(){
     card('A line of orange thread',['The cushion has been mended in two places. In one of them the patch has little stripes.',
-      'Jing, forty-seven now, still calls this Doctor’s chair.'],[['Watch the television',tv,'tv'],exit]);
+      'Jing, forty-seven now, still calls this Doctor’s chair.'],[doctorFilm(),['Watch the television',tv,'tv'],exit]);
   }
   function tv(){
     const sound=FarmScore.inspect().enabled;
@@ -245,6 +246,7 @@ window.FarmJing=(()=>{
       (saved().paws?text('There’s a little orange hair stuck under the glass. It stays put as the picture moves.'):''),[
       !sound&&['Listen · turn on music',()=>{FarmScore.listenHere();tv();},'listen'],
       ['Hold this frame',()=>freeze(),'pause'],
+      doctorFilm(),
       ['About the film',filmNotes,'notes'],['The old ThinkPad',()=>terminal(),'arch'],exit
     ],'jing');
     const film=animate(root,(_,k,d)=>art.play(d.canvas,k),reduced()?0:111);
@@ -399,11 +401,17 @@ window.FarmJing=(()=>{
         ['You’re a reader too','“Oh. I wonder how many other books are going round.”']],
       echo:'There is a little shelf inside the bus stop now. On the underside of the shelf someone has written “Open Sundays.”'}
   ];
+  function doctorFilm(){
+    const q=FarmPaw.summary();
+    return ['Doctor’s Other Morning','paw-arrive','paw',q.entered?
+      'The projection desk · '+q.seen+' of 8 reels':'Jing’s second film · Play as Doctor'];
+  }
   function seminar(){
     const replies=saved().answers||{};
     card('Jing’s reading room',['One page on every table. Under each question a space is left for a reply.',
       '“You can change your mind. Just put the date on both.”'],[
       ...questions.map((q,i)=>[q.title,()=>question(i),'q'+i,replies[i]?q.answers[replies[i].answer][0]:'']),
+      doctorFilm(),
       ['Make a little lending library',library,'library'],
       ['Afternoon meeting · 4:30',()=>later(1000,club,'Jing is by the blackboard.'),'meet'],
       ['The blue folder',folder,'folder'],exit]);

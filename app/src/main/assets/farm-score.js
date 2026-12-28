@@ -451,6 +451,17 @@ window.FarmScore=(()=>{
     '5---3--- 6---6-8- 9-8-6--- 5----.2- 3---8--9 a---8-6- 4-----6- s----.4- 5---3--- 6---5-3- 4-6-8--- 9-----4- 3-5-6-39 8---5--- 7-9-7-2- 1-------',
     '1---.3-- 4--6--1- 2---4-6- 2--.5---');
 
+  // The jump down from seven to three is the first sound of Jing’s
+  // own television score. Doctor keeps stopping to listen for it.
+  part('pawprints','Two Front Paws','Doctor’s other morning',61,228,6,'pawprints','mallet pluck reed',
+    'AEFC dAGC FAES DgPA',
+    '7-3.36 5.35-2 46-8.4 3--.1. .26-46 3-18.6 575-29 8--35. 6-48-6 a.86.3 7-5.37 s-3-52 46-2.1 2-57-5 8-6.83 6---..',
+    '3-.5.6 5-3--2 1--46- 3--.1-');
+  part('tealeaves','Which Side of the Cup','In the projection room',61,135,8,'tealeaves','breath piano cello',
+    'AcFD gEFA FCdA DFSA',
+    '7-3----. 5---3-2- 4--68-6- 4-----2- .2-57--9 7---5-3- 4---8-6- 3--.1--- 6---48-a 9-8-5--- 6----.4- 3---8--6 4-2----4 s---4-1- 3-----7- 6-------',
+    '3---.1-3 5---3-1- 4--6--4- 2-4-.6--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -590,7 +601,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','turnstile','moontide','nightwire','elevenseconds','outofframe','aisles','porchlight','till','picnic','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','pawprints','tealeaves','turnstile','moontide','nightwire','elevenseconds','outofframe','aisles','porchlight','till','picnic','calipers','waterwheel','cushion','stairlight','windowsill','teacup','daywater','columns','sleepwalker','windowlight','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -862,6 +873,14 @@ window.FarmScore=(()=>{
       if(i===0)beat('cello',root-12+h[1],7.88,.096,1);
       if(i===2||i===5)beat('harp',root-12+h[i===2?3:4],3.83,.079,i===2?3:0,.14);
       if(i===7&&b%4===2)beat('celesta',root+19,2.93,.065,4,.345);
+    }else if(k==='pawprints'){
+      if((i===1||i===3)&&b%4!==3)beat('pluck',root-12+h[i===1?2:3],.65,.097,i===1?0:4,.041);
+      if(i===2&&b%4===3)beat('china',root+16,.19,.054,2,.265);
+      if(i===0&&b%2)beat('brush',60,.37,.037,3);
+    }else if(k==='tealeaves'){
+      if(i===0)beat('cello',root-12+h[1],6.8,.067,1);
+      if((i===3||i===5)&&b%4!==3)beat('harp',root-12+h[i===3?3:4],2.6,.084,i===3?3:1,.08);
+      if(i===6&&b%4===3)beat('celesta',root+12+h[3],2.75,.056,4,.31);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);

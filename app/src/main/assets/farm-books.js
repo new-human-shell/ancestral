@@ -69,6 +69,7 @@ window.FarmBooks=(()=>{
       else if(id==='school'||id==='workshop')FarmBookSchool[id](c);
       else{
         FarmBookWorlds[id](c);
+        if(id==='radical')path('paw-arrive','Doctor’s Other Morning');
         if(id==='math')path('measure-arrive','The Night School of Measurement');
         if(id==='writing')path('hill-arrive','The Hill That Calls Back');
         if(id==='we')path('river-arrive','Walk into the Lower River');
