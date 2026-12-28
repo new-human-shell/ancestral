@@ -44,6 +44,7 @@ window.FarmDevices=(()=>{
   }
   function home(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
+    if(window.FarmMeasure?.has?.(FarmGame.inspect().area))return FarmMeasure.guide();
     if(window.FarmFlats?.has?.(FarmGame.inspect().area||''))return FarmFlats.phone();
     if(window.FarmSky?.aboard?.())return FarmSky.phone();
     if(window.FarmThursdayRiver?.op?.())return FarmThursdayRiver.phone();

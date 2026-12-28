@@ -1,0 +1,75 @@
+/* Tiled baths • copper, ink and blue enamel. */
+[data-kind=life-measure] .dialog-inner{padding:13px}
+[data-kind=life-measure] .dialog-head{margin-bottom:7px}
+[data-kind=life-measure] .dialog-head h2{font-size:clamp(19px,5vw,25px);line-height:1.2;overflow-wrap:anywhere}
+[data-kind=life-measure] .life-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+[data-kind=life-measure] .life-option{font-size:15px;line-height:1.24;padding:8px;overflow-wrap:anywhere;white-space:normal;min-width:0}
+[data-kind=life-measure] .life-actions button:first-child,
+.ms .ms-grid .life-option[aria-pressed=true]{background:#205474;color:#fff6da;border-color:#33263b;box-shadow:inset 0 2px #64a8b9}
+[data-kind=life-measure] .life-actions button:first-child small,.ms .ms-grid .life-option[aria-pressed=true] small{color:#ffe8ba}
+[data-kind=life-measure] .life-actions button:last-child:nth-child(odd),
+[data-kind=life-measure] .life-actions button:is([data-choice^=finish-],[data-choice^=answer-]){grid-column:1/-1}
+[data-kind=life-measure] .life-actions button[data-choice=way-1]{background:#8b3531;color:#fff6da;box-shadow:inset 0 2px #ec9d4e;border-color:#55283d}
+[data-kind=life-measure] .life-actions button[data-choice=way-1] small{color:#ffebb5}
+[data-kind=life-measure] :is(button,input,textarea):focus-visible{outline:3px solid #ae3a25;outline-offset:1px}
+.ms{color:#3f2b45;overflow-wrap:anywhere}
+.ms .life-pixel{max-width:408px;margin:7px auto 10px;image-rendering:pixelated}
+.ms .ms-touch{touch-action:manipulation;cursor:crosshair}
+.ms p{font-size:15px;margin:7px 0;white-space:pre-wrap}
+.ms .life-note{font:12px/1.4 system-ui,sans-serif;color:#61403f;margin:7px 0}
+.ms .ms-date{color:#334367;background:#f1d4a9;padding:4px 6px;font:600 12px/1.37 system-ui,sans-serif;text-align:center}
+.ms .ms-ribbon{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font:600 13px/1.35 system-ui,sans-serif;margin:7px 0;color:#862a38}
+.ms .ms-ribbon span{text-align:right;color:#2b4366}
+.ms .ms-leaf{margin:7px 0;padding:5px 9px;background:#fff1cc;border-left:4px solid #a74635}
+.ms .ms-leaf b{font:700 13px/1.3 system-ui,sans-serif;color:#772e3a}
+.ms .ms-leaf:nth-of-type(even){border-color:#4e6485}
+.ms .ms-leaf:nth-of-type(even) b{color:#37436d}
+.ms .ms-leaf p,.ms .ms-speaker p{margin:2px 0}
+.ms .ms-speaker{gap:10px;margin:9px 0}
+.ms .ms-speaker b{color:#832d38}
+.ms :is(textarea,input){margin:5px 0;display:block;font-size:16px;max-width:100%;width:100%;min-width:0;box-sizing:border-box}
+.ms textarea{padding:8px;background:#fff3d3;color:#412b45;border:2px solid #804739;border-radius:5px;resize:vertical;line-height:1.35}
+.ms textarea[data-ms=text],.ms textarea[data-ms=body]{font-family:ui-monospace,monospace}
+.ms .ms-grid{display:grid;gap:6px;margin:6px 0}
+.ms .ms-grid:empty,.ms .ms-status:empty{display:none}
+.ms-grid.ms-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ms-grid.ms-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ms-grid.ms-g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ms-grid.ms-g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+[data-kind=life-measure] .ms-grid .life-option{padding:6px 4px;font-size:14px;line-height:1.2;text-align:center}
+.ms .ms-grid .life-option small{font:12px/1.2 system-ui,sans-serif}
+.ms .ms-grid .life-option .ms-icon{display:block;image-rendering:pixelated;width:28px;height:28px;margin:0 auto 2px;background:transparent;border-radius:2px}
+[data-kind=life-measure] .ms-grid:is(.ms-g5,[data-ms=strip]) .life-option{font:600 13px/1.18 system-ui,sans-serif;padding:6px 2px}
+.ms .ms-grid .life-option:only-child{grid-column:1/-1}
+.ms .ms-grid .life-option:disabled{background:#efddaf;border-color:#b99361;color:#75534c;cursor:auto;box-shadow:none}
+@media(max-width:357px){
+  [data-kind=life-measure] .life-option{font-size:14px}
+  .ms .ms-grid{gap:4px}
+  [data-kind=life-measure] .ms-grid .life-option{font-size:13px;padding-inline:2px}
+  .ms .ms-grid .life-option small,.ms .ms-date{font-size:11px}
+  .ms .ms-ribbon{font-size:12px}
+}
+@media(max-height:520px){.ms .life-pixel{max-width:55vh}}
+
+.ms .ms-grid.ms-g6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.ms .ms-grid.ms-g7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.ms .ms-grid.ms-g1{grid-template-columns:minmax(0,1fr)}
+.ms .ms-grid .life-option{touch-action:manipulation}
+.ms .ms-grid:is([data-ms=cursor],[data-ms=notes],[data-ms=keys],[data-ms=lengths],[data-ms=axles]){gap:4px}
+[data-kind=life-measure] .ms-grid:is(.ms-g6,.ms-g7,[data-ms=notes]) .life-option{padding:4px 1px;font:600 13px/1.16 system-ui,sans-serif}
+.ms .ms-date{background:#efdab1;border-block:1px solid #c59c68}
+.ms .ms-status .ms-date{font-variant-numeric:tabular-nums}
+.ms .ms-speaker .life-portrait{width:46px;height:46px}
+.ms .ms-grid[data-ms=keys] .life-option[data-choice=try],
+.ms .ms-grid[data-ms=pin] .life-option[data-choice=pin]{background:#8b3531;color:#fff6da;box-shadow:inset 0 2px #e98548;border-color:#55283d}
+.ms .ms-grid[data-ms=keys] .life-option[data-choice=try] small{color:#fff6da}
+.ms .ms-rule{background:#153d51;color:#fff5cc;padding:7px;border:2px solid #a06645;font:600 14px/1.42 system-ui,sans-serif;text-align:center;margin:6px 0}
+.ms .ms-grid[data-ms=rooms] .life-option small{font-size:11px}
+.ms .ms-grid[data-ms=rooms] .life-option{padding:6px 2px}
+@media(max-width:357px){
+ .ms .ms-grid:is(.ms-g6,.ms-g7){gap:2px}
+ .ms .ms-grid.ms-g7 .life-option{font-size:12px}
+ .ms .ms-grid.ms-g7 .life-option small{font-size:10px}
+ .ms .ms-rule{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.ms .life-option{transition:none}}
