@@ -622,6 +622,7 @@ window.FarmGame=(()=>{
       exitPoint=map.targets.find(t=>t.id==='exit')||null;
       addActors(previous);
       window.FarmChildWorld?.prepare?.({area,map,time,actors,clock,player,makeActor,passable,previous});
+      window.FarmLater?.prepare?.({area,map,time,actors,player,passable});
     }else{
       const count=rooms();
       bounds={x:-84,y:42,w:168+(count-1)*roomW,h:112};
@@ -1489,6 +1490,7 @@ window.FarmGame=(()=>{
       p.rect(camera.x,camera.y,width,height,'#203239');
       map.paint(d,p,clock,time,sprites);
       window.FarmChildWorld?.paint?.({p,d,area,time,actors,clock,player,sprites});
+      window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of actors){
       if(a.carried)continue;

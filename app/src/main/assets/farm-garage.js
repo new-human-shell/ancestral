@@ -138,6 +138,14 @@ window.FarmGarage=(()=>{
 
   function draw(api){powderRoom(api);garage(api);}
   function look(target,t){
+    if(target.id==='garage-storage'){
+      FarmPage.scene(target.label,['A box labeled MISC. Inside it, a smaller box labeled MISC.',
+        'Four old road maps. On each one, the same place circled in blue. A parking receipt with a little drawing of a bowl.'],[
+        ['Four Hours to Breakfast','coast-drive','coast','The long way to Mei’s table'],
+        ['Close the box',closeModal,'back']
+      ]);
+      return true;
+    }
     if(!['trash-day','trash-bin','recycle-bin'].includes(target.id))return false;
     const days=(4-t.dayOfWeek+7)%7;
     const date=new Date(t.year,t.month,t.day+days).toLocaleDateString(undefined,{month:'short',day:'numeric'});

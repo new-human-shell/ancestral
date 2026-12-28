@@ -30,6 +30,7 @@ window.FarmYears=(()=>{
       fine('Visit a year and walk around. The hour stays the same. Come back to any mark whenever you like. The future is imagined.'),[
       FarmDay.away(FarmGame.inspect().area,FarmDay.time())&&['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],
       ...ages.map((n,i)=>[n+'   ·   '+titles[i]+(a===n?'   ✓':''),()=>era(n),'age'+n,n===28?'Walk as Luna, twenty-five years later.':n===3?'Go home to today.':null]),
+      window.FarmLater?.entry?.(),
       ['When Mei and Jason first knew one another','apartment','apartment','A reconstruction, before Ramya and Luna.'],
       ['The station in an old photo','elsewhen','elsewhen','Edmonton, Santa Barbara, California, the trading floor and Escondido.'],
       ['Letters in the house','capsule','capsule'],['Ordinary time','clock','clock']]);
@@ -80,7 +81,7 @@ window.FarmYears=(()=>{
       28:[['Walk through the front door',()=>FarmGame.goHome(),'home'],['The old computer','old-home','computer','There are still two accounts on it.'],['Find the old theater','her-book','theater'],['My little police car',()=>relic('car'),'car'],['How I used to say it','recording','tape'],['See him before he was my father','santabarbara','before'],['Christmas, sometime later','carolina']]
     };
     show(future()?'Twenty-five years later':'Luna at '+a,fine('An imagined visit · '+(future()?'You’re walking as Luna.':'You can always go back.'))+
-      text(FarmLulu.grownLine())+([8,15].includes(a)?fine(schedule()):''),[['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],...paths[a],['Letters in the house','capsule','letters'],['Go to another year',years,'years'],close]);
+      text(FarmLulu.grownLine())+([8,15].includes(a)?fine(schedule()):''),[['Return to the present',FarmDay.present,'present','Home · Today · Local time · Luna at 3'],window.FarmLater?.entry?.(),...paths[a],['Letters in the house','capsule','letters'],['Go to another year',years,'years'],close]);
   }
   function switches(n=0){
     const root=show('Up on tiptoe',canvas(112,53,'A wall switch and a small hand')+
@@ -122,7 +123,7 @@ window.FarmYears=(()=>{
     const root=show(location?places[location]:'Letters in the house',canvas(146,45,'A hand-addressed envelope between the pages')+
       text(found.length?future()?'I almost put it back. I thought it was somebody else’s bookmark.':'The fold in the paper tells you how long it’s been here.':'A good place to hide something.')+
       fine('Fiction and your own writing, saved on this device.'),[
-      ...rows,...(future()?[]:[['Write a letter for later',()=>write(location),'write']]),
+      ...rows,...(future()?[window.FarmLater?.entry?.()]:[['Write a letter for later',()=>write(location),'write']]),
       location&&['Elsewhere in the house',()=>capsule(),'all'],['Visit a different year',years,'years']]);
     animate(root,({rect:r,poly:f},n)=>{
       r(0,0,146,45,'#65424a');
@@ -150,16 +151,19 @@ window.FarmYears=(()=>{
             ['Seal it and leave it here',()=>{if(!set('letters',[...get('letters',[]),l]))return;
               event('letter-written','While she slept, you left a letter in the house.');
               scene('For Luna at '+l.to,'You put everything back just as it was.',[close,['Visit her at '+l.to,()=>era(l.to),'visit']]);},'seal'],
+            window.FarmLater?.foldChoice?.(l,letters().length),
             ['Another draft',()=>write(l.location,l.body,l.to),'edit']]);
         },'fold']]);
     root.querySelectorAll('label,select').forEach(el=>el.style.cssText='display:block;width:100%;font:inherit;color:inherit;padding:6px 0;');
   }
   function read(i){
     const letter=letters()[i];if(!letter||!canRead(letter))return capsule();
+    if(window.FarmLater?.sealed?.(i,letter,()=>read(i)))return;
     event('read.'+i,'An envelope addressed to you, in '+letter.author+'’s handwriting.');
     const root=show('For Luna','<div data-score="letter" class="life-paper">'+fine(letter.date+' · Written when you were '+letter.from)+text(letter.body)+'</div>'+
       (future()?text('A crease through the same word on both sides. You fold it the other way.'):''),[
        ['Put it back',closeModal,'back'],['Sit with it a little longer',()=>{root.querySelector('.life-actions').replaceChildren();},'sit'],
+       window.FarmLater?.answerChoice?.(i,letter),
        future()&&['What else was on the computer?','old-home','computer'],['Visit another year',years,'years']]);
   }
   function relic(id){
@@ -189,11 +193,12 @@ window.FarmYears=(()=>{
     }};
     event('older.'+id,spec[1]);
     show(spec[0],text(spec[1]),[loc&&letters().some(l=>l.location===loc)&&['A corner of a folded page',()=>capsule(loc),'envelope'],
-      [spec[2],go,'inspect'],['The pencil marks',years],close]);
+      [spec[2],go,'inspect'],window.FarmLater?.relic?.(id),['The pencil marks',years],close]);
     return true;
   }
   function look(t){
     if(!FarmLife.household)return false;
+    if(window.FarmLater?.look?.(t))return true;
     if(t.id==='capsule'){capsule('shelf');return true;}
     if(future()&&t.id.startsWith('desk-')){open('old-home');return true;}
     if(future()&&relic(t.id))return true;
@@ -210,7 +215,7 @@ window.FarmYears=(()=>{
       ramya:[['Your dad had us save every draft. I still have one where the only thing that worked was the button for quitting.','The old files','old-home'],['You know he used to write a lot of books. I’ve read a few sentences in them more times than he has.','Read together','library'],['You used to hear the door before he did. I’d just be taking my shoes off, and there you’d be.','Find the old house','escondido']]
     };
     const [line,label,route]=turn('family28.'+k,chats[k]);
-    show(FarmLife.names[k],fine('A possible evening · twenty-five years later')+say(k,FarmKeepsakes.learned(k,FarmDay.time())||line),[[label,route,'follow'],['One more minute',()=>talk(a),'again'],['Sit in the quiet',closeModal]]);
+    show(FarmLife.names[k],fine('A possible evening · twenty-five years later')+say(k,FarmKeepsakes.learned(k,FarmDay.time())||line),[[label,route,'follow'],window.FarmLater?.ask?.(k),['One more minute',()=>talk(a),'again'],['Sit in the quiet',closeModal]]);
     return true;
   }
   function decorate({rect:r},zone){

@@ -13,6 +13,7 @@ window.FarmLessons=(()=>{
       ['The dropped one',()=>fountain(speed,'drop')],['The thrown one',()=>fountain(speed,'throw')],
       ['Together',()=>fountain(speed,'both')],['Change speed',()=>fountain(speed%75+25)]
     ];
+    choices.push(['Across the snow to the university',()=>FarmLife.open('campus-snow')]);
     const root=page('Edmonton · frozen fountain',launched?'Two snowballs. One clock.':
       'Let go of one snowball and throw the other sideways at '+speed+' pixels per second. In still air, neglecting drag, which one lands first?',choices,
       canvas('Two snowballs above the ice',144,80));
@@ -142,13 +143,15 @@ window.FarmLessons=(()=>{
         [['Draw some odd numbers',()=>squares(1,true)],['Cut up a circle',()=>circle(1,true)]]);
     };
     page('A class by the sea','The printed plan says “Apply the formula.” Someone in the back wants to know who thought of it.',
-      [['Answer the question',aside],['Hand out the worksheet',()=>page('A raised hand','Nobody has picked up a pencil yet. I can hear the waves in the pause.',[['Follow the question',aside]])]]);
+      [['Answer the question',aside],['Hand out the worksheet',()=>page('A raised hand','Nobody has picked up a pencil yet. I can hear the waves in the pause.',[['Follow the question',aside]])],
+        ['Walk around campus',()=>FarmLife.open('campus-courtyard')]]);
   }
   function dissertation(){
     const {panel,action,get,put}=ui();
     const root=panel('Unfinished dissertation','<p>Chapter 4\n\nIt would be enough, at this point, to show that</p>'+
       '<label>A thought in the margin<textarea rows="4" maxlength="720" placeholder="Maybe if…"></textarea></label>'+
-      '<div class="away-line">'+action('save','Keep the note')+'</div><small>The sentence still ends there.</small>',{
+      '<div class="away-line">'+action('save','Keep the note')+action('office','Walk into the old office')+'</div><small>The sentence still ends there.</small>',{
+      office:()=>{put('margin',root.querySelector('textarea').value);FarmLife.open('campus-office');},
       save:()=>{put('margin',root.querySelector('textarea').value);ui().page('Unfinished dissertation','I put the pages back under the coffee cup. Four more words would make a sentence.',[['Look again',dissertation]]);}
     });
     root.querySelector('textarea').value=get('margin','');
@@ -207,6 +210,7 @@ window.FarmLessons=(()=>{
         [stage===2?'Turn inland':'Take the coast road',stage===2?routeWrong:()=>advance(8)]]:
       [[stage?'Drive another hour':'Start the car',()=>advance(stage+1)]];
     if(stage!==4&&stage!==9)choices.push(['Tune the radio · '+scores[station][0],tune]);
+    choices.push(['Four Hours to Breakfast · Take the wheel',()=>FarmLife.open('coast-drive')]);
     if(stage===9)milestone('drive','I made the eight-hour round trip for breakfast with Mei.');
     const hour=stage<=4?stage:stage-5+20;
     const root=page('California · '+(hour%12||12)+':10 '+(hour>=12&&hour<24?'PM':'AM'),roadLines[stage],choices,

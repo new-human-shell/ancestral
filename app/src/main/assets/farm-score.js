@@ -127,6 +127,21 @@ window.FarmScore=(()=>{
     '7-3----. 5---32-- 3--.6-8- 7----.5- 6--42--- 2-5-.7-- 8---5-3- 4------. 6-8--.b- s--4-1-- 3-5--3-2 6----.83 4--.6-42 3--5-7-- 6-4--21- 1------.',
     '1----.4- 3--.52-- M--.1-3- 2------.');
 
+  // A turn signal accents the wrong beat. The tune that crossed the
+  // dashboard in the dark turns up on a different instrument at breakfast.
+  part('lamps','Exit 47, Lights on the Left','Coast road before dawn',62,201,8,'still','piano pluck flute',
+    'ACFE DgCA FJBG DfSA',
+    '.36-8-75 3---.5-- 4-6-8-9- 7----.52 4--.2-46 7---5-.2 3-5-8-97 6----.53 .46-8-a9 5---.3-- 6-29-f-6 7----.52 4--62--- s---.4-1 3-s-7-9- 6------.',
+    '1---.3-2 1--5-3-. 4--1-M-1 3------.');
+  part('orange','Sunday, Through the Glass','Breakfast with Mei',62,212,6,'waltz','reed piano strings',
+    'FcDG CgFA DgCE FfGC',
+    '.36-8- 75-3-- 4-62-4 7----. .35-8- 9--75- 6--4-1 3----. 46-98- 7-25-2 3-5a-8 7--5-. .46-8- s-54-2 5-72-5 8----.',
+    '1-41-- 3--5-3 4--2-M 2----.');
+  part('chalk','What Do You Mean, Together?','A blackboard by the sea',60,208,7,'gears','piano flute pluck',
+    'FDcG AEFC DgAC DfGC',
+    '4-6-8-9 6-4.2-- 3-5-8-7 5---2-3 6-3-1-M 3-5-7-9 8--6-4- 3---.5- 4.26-9- 7-52-7- 6-38-9- a---5-3 4-26-8- s-41-2- 5.7.9-7 8------',
+    '1-3-1-4 M--12-- 3--5-3- 2----.5');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -426,6 +441,9 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area.startsWith('coast-'))return ['grove','station','breakfast','flat','pools'].includes(area.slice(6))?'orange':'lamps';
+    if(area.startsWith('campus-'))return ['rink','shelves','glass','snow'].includes(area.slice(7))?'snow':
+      area==='campus-window'?'unwritten':area==='campus-tide'?'west':area==='campus-office'?'ink':'chalk';
     if(area==='jing-flat')return 'blueGlass';
     if(area==='jing-landing'||area==='jing-club')return 'forest';
     if(area==='call-street')return time.night?'night':'secondCup';

@@ -183,7 +183,9 @@ window.FarmDevices=(()=>{
       fine('Choose a walk to go straight there. The little town runs on your local clock.'),
       [['Briarwood Road','neighborhood','neighborhood','Grandma, the school, a dog whose name you know.'],
        ['An old photograph','elsewhen','elsewhen','Go back to a place, then take the same road home.'],
-       !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Jing’s upstairs apartment','jing-landing','jing','An orange cat sits in the window.'],['The hospital','call-street','hospital','The lamps on the path stay on all night.'],['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);
+       !FarmLife.visiting&&['Places I remember','atlas','atlas'],['Jing’s upstairs apartment','jing-landing','jing','An orange cat sits in the window.'],['The hospital','call-street','hospital','The lamps on the path stay on all night.'],['Four Hours to Breakfast','coast-drive','coast','A road map in the garage, an early morning with Mei.'],
+       ['Campus by the sea','campus-courtyard','campus'],['Edmonton in winter','campus-snow','snow'],
+       ['Grandma’s kitchen','grandma'],['The Russell Dynasty','briarwood'],['Christmas, one day','carolina'],FarmLife.household&&['Back to the house',()=>FarmGame.goHome(),'home'],['Find a nearby person or object','clock'],back('jason')]);
   }
   function journal(){
     const pages=get('journal',[]);
