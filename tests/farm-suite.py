@@ -56,6 +56,10 @@ def run(browser):
     farm.walk(p, "look", "ducks", "modal")
     assert p.locator("#modal-title").inner_text() == "Are you pooping?"
     farm.click(p, "#modal .close")
+    tap(p, 480, 50)  # Left jets immediately below the picture.
+    assert not p.evaluate("modal.open") and "bubbling" in p.locator("#toast").text_content()
+    tap(p, 480, 50)
+    assert "still" in p.locator("#toast").text_content()
     switch(p, "jacuzzi", "bubbling", "still")
     switch(p, "shower", "patters", "stops")
     tap(p, 594, 141)

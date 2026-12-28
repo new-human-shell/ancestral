@@ -5,10 +5,20 @@ window.FarmNight=(()=>{
   const storage='ancestral.lights-out.v1';
   let saved=null,preview=null;
   try{saved=JSON.parse(localStorage.getItem(storage));}catch{}
-  function key(t,model){
-    if(!t.bedtime||FarmDay.role(model.profile)!=='jason'||(model.visiting&&!model.houseKey))return null;
+  function nightId(t,visiting){
+    if(!t.bedtime)return null;
     const date=new Date(t.year,t.month,t.day-(t.minutes<405?1:0),12);
-    return (model.visiting?'key':'home')+'-'+date.toDateString();
+    return (visiting?'key':'home')+'-'+date.toDateString();
+  }
+  function key(t,model){
+    if(FarmDay.role(model.profile)!=='jason'||(model.visiting&&!model.houseKey))return null;
+    return nightId(t,model.visiting);
+  }
+  function resumeVisit(){
+    return FarmKeys.held()?.role==='jason'&&saved?.inBed===true&&saved.night===nightId(FarmDay.time(),true);
+  }
+  function leaveVisit(){
+    if(resumeVisit())saveRecord({...saved,inBed:false});
   }
   function read(t,model){
     const record=t.preview?preview:saved;
@@ -19,6 +29,9 @@ window.FarmNight=(()=>{
     if(!night)return;
     const record={night,inBed};
     if(t.preview){preview=record;return;}
+    saveRecord(record);
+  }
+  function saveRecord(record){
     saved=record;
     try{localStorage.setItem(storage,JSON.stringify(record));}
     catch{toast('Could not save tonight’s lights on this device.');}
@@ -129,5 +142,5 @@ window.FarmNight=(()=>{
     }
     refresh();
   }
-  return {canSettle,timeFor,remember,read,talk,mask,receiver,monitor};
+  return {canSettle,timeFor,remember,read,resumeVisit,leaveVisit,talk,mask,receiver,monitor};
 })();

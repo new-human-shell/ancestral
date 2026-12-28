@@ -27,6 +27,7 @@ window.FarmOutings=(()=>{
     const r=(x,y,w,h,tint)=>p.rect(left+x,top+y,w,h,tint);
     const e=(x,y,w,h,tint)=>p.ellipse(left+x,top+y,w,h,tint);
     const beat=Math.floor(clock*6),white='#fff9db',ink='#19243d';
+    if(c<3&&clock%10>=4)return FarmTV[c](r,e,clock%10-4);
     if(c===0){
       // A jellyfish drifts past the pineapple burger stand on the reef.
       r(0,0,40,22,'#2cbedc');r(0,7,40,10,'#1ca6cd');r(0,13,40,5,'#1389bb');
@@ -141,11 +142,21 @@ window.FarmOutings=(()=>{
       return '<button type="button" class="btn '+(playing?'green':'')+'" aria-pressed="'+playing+'" data-channel="'+i+'"><canvas aria-hidden="true" class="farm-tv-thumb" width="40" height="22"></canvas><span>'+esc(name)+(title===name?'':'<small>'+esc(title)+'</small>')+'</span></button>';
     }).join('')+'<button type="button" class="btn" id="farm-tv-off">Turn TV off</button></div>';
     showModal('Bedroom TV','farm-tv',html,closeModal);
+    const previews=[];
     for(const b of modal.querySelectorAll('[data-channel]')){
       const channel=Number(b.dataset.channel);
-      drawTV(FarmArt.brush(b.querySelector('canvas').getContext('2d')),0,0,channel,1);
+      previews.push(FarmArt.brush(b.querySelector('canvas').getContext('2d')));
       b.onclick=()=>{adultChannel=channel;adultOn=true;closeModal();toast('Watching '+adult[channel].name);};
     }
+    const guide=modal.querySelector('.farm-tv-menu');
+    let frame=0;
+    function preview(){
+      if(!guide.isConnected||!modal.open)return;
+      previews.forEach((p,i)=>drawTV(p,0,0,i,1+frame/6));
+      frame++;
+      setTimeout(preview,167);
+    }
+    preview();
     modal.querySelector('#farm-tv-off').onclick=()=>{tvOff();closeModal();};
   }
   function bedtimeLine(n){

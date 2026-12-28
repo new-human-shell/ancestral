@@ -373,6 +373,11 @@ window.FarmHouses=(()=>{
         const adult=!cartoon&&show?.adultShow(time);
         const on=cartoon?(time.cartoons||cartoon.manual):id==='rabbit'&&(adult?.on??watching);
         if(!on)return;
+        if(!cartoon&&lampsOff){
+          const glow=['#8beaff','#ebf7ff','#cdacff','#a8e6fa'][adult.channel];
+          e(292,65,56,34,glow+'20');e(292,69,40,28,glow+'18');
+          f([[323,118],[255,60],[330,50],[366,117]],glow+'16');
+        }
         e(x,top+14,w/2+9,23,'#8fcbff19');
         if(!cartoon)return show?.drawTV(p,l+3,top+3,adult.channel,clock);
         const c=cartoon.manual?cartoon.channel:show?.kidsChannel(time)||0;
@@ -436,10 +441,6 @@ window.FarmHouses=(()=>{
       look('master-tv',316,123,'Bedroom TV','Choose something to watch together.',box(323,100,46,36));
       if(lampsOff){
         r(217,8,159,136,time.sleep?'#181344a8':time.breakfast?'#4029575c':'#1b1a558e');
-        if(watching){
-          e(292,65,56,34,'#a4b6ff20');e(292,69,40,28,'#8bc7ff18');
-          f([[323,118],[255,60],[330,50],[366,117]],'#80d6ff16');
-        }
       }
       wall(212,9,6,140);wall(212,145,63,6);wall(309,145,67,6);threshold(292,145,34);
       area('Master bedroom',213,0,164,150);

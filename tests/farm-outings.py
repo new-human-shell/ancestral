@@ -58,6 +58,20 @@ with sync_playwright() as pw:
         }''')
     thumbnails=p.locator('.farm-tv-thumb').evaluate_all('nodes=>nodes.map(c=>c.toDataURL())')
     assert len(set(thumbnails))==4
+    p.clock.run_for(3300)
+    closeups=p.locator('.farm-tv-thumb').evaluate_all('nodes=>nodes.map(c=>c.toDataURL())')
+    assert len(set(thumbnails[:3]+closeups[:3]))==6
+    # Nothing may escape the bezel, even when the scenery and characters scroll.
+    assert p.evaluate('''()=>{
+        let inside=true;
+        const brush={
+          rect(x,y,w,h){inside &&= x>=0&&y>=0&&x+w<=40&&y+h<=22;},
+          ellipse(x,y,w,h){inside &&= x-w>=0&&y-h>=0&&x+w<40&&y+h<22;}
+        };
+        for(let channel=0;channel<3;channel++)
+          for(let i=0;i<600;i++)FarmOutings.drawTV(brush,0,0,channel,i/60);
+        return inside;
+    }''')
     for i,name in enumerate(['SpongeBob SquarePants','South Park','Harry Potter','Quiet sailboats']):
         button=f'[data-channel="{i}"]'
         assert name in p.locator(button).inner_text()

@@ -56,7 +56,9 @@ def check_dark(p):
     assert s["asleep"] and s["sitting"] == "bed" and s["time"]["lightsOut"]
     assert not p.locator(".night-choices").is_visible()
     assert p.evaluate("FarmOutings.adultShow().on === false")
-    assert max(pixel_data(p, 250, 40, 80, 55)[1::4]) < 50
+    # In the visitor scene Solomon’s sprite is a file:// image, which blocks canvas reads.
+    if not s["visiting"]:
+        assert max(pixel_data(p, 250, 40, 80, 55)[1::4]) < 50
 
 
 def test_evening(browser):
@@ -76,6 +78,11 @@ def test_evening(browser):
         assert frame != pixel_data(p, 326, 103, 40, 22)
         assert frame not in frames
         frames.append(frame)
+    farm.click(p, "#farm-action")
+    farm.click(p, "#farm-tv-off")
+    farm.click(p, "#farm-clock")
+    assert "TV is off" in p.locator("#modal").inner_text()
+    farm.click(p, "#modal .close")
     monitor(p, "Asleep")
     assert farm.data(p)["sitting"] == "bed"
     for key, line in [("mei", "monitor"), ("ramya", "goyls")]:
@@ -133,6 +140,38 @@ def blocked(p):
     p.clock.run_for(1600)
     assert farm.data(p)["scene"] == "outside"
     assert "Visiting hours" in p.locator("#farm-context").text_content()
+    farm.click(p, "#farm-clock")
+    status = p.locator("#editor > p").first.inner_text()
+    assert "Visiting hours" in status and "Luna" not in status and "TV" not in status
+    farm.click(p, "#modal .close")
+
+
+def test_key_resume(browser):
+    p, errors = farm.household(browser, 23, 45)
+    # The invitation handshake is covered by farm-keys.py. Start with the redeemed key.
+    p.evaluate("""() => localStorage.setItem('ancestral.farm.house-key.v1', JSON.stringify({role:'jason'}))""")
+    p.reload()
+    p.clock.run_for(350)
+    assert not farm.data(p)["visiting"]
+    farm.click(p, "#farm-clock")
+    farm.click(p, "#farm-visit")
+    farm.walk(p, "door", "home", "rabbit")
+    bed(p)
+    farm.click(p, "#farm-lights-out")
+    check_dark(p)
+    p.clock.fast_forward(3600000)
+    p.reload()
+    p.clock.run_for(350)
+    assert farm.data(p)["visiting"] and farm.data(p)["role"] == "jason"
+    check_dark(p)
+    farm.click(p, "#farm-clock")
+    farm.click(p, "#farm-return-home")
+    assert not farm.data(p)["visiting"]
+    p.reload()
+    p.clock.run_for(350)
+    assert not farm.data(p)["visiting"] and not farm.data(p)["asleep"]
+    assert not errors, errors
+    p.close()
 
 
 def test_guest(browser):
@@ -168,5 +207,6 @@ if __name__ == "__main__":
         b = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"))
         test_evening(b)
         test_guest(b)
+        test_key_resume(b)
         b.close()
         print("PASS TV, monitor, mask, bedtime dialogue, wake options, overnight reload and visiting hours")

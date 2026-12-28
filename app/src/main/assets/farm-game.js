@@ -886,6 +886,7 @@ window.FarmGame=(()=>{
     for(const t of targets().slice().sort((a,b)=>b.y-a.y)){
       const box=t.hitbox;
       if(box&&p.x>=box.x&&p.x<box.x+box.w&&p.y>=box.y&&p.y<box.y+box.h){hit=t;break;}
+      if(box&&t.kind==='look')continue;
       const door=t.kind==='door',w=door?49:t.kind==='exit'?16:12,h=door?(t.home?111:82):30;
       if(door&&t.home==='rabbit'&&p.x>t.x+43&&p.x<t.x+92&&p.y>=63&&p.y<=105){hit=t;break;}
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}

@@ -166,7 +166,7 @@ window.FarmDay=(()=>{
       {id:'visit:parents',name:'Susie & Mark’s house',residents:[
         actor('mark','The fish know exactly when it’s time for a snack.'),actor('susie','Come on in. It’s warm by the fire.')]}],
       watch:showClock,homes:showClock,phone:showClock,controls:Homestead.controls,
-      enterSettings:()=>navigate('home')});
+      enterSettings:()=>{FarmNight.leaveVisit();navigate('home');}});
   }
   function localTime(){
     if(preview!==null||previewDate!==null){preview=null;previewDate=null;if(FarmGame.isOpen())FarmGame.changeTime();}
@@ -178,10 +178,13 @@ window.FarmDay=(()=>{
     const canVisit=!data.visiting&&(!houses.some(h=>homeKind(h,state.profile)==='rabbit')||!!FarmKeys.held());
     const inbox=messages.map(m=>'<div class="evening-text">'+(people[m.id]?avatar(people[m.id]):'')+
       '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
-    const stop=data.time.lightsOut?'The bedroom is dark.':t.nap?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
+    const closed=data.visiting&&!FarmKeys.canEnter(!!FarmKeys.held());
+    const tvOn=FarmOutings.adultShow(t).on??(t.bedtime&&!t.sleep&&!t.breakfast&&!data.time.lightsOut);
+    const stop=closed?'Rabbit’s Howse is closed. Visiting hours are 6:45 AM–8:30 PM.':
+      data.time.lightsOut&&!tvOn?'The bedroom is dark.':t.nap?'Luna is at preschool. Mei is “napping” in the guest room upstairs.':
       t.breakfast?'Mei is making Luna’s breakfast. Ramya is sleeping in.':
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
-      t.sleep?'The TV is off. The house is quiet.':
+      t.bedtime&&!tvOn?'The TV is off. The house is quiet.':
       t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
     const times=[['','Local time'],[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
@@ -202,7 +205,7 @@ window.FarmDay=(()=>{
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div><label class="field"><span>Preview date (trivia, trash day, pharmacy and weekend outings)</span><input id="farm-preview-date" type="date" value="'+(previewDate||t.year+'-'+String(t.month+1).padStart(2,'0')+'-'+String(t.day).padStart(2,'0'))+'"></label><button type="button" class="btn small" id="farm-apply-date">Preview this date</button></details>',closeModal);
     modal.querySelector('#farm-visit')?.addEventListener('click',visit);
     modal.querySelector('#farm-enter-key')?.addEventListener('click',()=>FarmKeys.showRedeem());
-    modal.querySelector('#farm-return-home')?.addEventListener('click',()=>{localTime();Homestead.open();});
+    modal.querySelector('#farm-return-home')?.addEventListener('click',()=>{localTime();FarmNight.leaveVisit();Homestead.open();});
     for(const b of modal.querySelectorAll('[data-hour]'))b.onclick=()=>{
       preview=b.dataset.hour===''?null:Number(b.dataset.hour);if(b.dataset.hour==='')previewDate=null;
       closeModal();FarmGame.changeTime();
