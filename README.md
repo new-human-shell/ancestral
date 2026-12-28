@@ -39,7 +39,16 @@ The clock and the years are independent. Previewing an hour or a date changes th
 
 - **Y → People → Leda & John** opens a projector case from Santa Barbara. You can make a film and pass the phone to someone else. Leave a reel there and look for it on the old computer at twenty-eight. The same case is on campus, near a path down to an imagined memorial garden. Take a flower or just sit awhile.
 - Look out the **kitchen window**. Mei and Ramya have a project that takes four afternoons. They’ll do it even if you never see them work. Find it again in **Y → Keepsakes → While I was out**.
-- At a café, plug in the laptop. Look for **Earlier messages** in Sakura’s and Debbie’s threads in Friends. It helps to know three words of Japanese. Sakura can teach you all three.
+
+### The last bus for small things
+
+From inside the house, tap the clock and scroll to **Walk to**. Choose **Homestead lane**. Each time you arrive, open the clock again. Pick **Town**, then **Panera Bread**, then **Plug in & work**. Press **A** once you sit down.
+
+1. Open **Friends → Sakura → Earlier messages**. Scroll up to **On the way home**. Try the three word cards.
+2. Go back twice. Open **Debbie → Earlier messages → The last bus for small things**. Look at the signs beside the road. Ring the bell when you think somebody wants to get off.
+3. You can name the last stop. Scroll to the back cover before you leave.
+
+You can also find both attachments at IHOP. The two cafés share your laptop. The browser and the Android app have separate saves.
 
 ### Keeping this story
 
@@ -47,7 +56,12 @@ The story uses original art, invented conversations, reconstructed places and fi
 
 **Y → Keepsakes → Keep a copy of this world** opens three local shelves and an undo slot. They save the new story progress for this profile, separately from your real family backup, older laptop social apps and farm clock. Clearing app data can erase all the shelves.
 
-For an independent file, choose **Save or open a keepsake file**. Select letters, drawings, game pictures, pressed flowers with their notes, projector films, words and sayings, then save **ancestral-keepsakes.json**. It is readable by anyone who has it, including the contents of sealed letters. Only share pieces you want another person to have. No message is sent automatically. Open the file from the same shelf on the receiving device. The preview shows what will be added. Existing pieces stay in place. Imported photographs remain prints because a family’s map can change. Keep the original file somewhere safe.
+Choose **Save or open a keepsake file** to move selected pieces between devices.
+
+- To bring one in, choose **Open a keepsake file**, pick the file and check the counts. Tap **Add to this story**. To take the addition back, return to the high shelf and choose **Undo the last return**.
+- To send one along, select letters, drawings, game pictures, pressed flowers with their notes, projector films, words or sayings. Save **ancestral-keepsakes.json**. No message is sent automatically.
+
+Anyone with the file can read its contents, including sealed letters. Only share pieces you want another person to have.
 
 ### Add a pet
 
@@ -231,4 +245,4 @@ To invite another household adult with a permanent house key, set up your own An
 
 For the new interactive regression tests, run the following with a working Chromium executable and Playwright:
 
-    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons farm-afternoon farm-garden farm-seminar farm-story; do CHROMIUM=/path/to/chromium python tests/$t.py; done
+    for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons farm-afternoon farm-garden farm-seminar farm-story farm-touch; do CHROMIUM=/path/to/chromium python tests/$t.py; done

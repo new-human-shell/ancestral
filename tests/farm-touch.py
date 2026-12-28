@@ -1,0 +1,86 @@
+"""Walk the café route from the guide on a small touchscreen with the network off."""
+import functools
+import importlib.util
+import os
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def try_the_story(browser, url):
+    ctx = browser.new_context(viewport={"width": 360, "height": 680}, is_mobile=True,
+                              has_touch=True, timezone_id="America/New_York")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.evaluate("navigator.serviceWorker.ready")
+    page.reload()
+    ctx.set_offline(True)
+    page.reload()
+    page.set_default_timeout(6500)
+
+    def tap(selector):
+        page.locator(selector).tap()
+        assert not errors, errors
+
+    tap("#farm-clock")
+    tap("#life-player")
+    tap('[data-choice="inside"]')
+    for label in ("Homestead lane", "Town", "Panera Bread", "Plug in & work"):
+        previous = page.evaluate("FarmGame.inspect().area")
+        tap("#farm-clock")
+        tap(f'[data-route]:text-is("{label}")')
+        # Walk in real time. Only observe game state, never jump the player to a chair.
+        page.wait_for_function("""was => {
+            const here = FarmGame.inspect()
+            return here.area !== was || here.sitting === 'work'
+        }""", arg=previous, timeout=40000)
+
+    tap("#farm-action")
+    tap('[data-laptop-tab="friends"]')
+    tap('[data-friend="sakura"]')
+    tap(".fb-earlier")
+    tap(".fb-file")
+    for i in range(3):
+        tap(f'[data-card="{i}"]')
+        tap(f'[data-guess="{i}"]')
+    expect(page.locator(".fb-pages")).to_contain_text("3 of 3")
+    tap(".fb-back")
+    tap(".fb-back")
+    tap('[data-friend="debbie"]')
+    tap(".fb-earlier")
+    tap(".fb-file")
+    for word in ("kawa", "hon", "tsuki"):
+        tap("[data-next]")
+        expect(page.locator(".fb-stop")).to_contain_text(word)
+        tap("[data-bell]")
+    expect(page.locator(".fb-stop")).to_have_text("End of the line")
+    ctx.close()
+
+
+if __name__ == "__main__":
+    build = Path(__file__).resolve().parents[1] / "ios-web/build.py"
+    spec = importlib.util.spec_from_file_location("webbuild", build)
+    webbuild = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(webbuild)
+
+    class LocalFiles(SimpleHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+    with TemporaryDirectory() as root, sync_playwright() as pw:
+        webbuild.build(Path(root) / "yhwh/ios/ancestral")
+        files = functools.partial(LocalFiles, directory=root)
+        with ThreadingHTTPServer(("127.0.0.1", 0), files) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+                try_the_story(browser, f"http://127.0.0.1:{server.server_port}/yhwh/ios/ancestral/")
+                browser.close()
+            finally:
+                server.shutdown()
+        print("PASS offline touch walk from the front door to Sakura’s cards and Debbie’s bus")
