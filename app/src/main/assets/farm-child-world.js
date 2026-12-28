@@ -773,8 +773,10 @@ window.FarmChildWorld=(()=>{
   }
   function showTrain(k){
     const classList=friends.filter(k=>stateOf(k).friend),full=classList.length===3;
+    const flags=get('loomRoom',{}).orders?.[1]?.cloth;
     const root=show('The paper railway',canvas(154,80,'A paper train crossing a bridge with all the pieces the children made.')+
       fine('On board · '+['Luna',...classList].join(', '))+
+      (flags?text('Twelve of Mei’s flags hang over the line. Ivo waves at the very last one. It takes its time waving back.'):'')+
       text(full?'The train went past every cubby. On the way back the grown-ups had to lift their feet.':
         k?roster[k].gift:'The paper goes all the way round the room. There’s space for more tracks.'),[
       k&&['Meet '+roster[k].parent,()=>visitParent(k),'parent'],
@@ -785,6 +787,14 @@ window.FarmChildWorld=(()=>{
       r(0,0,154,80,'#ffe9b3');
       for(let i=0;i<12;i++)r(0,i*8,154,1,'#95705528');
       e(125,22,10,10,'#ec9b52');
+      if(flags)for(let i=0;i<12;i++){
+        const u=1+i*13,v=1+Math.round(4*Math.sin(Math.PI*i/11));
+        r(u,v,13,1,ink);
+        for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+          const flutter=Math.round(Math.sin((n-i-(i===11?6:0))*.2)*y/3);
+          r(u+x+flutter,v+1+y,1,1,flags.colors[Number(flags.design[x+8*y])]);
+        }
+      }
       for(let j=0;j<9;j++){
         const x=j*23-n%23;
         f([[x,59],[x+10,35+(j%3)*4],[x+24,59]],'#7aa17e');

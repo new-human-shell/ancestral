@@ -126,3 +126,34 @@
 .bk .wp-words button{border-color:#415d65}
 .bk .wp-words .wp-ink{font-size:19px;color:#2d5159}
 @media(max-width:350px){.bk .wp-stamps{grid-template-columns:repeat(auto-fit,minmax(53px,1fr))}.bk .wp-actions button small{font-size:11px}.bk .wp-words .wp-ink,.bk .wp-paper{font-size:17px}}
+
+/* Bottle Post uses color and separate textual labels for the two helms. */
+.bk .bp-note,.bk .bp-status{background:#244859;color:#fff4c9;border:1px solid #20273d;padding:6px 8px;font-size:14px;line-height:1.25;margin:6px 0}
+.bk .bp-note.bp-late{background:#963633;color:#fff2d3}
+.bk .bp-note{border-left:4px solid #ec934d}
+.bk .bp-status{display:flex;justify-content:space-between;gap:8px}
+.bk p.bp-hint{font-size:14px;line-height:1.25;margin:6px 0}
+.bk .bp-sheet,.bk .bp-forecast{display:grid;gap:2px}
+.bk .bp-sheet>div,.bk .bp-forecast>div{display:flex;gap:3px;align-items:center;font-size:13px;background:#ffefce;color:#593444;padding:1px 2px}
+.bk .bp-sheet>div b,.bk .bp-forecast>div b{color:#8c2a27;flex:none;min-width:52px}
+.bk .bp-sheet>div+div b,.bk .bp-forecast>div+div b{color:#25644e}
+.bk .bp-forecast span,.bk .bp-sheet span{flex:1}
+.bk .bp-sheet i,.bk .bp-forecast i{line-height:1.2;font:bold 15px/1.2 ui-monospace,monospace;text-align:center;min-width:27px;max-width:98px}
+.bk .bp-forecast i{background:#e3cc9c;padding:4px;color:#58323d}
+.bk .bp-forecast i:first-of-type{background:#294958;color:#fff9e2}
+.bk .bp-helm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.bk .bp-helm button{min-width:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;gap:1px 5px;text-align:center;padding:4px 6px}
+.bk .bp-helm b{font-size:20px;grid-row:span 2;color:#663436}
+.bk .bp-helm span{font-size:13px}
+.bk .bp-helm small{font-size:12px;color:#1e4b53}
+.bk .bp-helm :disabled{background:#e5cda0;color:#6e5d4d;box-shadow:none;border-color:#b18761;opacity:.72}
+.bk .bp-tools,.bk .bp-main,.bk .bp-list,.bk .bp-gusts{gap:5px;margin:7px 0}
+.bk .bp-tools button,.bk .bp-gusts button{min-height:39px;font-size:14px;padding:4px}
+.bk .bp-list button small{line-height:1.15}
+.bk .bp-gusts button{font-size:19px;padding:3px 0}
+.bk .bp-gusts button small{font-size:12px}
+.bk .bp-book{display:flex;justify-content:space-between;gap:6px;font-size:14px;margin-top:10px}
+.bk .bp-tiles{--n:9;gap:2px;margin:4px 0}
+.bk .bp-tiles button{padding:1px!important;font:12px/1 ui-monospace,monospace;min-height:34px}
+.bk input.bp-time{display:block;width:100%;padding:5px 0;margin:6px 0;accent-color:#524579;cursor:pointer}
+@media(max-width:350px){.bk .bp-sheet i{font-size:13px}.bk .bp-helm button{padding-inline:2px;gap:2px}.bk .bp-tools button{font-size:13px}}

@@ -1,0 +1,19 @@
+#modal[data-kind=life-reach] .little-life{overflow-wrap:anywhere}
+#modal[data-kind=life-reach] .rc-row,#modal[data-kind=life-reach] .rc-stack{display:grid;grid-template-columns:repeat(var(--across,2),minmax(0,1fr));gap:5px;margin:7px 0}
+#modal[data-kind=life-reach] .rc-row>.life-option{font:650 14px/1.35 system-ui,sans-serif;text-align:center;min-width:0;min-height:44px;padding:5px 3px}
+#modal[data-kind=life-reach] .rc-stack>.life-option{min-width:0;font-size:15px;line-height:1.2;padding:7px}
+#modal[data-kind=life-reach] summary{cursor:pointer;font-weight:700;padding:10px 0}
+#modal[data-kind=life-reach] textarea,#modal[data-kind=life-reach] input[type=text]{font:16px/1.4 Georgia,serif;display:block;width:100%;max-width:100%;padding:8px}
+#modal[data-kind=life-reach] .rc-note{font:14px/1.4 system-ui,sans-serif;background:#f0d694;padding:8px}
+#modal[data-kind=life-reach] .rc-note:empty{display:none}
+.rc-cloth{position:relative;touch-action:none;margin:8px auto;max-width:290px}
+.rc-cloth>.life-pixel{display:block;margin:0;width:100%}
+#modal .rc-cloth button{position:absolute;margin:0;width:19%;aspect-ratio:1;max-width:56px;transform:translate(-50%,-50%);border:0;background:transparent;font:700 14px/1 monospace;color:#432a38;padding:0;touch-action:none}
+#modal .rc-cloth button:focus-visible{outline:3px solid #ffd447;outline-offset:1px}
+.rc-slip{background:#fff8dd;color:#43314a;box-shadow:2px 2px #bd7246,inset 3px 0 #4d8472;padding:12px 12px 14px 15px;white-space:pre-wrap;margin-block:8px}
+.rc-teletype{font:600 14px/1.4 ui-monospace,monospace;color:#dbf6dc;background:#254249;box-shadow:inset 4px 0 #965445;display:block;white-space:pre-wrap;padding:9px 7px 9px 12px}
+.rc-ledger{margin:12px 0 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.rc-ledger button{background:#f8dda4;border:2px solid #995328;border-radius:5px;min-height:48px;min-width:0;padding:5px 0;font:bold 14px/1.25 system-ui,sans-serif;color:#652b2a}
+.rc-ledger button[aria-pressed=true]{background:#214c4c;color:#fff5d4}
+.rc-ledger button:focus-visible{outline:solid 3px #251738;z-index:1}
+.rc-ledger button[aria-current=true]{box-shadow:inset 0 0 0 3px #ec8c29}

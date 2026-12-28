@@ -530,6 +530,7 @@ window.FarmChapterArt=(()=>{
       }
     }
     switch(o.place){
+      case 'bottle':return FarmBottleArt.draw({r,e,f,d,box,line,print,gradient,star:glint,actor,cat,tea,lamp,smoke},o,t);
       case 'pane':return FarmWindowArt.draw({r,e,f,d,box,line,print,gradient,star:glint,actor,cat,tea,lamp,smoke},o,t);
       case 'voyage':return FarmVoyageArt.draw({r,e,f,d,box,line,print,gradient,star:glint,actor,cat,tea,lamp,smoke},o,t);
       case 'atlas':return atlas();

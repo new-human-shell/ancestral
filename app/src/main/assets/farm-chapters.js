@@ -60,6 +60,7 @@ window.FarmChapters=(()=>{
       go('');
       c.say(s.order.length===5?'The fifth light goes on. Somebody’s at the door.':'The map rustles. A little more of the house is there.');
     };
+    if(leaf==='post')return FarmBottlePost.read({...c,l,turn,grid,tapArt,goLeaf:go});
     if(!s.accepted){
       illustrated('Interlude 4 · The Void','Mathematics   “A stranger’s coming to see about the foundations. Could you be here? I’m still getting used to being an entity.”\n\nAuthor   “We promise.”\nReader   “Where’s here?”',
         'promise','Three friends share a rug on a tiny island in the stars.');
@@ -85,6 +86,7 @@ window.FarmChapters=(()=>{
         for(const [key,[u,v]] of Object.entries(spots))if(Math.hypot(x-u,y-v)<23)return 'isle-'+key;
       });
       if(s.order.includes('math'))a('sea',s.vessel?'Board '+s.vessel:'Wind Ferry · After the last bus',()=>go('sea'),true);
+      if(s.paths.sea?.out?.length||s.paths.post?.started)a('post','Bottle Post · Two pilots',()=>go('post'));
       a('pane',FarmWindow.invitation(s.paths.pane),()=>go('pane'),true);
       c.hint('Each island is separately bookmarked. ↶ Map keeps your place even in the middle of a puzzle. Unfold the map again from the reading room whenever you like.');
       return;
@@ -99,6 +101,7 @@ window.FarmChapters=(()=>{
       };
       illustrated(info[0],lines[leaf],'atlas','The island is connected to the house by a lane of little lights.',{spots,order:s.order,chosen:leaf});
       if(leaf==='math')a('sea','Run the evening ferry',()=>go('sea'),true);
+      if(leaf==='math')a('post','Bottle Post routes',()=>go('post'));
       if(['we','writing','radical'].includes(leaf))a('pane',FarmWindow.invitation(s.paths.pane),()=>go('pane'),true);
       a('return','Back to the map',()=>go(''),leaf!=='math');
       a('again','Try a different route',()=>{

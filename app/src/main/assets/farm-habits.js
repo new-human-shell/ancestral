@@ -638,6 +638,7 @@ window.FarmHabits=(()=>{
     update();
   }
   function wrapWalk(){
+    const made=!get('compareWraps')&&window.FarmOptimal?.sample?.();
     const places=[
       ['小猫','xiǎo māo','Kitten','She clicks her tongue at the cat. He comes when she does it. Nobody else can get him to come.'],
       ['鸭子','yā zi','Duck','She counts four. Mei counts two. Then they both count the ones upside down in the water.'],
@@ -713,6 +714,7 @@ window.FarmHabits=(()=>{
       d.drawImage(child.frame('down',0),42,14+dy,29,39);
       f([[33,38+dy],[55,46+dy],[65,44+dy],[61,60+dy],[44,59+dy]],pastel[0]);
       for(let i=0;i<5;i++){r(42+i*4,44+dy+i%2*2,4,11,pastel[i%2]);r(43+i*4,48+dy,2,3,cream);}
+      if(made)FarmOptimalArt.sash(r,made,36,42+dy,2,get('weft'));
       for(let i=0;i<10;i++){const a=i*21-(x%21);r(a,80,2,7,'#3f5852');e(a,81,2,2,night?'#bd7080':'#ffd391');}
     },90);
   }

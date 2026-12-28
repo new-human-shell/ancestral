@@ -409,7 +409,7 @@ window.FarmLulu=(()=>{
     const root=show(page.caption,canvas(48,32,'Drawing from the fridge')+fine(page.date+' · Luna at '+page.age)+
       text(age()>page.age?'The ink has bled through a little. You can feel where she pressed hardest.':page.story||'“That one is you. The tall one is the chair.”'),[
         i+1<pages.length&&['An older one',()=>gallery(i+1),'older'],i>0&&['A newer one',()=>gallery(i-1),'newer'],
-        ['Put a copy somewhere',()=>FarmChild.pin(page),'hang'],['Lulu’s drawings','little-drawings','little-art'],
+        ['Put a copy somewhere',()=>FarmChild.pin(page),'hang'],window.FarmReach?.gallery?.(page),['Lulu’s drawings','little-drawings','little-art'],
         ['Add a drawing','draw'],['Tuck a letter behind it',()=>open('write-letter','fridge'),'letter'],['Check behind the magnet',()=>open('capsule','fridge'),'check']]);
     animate(root,({rect})=>picture(rect,page.cells),0);
   }

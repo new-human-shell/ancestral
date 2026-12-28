@@ -43,6 +43,7 @@ window.FarmBookSchool=(()=>{
   function school(c){
     const {s,scene,action:a,say}=c;
     c.path('annex','Walk around the school');
+    c.path('reach-square','Under the long table');
     s.rooms??=[];s.taught??=[];
     const classroom={rooms:s.rooms,classes:s.taught,future:s.page>=2};
     if(s.page===0){
@@ -229,6 +230,7 @@ window.FarmBookSchool=(()=>{
     }else{
       scene('IV · A quiet walk','Luna points at one part of the pattern. Mei finds the same part four inches away. They keep finding it all the way home.','wrap',art);
       a('new','Sketch another',()=>{s.page=0;s.rows=0;});c.path('school','Take a sample to school');
+      c.path('optimal-studio','Carry this design to Mei’s workshop');
     }
   }
   return {school,workshop};

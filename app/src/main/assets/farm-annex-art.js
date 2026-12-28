@@ -183,10 +183,12 @@ window.FarmAnnexArt=(()=>{
       for(const x of [34,160,286])lamp(a,x,27);
     }
     for(const {id:key,x,y} of points)work(a,key,x,y);
+    if(id==='bindery')window.FarmOptimalArt?.door?.(a);
     const live=points.filter(s=>['clockwork','rack','engine','computer','ramp','mark-tape'].includes(s.id));
     return (d,p,clock,now)=>{
       d.drawImage(floor,0,0);
       const b=FarmPlacesArt.kit(d.canvas);
+      if(hall)window.FarmReachArt?.model?.(b,155,204,FarmLife.get('reach',{}));
       for(const {id:key,x,y} of live){
         if(key==='engine'){
           pinion(b,x-14,y-40,11,clock*.47);pinion(b,x+8,y-43,8,.35-clock*.65,aqua);

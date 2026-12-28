@@ -157,6 +157,21 @@ window.FarmScore=(()=>{
     '3-6--8 7-35-2 1-4--6 5--3-- 4-2-46 7-29-- 8-5-31 s----. 6-38-9 7--5-9 8-5-3- 4--6-- 2-46-8 s-14-- 3-s-7- 6----.',
     'M-131- N--2-3 1--4-- 3----.');
 
+  // The fiddler and the pilot trade banks. Neither one has the melody
+  // by herself. At the light they play the same note an octave apart.
+  part('bottles','When Our Lamps Are Level','The two mail boats',62,212,6,'boats','flute violin reed',
+    'CFdG AEFG CcDG AGfC',
+    '3----. .46-5- 4--21- ....2- 3-68-- a---.9 8-64-- 5----. 8-32-- 5----. 6-48-- 7-.25- 6----. .57-9- 8-6-4- 3-21--',
+    '.12-3- 1----. ....4- 5-42--');
+  part('shuttle','Inside Out, Right Side Out','Mei’s workshop',60,207,7,'loom','pluck breath strings',
+    'CAFc DgPC FACD AfGC',
+    '3-58-5- 3-1-6-- 4-65-42 3---1-. 2-4-68- 7--52-- 4-5-38- 5----.. 8--4-6- 8-a9-86 5--3-1- 2----.3 6-53-16 4--1-4- 5-7-92- 1------',
+    '1-3-5-- 3--1-3- 1-2-46- 3------');
+  part('reach','The Town Under the Table','Reach',65,239,8,'village','reed flute mallet',
+    'CfCE CgAC FcDG AGfC',
+    '1-3-5.31 4-68--.4 5.328-5- 3------5 8--53-1- 7-52-.35 6.83-1-3 5----.34 6-48.46- 5-31-5-8 6-4-28-6 7----.59 8-3-6-5- 7-52--2- 4--64-2- 1------.',
+    '1--35-3- 4---1-4- 3-1-3--2 1----.23');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -320,16 +335,28 @@ window.FarmScore=(()=>{
       if(roll?.length===8)beat(roll[i]==='1'?'bell':'mallet',root+h[1+(i%4)]+(roll[i]==='1'?12:0),.93,.072,i%2?1:3);
     }
     const [solo,second,third]=p.voices;
-    const leader=pass===1?second:pass===2&&b<8?third:solo;
+    const homes=k==='village'?FarmLife.get('reach',{}):null;
+    const built=homes?.homes?.length||0;
+    const leader=k==='loom'&&b>7?'breath':k==='boats'?(b>=8?second:solo):
+      pass===1?second:pass===2&&b<8?third:solo;
     const shift=leader==='cello'?-12:leader==='bell'&&p.root<63?12:0;
     if(Object.hasOwn(tones,row[i])){
       const n=duration(row,i),pitch=root+tones[row[i]];
-      beat(leader,pitch+shift,n*(march?.76:.96),leader==='trumpet'?.21:.18,2);
+      beat(leader,pitch+shift,n*(march?.76:.96),leader==='trumpet'?.21:.18,k==='boats'?(b<7?0:b>8?4:2):2);
       if(full&&b>=8&&b<=13&&n>=2&&k!=='letter'){
         beat(tender?'flute':'horn',pitch-12,n*.91,.071,3,.041);
       }
     }
-    if(!quiet&&(pass===1||b%8>=4)){
+    if(k==='boats'){
+      // Crossing the harbor. Countermelody starts at the right speaker.
+      const line=['..1-3-','4----.','..21--','2-57--','3----.','3-57-.','4--6-4','5----.',
+        '8----.','..31-3','2---4-','5----.','..3-1-','2--52-','4---6-','1----.'][b];
+      if(Object.hasOwn(tones,line[i])){
+        const position=b<7?4:b>8?0:2;
+        beat(b<8?second:solo,root+tones[line[i]]-12,duration(line,i)*.93,.154,position,.027);
+      }
+      if((b===7||b===8)&&i===0)beat('bell',root+tones[line[i]]+12,3.7,.062,2);
+    }else if(!quiet&&(pass===1||b%8>=4)){
       const reply=p.answer[b%4];
       // Keep a reply in the harmony when the phrase is reharmonized.
       if(Object.hasOwn(tones,reply[i])){
@@ -353,7 +380,22 @@ window.FarmScore=(()=>{
     }
     // The pulse changes character with the location. The pottery wheel
     // turns in 2 + 2 + 3. In the cafes the second eighth hangs back.
-    if(k==='glass'){
+    if(k==='loom'){
+      const w=[1,2,3,2,1,4,2][i];
+      if([0,2,4].includes(i))beat('mallet',root-12+h[w],.76,.105,i===2?4:0);
+      if(i===1||i===5)beat('brush',60,.5,.058,i===1?0:4);
+      if(i===3||i===6)beat('pluck',root-12+h[w],.72,.109,i===3?3:1,.047);
+      if(b>=8&&i===4)beat('cello',root-12+h[3],2.75,.085,3);
+    }else if(k==='village'){
+      // The rooms join the band in the order the children open them.
+      if(i===2||i===6)beat('pluck',root-12+h[3],1.15,.114,i===2?0:4);
+      if(built>=1&&i%2===1)beat('mallet',root+h[1+(i>>1)],.78,.062,i<4?0:4);
+      if(built>=2&&i===4)beat('bass',bass+7,1.81,.109);
+      if(built>=3&&(i===2||i===7))beat('brush',60,.5,.071,1);
+      if(built>=4&&i===0)beat('strings',root+h[1],5.5,.059,4);
+      if(built>=5&&b%4===3&&i>=4)beat('bell',root+h[8-i],.96,.072,i%2?1:3);
+      if(homes.festival&&i%4===0)beat('kick',60,.71,.086,2);
+    }else if(k==='glass'){
       // Widely spaced left-hand keys. The third note is missing every
       // other bar. A faint, high octave answers from somewhere off screen.
       if(!i)beat('piano',bass,4.7,.169,1);
@@ -456,6 +498,8 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area.startsWith('optimal-'))return 'shuttle';
+    if(area.startsWith('reach-'))return 'reach';
     if(area.startsWith('row-')){
       const k=area.slice(4);
       return k==='river'?'forest':k==='cinema'?'paperback':k==='table'?'chalk':

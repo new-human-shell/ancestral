@@ -68,7 +68,7 @@ def run(browser):
     tap('score-list')
     tap('cue-sparks')
     audible('sparks')
-    for track in ('secondCup','blueGlass','forest','chalk','orange','lamps','afterhours','platform','paperback'):
+    for track in ('secondCup','blueGlass','forest','chalk','orange','lamps','afterhours','platform','paperback','bottles','reach','shuttle'):
         tap('score-list')
         tap('cue-'+track)
         audible(track)

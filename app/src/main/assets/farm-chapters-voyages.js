@@ -331,6 +331,7 @@ window.FarmVoyages=(()=>{
     if(n===charts.length)a('ledger','The captain’s log',()=>turn(6),true);
     else if(part!==active)a('resume','Next crossing',()=>launch(c,n),true);
     if(back===charts.length)a('watch','The midnight watch',()=>turn(7));
+    a('post','Bottle Post · Draw a chart',()=>c.go('bottle-post'));
     c.hint('Tap a port above. Each trip opens another. A moon marks the homeward trip. The homeward winds unravel the exact crossing you made the first time, one beat at a time. There’s an extra story after each one.');
   }
 

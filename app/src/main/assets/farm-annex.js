@@ -39,6 +39,13 @@ window.FarmAnnex=(()=>{
       blocks.push({key,x:x-37,y:85,w:75,h:21});
       door(key,key,rooms[key][0],x,112,'up');
     }
+    if(hall&&window.FarmReach){
+      blocks.push({key:'model',x:129,y:185,w:52,h:19});
+      targets.push({kind:'portal',id:'model',to:'reach-square',label:'Reach · under the long table',dir:'up',x:155,y:211,
+        arrival:{x:155,y:227},hitbox:{x:123,y:159,w:65,h:48}});
+    }
+    if(id==='bindery')targets.push({kind:'portal',id:'optimal',to:'optimal-studio',label:'Mei’s workshop',dir:'up',x:216,y:114,
+      arrival:{x:216,y:135},hitbox:{x:198,y:24,w:34,h:83}});
     const coords=hall?[[76,210],[346,210]]:[[52,106],[160,106],[268,106],[54,213],[267,213]];
     things.forEach(([key,label],i)=>{
       const [x,y]=coords[i],width=key==='parcel'?38:76,tall=['ledger','borrow','parcel','first-room'].includes(key)?36:key==='shelf'?80:64;
@@ -72,6 +79,7 @@ window.FarmAnnex=(()=>{
       if(!q.with)list.push(['Leave it on a desk',()=>pass(q),'pass']);
       if(q.with&&!q.after)list.push(['Look twelve years later',()=>answer(q),'answer']);
       if(q.after)list.push(['Visit the room they made',()=>open(q.room),'where']);
+      if(q.after)list.push(window.FarmReach?.pageOption?.(q));
     }
     const html=(q?'<article class="life-paper">'+fine('Leaf '+(all.indexOf(q)+1)+' of '+all.length+' · '+q.who+' · '+q.date)+text(q.line)+(q.with?fine('Picked up by '+q.with):'')+
       (q.after?'<hr>'+fine('Twelve years on · '+q.with)+text(q.after):'')+'</article>':
@@ -124,14 +132,15 @@ window.FarmAnnex=(()=>{
       Ramya:['“Pip has asked me to leave one of the bugs in. I’ve spent all morning making sure it fails exactly the same way every time.”']
     };
     const lesson={Ari:'school',Kit:'questions',Pip:'tiny',Lin:'lending',Aster:'lending',Nellie:'waves',Ada:'music-box',Mark:'waves',Mei:'workshop',Ramya:'tiny'};
-    scene(k+(p.teacher?' · back to teach':''),turn('campus-'+k,lines[k]),[more,
+    scene(k+(p.teacher?' · back to teach':''),turn('campus-'+k,lines[k]),[more,window.FarmReach?.lessonOption?.(k),
       ['Come and see',lesson[k],'see'],samples[k]&&['What was your first question?',()=>scene(k,samples[k],[['Open the question book','questions']]),'first']]);
   }
   function cloak(){
     const q=questions().find(x=>x.with==='Ari'&&x.after);
     const html=canvas(152,70,'Three coats and a child’s satchel')+text(q?'There is a question under the table. “'+q.line+'”':
       'Three familiar coats on a single hook. One sleeve has been turned inside out. In it is a permission slip signed in crayon.');
-    const root=show('After hours',html,[['Try the first classroom','school','old'],['Look inside the satchel','lending','library'],['Read the question book','questions','book']]);
+    const root=show('After hours',html,[['Try the first classroom','school','old'],['Look inside the satchel','lending','library'],['Read the question book','questions','book'],
+      ['Crawl under the long table','reach-square','model']]);
     animate(root,({rect:r,ellipse:e,poly:f},n)=>{
       r(0,0,152,70,'#583543');
       for(let i=0;i<152;i+=7){r(i,0,1,70,'#915041');r(i,2,2,64,'#65353c');}

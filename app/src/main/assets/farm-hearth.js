@@ -275,7 +275,9 @@ window.FarmHearth=(()=>{
     a.face=a.task.pair?(a.task.left?'right':'left'):'down';
   }
   function item(p,a,clock){
-    if(!a.task||a.walking||a.bed||a.trip)return;
+    if(!a.task||a.bed||a.trip)return;
+    const wearing=window.FarmOptimal?.wear?.(p,a);
+    if(a.walking)return;
     const {rect:r,ellipse:e}=p,x=Math.round(a.x),y=Math.round(a.y)-(a.role==='luna'?7:10);
     const ink='#392239',cream='#fff0c1',col='#d15d47';
     const frame=Math.floor(clock*3);
@@ -306,7 +308,7 @@ window.FarmHearth=(()=>{
       for(let j=0;j<4;j++)r(bx-4+j,by+j,8-j*2,1,'#d44060');
       r(bx-3,by-1,2,1,'#ed5576');r(bx+1,by-1,2,1,'#ed5576');r(bx-2,by,1,1,'#ffd8ba');
     }
-    if(a.lean)return;
+    if(a.lean||wearing)return;
     switch(a.task.prop){
       case 'key':
         e(x+6,y-3,2,2,'#ffcc6f');r(x+6,y-3,7,1,cream);r(x+11,y-3,2,3,'#ffcc6f');break;
@@ -884,10 +886,14 @@ window.FarmHearth=(()=>{
   }
   function wraps(){
     const n=get('wrapIndex',0),pattern=['Ice plum','Plum ice','The other ice plum','Bunny at dusk'][n];
-    const root=show('Just look at the back',canvas(128,60,'Handwoven fabric with a reversible figure')+say('mei','This one is '+pattern+'. Completely different.'),
-      [['Turn it over',()=>{set('weft',!get('weft',false));wraps();},'flip'],['Compare the next one',()=>{set('wrapIndex',(n+1)%4);wraps();},'next'],
+    const made=!get('compareWraps')&&window.FarmOptimal?.sample?.();
+    const root=show('Just look at the back',canvas(128,60,'Handwoven fabric with a reversible figure')+say('mei',made?'Look right here. That’s the very first row of “'+made.title+'”.':'This one is '+pattern+'. Completely different.'),
+      [['Turn it over',()=>{set('weft',!get('weft',false));wraps();},'flip'],['Compare the next one',()=>{set('compareWraps',true);set('wrapIndex',(n+1)%4);wraps();},'next'],
+       !made&&window.FarmOptimal?.sample?.()&&['Compare ours',()=>{set('compareWraps',false);wraps();},'ours'],
+       ['Optimal · Mei’s workshop','optimal','optimal'],
        ['A walk with Mei and Lulu','wrap-walk','walk'],['Weave a new one','workshop']]);
     animate(root,({rect:r})=>{
+      if(made)return FarmOptimalArt.cloth(r,made,0,0,128,60,3,get('weft'));
       for(let x=0;x<128;x+=2)for(let y=0;y<60;y+=2){
         const a=(Math.abs(x%32-16)+Math.abs(y%28-14)+n*2)%14<7;
         const k=Number(a!==!!get('weft',false));

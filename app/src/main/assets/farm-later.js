@@ -747,8 +747,18 @@ window.FarmLater=(()=>{
   function replayTour(q){
     if(!q)return arcade();
     const who=companions[q.key],u=who.meet;
+    const program=q.key==='Nia'&&get('loomRoom',{}).orders?.[3];
     const root=page('The fourth drawing',picture('An hour with '+q.key)+fine(q.key+' · '+q.date)+
       who.lines.map(text).join(''),[
+      program&&['The cloth program in Nia’s bag',()=>{
+        const r=page('A little cloth program',picture('The musical note Mei designed')+
+          text('“I was going to sing this one for you.” There’s a name in the last row of the weaving. I have to hold it up to the light to read it. Mei.')+
+          text('I’ve been playing this game with Nia for two years. How did I never ask her what she was in that first ticket line for?'),[
+          program.show&&['Sing it together',()=>FarmOptimal.perform(program.show,()=>replayTour(q)),'sing',program.show.title],
+          ['Back to our drawings',()=>replayTour(q),'drawings']]);
+        event('op-program','Nia had a program from Mei’s last matinee in the bottom of her bag.');
+        animate(r,({rect})=>FarmOptimalArt.cloth(rect,program.cloth,0,0,164,86,5),0);
+      },'program'],
       ['The drawings',()=>{
         const r=page('My side of the ticket',picture('Three pictures from our hour')+
           q.marked.map(i=>fine(clocks[moments[i][0]]+' · '+places[i])+text(moments[i][3])).join(''),[

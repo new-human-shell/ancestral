@@ -305,11 +305,13 @@ window.FarmExperiments=(()=>{
     },52);
   }
   function scraps(){
-    const sample=get('wrapPattern'),last=get('wrapBeforeDuet');
-    const root=show('Small enough to keep',canvas(160,72,'Samples of the last wrap beside the punched strip')+text(sample?
+    const bunny=get('loomRoom',{}).orders?.[0]?.cloth;
+    const sample=bunny||get('wrapPattern'),last=get('wrapBeforeDuet');
+    const root=show('Small enough to keep',canvas(160,72,'Samples of the last wrap beside the punched strip')+text(bunny?
+      'Ada has saved a strip from the order Mei filled for her. “If you make a pocket, I can give you one of my rocks.”':sample?
       'Ada has been making tiny pockets. “For when your best rock is too big for your regular pocket.”':'Somebody cut an empty square out of the middle of a piece of graph paper.'),
       [sample&&['Sew a pocket',()=>{set('sewnPocket',sample);event('nhs-pocket','We made a pocket out of the first wrap.');scene('One extra pocket','The pattern runs right across the seam. Nobody else knows it’s there.',[['Put a book in it','lending']]);},'sew'],
-      ['Sketch a wrap','workshop','draw'],last&&['Bring back my earlier pattern',()=>{
+      ['Sketch a wrap','workshop','draw'],['The cutting table at Optimal','optimal-studio','optimal'],last&&['Bring back my earlier pattern',()=>{
         const b=get('books',{});b.workshop={...b.workshop,page:0,draft:last,rows:0};set('books',b);open('workshop');
       },'restore'],['Unwrap the parcel','school-parcel','parcel']]);
     animate(root,(_,n,d)=>{
