@@ -71,7 +71,7 @@ window.FarmFlights=(()=>{
         FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton']),region('Great Lakes & Atlantic',['waterloo','newyork'])])
       ],'US & Canada'),
-      region('Europe',['london','paris']),region('Asia',['hyderabad','beijing'])
+      region('Europe',['london','paris']),FarmPage.group('Asia',[region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
     ];
     FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
   }

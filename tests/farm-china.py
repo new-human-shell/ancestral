@@ -37,6 +37,11 @@ def run(b):
         assert ids==([] if age is None else [[place,age,age]]),ids
         assert ('past:jing' in farm.actors(p))==(age is not None)
         snap(place+destination[:4])
+    ev("FarmLife.open('phone')")
+    p.locator('[data-shortcut=flights]').tap()
+    p.locator('[data-choice=book-flight]').tap()
+    for dest in ('changchun','yunnan','fujian','shanghai'):
+        assert p.locator('[data-choice=to-'+dest+']').count()==1
     at('1999-12-31 Fujian','fujian-home',None)
     at('2000 Fujian','fujian-home',0)
     assert 'blanket' in chat()
