@@ -317,7 +317,7 @@ window.FarmDesk=(()=>{
     }
     return {title:FarmCorrespondence.host(s),body:'<pre id="dx-output" aria-live="polite">'+esc(history.join('\n'))+'</pre>'+
       '<div class="dx-bar"><input id="dx-command" aria-label="Command" maxlength="300" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="'+escAttr(cwd)+' $">'+btn('Run',()=>run(),'action')+'</div>'+
-      '<div class="dx-bar">'+['help','ls','why','simplify'].map(c=>btn(c,()=>run(c))).join('')+btn('Laptops',()=>go('switchboard'))+'</div>',submit:run,
+      '<div class="dx-bar">'+['help','ls','why','simplify'].map(c=>btn(c,()=>run(c))).join('')+btn('Laptops',()=>go('switchboard'))+btn('Sudocode',()=>FarmWeBooks.open('sudocode'))+'</div>',submit:run,
       ready:root=>{const box=root.querySelector('pre');box.scrollTop=box.scrollHeight;}};
   }
   function logic(D,id){

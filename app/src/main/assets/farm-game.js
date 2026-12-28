@@ -749,6 +749,8 @@ window.FarmGame=(()=>{
       window.FarmFlats?.place?.(area,map);
       window.FarmWires?.place?.(area,map);
       window.FarmLot?.place?.(area,map);
+      FarmWeDoors.place(area,map,time);
+      FarmDeskCopies.place(area,map,time);
     }
     window.FarmScore?.update(area||"outside",time,playing);
     doors=model.houses.map((h,i)=>({kind:'door',id:h.id,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}))
@@ -1130,6 +1132,8 @@ window.FarmGame=(()=>{
     window.FarmPassing?.touch?.(t,area,clock);
     if(window.FarmFootsteps?.interact?.(t,area))return;
     if(window.FarmBackroad?.interact?.(t,area,time))return;
+    if(t.deskBook)return FarmWeBooks.open(t.deskBook);
+    if(FarmWeDoors.use(t))return;
     if(t.kind==='portal')changeArea(t);
     else if(t.kind==='meal'){workOrRest(t);FarmCourt.tray();}
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
@@ -1509,7 +1513,7 @@ window.FarmGame=(()=>{
         ]);
       }
     }
-    let hit=area==='rabbit'&&FarmHearth.touch?.(p)||null;
+    let hit=FarmDeskCopies.tap(map,p)||area==='rabbit'&&FarmHearth.touch?.(p)||null;
     if(area==='town-walk'&&Math.abs(p.y-151)<11){
       const sign=Math.abs(p.x-85)<15?'exit':Math.abs(p.x-195)<15?'town':'';
       if(sign)hit=map.targets.find(t=>t.id===sign);

@@ -1,0 +1,61 @@
+"""Walk the real street targets to every We hall and back on a phone."""
+import os
+from pathlib import Path
+import runpy
+from playwright.sync_api import sync_playwright
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+walk = farm['walk']
+
+
+def run(browser):
+    page, errors = farm['household'](browser, 14, 0, day=28)
+    page.context.set_offline(True)
+    ev = page.evaluate
+    doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id))')
+    assert all(doors) and len(doors) >= 19
+    assert [q['id'] for q in doors if q['style'] == 'church'] == ['austin']
+    for q in doors:
+        city, street = q['id'], q['area']
+        approach = ev("""id => {
+          FarmTowns.walk(id);
+          FarmGame.visitPlace('town-walk');
+          return FarmGame.inspect().targets.filter(t=>t.id==='we-poster');
+        }""", city)
+        assert len(approach) == 1, city
+        walk(page, 'look', 'we-poster', 'modal')
+        assert ev("!!modal.querySelector('.we-stamp')"), city
+        ev('closeModal()')
+        # Start just within sight in the two maps many screens across.
+        targets = ev("""q => {
+          if (q.x > 1000) FarmGame.standWhere({scene:'inside',map:q.area,x:q.x-62,y:q.y+36,face:'right'});
+          else FarmGame.visitPlace(q.area);
+          return FarmGame.inspect().targets.filter(t=>t.id.startsWith('we-'));
+        }""", q)
+        assert [t['id'] for t in targets] == ['we-entry', 'we-board' if city == 'austin' else 'we-page'], (city, targets)
+        hall = 'we-' + city
+        assert targets[0]['to'] == hall
+        walk(page, 'look', targets[1]['id'], 'modal')
+        if city == 'austin':
+            assert 'promise' in ev('modal.innerText')
+            farm['click'](page, '[data-choice="we-enter"]')
+            page.clock.run_for(2000)
+            assert ev('FarmGame.inspect().area') == hall
+        else:
+            farm['click'](page, 'article.we-paper button')
+            assert q['detail'] in ev("modal.querySelector('.we-fragment').textContent"), city
+            ev('closeModal()')
+            walk(page, 'portal', 'we-entry', hall)
+        assert ev("FarmGame.inspect().targets.find(t=>t.id==='exit').to") == street
+        walk(page, 'portal', 'exit', street)
+        x, y = ev('[FarmGame.inspect().player.x,FarmGame.inspect().player.y]')
+        assert abs(x - q['x']) <= 2 and abs(y - q['y'] - 11) <= 2, (city, x, y, q)
+        assert not errors, (city, errors)
+    print(f"Passed {len(doors)} walkable doors and returns, {len(doors)-1} loose pages, Austin sign and LD notices.")
+
+
+if __name__ == '__main__':
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv('CHROMIUM') or None)
+        run(browser)
+        browser.close()

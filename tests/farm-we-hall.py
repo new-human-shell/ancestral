@@ -1,0 +1,105 @@
+"""Go to class with a kindergartner, print a seal and fly the flock."""
+import os
+import runpy
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from ways import reveal
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    page, errors = farm['household'](browser, 11, 20)
+    page.set_default_timeout(4000)
+    page.context.set_offline(True)
+    ev = page.evaluate
+
+    def enter(city):
+        ev("id=>FarmGame.visitPlace('we-'+id)", city)
+        page.clock.run_for(230)
+        assert not errors, errors
+        data = farm['data'](page)
+        assert data['area'] == 'we-'+city
+        assert len(data['actors']) == 11
+        assert 2 <= sum(bool(a.get('child')) for a in data['actors']) < 9
+        assert data['exit']['to'] == ev("id=>FarmWeDoors.door(id).area", city)
+        return data
+
+    def try_station(key, kind='look'):
+        farm['walk'](page, kind, key, 'modal', limit=22000)
+        assert not errors, errors
+        return page.locator('#modal').inner_text()
+
+    def choose(key):
+        button = page.locator('[data-choice="'+key+'"]')
+        reveal(page, button)
+        button.tap()
+        page.clock.run_for(80)
+        assert not errors, errors
+
+    def dismiss():
+        page.locator('#modal .close').tap()
+        page.clock.run_for(100)
+
+    def shot(name):
+        if os.getenv('WE_SHOTS'):
+            page.screenshot(path=Path(os.environ['WE_SHOTS'])/('we-'+name+'.png'))
+
+    cast = enter('austin')['actors']
+    shot('austin')
+    page.clock.run_for(2000)
+    assert any(a.get('walking') for a in farm['data'](page)['actors'])
+    assert 'twelfth grade' in try_station(cast[0]['id'], 'person')
+    choose('join')
+    for _ in range(3):
+        choose('fold')
+    choose('fly-1')
+    assert ev("!modal.open && FarmLife.get('weWorkshop').wing === 2")
+    try_station('press')
+    choose('press')
+    assert ev("FarmLife.get('weWorkshop').stamp === true")
+    choose('read-leaf')
+    assert 'A clay impression' not in page.locator('#modal').inner_text()
+    dismiss()
+    for key in ['genesis', 'samuel', 'math', 'sudocode', 'desk-copy']:
+        try_station(key)
+        assert ev("modal.dataset.kind==='we-reader'")
+        assert page.locator('[data-leaf="next"]').count()
+        dismiss()
+        shot(key)
+    try_station('song')
+    choose('count')
+    assert 'neighbors' in page.locator('#modal').inner_text()
+    choose('retry')
+    choose('sort')
+    choose('count')
+    assert 'Two finches' in page.locator('#modal').inner_text()
+    shot('birds')
+    choose('done')
+    try_station('kettle')
+    choose('tea')
+    choose('done')
+    assert 'doorknob' in try_station('orbit')
+    choose('done')
+    try_station('square')
+    for _ in range(4):
+        choose('lay')
+    shot('tiles')
+    choose('done')
+    assert ev("FarmLife.get('discoveries').includes('we-flock')")
+    for c in ['paris', 'newyork', 'charlotte', 'wilmington', 'hyderabad', 'beijing']:
+        enter(c)
+        shot(c)
+    assert ev("FarmLife.get('weWorkshop').square === 5")
+    try_station('leaf')
+    dismiss()
+    farm['walk'](page,'portal','exit','beijing-lobby',limit=14000)
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium')) as b:
+            run(b)
+    print('PASS Church of We neighbors, school projects, books, notices, five kinds of room and saved flock')

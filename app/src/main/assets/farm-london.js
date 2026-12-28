@@ -313,7 +313,7 @@ window.FarmLondon=(()=>{
         closeModal();FarmGame.note(snack[0]+' · Added to the family bag.',3);
       }
     },'order']);
-    if(k==='moorgate')opts.push(['Use the hot desk',()=>FarmLife.open('laptop'),'work']);
+    if(k==='moorgate')opts.push(['Use the hot desk',()=>FarmLife.open('laptop'),'work'],['Sudocode · by the keyboard',()=>FarmWeBooks.open('sudocode'),'book']);
     if(byId(k)?.station)opts.push(['Take the Tube',()=>FarmLondonMap.open(k),'tube']);
     scene(byId(k).name,stories[k],[...opts,['London map',map,'atlas'],done]);
   }

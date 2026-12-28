@@ -246,6 +246,14 @@ public final class MainActivity extends Activity {
                 catch (RuntimeException unavailable) { toast("Could not open Camera. Check that your camera app is enabled."); }
             });
         }
+        @JavascriptInterface public void openBook(String url) {
+            if (url == null || (!url.matches("https://www\\.amazon\\.com/dp/(?:B0HNQ23QKT|B0HNTRXTLP|B0HNR3B4MB|B0HVR5ZZS4|B0HVQT2XPZ|0465053734)")
+                    && !url.equals("https://ld0.org/order?book=samuel"))) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+                catch (RuntimeException e) { toast("Could not open the book in a browser."); }
+            });
+        }
         @JavascriptInterface public void openWebsite() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://thedynamiclinker.com/"))); }

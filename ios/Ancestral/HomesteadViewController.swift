@@ -416,6 +416,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "import" where args.count == 1: importFile(kind:args[0])
         case "contact": pickContact()
         case "sms" where args.count == 2: compose(to:args[0],body:args[1])
+        case "openBook" where args.count == 1 && message.webView === web:
+            let editions = ["B0HNQ23QKT","B0HNTRXTLP","B0HNR3B4MB","B0HVR5ZZS4","B0HVQT2XPZ","0465053734"]
+            if (args[0] == "https://ld0.org/order?book=samuel" || editions.contains(where: { "https://www.amazon.com/dp/" + $0 == args[0] })),
+               let url = URL(string:args[0]) { UIApplication.shared.open(url) }
         case "website": UIApplication.shared.open(URL(string:"https://ld0.org/")!)
         case "githubSetup" where args.isEmpty:
             UIApplication.shared.open(URL(string:"https://github.com/settings/personal-access-tokens/new?name=Ancestral&expires_in=7")!)

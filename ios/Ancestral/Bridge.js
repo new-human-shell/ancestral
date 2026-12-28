@@ -47,6 +47,7 @@
     exportBackup:family=>send('export','family',family),
     importBackup:()=>send('import','family'),
     pickContact:()=>send('contact'),
+    openBook:url=>send('openBook',url),
     openWebsite:()=>send('website'),
     openGithub:url=>send('github',url),
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),

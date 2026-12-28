@@ -1,0 +1,45 @@
+/* A warm oak reading desk and the cut edges of a hand-bound book. */
+#modal[data-kind=we-reader]{overscroll-behavior:contain;background:#f8dda4;width:min(calc(100% - 20px),544px)}
+#modal[data-kind=we-reader] .dialog-inner{padding:13px}
+#modal[data-kind=we-reader] .dialog-head{margin:0 0 9px}
+#modal[data-kind=we-reader] .dialog-head h2{font-size:clamp(23px,6.7vw,30px);line-height:.94}
+#modal .we-ink{font:400 22px/1.05 var(--farm-pixel);text-align:center;overflow-wrap:anywhere}
+.we-ink.we-genesis{--binding:#106363}
+.we-ink.we-samuel{--binding:#584571}
+.we-ink.we-sudocode{--binding:#314970}
+.we-ink.we-math{--binding:#95371e}
+.we-ink button{font:inherit;cursor:pointer;color:#4e2b21;min-height:42px;border:2px solid #7f482d;padding:5px 9px;background:#ffd380;box-shadow:inset 0 2px #fff0bf,inset 0 -2px #d18c42,0 2px #7b482d;touch-action:manipulation}
+.we-ink button:active{transform:translateY(2px);box-shadow:none}
+.we-ink button:focus-visible,.we-scroll:focus-visible{outline:3px solid #e47139;outline-offset:2px;position:relative;z-index:4}
+.we-ink img,.we-ink canvas{display:block;image-rendering:pixelated}
+.we-ink small{display:block;color:#784429;font-size:18px;margin:7px 0}
+.we-ink p{margin:6px auto 10px;line-height:1.02;font-size:clamp(20px,5.6vw,24px)}
+.we-ink h3{font-size:clamp(24px,6vw,29px);line-height:1;margin:10px 0 6px;color:var(--binding)}
+.we-open{display:flex;border:2px solid #522f2d;padding:10px 10px 15px;background:repeating-linear-gradient(0deg,#89452b 0 3px,#974e2e 3px 12px,#a65e36 12px 14px,#90472c 14px 28px);box-shadow:inset 0 3px #683832,inset 0 -2px #f0a95d;position:relative}
+.we-open::after{content:'';position:absolute;top:5px;right:6%;width:12px;height:23px;background:linear-gradient(90deg,#ae3128 0 3px,#df5332 3px 10px,#912821 10px 12px);clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%);pointer-events:none}
+.we-ink .we-paper{width:50%;aspect-ratio:7/10;position:relative;background:#fff4ce;border:0;padding:0;display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:0 2px #b99768,0 4px #f6dc99,0 6px var(--binding),0 0 0 3px var(--binding),0 8px #4c2d2d;outline-offset:-4px}
+.we-paper::after{position:absolute;inset:0;content:'';pointer-events:none;background:linear-gradient(to left,#7f502e66 0 2%,#be8b4c24 2% 6%,transparent 6%)}
+.we-paper+.we-paper::after{transform:scaleX(-1)}
+.we-paper canvas{width:100%;mix-blend-mode:multiply;filter:contrast(1.25)}
+.we-paper:has(span) canvas{width:72%;margin:1px auto 4px}
+.we-paper span,.we-paper strong{display:block;margin:0 8%;font:400 clamp(13px,3.5vw,18px)/.94 var(--farm-pixel)}
+.we-paper strong{font-size:clamp(16px,4.5vw,21px);color:var(--binding)}
+.we-controls,.we-footer,.we-editions{display:flex;align-items:center;gap:8px;margin:9px 0 3px}
+.we-controls span{color:#5b3926;min-width:60px}
+.we-controls button,.we-footer button,.we-editions button{flex:1}
+.we-footer{border-top:2px solid #cea05e;padding-top:9px}
+.we-ink .we-editions{flex-direction:column;align-items:stretch}
+.we-ink [data-leaf=activity],.we-ink [data-leaf=try],.we-editions button{background:var(--binding);color:#fff3c5;border-color:#3c302c;box-shadow:inset 0 2px #ffffff55,0 2px #5b372c}
+.we-scroll{width:100%;overflow:auto;overscroll-behavior:contain;max-height:54vh;border:2px solid #925835;background:#fffaed;cursor:grab}
+.we-scroll img{width:745px;max-width:none;mix-blend-mode:multiply;user-select:none;-webkit-user-drag:none}
+.we-fit img{width:100%;max-height:52vh;object-fit:contain}
+.we-note,.we-volume{padding:9px;background:#fff3cf;border:3px solid var(--binding);box-shadow:inset 3px 0 #e5c381}
+.we-note canvas{width:min(70%,33vh);margin:6px auto}
+.we-volume{display:flex;gap:14px;justify-content:center;align-items:center;margin-bottom:16px}
+.we-volume img{width:37%;box-shadow:3px 3px #c9965b}
+@media(max-width:350px){
+ #modal[data-kind=we-reader] .dialog-inner{padding:10px}
+ #modal .we-ink{font-size:19px}
+ .we-ink button:not(.we-paper){padding-inline:5px}
+ .we-paper:has(span) canvas{width:59%}
+}

@@ -510,3 +510,9 @@ Save your private recovery code from **Flight wallet** before switching devices 
 The shop stays closed until the Cloudflare Worker named `the-root-enterprise-site` has a secret called `ANCESTRAL_STRIPE_KEY`. Create a restricted Stripe sandbox key for Checkout Sessions with read and write access. Add it in **Settings → Variables and Secrets** as a secret. Keep it out of the app and source control.
 
 Verify checkout, cancellation, return after closing the game, restoration and one-use redemption in test mode. The server checks the paid session against the order and price before granting an upgrade. To accept real payments, change the secret to the corresponding live restricted key. Test wallets and live wallets are separate.
+
+## The Church of We
+
+On Main Street in Pflugerville, walk east past Cowboys Fit. Look for the two press marks over the door. The room behind the stained glass has a lectern, a math class and a computer lab. Try folding a paper bird with the kids. The books open on the desk. The pages are local, and following an edition link opens the real shop.
+
+Elsewhere, watch for a loose page. Turn it over to see where the group meets. The condemned LD building on the walk from each airport has its own account of why the group no longer exists. Read to the bottom.
