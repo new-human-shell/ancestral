@@ -15,6 +15,7 @@ window.FarmLulu=(()=>{
   };
   function learn(word){
     const words=get('words',[]);
+    window.FarmChild?.archive?.(word);
     if(!words.includes(word))set('words',[...words,word].slice(-100));
   }
   function finish(id,phrase){
@@ -25,10 +26,12 @@ window.FarmLulu=(()=>{
     const row=(key,title)=>[badges[key][0],key,key,d.includes(key)?'★ '+badges[key][1]:title];
     const root=show('At the workbench','<span data-score="gear"></span>'+canvas(144,52,'A red train, a plant and a pool of afternoon light')+
       say('luna',age()===3?'No, Daddy. Let ME do it.':grownLine()),[
+      ['The other drawer','more-science','more-science','Singing glasses, the ball machine and a moth’s night.'],
       row('light','Can you get the sun inside the box?'),row('magnet','Move a train without touching it.'),
       row('numbers','Count with Mei.'),row('bridge','Get a marble across the river.'),row('seed','Watch it grow.'),
-      ['Chinese with Lulu','words','words'],['Two crayons','draw','draw'],row('police','Somebody call the police!'),
-      ['Yay Yay Yay House','toy','toy'],['The pencil marks on the door','years','years']]);
+      ['Chinese with Lulu','words','words'],['Two crayons','draw','draw'],['Lulu’s drawings','little-drawings','little-art'],row('police','Somebody call the police!'),
+      ['Yay Yay Yay House','toy','toy'],['The police department','police-station','station'],
+      ['Play coming home','play-home','greet'],['At preschool','little-preschool','class'],['The pencil marks on the door','years','years']]);
     animate(root,({rect:r,ellipse:e,poly:f},n)=>{
       r(0,0,144,52,'#ad6e54');r(0,0,144,31,'#e4a56a');r(23,0,43,25,'#884c40');r(26,0,37,22,'#89caca');
       for(let x=26;x<60;x+=6)e(x+3,17+Math.sin(x)*2,4,4,'#557958');
@@ -200,6 +203,7 @@ window.FarmLulu=(()=>{
           set('keptWords',[...new Set([...kept,s])]);
           event('dictionary','A page of things she said just once.');words(i);},'keep'],
         ['One more',()=>{set('turn.words',i+1);words((i+1)%phrases.length);},'more'],
+        ['One thing, four names','picture-cards','cards'],['Her first words','word-diary','diary'],
         get('keptWords',[]).length>=FarmLife.limits.words&&['Make room on the tape sleeve',sleeve,'sleeve'],
         ['The little tape','recording','recording'],['Let Mei show you how to write it','writing'],back]);
   }
@@ -235,7 +239,8 @@ window.FarmLulu=(()=>{
       fine('A toy reconstruction · 0:01')+(playing?text('“BIAO!”')+
       text(age()===28?'I know that laugh behind the camera. For years I’ve only had it from the other side of the room.':'The part after the word is everybody trying not to laugh.'):text('The label says 不要. The file is shorter than the word.'))+
       get('keptWords',[]).map(w=>fine('Written on the sleeve · '+w)).join(''),[
-      [playing?'Play it again':'Play',()=>recording(true),'play'],['Flip through the dictionary','words'],['The pencil marks','years']]);
+      [playing?'Play it again':'Play',()=>recording(true),'play'],['The way she said it','word-diary','diary'],
+      ['Flip through the dictionary','words'],['The pencil marks','years']]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,124,56,'#825343');r(14,4,96,48,'#352d40');r(18,7,88,31,'#e1c695');r(21,10,82,4,'#ba5b48');r(28,17,68,19,'#574351');
       for(const x of [40,84]){
@@ -337,7 +342,7 @@ window.FarmLulu=(()=>{
     };
     const root=show('Officer Luna',canvas(126,84,'A little black and white patrol car in a maze of furniture')+
       (win?say('luna','You have the right to remain a sock.'):text('One striped sock is missing. Check under the chair.'))+'<div class="life-line"></div>',
-      [['Siren',()=>music([0,9,0,9]),'siren'],win&&['Another lap','police'],back]);
+      [['Siren',()=>music([0,9,0,9]),'siren'],['The police department','police-station','station'],win&&['Another lap','police'],back]);
     if(!win)actions([row('←',-1,0,'left'),row('↑',0,-1,'up'),row('↓',0,1,'down'),row('→',1,0,'right')],root.querySelector('.life-line'));
     animate(root,({rect:r,ellipse:e},n)=>{
       for(let j=0;j<24;j++){
@@ -400,10 +405,11 @@ window.FarmLulu=(()=>{
   }
   function gallery(i=0){
     const pages=get('drawings',[]),page=pages[i];
-    if(!page)return scene('The red magnet','The bottom half of the fridge is yours.',[['Draw something','draw']]);
+    if(!page)return scene('The red magnet','The bottom half of the fridge is yours.',[['Draw something','draw'],['Lulu’s drawings','little-drawings','little-art']]);
     const root=show(page.caption,canvas(48,32,'Drawing from the fridge')+fine(page.date+' · Luna at '+page.age)+
-      text(age()>page.age?'The ink has bled through a little. You can feel where she pressed hardest.':'“That one is you. The tall one is the chair.”'),[
+      text(age()>page.age?'The ink has bled through a little. You can feel where she pressed hardest.':page.story||'“That one is you. The tall one is the chair.”'),[
         i+1<pages.length&&['An older one',()=>gallery(i+1),'older'],i>0&&['A newer one',()=>gallery(i-1),'newer'],
+        ['Put a copy somewhere',()=>FarmChild.pin(page),'hang'],['Lulu’s drawings','little-drawings','little-art'],
         ['Add a drawing','draw'],['Tuck a letter behind it',()=>open('write-letter','fridge'),'letter'],['Check behind the magnet',()=>open('capsule','fridge'),'check']]);
     animate(root,({rect})=>picture(rect,page.cells),0);
   }

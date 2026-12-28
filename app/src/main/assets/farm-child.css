@@ -1,0 +1,10 @@
+.little-life .kid-controls{display:flex;align-items:stretch;gap:5px;margin:8px 0}
+.little-life .kid-controls .life-option{min-height:44px;min-width:0;flex:1;padding:7px 2px;text-align:center;overflow-wrap:anywhere}
+.little-life .kid-controls [aria-pressed=true]{background:#2b625c;color:#fff4cf;border-color:#254738}
+.little-life .child-note{font:600 13px/1.5 system-ui,sans-serif;letter-spacing:.01em;min-height:22px}
+.little-life .life-pixel[tabindex]{cursor:pointer}
+.little-life .life-pixel[tabindex]:focus-visible{outline:2px solid #355d53;outline-offset:2px}
+.little-life .kid-controls + .kid-controls{margin-top:0}
+@media(max-height:450px){.little-life .kid-controls .life-option{min-height:38px;font-size:14px}}
+
+.little-life .kid-actions{display:grid;gap:6px;margin-bottom:8px}

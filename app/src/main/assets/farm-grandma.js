@@ -134,7 +134,7 @@
       text('Grandma  '+q.gram)+(seen?text(q.who+'  '+q.reply):''),[
       !seen&&['Ask '+q.who,()=>{set('grandmaHeard',n);table();},'ask'],
       ...q.choices.map(([title],i)=>(seen||i!==2)&&[title,()=>resolve(n,i),'idea'+i]),
-      earlier&&['What happened next?',drawer,'drawer',questions[order(earlier.day)].title]
+      ['The blue envelope','loose-prints','prints'],earlier&&['What happened next?',drawer,'drawer',questions[order(earlier.day)].title]
     ]);
     kitchen(root,seen);
   }
@@ -151,7 +151,7 @@
       (s.heard?text(q.who+'  '+q.reply):'')+text(answer[1])+
       (elapsed>=1?fine('The next day')+text(answer[2]):'')+
       (elapsed>=3?fine('Three days later')+text(answer[3]):fine('Grandma puts a slip in the kitchen drawer. There’ll be more to it '+(elapsed?'in a few days.':'tomorrow.'))),[
-      ['Open the kitchen drawer',drawer,'drawer'],
+      ['Open the kitchen drawer',drawer,'drawer'],['The blue envelope','loose-prints','prints'],
       elapsed>0&&home,
       ['Another day on the farm','seasons','calendar']
     ]);
@@ -164,4 +164,85 @@
         label(s.day)+' · '+(n-s.day>=3?'Two notes':n>s.day?'One note':'From today')])]);
   }
   FarmLife.register({'ask-grandma':table});
+})();
+
+// The blue envelope. The labels contradict each other. Each witness keeps
+// a separate slip, even after you find the missing stretch of shutter cord.
+(()=>{
+  const {show,scene,canvas,text,fine,event}=FarmPage;
+  const {read,write,drawing}=FarmNeighbors;
+  const sources={
+    'plants-a':['A clay pot','Nothing in it but a little heap of dirt. The yellow tag sticks out on the right.'],
+    'plants-b':['The same clay pot','The tag is on the other side. Susie says she turned the pot around every day so the plant would grow straight.'],
+    'sheet-a':['In the breeze','A shadow on the sheet. There’s a hand in it, hiding behind the dark fingers of the fence.'],
+    'sheet-b':['No wind today','A patch of sunlight. Someone has drawn two little crosses in chalk where the legs of the camera should go.'],
+    'bench-a':['The first coat','Wet green paint. A hair from the brush has made a long curve through the drips.'],
+    'bench-b':['On the step','A ladder leans against the bench. The green paint is dry except for a little crescent under the arm.'],
+    'camera-a':['The shutter','There’s a socket on the side with a little string caught in the thread. The rest of the string is missing.'],
+    'camera-b':['Behind the camera','A long cord runs round behind the flowerpot, through a little loop and right up to the bench. You could take the picture without leaving your seat.'],
+    'susie-a':['Susie','“I had to run all the way back here before it went off. Ask Grandma. She was sitting right here.”'],
+    'grams-b':['Grandma','“I wouldn’t have been sitting down. I was holding the camera. I remember how heavy it was.”']
+  };
+  function evidence(key){
+    const [name,line]=sources[key],seen=read().slips||[];
+    if(!seen.includes(key))write({slips:[...seen,key]});
+    const a=key.endsWith('-a');
+    const cord=key==='camera-b'&&read().slips.includes('camera-a');
+    if(cord)event('blue-shutter','A cord can run from a camera to a bench. Grandma left both names on the envelopes.');
+    scene(name,[line,...(cord?['The socket on the other camera was so small. A cord like this would fit.']:[])],[
+      ['Keep looking',closeModal,'look'],['Show Grandma',()=>prints(a?0:1,true),'prints'],
+      [a?'Look in the second print':'Back to the first print',a?'neighbor-second':'neighbor-first','swap']]);
+  }
+  function opinion(i,answer){
+    const labels={...read().labels,[i]:answer};write({labels});
+    event('blue-opinion','Grandma wrote what I thought on a separate piece of paper.');
+    prints(i,true);
+  }
+  function prints(index=0,back=false){
+    const s=read(),third=!!s.souvenir,which=Number(index)===2&&third?2:Number(index)===1?1:0;
+    const n=third?3:2,picture=canvas(160,66,'The garden, a green bench and a white sheet');
+    const people=['Grandma','Susie','Both of them','Whoever was holding the cord'];
+    const guess=s.labels?.[which],list=(s.slips||[]).filter(k=>k.endsWith(which?'-b':'-a'));
+    const labels=['“Mother’s garden. Susie took this one. Bench still drying.”',
+      '“The day we painted the bench. Taken by Mother.”'];
+    const copy=['Grandma finds two copies of the same picture in different envelopes. “Well. I thought they were the same.”',
+      '“My mother wrote on the first one. This is my handwriting. I think that’s my mother on the bench.”',
+      '“And who took this one? We can put something on the back before we forget.”'][which];
+    const thirdBack=third?['Picture night · '+new Date(s.souvenir.day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}),
+      s.souvenir.guest?'We saved a place for '+s.souvenir.guest+'.':'Somebody came in late.',
+      s.souvenir.music?'Mark played our tune.':'Mark brought the guitar.'].join(' '):'';
+    const reverse='<article class="nb-back">'+text(which===2?thirdBack:labels[which])+
+      (guess?fine('Your slip · '+guess):'')+'</article>'+
+      list.map(key=>'<details><summary>'+esc(sources[key][0])+'</summary>'+text(sources[key][1])+'</details>').join('');
+    const ready=s.slips?.includes('camera-a')&&s.slips.includes('camera-b');
+    const body=fine('From the blue envelope · '+(which+1)+' / '+n)+(back?reverse:'<div class="nb-print">'+picture+'</div>'+text(copy))+
+      '<div class="nb-thirds" data-flip></div>';
+    const root=show('Loose prints',body,[
+      [which===2?'Go back to picture night':'Step into this print',['neighbor-first','neighbor-second','neighbor-screening'][which],'there'],
+      back&&!guess&&['Tell her who took it',()=>scene('Grandma gets a pencil','“Here, on a slip. There’s no need to rub out what’s already there.”',
+        (which===2?['I did','A friend','We never did find out']:people).map((name,i)=>[name,()=>opinion(which,name),'guess-'+i])),'slip'],
+      ['Lay both pictures down',compare,'compare',ready?'About that long cord…':'Which details changed?'],
+      ['Susie’s garden today','neighbor-yard','now'],['Grandma’s kitchen table','ask-grandma','table']
+    ],'neighbors');
+    FarmPage.actions([['‹ Earlier',()=>prints((which+n-1)%n,back),'prev'],
+      [back?'Front':'Turn over',()=>prints(which,!back),'flip'],['Next ›',()=>prints((which+1)%n,back),'next']],root.querySelector('[data-flip]'));
+    if(!back)drawing(root,a=>FarmNeighborsArt.garden(a,which===2?{...s,belt:true,strip:true}:{},0,which));
+  }
+  function compare(){
+    const s=read(),both=s.slips?.includes('camera-a')&&s.slips.includes('camera-b');
+    const body=[0,1].map((i)=>'<div class="nb-print"><canvas width="160" height="66" class="life-pixel" aria-label="Print '+(i+1)+'"></canvas></div>'+
+      fine((i?'Taken by Mother':'Taken by Susie')+(s.labels?.[i]?'  /  Your slip · '+s.labels[i]:''))).join('');
+    const heard=both?'“Oh, of course. A shutter release.” Grandma takes a length of yarn from the basket. “Here, sit on this end. Pretend I’m the camera.”':
+      '“Well, look at that. A whole ladder. How do you suppose I missed it?”';
+    const root=show('Side by side',body+text(heard),[
+      both&&['Give the yarn a tug',()=>{
+        write({shutter:true});event('blue-yarn','I was the bench. Grandma was the camera. Neither of us was sure who took the picture.');
+        scene('Click','“In that case I could have taken it. So could she.” Grandma lets go. “There ought to be a picture of us trying to work this out.”',
+          [['Make one at the picture show','susie','invite'],['Put both names back',()=>prints(0,true),'prints']]);
+      },'yarn'],
+      ['First print',()=>prints(0),'first'],['Second print',()=>prints(1),'second']
+    ],'neighbors');
+    root.querySelectorAll('canvas').forEach((c,i)=>FarmNeighborsArt.garden(FarmPlacesArt.kit(c),{},0,i));
+  }
+  FarmLife.register({'loose-prints':prints,'photo-detail':evidence});
 })();

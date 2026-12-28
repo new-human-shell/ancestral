@@ -387,19 +387,21 @@ window.FarmHearth=(()=>{
   function talk(a,t,zone,original,pillow){
     const key=a.role;
     if(!FarmLife.household||!plans[key])return false;
+    const child=key==='luna'?window.FarmChildWorld?.hello?.(a,t,zone):null;
     const task=a.task||plan(key,t);
     const own=FarmKeepsakes.learned(key,t,!!pillow);
     const invite=!pillow&&a.invitation;
-    const first=own||pillow||greeted(a,t)||invite?.[0]||later(key);
+    const first=own||pillow||child?.line||greeted(a,t)||invite?.[0]||later(key);
     if(invite)a.invitation=null;
     const older=key==='luna'&&get('age',3)>3;
     const visit=older&&get('age')>=8&&({school:'I let the little ones put the pictures in their own order. They came up with a better ending.',panera:'I’ve almost got it. The moon’s supposed to come up just as the cat goes to sleep.',upstairs:'I can hear you all the way down the hall. You can come in.'})[zone];
-    const line=first&&(!older||own)?first:(older?visit||FarmLulu.grownLine():key==='mei'&&t.breakfast?'The other side of the pancake looks like a rabbit. This side looks like the rabbit after it’s been run over.':task.line);
+    const line=first&&(!older||own||child?.line)?first:(older?visit||FarmLulu.grownLine():key==='mei'&&t.breakfast?'The other side of the pancake looks like a rabbit. This side looks like the rabbit after it’s been run over.':task.line);
     const other=a.task?.other,childPair=key==='luna'||other==='luna';
     const pair=a.task?.pair&&!a.trip&&FarmGame.inspect().actors.some(b=>b.role===other&&b.partner===key&&!b.trip&&Math.hypot(b.x-a.x,b.y-a.y)<28);
     const listen=pair&&!task.secret&&['What are you two talking about?',()=>childPair?familyMoment(key==='luna'?other:key):exchange(t),'overhear'];
     if(key==='luna')set('turn.lulucall',get('turn.lulucall',0)+1);
     const p=key==='luna'?[listen,
+      ...(child?.actions||[]),
       [older?'What are you working on?':task.label,older?'growing':task.action,'join'],
       older&&get('age')>=8&&[get('age')===8?'Read her pictures':'See the theater','her-book','her-book'],
       !older&&['Play together','lab','play'],['Tell me something','words','words'],

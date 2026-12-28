@@ -1,0 +1,20 @@
+/* The hand-tinted plates use the same paper and controls as Grandma’s album. */
+.away-panel .br-actions,.away-panel .br-rolls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 5px}
+.away-panel .br-actions.br-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.br-actions:not(.br-three)>.btn:last-child:nth-child(odd){grid-column:1/-1}
+.away-panel .br-actions .btn,.away-panel .br-rolls .btn{padding:7px 5px;font-size:14px;min-width:0}
+.away-panel .br-rolls .btn{justify-content:flex-start;text-align:left;padding:7px 9px;background:#fff0bf}
+.away-panel .br-rolls small{margin:0 0 3px;color:#7e4b30;font-size:12px}
+.away-panel .br-rolls small:last-child{margin:4px 0 0}
+.away-panel .br-count{font-size:14px;text-transform:uppercase;letter-spacing:1px;margin:13px 0 0}
+.away-panel .br-focus,[data-kind=away-briar-sea] .away-picture{touch-action:manipulation;cursor:pointer}
+.away-panel .br-comment{line-height:1.27;min-height:3.85em;font-size:15px}
+.away-panel .br-panels{font-style:italic;margin-top:13px}
+.away-panel .br-panels summary{cursor:pointer;padding:8px 0}
+[data-kind=away-briar-stick] .away-controls button,[data-kind=away-briar-sea] .away-controls button{padding:4px}
+@media(max-width:345px){.away-panel .br-rolls .btn,.away-panel .br-actions .btn{font-size:13px}.away-panel .br-rolls small{font-size:11px}}
+@media(orientation:landscape) and (max-height:490px){
+ #modal:is([data-kind="away-briar-stick"],[data-kind="away-briar-sea"]) .away-panel{display:grid;grid-template-columns:1.1fr 1fr;column-gap:14px;align-items:center}
+ #modal:is([data-kind="away-briar-stick"],[data-kind="away-briar-sea"]) .away-picture{max-width:60vh;margin:2px auto}
+ #modal:is([data-kind="away-briar-stick"],[data-kind="away-briar-sea"]) .br-comment{min-height:3.9em;margin:8px 0 0}
+}

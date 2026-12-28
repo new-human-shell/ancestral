@@ -7,16 +7,20 @@ window.FarmRegulars=(()=>{
     Cal:['Cal',10,'Male',32,'I’m writing a little timer for the coffee pots. I think Jo’s about to catch me watching her make the coffee.'],
     Tess:['Tess',2,'Female',21,'I have to teach a lesson for my education class. The first line of my notes says “Make eye contact.”'],
     Sid:['Sid',8,'Male',49,'This is my second novel. Did you ever notice how many tables you can sit at without writing a sentence?'],
+    Mara:['Mara',13,'Female',41,'The door sticks. Here, let me get it for you.'],
+    Window:['Window seat',14,'Male',73,'You can have the outside.'],
+    Meeting:['Headset',3,'Female',40,'Is everybody here?'],
     Tuesday:['Tuesday regular',5,'Female',54,'Is anyone sitting here? I’ll need both chairs for a little while.']
   };
   function locals(area,t){
     if(area!=='panera'&&area!=='ihop')return [];
     const m=t.minutes;
     // A regular can never be in both restaurants during the same shift.
-    const [cafe,diner]=m<120?[[],['Sid']]:m<360?[[],[]]:
-      m<720?[[ 'Bea',t.dayOfWeek===2&&m>=540?'Tuesday':'Tess'],['Cal']]:
-      m<900?[['Cal','Tess'],['Bea']]:m<1080?[['Cal','Sid'],['Tess']]:
-      m<1260?[['Tess','Sid'],['Cal']]:[[],['Sid']];
+    const [cafe,diner]=m<360?[[],['Mara']]:
+      m<720?[['Bea',t.dayOfWeek===2&&m>=540?'Tuesday':m<490?'Window':m>=615?'Meeting':'Tess'],['Cal']]:
+      m<900?[['Cal','Tess'],['Bea']]:m<1080?[[t.dayOfWeek===3?'Meeting':'Cal','Sid'],['Tess']]:
+      m<1260?[[m<1200?'Meeting':'Tess','Sid'],[m>=1200?'Mara':'Cal']]:
+      [[],[m<1320||m>=1380?'Mara':'Sid']];
     return (area==='panera'?cafe:diner).map(k=>people[k]);
   }
   const talkers={
@@ -37,7 +41,7 @@ window.FarmRegulars=(()=>{
     const homeOnly=key=>familiar&&get('discoveries',[]).includes(key);
     const finish=['See you around',closeModal,'bye'];
     function reply(line,choices=[]){
-      scene(name,line,[...choices,finish],'neighbor');
+      scene(name,line,[...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),finish],'neighbor');
     }
     function choice(key,title,doIt){
       return [title,()=>{doIt();set('regulars',s);},key];
@@ -46,7 +50,7 @@ window.FarmRegulars=(()=>{
     function talk(line,choices=[],aside=''){
       const speech='<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+(greeting?text(greeting):'')+(line?text(line):'')+'</div></div>';
-      show(name,(aside?fine(aside):'')+speech,[...choices,finish],'neighbor');
+      show(name,(aside?fine(aside):'')+speech,[...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),finish],'neighbor');
     }
     function table(){
       const guests=FarmDay.locals(area,t).slice(1);
@@ -56,6 +60,9 @@ window.FarmRegulars=(()=>{
           Cal:'Cal has turned his screen sideways to fit more code.',
           Tess:'Tess is studying. She’s underlined almost the whole page.',
           Sid:'Sid is holding a page of his novel up to the light.',
+          Mara:'A waitress rolls up her sleeves.',
+          'Window seat':'Only the shoes are visible below the newspaper.',
+          Headset:'A woman mutes the meeting long enough to take a bite of her lunch.',
           'Tuesday regular':'A woman with a blue folder watches the door.'
         })[q.name]);
         const meetOne=q=>['Sit with '+(q.name==='Tuesday regular'?'the woman in blue':q.name),
@@ -66,6 +73,8 @@ window.FarmRegulars=(()=>{
     }
     set('regulars',s);
     switch(name){
+      case 'Window seat':case 'Headset':FarmNeighbors.customer(name,t);break;
+      case 'Mara':FarmNeighbors.waitress(t);break;
       case 'Jo':{
         const brewing=s.coffee==='chalk'||s.coffee==='clock';
         const line=brewing?(s.coffee==='chalk'?'Cal left me a piece of chalk and a little slate. See? I just write the time I made the last pot.':
@@ -73,9 +82,10 @@ window.FarmRegulars=(()=>{
           s.coffee==='asked'?'Tell Cal I want to know how old the coffee is. One more thing that beeps and I’m walking out.':
           t.dayOfWeek===2&&t.minutes>=540&&t.minutes<720?'The woman with the blue folder? Same two chairs every Tuesday.':
           n?turn(['You can leave your things. I’ll watch them.','You’re early. I haven’t had my own coffee yet.','I saved you the end piece. It’s mostly crust.']):'';
-        talk(line,[s.coffee==='idea'&&choice('pots','What would help with the pots?',()=>{
+        talk(get('sideStreet',{}).seedGift?'“If you’re looking for your flowers I’ve put them in the window. Turn right at the pot of coffee.”':line,[s.coffee==='idea'&&choice('pots','What would help with the pots?',()=>{
           s.coffee='asked';reply('“I want to see how long it’s been since I made the coffee. I’m usually halfway across the room with my hands full.”');
-        }),table(),!s.tuesday&&n>0&&['Is that chair taken?',()=>reply('“On Tuesdays from nine till lunch, yes. A woman in blue. I think she’s waiting for somebody.”'),'chair']]);
+        }),table(),['The paper by the sugar','street-paper','news'],
+        !s.tuesday&&n>0&&['Is that chair taken?',()=>reply('“On Tuesdays from nine till lunch, yes. A woman in blue. I think she’s waiting for somebody.”'),'chair']]);
         break;
       }
       case 'Chef':
@@ -86,15 +96,16 @@ window.FarmRegulars=(()=>{
             s.five=(s.five||0)+1;
             reply(s.five===1?'He dries his hand on his apron first. Smack.':s.five%2?
               'He catches your hand on the way past. He’s carrying four plates on the other arm.':'He switches hands at the last second. You both miss.');
-          }),!FarmLife.visiting&&['The usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],table()]);
+          }),!FarmLife.visiting&&['The usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],
+          (t.ihopWork||t.minutes<360)&&['The overnight waitress',()=>FarmNeighbors.waitress(t),'mara'],table()]);
         break;
       case 'Bea':
         talk(s.hung?'“The children sent me a picture of my old newspaper '+(s.fold==='boat'?'sailing across a blue rug.':'on a little boy’s head.')+' I was in the paper for thirty years. This is the first time I’ve put it on my fridge.”':
           s.fold?'“Did the class like the '+s.fold+'? There’s a whole Sunday section left if they want it.”':
           n?turn(['“I skip straight to the corrections. Force of habit.”','“The photograph is upside down. There’s the swimming pool in the sky.”']):'“Do you suppose they’d have a use for yesterday’s paper at the preschool?”',
-          !s.fold?['boat','hat'].map(k=>choice(k,'Fold a paper '+k,()=>{
+          [['Read this morning’s paper','street-paper','paper'],...(!s.fold?['boat','hat'].map(k=>choice(k,'Fold a paper '+k,()=>{
             s.fold=k;reply('Bea creases the corners with a thumbnail. “That’ll do. Would you drop it off with Ms. Rose?”');
-          })):[['Read together',()=>reply('For about ten minutes there’s just the sound of the paper. She slides half of it across to you.'),'read']],
+          })):[['Read together',()=>reply('For about ten minutes there’s just the sound of the paper. She slides half of it across to you.'),'read']])],
           area==='ihop'?'Lunch break · the crossword is almost finished.':'Retired from the paper · same seat by the wall.');
         break;
       case 'Cal':{
@@ -144,6 +155,12 @@ window.FarmRegulars=(()=>{
           '“A woman gets on a bus. I keep stopping there.”',[
             !s.novel&&pages('cake','She’s carrying a birthday cake.'),
             !s.novel&&pages('stop','She gets off a stop early.'),
+            area==='panera'&&choice('screenplay','What’s on the yellow page?',()=>{
+              s.screenplay=true;
+              reply(['A screenplay. The first page says “INT. BUS. MORNING.” There are nine more pages. Each one says “LATER.”',
+                get('sideStreet',{}).shows?.length?'“You got a whole film out of a hat. How hard can a bus be?”':
+                '“I need a place to show the thing. I hear there’s a projectionist living three doors down.”'],[['Tell him about Susie','susie','show']]);
+            }),
             s.novel&&(area==='ihop'||s.published)&&choice('page','Read the first page',()=>{
               s.published=true;note('page','I read the first paragraph of a novel at the pancake counter.');
               reply([draft,'“I’m going to leave a few copies by the bus stop.”']);
@@ -270,7 +287,8 @@ window.FarmRegulars=(()=>{
         fine('You, Jo, '+names+(five?' and the person in the next booth':''))+
         text(five?'You’re still talking about it. When you turn around, the people on the other side are already talking about something else.':thought),
         [!five&&['Pull up a chair for the next table',()=>sit(true),'seat'],
-         five&&['Turn around',()=>FarmPage.scene('The other conversation','“I said I could get you a piano. I didn’t say I could get it upstairs.”'),'hear'],
+         five&&['Turn around',()=>FarmPage.scene('The other conversation','“I said I could get you a piano. I didn’t say I could get it upstairs.”',
+           [['Where did it end up?','neighbor-music','music'],['I’ve seen this before','five-chairs','paper']]),'hear'],
          ['Go back to work',closeModal,'bye']],'neighbor');
       animate(root,({rect:r,ellipse:e},n)=>{
         r(0,0,126,54,'#995338');for(let j=1;j<54;j+=7)r(0,j,126,1,'#c07740');

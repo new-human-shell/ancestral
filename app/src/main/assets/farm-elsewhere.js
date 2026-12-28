@@ -20,7 +20,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={atlas:'FarmAtlas',onTime:'FarmOnTime'};
+  const regions={atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -177,6 +177,7 @@ window.FarmElsewhere=(()=>{
         base('retriever','Operation Retriever',306,108,79,55,18);
         base('map-home','Archie’s street map',426,106,66,44,16);
         base('field-book','The Russell Dynasty',104,228,59,42,19);
+        base('field-map','Gate to the back fields',300,223,48,37,14);targets.at(-1).briar=true;
         block('pond',351,214,140,39);
         fixed(50,151);pace(146,127,163,157);pace(238,143,221,170);
         fixed(287,143);pace(292,192,356,192);pace(377,166,396,188);
@@ -271,14 +272,15 @@ window.FarmElsewhere=(()=>{
     return {name,w,h,bounds,blocks,targets,spots:{},seats,spawn,paint};
   }
 
+  const walkOptions=t=>[window.FarmNeighbors?.walk?.(t)].filter(Boolean);
   function neighbor(t){
     const since=get('dipperDay');
     if(since===null)put('dipperDay',day(t));
     if(neighborName(t)==='Nell'){
       put('knowNell',true);
       milestone('nell','After eighteen months of good mornings, I know Dipper’s person’s name.');
-      page('Nell','“Nell. It just occurred to me that when we’re both at the store without him you have no idea what to call me.”');
-    }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][(day(t)%3+3)%3]);
+      page('Nell','“Nell. It just occurred to me that when we’re both at the store without him you have no idea what to call me.”',walkOptions(t));
+    }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][(day(t)%3+3)%3],walkOptions(t));
   }
   function talk(actor,t){
     for(const [key,name] of Object.entries(regions))if(actor.person[key]&&window[name]){window[name].meet(actor.person,t);return true;}
@@ -289,7 +291,7 @@ window.FarmElsewhere=(()=>{
     if(key==='neighbor')neighbor(t);
     else if(key==='dipper'){
       if(get('dipperDay')===null)put('dipperDay',day(t));
-      page('Dipper','He sits on my foot. This is how we agreed I would stay a little longer.');
+      page('Dipper','He sits on my foot. This is how we agreed I would stay a little longer.',walkOptions(t));
     }else if(actor.person.placeDog)FarmAlbum.dog(key,t);
     else if(key==='grandma')FarmAlbum.grandma(t);
     else if(key==='conductor')departures();
@@ -310,7 +312,7 @@ window.FarmElsewhere=(()=>{
     if(target.annex){FarmAnnex.use(target.id);return true;}
     if(!target.place)return false;
     switch(target.id){
-      case 'notice':page('On the neighborhood board','Grandma needs help with the photographs. The family dogs are holding office hours at Briarwood. The train at the far end of this street stops at years as well as towns.');break;
+      case 'notice':page('On the neighborhood board','Grandma needs help with the photographs. The family dogs are holding office hours at Briarwood. The train at the far end of this street stops at years as well as towns.',[['Down the side street',()=>FarmLife.open('neighbor-street')]]);break;
       case 'bench':page('By the school',t.night?'The cleaning cart squeaks. A single classroom window glows.':'Someone has covered the sidewalk in chalk. Every square of the hopscotch court has a fraction in it.');break;
       case 'timetable':departures();break;
       case 'years':case 'capsule':FarmLife.open(target.id);break;

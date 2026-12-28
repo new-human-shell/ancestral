@@ -62,7 +62,7 @@
         ['How did George Martin play that fast?',tape,'martin'],
         ['Why the high jump clipping?',jump,'fosbury'],
         ['Susie’s trivia cards',trivia,'trivia'],
-        ['Watch the fish',fish,'fish']
+        ['Watch the fish',fish,'fish'],['Step into the music room','neighbor-music','music-room'],['Susie’s picture show','susie','show']
       ],'mark');
     cabinet(root);
   }
@@ -335,4 +335,111 @@
       [...options.map((answer,j)=>[answer,()=>choose(j),'answer-'+j]),['Go find a clue',clue,'clue'],back],'mark');
   }
   FarmLife.register({mark,fish});
+})();
+
+// A shelf of short, original records. Isolate the two players by turning
+// one speaker down, learn either part by ear or eye, then write the cadence.
+(()=>{
+  const {get,set,event,show,say,open,fine,canvas,text,scene}=FarmPage;
+  const {sound}=FarmDevices;
+  const records=[
+    ['The borrowed sheet','We had to set that piano up outside. The player on the right only knew how to play the holes.',[0,4,7,9],1],
+    ['Three weeks ago Tuesday','That’s a guitar. We kept moving the microphone around. At the end you can hear it through the wall.',[7,4,2,0],2],
+    ['The bicycle upstairs','Skip straight to the last bar. You can hear how the pedal turned into the next record.',[2,7,4,0],3],
+    ['Closing time','My favorite part is the bit where the chairs go up on the tables.',[9,7,0,4],0]
+  ];
+  const scale=[0,2,4,7,9],keys=['D','E','F♯','A','B'];
+  const name=n=>keys[scale.indexOf(n)];
+  const describe=notes=>notes.map(n=>n===null?'—':name(n)).join('   ');
+  const back=['The other records',()=>shelf(),'records'];
+  function shelf(i=0){
+    const [title,line,notes,next]=records[i];
+    const root=show(title,canvas(160,60,'A record with sleeve number '+(i+1))+
+      fine('LP '+(i+1)+' / 4 · original takes from the house')+say('mark',line)+
+      '<div class="nb-thirds" data-stereo></div><p role="status" data-staff></p>',[
+      ['Play this one for Susie',()=>instrument('piano',i),'learn'],
+      ['What did it lead to?',()=>shelf(next),'next',records[next][0]],
+      ['The Beatles scrapbook',scrapbook,'book'],
+      ['Mark’s music room','neighbor-music','room']
+    ],'neighbors');
+    function listen(which){
+      const phrase=notes.map((n,j)=>which===2||which===j%2?n:null);
+      root.querySelector('[data-staff]').textContent=describe(phrase);
+      // Both lines use the same four beats. No instrument or voice is sampled.
+      sound(phrase);
+    }
+    FarmPage.actions(['Left','Right','Both'].map((n,k)=>[n,()=>listen(k),'part-'+k]),root.querySelector('[data-stereo]'));
+    FarmNeighbors.drawing(root,a=>{
+      a.plank(0,0,160,60);
+      const colors=['#367572','#b43e47','#915988','#374663'];
+      for(let j=0;j<4;j++){
+        const x=8+j*12;
+        a.box(x,5+j,45,47,colors[(j+i)%4]);a.r(x+2,7+j,2,40,'#ffd28799');
+        a.e(x+24,26+j,14,14,'#242038');a.e(x+24,26+j,5,5,'#f8c856');
+        a.text(x+23,43+j,'TAKE '+(i+1),'#ffebbf');
+      }
+      FarmNeighborsArt.record(a,124,54);
+    });
+  }
+  function scrapbook(){
+    show('A battered scrapbook',say('mark','That little envelope had a ticket in it. I kept the envelope. I’ve forgotten what I kept the ticket in.')+
+      text('On the opposite page, a Beatles clipping and eight pencilled notes at half speed.'),[
+      ['Put it on the turntable','mark','martin','Ask about George Martin'],
+      ['The sports shelf',library,'sports'],back]);
+  }
+  function library(){
+    const s=FarmNeighbors.read();
+    show('Books on the armchair',say('mark',s.splint?'Now we can both read. Susie called it a one-page operation.':
+      'My surgical atlas weighs nine pounds. Under it is a history of jumping. I need the page on the other side.')+
+      (s.splint?text('A ribbon runs up the spine and over the arm of the chair. The heavy book stays open by itself.'):
+        text('You have a short ribbon and three clothespins.')),[!s.splint&&['Make him a bookmark',()=>{
+          FarmNeighbors.write({splint:true});library();
+        },'ribbon'],
+        ['What did the jumper invent?',()=>scene('The sports shelf',
+          '“Let’s invent a new pole vault. If you could change one thing, would you change the run, the pole or the landing?”',
+          [['Change the pole',()=>scene('A bent ruler','Mark bends a plastic ruler a little and lets go. It leaps off the table. “I have a whole book of things somebody did by accident once.”',[back]),'pole'],
+           ['Change the landing','mark','landing','Ask about the high jump clipping']]),'sports'],back]);
+  }
+  function instrument(mode='piano',idx=get('sideStreet',{}).song||0){
+    const [title,,phrase]=records[idx],s=FarmNeighbors.read();
+    const played=s.song===idx?s.take||[]:[];
+    const prefix=played.slice(0,4).every((v,i)=>v===phrase[i]),complete=prefix&&played.length===6;
+    const status=!prefix?'That part belongs to another record. Lift a note or try the record again.':
+      played.length<4?'Play the four notes on the record.':complete?'Two notes of your own. Let’s hear where you landed.':
+      'Finish with two notes of your own.';
+    const strings=mode==='strings';
+    function change(next){FarmNeighbors.write({song:idx,take:next});instrument(mode,idx);}
+    const root=show(strings?'Six strings':'On the piano',fine(title+' · '+describe(phrase))+
+      canvas(160,52,'Four notes of printed music followed by two blank beats')+
+      '<div class="nb-keys '+(strings?'nb-strings':'')+'" data-play></div>'+
+      '<p role="status">'+esc((describe(played)||'—')+'\n'+status)+'</p>',[
+      complete&&['Save the score',()=>{
+        FarmNeighbors.write({tune:[...played],take:[],song:idx});
+        event('mark-cinema','Mark wrote my two notes in the blank space on the last line.');
+        show('On the back of the page',say('mark','What I like is I wouldn’t have ended it there. Now I can’t remember how I would have ended it.')+
+          fine(describe(played)),[['Play with Mark',()=>sound(played.flatMap(n=>[n,n-12])),'play'],
+          ['Take it to Susie','susie','susie'],back]);
+      },'save'],
+      ['Play the record',()=>sound(phrase),'hear'],played.length&&['Lift the last note',()=>change(played.slice(0,-1)),'undo'],
+      played.length&&['Start again',()=>change([]),'clear'],
+      [strings?'Try the piano':'Try the guitar',()=>instrument(strings?'piano':'strings',idx),'swap'],back],'neighbors');
+    FarmPage.actions(keys.map((key,i)=>[key,()=>{
+      sound([scale[i]+(strings?-12:0)]);
+      if(played.length<6)change([...played,scale[i]]);
+    },'note-'+i]),root.querySelector('[data-play]'));
+    FarmNeighbors.drawing(root,a=>{
+      a.r(0,0,160,52,'#fff0c0');
+      for(let j=0;j<5;j++)a.r(4,12+j*6,152,1,'#bd926e');
+      a.r(100,12,1,24,'#896850');a.r(155,12,2,24,'#896850');
+      for(let i=0;i<6;i++){
+        const n=played[i]??phrase[i],x=17+i*24;
+        if(n===undefined){a.text(x,25,'?','#bf6744');continue;}
+        const y=36-5*scale.indexOf(n),col=i>=played.length?'#ad825c':phrase[i]!==undefined&&n!==phrase[i]?'#b84647':'#285e55';
+        a.e(x,y,4,3,col);a.r(x+3,y-13,1,13,col);
+        a.text(x,42,name(n).replace('♯',''),col);
+        if(n===4)for(let j=0;j<2;j++){a.r(x+4+j*2,42,1,5,col);a.r(x+3,43+j*2,5,1,col);}
+      }
+    });
+  }
+  FarmLife.register({'record-shelf':shelf,'music-books':library,piano:()=>instrument(),strings:()=>instrument('strings')});
 })();

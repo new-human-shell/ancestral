@@ -55,6 +55,14 @@ Tap **the clock → Places I remember → Keep a place**. Describe an afternoon,
 - Take the road past IHOP to Grandma’s. Sit down with her when there’s a problem in the neighborhood. Someone besides Grandma may have a solution. Bring an old photograph, look for the dogs at Briarwood, or stay for a game at Mark and Susie’s house.
 - Open **Calendar** for seasonal visits and birthdays. Check the front step for a parcel, or the nightstand for an idea. If you like the idea, write it down.
 
+### The neighborhood picture show
+
+At the notice board on Briarwood Road, walk down the side street. Susie has a bedsheet and an idea. Gage’s projector needs a belt. Campbell has a stack of drawings and Mark has the instruments. Take somebody to the show. Pick up a paper at Panera afterward.
+
+At Briarwood Farm walk through the gate by the pond. There are six negatives, a very long exposure and a kitchen darkroom. Try getting a whole dog, his stick and both ends of the stick through a door in a single trip.
+
+Back at the house, look for Lulu’s police station. Cases go through the house, garage and yard. Try **With Lulu** for experiments, drawings and the words she’s learning. Meet the preschool children and their parents. Their projects fit together into a railway.
+
 ### The overnight ferry
 
 After the mathematics chapter in **Axiom S**, look for **Wind Ferry**. Five ports, fifteen daytime crossings. On the night run the family will have to live with the route you actually sailed. Look in on passengers between crossings.

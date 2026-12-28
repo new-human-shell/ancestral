@@ -1,0 +1,15 @@
+/* The little projector, piano and photographs use the farm's own pages. */
+.nb-thirds,.nb-keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-block:10px}
+.nb-thirds .life-option,.nb-keys .life-option{min-width:0;padding:6px 2px;text-align:center;font-size:15px}
+.nb-keys{grid-template-columns:repeat(5,minmax(0,1fr));background:#372338;gap:2px;padding:4px;box-shadow:0 3px 0 #895235}
+.nb-keys .life-option{font:700 17px/1 system-ui,sans-serif;min-height:63px;padding:24px 1px 5px;background-color:#fff8de;color:#372338;border:0;border-bottom:5px solid #baa792;border-radius:0 0 3px 3px}
+.nb-keys .life-option:nth-child(3){background:#322835;color:#fff8de;box-shadow:inset 0 3px #766275;border-color:#17192d}
+.nb-keys.nb-strings .life-option{background:#864535 linear-gradient(90deg,transparent 44%,#fff7c2 45% 52%,#513644 53% 59%,transparent 60%) top/100% 25px no-repeat;color:#fff8df;border-color:#562f2f}
+.nb-keys .life-option:active,.nb-keys .life-option:focus-visible{box-shadow:inset 0 0 0 4px #dd6934}
+.nb-print{padding:8px 8px 14px;background:#fff9e0;box-shadow:0 2px 3px #78453288;margin:10px 2px}
+.nb-print .life-pixel{margin:0;box-shadow:none}
+.nb-back{background:repeating-linear-gradient(#fffbdf 0 24px,#adc8d866 24px 25px);font:italic 18px/25px Georgia,serif;color:#514658;box-shadow:0 2px 3px #78453288;padding:8px 13px;min-height:103px}
+#modal[data-kind=life-neighbors] summary{padding-block:8px;font-weight:bold;cursor:pointer}
+.nb-news{border-top:4px double #644a35;border-bottom:4px double #644a35;padding:9px 4px;background:#f7e5bc}
+.nb-news b{display:block;text-align:center;margin-bottom:12px;font:bold 20px/1.1 Georgia,serif}
+.nb-news .life-pixel{filter:sepia(.5) grayscale(.65);box-shadow:none}

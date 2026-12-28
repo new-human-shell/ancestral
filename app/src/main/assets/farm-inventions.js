@@ -8,7 +8,7 @@
     const age=get('age',3);
     if(!FarmLife.household||![8,15,28].includes(age))return FarmLife.open('years');
     const old=get('theater'),word=get('words',[]).find(x=>typeof x==='string'&&x.trim()&&x.length<20)||'Biao';
-    const book=get('picture-book',{order:[0,1,2],word,cells:get('drawings',[])[0]?.cells});
+    const book=get('picture-book',{order:[0,1,2],word,cells:get('kidPins',{}).page?.cells||get('drawings',[])[0]?.cells});
     if(age===8)write(book);
     else if(age===15)build(book);
     else play(old||{...book,sky:true},true);
@@ -56,6 +56,10 @@
         'I thought Dad was watching from the front. There are two little grooves where he held the box above his head.'),[
         older&&!over&&['Turn the box over',()=>play(b,true,true),'over'],
         ['Another performance',()=>play(b,older,over),'again'],
+        get('kidSketches',[]).length&&['The original drawings','little-drawings','little-art'],
+        get('firstWords',[]).length&&['Where that word came from','word-diary','diary'],
+        get('littleClass')&&['See my classmates again','little-preschool','class'],
+        get('waterTune')&&['Play the overture','yard-bells','bell'],
         older&&['Write a letter','capsule'],years]);
     draw(root,b,'show');
   }

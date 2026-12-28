@@ -98,6 +98,7 @@ window.FarmAlbum=(()=>{
   }
   function photo(n,t,back=false){
     const {action,panel,canvas,page,get,put,milestone,day}=ui(),p=prints[n],notes=testimony(n,t);
+    const historical=window.FarmBriar?.printAt(n);
     const entry=get('prints',{})[n];
     if(entry&&notes.length-1>(entry.read||0)){
       put('prints',{...get('prints',{}),[n]:{...entry,read:notes.length-1}});
@@ -110,10 +111,11 @@ window.FarmAlbum=(()=>{
       '<div class="away-photo">'+(back?writing:front)+'</div>'+
       notes.map(note=>'<div class="away-pencil">'+esc(note)+'</div>').join('')+
       '<div class="away-actions">'+(!notes.length?action('guess','Tell Grandma who I think it is'):action('notes','Family notes'))+
-      action('there','Go there','green')+'</div>';
+      (historical?action('print','Walk into this print · '+historical,'green'):'')+
+      action('there','Go there',historical?'':'green')+'</div>';
     const root=panel('Grandma’s album · '+(n+1)+' / '+prints.length,body,{
       prev:()=>photo((n+prints.length-1)%prints.length,t),next:()=>photo((n+1)%prints.length,t),flip:()=>photo(n,t,!back),
-      there:()=>FarmGame.visitPlace(p.to),notes:()=>mail(t),
+      there:()=>FarmGame.visitPlace(p.to),print:()=>FarmBriar.enterPrint(n),notes:()=>mail(t),
       guess:()=>page('Grandma','“I can write it on a slip. We can tuck it in behind the print.”',
         p.who.map(guess=>[guess,()=>{
           put('prints',{...get('prints',{}),[n]:{day:day(t),guess}});
@@ -137,7 +139,8 @@ window.FarmAlbum=(()=>{
     const {page}=ui(),waiting=newMail(t);
     page('Grandma',waiting?'“Somebody’s written back. See if you agree. I think they’ve got the year wrong.”':
       t.night?'“I was going to bed. Then I found one with your handwriting on it.”':'“Sit down. Take the whole stack. We can sort out who’s who while the kettle comes up.”',
-      [['Open the album',()=>photo(0,t)],['Look at the envelopes',()=>mail(t)],['Ask Grandma',()=>FarmLife.open('ask-grandma')]]);
+      [['Open the album',()=>photo(0,t)],['Look at the envelopes',()=>mail(t)],['Ask Grandma',()=>FarmLife.open('ask-grandma')],
+       ['The old envelope',()=>FarmLife.open('loose-prints')],['The Russell family sitting',()=>FarmLife.open('briar-map')]]);
   }
 
   const dossiers={
@@ -154,7 +157,8 @@ window.FarmAlbum=(()=>{
   };
   function fieldBook(t){
     ui().page('The Russell Dynasty','Briarwood Farm, near Waxhaw, North Carolina. Field copies in order of appearance, give or take a war.',
-      Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)]));
+      [['Walk through the back fields',()=>FarmLife.open('briar-map')],
+       ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])]);
   }
   function dog(key,t,leaf=0){
     const {page,canvas,get}=ui(),[name,first,next]=dossiers[key];
@@ -165,7 +169,8 @@ window.FarmAlbum=(()=>{
       roxy:['Test the fence',escape],oscar:['The print in the woods',()=>photo(0,t)]
     };
     const root=page(name,(leaf?next:first)+(key==='buddy'&&get('rescued')?' He still carries the tin opener.':''),
-      [[leaf?'Turn back':'Read the other side',()=>dog(key,t,1-leaf)],work[key],['Browse the field book',()=>fieldBook(t)]],
+      [[leaf?'Turn back':'Read the other side',()=>dog(key,t,1-leaf)],work[key],
+       ['Step into '+name.split(' ')[0]+'’s picture',()=>FarmBriar.visitDog(key)],['Browse the field book',()=>fieldBook(t)]],
       canvas(name,130,51));
     const a=art().kit(root.querySelector('canvas'));
     a.meadow(6);a.flowers(2,37,8);a.flowers(95,40,8);a.dog(key,65,50,'down',0,2);
@@ -222,7 +227,8 @@ window.FarmAlbum=(()=>{
       p.textContent='The ambassador retains his stick. '+steps+' moves.';
       if(x-Math.abs(Math.cos(angle)*26)>78&&x>84){
         milestone('treaty','Petie and his entire stick passed through the gate.');
-        page('Terms accepted','Both parties have agreed to leave the gate exactly as wide as it was. Petie, on the far side, requests that we throw the stick back.',[['Play again',stick]]);
+        page('Terms accepted','Both parties have agreed to leave the gate exactly as wide as it was. Petie, on the far side, requests that we throw the stick back.',
+          [['Play again',stick],['Deliver three larger sticks',()=>FarmLife.open('briar-court')]]);
       }
     }
     paint();
@@ -324,7 +330,8 @@ window.FarmAlbum=(()=>{
   function escape(height=0){
     const {page,canvas,motion,milestone,put}=ui();
     const root=page('Oakhurst · fence committee',height?'Roxy inspects the new fence.':'How high should this one be?',
-      [['Waist high',()=>escape(19)],['Six feet',()=>escape(32)],['As high as the house',()=>escape(48)]],
+      [['Waist high',()=>escape(19)],['Six feet',()=>escape(32)],['As high as the house',()=>escape(48)],
+       ['Apply for a better fence',()=>FarmLife.open('briar-fence')]],
       canvas('Roxy goes over the fence',144,86));
     const a=art().kit(root.querySelector('canvas'));
     function draw(s){

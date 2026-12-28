@@ -588,6 +588,7 @@ window.FarmGame=(()=>{
       phone=map.targets.find(t=>t.kind==='phone')||null;
       exitPoint=map.targets.find(t=>t.id==='exit')||null;
       addActors(previous);
+      window.FarmChildWorld?.prepare?.({area,map,time,actors,clock,player,makeActor,passable,previous});
     }else{
       const count=rooms();
       bounds={x:-84,y:42,w:168+(count-1)*roomW,h:112};
@@ -639,7 +640,9 @@ window.FarmGame=(()=>{
   }
   function updateActors(dt){
     // Residents walk a short circuit around their activity station, pausing at each corner.
+    const playingKids=window.FarmChildWorld?.step?.({actors,area,time,clock,player,dt,pathTo,travel,animate,sitting,dist,note});
     for(const a of actors){
+      if(playingKids?.has(a))continue;
       if(a.carried){a.x=player.x;a.y=player.y;a.face=player.face;continue;}
       if(a.awakeUntil&&clock>a.awakeUntil){a.awakeUntil=0;if(a.bed)a.asleep=true;}
       if(a.role==='luna'&&a.anchor.cinema){
@@ -744,6 +747,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
     else if(t.kind==='look'){
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
+      if(window.FarmChildWorld?.look?.(t,area,time))return;
       if(FarmYears.look(t))return;
       if(window.FarmHearth?.look?.(t,area,time))return;
       if(area==='rabbit'){
@@ -1441,6 +1445,7 @@ window.FarmGame=(()=>{
     if(map){
       p.rect(camera.x,camera.y,width,height,'#203239');
       map.paint(d,p,clock,time,sprites);
+      window.FarmChildWorld?.paint?.({p,d,area,time,actors,clock,player,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of actors){
       if(a.carried)continue;
