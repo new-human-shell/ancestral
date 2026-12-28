@@ -623,6 +623,7 @@ window.FarmScore=(()=>{
     src.connect(env);env.connect(song.lanes[lane]);
     song.live.add(src);src.onended=()=>{song.live.delete(src);src.disconnect();env.disconnect();};
     src.start(at);src.stop(at+end+.009);played++;
+    return src.playbackRate;
   }
   function duration(row,i){
     let n=1;
@@ -1550,6 +1551,18 @@ window.FarmScore=(()=>{
   }
   // A little wordless voice like the short sampled greetings on a cartridge.
   let lastLine=-1;
+  // A soft two-part coo. Use the existing sound mix and its mute setting.
+  function coo(){
+    const bus=performanceBus;
+    if(!bus||!active()||document.hidden||ac.state!=='running'||ac.currentTime-lastLine<.77)return;
+    lastLine=ac.currentTime;
+    for(const [delay,pitch,len] of [[.01,64,.26],[.34,68,.32]]){
+      const t=ac.currentTime+delay,r=note(bus,'breath',pitch,t,len,.25,2),base=r.value;
+      r.setValueAtTime(base,t);
+      r.exponentialRampToValueAtTime(base*1.23,t+len*.4);
+      r.exponentialRampToValueAtTime(base*.9,t+len);
+    }
+  }
   function murmur(){
     const bus=performanceBus;
     if(!bus||!active()||document.hidden||ac.state!=='running'||ac.currentTime-lastLine<.97)return;
@@ -1627,5 +1640,5 @@ window.FarmScore=(()=>{
       position:performanceBus?.index||0,tracks:Object.keys(pieces).length};
   }
   FarmLife.register({score:listen});
-  return {update,duck,inspect,arrival,chime,phrase,choir,murmur,repeat,listenHere};
+  return {update,duck,inspect,arrival,chime,phrase,choir,coo,murmur,repeat,listenHere};
 })();

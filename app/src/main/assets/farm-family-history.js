@@ -162,6 +162,12 @@ window.FarmFamilyHistory=(()=>{
       const door=({hyderabad:'hyderabad-home',beijing:'beijing-home',neighborhood:'neighborhood'})[place]||place;
       return {door,person:FarmDogs.actor(key,t),note:door===FarmDogs.pasture?'At Grandma’s farm':''};
     }
+    if(['nash','taylor','hayes'].includes(id)){
+      const door='neighbor-nash';
+      // The family book keeps the home address even after visiting hours.
+      const person=FarmElsewhere.locals(door,{...t,minutes:720}).find(p=>p.neighborKey===id);
+      return person?{door,person,note:id==='hayes'?'August 22, 2026':''}:null;
+    }
     const key=id.replace(/^history:/,'');
     if(day>=19900101&&day<19970101){
       if(key==='sheila')return null;

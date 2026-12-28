@@ -116,7 +116,11 @@ window.FarmNeighbors=(()=>{
       }
       if(k==='nash'||k==='taylor')age+=FarmYears.age()-3;
       const person=local('neighbor-'+k,name,age,sex,preset,k==='grams'?{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}:{});
-      if(k==='hayes')person.birthday=hayesBirthday;
+      if(k==='hayes'){
+        person.birthday=hayesBirthday;
+        if(age===0)person.appearance.swaddled=true;
+        else person.appearance.hair=age<5?2:3;
+      }
       if(place==='scott'){
         const {year,pine}=household(t);
         person.age=person.appearance.visualAge=k==='jason'?year-1987:Math.max(18,age+year-2026);
@@ -576,9 +580,14 @@ window.FarmNeighbors=(()=>{
       taylor:first?'“I keep finding Nash standing on a chair, trying to get the moon level.”':
         small?'“Nash and I spent half the morning trying to get a laugh out of Hayes. Then I sneezed.”':
         '“That first yellow square on the quilt was a pair of baby pajamas. Nash saved the little feet.”',
-      hayes:small?'A fist opens when the yellow bird comes by. It stays open until the moon comes back.':
+      hayes:small?'':
         months<36?'“Moon!” Hayes points up with both hands.':'“Can you get them both to go around together?”'
     };
+    if(key==='hayes'&&small){
+      lines.hayes=FarmPage.turn('hayes-coo',months<2?['“Nnnh…”','“Eh… eh…”']:
+        ['“Aaa… goo!”','“Ooooh… ah!”','“Brrr… pffft!”','“Hee… hee!”']);
+      FarmScore.coo();
+    }
     const age=key==='hayes'&&small?fine(months?months+(months===1?' month':' months')+' old':'Newborn'):'';
     show(person.name,'<div class="life-speaker">'+avatar(person,'life-portrait')+'<div>'+text(lines[key])+age+'</div></div>',[
       ['Turn the mobile',mobile,'mobile'],['Read the card',card,'card'],exit

@@ -167,6 +167,15 @@ window.FarmSprites = (() => {
       if(h===23)draw(3,3,side?['d','s','d','d','s']:['d........d','s........s','d........d']);
       return;
     }
+    if(h===27){
+      if(rear)draw(2,0,crown);
+      draw(1,0,['..0.0000.0....','.0435442320.0.','03443332322320']);
+      if(side)draw(1,2,['.0433322220.','.0322121ds..','032221s.....','.0221.......',
+         '.0211.......','.0121qsf....','..011qfs....','..0011d.....','....00......']);
+      else if(!rear)draw(1,3,['.021dssssd1210','032s......d210','.01........10.',
+          '.11........11.','.12........21.','..1........1..']);
+      return;
+    }
     if(h===26){
       const wave=['..00000..00..','.03455400340.','0344333443320','0433222322210'];
       if(rear){
@@ -226,6 +235,7 @@ window.FarmSprites = (() => {
       else if(beard===1||beard===6)draw(side?9:5,11,beard===1?'dsdsd':'23232');
       if(beard===14)draw(side?11:6,10,side?'3w2':'3ww3');
       if([2,3,4,8,9,11,12,13].includes(beard))draw(side?12:6,10,side?'21':'2112');
+      if(full&&a.expression===1)draw(side?11:5,10,side?['21w','1ww']:['211112','12ww21','.2332.']);
       if([3,10,11].includes(beard))draw(side?10:6,11,['2332','.11.']);
     }
     if(a.detail===2||a.detail===5){
@@ -348,6 +358,7 @@ window.FarmSprites = (() => {
     if(shoes===4)foot[0]='.XyTX';
     if(shoes===1){foot[1]=far?'XTVYX':'XWVTX';foot[2]='XbbbX';}
     if(rear&&shoes!==3&&shoes!==5)foot[1]='.XVTX';
+    if(shoes===6)foot.splice(0,3,'.XWVT','XWWVX','.YTTX');
     if(side)draw(x,y,foot.map(s=>s.split('').reverse().join('')));
     else draw(x-1,y,foot,flip);
   }
@@ -368,6 +379,11 @@ window.FarmSprites = (() => {
         if(!bare&&a.pants===4&&t<.5)row='AQCA';
         if(a.pants===5&&!small)row='AQPCA';
         if(a.pants===6)row='ACPA';
+        if(a.pants===8){
+          const offset=(y-waist+(flip?1:0))%4;
+          if(offset===0)row='APbA';
+          if(offset===2)row='AwCA';
+        }
         draw(at,y,broad?row.slice(0,3)+'CA':row,flip);
       }
       shoe(draw,a,to,ankle,side,rear,flip,far);
@@ -522,6 +538,10 @@ window.FarmSprites = (() => {
 
   function create(raw,legacy=0,age=null,asleep=false,whorl=0) {
     const a=AvatarMaker.normalize(raw,legacy),size=proportions(AvatarMaker.visualAge(a,age),a.stature);
+    if(a.swaddled&&AvatarMaker.visualAge(a,age)===0){
+      const baby=AvatarMaker.swaddle(a);
+      return {frame:()=>baby,headOffset:13};
+    }
     a.whorl=whorl;
     if(a.seated){size.top+=25-size.waist;size.waist=25;}
     if(asleep)a.asleep=true;

@@ -27,9 +27,10 @@ def check_portrait_presets(page):
                  ('features','faceShape',2), ('features','noseShape',2)],
         'campbell': [('hair','hair',2), ('face','facial',0), ('hats','hat',17), ('pants','pants',2),
                      ('features','faceShape',5), ('features','noseShape',5), ('shirts','shirt',15)],
-        'nash': [('hair','hair',3), ('shirts','shirt',3)],
-        'taylor': [('hair','hair',11), ('shirts','shirt',11)],
-        'hayes': [('face','detail',3), ('shirts','shirt',4)],
+        'nash': [('hair','hair',27), ('face','facial',4), ('shirts','shirt',14),
+                 ('pants','pants',8), ('pants','shoes',6)],
+        'taylor': [('hair','hair',20), ('shirts','shirt',11), ('pants','shoes',6)],
+        'hayes': [('hair','hair',0), ('face','detail',3), ('shirts','shirt',4)],
         'kite': [('hair','hair',9), ('shirts','shirt',11)],
     }
     alternatives = {
