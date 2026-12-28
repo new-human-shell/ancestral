@@ -1,0 +1,41 @@
+/* An unbleached cloth, brass stops and the red and green ink of two stamps. */
+[data-kind="life-swap"] .life-pixel{
+  display:block;box-sizing:border-box;margin:7px auto 14px;
+  box-shadow:0 0 0 2px #43243c,0 0 0 4px #e9aa63,0 3px 0 3px #974833
+}
+[data-kind="life-swap"] .swap-touch{user-select:none;cursor:pointer;touch-action:manipulation}
+[data-kind="life-swap"] .swap-rub{user-select:none;cursor:crosshair;touch-action:none}
+[data-kind="life-swap"] .life-note{color:#624137}
+[data-kind="life-swap"] .swap-reading{
+  padding:8px 11px;border-left:4px solid #d89c4d;background:#2d4854;color:#ffedc6;
+  font:600 14px/1.38 system-ui,sans-serif
+}
+[data-kind="life-swap"] .swap-letter{
+  margin:9px 0;padding:4px 12px;background:#fff5d6;border-left:4px solid #963941;box-shadow:0 2px #ae7f68
+}
+[data-kind="life-swap"] :is(.swap-find,.swap-parts,.swap-three,.swap-lower){
+  display:grid;gap:5px;margin:9px 0 7px;grid-template-columns:repeat(var(--swap-cols,3),minmax(0,1fr))
+}
+[data-kind="life-swap"] .swap-lower{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-kind="life-swap"] .swap-lower:empty{display:none}
+[data-kind="life-swap"] :is(.swap-find,.swap-parts,.swap-three,.swap-lower) button{
+  min-height:44px;min-width:0;padding:6px 3px;color:#fff1ce;background:#285b5c;
+  border-color:#1e343b;box-shadow:inset 0 2px #799a8b;font:650 14px/1.24 system-ui,sans-serif;
+  text-align:center;overflow-wrap:anywhere
+}
+[data-kind="life-swap"] .swap-parts button{background:#334768;border-color:#242239;box-shadow:inset 0 2px #95a1bb}
+[data-kind="life-swap"] .swap-parts small{color:#ffdd94;font:600 12px/1.24 system-ui,sans-serif}
+[data-kind="life-swap"] .swap-find button:last-child:nth-child(10),
+[data-kind="life-swap"] .swap-lower button:only-child{grid-column:1/-1}
+[data-kind="life-swap"] .swap-lower button{background:#7c3244;box-shadow:inset 0 2px #d17872;border-color:#5f273c}
+[data-kind="life-swap"] .little-life button[aria-pressed=true]{background:#f2ce97;color:#493333;box-shadow:inset 0 3px #be8567}
+[data-kind="life-swap"] .little-life button.swap-hit{background:#983b43;box-shadow:inset 0 0 0 2px #ffd05a}
+[data-kind="life-swap"] .little-life button:focus-visible{outline:2px solid #112d39;outline-offset:1px}
+[data-kind="life-swap"] .little-life button:active{background:#e9a940;color:#41303b;box-shadow:inset 0 3px #a66839}
+[data-kind="life-swap"] [data-choice="book"]{background:#31584e;color:#fff3d4;box-shadow:inset 0 2px #779886;border-color:#253e37}
+[data-kind="life-swap"] [data-choice="present"]{background:#efbd89}
+@media(max-width:360px){
+  [data-kind="life-swap"] :is(.swap-find,.swap-parts,.swap-three,.swap-lower) button{font-size:12px}
+  [data-kind="life-swap"] .swap-parts small{font-size:11px}
+  [data-kind="life-swap"] .swap-reading{font-size:13px}
+}

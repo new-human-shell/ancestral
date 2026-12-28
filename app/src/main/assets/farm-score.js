@@ -301,6 +301,17 @@ window.FarmScore=(()=>{
     '2-26-4.2 4-48-6.4 t-9-4-2- 5----.42 2-26-4.2 6-f6-9-6 7--5-9-7 8----.32 9-96-4.2 b-a8-6-4 a--8-6-3 t-9-t-b- 8--6-4-2 s-8-s-4- 5-72-5-N 2-----..',
     '6--.6-42 1--.4-61 2--.4-25 7--.5-42');
 
+  // The little garden railway takes a lap in the lower register,
+  // then a high descant. A bicycle bell rings across the hedge.
+  part('swaptable','Do You Still Want This?','The family swap meet',62,217,6,'swaptable','reed pluck flute',
+    'CFEA DGBG cFAE DfGC',
+    '3.3568 6-48-6 7.7532 3--6-- 4.4268 7-52-5 6.f6-9 7----. 3.358a b-86.4 6.6386 7-5--3 4.4689 8-s4-- 5.7279 8---.5',
+    '1--3-5 6-4-1- 3--5-7 6---.5');
+  part('backroad','The First Fifteen Minutes','The back roads',60,227,8,'backroad','violin flute piano',
+    'CgAF DgCE FEAa DFGC',
+    '3.5-8-53 2-575--- 3.6-8-63 4-686--- 4.6-9-64 5-792--- 3.5-8-9a 7-----53 4.6-b-86 5-793--- 6.8-a-98 6----.53 4.6-9-86 4-681--- 2.5-7-97 8-----..',
+    '1---3-2- 2--57--- 6---3-1- 2--4-6--');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -571,6 +582,18 @@ window.FarmScore=(()=>{
       if(i===4&&b!==15)beat('bass',bass+7,2.59,.145,2);
       if(i%2===0||i===7&&b%4===3)beat('brush',60,.64,.092,i<4?0:4);
       if(!quiet&&i%2)beat('pluck',root-12+h[[1,3,4,3][i>>1]],1.12,.109,1);
+    }else if(k==='swaptable'){
+      if(i===1||i===4)beat('mallet',root-12+h[i===1?2:3],.67,.123,i===1?1:3);
+      if(i===2&&b%2)beat('china',root+h[3],1.11,.062,0);
+      if(i===5&&b%4===3)beat('reed',root+h[1]+12,.8,.093,4);
+      if(!quiet&&i===3)beat('bass',bass+7,1.34,.126,2,.04);
+    }else if(k==='backroad'){
+      if(i===0||i===3||i===6)beat('pluck',root-12+h[i===0?1:i===3?3:2],1.26,.136,i===3?3:1);
+      if(i%2)beat('brush',60,.42,.071,i===1?1:3,.085);
+      if(i===5&&b%4===3){
+        beat('bell',root+h[1],1.61,.068,0);
+        beat('bell',root+h[1],1.34,.043,4,.55);
+      }
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -746,6 +769,7 @@ window.FarmScore=(()=>{
       const s=window.FarmRiver?.ready();
       return s&&FarmRiver.flood(s)?'torrent':'silt';
     }
+    if(area.startsWith('backroad-'))return 'backroad';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

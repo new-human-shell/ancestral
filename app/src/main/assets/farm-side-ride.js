@@ -244,7 +244,7 @@ window.FarmSideRide=(()=>{
       g?['Come out to the shed',go('shed'),'work']:['Up to the blue room',go('glass'),'work'],
       g?['Why two keys?',keyStory,'key']:['Who lives behind the dark window?',shade,'shade'],
       ['Who did you invite?',()=>invitedBy(k),'guests'],rideLink(),
-      q.age>=4&&giftLink(k),
+      q.age>=4&&giftLink(k),window.FarmBackroad?.offer?.(k),
       ['Sit with '+name(k),()=>sit(k),'sit']
     ]);
   }
@@ -412,7 +412,7 @@ window.FarmSideRide=(()=>{
     tell(name(k),line,[pass&&['Show the paper sack',()=>parcel(k),'parcel'],
       k==='oona'?['Stay for the first loaf',loaves,'stay']:k==='ike'?['Look at the last ticket',route,'stay']:
         ['Try two taps',quiet,'stay'],
-      !pass&&thread(),rideLink(),['Who else is coming?',directory,'people']]);
+      !pass&&thread(),rideLink(),window.FarmBackroad?.offer?.(k),['Who else is coming?',directory,'people']]);
   }
   function bell(){
     const s=read();

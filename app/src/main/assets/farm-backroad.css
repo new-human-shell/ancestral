@@ -1,0 +1,12 @@
+/* Compact cards sit on the same paper as the neighborhood dialog. */
+.life-backroad .little-life{min-width:0}
+.bk{max-width:100%;overflow-wrap:anywhere}
+.bk .life-pixel{display:block;width:100%;max-width:416px;height:auto;margin:0 auto 12px;
+  image-rendering:pixelated;border:2px solid #422638;border-radius:4px;background:#216778;
+  box-shadow:0 3px 0 #49233438;box-sizing:border-box}
+.bk p{margin:.5em 0}
+.bk+.life-actions button{min-height:42px;white-space:normal}
+.bk+.life-actions button:focus-visible{outline:3px solid #245d69;outline-offset:1px}
+@media(max-height:530px) and (orientation:landscape){
+  .bk .life-pixel{max-width:230px}
+}

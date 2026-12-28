@@ -435,6 +435,7 @@ window.FarmJing=(()=>{
       stop===0&&['Go to the bus',()=>FarmGame.streetAt('bus'),'bus'],
       stop===1&&['Look among the paperbacks','call-hall','hospital'],
       stop===2&&!q.returned&&['Read the note',()=>{keep({returned:true});library();},'read'],
+      window.FarmBackroad?.offer?.('jing'),
       stop===2&&q.returned&&['The next loan',()=>{keep({loan:null,returned:false});library();},'another'],
       ['The blackboard',seminar,'back'],exit],'',next+(day<today()?' · From an earlier day':''));
   }

@@ -651,6 +651,7 @@ window.FarmHearth=(()=>{
         case 'tea':r(x-3,y-9,6,9,'#a0e5eb');r(x-2,y-6,4,6,c);r(x-2,y-7,2,2,'#ffecd0');r(x,y-11,1,6,'#ed6354');break;
         case 'quilt':for(let j=0;j<4;j++)r(x-11,y-4+j*2,17,2,j%2?c:'#cdc0ef');break;
       }
+      window.FarmSwap?.badge?.(p,id,x,y,clock);
     }
     if(ready)FarmHabits.smallFort(p,clock);
     if(get('pumpkin'))FarmHabits.smallLantern(p,clock,t.night);
@@ -703,6 +704,7 @@ window.FarmHearth=(()=>{
         tea:'One sip left. Half a moon of lip balm on the rim.',cup:'Dry now. Somebody washed it and put it back exactly where they found it.'};
       const who=owner?(owner==='solomon'?'Solomon was here.':owner===FarmLife.role?'You put it here.':FarmLife.names[owner]+' was here.'):'';
       scene(stuff[k][0],[(clues[k]||'You find it by '+s+'.'),who].filter(Boolean),[
+        window.FarmSwap?.entry?.(k),
         k==='book'&&['Read it','math'],k==='remote'&&['Put it by the bed',()=>move(k,'the nightstand')],
         !pocket&&['Pick it up',()=>move(k,'your pocket'),'take'],
         pocket&&pocket!==k&&['Leave '+stuff[pocket][0]+' and take this',()=>{
@@ -725,6 +727,7 @@ window.FarmHearth=(()=>{
     }
     show('Around the house',text(pocket?'You’re carrying '+stuff[pocket][0]+'.':'The things we put down without thinking.'),
       [FarmLife.household&&[get('thirdWindow')?'Climb inside the third window':'A note from Mei and Ramya',supplies,'plans'],
+       window.FarmSwap?.entry?.(),
        get('thingPath',[]).length&&['Who put that there?',history,'trail'],
        ...[...new Set([...Object.keys(shelves),...Object.values(positions)])].filter(k=>k!=='your pocket').map(s=>[s,()=>house(s),null,items.filter(k=>positions[k]===s).map(k=>stuff[k][0]).join(' · ')])]);
   }
@@ -888,6 +891,7 @@ window.FarmHearth=(()=>{
       groups.map((g,i)=>'<div class="life-paper">'+fine(g.join(' · '))+text(lines[i]+(i===0&&count<=4?' '+lines[2]:''))+'</div>').join('')+
       fine(count<=4?'For the moment everybody can hear everybody.':'There’s still one table. How many conversations?'),
       [count<8&&['Pull up a chair for '+guests[count],()=>table(count+1,phase),'invite'],count>2&&['Make the table smaller',()=>table(count-1,phase),'less'],['Stay for another story',()=>table(count,phase+1)],
+       window.FarmSwap?.entry?.(),
        window.FarmSupper?.entry?.('table'),['Bring the board to the table','duet','duet'],['Who first asked this?','mail'],['Ask Grandma','ask-grandma','grandma']]);
     if(count>=5)event('whyFour','We had one table until we brought in the fifth chair. Then we had two conversations.');
     animate(root,({rect:r,ellipse:e},n)=>{

@@ -599,6 +599,10 @@ window.FarmGame=(()=>{
     }
     FarmKeepsakes.advance(time);
     map=area?areaFor(area):null;
+    if(map){
+      window.FarmBackroad?.prepare?.(area,map,time);
+      window.FarmSwap?.place?.(area,map);
+    }
     window.FarmScore?.update(area||"outside",time,playing);
     doors=model.houses.map((h,i)=>({kind:'door',id:h.id,x:-i*spacing,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}));
     blocks=[];solidColumns.clear();actors=[];residentsByWing=[];phone=null;exitPoint=null;
@@ -785,10 +789,12 @@ window.FarmGame=(()=>{
   }
   function interact(t){
     if(window.FarmFootsteps?.interact?.(t,area))return;
+    if(window.FarmBackroad?.interact?.(t,area,time))return;
     if(t.kind==='portal')changeArea(t);
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
     else if(t.kind==='look'){
       if((area==='town'&&t.id==='bus'||area==='call-hall'&&t.id==='book')&&window.FarmJing?.lend(t.id))return;
+      if(t.familySwap&&window.FarmSwap?.use?.(t))return;
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
       if(window.FarmChildWorld?.look?.(t,area,time))return;
       if(t.id==='pager'&&window.FarmCall)return FarmLife.open('on-call');
@@ -1500,6 +1506,7 @@ window.FarmGame=(()=>{
       window.FarmChildWorld?.paint?.({p,d,area,time,actors,clock,player,sprites});
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
       window.FarmFootsteps?.paint?.({d,area,map,clock,sprites});
+      window.FarmBackroad?.paint?.({area,map,time,d,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of actors){
       if(a.carried)continue;

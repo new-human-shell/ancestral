@@ -129,9 +129,9 @@ window.FarmThursdayRiver=(()=>{
     const last=where.find(([k])=>k===state().moored);
     const spawn=last?{x:last[2],y:last[3]+(last[3]<250?32:-29)}:{x:72,y:365};
     return {name:'Thursday service',w,h,targets,blocks,seats:[],spots:{},spawn,bounds:{x:24,y:121,w:w-48,h:269},
-      drawSelf:(d,p,actor,t)=>boat(d,p,actor,still?0:t),paint(d,p,clock){
+      drawSelf:(d,p,actor,t)=>boat(d,p,actor,still?0:t*1000),paint(d,p,clock){
         d.drawImage(c,0,0);
-        const a=FarmPlacesArt.kit(d.canvas),{r,e}=a,t=still?0:clock;
+        const a=FarmPlacesArt.kit(d.canvas),{r,e}=a,t=still?0:clock*1000;
         for(let j=0;j<55;j++){
           const x=noise(j,15)%w+Math.round(7*Math.sin(j+t/850)),y=noise(j,12)%243+132;
           if(!blocks.some(b=>x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h))r(x,y,6+(j%7),1,'#8adecf68');

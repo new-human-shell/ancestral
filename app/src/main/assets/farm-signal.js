@@ -87,7 +87,7 @@ window.FarmSignal=(()=>{
       ['Call her down',()=>{save('madeleine',{ring:q});FarmScore.phrase(q,false);story('Last person out',[
         'There’s a loud series of clatters from the stairs.',
         ['madeleine','Was I supposed to get my chair? Everybody else brought their chair.']
-      ],[['Ride with her',()=>FarmTram.ride('wye',2,1),'ride'],bye]);},'down'],bye
+      ],[['Ride with her',()=>FarmTram.ride('wye',2,1),'ride'],window.FarmBackroad?.offer?.('madeleine'),bye]);},'down'],bye
     ],a=>{
       a.r(0,0,192,100,slate);
       for(let j=0;j<4;j++){
@@ -124,22 +124,25 @@ window.FarmSignal=(()=>{
     ['Behind the classrooms','Try the gate by the science building','Listen to the rest of the song']
   ];
   const costs=[[4,6],[3,7],[3,5]];
-  function bike(path=[]){
-    const i=path.length,minutes=path.reduce((sum,q,j)=>sum+costs[j][q],0);
+  function bike(path=[],held=false){
+    const i=path.length,minutes=path.reduce((sum,q,j)=>sum+costs[j][q],Number(held));
     const lead=['We have fifteen minutes before class. Which way?','At the corner I’m going to take both hands off the handlebars. Watch.',
       'If we’re late we can always go in the other door. The instructor is always looking at the first door.'];
     if(i===3){
       mark('jocelyn','We took '+minutes+' minutes getting to class.');
-      save('jocelyn',{path,minutes});
+      save('jocelyn',{path,minutes,held});
+      window.FarmBackroad?.receipt?.(path,minutes,held);
       return panel('At the door','A bicycle leans against the school wall.',[
         ['jocelyn',minutes===15?'We’re exactly on time. I have literally never done that.':minutes<15?'We have time to go down that hill again.':
           'I’ve never been so glad to be late. I always miss the end of the song.'],
         path[1]?'On her sleeve a little stripe of river mud.':'The ferry ticket is still tucked under the bell.'
-      ],[['Try the other way',()=>bike(),'again'],['Read her long answer',()=>roll(),'letter'],['School','annex','school'],bye],(a,n)=>road(a,n,0,true));
+      ],[minutes===14&&['Hold the gate · 1 min',()=>bike(path,true),'hold'],
+        window.FarmBackroad&&['Take the crossing to Campbell','backroad-basket','backroad'],
+        ['Try the other way',()=>bike(),'again'],['Read her long answer',()=>roll(),'letter'],['School','annex','school'],bye],(a,n)=>road(a,n,0,true));
     }
     panel(sections[i][0],'Two bicycle tires follow the river.',[
       ['jocelyn',lead[i]],'So far · '+minutes+' minutes'
-    ],[0,1].map(j=>[sections[i][1+j],()=>bike([...path,j]),'turn'+j,costs[i][j]+' min']).concat([back]),
+    ],[0,1].map(j=>[sections[i][1+j],()=>bike([...path,j]),'turn'+j,costs[i][j]+' min']).concat([!i&&window.FarmBackroad?.offer?.('jocelyn'),back]),
     (a,n)=>road(a,n,i,true),82,'greenway');
   }
   function road(a,n,i,bike=false){
