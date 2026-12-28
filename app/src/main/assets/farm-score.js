@@ -219,6 +219,13 @@ window.FarmScore=(()=>{
     '8--53- 6--42- 7-52-- 4---.2 6--841 s--4.1 3-58-- 2----. 6-18-6 5-3--5 4-68-a 9-46-- 6--42- 7-52N- 4--621 3----.',
     '3-51-- 4---6- 2-75-- 4-2--1');
 
+  // Two handsets. The string goes slack for a beat before each
+  // reply. Each answers the other in its own key, a fourth apart.
+  part('receiver','Is That the Same Moon?','The Long Receiver',62,159,6,'cord','celesta piano breath',
+    'CAFG CgAC AGFD FfGC',
+    '...3-5 8---.3 4-68-- 7----. ...3-5 7---.3 6-38-- 5----. 8--6-3 7----5 6-81-- 4----. 6--4-1 4-81-- 2---N- 1-----',
+    '...1-3 6--3-- 4-6--4 2-----');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -358,11 +365,12 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
-    const root=p.root+transpose,h=chords[p.harmony[b]],row=p.melody[b];
+    const lower=k==='cord'&&((b>>2)%2===1)&&b<12;
+    const root=p.root+transpose+(lower?-5:0),h=chords[p.harmony[b]],row=p.melody[b];
     const unit=60/p.tempo,accent=i===0?1.13:i===3&&m===6?1.05:.92;
     const swell=quiet?.79:full?1.07:.96;
     const at=song.next+(k==='skip'&&i%2?.119*unit:0);
@@ -384,7 +392,7 @@ window.FarmScore=(()=>{
     const [solo,second,third]=p.voices;
     const homes=k==='village'?FarmLife.get('reach',{}):null;
     const built=homes?.homes?.length||0;
-    const leader=k==='loom'&&b>7?'breath':k==='boats'?(b>=8?second:solo):
+    const leader=lower?'piano':k==='loom'&&b>7?'breath':k==='boats'?(b>=8?second:solo):
       pass===1?second:pass===2&&b<8?third:solo;
     const shift=leader==='cello'?-12:leader==='bell'&&p.root<63?12:0;
     const air=p.id==='hook'&&(bar===16||bar===17)?window.FarmHomeSong?.refrain?.():null;
@@ -443,6 +451,11 @@ window.FarmScore=(()=>{
       if(i===1||i===5)beat('brush',60,.5,.058,i===1?0:4);
       if(i===3||i===6)beat('pluck',root-12+h[w],.72,.109,i===3?3:1,.047);
       if(b>=8&&i===4)beat('cello',root-12+h[3],2.75,.085,3);
+    }else if(k==='cord'){
+      if(i===0&&b%4!==0)beat('bell',root+12+h[1],3.1,.055,lower?3:1);
+      if(i===1||i===4&&b%4!==3)beat('celesta',root-12+h[i===1?1:3],1.57,.076,i===1?0:4);
+      if(i===3&&b%2===0)beat('piano',root-12+h[2],1.91,.092,lower?0:4);
+      if(b===15&&i===5)beat('china',root+7,.34,.063,2);
     }else if(k==='press'){
       if(i===0||i===3||i===6){
         beat('mallet',root-12+h[i===0?1:i===3?3:4],1.34,.139,i===3?3:1);
@@ -582,6 +595,7 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';
       if(time.night||['bindery-letter','bindery-stacks','bindery-garden','bindery-dinner'].includes(area))return 'edges';

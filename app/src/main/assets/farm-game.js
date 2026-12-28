@@ -1363,6 +1363,7 @@ window.FarmGame=(()=>{
     return actorSprites.get(id).frame(face,pose);
   }
   function character(d,p,person,actor,self=false,animTime=clock){
+    if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
     if(area==='rabbit'&&sitting?.kind==='bed'&&sitting.asleep)actor=FarmHearth.snuggle?.(actor,self,time,clock)||actor;
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;
@@ -1492,7 +1493,7 @@ window.FarmGame=(()=>{
     const p=art().brush(d),sprites=[];
     if(map){
       p.rect(camera.x,camera.y,width,height,'#203239');
-      map.paint(d,p,clock,time,sprites);
+      map.paint(d,p,clock,time,sprites,player);
       window.FarmChildWorld?.paint?.({p,d,area,time,actors,clock,player,sprites});
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);

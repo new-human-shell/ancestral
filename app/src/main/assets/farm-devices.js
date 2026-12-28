@@ -44,6 +44,7 @@ window.FarmDevices=(()=>{
   }
   function home(id=FarmLife.role){
     if(!FarmLife.household)return FarmDay.showClock();
+    if(window.FarmCord?.has?.(FarmGame.inspect().area))return FarmCord.phone();
     if(window.FarmHours?.view?.(FarmGame.inspect().area))return FarmHours.phone();
     if(FarmYears.future())return show('Luna’s phone',fine('An imagined visit · 25 years later'),[
       ['Return to the present',()=>open('era',3),'three','Home · Today · Local time · Luna at 3'],

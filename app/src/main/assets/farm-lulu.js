@@ -272,6 +272,7 @@ window.FarmLulu=(()=>{
       fine((future?'From the hallway':'From the monitor')+'  ·  '+phrase.map(i=>bellNames[i]).join('  '))+
       fine('You  ·  '+(own.map(i=>bellNames[i]).join('  ')||'…')),[
       ['Listen',()=>nurserySong([],true),'hear'],
+      window.FarmCord?.entry?.(),
       own.length&&['Clear the bells',()=>nurserySong(),'clear'],
       own.length===4&&!future&&['Leave my tune on the line',()=>{
         set('ringFromThree',own.slice());
@@ -321,6 +322,8 @@ window.FarmLulu=(()=>{
       text(future?'There used to be a string. You check under the wheels. There it is.':'The cord is too short to reach anything.')),[['Pick it up',()=>toy(true),'ring'],
       call&&future&&['Tell her you’re here',()=>{set('rangLater',true);scene('The other end','“I’m here.”\n\nA long, soft rustle. She’s taken the phone to show somebody.',[['Go back to three',()=>open('era',3),'three'],['Put it down',closeModal]]);},'answer'],
       (future||get('nurseryTune')||answered||call)&&[future?'Touch the worn keys':'Try Lulu’s number',()=>nurserySong([],true),'bells'],
+      window.FarmCord?.entry?.(),
+      window.FarmCord?.echo?.(),
       ['The tape','recording'],['The pencil marks on the door','years']]);
     animate(root,({rect:r,ellipse:e},n)=>{
       r(0,0,112,66,'#ce8467');for(let j=0;j<66;j+=12)r(0,j,112,1,'#c47561');
