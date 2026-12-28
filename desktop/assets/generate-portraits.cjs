@@ -7,7 +7,7 @@ const input = path.join(__dirname, '../../app/src/main/assets/avatar.js');
 let source = fs.readFileSync(input, 'utf8');
 const stages = {
   legs: 'flat(P(9,60', shoes: 'const footL=', shirt: 'const armL=',
-  back: 'if(backHair[a.hair])', face: 'const natural=', brows: 'const eyebrow=',
+  back: 'if(backHair[a.hair])', face: 'const natural=', cheeks: 'const beaming=', brows: 'const eyebrow=',
   eyes: 'const eye=', nose: 'const ns=', mouth: 'const lip=', lines: 'if(lines>0)',
   detail: 'if(a.detail===1)', facial: 'if(a.facial){', front: 'if(a.hair&&foreHair',
   frames: 'frames(a.glasses);', hat: 'if(hatStyle===1)'
@@ -51,9 +51,13 @@ const avatar=sandbox.window.AvatarMaker,base=avatar.preset(0,'Male',3);
 const styles=Object.keys(avatar.styles);
 for(const k of keys)base[k]=k;
 const data=[], tables=[];
-function capture(layer,opts={},years=37) {
+function draw(layer,opts,years) {
   selected=layer;active='';grid.fill(-1);
   avatar.renderSprite({...base,...opts},years);
+}
+function capture(layer,opts={},years=37,reference=null) {
+  draw(layer,opts,years);
+  if(reference)for(let i=0;i<grid.length;i++)if(grid[i]===reference[i])grid[i]=-1;
   const start=data.length;
   for(let y=0;y<64;y++) {
     let x=0;
@@ -77,6 +81,13 @@ table('nose',ages.flatMap(age=>avatar.styles.noseShape.map((_,i)=>capture('nose'
 variants('mouth','expression');
 table('lines',ages.map(a=>capture('lines',{},a)));variants('detail','detail');variants('facial','facial');
 variants('front','hair');variants('frames','glasses');variants('hat','hat');
+// Only a few layers depend on two choices. Keep their combinations separate
+// from the indexed menus so old saves and independently edited parts still work.
+table('wide_grin',['cheeks','eyes','mouth'].map(layer=>capture(layer,{eyeShape:9,expression:1})));
+table('swept_light',ages.map(age=>{
+  draw('face',{faceShape:2},age);
+  return capture('face',{faceShape:2,hair:25},age,grid.slice());
+}));
 function presetData(a) {
   const options=styles.map(k=>a[k]);
   if(!options.every(Number.isInteger))throw Error('Missing style in preset.');

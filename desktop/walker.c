@@ -53,8 +53,12 @@ static void eyes(Frame f, const WalkerStyle *a, bool side, int y) {
         if (a->frames && (a->frames!=7 || side || i)) {
             bar(f,x-1,y+3,3,1,fine?a->frame_light:a->glasses);
             dot(f,x+outer,y+4,a->glasses);
-            if (a->frames!=4)
-                dot(f,x,y+6,a->frames==8?SILVER:round?a->frame_light:a->glasses);
+            if (a->frames==8) {
+                // Catch the light at the hinge, leaving the cheeks visible.
+                dot(f,x+outer,y+3,SILVER);
+                dot(f,x+outer,y+5,a->frame_light);
+            } else if (a->frames!=4)
+                dot(f,x,y+6,round?a->frame_light:a->glasses);
             if (a->frames==6) {
                 bar(f,x-1,y+4,3,2,a->glasses);
                 dot(f,x-1,y+4,a->frame_light);
@@ -110,7 +114,12 @@ static void hair(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
         bar(f,l,y+3,1,2,base);
         dot(f,l-1,y+4,dark);
         if (side || back) bar(f,l,y+6,2,1,dark);
-    } else if (h==19 || h==24 || h==25 || h==20) {
+    } else if (h==25) {
+        bar(f,5,y+1,3,1,light);
+        dot(f,5,y+1,a->hair_glint);
+        dot(f,4,y+2,light);
+        if (!back) bar(f,side?8:6,y+2,side?2:3,1,a->skin_shadow);
+    } else if (h==19 || h==24 || h==20) {
         bar(f,5,y+1,2,1,light);
         dot(f,4,y+2,light);
         dot(f,8,y+1,light);
@@ -147,9 +156,24 @@ static void hair(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
                 if (tucked) dot(f,11,y+5,a->skin_shadow);
             }
         }
-    } else if (h==10 || h==20 || h==24 || h==25) {
+    } else if (h==25) {
+        // Low tie at the nape. The tail tapers off behind one shoulder.
+        int x=side?3:back?7:3, len=child?3:5;
+        if (side || back) {
+            bar(f,x-1,y+6,3,len,INK);
+            bar(f,x,y+7,1,len-1,light);
+            bar(f,x-1,y+6,2,1,a->shirt);
+            dot(f,x-1,y+6,a->shirt_light);
+            bar(f,x-1,y+6+len,2,1,dark);
+            dot(f,x-1,y+7+len,dark);
+        } else {
+            bar(f,x,y+6,1,len,dark);
+            bar(f,x-1,y+8,1,len-1,base);
+            dot(f,x,y+8,light);
+        }
+    } else if (h==10 || h==20 || h==24) {
         int x=side?2:back?6:3, top=h==10?3:5;
-        int len=h==24?3:h==25?7:6;
+        int len=h==24?3:6;
         if (side || back) {
             bar(f,x,y+top,3,len-1,INK);
             bar(f,x+1,y+top+1,1,len-2,light);
@@ -225,7 +249,12 @@ static void head(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
             dot(f,side?10:7,y+(side?5:4),a->skin_light);
             dot(f,side?11:7,y+5,a->contour);
         } else if (!side) dot(f,7,y+5,shade);
-        if (a->expression==1) bar(f,side?8:6,y+6,2,1,CREAM);
+        if (a->expression==1 && a->eye_shape==9 && !a->beard) {
+            bar(f,side?8:6,y+6,side?2:3,1,CREAM);
+            dot(f,side?7:5,y+6,a->cheek);
+            if (!side) dot(f,9,y+6,a->cheek);
+            dot(f,side?8:7,y+7,a->lip);
+        } else if (a->expression==1) bar(f,side?8:6,y+6,2,1,CREAM);
         else dot(f,side?9:7,y+6,a->expression==2?a->lip:shade);
         eyes(f,a,side,y);
     }
@@ -287,8 +316,18 @@ static void torso(Frame f, const WalkerStyle *a, int y, int belt, bool side, boo
         bar(f,l+1,y+2,width-2,1,a->sleeve);
         if (shirt==2) bar(f,7,y,1,belt-y,a->sleeve);
     } else if (shirt==14 && !back) {
-        bar(f,side?8:6,y,side?1:3,2,CREAM);
-        bar(f,side?8:7,y+2,1,belt-y-2,a->sleeve);
+        int zip=side?8:7;
+        bar(f,side?8:6,y,side?1:3,1,CREAM);
+        bar(f,side?8:6,y+1,side?1:3,1,SILVER);
+        if (belt>y+2) {
+            dot(f,zip,y+2,CREAM);
+            dot(f,zip-1,y+2,a->shirt_light);
+            if (!side) dot(f,zip+1,y+2,a->sleeve);
+        }
+        if (belt>y+3) {
+            bar(f,zip,y+3,1,belt-y-3,a->sleeve);
+            dot(f,zip,y+3,SILVER);
+        }
     } else if (shirt==4 || shirt==9) {
         bar(f,l+1,y,1,belt-y,a->trousers);
         bar(f,l+width-2,y,1,belt-y,a->trousers);
