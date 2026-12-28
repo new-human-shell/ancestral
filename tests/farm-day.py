@@ -124,6 +124,7 @@ def run(browser):
     click(p,'#modal .close')
     walk(p,'work','work','work')
     click(p,'#farm-action')
+    click(p,'[data-laptop-tab="notes"]')
     p.evaluate("""() => {document.querySelector('[name=notebook]').value='Saved from the window seat';document.querySelector('#editor').requestSubmit()}""")
     assert p.evaluate("JSON.parse(localStorage.family).farm.notebook")=='Saved from the window seat'
     back(p);back(p)

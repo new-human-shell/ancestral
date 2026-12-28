@@ -275,7 +275,7 @@ window.FarmGame=(()=>{
     map.working=t.kind==='work';
     map.swinging=t.kind==='swing';
     if(map.swinging)note('B to hop off.');
-    else if(map.working)note('Laptop plugged in. A opens work notes.');
+    else if(map.working)note('Laptop plugged in. A opens the laptop.');
     else{
       if(!time.preview&&!model.visiting&&FarmDay.role(model.profile)==='jason')window.BedtimeAlerts?.goodnight();
       note('Right in the middle. B to get up.');
@@ -539,7 +539,7 @@ window.FarmGame=(()=>{
   function act(){
     if(!available())return;updateNear();
     if(sitting){
-      if(sitting.kind==='work')FarmDay.notebook();
+      if(sitting.kind==='work')FarmLaptop.open(map.name,model.profile);
       else back();
       return;
     }
@@ -578,7 +578,7 @@ window.FarmGame=(()=>{
     ui.watch.classList.toggle('unread',!model.visiting&&FarmDay.texts(time).length>0);
     if(ui.place.textContent!==location)ui.place.textContent=location;
     let name='Look',hint='';
-    if(sitting){name=sitting.kind==='work'?'Work notes':sitting.kind==='swing'?'Hop off':'Get up';hint='B to stand';}
+    if(sitting){name=sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':'Get up';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
       name={door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',work:'Plug in',swing:'Ride',look:near.id==='aquarium'?'Feed':near.id==='car'?'Lights' : 'Look',bed:'Get in'}[near.kind];

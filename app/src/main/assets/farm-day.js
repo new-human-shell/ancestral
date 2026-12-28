@@ -2,7 +2,7 @@
 'use strict';
 window.FarmDay=(()=>{
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
-  const aliases={bunny:'jason',may:'mei',amy:'ramya',suzy:'susie',suzie:'susie'};
+  const aliases={bunny:'jason',may:'mei',amy:'ramya',rami:'ramya',ram:'ramya',suzy:'susie',suzie:'susie'};
   const parents=role=>role==='mark'||role==='susie';
   const presets=Object.keys(names).map(role=>[role,AvatarMaker.namedPreset(role==='susie'?'susie-older':role)]);
   let preview=null;
@@ -106,16 +106,16 @@ window.FarmDay=(()=>{
     showModal(step.title,'farm-look','<p class="muted">The paper boat · '+state.farm.story+' of '+trail.length+
       '</p><p>'+step.text+'</p><div class="actions">'+btn('Done','close-modal','','green')+'</div>',closeModal);
   }
-  function notebook(){
-    const old=state.farm?.notebook||'';
-    showModal('Corner table','farm-notebook','<p class="muted">Plugged in at Panera Bread</p>'+
-      area('notebook','Work notes',old,'What are you working on?')+foot('Save notes'),values=>{
-      const before=state.farm;
-      state.farm=Homestead.normalized(before,state.members)||{version:1,names:{},residence:{}};
-      state.farm.notebook=String(values.get('notebook')).slice(0,6000);
-      if(!save()){if(before)state.farm=before;else delete state.farm;return;}
-      closeModal();toast('Work notes saved.');
-    });
+  function saveNotebook(value){
+    const before=state.farm;
+    state.farm=Homestead.normalized(before,state.members)||{version:1,names:{},residence:{}};
+    state.farm.notebook=String(value||'').slice(0,6000);
+    if(!save()){if(before)state.farm=before;else delete state.farm;return;}
+    closeModal();toast('Work notes saved.');
+  }
+  function notebook(place='Panera Bread'){
+    showModal('Corner table','farm-notebook','<p class="muted">Plugged in at '+esc(place)+'</p>'+
+      area('notebook','Work notes',state.farm?.notebook||'','What are you working on?')+foot('Save notes'),values=>saveNotebook(values.get('notebook')));
   }
   function visit(){
     // Explore without creating contacts, overwriting profiles or scheduling alerts.
@@ -172,5 +172,5 @@ window.FarmDay=(()=>{
       closeModal();FarmGame.walkTo(routes[Number(b.dataset.route)]);
     };
   }
-  return {role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,localTime,showText,look,notebook,clue};
+  return {role,parents,cast,homeKind,time,location,inBed,texts,sync,locals,showClock,localTime,showText,look,notebook,saveNotebook,clue};
 })();
