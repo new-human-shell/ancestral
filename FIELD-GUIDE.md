@@ -451,3 +451,11 @@ The recipient opens the link in a browser, or pastes it in **Phone → Keys** on
 - **GPT** keeps its own conversations on this device. Try dictation, then edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, use **Release → Copy & open ChatGPT**, paste into a conversation with repository access and send it there.
 - **Music** lets you search the score by place or instrument. Tap the heart to keep a track. Find a movie on a town walk or get a reel in **Videos**.
 - **Updates** checks for new versions when you return. Apply a staged web version to refresh in place. Android asks you to approve installation of a verified download. For the browser version on iPhone, open [Ancestral](https://ld0.org/ancestral/) in Safari and choose **Share → Add to Home Screen**.
+
+## Walkies, a workout and sweet tea
+
+In Wilmington, leave Mark and Susie’s by the **Family** mat. Walk left to the red Food sign. Each shop has its own menu and all three serve sweet tea. Look for a yellow star to get the Six Dollar Burger for $4. Take your order with you, sit in a booth or head to the umbrella tables.
+
+When Ramya is in Texas, look for her at **Cowboys Fit** past IHOP in Pflugerville on Mondays, Wednesdays and Fridays from 3 to 4 PM. Try the treadmill, squats, rowing and water cooler. On her phone or laptop, open **Walkies** to see her prototype or **Ancestral** to see the game inside the game.
+
+Find her walking in a baseball cap near home at 11:30 AM or 5:30 PM for twenty minutes, even when the family is in Wilmington. Playing as Ramya, use the clock’s **Walk to** menu at home to head out for walkies yourself.

@@ -6,7 +6,7 @@ window.FarmOverworld=(()=>{
   const {open:go,show,get,set}=FarmPage;
   const sheets={town:'Town',roads:'Roads',drawn:'Paper',years:'Album'};
   const extra=new Map();
-  const town=['town','school','ihop','heb','bbq','panera'];
+  const town=['town','school','ihop','heb','bbq','panera','cowboys'];
   const make=(id,label,icon,title=label,terms='',visit,note='')=>({id,label,icon,title,terms,visit,note});
   const call=id=>()=>go(id);
   const openFrom=(area,key,kind='look')=>()=>{go(area);FarmGame.walkTo({kind,id:key});};
@@ -76,6 +76,7 @@ window.FarmOverworld=(()=>{
       street('heb','H-E-B','shop','H-E-B · Pflugerville Parkway','grocery groceries shopping store heb'),
       street('town','Town clock','tower','Main Street · Pflugerville','town clock high street'),
       street('bbq','BBQ','grill','True Texas BBQ · H-E-B','barbecue counter trivia barbecue night ribs'),
+      street('cowboys','Cowboys Fit','shop','Cowboys Fit · Pflugerville','gym fitness workout weights walkies ramya'),
       street('ihop','IHOP','diner','IHOP · Stone Hill · 24 hours','pancakes diner breakfast work laptop limestone commercial drive'),
       outlet,make('bus','Bus stop','bus','The school bus','bus stop',()=>FarmGame.streetAt('bus')),
       make('call-street','Hospital','hospital','Community hospital','hospital visitors hall surgery'),
@@ -87,6 +88,10 @@ window.FarmOverworld=(()=>{
       home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
       home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
+      make('food-row','Food','diner','Food · Three signs, one name','wilmington sweet tea burgers restaurants'),
+      make('food-star','Food ★','diner','Food · Yellow star','sweet tea six dollar burger star restaurant wilmington'),
+      make('food-fries','Food · Fries','diner','Food · Golden fries','sweet tea fries red yellow restaurant wilmington'),
+      make('food-crown','Food · Crown','diner','Food · The crown','sweet tea burger onion rings crown restaurant wilmington'),
       make('neighbor-street','Side street','street','The side street','Dipper'),
       make('neighbor-gage','Gage','house','Gage and Campbell’s house'),
       make('neighbor-music','Mark','music','Mark’s music room','guitars piano records'),

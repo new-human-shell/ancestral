@@ -59,9 +59,13 @@ window.FarmDay=(()=>{
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
     return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,
-      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=715,minutes>=765].join('.')};
+      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070].join('.')};
   }
   function location(key,base,t){
+    if(key==='ramya'&&(base==='rabbit'||base==='parents'&&FarmTowns.vacation(t))){
+      const outing=window.FarmWalkies?.schedule(t);
+      if(outing)return outing;
+    }
     if(FarmTowns.vacation(t)){
       if(['jason','mei','ramya','luna'].includes(key)){
         if(key==='jason'&&t.minutes>=13*60&&t.minutes<17*60)return 'parents-up';
@@ -137,6 +141,8 @@ window.FarmDay=(()=>{
     panera:[['Jo',12,'Female',27,'You’re welcome to stay and work. There’s an outlet right by the table.']],
     heb:[['Cashier',6,'Female',29,'Did you find everything? The barbecue is through the door on the left.'],['Pharmacist',9,'Male',36,'The computer says the computer is waiting for the other computer.']],
     bbq:[['Pitmaster',12,'Female',35,'Chicken tenders, brisket, cold drinks. The outlet by the table works, we think.']],
+    cowboys:[['Avery',6,'Female',32,'Welcome to Cowboys Fit! Tap the little screen here at the front desk to start a workout.'],
+      ['Jordan',9,'Male',28,'I race the clock on the rower. My favorite part is when the numbers stop moving.']],
     ihop:[['Chef',4,'Male',42,'Hey man! ✋ High five! You want the usual?']]
   };
   function locals(id,t){
@@ -326,14 +332,22 @@ window.FarmDay=(()=>{
       t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
       t.bedtime&&!tvOn?'The TV is off. The house is quiet.':
       t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
-    const times=[[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(t.weekday?[[750,'12:30 PM'],[960,'4 PM']]:[[630,'10:30 AM']]),
+    const outing=data.role!=='ramya'&&(people.ramya||inStory||FarmLife.get('storyFamily'))&&
+      !window.FarmTogether?.peerRole()?.split(',').includes('ramya')&&window.FarmWalkies?.schedule(t);
+    const awayLine=outing==='cowboys'?'Ramya is working out at Cowboys Fit.':
+      outing==='neighbor-street'?'Ramya is out for walkies on the side street.':
+      outing==='outside'?'Ramya is out for walkies by the pond in Pflugerville.':'';
+    const status=awayLine?(stop==='The family is home.'?awayLine:stop+' '+awayLine):stop;
+    const times=[[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(!t.weekday?[[630,'10:30 AM']]:[]),[690,'11:30 AM'],
+      ...(t.weekday?[[750,'12:30 PM'],[900,'3 PM'],[960,'4 PM']]:[]),[1050,'5:30 PM'],
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
     showModal('Farm clock','farm-clock',
       '<div class="clock-line"><strong>'+t.label+(' · '+(t.year+FarmYears.age()-3))+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
-      (home&&(inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3)?'<p>'+stop+'</p>':'')+
+      (home&&(inStory||data.visiting||people.luna&&people.mei||FarmLife.get('storyFamily')||FarmYears.age()!==3)?'<p>'+status+'</p>':'')+
       (data.area==='rabbit'&&t.dayOfWeek===4?'<p>Thursday pickup · The bins are at the curb.</p>':'')+
       (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
       '<div class="clock-ways">'+
+      (window.FarmWalkies?.button(data,t)||'')+
       (!data.visiting?'<button type="button" class="btn small" id="life-save">Save / load game</button>':'')+
       '<button type="button" class="btn small" id="life-phone">'+'My phone'+'</button><button type="button" class="btn small" id="life-map">Briarwood Road</button><button type="button" class="btn small" id="life-later">Spend time</button>'+
       (!data.visiting?'<button type="button" class="btn small" id="life-outlet">Panera · a table with an outlet<small>Laptop and Terminal</small></button>':'')+
@@ -354,6 +368,7 @@ window.FarmDay=(()=>{
       '<details class="farm-times"><summary>Wait until…</summary>'+
       '<p class="muted">An earlier hour means tomorrow. Reminders stay on local time.</p><div class="clock-preview">'+
       times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div></details>',closeModal);
+    modal.querySelector('#life-walkies')?.addEventListener('click',FarmWalkies.start);
     modal.querySelector('#life-save')?.addEventListener('click',FarmSave.menu);
     modal.querySelector('#life-season').onclick=()=>FarmLife.open('seasons');
     modal.querySelector('#life-player')?.addEventListener('click',Homestead.storyPlayer);
@@ -380,7 +395,7 @@ window.FarmDay=(()=>{
     const id=k=>box.querySelector('#'+k);
     const by=types=>[...box.querySelectorAll('[data-route]')].filter(b=>types.includes(routes[+b.dataset.route].kind));
     const walk=group('Walk to…',[
-      id('life-outlet'),
+      id('life-walkies'),id('life-outlet'),
       group('Someone nearby',by(['person'])),
       group('Through a door',by(['door','portal'])),
       group('Look around',[

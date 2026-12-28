@@ -465,6 +465,7 @@ window.FarmHearth=(()=>{
         group('A minute together',[talk,hug,group('Join in',[lead!==listen&&listen,lead!==join&&join,windowTalk])]),
         group('Ask her about…',[
           group('Her day',[
+            key==='ramya'&&['Ramya’s laptop',()=>FarmRamyaApp.desk(closeModal),'ramya-laptop','Walkies and Ancestral'],
             ['How’s '+FarmKeepsakes.current(key,t).row[0]+' going?',()=>open('undertaking',key),'project'],
             window.FarmHours?.entry?.(key)
           ]),

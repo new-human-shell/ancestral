@@ -655,6 +655,7 @@ window.FarmNeighborsArt=(()=>{
     return (d,p,clock)=>{
       d.drawImage(floor,0,0);
       const b=FarmPlacesArt.kit(d.canvas),n=moving?clock:0;
+      if(street)FarmFood.sign(b,n);
       if(street||place==='gage'||place==='campbell')window.FarmSideRideArt?.near(b,place,n,w);
       if(night&&outdoor&&!street)garland(b,15);
       if(screen){

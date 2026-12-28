@@ -165,6 +165,8 @@ window.FarmNeighbors=(()=>{
       targets.push({kind:'portal',id:'service',to:'lift-yard',label:'On three · The piano truck',
         x:303,y:153,dir:'right',arrival:{x:273,y:153},hitbox:{x:282,y:119,w:38,h:60}});
     }
+    if(street)targets.push({kind:'portal',id:'food',to:'food-row',label:'Food · Sweet tea and burgers',
+      x:18,y:154,dir:'left',arrival:{x:49,y:154},hitbox:{x:0,y:118,w:51,h:56}});
     if(street&&window.FarmSideRide){
       targets.push({kind:'portal',id:'cutting',to:'neighbor-cutting',label:'Through the cutting',x:w-17,y:154,
         dir:'right',arrival:{x:w-48,y:154},hitbox:{x:w-44,y:119,w:43,h:56}});

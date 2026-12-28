@@ -67,8 +67,8 @@ window.FarmTowns=(()=>{
   }
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
-    austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(parents.*|neighbor.*)$/,
+    austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
+    wilmington:/^(parents.*|neighbor.*|food-.*)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
@@ -104,13 +104,15 @@ window.FarmTowns=(()=>{
   }
   paths('outside','rabbit:home');
   paths('rabbit','yard upstairs');
-  paths('town','call-street jing-landing school panera ihop heb bus:bus');
+  paths('town','call-street jing-landing school panera ihop cowboys heb bus:bus');
   paths('jing-landing','jing-flat:bell jing-club');
   paths('call-street','call-hall');
   paths('panera','laptop-outlet:work');
   paths('heb','bbq');
   paths('parents','parents-up parents-yard parents-loft');
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
+  paths('neighbor-street','food-row');
+  paths('food-row','food-star food-fries food-crown');
   paths('neighbor-gage','neighbor-campbell');
   paths('neighbor-yard','neighbor-screening:sheet');
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');

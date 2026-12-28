@@ -199,6 +199,7 @@ def run(browser):
     op('overworld')
     hit('[data-district="spokes"]')
     hit('[data-place="neighbor-stairs"]')
+    pick('local-visit')
     assert area()=='neighbor-stairs'
     walk('glasshouse')
     pick('chair')

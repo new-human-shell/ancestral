@@ -76,12 +76,15 @@ window.FarmDesk=(()=>{
         r(5,4,2,12,white);r(6,9,8,2,white);r(13,4,2,7,white);
         for(const [x,y,c] of [[6,4,red],[6,16,gold],[14,4,green]]){e(x,y,3,3,ink);e(x,y,2,2,c);}
         if(key==='gates'){box(2,7,16,7,blue);r(6,9,8,3,ink);}break;
+      case 'walkies':
+        box(1,2,18,17,'#af4669');r(5,9,10,7,white);r(5,4,2,6,white);r(13,4,2,6,white);
+        r(7,11,1,2,ink);r(12,11,1,2,ink);r(9,13,2,1,red);break;
       case 'recursive':
         box(3,7,14,11,gold);f([[0,9],[10,0],[20,9]],ink);f([[2,8],[10,2],[18,8]],red);box(8,11,5,7,'#8d4d41');r(5,10,2,3,blue);break;
       default:box(7,3,6,6,gold);box(1,6,18,11,'#c57c4f');r(2,10,16,1,ink);box(8,9,4,4,gold);
     }
   }
-  function open(id='desktop',resume,startArg){
+  function open(id='desktop',resume,startArg,owner=FarmLife.role){
     const s=data(),session={},stack=[];
     FarmDeskWork.summary(s);
     let route={id,arg:startArg},actions=[];
@@ -100,19 +103,22 @@ window.FarmDesk=(()=>{
     }
     const btn=(label,fn,style)=>link(esc(label),fn,style);
     const travel=(id,label)=>btn(label,()=>FarmLife.open(id));
-    const D={s,session,go,swap,home,back,btn,link,travel,save,event,render,scene};
+    const D={s,session,owner,go,swap,home,back,btn,link,travel,save,event,render,scene};
     function desktop(){
+      const icons=owner==='ramya'?[['walkies','Walkies'],apps.find(([id])=>id==='recursive'),
+        ...apps.filter(([id])=>id!=='recursive')]:apps;
       const unread=FarmDeskMail.unread(s);
       const home=oldHome()?btn('Old home · /home',()=>go('old-home'),'album'):'';
       return {title:'ix',body:home+'<div class="dx-sky"><canvas width="164" height="135" aria-hidden="true"></canvas><div class="dx-grid">'+
-        apps.map(([name,label])=>link('<canvas width="20" height="20" aria-hidden="true"></canvas><span>'+label+(name==='mail'&&unread?' · '+unread:'')+'</span>',()=>go(name==='recursive'?'little':name),'icon')).join('')+
+        icons.map(([name,label])=>link('<canvas width="20" height="20" aria-hidden="true"></canvas><span>'+label+(name==='mail'&&unread?' · '+unread:'')+'</span>',()=>go(name==='recursive'?'little':name),'icon')).join('')+
         '</div></div><div class="dx-status">'+btn('ix · '+FarmCorrespondence.host(s)+' ▴',()=>go('switchboard'),'identity')+
         btn(FarmCorrespondence.badge(s),()=>go('old-mail'),'identity')+'<span>'+esc(FarmDay.time().label)+'</span></div>',
-        ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,apps[i][0]));}};
+        ready:root=>{scene(root.querySelector('canvas'),'landscape');root.querySelectorAll('.dx-icon canvas').forEach((c,i)=>drawIcon(c,icons[i][0]));}};
     }
     function render(){
       actions=[];
       const {id,arg}=route;
+      if(id==='walkies'&&owner==='ramya')return FarmRamyaApp.open(back);
       const screen=id==='desktop'?desktop():oldPage(D,id,arg)||FarmCorrespondence.page(D,id,arg)||FarmDeskMail.page(D,id,arg)||FarmDeskWork.page(D,id,arg)||machine(D,id,arg)||desktop();
       if(id==='forge')screen.body=FarmCorrespondence.tracker(D)+screen.body;
       if(id==='project'&&arg==='ancestral')screen.body=FarmCorrespondence.tracker(D)+screen.body;
@@ -384,7 +390,8 @@ window.FarmDesk=(()=>{
   // which window you lit. The computer on the table leads into the old diner.
   function little(D){
     const {s,session,btn,go,render,save,event}=D;
-    const game=session.garden??={x:54,y:60,letter:false,line:'Jason is making a game about this house.'};
+    const pair=D.owner==='ramya';
+    const game=session.garden??={x:54,y:60,letter:false,line:pair?'Ramya and Jason are building this house twice. One copy fits in your pocket.':'Jason is making a game about this house.'};
     const lit=!!s.tinyLight;
     function visit(place){
       if(place==='desk'&&game.place==='desk')return go('recursive',1);

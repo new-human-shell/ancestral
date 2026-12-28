@@ -251,5 +251,5 @@ window.FarmOutings=(()=>{
     if(zone==='ihop'&&['order','booth'].includes(id)){order('IHOP breakfast · open 24 hours',breakfast,'<p>Happy-face pancakes all day and all night.</p>');return true;}
     return false;
   }
-  return {look,tv,tvOff,drawTV,kidsTitle,kidsChannel,adultShow,clockChanged,bedtimeLine,wake,lunaBreakfast};
+  return {persist,look,tv,tvOff,drawTV,kidsTitle,kidsChannel,adultShow,clockChanged,bedtimeLine,wake,lunaBreakfast};
 })();

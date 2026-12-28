@@ -4,7 +4,7 @@
 window.FarmDevices=(()=>{
   const {group,arrange,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
-    camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
+    walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#177864'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],keys:['Keys','#77568c'],
     globe:['Globe','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
@@ -19,9 +19,10 @@ window.FarmDevices=(()=>{
   const screens={
     jason:['family','photos','calendar','map','notes','journal','memory','shelf','desk','pocket','phone','lab','people','score'],
     mei:['family','album','loom','music','research','words','kitchen','photos','notes'],
-    ramya:['family','proofs','desk','thoughts','news','work','photos','music','notes']
+    ramya:['family','walkies','pocket','proofs','desk','thoughts','news','work','photos','music','notes']
   };
   const icons={
+    walkies:['..**....**..','..**....**..','..**....**..','..**....**..','..********..','.**********.','.**.****.**.','..***..***..','...******...'],
     gpt:['..********..','.**********.','**........**','**.*.**.*.**','**........**','.**********.','..****......','..**........','..*.........'],
     updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
     keys:['..***.......','.**.**......','**...**.....','**...*******','.**.**..*.*.','..***...*.*.','...........*'],
@@ -72,7 +73,7 @@ window.FarmDevices=(()=>{
     const actions={camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       keys:()=>FarmFamilyKeys.open(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmGlobe.usa(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
-      pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
+      walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
     for(const id of ids){
       const b=document.createElement('button'),icon=document.createElement('canvas');
@@ -108,7 +109,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     quick(root,['calls','messages','contacts','roads','camera','gpt','record','updates','score','videos','keys','notes',
-      'dates',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars',...(id==='jason'?['pocket']:[])]);
+      'dates',get('phoneRooted')===true?'shell':'field','saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();
@@ -141,7 +142,7 @@ window.FarmDevices=(()=>{
     if(wall)bunnies(root,wall);
     if(id==='jason'&&window.FarmCircles?.unread?.())root.querySelector('button[data-app=people]').append(' •');
     const shortcuts={people:()=>open('people'),score:()=>open('score'),lab:()=>open('lab'),family:()=>family(id),notes:()=>notes(id),album:()=>cat(),music:()=>music(id),research:()=>research(),
-      news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,pocket:()=>FarmDesk.open('little',()=>drawer('jason')),
+      news:reading,proofs:margins,thoughts:wallpaper,calendar:calendar,photos:photos,walkies:()=>FarmRamyaApp.open(()=>drawer(id)),pocket:()=>FarmDesk.open('little',()=>drawer(id),null,id),
       desk:()=>open('company'),shelf:()=>open('library'),memory:()=>open('elsewhen'),work:()=>open('workshop'),
       kitchen:()=>open('fridge'),loom:()=>open('wraps'),map:map,phone:()=>FarmLife.visiting?FarmDay.showClock():Homestead.phone(),
       journal:journal,words:()=>open('words'),time:()=>open('years')};
@@ -164,8 +165,8 @@ window.FarmDevices=(()=>{
         group('At my desk',[...pick('shelf score'),group('Computers',pick('desk pocket'))])])
     ]:[
       group('Home',pick('family album kitchen thoughts')),
-      group('Out & about',[...extra.children]),
-      group('My things',[group('At my desk',pick('research words loom proofs news work desk')),...pick('photos notes music')])
+      group('Out & about',[...pick('walkies'),...extra.children]),
+      group('My things',[group('At my desk',pick('research words loom proofs news work desk pocket')),...pick('photos notes music')])
     ];
     arrange(grid,folders);
 

@@ -343,7 +343,7 @@ window.FarmGame=(()=>{
     clearInput();
     if(typeof cfg?.[name]==='function')cfg[name](arg);
   }
-  function back(){if(!playing||paused||document.querySelector('dialog[open]'))return false;const rider=actors.find(a=>a.carried);if(rider){carry(rider.id);return true;}if(sitting){standUp();updateHud();paint();return true;}if(scene==='inside'){const out=elsewhere(area)?map?.targets.find(t=>t.id==='exit'):map?.targets.find(t=>t.to===({upstairs:'rabbit','parents-up':'parents','parents-loft':'parents','parents-yard':'parents',yard:'rabbit',school:'town',panera:'town',heb:'town',bbq:'heb',ihop:'town'})[area]&&t.kind==='portal');if(out)changeArea(out);else leave();return true;}return false;}
+  function back(){if(!playing||paused||document.querySelector('dialog[open]'))return false;const rider=actors.find(a=>a.carried);if(rider){carry(rider.id);return true;}if(sitting){standUp();updateHud();paint();return true;}if(scene==='inside'){const out=elsewhere(area)?map?.targets.find(t=>t.id==='exit'):map?.targets.find(t=>t.to===({upstairs:'rabbit','parents-up':'parents','parents-loft':'parents','parents-yard':'parents',yard:'rabbit',school:'town',panera:'town',heb:'town',bbq:'heb',ihop:'town',cowboys:'town'})[area]&&t.kind==='portal');if(out)changeArea(out);else leave();return true;}return false;}
   function carry(id){
     const a=actors.find(x=>x.id===id&&x.role==='luna');
     if(!a||a.asleep||a.bed)return;
@@ -420,7 +420,7 @@ window.FarmGame=(()=>{
   // Town is reached along the extension of the lane. All other map changes
   // use two matching doorways, including the landing at the top of the stairs.
   const townGate={kind:'portal',id:'town',label:'Town',to:'town',dir:'right',x:246,y:148,arrival:{x:227,y:148}};
-  const townMaps=['town','panera','school','heb','bbq','ihop'];
+  const townMaps=['town','panera','school','heb','bbq','ihop','cowboys'];
   const elsewhere=id=>!!id&&!!window.FarmElsewhere?.isArea?.(id);
   function streetAt(id){
     if(!playing)return;
@@ -811,6 +811,7 @@ window.FarmGame=(()=>{
         (residentsByWing[wing] ||= []).push(a);
       });
     }
+    FarmWalkies.place({area:area||'outside',map,model,time,actors,makeActor,passable});
     placePlayer();
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
     selected=null;updateNear();centerCamera();updateHud();
@@ -904,6 +905,8 @@ window.FarmGame=(()=>{
     else if(place==='parents-up'&&role==='jason')activity='Working on Ancestral';
     else if(place==='parents')activity=t.breakfast?'Having breakfast':'Visiting Susie and Mark';
     else if(place==='ihop')activity=t.lateLaptop?'Working over coffee':'Having pancakes';
+    else if(place==='cowboys')activity='At Cowboys Fit';
+    else if(place==='outside'||place==='neighbor-street')activity='Out for walkies';
     else if(place==='town')activity='Out for a walk';
     else if(place==='upstairs')activity=t.nap?'Resting':'Watching cartoons';
     else if(t.breakfast)activity='Having breakfast';
@@ -1121,6 +1124,7 @@ window.FarmGame=(()=>{
       if(t.fromWires&&window.FarmWires?.use?.(t,area))return;
       if(t.fromSky&&window.FarmSkyTown?.use?.(t))return;
       if(t.nocturneHome&&window.FarmNocturne?.useHome?.(t))return;
+      if(area==='cowboys')return FarmCowboys.look(t,time);
       if(elsewhere(area)&&FarmElsewhere.use(t,time))return;
       if(window.FarmChildWorld?.look?.(t,area,time))return;
       if(t.id==='pager'&&window.FarmCall)return FarmLife.open('on-call');
@@ -1138,6 +1142,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='exit')leave();
     else if(t.kind==='phone')invoke('phone');
     else if(t.kind==='person'){
+      if(FarmWalkies.talk(t,time))return;
       if(t.person.counterRole)return FarmCoffee.chat(t.person);
       if(area==='town'&&t.person.jing)return FarmJing.meet(t.person);
       if(elsewhere(area)&&FarmElsewhere.talk(t,time))return;
@@ -1813,6 +1818,7 @@ window.FarmGame=(()=>{
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
+    if(self)person=FarmWalkies.outfit(person,area||'outside',time);
     const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);

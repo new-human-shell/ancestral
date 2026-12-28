@@ -1189,6 +1189,8 @@ window.FarmScore=(()=>{
     if(['elsewhen','apartment','grandma'].includes(area))return 'else';
     if(['briarwood','oakhurst','yard'].includes(area))return 'orchard';
     if(['santabarbara','california','escondido'].includes(area))return 'west';
+    if(area==='cowboys')return 'town';
+    if(area?.startsWith('food-'))return 'town';
     if(['town','panera','heb','bbq','ihop'].includes(area))return 'town';
     if(time.night)return 'night';
     if(time.minutes<480)return 'west';

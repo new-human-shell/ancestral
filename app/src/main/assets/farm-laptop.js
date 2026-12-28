@@ -105,10 +105,11 @@ window.FarmLaptop=(()=>{
       const latch='<div class="cp-latch"><button type="button" data-laptop-desk="switchboard">ix · '+FarmCorrespondence.host(desk)+' ▴</button>'+
         '<button type="button" data-laptop-desk="old-mail">'+FarmCorrespondence.badge(desk)+'</button></div>';
       const plugged=FarmVoid.plugged();
+      const walkies=FarmDay.role(profile)==='ramya'?'<button type="button" class="dx-home-link" data-laptop-desk="walkies">Walkies</button>':'';
       const tty='<button type="button" class="tty-switch" data-laptop-tab="tty">Terminal</button>';
       const cable=plugged?'<button type="button" class="dx-cable" data-laptop-tab="cable">Cable</button>':'';
       const html='<div class="pixel-laptop"><div class="pixel-laptop-top"><span class="pixel-led"></span><span class="pixel-outlet">'+esc(place)+
-        (plugged?' · plugged in':'')+'</span><div class="laptop-tools">'+tty+cable+(hasMail?'<button type="button" class="dx-home-link" data-laptop-desk="little">Ancestral</button>':'')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div></div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
+        (plugged?' · plugged in':'')+'</span><div class="laptop-tools">'+tty+cable+walkies+(hasMail?'<button type="button" class="dx-home-link" data-laptop-desk="little">Ancestral</button>':'')+'<button type="button" class="dx-home-link" data-laptop-desk="desktop">Desktop</button>'+home+'</div></div><div class="pixel-tabs">'+buttons+'</div>'+(active==='site'||active==='mail'&&session.message===null?latch:'')+content+'</div>';
       showModal('Laptop','farm-laptop',html,values=>{
         if(session.tab!=='notes')return;
         FarmDay.saveNotebook(values.get('notebook'));
@@ -116,7 +117,13 @@ window.FarmLaptop=(()=>{
       if(apps[active])apps[active](modal.querySelector('.laptop-app'));
       for(const c of modal.querySelectorAll('[data-binding]'))binding(c);
       for(const b of modal.querySelectorAll('[data-open-book]'))b.onclick=()=>FarmLife.open(b.dataset.openBook);
-      for(const b of modal.querySelectorAll('[data-laptop-desk]'))b.onclick=()=>FarmDesk.open(b.dataset.laptopDesk,render);
+      for(const b of modal.querySelectorAll('[data-laptop-desk]'))b.onclick=()=>{
+        const draft=modal.querySelector('[name=notebook]')?.value;
+        FarmDesk.open(b.dataset.laptopDesk,()=>{
+          render();
+          if(draft!==undefined)modal.querySelector('[name=notebook]').value=draft;
+        },null,FarmDay.role(profile));
+      };
       for(const b of modal.querySelectorAll('[data-laptop-tab]'))b.onclick=()=>{
         if(b.dataset.laptopTab==='cable'){
           if(FarmVoid.plugged())FarmCable.start();
