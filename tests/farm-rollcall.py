@@ -59,17 +59,22 @@ def run(browser):
     tap('[data-friend=debbie]')
     pick('friends','pair-jenni','walk')
     assert p.locator('#modal [data-choice=begin]').count()==1
-    p.evaluate("""()=>{
-      const T=FarmRollTimes,n=T.now();
-      for(const k of T.F.keys){
-        const v=T.windowFor(k,n);
-        if(!v)throw Error('no shift '+k);
-        T.visit(k,v.at);
-        const s=FarmGame.inspect();
-        if(s.area!==v.room||!s.actors.some(a=>a.id===v.actor))throw Error(k+' at '+v.room+' '+JSON.stringify([s.area,s.actors.map(a=>a.id)]));
-      }
-      FarmLife.open('whos-out');
-    }""")
+    pick('begin')
+    p.evaluate("FarmLife.open('whos-out')")
+    p.clock.run_for(150)
+    assert p.evaluate("FarmGame.isOpen() && FarmRollTimes.own()")
+    keys=p.evaluate("FarmRollTimes.F.keys")
+    assert len(keys)==40
+    date=p.evaluate("FarmRollTimes.now()")
+    for k in keys:
+        slot=p.evaluate("([k,n])=>FarmRollTimes.windowFor(k,n)", [k,date])
+        assert slot and slot["room"],k
+        p.evaluate("([k,when])=>FarmRollTimes.visit(k,when)",[k,slot['at']])
+        p.clock.run_for(124)
+        assert not errors,errors
+        s=p.evaluate("FarmGame.inspect()")
+        assert s['area']==slot['room'] and any(a['id']==slot['actor'] for a in s['actors']),(k,s['area'],slot['room'],[a["id"] for a in s['actors']],p.evaluate('[FarmGame.isOpen(),FarmDay.time(),modal.innerText.slice(0,160)]'))
+    p.evaluate("FarmLife.open('whos-out')")
     check()
     assert p.evaluate('FarmDay.time().preview')
     pick('present')
