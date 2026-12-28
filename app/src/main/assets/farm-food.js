@@ -103,6 +103,8 @@ window.FarmFood=(()=>{
     }
     for(const x of [22,159,369,500])stamp('tree',x,247,1);
     a.sign(260,231,'SIDE STREET',blue);
+    a.sign(496,148,'MALL',blue);
+    a.f([[504,152],[512,156],[504,160]],cream);r(492,155,13,3,cream);
     if(t.night)r(0,0,a.w,a.h,'#17204655');
   }
   function inside(a,id,t){
@@ -133,6 +135,8 @@ window.FarmFood=(()=>{
       x:w/2,y:h-18,dir:'down',arrival:spawn,hitbox:{x:w/2-39,y:h-36,w:78,h:34}});
     if(outdoor){
       row(a,t);
+      targets.push({kind:'portal',id:'food-mall',to:'food-mall',label:'Independence Mall',x:501,y:155,dir:'right',
+        arrival:{x:479,y:155},hitbox:{x:473,y:123,w:47,h:47}});
       for(const [key,s] of Object.entries(shops)){
         targets.push({kind:'portal',id:key,to:key,label:'Food · '+s.tag,x:s.x,y:132,dir:'up',arrival:{x:s.x,y:152},hitbox:{x:s.x-68,y:20,w:136,h:111}});
         blocks.push({key,x:s.x-66,y:88,w:132,h:33});

@@ -475,7 +475,8 @@ window.FarmGame=(()=>{
     Object.assign(player,{x:at.x,y:at.y,face:at.face||'down'});
     map.working=t.kind==='work';map.workSpot=t.id;
     map.swinging=t.kind==='swing';
-    if(map.swinging)note('B to hop off.');
+    if(t.kind==='meal')note('A for the tray. B to stand.');
+    else if(map.swinging)note('B to hop off.');
     else if(map.working)note('Laptop plugged in. A opens the laptop.');
     else{
       if(!time.preview&&!model.visiting&&!model.profile.story&&FarmDay.role(model.profile)==='jason')window.BedtimeAlerts?.goodnight();
@@ -1075,7 +1076,8 @@ window.FarmGame=(()=>{
   function act(){
     if(!available())return;updateNear();
     if(sitting){
-      if(sitting.kind==='work')FarmLaptop.open(map.name,model.profile);
+      if(sitting.kind==='meal')FarmCourt.tray();
+      else if(sitting.kind==='work')FarmLaptop.open(map.name,model.profile);
       else if(sitting.kind==='bed'&&area?.startsWith('parents'))back();
       else if(sitting.kind==='bed'&&!sitting.asleep)FarmOutings.tv();
       else if(sitting.kind==='bed'&&sitting.asleep&&FarmHearth.sleepIn?.(sitting,player,localActors(),time))return;
@@ -1122,6 +1124,7 @@ window.FarmGame=(()=>{
     if(window.FarmFootsteps?.interact?.(t,area))return;
     if(window.FarmBackroad?.interact?.(t,area,time))return;
     if(t.kind==='portal')changeArea(t);
+    else if(t.kind==='meal'){workOrRest(t);FarmCourt.tray();}
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
     else if(t.kind==='look'){
       if((area==='town'&&t.id==='bus'||area==='call-hall'&&t.id==='book')&&window.FarmJing?.lend(t.id))return;
@@ -1197,10 +1200,10 @@ window.FarmGame=(()=>{
     ui.labels.hidden=!!sitting?.asleep;
     let name='Look',hint='';
     if(sitting?.asleep){name='Stir';hint='B to stand';}
-    else if(sitting){name=sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
+    else if(sitting){name=sitting.kind==='meal'?'Tray':sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
-      name={sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',work:'Plug in',swing:'Ride',look:near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind];
+      name={sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind];
       hint=destinationName(near);
     }
     const label=hint?name+' · '+hint:name;
@@ -1843,7 +1846,7 @@ window.FarmGame=(()=>{
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
-    if(self)person=FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time));
+    if(self)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
     const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);

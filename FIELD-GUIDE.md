@@ -486,3 +486,9 @@ Use green **Bank Machine™** signs to stash game money for the return journey. 
 Jing’s first year is provisionally 2000. Visit her in **Fujian → Jing’s childhood home** through 2017, on **The Bund** from 2018 through 2025, or at **Yuanyang** for November 2022. In 2026 her story continues in Austin at Pear Tree Court. The terminal equivalents include `time travel 2008 Fujian`, `time travel 2018 Shanghai` and `time travel 2022-11 Yunnan`. Try folding a piece of paper, then listen for number 37.
 
 The game includes offline pixel fonts for Telugu and Chinese. After adding Chinese dialogue or signs, run `python3 tools/build-script-fonts.py` from the repository root to update the set of glyphs. The script lists the fonts it needs. Personal names outside the bundled set can still use the device’s fallback fonts.
+
+## Independence Mall
+
+Follow the **Mall** sign at the right end of Wilmington’s Food Row. Walk past the fountain and through the glass doors. Four wings connect the entrance to the food court. Look for a clockwork band in Clock Atrium, a photo booth in Neon Gallery and koi in Garden Plaza.
+
+Try on a pair of pants or a hat, decorate a giant cookie cake, hunt for a record, try the arcade or stop for a pretzel. The twelve fictional shops use game coins. At the food court, order from one of five counters and tap a table to sit down. Press A to look at your tray and B to stand. To skip the walk, search for **Food court** in Space Time.

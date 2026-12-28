@@ -103,6 +103,7 @@ window.FarmOverworld=(()=>{
       dir('loose-prints','Two prints','photo','Grandma’s garden prints','photos negatives'),
       dir('street-paper','The paper','press','The neighborhood paper','newspaper')
     ],'neighbors neighbourhood');
+    area('town','mall','Independence Mall','citygate','Independence Mall · Wilmington','town',FarmMall.places(make),'shopping pants food court hats');
     if(window.FarmSideRide)area('town','spokes','The cutting','bike','The light in the spokes','dawn',[
       make('neighbor-cutting','Cutting','street','Through the cutting','evening ride bicycle'),
       make('neighbor-shed','Cycle shed','bike','The old cycle shed','Gage bicycle repair wheel'),
