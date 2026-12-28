@@ -1,0 +1,161 @@
+/* Local game clock and casting. A role is a view of a profile, never a new contact. */
+'use strict';
+window.FarmDay=(()=>{
+  const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna',mark:'Mark',susie:'Susie'};
+  const aliases={bunny:'jason',may:'mei',amy:'ramya',suzy:'susie',suzie:'susie'};
+  const parents=role=>role==='mark'||role==='susie';
+  const presets=Object.keys(names).map(role=>[role,AvatarMaker.namedPreset(role==='susie'?'susie-older':role)]);
+  let preview=null;
+  function role(p){
+    if(!p||p.pet)return '';
+    const name=String(p.name||'').trim().toLowerCase().split(/[\s(]+/)[0];
+    if(Object.hasOwn(names,name))return name;
+    if(Object.hasOwn(aliases,name))return aliases[name];
+    // Some players use family nicknames, retaining the original portrait.
+    return presets.find(([,look])=>['hair','skin','eyes','eyeShape','faceShape','brows','noseShape']
+      .every(key=>look[key]===p.appearance?.[key]))?.[0]||'';
+  }
+  function cast(members){
+    const roles={};
+    for(const person of members){
+      const key=role(person);
+      if(key&&!roles[key])roles[key]=person;
+    }
+    return roles;
+  }
+  function homeKind(house,profile){
+    if(!house)return '';
+    if(house.id==='home'&&role(profile)==='jason')return 'rabbit';
+    const roles=house.residents.map(role);
+    return roles.some(r=>r&&!parents(r))?'rabbit':roles.some(parents)?'parents':'';
+  }
+  function time(date=new Date()){
+    const minutes=preview??date.getHours()*60+date.getMinutes();
+    const weekday=date.getDay()>0&&date.getDay()<6;
+    const night=minutes>=19*60||minutes<6*60;
+    const bedtime=minutes>=1230||minutes<405,late=minutes>=1305||minutes<405;
+    const school=weekday&&minutes>=480&&minutes<900;
+    const outing=weekday?minutes>=945&&minutes<1005:minutes>=600&&minutes<690;
+    const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
+    const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
+    return {minutes,weekday,night,bedtime,late,school,outing,christmas,label,preview:preview!==null,
+      key:[night,bedtime,late,school,outing,christmas].join('.')};
+  }
+  function location(key,base,t){
+    if(base==='parents'&&parents(key))return t.late?'parents-up':base;
+    if(base!=='rabbit')return base;
+    if(key==='luna')return t.school?'school':t.bedtime?'upstairs':t.outing?'town':base;
+    if(key==='mei'&&t.outing)return 'town';
+    return base;
+  }
+  function texts(t){
+    return (window.BedtimeAlerts?.messages()||[]).filter(m=>t.minutes>=1200+m.minute||t.minutes<405);
+  }
+  function sync(){
+    const roles=cast(Homestead.layout()[0].residents);
+    window.BedtimeAlerts?.sync({mei:roles.mei?.name||null,ramya:roles.ramya?.name||null});
+  }
+  function visitor(name,avatar,sex,age,line){
+    return {id:'walk:'+name,name,age,sex,avatar,appearance:AvatarMaker.preset(avatar,sex,ageStage({age})),line};
+  }
+  const visitors={
+    town:[['June',6,'Female',35,'Follow the smell of fresh bread. The corner table has a power outlet.'],
+      ['Kit',9,'Male',19,'I’m taking the long way home today.'],['Olive',11,'Female',59,'The little school is just up the street.'],
+      ['Finn',4,'Male',28,'If you head west you’ll end up on Homestead lane.']],
+    school:[['Ms. Rose',3,'Female',37,'It’s a good day for finger painting.'],['Pip',7,'Male',4,'I made the tallest tower!'],['Daisy',13,'Female',4,'Would you like a crayon?']],
+    panera:[['Jo',12,'Female',27,'You’re welcome to stay and work. There’s an outlet right by the table.']]
+  };
+  function locals(id,t){
+    if(id==='school'&&!t.school)return [];
+    const group=visitors[id]||[];
+    return group.slice(0,id==='town'&&t.night?2:group.length).map(args=>visitor(...args));
+  }
+  function showText(title,text){
+    showModal(esc(title),'farm-look','<p>'+esc(text)+'</p><div class="actions">'+btn('Done','close-modal','','green')+'</div>',closeModal);
+  }
+  // Leave one small trail to follow through the different maps. It can be
+  // found in any season, even after preschool lets out for the day.
+  const trail=[
+    {id:'library',title:'The folded page',text:'A paper boat slips out of a picture book. Inside, someone drew a little stream and a bridge just wide enough for two feet.'},
+    {id:'bridge',title:'Under the bridge',text:'A bit of purple paper is caught on a nail. It has two long ears and a blue handprint. There’s a drawing just like it at preschool.'},
+    {id:'art',title:'Purple rabbit',text:'The rabbit has a speech bubble. All that’s inside it is a very carefully drawn croissant.'},
+    {id:'bread',title:'Something warm',text:'Jo hands you a little paper bag. Someone drew a bear on it. He’s wearing pink pajamas and pointing upstairs.'},
+    {id:'bear',title:'A passenger',text:'Tucked behind the bear’s ear is a tiny paper rabbit. He fits perfectly in the boat. Take him back to the stream sometime.'}
+  ];
+  function clue(){return trail[state.farm?.story||0];}
+  function look(t){
+    if(t.id!==clue()?.id){
+      if(t.id==='bridge'&&!clue())return showText('A little voyage','The rabbit floats under the bridge. For a moment, one ear sticks out on each side.');
+      return showText(t.label,t.text);
+    }
+    const step=clue(),old=state.farm;
+    state.farm=Homestead.normalized(old,state.members)||{version:1,names:{},residence:{}};
+    state.farm.story=(old?.story||0)+1;
+    if(!save()){if(old)state.farm=old;else delete state.farm;return;}
+    showModal(step.title,'farm-look','<p class="muted">The paper boat · '+state.farm.story+' of '+trail.length+
+      '</p><p>'+step.text+'</p><div class="actions">'+btn('Done','close-modal','','green')+'</div>',closeModal);
+  }
+  function notebook(){
+    const old=state.farm?.notebook||'';
+    showModal('Corner table','farm-notebook','<p class="muted">Plugged in at Panera Bread</p>'+
+      area('notebook','Work notes',old,'What are you working on?')+foot('Save notes'),values=>{
+      const before=state.farm;
+      state.farm=Homestead.normalized(before,state.members)||{version:1,names:{},residence:{}};
+      state.farm.notebook=String(values.get('notebook')).slice(0,6000);
+      if(!save()){if(before)state.farm=before;else delete state.farm;return;}
+      closeModal();toast('Work notes saved.');
+    });
+  }
+  function visit(){
+    // Explore without creating contacts, overwriting profiles or scheduling alerts.
+    function actor(key,line){
+      const sex=key==='mark'||key==='jason'?'Male':'Female';
+      return {name:names[key],id:'visit:'+key,sex,line,appearance:AvatarMaker.namedPreset(key==='susie'?'susie-older':key,sex)};
+    }
+    closeModal();
+    FarmGame.open({visiting:true,profile:actor('jason'),houses:[
+      {id:'home',name:'Rabbit’s Howse',residents:[actor('mei','Did you find the book with the folded corner?'),
+        actor('ramya','I saved your spot in the middle.'),actor('luna','Daddy, let’s ride the swings!')]},
+      {id:'visit:parents',name:'Susie & Mark’s house',residents:[
+        actor('mark','The fish know exactly when it’s time for a snack.'),actor('susie','Come on in. It’s warm by the fire.')]}],
+      watch:showClock,homes:showClock,phone:showClock,controls:Homestead.controls,
+      enterSettings:()=>navigate('home')});
+  }
+  function localTime(){
+    if(preview!==null){preview=null;if(FarmGame.isOpen())FarmGame.changeTime();}
+  }
+  function showClock(){
+    const t=time(),data=FarmGame.inspect(),messages=data.visiting?[]:texts(t);
+    const routes=data.targets.filter(x=>['door','portal','work','bed','look','swing'].includes(x.kind));
+    const houses=Homestead.layout(),people=cast(houses[0].residents);
+    const canVisit=!data.visiting&&!houses.some(h=>homeKind(h,state.profile)==='rabbit');
+    const inbox=messages.map(m=>'<div class="evening-text">'+(people[m.id]?avatar(people[m.id]):'')+
+      '<div><strong>'+esc(m.name)+'</strong> <small>8:'+m.minute+' PM</small><p>'+esc(m.body)+'</p></div></div>').join('');
+    const stop=t.school?'Luna is at preschool until 3 PM.':t.outing?'Mei and Luna are in town.':
+      t.bedtime?'Luna is tucked in upstairs. The TV is on downstairs.':'The family is home.';
+    const times=[['','Local time'],[540,'9 AM'],[t.weekday?960:630,t.weekday?'4 PM':'10:30 AM'],[1245,'8:45 PM'],[1320,'10 PM']];
+    showModal('Farm clock','farm-clock',
+      '<div class="clock-line"><strong>'+t.label+(t.preview?' · Preview':'')+'</strong> '+new Date().toLocaleDateString(undefined,{weekday:'long'})+'</div>'+
+      (data.visiting||people.luna&&people.mei?'<p>'+stop+'</p>':'')+
+      (data.visiting?'<button type="button" class="btn" id="farm-return-home">Return to my farm</button>':
+        canVisit?'<button type="button" class="btn" id="farm-visit">Visit Rabbit’s Howse</button>':'')+
+      (inbox?'<h3>Bedtime texts</h3>'+inbox:'')+
+      (!data.visiting&&window.BedtimeAlerts?.supported()?textBtn('Bedtime notifications','bedtime-settings'):'')+
+      (routes.length?'<h3>Walk to</h3><div class="farm-destinations">'+routes.map((r,i)=>
+        '<button type="button" class="btn small" data-route="'+i+'">'+esc(r.label)+'</button>').join('')+'</div>':'')+
+      (state.farm?.story?'<details class="farm-times"><summary>The paper boat · '+state.farm.story+' of 5</summary><p>'+trail[state.farm.story-1].text+'</p></details>':'')+
+      '<details class="farm-times"'+(t.preview?' open':'')+'><summary>Preview a time of day</summary>'+
+      '<p class="muted">Only the farm changes. Notifications always use local time.</p><div class="farm-destinations">'+
+      times.map(([n,label])=>'<button type="button" class="btn small'+(n===(preview??'')?' green':'')+'" data-hour="'+n+'">'+label+'</button>').join('')+'</div></details>',closeModal);
+    modal.querySelector('#farm-visit')?.addEventListener('click',visit);
+    modal.querySelector('#farm-return-home')?.addEventListener('click',()=>{localTime();Homestead.open();});
+    for(const b of modal.querySelectorAll('[data-hour]'))b.onclick=()=>{
+      preview=b.dataset.hour===''?null:Number(b.dataset.hour);
+      closeModal();FarmGame.changeTime();
+    };
+    for(const b of modal.querySelectorAll('[data-route]'))b.onclick=()=>{
+      closeModal();FarmGame.walkTo(routes[Number(b.dataset.route)]);
+    };
+  }
+  return {role,parents,cast,homeKind,time,location,texts,sync,locals,showClock,localTime,showText,look,notebook,clue};
+})();

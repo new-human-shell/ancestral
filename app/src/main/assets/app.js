@@ -137,6 +137,7 @@ function toast(message){const t=$('#toast');t.textContent=message;t.classList.ad
 function navigate(to,next=null,options={}){if(FarmGame.isOpen())FarmGame.close();tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0}
 function render(){
  cancelFamilyMove?.();
+ FarmDay.sync();
  if(FarmGame.isOpen()){Homestead.refresh();return}
  $('#profile').innerHTML=avatar(state.profile,'');$('#profile').setAttribute('aria-label','View profile: '+state.profile.name);
  for(const b of document.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
@@ -161,6 +162,7 @@ function home(){
  return `<section class="hero" data-region="welcome"><img class="hero-art" src="art/homestead.png" alt="Pixel-art family homestead with a cottage, orchard, and vegetable garden"><div class="hero-copy"><h1>Welcome home, ${esc(state.profile.name==='You'?'friend':state.profile.name)}.</h1><p>Build something with the people you love.</p></div></section>
  <div class="stats" data-region="stats"><button class="stat" data-tab="family">${icon('kin')}<strong>${state.members.length}</strong><span>Family</span></button><button class="stat" data-tab="ideas">${icon('seed')}<strong>${count}</strong><span>Active ideas</span></button><button class="stat" data-act="jump-tasks">${icon('task')}<strong>${open.length}</strong><span>Open tasks</span></button></div>
  <div data-workshop="home"></div>
+ <div class="actions farm-options">${btn('Farm clock','farm-clock','','small')}${window.BedtimeAlerts?.supported()?btn('Bedtime notifications','bedtime-settings','','small'):''}</div>
  <section class="region" data-region="household">${heading('kin','Your family',textBtn('+ Add','add-person'))}<div class="family-strip"><button class="person-small" data-act="profile">${avatar(state.profile)}<span>${esc(state.profile.name)}</span></button>${state.members.map(p=>`<button class="person-small" data-act="open-person" data-id="${escAttr(p.id)}">${avatar(p)}<span>${esc(p.name)}</span></button>`).join('')}<button class="person-small" data-act="add-person"><span class="add-avatar">+</span><span>Add family</span></button></div></section>
  <section class="region" data-region="ventures">${heading('seed','Growing ideas',textBtn('All ideas','all-ideas'))}${state.projects.length?state.projects.slice(0,4).map(ideaCard).join(''):empty('seed','Every venture starts with a seed','Capture a startup idea, then choose who you might build it with.',btn('+ Plant an idea','add-project','','green'))}</section>
  <section class="region" id="open-tasks" data-region="tasks">${FamilyAgent.taskList(open,view.tasks)}</section>`;
@@ -380,7 +382,7 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family profiles and ideas stay on this device. Ancestral messages are stored in an online inbox addressed to your phone number.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.19.8 · Family homestead.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.20.0 · Family homestead.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
@@ -656,7 +658,13 @@ $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
 window.handleBack=()=>{if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){Inbox.receiveSmsIntent();window.smsChanged()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){FarmDay.sync();Inbox.receiveSmsIntent();window.smsChanged()}});
+window.showBedtimeTexts=()=>{
+ FarmDay.localTime();
+ if(FarmGame.isOpen()&&FarmGame.inspect().visiting&&!modal.open)Homestead.open();
+ if(modal.open){toast('Tap the farm clock to see bedtime texts.');return;}
+ Homestead.action('farm-clock');
+};
 const FamilyAgent=createFamilyAgent();
 FamilyAgent.setup();
 Homestead.open();

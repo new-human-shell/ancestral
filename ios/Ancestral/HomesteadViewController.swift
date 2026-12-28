@@ -60,6 +60,8 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var startupTimer: Timer?
     private var retriedNavigation = false
     private var documentReady = false
+    private var pendingBedtime = false
+    private var bedtimeTask: Task<Void,Never>?
     private let retryButton = UIButton(type:.system)
 
 
@@ -144,6 +146,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             guard let self, self.navigation === navigation else { return }
             if (result as? Bool) == true {
                 self.documentReady = true
+                if self.pendingBedtime { self.openBedtime() }
                 self.retriedNavigation = false
                 self.retryButton.isHidden = true
                 self.startupTimer?.invalidate()
@@ -153,6 +156,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         }
     }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    func openBedtime() {
+        pendingBedtime = !documentReady
+        if documentReady { call("window.showBedtimeTexts?.()",[:]) }
+    }
 
     private func local(_ frame: WKFrameInfo) -> Bool {
         frame.isMainFrame && frame.request.url?.scheme == "ancestral" && frame.request.url?.host == "homestead"
@@ -192,6 +200,14 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard local(message.frameInfo), let body = message.body as? [String:Any], let op = body["op"] as? String,
               let args = body["args"] as? [String] else { return }
         switch op {
+        case "bedtime" where args.count == 2:
+            // Keep a return from Settings or a roster update behind any permission prompt.
+            let previous = bedtimeTask
+            bedtimeTask = Task {
+                await previous?.value
+                let result = await BedtimeNotifications.command(args[0],plan:args[1])
+                call("window.BedtimeAlerts?.update(packet)",["packet":result])
+            }
         case "mail" where args.count == 3:
             Task {
                 do {

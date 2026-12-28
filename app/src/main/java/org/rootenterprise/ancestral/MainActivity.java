@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
         }
     };
     private boolean observingSms, resumed;
+    private boolean pendingBedtime, bedtimeReady;
     private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, READ_SMS = 15, SEND_SMS = 16, MAX = 2_000_000;
 
     @Override public void onCreate(Bundle state) {
@@ -62,7 +63,11 @@ public final class MainActivity extends Activity {
         if (state != null) {
             pendingBackup = state.getString("pendingBackup");
             pendingSmsIntent.set(state.getString("smsIntent", "null"));
-        } else captureSmsIntent(getIntent());
+            pendingBedtime = state.getBoolean("pendingBedtime");
+        } else {
+            captureSmsIntent(getIntent());
+            pendingBedtime = BedtimeReceiver.OPEN.equals(getIntent().getAction());
+        }
         getWindow().setStatusBarColor(Color.rgb(54,69,49));
         getWindow().setNavigationBarColor(Color.rgb(54,69,49));
         getWindow().getDecorView().setSystemUiVisibility(0);
@@ -102,8 +107,27 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (BedtimeReceiver.OPEN.equals(intent.getAction())) {
+            pendingBedtime = true;
+            showBedtimeIfReady();
+        }
         if (captureSmsIntent(intent) && web != null)
             web.evaluateJavascript("window.smsIntentAvailable && window.smsIntentAvailable()", null);
+    }
+
+    private void showBedtimeIfReady() {
+        if (pendingBedtime && bedtimeReady && web != null && LocalAssets.HOME.equals(web.getUrl())) {
+            pendingBedtime = false;
+            web.evaluateJavascript("window.showBedtimeTexts?.()",null);
+        }
+    }
+
+    private void bedtimeCommand(String action, String plan) {
+        if (isFinishing() || isDestroyed() || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+        bedtimeReady = true;
+        JSONObject result = BedtimeReceiver.command(this,action,plan);
+        web.evaluateJavascript("window.BedtimeAlerts?.update(" + result + ")", null);
+        showBedtimeIfReady();
     }
 
     private boolean captureSmsIntent(Intent intent) {
@@ -117,6 +141,9 @@ public final class MainActivity extends Activity {
     }
 
     private final class LocalStore {
+        @JavascriptInterface public void bedtime(String action, String plan) {
+            runOnUiThread(() -> bedtimeCommand(action,plan));
+        }
         @JavascriptInterface public String takeSmsIntent() { return pendingSmsIntent.getAndSet("null"); }
         @JavascriptInterface public void markSmsRead(String phone) { CarrierSms.markRead(MainActivity.this, phone); }
         @JavascriptInterface public String smsSenders() { return CarrierSms.senders(MainActivity.this); }
@@ -332,6 +359,7 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(out);
         if (pendingBackup != null) out.putString("pendingBackup", pendingBackup);
         out.putString("smsIntent", pendingSmsIntent.get());
+        out.putBoolean("pendingBedtime",pendingBedtime);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -396,6 +424,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
+        if (request == BedtimeReceiver.PERMISSION) {
+            bedtimeCommand("sync",null);
+            return;
+        }
         if(capabilities!=null&&capabilities.onRequestPermissionsResult(request,permissions,results))return;
         if (request != READ_SMS && request != SEND_SMS) return;
         watchSms();
@@ -411,6 +443,8 @@ public final class MainActivity extends Activity {
         super.onResume();
         resumed=true;
         watchSms();
+        // Android notification settings can return without a WebView visibility event.
+        if (bedtimeReady) bedtimeCommand("sync",null);
         if(assistant!=null)assistant.onResume(this);
         refreshSms();
     }

@@ -256,7 +256,8 @@ window.FarmSprites = (() => {
         }
       }else if(smile)draw(side?10:4,6,'101',flip);
       else draw(side?11:5,6,up||a.brows===5?'01':a.brows===3?'111':'12',flip);
-      draw(side?11:5,7,['we','wi'],flip);
+      if(a.asleep)draw(side?11:5,8,'ee',flip);
+      else draw(side?11:5,7,['we','wi'],flip);
     }
   }
 
@@ -476,8 +477,9 @@ window.FarmSprites = (() => {
     }
   }
 
-  function create(raw,legacy=0,age=null) {
+  function create(raw,legacy=0,age=null,asleep=false) {
     const a=AvatarMaker.normalize(raw,legacy),size=proportions(AvatarMaker.visualAge(a,age));
+    if(asleep)a.asleep=true;
     const colors=palette(a),frames=new Map();
     function frame(direction='down',pose=0) {
       const key=direction+pose;

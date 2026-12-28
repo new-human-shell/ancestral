@@ -17,6 +17,8 @@ const Homestead = (() => {
   function normalized(raw, members) {
     if (!raw || raw.version !== 1) return null;
     const result = empty();
+    if (Number.isInteger(raw.story) && raw.story>0 && raw.story<=5) result.story=raw.story;
+    if (typeof raw.notebook === 'string') result.notebook=raw.notebook.slice(0,6000);
     const ids = new Set(members.map(p => p.id));
     const validHouse = id => id === home || typeof id === 'string' && id.startsWith('kin:') && ids.has(id.slice(4));
     for (const [id, name] of Object.entries(raw.names || {})) {
@@ -35,11 +37,23 @@ const Homestead = (() => {
       if (!occupied.has(id)) occupied.set(id, []);
       return occupied.get(id);
     };
-    for (const p of data.members) occupants(farm.residence[p.id] || inferred(p)).push(p);
+    // Existing home assignments always win. Use the named households only
+    // where the player has left the residence at the relationship default.
+    const roles=FarmDay.cast(data.members);
+    const parents=roles.susie||roles.mark;
+    const together=parents && (farm.residence[roles.susie?.id] || farm.residence[roles.mark?.id] || ownHouse(parents.id));
+    for (const p of data.members) {
+      const key=FarmDay.role(p);
+      const named=key&&roles[key]===p?(FarmDay.parents(key)?together:home):null;
+      occupants(farm.residence[p.id] || named || inferred(p)).push(p);
+    }
     for (const id of Object.keys(farm.names)) occupants(id);
     const house = (id, name) => ({id, name:farm.names[id] || name, residents:occupied.get(id)});
-    return [house(home, 'Our house'), ...data.members.filter(p => occupied.has(ownHouse(p.id))).map(
-      p => house(ownHouse(p.id), p.name + '’s house'))];
+    const rabbit=FarmDay.homeKind({id:home,residents:occupied.get(home)},data.profile)==='rabbit';
+    return [house(home, rabbit?'Rabbit’s Howse':'Our house'), ...data.members.filter(p => occupied.has(ownHouse(p.id))).map(p => {
+      const id=ownHouse(p.id), pair=roles.mark&&roles.susie&&[roles.mark,roles.susie].every(person=>occupied.get(id).includes(person));
+      return house(id, pair ? 'Susie & Mark’s house' : p.name + '’s house');
+    })];
   }
 
   function settings(to = 'home', id = null) {
@@ -54,7 +68,8 @@ const Homestead = (() => {
     tab = 'farm';
     detail = null;
     view = {};
-    FarmGame.open({profile:state.profile, houses:layout(), enterSettings:() => settings(), talk, phone, manage, homes:directory, controls});
+    FarmDay.sync();
+    FarmGame.open({profile:state.profile, houses:layout(), watch:FarmDay.showClock, enterSettings:() => settings(), talk, phone, manage, homes:directory, controls});
   }
 
   function refresh() {
@@ -102,7 +117,8 @@ const Homestead = (() => {
     const rows = [
       ['D-pad','Hold between two arrows to walk diagonally. Slide to turn, or tap a spot on the farm.'],
       ['A','Talk, enter or use what’s nearby.'],
-      ['B','Cancel a destination or leave the house.'],
+      ['B','Stop walking, get up or go back.'],
+      ['Clock','See bedtime texts, preview the day or walk to a door. Follow the lane east to town.'],
       ['X','See the homes on your farm.'],
       ['Y','Open the house telephone.'],
       ['ZL / ZR','Choose a destination. Press A to walk there.'],
@@ -242,6 +258,8 @@ const Homestead = (() => {
 
   function action(act, id) {
     switch (act) {
+      case 'bedtime-settings': FarmDay.sync(); BedtimeAlerts.settings(); break;
+      case 'farm-clock': if (!FarmGame.isOpen()) open(); FarmDay.showClock(); break;
       case 'back-to-farm': open(); break;
       case 'farm-houses': directory(); break;
       case 'farm-house': manage(id); break;
@@ -258,5 +276,5 @@ const Homestead = (() => {
     }
     return true;
   }
-  return {normalized,layout,open,refresh,back,action,chooseHome,assign};
+  return {normalized,layout,open,refresh,back,action,chooseHome,assign,controls};
 })();

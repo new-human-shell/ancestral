@@ -8,6 +8,7 @@
   };
   Object.defineProperty(window,'AncestralNative',{value:Object.freeze({
     platform:'ios',
+    bedtime:(action,plan)=>send('bedtime',action,plan),
     load:()=>disk('load') || '',
     save:family=>disk('save',family) === true,
     saveAgent:(expected,next)=>disk('saveAgent',expected,next) === true,

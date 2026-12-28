@@ -16,6 +16,7 @@ window.FarmGame=(()=>{
   let width=190,height=218,pixelScale=2,resizeWatch,actorSprites=new Map(),terrain=new Map();
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
+  let map=null,area=null,time=null,nextTime=0,sitting=null;
   function element(tag,cls,text){
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
   }
@@ -25,11 +26,12 @@ window.FarmGame=(()=>{
   function build(){
     const root=element('section','farm-shell');root.id='farm-game';root.hidden=true;root.setAttribute('aria-label','Ancestral farm');
     const head=element('div','farm-head'),brand=element('div','farm-brand'),mark=element('img','farm-mark');
-    mark.src='art/seed.png';mark.alt='';
+    mark.src='art/howse.png';mark.alt='';
     const names=element('div','farm-names'),title=element('strong','','Ancestral'),place=element('span','farm-place');place.id='farm-place';
     names.append(title,place);brand.append(mark,names);
     const settings=button('farm-settings','Settings','farm-settings');settings.append(element('span','farm-gear'),element('span','','Settings'));
-    settings.addEventListener('click',()=>invoke('enterSettings'));head.append(brand,settings);
+    settings.addEventListener('click',()=>invoke('enterSettings'));const watch=button('farm-clock','Farm clock','farm-clock-btn');
+    watch.onclick=()=>invoke('watch');head.append(brand,watch,settings);
     const stage=element('div','farm-stage'),canvas=element('canvas','farm-canvas');canvas.id='farm-canvas';canvas.tabIndex=0;
     canvas.setAttribute('aria-label','Farm. Use arrow keys or the direction pad to walk. Press Enter or the action button to interact.');
     const labels=element('div','farm-labels');
@@ -67,7 +69,7 @@ window.FarmGame=(()=>{
     deck.append(previous,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
     root.addEventListener('contextmenu',e=>e.preventDefault());
     canvas.addEventListener('pointerdown',tapWorld);
-    ui={root,head,stage,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,labels,nameTags:new Map()};
+    ui={root,head,stage,watch,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,labels,nameTags:new Map()};
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -114,7 +116,7 @@ window.FarmGame=(()=>{
     if(!old||old[0]!==vx||old[1]!==vy)begin(key,[vx,vy]);
   }
   function clearInput(){releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
-  function begin(key,vector){selected=null;held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();}
+  function begin(key,vector){standUp();selected=null;held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();}
   function end(key){held.delete(key);updatePad();}
   function updatePad(){
     // A newer opposing key wins on its axis until released.
@@ -137,7 +139,7 @@ window.FarmGame=(()=>{
     }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();back();}
   }
   function keyup(e){if(keys[e.key])end(e.code||e.key);}
-  function onVis(){clearInput();if(document.hidden){cancelAnimationFrame(frameRequest);frameRequest=0;}else schedule();}
+  function onVis(){clearInput();if(document.hidden){cancelAnimationFrame(frameRequest);frameRequest=0;}else{checkTime();schedule();}}
   function onBlur(){clearInput();}
   function resize(){
     const box=ui.stage.getBoundingClientRect();if(box.width<1||box.height<1)return;
@@ -160,9 +162,9 @@ window.FarmGame=(()=>{
   }
   function open(options){
     if(!ui)build();
-    actorSprites.clear();cfg=options;model={profile:options.profile||{id:'self',name:'You'},houses:sortedHouses(options.houses)};
+    time=FarmDay.time();actorSprites.clear();cfg=options;model={visiting:!!options.visiting,profile:options.profile||{id:'self',name:'You'},houses:sortedHouses(options.houses)};
     const world=String(model.profile.id||'self');
-    if(previousWorld!==world){scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
+    if(previousWorld!==world){sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
     previousWorld=world;
     if(!playing){
       playing=true;document.body.classList.add('farm-active');ui.root.hidden=false;
@@ -173,7 +175,7 @@ window.FarmGame=(()=>{
     ui.canvas.focus({preventScroll:true});
   }
   function refresh(data={}){
-    if(!model)return;
+    if(!model||model.visiting)return;
     if(data.profile)model.profile=data.profile;
     if(data.houses)model.houses=sortedHouses(data.houses);
     actorSprites.clear();rebuild();if(playing)paint();
@@ -190,8 +192,8 @@ window.FarmGame=(()=>{
     clearInput();
     if(typeof cfg?.[name]==='function')cfg[name](arg);
   }
-  function back(){if(!playing||paused||document.querySelector('dialog[open]'))return false;if(scene==='inside'){leave();return true;}return false;}
-  function note(text){statusMessage=text;statusUntil=clock+2.4;updateHud();}
+  function back(){if(!playing||paused||document.querySelector('dialog[open]'))return false;if(sitting){standUp();updateHud();paint();return true;}if(scene==='inside'){const out=map?.targets.find(t=>t.to===({upstairs:'rabbit','parents-up':'parents',yard:'rabbit',school:'town',panera:'town'})[area]&&t.kind==='portal');if(out)changeArea(out);else leave();return true;}return false;}
+  function note(text,seconds=2.4){statusMessage=text;statusUntil=clock+seconds;updateHud();}
   function isChild(p){let years=null;try{years=currentAge(p);}catch{}return (years!==null&&years<13)||(/^(son|daughter|child|kid|stepson|stepdaughter)$/i.test((p.relation||'').trim())&&years===null);}
   function rooms(){return Math.max(1,Math.ceil((currentHouse?.residents||[]).length/6));}
   // Ground contact, in art pixels relative to each stamp's (center,feet) anchor.
@@ -207,7 +209,7 @@ window.FarmGame=(()=>{
   const shore=[[78,178],[87,170],[104,165],[123,166],[139,159],[161,160],[177,175],
     [183,194],[177,218],[147,225],[123,219],[99,216],[83,207],[76,197]];
   const yard=[
-    ['well',72,128],['fence',-75,147],['planter',-59,133],['planter',-92,133],
+    ['well',72,106],['fence',-75,147],['planter',-59,133],['planter',-92,133],
     ['rock',81,152,1],['rock',-40,174],['tree',-84,81],['pot',40,110],
     ['tree',-94,198,2],['tree',-104,222,1],['rock',-83,214,1],
     ['tree',68,237,1],['tree',46,250],['fence',-46,243],
@@ -247,13 +249,161 @@ window.FarmGame=(()=>{
       for(let i=1;i<xs.length;i+=2)addBlock('water',xs[i-1],y,xs[i]-xs[i-1],2);
     }
   }
-  function rebuild(){
+  // Town is reached along the extension of the lane. All other map changes
+  // use two matching doorways, including the landing at the top of the stairs.
+  const townGate={kind:'portal',id:'town',label:'Town',to:'town',dir:'right',x:246,y:148,arrival:{x:227,y:148}};
+  const townMaps=['town','panera','school'];
+  function sourceMap(){
+    return currentHouse?FarmDay.homeKind(currentHouse,model.profile):'';
+  }
+  function areaFor(id){
+    return (townMaps.includes(id)||id==='yard'?FarmTown:FarmHouses).make(id,time);
+  }
+  function changeArea(target){
+    if(target.to==='outside'){leave();return;}
+    const from=area||'outside';
+    if(from==='outside'){returnSpot=townGate.arrival;houseId=null;}
+    clearInput();standUp();
+    scene='inside';area=target.to;gateUntil=clock+.45;statusMessage='';
+    rebuild({from});paint();
+  }
+  function workOrRest(t){
+    const at=map.spots[t.kind==='bed'?'jason':t.kind];
+    if(!at)return;
+    clearInput();sitting={kind:t.kind,x:t.x,y:t.y};
+    Object.assign(player,{x:at.x,y:at.y,face:at.face||'down'});
+    map.working=t.kind==='work';
+    map.swinging=t.kind==='swing';
+    if(map.swinging)note('B to hop off.');
+    else if(map.working)note('Laptop plugged in. A opens work notes.');
+    else{
+      if(!time.preview&&!model.visiting&&FarmDay.role(model.profile)==='jason')window.BedtimeAlerts?.goodnight();
+      note('Right in the middle. B to get up.');
+    }
+    centerCamera();updateHud();paint();
+  }
+  function standUp(){
+    if(!sitting)return;
+    Object.assign(player,{x:sitting.x,y:sitting.y,face:'down'});sitting=null;
+    if(map)map.working=map.swinging=false;
+    placePlayer();centerCamera();updateNear();
+  }
+  function makeActor(person,spot,i,key=''){
+    const child=key==='luna'||isChild(person),species=person.pet?.species;
+    return {kind:'person',id:person.id,person,x:spot.x,y:spot.y,anchor:spot,seat:i%6,child,species,role:key,
+      face:spot.face||'down',walking:false,stride:0,nextStop:1,rest:(hash(person.id)%22)/10,
+      speed:spot.path?16:species?14:child?12:9};
+  }
+  function bedPose(a,spot){
+    a.x=spot.x;a.y=spot.y;a.face='down';a.rest=Infinity;a.bed=spot;
+    a.asleep=['luna','mark','susie'].includes(a.role);
+    animate(a,0);
+  }
+  function addActors(previous){
+    const locals=FarmDay.locals(area,time);
+    const source=sourceMap()||'rabbit';
+    // Explicit assignments can put the two travelers in different houses.
+    const family=townMaps.includes(area)?model.houses.filter(h=>FarmDay.homeKind(h,model.profile)==='rabbit')
+      .flatMap(h=>h.residents):currentHouse?.residents||[];
+    const roles=FarmDay.cast(family);
+    const seats=map.seats;
+    let slot=0;
+    function position(person,key,spot){
+      if(!spot)return;
+      const a=makeActor(person,spot,actors.length,key);
+      if(!passable(a.x,a.y,a)){
+        // Multiple pets and unrelated residents can outnumber the drawn stations.
+        let found=false;
+        for(let r=6;r<=Math.max(map.w,map.h)&&!found;r+=8){
+          for(let d=-r;d<=r&&!found;d+=8)for(const [dx,dy] of [[d,r],[d,-r],[r,d],[-r,d]]){
+            if(passable(spot.x+dx,spot.y+dy,a)){
+              Object.assign(a,{x:spot.x+dx,y:spot.y+dy});a.anchor={x:a.x,y:a.y};found=true;break;
+            }
+          }
+        }
+        if(!found)return;
+      }
+      actors.push(a);
+    }
+    for(const p of locals)position(p,'',seats[slot++]);
+    if(!family.length||area==='yard'||area==='panera')return;
+    for(const person of family){
+      const role=FarmDay.role(person),key=roles[role]===person?role:'';
+      const dest=FarmDay.location(key,source,time);
+      const old=previous?.find(a=>a.id===person.id);
+      const bed=time.bedtime&&key!=='jason'&&map.spots[key]?.approach?map.spots[key]:null;
+      if(dest!==area){
+        // When the clock crosses bedtime on screen, actually walk to the stairs.
+        if(old&&area===source){
+          const portal=map.targets.find(t=>t.to===dest)||map.targets.find(t=>t.id==='exit');
+          if(portal)actors.push({...old,trip:{goal:portal,until:clock+25},rest:0,bed:null,asleep:false});
+        }
+        continue;
+      }
+      if(bed){
+        const a=makeActor(person,old||bed,actors.length,key);
+        if(old&&!old.bed)a.trip={goal:bed.approach,bed,until:clock+25};
+        else bedPose(a,bed);
+        actors.push(a);
+      }else{
+        const spot=map.spots[key]&&!map.spots[key].approach?map.spots[key]:seats[slot++%seats.length];
+        position(person,key,spot||map.spawn);
+      }
+    }
+  }
+  function followTrip(a,dt){
+    const trip=a.trip;
+    if(!trip.path?.length)trip.path=pathTo(trip.goal,null,a);
+    const dest=trip.path[0];
+    const step=dest?travel(a,dest.x,dest.y,dt*27):0;
+    animate(a,step);
+    if(dest&&dist(a,dest)<.1)trip.path.shift();
+    if(dist(a,trip.goal)<5||clock>=trip.until){
+      a.trip=null;
+      if(trip.bed)bedPose(a,trip.bed);
+      else{
+        actors=actors.filter(p=>p!==a);
+        if(destination?.hit===a||selected===a)clearInput();
+      }
+    }else if(!step){trip.path=null;a.rest=.65;}
+  }
+  function checkTime(force=false){
+    const current=FarmDay.time(),before=time;
+    time=current;
+    if(!before||!playing)return;
+    if(force||time.key!==before.key){
+      const previous=force||Math.abs(current.minutes-before.minutes)>1?null:actors;
+      const seat=!force&&sitting;
+      rebuild({previous});
+      if(seat&&map){
+        const at=map.spots[seat.kind==='bed'?'jason':seat.kind];
+        if(at){sitting=seat;map.working=seat.kind==='work';map.swinging=seat.kind==='swing';Object.assign(player,{x:at.x,y:at.y,face:at.face||'down'});centerCamera();}
+      }
+    }
+    if(!model.visiting&&!force&&current.minutes!==before.minutes){
+      const message=FarmDay.texts(time).find(m=>m.minute+1200===time.minutes);
+      if(message)note(message.name+' · '+message.body,10);
+    }
+    updateHud();paint();
+  }
+  function walkTo({id,kind}){
+    const live=targets().find(t=>t.kind===kind&&t.id===id);
+    if(live)approach(live,live);
+  }
+  function rebuild({from,previous}={}){
+    if(sitting)standUp();
     currentHouse=model.houses.find(h=>h.id===houseId)||null;
-    if(scene==='inside'&&!currentHouse){scene='outside';houseId=null;Object.assign(player,{x:0,y:129});}
-    doors=model.houses.map((h,i)=>({kind:'door',id:h.id,x:-i*spacing,y:doorY,index:i}));
+    if(scene==='inside'&&!currentHouse&&!townMaps.includes(area)){scene='outside';houseId=null;Object.assign(player,{x:0,y:129});}
+    if(scene==='outside')area=null;
+    if(currentHouse){
+      const base=sourceMap();
+      if(!area||!({rabbit:['rabbit','upstairs','yard'],parents:['parents','parents-up']}[base]||[]).includes(area))area=base||null;
+    }
+    map=area?areaFor(area):null;
+    doors=model.houses.map((h,i)=>({kind:'door',id:h.id,x:-i*spacing,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}));
     blocks=[];solidColumns.clear();actors=[];residentsByWing=[];phone=null;exitPoint=null;
     if(scene==='outside'){
-      bounds={x:-(model.houses.length-1)*spacing-119,y:43,w:(model.houses.length-1)*spacing+258,h:179};
+      bounds={x:-(model.houses.length-1)*spacing-119,y:43,w:(model.houses.length-1)*spacing+374,h:179};
       for(const d of doors){
         addProp('cottage',d.x+3,110);
         for(const [key,dx,y] of yard)addProp(key,d.x+dx,y);
@@ -263,6 +413,17 @@ window.FarmGame=(()=>{
         addProp((n%5+5)%5===1?'pine':'tree',n*24+art().noise(n,4)%12,38+art().noise(n,3)%9);
       }
       addWater();
+      for(const x of [166,214]){addProp('tree',x,106);addProp('fence',x+6,188);}
+    }else if(map){
+      bounds=map.bounds;
+      for(const b of map.blocks)addBlock(b.key,b.x,b.y,b.w,b.h);
+      if(from){
+        const arrival=map.targets.find(t=>t.to===from)?.arrival||map.spawn;
+        Object.assign(player,{x:arrival.x,y:arrival.y,face:from==='outside'&&area==='town'?'right':from==='outside'?'up':'down'});
+      }
+      phone=map.targets.find(t=>t.kind==='phone')||null;
+      exitPoint=map.targets.find(t=>t.id==='exit')||null;
+      addActors(previous);
     }else{
       const count=rooms();
       bounds={x:-84,y:42,w:168+(count-1)*roomW,h:112};
@@ -295,10 +456,10 @@ window.FarmGame=(()=>{
   function enter(id){
     const door=doors.find(d=>d.id===id);if(!door)return;
     clearInput();returnSpot={x:door.x,y:doorY+9};scene='inside';houseId=id;Object.assign(player,{x:0,y:135,face:'up'});
-    statusMessage='';gateUntil=clock+.35;rebuild();paint();
+    statusMessage='';gateUntil=clock+.35;rebuild({from:'outside'});paint();
   }
   function leave(){
-    clearInput();scene='outside';houseId=null;Object.assign(player,returnSpot||{x:0,y:129},{face:'down'});
+    clearInput();standUp();scene='outside';houseId=null;Object.assign(player,returnSpot||{x:0,y:129},{face:'down'});
     statusMessage='';gateUntil=clock+.35;rebuild();paint();
   }
   function facing(dx,dy){
@@ -312,6 +473,14 @@ window.FarmGame=(()=>{
     // Residents walk a short circuit around their activity station, pausing at each corner.
     for(const a of actors){
       if(a.rest>0){a.rest-=dt;animate(a,0);continue;}
+      if(a.trip){followTrip(a,dt);continue;}
+      if(a.anchor.path?.length){
+        const path=a.anchor.path, dest=path[a.nextStop]||a.anchor;
+        const step=travel(a,dest.x,dest.y,a.speed*dt);
+        animate(a,step);
+        if(!step||dist(a,dest)<.01){a.nextStop=(a.nextStop+1)%path.length;a.rest=.45;}
+        continue;
+      }
       const dx=[12,11,-10,-9,11,-9][a.seat],dy=[9,-9,-11,10,9,-10][a.seat];
       const x=a.anchor.x+([1,2].includes(a.nextStop)?dx:0);
       const y=a.anchor.y+(a.nextStop>=2?dy:0);
@@ -324,22 +493,23 @@ window.FarmGame=(()=>{
       }
     }
   }
-  function targets(){return scene==='outside'?doors:[...actors,phone,exitPoint].filter(Boolean);}
+  function targets(){return scene==='outside'?[...doors,townGate]:map?[...actors,...map.targets]:[...actors,phone,exitPoint].filter(Boolean);}
   function updateNear(){
     let best=null,score=Infinity;
     for(const t of targets()){
-      const d=dist(player,t);
+      const d=dist(player,t.bed?.approach||t);
       if(d<score&&reachable(player,t)){best=t;score=d;}
     }
     near=best;
   }
   function destinationName(t){
+    if(t.label)return t.label;
     if(t.kind==='door')return model.houses[t.index]?.name||'Home';
     if(t.kind==='person')return t.person.name||'Family';
     return t.kind==='phone'?'House phone':'Homestead lane';
   }
   function cycleTarget(step){
-    const list=targets();
+    const list=scene==='outside'?doors:targets();
     if(!list.length)return;
     const index=selected?list.findIndex(t=>t.id===selected.id&&t.kind===selected.kind):-1;
     clearInput();selected=list[index<0?(step<0?list.length-1:0):(index+step+list.length)%list.length];
@@ -354,31 +524,48 @@ window.FarmGame=(()=>{
   }
   function cancelWalk(){
     if(selected||destination||held.size){clearInput();note('Stopped.');}
-    else if(scene==='inside')leave();
+    else if(scene==='inside')back();
     else note('You’re on the farm.');
   }
   function act(){
     if(!available())return;updateNear();
+    if(sitting){
+      if(sitting.kind==='work')FarmDay.notebook();
+      else back();
+      return;
+    }
     if(!near){note(scene==='outside'?'Walk to a doorstep to enter.':'Walk up to someone, the phone, or the door.');return;}
     interact(near);
   }
   function interact(t){
-    if(t.kind==='door')enter(t.id);
+    if(t.kind==='portal')changeArea(t);
+    else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing')workOrRest(t);
+    else if(t.kind==='look'){
+      if(map.use?.(t.id,clock))note(t.id==='car'?'Lights on! The cartoon changed.':'The fish dart up for a snack.');
+      else FarmDay.look(t);
+    }
+    else if(t.kind==='door')enter(t.id);
     else if(t.kind==='exit')leave();
     else if(t.kind==='phone')invoke('phone');
     else if(t.kind==='person'){
-      if(dist(player,t)>.01){player.face=facing(t.x-player.x,t.y-player.y);t.face=facing(player.x-t.x,player.y-t.y);}
+      if(t.person.line)return FarmDay.showText(t.person.name,t.person.line);
+      if(t.asleep)return FarmDay.showText(t.person.name,'Fast asleep. You quietly tuck the blanket in.');
+      if(!t.bed&&dist(player,t)>.01){player.face=facing(t.x-player.x,t.y-player.y);t.face=facing(player.x-t.x,player.y-t.y);}
       invoke('talk',t.person);
     }
   }
   function updateHud(){
     if(!ui||!model)return;
-    const location=scene==='outside'?'Homestead lane':currentHouse?.name||'Home';
+    const location=map?.roomAt?.(player.x,player.y)||map?.name||(scene==='outside'?'Homestead lane':currentHouse?.name||'Home');
+    if(ui.watch.textContent!==time.label)ui.watch.textContent=time.label;
+    ui.watch.classList.toggle('preview',time.preview);
+    ui.watch.classList.toggle('unread',!model.visiting&&FarmDay.texts(time).length>0);
     if(ui.place.textContent!==location)ui.place.textContent=location;
     let name='Look',hint='';
-    if(selected){name='Walk to';hint=destinationName(selected);}
+    if(sitting){name=sitting.kind==='work'?'Work notes':sitting.kind==='swing'?'Hop off':'Get up';hint='B to stand';}
+    else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
-      name={door:'Enter',exit:'Leave',person:near.species?'Greet':'Talk',phone:'Use phone'}[near.kind];
+      name={door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',work:'Plug in',swing:'Ride',look:near.id==='aquarium'?'Feed':near.id==='car'?'Lights' : 'Look',bed:'Get in'}[near.kind];
       hint=destinationName(near);
     }
     const label=hint?name+' · '+hint:name;
@@ -406,6 +593,7 @@ window.FarmGame=(()=>{
     if(scene!=='inside')return true;
     const overlaps=a=>a!==who&&Math.abs(a.x-x)<rx+footWidth(a)&&Math.abs(a.y-y)<ry+2;
     if(who!==player&&overlaps(player))return false;
+    if(map)return !actors.some(overlaps);
     const wing=Math.floor((x+roomW/2)/roomW);
     for(let i=Math.max(0,wing-1);i<=Math.min(residentsByWing.length-1,wing+1);i++){
       if(residentsByWing[i]?.some(overlaps))return false;
@@ -423,9 +611,10 @@ window.FarmGame=(()=>{
         if(passable(x+dx,y+dy)){player.x=x+dx;player.y=y+dy;return;}
       }
     }
-    Object.assign(player,scene==='inside'?{x:0,y:135}:{x:0,y:129});
+    Object.assign(player,map?map.spawn:scene==='inside'?{x:0,y:135}:{x:0,y:129});
   }
   function reachable(from,to){
+    if(to.bed)to=to.bed.approach;
     const d=dist(from,to),radius=to.kind==='door'?23:to.kind==='exit'?13:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
@@ -454,11 +643,23 @@ window.FarmGame=(()=>{
     return walked;
   }
   function walk(dx,dy,amount){
+    if(sitting)standUp();
     const diagonal=dx!==0&&dy!==0,step=diagonal?amount*Math.SQRT1_2:amount;
     const x=player.x+dx*step,y=player.y+dy*step;
+    if(clock>gateUntil&&scene==='outside'&&dx>0&&x>=townGate.x&&y>116&&y<165){changeArea(townGate);return 0;}
+    if(clock>gateUntil&&map){
+      const door=map.targets.find(t=>{
+        if(t.kind!=='portal'||!t.dir)return false;
+        const [vx,vy]=directions[t.dir];
+        if(dx*vx+dy*vy<1)return false;
+        if(area==='town'&&t.to==='outside')return x<=12&&y>=132&&y<=170;
+        return Math.abs(t.x-x)<9&&Math.abs(t.y-y)<6&&reachable(player,t);
+      });
+      if(door){changeArea(door);return 0;}
+    }
     if(clock>gateUntil&&scene==='outside'&&dy<0&&y<=doorY-2&&player.y>=doorY-5){
       const door=doors.find(t=>Math.abs(t.x-x)<8);if(door){enter(door.id);return 0;}
-    }else if(clock>gateUntil&&scene==='inside'&&dy>0&&y>=149&&Math.abs(x)<10){leave();return 0;}
+    }else if(clock>gateUntil&&!map&&scene==='inside'&&dy>0&&y>=149&&Math.abs(x)<10){leave();return 0;}
     const distance=travel(player,x,y,amount,diagonal);
     // Use the input signs to keep the four-frame facing stable on diagonals.
     player.face=facing(dx,dy);
@@ -466,7 +667,10 @@ window.FarmGame=(()=>{
   }
   function centerCamera(){
     if(!model)return;
-    if(scene==='outside'){
+    if(map){
+      camera.x=width>=map.w?(map.w-width)/2:clamp(player.x-width*.5,0,map.w-width);
+      camera.y=height>=map.h?(map.h-height)/2:clamp(player.y-height*.56,0,map.h-height);
+    }else if(scene==='outside'){
       const left=bounds.x-30,right=bounds.x+bounds.w+31;
       camera.x=width>=right-left?(left+right-width)/2:clamp(player.x-width*.50,left,right-width);
       camera.y=height>=306?(274-32-height)/2:clamp(player.y-height*.60,-32,274-height);
@@ -482,7 +686,9 @@ window.FarmGame=(()=>{
     frameRequest=0;if(!playing||document.hidden)return;
     const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
     if(available()){
-      clock+=dt;updateActors(dt);
+      clock+=dt;
+      if(now>=nextTime){nextTime=now+1000;checkTime();}
+      updateActors(dt);
       const distance=held.size?walk(moveX,moveY,dt*speed):followRoute(dt*speed);
       animate(player,distance);moving=player.walking;
       updateNear();centerCamera();
@@ -492,14 +698,15 @@ window.FarmGame=(()=>{
   }
   // Four-neighbor search on the same foot grid as manual walking. Anchor it to the player's
   // exact position so the first edge never jumps across a nearby corner.
-  function pathTo(to,target){
+  function pathTo(to,target,who=player){
     const step=4;
-    const x0=Math.floor((Math.max(bounds.x,Math.min(player.x,to.x)-66)-player.x)/step);
-    const y0=Math.floor((Math.max(bounds.y,Math.min(player.y,to.y)-66)-player.y)/step);
-    const cols=Math.ceil((Math.min(bounds.x+bounds.w,Math.max(player.x,to.x)+66)-player.x)/step)-x0+1;
-    const rows=Math.ceil((Math.min(bounds.y+bounds.h,Math.max(player.y,to.y)+66)-player.y)/step)-y0+1;
+    const margin=map?Math.max(map.w,map.h):66;
+    const x0=Math.floor((Math.max(bounds.x,Math.min(who.x,to.x)-margin)-who.x)/step);
+    const y0=Math.floor((Math.max(bounds.y,Math.min(who.y,to.y)-margin)-who.y)/step);
+    const cols=Math.ceil((Math.min(bounds.x+bounds.w,Math.max(who.x,to.x)+margin)-who.x)/step)-x0+1;
+    const rows=Math.ceil((Math.min(bounds.y+bounds.h,Math.max(who.y,to.y)+margin)-who.y)/step)-y0+1;
     if(cols<1||rows<1)return [];
-    const pos=i=>({x:player.x+(x0+i%cols)*step,y:player.y+(y0+Math.floor(i/cols))*step});
+    const pos=i=>({x:who.x+(x0+i%cols)*step,y:who.y+(y0+Math.floor(i/cols))*step});
     const start=-x0-y0*cols;
     const prev=new Int32Array(rows*cols).fill(-2),queue=new Int32Array(rows*cols);
     let head=0,tail=1,best=start,bestD=Infinity;
@@ -511,7 +718,7 @@ window.FarmGame=(()=>{
       for(const offset of [-1,1,-cols,cols]){
         if((offset===1&&i%cols===cols-1)||(offset===-1&&i%cols===0))continue;
         const j=i+offset;if(j<0||j>=prev.length||prev[j]!==-2)continue;
-        const n=pos(j);if(!passable(n.x,n.y))continue;
+        const n=pos(j);if(!passable(n.x,n.y,who))continue;
         prev[j]=i;queue[tail++]=j;
       }
     }
@@ -525,7 +732,7 @@ window.FarmGame=(()=>{
   function nextLeg(){
     const {hit,point}=destination,to=hit||point,dx=to.x-player.x;
     // Any size family can follow the main lane, without allocating a grid for the whole map.
-    const distant=Math.abs(dx)>spacing*1.5;
+    const distant=!map&&Math.abs(dx)>spacing*1.5;
     destination.intermediate=distant;
     const goal=distant?{x:player.x+Math.sign(dx)*spacing,y:scene==='outside'?153:91}:to;
     route=pathTo(goal,distant?null:hit);
@@ -559,14 +766,17 @@ window.FarmGame=(()=>{
     const rect=ui.canvas.getBoundingClientRect(),p={x:(e.clientX-rect.left)*width/rect.width+camera.x,y:(e.clientY-rect.top)*height/rect.height+camera.y};
     let hit=null;
     for(const t of targets().slice().sort((a,b)=>b.y-a.y)){
-      const door=t.kind==='door',w=door?49:t.kind==='exit'?16:12,h=door?82:30;
+      const box=t.hitbox;
+      if(box&&p.x>=box.x&&p.x<box.x+box.w&&p.y>=box.y&&p.y<box.y+box.h){hit=t;break;}
+      const door=t.kind==='door',w=door?49:t.kind==='exit'?16:12,h=door?(t.home?111:82):30;
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}
     }
+    if(sitting&&hit?.kind===sitting.kind){act();return;}
     approach(hit,p);
   }
   function approach(hit,p){
     ui.canvas.focus({preventScroll:true});
-    clearInput();
+    standUp();clearInput();
     if(hit&&reachable(player,hit)){interact(hit);return;}
     destination={hit,point:p};failedPlans=0;replanAt=0;
   }
@@ -687,7 +897,7 @@ window.FarmGame=(()=>{
       const key=(n%5+5)%5===1?'pine':'tree';
       drawables.push({y,draw:()=>stamp(d,key,x,y,(Math.abs(n)+1)%3)});
     }
-    function sprite(key,x,y,v=0){
+    function sprite(key,x,y,v=0,upper=false){
       if(x+57<camera.x||x-57>camera.x+width)return;
       const box=foundations[key],depth=box?y+box[1]+box[3]:y;
       drawables.push({y:depth,draw:()=>{
@@ -695,11 +905,11 @@ window.FarmGame=(()=>{
         const span=key==='cottage'?48:key==='tree'?17:0;
         const obscured=span&&player.y<depth&&player.y>y-(key==='cottage'?90:42)&&Math.abs(player.x-x)<span;
         if(obscured)d.globalAlpha=.64;
-        stamp(d,key,x,y,v);if(obscured)d.globalAlpha=1;
+        stamp(d,upper?'twoStorey':key,x,y,v);if(obscured)d.globalAlpha=1;
       }});
     }
     for(const h of visibleDoors()){
-      sprite('cottage',h.x+3,110,h.index===0?0:1+(hash(h.id)%2));
+      sprite('cottage',h.x+3,110,h.home==='rabbit'?'howse':h.index===0?0:1+(hash(h.id)%2),!!h.home);
       if(h.index<doors.length-1){
         // A west-pointing timber sign marks the path to the next family home.
         const sx=h.x-57,sy=158;
@@ -710,8 +920,41 @@ window.FarmGame=(()=>{
       }
       for(const [key,dx,y,v] of yard)sprite(key,h.x+dx,y,v??(key==='tree'?h.index%3:0));
       // A little smoke above the terracotta ridge.
-      for(let i=0;i<3;i++){const age=(clock*.45+i*.9)%2.7,y=20-Math.floor(age*5);r(h.x+24+Math.floor(age*1.3),y,1+Math.floor(age),2,age>1.7?'#c5d5c1':'#eae9cd');}
+      for(let i=0;i<3;i++){const age=(clock*.45+i*.9)%2.7,y=(h.home?-4:20)-Math.floor(age*5);r(h.x+24+Math.floor(age*1.3),y,1+Math.floor(age),2,age>1.7?'#c5d5c1':'#eae9cd');}
     }
+    for(const x of [166,214]){sprite('tree',x,106,1);sprite('fence',x+6,188);}
+    // A painted arrow and lamps lead through the trees to Main Street.
+    for(const sx of [72,226]){
+      r(sx-2,116,4,15,'#5c392b');r(sx-1,118,1,12,'#cd763c');
+      p.poly([[sx-11,111],[sx+6,111],[sx+12,116],[sx+6,121],[sx-11,121]],'#573128');
+      p.poly([[sx-10,112],[sx+5,112],[sx+10,116],[sx+5,119],[sx-10,119]],'#bb6733');
+      r(sx-10,112,16,1,'#efac54');r(sx-7,115,12,2,'#ffe6a5');
+      for(let j=-2;j<=2;j++)r(sx+5-Math.abs(j),116+j,2,1,'#fff1bc');
+    }
+    if(time.night)drawables.push({y:105,draw:()=>{
+      r(camera.x,camera.y,width,height,'rgba(28,24,78,.49)');
+      for(const house of visibleDoors()){
+        const lit=(x,y)=>{
+          e(x+6,y+5,12,10,'rgba(255,170,81,.12)');
+          for(const dx of [0,7])for(const dy of [0,7]){
+            r(x+dx,y+dy,5,4,'#ffb94c');r(x+dx,y+dy+2,5,2,'#ffe789');
+          }
+        };
+        const l=house.x-52;
+        if(!time.late||house.home!=='parents'){
+          for(const dx of [22,73]){
+            lit(l+dx,77);if(house.home)lit(l+dx,52);
+          }
+          if(house.home==='parents')lit(l+47,52);
+        }
+        e(house.x,110,12,5,'rgba(255,193,93,.22)');
+      }
+      for(let n=0;n<36;n++){
+        const x=70+art().noise(n,17)%183+Math.sin(clock*.6+n)*3;
+        const y=94+art().noise(n,19)%94+Math.cos(clock*.7+n)*4;
+        if(Math.sin(clock+n*2)>0){e(x,y,3,2,'#f9de682f');r(x,y,1,1,'#ffe695');}
+      }
+    }});
     // Curving border of low shrubs and stepping stones along the southern edge.
     for(let n=Math.floor(camera.x/19)-1;n<(camera.x+width)/19+1;n++){
       const x=n*19,y=249+art().noise(n,1)%7;e(x,y+2,9,5,'#3c8747');e(x-1,y,8,5,'#66ad47');r(x-4,y-3,4,2,'#a5d448');
@@ -805,17 +1048,17 @@ window.FarmGame=(()=>{
       e(x+52,116,7,1,'#ae623a');
     }
   }
-  function personSprite(person,face,pose){
+  function personSprite(person,face,pose,asleep=false){
     if(window.PetArt?.isPet(person))return PetArt.frame(person,face,pose);
     if(typeof cfg.sprite==='function'){
       const custom=cfg.sprite(person,face,pose);
       if(custom)return custom;
     }
-    const id=String(person.id||'self');
+    const id=String(person.id||'self')+(asleep?'#sleep':'');
     if(!actorSprites.has(id)){
       const appearance=typeof appearanceFor==='function'?appearanceFor(person):person.appearance||{};
       const age=typeof currentAge==='function'?currentAge(person):null;
-      actorSprites.set(id,FarmSprites.create(appearance,Number(person.avatar)||0,age));
+      actorSprites.set(id,FarmSprites.create(appearance,Number(person.avatar)||0,age,asleep));
     }
     return actorSprites.get(id).frame(face,pose);
   }
@@ -823,9 +1066,41 @@ window.FarmGame=(()=>{
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
-    const src=personSprite(person,actor.face||'down',pose);
+    const src=personSprite(person,actor.face||'down',pose,!!actor.asleep);
     if(!src)return;
     const x=Math.round(actor.x),y=Math.round(actor.y);
+    if(actor.bed||self&&sitting?.kind==='bed'){
+      // The head rests against the pillow. Stop the sprite at the folded sheet.
+      const tuck=actor.role==='luna'?11:7;
+      const top=y-31-headOffset(actor)+(actor.asleep?5:1),h=y-tuck-top;
+      d.save();
+      if(time.night||time.bedtime)d.globalAlpha=actor.asleep?.85:.95;
+      d.drawImage(src,0,0,24,h,x-12,top,24,h);d.restore();
+      if(actor.asleep){
+        const rise=Math.floor((clock*.8+actor.seat*.42)%2*4);
+        if(rise<7){
+          const left=x+7,base=top+4-rise;
+          p.rect(left,base,3,1,'#f5eeef');p.rect(left+1,base+1,1,1,'#f5eeef');p.rect(left,base+2,3,1,'#f5eeef');
+        }
+      }else if(!self&&time.bedtime&&(clock+(actor.role==='mei'?0:9))%17<5){
+        const px=x+(actor.role==='mei'?2:-7),py=y-16;
+        p.ellipse(px+2,py+2,8,8,'rgba(161,235,255,.18)');
+        p.rect(px,py,5,8,'#272238');p.rect(px+1,py+1,3,5,'#79cff4');
+        p.rect(px+1,py+2,2,1,'#fff8e3');p.rect(px+2,py+4,2,1,'#e0f5ff');
+        p.rect(px-1,py+5,2,2,'#d6967b');p.rect(px+4,py+5,2,2,'#d6967b');
+      }
+      return;
+    }
+    if(self&&sitting?.kind==='swing'){
+      const pos=map.swingAt(clock),left=Math.round(pos.x)-12,top=Math.round(pos.y)-31;
+      d.drawImage(src,0,0,24,24,left,top,24,24);
+      d.drawImage(src,0,24,24,8,left,top+24,24,5);
+      return;
+    }
+    if(self&&sitting){
+      d.drawImage(src,0,0,24,27,x-12,y-26,24,27);
+      return;
+    }
     const radius=(headOffset(person)>5||window.PetArt?.isPet(person))?5:7;
     p.ellipse(x,y+1,radius,2,'rgba(36,15,40,.32)');
     p.ellipse(x,y,radius-2,1,'rgba(31,12,29,.25)');
@@ -834,7 +1109,7 @@ window.FarmGame=(()=>{
   // Follow the rendered proportions, including when the visual age is
   // different from the recorded age or family relationship.
   function headOffset(a){
-    return actorSprites.get(String(a.id))?.headOffset??(a.child?4:0);
+    return actorSprites.get(String(a.id)+(a.asleep?'#sleep':''))?.headOffset??(a.child?4:0);
   }
   function activity(p,a){
     if(a.walking||a.species||a.face!=='down')return;
@@ -897,23 +1172,36 @@ window.FarmGame=(()=>{
     if(!playing||!ui||width<=0)return;
     const d=ui.d;d.save();d.imageSmoothingEnabled=false;d.translate(-camera.x,-camera.y);
     const p=art().brush(d),sprites=[];
-    if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
+    if(map){
+      p.rect(camera.x,camera.y,width,height,'#203239');
+      map.paint(d,p,clock,time,sprites);
+    }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     for(const a of actors){
       if(a.x<camera.x-20||a.x>camera.x+width+20)continue;
-      sprites.push({y:a.y,draw:()=>{character(d,p,a.person,a);if(!window.PetArt?.isPet(a.person))activity(p,a);}});
+      sprites.push({y:a.y,draw:()=>{character(d,p,a.person,a);if(!map&&!window.PetArt?.isPet(a.person))activity(p,a);}});
     }
     sprites.push({y:player.y,draw:()=>character(d,p,model.profile,player,true)});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
+    const clue=map&&FarmDay.clue();
+    if(clue){
+      const target=map.targets.find(t=>t.id===clue.id);
+      if(target){
+        const box=target.hitbox,cx=box?Math.round(box.x+box.w*.7):target.x+4;
+        const cy=(box?box.y:target.y-15)-2+Math.round(1.6*Math.sin(clock*3));
+        p.rect(cx-2,cy,5,1,'#ffc44d');p.rect(cx,cy-3,1,7,'#ffc44d');
+        p.rect(cx-1,cy,3,1,'#fff8df');p.rect(cx,cy-1,1,3,'#fff8df');
+      }
+    }
     const marker=selected||near;
-    if(marker&&marker.kind!=='exit'){
-      const x=Math.round(marker.x),y=Math.round(marker.y)-(marker.kind==='person'?(marker.species?22:35-headOffset(marker)):marker.kind==='phone'?30:59);
+    if(!sitting&&marker&&marker.kind!=='exit'){
+      const x=Math.round(marker.x),y=Math.round(marker.y)-(marker.kind==='person'?(marker.species?22:35-headOffset(marker)):marker.kind==='door'?(marker.home?38:59):marker.kind==='phone'?30:19);
       p.poly([[x-3,y],[x+4,y],[x,y+5]],'#725638');p.poly([[x-2,y],[x+3,y],[x,y+3]],'#ffe29a');
     }
     d.restore();nameTags();
   }
   function inspect(){
-    const entry=t=>t?{kind:t.kind,id:t.id,x:t.x,y:t.y,...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species}:{})}:null;
-    return {scene,houseId,player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
+    const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip}:{})}:null;
+    return {scene,area,houseId,visiting:model.visiting,sitting:sitting?.kind,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:actors.map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),camera:{...camera,w:width,h:height},width,height};
   }
-  return {open,close,refresh,pause,back,inspect,isOpen:()=>playing};
+  return {open,close,refresh,pause,back,inspect,walkTo,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
