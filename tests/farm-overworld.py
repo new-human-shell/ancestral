@@ -182,6 +182,38 @@ def run(browser):
         assert count('.ow-door')==12
         place('loop-quay')
         assert area('loop-quay')
+    # The ring of cities should not appear before the family finds it in We.
+    map()
+    sheet('years')
+    assert count('[data-district=river]')==0
+    query('the lower river')
+    assert 'No matches' in screen()
+    query('spool')
+    assert count('[data-place=bits]')==1
+    query('one room')
+    assert count('[data-place=one-room]')==0
+    close()
+    if p.evaluate('!!window.FarmRiverCity'):
+        # Isolate the map from progression, which has its own playthrough.
+        # Emulate a different generation and verify the exact active roster.
+        p.evaluate("""()=>{
+          FarmRiverCity.summary=()=>({entered:true});
+          FarmRiver.ready=()=>({generation:6});
+          FarmRiverPeople.live=s=>s.generation===6?[7,14]:[];
+          FarmRiverPeople.place=(s,k)=>k===7?'reed':'road';
+          FarmRiverPeople.name=k=>k===7?'Sailmaker':'Lampseller';
+        }""")
+        map()
+        sheet('years')
+        district('river')
+        assert count('.ow-door')==12 and count('[data-place=rivercity-ford]')==1
+        tap(1,'data-leaf')
+        assert count('.ow-door')==12 and count('[data-place=rivercity-gate]')==1
+        search_result('sailmaker','Sailmaker')
+        search_result('lampseller','Lampseller')
+        assert count('[data-person]')==1
+        assert not errors,errors
+        close()
     # Visitor profiles have no private places or household-only shortcuts,
     # and the map uses the front door and its regular closing hours.
     p.close()
@@ -204,3 +236,4 @@ with sync_playwright() as pw:
     run(browser)
     browser.close()
 print('PASS illustrated map, travel, zoom, gated places, search, saved pins, names, custom district and both orientations')
+

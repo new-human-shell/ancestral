@@ -106,7 +106,68 @@ window.FarmOverworldArt=(()=>{
       e(x+2,y-18,2,2,cedar);
     }
     e(0,0,20,4,'#263c405f');e(-1,-2,18,3,'#263c406d');
-    if(icon==='bike'){
+    if(icon==='citygate'||icon==='terrace'){
+      // Flat roofs, stepped walls, poles carrying narrow pennants.
+      const gate=icon==='citygate';
+      if(gate){
+        box(-20,-12,40,13,shade,bark,wall);
+        e(0,-6,6,7,ink);r(-6,-6,13,7,ink);r(-6,0,13,1,sun);
+        box(-10,-20,20,6,wall,bark,pearl);r(-9,-17,18,2,roof);
+      }else{
+        for(let i=0;i<3;i++){
+          const w=42-i*11,left=-Math.floor(w/2),y=-9-i*8;
+          box(left,y,w,10,wall,bark,pearl);
+          r(left+1,y+2,w-2,2,shade);
+          for(let j=0;j<w-6;j+=6)r(left+j+3,y+4,2,5,cedar);
+        }
+        entrance();
+      }
+      for(const sign of [-1,1]){
+        const x=sign*(gate?14:7),y=gate?-25:-24;
+        if(gate){
+          box(x-6,y,12,26,shade,bark,wall);r(x-5,y+2,5,22,wall);
+          for(const v of [-5,-1,3])r(x+v,y-3,3,5,bark);
+          r(x-1,y+5,3,6,cedar);r(x-1,y+15,3,6,bark);
+        }
+        r(x,y-10,1,12,bark);
+        f([[x+1,y-10],[x+9,y-8],[x+1,y-5]],red);
+      }
+    }else if(icon==='kiln'){
+      e(0,-10,15,13,bark);e(-1,-10,14,12,shade);e(-3,-13,10,8,wall);
+      box(-6,-27,12,7,cedar,bark,wall);r(-7,-28,14,3,bark);
+      e(1,-5,7,7,ink);r(-6,-5,14,6,ink);
+      f([[-4,-1],[-1,-10],[1,-6],[4,-8],[6,-1]],red);
+      r(-2,-4,4,4,sun);glow(a,1,-5);
+      for(let i=0;i<3;i++)e(1+i*4,-30-i*3,3+i,2,'#fff1c9b3');
+    }else if(icon==='awning'){
+      box(-14,-12,29,13,cedar,bark,wall);
+      for(const x of [-14,12])r(x,-20,3,19,ink);
+      for(let j=0;j<7;j++){
+        const x=-17+j*5,c=j%2?pearl:red;
+        f([[x,-21],[x+5,-21],[x+8,-14],[x-2,-14]],c);e(x+2,-14,3,3,c);
+        e(x+2,-9,3,3,[pine,pink,sun][j%3]);
+      }
+      r(-18,-6,35,3,wall);r(-18,-3,35,2,bark);
+    }else if(icon==='vat'||icon==='well'){
+      e(0,-3,14,5,bark);r(-14,-14,29,12,cedar);
+      for(let i=-11;i<14;i+=4)r(i,-12,1,11,wall);
+      e(0,-14,15,6,ink);e(0,-14,14,5,wall);e(0,-13,12,3,icon==='well'?water:roof);
+      r(-6,-14,7,1,pearl);r(4,-13,5,1,wall);
+      if(icon==='well'){
+        for(const x of [-12,10])r(x,-28,3,20,bark);
+        r(-14,-28,28,3,bark);r(-2,-27,2,11,cedar);
+        box(-5,-21,9,7,shade,bark,pearl);
+      }else{
+        line(5,-14,15,-27,cedar,3);line(5,-14,15,-27,sun);
+      }
+    }else if(icon==='crop'){
+      for(let j=0;j<3;j++)for(let k=0;k<6;k++){
+        const x=-17+7*k+j%2*2,y=-13+6*j;
+        r(x,y-10,1,11,bark);
+        for(let v=0;v<3;v++)e(x-2+(v%2)*4,y-4-v*3,2,2,v===1?shade:wall);
+        e(x,y-11,2,3,sun);r(x,y-12,1,2,pearl);
+      }
+    }else if(icon==='bike'){
       for(const x of [-12,12]){
         e(x,-7,10,10,ink);e(x,-7,8,8,wall);
         for(let j=0;j<6;j++)line(x,-7,x+8*Math.sin(j*Math.PI/3),-7+8*Math.cos(j*Math.PI/3),shade);
@@ -266,9 +327,9 @@ window.FarmOverworldArt=(()=>{
   }
   function plate(canvas,spots,{style,night,here,whole,seed}){
     const a=FarmPlacesArt.kit(canvas),{w,h,d,r,e,line}=a;
-    const snow=style==='snow',shore=style==='port'||style==='coast',field=style==='field',
+    const silt=style==='silt',snow=style==='snow',shore=silt||style==='port'||style==='coast',field=style==='field',
       dark=night||style==='dusk',town=style==='town',railway=style==='rail'||town;
-    const ground=snow?['#cfe9e8','#b4d2d7','#dcf2ec','#9fbdd0']:field?[lime,'#b6d86c','#c8db7d','#9eca64']:
+    const ground=silt?['#dfa364','#eab86e','#f8d688','#ca8954']:snow?['#cfe9e8','#b4d2d7','#dcf2ec','#9fbdd0']:field?[lime,'#b6d86c','#c8db7d','#9eca64']:
       style==='dusk'?['#a49fb3','#9299a3','#bba7a9','#829889']:['#9bc75c','#91c064','#afd467','#7cb864'];
     const end=shore?20:13;
     // A river, a headland and a dozen small islands. A little topographic
@@ -284,6 +345,7 @@ window.FarmOverworldArt=(()=>{
         const t=noise(x>>1,y>>1,seed),b=bank(x,y)+(t%5===0?1:0);
         let c=b< -9?'#30799d':b< -4?water:b< -1?turquoise:b<0?foam:b===0?pearl:b===1?shade:b===2?wall:
           ground[(noise((x+Math.round(3*Math.sin(y*.26)))>>4,(y+Math.round(4*Math.sin(x*.29)))>>4,seed)%3)];
+        if(silt&&b<-1)c=b< -6?'#336d81':b< -3?'#3b918a':'#94caaa';
         if(b< -3&&t%17===0){c='#8cd9d6';if(t%5===0)wave.push([x,y]);}
         if(c!==prev||x===w){
           if(x>start)r(start,y,x-start,1,prev);
@@ -306,7 +368,7 @@ window.FarmOverworldArt=(()=>{
       else e(x,y,7,4,ground[1]);
     }
     // A sliver of another country beyond the hills.
-    a.fade(0,14,dark?[navy,ink,'#495576']:style==='dawn'?[pink,'#fcbb83',wall]:['#73b8d8','#92d4da',cloud]);
+    a.fade(0,14,dark?[navy,ink,'#495576']:silt?[plum,pink,sun]:style==='dawn'?[pink,'#fcbb83',wall]:['#73b8d8','#92d4da',cloud]);
     if(dark){
       for(let j=0;j<35;j++)r(noise(j,11)%w,noise(j,12)%13,1,1,pearl);
       e(17,9,7,7,pearl);e(20,7,6,6,ink);
@@ -314,7 +376,12 @@ window.FarmOverworldArt=(()=>{
       e(17,10,7,7,pearl);e(17,10,5,5,sun);
       for(let j=0;j<4;j++){const x=46+j*62;e(x,6,14,2,cloud);e(x+5,4,6,3,milk);}
     }
-    for(let j=0;j<17;j++)hill(a,4+j*15,17,8+noise(j,seed)%10,j%2===1);
+    if(silt)for(let j=0;j<14;j++){
+      const x=j*18,y=9+noise(j,seed)%8;
+      r(x-4,y+3,26,13,bark);r(x,y,18,13,cedar);r(x+1,y+1,16,6,shade);
+      r(x+3,y+2,8,2,wall);
+    }
+    else for(let j=0;j<17;j++)hill(a,4+j*15,17,8+noise(j,seed)%10,j%2===1);
     for(let j=0;j<18;j++)e(j*14,20+noise(j,seed)%4,13,7,ground[j%2]);
     const rows=[...new Set(spots.map(p=>p.row))].map(j=>spots.filter(p=>p.row===j));
     const rowY=group=>Math.round(group.reduce((v,p)=>v+p.y,0)/group.length)-4;
@@ -350,7 +417,17 @@ window.FarmOverworldArt=(()=>{
       const x=noise(j,seed+3)%w,y=16+noise(j,seed+2)%(h-27);
       if(bank(x,y)<5||spots.some(p=>Math.abs(p.x-x)<24&&y>p.y-32&&y<p.y+26))continue;
       if(path.some(([u,v])=>Math.abs(x-u)<9&&y-v<15&&y-v>-5))continue;
-      tree(a,x,y,j,snow);
+      if(silt){
+        if(j%5===0){
+          line(x,y,x+2,y-10,bark,2);
+          for(const v of [-1,1]){
+            line(x+2,y-10,x+2+5*v,y-12,pine,2);
+            line(x+2,y-10,x+2+7*v,y-7,fir,2);
+          }
+        }else{
+          e(x,y,5,1,ground[3]);r(x,y-2,4,2,ground[2]);
+        }
+      }else tree(a,x,y,j,snow);
     }
     for(let i=0;i<spots.length;i++){
       const p=spots[i];
@@ -421,3 +498,4 @@ window.FarmOverworldArt=(()=>{
   }
   return {paint};
 })();
+

@@ -286,6 +286,21 @@ window.FarmScore=(()=>{
     '57.57652 3--.5--- 68.68753 4----.32 46.46542 1---.s-4 3-5--832 2-----.. 68.68a98 5--.3--- 46.46b86 5----.12 46.4-6-9 8--5-3-- 57.57652 3-----..',
     '1---3-5- 2--5-7-- 3---1-2- 1----.32');
 
+  // Daro's pole goes in on 1, 4 and 6, against seven quick steps.
+  // At the gate we slow the first three notes to read the old account.
+  part('silt','The Other Bank Goes Back and Forth','The Lower River',60,224,7,'silt','reed pluck flute',
+    'DdAG FcEG DAFG dGCD',
+    '2-46964 6--8-65 3-6.83- 2--7-52 4-68126 5--3-12 3-5.97- 5---.54 2-46986 8--6-53 4-68b-a 9--7-52 4-6.8-6 7-5.4-2 3-5123- 2----..',
+    '6--4-21 2-4--6- 5--3-12 4--2-1-');
+  part('shards','In Another Hand','The street underneath',60,133,6,'shards','harp breath cello',
+    'DFcG AEGD FfCE AdGD',
+    '2--46- 8---.6 5--13- 2---.7 6--38- 7---.3 5--24- 6----. 8--6-4 s---.4 3--5-8 7---.5 6-83-- 4--6-4 5--2-N 2----.',
+    '4--2-- 1---.4 3--1-- 2----.');
+  part('torrent','Open All Six','The gates rise',60,261,8,'torrent','horn violin reed',
+    'DFTG DBGC DFAT FfGD',
+    '2-26-4.2 4-48-6.4 t-9-4-2- 5----.42 2-26-4.2 6-f6-9-6 7--5-9-7 8----.32 9-96-4.2 b-a8-6-4 a--8-6-3 t-9-t-b- 8--6-4-2 s-8-s-4- 5-72-5-N 2-----..',
+    '6--.6-42 1--.4-61 2--.4-25 7--.5-42');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -425,7 +440,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -540,6 +555,22 @@ window.FarmScore=(()=>{
       if(i===2||i===6)beat('harp',root-12+h[i===2?1:3],2.75,.091,i===2?0:4,.07);
       if(b%2&&i===4)beat('celesta',root+h[3],2.02,.073,b%4===1?4:0);
       if(full&&i===3&&b%2===1)beat('breath',root-12+h[2],3.48,.102,1);
+    }else if(k==='silt'){
+      if(i===0||i===3||i===5){
+        beat('mallet',root-12+h[!i?1:i===3?3:2],.85,.094,1);
+        beat('brush',60,.32,.081,i===3?0:4,.03);
+      }
+      if(i===2||i===6)beat('pluck',root-12+h[i===2?2:4],1.3,.112,3);
+      if(full&&i===4)beat('bass',bass+7,1.37,.109,2);
+    }else if(k==='shards'){
+      if(b%4!==3&&i===1)beat('piano',root-12+h[1],3.92,.091,0,.11);
+      if(i===5&&b%2===0)beat('china',root+h[2],1.62,.065,4,.18);
+      if(full&&i===3&&b%2)beat('celesta',root+h[3],2.1,.083,3);
+    }else if(k==='torrent'){
+      if(i===0||i===3||i===6)beat('mallet',bass+12,1.44,.138,i===3?1:3);
+      if(i===4&&b!==15)beat('bass',bass+7,2.59,.145,2);
+      if(i%2===0||i===7&&b%4===3)beat('brush',60,.64,.092,i<4?0:4);
+      if(!quiet&&i%2)beat('pluck',root-12+h[[1,3,4,3][i>>1]],1.12,.109,1);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -710,6 +741,11 @@ window.FarmScore=(()=>{
     if(area==='thursday-river')return 'ferryride';
     if(area.startsWith('thursday-'))return FarmYears.age()===28?'supperbell':'thursdays';
     if(area.startsWith('dawn-'))return 'dawnwatch';
+    if(['rivercity-gate','rivercity-archive','rivercity-dig'].includes(area))return 'shards';
+    if(area.startsWith('rivercity-')){
+      const s=window.FarmRiver?.ready();
+      return s&&FarmRiver.flood(s)?'torrent':'silt';
+    }
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

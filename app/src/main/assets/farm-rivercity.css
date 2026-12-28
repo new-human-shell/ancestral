@@ -1,0 +1,54 @@
+/* Painted pottery edging on hand-written slips. */
+[data-kind=life-rivercity] .dialog-inner{padding:13px}
+[data-kind=life-rivercity] .dialog-head{margin-bottom:7px}
+[data-kind=life-rivercity] .dialog-head h2{font-size:clamp(19px,5vw,25px);line-height:1.2;overflow-wrap:anywhere}
+[data-kind=life-rivercity] .life-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:11px}
+[data-kind=life-rivercity] .life-actions button{font-size:15px;padding:8px;line-height:1.27}
+[data-kind=life-rivercity] .life-actions button:first-child,.lr-grid .life-option:is([aria-pressed=true],[data-choice=finish]){
+  background:#1b5556;color:#fff6d6;border-color:#28293e;box-shadow:inset 0 2px #5ea082
+}
+[data-kind=life-rivercity] .life-actions button:first-child small,.lr-grid .life-option:is([aria-pressed=true],[data-choice=finish]) small{color:#fff1bd}
+[data-kind=life-rivercity] .life-actions button:last-child:nth-child(odd),
+[data-kind=life-rivercity] .life-actions button:is([data-choice^=rule-],[data-choice^=hand-],[data-choice^=tale-]){grid-column:1/-1}
+[data-kind=life-rivercity] .life-actions button[data-choice=hand-1]{background:#8b3331;color:#fff6d6;box-shadow:inset 0 2px #e98548;border-color:#51243c}
+[data-kind=life-rivercity] .life-actions button[data-choice=hand-1] small{color:#fff1bd}
+[data-kind=life-rivercity] button:focus-visible{outline:3px solid #ae3a25;outline-offset:1px}
+.lr{color:#41283d}
+.lr .life-pixel{max-width:384px;margin:7px auto 10px;image-rendering:pixelated}
+.lr .lr-touch{touch-action:manipulation;cursor:crosshair}
+.lr p{font-size:15px;margin:7px 0}
+.lr .life-note{font:12px/1.39 system-ui,sans-serif;color:#654039;margin:7px 0}
+.lr .lr-date{color:#3e415e;background:#f2d8a7;padding:4px 6px;font:600 12px/1.38 system-ui,sans-serif;text-align:center}
+.lr .lr-ribbon{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font:600 13px/1.34 system-ui,sans-serif;margin:7px 0;color:#862a38}
+.lr .lr-ribbon span{text-align:right;color:#234f50}
+.lr .lr-slip{margin:7px 0;padding:5px 9px;background:#fff2cc;border-left:4px solid #a74635}
+.lr .lr-slip b{font:700 13px/1.27 system-ui,sans-serif;color:#772e3a}
+.lr .lr-slip:nth-of-type(even){border-color:#2c766d}
+.lr .lr-slip:nth-of-type(even) b{color:#1a4e50}
+.lr .lr-slip p,.lr .lr-line p{margin:2px 0}
+.lr .lr-line{gap:10px;margin:9px 0}
+.lr .lr-line b{color:#813037}
+.lr input{margin:4px 0}
+.lr .lr-grid{display:grid;gap:6px;margin:6px 0}
+.lr .lr-grid:empty,.lr .lr-message:empty{display:none}
+.lr-grid.lr-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lr-grid.lr-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lr-grid.lr-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lr-grid.lr-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.lr-grid.lr-6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.lr-grid .life-option{padding:6px 4px;font-size:14px;line-height:1.2;text-align:center;min-width:0}
+.lr-grid .life-option small{font:12px/1.2 system-ui,sans-serif}
+.lr-grid[data-lr-grid=controls] .life-option{font-size:15px;padding:5px 3px}
+.lr-grid[data-lr-grid=controls] small{margin-top:1px}
+.lr-grid[data-lr-grid=controls] .life-option:has(small){font-family:system-ui,sans-serif}
+.lr-grid[data-lr-grid=tools] .life-option:only-child{grid-column:1/-1}
+.lr-grid[data-lr-grid=tools] .life-option[data-choice=finish]{grid-column:1/-1}
+.lr-grid .life-option:disabled{background:#edd8ac;border-color:#b99361;color:#73534d;cursor:auto;box-shadow:none}
+@media(max-width:357px){
+  [data-kind=life-rivercity] .life-actions button{font-size:14px}
+  .lr .lr-grid{gap:4px}
+  .lr-grid.lr-3 .life-option,.lr-grid.lr-4 .life-option,.lr-grid[data-lr-grid=controls] .life-option{font-size:13px;padding-inline:2px}
+  .lr-grid .life-option small,.lr .lr-date{font-size:11px}
+  .lr .lr-ribbon{font-size:12px}
+}
+@media(max-height:520px){.lr .life-pixel{max-width:50vh}}
