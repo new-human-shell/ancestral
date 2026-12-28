@@ -213,7 +213,7 @@ static bool edit_pet(Json *p) {
         if (i<0) return false;
         if (i==0) text_edit(p,"name","Name",151,true);
         if (i==1) {
-            int n=choose_pet(pet_breed(p));
+            int n=choose_pet(pet_breed(p),NULL);
             if (n>=0) {set_pet_breed(p,n);persist();}
         }
         if (i==2) text_edit(p,"likes","Things they like",BODY_MAX,false);
@@ -379,9 +379,11 @@ Json *add_person(const char *number) {
     return p;
 }
 static Json *add_pet(void) {
-    int breed=choose_pet(-1);
+    const char *preset_name;
+    int breed=choose_pet(-1,&preset_name);
     if (breed<0) return NULL;
-    char name[151]="";
+    char name[151];
+    snprintf(name,sizeof(name),"%s",preset_name);
     if (!ask("Add pet","What is their name?",name,sizeof(name),false) || !*name) return NULL;
     Json *p=new_record(list(family,"members"));
     putstr(p,"name",name);

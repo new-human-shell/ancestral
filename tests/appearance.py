@@ -18,7 +18,8 @@ def check_portrait_presets(page):
     preview = page.locator('.portrait-preview img')
     portraits = set()
     editable = {
-        'mei': [('hair','hair',20), ('glasses','glasses',10)],
+        'mei': [('hair','hair',20), ('glasses','glasses',10), ('features','eyeShape',10),
+                ('features','brows',6), ('features','expression',0), ('features','noseShape',1)],
         'ramya': [('hair','hair',25), ('glasses','glasses',8), ('face','detail',5), ('shirts','shirt',14),
                   ('features','eyeShape',9), ('features','brows',7), ('features','expression',1)],
         'gage': [('hair','hair',26), ('face','facial',14), ('features','expression',1),
@@ -27,6 +28,7 @@ def check_portrait_presets(page):
                      ('features','faceShape',5), ('features','noseShape',5), ('shirts','shirt',15)],
     }
     alternatives = {
+        'mei': {'glasses':0, 'hair':25, 'eyeShape':9, 'expression':1, 'brows':2, 'noseShape':3},
         'campbell': {'faceShape':3, 'noseShape':4, 'shirt':3},
         'ramya': {'glasses':0, 'hair':20, 'shirt':0, 'eyeShape':8, 'brows':2, 'expression':0},
     }

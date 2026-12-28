@@ -56,7 +56,8 @@ static void eyes(Frame f, const WalkerStyle *a, bool side, int y) {
             if (a->frames==8) {
                 // Catch the light at the hinge, leaving the cheeks visible.
                 dot(f,x+outer,y+3,SILVER);
-                dot(f,x+outer,y+5,a->frame_light);
+                dot(f,x+outer,y+4,a->frame_light);
+                dot(f,x+outer,y+5,a->skin_light);
             } else if (a->frames!=4)
                 dot(f,x,y+6,round?a->frame_light:a->glasses);
             if (a->frames==6) {
@@ -64,6 +65,9 @@ static void eyes(Frame f, const WalkerStyle *a, bool side, int y) {
                 dot(f,x-1,y+4,a->frame_light);
                 continue;
             }
+        } else if (a->eye_shape==10) {
+            bar(f,x-(outer<0),y+3,2,1,a->hair_shadow);
+            dot(f,x,y+4,a->skin_light);
         }
         dot(f,x-outer,y+5,a->skin_light);
         bar(f,x,y+4+narrow,1,2-narrow,a->eyes);
@@ -116,10 +120,17 @@ static void hair(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
         if (side || back) bar(f,l,y+6,2,1,dark);
     } else if (h==25) {
         bar(f,5,y+1,3,1,light);
-        dot(f,5,y+1,a->hair_glint);
+        dot(f,6,y+1,a->hair_glint);
         dot(f,4,y+2,light);
-        if (!back) bar(f,side?8:6,y+2,side?2:3,1,a->skin_shadow);
-    } else if (h==19 || h==24 || h==20) {
+        if (!back) bar(f,side?8:6,y+2,side?2:3,1,a->skin);
+    } else if (h==20) {
+        bar(f,5,y+1,3,1,light);
+        bar(f,4,y+2,2,1,light);
+        if (!back) {
+            bar(f,side?8:7,y+2,side?2:3,1,a->skin_shadow);
+            dot(f,side?9:7,y+2,a->skin);
+        }
+    } else if (h==19 || h==24) {
         bar(f,5,y+1,2,1,light);
         dot(f,4,y+2,light);
         dot(f,8,y+1,light);
@@ -179,6 +190,11 @@ static void hair(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
             bar(f,x+1,y+top+1,1,len-2,light);
             dot(f,x+1,y+top+len-1,dark);
             bar(f,x,y+top,2,1,h==20?131:base);
+        } else if (h==20) {
+            bar(f,3,y+top,1,3,dark);
+            bar(f,10,y+top,2,len-1,base);
+            dot(f,11,y+top+1,light);
+            dot(f,11,y+top+len-1,dark);
         } else if (h!=24) {
             bar(f,x,y+top,1,len,dark);
             dot(f,x,y+top+2,light);
@@ -249,11 +265,12 @@ static void head(Frame f, const WalkerStyle *a, bool side, bool back, int y) {
             dot(f,side?10:7,y+(side?5:4),a->skin_light);
             dot(f,side?11:7,y+5,a->contour);
         } else if (!side) dot(f,7,y+5,shade);
-        if (a->expression==1 && a->eye_shape==9 && !a->beard) {
-            bar(f,side?8:6,y+6,side?2:3,1,CREAM);
+        bool smile=a->expression==0 && a->eye_shape==10;
+        if (!a->beard && (smile || (a->expression==1 && a->eye_shape==9))) {
+            bar(f,side?8:6,y+6,side||smile?2:3,1,CREAM);
             dot(f,side?7:5,y+6,a->cheek);
             if (!side) dot(f,9,y+6,a->cheek);
-            dot(f,side?8:7,y+7,a->lip);
+            dot(f,side?8:7,y+7,a->cheek);
         } else if (a->expression==1) bar(f,side?8:6,y+6,2,1,CREAM);
         else dot(f,side?9:7,y+6,a->expression==2?a->lip:shade);
         eyes(f,a,side,y);

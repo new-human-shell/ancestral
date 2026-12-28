@@ -60,7 +60,7 @@ void room_art(FarmCanvas *c, int rooms, bool phone, unsigned beat);
 unsigned char terminal_color(uint32_t rgb);
 int pet_breed(const Json *person);
 const char *pet_breed_name(int breed);
-int choose_pet(int selected);
+int choose_pet(int selected, const char **preset_name);
 void set_pet_breed(Json *person, int breed);
 void pet_sprite(int breed, Facing facing, unsigned pose, uint16_t *pixels, int w, int h);
 void walker_style(const Json *person, WalkerStyle *look);

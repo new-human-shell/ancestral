@@ -14,6 +14,10 @@ Ancestral opens on your farm. Walk to a door and use the action button to enter.
 
 Approach a resident to talk. Saved farm greetings play locally. **Read message** shows their actual incoming Ancestral message. The telephone inside your house opens conversations with people who live elsewhere. **Settings** opens the existing profiles, idea boards, messages, workshop and backup controls. House names and living arrangements travel in the same family JSON backup.
 
+### Add a pet
+
+Open **Settings → Family → Add pet**. Tap **Solomon** for an orange tabby, or pick a dog, cat or rabbit and choose a breed or coat. You can change the name and choose a home before tapping **Add to family**. Walk up to your pet at home to greet them.
+
 ### Put family members in order
 
 In **Family**, hold a card until it lifts, drag it between other cards, then release. Hold near the top or bottom to scroll. A quick tap still opens the profile. Choose **Reorder** to move people or pets with arrows. Your own profile stays at the top. The order is saved on the device and travels with your backup.

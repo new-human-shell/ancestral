@@ -84,6 +84,10 @@ variants('front','hair');variants('frames','glasses');variants('hat','hat');
 // Only a few layers depend on two choices. Keep their combinations separate
 // from the indexed menus so old saves and independently edited parts still work.
 table('wide_grin',['cheeks','eyes','mouth'].map(layer=>capture(layer,{eyeShape:9,expression:1})));
+const smiling={eyeShape:10,expression:0};
+table('soft_smile',['cheeks','eyes','mouth'].map(layer=>capture(layer,smiling)));
+table('smile_brows',['Male','Female'].map(sex=>capture('brows',{...smiling,brows:6,sex})));
+table('smile_nose',ages.map(age=>capture('nose',{...smiling,noseShape:1},age)));
 table('swept_light',ages.map(age=>{
   draw('face',{faceShape:2},age);
   return capture('face',{faceShape:2,hair:25},age,grid.slice());

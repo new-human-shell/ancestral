@@ -206,8 +206,10 @@ function toggleFamily(id,button){
 function family(){
  const members=FamilyAgent.orderMembers(state.members,view.by);
  const reorder=members.length>1, cards=members.map(p=>personCard(p)).join('');
- return pageHead('Family',reorder?'Hold a card and drag to reorder.':'Start with who they are, not what they can do for you.',btn('+ Add family','add-person','','green'))+
-  '<div class="family-links">'+btn('+ Add pet','add-pet','','small')+textBtn('Homes on the farm','farm-houses')+
+ return pageHead('Family',reorder?'Hold a card and drag to reorder.':'')+
+  '<div class="family-add">'+btn('+ Add family','add-person','','green')+
+  btn('<img src="art/pet-orange-tabby.png" alt=""> + Add pet','add-pet')+'</div>'+
+  '<div class="family-links">'+textBtn('Homes on the farm','farm-houses')+
   (reorder?'<button type="button" class="textbtn" id="family-reorder" aria-controls="family-order" aria-pressed="false">Reorder</button>':'')+
   '</div><div data-workshop="family"></div>'+personCard(state.profile,true)+
   (reorder?'<div id="family-order">'+cards+'</div>':cards||empty('kin','Know your people','Add the people in your family. Record their interests, knowledge, and skills; ideas can come later.',btn('+ Add family member','add-person','','green')));
@@ -378,7 +380,7 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  <div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family profiles and ideas stay on this device. Ancestral messages are stored in an online inbox addressed to your phone number.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.19.7 · Family homestead.</p>`}
+ <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your inbox recovery key from Messages.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div><p class="muted">Ancestral 0.19.8 · Family homestead.</p>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}

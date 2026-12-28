@@ -212,15 +212,19 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
     if (!kind)
         kind = (female || years < 13) ? 1 : 2;
     stamp(layer, face[sample_age * (style_counts[STYLE_faceShape] - 1) + kind - 1], palette);
-    if (look.styles[STYLE_hair] == 25)
+    if (look.styles[STYLE_hair] == 25 || look.styles[STYLE_hair] == 20)
         stamp(layer, swept_light[sample_age], palette);
     bool beaming = look.styles[STYLE_eyeShape] == 9 && look.styles[STYLE_expression] == 1;
-    if (beaming)
-        stamp(layer, wide_grin[0], palette);
-    stamp(layer, brows[female * style_counts[STYLE_brows] + look.styles[STYLE_brows]], palette);
-    stamp(layer, beaming ? wide_grin[1] : eyes[look.styles[STYLE_eyeShape]], palette);
-    stamp(layer, nose[sample_age * style_counts[STYLE_noseShape] + look.styles[STYLE_noseShape]], palette);
-    stamp(layer, beaming ? wide_grin[2] : mouth[look.styles[STYLE_expression]], palette);
+    bool smiling = look.styles[STYLE_eyeShape] == 10 && look.styles[STYLE_expression] == 0;
+    const Slice *smile = beaming ? wide_grin : smiling ? soft_smile : NULL;
+    if (smile)
+        stamp(layer, smile[0], palette);
+    stamp(layer, smiling && look.styles[STYLE_brows] == 6 ? smile_brows[female]
+        : brows[female * style_counts[STYLE_brows] + look.styles[STYLE_brows]], palette);
+    stamp(layer, smile ? smile[1] : eyes[look.styles[STYLE_eyeShape]], palette);
+    stamp(layer, smiling && look.styles[STYLE_noseShape] == 1 ? smile_nose[sample_age]
+        : nose[sample_age * style_counts[STYLE_noseShape] + look.styles[STYLE_noseShape]], palette);
+    stamp(layer, smile ? smile[2] : mouth[look.styles[STYLE_expression]], palette);
     stamp(layer, lines[sample_age], palette);
     stamp(layer, detail[look.styles[STYLE_detail]], palette);
     stamp(layer, facial[look.styles[STYLE_facial]], palette);

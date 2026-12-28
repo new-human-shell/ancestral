@@ -1,5 +1,17 @@
 const FamilyPets = (() => {
   'use strict';
+  const presets = [
+    {id:'solomon',name:'Solomon',species:'cat',breed:'orange-tabby'},
+    {id:'golden',label:'Golden',species:'dog',breed:'golden-retriever'},
+    {id:'black',label:'Black cat',species:'cat',breed:'black'},
+    {id:'lop',label:'Bunny',species:'rabbit',breed:'holland-lop'}
+  ];
+  function presetPicker() {
+    return '<div class="pet-presets" role="group" aria-label="Pet presets">'+presets.map(p=>
+      '<button type="button" data-pet-preset="'+p.id+'" aria-pressed="false" title="'+PetArt.label(p)+'">'
+      +'<img src="'+PetArt.portrait(p)+'" alt=""><span>'+(p.name||p.label)+'</span></button>'
+    ).join('')+'</div>';
+  }
   function portrait(pet,cl='avatar') {
     return '<img class="'+cl+' pet-portrait" src="'+PetArt.portrait(pet)+'" alt="">';
   }
@@ -13,11 +25,12 @@ const FamilyPets = (() => {
       +select('species','Animal',speciesChoices,initial.species)
       +select('breed',initial.species==='cat'?'Coat':'Breed',PetArt.breeds[initial.species],initial.breed)+'</div></div>';
     showModal(current?'Edit pet':'Add a pet','pet-editor',
-      input('name','Name',p.name||'','Pet’s name','text',true) + look
+      presetPicker() + input('name','Name',p.name||'','Pet’s name','text',true) + look
       + Homestead.chooseHome({...p,pet:initial},!current)
+      + '<details class="pet-details"'+(current?' open':'')+'><summary>Birthday, favorites &amp; care notes</summary>'
       + input('birthday','Birthday (optional)',p.birthday||'','','date')
       + area('likes','Favorite things',p.likes,'Treats, toys, sunny spots…')
-      + area('notes','Care notes',p.notes,'Little things to remember…') + foot(current?'Save changes':'Add to family'),
+      + area('notes','Care notes',p.notes,'Little things to remember…') + '</details>' + foot(current?'Save changes':'Add to family'),
       values=>{
         const name=String(values.get('name')||'').trim();
         if (!name) return toast('Give your pet a name.');
@@ -39,13 +52,37 @@ const FamilyPets = (() => {
     const form=document.getElementById('editor');
     const species=form.elements.species,breed=form.elements.breed;
     form.elements.birthday.min='1800-01-01';form.elements.birthday.max=todayIso();
-    function preview() {form.querySelector('.pet-portrait').src=PetArt.portrait({species:species.value,breed:breed.value});}
-    species.addEventListener('change',()=>{
+    form.elements.birthday.addEventListener('invalid',()=>{form.querySelector('.pet-details').open=true;});
+    const name=form.elements.namedItem('name');
+    const buttons=form.querySelectorAll('[data-pet-preset]');
+    let suggested=false;
+    name.addEventListener('input',()=>{suggested=false;});
+    function preview() {
+      form.querySelector('.pet-portrait').src=PetArt.portrait({species:species.value,breed:breed.value});
+      buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(presets[i].breed===breed.value)));
+      if (suggested && !presets.some(p=>p.name && p.breed===breed.value)) {
+        name.value='';
+        suggested=false;
+      }
+    }
+    function coats(selected) {
       breed.replaceChildren(...PetArt.breeds[species.value].map(([value,label])=>new Option(label,value)));
+      if(selected) breed.value=selected;
       breed.parentElement.querySelector('span').textContent=species.value==='cat'?'Coat':'Breed';
       preview();
-    });
+    }
+    buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+      const pet=presets[i];
+      species.value=pet.species;
+      coats(pet.breed);
+      if (pet.name && !name.value.trim()) {
+        name.value=pet.name;
+        suggested=true;
+      }
+    }));
+    species.addEventListener('change',()=>coats());
     breed.addEventListener('change',preview);
+    preview();
   }
   function view(p){
     const household=Homestead.layout().find(h=>h.residents.some(member=>member.id===p.id));

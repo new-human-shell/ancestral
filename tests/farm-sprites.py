@@ -22,8 +22,12 @@ def run():
             }};
           }});
         }""")
-        page.clock.install()
+        # Only the requested steps should advance the player. Otherwise real
+        # time between keydown, sampling and keyup changes the route under load.
+        page.clock.install(time=1700000000)
+        page.clock.pause_at(1700000001)
         page.goto((farm.ASSETS/'index.html').as_uri())
+        page.clock.run_for(100)
         page.wait_for_selector('#farm-canvas')
         for key,face in [('ArrowDown','down'),('ArrowLeft','left'),('ArrowUp','up'),('ArrowRight','right')]:
             page.evaluate('window.mapFrames.length=0')
@@ -43,6 +47,7 @@ def run():
             frames = page.evaluate('window.mapFrames')
             assert sorted({pose for direction,pose in frames if direction == face}) == [0,1,2,3,4], (face,frames)
 
+        page.clock.resume()
         # Check the on-screen scale on a phone and a wide festival-sized view.
         for width, height, zoom in [(1536,864,3), (390,844,2)]:
             page.set_viewport_size({'width':width,'height':height})

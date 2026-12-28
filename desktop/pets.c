@@ -18,9 +18,22 @@ int pet_breed(const Json *p) {
     return first;
 }
 const char *pet_breed_name(int breed) { return breed_names[breed]; }
-int choose_pet(int selected) {
-    int species=choose("Kind of pet",species_names,LEN(species_names),selected<0?0:selected/3);
+int choose_pet(int selected, const char **preset_name) {
+    const char *choices[LEN(species_names)+1];
+    int count=LEN(species_names);
+    for (int i=0;i<count;i++) choices[i]=species_names[i];
+    if (preset_name) {
+        *preset_name="";
+        choices[count++]="Solomon   ·   Orange tabby preset";
+    }
+    int species=choose("Kind of pet",choices,count,selected<0?0:selected/3);
     if (species<0) return -1;
+    if (preset_name && species==LEN(species_names)) {
+        *preset_name="Solomon";
+        for (int i=0;i<LEN(farm_pet_breeds);i++)
+            if (!strcmp(farm_pet_breeds[i],"orange-tabby")) return i;
+        return -1;
+    }
     int breed=choose("Breed or coat",breed_names+3*species,3,
                      selected>=0 && species==selected/3 ? selected%3 : 0);
     return breed<0?-1:species*3+breed;

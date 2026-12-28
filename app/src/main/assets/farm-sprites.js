@@ -77,9 +77,14 @@ window.FarmSprites = (() => {
     '.043321d232210','03221dsfs12210','0321s....s1210','021.......0110',
     '.01........10.','.01........10.'
   ];
+  const sideTuck=[
+    '....000000....','..0033334300..','.033444332320.','.034432123220.',
+    '03321sllfs1210','032sllffffs210','021........110','01..........10',
+    '.0..........0.'
+  ];
   const sweptBack=[
-    '....000000....','..0033443300..','.034544333220.','.044321ds3220.',
-    '0321sllfffs210','021sllffffss10','01..........10','.0..........0.'
+    '....000000....','..0034433300..','.034433333220.','.04321ss12220.',
+    '0321sllffss210','021sllllffss10','01..........10','.0..........0.'
   ];
   const sweep=[
     '....00000....','..003444300..','.03455433330.','0344433322210',
@@ -127,7 +132,7 @@ window.FarmSprites = (() => {
     }
     if(pony||pair){
       const high=hair===10||hair===14, y=high?4:hair===25?7:8;
-      const band=hair===22?'yy':hair===25?'MS':'22';
+      const band=hair===22?'yy':hair===25?'MS':hair===20?'z2':'22';
       const loose=hair===25?lowTail:tail;
       if(side) {
         drape(-1,y-1,cut(pair?bunch:loose));
@@ -139,7 +144,11 @@ window.FarmSprites = (() => {
         }
       }else if(rear) {
         drape(5,y+1,cut(loose));draw(6,y,['0'+band+'0','1'+band+'1']);
-      }else if(hair!==10)drape(1,y+1,cut(hair===25?locks:tail));
+      }else if(hair===20){
+        // Tucked behind the ear on one side, falling over the opposite shoulder.
+        draw(2,y,['.02','.03','021','010','0..']);
+        drape(1,y+1,cut(tail),true);
+      }else if(hair===25)drape(1,y+1,cut(locks));
     }else if([7,8,9,12,13,17,18,19,21,24].includes(hair)){
       const braid=hair===12||hair===13, bob=hair===7;
       const rows=braid?plait:bob?['0320','0320','0220','0210','010.','.0..']:
@@ -175,6 +184,8 @@ window.FarmSprites = (() => {
     }
     if(rear) {
       draw(2,0,crown);
+      if(h===20)draw(3,2,['.344433322','3433322221','3322221121','.22111121.']);
+      if(h===25)draw(3,2,['.344333322','3433322222','4332221123','.33221122.','..221112..']);
       if(h===16||h===18)draw(2,4,['.n........n','na........an','an........na','n..........n']);
       if(h===5||h===6)draw(1,0,curls.slice(0,5));
       if(h===2||h===15)draw(3,8,['0111111110','.01111110.','..000000..']);
@@ -183,16 +194,16 @@ window.FarmSprites = (() => {
       if(h===16)draw(3,4,['..nnan','.naaa1','nnan','nn','n']);
       if(h===18)draw(3,2,['...aa','..n..a','.n','n','n']);
       if(h===22||h===7)draw(9,4,['232210','11.110']);
-      if(h===25)draw(3,2,['.345443321','34433211ds','433321s...','33221s....','22111.....']);
+      if(h===20)draw(3,2,['.334443332','3433332221','43332221ss','332221sllf','22211.....']);
+      if(h===25)draw(3,2,['.345433321','34433211ss','433321s...','33221s....','22111.....']);
       if(h===2||h===15)draw(3,5,['1111','11d','1']);
       if(h===5||h===6)draw(1,0,curls.slice(0,5));
       draw(6,7,['qsf','qfs','.d.']);
     }else{
-      const style=h===25?sweptBack:h===16?temple:[1,2,3,4,15,21].includes(h)?sweep:
+      const style=h===20?sideTuck:h===25?sweptBack:h===16?temple:[1,2,3,4,15,21].includes(h)?sweep:
         [7,12,14,22].includes(h)?bangs:[5,6].includes(h)?curls:part;
       draw(1,0,style);
       if(h===18)draw(2,1,['....a..n','...a....a','..an.....n','.n.......n','n']);
-      if(h===20)draw(2,3,['..44321','..321s','..1']);
       if(h===3||h===21)draw(2,1,['...344431','..45532d','..431ds','.21ds']);
       if(h===2||h===15)draw(3,4,['2211111112','1s......s1']);
     }
@@ -227,22 +238,24 @@ window.FarmSprites = (() => {
       draw(side?7:2,6,side?['gggggggg','..gvoog','...ggg']:['gggggggggggg','gvoooggoovog','.gggg..gggg.']);
       return;
     }
-    if(!a.facial&&a.eyeShape===9&&a.expression===1){
-      draw(side?9:4,9,side?['rr..','..wb']:['rr....rr','..dwwd..','...ss...']);
+    const grin=a.eyeShape===9&&a.expression===1, smile=a.eyeShape===10&&a.expression===0;
+    if(!a.facial&&(grin||smile)){
+      draw(side?9:4,9,side?['rr..',smile?'..dw':'.dww']:['rr....rr',smile?'...wwd..':'..dwwd..','...ss...']);
     }
     const heavy=[2,3,9].includes(glasses), up=a.eyeShape===5||a.eyeShape===9;
     for(const flip of side?[false]:[false,true]){
       const lens=glasses&&(glasses!==7||!flip);
       if(lens){
         if(glasses===8){
-          if(side)draw(6,6,['.gggbggg','....v..v','....v..v','.....hh.']);
-          else draw(2,6,['.ggggv','gb...v','..v...','...hs.'],flip);
+          if(side)draw(6,6,['.gggvggg','....b..v','....v..v','.....hl.']);
+          else draw(2,6,['.vgggv','gb...v','..v...','...hl.'],flip);
         }else if(side)draw(6,6,[rounded?'....vvg.':'....gggg','.gggv..v','....v..v','.....vv.']);
         else{
           draw(2,6,heavy?['..gggg','gvv...','..v...','...vv.']:
             [rounded?'...vv.':'..vvv.','.gv..v','..v...',rounded?'...vv.':'......'],flip);
         }
-      }else draw(side?11:5,6,up||a.brows===5?'01':a.brows===3?'111':'12',flip);
+      }else if(smile)draw(side?10:4,6,'101',flip);
+      else draw(side?11:5,6,up||a.brows===5?'01':a.brows===3?'111':'12',flip);
       draw(side?11:5,7,['we','wi'],flip);
     }
   }

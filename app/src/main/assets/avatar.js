@@ -192,7 +192,8 @@ const backHair={
  26:[P(12,15,17,9,33,9,37,18,37,25,39,28,37,28,36,31,30,32,18,31,13,28,10,26,12,25)],
  24:[P(13,12,18,8,31,7,37,15,39,22,36,28,37,32,31,35,23,36,12,33,10,28,9,20)],
  25:[P(13,22,21,25,15,36,10,40,6,44,7,39,5,40,8,32,11,29),P(14,16,34,16,37,21,35,28,32,31,25,29,14,32,11,27,11,19)],
- 20:[P(17,19,11,18,7,22,8,29,6,36,7,43,11,40,15,32,17,24)],
+ 20:[P(28,17,36,17,39,23,38,30,42,37,41,44,38,40,37,45,33,41,31,35,29,25),
+     P(11,19,14,16,18,24,17,35,13,38,11,34,8,37,10,30)],
  22:[pigtail,pigtail.map(([x,y])=>[48-x,y])],
  17:[tuckBack],18:[tuckBack],
  19:[P(10,16,13,9,19,5,26,4,33,6,37,11,39,19,39,30,41,39,40,46,37,44,35,47,32,44,26,42,16,44,12,46,11,43,8,45,7,40,9,29)],
@@ -211,8 +212,10 @@ const foreHair={
        38,13,38,18,40,20,37,20,38,22,34,24,33,17,31,13,27,11,20,12,17,14,15,18,14,24)],
  24:[P(11,26,8,19,9,13,13,7,19,4,24,4,27,5,31,5,36,8,39,14,39,20,36,25,35,20,32,15,27,10,24,11,20,14,16,16,14,23,13,20),
      P(12,16,15,16,14,21,15,28,13,25),P(34,15,37,19,36,24,33,28,35,23)],
- 25:[P(12,22,10,15,11,11,14,7,19,4,24,3,30,4,34,7,37,12,37,19,35,22,33,16,30,13,29,11,25,9,20,11,16,14,14,18,14,22)],
- 20:[P(11,19,11,14,14,8,19,5,26,4,33,6,37,11,38,17,36,23,33,21,31,15,29,12,23,14,18,15,15,18,14,23)],
+ 25:[P(12,22,10,16,10,12,13,7,18,4,23,3,29,4,34,7,37,11,38,17,36,22,33,16,
+       30,14,28,12,24,10,19,11,16,14,14,18,14,22)],
+ 20:[P(11,23,9,17,10,12,13,8,18,5,25,4,30,5,35,7,38,11,39,16,38,21,35,23,
+       33,19,31,14,28,11,25,10,21,10,17,13,14,18,14,21)],
  21:[P(12,23,10,15,12,11,11,10,16,6,23,4,28,5,33,7,37,13,36,22,34,23,32,17,29,12,25,13,21,17,20,15,15,19,16,17,14,24)],
  22:[P(12,23,10,16,11,12,14,8,20,5,26,4,32,6,36,10,38,16,36,23,34,21,33,17,31,19,27,19,26,15,25,19,20,19,18,18,17,15,16,19,14,22)],
 
@@ -340,7 +343,12 @@ function renderSprite(a,years,rear=false){
   flat(P(11,28,8,30,5,36,7,31),h.d);
   rect(10,33,1,3,h.d);
  }
- if(a.hair===20){rect(9,24,1,7,h.l);rect(8,31,1,6,h.l);rect(8,22,5,2,'#973e40')}
+ if(a.hair===20){
+  const sheen=mix(h.m,'#a48da1',.28);
+  flat(P(36,24,38,30,40,36,40,39,37,33),sheen);
+  flat(P(35,29,37,33,38,41,36,36),h.d);
+  rect(11,23,1,7,sheen);rect(10,30,1,3,sheen);
+ }
  if(a.hair===22){
   for(const x of [4,40]){
    rect(x+1,18,1,5,h.l);rect(x,26,1,7,h.l);
@@ -365,7 +373,7 @@ function renderSprite(a,years,rear=false){
  shape(faces[faceKind],softSkin,(x,y,p)=>{
   const farPlane=30+(y<18?0:y<24?2:y<28?1:-1);
   if(x>=farPlane||y>=32)return p.d;
-  if(a.hair===25&&y<=17){
+  if((a.hair===25||a.hair===20)&&y<=17){
    const light=x<=17||y===13&&x>=20&&x<=23||y===12&&x>=22&&x<=24;
    return light?mix(p.m,p.l,.48):p.m;
   }
@@ -380,14 +388,16 @@ function renderSprite(a,years,rear=false){
  rect(17,26,4,1,glow);rect(28,26,4,1,glow);
  rect(17,27,3,1,blush);rect(29,27,3,1,blush);
  const brow=mix(a.hairColor,s.m,female?.38:.28),lid=mix(a.hairColor,'#4d3638',.31);
- // Lift the cheeks and round the lower eyelids together in a wide-eyed grin.
+ // Lift the cheeks with the lower eyelids. Both expressions work with or without frames.
  const beaming=a.eyeShape===9&&a.expression===1;
- if(beaming){
-  const rose=mix(s.m,'#fa7178',.42);
+ const softSmile=a.eyeShape===10&&a.expression===0;
+ if(beaming||softSmile){
+  const rose=mix(s.m,'#fd757d',beaming?.4:.37);
   for(const x of [16,29]){
-   rect(x,25,4,2,rose);rect(x+1,27,2,1,blush);
-   rect(x+1,26,2,1,mix(rose,'#ffd2b0',.48));
+   rect(x,25,4,2,blush);rect(x,26,4,1,rose);rect(x+1,27,2,1,rose);
+   pix(x+1,26,mix(rose,'#ffe9ce',.52));pix(x+2,26,mix(rose,'#ffcebd',.23));
   }
+  rect(22,32,4,1,mix(s.m,s.h,.44));
  }
  const eyebrow=(x,side)=>{
   const dark=mix(a.hairColor,'#38232a',.38);
@@ -396,8 +406,11 @@ function renderSprite(a,years,rear=false){
    if(a.brows===5){
     rect(x,17,5,1,dark);rect(side<0?x+2:x,18,3,1,dark);pix(at(0)+side,18,brow);
    }else if(a.brows===7){
-    rect(x+1,15,3,1,dark);pix(at(0),16,dark);pix(at(0)+side,17,brow);
-    pix(at(1),16,brow);pix(at(2),16,dark);pix(at(3),16,dark);pix(at(4),16,brow);
+    rect(x+1,15,3,1,mix(dark,s.m,.17));pix(at(0),16,brow);pix(at(0)+side,17,brow);
+    pix(at(2),16,brow);pix(at(3),16,brow);pix(at(4),16,brow);
+   }else if(softSmile){
+    rect(x+1,15,3,1,brow);pix(at(0),16,brow);pix(at(0)+side,17,mix(brow,s.m,.52));
+    pix(at(4),16,mix(brow,s.m,.16));
    }else{
     rect(x+1,17,3,1,dark);pix(at(0),18,dark);pix(at(4),18,dark);
    }
@@ -419,10 +432,17 @@ function renderSprite(a,years,rear=false){
    rect(x+1,20,3,1,line);rect(x+1,21,2,2,pupil);
    pix(x+2,21,light);pix(x+2,23,mix(color,'#dc9459',.48));
    if(beaming){
-    rect(x+1,20,3,1,line);pix(outer,20,line);pix(outer+(right?1:-1),20,line);
-    rect(x+1,21,3,2,mix(color,line,.54));
-    pix(x+1,21,'#fffbf2');pix(x+2,23,mix(color,'#dc9459',.55));pix(x+3,22,mix(color,'#ffdece',.30));
-    pix(outer,21,line);pix(x,23,blush);pix(x+4,23,blush);
+    rect(x,20,5,1,line);pix(outer+(right?1:-1),20,line);
+    rect(x+1,21,3,2,mix(color,'#200e21',.58));
+    pix(x+1,21,'#fffdfa');pix(x+3,23,mix(color,'#ffcc87',.45));
+    pix(x+2,23,mix(color,'#da9054',.48));pix(x+3,22,glint);
+    pix(outer,21,line);pix(x,23,s.l);pix(x+4,23,blush);
+    rect(x+1,24,3,1,mix(s.m,lid,.21));
+   }else if(softSmile){
+    // Laughing eyes rise in the middle, with a little flick at the outer corner.
+    rect(x,20,5,4,s.m);rect(x+1,21,3,1,line);
+    pix(x,22,line);pix(x+4,22,line);pix(outer+(right?1:-1),21,line);
+    rect(x+1,22,3,1,mix(s.m,line,.19));rect(x,23,5,1,blush);
    }else if(k===10){
     rect(x,20,5,1,s.m);rect(x+1,21,3,1,line);pix(outer,21,line);
     rect(x,23,5,1,s.m);rect(x+1,23,3,1,color);pix(x+1,22,light);pix(x+2,23,glint);
@@ -444,7 +464,7 @@ function renderSprite(a,years,rear=false){
  const catchlight=mix(a.eyes,'#fff4cd',young?.84:.73);
  for(const x of [17,27]){
   if(a.eyeShape<7&&a.eyeShape!==3&&a.eyeShape!==2)pix(x+2,21,catchlight);
-  if(!beaming)pix(x+4,23,mix(s.m,a.eyes,.28));
+  if(!beaming&&!softSmile)pix(x+4,23,mix(s.m,a.eyes,.28));
  }
  if(female&&!young&&a.eyeShape<7){pix(16,21,lid);pix(32,21,lid)}
  const ns=softSkin.d;
@@ -458,20 +478,26 @@ function renderSprite(a,years,rear=false){
  else if(a.noseShape===2){rect(24,23,1,3,s.l);rect(23,26,3,1,ns)}
  else if(a.noseShape===3){rect(23,25,3,1,s.l);rect(22,26,5,1,ns);pix(24,26,s.m)}
  else if(a.noseShape===4){
-  rect(24,24,1,2,s.l);pix(23,25,s.h);pix(22,25,ns);pix(26,25,ns);
-  rect(23,26,3,1,mix(ns,s.o,.2));
+  pix(24,24,s.l);pix(23,25,s.h);pix(24,25,s.l);pix(26,25,ns);
+  rect(23,26,2,1,mix(ns,s.o,.14));
+ }
+ else if(a.noseShape===1&&softSmile){
+  pix(23,25,s.h);pix(24,25,s.l);rect(23,26,2,1,mix(s.d,s.m,.26));pix(25,25,ns);
  }
  else if(a.noseShape===1){pix(24,25,ns)}
  else {pix(24,24,s.l);rect(23,26,2,1,ns)}
  const lip=mix(s.m,'#984c49',.45);
  const mouthLine=mix(s.m,'#681f29',.77);
  if(beaming){
-  const rose=mix(s.m,'#e4486e',.72);
-  rect(20,28,9,1,mouthLine);pix(19,27,lip);pix(29,27,mouthLine);
-  pix(20,27,lip);pix(28,27,lip);
-  rect(21,28,7,1,'#fff8e8');rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#fbe1cf');
-  rect(22,30,5,1,rose);rect(23,30,2,1,mix(rose,'#ffdad2',.51));
-  rect(23,31,3,1,lip);
+  const rose=mix(s.m,'#ee426b',.77);
+  rect(20,28,9,1,mouthLine);pix(20,27,lip);pix(28,27,mouthLine);
+  rect(21,28,7,1,'#fff8ea');rect(21,29,7,1,rose);rect(22,29,5,1,'#ffe8de');
+  rect(22,30,5,1,rose);rect(23,30,2,1,mix(rose,'#ffdad2',.61));
+ }else if(softSmile){
+  rect(20,28,9,1,mouthLine);pix(19,27,lip);pix(29,27,lip);
+  rect(21,28,7,1,'#fff6e9');rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#ffede1');
+  rect(22,30,5,1,mix(mouthLine,'#631d34',.47));
+  rect(22,31,5,1,mix(s.m,'#e4596d',.8));rect(23,31,2,1,'#ffb9ac');
  }else if(a.expression===1){
   rect(20,28,9,1,'#fff7dd');rect(21,29,7,1,'#fff4da');
   rect(22,30,5,1,mix(s.m,'#b14540',.68));rect(22,27,5,1,lip);
@@ -540,7 +566,7 @@ function renderSprite(a,years,rear=false){
  }
  // Forelocks. Carefully distinct silhouettes, individual strand accents.
  if(a.hair&&foreHair[a.hair]){
-  const swept=a.hair===24||a.hair===25;
+  const swept=a.hair===24||a.hair===25||a.hair===20;
   paint(union(foreHair[a.hair]),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
   const strand=mix(h.m,h.l,.62);
   if(swept){
@@ -552,13 +578,16 @@ function renderSprite(a,years,rear=false){
     rect(26,6,1,3,h.o);pix(25,9,h.o);
     rect(10,17,1,5,sheen);rect(13,16,1,4,h.d);rect(36,17,1,5,sheen);
     rect(14,25,1,3,sheen);pix(15,28,h.o);
-   }else{
-    flat(P(11,16,13,10,18,6,24,5,17,9),sheen);
+   }else if(a.hair===25){
+    flat(P(11,16,12,10,18,6,24,5,17,9),sheen);
     flat(P(27,5,32,7,36,14,31,9),sheen);
     rect(16,8,3,1,rim);rect(13,11,2,1,rim);rect(30,7,2,1,rim);
     flat(P(14,17,16,12,22,9,17,13),h.d);
     rect(11,15,1,4,sheen);rect(35,14,1,3,sheen);
     rect(13,19,1,4,h.m);rect(34,18,1,4,h.d);
+    flat(P(13,14,12,20,10,24,11,19),h.m);
+    rect(11,22,1,4,sheen);rect(10,26,1,2,h.m);
+    rect(17,10,2,1,sheen);rect(22,6,2,1,rim);
    }
   }
   // A part and a pair of tapered locks give the hair a direction and volume.
@@ -577,11 +606,14 @@ function renderSprite(a,years,rear=false){
   if(a.hair===12){for(let y=25;y<36;y+=3){rect(12,y,2,1,h.l);rect(33,y,2,1,h.l)}pix(11,36,'#d6955b');pix(35,36,'#d6955b')}
   if(a.hair===13){for(let y=24;y<39;y+=4){pix(12,y,h.l);pix(34,y,h.l);pix(15,y+1,h.d);pix(32,y+1,h.d)}}
   if(a.hair===20){
-   flat(P(13,15,16,10,22,7,30,7,26,8,21,9,16,13),h.l);
-   rect(18,9,3,1,h.h);rect(22,8,4,1,h.h);
-   flat(P(13,17,19,13,28,10,25,12,18,14),h.d);
-   rect(29,8,3,1,h.l);rect(32,10,2,1,h.l);rect(34,12,1,5,h.l);
-   rect(13,19,1,3,h.l);rect(14,22,1,4,h.d);rect(34,20,1,4,h.d);
+   const sheen=mix(h.m,'#948194',.38),gloss=mix(h.m,'#c6a8a3',.54);
+   flat(P(11,16,12,11,16,7,21,6,16,10),sheen);
+   flat(P(23,7,27,6,32,7,36,11,37,15,34,12,29,9),sheen);
+   flat(P(23,9,26,10,34,14,31,14,26,12),h.d);
+   rect(14,9,2,1,gloss);rect(16,8,2,1,gloss);
+   rect(26,7,3,1,gloss);rect(30,8,2,1,gloss);
+   rect(21,6,1,3,h.d);rect(12,15,1,5,sheen);
+   rect(14,17,1,5,h.m);rect(33,17,1,4,h.m);pix(34,21,h.d);
   }
   if(a.hair===26){
    flat(P(13,13,17,8,21,6,26,7,28,9,24,8,19,9,16,12),h.l);
@@ -672,23 +704,26 @@ function renderSprite(a,years,rear=false){
    bar(12,21,3,1);bar(35,21,2,1);bar(24,21,2,1);return;
   }
   if(style===10){
-   const wire=mix(g,a.skin,.32);
-   for(const x of [15,26]){
-    rect(x+1,19,6,1,wire);rect(x,20,1,5,wire);rect(x+7,20,1,5,wire);
-    rect(x+1,25,6,1,wire);pix(x+1,21,'#fff6dc');
+   // Fine circular rims, raised bridge and a cool reflection above the eyes.
+   const wire=mix(g,s.m,.23),lower=mix(g,s.m,.38),gleam=mix(s.m,'#c5b9fa',.62);
+   for(const x of [15,25]){
+    rect(x+2,18,5,1,wire);rect(x,20,1,5,wire);rect(x+8,20,1,5,wire);
+    pix(x+1,19,wire);pix(x+7,19,wire);pix(x+1,25,lower);pix(x+7,25,lower);
+    rect(x+2,26,5,1,lower);rect(x+2,19,3,1,gleam);pix(x+1,20,'#fff0ed');
+    rect(x+2,26,2,1,mix(lower,'#ffe8e5',.55));
    }
-   rect(13,21,2,1,g);rect(34,21,2,1,g);rect(23,20,3,1,wire);return;
+   rect(12,21,3,1,g);rect(34,21,3,1,g);rect(23,20,3,1,wire);pix(24,19,g);return;
   }
   if(style===8){
    // Narrow upswept temples and transparent lower rims leave a gap above the lashes.
-   const edge=mix(g,s.m,.46),clear=mix(s.m,'#ffe1d6',.46);
+   const edge=mix(g,s.m,.46),clear=mix(s.m,'#ffe1d6',.58);
    for(const side of [-1,1]){
     const dot=(dx,y,color)=>pix(24+side*dx,y,color);
-    for(let i=4;i<=10;i++)dot(i,18,g);
+    for(let i=4;i<=10;i++)dot(i,18,mix(g,s.m,.15));
     dot(11,18,'#fff3de');dot(10,19,g);dot(10,20,edge);dot(10,21,edge);
     dot(9,22,edge);dot(9,23,clear);dot(8,24,clear);
-    for(let i=3;i<=7;i++)dot(i,25,mix(s.m,clear,.5));
-    dot(2,24,clear);dot(1,23,edge);dot(1,22,edge);dot(1,21,g);dot(1,20,g);dot(2,19,g);
+    for(let i=3;i<=7;i++)dot(i,25,mix(s.m,clear,.62));
+    dot(2,24,clear);dot(1,23,clear);dot(1,22,edge);dot(1,21,edge);dot(1,20,g);dot(2,19,g);
     dot(3,19,g);dot(9,19,'#ffe3c6');
    }
    bar(23,20,3,1);return;
