@@ -1455,6 +1455,10 @@ window.FarmGame=(()=>{
       }
     }
     let hit=area==='rabbit'&&FarmHearth.touch?.(p)||null;
+    if(area==='town-walk'&&Math.abs(p.y-151)<11){
+      const sign=Math.abs(p.x-85)<15?'exit':Math.abs(p.x-195)<15?'town':'';
+      if(sign)hit=map.targets.find(t=>t.id===sign);
+    }
     for(const t of targets().slice().sort((a,b)=>b.y-a.y)){
       if(hit)break;
       if(t.resource==='pond'){if(yardMap.wet(p))hit=t;continue;}

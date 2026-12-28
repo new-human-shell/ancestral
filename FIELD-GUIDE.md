@@ -426,3 +426,9 @@ To invite another household adult with a permanent house key, set up your own An
 For the new interactive regression tests, run the following with a working Chromium executable and Playwright:
 
     for t in farm-day farm-laptop farm-outings farm-keys farm-schedules farm-night farm-suite farm-garage farm-social farm-books farm-circles farm-desk farm-duet farm-elsewhere farm-grandma farm-inventions farm-life farm-pictures farm-regulars farm-score farm-seasons farm-afternoon farm-garden farm-seminar farm-story farm-touch; do CHROMIUM=/path/to/chromium python tests/$t.py; done
+
+## The walk into town
+
+Walk out of arrivals. Head right along the path to town, or left toward the airport code to catch a flight. The chevrons in the pavement and the signs at either end are tappable. Boone’s path starts at the coach from Charlotte.
+
+Look for a glint along each of the fifteen paths. Stop there for a closer look. Try the fishing line in Wilmington, the wheel at Boone’s mill, or the little boat on Beihai. Visit again by moonlight. From the compass rose, take either local entrance or follow a compass sign to another town. The arch over the steps leads back to the terminal.

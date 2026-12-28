@@ -22,7 +22,8 @@ window.FarmTowns=(()=>{
   const city=k=>all.find(c=>c.id===k);
   const here=()=>city(FarmLife.get('townId'))||city('austin');
   const set=k=>{if(city(k)&&here().id!==k)FarmLife.set('townId',k);};
-  const has=k=>k==='crossroads'||k==='airport';
+  const has=k=>k==='crossroads'||k==='airport'||k==='town-walk';
+  function coach(){set('boone');FarmGame.visitPlace('town-walk');}
   // Two or three signposts per junction. These are trails, not sort order:
   // even if the phone lists towns alphabetically, north stays up. Bearings
   // are clockwise from north on a local equirectangular projection.
@@ -77,7 +78,7 @@ window.FarmTowns=(()=>{
   };
   const cityFor=k=>Object.keys(known).find(id=>known[id].test(k||'outside'))||'';
   function report(k){
-    document.getElementById('farm-game')?.classList.toggle('at-crossroads',k==='crossroads');
+    document.getElementById('farm-game')?.classList.toggle('at-crossroads',k==='crossroads'||k==='town-walk');
     if(has(k))return;
     const key=cityFor(k);
     if(key)set(key);
@@ -141,7 +142,7 @@ window.FarmTowns=(()=>{
   function guide(id,place='',title=''){
     if(modal.open)closeModal();
     const c=city(id);
-    guiding=c?.id||'';stop=routable(place)&&cityFor(place)===id?place:'';
+    guiding=c?.id||'';stop=has(place)||routable(place)&&cityFor(place)===id?place:'';
     steps=[];
     for(let k=stop;k;k=parent.get(k))steps.unshift(k);
     const first=route(here().id,guiding)[0];
@@ -157,7 +158,10 @@ window.FarmTowns=(()=>{
     }
     const byId=id=>targets.find(t=>t.id===id);
     const toward=to=>to&&targets.find(t=>t.to===to);
+    if(k==='airport')return byId('exit');
+    if(k==='town-walk')return byId(local&&stop==='airport'?'exit':'town');
     if(k==='crossroads'){
+      if(local&&has(stop))return byId('airport');
       if(!local)return byId(route(here().id,guiding)[0]?.id);
       return byId(steps[0]==='parents'?'family-nc':steps[0]);
     }
@@ -209,7 +213,8 @@ window.FarmTowns=(()=>{
     f([at(n+6,0),at(n-5,6),at(n-3,0),at(n-5,-6)],'#613339');
     f([at(n+4,0),at(n-3,4),at(n-1,0),at(n-3,-4)],'#ffdc53');
   }
-  function use(t){
+  function use(t,time){
+    if(t.townRoads&&t.id==='view')return FarmWalks.pause(time);
     if(t.next)walk(t.next);
     else if(t.to==='family-nc')FarmGame.visitParents();
     else if(t.to==='airport')airport();
@@ -219,64 +224,17 @@ window.FarmTowns=(()=>{
   }
   function make(k,t){
     if(k==='airport')return FarmFlights.map(t);
+    if(k==='town-walk')return FarmWalks.make(here(),t);
     const c=here(),adjacent=trails.get(c.id),w=300,h=247,spawn={x:150,y:179};
     const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
-    const {r,e,f,box,line,stamp,text}=FarmPlacesArt.kit(canvas);
-    const snow=c.id==='edmonton'&&[10,11,0,1,2].includes(t.month),coast=['wilmington','santabarbara'].includes(c.id);
-    const sky=t.night?'#455285':'#83cfe2',grass=snow?'#deefe9':'#91c557',path=snow?'#bfd8de':'#eab36b';
+    const brush=FarmPlacesArt.kit(canvas),{r,box,text}=brush;
+    const {move,blocks}=FarmJunction.square(brush,c,t,adjacent);
     const shade='#46233a',cream='#fff3be',navy='#27455a';
-    r(0,0,w,h,sky);e(236,26,12,12,t.night?'#f6efc7':'#ffdc73');
-    for(let i=0;i<7;i++){
-      const x=(i*79)%w,y=7+(i*23)%17;
-      e(x,y,11,3,'#ffffff9c');e(x+6,y+2,15,2,'#ffffff9c');
+    const targets=[];
+    for(const [x,id,label,to=id] of [[53,c.left,c.l],[150,'airport',c.id==='boone'?'Charlotte coach':'Path to '+c.code,'town-walk'],[247,c.right,c.r]]){
+      blocks.push({key:id,x:x-31,y:58,w:62,h:43});
+      targets.push({kind:'portal',townLink:true,to,id,label,x,y:107,dir:'up',arrival:spawn,hitbox:{x:x-32-(x>150?30:0),y:37,w:x===150?64:94,h:76}});
     }
-    for(let i=0;i<=10;i++){
-      const x=i*32-5,y=22+(i*13)%30;
-      if(coast){r(0,45,w,36,'#4ba9ba');r(x,48+i,18,1,cream);}
-      else if(['boone','escondido'].includes(c.id)){f([[x-51,76],[x,y],[x+58,76]],i%2?'#397572':'#569182');}
-      else{r(x,y,27,58,'#568492');for(let n=0;n<5;n++)r(x+3,y+4+n*6,19,2,'#8eb6b3');}
-    }
-    r(0,74,w,h-74,grass);
-    for(let i=0;i<185;i++){
-      const x=FarmArt.noise(i,3)%w,y=78+FarmArt.noise(4,i)%(h-78);
-      if(y>114&&y<150||x>130&&x<170)continue;
-      r(x,y,3,1,snow?'#fafffe':'#70a946');if(i%5===0)r(x+1,y-1,1,2,i%2?'#fff8ba':'#e66742');
-    }
-    // The fork sits below the storefronts, in reach of both thumbs. Ink
-    // the paths before trees and buildings so no trail covers a doorway.
-    function lane(x,y,u,v,n=15){
-      const half=n>>1;
-      line(x-half-1,y-half-1,u-half-1,v-half-1,snow?'#95b5cf':'#ad8c53',n+2);
-      line(x-half,y-half,u-half,v-half,path,n);
-    }
-    for(const {dx,dy} of adjacent)lane(spawn.x,spawn.y,spawn.x+dx*115,spawn.y+dy*88,20);
-    lane(49,123,251,123,20);
-    lane(150,123,150,179,21);
-    e(150,179,39,26,'#aa8159');e(150,179,37,24,'#f9de9b');e(150,179,33,21,path);
-    for(const [x,y] of [[18,157],[281,164],[35,217],[267,219]])stamp(snow?'pine':'tree',x,y);
-    for(const x of [8,99,201,292])stamp(snow?'pine':'tree',x,94);
-    const targets=[],blocks=[];
-    function door(x,to,name,color){
-      r(x-9,95,19,32,path);
-      e(x,100,37,5,'#352a3c66');
-      box(x-31,56,62,46,'#e6b167',shade,cream);
-      for(let n=0;n<6;n++)r(x-30,63+n*6,60,1,'#b37042');
-      const airport=to==='airport';
-      if(!airport){
-        f([[x-38,58],[x-29,37],[x+29,37],[x+38,58]],shade);
-        for(let n=0;n<5;n++)r(x-28-n,39+3*n,56+2*n,3,n%2?color:'#ac4834');
-      }else{
-        box(x-34,38,68,22,navy,shade,cream);
-        for(let n=-3;n<=3;n++)box(x+n*9-4,42,9,13,'#83bfc4',navy,'#d9fbd6');
-        r(x-11,25,22,14,shade);text(x,29,c.code,cream);r(x-1,16,2,10,navy);r(x,15,2,2,'#fa4e33');
-      }
-      box(x-33,57,66,13,color,shade,'#ffca71');text(x,61,name,cream);
-      for(const dx of [-20,20]){box(x+dx-7,74,14,16,navy,shade,cream);r(x+dx-5,77,10,9,'#82c6d4');r(x+dx,77,1,10,navy);}
-      box(x-8,74,17,28,airport?navy:'#6b3630',shade,cream);r(x-6,77,12,9,'#92c3bb');r(x+4,93,2,2,'#ffda61');
-      blocks.push({key:to,x:x-31,y:58,w:62,h:43});
-      targets.push({kind:'portal',townLink:true,to,id:to,label:name,x,y:107,dir:'up',arrival:spawn,hitbox:{x:x-32,y:37,w:64,h:76}});
-    }
-    door(53,c.left,c.l,'#883a31');door(150,'airport',c.id==='boone'?'TO CLT':'AIRPORT','#285378');door(247,c.right,c.r,'#275650');
     // Both endpoints of a trail are mirrored compass points. All arrivals
     // stand in the central plaza rather than behind a sign or in a door.
     const signposts=[];
@@ -311,8 +269,7 @@ window.FarmTowns=(()=>{
             p.rect(x+i*(half+3+j+h),y-j+1,1,Math.max(1,j*2-1),'#ffe575');
           }
         }
-        const x=Math.floor(clock*13)%350-24;
-        p.rect(x,22,14,2,cream);p.rect(x+3,19,4,7,cream);p.rect(x,20,2,3,'#b44c39');}};
+        move(p,clock);}};
   }
   // Only the return flight on its own date can shorten the holiday.
   // An old boarding pass must never move the family out of a December visit.
@@ -336,6 +293,6 @@ window.FarmTowns=(()=>{
         line:'Here, kitty. I saved you a seat.'}
     ];
   }
-  return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
+  return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,coach,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
     get guiding(){return guiding;},get key(){return here().id;}};
 })();

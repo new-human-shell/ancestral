@@ -124,7 +124,7 @@ window.FarmFlights=(()=>{
       if(!FarmLife.merge(t.family?{usedPasses,familyFlightLeg:t.to==='charlotte'?1:2}:{usedPasses,boardingPass:null}))return;
       closeModal();
       if(t.family&&t.to==='austin')FarmGame.goHome();
-      else if(t.to==='boone')FarmTowns.walk('boone');
+      else if(t.to==='boone')FarmTowns.coach();
       else FarmTowns.arrive(t.to);
       FarmGame.note(t.family&&t.to==='charlotte'?'Austin connection · Gate 1':t.to==='boone'?'The Boone coach pulls up at App State.':city(t.to).name+' · '+hints[t.to],5);
     }
@@ -190,7 +190,7 @@ window.FarmFlights=(()=>{
     const blocks=[],block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
     const spawn={x:120,y:163};
     const targets=[
-      {kind:'portal',id:'exit',label:at.name+' · city exit',dir:'down',to:'crossroads',
+      {kind:'portal',id:'exit',label:at.name+' · walk into town',dir:'down',to:'town-walk',
         x:120,y:200,arrival:spawn,hitbox:{x:92,y:181,w:56,h:30}},
       {kind:'look',flights:true,id:'tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
       {kind:'look',flights:true,id:'board',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}

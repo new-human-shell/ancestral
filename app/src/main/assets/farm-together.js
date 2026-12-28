@@ -208,13 +208,13 @@ window.FarmTogether=(()=>{
   // unknown scene from a newer version is never a navigation instruction.
   function meetingPlace(key){
     if(typeof key!=='string'||!key)return;
-    const gate=/^(airport|crossroads):([a-z]+)$/.exec(key);
+    const gate=/^(airport|crossroads|town-walk):([a-z]+)$/.exec(key);
     if(gate){
       const city=FarmTowns.all.find(t=>t.id===gate[2]);
       if(!city)return;
       const airport=gate[1]==='airport';
       if(airport&&city.id==='boone')return; // Boone uses Charlotte's terminal.
-      return {city:city.id,stop:'',airport,label:city.name+(airport?' · '+city.code+' airport':' · Crossroads')};
+      return {city:city.id,stop:gate[1],airport,label:city.name+(airport?' · '+city.code+' airport':gate[1]==='town-walk'?' · On the path into town':' · Crossroads')};
     }
     if(!FarmTowns.routable(key)||['bus','laptop-outlet','family-nc'].includes(key))return;
     const city=FarmTowns.cityFor(key);
@@ -253,18 +253,14 @@ window.FarmTogether=(()=>{
     }
     // The peer can change rooms while this panel is open. Recheck both
     // people on activation and leave the walk under the player's control.
-    const atGate=dest.airport&&mine.place==='crossroads:'+dest.city;
-    button.textContent=dest.airport&&!atGate?'Walk to the airport junction':'Walk to '+who;
+    button.textContent='Walk to '+who;
     button.onclick=()=>{
       const current=pos();
       const matching=online?peerRole()&&live.place===key&&live.day===day:
         !fresh()&&FarmGame.routineFor(state.other)?.place===key;
       if(!visible()||screen!=='menu'||!current||!matching||failure||
           current.place!==mine.place||current.day!==day)return status();
-      if(atGate){
-        closeModal();
-        FarmGame.walkTo({kind:'portal',id:'airport'});
-      }else FarmTowns.guide(dest.city,dest.stop,who);
+      FarmTowns.guide(dest.city,dest.stop,who);
     };
   }
   function choose(){
