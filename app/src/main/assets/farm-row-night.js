@@ -68,6 +68,7 @@ window.FarmRowNight=(()=>{
     ],[
       ['Ride the loop',()=>ride(0,ready),'ride',ready.length===7?'All seven windows are lit.':'There’s always room.'],
       ...keys.map(k=>[name(k),()=>R.route(k),k,entry(k).piece||files[k][0]]),
+      window.FarmThursday?.button?.(),
       ['Walk through the station',go('square'),'station'],['Change for the Green Line','green-line','tram'],back
     ],(a,n)=>landscape(a,n,ready,false));
   }

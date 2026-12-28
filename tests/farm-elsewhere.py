@@ -15,6 +15,7 @@ AREAS = ('neighborhood grandma briarwood oakhurst elsewhen edmonton santabarbara
          'noon-arcade noon-tower noon-hall noon-office noon-press noon-roof noon-club noon-lunch '
          'bindery-yard bindery-edit bindery-wire bindery-press bindery-loft bindery-stacks bindery-garden bindery-letter bindery-stage bindery-dinner '
          'cord-office cord-moon cord-cup cord-cat cord-house cord-field cord-paper cord-stairs cord-far '
+         'thursday-car thursday-pier thursday-river '
          'row-square row-wash row-signal row-lockup row-cinema row-river row-table row-studio row-roof '
          'loop-market loop-counter loop-garden loop-wye loop-tower loop-garage loop-strand loop-hall loop-booth '
          'loop-quay loop-book loop-steps').split()

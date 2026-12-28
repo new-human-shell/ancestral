@@ -264,6 +264,21 @@ window.FarmScore=(()=>{
     '355.3-1. 383.5--- 466.4-1. 585.3--- 466.4-2. 595.2--- 6f6.9-2. 7---5-23 588.5-3. 5a5.3--- 688.6-4. a9863--- 466.4-2. 6-8-6-4- 5-2-7-5- 8-----..',
     '1-3-5-.. 3-1-3-.. 1-4-6-.. 1--3-5--');
 
+  // They used to say it on the walk back from the table. The first
+  // two bars come back slowly when the car is out on the water.
+  part('thursdays','See You Thursday','The old dining car',62,212,6,'thursdays','reed piano violin',
+    'CcFD GgAS FfCE DFGC',
+    '5.3-58 9--5-3 4-681- 2---.4 5.2-57 9-7-5. 6-83-2 3--s-7 8.6-8a b--8-s 5-83-2 3--5-7 6-426- 8-6-4. 5-7297 8----.',
+    '3-1.M1 2--1-- 4-1-2- 3---.5');
+  part('ferryride','A Table on Two Floats','Thursday service',62,221,8,'ferryride','flute harp horn',
+    'AaFE DcBG AFcE DfGC',
+    '6--.3-68 9-857--- 6--.4-68 7-535--- 4--.2-46 5-835--- f--.6-9a 9---.5-7 8-6.3-68 a-8.6-4- 5--.3-58 9-757--- 6--.4-26 8--.s-54 5-2.7-97 8-----..',
+    '3---1-32 3-5----- 4---2-14 3-2-1---');
+  part('supperbell','The Eighth Seat','Riverside · years later',62,128,6,'supperbell','piano cello breath',
+    'CcFD EASE FfcA DfRC',
+    '5-3-58 9---.3 4-68-- 6--4-2 3-2-57 8---.5 7--s-7 9----. 8-6-8a b---.s 5-83-- 6--3-2 4-2-6- 8--s-4 5--2-- 1----.',
+    '3----1 2--5-- 4--1-- 3----.');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -403,7 +418,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -503,6 +518,17 @@ window.FarmScore=(()=>{
       if(i===4&&b!==15)beat('bass',bass+7,.97,.131,2);
       if(!quiet&&b%4===1&&i===6)beat('mallet',root+h[3],.72,.084,0);
       if(b===15&&i===7)beat('china',root+h[4],.66,.067,3);
+    }else if(k==='thursdays'){
+      if(i===1||i===4)beat('pluck',root-12+h[i===1?1:3],.98,.13,i===1?1:3);
+      if(i===2||i===5)beat('brush',60,.37,.048,i===2?0:4,.07);
+      if(i===3&&b%4===2)beat('china',root+h[4],1.41,.062,3);
+    }else if(k==='ferryride'){
+      if(i%2===0)beat('harp',root-12+h[[1,3,4,2][i/2]],2.98,.093,i<4?0:4);
+      if(i===3||i===7)beat('brush',60,.76,.067,i===3?3:1,.22);
+      if(full&&i===4&&b%2===0)beat('horn',root-12+h[2],3.54,.084,2);
+    }else if(k==='supperbell'){
+      if((i===1||i===4)&&b!==15)beat('piano',root-12+h[i===1?1:2],2.79,.107,i===1?1:3);
+      if(b%4===3&&i===4)beat('china',root+h[4],2.81,.062,3,.27);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -670,6 +696,8 @@ window.FarmScore=(()=>{
     }
     if(area==='booth-lane')return 'crossing';
     if(['neighbor-cutting','neighbor-shed','neighbor-glass','neighbor-oven','neighbor-stairs'].includes(area))return 'wheel';
+    if(area==='thursday-river')return 'ferryride';
+    if(area.startsWith('thursday-'))return FarmYears.age()===28?'supperbell':'thursdays';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';

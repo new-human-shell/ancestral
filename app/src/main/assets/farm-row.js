@@ -47,14 +47,14 @@ window.FarmRow=(()=>{
     return places[line[stateTime(t)]]||'';
   }
   const present=(id,t)=>keys.filter(k=>location(k,t)===id);
-  function person(k){
+  function person(k,when=FarmYears.age()){
     const [name,years,no,hair,hairColor,skin,shirtColor]=cast[k];
-    const sex='Female',age=years+FarmYears.age()-3;
+    const sex='Female',age=years+when-3;
     const appearance={...AvatarMaker.preset(no,sex,age>59?4:3),hair,skin,hairColor:age>=57&&years<60?'#73616e':hairColor,
       shirtColor,visualAge:age,hat:0,facial:0,glasses:k==='erin'?1:k==='leda'?10:k==='isha'?11:0,detail:0};
     return {id:'row:'+k,name,sex,age,appearance,stationRow:k};
   }
-  function locals(id,t){return present(id.slice(4),t).map(person);}
+  function locals(id,t){return present(id.slice(4),t).map(k=>person(k));}
   const names=['Wash house','Radio','Unit 14','Cinema','Bridge','Long table','Photos','Roof'];
   const order=['wash','signal','lockup','cinema','river','table','studio','roof'];
   const centers=order.map((_,i)=>73+120*i);
@@ -125,6 +125,7 @@ window.FarmRow=(()=>{
     show('Station Row',fine(t.label+' · '+clock.date(clock.number(t)))+
       text('The old station clock runs a minute fast. People here still come out to wind it.'),[
       ['Step off at the wash house',room('square'),'row','The radio booth is next door.'],
+      window.FarmThursday?.button?.(),
       ['The Green Line','green-line','tram','Cross the tracks at the far end of the platform.'],
       ...keys.map(k=>[name(k),()=>route(k),k,nameOf(location(k,t))]),
       ['The last bus',()=>FarmRowNight.board(),'bus','The sign on the windshield has seven windows cut out of it.'],
@@ -141,6 +142,7 @@ window.FarmRow=(()=>{
       id&&['Go and say hello',()=>find(k,id),'visit',t.label],
       !id&&['Visit when '+name(k)+' is out',()=>find(k,meet.id,meet.n+3),'wake',hour(meet)+' · '+nameOf(meet.id)],
       ['Meet at '+nameOf(base(k)),()=>find(k,atWork.id,atWork.n+3),'work',hour(atWork)+' · Visit in time'],
+      window.FarmThursday?.option?.(k),
       ['Walk there now',room(base(k)),'door'],['The other doors',directory,'list'],
       FarmDay.away(FarmGame.inspect().area,t)&&['Return to the present',FarmDay.present,'present'],done
     ],'station');
