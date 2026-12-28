@@ -540,7 +540,7 @@ window.FarmSpool=(()=>{
     const s=now(),b=board(s),q=b.files[key],c=C();
     if(!q)return drawer();
     const motor=['bird','reply','round'].includes(key),t=task(s);
-    const d=b.drafts?.[key]||q,custom=['gift','new'].includes(key);
+    const d=b.drafts?.[key]||q,custom=['gift','new'].includes(key)||key.startsWith('hill');
     const root=page(q.name+' · edit',
       (custom?'<label class="sp-label">Name<input type="text" maxlength="18"></label>':'')+
       '<label class="sp-label">One instruction per line<textarea class="sp-code" rows="'+(motor?5:8)+'" maxlength="'+c.maxChars+'" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea></label>'+
@@ -585,7 +585,8 @@ window.FarmSpool=(()=>{
     }
     function restore(){
       let old;
-      if(key==='gift')old=s.sent[0]?.file;
+      if(b.hillOriginal?.[key])old=b.hillOriginal[key];
+      else if(key==='gift')old=s.sent[0]?.file;
       else if(key==='reply')old={name:q.name,src:'move 5\ngrab\nmove -3'};
       else if(key==='round')old={name:q.name,src:'move mail\ngrab\nmove goal\ndrop'};
       else old=c.card(me(),c.files.indexOf(key));

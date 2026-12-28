@@ -1,0 +1,52 @@
+/* The Hill That Calls Back • indigo cloth, warm paper, iron type. */
+[data-kind=life-hill] .dialog-inner{padding:13px}
+[data-kind=life-hill] .dialog-head{margin-bottom:7px}
+[data-kind=life-hill] .dialog-head h2{font-size:clamp(19px,5vw,25px);line-height:1.2;overflow-wrap:anywhere}
+[data-kind=life-hill] .life-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
+[data-kind=life-hill] .life-option{font-size:15px;line-height:1.24;padding:8px;overflow-wrap:anywhere;white-space:normal;min-width:0}
+[data-kind=life-hill] .life-actions button:first-child,
+.hc .hc-grid .life-option[aria-pressed=true]{background:#394875;color:#fff6da;border-color:#33263b;box-shadow:inset 0 2px #7a8cb0}
+[data-kind=life-hill] .life-actions button:first-child small,.hc .hc-grid .life-option[aria-pressed=true] small{color:#ffe5b2}
+[data-kind=life-hill] .life-actions button:last-child:nth-child(odd),
+[data-kind=life-hill] .life-actions button:is([data-choice^=way-],[data-choice^=reply-]){grid-column:1/-1}
+[data-kind=life-hill] .life-actions button[data-choice=way-1]{background:#8b3531;color:#fff6da;box-shadow:inset 0 2px #e98548;border-color:#55283d}
+[data-kind=life-hill] .life-actions button[data-choice=way-1] small{color:#ffebb5}
+[data-kind=life-hill] :is(button,input,textarea):focus-visible{outline:3px solid #ae3a25;outline-offset:1px}
+.hc{color:#3f2b45;overflow-wrap:anywhere}
+.hc .life-pixel{max-width:384px;margin:7px auto 10px;image-rendering:pixelated}
+.hc .hc-touch{touch-action:manipulation;cursor:crosshair}
+.hc p{font-size:15px;margin:7px 0;white-space:pre-wrap}
+.hc .life-note{font:12px/1.4 system-ui,sans-serif;color:#61403f;margin:7px 0}
+.hc .hc-date{color:#334367;background:#f1d4a9;padding:4px 6px;font:600 12px/1.37 system-ui,sans-serif;text-align:center}
+.hc .hc-ribbon{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font:600 13px/1.35 system-ui,sans-serif;margin:7px 0;color:#862a38}
+.hc .hc-ribbon span{text-align:right;color:#2b4366}
+.hc .hc-leaf{margin:7px 0;padding:5px 9px;background:#fff1cc;border-left:4px solid #a74635}
+.hc .hc-leaf b{font:700 13px/1.3 system-ui,sans-serif;color:#772e3a}
+.hc .hc-leaf:nth-of-type(even){border-color:#4e6485}
+.hc .hc-leaf:nth-of-type(even) b{color:#37436d}
+.hc .hc-leaf p,.hc .hc-speaker p{margin:2px 0}
+.hc .hc-speaker{gap:10px;margin:9px 0}
+.hc .hc-speaker b{color:#832d38}
+.hc :is(textarea,input){margin:5px 0;display:block;font-size:16px;max-width:100%;width:100%;min-width:0;box-sizing:border-box}
+.hc textarea{padding:8px;background:#fff3d3;color:#412b45;border:2px solid #804739;border-radius:5px;resize:vertical;line-height:1.35}
+.hc textarea[data-hc=text],.hc textarea[data-hc=body]{font-family:ui-monospace,monospace}
+.hc .hc-grid{display:grid;gap:6px;margin:6px 0}
+.hc .hc-grid:empty,.hc .hc-status:empty{display:none}
+.hc-grid.hc-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hc-grid.hc-g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hc-grid.hc-g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hc-grid.hc-g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+[data-kind=life-hill] .hc-grid .life-option{padding:6px 4px;font-size:14px;line-height:1.2;text-align:center}
+.hc .hc-grid .life-option small{font:12px/1.2 system-ui,sans-serif}
+.hc .hc-grid .life-option .hc-icon{display:block;image-rendering:pixelated;width:22px;height:22px;margin:0 auto 2px;background:#ffe3ac;border-radius:2px}
+[data-kind=life-hill] .hc-grid:is(.hc-g5,[data-hc=strip]) .life-option{font:600 13px/1.18 system-ui,sans-serif;padding:6px 2px}
+.hc .hc-grid .life-option:only-child{grid-column:1/-1}
+.hc .hc-grid .life-option:disabled{background:#efddaf;border-color:#b99361;color:#75534c;cursor:auto;box-shadow:none}
+@media(max-width:357px){
+  [data-kind=life-hill] .life-option{font-size:14px}
+  .hc .hc-grid{gap:4px}
+  [data-kind=life-hill] .hc-grid .life-option{font-size:13px;padding-inline:2px}
+  .hc .hc-grid .life-option small,.hc .hc-date{font-size:11px}
+  .hc .hc-ribbon{font-size:12px}
+}
+@media(max-height:520px){.hc .life-pixel{max-width:55vh}}

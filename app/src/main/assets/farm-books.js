@@ -69,6 +69,7 @@ window.FarmBooks=(()=>{
       else if(id==='school'||id==='workshop')FarmBookSchool[id](c);
       else{
         FarmBookWorlds[id](c);
+        if(id==='writing')path('hill-arrive','The Hill That Calls Back');
         if(id==='we')path('river-arrive','Walk into the Lower River');
         if(s.done)path('fold',books.fold?.accepted?'Unfold the map':'A folded map in the spine');
       }

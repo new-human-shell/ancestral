@@ -312,6 +312,17 @@ window.FarmScore=(()=>{
     '3.5-8-53 2-575--- 3.6-8-63 4-686--- 4.6-9-64 5-792--- 3.5-8-9a 7-----53 4.6-b-86 5-793--- 6.8-a-98 6----.53 4.6-9-86 4-681--- 2.5-7-97 8-----..',
     '1---3-2- 2--57--- 6---3-1- 2--4-6--');
 
+  // Twin valleys answer one another. The high part first appears
+  // as four lamps in the dusk and returns in the written language.
+  part('signalhill','One Lamp for Yes','The Hill That Calls Back',59,266,6,'signalhill','horn flute strings',
+    'CgAE FDGR CgAE FfGC',
+    '1-35-- 2--5-7 6-38-6 7---.5 6-84-8 9---.6 5-27-9 8-75-- a-85-- 9-57-9 8-6-38 7---.5 6-864- s-854- 5-7297 8----.',
+    '1--35- 5--2-3 3-6--- 5---..');
+  part('signs','Let Me Write It Down','The alphabet at the window',59,293,6,'signs','pluck reed flute',
+    'CDED FGCE ADFf CGJC',
+    '1.35.. 6.492- 3.5-7. 6-42-5 4.68.. 7.59-. 8.53-8 7----. 6.8-a8 6.49-6 4-68-4 s-854- 5.83-5 7.295- 3.58-a 8---..',
+    '1--3-- 2-46-- 3-57-- 6---..');
+
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -451,7 +462,7 @@ window.FarmScore=(()=>{
   function scoreTick(song){
     const p=song.piece,{meter:m,style:k}=p;
     const i=song.index%m,bar=Math.floor(song.index/m)%48,b=bar%16,pass=Math.floor(bar/16);
-    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
+    const tender=['cradle','still','letter','tide','glass','ice','cord','margin','pavement','signalhill','shards','dawnwatch','supperbell'].includes(k),odd=k==='gears',march=k==='march';
     const full=pass===1||(pass===2&&b>7&&b<14);
     const quiet=bar<3||bar>=46||k==='letter'&&bar<8;
     const transpose=pass===2&&b<8?(tender?-5:5):0;
@@ -594,6 +605,14 @@ window.FarmScore=(()=>{
         beat('bell',root+h[1],1.61,.068,0);
         beat('bell',root+h[1],1.34,.043,4,.55);
       }
+    }else if(k==='signalhill'){
+      if(i===3)beat('harp',root-12+h[2],2.11,.108,3);
+      if(i===0&&b%4!==3)beat('bell',root+h[2]+12,1.65,.063,b%2?0:4,.08);
+      if(i===5&&b%4===2)beat('bell',root+h[1]+12,1.26,.051,b%2?4:0,.29);
+    }else if(k==='signs'){
+      if(i===0||i===3)beat('mallet',root-12+h[i?2:1],.92,.125,i?3:1);
+      if(i===2&&b%2)beat('brush',60,.33,.053,1);
+      if(i===5)beat('china',root+h[2],1.1,b%4===3?.047:.074,3);
     }else if(k==='rider'){
       if(i===0||i===4)beat('pluck',root-12+h[i?3:1],1.12,.135,i?4:0);
       if(i===1||i===3||i===5)beat('brush',60,.38,.042,i===1?3:1,.07);
@@ -770,6 +789,7 @@ window.FarmScore=(()=>{
       return s&&FarmRiver.flood(s)?'torrent':'silt';
     }
     if(area.startsWith('backroad-'))return 'backroad';
+    if(area.startsWith('hill-'))return 'signalhill';
     if(area.startsWith('cord-'))return 'receiver';
     if(area.startsWith('bindery-')){
       if(area==='bindery-stage')return 'paperback';
