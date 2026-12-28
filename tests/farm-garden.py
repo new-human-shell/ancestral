@@ -12,6 +12,7 @@ spec.loader.exec_module(farm)
 def test(browser):
     p, errors = farm.household(browser, 10, 15)
     p.set_default_timeout(3000)
+    p.set_default_navigation_timeout(30000)
 
     def walk(key):
         farm.walk(p, 'look', key, 'modal', 20000)
@@ -62,10 +63,23 @@ def test(browser):
     walk('garden-book')
     assert 'California poppy' in body() and '<i>sail</i>' in body()
     choose(1)
-    farm.click(p, '[data-choice="clocks"]')
-    farm.click(p, '[data-choice="marks"]')
-    farm.click(p, '[data-choice="age28"]')
-    close()
+    assert 'time travel void' in body()
+    assert not p.locator('[data-choice=clocks]').count()
+    farm.click(p, '[data-choice="outlet"]')
+    for _ in range(25):
+        p.clock.run_for(400)
+        if p.evaluate('FarmVoid.plugged()'):
+            break
+    assert p.evaluate('FarmVoid.plugged()')
+    farm.click(p, '#farm-action')
+    farm.click(p, '[data-laptop-tab=tty]')
+    for command in ('su', 'time travel luna 28'):
+        p.fill('#tty-input', command)
+        p.keyboard.press('Enter')
+        p.clock.run_for(120)
+    assert farm.data(p)['yearAge'] == 28
+    p.evaluate("if(modal.open)closeModal();FarmGame.visitPlace('garden')")
+    farm.preview_date(p, '2027-01-01')
     walk('garden-bench')
     assert 'climb up' in body()
     choose(2, 0)

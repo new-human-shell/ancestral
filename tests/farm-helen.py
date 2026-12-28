@@ -59,7 +59,7 @@ def run(browser):
 
     def greeting(year, key, visits):
         return page.evaluate("""([year,key,visits])=>{
-            FarmDay.previewDay(year+'-12-28');
+            FarmDay.previewMoment(Date.UTC(year,11,28,10,30)/60000);
             FarmRow.remember(key,{visits});
             FarmRowDays.hello(key,'wash');
             return modal.innerText;
@@ -72,9 +72,9 @@ def run(browser):
     assert 'Some people say I am more young now than I was ten years ago.' in greeting(2026, 'debbie', 2)
     assert 'my kid' in greeting(2035, 'breezy', 1)
     assert page.evaluate("FarmRow.person('breezy').age") == 40
-    page.evaluate("FarmDay.previewDay('2016-12-28')")
+    farm['preview_date'](page,'2016-12-28')
     assert page.evaluate("FarmRow.person('debbie').age") == 21
-    page.evaluate("FarmDay.previewDay('2026-12-28')")
+    farm['preview_date'](page,'2026-12-28')
     assert page.evaluate("""()=>{
       for(const key of ['debbie','breezy']){
         const a=FarmRow.person(key,3),b=FarmRow.person(key,28),lift=FarmLiftPassengers.actor(key);

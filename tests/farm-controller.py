@@ -44,13 +44,13 @@ def run(browser):
     press(6)
     equip('phone')
     press(3)
-    assert page.locator('.pocket-apps button:visible').count()==9
+    assert page.locator('.pocket-apps button:visible').count()==12
     press(1)
     assert not page.evaluate('modal.open')
     check_choices(0)
     page.evaluate("pad.id='Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)'")
     press(2)
-    assert page.locator('.pocket-apps button:visible').count()==9
+    assert page.locator('.pocket-apps button:visible').count()==12
     press(0)
     assert not page.evaluate('modal.open')
     check_choices(1)

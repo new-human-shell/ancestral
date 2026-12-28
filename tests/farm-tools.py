@@ -19,7 +19,7 @@ def run(browser):
     def choice():return p.evaluate("FarmYard.selected")
     assert choice()=='phone'
     tap('#farm-telephone')
-    assert p.locator('.pocket-apps button:visible').count()==9
+    assert p.locator('.pocket-apps button:visible').count()==12
     shot('phone')
     tap('[data-app=contacts]')
     press('links')
@@ -86,4 +86,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as b:run(b)
-    print('PASS nine icons, Y and C, triggers, pickaxe, exchange, privacy, deduplication and voicemail')
+    print('PASS twelve icons, Y and C, triggers, pickaxe, exchange, privacy, deduplication and voicemail')

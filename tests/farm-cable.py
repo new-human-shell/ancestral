@@ -29,7 +29,7 @@ def run(browser):
     shot('done')
     p.evaluate("closeModal();FarmGame.visitPlace('boone')")
     tap('#farm-telephone')
-    assert p.locator('.pocket-apps button:visible').count()==9
+    assert p.locator('.pocket-apps button:visible').count()==12
     shot('phone')
     tap('[data-app=shell]')
     assert p.evaluate("!FarmVoid.plugged()&&FarmTTY.mobile()&&!FarmTTY.root()")
