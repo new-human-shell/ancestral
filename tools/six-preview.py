@@ -1,5 +1,6 @@
 """Build a single-file cartridge with the same game scripts as Ancestral."""
 import base64
+import json
 import re
 import sys
 from pathlib import Path
@@ -8,8 +9,13 @@ assets = Path(__file__).resolve().parents[1] / "app/src/main/assets"
 index = (assets / "index.html").read_text()
 styles = "\n".join((assets / file).read_text() for file in re.findall(r'href="(farm-six[^"]*\.css)"', index))
 scripts = ["farm-age.js", "avatar.js", "farm-sprites.js", "farm-art.js", "farm-places-art.js", "farm-wilmington-students.js",
-           "farm-we-notices.js", "farm-records.js", "farm-jarrod-audio.js"] + re.findall(r'src="(farm-six[^"]*\.js)"', index)
+           "farm-we-notices.js", "farm-jarrod-audio.js"] + re.findall(r'src="(farm-six[^"]*\.js)"', index)
 js = "\n;\n".join((assets / file).read_text() for file in scripts)
+# Keep the single-file cartridge playable without the app's asset directory.
+tracks = {p.stem: 'data:audio/ogg;base64,' + base64.b64encode(p.read_bytes()).decode()
+          for p in sorted((assets / 'six-music').glob('*.opus'))}
+js = 'const cartridgeTracks=' + json.dumps(tracks) + ';\n' + js.replace(
+    "audio.src='six-music/'+track+'.opus';", "audio.src=cartridgeTracks[track];")
 font = base64.b64encode((assets / "fonts/Jersey10-Regular.ttf").read_bytes()).decode()
 license_text = (assets / "fonts/OFL.txt").read_text()
 page = """<!doctype html><html lang="en"><meta charset="utf-8">

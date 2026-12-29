@@ -70,6 +70,7 @@ final class LocalAssets extends WebViewClient {
         else if (path.matches("/fonts/[a-zA-Z0-9_-]+\\.ttf")) type = "font/ttf";
         else if (path.matches("/fonts/[a-zA-Z0-9_-]+\\.woff")) type = "font/woff";
         else if (path.matches("/art/[a-zA-Z0-9_-]+\\.png")) type = "image/png";
+        else if (path.matches("/six-music/[a-z]+\\.opus")) type = "audio/ogg";
         else return missing();
 
         try {
@@ -78,9 +79,9 @@ final class LocalAssets extends WebViewClient {
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
             headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self'; "
-                + "style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src blob:; connect-src wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src blob:; "
+                + "style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src wss://thedynamiclinker.com/yhwh/ios/ancestral/api/together https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/ https://api.open-meteo.com/v1/forecast https://geocoding-api.open-meteo.com/v1/search; worker-src blob:; "
                 + "frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
-            return new WebResourceResponse(type, type.startsWith("image/") || type.startsWith("font/") ? null : "UTF-8",
+            return new WebResourceResponse(type, type.startsWith("image/") || type.startsWith("font/") || type.startsWith("audio/") ? null : "UTF-8",
                 200, "OK", headers, data);
         } catch (IOException e) {
             return missing();

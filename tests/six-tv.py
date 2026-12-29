@@ -1,6 +1,9 @@
-"""The opening keeps a visible YouTube slot clear of the game and its controls."""
-import runpy
+"""The quest fills the phone screen and plays the six bundled recordings offline."""
+import os
 from pathlib import Path
+import runpy
+
+from playwright.sync_api import sync_playwright
 
 day = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
@@ -8,57 +11,84 @@ day = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 def run(browser):
     page, errors = day['household'](browser, 15, 10, vacation=True)
     page.context.set_offline(True)
-    page.set_default_timeout(3000)
+    page.clock.resume()
+    page.set_default_timeout(5000)
+    game = page.locator('.six-game')
+    mode = game.locator('[data-playback]')
+
+    def playing(track):
+        # Check that Chromium actually decodes samples, even with networking off.
+        page.wait_for_function("""track => {
+            const a = modal.querySelector('.six-game audio');
+            return a?.currentSrc.endsWith('/six-music/' + track + '.opus') &&
+                a.loop && !a.paused && !a.muted && a.volume > 0 && a.currentTime > 0;
+        }""", arg=track)
+
     page.evaluate("""() => {
-        window.played = [];
-        window.slot = null;
-        Object.defineProperty(navigator, 'userActivation', {value:{isActive:false}});
-        window.AncestralGPT = {
-            playRecord: id => played.push(id),
-            recordFrame: (...rect) => { slot = rect; },
-            stopRecord: () => { slot = null; },
-            openRecord: () => { throw Error('Unexpected external playback'); }
-        };
+        window.unexpected = [];
+        const record = () => unexpected.push('external player');
+        window.AncestralGPT = {playRecord:record, openRecord:record, recordFrame:record, stopRecord:record};
+        AncestralNative.speakQuest = id => unexpected.push(id);
+        AncestralNative.stopQuestVoice = () => {};
+        if (window.speechSynthesis) speechSynthesis.speak = () => unexpected.push('speech');
+        FarmLife.set('sixSpoken', true);
+        FarmLife.set('sixMusic', 'video');
         FarmSixQuest.open();
     }""")
-    page.clock.run_for(100)
-    retry = page.locator('.six-retry button')
-    assert page.evaluate('!played.length && !slot') and retry.is_visible()
-    page.evaluate('navigator.userActivation.isActive = true')
-    retry.tap()
-    page.clock.run_for(100)
-    assert page.evaluate('played') == ['1m_iDaqvGTY']
-    assert not retry.is_visible()
+    playing('marle')
+    assert mode.input_value() == 'bundled'
+    assert game.locator('audio').count() == 1 and game.locator('audio').is_hidden()
+    assert not game.locator('iframe, video, .mix-stage, .six-retry').count()
 
-    for width, height in [(396, 768), (390, 844), (320, 568), (844, 390)]:
+    for width, height in [(396, 768), (320, 568), (844, 390), (390, 844)]:
         page.set_viewport_size({'width': width, 'height': height})
-        page.clock.run_for(100)
-        assert page.locator('.six-audio .mix-stage').is_visible()
-        state = page.evaluate("""() => {
-            const box = selector => {
-                const {x,y,width,height} = modal.querySelector(selector).getBoundingClientRect();
-                return [x,y,width,height].map(Math.round);
-            };
-            return {
-                stage: box('.six-audio .mix-stage'),
-                scene: box('.six-display canvas'),
-                next: box('.six-controls button'),
-                native: slot?.map((n,i) => Math.round(n * (i%2 ? innerHeight : innerWidth)))
-            };
-        }""")
-        assert state['stage'] == state.get('native'), state
-        for x, y, w, h in state.values():
-            assert 0 <= x < x+w <= width and 0 <= y < y+h <= height, state
-        x, y, w, h = state['stage']
-        assert (w, h) == (200, 200), state
-        for left, top, cw, ch in (state['scene'], state['next']):
-            if width < height:
-                assert y+h <= top, state
-            else:
-                assert x+w <= left or left+cw <= x, state
-        assert not page.locator('.six-audio .mix-record :is(h3,p,a,button):visible').count()
+        scene, button = [game.locator(s).bounding_box() for s in ('.six-display canvas', '.six-controls button')]
+        for r in (scene, button):
+            assert 0 <= r['x'] < r['x'] + r['width'] <= width + 1, r
+            assert 0 <= r['y'] < r['y'] + r['height'] <= height + 1, r
+        assert (scene['y'] + scene['height'] <= button['y'] or
+                scene['x'] + scene['width'] <= button['x']), (scene, button)
 
-    page.evaluate("document.querySelector('.six-game [data-exit]').click()")
-    assert page.evaluate('!modal.open && !slot')
+    game.locator('[data-music]').tap()
+    assert 'YouTube' not in game.inner_text()
+    for key, track in [('jason', 'main'), ('ramya', 'lucca'), ('mei', 'ayla'),
+                       ('luna', 'frog'), ('trial', 'trial')]:
+        game.locator('[data-song]').select_option(key)
+        game.locator('[data-preview]').tap()
+        playing(track)
+    game.locator('[data-return]').tap()
+    playing('marle')
+    game.locator('[data-music]').tap()
+    mode.select_option('silent')
+    assert game.locator('audio').evaluate('a => a.paused')
+    game.locator('[data-return]').tap()
+    game.locator('[data-exit]').tap()
+    page.evaluate('FarmSixQuest.open()')
+    assert mode.input_value() == 'silent' and game.locator('audio').evaluate('a => a.paused')
+
+    # An older save with voices enabled should still show Luna's lines as text.
+    page.evaluate("""() => {
+        closeModal();
+        FarmLife.set('sixMusic', 'remix');
+        FarmLife.set('sixFeetApart', {...FarmLife.get('sixFeetApart'), phase:'team'});
+        FarmSixQuest.open();
+    }""")
+    assert mode.input_value() == 'bundled'
+    for _ in range(20):
+        if game.locator('.six-speech h3').inner_text() == 'Luna':
+            break
+        game.locator('.six-next').tap()
+    playing('frog')
+    page.evaluate("window.lastTrack = modal.querySelector('audio')")
+    game.locator('[data-exit]').tap()
+    assert page.evaluate('!modal.open && lastTrack.paused')
+    assert page.evaluate('unexpected') == [], page.evaluate('unexpected')
     assert not errors, errors
     page.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS offline quest soundtrack, phone layout, previews, silent mode and text dialogue')

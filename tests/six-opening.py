@@ -1,18 +1,25 @@
-"""Opening, family call, resume after phone, and first time jump."""
+"""Play the Christmas visit, the call back, the full nap and the first time jump."""
+import os
 import runpy
 from pathlib import Path
+
+from playwright.sync_api import sync_playwright
 
 day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
 def run(browser):
     p,errors=day["household"](browser,15,10,vacation=True)
-    p.set_default_timeout(2500)
+    p.context.set_offline(True)
+    p.set_default_timeout(3000)
     p.evaluate('''() => {
         window.played=[];window.spoken=[];
         AncestralNative.speakQuest=(id,line)=>spoken.push([id,line]);
         AncestralNative.stopQuestVoice=()=>{};
-        Object.defineProperty(navigator,'userActivation',{value:{isActive:true}});
-        window.AncestralGPT={playRecord:id=>played.push(id),recordFrame(){},stopRecord:()=>played.push('-')};
+        const play=HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play=function(){
+          if(this.closest('.six-game'))played.push(this.dataset.track);
+          return play.call(this);
+        };
         FarmSixQuest.open();
     }''')
     p.clock.run_for(200)
@@ -24,6 +31,15 @@ def run(browser):
         if 'Call Ramya' in text:
             p.evaluate("closeModal(); FarmSixQuest.open()")
             assert 'Call Ramya' in p.locator('.six-controls').inner_text()
+        if 'Skip to 2:00' in text:
+            p.clock.fast_forward(5000)
+            assert '1:52 PM' in p.locator('.six-controls').inner_text()
+            assert p.evaluate("modal.querySelector('audio').paused")
+            p.clock.fast_forward(5000)
+            assert '2:00 PM' in p.locator('.six-controls').inner_text()
+            continue
+        if 'Chicken.' in text:
+            assert p.evaluate("modal.querySelector('audio').paused")
         assert p.evaluate('''() => {
           const el=document.querySelector(".six-controls button"),r=el.getBoundingClientRect();
           return r.bottom<=innerHeight&&r.right<=innerWidth;
@@ -32,12 +48,12 @@ def run(browser):
         p.clock.fast_forward(100)
     assert not errors,errors
     assert 'Step through together' in lines[-1],lines[-6:]
-    for phrase in ['Uncle Jarrod','Independence Mall','Bunny','rather die','about time','nap','Call Mei back','Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger','Step through together']:
+    for phrase in ['Uncle Jarrod','Independence Mall','Bunny','never call anybody','nap','Call Mei back',
+                   'Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger',
+                   'Visit completed on your behalf','Do I know you?','Step through together']:
         assert any(phrase in line for line in lines),phrase
-    assert ['luna','Daddy, I am inside a frog.'] in p.evaluate('spoken')
-    assert p.evaluate('played.filter(id=>id!=="-")')==[
-        '1m_iDaqvGTY','wR91d9itVZ4','wR91d9itVZ4','_4RVVLK12MA','DsLvq5OYrDo',
-        'q7229hdxcSM','wR91d9itVZ4','HLM8QHa23Nw','wR91d9itVZ4','wR91d9itVZ4']
+    assert p.evaluate('spoken')==[]
+    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','main','main']
     p.evaluate("document.querySelector('.six-controls button').click()")
     p.clock.fast_forward(4500)
     assert 'Wilmington, North Carolina' in p.locator('.six-controls').inner_text()
@@ -50,3 +66,9 @@ def run(browser):
     assert p.evaluate("JSON.stringify(FarmLife.get('sixFeetApart'))===prev")
     assert p.evaluate('!modal.open')
     p.close()
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS opening, music, nap, departure and replay')

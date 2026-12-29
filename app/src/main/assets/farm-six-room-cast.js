@@ -38,6 +38,42 @@ window.FarmSixRoomCast=(()=>{
     }
     for(const i of [-7,5]){r(i,2,2,7,rim);r(i,2,1,6,leaf);}
   }
+  // The tag is still legible underneath the two pen strokes.
+  function gift(d,elapsed){
+    const r=(x,y,w,h,color)=>{d.fillStyle=color;d.fillRect(x,y,w,h);};
+    const ink='#2d1927',paper='#ffe9b6',green='#307362';
+    d.save();
+    r(0,0,352,216,'#0d1024af');
+    d.translate(0,Math.round(24*(1-Math.min(1,elapsed*3))**3));
+    r(59,52,223,128,'#100c2066');
+    r(54,43,216,130,ink);r(57,46,210,124,green);
+    r(60,50,204,102,'#98ce9b');r(64,54,196,94,'#54313c');
+    // Folded tissue paper, and the matching pair of red rubber boots.
+    for(let x=68;x<256;x+=4){
+      const y=57+Math.round(3*Math.sin(x*.3));
+      r(x,y,4,144-y,x%28===0?'#d09e80':'#f4d9aa');
+    }
+    for(const [x,y] of [[79,66],[122,71]]){
+      d.save();d.translate(x,y);
+      r(0,0,34,62,ink);r(3,3,28,55,'#b03337');r(6,3,21,50,'#ed5243');
+      r(-2,-2,38,12,ink);r(1,1,32,6,'#ffb056');r(4,1,20,2,'#ffe59b');
+      r(8,12,4,28,'#ff9b66');r(26,39,18,24,ink);r(42,43,8,20,ink);
+      r(4,42,37,17,'#ed5243');r(40,46,7,13,'#d13839');
+      r(4,54,43,5,'#b12b39');r(29,44,10,3,'#ff9164');
+      r(0,60,50,6,ink);r(3,60,44,2,'#faae56');
+      for(let i=0;i<6;i++)r(i*8+1,64,6,4,ink);
+      d.restore();
+    }
+    r(58,154,208,3,'#58a67b');r(148,153,15,17,'#ffc963');
+    r(185,89,115,66,ink);r(188,92,109,60,paper);
+    r(192,96,101,52,'#ca814c');r(193,97,99,50,paper);
+    r(199,113,6,6,'#995335');r(200,114,4,4,ink);
+    for(let i=0;i<28;i++)r(173+i,101+Math.round(i*.5),2,2,'#eab054');
+    d.fillStyle='#3c2730';d.textAlign='left';d.font='19px "Ancestral Pixel",monospace';
+    d.fillText('To Luna',211,115,76);d.fillText('Uncle Jarrod',210,137,77);
+    for(let i=0;i<30;i++){r(209+i,134-Math.floor(i/5),2,1,ink);r(209+i,128+Math.floor(i/4),2,1,ink);}
+    d.restore();
+  }
   function create(){
     const people=new Map();
     function member(id){
@@ -80,7 +116,7 @@ window.FarmSixRoomCast=(()=>{
       }
       d.restore();
     }
-    return {draw,portrait};
+    return {draw,portrait,gift};
   }
   return {create};
 })();

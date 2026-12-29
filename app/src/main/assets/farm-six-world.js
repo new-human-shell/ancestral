@@ -294,7 +294,7 @@ window.FarmSixWorld=(()=>{
       const background=(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,
         court:on=>score.cue(on?'trial':music),
-        clerk:text=>text?voice.speak('court',text):voice.quiet(),finish:({win})=>{
+        clerk:text=>text?voice.readTranscript(text):voice.quiet(),finish:({win})=>{
         battle=null;menu('result');
         if(!win){
           s.falls++;save();score.cue('jarrod');

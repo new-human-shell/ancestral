@@ -105,7 +105,6 @@ window.FarmSixQuest=(()=>{
       host.append(el);return el;
     }
     function blank(mode){
-      if(speaker==='luna')voice.quiet();
       speaker='';beat=next=null;root.dataset.six=mode;
       controls.replaceChildren();controls.scrollTop=0;
     }
@@ -140,7 +139,6 @@ window.FarmSixQuest=(()=>{
         copy.append(name,words);pane.append(copy);controls.append(pane);
         function speak(){
           beat=null;speaker=actor;lineAt=now;pane.style.visibility='';
-          if(id==='luna')voice.speak(id,words.textContent);
         }
         if(pause){
           pane.style.visibility='hidden';
@@ -206,14 +204,29 @@ window.FarmSixQuest=(()=>{
         if(talk){const u=y+dy-(id==='luna'?29:39)+Math.round(1.2*Math.sin(t*6));
           pixel(x-3,u,7,2,'#ffe9a1');pixel(x-2,u+2,5,2,'#ffe9a1');pixel(x-1,u+4,3,1,'#ffe9a1');}
       }
+      if(!family&&!call&&scene==='room'){
+        // The little green box sits between them until Jason opens it.
+        pixel(154,149,24,3,'#38223488');
+        pixel(155,140,22,10,'#142634');pixel(156,141,20,8,'#286758');
+        pixel(154,139,24,4,'#142634');pixel(155,140,22,2,'#67b88a');
+        pixel(164,140,3,9,'#f7c768');pixel(166,141,7,4,'#ffefbf');
+      }
       person('jarrod',196,131,'left');
-      person('jason',139,138,'right');
+      // When Jarrod no longer knows him, Jason crosses the room.
+      const reach=scene==='reach'?Math.min(1,r/.72):0;
+      if(reach>0&&reach<1)roomCast.draw(d,'jason',139+41*reach,138-7*reach,t,{face:'right',pose:'walk'});
+      else person('jason',139+41*reach,138-7*reach,'right');
+      if(reach===1){
+        pixel(183,119,10,4,'#372136');pixel(184,119,8,3,'#c88062');
+        pixel(186,118,4,3,'#f6ba8a');pixel(187,119,2,1,'#ffe1b2');
+      }
       if(family){person('ramya',114,161,'right',.05);person('mei',218,163,'left',.28);person('luna',167,174,'up',.43);}
       if(scene==='sandwich')person('cindy',258,162,'left',.01);
       if(scene==='costume'&&r<1.2){
         for(let j=0;j<64;j++)pixel(90+j*37%148,180-((j*11+r*85)%96),2,3,j%2?'#ffca69':'#66dfda');
       }
       d.restore();
+      if(scene==='gift')roomCast.gift(d,r);
       if(call){
         pixel(0,0,352,216,'#0f102590');pixel(102,10,148,196,'#0c0f1e');pixel(105,13,142,190,'#43647b');
         pixel(107,15,138,186,'#162139');pixel(159,18,34,3,'#0b1425');
@@ -259,25 +272,11 @@ window.FarmSixQuest=(()=>{
     }
     function portal(){
       scene='tear';stageAt=now;fx('warp');
-      say(story.gate,()=>{
-        score.cue('jason');
-        say(['ramya That’s it. I’ve got the doors open.',
-          'jarrod Hey, Wilkes. If we get there and I don’t know you again…',
-          'jason I’ll just sit down next to you.',
-          '~550 jason It worked the first time.'],sandwiches);
-      });
+      say(story.gate,()=>say(story.boarding,sandwiches));
     }
     function sandwiches(){
       scene='sandwich';stageAt=now;score.cue('silence');fx('scratch');
-      say(['~650 cindy Do you guys want some sandwiches? I’m making sandwiches.',
-        'jason No, thank you, Mrs. Drobot.',
-        'cindy Chicken.',
-        '~450 jason Actually, yeah. Thank you.',
-        'luna I don’t want sandwiches.',
-        'mei Let’s be polite, baby girl.',
-        'luna No sandwiches, please.',
-        'cindy I’ll cut yours in triangles.',
-        'luna Two triangles, please.'],()=>{
+      say(story.sandwiches,()=>{
         score.cue('jason');
         choose('October 2000','The school bus has stopped outside Jarrod’s house.',[
           [preview?'Return to saved journey':'Step through together',()=>timed('leaving',5.8,'Wilmington, North Carolina','Skip',launch)],
@@ -286,7 +285,11 @@ window.FarmSixQuest=(()=>{
     }
     function friday(fast){
       fx('warp');s.message=fast?'door':'pizza';
-      say(story.early,portal);
+      say([fast?'jason “Coming over at six. Leave the door open.”':'jason “Six o’clock. I’m bringing pizza.”',
+        ...story.early],()=>{
+        scene='reach';stageAt=now;
+        say(story.undo,portal);
+      });
     }
     function insert(){
       scene='costume';costume=true;stageAt=now;fx('find');
@@ -294,7 +297,7 @@ window.FarmSixQuest=(()=>{
         ['Coming over at six. Leave the door open.',()=>friday(true)],['Six o’clock. I’m bringing pizza.',()=>friday(false)]]));
     }
     function arrive(){
-      s.phase='team';save();family=costume=true;call='';stageAt=now;
+      s.phase='team';save();family=costume=true;scene='room';call='';stageAt=now;
       score.cue('mei');
       say(story.visit,()=>choose('Super Nintendo','Chrono Trigger. The label’s coming off at the corner.',[
         ['Push the cartridge in and turn it on',insert],['Save and leave',leave]]));
@@ -312,6 +315,7 @@ window.FarmSixQuest=(()=>{
       button(controls,skip,end);
     }
     function nap(){
+      score.cue('silence');
       timed('nap',10,'1:45 PM','Skip to 2:00',()=>choose('2:00 PM','Mei   ·   Mobile',[
         ['Call Mei',()=>dial('mei',story.two,arrive)]]));
     }
@@ -331,7 +335,13 @@ window.FarmSixQuest=(()=>{
       if(field){field.close();field=null;}
       scene='room';family=costume=false;call=caption='';
       heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
-      say(story[0],phone);
+      say(story[0],()=>{
+        scene='gift';stageAt=now;
+        say(story.gift,()=>{
+          scene='friday';
+          say(story.friday,phone);
+        });
+      });
     }
     score.unlock();frame=requestAnimationFrame(tick);
     if(s.phase==='adventure')launch();
