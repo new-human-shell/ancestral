@@ -74,7 +74,7 @@ window.FarmDirectory=(()=>{
     let roster=people(),groups=contacts?cards(roster):null;
     let tab=groups?.target||prefer||(roster.length?'joined':contacts&&(groups.potential.length||!groups.game.length)?'potential':'game');
     const selected=new Map();
-    let query='';
+    let query='',refreshFaces;
     showModal(title,'life-'+mode,'<section class="directory"></section>',()=>{});
     const root=modal.querySelector('.directory');
     root.classList.toggle('directory-contacts',contacts);
@@ -112,9 +112,10 @@ window.FarmDirectory=(()=>{
           const value=live.has(row.dataset.player)?'Here now':'Away';
           if(row.textContent!==value)row.textContent=value;
         });
-      }
+      }else if(tab==='potential')refreshFaces();
     }
     function render(){
+      refreshFaces=null;
       const joined=tab==='joined',potential=tab==='potential',live=online();
       const rows=joined?roster.map(k=>({
         name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
@@ -199,6 +200,26 @@ window.FarmDirectory=(()=>{
           return {entry,li,id,name:row.name,update(){}};
         }
         if(potential){
+          let picker,shown;
+          function portrait(lookup){
+            const {face,choose}=lookup(row.contact.phone);
+            if(shown!==face){
+              if(face)picture.innerHTML=face;
+              else picture.textContent=row.name.slice(0,1).toUpperCase();
+              shown=face;
+            }
+            if(!choose){picker?.remove();picker=null;return;}
+            if(!picker){
+              picker=button(li,'',choose,'portrait-'+row.key);
+              picker.className='directory-view';
+            }
+            picker.onclick=choose;
+            const label=face?'Face':'Link';
+            if(picker.textContent!==label){
+              picker.textContent=label;
+              picker.setAttribute('aria-label',(face?'Change':'Link')+' portrait for '+row.name);
+            }
+          }
           if(row.contact.id.startsWith('import:')){
             const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,()=>FarmCards.book('potential')),'edit-'+row.key);
             edit.className='directory-view';
@@ -209,7 +230,7 @@ window.FarmDirectory=(()=>{
             view.setAttribute('aria-label','View '+row.name+' in the game');
           }
           update();
-          return {entry,li,id,name:row.name,contact:row.contact,update};
+          return {entry,li,id,name:row.name,contact:row.contact,update,portrait};
         }
         entry.setAttribute('aria-keyshortcuts','F');
         const star=button(li,'',()=>{toggle(entry);arrange();});
@@ -230,6 +251,13 @@ window.FarmDirectory=(()=>{
         update();
         return {entry,li,id,name:row.name,update};
       });
+      if(potential){
+        refreshFaces=()=>{
+          const lookup=groups.portraits();
+          for(const row of records)row.portrait?.(lookup);
+        };
+        refreshFaces();
+      }
       function toggle(entry){
         const row=records.find(r=>r.entry===entry);
         if(!row)return;

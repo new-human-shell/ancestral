@@ -141,6 +141,111 @@ window.FarmCards=(()=>{
       root.querySelector('[data-choice='+key+']').prepend(img);
     }
   }
+  // A portrait is a local display preference. Never turn a phone match into
+  // a character assignment for invitations, messages or the joined roster.
+  const portraitKey=()=>FarmLife.keyFor(FarmLife.profile)+'.private-portraits';
+  function portraitLinks(){
+    try{return new Map(JSON.parse(localStorage.getItem(portraitKey())||'[]'));}
+    catch{return new Map();}
+  }
+  function savePortraits(data){
+    try{
+      if(data.size)localStorage.setItem(portraitKey(),JSON.stringify([...data]));
+      else localStorage.removeItem(portraitKey());
+      return true;
+    }catch{toast('Couldn’t save the portrait link. Check device storage.');return false;}
+  }
+  function portraits(contacts){
+    const numbers=new Map(),choices=new Map(),manual=portraitLinks();
+    const canonical=FarmPhoneNumbers.canonical;
+    function assign(phone,id){
+      const number=canonical(phone);
+      if(!number)return;
+      if(!numbers.has(number))numbers.set(number,id);
+      else if(numbers.get(number)!==id)numbers.set(number,null);
+    }
+    // Use the original ID, never the display name, email or guessed role.
+    for(const [id,entry] of links())assign(entry.phone,id);
+    if(!FarmLife.profile.invited&&Homestead.owner()===FarmLife.role){
+      for(const person of state.members){
+        if(person.pet)continue;
+        const id='local:'+person.id;
+        assign(person.phone,id);
+        choices.set(id,{name:person.name,group:'Family',image:()=>FarmKin.face(person)});
+      }
+    }
+    for(const [id,name] of Object.entries(FarmLife.names)){
+      if(id!==FarmLife.role)choices.set(id,{name,group:'Player',image:()=>FarmPage.portrait(id)});
+    }
+    for(const c of FarmKin.roster()){
+      if(c.local||c.id==='solomon'||c.id.startsWith('dog:')||choices.has(c.id))continue;
+      choices.set(c.id,{name:c.name,group:'Family',image:()=>FarmKin.face(FarmKin.identity(c))});
+    }
+    for(const c of list(true)){
+      if(!choices.has(c.key))choices.set(c.key,{name:c.name,group:'Card',image:()=>face(c)});
+    }
+    // Remove pointers when the last copy of the number is deleted or edited.
+    if(manual.size){
+      const current=new Set(contacts.map(c=>canonical(c.phone)).filter(Boolean));
+      const before=manual.size;
+      for(const number of manual.keys())if(!current.has(number))manual.delete(number);
+      if(before!==manual.size)savePortraits(manual);
+    }
+    return phone=>{
+      const number=canonical(phone);
+      if(!number)return {};
+      const found=numbers.get(number);
+      const image=id=>choices.get(id)?.image();
+      const auto=found&&image(found);
+      if(auto?.includes('<img'))return {face:auto};
+      if(numbers.has(number)&&!found)return {};
+      const selected=manual.get(number);
+      return {face:image(selected),choose:()=>pickPortrait(number,choices,selected)};
+    };
+  }
+  function pickPortrait(number,choices,selected){
+    if(FarmLife.visiting)return;
+    const owner=portraitKey(),back=()=>book('potential');
+    const root=show('Link portrait',fine('Choose a character for '+number+'. Only this phone uses the link.')+
+      '<div class="directory-portraits"><input type="search" aria-label="Find a character" placeholder="Find a character" autocomplete="off"><div></div></div>',[
+        selected&&['Remove link',()=>saveLink(''),'portrait-remove'],['Back to Contacts',back,'portrait-back']
+      ],'cards');
+    function saveLink(id){
+      if(!root.isConnected||!modal.open||FarmLife.visiting||portraitKey()!==owner)return;
+      const data=portraitLinks();
+      if(id)data.set(number,id);else data.delete(number);
+      if(savePortraits(data))back();
+    }
+    const field=root.querySelector('input'),results=root.querySelector('.directory-portraits div');
+    const rows=[...choices].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+    function render(){
+      const q=field.value.trim().toLowerCase();
+      results.replaceChildren();results.scrollTop=0;
+      const matches=rows.filter(([,c])=>c.name.toLowerCase().includes(q));
+      let offset=0;
+      function more(){
+        for(const [id,c] of matches.slice(offset,offset+24)){
+          const pic=c.image();
+          if(!pic?.includes('<img'))continue;
+          const b=document.createElement('button');
+          b.type='button';b.className='life-option';b.dataset.portrait=id;
+          b.innerHTML=pic;b.append(c.name);
+          const group=document.createElement('small');group.textContent=c.group;b.append(group);
+          b.setAttribute('aria-pressed',String(id===selected));
+          b.onclick=()=>saveLink(id);results.append(b);
+        }
+        offset+=24;
+        if(offset<matches.length){
+          const next=document.createElement('button');
+          next.type='button';next.textContent='More characters';next.className='life-option';
+          next.onclick=()=>{next.remove();more();};results.append(next);
+        }
+      }
+      more();
+      if(!results.childElementCount)results.textContent='No matching characters.';
+    }
+    field.oninput=render;render();
+  }
   function classify(roster,focus){
     const joined=new Set(roster),contacts=FarmContactImport.list(),byCharacter=new Set();
     const joinedContact=FarmInvites.joinedLookup();
@@ -154,8 +259,7 @@ window.FarmCards=(()=>{
       if(key)byCharacter.add(key);
       if(joined.has(key)||joinedContact(contact))continue;
       const known=cast.get(key);
-      const portrait=key&&Object.hasOwn(FarmLife.names,key)?FarmPage.portrait(key):known?.face;
-      potential.push({key:id,name,contact,choice:'potential-'+id,face:portrait,detail:phone||email,
+      potential.push({key:id,name,contact,choice:'potential-'+id,detail:phone||email,
         action:known?.action});
     }
     for(const c of cards){
@@ -168,7 +272,7 @@ window.FarmCards=(()=>{
     const game=cards.filter(c=>c.character!==FarmLife.role&&!joined.has(c.character)&&!byCharacter.has(c.character));
     const selected=cast.get(character(focus||''));
     const target=selected&&(game.includes(selected)?'game':potential.some(c=>c.action===selected.action)?'potential':'joined');
-    return {game,potential,target};
+    return {game,potential,target,portraits:()=>portraits(contacts)};
   }
   function book(prefer,focus){
     if(FarmLife.visiting)return;

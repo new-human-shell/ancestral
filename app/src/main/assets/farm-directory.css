@@ -82,6 +82,13 @@
 .directory-contacts .directory-entry>span:last-child{min-width:0}
 .directory-contacts .directory-entry small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .directory-contacts .directory-view{border-left:2px solid #d1a86e;min-width:44px;font-size:18px}
+.directory-contacts .directory-row:has([data-choice^="portrait-"]) .directory-entry small{white-space:normal}
+.directory-portraits{display:grid;gap:8px}
+.directory-portraits>div{display:grid;gap:4px;max-height:42dvh;overflow:auto;overscroll-behavior:contain}
+.directory-portraits .life-option{display:flex;align-items:center;gap:8px;text-align:left;overflow-wrap:anywhere;min-height:48px}
+.directory-portraits .life-option img{margin:0;width:40px;height:40px;image-rendering:pixelated;flex:none}
+.directory-portraits .life-option small{margin-left:auto}
+.directory-portraits .life-option[aria-pressed=true]{background:#c7ebc5}
 .directory-batch{display:grid;grid-template-columns:2fr 1fr;gap:6px}
 .directory-batch small{grid-column:1/-1;text-align:center;color:#ffefc4}
 .directory-batch [data-choice=send-invites]{background:#a6e3ad;box-shadow:inset 0 2px #edffcd,inset 0 -3px #69b982;color:#163934}
