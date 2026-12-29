@@ -238,7 +238,8 @@ window.FarmKit=(()=>{
   }
   function settings(panel,t){
     if(!FarmLife.visiting)postcard(panel,t);
-    if(!window.FarmNameless?.active)panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
+    actions(panel,action('Controls',()=>Homestead.controls(),'guide','pad'),
+      !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     switcher(panel,'belt','Tool belt size','belt',choices.belt);
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
@@ -273,8 +274,9 @@ window.FarmKit=(()=>{
     postcard(panel,t,true);
     actions(panel,action('My profile',()=>FarmAdmin.open('profile'),'profile','stamp'),
       action('Change player',()=>FarmKin.menu(),'switch','family'));
-    panel.append(action('My family book',()=>FarmKin.book(),'people','journal'),
-      action('Manage players',()=>FarmFamilyKeys.open(),'family-keys','key'),
+    panel.append(action('Invite someone',()=>FarmInvites.picker(),'invite','mail'),
+      action('My family book',()=>FarmKin.book(),'people','journal'));
+    actions(panel,action('Manage players',()=>FarmFamilyKeys.open(),'family-keys','key'),
       action('Play together',()=>FarmTogether.menu(),'porch','star'));
   }
   function audio(panel){

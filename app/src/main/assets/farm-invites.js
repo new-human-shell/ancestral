@@ -35,9 +35,9 @@ window.FarmInvites=(()=>{
     if(FarmLife.visiting)return;
     const root=sheet('Invite someone',
       '<div class="invite-picker"><div class="invite-cast"></div><div class="invite-receive"></div>'+
-      '<input type="search" autocomplete="off" aria-label="Find a character" placeholder="Find a character">'+
+      '<input type="search" autocomplete="off" enterkeyhint="search" aria-label="Find a character" placeholder="Find a character">'+
       '<div class="invite-list"></div></div>',[
-        ['Create character',()=>FarmKin.create(true),'invite-new'],
+        ['Create character',()=>FarmKin.create(true,list.childElementCount?'':input.value.trim()),'invite-new'],
         ['Manage players',()=>FarmJoin.manage(),'invite-manage']]);
     actions([FarmJoin.pendingAction(),['Enter code',()=>FarmTrust.paste(),'invite-receive']],root.querySelector('.invite-receive'));
     const cast=root.querySelector('.invite-cast'),list=root.querySelector('.invite-list');
@@ -48,13 +48,17 @@ window.FarmInvites=(()=>{
       b.dataset.choice='invite-'+key;b.setAttribute('aria-label','Invite '+name);
       b.innerHTML=face;b.append(document.createTextNode(name));b.onclick=fn;return b;
     }
-    for(const k of roles)cast.append(button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready)));
+    const favorites=roles.map(k=>button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready)));
     function filter(){
       const q=normalize(input.value);
-      for(const b of cast.children)b.hidden=!normalize(b.textContent).startsWith(q);
-      cast.hidden=![...cast.children].some(b=>!b.hidden);
+      // Put every match below the search field, including the family shortcuts.
+      // On a phone the keyboard can otherwise hide half the choices.
+      cast.hidden=!!q;
+      root.querySelector('.invite-receive').hidden=!!q;
+      cast.replaceChildren();list.replaceChildren();list.scrollTop=0;
+      if(q)list.append(...favorites.filter(b=>normalize(b.textContent).startsWith(q)));
+      else cast.append(...favorites);
       const matches=others.filter(([,p])=>normalize(p.name).startsWith(q));
-      list.replaceChildren();list.scrollTop=0;
       let offset=0;
       function more(){
         for(const [key,c] of matches.slice(offset,offset+24)){
@@ -68,13 +72,17 @@ window.FarmInvites=(()=>{
         }
       }
       more();
-      if(!matches.length&&cast.hidden)list.textContent='Create a character to invite someone new.';
+      if(!list.childElementCount)list.textContent='No match. Create a character to invite someone new.';
     }
     input.oninput=filter;
     input.onkeydown=e=>{
-      if(e.key==='Enter'&&normalize(input.value)){
+      const q=normalize(input.value);
+      if(e.key==='Enter'&&!e.isComposing&&q){
         e.preventDefault();
-        (cast.querySelector('button:not([hidden])')||list.querySelector('button'))?.click();
+        const people=[...list.querySelectorAll('button[data-choice]')];
+        const match=people.length===1?people[0]:people.find(b=>normalize(b.textContent)===q);
+        if(match)match.click();
+        else input.blur();
       }
     };
     filter();

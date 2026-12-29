@@ -162,10 +162,10 @@ window.FarmKin=(()=>{
       ['Family book',book,'kin-home']
     ],'porch');
   }
-  function create(invite=false){
+  function create(invite=false,initialName=''){
     const root=show('Someone new','<div class="kin-form"><label>First name<input maxlength="45" autocomplete="off" data-kin-name></label>'+
-      '<label>Relation<input maxlength="44" placeholder="Friend, cousin…" data-kin-relation></label>'+
-      '<label>Greeting<input maxlength="56" data-kin-greeting></label>'+
+      '<label>Relation (optional)<input maxlength="44" placeholder="Friend, cousin…" data-kin-relation></label>'+
+      '<label>Greeting (optional)<input maxlength="56" placeholder="What do they say?" data-kin-greeting></label>'+
       '<label>Portrait<select data-kin-sex><option>Female</option><option>Male</option></select></label><small role="status"></small></div>',[
         [invite?'Create and invite':'Add to family',()=>{
           const field=k=>clean(root.querySelector('[data-kin-'+k+']').value),name=field('name');
@@ -175,6 +175,8 @@ window.FarmKin=(()=>{
           append({id:'kin-'+Date.now().toString(36),name,created:true,relation:field('relation'),greeting:field('greeting'),sex:field('sex')},invite);
         },'kin-save'],['Back',invite?()=>FarmInvites.picker():book,'kin-back']
       ],'porch');
+    const field=root.querySelector('[data-kin-name]');
+    field.value=initialName.slice(0,field.maxLength);
   }
   function append(c,invite=false){
     if(extra().length>=150)return toast('The family book is full.');

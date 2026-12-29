@@ -14,7 +14,7 @@ window.FarmGame=(()=>{
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,moving=false,lastPaint=0;
   let route=[],destination=null,replanAt=0,failedPlans=0,lastHint='',statusMessage='',statusUntil=0,gateUntil=0,previousWorld='';
   let padPointer=null,held=new Map(),actors=[],doors=[],signs=[],phone=null,exitPoint=null,near=null;
-  let moveX=0,moveY=0;
+  let moveX=0,moveY=0,pendingStep=null;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
   let zoom=1,fit=1,zoomTimer;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
@@ -80,7 +80,7 @@ window.FarmGame=(()=>{
     });
     pad.addEventListener('pointermove',steer);
     for(const event of ['pointerup','pointercancel']){
-      pad.addEventListener(event,e=>{if(e.pointerId===padPointer)releasePad();});
+      pad.addEventListener(event,e=>{if(e.pointerId===padPointer)releasePad(event==='pointerup');});
     }
     // Losing the touched child's implicit capture does not end capture on its parent.
     pad.addEventListener('lostpointercapture',e=>{if(e.target===pad&&e.pointerId===padPointer)releasePad();});
@@ -131,9 +131,9 @@ window.FarmGame=(()=>{
     return b;
   }
   function available(){return playing&&!paused&&!document.hidden&&!document.querySelector('dialog[open]');}
-  function releasePad(){
+  function releasePad(tapped=false){
     if(padPointer===null)return;
-    const pointer=padPointer;padPointer=null;end('p'+pointer);
+    const pointer=padPointer;padPointer=null;end('p'+pointer,tapped);
     if(ui.pad.hasPointerCapture(pointer))ui.pad.releasePointerCapture(pointer);
   }
   function steer(e){
@@ -150,9 +150,23 @@ window.FarmGame=(()=>{
     const old=held.get(key);
     if(!old||old[0]!==vx||old[1]!==vy)begin(key,[vx,vy]);
   }
-  function clearInput(){releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
-  function begin(key,vector){FarmFollow.stop();if(key!=='edge')held.delete('edge');standUp();selected=null;held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();}
-  function end(key){held.delete(key);updatePad();}
+  function clearInput(){pendingStep=null;releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
+  function begin(key,vector){
+    FarmFollow.stop();if(key!=='edge')held.delete('edge');standUp();selected=null;
+    pendingStep=held.size?null:key;
+    held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();
+  }
+  function end(key,tapped=false){
+    const vector=held.get(key);
+    held.delete(key);updatePad();
+    // A quick tap may start and finish between two frames, particularly
+    // on a slow tablet. Give it one small step. Never step on cancellation.
+    if(pendingStep!==key)return;
+    pendingStep=null;
+    if(tapped&&vector&&available()&&!FarmHands.busy){
+      logWalk(walk(...vector,2));updateNear();centerCamera();updateHud();paint();
+    }
+  }
   function updatePad(){
     // A newer opposing key wins on its axis until released.
     moveX=moveY=0;
@@ -179,7 +193,7 @@ window.FarmGame=(()=>{
       e.preventDefault();useA();
     }else if(e.key==='Escape'&&!e.repeat){e.preventDefault();back();}
   }
-  function keyup(e){if(keys[e.key])end(e.code||e.key);}
+  function keyup(e){if(keys[e.key])end(e.code||e.key,true);}
   function onVis(){clearInput();if(document.hidden){cancelAnimationFrame(frameRequest);frameRequest=0;}else{checkTime();schedule();}}
   function onBlur(){clearInput();}
   // A second finger must never set off a walk, knock on a door or tap a
@@ -482,10 +496,12 @@ window.FarmGame=(()=>{
       if(!solidColumns.has(n))solidColumns.set(n,[]);
       solidColumns.get(n).push(block);
     }
+    return block;
   }
   function addProp(key,x,y){
     const [dx,dy,w,h]=foundations[key];
-    addBlock(key,x+dx,y+dy,w,h);
+    const block=addBlock(key,x+dx,y+dy,w,h);
+    if(scene==='outside')block.yardId=(key==='pine'?'tree':key)+':'+x+':'+y;
   }
   function addWater(){
     // Scan the same outline used by the painter, leaving the curving banks walkable.
@@ -1324,7 +1340,7 @@ window.FarmGame=(()=>{
     if(hit)player.face=facing(hit.x-player.x,hit.y-player.y);
     const source=yardMap;
     FarmHands.start(k,player,clock,hit,()=>{
-      if(hit&&yardMap===source&&FarmYard.selected===k&&reachable(player,hit))FarmYard.use(hit);
+      if(hit&&yardMap===source&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit);
     });
   }
   function useTool(){
@@ -1495,21 +1511,26 @@ window.FarmGame=(()=>{
     else if(sitting){name=sitting.kind==='meal'?'Tray':sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
-      name={seeds:'Collect',sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.enter?'Enter':near.abcTablet?'Play':near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind];
+      name=near.verb||(near.enter?'Enter':{seeds:'Collect',sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.abcTablet?'Play':near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind]);
+      if(near.kind==='yard')name=FarmYard.action(near);
       hint=destinationName(near);
     }
-    const label=hint?name+' · '+hint:name;
+    const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
-    const prompt=selected?'A  Walk':sitting?'A  '+name:near&&name?'A  '+name:'';
+    // Name the person in reach when two people are standing together.
+    // Keep the rest of the controller quiet until there is an action.
+    const action=near?.kind==='person'&&hint&&label.length<=22?label:name;
+    const prompt=selected?'A  Walk':sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
     const caption=statusMessage&&clock<statusUntil?statusMessage:selected?label:'';
     if(caption!==lastHint){ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;}
     window.FarmYard?.hud(scene,near);
   }
-  function groundClear(x,y,rx,ry){
+  function groundClear(x,y,rx,ry,ignoreYardId){
     if(x-rx<bounds.x||x+rx>bounds.x+bounds.w||y-ry<bounds.y||y+ry>bounds.y+bounds.h)return false;
     for(let n=Math.floor((x-rx)/64);n<=Math.floor((x+rx)/64);n++){
       for(const b of solidColumns.get(n)||[]){
+        if(ignoreYardId&&b.yardId===ignoreYardId)continue;
         if(x+rx>b.x&&x-rx<b.x+b.w&&y+ry>b.y&&y-ry<b.y+b.h)return false;
       }
     }
@@ -1574,9 +1595,11 @@ window.FarmGame=(()=>{
     const d=dist(from,to),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
-    const n=Math.ceil(d/2);
+    // A tree's own trunk can be struck from either side. Keep every
+    // other obstruction in the sight line, and all of them when walking.
+    const ignore=to.kind==='yard'?to.id:null,n=Math.ceil(d/2);
     for(let i=1;i<n;i++){
-      if(!groundClear(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n,0,0))return false;
+      if(!groundClear(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n,0,0,ignore))return false;
     }
     return true;
   }
@@ -1706,6 +1729,7 @@ window.FarmGame=(()=>{
       window.FarmNocturne?.step?.(area,player,clock,time);
       if(area==='rabbit')FarmHearth.beat(localActors(),clock,player,time);
       const lead=FarmFollow.step();
+      pendingStep=null;
       const distance=held.size?walk(moveX,moveY,dt*speed):lead?trailStep(lead,dt):followRoute(dt*speed);
       if(held.has('edge')&&dt>0&&distance<.001)end('edge');
       animate(player,distance);moving=player.walking;
@@ -2206,7 +2230,9 @@ window.FarmGame=(()=>{
       d.drawImage(src,0,0,24,28,x-12,y-22,24,28);
       FarmJingArt.ornament(p,actor,x,y+6);return;
     }
+    const leaning=self&&FarmHands.busy&&FarmHands.lean(d,x,y,animTime);
     d.drawImage(src,x-12,y-31-jump,24,32);
+    if(leaning)d.restore();
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);
     if(person.counterName==='Jo'&&actor.face!=='up'){
       const dx=actor.face==='left'?-3:actor.face==='right'?3:0;
@@ -2352,7 +2378,7 @@ window.FarmGame=(()=>{
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
     sprites.push({y:player.y,draw:()=>{
       character(d,p,FarmYears.player(model.profile,area),self,true);
-      FarmHands.draw(p,self,clock);
+      FarmHands.draw(d,p,self,clock);
     }});
     window.FarmAlongRoad?.draw({area,map,sprites,d,p,character});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
@@ -2404,7 +2430,8 @@ window.FarmGame=(()=>{
     }
     const marker=selected||near;
     if(!sitting&&marker&&marker.kind!=='exit'){
-      const x=Math.round(marker.x),top=marker.abcTablet?marker.hitbox.y-7:Math.round(marker.y)-(marker.kind==='person'?(marker.species?22:35-headOffset(marker)):marker.kind==='door'?(marker.home?38:59):marker.kind==='phone'?30:19);
+      // A road sign can be several steps to the side of its walking point.
+      const x=Math.round(marker.post?.x??marker.x),top=marker.abcTablet||marker.post?marker.hitbox.y-7:Math.round(marker.y)-(marker.kind==='person'?(marker.species?22:35-headOffset(marker)):marker.kind==='door'?(marker.home?38:59):marker.kind==='phone'?30:19);
       // Keep the prompt above the player's head when a sign is just behind them.
       const feet=Math.round(player.y);
       const y=Math.abs(x-player.x)<16&&top<=feet&&top+5>=feet-31?feet-38:top;

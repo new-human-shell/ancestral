@@ -320,7 +320,7 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void openWebsite() {
             runOnUiThread(() -> {
-                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://thedynamiclinker.com/"))); }
+                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://ld0.org/ancestral/download"))); }
                 catch(Exception e) { toast("No web browser available"); }
             });
         }

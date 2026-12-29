@@ -30,7 +30,7 @@ window.FarmFlatWalk=(()=>{
         const {x,y}=S.xy(q);
         look('door-'+q,L.name(q)+' · '+L.light(q,t),x-11,y+8,44,69,
           {enter:true,to:L.floor(q),arrival:{x:x-11,y:y+24}});
-        look('note-'+q,L.name(q)+' · Visiting note',x+26,y+8,30,47);
+        look('note-'+q,L.name(q)+' · Visiting note',x+26,y+8,30,47,{verb:'Read note'});
       }
     }else{
       const {obj,win,shelf,sofa,plant}=B.layout(k);

@@ -165,18 +165,30 @@ const Homestead = (() => {
     + (caption ? '<small>' + esc(caption) + '</small>' : '') + '</span><b aria-hidden="true">›</b></button>';
 
   function controls() {
-    const rows = [
-      ['D-pad','Hold between two arrows to walk diagonally. Slide to turn, or tap a spot on the farm.'],
-      ['A','Talk, enter or use what’s nearby.'],
-      ['B','Stop walking, get up or go back.'],
-      ['Clock','Tap the time to wait, walk to a door or read the game’s bedtime notes. Follow the lane east to town.'],
-      ['X','See the homes on your farm.'],
-      ['Y / C','Use the selected tool. Start with the phone. Select the card and approach someone to trade contacts.'],
-      ['ZL / ZR','Change tools. Use [ and ] or the mouse wheel on a computer. Tab cycles destinations.'],
-      ['Start','Open settings.']
-    ];
-    showModal('Farm controls','farm-controls','<dl class="farm-controls-guide">'+rows.map(
-      ([key,description])=>'<dt>'+key+'</dt><dd>'+description+'</dd>').join('')+'</dl>',closeModal);
+    const guest=FarmLife.visiting, clock=guest||FarmLife.profile?.story||FarmLife.profile?.invited;
+    const row = (key,word,description) =>
+      '<div><dt><b>'+key+'</b></dt><dd><strong>'+word+'</strong>'+description+'</dd></div>';
+    const card = [
+      row('✚','Walk','Tap the ground or hold an arrow. Slide to turn.'),
+      row('A','Talk or enter','Tap a person or a door. Or stand close and press A.'),
+      row('B','Go back','Stop walking or leave a room.'),
+      guest ? row('Y','Clock','See who’s around.') :
+        row('Y','Use a tool','Tap a tool on your belt. Face what you want to use it on and press Y.')
+    ].join('');
+    const more = [
+      !guest && row('ZL ZR','Switch tools','Move along the belt. Tap the phone to open your apps.'),
+      row('X',clock?'Clock':'Homes',clock?'See the time and nearby places.':'See who lives where.'),
+      row('Start','Settings','Change the sound, text speed or controls.'),
+      row('Select','Help','Open this guide again.'),
+      row('−','Zoom out','Tap the magnifying glass to see more. Tap again for 100%.')
+    ].filter(Boolean).join('');
+    showModal('Farm controls','farm-controls',
+      '<dl class="farm-controls-guide">'+card+'</dl>'+
+      '<details><summary>More buttons</summary><dl class="farm-controls-guide">'+more+'</dl></details>'+
+      '<details><summary>Keyboard</summary><p>Walk with the arrows or W A S D. Press Enter to talk or go inside. Press Esc to go back.</p>'+
+      (guest?'':'<p>Use [ and ] to pick a tool and Y to use it. Press Tab to pick a nearby target.</p>')+
+      '<p>Zoom with − and +. Press 0 to return to 100%.</p></details>'+
+      '<button type="button" class="btn green" data-act="close-modal">Back to the game</button>',closeModal);
   }
 
   function directory() {

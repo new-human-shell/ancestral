@@ -209,11 +209,12 @@ window.FarmTrust=(()=>{
   }
   function paste(initial=''){
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Enter code',(first?text('Ancestral is invite only.'):'')+
-      '<textarea class="porch-box invite-entry" rows="1" inputmode="numeric" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="6-digit code" aria-label="Invitation or reply"></textarea>'+
-      fine('You can also paste an invitation link or reply.'),[
+    const root=sheet('Enter code',(first?text('Ask a player for a code from Phone → Invite.'):'')+
+      '<textarea class="porch-box invite-entry" rows="1" inputmode="numeric" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="6-digit code" aria-label="Invitation or reply" aria-describedby="invite-help"></textarea>'+
+      '<small id="invite-help" class="life-note">'+(first?'Or paste your invite link.':'Or paste an invite link or reply.')+'</small>',[
         ['Continue',submit,'keys-read'],
-        first?(localStorage.getItem(slot)&&['Check my key',()=>FarmFamilyKeys.open(),'keys-retry']):back]);
+        first?(localStorage.getItem(slot)&&['Check my key',()=>FarmFamilyKeys.open(),'keys-retry']):
+          ['Back to Invite',()=>FarmInvites.picker(),'keys-back']]);
     const field=root.querySelector('textarea'),hint=root.querySelector('.porch-hint');
     if(first)modal.querySelector('.close').hidden=true;
     function digits(){
@@ -233,6 +234,10 @@ window.FarmTrust=(()=>{
           hint.textContent='';
           const corrected=digits();
           if(corrected&&corrected!==code)submit();
+        }else if(document.activeElement===field&&hint.textContent){
+          // Let the next digit replace the rejected code, without stealing
+          // focus from a player who already dismissed the keyboard.
+          field.select();
         }
         return;
       }

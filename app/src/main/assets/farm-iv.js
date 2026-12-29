@@ -102,7 +102,7 @@ window.FarmIV=(()=>{
     function look(id,label,x,y,w,h,depth=12){
       const left=x-w/2;
       if(depth)blocks.push({key:id,x:left,y:y-depth,w,h:depth});
-      const door=id==='bell'?{enter:!FarmIVHistory.blocked('iv-hive',t),to:'iv-hive',arrival:{x,y:y+20}}:{};
+      const door=id==='bell'?{enter:!FarmIVHistory.blocked('iv-hive',t),to:'iv-hive',arrival:{x,y:y+20}}:id==='bell-note'?{verb:'Read note'}:{};
       targets.push({kind:'look',iv:true,id,label,x,y:y+6,hitbox:{x:left,y:y-h,w,h:h+2},...door});
     }
     function gate(id,label,to,x,y,dir='down',distance=30){

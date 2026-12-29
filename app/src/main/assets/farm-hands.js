@@ -14,16 +14,68 @@ window.FarmHands=(()=>{
     const m=motion;if(!m)return;
     const f=(clock-m.start)/m.duration;
     if(f>=m.impact&&m.run){
-      const run=m.run;m.run=null;run();
+      const run=m.run;m.run=null;m.landed=run()===true;
     }
     if(f>=1)motion=null;
   }
-  function draw(p,who,clock){
+  const heads={};
+  function pose(m,f){
+    const swing=Math.min(1,f/m.impact),pull=Math.max(0,(f-m.impact)/(1-m.impact));
+    const lift=Math.min(1,swing/.42),fall=Math.max(0,(swing-.42)/.58)**1.65;
+    return {pull,lift,fall,weight:fall*(1-pull),raise:lift*(1-fall)};
+  }
+  // Give the blow some weight, pivoting about the feet without moving
+  // the walking or collision point. Respect a request for less motion.
+  function lean(d,x,y,clock){
+    const m=motion;
+    if(still.matches||!m||m.k!=='axe'&&m.k!=='pick')return false;
+    const {weight,raise}=pose(m,(clock-m.start)/m.duration);
+    const side=m.face==='left'?-1:m.face==='right'?1:0;
+    const dx=side*Math.round(2*weight-raise),dy=Math.round(2*weight-raise);
+    d.save();d.translate(x,y);d.transform(1,0,-dx/31,1-dy/31,0,0);d.translate(-x,-y);
+    return true;
+  }
+  // Swing the actual tool from the belt. The two blades have different
+  // contact points measured from the grip at pixel (5,18) in the stamp.
+  function strike(d,p,m,x,y,f){
+    const axe=m.k==='axe',up=m.face==='up',down=m.face==='down';
+    const sign=m.face==='left'||(up||down)&&m.hit?.x<x?-1:1;
+    const X=m.hit?.x??x+(up||down?0:sign*16),Y=(m.hit?.y??y+(up?-14:down?14:0))-6;
+    const {pull,lift,fall,weight,raise}=pose(m,f);
+    const hx=x+sign*(6+Math.round(2*raise-(down?2:0)*weight)),hy=y-12-Math.round(6*raise)+Math.round((down?4:2)*weight);
+    const dx=sign*(X-hx),dy=Y-hy;
+    const reach=up?Math.atan2(Math.min(-4,dy),dx):Math.atan2(dy,down?dx:Math.max(4,dx));
+    const wind=up?.12-.52*lift:-.22-.90*lift;
+    const angle=wind+(reach-wind)*fall+(up?1:-1)*pull*.92;
+    const radius=axe?14:17;
+    const scale=.95+weight*(Math.max(.65,Math.min(1.15,Math.hypot(dx,dy)/radius))-.95);
+    heads[m.k]??=FarmYardArt.icon(m.k);
+    d.save();d.translate(hx,hy);d.scale(sign,1);d.rotate(angle);
+    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:-.16);
+    d.drawImage(heads[m.k],-5,-18);d.restore();
+    p.rect(hx-2,hy-2,5,5,'#392636');p.rect(hx-1,hy-1,3,3,'#e9a465');p.rect(hx-1,hy-1,2,1,'#ffda90');
+    if(!m.landed||still.matches)return;
+    // A short glint and chips at the cut, only after the harvest succeeds.
+    const cx=Math.round(X),cy=Math.round(Y);
+    if(pull<.35){
+      const r=Math.round(5-9*pull);
+      p.rect(cx-r,cy,2*r+1,1,'#fffce0');p.rect(cx,cy-r,1,2*r+1,'#fffce0');
+    }
+    for(let i=0;i<6;i++){
+      const u=cx+Math.round((i%2?1:-1)*(4+i*2)*pull);
+      const v=cy+Math.round((5+i%3)*pull-(8+i*1.6)*4*pull*(1-pull));
+      const size=pull<.7?2:1;
+      p.rect(u,v,size+(axe?1:0),size,axe?'#834228':'#515375');
+      p.rect(u,v,size,1,axe?'#ffcc75':'#e1f5fc');
+    }
+  }
+  function draw(d,p,who,clock){
     const m=motion;if(!m)return;
     const {rect:r}=p,ink='#3c2733',wood='#cc7034',brass='#ffd77a',steel='#acc8dc';
     const f=Math.min(1,(clock-m.start)/m.duration),sign=m.face==='left'?-1:1;
     const dy=m.face==='up'?-1:m.face==='down'?1:0;
     const x=Math.round(who.x),y=Math.round(who.y);
+    if(m.k==='axe'||m.k==='pick')return strike(d,p,m,x,y,f);
     const u=Math.min(1,f/m.impact),wind=Math.sin(Math.PI*u);
     const ease=u*u*(3-2*u),pull=Math.max(0,(f-m.impact)/(1-m.impact));
     const handX=x+sign*(dy?4:6),handY=y-12-Math.round(5*wind)-Math.round(3*pull);
@@ -57,21 +109,14 @@ window.FarmHands=(()=>{
       if(k==='line')line(tx,ty,X,Y,'#fcffe0');
       else{
         const edge=(a,b,c,n)=>dot(tx+dx*a-dz*sign*b,ty+dz*a+dx*sign*b,c,n);
-        for(let i=-1;i<=1;i+=2)for(let j=0;j<8;j++){
-          const b=k==='axe'?Math.max(-2,i*j):i*j;
-          const a=k==='pick'?-b*b/13:sweep?2-b*b/12:0;
-          edge(a,b,ink,k==='axe'?6:4);
-        }
-        for(let i=-7;i<=7;i++){
-          if(k==='axe'&&i< -2)continue;
-          edge(k==='pick'?-i*i/13:sweep?2-i*i/12:0,i,i===7?'#fffde4':steel,k==='axe'?4:2);
-        }
+        for(let i=-7;i<=7;i++)edge(2-i*i/12,i,ink,4);
+        for(let i=-7;i<=7;i++)edge(2-i*i/12,i,i===7?'#fffde4':steel,2);
       }
     }
     dot(handX,handY,ink,5);dot(handX,handY,'#efad70',3);
-    if(m.hit&&pull>0&&['axe','pick','sickle'].includes(k)){
+    if(m.landed&&pull>0&&k==='sickle'&&!still.matches){
       for(let i=0;i<7;i++)dot(X+Math.sin(i*5)*pull*14,Y-3-12*Math.sin(pull*Math.PI)+i%3,
-        [brass,'#fff8cf',k==='pick'?steel:'#9ad453'][i%3],pull<.64?2:1);
+        [brass,'#fff8cf','#9ad453'][i%3],pull<.64?2:1);
     }
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)');
@@ -89,5 +134,5 @@ window.FarmHands=(()=>{
       p.rect(xx-2,yy,5,1,'#ffce5f');p.rect(xx,yy-2,1,5,'#ffffcd');
     }
   }
-  return {start,advance,draw,physical,seedBag,get busy(){return !!motion;},cancel(){motion=null;}};
+  return {start,advance,draw,lean,physical,seedBag,get busy(){return !!motion;},cancel(){motion=null;}};
 })();

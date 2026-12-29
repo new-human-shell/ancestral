@@ -528,7 +528,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                let url = URL(string:args[0]) { UIApplication.shared.open(url) }
         case "maury" where args.isEmpty && message.webView === web:
             UIApplication.shared.open(URL(string:"https://titansoftalk.com/maury/")!)
-        case "website": UIApplication.shared.open(URL(string:"https://ld0.org/")!)
+        case "website": UIApplication.shared.open(URL(string:"https://ld0.org/ancestral/download")!)
         case "githubSetup" where args.isEmpty:
             UIApplication.shared.open(URL(string:"https://github.com/settings/personal-access-tokens/new?name=Ancestral&expires_in=7")!)
         case "githubRead" where args.count == 3 && message.webView === web:

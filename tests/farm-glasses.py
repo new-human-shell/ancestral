@@ -61,6 +61,10 @@ def run(browser):
     tap('button[data-tool=card]')
     assert ev("FarmYard.glasses && FarmYard.selected==='card'")
     tap('button[data-tool=phone]')
+    assert ev("modal.open && FarmYard.glasses && FarmYard.selected==='card'")
+    ev('closeModal()')
+    p.keyboard.press('9')
+    assert ev("FarmYard.selected==='phone' && !modal.open")
     tick(3600)
     frames=[]
     for mode in ['skeletons','robots','zombies','binary']:

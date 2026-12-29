@@ -706,9 +706,9 @@ window.FarmPlacesArt=(()=>{
     };
   }
   function escondido(a){
-    const {r,e,h,room,window,box,rug,books,crate,text}=a;
+    const {r,e,room,box,rug,books,crate,text}=a;
     room('#d5b975','#efd389',0,66);
-    window(208,14,40,39);window(93,14,39,39);
+    a.window(230,14,23,39);a.window(93,14,39,39);
     crate(28,70,'TX');crate(58,66,'BOOKS');crate(42,46,'LUNA');books(81,70,6);
     box(163,22,17,68,'#f8e7c5',walnut);
     for(let i=0;i<15;i++)r(164,25+i*4,i%4?4:8,1,ink);

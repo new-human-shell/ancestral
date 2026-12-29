@@ -29,7 +29,7 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 #farm-game .farm-prompt{
   grid-area:1/1/2/4;align-self:center;justify-self:center;max-width:calc(100% - 198px);
   text-align:center;color:#ffe29a;pointer-events:none;font-size:17px;line-height:1;
-  text-shadow:1px 2px #213a2e;overflow-wrap:anywhere
+  text-shadow:1px 2px #213a2e;overflow-wrap:anywhere;text-wrap:balance;max-height:2em;overflow:hidden
 }
 #farm-game .farm-shoulder{font-size:16px}
 #farm-game .farm-context{background:#ffe3a8;color:#512b21;border:2px solid #8d4e2a;box-shadow:inset 0 2px #fff3bc,0 0 0 2px #4f3025}

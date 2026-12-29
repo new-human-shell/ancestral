@@ -125,17 +125,19 @@ window.FarmJoin=(()=>{
   function display(root,c){
     const box=root.querySelector('.join-offer');
     box.innerHTML='<div class="join-grid"><canvas aria-label="Scan to join"></canvas><div><strong data-walk-code>'+
-      c.code.slice(0,3)+' '+c.code.slice(3)+'</strong>'+fine('Scan or enter this code')+
+      c.code.slice(0,3)+' '+c.code.slice(3)+'</strong>'+
       '<small class="life-note" data-minutes></small></div></div>'+
-      '<p>Send the link, or get the app at <b>ld0.org/ancestral/download</b> and enter the code.</p><div class="join-actions"></div>';
+      '<p>On their device, scan with the camera or enter these digits in Ancestral.</p><div class="join-actions"></div>';
     FarmInviteQR.draw(box.querySelector('canvas'),c.code);
     actions([['Share invite',()=>share(c),'join-share'],['Copy link',()=>copy(c),'join-copy']],box.querySelector('.join-actions'));
-    actions([['Cancel invitation',()=>cancel(c),'join-cancel']],root.querySelector('.invite-modes')||box);
+    const more=root.querySelector('.invite-modes')||box;
+    more.insertAdjacentHTML('beforeend',fine('Get Ancestral at ld0.org/ancestral/download'));
+    actions([['Cancel invitation',()=>cancel(c),'join-cancel']],more);
     function clock(){
       if(!isShowing(root))return;
       const ms=c.until-Date.now();
       if(ms<=0){localStorage.removeItem(pending);return sheet('Code expired',text('Get a new code for '+c.name+'.'),[back]);}
-      box.querySelector('[data-minutes]').textContent=Math.ceil(ms/60000)+' min left'+(c.longLink?' · Link lasts 1 day':'');
+      box.querySelector('[data-minutes]').textContent='Code lasts '+Math.ceil(ms/60000)+' min'+(c.longLink?'\nLink lasts 1 day':'');
       setTimeout(clock,Math.min(ms,15000));
     }
     clock();wait(root,c);
@@ -232,9 +234,17 @@ window.FarmJoin=(()=>{
       if(modal.open)closeModal();
       resume();return true;
     }
-    const page=sheet('Joining…',text('Opening your world…'),[
-      ['Try again',()=>redeem(claim),'join-retry'],['Enter code',()=>FarmTrust.paste(),'join-enter']]);
-    act(page,()=>join(claim));
+    const page=sheet('Joining…','',[]);
+    act(page,async()=>{
+      try{await join(claim);}
+      catch(e){
+        if(!isShowing(page))return;
+        const failed=sheet('Can’t join yet','',[
+          ![409,410].includes(e.code)&&['Try again',()=>redeem(claim),'join-retry'],
+          ['Enter code',()=>FarmTrust.paste(),'join-enter']]);
+        failed.querySelector('.porch-hint').textContent=e.message||'Please try again.';
+      }
+    });
     return true;
   }
   function pendingAction(){

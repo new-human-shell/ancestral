@@ -292,7 +292,7 @@ window.FarmTowns=(()=>{
       const tab=abbr.length===1?6:8;
       box(sx-tab,top-9,2*tab+1,10,navy,shade,'#73bcaa');text(sx,top-6,abbr,'#ffdf81');
       signposts.push({x:sx,y:top+5,id,half});
-      targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · Walk to '+to.name,
+      targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · Walk to '+to.name,verb:'Walk to '+to.name,
         dir:dx?(dx>0?'right':'left'):dy>0?'down':'up',x,y,post:{x:sx,y:foot},
         hitbox:{x:sx-half,y:top-9,w:half*2+1,h:height+15},arrival:spawn});
     }

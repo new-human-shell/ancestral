@@ -93,6 +93,7 @@ window.FarmJing=(()=>{
       blocks.push({key:'bell',x:157,y:109,w:90,h:16});
       Object.assign(targets.at(-1),{enter:pos===flat,to:flat,arrival:{x:202,y:148}});
       thing('bell-note','Jing Lin · Note by the door',247,125,32,58,0);
+      targets.at(-1).verb='Read note';
       thing('pear','The pear tree',69,127,78,95);
       thing('bench','The bench',85,208,94,36,17);
       thing('notice','Neighborhood notices',348,222,54,60);

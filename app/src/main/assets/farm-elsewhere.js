@@ -181,7 +181,7 @@ window.FarmElsewhere=(()=>{
         block('notice',179,198,8,9);
         block('chestnut',297,197,12,9);block('bench',373,196,35,10);
         stop('bench','Warm seat',390,188,[370,183,40,24]);
-        if(FarmDogs.alive('dipper',t))pace(62,178,143,178);
+        if(FarmDogs.alive('dipper',t))pace(82,178,158,178);
         pace(56,196,136,196);pace(339,140,408,140);pace(429,166,532,166);break;
       case 'grandma':
         exit('The neighborhood','neighborhood',132);
@@ -272,7 +272,7 @@ window.FarmElsewhere=(()=>{
         bounds=rect(10,65,w-20,158);exit('Elsewhen','elsewhen',166);
         door('inner-door','Through the house','escondido-house','up',205,79,205,105,[187,10,37,67]);
         base('moving','Things going to Texas',68,96,83,60,22);
-        base('height','Pencil marks',171,90,44,71,19);
+        base('height','Pencil marks',171,90,30,71,19);
         base('key','An empty hook',286,96,62,60,19);
         base('blocks','Luna’s blocks',80,194,65,38,19);
         base('fruit','An orange in the garden',279,195,79,89,23);
@@ -293,7 +293,9 @@ window.FarmElsewhere=(()=>{
       elsewhen:['boone','Boone · Appalachian State','BOONE',47,207],
       edmonton:['ualberta','University of Alberta','CAB',350,153],
       santabarbara:['iv-street','Isla Vista','IV',377,207],
-      escondido:['cherokee-lane','Cherokee Lane','CHEROKEE',310,148]
+      // The painted sign needs its own patch of ground beside the tree.
+      // Overlapping the canopy makes tapping the lettering pick an orange.
+      escondido:['cherokee-lane','Cherokee Lane','CHEROKEE',207,183]
     };
     if(signs[id]){
       const [to,title,short,x,y]=signs[id],p=FarmPlacesArt.kit(floor);
@@ -302,6 +304,7 @@ window.FarmElsewhere=(()=>{
       p.box(x-r,y-22,2*r,14,'#236057','#362338','#ffcf71');
       p.text(x,y-18,short,'#fff0bc');
       door(to,title,to,'up',x,y,x-12,y+4,[x-r,y-23,r*2,26]);
+      targets.at(-1).post={x,y};
     }
     function paint(d,p,clock,now,sprites){
       d.drawImage(floor,0,0);

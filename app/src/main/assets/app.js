@@ -374,8 +374,8 @@ function personView(id){
 }
 function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>Work like family again.</p></div></div><div class="panel about-copy"><h2>A note from Ancestral</h2>
  <p>Hi there. I’m an app Jason made by whispering very quietly into AI speech-to-text on the drive home from the farm, while Mei and Luna were asleep in the back seat.</p>
- <p>If you’re reading this inside the app, congratulations! You’ve already downloaded me. If Jason sent you a screenshot, go to <a href="https://thedynamiclinker.com/" data-act="website">thedynamiclinker.com</a>, scroll down to <strong>CEO</strong>, and download Ancestral from his secret little app store. I’m not in any public app store yet — remember, I was made on a car ride.</p>
- <p>On an iPhone? You’ll have to wait until Ramya arrives in Wilmington. She has an iPhone and understands this stuff well enough to help Jason test the iOS version. Stay tuned!</p></div>
+ <p>Want someone to join you? Open your phone in the game, tap <strong>Invite</strong> and choose their character. Share the link or tell them the six digits.</p>
+ <p>They can get Ancestral at <a href="https://ld0.org/ancestral/download" data-act="website">ld0.org/ancestral/download</a>. On an iPhone, play right in the browser.</p></div>
  <div class="panel about-copy"><h2>What are we building?</h2>
  <img class="about-art" src="art/megastore.png" alt="An original pixel-art megastore, a faceless modern corporation"><div class="about-art-label">MEGAMART · THE OLD WAY</div>
  <p>Startups used to be costly. Building and maintaining software, managing source code, and keeping a business alive meant a tremendous investment of time and energy. Even a remarkably productive person might only have the bandwidth for one or two ventures.</p>
@@ -659,7 +659,7 @@ function restoreFamily(restored){
  navigate('home');toast('Backup restored');
 }
 function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
- case 'website':if(native)native.openWebsite();else window.open('https://thedynamiclinker.com/','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':navigate('family','self');break;
+ case 'website':if(native?.openWebsite)native.openWebsite();else window.open('https://ld0.org/ancestral/download','_blank','noopener');break;case 'home':navigate('home');break;case 'profile':navigate('family','self');break;
  case 'toggle-family':toggleFamily(id,b);break;
  case 'all-projects':FarmAdmin.open('projects');break;case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
  case 'add-pet':FamilyPets.editor();break;case 'edit-pet':FamilyPets.editor(id);break;case 'farm-pet-again':{const pet=getPerson(id);if(pet?.pet)FamilyPets.greet(pet);break;}case 'add-person':personEditor();break;case 'edit-person':personEditor(id);break;case 'open-person':navigate('family',id);break;case 'delete-person':deletePerson(id);break;

@@ -111,7 +111,7 @@
       } catch(error) {if(error.name!=='AbortError')report('Enter or paste their phone number.');}
     },
     openGithub(url) {try {if (new URL(url).origin==='https://github.com') window.open(url,'_blank','noopener,noreferrer');}catch{}},
-    openWebsite() {window.open('https://ld0.org/','_blank','noopener,noreferrer');},
+    openWebsite() {window.open('https://ld0.org/ancestral/download','_blank','noopener,noreferrer');},
     openSms:sms,
     smsAccess() {return JSON.stringify({read:false,send:false,roleHeld:false,roleAvailable:false,composerOnly:true});},
     mailRequest(id,action,raw) {

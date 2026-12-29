@@ -32,6 +32,19 @@ def run(browser):
 
     tap(p, gear)
     assert p.locator('.kit-tab').count() == 7
+    tap(p,'[data-kit-action=guide]')
+    assert p.locator('.farm-controls-guide:first-child dt').all_text_contents()==['✚','A','B','Y']
+    for more in p.locator('#editor summary').all():
+        more.tap()
+    assert p.evaluate('modal.scrollWidth<=modal.clientWidth+1')
+    tap(p,'#editor [data-act=close-modal]')
+    assert not p.evaluate('modal.open')
+    tap(p,gear)
+    tab('family')
+    tap(p,'[data-kit-action=invite]')
+    assert p.locator('.invite-picker').is_visible()
+    tap(p,close)
+    tap(p,gear)
     assert p.evaluate("[FarmKit.option('text'),FarmKit.option('belt')]") == ['quick', 'auto']
     for k, v in [('text', 'slow'), ('text', 'instant'), ('belt', 'full'), ('belt', 'small')]:
         choice = f'[data-option={k}][data-value={v}]'

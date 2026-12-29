@@ -78,13 +78,32 @@ def run(browser):
         for name in ['Mei', 'Ramya', 'Luna']:
             r = invite(name).bounding_box()
             assert r['width'] >= 44 and r['height'] >= 44
+        for key in ('invite-new','invite-manage'):
+            assert choice(key).evaluate('''b => {
+                const r=b.getBoundingClientRect(),box=modal.getBoundingClientRect();
+                return r.top>=box.top && r.bottom<=box.bottom && r.height>=44;
+            }'''), (w,h,key)
         fit()
     for name in ('Mark', 'Susie', 'Nash', '梅松林', '钟立民'):
         assert invite(name).count() == 1, name
+    # Avoid inviting Mei by accident when looking for Mark. All matches
+    # should be together below the search field, even on a short screen.
+    search.fill('M')
+    search.press('Enter')
+    assert search.is_visible() and not choice('invite-receive').is_visible()
+    for name in ('Mei','Mark'):
+        assert invite(name).bounding_box()['y'] >= search.bounding_box()['y'] + search.bounding_box()['height']
     search.fill('    mE ')
     assert invite('Mei').is_visible() and not invite('Luna').is_visible()
     search.fill('Arker')
     assert not p.locator('.invite-picker button[aria-label^="Invite "]:visible').count()
+    choice('invite-new').tap()
+    assert p.input_value('[data-kin-name]')=='Arker'
+    p.set_viewport_size({'width':740,'height':360})
+    assert choice('kin-save').bounding_box()['y'] + choice('kin-save').bounding_box()['height'] <= 360
+    fit()
+    choice('kin-back').tap()
+    p.set_viewport_size({'width':390,'height':844})
     search.fill('paR')
     assert invite('Parker').is_visible() and not invite('Jo Parker').is_visible()
     search.fill('钟')
@@ -109,8 +128,7 @@ def run(browser):
         choice('join-cancel').tap()
         search.wait_for()
 
-    # Search Enter should select the first visible prefix match even if all
-    # three family tiles are hidden. Only a display card is sent for play.
+    # Enter accepts a unique prefix. Only a display card is sent for play.
     search.fill('pArK')
     search.press('Enter')
     offer('Parker')
@@ -146,6 +164,8 @@ def run(browser):
     picker()
     choice('invite-receive').tap()
     assert p.get_by_label('Invitation or reply').get_attribute('inputmode') == 'numeric'
+    choice('keys-back').tap()
+    assert search.is_visible()
     fit()
     p.close()
 

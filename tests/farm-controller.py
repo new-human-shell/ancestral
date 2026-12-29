@@ -20,6 +20,11 @@ def run(browser):
         page.clock.run_for(40)
         assert not errors,errors
     def equip(k):assert page.evaluate('FarmYard.selected')==k
+    def check_phone():
+        # The catalog can grow independently of the controller layout.
+        assert page.get_by_role('heading',name='My phone',exact=True).is_visible()
+        apps=page.locator('.pocket-apps button:visible').evaluate_all('buttons=>buttons.map(b=>b.dataset.app)')
+        assert {'calls','invite','contacts','messages'}<=set(apps) and len(set(apps))==len(apps)
     def talk():
         page.evaluate("""()=>{
           window.answer=0;
@@ -44,13 +49,13 @@ def run(browser):
     press(6)
     equip('phone')
     press(3)
-    assert page.locator('.pocket-apps button:visible').count()==12
+    check_phone()
     press(1)
     assert not page.evaluate('modal.open')
     check_choices(0)
     page.evaluate("pad.id='Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)'")
     press(2)
-    assert page.locator('.pocket-apps button:visible').count()==12
+    check_phone()
     press(0)
     assert not page.evaluate('modal.open')
     check_choices(1)

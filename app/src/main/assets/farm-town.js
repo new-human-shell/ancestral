@@ -250,7 +250,7 @@ window.FarmTown=(()=>{
         portal('lane','Homestead lane','outside','left',11,151,38,151,area(0,105,50,29)),
         look('clock','Town clock',253,126,area(236,74,34,46),'The little brass hands tell the same time as your phone.'),
         look('bus','School bus',382,184,area(347,178,75,37),'A tiny yellow bus. There’s a paper dinosaur taped to the back window.')],
-      seats:[patrol(point(91,150),point(72,167),point(209,167),point(190,150)),
+      seats:[patrol(point(115,150),point(72,167),point(209,167),point(190,150)),
         patrol(point(257,160),point(342,160),point(342,143),point(257,143)),
         patrol(point(429,181),point(468,186),point(468,148),point(429,148)),
         patrol(point(316,201),point(279,183),point(311,175))],

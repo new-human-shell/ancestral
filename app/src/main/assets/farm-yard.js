@@ -55,7 +55,9 @@ window.FarmYard=(()=>{
     }
     if(!cycle&&tool==='pack')return pack();
     if(!cycle&&tool==='card'&&selected===tool)return FarmCards.book();
-    if(!cycle&&tool==='phone'&&selected===tool)return FarmLife.open('phone');
+    // The phone tile is a shortcut, like the backpack. Cycling to it
+    // still puts it in hand for Y without interrupting the game.
+    if(!cycle&&tool==='phone')return FarmLife.open('phone');
     selected=tool;reveal();
     update();say(tools[selected][0]+' · '+tools[selected][1]);
   }
@@ -92,7 +94,7 @@ window.FarmYard=(()=>{
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
       const tool=e.key.toLowerCase()==='g'?'glasses':['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
-      if(tool){e.preventDefault();choose(tool);}
+      if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
     });
     setInterval(()=>{
       if(!visible||!FarmGame.isOpen()||document.hidden||modal.open)return;
@@ -203,7 +205,7 @@ window.FarmYard=(()=>{
     root.querySelector('.yard-counts').before(FarmKit.purchases(pack));
   }
   function help(){
-    scene('Outside the house','ZL and ZR change tools. Face a spot and press Y or C. Or tap a tool, then tap your target. Choose the phone to open it with Y again.',[
+    scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with ZL and ZR, face your target and press Y or C. Tap the phone anytime to open it.',[
       ['Plant something',()=>scene('A handful of seeds','Walk over a bag dropped by the black cloud. Pick Seeds at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
@@ -234,10 +236,17 @@ window.FarmYard=(()=>{
     }
     return {tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
   }
+  function action(t){
+    if(t.resource==='bench')return visual(t).built?'Sit':'Build';
+    const tool=needs(t);
+    if(!tool||tool!==selected)return 'Check';
+    return {axe:'Chop',pick:'Break',seeds:'Plant',line:'Fish',
+      sickle:t.resource==='grass'?'Cut':'Harvest',can:t.resource==='soil'?'Water':'Refill'}[tool];
+  }
   function use(t){
     if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
     const tool=needs(t);
-    if(tool&&tool!==selected)return say(tools[tool][0]+' · '+tools[tool][1]);
+    if(tool&&tool!==selected)return say('Choose '+tools[tool][0]+', then tap again.');
     const q=read(),v=visual(t),id=t.id,start=window.FarmSharedYard?.begin(id);
     switch(t.resource){
       case 'tree':case 'rock':case 'grass':{
@@ -319,6 +328,6 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,choose,addSeeds,
+  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
     get selected(){return selected;},get glasses(){return glasses&&!FarmLife.visiting;}};
 })();

@@ -258,10 +258,11 @@ window.FarmLondon=(()=>{
         for(const dx of id==='city'?[0,-23,23]:[0]){
           const half=id==='city'?12:18;
           const side=dx<0?'-left':dx>0?'-right':'';
-          targets.push({kind:'portal',id:'door-'+id+side,label:'Enter '+name,to,
+          targets.push({kind:'portal',id:'door-'+id+side,label:name,enter:true,to,
             x:u+dx,y:y+17,dir:'up',arrival:{x:u,y:y+29},hitbox:{x:u+dx-half,y:y-34,w:2*half,h:44}});
         }
         stop(id,name+' · Notice',paper,y+17,paper-12,y-28,25,34);
+        targets.at(-1).verb='Read notice';
       }else stop(id,name,x,y+11,x-76,y-109,152,118);
       if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42);
       if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55);
