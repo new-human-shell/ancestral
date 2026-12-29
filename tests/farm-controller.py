@@ -25,6 +25,12 @@ def run(browser):
         assert page.get_by_role('heading',name='My phone',exact=True).is_visible()
         apps=page.locator('.pocket-apps button:visible').evaluate_all('buttons=>buttons.map(b=>b.dataset.app)')
         assert {'calls','invite','contacts','messages'}<=set(apps) and len(set(apps))==len(apps)
+    def shortcuts(x,b):
+        for index,kind in [(x,'farm-directory'),(8,'farm-controls')]:
+            press(index)
+            assert page.evaluate('modal.open&&modal.dataset.kind')==kind
+            press(b)
+            assert not page.evaluate('modal.open')
     def talk():
         page.evaluate("""()=>{
           window.answer=0;
@@ -52,12 +58,14 @@ def run(browser):
     check_phone()
     press(1)
     assert not page.evaluate('modal.open')
+    shortcuts(2,1)
     check_choices(0)
     page.evaluate("pad.id='Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)'")
     press(2)
     check_phone()
     press(0)
     assert not page.evaluate('modal.open')
+    shortcuts(3,0)
     check_choices(1)
     assert not errors,errors
     page.close()

@@ -49,6 +49,17 @@ def check(browser):
         assert ev("[FarmGame.inspect().area,modal.open]")==[inside,False],area
 
     doorstep('jing-landing','bell','jing-flat',44,(247,82),'enter')
+    # The tiny painted bottom step also rings the bell.
+    farm['back'](p)
+    tap(202,129)
+    assert ev("FarmGame.inspect().area==='jing-flat'&&!modal.open")
+    ev("FarmGame.standWhere({scene:'inside',map:'jing-flat',x:171,y:146,face:'right'})")
+    tick()
+    assert ev("FarmGame.inspect().near.id==='past:jing'")
+    p.tap('#farm-action')
+    tick()
+    assert ev("modal.open&&FarmGame.inspect().player.face==='left'&&FarmGame.inspect().near.face==='right'")
+    ev("closeModal()")
     # Each of the forty residents has an independent, adjacent notice.
     assert ev("""()=>FarmFlatLife.groups.flatMap((ids,n)=>{
         const {targets}=FarmElsewhere.make('flat-court'+n,FarmDay.time());
@@ -67,8 +78,20 @@ def check(browser):
     doorstep('iv-beehive','bell','iv-hive',29,(249,110),'hive')
     farm['preview_date'](p,'2018-02-02')
     assert ev("FarmGame.inspect().area==='iv-beehive'")
-    farm['walk'](p,'look','bell','modal')
+    # After the lease ends, the same threshold opens the notice.
+    tap(213,149)
+    assert ev("modal.open&&FarmGame.inspect().area==='iv-beehive'")
     assert not p.locator('[data-choice=hive]').count()
+    ev("closeModal();FarmGame.visitParents()")
+    ev("""()=>{
+      const s=FarmGame.inspect(),t=s.targets.find(t=>t.id==='stairs');
+      FarmGame.standWhere({scene:'inside',house:s.houseId,map:s.area,x:t.x,y:t.y+7,face:'up'});
+    }""")
+    tick()
+    assert 'Upstairs' in p.locator('.farm-prompt').inner_text()
+    p.tap('#farm-action')
+    tick()
+    assert ev("FarmGame.inspect().area==='parents-up'")
     assert not errors, errors
     p.close()
 

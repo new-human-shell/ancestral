@@ -500,7 +500,7 @@ window.FarmSprites = (() => {
     draw(x+swing,end,far?['qflq','qfsq','.qq.']:['qhlq','qlsq','.qq.'],flip);
   }
 
-  function body(draw,a,side,rear,pose,size,bob) {
+  function body(draw,a,side,rear,pose,size,bob,toolHand) {
     const {top,small}=size, waist=size.waist+bob, start=top+11+bob;
     const swing=[0,-3,-1,3,1][pose], shift=Math.sign(swing);
     const end=waist-(small?1:2);
@@ -516,7 +516,7 @@ window.FarmSprites = (() => {
     }
     // Walking with both hands in a jacket. The cuffs follow the waist while
     // the ordinary foot cycle keeps the stride, shadow and ground contact.
-    if(a.pockets&&!small){
+    if(a.pockets&&!small&&!toolHand){
       legs(draw,a,side,rear,pose,waist,false);
       shirt(draw,a,side,rear,start,waist);
       if(side)draw(4,waist-8,['.OOO...','OHLMO..','OLMSO..','OLMSO..','OMSDSO.','.OMSDDO','..ODDDO','...OOSO']);
@@ -527,7 +527,7 @@ window.FarmSprites = (() => {
     }
     if(side) {
       const dx=small?shift:swing;
-      arm(draw,a,a.shirt===15?7:8,start+1,end-(dx<0?1:0),-dx,false,true,true);
+      if(!toolHand)arm(draw,a,a.shirt===15?7:8,start+1,end-(dx<0?1:0),-dx,false,true,true);
       legs(draw,a,true,false,pose,waist,small);
       shirt(draw,a,true,false,start,waist);
       arm(draw,a,5,start+1,end-(dx>0?1:0),dx,false,false,true);
@@ -535,6 +535,8 @@ window.FarmSprites = (() => {
       legs(draw,a,false,rear,pose,waist,small);
       shirt(draw,a,false,rear,start,waist);
       for(const flip of [false,true]){
+        // FarmHands draws the moving arm from shoulder to grip.
+        if(toolHand===(flip?1:-1))continue;
         const lead=(flip?-shift:shift)*(rear?-1:1);
         arm(draw,a,small||a.shirt===15?2:1,start+1,end-(small?0:lead),small?0:lead>0?2:0,flip,flip,false);
       }
@@ -553,16 +555,16 @@ window.FarmSprites = (() => {
     if(asleep)a.asleep=true;
     const colors=palette(a),frames=new Map();
     if(a.hat===AvatarMaker.santa.id)Object.assign(colors,AvatarMaker.santa.colors);
-    function frame(direction='down',pose=0) {
+    function frame(direction='down',pose=0,toolHand=0) {
       if(a.seated){direction='down';pose=0;}
-      const key=direction+pose;
+      const key=direction+pose+':'+toolHand;
       if(frames.has(key))return frames.get(key);
       const canvas=document.createElement('canvas');
       canvas.width=24;canvas.height=32;
       const ctx=canvas.getContext('2d');
       ctx.imageSmoothingEnabled=false;
       if(direction==='left'){
-        ctx.translate(24,0);ctx.scale(-1,1);ctx.drawImage(frame('right',pose),0,0);
+        ctx.translate(24,0);ctx.scale(-1,1);ctx.drawImage(frame('right',pose,-toolHand),0,0);
       }else{
         const side=direction==='right',rear=direction==='up',bob=pose===2||pose===4?-1:0;
         const draw=pen(ctx,colors);
@@ -570,7 +572,7 @@ window.FarmSprites = (() => {
         ctx.save();ctx.translate(0,size.top+bob);
         if(!rear)longHair(draw,a,side,false,size.small,pose);
         ctx.restore();
-        body(draw,a,side,rear,pose,size,bob);
+        body(draw,a,side,rear,pose,size,bob,toolHand);
         ctx.translate(0,size.top+bob);
         if(rear&&![10,14,20,22,25].includes(a.hair))longHair(draw,a,false,true,size.small,pose);
         head(draw,a,side,rear,size.small,pose);

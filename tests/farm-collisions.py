@@ -1,6 +1,7 @@
 """Drive real farm controls and check foot placement, doorways, moving residents and routes."""
 import math
 import os
+from datetime import datetime, timezone
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -39,7 +40,8 @@ def nudge(page, direction, count):
 
 def test_outside(page):
     start = farm.scene(page)['player']
-    move = hold(page, 'left', 320)['player']
+    # Approach the cottage between its door and the solid porch sign.
+    move = hold(page, 'left', 230)['player']
     assert move['walking'] and move['face'] == 'left' and math.isclose(move['stride'], start['x']-move['x'], abs_tol=1)
     # Walk into the wall beside the door. Continuing to press up must leave the feet still.
     wall = hold(page, 'up', 1000)
@@ -48,7 +50,7 @@ def test_outside(page):
     pressed = hold(page, 'up', 520)['player']
     assert pressed['y'] == wall['player']['y'] and pressed['face'] == 'up' and not pressed['walking'] and pressed['stride'] == 0
     # Round the west wall and walk behind the eaves. The roof itself has no ground collision.
-    nudge(page,'left',8)
+    nudge(page,'left',9)
     nudge(page,'up',9)
     nudge(page,'right',12)
     behind=farm.scene(page)
@@ -122,9 +124,9 @@ def test_wings(page):
         s=farm.scene(page);verify_feet(s)
         seen.update(a['face'] for a in s['actors'] if a['walking'])
     assert {'up','down','left','right'} <= seen, seen
-    # ZL starts at the last target (exit); stepping back twice selects the farthest resident.
+    # Shift+Tab starts at the exit. ZL now selects a tool instead.
     last_name='Resident '+data['actors'][-1]['id'][3:]
-    for _ in range(3):page.locator('#farm-zl').tap()
+    for _ in range(3):page.keyboard.press('Shift+Tab')
     expect(page.locator('#farm-action')).to_have_accessible_name('Walk to · '+last_name)
     page.locator('#farm-action').tap()
     for _ in range(85):
@@ -140,7 +142,9 @@ def run():
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
         page,_=farm.connect(browser)
         page.set_default_navigation_timeout(30000)
-        page.clock.install()
+        # Keep key holds precise even when many tests share the same browser host.
+        page.clock.install(time=datetime(2026,12,14,14,5,tzinfo=timezone.utc))
+        page.clock.pause_at(datetime(2026,12,14,14,5,3,tzinfo=timezone.utc))
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
         test_outside(page)

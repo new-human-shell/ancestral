@@ -49,6 +49,21 @@ def run(browser):
         p.locator('#farm-cancel').tap()
         stopped()
         assert p.evaluate('FarmGame.inspect().area')=='london-city'
+        # Keyboard and phone Back stop the same walk as B without leaving.
+        tap('right')
+        step(180)
+        assert hero()['walking']
+        p.keyboard.press('Escape')
+        stopped()
+        assert p.evaluate("FarmGame.inspect().area")=='london-city'
+        tap('left')
+        step(180)
+        assert hero()['walking']
+        assert p.evaluate("handleBack()")
+        stopped()
+        assert p.evaluate("FarmGame.inspect().area")=='london-city'
+        assert p.evaluate("handleBack()")
+        assert p.evaluate("FarmGame.inspect().area")=='london-street'
     p.close()
 
 if __name__=='__main__':

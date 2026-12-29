@@ -115,6 +115,41 @@ def run(browser):
     tap('[data-app=voicemail]')
     assert 'Breezy' in p.locator('#modal').inner_text()
     close()
+    # Sample the actual stamps on a clear surface, without weather, shadows
+    # or walking characters. Only successful watering should add droplets.
+    def frames(tool,success):
+        return p.evaluate("""([tool,success])=>{
+          const c=document.createElement('canvas');c.width=c.height=80;
+          const d=c.getContext('2d'),brush=FarmArt.brush(d),who={x:32,y:50,face:'right'};
+          let hits=0;
+          FarmHands.start(tool,who,0,{x:44,y:50,resource:'soil'},()=>{hits++;return success;});
+          function frame(t){
+            d.clearRect(0,0,80,80);
+            FarmHands.advance(t);
+            FarmHands.draw(d,brush,who,t);
+            return c.toDataURL();
+          }
+          const before=frame(.04),after=frame(tool==='can'?.46:.28);
+          FarmHands.advance(1);
+          if(hits!==1||FarmHands.busy)throw Error('Incorrect impact or recovery');
+          return [before,after];
+        }""",[tool,success])
+    dry,wet=frames('can',False),frames('can',True)
+    assert dry[0]==wet[0] and dry[1]!=wet[1]
+    # An active hand replaces its resting counterpart, without changing
+    # the other hand or overwriting the cached idle frame.
+    assert p.evaluate("""()=>{
+      const sheet=FarmSprites.create(AvatarMaker.namedPreset('jason','Male'));
+      const half=(side,x)=>sheet.frame('up',0,side).getContext('2d').getImageData(x,0,12,32).data.join();
+      const left=half(0,0),right=half(0,12);
+      return left===half(1,0)&&right!==half(1,12)&&left!==half(-1,0)&&right===half(-1,12)
+        &&left===half(0,0)&&right===half(0,12);
+    }""")
+    for motion in ('no-preference','reduce'):
+        p.emulate_media(reduced_motion=motion)
+        for tool in ('axe','pick','sickle','can','line','seeds'):
+            before,after=frames(tool,True)
+            assert (before==after)==(motion=='reduce'), (tool,motion)
     assert not errors,errors
     p.close()
 if __name__=='__main__':
