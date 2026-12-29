@@ -98,7 +98,7 @@ window.FarmTogether=(()=>{
     if(state)FarmWorld.forget(localId(state));
     epoch++;dirty=false;
     clearTimeout(statusExpiry);clearTimeout(timer);state=null;live=null;remote=null;entries=[];revision=-1;failure=0;alertOn=false;ringKey=null;
-    save();window.FarmDirectory?.refresh();if(FarmGame.isOpen())FarmGame.refresh();
+    save();window.FarmMessages?.refresh();window.FarmDirectory?.refresh();if(FarmGame.isOpen())FarmGame.refresh();
   }
   function enter(){
     if(state?.stage==='together')FarmFamilyKeys.unlock();
@@ -123,6 +123,42 @@ window.FarmTogether=(()=>{
     if(document.hidden||visible())return;
     toast(line);
   }
+  // Phone and Letters & memories read the very same records. Only read
+  // positions persist here, isolated by world, assignment and installation.
+  const readKey=()=> 'ancestral.message-reads.v1.'+localId(state);
+  let cache='',readThrough={};
+  function receipts(){
+    const k=readKey();
+    if(k!==cache){
+      cache=k;
+      try{readThrough=JSON.parse(localStorage.getItem(k))||{};}catch{readThrough={};}
+    }
+    return readThrough;
+  }
+  const allLetters=()=>state?.family?state.inbox||[]:entries;
+  const withPeer=peer=>allLetters().filter(e=>e.who===peer||e.to===peer);
+  function inbox(){
+    if(!paired())return [];
+    const seen=receipts();
+    return allLetters().map(({id,who,to,kind,line,at})=>{
+      const outgoing=who===state.as,peer=outgoing?to||state.other:who;
+      return {id,who,to,kind,line,at,peer,outgoing,name:title(peer),unread:!outgoing&&id>(seen[peer]||0)};
+    }).reverse();
+  }
+  function unread(){
+    if(!paired())return 0;
+    const seen=receipts();
+    return allLetters().filter(e=>e.who!==state.as&&e.id>(seen[e.who]||0)).length;
+  }
+  function markRead(){
+    if(!paired())return;
+    const seen=receipts(),peer=state.other;
+    const id=entries.filter(e=>e.who===peer).at(-1)?.id;
+    if(!id||id<=(seen[peer]||0))return;
+    seen[peer]=id;
+    try{localStorage.setItem(cache,JSON.stringify(seen));}catch{}
+    window.FarmMessages?.refresh();
+  }
   function update(msg){
     if(!state||!msg?.state||msg.state==='closed')return;
     if(state.family){
@@ -139,12 +175,20 @@ window.FarmTogether=(()=>{
     if(msg.state==='together'){
       FarmWorld.clock(msg.now);
       if(msg.seq<revision)return;
-      if(msg.entries){entries=msg.entries;FarmWorld.remember(localId(state),entries);}
+      if(state.family&&msg.inbox){
+        state.inbox=msg.inbox.filter(e=>e.who===state.as||e.to===state.as);
+        entries=withPeer(state.other);
+      }else if(msg.entries){
+        entries=msg.entries;
+        if(state.family)state.inbox=entries;
+      }
+      if(msg.inbox||msg.entries)FarmWorld.remember(localId(state),allLetters());
       alertOn=msg.bell;revision=msg.seq;
-      const received=entries.filter(e=>e.id>(state.read||0)&&e.who===state.other);
+      const seen=receipts();
+      const received=allLetters().filter(e=>e.who!==state.as&&e.id>Math.max(state.read||0,seen[e.who]||0));
       if(received.length&&before==='together'){
         const e=received.at(-1);
-        announce(title(e.who)+(e.kind==='wave'?' waved!':e.kind==='memory'?' left a memory.':e.kind==='ring'?' is calling.':' left a letter.'));
+        announce(title(e.who)+(e.kind==='wave'?' waved!':e.kind==='memory'?' left a memory.':e.kind==='ring'?' is calling.':' left a letter. Phone → Messages.'));
       }
       state.read=revision;
       live=hidden()||state.paused?null:msg.presence||null;last=performance.now();
@@ -164,6 +208,7 @@ window.FarmTogether=(()=>{
       if(screen==='menu')status();
       if(screen==='letters'&&seq!==revision)letters();
     }
+    if(seq!==revision||before!==msg.state)window.FarmMessages?.refresh();
     if(paired()&&msg.yard)FarmSharedYard.receive(state,msg.yard);
     window.FarmDirectory?.refresh();
   }
@@ -173,7 +218,7 @@ window.FarmTogether=(()=>{
     checkView(session);
     const yard=op==='sync'&&!extra.away&&session===state&&paired()?FarmSharedYard.request(session):undefined;
     try{response=await transport({id:session.id,key:session.key,op,since:revision,position:pos(),
-      world:1,session:tab,tick:++tick,yard,...(session.family?{family:true,group:session.group,other:session.other,
+      world:1,session:tab,tick:++tick,yard,...(session.family?{family:true,inbox:true,group:session.group,other:session.other,
         as:session.as,accountId:session.accountId}:{}),...extra});}
     catch{throw Error('No signal. Check your connection and try again.');}
     checkView(session);
@@ -235,6 +280,7 @@ window.FarmTogether=(()=>{
           FarmAccess.refresh();announce(e.code===409?'Control moved to another device.':e.code===503?'Reconnecting…':'Please sign in again.');
         }else if([403,410].includes(e.code)){
           FarmFollow.end('',false);FarmMotion.reset();state.expired=true;live=remote=null;entries=[];FarmWorld.forget(state.id);save();
+          window.FarmMessages?.refresh();
           if(FarmGame.isOpen())FarmGame.refresh();
           if(visible())menu();else announce('The shared door has closed.');
         }
@@ -327,6 +373,7 @@ window.FarmTogether=(()=>{
     if(original==null)localStorage.removeItem(Homestead.storyKey);
     else localStorage.setItem(Homestead.storyKey,original);
     Homestead.open();
+    window.FarmMessages?.refresh();
     window.FarmDirectory?.refresh();
   }
   function forgetFamily(){
@@ -334,6 +381,8 @@ window.FarmTogether=(()=>{
     if(state?.family)familyLeave(false);
     if(!id)return;
     FarmWorld.forget(id);
+    try{localStorage.removeItem('ancestral.message-reads.v1.'+id);}catch{}
+    cache='';readThrough={};
     // A second tab may already be playing under a new credential.
     if(id===savedView())localStorage.removeItem(viewSlot);
   }
@@ -368,11 +417,23 @@ window.FarmTogether=(()=>{
       return FarmMotion.paint(actor,k,v);
     });
   }
+  function selectPeer(k){
+    ++epoch;state.other=k;entries=withPeer(k);revision=-1;live=visitors[k]||null;remote=null;
+    last=heard;lease=live?.ms||0;
+    flush();
+  }
   function choosePeer(k){
     if(!familyActive()||!members().includes(k))return;
-    ++epoch;state.other=k;entries=[];revision=-1;live=visitors[k]||null;remote=null;
-    last=heard;lease=live?.ms||0;
-    menu();flush();
+    selectPeer(k);
+    menu();
+  }
+  function thread(peer){
+    if(!paired())return;
+    if(state.other!==peer){
+      if(!state.family||!members().includes(peer))return;
+      selectPeer(peer);
+    }
+    letters();
   }
   function menu(){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
@@ -513,7 +574,7 @@ window.FarmTogether=(()=>{
     act(async()=>{
       const r=await api('send',{kind,line,nonce,position:point||pos()});
       update(r);
-      if(r.entries&&paired())FarmReconnections.letters(state.as,state.other,r.entries);
+      if((r.entries||r.inbox)&&paired())FarmReconnections.letters(state.as,state.other,entries);
       if(kind==='wave'){closeModal();FarmGame.note('You waved.',3);}
       else if(kind==='ring'){
         panelFor('ring','At the bell',text('Your call is waiting. You can also send a reminder from your phone.'),[
@@ -522,6 +583,8 @@ window.FarmTogether=(()=>{
     });
   }
   function letters(){
+    markRead();
+    const messages=['Messages',()=>FarmMessages.open(),'porch-inbox'];
     if(paired())FarmReconnections.letters(state.as,state.other,entries);
     const ask=entries.find(e=>e.kind==='memory'&&!e.agreed&&e.who===state.other);
     const list=entries.filter(e=>e!==ask).map(e=>{
@@ -531,8 +594,8 @@ window.FarmTogether=(()=>{
     const decide=yes=>act(async()=>{update(await api('answer',{entry:ask.id,yes}));letters();});
     const header=ask?text(title(ask.who)+' remembers…')+fine(place(ask.place)+' · '+date(ask.day))+text(ask.line):'';
     const root=panelFor('letters','Letters & memories',header+(list?'':ask?'':text('Write your first letter to '+title(state.other)+'.')),
-      ask?[[ 'I remember too',()=>decide(true),'porch-yes'],['Let this one go',()=>decide(false),'porch-no'],row]:
-        [['Write a letter',()=>write('note'),'porch-note'],row],false);
+      ask?[[ 'I remember too',()=>decide(true),'porch-yes'],['Let this one go',()=>decide(false),'porch-no'],messages,row]:
+        [['Write a letter',()=>write('note'),'porch-note'],messages,row],false);
     if(list){
       const book=document.createElement('div');book.className='porch-letters';book.innerHTML=list;
       if(ask)root.append(book);else root.prepend(book);
@@ -670,7 +733,7 @@ window.FarmTogether=(()=>{
         if(paired()&&!hidden())FarmWorld.resume(state.id,state.as);
       }
     }
-    if(location.hash==='#letters'&&paired()){history.replaceState(null,'',location.pathname);letters();}
+    if(location.hash==='#letters'&&paired()){history.replaceState(null,'',location.pathname);FarmMessages.open();}
     if(state&&!state.expired&&!state.paused)wake();
     if(document.hidden)background();
     document.addEventListener('visibilitychange',()=>document.hidden?background():foreground());
@@ -690,8 +753,8 @@ window.FarmTogether=(()=>{
       if(state.tablet?e.key===slot||state.cacheId!==savedView():
          state.key!==localStorage.getItem(deviceSlot)||state.cacheId!==savedView())forgetFamily();
     });
-    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
+    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();FarmMessages.open();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,members,removable,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
 })();

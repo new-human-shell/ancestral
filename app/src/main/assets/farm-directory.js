@@ -57,7 +57,7 @@ window.FarmDirectory=(()=>{
     .filter(k=>typeof k==='string'&&k!==FarmLife.role&&Object.hasOwn(FarmLife.names,k))
     .sort((a,b)=>collator.compare(FarmLife.names[a],FarmLife.names[b]));
   const online=()=>new Set((FarmTogether.peerRole()||'').split(','));
-  function open(mode,cards,tools,extras=[],recent=[],prefer=''){
+  function open(mode,cards,tools,extras=[],recent=[],prefer='',conversations){
     const title=titles[mode],calls=mode==='calls',contacts=mode==='cards';
     const localKey=FarmLife.keyFor(FarmLife.profile)+'.private-directory';
     // Remember the badge and the player's own favourites, never use either
@@ -72,7 +72,8 @@ window.FarmDirectory=(()=>{
       catch{toast('The phone could not save your stars.');}
     }
     let roster=people(),groups=contacts?cards(roster):null;
-    let tab=groups?.target||prefer||(roster.length?'joined':contacts&&(groups.potential.length||!groups.game.length)?'potential':'game');
+    const showPlayers=roster.length||conversations&&FarmTogether.active();
+    let tab=groups?.target||prefer||(showPlayers?'joined':contacts&&(groups.potential.length||!groups.game.length)?'potential':'game');
     const selected=new Map();
     let query='',refreshFaces;
     showModal(title,'life-'+mode,'<section class="directory"></section>',()=>{});
@@ -96,7 +97,7 @@ window.FarmDirectory=(()=>{
       const next=people();
       if(recheck||String(next)!==String(roster)){
         if(!selected.size&&!query&&next.some(k=>!roster.includes(k)))tab='joined';
-        else if(!next.length&&tab==='joined')tab='game';
+        else if(!next.length&&tab==='joined'&&!conversations)tab='game';
         if(contacts){
           groups=cards(next);
           const eligible=new Map(groups.potential.filter(p=>!p.direct).map(p=>[p.key,p.contact]));
@@ -117,11 +118,6 @@ window.FarmDirectory=(()=>{
     function render(){
       refreshFaces=null;
       const joined=tab==='joined',potential=tab==='potential',live=online();
-      const rows=joined?roster.map(k=>({
-        name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
-        detail:live.has(k)?'Here now':'Away',
-        action:()=>people().includes(k)?FarmTogether.contact(k):sync()
-      })):contacts?groups[tab]:cards;
       root.innerHTML='<div class="directory-tabs" role="group" aria-label="Directory"></div>'+
         (contacts?'<div class="directory-search"><input type="search" placeholder="Find someone" aria-label="Find someone" autocomplete="off"></div>':'')+
         '<div class="directory-award" role="status" hidden></div>'+
@@ -136,6 +132,14 @@ window.FarmDirectory=(()=>{
         const b=button(tabs,label,()=>{if(k!==tab){tab=k;query='';render();}});
         b.dataset.shelf=k;b.setAttribute('aria-pressed',String(k===tab));
       }
+      const toolsRow=root.querySelector('.directory-tools');
+      links([!FarmLife.visiting&&['Invite',()=>FarmInvites.picker(),'invite'],...tools],toolsRow);
+      if(joined&&conversations)return conversations(list,hint,roster);
+      const rows=joined?roster.map(k=>({
+        name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
+        detail:live.has(k)?'Here now':'Away',
+        action:()=>people().includes(k)?FarmTogether.contact(k):sync()
+      })):contacts?groups[tab]:cards;
       if(joined){
         const first=roster.filter(k=>!celebrated.has(k));
         if(first.length){
@@ -147,7 +151,6 @@ window.FarmDirectory=(()=>{
           FarmScore.chime();
         }
       }else links(extras,root.querySelector('.directory-extra'));
-      const toolsRow=root.querySelector('.directory-tools');
       let batch,send,search;
       if(contacts){
         search=root.querySelector('input');
@@ -302,7 +305,6 @@ window.FarmDirectory=(()=>{
         }
         hint.after(log);
       }
-      links([!FarmLife.visiting&&['Invite',()=>FarmInvites.picker(),'invite'],...tools],toolsRow);
       toolbar();
     }
     active={root,update:sync};render();

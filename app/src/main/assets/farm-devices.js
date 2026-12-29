@@ -154,12 +154,11 @@ window.FarmDevices=(()=>{
       r(5,6,5,4,'#fff5d3');r(10,7,3,3,'#fff5d3');
       r(3,8,12,1,'#ffd884');r(3,9,12,4,'#efa344');r(5,10,4,1,'#ffe9a9');
     }else if(id==='messages'){
-      r(3,5,12,8,'#ffefd1');r(4,6,10,5,'#fffbeb');
-      for(let i=0;i<6;i++){
-        const y=5+Math.floor(i*.8);
-        r(3+i,y,1,1,color);r(14-i,y,1,1,color);
-      }
-      for(let i=0;i<3;i++){r(4+i,11-i,1,1,'#c3c6a0');r(13-i,11-i,1,1,'#c3c6a0');}
+      // Two speech bubbles so the chat app stands apart from Invite's envelope.
+      r(7,7,8,6,'#a6e596');r(13,12,2,2,'#a6e596');
+      r(5,4,9,8,color);r(4,3,8,8,'#fff8de');r(3,4,10,6,'#fff8de');
+      r(4,10,3,2,'#fff8de');r(4,12,1,1,'#fff8de');
+      for(const x of [5,8,11])r(x,6,1,2,color);
     }else if(id==='contacts'){
       r(7,3,4,6,'#fff8e8');r(6,4,6,4,'#fff8e8');
       r(6,10,6,1,'#fff8e8');r(4,11,10,1,'#fff8e8');r(3,12,12,2,'#fff8e8');
@@ -286,6 +285,7 @@ window.FarmDevices=(()=>{
         b.toggleAttribute('data-starred',star);
         const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
         b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
+        if(id==='messages')FarmMessages.badge(b);
         b.setAttribute('aria-description',(note?note+'. ':'')+'Hold or press F to '+(star?'unstar':'star')+'.'+
           (slot==='phone'?' Hold and drag or press Alt and 1–5 to pin. Delete removes a pin.':''));
         appIcon(icon,id,star);
@@ -462,7 +462,7 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};

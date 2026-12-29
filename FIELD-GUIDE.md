@@ -34,6 +34,8 @@ This part of the journal is private to this player on this device. The old puzzl
 
 ### Mail and updates
 
+Open **Phone → Messages → Players** and tap a name to read or answer a letter. The newest conversation comes first. An unread count appears on the phone and beside the sender. The same letters and shared memories from earlier versions appear here when you reconnect to the same world. Reading one conversation leaves the others unread. For an envelope alert, use **Messages → Message history**. Device texts are under **Phone texts**.
+
 An envelope appears above the game when you have unread letters. Tap it to read them. Open **Messages → Message history** or **Settings → Message history** for past letters or **Settings → System → Updates** to check for an update. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
 
 **Write a letter** can reach another linked family member. The organizer can also enter the mailbox code displayed on someone’s device or select **Everyone**. Review the audience before sending. The service stores readable message text. The mailbox shows the latest 32 letters. **Manage senders** lets you hide earlier letters and skip new ones from a sender until you unblock them. After upgrading from 0.89.0, use your new mailbox code and check **Notify my phone**. Old letters addressed only by installation code stay archived separately.

@@ -32,11 +32,14 @@ window.FarmPocket=(()=>{
       ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':''],back
     ],[],log,prefer==='game'?'game':'');
   }
-  function messages(prefer){
+  function messages(prefer,conversations){
     const storm=FarmIV.phone(FarmDay.time());
-    FarmDirectory.open('messages',directory(thread),[['Player mail',()=>FarmMail.open(),'message-history'],back],[
+    FarmDirectory.open('messages',directory(thread),[
+      ['Message history',()=>FarmMail.open(),'message-history'],
+      !FarmLife.visiting&&['Phone texts',FarmMessages.phoneTexts,'phone-texts'],back
+    ],[
       storm,familyNow()&&['Howse · Story chat',()=>FarmDevices.family(),'family']
-    ],[],prefer==='game'?'game':'');
+    ],[],prefer==='game'?'game':'',conversations);
   }
   function contactActions(c){
     const person=people().find(p=>c.key?p.key===c.key:p.name===c.name);
@@ -103,7 +106,7 @@ window.FarmPocket=(()=>{
       '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join(''):
       '<p>Say hello to '+esc(c.name)+'.</p>')+'</div>'+
       '<div class="life-line"><input type="text" maxlength="280" aria-label="Write a message" placeholder="Message"><button type="button" class="life-option" data-send>Send</button></div>',[
-      ['Call',()=>call(c),'call'],['Messages',()=>messages('game'),'messages']
+      ['Call',()=>call(c),'call'],['Messages',()=>FarmMessages.open('game'),'messages']
     ],'messages');
     root.classList.add('game-thread');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');
