@@ -3,7 +3,7 @@
 'use strict';
 window.FarmFoosballGame=(()=>{
   const W=272,H=144,X=26,Y=48,R=4,goal=26,step=1/180,stroke=.31;
-  const teams=[[0,1,3,5],[7,6,4,2]],roles=['Goal','Back','Mid','Front'];
+  const teams=[[0,1,3,5],[7,6,4,2]],pace=420;
   const lines=[[72],[38,106],[18,45,72,99,126],[25,72,119]];
   const travel=[49,29,11,18];
   const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
@@ -88,7 +88,7 @@ window.FarmFoosballGame=(()=>{
   function simulate(s,npc){
     if(s.winner)return;
     const b=s.ball;
-    for(const r of s.rods)slide(r,step,npc&&r.side?92:260);
+    for(const r of s.rods)slide(r,step,npc&&r.side?92:pace);
     if(s.delay>0){
       s.delay=Math.max(0,s.delay-step);
       if(!s.delay){
@@ -172,7 +172,7 @@ window.FarmFoosballGame=(()=>{
   }
   function predict(m,dt){
     const s=m.state,b=s.ball;
-    for(const r of s.rods)slide(r,dt,260);
+    for(const r of s.rods)slide(r,dt,pace);
     // The guest only extrapolates the picture. Goal decisions always wait
     // for the host, even if a late packet leaves the ball on the line.
     const delta=Math.min(m.extrapolate,dt);
@@ -183,34 +183,6 @@ window.FarmFoosballGame=(()=>{
   // figures, ball, score beads and selection marker move each frame.
   const ink='#202032',pearl='#fff9d8',brass='#f9c155';
   const jerseys=[['#831e32','#d33136','#ff6f52'],['#091731','#182e63','#4571ae']];
-  const note='Joey and Chan over here · Oct 23 2003';
-  function pencil(a){
-    // One pencil stroke at a time, including the long tail on the y.
-    const pen={
-      J:'2070 5056381807',o:'543314061728465443',e:'056453231407284766',
-      y:'0415284653 6457291a0a',a:'532305173844 536758',n:'0307 15435368',
-      d:'70672807142354',C:'70602004172857',h:'2007 15335348',
-      v:'03172863',r:'1307 15143353',O:'501004173857706040',c:'5313072857',
-      t:'31460828 0353','2':'012050610757','3':'00603254672807',
-      '0':'3010041738577040','·':'1424'
-    };
-    let x=44;
-    const paths=Array.from(note,ch=>pen[ch]?.split(' '));
-    paths.forEach((strokes,i)=>{
-      const y=32+round(Math.sin(i*.59));
-      if(strokes)for(const points of strokes){
-        let prev;
-        for(let p=0;p<points.length;p+=2){
-          const v=parseInt(points[p+1],16),u=Number(points[p]);
-          const next=[x+u*.79-v*.09,y+v];
-          if(prev)a.line(...prev,...next,'#4b4951bc');
-          prev=next;
-        }
-      }
-      x+=strokes?7:4;
-    });
-    a.line(46,43,94,42,'#48434e67');a.line(94,42,106,43,'#48434e67');
-  }
   function table(){
     const c=Object.assign(document.createElement('canvas'),{width:324,height:228});
     const a=FarmPlacesArt.kit(c),{box,r,line,e}=a;
@@ -223,7 +195,7 @@ window.FarmFoosballGame=(()=>{
     for(const x of [13,311])for(const y of [30,195]){
       e(x,y,3,3,'#fcf2d7');e(x,y-1,3,3,'#74737c');r(x-2,y-1,5,1,ink);
     }
-    pencil(a);
+    FarmFoosballRail.wood(c);
     box(X-3,Y-3,W+6,H+6,'#193733','#59505a','#f4eed7');
     const chalk='#d9e9c6';
     for(let x=0;x<8;x++)r(X+34*x,Y,34,H,x%2?'#3a885b':'#398359');
@@ -265,7 +237,7 @@ window.FarmFoosballGame=(()=>{
     d.drawImage(m.board,0,0);
     for(const rod of s.rods){
       const {side,dir}=rod,x=X+rod.x,palette=jerseys[side],grip=side?3:201;
-      const selected=rod===m.selected;
+      const selected=rod===m.selected||rod.held;
       // Slide the grip a little with each move. The actual travel is shown
       // by the row of players, including the washers at the rail.
       const at=grip+round(rod.offset/rod.limit*3);
@@ -301,75 +273,60 @@ window.FarmFoosballGame=(()=>{
     r(X+x+1,Y+y+1,2,2,'#eb9d45');
   }
 
-  function select(m,r){
-    m.selected=r;
-    for(const b of m.root.querySelectorAll('[data-rod]'))
-      b.setAttribute('aria-pressed',String(Number(b.dataset.rod)===m.state.rods.indexOf(r)));
-  }
   function clear(m){
+    for(const {rod} of m.drags.values())rod.held=false;
     m.drags.clear();m.press.clear();
   }
   function controls(m){
     const {root,canvas,state:s}=m,own=teams[m.side].map(i=>s.rods[i]).sort((a,b)=>a.x-b.x);
-    const point=e=>{
-      const rect=canvas.getBoundingClientRect();
-      return {x:(e.clientX-rect.left)/rect.width*canvas.width-X,y:(e.clientY-rect.top)/rect.height*canvas.height-Y};
-    };
+    root.dataset.input=matchMedia('(pointer: coarse)').matches?'touch':'keys';
+    // Each finger grabs one rod wherever it touches. Track deltas so the
+    // players never jump to the finger or stick when reversing at a stop.
     canvas.onpointerdown=e=>{
       if(s.winner||e.button!==0)return;
-      const {x,y}=point(e);
+      if(e.pointerType==='touch')root.dataset.input='touch';
+      const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*canvas.width/rect.width-X;
       const rod=own.reduce((near,r)=>Math.abs(x-r.x)<Math.abs(x-near.x)?r:near);
-      if(Array.from(m.drags.values()).some(t=>t.rod===rod))return;
+      if(rod.held)return;
       e.preventDefault();canvas.setPointerCapture(e.pointerId);
-      select(m,rod);
-      if(y>0&&y<H)rod.aim=aim(rod,y);
-      m.drags.set(e.pointerId,{rod,y,start:rod.aim});
+      m.selected=rod;rod.held=true;
+      m.drags.set(e.pointerId,{rod,y:e.clientY,scale:100*canvas.height/(rect.height*rod.limit)});
       canvas.focus({preventScroll:true});
     };
-    canvas.onpointermove=e=>{
+    canvas.onpointermove=canvas.onpointerup=e=>{
       const drag=m.drags.get(e.pointerId);
       if(!drag)return;
-      const {rod,y,start}=drag;
-      rod.aim=clamp(start+100*(point(e).y-y)/rod.limit,-100,100);
+      const {rod,y,scale}=drag;
+      rod.aim=clamp(rod.aim+(e.clientY-y)*scale,-100,100);
+      drag.y=e.clientY;
+      if(e.type==='pointerup'){strike(rod);release(e);}
     };
-    canvas.onpointerup=e=>{
+    function release(e){
       const drag=m.drags.get(e.pointerId);
-      if(drag)strike(drag.rod);
+      if(drag)drag.rod.held=false;
       m.drags.delete(e.pointerId);
-    };
-    canvas.onlostpointercapture=canvas.onpointercancel=e=>m.drags.delete(e.pointerId);
-    for(const b of root.querySelectorAll('[data-rod]')){
-      b.onclick=()=>select(m,s.rods[Number(b.dataset.rod)]);
     }
-    // A quick tap moves one notch. Keep holding for continuous motion.
-    function nudge(key,sign){
-      m.selected.aim=clamp(m.selected.aim+sign*20,-100,100);
-      m.press.set(key,sign);
-    }
-    for(const b of root.querySelectorAll('[data-slide]')){
-      const dir=Number(b.dataset.slide);
-      b.onpointerdown=e=>{
-        if(e.button!==0)return;
-        b.setPointerCapture(e.pointerId);nudge(e.pointerId,dir);
-      };
-      b.onpointerup=b.onlostpointercapture=b.onpointercancel=e=>m.press.delete(e.pointerId);
-      b.onclick=e=>{if(!e.detail)m.selected.aim=clamp(m.selected.aim+dir*20,-100,100);};
-    }
-    const kick=root.querySelector('[data-foos=kick]');
-    kick.onpointerdown=e=>{if(!e.button)strike(m.selected);};
-    kick.onclick=e=>{if(!e.detail)strike(m.selected);};
+    canvas.onlostpointercapture=canvas.onpointercancel=release;
+    const across={a:-1,d:1,arrowleft:-1,arrowright:1};
+    const along={w:-1,s:1,arrowup:-1,arrowdown:1};
     function key(e){
       if(!root.isConnected||e.altKey||e.ctrlKey||e.metaKey||s.winner)return;
       const k=e.key.toLowerCase(),index=own.indexOf(m.selected);
-      if(k===' '&&e.target.closest?.('button')&&e.target.matches('.close,[data-foos=exit]'))return;
-      if(!['1','2','3','4','arrowleft','arrowright','arrowup','arrowdown','w','s',' '].includes(k))return;
+      if(m.zoom)return;
+      if(k===' '&&e.target.closest?.('button')&&e.target.matches('.close,[data-foos=exit],.foosball-rail'))return;
+      if(!across[k]&&!along[k]&&!['1','2','3','4',' '].includes(k))return;
       e.preventDefault();e.stopPropagation();
       if(e.type==='keyup'){m.press.delete(k);return;}
       if(e.repeat)return;
+      root.dataset.input='keys';
       if(k===' ')strike(m.selected);
-      else if(k==='arrowleft'||k==='arrowright')select(m,own[(index+(k==='arrowleft'?3:1))%4]);
-      else if(Number(k))select(m,own[Number(k)-1]);
-      else nudge(k,k==='arrowup'||k==='w'?-1:1);
+      else if(across[k])m.selected=own[(index+across[k]+4)%4];
+      else if(Number(k))m.selected=own[Number(k)-1];
+      else{
+        // Nudge once for a tap, then move smoothly independent of key repeat.
+        m.selected.aim=clamp(m.selected.aim+along[k]*16,-100,100);
+        m.press.set(k,along[k]);
+      }
     }
     const signal=m.abort.signal;
     for(const type of ['keydown','keyup'])window.addEventListener(type,key,{capture:true,signal});
@@ -378,7 +335,7 @@ window.FarmFoosballGame=(()=>{
     modal.addEventListener('close',()=>{if(!modal.open)leave(m);},{signal});
     root.querySelector('[data-foos=exit]').onclick=()=>leave(m);
     root.querySelector('[data-foos=again]').onclick=()=>open(m.options);
-    select(m,s.rods[teams[m.side][2]]);
+    m.selected=s.rods[teams[m.side][2]];
   }
   function status(m){
     const {state:s,root}=m;
@@ -402,10 +359,12 @@ window.FarmFoosballGame=(()=>{
   function frame(m,now){
     if(current!==m)return;
     if(!m.root.isConnected||!modal.open)return leave(m);
-    const dt=clamp((now-m.last)/1000,0,.08),s=m.state;
+    const dt=m.zoom&&m.mode==='npc'?0:clamp((now-m.last)/1000,0,.08),s=m.state;
     m.last=now;
     if(!s.winner){
-      for(const dir of m.press.values())m.selected.aim=clamp(m.selected.aim+dir*dt*230,-100,100);
+      let motion=0;
+      for(const dir of m.press.values())motion+=dir;
+      if(motion)m.selected.aim=clamp(m.selected.aim+Math.sign(motion)*dt*420,-100,100);
       if(m.mode==='guest')predict(m,dt);
       else{
         m.accum+=dt;
@@ -439,16 +398,13 @@ window.FarmFoosballGame=(()=>{
     const board=table();
     const labels=side?[opponent,'You']:['You',opponent];
     const score=i=>'<div class="foos-team"><span>'+esc(labels[i])+'</span><i data-beads="'+i+'"></i><b data-goals="'+i+'">0</b></div>';
-    const rows=teams[side].map((i,j)=>'<button type="button" data-rod="'+i+'" aria-label="'+roles[j]+' rod">'+roles[j]+'</button>');
-    if(side)rows.reverse();
     showModal('Foosball','foosball',
       '<section class="foos" data-side="'+side+'"><div class="foos-score">'+score(0)+'<strong role="status"></strong>'+score(1)+'</div>'+
-      '<canvas width="'+board.width+'" height="'+board.height+'" tabindex="0" aria-label="Foosball table. Pencil on the rail reads '+note+'. Choose a rod with 1 to 4. Move with Up and Down. Space kicks."></canvas>'+
-      '<div class="foos-play"><div class="foos-rods">'+rows.join('')+'</div>'+
-      '<div class="foos-controls"><button type="button" data-slide="-1" aria-label="Move rod up">▲</button>'+
-      '<button type="button" data-foos="kick">Kick '+(side?'←':'→')+'</button>'+
-      '<button type="button" data-slide="1" aria-label="Move rod down">▼</button></div>'+
-      '<p>Drag a '+(side?'blue':'red')+' rod. Lift to kick.</p></div>'+
+      '<div class="foos-surface"><canvas width="'+board.width+'" height="'+board.height+'" tabindex="0" aria-label="Foosball table" aria-describedby="foos-help"></canvas></div>'+
+      '<div class="foos-play" id="foos-help">'+
+      '<p class="foos-touch"><span>Swipe a <b>'+(side?'blue':'red')+' rod</b></span> <span>up or down.</span> <span>Lift to kick.</span></p>'+
+      '<div class="foos-keys"><span><b>Switch rods</b>A/D or Left/Right</span>'+
+      '<span><b>Move</b>W/S or Up/Down</span><span><b>Kick</b>Space</span></div></div>'+
       '<div class="foos-end" hidden><button type="button" data-foos="again">Play again</button>'+
       '<button type="button" data-foos="exit">Leave table</button></div></section>',()=>{});
     modal.scrollTop=0;
@@ -457,8 +413,17 @@ window.FarmFoosballGame=(()=>{
       state:match(),mode,side,send,onExit,options,abort:new AbortController(),
       drags:new Map(),press:new Map(),sent:0,seen:0,kicks:[0,0,0,0],lastSend:-Infinity,
       accum:0,extrapolate:0,last:performance.now()};
+    FarmFoosballRail.attach(root.querySelector('.foos-surface'),zoom=>{
+      clear(m);m.zoom=zoom;
+      if(!zoom)canvas.focus({preventScroll:true});
+    });
     controls(m);canvas.focus({preventScroll:true});
     frame(m,m.last);
   }
-  return {open,receive,close,active:()=>!!current};
+  function preview(root){
+    const canvas=root.querySelector('canvas');
+    paint({board:table(),ctx:canvas.getContext('2d'),art:FarmPlacesArt.kit(canvas),state:match()});
+    FarmFoosballRail.attach(root);
+  }
+  return {open,receive,close,preview,active:()=>!!current};
 })();

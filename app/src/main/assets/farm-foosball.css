@@ -6,10 +6,17 @@
   font:21px/1.1 var(--farm-pixel); overflow-wrap:anywhere; pointer-events:auto; touch-action:manipulation;
 }
 #foosball-invite small {display:block;color:#ffe197;font-size:17px}
-.foosball-rail {
-  margin:8px auto 14px; padding:9px; max-width:345px; border:3px solid #49353c;
-  border-radius:3px; background:linear-gradient(170deg,#f3e8d9,#cbc3c4);
-  box-shadow:inset 0 3px #fff7e6,0 4px #79514a; text-align:center;
+
+.foos-surface{position:relative;min-width:0}
+.foos-preview canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#modal .foos-surface button.foosball-rail{
+  position:absolute;left:36%;top:3%;width:18%;height:17%;min-width:0;min-height:0;
+  padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;cursor:zoom-in;
+  touch-action:manipulation;transform:none;
 }
-.foosball-rail span {display:block;transform:rotate(-2deg);color:#565056;font:italic 16px/1.2 Georgia,serif}
+#modal .foos-preview button.foosball-rail{inset:0;width:100%;height:100%}
+#modal .foos-surface button.foosball-rail[aria-expanded=true]{
+  inset:0;width:100%;height:100%;background:#211517ca center/contain no-repeat;cursor:zoom-out;
+}
+#modal .foosball-rail:focus-visible{outline:2px solid #ffd561;outline-offset:-2px}
 .foosball-info {display:block;font-size:17px;line-height:1.15;margin-top:6px}

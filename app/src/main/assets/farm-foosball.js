@@ -9,7 +9,7 @@ window.FarmFoosball=(()=>{
   const nearby=p=>p?.place===place&&Math.hypot(p.x-36,p.y-220)<=32;
   const request=(op,fields)=>FarmTogether.foosball(op,fields);
   const quit=['Leave',()=>closeModal,'leave'];
-  const rail='<div class="foosball-rail"><span>Joey and Chan over here · Oct 23 2003</span></div>';
+  const rail='<div class="foos-surface foos-preview"><canvas width="324" height="110" role="img" aria-label="The wooden rail and players"></canvas></div>';
   const cancelled='Sorry, they walked away. Maybe next time.';
   let current=null,joining='',pendingTap='',busy=false,serial=0,activeId='',lastNotice='',timer;
   let lastFrame=0,lastPacket=0,wsAt=0,sending=false;
@@ -51,7 +51,10 @@ window.FarmFoosball=(()=>{
     else if(FarmGame.isOpen())FarmGame.note(message,5);
   }
   function page(label,body,actions){
-    return show(label,body+'<small role="status" class="foosball-info"></small>',actions,'foosball-lobby');
+    const root=show(label,body+'<small role="status" class="foosball-info"></small>',actions,'foosball-lobby');
+    const preview=root.querySelector('.foos-preview');
+    if(preview)game().preview(preview);
+    return root;
   }
   const alerts=['Phone notifications',()=>settings(),'foos-alerts'];
   function table(){

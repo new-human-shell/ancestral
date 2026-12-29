@@ -84,7 +84,16 @@ def run(browser, server, out):
     def seat(p):
         p.evaluate("FarmGame.visitPlace('food-pine-valley','foosball')")
         p.evaluate("FarmGame.walkTo({kind:'look',id:'foosball'})")
-        expect(p.locator('.foosball-rail')).to_contain_text('Joey and Chan over here')
+        rail = p.locator('.foosball-rail')
+        expect(rail).to_have_attribute('aria-expanded', 'false')
+        rail.tap()
+        expect(rail).to_have_attribute('aria-label', 'Joey and Chandler were here · Oct 23 2003. Zoom out')
+        rail.tap()
+
+    def kick(p, rod):
+        board = p.locator('.foos canvas').bounding_box()
+        p.touchscreen.tap(board['x'] + (43 + rod * 34) * board['width'] / 324,
+                          board['y'] + board['height'] / 2)
 
     def invite():
         seat(host)
@@ -116,8 +125,8 @@ def run(browser, server, out):
     expect(host.locator('.foos[data-side="0"]')).to_be_visible()
     assert guest.evaluate("FarmTowns.key==='wilmington'&&FarmGame.presence().place==='food-pine-valley'")
     assert guest.evaluate("Math.hypot(FarmGame.presence().x-36,FarmGame.presence().y-220)<32")
-    guest.tap('[data-rod="6"]')
-    guest.tap('[data-foos="kick"]')
+    expect(guest.locator('.foos-touch')).to_contain_text('Swipe a blue rod')
+    kick(guest, 6)
     host.wait_for_function("()=>received.some(f=>f.t==='i'&&f.k[1]>0)")
     guest.wait_for_function("()=>received.filter(f=>f.t==='s').some(f=>Math.abs(f.p[2])>0)")
     assert any(t == 'ws' for t, _ in frames)
@@ -125,8 +134,7 @@ def run(browser, server, out):
     host.evaluate("FarmMotion.reset();FarmMotion.wants=()=>false;")
     guest.evaluate("FarmMotion.reset();FarmMotion.wants=()=>false;")
     frames.clear()
-    guest.tap('[data-rod="7"]')
-    guest.tap('[data-foos="kick"]')
+    kick(guest, 7)
     host.wait_for_function("()=>received.some(f=>f.t==='i'&&f.k[0]>0)")
     assert any(t == 'http' for t, _ in frames)
     host.tap('#modal .close')
