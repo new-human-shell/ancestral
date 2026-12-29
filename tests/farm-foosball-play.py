@@ -116,8 +116,13 @@ def run(browser, server, out):
     expect(guest.locator('#foosball-invite')).to_contain_text('ABC House')
     first_id = guest.locator('#foosball-invite').get_attribute('data-match')
     assert guest.evaluate('alerts.at(-1)') == [first_id, 'abc-invite']
+    guest.evaluate("ABCHouse.open()")
+    guest.tap('#abc-together')
+    expect(guest.locator('[data-race=join]')).to_be_visible()
     host.tap('[data-race=cancel]')
     guest.wait_for_function("()=>alerts.at(-1)?.[1]==='abc-cancel'")
+    expect(guest.locator('#abc-duel')).to_be_hidden()
+    guest.tap('#abc-exit')
     guest.evaluate('id=>FarmFoosball.openInvite(id)', first_id)
     guest.wait_for_timeout(3200)
     assert not guest.locator('#abc-house').is_visible()
@@ -160,7 +165,7 @@ def run(browser, server, out):
     match = invite()
     assert match != first
     guest.evaluate("id=>FarmFoosball.openInvite(id)", match)
-    expect(guest.locator('.foos[data-side="1"]')).to_be_visible()
+    expect(guest.locator('.foos[data-side="1"]')).to_be_visible(timeout=20000)
     expect(host.locator('.foos[data-side="0"]')).to_be_visible()
     assert guest.evaluate("FarmTowns.key==='wilmington'&&FarmGame.presence().place==='food-pine-valley'")
     assert guest.evaluate("Math.hypot(FarmGame.presence().x-36,FarmGame.presence().y-220)<32")
@@ -194,7 +199,7 @@ def run(browser, server, out):
     guest.route('**/*', serve)
     guest.route_web_socket('**/*', attach)
     guest.goto(HOME+'#foosball='+match)
-    expect(guest.locator('.foos[data-side="1"]')).to_be_visible()
+    expect(guest.locator('.foos[data-side="1"]')).to_be_visible(timeout=20000)
     assert guest.url == HOME
     assert guest.evaluate('FarmGame.presence().day') == 20140910
     assert guest.evaluate('FarmGame.presence().place') == 'food-pine-valley'

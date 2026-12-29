@@ -2,7 +2,7 @@
    The bindings and endpapers are our own library designs. */
 'use strict';
 window.FarmPineBooks=(()=>{
-  const {show,canvas,text,fine}=FarmPage;
+  const {show,canvas,text}=FarmPage;
   const ink='#392839',gold='#ffd377',paper='#fff4ce',brunhoff='Jean de Brunhoff';
   const shelves=[
     ['Picture books & stories',[
@@ -93,39 +93,59 @@ window.FarmPineBooks=(()=>{
     };
     fill();shelf.scrollTop=top;
   }
-  function cover(a,book){
-    const {box,r,line,e}=a,[,,,,cloth,mark]=book;
-    a.plank(0,0,a.w,a.h,['#854439','#b96541','#db8a54']);
-    // The corner of a second stack, a pencil and a loose paper bookmark.
-    for(let i=0;i<3;i++){
-      const y=22-i*5;
-      box(-4,y,38-i*3,45,[ink,'#3d786e','#294b60'][i],ink,paper);
-      r(0,y+41,32-i*3,2,paper);
+  function preview(book,back){
+    const [id,title,,,cloth]=book;
+    let page=1;
+    const root=show(title,
+      '<article class="pine-leaf" aria-live="polite"><div class="pine-folio"></div>'+
+      canvas(144,80,'Illustrated preview')+'<div class="pine-words"></div></article>',[
+        ['Previous page',()=>turn(-1),'previous'],['Next page',()=>turn(1),'next'],
+        ['Back to cover',back,'cover']
+      ],'pine-preview');
+    const leaf=root.querySelector('.pine-leaf'),picture=leaf.querySelector('canvas');
+    const prev=root.querySelector('[data-choice=previous]'),next=root.querySelector('[data-choice=next]');
+    root.style.setProperty('--cloth',cloth);
+    function paint(){
+      leaf.dataset.page=page;
+      leaf.querySelector('.pine-folio').textContent='Original library preview · '+page+' of 2';
+      leaf.querySelector('.pine-words').textContent=FarmPineIllustrations.draw(picture,id,page);
+      prev.disabled=page===1;next.disabled=page===2;
     }
-    for(const y of [16,19,22,25])r(1,y,20,1,gold);
-    box(125,0,14,42,'#af4241',ink,paper);
-    for(let i=0;i<4;i++)r(126+i,38-i,12-i*2,1,gold);
-    line(113,72,142,50,ink,6);line(114,73,143,51,gold,4);
-    line(114,73,143,51,paper);r(143,50,4,4,'#e98e86');
-    line(115,74,111,78,paper,2);r(110,78,2,2,ink);
-    // The cloth, bound edge and gilt tooling repeat the spine’s mark.
-    r(45,12,65,73,'#33192966');box(42,5,65,76,cloth,ink,paper);
-    r(44,7,4,70,'#ffffff27');r(49,7,2,71,'#26173766');
-    r(44,77,62,2,paper);r(91,77,6,8,'#b13539');
-    box(54,11,48,61,cloth,gold);
-    for(const x of [55,99])for(const y of [12,69])r(x,y,2,2,paper);
-    for(let i=0;i<12;i++){
-      const t=i*Math.PI/6;
-      e(78+19*Math.cos(t),39+19*Math.sin(t),1,1,gold);
+    function turn(direction){
+      const target=page+direction;
+      if(target<1||target>2)return;
+      page=target;
+      paint();
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        leaf.animate([{transform:'perspective(600px) rotateY('+(-direction*23)+'deg)',opacity:.7},
+          {transform:'none',opacity:1}],{duration:190,easing:'ease-out'});
+      }
+      (page===1?next:prev).focus({preventScroll:true});
     }
-    stamp(a,mark,65,26,3);
-    r(64,62,28,1,gold);r(69,65,18,1,gold);
+    let start;
+    leaf.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      start=e;leaf.setPointerCapture(e.pointerId);
+    };
+    leaf.onpointerup=e=>{
+      if(start?.pointerId!==e.pointerId)return;
+      const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
+      start=null;
+      if(Math.abs(dx)>Math.max(24,Math.abs(dy)))turn(dx<0?1:-1);
+      else if(Math.hypot(dx,dy)<8)turn(page===1?1:-1);
+    };
+    leaf.onpointercancel=()=>{start=null;};
+    root.onkeydown=e=>{
+      if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
+      e.preventDefault();e.stopPropagation();turn(e.key==='ArrowLeft'?-1:1);
+    };
+    paint();next.focus({preventScroll:true});
   }
-  function inside(back){
+  function inside(back,read){
     const root=show('Inside the front cover',
       '<figure>'+canvas(164,123,'Paper checkout slip in a pocket, last borrower')+
       '<div>Joey Tribbiani</div><time datetime="2003-10-23">OCT 23 2003</time></figure>',
-      [['Close the cover',back,'cover'],['Keep walking',closeModal,'leave']]);
+      [['Read preview',read,'preview'],['Close the cover',back,'cover'],['Keep walking',closeModal,'leave']],'pine-slip');
     const slip=root.querySelector('figure'),picture=slip.querySelector('canvas');
     slip.style.cssText='position:relative;margin:0;container-type:inline-size';
     picture.style.margin='0';
@@ -151,21 +171,28 @@ window.FarmPineBooks=(()=>{
     stamp(a,'heart',62,93,1);
   }
   function inspect(book,search='',top=0){
-    const [id,title,author,observation]=book,carried=held(),inHand=carried===book;
-    const back=()=>browse(search,top),flip=()=>inside(()=>inspect(book,search,top));
+    const [id,title,author,observation,cloth]=book,carried=held(),inHand=carried===book;
+    const back=()=>browse(search,top),cover=()=>inspect(book,search,top);
+    const read=()=>preview(book,cover),flip=()=>inside(cover,read);
     function take(){
       FarmLife.set('pineBook',inHand?'':id);
       if(inHand)return back();
       closeModal();FarmGame.note('Carrying '+title,3);
     }
-    const root=show(title,canvas(152,88,'Cloth binding with a gold foil emblem')+
-      (author?fine(author):'')+text(observation),[
-        [inHand?'Return to shelf':carried?'Swap books':'Pick up',take,inHand?'return':'pickup',carried&&!inHand?'Put back '+carried[1]:''],
+    const root=show(title,
+      '<button type="button" class="pine-binding" aria-label="'+(id==='love'?'Look inside ':'Preview ')+escAttr(title)+'">'+
+      '<span class="pine-cloth"><span class="pine-lettering">'+esc(title)+'</span>'+
+      canvas(144,80,'Book jacket')+'<span class="pine-credit">'+esc(author||'Pine Valley Library')+'</span></span></button>'+
+      '<div class="pine-observation">'+esc(observation)+'</div>',[
+        ['Read preview',read,'preview','','instrument'],
         id==='love'&&['Open the front cover',flip,'open-cover'],
-        ['Browse the shelf',back,'shelf'],reader]);
-    const picture=root.querySelector('canvas');
-    cover(FarmPlacesArt.kit(picture),book);
-    if(id==='love'){picture.style.cursor='pointer';picture.onclick=flip;}
+        [inHand?'Return to shelf':carried?'Swap books':'Pick up',take,inHand?'return':'pickup',carried&&!inHand?'Put back '+carried[1]:''],
+        ['Browse the shelf',back,'shelf'],reader
+      ],'pine-cover');
+    root.style.setProperty('--cloth',cloth);
+    const binding=root.querySelector('.pine-binding');
+    binding.onclick=id==='love'?flip:read;
+    FarmPineIllustrations.draw(binding.querySelector('canvas'),id,0);
   }
   function open(){
     const book=held();

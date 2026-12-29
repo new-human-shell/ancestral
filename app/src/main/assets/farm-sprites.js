@@ -646,5 +646,79 @@ window.FarmSprites = (() => {
     }
     return {frame,prayer,headOffset:size.top-2};
   }
-  return {create};
+  // The doorstep and the close-up share one pose. Both pairs of shoes stay
+  // on the floor. Dad folds one knee before Luna steps under his arm.
+  function familyHug(parent,child,age){
+    const dad=AvatarMaker.normalize(parent),kid=AvatarMaker.normalize(child);
+    const adult=proportions(40,dad.stature),little=proportions(age,kid.stature);
+    const palettes=[palette(dad),palette(kid)],frames=new Map();
+    return function pose(progress,pat=0,space=27){
+      const step=Math.round(Math.max(0,Math.min(1,progress))*16),key=[step,pat,space].join();
+      if(frames.has(key))return frames.get(key);
+      const canvas=document.createElement('canvas');
+      canvas.width=64;canvas.height=36;
+      const d=canvas.getContext('2d');
+      d.translate(0,4);
+      const ease=(a,b)=>{
+        const t=Math.min(1,Math.max(0,(step-a)/(b-a)));
+        return t*t*(3-2*t);
+      };
+      const crouch=ease(0,8),approach=ease(4,15),hold=ease(9,16),close=hold>.55;
+      const drop=Math.round(crouch*Math.max(0,little.top-adult.top-4));
+      const gap=Math.round(space+(11-space)*approach);
+      const x=32-Math.ceil(gap/2),y=adult.top+drop,w=adult.waist+drop;
+      const u=x+gap,v=little.top,walking=step>4&&step<14;
+      const a=pen(d,palettes[0]),b=pen(d,palettes[1]);
+      // Shade each limb around a shoulder, elbow and wrist. Put the far
+      // arm behind the child and leave the little hand on Dad's shoulder.
+      function reach(draw,sx,sy,ex,ey,wx,wy,back=false){
+        const points=[];
+        function segment(x0,y0,x1,y1,sleeve){
+          const n=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0));
+          for(let i=0;i<=n;i++)points.push([Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),sleeve]);
+        }
+        segment(sx,sy,ex,ey,true);segment(ex,ey,wx,wy,false);
+        for(const [px,py] of points)draw(px-1,py-1,['ooo','ooo','ooo']);
+        for(const [px,py,sleeve] of points)draw(px-1,py-1,sleeve?(back?['SS','DD']:['LL','MS']):(back?['fs','sd']:['lf','fs']));
+        draw(wx-1,wy-1,['.qq.','qhlq','qfsq','.qq.']);
+      }
+      const hand=Math.round(x+3+9*crouch+2*hold);
+      reach(a,x+3,y+13,x+5+Math.round(4*crouch),y+16,hand,
+        Math.round(y+19-5*crouch),true);
+      function faceAt(person,draw,cx,top,small,facingRight){
+        d.save();d.translate(cx,top);
+        if(!facingRight&&!close)d.scale(-1,1);
+        d.translate(-8,0);
+        const smiling=close?{...person,asleep:true,expression:1}:person;
+        longHair(draw,smiling,!close,false,small,0);
+        head(draw,smiling,!close,false,small,0);
+        d.restore();
+      }
+      d.save();d.translate(x-8,0);
+      if(drop<2)legs(a,dad,true,false,0,w,false);
+      else{
+        const knee=w-2;
+        a(4,knee,['.AAQQPPPPCA','AQQPPPPCCCA','APPCCCCCBBA','ACCCCCBAACA']);
+        a(1,28,['..AQQPPPCA','.ACPPCCCBA','ABCCCCCBA.','AAAAAAAA..']);
+        shoe(a,dad,-2,29,true,false,false,true);
+        shoe(a,dad,11,29,true,false,false,false);
+      }
+      shirt(a,dad,!close,false,y+11,w);
+      d.restore();
+      faceAt(dad,a,x+Math.round(hold),y,false,true);
+      d.save();d.translate(u+8,0);d.scale(-1,1);
+      legs(b,kid,!close,false,walking?(step<9?1:3):0,little.waist,little.small);
+      shirt(b,kid,!close,false,v+11,little.waist);
+      d.restore();
+      if(close)reach(b,u-3,v+12,u-7,v+12,x-2,y+13-(pat===2?1:0));
+      else reach(b,u-2,v+12,u-3,v+14,u-3-Math.round(6*approach),v+15-Math.round(4*approach));
+      faceAt(kid,b,u,v,little.small,false);
+      const wristX=Math.round(x-2+5*crouch+9*hold);
+      const wristY=Math.round((y+19-2*crouch)*(1-hold)+(v+14)*hold)-(pat===1?1:0);
+      reach(a,x-4,y+13,x-4+Math.round(6*hold),y+17+Math.round(2*hold),wristX,wristY);
+      frames.set(key,canvas);
+      return canvas;
+    };
+  }
+  return {create,familyHug};
 })();

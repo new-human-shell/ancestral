@@ -2407,6 +2407,7 @@ window.FarmGame=(()=>{
     if(!playing||!ui||width<=0)return;
     const d=ui.d;d.save();d.imageSmoothingEnabled=false;d.translate(-camera.x,-camera.y);
     const p=art().brush(d),sprites=[];
+    let embracing;
     if(map){
       p.rect(camera.x,camera.y,width,height,'#203239');
       map.paint(d,p,clock,time,sprites,player);
@@ -2418,7 +2419,7 @@ window.FarmGame=(()=>{
         if(frame)d.drawImage(frame,3,0,18,18,x-7,y-19,15,15);
         p.rect(x-4,y-3,9,1,'#a55f37');
       }});
-      window.FarmChildWorld?.paint?.({p,d,area,time,actors:localActors(),clock,player,sprites});
+      embracing=window.FarmChildWorld?.paint?.({p,d,area,time,actors:localActors(),clock,player,sprites});
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
       window.FarmFootsteps?.paint?.({d,area,map,clock,sprites});
       window.FarmBackroad?.paint?.({area,map,time,d,clock,sprites});
@@ -2427,7 +2428,7 @@ window.FarmGame=(()=>{
     }else if(scene==='outside')landscape(d,p,sprites);else room(d,p,sprites);
     const visible=visibleActors();
     for(const a of visible){
-      if(a.carried)continue;
+      if(a.carried||embracing?.has(a))continue;
       if(a.x<camera.x-20||a.x>camera.x+width+20)continue;
       sprites.push({y:a.y,draw:()=>{
         const bowing=prayer?.target===a;
@@ -2450,7 +2451,7 @@ window.FarmGame=(()=>{
       role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
     prayer=sky?.prayer;
     if(prayer?.target===player&&(sitting||FarmHands.busy))prayer=null;
-    sprites.push({y:player.y,draw:()=>{
+    if(!embracing?.has(player))sprites.push({y:player.y,draw:()=>{
       // The far hand carries the tool. Keep raised blades behind the face.
       const front=self.face==='down';
       if(!front)FarmHands.draw(d,p,self,clock,traveler.appearance);

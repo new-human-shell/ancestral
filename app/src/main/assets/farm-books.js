@@ -3,7 +3,7 @@
    the farm clock. A few finished objects can live outside the book. */
 'use strict';
 window.FarmBooks=(()=>{
-  const titles={library:'The reading room',fold:'Axiom S',math:'Burn Math Class',sudo:'Sudocode',we:'We · Two accounts',samuel:'Samuel · Who killed Goliath?',
+  const titles={library:'The reading room',fold:'Axiom S',axiomT:'Axiom T',math:'Burn Math Class',sudo:'Sudocode',we:'We · Two accounts',samuel:'Samuel · Who killed Goliath?',
     radical:'Radicalize',writing:'A history of writing',school:'New Human School',workshop:'The weaving room'};
   const shelf=[
     ['math','Carry Mathematics across a gap.'],['sudo','Wake a world with two keys.'],
@@ -22,10 +22,9 @@ window.FarmBooks=(()=>{
     const take=pattern=>[...buttons].filter(b=>pattern.test(b.dataset.bk)&&buttons.delete(b));
     if(shelf){
       arrange(shelf,[
-        ...take(/^to-fold$/),
-        group('Numbers & machines',take(/^to-(math|sudo|terrible)$/),'Burn Math Class · Sudocode · Terrible Trivia'),
+        ...take(/^to-axiomT$/),...take(/^to-fold$/),
+        group('Numbers & machines',[...take(/^to-(math|sudo|terrible)$/),group('School & workshop',take(/^to-(school|workshop)$/))],'Burn Math Class · Sudocode · School & workshop'),
         group('Stories & signs',take(/^to-(abraham|we|radical|writing)$/),'We · Radicalize · A history of writing'),
-        group('School & workshop',take(/^to-(school|workshop)$/),'New Human School · The weaving room'),
         ...buttons
       ]);
       return;
@@ -101,6 +100,10 @@ window.FarmBooks=(()=>{
       if(id==='library'){
         sceneAt('','',id,{done:shelf.map(([k])=>!!books[k]?.done)});
         const fold=books.fold;
+        add('<button class="bk-foldout bt-invite" '+bind('to-axiomT',()=>go('axiomT'))+'>'+
+          '<span aria-hidden="true">∞</span><span><b>Axiom T</b><small>'+
+          (books.axiomT?.page?'Return to the Beweis Bar.':'The Two Clouds · A bow tie at the Beweis Bar.')+
+          '</small></span><i>›</i></button>');
         add('<button class="bk-foldout" '+bind('to-fold',()=>go('fold'))+'>'+
             '<span aria-hidden="true">✧</span><span><b>Axiom S</b><small>'+
             (fold?.complete?'Visit the house you made in the Void.':fold?.accepted?'Unfold your map of the Void.':'Build a home for Mathematics from Burn Math Class.')+
@@ -112,11 +115,12 @@ window.FarmBooks=(()=>{
             (flag?'<em>'+flag+'</em>':'')+'</button>';
         }).join('')+'<button '+bind('to-terrible',()=>go('terrible'))+'><i class="bk-spine spine-3"></i><span><b>Terrible Trivia</b><small>Try to stump the faceless host.</small></span></button></div>');
       }else if(id==='fold')FarmChapters.read(c);
+      else if(id==='axiomT')FarmAxiomT.read(c);
       else if(id==='school'||id==='workshop')FarmBookSchool[id](c);
       else{
         FarmBookWorlds[id](c);
         if(id==='radical')path('paw-arrive','Doctor’s Other Morning');
-        if(id==='math')path('measure-arrive','The Night School of Measurement');
+        if(id==='math'){path('axiomT','Axiom T · The Beweis Bar');path('measure-arrive','The Night School of Measurement');}
         if(id==='writing')path('hill-arrive','The Hill That Calls Back');
         if(id==='we')path('river-arrive','Walk into the Lower River');
         if(s.done)path('fold',books.fold?.accepted?'Unfold the map':'A folded map in the spine');

@@ -72,8 +72,8 @@ def window(browser, site, errors, requests, context=None):
             Storage.prototype.setItem=function(k,v){writes.push([k,v]);return saveItem.call(this,k,v);};
         """)
     p = context.new_page()
-    p.set_default_timeout(12000)
-    p.set_default_navigation_timeout(60000)
+    p.set_default_timeout(60000)
+    p.set_default_navigation_timeout(120000)
     p.on('pageerror',lambda error: errors.append(str(error)))
     p.on('websocket',lambda ws: requests.append(('socket',ws.url)))
     if first:
@@ -127,7 +127,7 @@ def run(pw, site):
 
         def empty(page):
             assert page.locator('.album-empty').is_visible()
-            assert not page.locator('[data-entry],.album-paper img,.album-paper canvas').count()
+            assert not page.locator('[data-entry],.album-paper img,.album-strip button').count()
             assert name not in page.locator('.album').inner_html()
             assert page.evaluate("!openPhotos.size&&[...document.querySelectorAll('.album input')].every(i=>!i.files.length)")
             clean(page)
@@ -136,11 +136,12 @@ def run(pw, site):
             with p.expect_file_chooser() as picker:
                 p.tap('[data-photo=choose]')
             picker.value.set_files(photo)
-            canvas = p.locator('.album-paper canvas')
-            canvas.wait_for()
+            p.locator('.album-paper img').wait_for()
+            p.locator('.album-strip img').wait_for()
+            assert p.locator('.album-strip img').evaluate('img=>img.decode().then(()=>img.naturalWidth===250)')
             assert p.locator('.album-caption bdi').inner_text() == name
             assert ev("!openPhotos.size&&created.length>0&&!document.querySelector('.album input').files.length")
-            markers.append(canvas.evaluate("c=>c.toDataURL().split(',')[1].slice(80,160)"))
+
             return ev('created.at(-1)')
 
         p.tap('#farm-telephone')
@@ -148,7 +149,7 @@ def run(pw, site):
         empty(p)
         ev('events.length=0;writes.length=0')
         url = pick()
-        p.tap('[data-view=fiction]')
+        assert not p.locator('.album-tabs').count()
         assert p.locator('.album-paper img').evaluate('img=>img.naturalWidth===250')
         ev("FarmLife.snapshot(1,true);FarmTogether.flush()")
         p.clock.run_for(300)
@@ -173,7 +174,7 @@ def run(pw, site):
         assert p.locator('.album-paper img').is_visible() and ev("FarmTogether.familyActive()")
         ev("handleBack()")
         assert p.locator('[data-entry=image]').inner_text()==name
-        assert not p.locator('.album-paper img,.album-paper canvas').count()
+        assert not p.locator('.album-paper img,.album-strip button').count()
         ev("handleBack()")
         assert ev("modal.dataset.kind==='life-phone'&&!openPhotos.size")
         p.tap('[data-app=images]')

@@ -415,6 +415,7 @@ window.FarmHearth=(()=>{
       show('Jason',fine(work.title)+say(key,pillow||work.line),[
         ['Let me play Ancestral',()=>FarmDesk.open('little',closeModal),'little'],
         ['Look at the laptop',()=>FarmDesk.open('desktop',closeModal),'laptop'],
+        FarmLife.role==='luna'&&!pillow&&['Hug Daddy',()=>affection('jason','hug'),'hug'],
         original&&['Catch up',original,'personal']
       ].filter(Boolean),'talk');return true;
     }
@@ -542,6 +543,8 @@ window.FarmHearth=(()=>{
     hugScene(root,key,'bed');
   }
   function affection(key,mode){
+    if(mode==='hug'&&(FarmLife.role==='jason'&&key==='luna'||FarmLife.role==='luna'&&key==='jason'))
+      return daddyHug(key);
     const adult=FarmLife.role==='jason'&&!FarmYears.future()&&['mei','ramya'].includes(key);
     const goodbye=mode==='bye',bed=mode==='bed';
     const title=bed?'Under the same blanket':goodbye?'One foot out the door':'A little closer';
@@ -560,6 +563,50 @@ window.FarmHearth=(()=>{
       event('bye-'+key,'It took three goodbyes to get as far as the front step.');
     }
     event('hug-'+key,'A quiet moment with '+FarmLife.names[key]+'.');hugScene(root,key,mode);
+  }
+  function daddyHug(key){
+    const age=FarmYears.age(),small=age<13;
+    const appearance=(k,sex)=>FarmYears.visual({appearance:AvatarMaker.namedPreset(k,sex)},k).appearance;
+    const pose=FarmSprites.familyHug(appearance('jason','Male'),appearance('luna','Female'),age);
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let frame=0,release,extra=0;
+    const root=show('Daddy & Luna',canvas(132,76,small?'Daddy kneels and Luna leans into his arms.':'Daddy and Luna share a hug.')+
+      text((small?'Daddy gets down on one knee. ':'')+'Two pats on Luna’s back. Two little pats back.'),[
+        ['A little longer',()=>{
+          if(release!==undefined)return;
+          extra=frame;
+          root.querySelector('p').textContent=turn('luna-hug',['“One more squeeze, Daddy.”','“Can we stay here a minute?” “Of course.”','They stay like that for a little while.']);
+        },'longer'],
+        ['Let go',()=>{
+          if(still||frame<3)return closeModal();
+          release??=frame;
+        },'leave']
+      ]);
+    event('hug-'+key,'Daddy and Luna shared a hug.');
+    animate(root,({rect:r,ellipse:e},n,d)=>{
+      frame=n;
+      const phase=still?1:release===undefined?Math.min(1,n/16):Math.min(1,release/16)-(n-release)/9;
+      if(phase<0)return closeModal();
+      const beat=(n-extra)%38,pat=phase<1||still?0:[17,18,21,22].includes(beat)?1:[26,27,30,31].includes(beat)?2:0;
+      // Warm lamplight, the window seat and a braided rug.
+      r(0,0,132,76,'#87afa0');r(0,45,132,31,'#be7758');
+      for(let y=46;y<76;y+=6){r(0,y,132,1,'#935047');r(y%12===4?11:30,y,1,6,'#a45d4a');}
+      r(0,42,132,4,'#744145');r(0,42,132,1,'#ffc878');
+      r(7,6,26,28,'#6e4140');r(9,8,22,24,'#34406a');e(17,15,4,4,'#fff1aa');
+      r(19,8,2,24,'#a56049');r(9,21,22,2,'#a56049');r(5,33,30,3,'#fab975');
+      r(24,34,83,22,'#693449');r(26,35,79,16,'#c85d53');r(24,45,83,3,'#e7805c');
+      for(const x of [20,100]){r(x,41,12,15,'#683448');r(x+1,42,10,10,'#ba4847');r(x+1,42,10,2,'#fa9970');}
+      r(116,20,3,34,'#653746');r(112,52,11,3,'#653746');
+      for(let j=0;j<13;j++)r(112-Math.floor(j/3),10+j,11+2*Math.floor(j/3),1,j<11?'#ffe69f':'#e99a52');
+      e(66,62,48,12,'#703b48');e(66,61,47,11,'#eab378');e(66,61,42,9,'#357275');e(66,61,38,7,'#54908b');
+      e(66,small?63:67,phase<.5?34:26,4,'#25434e91');
+      d.imageSmoothingEnabled=false;d.drawImage(pose(phase,pat),2,small?-8:-4,128,72);
+      if(phase>.9){
+        const y=3+(still?0:Math.round(Math.sin(n*.2)));
+        for(let j=0;j<4;j++)r(62+j,y+j,8-2*j,1,'#be3451');
+        r(63,y-1,2,1,'#be3451');r(67,y-1,2,1,'#be3451');r(63,y,2,1,'#ffab92');
+      }
+    },still?0:80);
   }
   function hugScene(root,key,mode,partner,sleepers=[]){
     const people=mode==='bed'||mode==='couch'?['mei','jason','ramya']:[partner||FarmLife.role,key];

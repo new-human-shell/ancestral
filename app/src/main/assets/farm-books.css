@@ -165,3 +165,12 @@
 .bk .bp-tiles button{padding:1px!important;font:12px/1 ui-monospace,monospace;min-height:34px}
 .bk input.bp-time{display:block;width:100%;padding:5px 0;margin:6px 0;accent-color:#524579;cursor:pointer}
 @media(max-width:350px){.bk .bp-sheet i{font-size:13px}.bk .bp-helm button{padding-inline:2px;gap:2px}.bk .bp-tools button{font-size:13px}}
+
+.bk .bk-foldout.bt-invite{background:#622c42;border-color:#4b2035}
+.bk-axiomT{--binding:#7b3042;--deep:#4b2035}
+.bt-bar,.bt-paper{display:block;width:100%;height:auto;image-rendering:pixelated;margin:4px 0 10px;box-shadow:0 0 0 2px #60323a,0 3px #bd8b5f}
+.bk-axiomT[data-page="0"] .bt-bar{cursor:pointer}
+.bk p.bt-line{font:17px/1.2 Georgia,serif;margin:7px 0}
+.bt-line b{color:#7b3042;font:22px/1 var(--farm-pixel);padding-right:5px}
+.bk p.bt-slip{text-align:center;margin:10px auto;background:#fff8da;padding:9px 14px;width:fit-content;box-shadow:0 3px #bd8b5f;font:16px/1.35 monospace}
+.bk-axiomT .bk-choices button{min-height:46px}

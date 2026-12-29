@@ -8,7 +8,7 @@ window.FarmFoosball=(()=>{
   const valid=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
   const nearby=p=>p?.place===place&&Math.hypot(p.x-36,p.y-220)<=32;
   const request=(op,fields)=>FarmTogether.foosball(op,fields);
-  const quit=['Leave',()=>closeModal,'leave'];
+  const quit=['Leave',()=>closeModal(),'leave'];
   const rail='<div class="foos-surface foos-preview"><canvas width="324" height="110" role="img" aria-label="The wooden rail and players"></canvas></div>';
   const cancelled='Sorry, they walked away. Maybe next time.';
   let current=null,joining='',pendingTap='',busy=false,serial=0,activeId='',lastNotice='',timer;
@@ -92,8 +92,11 @@ window.FarmFoosball=(()=>{
       },'foos-go'],alerts,quit]);
   }
   async function invite(other,kind){
-    if(busy)return;
     const race=kind==='abc';
+    if(busy){
+      if(race)ABCDuel.error('An invitation is already being sent. Try again in a moment.');
+      return;
+    }
     if(!race&&!nearby(FarmGame.presence()))return status('Stand beside the foosball table to invite someone.');
     const ticket=serial;busy=true;if(!race)status('Inviting '+title(other)+'…');
     try{
@@ -137,7 +140,7 @@ window.FarmFoosball=(()=>{
   // The app may still be starting or resuming its authenticated session.
   // Wait for an actual sync, then revalidate on the server before travelling.
   function openInvite(id){
-    if(!valid(id)||activeId===id||joining===id)return;
+    if(!valid(id)||ended.has(id)||activeId===id||joining===id)return;
     pendingTap=id;
     if(!FarmTogether.active())return;
     if(current?.id===id&&current.guest===FarmLife.role&&current.stage==='pending')return accept(id);
@@ -164,6 +167,11 @@ window.FarmFoosball=(()=>{
       const {foos}=await request('accept',{match:id,game:current?.game});
       if(ticket!==serial)return;
       if(foos?.id!==id||foos.guest!==FarmLife.role||foos.stage!=='playing')throw Error(cancelled);
+      // Back or Decline can win the race with the response.
+      if(ended.has(id)){
+        request('leave',{match:id}).catch(()=>{});
+        return;
+      }
       if(!abc(foos))travel(foos.position);
       notify(id,'clear');busy=false;sync(foos);FarmTogether.flush();
     }catch(e){
@@ -187,7 +195,8 @@ window.FarmFoosball=(()=>{
     if(pendingTap&&pendingTap!==m?.id){notify(pendingTap,'clear');pendingTap='';status('That invitation has ended.');}
     if(!m)return;
     if(m.stage==='cancelled'){
-      pendingTap='';current=null;stop();remember(m.id);
+      pendingTap='';stop();current=null;remember(m.id);
+      if(modal.open&&modal.dataset.kind==='life-foosball-lobby')closeModal();
       if(m.guest===me){notify(m.id,abc(m)?'abc-cancel':'cancel');status(abc(m)?'That ABC House invitation ended.':cancelled);}
       return;
     }

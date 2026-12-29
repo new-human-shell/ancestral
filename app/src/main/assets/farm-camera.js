@@ -58,17 +58,21 @@ window.FarmCamera=(()=>{
     review(canvas,retake);
   }
   function review(canvas,retake){
-    function download(){
+    function copy(view){
       canvas.toBlob(blob=>{
         if(!blob){toast('Could not save this picture.');return;}
+        if(!root.isConnected||!modal.open)return;
+        const name='Ancestral-'+Date.now()+(view?'.png':'.jpg');
+        if(view)return FarmImages.open(new File([blob],name,{type:blob.type}),()=>review(canvas,retake));
         const link=document.createElement('a');
-        link.href=URL.createObjectURL(blob);link.download='Ancestral-'+Date.now()+'.jpg';
+        link.href=URL.createObjectURL(blob);link.download=name;
         document.body.append(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-      },'image/jpeg',.95);
+      },view?'image/png':'image/jpeg',.95);
     }
     const root=sheet(FarmPage.fine('Save a copy before closing to keep this photo.'),
-      [['Save photo to device',download,'camera-save'],
+      [['Save photo to device',()=>copy(false),'camera-save'],
+       ['Open in Images',()=>copy(true),'camera-view'],
        ['Make pixel art',()=>FarmPixelArt.preview(canvas,()=>review(canvas,retake),true),'camera-art'],
        ['Take another photo',retake,'camera-retake']]);
     root.prepend(canvas);

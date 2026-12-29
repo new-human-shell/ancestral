@@ -125,6 +125,18 @@ window.FarmChildWorld=(()=>{
       if(parent!==ctx.player)parent.face=l.x<parent.x?'left':'right';
       if(there){
         s.hug=clock;animate(l,0);l.face=l.x<parent.x?'right':'left';
+        if(key==='jason'){
+          const dad=parent===ctx.player?FarmLife.profile:parent.person;
+          s.pose=FarmSprites.familyHug(dad.appearance,l.person.appearance,age());
+          s.pair=new Set([parent,l]);s.left=l.x<parent.x;
+          s.still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+          s.anchor={x:parent.x,y:parent.y};
+          // Make room beside Dad for the release, even when Luna ran
+          // straight down the hall and would otherwise be hidden behind him.
+          const side=s.left?-15:15;
+          const dx=[side,-side].find(dx=>room.passable(parent.x+dx,parent.y,l));
+          if(dx){s.left=dx<0;s.spot={x:parent.x+dx,y:parent.y};}
+        }
         set('welcomeHome',get('welcomeHome',[]).filter(k=>k!==key));
         set('lastWelcome',{key,when:today(room.time)});
         event('homecoming-'+key,'Everything stopped when '+FarmLife.names[key]+' came through the door. “'+calls[key][0]+'”');
@@ -132,7 +144,10 @@ window.FarmChildWorld=(()=>{
         note('Lulu · '+calls[key][1],4);
       }
     }
-    if(l.carried||s.hug&&clock-s.hug>3.75||clock-s.start>15){
+    const moved=s.pair&&parent===ctx.player&&(ctx.dist(parent,s.anchor)>3||ctx.sitting);
+    if(s.spot&&!l.carried&&!moved&&clock-s.hug<.7)
+      ctx.travel(l,s.spot.x,s.spot.y,40*ctx.dt,true);
+    if(l.carried||moved||s.hug&&clock-s.hug>3.75||clock-s.start>15){
       s.kid();s.grown();
       if(parent!==ctx.player&&!parent.trip&&parent.task){
         parent.trip={goal:parent.task,task:true,until:clock+20};parent.nextTask=clock+26;
@@ -182,6 +197,25 @@ window.FarmChildWorld=(()=>{
     schoolArt(ctx);
     if(ctx.area==='rabbit')smallStation(p,clock);
     const s=room.greeting;
+    if(s?.pair){
+      // Keep the shared pose out of the way of a real visitor who has
+      // just taken over either character.
+      if(!ctx.actors.includes(s.l)||s.parent!==ctx.player&&!ctx.actors.includes(s.parent))return;
+      const x=Math.round((s.parent.x+s.l.x)/2),y=Math.round((s.parent.y+s.l.y)/2);
+      const elapsed=clock-s.hug,amount=s.still?1:Math.min(1,elapsed/.7,(3.75-elapsed)/.6);
+      const beat=Math.floor(elapsed*5),pat=s.still||amount<1?0:[5,7].includes(beat)?1:[10,12].includes(beat)?2:0;
+      sprites.push({y:Math.max(s.parent.y,s.l.y),draw:()=>{
+        const d=ctx.d;
+        p.ellipse(x,y,13,3,'#39213655');
+        d.save();d.translate(x,y);if(s.left)d.scale(-1,1);
+        d.drawImage(s.pose(amount,pat,15),-32,-36);d.restore();
+        if(amount>.8){
+          p.rect(x-3,y-34,2,2,'#f65663');p.rect(x+1,y-34,2,2,'#f65663');
+          p.rect(x-2,y-33,4,2,'#f65663');p.rect(x-1,y-31,2,1,'#f65663');
+        }
+      }});
+      return s.pair;
+    }
     if(s)sprites.push({y:s.l.y+12,draw:()=>greetArt(ctx,s)});
     else if(room.patrol)carArt(ctx,room.patrol);
   }

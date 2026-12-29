@@ -20,18 +20,19 @@ window.FarmPixelArt=(()=>{
     d.drawImage(pixels,0,0,out.width,out.height);
     return out;
   }
-  function preview(source,back=closeModal,fromCamera=false){
-    let pixels=make(source);
+  function preview(source,back=closeModal,fromCamera=false,resolution=96){
+    let pixels=make(source,resolution);
     const root=FarmPage.show('Pixel art',
       '<div class="life-line" role="group" aria-label="Pixel detail"></div>'+
       FarmPage.fine('Your original stays unchanged. This picture stays on your device.'),[
-      ['Save a PNG copy',save,'pixel-save'],
+      ['Save a PNG copy',()=>save(false),'pixel-save'],
+      ['Open in Images',()=>save(true),'pixel-view'],
       !fromCamera&&['Choose another photo',()=>pick(back),'pixel-another'],
       [fromCamera?'Back to photo':'Back',back,'pixel-back']
     ],'pixel-art');
     const choices=root.querySelector('.life-line'),button=root.querySelector('[data-choice=pixel-save]');
     function show(next,detail){
-      pixels.remove();pixels=next;
+      pixels.remove();pixels=next;resolution=detail;
       pixels.className='life-pixel';pixels.setAttribute('aria-label','Pixel art preview');
       pixels.style.maxHeight='40vh';pixels.style.objectFit='contain';
       root.prepend(pixels);
@@ -47,15 +48,16 @@ window.FarmPixelArt=(()=>{
       b.onclick=()=>show(make(source,value),value);
       choices.append(b);
     }
-    show(pixels,96);
-    async function save(){
+    show(pixels,resolution);
+    async function save(view){
       if(button.disabled)return;
       button.disabled=true;
       try{
         const blob=await new Promise(ok=>enlarge(pixels).toBlob(ok,'image/png'));
-        if(!root.isConnected)return;
+        if(!root.isConnected||!modal.open)return;
         if(!blob)throw Error();
         const file=new File([blob],'Ancestral-pixels-'+Date.now()+'.png',{type:'image/png'});
+        if(view)return FarmImages.open(file,()=>preview(source,back,fromCamera,resolution));
         await FarmRecorder.save(file);
       }catch{toast('Could not save the copy. Try again.');}
       finally{button.disabled=false;}

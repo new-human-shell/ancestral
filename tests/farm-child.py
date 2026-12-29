@@ -27,6 +27,34 @@ def hugs(browser):
         p.clock.run_for(12500)
         assert h.value("lastWelcome")["key"] == role, (role, day.actors(p), h.errors)
         assert "homecoming-" + role in h.value("discoveries")
+    # Luna can be approached again after the doorway embrace. Their
+    # close-up stays on the hug until either the player or Luna lets go.
+    h.walk("luna", "person")
+    h.pick("hug")
+    assert "Daddy & Luna" in p.locator("#modal").inner_text()
+    picture = p.locator("#modal .life-pixel")
+    start = picture.evaluate("c=>c.toDataURL()")
+    p.clock.run_for(1500)
+    assert picture.evaluate("c=>c.toDataURL()") != start
+    h.pick("longer")
+    p.clock.run_for(3200)
+    assert "hug-luna" in h.value("discoveries")
+    h.pick("leave")
+    assert p.evaluate("modal.open")
+    p.clock.run_for(900)
+    assert not p.evaluate("modal.open")
+    p.emulate_media(reduced_motion="reduce")
+    p.evaluate("""() => {
+      FarmLife.start({profile:{id:'luna',name:'Luna'}});
+      FarmHearth.talk({role:'jason'},FarmDay.time(),'rabbit');
+    }""")
+    h.pick("hug")
+    held = picture.evaluate("c=>c.toDataURL()")
+    p.clock.run_for(1600)
+    assert held != start and held == picture.evaluate("c=>c.toDataURL()")
+    assert "hug-jason" in h.value("discoveries")
+    h.pick("leave")
+    assert not p.evaluate("modal.open")
     assert not h.errors, h.errors
     p.close()
 
