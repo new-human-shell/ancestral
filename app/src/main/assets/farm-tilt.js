@@ -80,7 +80,7 @@ window.FarmTilt=(()=>{
     const pad=look('dance',cabinet,170,151,111,10,118,132);
     if(s.partner){
       const k=s.friend;
-      pad.partner={student:k,name:names[k],age:s.partner.visualAge,sex:k==='jarrod'?'Male':'Female',
+      pad.partner={tiltPartner:true,student:k,name:names[k],age:s.partner.visualAge,sex:k==='jarrod'?'Male':'Female',
         appearance:s.partner,line:lines[k],
         // Same answer and reaction as a classmate on the arcade floor.
         set walkOff(reply){
@@ -107,7 +107,10 @@ window.FarmTilt=(()=>{
       ...flags,student:'jason',historyId:'jason',line:'“She says I count out loud. Do I count out loud?”'},
       {...local('school-'+k,names[k],s.age-Number(!boy),boy?'Male':'Female',boy?2:k==='judy'?0:5,
         {...FarmStudents.friends[k],hat:0}),...flags,student:k,line:lines[k]});
-    if(boy)cast[cast.length-2].line='“Jarrod says my left foot is a little ahead of the beat.”';
+    if(boy){
+      cast[cast.length-2].line='“Bwoop. Ba-deep. That’s my left shoe. Ask him to do the right.”';
+      cast[cast.length-1].line='“Ba-dermp. You’re welcome. I’m the right shoe.”';
+    }
     return cast;
   }
   const meet=(p,t)=>p.tiltStaff?FarmTiltStaff.meet(p,t,state(t)):FarmStudents.meet(p);

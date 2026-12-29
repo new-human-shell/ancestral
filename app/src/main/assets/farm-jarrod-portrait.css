@@ -1,0 +1,22 @@
+#modal[data-kind=life-paris]{width:min(96vw,530px);max-height:98dvh}
+#modal[data-kind=life-paris] .dialog-inner{padding:12px}
+#modal[data-kind=life-paris] .dialog-head{margin-bottom:7px}
+#modal[data-kind=life-paris] h2{font-size:clamp(19px,5.5vw,26px)}
+#modal[data-kind=life-paris] .little-life{display:flex;flex-direction:column;align-items:center;gap:8px}
+.eric-frame{
+  width:min(100%,calc(100dvh - 235px),440px);aspect-ratio:1;box-sizing:border-box;
+  background:#301929;border:6px ridge #e8b354;padding:3px;box-shadow:0 3px 0 #452335;
+}
+.eric-frame img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:auto}
+.eric-four{display:grid;grid-template:1fr 1fr/1fr 1fr;gap:3px}
+.eric-four button{display:block;min-height:0;min-width:0;margin:0;padding:0;border:none;box-shadow:none;cursor:zoom-in}
+.eric-four button:focus-visible{outline:3px solid #ffe47a;z-index:1}
+.eric-plaque{font:italic 16px/1.2 Georgia,serif;color:#563225;text-align:center}
+#modal[data-kind=life-paris] .life-actions{display:flex;gap:6px;width:100%;margin:0}
+#modal[data-kind=life-paris] .life-option{flex:1;min-height:42px;text-align:center;padding:6px}
+@media(orientation:landscape) and (max-height:530px){
+  #modal[data-kind=life-paris]{width:min(97vw,700px)}
+  #modal[data-kind=life-paris] .little-life{display:grid;grid-template-columns:min(48%,calc(100dvh - 90px)) 1fr;grid-template-rows:auto auto}
+  #modal[data-kind=life-paris] .eric-frame{width:100%;grid-row:1 / 3}
+  #modal[data-kind=life-paris] .life-actions{flex-direction:column}
+}

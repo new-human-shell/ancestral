@@ -72,7 +72,12 @@ def check(p, errors):
         assert ('judy' in cast) == ('mandi' in cast) == ('nero' in cast) == (age >= 15)
         if 'judy' in cast:
             assert cast['judy']['age'] == cast['mandi']['age'] == age - 1
+    campus('1998-10-06', 'roland-grise')
+    assert 'Indoor jorb' in talk('jarrod')
+    p.evaluate('closeModal()')
     cast = campus('2005-01-14')
+    assert 'binder' in talk('jarrod')
+    p.evaluate('closeModal()')
     assert cast['jason']['age'] == 18 and cast['jason']['paradox']
     assert 'younger self' in talk('jason').lower()
     p.evaluate('closeModal()')

@@ -89,6 +89,22 @@ window.FarmStudents=(()=>{
       ['Scratch behind his ears',()=>FarmPage.scene('Nero','He tips his head sideways until you find exactly the right spot.',[bye]),'pet'],bye]);
     const dialog=(line,choices=[bye])=>FarmPage.show(p.name,
       '<div class="life-speaker">'+avatar(p,'life-portrait')+FarmPage.text(line)+'</div>',choices);
+    // Jason can join in with Jarrod but still can't address his younger self.
+    if(p.student==='jarrod'&&FarmLife.role==='jason'&&!FarmYears.future()){
+      const tilt=p.tilt||p.tiltPartner;
+      const [a,b,c]=FarmPage.turn(tilt?'jarrod-steps':'jarrod-hall',tilt?[
+        ['Great jorb with the feets there, Drobot.', 'We’re taking it on the road.', 'The road ain’t got no arrows.'],
+        ['I think you missed one.', 'Shoe was on lunch.', 'Oh, sorbry. My regards to the shoe.'],
+        ['Boop?', 'Bap. Boopboop. Bap.', 'Dude. You just played the whole song.']
+      ]:[
+        ['Joorrrb?', 'Shh. Indoor jorb.', '…jorb.'],
+        ['Drobot. Brrm ta-ka BAP.', 'Wrong binder. That’s the history one.', 'Ah. Brrm ta-ka BAP, in the past.'],
+        ['Is it Wednesday yet?', 'Only from the elbows down.', 'G’Wednesday to your pants, then.']
+      ]);
+      return FarmPage.show('Jarrod',FarmPage.say('jason',a)+
+        '<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>Jarrod</b>'+FarmPage.text(b)+'</div></div>'+
+        FarmPage.say('jason',c),[bye]);
+    }
     if(['judy','mandi'].includes(p.student)&&FarmLife.role==='jason'&&!FarmYears.future()){
       const answer=yes=>{
         p.walkOff=yes?'laugh':'quiet';

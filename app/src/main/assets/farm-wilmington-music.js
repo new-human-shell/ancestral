@@ -9,6 +9,7 @@ window.FarmWilmingtonMusic=(()=>{
   ];
   const amber='#ffc346',white='#fff6da',ink='#1e1a2c',cherry='#da454a';
   function showtime(t){
+    if(window.FarmJarrod?.christmas2026(t))return null;
     const y=t.year+FarmYears.age()-3;
     if(y<2005||y===2005&&(t.month<7||t.month===7&&t.day<15))return null;
     const dow=new Date(Date.UTC(y,t.month,t.day)).getUTCDay();
@@ -76,8 +77,15 @@ window.FarmWilmingtonMusic=(()=>{
   function meet(p){
     const [name,,,line]=bands[p.set],q=score(p.set);
     const play=()=>FarmHomeMusic.play(root,q,{external:true});
+    const pal=p.musicBand==='guitar'&&FarmLife.role==='jason'&&!FarmYears.future();
+    const greeting=pal?FarmPage.turn('jarrod-gig',[
+      ['Jason · “Jarrod. Your guitar is doin’ the thing.”','Jarrod · “Bree yow?”','Jason · “Bree YORB. You’ve gotten so much better.”'],
+      ['Jarrod · “Buh-dum. Buh-dum. The rest is yours.”','Jason · “Psshht.”','Jarrod · “All those years of binder practice.”'],
+      ['Jason · “Great jorb, baby cakes.”','Jarrod · “That was the sound check.”','Jason · “Play the sound check again.”']
+    ]).map(FarmPage.text).join(''):FarmPage.text(p.name+' · '+p.musicBand+'  “'+
+      (p.musicBand==='guitar'?line:p.musicBand==='bass'?'Listen to the low part. That’s me.':'He used to play that bit on his binder.')+'”');
     const root=FarmPage.show(name,FarmPage.canvas(224,96,'Jarrod on guitar, Lena on bass and Cal on drums in black Music Band shirts')+
-      FarmPage.text(p.name+' · '+p.musicBand+'  “'+(p.musicBand==='guitar'?line:p.musicBand==='bass'?'Listen to the low part. That’s me.':'He used to play that bit on his binder.')+'”'),
+      greeting,
       [['Play it again',play,'replay'],['Keep walking',closeModal,'done']]);
     const {r,e,f,text,line:stroke}=FarmPlacesArt.kit(root.querySelector('canvas'));
     FarmPage.animate(root,(_,n)=>{

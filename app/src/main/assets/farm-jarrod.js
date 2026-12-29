@@ -7,6 +7,16 @@ window.FarmJarrod=(()=>{
   const ink='#202333',white='#fff7df',trim='#d4d7cd',red='#ba392e',siding='#2c3646';
   const noise=(x,y)=>FarmArt.noise(x,y,31);
   const end=['See you later',()=>closeModal(),'done'];
+  const asJason=()=>FarmLife.role==='jason'&&!FarmYears.future();
+  function christmas2026(t){
+    const date=FarmDogs.day(t);
+    return date>=20261220&&date<=20270102;
+  }
+  function arrival(id,from,t,note){
+    // One heads-up at the door. Changing floors is still the same visit.
+    if((id===house||id===up)&&from!==house&&from!==up&&asJason()&&christmas2026(t))
+      note('Cindy · “Jason, Jarrod and I both have COVID. You could catch it.”',8);
+  }
 
   function wreath({e,r},x,y,radius){
     for(let j=0;j<20;j++){
@@ -126,7 +136,15 @@ window.FarmJarrod=(()=>{
       r(x,y,Math.min(7,253-x),2,['#8d503e','#a3654d','#804235','#9a5341'][noise(x,y)%4]);
     for(const x of [57,107,168,229]){box(x,143,13,6,'#22212a','#593232');r(x+2,145,9,1,'#4b3537');}
     r(50,138,203,2,'#927461');
-    windowAt(a,72,95,21,34,t.night);windowAt(a,160,95,20,17,t.night);windowAt(a,213,95,21,34,t.night);
+    // The office faces the street through a pair of tied burgundy curtains.
+    windowAt(a,70,95,25,34,t.night);
+    for(const side of [-1,1]){
+      const x=82+9*side;
+      f([[x,98],[x-5*side,98],[x-side,114],[x-3*side,126],[x,126]],'#883644');
+      r(x-(side>0?2:0),113,3,1,'#ebc16e');
+    }
+    r(73,112,19,2,trim);r(82,98,1,28,trim);
+    windowAt(a,160,95,20,17,t.night);windowAt(a,213,95,21,34,t.night);
     // Downspout bends out over the last course of brick.
     r(248,83,4,62,trim);r(249,85,1,58,white);line(249,143,254,149,trim,3);
     box(114,94,24,49,white,ink);box(117,96,18,45,'#782432','#4b2534');
@@ -264,15 +282,16 @@ window.FarmJarrod=(()=>{
       {kind:'look',id:'carport',jarrodHouse:true,label:'The carport',x:330,y:166,
         hitbox:{x:273,y:66,w:147,h:94}}
     ];
-    return {name:'Jarrod’s house',w,h,targets,bounds:{x:7,y:144,w:w-14,h:h-150},
+    return {name:'Jarrod’s house',viewWidth:268,w,h,targets,bounds:{x:7,y:144,w:w-14,h:h-150},
       blocks:[{key:'oak',x:7,y:130,w:34,h:24},{key:'house',x:43,y:87,w:214,h:65},
         {key:'hedge',x:45,y:145,w:65,h:14},{key:'carport',x:275,y:112,w:145,h:47}],
       seats:[],spots:{},spawn,paint(d){d.drawImage(floor,0,0);}};
   }
   function locals(id,t,local){
     if(id===yard)return [];
+    const holiday=christmas2026(t);
     const age=t.year+FarmYears.age()-3-1987;
-    if(id===up&&(age<0||FarmWilmingtonMusic.showtime(t)?.live||FarmTilt.state(t).friend==='jarrod'||
+    if(id===up&&!holiday&&(age<0||FarmWilmingtonMusic.showtime(t)?.live||FarmTilt.state(t).friend==='jarrod'||
         FarmSchoolDays.ids.some(key=>{const school=FarmSchoolDays.at(key,t);return school.open&&school.grade>=6;})))return [];
     const frames=t.day%2===1;
     const person=id===up?local('neighbor-jarrod','Jarrod',age,'Male',2,{
@@ -283,16 +302,58 @@ window.FarmJarrod=(()=>{
       pantsColor:'#574658',eyes:'#534233'
     });
     person.jarrodHouse=true;
+    person.jarrodHoliday=holiday;
     return [person];
+  }
+  function sprite(d,p,actor,src,x,y,clock){
+    // A tissue in hand, raised briefly for two small coughs. Keep feet planted.
+    const {person,face}=actor,dir=face==='left'?-1:1;
+    const cycle=(clock+(person.id==='past:neighbor-jarrod'?8:0))%15;
+    const raise=cycle<1.25&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dip=raise&&((cycle>.2&&cycle<.42)||(cycle>.65&&cycle<.86))?2:0;
+    if(dip){
+      d.drawImage(src,0,20,24,12,x-12,y-11,24,12);
+      d.drawImage(src,0,0,24,20,x-12+dir,y-31+dip,24,20);
+    }else d.drawImage(src,x-12,y-31,24,32);
+    if(face==='up')return;
+    const tx=x+dir*(raise&&face==='down'?1:6),ty=y+(raise?-17+dip:-9);
+    if(raise){
+      p.rect(x+dir*5-2,y-15,5,6,ink);
+      p.rect(x+dir*5-1,y-14,3,5,person.appearance.shirtColor);
+    }
+    p.rect(tx-2,ty,5,4,'#aebed1');p.rect(tx-2,ty-1,4,4,'#fffef4');
+    p.rect(tx-1,ty-2,2,1,'#fffef4');p.rect(tx+dir-1,ty+2,3,2,person.appearance.skin);
+    if(dip){
+      p.rect(tx+dir*5,ty+1,2,1,white);p.rect(tx+dir*6,ty-2,1,1,white);
+    }
+  }
+  function catchUp(p,t){
+    const date=FarmDogs.day(t);
+    const [hello,reply,back]=FarmPage.turn('jarrod-at-home',[
+      ['Baby cakes! Where’s the rest of you?', 'Still at my jorb. I sent my head on ahead.', 'Tell your body I miss it.'],
+      ['Bermp. Ba-dermp. Ba—', 'PSSHHT. There. Your binder solo.', 'You remembered the silent part.'],
+      ['We gotta figure out when to boop.', 'Boop.', 'Look at us. Ahead of schedule.'],
+      ['Bwooop. Who let you past the save point?', 'I’m the other controller. I’ve been here the whole time.', 'Oh man. Gimme that face. I missed it.'],
+      ...(date>=20080201?[['Conjugal Burns is underrated.', 'Hang on. I’m gonna go outside and come back in.', 'CONJUGAL BURNS IS UNDERRATED.']]:[]),
+      ['What’s sloshing around in that brain of yours?', 'Chicken soup. You want some?', 'Scoot over. I brought a straw.'],
+      ['You still got that tape?', 'G’Wednesday? I’ve got three inches of it in my car.', 'THAT’S where the snare went.'],
+      ['Wilkes. The rituals is over.', 'Drobot. Where is your body?', 'I left it at Grise. Got this one out of the lost and found.'],
+      ...(date>=20261220?[['Did you get Mark’s amp to write music?', 'It wrote down my chair squeaking.', 'Leave that in. That’s the hook.']]:[]),
+      ...(date>=20230623?[['How’s Luna?', 'She just promoted me to assistant baby cakes.', 'Oh, good. We’ll be working together.']]:[])
+    ]);
+    const jarrod=line=>'<div class="life-speaker">'+avatar(p,'life-portrait')+
+      '<div><b>Jarrod</b>'+FarmPage.text(line)+'</div></div>';
+    return FarmPage.show(p.name,jarrod(hello)+FarmPage.say('jason',reply)+jarrod(back),[end]);
   }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
-    const gig=FarmWilmingtonMusic.showtime(t);
+    if(isJarrod&&asJason())return catchUp(p,t);
+    const holiday=christmas2026(t),gig=!holiday&&FarmWilmingtonMusic.showtime(t);
     if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
-    const line=FarmPage.turn(p.id,isJarrod?[
+    const line=holiday&&!isJarrod?'He’s upstairs. I took him a cup of tea an hour ago. Bet it’s still there.':FarmPage.turn(p.id,isJarrod?[
       ...(gig?['We’re setting up on '+gig.name+' at five. You’ll know us by the shirts.']:[]),
       'Hang on. I’m trying to find the pick I had in my hand when you came in.',
-      'I play guitar in a band. You know how every band’s got one guy who’s always a little too loud? Apparently we had a meeting about that.',
+      'Somebody taped a little arrow on my amp that says LESS. I’m taking it under advisement.',
       'I make drum and bass up here. Mom says she can tell when I’ve changed the kick because a different plate starts rattling downstairs.'
     ]:[
       'He’s upstairs. If you get to the end of the hall and it goes quiet, knock again. He’s got headphones on.',
@@ -301,13 +362,13 @@ window.FarmJarrod=(()=>{
     ]);
     return FarmPage.show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+FarmPage.text('“'+line+'”')+'</div>',[end]);
   }
-  function use(target){
+  function use(target,t){
     if(target.id==='knock')return FarmPage.scene('Jarrod’s house',
-      'Somebody turns the television down. Cindy calls from the kitchen, “Come on in!”',[
+      christmas2026(t)?'The television goes quiet. You hear Cindy in the kitchen.':'Somebody turns the television down. Cindy calls from the kitchen, “Come on in!”',[
         ['Go inside',()=>FarmGame.visitPlace(house),'enter'],['Stay outside',closeModal,'wait']]);
     if(target.id==='carport')return FarmPage.scene('The carport',
       'Two white cars parked nose in. Between them there’s just room to get to the brown door.',[['Step away',closeModal]]);
     return FarmJarrodHouse.interact(target);
   }
-  return {has,cottage,parents:FarmNeighborsArt.parents,make,locals,meet,use};
+  return {has,cottage,parents:FarmNeighborsArt.parents,make,locals,meet,use,christmas2026,arrival,sprite};
 })();

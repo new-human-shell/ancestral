@@ -251,7 +251,8 @@ window.FarmGame=(()=>{
     const dpr=window.devicePixelRatio||1,wide=box.width>box.height;
     const available=wide?ui.root.getBoundingClientRect().height:box.height;
     const native=clamp(available/280,wide?1:Math.min(2,box.width/160),4);
-    const base=Math.max(1,Math.round(native*dpr))/dpr;
+    // A short approach can frame its entire facade on narrow phones.
+    const base=Math.min(Math.max(1,Math.round(native*dpr))/dpr,map?.viewWidth?box.width/map.viewWidth:Infinity);
     const townW=Math.min(4096,map?.w??(scene==='outside'?bounds.w+61:(rooms()-1)*roomW+178));
     const townH=map?.h??(scene==='outside'?306:roomH);
     const whole=zoom===fit;
@@ -585,6 +586,7 @@ window.FarmGame=(()=>{
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
     scene='inside';area=target.to;gateUntil=clock+.45;statusMessage='';
     rebuild({from,doorId:target.id,arriveAt:target.arriveAt});FarmCards.check(area,time);paint();
+    FarmJarrod.arrival(area,from,time,note);
   }
   function workOrRest(t){
     if(FarmYears.future()&&t.kind==='bed')return FarmPage.scene('The middle of the bed','The spot in the middle is still a little lower than the other two.',[['Find my room','growing'],['Put the quilt back',closeModal]]);
@@ -933,7 +935,7 @@ window.FarmGame=(()=>{
       if(from){
         const landmark=arriveAt&&map.targets.find(t=>t.id===arriveAt);
         const arrival=landmark||map.targets.find(t=>from==='parents'&&t.to==='family-nc'||t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
-        Object.assign(player,{x:arrival.x,y:arrival.y,face:from==='outside'&&area==='town'?'right':from==='outside'?'up':'down'});
+        Object.assign(player,{x:arrival.x,y:arrival.y,face:arrival.face||(from==='outside'&&area==='town'?'right':from==='outside'?'up':'down')});
       }
       phone=map.targets.find(t=>t.kind==='phone')||null;
       exitPoint=map.targets.find(t=>t.id==='exit')||null;
@@ -2330,6 +2332,7 @@ window.FarmGame=(()=>{
       const w=!k||k==='mandi'?21:k==='judy'?26:age<9?21:age<13?22:24;
       d.drawImage(src,x-Math.floor(w/2),y+1-h,w,h);
     }else if(person.boutique==='sweeper')FarmBoutique.sprite(d,p,actor,src,x,y,clock);
+    else if(person.jarrodHoliday)FarmJarrod.sprite(d,p,actor,src,x,y,clock);
     else d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);
