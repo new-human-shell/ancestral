@@ -8,7 +8,7 @@ window.FarmMallWings=(()=>{
     cream='#fff1bd',white='#fff7dc',navy='#244662',lagoon='#248887',mint='#6cdbbe',
     green='#33724a',lime='#9dc451',violet='#694276',pink='#f66191',cherry='#9c3458';
   const wings={
-    'food-arcade':{name:'Palm Arcade',stop:'Wishing fountain',keys:['pants','denim','pretzel'],
+    'food-arcade':{name:'Palm Arcade',stop:'Wishing fountain',keys:['pants','more-pants','denim','pretzel'],
       trim:lagoon,bands:mint,stone:'#e6ccac',light:'#ffebbb',tile:'#eda286',dark:'#a45748',host:'Cleo',line:'My brother aims for the big shell. I aim for the little one. You get two wishes that way.'},
     'food-atrium':{name:'Clock Atrium',stop:'The clockwork band',keys:['spencer','hats','noble'],
       trim:'#943946',bands:'#ffad65',stone:'#e9b183',light:'#ffe4a4',tile:'#bb6b57',dark:'#894039',host:'Hugh',line:'The little brass band is supposed to come out on the hour. There’s a button round the back for impatient people.'},
@@ -22,19 +22,28 @@ window.FarmMallWings=(()=>{
   const has=id=>Object.hasOwn(wings,id);
   const leave=['Walk on',()=>closeModal(),'leave'];
   const walk=(x,y,u,v)=>({x,y,path:[{x,y},{x:u,y:v}]});
-  const W=824,H=262;
+  const H=262;
   function make(id,t){
     const i=route.indexOf(id),wing=wings[id],targets=[],blocks=[],seats=[],spots={};
+    const shopsX=wing.keys.map((_,j)=>150+j*262),W=shopsX.at(-1)+150;
     const surface=Object.assign(document.createElement('canvas'),{width:W,height:H});
     const a=FarmPlacesArt.kit(surface);
     const back=route[i-1],next=route[i+1],main=i%2?280:544,side=W-main;
+    const open=FarmMall.open(t),shops=FarmMall.directory(t);
+    const paintTilt=id==='food-plaza'&&shops.games.tilt&&FarmTiltArt.front(FarmTilt.state(t));
     hall(a,wing,t,i);
     for(const [index,key] of wing.keys.entries()){
-      const x=[150,412,674][index],item=FarmMall.stores[key],to='food-'+key;
-      shop(a,x,key,item.sign);
-      targets.push({kind:'portal',mall:true,id:to,to,label:item.name,dir:'up',x,y:147,
+      const x=shopsX[index],item=shops[key],to='food-'+key;
+      if(!item.tilt){
+        shop(a,x,key,item.sign);
+        if(!open)shutter(a,x);
+      }
+      // Keep the same return point and walking directions when the door
+      // switches from an entrance to something you can only look through.
+      targets.push({kind:open?'portal':'look',mall:true,wing:id,id:to,to,
+        label:open?item.name:item.name+' · Closed',dir:'up',x,y:147,
         hitbox:{x:x-85,y:40,w:170,h:108},arrival:{x,y:170}});
-      seats.push(walk(x-46,171,x+47,171));
+      if(index<3)seats.push(walk(x-46,171,x+47,171));
       for(const dx of [-95,95])planter(a,x+dx,139,wing);
     }
     for(const left of [true,false]){
@@ -51,15 +60,18 @@ window.FarmMallWings=(()=>{
       hitbox:{x:side-31,y:76,w:62,h:81}});
     seats.push({x:main+35,y:183,face:'left',fixed:true});
     seats.push(walk(104,215,351,215),walk(718,209,495,209));
-    for(const x of [154,412,670]){
+    for(const x of shopsX){
       lounge(a,x,wing,i);
       blocks.push({key:'seat-'+x,x:x-56,y:237,w:112,h:20});
     }
     return {name:wing.name,w:W,h:H,targets,blocks,seats,spots,bounds:{x:8,y:144,w:W-16,h:106},
       spawn:targets.find(q=>q.id==='exit').arrival,
       paint(d,p,n){
-        d.drawImage(surface,0,0);moving(p,main,i,n,false);
-        for(const x of [150,412,674]){
+        d.drawImage(surface,0,0);
+        if(paintTilt)paintTilt(d,n,327,40,170,106);
+        moving(p,main,i,n,false);
+        if(open)for(const x of shopsX){
+          if(paintTilt&&x===412)continue;
           for(let j=0;j<3;j++){
             const k=(n*19+j*51)%160;
             if(k<5)shine(p,x-72+j*66,76+((x+j*15)%29),k);
@@ -96,7 +108,7 @@ window.FarmMallWings=(()=>{
   }
   function meet(p,t){
     return show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>'+esc(p.name)+'</b>'+text(p.line)+'</div></div>',
-      [p.guide&&[wings[p.wing].stop,()=>showStop(p.wing),'landmark'],['Where are the shops?',()=>directory(p.wing),'directory'],leave],'talk');
+      [p.guide&&[wings[p.wing].stop,()=>showStop(p.wing),'landmark'],['Where are the shops?',()=>directory(p.wing,t),'directory'],leave],'talk');
   }
   function hall(a,wing,t,i){
     const {r,e,f,box,line,w,h}=a;
@@ -164,7 +176,7 @@ window.FarmMallWings=(()=>{
     }
   }
   function end(a,left,title,wing){
-    const {box,r}=a,x=left?36:W-36;
+    const {box,r,w:W}=a,x=left?36:W-36;
     const words=title.toUpperCase();
     box(x-34,151,69,18,wing.trim,ink,wing.bands);a.text(x,158,words);
     box(x-2,141,5,11,wing.dark,ink,wing.light);
@@ -192,10 +204,10 @@ window.FarmMallWings=(()=>{
     for(const j of [-1,1]){r(x+j*16,135,2,6,gold);}
   }
   const themes={
-    pants:['#a83c34','#ffc967','#d8ae78'],denim:['#173860','#75bdb7','#8e6849'],
+    'more-pants':['#3b5043','#ebefac','#c3956c'],pants:['#a83c34','#ffc967','#d8ae78'],denim:['#173860','#75bdb7','#8e6849'],
     pretzel:['#824125','#ffc74e','#d08d4b'],spencer:['#33233f','#ff8838','#764790'],
     hats:['#266668','#faae58','#aa7145'],noble:['#55334c','#fdc465','#cd854b'],
-    twist:['#254975','#fff297','#79bac1'],pink:['#201726','#fa76ae','#ee89b7'],
+    twist:['#254975','#fff297','#79bac1'],pink:['#211822','#ffda9a','#f287a4'],
     music:['#4f2265','#81e0dc','#a95579'],cookie:['#9d3d38','#ffd78c','#d25951'],
     games:['#201f48','#6de9cb','#88459c'],books:['#31523d','#f8c170','#a66f45']
   };
@@ -239,6 +251,10 @@ window.FarmMallWings=(()=>{
     const {box,e,r,f,line}=a;
     box(x-30,66,60,64,wall,ink,light);
     for(let j=0;j<11;j++)r(x-27+j*5,68,2,51,'#170e382c');
+    if(key==='pink'){
+      for(let j=0;j<7;j++)r(x-28+j*8,68,4,50,'#ffd6d9');
+      for(let j=0;j<4;j++)r(x-27,69+j*2,54,1,'#271529');
+    }
     box(x-28,116,56,10,'#78432e',ink,cream);
     for(const dx of [-13,13]){
       const u=x+dx;
@@ -246,7 +262,7 @@ window.FarmMallWings=(()=>{
       f([[u-2,73],[u+3,73],[u+11,112],[u-11,112]],'#fff5bf33');
     }
     switch(key){
-      case 'pants':case 'denim':case 'noble':case 'twist':
+      case 'pants':case 'more-pants':case 'denim':case 'noble':case 'twist':
         r(x-24,80,48,2,ink);
         for(let j=-1;j<=1;j+=2){
           const u=x+12*j,v=114+(j>0?1:-4);
@@ -365,7 +381,13 @@ window.FarmMallWings=(()=>{
     }
     box(x-89,40,178,26,base,ink,trim);
     box(x-83,43,166,20,base,trim,base);
-    const word=title.toUpperCase();a.text(x,49,word,ink,2);a.text(x,48,word,trim,2);
+    if(key==='twist'){
+      a.text(x,45,'PANTS WITH',trim,2);a.text(x,56,'A TWIST',white);
+    }else if(key==='denim'){
+      a.text(x,45,'I CANT BELIEVE ITS',cream);a.text(x,52,'STILL PANTS',trim,2);
+    }else{
+      const word=title.toUpperCase();a.text(x,49,word,ink,2);a.text(x,48,word,trim,2);
+    }
     for(const u of [x-68,x+68]){
       if(key==='noble')crown(a,u,55);
       else if(key==='music')disc(a,u,53,pink);
@@ -377,6 +399,17 @@ window.FarmMallWings=(()=>{
     if(['spencer','games','music'].includes(key)){
       for(let i=0;i<22;i++){r(x-85+i*8,41,3,2,i%2?trim:pink);r(x-85+i*8,63,3,2,i%2?pink:trim);}
     }
+  }
+  function shutter(a,x){
+    const {r,box}=a;
+    r(x-89,40,178,26,'#13162c7d');
+    r(x-87,66,174,75,'#14162fb0');
+    for(let y=72;y<136;y+=8){
+      r(x-83,y,166,2,'#1a233aae');r(x-83,y,166,1,'#9aabc279');
+    }
+    for(let u=x-80;u<=x+80;u+=10)r(u,67,1,69,'#b8c5d35e');
+    box(x-83,135,166,4,'#516078',ink,'#9aa6b1');
+    box(x-18,94,37,14,'#692f3d',ink,cream);a.text(x,99,'CLOSED',white);
   }
   function centerpiece(a,x,i,t,wing){
     const {box,e,r,line,f}=a;
@@ -468,13 +501,13 @@ window.FarmMallWings=(()=>{
       }
     }
   }
-  function directory(id){
-    const current=route.indexOf(id);
+  function directory(id,t){
+    const current=route.indexOf(id),shops=FarmMall.directory(t);
     const sections=route.slice(1,-1).map((key,j)=>{
-      const line=wings[key].keys.map(k=>FarmMall.stores[k].name).join(' · ');
+      const line=wings[key].keys.map(k=>shops[k].name).join(' · ');
       return '<p><b>'+esc((current===j+1?'You are here · ':'')+wings[key].name)+'</b><br>'+esc(line)+'</p>';
     });
-    return show('Mall directory',text('← Mall entrance')+sections.join('')+text('Food court →'),[leave]);
+    return show('Mall directory',text('Shops · 10 AM to 9 PM')+text('← Mall entrance')+sections.join('')+text('Food court →'),[leave]);
   }
   function pictures(a,n,poses,on){
     a.r(0,0,146,85,'#4a2c59');
@@ -519,7 +552,9 @@ window.FarmMallWings=(()=>{
     }
   }
   function use(o,t){
-    if(o.id==='mall-directory')return directory(o.wing);
+    if(o.id==='food-games'&&FarmTilt.era(t))return FarmTilt.windowView(t);
+    if(o.to)return show(FarmMall.stores[o.id.slice(5)].name,text('Closed. The shops open at 10 AM.'),[leave]);
+    if(o.id==='mall-directory')return directory(o.wing,t);
     return showStop(o.wing);
   }
   return {has,make,locals,meet,use};

@@ -1,11 +1,13 @@
-#farm-game #foosball-invite {
+#farm-game #foosball-invite, #farm-game #tilt-invite {
   position:absolute; top:46px; left:50%; transform:translateX(-50%); z-index:12;
   width:min(92%,350px); min-height:56px; padding:7px 12px;
   border:3px solid #482c31; border-radius:6px; color:#fff5cf; background:#14584b;
   box-shadow:inset 0 0 0 2px #91d3ad,0 4px #30212b69;
   font:21px/1.1 var(--farm-pixel); overflow-wrap:anywhere; pointer-events:auto; touch-action:manipulation;
 }
-#foosball-invite small {display:block;color:#ffe197;font-size:17px}
+#foosball-invite small, #tilt-invite small {display:block;color:#ffe197;font-size:17px}
+#farm-game #tilt-invite {background:#342462;border-color:#251d3d;box-shadow:inset 0 0 0 2px #a895f4,0 4px #30212b69}
+#farm-game .farm-stage:has(#foosball-invite) #tilt-invite {top:120px}
 
 .foos-surface{position:relative;min-width:0}
 .foos-preview canvas{display:block;width:100%;height:auto;image-rendering:pixelated}

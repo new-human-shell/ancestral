@@ -1,0 +1,34 @@
+#modal[data-kind=life-tilt-play],#modal[data-kind=life-tilt-pad] {
+  width:min(96vw,580px);max-height:98dvh;background:#241e40;color:#fff9ed;
+  border-color:#9570c6;overscroll-behavior:contain;
+}
+#modal:is([data-kind=life-tilt-play],[data-kind=life-tilt-pad]) .dialog-head h2 {color:#ffeb97;font-size:25px}
+#modal:is([data-kind=life-tilt-play],[data-kind=life-tilt-pad]) .dialog-head {margin:0 0 5px}
+#modal:is([data-kind=life-tilt-play],[data-kind=life-tilt-pad]) .dialog-inner {padding:10px}
+#modal:is([data-kind=life-tilt-play],[data-kind=life-tilt-pad]) .little-life p {color:#fff1d3}
+.tilt-play {font:19px/1.12 var(--farm-pixel);user-select:none;-webkit-user-select:none;text-align:center}
+.tilt-play canvas {display:block;width:100%;image-rendering:pixelated;touch-action:none}
+.tilt-play .tilt-chart {height:clamp(140px,44dvh,410px);border:2px solid #a576dd;box-sizing:border-box}
+.tilt-play button {touch-action:manipulation;min-height:44px;color:#fff4cf;background:#48377a;font:inherit;border:2px solid #9d80d6;border-radius:5px;padding:3px 5px}
+.tilt-play .tilt-ribbon {display:flex;gap:6px;justify-content:space-between;align-items:center;color:#8df7e8;margin:6px 0}
+.tilt-play .tilt-head {font-size:22px;color:#fff4cf}
+.tilt-play .tilt-meter {color:#ffdb66}
+.tilt-play .tilt-keys {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;touch-action:none;margin-top:6px}
+.tilt-play .tilt-keys button {height:clamp(48px,9dvh,86px);touch-action:none;font:bold 32px/1 sans-serif;box-shadow:inset 0 -5px #0c133d75;background:#155272;color:#99fff6;border-color:#47d2d1;user-select:none;-webkit-user-select:none}
+.tilt-play .tilt-keys button:nth-child(n+5) {background:#852865;border-color:#ff77a4;color:#ffcad1}
+.tilt-play .tilt-keys button.hot,.tilt-play button:active {background:#fff5ac;color:#231542;box-shadow:inset 0 3px #ad713a}
+.tilt-play .tilt-pick {display:grid;gap:7px;margin:12px 0;text-align:left}
+.tilt-play .tilt-pick button {display:flex;justify-content:space-between;align-items:center;padding:8px}
+.tilt-play .tilt-pick button span:last-child {font-size:17px}
+.tilt-play button[aria-pressed=true] {background:#2a6769;color:#fffad2;border-color:#79f6d7}
+.tilt-play button[data-choice=launch],.tilt-play button[data-choice=shoot] {background:#b42756;border-color:#ff8297;flex:2}
+.tilt-play small {display:block;font-size:16px;color:#ddcdee;padding:3px 0}
+.tilt-play .tilt-ribbon button {flex:1}
+@media(min-width:530px) {
+ .tilt-play .tilt-keys.dual {grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media(max-height:480px) {
+ .tilt-play .tilt-chart {height:39dvh}
+ .tilt-play .tilt-keys button {min-height:38px;height:38px;font-size:23px}
+ .tilt-play small {display:none}
+}

@@ -94,6 +94,7 @@ window.FarmTogether=(()=>{
   }
   function reset(){
     window.FarmFoosball?.reset();
+    window.FarmTiltFriends?.reset();
     FarmFollow.end('',false);
     FarmMotion.reset();familySprites.clear();
     if(state)FarmWorld.forget(localId(state));
@@ -212,6 +213,7 @@ window.FarmTogether=(()=>{
     if(seq!==revision||before!==msg.state)window.FarmMessages?.refresh();
     if(paired()&&msg.yard)FarmSharedYard.receive(state,msg.yard);
     if(paired()&&Object.hasOwn(msg,'foos'))window.FarmFoosball?.sync(msg.foos);
+    if(paired())window.FarmTiltFriends?.sync();
     window.FarmDirectory?.refresh();
   }
   async function api(op,extra={},session=state){
@@ -253,6 +255,37 @@ window.FarmTogether=(()=>{
   function foosballAlerts(enable){
     if(enable&&!paired())throw Error('Reconnect to family play first.');
     window.AncestralFoosball.configure(enable?state.key:'',enable,enable&&!state.family?state.id:'family');
+  }
+  // Tilt challenges use ordinary, readable private messages. Address a
+  // verified seat directly without switching the selected conversation.
+  async function tiltNote(other,line,nonce){
+    const session=state;
+    if(!members().includes(other))throw Error('Reconnect to this player first.');
+    const send=()=>api('send',{other,kind:'note',line,nonce});
+    let response;
+    try{response=await send();}
+    catch(e){
+      // Walking away immediately after inviting can hit the Porch's
+      // 900 ms letter cooldown. Retry once using the same message nonce.
+      if(e.code!==429)throw e;
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      if(session!==state||!members().includes(other))throw Error('Your player changed.');
+      response=await send();
+    }
+    if(session!==state||!paired())throw Error('Your player changed.');
+    update(response);
+    flush();
+  }
+  async function tiltHost(other){
+    // A notification can open the mailbox before the family walk resumes.
+    // Reuse the authenticated resume path only on the player's own tap.
+    if(!paired())await resumeFamily();
+    const session=state;
+    if(!members().includes(other))return null;
+    const response=await api('sync');
+    if(session!==state||!paired()||response.state!=='together')return null;
+    update(response);
+    return pose(other);
   }
   function pose(role){
     if(!members().includes(role)||hidden())return null;
@@ -366,6 +399,7 @@ window.FarmTogether=(()=>{
     session.previous=localStorage.getItem(Homestead.storyKey);
     if(state){
       window.FarmFoosball?.reset();
+      window.FarmTiltFriends?.reset();
       depart();state.paused=!fromPair;save();parked=state;
     }
     if(fromPair||info.joined)localStorage.removeItem(resumeSlot);
@@ -386,6 +420,7 @@ window.FarmTogether=(()=>{
     FarmFollow.end('',false);
     if(!state?.family)return;
     window.FarmFoosball?.reset();
+    window.FarmTiltFriends?.reset();
     localStorage.removeItem(resumeSlot);
     if(state.joined&&state.key===FarmJoin.current()?.key)FarmJoin.pause();
     if(state.fromPair&&parked)parked.paused=true;
@@ -618,9 +653,10 @@ window.FarmTogether=(()=>{
     }).reverse().join('');
     const decide=yes=>act(async()=>{update(await api('answer',{entry:ask.id,yes}));letters();});
     const header=ask?text(title(ask.who)+' remembers…')+fine(place(ask.place)+' · '+date(ask.day))+text(ask.line):'';
+    const tilt=window.FarmTiltFriends?.action(state.other);
     const root=panelFor('letters','Letters & memories',header+(list?'':ask?'':text('Write your first letter to '+title(state.other)+'.')),
-      ask?[[ 'I remember too',()=>decide(true),'porch-yes'],['Let this one go',()=>decide(false),'porch-no'],messages,row]:
-        [['Write a letter',()=>write('note'),'porch-note'],messages,row],false);
+      ask?[tilt,[ 'I remember too',()=>decide(true),'porch-yes'],['Let this one go',()=>decide(false),'porch-no'],messages,row]:
+        [tilt,['Write a letter',()=>write('note'),'porch-note'],messages,row],false);
     if(list){
       const book=document.createElement('div');book.className='porch-letters';book.innerHTML=list;
       if(ask)root.append(book);else root.prepend(book);
@@ -783,5 +819,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();FarmMessages.open();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,tiltNote,tiltHost,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
 })();

@@ -322,6 +322,59 @@ window.FarmJunction=(()=>{
       box(x-half,y,2*half+1,13,color,ink,sun);
       signs.push({x,y:y+4,name});
     }
+    function school({x,y,id,name}){
+      const white='#fff5d9',brick='#b85f43',blue='#214571',glass=night?'#48637a':'#78b6c1';
+      e(x,y-8,47,7,'#4024374f');
+      const panes=(u,v,n,frame)=>{
+        for(let i=0;i<n;i++){
+          const left=x+u+i*9;
+          box(left,y+v,10,14,navy,frame);
+          r(left+1,y+v+2,8,7,glass);r(left+1,y+v+2,2,7,'#ffffff55');
+          r(left+1,y+v+10,8,3,night?navy:'#4b8192');
+        }
+      };
+      if(id==='winter-park'){
+        // Brick piers, green sash, high front steps under a small pediment.
+        box(x-43,y-53,87,44,brick,ink,'#f1a079');
+        for(const v of [-47,-27])for(const u of [-38,12])panes(u,v,3,'#294b43');
+        f([[x-47,y-52],[x-34,y-63],[x+34,y-63],[x+47,y-52]],ink);
+        f([[x-44,y-53],[x-33,y-62],[x+33,y-62],[x+44,y-53]],'#a37961');
+        box(x-12,y-52,25,32,brick,ink,'#f4ad7e');
+        f([[x-15,y-52],[x,y-62],[x+15,y-52]],white);
+        box(x-7,y-44,15,24,'#213d3e',ink,white);
+        for(const u of [-5,1]){
+          r(x+u,y-42,5,5,glass);r(x+u,y-35,5,8,night?navy:'#508585');r(x+u,y-27,1,2,sun);
+        }
+        for(let i=0;i<6;i++)box(x-8-i,y-21+3*i,17+2*i,3,'#ccafa1',dark,white);
+      }else{
+        const middle=id==='roland-grise';
+        box(x-44,y-52,89,44,middle?'#a8563b':'#bf855d',ink,white);
+        if(middle){
+          box(x-36,y-58,11,49,brick,dark,'#e69267');
+          for(const v of [-49,-27])panes(-13,v,6,white);
+        }else{
+          box(x-44,y-44,30,36,navy,ink);
+          for(const v of [-50,-32])panes(-12,v,3,white);
+          box(x-16,y-57,62,6,white,ink);
+          for(let i=0;i<19;i++){
+            const half=9-Math.floor(i*.4);
+            for(const s of [-1,1]){
+              r(x+28+s*half-3,y-44+i,7,1,white);r(x+28+s*half-2,y-44+i,5,1,blue);
+            }
+          }
+        }
+        box(x-45,y-55,91,5,white,ink);
+        for(const u of [-41,-16,15])box(x+u,y-31,3,23,white,navy);
+        box(x-47,y-34,middle?95:66,5,'#b6bec0',navy,white);
+        box(x-9,y-29,19,22,navy,ink,white);panes(-9,-28,2,white);
+        box(x-13,y-9,27,5,'#b6bec0',ink,white);
+      }
+      for(const u of [x-31,x+31]){
+        e(u,y-10,11,5,'#31614a');e(u-2,y-13,8,4,'#699b49');flowers(u-6,y-10,4);
+      }
+      const signY=y-(id==='winter-park'?74:66);
+      plaque(x,signY,name,id==='winter-park'?'#2d6350':id==='hoggard'?blue:'#793341');
+    }
     function grove(x,y){
       for(const dx of [-34,-14,11,35]){
         const b=y-52+noise(x+dx,y)%21;
@@ -521,6 +574,7 @@ window.FarmJunction=(()=>{
       const kind=site.kind==='left'?left:site.kind==='right'?right:site.kind;
       if(kind==='airport')continue;
       if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
+      if(kind==='school'){school(site);continue;}
       if(kind==='jarrod'||kind==='parents'){
         const draw=kind==='jarrod'?window.FarmJarrod?.cottage:window.FarmNeighborsArt?.parents;
         if(draw){draw(a,x,y,t);plaque(x,y+3,name,navy);continue;}

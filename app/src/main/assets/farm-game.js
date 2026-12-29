@@ -679,12 +679,12 @@ window.FarmGame=(()=>{
         }
         if(!found)return;
       }
-      if(youngerSelf(a))a.anchor={...spot,path:null,fixed:true};
+      if(youngerSelf(a)&&!person.student)a.anchor={...spot,path:null,fixed:true};
       if(spot.task){a.anchor=spot;FarmHearth.attach(a,time,clock);}
       actors.push(a);
     }
     for(const p of locals){
-      const seat=p.chinaVisit?map.spots.jing:seats[p.bbqRegular?4+p.bbqRegular:slot++];
+      const seat=p.studentSeat||(p.chinaVisit?map.spots.jing:seats[p.bbqRegular?4+p.bbqRegular:slot++]);
       // Keep earlier chapters readable as snapshots instead of making a
       // second playable Jason or Ramya. Boone's classmate is a namesake.
       if(model.world&&!p.historyId&&!p.pet&&p.termKey!=='friend'&&model.pair.some(k=>p.name===FarmLife.names[k])){
@@ -823,7 +823,10 @@ window.FarmGame=(()=>{
       leave();note('Visiting hours are over. Good night!');return;
     }
     if(time.minutes===47&&(force||before.minutes!==47)&&FarmLife.household&&!FarmYears.future())note('A thought · Y → Notes → Late ideas',7);
-    if(force||time.key!==before.key||sharedWorld()!==model.world){
+    const bell=FarmWilmingtonSchools.has(area)&&before.minutes!==time.minutes&&
+      FarmSchoolDays.at(area,before).open!==FarmSchoolDays.at(area,time).open;
+    const practice=area==='food-plaza'&&FarmTilt.changed(before,time);
+    if(force||bell||practice||time.key!==before.key||sharedWorld()!==model.world){
       const previous=force||Math.abs(current.minutes-before.minutes)>1?null:actors;
       const seat=force||(sitting?.asleep&&!time.lightsOut)?null:sitting;
       rebuild({previous});FarmCards.check(area,time);
@@ -860,6 +863,13 @@ window.FarmGame=(()=>{
     currentHouse=model.houses.find(h=>h.id===houseId)||null;
     if(scene==='inside'&&!currentHouse&&!townMaps.includes(area)&&!elsewhere(area)){scene='outside';houseId=null;Object.assign(player,{x:0,y:129});}
     if(scene==='outside')area=null;
+    const concourse=FarmMall.closedWing(area,time);
+    if(concourse){
+      if(modal.open)closeModal();
+      from=doorId=area==='food-spencer-back'?'food-spencer':area;
+      area=concourse;previous=null;arriveAt=null;
+      clearInput();note(from==='food-games'&&FarmTilt.era(time)?'Tilt is locked. You can see through the glass.':'The shops are closed. The mall doors are still open.',4);
+    }
     const street=FarmIV.blocked(area,time);if(street){from=area;area=street;previous=null;}
     if(FarmCherokee.locked(area,time)){
       from=area;area='cherokee-lane';previous=null;
@@ -995,8 +1005,10 @@ window.FarmGame=(()=>{
   function updateActors(dt){
     // Residents walk a short circuit around their activity station, pausing at each corner.
     const playingKids=window.FarmChildWorld?.step?.({actors:localActors(),area,time,clock,player,dt,pathTo,travel,animate,sitting,dist,note});
+    if(area==='food-games')FarmTiltStaff.tick(actors,dt,clock,player,travel,animate,pathTo);
+    if(FarmWilmingtonSchools.has(area))FarmStudents.tick(actors,area,time,dt,clock,player,travel,animate,pathTo);
     for(const a of actors){
-      if(playingKids?.has(a))continue;
+      if(playingKids?.has(a)||a.person.tiltStaff||a.person.studentSeat?.fixed)continue;
       if(prayer?.target===a&&clock<prayer.until&&!a.online){animate(a,0);continue;}
       if(map?.stepActor?.(a,{player,dt,clock,pathTo,travel,animate,dist,note}))continue;
       if(a.carried){a.x=player.x;a.y=player.y;a.face=player.face;continue;}
@@ -1609,7 +1621,7 @@ window.FarmGame=(()=>{
   // first name. A normal relative or another live player is never a double.
   function youngerSelf(a){
     const p=a?.person;
-    if(!p||a.online||p.pet||!(p.age<18))return false;
+    if(!p||a.online||p.pet||!(p.age<18||p.student==='jason'||p.tilt))return false;
     const then=p.historyId||(p.escondidoPort==='luna'?'luna':'');
     return then&&then===(FarmYears.future()?'luna':FarmLife.role);
   }
@@ -1623,7 +1635,7 @@ window.FarmGame=(()=>{
     };
     const id=a.person.historyId||'luna';
     clearInput();
-    return FarmPage.scene('Don’t touch your younger self',[line[id],'Give causality a little room.'],[
+    return FarmPage.scene('Don’t touch your younger self',[a.person.tilt?'Causality warning. You can watch from here, but he can’t meet you.':a.person.student?'He’s already lived this moment once. If you meet him, which one of you remembers it?':line[id],'Give causality a little room.'],[
       ['Keep my distance',closeModal,'paradox-back']]);
   }
   function passable(x,y,who=player){
@@ -1805,7 +1817,8 @@ window.FarmGame=(()=>{
       logWalk(distance);
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
-      const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33);
+      const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33)||
+        (map?.youngerJason&&FarmLife.role==='jason'&&!FarmYears.future()&&dist(player,map.youngerJason)<29?map.youngerJason:null);
       if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
       warned=past;
       if(now-lastPaint>(scene==='outside'&&!moving&&!who?140:who?25:40)||moving||held.size){updateHud();paint();lastPaint=now;}
@@ -2218,10 +2231,11 @@ window.FarmGame=(()=>{
       e(x+52,116,7,1,'#ae623a');
     }
   }
-  const spriteKey=(person,asleep)=>String(person.id||'self')+(person.historyId||person.birthday?'#'+person.age:'')+(person.cepYear?'#'+person.cepYear:person.stationRow?'#'+person.age:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
+  const spriteKey=(person,asleep)=>String(person.id||'self')+(person.historyId||person.student||person.birthday||person.jarrodHouse?'#'+person.age:'')+(person.cepYear?'#'+person.cepYear:person.stationRow?'#'+person.age:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
   function personSprite(person,face,pose,asleep=false,toolHand=0){
     if(person.nameless&&window.FarmNameless?.active)return FarmNameless.frame(face,pose);
     if(person.historyId&&person.age===0&&!person.pet)return FarmFamilyHistory.newborn(person,pose);
+    if(person.student==='nero')return FarmWilmingtonSchools.nero(face,pose);
     if(person.placeDog&&window.FarmElsewhere?.petFrame)return FarmElsewhere.petFrame(person,face,pose);
     if(window.PetArt?.isPet(person))return PetArt.frame(person,face,pose);
     if(typeof cfg.sprite==='function'){
@@ -2307,9 +2321,20 @@ window.FarmGame=(()=>{
       if(pose){d.drawImage(pose,x-pose.width/2,y+1-pose.height);return;}
     }
     const leaning=self&&FarmHands.busy&&FarmHands.lean(d,x,y,animTime);
-    d.drawImage(src,x-12,y-31-jump,24,32);
+    if(person.student&&person.student!=='nero'||person.shiftRole==='mullis'){
+      // Keep their feet on the path. The atlas already changes head and
+      // torso proportions at 6, 13 and 18, so interpolate within each band.
+      const age=person.age,k=person.student;
+      const h=!k?35:k==='judy'?30:age<6?31:age<13?29+Math.floor((age-6)*.8):age<18?30+age-13:33;
+      const w=!k||k==='mandi'?21:k==='judy'?26:age<9?21:age<13?22:24;
+      d.drawImage(src,x-Math.floor(w/2),y+1-h,w,h);
+    }else d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);
+    if(person.student)FarmStudents.detail(p,actor,x,y,clock);
+    if(person.tiltStaff)FarmTiltStaff.detail(p,actor,x,y,clock,d);
+    if(person.wilmingtonAdult)FarmWilmingtonAdults.detail(p,actor,x,y,clock,d);
+    if(person.musicBand)FarmWilmingtonMusic.instrument(p,person.musicBand,x,y,clock);
     if(person.counterName==='Jo'&&actor.face!=='up'){
       const dx=actor.face==='left'?-3:actor.face==='right'?3:0;
       p.rect(x+dx,y-16,1,4,'#69432c');

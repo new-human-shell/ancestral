@@ -686,6 +686,10 @@ function restoreFamily(restored){
   restored.farm??=Homestead.normalized({version:1},restored.members);
   restored.farm.coins=before.farm.coins;
  }else if(restored.farm)delete restored.farm.coins;
+ if(before.farm?.quarters!==undefined){
+  restored.farm??=Homestead.normalized({version:1},restored.members);
+  restored.farm.quarters=before.farm.quarters;
+ }else if(restored.farm)delete restored.farm.quarters;
  state=restored;
  if(!save()){state=before;return;}
  navigate('home');toast('Backup restored');

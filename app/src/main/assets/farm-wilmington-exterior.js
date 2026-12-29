@@ -404,6 +404,7 @@ window.FarmWilmingtonExterior=a=>{
   lawn();paving();FarmWilmingtonPool(a);
   const {palm}=FarmWilmingtonGarden(a);
   gate();kayaks();backDeck();facade();serviceSide();porch(palm);frontYard();
+  FarmWilmingtonCars.driveway(a);
   if(time.night)r(0,0,w,h,'#191b5566');
   return [[372,142],[399,204],[30,187],[559,94],[593,151],[490,231]];
 };

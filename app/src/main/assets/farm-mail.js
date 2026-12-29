@@ -115,6 +115,9 @@ window.FarmMail=(()=>{
       stamp.textContent=new Date(letter.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
       body.textContent=letter.line;
       card.classList.toggle('fresh',letter.id>seen);card.append(title,stamp,body);mail.append(card);
+      const invite=letter.to===box.as&&letter.line.startsWith('Tilt #')&&
+        window.FarmTiltFriends?.mailAction(letter);
+      if(invite)action(card,invite[0],invite[2],invite[1],true);
     }
     if(mark&&list.some(e=>e.id>seen)&&!document.hidden){
       write(readKey+box.code,box.seq);
@@ -175,6 +178,20 @@ window.FarmMail=(()=>{
     const page=panel(fresh?'New messages':'Message history','<small>Checking messages…</small>');
     await sync();
     if(page?.isConnected&&openNow())render(true,fresh);
+  }
+  // A game can prefill a reminder for a linked household member. Keep
+  // the normal recipient review, send button and mailbox alert settings.
+  function canRemind(peer){
+    return FarmTogether.familyActive()&&!FarmTogether.playOnly()&&
+      ['jason','ramya','mei'].includes(peer)&&['jason','ramya','mei'].includes(FarmLife.role);
+  }
+  async function remind(peer,line,live){
+    if(!canRemind(peer))return;
+    await sync();
+    if(!live()||!modal.open||modal.dataset.kind!=='life-tilt-challenge')return;
+    if(failed||box?.as!==FarmLife.role||!box?.people?.includes(peer)||!box.reviews?.[peer])
+      return toast('No linked mailbox here. Your game invitation is still waiting.');
+    compose(peer,line);
   }
   function compose(to='',line=''){
     if(!box||!session||session!==read(deviceSlot))return clear();
@@ -286,5 +303,5 @@ window.FarmMail=(()=>{
     setTimeout(poll,2500);setInterval(poll,60000);
     document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);
   },{once:true});
-  return {mount,envelope,open,sync,badge,clear,signOut};
+  return {mount,envelope,open,sync,badge,clear,signOut,canRemind,remind};
 })();

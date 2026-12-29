@@ -7,7 +7,8 @@ window.FarmMallShops=(()=>{
     sand='#e7ac66',gold='#ffcf57',cream='#fff0be',white='#fffbeb',red='#df4653',pink='#ff8faa',sky='#6caad6',brown='#874637';
   // Wall, trim, highlight, shopkeeper and greeting.
   const palettes={
-    pants:['#e2b96d','#307265','#99d57a','Pat','Welcome to the only pants shop you’ll ever need. Please ignore the other three.'],
+    pants:['#e2b96d','#307265','#99d57a','Pat','Welcome to the only pants shop you’ll ever need. Please ignore the other four.'],
+    'more-pants':['#87ad8a','#314d42','#eff4ae','Mo','Looking for more pants? You came to the right place.'],
     denim:['#91b7be','#223c67','#eead50','Dee','If it isn’t blue, it’s in the wrong store.'],
     noble:['#a68b7d','#651f49',gold,'Duke','Every pair comes with a small piece of land. Check the cuffs.'],
     twist:['#98cdb2','#4e3783','#f79259','Toni','We sorted them by dance move. Start with a little shuffle.'],
@@ -23,6 +24,7 @@ window.FarmMallShops=(()=>{
   // Wearables carry their real avatar-maker style index and fabric dye.
   const goods={
     pants:[['Garden cargos',17,4,'#659461'],['Sunshine chinos',14,1,'#f09b30'],['Beach shorts',9,2,'#ed5259']],
+    'more-pants':[['Corduroy flares',16,5,'#af6c41'],['Mall-walking pants',12,0,'#39765f'],['Lemon linen',11,1,'#ebda86']],
     denim:[['Boardwalk blue jeans',16,0,'#416fa8'],['Midnight denim',19,5,'#1f345b'],['Stonewashed shorts',12,2,'#6faac7']],
     noble:[['Duke of Burgundy',24,6,'#852445'],['Royal plum',23,5,'#583e8b'],['Sunday best',18,6,'#343046']],
     twist:[['Tangerine twist',20,5,'#ef7427'],['Mint two-step',17,4,'#40b893'],['Disco violet',22,5,'#b454d3']],
@@ -35,7 +37,7 @@ window.FarmMallShops=(()=>{
       ['Wind-up teeth',5],['Alien bobblehead',9],['X-ray specs',3]],
     books:[['The Last Bus to Wrightsville',7],['A Field Guide to Lost Socks',6],['The Lighthouse Keeper’s Cat',8]]
   };
-  const label=k=>FarmMall.stores[k];
+  const label=k=>FarmMall.directory()[k];
   const slot=k=>k==='hats'?'hat':goods[k]?.[0].length===4?'pants':'';
   const bag=()=>state.farm?.pantry||[],cash=()=>state.farm?.coins??1000;
   const balance=()=>'$'+cash()+' in game money';

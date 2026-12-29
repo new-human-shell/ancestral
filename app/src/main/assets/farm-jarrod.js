@@ -271,8 +271,11 @@ window.FarmJarrod=(()=>{
   }
   function locals(id,t,local){
     if(id===yard)return [];
+    const age=t.year+FarmYears.age()-3-1987;
+    if(id===up&&(age<0||FarmWilmingtonMusic.showtime(t)?.live||FarmTilt.state(t).friend==='jarrod'||
+        FarmSchoolDays.ids.some(key=>{const school=FarmSchoolDays.at(key,t);return school.open&&school.grade>=6;})))return [];
     const frames=t.day%2===1;
-    const person=id===up?local('neighbor-jarrod','Jarrod',39,'Male',2,{
+    const person=id===up?local('neighbor-jarrod','Jarrod',age,'Male',2,{
       hair:1,hairColor:'#b54c24',glasses:frames?2:0,glassesColor:'#17171c',skin:'#f3bd9e',hat:0,
       facial:0,eyes:'#49726c',shirt:0,shirtColor:'#303443',pantsColor:'#405776'
     }):local('neighbor-cindy','Cindy',64,'Female',1,{
@@ -282,9 +285,12 @@ window.FarmJarrod=(()=>{
     person.jarrodHouse=true;
     return [person];
   }
-  function meet(p){
+  function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
+    const gig=FarmWilmingtonMusic.showtime(t);
+    if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
     const line=FarmPage.turn(p.id,isJarrod?[
+      ...(gig?['We’re setting up on '+gig.name+' at five. You’ll know us by the shirts.']:[]),
       'Hang on. I’m trying to find the pick I had in my hand when you came in.',
       'I play guitar in a band. You know how every band’s got one guy who’s always a little too loud? Apparently we had a meeting about that.',
       'I make drum and bass up here. Mom says she can tell when I’ve changed the kick because a different plate starts rattling downstairs.'

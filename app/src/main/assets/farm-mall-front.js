@@ -272,6 +272,7 @@ window.FarmMallFront=(()=>{
       {key:'fountain',x:273,y:191,w:64,h:27},
       ...[4,334].map(x=>({key:'flowers',x,y:201,w:62,h:19}))
     ];
+    FarmWilmingtonCars.parking('mall',t,decor.d,blocks,targets);
     const seats=[{x:129,y:194,face:'left',fixed:true},
       {x:242,y:183,path:[{x:241,y:182},{x:326,y:171},{x:289,y:168}]}];
     const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -315,6 +316,7 @@ window.FarmMallFront=(()=>{
   }
   function use(target,t){
     const id=target.id,night=t.night;
+    if(id==='wilm-car')return FarmPage.scene(target.label,target.text,[leave]);
     if(id==='directory')return FarmPage.scene('You are here',[
       'The little red dot sits between a blue fountain and a rack of summer dresses.',
       'The glass doors lead into the shopping arcade. Keep walking inside for the food court. The striped crossing leads back to Food Row.'

@@ -74,7 +74,7 @@ window.FarmTowns=(()=>{
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
     austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(teeter|parents.*|neighbor.*|food-.*|family-nc)$/,
+    wilmington:/^(teeter|parents.*|neighbor.*|food-.*|family-nc|winter-park|roland-grise|hoggard|wrightsville)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
@@ -124,7 +124,7 @@ window.FarmTowns=(()=>{
   paths('neighbor-jarrod-yard','neighbor-jarrod:knock');
   paths('neighbor-jarrod','neighbor-jarrod-up');
   paths('food-row','food-star food-fries food-crown food-mall food-downtown food-pine-valley');
-  paths('food-downtown','food-riverwalk');
+  paths('food-downtown','food-riverwalk food-gi');
   for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
   for(const [key,s] of Object.entries(FarmMall.stores))paths(s.wing,'food-'+key);
   paths('neighbor-gage','neighbor-campbell');
@@ -159,7 +159,8 @@ window.FarmTowns=(()=>{
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
-  const routable=k=>k==='teeter'||k==='neighbor-street'||parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
+  const routable=k=>k==='wrightsville'||k==='teeter'||k==='neighbor-street'||parent.has(k)||window.FarmSchoolDays?.ids.includes(k)||
+    all.some(c=>c.left===k||c.right===k)||k==='parents';
   let guiding='',stop='',steps=[];
   function guide(id,place='',title=''){
     if(modal.open)closeModal();

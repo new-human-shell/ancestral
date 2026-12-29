@@ -8,7 +8,7 @@ window.FarmDowntown=(()=>{
     blue='#355b83',teal='#286469',foam='#92dbce',sun='#ffc65a',cream='#fff0be',
     green='#276648',lime='#92be47',stone='#b39377';
   const downtown='food-downtown',walk='food-riverwalk';
-  const has=id=>id===walk||id===downtown;
+  const has=id=>id===walk||id===downtown||id==='food-gi';
   const leave=['Keep walking',()=>closeModal(),'leave'];
   const street=[
     ['cotton','The Cotton Exchange',101,158,145,126],
@@ -23,7 +23,9 @@ window.FarmDowntown=(()=>{
     ['scope','Riverfront binoculars',203,233,39,47,15]
   ];
   function make(id,t){
-    const w=640,h=286,targets=[],blocks=[],seats=[],riverfront=id===walk;
+    if(id==='food-gi')return FarmWilmingtonAdults.clinic(t);
+    const riverfront=id===walk,practice=!riverfront&&FarmWilmingtonAdults.modern(t);
+    const w=practice?744:640,h=286,targets=[],blocks=[],seats=[];
     function portal(key,label,to,x,y,dir){
       const side=dir!=='down',dx=side?(dir==='left'?1:-1):0;
       targets.push({kind:'portal',id:key,to,label,x,y,dir,arrival:{x:x+26*dx,y:y-(side?0:23)},
@@ -36,11 +38,12 @@ window.FarmDowntown=(()=>{
       seats.push({x:484,y:196,face:'right',fixed:true});
       stroll(409,247,541,226);
     }else{
-      portal('exit','Food Row','food-row',615,211,'right');
+      portal('exit','Food Row','food-row',w-25,211,'right');
       portal('riverwalk','Riverwalk · Battleship North Carolina',walk,25,211,'left');
       stroll(86,183,131,183);stroll(272,198,204,199);
       seats.push({x:436,y:180,face:'left',fixed:true});stroll(497,215,568,216);
     }
+    seats.push(...FarmWilmingtonMusic.seats(id,t));
     for(const [key,label,x,y,width,height,depth] of riverfront?river:street){
       targets.push({kind:'look',downtown:true,id:key,label,x,y,hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
       if(depth)blocks.push({key,x:x-width/2,y:y-depth-6,w:width,h:depth});
@@ -48,9 +51,11 @@ window.FarmDowntown=(()=>{
     const surface=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(surface);
     const move=riverfront?boardwalk(a,t):oldTown(a,t);
-    return {name:riverfront?'Cape Fear Riverwalk':'Historic downtown · Wilmington',w,h,targets,blocks,seats,spots:{},
-      spawn:targets[0].arrival,bounds:{x:8,y:riverfront?183:155,w:624,h:riverfront?93:120},
+    const map={name:riverfront?'Cape Fear Riverwalk':'Historic downtown · Wilmington',w,h,targets,blocks,seats,spots:{},
+      spawn:targets[0].arrival,bounds:{x:8,y:riverfront?183:155,w:w-16,h:riverfront?93:120},
       paint(d,p,n){d.drawImage(surface,0,0);move(p,n);}};
+    FarmWilmingtonAdults.attach(id,t,map,a);
+    return FarmWilmingtonOutings.attach(id,t,map,a);
   }
   const residents=[
     ['Pearl','Female',54,'cotton','There’s a shop in the old warehouses that sells tiny tin birds. You can hear them halfway up the stairs.'],
@@ -63,14 +68,18 @@ window.FarmDowntown=(()=>{
     ['Eli','Male',17,'scope','I got the binoculars to focus on a pelican. He’s got a better view than we do.']
   ];
   function locals(id,t,local){
+    const adults=FarmWilmingtonAdults.locals(id,t,local);
+    if(id==='food-gi')return adults;
     const first=id===walk?4:0;
     return residents.slice(first,first+4).map(([name,sex,age,visit,line],i)=>({
       ...local('cape-fear-'+visit,name,age,sex,first+i,{hair:sex==='Female'?[9,8,20,9][i]:[7,3,7,2][i],
         shirtColor:[red,teal,blue,brown][i],hat:i===3?2:0,hatColor:blue,glasses:age>55?1:0,
         skin:['#8c5039','#e9ad75','#ca875d','#f4bd86'][i]}),downtown:true,visit,line
-    }));
+    })).concat(FarmWilmingtonMusic.locals(id,t,local),adults,FarmWilmingtonOutings.locals(id,t,local));
   }
   function meet(p,t){
+    if(p.wilmingtonAdult)return FarmWilmingtonAdults.meet(p);
+    if(p.musicBand)return FarmWilmingtonMusic.meet(p);
     const item=[...street,...river].find(s=>s[0]===p.visit);
     return show(p.name,'<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>'+esc(p.name)+'</b>'+text(p.line)+'</div></div>',
       [[item[1],()=>use({id:item[0],label:item[1]},t),'look'],leave],'talk');
@@ -186,9 +195,9 @@ window.FarmDowntown=(()=>{
       box(u-2,215,5,54,teal,ink,cream);box(u-6,257,13,12,green);
       box(u-8,205,17,21,t.night?sun:cream);r(u-1,206,2,18,brown);box(u-10,201,21,6,teal);r(u-2,198,4,4,ink);
     }
-    a.sign(29,176,'RIVERWALK',teal);a.sign(610,176,'FOOD ROW',teal);
+    a.sign(29,176,'RIVERWALK',teal);a.sign(w-30,176,'FOOD ROW',teal);
     for(let j=0;j<3;j++)for(const s of [-1,1]){
-      const u=320+s*(287+j*8);
+      const u=w/2+s*(w/2-33+j*8);
       a.line(u,207,u+5*s,212,brown,2);a.line(u+5*s,212,u,217,brown,2);
     }
     if(t.night)r(0,0,w,h,'#1e225444');
@@ -425,6 +434,7 @@ window.FarmDowntown=(()=>{
     },i||matchMedia('(prefers-reduced-motion: reduce)').matches?0:110);
   }
   function use(o,t,done=false){
+    if(o.wilmingtonAdult)return FarmWilmingtonAdults.use(o,t);
     if(o.id==='ship')return tour(t);
     const [intro,action,end]=visits[o.id];
     const root=show(o.label,canvas(168,92,o.label)+text(done?end:intro),[
