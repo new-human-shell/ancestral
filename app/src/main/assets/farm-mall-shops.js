@@ -273,34 +273,52 @@ window.FarmMallShops=(()=>{
   const displays=[
     ['Mint',foam,'No idea what’s going on here.','A bendy rubber tube. It looks like a question mark.'],
     ['Violet','#bb8cf1','No comment.','The little sign says “Do not bend.” Too late.'],
-    ['Coral','#ff847e','When did they start selling this?','It looks like a piece of a very small water slide.']
+    ['Coral','#ff847e','When did they start selling this?','It looks like a piece of a very small water slide.'],
+    ['Rose',pink],['Honey',gold],['Lagoon','#65d4fa']
   ];
-  // Curved rolls of rubber on little chrome stands, behind glass.
-  function oddity({r,e,line},x,y,i){
-    const color=displays[i][1];
-    e(x,y,21,3,'#100e29');r(x-14,y-3,29,3,'#947497');r(x-12,y-4,25,1,'#e7c8ef');
-    for(const dx of [-9,9])r(x+dx,y-14,2,11,'#ddc6df');
-    const path=[
-      [[-12,-11],[-5,-14],[4,-14],[10,-18],[11,-24],[7,-29],[-4,-29]],
-      [[-13,-21],[-6,-26],[0,-26],[6,-20],[7,-15],[13,-11]],
-      [[-15,-26],[-12,-18],[-7,-14],[2,-13],[10,-15],[15,-20]]
-    ][i];
-    for(const [size,dy,shade] of [[10,0,ink],[8,0,color],[2,2,'#481d5f55'],[1,-2,'#ffffffb0']]){
-      const half=Math.floor(size/2);
-      for(let j=1;j<path.length;j++){
-        const [u,v]=path[j-1],[a,b]=path[j];
-        line(x+u-half,y+v-half+dy,x+a-half,y+b-half+dy,shade,size);
+  // One pixel per cell on the shelf. Only the inspection card magnifies it.
+  const samples=[
+    ['.ooo.','.*.oo','...oo','..oo.','.oo..','.o*..','.oo..','oooo.'],
+    ['.oo...','o*oo..','o..oo.','...oo.','o..o*.','.ooo..','..oo..','.oooo.'],
+    ['oo.....o','*o....oo','oo....*o','.oo..oo.','..o*oo..'],
+    ['..o..','.o*o.','.ooo.','o*ooo','ooooo','.ooo.','..o..','.ooo.','ooooo'],
+    ['.oo..','o..o.','.oo..','..o..','..*o.','..oo.','.oo..','o*o..','ooo..'],
+    ['..o..o.','.*o..o.','..o.oo.','..ooo..','.o*ooo.','oo...oo','oo...oo','.ooooo.']
+  ];
+  const trinkets=[
+    ['...o...','..ooo..','ooo*ooo','.ooooo.','..ooo..','.oo.oo.','.o...o.'],
+    ['.oo.oo.','o*ooooo','ooooooo','.ooooo.','..ooo..','...o...'],
+    ['...ooo..','..o*ooo.','..oooooo','.ooo..oo','oo..ooo.','..oooo..']
+  ];
+  function adultShopper(){
+    const {profile,role,visiting}=FarmLife;
+    if(!profile||visiting||role==='luna'||FarmYears.future())return false;
+    const years=currentAge(profile);
+    if(years===null?!['jason','mei','ramya','mark','susie'].includes(role):years<18)return false;
+    const actor=FarmYears.player(profile,'food-spencer-back');
+    return AvatarMaker.visualAge(actor.appearance||{},currentAge(actor))>=18;
+  }
+  function sample({r},x,y,i,color,adult,scale=1){
+    const rows=adult||i<3?samples[i]:trinkets[i-3];
+    const left=x-Math.floor(rows[0].length*scale/2),top=y-rows.length*scale;
+    rows.forEach((row,v)=>{
+      for(let u=0;u<row.length;u++){
+        if(row[u]==='.')continue;
+        const px=left+u*scale,py=top+v*scale;
+        r(px,py,scale,scale,row[u]==='*'?white:color);
+        if(row[u+1]!=='o'&&row[u+1]!=='*')r(px,py,scale,scale,'#40194d44');
       }
-    }
+    });
   }
   function examine(i){
-    const [name,,quip,description]=displays[i],years=currentAge(FarmLife.profile);
-    const adult=!FarmLife.visiting&&FarmLife.role!=='luna'&&(years===null?
-      ['jason','mei','ramya','mark','susie'].includes(FarmLife.role):years>=18);
-    const root=show(name+' display',canvas(160,56,name+' rubber tube on a stand')+text(adult?quip:description),[finish]);
+    const [name,color,quip,description]=displays[i],adult=adultShopper();
+    const line=adult?quip:description;
+    const root=show(name+' display',canvas(160,56,name+' display')+(line?text(line):''),[finish]);
     const a=FarmPlacesArt.kit(root.querySelector('canvas'));
-    a.r(0,0,160,56,ink);a.box(4,3,152,50,'#393057','#8e6495',pink);
-    a.e(80,28,33,20,'#ffffff0c');oddity(a,80,45,i);
+    a.r(0,0,160,56,ink);a.box(4,3,152,50,'#302445','#8e6495',color);
+    a.e(80,28,31,20,color+'16');a.e(80,44,25,3,ink);
+    a.box(61,39,38,6,'#765880',ink,'#e7c8ef');
+    sample(a,80,39,i,color,adult,3);
   }
   function backRoom(){
     const w=224,h=200,a=kit(w,h),{r,box,e,text,line,f}=a;
@@ -325,17 +343,28 @@ window.FarmMallShops=(()=>{
     }
     box(63,9,98,23,ink,'#da75bb',pink);
     text(112,16,'BACK ROOM','#b64b89',2);text(112,15,'BACK ROOM',cream,2);
-    for(let i=0;i<3;i++){
-      const x=44+i*68,c=displays[i][1];
+    const lower=kit(w,h),alternatives=kit(w,h);
+    for(let col=0;col<3;col++){
+      const x=44+col*68,c=displays[col][1];
       e(x,107,30,5,'#211526');box(x-28,36,56,71,'#201932',ink,c);
-      box(x-25,40,50,50,'#332b50','#755887');
-      e(x,64,22,21,c+'1e');r(x-14,42,28,2,c);
-      oddity(a,x,83,i);
-      line(x-23,54,x-12,43,'#ffffff44');line(x+9,87,x+22,74,'#ffffff3d',2);
-      box(x-29,90,58,16,'#583861',ink,c);
-      box(x-9,92,19,11,ink,'#a86da0');text(x,95,'?',c);
-      targets.push({kind:'look',id:'display-'+i,mall:true,store:'spencer',display:i,
-        label:'Examine '+displays[i][0].toLowerCase()+' display',x,y:117,hitbox:{x:x-29,y:35,w:58,h:73}});
+      for(let row=0;row<2;row++){
+        const i=col+row*3,[name,color]=displays[i],y=40+row*27;
+        box(x-25,y,50,26,'#2b2043','#755887');
+        r(x-18,y+1,36,1,color);
+        for(const j of [-1,0,1]){
+          const u=x+j*15,tint=j<0?'#d8adf5':j>0?'#ff967a':color;
+          e(u,y+12,7,10,tint+'14');
+          box(u-6,y+17,13,5,'#78557b',ink,'#e7c8ef');
+          sample(row?lower:a,u,y+17,i,tint,true);
+          if(row)sample(alternatives,u,y+17,i,tint,false);
+        }
+        line(x-23,y+8,x-17,y+2,'#ffffff44');line(x+18,y+23,x+23,y+18,'#ffffff44');
+        targets.push({kind:'look',id:'display-'+i,mall:true,store:'spencer',display:i,
+          label:'Examine '+name.toLowerCase()+' display',x:x+(row?9:-9),y:117,
+          hitbox:{x:x-29,y:row?66:35,w:58,h:row?42:31}});
+      }
+      box(x-29,93,58,14,'#583861',ink,c);
+      box(x-9,95,19,10,ink,'#a86da0');text(x,98,'?',c);
     }
     const blocks=[];
     for(const x of [26,198]){
@@ -347,7 +376,10 @@ window.FarmMallShops=(()=>{
     }
     a.sign(112,173,'SHOP',plum);f([[107,189],[117,189],[112,194]],foam);
     return {name:'Spencer’s · Back room',w,h,blocks,targets,spawn,spots:{},seats:[],
-      bounds:{x:8,y:108,w:208,h:84},paint(d){d.drawImage(a.d.canvas,0,0);}};
+      bounds:{x:8,y:108,w:208,h:84},paint(d){
+        d.drawImage(a.d.canvas,0,0);
+        d.drawImage((adultShopper()?lower:alternatives).d.canvas,0,0);
+      }};
   }
   function make(id,t){
     if(id==='food-spencer-back')return backRoom();

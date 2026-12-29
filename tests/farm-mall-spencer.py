@@ -60,22 +60,49 @@ def run(browser):
     walk('portal','back-room','food-spencer-back')
     shot('room')
     assert not ev('FarmGame.inspect().actors.length')
+    ev("""() => {
+        const room=FarmMall.make('food-spencer-back',FarmDay.time());
+        const canvas=document.createElement('canvas');
+        canvas.width=room.w;canvas.height=room.h;
+        window.shelfImage=()=>{
+            room.paint(canvas.getContext('2d'));
+            return canvas.toDataURL();
+        };
+    }""")
+    adult_room = ev('shelfImage()')
     lines = ['No idea what’s going on here.', 'No comment.', 'When did they start selling this?']
     for i, line in enumerate(lines):
         walk('look','display-'+str(i))
         assert line in ev('modal.innerText')
         shot('display-'+str(i))
         tap('done')
-    # Age, household role and guest status each independently select neutral copy.
+    # Each new shelf has a separate close-up and no explanation.
+    samples = []
+    for i, name in enumerate(['Rose','Honey','Lagoon'],3):
+        walk('look','display-'+str(i))
+        assert name+' display' in ev('modal.innerText')
+        assert not ev("modal.querySelector('p')?.innerText")
+        samples.append(ev("modal.querySelector('canvas').toDataURL()"))
+        shot('display-'+str(i))
+        tap('done')
+    assert len(set(samples)) == 3
+    # The room and close-ups must agree even when changing profiles in place.
     ev('window.originalShopper=FarmLife.profile')
-    for who in [{'name':'Jason','age':17}, {'name':'Luna','age':25}, {'name':'Guest'}]:
+    for who in [{'name':'Jason','age':17}, {'name':'Luna','age':25}, {'name':'Guest'},
+                {'name':'Jason','age':40,'appearance':{'visualAge':10}}]:
         ev("p=>FarmLife.start({profile:{...originalShopper,...p},visiting:p.name==='Guest'})",who)
+        assert ev('shelfImage()') != adult_room
         for i, word in enumerate(['rubber','bend','slide']):
             ev("i=>FarmMall.use({id:'display-'+i,store:'spencer',display:i})",i)
             assert word in ev('modal.innerText')
             assert all(line not in ev('modal.innerText') for line in lines)
             ev('closeModal()')
+        for i, image in enumerate(samples,3):
+            ev("i=>FarmMall.use({id:'display-'+i,store:'spencer',display:i})",i)
+            assert ev("modal.querySelector('canvas').toDataURL()") != image
+            ev('closeModal()')
     ev('FarmLife.start({profile:originalShopper})')
+    assert ev('shelfImage()') == adult_room
     walk('portal','exit','food-spencer')
     assert abs(ev('FarmGame.inspect().player.x') - 41) < 3
     walk('portal','exit','food-atrium')
@@ -87,4 +114,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS Spencer’s six novelties, purchase, curtain, three displays, age checks and exits')
+    print('PASS Spencer’s six novelties, purchase, curtain, six displays, age checks and exits')
