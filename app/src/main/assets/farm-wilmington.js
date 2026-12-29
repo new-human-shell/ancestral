@@ -2,9 +2,10 @@
    The main stair and the little loft stair never connect on the upper floor. */
 'use strict';
 window.FarmWilmington=(()=>{
-  const sizes={parents:[656,336],'parents-up':[678,256],'parents-loft':[320,216],'parents-yard':[652,404]};
-  const labels={parents:'Wilmington · Downstairs','parents-up':'Upstairs landing','parents-loft':'The loft','parents-yard':'Backyard'};
+  const sizes={parents:[656,336],'parents-up':[678,256],'parents-loft':[320,216],'parents-yard':[732,638]};
+  const labels={parents:'Wilmington · Downstairs','parents-up':'Upstairs landing','parents-loft':'The loft','parents-yard':'House & yard'};
   function draw(a){
+    if(a.id==='parents-yard')return FarmWilmingtonExterior(a);
     const {id,time,w,h,canvas,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,violet,
       block,front,area,look,frame,beam,wall,threshold,tile,windowAt,picture,rug,planter,prop,motion,
       box,noise,targets,portal,mats,stairs,exit,phone,books,counter,steam,kitchen,dining,couch,paper,
@@ -343,112 +344,7 @@ window.FarmWilmington=(()=>{
       }
       return [[93,100],[253,99],[149,169],[222,152]];
     }
-    function yard(){
-      const poolEdge='#2b737d';
-      area('Pool deck',8,8,335,250);
-      area('Back steps',343,180,217,90);
-      area('Side gate',8,256,150,136);
-      area('Side yard',555,236,90,160);
-      area('Back lawn',342,8,306,180);
-      r(0,0,w,h,'#588b51');r(8,8,w-16,h-16,'#8fc85f');
-      for(let i=0;i<860;i++){
-        const x=10+noise(41,i)%(w-20),y=8+noise(i,142)%(h-22);
-        r(x,y,5,1,i%2?'#a2d468':'#7bb450');
-        r(x+2,y-1,1,1,'#6daf50');
-        if(i%15===1){r(x+1,y-4,1,4,'#488a55');e(x+1,y-4,2,1,linen);r(x+1,y-4,1,1,gold);}
-      }
-      function fence(x,y,len){
-        block('fence',x,y-2,len,5);
-        beam(x,y-11,len,4);beam(x,y-4,len,4);
-        for(let i=0;i<=len-5;i+=11){
-          frame(x+i,y-16,6,18,honey);r(x+i+1,y-15,2,16,gold);r(x+i+1,y,5,1,wood);
-        }
-      }
-      fence(4,29,w-8);beam(3,5,7,h-16);beam(w-9,5,7,h-16);fence(5,h-8,w-10);
-      for(let i=0;i<17;i++){
-        const x=18+38*i,b=23+noise(i,44)%7;
-        e(x,b,22,9,'#306043');e(x,b-5,19,11,'#4d8c43');e(x-4,b-8,14,6,'#78a94b');
-        for(let j=0;j<8;j++)r(x-13+noise(i,j)%24,b-11+noise(j,i)%6,2,1,'#bfd867');
-      }
-      tile(51,47,286,192,['#cfad86','#fae4b8','#f1d6a6']);
-      // A pool with a tile rim, entry steps and two rails. Its moving light
-      // follows game time without redrawing the surrounding lawn.
-      frame(91,76,218,124,linen,poolEdge);frame(95,80,210,116,'#388ca5',teal[0]);
-      r(99,83,202,110,'#48bed3');r(99,161,202,32,'#59d2cc');
-      for(let x=99;x<300;x+=6){r(x,82,4,2,ice);r(x,194,4,1,ice);}
-      for(let j=0;j<4;j++)r(101+j*8,114,7,45,["#9feadd","#85dbd8","#6ecfd8","#5cc7d5"][j]);
-      for(const x of [254,267]){
-        r(x,182,4,24,blue);r(x+1,180,2,25,linen);r(x+3,180,3,2,ice);
-      }
-      for(let j=0;j<3;j++)r(256,186+j*4,12,2,linen);
-      block('water',91,76,218,124);
-      motion.push(({rect:r,ellipse:e},clock)=>{
-        for(let i=0;i<93;i++){
-          const x=104+noise(i,4)%185+Math.sin(i+clock*.8)*4;
-          const y=88+noise(i,13)%100+Math.sin(i+clock)*2;
-          r(x,y,3+i%7,1,i%3?'#a3fff68f':'#f4fff6ca');
-          if(i%4===0)r(x+4,y-2,3,1,'#b5fff2');
-        }
-        const x=201+Math.sin(clock*.28)*12,y=144+Math.sin(clock*.68)*3;
-        e(x,y+2,14,9,'#29768a');e(x,y,14,8,rose[2]);e(x,y-1,8,5,'#3292a9');e(x,y,7,4,aqua);
-        for(const d of [-1,1])r(x+d*11-1,y-3,3,7,linen);
-      });
-      look('wilm-pool',261,209,'Swimming pool','Water ticks into the skimmer. A pink ring drifts slowly toward the steps.',box(90,76,220,127));
-      // Kayaks hang against the west wall, clear of the gate swing.
-      for(let y=79;y<203;y+=5)r(9,y,34,4,y%2?wood:cedar);
-      for(const [x,c] of [[18,'#fd9545'],[34,'#67dcc6']]){
-        f([[x,82],[x+7,111],[x+7,166],[x,198],[x-7,167],[x-7,111]],ink);
-        f([[x,88],[x+6,112],[x+6,166],[x,191],[x-6,166],[x-6,112]],c);
-        r(x-4,109,2,59,'#fffde977');e(x,140,5,16,ink);e(x,140,3,12,'#4d5364');
-        r(x-4,143,8,4,baltic);
-        for(const y of [114,166])r(x-7,y,14,3,linen);
-      }
-      block('kayaks',9,79,34,125);
-      look('wilm-kayaks',50,144,'Two kayaks','Two hulls hung up for the winter. There’s a line of dry sand along the seam of one seat.',box(9,79,34,125));
-      // Walk around either side of the cutaway. The west gate stands open.
-      for(let j=0;j<9;j++){
-        const x=70+(j%2)*12,y=247+j*16;
-        frame(x,y,29,10,'#c8c199','#7d805d');r(x+1,y+1,26,2,'#ebd9ac');
-      }
-      fence(8,275,57);fence(117,275,46);beam(60,260,6,49);
-      sign(42,252,'POOL',teal[1]);
-      look('wilm-gate',75,273,'Side gate','Lift the latch a little as you close it. You can walk straight to the pool from here.',box(53,253,15,56));
-      for(let i=0;i<6;i++)frame(392+i%2*14,185+11*i,48,10,'#e3cfa9','#b29f7b');
-      // The two back doors are distinct, including their return landings.
-      const outer=(x,key,label)=>{
-        frame(x-20,232,41,35,wood);frame(x-16,234,33,31,key==='garage'?cedar:teal[1]);
-        for(const u of [x-13,x+1]){
-          frame(u,236,12,18,time.night?gold:ice);r(u+1,242,10,1,blue);
-          r(u,256,12,5,key==='garage'?wood:teal[0]);
-        }
-        r(x+10,254,3,3,gold);
-        mats(x,225);f([[x-4,222],[x+5,222],[x,226]],linen);
-        sign(x,266,label.toUpperCase(),teal[1]);
-        portal(key,x,226,label,'parents','down',x,213,box(x-23,215,46,63));
-      };
-      frame(156,233,401,171,'#f6c188');
-      block('house',156,233,401,170);
-      for(let y=234;y<296;y+=5)r(157,y,399,1,cedar);
-      frame(150,287,413,120,'#673444');
-      for(let y=290;y<404;y+=8){
-        r(151,y,411,6,y%3?'#a24f47':'#ab574a');
-        for(let x=151+y%16;x<560;x+=16)r(x,y,1,6,'#733345');
-      }
-      for(const x of [180,286,338,488,525]){
-        frame(x-13,241,26,27,wood);frame(x-11,243,22,22,time.night?gold:ice);
-        r(x,244,1,21,wood);r(x-11,254,22,1,wood);r(x-15,265,30,3,honey);
-      }
-      outer(223,'garage','Garage');outer(421,'patio','Kitchen');
-      for(const [y,c] of [[267,'#399c55'],[305,'#397fcf']]){
-        frame(561,y,25,25,c);frame(558,y-3,31,6,c);r(564,y+5,2,17,'#ffffff56');
-        for(const x of [564,581])e(x,y+25,3,3,ink);
-        block('bin',561,y,25,27);
-      }
-      look('wilm-bins',597,301,'Side of the house','Green for trash. Blue for recycling.',box(559,263,32,70));
-      if(time.night)r(0,0,w,h,'#24225c68');
-      return [[366,141],[378,204],[63,186],[559,94],[593,151],[490,218]];
-    }
-    return {parents:ground,'parents-up':upstairs,'parents-yard':yard,'parents-loft':loft}[id]();
+    return {parents:ground,'parents-up':upstairs,'parents-loft':loft}[id]();
   }
   return {sizes,labels,draw};
 })();

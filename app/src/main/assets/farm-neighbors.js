@@ -182,7 +182,14 @@ window.FarmNeighbors=(()=>{
         key==='scott'?houseName:key==='yard'&&era.pine?'The garden':rooms[key][0];
       door(key,parents?key:room(key),title,x,119,true);
       const porch=targets.at(-1);
-      if(parents)porch.townLink=true;
+      if(parents){
+        porch.townLink=true;
+        // The red door still goes straight inside. The drive opens the grounds.
+        door('driveway',key,'Front yard',x-26,126,true);
+        const drive=targets.at(-1);
+        drive.townLink=true;
+        drive.hitbox={x:drive.x-12,y:114,w:25,h:24};
+      }
       porch.hitbox={x:x-width/2,y:11,w:width,h:103};
       blocks.push({key,x:x-width/2,y:87,w:width,h:24});
     }

@@ -278,7 +278,7 @@ window.FarmTowns=(()=>{
     if(t.street)entrance=t.to;
     if(t.next)walk(t.next);
     else if(t.to==='parents')FarmGame.visitParents();
-    else if(t.to==='family-nc')FarmGame.inspect().area==='crossroads'?FarmGame.visitPlace('neighbor-street'):FarmGame.visitParents();
+    else if(t.to==='family-nc')FarmGame.inspect().area==='crossroads'?FarmGame.visitPlace('neighbor-street'):FarmGame.visitParents(t.id);
     else if(t.to==='airport')airport();
     else if(t.to==='outside')FarmGame.lane();
     else if(t.to==='crossroads')walk();

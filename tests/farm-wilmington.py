@@ -87,6 +87,43 @@ def run(browser):
     p.close()
 
 
+def grounds(browser):
+    p, errors = farm.household(browser, 12, 30, vacation=True)
+    p.context.set_offline(True)
+    p.evaluate("FarmGame.visitPlace('neighbor-street')")
+
+    def walk(kind, key, result):
+        farm.walk(p, kind, key, result, 25000)
+        assert not errors, errors
+
+    def inspect(key):
+        walk('look', 'wilm-'+key, 'modal')
+        p.evaluate('closeModal()')
+        p.clock.run_for(100)
+
+    walk('portal', 'driveway', 'parents-yard')
+    assert p.evaluate("FarmGame.roomAt(260,584)") == 'Driveway'
+    assert farm.data(p)['player']['x'] == 260
+    # Check both sides of the L, then keep walking around the house.
+    for item in ['gate', 'board', 'kayaks', 'pool', 'deck', 'garden', 'bins']:
+        inspect(item)
+    for x in [549, 516, 483]:
+        walk('rocker', 'rocker-'+str(x), 'rocker')
+        assert farm.data(p)['player']['x'] == x
+        farm.back(p)
+        assert not farm.data(p).get('sitting')
+    walk('portal', 'front', 'parents')
+    assert farm.data(p)['player']['x'] == 396
+    walk('portal', 'patio', 'parents-yard')
+    walk('portal', 'driveway', 'neighbor-street')
+    street = farm.data(p)
+    drive = next(t for t in street['targets'] if t['id'] == 'driveway')
+    assert street['player']['x'] == drive['x']
+    walk('portal', 'family-nc', 'parents')
+    assert not errors, errors
+    p.close()
+
+
 def ramya_at_desk(browser):
     p = browser.new_page(viewport={'width':390, 'height':844}, is_mobile=True, has_touch=True, timezone_id='UTC')
     errors = []
@@ -120,4 +157,5 @@ if __name__ == '__main__':
         with w.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             ramya_at_desk(browser)
             run(browser)
-    print('PASS Wilmington loop, separate loft, both backyard doors, bedroom laptop and holiday beds')
+            grounds(browser)
+    print('PASS Wilmington loop, separate loft, both backyard doors, full exterior circuit, bedroom laptop and holiday beds')

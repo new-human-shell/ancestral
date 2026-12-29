@@ -264,7 +264,9 @@ window.FarmNeighborsArt=(()=>{
     for(const dx of [-8,8]){
       box(x+dx-1,y-22,3,5,ink);r(x+dx,y-21,1,2,t.night?gold:white);
     }
-    e(x,y-17,3,3,'#31523c');r(x-1,y-18,3,3,'#632438');r(x-1,y-16,3,2,red);
+    if(t.christmas){
+      e(x,y-17,3,3,white);r(x-1,y-18,3,3,'#632438');r(x-1,y-20,3,1,red);
+    }
     r(x+2,y-10,1,2,gold);
     r(x-24,y-7,72,5,'#894535');
     for(let j=-23;j<45;j+=5)r(x+j,y-5,4,1,'#b9664a');
@@ -304,6 +306,7 @@ window.FarmNeighborsArt=(()=>{
     if(key==='family-nc'){
       f([[x-49,107],[x-27,107],[x-2,137],[x-32,137]],'#bdb9ad');
       line(x-45,117,x-22,117,'#96938d');
+      f([[x-30,130],[x-26,125],[x-22,130]],cream);
       parents(a,x,111,t);nameplate(a,x,15,era.pine?'MARK':'MARK + SUSIE',dark);
       return;
     }
