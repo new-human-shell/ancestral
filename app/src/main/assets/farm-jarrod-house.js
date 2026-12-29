@@ -370,7 +370,7 @@ window.FarmJarrodHouse=(()=>{
     a.d.restore();
     a.block('kitchen',325,7,183,75);a.block('table',376,151,78,48);
     a.block('flowers',424,237,25,8);
-    a.look('hens','Cindy’s kitchen',405,94,325,7,183,77);
+    a.look('hens','The chicken collection',405,94,325,7,183,77);
     a.look('table','Chicken salt and pepper shakers',415,209,375,143,81,57);
     a.seat(347,135,'right');
     // A row of hens leading into the kitchen from the hall.
@@ -568,7 +568,8 @@ window.FarmJarrodHouse=(()=>{
       offset(a,0,extra,k=>foyer(k,time));
     }
     offset(a,0,extra,k=>stair(k,up));
-    return {name:up?'Jarrod’s house · Upstairs':'Jarrod’s house',viewWidth:268,w,h,targets,blocks,seats,spots:{},
+    // Let the camera follow the front door and tape boxes above the tool belt.
+    return {name:up?'Jarrod’s house · Upstairs':'Jarrod’s house',viewWidth:268,w,h:up?h:h+42,targets,blocks,seats,spots:{},
       spawn:targets[0].arrival,bounds:{x:10,y:55,w:w-20,h:h-65},
       paint(d,p,clock){
         d.drawImage(a.d.canvas,0,0);

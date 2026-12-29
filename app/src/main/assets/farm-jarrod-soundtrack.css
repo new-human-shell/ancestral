@@ -1,0 +1,31 @@
+#modal[data-kind=life-jarrod-tv]{width:min(96vw,466px);max-height:98dvh}
+#modal[data-kind=life-jarrod-tv] .dialog-inner{padding:12px}
+#modal[data-kind=life-jarrod-tv] .dialog-head{margin-bottom:6px}
+#modal[data-kind=life-jarrod-tv] h2{font-size:clamp(18px,5vw,24px)}
+#modal[data-kind=life-jarrod-tv] .little-life{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#modal[data-kind=life-jarrod-tv] .life-pixel{margin:3px auto;width:min(82%,max(132px,calc((100dvh - 497px)*1.4)))}
+#modal[data-kind=life-jarrod-tv] .life-actions{display:flex;gap:4px;margin:0}
+#modal[data-kind=life-jarrod-tv] .life-option{font-size:15px;text-align:center;min-height:39px;padding:4px;line-height:1.1}
+#modal[data-kind=life-jarrod-tv] .mix-record[hidden]{display:none}
+.jtv-deck{display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:5px}
+.jtv-deck [data-tracks]{
+  min-width:0;width:100%;padding:4px 3px;font:600 15px/1.25 Georgia,serif;
+  background:#23384a;color:#ffedba;border:2px solid #603f3b;border-radius:4px
+}
+.jtv-credit{display:flex;align-items:center;gap:5px;font:14px/1.2 Georgia,serif;margin-top:3px;min-height:32px}
+.jtv-credit h3{font:italic 15px/1.2 Georgia,serif;margin:0;flex:1}
+.jtv-credit p,.jtv-credit button{display:none}
+.jtv-credit a{color:#603425;font-weight:bold;line-height:32px}
+.jtv-library{display:flex;justify-content:center}
+.jtv-library:has([data-file][hidden]){display:none}
+.jtv-library button{margin:0;padding:3px 8px;min-height:34px;font:14px Georgia,serif;background:transparent;box-shadow:none;border:0;text-decoration:underline;color:#633228}
+@media(orientation:landscape) and (max-height:550px) and (min-width:510px){
+  #modal[data-kind=life-jarrod-tv]{width:min(98vw,810px)}
+  #modal[data-kind=life-jarrod-tv] .dialog-inner{padding:7px 10px}
+  #modal[data-kind=life-jarrod-tv] .dialog-head{margin-bottom:3px}
+  #modal[data-kind=life-jarrod-tv] .little-life{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;align-items:center}
+  #modal[data-kind=life-jarrod-tv] .mix-record{grid-column:2;grid-row:1/5;align-self:start}
+  #modal[data-kind=life-jarrod-tv] .life-pixel{width:min(75%,max(115px,calc((100dvh - 215px)*1.4)))}
+  #modal[data-kind=life-jarrod-tv] .mix-stage{aspect-ratio:auto;height:max(200px,min(260px,100dvh - 113px))}
+  .jtv-credit h3{font-size:14px}
+}

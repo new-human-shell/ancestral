@@ -30,12 +30,14 @@ def run(browser):
         }""",seconds)
 
     for date,count in [('1991-07-01',0),('1993-10-12',2),('1995-07-30',4),
-                       ('1995-08-02',5),('1999-09-22',7),('2001-11-25',8),('2001-12-28',9)]:
+                       ('1995-08-02',5),('1999-09-22',7),('1999-10-10',8),
+                       ('2001-11-25',9),('2001-12-28',10)]:
         assert shelf(date)==count, date
+        assert p.locator('[data-choice=case-v]').count()==int(date>='1999-10-01')
     assert p.evaluate("FarmGame.inspect().targets.some(t=>t.id==='jarrod-console')")
     assert p.locator('[data-loaded]').count()==3
     assert room_tv(0)!=room_tv(.5)
-    assert p.evaluate("new Set([...modal.querySelectorAll('[data-choice^=case-] canvas')].map(c=>c.toDataURL())).size")==9
+    assert p.evaluate("new Set([...modal.querySelectorAll('[data-choice^=case-] canvas')].map(c=>c.toDataURL())).size")==10
     p.evaluate("""() => {
         window.songs=[];
         const play=FarmHomeMusic.play;
@@ -45,11 +47,17 @@ def run(browser):
         };
     }""")
     scenes=set()
-    for key in ['chrono','mana','earth','iv','vi','vii','viii','ix','x']:
+    for key in ['chrono','mana','earth','iv','vi','vii','viii','v','ix','x']:
         choose('case-'+key)
+        if key=='v':
+            assert p.locator('#modal-title').inner_text()=='Final Fantasy V'
+            assert p.locator('[data-choice=insert]').inner_text().startswith('Insert disc into PlayStation')
+            assert 'Battle at the Big Bridge · YouTube' in p.locator('[data-choice=insert]').inner_text()
         if key in ('iv','vi'):
             assert 'Also known as Final Fantasy '+key.upper() in p.locator('#modal').inner_text()
         choose('insert' if p.locator('[data-choice=insert]').count() else 'watch')
+        p.locator('[data-tracks]').select_option('score')
+        assert p.locator('.mix-record').is_hidden()
         image=picture()
         scenes.add(image)
         p.clock.run_for(440)
@@ -57,7 +65,7 @@ def run(browser):
         if key=='chrono':
             assert p.evaluate("songs[0][1]>100 && songs[0][2]>20")
             choose('music')
-            assert p.locator('[data-choice=music]').inner_text()=='Play music again'
+            assert p.locator('[data-choice=music]').inner_text()=='Play'
             choose('music')
         if key=='mana':
             choose('shelf')
@@ -75,9 +83,9 @@ def run(browser):
             choose('off')
         else:
             choose('shelf')
-    assert len(scenes)==9
+    assert len(scenes)==10
     assert room_tv(0)==room_tv(.5)
-    assert p.evaluate("new Set(songs.map(a=>a[0])).size")==9
+    assert p.evaluate("new Set(songs.map(a=>a[0])).size")==10
     assert p.evaluate("JSON.parse(localStorage.getItem(FarmLife.keyFor(FarmLife.profile))).jarrodConsoles")=={
         'snes':'vi','ps1':'ix','ps2':'x','input':None}
     assert not errors, errors
@@ -88,4 +96,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS nine sleeves, TV scenes, scores, swapping, ejection and era changes')
+    print('PASS ten sleeves, TV scenes, scores, swapping, ejection and era changes')

@@ -16,7 +16,7 @@ import android.widget.Toast;
 import java.util.LinkedHashSet;
 import java.util.TreeMap;
 
-/** Let WebView stream the selected images or videos as Files without a JS bridge or media library access. */
+/** Let WebView stream selected media as Files without a JS bridge or media library access. */
 final class MediaChooser extends WebChromeClient {
     private static final int PICK_MEDIA = 19;
     private static final String PHOTO_FOLDER = "application/vnd.ancestral.photo-folder";
@@ -41,6 +41,7 @@ final class MediaChooser extends WebChromeClient {
         if (view != web || !atHome() || pending != null || params.isCaptureEnabled()
                 || types == null || types.length != 1
                 || !("video/*".equals(types[0]) || "image/*".equals(types[0])
+                    || ("audio/*".equals(types[0]) && mode == FileChooserParams.MODE_OPEN)
                     || (PHOTO_FOLDER.equals(types[0]) && mode == FileChooserParams.MODE_OPEN_MULTIPLE))
                 || (mode != FileChooserParams.MODE_OPEN && mode != FileChooserParams.MODE_OPEN_MULTIPLE))
             return false;

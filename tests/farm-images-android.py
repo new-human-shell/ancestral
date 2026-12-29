@@ -20,7 +20,7 @@ public class WebChromeClient {
         public String type;
         public FileChooserParams(String mime){type=mime;}
         public String[] getAcceptTypes(){return new String[]{type};}
-        public int getMode(){return MODE_OPEN_MULTIPLE;}
+        public int getMode(){return type.equals("audio/*")?MODE_OPEN:MODE_OPEN_MULTIPLE;}
         public boolean isCaptureEnabled(){return false;}
     }
 }''',
@@ -35,10 +35,12 @@ public class Intent {
     public static final String ACTION_OPEN_DOCUMENT_TREE="tree",ACTION_OPEN_DOCUMENT="file",CATEGORY_OPENABLE="read",
         EXTRA_LOCAL_ONLY="local",EXTRA_ALLOW_MULTIPLE="multiple";
     public static final int FLAG_GRANT_READ_URI_PERMISSION=1;
-    public String action; public int flags; public Uri uri;
+    public String action,type; public int flags; public Uri uri; public boolean local,multiple;
     public Intent(String value){action=value;}
-    public Intent putExtra(String k,boolean v){return this;}
-    public Intent setType(String m){return this;}
+    public Intent putExtra(String k,boolean v){
+        if(k.equals(EXTRA_LOCAL_ONLY))local=v;if(k.equals(EXTRA_ALLOW_MULTIPLE))multiple=v;return this;
+    }
+    public Intent setType(String m){type=m;return this;}
     public Intent addCategory(String c){return this;}
     public Intent addFlags(int f){flags|=f;return this;}
     public ClipData getClipData(){return null;}
@@ -84,7 +86,7 @@ public class Activity{
     public void startActivityForResult(Intent i,int code){last=i;request=code;}
     public int checkUriPermission(Uri u,int p,int uid,int mode){return u.id.endsWith("blocked")?-1:0;}
     public Activity getContentResolver(){return this;}
-    public String getType(Uri u){return u.id.equals("video")?"video/mp4":"image/jpeg";}
+    public String getType(Uri u){return u.id.equals("audio")?"audio/mpeg":u.id.equals("video")?"video/mp4":"image/jpeg";}
     public Cursor query(Uri u,String[] cols,Object a,Object b,Object c){
         assert u.id.equals("photos/children")&&cols[1].equals("mime");return new Cursor();
     }
@@ -117,6 +119,12 @@ public class Probe {
         String folder="application/vnd.ancestral.photo-folder";
         pick("image/*","one",true);assert result.length==1&&result[0].id.equals("one")&&Cursor.closed==0;
         pick("video/*","video",true);assert result.length==1&&result[0].id.equals("video");
+        pick("audio/*","audio",true);assert result.length==1&&result[0].id.equals("audio");
+        assert host.last.type.equals("audio/*")&&host.last.local&&!host.last.multiple;
+        pick("audio/*","video",true);assert result==null;
+        assert !chooser.onShowFileChooser(web,r->{},new FileChooserParams("audio/*"){
+            public int getMode(){return MODE_OPEN_MULTIPLE;}
+        });
         pick(folder,"photos",false);assert result==null&&Cursor.closed==0;
         pick(folder,"blocked",true);assert result==null&&Cursor.closed==0;
         pick(folder,"photos",true);assert result.length==2&&Cursor.closed==1;
@@ -137,4 +145,4 @@ if __name__ == '__main__':
         compiler = ['javac'] if which('javac') else ['java', '-m', 'jdk.compiler/com.sun.tools.javac.Main']
         run(compiler+['-d', d, *paths], check=True)
         run(['java', '-ea', '-cp', d, package+'Probe'], check=True)
-    print('PASS Android photo folder limits, direct image siblings, URI grants and picker isolation')
+    print('PASS Android single local audio, photo folder limits, direct images, URI grants and picker isolation')

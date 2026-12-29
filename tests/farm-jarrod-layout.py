@@ -1,4 +1,4 @@
-"""Walk both flights and the upstairs hall using the same routes as a tap."""
+"""Walk the studio, stairs, kitchen, bedrooms and carport using actual tap routes."""
 import os
 import runpy
 from pathlib import Path
@@ -35,6 +35,10 @@ def run(browser):
     def look(key):
         day["walk"](p, "look", "jarrod-" + key, "modal", limit=22000)
         assert not errors, errors
+        if key in ("bed", "danielle", "carton"):
+            label = next(t["label"] for t in day["data"](p)["targets"] if t["id"] == "jarrod-" + key)
+            assert "room" not in label.lower()
+            assert p.locator("#modal-title").inner_text() == label
         ev("closeModal()")
         p.clock.run_for(100)
         return position()
@@ -113,7 +117,7 @@ def run(browser):
     day["walk"](p, "portal", "exit", home + "-yard")
     assert not errors, errors
     p.close()
-    print("PASS Jarrod's office, switchback stairs, upstairs doors, art, games and return")
+    print("PASS Jarrod's studio, switchback, bedrooms, art, games, kitchen, living room and carport")
 
 
 if __name__ == "__main__":
