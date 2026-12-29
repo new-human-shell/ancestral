@@ -2328,7 +2328,8 @@ window.FarmGame=(()=>{
       const h=!k?35:k==='judy'?30:age<6?31:age<13?29+Math.floor((age-6)*.8):age<18?30+age-13:33;
       const w=!k||k==='mandi'?21:k==='judy'?26:age<9?21:age<13?22:24;
       d.drawImage(src,x-Math.floor(w/2),y+1-h,w,h);
-    }else d.drawImage(src,x-12,y-31-jump,24,32);
+    }else if(person.boutique==='sweeper')FarmBoutique.sprite(d,p,actor,src,x,y,clock);
+    else d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);
     if(person.student)FarmStudents.detail(p,actor,x,y,clock);

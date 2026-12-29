@@ -383,6 +383,10 @@ window.FarmMallWings=(()=>{
     box(x-83,43,166,20,base,trim,base);
     if(key==='twist'){
       a.text(x,45,'PANTS WITH',trim,2);a.text(x,56,'A TWIST',white);
+    }else if(key==='pink'){
+      a.text(x,45,'THAT LINGERIE SHOP',trim);
+      a.text(x,51,"FOR TEENAGE GIRLS THAT'S",white);
+      a.text(x,57,"OWNED BY EPSTEIN'S FRIEND.",trim);
     }else if(key==='denim'){
       a.text(x,45,'I CANT BELIEVE ITS',cream);a.text(x,52,'STILL PANTS',trim,2);
     }else{

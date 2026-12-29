@@ -17,7 +17,7 @@ window.FarmMallShops=(()=>{
     cookie:['#efb29c','#7d3551','#9ee0cd','Chip','Yes, this counts as one cookie. Happy to put that in writing.'],
     games:['#3a335e','#131733','#82e6e1','Kit','The high score table is all initials. Mine are the three question marks.'],
     spencer:['#654879','#21172e','#ff8546','Lee','The lava lamps have a two-minute head start on us.'],
-    pink:['#db7e9f','#271b30','#ffacca','Rose','I tie every bow twice. Once for the box, once for me.'],
+    pink:['#db7e9f','#271b30','#ffacca','Leslie','I tie every bow twice. Once for the box, once for me.'],
     music:['#678599','#302747','#ff8355','Mel','Side A for the drive down. Side B for getting lost on the way home.'],
     books:['#97b27b','#5e3834','#ffd787','Jo','There’s a chair in the corner. Stay until the chapter ends.']
   };
@@ -218,8 +218,13 @@ window.FarmMallShops=(()=>{
     }
     box(85,12,110,40,trim,ink,accent);
     box(88,15,104,34,trim,accent);
-    const sign=label(k).sign,scale=sign.length<12?2:1;
-    a.text(140,33-3*scale,sign,ink,scale);a.text(140,31-3*scale,sign,white,scale);
+    if(k==='pink'){
+      ['THAT LINGERIE SHOP','FOR TEENAGE GIRLS',"THAT'S OWNED BY","EPSTEIN'S FRIEND."].forEach(
+        (line,i)=>a.text(140,22+6*i,line,i%2?white:accent));
+    }else{
+      const sign=label(k).sign,scale=sign.length<12?2:1;
+      a.text(140,33-3*scale,sign,ink,scale);a.text(140,31-3*scale,sign,white,scale);
+    }
     for(const x of [96,185]){line(x,49,x,52,ink);e(x,57,5,6,cream);r(x-6,52,13,4,trim);e(x,58,10,10,'#ffda762b');}
     if(k==='noble')for(const x of [113,124,135,146,157])f([[x,9],[x+4,2],[x+9,9]],gold);
     if(bakery)for(let i=0;i<12;i++){r(86+9*i,48,9,10,i%2?accent:white);e(90+9*i,58,4,4,i%2?accent:white);}
@@ -408,7 +413,10 @@ window.FarmMallShops=(()=>{
       if(k==='games')blocks.push({key:'cabinet'+x,x:x-23,y:85,w:46,h:36});
     }
     const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return {name:shop.name,w,h,blocks,targets,spawn,spots:{},seats:[{x:208,y:126,face:'left',fixed:true}],
+    const seats=[{x:208,y:126,face:'left',fixed:true}];
+    if(k==='pink')seats.push({x:88,y:154,face:'right',fixed:true});
+    return {name:shop.name,w,h,blocks,targets,spawn,spots:{},seats,
+      stepActor:k==='pink'?FarmBoutique.step:undefined,
       bounds:{x:11,y:98,w:258,h:123},
       paint(d,p,c){
         d.drawImage(a.d.canvas,0,0);
@@ -428,11 +436,15 @@ window.FarmMallShops=(()=>{
   }
   function locals(id,t,local){
     if(id==='food-spencer-back')return [];
+    if(id==='food-pink')return FarmBoutique.staff(local);
     const k=id.slice(5),[wall,trim,accent,name]=palettes[k];
     return [{...local(id+'-shop',name,32,['noble','hats','spencer','cookie'].includes(k)?'Male':'Female',3+k.length%6,
       {shirtColor:trim,hat:slot(k)?2:0,hatColor:accent}),mall:true,store:k}];
   }
-  function meet(p){menu(p.store);}
+  function meet(p){
+    if(p.boutique)return FarmBoutique.meet(p,()=>menu(p.store));
+    menu(p.store);
+  }
   function use(o,t){
     if(o.store==='spencer'){
       if(o.display!=null)return examine(o.display);
