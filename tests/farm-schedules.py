@@ -9,7 +9,9 @@ def date(page,value):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
     p,errors=farm.household(b,14,0)
-    date(p,'2026-12-23')
+    # Wednesday trivia, Saturday pancakes and the home routine precede
+    # the family's Dec 20 departure for Wilmington.
+    date(p,'2026-12-09')
     farm.preview(p,1080)
     assert farm.data(p)['time']['trivia']
     farm.walk(p,'portal','town','town')
@@ -35,7 +37,7 @@ with sync_playwright() as pw:
     farm.click(p,'#refill-pickup')
     assert p.evaluate('state.farm.refill.done') is True
     farm.walk(p,'portal','exit','town')
-    date(p,'2026-12-26')
+    date(p,'2026-12-19')
     farm.preview(p,540)
     assert farm.data(p)['time']['ihopBreakfast']
     farm.walk(p,'portal','ihop','ihop',22000)
@@ -47,7 +49,7 @@ with sync_playwright() as pw:
     farm.walk(p,'portal','exit','town')
     farm.walk(p,'portal','lane','outside',30000)
     farm.walk(p,'door','home','rabbit')
-    date(p,'2026-12-23')
+    date(p,'2026-12-09')
     farm.preview(p,1170)
     assert farm.data(p)['time']['cartoons']
     farm.walk(p,'portal','stairs','upstairs')

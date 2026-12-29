@@ -52,7 +52,7 @@ For browser notifications choose **Play together → My key → Ring my phone** 
 
 The game uses nearby station observations from [NOAA Aviation Weather](https://aviationweather.gov/data/api/) and hourly forecasts from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The station codes and fixed map coordinates represent the game’s 19 towns. This works without your device location. Dates beyond available reports use a repeatable seasonal estimate. **Yahweh → Weather** shows the source and converts units.
 
-London follows its actual weather until you enter the City. There, bring an umbrella. Try a round at Shakespeare’s Ankles, then check **Bag** or **Backpack** for anything you bought. At the Bank of England, ask the clerk for the cart. All deposits and withdrawals happen underground.
+London follows its actual weather until you enter the City. It always rains in the Square Mile. Watch for the black cloud, which comes by often and drops twelve seeds at a time. Try a round at Shakespeare’s Ankles, then check **Bag** or **Backpack** for anything you bought. At the Bank of England, ask the clerk for the cart. All deposits and withdrawals happen underground.
 
 ## The road out of town
 
@@ -60,7 +60,9 @@ North is up, west is left. **Map** shows the little towns across North America. 
 
 For a different city, choose **Other cities · Flights**. Use **Cars** to get to the local airport, the first stop in the list. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
-Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. The road to Waxhaw starts in Charlotte.
+Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. The road to Waxhaw starts in Charlotte.
+
+Jason, Mei, Luna and Ramya stay in Wilmington from December 20, 2026 until their flight on January 2, 2027. Scarlett and Charlie keep Solomon company at Yayayay House. **Flights → Family trip** shows both legs. AA6089 leaves Wilmington at 4:11 PM Eastern and reaches Charlotte at 5:37 PM. AA1847 leaves Charlotte at 6:59 PM Eastern and reaches Austin at 8:59 PM Central. Home switches to Austin when the family leaves Wilmington, even if you skip the flight.
 
 [**ABC House**](docs/abc-house.md) is open to every player. Tap a yellow tablet with bright ABC letters, even from across the room. Preschool stays open for play at night and during school breaks. Its tablet sits just above the toy train. You can also open ABC House from the preschool cubbies or Lulu’s workbench. At Yayayay House, look on the playroom rug, in Luna’s bedroom, beside her little police car in the cartoon room or by the picnic blanket outside. At Mark and Susie’s, turn right from the front door to the coffee table. Go up the kitchen stairs for the one by Luna’s sleeping tent. There’s also one in Jason and Mei’s guest room off the main stairs.
 
@@ -104,7 +106,8 @@ The phone starts in your hand. **ZL / ZR** cycle the belt. **Y** uses the select
 On a keyboard use the arrow keys or **WASD** to walk and **C** or **Y** to use a tool. Use `[`, `]` or the mouse wheel to change tools. **1–6** select the axe, pickaxe, can, sickle, line or seeds. **7** opens your bag, **8** selects the card and **9** selects the phone. Tab and Shift+Tab highlight destinations. Enter walks to one.
 
 - Use the axe on a tree, the pickaxe on a rock or the sickle on tall grass. The backpack counts what you keep. Use four wood and two stone to make the bench beside the house. Try sitting there with somebody.
-- Plant seeds in the six beds. Water once, wait for a sprout, then harvest with the sickle after about a minute or the next farm day. The pond and well refill your can. A sunflower you grow can go in the memorial garden.
+- You start with three seeds. For more, tap a seed packet dropped by the black cloud or walk over it. If you run out, select **Seeds** and tap an empty bed to call the cloud or find one seed in the soil.
+- Select **Seeds**, tap one of the six empty beds and choose a crop. Water once, wait for a sprout, then harvest with the sickle after about a minute or the next farm day. The pond and well refill your can. A sunflower you grow can go in the memorial garden.
 - At the pond, cast your line. Pull when the float goes under. Take a breather from the backpack whenever you get tired.
 
 Nothing in the yard earns cash or blocks a story. The laptop at a restaurant still has a career feed. In **Auto**, the full belt comes out on the farm and folds up when you go inside. Tap the latch to show or tuck away tools.
@@ -514,6 +517,8 @@ Tap an open spot on the playfield to walk there. Tap near an edge to keep going 
 The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. The Family, Projects, Ideas and Inbox icons open your existing records. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
 
 With a linked family role or eligible upgrade, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Browse by continent, country and city or type part of a name like “Lon” or “Moorgate”. Choose a date and confirm the trip. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
+
+Tap **@** to go home in the present. **Set @** saves your current place and time for this character. **Reset @** restores home, including the family’s Wilmington visit. If an older version saved Austin as your first departure, tap **Reset @**, then **@**.
 
 Tap the dark **YHWH** cloud beside **Keep clock running** to hear “Abraham.” where you’re standing. It works indoors too. You can run ahead of the cloud or tap it again in Space Time to call it back.
 

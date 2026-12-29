@@ -76,6 +76,8 @@ window.FarmSharedYard=(()=>{
       return false;
     }
     const op={key:start.key,prior:start.prior,tag:token(),action,at:Date.now(),energy};
+    // Earlier versions queued planting without reserving a seed.
+    if(crops.includes(action))op.seedSpent=true;
     if(!save({...state,pending:[...state.pending,op]})){
       FarmGame.note('No room to save that change.');return false;
     }
@@ -108,6 +110,7 @@ window.FarmSharedYard=(()=>{
       if(!accepted){
         q.energy=Math.min(12,q.energy+op.energy);
         if(op.action==='water')q.water=Math.min(5,q.water+1);
+        if(op.seedSpent)add('seeds',1);
         if(op.action==='build'){add('wood',4);add('stone',2);}
         notice='Someone got there first. Your supplies are back.';
       }else if(op.action==='cut'||op.action.startsWith('harvest:')){

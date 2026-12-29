@@ -100,7 +100,11 @@ def check(browser):
     assert here()=='iv-lease' and keys()==['Abrego Road']
     visit('2015-09-12')
     assert here()=='iv-abrego' and keys()==['The Beehive']
-    visit('2015-10-01','hive')
+    visit('2015-10-01','beehive')
+    walk('bell-note')
+    assert 'Unlock the upstairs apartment' in story()
+    close()
+    walk('bell','iv-hive')
     assert here()=='iv-hive'
     for date,action in [('18','own'),('20','east'),('21','catch')]:
         visit('2017-08-'+date,'houses')

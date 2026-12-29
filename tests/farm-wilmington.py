@@ -94,6 +94,11 @@ def ramya_at_desk(browser):
     afternoon = datetime(2026, 12, 28, 14, 0, 0, tzinfo=timezone.utc)
     p.clock.install(time=afternoon)
     p.clock.pause_at(afternoon.replace(second=2))
+    p.add_init_script("""if(!localStorage.getItem('ancestral.family-device.v1')){
+      localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+      localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+    }""")
+    p.context.set_offline(True)
     p.goto(farm.URL)
     p.clock.run_for(500)
     p.locator('[data-player=ramya]').tap(timeout=4000)

@@ -23,6 +23,11 @@ window.FarmSpaceTime=(()=>{
   function at(){
     if(!allowed()||!FarmGame.isOpen())return;
     const p=FarmLife.get('visitsByAge')?.['@'];
+    if(p===undefined&&FarmLife.household){
+      const away=FarmTowns.liveHoliday();
+      return {home:true,age:3,townId:away?'wilmington':'austin',map:away?'parents':'rabbit',
+        label:away?'Wilmington':'Austin'};
+    }
     if(!p||!['inside','outside'].includes(p.scene)||typeof p.map!=='string'||typeof p.label!=='string'||
       !['up','down','right','left'].includes(p.face)||![p.x,p.y].every(n=>Number.isFinite(n)&&Math.abs(n)<1000000)||
       !FarmTowns.all.some(c=>c.id===p.townId)||![3,5,8,15].includes(p.age)||
@@ -36,6 +41,16 @@ window.FarmSpaceTime=(()=>{
     FarmFollow.end();
     const before=FarmDay.position(),age=FarmYears.age();
     if(age!==point.age){FarmDay.rememberVisit();FarmLife.set('age',point.age);}
+    if(point.home){
+      // The default follows the present household. A preview or a distant
+      // departure must never pin an old address or an old clock here.
+      if(modal.open)closeModal();
+      FarmDay.restoreClock({preview:null,previewDate:null});
+      if(FarmTowns.guiding)FarmTowns.guide('');
+      FarmGame.returnHomeNow();
+      FarmGame.note('Home · '+point.label,3);
+      return true;
+    }
     FarmDay.restoreClock(point);
     FarmGame.recast();
     // Use the same locks and walkable floor as a saved photograph.
@@ -139,7 +154,8 @@ window.FarmSpaceTime=(()=>{
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Find anywhere" placeholder="Place or follow Ramya" enterkeyhint="go" spellcheck="false"><button type="button" data-st="globe" aria-pressed="false">Earth</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">@</button>
           <div aria-live="polite"><span></span><time></time></div>
-          <button type="button" data-st="set-at" title="Save your current place and time">Set @</button></div>
+          <button type="button" data-st="set-at" title="Save your current place and time">Set @</button>
+          <button type="button" data-st="reset-at" title="Reset @ to home" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
@@ -164,14 +180,25 @@ window.FarmSpaceTime=(()=>{
       closeModal();
       FarmGame.summonYahweh();
     };
-    const jump=get('[data-st=at]');
+    const jump=get('[data-st=at]'),reset=get('[data-st=reset-at]');
     function showAt(){
       const p=at();
       jump.disabled=!p;
+      reset.hidden=!FarmLife.household||p?.home===true;
       get('.st-at span').textContent=p?p.label:'No @ yet';
-      get('.st-at time').textContent=p?p.previewDate+' · '+hm(p.preview):'Save this spot in time';
+      get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save this spot in time';
       jump.title=p?'Go to @ · '+p.label:'Set @ first';
     }
+    // Older devices saved the first departure and Set @ identically. Let
+    // the owner choose to restore home without touching other bookmarks.
+    reset.onclick=()=>{
+      if(!allowed()||!FarmLife.household||!FarmGame.isOpen())return;
+      const marks={...FarmLife.get('visitsByAge',{})};
+      delete marks['@'];
+      const saved=FarmLife.set('visitsByAge',marks);
+      showAt();
+      msg.textContent=saved?'Tap @ to go home.':'Couldn’t reset @ on this device.';
+    };
     get('[data-st=set-at]').onclick=()=>{
       const saved=setAt();
       showAt();
@@ -339,8 +366,7 @@ window.FarmSpaceTime=(()=>{
       const trip=stamp&&stamp!=='home'?FarmVoid.plan(stamp):null;
       if(stamp&&stamp!=='home'&&(!time.value||!date.value||!trip)){msg.textContent='Choose a valid date and time, 1900–2199.';return;}
       FarmFollow.end();
-      // Save the origin on the first departure. Only Set @ can replace it.
-      if(!at())setAt();
+      if(!FarmLife.household&&!at())setAt();
       if(stamp){
         // Unlike the terminal's album itinerary, a clock-only jump never
         // picks a city. A destination, if selected, resolves after the clock.

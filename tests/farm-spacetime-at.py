@@ -11,6 +11,7 @@ def run(browser):
     linked(p)
     p.context.set_offline(True)
     p.set_default_timeout(3000)
+    p.set_default_navigation_timeout(30000)
     ev=p.evaluate
     def step():
         p.clock.run_for(100)
@@ -39,21 +40,23 @@ def run(browser):
         p.clock.fast_forward(n*60000)
         step()
 
-    # On the first flight through time, @ remembers the departure point.
+    # On the first trip, @ still means home on the live clock.
     ev("FarmLondon.travel('moorgate')")
     start=place()
     show()
-    assert p.get_by_role('button',name='Go to @').is_disabled()
+    assert p.get_by_role('button',name='Go to @').is_enabled()
+    assert 'Austin' in p.locator('.st-at').inner_text()
     edit('2024-02-28','23:59')
     press('go')
     assert place()==start and minute()==[2024,2,28,1439,True]
     wait(2)
     assert minute()==[2024,2,29,1,True]
     show()
-    assert 'Moorgate' in p.locator('.st-at').inner_text()
-    assert '2026-12-14 · 10:07' in p.locator('.st-at').inner_text()
+    assert 'Austin' in p.locator('.st-at').inner_text()
+    assert not ev("FarmLife.get('visitsByAge')?.['@']")
     press('at')
-    assert place()==start and minute()==[2026,12,14,607,True]
+    assert place()['map']=='rabbit' and minute()==[2026,12,14,609,False]
+    ev("FarmLondon.travel('moorgate')")
 
     # Pausing the clock leaves the player in place on an album day too.
     show()
@@ -92,7 +95,11 @@ def run(browser):
     # No ambient access to another player’s @ or the ability to replace it.
     for who in ['Mei','Ramya','Mark','Luna']:
         ev("name=>FarmGame.refresh({profile:state.members.find(m=>m.name===name)})",who)
-        assert not ev('FarmSpaceTime.goAt()')
+        if who in ('Mei','Ramya'):
+            assert ev('FarmSpaceTime.at().home') and ev('FarmSpaceTime.goAt()')
+            assert place()['city']=='austin'
+        else:
+            assert not ev('FarmSpaceTime.goAt()')
         assert ev('FarmSpaceTime.setAt()')==(who in ('Mei','Ramya'))
     ev('FarmGame.refresh({profile:state.profile})')
     assert ev('FarmSpaceTime.goAt()') and place()==airport
@@ -104,7 +111,51 @@ def run(browser):
     assert not errors,errors
     p.close()
 
+def holiday(browser):
+    p,errors=farm['household'](browser,10,7,vacation=True)
+    linked(p)
+    p.context.set_offline(True)
+    p.set_viewport_size(dict(width=320,height=568))
+    ev=p.evaluate
+    def shot(name):
+        if os.getenv('SNAPS'):p.screenshot(path=os.path.join(os.environ['SNAPS'],name+'.png'))
+    def press(name):
+        p.locator('[data-st='+name+']').tap(timeout=5000)
+        p.clock.run_for(130)
+        assert not errors,errors
+    assert ev("FarmTowns.key==='wilmington'&&FarmSpaceTime.at().map==='parents'")
+    ev("FarmGame.goHome();FarmSpaceTime.setAt();FarmSpaceTime.open()")
+    shot('custom-at')
+    # A previous automatic bookmark has the same format as a personal one.
+    assert ev("FarmSpaceTime.at().townId==='austin'")
+    press('reset-at')
+    assert 'Wilmington' in p.locator('.st-at').inner_text()
+    shot('home-at')
+    press('at')
+    assert ev("FarmGame.inspect().area==='parents'")
+    ev("FarmFlights.open()")
+    p.tap('[data-choice=family-pass]')
+    shot('family-pass')
+    assert 'AA6089' in p.inner_text('#modal') and 'AA1847' in p.inner_text('#modal')
+    ev("closeModal()")
+    for role in ['jason','mei','luna','ramya']:
+        ev("role=>FarmGame.refresh({profile:FarmLife.storyActor(role)})",role)
+        assert ev("FarmTowns.vacation(FarmDay.time())&&!!FarmFlights.family()"),role
+        assert ev("FarmKin.roster().filter(c=>['jason','mei','ramya','luna'].includes(c.id)).every(c=>c.city==='wilmington')"),role
+        assert ev("['jason','mei','ramya','luna'].every(k=>FarmTowns.cityFor(FarmGame.routineFor(k).place)==='wilmington')"),role
+    # All devices at the shared house display Chicago time. Departure is
+    # one hour later on the Wilmington clock than on that clock.
+    ev("FarmTogether.worldId=()=>'shared';FarmWorld.clock(Date.parse('2027-01-02T21:10:00Z'))")
+    assert ev("FarmDay.time().minutes===15*60+10&&FarmSpaceTime.at().townId==='wilmington'")
+    ev("FarmWorld.clock(Date.parse('2027-01-02T21:11:00Z'))")
+    assert ev("FarmSpaceTime.at().townId==='austin'&&!FarmTowns.vacation(FarmDay.time())")
+    assert ev("FarmSpaceTime.goAt()&&FarmGame.inspect().area==='rabbit'")
+    assert not errors,errors
+    p.close()
+
 if __name__=='__main__':
     with sync_playwright() as pw:
-        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:run(browser)
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+            holiday(browser)
+            run(browser)
     print('PASS Space Time @, clock-only travel, leap day, live clock, profiles, shared airports')

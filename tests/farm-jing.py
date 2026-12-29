@@ -35,7 +35,7 @@ def run(browser):
     walk('town',area='town')
     walk('court',area='jing-landing')
     shot('court')
-    walk('bell')
+    walk('bell-note')
     pick('enter')
     assert set(farm.actors(p))=={'past:jing','past:doctor'}
     assert farm.actors(p)['past:doctor']['species']=='cat'
@@ -89,8 +89,7 @@ def run(browser):
     assert 'giggle' in words() and 'No.' in words()
     pick('hug')
     assert farm.data(p)['area']=='jing-landing'
-    walk('bell')
-    pick('enter')
+    farm.walk(p,'look','bell','jing-flat',24000)
     who()
     pick('job')
     no('ask')
@@ -161,8 +160,7 @@ def run(browser):
     pick('flat')
     walk('bell')
     pick('wait')
-    walk('bell')
-    pick('enter')
+    farm.walk(p,'look','bell','jing-flat',24000)
     assert 'past:jing' in farm.actors(p)
     assert not errors,errors
     p.close()

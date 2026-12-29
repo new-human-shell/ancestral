@@ -47,10 +47,6 @@
   display:grid;place-items:center;
   font-size:0;touch-action:manipulation
 }
-#modal:has(.farm-speaker,.farm-dialogue) .close::before{
-  content:"";display:block;width:18px;height:18px;background:currentColor;
-  clip-path:polygon(0 0,22% 0,22% 11%,33% 11%,33% 22%,44% 22%,44% 33%,56% 33%,56% 22%,67% 22%,67% 11%,78% 11%,78% 0,100% 0,100% 22%,89% 22%,89% 33%,78% 33%,78% 44%,67% 44%,67% 56%,78% 56%,78% 67%,89% 67%,89% 78%,100% 78%,100% 100%,78% 100%,78% 89%,67% 89%,67% 78%,56% 78%,56% 67%,44% 67%,44% 78%,33% 78%,33% 89%,22% 89%,22% 100%,0 100%,0 78%,11% 78%,11% 67%,22% 67%,22% 56%,33% 56%,33% 44%,22% 44%,22% 33%,11% 33%,11% 22%,0 22%)
-}
 #modal:has(.farm-speaker,.farm-dialogue) .close:focus-visible{
   outline:2px solid #43593c;outline-offset:1px
 }

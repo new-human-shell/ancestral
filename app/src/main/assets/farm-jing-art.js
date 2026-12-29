@@ -207,6 +207,7 @@ window.FarmJingArt=(()=>{
     a.sign(202,49,'2F',blue);
     for(let i=0;i<4;i++)box(171-i*3,114+i*4,62+i*6,5,plum,ink,violet);
     for(const x of [151,250])pot(a,x,116);
+    FarmPlacesArt.doorNote(a,247,82);
     // A reading room run by the people who live upstairs.
     box(286,49,118,72,teal,ink,jade);
     windowpane(a,296,68,39,39,t);box(346,66,38,55,wood,ink,honey);

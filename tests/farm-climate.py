@@ -43,6 +43,9 @@ with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROM
     assert ev("paint('london-city','hyde').length===0")
     for place in ('bank','ankles','jewry','moorgate','city','arms','pub','wick','eat','lane','host'):
         assert ev("id=>paint('london-city',id).length>120",place),place
+    day,night=ev("[false,true].map(night=>paint('london-city','bank',{...FarmDay.time(),night})[0].at(-1))")
+    # Both stay overcast and brighter than the old flat tint.
+    assert 95 < int(day[-2:],16) < int(night[-2:],16) < 166
     assert ev("paint('london-bank','bank').length===0")
     assert ev("paint('seattle-street').length>60")
     assert ev("new Set(cities).size>=18")

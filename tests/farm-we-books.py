@@ -34,6 +34,8 @@ def read(browser):
         if name in ('genesis','samuel'):
             p.locator('[data-read=desk]').tap()
             p.clock.run_for(80)
+            p.locator('[data-choice=book-pictures]').tap()
+            p.clock.run_for(60)
         assert ev("modal.dataset.kind==='we-reader'")
 
     for key, urls in links.items():

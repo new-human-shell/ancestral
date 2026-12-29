@@ -42,20 +42,21 @@ def run(browser):
     def walk(k,place='modal'):
         farm['walk'](p,'look' if place=='modal' else 'portal',k,place,25000)
         check()
-    act("FarmLife.open('phone')")
+    farm['walk'](p,'door','home','rabbit')
+    p.tap('#farm-clock')
+    tap('#life-drawer')
     tap('button[data-app=map]')
     pick('one-flight','court0','stairs')
     assert area()=='flat-court0'
-    walk('door-debbie')
+    walk('note-debbie')
     pick('enter','object','do0','years','later','later','later','later')
     assert state()['visitors']['debbie']['years']==31
     assert p.evaluate("FarmYears.age()===3&&!FarmDay.time().preview")
     pick('talk','sofa','wait','exit')
     assert area()=='flat-court0'
     assert p.evaluate("Math.abs(FarmGame.inspect().player.x-FarmFlatStreet.xy('debbie').x)<20")
-    walk('door-debbie')
-    pick('enter')
-    if p.locator('#modal[open] [data-choice=leave]').count():pick('leave')
+    farm['walk'](p,'look','door-debbie','flat-debbie',25000)
+    assert not p.evaluate('modal.open') and state()['visitors']['debbie']['times']==2
     walk('sofa')
     assert p.evaluate("modal.innerText.includes(FarmFlatDoor.couch.debbie[2])")
     pick('leave')
@@ -106,7 +107,8 @@ def run(browser):
     p.set_viewport_size({"width":340,"height":720})
     act("FarmRow.route('debbie')")
     pick('flat-door','enter','leave')
-    act("FarmLife.open('phone')")
+    p.tap('#farm-clock')
+    tap('#life-drawer')
     pick('sofa','present')
     assert area()=='rabbit'
     saved=state()

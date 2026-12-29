@@ -72,9 +72,10 @@ window.FarmPocket=(()=>{
         case 'bagel':if(d>'2017-10-03')return '';break;
       }
     }
-    if(where&&['ramya','mei'].includes(c.id)&&familyNow()){
+    if(where&&['ramya','mei','jason','luna'].includes(c.id)&&familyNow()){
       const place=FarmDay.location(c.id,'rabbit',t);
       if(c.id==='ramya'&&FarmWalkies.walking(place))return 'On a walk '+FarmWalkies.whereabouts[place]+'. Come find me!';
+      if(place.startsWith('parents'))return 'In Wilmington at Mark and Susie’s. Come on over!';
       if(place==='school')return 'At preschool. Let me get back to you.';
       if(place==='panera')return 'Panera. The table with the plug.';
       if(place==='upstairs')return 'Upstairs. I thought I heard you come in.';
@@ -125,8 +126,9 @@ window.FarmPocket=(()=>{
     if(area.startsWith('cep-')&&t.year>=2011&&date()<'2017-08-21')entries.push('Wednesday · Noon to 3 PM · Lab meeting');
     if(FarmDevices.atHome()&&familyNow()&&FarmYears.age()===3)entries.push(t.weekday?'8 AM · Preschool':'Breakfast together');
     if(t.year===2017&&t.month===7&&t.day===21)entries.push('Solar eclipse');
-    const trip=['jason','ramya','mei','luna'].includes(FarmLife.role)&&date()>='2026-12-20'&&date()<='2027-01-02';
-    if(trip)entries.push('January 2 · Fly home together · Wilmington → Charlotte → Austin');
+    const trip=FarmFlights.family();
+    if(trip)entries.push('January 2 · Fly home together · Wilmington → Charlotte → Austin',
+      ...FarmFlights.schedule.slice(trip.to==='charlotte'?0:1));
     const post=FarmVoid.postmarks(date())[0];
     const memo='agenda.'+date();
     const paper=post?fine(post.names+' · '+post.title)+text(post.detail):'';

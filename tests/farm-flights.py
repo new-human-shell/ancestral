@@ -106,6 +106,9 @@ def run(browser):
     phone()
     tap('family-pass')
     itinerary=p.locator('#modal').inner_text()
+    assert 'Jason, Mei, Luna & Ramya' in itinerary
+    assert 'AA6089 · ILM 4:11 PM → CLT 5:37 PM EST' in itinerary
+    assert 'AA1847 · CLT 6:59 PM EST → AUS 8:59 PM CST' in itinerary
     assert '1 min to Charlotte' in itinerary and '3 min to Austin' in itinerary and '4 real minutes total' in itinerary
     assert p.locator('[data-choice=not-yet]').count()
     assert not p.locator('[data-choice=board-flight]').count()

@@ -320,8 +320,8 @@ window.FarmDevices=(()=>{
       id==='messages'&&FarmIV.phone(FarmDay.time())||
       id==='updates'&&window.FarmUpdates?.ready()})),'phone');
   }
-  function atHome(){
-    return ['rabbit','upstairs','yard'].includes(FarmGame.inspect().area)&&FarmDay.time().year>=2023;
+  function atHome(area=FarmGame.inspect().area,t=FarmDay.time()){
+    return ['rabbit','upstairs','yard'].includes(area)&&t.year>=2023;
   }
   function localGuide(){
     if(window.FarmLift?.has?.(FarmGame.inspect().area))return ()=>FarmLift.home();
@@ -501,7 +501,7 @@ window.FarmDevices=(()=>{
     if(!atHome()||FarmLife.visiting)return open("seasons");
     const t=FarmDay.time(),jobs=window.FarmDesk?.summary?.();
     const events=['6:30 · Kitchen light','6:45 · Little feet',t.weekday?'8:00 · Preschool':'Morning · Pancakes','3:00 · Back together',t.dayOfWeek===4?'Today · Bins out':t.dayOfWeek===3?'6:00 · Trivia at the barbecue counter':'Thursday · Bins out','8:30 · Pinky promise'];
-    if(FarmTowns.vacation(t))events.unshift('Jan 2 · Home via Charlotte · ILM → CLT → AUS');
+    if(FarmTowns.vacation(t))events.unshift('Jan 2 · Home via Charlotte · 4:11 PM EST from Wilmington');
     if(jobs?.freeMorning)events.splice(2,0,'9:00 · Nothing on the calendar. At last.');
     scene(today(),events,[['The hour before breakfast','first-light','dawn'],['Around the year','seasons'],['Try a different time','clock'],back('jason')]);
   }

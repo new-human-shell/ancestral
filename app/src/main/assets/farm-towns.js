@@ -73,7 +73,7 @@ window.FarmTowns=(()=>{
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
     austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(parents.*|neighbor.*|food-.*)$/,
+    wilmington:/^(parents.*|neighbor.*|food-.*|family-nc)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
@@ -309,10 +309,19 @@ window.FarmTowns=(()=>{
         }
         move(p,clock);}};
   }
-  // Only the return flight on its own date can shorten the holiday.
-  // An old boarding pass must never move the family out of a December visit.
+  // At 4:11 pm Eastern on January 2 the return trip begins. Only a
+  // completed trip on its own day may shorten a visit. Replaying a day in
+  // December must still put the whole family at Mark and Susie's.
+  const flightDay='2027-01-02',departure=16*60+11;
+  function liveHoliday(){
+    const now=FarmWorld.instant();
+    return now>=Date.UTC(2026,11,20,5)&&now<Date.UTC(2027,0,2,5,departure)&&
+      (now<Date.UTC(2027,0,2,5)||FarmLife.get('familyFlightLeg',0)!==2);
+  }
   const holiday=(t,n=FarmDogs.day(t))=>{
-    return n>=20261220&&(n<20270102||n===20270102&&t.minutes<720&&FarmLife.get('familyFlightLeg',0)!==2);
+    if(t.liveHoliday!=null&&FarmYears.age()===3)return t.liveHoliday;
+    // A time-travel visit uses the time entered on the Wilmington clock.
+    return n>=20261220&&(n<20270102||n===20270102&&t.minutes<departure&&FarmLife.get('familyFlightLeg',0)!==2);
   };
   const vacation=t=>!FarmLife.visiting&&FarmLife.household&&holiday(t);
   function sitters(t){
@@ -332,5 +341,5 @@ window.FarmTowns=(()=>{
     ];
   }
   return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,coach,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
-    get guiding(){return guiding;},get key(){return here().id;}};
+    liveHoliday,flightDay,get guiding(){return guiding;},get key(){return here().id;}};
 })();

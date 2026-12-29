@@ -89,7 +89,10 @@ window.FarmJing=(()=>{
     targets.push({kind:'portal',id:'exit',label:street?'Main Street':'Pear Tree Court',to:street?'town':court,
       dir:'down',x:middle,y:243,arrival:{x:middle,y:220},hitbox:{x:middle-25,y:226,w:50,h:28}});
     if(street){
-      thing('bell','Jing Lin · Ring upstairs',202,125,90,115);
+      thing('bell',pos===flat?'Jing Lin · Upstairs':'Jing Lin · Ring upstairs',202,125,58,78,0);
+      blocks.push({key:'bell',x:157,y:109,w:90,h:16});
+      Object.assign(targets.at(-1),{enter:pos===flat,to:flat,arrival:{x:202,y:148}});
+      thing('bell-note','Jing Lin · Note by the door',247,125,32,58,0);
       thing('pear','The pear tree',69,127,78,95);
       thing('bench','The bench',85,208,94,36,17);
       thing('notice','Neighborhood notices',348,222,54,60);
@@ -586,7 +589,8 @@ window.FarmJing=(()=>{
   function use(target){
     if(early(FarmDay.time()))return noTenant();
     switch(target.id){
-      case 'bell':return door();
+      case 'bell':return where()===flat?open(flat):door();
+      case 'bell-note':return door();
       case 'pear':case 'notice':return notices();
       case 'bench':return bench();
       case 'tv':return tv();

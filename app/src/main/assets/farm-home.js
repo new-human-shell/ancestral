@@ -168,7 +168,7 @@ const Homestead = (() => {
       ['D-pad','Hold between two arrows to walk diagonally. Slide to turn, or tap a spot on the farm.'],
       ['A','Talk, enter or use what’s nearby.'],
       ['B','Stop walking, get up or go back.'],
-      ['Clock','See bedtime texts, preview the day or walk to a door. Follow the lane east to town.'],
+      ['Clock','Tap the time to wait, walk to a door or read the game’s bedtime notes. Follow the lane east to town.'],
       ['X','See the homes on your farm.'],
       ['Y / C','Use the selected tool. Start with the phone. Select the card and approach someone to trade contacts.'],
       ['ZL / ZR','Change tools. Use [ and ] or the mouse wheel on a computer. Tab cycles destinations.'],

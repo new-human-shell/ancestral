@@ -7,7 +7,8 @@ window.FarmKin=(()=>{
   const key=()=>FarmLife.role;
   const titles={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',susie:'Susie',mark:'Mark',scott:'Scott',sheila:'Sheila',gage:'Gage',campbell:'Campbell',nash:'Nash',taylor:'Taylor',hayes:'Baby Hayes',solomon:'Solomon',grandma:'Grandma'};
   const family={nash:'Stepbrother',scott:'Dad',sheila:'Stepmom',susie:'Mom',mark:'Stepdad',luna:'Daughter',hayes:'Nash & Taylor’s baby',solomon:'Cat'};
-  const city={jason:'austin',ramya:'austin',mei:'austin',luna:'austin',solomon:'austin',grandma:'charlotte'};
+  const city=(id,t)=>players.includes(id)?(FarmTowns.holiday(t)?'wilmington':'austin'):
+    id==='solomon'?'austin':id==='grandma'?'charlotte':'';
   const title=id=>titles[id]||'Your farm';
   const clean=s=>typeof s==='string'?s.trim().slice(0,56):'';
   const normalized=s=>s.trim().toLowerCase();
@@ -76,10 +77,11 @@ window.FarmKin=(()=>{
     return Array.isArray(list)?list.filter(c=>c&&clean(c.name)&&typeof c.id==='string').slice(0,150):[];
   }
   function roster(){
+    const t=FarmDay.time();
     const ids=key()==='ramya'?['jason','mei','luna']:Object.keys(titles).filter(id=>id!==key());
     const all=new Map(),add=c=>{const n=normalized(c.name);if(n&&n!==key()&&!all.has(n))all.set(n,c);};
     if(Homestead.owner()===key())for(const c of state.members)add({name:c.name,id:normalized(c.name),relation:clean(c.relation),local:c.id});
-    for(const id of ids)add({id,name:title(id),relation:(key()==='jason'?family[id]:'')||'',city:city[id]||'wilmington'});
+    for(const id of ids)add({id,name:title(id),relation:(key()==='jason'?family[id]:'')||'',city:city(id,t)||'wilmington'});
     if(key()==='jason'){
       const inLaws={'history:satish':'Father-in-law','history:roopa':'Mother-in-law',
         'history:father':'Father-in-law','history:mother':'Mother-in-law'};
@@ -95,7 +97,7 @@ window.FarmKin=(()=>{
       if(c.id==='history:father'&&c.name==='梅松林？')add({...c,name:'梅松林'});
       else add(c);
     }
-    return [...all.values()];
+    return [...all.values()].map(c=>players.includes(c.id)?{...c,city:city(c.id,t)}:c);
   }
   function customHouses(houses){
     if(FarmLife.visiting||!players.includes(key()))return houses;
@@ -142,11 +144,11 @@ window.FarmKin=(()=>{
   }
   function member(c){
     const t=FarmDay.time(),entry=c.created?undefined:FarmFamilyHistory.find(c.id,t);
-    const spot=entry===null?'':entry?FarmTowns.cityFor(entry.door):Object.hasOwn(city,c.id)?city[c.id]:c.city;
+    const spot=entry===null?'':entry?FarmTowns.cityFor(entry.door):city(c.id,t)||c.city;
     const inTown=FarmTowns.all.find(t=>t.id===spot);
     const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-gage',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
     const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
-    const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
+    const holiday=players.includes(c.id)&&FarmTowns.holiday(t);
     const outing=c.id==='ramya'&&!FarmTogether.peerRole()?.split(',').includes(c.id)&&FarmWalkies.schedule(t);
     const local=c.local&&state.members.find(p=>p.id===c.local);
     const person=local||identity(c,t,entry);
@@ -183,7 +185,7 @@ window.FarmKin=(()=>{
   }
   function list(add=false){
     const known=new Set([key(),...roster().map(c=>normalized(c.name))]);
-    const records=add?Object.keys(titles).map(id=>({name:title(id),id,city:city[id]||'wilmington'}))
+    const records=add?Object.keys(titles).map(id=>({name:title(id),id,city:city(id,FarmDay.time())||'wilmington'}))
       .concat(FarmFamilyHistory.connections(),FarmCards.people().map(c=>({id:c.key,name:c.name})),AvatarMaker.namedPresets.map(p=>({id:p.id,name:p.label})))
       .filter(c=>{const n=normalized(c.name);if(known.has(n))return false;known.add(n);return true;}):roster();
     const root=show(add?'Someone I know':title(key())+'’s family','<div class="kin-form"><input type="search" aria-label="Find someone" placeholder="Find someone…"><div data-kin-rows></div></div>',[['Back',book,'kin-back']],'porch');

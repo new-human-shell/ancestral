@@ -43,9 +43,9 @@ def run(browser):
     resume('math')
     assert read('books')['math']['zoom'] == 2
     field('speed', '6')
-    tap('measure', 'east', 'east', 'north', 'north', 'moor', 'swap', 'neg-x', 'turn', 'up', 'up', 'up')
+    tap('measure', 'east', 'east', 'north', 'north', 'moor', 'swap', 'neg-x', 'turn', 'up', 'up')
     assert 'stairs' in p.locator('.bk-status').inner_text()
-    tap('margin', 'restore', 'up', 'up', 'up')
+    tap('margin', 'restore', 'up')
     assert 'pile' in p.locator('.bk-story').inner_text()
     field('reply', '<b>It was me.</b>')
     tap('sign')
@@ -62,7 +62,7 @@ def run(browser):
     assert 'exit 0' in p.locator('.bk-term').inner_text()
     tap('keep')
 
-    tap('shelf', 'to-we', 'site-1', 'site-0', 'compare', 'pair-0', *(['pair-1'] * 7),
+    tap('shelf', 'to-we', 'site-1', 'site-0', 'compare', 'pair-0', 'pair-1',
         'rain', 'site-2', 'site-3', 'compare', 'elhanan', 'gloss')
     text = p.locator('.bk').inner_text()
     assert all(word in text for word in ('Elhanan', 'David', 'olive grove', 'Hello Earth'))

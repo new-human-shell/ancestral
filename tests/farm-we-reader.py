@@ -70,12 +70,15 @@ def exercise(browser):
         fit()
         tap('read','smaller')
         tap('read','next')
+        assert ev("modal.querySelector('.wr select').value==='3'")
+        tap('read','editions')
         assert ev('links.length')==0
         tap('leaf','go2' if key=='genesis' else 'go0')
         assert ev('links.pop()').endswith('B0HNR3B4MB' if key=='genesis' else '?book=samuel')
         ev('closeModal()')
         preview()
         tap('read','desk')
+        tap('choice','book-pictures')
         assert ev("modal.dataset.kind==='we-reader'")
         ev('closeModal()')
     assert not errors,errors

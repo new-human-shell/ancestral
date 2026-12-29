@@ -102,7 +102,8 @@ window.FarmIV=(()=>{
     function look(id,label,x,y,w,h,depth=12){
       const left=x-w/2;
       if(depth)blocks.push({key:id,x:left,y:y-depth,w,h:depth});
-      targets.push({kind:'look',iv:true,id,label,x,y:y+6,hitbox:{x:left,y:y-h,w,h:h+2}});
+      const door=id==='bell'?{enter:!FarmIVHistory.blocked('iv-hive',t),to:'iv-hive',arrival:{x,y:y+20}}:{};
+      targets.push({kind:'look',iv:true,id,label,x,y:y+6,hitbox:{x:left,y:y-h,w,h:h+2},...door});
     }
     function gate(id,label,to,x,y,dir='down',distance=30){
       const dx=dir==='right'?-distance:dir==='left'?distance:0;
@@ -239,7 +240,9 @@ window.FarmIV=(()=>{
       case 'play':return scene('Children’s Park','Two swings. The lower one is going all by itself.',[
         ['Take the other swing',()=>one('Over the fence','At the very top of the arc you can see a little stripe of Pacific.'),'swing'],leave]);
       case 'door':return FarmIVHistory.chapter(t)?FarmIVHistory.abrego(t):room(t)?open('iv-room'):scene('Abrego Road','A different name on the bell. Mei lives here from August 2016 through the end of 2017.',[tickets,leave]);
-      case 'bell':return scene('The Beehive','“Who lives here?” you ask. Nobody seems entirely sure. A cord runs from the bell up to the second-floor balcony.',[
+      case 'bell':case 'bell-note':
+        if(id==='bell'&&!FarmIVHistory.blocked('iv-hive',t))return open('iv-hive');
+        return scene('The Beehive','“Who lives here?” you ask. Nobody seems entirely sure. A cord runs from the bell up to the second-floor balcony.',[
         FarmIVHistory.entry(t),['Pull the cord',()=>one('A buzz',hive(t)?'A voice from upstairs calls “She’s outside!” You didn’t say who.':'One short buzz. A longer one from somewhere under the tiles.'),'ring'],
         ['Read the flyers',()=>use({id:'flyers'},t),'flyers'],leave]);
       case 'flyers':return scene('Caught under a thumbtack',['A party flyer from late 2015. Another from 2016, with a bee over each letter i.',

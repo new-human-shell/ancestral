@@ -16,6 +16,10 @@ def run(browser):
         p.context.set_offline(True)
         p.set_default_timeout(4500)
         p.set_default_navigation_timeout(30000)
+        p.add_init_script("""if(!localStorage.getItem('ancestral.family-device.v1')){
+          localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+          localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+        }""")
         p.goto(farm['URL'])
         def at(area):
             p.clock.run_for(250)
@@ -59,7 +63,7 @@ def run(browser):
         assert not {'story:mei','story:ramya'}.intersection(farm['actors'](p))
         journey(p,'home')
         at('parents')
-        p.clock.fast_forward(int((datetime(2027,1,2,11,59,52)-datetime(2026,12,28,10,15,2)).total_seconds()*1000))
+        p.clock.fast_forward(int((datetime(2027,1,2,21,10,52)-datetime(2026,12,28,10,15,2)).total_seconds()*1000))
         at('parents')
         p.clock.fast_forward(13000)
         at('rabbit')

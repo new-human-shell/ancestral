@@ -51,13 +51,15 @@ window.FarmFlatLife=(()=>{
   const invited=k=>state().remember===k||situation(k)!=='home';
   const view=k=>FarmFlatDoor.door(k);
   const bit=(k,n)=>!!(memo(k).years&(1<<n));
-  function visit(k){
+  function visit(k,{direct=false}={}){
     if(!valid(k)||!own())return;
     const v=memo(k),was=situation(k)!=='home';
     if(!keep(k,{seen:true,times:(v.times||0)+1},{inside:k,last:k,remember:was?k:''}))return;
     if(!v.seen)stamp('hello-'+k,name(k)+' · '+rooms[k][0]);
     open(floor(k));
-    if(!v.seen||was)FarmFlatDoor.welcome(k,was);
+    if(direct){
+      if(was)FarmGame.note('Visiting '+name(k)+' in the invited hour. The town clock stays put.',5);
+    }else if(!v.seen||was)FarmFlatDoor.welcome(k,was);
   }
   function point(n){
     if(own()&&Number.isInteger(n)&&n>=0&&n<4)open(court(n));

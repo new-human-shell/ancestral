@@ -8,7 +8,7 @@ window.FarmSquareMile=(()=>{
     blue='#345074',sky='#7dbece',plum='#624863',iron='#54536c',steel='#858ca2',slate='#383c57';
   const names={
     ankles:'Shakespeare’s Ankles',arms:'The Queen’s Arms',pub:'The Cock and Gobbler',city:'St Paul’s · The choir',
-    host:'The hostel · Bunk room',jewry:'Old Jewry · Map shop',lane:'New Court · Dispatches',
+    host:'The hostel · Bunk room',jewry:'Old Jewry · L’chaim',lane:'New Court · Dispatches',
     moorgate:'WeWork · Moorgate',eat:'EAT · The grill',tower:'The Tower · Raven keeper',
     bridge:'Tower Bridge · Engine room',wick:'Wickersham’s Clocks'
   };
@@ -27,7 +27,9 @@ window.FarmSquareMile=(()=>{
     pub:[['Mabs',61,'Female',10,185,145,green,'right']],
     host:[['Jo',27,'Female',8,190,110,jade]],
     city:[['Choirmaster',48,'Male',6,197,94,plum]],
-    jewry:[['Asha',36,'Female',3,81,113,jade]],
+    jewry:[['Esther',72,'Female',3,64,110,jade],['Ezra',74,'Male',7,99,142,plum],
+      ['Ruth',77,'Female',1,128,121,wine],['Lev',68,'Male',11,165,139,green],
+      ['Miriam',69,'Female',2,196,119,blue],['Yuri',52,'Male',8,232,86,'#6b7181','left']],
     moorgate:[['Glen',28,'Male',7,193,139,blue]],
     lane:[['Ruth',42,'Female',5,82,146,wine]],
     eat:[['Ben',24,'Male',9,202,101,red]],
@@ -42,6 +44,9 @@ window.FarmSquareMile=(()=>{
         ...(age>62?{hairColor:age>72?'#e7d2b4':'#9e93a0'}:{}),
         ...(k==='ankles'&&i===1?{hat:2,hatColor:'#67493b',facial:3}:{}),
         ...(k==='ankles'&&i===2||k==='wick'?{glasses:8}:{}),
+        ...(k==='jewry'&&i===1?{hat:2,hatColor:walnut,facial:3}:{}),
+        ...(k==='jewry'&&i===3?{glasses:2,facial:1,hat:3,hatColor:ink}:{}),
+        ...(k==='jewry'&&i===5?{hat:5,hatColor:'#727581'}:{}),
         ...(k==='tower'?{hat:5,hatColor:ink}:{})}),
       londonWalk:true,squareMile:k,patron:i
     }));
@@ -83,6 +88,15 @@ window.FarmSquareMile=(()=>{
     const floor=document.createElement('canvas');floor.width=w;floor.height=h;
     const a=FarmPlacesArt.kit(floor),{r,box,e,f,line,sign,table,books,rug}=a;
     const seats=cast[k].map(([,,,,x,y,,face])=>({x,y,face:face||'down',fixed:true}));
+    if(k==='jewry'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      // Two beats in, two back, with a little turn on the offbeat.
+      for(const [i,seat] of seats.entries()){
+        if(!i||i===5)continue;
+        const {x,y}=seat,d=i%2?1:-1;
+        seat.fixed=false;
+        seat.path=[{x,y},{x:x+9*d,y:y+3},{x:x+14*d,y:y-4},{x:x+3*d,y:y-5}];
+      }
+    }
     const block=(name,x,y,width,height)=>blocks.push({key:name,x,y,w:width,h:height});
     function stop(code,label,x,y,left,top,width,height){
       targets.push({kind:'look',id:code,label,x,y,londonWalk:true,squareMile:k,hitbox:{x:left,y:top,w:width,h:height}});
@@ -314,13 +328,43 @@ window.FarmSquareMile=(()=>{
         books(38,146,9);stop('book','Sudocode',57,173,29,128,57,37);
         writing(222,167);stop('meeting','Conference room booking',222,175,195,131,57,36);
       }else if(k==='jewry'){
-        box(97,68,85,47,oak,walnut,tan);box(101,71,77,36,paper,walnut);
-        for(const y of [77,90,102])r(103,y,72,2,amber);
-        for(const x of [111,123,154,171])r(x,74,2,31,amber);
-        line(105,83,174,102,blue,3);line(105,83,174,102,sky);
-        for(const x of [123,154])r(x,74,2,31,red);
-        block('chart',96,68,86,48);stop('chart','Print a street map',140,124,97,68,86,48);
-        for(const x of [49,231]){desk(x,162,58);for(let i=0;i<5;i++)box(x-22+i*9,133,7,17,paper,oak,cream);}
+        // Brass lamps, a carved aleph, and an open Torah on the reading desk.
+        box(111,9,58,50,walnut,ink,brass);box(114,12,52,44,blue,walnut,cream);
+        box(117,15,46,38,'#243053',ink,brass);
+        const letter=floor.getContext('2d');
+        letter.save();
+        letter.fillStyle=cream;letter.font='bold 39px serif';letter.textAlign='center';
+        letter.direction='rtl';letter.fillText('א',140,46);
+        letter.restore();
+        for(const x of [98,182])lamp(x,19);
+        const navy='#304470';
+        box(76,110,134,64,wine,ink,cream);box(79,113,128,58,navy,brass);
+        for(let i=0;i<12;i++)for(const y of [116,166])r(82+i*11,y,4,2,cream);
+        for(const n of [14,22,31]){
+          line(143-n,143,143,143-n/2,brass);line(143,143-n/2,143+n,143,brass);
+          line(143-n,143,143,143+n/2,brass);line(143,143+n/2,143+n,143,brass);
+        }
+        desk(140,88,69);r(111,68,58,20,navy);r(112,86,56,2,brass);
+        box(118,61,45,21,paper,walnut,cream);
+        for(const x of [119,161]){
+          box(x-2,55,5,33,amber,walnut,tan);e(x,54,3,3,brass);e(x,87,3,2,brass);
+          r(x-2,60,5,23,cream);r(x,60,2,23,paper);
+        }
+        for(let j=0;j<7;j++)for(const x of [124,136,148]){
+          r(x,64+2*j,9-j%3,1,walnut);r(x+3+j%4,64+2*j,1,1,paper);
+        }
+        stop('torah','Read the Torah scroll',140,98,108,53,64,36);
+        desk(47,163,49);box(28,138,38,19,paper,walnut);
+        line(30,143,62,153,blue,2);line(40,140,43,156,red);
+        stop('chart','Print a street map',47,173,22,128,50,35);
+        motion.push((b,n)=>{
+          const pulse=Math.floor(n*282/120);
+          for(const x of [90,190]){
+            const v=(pulse+(x===90?0:4))%8,u=x+v;
+            b.e(u,92-v,2,1,ink);b.r(u+1,86-v,1,7,ink);b.r(u+2,86-v,3,1,ink);
+          }
+          if(pulse%12<6)b.sign(142,157,'L CHAIM',wine);
+        });
       }else{
         ledgerDesk(140,109,'post','Sort the post',writing);
         for(const x of [39,199]){
@@ -588,7 +632,12 @@ window.FarmSquareMile=(()=>{
     if(code==='register')return FarmLondon.use({id:'host',inside:true},FarmDay.time());
     if(code==='desk')return FarmLife.open('laptop');
     if(code==='grill')return scene('EAT · Hot off the press','“Did you want the other side done as well?”',[FarmLondon.snackOption(k),done]);
-    if(code==='chart')return scene('Old Jewry · The print room','Asha inks the Thames in blue and presses the sheet into your hand.',[
+    if(code==='torah')return scene('The Torah scroll',[
+      'בְּרֵאשִׁית בָּרָא אֱלֹהִים',
+      'Esther follows the first words with a silver pointer. “We finish the last line each year. Then we start again with this one.”'
+    ],[['Read Genesis',()=>FarmWeBooks.open('genesis'),'genesis'],['Why an aleph?',()=>scene('א · Aleph',
+      '“First letter of the alphabet,” Esther says. “But look. The Torah begins with the second one, bet.”',[done]),'aleph'],done]);
+    if(code==='chart')return scene('Old Jewry · The print room','Esther inks the Thames in blue and presses the sheet into your hand.',[
       ['Unfold the map',()=>FarmLondon.map(),'map'],['Old Jewry',()=>scene('A street name','The street remembers the Jewish community who lived here in medieval London.',[done]),'street'],done]);
     if(code==='lever')return bridge();
     if(code==='clock')return clock(get('wickFixed')?17:12);
@@ -598,6 +647,23 @@ window.FarmSquareMile=(()=>{
   }
   function meet(p){
     const k=p.squareMile;
+    if(k==='jewry'){
+      const lines=[
+        '“L’chaim! To life! My sister promised she’d only dance for one song. So we keep changing the tune without stopping.”',
+        '“My daughter has chosen somebody. I promised not to interfere. How many questions can a father ask before it becomes interfering?”',
+        '“He’s already asked me twelve questions. I’m the one who introduced them.”',
+        '“Step in, step out, turn. If your left foot is busy, borrow somebody else’s.”',
+        '“We were one chair short. I put the chairs away. Now we have a dance.”',
+        '«Что-то я в них не уверен…»'
+      ];
+      const toast=()=>{FarmScore.listenHere();FarmScore.repeat('lchaim');scene('L’chaim!',[
+        '“To life!” The clarinet holds a note. Everyone waits. Even the man in gray lifts a heel.'
+      ],[done]);};
+      return scene(p.name,lines[p.patron],[
+        p.patron===1&&['Ask what she said',()=>scene('Ezra','“She asked me if I liked him. I do. Now what am I supposed to worry about?”',[done]),'daughter'],
+        p.patron===5?['Ask him to dance',()=>scene(p.name,'«Ладно. Только один танец.»  Just one dance, he says.',[done]),'dance']:
+          ['L’chaim! · Join the dance',toast,'toast'],done]);
+    }
     if(k==='ankles'&&p.patron)return regular(p.patron);
     const id={ankles:'bar',arms:'bar',pub:'bar',host:'register',eat:'grill',jewry:'chart',moorgate:'meeting',
       city:'organ',lane:'post',tower:'raven',bridge:'lever',wick:'clock'}[k];

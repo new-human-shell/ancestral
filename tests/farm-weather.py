@@ -23,14 +23,15 @@ pixels = """() => {
 sample = """({role,actors,area='london-street',hide=false})=>{
     let age=0,seed=561,draw=false,passing=false,calling=false,laughing=false;
     const sky=FarmWeather.create(()=> (seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
-    const player={x:140,y:185};
+    const player=area==='london-city'?FarmLondon.nodes.find(s=>s.id==='bank'):{x:140,y:185};
+    const camera={x:player.x-140,y:player.y-185};
     const d=document.createElement('canvas').getContext('2d');
     d.drawImage=()=>{draw=true};
     let passes=0,ramya=0,jason=0,laughs=0;
     for(let clock=.5;clock<24000;clock+=.5){
         draw=false;
         const cast=hide&&passing&&age>=9&&age<=15?[]:actors;
-        const frame=sky.paint({d,p:{rect(){}},area,camera:{x:0,y:0},width:195,height:264,
+        const frame=sky.paint({d,p:{rect(){}},area,camera,width:195,height:264,
             clock,time:{minutes:180},day:20261228,player,actors:cast,role});
         if(draw&&!passing){passes++;calling=laughing=false;age=0;}
         if(draw)age+=.5;
@@ -98,6 +99,14 @@ def run(browser):
     total, ram, jay, answers = both
     assert ram > 2*jay > 0 and ram+jay == answers < total/2
     assert alone[0] > solo[0] > stray[0] > 0 and not any(stray[1:])
+    # Count complete cycles including the time in the sky, then check
+    # the City against the rest of London with the same player.
+    for role,result,old_wait in [('mei',stray,245),('jason',solo,106),('ramya',alone,37)]:
+        old_period=old_wait+(195+132)/12.5
+        assert 2.8 < result[0]*old_period/24000 < 3.2
+        city=observe(role,area='london-city')[0]
+        print(role,'ordinary and City passes',result[0],city,flush=True)
+        assert 4.1 < city/result[0] < 5.4
     assert solo[1] == alone[2] == 0 and solo[2] == solo[3] > 0 and alone[1] == alone[3] > 0
     assert not any(observe('ramya', area='parents'))
     assert not any(observe('mei', [r], hide=True)[1:])

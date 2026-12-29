@@ -110,8 +110,21 @@ window.FarmKit=(()=>{
       for(const x of [1,9,17]){box(x,8,6,13,copper,dark,amber);r(x+1,12,4,1,cream);r(x+2,15,2,2,gold);}
       line(4,10,6,2,oak,2);r(4,2,5,4,blue);r(5,2,4,1,aqua);r(11,3,2,7,teal);e(12,5,3,3,light);r(19,4,2,6,red);
     }else if(k==='family'){
-      box(5,11,14,10,cream,dark,gold);f([[1,12],[11,2],[22,12]],ink);f([[4,11],[11,4],[19,11]],rose);
-      box(8,12,6,9,pine,dark,teal);r(12,16,1,1,gold);r(15,13,3,3,blue);r(16,5,3,4,oak);
+      // A two-pixel ridge, centered on the seam between columns 11 and 12.
+      box(4,10,16,12,cream,dark,gold);
+      r(5,11,14,2,copper);r(5,13,14,1,gold);r(5,19,14,2,amber);
+      for(let y=0;y<=10;y++){
+        r(11-y,1+y,y*2+2,1,ink);
+        if(y>=2)r(13-y,1+y,y*2-2,1,y===10?red:rose);
+        if(y>=3&&y<=9)r(13-y,1+y,2,1,'#ff9763');
+        if(y>=5&&y<=9)r(9+y,1+y,2,1,red);
+      }
+      r(1,12,22,1,dark);r(3,12,18,1,red);
+      for(const x of [5,15]){
+        box(x,14,4,5,blue,dark,aqua);r(x+1,15,2,1,paper);
+      }
+      box(9,14,6,8,pine,ink,teal);r(10,15,4,1,leaf);r(13,18,1,1,gold);
+      r(8,21,8,1,oak);r(8,22,8,1,ink);
     }else if(k==='wood'){
       for(const [x,y] of [[9,11],[6,7],[3,14]]){
         box(x,y,13,8,oak,ink,copper);r(x+3,y+2,8,1,amber);

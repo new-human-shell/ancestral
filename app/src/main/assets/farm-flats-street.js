@@ -64,6 +64,7 @@ window.FarmFlatStreet=(()=>{
     }
     if(L.state().roots?.[k]){r(x-36,y-12,2,13,green);e(x-39,y-7,4,2,lime);e(x-36,y-12,4,4,pink);e(x-36,y-12,2,2,cream);}
     if(L.state().vine?.to===k){e(x-8,y-37,7,7,green);sparkle(a,x-8,y-37,i);}
+    FarmPlacesArt.doorNote(a,x+26,y-18);
   }
   function stairs(a,x,y,n){
     const {r,e,box,f,line}=a,c=colors[n];

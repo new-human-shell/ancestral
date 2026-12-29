@@ -23,9 +23,8 @@ def help_until(h, target, *buttons):
 
 
 def pillow(browser):
-    h = Howse(browser, 21, 30)
+    h = Howse(browser, 21, 30, calendar_day=3)
     p = h.page
-    p.evaluate("FarmDay.previewDay('2026-12-30')")
     p.clock.run_for(300)
     h.walk("king", "bed", "bed")
     h.walk("ramya", "person")
@@ -34,7 +33,8 @@ def pillow(browser):
     assert sentence
     h.pick("nocturne", "walk")
     assert day.data(p)["area"] == "nocturne-glass"
-    p.evaluate("FarmLife.open('phone')")
+    h.click("#farm-clock")
+    h.click("#life-drawer")
     h.pick("here", "step1", "present")
     assert h.value("unfinished.ramya") == sentence
     assert h.value("nocturne")["paths"]["glass-ramya"]["keys"] == [1]
@@ -53,6 +53,11 @@ def lamp(h):
     h.pick("carry", "walk")
     assert "A paper" not in str(h.value("nocturne"))
     assert day.data(p)["area"] == "nocturne-landing"
+    h.walk("roof-note")
+    assert has(h, "stairs")
+    p.evaluate("closeModal()")
+    h.walk("roof", "look", "nocturne-eaves")
+    h.walk("roof", "look", "nocturne-landing")
     h.walk("frame", "portal", "nocturne-frame")
 
 

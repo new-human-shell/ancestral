@@ -105,10 +105,14 @@ def run(browser, server):
 
     # The phones can restart before submitting a batch or before the reply.
     use(a,soil,'seeds','bean')
+    use(b,soil,'seeds','turnip')
+    assert bag(a)['stuff']['seeds'] == bag(b)['stuff']['seeds'] == 2
     assert a.evaluate('flushes>0')
     refresh(a)
     assert see(a,soil)['crop']=='bean' and sync(a)
     sync(b)
+    assert see(b,soil)['crop']=='bean'
+    assert bag(a)['stuff']['seeds']==2 and bag(b)['stuff']['seeds']==3
     use(b,soil,'can')
     assert sync(b)
     assert bag(a)['water']==5 and bag(b)['water']==4

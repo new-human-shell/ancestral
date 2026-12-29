@@ -10,7 +10,11 @@ window.FarmFlights=(()=>{
   // before the ride need to survive arriving at the CLT terminal.
   const origin=()=>FarmTowns.here().id==='boone'?city('charlotte'):FarmTowns.here();
   const day=()=>FarmPocket.date();
-  const familyDay='2027-01-02';
+  const familyDay=FarmTowns.flightDay;
+  const schedule=[
+    'AA6089 · ILM 4:11 PM → CLT 5:37 PM EST',
+    'AA1847 · CLT 6:59 PM EST → AUS 8:59 PM CST'
+  ];
   const hints={
     austin:'Pflugerville · Yayayay House',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
@@ -26,7 +30,7 @@ window.FarmFlights=(()=>{
     // A boarding pass for a connection survives landing on a later date.
     // Returning to a December day still shows the original January itinerary.
     if(leg===1&&date>=familyDay)return {from:'charlotte',to:'austin',date,family:true};
-    if(date>familyDay||date===familyDay&&(leg!==0||!FarmTowns.holiday(FarmDay.time())))return null;
+    if(date>familyDay||date===familyDay&&leg!==0)return null;
     return {from:'wilmington',to:'charlotte',date:familyDay,family:true};
   }
   function current(){
@@ -81,7 +85,7 @@ window.FarmFlights=(()=>{
   const picture=t=>FarmPage.canvas(166,54,route(t)+' · '+t.date+' · Gate 1');
   function view(t,source,buy=false){
     const to=city(t.to);
-    const info=t.family?'Jason, Ramya, Mei & Luna · '+(t.to==='austin'?'Austin connection':'Jan 2, 2027'):
+    const info=t.family?'Jason, Mei, Luna & Ramya · Jan 2, 2027':
       ground(t)?'Mountain coach · same gate':hints[t.to];
     let action;
     if(buy){
@@ -126,12 +130,13 @@ window.FarmFlights=(()=>{
   function itinerary(t){
     if(ground(t))return '';
     const plan=FarmFlightTimes.plan(t);
+    const times=t.family?schedule.slice(t.to==='charlotte'?0:1).map(s=>FarmPage.fine(s)).join(''):'';
     if(t.family&&t.to==='charlotte'){
       const next=FarmFlightTimes.plan({from:'charlotte',to:'austin'});
-      return FarmPage.fine(plan.hours+' min to Charlotte · Change at Gate 1 · '+next.hours+' min to Austin'+
+      return times+FarmPage.fine(plan.hours+' min to Charlotte · Change at Gate 1 · '+next.hours+' min to Austin'+
         ' · '+(plan.hours+next.hours)+' real minutes total · Free to wait');
     }
-    return FarmPage.fine(plan.hours+' flight hour'+(plan.hours===1?'':'s')+' · '+plan.hours+' real minute'+(plan.hours===1?'':'s')+
+    return times+FarmPage.fine(plan.hours+' flight hour'+(plan.hours===1?'':'s')+' · '+plan.hours+' real minute'+(plan.hours===1?'':'s')+
       (plan.via?' · Via '+plan.via:' · Direct')+' · Free to wait');
   }
   function valid(t){
@@ -398,5 +403,5 @@ window.FarmFlights=(()=>{
         for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
       }};
   }
-  return {map,open,use,has,resume};
+  return {map,open,use,has,resume,family,schedule};
 })();

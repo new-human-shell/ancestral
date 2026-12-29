@@ -1,5 +1,5 @@
-/* Passing weather. Everything here runs on the play clock. No
-   timers, dialog boxes, collision targets, saved flags or network traffic. */
+/* Passing weather runs on the play clock. The world chooses a safe place
+   for each seed packet and owns collection. The sky never edits a save. */
 'use strict';
 window.FarmWeather=(()=>{
   const air=new Set((
@@ -104,12 +104,40 @@ window.FarmWeather=(()=>{
     }
     r(x-3,y+8,7,2,ink);r(x-2,y+10,5,2,ink);r(x-1,y+10,3,1,'#ea7166');
   }
+  const promises=[
+    'Spread that seed, baby.',
+    'Your seed will be like the stars in the sky.',
+    'As many seeds as grains of sand.',
+    'Go forth and multiply. Start with beans.',
+    'Let there be turnips.',
+    'I brought the seeds. You bring the rain.'
+  ];
+  function promise(d,p,x,y,left,right,line){
+    d.save();
+    d.font='14px "Ancestral Pixel", monospace';
+    d.textAlign='center';d.textBaseline='middle';
+    const width=Math.max(24,Math.min(147,right-left-18)),lines=[];
+    for(const word of line.split(' ')){
+      const tail=lines.at(-1);
+      if(!tail||d.measureText(tail+' '+word).width>width)lines.push(word);
+      else lines[lines.length-1]+=' '+word;
+    }
+    const half=Math.ceil(Math.max(...lines.map(s=>d.measureText(s).width))/2)+6,h=lines.length*13+6;
+    const cx=clamp(x,left+half+1,right-half-1);
+    p.rect(cx-half,y,2*half,h,'#c9bed1');
+    p.rect(cx-half+1,y+1,2*half-2,h-2,'#211d34');
+    const tip=clamp(x,cx-half+4,cx+half-4);
+    for(let i=0;i<4;i++)p.rect(tip-3+i,y-i,7-i*2,1,'#211d34');
+    d.fillStyle='#fff3d1';
+    lines.forEach((s,i)=>d.fillText(s,cx,y+10+i*13));
+    d.restore();
+  }
   function create(random=Math.random){
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
-    let quiet=Math.floor(random()*3),requested=false;
+    let quiet=Math.floor(random()*3),requested=false,verse=0;
     const speed=12.5; // Map pixels per second. Walking speed is 65.
     function summon(){requested=true;}
-    function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors}){
+    function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors,dropSeeds}){
       activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
       if(pass&&(pass.day!==day||pass.area!==area))pass=null;
@@ -119,6 +147,8 @@ window.FarmWeather=(()=>{
       }
       const left=map?Math.max(camera.x,0):camera.x,right=map?Math.min(camera.x+width,map.w):camera.x+width;
       const top=map||area==='inside'?Math.max(camera.y,0):camera.y,span=right-left;
+      const city=FarmClimate.cityRain(area,player);
+      if(pass&&!pass.called&&pass.city!==city)pass=null;
       let ramya=role==='ramya'?player:null,jason=role==='jason'?player:null;
       for(const a of actors){
         if(a.asleep||a.carried||a.species||a.x<left+4||a.x>right-4||a.y<top+32||a.y>camera.y+height-2)continue;
@@ -138,6 +168,7 @@ window.FarmWeather=(()=>{
         const leftward=x>middle+1||x>=middle-1&&player.face==='left';
         pass={area,day,called:true,who:role||'player',speak:true,twice:true,age:0,phase:0,
           x,y:top+22,leftward,callAt:2.5,end:((leftward?x-left:right-x)+66)/speed};
+        pass.promise=promises[verse++%promises.length];
         delay=.75+random()*.5;
         if(river)riverDay=day;
       }else if(river&&!pass?.called){
@@ -145,14 +176,23 @@ window.FarmWeather=(()=>{
         pass=null;delay=0;
       }
       if(!pass){
-        delay-=dt/(ramya?37:jason?106:245);
+        // Triple the arrival rate, including the time the last crossing
+        // occupied the sky. Leave a small gap even in a very wide view.
+        const oldWait=ramya?37:jason?106:245,crossing=(Math.min(span,360)+132)/speed;
+        const period=(oldWait+crossing)/3;
+        // In the City, YHWH condenses out of the rain for a short pass.
+        // Five visits fit into one ordinary cycle, without speeding him up.
+        const end=city?Math.min(4.9,period/5-.65):river?crossing:Math.min(crossing,period-2);
+        delay-=dt/Math.max(.65,(city?period/5:period)-end);
         if(delay>0)return;
         const who=ramya&&(river||!jason||random()<.82)?'ramya':jason?'jason':'';
         const speak=who&&(river||quiet--<=0);
         if(speak)quiet=2+Math.floor(random()*3);
-        const leftward=random()<.5,half=(span+132)/(2*speed);
-        pass={area,day,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&(river||random()<.32),
-          x:leftward?right+66:left-66,y:top+22,callAt:half,end:2*half};
+        const leftward=random()<.5,center=city||span>360?clamp(player.x,left+32,right-32):(left+right)/2;
+        pass={area,day,city,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&!city&&(river||random()<.32),
+          x:center+(leftward?1:-1)*end*speed/2,y:top+22,fade:end<crossing||span>360,
+          callAt:city?Math.min(2.5,end-1.95):Math.min(crossing/2,end-4.7),end};
+        if(!speak&&random()<.6)pass.promise=promises[verse++%promises.length];
         delay=.75+random()*.5;
       }
       const q=pass,person=q.called?player:q.who==='ramya'?ramya:q.who==='jason'?jason:null;
@@ -166,20 +206,30 @@ window.FarmWeather=(()=>{
       const y=q.y+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
       d.save();
       if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
-      d.globalAlpha=(time.night?.86:.95)*(still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
+      d.globalAlpha=(time.night?.86:.95)*(q.fade?Math.min(1,t/.6,(q.end-t)/.6):still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
       const visible=x>left-40&&x<right+42&&y>top-20&&y<camera.y+height+20;
       if(visible)activeArea=area;
       d.translate(x,y);if(q.leftward)d.scale(-1,1);
       d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
       d.restore();
       const beat=t-q.callAt;
+      if(!q.dropped&&dropSeeds&&visible&&(q.called||q.city?t>=.85:Math.abs(x-player.x)<38||beat>=0)){
+        q.dropped=dropSeeds(x,y+7,city?12:3);
+      }
+      // Leave both calls and the answering laugh intact.
+      const verseTime=q.called?beat-4.45:beat+2;
+      // Leave room for the zoom lens on the right of the playfield.
+      const textRight=Math.min(right,camera.x+width-23);
+      if(q.promise&&visible&&verseTime>=0&&verseTime<3.6&&!FarmPassing.caption(area,clock)){
+        promise(d,p,x,y+18,left,textRight,q.promise);
+      }
       if(!person||!q.speak||beat< -2.5||beat>4.5||(!q.called&&FarmPassing.caption(area,clock)))return;
       // Genesis 17. Lose the thread, then try the same name more firmly.
       const listener=person===player?player:(person.id||person);
       const first=beat<-.25,again=q.twice&&beat>.42&&beat<2.25;
       if(first||again){
         if(!visible)return;
-        const half=again?26:23,bx=clamp(x,left+half+1,right-half-1);
+        const half=again?26:23,bx=clamp(x,left+half+1,textRight-half-1);
         // On short screens the waterline is already at head height.
         const by=y+(height<220?1:19);
         bubble(p.rect,bx,by,half,true);

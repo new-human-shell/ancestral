@@ -129,6 +129,13 @@ window.FarmNocturneWalk=H=>{
       if(path){trace(a,k,z,sprites);H.between.seat(a,k,z,sprites);}
       for(const t of targets){
         if(t.kind==='portal'||t.pic==='step'||t.pic==='bench')continue;
+        if(t.pic==='note'){
+          sprites.push({y:t.y-8,draw:()=>{
+            a.r(t.x-2,t.y-40,4,32,ink);a.r(t.x-1,t.y-39,2,30,gold);
+            FarmPlacesArt.doorNote(a,t.x,t.y-36);
+          }});
+          continue;
+        }
         const active=t.pic==='stand'?enabled:t.pic===role;
         sprites.push({y:t.y-8,draw:()=>A.device(a,t,k,z,role,active)});
       }
@@ -149,7 +156,7 @@ window.FarmNocturneWalk=H=>{
     }
     function target(id,pic,x,y,flag,label,wide=55,tall=57){
       const pad=pic==='step';
-      targets.push({kind:'look',id,pic,nocturnePort:k,x,y,label,flag,
+      targets.push({kind:'look',id,pic,nocturnePort:k,x,y,label,flag,enter:pic==='door',
         hitbox:{x:x-wide/2,y:pad?y-17:y-tall,w:wide,h:pad?34:tall+4}});
       if(!pad)blocks.push({key:id,x:x-wide/2,y:y-26,w:wide,h:18});
     }
@@ -174,6 +181,10 @@ window.FarmNocturneWalk=H=>{
         target('ramya','ramya',W-115,184,'RAMYA','An open book at the window');
         target('idea','book',178,250,'IDEA','A notebook at 12:47');
         target('roof','door',W-178,250,k==='landing'?'ROOF':'DOOR',k==='landing'?'Up under the eaves':'The strip under the door');
+        if(k==='landing'){
+          Object.assign(targets.at(-1),{to:'nocturne-eaves',arrival:{x:W-178,y:266}});
+          target('roof-note','note',W-136,250,'','A note from the roof',28,51);
+        }
       }
     }
     return {w:W,h:height,bounds,blocks,targets,seats,spots:{},name:info[0],spawn:targets[0].arrival,
@@ -197,7 +208,8 @@ window.FarmNocturneWalk=H=>{
     if(t.id==='bench')return H.between.open(k);
     if(t.id==='home')return H.returnHome();
     if(t.id==='idea')return H.paper();
-    if(t.id==='roof')return k==='eaves'?travel('landing'):H.eaves();
+    if(t.id==='roof')return travel(k==='eaves'?'landing':'eaves');
+    if(t.id==='roof-note')return H.eaves();
     if(S.roles.includes(t.id))return paths.includes(k)?question(k,t.id):H.choose(t.id);
     if(t.id==='work'){
       if(k==='eaves')return H.eaves();

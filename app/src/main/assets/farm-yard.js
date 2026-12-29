@@ -11,9 +11,9 @@ window.FarmYard=(()=>{
     seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Add someone nearby to Contacts'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean'};
-  const names={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',...crops};
+  const names={seeds:'Seeds',wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',...crops};
   const full=12,capacity=5,minute=60000;
-  let belt,meter,water,buttons,selected='phone',last='',visible=false,redrawAt=Infinity;
+  let belt,meter,water,seeds,buttons,selected='phone',last='',visible=false,redrawAt=Infinity;
   const clock=()=>{
     const t=FarmDay.time();
     return Date.UTC(t.year,t.month,t.day)/86400000;
@@ -21,7 +21,8 @@ window.FarmYard=(()=>{
   function read(){
     const saved=get('yard',{}),now=Date.now();
     const gained=Math.max(0,Math.floor((now-(saved.rested||now))/minute));
-    return {water:capacity,...saved,stuff:{...saved.stuff},plots:{...saved.plots},
+    // A starter packet for new farms and saves from before seeds were counted.
+    return {water:capacity,...saved,stuff:{seeds:3,...saved.stuff},plots:{...saved.plots},
       energy:Math.min(full,(saved.energy??full)+gained),rested:gained||!saved.rested?now:saved.rested};
   }
   function visual(t){
@@ -74,6 +75,7 @@ window.FarmYard=(()=>{
     toggle.onclick=()=>{expanded=!expanded;manual=true;preference(false);};
     belt.append(toggle);
     water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
+    seeds=document.createElement('small');buttons.seeds.append(seeds);
     window.addEventListener('keydown',e=>{
       if(visible&&modal.open&&modal.dataset.kind==='life-yard'&&!e.repeat&&
           !e.altKey&&!e.ctrlKey&&!e.metaKey&&['y','c'].includes(e.key.toLowerCase())){
@@ -93,12 +95,14 @@ window.FarmYard=(()=>{
   }
   function update(){
     if(!visible||!belt)return;
-    const q=read(),label='Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity;
+    const q=read(),label='Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity+'   ·   Seeds '+q.stuff.seeds;
     if(last===label+selected)return;
     last=label+selected;meter.title=label;meter.setAttribute('aria-label',label);
     meter.textContent='⚡ '+q.energy+' / '+full;
     meter.classList.toggle('tired',q.energy<3);
     water.textContent=q.water;
+    seeds.textContent=q.stuff.seeds;
+    buttons.seeds.setAttribute('aria-label','Seeds · '+q.stuff.seeds+' left');
     buttons.can.setAttribute('aria-label','Watering can · '+q.water+' of '+capacity);
     for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k===selected));
     const button=document.getElementById('farm-telephone');
@@ -193,7 +197,7 @@ window.FarmYard=(()=>{
   }
   function help(){
     scene('Outside the house','ZL and ZR change tools. Face a spot and press Y or C. Or tap a tool, then tap your target. Choose the phone to open it with Y again.',[
-      ['Plant something',()=>scene('A handful of seeds','Choose seeds at a patch of soil. Water once. You’ll see a sprout in fifteen seconds and a crop in about a minute, or the next farm day. Cut it with the sickle. The well and the pond both fill your can.',[['Back',help],away]),'plant'],
+      ['Plant something',()=>scene('A handful of seeds','Walk over a bag dropped by the black cloud. Pick Seeds at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
   }
@@ -209,6 +213,13 @@ window.FarmYard=(()=>{
     return true;
   }
   function supply(q,k,n){q.stuff[k]=(q.stuff[k]||0)+n;}
+  function addSeeds(count){
+    if(FarmLife.visiting||!Number.isSafeInteger(count)||count<=0)return false;
+    const q=read();
+    supply(q,'seeds',count);
+    if(!Number.isSafeInteger(q.stuff.seeds)||!FarmLife.merge({yard:q}))return false;
+    update();return true;
+  }
   function needs(t){
     if(t?.resource==='soil'){
       const v=visual(t);
@@ -235,9 +246,14 @@ window.FarmYard=(()=>{
         if(selected==='line')return cast();
         return refill();
       case 'soil':
-        if(v.stage==='bare')return scene('A little patch of earth','What would grow here?',
+        if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over the bag it drops, or tap the bag.',[
+          ['Call YHWH',()=>{closeModal();FarmGame.summonYahweh();},'summon'],
+          ['Find one in the soil',()=>{if(addSeeds(1))use(t);},'glean'],away],'yard');
+        if(v.stage==='bare')return scene('A little patch of earth',q.stuff.seeds+(q.stuff.seeds===1?' seed':' seeds')+' · What would grow here?',
           Object.entries(crops).map(([crop,label])=>[label,()=>{
             const bag=read();
+            if(!bag.stuff.seeds||visual(t).stage!=='bare')return closeModal();
+            bag.stuff.seeds--;
             selected='seeds';
             if(!start)bag.plots[id]={crop};
             commit(bag,1,label+' planted. A little water next.',start,crop);
@@ -296,5 +312,5 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,choose,get selected(){return selected;}};
+  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,choose,addSeeds,get selected(){return selected;}};
 })();

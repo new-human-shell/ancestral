@@ -214,11 +214,22 @@ window.FarmOutings=(()=>{
     modal.querySelector('#extra-ketchup').onclick=()=>{extraKetchup++;lunaBreakfast();};
   }
   function triviaNight(t){
-    if(!t.trivia)return FarmDay.showText('Wednesday trivia','Wednesdays, 6–9 PM. The questions are easy. The teams have not been informed of this.');
+    function sideshow(){
+      const play=document.createElement('button');
+      play.type='button';play.className='btn';play.dataset.choice='terrible';
+      play.textContent='Play Terrible Trivia';
+      play.onclick=()=>FarmTerrible.open(()=>triviaNight(FarmDay.time()));
+      modal.querySelector('#editor').append(play);
+    }
+    if(!t.trivia){
+      FarmDay.showText('Wednesday trivia','Wednesdays, 6–9 PM. The questions are easy. The teams have not been informed of this.');
+      return sideshow();
+    }
     let index=t.day%trivia.length;
     function ask(){
       const [question,answers,solution]=trivia[index];
       showModal('Wednesday trivia','farm-trivia','<p>“Okay, teams, listen carefully!”</p><h3>'+esc(question)+'</h3><div class="farm-market-list">'+answers.map((a,i)=>'<button type="button" class="btn" data-answer="'+i+'">'+esc(a)+'</button>').join('')+'</div><p class="muted">Team 2 asks for a hint. Team 3 is writing an essay.</p>',closeModal);
+      sideshow();
       for(const b of modal.querySelectorAll('[data-answer]'))b.onclick=()=>{
         const ok=answers[Number(b.dataset.answer)]===solution;
         showModal('Trivia host','farm-trivia','<p>'+esc(ok?'Correct! The room gasps. The host looks deeply relieved.':'Nope. The other teams are still thinking.')+'</p><button type="button" class="btn green" id="next-trivia">Next question</button> '+btn('Done','close-modal'),closeModal);

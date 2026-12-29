@@ -347,7 +347,9 @@ window.FarmIVArt=(()=>{
       const u=x+i*4,y=139-i%3*4;
       e(u,y,7,6,i%2?mint:pine);e(u,y-4,3,3,i%3?rose:peach);
     }
-    look('bell','The Beehive',213,143,156,131);
+    look('bell','The Beehive',213,143,44,53);
+    FarmPlacesArt.doorNote(a,249,110);
+    look('bell-note','The Beehive · Note by the bell',249,143,28,48,0);
     box(26,145,38,26,wood);r(29,148,32,17,paper);
     for(let i=0;i<3;i++)r(31+i*10,149+i*2,8,10,[mint,sun,rose][i]);
     sign(a,45,181,'FLYERS',plum);look('flyers','Under a thumbtack',45,181,42,36,0);

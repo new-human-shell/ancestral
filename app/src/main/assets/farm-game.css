@@ -164,7 +164,16 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
   overflow-y: auto;
 }
 .farm-clock-btn{border:2px solid #283e34;box-shadow:inset 0 0 0 1px #819977,0 2px #233930;background:#465f4c;color:#ffe6b2;padding:7px 8px;min-height:38px;font:700 13px/1.15 Georgia,serif;white-space:nowrap;margin-left:auto;position:relative}
-.farm-clock-btn.unread:after{content:"";border:2px solid #ffdda2;background:#c45039;width:7px;height:7px;position:absolute;right:-4px;top:-4px}
+.farm-clock-btn:has(small:not(:empty)){padding:2px 7px}
+.farm-clock-btn small:not(:empty){display:block;color:#fff3c8;font-size:15px;line-height:1}
+.clock-bedtime{margin:8px 0;border:2px solid #af7844;background:#ffebb6;padding:0 8px;font:18px/1.1 var(--farm-pixel)}
+.clock-bedtime summary{padding:10px 0;cursor:pointer;font-size:20px}
+.clock-bedtime p{margin:0 0 6px;line-height:1.1}
+.clock-bedtime .evening-text{padding:7px;font-size:18px}
+.clock-bedtime .evening-text strong{font:inherit}
+.clock-bedtime .textbtn{font-size:18px;min-height:42px}
+.clock-bedtime .evening-text p{margin:2px 0}
+.clock-bedtime .evening-text>div{min-width:0;overflow-wrap:anywhere}
 .farm-clock-btn.preview{background:#664d66}
 .farm-shell .farm-head{gap:7px}
 .farm-shell .farm-names{max-width:100%}

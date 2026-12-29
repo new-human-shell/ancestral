@@ -46,5 +46,8 @@ window.FarmWorld=(()=>{
     try{localStorage.removeItem(book(id));localStorage.removeItem(stamp(id));}catch{}
     FarmSharedYard.leave(id);
   }
-  return {now,clock,mark,resume,remember,read,forget};
+  // An itinerary is anchored to an instant, even when the device and
+  // the shared house display different civil clocks.
+  const instant=()=>Date.now()+(window.FarmTogether?.worldId?.()?offset:0);
+  return {now,instant,clock,mark,resume,remember,read,forget};
 })();

@@ -167,14 +167,22 @@ def run(browser):
     assert 'luna' in actors(p)
     assert not errors,errors
     p.close()
-    p=browser.new_page()
-    p.goto(URL)
+    # A fresh install now shows code entry. Exercise the visitor's empty
+    # household from an admitted session, like the guest fixture in farm-night.
+    p,errors=household(browser,10,0)
+    p.evaluate("""() => {
+      state.profile={id:'guest',name:'Visitor'};
+      state.members=[];
+      Homestead.open();
+    }""")
     click(p,'#farm-clock')
     click(p,'#farm-visit')
     assert data(p)['visiting'] and len(data(p)['doors'])==1
     click(p,'#farm-clock')
     click(p,'#farm-return-home')
     assert not data(p)['visiting'] and p.evaluate('state.members.length')==0
+    assert not errors,errors
+    p.close()
     print("PASS two houses, bedtime, school, backyard, town, Panera, native bridge, holidays")
 def test_routines(browser):
     p,errors=household(browser,6,29,day=14)

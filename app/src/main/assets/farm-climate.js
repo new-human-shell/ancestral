@@ -97,7 +97,9 @@ window.FarmClimate=(()=>{
     // general renderer available on visits where that layer is inactive.
     if(!city&&kind!=='cloud'&&FarmPassing.paintedSky(area,clock))return;
     const {x,y}=camera;
-    r(x,y,w,h,city?'#090e35a6':({fog:'#d9e5f261',snow:'#b7ddff20',rain:'#1a22464a',cloud:'#23285623'})[kind]);
+    // The Square Mile stays overcast. Leave enough light on the pavement
+    // for the doorways, the player and dropped seeds even after dark.
+    r(x,y,w,h,city?(t.night?'#1d284c8b':'#2a365b73'):({fog:'#d9e5f261',snow:'#b7ddff20',rain:'#1a22464a',cloud:'#23285623'})[kind]);
     if(kind==='cloud')return;
     const c=reduced.matches?0:clock,snow=kind==='snow',fog=kind==='fog';
     const count=fog?12:Math.min(310,Math.round(w*h/(city?510:snow?1600:990)));

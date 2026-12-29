@@ -53,7 +53,7 @@ window.FarmLondon=(()=>{
   function travel(id){
     const s=byId(id);if(!s)return;
     guideTo=null;
-    FarmGame.standWhere({scene:'inside',map:'london-city',x:s.x,y:s.y+34,face:'down'});
+    FarmGame.standWhere({scene:'inside',map:'london-city',x:entrance(s)?.x??s.x,y:s.y+34,face:'down'});
     FarmGame.note(s.name,3);
   }
   function guide(id){
@@ -105,6 +105,22 @@ window.FarmLondon=(()=>{
     a.r(x-11,y-16,11,1,ink);a.r(x-11,y-13,6,1,ink);a.r(x+7,y-15,8,2,cream);
     for(let i=0;i<6;i++)a.r(x+7+i%3*3,y-10+3*(i>>2),2,2,cream);
     a.r(x-11,y-6,12,2,ink);
+  }
+  // Keep the approaches level with the pavement. St Paul's has three
+  // doors, and the bridge engine room sits beside the open footpath.
+  function entrance({id,x}){
+    const to=id==='bank'?'london-bank':window.FarmSquareMile?.ids.includes(id)?'london-room-'+id:'';
+    if(!to)return;
+    if(id==='bridge')x+=32;
+    return {to,x,paper:x+(id==='city'?-43:31)};
+  }
+  function notice({r,box,e},x,y){
+    r(x-11,y-26,23,3,ink);r(x-10,y-25,21,1,gold);
+    for(const dx of [-6,6])r(x+dx,y-23,1,4,ink);
+    box(x-10,y-20,21,23,'#854932',ink,gold);
+    box(x-8,y-18,17,19,cream,'#d39655','#fffbe2');
+    for(let j=0;j<3;j++)r(x-5,y-14+j*3,10-j,1,'#684036');
+    e(x+4,y-4,2,2,'#92293c');r(x+3,y-5,2,1,'#ff8261');
   }
   function pave(a,x,y,w,h){
     const dark=x>=border;
@@ -178,8 +194,19 @@ window.FarmLondon=(()=>{
       if(id!=='bridge')blocks.push({key:id,x:x-72,y:y-89,w:144,h:90});
       if(s.station)roundel(a,x-68,y+24);
       if(bankIds.includes(id))atm(a,x+68,y+24);
-      const short={wick:'WICKERSHAM',arms:'QUEENS ARMS',city:'ST PAULS',moorgate:'MOORGATE',lane:'NEW COURT',pub:'COCK AND GOBBLER',ankles:'SHAKESPEARES ANKLES',bank:'BANK',eye:'LONDON EYE',bloom:'BRITISH MUSEUM',tower:'THE TOWER'};
-      a.sign(x,y-9,short[id]||s.name.toUpperCase(),east(s)?'#422d42':'#205650');
+      const short={city:'ST PAULS',moorgate:'MOORGATE',eye:'LONDON EYE',bloom:'BRITISH MUSEUM',tower:'THE TOWER'};
+      const entry=entrance(s);
+      if(entry){
+        // The other shops already have lettering just above their doors.
+        if(id==='bridge'){
+          const u=entry.x;
+          box(u-13,y-30,27,31,blue,ink,cream);box(u-9,y-26,19,25,'#355869',ink,gold);
+          e(u,y-18,6,6,ink);e(u,y-18,5,5,gold);e(u,y-18,4,4,'#95d1ce');
+          r(u+4,y-9,3,2,gold);r(u-15,y,31,3,ink);r(u-14,y,29,1,cream);
+          a.sign(x,y-54,'TOWER BRIDGE',blue);
+        }else if(['city','tower','moorgate'].includes(id))a.sign(x,y-45,short[id],'#422d42');
+        notice(a,entry.paper,y);
+      }else a.sign(x,y-9,short[id]||s.name.toUpperCase(),east(s)?'#422d42':'#205650');
     }
     for(const x of [122,405,576,868,1120,1379,1689,1940,2188]){
       if(x>1290)FarmLondonEast.draw(a,'dragon',x,river(x)-44,t);
@@ -225,9 +252,17 @@ window.FarmLondon=(()=>{
     const stop=(id,label,x,y,l,u,width,height)=>targets.push({id,label,kind:'look',londonWalk:true,x,y,hitbox:{x:l,y:u,w:width,h:height}});
     for(const s of nodes){
       const {x,y,id,name}=s;
-      stop(id,name,x,y+11,x-76,y-109,152,118);
-      if(window.FarmSquareMile?.ids.includes(id))Object.assign(targets.at(-1),{to:'london-room-'+id,arrival:{x,y:y+27}});
-      if(id==='bank')Object.assign(targets.at(-1),{to:'london-bank',arrival:{x,y:y+27}});
+      const entry=entrance(s);
+      if(entry){
+        const {x:u,paper,to}=entry;
+        for(const dx of id==='city'?[0,-23,23]:[0]){
+          const half=id==='city'?12:18;
+          const side=dx<0?'-left':dx>0?'-right':'';
+          targets.push({kind:'portal',id:'door-'+id+side,label:'Enter '+name,to,
+            x:u+dx,y:y+17,dir:'up',arrival:{x:u,y:y+29},hitbox:{x:u+dx-half,y:y-34,w:2*half,h:44}});
+        }
+        stop(id,name+' · Notice',paper,y+17,paper-12,y-28,25,34);
+      }else stop(id,name,x,y+11,x-76,y-109,152,118);
       if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42);
       if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55);
     }

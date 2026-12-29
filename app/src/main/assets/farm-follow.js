@@ -32,7 +32,7 @@ window.FarmFollow=(()=>{
   }
   const stop=()=>end('Stopped following.');
   function local(role){
-    if(!FarmSpaceTime.at())FarmSpaceTime.setAt();
+    if(!FarmLife.household&&!FarmSpaceTime.at())FarmSpaceTime.setAt();
     const p=FarmGame.localTrail(role);
     if(!p||!FarmGame.joinTrail(p)){
       const reason=missing(role);
@@ -87,7 +87,7 @@ window.FarmFollow=(()=>{
       renewAt=performance.now()+(remaining>16000?remaining-15000:remaining);
     }
     if(sent?.resolve){
-      if(!FarmSpaceTime.at())FarmSpaceTime.setAt();
+      if(!FarmLife.household&&!FarmSpaceTime.at())FarmSpaceTime.setAt();
       if(!FarmGame.joinTrail(pose))return end('No safe landing here. Try again outside.');
       active=role;label();
       FarmGame.note('Following '+name(role)+' live · B or walk to stop',4);

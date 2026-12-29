@@ -39,7 +39,7 @@ window.FarmWeReader=(()=>{
     let index=Number.isInteger(saved?.index)&&stops[saved.index]?saved.index:8;
     const header=title+(key==='samuel'?' · Draft preview':' · Free preview');
     showModal(header,'we-preview','<div class="wr wr-'+key+'"><div class="wr-bar">'+
-      button('desk','Pictures')+'<select aria-label="Go to a section">'+stops.map(([s],i)=>
+      button('desk','More')+'<select aria-label="Go to a section">'+stops.map(([s],i)=>
         '<option value="'+i+'">'+s+'</option>').join('')+'</select>'+
       button('smaller','A−','aria-label="Smaller text"')+button('larger','A+','aria-label="Larger text"')+'</div>'+
       '<article tabindex="0" aria-label="Reading pane"></article><div class="wr-bar wr-foot">'+
@@ -77,7 +77,7 @@ window.FarmWeReader=(()=>{
         '<div class="wr-after">'+button('editions',key==='samuel'?'Samuel draft at LD ↗':'Kindle &amp; print editions ↗')+'</div>';
       body.scrollTop=0;
       control('prev').disabled=i===0;
-      control('next').textContent=end?'Editions ›':i===8?'Chapter 2 ›':'Next ›';
+      control('next').textContent=end?'Contents':i===8?'Chapter 2 ›':'Next ›';
       control('prev').textContent=i===8?'‹ Opening pages':'‹ Previous';
       adjust(at);
       keep(key,mark());
@@ -113,8 +113,17 @@ window.FarmWeReader=(()=>{
         b.nextElementSibling.textContent=zoom?'Drag to read · Tap to fit':'Tap to enlarge';
         return;
       }
-      if(id==='desk'){keep(key,mark());return desk();}
-      if(id==='editions'||id==='next'&&index===stops.length-1){keep(key,mark());return editions();}
+      if(id==='desk'){
+        keep(key,mark());
+        const again=()=>open(key,desk,editions);
+        return FarmPage.show(title,'',[
+          ['Keep reading',again,'resume-ebook'],
+          ['Pictures',desk,'book-pictures'],
+          [key==='genesis'?'Walk to Egypt':'Who killed Goliath?',()=>key==='genesis'?FarmAbraham.open(again):FarmBooks.open('samuel'),'play-book']
+        ],'book-more');
+      }
+      if(id==='next'&&index===stops.length-1)return go(3);
+      if(id==='editions'){keep(key,mark());return editions();}
       if(id==='smaller'||id==='larger'){
         const at=mark();
         size+=id==='smaller'?-1:1;

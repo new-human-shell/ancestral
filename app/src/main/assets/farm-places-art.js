@@ -13,6 +13,13 @@ window.FarmPlacesArt=(()=>{
     W:[17,17,21,27,17],X:'55255',Y:'55222',Z:'71247','-':'00700',0:'25552',1:'26227',
     2:'61247',3:'61216',4:'55711',5:'74616',6:'34652',7:'71222',8:'25252',9:'25716','?':'61202'
   };
+  // A pinned sheet beside a door always opens the old visiting options.
+  function doorNote({r,box},x,y){
+    box(x-8,y-9,17,20,walnut,ink,amber);
+    r(x-6,y-7,13,16,cream);r(x+3,y+6,4,3,gold);
+    r(x-2,y-10,5,5,ink);r(x-1,y-9,3,3,red);r(x-1,y-9,2,1,cream);
+    r(x-4,y-3,9,2,teal);r(x-4,y+1,9,1,walnut);r(x-4,y+4,6,1,walnut);
+  }
   function kit(canvas){
     const d=canvas.getContext('2d'),{rect:r,ellipse:e,poly:f}=FarmArt.brush(d),w=canvas.width,h=canvas.height;
     d.imageSmoothingEnabled=false;
@@ -768,5 +775,5 @@ window.FarmPlacesArt=(()=>{
     }
     return motion;
   }
-  return {paint,stops,kit,markings,swing,car,bell,coast,glints,bloom};
+  return {paint,stops,kit,doorNote,markings,swing,car,bell,coast,glints,bloom};
 })();

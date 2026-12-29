@@ -496,6 +496,12 @@ window.FarmScore=(()=>{
     '.4-68--- 3---5--3 2---4-6- 3--1---- 4-68--a- 9--7-5-- 8--3---5 6------. 2---6-4- 1-4--86- 5--.3--5 6----.3- 4---8-6- 5---2-7- 8--.5-3- 1-------',
     '1---.468 5--3.1-- 2-.4-6-- 3---1---');
 
+  // Original circle dance. Reeds call across the room, a fiddle answers,
+  // then the trumpet takes everyone up a fourth for the last round.
+  part('lchaim','L’chaim · One Chair Short','Old Jewry',62,282,8,'skip','reed violin trumpet',
+    'ASAA DASA AFDE DSAA',
+    '6.68-9a8 7-s7-3.s 68a-9865 6--.3.56 4.468-64 3-568-a9 7-9-s-7s 6--.6.78 a.aa-cba b-a86-54 4689b-98 7--53-57 9.98-642 3-7-s.75 68a-9865 6---.3s7',
+    '3.5-3-1. .37-s-37 3.561-35 1--.3.5.');
   // Relative amplitudes of the partials, attack, release, decay time and
   // depth of the slow pitch motion. A zero decay is a held instrument.
   const voices={
@@ -519,7 +525,8 @@ window.FarmScore=(()=>{
   };
   let ac=null,master=null,bank=new Map(),performanceBus=null,driver=0,muting=0;
   let area='',time={},playing=false,away=false,preview='',available=true,played=0,scene='';
-  const prefs=()=>FarmLife.get('score',{enabled:false,quiet:false});
+  // Let the live band play in its own room unless the player turned music off.
+  const prefs=()=>FarmLife.get('score',{enabled:area==='london-room-jewry',quiet:false});
   const noiseInstrument=name=>!voices[name][0].length;
   // A whole number of cycles in a loop, including the chorus and vibrato,
   // keeps even a long, transposed string note continuous across the seam.
@@ -681,6 +688,11 @@ window.FarmScore=(()=>{
       if(full&&b>=8&&b<=13&&n>=2&&k!=='letter'){
         beat(tender?'flute':'horn',pitch-12,n*.91,.071,3,.041);
       }
+    }
+    if(p.id==='lchaim'){
+      if(i===2||i===6)beat('pluck',root+h[2],.58,.07,i===2?1:3);
+      if(i===7&&b%4===2)beat('violin',root+tones.s,.4,.08,3,.42);
+      if(i===0&&b%4===3)beat('cello',root-3,2,.10,1);
     }
     if(k==='invention'){
       const counter=['3-58-3','2-4-8-','6.38-6','5-2N--','4-.13-','3-58-3','2-4-6-','5.27-5',
@@ -1114,6 +1126,7 @@ window.FarmScore=(()=>{
         return 'ink';
       }
     }
+    if(area==='london-room-jewry')return 'lchaim';
     if(area==='booth-lane')return 'crossing';
     if(['neighbor-cutting','neighbor-shed','neighbor-glass','neighbor-oven','neighbor-stairs'].includes(area))return 'wheel';
     if(area==='thursday-river')return 'ferryride';

@@ -1,6 +1,5 @@
-/* Only the public stair and gallery are ordinary portals. A caller must
-   still ask for the visit at each door. The reciprocal address on the
-   mat is for FarmGame's return position. */
+/* Apartment doors go through the visit clock, even on a direct walk.
+   The reciprocal address on the mat is for FarmGame's return position. */
 'use strict';
 window.FarmFlatWalk=(()=>{
   const S=FarmFlatStreet,L=FarmFlatLife,B=FarmFlatArt;
@@ -29,8 +28,9 @@ window.FarmFlatWalk=(()=>{
       for(let x of [0,m+48])for(let y of [92,242])blocks.push({x,y:y-80,w:m-48,h:81,key:'rail'+x+y});
       for(let q of L.groups[n]){
         const {x,y}=S.xy(q);
-        look('door-'+q,L.name(q)+' · '+L.light(q,t),x-9,y+8,84,76,
-          {to:L.floor(q),arrival:{x:x-9,y:y+27}});
+        look('door-'+q,L.name(q)+' · '+L.light(q,t),x-11,y+8,44,69,
+          {enter:true,to:L.floor(q),arrival:{x:x-11,y:y+24}});
+        look('note-'+q,L.name(q)+' · Visiting note',x+26,y+8,30,47);
       }
     }else{
       const {obj,win,shelf,sofa,plant}=B.layout(k);
@@ -75,7 +75,8 @@ window.FarmFlatWalk=(()=>{
     const id=t.flatPort,key=t.id,D=FarmFlatDoor;
     if(!L.own()||L.current()!==id)return;
     if(key==='notes')return D.directory(L.hall());
-    if(key.startsWith('door-'))return D.door(key.slice(5));
+    if(key.startsWith('door-'))return L.visit(key.slice(5),{direct:true});
+    if(key.startsWith('note-'))return D.door(key.slice(5));
     const k=L.room();
     if(!L.valid(k))return;
     if(!L.inside(k))return D.door(k);

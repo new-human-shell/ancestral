@@ -53,7 +53,7 @@ def run(browser):
 
     # Standing in London, find Ramya on her outdoor walk at home in Austin.
     ev("FarmLondon.travel('bank')")
-    origin=ev("FarmDay.position()")
+    origin=ev("FarmSpaceTime.at()")
     field=search('follow Jason')
     assert 'zombie' not in p.locator('.st-list [data-follow=jason]').inner_text().lower()
     field.press('Enter')
@@ -69,7 +69,7 @@ def run(browser):
     p.locator('.st-list [data-follow=ramya]').tap()
     step(300)
     start,first=near('ramya','outside')
-    assert ev("FarmSpaceTime.at().map")==origin['map']
+    assert ev("FarmSpaceTime.at()")==origin and origin['home']
     step(1900)
     end,last=near('ramya','outside')
     assert hypot(last['x']-first['x'],last['y']-first['y'])>10,(first,last)

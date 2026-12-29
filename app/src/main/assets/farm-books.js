@@ -3,11 +3,11 @@
    the farm clock. A few finished objects can live outside the book. */
 'use strict';
 window.FarmBooks=(()=>{
-  const titles={library:'The reading room',fold:'Axiom S',math:'Burn Math Class',sudo:'Sudocode',we:'We · The Nameless',
+  const titles={library:'The reading room',fold:'Axiom S',math:'Burn Math Class',sudo:'Sudocode',we:'We · Two accounts',samuel:'Samuel · Who killed Goliath?',
     radical:'Radicalize',writing:'A history of writing',school:'New Human School',workshop:'The weaving room'};
   const shelf=[
     ['math','Carry Mathematics across a gap.'],['sudo','Wake a world with two keys.'],
-    ['we','Save two accounts of one flood.'],['radical','Make tea before the last star goes out.'],
+    ['abraham','Walk to Egypt with Sarah and a very loud cloud.'],['we','Compare two accounts of the flood.'],['radical','Make tea before the last star goes out.'],
     ['writing','Get a message past the end of a voice.'],
     ['school','Help the neighbors build a school.'],['workshop','Draw a pattern and work the loom.']
   ];
@@ -23,8 +23,8 @@ window.FarmBooks=(()=>{
     if(shelf){
       arrange(shelf,[
         ...take(/^to-fold$/),
-        group('Numbers & machines',take(/^to-(math|sudo)$/),'Burn Math Class · Sudocode'),
-        group('Stories & signs',take(/^to-(we|radical|writing)$/),'We · Radicalize · A history of writing'),
+        group('Numbers & machines',take(/^to-(math|sudo|terrible)$/),'Burn Math Class · Sudocode · Terrible Trivia'),
+        group('Stories & signs',take(/^to-(abraham|we|radical|writing)$/),'We · Radicalize · A history of writing'),
         group('Through the doors',take(/^to-(school|workshop)$/),'New Human School · The weaving room'),
         ...buttons
       ]);
@@ -56,11 +56,13 @@ window.FarmBooks=(()=>{
     arrange(box,[...rows,...buttons,group(id==='school'?'Around the school':'Other paths',paths)]);
   }
   function open(start='library'){
+    if(start==='abraham')return FarmAbraham.open();
     let id=Object.hasOwn(titles,start)?start:'library',notice='',previous='',leaving=false;
     const books=FarmLife.get('books',{}),name=FarmLife.profile?.name||'Reader';
     function save(){FarmLife.set('books',books);}
     function go(to){
       notice='';save();
+      if(to==='abraham'){leaving=true;return FarmAbraham.open(()=>open('library'));}
       if(Object.hasOwn(titles,to))id=to;
       else {leaving=true;FarmLife.open(to);}
     }
@@ -106,9 +108,9 @@ window.FarmBooks=(()=>{
         add('<div class="bk-shelf">'+shelf.map(([k,caption],i)=>{
           const seen=books[k],flag=seen?.done?'Read':seen?'Resume':'';
           return '<button '+bind('to-'+k,()=>go(k))+'><i class="bk-spine spine-'+i+'"></i>'+
-            '<span><b>'+esc(titles[k])+'</b><small>'+esc(caption)+'</small></span>'+
+            '<span><b>'+esc(k==='abraham'?'We · The Nameless':titles[k])+'</b><small>'+esc(caption)+'</small></span>'+
             (flag?'<em>'+flag+'</em>':'')+'</button>';
-        }).join('')+'</div>');
+        }).join('')+'<button '+bind('to-terrible',()=>go('terrible'))+'><i class="bk-spine spine-3"></i><span><b>Terrible Trivia</b><small>Try to stump the faceless host.</small></span></button></div>');
       }else if(id==='fold')FarmChapters.read(c);
       else if(id==='school'||id==='workshop')FarmBookSchool[id](c);
       else{

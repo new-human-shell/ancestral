@@ -74,5 +74,20 @@ window.FarmHands=(()=>{
         [brass,'#fff8cf',k==='pick'?steel:'#9ad453'][i%3],pull<.64?2:1);
     }
   }
-  return {start,advance,draw,physical,get busy(){return !!motion;},cancel(){motion=null;}};
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  let packet;
+  function seedBag(d,p,bag,clock){
+    packet??=FarmYardArt.icon('seeds');
+    const t=still.matches?1:Math.min(1,1+(clock-bag.lands)/.85);
+    const x=Math.round(bag.sx+(bag.x-bag.sx)*t);
+    const y=Math.round(bag.sy+(bag.y-bag.sy)*t*t-8*Math.sin(t*Math.PI));
+    p.ellipse(bag.x,bag.y,8,2,'#34243591');
+    d.drawImage(packet,x-12,y-22);
+    const glow=still.matches?1:Math.floor(clock*3)%2;
+    for(const side of [-1,1]){
+      const xx=x+side*10,yy=y-15+side*(glow?4:-4);
+      p.rect(xx-2,yy,5,1,'#ffce5f');p.rect(xx,yy-2,1,5,'#ffffcd');
+    }
+  }
+  return {start,advance,draw,physical,seedBag,get busy(){return !!motion;},cancel(){motion=null;}};
 })();
