@@ -20,7 +20,7 @@ window.FarmSixQuest=(()=>{
     return Math.min(99,Math.round((intro+cleared)*100/(3+stops.length)));
   }
   let active;
-  function open(replay=false){
+  function open(replay=true){
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-score="mute">'+
       '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
@@ -32,7 +32,7 @@ window.FarmSixQuest=(()=>{
       controls=root.querySelector('.six-controls'),playlist=root.querySelector('.six-playlist'),
       score=FarmSixMusic.attach(root),voice=FarmSixVoice.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
     const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
-    const repeat=!!saved&&(replay||!FarmLife.get(take,false));
+    const repeat=!!saved&&replay;
     let preview=repeat&&saved.phase==='adventure';
     const s=saved&&!repeat?JSON.parse(JSON.stringify(saved)):fresh();
     function meter(){
@@ -42,7 +42,8 @@ window.FarmSixQuest=(()=>{
     }
     function save(){
       meter();
-      if(!preview)FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
+      // A visit starts at the door. Never rewind an existing checkpoint.
+      if(!preview&&(!repeat||progress(s)>=progress(saved)))FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
     }
     meter();
     FarmLife.set(take,true);
@@ -316,8 +317,9 @@ window.FarmSixQuest=(()=>{
     }
     function nap(){
       score.cue('silence');
-      timed('nap',10,'1:45 PM','Skip to 2:00',()=>choose('2:00 PM','Mei   ·   Mobile',[
-        ['Call Mei',()=>dial('mei',story.two,arrive)]]));
+      scene='gift';stageAt=now;
+      say(story.gift,()=>timed('nap',10,'1:45 PM','Skip to 2:00',()=>choose('2:00 PM','Mei   ·   Mobile',[
+        ['Call Mei',()=>dial('mei',story.two,arrive)]])));
     }
     function callback(){
       choose('Call ended','Mei   ·   Mobile',[
@@ -335,13 +337,14 @@ window.FarmSixQuest=(()=>{
       if(field){field.close();field=null;}
       scene='room';family=costume=false;call=caption='';
       heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
-      say(story[0],()=>{
-        scene='gift';stageAt=now;
-        say(story.gift,()=>{
-          scene='friday';
-          say(story.friday,phone);
-        });
-      });
+      say(story[0],phone);
+      if(repeat&&saved.phase!=='start'){
+        const actions=document.createElement('div');actions.className='six-row';
+        const nextLine=controls.querySelector('.six-next');
+        controls.append(actions);actions.append(nextLine);
+        const resume=button(actions,'Continue save',()=>open(false));
+        resume.dataset.resume='';
+      }
     }
     score.unlock();frame=requestAnimationFrame(tick);
     if(s.phase==='adventure')launch();

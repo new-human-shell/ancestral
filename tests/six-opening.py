@@ -24,12 +24,16 @@ def run(browser):
     }''')
     p.clock.run_for(200)
     lines=[]
-    for i in range(150):
+    for i in range(240):
         text=p.locator('.six-controls').inner_text()
         lines.append(text)
         if 'Step through together' in text: break
+        if text.startswith('Jarrod') and 'Yeah.' in text and len(lines)<17:
+            assert p.evaluate("modal.querySelector('audio').paused")
+        if 'I can fix this.' in text:
+            assert p.evaluate("modal.querySelector('audio').dataset.track==='main'")
         if 'Call Ramya' in text:
-            p.evaluate("closeModal(); FarmSixQuest.open()")
+            p.evaluate("closeModal(); FarmSixQuest.open(false)")
             assert 'Call Ramya' in p.locator('.six-controls').inner_text()
         if 'Skip to 2:00' in text:
             p.clock.fast_forward(5000)

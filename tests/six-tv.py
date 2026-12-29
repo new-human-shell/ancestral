@@ -73,6 +73,10 @@ def run(browser):
         FarmLife.set('sixFeetApart', {...FarmLife.get('sixFeetApart'), phase:'team'});
         FarmSixQuest.open();
     }""")
+    playing('marle')
+    assert 'COVID' in game.locator('.six-controls').inner_text()
+    assert page.evaluate("FarmLife.get('sixFeetApart').phase==='team'")
+    game.locator('[data-resume]').tap()
     assert mode.input_value() == 'bundled'
     for _ in range(20):
         if game.locator('.six-speech h3').inner_text() == 'Luna':
