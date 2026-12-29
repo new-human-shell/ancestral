@@ -21,19 +21,19 @@ pixels = """() => {
 }"""
 
 sample = """({role,actors,area='london-street',hide=false})=>{
-    let age=0,seed=561,draw=false,passing=false,calling=false,laughing=false;
+    let age=0,seed=561,draw=false,passing=false,calling=false,praying=false;
     const sky=FarmWeather.create(()=> (seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
     const player=area==='london-city'?FarmLondon.nodes.find(s=>s.id==='bank'):{x:140,y:185};
     const camera={x:player.x-140,y:player.y-185};
     const d=document.createElement('canvas').getContext('2d');
     d.drawImage=()=>{draw=true};
-    let passes=0,ramya=0,jason=0,laughs=0;
+    let passes=0,ramya=0,jason=0,bows=0;
     for(let clock=.5;clock<24000;clock+=.5){
         draw=false;
         const cast=hide&&passing&&age>=9&&age<=15?[]:actors;
         const frame=sky.paint({d,p:{rect(){}},area,camera,width:195,height:264,
             clock,time:{minutes:180},day:20261228,player,actors:cast,role});
-        if(draw&&!passing){passes++;calling=laughing=false;age=0;}
+        if(draw&&!passing){passes++;calling=praying=false;age=0;}
         if(draw)age+=.5;
         passing=draw;
         if(frame?.call&&!calling){
@@ -41,12 +41,12 @@ sample = """({role,actors,area='london-street',hide=false})=>{
             if(frame.call==='ramya')ramya++;
             else if(frame.call==='jason')jason++;
         }
-        if(frame?.reaction&&!laughing){
-            if(!calling)throw Error('laugh without a call');
-            laughing=true; laughs++;
+        if(frame?.prayer&&!praying){
+            if(!calling)throw Error('bow without a call');
+            praying=true; bows++;
         }
     }
-    return [passes,ramya,jason,laughs];
+    return [passes,ramya,jason,bows];
 }"""
 
 # Capture the cloud in world coordinates while moving both player and camera.
@@ -70,22 +70,109 @@ chase = """({summon,dir,move})=>{
     return path;
 }"""
 
+# Read the wrapped canvas text one frame at a time. The cast may change
+# between a failed drop, the successful handoff and the spoken line.
+dialogue = """()=>{
+    const d=document.createElement('canvas').getContext('2d');
+    const npc=sex=>({x:140,y:160,person:{sex,age:28}});
+    const live=role=>({x:140,y:160,id:'porch:'+role,online:true,role,person:Homestead.actor(role)});
+    const woman=npc('Female'),man=npc('Male');
+    function visit({role='jason',profile=Homestead.actor(role),actor=woman,after=actor,
+                    first=actor,passing=false,decline=false,edge=false}={}){
+        const sky=FarmWeather.create(()=>.45),lines=new Set(),path=[],drops=[],prayer=[];
+        const player={x:edge?40:120,y:160};
+        let words=[],attempts=0;
+        d.fillText=s=>words.push(s);
+        d.drawImage=()=>path.push([clock,d.getTransform().e]);
+        if(!passing)sky.summon();
+        function dropSeeds(x,y,n){
+            if(++attempts===1||decline)return false;
+            drops.push([clock,x,y,n]);
+            return true;
+        }
+        let clock;
+        for(clock=0;clock<(edge?35:passing?260:11);clock+=.25){
+            words=[];
+            const near=drops.length?after:attempts?actor:first;
+            const frame=sky.paint({d,p:{rect(){}},area:'london-street',camera:{x:0,y:0},width:240,height:300,
+                map:{w:240,h:300,roomAt:x=>x>150},time:{minutes:700},day:20261228,clock,
+                role,profile,player,actors:near?[near]:[],dropSeeds});
+            if(frame?.prayer?.target===player)prayer.push([clock,frame.prayer.until]);
+            if(words.length)lines.add(words.join(' '));
+        }
+        return {lines:[...lines],path,drops,prayer};
+    }
+    const solo=visit({actor:null}),ordinary=visit({passing:true,actor:null});
+    const pair=visit({passing:true});
+    const excluded=[man,{...woman,asleep:true},{...woman,child:true},{...woman,carried:true},
+        {...woman,species:'dog'},{...woman,y:203},{...woman,x:151},{...woman,role:'susie'},live('luna'),
+        ...[{relation:'Sister'},{pet:{species:'cat'}},{age:17},{appearance:{visualAge:15}}]
+            .map(change=>({...woman,person:{...woman.person,...change}}))];
+    return {
+        solo:solo.lines, prayer:solo.prayer, excluded:excluded.map(actor=>visit({actor}).lines),
+        edge:visit({passing:true,edge:true,actor:{...woman,x:60}}).lines,
+        young:visit({profile:{sex:'Male',age:16}}).lines,
+        declined:visit({decline:true}).lines, late:visit({actor:null,after:woman}).lines,
+        left:visit({actor:null,first:woman}).lines, atDrop:visit({first:null,after:null}).lines,
+        male:visit({actor:live('mei')}).lines, female:visit({role:'mei',actor:man}).lines,
+        reverse:visit({role:'mei',actor:live('jason')}).lines, passing:pair.lines,
+        samePath:JSON.stringify(pair.path)===JSON.stringify(ordinary.path),
+        sameDrops:pair.drops.length>=4&&JSON.stringify(pair.drops)===JSON.stringify(ordinary.drops)
+    };
+}"""
+
+def check_dialogue(page):
+    result = page.evaluate(dialogue)
+    assert result['solo'] == ['Here’s the seed, Abe. Spread it.']
+    assert result['edge'] == result['solo']
+    assert [t for t, end in result['prayer']] == [5+i/4 for i in range(8)]
+    assert all(abs(end-6.86)<.001 for t, end in result['prayer'])
+    for lines in result['excluded']:
+        assert lines == result['solo'], lines
+    assert result['young'] == ['Abe, plant these seeds.']
+    for case in ('declined', 'late', 'left'):
+        assert result[case] == result['solo'], (case, result[case])
+    assert result['atDrop'] == result['male'] == ['Hey Abe, tell that girl God sent you. Works every time.']
+    assert result['female'] == result['reverse'] == ['Abe, babe. Good men everywhere. See? There’s one.']
+    assert result['passing'][:2] == result['male'] + ['Get cracking, you two. We’ve got a team to build.']
+    assert result['samePath'] and result['sameDrops'], result
+
 def run(browser):
     page, errors = farm['household'](browser, 16, 0, day=28)
     page.context.set_offline(True)
     ev = page.evaluate
     ev("()=>{FarmTowns.walk('wilmington');FarmGame.visitPlace('food-riverwalk')}")
+    # Observe the actual character draw in the Riverwalk scene. The listener
+    # stays planted and the cloud remains on its normal schedule.
+    ev("""()=>{
+        const d=document.querySelector('#farm-canvas').getContext('2d'),draw=d.drawImage;
+        window.bows=[];
+        d.drawImage=function(src,...args){
+            if(src.width===40&&src.height===36&&args.length===2)bows.push([args[0]+20,args[1]+35]);
+            return draw.call(this,src,...args);
+        };
+    }""")
     page.clock.run_for(11000)
     first = ev(pixels)
     page.clock.run_for(3000)
     again = ev(pixels)
     page.clock.run_for(2000)
     reply = ev(pixels)
+    if os.getenv('SNAPS'):
+        page.screenshot(path=Path(os.environ['SNAPS'])/'river-prayer.png')
     print('Ink at 11, 14 and 16 seconds', first, again, reply, flush=True)
     assert 300 < first[0] < again[0] and reply[0] < 50
-    assert reply[1] > 100 and reply[2] < 60 and not any(t[3] for t in [first, again, reply])
+    assert max(reply[1:3]) < 60 and not any(t[3] for t in [first, again, reply])
+    assert ev("""()=>{
+        const r=FarmGame.inspect().actors.find(a=>a.role==='ramya');
+        return bows.length>0&&bows.every(([x,y])=>x===Math.round(r.x)&&y===Math.round(r.y));
+    }"""),ev('bows')
     page.clock.run_for(3000)
     assert ev(pixels)[1] < 60
+    ev('bows.length=0')
+    page.clock.run_for(300)
+    assert not ev('bows.length')
+    check_dialogue(page)
 
     def observe(role, actors=None, **options):
         return ev(sample, dict(role=role, actors=actors or [], **options))

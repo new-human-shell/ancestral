@@ -580,7 +580,71 @@ window.FarmSprites = (() => {
       frames.set(key,canvas);
       return canvas;
     }
-    return {frame,headOffset:size.top-2};
+    // Turn in profile so the palms and the nod read at walking scale.
+    // Keep the shoes on the original heel line. Rotate the shirt at the
+    // hips and the head at the neck, sampling each layer on the pixel grid.
+    function prayer(direction,phase){
+      const step=Math.round(phase*20),key='prayer:'+direction+step;
+      if(frames.has(key))return frames.get(key);
+      if(a.seated||a.asleep)return frame();
+      const canvas=document.createElement('canvas');
+      canvas.width=40;canvas.height=36;
+      const d=canvas.getContext('2d');
+      d.imageSmoothingEnabled=false;
+      if(direction==='left'){
+        d.translate(40,0);d.scale(-1,1);d.drawImage(prayer('right',phase),0,0);
+      }else{
+        const ease=(from,to)=>{
+          const t=Math.max(0,Math.min(1,(step-from)/(to-from)));
+          return t*t*(3-2*t);
+        };
+        const raise=ease(1,6)-ease(17,20),bow=ease(7,12)-ease(14,18);
+        const chin=ease(0,3)-ease(6,10);
+        const {top,waist,small}=size,neck=top+11;
+        const part=document.createElement('canvas');
+        part.width=40;part.height=36;
+        const ink=part.getContext('2d'),draw=pen(ink,colors);
+        ink.translate(12,4);
+        d.translate(12,4);
+        legs(pen(d,colors),a,true,false,0,waist,small);
+        function tilt(y,degrees){
+          d.translate(8,y);d.rotate(degrees*Math.PI/180);d.translate(-8,-y);
+        }
+        function stamp(){
+          d.drawImage(part,-12,-4);
+          ink.clearRect(-12,-4,40,36);
+        }
+        tilt(waist,22*bow);
+        ink.save();ink.translate(0,top);
+        longHair(draw,a,true,false,small,0);ink.restore();
+        shirt(draw,a,true,false,neck,waist);
+        stamp();
+        d.save();tilt(neck,5*bow-22*chin);
+        ink.save();ink.translate(0,top);
+        head(draw,bow>.35?{...a,asleep:true}:a,true,false,small,0);
+        ink.restore();stamp();d.restore();
+        // Fold both elbows inward. The near sleeve crosses the far cuff.
+        const elbow=waist-(small?1:3),wrist=Math.round(waist-1-raise*(waist-neck-3));
+        for(const far of [true,false]){
+          const x=far?9:6,hand=Math.round(x+raise*(14-x));
+          const joint=Math.round(x+raise*2);
+          for(let y=neck+1;y<=elbow;y++){
+            const at=Math.round(x+(joint-x)*(y-neck)/(elbow-neck));
+            draw(at-1,y,far?'OSDO':a.shirt===12?'qlfq':y===neck+1?'.OO.':'OLMO');
+          }
+          for(let i=0;i<=hand-joint;i++){
+            const y=Math.round(elbow+(wrist-elbow)*i/Math.max(1,hand-joint));
+            draw(joint+i,y-1,far?['D','S','O']:['O','L','M','O']);
+          }
+          if(raise<.5)draw(hand-1,wrist,['qflq','qfsq','.qq.']);
+        }
+        if(raise>=.5)draw(12,wrist-4,['.qq.','qlfq','qhfq','qlsq','qfsdq','.qqq.']);
+        stamp();
+      }
+      frames.set(key,canvas);
+      return canvas;
+    }
+    return {frame,prayer,headOffset:size.top-2};
   }
   return {create};
 })();

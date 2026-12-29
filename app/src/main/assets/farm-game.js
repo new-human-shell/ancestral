@@ -9,6 +9,7 @@ window.FarmGame=(()=>{
   const hash=s=>Array.from(String(s)).reduce((n,c)=>(Math.imul(n,31)+c.codePointAt(0))>>>0,1);
   const art=()=>window.FarmArt;
   const weather=FarmWeather.create();
+  let prayer=null;
   let seedBags=[];
   let ui,cfg,model,camera={x:0,y:0},player={x:0,y:129,face:'down',walking:false,stride:0},scene='outside',houseId=null;
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,moving=false,lastPaint=0;
@@ -968,6 +969,7 @@ window.FarmGame=(()=>{
     const playingKids=window.FarmChildWorld?.step?.({actors:localActors(),area,time,clock,player,dt,pathTo,travel,animate,sitting,dist,note});
     for(const a of actors){
       if(playingKids?.has(a))continue;
+      if(prayer?.target===a&&clock<prayer.until&&!a.online){animate(a,0);continue;}
       if(map?.stepActor?.(a,{player,dt,clock,pathTo,travel,animate,dist,note}))continue;
       if(a.carried){a.x=player.x;a.y=player.y;a.face=player.face;continue;}
       if(a.awakeUntil&&clock>a.awakeUntil){a.awakeUntil=0;if(a.bed)a.asleep=true;}
@@ -1761,8 +1763,10 @@ window.FarmGame=(()=>{
       if(area==='rabbit')FarmHearth.beat(localActors(),clock,player,time);
       const lead=FarmFollow.step();
       pendingStep=null;
-      const distance=held.size?walk(moveX,moveY,dt*speed):lead?trailStep(lead,dt):followRoute(dt*speed);
-      if(held.has('edge')&&dt>0&&distance<.001)end('edge');
+      // Keep the route and held controls so the same walk resumes after the bow.
+      const bowing=prayer?.target===player&&clock<prayer.until;
+      const distance=bowing?0:held.size?walk(moveX,moveY,dt*speed):lead?trailStep(lead,dt):followRoute(dt*speed);
+      if(!bowing&&held.has('edge')&&dt>0&&distance<.001)end('edge');
       animate(player,distance);moving=player.walking;
       logWalk(distance);
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
@@ -2263,6 +2267,10 @@ window.FarmGame=(()=>{
       d.drawImage(src,0,0,24,28,x-12,y-22,24,28);
       FarmJingArt.ornament(p,actor,x,y+6);return;
     }
+    if(prayer?.target===actor&&!(FarmYard.glasses&&!self&&!actor.online)){
+      const pose=actorSprites.get(spriteKey(person,false))?.prayer?.(prayer.face,prayer.phase);
+      if(pose){d.drawImage(pose,x-pose.width/2,y+1-pose.height);return;}
+    }
     const leaning=self&&FarmHands.busy&&FarmHands.lean(d,x,y,animTime);
     d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
@@ -2396,11 +2404,13 @@ window.FarmGame=(()=>{
       if(a.carried)continue;
       if(a.x<camera.x-20||a.x>camera.x+width+20)continue;
       sprites.push({y:a.y,draw:()=>{
-        character(d,p,a.person,a.lean?{...a,x:a.x+a.lean}:a);
+        const bowing=prayer?.target===a;
+        character(d,p,a.person,a.lean&&!bowing?{...a,x:a.x+a.lean}:a);
         if(a.online){
           const x=Math.round(a.x),y=Math.round(a.y)-33+Math.floor(Math.sin(clock*3));
           p.rect(x-3,y-1,7,3,'#204235');p.rect(x-2,y-2,5,5,'#204235');p.rect(x-1,y-1,3,3,'#73f7a7');
-        }else map?.accessories?.(d,a,clock);
+        }else if(bowing)return;
+        else map?.accessories?.(d,a,clock);
         if(a.task)FarmHearth.item(p,a,clock);
         if(!a.online&&!map&&!window.PetArt?.isPet(a.person))activity(p,a);
       }});
@@ -2409,12 +2419,17 @@ window.FarmGame=(()=>{
     const squareMile=FarmClimate.cityRain(area,player);
     if(!squareMile)FarmClimate.paint(p,area||scene,time,clock,player,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
+    const traveler=FarmYears.player(model.profile,area);
+    const sky=weather.prepare({d,p,area:area||scene,map,camera,width,height,clock,time,day:sharedDay(),dropSeeds,
+      role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
+    prayer=sky?.prayer;
+    if(prayer?.target===player&&(sitting||FarmHands.busy))prayer=null;
     sprites.push({y:player.y,draw:()=>{
       // The far hand carries the tool. Keep raised blades behind the face.
-      const person=FarmYears.player(model.profile,area),front=self.face==='down';
-      if(!front)FarmHands.draw(d,p,self,clock,person.appearance);
-      character(d,p,person,self,true);
-      if(front)FarmHands.draw(d,p,self,clock,person.appearance);
+      const front=self.face==='down';
+      if(!front)FarmHands.draw(d,p,self,clock,traveler.appearance);
+      character(d,p,traveler,self,true);
+      if(front)FarmHands.draw(d,p,self,clock,traveler.appearance);
     }});
     window.FarmAlongRoad?.draw({area,map,sprites,d,p,character});
     sprites.sort((a,b)=>a.y-b.y);for(const s of sprites)s.draw();
@@ -2439,10 +2454,8 @@ window.FarmGame=(()=>{
     }
     if(squareMile)FarmClimate.paint(p,area,time,clock,player,camera,width,height);
     // Roofs and rain must not hide the cloud's words.
-    const sky=weather.paint({d,p,area:area||scene,map,camera,width,height,clock,time,day:sharedDay(),dropSeeds,
-      role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,actors:visible});
+    sky?.draw();
     for(const bag of seedBags)FarmHands.seedBag(d,p,bag,clock);
-    weather.reply(p,sky);
     const clue=map&&FarmDay.clue();
     if(clue){
       const target=map.targets.find(t=>t.id===clue.id);

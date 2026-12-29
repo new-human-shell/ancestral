@@ -75,11 +75,11 @@ def run(browser):
     assert p.inner_text('[data-tool=seeds] small') == '3'
     step(4300)
     shot('promise')
-    assert 'Spread that seed, baby.' in ev("[...lines].join(' ')"),ev("[...lines]")
+    assert 'Here’s the seed, Abe. Spread it.' in ev("[...lines].join(' ')"),ev("[...lines]")
     ev("FarmGame.summonYahweh()")
     step(7500)
     shot('stars')
-    assert 'Your seed will be like the stars in the sky.' in ev("[...lines].join(' ')"),ev("[...lines]")
+    assert 'See those stars, Abe? So shall thy seed be.' in ev("[...lines].join(' ')"),ev("[...lines]")
     bed('seeds')
     choose('sunflower')
     assert bag()['seeds'] == 2 and stage() == 'seed'
