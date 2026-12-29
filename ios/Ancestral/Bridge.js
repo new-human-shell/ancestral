@@ -52,7 +52,7 @@
       else send('foosballConfigure','','0','family');
     },
     notify(id,kind){
-      if(typeof id==='string' && /^[a-f0-9]{32}$/.test(id) && ['invite','cancel','clear'].includes(kind))
+      if(typeof id==='string' && /^[a-f0-9]{32}$/.test(id) && ['invite','cancel','abc-invite','abc-cancel','clear'].includes(kind))
         send('foosballNotify',id,kind);
     }
   })});

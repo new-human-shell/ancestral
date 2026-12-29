@@ -49,6 +49,7 @@ def run(browser):
         p.tap('#farm-telephone')
         step()
         pins(expected)
+        assert p.locator('[data-app=abcHouse]').inner_text() == 'ABC House'
 
     def drag(source, target):
         # Use the actual pin hitboxes, including the narrow fifth cell.
@@ -165,6 +166,11 @@ def run(browser):
         eligible = name in ('Mei', 'Ramya', 'Luna')
         assert ev('FarmSpaceTime.allowed()') == eligible, name
         open_phone(household if eligible else ordinary)
+        p.tap('[data-app=abcHouse]')
+        assert p.locator('#abc-house').is_visible(), name
+        p.tap('#abc-exit')
+        step()
+        assert ev("modal.open && document.activeElement.dataset.app==='abcHouse'"), name
         assert p.locator('[data-app=spacetime]').count() == int(eligible)
         if eligible:
             p.tap('[data-shortcut=spacetime]')

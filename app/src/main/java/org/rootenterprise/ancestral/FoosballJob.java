@@ -71,7 +71,7 @@ public final class FoosballJob extends JobService {
         return id!=null&&id.matches(HEX)&&("invite:"+id).equals(prefs(c).getString("last",""));
     }
 
-    private static void display(Context c,String id,String kind){
+    private static void display(Context c,String id,String kind,boolean abc){
         if(id==null||!id.matches(HEX))return;
         SharedPreferences saved=prefs(c);
         if(!saved.contains("key"))return;
@@ -87,7 +87,9 @@ public final class FoosballJob extends JobService {
         if(!invite&&!"cancel".equals(kind))return;
         if(previous.equals(kind+":"+id)||invite&&previous.endsWith(":"+id))return;
         if(!permitted(c)){disable(c);return;}
-        String body=invite?"You’ve been invited to play foosball.":"Sorry, they walked away. Maybe next time.";
+        String body=abc
+                ?(invite?"You’ve been invited to play ABC House.":"That ABC House invitation ended. Maybe next time.")
+                :(invite?"You’ve been invited to play foosball.":"Sorry, they walked away. Maybe next time.");
         Intent intent=new Intent(c,MainActivity.class).setAction(OPEN+(invite?id:"cancel"));
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL)
                 :new Notification.Builder(c).setDefaults(Notification.DEFAULT_ALL);
@@ -127,7 +129,7 @@ public final class FoosballJob extends JobService {
                     saved.edit().putString("key",key).putString("room",room).apply();
                     if(asking)return;
                     if(Build.VERSION.SDK_INT>=26)host.getSystemService(NotificationManager.class)
-                            .createNotificationChannel(new NotificationChannel(CHANNEL,"Foosball invitations",
+                            .createNotificationChannel(new NotificationChannel(CHANNEL,"Game invitations",
                                     NotificationManager.IMPORTANCE_HIGH));
                     if(Build.VERSION.SDK_INT>=33&&host.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                             !=PackageManager.PERMISSION_GRANTED){
@@ -155,7 +157,8 @@ public final class FoosballJob extends JobService {
         @JavascriptInterface public void notify(String id,String kind){
             host.runOnUiThread(()->{
                 if(!active()||asking)return;
-                try{display(host,id,kind);}
+                boolean abc="abc-invite".equals(kind)||"abc-cancel".equals(kind);
+                try{display(host,id,abc?kind.substring(4):kind,abc);}
                 catch(SecurityException revoked){disable(host);changed();}
             });
         }
@@ -215,9 +218,10 @@ public final class FoosballJob extends JobService {
                 if(code==401||code==403||code==410||!permitted(this)){disable(this);return;}
                 if(response==null||!last.equals(saved.getString("last","")))return;
                 JSONObject alert=response.optJSONObject("alert");
-                if(alert!=null)display(this,alert.optString("id"),alert.optString("kind"));
+                if(alert!=null)display(this,alert.optString("id"),alert.optString("kind"),
+                        "abc".equals(alert.optString("game")));
                 else if(response.has("alert")&&response.isNull("alert")&&last.startsWith("invite:"))
-                    display(this,last.substring(7),"clear");
+                    display(this,last.substring(7),"clear",false);
             }catch(SecurityException revoked){disable(this);}
             finally{jobFinished(params,false);}
         });

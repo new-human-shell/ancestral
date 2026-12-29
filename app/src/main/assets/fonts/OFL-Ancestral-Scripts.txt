@@ -1,11 +1,21 @@
-Ancestral Telugu and Ancestral Han
+Ancestral script fonts
 
 Ancestral Telugu is a modified version of Noto Sans Telugu.
 Copyright 2019 Google LLC. All Rights Reserved.
 
-Ancestral Han is a modified subset of Noto Sans CJK SC.
+Ancestral Han and Practice are modified subsets of Noto Sans CJK SC.
+Ancestral Traditional is a modified subset of Noto Sans CJK TC.
 © 2014-2021 Adobe (http://www.adobe.com/).
 Copyright 2010–2012 Google Corporation.
+
+Ancestral Alphabet is an outline subset of Noto Sans.
+Copyright 2015 Google LLC. All Rights Reserved.
+
+Ancestral Hebrew is an outline subset of Noto Sans Hebrew.
+Copyright 2019 Google Inc. All Rights Reserved.
+
+Ancestral Phoenician is an outline subset of Noto Sans Phoenician.
+Copyright 2017 Google Inc. All Rights Reserved.
 
 Ancestral Telugu and Ancestral Han replace the original outlines with pixel-grid outlines.
 Ancestral Practice keeps the original outlines in a smaller subset of Noto Sans CJK SC.

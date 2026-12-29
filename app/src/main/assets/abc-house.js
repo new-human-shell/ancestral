@@ -2,21 +2,29 @@
    Sound clips and outlines live in the app. No microphone, network or login. */
 'use strict';
 window.ABCHouse=(()=>{
-  const decks=[
+  const meaning=[
     ['First words',ABCCards.slice(0,36)],
     ['Kangxi',ABCCards.filter(c=>c[3]!=='H')],
     ['Heisig-style',ABCCards.filter(c=>c[3]!=='K')]
   ];
-  const side=112,minAccuracy=.74,prize='Hooray! You got three tickets!';
-  const paperFont='112px "Ancestral Practice"',key='abcHouse';
+  const side=112,minAccuracy=.74,prize='Hooray! You earned some tickets!';
+  const key='abcHouse';
+  let decks=meaning;
   let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner,beforeStroke,onTrack;
   const $=id=>dialog.querySelector('#abc-'+id);
   const current=()=>decks[deck][1][card];
+  const sound=()=>decks!==meaning;
+  const glyph=ch=>sound()?ch:(book.traditional?window.ABCTraditional:window.ABCSimplified)?.[ch]||ch;
+  const font=index=>sound()?'"'+decks[index][3]+'"':book.traditional?
+    '"Ancestral Traditional","Ancestral Practice"':'"Ancestral Practice","Ancestral Traditional"';
+  const lang=index=>sound()?decks[index][2]:(book.traditional?'zh-Hant':'zh-Hans');
+  const stamps=new Set([...ABCCards,...ABCAlphabet.decks.flatMap(d=>d[1])].map(row=>row[0]));
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
   const voices={};
-  let audio,turn=0,voice,hint,resetGames;
+  let audio,turn=0,voice,resetGames;
   function stop(){
-    clearTimeout(hint);turn++;
+    turn++;
+    ABCAlphabet.stop();
     if(voice){voice.stop();voice=null;}
   }
   function load(language){
@@ -38,7 +46,15 @@ window.ABCHouse=(()=>{
     try{
       audio??=new AudioContext();
       await audio.resume();
+      let previous;
       for(const [language,word] of list){
+        // Leave a whole second after the last clip ends. A fresh tap or
+        // leaving the room cancels the rest of the old phrase.
+        if(previous&&previous!==language){
+          await new Promise(resolve=>setTimeout(resolve,1000));
+          if(id!==turn)return;
+        }
+        previous=language;
         const clips=await load(language);
         if(id!==turn)return;
         const bytes=Uint8Array.from(atob(clips[word]),c=>c.charCodeAt(0));
@@ -54,6 +70,13 @@ window.ABCHouse=(()=>{
     }catch{if(id===turn)$('message').textContent='Tap a word to hear it again.';}
   }
   const english=()=>['english',current()[1]],chinese=()=>['mandarin',current()[2]];
+  function listen(which='both',prompt=false){
+    if(sound()){
+      stop();
+      ABCAlphabet.speak(deck,current(),()=>{if(!prompt)$('message').textContent='No voice installed';});
+    }else if(which==='both')say(english(),chinese(),...(prompt&&!book.tickets?[['english','Trace the shape.']]:[]));
+    else say(which==='english'?english():chinese());
+  }
   // Integer raster coordinates keep finger tolerance independent of screen size.
   function pixels(ctx){
     const rgba=ctx.getImageData(0,0,side,side).data;
@@ -82,14 +105,14 @@ window.ABCHouse=(()=>{
   function guide(){
     const ctx=$('guide').getContext('2d',{willReadFrequently:true});
     ctx.clearRect(0,0,side,side);
-    ctx.font=paperFont;
-    const ch=current()[0],m=ctx.measureText(ch);
+    ctx.font='112px '+font(deck);
+    const ch=glyph(current()[0]),m=ctx.measureText(ch);
     const w=m.actualBoundingBoxRight+m.actualBoundingBoxLeft,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
     const scale=Math.min(.94,86/Math.max(w,h));
     ctx.save();ctx.translate(side/2,side/2);ctx.scale(scale,scale);
     ctx.fillStyle='#b4c8c1';ctx.fillText(ch,m.actualBoundingBoxLeft-w/2,m.actualBoundingBoxAscent-h/2);ctx.restore();
     mask=pixels(ctx);near=spread(mask,6);
-    $('ink').setAttribute('aria-label','Trace '+ch+' · '+current()[1]+' · '+current()[2]);
+    $('ink').setAttribute('aria-label','Trace '+ch+' · '+current()[1]+(sound()?'':' · '+current()[2]));
   }
   function result(){
     const ink=pixels(pen),filled=spread(ink,5);
@@ -101,7 +124,11 @@ window.ABCHouse=(()=>{
     const coverage=hits/Math.max(1,count),accuracy=good/Math.max(1,stamped);
     // A filled square or repeated zigzags can cover an entire dense character.
     const scribble=stamped>Math.max(700,count*2.6)||travel>Math.max(120,count*.74);
-    return {coverage,accuracy,pass:coverage>=.80&&accuracy>=minAccuracy&&!scribble,reset:scribble||accuracy<.55};
+    // Keep the generous check for a child who asks us to look. Automatic
+    // credit waits for every part of the outline, in any order, within the
+    // same finger-width margin. Three strokes of 木 can already reach 80%.
+    const pass=coverage>=.80&&accuracy>=minAccuracy&&!scribble;
+    return {coverage,accuracy,pass,complete:pass&&hits===count,reset:scribble||accuracy<.55};
   }
   function point(e){
     const r=$('ink').getBoundingClientRect();
@@ -122,7 +149,6 @@ window.ABCHouse=(()=>{
   }
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
-    clearTimeout(hint);
     beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
     down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
     draw(e);
@@ -131,40 +157,48 @@ window.ABCHouse=(()=>{
     pen.putImageData(beforeStroke.ink,0,0);
     travel=beforeStroke.travel;
   }
+  function reward(){
+    if(won)return;
+    won=true;
+    book.tickets+=3;
+    if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
+    save();
+    dialog.classList.add('won');
+    $('message').textContent='Hooray! +3 tickets';
+    $('again').textContent='Again';
+    $('submit').disabled=true;
+    $('progress').value=1;
+    celebrate();
+  }
+  function submit(){
+    if(won||down!==null||!mask)return;
+    const score=result();
+    if(score.pass)return reward();
+    const retry=score.reset&&score.coverage>0;
+    $('message').textContent=retry?'Tap Erase to try again':'Keep tracing the gray lines';
+    $('erase').classList.toggle('suggest',retry);
+    say(['english',retry?'Try again!':'Keep going!']);
+  }
   function finish(e){
     if(e.pointerId!==down)return;
     if(e.type==='pointerup')draw(e);
     down=null;last=null;
     if(e.type!=='pointerup')return undoStroke();
     const score=result();
-    if(score.pass){
-      won=true;
-      book.tickets+=3;
-      if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
-      save();
-      dialog.classList.add('won');
-      $('message').textContent='Hooray! +3 tickets';
-      $('again').textContent='Again';
-      $('progress').value=1;
-      celebrate();
-    }else if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
+    if(score.complete)return reward();
+    if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
       // A stray swipe should not spoil the work already on the page.
       // Keep the good strokes and their progress, including after a turn.
       undoStroke();
-      $('message').textContent='Keep tracing the gray lines';
-      hint=setTimeout(()=>say(['english','Keep going!']),2600);
     }else{
       onTrack=score.coverage>0&&score.accuracy>=minAccuracy&&!score.reset;
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
-      $('message').textContent=score.reset?'Tap Erase to start over':'Trace the gray lines';
-      $('erase').classList.toggle('suggest',score.reset);
-      // Let a child finish a series of short strokes without talking over them.
-      if(score.reset||score.coverage<.3)
-        hint=setTimeout(()=>say(['english',score.reset?'Try again!':'Keep going!']),2600);
     }
+    $('message').textContent='Trace the gray lines';
+    $('erase').classList.remove('suggest');
   }
   function celebrate(...words){
-    say(...words,['english',prize]);
+    say(...words,['celebrate',prize]);
     if(audio?.state==='running'){
       for(const [i,hz] of [523,659,784].entries()){
         const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.09;
@@ -181,38 +215,81 @@ window.ABCHouse=(()=>{
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');
     $('progress').value=0;$('again').textContent='Erase';
+    $('submit').disabled=false;
     $('message').textContent='Trace with your finger';
     $('erase').classList.remove('suggest');
   }
   function save(){
     $('total').textContent=book.tickets;
-    if(owner===player())FarmLife.set(key,{...book,deck,card});
+    // Keep the original deck and card fields for existing Meaning saves.
+    if(sound()){book.soundDeck=deck;book.soundCard=card;}
+    else{book.deck=deck;book.card=card;}
+    if(owner===player())FarmLife.set(key,{...book});
+  }
+  function selectSection(id){
+    decks=id==='sound'?ABCAlphabet.decks:meaning;
+    book.section=sound()?'sound':'meaning';
+    const index=sound()?book.soundDeck:book.deck;
+    deck=Number.isInteger(index)&&decks[index]?index:0;
+    const page=sound()?book.soundCard:book.card;
+    card=Number.isInteger(page)&&decks[deck][1][page]?page:0;
+    for(const b of $('sections').children)b.setAttribute('aria-pressed',String(b.dataset.section===book.section));
+  }
+  function changeSection(id){
+    if(!$('library').hidden){
+      if(id!==book.section){selectSection(id);show(card,false);}
+      library();return;
+    }
+    if(id===book.section)return library();
+    selectSection(id);show(card);
   }
   function show(index,speak=true){
     const len=decks[deck][1].length;
     card=(index+len)%len;
     $('library').hidden=true;$('practice').hidden=!$('play').hidden;
+    $('actions').prepend($('sections'));
     $('library').replaceChildren();
     $('exit').setAttribute('aria-label','Return to Ancestral');
     $('cards').setAttribute('aria-pressed','false');
     const [ch,en,zh]=current();
     $('word').textContent=en;
-    $('sound').textContent=zh;
-    $('character').textContent=ch;
+    $('sound').textContent=sound()?'':zh;
+    $('character').textContent=glyph(ch);
+    $('character').style.fontFamily=font(deck);
+    $('character').lang=lang(deck);
+    $('listen-label').textContent=sound()?'Hear name':'Hear both';
     $('number').textContent=(card+1)+' / '+len;
     $('lesson').textContent=decks[deck][0];
     clear();guide();save();
-    if(speak)say(english(),chinese());
+    if(speak)listen('both',true);
   }
   function library(which=deck){
     stop();down=null;
     $('practice').hidden=true;
     const shelf=$('library');
     shelf.hidden=false;
-    $('exit').setAttribute('aria-label','Back to tracing');
+    $('exit').setAttribute('aria-label','Back to the alphabet');
     $('cards').setAttribute('aria-pressed','true');
+    const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
     const [tabs,tiles]=shelf.children;
+    shelf.prepend(sections);
+    shelf.classList.toggle('abc-letters',sound());
+    if(!sound()){
+      const forms=document.createElement('div');
+      forms.className='abc-forms';
+      for(const [label,traditional] of [['Simplified',false],['Traditional',true]]){
+        const b=document.createElement('button');b.type='button';
+        b.id='abc-'+label.toLowerCase();b.textContent=label;
+        b.setAttribute('aria-pressed',String(book.traditional===traditional));
+        b.onclick=()=>{
+          if(book.traditional===traditional)return;
+          book.traditional=traditional;show(card,false);library(which);
+        };
+        forms.append(b);
+      }
+      tabs.before(forms);
+    }
     decks.forEach(([name,words],i)=>{
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
@@ -222,8 +299,9 @@ window.ABCHouse=(()=>{
     });
     decks[which][1].forEach(([ch,en,zh],i)=>{
       const b=document.createElement('button');b.type='button';
-      b.innerHTML='<span lang="zh-CN"></span><small></small><em></em>';
-      b.children[0].textContent=ch;b.children[1].textContent=en;b.children[2].textContent=zh;
+      b.innerHTML='<span></span><small></small><em></em>';
+      b.children[0].lang=lang(which);b.children[0].style.fontFamily=font(which);
+      b.children[0].textContent=glyph(ch);b.children[1].textContent=en;b.children[2].textContent=sound()?'':zh;
       if(book.stamps.includes(ch))b.classList.add('done');
       b.onclick=()=>{deck=which;show(i);};
       tiles.append(b);
@@ -231,8 +309,10 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
+    if(window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
+      $('actions').prepend($('sections'));
       $('library').hidden=true;$('practice').hidden=false;$('library').replaceChildren();
       $('exit').setAttribute('aria-label','Return to Ancestral');
       $('cards').setAttribute('aria-pressed','false');
@@ -308,6 +388,7 @@ window.ABCHouse=(()=>{
       <div class="abc-top">
         <button id="abc-exit" aria-label="Return to Ancestral"><i class="abc-left"></i></button>
         <div class="abc-title"><b>A</b><b>B</b><b>C</b> House</div>
+        <button id="abc-together">Play together</button>
         <div class="abc-bank" title="Tickets"><i></i><span id="abc-total"></span><small> tickets</small></div>
       </div>
       <div id="abc-rooms" role="navigation" aria-label="ABC House games"></div>
@@ -320,14 +401,18 @@ window.ABCHouse=(()=>{
             <div class="abc-stars" aria-hidden="true">★　★　★</div>
           </div>
         </div>
-        <div class="abc-actions">
+        <div class="abc-actions" id="abc-actions">
+          <div id="abc-sections" aria-label="Learn the Alphabet" role="group">
+            <button id="abc-sound-tab" data-section="sound">Sound</button>
+            <button id="abc-meaning-tab" data-section="meaning">Meaning</button>
+          </div>
           <button id="abc-cards" aria-label="Choose a card" aria-pressed="false"><i></i>
             <span id="abc-lesson"></span><span id="abc-number"></span></button>
           <div class="abc-words">
             <button id="abc-english">${speaker}<span id="abc-word"></span></button>
             <button id="abc-mandarin">${speaker}<span id="abc-character" lang="zh-CN"></span><span id="abc-sound"></span></button>
           </div>
-          <button id="abc-listen">${speaker}Hear both</button>
+          <button id="abc-listen">${speaker}<span id="abc-listen-label">Hear both</span></button>
         </div>
         <div class="abc-feedback">
           <span id="abc-message" role="status"></span>
@@ -336,6 +421,7 @@ window.ABCHouse=(()=>{
         <div class="abc-controls">
           <button id="abc-prev" aria-label="Previous card"><i class="abc-left"></i></button>
           <button id="abc-erase"><i></i><span id="abc-again">Erase</span></button>
+          <button id="abc-submit"><i aria-hidden="true"></i>Submit</button>
           <button id="abc-next">Next<i class="abc-right"></i></button>
         </div>
       </div>
@@ -347,7 +433,7 @@ window.ABCHouse=(()=>{
         if(!$('library').hidden)back();
         stop();down=null;last=null;
         $('practice').hidden=id!=='trace';
-        if(id==='trace')say(english(),chinese());
+        if(id==='trace')listen('both',true);
       },
       award(...words){
         book.tickets+=3;save();celebrate(...words);
@@ -373,13 +459,16 @@ window.ABCHouse=(()=>{
     dialog.oncontextmenu=e=>e.preventDefault();
     dialog.oncancel=e=>{e.preventDefault();back();};
     $('exit').onclick=back;
+    $('together').onclick=()=>{stop();ABCDuel.invite();};
     $('cards').onclick=()=>library();
-    $('english').onclick=()=>say(english());
-    $('mandarin').onclick=()=>say(chinese());
-    $('listen').onclick=()=>say(english(),chinese());
+    for(const b of $('sections').children)b.onclick=()=>changeSection(b.dataset.section);
+    $('english').onclick=()=>listen('english');
+    $('mandarin').onclick=()=>listen('mandarin');
+    $('listen').onclick=()=>listen();
     $('prev').onclick=()=>show(card-1);
     $('next').onclick=()=>show(card+1);
     $('erase').onclick=()=>{stop();clear();};
+    $('submit').onclick=submit;
     new ResizeObserver(meadow).observe(dialog);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   }
@@ -389,27 +478,27 @@ window.ABCHouse=(()=>{
     savedFocus=document.activeElement;
     owner=player();
     const saved=FarmLife.get(key,{});
-    const stamps=Array.isArray(saved?.stamps)?saved.stamps.filter(c=>ABCCards.some(([v])=>v===c)):[];
-    book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,stamps};
+    book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,
+      stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
+      deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
+      traditional:saved?.traditional===true};
     book.rounds={};
-    for(const id of ['count','find','twins']){
+    for(const id of ['count','find','twins','build']){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
     }
     book.language=['english','mandarin'].includes(saved?.language)?saved.language:'both';
     resetGames(book);$('practice').hidden=false;
-    deck=Number.isInteger(saved?.deck)&&decks[saved.deck]?saved.deck:0;
-    const index=Number.isInteger(saved?.card)&&decks[deck][1][saved.card]?saved.card:0;
+    selectSection(saved?.section);
     FarmGame.pause(true);
     dialog.showModal();meadow();
     mask=null;
-    const ready=document.fonts.load(paperFont).catch(()=>null);
+    const fonts=new Set(['Ancestral Practice','Ancestral Traditional',...ABCAlphabet.decks.map(d=>d[3])]);
+    const ready=Promise.allSettled([...fonts].map(f=>document.fonts.load('112px "'+f+'"')));
     // Unlock audio during the original touch, including on Android WebView.
-    card=index;
-    if(book.tickets)say(english(),chinese());
-    else say(english(),chinese(),['english','Trace the shape.']);
+    listen('both',true);
     await ready;
-    if(dialog.open)show(index,false);
+    if(dialog.open)show(card,false);
   }
   function shortcut(head){
     const brand=head.querySelector('.farm-brand');
@@ -426,5 +515,5 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,shortcut};
+  return {open,back,shortcut,say,stop};
 })();

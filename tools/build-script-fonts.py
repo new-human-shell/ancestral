@@ -1,8 +1,8 @@
-"""Build offline pixel fonts for the game, including Telugu shaping data.
+"""Build offline pixel fonts and ABC House tracing outlines.
 
 From the repository root run python3 tools/build-script-fonts.py. Requires
 fonttools, numpy, matplotlib>=3.10 and Debian fonts-noto-core/fonts-noto-cjk.
-Set NOTO_TELUGU and NOTO_CJK to equivalent font paths on other systems.
+Set NOTO_DIR, NOTO_TELUGU and NOTO_CJK to equivalent paths on other systems.
 """
 import io
 import math
@@ -18,7 +18,8 @@ from matplotlib.ft2font import FT2Font, FT2Image, LoadFlags
 import numpy as np
 
 ASSETS = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
-TELUGU = os.getenv('NOTO_TELUGU', '/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf')
+NOTO = Path(os.getenv('NOTO_DIR', '/usr/share/fonts/truetype/noto'))
+TELUGU = os.getenv('NOTO_TELUGU', str(NOTO / 'NotoSansTelugu-Regular.ttf'))
 HAN = os.getenv('NOTO_CJK', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc')
 
 
@@ -85,6 +86,23 @@ def telugu():
     save(src, 'Telugu')
 
 
+def alphabets():
+    # Retain smooth outlines for large tracing guides. Include the marks,
+    # accented vowels and final forms needed for reading letter names.
+    for script, suffix, ranges in [
+        ('Alphabet', '', [(0x20, 0x17F), (0x300, 0x3FF), (0x1F00, 0x1FFF)]),
+        ('Hebrew', 'Hebrew', [(0x590, 0x5FF), (0xFB1D, 0xFB4F)]),
+        ('Phoenician', 'Phoenician', [(0x10900, 0x1091F)]),
+    ]:
+        src = TTFont(NOTO / ('NotoSans' + suffix + '-Regular.ttf'))
+        opts = subset.Options(hinting=False)
+        opts.name_IDs += [13, 14]
+        builder = subset.Subsetter(options=opts)
+        builder.populate(unicodes=[code for lo, hi in ranges for code in range(lo, hi + 1)])
+        builder.subset(src)
+        save(src, script)
+
+
 def han():
     # Include the game's complete current vocabulary. Unseen names in user
     # content can still fall back to the device's native CJK font.
@@ -124,3 +142,4 @@ def han():
 if __name__ == '__main__':
     telugu()
     han()
+    alphabets()

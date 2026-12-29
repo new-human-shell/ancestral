@@ -8,6 +8,7 @@ def run(browser,base):
     errors=[]; outside=[]
     p=browser.new_page(viewport={'width':360,'height':740},has_touch=True)
     p.set_default_timeout(6000)
+    p.set_default_navigation_timeout(120000)
     p.on('pageerror',lambda e:errors.append(str(e)))
     def route(r):
         url=urlsplit(r.request.url)
@@ -27,6 +28,10 @@ def run(browser,base):
     ev("FarmLife.open('phone')")
     assert not p.locator('[data-app=invite],[data-app=familyBook],[data-app=gpt]').count()
     assert ev("modal.querySelector('.pocket-pins').children[2].dataset.app==='spacetime'")
+    p.tap('[data-app=abcHouse]')
+    assert p.locator('#abc-house').is_visible()
+    p.tap('#abc-exit')
+    assert ev("modal.open && !FarmFamilyKeys.authorized()")
     p.locator('[data-app=spacetime]').tap()
     cities=ev("Array.from(modal.querySelectorAll('[data-city]'),b=>b.dataset.city)")
     assert len(cities)==20

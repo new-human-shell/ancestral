@@ -2,7 +2,7 @@
    Every word uses the very same reading and recording as its tracing card. */
 'use strict';
 window.ABCPlay=(()=>{
-  const lessons=[['trace','Trace','pencil'],['count','Count','兔'],['find','Listen','鸟'],['twins','Twins','pair']];
+  const lessons=[['trace','Learn the Alphabet','pencil'],['count','Count','兔'],['find','Listen','鸟'],['twins','Twins','pair'],['build','Build','blocks']];
   const animals='猫兔鸟狗鱼牛',pictures=Array.from('木月兔日鱼狗花猫山鸟牛雨');
   const card=ch=>ABCCards.find(row=>row[0]===ch);
   const words=(ch,language='both')=>{
@@ -207,8 +207,8 @@ window.ABCPlay=(()=>{
     return {prompt,hint:'Tap the picture!'};
   }
   function twins(board,n,say,win,hint){
-    const pairs=n%3===0?2:3;
-    const friends=Array.from({length:pairs},(_,i)=>animals[(i+n*2)%animals.length]);
+    const pairs=Math.min(animals.length,2+Math.floor(n/3));
+    const friends=shuffle(pairs<4?Array.from(animals):pictures.slice()).slice(0,pairs);
     const deck=shuffle([...friends,...friends]);
     let open=[],matched=0;
     board.innerHTML='<div class="abc-doors"></div>';
@@ -229,7 +229,7 @@ window.ABCPlay=(()=>{
         for(const friend of open){friend.className='abc-match';friend.replaceChildren(art(ch,true));}
         open=[];matched++;
         if(matched===pairs)return win(ch);
-        hint(pairs-matched===1?'One pair left!':'Two pairs left!');
+        hint(pairs-matched===1?'One pair left!':(pairs-matched)+' pairs left!');
       }else hint(open.length===1?'Find its twin!':'Try two more!');
       say(...words(ch));
     }
@@ -239,7 +239,7 @@ window.ABCPlay=(()=>{
     return {prompt:()=>{},hint:'Open two doors!'};
   }
   function attach(nav,stage,{say,switchTo,award,save}){
-    const activities={count:picnic,find:listen,twins};
+    const activities={count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
     let active='trace',book;
     function round(id){
       const panel=document.createElement('section');
@@ -255,12 +255,12 @@ window.ABCPlay=(()=>{
         panel.classList.add('abc-happy');
         message.textContent='Hooray! +3 tickets';
         book.rounds[id]=n+1;
-        award(...words(ch,language));
+        if(ch)award(...words(ch,language));else award();
       }
       const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save);
       message.textContent=game.hint;
       next.onclick=()=>{
-        if(!won){book.rounds[id]=n+1;save();}
+        if(!won&&id!=='twins'){book.rounds[id]=n+1;save();}
         panel.replaceWith(round(id));
       };
       panel.replay=game.prompt;game.prompt();
@@ -280,12 +280,12 @@ window.ABCPlay=(()=>{
     }
     for(const [id,label,image] of lessons){
       const b=button(nav,label,()=>select(id));
-      b.dataset.room=id;b.append(art(image),document.createTextNode(label));
+      b.dataset.room=id;b.append(id==='build'&&window.ABCBuild?ABCBuild.icon():art(image),document.createTextNode(label));
     }
     return saved=>{
       book=saved;active='trace';stage.replaceChildren();stage.hidden=true;
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach};
+  return {attach,art,words,pictures};
 })();

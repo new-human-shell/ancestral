@@ -12,6 +12,8 @@ stubs['android.content.Intent'] = stubs['android.content.Intent'].replace(
     'public String action;', 'public String action;public String getAction(){return action;}')
 stubs['android.app.NotificationManager'] = stubs['android.app.NotificationManager'].replace(
     'IMPORTANCE_DEFAULT=3', 'IMPORTANCE_HIGH=4')
+stubs['android.app.NotificationChannel'] = stubs['android.app.NotificationChannel'].replace(
+    'this.importance=importance;', 'assert name.equals("Game invitations");this.importance=importance;')
 stubs['android.app.Notification'] = stubs['android.app.Notification'].replace(
     'VISIBILITY_SECRET','VISIBILITY_PRIVATE').replace(
     'assert "You have new mail.".equals(t);','body=t;').replace(
@@ -25,14 +27,14 @@ stubs['android.webkit.WebView'] = stubs['android.webkit.WebView'].replace(
 stubs['org.json.JSONObject'] = '''import java.util.*;
 public class JSONObject{
     private Map<String,Object> data=new HashMap<>();
-    public static String id,kind;
+    public static String id,kind,game;
     public JSONObject(){}
     public JSONObject(String raw){assert raw.equals("response");}
     public JSONObject put(String k,Object v){data.put(k,v);return this;}
     public boolean has(String k){return k.equals("alert");}
     public boolean isNull(String k){return has(k)&&id==null;}
     public JSONObject optJSONObject(String k){assert has(k);return id==null?null:this;}
-    public String optString(String k){return k.equals("id")?id:kind;}
+    public String optString(String k){return k.equals("id")?id:k.equals("game")?game:kind;}
     public String toString(){
         assert data.size()==4&&"foosball-alert".equals(data.get("op"));
         assert data.get("key").toString().matches("[a-f0-9]{64}");
@@ -50,6 +52,7 @@ class Probe{
     public static void main(String[] args)throws Exception{
         String id="a".repeat(32),other="c".repeat(32),key="d".repeat(64);
         for(int api:new int[]{23,26,35}){
+            JSONObject.game=null;
             Build.VERSION.SDK_INT=api;
             FoosballJob service=new FoosballJob();
             MainActivity host=new MainActivity();
@@ -92,6 +95,28 @@ class Probe{
             b.notify(id,"clear");assert nm.posted;
             b.notify(other,"clear");assert !nm.posted;
             assert service.onStartJob(params);Handler.deliver();assert !nm.posted;
+            // ABC House shares the opted-in channel and immutable invite IDs.
+            // A game cannot be launched through a cancellation or stale tap.
+            JSONObject.game="abc";
+            JSONObject.id=id;
+            assert service.onStartJob(params);Handler.deliver();
+            assert "You’ve been invited to play ABC House.".equals(Notification.body);
+            Intent abc=PendingIntent.last;
+            assert id.equals(FoosballJob.openId(host,abc));
+            n=nm.count;
+            b.notify(id,"abc-invite");assert nm.count==n;
+            b.notify(id,"abc-cancel");
+            assert "That ABC House invitation ended. Maybe next time.".equals(Notification.body);
+            assert nm.count==n+1&&FoosballJob.openId(host,abc)==null&&FoosballJob.openId(host,PendingIntent.last)==null;
+            b.notify(other,"abc-invite");
+            assert "You’ve been invited to play ABC House.".equals(Notification.body);
+            abc=PendingIntent.last;
+            assert other.equals(FoosballJob.openId(host,abc));
+            JSONObject.id=other;JSONObject.kind="cancel";
+            assert service.onStartJob(params);Handler.deliver();
+            assert "That ABC House invitation ended. Maybe next time.".equals(Notification.body);
+            assert FoosballJob.openId(host,abc)==null&&FoosballJob.openId(host,PendingIntent.last)==null;
+            b.notify(other,"clear");assert !nm.posted;
             JSONObject.id=id;
             assert service.onStartJob(params);
             b.configure("",false,"family");Handler.deliver();

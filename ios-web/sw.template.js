@@ -73,9 +73,11 @@ async function foosballAlert(){
   if(!latest||(await latest.json()).key!==key)return false;
   // Other bells can share this endpoint. Don't announce an old game again.
   if(await (await cache.match(gameReceipt))?.text()===value)return false;
+  const body=alert.game==='abc'
+    ?(kind==='invite'?'You’ve been invited to play ABC House.':'That ABC House invitation ended. Maybe next time.')
+    :(kind==='invite'?'You’ve been invited to play foosball.':'Sorry, they walked away. Maybe next time.');
   await self.registration.showNotification('Ancestral',{
-    body:kind==='invite'?'You’ve been invited to play foosball.':'Sorry, they walked away. Maybe next time.',
-    tag:'foosball',renotify:true,icon,data:{id:alert.id,kind}
+    body,tag:'foosball',renotify:true,icon,data:{id:alert.id,kind}
   });
   await cache.put(gameReceipt,new Response(value));
   return true;

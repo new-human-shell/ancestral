@@ -106,6 +106,45 @@ def run(browser, server, out):
 
     host, guest = device('jason'), device('ramya')
     guest.evaluate("FarmGame.visitPlace('food-row')")
+    # An ABC House invitation reuses the same phone bell and live seats.
+    # Neither accepting the push nor answering a question may move a player.
+    host.evaluate("ABCHouse.open()")
+    host.tap('#abc-together')
+    host.tap('[data-race=players]')
+    host.tap('[data-race=invite-ramya]')
+    expect(host.locator('[data-race=cancel]')).to_be_visible()
+    expect(guest.locator('#foosball-invite')).to_contain_text('ABC House')
+    first_id = guest.locator('#foosball-invite').get_attribute('data-match')
+    assert guest.evaluate('alerts.at(-1)') == [first_id, 'abc-invite']
+    host.tap('[data-race=cancel]')
+    guest.wait_for_function("()=>alerts.at(-1)?.[1]==='abc-cancel'")
+    guest.evaluate('id=>FarmFoosball.openInvite(id)', first_id)
+    guest.wait_for_timeout(3200)
+    assert not guest.locator('#abc-house').is_visible()
+    host.tap('#abc-together')
+    host.tap('[data-race=players]')
+    host.tap('[data-race=invite-ramya]')
+    expect(guest.locator('#foosball-invite')).to_be_visible()
+    places = [p.evaluate('FarmGame.presence().place') for p in (host,guest)]
+    guest.evaluate("FarmFoosball.openInvite(alerts.at(-1)[0])")
+    for person in (host,guest):
+        expect(person.locator('#abc-house')).to_be_visible()
+        expect(person.locator('.race-pictures')).to_be_visible()
+    for n in range(1,6):
+        p = guest
+        p.wait_for_function("()=>!!document.querySelector('.race-pictures:not([inert])')")
+        word = p.locator('[data-race=listen]').inner_text().split()[1]
+        expect(host.locator('[data-race=listen]')).to_contain_text(word)
+        p.tap('.race-pictures button[aria-label="'+word+'"]')
+        expect(host.locator('.race-score b').last).to_have_text(str(n))
+    expect(guest.locator('[data-race=done]')).to_be_visible()
+    assert [p.evaluate('FarmGame.presence().place') for p in (host,guest)] == places
+    guest.tap('[data-race=done]')
+    expect(host.locator('#abc-duel')).to_be_hidden(timeout=12000)
+    for person in (host,guest):
+        person.tap('#abc-exit')
+    print('PASS ABC House, cancellation, alert tap, race, points, world locations', flush=True)
+    assert not errors, errors
     first = invite()
     assert guest.evaluate('alerts.at(-1)') == [first, 'invite']
     host.evaluate("FarmGame.visitPlace('food-row')")

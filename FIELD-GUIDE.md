@@ -22,7 +22,7 @@ Your device stays signed in through restarts and updates. If you sign out, switc
 
 Sign in on the tablet with a contact assigned to Luna and confirm from the matching phone or inbox. The tablet remembers her and rejoins the family world when the connection returns.
 
-Tap the yellow tablet on Luna’s screen or find one in the preschool, Luna’s bedroom, Yayayay House or Mark and Susie’s house. Anyone can play. [ABC House](docs/abc-house.md) has four games with English and Mandarin audio. Trace characters, count carrots, listen for a picture or find matching pairs.
+Open [**ABC House**](docs/abc-house.md) on any in-game phone. Trace letters or characters, count carrots, listen for a picture, find matching pairs or build a boat. Choose **Play together** for a picture race with Everly, Mina or another player.
 
 ### Discoveries
 
@@ -92,7 +92,7 @@ Jason, Mei, Luna and Ramya stay in Wilmington from December 20, 2026 until their
 
 [**ABC House**](docs/abc-house.md) is open to every player. Tap a yellow tablet with bright ABC letters, even from across the room. Preschool stays open for play at night and during school breaks. Its tablet sits just above the toy train. You can also open ABC House from the preschool cubbies or Lulu’s workbench. At Yayayay House, look on the playroom rug, in Luna’s bedroom, beside her little police car in the cartoon room or by the picnic blanket outside. At Mark and Susie’s, turn right from the front door to the coffee table. Go up the kitchen stairs for the one by Luna’s sleeping tent. There’s also one in Jason and Mei’s guest room off the main stairs.
 
-Trace the faded shape in any stroke order. **Hear both** plays the English word and Mandarin reading. Tap the yellow **First words** button to choose a card or open the Kangxi and Heisig-style decks. Earn three tickets for each completed trace. The voices and practice cards work offline.
+In **Learn the Alphabet**, choose **Sound** for Latin, Greek, Hebrew or Paleo-Hebrew. Choose **Meaning → First words** for the Simplified/Traditional switch, the Kangxi radicals and Heisig-style decks. Trace at your own pace, or tap **Submit** for a partial check. Letter names use installed voices. The English and Mandarin word recordings work offline.
 
 Jason’s family book includes Nash, Satish, Roopa, 钟立民 and 梅松林. Under **My family → Add someone I know**, try a dog’s name. Open their entry and use **Show the way**. As you travel in time their addresses follow them.
 

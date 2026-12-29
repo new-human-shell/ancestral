@@ -1,0 +1,83 @@
+/* A pinned picture stays visible next to the play mat, with a wooden parts tray. */
+[data-game=build] .abc-playboard{grid-template-rows:minmax(0,1fr)}
+.abc-build{container-type:size;min-height:0;min-width:0}
+.abc-kit{
+  --space:clamp(7px,2.4cqmin,18px);
+  display:grid;width:100%;height:100%;gap:var(--space);position:relative;
+  grid-template-columns:29fr 71fr;grid-template-rows:minmax(0,1.6fr) minmax(0,1fr);
+  grid-template-areas:"card mat" "bin bin";
+}
+.abc-kit:before{
+  content:"";grid-area:1/1/2/3;
+  border-radius:16px;border:3px solid var(--o);
+  background:radial-gradient(#b5e1e7 1px,transparent 1.5px) 0 0/15px 15px,#eafffa;
+  box-shadow:inset 0 0 0 4px #fffdf1,inset 0 -8px #a4d2cf,0 3px #33536a;
+}
+.abc-pattern,.abc-blueprint{display:grid;place-items:center;container-type:size;min-width:0;min-height:0}
+.abc-pattern{grid-area:card;margin:10px 0 10px 9px}
+.abc-postcard{
+  position:relative;display:flex;flex-direction:column;align-items:center;
+  width:min(93cqw,82cqh);padding:8% 4% 7%;
+  border-radius:6px;border:2px solid #694336;background:#fff8de;box-shadow:0 3px #60959891;
+  font-size:clamp(17px,24cqmin,46px);transform:rotate(-4deg);
+}
+.abc-postcard:before{
+  content:"";position:absolute;left:42%;top:-6%;width:16%;aspect-ratio:1;
+  border-radius:50%;border:2px solid #6e3040;background:#fc6c57;box-shadow:inset 0 -3px #bd363f,0 2px #bc9266;
+}
+#abc-play .abc-postcard canvas{margin:5% 0 10%;height:auto}
+.abc-dots{display:flex;gap:6%;justify-content:center;width:100%}
+.abc-dots i{width:14%;aspect-ratio:1;border-radius:50%;background:#dfc8a2;box-shadow:inset 0 2px #aa8b62}
+.abc-dots .abc-filled{background:#26b685;box-shadow:inset 0 -2px #15745b}
+.abc-blueprint{grid-area:mat;margin:6px 7px 9px 0}
+.abc-mat{position:relative;width:min(100cqw,116.66cqh);aspect-ratio:112/96}
+#abc-play .abc-mat button,#abc-play .abc-mat button:active{
+  position:absolute;background:none;box-shadow:none;border:0;border-radius:4px;
+  padding:0;opacity:1;transform:none;
+}
+#abc-play .abc-mat button canvas{object-fit:fill}
+#abc-play .abc-mat button:focus-visible{outline-offset:0;z-index:2}
+#abc-play .abc-mat button.abc-fit canvas{filter:brightness(1.08) drop-shadow(0 0 3px #ff8822) drop-shadow(0 0 3px #ffbe2c)}
+#abc-play .abc-mat button.abc-fit{z-index:1}
+#abc-play .abc-mat button:disabled{cursor:default}
+.abc-bin{
+  grid-area:bin;display:grid;min-width:0;min-height:0;
+  grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+  background:repeating-linear-gradient(#eaa75e 0 16px,#e19b54 16px 18px,#efae63 18px 30px);
+  border:3px solid var(--o);border-radius:13px;box-shadow:inset 0 4px #ffe599,inset 0 -5px #b96140,0 3px var(--o);
+  gap:clamp(4px,1.4cqmin,12px);padding:var(--space);
+}
+.abc-bin[data-pieces="3"]{grid-template-rows:minmax(0,1fr)}
+.abc-bin[data-pieces="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.abc-bin[data-pieces="5"] button:first-child{grid-column:span 2}
+#abc-play .abc-bin button,#abc-play .abc-bin button:active{
+  border:2px solid #a45739;background:#fff4c8;padding:clamp(2px,1.2cqmin,12px);
+  box-shadow:inset 0 3px #ebc690,0 1px #ffdf88;cursor:grab;touch-action:none;transform:none;
+}
+#abc-play .abc-bin [aria-pressed=true]{background:#ffffff;border-color:#006c75;box-shadow:inset 0 0 0 3px #58cebd}
+#abc-play .abc-bin button:disabled{opacity:1;background:#e6a568;cursor:default;box-shadow:inset 0 3px #c67a47}
+.abc-bin button:disabled:after{
+  content:"";width:clamp(16px,7cqmin,42px);aspect-ratio:1;
+  background:#975134;clip-path:polygon(0 48%,16% 36%,40% 60%,84% 11%,100% 26%,40% 89%);
+}
+.abc-bin .abc-lift canvas{opacity:.18}
+#abc-play .abc-playboard canvas.abc-floating{
+  position:fixed;z-index:5;pointer-events:none;transform:translate(-50%,-50%);
+  filter:drop-shadow(0 6px 3px #30274644);
+}
+#abc-play .abc-playboard canvas.abc-snap{filter:drop-shadow(0 0 5px #ffd441)}
+@media(prefers-reduced-motion:no-preference){
+  .abc-fit canvas{animation:abc-glow 1s ease-in-out 3}
+  .abc-happy .abc-mat{animation:abc-bounce .5s ease-out 2}
+}
+@keyframes abc-glow{0%,100%{scale:1}50%{scale:1.045}}
+@container (min-aspect-ratio: 11/10){
+  .abc-kit{
+    grid-template-columns:22fr 44fr 34fr;grid-template-rows:minmax(0,1fr);
+    grid-template-areas:"card mat bin";
+  }
+  .abc-bin{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .abc-bin[data-pieces="3"]{grid-template-rows:repeat(2,minmax(0,1fr))}
+  .abc-bin[data-pieces="3"] button:first-child{grid-column:span 2}
+  .abc-bin[data-pieces="5"]{grid-template-rows:repeat(3,minmax(0,1fr))}
+}

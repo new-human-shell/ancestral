@@ -72,7 +72,12 @@ import UserNotifications
         return false
     }
 
-    static func notify(id: String, kind: String) async {
+    static func notify(id: String, kind action: String) async {
+        let abc = action == "abc-invite" || action == "abc-cancel"
+        await display(id:id,kind:abc ? String(action.dropFirst(4)) : action,abc:abc)
+    }
+
+    private static func display(id: String, kind: String, abc: Bool) async {
         guard enabled, valid(id) else { return }
         let previous = defaults.string(forKey:last) ?? ""
         let event = kind + ":" + id
@@ -88,7 +93,11 @@ import UserNotifications
         let ticket = revision
         let content = UNMutableNotificationContent()
         content.title = "Ancestral"
-        content.body = kind == "invite" ? "You’ve been invited to play foosball." : "Sorry, they walked away. Maybe next time."
+        if abc {
+            content.body = kind == "invite" ? "You’ve been invited to play ABC House." : "That ABC House invitation ended. Maybe next time."
+        } else {
+            content.body = kind == "invite" ? "You’ve been invited to play foosball." : "Sorry, they walked away. Maybe next time."
+        }
         content.sound = .default
         if kind == "invite" { content.userInfo = ["invite":id] }
         defaults.set(event,forKey:last)
@@ -120,7 +129,7 @@ import UserNotifications
         guard UIApplication.shared.applicationState == .background, defaults.string(forKey:last) == previous else { return true }
         if let alert = result["alert"] as? [String:Any], let id = alert["id"] as? String,
            let kind = alert["kind"] as? String {
-            await notify(id:id,kind:kind)
+            await display(id:id,kind:kind,abc:alert["game"] as? String == "abc")
         } else if result["alert"] is NSNull, let previous, previous.hasPrefix("invite:") {
             await notify(id:String(previous.dropFirst(7)),kind:"clear")
         }

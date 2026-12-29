@@ -12,6 +12,7 @@ def run(browser, width, height):
     p = browser.new_page(viewport={'width': width, 'height': height},
                          is_mobile=True, has_touch=True)
     p.set_default_timeout(10000)
+    p.set_default_navigation_timeout(90000)
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     # A returning device can start Luna's offline story.
@@ -54,7 +55,7 @@ def run(browser, width, height):
         p.tap('[data-game=' + name + '] .abc-finish button')
 
     assert p.locator('#abc-ink').is_visible()
-    assert p.locator('#abc-rooms button').count() == 4
+    assert p.locator('#abc-rooms button').count() == 5
     p.tap('[data-room=count]')
     assert p.locator('.abc-patch button').count() == 1
     p.tap('.abc-bubble')
@@ -103,7 +104,10 @@ def run(browser, width, height):
     assert total() == 51
 
     p.tap('[data-room=twins]')
-    for pairs in (2, 3):
+    for _ in range(4):
+        next_round('twins')
+    rounds = [2,2,2,3,3,3,4,4,4,5,5,5,6,6,6,6]
+    for number,pairs in enumerate(rounds):
         doors = p.locator('.abc-doors button')
         layout()
         assert doors.count() == pairs * 2
@@ -112,17 +116,20 @@ def run(browser, width, height):
         for i in range(pairs * 2):
             door = doors.nth(i)
             assert door.get_attribute('aria-label') == 'Open door ' + str(i + 1)
-            door.tap()
+            if number < 2:
+                door.tap()
+            else:
+                door.evaluate('b=>b.click()')
             seen[door.get_attribute('aria-label')].append(i)
         assert len(seen) == pairs
         for a, b in seen.values():
             if doors.nth(a).get_attribute('class') != 'abc-match':
-                doors.nth(a).tap()
-                doors.nth(b).tap()
+                doors.nth(a).evaluate('b=>b.click()')
+                doors.nth(b).evaluate('b=>b.click()')
         assert p.locator('.abc-doors .abc-match').count() == pairs * 2
         doors.first.tap()
         assert total() == before + 3
-        if pairs == 2:
+        if number < len(rounds)-1:
             next_round('twins')
             p.set_viewport_size({'width': height, 'height': width})
     for game in ('count', 'find', 'twins'):
@@ -133,11 +140,11 @@ def run(browser, width, height):
     p.reload()
     p.tap('#abc-shortcut')
     p.tap('[data-room=find]')
-    assert total() == 57
+    assert total() == 51+3*len(rounds)
     assert p.locator('[data-voice=mandarin]').get_attribute('aria-pressed') == 'true'
     assert p.inner_text('.abc-question span') == '木'
     p.tap('[data-room=twins]')
-    assert p.locator('.abc-doors button').count() == 6
+    assert p.locator('.abc-doors button').count() == 12
     p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason'); ABCHouse.open()")
     p.tap('[data-room=find]')

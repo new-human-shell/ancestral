@@ -1,25 +1,37 @@
 # ABC House
 
-Tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
+Open **Phone → ABC House** or tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
 
-## Four ways to play
+## Five activities
 
 Tap the picture buttons at the top of a phone or along the side of a landscape tablet. A game stays where you left it while you visit the other games. Every finished round earns three tickets. Tap **Next** when you're ready for a new round. There's no timer or penalty for exploring or skipping a round.
 
-- **Trace** opens with 木, tree, mù. Tap either word to hear it or use **Hear both**. Trace the pale shape with a finger. The meter fills as the drawing covers the guide. Finishing a card marks it with a star. Tap **Again** to practice. Tap **First words** to see the cards or change decks.
+- **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Tap **First words** to choose a deck or switch between Simplified and Traditional. Choose **Sound** for letter names and shapes. Each section remembers your place.
 - **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
 - **Listen** asks the child to find a picture out of three. The bird button or the speaker repeats the word. Tap another picture to hear its name and then the original word again. There are twelve words. Pick **English**, **Both** or **中文** for the prompts.
-- **Twins** hides pairs of animals behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. The first board has two pairs and the next two have three pairs each.
+- **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing.
+
+- **Build** gives you a picture and a tray of blocks. Drag blocks into the outline or tap a block and then its destination. Try the boat, house, truck and rocket.
+
+## Play together
+
+Tap **Play together** for a picture race. Pick Everly or Mina to practice offline. With a family connection, tap **Invite a player** instead. The other person can join from a different room, town or year. Tap the speaker to hear a word again, then pick its picture. First to five wins. Leaving the waiting screen cancels an invitation.
+
+Enable **Phone notifications** for invitations to both ABC House and foosball. Native background checks run when the phone allows them. For Web Push, install the browser edition and grant notifications.
 
 The active character's save keeps the tickets, tracing stars, place in each game and choice of listening language. Leaving ABC House clears unfinished drawings and the positions of the pictures. When you return, the buttons lead back to each game's current lesson.
 
 ## Cards and voices
 
+Trace the pale shape with a finger, taking as long as you like between strokes. Cover the whole guide to earn three tickets and a star automatically. Tap **Submit** for a more forgiving check at any point. You can keep drawing if there’s more to do. Tap **Again** to practice.
+
+**Sound** includes capital and lowercase Latin and Greek letters, Hebrew and Paleo-Hebrew. The picker includes final sigma and the five Hebrew final forms. The letter outlines work offline. **Hear name** uses an installed voice, with English as a fallback. The Paleo-Hebrew cards use the corresponding Hebrew names. Letter names stay visible even if there’s no local voice.
+
 The 36 starter words come from the two larger decks. The Kangxi set uses the regular ideographs corresponding to Unicode U+2F00 through U+2FD5. The Heisig-style set contains 253 beginner elements, variant forms and characters built from them. It is an independent teaching selection. The decks share 101 cards, for 366 distinct shapes. Keywords are short learning cues. For a component like 氵 the audio gives the reading of the underlying 水. The cards use one reading per cue, including for characters with several pronunciations.
 
 The local practice font is an outline subset of Noto Sans CJK SC. See [the font license](../app/src/main/assets/fonts/OFL-Ancestral-Scripts.txt).
 
-English audio was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
+The ticket cheer was synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
 
 ## Implementation
 
@@ -33,7 +45,11 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 
 ```sh
 python3 tests/abc-house.py
+python3 tests/abc-alphabet-fonts.py
 python3 tests/abc-play.py
+python3 tests/abc-build.py
+python3 tests/abc-duel.py
+python3 tests/farm-foosball-play.py
 python3 tests/farm-abc-tablets.py
 python3 tests/farm-luna-tablet.py
 python3 tests/farm-players.py

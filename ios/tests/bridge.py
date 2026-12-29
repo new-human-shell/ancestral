@@ -133,6 +133,10 @@ def check_foosball(page):
     assert 'window.FarmFoosball?.openInvite(invite)' in controller
     assert 'pendingFoosball = id' in controller
     assert 'await FoosballNotifications.refresh()' in (native/'MailNotifications.swift').read_text()
+    alerts=(native/'FoosballNotifications.swift').read_text()
+    assert 'alert["game"] as? String == "abc"' in alerts
+    assert 'You’ve been invited to play ABC House.' in alerts
+    assert 'That ABC House invitation ended. Maybe next time.' in alerts
     assert not page.evaluate('AncestralFoosball.enabled()')
     for room in ['family','b'*32]:
         page.evaluate("room=>AncestralFoosball.configure('a'.repeat(64),true,room)", room)
@@ -140,11 +144,11 @@ def check_foosball(page):
         assert page.evaluate("calls.filter(x=>x.op==='foosballConfigure').at(-1).args")==['a'*64,'1',room]
     page.evaluate("""() => {
       const invite='f'.repeat(32);
-      for(const kind of ['invite','cancel','clear','untrusted'])AncestralFoosball.notify(invite,kind);
+      for(const kind of ['invite','cancel','abc-invite','abc-cancel','clear','abc-clear','untrusted'])AncestralFoosball.notify(invite,kind);
       AncestralFoosball.notify('invalid','invite');
     }""")
     assert page.evaluate("calls.filter(x=>x.op==='foosballNotify').map(x=>x.args)")==[
-        ['f'*32,kind] for kind in ['invite','cancel','clear']]
+        ['f'*32,kind] for kind in ['invite','cancel','abc-invite','abc-cancel','clear']]
     page.evaluate("AncestralFoosball.configure('',false,'family')")
     assert not page.evaluate('AncestralFoosball.enabled()')
     page.evaluate("AncestralFoosball.configure('b'.repeat(64),true,'not a room')")

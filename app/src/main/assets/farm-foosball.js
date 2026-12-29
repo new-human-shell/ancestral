@@ -18,6 +18,7 @@ window.FarmFoosball=(()=>{
     ended.add(id);
     if(ended.size>24)ended.delete(ended.values().next().value);
   }
+  const abc=m=>m?.game==='abc';
   const mine=()=>current?.host===FarmLife.role;
   const peer=()=>mine()?current.guest:current.host;
   const button=()=>document.getElementById('foosball-invite');
@@ -40,9 +41,9 @@ window.FarmFoosball=(()=>{
     if(!stage)return;
     const b=document.createElement('button');
     b.type='button';b.id='foosball-invite';b.dataset.match=id;
-    b.textContent=(m.name||title(m.host))+' invited you to play foosball';
+    b.textContent=(m.name||title(m.host))+(abc(m)?' invited you to ABC House':' invited you to play foosball');
     const detail=document.createElement('small');
-    detail.textContent='Play now · Pine Valley Library';
+    detail.textContent=abc(m)?'Join the picture race':'Play now · Pine Valley Library';
     b.append(detail);b.onclick=()=>openInvite(id);stage.append(b);
   }
   function status(message){
@@ -75,6 +76,7 @@ window.FarmFoosball=(()=>{
         ['Back',table,'foos-table']]);
   }
   function inbox(){
+    if(abc(current))return ABCDuel.invite();
     if(current?.stage==='pending'){
       const {id}=current;
       if(mine())return page('Waiting for '+title(peer()),rail+
@@ -89,35 +91,41 @@ window.FarmFoosball=(()=>{
         FarmFollow.end();FarmGame.visitPlace(place,'foosball');table();
       },'foos-go'],alerts,quit]);
   }
-  async function invite(other){
+  async function invite(other,kind){
     if(busy)return;
-    if(!nearby(FarmGame.presence()))return status('Stand beside the foosball table to invite someone.');
-    const ticket=serial;busy=true;status('Inviting '+title(other)+'…');
+    const race=kind==='abc';
+    if(!race&&!nearby(FarmGame.presence()))return status('Stand beside the foosball table to invite someone.');
+    const ticket=serial;busy=true;if(!race)status('Inviting '+title(other)+'…');
     try{
-      const {foos}=await request('invite',{other});
+      const {foos}=await request('invite',{other,game:kind});
       if(ticket!==serial)return;
       if(!foos?.id)throw Error('Couldn’t start this invitation.');
       busy=false;sync(foos);
+      if(race){
+        if(!abc(foos)||!ABCDuel.waiting(other))return leave(foos.id);
+        return ABCDuel.pending(foos);
+      }
       if(!nearby(FarmGame.presence()))return leave(foos.id);
       if(modal.open&&modal.dataset.kind==='life-foosball-lobby')inbox();
-    }catch(e){if(serial===ticket)status(e.message);}
+    }catch(e){if(serial===ticket){if(race)ABCDuel.error(e.message);else status(e.message);}}
     finally{if(serial===ticket)busy=false;}
   }
   function stop(){
     clearInterval(timer);timer=null;
+    if(abc(current))ABCDuel.end(current.id);
     if(activeId){activeId='';game().close();}
     button()?.remove();
   }
   function leave(id,walked=false){
     if(!id||current?.id!==id)return;
     const decline=!mine()&&current.stage==='pending';
-    remember(id);current=null;stop();notify(id,'clear');
+    remember(id);stop();current=null;notify(id,'clear');
     if(modal.open&&modal.dataset.kind==='life-foosball-lobby')closeModal();
     request(decline?'decline':'leave',{match:id}).catch(()=>{}).finally(()=>FarmTogether.flush());
     if(walked)status('You left the table. Invitation cancelled.');
   }
   function move(p){
-    if(current&&mine()&&!nearby(p)&&!busy)leave(current.id,true);
+    if(current&&!abc(current)&&mine()&&!nearby(p)&&!busy)leave(current.id,true);
   }
   function away(){
     if(activeId||mine())stop();
@@ -153,10 +161,10 @@ window.FarmFoosball=(()=>{
     const ticket=serial;
     pendingTap='';joining=id;busy=true;
     try{
-      const {foos}=await request('accept',{match:id});
+      const {foos}=await request('accept',{match:id,game:current?.game});
       if(ticket!==serial)return;
       if(foos?.id!==id||foos.guest!==FarmLife.role||foos.stage!=='playing')throw Error(cancelled);
-      travel(foos.position);
+      if(!abc(foos))travel(foos.position);
       notify(id,'clear');busy=false;sync(foos);FarmTogether.flush();
     }catch(e){
       if(ticket!==serial)return;
@@ -180,24 +188,31 @@ window.FarmFoosball=(()=>{
     if(!m)return;
     if(m.stage==='cancelled'){
       pendingTap='';current=null;stop();remember(m.id);
-      if(m.guest===me){notify(m.id,'cancel');status(cancelled);}
+      if(m.guest===me){notify(m.id,abc(m)?'abc-cancel':'cancel');status(abc(m)?'That ABC House invitation ended.':cancelled);}
       return;
     }
     if(m.stage==='pending'){
       if(!mine()){
         if(pendingTap===m.id)return accept(m.id);
-        if(lastNotice!==m.id){lastNotice=m.id;notify(m.id,'invite');}
+        if(lastNotice!==m.id){lastNotice=m.id;notify(m.id,abc(m)?'abc-invite':'invite');}
         banner(m);
       }
       return;
     }
-    if(m.stage!=='playing'||activeId===m.id)return;
+    if(m.stage!=='playing')return;
+    if(abc(m)){
+      pendingTap='';button()?.remove();
+      activeId=m.id;
+      return ABCDuel.live(m,mine()?0:1,title(peer()));
+    }
+    if(activeId===m.id)return;
     if(!nearby(FarmGame.presence()))return leave(m.id);
     pendingTap='';button()?.remove();start(m);
   }
   // Use the existing authenticated motion socket. Fall back to one in-flight
   // HTTP frame at a time, dropping intermediate frames on slow connections.
-  function receive({id,frame},socket=true){
+  function receive({id,frame,quiz},socket=true){
+    if(quiz&&id===activeId&&abc(current))return ABCDuel.receive(id,quiz);
     if(!activeId||id!==activeId||frame?.t!==(mine()?'i':'s')||
        !Number.isSafeInteger(frame.n)||frame.n<=lastFrame)return;
     lastFrame=frame.n;lastPacket=performance.now();if(socket)wsAt=lastPacket;
@@ -248,13 +263,13 @@ window.FarmFoosball=(()=>{
   }
   async function settings(){
     if(!FarmTogether.active())return status('Connect to family play first.');
-    const root=page('Foosball notifications',text('Get an alert when someone invites you and another if they walk away.'),[quit]);
+    const root=page('Game notifications',text('Get ABC House and foosball invitations, including cancellations.'),[quit]);
     const enabled=native()?native().enabled():await hasBell()&&Notification.permission==='granted';
     if(!root.isConnected)return;
     const hint=native()?'Your phone schedules background checks. For immediate alerts when the app is closed, enable notifications in the installed web app too.':
       !web()?'Open the browser edition. On iPhone, add it to your Home Screen and open it there.':
-        'Tap an invitation to join at the table. You can turn these alerts off here.';
-    page('Foosball notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
+        'Tap an invitation to join ABC House or go to the foosball table.';
+    page('Game notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
       (native()||web())&&[enabled?'Turn off alerts':'Notify my phone',()=>toggle(!enabled),'foos-bell'],
       ['Back',inbox,'foos-back']]);
   }
@@ -306,5 +321,6 @@ window.FarmFoosball=(()=>{
   window.addEventListener('hashchange',deepLink);
   // Clear the fragment before the sign-in and family auto-resume load handlers.
   deepLink();
-  return {table,inbox,openInvite,sync,move,receive,reset,away,hasBell};
+  return {table,inbox,openInvite,sync,move,receive,reset,away,hasBell,
+    raceOffer:()=>current,raceInvite:k=>invite(k,'abc'),raceExit:leave,settings};
 })();
