@@ -92,22 +92,24 @@ window.FarmCartography=(()=>{
   }
 
   function square(city,w){
-    const image=canvas(364,282),a=FarmPlacesArt.kit(image),spawn={x:182,y:190};
-    const roads=neighbours(city),{doors}=FarmJunction.square(a,city,w.time,roads,spawn);
-    const gates=[city.left,'airport',city.right];
-    const entries=doors.map((door,i)=>{
-      const id=gates[i]==='family-nc'?'neighbor-street':gates[i],place=w.byId.get(id);
-      const name=i===1?(city.id==='boone'?'Airport bus':city.code+' Airport'):
-        city.id==='boone'&&i===2?'Duck Pond':
-        gates[i]==='family-nc'?'Family St':place?.label||[city.l,'',city.r][i];
-      return {...door,kind:'gate',id,name,title:place?.title||name};
+    // Derive both the picture and its pins from the same street plan as
+    // the walking view. Half scale keeps the compass readable on phones.
+    const map=FarmTownStreets.make(city,w.time,neighbours(city));
+    const image=canvas(map.w/2,map.h/2),d=image.getContext('2d');
+    d.scale(.5,.5);map.paint(d,FarmArt.brush(d),0,w.time);
+    const pin=p=>({x:p.x/2,y:p.y/2});
+    const entries=map.targets.map(t=>{
+      if(t.next){
+        const to=FarmTowns.all.find(c=>c.id===t.next);
+        return {...pin(t),kind:'city',id:to.id,name:to.name,title:t.label,road:true};
+      }
+      const airport=t.id==='airport',id=airport?'airport':t.to,place=w.byId.get(id);
+      const name=airport?(city.id==='boone'?'Airport bus':city.code+' Airport'):
+        t.id==='duck-pond'?'Duck Pond':t.id==='family-nc'?'Family St':place?.label||t.label;
+      return {...pin(t),kind:'gate',id,name,title:place?.title||name};
     });
-    for(const {dx,dy,to,abbr} of roads){
-      entries.push({x:spawn.x+dx*48,y:spawn.y+dy*48,kind:'city',id:to.id,
-        name:to.name,title:abbr+' · '+to.name,road:true});
-    }
     const game=w.game;
-    return {image,entries,you:city.id===FarmTowns.key&&game.area==='crossroads'?game.player:null};
+    return {image,entries,you:city.id===FarmTowns.key&&game.area==='crossroads'?pin(game.player):null};
   }
 
   // A lightweight floor plan for the homestead and any scene too large

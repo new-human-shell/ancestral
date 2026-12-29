@@ -16,7 +16,7 @@ window.FarmNeighbors=(()=>{
   // Keep both rooms in old saves. The only street entrance is the shared porch.
   const streetDoors=large=>[
     ['music',61,88],['yard',173,88],['gage',288,104],
-    ['family-nc',393,88],['nash',478,70],large?['scott',594,134]:['scott',571,88]
+    ['family-nc',399,108],['nash',494,70],large?['scott',610,134]:['scott',587,88]
   ];
   function household(t=FarmDay.time()){
     const year=t.year+FarmYears.age()-3;
@@ -156,7 +156,7 @@ window.FarmNeighbors=(()=>{
     const things=[...items];
     if(family&&era.pine)things.push(['wood-train','Jason’s train'],['pencil','Pencil marks on the door']);
     if(family&&era.roxy)things.push(['roxy-bed','Roxy’s basket'],['cleats','A pair of muddy cleats']);
-    const w=street?(era.large?678:632):family&&era.large?448:320,h=252,targets=[],blocks=[],points=[];
+    const w=street?(era.large?694:648):family&&era.large?448:320,h=252,targets=[],blocks=[],points=[];
     function door(key,to,label,x,y,up=false){
       targets.push({kind:'portal',id:key,to,label,x,y,dir:up?'up':'down',
         arrival:{x,y:y+(up?19:-25)},hitbox:up?{x:x-44,y:19,w:88,h:92}:{x:x-24,y:y-6,w:48,h:20}});

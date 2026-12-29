@@ -151,6 +151,31 @@ window.FarmPlacesArt=(()=>{
   }
   function markings(d,key,face,pose){
     const {rect:r,ellipse:e}=FarmArt.brush(d),side=face==='left'||face==='right';
+    // The Jack Russell sheet bobs on frames 2 and 4. Color only Piper's
+    // patches, before adding her ribbon, in portraits and all life stages.
+    // A file-backed WebView cannot safely read the atlas pixels at runtime.
+    if(key==='piper'){
+      d.save();
+      if(face==='left'){d.translate(24,0);d.scale(-1,1);}
+      d.translate(0,pose===2||pose===4?-1:0);
+      const patch=(x,y,w=1,h=1)=>r(x,y,w,h,'#181922');
+      if(side){
+        patch(18,17);patch(17,18,3,2);patch(15,19);patch(16,20,3,2);
+        patch(8,20,3,4);patch(7,21,1,2);patch(11,21);
+        if(pose===1)patch(3,19,2);
+        if(pose!==3)patch(3,20,3);
+        if(pose===3)patch(3,21);
+        patch(4,21,2);patch(4,22,1,pose===1?1:2);
+      }else{
+        patch(15,16,2);patch(16,17,3,2);patch(17,19,2);patch(18,20);
+        if(face==='up'){
+          patch(8,17,3);patch(6,18,6);patch(7,19,5);patch(7,20,4);
+        }else{
+          patch(8,17,2,2);patch(6,18);patch(7,19,1,2);
+        }
+      }
+      d.restore();
+    }
     const dy=pose===1||pose===3?-1:0;
     d.save();d.translate(0,dy);
     if(face==='left'){d.translate(24,0);d.scale(-1,1);}

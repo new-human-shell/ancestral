@@ -37,8 +37,16 @@ def run(browser):
     ev("FarmTowns.walk('wilmington')")
     assert ev("FarmOverworld.localRides().stops.some(s=>s.id==='food-pine-valley' && s.name==='Pine Valley Library')")
     ev("FarmTowns.guide('wilmington','food-pine-valley')")
+    # The city now has a library of its own. Confirm that the direct door
+    # reopens on the city street, then take the old route through Food Row.
+    assert waypoint() == 'food-pine-valley'
+    walk('portal', 'food-pine-valley', 'food-pine-valley')
+    assert waypoint() is None
+    walk('portal', 'exit', 'crossroads')
+    ev("FarmTowns.guide('wilmington','food-row')")
     assert waypoint() == 'food-row'
     walk('portal', 'food-row', 'food-row')
+    ev("FarmTowns.guide('wilmington','food-pine-valley')")
     assert waypoint() == 'food-pine-valley'
     walk('portal', 'food-pine-valley', 'food-pine-valley')
     assert ev("FarmTowns.key==='wilmington' && FarmGame.inspect().place==='Pine Valley Library'")

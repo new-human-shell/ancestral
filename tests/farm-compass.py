@@ -35,44 +35,51 @@ def run(browser):
             trails[start,end] = leg
         if start in expected:
             assert roads == expected[start], roads
-    # Test actual sign rectangles against the other hitboxes and the HUD.
+    # Streets now span several screens. Approach each edge marker at its
+    # actual arrival, then check the whole tap rectangle against the HUD.
+    def approach(start, end):
+        return ev("""([start,end])=>{
+          FarmTowns.walk(start);
+          const a=FarmTowns.make('crossroads',FarmDay.time());
+          const q=a.targets.find(t=>t.next===end);
+          const {x,y}=q.arrival;
+          if(!FarmGame.standWhere({scene:'inside',map:'crossroads',townId:start,x,y,face:q.dir}))
+            throw Error('Missing approach '+q.id);
+          const state=FarmGame.inspect(), camera=state.camera;
+          if(state.player.x!==x||state.player.y!==y)throw Error('Blocked approach '+q.id);
+          const canvas=document.querySelector('#farm-canvas'),rect=canvas.getBoundingClientRect();
+          const b=q.hitbox;
+          if(b.x<0||b.y<0||b.x+b.w>a.w||b.y+b.h>a.h)throw Error('Outside map '+q.id);
+          for(const other of a.targets){
+            if(q===other)continue;
+            const c=other.hitbox;
+            if(b.x<c.x+c.w&&b.x+b.w>c.x&&b.y<c.y+c.h&&b.y+b.h>c.y)
+              throw Error(q.id+' overlaps '+other.id);
+          }
+          const l=rect.left+(b.x-camera.x)*rect.width/camera.w;
+          const t=rect.top+(b.y-camera.y)*rect.height/camera.h;
+          const r=l+b.w*rect.width/camera.w, bottom=t+b.h*rect.height/camera.h;
+          if(l<rect.left||t<rect.top||r>rect.right||bottom>rect.bottom)
+            throw Error('Off canvas '+q.id);
+          for(const it of document.querySelectorAll('.yard-belt,.farm-era,.farm-context,.farm-deck button')){
+            const o=it.getBoundingClientRect();
+            if(l<o.right&&r>o.left&&t<o.bottom&&bottom>o.top)throw Error(q.id+' overlaps '+it.className);
+          }
+          const tap=[(l+r)/2,(t+bottom)/2];
+          if(document.elementFromPoint(...tap)!==canvas)throw Error('Covered marker '+q.id);
+          return tap;
+        }""",[start,end])
+
     for width,height in [(320,568),(390,844),(740,340)]:
         page.set_viewport_size({'width':width, 'height':height})
-        for start in cities:
-            ev("id=>FarmTowns.walk(id)",start)
-            page.clock.run_for(140)
-            collisions = ev("""()=>{
-              const a=FarmTowns.make('crossroads',FarmDay.time()),bad=[];
-              const camera=FarmGame.inspect().camera,canvas=document.querySelector('#farm-canvas');
-              const rect=canvas.getBoundingClientRect(),scale=rect.width/camera.w;
-              const screen=(x,y)=>[rect.left+(x-camera.x)*scale,rect.top+(y-camera.y)*scale];
-              for(const q of a.targets.filter(t=>t.next)){
-                const {x,y,w,h}=q.hitbox;
-                const sx=q.post.x-a.spawn.x,sy=q.post.y-a.spawn.y;
-                for(const z of a.targets.filter(t=>t.next||t.id==='airport')){
-                  const dx=z.x-a.spawn.x,dy=z.y-a.spawn.y;
-                  if(sx*dx+sy*dy>0&&Math.abs(sx*dy-sy*dx)/Math.hypot(dx,dy)<11)
-                    bad.push(q.id+' signpost in '+z.id+' path');
-                }
-                for(const other of a.targets){
-                  if(q===other)continue;
-                  const b=other.hitbox;
-                  if(x<b.x+b.w&&x+w>b.x&&y<b.y+b.h&&y+h>b.y)bad.push(q.id+' overlaps '+other.id);
-                }
-                const [l,t]=screen(x,y),[r,b]=screen(x+w,y+h-7);
-                if(l<rect.left||t<rect.top||r>rect.right||b>rect.bottom)bad.push(q.id+' off canvas');
-                for(const it of document.querySelectorAll('.yard-belt,.farm-era,.farm-context,.farm-deck button')){
-                  const o=it.getBoundingClientRect();
-                  if(l<o.right&&r>o.left&&t<o.bottom&&b>o.top)bad.push(q.id+' overlaps '+it.className);
-                }
-              }
-              return bad;
-            }""")
-            assert not collisions, (start,width,collisions)
+        page.clock.run_for(140)
+        for start,end in trails:
+            approach(start,end)
         # Tap the route preview and then the actual sign. In particular,
         # neither the airport nor the tool belt can steal the north/south tap.
         for start,end in [('edmonton','santabarbara'),('santabarbara','edmonton'),('austin','boone')]:
-            ev("([a,b])=>{FarmTowns.walk(a);FarmGlobe.usa(b)}",[start,end])
+            approach(start,end)
+            ev("id=>FarmGlobe.usa(id)",end)
             page.clock.run_for(200)
             guide=page.locator('[data-choice=guide]')
             assert trails[start,end]['abbr'] in guide.inner_text()
@@ -93,7 +100,7 @@ def run(browser):
     # A held diagonal should work exactly as a touched destination does.
     page.set_viewport_size({'width':390,'height':844})
     for (start,end),leg in trails.items():
-        ev("id=>FarmTowns.walk(id)",start)
+        approach(start,end)
         page.clock.run_for(550)
         keys = []
         if leg['dx']: keys.append('ArrowLeft' if leg['dx']<0 else 'ArrowRight')

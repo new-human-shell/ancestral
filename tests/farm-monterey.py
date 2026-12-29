@@ -82,7 +82,14 @@ def run(browser):
     ev("FarmTowns.walk('losangeles')")
     assert {ELAC, GARVEY} <= set(ev('FarmOverworld.localRides().stops.map(s=>s.id)'))
     ev("FarmTowns.guide('losangeles','losangeles-elac')")
+    # A campus visit from the street returns to the street. Entering via
+    # Garvey Avenue still has to lead back there when leaving the campus.
+    assert waypoint() == ELAC
+    walk(ELAC, 'portal', ELAC)
+    check_mei(ELAC)
+    walk('exit', 'portal', 'crossroads')
     for key, area in [('losangeles-street', 'losangeles-street'), ('monterey', GARVEY), ('elac', ELAC)]:
+        ev("area=>FarmTowns.guide('losangeles',area)", area)
         assert waypoint() == key
         walk(key, 'portal', area)
         check_mei(ELAC)

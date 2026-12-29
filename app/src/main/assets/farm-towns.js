@@ -1,5 +1,5 @@
-/* The streets are deliberately short. The pins on the globe use geographic coordinates.
-   Local airport links and walking routes share destinations without sharing a clock. */
+/* Public sites and intercity trails keep their compass bearings.
+   Airport walks, local streets and flight schedules share the same city ids. */
 'use strict';
 window.FarmTowns=(()=>{
   const all=[
@@ -120,7 +120,9 @@ window.FarmTowns=(()=>{
   paths('heb','bbq');
   paths('parents','parents-up parents-yard parents-loft');
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
-  paths('neighbor-street','food-row');
+  paths('neighbor-street','food-row neighbor-jarrod-yard');
+  paths('neighbor-jarrod-yard','neighbor-jarrod:knock');
+  paths('neighbor-jarrod','neighbor-jarrod-up');
   paths('food-row','food-star food-fries food-crown food-mall food-downtown food-pine-valley');
   paths('food-downtown','food-riverwalk');
   for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
@@ -129,7 +131,7 @@ window.FarmTowns=(()=>{
   paths('neighbor-yard','neighbor-screening:sheet');
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
-  paths('newyork-street','trading:exchange');
+  paths('newyork-street','trading:exchange exchange-street');
   paths('losangeles-street','losangeles-monterey');
   paths('losangeles-monterey','losangeles-elac');
   paths('fujian-village','fujian-home');
@@ -157,7 +159,7 @@ window.FarmTowns=(()=>{
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
-  const routable=k=>parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
+  const routable=k=>k==='neighbor-street'||parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
   let guiding='',stop='',steps=[];
   function guide(id,place='',title=''){
     if(modal.open)closeModal();
@@ -187,7 +189,12 @@ window.FarmTowns=(()=>{
     if(k==='crossroads'){
       if(local&&has(stop))return byId('airport');
       if(!local)return byId(route(here().id,guiding)[0]?.id);
-      if(local&&steps.includes('food-row'))return byId('food-row');
+      // Prefer the nearest actual street entrance to the destination. A
+      // shared district is still available when the last leg is indoors.
+      for(let i=steps.length-1;i>=0;i--){
+        const door=toward(steps[i]);
+        if(door)return door;
+      }
       return byId(['parents','neighbor-street'].includes(steps[0])?'family-nc':steps[0]);
     }
     if(local&&stop){
@@ -205,7 +212,18 @@ window.FarmTowns=(()=>{
   }
   const main=new Set(['trading','town','boone','ualberta','edmonton','santabarbara','iv-street','neighbor-street','neighborhood','briarwood','cherokee-lane','escondido','cep-court','grandma']);
   const gate={kind:'portal',to:'crossroads',id:'road-sign',label:'Austin · airport & footpaths',x:6,y:229,dir:'down',arrival:{x:6,y:211},post:{x:24,y:229},hitbox:{x:14,y:208,w:20,h:24}};
+  // A direct street visit returns through the same front door. Never
+  // change exits when a player came in via the original smaller district.
+  let entrance='';
   function addRoad(k,map){
+    if(entrance!==k)entrance='';
+    if(entrance&&map&&!has(k)&&!main.has(k)&&!map.targets.some(q=>q.to==='crossroads')){
+      const exit=map.targets.find(q=>q.kind==='portal'&&q.id==='exit');
+      if(exit){
+        Object.assign(exit,{townLink:true,backToStreet:true,label:here().name+' streets'});
+        return;
+      }
+    }
     if(!main.has(k)||!map)return;
     const {bounds:b,spawn:s}=map;
     if(!s||!b)return;
@@ -256,7 +274,10 @@ window.FarmTowns=(()=>{
   }
   function use(t,time){
     if(t.townRoads&&t.id==='view')return FarmWalks.pause(time);
+    if(t.backToStreet)return walk();
+    if(t.street)entrance=t.to;
     if(t.next)walk(t.next);
+    else if(t.to==='parents')FarmGame.visitParents();
     else if(t.to==='family-nc')FarmGame.inspect().area==='crossroads'?FarmGame.visitPlace('neighbor-street'):FarmGame.visitParents();
     else if(t.to==='airport')airport();
     else if(t.to==='outside')FarmGame.lane();
@@ -266,74 +287,8 @@ window.FarmTowns=(()=>{
   function make(k,t){
     if(k==='airport')return FarmFlights.map(t);
     if(k==='town-walk')return FarmWalks.make(here(),t);
-    const c=here(),adjacent=trails.get(c.id),w=364,h=282,spawn={x:182,y:190};
-    const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
-    const brush=FarmPlacesArt.kit(canvas),{r,box,text}=brush;
-    const {move,blocks,doors}=FarmJunction.square(brush,c,t,adjacent,spawn);
-    const shade='#46233a',cream='#fff3be',navy='#27455a';
-    const targets=[];
-    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code,'town-walk'],
-      c.id==='boone'?['duck-pond','Duck Pond','boone']:[c.right,c.r]];
-    for(const [i,{x,y}] of doors.entries()){
-      const [id,label,to=id]=labels[i],wide=i===1?31:41;
-      blocks.push({key:id,x:x-wide,y:y-47,w:wide*2,h:41});
-      targets.push({kind:'portal',townLink:true,to,id,label,x,y,dir:'up',arrival:{x,y:y+16},
-        hitbox:{x:x-wide,y:y-72,w:wide*2,h:75}});
-      if(i===1)targets.at(-1).verb=c.id==='boone'?'Walk to bus':'Walk to airport';
-      if(id==='duck-pond')targets.at(-1).arriveAt='pond';
-    }
-    // Both buildings are off-screen on a phone. These small trail signs
-    // beside the landing let a player head straight for either entrance.
-    if(c.id==='sandiego'){
-      for(const [i,dx,half] of [[0,-1,31],[2,1,22]]){
-        const gate=targets[i],x=spawn.x+dx*47,y=spawn.y;
-        gate.arrival=spawn;
-        brush.e(x,y,9,2,'#42664c');
-        box(x-2,y-11,5,12,'#9f542d',shade,'#efb95c');
-        box(x-half,y-22,half*2+1,16,i?'#236653':navy,shade,'#ffd873');
-        text(x-dx*4,y-16,gate.label,cream);
-        for(let j=0;j<5;j++)r(x+dx*(half-4-j),y-14-j,1,j*2+1,'#ffde76');
-        targets.push({...gate,id:gate.id+'-sign',x,y,dir:dx<0?'left':'right',
-          hitbox:{x:x-half-2,y:y-25,w:half*2+5,h:28}});
-      }
-    }
-    // The portal stays on the trail, so a straight walk always works.
-    // Its board has its own hit area on the grass beside the trail.
-    const signposts=[];
-    for(const {id,abbr,dx,dy,to} of adjacent){
-      const x=spawn.x+dx*48,y=spawn.y+dy*48;
-      const words=to.name.toUpperCase().split(' '),height=words.length===1?12:19;
-      const length=Math.max(...words.map(v=>v.length*4+2*(v.match(/[MNW]/g)||[]).length));
-      const half=Math.ceil((length+8)/2);
-      const sx=spawn.x+(dx?dx*Math.min(58,78-half):dy<0?42:21);
-      const top=spawn.y+(dy<0?-43:!dy?15:dx?-1:22);
-      const foot=top+height+7;
-      brush.e(sx,foot,11,3,'#42664c');
-      for(const b of [-8,-5,5,8]){
-        r(sx+b,foot-3,1,4,'#8dbc3f');r(sx+b-1,foot-4,3,2,b%2?cream:'#f3a445');
-      }
-      r(sx-2,foot-8,5,9,shade);r(sx-1,foot-8,2,8,'#c48047');
-      box(sx-half,top,2*half+1,height,'#743826',shade,'#eeac62');
-      words.forEach((name,j)=>text(sx,top+4+7*j,name,cream));
-      const tab=abbr.length===1?6:8;
-      box(sx-tab,top-9,2*tab+1,10,navy,shade,'#73bcaa');text(sx,top-6,abbr,'#ffdf81');
-      signposts.push({x:sx,y:top+5,id,half});
-      targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · Walk to '+to.name,verb:'Walk to '+to.name,
-        dir:dx?(dx>0?'right':'left'):dy>0?'down':'up',x,y,post:{x:sx,y:foot},
-        hitbox:{x:sx-half,y:top-9,w:half*2+1,h:height+15},arrival:spawn});
-    }
-    return {name:c.place,w,h,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
-      paint(d,p,clock,now){d.drawImage(canvas,0,0);const next=route(c.id,guiding)[0];
-        const post=next&&signposts.find(s=>s.id===next.id);
-        if(post){
-          const {x,y,half}=post;
-          const h=Math.round(Math.sin(clock*5));
-          for(const i of [-1,1])for(let j=0;j<4;j++){
-            p.rect(x+i*(half+2+j+h),y-j,2,j*2+1,'#69353a');
-            p.rect(x+i*(half+3+j+h),y-j+1,1,Math.max(1,j*2-1),'#ffe575');
-          }
-        }
-        move(p,clock,now);}};
+    const c=here();
+    return FarmTownStreets.make(c,t,trails.get(c.id));
   }
   // At 4:11 pm Eastern on January 2 the return trip begins. Only a
   // completed trip on its own day may shorten a visit. Replaying a day in

@@ -196,14 +196,123 @@ window.FarmNeighborsArt=(()=>{
     const mid=x+(sign.startsWith('GAGE')?-9:sign.startsWith('NASH')?-3:-1);
     a.r(mid-2,y+6,5,1,cream);a.r(mid,y+4,1,5,cream);
   }
+  // The Wilmington family house, facing the street. Keep the one-car
+  // garage below the second floor, with its own arched dormer.
+  function parents(a,x,y,t){
+    const {r,e,box,f,line}=a;
+    const white='#fff9e8',shade='#c2c9c9',wall='#a6b9b0',glass=t.night?'#ffd78b':'#344d5b';
+    function arch(u,v){
+      e(u,v,5,5,ink);e(u,v,4,4,white);e(u,v,3,3,glass);
+      r(u-5,v,11,9,ink);r(u-4,v,9,9,white);r(u-3,v,7,8,glass);
+      r(u,v-4,1,12,shade);r(u-4,v,9,1,shade);r(u-3,v+4,7,1,shade);
+      for(const d of [-1,1])line(u,v,u+d*2,v-2,shade);
+    }
+    function pane(u,v){
+      box(u-4,v,9,14,white,'#52646b');r(u-2,v+2,5,10,glass);
+      r(u,v+2,1,10,shade);for(let i=0;i<3;i++)r(u-2,v+4+i*3,5,1,shade);
+    }
+    function roof(l,v,w,h){
+      f([[l,v],[l+w-6,v],[l+w,v+h],[l+4,v+h]],ink);
+      for(let i=1;i<h;i++){
+        const off=Math.ceil(i*4/h),u=l+off,vv=v+i;
+        r(u,vv,w-7,1,['#7a5d55','#9e7d67','#ac8c74'][i%3]);
+        if(i%3===1)for(let j=2+(i%2)*3;j<w-10;j+=7)r(u+j,vv,1,2,'#7a6253');
+      }
+      r(l+4,v+h,w-4,2,white);
+      if(t.christmas)for(let i=6;i<w-2;i+=3){
+        const z=1+FarmArt.noise(i,w)%3;
+        r(l+i,v+h+2,1,z,shade);r(l+i,v+h+z+1,1,1,t.night?'#fffacc':white);
+      }
+    }
+    // Right wing and inset chimney.
+    e(x-1,y-3,52,6,'#32413259');
+    box(x-25,y-54,63,52,wall,ink,white);
+    for(let j=-51;j<-4;j+=3)r(x-24,y+j,61,1,'#81999a');
+    box(x+26,y-76,8,19,white,ink,shade);
+    for(let i=0;i<5;i++)r(x+27,y-72+3*i,6,1,shade);
+    box(x+25,y-78,10,4,ink,'#636e72',white);
+    roof(x-32,y-73,72,21);
+    for(const dx of [-19,18])pane(x+dx,y-49);
+    // Arched upper light and the two narrow side lights under a cross gable.
+    f([[x-14,y-51],[x,y-64],[x+14,y-51]],ink);
+    f([[x-12,y-51],[x,y-62],[x+12,y-51]],white);
+    f([[x-10,y-50],[x,y-60],[x+10,y-50]],wall);
+    for(const d of [-1,1]){
+      r(x+d*7-2,y-46,5,10,white);
+      r(x+d*7-1,y-45,3,8,glass);
+    }
+    arch(x,y-44);
+    // Low attached garage, one projecting dormer casting a long shadow.
+    box(x-51,y-33,28,31,wall,ink,white);
+    for(let i=0;i<9;i++)r(x-50,y-31+3*i,26,1,'#7e9490');
+    box(x-48,y-22,22,20,white,'#6a716d',shade);
+    for(let i=0;i<3;i++){
+      r(x-45+i*6,y-19,5,3,glass);r(x-47,y-14+4*i,20,1,shade);
+    }
+    roof(x-54,y-58,34,25);
+    f([[x-34,y-52],[x-22,y-41],[x-21,y-36],[x-34,y-36]],'#302f3e98');
+    box(x-46,y-51,14,16,wall,ink,white);
+    f([[x-48,y-51],[x-39,y-58],[x-30,y-51]],ink);
+    f([[x-46,y-51],[x-39,y-57],[x-32,y-51]],white);
+    f([[x-45,y-50],[x-39,y-55],[x-33,y-50]],wall);
+    arch(x-39,y-45);
+    // White porch wraps past the east wall.
+    box(x-23,y-28,70,24,'#5c706d',ink);r(x+38,y-27,9,22,'#233d34');
+    roof(x-27,y-34,76,6);
+    for(const dx of [-18,18])pane(x+dx,y-25);
+    box(x-5,y-25,11,21,white,ink);r(x-3,y-23,7,18,'#632438');
+    for(const dx of [-8,8]){
+      box(x+dx-1,y-22,3,5,ink);r(x+dx,y-21,1,2,t.night?gold:white);
+    }
+    e(x,y-17,3,3,'#31523c');r(x-1,y-18,3,3,'#632438');r(x-1,y-16,3,2,red);
+    r(x+2,y-10,1,2,gold);
+    r(x-24,y-7,72,5,'#894535');
+    for(let j=-23;j<45;j+=5)r(x+j,y-5,4,1,'#b9664a');
+    for(const j of [-24,-12,-4,9,24,36,46]){
+      r(x+j,y-27,2,20,white);r(x+j-1,y-27,4,1,white);
+    }
+    for(const [l,w] of [[-24,21],[9,39]]){
+      r(x+l,y-14,w,2,white);r(x+l,y-8,w,1,white);
+      for(let i=0;i<w;i+=2)r(x+l+i,y-12,1,4,white);
+    }
+    for(let j=0;j<4;j++){
+      r(x-3-j,y-7+j*2,13+2*j,2,'#613632');r(x-3-j,y-7+j*2,13+2*j,1,'#bf8462');
+    }
+    for(const u of [-4,9]){
+      const d=u<0?-1:1;
+      line(x+u,y-14,x+u+d*3,y-8,white,2);r(x+u+d*3,y-8,2,9,white);
+    }
+    // Front shrub, palm trunk, sago palms and the double mailbox.
+    e(x-45,y-9,9,12,'#1c443b');e(x-47,y-11,7,10,'#44683f');
+    for(let i=0;i<32;i++)r(x-52+FarmArt.noise(i,3)%11,y-18+FarmArt.noise(i,2)%13,2,1,i%2?'#749948':'#5e804e');
+    function palm(u,v,h,size){
+      r(u-1,v-h,3,h,'#544034');
+      for(let j=0;j<h;j+=3)r(u,v-j,2,1,'#ab8658');
+      for(const d of [-1,1])for(let j=-1;j<3;j++){
+        const m=u+d*(size-2*Math.abs(j)),n=v-h+j*3;
+        line(u,v-h,m,n-2,j%2?'#3b6739':'#779438',2);
+        line(m,n-2,m+d*2,n+1,j>0?'#31513a':'#a4b743');
+      }
+    }
+    palm(x+33,y-2,26,9);palm(x+19,y-1,4,6);palm(x+45,y-1,4,5);
+    for(const u of [x-54,x-48]){
+      r(u+2,y-3,2,7,white);box(u,y-7,6,5,'#39403e',ink,shade);
+    }
+  }
   function porch(a,x,key,width,t,era){
     const {r,e,f,box,line}=a;
-    const large=key==='family-nc',half=width/2;
+    if(key==='family-nc'){
+      f([[x-49,107],[x-27,107],[x-2,137],[x-32,137]],'#bdb9ad');
+      line(x-45,117,x-22,117,'#96938d');
+      parents(a,x,111,t);nameplate(a,x,15,era.pine?'MARK':'MARK + SUSIE',dark);
+      return;
+    }
+    const half=width/2;
     const [siding,roof,sign]={
       gage:[teal,plum,'GAGE + CAMPBELL'],
-      'family-nc':['#d1825a',dark,era.pine?'MARK':'MARK + SUSIE'],nash:[sand,teal,'NASH + TAYLOR']
+      nash:[sand,teal,'NASH + TAYLOR']
     }[key];
-    const top=large?33:52;
+    const top=52;
     e(x,108,half+2,6,'#3022394a');
     box(x-half,top,width,110-top,siding,ink,cream);
     for(let y=top+4;y<107;y+=5)r(x-half+1,y,width-2,1,'#fff6d144');
@@ -211,43 +320,31 @@ window.FarmNeighborsArt=(()=>{
     f([[x-half-2,top+3],[x-half+9,top-16],[x+half-9,top-16],[x+half+2,top+3]],ink);
     f([[x-half,top+1],[x-half+10,top-14],[x+half-10,top-14],[x+half,top+1]],roof);
     for(let j=0;j<3;j++)r(x-half+9-j*3,top-11+5*j,width-18+j*6,1,'#ffffff33');
-    if(large){
-      for(const off of [-27,0,27])a.window(x+off-7,37,14,17,t.night);
-      box(x-half+1,55,width-2,7,dark,ink,cream);
-      box(x-half+3,63,24,45,oak,ink,sand);
-      for(let j=0;j<6;j++)box(x-half+5,70+j*6,20,7,cream,caramel);
-      for(let i=0;i<3;i++)r(x-half+6+i*6,72,5,3,blue);
-      a.window(x+15,72,22,21,t.night);
-      r(x+16,83,20,8,'#53bccc');r(x+20,86,4,2,gold);r(x+24,85,2,4,red);
-      pot(a,x+32,110,true,peach);
-      if(t.christmas)for(let i=-39;i<=39;i+=6)e(x+i,33,1,2,[red,gold,lime][(i+39)/6%3]);
-    }else{
-      if(key==='gage'){
-        for(const side of [-1,1]){
-          const u=x+side*33;
-          a.window(u-12,70,24,23,t.night);
-          for(const j of [-17,12])box(u+j,72,5,20,blue,ink,cream);
-          box(u-13,38,26,14,cream,ink,sand);a.window(u-9,38,18,12,t.night);
-          a.f([[u-17,38],[u,27],[u+17,38]],ink);
-          a.f([[u-13,37],[u,30],[u+13,37]],red);
-        }
-        // Campbell dries prints above Gage’s bicycle.
-        line(x+17,78,x+48,74,plum);
-        for(let i=0;i<3;i++){
-          const u=x+19+i*10,v=78-i;
-          box(u,v,9,11,[peach,cream,gold][i],ink);r(u+3,v-2,2,4,oak);
-          r(u+2,v+6,5,1,plum);r(u+3,v+4,3,2,plum);
-        }
-        for(const u of [-43,-26]){e(x+u,104,6,6,ink);e(x+u,104,5,5,siding);}
-        line(x-43,104,x-35,95,cream);line(x-35,95,x-26,104,cream);
-        line(x-26,104,x-29,92,red);r(x-31,92,6,2,ink);r(x-39,94,6,2,ink);
-        pot(a,x+38,110,true,peach);
-      }else{
-        for(const u of [-1,1])a.window(x+u*(half-9)-5,74,10,17,t.night);
-        pot(a,x+half-8,109,true,gold);
+    if(key==='gage'){
+      for(const side of [-1,1]){
+        const u=x+side*33;
+        a.window(u-12,70,24,23,t.night);
+        for(const j of [-17,12])box(u+j,72,5,20,blue,ink,cream);
+        box(u-13,38,26,14,cream,ink,sand);a.window(u-9,38,18,12,t.night);
+        a.f([[u-17,38],[u,27],[u+17,38]],ink);
+        a.f([[u-13,37],[u,30],[u+13,37]],red);
       }
+      // Campbell dries prints above Gage’s bicycle.
+      line(x+17,78,x+48,74,plum);
+      for(let i=0;i<3;i++){
+        const u=x+19+i*10,v=78-i;
+        box(u,v,9,11,[peach,cream,gold][i],ink);r(u+3,v-2,2,4,oak);
+        r(u+2,v+6,5,1,plum);r(u+3,v+4,3,2,plum);
+      }
+      for(const u of [-43,-26]){e(x+u,104,6,6,ink);e(x+u,104,5,5,siding);}
+      line(x-43,104,x-35,95,cream);line(x-35,95,x-26,104,cream);
+      line(x-26,104,x-29,92,red);r(x-31,92,6,2,ink);r(x-39,94,6,2,ink);
+      pot(a,x+38,110,true,peach);
+    }else{
+      for(const u of [-1,1])a.window(x+u*(half-9)-5,74,10,17,t.night);
+      pot(a,x+half-8,109,true,gold);
     }
-    box(x-9,73,18,36,large?red:oak,ink,sand);box(x-6,77,12,12,t.night?gold:cream);
+    box(x-9,73,18,36,oak,ink,sand);box(x-6,77,12,12,t.night?gold:cream);
     r(x,78,1,10,caramel);r(x-5,82,10,1,caramel);r(x+5,95,2,2,gold);
     box(x-13,108,26,5,caramel,ink,sand);box(x-15,112,30,3,sand);
     nameplate(a,x,55,sign,roof);
@@ -672,5 +769,5 @@ window.FarmNeighborsArt=(()=>{
       }
     };
   }
-  return {room,garden,belts,shadow,hand,seed,walk,booth,paper,record,cane};
+  return {parents,room,garden,belts,shadow,hand,seed,walk,booth,paper,record,cane};
 })();

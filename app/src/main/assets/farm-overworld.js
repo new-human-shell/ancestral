@@ -44,7 +44,8 @@ window.FarmOverworld=(()=>{
     // landings. The individual flats' invitation screens stay at home.
     return /^(flat-court[0-9]+|measure-[a-z]+|lot-(market|hall|pier)|sky-(dock|upper|deep)[0-9]+)$/.test(p.id);
   }
-  const approaches={'iv-lease':'iv-abrego','iv-room':'iv-abrego','iv-erin':'iv-houses','iv-bungalow':'iv-houses',
+  const approaches={'neighbor-jarrod':'neighbor-jarrod-yard','neighbor-jarrod-up':'neighbor-jarrod-yard',
+    'iv-lease':'iv-abrego','iv-room':'iv-abrego','iv-erin':'iv-houses','iv-bungalow':'iv-houses',
     'iv-hive':'iv-beehive','cep-room':'cep-court'};
   function world(){
     const game=FarmGame.inspect(),time=FarmDay.time(),age=FarmYears.age();
@@ -96,6 +97,7 @@ window.FarmOverworld=(()=>{
       make('food-fries','Food · Fries','diner','Food · Golden fries','sweet tea fries red yellow restaurant wilmington'),
       make('food-crown','Food · Crown','diner','Food · The crown','sweet tea burger onion rings crown restaurant wilmington'),
       make('neighbor-street','Side street','street','The side street','Dipper'),
+      make('neighbor-jarrod-yard','Jarrod','house','Jarrod’s house','Wilmington Cindy Danielle guitar drum and bass carport'),
       make('neighbor-gage','Gage','house','Gage and Campbell’s house'),
       make('neighbor-music','Mark','music','Mark’s music room','guitars piano records'),
       make('neighbor-campbell','Campbell','attic','Campbell’s studio'),
@@ -452,7 +454,7 @@ window.FarmOverworld=(()=>{
         add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
-    const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',
+    const hints={Jarrod:'neighbor-jarrod-yard',Cindy:'neighbor-jarrod-yard',Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',
       'Window seat':'panera',Headset:'panera','Tuesday regular':'panera','Ms. Rose':'school',Daisy:'school',
       Gage:'neighbor-gage',Campbell:'neighbor-gage',Susie:FarmKin.pine(w.time)?'neighbor-scott':'neighbor-yard',Mark:'neighbor-music',June:'town'};
     for(const [name,id] of Object.entries(hints)){
