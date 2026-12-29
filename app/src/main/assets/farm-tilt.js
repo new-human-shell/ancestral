@@ -140,47 +140,71 @@ window.FarmTilt=(()=>{
     }
     return FarmTiltGames.game(o.id);
   }
+  // Use elapsed seconds instead of counting timer callbacks. A dropped
+  // frame must not leave the dancers a beat behind the music.
+  function project(root,draw){
+    const screen=root.querySelector('canvas'),d=screen.getContext('2d');
+    const start=performance.now();
+    function frame(){
+      if(!screen.isConnected||!modal.open)return;
+      if(draw(d,(performance.now()-start)/1000)!==false)requestAnimationFrame(frame);
+    }
+    frame();
+  }
   function watch(s){
     const root=FarmPage.show('Tilt',FarmPage.canvas(340,208,'The dancers through the window')+
       FarmPage.text('On the request list · Cartoon Heroes Heavy, Colors Heavy, Colors Oni'),[done]);
-    const draw=FarmTiltArt.front(s);
-    FarmPage.animate(root,(_,n,d)=>draw(d,n*.08),80);
+    project(root,FarmTiltArt.front(s));
   }
-  // A memory watched from the corridor, with original music and dancing.
-  // No credits or high scores from the arcade are written to a player's save.
+  // A miniature original instrumental for each stretch of the course.
+  // One score unit is one footwork tick. No credits or high scores change.
+  function cue(s){
+    const m=FarmHomeMusic,track=s.scores.length-1;
+    const q=m.piece(FarmTiltMotion.beats*4,15/FarmTiltMotion.bpm(s),'After closing');
+    const changes=[[0,3,-2,5,0],[2,5,0,7,2],[-2,0,5,3,-2],[0,-5,-2,-3,0],[0,-5,3,-2,0]];
+    for(let i=0;i<q.span;i++){
+      const chord=changes[track][i>>4],count=i%16;
+      if(i%4===0)m.put(q,i,-26,'knock',1.1,.46);
+      if(i%8===4)m.put(q,i,3,'swish',1.3,.24);
+      if(i%4===2)m.put(q,i,9,'swish',.63,.11);
+      if(i%4===0||count===7||count===14)m.put(q,i,chord+(count===14?7:0),'floor',1.9,.22);
+      if(i%2===0||track===4&&i>=48){
+        const note=chord+[0,7,12,15,7,10,3,7][(i+(i>>1)+track)%8];
+        m.put(q,i,note,track%2?'radio':'ivory',1.4,.13,i%4?.27:-.27);
+      }
+    }
+    return q;
+  }
   function windowView(t){
-    const s=state(t),{show,canvas,text,animate}=FarmPage;
+    const s=state(t),{show,canvas,text}=FarmPage;
     const root=show('Tilt · Closed',canvas(340,208,'Inside the glass doors at Tilt')+
       (s.after?text('Legend Road · '+(s.doubles?'Doubles':'Singles')+' · No bar')+
-        '<div class="run-board"></div>':text('The arcade opens at 10 AM. The mall doors stay open.')),[done]);
-    let front=FarmTiltArt.front(s),step=-1,active=s;
-    animate(root,(_,n,d)=>{
-      if(s.after){
-        // Watch the rest of this run in miniature. A failed attempt stops
-        // on the miss until the next ten-minute slot, even on re-entry.
-        const minute=Math.min(9,t.minutes%10+Math.floor(n/19));
-        if(step!==minute&&!active.failed&&!active.passed){
-          step=minute;active={...s,...run(date(t),s.attempt,minute)};
-          front=FarmTiltArt.front(active);
-        }
-        const board=root.querySelector('.run-board');
-        if(board.dataset.minute!==String(step)){
-          board.dataset.minute=String(step);
-          board.innerHTML=text(active.scores.map(row=>row.grade+' · '+row.title).join('   /   '))+
-            (active.failed?text('A shoe catches the edge. Course over.'):active.passed?text('Course cleared. He steps down, grinning.'):'');
-        }
-      }
-      front(d,n*.08);
-    },80);
-    if(s.after&&!s.failed&&!s.passed){
-      const m=FarmHomeMusic,q=m.piece((10-t.minutes%10)*10,.152,'After closing');
-      for(let i=0;i<q.span;i++){
-        if(i%2===0)m.put(q,i,i%4?-8:-27,'knock',.8,.31);
-        if(i%3===0)m.put(q,i,11,'swish',.65,.15);
-        m.put(q,i,[0,-5,4,2,0,7,9,4][i%8],i%4?'ivory':'floor',1.15,.12);
-      }
-      m.play(root,q,{external:true});
+        '<div role="status" class="run-board"></div>':text('The arcade opens at 10 AM. The mall doors stay open.')),[done]);
+    const board=root.querySelector('.run-board'),m=FarmHomeMusic;
+    let active,front,score,start;
+    function enter(current){
+      active=current;
+      front=FarmTiltArt.front(active);
+      if(!board)return;
+      board.innerHTML=text(active.scores.map(row=>row.grade+' · '+row.title).join('   /   '))+
+        (active.failed?text('A shoe catches the edge. Course over.'):active.passed?text('Course cleared. He steps down, grinning.'):'');
+      if(active.failed||active.passed)return;
+      score=cue(active);
+      m.play(root,score,{external:true});
+      start=performance.now();
     }
+    enter(s);
+    project(root,d=>{
+      if(!board||active.failed||active.passed){front(d,0);return false;}
+      const position=m.position(root);
+      const elapsed=position<0?(performance.now()-start)/1000:position*score.unit;
+      if(elapsed>=score.unit*(score.span-.002)){
+        const minute=2*active.scores.length-1;
+        const finish=run(date(t),s.attempt,minute);
+        enter({...s,...(finish.failed||finish.passed?finish:run(date(t),s.attempt,minute+1))});
+        front(d,0);
+      }else front(d,elapsed);
+    });
     return root;
   }
   return {era,state,changed,make,locals,meet,use,windowView};

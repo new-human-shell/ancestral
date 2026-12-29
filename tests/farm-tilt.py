@@ -99,6 +99,27 @@ def run(browser):
     assert ev('FarmGame.inspect().area')=='food-plaza'
     farm['walk'](p,'look','food-games','modal')
     assert 'Legend Road' in ev('modal.innerText')
+    # The first track lasts twenty beats at 150 bpm. Its last frame
+    # and the next track should agree with the audio clock even when muted.
+    assert ev('FarmHomeMusic.position(modal.querySelector(".little-life"))') >= 0
+    p.clock.run_for(7550)
+    assert 'MAX Unlimited' not in ev('modal.innerText')
+    p.clock.run_for(600)
+    assert 'MAX Unlimited' in ev('modal.innerText')
+    close()
+    ev('''()=>{
+      const t=FarmDay.time();
+      for(let minutes=1268;minutes<1320;minutes+=10){
+        const slot={...t,minutes};
+        if(FarmTilt.state({...slot,minutes:minutes+1}).passed){
+          FarmTilt.windowView(slot);
+          return;
+        }
+      }
+    }''')
+    assert 'Paranoia Survivor Max Oni' in ev('modal.innerText')
+    p.clock.run_for(8460)
+    assert 'Course cleared' in ev('modal.innerText')
     close()
     farm['preview'](p,22*60)
     farm['walk'](p,'look','food-games','modal')

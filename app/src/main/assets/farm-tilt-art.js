@@ -10,8 +10,8 @@ window.FarmTiltArt=(()=>{
   const kit=(w,h)=>FarmPlacesArt.kit(sheet(w,h));
   const apron=s=>s.working&&!s.after;
   function teen(s,p){
-    const look=p==='jason'?{...AvatarMaker.namedPreset('jason','Male'),facial:0,hair:3}:p;
-    return FarmSprites.create(look,0,(p!=='jason'&&look.visualAge)||s.age||16,false);
+    return p==='jason'?{...AvatarMaker.namedPreset('jason','Male'),facial:0,hair:3,visualAge:s.age||16}:
+      AvatarMaker.normalize(p);
   }
   // Three-pixel embroidery and the coin pouch, also visible above the counter.
   function uniform({r,box},x,y,back=false){
@@ -32,7 +32,7 @@ window.FarmTiltArt=(()=>{
     }
     box(7,48,85,5,plum,ink,pink);
     if(s.studying){
-      const worker=teen(s,'jason').frame();
+      const worker=FarmSprites.create(teen(s,'jason')).frame();
       d.drawImage(worker,41,49);
       if(apron(s))uniform(a,53,64);
     }
@@ -232,8 +232,12 @@ window.FarmTiltArt=(()=>{
       line(170+j*(25+k*5),25,170+j*(29+k*5),17,j<0?aqua:pink,2);
     box(139,32,62,48,chrome,ink,white);box(142,35,56,41,ink,navy);
     if(lit){
+      // Leave space between the display and the dancer at the top of a jump.
+      const title=(s.title||'DUAL STAGE').toUpperCase().replace(/[^A-Z0-9 -]/g,'')
+        .replace(/ HEAVY$/,'').replace('THE LEGEND OF MAX','LEGEND MAX')
+        .replace('PARANOIA SURVIVOR MAX ONI','SURVIVOR ONI').replace('PARANOIA SURVIVOR MAX','SURVIVOR MAX');
       text(170,39,s.failed?'TRY AGAIN':s.grade||'8TH MIX',s.failed?pink:lemon);
-      text(170,67,(s.title||'DUAL STAGE').toUpperCase().replace(/[^A-Z0-9 -]/g,'').slice(0,12),ice);
+      text(170,63,title.slice(0,13),ice);
     }
     for(const x of [153,185]){
       box(x-11,80,23,11,ink,plum);r(x-8,83,5,4,pink);r(x-1,83,3,4,aqua);r(x+5,83,3,4,lemon);
@@ -252,18 +256,102 @@ window.FarmTiltArt=(()=>{
     }
     if(!lit)r(0,0,a.w,a.h,'#08081ede');
   }
-  // Each pair is a stance. Transfer weight to the planted foot while the
-  // other shoe rises and lands. The doubles phrase crosses the center seam.
-  const single=[[0,3],[1,3],[1,2],[0,2],[0,1],[0,3],[2,3],[2,1]];
-  const double=[[0,3],[1,3],[2,3],[2,4],[3,4],[3,5],[4,5],[4,7],
-    [6,7],[5,7],[5,6],[4,6],[4,7],[4,5],[3,5],[3,4],[1,4],[1,3]];
-  function tile(i,offset){
-    const j=i%4;
-    return [145+offset+(i>=4?50:0)+[-15,0,0,15][j],116+[0,-10,10,0][j]];
+  // Bend two equal-length bones towards the cabinet, turning each knee a
+  // little outward. Solve in floor space before projecting back onto the
+  // pad. Depth on a pad is 10 pixels per tile versus 15 across the stage.
+  function knee(hip,foot,side,twist){
+    const x=hip.x+side*3,y=hip.y-hip.z;
+    const dx=foot.x-x,dy=(foot.y-hip.y)*1.5,dz=hip.z-foot.z-2;
+    const span=dx*dx+dy*dy+dz*dz;
+    const turn=side*.44+twist*.45,dot=(turn*dx-dy)/span;
+    const u=turn-dx*dot,v=-1-dy*dot,w=-dz*dot;
+    const bend=Math.sqrt(Math.max(0,11.5*11.5-span/4)/(u*u+v*v+w*w));
+    return [x+dx/2+u*bend,y+(dy/1.5+dz)/2+(v/1.5+w)*bend];
   }
   function dancer(a,s,player,second){
-    const {r,box,line,d,e}=a,person=teen(s,player);
-    const steps=s.doubles?double:single,offset=second?50:0;
+    const {r,box,line,d,e,f}=a,look=teen(s,player),person=FarmSprites.create(look);
+    const {mix}=AvatarMaker,skin=look.skin,shade=mix(skin,'#881939',.38);
+    const shirt=mix(look.shirtColor,chrome,.15),fold=mix(shirt,ink,.52),light=mix(shirt,glintColor,.28);
+    const glimmer=[mix(shirt,aqua,.55),mix(shirt,pink,.5)];
+    const pants=mix(look.pantsColor,chrome,.3),seam=mix(pants,ink,.43),rim=mix(pants,ice,.4);
+    const short=look.stature==='short',shorts=look.pants===2,apronOn=apron(s)&&player==='jason';
+    const top=person.headOffset+2,long=look.hair===8||look.hair===9;
+    const head=person.frame('up');
+    // Center the same pixel brush on both ends of each bone, even when
+    // a shoe crosses in front of the other leg.
+    function stroke([x,y],[u,v],color,width,dx=0){
+      const offset=Math.floor(width/2);
+      line(x-offset+dx,y-offset,u-offset+dx,v-offset,color,width);
+    }
+    function contact(foot){
+      const {tile,pulse}=foot;
+      if(foot.contact&&!s.failed&&!s.passed){
+        const color=tile.index<4?aqua:pink;
+        box(tile.x-6,tile.y-4,13,9,color,pulse>.32?white:navy);
+        if(pulse>0){
+          const size=Math.round(2+pulse*3);
+          r(tile.x-size,tile.y-2,size*2+1,5,white);
+        }
+      }
+      e(foot.x,foot.y+1,foot.contact?5:4,2,foot.contact?'#0a112990':'#0a112949');
+    }
+    function leg({hip,twist},foot,side){
+      const joint=[hip.x+3*side,hip.y-hip.z],bend=knee(hip,foot,side,twist);
+      const x=Math.round(foot.x),y=Math.round(foot.y-foot.z),ankle=[x,y-2];
+      stroke(joint,bend,ink,7);stroke(bend,ankle,ink,6);
+      stroke(bend,ankle,shorts?shade:seam,4);
+      stroke(bend,ankle,shorts?skin:pants,2,-1);
+      if(!shorts)stroke(bend,ankle,rim,1,-2);
+      stroke(joint,bend,seam,5);stroke(joint,bend,pants,3,-1);
+      stroke(joint,bend,rim,1,-2);
+      r(bend[0]-2,bend[1],4,1,seam);
+      if(shorts)r(x-2,y-6,4,4,white);
+      // The sole stays fixed over the pad. Roll onto the toe in flight.
+      const turn=[-2,side,side,2][foot.tile.index%4];
+      const toe=Math.round(turn/(1+foot.z)),lift=Math.round(foot.z*.3);
+      box(x-2+toe,y-4+lift,5,5,look.shoeColor,ink,chrome);
+      r(x-3,y-2,7,4,ink);r(x-2,y-2,5,2,look.shoeColor);
+      r(x-2,y-2,2,1,foot.x<170?aqua:pink);r(x-2,y,5,1,white);
+    }
+    function body({hip,lean,twist,swing}){
+      const x=Math.round(hip.x),y=Math.round(hip.y-hip.z);
+      const cx=Math.round(hip.x+lean*3),cy=y-(short?11:13)+(s.failed?2:0);
+      const roll=Math.round(twist*2),headX=cx+Math.round(lean+twist);
+      // Swing the arms in opposition. One elbow travels back while the
+      // other hand comes up in front, with wider reach on a lateral push.
+      function arm(side){
+        const back=swing*side,reach=Math.abs(lean),edge=glimmer[side===1?1:0];
+        const shoulder=[cx+side*6,cy+2+side*roll];
+        const elbow=[cx+side*(10+reach*2)-lean*2,cy+8+back*1.5+side*roll];
+        const hand=[elbow[0]+side*(4-3*back),elbow[1]+2+5*back-reach*2];
+        if(s.failed){elbow[0]=cx+side*8;hand[0]=elbow[0];hand[1]=elbow[1]+6;}
+        if(s.passed){elbow[0]=cx+side*12;elbow[1]=cy-1;hand[0]=cx+side*14;hand[1]=cy-8;}
+        const sleeve=[(shoulder[0]+elbow[0])/2,(shoulder[1]+elbow[1])/2];
+        stroke(shoulder,elbow,ink,5);stroke(elbow,hand,ink,5);
+        stroke(shoulder,elbow,shade,3);stroke(elbow,hand,shade,3);
+        stroke(shoulder,elbow,skin,2);stroke(elbow,hand,skin,2);
+        stroke(shoulder,sleeve,ink,7);stroke(shoulder,sleeve,shirt,5);
+        stroke(shoulder,sleeve,edge,1,side*2);
+        e(...hand,2,2,ink);r(hand[0]-1,hand[1]-1,3,3,skin);r(hand[0],hand[1]+1,2,1,shade);
+      }
+      const near=swing>0?1:-1;
+      arm(-near);
+      r(x-5,y,11,4,seam);r(x-4,y+1,8,2,pants);
+      f([[cx-8,cy-1-roll],[cx+8,cy-1+roll],[x+6,y+2],[x-6,y+2]],ink);
+      f([[cx-7,cy-roll],[cx+7,cy+roll],[x+5,y+1],[x-5,y+1]],fold);
+      f([[cx-7,cy-roll],[cx+6,cy+roll],[x+3,y-3],[x-4,y]],shirt);
+      line(cx-6,cy-roll,cx+5,cy+roll,light);
+      line(cx-6,cy+2-roll,x-5,y-2,glimmer[0]);
+      line(cx+6,cy+2+roll,x+4,y-5,glimmer[1]);
+      line(x-3,y-2,x+1+roll,y-3,fold);
+      if(apronOn)uniform(a,x,y-10,true);
+      arm(near);
+      // Keep the same hair and skin as the person who steps off the pad.
+      r(headX-3,cy-2,6,3,shade);
+      const headY=cy-12+(s.failed?2:0);
+      d.drawImage(head,4,top-1,16,12,headX-8,headY,16,12);
+      if(long)d.drawImage(head,6,top+11,12,6,headX-6,headY+12,12,6);
+    }
     return (clock,departure)=>{
       if(departure){
         const n=clock-departure.start;
@@ -277,33 +365,13 @@ window.FarmTiltArt=(()=>{
           face:'down',walking:true,laughUntil:departure.laugh?1.5:0},x,y,n);
         return;
       }
-      const tick=clock*3.4+(second?3:0),beat=Math.floor(tick);
-      const from=steps[beat%steps.length],to=steps[(beat+1)%steps.length];
-      const phase=Math.min(1,(tick-beat)*1.33),ease=phase*phase*(3-2*phase);
-      const feet=from.map((i,j)=>{
-        const [x,y]=tile(i,offset),[u,v]=tile(to[j],offset);
-        const lift=i===to[j]?0:Math.sin(phase*Math.PI);
-        if(lift<.45){
-          const k=phase<.5?x:u,l=phase<.5?y:v;
-          box(k-6,l-4,13,9,k<170?aqua:pink,white);r(k-4,l-2,9,4,white);
-        }
-        return {x:Math.round(x+(u-x)*ease),y:Math.round(y+(v-y)*ease),lift};
-      });
-      const [left,right]=feet,x=Math.round((left.x+right.x)/2);
-      const y=Math.round(116+(left.y+right.y-232)*.29-2*Math.sin(phase*Math.PI));
-      e(x,119,11,3,'#0a112955');
-      for(const [j,foot] of feet.entries()){
-        const side=j?1:-1,hip=x+side*3,heel=Math.round(foot.x*.72+x*.28);
-        const toe=Math.round(y+(foot.y-y)*.6-4*foot.lift);
-        const knee=Math.round((hip+heel)/2+side*foot.lift*2);
-        for(const [c,size] of [[ink,5],['#4c5181',3]]){
-          line(hip-2,y-10,knee-2,y-6,c,size);line(knee-2,y-6,heel-2,toe-3,c,size);
-        }
-        box(heel-3,toe-3,7,5,second?pink:blue,ink,white);r(heel-2,toe,5,1,white);
-      }
-      const pose=1+beat%4;
-      d.drawImage(person.frame('up',pose),0,0,24,24,x-12,y-32,24,24);
-      if(apron(s)&&player==='jason')uniform(a,x,y-17,true);
+      const pose=FarmTiltMotion.pose(s,clock,second?1:0);
+      const {left,right,hip}=pose;
+      e(hip.x,hip.y+2,11,3,'#0a112955');
+      contact(left);contact(right);
+      if(left.y>right.y){leg(pose,right,1);leg(pose,left,-1);}
+      else{leg(pose,left,-1);leg(pose,right,1);}
+      body(pose);
     };
   }
   function room(s){
@@ -313,6 +381,7 @@ window.FarmTiltArt=(()=>{
     const player=s.player||(s.playing||s.after?'jason':null);
     const lead=player&&dancer(a,s,player,false);
     const friend=lead&&s.partner&&!s.doubles&&dancer(a,s,s.partner,true);
+    const beatsPerSecond=lead?FarmTiltMotion.bpm(s)/60:2.5;
     let departure;
     const blocks=[
       {key:'stage',x:113,y:49,w:115,h:91},{key:'desk',x:12,y:72,w:78,h:40},
@@ -329,12 +398,13 @@ window.FarmTiltArt=(()=>{
         if(reduced)n=0;
         d.drawImage(bg.d.canvas,0,0);
         if(s.open||s.after){
+          const beat=s.failed||s.passed?0:n*beatsPerSecond;
           for(let i=0;i<24;i++){
-            const wave=Math.round(5*Math.sin(n*4+i*.56)*Math.cos(n*1.6-i*.21));
-            r(146+2*i,51+wave,2,2,aqua);r(146+2*i,59-wave,2,2,pink);
+            const wave=Math.round(4*Math.sin(beat*Math.PI/2+i*.56)*Math.cos(beat*.6-i*.21));
+            r(146+2*i,50+wave,2,2,aqua);r(146+2*i,56-wave,2,2,pink);
           }
           for(let j=0;j<8;j++){
-            r(118+j*13,135,10,2,(Math.floor(n*6)+j)%4===0?white:j<4?aqua:pink);
+            r(118+j*13,135,10,2,(Math.floor(beat*2)+j)%4===0?white:j<4?aqua:pink);
           }
           if(departure)departure.start??=n;
           if(lead)lead(s.failed||s.passed?0:n,departure);
