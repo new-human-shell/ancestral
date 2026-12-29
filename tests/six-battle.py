@@ -18,15 +18,19 @@ def run(browser):
         window.launchFight = (encounter, items=false, roster=null) => {
             window.fight?.stop();
             const names = ['jason','ramya','mei','luna','jarrod','gpt','yhwh'];
-            const level = [1,1,2,2,2,3,4,4,5,5,5,4][encounter];
-            const weapon = encounter < 5 ? 0 : encounter===10 ? 2 : 1;
-            const party = (roster || names.slice(0,encounter < 6 || encounter===11 ? 5 : 7)).map((id,i) => ({
+            const skirmish=encounter>=12;
+            const middle=skirmish&&encounter<18;
+            const level=skirmish?(middle?1:4):[1,1,2,2,2,3,4,4,5,5,5,4][encounter];
+            const weapon=encounter<5||middle?0:encounter===10?2:1;
+            const party = (roster || names.slice(0,encounter < 6 || encounter===11 || middle ? 5 : 7)).map((id,i) => ({
                 id, level, weapon,
                 accessory: items ? ['pick','watch','bell','pin','ribbon','pick'][i] : null
             }));
-            window.result = [];window.courtMusic=[];window.clerkLines=[];
-            window.fight = FarmSixBattle.start({canvas,controls,party,encounter,
-                background:(d,t)=>FarmSixPlaces.arena(d,1+Math.floor(encounter/3),t,6),
+            window.result = [];window.courtMusic=[];window.clerkLines=[];window.fanfares=0;
+            const room=skirmish?(middle?1:3):1+Math.floor(encounter/3);
+            window.fight = FarmSixBattle.start({canvas,controls,party,encounter,skirmish,
+                victory:skirmish?()=>fanfares++:null,
+                background:(d,t)=>FarmSixPlaces.arena(d,room,t,6),
                 court:playing=>courtMusic.push(playing),
                 clerk:line=>clerkLines.push(line),
                 finish:({win})=>result.push(win)});
@@ -109,6 +113,50 @@ def run(browser):
         };
         const tap = value => click('data-act-six',value);
         const hp = u => u.hp/u.max;
+        function schools(){
+            const spells=['Show Your Work','Name the Year','Mitosis','Detention','Hormones','Puberty',
+                'Extra Laps','Group Grade','We Need to Talk','Just Friends','Bad Hair Day','Stood Up',
+                'Waitlisted','Long Distance'];
+            for(const [i,name] of spells.entries()){
+                const n=12+i;
+                launchFight(n);
+                const start=fight.inspect();
+                if(!start.skirmish||!start.next.includes(name)||start.enemies.length!==1)
+                    throw Error('Missing tell for '+name);
+                tap('hit');frame(clock+=1000);
+                tap('hit');frame(clock+=1000);
+                const cast=fight.inspect(),team=cast.heroes;
+                if(cast.move!==name)throw Error('Unexpected spell '+name);
+                if(n===14&&team.filter(u=>u.hp<u.max).length!==2)throw Error('Mitosis needs two targets');
+                if(n===16&&team.filter(u=>u.flustered).map(u=>u.id).join()!=='jason,jarrod')
+                    throw Error('Hormones missed Jason and Jarrod');
+                if(n===17&&!team.every(u=>u.delayed))throw Error('Puberty did not delay the group');
+                if(n===20&&cast.bond!==2)throw Error('Ex should drain two Bond');
+                for(let j=0;j<24&&!fight.inspect().done;j++){
+                    if(!fight.inspect().action)tap('hit');
+                    frame(clock+=1000);
+                }
+                const end=fight.inspect();
+                frame(clock+=1200);
+                if(!end.done||end.outcome!=='win'||end.turns>8||fanfares!==1)throw Error('Bad finish '+name);
+                tap('continue');
+            }
+            // Brace prevents the whole party from being slowed.
+            launchFight(17);
+            tap('guard');frame(clock+=1000);tap('hit');frame(clock+=1000);
+            if(fight.inspect().heroes.some(h=>h.delayed))throw Error('Shield failed');
+            // The friends can cover everyone and clear the awkwardness together.
+            launchFight(16);
+            for(let i=0;i<4;i++){
+                tap('hit');frame(clock+=1000);
+                if(fight.inspect().action)frame(clock+=1000);
+            }
+            if(fight.inspect().actor!=='jarrod')throw Error('Expected Jarrod');
+            tap('pair');click('data-ally','jason');
+            const bros=fight.inspect();
+            if(bros.move!=='Bros'||!bros.guard||bros.heroes.some(h=>h.flustered))throw Error('Bros failed');
+            fight.stop();
+        }
         function play(n, smart=true, items=false) {
             launchFight(n,items);
             const phases = new Set(), seals = new Set();
@@ -269,6 +317,7 @@ def run(browser):
             fight.stop();
         }
         try {
+            schools();
             garden();
             const loss=play(10,false);
             const wins=Array.from({length:11},(_,n)=>play(n));

@@ -14,13 +14,14 @@ window.FarmSixMusic=(()=>{
     table:['Table for two · Peaceful Days','peaceful','table','home'],
     tape:['The tape · Memories of Green','green','tape','school'],
     battle:['Encounters · Battle Theme','battle','SQGmnWctlvQ'],
+    victory:['Victory · Peaceful Days','peaceful','victory'],
     school:['The schoolyard · Wind Scene','wind','pUFELL5hHbg'],
     oak:['The big oak · Secret of the Forest','forest','oak','school'],
-    hoggard:['Hoggard · Guardia Castle','castle','Qls9xNJ_dyQ'],
+    hoggard:['Spring concert · Guardia Castle','castle','Qls9xNJ_dyQ'],
     steps:['Six feet · Manoria Cathedral','cathedral','steps','hall'],
     shop:['Les Bien · Silent Light','silent','shop','hall'],
     guardian:['Hall Pass · Boss Battle','guardian','guardian','battle'],
-    future:['Wilmington · Ruined World','ruined','iLqZ_IOtVGw'],
+    future:['Last day of school · Ruined World','ruined','iLqZ_IOtVGw'],
     hood:['The hood · Lavos’ Theme','lavos','hood','final'],
     distance:['A year goes by · The End of Time','endtime','3sXiZbqZZ4A','hall'],
     principal:['Vice Principal · Boss Battle II','boss','principal','battle'],
@@ -30,7 +31,7 @@ window.FarmSixMusic=(()=>{
     lost:['Time slips · At the Bottom of the Night','night','lost','jarrod'],
     hall:['The long way · Corridors of Time','corridors','HLM8QHa23Nw'],
     years:['Six years · Zeal Palace','zeal','years','hall'],
-    bridge:['The drawbridge · Schala’s Theme','schala','bridge','mei'],
+    bridge:['The footbridge · Schala’s Theme','schala','bridge','mei'],
     archive:['Unsent drafts · Sealed Door','sealed','archive','hall'],
     fountain:['The dry fountain · Undersea Palace','undersea','fountain','future'],
     lastcall:['Last Call · Black Omen','omen','lastcall','boss'],
@@ -62,7 +63,28 @@ window.FarmSixMusic=(()=>{
       const primary=songs[key][2],prior=earlier[key];
       return prior&&!local.has(primary)&&local.has(prior)?prior:primary;
     };
+    let returnTo='',coda=0;
+    // The opening cadence ends before the next pickup at 5.57 seconds.
+    // A tap on Continue can return control before it finishes playing.
+    function endCoda(){
+      if(current!=='victory')return;
+      const next=returnTo||'silence';
+      stop();current='';
+      cue(next);
+    }
+    function playCoda(token){
+      clearTimeout(coda);
+      const tail=()=>{
+        if(token!==generation)return;
+        if(audio.currentTime>=5.2)return endCoda();
+        audio.volume=.76*Math.min(1,(5.2-audio.currentTime)/.85);
+        requestAnimationFrame(tail);
+      };
+      coda=setTimeout(endCoda,6500);
+      requestAnimationFrame(tail);
+    }
     function stop(){
+      clearTimeout(coda);coda=0;returnTo='';
       if(landscapes.has(current)&&audio.dataset.track===songs[current][1]&&audio.currentTime>0)
         positions.set(current,audio.currentTime);
       ++generation;retry=false;audio.pause();
@@ -85,11 +107,13 @@ window.FarmSixMusic=(()=>{
         };
         requestAnimationFrame(rise);
       }
+      if(current==='victory')playCoda(token);
       audio.play().catch(error=>{
         if(token!==generation||document.hidden)return;
         if(error.name==='NotAllowedError'){retry=true;return;}
         // Some older WebViews cannot decode Ogg Opus.
-        instrumental(current);
+        if(current==='victory')endCoda();
+        else instrumental(current);
       });
     }
     function instrumental(key){
@@ -97,10 +121,16 @@ window.FarmSixMusic=(()=>{
     }
     function cue(key,force=false){
       if(!key||current===key&&!force)return;
+      if(current==='victory'&&coda&&landscapes.has(key)&&!force&&!muted){
+        returnTo=key;return;
+      }
       stop();current=key;
       if(muted||!songs[key]||document.hidden)return;
       const track=songs[key][1],file=fileId(key);
-      if(local.has(file))stopFile=local.play(root,file);
+      if(local.has(file)){
+        stopFile=local.play(root,file);
+        if(key==='victory')coda=setTimeout(endCoda,5200);
+      }
       else if(track){
         // Pausing for Mrs. Drobot leaves the main theme on the same beat.
         if(audio.dataset.track!==track||force){

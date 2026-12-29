@@ -65,6 +65,51 @@ window.FarmSixBattle=(()=>{
     // Backstage, before GPT joins. Tune one full storm for five level-four friends.
     [['cloud',1450,27]]
   ];
+  // School encounters are independent of the numbered patrols in saves.
+  // Each schoolmate gets a stock walking sheet and two alternating spells.
+  // These are anonymous roles, separate from the friends in the field.
+  const school={},middle=[],high=[];
+  function addRole(pool,id,name,age,sex,hair,hairColor,shirtColor,skin,item,...moves){
+    school[id]={age,sex,hair,hairColor,shirtColor,skin,item};
+    pool.push(waves.length);
+    foes[id]=[name,52,moves];
+    waves.push([[id,84+pool.length*3,13]]);
+  }
+  addRole(middle,'math','Math Teacher',48,'Female',18,'#413349','#36776c','#eab58c','ruler',
+    ['Show Your Work',1,'one',48],['Long Division',.7,'all']);
+  addRole(middle,'history','History Teacher',57,'Male',2,'#ab9987','#915538','#b77553','book',
+    ['Name the Year',1.1,'one',32],['Pop Quiz',.7,'all']);
+  addRole(middle,'biology','Biology Teacher',39,'Female',20,'#7c4129','#ece3c8','#efba95','flask',
+    ['Mitosis',1,'two'],['Lab Partners',.8,'two',24]);
+  addRole(middle,'officer','School Police',35,'Male',1,'#423125','#35527e','#d89b72','badge',
+    ['Detention',1.25,'one',55],['Confiscate',.7]);
+  addRole(middle,'classmate','Classmate',13,'Male',6,'#351f28','#d65e44','#9b624c','note',
+    ['Hormones',.85,'pals'],['Puberty',.7,'all',22]);
+  addRole(middle,'deskmate','Deskmate',13,'Female',19,'#664332','#6483af','#efba95','book',
+    ['Puberty',.7,'all',22],['Hormones',.85,'pals']);
+  addRole(high,'coach','Coach',41,'Female',14,'#4f352e','#355995','#ab6e50','watch',
+    ['Extra Laps',.7,'all',24],['Pick Teams',1.3,'one',28]);
+  addRole(high,'partner','Lab Partner',16,'Male',2,'#d39b44','#3f836c','#e8aa85','flask',
+    ['Group Grade',1.1,'two',28],['Do My Half',1.5]);
+  addRole(high,'ex','Your Ex',17,'Female',14,'#472733','#9c4982','#c88260','heart',
+    ['We Need to Talk',.9],['Silent Treatment',1.1,'one',48]);
+  addRole(high,'crush','First Crush',16,'Male',5,'#774021','#d8a443','#eca580','heart',
+    ['Just Friends',1,'pals'],['Mixed Signals',.75,'all',16]);
+  addRole(high,'yearbook','Yearbook Editor',17,'Female',21,'#edbb64','#3b8e98','#edbe97','camera',
+    ['Bad Hair Day',1,'two'],['Retakes',.8,'all',15]);
+  addRole(high,'date','Prom Date',17,'Male',3,'#383336','#514773','#9b674e','heart',
+    ['Stood Up',1.2,'one',48],['Last Dance',1.25,'two']);
+  addRole(high,'counselor','Counselor',54,'Male',1,'#948d84','#836449','#edaf7f','book',
+    ['Waitlisted',.75,'all',26],['Rejection Letter',1.6]);
+  addRole(high,'senior','Senior',18,'Female',20,'#3c2b30','#c75942','#cb8968','note',
+    ['Long Distance',.85,'pals'],['Senioritis',.75,'all',24]);
+  const classmates=map=>map===3?high:middle;
+  function roaming(map,last){
+    const choices=classmates(map).filter(i=>i!==last);
+    return choices[Math.floor(Math.random()*choices.length)];
+  }
+  const flusters=name=>['Hormones','Just Friends','Bad Hair Day'].includes(name);
+  const drains=name=>name==='We Need to Talk'?2:['Confiscate','Long Distance'].includes(name)?1:0;
   const alive=u=>u.hp>0;
   const low=group=>group.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b);
   const boost=(u,k)=>Math.round(u.power*k);
@@ -102,6 +147,11 @@ window.FarmSixBattle=(()=>{
     }
     const victim=heroes[(u.slot+2*u.turns+s.index)%heroes.length];
     const amount=name==='LAWD'?Math.floor(victim.hp*.94):boost(u,factor);
+    if(target==='pals'||target==='two'){
+      const targets=target==='pals'?heroes.filter(h=>h.id==='jason'||h.id==='jarrod'):
+        [victim,...heroes.filter(h=>h!==victim).slice(0,1)];
+      return {name,targets:targets.length?targets:[victim],delay,amount};
+    }
     return {name,targets:target==='all'?heroes:[victim],delay,amount};
   }
   function incoming(s){
@@ -111,10 +161,16 @@ window.FarmSixBattle=(()=>{
   const name=index=>foes[waves[index][0][0]][0];
   function battle(party,index,skirmish){
     const heroes=party.map(partyMember);
-    // A stray is alone and less durable than a full patrol. Leave its
-    // signature move and turn order intact so the party can learn both.
+    // A roaming fight never brings the rest of a patrol with it.
     const wave=waves[index],enemies=(skirmish?wave.slice(0,1):wave).map(opponent);
-    if(skirmish)enemies[0].hp=enemies[0].max=Math.round(enemies[0].max*.56);
+    const first=enemies[0];
+    if(school[first.id]){
+      // Telegraph a spell for two decisions, then let it fly. Same teachers
+      // in the spring, but they know a little more than they did in the fall.
+      const extra=(party[0].level||1)-1;
+      first.at=26;first.power+=extra*2;
+      first.hp=first.max+=13*extra+10*(party[0].weapon||0);
+    }else if(skirmish)first.hp=first.max=Math.round(first.max*.56);
     const units=[...heroes,...enemies];
     const s={index,skirmish,heroes,enemies,units,now:0,bond:2,snacks:2,guard:false,turns:0,target:enemies[0]};
     advance(s);
@@ -135,14 +191,14 @@ window.FarmSixBattle=(()=>{
     const gain=n=>s.bond=Math.min(6,s.bond+n);
     function hit(u,n,lag=0){
       if(u.enemy&&u.sealed&&action!=='pair')n=Math.ceil(n*.38);
-      if(u.enemy&&a.despondent&&action!=='pair')n=Math.ceil(n*.5);
+      if(u.enemy&&(a.despondent||a.flustered)&&action!=='pair')n=Math.ceil(n*.5);
       if(!u.enemy){
         if(s.guard){n=Math.ceil(n*.36);lag=0;}
         if(u.accessory==='pin')n=Math.ceil(n*.75);
         if(u.accessory==='ribbon')lag=0;
       }
       u.hp=Math.max(0,u.hp-n);
-      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.despondent=false;u.sown=false;}
+      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.despondent=false;u.sown=false;u.flustered=false;}
       if(lag&&alive(u)){
         // Prevent indefinite stun chains, including on the final boss.
         const cap=u.lastTurn+u.interval*1.65;
@@ -201,6 +257,8 @@ window.FarmSixBattle=(()=>{
         if(attack.name==='Plant Seed'&&!s.guard)for(const u of attack.targets)if(alive(u))u.sown=true;
         if(attack.name==='Harvest')for(const u of attack.targets)u.sown=false;
         if(!s.guard){
+          if(flusters(attack.name))for(const u of attack.targets)if(alive(u))u.flustered=true;
+          if(drains(attack.name))s.bond=Math.max(0,s.bond-drains(attack.name));
           if(attack.name==='Suicidal Ideation'&&alive(attack.targets[0]))attack.targets[0].despondent=true;
           if(attack.name==='Gaslight'||attack.name==='Cancel Culture')s.bond=Math.max(0,s.bond-1);
         }
@@ -247,7 +305,7 @@ window.FarmSixBattle=(()=>{
       gain(-3);event.name=partners[helper.id][0];event.sound='cast';
       const power=a.power+helper.power,one=k=>hit(t,Math.round(power*k));
       uproot();
-      for(const u of team)u.despondent=false;
+      for(const u of team){u.despondent=false;u.flustered=false;}
       // Even a restorative duet tears up the seal.
       for(const u of all)if(u.sealed){u.sealed=false;event.broken=true;}
       switch(helper.id){
@@ -259,8 +317,11 @@ window.FarmSixBattle=(()=>{
         case 'gpt':one(1.8);restore(.19);break;
         case 'yhwh':reap(all,power*1.3);break;
       }
+      if(school[t.id]&&a.id==='jarrod'&&helper.id==='jason'){
+        event.name='Bros';shield();
+      }
     }
-    a.despondent=false;
+    a.despondent=false;a.flustered=false;
     a.lastTurn=s.now;a.at=s.now+a.interval;a.turns++;
     if(!a.enemy)s.turns++;
     // A comic second wind lasts for two of Jarrod's own decisions. Neither
@@ -338,6 +399,51 @@ window.FarmSixBattle=(()=>{
       }
       box(-20,-28,41,12,ink,gold);text(1,-24,'SEALED',gold);
     }
+  }
+  // Use the editor's regular feet, faces and hair at the field scale. An
+  // item in each person's hand becomes the projectile when they cast.
+  const sheets=new Map();
+  function schoolItem({r,e,f,box,line},item,x,y){
+    if(item==='flask'){
+      box(x-3,y-7,7,9,ice,ink);f([[x-1,y-3],[x-8,y+6],[x+8,y+6],[x+1,y-3]],ink);
+      f([[x-2,y],[x-5,y+4],[x+5,y+4],[x+2,y]],mint);r(x-1,y+1,2,2,white);
+    }else if(item==='book'){
+      box(x-7,y-7,15,15,wine,ink,red);r(x-5,y+4,11,2,cream);
+      r(x-5,y-5,2,8,gold);r(x-1,y-4,6,2,cream);
+    }else if(item==='ruler'){
+      box(x-3,y-10,7,21,gold,ink,cream);
+      for(let i=0;i<6;i++)r(x,y-8+3*i,i%2?2:3,1,rust);
+    }else if(item==='heart'){
+      for(const k of [-1,1]){e(x+3*k,y-2,4,4,wine);e(x+3*k,y-2,3,3,rose);}
+      f([[x-6,y],[x+6,y],[x,y+6]],rose);r(x-4,y-3,2,2,white);
+    }else if(item==='camera'){
+      box(x-7,y-5,15,11,gray,ink,ice);r(x-5,y-7,4,2,ink);
+      e(x+1,y,4,4,ink);e(x+1,y,2,2,blue);r(x,y-2,2,2,white);
+    }else if(item==='badge'){
+      f([[x-6,y-6],[x+6,y-6],[x+5,y+2],[x,y+7],[x-5,y+2]],gold);
+      r(x-4,y-4,9,3,navy);r(x-1,y,3,3,white);
+    }else if(item==='watch'){
+      r(x-2,y-8,4,4,ink);e(x,y,6,6,ink);e(x,y,5,5,cream);
+      line(x,y,x,y-4,rust);line(x,y,x+3,y,ink);
+    }else{
+      box(x-7,y-5,15,11,white,ink);line(x-6,y-4,x,y,blue);line(x+6,y-4,x,y,blue);
+      r(x-1,y-1,3,3,red);
+    }
+  }
+  function schoolSprite(a,id,t,casting){
+    const {d}=a,{age,sex,hair,hairColor,shirtColor,skin,item}=school[id];
+    if(!sheets.has(id)){
+      const look={...AvatarMaker.preset(0,sex),visualAge:age,hair,hairColor,shirtColor,skin,
+        hat:0,shirt:age>18?1:8,glasses:id==='math'||id==='yearbook'?1:0,
+        pantsColor:age>18?'#343345':'#345787',shoeColor:age>18?'#362830':'#f2edd9'};
+      sheets.set(id,FarmSprites.create(look,0,age));
+    }
+    const body=sheets.get(id);
+    d.save();d.imageSmoothingEnabled=false;d.scale(FarmSixWalk.scale,FarmSixWalk.scale);
+    d.drawImage(body.frame('left',casting?1:0),-12,-31);
+    d.restore();
+    schoolItem(a,item,item==='badge'?-8:-15,2*body.headOffset-(casting?37:27)+round(sin(3*t)));
+    if(casting)star(a,-24,-43,mint,5);
   }
   function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0){
     const {d,r,e,line,f,box,text}=a,bob=round(2*sin(4*t)),flap=round(6*sin(8*t));
@@ -529,7 +635,9 @@ window.FarmSixBattle=(()=>{
     if(u.enemy){
       d.save();d.translate(x,y);
       if(hurt&&sin(42*p)>0)d.globalAlpha=.48;
-      creature(a,u.id,t+u.slot,u.phase,u.sealed,false,1);d.restore();
+      if(school[u.id])schoolSprite(a,u.id,t,actor);
+      else creature(a,u.id,t+u.slot,u.phase,u.sealed,false,1);
+      d.restore();
       if(!done){
         const w=boss?100:48,left=x-w/2;
         box(left-2,y+3,w+4,8,ink,u===s.target?gold:gray);
@@ -562,6 +670,10 @@ window.FarmSixBattle=(()=>{
         e(x,y-64,10,4,plum);e(x-2,y-66,6,4,blue);
         for(let i=0;i<3;i++)r(x-6+5*i,y-61+(i*3+t*7)%5,1,2,ice);
       }
+      if(u.flustered&&!dead){
+        const v=y-59+round(2*sin(t*5));
+        label(a,x+15,v,'?',rose);
+      }
       if(active){
         const h=u.id==='yhwh'?94:u.id==='luna'?57:u.id==='gpt'?79:72;
         const v=Math.max(25,y-h+round(sin(t*5)*2));
@@ -576,7 +688,8 @@ window.FarmSixBattle=(()=>{
   // The leading sprite identifies who sent a strike, including in a Double.
   function missile(a,source,x,y,heal,p){
     const {e,f,r,line,box}=a;
-    if(heal){
+    if(school[source.id])schoolItem(a,school[source.id].item,x,y);
+    else if(heal){
       r(x-5,y-1,11,3,mint);r(x-1,y-5,3,11,mint);star(a,x,y,white);
     }else if(source.id==='cloud'||source.id==='yhwh'){
       e(x,y,6,5,ink);e(x,y,5,4,gold);e(x-1,y-1,3,2,cream);
@@ -679,6 +792,16 @@ window.FarmSixBattle=(()=>{
       }
     }
   }
+  // A slash sends a crescent of light across the room. Keep each party
+  // member in their lane, including when Luna sweeps an entire formation.
+  function blade(a,actor,p){
+    const {d,line,f}=a,x=actor.x+14+round(7*sin(PI*p)),y=actor.y-(actor.id==='luna'?15:23);
+    d.save();d.translate(x,y);d.rotate(-1.12+1.65*Math.min(1,p/.44));
+    line(-6,0,5,0,ink,5);line(-5,0,4,0,rust,3);
+    f([[0,-4],[23,-3],[29,0],[23,3],[0,4]],ink);
+    f([[0,-2],[23,-2],[27,0],[23,2],[0,2]],ice);
+    line(2,-1,23,-1,white);line(0,-6,0,6,gold,3);star(a,1,0,actor.color,3);d.restore();
+  }
   function effect(a,event,p,t,reduced){
     const {r,e,line,box,text}=a;
     const {action,helper,tone,effects}=event;
@@ -720,6 +843,9 @@ window.FarmSixBattle=(()=>{
       }
     }
     const pair=action==='pair',q=Math.min(1,p/.46),burst=Math.max(0,(p-.46)*1.86);
+    const slash=(action==='hit'&&event.a.id==='jason')||
+      ((action==='hit'||action==='solo')&&event.a.id==='luna');
+    if(slash&&p<.8)blade(a,event.a,p);
     if(pair){
       // The two players' colors travel on opposite sides of a braided trail.
       for(let i=0;i<2;i++){
@@ -741,6 +867,15 @@ window.FarmSixBattle=(()=>{
       const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:u.enemy?20:30),c=n>0?mint:tone;
       if(q<1){
         for(const source of pair?[helper,event.a]:[event.a]){
+          if(slash){
+            const x0=source.x+28,y0=source.y-(source.id==='luna'?15:23);
+            const u=x0+(x-x0)*q,v=y0+(y-y0)*q;
+            for(let j=-12;j<=12;j++){
+              const dx=round(7-j*j*.065);
+              r(u+dx-4,v+j,5,1,source.color);r(u+dx,v+j,2,1,white);
+            }
+            continue;
+          }
           const k=source===helper?-1:1;
           for(let i=0;i<7;i++){
             const v=Math.max(0,q-i*.026),size=i===0?3:1;
@@ -806,6 +941,9 @@ window.FarmSixBattle=(()=>{
       else if(s.index===11&&plan(s.enemies[0])[0]==='Thunderhead')
         note=s.guard?'SHIELD READY     CATCH THE LIGHTNING':'BRACE TO CATCH THE LIGHTNING';
       else if(s.target.sealed)note='BREAK THE SEAL WITH A DOUBLE';
+      else if(s.heroes.some(u=>u.flustered))note='FLUSTERED    DOUBLE TO SHAKE IT OFF';
+      else if(school[s.target.id]&&s.guard)note='BRACE    SPELL BLOCKED';
+      else if(school[s.target.id]&&!s.turns)note='BRACE TO BLOCK SPELL EFFECTS';
       else if(s.heroes.some(u=>u.sown))note='BRACE OR DOUBLE TO UPROOT THE VINES';
       else if(s.actor.id==='yhwh')note=s.target.sown?'YHWH    HARVEST RESTORES THE PARTY':'YHWH    PLANT SEED THEN HARVEST';
       else if(s.actor.despondent)note='DESPAIR    A DOUBLE LIFTS THE CLOUD';
@@ -838,7 +976,8 @@ window.FarmSixBattle=(()=>{
   function options(s,mode){
     const a=s.actor,mates=s.heroes.filter(u=>alive(u)&&u!==a);
     const row=(key,title,sub,locked=false,unit=null)=>({key,title,sub,locked,unit});
-    if(mode==='pair')return mates.map(u=>row('pair',u.name,partners[u.id][1],false,u));
+    if(mode==='pair')return mates.map(u=>row('pair',u.name,
+      school[s.target.id]&&a.id==='jarrod'&&u.id==='jason'?'Bros + shield':partners[u.id][1],false,u));
     if(mode==='snack')return s.heroes.map(u=>row('snack',u.name,alive(u)?u.hp+' / '+u.max+' HP':'Revive',u.hp===u.max,u));
     const special={jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
       yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
@@ -856,19 +995,22 @@ window.FarmSixBattle=(()=>{
     const {threat,targets,name,amount,delay}=incoming(s);
     if(name==='Title IX')return 'Title IX → Jason · 1 HP after landing';
     const due=s.heroes.filter(u=>alive(u)&&u!==s.actor&&u.at<=threat.at).length;
-    const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':'All';
+    const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':
+      school[threat.id]&&targets.length===2?targets.map(u=>u.name).join(' + '):'All';
+    const effect=flusters(name)?' · ½ power':drains(name)?' · −'+drains(name)+' Bond':delay?' + lag':'';
     return (due?'In '+(due+1):'Next')+' · '+name+' → '+who+' '+
-      (s.guard?'(shield)':'−'+amount+(delay?' + lag':''));
+      (s.guard?'(shield)':'−'+amount+effect);
   }
   function status(s,u,active){
     const fraction=Math.round(u.hp*100/u.max),progress=alive(u)?Math.max(0,100-round(100*(u.at-s.now)/u.interval)):0;
     const state=active?'sb-now':!alive(u)?'sb-down':fraction<30?'sb-low':'';
-    return '<div class="'+state+(u.sown?' sb-sown':'')+'" aria-label="'+u.name+', '+u.hp+' of '+u.max+' HP'+(u.delayed?', delayed':'')+(u.sown?', vines':'')+'">'+
+    return '<div class="'+state+(u.sown?' sb-sown':'')+'" aria-label="'+u.name+', '+u.hp+' of '+u.max+' HP'+(u.delayed?', delayed':'')+(u.sown?', vines':'')+(u.flustered?', flustered':'')+'">'+
       '<span>'+u.name+(u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
       '<i><em data-pct="'+fraction+'"></em></i><i><em data-pct="'+progress+'"></em></i></div>';
   }
-  function start({canvas,controls,party,encounter,background,finish,court,clerk,finalPhase,skirmish=false,sunflower=false}){
+  function start({canvas,controls,party,encounter,background,finish,court,clerk,finalPhase,victory,extraBond=false,skirmish=false,sunflower=false}){
     const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish),panel=document.createElement('section');
+    if(extraBond)s.bond++;
     if(sunflower)s.snacks++;
     arrange(s);
     panel.className='sb-panel';
@@ -951,6 +1093,13 @@ window.FarmSixBattle=(()=>{
       else if(event?.name==='Dry Spell')notice='YHWH · “Who forgot to water?”';
       else if(event?.name==='April Showers')notice=event.blocked?'The rain runs off the shield.':'Wet shoes · Your next turns come later.';
       else if(event?.charge)notice='Caught the lightning · +'+event.charge+' Bond';
+      else if(event&&school[event.a.id]){
+        notice=event.blocked?'Brace blocked the spell effect.':
+          flusters(event.name)?'Flustered · Half power for one turn.':
+          drains(event.name)?event.name+' · −'+drains(event.name)+' Bond':
+          event.effects.some(h=>h.lag)?'Delayed · Watch the gold bars.':event.name;
+      }
+      else if(event?.name==='Bros')notice='Jason and Jarrod cover the whole party.';
       else if(event?.ripe)notice='The harvest restores everyone on their feet.';
       else if(event?.action==='ipa')notice=event.reply?'Jarrod · “Damn, I’d stopped drinking. This is good.”':'Jason · “Hey!”';
       else if(event?.name==='Gaslight'||event?.name==='Cancel Culture')notice=event.name+(event.blocked?' · Blocked':' · −1 Bond');
@@ -1073,7 +1222,9 @@ window.FarmSixBattle=(()=>{
       if(event&&event.illusion==null&&ms>=endTime){
         event=null;
         if(s.outcome){
-          done=true;cursor=0;mode='main';refresh();sound(s.outcome==='win'?'win':'lose');
+          done=true;cursor=0;mode='main';refresh();
+          if(s.outcome==='win'&&victory)victory();
+          else sound(s.outcome==='win'?'win':'lose');
         }else{
           advance(s);
           if(s.actor.enemy)play('enemy');
@@ -1101,5 +1252,5 @@ window.FarmSixBattle=(()=>{
       action:event?.action||null,move:event?.name||null,court:event?.stage||null,forgery:event?.illusion??null,heroes:s.heroes.map(u=>({...u})),
       enemies:s.enemies.map(u=>({...u})),next:s.outcome?null:preview(s)})};
   }
-  return {start,foe,name};
+  return {start,foe,name,roaming,classmates};
 })();

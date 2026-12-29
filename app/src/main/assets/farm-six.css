@@ -113,6 +113,6 @@
   #modal .six-roster canvas{width:25px}
 }
 @media(max-width:547px) and (max-height:760px){
-  #modal .six-game:is([data-six=guide],[data-six=puzzle],[data-six=bag]) .six-display canvas{
+  #modal .six-game:is([data-six=guide],[data-six=puzzle],[data-six=bag],[data-six=yearbook]) .six-display canvas{
     max-height:25dvh;max-width:100%;width:auto;margin:auto}
 }

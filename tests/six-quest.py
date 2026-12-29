@@ -97,6 +97,7 @@ def run(browser):
           navigate(i);dialogue();
           if(role()==='puzzle')return id;
           if(role()==='battle'){combat();dialogue();}
+          if(role()==='puzzle')return id;
           const curr=FarmLife.get('sixFeetApart');
           if(curr.done.includes(id))return 0;
         }
@@ -144,6 +145,7 @@ def run(browser):
     cues=p.evaluate("cues")
     assert cues[:3]==['jarrod','silence','jason'],cues
     assert cues.index('principal') < cues.index('boss') < cues.index('future') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
+    assert cues.count('victory')>=15,cues
     assert {'battle','trial','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
@@ -151,6 +153,7 @@ def run(browser):
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins']==[0,1,2,3,4,5,11,6,7,8,9,10],result
+    assert result['skirmishes']>=6 and any(i<18 for i in result['signatures']) and any(i>=18 for i in result['signatures']),result
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
     p.close()

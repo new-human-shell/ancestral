@@ -137,7 +137,7 @@ window.FarmSixQuest=(()=>{
         const pane=document.createElement('div');pane.className='six-speech';
         if(isActor){
           const face=document.createElement('canvas');face.width=face.height=48;
-          roomCast.portrait(face.getContext('2d'),id,0,0,now,{look:id!==actor?(s.map===2?'high':'teen'):!field&&costume?'frog':'plain',pose:'talk'});
+          roomCast.portrait(face.getContext('2d'),id,0,0,now,{look:id!==actor?'teen':!field&&costume?'frog':'plain',pose:'talk'});
           pane.append(face);
         }
         const copy=document.createElement('div'),name=document.createElement('h3'),words=document.createElement('p');
@@ -372,16 +372,31 @@ window.FarmSixQuest=(()=>{
     }
     score.unlock();frame=requestAnimationFrame(tick);
     if(replay==='scenes'){
-      const choices=[['From the beginning',()=>open(true)],['Roland Grise',()=>open('school')],['The black cloud',()=>open('storm')]];
+      const choices=[['From the beginning',()=>open(true)],['Roland Grise',()=>open('school')],['The black cloud',()=>open('storm')],
+        ['Hoggard High',()=>open('high')],['Modernity',()=>open('final')],['Christmas break',()=>open('home')]];
       if(saved)choices.unshift(['Continue save',()=>open(false)]);
       choose('Replay a scene','Jump ahead to try a chapter without changing your save.',choices);
     }else if(rehearsal){
-      if(replay==='storm'){
+      if(replay!=='school'){
         Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
           wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tried:true,tutorial:true});
       }
+      if(['high','final','home'].includes(replay)){
+        s.wins.push(11);s.done.push(46,29);s.map=3;s.seen=0;
+      }
+      if(['final','home'].includes(replay)){
+        s.map=s.seen=4;
+        s.wins.push(6,7,8,9);
+        s.done.push(30,31,32,33,34,35,36,37,38,39,40,41,42,43,44);
+        s.items.push('ribbon','pick','ribbon');
+        Object.assign(s.wear,{yhwh:'ribbon',luna:'ribbon',gpt:'pick'});
+      }
+      if(replay==='home'){
+        s.wins.push(10);s.done.push(45);s.reunion=true;s.map=5;s.seen=0;
+      }
       launch();
-      if(replay==='storm')field.backstage();
+      if(replay==='storm')field.playScene(9);
+      if(replay==='final')field.playScene(5);
     }else if(s.phase==='adventure')launch();
     else if(s.phase==='mall')mall();
     else if(s.phase==='team')arrive();

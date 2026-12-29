@@ -30,9 +30,9 @@ window.FarmSixWalk=(()=>{
     let trail=[],companions=[];
     let arriving=x===map.spawn[0]&&y===map.spawn[1];
     // Count actual distance, so a slow phone, a menu or a blocked path never
-    // rolls extra encounters. Named routes and the final hall stay clear.
+    // rolls extra encounters. Guided walks are handled separately on arrival.
     const roaming=encounter&&index>=1&&index<=3;
-    let untilEncounter=roaming?300+Math.random()*310:Infinity;
+    let untilEncounter=roaming?210+Math.random()*180:Infinity,lastEncounter;
     function free(u,v){
       u=round(u);v=round(v);
       if(!(u>=0&&u<map.w&&v>=0&&v<map.h))return false;
@@ -215,16 +215,17 @@ window.FarmSixWalk=(()=>{
       if(closest!==near){near=closest;nearby(near);}
       if(!playing)return;
       if(action){
-        const [a,b]=spot(action);
+        const [a,b]=spot(action),guided=selected!==null;
         face=facing(a-x,b-y);stop();
         if(action.type==='enemy')busy.add(action.i);
-        if(action.type==='enemy'||action.type==='boss')untilEncounter=Math.max(untilEncounter,300);
-        trigger(action.i);
+        if(action.type==='enemy'||action.type==='boss')untilEncounter=Math.max(untilEncounter,210);
+        trigger(action.i,guided);
       }else if(selected!==null&&!path.length)selected=null;
       else if(moving&&selected===null&&closest===null&&untilEncounter<=0){
         stop();
-        untilEncounter=510+Math.random()*400;
-        encounter((index-1)*3+Math.floor(Math.random()*2));
+        untilEncounter=340+Math.random()*250;
+        lastEncounter=FarmSixBattle.roaming(index,lastEncounter);
+        encounter(lastEncounter);
       }
     }
     function partyAt(dt){
@@ -378,7 +379,7 @@ window.FarmSixWalk=(()=>{
         let pose=speaking?'talk':'idle';
         if(playing&&moving&&!young&&!actor.standing&&(index!==5||id==='jason'))pose='walk';
         else if(id==='jarrod'&&!young&&!speaking&&index!==5&&t%11<.85)pose='cough';
-        const look=young?(index===2?'high':'teen'):id==='yhwh'?'cloud':'plain';
+        const look=young?'teen':id==='yhwh'?'cloud':'plain';
         FarmSixArt.draw(d,id,u,v,t,{look,pose,face:speaking?'down':actor.face});
         if(speaking||id==='jason'&&!young&&playing){
           const py=round(v)-(id==='luna'?32:young?34:40)+round(sin(t*5));
