@@ -38,8 +38,8 @@ def run(browser):
         for(let i=0;i<260;i++){
           const text=modal.innerText;heard.push(text);
           if(role()==='field'||role()==='battle'||role()==='puzzle'||text.includes('A good Wednesday'))return;
-          if(role()==='reveal'||role()==='stretch'){
-            for(let j=0;j<240&&['reveal','stretch'].includes(role());j++)timeStep();
+          if(['reveal','stretch','storm','montage'].includes(role())){
+            for(let j=0;j<240&&['reveal','stretch','storm','montage'].includes(role());j++)timeStep();
             continue;
           }
           if(role()==='jam'){
@@ -71,6 +71,7 @@ def run(browser):
         const action=v=>pick('[data-act-six="'+v+'"]'),hp=u=>u.hp/u.max;
         for(let j=0;j<360&&role()==='battle';j++){
           const s=fight.inspect();
+          if(s.encounter===11&&j===0&&s.heroes.length!==5)throw Error('Storm should precede GPT');
           if(s.encounter===10&&j===0&&s.snacks!==3)throw Error('Missing sunflower seeds');
           if(s.done){action('continue');break;}
           if(s.forgery!=null){action('next');continue;}
@@ -142,14 +143,14 @@ def run(browser):
             assert not errors,errors
     cues=p.evaluate("cues")
     assert cues[:3]==['jarrod','silence','jason'],cues
-    assert cues.index('boss') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
+    assert cues.index('principal') < cues.index('boss') < cues.index('future') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
     assert {'battle','trial','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
     for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Brian Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
-    assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins'][-2:]==[11,10],result
+    assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins']==[0,1,2,3,4,5,11,6,7,8,9,10],result
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
     p.close()

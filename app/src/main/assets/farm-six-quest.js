@@ -34,7 +34,8 @@ window.FarmSixQuest=(()=>{
       score=FarmSixMusic.attach(root),voice=FarmSixVoice.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
     FarmSixArt.useCast(roomCast);
     const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
-    let repeat=!!saved&&replay;
+    const rehearsal=typeof replay==='string';
+    let repeat=!!saved&&!!replay;
     const preview=repeat&&saved.phase==='adventure';
     const s=saved&&!repeat?JSON.parse(JSON.stringify(saved)):fresh();
     function meter(){
@@ -44,6 +45,7 @@ window.FarmSixQuest=(()=>{
     }
     function save(){
       meter();
+      if(rehearsal)return;
       // A visit starts at the door. Never rewind an existing checkpoint.
       if(repeat&&progress(s)<=progress(saved))return;
       repeat=false;FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
@@ -86,10 +88,10 @@ window.FarmSixQuest=(()=>{
     function blur(){field?.halt();}
     function music(){blur();voice.quiet();score.toggle();}
     function exit(){if(!playlist.hidden)music();else if(!field?.pause())leave();}
-    if(saved){
-      const again=button(root.querySelector('.six-head'),'↺',()=>open(true));
-      again.setAttribute('aria-label','Replay the opening');
-      again.title='Replay the opening';
+    {
+      const again=button(root.querySelector('.six-head'),'↺',()=>open('scenes'));
+      again.setAttribute('aria-label','Replay a scene');
+      again.title='Replay a scene';
       root.querySelector('.six-head').insertBefore(again,root.querySelector('[data-music]'));
     }
     root.querySelector('[data-music]').onclick=music;
@@ -285,7 +287,7 @@ window.FarmSixQuest=(()=>{
     function sandwiches(){
       scene='sandwich';stageAt=now;score.cue('silence');
       say(story.sandwiches,()=>{
-        choose('Roland-Grise  ·  October 2000','The window’s open. Mrs. Drobot hands you the sandwiches.',[
+        choose('Roland Grise  ·  October 2000','The window’s open. Mrs. Drobot hands you the sandwiches.',[
           ['Step through together',()=>{score.cue('school');timed('leaving',4.8,'Wilmington, North Carolina','Skip',launch);}],
           preview?['Return to saved journey',()=>open(false)]:['Save and leave',leave]]);
       });
@@ -369,7 +371,18 @@ window.FarmSixQuest=(()=>{
       }
     }
     score.unlock();frame=requestAnimationFrame(tick);
-    if(s.phase==='adventure')launch();
+    if(replay==='scenes'){
+      const choices=[['From the beginning',()=>open(true)],['Roland Grise',()=>open('school')],['The black cloud',()=>open('storm')]];
+      if(saved)choices.unshift(['Continue save',()=>open(false)]);
+      choose('Replay a scene','Jump ahead to try a chapter without changing your save.',choices);
+    }else if(rehearsal){
+      if(replay==='storm'){
+        Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
+          wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tried:true,tutorial:true});
+      }
+      launch();
+      if(replay==='storm')field.backstage();
+    }else if(s.phase==='adventure')launch();
     else if(s.phase==='mall')mall();
     else if(s.phase==='team')arrive();
     else if(s.phase==='phone')phone();

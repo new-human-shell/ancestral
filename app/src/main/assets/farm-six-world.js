@@ -45,7 +45,7 @@ window.FarmSixWorld=(()=>{
         }else if(m===4){
           if(i>=4){
             type='boss';encounter=i+5;
-            locked=i===4?![0,1,2].every(has):i===6?!has(4):!has(6);
+            locked=i===4?![0,1,2].every(has):i===6?!has(4):!has(4)||!has(6);
           }
         }else{type='friend';locked=i===2&&!(has(0)&&has(1));}
         return [{name,type,i,locked,encounter}];
@@ -58,7 +58,7 @@ window.FarmSixWorld=(()=>{
     }
     const status=()=>s.map<4?(has(8)?'Step through the gate':
       [0,1,2,3].filter(has).length+' / 4 memories    ·    '+[6,7].filter(has).length+' / 2 patrols'):
-      s.map===4?(has(6)?'Enter the ring':has(4)?'Face the black cloud':([0,1,2].filter(has).length+' / 3 seals   ·   Reach the stairs')):
+      s.map===4?(has(4)?has(6)?'Enter the ring':'Face the black cloud':([0,1,2].filter(has).length+' / 3 seals   ·   Reach the stairs')):
       s.ended?'A good Wednesday':'Make a memory together';
     function header(){heading(place()[0],place()[1]+'  ·  Lv '+level());}
     function row(){
@@ -181,7 +181,7 @@ window.FarmSixWorld=(()=>{
         if(id===43)return treasure(i,field);
         const old=level();mark(i);fx('find');header();
         const messages={10:'Molly’s original file lists all three boys as present.',11:'Nobody signed any of the three out.',12:'Three sets of prints lead from the court to the oak.',13:'The cartridge plays the notes back. There’s a squeak between the last two.',
-          20:'A note rings out from the world’s least comfortable instrument.',21:'Luna packs both boots. The party has acquired a pair.',22:'Somebody laughs just after the last chord.',23:'Admit one. There are five tiny names on the back.',
+          20:'The mic picks up the squeak of a kick pedal.',21:'Both reels turn. The tape comes free of Luna’s shoe.',22:'Someone starts laughing just after the last chord.',23:'March 10. Two seats in the front row. Neither one was used.',
           30:'A spoon hits porcelain. For a second the room fills with voices.',31:'The bridge opens to foot traffic for the first time in centuries.',32:'The postman stays for tea.',33:'Luna raises her teaspoon. In the water it casts the shadow of a great sword.',
           40:'The first pair of torches catches.',41:'Six months fall off the clock.',42:'The staircase returns to its proper length.'};
         choose(tasks[id][2],messages[id]+(level()>old?'  Party level up!':''),[['Continue',field]]);
@@ -199,7 +199,13 @@ window.FarmSixWorld=(()=>{
       if(p.type==='enemy'||p.type==='boss')return challenge(i,p);
       if(p.type==='gate'){
         const remaining=points().filter(q=>q.type==='chest').length;
-        const go=()=>say(scenes[id],()=>{mark(i);travel(s.map+1);});
+        const go=()=>{
+          if(id===29){
+            if(s.wins.includes(11))return nextYear();
+            return say(scenes[29],()=>storm(i));
+          }
+          say(scenes[id],()=>{mark(i);travel(s.map+1);});
+        };
         return remaining?choose(p.name,'There '+(remaining===2?'are two unopened chests':'is one unopened chest')+' here. You can keep going without them.',[
           ['Stay a little longer',guide],['Leave this year',go]]):go();
       }
@@ -221,7 +227,7 @@ window.FarmSixWorld=(()=>{
     function challenge(i,p){
       const n=p.encounter,begin=()=>fight(i,n);
       if(n===10)return approach(begin);
-      if(n===11)return say(scenes.cloud,begin);
+      if(n===11)return storm(i); // A pre-0.135 save already past Hoggard.
       if(n===2&&!s.tried){
         setCaption('The Hall Pass');score.cue('trial');
         return FarmSixTrial.start({say,choose,done(){
@@ -247,16 +253,51 @@ window.FarmSixWorld=(()=>{
       walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,encounter:n=>fight(null,n)});
       lights=s.map===4?(s.stretched?12:0):0;
       header();score.cue(themes[s.map]);menu('arrive');
+      if(s.joining)return recruit();
       if(s.callPending)return friday();
       if(s.seen===s.map)return field();
       say(scenes['arrive'+s.map],()=>{
         s.seen=s.map;checkpoint();
+        if(s.map===3&&s.wins.includes(11))return say(scenes.aside,field);
         if(s.map===1)return choose('Keep the afternoon','Talk to your friends by the gold sparks. Collect four pieces of evidence and beat both patrols.',[
           ['Explore the school',field],['How to play',help]]);
         field();
       });
     }
 
+    function storm(i){
+      menu('storm');setCaption('The black cloud');
+      heading('The black cloud','Between two saves');
+      score.cue('boss',true);
+      const film=cinema={kind:'storm',at:clock};
+      const begin=()=>{
+        if(mode!=='storm'||cinema!==film)return;
+        film.hold=true;mode='summoned';
+        say(scenes.cloud,()=>fight(i,11));
+      };
+      film.end=begin;
+      button(controls,'Skip entrance',begin);
+    }
+    function nextYear(){
+      setCaption();cinema=null;
+      say(scenes.rewind,()=>{mark(9);travel(3);});
+    }
+    function recruit(){
+      menu('harvest');setCaption('The amphitheater');
+      cinema={kind:'harvest',at:clock};
+      say(scenes.harvest,()=>{
+        score.cue('tape');
+        say(scenes.beans,()=>{
+          const onward=()=>{
+            delete s.joining;cinema=null;checkpoint();setCaption();
+            if(s.map===2)return nextYear();
+            field();
+          };
+          choose('YHWH joined the party','Plant Seed marks one foe. Harvest heals the party. A Double with YHWH harvests every mark.',[
+            ['Continue',onward],['Equip YHWH',()=>bag(onward,'yhwh')]]);
+        });
+      });
+    }
     function approach(begin){
       function reveal(){
         menu('reveal');setCaption('The mirror');score.cue('hood');
@@ -310,11 +351,11 @@ window.FarmSixWorld=(()=>{
       checkpoint();menu('battle');cinema=null;setCaption();
       const skirmish=i===null;
       const title=skirmish?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
-      const number=n===11?11:n===10?12:n+1;
+      const number=s.wins.length+1;
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
       let music=bosses[n]||'battle';
       score.cue(music);
-      const background=s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
+      const background=n===11?FarmSixStorm.arena:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
         finalPhase(){music='last';score.cue(music);},
         court:on=>score.cue(on?'trial':music),
@@ -335,19 +376,14 @@ window.FarmSixWorld=(()=>{
         const before=level(),old=weapon();
         if(!s.wins.includes(n))s.wins.push(n);
         if(n===10)s.callPending=true;
+        if(n===11){
+          // 46 is the original cloud milestone. Keep 29 for the actual
+          // crossing, so that closing the game here never strands the party.
+          if(!s.done.includes(46))s.done.push(46);
+          s.joining=true;checkpoint();return recruit();
+        }
         mark(i);
         if(n===10)return friday();
-        if(n===11){
-          score.cue('hall');
-          menu('harvest');cinema={kind:'harvest',at:clock};
-          return say(scenes.harvest,()=>{
-            cinema=null;
-            say([...scenes.beans,...scenes.aside],()=>{
-              choose('YHWH joined the party','Plant Seed marks one foe. Harvest restores the party. Use Bumper Crop with a partner to reap every mark.',[
-                ['Continue',field],['Equip YHWH',()=>bag(field,'yhwh')]]);
-            });
-          });
-        }
         if(n===9)lights=6;
         score.cue(themes[s.map]);
         const line=before===level()?'The party catches its breath.':'Everyone reached level '+level()+'.';
@@ -376,26 +412,20 @@ window.FarmSixWorld=(()=>{
       if(play)clock+=dt;
       if(jam)return jam.draw(d,clock,play);
       const film=cinema,age=film?clock-film.at:0;
+      if(film?.kind==='storm'){
+        FarmSixStorm.entrance(d,film.hold?9:age);
+        if(!film.hold&&age>=9)film.end();
+        return;
+      }
       if(film?.kind==='harvest'){
-        FarmSixPlaces.arena(d,4,clock,12);
-        const k=Math.min(1,age/2.4);
-        d.fillStyle='#15122c99';d.fillRect(0,0,352,216);
-        const {ellipse,rect}=FarmArt.brush(d);
-        const f=Math.sin(Math.PI*k);
-        ellipse(176,165,44,8,'#08081f80');
-        for(let i=0;i<9;i++)ellipse(176,113,35+i*7,42+i*5,'#ffdf5810');
-        d.save();d.translate(176,161);
-        if(k<.65){d.globalAlpha=Math.min(1,(.65-k)*5);d.scale(1.3,1.3);FarmSixArt.draw(d,'cloud',0,0,clock);}
-        d.restore();
-        if(k>.4){
-          d.save();d.translate(176,161);d.scale(2,2);d.globalAlpha=Math.min(1,(k-.4)*6);
-          FarmSixArt.draw(d,'yhwh',0,0,clock,{face:'down',look:'quest'});d.restore();
+        FarmSixStorm.arena(d,age);
+        // Everyone stands together after the fight. The field sprite
+        // replaces the enemy as soon as he accepts Jarrod's invitation.
+        for(const [id,x,y] of [['ramya',46,136],['jarrod',106,133],['jason',159,154],['mei',63,181],['luna',112,179],['yhwh',253,146]]){
+          d.save();d.translate(x,y);d.scale(2,2);
+          FarmSixArt.draw(d,id,0,0,clock,{face:id==='yhwh'?'left':'right',pose:id===speaker?'talk':'idle'});
+          d.restore();
         }
-        for(let j=0;j<72;j++){
-          const a=j*2.4+age,r=18+f*(j%19)*4;
-          rect(176+r*Math.cos(a),167-((j*19+age*52)%113),2,3,j%3?'#e4c05a':'#9ede73');
-        }
-        if(k>.47&&k<.6){d.fillStyle='#fff3d59c';d.fillRect(0,0,352,216);}
         return;
       }
       if(film?.kind==='modernity'||film?.kind==='girlfriend'){
@@ -447,7 +477,7 @@ window.FarmSixWorld=(()=>{
       walk.tap((e.clientX-r.left)*352/r.width,(e.clientY-r.top)*216/r.height);
     }
     function close(){closed=true;halt();jam?.stop();battle?.stop();}
-    return {enter,draw,input,up,tap,halt,pause,close};
+    return {enter,draw,input,up,tap,halt,pause,close,backstage:()=>trigger(9)};
   }
   return {create};
 })();

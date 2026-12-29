@@ -54,7 +54,7 @@ def run(browser):
     assert 'Step through together' in lines[-1],lines[-6:]
     for phrase in ['The mall, dude.','How the hell is the mall personal?', 'I said it was personal.', 'Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
                    'Daddy, I am inside a frog','Mrs. Drobot','It’s chicken.','triangles','Chrono Trigger',
-                   'school in the window', 'That’s Roland-Grise.', 'Eighth grade.', 'Step through together']:
+                   'school in the window', 'That’s Roland Grise.', 'Eighth grade.', 'Step through together']:
         assert any(phrase in line for line in lines),phrase
     assert not any(x in ' '.join(lines) for x in [' on the bus','Do I know you?', 'backpack', 'Visit completed on your behalf'])
     assert p.evaluate('spoken')==[]

@@ -15,12 +15,12 @@ def run(browser):
         if (modal.open) closeModal();
         showModal('Friday at Six', 'six', '<div class="six-game"><canvas width="352" height="216"></canvas><div class="six-controls"></div></div>', () => {});
         const canvas = modal.querySelector('canvas'), controls = modal.querySelector('.six-controls');
-        window.launchFight = (encounter, items=false) => {
+        window.launchFight = (encounter, items=false, roster=null) => {
             window.fight?.stop();
             const names = ['jason','ramya','mei','luna','jarrod','gpt','yhwh'];
-            const level = [1,1,2,2,2,3,3,4,4,5,5,5][encounter];
-            const weapon = encounter < 5 ? 0 : encounter < 10 ? 1 : 2;
-            const party = names.slice(0,encounter < 6 ? 5 : encounter===10 ? 7 : 6).map((id,i) => ({
+            const level = [1,1,2,2,2,3,4,4,5,5,5,4][encounter];
+            const weapon = encounter < 5 ? 0 : encounter===10 ? 2 : 1;
+            const party = (roster || names.slice(0,encounter < 6 || encounter===11 ? 5 : 7)).map((id,i) => ({
                 id, level, weapon,
                 accessory: items ? ['pick','watch','bell','pin','ribbon','pick'][i] : null
             }));
@@ -60,8 +60,19 @@ def run(browser):
     assert equipped['heroes'][0]['power'] > before['heroes'][0]['power']
     assert equipped['heroes'][1]['interval'] < before['heroes'][1]['interval']
     assert equipped['heroes'][4]['x'] < min(u['x'] for u in equipped['heroes'] if u['id'] != 'jarrod') - 40
+    # The storm comes before the postman. An older save may have the reverse order.
+    for companion in ('yhwh','gpt'):
+        page.evaluate("id=>launchFight(6,false,['jason','ramya','mei','luna','jarrod',id])",companion)
+        group=page.evaluate('fight.inspect().heroes')
+        assert group[-1]['id']==companion
+        for i,a in enumerate(group):
+            assert 18<=a['x']<180 and 88<=a['y']<=185
+            for b in group[i+1:]:
+                assert abs(a['x']-b['x'])>=36 or abs(a['y']-b['y'])>=60,(a,b)
+        check_size()
     # Plant Seed on the fourth initiative slot leaves just two planters.
     page.evaluate('launchFight(11)')
+    assert [h['id'] for h in page.evaluate('fight.inspect().heroes')]==['jason','ramya','mei','luna','jarrod']
     for _ in range(3):
         page.evaluate("fight.input('ok')")
         page.clock.fast_forward(1400)
@@ -120,6 +131,7 @@ def run(browser):
                 }
                 if (s.action) {
                     attacks.add(s.move);
+                    if(n===11&&modal.innerText.includes('GPT'))throw Error('Postman arrived early');
                     if(n===11 && s.heroes.some(u=>u.sown && !['mei','ramya'].includes(u.id)))
                         throw Error('Unexpected vine target');
                     if(s.court==='vortex'){
@@ -260,7 +272,7 @@ def run(browser):
             garden();
             const loss=play(10,false);
             const wins=Array.from({length:11},(_,n)=>play(n));
-            return {loss,wins,cloud:play(11),geared:play(10,true,true),uses:secondWind()};
+            return {loss,wins,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
         } finally {
             window.requestAnimationFrame=realRAF;
             window.cancelAnimationFrame=realCancel;
@@ -268,7 +280,10 @@ def run(browser):
     }""")
     assert not results['loss']['win'], results
     assert results['uses']==2, results
-    assert results['cloud']['win'] and 'Plant Seed' in results['cloud']['attacks'], results['cloud']
+    assert not results['cloudLoss']['win']
+    for cloud in [results['cloud'],results['cloudGeared']]:
+        assert cloud['win'] and {'Plant Seed','April Showers','Thunderhead'} <= set(cloud['attacks']),cloud
+        assert 12<=cloud['moves']<=50,cloud
     for encounter, battle in enumerate(results['wins']):
         assert battle['win'], (encounter, battle)
     for final in [results['wins'][-1], results['geared']]:

@@ -5,7 +5,7 @@ window.FarmSixTrial=(()=>{
   const hearing=[
     {
       witness:[
-        'clock ROLAND-GRISE  ·  All three students deny being absent.',
+        'clock ROLAND GRISE  ·  All three students deny being absent.',
         'luna I will be the judge. I have a hammer.',
         'mei That’s a juice box.',
         'luna Order.',

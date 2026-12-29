@@ -58,11 +58,12 @@ window.FarmSixBattle=(()=>{
     [['stamp',587,22],['tape',203,17]],
     [['mop',293,20],['drone',222,16],['mop',277,19]],
     [['drone',320,21],['tape',245,21],['mop',312,20]],
-    [['bin',798,25],['drone',257,21]],
-    [['time',864,27],['stamp',408,20]],
+    [['bin',930,26],['drone',257,21]],
+    [['time',1030,28],['stamp',408,20]],
     // Wave 10 must stay the final encounter in existing saves.
     [['boss',2210,26],['academia',384,22]],
-    [['cloud',1610,31]]
+    // Backstage, before GPT joins. Tune one full storm for five level-four friends.
+    [['cloud',1450,27]]
   ];
   const alive=u=>u.hp>0;
   const low=group=>group.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b);
@@ -192,6 +193,10 @@ window.FarmSixBattle=(()=>{
         event.jason=attack.targets[0];event.mei=team.find(u=>u.id==='mei');
       }else{
         event.blocked=s.guard;
+        // Catching the lightning in a shield powers the next Double.
+        if(attack.name==='Thunderhead'&&s.guard){
+          const bond=s.bond;gain(2);event.charge=s.bond-bond;
+        }
         for(const u of attack.targets)hit(u,attack.amount,attack.delay);
         if(attack.name==='Plant Seed'&&!s.guard)for(const u of attack.targets)if(alive(u))u.sown=true;
         if(attack.name==='Harvest')for(const u of attack.targets)u.sown=false;
@@ -459,9 +464,15 @@ window.FarmSixBattle=(()=>{
     // Space the second row by a whole standing sprite, even at full party size.
     const partySpots={jarrod:[19,96],jason:[141,112],ramya:[78,100],
       luna:[64,166],mei:[112,178],gpt:[151,180]};
-    if(s.heroes.length>=6)partySpots.mei=[106,177];
+    // A legacy save may have GPT before YHWH. Leave space for either
+    // travel companion, including the full span of the sower’s cloak.
+    if(s.heroes.length===6){
+      if(s.heroes.some(u=>u.id==='yhwh'))Object.assign(partySpots,{
+        ramya:[76,91],jason:[141,105],yhwh:[60,185],mei:[124,180],luna:[165,170]});
+      else partySpots.mei=[106,177];
+    }
     if(s.heroes.length===7)Object.assign(partySpots,{ramya:[63,101],mei:[104,96],
-      jason:[145,108],yhwh:[67,185],gpt:[114,179],luna:[152,174]});
+      jason:[145,108],yhwh:[60,185],gpt:[125,179],luna:[165,174]});
     const enemySpots=[null,[[265,173]],[[229,134],[304,167]],[[221,110],[303,138],[236,178]]];
     for(const u of s.heroes)[u.x,u.y]=partySpots[u.id];
     for(const u of s.enemies)[u.x,u.y]=enemySpots[s.enemies.length][u.slot];
@@ -518,7 +529,7 @@ window.FarmSixBattle=(()=>{
     if(u.enemy){
       d.save();d.translate(x,y);
       if(hurt&&sin(42*p)>0)d.globalAlpha=.48;
-      creature(a,u.id,t+u.slot,u.phase,u.sealed,false,s.reveal);d.restore();
+      creature(a,u.id,t+u.slot,u.phase,u.sealed,false,1);d.restore();
       if(!done){
         const w=boss?100:48,left=x-w/2;
         box(left-2,y+3,w+4,8,ink,u===s.target?gold:gray);
@@ -668,7 +679,7 @@ window.FarmSixBattle=(()=>{
       }
     }
   }
-  function effect(a,event,p,t){
+  function effect(a,event,p,t,reduced){
     const {r,e,line,box,text}=a;
     const {action,helper,tone,effects}=event;
     if(event.illusion!=null)return forgeries(a,event.illusion,t);
@@ -677,6 +688,20 @@ window.FarmSixBattle=(()=>{
       for(let j=0;j<42;j++){
         const x=(j*43+round(17*p))%163,y=30+round((j*.153+p*2)%1*151);
         line(x,y,x-3,y+7,j%3?ice:mint);
+      }
+    }
+    if(event.name==='Thunderhead'&&p>.21&&p<.74){
+      // Fork into the raised shields, or strike the ground at each pair
+      // of feet. A single fixed path per bolt avoids strobing the scene.
+      const color=event.blocked?gold:ice;
+      for(const {u} of effects){
+        const end=u.y-(event.blocked?60:5),q=reduced?1:Math.min(1,(p-.21)*4);
+        let x=u.x+16,y=24;
+        for(let k=1;k<=Math.ceil(7*q);k++){
+          const xx=round(u.x+16*(1-k/7)+(k<7?sin(k*8.7+u.x)*7:0)),yy=round(24+(end-24)*k/7);
+          line(x-1,y,xx-1,yy,color,3);line(x,y,xx,yy,white);x=xx;y=yy;
+        }
+        if(q===1)star(a,x,y,color,4);
       }
     }
     if(event.name==='Harvest'||event.name==='Bumper Crop'){
@@ -752,7 +777,7 @@ window.FarmSixBattle=(()=>{
       for(let i=0;i<3;i++)e(295-35*v+i*4,94-i*4-11*sin(v*PI),2,1,cream);
     }
     if(event?.stage)summons(a,event,p,t,reduced);
-    else if(event)effect(a,event,p,t);
+    else if(event)effect(a,event,p,t,reduced);
     // Canvas text uses the compact 3×5 alphabet at two pixels per dot.
     r(0,0,352,23,navy);r(0,23,352,1,rust);
     label(a,24,6,'BOND',cream);
@@ -778,6 +803,8 @@ window.FarmSixBattle=(()=>{
       if(mode==='pair')note='CHOOSE A PARTNER';
       else if(mode==='snack')note='WHO NEEDS A SNACK?';
       else if(canRevive(s))note='RAMYA     SWIPE AN IPA TO REVIVE JARROD';
+      else if(s.index===11&&plan(s.enemies[0])[0]==='Thunderhead')
+        note=s.guard?'SHIELD READY     CATCH THE LIGHTNING':'BRACE TO CATCH THE LIGHTNING';
       else if(s.target.sealed)note='BREAK THE SEAL WITH A DOUBLE';
       else if(s.heroes.some(u=>u.sown))note='BRACE OR DOUBLE TO UPROOT THE VINES';
       else if(s.actor.id==='yhwh')note=s.target.sown?'YHWH    HARVEST RESTORES THE PARTY':'YHWH    PLANT SEED THEN HARVEST';
@@ -849,9 +876,7 @@ window.FarmSixBattle=(()=>{
     const sound=id=>window.FarmSixMusic?.effect(id);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode='main',cursor=0,buttons=[],event=null,done=false,closed=false,frame;
-    const entered=performance.now();
-    let startTime=entered,lastDraw=0,endTime=0;
-    s.reveal=reduced?1:0;
+    let startTime=performance.now(),lastDraw=0,endTime=0;
     function courtFrame(){
       const t=event.elapsed/1000,page=FarmSixCourt.page(t);
       if(page!==event.page){
@@ -924,7 +949,8 @@ window.FarmSixBattle=(()=>{
       else if(event?.uprooted)notice='Mei · “I just weeded that.”';
       else if(event?.name==='Plant Seed'&&event.a.enemy)notice=event.blocked?'Seed bounced off the shield.':'YHWH · “Behold, zucchini.”';
       else if(event?.name==='Dry Spell')notice='YHWH · “Who forgot to water?”';
-      else if(event?.name==='April Showers')notice='GPT · “I said a ten percent chance.”';
+      else if(event?.name==='April Showers')notice=event.blocked?'The rain runs off the shield.':'Wet shoes · Your next turns come later.';
+      else if(event?.charge)notice='Caught the lightning · +'+event.charge+' Bond';
       else if(event?.ripe)notice='The harvest restores everyone on their feet.';
       else if(event?.action==='ipa')notice=event.reply?'Jarrod · “Damn, I’d stopped drinking. This is good.”':'Jason · “Hey!”';
       else if(event?.name==='Gaslight'||event?.name==='Cancel Culture')notice=event.name+(event.blocked?' · Blocked':' · −1 Bond');
@@ -1056,7 +1082,6 @@ window.FarmSixBattle=(()=>{
       }
       if(ms-lastDraw>=30){
         const p=event&&event.illusion==null?Math.max(0,(ms-startTime)/(endTime-startTime)):0;
-        if(encounter===11&&!reduced)s.reveal=Math.min(1,Math.max(0,(ms-entered)/1800));
         paint(a,s,background,reduced?1:ms/1000,event,reduced&&!event?.stage ? .64 : p,done,mode,reduced);
         lastDraw=ms;
       }
