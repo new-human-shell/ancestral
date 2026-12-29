@@ -1,0 +1,201 @@
+"""Offline playthrough. Use real choices and advance only the animation frames."""
+import os
+import runpy
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    page, errors = farm['household'](browser, 14, 15, vacation=True)
+    page.context.set_offline(True)
+    page.evaluate("""() => {
+        if (modal.open) closeModal();
+        showModal('Friday at Six', 'six', '<div class="six-game"><canvas width="352" height="216"></canvas><div class="six-controls"></div></div>', () => {});
+        const canvas = modal.querySelector('canvas'), controls = modal.querySelector('.six-controls');
+        window.launchFight = (encounter, items=false) => {
+            window.fight?.stop();
+            const names = ['jason','ramya','mei','luna','jarrod','gpt'];
+            const level = [1,1,2,2,2,3,3,4,4,5,5][encounter];
+            const weapon = encounter < 5 ? 0 : encounter < 10 ? 1 : 2;
+            const party = names.slice(0,encounter < 7 ? 5 : 6).map((id,i) => ({
+                id, level, weapon,
+                accessory: items ? ['pick','watch','bell','pin','ribbon','pick'][i] : null
+            }));
+            window.result = [];window.courtMusic=[];
+            window.fight = FarmSixBattle.start({canvas,controls,party,encounter,
+                background:(d,t)=>FarmSixPlaces.arena(d,1+Math.floor(encounter/3),t,6),
+                court:playing=>courtMusic.push(playing),
+                finish:({win})=>result.push(win)});
+        };
+        launchFight(10);
+    }""")
+    before = page.evaluate('fight.inspect()')
+    page.clock.fast_forward(120000)
+    assert before == page.evaluate('fight.inspect()'), 'ATB must pause for a player decision'
+    for width in [280, 320, 390, 540]:
+        assert page.evaluate("""w => {
+            const panel = modal.querySelector('.sb-panel');
+            panel.style.width = w + 'px';
+            return panel.scrollWidth <= w && panel.offsetHeight <= 210 &&
+                [...panel.querySelectorAll('button')].every(b => b.offsetHeight >= 44 && b.scrollWidth <= b.clientWidth);
+        }""", width), width
+    page.evaluate("fight.input('right');fight.input('ok')")
+    assert page.evaluate("fight.inspect().guard && fight.inspect().bond===4")
+    page.clock.fast_forward(1400)
+    page.evaluate("fight.input('down');fight.input('right');fight.input('ok')")
+    assert page.evaluate("fight.inspect().mode==='pair'")
+    assert page.evaluate("fight.input('back') && fight.inspect().mode==='main'")
+    page.evaluate('launchFight(10,true)')
+    equipped = page.evaluate('fight.inspect()')
+    assert equipped['heroes'][0]['power'] > before['heroes'][0]['power']
+    assert equipped['heroes'][1]['interval'] < before['heroes'][1]['interval']
+    assert equipped['heroes'][4]['x'] < min(u['x'] for u in equipped['heroes'] if u['id'] != 'jarrod') - 40
+    page.evaluate('fight.stop()')
+
+    # Drive the controls with a simple strategy using visible attack forecasts.
+    # The frame shim lives only for this synchronous evaluation in the fixture.
+    results = page.evaluate("""() => {
+        const realRAF = window.requestAnimationFrame, realCancel = window.cancelAnimationFrame;
+        let frame, clock=performance.now();
+        window.requestAnimationFrame = draw => { frame=draw; return 1; };
+        window.cancelAnimationFrame = () => { frame=null; };
+        const click = (name,value) => {
+            const el = modal.querySelector('['+name+'="'+value+'"]');
+            if (!el || el.disabled) throw Error('Unavailable '+value+' in '+modal.innerText);
+            el.click();
+        };
+        const tap = value => click('data-act-six',value);
+        const hp = u => u.hp/u.max;
+        function play(n, smart=true, items=false) {
+            launchFight(n,items);
+            const phases = new Set(), seals = new Set();
+            const summons=[], attacks=new Set();
+            let moves=0, years=0;
+            for (let step=0; step<250; step++) {
+                const s=fight.inspect(), boss=s.enemies[0];
+                phases.add(boss.phase);
+                if(boss.sealed)seals.add(boss.phase);
+                if(s.bond<0 || s.bond>6)throw Error('Bond outside bounds');
+                if(s.done){
+                    tap('continue');
+                    if(frame || modal.querySelector('.sb-panel') || result.length!==1) throw Error('Stale battle');
+                    return {win:result[0], phases:[...phases], seals:[...seals], years, moves, summons, courtMusic, attacks:[...attacks]};
+                }
+                if(s.forgery!=null){
+                    summons.push(modal.querySelector('.sb-story').textContent);
+                    if(s.forgery%2)fight.input('ok');else tap('next');
+                    continue;
+                }
+                if (s.action) {
+                    attacks.add(s.move);
+                    if(s.court==='vortex'){
+                        if(boss.casts!==4)throw Error('Expected Title IX on fourth cast');
+                        frame(clock+=1700);
+                        const passage=()=>modal.querySelector('.sb-passage').textContent;
+                        if(passage()!==FarmSixCourt.page(0))throw Error('No first court page');
+                        tap('pause');frame(clock+=35000);
+                        if(fight.inspect().turns!==s.turns||passage()!==FarmSixCourt.page(0))throw Error('Pause failed');
+                        tap('pause');
+                        let landed;
+                        if(items){
+                            tap('skip');landed=performance.now();
+                        }else{
+                            frame(clock+=16000);
+                            if(passage()!==FarmSixCourt.page(16))throw Error('Court time drifted');
+                            frame(clock+=14000);landed=clock;
+                        }
+                        if(fight.inspect().court!=='return')throw Error('Missing return');
+                        frame(landed+750);
+                        if(fight.inspect().heroes[0].hp!==1)throw Error('Missing impact');
+                        frame(landed+3400);
+                        if(fight.inspect().heroes[0].hp!==1+Math.round(s.heroes[0].max*.1)||!modal.innerText.includes('I object!'))throw Error('Missing Contrarian');
+                        frame(clock+=5000);
+                        continue;
+                    }
+                    if (s.move==='LAWD' && !modal.innerText.includes('LAWDY, LAWDY!'))throw Error('No warning');
+                    if (s.move==='Next Year')years++;
+                    frame(clock+=2200);
+                    continue;
+                }
+                moves++;
+                if (!smart) { tap('hit'); continue; }
+                const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
+                for(let i=0;i<live.length && fight.inspect().target!==live[0].slot;i++)tap('target');
+                const order=[...s.heroes].sort((a,b)=>hp(a)-hp(b));
+                // Two critical friends after LAWD and Title IX warrant
+                // immediate aid even when the rest of the party is healthy.
+                const heal=hp(order[2])<.6||hp(order[1])<.25;
+                const canHelp=id=>order.some(u=>u.id===id && u.hp>0 && id!==s.actor);
+                const pair=id=>{ tap('pair');click('data-ally',id); };
+                if (!s.guard && s.next.startsWith('Next') && s.next.includes('→ All')) tap('guard');
+                else if (heal && s.bond>=2 && s.actor==='mei') tap('solo');
+                else if (heal && s.bond>=3 && canHelp('mei')) pair('mei');
+                else if (s.snacks && !order[0].hp){ tap('snack');click('data-ally',order[0].id); }
+                else if (s.bond>=3 && canHelp(live.length>1?'luna':'ramya')) pair(live.length>1?'luna':'ramya');
+                else if (s.bond>=3 && canHelp('jason')) pair('jason');
+                else tap('hit');
+            }
+            throw Error('No result for encounter '+n);
+        }
+        function secondWind() {
+            // This party directs every hit at the first spool. Red Tape gets
+            // to Jarrod, and Ramya can use her signature more than once.
+            launchFight(4);
+            let uses=0, turns=0;
+            for(let i=0;i<150;i++){
+                const state=fight.inspect();
+                const friend=id=>state.heroes.find(h=>h.id===id);
+                if(state.done)break;
+                if(state.action){frame(clock+=4000);continue;}
+                if(state.actor==='ramya' && !friend('jarrod').hp && state.bond){
+                    if(uses && turns!==2)throw Error('Expected two Jarrod turns before relapse');
+                    tap('ipa');
+                    if(!modal.innerText.includes('Hey!'))throw Error('Jason missed the swipe');
+                    frame(performance.now()+1600);
+                    if(!modal.innerText.includes('Damn, I’d stopped drinking. This is good.'))throw Error('Missing reply');
+                    if(fight.inspect().heroes[4].ipaTurns!==2)throw Error('Missing second wind');
+                    if(++uses===2)break;
+                    turns=0;
+                }else{
+                    if(uses && state.actor==='jarrod')turns++;
+                    if(uses && state.snacks && friend('ramya').hp<30){
+                        tap('snack');click('data-ally','ramya');
+                    }else tap('hit');
+                }
+            }
+            fight.stop();
+            return uses;
+        }
+        try {
+            const loss=play(10,false);
+            const wins=Array.from({length:11},(_,n)=>play(n));
+            return {loss,wins,geared:play(10,true,true),uses:secondWind()};
+        } finally {
+            window.requestAnimationFrame=realRAF;
+            window.cancelAnimationFrame=realCancel;
+        }
+    }""")
+    assert not results['loss']['win'], results
+    assert results['uses']==2, results
+    for encounter, battle in enumerate(results['wins']):
+        assert battle['win'], (encounter, battle)
+    for final in [results['wins'][-1], results['geared']]:
+        assert final['win'] and final['years'] and final['phases'] == [0, 1, 2] and final['seals'] == [1, 2], final
+        assert final['courtMusic'] == [True,False], final
+        assert len(final['summons']) == 4
+        for name, line in zip(['Roopa','Satish','Mark','Susie'],final['summons']):
+            assert 'Fake '+name in line, line
+    observed=set(results['loss']['attacks']+results['wins'][-1]['attacks'])
+    assert {'LAWD','Gaslight','Title IX','Suicidal Ideation','Opiates','Cancel Culture','Next Year','Wrong Group Chat','Masamoon Slash'} <= observed, observed
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS eleven battles, real loss, second try, boss phases and cleanup')

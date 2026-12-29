@@ -90,5 +90,6 @@ window.FarmWeNotices=(()=>{
       '<p class="we-stamp">Meetings at 8:00am ('+zones[id]+').</p>');
     root.classList.add('we-posted');
   }
-  return {leaf,poster};
+  const paragraph=history[history.length-1];
+  return {leaf,poster,indictment:paragraph.slice(paragraph.indexOf("in which the group's founder was found erstwhile"))};
 })();

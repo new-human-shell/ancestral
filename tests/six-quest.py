@@ -1,0 +1,118 @@
+"""Play the cartridge from insertion to the impossible label, on a phone."""
+from pathlib import Path
+import runpy
+
+day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p,errors=day['household'](browser,14,15,vacation=True)
+    p.set_default_timeout(4000)
+    p.evaluate("""() => {
+      // Accelerate animation frames, not scene state, choices or rewards.
+      const calls=new Map();
+      let id=1,t=performance.now();
+      window.requestAnimationFrame=f=>{calls.set(++id,f);return id;};
+      window.cancelAnimationFrame=i=>calls.delete(i);
+      window.timeStep=(dt=50)=>{
+        t+=dt;
+        for(const [i,f] of [...calls])if(calls.delete(i))f(t);
+      };
+      const start=FarmSixBattle.start;
+      FarmSixBattle.start=arg=>window.fight=start(arg);
+      window.pick=sel=>{
+        const b=modal.querySelector(sel);
+        if(!b||b.disabled)throw Error('No usable '+sel+' in '+modal.innerText);
+        b.click();
+      };
+      window.role=()=>modal.querySelector('.six-game').dataset.six;
+      window.dialogue=()=>{
+        for(let i=0;i<100;i++){
+          const text=modal.innerText;
+          if(role()==='field'||role()==='battle'||role()==='puzzle'||text.includes('A good Wednesday'))return;
+          if(role()==='reveal'||role()==='stretch'){
+            for(let j=0;j<240&&['reveal','stretch'].includes(role());j++)timeStep();
+            continue;
+          }
+          const k=text.match(/Hall Pass +· +([0-9])/);
+          const idx=k?[2,1,3][Number(k[1])-1]:0;
+          const b=modal.querySelectorAll('.six-controls button')[idx];
+          if(!b)throw Error(text);
+          b.click();timeStep();
+        }
+        throw Error('conversation loop '+modal.innerText);
+      };
+      window.navigate=n=>{
+        pick('[data-map]');
+        const b=modal.querySelector('[data-waypoint="'+n+'"]');
+        if(!b)throw Error('missing '+n+' in '+modal.innerText);
+        b.click();
+        for(let i=0;i<480&&role()==='field';i++)timeStep();
+        if(role()==='field')throw Error('did not arrive at '+n);
+      };
+      window.combat=()=>{
+        const action=v=>pick('[data-act-six="'+v+'"]'),hp=u=>u.hp/u.max;
+        for(let j=0;j<360&&role()==='battle';j++){
+          const s=fight.inspect();
+          if(s.done){action('continue');break;}
+          if(s.forgery!=null){action('next');continue;}
+          if(s.action){timeStep(2800);continue;}
+          const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
+          for(let i=0;i<live.length&&fight.inspect().target!==live[0].slot;i++)action('target');
+          const order=[...s.heroes].sort((a,b)=>hp(a)-hp(b)),heal=order.filter(u=>hp(u)<.6).length>=3;
+          const can=id=>order.some(u=>u.id===id&&u.hp>0&&id!==s.actor);
+          const choose=(v,id)=>{action(v);pick('[data-ally="'+id+'"]');};
+          if(!s.guard&&s.next.startsWith('Next')&&s.next.includes('→ All'))action('guard');
+          else if(heal&&s.bond>=2&&s.actor==='mei')action('solo');
+          else if(heal&&s.bond>=3&&can('mei'))choose('pair','mei');
+          else if(s.snacks&&!order[0].hp)choose('snack',order[0].id);
+          else if(s.bond>=3&&can(live.length>1?'luna':'ramya'))choose('pair',live.length>1?'luna':'ramya');
+          else if(s.bond>=3&&can('jason'))choose('pair','jason');
+          else action('hit');
+        }
+        if(role()==='battle'||modal.innerText.includes('Time slips'))throw Error('battle incomplete '+modal.innerText);
+      };
+      window.playPoint=i=>{
+        for(let j=0;j<4;j++){
+          const prev=FarmLife.get('sixFeetApart'),id=10*prev.map+i;
+          navigate(i);dialogue();
+          if(role()==='puzzle')return id;
+          if(role()==='battle'){combat();dialogue();}
+          const curr=FarmLife.get('sixFeetApart');
+          if(curr.done.includes(id))return 0;
+        }
+        throw Error('patrol loop');
+      };
+      FarmLife.set('sixMusic','silent');
+      FarmSixQuest.open();dialogue();
+    }""")
+    assert not errors,errors
+    solutions={12: 'urrdruu', 21: 'llurdruudrrdruu', 30: 'lluurrrdrulllull', 40: 'ruudlldluu'}
+    for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,0,1,2,3,8,9],
+                              [4,5,6,7,0,1,2,3,8,9],[0,1,2,3,4,5],[0,1,2]),1):
+        for i in order:
+            saved=p.evaluate("FarmLife.get('sixFeetApart')")
+            if n*10+i in saved["done"]: continue
+            assert saved['map']==n, saved
+            print('Room',n,'stop',i,flush=True)
+            task=p.evaluate("i=>playPoint(i)",i)
+            if task:
+                if p.evaluate("document.querySelector('.six-board.echo')!==null"):
+                    p.clock.fast_forward(7000)
+                p.evaluate("""([id,dirs])=>{
+                  const [kind,,,a,b,c]=FarmSixPuzzles.tasks[id];
+                  if(kind==='push'){
+                    for(const k of dirs)pick('[data-dir="'+({r:'right',l:'left',d:'down',u:'up'}[k])+'"]');
+                  }else{
+                    const code=kind==='echo'?a:kind==='lights'?b:c;
+                    for(const n of code)modal.querySelectorAll('.six-board button')[n].click();
+                  }
+                  if(role()==='puzzle')throw Error('puzzle unsolved '+id);
+                  dialogue();
+                }""",[task,solutions.get(task)])
+            assert not errors,errors
+    result=p.evaluate("FarmLife.get('sixFeetApart')")
+    assert result['reunion'] and result['ended'] and len(result['wins'])==11,result
+    assert len(result['items'])==7 and not errors
+    assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
+    p.close()

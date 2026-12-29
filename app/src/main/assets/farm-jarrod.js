@@ -14,7 +14,7 @@ window.FarmJarrod=(()=>{
   }
   function arrival(id,from,t,note){
     // One heads-up at the door. Changing floors is still the same visit.
-    if((id===house||id===up)&&from!==house&&from!==up&&asJason()&&christmas2026(t))
+    if((id===house||id===up)&&from!==house&&from!==up&&asJason()&&christmas2026(t)&&!FarmSixQuest.reunited())
       note('Cindy · “Jason, Jarrod and I both have COVID. You could catch it.”',8);
   }
 
@@ -305,7 +305,7 @@ window.FarmJarrod=(()=>{
       pantsColor:'#574658',eyes:'#534233'
     });
     person.jarrodHouse=true;
-    person.jarrodHoliday=holiday;
+    person.jarrodHoliday=holiday&&!FarmSixQuest.reunited();
     return [person];
   }
   function sprite(d,p,actor,src,x,y,clock){
@@ -346,6 +346,9 @@ window.FarmJarrod=(()=>{
     ]);
     const jarrod=line=>'<div class="life-speaker">'+avatar(p,'life-portrait')+
       '<div><b>Jarrod</b>'+FarmPage.text(line)+'</div></div>';
+    if(christmas2026(t)&&FarmSixQuest.reunited())
+      return FarmPage.show(p.name,jarrod('I found Luna’s other boot in the amp.')+FarmPage.say('jason','What does it sound like?')+
+        jarrod('G’Wednesday. In B flat.'),[FarmSixQuest.offer(),end]);
     return FarmPage.show(p.name,jarrod(hello)+FarmPage.say('jason',reply)+jarrod(back),christmas2026(t)?[FarmSixQuest.offer(),end]:[end]);
   }
   function meet(p,t=FarmDay.time()){

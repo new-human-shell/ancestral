@@ -331,7 +331,7 @@ window.FarmSixArt=(()=>{
     const hand=robot?honey:quest&&(id==='mei'||id==='luna')?lit:u.skin;
     disc(x,round(y),2,2,hand);r(x-1,y-1,1,1,cream);
     if(u.cough&&front){r(x-3,y-3,5,4,ice);r(x-2,y-3,4,3,white);}
-    if(!quest||!front||u.rear||u.guard||u.cough||u.hit)return;
+    if(!quest||!front||u.rear||u.down||u.guard||u.cough||u.hit)return;
     const dx=u.atk?round(u.punch*10):0;
     if(id==='jason'){
       const tx=x+(u.atk?dx+3:u.cast||u.win?2:7),ty=y+(u.atk?-12+dx:u.cast||u.win?-13:6);
@@ -526,7 +526,10 @@ window.FarmSixArt=(()=>{
       }
       const brow=gy-(hit||u.guard?3:5);
       if(!small){l(cx-3*k,brow+(u.atk||u.guard?2:0),cx+3*k,brow-1,hair);r(cx-1,brow-1,4,1,hair);}
-      if(blink||win){
+      if(u.pose==='phone'){
+        r(cx-2,gy,6,3,white);r(cx,gy,4,3,ink);
+        r(cx+1,gy,1,1,mint);r(cx-2,gy-1,6,1,ink);
+      }else if(blink||win){
         r(cx-2,gy,5,1,ink);r(cx-1,gy+(win?-1:1),3,1,ink);
         if(hit)r(cx+3*k,gy-1,1,1,ink);
       }else{
@@ -631,6 +634,28 @@ window.FarmSixArt=(()=>{
     for(const x of [11,35]){r(x,35,2,2,rust);r(x,35,1,1,white);}
     if(u.win||u.cast)star(36,8,3,white);
   }
+  function closeUpProp(a,u){
+    const {r,f,l,disc,box,star}=a;
+    if(u.id==='luna'&&u.quest){
+      f([[29,45],[43,19],[53,14],[52,27],[36,49]],ink);
+      f([[31,45],[44,20],[50,17],[51,26],[35,48]],ice);
+      f([[33,46],[50,17],[51,26],[35,48]],teal);
+      l(32,42,44,22,white);l(35,42,44,27,mint);
+      star(42,25+2*u.breeze,2);
+      f([[24,39],[33,42],[41,48],[36,51],[26,46]],ink);l(26,41,37,47,gold,2);
+      disc(32,46,4,4,honey);disc(32,46,2,2,red,gold);r(31,45,2,1,white);
+    }
+    if(u.id==='mei'&&u.pose==='phone'){
+      const top=28+u.breeze;
+      box(30,top,14,23,wine,scarlet);
+      r(31,top+2,11,15,red);r(40,top+1,2,16,rose);
+      disc(34,top+4,2,2,navy);r(33,top+3,1,1,mint);
+      for(const x of [34,37,40])r(x-1,top+10,2,2,cream);
+      r(35,top+12,4,3,gold);
+      disc(42,top+15,3,4,honey);r(40,top+12,3,4,cream);
+      r(27,29,3,1,mint);
+    }
+  }
   function portrait(d,id,x,y,t=0,options={}){
     const u=state(id,t,options),a=brush(d),{r,e,l,f,disc}=a;
     d.save();d.translate(round(x),round(y));
@@ -664,8 +689,85 @@ window.FarmSixArt=(()=>{
       if(id==='ramya'&&u.quest){
         disc(40,38,5,5,ice);r(38,33,5,5,navy);l(38,41,34,49,navy,4);l(39,41,35,48,steel,2);
       }
+      closeUpProp(a,u);
     }
     d.restore();
   }
-  return {draw,portrait};
+
+  // Modernity's four imitations. The clothes and hair follow the household
+  // presets, but the hollow faces and unraveling silhouettes belong to the spell.
+  function shade(d,id,x,y,t=0){
+    const {r,l,e,f,path,disc}=brush(d);
+    const mark=id==='mark',susie=id==='susie',roopa=id==='roopa',satish=id==='satish';
+    const phase=t*3+(mark?0:susie?1.7:roopa?3.1:4.8);
+    const rise=round(sin(phase)),wave=round(sin(phase*1.7));
+    const coat=roopa?'#b45089':satish?'#4778ab':susie?'#ccdbbe':'#94a9b6';
+    const cloth=roopa?'#6c386a':satish?'#293969':susie?'#679797':'#536680';
+    const flesh=roopa||satish?'#588785':'#88bb9b',pallor=roopa||satish?'#83b99c':'#baefb7';
+    const dark='#17243a',dim='#375666',glow='#7afad5';
+    d.save();d.translate(round(x),round(y));
+    e(0,0,7,1,'#27153580');
+    d.translate(0,rise-(satish?1:0));d.globalAlpha*=.91;
+    e(0,-18,9,11,'#6cfadf2e');
+    for(let j=0;j<4;j++){
+      const q=(t*.7+j*.25)%1;
+      const sx=round((j%2?1:-1)*(7+2*sin(phase+j)));
+      r(sx,-1-round(26*q),1,2,j%2?mint:'#c795ff');
+    }
+    // Each hem dissolves into ribbons instead of planted shoes.
+    for(let j=-2;j<=2;j++){
+      const px=j*2,tip=-3+round(sin(phase+j*2)*2);
+      f([[px-2,-10],[px+2,-10],[px+3,-5],[px+wave+2,tip]],j%2?dim:dark);
+      l(px,-8,px+wave+1,tip,j%2?cloth:sea);
+      r(px+wave+1,tip,1,1,j%2?glow:water);
+    }
+    if(susie){e(2,-18,6,8,dark);l(5,-22,7,-15,steel);}
+    if(roopa){
+      disc(6,-21,3,4,dark);path([5,-22,7,-18,7+wave,-14,4,-12],dark,2);
+      r(5,-23,3,1,rose);r(7,-18,1,2,steel);
+    }
+    // Crooked hand reaching from behind the far shoulder.
+    path([-3,-15,-7,-13,-10,-14+wave],dark,3);
+    l(-5,-14,-10,-14+wave,flesh);r(-10,-15+wave,1,2,pallor);
+    f([[-6,-16],[4,-17],[6,-12],[7,-5],[2,-8],[0,-6],[-4,-9],[-6,-7]],dark);
+    f([[-5,-15],[3,-16],[5,-12],[5,-7],[1,-9],[-1,-7],[-4,-10]],cloth);
+    f([[-5,-15],[1,-15],[3,-11],[2,-8],[-2,-10],[-3,-9]],coat);
+    if(roopa||susie){
+      r(-3,-12,3,1,cream);r(-2,-13,1,3,cream);r(-2,-12,1,1,rose);
+      r(2,-10,2,1,mint);r(2,-9,1,2,mint);
+    }else{
+      r(-2,-9,5,1,blue);r(1,-9,1,1,ice);
+      if(satish){r(-3,-14,6,1,water);r(-1,-13,1,3,pine);}
+    }
+    d.save();d.translate(-1,wave);
+    disc(0,-22,6,7,dark);e(-1,-22,5,6,flesh);
+    f([[-6,-24],[3,-25],[2,-19],[0,-17],[-5,-18]],pallor);
+    if(mark){
+      r(-5,-26,10,2,dim);r(-4,-28,8,2,steel);l(-4,-27,2,-28,ice);
+      r(3,-25,2,4,steel);r(4,-24,1,2,cream);
+    }else{
+      f([[-7,-24],[-4,-29],[1,-30],[6,-26],[5,-18],[3,-19],[1,-25],[-3,-23],[-2,-25]],dark);
+      l(-4,-26,0,-28,susie?ice:dim);l(1,-27,4,-24,steel);
+      if(susie){l(2,-26,4,-20,ice);r(-6,-25,1,4,steel);}
+      if(satish){l(-4,-25,0,-26,steel);r(4,-24,1,3,dim);}
+      if(roopa)r(-3,-24,1,1,rose);
+    }
+    for(const cx of [-5,0]){
+      if(mark||satish){r(cx-2,-23,5,4,ink);r(cx-1,-23,3,1,steel);}
+      e(cx,-21,2,1,dark);r(cx,-21,1,1,wave>0?white:mint);r(cx-1,-20,1,2,dim);
+    }
+    if(mark||satish)r(1,-22,4,1,ink);
+    if(roopa)disc(4,-18,2,2,dark,gold);
+    if(susie)r(4,-19,2,2,cream);
+    r(-4,-18,4,2,ink);r(-3,-18,1,1,pallor);r(-1,-17,1,1,flesh);
+    d.restore();
+    // The near elbow lags the head by half a beat.
+    const elbow=-10-rise;
+    path([3,-15,2,elbow,-5,elbow-1,-8,elbow+1],dark,3);
+    l(4,-14,3,elbow,coat,2);l(3,elbow+1,-5,elbow,flesh,2);
+    l(-5,elbow,-8,elbow+1,pallor);r(-8,elbow+2,1,2,pallor);r(-6,elbow+2,1,1,glow);
+    if(wave===1)r(-3,-7,10,1,'#83fdda82');
+    d.restore();
+  }
+  return {draw,portrait,shade};
 })();

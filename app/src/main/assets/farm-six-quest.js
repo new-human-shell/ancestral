@@ -9,7 +9,7 @@ window.FarmSixQuest=(()=>{
   const offer=()=>[read()?'Six Feet Apart · Continue':'Six Feet Apart · Call home',()=>open(),'cartridge'];
   const cast=['jason','ramya','mei','luna','jarrod','gpt'];
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
-    clock:'Wilmington',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
+    clock:'Wilmington',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   let active;
   function open(){
     active?.close();
@@ -164,10 +164,6 @@ window.FarmSixQuest=(()=>{
     }
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
-      if(!window.FarmSixWorld){
-        choose('Roland-Grise   ·   October 2000','The bell rings twenty-six years early. The cartridge saved your place.',[
-          ['Replay the opening',intro],['Return to Jarrod’s room',leave]]);return;
-      }
       call=false;costume=true;override='';caption='';
       field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setTheme(key,title=''){override=key;caption=title;},opening:intro});
@@ -215,14 +211,14 @@ window.FarmSixQuest=(()=>{
             ['Call Mei back',callback],
             ['Wait fifteen minutes',()=>{fx('warp');say(['clock 1:46 PM.  1:47 PM.  1:48 PM.',
               'clock 2:00 PM.  Time travel complete.',
-              'jarrod That’s how I usually do it.'],callback);}]
+              'jarrod That’s how I usually do it.'],()=>callback(true));}]
           ]);
         });
     }
-    function callback(){
+    function callback(waited=false){
       call=2;fx('note',72);
       say(['mei Two calls? In one day?',
-        'jason Can you come fifteen minutes early, just this once?',
+        waited?'jason Okay. It’s two. Can we have done this fifteen minutes ago?':'jason Can you come fifteen minutes early, just this once?',
         'mei You have a time machine. Can’t we leave after her nap and get there fifteen minutes ago?',
         'ramya ...I’m giving Mei the soldering iron.',
         'luna Daddy? Do I need shoes?',
