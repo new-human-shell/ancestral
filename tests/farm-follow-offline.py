@@ -4,7 +4,6 @@ import os
 from pathlib import Path
 import runpy
 from playwright.sync_api import sync_playwright
-from space_access import linked
 
 farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
@@ -14,9 +13,7 @@ def run(browser):
     p.context.set_offline(True)
     p.set_default_timeout(4000)
     ev=p.evaluate
-    assert not ev('FarmSpaceTime.allowed()')
-    assert not ev("FarmSpaceTime.open()")
-    linked(p)
+    assert ev("FarmLife.role==='jason'&&!FarmAccess.allowed()")
     assert ev("FarmSpaceTime.allowed()&&!FarmTogether.active()&&!FarmTogether.members().length")
     ev("""()=>{
       window.trailNotes=[];
@@ -138,11 +135,11 @@ def run(browser):
     search('unfollow').press('Enter')
     stopped()
     ev('closeModal()')
-    # Revoking Space Time also ends a local trail.
+    # Losing local admission ends the trail even without a live connection.
     search('follow Jason').press('Enter')
     step()
     near('jason','rabbit')
-    ev('FarmTogether.familyActive=()=>false')
+    ev('FarmFamilyKeys.authorized=()=>false')
     stopped()
     assert not ev("FarmTogether.active()")
     assert not errors,errors

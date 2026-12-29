@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         assert p.evaluate('FarmLife.profile.name')==name
         assert not p.evaluate('modal.open||location.hash.length>0')
         assert p.evaluate('FarmTogether.playOnly() && FarmAccess.status()!=="developer"')
-        eligible=name in ('Mei','Luna')
+        eligible=name in ('Mei','Ramya','Luna')
         assert p.evaluate('FarmSpaceTime.allowed()')==eligible
         p.tap('#farm-telephone')
         assert p.locator('[data-shortcut=spacetime]').count()==int(eligible)
@@ -121,6 +121,11 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         verify(g,'Gage')
         assert g.evaluate('JSON.stringify(FarmLife.profile.appearance)')==saved
         until(j,"FarmTogether.members().length===3")
+        ramya,_=offer(j,'Ramya')
+        r=device(hash=ramya)
+        verify(r,'Ramya')
+        r.reload()
+        verify(r,'Ramya')
         print('PASS reusable identity and portrait on restart, one-use secret and invited adult sponsorship',flush=True)
     finally:
         browser.close()

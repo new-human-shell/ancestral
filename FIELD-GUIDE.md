@@ -42,11 +42,11 @@ Under **Settings → App icon**, **Daily portraits** rotates the in-game header 
 
 ### Walking together
 
-Mei and Luna get **Space Time** automatically when they join the family world, including through a play code or link. Already linked? Open **Phone → Updates** and keep the same save. Look for the *g* with μν in the center of the default dock or in your apps if you’ve rearranged it.
+Ramya, Mei, Luna and Jason start with **Space Time** on their phones, even offline. Press **Y** and tap the *g* with μν in the center of the dock. If you’ve rearranged the dock, look for **Space Time** in the app list. Your pins stay where you put them.
 
 Open **Phone → Space Time → Follow** to walk with someone. Pick a name or enter `follow Ramya`, `follow Jason`, `follow Mei` or `follow Luna`. Walk, press **B**, tap the follow label or type `unfollow` to stop.
 
-If your friend steps away, you can keep walking with their character. Put on the glasses in your tool belt (or press **G**) to tell who’s playing. Other characters turn into skeletons, robots, zombies or falling green digits. Choose your favorite look in Settings. Pets stay the same. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
+If your friend steps away, you can keep walking with their character. Put on the glasses in your tool belt (or press **G**) to tell who’s playing. Other characters turn into skeletons, robots, zombies or falling green digits. Choose your favorite look in Settings. Pets stay the same. Following someone live still requires an authorized connection. Other players can get Space Time through a top-tier membership or all permanent upgrades.
 
 To bring someone into the family world, [send an invitation](#joining-ancestral). Once they join, find them under **Settings → Play together**.
 
@@ -535,7 +535,7 @@ Tap an open spot on the playfield to walk there. Tap near an edge to keep going 
 
 The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. Family, Projects and Ideas open your records. The envelope opens Messages. Tap **Message history** for letters. For a recovery key, go to **Family → Messages**. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
 
-With a linked family role or eligible upgrade, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Tap a city postcard to go there. **Folders** and **Earth** offer two more ways to browse. Search for a person, place or time and tap a match to jump. A name takes you to that person once. **Follow** stays with them. Try “Luna”, “Moorgate”, “1996”, “noon” or “Jan 2 2027 4:11 pm”. To visit a place on another day, set the date before you tap the place. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
+Open **Phone → Space Time** as Ramya, Mei, Luna or Jason, or with an eligible upgrade. Its icon is the metric tensor, a lowercase *g* with μν below it. Tap a city postcard to go there. **Folders** and **Earth** offer two more ways to browse. Search for a person, place or time and tap a match to jump. A name takes you to that person once. **Follow** stays with them. Try “Luna”, “Moorgate”, “1996”, “noon” or “Jan 2 2027 4:11 pm”. To visit a place on another day, set the date before you tap the place. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
 
 Tap **@** to go home in the present. **Set @** saves your current place and time for this character. **Reset @** restores home, including the family’s Wilmington visit. If an older version saved Austin as your first departure, tap **Reset @**, then **@**.
 

@@ -34,7 +34,7 @@ def run(browser):
         cast=farm['actors'](p)
         assert {'story:'+k for k in ('jason','ramya','mei','luna') if k!=role} <= cast.keys(),cast
         assert 'story:'+role not in cast
-        assert not p.evaluate('FarmAccess.allowed()')
+        assert p.evaluate('FarmSpaceTime.allowed()&&!FarmAccess.allowed()')
         era=p.locator('#farm-era')
         assert era.inner_text()=='0x09 P.A.'
         era.tap()

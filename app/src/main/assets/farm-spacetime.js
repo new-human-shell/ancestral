@@ -2,7 +2,14 @@
    personal rooms follow the same rules as the pocket atlas. */
 'use strict';
 window.FarmSpaceTime=(()=>{
-  const allowed=()=>!FarmLife.visiting&&(window.FarmNameless?.active||!FarmYears.future()&&FarmAccess.allowed());
+  function allowed(){
+    if(FarmLife.visiting)return false;
+    if(window.FarmNameless?.active)return true;
+    if(FarmYears.future())return false;
+    // The four household characters carry Space Time on their own phones,
+    // even offline. Live following still checks the joined player's seat.
+    return (FarmLife.household&&FarmFamilyKeys.authorized())||FarmAccess.allowed();
+  }
   const fold=v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=t=>t.year+'-'+pad(t.month+1)+'-'+pad(t.day);

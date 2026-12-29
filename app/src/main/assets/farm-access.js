@@ -13,7 +13,7 @@ window.FarmAccess=(()=>{
     // familyActive verifies the current character against the joined seat.
     // An ordinary invitation can unlock Space Time without a developer key.
     if(window.FarmTogether?.familyActive()){
-      if(FarmLife.role==='luna'||FarmLife.role==='mei'&&FarmTogether.playOnly())return 'family';
+      if(FarmLife.role==='luna'||(FarmLife.household&&FarmTogether.playOnly()))return 'family';
       if(!FarmTogether.playOnly()&&!FarmTogether.tabletActive())return 'developer';
     }
     if(lease&&lease.until>Date.now()&&lease.key===privateKey(lease.type))return lease.kind;

@@ -4,7 +4,6 @@ from pathlib import Path
 import runpy
 
 from playwright.sync_api import sync_playwright
-from space_access import linked
 
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 
@@ -16,7 +15,7 @@ def run(browser):
     ev = p.evaluate
     client = p.context.new_cdp_session(p)
     ordinary = ['calls', 'messages', 'invite', 'globe', 'contacts']
-    developer = ['calls', 'messages', 'spacetime', 'invite', 'globe']
+    household = ['calls', 'messages', 'spacetime', 'invite', 'globe']
 
     def step(ms=140):
         p.clock.run_for(ms)
@@ -73,19 +72,14 @@ def run(browser):
         touch('End')
         step()
 
-    assert not ev('FarmSpaceTime.allowed()')
-    open_phone(ordinary)
-    assert p.locator('[data-app=spacetime]').count() == 0
-    p.tap('#modal .close')
-    linked(p)
-    assert ev('FarmSpaceTime.allowed()')
-    open_phone(developer)
+    assert ev("FarmLife.role==='jason'&&!FarmTogether.active()&&FarmSpaceTime.allowed()")
+    open_phone(household)
     for w, h in ((320, 568), (390, 844), (740, 340)):
         p.set_viewport_size(dict(width=w, height=h))
         step()
         p.locator('[data-app=system]').evaluate("b=>b.scrollIntoView({block:'center'})")
         step()
-        pins(developer)
+        pins(household)
         for app, name in [('system', 'System'), ('spacetime', 'Space Time')]:
             b = p.locator(f'[data-shortcut={app}]')
             assert b.inner_text() == name and b.get_attribute('aria-label').startswith(name)
@@ -108,7 +102,7 @@ def run(browser):
     assert p.locator('.pocket-return').count()==1
     p.tap('.pocket-return')
     step()
-    pins(developer)
+    pins(household)
     assert ev("document.activeElement.dataset.app")=='system'
     p.tap('[data-app=spacetime]')
     step()
@@ -117,7 +111,7 @@ def run(browser):
     p.set_viewport_size(dict(width=320, height=568))
     assert ev("handleBack()")
     step()
-    pins(developer)
+    pins(household)
     p.tap('#modal .close')
     assert not ev('modal.open')
     ev("FarmSystem.open()")
@@ -162,20 +156,22 @@ def run(browser):
     client.detach()
     p.close()
 
-    # Access depends on the person too, even with a family connection.
+    # Fresh character phones get the same defaults without a live connection.
     p, errors = farm['household'](browser, 10, 0)
     p.context.set_offline(True)
-    linked(p)
     ev = p.evaluate
-    for name in ('Mei', 'Ramya', 'Luna', 'Mark'):
+    for name in ('Mei', 'Ramya', 'Luna', 'Mark', 'Susie'):
         ev("name=>FarmGame.refresh({profile:state.members.find(m=>m.name===name)})", name)
         eligible = name in ('Mei', 'Ramya', 'Luna')
         assert ev('FarmSpaceTime.allowed()') == eligible, name
-        open_phone(developer if eligible else ordinary)
+        open_phone(household if eligible else ordinary)
         assert p.locator('[data-app=spacetime]').count() == int(eligible)
+        if eligible:
+            p.tap('[data-shortcut=spacetime]')
+            assert ev("modal.dataset.kind==='spacetime'")
         p.tap('#modal .close')
         step()
-    # A non-developer who already used Contacts should still get five
+    # A player who already used Contacts should still get five
     # distinct apps, even when the old Inbox shortcut becomes Messages.
     open_phone(['notes', 'contacts', 'messages', 'calls', 'camera'],
                ['notes', 'contacts', 'inbox', 'calls'])
@@ -188,4 +184,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('PASS five phone pins, developer center, layout upgrades, touch reorder, unpin, reload and roles')
+    print('PASS five phone pins, household Space Time, layout upgrades, touch reorder, unpin, reload and roles')

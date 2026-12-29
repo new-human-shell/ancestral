@@ -86,6 +86,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         offline=True
         l.reload()
         until(l,"FarmLife.role==='luna'&&FarmFamilyKeys.authorized()&&!FarmTogether.active()")
+        assert l.evaluate("FarmSpaceTime.allowed()&&!FarmAccess.allowed()")
         assert not l.locator('.kin-first').count()
         offline=False
         l.evaluate("window.dispatchEvent(new Event('online'))")
