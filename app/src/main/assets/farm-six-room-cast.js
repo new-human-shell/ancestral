@@ -1,4 +1,4 @@
-/* Before the cartridge takes over, use the very same people as the farm.
+/* The same people on a visit, on the road and during a battle.
    Capture the current household once per visit, never patch its appearances. */
 'use strict';
 window.FarmSixRoomCast=(()=>{
@@ -76,27 +76,49 @@ window.FarmSixRoomCast=(()=>{
   }
   function create(){
     const people=new Map();
-    function member(id){
-      if(!people.has(id)){
-        const actor=person(id),legacy=Number(actor.avatar)||0;
-        const age=(typeof currentAge==='function'?currentAge(actor):actor.age)??ages[id];
-        const look=typeof appearanceFor==='function'?appearanceFor(actor):actor.appearance;
+    function schoolmate(id,high){
+      // Read a real school day without changing the live household clock.
+      if(window.FarmElsewhere&&window.FarmYears){
+        const time={...FarmDay.time(),year:(high?2004:2000)-FarmYears.age()+3,
+          month:high?2:9,day:high?10:4,minutes:850,night:false};
+        const pupil=FarmElsewhere.locals(high?'hoggard':'roland-grise',time).find(p=>p.student===id);
+        if(pupil)return pupil;
+      }
+      // The standalone cartridge has no city calendar.
+      const age=high?17:13;
+      const base=id==='jarrod'?{...AvatarMaker.preset(2,'Male'),...FarmStudents.friends.jarrod}:
+        {...AvatarMaker.namedPreset('jason','Male'),hair:3,facial:0,glasses:0,shirtColor:'#38678b'};
+      return {age,appearance:{...base,hat:0,shoes:1,visualAge:age}};
+    }
+    function member(id,lookName){
+      const student=lookName==='teen'||lookName==='high';
+      const key=student?lookName+id:id;
+      if(!people.has(key)){
+        const actor=student?schoolmate(id,lookName==='high'):person(id),legacy=Number(actor.avatar)||0;
+        const age=(!student&&typeof currentAge==='function'?currentAge(actor):actor.age)??ages[id];
+        const look=!student&&typeof appearanceFor==='function'?appearanceFor(actor):actor.appearance;
         const body=FarmSprites.create(look,legacy,age,false,actor.whorl);
         const card=AvatarMaker.worldSprite(look,legacy,age);
-        people.set(id,{body,card,top:look.pendant==='chai'?2:0});
+        people.set(key,{body,card,top:look.pendant==='chai'?2:0});
       }
-      return people.get(id);
+      return people.get(key);
     }
     function draw(d,id,x,y,t=0,opt={}){
       if(!Object.hasOwn(ages,id))return FarmSixArt.draw(d,id,x,y,t,opt);
-      const {body}=member(id),face=opt.face||'down',pose=opt.pose;
-      const walk=pose==='walk'?1+Math.floor(t*10)%4:0;
+      const {body}=member(id,opt.look),face=opt.face||'down',pose=opt.pose;
+      const walk=pose==='walk'||pose==='attack'?1+Math.floor(t*10)%4:0;
       const cough=pose==='cough'&&Math.sin(t*20)>0;
       const bob=(pose==='talk'&&Math.sin(t*10)>.55?-1:0)+(cough?1:0);
       x=Math.round(x);y=Math.round(y);
       d.save();d.imageSmoothingEnabled=false;
       d.fillStyle='#22153759';d.fillRect(x-6,y-1,12,3);
-      d.drawImage(body.frame(face,walk),x-12,y-31+bob,24,32);
+      const hit=pose==='hit',guard=pose==='guard';
+      const lift=pose==='win'?-Math.round(3*Math.abs(Math.sin(t*7))):guard?2:0;
+      const dx=(face==='left'?-1:1)*(hit?-3:pose==='attack'?3:0);
+      if(pose==='down'){
+        d.translate(x+13,y-7);d.rotate(-Math.PI/2);
+        d.drawImage(body.frame(face),-12,-31,24,32);
+      }else d.drawImage(body.frame(face,walk),x-12+dx,y-31+bob+lift,24,32);
       if(opt.sandwich)sandwich(d,x,y-10+bob-(walk&&walk%2===0?1:0),face);
       if(id==='luna'&&(opt.look==='quest'||opt.look==='frog'))
         frog(d,x,y-29+body.headOffset+bob-(walk&&walk%2===0?1:0),face==='up');
@@ -108,7 +130,7 @@ window.FarmSixRoomCast=(()=>{
     }
     function portrait(d,id,x,y,t=0,opt={}){
       if(!Object.hasOwn(ages,id))return FarmSixArt.portrait(d,id,x,y,t,opt);
-      const {card,top}=member(id);
+      const {card,top}=member(id,opt.look);
       d.save();d.imageSmoothingEnabled=false;
       d.drawImage(card,4,top,40,40,x,y,48,48);
       if(id==='luna'&&(opt.look==='quest'||opt.look==='frog')){

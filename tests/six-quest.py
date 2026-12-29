@@ -42,6 +42,15 @@ def run(browser):
             for(let j=0;j<240&&['reveal','stretch'].includes(role());j++)timeStep();
             continue;
           }
+          if(role()==='jam'){
+            for(const note of ['E','G','B','A']){
+              pick('[data-jam-note="'+note+'"]');timeStep();
+            }
+            for(let j=0;j<64;j++)timeStep();
+            if(!modal.innerText.includes('Do another one.'))throw Error('Missing reply: '+modal.innerText);
+            pick('[data-jam-mode]');pick('[data-jam-note="D"]');pick('[data-jam-done]');
+            continue;
+          }
           const k=text.match(/Hall Pass +· +([0-9])/);
           const idx=k?[2,1,3][Number(k[1])-1]:0;
           const b=modal.querySelectorAll('.six-controls button')[idx];
@@ -132,7 +141,7 @@ def run(browser):
     assert cues.index('boss') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
     assert {'battle','trial','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
-    for phrase in ['Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
+    for phrase in ['Move the backpack','I thought you were saving it.', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins'][-2:]==[11,10],result

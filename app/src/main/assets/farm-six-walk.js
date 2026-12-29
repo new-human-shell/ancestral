@@ -349,9 +349,9 @@ window.FarmSixWalk=(()=>{
         if(p){marker(a,p,t,u,v);continue;}
         const speaking=speaker===(young?'young':'')+id;
         let pose=speaking?'talk':'idle';
-        if(playing&&moving&&!young&&(index!==5||id==='jason'))pose=id==='jarrod'?'carry':'walk';
+        if(playing&&moving&&!young&&(index!==5||id==='jason'))pose='walk';
         else if(id==='jarrod'&&!young&&!speaking&&index!==5&&t%11<.85)pose='cough';
-        const look=young?'teen':id==='yhwh'?'cloud':index===5?'plain':'quest';
+        const look=young?(index===2?'high':'teen'):id==='yhwh'?'cloud':'plain';
         FarmSixArt.draw(d,id,u,v,t,{look,pose,face:speaking?'down':actor.face});
         if(speaking||id==='jason'&&!young&&playing){
           const py=round(v)-(id==='luna'?32:young?34:40)+round(sin(t*5));
@@ -370,8 +370,14 @@ window.FarmSixWalk=(()=>{
       interact(list,playing);
       paint(d,t,dt,speaker,lights,list,playing);
     }
+    // Hold the field camera through an encounter. Keep the campus under
+    // the party and hide navigation markers while the player picks moves.
+    function backdrop(d,t){
+      d.save();d.translate(-cameraX,-cameraY);
+      map.draw(d,t);d.restore();
+    }
     place(x,y);
-    return {draw,go,tap,direction,stop,moveTo,position:()=>[round(x),round(y)]};
+    return {draw,backdrop,go,tap,direction,stop,moveTo,position:()=>[round(x),round(y)]};
   }
   return {create};
 })();

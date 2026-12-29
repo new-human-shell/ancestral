@@ -100,7 +100,7 @@ window.FarmSixSynth=(()=>{
     bass:[1,.40,.19,.10,.03]
   };
   const hz=n=>440*2**((n-69)/12);
-  let ctx,out,noise,waves,band,wanted='';
+  let ctx,out,noise,waves,band,jam,wanted='';
   function unlock(){
     if(!ctx||ctx.state==='closed'){
       const Audio=window.AudioContext||window.webkitAudioContext;
@@ -238,7 +238,14 @@ window.FarmSixSynth=(()=>{
     }
     fill();b.timer=setInterval(fill,55);
   }
+  function stopJam(){
+    if(!jam)return;
+    const bus=jam;jam=null;
+    bus.gain.setTargetAtTime(0,ctx.currentTime,.007);
+    setTimeout(()=>bus.disconnect(),50);
+  }
   function stop(){
+    stopJam();
     wanted='';
     if(!band)return;
     const {timer,bus}=band;band=null;
@@ -249,6 +256,26 @@ window.FarmSixSynth=(()=>{
   function effect(key,midi){
     if(!ctx||ctx.state==='closed')return;
     const at=ctx.currentTime+.008;
+    if(key==='jam-guitar'||key==='jam-tom'||key==='jam-kit'){
+      if(!jam){jam=ctx.createGain();jam.connect(out);}
+      if(key==='jam-guitar'){
+        // The open string rings just behind the pick.
+        tone(jam,'guitar',midi,at,.58,.43);
+        tone(jam,'pluck',midi+12.04,at+.009,.28,.16);
+        dust(jam,at,.036,3400,.18);
+      }else if(key==='jam-tom'){
+        // Tuned toms answer the same pitches, an octave down.
+        tone(jam,'sine',midi-10,at,.035,.44,midi-12);
+        tone(jam,'pluck',midi-12,at+.022,.34,.42);
+        tone(jam,'keys',midi,at,.18,.19);
+        dust(jam,at,.052,1200,.19);
+      }else{
+        dust(jam,at,.085,5500,.27);
+        if(midi%2===0)tone(jam,'sine',47,at,.136,.55,31);
+        else{tone(jam,'triangle',54,at,.073,.19,50);dust(jam,at,.16,2400,.42);}
+      }
+      return;
+    }
     const fx=(v,n,len,g,to=n,wait=0)=>tone(out,v,n,at+wait,len,g,to);
     const run=(v,notes,q,g)=>notes.forEach((n,j)=>fx(v,n,q*1.45,g,n,j*q));
     switch(key){
@@ -288,5 +315,5 @@ window.FarmSixSynth=(()=>{
     if(ctx&&ctx.state!=='closed')ctx.close()?.catch(()=>{});
     ctx=out=noise=waves=null;
   }
-  return {unlock,play,stop,effect,close};
+  return {unlock,play,stop,effect,stopJam,close};
 })();

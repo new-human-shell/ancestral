@@ -32,7 +32,7 @@ def run(browser):
         AncestralNative.stopQuestVoice = () => {};
         if (window.speechSynthesis) speechSynthesis.speak = () => unexpected.push('speech');
         FarmLife.set('sixSpoken', true);
-        FarmLife.set('sixMusic', 'video');
+        FarmLife.set('sixMusic', 'synth');
         FarmSixQuest.open();
     }""")
     playing('marle')
@@ -54,8 +54,6 @@ def run(browser):
     tracks = set()
     keys = game.locator('[data-song] option').evaluate_all("opts=>opts.map(o=>o.value)")
     for key in keys:
-        if key == 'gpt':  # original in-game score
-            continue
         game.locator('[data-song]').select_option(key)
         game.locator('[data-preview]').tap()
         track = game.locator('audio').get_attribute('data-track')

@@ -7,7 +7,7 @@ window.FarmSixPlaces=(()=>{
   const plans=[
     [416,272,[192,236],[[205,163],[83,106],[338,109]]],
     [704,464,[352,424],[[111,266],[183,149],[609,259],[356,306],
-      [74,383],[642,146],[248,260],[456,324],[352,169],[352,128]]],
+      [74,383],[642,146],[248,260],[456,324],[352,169],[642,445]]],
     [752,480,[239,441],[[61,298],[135,98],[358,254],[604,277],
       [74,436],[680,164],[138,274],[536,382],[244,222],[246,100]]],
     [768,512,[392,454],[[129,244],[251,157],[654,359],[387,348],
@@ -15,6 +15,8 @@ window.FarmSixPlaces=(()=>{
     [512,640,[256,592],[[118,523],[390,449],[256,382],[114,373],[256,308],[256,164],[256,240]]],
     [464,288,[239,251],[[233,146],[133,212],[318,98]]]
   ];
+  const knightsPlan=[704,464,[352,341],[[240,254],[237,151],[110,247],[354,306],
+    [111,333],[589,292],[286,167],[438,231],[352,141],[504,419]]];
   const ink='#19162d',shadow='#190f315e',navy='#293054',violet='#58406a',steel='#687099',
     silver='#b7c4d5',ice='#ddfbf5',cream='#fff2c9',gold='#ffd378',honey='#e49957',
     rust='#b4533f',oak='#ae6643',wood='#703f39',umber='#44263a',wine='#772743',
@@ -23,7 +25,9 @@ window.FarmSixPlaces=(()=>{
   const {noise}=FarmArt,round=Math.round,tau=2*Math.PI;
   const cache=[],battles=[];
   function build(index,arena){
-    const [w,h,spawn,points]=arena?[352,216]:plans[index];
+    // The standalone cartridge can run without Wilmington's town scripts.
+    const campus=!arena&&index===1&&window.FarmCampuses&&window.FarmSchoolDays&&window.FarmYears;
+    const [w,h,spawn,points]=arena?[352,216]:campus?knightsPlan:plans[index];
     const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(canvas),mask=new Uint8Array(w*h),animation=[];
     // pad the footprint by the width of a shoe, not by the sprite's height.
@@ -36,6 +40,7 @@ window.FarmSixPlaces=(()=>{
     a.arena=arena;
     a.block(0,0,8,h);a.block(w-8,0,8,h);a.block(0,h-9,w,9);
     if(arena)stage(a,index);
+    else if(campus)rolandGrise(a);
     else [bedroom,middle,high,river,bureau,reunion][index](a);
     return {w,h,spawn,points,
       walk(x,y){
@@ -332,6 +337,13 @@ window.FarmSixPlaces=(()=>{
     }
     block(x-2,y-24,n*13+6,25);
   }
+  function computer(a,x){
+    const {r,box}=a;
+    box(x,190,31,23,cream,wood,silver);box(x+3,192,25,17,navy,ink);
+    r(x+5,195,12,2,mint);r(x+5,199,18,1,mint);r(x+5,202,7,1,mint);
+    box(x,214,28,6,silver,wood,cream);r(x+3,216,20,1,steel);
+    a.move((r,e,t)=>{if(Math.sin(t*6+x)>.1)r(x+13,202,2,2,ice);});
+  }
   function lab(a){
     const {r,box,block,text}=a;
     tiles(a,8,171,197,155,'#778da0','#c4cac0','#e4dfc9');
@@ -339,12 +351,7 @@ window.FarmSixPlaces=(()=>{
     box(64,176,92,28,lagoon,wood,cream);text(110,181,'LAB 2000',cream);
     r(74,190,54,1,cyan);r(74,194,32,1,cyan);r(74,198,63,1,cyan);
     box(8,204,197,25,wood,ink,gold);
-    for(let x=17;x<=173;x+=40){
-      box(x,190,31,23,cream,wood,silver);box(x+3,192,25,17,navy,ink);
-      r(x+5,195,12,2,mint);r(x+5,199,18,1,mint);r(x+5,202,7,1,mint);
-      box(x,214,28,6,silver,wood,cream);r(x+3,216,20,1,steel);
-      a.move((r,e,t)=>{if(Math.sin(t*6+x)>.1)r(x+13,202,2,2,ice);});
-    }
+    for(let x=17;x<=173;x+=40)computer(a,x);
     block(7,172,201,57);
     for(const y of [218,284]){box(199,y,7,40,oak,ink,honey);block(199,y,7,40);}
     for(const [x,w] of [[8,79],[134,72]]){box(x,315,w,10,oak,ink,honey);block(x,315,w,10);}
@@ -375,6 +382,68 @@ window.FarmSixPlaces=(()=>{
       e(x,242,8,3,red);e(x,242,6,2,'#e7bf91');
       block(x-7,251,14,26);
     }
+  }
+  function bikeRack(a,left,v){
+    const {e,line,r,block}=a;
+    for(let i=0;i<4;i++){
+      const u=left+i*35;
+      e(u+15,v,18,4,shadow);
+      for(const x of [u+3,u+25]){
+        e(x,v-3,8,8,ink);e(x,v-3,6,6,silver);e(x,v-3,5,5,'#ba9e77');
+        line(x,v-3,u+18,v-13,red,2);
+      }
+      line(u+25,v-4,u+21,v-19,ink,2);line(u+20,v-18,u+27,v-19,ink,2);
+      r(u+10,v-17,8,3,navy);
+    }
+    block(left-10,v-19,146,23);
+  }
+  function rolandGrise(a){
+    const {w,h,d,r,e,box,block,text}=a;
+    // Keep the October 2000 afternoon independent of the player's farm clock.
+    const time={night:false,year:2000-(FarmYears.age()-3),month:9,day:18,minutes:15*60+35};
+    const campus=FarmCampuses.make('roland-grise',time);
+    const left=(w-campus.w)/2;
+    a.meadow(61,false);
+    d.save();d.translate(left,0);campus.paint(d,FarmArt.brush(d),0,time);d.restore();
+    block(0,0,w,campus.bounds.y);
+    for(const b of campus.blocks)block(left+b.x,b.y,b.w,b.h);
+    for(const x of [526,645])block(x,179,5,8);
+    steps(a,553,261,70,3);
+    lockerBank(a,193,124,8);
+    // Cutaway lab off the west path, opposite the basketball court.
+    tiles(a,182,184,120,83,'#778da0','#c4cac0','#e4dfc9');
+    box(182,176,120,48,'#74a98e',navy,mint);
+    box(197,178,90,11,lagoon,wood,cream);text(242,181,'COMPUTER LAB',cream);
+    box(182,204,120,25,wood,ink,gold);
+    for(const x of [187,226,265])computer(a,x);
+    block(182,180,120,49);
+    for(let k=0;k<32;k++)for(const offset of [0,6]){
+      const u=110+round(Math.cos(k*tau/32)*(44+offset)),v=205+round(Math.sin(k*tau/32)*(60+offset));
+      r(u,v,2,3,'#5b314c6c');r(u+2,v+4,2,1,'#5b314c6c');
+    }
+    bikeRack(a,44,308);
+    e(352,235,42,15,wood);e(352,231,42,15,honey);e(352,231,38,12,leaf);
+    oakTree(a,352,231);block(310,216,84,33);
+    a.move((r,e,t)=>{
+      for(let i=0;i<16;i++){
+        const x=306+i*59%91+8*Math.sin(t+i),y=186+(i*19+t*13)%76;
+        r(x,y,3,1,i%2?gold:peach);r(x+1,y+1,1,1,rust);
+      }
+    });
+    // The street portal becomes a crossing to the late bus.
+    tiles(a,0,320,w,28,'#b58b65','#e5c693',cream,28);
+    r(0,348,w,h-348,'#696479');r(0,348,w,2,ink);
+    for(let x=6;x<w;x+=44)r(x,413,24,3,gold);
+    for(let x=330;x<377;x+=8)r(x,351,5,96,cream);
+    for(let i=0;i<180;i++)r(noise(i,14)%w,353+noise(i,18)%95,2+i%4,1,'#2d254529');
+    for(const x of [74,577]){
+      r(x,382,30,4,silver);a.f([[x+29,376],[x+40,384],[x+29,392]],silver);
+      r(x+10,431,30,4,silver);a.f([[x+11,425],[x,433],[x+11,441]],silver);
+    }
+    r(314,355,4,50,cream);text(276,374,'STOP',cream,2);
+    r(386,419,4,27,cream);
+    r(0,449,w,3,cream);r(0,452,w,12,steel);
+    bus(a,419,398,'LATE BUS');
   }
   function middle(a){
     const {w,h,r,f,e,line,box,text,block,move}=a;
@@ -410,18 +479,8 @@ window.FarmSixPlaces=(()=>{
     e(351,251,51,22,wood);e(351,246,51,22,honey);e(351,246,46,19,leaf);
     for(let i=0;i<29;i++)e(350+round(Math.cos(i)*40),246+round(Math.sin(i)*14),3,2,i%2?mint:gold);
     oakTree(a,351,248);block(304,219,94,51);
-    oakTree(a,194,399);oakTree(a,521,414);oakTree(a,663,391);
-    for(let i=0;i<4;i++){
-      const u=23+i*35,v=430;
-      e(u+15,v,18,4,shadow);
-      for(const x of [u+3,u+25]){
-        e(x,v-3,8,8,ink);e(x,v-3,6,6,silver);e(x,v-3,5,5,'#ba9e77');
-        line(x,v-3,u+18,v-13,red,2);
-      }
-      line(u+25,v-4,u+21,v-19,ink,2);line(u+20,v-18,u+27,v-19,ink,2);
-      r(u+10,v-17,8,3,navy);
-    }
-    block(13,411,146,23);
+    oakTree(a,194,399);oakTree(a,521,414);bus(a,557,432,'LATE BUS');
+    bikeRack(a,23,430);
     for(let i=0;i<2;i++){r(0,451+i*4,310,4,navy);r(399,451+i*4,304,4,navy);}
     move((r,e,t)=>{
       for(let i=0;i<20;i++){
@@ -476,7 +535,7 @@ window.FarmSixPlaces=(()=>{
     }
     block(x,y-37,57,37);
   }
-  function bus(a,x,y){
+  function bus(a,x,y,label='HOGGARD'){
     const {r,box,e,block,text}=a;
     r(x+6,y-5,120,8,shadow);
     for(const u of [x+21,x+97]){e(u,y-5,10,10,ink);e(u,y-5,5,5,steel);e(u,y-5,2,2,silver);}
@@ -488,7 +547,7 @@ window.FarmSixPlaces=(()=>{
     }
     box(x+78,y-41,14,32,navy,ink,blue);r(x+84,y-40,2,29,steel);
     r(x-2,y-13,5,3,red);r(x+120,y-19,4,4,cream);r(x+118,y-10,9,3,steel);
-    r(x+22,y-23,53,8,gold);text(x+49,y-21,'HOGGARD',wood);
+    r(x+22,y-23,53,8,gold);text(x+49,y-21,label,wood);
     block(x,y-33,125,38);
   }
   function high(a){

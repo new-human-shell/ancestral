@@ -9,7 +9,7 @@ window.FarmSixMusic=(()=>{
     mei:['Mei · Ayla’s Theme','ayla','DsLvq5OYrDo'],
     luna:['Luna · Frog’s Theme','frog','q7229hdxcSM'],
     trial:['The hearing · The Trial','trial','8dXAEZ_9l-k'],
-    gpt:['GPT',null,'aLis3WHJzMk'],
+    gpt:['GPT · Peaceful Days','peaceful','aLis3WHJzMk'],
     portal:['The bus · Presentiment','presentiment','portal','hall'],
     table:['Table for two · Peaceful Days','peaceful','table','home'],
     tape:['The tape · Memories of Green','green','tape','school'],
@@ -52,7 +52,7 @@ window.FarmSixMusic=(()=>{
       mode=menu.querySelector('[data-playback]'),picker=menu.querySelector('[data-song]'),
       audio=root.querySelector('audio');
     const saved=FarmLife.get('sixMusic','bundled');
-    let choice=['silent','synth'].includes(saved)?saved:'bundled';
+    let choice=saved==='silent'?'silent':'bundled';
     let current='',before='',stopFile=null,generation=0,retry=false;
     audio.volume=.76;
     muted=choice==='silent';mode.value=choice;
@@ -71,6 +71,20 @@ window.FarmSixMusic=(()=>{
     function start(){
       const token=++generation;
       retry=false;
+      // Field music eases back in after a fight. The opening and the
+      // battle downbeats land immediately on their dialogue cues.
+      const fade=landscapes.has(current)||current==='tape'?480:0;
+      audio.volume=fade ? .08 : .76;
+      if(fade){
+        const since=performance.now();
+        const rise=now=>{
+          if(token!==generation)return;
+          const f=Math.max(0,Math.min(1,(now-since)/fade));
+          audio.volume=.08+.68*f;
+          if(f<1)requestAnimationFrame(rise);
+        };
+        requestAnimationFrame(rise);
+      }
       audio.play().catch(error=>{
         if(token!==generation||document.hidden)return;
         if(error.name==='NotAllowedError'){retry=true;return;}
@@ -86,8 +100,7 @@ window.FarmSixMusic=(()=>{
       stop();current=key;
       if(muted||!songs[key]||document.hidden)return;
       const track=songs[key][1],file=fileId(key);
-      if(choice==='synth')instrumental(key);
-      else if(local.has(file))stopFile=local.play(root,file);
+      if(local.has(file))stopFile=local.play(root,file);
       else if(track){
         // Pausing for Mrs. Drobot leaves the main theme on the same beat.
         if(audio.dataset.track!==track||force){
@@ -103,7 +116,7 @@ window.FarmSixMusic=(()=>{
       menu.querySelector('[data-delete]').hidden=!has;
       menu.querySelector('[data-file]').textContent=has?'Replace file':'Add audio file';
       menu.querySelector('[data-credit]').textContent=choice==='silent'?'Silent':
-        choice==='synth'?'Ancestral':has?'On this device':track?(credits[track]||'Malcolm Robinson Music'):'Ancestral';
+        has?'On this device':track?(credits[track]||'Malcolm Robinson Music'):'Ancestral';
     }
     function fill(){
       picker.replaceChildren();
@@ -147,7 +160,7 @@ window.FarmSixMusic=(()=>{
   const html='<audio hidden loop preload="none" data-score="mute"></audio>'+
     '<div class="six-playlist" hidden><h3>Cartridge music</h3>'+
     '<select data-playback aria-label="Playback"><option value="bundled">Soundtrack</option>'+
-    '<option value="synth">Ancestral</option><option value="silent">Silent</option></select>'+
+    '<option value="silent">Silent</option></select>'+
     '<select data-song aria-label="Scene"></select><p data-credit></p>'+
     '<div class="six-row"><button type="button" data-preview>Preview</button>'+
     '<button type="button" data-stop>Stop</button></div><div class="six-row"><button type="button" data-file>Add audio file</button><button type="button" data-delete hidden>Remove</button></div>'+

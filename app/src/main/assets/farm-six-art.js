@@ -1,5 +1,5 @@
-/* The six travellers. The field figures and dialogue portraits have separate
-   pixel grids. Their colours come from the same presets as the walking cast. */
+/* Field, menus and fights use the same household sprites. Only the cloud, GPT,
+   combat effects and the mirror’s illusions are drawn here. */
 'use strict';
 window.FarmSixArt=(()=>{
   const ink='#21172f',deep='#372640',wine='#792c45',red='#c73d45',scarlet='#f46a49',
@@ -7,20 +7,6 @@ window.FarmSixArt=(()=>{
     navy='#222944',blue='#344765',steel='#7394ab',ice='#c1e8ef',water='#59c8dc',
     pine='#134459',sea='#176a75',teal='#28aaa2',mint='#78f3cd',
     moss='#31634d',green='#5fab46',lime='#b0df5e',lemon='#e0fa96',rose='#ff8e86';
-  const colours=new Map(),mix=(a,b,t)=>AvatarMaker.mix(a,b,t);
-  function coloursFor(id,look){
-    if(id==='gpt')return {id,quest:true,suit:[pine,sea,teal,mint]};
-    if(look!=='teen')return {id,quest:look==='quest',small:id==='luna'};
-    if(!colours.has(id)){
-      const a=id==='jarrod'?FarmStudents.friends.jarrod:AvatarMaker.namedPreset(id,'Male');
-      const s=a.skin,h=a.hairColor,c=id==='jason'?'#38678b':a.shirtColor;
-      const suit=[mix(c,ink,.62),mix(c,ink,.27),c,mix(c,cream,.38)];
-      colours.set(id,{id,teen:true,suit,skin:s,light:mix(s,cream,.48),blush:mix(s,red,.37),
-        shade:mix(s,wine,.46),hair:h,lock:mix(h,ink,.47),shine:mix(h,id==='jarrod'?gold:steel,.39),
-        eyes:a.eyes,glasses:!!a.glasses});
-    }
-    return colours.get(id);
-  }
   function brush(d){
     const {rect:r,ellipse:e,poly:f}=FarmArt.brush(d);
     function l(x,y,u,v,c,size=1){
@@ -51,43 +37,9 @@ window.FarmSixArt=(()=>{
     const bob=walk?-Number(Math.abs(stride)===3):win?-round(Math.abs(sin(phase))*3):
       cough?round(Math.max(0,sin(phase*2))*2):guard?2:hit?1:-Number(sin(t*2.6)>.66);
     const blink=hit||cough||down||(t+id.length*.51)%3.7<.13;
-    return {...coloursFor(id,look),pose,t,walk,win,cough,hit,guard,cast,atk,down,stride,punch,bob,blink,
+    return {id,quest:true,suit:[pine,sea,teal,mint],pose,t,walk,win,cough,hit,guard,cast,atk,down,stride,punch,bob,blink,
       side:face==='left'||face==='right',rear:face==='up',talk:pose==='talk'&&sin(t*18)>-.1,
       breeze:round(sin(phase+1)),reach:round(punch*6)};
-  }
-
-  // Field scale. The local origin for each head is the bridge of the nose.
-  function teenHead(a,u){
-    const {r,e,l,disc,box,f}=a,{id,side,rear,hair,shine,skin,shade,light,lock,blush,blink,win,talk}=u;
-    const cx=side?2:0;
-    disc(0,-1,7,7,lock);e(-1,-2,5,5,hair);e(-2,-5,3,1,shine);
-    for(let j=0;j<3;j++){
-      const b=-6+j*4;
-      f([[b,-4],[b+1,-9+(j%2)],[b+5,-6]],ink);
-      l(b+1,-6,b+3,-5,hair);r(b+1,-6,2,1,shine);
-    }
-    if(rear)return;
-    e(cx,1,5,5,shade);e(cx,0,5,5,skin);e(cx-1,-2,3,2,light);
-    if(side){r(-4,0,3,3,shade);r(-4,0,2,2,skin);r(7,1,1,2,ink);r(6,1,1,1,light);}
-    for(let j=0;j<3;j++){
-      const k=cx-5+3*j;
-      f([[k,-6],[k+4,-5],[k+1,j===1?-3:-2]],lock);r(k+1,-5,2,1,hair);
-    }
-    r(cx-5,-4,2,4,hair);r(cx-4,-4,1,2,shine);
-    if(id==='jarrod'){r(cx,-4,2,1,honey);r(cx+4,-5,2,3,hair);}
-    const glasses=u.glasses,ex=side?[3]:[-3,3];
-    if(glasses)r(cx-5,-1,10,1,ink);
-    for(const j of ex){
-      if(glasses){
-        box(j-2,-2,5,5,skin);r(j-1,-1,1,1,white);r(j+1,1,1,1,ice);
-      }else r(j-1,-2,3,1,hair);
-      if(blink||win){r(j-1,0,3,1,ink);if(win)r(j,-1,1,1,ink);}
-      else if(u.pose==='phone'){r(j,0,2,2,ink);r(j-1,0,2,1,white);}
-      else{r(j+(side?1:0),-1,1,3,ink);if(!glasses){r(j-1,0,1,1,white);r(j+1,-1,1,1,ink);}}
-      r(j-1,glasses?3:2,2,1,blush);
-    }
-    r(cx+(side?1:-1),3,talk||win?3:2,talk||u.hit?2:1,wine);
-    if(win)r(cx-1,3,3,1,white);
   }
 
   function machineHead(a,u,x,y){
@@ -117,41 +69,6 @@ window.FarmSixArt=(()=>{
     d.restore();
   }
 
-  function curl({path,r},u){
-    const b=u.breeze;
-    const tail=[-4,-9,-10,-7,-14,-10+b,-14,-14+b,-12,-16+b];
-    path(tail,ink,4);path(tail.map(v=>v+1),honey,2);
-    r(-13,-13+b,2,2,deep);r(-10,-7,2,2,rust);r(-11,-15+b,2,2,cream);
-  }
-  function guitar({r,l,disc},x,y,v=0){
-    const tx=x+11,ty=y-7-v;
-    disc(x,y,5,4,red);disc(x+3,y-2,4,3,scarlet);
-    l(x+2,y-2,tx,ty,ink,3);l(x+3,y-1,tx+1,ty+1,bronze);
-    r(tx,ty-1,4,4,ink);r(tx+1,ty,2,2,honey);r(tx,ty-1,1,1,cream);r(tx+2,ty+2,1,1,cream);
-    r(x-3,y-1,2,3,gold);r(x,y-2,2,3,ink);l(x-2,y,x+5,y-2,cream);
-  }
-  function carry(a,u){
-    const {d,e,r,l,disc,box}=a;
-    d.save();d.translate(0,u.bob);
-    for(const k of [-11,10]){
-      disc(k,-3,3,3,blue);r(k,-4,1,2,gold);r(k+u.breeze,-3,2,1,cream);
-    }
-    box(-17,-7,35,4,bronze,gold);
-    disc(-9,-10,8,6,red);r(-14,-7,22,2,honey);
-    box(-16,-16,13,10,ice,white);
-    d.save();d.beginPath();d.rect(-18,-32,18,23);d.clip();
-    stock().draw(d,'jarrod',-9,6,u.t,{face:'right',look:'plain'});
-    crown(a,-9,-22,u.breeze);d.restore();
-    e(2,-10,10,5,ink);e(3,-10,9,4,sea);
-    r(-6,-13,18,7,pine);r(-6,-13,17,5,teal);r(-5,-13,15,1,mint);
-    for(const x of [-4,2,8]){r(x,-13,2,7,sea);r(x,-13,1,5,gold);}
-    r(-6,-10,19,1,sea);r(-6,-9,19,1,water);
-    r(-7,-14,3,8,ice);r(-6,-13,1,6,white);
-    box(11,-11,7,5,rust,gold);r(13,-9,4,1,cream);
-    for(const x of [12,15]){r(x,-12,1,2,ink);r(x,-12,1,1,gold);}
-    if(sin(u.t*3)>.2){l(-1,-14,0,-16,ice);r(2,-15,1,1,white);}
-    d.restore();
-  }
   function feet(a,u){
     const {r,l,box}=a;
     for(const k of [-1,1]){
@@ -179,47 +96,6 @@ window.FarmSixArt=(()=>{
       }else{r(-2,-12,5,4,blue);r(-1,-11,3,1,mint);}
       return;
     }
-    const hem=small?-4:-6;
-    f([[-4,-18],[4,-18],[6,-14],[5,-11],[6,hem],[-6,hem],[-5,-11],[-6,-14]],ink);
-    r(-4,-17,9,17+hem,lo);r(-3,-16,7,16+hem-1,mid);r(-2,-16,4,16+hem-1,hi);
-    if(!quest){
-      if(!rear){
-        r(cx-2,-17,4,2,u.shade);r(cx-1,-15,2,1,lit);
-        if(small||id==='jarrod'){l(cx+1,-13,cx+1,-10,cream);r(cx-1,-10,2,2,cream);}
-      }
-      r(-4,-8,9,1,lit);return;
-    }
-  }
-  // A blade almost as long as the knight is tall. Rotate the facets and
-  // crossguard together about her hand as the edge clears her hood.
-  function moonblade(a,u,x,y){
-    const {r,l,f,disc,star}=a;
-    const angle=u.atk?-1.5+u.punch*1.62:u.walk?-1.15+u.stride*.06:
-      u.cast||u.win?-1.02:-1.22+u.breeze*.03;
-    const c=cos(angle),s=sin(angle),n=u.win||u.cast?19:26;
-    function at(i,j){return [round(x+c*i-s*j),round(y+s*i+c*j)];}
-    function shape(color,...pairs){f(pairs.map(([i,j])=>at(i,j)),color);}
-    shape(ink,[1,-3],[n-6,-4],[n+1,0],[n-6,4],[1,3]);
-    shape(ice,[2,-2],[n-6,-3],[n-1,0],[n-6,3],[2,2]);
-    shape(teal,[2,0],[n-2,0],[n-6,3],[2,2]);
-    l(...at(3,-1),...at(n-6,-2),white);
-    l(...at(5,0),...at(n-5,0),mint);
-    l(...at(-4,0),...at(4,0),ink,2);l(...at(-4,0),...at(4,0),bronze);
-    shape(ink,[4,-6],[2,-3],[2,3],[4,6],[0,4],[0,-4]);
-    l(...at(2,-4),...at(2,4),gold,2);disc(...at(2,0),3,3,bronze);
-    disc(...at(2,0),2,2,rose,gold);r(...at(2,0),1,1,white);
-    r(...at(-2,-1),3,2,lemon);
-    star(...at(n-7-round(sin(u.t*4)*4),-3),2,white);
-  }
-  function phone(a,u){
-    const {box,r,e,l,star}=a,swipe=round(1.5*sin(u.t*5));
-    const x=9,y=-18+u.breeze;
-    l(4,-10,x,-9,ink,3);l(5,-10,x,-9,honey,2);
-    box(x,y,8,12,wine,rose);r(x+1,y+2,6,8,sea);r(x+2,y+2,5,7,mint);
-    r(x+2,y+3,3,2,white);r(x+3,y+6,3,1,teal);
-    r(x+3,y+10,2,1,cream);r(x-1,y+7,3,3,cream);r(x+1,y+6+swipe,2,2,gold);
-    r(x+7,y+7,2,2,honey);r(4,-18,2,1,mint);
-    if(sin(u.t*3)>.25)star(x+6,y-3,1,mint);
   }
   function arms(a,u,k){
     const {r,l,disc,box}=a;
@@ -559,295 +435,35 @@ window.FarmSixArt=(()=>{
     f([[40,18],[41,12],[34,6],[47,9],[50,17],[47,24],[45,18]],ice);l(36,7,45,10,white);
     if(sin(u.t*3)>.25)star(43,13,2,white);
   }
-  // Reuse the farm's exact bodies and faces. The equipment is a separate
-  // layer, so changing a household appearance also changes the adventure.
-  let family,owner;
-  function stock(){
-    if(!family||owner!==window.FarmLife?.profile){
-      owner=window.FarmLife?.profile;
-      family=FarmSixRoomCast.create();
-    }
-    return family;
-  }
-  function crown({r,f,l,star},x,y,v){
-    f([[x-6,y],[x-7,y-6],[x-3,y-3],[x,y-8],[x+3,y-3],[x+7,y-6],[x+6,y]],ink);
-    f([[x-5,y-1],[x-6,y-4],[x-3,y-2],[x,y-6],[x+3,y-2],[x+6,y-4],[x+5,y-1]],gold);
-    r(x-5,y-1,11,2,bronze);r(x-5,y-1,10,1,gold);r(x-1,y-3,3,3,wine);
-    r(x-1,y-3,2,2,rose);r(x-1,y-3,1,1,white);l(x-4,y-1,x-3,y-1,cream);
-    if(v>0)star(x,y-6,1,cream);
-  }
-  function catEars({r,l,f,path},x,y,back){
-    for(const k of [-1,1]){
-      f([[x+7*k,y+5],[x+8*k,y-6],[x+k,y-1]],ink);
-      f([[x+6*k,y+3],[x+7*k,y-4],[x+2*k,y-1]],honey);
-      l(x+6*k,y-2,x+5*k,y,rose);
-      r(x+6*k-1,y+1,2,1,deep);
-    }
-    path([x-6,y+2,x-5,y-1,x,y-2,x+5,y-1,x+6,y+2],bronze,2);
-    l(x-3,y-2,x+2,y-2,gold);r(x-1,y-1,2,1,deep);
-    if(back){r(x-4,y+2,2,2,honey);r(x+3,y+2,2,2,honey);}
-  }
-  function goggles({r,box},x,y,side,back){
-    r(x-6,y,13,2,bronze);r(x-6,y,12,1,gold);
-    if(!back)for(const j of side?[0,5]:[-3,3]){
-      box(x+j-2,y-2,5,5,honey,gold);r(x+j-1,y-1,3,3,pine);
-      r(x+j-1,y-1,2,2,water);r(x+j-1,y-1,1,1,white);
-    }
-  }
-  function katana({path,l,r,disc,star},u,x,y){
-    const angle=u.atk?-1.39+u.punch*1.32:u.guard?-1.37:u.win||u.cast?-1.26:.48;
-    const c=cos(angle),s=sin(angle);
-    function at(i,j){return [round(x+i*c-j*s),round(y+i*s+j*c)];}
-    const curve=[...at(2,-1),...at(11,-1),...at(16,-2),...at(19,-4)];
-    path(curve,ink,3);path(curve.map(n=>n+1),steel,2);path(curve,ice);
-    l(...at(4,-1),...at(9,-1),white);r(...at(19,-4),1,1,white);
-    l(...at(-4,0),...at(2,0),ink,2);l(...at(-4,0),...at(1,0),pine);
-    l(...at(2,-3),...at(2,3),bronze,2);l(...at(2,-3),...at(2,3),gold);
-    disc(x,y,2,2,cream,bronze);
-    if(u.atk||u.win)star(...at(18,-4),2,white);
-  }
-  function reach(a,x,y,color,small=false){
-    const ax=small?2:1,ay=small?-7:-13;
-    a.l(ax-2,ay-2,x-2,y-2,ink,4);
-    a.l(ax-1,ay-1,x-1,y-1,color,2);
-    a.disc(x,y,2,2,small?lime:gold,bronze);
-    a.r(x-1,y-1,2,1,cream);
-  }
-  function equipped(a,u){
-    const {r,l,e,f,disc,path,box}=a,{id,t,rear,side,quest}=u;
-    const bob=u.walk&&Math.floor(t*10)%2?-1:0;
-    const face=rear?'up':side?'right':'down';
-    if(quest&&id==='mei')curl(a,u);
-    if(quest&&id==='jason'){
-      const b=u.breeze;
-      f([[-3,-17],[-10,-14+b],[-17,-16+b],[-13,-12+b],[-16,-10+b],[-8,-11],[-3,-13]],ink);
-      path([-14,-14+b,-10,-12+b,-4,-16],red,2);l(-12,-14+b,-8,-14+b,scarlet);
-    }
-    stock().draw(a.d,id,0,0,t,{face,pose:u.pose,look:quest&&id==='luna'?'frog':'plain'});
-    if(!quest)return;
-    a.d.translate(0,bob);
-    const j=side?2:0,x=6+u.reach,y=-11-(u.atk||u.win?3:0);
-    if(id==='jason'){
-      r(-5,-16,11,2,wine);r(-5,-16,10,1,scarlet);r(j+1,-16,2,2,gold);
-      if(rear||u.down||u.hit){
-        l(-7,-3,7,-21,ink,3);l(-6,-3,8,-21,pine);r(4,-17,5,1,gold);
-      }else{
-        reach(a,x,y,blue);
-        katana(a,u,x,y);
-      }
-    }else if(id==='luna'){
-      // Preserve the child's stride and pigtails below the little hood.
-      r(-4,-8,8,4,green);r(-3,-8,6,1,lime);
-      e(j,-6,2,2,rear?moss:lemon);r(j,-7,1,2,lime);
-      for(const k of [-1,1]){r(k*4-1,-8,2,3,lime);r(k*3-1,-1,3,1,green);}
-      if(!rear&&!u.down&&!u.hit){
-        reach(a,5+u.reach,-7,green,true);
-        moonblade(a,u,5+u.reach,-7);
-      }
-    }else if(id==='ramya'){
-      goggles(a,0,-28,side,rear);
-      box(-5,-11,5,5,rust,honey);r(-3,-9,1,1,gold);
-      if(rear){box(-4,-15,9,8,bronze,gold);r(-2,-13,5,2,teal);}
-      else if(!u.down&&!u.hit){
-        const tx=x+4+u.reach,ty=y-6+u.reach;
-        l(x-1,y-1,tx-1,ty-1,ink,3);l(x,y,tx,ty,steel);
-        reach(a,x,y,rust);
-        disc(tx,ty,3,3,ice);r(tx-1,ty-3,3,3,navy);r(tx-2,ty,1,1,white);
-      }
-    }else if(id==='mei'){
-      catEars(a,0,-28,rear);
-      r(-5,-16,11,2,wine);r(j,-15,2,2,gold);
-      for(const k of [-1,1]){
-        r(k*4-1,-14,3,7,honey);r(k*4-1,-13,2,1,deep);
-        r(k*4,-11,1,2,rust);r(k*4-1,-9,2,1,deep);
-      }
-      if(u.pose==='phone')phone(a,u);
-      if(u.atk){
-        reach(a,x-1,y,honey);
-        for(let k=-1;k<=1;k++)l(x,y+k*2,x+5,y-2+k*2,cream);
-      }
-    }else if(id==='jarrod'){
-      crown(a,0,-28,u.breeze);
-      path([-5,-16,0,-13,5,-16],honey);r(-1,-14,3,2,'#e5b8ff');
-      if(!u.cough&&!u.down&&!u.rear){
-        const fret=u.breeze+u.reach;
-        reach(a,5,-14-fret,honey);
-        guitar(a,-4,-9,fret);r(-5,-10,3,2,cream);r(4,-14-fret,3,2,gold);
-      }
-    }
-  }
-  function equippedPortrait(a,u){
-    const {d,l,r,f,disc}=a,{id,quest}=u;
-    const frog=quest&&id==='luna';
-    stock().portrait(d,id,0,frog?-9:0,u.t,{look:frog?'frog':'plain'});
-    if(!quest)return;
-    if(id==='jason'){
-      f([[7,39],[23,44],[31,43],[41,38],[39,45],[33,48],[14,48]],wine);
-      l(10,41,23,46,scarlet,2);l(24,46,38,40,red,2);disc(32,44,3,3,teal,gold);
-    }else if(id==='jarrod'){
-      d.save();d.translate(24,11);d.scale(2,1.5);crown(a,0,0,u.breeze);d.restore();
-      if(u.cough||u.pose==='carry'){
-        f([[14,48],[19,40],[25,35],[31,42],[32,48]],ice);l(17,45,24,37,white,2);
-      }
-    }else if(id==='ramya'){
-      d.save();d.translate(24,11);d.scale(2,2);goggles(a,0,0,false,false);d.restore();
-      disc(41,39,5,5,ice);r(39,34,5,5,navy);l(39,42,35,49,navy,4);l(40,42,36,48,steel,2);
-    }else if(frog){
-      f([[5,49],[9,35],[17,39],[32,39],[37,35],[43,49]],moss);
-      f([[7,49],[10,38],[20,42],[28,42],[37,38],[41,49]],green);
-      l(11,39,19,42,lime,2);l(29,42,36,39,lime,2);disc(24,45,3,3,lemon,moss);
-    }else if(id==='mei'){
-      d.save();d.translate(23,12);d.scale(2,2);catEars(a,0,0,false);d.restore();
-      for(const x of [8,36]){r(x,42,4,6,honey);r(x+1,43,2,2,deep);r(x,46,2,1,bronze);}
-    }
-    closeUpProp(a,u);
-  }
-  // Scale the completed drawing, never the individual pixels. Fractional
-  // child sizes otherwise leave seams between neighbouring scanlines.
-  let cell;
+  let family;
+  function useCast(cast){family=cast;}
+  const stock=()=>family||(family=FarmSixRoomCast.create());
   function draw(d,id,x,y,t=0,options={}){
-    const u=state(id,t,options),s=options.scale||1;
-    if(id==='cloud'||(id==='yhwh'&&options.look==='cloud')){
-      d.save();d.translate(round(x),round(y));d.scale(options.face==='left'?-s:s,s);
-      if(id==='cloud')thunderhead(brush(d),u,options.reveal);
-      else weather(brush(d),u);
-      d.restore();return;
-    }
-    const {teen,bob}=u;
-    const sled=id==='jarrod'&&u.pose==='carry';
-    if(!cell){
-      cell=document.createElement('canvas');
-      cell.width=92;cell.height=54;
-    }
-    const ctx=cell.getContext('2d'),a=brush(ctx);
-    ctx.clearRect(0,0,92,54);ctx.save();ctx.translate(46,48);
-    const human=!teen&&id!=='gpt'&&id!=='yhwh';
-    if(!human||sled||u.down)a.e(0,0,sled?15:u.down?12:8,2,'#1d10284d');
-    if(sled)carry(a,u);
-    else{
-      if(u.down){ctx.translate(14,-8);ctx.rotate(-Math.PI/2);}
-      if(!human&&id!=='yhwh')feet(a,u);
-      const dy=human&&(u.walk||u.pose==='talk'||u.cough)?0:bob;
-      ctx.translate(u.hit?-2:u.guard?1:round(u.punch*2),dy);
-      if(id==='yhwh')harvest(a,u);
-      else if(human)equipped(a,u);
-      else{
-        arms(a,u,-1);body(a,u);arms(a,u,1);
-        if(id==='gpt')machineHead(a,u,0,-22);
-        else{ctx.save();ctx.translate(0,-22);teenHead(a,u);ctx.restore();}
+    const u=state(id,t,options),s=options.scale||1,other=id==='cloud'||id==='yhwh'||id==='gpt';
+    if(!other){
+      stock().draw(d,id,x,y,t,options);
+      if(u.atk||u.hit||u.cast||u.guard||u.win){
+        d.save();d.translate(round(x),round(y));
+        if(options.face==='left')d.scale(-1,1);
+        motes(brush(d),u);d.restore();
       }
-      if(!u.down)motes(a,u);
-    }
-    ctx.restore();
-    const w=round(46*(teen?.94:1)*s),h=round(48*(teen?.88:1)*s);
-    d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));
-    if(options.face==='left')d.scale(-1,1);
-    d.drawImage(cell,-w,-h,2*w,round(h*54/48));
-    d.restore();
-  }
-
-  // Dialogue portraits use a larger grid so the speaker can blink, speak and
-  // change expression without resampling the field face. The eyes sit at y=24.
-  function shoulders(a,u){
-    const {r,l,f,e,path,disc,box}=a,{id,quest,suit:[dark,mid,base,glint]}=u;
-    f([[1,50],[4,42],[10,38],[18,36],[29,36],[37,38],[43,42],[47,50]],ink);
-    f([[3,50],[5,43],[12,39],[21,37],[32,37],[41,42],[45,50]],dark);
-    f([[4,50],[7,43],[13,40],[19,39],[36,40],[39,45],[40,50]],mid);
-    f([[5,50],[8,43],[14,41],[11,47],[20,50]],base);l(8,43,12,41,glint);
-    r(19,33,11,7,ink);r(20,33,9,8,u.shade);r(21,37,5,4,u.skin);
-    if(!quest){
-      e(24,40,6,3,dark);e(24,39,5,2,u.shade);r(21,40,5,1,u.skin);
-      if(id==='jarrod'||u.small){r(25,44,2,4,cream);r(26,44,4,1,cream);}
       return;
     }
-  }
-  function face(a,u){
-    const {r,e,f,l,path,disc}=a;
-    const {id,quest,teen,blink,talk,skin,light,blush,shade,hair,eyes,win,hit,small}=u;
-    const cat=quest&&id==='mei',hood=cat||quest&&small,bald=id==='jason'&&!teen;
-    if(!hood){
-      for(const x of [10,36]){
-        disc(x,25,3,4,shade);r(x-1,23,2,4,skin);
-        if(id==='ramya'||id==='mei')disc(x,30,2,2,gold,bronze);
-      }
-      disc(23,20,13,15,shade);e(23,19,12,13,skin);
+    d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));
+    d.scale(options.face==='left'?-s:s,s);
+    const a=brush(d);
+    if(id==='cloud')thunderhead(a,u,options.reveal);
+    else if(id==='yhwh'&&options.look==='cloud')weather(a,u);
+    else{
+      a.e(0,0,u.down?12:8,2,'#1d10284d');
+      if(u.down){d.translate(14,-8);d.rotate(-Math.PI/2);}
+      if(id==='gpt')feet(a,u);
+      d.translate(u.hit?-2:u.guard?1:round(u.punch*2),u.bob);
+      if(id==='yhwh')harvest(a,u);
+      else{arms(a,u,-1);body(a,u);arms(a,u,1);machineHead(a,u,0,-22);}
+      if(!u.down)motes(a,u);
     }
-    f([[10,19],[16,13],[32,13],[37,19],[36,29],[32,35],[27,38],[19,38],[13,34],[10,29]],ink);
-    f([[11,19],[16,14],[30,14],[36,19],[35,29],[31,34],[27,37],[19,37],[14,33],[11,28]],shade);
-    f([[12,19],[16,15],[29,15],[34,20],[33,29],[30,33],[26,36],[20,36],[14,32],[12,28]],skin);
-    f([[12,18],[19,14],[26,15],[21,19],[15,21],[12,26]],light);
-    l(13,28,16,32,light);r(17,33,4,1,light);
-    if(bald){
-      e(23,17,11,10,skin);e(20,14,7,5,light);e(24,16,7,5,skin);
-      r(16,11,4,1,cream);r(15,12,2,1,cream);r(12,17,1,5,hair);r(34,17,1,5,hair);
-    }
-    const gy=small?25:24;
-    for(const k of [-1,1]){
-      const cx=23+k*6;
-      e(cx+k,gy+5,3,1,blush);r(cx-2,gy+4,2,1,light);
-      if(id==='jarrod'){
-        r(cx-2,28,1,1,bronze);r(cx+1,29,1,1,rust);r(cx+2,27,1,1,bronze);
-      }
-      const brow=gy-(hit||u.guard?3:5);
-      if(!small){l(cx-3*k,brow+(u.atk||u.guard?2:0),cx+3*k,brow-1,hair);r(cx-1,brow-1,4,1,hair);}
-      if(u.pose==='phone'){
-        r(cx-2,gy,6,3,white);r(cx,gy,4,3,ink);
-        r(cx+1,gy,1,1,mint);r(cx-2,gy-1,6,1,ink);
-      }else if(blink||win){
-        r(cx-2,gy,5,1,ink);r(cx-1,gy+(win?-1:1),3,1,ink);
-        if(hit)r(cx+3*k,gy-1,1,1,ink);
-      }else{
-        r(cx-2,gy-1,6,4,white);r(cx-1,gy-2,4,1,ice);
-        r(cx-1,gy-2,4,4,ink);r(cx,gy+1,2,1,eyes);
-        r(cx-1,gy-2,1,2,white);r(cx+2,gy+1,1,1,steel);
-        r(cx-2,gy-2,6,1,ink);r(cx-1,gy-3,4,1,ink);
-        if(id==='mei'||id==='ramya'){r(cx+3*k,gy-3,2,1,ink);r(cx+2*k,gy-2,2,1,ink);}
-      }
-    }
-    if(u.glasses&&!cat){
-      const rim=id==='mei'?hair:ink;
-      for(const x of [11,24]){
-        path([x,21,x+2,20,x+10,20,x+11,21,x+11,25,x+8,28,x+3,28,x,25,x,21],rim);
-        r(x+1,21,10,1,rim);r(x+2,22,2,1,white);r(x+1,23,1,1,ice);r(x+8,27,2,1,ice);
-      }
-      r(21,22,4,1,rim);r(10,21,3,2,rim);r(34,21,3,2,rim);
-    }
-    r(23,25,1,3,light);r(24,27,1,2,shade);r(22,28,2,1,blush);
-    if(cat){
-      r(22,28,4,1,rust);r(23,29,2,1,rose);
-      for(const k of [-1,1]){l(23+k*7,31,23+k*13,30,bronze);l(23+k*8,32,23+k*12,33,rust);}
-    }
-    if(bald){
-      f([[12,28],[17,33],[19,31],[28,31],[31,33],[35,28],[32,35],[28,38],[19,38],[14,34]],hair);
-      l(16,34,20,37,u.lock);r(20,36,8,2,u.lock);r(23,35,3,1,u.shine);
-      r(20,31,8,3,shade);r(21,31,6,2,skin);
-    }
-    if(talk||hit||win){
-      e(24,32,4,talk?3:2,wine);r(21,31,6,1,cream);r(22,33,4,1,rose);
-    }else{
-      r(21,32,6,1,wine);r(27,31,1,1,wine);r(20,u.cough?33:31,1,1,wine);
-      if(!bald)r(22,33,4,1,light);
-    }
-  }
-  function curls(a,u){
-    const {r,e,l,f,path,disc}=a;
-    const {id,hair,lock,shine,small,quest,breeze}=u;
-    const hood=quest&&(small||id==='mei');
-    const y=hood?14:8;
-    if(!hood){
-      f([[8,23],[7,16],[5,17],[8,10],[5,9],[14,6],[12,3],[22,5],[25,2],[33,6],[38,5],[37,10],[42,11],[38,18],[36,24],[33,21],[31,15],[22,18],[23,15],[14,20],[13,17]],ink);
-      f([[9,20],[10,14],[8,14],[11,10],[9,9],[17,7],[16,5],[22,7],[25,4],[32,8],[37,7],[35,11],[39,12],[36,16],[35,21],[32,14],[19,13],[11,19]],hair);
-      path([11,12,18,8,22,9,28,7,34,10],shine,2);
-      if(id==='jarrod'){r(12,10,5,1,gold);r(23,8,3,1,honey);r(31,10,3,1,honey);}
-    }
-    const h=hood?4:8;
-    for(let i=0;i<4;i++){
-      const x=11+5*i;
-      const tip=x+(i===0?1:-1)+breeze;
-      f([[x,y+1],[x+7,y],[x+5,y+h-1],[tip,y+h+(i%2?1:3)]],lock);
-      f([[x,y],[x+6,y],[x+3,y+h-1],[tip,y+h+1]],hair);
-      l(x+1,y+1,x+3,y+1,shine);
-    }
+    d.restore();
   }
   function automaton(a,u){
     const {r,l,e,box,disc,star,path}=a,k=u.breeze;
@@ -874,37 +490,14 @@ window.FarmSixArt=(()=>{
     for(const x of [11,35]){r(x,35,2,2,rust);r(x,35,1,1,white);}
     if(u.win||u.cast)star(36,8,3,white);
   }
-  function closeUpProp(a,u){
-    const {r,f,l,disc,box,star}=a;
-    if(u.id==='luna'&&u.quest){
-      f([[29,45],[43,19],[53,14],[52,27],[36,49]],ink);
-      f([[31,45],[44,20],[50,17],[51,26],[35,48]],ice);
-      f([[33,46],[50,17],[51,26],[35,48]],teal);
-      l(32,42,44,22,white);l(35,42,44,27,mint);
-      star(42,25+2*u.breeze,2);
-      f([[24,39],[33,42],[41,48],[36,51],[26,46]],ink);l(26,41,37,47,gold,2);
-      disc(32,46,4,4,honey);disc(32,46,2,2,red,gold);r(31,45,2,1,white);
-    }
-    if(u.id==='mei'&&u.pose==='phone'){
-      const top=28+u.breeze;
-      box(30,top,14,23,wine,scarlet);
-      r(31,top+2,11,15,red);r(40,top+1,2,16,rose);
-      disc(34,top+4,2,2,navy);r(33,top+3,1,1,mint);
-      for(const x of [34,37,40])r(x-1,top+10,2,2,cream);
-      r(35,top+12,4,3,gold);
-      disc(42,top+15,3,4,honey);r(40,top+12,3,4,cream);
-      r(27,29,3,1,mint);
-    }
-  }
   function portrait(d,id,x,y,t=0,options={}){
-    const u=state(id,t,options),a=brush(d),{r,e,l,f,disc}=a;
+    if(!['cloud','yhwh','gpt'].includes(id))return stock().portrait(d,id,x,y,t,options);
+    const u=state(id,t,options),a=brush(d);
     d.save();d.translate(round(x),round(y));
     d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.cough?u.bob:u.win?round(u.bob/2):u.bob);
     if(id==='cloud'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
     else if(id==='yhwh')harvestPortrait(a,u);
     else if(id==='gpt')automaton(a,u);
-    else if(u.teen){shoulders(a,u);face(a,u);curls(a,u);}
-    else equippedPortrait(a,u);
     d.restore();
   }
 
@@ -983,5 +576,5 @@ window.FarmSixArt=(()=>{
     if(wave===1)r(-3,-7,10,1,'#83fdda82');
     d.restore();
   }
-  return {draw,portrait,shade};
+  return {draw,portrait,shade,useCast};
 })();
