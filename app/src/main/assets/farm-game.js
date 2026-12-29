@@ -10,7 +10,7 @@ window.FarmGame=(()=>{
   const art=()=>window.FarmArt;
   const weather=FarmWeather.create();
   let prayer=null;
-  let seedBags=[];
+  let seedBags=[],nextSeed;
   let ui,cfg,model,camera={x:0,y:0},player={x:0,y:129,face:'down',walking:false,stride:0},scene='outside',houseId=null;
   let playing=false,paused=false,last=0,frameRequest=0,clock=0,moving=false,lastPaint=0;
   let route=[],destination=null,replanAt=0,failedPlans=0,lastHint='',statusMessage='',statusUntil=0,gateUntil=0,previousWorld='';
@@ -1337,16 +1337,17 @@ window.FarmGame=(()=>{
       if(clear){x=spot.x;y=spot.y;break;}
     }
     if(seedBags.length>=3)seedBags.shift();
-    seedBags.push({kind:'seeds',id:'cloud-seeds:'+clock,label:count+' seeds',sx,sy,x,y,count,
+    const packet=FarmYard.seedPacket(count,seedBags.length?nextSeed:undefined);
+    nextSeed=packet.next;
+    seedBags.push({kind:'seeds',id:'cloud-seeds:'+clock,label:count+' seeds · '+packet.label,packet,sx,sy,x,y,count,
       place:sharedPlace(),house:houseId,day:sharedDay(),lands:clock+.85,hitbox:{x:x-12,y:y-23,w:24,h:26}});
     return true;
   }
   function pickSeeds(bag){
     if(!seedBags.includes(bag)||clock<bag.lands||bag.retry>clock||!reachable(player,bag))return;
-    const varieties=FarmYard.seedLabel(bag.count);
-    if(!FarmYard.addSeeds(bag.count)){bag.retry=clock+3;return;}
+    if(!FarmYard.addSeeds(bag.count,bag.packet.offset)){bag.retry=clock+3;return;}
     seedBags.splice(seedBags.indexOf(bag),1);
-    note('+'+bag.count+' seeds · '+varieties,4);
+    note('+'+bag.count+' seeds · '+bag.packet.label,4);
   }
   function targets(){
     const people=visibleActors();
@@ -1714,7 +1715,10 @@ window.FarmGame=(()=>{
     if(!model)return;
     if(map){
       camera.x=width>=map.w?(map.w-width)/2:clamp(player.x-width*.5,0,map.w-width);
-      camera.y=height>=map.h?(map.h-height)/2:clamp(player.y-height*.56,0,map.h-height);
+      // In short landscape view the shoulder buttons cover both verges.
+      // Keep the player and the east/west road signs above the controls.
+      const anchor=height*.56-(area==='crossroads'?toolInset*.5:0);
+      camera.y=height>=map.h?(map.h-height)/2:clamp(player.y-anchor,0,map.h-height);
     }else if(scene==='outside'){
       const left=bounds.x-30,right=bounds.x+bounds.w+31;
       camera.x=width>=right-left?(left+right-width)/2:clamp(player.x-width*.50,left,right-width);
@@ -2485,9 +2489,12 @@ window.FarmGame=(()=>{
       }
     }
     if(squareMile)FarmClimate.paint(p,area,time,clock,player,camera,width,height);
-    // Roofs and rain must not hide the cloud's words.
-    sky?.draw();
-    for(const bag of seedBags)FarmHands.seedBag(d,p,bag,clock);
+    // Seeds fall in front of the cloud but behind its lettering.
+    function drawSeeds(){
+      for(const bag of seedBags)FarmHands.seedBag(d,p,bag,clock);
+    }
+    if(sky)sky.draw(drawSeeds);
+    else drawSeeds();
     const clue=map&&FarmDay.clue();
     if(clue){
       const target=map.targets.find(t=>t.id===clue.id);

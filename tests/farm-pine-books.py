@@ -14,7 +14,7 @@ def run(browser):
     p.evaluate('FarmPineBooks.open()')
     # Use the shelf entries themselves so a new title with no artwork fails.
     expected = 'love unicorns cheese broccoli tollbooth clown worst babar travels king children christmas parenting snow chair ducklings house'.split()
-    assert p.locator('.pine-shelf button').evaluate_all("bs=>bs.map(b=>b.dataset.choice.slice(5))") == expected
+    assert p.locator('.pine-shelf button').evaluate_all("bs=>bs.map(b=>b.dataset.choice.slice(5))") == expected[:-4] + ['worth'] + expected[-4:]
     for width, height in [(320,568), (568,320), (390,844)]:
         p.set_viewport_size(dict(width=width, height=height))
         failures = p.evaluate("""ids=>{
@@ -50,6 +50,19 @@ def run(browser):
           return issues;
         }""", expected)
         assert not failures, (width, height, failures)
+    # The full book has its own reflowable reader and remembers its place.
+    p.evaluate("FarmPineBooks.open()")
+    search = p.get_by_role('searchbox', name='Find a book')
+    search.fill("Stardew")
+    p.locator('[data-choice="book-worth"]').click()
+    p.locator('[data-choice="read-worth"]').click()
+    p.locator('[data-worth="next"]').click()
+    p.locator('[data-worth="next"]').click()
+    assert p.locator('.dw article').is_visible()
+    assert p.evaluate('FarmLife.get("books").worth.offset>0 || FarmLife.get("books").worth.row>0')
+    p.locator('[data-worth="shelf"]').click()
+    assert p.get_by_role('searchbox', name='Find a book').input_value() == 'Stardew'
+    p.evaluate('FarmPineBooks.open()')
     # Keep the title search intact, hide Joey's slip until the inside cover
     # is inspected, and turn the preview with touch and physical arrow keys.
     find = p.get_by_role('searchbox', name='Find a book')

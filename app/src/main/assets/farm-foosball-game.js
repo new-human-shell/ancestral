@@ -349,6 +349,12 @@ window.FarmFoosballGame=(()=>{
     const line=root.querySelector('[role=status]');
     if(s.winner){
       line.textContent=m.side+1===s.winner?'You win!':(s.winner===1?'Red':'Blue')+' wins!';
+      // Only the player on the winning side earns a bead. A guest receives
+      // the final score together with the winner from the other table.
+      if(s.winner===m.side+1&&s.score[m.side]===5&&s.score[1-m.side]<5){
+        const bead=m.side?'blue':'red';
+        FarmLife.event('foosball-five','At Pine Valley I slid the last '+bead+' bead across. Five to '+s.score[1-m.side]+'.');
+      }
       root.querySelector('.foos-play').hidden=true;
       root.querySelector('.foos-end').hidden=false;
       root.querySelector('[data-foos=again]').hidden=m.mode!=='npc';

@@ -198,7 +198,7 @@ window.FarmCordSides=H=>{
     info(roxy?'Roxy':'Petie',roxy?
       'She has made a small hole in the fence, through which she is watching you stand outside it. A tube sock comes through the hole.':
       'There are seven bite marks down the length of the stick. He has used the same one twice to make the eighth.',[
-        run,['An old photograph',()=>FarmBriar.visit(roxy?'yard':'barn'),'negative']
+        run,['See the photograph',()=>FarmBriar.photograph(id,()=>pet(id)),'negative']
       ],portrait(id));
   }
   function field(id){

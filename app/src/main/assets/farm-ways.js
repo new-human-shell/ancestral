@@ -57,6 +57,7 @@ window.FarmWays=(()=>{
     });
   }
   function arrange(box,list,kind=''){
+    menus.get(box)?.status.disconnect();
     const entries=compact(list);
     // A piano or a real-time puzzle needs its whole control surface.
     const isTool=b=>b.dataset?.instrument==='true'||
@@ -64,7 +65,8 @@ window.FarmWays=(()=>{
       kind==='life-midnight'&&/^lane[0-2]$/.test(key(b));
     const controls=entries.filter(isTool);
     const options=entries.filter(b=>!isTool(b));
-    const exit=options.find(b=>!b.ways&&(title(b)==='Step away'||b.matches?.('.away-actions > [data-dismiss]')));
+    const exit=options.find(b=>!b.ways&&(title(b)==='Step away'||b.matches?.('.away-actions > [data-dismiss]')||
+      kind==='life-neighbor'&&key(b)==='bye'&&b.hasAttribute('data-dismiss')));
     let rows=compact(layout(options.filter(b=>b!==exit),kind,exit));
     if(exit)rows.push(exit);
     if(rows.length>4)rows=[rows[0],rows[1],group('More choices',rows.slice(2,-1),rows.slice(2,-1).map(title).join(' · ')),rows.at(-1)];
@@ -96,6 +98,14 @@ window.FarmWays=(()=>{
         if(item.ways)add(item.ways,b.dataset.way);
       }
     }
+    // A hidden or disabled final reply can strand a player in an empty
+    // folder. Keep its path and callbacks intact for when it returns.
+    add(rows);
+    const children=new Map();
+    for(const [node,p] of parents){
+      if(!children.has(p))children.set(p,[]);
+      children.get(p).push(node);
+    }
     let current='';
     function step(id,focus=true,target=null){
       current=id;
@@ -117,9 +127,25 @@ window.FarmWays=(()=>{
       step(parents.get(b),true,b);return true;
     }
     back.onclick=up;
-    add(rows);box.replaceChildren(...nodes);
-    menus.set(box,{up,list,trail});
-    step('',false);
+    box.replaceChildren(...nodes);
+    function available(){
+      for(const [id,folder] of [...groups].reverse()){
+        const items=children.get(id);
+        const hidden=items.every(b=>b.hidden),disabled=items.every(b=>b.hidden||b.disabled);
+        if(folder.hidden!==hidden)folder.hidden=hidden;
+        if(folder.disabled!==disabled)folder.disabled=disabled;
+      }
+      let id=current;
+      while(id&&groups.get(id).disabled)id=parents.get(groups.get(id));
+      if(id!==current)step(id);
+    }
+    // Replacing a menu must not leave an observer on its old controls.
+    const status=new MutationObserver(()=>{
+      if(box.contains(trail))available();
+    });
+    menus.set(box,{up,list,trail,status});
+    available();step('',false);
+    status.observe(box,{subtree:true,attributes:true,attributeFilter:['hidden','disabled']});
   }
   function previous(box){
     const menu=menus.get(box);

@@ -42,10 +42,11 @@ window.FarmBriarStories=(()=>{
     if(!plates().includes(key)){
       save({plates:[...plates(),key]});
       event(key,'A glass negative for the family sitting. '+q.mark+'.');
+      window.FarmKeepsakes?.keep?.('briar-plate:'+key,q.title+' · Glass negative',frames[q.i]);
     }
     const count=plates().length,next=rolls.find(r=>!plates().includes(r.key));
     card(q.title,frames[q.i],[
-      next?['next','Next · '+next.place,()=>visit(next.key),true]:['kitchen','Take them to the kitchen',()=>visit('kitchen'),true],
+      next?['next','Visit '+next.place.replace(/^The /,'the '),()=>visit(next.key),true]:['kitchen','Take them to the kitchen',()=>visit('kitchen'),true],
       ['edit','Add a caption',()=>editor(key)],back,close
     ],imprint(key),count+' / 6   ·   '+q.mark);
   }
@@ -451,10 +452,10 @@ window.FarmBriarStories=(()=>{
   };
   const voices={
     petie:['Petie offers you the end of a stick. The other end is still in the barn.','He raises his monocle. There’s a new stick on the counter and a little space for your initials.'],
-    charles:['Charlie breathes on his glasses and polishes them on his sleeve. He has been doing this since he got to the last page.','He folds the leaf until the picture inside it touches the words. He puts it back.'],
-    mickey:['There’s a faint sound every time he moves. A folded letter against his heart.','Mickey leaves one line of the diary open for somebody else’s answer.'],
-    piper:['Piper has come to the post office for a stamp. The man behind the counter asks if she wants the usual.','She has written “Dear Mick” on the back of an old railway timetable. A whole new letter.'],
-    buddy:['He tests the air with one finger. Then with both ears. Then he holds the receiver out for you to listen.','Buddy has lined the medals up in order of importance. The tin opener comes first.'],
+    charles:['Charlie peers at a loose page through his round spectacles. It mentions a broken lens. Does it belong in his diary or Mickey’s?','He folds the leaf until the picture inside it touches the words. He puts it back.'],
+    mickey:['Mickey nudges two diaries toward you. The loose sheets slipped out when he went looking for Piper’s letter. One diary belongs to Charlie. Can you sort out whose pages are whose?','Mickey closes his diary. You can still see a corner of Piper’s letter where he marked the page.'],
+    piper:['Piper recognizes the postmark on a letter in the pile. She sent it to Mickey from Wilmington. That page goes with his diary.','She has written “Dear Mick” on the back of an old railway timetable. A whole new letter.'],
+    buddy:['Buddy paws at the radio. Two stations have heard Whiskers calling for help. Their bearings should tell you where to send the boat.','Buddy has lined the medals up in order of importance. The tin opener comes first.'],
     whiskers:['Two short barks. He watches you closely to see whether you need the third one.','Whiskers turns onto the side that has had fewer towels.'],
     yogi:['He draws a line across the chart with his nose. The navigator measures from the end of the wet patch.','Yogi reaches over and switches off the engine. You can hear his brother breathing in the next bunk.'],
     oscar:['He trots down the path and doubles back to check you’re still there. You realize you’ve been calling him by the wrong name.','Oscar puts one paw on the corner of the right picture.'],
@@ -471,13 +472,16 @@ window.FarmBriarStories=(()=>{
       buddy:'Buddy tries to explain the concept of a self-timer. The brothers are so pleased to see him they keep getting up.',
       yogi:'Yogi is wearing his driving glasses. He’d like to see if you can find the driver in either of Buddy’s pictures.',
       whiskers:'Whiskers rests his head on his brother’s shoulder. A little way off you hear the shutter being wound.'};
-    const copy=(key==='garden'&&gardenLines[dog])||voices[dog][Number(plates().includes(own.key))];
+    const done=plates().includes(own.key);
+    const copy=key==='yard'&&dog==='oscar'?'Oscar sits outside the gate. He looks up just in time to see Roxy sail over it.':
+      key==='garden'&&done?'Buddy finally made it into the picture. All three are sitting together by the blue camper.':
+      key==='garden'?gardenLines[dog]:voices[dog][Number(done)];
     const known=state().met||[];
     if(!known.includes(dog))save({met:[...known,dog]});
     card(faces[dog],copy,[
-      ['task',own.task,()=>use(own.action,own.key),true],
-      dog!=='piper'&&['record','Field book',()=>FarmAlbum.dog(dog,FarmDay.time())],
-      key==='fields'&&['visit','Walk into the picture',()=>visit(own.key)],
+      ['task',done?'Play again · '+own.place:own.task,()=>use(own.action,own.key),true],
+      ['record','Read about '+faces[dog],()=>FarmAlbum.dog(dog,FarmDay.time())],
+      key==='fields'&&['visit','Visit '+own.place.replace(/^The /,'the '),()=>visit(own.key)],
       close
     ],{key:'portrait',dog,alt:faces[dog]+' in the back fields.'});
   }
@@ -515,7 +519,7 @@ window.FarmBriarStories=(()=>{
     if(found.length<6){
       const missing=rolls.filter(q=>!found.includes(q.key));
       return card('A hundred years of light','The enlarger has six slots. Each one wants a glass negative. Archie has marked the empty ones on your field map.',
-        [...missing.map(q=>['visit-'+q.key,q.place,()=>visit(q.key)]),back,close],
+        [...missing.map(q=>['visit-'+q.key,'Visit '+q.place.replace(/^The /,'the '),()=>visit(q.key)]),back,close],
         {key:'map',done:found,alt:'Your six stops across the fields.'},missing[0].place+'   ·   '+missing[0].task);
     }
     const strip=s.strip||[],n=strip.length;
@@ -574,11 +578,11 @@ window.FarmBriarStories=(()=>{
       medal:'whiskers',negative:'oscar',street:'jack',cap:'roxy'})[id];
     const img=dossier?{key:'portrait',dog:dossier,alt:faces[dossier]+' in the family papers.'}:q?imprint(key):null;
     card(title,line,[
-      q&&['task',q.task,()=>use(q.action,key),true],
+      q&&['task',plates().includes(key)?'Play again · '+q.place:q.task,()=>use(q.action,key),true],
       id==='kettle'&&['album','Grandma’s album',()=>FarmAlbum.grandma(FarmDay.time())],
       id==='kettle'&&['home','Visit Grandma’s house',()=>FarmGame.visitPlace('grandma')],
       id==='medal'&&['service','The award case',()=>card('Medal of service','One for a bearing, one for a recovery, and one for being so exceptionally easy to find by the second tin.',[close],{key:'medals'})],
-      q&&['slip','Read both captions',()=>editor(key)],close
+      q&&['slip','Compare the captions',()=>editor(key)],close
     ],img);
   }
   return {use,meet,expose};

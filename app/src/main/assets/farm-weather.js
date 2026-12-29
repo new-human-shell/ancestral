@@ -65,9 +65,9 @@ window.FarmWeather=(()=>{
     const h=Math.round(canvas.width*40/112);
     d.drawImage(smoke(4),0,Math.floor((canvas.height-h)/2),canvas.width,h);
   }
-  // The cloud calls in the same two sizes of pixel lettering.
+  // Short calls use the original pixel lettering.
   const letters={
-    A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],r:[0,0,11,12,8,8,8],
+    A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],e:[0,0,6,9,15,8,7],r:[0,0,11,12,8,8,8],
     a:[0,0,14,1,15,9,15],h:[8,8,14,9,9,9,9],m:[0,0,26,21,21,21,21],
     B:[30,17,17,30,17,17,30],R:[30,17,17,30,20,18,17],
     H:[17,17,17,31,17,17,17],M:[17,27,21,21,17,17,17],'.':[0,0,0,0,0,1,1]
@@ -91,14 +91,16 @@ window.FarmWeather=(()=>{
     }
   }
   const promises=[
-    'Here’s the seed, Abe. Spread it.',
-    'See those stars, Abe? So shall thy seed be.',
-    'Just planting seeds, Abe.',
-    'Count the sand, Abraham. That’s how much seed.',
-    'Abe. I said multiply. Here’s more seed.',
-    'Abe, don’t spill that seed on the ground.'
+    'Count the stars, Abe. I’ll wait.',
+    'You’re going to need more dirt.',
+    'I kept my end of the covenant.',
+    'That one was going to be a forest.',
+    'Abe, I lost count again.',
+    'You do the planting. I’ll hover.',
+    'Go on. Bury the evidence.',
+    'Abraham. Leave room for a nation.'
   ];
-  const garden=['Abe, plant these seeds.','Count the stars, Abe.','Just planting seeds, Abe.'];
+  const garden=['Abe, plant these seeds.','Count the stars, Abe.','You do the planting. I’ll hover.','I put a whole garden in there.'];
   const together=[
     'Get cracking, you two. We’ve got a team to build.',
     'Abe. I brought the seed. You two take it from here.'
@@ -155,7 +157,10 @@ window.FarmWeather=(()=>{
   }
   function create(random=Math.random){
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
-    let quiet=Math.floor(random()*3),requested=false,verse=0,gifts=0;
+    let quiet=Math.floor(random()*3),requested=false,verse=0;
+    // A quick trip indoors is still the same encounter. Use play seconds,
+    // not map changes, calendar jumps or the time spent in a paused menu.
+    let lastSeen=-Infinity,greeting=true,talkAfter=0;
     const nextLine=new Map();
     const speed=12.5; // Map pixels per second. Walking speed is 65.
     function summon(){requested=true;}
@@ -188,14 +193,14 @@ window.FarmWeather=(()=>{
       const river=area==='food-riverwalk'&&ramya&&time.minutes>=960&&time.minutes<965&&riverDay!==day;
       if(requested){
         requested=false;
-        // Begin in earshot. Choose a direction with room for both calls,
+        // Begin in earshot. Choose a direction with room for a reply,
         // even when the player is standing next to a wall.
         const middle=(left+right)/2,margin=Math.min(span/2,40);
         const x=clamp(player.x,left+margin,right-margin);
         const leftward=x>middle+1||x>=middle-1&&player.face==='left';
-        pass={area,day,called:true,who:role||'player',speak:true,twice:true,age:0,phase:0,
+        pass={area,day,called:true,who:role||'player',speak:true,age:0,phase:0,
           x,y:top+22,leftward,callAt:2.5,end:((leftward?x-left:right-x)+66)/speed};
-        pass.promise=line(profile,role);
+        pass.verse=true;
         delay=.75+random()*.5;
         if(river)riverDay=day;
       }else if(river&&!pass?.called){
@@ -217,13 +222,13 @@ window.FarmWeather=(()=>{
         if(delay>0)return;
         const who=ramya&&(river||!jason||random()<.82)?'ramya':jason?'jason':'';
         const speak=who&&(river||quiet--<=0);
-        if(speak)quiet=2+Math.floor(random()*3);
+        if(speak)quiet=2+Math.floor(random()*2);
         const leftward=random()<.5,center=visitor||city||span>360?clamp(player.x,left+32,right-32):(left+right)/2;
         const closer=visitor?Math.round(clamp((player.y-top-80)*.25,0,32)):0;
-        pass={area,day,city,river,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&!city&&(river||random()<.32),
+        pass={area,day,city,river,who,age:0,leftward,phase:random()*6.28,speak,twice:!!river,
           x:center+(leftward?1:-1)*end*speed/2,y:top+22+closer,fade:end<crossing||span>360,
           callAt:city?Math.min(2.5,end-1.95):Math.min(crossing/2,end-4.7),end};
-        if(!speak&&random()<.6)pass.promise=line(profile,role);
+        pass.verse=!speak&&random()<.66;
         delay=.75+random()*.5;
       }
       const q=pass,person=q.called?player:q.who==='ramya'?ramya:q.who==='jason'?jason:null;
@@ -236,53 +241,66 @@ window.FarmWeather=(()=>{
       const x=Math.round(q.x+(q.leftward?-1:1)*speed*travel);
       const y=q.y+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
       const visible=x>left-40&&x<right+42&&y>top-20&&y<camera.y+height+20;
-      if(visible)activeArea=area;
-      const beat=t-q.callAt;
-      if(!q.dropped&&dropSeeds&&visible&&(q.called||q.city?t>=.85:Math.abs(x-player.x)<38||beat>=0)){
-        q.dropped=dropSeeds(x,y+7,city?12:3);
-        // Decide once, at the handoff. Walking past another person must
-        // never change a line halfway through or alter the next flight.
-        const lines=q.dropped&&!q.spoken&&company(profile,role,player,actors,map);
-        if(lines){
-          const next=nextLine.get(lines)||0;
-          q.promise=lines[next];
-          nextLine.set(lines,(next+1)%lines.length);
-          if(!q.called&&!q.river){q.speak=false;q.sayAt=t;}
-        }else if(q.dropped&&!q.spoken&&q.promise&&adult(profile,role)&&++gifts%5===3){
-          q.promise='Abe, b--- babe.\nSee... Seedat?';
-          if(!q.called&&!q.river)q.sayAt=t+.86;
+      if(visible){
+        activeArea=area;
+        if(clock-lastSeen>=150)greeting=true;
+        lastSeen=clock;
+      }
+      // The world can decline a drop. Wait for the first accepted one,
+      // then choose the words once, even if the listener walks away.
+      if(!q.dropped&&visible&&(q.called||q.city?t>=.85:Math.abs(x-player.x)<38||t>=q.callAt)){
+        q.dropped=!dropSeeds||dropSeeds(x,y+7,city?12:3);
+        if(q.dropped){
+          q.at=t;
+          q.welcome=greeting;
+          greeting=false;
+          if(q.welcome||q.called||q.river||clock>=talkAfter){
+            const roll=q.welcome?random():1;
+            const lines=company(profile,role,player,actors,map);
+            if(q.welcome){
+              if(roll<.8)q.name=roll<.4?'Abe.':'Abraham.';
+              else q.verse=true;
+            }else if(q.speak&&person)q.name='Abraham.';
+            // A normal pass gets just one line. A deliberate summons or
+            // the Riverwalk scene leaves time for a reply after the call.
+            const follow=q.called||q.river;
+            if(lines&&(!q.welcome||follow)){
+              const next=nextLine.get(lines)||0;
+              q.promise=lines[next];
+              nextLine.set(lines,(next+1)%lines.length);
+              if(!follow){q.speak=false;q.name=null;}
+            }else if(q.verse&&(!q.name||follow))q.promise=line(profile,role);
+            if(q.name||q.promise)talkAfter=clock+16;
+            if(q.speak&&person)q.listener=person===player?player:(person.id||person);
+          }
         }
       }
-      // A summons or the scripted Riverwalk call waits for the listener.
-      const verseTime=q.sayAt!==undefined?t-q.sayAt:q.called||q.river?beat-4.45:beat+2;
+      const beat=q.dropped?t-q.at:-1;
       const textRight=Math.min(right,camera.x+width-23);
       const caption=FarmPassing.caption(area,clock);
-      const verse=q.promise&&visible&&verseTime>=0&&verseTime<3.6&&!caption;
-      if(verse)q.spoken=true;
+      const canTalk=visible&&(!caption||q.called||q.welcome);
+      const verseTime=beat-(q.name?(q.twice?6.95:5):0);
+      const verse=q.promise&&canTalk&&verseTime>=0&&verseTime<3.6;
       const sky={draw};
-      const first=beat<-.25,again=q.twice&&beat>.42&&beat<2.25;
-      function draw(){
+      const again=q.twice&&beat>2.92&&beat<4.75;
+      if(q.name&&canTalk&&(beat<2.25||again))sky.call=q.who||'player';
+      function draw(drawSeeds){
         d.save();
         if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
         d.globalAlpha=(time.night?.86:.95)*(q.fade?Math.min(1,t/.6,(q.end-t)/.6):still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
         d.translate(x,y);if(q.leftward)d.scale(-1,1);
         d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
         d.restore();
+        drawSeeds?.();
         if(verse)promise(d,p,x,y+18,left,textRight,q.promise);
         if(!sky.call)return;
-        const half=again?26:23,bx=clamp(x,left+half+1,textRight-half-1);
-        const by=y+(height<220?1:19);
+        const short=q.name==='Abe.'&&!again,half=short?14:again?26:23;
+        const bx=clamp(x,left+half+1,textRight-half-1),by=y-11;
         bubble(p.rect,bx,by,half);
-        words(p.rect,bx-(again?21:19),by+4,again?'ABRAHAM.':'Abraham.');
+        words(p.rect,bx-(short?8:again?21:19),by+4,again?'ABRAHAM.':q.name);
       }
-      if(!person||!q.speak||beat< -2.5||beat>4.5||(!q.called&&caption))return sky;
-      const listener=person===player?player:(person.id||person);
-      if(first||again){
-        if(visible){q.listener=listener;q.place=area;sky.call=q.who;}
-        return sky;
-      }
-      if(q.place!==area||q.listener!==listener)return sky;
-      const elapsed=beat-(q.twice?2.5:.06);
+      if(!q.listener||!person||q.listener!==(person===player?player:(person.id||person)))return sky;
+      const elapsed=beat-(q.twice?5:q.name?2.56:3.6);
       if(elapsed<0||elapsed>1.86||person.y<top+57)return sky;
       q.facing??=x<person.x?'left':'right';
       sky.prayer={target:person,face:q.facing,phase:still?.38:elapsed/1.86,until:clock+1.86-elapsed};

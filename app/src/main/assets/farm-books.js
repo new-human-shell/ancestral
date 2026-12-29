@@ -4,12 +4,13 @@
 'use strict';
 window.FarmBooks=(()=>{
   const titles={library:'The reading room',fold:'Axiom S',axiomT:'Axiom T',math:'Burn Math Class',sudo:'Sudocode',we:'We · Two accounts',samuel:'Samuel · Who killed Goliath?',
-    radical:'Radicalize',writing:'A history of writing',school:'New Human School',workshop:'The weaving room'};
+    radical:'Radicalize',writing:'A history of writing',school:'New Human School',workshop:'The weaving room',worth:'What a Day Is Worth'};
   const shelf=[
     ['math','Carry Mathematics across a gap.'],['sudo','Wake a world with two keys.'],
     ['abraham','Walk to Egypt with Sarah and a very loud cloud.'],['we','Compare two accounts of the flood.'],['radical','Make tea before the last star goes out.'],
     ['writing','Get a message past the end of a voice.'],
-    ['school','Help the neighbors build a school.'],['workshop','Draw a pattern and work the loom.']
+    ['school','Help the neighbors build a school.'],['workshop','Draw a pattern and work the loom.'],
+    ['worth','The Evolutionary Psychology of Stardew Valley']
   ];
   // Group destinations, leaving the actual compass, keys and drawing tools
   // within reach on every turn. These are the book's own bound buttons.
@@ -24,7 +25,7 @@ window.FarmBooks=(()=>{
       arrange(shelf,[
         ...take(/^to-axiomT$/),...take(/^to-fold$/),
         group('Numbers & machines',[...take(/^to-(math|sudo|terrible)$/),group('School & workshop',take(/^to-(school|workshop)$/))],'Burn Math Class · Sudocode · School & workshop'),
-        group('Stories & signs',take(/^to-(abraham|we|radical|writing)$/),'We · Radicalize · A history of writing'),
+        group('Stories & signs',[...take(/^to-worth$/),...take(/^to-(abraham|we)$/),group('Writing & Radicalize',take(/^to-(radical|writing)$/))],'We · Radicalize · Writing · What a Day Is Worth'),
         ...buttons
       ]);
       return;
@@ -55,12 +56,14 @@ window.FarmBooks=(()=>{
     arrange(box,[...rows,...buttons,group(id==='school'?'Around the school':'Other paths',paths)]);
   }
   function open(start='library'){
+    if(start==='worth')return FarmDayWorth.open();
     if(start==='abraham')return FarmAbraham.open();
     let id=Object.hasOwn(titles,start)?start:'library',notice='',previous='',leaving=false;
     const books=FarmLife.get('books',{}),name=FarmLife.profile?.name||'Reader';
     function save(){FarmLife.set('books',books);}
     function go(to){
       notice='';save();
+      if(to==='worth'){leaving=true;return FarmDayWorth.open();}
       if(to==='abraham'){leaving=true;return FarmAbraham.open(()=>open('library'));}
       if(Object.hasOwn(titles,to))id=to;
       else {leaving=true;FarmLife.open(to);}

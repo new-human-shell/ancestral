@@ -201,9 +201,9 @@ window.FarmDogs=(()=>{
   // Nobody gets a gravestone here. The book is a list of arrivals.
   const lines={
     petie:'One end of a very long stick comes through the gate. Petie follows.',
-    charles:'He gives your sleeve a thorough inspection through his round glasses.',
-    mickey:'A letter slips out of his collar. There’s one small paw print at the bottom.',
-    piper:'She sniffs your pocket for a reply.',
+    charles:'Charlie inspects your sleeve through his round glasses. Grandma has a picture of those glasses resting on his diary.',
+    mickey:'Mickey drops a folded letter at your feet. There’s a green paw print on it. In Grandma’s photograph he’s guarding the very same envelope.',
+    piper:'Piper noses your pocket. She’s waiting for a letter from Mickey. Grandma kept a picture of the day Piper sent hers.',
     yogi:'He checks for his brother and takes the sunny side of the path.',
     whiskers:'Two short barks. Yogi turns around before the third.',
     buddy:'One paw on your shoe. The other is holding a very wet tennis ball.',
@@ -219,8 +219,6 @@ window.FarmDogs=(()=>{
   };
   function meet(person,t){
     const {page,canvas,motion}=FarmElsewhere.ui,key=person.placeDog,row=records[key];
-    const roll=FarmBriar.rolls.find(q=>({petie:'barn',mickey:'wire',charles:'wire',piper:'wire',buddy:'signals',
-      yogi:'garden',whiskers:'garden',jack:'woods',archie:'woods',oscar:'woods',roxy:'yard'})[key]===q.key);
     const hello=()=>meet(person,t);
     const show=(line,actions,play=false)=>{
       const root=page(row.name,line,actions,canvas(row.name+' in the grass',145,61));
@@ -243,11 +241,11 @@ window.FarmDogs=(()=>{
     };
     const fetch=()=>{
       FarmLife.event('pasture-'+key,row.name+' brought the ball back.');
-      show('One more throw?',[['One more',fetch],['Sit a while',hello]],true);
+      show(row.name+' drops the ball at your feet and waits for another throw.',[['Throw it again',fetch],['Put the ball away',hello]],true);
     };
     const waiting=key==='whiskers'&&location('yogi',t)!==location(key,t);
     show(waiting?'Two short barks. He listens at the gate for an answer.':lines[key],
-      [['Throw a ball',fetch],...(roll?[['Open the old photograph',()=>FarmBriar.visit(roll.key)]]:[])]);
+      [['Throw a ball',fetch],...(FarmBriar.hasPhoto(key)?[['Open the old photograph',()=>FarmBriar.photograph(key,hello)]]:[])]);
   }
   function use(target,t){
     const {page}=FarmElsewhere.ui,here=arrivals(t);

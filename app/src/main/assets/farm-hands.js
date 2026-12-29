@@ -130,16 +130,57 @@ window.FarmHands=(()=>{
     grip(p,x,y,handX,handY,look);
   }
   const still=matchMedia('(prefers-reduced-motion: reduce)');
+  // Distinct silhouettes remain legible without the colour cues. Build each
+  // sprite once at map resolution, including the dark edge and a glint.
+  const seedArt={
+    carrot:['#b64422','#ff9232','#ffdc70',
+      '     ##  ','   ##33# ','  #2322# ',' #3221#  ','  #212#  ',' #321#   ',' #21#    ','#11#     ',' ##      '],
+    wild:['#673a90','#c17dee','#ffe597',
+      '   ##    ','  #22#   ','##232### ','#222322# ',' #2332#  ',' #2122#  ','#21##21# ',' ##  ##  '],
+    sunflower:['#34334b','#736483','#fff2b4',
+      '   ##    ','  #33#   ',' #3213#  ',' #3123#  ','#321123# ','#321123# ','#231132# ',' #2122#  ','  ####   '],
+    bean:['#387049','#9fd94d','#f7ffab',
+      '    #### ','  ##3332#',' #332222#','#322111# ','#3223##  ','#2222#   ',' #221#   ','  ###    '],
+    pumpkin:['#b56a33','#ffcf65','#fffcce',
+      '    #    ','   #3#   ','  #332#  ',' #32332# ','#3233323#','#3233323#','#3222223#',' #31113# ','  #####  '],
+    turnip:['#692953','#da69a3','#ffd5ef',
+      '  ####  ',' #3322# ','#332222#','#322222#','#222221#','#221111#',' #1111# ','  ####  '],
+    tomato:['#a72634','#fa5140','#ffdfa3',
+      '     ### ','  ###32# ',' #33222# ','#32232#  ','#22221#  ','#2111#   ',' ####    ']
+  };
+  const seedSprites={};
+  function seedSprite(kind){
+    if(seedSprites[kind])return seedSprites[kind];
+    const [shade,body,light,...rows]=seedArt[kind],colors={'#':'#27192f',1:shade,2:body,3:light};
+    const c=document.createElement('canvas');c.width=c.height=9;
+    const d=c.getContext('2d');
+    rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+      if(colors[v]){d.fillStyle=colors[v];d.fillRect(x,y,1,1);}
+    }));
+    return seedSprites[kind]=c;
+  }
+  const handful=[[0,-15],[-5,-6],[5,-6]];
+  const heap=[[-4,-19],[5,-19],[-8,-12],[0,-12],[8,-12],[-4,-5],[5,-5]];
   function seedBag(d,p,bag,clock){
-    const t=still.matches?1:Math.min(1,1+(clock-bag.lands)/.85);
-    const x=Math.round(bag.sx+(bag.x-bag.sx)*t);
-    const y=Math.round(bag.sy+(bag.y-bag.sy)*t*t-8*Math.sin(t*Math.PI));
-    p.ellipse(bag.x,bag.y,8,2,'#34243591');
-    d.drawImage(icon('seeds'),x-12,y-22);
-    const glow=still.matches?1:Math.floor(clock*3)%2;
+    const t=still.matches?1:Math.max(0,Math.min(1,1+(clock-bag.lands)/.85));
+    const {kinds}=bag.packet,spots=kinds.length===3?handful:heap;
+    p.ellipse(bag.x,bag.y,10,2,'#34243591');
+    // All twelve city seeds fall. Like kinds settle together into one
+    // tappable pile. Stagger the launch, keeping the original landing time.
+    for(let i=0;i<(t===1?kinds.length:bag.count);i++){
+      const k=i%kinds.length,[dx,dy]=spots[k],lag=(i%3)*.065;
+      const u=Math.max(0,(t-lag)/(1-lag)),arc=Math.sin(u*Math.PI);
+      if(!u&&lag)continue;
+      const fan=bag.count===3?[0,-12,12][i]:(i%6-2.5)*10;
+      const x=bag.sx+(bag.x+dx-bag.sx)*u+fan*arc;
+      const y=bag.sy+(bag.y+dy-bag.sy)*u*u+(i>=6?12:i%3*2)*arc;
+      d.drawImage(seedSprite(kinds[k]),Math.round(x)-4,Math.round(y)-4);
+    }
+    if(t<1)return;
+    const glint=still.matches||Math.floor(clock*3)%2;
     for(const side of [-1,1]){
-      const xx=x+side*10,yy=y-15+side*(glow?4:-4);
-      p.rect(xx-2,yy,5,1,'#ffce5f');p.rect(xx,yy-2,1,5,'#ffffcd');
+      const x=bag.x+side*10,y=bag.y-17+side*(glint?3:-3);
+      p.rect(x-2,y,5,1,'#ffce5f');p.rect(x,y-2,1,5,'#ffffcd');
     }
   }
   return {start,advance,draw,lean,physical,seedBag,get busy(){return !!motion;},get side(){return motion?.side||0;},cancel(){motion=null;}};

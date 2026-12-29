@@ -4,14 +4,30 @@
 window.FarmSpeech=(()=>{
   const dialog=document.getElementById('modal'),content=document.getElementById('modal-content');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const choices='.life-actions > button,.actions > button,.dialogue-exit,.way-back';
+  const choices='.life-actions > button,.actions > button,.away-actions > button,.dialogue-exit,.way-back';
   const controls='input,textarea,select,canvas,summary,a,video,audio,[contenteditable],[data-instrument],[role="application"]';
   const unread='farm-unread';
-  let root,current,frame;
+  // Keep a short reading history for this session only. Reopening a menu
+  // or a conversation should leave familiar lines visible immediately.
+  const seen=new Set();
+  const segments=Intl.Segmenter&&new Intl.Segmenter(undefined,{granularity:'grapheme'});
+  let root,current,frame,skip;
+  function showSkip(){
+    if(!skip?.isConnected){
+      skip=document.createElement('button');
+      skip.type='button';skip.className='speech-skip';
+      skip.textContent='Show all';
+      skip.setAttribute('aria-label','Show all dialogue now');
+      skip.onclick=()=>finish();
+      content.querySelector('.dialog-head .close')?.before(skip);
+    }
+    skip.disabled=false;
+  }
   function finish(){
     if(!frame)return false;
     cancelAnimationFrame(frame);frame=0;
     CSS.highlights.delete(unread);
+    if(skip)skip.disabled=true;
     return true;
   }
   // A highlight hides only the ink still to come. Layout, accessible names,
@@ -21,10 +37,21 @@ window.FarmSpeech=(()=>{
     const speed=window.FarmKit?.option?.('text');
     if(motion.matches||speed==='instant'||!CSS.highlights||!window.Highlight)return;
     const ranges=[],steps=[],pace=speed==='slow'?34:14;
-    const segments=Intl.Segmenter&&new Intl.Segmenter(undefined,{granularity:'grapheme'});
+    // Deliver mail immediately, without caching or animating its contents.
+    const greeting=root.querySelector('#farm-speech-kind');
+    if(greeting&&greeting.textContent!=='Farm greeting')return;
+    const lines=[...root.querySelectorAll(':scope > p:not([role]),.life-speaker p,.farm-speaker p,.calling > p')];
+    // Leave long reading pages and short status notices alone.
+    const size=lines.reduce((n,p)=>n+p.textContent.length,0);
+    if(size>720||size<8)return;
     let at=0;
-    for(const p of root.querySelectorAll(':scope > p:not([role]),.life-speaker p,.farm-speaker p,.calling > p')){
+    for(const p of lines){
       if(!p.getClientRects().length)continue;
+      const key=[speed,dialog.dataset.kind,content.querySelector('#modal-title')?.textContent,p.textContent].join('\n');
+      if(seen.has(key))continue;
+      seen.add(key);
+      if(seen.size>96)seen.delete(seen.values().next().value);
+      if(at)at+=pace*6;
       const walk=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
       for(let node=walk.nextNode();node;node=walk.nextNode()){
         if(!node.data.trim())continue;
@@ -36,17 +63,19 @@ window.FarmSpeech=(()=>{
           const ch=part.segment??part;
           end+=ch.length;
           steps.push({at,node,end,range});
-          at+=pace*(/[.!?…]/.test(ch)?5:/[,;:\n]/.test(ch)?3:1);
+          at+=pace*(/[.!?…。！？]/.test(ch)?6:/[,;:，、；：\n]/.test(ch)?3:1);
         }
       }
     }
     if(!steps.length)return;
+    showSkip();
     CSS.highlights.set(unread,new Highlight(...ranges));
+    const rate=Math.max(1,at/(speed==='slow'?8800:3600));
     const start=performance.now();
     let i=0;
     function reveal(){
       if(!root?.isConnected||!dialog.open)return finish();
-      const elapsed=performance.now()-start;
+      const elapsed=(performance.now()-start)*rate;
       while(i<steps.length&&steps[i].at<=elapsed){
         const {range,node,end}=steps[i++];
         range.setStart(node,end);
@@ -77,7 +106,12 @@ window.FarmSpeech=(()=>{
     changes.disconnect();finish();select(null);root=null;
     if(!dialog.open)return;
     const panel=content.querySelector('#editor > .little-life')||
-      (dialog.dataset.kind==='farm-talk'&&content.querySelector('#editor'));
+      (dialog.dataset.kind==='farm-talk'&&content.querySelector('#editor'))||
+      (dialog.dataset.kind==='away-visit'&&content.querySelector('#editor > .away-panel'));
+    // Only plain visits use the dialogue controls. Maps, puzzles, custom
+    // layouts and train timetables keep their own keyboard and focus.
+    if(panel?.matches?.('.away-panel')&&(!panel.querySelector(':scope > .away-actions [data-act="close-modal"]')||
+      panel.querySelector(':scope > :not(p,.away-actions)')))return;
     if(!panel||panel.querySelector(controls))return;
     if(panel.matches('.little-life')&&panel.querySelector(':scope > :not(p,.life-note,.life-speaker,.life-actions,.dialogue-exit,.calling)'))return;
     root=panel;
@@ -113,7 +147,7 @@ window.FarmSpeech=(()=>{
   document.addEventListener('keydown',e=>{
     if(e.target!==document.body&&!dialog.contains(e.target))return;
     if(!root||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||e.target.closest(controls))return;
-    if(e.target.matches('.close')&&!current&&e.key==='Enter')return;
+    if(e.target.matches('.speech-skip')||e.target.matches('.close')&&!current&&e.key==='Enter')return;
     const key={ArrowUp:'up',ArrowDown:'down',Enter:'a',a:'a',A:'a'}[e.key];
     if(!key)return;
     if((key==='a'&&e.repeat)||press(key)){e.preventDefault();e.stopPropagation();}

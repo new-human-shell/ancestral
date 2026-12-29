@@ -24,6 +24,9 @@ window.FarmPineBooks=(()=>{
     ['Embryo & Fetus',[
       ['parenting','Parenting Tricks for Kids','','A tiny sock is tucked between the pages. It makes a surprisingly good bookmark.','#306174','moon']
     ]],
+    ['Games & psychology',[
+      ['worth','What a Day Is Worth','','The Evolutionary Psychology of Stardew Valley','#14494f','sprout']
+    ]],
     ['More from the low shelves',[
       ['snow','The Snowy Day','Ezra Jack Keats','A bit of white paper from a hole punch drops into your palm.','#244c71','star'],
       ['chair','A Chair for My Mother','Vera B. Williams','A library sticker has come loose at one corner. You press it down.','#954230','heart'],
@@ -36,6 +39,7 @@ window.FarmPineBooks=(()=>{
   const carrying=()=>held()?.[1]||'';
   const reader=['The reading room',()=>FarmBooks.open('library'),'books'];
   const marks={
+    sprout:[7,143,206,244,116,24,16,56,254],
     heart:[0,198,495,511,511,254,124,56,16],
     star:[16,16,56,56,511,254,124,56,16],
     moon:[60,112,224,192,192,224,241,126,60],
@@ -62,7 +66,7 @@ window.FarmPineBooks=(()=>{
       shelf.replaceChildren();
       for(const [section,rows] of shelves){
         const matches=rows.filter(([id,title,author])=>
-          [title,author,section,id==='love'?'I Love You Forever':''].some(s=>s.toLowerCase().includes(q)));
+          [title,author,section,id==='love'?'I Love You Forever':id==='worth'?'The Evolutionary Psychology of Stardew Valley · John Tooby · Leda Cosmides':''].some(s=>s.toLowerCase().includes(q)));
         if(!matches.length)continue;
         const label=document.createElement('div');
         label.style.cssText='font:20px/1.1 var(--farm-pixel);color:#462637;text-align:center;background:#edb670;padding:4px;border-block:2px solid #925132;box-shadow:inset 0 2px #ffda95,inset 0 -2px #c88248';
@@ -173,18 +177,19 @@ window.FarmPineBooks=(()=>{
   function inspect(book,search='',top=0){
     const [id,title,author,observation,cloth]=book,carried=held(),inHand=carried===book;
     const back=()=>browse(search,top),cover=()=>inspect(book,search,top);
-    const read=()=>preview(book,cover),flip=()=>inside(cover,read);
+    const read=()=>id==='worth'?FarmDayWorth.open(back):preview(book,cover),flip=()=>inside(cover,read);
     function take(){
       FarmLife.set('pineBook',inHand?'':id);
       if(inHand)return back();
       closeModal();FarmGame.note('Carrying '+title,3);
     }
     const root=show(title,
-      '<button type="button" class="pine-binding" aria-label="'+(id==='love'?'Look inside ':'Preview ')+escAttr(title)+'">'+
+      '<button type="button" class="pine-binding" aria-label="'+(id==='love'?'Look inside ':id==='worth'?'Read ':'Preview ')+escAttr(title)+'">'+
       '<span class="pine-cloth"><span class="pine-lettering">'+esc(title)+'</span>'+
       canvas(144,80,'Book jacket')+'<span class="pine-credit">'+esc(author||'Pine Valley Library')+'</span></span></button>'+
       '<div class="pine-observation">'+esc(observation)+'</div>',[
-        ['Read preview',read,'preview','','instrument'],
+        id==='worth'?[FarmLife.get('books',{}).worth?'Resume reading':'Read the book',read,'read-worth','','instrument']:
+          ['Read preview',read,'preview','','instrument'],
         id==='love'&&['Open the front cover',flip,'open-cover'],
         [inHand?'Return to shelf':carried?'Swap books':'Pick up',take,inHand?'return':'pickup',carried&&!inHand?'Put back '+carried[1]:''],
         ['Browse the shelf',back,'shelf'],reader
@@ -192,7 +197,14 @@ window.FarmPineBooks=(()=>{
     root.style.setProperty('--cloth',cloth);
     const binding=root.querySelector('.pine-binding');
     binding.onclick=id==='love'?flip:read;
-    FarmPineIllustrations.draw(binding.querySelector('canvas'),id,0);
+    const picture=binding.querySelector('canvas');
+    if(id==='worth'){
+      picture.width=80;picture.height=55;
+      picture.setAttribute('aria-label','A sprout at the mouth of a cave');
+      const a=FarmPlacesArt.kit(picture);
+      a.r(0,0,80,55,'#14263d');
+      FarmDayWorth.cover(a,18,0);
+    }else FarmPineIllustrations.draw(picture,id,0);
   }
   function open(){
     const book=held();

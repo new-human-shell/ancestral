@@ -148,6 +148,7 @@ window.FarmAlbum=(()=>{
     petie:['Petie Mahan Clegg','Founder of the Russell Dynasty. Born in New York City. At Briarwood they still point out the barn where he was born.','He recovered six boots from three boat thieves. The thieves retained their feet. Presented with a bear already tied to a tree, he declined to participate.'],
     charles:['Charles Hancock Mahan','Western Front. No photograph survives. The family has reconstructed his portrait from the angle at which he balanced his spectacles.','His expression is described as grave. He was waiting for the photographer to finish eating a sandwich.'],
     mickey:['Michael “Micky” Clegg Wilkes','Eastern Front. A folded note from Piper in Wilmington rode out the war in his breast pocket. Our copy reads Mickey.','The portrait is dated 1923. A second hand dates it to the collapse of pets.com. No record places him in the same room as Charles.'],
+    piper:['Piper','Piper lived near Mickey in Wilmington. She wrote him letters on green-bordered paper.','You can tell which letters Mickey kept close. Each has the same three creases from his pocket.'],
     yogi:['Yogi Clegg Wilkes','Cinnamon coat. Helmsman, Royal Navy. When asked who had brought the boat in through the rocks, he pointed out that the rocks had been there first.','In retirement he and his brother went for Sunday drives in a Volkswagen. Yogi sat on the left. The family declines to identify the driver.'],
     whiskers:['Whiskers Hancock Mahan','White wire coat. American pilot. Recovered off the Scottish coast in 1944 with a St. Christopher medal of doubtful provenance.','Two short barks and one long, indignant bark. He had used the same signal for years at the screen door.'],
     buddy:['Buddy Tillotson','Scottish signals sergeant. On the day the pilot went down he wrote the coordinates on his shirt cuff. There was no time to look for paper.','He led the rescue and kept drying the pilot long after he was dry. The designation “Golden Retriever” was made retroactive to birth.'],
@@ -158,24 +159,25 @@ window.FarmAlbum=(()=>{
   };
   function fieldBook(t){
     ui().page('The Russell Dynasty','Briarwood Farm, near Waxhaw, North Carolina. Field copies in order of appearance, give or take a war.',
-      [['Walk through the back fields',()=>FarmLife.open('briar-map')],
+      [['Open the back fields map',()=>FarmLife.open('briar-map')],
        ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])],'',rows=>[
-        rows[0],FarmPage.group('The early years',rows.slice(1,4),'Petie, Charles and Michael'),
-        FarmPage.group('The war years',rows.slice(4,7),'Yogi, Whiskers and Buddy'),
-        FarmPage.group('Back home',rows.slice(7),'Jack, Archie, Roxy and Oscar')
+        rows[0],FarmPage.group('The early years',rows.slice(1,5),'Petie, Charles, Mickey and Piper'),
+        FarmPage.group('The war years',rows.slice(5,8),'Yogi, Whiskers and Buddy'),
+        FarmPage.group('Back home',rows.slice(8),'Jack, Archie, Roxy and Oscar')
       ]);
   }
   function dog(key,t,leaf=0){
     const {page,canvas,get}=ui(),[name,first,next]=dossiers[key];
     const work={
       petie:['Big Stick diplomacy',stick],charles:['Compare the files',papers],mickey:['Compare the files',papers],
+      piper:['Sort the diary pages',()=>FarmBriarStories.use('letters','wire')],
       yogi:['Take the helm',helm],whiskers:['Send a signal',rescue],buddy:['Listen to the radio',rescue],
       archie:['Follow Archie’s map',directions],jack:['Get Jack home',directions],
       roxy:['Test the fence',escape],oscar:['The print in the woods',()=>photo(0,t)]
     };
     const root=page(name,(leaf?next:first)+(key==='buddy'&&get('rescued')?' He still carries the tin opener.':''),
       [[leaf?'Turn back':'Read the other side',()=>dog(key,t,1-leaf)],work[key],
-       ['Step into '+name.split(' ')[0]+'’s picture',()=>FarmBriar.visitDog(key)],['Browse the field book',()=>fieldBook(t)]],
+       ['See the photograph',()=>FarmBriar.photograph(key,()=>dog(key,t,leaf))],['Browse the field book',()=>fieldBook(t)]],
       canvas(name,130,51));
     const a=art().kit(root.querySelector('canvas'));
     a.meadow(6);a.flowers(2,37,8);a.flowers(95,40,8);a.dog(key,65,50,'down',0,2);
@@ -358,8 +360,8 @@ window.FarmAlbum=(()=>{
       case 'album':photo(0,t);break;
       case 'notes':mail(t);break;
       case 'kettle':page('Tea','She pours a little water into the pot, swirls it round, tips it into the sink. I find I’ve been doing that for years.',[['Sit with Grandma',()=>grandma(t)]]);break;
-      case 'boxed':page('A carton marked 2017','The tape has gone yellow at the ends. There is a folded sheet of lined paper between the flaps.',[
-        ['Open it',()=>FarmGame.visitPlace('santabarbara')],['Smooth out the paper',()=>FarmFolds.sheet()]]);break;
+      case 'boxed':page('A carton marked 2017','Under the yellow tape you can still read the shipping label. Santa Barbara, California. A folded sheet of lined paper sticks out between the flaps.',[
+        ['Visit Santa Barbara',()=>FarmGame.visitPlace('santabarbara')],['Smooth out the paper',()=>FarmFolds.sheet()]]);break;
       case 'big-stick':stick();break;
       case 'papers':papers();break;
       case 'retriever':rescue();break;

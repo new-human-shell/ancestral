@@ -74,7 +74,7 @@ window.FarmTowns=(()=>{
   const route=(from,to)=>journeys.get(from)?.get(to)||[];
   const known={
     austin:/^(outside|rabbit|upstairs|yard|town|panera|school|heb|bbq|ihop|cowboys|jing-.*|call-.*|laptop-outlet|bus)$/,
-    wilmington:/^(parents.*|neighbor.*|food-.*|family-nc)$/,
+    wilmington:/^(teeter|parents.*|neighbor.*|food-.*|family-nc)$/,
     charlotte:/^(briar.*|oakhurst|grandma|carolina)$/,
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
@@ -159,7 +159,7 @@ window.FarmTowns=(()=>{
   paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
-  const routable=k=>k==='neighbor-street'||parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
+  const routable=k=>k==='teeter'||k==='neighbor-street'||parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
   let guiding='',stop='',steps=[];
   function guide(id,place='',title=''){
     if(modal.open)closeModal();

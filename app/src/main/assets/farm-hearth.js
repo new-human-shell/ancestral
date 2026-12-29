@@ -22,9 +22,9 @@ window.FarmHearth=(()=>{
       ['kettle','music','Just a little song','I made up the end because I couldn’t remember it. Then Lulu sang it back. Now whose song is it?','Song from the kitchen','song'],
       ['couch','phone','A remarkably long video','Three minutes. Watch the ears at the end. The entire first two minutes and fifty-nine seconds are important.','Watch with her','cat'],
       ['library','paper','A study of one','If I always put her favorite bowl on her favorite side, what have I learned?','Run the experiment','research'],
-      ['table','wrap','The same wrap again','This one has a completely different back, Bunny. Turn it over.','Examine the weave','wraps'],
+      ['table','wrap','The other side of the wrap','This one has a completely different back, Bunny. Turn it over.','Examine the weave','wraps'],
       ['rug','book','In two languages','Lulu translated “I don’t want it” as “Daddy wants it.” The result is the same.','Ask about her words','words'],
-      ['sink','tea','Half a cup','There’s a word I only remember when I’m washing this particular cup.','Have breakfast again','california'],
+      ['sink','tea','Half a cup','There’s a word I only remember when I’m washing this particular cup.','Remember breakfast in California','california'],
       ['books','book','Closed for editing','“The 80s was the Japan of time.” I still think this explains it.','Sit together','couch'],
       ['fridge','paper','An important acquisition','I have bought a magnet to hold up the other magnets.','See the gallery','gallery'],
       ['lamp','tea','Morning light','I woke up with a song stuck in my head. Can you tell which part I invented?','Listen','song'],
@@ -51,10 +51,10 @@ window.FarmHearth=(()=>{
       ['rug','book','Lulu is reading','It says Daddy. And this one says Daddy. This one says DON’T TOUCH, DADDY.','Read together','words'],
       ['door','phone','A business call','Hello? Yay Yay Yay House? Daddy is here now!','Take the call','toy'],
       ['train','paint','The law','Daddy, stop! You’re going to jail. Can you open the jail for me?','Report for duty','police'],
-      ['blocks','book','A little problem','If I put it here then it falls down. I want it to fall UP.','Try something','lab'],
-      ['rug','paint','A portrait','You stand there. Don’t move. Now move so I can draw that.','Look at the paper','draw'],
+      ['blocks','book','A little problem','If I put it here then it falls down. I want it to fall UP.','Try it at the workbench','lab'],
+      ['rug','paint','A portrait','You stand there. Don’t move. Now move so I can draw that.','Draw with her','draw'],
       ['table','tea','A new color','¡Azul! 蓝色! Can I have that one too?','Learn another word','words'],
-      ['door','book','Outside','DADDDYYYY! Come see. Come see. You have to bring your feet.','Investigate','lab']
+      ['door','book','Outside','DADDDYYYY! Come see. Come see. You have to bring your feet.','Follow Lulu to the workbench','lab']
     ]
   };
   const couples=[
@@ -432,7 +432,7 @@ window.FarmHearth=(()=>{
     // Reply to the person in front of you first. All the other topics belong
     // to this greeting, so looking through them mustn't greet her a second time.
     const join=[older?'What are you working on?':task.label,older?'growing':task.action,'join'];
-    const messages=original&&['More · usual greeting and messages',original,'original'];
+    const messages=original&&['Read greetings and messages',original,'original'];
     const home=zone==='rabbit'&&!pillow;
     const windowTalk=group('By the window',[
       home&&!task.shimmer&&window.FarmNocturne?.hello?.(key),
@@ -452,13 +452,13 @@ window.FarmHearth=(()=>{
         ]),
         group('Stay with her',[
           ['Hug',()=>affection(key,'hug'),'hug'],
-          !older&&zone==='rabbit'&&['Up you go',()=>FarmGame.carry(a.id),'carry'],
+          !older&&zone==='rabbit'&&['Pick her up',()=>FarmGame.carry(a.id),'carry'],
           group('Listen to her',[['Tell me something','words','words'],messages])
         ])
       ];
     }else{
       const talk=[pillow?'Pillow talk':'Ask what’s on her mind',()=>conversation(key,t,!!pillow),'talk'];
-      const hug=['Come closer',()=>affection(key,pillow?'bed':'hug'),'hug'];
+      const hug=[pillow?'Share the blanket':'Give her a hug',()=>affection(key,pillow?'bed':'hug'),'hug'];
       const phone=['Ask to see her phone',()=>open('borrow',key),'borrow'];
       const lead=invite?[invite[1],invite[2],'join-in']:listen||join;
       rows=pillow?[talk,hug,group('Still awake?',[listen,phone,messages])]:[
@@ -478,17 +478,29 @@ window.FarmHearth=(()=>{
     show(FarmLife.names[key],fine(pillow?'In the dark':older?'A possible afternoon':task.title)+say(key,line),rows,'talk');
     return true;
   }
+  // A reply can change rooms, start a game or open a book. Show what
+  // will happen before a player commits to following the conversation.
+  function follow(route){
+    return ({
+      words:'Open Lulu’s dictionary',california:'Go back to California',capsule:'Read or write a letter for later',
+      family:'Check the family chat',gallery:'Look through her drawings',years:'Choose a year to visit',
+      couch:'Sit together on the couch',math:'Open the math book',desktop:'Try the program on the laptop',
+      company:'Look at the company books',school:'Visit the school',library:'Find a book in the library',
+      recording:'Listen to Lulu’s tape',matinee:'Watch Little Pumpkin',research:'Try the bowl experiment',
+      lantern:'Carve a face in the pumpkin',we:'Read the opening of We','third-window':'Build the window together'
+    })[route]||'Follow the thought';
+  }
   function conversation(key,t,bed){
     const left=get('unfinished.'+key);
     if(left&&left.day!==today(t)&&!bed){
       set('unfinished.'+key,null);event('morning-answer-'+key,FarmLife.names[key]+' finished last night’s sentence in the kitchen.');
       return show('The rest of the sentence',say(key,'I was halfway through telling you something last night.')+
-        text(left.prompt)+say(key,left.answer),[['Stay with that thought',left.route,'more'],['How did you sleep?',()=>affection(key,'hug')]]);
+        text(left.prompt)+say(key,left.answer),[[follow(left.route),left.route,'more'],['How did you sleep?',()=>affection(key,'hug')]]);
     }
     if(bed)return pillowTalk(key,t);
     const q=turn(key+'.day',key==='mei'?[
       ['I think I know when she’s about to invent a word. She looks at my mouth and then at the thing and then back at my mouth.','What did she call it?','She hasn’t said it yet. That’s the bit I’m trying to remember.','words'],
-      ['Do you remember driving all that way and then we’d just sit and eat?','Where did the time go?','A lot of it went on the road, Bunny. I liked the eating part.','california'],
+      ['Do you remember driving all that way and then we’d just sit and eat?','Which meal do you remember?','The one when we took the wrong exit. You tried to draw the right one on a napkin. I kept that napkin for years, Bunny.','california'],
       ['When nobody else knows a joke the two of us know, where is the joke?','Tell it to someone.','That’s exactly the problem. Then it’s a different joke.','capsule'],
       ['Suppose “home” is a verb.','Can you conjugate it?','I home. You home. We homed. He was going to home an hour ago but he is still at IHOP.','family'],
       ['She calls the drawings “pictures of us” even when she’s only drawn one person.','Which person?','It depends which way you turn it.','gallery'],
@@ -501,11 +513,11 @@ window.FarmHearth=(()=>{
       ['The first thing I want when our books pay for both of us is a Tuesday.','What’s on Tuesday?','Absolutely nothing. That’s why I want it.','company'],
       ['Somebody has to be the first person to walk into that school.','What will we teach?','I think we should ask what they brought.','school'],
       ['You know what would make this book easier to understand?','What?','If people could open it and walk around inside it.','library'],
-      ['I’ve been thinking about the end of that story where the two of them finally…','Finally what?','…','couch']
+      ['I’ve got the ending now. The two of them finally…','Finally what?','Move over. I have to show you. You’re sitting on the page.','couch']
     ]);
     show('A minute together',say(key,q[0]),[[q[1],()=>{
-      event('line-'+key+'-'+q[3],q[2]==='…'?'The sentence Ramya finished in her sleep.':FarmLife.names[key]+' — '+q[2]);
-      show('A minute later',say(key,q[2]),[['Keep that thought',q[3]],['Stay quiet',closeModal]]);
+      event('line-'+key+'-'+q[3],FarmLife.names[key]+' — '+q[2]);
+      show('A minute later',say(key,q[2]),[[follow(q[3]),q[3]],['Stay quiet',closeModal]]);
     }],['Sit with her',()=>affection(key,'hug')]]);
   }
   function pillowTalk(key,t){
@@ -534,10 +546,10 @@ window.FarmHearth=(()=>{
           event('nod-off-'+key,'The rest of the sentence would have to wait for morning.');
         }else event('pillow-'+key+'-'+page%topics.length,FarmLife.names[key]+' — '+answer);
         const after=show('A minute later',canvas(132,61,'Three heads on the same pillow')+say(key,answer)+
-          (sleepy?text('You wait for the next word. Her hand goes heavy in yours.'):''),[
-          sleepy?['Let her sleep',closeModal,'sleep']:['Keep that thought',q[3],'more'],
+          (sleepy?text('Her hand goes heavy in yours. Ask her in the morning and she might remember the rest.'):''),[
+          sleepy?['Let her sleep',closeModal,'sleep']:[follow(q[3]),q[3],'more'],
           group('Follow the thought',[window.FarmNocturne?.pillow?.(key,page,sleepy),
-            !sleepy&&['Still awake?',()=>pillowTalk(key,t),'again']]),['Stay quiet',closeModal]]);
+            !sleepy&&['Still awake?',()=>pillowTalk(key,t),'again']]),!sleepy&&['Stay quiet',closeModal]]);
         hugScene(after,key,'bed',null,sleepy?[key]:[]);
       },'answer'],['Sit with her',()=>affection(key,'bed'),'stay']]);
     hugScene(root,key,'bed');
@@ -838,7 +850,7 @@ window.FarmHearth=(()=>{
     }
     const spot=s=>[s,()=>house(s),null,items.filter(k=>positions[k]===s).map(k=>stuff[k][0]).join(' · ')];
     const hidden=[...new Set(Object.values(positions))].filter(k=>k!=='your pocket'&&!Object.hasOwn(shelves,k));
-    show('Around the house',text(pocket?'You’re carrying '+stuff[pocket][0]+'.':'The things we put down without thinking.'),[
+    show('Around the house',text(pocket?'You’re carrying '+stuff[pocket][0]+'.':'Pick a room to see what someone left there. You can carry one thing at a time.'),[
       group('Kitchen and hallway',[
         group('In the kitchen',['the kitchen counter','the dining table'].map(spot)),
         group('By the steps',['the front mat','the pile by the steps','the basket'].map(spot))

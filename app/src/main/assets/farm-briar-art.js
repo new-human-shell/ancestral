@@ -475,6 +475,81 @@ window.FarmBriarArt=(()=>{
       }
       box(91,26-v.n,48,11,fog);r(95,29-v.n,39,3,paper);return;
     }
+    if(key==='snapshot'){
+      const name=v.dog;
+      if(v.room==='wire'){
+        // Only Mickey's portrait survives. Charlie is a drawing on a
+        // loose page. The postmark, creases and paw belong to Piper's note.
+        a.room('#567567',bark,0,52);
+        a.window(11,6,53,37,true);a.books(116,35,6);
+        for(let i=0;i<3;i++)box(92,36+4*i,70,5,[teal,plum,oak][i],ink,paper);
+        a.table(83,79,156);
+        if(name==='charles'){
+          box(55,9,55,59,paper,oak,cream);
+          for(let j=0;j<8;j++)r(58,17+j*6,49,1,'#c3bda3');
+          text(82,14,'CHARLIE',bark);dog(name,82,62,'down',0,2);
+          for(const dx of [-10,9]){
+            e(130+dx,66,8,6,ink);e(130+dx,66,6,4,glass);
+            line(127+dx,65,131+dx,62,paper);
+          }
+          r(127,65,7,2,ink);line(112,65,103,55,ink,2);
+        }else{
+          dog(name,70,72,'down',0,3);
+          box(87,49,58,26,leaf,ink);box(89,51,54,22,paper,sage);
+          line(90,52,113,63,oak);line(141,52,113,63,oak);
+          r(111,52,1,20,'#d9c49f');r(123,52,1,20,'#d9c49f');
+          r(90,62,52,1,'#d9c49f');
+          for(const [u,b] of [[107,60],[111,58],[115,58],[119,60]])e(u,b,1,2,teal);
+          e(113,65,4,3,teal);r(111,62,5,3,teal);
+          box(132,53,9,8,red,bark,cream);e(136,57,2,2,gold);
+          if(name==='mickey'){
+            e(91,63,8,5,bark);e(91,62,7,5,cream);
+            for(let i=0;i<2;i++)r(89+i*4,63,1,3,oak);
+          }else{paperSlip(19,62);paperSlip(21,57);paperSlip(24,52);}
+        }
+      }else if(v.room==='signals'){
+        a.horizon(30,true);a.fade(30,h,[blue,teal,navy]);tower(140,68);
+        for(let j=0;j<10;j++)box(-1+j*18,62,19,29,wood,bark,tan);
+        box(12,33,46,32,bark,ink,oak);r(15,36,40,5,gold);
+        for(let j=0;j<7;j++)r(16+j*4,45,2,15,ink);
+        e(48,53,5,5,ink);e(48,53,3,3,cream);r(18,14,2,20,ink);
+        dog(name,88,77,'down',0,3);paperSlip(119,68);
+      }else if(v.room==='woods'){
+        a.meadow(24);for(let j=0;j<6;j++)stamp('pine',j*30,46+j%2*6);
+        a.lane(117,54,30,88,13);cottage(125,63);
+        dog(name,66,76,'down',0,3);
+        if(name==='archie')dog('jack',128,44);
+        if(name!=='oscar'){
+          box(82,56,35,20,paper,bark);
+          for(let j=0;j<3;j++)box(84+j*11,58,10,16,cream,bark);
+          line(86,68,113,62,teal,2);line(106,73,129,57,bark,3);line(106,73,129,57,gold);
+        }
+        flowers(4,78,8);
+      }else{
+        a.meadow(25);flowers(4,77,10);flowers(126,79,10);
+        if(v.room==='garden'){
+          camper(95,60);dog('yogi',60,74,'down',0,2);dog('whiskers',88,74,'down',0,2);
+          f([[96,88],[104,78],[107,71],[118,71],[120,79],[130,88]],'#2b24365c');
+          e(113,70,7,4,'#2b24365c');
+        }else if(v.room==='barn'){
+          barn(114,78);dog(name,56,73,'down',0,3);
+          line(0,66,167,52,ink,5);line(0,67,167,53,oak,3);line(139,56,149,47,bark,3);
+        }else{
+          FarmPlacesArt.swing(a,43,67);gate(109,71,26);
+          e(107,74,17,4,'#33342d66');dog(name,106,41,'right',1,2);
+          for(let j=0;j<3;j++)r(73-j*4,22+j*5,12,1,cream);
+        }
+      }
+      // Warm stock, a few pinholes and the four paper corners.
+      r(0,0,w,h,'#efaf6333');
+      for(let i=0;i<75;i++)r(noise(i,2)%w,noise(i,3)%h,1,1,'#fff9e358');
+      for(const x of [0,w-1])for(const y of [0,h-1]){
+        const dx=x?-1:1,dy=y?-1:1;
+        f([[x,y],[x+dx*11,y],[x,y+dy*11]],bark);
+        f([[x,y],[x+dx*9,y],[x,y+dy*9]],tan);
+      }
+      return;
+    }
     if(key==='portrait'){
       a.meadow(24);flowers(7,54,11);flowers(111,56,12);
       e(83,69,27,5,dark);dog(v.dog,84,70,'down',0,3);

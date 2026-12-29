@@ -33,6 +33,77 @@ window.FarmBriar=(()=>{
   }
   const faces={buddy:'Buddy',yogi:'Yogi',whiskers:'Whiskers',petie:'Petie',roxy:'Roxy',mickey:'Mickey',
     piper:'Piper',charles:'Charles',jack:'Jack',archie:'Archie',oscar:'Oscar'};
+  // The dogs' snapshots stay in your hands. The story behind each one
+  // can be played here too. Only a labelled trip ever changes the map.
+  const snapshots={
+    mickey:['wire','Piper’s letter',
+      'Mickey has his paw on the envelope. The crease runs straight across the little green paw print.',
+      '“Mick would let me take the letter out to read it to him. He’d put his foot down if I tried to turn the page.”',
+      'Grandma tucked the letter between two diaries. Six pages have come loose. The Wilmington postmark will help you find Mickey’s.'],
+    piper:['wire','The last stamp',
+      'Piper has lined up the envelopes by the window. One carries a green paw print where the stamp should go.',
+      '“She was writing to Mickey. The post office was farther from the house than Mickey was.”',
+      'Look for the Wilmington postmark and the creases from Mickey’s pocket when you sort the diary pages.'],
+    charles:['wire','The missing portrait',
+      'Grandma kept a picture of Charlie’s spectacles on his diary. Archie drew the rest of Charlie in pencil.',
+      '“I remember how low he wore them. If he wanted to see you properly, he’d look over the top.”',
+      'There are loose pages from two diaries in this sleeve. Charlie wore the glasses and kept the diary from the west.'],
+    petie:['barn','A tight fit',
+      'The stick runs all the way out of the picture. Grandma took two steps back for the next shot. That one cuts it off too.',
+      '“He got through the cattle gate with it once. He stood there waiting for me to open it so he could show me again.”',
+      'Try carrying the stick through the gates on Grandma’s little board. You’ll need room to turn it.'],
+    buddy:['signals','A note on his cuff',
+      'Buddy sits beside the radio. His wet shirt is hanging up to dry. There are pencil marks on one cuff.',
+      '“He heard Whiskers go down off the coast. The pencil was tied to the telephone and the logbook was just out of reach.”',
+      'In the family rescue story, the stations that heard the call can help you find the boat.'],
+    yogi:['garden','The left seat',
+      'Yogi got to the blue camper first. Whiskers is already leaning over to share his seat.',
+      '“You can tell which Sunday it was. Buddy brought that camera with a timer. He got a dozen lovely pictures of his tail.”',
+      'Try the timer and see if you can get Buddy into the picture with the brothers.'],
+    whiskers:['garden','A Sunday drive',
+      'Whiskers has his chin on Yogi’s shoulder. If you look just below their feet, you can see the photographer’s shadow.',
+      '“It took a long time to get those two to stay. Every time Buddy walked back to the camera they went along to help.”',
+      'Work the shutter timer so Buddy can join the two brothers before the camera goes off.'],
+    oscar:['woods','The name on the sleeve',
+      'Somebody wrote “Jack” on the sleeve. Oscar keeps nosing the corner where the black patch over his ear shows through.',
+      '“We spent that whole afternoon calling for Jack. When I got the pictures back I put his name on everything.”',
+      'Archie tried drawing a map to get Jack home. His comic panels have slipped out of order.'],
+    jack:['woods','Across the road',
+      'Jack is standing in front of his own house. The page in his mouth is a map of the way home.',
+      '“He stopped every few yards to turn the paper round. He knew the trees. He couldn’t get them in the right order.”',
+      'Help Archie put the panels of Jack’s walk in order. Look for the window across the road.'],
+    archie:['woods','The artist at work',
+      'There’s a drawing of a window on the paper. Through the real window you can just make out Jack.',
+      '“Archie meant to draw him directions. By the time he finished the first panel Jack had come home for supper.”',
+      'Archie’s comic strip got jumbled in the envelope. Put it back together to trace Jack’s walk.'],
+    roxy:['yard','The new fence',
+      'Grandma was trying to get the red swing and the new gate in one frame. That blur above the gate is Roxy.',
+      '“She always came back. What I wanted to know was how she got out while I was standing there with the latch in my hand.”',
+      'Try the fence puzzle. Watch where Roxy goes when the ball lands on the other side.']
+  };
+  const activities={barn:'Try the gate puzzle',wire:'Sort the diary pages',signals:'Plot the rescue',
+    garden:'Try the camera timer',woods:'Reassemble the comic',yard:'Try the fence puzzle'};
+  function photograph(dog,back,reverse=false,returnLabel='Back to '+faces[dog]){
+    const {panel,canvas,action}=FarmElsewhere.ui;
+    const [key,title,caption,inscription,clue]=snapshots[dog],q=room(key),found=plates().includes(key);
+    const photo=canvas(title+' · '+caption,168,88);
+    const print='<div class="away-photo">'+(reverse?
+      '<div class="away-back">'+esc(inscription)+'<small>Grandma’s handwriting</small></div>':
+      photo+esc(title))+'</div>';
+    const earned=found?'<div class="away-pencil">Glass negative found · '+esc(q.title)+'</div>':'';
+    const root=panel(faces[dog]+' · Family album',print+'<p>'+esc(reverse?clue:caption)+'</p>'+
+      (reverse?earned:'')+'<div class="away-actions">'+action('flip',reverse?'See the photograph':'Turn it over','green')+
+      (reverse?action('activity',(found?'Play again · ':'')+activities[key]):'')+
+      action('return',returnLabel)+'</div>',{
+        flip:()=>photograph(dog,back,!reverse,returnLabel),
+        activity:()=>FarmBriarStories.use(q.action,key),
+        return:back
+      },'album');
+    if(!reverse){
+      FarmBriarArt.print(root.querySelector('canvas'),'snapshot',{dog,room:key});
+      window.FarmKeepsakes?.keep?.('dog-photo:'+dog,faces[dog]+'’s photograph',caption);
+    }
+  }
   function locals(id,t,local,dog){
     if(id===FarmDogs.pasture)return FarmDogs.locals(id,t);
     const key=id.slice(6);
@@ -150,12 +221,12 @@ window.FarmBriar=(()=>{
     let body=canvas('Six prints, the kitchen and a red line through the pastures',178,78);
     const commands={walk:()=>visit('fields'),kitchen:()=>visit('kitchen'),expose:()=>FarmBriarStories.expose()};
     body+='<p>'+(done.length===6?'All six plates are here. Bring them to the kitchen enlarger.':
-      'Archie wants everybody in one picture. Grandma says we’ll need an exposure of about a hundred years.')+'</p>'+
-      '<div class="br-actions">'+action('walk','Walk the fields','green')+action('kitchen','The kitchen')+'</div>'+
+      'Each stop opens a story you can walk through. Help the dogs in each one to collect six glass negatives for Grandma’s family portrait.')+'</p>'+
+      '<div class="br-actions">'+action('walk','Walk the fields','green')+action('kitchen','Visit the kitchen')+'</div>'+
       '<h3 class="br-count">Glass negatives · '+done.length+' / 6</h3><div class="br-rolls">';
     for(const q of rolls){
       commands[q.key]=()=>visit(q.key);
-      body+='<button type="button" class="btn" data-away="'+q.key+'"><span><small>'+(done.includes(q.key)?'✓ ':'')+esc(q.date)+'</small>'+esc(q.place)+'</span></button>';
+      body+='<button type="button" class="btn" data-away="'+q.key+'"><span><small>'+(done.includes(q.key)?'✓ ':'')+esc(q.date)+'</small>'+esc('Visit '+q.place.replace(/^The /,'the '))+'</span></button>';
     }
     body+='</div>'+(done.length===6?'<div class="br-actions">'+action('expose','Develop the sitting','green')+'</div>':'');
     const root=panel('The Russell family sitting',body,commands,'briar');
@@ -173,5 +244,5 @@ window.FarmBriar=(()=>{
   }
   FarmLife.register({'briar-map':map,'briar-fence':()=>use({id:'fence',briar:'yard'}),
     'briar-court':()=>use({id:'court',briar:'barn'})});
-  return {has,locals,make,use,meet,map,enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
+  return {has,locals,make,use,meet,map,photograph,hasPhoto:dog=>Object.hasOwn(snapshots,dog),enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
 })();

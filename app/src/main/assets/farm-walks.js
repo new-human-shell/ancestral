@@ -9,12 +9,67 @@ window.FarmWalks=(()=>{
     const a=FarmPlacesArt.kit(canvas);
     return {...artist(c.id)(a,t),canvas,a};
   }
+  // An optional stop along the walk. The player can leave or retry without
+  // losing their route. Only the completed action writes a journal entry.
+  function stop(c,t){
+    const back=['Back to the view',()=>pause(t),'view'];
+    const ask=(title,line,answers)=>FarmPage.scene(title,line,[...answers,back]);
+    const finish=(id,title,line)=>{
+      FarmLife.event(id,line);
+      ask(title,line,[]);
+    };
+    if(c.id==='wilmington'){
+      const line=loose=>ask('Cape Fear Riverwalk',loose?
+        'The loop slips off the piling. The red float is still pinned under the plank. A little wave is coming.':
+        'The fishing line has looped around a piling. Every time the boat rocks, the loop pulls tighter.',
+        loose?[
+          ['Lift as the water rises',()=>finish('riverwalk-float','Free of the dock',
+            'I lifted the line with the tide. The little red float came bobbing out, its white stripe bright as a new tooth.'),'lift'],
+          ['Pull from the bank',()=>line(false),'pull']
+        ]:[
+          ['Reel it in',()=>ask('A tight knot','The line sings like a plucked string. The float barely moves.',
+            [['Let the line go slack',()=>line(true),'slack']]),'reel'],
+          ['Let the line go slack',()=>line(true),'slack']
+        ]);
+      return ['Free the fishing line',()=>line(false),'float'];
+    }
+    if(c.id==='boone'){
+      const listen=again=>ask('Blue Ridge Mill',[
+        again?'The clicks come from the gears. Listen for the paddle that reaches the water first.':
+          'One paddle is longer. You close your eyes. Which sound comes around just once every turn?',
+        'Click, splash. Click, splash. Click, THUMP. Click, splash. Click, splash. Click, THUMP.'
+      ],[
+        ['The deep thump',()=>finish('mill-paddle','One long paddle',
+          'I picked out the long paddle by its thump. A sliver of wood in the millrace had worn as smooth as a spoon.'),'thump'],
+        ['The click',()=>listen(true),'click']
+      ]);
+      return ['Listen to the mill wheel',()=>listen(false),'paddle'];
+    }
+    if(c.id==='santabarbara'){
+      const draw=steady=>ask('A pencil and a folded map',steady?
+        'The pier holds still at last. On the back of the map, where will you put the first pencil mark?':
+        'Through the brass telescope the whole wharf jumps every time you lean on the railing.',steady?[
+          ['Start with the horizon',()=>finish('wharf-sketch','Cabrillo Boulevard',
+            'I drew the horizon straight across the fold in my map. Now when I open it, the Pacific goes on for another page.'),'horizon'],
+          [t.night?'Draw the lights first':'Start with the pelican',()=>finish('wharf-sketch','Cabrillo Boulevard',t.night?
+            'I drew the lights of Stearns Wharf twice. The ones in the water took up most of the page.':
+            'I sketched a pelican with its belly on the water. Its reflection did the rest of the work.'),'detail']
+        ]:[
+          ['Step back from the rail',()=>draw(true),'steady'],
+          ['Try drawing it anyway',()=>ask('A crooked pier','The wharf on the paper has three very sharp corners.',
+            [['Take your weight off the rail',()=>draw(true),'steady']]),'draw']
+        ]);
+      return ['Sketch the wharf',()=>draw(false),'sketch'];
+    }
+  }
   function pause(t){
     const c=FarmTowns.here(),view=scene(c,t),{look}=view;
     const row=(name,go,id)=>[name,()=>{closeModal();FarmGame.walkTo({kind:'portal',id:go});},id];
+    const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=['Stay here',closeModal,'linger'];
+    const nearby=activity&&video?[FarmPage.group('Stay a while',[activity,stay],activity[0])]:[activity,stay];
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
-        window.FarmVideos?.offer(c),['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
+        video,...nearby,row('Walk into '+c.name,'town','walk-town'),
         row(c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;

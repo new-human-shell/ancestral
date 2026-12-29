@@ -394,7 +394,7 @@ window.FarmKit=(()=>{
   function purchases(refresh){
     const bag=state.farm?.pantry;
     if(!bag?.length||FarmLife.visiting)return document.createDocumentFragment();
-    const snacks=Object.values(FarmLondon.snacks),stacks=new Map();
+    const snacks=[...Object.values(FarmLondon.snacks),...Object.values(window.FarmTeeter?.snacks||{}),...(window.FarmKeepsakes?.meals||[])],stacks=new Map();
     for(const item of bag.slice().reverse()){
       const food=snacks.find(s=>s.item===item||s.single===item);
       const name=food?.single||item;
@@ -458,7 +458,7 @@ window.FarmKit=(()=>{
     }
     if(!FarmLife.visiting){
       const actions=el('div','kit-actions');
-      actions.append(action('Backpack',()=>FarmYard.pack(),'pack','bag'),action('Save / load',()=>FarmSave.menu(),'save','journal'));panel.append(actions);
+      actions.append(action('Backpack',()=>FarmYard.pack(),'pack','bag'),action('Collection',()=>FarmKeepsakes.cabinet(),'collection','journal'),action('Save / load',()=>FarmSave.menu(),'save','journal'));panel.append(actions);
     }
   }
   function journal(panel){

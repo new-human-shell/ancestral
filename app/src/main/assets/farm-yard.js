@@ -12,7 +12,7 @@ window.FarmYard=(()=>{
     glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato'};
-  // Advance on pickup, independent of the weather's flight and dialogue rolls.
+  // Keep the crop rotation independent of weather and dialogue rolls.
   const mix=['carrot','wild','sunflower','bean','pumpkin','turnip','tomato'];
   const original=['turnip','sunflower','bean'];
   const seedName=k=>k==='wild'?'Wild seeds':crops[k]+' seeds';
@@ -172,11 +172,11 @@ window.FarmYard=(()=>{
   }
   function eat(key){
     const q=read();if(!(q.stuff[key]>0))return pack();
-    q.stuff[key]--;q.energy=Math.min(full,q.energy+(key==='coffee'?3:5));
+    q.stuff[key]--;q.energy=Math.min(full,q.energy+(key==='coffee'?3:key==='smoked'?6:key==='soup'?9:5));
     if(FarmLife.merge({yard:q})){update();pack();}
   }
   function snack(food){
-    if(FarmLife.visiting||!Object.values(FarmLondon.snacks).includes(food))return;
+    if(FarmLife.visiting||![...Object.values(FarmLondon.snacks),...Object.values(window.FarmTeeter?.snacks||{}),...(window.FarmKeepsakes?.meals||[])].includes(food))return;
     const before=state.farm,bag=before?.pantry;
     if(!bag)return;
     // Finish an open packet before starting another. Splitting in place
@@ -207,15 +207,19 @@ window.FarmYard=(()=>{
       '<div class="yard-counts">'+cells+'</div>'+(packets.length?fine(packets.join(' · ')):'')+
       fine(FarmIV.keys(FarmDay.time()).map(k=>'Key · '+k).join('   '))+
       fine(visual({id:'bench:94:130',resource:'bench'}).built?'There’s room for two on the bench.':'A bench for two takes 4 wood and 2 stone. Look for the boards by the house.'),[
+      !FarmLife.visiting&&['Make, cook or sell',FarmKeepsakes.workshop,'workbench','$'+(state.farm?.coins??1000)+' in game money'],
+      !FarmLife.visiting&&['Things worth keeping',FarmKeepsakes.cabinet,'collection',FarmKeepsakes.collection().size+' collected'],
       FarmPage.group('Take a break',[
+        q.stuff.smoked>0&&['Eat smoked fish',()=>eat('smoked'),'smoked','+6 energy'],
+        q.stuff.soup>0&&['Eat garden soup',()=>eat('soup'),'soup','+9 energy'],
         q.stuff.coffee>0&&['Drink coffee',()=>eat('coffee'),'drink','+3 energy'],
         q.stuff.pastry>0&&['Eat a pastry',()=>eat('pastry'),'pastry','+5 energy'],
-        q.energy<full&&['Take a breather',rest,'rest']]),['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']],'yard');
+        q.energy<full&&['Take a breather',rest,'rest']]),FarmPage.group('Help and saves',[['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']])],'yard');
     root.querySelector('.yard-counts').before(FarmKit.purchases(pack));
   }
   function help(){
     scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with ZL and ZR, face your target and press Y or C. Tap the phone anytime to open it.',[
-      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. Each packet mixes several kinds of seeds. Pick a seed at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
+      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Pick a seed at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
   }
@@ -231,16 +235,23 @@ window.FarmYard=(()=>{
     return true;
   }
   function supply(q,k,n){q.stuff[k]=(q.stuff[k]||0)+n;}
-  function addSeeds(count){
+  // A falling packet is a preview, not a save. Carry its starting variety
+  // through to collection, even if the player picks up a later packet first.
+  function seedPacket(count,offset=read().seedOffset||0){
+    const kinds=Array.from({length:Math.min(count,mix.length)},(_,i)=>mix[(offset+i)%mix.length]);
+    return {kinds,offset,next:(offset+count)%mix.length,label:kinds.map(k=>crops[k]).join(' · ')};
+  }
+  function addSeeds(count,offset){
     if(FarmLife.visiting||!Number.isSafeInteger(count)||count<=0)return false;
     const q=read();
     if(!Number.isSafeInteger(q.stuff.seeds+count))return false;
-    const offset=(q.seedOffset||0)%mix.length;
-    for(let i=0;i<mix.length;i++){
-      const key=mix[(offset+i)%mix.length],n=Math.floor(count/mix.length)+(i<count%mix.length?1:0);
-      if(n)q.seedKinds[key]=(q.seedKinds[key]||0)+n;
-    }
-    q.seedOffset=(offset+count)%mix.length;
+    const start=q.seedOffset||0;
+    const {kinds}=seedPacket(count,offset??start);
+    kinds.forEach((key,i)=>{
+      const n=Math.floor(count/mix.length)+(i<count%mix.length?1:0);
+      q.seedKinds[key]=(q.seedKinds[key]||0)+n;
+    });
+    q.seedOffset=(start+count)%mix.length;
     supply(q,'seeds',count);
     if(!FarmLife.merge({yard:q}))return false;
     update();return true;
@@ -278,7 +289,7 @@ window.FarmYard=(()=>{
         if(selected==='line')return cast();
         return refill();
       case 'soil':
-        if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over the bag it drops, or tap the bag.',[
+        if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over a falling seed or tap it to collect it.',[
           ['Call YHWH',()=>{closeModal();FarmGame.summonYahweh();},'summon'],
           away],'yard');
         if(v.stage==='bare')return scene('A little patch of earth',q.stuff.seeds+(q.stuff.seeds===1?' seed':' seeds')+' · What would grow here?',
@@ -349,10 +360,7 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
-    seedLabel(count){
-      const offset=read().seedOffset||0;
-      return Array.from({length:Math.min(count,mix.length)},(_,i)=>crops[mix[(offset+i)%mix.length]]).join(' · ');
-    },
+  return {read,mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
+    seedPacket,seedLabel:count=>seedPacket(count).label,
     get selected(){return selected;},get glasses(){return glasses&&!FarmLife.visiting;}};
 })();

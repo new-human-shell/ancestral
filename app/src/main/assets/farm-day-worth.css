@@ -1,0 +1,62 @@
+/* Pixel binding and controls, scalable printed pages. */
+#modal[data-kind=day-worth]{
+  width:min(calc(100% - 12px),680px);height:min(96vh,970px);
+  height:min(calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),970px);
+  max-height:calc(100% - 12px);overflow:hidden;overscroll-behavior:contain;
+  background:#f2d296;border-color:#543429;box-shadow:0 3px #543429,inset 0 0 0 2px #d3a169
+}
+#modal[data-kind=day-worth] .dialog-inner{height:100%;padding:0;display:flex;flex-direction:column}
+#modal[data-kind=day-worth] .dialog-head{gap:6px;margin:0;padding:4px 6px 4px 12px;background:#14494f;color:#fff1c1;box-shadow:inset 0 -2px #103139}
+#modal[data-kind=day-worth] .dialog-head h2{font-size:clamp(18px,5.6vw,24px);text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#modal[data-kind=day-worth] #editor{flex:1;min-height:0;margin:0}
+#modal .dw{height:100%;display:flex;flex-direction:column;min-height:0;color:#352722;--dw-accent:#14494f}
+#modal .dw-bar{display:flex;gap:5px;align-items:center;justify-content:space-between;padding:5px 7px 7px}
+#modal .dw-bar button{
+  font:400 clamp(16px,4.8vw,21px)/1 var(--farm-pixel);background:#ffecbd;
+  border:2px solid #965d3d;box-shadow:inset 0 2px #fff7da,0 2px #965d3d;
+  min-width:42px;min-height:43px;padding:4px 7px;touch-action:manipulation
+}
+#modal .dw-bar button:active{transform:translateY(2px);box-shadow:none}
+#modal .dw:not([data-mode=read]) [data-worth=menu]{display:none}
+#modal .dw-bar [data-worth=smaller]{margin-left:auto}
+#modal .dw-foot button{min-width:5em}
+#modal .dw-foot [data-worth=next]{background:var(--dw-accent);color:#fff5cf;border-color:#0d3238;box-shadow:inset 0 2px #37726c,0 2px #0d3238}
+#modal .dw-foot span{font:15px/1.1 Georgia,serif;font-variant-numeric:tabular-nums}
+#modal .dw-paper{
+  flex:1;min-height:0;min-width:0;margin-inline:4px;padding:clamp(9px,2.8vw,20px) clamp(12px,4.4vw,34px);
+  border-block:1px solid #b68450;box-shadow:inset 3px 0 #eadcb8,inset -2px 0 #eadcb8;
+  background:#fffbef;--farm-pixel:Georgia,'Times New Roman',serif;
+  font:400 var(--dw-size)/1.48 var(--farm-pixel);overflow-wrap:anywhere;
+  -webkit-text-size-adjust:100%;user-select:text;-webkit-user-select:text
+}
+#modal .dw-paper article,#modal .dw-list{height:100%;outline-offset:2px;outline-color:#ccad72}
+#modal .dw-paper article{column-count:1;column-fill:auto;column-gap:28px;overflow:hidden;touch-action:pan-y pinch-zoom}
+#modal .dw-paper p{margin:0 0 .76em;line-height:1.48;orphans:2;widows:2;white-space:pre-line;font-synthesis:weight style}
+#modal .dw-paper a{color:#046461;text-decoration:underline;text-underline-offset:2px}
+#modal .dw-paper h3,#modal .dw-paper h4{line-height:1.17;color:var(--dw-accent);margin:0 0 .7em;break-after:avoid}
+#modal .dw-paper h3{font-size:1.45em}
+#modal .dw-paper h4{font-size:1.1em}
+#modal .dw-part{color:#895337;font:600 .71em/1.25 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.75em;break-after:avoid}
+#modal .dw-list{overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:thin}
+#modal .dw-list>button{display:block;width:100%;font:inherit;line-height:1.2;min-height:44px;padding:9px 4px;background:none;text-align:left;border:0;border-bottom:1px solid #dcceb1}
+#modal .dw-list>button:focus-visible{outline-offset:-3px}
+#modal .dw-list>button[aria-current]{background:#f7e7bd;box-shadow:inset 4px 0 #b14737;padding-left:12px}
+#modal .dw-list h4{margin:1.2em 0 .35em;color:#835338}
+#modal .dw-jacket{text-align:center;max-width:28em;margin:0 auto}
+#modal .dw-jacket h3{font-size:1.2em;line-height:1.24;text-wrap:balance}
+#modal .dw-jacket p{text-align:left;font-size:.93em}
+#modal .dw-jacket button{display:block;margin:8px auto 22px;border:2px solid #182741;padding:5px;background:#c28d51;box-shadow:-4px 0 #1b363f,0 3px #e7ca8b,0 5px #70442d,3px 8px #35201828}
+#modal .dw-jacket canvas{display:block;width:clamp(100px,31vh,220px);max-width:57vw;image-rendering:pixelated}
+@media(max-width:360px){
+  #modal .dw-bar{gap:4px;padding-inline:5px}
+  #modal .dw-bar button{padding-inline:4px}
+  #modal .dw-foot button{min-width:4.6em}
+  #modal .dw-jacket canvas{width:clamp(88px,24vh,165px)}
+}
+@media(max-height:450px) and (orientation:landscape){
+  #modal .dw-paper{padding-block:6px}
+  #modal .dw-bar{padding-block:2px 4px}
+  #modal .dw-bar button{min-height:36px}
+  #modal .dw-jacket button{float:left;margin:5px 16px 8px 6px}
+  #modal .dw-paper p{orphans:1;widows:1}
+}

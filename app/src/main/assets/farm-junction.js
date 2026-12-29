@@ -520,6 +520,7 @@ window.FarmJunction=(()=>{
       const {x,y,name}=site;
       const kind=site.kind==='left'?left:site.kind==='right'?right:site.kind;
       if(kind==='airport')continue;
+      if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='jarrod'||kind==='parents'){
         const draw=kind==='jarrod'?window.FarmJarrod?.cottage:window.FarmNeighborsArt?.parents;
         if(draw){draw(a,x,y,t);plaque(x,y+3,name,navy);continue;}

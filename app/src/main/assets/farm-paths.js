@@ -15,6 +15,19 @@ window.FarmPaths=(kind,buttons)=>{
   function plan(){
     // Put the experiment or invitation first. A second tap can change its
     // settings, revisit a keepsake or take a different route.
+    if(kind==='life-neighbor'){
+      // Regulars can bring an errand to the counter. Let them finish it
+      // without looking through the newspaper or the lunch menu first.
+      if(has('sip-club'))return [
+        ...take('pots'),at('At the counter','sip-club blue-plate','Coffee and lunch'),
+        at('Around the tables','table news chair')];
+      if(has('five'))return [
+        ...take('five'),at('At the counter','order blue-plate exchange'),at('In the booths','mara table')];
+      if(has('class'))return [
+        ...take('paper'),at('Pictures for the wall','hang draw'),at('Around the classroom','word class')];
+      if(has('boat')||has('backroad'))return [
+        ...take('boat hat read'),at('In the paper','paper backroad')];
+    }
     if(kind==='life-page'){
       if(has('spool')&&has('step'))return [...take('run step'),at('Games & disks','play spool'),at('Keys, case & desks','word case child')];
       if(has('shape-a'))return [...take('go'),at('Change shapes','shape-a shape-b'),at('Weight & slope','mass incline'),...take('question')];

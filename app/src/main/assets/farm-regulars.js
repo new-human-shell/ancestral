@@ -51,11 +51,11 @@ window.FarmRegulars=(()=>{
     function talk(line,choices=[],aside=''){
       const speech='<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+(greeting?text(local(greeting)):'')+(line?text(local(line)):'')+'</div></div>';
-      show(p.name,(aside?fine(local(aside)):'')+speech,[name==='Jo'&&['Enter my number',FarmCoffee.checkIn,'sip-club','Coffee'],window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
+      show(p.name,(aside?fine(local(aside)):'')+speech,[name==='Jo'&&['Check in for coffee',FarmCoffee.checkIn,'sip-club','Coffee'],window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
     }
     function table(){
       const guests=FarmDay.locals(area,t).slice(1).filter(q=>!q.counterRole);
-      return guests.length&&['At the corner table',()=>{
+      return guests.length&&['See who’s at the corner table',()=>{
         const lines=guests.map(q=>({
           Bea:'Bea is folding the newspaper back to the comics.',
           Cal:'Cal has turned his screen sideways to fit more code.',
@@ -84,8 +84,8 @@ window.FarmRegulars=(()=>{
           t.dayOfWeek===2&&t.minutes>=540&&t.minutes<720?'Isha’s here with her blue folder. Same two chairs every Tuesday.':
           n?turn(['You can leave your things. I’ll watch them.','You’re early. I haven’t had my own coffee yet.','I saved you the end piece. It’s mostly crust.']):'';
         talk(get('sideStreet',{}).seedGift?'“If you’re looking for your flowers I’ve put them in the window. Turn right at the pot of coffee.”':line,[s.coffee==='idea'&&choice('pots','What would help with the pots?',()=>{
-          s.coffee='asked';reply('“I want to see how long it’s been since I made the coffee. I’m usually halfway across the room with my hands full.”');
-        }),table(),['The paper by the sugar','street-paper','news'],
+          s.coffee='asked';reply('“Tell Cal I need to see how old the coffee is from the ovens. Here, try reading that little clock with a hot tray in each hand.”');
+        }),table(),['Read the paper by the sugar','street-paper','news'],
         !s.tuesday&&n>0&&['Is that chair taken?',()=>reply('“I save it for Isha on Tuesdays from nine till lunch.”'),'chair']]);
         break;
       }
@@ -97,7 +97,7 @@ window.FarmRegulars=(()=>{
             s.five=(s.five||0)+1;
             reply(s.five===1?'He dries his hand on his apron first. Smack.':s.five%2?
               'He catches your hand on the way past. He’s carrying four plates on the other arm.':'He switches hands at the last second. You both miss.');
-          }),!FarmLife.visiting&&['The usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],
+          }),!FarmLife.visiting&&['Order the usual',()=>FarmOutings.look('ihop',{id:'order'},t),'order'],
           (t.ihopWork||t.minutes<360)&&['Say hi to Hayley',()=>FarmNeighbors.waitress(t),'mara'],table(),window.FarmExchange?.receiptOption()]);
         break;
       case 'Bea':
@@ -105,7 +105,7 @@ window.FarmRegulars=(()=>{
           s.fold?'“Did the class like the '+s.fold+'? There’s a whole Sunday section left if they want it.”':
           n?turn(['“I skip straight to the corrections. Force of habit.”','“The photograph is upside down. There’s the swimming pool in the sky.”']):'“Do you suppose they’d have a use for yesterday’s paper at the preschool?”',
           [['Read this morning’s paper','street-paper','paper'],...(!s.fold?['boat','hat'].map(k=>choice(k,'Fold a paper '+k,()=>{
-            s.fold=k;reply('Bea creases the corners with a thumbnail. “That’ll do. Would you drop it off with Ms. Rose?”');
+            s.fold=k;reply('Bea flattens the last crease with her thumbnail. “Will you take it to Ms. Rose at the preschool? I want to know what the children do with it.”');
           })):[['Read together',()=>reply('For about ten minutes there’s just the sound of the paper. She slides half of it across to you.'),'read']])],
           area==='ihop'?'Lunch break · the crossword is almost finished.':'Sunday section · same seat by the wall.');
         break;
@@ -120,7 +120,7 @@ window.FarmRegulars=(()=>{
           '“Jo uses the timer every day. I took the sound out.”':s.coffee==='asked'?'“Right. One glance from across the room. What would you do?”':
           s.coffee==='idea'?'“Jo’s at Panera. She always remembers who likes what. I never thought to ask her.”':
           n?'“I’ve got five different sounds for when the coffee gets cold. Want to hear them?”':'',[
-            !s.coffee&&choice('ask','Has Jasmine said what she needs?',()=>{s.coffee='idea';reply('He looks at the five different alarm sounds on the screen. “I should probably find out.”');}),
+            !s.coffee&&choice('ask','Has Jasmine said what she needs?',()=>{s.coffee='idea';reply('He closes the laptop. “I’ve spent all morning picking a noise. Would you ask Jo at the Panera counter what she actually needs?”');}),
             s.coffee==='asked'&&pick('clock','Show the minutes in big numbers'),
             s.coffee==='asked'&&pick('chalk','Write the time on a slate'),
             done&&['What else are you building?',()=>reply('“A program that remembers where I left off. I’m trying to remember where I left off.”',[familiar&&['Where can I plug in?',()=>reply('“The booths at Panera and both work tables at True Texas BBQ. Look for the yellow sockets.”'),'outlets']]),'next']
@@ -147,7 +147,7 @@ window.FarmRegulars=(()=>{
       case 'Sid':{
         const pages=(key,title)=>choice(key,title,()=>{
           s.novel=key;
-          reply('He writes until the coffee gets cold. “I’ll finish this tonight at IHOP. Come by if you’re up.”');
+          reply('He writes until the coffee gets cold. “I’ll be at IHOP between ten and eleven tonight. Come read the first page and see if I got it right.”');
         });
         const draft=s.novel==='cake'?'The driver tilted the mirror to watch the candles. The lady with the cake had been on his route for eleven years. It was the first time he knew when her birthday was.':
           'She got off one stop early. By the time the bus arrived at her house she was already there, pulling the gate closed behind her.';
@@ -164,7 +164,7 @@ window.FarmRegulars=(()=>{
             }),
             s.novel&&(area==='ihop'||s.published)&&choice('page','Read the first page',()=>{
               s.published=true;note('page','I read the first paragraph of a novel at the pancake counter.');
-              reply([draft,'“I’m going to leave a few copies by the bus stop.”']);
+              reply([draft,'“Olive’s always got her nose in a book. I’ll leave her a copy at the bus stop. Ask her what she thinks.”']);
             })
           ],area==='ihop'?'A plate full of crumbs. The top sheet is covered in writing.':'A novelist sharpening a pencil with a pocketknife.');
         break;
@@ -175,7 +175,7 @@ window.FarmRegulars=(()=>{
           s.tuesday?'She leans forward when the door opens. Then she goes back to the page.':
           'There are two cups in front of her. She keeps taking a sip from the same one.',[
             !s.tuesday&&choice('save','Move your things off the spare chair',()=>{
-              s.tuesday=day;reply('“Thank you. I’ve already had to defend it from three backpacks.”');
+              s.tuesday=day;reply('“Thank you. I’ve already had to defend it from three backpacks. Come back next Tuesday morning. I’d like you to meet somebody.”');
             }),
             after&&choice('wait','Sit nearby for a while',()=>{
               s.twoCups=true;note('chair','Someone had finally drunk from the second cup.');
@@ -258,7 +258,12 @@ window.FarmRegulars=(()=>{
         talk(s.lesson&&shift>s.lessonAt?s.lesson==='dots'?'“Tess showed me a trick. You can add all the odd numbers up to nineteen on a napkin without doing any arithmetic.”':
           '“Tess sat at my desk. I got to teach the last part of her lesson.”':
           n?'“My friend Tess studies at Panera. After three she goes to the pancake place.”':'',[
-            s.lesson&&['Teach me what Angela taught you.',()=>reply('He draws ten rows of ten dots on a scrap of paper, then draws a single stair around the outside. “What comes next?”',[['Try growing the square','math']]),'teach']
+            s.lesson&&['Teach me what Angela taught you.',()=>reply('He draws ten rows of ten dots on a scrap of paper, then draws a single stair around the outside. “What comes next?”',[
+              ['Twenty more dots?',()=>reply('“That’s ten down this side and ten along the bottom.” Kit folds the napkin over. “See that little hole at the corner?”'),'twenty'],
+              ['Twenty-one, counting the corner.',()=>reply('He fills in the corner. “Now it’s eleven by eleven. You didn’t even have to count the first hundred.”'),'corner'],
+              ['Open the math book','math']
+            ]),'teach'],
+            !s.lesson&&['Who drew on the napkin?',()=>reply('“Tess. She’s trying to show me why a square grows by an odd number. If you see her at Panera before lunch, ask her to draw it for you.”'),'napkin']
           ]);
       }else if(name==='Olive'){
         talk(s.published?s.novel==='cake'?'“I know that bus driver. He used to wait for me if he saw me running. How did Sid know about the cake?”':
@@ -275,7 +280,10 @@ window.FarmRegulars=(()=>{
           s.coffee==='clock'?'“The counter says five. I can tell how fresh the coffee is from out here.”':
           s.five?'“The guy at IHOP’s got everybody doing that now. Even the delivery people.”':
           n?'“I’ve seen Cal testing an alarm. I think the whole street has heard it.”':'',
-          [s.reader&&['Did you see that sheet of paper?',()=>reply('“The story? I got to the second paragraph before the bus came. I’ll get the rest tomorrow.”'),'bus']]);
+          [!s.reader&&['Where’s the fresh coffee?',()=>reply(s.coffee==='chalk'||s.coffee==='clock'?
+            '“At Panera. I check the time by the register before I decide whether to cross the street.”':
+            '“Look for Cal’s laptop at IHOP before noon, or Panera just after. He’s trying to solve that very problem.”'),'coffee'],
+            s.reader&&['Did you find the story by the bus stop?',()=>reply('“The story? I got to the second paragraph before the bus came. I’ll get the rest tomorrow.”'),'bus']]);
       }
     }
   }
@@ -292,7 +300,7 @@ window.FarmRegulars=(()=>{
         text(five?'You’re still talking about it. When you turn around, the people on the other side are already talking about something else.':FarmCoffee.local(thought)),
         [!five&&['Pull up a chair for the next table',()=>sit(true),'seat'],
          five&&['Turn around',()=>FarmPage.scene('The other conversation','“I said I could get you a piano. I didn’t say I could get it upstairs.”',
-           [['Where did it end up?','neighbor-music','music'],['I’ve seen this before','five-chairs','paper']]),'hear'],
+           [['Where did it end up?','neighbor-music','music'],['Read about the five chairs','five-chairs','paper']]),'hear'],
          ['Go back to work',closeModal,'bye']],'neighbor');
       animate(root,({rect:r,ellipse:e},n)=>{
         r(0,0,126,54,'#995338');for(let j=1;j<54;j+=7)r(0,j,126,1,'#c07740');

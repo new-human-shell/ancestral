@@ -103,6 +103,26 @@ def run(browser):
     snap('fetch')
     assert p.evaluate("FarmLife.get('discoveries').includes('pasture-peter')")
     close()
+    # An album action must leave us next to Mickey. The reconstruction
+    # is earned by sorting all six pages, never just by seeing the print.
+    walk('person','past:mickey')
+    old=p.evaluate('FarmBriar.plates()')
+    choose(1)
+    assert farm.data(p)['area']=='briar-pasture'
+    assert p.locator('#modal .away-photo canvas').is_visible()
+    assert 'Piper' in p.locator('#modal').inner_text()
+    snap('mickey-photo')
+    choose('flip')
+    assert 'Wilmington' in p.locator('#modal').inner_text()
+    choose('return')
+    assert 'Open the old photograph' in p.locator('#modal').inner_text()
+    choose(1)
+    choose('flip')
+    choose('activity')
+    assert p.locator('#modal [data-away="mickey"]').is_visible()
+    assert farm.data(p)['area']=='briar-pasture'
+    assert p.evaluate('FarmBriar.plates()')==old
+    close()
     # Both transitions happen on the threshold day, in either direction.
     for date, has_peter in [('2013-04-10', False),('2013-04-11', True),('2013-04-10',False)]:
         farm.preview_date(p,date)

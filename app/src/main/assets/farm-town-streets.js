@@ -13,7 +13,7 @@ window.FarmTownStreets=(()=>{
       ['parents','MARK AND SUSIE','parents'],['neighbor-jarrod-yard','JARROD','jarrod'],
       ['neighbor-gage','GAGE','porch'],['neighbor-nash','NASH','lodge'],['neighbor-scott','SCOTT','porch'],
       ['food-riverwalk','RIVERWALK','water'],['food-downtown','DOWNTOWN','walk'],
-      ['food-mall','INDEPENDENCE MALL','deco'],['food-pine-valley','PINE VALLEY LIBRARY','college'],
+      ['teeter','HARRIS TEETER','teeter'],['food-mall','INDEPENDENCE MALL','deco'],['food-pine-valley','PINE VALLEY LIBRARY','college'],
       ['food-star','YELLOW STAR','cafe'],['food-crown','THE CROWN','market'],['food-fries','GOLDEN FRIES','mercado']],
     edmonton:[
       ['ualberta-cab','CAB','college'],['ualberta-legislature','LEGISLATURE','dome'],
@@ -150,7 +150,7 @@ window.FarmTownStreets=(()=>{
     }
     const {canvas,move}=last,blocks=last.blocks.slice();
     const targets=sites.map(({x,y,id,name,kind,to})=>{
-      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='jarrod'||kind==='parents'?60:airport?33:47;
+      const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
       const label=airport?(c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
       if(!walk)blocks.push({key:id,x:x-wide,y:y-(airport?44:68),w:wide*2,h:airport?37:61});
       const doorX=kind==='jarrod'?x-21:x;
@@ -163,7 +163,9 @@ window.FarmTownStreets=(()=>{
       const name='Walk to '+to.name;
       targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · '+name,verb:name,x,y,
         dir:dy?(dy<0?'up':'down'):dx<0?'left':'right',arrival:{x:x-dx*21,y:y-dy*20},
-        hitbox:{x:Math.max(0,Math.min(w-76,x-38)),y:y-24,w:76,h:38}});
+        // Include the full name board above a southern arrow while
+        // leaving the lower edge clear for the landscape Select/Start pair.
+        hitbox:{x:Math.max(0,Math.min(w-76,x-38)),y:y-(dy>0?31:24),w:76,h:38}});
     }
     return {name:c.place,w,h,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
       paint(d,p,clock,now){d.drawImage(canvas,0,0);move(p,clock,now);}};

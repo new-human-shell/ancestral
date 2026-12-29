@@ -64,6 +64,45 @@ def run(browser):
     press('a')
     assert not p.evaluate('modal.open')
 
+    # Plain travel dialogue uses the same reading controls. Skipping
+    # never chooses a reply. A repeat visit starts with all the ink visible.
+    def visit():
+        p.evaluate("""() => FarmElsewhere.ui.page('Two platforms',
+            'Do you remember the long way round? The last train leaves soon.',
+            [['Wait here',()=>window.departures++],['Go home',()=>window.departures++]])""")
+        tick()
+    p.evaluate('window.departures=0')
+    visit()
+    assert unread()
+    tap('.speech-skip')
+    assert not unread() and p.evaluate('window.departures===0')
+    visit()
+    assert not unread() and not p.locator('.speech-skip').count()
+    press('ArrowDown')
+    press('a')
+    assert p.evaluate('window.departures===1')
+    p.evaluate("""()=>{
+      FarmPage.scene('Parcel','There is one parcel left.',[
+        FarmPage.group('Deliver the parcel',[
+          ['Kitchen',()=>{},'kitchen'],['Hallway',()=>{},'hallway']]),
+        ['Step away',closeModal,'leave']
+      ]);
+    }""")
+    tick()
+    tap('.way-choice')
+    p.evaluate("""() => {
+      modal.querySelector('[data-choice=kitchen]').hidden=true;
+      modal.querySelector('[data-choice=hallway]').disabled=true;
+    }""")
+    tick()
+    assert not p.locator('.way-back').is_visible()
+    assert selected()=='leave' and p.locator('.way-choice').is_disabled()
+    p.evaluate("modal.querySelector('[data-choice=kitchen]').hidden=false")
+    tick()
+    tap('.way-choice')
+    assert selected()=='kitchen'
+    tap('.dialog-head .close')
+
     p.evaluate("FarmCards.book()")
     tick()
     assert p.locator('.directory-contacts').count()==1 and not unread()
