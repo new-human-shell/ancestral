@@ -57,3 +57,7 @@
 #st .st-list [data-follow] small{color:#9befbd}
 #farm-trail{position:absolute;z-index:4;top:6px;right:53px;max-width:calc(100% - 151px);padding:6px 9px;border:2px solid #f3c375;border-radius:4px;background:#211e40e8;color:#fff2d3;font:19px/1.05 var(--farm-pixel);touch-action:manipulation}
 #farm-trail[hidden]{display:none}
+
+#st .st-list [data-mode=zombie] small{color:#ffd29b}
+#st .st-list [data-mode=zombie]::before{background:#ffc477}
+#farm-trail.zombie{color:#ffecc3;background:#4b2a39f5;border-color:#ffbb69}

@@ -223,7 +223,9 @@ window.FarmTogether=(()=>{
     }catch(e){
       if(session===state&&cycle===epoch&&!hidden()){
         failure++;
-        if(FarmFollow.outgoing()?.role)FarmFollow.end('No signal. Follow cancelled.');
+        // A renewal can retry until the live pose expires. Then the game
+        // will switch to the character's ordinary local walk.
+        if(!FarmFollow.target&&FarmFollow.outgoing()?.role)FarmFollow.end('No signal. Follow cancelled.');
         if(state.family&&[403,409,410,503].includes(e.code)){
           if(e.code===403||e.code===410)forgetFamily();else familyLeave(false);
           FarmAccess.refresh();announce(e.code===409?'Control moved to another device.':'Your family key needs to be checked.');

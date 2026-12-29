@@ -589,7 +589,7 @@ window.FarmGame=(()=>{
       position(roles.luna,'luna',{x:135,y:93,face:'right',fixed:true});
     }
     if(area==='panera'&&model.world&&!FarmYears.future()){
-      for(const k of model.pair)if(roles[k]&&FarmDay.location(k,'rabbit',time)===area)
+      for(const k of ['jason','ramya'])if(roles[k]&&FarmDay.location(k,'rabbit',time)===area)
         position(roles[k],k,FarmHearth.position(k,time,area));
     }
     if(!family.length||['yard','panera','heb','bbq'].includes(area))return;
@@ -971,7 +971,43 @@ window.FarmGame=(()=>{
   // Aim at the leader's footprints, not a fixed compass offset. Around a
   // corner the follower reaches the turn before facing in the new direction.
   let tracks=[],detour=[],blocked=0,tryAt=0;
+  // Stay with the actual resident (including the walk to the door). Only
+  // look up their next room once they have left the current scene. A local
+  // trail never borrows a peer's last position, age or clock.
+  function localTrail(role){
+    if(!playing||!FarmSpaceTime.allowed()||role===FarmLife.role||
+      !['jason','ramya','mei','luna'].includes(role)||FarmTogether.pose(role))return null;
+    if(sharedWorld()!==model.world||modal.open&&FarmNight.timeFor(model).key!==time.key)checkTime();
+    let actor=localActors().find(a=>a.role===role),origin;
+    if(!actor){
+      const home=model.houses.find(h=>h.residents.some(p=>FarmDay.role(p)===role));
+      if(!home)return null;
+      const person=home.residents.find(p=>FarmDay.role(p)===role);
+      const past=time.preview&&!model.world&&person.story&&FarmFamilyHistory.residence(role,time)!=='';
+      const place=past?FarmFamilyHistory.find(role,time)?.door:FarmDay.location(role,'rabbit',time);
+      if(!place||FarmIV.blocked(place,time))return null;
+      const house=place.startsWith('parents')?model.houses.find(h=>FarmDay.homeKind(h,model.profile)==='parents'):
+        ['rabbit','upstairs'].includes(place)?home:null;
+      const find=()=>localActors().find(a=>past?a.person.historyId===role||a.person.ivKey===role:a.role===role);
+      if((area||'outside')!==place||house&&house.id!==houseId){
+        if(!house&&place!=='outside'&&!townMaps.includes(place)&&!elsewhere(place))return null;
+        origin={map:area,house:houseId,townId:FarmTowns.key,scene,x:player.x,y:player.y,face:player.face};
+        if(!standWhere({map:place,house:house?.id,scene:place==='outside'?'outside':'inside',x:0,y:129,face:'up'}))return null;
+        tracks=[];
+      }
+      actor=find();
+      if(!actor){if(origin)standWhere(origin);return null;}
+    }
+    if(actor.carried)return null;
+    // Deep beds can be more than a normal follow distance from the floor.
+    const {x,y}=actor.bed?.approach||actor;
+    return {...presence(),x,y,face:actor.face,walking:actor.walking,localActor:actor,origin};
+  }
   function fallIn(p){
+    if(p.localActor?.bed&&passable(p.x,p.y)){
+      Object.assign(player,{x:p.x,y:p.y,face:'up',walking:false,stride:0});
+      return;
+    }
     const [u,v]=directions[p.face]||[0,1];
     const offsets=[[-u,-v],[-v,u],[v,-u],[u,v]];
     for(const gap of [19,15,12,23,27]){
@@ -986,6 +1022,17 @@ window.FarmGame=(()=>{
   }
   function joinTrail(p){
     if(!p||!playing||!FarmSpaceTime.allowed())return false;
+    if(p.localActor){
+      if(!localActors().includes(p.localActor))return false;
+      const origin=p.origin||{x:player.x,y:player.y,face:player.face};
+      if(modal.open)closeModal();
+      clearInput();standUp();fallIn(p);
+      if(dist(p,player)>42||!passable(player.x,player.y)){
+        if(p.origin)standWhere(origin);else Object.assign(player,origin);
+        return false;
+      }
+      return beginTrail(p);
+    }
     const [place,city,extra]=p.place.split(':');
     if(extra!==undefined||!!city!==FarmTowns.has(place)||city&&!FarmTowns.all.some(t=>t.id===city))return false;
     const home=['rabbit','upstairs','yard'].includes(place)?'rabbit':
@@ -1013,6 +1060,9 @@ window.FarmGame=(()=>{
       if(landed)standWhere(origin);
       return false;
     }
+    return beginTrail(p);
+  }
+  function beginTrail(p){
     if(FarmTowns.guiding)FarmTowns.guide('');
     tracks=[{x:p.x,y:p.y}];detour=[];blocked=tryAt=0;
     centerCamera();updateNear();updateHud();paint();ui.canvas.focus({preventScroll:true});
@@ -1039,7 +1089,8 @@ window.FarmGame=(()=>{
       goal={x:goal.x+(prev.x-goal.x)*k,y:goal.y+(prev.y-goal.y)*k};
       tracks.splice(0,i-1);
     }else if(dist(p,player)<=21&&!detour.length){
-      player.face=facing(p.x-player.x,p.y-player.y);
+      const target=p.localActor||p;
+      player.face=facing(target.x-player.x,target.y-player.y);
       return 0;
     }
     const aim=detour[0]||goal,gap=dist(aim,player);
@@ -2223,5 +2274,5 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {joinTrail,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {joinTrail,localTrail,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

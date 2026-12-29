@@ -1,11 +1,11 @@
-/* A follow exists for one live walk. The room serializes changes to the
-   graph. A local tap can cancel even while the reply is still in flight. */
+/* Only a live trail belongs to the shared room. A zombie walks the routine
+   already running in this copy of the game, even in a solo story. */
 'use strict';
 window.FarmFollow=(()=>{
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna'};
   const name=k=>Object.hasOwn(names,k)?names[k]:'That player';
-  const offline=k=>name(k)+' isn’t here live. Only the automatic “zombie” routine is running.';
-  let active='',request=null,renewAt=Infinity,chip;
+  const missing=k=>'Zombie '+name(k)+' has no reachable routine here.';
+  let active='',zombie=false,request=null,renewAt=Infinity,chip;
   function label(){
     if(!chip&&active){
       chip=document.createElement('button');chip.type='button';chip.id='farm-trail';
@@ -14,62 +14,83 @@ window.FarmFollow=(()=>{
     }
     if(!chip)return;
     chip.hidden=!active;
-    chip.textContent=active?'Following '+name(active)+'  ×':'';
-    chip.ariaLabel='Stop following '+name(active);
+    const who=(zombie?'Zombie ':'')+name(active);
+    chip.classList.toggle('zombie',zombie);
+    chip.textContent=active?'Following '+who+'  ×':'';
+    chip.setAttribute('aria-label','Stop following '+who+(zombie?' · Computer-controlled':' · Live'));
   }
   function end(reason='',release=true){
     if(!active&&!request)return false;
-    const was=active||request?.role;
-    active='';renewAt=Infinity;
+    const was=active||request?.role,network=!!request||!!active&&!zombie;
+    active='';zombie=false;renewAt=Infinity;
     request?.resolve?.(reason||'Follow cancelled.');
-    request=release&&FarmTogether.active()?{role:''}:null;
+    request=release&&network&&FarmTogether.active()?{role:''}:null;
     if(request)FarmTogether.flush();
     label();
     if(was&&reason&&FarmGame.isOpen())FarmGame.note(reason,5);
     return !!was;
   }
   const stop=()=>end('Stopped following.');
+  function local(role){
+    if(!FarmSpaceTime.at())FarmSpaceTime.setAt();
+    const p=FarmGame.localTrail(role);
+    if(!p||!FarmGame.joinTrail(p)){
+      const reason=missing(role);
+      if(!modal.open)FarmGame.note(reason,5);
+      return reason;
+    }
+    active=role;zombie=true;label();
+    FarmGame.note('Following Zombie '+name(role)+' · Computer-controlled',5);
+    return '';
+  }
   function start(role,valid=()=>true){
     if(!FarmSpaceTime.allowed())return 'Space Time access is required.';
-    if(!Object.hasOwn(names,role))return 'Choose a player in your shared world.';
+    if(!Object.hasOwn(names,role))return 'Choose a player.';
     if(role===FarmLife.role)return 'Space-time singularity. You’re already right behind yourself.';
-    if(!FarmTogether.members().includes(role))return name(role)+' isn’t connected here. The local character is automated. Join the same world first.';
-    end('',false);
+    if(!valid())return 'Follow cancelled.';
+    const live=!!FarmTogether.pose(role);
+    end('',!live);
+    if(!live)return local(role);
     return new Promise(resolve=>{
       request={role,resolve,valid};
       FarmTogether.flush();
     });
   }
   function outgoing(){
-    if(active&&!request&&performance.now()>=renewAt)request={role:active};
+    if(active&&!zombie&&!request&&performance.now()>=renewAt)request={role:active};
     return request;
-  }
-  function errorFor(msg,role){
-    if(msg.followError==='cycle')return 'Causality paradox. '+(msg.cycle||[]).map(name).join(' → ')+'.';
-    if(msg.followError==='denied')return 'Space Time access expired. Check your key in System.';
-    if(!Object.hasOwn(msg,'following'))return 'This world needs an update to follow players.';
-    return offline(role);
   }
   function confirm(sent,msg){
     if(sent!==request)return;
-    if(!sent&&!active)return;
     const role=sent?.role??active;
     if(!role){request=null;return;}
+    if(zombie)return;
     if(sent?.valid&&!sent.valid())return end('');
-    if(msg.following!==role||!FarmTogether.pose(role)){
-      const reason=errorFor(msg,role);
-      return end(reason,msg.following===role);
-    }
     if(!FarmSpaceTime.allowed())return end('Space Time access expired.');
+    if(msg.followError==='cycle')return end('Causality paradox. '+(msg.cycle||[]).map(name).join(' → ')+'.',false);
+    if(msg.followError==='denied')return end('Space Time access expired. Check your key in System.',false);
+    if(!Object.hasOwn(msg,'following'))return end('This world needs an update to follow players.',false);
+    const pose=FarmTogether.pose(role);
+    if(!pose){
+      // The player may have stepped away between a tap and the reply.
+      // A running trail waits for step() so a new room never closes a dialog.
+      if(sent?.resolve){
+        request=null;
+        if(msg.following===role){request={role:''};FarmTogether.flush();}
+        sent.resolve(local(role));
+      }else request=null;
+      return;
+    }
+    if(msg.following!==role)return end('Live follow ended. Choose '+name(role)+' again.',false);
     if(sent&&msg.followUntil){
       const remaining=msg.followUntil-msg.now;
       renewAt=performance.now()+(remaining>16000?remaining-15000:remaining);
     }
     if(sent?.resolve){
       if(!FarmSpaceTime.at())FarmSpaceTime.setAt();
-      if(!FarmGame.joinTrail(FarmTogether.pose(role)))return end('No safe landing here. Try again outside.');
+      if(!FarmGame.joinTrail(pose))return end('No safe landing here. Try again outside.');
       active=role;label();
-      FarmGame.note('Following '+name(role)+' · B or walk to stop',4);
+      FarmGame.note('Following '+name(role)+' live · B or walk to stop',4);
       sent.resolve('');
       FarmTogether.flush();
     }
@@ -77,11 +98,22 @@ window.FarmFollow=(()=>{
   }
   function step(){
     if(!active)return null;
+    if(!FarmSpaceTime.allowed()){end('Space Time access expired.');return null;}
     const pose=FarmTogether.pose(active);
-    if(!pose||!FarmSpaceTime.allowed()){
-      end(pose?'Space Time access expired.':offline(active));return null;
+    if(zombie){
+      if(pose){
+        end(name(active)+' is live again. Choose Follow to join them.');
+        return null;
+      }
+      const npc=FarmGame.localTrail(active);
+      if(!npc)end(missing(active));
+      return npc;
     }
-    return pose;
+    if(pose)return pose;
+    const role=active;
+    end();
+    local(role);
+    return null;
   }
-  return {start,stop,end,step,outgoing,confirm,name,get target(){return active;}};
+  return {start,stop,end,step,outgoing,confirm,name,roles:Object.keys(names),get target(){return active;},get zombie(){return zombie;}};
 })();

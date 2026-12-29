@@ -198,8 +198,7 @@ window.FarmSpaceTime=(()=>{
       display();
     };
     get('[data-st=explore]').onclick=()=>folders(false);
-    const people=['jason','ramya','mei'];
-    if(FarmTogether.members().includes('luna'))people.push('luna');
+    const people=FarmFollow.roles;
     function command(q){
       if(/^(unfollow|stop following|stop follow|follow off)( |$)/.test(q))return [''];
       if(!/^follow( |$)/.test(q))return null;
@@ -220,13 +219,34 @@ window.FarmSpaceTime=(()=>{
       waiting=false;
       if(reason&&root.isConnected&&modal.open)msg.textContent=reason;
     }
+    function identify(b){
+      const role=b.dataset.follow;
+      const mode=role===FarmLife.role?'self':FarmTogether.pose(role)?'live':'zombie';
+      if(b.dataset.mode===mode)return;
+      b.dataset.mode=mode;
+      const label=document.createElement('span'),status=document.createElement('small');
+      label.textContent='Follow '+(mode==='zombie'?'Zombie ':'')+FarmFollow.name(role);
+      status.textContent=mode==='self'?'You':mode==='live'?'● Live':'Computer-controlled · Local routine';
+      label.append(status);b.replaceChildren(label);
+    }
+    // Refresh presence only while the list of players is open.
+    let timer;
+    function watch(){
+      if(!root.isConnected||!modal.open)return;
+      for(const b of list.querySelectorAll('[data-follow]:not([data-follow=""])'))identify(b);
+      timer=setTimeout(watch,750);
+    }
     function action(role){
       const b=document.createElement('button');b.type='button';b.dataset.follow=role;
-      b.textContent=role?'Follow '+FarmFollow.name(role):'Stop following';
-      b.onclick=()=>execute(role);
-      if(role&&FarmTogether.pose(role)){
-        const live=document.createElement('small');live.textContent='● Live';b.append(live);
-      }
+      if(role)identify(b);
+      else b.textContent='Stop following';
+      b.onclick=()=>{
+        if(role&&b.dataset.mode==='zombie'&&FarmTogether.pose(role)){
+          identify(b);msg.textContent=FarmFollow.name(role)+' is live now. Tap again to follow live.';
+          return;
+        }
+        execute(role);
+      };
       return b;
     }
     find.onkeydown=e=>{
@@ -234,16 +254,19 @@ window.FarmSpaceTime=(()=>{
       const choices=command(fold(find.value));
       if(!choices)return;
       e.preventDefault();e.stopPropagation();
-      if(choices.length===1)execute(choices[0]);
-      else msg.textContent='Try follow Ramya, follow Mei or follow Jason.';
+      if(choices.length===1)list.querySelector('[data-follow]')?.click();
+      else msg.textContent='Try follow Ramya, Mei, Jason or Luna.';
     };
     function display(scroll=0){
+      clearTimeout(timer);
       const q=fold(find.value),choices=command(q);
       if(choices){
-        get('small').textContent='Live players · Shared world';
+        get('small').textContent='Live players and local characters';
         get('strong').textContent='Follow through space and time';
         go.hidden=true;msg.textContent=choices.length?'':'No such player. Try follow Ramya.';
-        list.replaceChildren(...choices.map(action));return;
+        list.replaceChildren(...choices.map(action));list.scrollTop=0;
+        if(choices.some(Boolean))timer=setTimeout(watch,750);
+        return;
       }
       const results=q?search(entries,q):row.children;
       const temporal=!q&&!row.visit&&stamp;
@@ -254,6 +277,12 @@ window.FarmSpaceTime=(()=>{
       msg.textContent=stamp==='home'?'Return to the live clock':stamp?stamp+(run.ariaPressed==='true'?' · Running':' · Paused'):'';
       const fragment=document.createDocumentFragment();
       if(!q&&FarmFollow.target)fragment.append(action(''));
+      if(!q&&row===earth){
+        const b=document.createElement('button');
+        b.type='button';b.dataset.st='follow';b.textContent='Follow someone';
+        b.onclick=()=>{find.value='follow';display();};
+        fragment.append(b);
+      }
       for(const r of results){
         const b=document.createElement('button');
         b.type='button';b.dataset.destination=r.id;b.className='st-'+(r.children.length?'folder':r.type);

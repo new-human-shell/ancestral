@@ -36,7 +36,9 @@ Under **Settings → App icon**, **Daily portraits** rotates the in-game header 
 
 ### Walking together
 
-For family play use **Phone → Keys**. In **Phone → Space Time**, enter `follow Ramya` to jump to her live location and trail her through doors. Walk, press **B**, or type `unfollow` to stop. Only players in the same active world can follow each other. A local character keeps their ordinary schedule when the real player leaves. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
+For family play use **Phone → Keys**. Open **Phone → Space Time → Follow someone** to see who is live. Pick a name or enter `follow Ramya`, `follow Jason`, `follow Mei` or `follow Luna`. Walk, press **B**, tap the follow label or type `unfollow` to stop.
+
+**Following Zombie Ramya** means you’re following the character’s routine in your copy of the game. You can do this in a solo story too. When someone leaves a live walk, you’ll follow their local character if available. When they return, the zombie walk stops. Choose Follow again to join them live. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
 
 For a separate two-player story, open **Settings → Play together → Invite someone**. Choose the other player, then share the invitation. The other player opens it in the browser or pastes it into **Play together → Use an invitation**. Check that both screens show the same six digits before opening the door. Invitations work once and last a day.
 
