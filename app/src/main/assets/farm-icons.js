@@ -79,7 +79,7 @@ window.FarmIcons=(()=>{
       const data=await FarmTrust.api('trust-me',{portraits:true,day});
       if(id!==request)return;
       if(device!==localStorage.getItem(deviceKey))return forgetPortrait();
-      if(!data.linked)return forgetPortrait('Open your account invitation or paste its link in Phone → Invite → Enter code.');
+      if(!data.linked)return forgetPortrait('Sign in with the email or phone number on your character.');
       if(!Number.isSafeInteger(data.count))throw Error();
       const face=data.portrait,role=['jason','mei','ramya'][face?.preset];
       const look=role?AvatarMaker.namedPreset(role,role==='jason'?'Male':'Female'):face?.appearance;

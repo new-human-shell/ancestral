@@ -1,86 +1,71 @@
-"""The short code and private link expire separately. No network or real shares."""
-import os
+"""Only a pending sign-in expires. Cancelling it must reach the server."""
+from datetime import datetime, timezone
 from pathlib import Path
-import runpy
+import os
 from playwright.sync_api import sync_playwright
 
-farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
-
-
-def run(browser):
-    page, errors = farm['household'](browser, 10, 0)
+url=(Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri()
+with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+    page=browser.new_page(viewport={'width':320,'height':568},is_mobile=True,has_touch=True)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.set_default_timeout(60000)
+    page.clock.install(time=datetime(2026,12,14,10,tzinfo=timezone.utc))
+    page.clock.pause_at(datetime(2026,12,14,10,0,2,tzinfo=timezone.utc))
+    page.goto(url+'#sign-in')
     page.context.set_offline(True)
-    page.set_default_timeout(6000)
-    page.set_viewport_size({'width': 320, 'height': 568})
-    ev = page.evaluate
+    ev=page.evaluate
     ev("""()=>{
-        FarmTrust.device();
-        window.cancelOnline=false;
-        window.offers=0;
+        window.online=true;
+        window.ops=[];
         FarmTogether.transport=async req=>{
-            switch(req.op){
-                case 'trust-me':return {code:200,body:{owner:true,linked:true,as:'jason',invites:[]}};
-                case 'play-offer':
-                    offers++;
-                    return {code:200,body:{claim:'c'.repeat(32),group:'home',host:'jason',
-                            code:'001234',remainingMs:1000,linkRemainingMs:120000}};
-                case 'play-status':return {code:200,body:{done:false}};
-                case 'play-cancel':
-                    if(!cancelOnline)throw Error('offline');
-                    return {code:200,body:{cancelled:true}};
-                default:return {code:403,body:{}};
-            }
+            ops.push([req.op,req.key]);
+            if(!online)throw Error('offline');
+            if(req.op==='identity-logout')return {code:200,body:{removed:true}};
+            return {code:200,body:{waiting:true}};
         };
-        Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.copied=s}});
     }""")
-
     def choose(name):
         page.tap('[data-choice="'+name+'"]')
 
     def fit():
         assert ev('modal.scrollWidth<=modal.clientWidth+1')
+        assert not ev('FarmFamilyKeys.authorized()||location.hash')
         assert not errors, errors
 
-    page.tap('#farm-telephone')
-    page.tap('[data-app=invite]')
-    choose('invite-mei')
-    assert page.inner_text('[data-walk-code]') == '001 234'
-    assert page.get_by_label('Scan to join').is_visible()
+    page.fill('.invite-entry','123456')
+    choose('keys-read')
+    assert ev('ops.length')==0
+    page.fill('.invite-entry','friend@example.org')
+    choose('keys-read')
     fit()
-    page.clock.run_for(1050)
-    assert not page.locator('[data-walk-code],.join-grid canvas').count()
-    assert 'Link expires in 2 min' in page.inner_text('[data-minutes]')
-    choose('join-copy')
-    link = ev('window.copied')
-    assert link.endswith('#play='+'c'*32+'.001234')
+    assert ev('FarmJoin.waiting()')
+    assert ev('ops[0][0]')=='identity-request'
+    assert 'Check your email' in page.inner_text('#modal-title')
+    ev('online=false')
+    choose('identity-change')
+    assert ev('FarmJoin.waiting()')
+    assert 'connection' in page.inner_text('.porch-hint')
+    ev('online=true')
+    choose('identity-change')
+    assert ev('ops.at(-1)[0]==="identity-logout"&&ops.at(-1)[1]===ops[0][1]')
+    assert not ev('FarmJoin.waiting()')
+    assert page.input_value('.invite-entry')==''
+    page.fill('.invite-entry','+12025550117')
+    choose('keys-read')
+    assert ev('ops.at(-1)[1]!==ops[0][1]')
+    assert 'Check your messages' in page.inner_text('#modal-title')
+    page.clock.fast_forward(899990)
+    assert page.locator('[data-choice=identity-check]').is_visible()
+    page.clock.fast_forward(11)
+    assert page.inner_text('#modal-title')=='Sign-in expired'
+    n=ev('ops.length')
+    page.clock.fast_forward(60000)
+    assert ev('ops.length')==n
     fit()
-
-    choose('invite-back')
-    assert page.inner_text('[data-choice=join-resume]') == 'Show link for Mei'
-    choose('join-resume')
-    assert not page.locator('[data-walk-code]').count()
-    assert ev('offers') == 1
-    page.set_viewport_size({'width': 568, 'height': 320})
-    choose('join-cancel')
-    assert 'Couldn’t cancel' in page.inner_text('.porch-hint')
-    assert ev('!!FarmJoin.pendingAction()')
+    choose('identity-change')
+    assert ev('ops.at(-1)[0]==="identity-logout"&&ops.at(-1)[1]===ops.at(-2)[1]')
+    assert not ev('FarmJoin.waiting()')
+    assert page.input_value('.invite-entry')==''
     fit()
-    ev('window.cancelOnline=true')
-    choose('join-cancel')
-    assert page.locator('.invite-picker').is_visible()
-    assert not ev('FarmJoin.pendingAction()')
-
-    # Expiring the link itself removes every sharing control.
-    choose('invite-ramya')
-    page.clock.fast_forward(120010)
-    assert page.inner_text('#modal-title') == 'Invitation expired'
-    assert not page.locator('[data-choice=join-share],[data-choice=join-copy]').count()
-    assert not ev('FarmJoin.pendingAction()')
-    fit()
-
-
-if __name__ == '__main__':
-    with sync_playwright() as pw:
-        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
-            run(browser)
-    print('PASS code expiry, private link recovery, cancellation retry and final expiry')
+    print('PASS pending sign-in expires at 15 minutes, cancellation reaches server, retry uses fresh credentials')

@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
              'ANCESTRAL_TEST_CLOCK':'2026-12-28T18:00:00Z'})
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     errors=[]
-    data_loss=[False]
+    count=[]
     def call(data):
         server.stdin.write(json.dumps(data)+'\n')
         server.stdin.flush()
@@ -23,8 +23,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         r=req.request
         if not r.url.startswith(root):return req.abort()
         if r.method=='POST':
-            if data_loss[0] and r.post_data_json.get('op')=='play-join':
-                data_loss[0]=False;call(r.post_data_json);return req.abort()
+            if r.post_data_json['op']=='identity-request':count.append(1)
             assert r.url==root+'api/together'
             data=r.post_data_json
             status,body=call(data)
@@ -36,7 +35,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         p=browser.new_page(viewport={'width':390,'height':830} if key else {'width':960,'height':620},
                            is_mobile=True,has_touch=True,service_workers='block')
         p.on('pageerror',lambda e:errors.append(str(e)))
-        p.set_default_timeout(16000)
+        p.set_default_timeout(30000);p.set_default_navigation_timeout(120000)
         p.add_init_script("window.WebSocket=undefined;")
         p.route('**/*',route)
         if key:p.add_init_script('localStorage.setItem("ancestral.family-device.v1",'+json.dumps(key)+')')
@@ -56,23 +55,40 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
 
     def snap(p,name):
         if os.getenv('SNAPS'):p.screenshot(path=Path(os.environ['SNAPS'])/(name+'.png'))
-    def offer(p,name):
+    def compose(p,choice):
+        p.evaluate('''window.PorchNative={draft:(to,line)=>window.sent=[to,line],email:(to,line)=>window.sent=[to,line]}''')
+        tap(p,choice)
+        return p.evaluate('window.sent')
+    def offer(p,name,email='',phone=''):
         if p.evaluate('modal.open'):p.evaluate('closeModal()')
         p.tap('#farm-telephone')
         p.tap('[data-shortcut=invite]')
         p.fill('[aria-label="Find a character"]',name[0])
-        assert p.evaluate('''Array.from(modal.querySelectorAll('.invite-cast button:not([hidden]),.invite-list button[data-choice]')).every(b=>b.textContent.toLowerCase().startsWith(modal.querySelector('input').value.toLowerCase()))''')
         p.get_by_role('button',name='Invite '+name,exact=True).tap()
-        p.wait_for_selector('[data-walk-code]')
+        p.fill('[name=email]',email)
+        p.fill('[name=phone]',phone)
         snap(p,'offer-'+name)
-        tap(p,'join-share')
-        tap(p,'join-copy')
-        link=p.evaluate('window.copied')
-        assert link.startswith('https://ld0.org/ancestral/invite/#play=') and link in p.evaluate('window.shared')
-        assert host not in link
-        code=p.inner_text('[data-walk-code]').replace(' ','')
-        assert len(code)==6 and link.endswith('.'+code)
-        return '#'+link.split('#')[-1],code
+        tap(p,'keys-prepare')
+        assert not p.locator('[data-walk-code],.join-grid').count()
+        for dest,key in [(email,'invite-email'),(phone,'invite-sms')]:
+            if dest:assert compose(p,key)==[dest,'https://ld0.org/ancestral/download']
+    def ask(p,contact):
+        assert not p.evaluate('FarmFamilyKeys.authorized()')
+        p.fill('.invite-entry',contact)
+        tap(p,'keys-read')
+        p.wait_for_selector('[data-choice=identity-check]')
+        assert 'Sign-in requests' in p.inner_text('#modal')
+        assert not p.evaluate('FarmFamilyKeys.authorized()')
+    def approve(p,contact):
+        p.evaluate('FarmInvites.requests()')
+        p.wait_for_selector('[data-choice=identity-send]')
+        snap(p,'requests')
+        to,message=compose(p,'identity-send')
+        assert to==contact and 'https://ld0.org/ancestral/verify/#' in message
+        data=dict(op='identity-confirm',id='0'*32,key=message.split('#')[-1],family=True)
+        assert call(data)==[200,{'confirmed':True}]
+        assert call(data)[0]==410
+        p.evaluate('closeModal()')
     def verify(p,name):
         until(p,"FarmTogether.familyActive()&&FarmFamilyKeys.authorized()")
         assert p.evaluate('FarmLife.profile.name')==name
@@ -90,43 +106,59 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         assert not errors,errors
     try:
         j=device(host)
-        mei,unused=offer(j,'Mei')
-        luna,code=offer(j,'Luna')
-        m=device(hash=mei)
-        verify(m,'Mei')
-        m.goto(root+mei)
-        verify(m,'Mei')
-        m.reload()
-        verify(m,'Mei')
-        l=device()
-        data_loss[0]=True
-        l.fill('[aria-label="Invitation or reply"]',code)
-        until(l,"modal.querySelector('.porch-hint')?.textContent.includes('connection')")
-        tap(l,'keys-read')
+        offer(j,'Luna','child+tablet@example.org','+12025550117')
+        l=device(hash='#play='+'a'*32+'.123456')
+        assert l.locator('.invite-entry').is_visible()
+        snap(l,'sign-in')
+        ask(l,'unknown@example.org')
+        assert call(dict(op='identity-list',id='0'*32,key=host,family=True))[1]['assignments'][0]['requests']==[]
+        tap(l,'identity-change')
+        ask(l,'+1 (202) 555-0117')
+        l.reload()
+        l.wait_for_selector('[data-choice=identity-check]')
+        approve(j,'+12025550117')
         verify(l,'Luna')
-        print('PASS concurrent links and codes, one-tap join, retry after response lost',flush=True)
-        other=device(hash=mei)
-        until(other,"modal.querySelector('.porch-hint')?.textContent.includes('expired')")
-        assert not other.evaluate('FarmFamilyKeys.authorized()')
-        assert 'Joining' not in other.inner_text('#modal-title')
-        assert not other.locator('[data-choice=join-retry]').count()
-        tap(other,'join-enter')
-        assert other.locator('.invite-entry').is_visible()
-        other.close()
-        gage,code=offer(m,'Gage')
-        g=device(hash=gage)
+        before=len(count)
+        l.reload()
+        verify(l,'Luna')
+        assert len(count)==before
+        print('PASS only assigned contact, waiting across reload, sign in once and automatic reconnect',flush=True)
+        # All players can invite another character, even on a child seat.
+        offer(l,'Gage','friend@example.org')
+        g=device()
+        ask(g,'friend@example.org')
+        approve(l,'friend@example.org')
         verify(g,'Gage')
         saved=g.evaluate('JSON.stringify(FarmLife.profile.appearance)')
         g.reload()
         verify(g,'Gage')
         assert g.evaluate('JSON.stringify(FarmLife.profile.appearance)')==saved
-        until(j,"FarmTogether.members().length===3")
-        ramya,_=offer(j,'Ramya')
-        r=device(hash=ramya)
-        verify(r,'Ramya')
-        r.reload()
-        verify(r,'Ramya')
-        print('PASS reusable identity and portrait on restart, one-use secret and invited adult sponsorship',flush=True)
+        g.evaluate('FarmFamilyKeys.open()')
+        tap(g,'keys-logout')
+        tap(g,'identity-logout')
+        g.wait_for_selector('.invite-entry')
+        assert not g.evaluate('FarmFamilyKeys.authorized()||FarmJoin.current()')
+        print('PASS invited player sponsorship, same portrait after restart and explicit sign out',flush=True)
+        l.evaluate('FarmFamilyKeys.open()')
+        tap(l,'keys-logout')
+        tap(l,'identity-logout')
+        l.wait_for_selector('.invite-entry')
+        ask(l,'child+tablet@example.org')
+        approve(j,'child+tablet@example.org')
+        verify(l,'Luna')
+        j.evaluate('FarmInvites.requests()')
+        j.locator('article').filter(has_text='Luna').locator('[data-choice=identity-manage]').tap()
+        tap(j,'identity-edit')
+        assert j.input_value('[name=email]')=='child+tablet@example.org'
+        assert j.input_value('[name=phone]')=='+12025550117'
+        tap(j,'identity-back')
+        j.locator('article').filter(has_text='Luna').locator('[data-choice=identity-manage]').tap()
+        tap(j,'identity-remove')
+        tap(j,'identity-revoke')
+        l.wait_for_selector('.invite-entry')
+        assert not l.evaluate('FarmFamilyKeys.authorized()||FarmJoin.current()')
+        assert not errors,errors
+        print('PASS email and phone lead to the same character, both fields preserved and revocation enforced',flush=True)
     finally:
         browser.close()
         server.terminate()

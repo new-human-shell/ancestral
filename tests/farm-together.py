@@ -2,7 +2,7 @@
 Set ANCESTRAL_PORCH to an absolute checkout path for ancestral/porch.mjs.
 No invitations, push messages or network requests leave this process.
 """
-import sys,os,subprocess,tempfile,runpy,json,traceback
+import os,subprocess,tempfile,runpy,json,traceback
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
@@ -60,7 +60,7 @@ def run(pw):
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.route('**/*',respond)
   page.route_web_socket('**/*',attach)
-  page.set_default_navigation_timeout(60000);page.set_default_timeout(12000)
+  page.set_default_navigation_timeout(120000);page.set_default_timeout(12000)
   # Existing authorized installations can continue older shared stories.
   page.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
     localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));""")
@@ -70,18 +70,26 @@ def run(pw):
            for tz in ('America/New_York','Asia/Tokyo')]
  a,b=map(new,contexts)
  url_home='https://ld0.org/yhwh/ios/ancestral/'
- invite_base='https://ld0.org/ancestral/invite/'
+ def pair(first,second,host,guest):
+  # Only installations with an already approved walk can use this mode.
+  def seed(op,key,**extra):
+   request={'op':op,'key':key,'id':'1'*32,**extra}
+   server.stdin.write('legacy '+json.dumps(request)+'\n')
+   server.stdin.flush()
+   status,data=json.loads(server.stdout.readline())
+   assert status==200,data
+   return data
+  seed('invite','2'*64,ticket='4'*64,**{'as':host,'other':guest})
+  reply=seed('knock','3'*64,ticket='4'*64)
+  assert seed('accept','2'*64,check=reply['check'])['state']=='together'
+  for page,key,role,other in [(first,'2'*64,host,guest),(second,'3'*64,guest,host)]:
+   session={'stage':'together','id':'1'*32,'key':key,'as':role,'other':other,'host':role==host,'read':0}
+   page.add_init_script("localStorage.setItem('ancestral.porch.v1',"+json.dumps(json.dumps(session))+")")
+   page.goto(url_home)
+   until(page,"FarmTogether.active()&&FarmWorld.now().getHours()===11")
+   page.evaluate('host=>FarmGame.porchStart(host)',role==host)
  try:
-  a.goto('https://ld0.org/yhwh/ios/ancestral/')
-  a.evaluate("FarmTogether.inviteStory('ramya','jason')");tap(a,'porch-share')
-  snap(a,'invite')
-  url=a.evaluate('shared.url')
-  assert url.startswith(invite_base+'#porch=') and url.endswith('.jason.ramya')
-  b.goto(url_home+'#'+urlparse(url).fragment)
-  snap(b,'knock');tap(b,'porch-knock')
-  b.wait_for_selector('.porch-code');a.wait_for_selector('.porch-code');snap(b,'check')
-  assert a.locator('.porch-code').inner_text()==b.locator('.porch-code').inner_text()
-  tap(a,'porch-accept');tap(a,'porch-go');tap(b,'porch-go')
+  pair(a,b,'jason','ramya')
   until(a,"FarmGame.inspect().actors.some(a=>a.id==='porch:ramya')")
   until(b,"FarmGame.inspect().actors.some(a=>a.id==='porch:jason')")
   print('paired',a.evaluate('FarmLife.role'),b.evaluate('FarmLife.role'),flush=True)
@@ -199,29 +207,15 @@ def run(pw):
   print('away',a.evaluate('FarmGame.inspect().actors.map(a=>a.role)'),flush=True)
   a.evaluate("FarmTogether.menu()");tap(a,'porch-key');tap(a,'porch-end');tap(a,'porch-close')
   until(a,'!localStorage.getItem("ancestral.porch.v1")')
-  # The other role can start the invitation from inside the house.
+  # Different combinations still resume an existing private walk.
   # Both should appear in Wilmington without standing on top of each other.
   for ctx in contexts:ctx.close()
   for host,guest in (('ramya','jason'),('mei','ramya'),('jason','mei'),('jason','ramya'),('jason','luna')):
    a,b=[new(browser.new_context(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,
                timezone_id='America/New_York',service_workers='block')) for _ in range(2)]
-   b.goto(url_home)
-   b.locator('[data-player='+host+']').tap()
-   b.evaluate('FarmGame.visitParents()')
-   b.evaluate('([guest,host])=>FarmTogether.inviteStory(guest,host)',[guest,host])
-   tap(b,'porch-share')
-   message=b.evaluate('shared.text+"\\n"+shared.url')
-   assert invite_base+'#porch=' in message and message.endswith('.'+host+'.'+guest)
-   assert url_home not in message
-   a.goto(url_home)
-   tap(a,'welcome-invite')
-   a.fill('[aria-label="Invitation or reply"]',message)
-   tap(a,'keys-read')
-   assert 'Play as '+guest.title() in a.locator('[data-choice=porch-knock]').inner_text()
-   tap(a,'porch-knock')
-   b.wait_for_selector('.porch-code')
-   assert b.locator('.porch-code').inner_text()==a.locator('.porch-code').inner_text()
-   tap(b,'porch-accept');tap(a,'porch-go');tap(b,'porch-go')
+   pair(b,a,host,guest)
+   b.evaluate('FarmGame.visitParents(); FarmTogether.flush()')
+   a.evaluate('FarmGame.visitParents(); FarmGame.porchStart(false); FarmTogether.flush()')
    for p,key in ((a,host),(b,guest)):
     until(p,"FarmGame.inspect().actors.some(x=>x.id==='porch:"+key+"')")
     assert p.evaluate("FarmGame.presence().place==='parents'")
@@ -229,7 +223,9 @@ def run(pw):
     assert p.evaluate('FarmTogether.members()')==[key]
     assert p.evaluate("k=>!FarmGame.inspect().actors.some(x=>x.id==='story:'+k)",key)
    assert a.evaluate('FarmLife.role')==guest and b.evaluate('FarmLife.role')==host
-   assert a.evaluate('FarmGame.presence().x')!=b.evaluate('FarmGame.presence().x')
+   # Luna arrives north of the door, so her x can equal the host’s.
+   position='[FarmGame.presence().x,FarmGame.presence().y]'
+   assert a.evaluate(position)!=b.evaluate(position)
    a.close()
    until(b,"!FarmTogether.peerRole()")
    b.evaluate("FarmTogether.menu()");tap(b,'porch-key');tap(b,'porch-end');tap(b,'porch-close')

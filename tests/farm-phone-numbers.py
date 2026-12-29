@@ -47,15 +47,14 @@ def run(browser):
     p.tap('#back-to-farm')
     ev("""window.invites=[]; FarmTogether.transport=async req=>{
         if(req.op==='trust-me')return {code:200,body:{owner:true,as:'jason',linked:true,invites:[]}};
-        if(req.op==='trust-invite'){
-          invites.push(req.contact);
-          return {code:200,body:{ticket:'0'.repeat(32),name:'Mei',role:'mei',contact:req.contact,until:Date.now()+1000}};
+        if(req.op==='identity-list')return {code:200,body:{assignments:[]}};
+        if(req.op==='identity-assign'){
+          invites.push(req.phone);
+          return {code:200,body:{name:'Mei',role:'mei',host:'jason',group:'home'}};
         }
         throw new Error('unexpected local request');
       };FarmFamilyKeys.open('mei')""")
-    p.tap('details.more-invite summary')
-    p.tap('[data-choice=invite-family]')
-    field = p.locator('#modal input[name=contact]')
+    field = p.locator('#modal input[name=phone]')
     assert field.input_value() == '+442079460000'
     field.fill('555-0119')
     p.tap('[data-choice=keys-prepare]')

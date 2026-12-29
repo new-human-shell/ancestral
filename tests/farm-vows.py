@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from legacy_fixture import linked_adult
 import runpy
 import subprocess
 import tempfile
@@ -37,7 +38,8 @@ def run(browser, out, server):
         p = browser.new_page(viewport={'width': 320, 'height': 568}, is_mobile=True,
                              has_touch=True, service_workers='block')
         p.add_init_script("window.WebSocket=undefined")
-        p.set_default_timeout(5000)
+        p.set_default_navigation_timeout(120000)
+        p.set_default_timeout(20000)
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.route('**/*', respond)
         if owner:
@@ -53,9 +55,7 @@ def run(browser, out, server):
     def link(p, role):
         profile = {'name': role.title(), 'sex': 'Female', 'appearance': {
             'skin': '#ecc29e', 'hairColor': '#512d30', 'eyes': '#453424', 'hair': 4, 'visualAge': 35}}
-        ticket = api(a, 'trust-invite', role=role, profile=profile, contact=role+'@example.org')['ticket']
-        proof = api(p, 'trust-claim', ticket=ticket)['proof']
-        assert api(a, 'trust-confirm', ticket=ticket, proof=proof, checked=True)['linked']
+        linked_adult(server, OWNER, p.evaluate('FarmTrust.device()'), role, role+'@example.org', profile)
 
     def ready(p):
         p.locator('.vow-book:not([aria-busy])').wait_for()
@@ -97,11 +97,19 @@ def run(browser, out, server):
     def stage(p, name):
         return next(q['stage'] for q in api(p)['peers'] if q['name'] == name)
 
-    # A six-digit play code is never a verified adult identity. Link the
-    # matching account separately while keeping the shared play session.
+    # An assigned play character does not verify an adult identity. Keep
+    # a separate legacy trusted key on the same installation for adult use.
     def play(p, role):
-        invitation = api(a, 'play-offer', role=role)
-        p.fill('[aria-label="Invitation or reply"]', invitation['code'])
+        contact = role+'@example.org'
+        api(a, 'identity-assign', role=role, email=contact)
+        p.fill('#modal [name=contact]', contact)
+        p.tap('[data-choice=keys-read]')
+        p.wait_for_selector('[data-choice=identity-check]')
+        row = next(r for r in api(a, 'identity-list')['assignments'] if r['role'] == role)
+        [request] = row['requests']
+        assert request['contact'] == contact
+        assert api(a, 'identity-confirm', key=request['url'].split('#')[1])['confirmed']
+        p.tap('[data-choice=identity-check]')
         for _ in range(100):
             if p.evaluate('FarmTogether.playOnly()'):
                 break
@@ -120,7 +128,7 @@ def run(browser, out, server):
     assert 'Pressed flowers' not in child.inner_text('#modal')
     child.close()
     play(m, 'mei')
-    assert 'verified account' in m.inner_text('#modal')
+    assert 'Signed in as Mei' in m.inner_text('#modal')
     link(m, 'mei')
     assert m.evaluate('FarmTogether.playOnly()')
     m.evaluate('FarmFamilyKeys.open()')

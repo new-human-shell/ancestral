@@ -61,11 +61,11 @@ window.FarmKin=(()=>{
     }
     const tablet=document.createElement('button');tablet.type='button';
     tablet.innerHTML=portrait('luna');tablet.append('Luna');tablet.dataset.tablet='luna';
-    tablet.setAttribute('aria-label','Play as Luna or use an invitation');
+    tablet.setAttribute('aria-label','Play as Luna or sign in');
     tablet.onclick=()=>FarmLunaTablet.setup();first.append(tablet);
     const join=document.createElement('button');join.type='button';
-    join.dataset.choice='welcome-invite';join.textContent='Enter code';
-    join.onclick=()=>FarmTrust.paste();first.append(join);
+    join.dataset.choice='welcome-invite';join.textContent='Sign in';
+    join.onclick=()=>FarmTrust.signIn();first.append(join);
     stage.append(first);
     const dismiss=()=>{first.remove();stage.removeEventListener('pointerdown',outside,true);};
     function outside(e){if(!first.contains(e.target))dismiss();}

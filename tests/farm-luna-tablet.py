@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 PHONE = '+12025550119'
 PREVIOUS = '+12025550100'
-LINK = 'https://ld0.org/ancestral/invite/#play=' + 'b' * 32 + '.654321'
+LINK = 'https://ld0.org/ancestral/download'
 
 
 def unpaired(browser):
@@ -16,11 +16,12 @@ def unpaired(browser):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.set_default_timeout(6000)
+    p.set_default_navigation_timeout(60000)
     p.context.set_offline(True)
     p.goto(farm['URL'] + '#story=luna')
-    field = p.get_by_role('textbox', name='Invitation or reply')
+    field = p.get_by_role('textbox', name='Email or phone')
     field.wait_for()
-    assert field.get_attribute('inputmode') == 'numeric'
+    assert field.get_attribute('autocomplete') == 'username'
     assert not p.locator('#modal .close').is_visible()
     assert not p.locator('[data-tablet=luna],[data-player],[data-choice=luna-play]').count()
     for w, h in [(320, 286), (320, 568), (740, 360), (1024, 675), (768, 1024)]:
@@ -30,7 +31,7 @@ def unpaired(browser):
         if h == 286:
             button = p.locator('[data-choice=keys-read]').bounding_box()
             assert button['height'] >= 44 and button['y'] + button['height'] <= h, button
-    for text in ['Luna', 'Ancestral Luna v1 ' + PHONE, 'https://ld0.org/ancestral/invite/#story=luna']:
+    for text in ['Luna', '654321', 'Ancestral Luna v1 ' + PHONE, 'https://ld0.org/ancestral/invite/#story=luna']:
         field.fill(text)
         field.press('Enter')
         assert p.locator('.porch-hint').inner_text()
@@ -42,11 +43,11 @@ def unpaired(browser):
     field.wait_for()
     assert not p.evaluate("""FarmFamilyKeys.authorized()||FarmLunaTablet.contact()||
         localStorage.getItem('ancestral.joined-world.v1')||localStorage.getItem('ancestral.chosen.v1')""")
-    # Older verified-profile links still reach a request for access.
+    # A retired invitation token cannot stand in for a verified address.
     old = 'https://ld0.org/yhwh/ios/ancestral/#join=' + 'c' * 32
     field.fill(old)
     field.press('Enter')
-    assert p.locator('[data-choice=trust-claim]').is_visible()
+    assert not p.locator('[data-choice=trust-claim]').count() and field.is_visible()
     assert not p.evaluate("FarmFamilyKeys.authorized()||localStorage.getItem('ancestral.family-device.v1')")
     assert not errors, errors
     p.close()
@@ -55,6 +56,7 @@ def unpaired(browser):
 def guardian(browser):
     p, errors = farm['household'](browser, 14, 0)
     p.set_default_timeout(6000)
+    p.set_default_navigation_timeout(60000)
     p.clock.resume()
     p.context.set_offline(True)
     ev = p.evaluate
@@ -63,13 +65,11 @@ def guardian(browser):
         Object.assign(getPerson('luna'),{phone:'+12025550100',likes:'Puzzles'});
         save();
         window.requests=[];
-        window.PorchNative={share:s=>window.shared=s,copy:s=>window.copied=s};
+        window.PorchNative={draft:(to,message)=>window.draft=[to,message]};
         FarmTogether.transport=async req=>{
           requests.push(req);
-          if(req.op==='play-offer')return {code:200,body:{
-            group:'home',claim:'b'.repeat(32),code:'654321',remainingMs:600000}};
-          if(req.op==='play-status')return {code:200,body:{done:false}};
-          if(req.op==='trust-me')return {code:200,body:{linked:true,as:'jason',owner:true,invites:[]}};
+          if(req.op==='identity-list')return {code:200,body:{assignments:[]}};
+          if(req.op==='identity-assign')return {code:200,body:{role:'luna',host:'jason',name:'Luna',group:'home'}};
           return {code:403,body:{}};
         };
     }""")
@@ -78,29 +78,23 @@ def guardian(browser):
         p.tap('[data-choice="' + name + '"]')
         assert not errors, errors
 
-    def check_link():
-        tap('join-share')
-        tap('join-copy')
-        message = ev('window.shared')
-        assert 'Play as Luna' in message
-        assert ev('window.copied') == message.split()[-1] == LINK
-        for private in ['1202555', 'Puzzles', ev('FarmTrust.device()')]:
-            assert private not in message
-        assert '1202555' not in ev('JSON.stringify(requests)')
-        assert '1202555' not in ev("localStorage.getItem('ancestral.pending-invite.v1')")
-        assert '1202555' not in ev('JSON.stringify(FarmLife.copy())')
-
     p.set_viewport_size({'width': 360, 'height': 730})
     p.tap('#farm-telephone')
     p.tap('[data-shortcut=invite]')
     tap('invite-luna')
-    assert p.inner_text('[data-walk-code]') == '654 321'
-    field = p.get_by_label('Guardian’s phone for Luna')
-    assert not field.is_visible()
-    assert not p.locator('[data-share-guardian],[data-choice=invite-offline],[data-choice=invite-profile]').count()
-    check_link()
+    phone = p.locator('#modal [name=phone]')
+    assert phone.input_value() == PREVIOUS
+    assert not p.locator('[data-walk-code],[name=guardian],[data-choice=invite-profile]').count()
+    assert not ev("requests.some(r=>r.op==='identity-assign')")
+    phone.fill('202 555 0120')
+    tap('keys-prepare')
+    tap('invite-sms')
+    assert ev('window.draft') == ['+12025550120', LINK]
+    assert ev("requests.filter(r=>r.op==='identity-assign').map(r=>[r.role,r.phone])") == [['luna', '+12025550120']]
     assert ev('FarmLunaTablet.contact()') == PREVIOUS
-    p.tap('.more-invite summary')
+    assert 'Puzzles' not in ev('JSON.stringify(requests)')
+    ev('closeModal(); FarmLunaTablet.setup()')
+    field = p.locator('#modal [name=guardian]')
     assert field.input_value() == PHONE
     assert '0100' in p.inner_text('.guardian-hint')
     assert field.get_attribute('type') == 'tel'
@@ -113,7 +107,8 @@ def guardian(browser):
     field.fill('202 555 0119')
     tap('luna-save')
     assert ev('FarmLunaTablet.contact()') == PHONE
-    check_link()
+    assert ev("requests.filter(r=>r.op==='identity-assign').length") == 1
+    ev('FarmLunaTablet.setup()')
     # Editing a suggestion does not save it. Reopening the app restores the
     # explicitly saved card without changing either the player or Mei's data.
     field.fill('+12025550120')
@@ -134,4 +129,4 @@ if __name__ == '__main__':
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             unpaired(browser)
             guardian(browser)
-    print('PASS new tablet invite gate, guardian number validation, local persistence and private share links')
+    print('PASS new tablet invite gate, guardian number validation, local persistence and separate sign-in address')

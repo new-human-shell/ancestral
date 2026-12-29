@@ -49,7 +49,7 @@ def run(browser,server):
           phone:'+120255501'+String(i).padStart(2,'0'),email:'',photo:'private image'
         }));
         list[2].character='mei';list[2].name='Mei';
-        list[3].character='luna';list[3].name='Luna';list[3].phone=list[2].phone;
+        list[3].character='luna';list[3].name='Luna';
         list[4].character='gage';list[4].name='Gage';
         list[20].email='sample@example.invalid';list[20].phone='';
         window.FarmContactImport={list:()=>list};
@@ -57,7 +57,7 @@ def run(browser,server):
     }""")
     for i in range(20):
         p.tap('[data-choice=potential-test'+str(i)+']')
-    assert not any(row['op']=='play-contact' for row in requests)
+    assert not any(row['op']=='identity-assign' for row in requests)
     assert ev('!changes.length&&!sends.length&&!drafts.length')
     p.tap('[data-choice=send-invites]')
     expect(p.locator('.join-offer')).to_contain_text('20 private texts')
@@ -65,25 +65,33 @@ def run(browser,server):
     assert ev('!drafts.length')
     sent=ev('sends')
     assert len(sent)==20
-    assert sent[2][0]==sent[3][0] and 'Mei' in sent[2][1] and 'Luna' in sent[3][1]
-    claims=[]
-    for dest,message in sent:
-        assert not re.search(r'@|1202555|private image',message)
-        claims.append(re.search(r'#play=([0-9a-f]{32})[.]\d{6}$',message)[1])
-    assert len(set(claims))==20
-    offers=[r for r in requests if r['op']=='play-contact']
-    assert len(offers)==20
-    assert not re.search(r'@|1202555|private image',json.dumps(offers))
+    download='https://ld0.org/ancestral/download'
+    assert len({dest for dest,_ in sent})==20
+    assert all(message==download for _,message in sent)
+    offers=[r for r in requests if r['op']=='identity-assign']
+    assert [row['phone'] for row in offers]==[dest for dest,_ in sent]
+    assert not re.search('private image|test[0-9]+', json.dumps(offers))
     assert offers[4]['profile']['name']=='Gage'
-    # A sender opening an outgoing play link cannot become their recipient.
-    p.evaluate('id=>FarmJoin.redeem(id)',claims[0])
-    expect(p.locator('.porch-hint')).to_contain_text('other device')
-    assert not any(r['op']=='play-link' for r in requests)
-    assert ev("FarmLife.role==='jason'")
-    # Independent redemptions move the matching private contacts to Humans.
-    for index in [0,1,2,3,4]:
-        reply=relay(dict(key=str(index+1)*64,op='play-link',claim=claims[index]))
+    assert offers[2]['role']=='mei' and offers[3]['role']=='luna'
+    assert offers[0]['ref']!=offers[1]['ref']
+    def api(op,key=host,**fields):
+        reply=relay(dict(key=key,op=op,id='0'*32,family=True,**fields))
         assert reply['code']==200,reply
+        return reply['body']
+    # A public download creates no session. Simulate a recipient opening
+    # the separately addressed verification on each of five installations.
+    assert not any(r['active'] for r in api('identity-list')['assignments'])
+    for index,(contact,_) in enumerate(sent[:5]):
+        key=str(index+1)*64
+        assert api('identity-request',key,contact=contact)['waiting']
+        assert api('identity-check',key)['waiting']
+        row=next(r for r in api('identity-list')['assignments'] if r.get('phone')==contact)
+        [message]=row['requests']
+        assert message['contact']==contact
+        proof=message['url'].split('#')[1]
+        assert api('identity-confirm',proof)['confirmed']
+        assert api('identity-check',key)['role']==row['role']
+    ev("async()=>FarmTogether.familyEnter({...await FarmTrust.api('family-me'),key:FarmTrust.device()})")
     ev('FarmTogether.flush()')
     for _ in range(100):
         if ev('FarmTogether.members().length===5'):break
@@ -107,7 +115,7 @@ def run(browser,server):
     drafts=ev('drafts')
     assert drafts[0][:2]==['email','sample@example.invalid']
     assert drafts[1][:2]==['sms','+12025550121']
-    assert drafts[0][-1].split('#play=')[-1]!=drafts[1][-1].split('#play=')[-1]
+    assert drafts[0][-1]==drafts[1][-1]==download
     assert all('sample@' not in row[-1] and '1202555' not in row[-1] for row in drafts)
     assert ev('sends.length===20&&changes.length===2')
     assert not errors,errors
@@ -121,4 +129,4 @@ if __name__=='__main__':
                                     stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
             try:run(browser,server)
             finally:server.terminate();server.wait()
-    print('PASS 20 explicit contact invitations, distinct links, one SMS grant, private drafts, recipient matching')
+    print('PASS 20 explicit contact invitations, address verification, one SMS grant, private drafts, recipient matching')

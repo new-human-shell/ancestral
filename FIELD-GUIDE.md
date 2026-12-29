@@ -10,17 +10,17 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ### Joining Ancestral
 
-Ancestral is invite only. Start on a phone that already belongs to a player. Open **Phone → Invite** and tap a character. Type the first letters of a name to narrow the list. If you do not see the person, tap **Create character**, give them a name and a greeting, and finish creating their character before sharing.
+Ancestral is invite only. Any invited player can invite another person. On a signed-in phone, open **Phone → Invite**, choose a character or **Create character**, and add their email address, mobile number with country code, or both. Tap **Save and invite**. Send them the [download page](https://ld0.org/ancestral/download). It opens the browser game on iPhone, iPad and computers. On Android, install or update the APK and open Ancestral.
 
-- **On different devices** choose **Share invite** or **Copy link**. The recipient opens that private link to join as the selected character. The link lasts 24 hours. Anyone who gets it first can use it, so send it directly.
-- **In the same room** scan the QR code or type the six digits into the first screen on the other device. The code lasts ten minutes. No reply, text message, email address or second approval is needed.
-- **To install** open [ld0.org/ancestral/download](https://ld0.org/ancestral/download). Android offers an APK. Open the download notification or go to **Chrome → ⋮ → Downloads → ancestral.apk**. If asked, allow installation from this browser. Tap **Install** or **Update**, then **Open**. Return to the link and tap **Open installed app** or type the six digits. On iPhone, iPad and computers the link opens the browser game.
+1. Open Ancestral on the device you want to play on. Enter either contact your inviter assigned to you and tap **Continue**.
+2. Check that inbox or phone. If Ancestral asks you to contact your inviter, have them open **Phone → Invite → Sign-in requests** and send the addressed message.
+3. Open the message within 15 minutes and tap **Confirm sign-in**. Only do this if you just requested it. Return to the device where you started. You can read the message on a different device.
 
-A code and its link admit one device. Use a new invitation after clearing app data, changing browsers or changing devices. Invited players can play together in the same family world. Inviting a player does not hand over the organizer’s account, developer privileges or private contact book. The organizer can disconnect a player under **Phone → Invite → Manage players**. Account and profile invitations for existing verified users are under **More options**.
+Your device stays signed in through restarts and updates. If you sign out, switch devices or clear your data, repeat the same steps. The inviter or organizer can use **Sign-in requests** to edit the assigned contacts or remove access. A new player gets control of their character in the shared world. Private mail, developer privileges and organizer access stay separate.
 
 ### Luna’s tablet
 
-Choose **Phone → Invite → Luna** on the organizer’s phone. Once paired, the tablet starts as Luna, even offline, and rejoins the family world when the connection returns. Luna’s optional guardian number stays on the local family card. The organizer can save or change it under **More options**. The link, code and QR contain no phone number.
+Sign in on the tablet with a contact assigned to Luna and confirm from the matching phone or inbox. The tablet remembers her and rejoins the family world when the connection returns.
 
 Tap the yellow tablet on Luna’s screen or find one in the preschool, Luna’s bedroom, Yayayay House or Mark and Susie’s house. Anyone can play. [ABC House](docs/abc-house.md) has four games with English and Mandarin audio. Trace characters, count carrots, listen for a picture or find matching pairs.
 
@@ -28,7 +28,7 @@ Tap the yellow tablet on Luna’s screen or find one in the preschool, Luna’s 
 
 Open **Settings → Discoveries** to see the people you’ve been in touch with. A green **Real player** label means you met a player online or shared a letter, wave or memory through the game. A letter can arrive while you’re away. **Avatar** means the character was following their own routine. **Memory** means you visited an earlier date. Walking by, missed calls, drafts and unrelated characters don’t count.
 
-Jason can find people from his story, including Avery, Debbie and Bagel, in **Contacts → Potential Humans** after meeting them. Tap **Invite** beside a name to get a link. Keep the link private. No address is needed. If the person has joined, use **Humans** to reach them.
+Jason can find people from his story, including Avery, Debbie and Bagel, in **Contacts → Potential Humans** after meeting them. Tap **Invite** beside a name and add their email or mobile number. If the person has joined, use **Humans** to reach them.
 
 This part of the journal is private to this player on this device. The old puzzle, book and travel entries are still in **Places & stories**. Search the map for **EP** to find Emily, or head to the station on Briarwood Road in Wilmington to meet Daniel Sneezer.
 
@@ -498,13 +498,9 @@ Walk out of arrivals. Head right along the path to town, or left toward the airp
 Look for a glint along each of the fifteen paths. Stop there for a closer look. Try the fishing line in Wilmington, the wheel at Boone’s mill, or the little boat on Beihai. Visit again by moonlight. From the compass rose, take either local entrance or follow a compass sign to another town. The arch over the steps leads back to the terminal.
 
 
-## Family keys
+## Managing players
 
-Use the [invitation steps](#joining-ancestral) to play. Keep the original installation and its data when updating.
-
-For a verified account invitation, open the link and choose **Request access**. You can also paste it under **Phone → Invite → Enter code**. Send the reply link back in the original conversation. After the sender verifies the address and approves the device, choose **Check my key**.
-
-Open **Phone → Invite → Manage players** to see your account options. If the organizer sees a list of devices, choose **Account settings**. The **Family key** option for Mei or Ramya grants family and developer access. Use the regular play code to invite someone to play only.
+Open **Phone → Invite → Manage players** to see account options. An existing installation keeps its character. On a new device, use the [sign-in steps](#joining-ancestral). The public download page alone cannot sign anyone in.
 
 ## The phone
 

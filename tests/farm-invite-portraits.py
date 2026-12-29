@@ -20,7 +20,7 @@ def run(browser):
             p.screenshot(path=Path(os.environ['SNAPS'])/('invite-'+label+'.png'))
 
     def picker():
-        ev('FarmInvites.picker({linked:true,owner:true,invites:[]})')
+        ev('FarmInvites.picker()')
 
     def button(name):
         return p.get_by_role('button', name='Invite '+name, exact=True)
@@ -28,19 +28,18 @@ def run(browser):
     def image(selector):
         return p.locator(selector+' img').first.get_attribute('src')
 
-    def inspect(name, expected, sex):
+    def inspect(name, expected):
         picker()
         assert button(name).locator('img').get_attribute('src') == expected, name
         button(name).tap()
         assert image('.porch-pair') == expected, name
-        p.tap('summary')
-        p.tap('[data-choice=invite-profile]')
-        assert image('.trust-identity') == expected, name
-        assert p.input_value('[name=sex]') == sex, name
-        assert p.input_value('[name=display]') == name, name
+        assert p.inner_text('#modal-title') == 'Invite ' + name
+        assert p.locator('#modal [name=email]').is_visible() and p.locator('#modal [name=phone]').is_visible()
         assert not errors, errors
 
     ev("""() => {
+        FarmTogether.transport=async req=>req.op==='identity-list'
+          ?{code:200,body:{assignments:[]}}:{code:403,body:{}};
         window.toPicture = p => AvatarMaker.image(appearanceFor(p), 'portrait', avatarNum(p.avatar), currentAge(p));
         window.actual = () => {
           const t = {...FarmDay.time(), minutes:720};
@@ -49,7 +48,7 @@ def run(browser):
                   ...['neighbor-nash','neighbor-scott','neighbor-gage','grandma'].flatMap(place=>FarmElsewhere.locals(place,t))]
             .filter(p=>!p.pet&&!p.sideRide)
             .filter(p=>FarmKin.roster().some(c=>c.name===p.name))
-            .map(p=>[p.name,toPicture(p),p.sex]);
+            .map(p=>[p.name,toPicture(p)]);
         };
     }""")
     people = ev('actual()')
@@ -59,9 +58,9 @@ def run(browser):
     for name, label in [('钟立民','parents'),('Satish','neighbors')]:
         button(name).scroll_into_view_if_needed()
         capture(label)
-    for name, expected, sex in people:
-        inspect(name, expected, sex)
-    assert len({src for _,src,_ in people}) == len(people)
+    for name, expected in people:
+        inspect(name, expected)
+    assert len({src for _,src in people}) == len(people)
 
     # Old cards and paired devices should agree with the new faces. Only replace
     # original features, never a custom beard, complexion or shirt.
@@ -94,19 +93,16 @@ def run(browser):
         FarmLife.set('exchanges',[{name:'John',key:'john',face:legacyPhoto,year:2016}]);
         save();
     }""")
-    inspect('Mei',ev("toPicture(getPerson('mei'))"),'Female')
-    inspect('Rowan',ev('toPicture(FarmKin.customHouses([])[0].residents[0])'),'Male')
+    inspect('Mei',ev("toPicture(getPerson('mei'))"))
+    inspect('Rowan',ev('toPicture(FarmKin.customHouses([])[0].residents[0])'))
     picker()
     legacy = ev('legacyPhoto')
     assert button('John').locator('img').get_attribute('src') == legacy
     button('John').tap()
     assert image('.porch-pair') == legacy
-    p.tap('summary')
-    p.tap('[data-choice=invite-profile]')
-    assert image('.trust-identity') == legacy
     ev("FarmCards.exchange(FarmCEPPeople.actor('sangin',2016),'cep-room',FarmDay.time())")
     p.tap('[data-choice=exchange]')
-    inspect('Sangin',ev("toPicture(FarmCEPPeople.actor('sangin',2016))"),'Male')
+    inspect('Sangin',ev("toPicture(FarmCEPPeople.actor('sangin',2016))"))
     assert not errors, errors
     p.close()
 
@@ -115,4 +111,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('PASS picker, details and Keys match family, neighbors, saved edits and game cards')
+    print('PASS picker and assignment portraits match family, neighbors, saved edits and game cards')

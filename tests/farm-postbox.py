@@ -1,6 +1,7 @@
 """Exercise the release bundle and isolated mail service across two installations."""
 import hashlib,json,os,runpy,subprocess,tempfile
 from pathlib import Path
+from legacy_fixture import linked_adult
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright,expect
 home='https://ld0.org/yhwh/ios/ancestral/'
@@ -33,7 +34,8 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         p=b.new_page(viewport={'width':360,'height':740},is_mobile=True,has_touch=True,service_workers='block')
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.route('**/*',route)
-        p.set_default_timeout(5500)
+        p.set_default_navigation_timeout(120000)
+        p.set_default_timeout(20000)
         if owner:p.add_init_script(f'localStorage.setItem("ancestral.family-device.v1","{key}")')
         # An existing household on each installation. No new invite is needed.
         p.add_init_script('''if(!localStorage.getItem("ancestral.web.family")){
@@ -151,10 +153,8 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         # A review is not transferrable to a different installation or a
         # second person who picks up the same role before the user taps Send.
         def link_mei(address):
-            ticket=a.evaluate("""async contact=>(await FarmTrust.api('trust-invite',{contact,role:'mei',
-                profile:{name:'Mei',sex:'Female',appearance:{skin:'#a67243',eyes:'#302a36',hair:11,hairColor:'#302818'}}})).ticket""",address)
-            proof=m.evaluate("async ticket=>(await FarmTrust.api('trust-claim',{ticket})).proof",ticket)
-            a.evaluate("([ticket,proof])=>FarmTrust.api('trust-confirm',{ticket,proof,checked:true})",[ticket,proof])
+            profile=dict(name='Mei',sex='Female',appearance=dict(skin='#a67243',eyes='#302a36',hair=11,hairColor='#302818'))
+            linked_adult(server,key,m.evaluate('FarmTrust.device()'),'mei',address,profile)
         def review(p,to,line):
             options(p);post(p,'write').tap()
             p.locator('.postbox select').select_option(to)

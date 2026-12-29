@@ -38,7 +38,14 @@ for await(const data of readline.createInterface({input:process.stdin})){
   obj=new AncestralPorch(ctx,{ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN});await init;
   console.log('ok');continue;
  }
- const result=await porch(new Request("https://test.invalid",{method:'POST',body:data,headers:{'content-type':'application/json'}}),env);
+ // Only explicit test setup can create accounts and pairs from older releases.
+ // Browser requests always go through the public Worker, including retired ops.
+ const legacy=data.startsWith('legacy ');
+ const body=legacy?data.slice(7):data;
+ if(legacy&&!['invite','knock','accept','trust-invite','trust-claim','trust-confirm'].includes(JSON.parse(body).op))
+  throw Error('Unknown legacy fixture');
+ const request=new Request(legacy?'https://porch.local/':'https://test.invalid',{method:'POST',body,headers:{'content-type':'application/json'}});
+ const result=legacy?await obj.fetch(request):await porch(request,env);
  const reply=await result.json();
  if(!process.env.TEST_SOCKETS)delete reply.motion;
  console.log(JSON.stringify([result.status,reply]));

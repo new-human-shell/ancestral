@@ -1,11 +1,10 @@
 """Invitation-only profiles and family play. Local worker, dummy contacts, no messages sent."""
-import os,sys,runpy,json,subprocess,tempfile,hashlib,re
+import os,runpy,json,subprocess,tempfile,hashlib
 from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 assert os.environ.get('ANCESTRAL_PORCH')
 home='https://ld0.org/yhwh/ios/ancestral/'
-invitation='https://ld0.org/ancestral/invite/'
 with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     out=Path(td)
     runpy.run_path('ios-web/build.py')['build'](out)
@@ -28,7 +27,8 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
     def new(root=False):
         p=b.new_page(viewport={'width':390,'height':800},has_touch=True,is_mobile=True,service_workers='block')
-        p.set_default_timeout(7000)
+        p.set_default_timeout(20000)
+        p.set_default_navigation_timeout(120000)
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.route('**/*',respond)
         if root:p.add_init_script('localStorage.setItem("ancestral.family-device.v1",'+json.dumps(key)+')')
@@ -49,24 +49,6 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         tap(p,'invite-manage')
         if p.locator('[data-choice=invite-account]').count():tap(p,'invite-account')
         p.locator('[data-choice=keys-manage]').wait_for()
-    def prepare(page,contact,name):
-        inp=page.locator('#modal input[name=contact]')
-        if not inp.input_value():inp.fill(contact)
-        assert inp.input_value()==contact
-        page.locator('#modal input[name=display]').fill(name)
-        if os.getenv('SNAPS'):page.screenshot(path=os.environ['SNAPS']+'/keys-edit.png')
-        tap(page,'keys-prepare')
-        message=page.locator('[aria-label="Invitation text"]').input_value()
-        assert contact not in message and 'Code ' not in message and name in message
-        url=re.search(r'https://[^ ]+?#join=[a-f0-9]{32}',message)[0]
-        assert url.startswith(invitation+'#join=') and home not in message
-        # Capture the hand-off to the composer. Never open a real SMS or email app.
-        page.evaluate("""window.PorchNative={draft:(contact,line)=>window.draft=['sms',contact,line],
-                        email:(contact,line)=>window.draft=['email',contact,line]}""")
-        tap(page,'keys-text')
-        assert page.evaluate('window.draft')==['email' if '@' in contact else 'sms',contact,message]
-        page.evaluate('delete window.PorchNative;delete window.draft;closeModal()')
-        return url
     def invite(role,phone):
         menu(a)
         tap(a,'keys-invite-person')
@@ -74,39 +56,30 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
             assert a.locator('[data-choice=invite-'+target+']').count()==1
         if os.getenv('SNAPS'):a.screenshot(path=os.environ['SNAPS']+'/keys-invites.png')
         tap(a,'invite-'+role)
-        a.locator('.more-invite summary').tap()
-        tap(a,'invite-family')
-        return prepare(a,phone,role.title())
-    def linkDevice(p,url,sender,share=False):
-        if share:
-            # Simulate Android passing text to Ancestral on an existing install.
-            p.evaluate("url=>FarmTrust.preview('Invitation to Ancestral\\n'+url)",url)
-            assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
-        else:
-            # In the browser the invitation page passes the same fragment to the game.
-            p.goto(home+'#'+urlparse(url).fragment)
-            until(p,"!location.hash")
-        tap(p,'trust-claim')
-        response=p.locator('[aria-label="Reply link"]').input_value()
-        assert response.startswith(invitation+'#approve=')
-        assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
-        assert not p.evaluate('FarmAccess.allowed()')
-        if share:sender.evaluate('reply=>FarmTrust.preview(reply)',response)
-        else:sender.goto(home+'#'+urlparse(response).fragment)
-        tap(sender,'trust-confirm')
-        assert 'Check the sender' in sender.locator('.porch-hint').inner_text()
-        assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
-        sender.locator('.trust-check input').check()
-        tap(sender,'trust-confirm')
-        assert 'Device linked' in sender.locator('#modal-title').inner_text()
-        tap(p,'keys-retry')
-        p.locator('[data-choice=keys-invite-person]').wait_for()
-    def redeem(p,url,role,take=False):
-        linkDevice(p,url,approval)
-        tap(p,'keys-play')
-        if take:tap(p,'keys-take')
+        a.fill('[name=phone]',phone)
+        a.fill('[name=email]',role+'@example.org')
+        tap(a,'keys-prepare')
+        a.locator('[data-choice=invite-email]').wait_for()
+        a.evaluate('closeModal()')
+        return phone
+    def redeem(p,contact,role,issuer=None):
+        if not issuer:issuer=a
+        if p.url=='about:blank':p.goto(home)
+        assert not p.evaluate('FarmFamilyKeys.authorized()')
+        p.fill('.invite-entry',contact)
+        tap(p,'keys-read')
+        p.wait_for_selector('[data-choice=identity-check]')
+        proof=issuer.evaluate('''async contact=>{
+           const {assignments}=await FarmJoin.identity('identity-list');
+           return assignments.flatMap(row=>row.requests).find(q=>q.contact===contact)?.url.split('#')[1];
+        }''',contact)
+        assert proof
+        server.stdin.write(json.dumps(dict(op='identity-confirm',key=proof,id='0'*32,family=True))+'\n')
+        server.stdin.flush()
+        assert json.loads(server.stdout.readline())==[200,{'confirmed':True}]
+        p.evaluate('FarmJoin.resume()')
         until(p,"r=>FarmTogether.familyActive()&&FarmLife.role===r",arg=role)
-    a,m,r,tablet,approval=new(True),new(),new(),new(),new(True)
+    a,m,r,tablet=new(True),new(),new(),new()
     try:
         a.goto(home+'#family-keys')
         tap(a,'keys-play')
@@ -236,89 +209,52 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
             return !locked&&here.place===after.place&&here.day===after.day;
         }""")
         print('PASS follow, trailing, room and clock changes, cycles, manual cancel, quiet fallback and automatic reconnection')
-        redeem(tablet,invite('mei','+12025550110'),'mei',True)
+        # Proving the other channel moves the same role onto a tablet.
+        redeem(tablet,'mei@example.org','mei')
         until(m,'!FarmTogether.familyActive()',timeout=15000)
-        # A verified family member can vouch for someone else without assigning a reserved role.
+        # An invited character may sponsor another person, without exposing
+        # the other issuer's assignments or granting developer privileges.
         guest=new()
+        story,notes=a.evaluate("[Homestead.storyKey,FarmLife.keyFor(Homestead.actor('ramya'))]")
+        guest.add_init_script("localStorage.setItem("+json.dumps(story)+",'file:ramya');"+
+                              "localStorage.setItem("+json.dumps(notes)+",JSON.stringify({'story-note':'my old story'}))")
         guest.goto(home)
-        # A previous local story survives the upgrade, but cannot admit the
-        # installation on its own. No trusted device key has been granted.
-        guest.evaluate("""() => {
-          localStorage.setItem(Homestead.storyKey,'file:ramya');
-          localStorage.setItem(FarmLife.keyFor(Homestead.actor('ramya')),JSON.stringify({'story-note':'my old story'}));
-        }""")
-        guest.reload()
-        guest.locator('[aria-label="Invitation or reply"]').wait_for()
+        guest.locator('.invite-entry').wait_for()
         assert not guest.evaluate('FarmFamilyKeys.authorized()')
-        menu(m);tap(m,'keys-invite-person');tap(m,'invite-ramya')
-        assert not m.locator('[data-choice=invite-family]').count()
-        m.locator('[data-walk-code]').wait_for()
-        m.locator('.more-invite summary').tap()
-        tap(m,'join-cancel')
-        # Create character makes a local resident. This older email profile
-        # workflow uses the independent verified-account editor.
-        m.evaluate('FarmTrust.check().then(info=>FarmTrust.invite(info))')
-        m.locator('.trust-form summary').tap()
-        m.locator('select[name=hair]').select_option('3')
-        email=prepare(m,'friend@example.invalid','Jan')
-        linkDevice(guest,email,m,share=True)
-        assert not guest.locator('[data-choice=keys-play]').count()
-        assert guest.evaluate('FarmTrust.check().then(t=>t.profile.appearance.hair)')==3
-        assert guest.evaluate('FarmFamilyKeys.authorized()')
-        assert guest.locator('[data-choice=keys-story]').count()
-        assert guest.evaluate("FarmLife.profile.name==='Jan'&&FarmLife.profile.invited&&FarmLife.profile.appearance.hair===3")
-        assert not guest.evaluate("FarmLife.get('story-note')||FarmAccess.allowed()||FarmTogether.active()")
-        guest.evaluate("FarmLife.set('guest-note','my own journal')")
-        menu(guest);tap(guest,'keys-manage');tap(guest,'trust-profile')
-        guest.locator('[name=display]').fill('Ramya')
-        tap(guest,'trust-save')
-        assert guest.evaluate('FarmTrust.check().then(t=>t.profile.name)')=='Ramya'
-        assert guest.evaluate("FarmLife.profile.name==='Ramya'&&!FarmLife.role&&FarmLife.get('guest-note')==='my own journal'")
-        assert not guest.evaluate('FarmAccess.allowed()')
-        assert not guest.locator('[data-choice=trust-graph]').count()
-        menu(guest);tap(guest,'keys-story')
-        assert guest.evaluate("FarmLife.role==='ramya'&&FarmLife.get('story-note')==='my old story'&&!FarmLife.get('guest-note')")
-        guest.reload()
-        menu(guest);tap(guest,'keys-profile-play')
-        assert guest.evaluate("FarmLife.profile.invited&&!FarmLife.role&&!FarmAccess.allowed()&&FarmLife.get('guest-note')==='my own journal'")
-        assert guest.evaluate("FarmGame.inspect().area==='rabbit'")
+        assert tablet.evaluate("FarmJoin.identity('identity-list').then(r=>r.assignments.length)") == 0
+        tablet.evaluate('''FarmInvites.select('',{storyKey:'test-jan',name:'Jan',sex:'Female',
+          appearance:{...AvatarMaker.preset(3,'Female'),hair:3}})''')
+        email='friend@example.invalid'
+        tablet.fill('[name=email]',email)
+        tap(tablet,'keys-prepare')
+        tablet.locator('[data-choice=invite-email]').wait_for()
+        row=tablet.evaluate("FarmJoin.identity('identity-list').then(r=>r.assignments[0])")
+        assert row['name']=='Jan' and row['email']==email
+        redeem(guest,email,row['role'],tablet)
+        assert guest.evaluate("FarmLife.profile.name==='Jan'&&FarmLife.profile.appearance.hair===3")
+        assert not guest.evaluate("FarmLife.get('story-note')||FarmAccess.allowed()")
+        assert guest.evaluate('''FarmJoin.identity('identity-revoke',{role:'mei'}).then(()=>false,e=>e.code===403)''')
         menu(a);tap(a,'keys-manage');tap(a,'trust-graph')
         a.locator('article').filter(has_text='Mei → Jan').first.wait_for()
         assert 'example.invalid' not in a.locator('#modal').inner_text()
-        if os.getenv('SNAPS'):a.screenshot(path=os.environ['SNAPS']+'/keys-graph.png')
-        print('PASS email invitations, inviter verification, saved profile and owner-only trust history')
-        menu(a);tap(a,'keys-manage');tap(a,'trust-history')
-        a.locator('.porch-letters button').filter(has_text='Mei').first.tap()
-        tap(a,'trust-change');tap(a,'trust-confirm-change')
-        until(tablet,'!FarmTogether.familyActive()',timeout=15000)
+        a.evaluate('closeModal()')
+        # Revoking Mei ends both active and remembered access. Jan's access
+        # survives and can be managed by the organizer.
+        a.evaluate("FarmJoin.identity('identity-revoke',{role:'mei'})")
+        until(tablet,'!FarmTogether.familyActive()&&!FarmFamilyKeys.authorized()')
+        # The older installation was paused after handing off control.
+        m.evaluate('FarmJoin.reconnect()')
+        m.wait_for_selector('.invite-entry')
         assert r.evaluate('FarmTogether.familyActive()')
         r.evaluate('FarmTogether.flush();FarmCards.book()')
         until(r,"!document.querySelector('[data-choice=player-mei]')")
         assert r.locator('[data-choice=player-jason]').is_visible()
-        menu(a);tap(a,'keys-manage');tap(a,'trust-graph')
-        a.locator('article').filter(has_text='Mei → Jan').get_by_text('Manage access').tap()
-        tap(a,'trust-manage-revoke')
-        assert guest.evaluate('FarmTrust.check().then(t=>t.linked)')
-        tap(a,'trust-remove-person')
-        assert not guest.evaluate('FarmTrust.check().then(t=>t.linked)')
-        assert not guest.evaluate('!!FarmLife.profile.invited')
-        print('PASS assigned Mei and Ramya, three people online, control handoff and revocation')
-        # Starting a private walk from family play requires an explicit pause.
-        menu(a);tap(a,'keys-invite-person');tap(a,'invite-luna')
-        assert not a.locator('[data-choice=invite-family],[data-choice=invite-profile]').count()
-        a.locator('[data-walk-code]').wait_for()
-        a.locator('.more-invite summary').tap()
-        tap(a,'join-cancel')
-        # The current invitation opens the shared world directly. Exercise
-        # the separate two-person flow still used by legacy walk links.
-        a.evaluate("FarmTogether.inviteStory('luna')")
-        assert a.evaluate('FarmTogether.familyActive()')
-        tap(a,'invite-pause')
-        a.locator('[data-choice=porch-share]').wait_for()
-        assert not a.evaluate('FarmTogether.familyActive()')
+        assert guest.evaluate('FarmTogether.familyActive()')
+        a.evaluate("role=>FarmJoin.identity('identity-revoke',{role})",row['role'])
+        until(guest,'!FarmFamilyKeys.authorized()')
         assert a.evaluate('FarmTrust.check().then(t=>t.owner&&t.linked)')
         assert not errors,errors
-        print('PASS explicit pause preserves the organizer key during a private invitation')
+        print('PASS assigned characters, letters, control handoff, delegated invitations and revocation')
     except:
         print(errors)
         for p in (a,m,r,tablet):

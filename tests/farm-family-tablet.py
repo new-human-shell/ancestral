@@ -1,6 +1,7 @@
 """One real local worker, four installations. No messages or external network."""
 import json, os, subprocess, hashlib, runpy, tempfile
 from pathlib import Path
+from legacy_fixture import linked_adult
 from datetime import datetime,timezone
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
@@ -40,6 +41,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         p=browser.new_page(viewport={'width':390,'height':830} if key else {'width':960,'height':620},
                            is_mobile=True,has_touch=True,service_workers='block')
         p.on('pageerror',lambda e:errors.append(str(e)))
+        p.set_default_navigation_timeout(90000)
         p.set_default_timeout(13000)
         p.clock.install(time=datetime(2026,12,28,18,0,tzinfo=timezone.utc))
         p.add_init_script("window.WebSocket=undefined;")
@@ -59,17 +61,25 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
     try:
         for name,key,phone in [('mei','b'*64,'+12025550117'),('ramya','c'*64,'+12025550118')]:
             profile=dict(name=name.title(),sex='Female',appearance=dict(skin='#e8ad92',eyes='#442222',hair=11,hairColor='#201822'))
-            ticket=send(host,'trust-invite',role=name,contact=phone,profile=profile)['ticket']
-            proof=send(key,'trust-claim',ticket=ticket)['proof']
-            send(host,'trust-confirm',ticket=ticket,proof=proof,checked=True)
+            linked_adult(server,host,key,name,phone,profile)
         j,m,r,l=players=[device(host),device('b'*64),device('c'*64),device()]
         j.tap('#farm-telephone')
         j.tap('[data-shortcut=invite]')
         tap(j,'invite-luna')
-        j.wait_for_selector('[data-walk-code]')
-        code=j.inner_text('[data-walk-code]')
+        phone='+12025550119'
+        j.fill('#modal [name=phone]',phone)
+        tap(j,'keys-prepare')
+        j.wait_for_selector('[data-choice=invite-sms]')
         assert not l.evaluate('FarmFamilyKeys.authorized()')
-        l.fill('[aria-label="Invitation or reply"]',code)
+        l.fill('#modal [name=contact]',phone)
+        tap(l,'keys-read')
+        l.wait_for_selector('[data-choice=identity-check]')
+        row=next(r for r in send(host,'identity-list')['assignments'] if r['role']=='luna')
+        [request]=row['requests']
+        assert request['contact']==phone and not row['active']
+        assert send(request['url'].split('#')[1],'identity-confirm')['confirmed']
+        tap(l,'identity-check')
+        j.evaluate('closeModal()')
         for p in players:
             until(p,'FarmTogether.familyActive()&&FarmTogether.members().length===3')
         arrivals=[p.evaluate('()=>{const s=FarmGame.inspect();return [s.area,s.player.x,s.player.y]}') for p in players]
@@ -108,13 +118,16 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         assert len({p.evaluate('FarmTogether.worldId()') for p in players})==1
         print('PASS cold start, offline play as Luna, automatic reconnect and ABC House',flush=True)
         j.evaluate('FarmFamilyKeys.open()')
-        tap(j,'keys-tablet')
-        tap(j,'keys-unpair-luna')
+        tap(j,'keys-requests')
+        j.locator('[data-choice=identity-manage]').filter(has_text='Luna').tap()
+        tap(j,'identity-remove')
+        tap(j,'identity-revoke')
         until(l,'!FarmTogether.familyActive()')
-        assert l.evaluate("FarmLife.role==='luna'&&!FarmAccess.allowed()")
+        until(l,"!FarmJoin.current()&&!FarmAccess.allowed()")
+        l.wait_for_selector('#modal [name=contact]')
         until(m,"!FarmTogether.members().includes('luna')")
         assert not errors,errors
-        print('PASS organizer revocation leaves Luna’s story in place',flush=True)
+        print('PASS organizer revocation signs Luna out of the shared world',flush=True)
     finally:
         browser.close()
         server.terminate()

@@ -383,7 +383,7 @@ function personView(id){
 }
 function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>Work like family again.</p></div></div><div class="panel about-copy"><h2>A note from Ancestral</h2>
  <p>Hi there. I’m an app Jason made by whispering very quietly into AI speech-to-text on the drive home from the farm, while Mei and Luna were asleep in the back seat.</p>
- <p>Want someone to join you? Open your phone in the game, tap <strong>Invite</strong> and choose their character. Share the link or tell them the six digits.</p>
+ <p>Want someone to join you? Open your phone in the game, tap <strong>Invite</strong> and choose their character. Add their email or phone number. They can sign in with either one.</p>
  <p>They can get Ancestral at <a href="https://ld0.org/ancestral/download" data-act="website">ld0.org/ancestral/download</a>. On an iPhone, play right in the browser.</p></div>
  <div class="panel about-copy"><h2>What are we building?</h2>
  <img class="about-art" src="art/megastore.png" alt="An original pixel-art megastore, a faceless modern corporation"><div class="about-art-label">MEGAMART · THE OLD WAY</div>
@@ -395,7 +395,7 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p>Instead of making small talk, we can undertake meaningful projects together, share the work and the rewards, and build our own little family-centered economy. And perhaps our work can bring us closer to the people it should have been about all along.</p>
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  `+settingsPanels()}
-function settingsPanels(){return `<div class="panel"><h2>Invitations</h2><p class="muted details">Family notes and ideas stay on this device. An invitation shares the character’s name and portrait with the recipient.</p><div class="actions">${btn('Invite someone','invite-picker','','small green')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
+function settingsPanels(){return `<div class="panel"><h2>Invitations</h2><p class="muted details">Family notes and ideas stay on this device. Inviting someone adds their sign-in address to their character.</p><div class="actions">${btn('Invite someone','invite-picker','','small green')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
  <div class="panel"><h2>Harvest goal</h2><p class="muted details">How much you hope to earn together for the third row of hearts.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">This is a goal. Ancestral doesn’t track income.</p></div>
  <div class="panel"><h2>Back up this device</h2><p class="muted details">Save a private copy of your family, notes, ideas and tasks. Keep the file somewhere safe.</p><details class="project-fold"><summary>Moving to a new phone?</summary><p class="muted details">Choose Restore backup on the new phone and open the file. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To keep your Ancestral inbox, save your key first. Open Messages on your old phone and choose Show recovery key.</p></details><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
@@ -411,8 +411,9 @@ const showModal=(title,kind,html,handler)=>{
  if(!modal.open)modal.showModal();
 };
 function closeModal(){
+ if(modal.open&&modal.querySelector('[data-choice=identity-change]')&&FarmJoin.waiting()&&!FarmJoin.current())return;
  if(!FarmFamilyKeys.authorized()&&!window.FarmNameless?.active){
-  if(!modal.open||!modal.querySelector('.invite-entry'))FarmTrust.paste();
+  if(!modal.open||!modal.querySelector('.invite-entry,[data-choice=identity-check]'))FarmTrust.signIn();
   return;
  }
  if(modal.open)modal.close();dialogKind='';delete modal.dataset.kind;modalContent.innerHTML='';
@@ -701,7 +702,7 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
    const exact=matches.filter(p=>p.name.trim().toLowerCase()===name);
    if(exact.length===1)invitePerson(exact[0].id);
    // An interest or skill from Family isn't a name for a new character.
-   else FarmInvites.picker(null,undefined,matches.length?search:'');
+   else FarmInvites.picker(matches.length?search:'');
    break;
  }
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
@@ -755,5 +756,5 @@ else if(FarmFamilyKeys.start()){
 modal.addEventListener('close',()=>{
  if(window.FarmNameless?.active)return;
  if(FarmFamilyKeys.authorized())Inbox.receiveSmsIntent();
- else if(!modal.open)FarmTrust.paste();
+ else if(!modal.open)FarmTrust.signIn();
 });

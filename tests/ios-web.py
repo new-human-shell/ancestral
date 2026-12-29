@@ -32,7 +32,16 @@ class Host(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path=='/yhwh/ios/ancestral/api/together':
             data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-            if data['op']=='trust-me':
+            if data['op'] in ('identity-request','identity-check','identity-logout'):
+                if data['op']=='identity-request':
+                    self.server.requested=data
+                elif data['op']=='identity-logout':
+                    self.server.cancelled=data['key']
+                self.send_response(200)
+                self.send_header('Content-Type','application/json')
+                self.end_headers()
+                self.wfile.write(b'{"removed":true}' if data['op']=='identity-logout' else b'{"waiting":true}')
+            elif data['op']=='trust-me':
                 self.send_response(200)
                 self.send_header('Content-Type','application/json')
                 self.end_headers()
@@ -108,8 +117,22 @@ def run():
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.goto(url)
-        expect(page.locator('.invite-entry')).to_be_visible()
+        field=page.get_by_label('Email or phone',exact=True)
+        expect(field).to_be_visible()
         expect(page.locator('#farm-settings')).not_to_be_visible()
+        field.fill('new-player@example.invalid')
+        field.press('Enter')
+        expect(page.locator('[data-choice=identity-check]')).to_be_visible()
+        assert server.requested['contact']=='new-player@example.invalid'
+        assert 'new-player@example.invalid' not in page.evaluate("localStorage.getItem('ancestral.sign-in.v1')")
+        page.reload()
+        expect(page.locator('[data-choice=identity-check]')).to_be_visible()
+        expect(page.locator('#farm-settings')).not_to_be_visible()
+        page.locator('[data-choice=identity-change]').tap()
+        expect(field).to_have_value('')
+        assert server.cancelled==server.requested['key']
+        assert not page.evaluate('FarmJoin.waiting()')
+        # An existing authorized device still enters without another sign-in.
         page.evaluate("""() => {
             localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
             localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));

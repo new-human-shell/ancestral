@@ -266,7 +266,7 @@ window.FarmCards=(()=>{
       if(byCharacter.has(c.character)||!FarmReconnections.familiar(c.key))continue;
       byCharacter.add(c.character);
       if(joinedContact(c))continue;
-      potential.push({...c,direct:true,choice:'known-'+c.key,detail:'In your story · Invite by link',
+      potential.push({...c,direct:true,choice:'known-'+c.key,detail:'In your story · Invite to play',
         invite:()=>FarmInvites.forStory(c.key)});
     }
     const game=cards.filter(c=>c.character!==FarmLife.role&&!joined.has(c.character)&&!byCharacter.has(c.character));

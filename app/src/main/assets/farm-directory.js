@@ -157,7 +157,7 @@ window.FarmDirectory=(()=>{
         batch=document.createElement('div');
         batch.className='directory-batch';
         const notice=document.createElement('small');
-        notice.textContent='Each person gets a private link. Text charges may apply.';
+        notice.textContent='Each selected address will allow sign-in. Text charges may apply.';
         batch.append(notice);root.append(batch);
         send=button(batch,'',()=>{
           const count=selected.size;
@@ -285,7 +285,7 @@ window.FarmDirectory=(()=>{
         if(!matches.length){
           hint.textContent=joined?'Invite a friend to play here.':potential?'Tap + Add to type a name or import contacts.':
             'To add someone, choose the Contact card and tap a character.';
-        }else if(potential)hint.textContent=matches.some(r=>r.contact)?'Select names to send invites.':'Tap Invite to share a link.';
+        }else if(potential)hint.textContent=matches.some(r=>r.contact)?'Select names to send invites.':'Tap Invite to add an email or phone.';
         else if(contacts)hint.textContent='Hold a name to star it';
         else if(joined)hint.textContent=calls?'Tap a name to wave or leave a note.':'Choose a player to send a letter.';
         else hint.textContent=calls?'These calls don’t dial real numbers.':'These chats stay in your story.';

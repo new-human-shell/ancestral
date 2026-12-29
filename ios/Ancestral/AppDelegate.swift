@@ -27,17 +27,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         showHomestead()
     }
 
-    // The website copies the invitation at the recipient's request. The
-    // launch URL can only request a blank paste form, including on cold start.
-    func application(_ app: UIApplication, open url: URL,
-                     options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        guard url.absoluteString == "ancestral-invite://paste" else { return false }
-        showHomestead()
-        guard let home = window?.rootViewController as? HomesteadViewController else { return false }
-        home.openInvitationPaste()
-        return true
-    }
-
     func applicationWillResignActive(_ application: UIApplication) {
         (window?.rootViewController as? HomesteadViewController)?.setPorchActive(false)
     }

@@ -34,10 +34,6 @@
   })});
   Object.defineProperty(window,'PorchNative',{value:Object.freeze({
     request:(id,raw)=>send('porchRequest',id,raw),
-    openInvitationPaste(){
-      if(document.querySelector('dialog[open]'))return window.toast?.('Close this page before opening an invitation.');
-      window.FarmTrust?.paste();
-    },
     checkout:url=>send('porchCheckout',url),
     draft:(phone,text)=>send('porchDraft',phone,text),
     email:(address,text)=>send('porchEmail',address,text),

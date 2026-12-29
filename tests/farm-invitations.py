@@ -1,4 +1,4 @@
-"""Exercise the Invite picker, code offers and optional verified profile drafts locally."""
+"""Exercise the Invite picker, character assignments and public download drafts locally."""
 import os
 from pathlib import Path
 import runpy
@@ -6,7 +6,7 @@ import runpy
 from playwright.sync_api import sync_playwright
 
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
-BASE = 'https://ld0.org/ancestral/invite/'
+BASE = 'https://ld0.org/ancestral/download'
 
 
 def run(browser):
@@ -22,16 +22,15 @@ def run(browser):
       save();
       FarmTrust.device();
       window.requests=[];
-      Object.defineProperty(navigator,'share',{value:async data=>window.shared=data.text});
+      window.drafts=[];
+      window.PorchNative={draft:(to,line)=>drafts.push([to,line]),email:(to,line)=>drafts.push([to,line])};
       FarmTogether.transport=async req=>{
         requests.push(req);
         switch(req.op){
           case 'trust-me':return {code:200,body:{owner:true,linked:true,as:'jason',invites:[]}};
-          case 'play-offer':return {code:200,body:{claim:'a'.repeat(32),group:'home',code:'012345',remainingMs:600000}};
-          case 'play-status':return {code:200,body:{done:false}};
-          case 'play-cancel':return {code:200,body:{}};
-          case 'trust-invite':return {code:200,body:{name:req.profile.name,contact:req.contact,
-            ticket:'c'.repeat(32),until:Date.now()+3600000}};
+          case 'identity-list':return {code:200,body:{assignments:[]}};
+          case 'identity-assign':return {code:200,body:{
+            role:req.role||'p123456789abc',name:req.profile?.name||FarmLife.names[req.role],host:'jason',group:'home'}};
           default:return {code:403,body:{}};
         }
       };
@@ -51,7 +50,7 @@ def run(browser):
         assert p.inner_text('#modal-title') == 'Invite someone'
         assert not choice('invite-jason').count()
         assert not p.locator('[data-choice^="keys-"]').count()
-        assert choice('invite-receive').is_visible()
+        assert choice('invite-requests').is_visible()
         assert choice('invite-new').is_visible()
         assert choice('invite-manage').is_visible()
         assert p.locator('.invite-cast button').all_text_contents() == ['Mei', 'Ramya', 'Luna']
@@ -61,14 +60,12 @@ def run(browser):
         return p.get_by_role('button', name='Invite ' + name, exact=True)
 
     def offer(name):
+        p.locator('#modal [name=email]').wait_for()
         assert p.inner_text('#modal-title') == 'Invite ' + name
-        assert p.inner_text('[data-walk-code]') == '012 345'
-        assert p.get_by_label('Scan to join').is_visible()
-        assert choice('join-share').is_visible() and choice('join-copy').is_visible()
-        assert not p.locator('[data-choice=invite-offline],[data-choice=invite-walk]').count()
-        assert not p.locator('.more-invite[open]').count()
-        assert not choice('invite-profile').is_visible()
-        assert not choice('invite-family').is_visible()
+        assert p.locator('#modal [name=email]').is_visible()
+        assert p.locator('#modal [name=phone]').is_visible()
+        assert choice('keys-prepare').is_visible()
+        assert not p.locator('[data-walk-code],.join-grid,[data-choice=invite-receive]').count()
         fit()
 
     search = p.get_by_role('searchbox', name='Find a character')
@@ -90,7 +87,7 @@ def run(browser):
     # should be together below the search field, even on a short screen.
     search.fill('M')
     search.press('Enter')
-    assert search.is_visible() and not choice('invite-receive').is_visible()
+    assert search.is_visible() and not choice('invite-requests').is_visible()
     for name in ('Mei','Mark'):
         assert invite(name).bounding_box()['y'] >= search.bounding_box()['y'] + search.bounding_box()['height']
     search.fill('    mE ')
@@ -109,62 +106,42 @@ def run(browser):
     search.fill('钟')
     assert invite('钟立民').is_visible()
     assert not p.locator('.invite-cast').is_visible()
-    assert not ev("requests.some(r=>r.op==='play-offer'||r.op==='trust-invite')")
+    assert not ev("requests.some(r=>r.op==='identity-assign')")
     search.fill('')
 
     for name in ('Mei', 'Ramya', 'Luna'):
         invite(name).tap()
         offer(name)
-        assert ev("requests.filter(r=>r.op==='play-offer').at(-1).role") == name.lower()
-        choice('join-share').tap()
-        line = ev('window.shared')
-        assert 'Play as ' + name in line
-        assert line.split()[-1] == BASE + '#play=' + 'a' * 32 + '.012345'
-        assert all(x not in line for x in ['1202555', 'private note', '#story=', '/yhwh/ios/', ev('FarmTrust.device()')])
-        p.tap('.more-invite summary')
-        assert choice('invite-family').is_visible() == (name != 'Luna')
-        assert choice('invite-profile').is_visible() == (name != 'Luna')
-        assert p.locator('[name=guardian]').is_visible() == (name == 'Luna')
-        choice('join-cancel').tap()
+        email = name.lower() + '@example.invalid'
+        p.fill('#modal [name=email]', email)
+        choice('keys-prepare').tap()
+        assert ev("requests.filter(r=>r.op==='identity-assign').at(-1).role") == name.lower()
+        choice('invite-email').tap()
+        assert ev('drafts.at(-1)') == [email, BASE]
+        if name == 'Mei':
+            choice('invite-sms').tap()
+            assert ev('drafts.at(-1)') == ['+12025550119', BASE]
+        else:
+            assert not choice('invite-sms').count()
+        choice('invite-back').tap()
         search.wait_for()
 
-    # Enter accepts a unique prefix. Only a display card is sent for play.
+    # Enter accepts a unique prefix. A saved character can use a phone alone.
     search.fill('pArK')
     search.press('Enter')
     offer('Parker')
-    ev("Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('blocked')}}})")
-    choice('join-copy').tap()
-    assert p.get_by_label('Invitation link').input_value().startswith(BASE+'#play=')
-    assert 'choose Copy' in p.inner_text('[data-copy-help]')
-    profile = ev("requests.filter(r=>r.op==='play-offer').at(-1).profile")
-    assert set(profile) == {'name', 'sex', 'appearance'} and profile['name'] == 'Parker'
-    assert '1202555' not in ev("JSON.stringify(requests.filter(r=>r.op==='play-offer'))")
-    p.tap('.more-invite summary')
-    assert not choice('invite-family').count()
-    choice('invite-profile').tap()
-    assert p.input_value('[name=display]') == 'Parker'
-    assert p.input_value('[name=contact]') == '+12025550118'
+    assert p.input_value('#modal [name=phone]') == '+12025550118'
     assert 'private note' not in p.inner_text('#modal')
-    assert not ev("requests.some(r=>r.op==='trust-invite')")
     choice('keys-prepare').tap()
-    draft = p.get_by_label('Invitation text')
-    assert draft.is_editable() is False
-    message = draft.input_value()
-    assert 'Enter code screen' in message and 'Phone →' not in message
-    choice('keys-select').tap()
-    assert 'choose Copy' in p.inner_text('[data-copy-help]')
-    ev("navigator.clipboard.writeText=async text=>window.copied=text")
-    choice('keys-select').tap()
-    assert ev("window.copied") == message and not p.locator('[data-copy-help]').count()
-    assert p.inner_text('[data-copy-success]') == 'Copied.'
-    assert BASE + '#join=' + 'c' * 32 in message.split()
-    assert '+1202555' not in message and 'private note' not in message
+    profile = ev("requests.filter(r=>r.op==='identity-assign').at(-1).profile")
+    assert set(profile) == {'name', 'sex', 'appearance'} and profile['name'] == 'Parker'
     assert 'private note' not in ev('JSON.stringify(requests)')
-    assert ev("requests.filter(r=>r.op==='trust-invite').length") == 1
+    choice('invite-sms').tap()
+    assert ev('drafts.at(-1)') == ['+12025550118', BASE]
+    assert not choice('invite-email').count()
     fit()
 
-    # The family book reaches the same code offer. The main picker also
-    # exposes the same code-entry field used on an unpaired installation.
+    # The family book reaches the same assignment editor.
     ev('closeModal();FarmKin.book()')
     choice('kin-list').tap()
     p.fill('[aria-label="Find someone"]', 'Ramya')
@@ -173,9 +150,9 @@ def run(browser):
     offer('Ramya')
     p.tap('#modal .close')
     picker()
-    choice('invite-receive').tap()
-    assert p.get_by_label('Invitation or reply').get_attribute('inputmode') == 'numeric'
-    choice('keys-back').tap()
+    choice('invite-requests').tap()
+    assert p.inner_text('#modal-title') == 'Sign-in requests'
+    choice('invite-back').tap()
     assert search.is_visible()
     fit()
     p.close()
@@ -185,4 +162,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('PASS Invite picker, prefix search, code links, saved characters, optional profile drafts and family book')
+    print('PASS Invite picker, prefix search, contact sign-in, saved characters, public download drafts and family book')

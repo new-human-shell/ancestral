@@ -6,6 +6,7 @@ url=origin+'index.html'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)
+    page.set_default_navigation_timeout(90000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
@@ -22,8 +23,11 @@ with sync_playwright() as p:
         errors.append('Unexpected request '+req.url.split('?')[0])
         route.abort()
     page.route('**/*',intercept)
-    page.add_init_script("""window.PorchNative={request:(id,raw)=>porchResult(id,200,
-        JSON.parse(raw).op==='trust-me'?{linked:true,as:'b'.repeat(32),invites:[]}:{})}""")
+    page.add_init_script("""window.PorchNative={request:(id,raw)=>{
+        const op=JSON.parse(raw).op;
+        porchResult(id,200,op==='trust-me'?{linked:true,as:'b'.repeat(32),invites:[]}:
+          op==='identity-list'?{assignments:[]}:{});
+    }}""")
     page.add_init_script("localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32))")
     page.goto(url)
     page.click('#farm-settings')
@@ -73,9 +77,10 @@ with sync_playwright() as p:
     assert page.locator('.heart-panel .heart-count').inner_text()=='3/8'
     page.locator('[data-act=invite-person]').click()
     assert page.locator('#modal-title').inner_text()=='Invite Aunt Caroline'
-    page.locator('details.more-invite summary').click()
-    assert page.locator('[data-choice=invite-profile]').is_visible()
-    assert not page.locator('[data-choice=invite-family]').count()
+    assert page.locator('#modal [name=phone]').input_value()=='+15550101010'
+    assert page.locator('#modal [name=email]').is_visible()
+    assert page.locator('[data-choice=keys-prepare]').is_visible()
+    assert not page.locator('[data-walk-code],[data-choice=join-copy]').count()
     page.locator('#modal .close').click()
     page.locator('[data-act=add-private-note]').first.click()
     page.locator('[name=kind]').select_option('Idea to explore')

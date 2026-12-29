@@ -38,8 +38,9 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
     if(msg.op==='mail-sync')queueMicrotask(()=>porchResult(id,200,{entries:[],seq:0,code:'4'.repeat(16)}));
     if(msg.op==='space-access')queueMicrotask(()=>porchResult(id,200,{grant:null}));
     if(msg.op==='trust-me')queueMicrotask(()=>porchResult(id,200,{linked:true,owner:true,as:'jason',invites:[]}));
-    if(msg.op==='trust-invite')queueMicrotask(()=>porchResult(id,200,{
-      name:msg.profile.name,contact:msg.contact,ticket:'a'.repeat(32),until:Date.now()+86400000
+    if(msg.op==='identity-list')queueMicrotask(()=>porchResult(id,200,{assignments:[]}));
+    if(msg.op==='identity-assign')queueMicrotask(()=>porchResult(id,200,{
+      role:'p123456789abc',name:msg.profile.name,host:'jason',group:'home'
     }));
   }
   if(op==='mailConfigure'){
@@ -112,19 +113,12 @@ def check_icons(page):
     assert page.evaluate('AncestralIconIOS.setGameIcon(0)') is True
     assert page.evaluate('AncestralIconIOS.gameIcon()') == 0
 
-def check_invitation_paste(page):
+def check_invitation_scheme(page):
     plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
-    assert [s for item in plist['CFBundleURLTypes'] for s in item['CFBundleURLSchemes']]==['ancestral-invite']
+    assert all('ancestral-invite' not in item['CFBundleURLSchemes'] for item in plist.get('CFBundleURLTypes', []))
     delegate=(ROOT/'ios/Ancestral/AppDelegate.swift').read_text()
-    assert 'guard url.absoluteString == "ancestral-invite://paste" else { return false }' in delegate
-    page.evaluate("PorchNative.openInvitationPaste()")
-    field=page.get_by_label('Invitation or reply')
-    expect(field).to_be_visible()
-    expect(field).to_have_value('')
-    field.fill('Unfinished invitation')
-    page.evaluate("PorchNative.openInvitationPaste()")
-    expect(field).to_have_value('Unfinished invitation')
-    page.evaluate('closeModal()')
+    assert 'ancestral-invite://' not in delegate
+    assert page.evaluate("typeof PorchNative.openInvitationPaste === 'undefined'")
 
 def check_mail(page):
     plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
@@ -215,7 +209,7 @@ def main():
         page.clock.install()
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
-        check_invitation_paste(page)
+        check_invitation_scheme(page)
         check_mail(page)
         check_icons(page)
         farm.interact(page,'door','home')
@@ -242,13 +236,23 @@ def main():
         page.locator('nav [data-tab=family]').tap()
         page.locator('[data-act=open-person][data-id=rowan]').first.tap()
         page.locator('[data-act=invite-person][data-id=rowan]').tap()
-        page.locator('.more-invite summary').tap()
-        page.locator('[data-choice=invite-profile]').tap()
-        expect(page.locator('[name=contact]')).to_have_value(farm.ROWAN)
-        expect(page.locator('[name=display]')).to_have_value('Rowan')
-        page.get_by_role('button',name='Prepare invitation').tap()
-        expect(page.get_by_label('Invitation text')).to_have_value(re.compile(r'https://ld0\.org/ancestral/invite/#join=a{32}'))
-        assert not page.evaluate("calls.some(c=>c.op==='porchDraft')")
+        expect(page.locator('#modal [name=phone]')).to_have_value(farm.ROWAN)
+        page.fill('#modal [name=email]', 'rowan@example.test')
+        page.locator('[data-choice=keys-prepare]').tap()
+        expect(page.locator('[data-choice=invite-email]')).to_be_visible()
+        packets=page.evaluate("""calls.filter(c=>c.op==='porchRequest').map(c=>JSON.parse(c.args[1]))
+            .filter(p=>p.op.startsWith('identity-'))""")
+        assert [p['op'] for p in packets] == ['identity-list', 'identity-assign']
+        for msg in packets:
+            assert msg['family'] is True and msg['id']=='0'*32 and msg['key']=='a'*64
+        assert packets[-1]['phone']==farm.ROWAN and packets[-1]['email']=='rowan@example.test'
+        assert packets[-1]['profile']['name']=='Rowan'
+        assert not page.evaluate("calls.some(c=>c.op==='porchDraft'||c.op==='porchEmail')")
+        page.locator('[data-choice=invite-email]').tap()
+        page.locator('[data-choice=invite-sms]').tap()
+        download='https://ld0.org/ancestral/download'
+        assert page.evaluate("calls.filter(c=>c.op==='porchEmail').at(-1).args")==['rowan@example.test',download]
+        assert page.evaluate("calls.filter(c=>c.op==='porchDraft').at(-1).args")==[farm.ROWAN,download]
         page.click('#modal [data-act=close-modal]')
         page.locator('[data-act=open-chat][data-id=rowan]').tap()
         page.get_by_role('button',name='Phone text',exact=True).tap()
