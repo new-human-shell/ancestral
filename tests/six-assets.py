@@ -2,6 +2,7 @@
 import base64
 from pathlib import Path
 import runpy
+import shutil
 from tempfile import TemporaryDirectory
 
 root = Path(__file__).resolve().parents[1]
@@ -13,6 +14,15 @@ tracks = ('main', 'frog', 'marle', 'trial', 'lucca', 'ayla')
 with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
     web = Path(tmp) / 'web'
     build(web)
+    native = Path(tmp) / 'native'
+    shutil.copytree(assets, native)
+    runpy.run_path(str(root / 'ios/scripts/combine.py'))['combine'](native, compact=True)
+    for file in ('homestead.js', 'homestead.css'):
+        assert (native / file).read_bytes() == (web / file).read_bytes(), file
+    for file in ('farm-voice.js', 'farm-game.js', 'abc-english.js', 'abc-mandarin.js', 'app.js'):
+        assert (native / file).read_bytes() == (assets / file).read_bytes(), file
+    assert not (native / 'farm-six-quest.js').exists()
+    assert (web / 'farm-six-quest.js').exists()
     manifest = (web / 'sw.js').read_text()
     for folder in (assets, web):
         assert "media-src 'self' blob:" in (folder / 'index.html').read_text()
@@ -21,6 +31,7 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
     for key in tracks:
         path = f'six-music/{key}.opus'
         source = (assets / path).read_bytes()
+        assert (native / path).read_bytes() == source, path
         assert source.startswith(b'OggS') and b'OpusHead' in source[:64], path
         assert f'"{path}"' in manifest and (web / path).read_bytes() == source, path
 
@@ -34,4 +45,4 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
         assert "media-src 'self' blob:" in headers['Content-Security-Policy']
         assert base64.b64decode(client.stdout.readline()) == source, path
 
-print('PASS six Android audio responses and offline web recordings')
+print('PASS six Android audio responses, compact iOS bundle and offline web recordings')

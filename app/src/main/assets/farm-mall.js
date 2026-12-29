@@ -22,7 +22,7 @@ window.FarmMall=(()=>{
   ]);
   wing('food-gallery',[
     ['twist','PANTS WITH A TWIST','Pants With A Twist'],
-    ['pink','LINGERIE',"That Lingerie Shop For Teenage Girls That's Owned by Epstein's friend."],
+    ['pink','LES BIEN','Les Bien'],
     ['music','RECORDS','One More Record']
   ]);
   wing('food-plaza',[

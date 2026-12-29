@@ -34,7 +34,7 @@ def run(browser):
     page.clock.run_for(200)
     walk('portal', 'food-pink', 'food-pink')
     page.clock.run_for(500)
-    assert "That Lingerie Shop For Teenage Girls That's Owned by Epstein's friend." == farm['data'](page)['place']
+    assert "Les Bien" == farm['data'](page)['place']
     shot('Neon-Gallery')
     walk('person', 'past:food-pink-shop')
     assert 'Leslie' in ev('modal.innerText')
@@ -45,7 +45,7 @@ def run(browser):
     walk('person', key)
     assert 'cursive' in ev('modal.innerText')
     tap('ask-je')
-    assert 'French word for ‘moi’' in ev('modal.innerText')
+    assert 'French word for ‘I’' in ev('modal.innerText')
     clip = page.locator("dialog canvas").bounding_box()
     start = page.screenshot(clip=clip)
     page.clock.run_for(200)

@@ -55,7 +55,7 @@ window.FarmSixMusic=(()=>{
       });
     }
     function instrumental(key){
-      synth()?.play(({trial:'school',distance:'hall',final:'boss'})[key]||key);
+      synth()?.play(({trial:'school',distance:'hall'})[key]||key);
     }
     function cue(key,force=false){
       if(!key||current===key&&!force)return;

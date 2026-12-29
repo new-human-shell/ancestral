@@ -11,31 +11,6 @@ window.FarmSixWorld=(()=>{
   const finds={14:'bell',15:'pin',24:'pick',25:'watch',34:'ribbon',35:'pick',43:'ribbon'};
   const themes=['','school','hoggard','future','hall','home'];
   const arms=['Kitchen steel','Live wire','Silverware'];
-  const finalLines=[
-    'jason Social Distance?',
-    'distance You can peel those strips of tape off the floor any time you like.',
-    'jarrod I know that voice.',
-    'modernity Did the boots fit?',
-    '~700 jarrod You wrapped them. In that little room where Tilt used to be.',
-    'modernity You went through three tags. I offered to do it for you.',
-    'jarrod The guy coughing in line…',
-    'academia Left at 6:18. You came through the door at 6:21.',
-    'jarrod I stood right next to him.',
-    'academia In the version we sent back to you, yes.',
-    'ramya Show me the original.',
-    'clock INDEPENDENCE MALL  ·  GIFT WRAP  /  6:24–6:51 PM',
-    'clock Two people in a room. One of them is already sick.',
-    '~700 jarrod You gave me COVID.',
-    'modernity I did.',
-    'jason Who are you?',
-    'modernity Modernity. My colleague here is Academia.',
-    'modernity You told me you wanted to be there when she opened it. I offered you a video.',
-    'jarrod You said it’d be just as good.',
-    'modernity And if I’d been right, would either of you have made the trip?',
-    '~550 jason Jarrod, what were you going to write on that third tag?',
-    'jarrod Same thing I wrote on the first one.',
-    'clock Brace before LAWD. A Double breaks a mirror seal.'
-  ];
   function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory,{tasks}=FarmSixPuzzles;
     let walk,battle,near=null,nearButton,mode,clock=0,cinema=null,held='',closed=false;
@@ -153,12 +128,18 @@ window.FarmSixWorld=(()=>{
           fx('find');save();bag(back,selected);
         });
       }
+      if(selected==='yhwh')button(controls,'Talk to YHWH',()=>{
+        const lines=FarmSixStory.cloudTalk,index=s.cloudLine||0;
+        s.cloudLine=(index+1)%lines.length;save();
+        say(lines[index],()=>bag(back,selected));
+      }).dataset.cloudTalk='';
       button(controls,'Back',back,'six-primary');
     }
+    const encounters=()=>s.skirmishes?' + '+s.skirmishes+' roaming':'';
     function pause(){
       if(mode==='field'||mode==='guide'){
         checkpoint();menu('camp');
-        choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' / 12 battles    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
+        choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' / 12 battles'+encounters()+'    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
           ['Continue',field],['Party and gear',()=>bag(pauseMenu)],['How to play',help],['Save and leave',leave]]);
         return true;
       }
@@ -168,7 +149,7 @@ window.FarmSixWorld=(()=>{
     function pauseMenu(){mode='field';pause();}
     function help(){
       say(['clock Tap the ground to walk, hold the arrows, or use Map to pick a destination. A gold diamond is a memory. A hollow one means you have unfinished business.',
-        'clock Walk into both patrols and recover the four memories. Defeat the guardian. Chests are optional. Open Party to pass a keepsake around.',
+        'clock Recover four memories and beat both patrols to reach the guardian. You can run from roaming enemies. Use Map to travel safely.',
         'clock Nobody attacks while you choose. Strike builds one Bond. Brace builds two and softens the next attack. A Double costs three. Watch the forecast.',
         'clock Every fight starts at full health, even after a defeat. You keep your equipment and all completed memories.'],field);
     }
@@ -245,7 +226,7 @@ window.FarmSixWorld=(()=>{
       if(s.ended)return credits();
       if(s.map===4&&s.wins.includes(10))return travel(5);
       const [x,y]=s.xy||FarmSixPlaces.get(s.map).spawn;
-      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast});
+      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,encounter:n=>fight(null,n)});
       lights=s.map===4?(s.stretched?12:0):0;
       header();score.cue(themes[s.map]);menu('arrive');
       if(s.seen===s.map)return field();
@@ -265,7 +246,20 @@ window.FarmSixWorld=(()=>{
         const start=()=>{
           if(mode!=='reveal')return;
           cinema.frozen=true;mode='boss';
-          say(finalLines,()=>{cinema=null;setCaption();s.revealed=true;save();begin();});
+          const still=(kind,lines,next)=>{
+            cinema={kind,at:clock};
+            say(lines,next);
+          };
+          say(scenes.hood,()=>{
+            fx('warp');
+            still('modernity',scenes.unmasked,()=>{
+              still('girlfriend',scenes.partner,()=>{
+                still('modernity',scenes.final,()=>{
+                  cinema=null;setCaption();s.revealed=true;save();begin();
+                });
+              });
+            });
+          });
         };
         cinema.end=start;
         button(controls,'Skip entrance',start);
@@ -286,16 +280,22 @@ window.FarmSixWorld=(()=>{
     }
     function fight(i,n){
       checkpoint();menu('battle');cinema=null;setCaption();
-      const title=n===10?'Modernity':n===11?'YHWH':place()[2][i];
+      const skirmish=i===null;
+      const title=skirmish?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
       const number=n===11?11:n===10?12:n+1;
-      heading(title,'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
+      heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
       const music=n===10?'final':n===11?'boss':'battle';
       score.cue(music);
       const background=(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
-      battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,
+      battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
         court:on=>score.cue(on?'trial':music),
-        clerk:text=>text?voice.readTranscript(text):voice.quiet(),finish:({win})=>{
+        clerk:text=>text?voice.readTranscript(text):voice.quiet(),finish:({win,fled})=>{
         battle=null;menu('result');
+        if(skirmish){
+          if(win)s.skirmishes=(s.skirmishes||0)+1;
+          else if(!fled)s.falls++;
+          checkpoint();return field();
+        }
         if(!win){
           s.falls++;save();score.cue('jarrod');
           const again=()=>fight(i,n);
@@ -318,8 +318,10 @@ window.FarmSixWorld=(()=>{
           menu('harvest');cinema={kind:'harvest',at:clock};
           return say(scenes.harvest,()=>{
             cinema=null;
-            choose('YHWH joined the party','Plant Seed marks one foe. Harvest restores the party. Use Bumper Crop with a partner to reap every mark.',[
-              ['Continue',field],['Equip YHWH',()=>bag(field,'yhwh')]]);
+            say([...scenes.beans,...scenes.aside],()=>{
+              choose('YHWH joined the party','Plant Seed marks one foe. Harvest restores the party. Use Bumper Crop with a partner to reap every mark.',[
+                ['Continue',field],['Equip YHWH',()=>bag(field,'yhwh')]]);
+            });
           });
         }
         if(n===9)lights=6;
@@ -335,12 +337,12 @@ window.FarmSixWorld=(()=>{
         walk=FarmSixWalk.create({index:5,x,y,points,trigger,nearby,cast});
       }
       menu('ending');score.cue('home');heading('Six Feet Apart','Christmas break  ·  2026');
-      choose('A good Wednesday',s.wins.length+' battles   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
+      choose('A good Wednesday',s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
         ['Go home',leave],['Read the label again',()=>say(scenes[52],credits)],['Play again',()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                tutorial:false,tried:false,stretched:false,revealed:false,seen:0});
+                skirmishes:0,cloudLine:0,tutorial:false,tried:false,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -371,9 +373,13 @@ window.FarmSixWorld=(()=>{
         if(k>.47&&k<.6){d.fillStyle='#fff3d59c';d.fillRect(0,0,352,216);}
         return;
       }
+      if(film?.kind==='modernity'||film?.kind==='girlfriend'){
+        FarmSixMall.reveal(d,film.kind);
+        return;
+      }
       if(film?.kind==='reveal'){
-        FarmSixReveal.draw(d,film.frozen?10:age);
-        if(!film.frozen&&age>=10)film.end();
+        FarmSixReveal.draw(d,film.frozen?5.1:Math.min(age,5.1));
+        if(!film.frozen&&age>=5.1)film.end();
         return;
       }
       if(film?.kind==='stretch')walk.moveTo(256,Math.round(film.from+Math.min(1,age/3)*(380-film.from)));

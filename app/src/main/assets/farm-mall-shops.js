@@ -218,13 +218,8 @@ window.FarmMallShops=(()=>{
     }
     box(85,12,110,40,trim,ink,accent);
     box(88,15,104,34,trim,accent);
-    if(k==='pink'){
-      ['THAT LINGERIE SHOP','FOR TEENAGE GIRLS',"THAT'S OWNED BY","EPSTEIN'S FRIEND."].forEach(
-        (line,i)=>a.text(140,22+6*i,line,i%2?white:accent));
-    }else{
-      const sign=label(k).sign,scale=sign.length<12?2:1;
-      a.text(140,33-3*scale,sign,ink,scale);a.text(140,31-3*scale,sign,white,scale);
-    }
+    const sign=label(k).sign,scale=sign.length<12?2:1;
+    a.text(140,33-3*scale,sign,ink,scale);a.text(140,31-3*scale,sign,white,scale);
     for(const x of [96,185]){line(x,49,x,52,ink);e(x,57,5,6,cream);r(x-6,52,13,4,trim);e(x,58,10,10,'#ffda762b');}
     if(k==='noble')for(const x of [113,124,135,146,157])f([[x,9],[x+4,2],[x+9,9]],gold);
     if(bakery)for(let i=0;i<12;i++){r(86+9*i,48,9,10,i%2?accent:white);e(90+9*i,58,4,4,i%2?accent:white);}

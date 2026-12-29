@@ -54,7 +54,15 @@ window.FarmSixSynth=(()=>{
       'F C F G Ab . c G','Ab F Db . F - C F','Eb Bb Eb G F Eb G Bb','C G C Eb - G . C',
       'F Ab c Bb Ab F C F','Eb Ab c - eb c Ab G','Bb G D G - Bb d G','E G Bb c - G E C'
     ]],
-    boss:[115,'pipe','Cm Db Ab G7 Cm Fm Db G7',[
+    // YHWH. The bell answers the first two notes as the cloud parts.
+    // Group the eight pulses as 3 + 3 + 2, then turn the answer upwards.
+    boss:[132,'horn','Dm Eb Dm A7 Dm Gm Eb A7 Bb F Gm Dm Eb Gm A7 A7',[
+      'D - - Eb - D A -','Bb - - G - . F Eb','D - F A - G F E','C# - - E - . A .',
+      'D - - Eb - D d -','Bb - - G - A Bb G','Eb - G Bb - Ab G F','E - - C# - E A .',
+      'd - - c - Bb F -','A - - c - A G F','G - Bb d - c Bb A','F - - D - . F G',
+      'G - - Bb - G eb -','d - Bb G - A Bb G','A - - E - C# E G','A - - . . . Eb E'
+    ]],
+    final:[115,'pipe','Cm Db Ab G7 Cm Fm Db G7',[
       'C - - Eb D C','Db - Ab - F -','Eb - C - Ab G','B - - . D F',
       'Eb G c - B G','Ab - F . Eb C','Db F Ab db - c','B - - G - .'
     ]],
@@ -152,19 +160,47 @@ window.FarmSixSynth=(()=>{
     const {keys,root,triad}=bars[index%bars.length],note=keys[j];
     const swing=name==='mei'||name==='school';
     const at=b.at+(swing&&j%2?q*.2:0),half=meter===7?4:meter/2;
-    const slow=['home','jarrod','boss','hall','future'].includes(name);
+    const slow=['home','jarrod','final','hall','future'].includes(name);
     const fast=name==='battle'||name==='jason'||name==='hoggard';
     const put=(v,n,len,g,delay=0)=>tone(bus,v,n,at+delay*q,len*q,g);
+    if(name==='boss'){
+      // Low brass, stopped strings and a rolling drum under the sickle.
+      const bar=index%bars.length,accent=j===0||j===3||j===6;
+      if(note){
+        const [n,len]=note;
+        put('horn',n,len-.12,.25);
+        put('pipe',n-12,len-.06,.14);
+        if(j===0||lap&&j===3)put('bell',n+12,2.45,.086,.16);
+      }
+      if(j===0){
+        put('bass',root,6.7,.19);
+        put('pipe',triad[1],7.4,.061);
+        put('glass',triad[2],7.4,.064);
+        if(bar%4===0){
+          tone(bus,'sine',53,at,.58,.23,29);
+          dust(bus,at,.43,270,.25);
+          dust(bus,at+q*.72,.39,420,.10);
+        }
+      }
+      if(accent){
+        tone(bus,'sine',j===0?48:55,at,.19,.21,32);
+        dust(bus,at,.14,750,.092);
+      }
+      const pick=(lap?[2,1,0,3,2,1,2,1]:[0,2,1,0,2,1,3,2])[j];
+      put('pluck',triad[pick],accent?.99:.67,accent?.14:.078);
+      if(j===6&&bar%4===3)put('bass',root+12,1.72,.18);
+      b.at+=q;b.step++;return;
+    }
     if(note){
       const [n,len]=note,volume=voice==='pulse'?.20:.25;
       put(voice,n,Math.max(.55,len-(swing?.36:.14)),volume);
-      if(name==='boss')put('pipe',n-12,len,.12);
+      if(name==='final')put('pipe',n-12,len,.12);
       else if(slow||name==='title')put('sine',n,len*.9,.054,1.5);
       else if(lap&&j===0)put('bell',n+12,.8,.045);
     }
-    if(j===0||j===half)put('bass',root+(j&&name!=='boss'?7:0),half*(slow?.92:.58),.18);
+    if(j===0||j===half)put('bass',root+(j&&name!=='final'?7:0),half*(slow?.92:.58),.18);
     if(slow){
-      const cathedral=name==='boss';
+      const cathedral=name==='final';
       if(!j)for(const n of triad.slice(0,3))put(cathedral?'pipe':'glass',n,meter-.35,cathedral?.085:.048);
       const p=[0,2,1,3,2,1][lap?5-j:j];
       if(!cathedral||j%2)put(cathedral?'bell':'keys',triad[p]+(lap?12:0),1.8,cathedral?.088:.10);

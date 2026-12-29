@@ -9,13 +9,13 @@ window.FarmSixQuest=(()=>{
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud'];
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
-    yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
+    yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
   const stops=[10,11,12,13,16,17,18,19,20,21,22,23,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,44,46,45,50,51,52];
   function progress(state){
     if(!state)return 0;
     if(state.ended)return 100;
-    const intro=({start:0,phone:1,team:2,adventure:3})[state.phase]||0;
+    const intro=({start:0,phone:1,team:2,mall:2,adventure:3})[state.phase]||0;
     const cleared=stops.filter(id=>state.done?.includes(id)).length;
     return Math.min(99,Math.round((intro+cleared)*100/(3+stops.length)));
   }
@@ -178,6 +178,7 @@ window.FarmSixQuest=(()=>{
     }
     function opening(t){
       if(scene==='leaving')return departure(t);
+      if(scene==='shop'||scene==='badge')return FarmSixMall.shop(d,scene==='badge');
       const {ellipse}=FarmArt.brush(d);
       d.save();
       if(!call&&scene!=='tear'&&scene!=='nap'){
@@ -292,10 +293,34 @@ window.FarmSixQuest=(()=>{
         say(story.undo,portal);
       });
     }
+    function mall(){
+      s.phase='mall';save();family=costume=true;scene='shop';fx('warp');
+      heading('Les Bien','Independence Mall  ·  Friday');
+      caption='Les Bien';
+      const clues=new Set();
+      function inspect(){
+        scene='shop';
+        if(clues.size===2)return say(story.back,()=>{
+          fx('warp');scene='room';stageAt=now-2;caption='';
+          heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
+          score.cue('jason');
+          choose('Friday   ·   5:59 PM','Text Jarrod before he leaves for Independence Mall.',[
+            ['Coming over at six. Leave the door open.',()=>friday(true)],
+            ['Six o’clock. I’m bringing pizza.',()=>friday(false)]]);
+        });
+        const options=[['badge','Ask about the name tag'],['counter','Listen at the counter']];
+        choose('Les Bien','Friday   ·   6:24 PM',options.filter(([key])=>!clues.has(key))
+          .map(([key,label])=>[label,()=>{
+            if(key==='badge')scene='badge';
+            clues.add(key);say(story[key],inspect);
+          }]));
+      }
+      say(story.mall,inspect);
+    }
     function insert(){
       scene='costume';costume=true;stageAt=now;fx('find');
-      say(story[1],()=>choose('Friday   ·   5:59 PM','Text Jarrod before he leaves for Independence Mall.',[
-        ['Coming over at six. Leave the door open.',()=>friday(true)],['Six o’clock. I’m bringing pizza.',()=>friday(false)]]));
+      say(story[1],()=>choose('Friday   ·   6:24 PM','The receipt from Les Bien.',[
+        ['Go to Independence Mall',mall],['Save and leave',leave]]));
     }
     function arrive(){
       s.phase='team';save();family=costume=true;scene='room';call='';stageAt=now;
@@ -348,6 +373,7 @@ window.FarmSixQuest=(()=>{
     }
     score.unlock();frame=requestAnimationFrame(tick);
     if(s.phase==='adventure')launch();
+    else if(s.phase==='mall')mall();
     else if(s.phase==='team')arrive();
     else if(s.phase==='phone')phone();
     else {save();intro();}

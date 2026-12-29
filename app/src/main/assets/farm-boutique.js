@@ -110,11 +110,11 @@ window.FarmBoutique=(()=>{
   const done=['Step away',()=>closeModal(),'done'];
   function meet(person,shop){
     if(person.boutique==='manager')return FarmPage.scene('Leslie',
-      'I had to order a second sign just to finish the first one.',[['Browse',shop,'browse'],done]);
+      'Gift wrap? Leave the price tag with me.',[['Browse',shop,'browse'],done]);
     const {show,text,canvas,animate}=FarmPage;
     function talk(reply){
       const root=show('JE',canvas(200,116,'A nervous man with a stick-on moustache and a handwritten JE badge')+
-        text(reply?'“It’s the French word for ‘moi’.”':'One end of his moustache is coming unstuck. His name tag says JE in cursive.'),
+        text(reply?'“It’s je. It’s the French word for ‘I’.”':'One end of his moustache is coming unstuck. His name tag says JE in cursive.'),
         reply?[done]:[['What does JE stand for?',()=>talk(true),'ask-je'],done]);
       const a=FarmPlacesArt.kit(root.querySelector('canvas'));
       if(!reply){closeUp(a,-1,0);if(!ready())portrait.addEventListener('load',()=>closeUp(a,-1,0),{once:true});return;}

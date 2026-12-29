@@ -26,9 +26,10 @@ def run(browser):
         b.click();
       };
       window.role=()=>modal.querySelector('.six-game').dataset.six;
+      window.heard=[];
       window.dialogue=()=>{
-        for(let i=0;i<160;i++){
-          const text=modal.innerText;
+        for(let i=0;i<260;i++){
+          const text=modal.innerText;heard.push(text);
           if(role()==='field'||role()==='battle'||role()==='puzzle'||text.includes('A good Wednesday'))return;
           if(role()==='reveal'||role()==='stretch'){
             for(let j=0;j<240&&['reveal','stretch'].includes(role());j++)timeStep();
@@ -54,6 +55,7 @@ def run(browser):
         const action=v=>pick('[data-act-six="'+v+'"]'),hp=u=>u.hp/u.max;
         for(let j=0;j<360&&role()==='battle';j++){
           const s=fight.inspect();
+          if(s.encounter===10&&j===0&&s.snacks!==3)throw Error('Missing sunflower seeds');
           if(s.done){action('continue');break;}
           if(s.forgery!=null){action('next');continue;}
           if(s.action){timeStep(2800);continue;}
@@ -95,6 +97,13 @@ def run(browser):
             if n*10+i in saved["done"]: continue
             assert saved['map']==n, saved
             print('Room',n,'stop',i,flush=True)
+            if n==4 and i==5:
+                p.evaluate("""() => {
+                    const click=label=>Array.from(modal.querySelectorAll('.six-controls button')).find(b=>b.innerText.trim()===label).click();
+                    click('Party');click('YHWH');pick('[data-cloud-talk]');
+                    for(let i=0;i<10&&role()==='say';i++){heard.push(modal.innerText);pick('.six-next');timeStep();}
+                    click('Back');
+                }""")
             task=p.evaluate("i=>playPoint(i)",i)
             if task:
                 if p.evaluate("document.querySelector('.six-board.echo')!==null"):
@@ -111,6 +120,9 @@ def run(browser):
                   dialogue();
                 }""",[task,solutions.get(task)])
             assert not errors,errors
+    heard=' '.join(p.evaluate("heard"))
+    for phrase in ['Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
+        assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins'][-2:]==[11,10],result
     assert len(result['items'])==7 and not errors

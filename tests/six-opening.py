@@ -30,7 +30,7 @@ def run(browser):
         if 'Step through together' in text: break
         if text.startswith('Jarrod') and 'Yeah.' in text and len(lines)<17:
             assert p.evaluate("modal.querySelector('audio').paused")
-        if 'I can fix this.' in text:
+        if 'No, I can do it.' in text:
             assert p.evaluate("modal.querySelector('audio').dataset.track==='main'")
         if 'Call Ramya' in text:
             p.evaluate("closeModal(); FarmSixQuest.open(false)")
@@ -52,12 +52,12 @@ def run(browser):
         p.clock.fast_forward(100)
     assert not errors,errors
     assert 'Step through together' in lines[-1],lines[-6:]
-    for phrase in ['Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','Bunny','never call anybody','nap','Call Mei back',
+    for phrase in ['Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
                    'Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger',
                    'Visit completed on your behalf','Do I know you?','Step through together']:
         assert any(phrase in line for line in lines),phrase
     assert p.evaluate('spoken')==[]
-    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','main','main']
+    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','main','main','main'],p.evaluate('played')
     p.evaluate("document.querySelector('.six-controls button').click()")
     p.clock.fast_forward(4500)
     assert 'Wilmington, North Carolina' in p.locator('.six-controls').inner_text()

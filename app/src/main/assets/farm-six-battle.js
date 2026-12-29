@@ -107,10 +107,15 @@ window.FarmSixBattle=(()=>{
     const threat=s.enemies.filter(alive).sort((a,b)=>a.at-b.at)[0];
     return {threat,...forecast(s,threat)};
   }
-  function battle(party,index){
-    const heroes=party.map(partyMember),enemies=waves[index].map(opponent);
+  const name=index=>foes[waves[index][0][0]][0];
+  function battle(party,index,skirmish){
+    const heroes=party.map(partyMember);
+    // A stray is alone and less durable than a full patrol. Leave its
+    // signature move and turn order intact so the party can learn both.
+    const wave=waves[index],enemies=(skirmish?wave.slice(0,1):wave).map(opponent);
+    if(skirmish)enemies[0].hp=enemies[0].max=Math.round(enemies[0].max*.56);
     const units=[...heroes,...enemies];
-    const s={index,heroes,enemies,units,now:0,bond:2,snacks:2,guard:false,turns:0,target:enemies[0]};
+    const s={index,skirmish,heroes,enemies,units,now:0,bond:2,snacks:2,guard:false,turns:0,target:enemies[0]};
     advance(s);
     return s;
   }
@@ -329,7 +334,7 @@ window.FarmSixBattle=(()=>{
       box(-20,-28,41,12,ink,gold);text(1,-24,'SEALED',gold);
     }
   }
-  function creature(a,id,t,phase=0,sealed=false,hooded=false){
+  function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0){
     const {d,r,e,line,f,box,text}=a,bob=round(2*sin(4*t)),flap=round(6*sin(8*t));
     const eye=(x,y,c=gold)=>{
       box(x-9,y-4,19,9,ink,ink,blue);
@@ -346,7 +351,7 @@ window.FarmSixBattle=(()=>{
         const x=round(cos(q)*51),y=round(-43+sin(q)*49);
         if(i%4===0)star(a,x,y,gold,3);else r(x,y,2,2,i%2?cream:mint);
       }
-      FarmSixArt.draw(d,'cloud',0,0,t,{face:'left'});
+      FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal});
     }else if(id==='academia'){
       f([[-15,-24],[-19,0],[-10,-5],[0,0],[12,-6],[20,-1],[15,-24]],ink);
       f([[-13,-22],[-16,-4],[4,-10],[15,-4],[12,-22]],plum);
@@ -500,7 +505,7 @@ window.FarmSixBattle=(()=>{
     if(u.enemy){
       d.save();d.translate(x,y);
       if(hurt&&sin(42*p)>0)d.globalAlpha=.48;
-      creature(a,u.id,t+u.slot,u.phase,u.sealed);d.restore();
+      creature(a,u.id,t+u.slot,u.phase,u.sealed,false,s.reveal);d.restore();
       if(!done){
         const w=boss?100:48,left=x-w/2;
         box(left-2,y+3,w+4,8,ink,u===s.target?gold:gray);
@@ -802,7 +807,8 @@ window.FarmSixBattle=(()=>{
     return [
       lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit',a.id==='yhwh'?'Plant Seed':'Strike','+1 Bond'),
       row('guard','Brace',s.guard?'Shield up':'Shield +2',s.guard),
-      row('target','Target',s.enemies.filter(alive).length>1?'Switch foe':'Last foe',s.enemies.filter(alive).length===1),
+      s.skirmish?row('run','Run','Get away'):
+        row('target','Target',s.enemies.filter(alive).length>1?'Switch foe':'Last foe',s.enemies.filter(alive).length===1),
       canRevive(s)?row('ipa','India Pale Ale','Revive · 1',s.bond<1):row('solo',a.move,special[a.id]+' · 2',s.bond<2),
       row('pair','Double','3 Bond',s.bond<3||!mates.length),
       row('snack','Snack ×'+s.snacks,'Heal or revive',!s.snacks||s.heroes.every(u=>u.hp===u.max))
@@ -823,15 +829,18 @@ window.FarmSixBattle=(()=>{
       '<span>'+u.name+(u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
       '<i><em data-pct="'+fraction+'"></em></i><i><em data-pct="'+progress+'"></em></i></div>';
   }
-  function start({canvas,controls,party,encounter,background,finish,court,clerk}){
-    const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter),panel=document.createElement('section');
+  function start({canvas,controls,party,encounter,background,finish,court,clerk,skirmish=false,sunflower=false}){
+    const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish),panel=document.createElement('section');
+    if(sunflower)s.snacks++;
     arrange(s);
     panel.className='sb-panel';
     controls.replaceChildren(panel);
     const sound=id=>window.FarmSixMusic?.effect(id);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode='main',cursor=0,buttons=[],event=null,done=false,closed=false,frame;
-    let startTime=performance.now(),lastDraw=0,endTime=0;
+    const entered=performance.now();
+    let startTime=entered,lastDraw=0,endTime=0;
+    s.reveal=reduced?1:0;
     function courtFrame(){
       const t=event.elapsed/1000,page=FarmSixCourt.page(t);
       if(page!==event.page){
@@ -929,7 +938,9 @@ window.FarmSixBattle=(()=>{
       startTime=performance.now();
       if(event.name==='Summon Parents')event.illusion=0;
       const dialogue=action==='ipa'?3200:event.stage?1500:event.name==='Next Year'||event.name==='LAWD'||event.relapse?1800:0;
-      endTime=startTime+(dialogue||(reduced?460:event.phase?1570:action==='pair'?1250:action==='hit'?790:970));
+      const animation=skirmish?(action==='pair'?890:560):
+        event.phase?1570:action==='pair'?1250:action==='hit'?790:970;
+      endTime=startTime+(dialogue||(reduced?460:animation));
       sound(event.sound);refresh();
     }
     function turnPage(){
@@ -947,6 +958,9 @@ window.FarmSixBattle=(()=>{
     function focus(){
       for(const b of panel.querySelectorAll('[data-index]'))b.classList.toggle('sb-focus',+b.dataset.index===cursor);
     }
+    function run(){
+      stop();finish({win:false,fled:true});
+    }
     function activate(i){
       if(event||closed)return;
       const b=buttons[i];
@@ -954,6 +968,7 @@ window.FarmSixBattle=(()=>{
       if(done){
         stop();finish({win:s.outcome==='win'});return;
       }
+      if(b.key==='run')return run();
       if(b.key==='target'){
         const live=s.enemies.filter(alive);
         s.target=live[(live.indexOf(s.target)+1)%live.length];sound('click');return;
@@ -974,6 +989,7 @@ window.FarmSixBattle=(()=>{
       if(event)return true;
       if(key==='ok')activate(cursor);
       else if(key==='back'){
+        if(skirmish&&!done&&mode==='main'){run();return true;}
         if(mode==='main')return false;
         sound('click');reset();
       }else if(buttons.length>1){
@@ -1028,6 +1044,7 @@ window.FarmSixBattle=(()=>{
       }
       if(ms-lastDraw>=30){
         const p=event&&event.illusion==null?Math.max(0,(ms-startTime)/(endTime-startTime)):0;
+        if(encounter===11&&!reduced)s.reveal=Math.min(1,Math.max(0,(ms-entered)/1800));
         paint(a,s,background,reduced?1:ms/1000,event,reduced&&!event?.stage ? .64 : p,done,mode,reduced);
         lastDraw=ms;
       }
@@ -1042,10 +1059,10 @@ window.FarmSixBattle=(()=>{
     reset();
     paint(a,s,background,0,null,0,false,mode);
     frame=requestAnimationFrame(tick);
-    return {stop,input,inspect:()=>({encounter,mode,turns:s.turns,outcome:s.outcome||null,done,
+    return {stop,input,inspect:()=>({encounter,skirmish,mode,turns:s.turns,outcome:s.outcome||null,done,
       bond:s.bond,guard:s.guard,snacks:s.snacks,actor:s.actor.id,target:s.target.slot,
       action:event?.action||null,move:event?.name||null,court:event?.stage||null,forgery:event?.illusion??null,heroes:s.heroes.map(u=>({...u})),
       enemies:s.enemies.map(u=>({...u})),next:s.outcome?null:preview(s)})};
   }
-  return {start,foe};
+  return {start,foe,name};
 })();

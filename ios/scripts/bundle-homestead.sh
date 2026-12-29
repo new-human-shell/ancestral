@@ -17,6 +17,6 @@ version = sys.argv[2]
 assert re.fullmatch(r"\d+\.\d+\.\d+", version), version
 path.write_text(path.read_text().replace("0.7.0", version))
 PY
-# Keep individual files available for diagnostics, but avoid one scheme
-# round trip per district when the phone first opens the game.
-python3 "$SRCROOT/scripts/combine.py" "$bundle"
+# The web and Xcode exports retain their individual modules. Ship a single
+# copy in the native app to leave room for the offline recordings.
+python3 "$SRCROOT/scripts/combine.py" "$bundle" --compact
