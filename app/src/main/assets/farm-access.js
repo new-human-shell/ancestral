@@ -10,14 +10,19 @@ window.FarmAccess=(()=>{
   const privateKey=k=>{const s=read(slots[k]);return /^[a-f0-9]{64}$/.test(s||'')?s:undefined;};
   let lease=null,generation=0,state='locked',last=0;
   function status(){
-    if(window.FarmTogether?.familyActive()&&!FarmTogether.playOnly()&&!FarmTogether.tabletActive())return 'developer';
+    // familyActive verifies the current character against the joined seat.
+    // An ordinary invitation can unlock Space Time without a developer key.
+    if(window.FarmTogether?.familyActive()){
+      if(FarmLife.role==='luna'||FarmLife.role==='mei'&&FarmTogether.playOnly())return 'family';
+      if(!FarmTogether.playOnly()&&!FarmTogether.tabletActive())return 'developer';
+    }
     if(lease&&lease.until>Date.now()&&lease.key===privateKey(lease.type))return lease.kind;
     return state;
   }
   function allowed(){
     const kind=status();
     if(kind==='developer')return ['jason','mei','ramya'].includes(FarmLife.role);
-    return kind==='subscription'||kind==='purchases';
+    return kind==='family'||kind==='subscription'||kind==='purchases';
   }
   function credentials(){
     if(!allowed()||!lease)return {};

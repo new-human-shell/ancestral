@@ -42,6 +42,8 @@ Under **Settings → App icon**, **Daily portraits** rotates the in-game header 
 
 ### Walking together
 
+Mei and Luna get **Space Time** automatically when they join the family world, including through a play code or link. Already linked? Open **Phone → Updates** and keep the same save. Look for the *g* with μν in the center of the default dock or in your apps if you’ve rearranged it.
+
 Open **Phone → Space Time → Follow** to walk with someone. Pick a name or enter `follow Ramya`, `follow Jason`, `follow Mei` or `follow Luna`. Walk, press **B**, tap the follow label or type `unfollow` to stop.
 
 If your friend steps away, you can keep walking with their character. Put on the glasses in your tool belt (or press **G**) to tell who’s playing. Other characters turn into skeletons, robots, zombies or falling green digits. Choose your favorite look in Settings. Pets stay the same. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.

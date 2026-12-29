@@ -76,7 +76,16 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
     def verify(p,name):
         until(p,"FarmTogether.familyActive()&&FarmFamilyKeys.authorized()")
         assert p.evaluate('FarmLife.profile.name')==name
-        assert not p.evaluate('modal.open||FarmAccess.allowed()||location.hash.length>0')
+        assert not p.evaluate('modal.open||location.hash.length>0')
+        assert p.evaluate('FarmTogether.playOnly() && FarmAccess.status()!=="developer"')
+        eligible=name in ('Mei','Luna')
+        assert p.evaluate('FarmSpaceTime.allowed()')==eligible
+        p.tap('#farm-telephone')
+        assert p.locator('[data-shortcut=spacetime]').count()==int(eligible)
+        if eligible:
+            p.tap('.pocket-pins > [data-shortcut=spacetime]:nth-child(3)')
+            assert p.locator('#st input[type=search]').is_visible()
+        p.tap('#modal .close')
         assert p.evaluate('FarmTogether.worldId()')==j.evaluate('FarmTogether.worldId()')
         assert not errors,errors
     try:
@@ -86,6 +95,8 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         m=device(hash=mei)
         verify(m,'Mei')
         m.goto(root+mei)
+        verify(m,'Mei')
+        m.reload()
         verify(m,'Mei')
         l=device()
         data_loss[0]=True

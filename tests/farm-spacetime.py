@@ -88,8 +88,8 @@ def run(browser):
     ev("FarmLife.set('age',3);FarmGame.recast()")
     for name in ['Mei','Ramya','Luna','Mark']:
         ev("name=>FarmGame.refresh({profile:state.members.find(m=>m.name===name)})",name)
-        assert ev('FarmSpaceTime.allowed()')==(name in ['Mei','Ramya']),name
-        if name in ['Luna','Mark']:
+        assert ev('FarmSpaceTime.allowed()')==(name in ['Mei','Ramya','Luna']),name
+        if name=='Mark':
             assert not ev('FarmSpaceTime.open()')
             assert ev("FarmVoid.warp('1999')!==true")
     assert not errors,errors

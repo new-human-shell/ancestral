@@ -94,12 +94,12 @@ def run(browser):
     # No ambient access to another player’s @ or the ability to replace it.
     for who in ['Mei','Ramya','Mark','Luna']:
         ev("name=>FarmGame.refresh({profile:state.members.find(m=>m.name===name)})",who)
-        if who in ('Mei','Ramya'):
+        if who in ('Mei','Ramya','Luna'):
             assert ev('FarmSpaceTime.at().home') and ev('FarmSpaceTime.goAt()')
             assert place()['city']=='austin'
         else:
             assert not ev('FarmSpaceTime.goAt()')
-        assert ev('FarmSpaceTime.setAt()')==(who in ('Mei','Ramya'))
+        assert ev('FarmSpaceTime.setAt()')==(who in ('Mei','Ramya','Luna'))
     ev('FarmGame.refresh({profile:state.profile})')
     assert ev('FarmSpaceTime.goAt()') and place()==airport
     # Corrupt metadata must not move the player or change the clock.

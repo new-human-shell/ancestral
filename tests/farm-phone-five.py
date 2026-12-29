@@ -169,7 +169,7 @@ def run(browser):
     ev = p.evaluate
     for name in ('Mei', 'Ramya', 'Luna', 'Mark'):
         ev("name=>FarmGame.refresh({profile:state.members.find(m=>m.name===name)})", name)
-        eligible = name in ('Mei', 'Ramya')
+        eligible = name in ('Mei', 'Ramya', 'Luna')
         assert ev('FarmSpaceTime.allowed()') == eligible, name
         open_phone(developer if eligible else ordinary)
         assert p.locator('[data-app=spacetime]').count() == int(eligible)

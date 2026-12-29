@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         for p in players:
             until(p,"FarmGame.inspect().actors.filter(x=>x.id.startsWith('porch:')).length===3")
         assert j.evaluate("FarmGame.inspect().actors.filter(a=>a.role==='luna').length===1&&FarmGame.inspect().actors.some(a=>a.id==='porch:luna'&&a.child)")
-        assert l.evaluate("FarmTogether.tabletActive()&&!FarmAccess.allowed()")
+        assert l.evaluate("FarmTogether.tabletActive()&&FarmSpaceTime.allowed()&&FarmAccess.status()==='family'")
         print('PASS all four live, same garden, one child sprite and no adult key on the tablet',flush=True)
         offline=True
         l.reload()
@@ -96,7 +96,14 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         for p in (j,l,m):
             p.reload()
             until(p,'FarmTogether.familyActive()&&FarmTogether.members().length===3')
-        assert l.evaluate("FarmLife.role==='luna'&&!modal.open&&!FarmAccess.allowed()")
+        assert l.evaluate("FarmLife.role==='luna'&&!modal.open&&FarmSpaceTime.allowed()")
+        until(l,"!!FarmTogether.pose('jason')")
+        l.tap('#farm-telephone')
+        l.tap('[data-shortcut=spacetime]')
+        l.fill('#st input[type=search]','follow Jason')
+        l.press('#st input[type=search]','Enter')
+        until(l,"FarmFollow.target==='jason'&&!FarmFollow.zombie")
+        l.tap('#farm-trail')
         assert len({p.evaluate('FarmTogether.worldId()') for p in players})==1
         print('PASS cold start, offline play as Luna, automatic reconnect and ABC House',flush=True)
         j.evaluate('FarmFamilyKeys.open()')

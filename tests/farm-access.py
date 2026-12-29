@@ -25,8 +25,15 @@ with subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdo
       window.porchResult(id,code,body);
     }}""")
     ev=page.evaluate
+    # A fresh invitation screen has no open map to refresh. Set only the
+    # local story role, independently of the device's signed access.
+    def story(name='Jason'):
+        ev("name=>FarmLife.start({profile:{id:name.toLowerCase(),name}})",name)
     page.goto(url)
-    ev("FarmGame.refresh({profile:{id:'jason',name:'Jason'}})")
+    for name in ('Mei','Luna'):
+        story(name)
+        assert not ev("FarmAccess.allowed()||FarmSpaceTime.allowed()")
+    story()
     assert ev("FarmLife.role==='jason'&&!FarmAccess.allowed()&&!FarmSpaceTime.allowed()")
     ev("localStorage.setItem('ancestral.family-device.v1','7'.repeat(64))")
     assert ev('FarmAccess.refresh()')=='developer'
@@ -34,12 +41,12 @@ with subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdo
     assert '7'*64 not in ev("JSON.stringify(FarmLife.copy())")
     page.add_init_script('window.down=true')
     page.reload()
-    ev("FarmGame.refresh({profile:{id:'jason',name:'Jason'}})")
+    story()
     assert ev('FarmAccess.refresh()')=='developer'
     # A valid signed receipt for another installation cannot unlock this one.
     ev("localStorage.setItem('ancestral.family-device.v1','8'.repeat(64))")
     page.reload()
-    ev("FarmGame.refresh({profile:{id:'jason',name:'Jason'}})")
+    story()
     assert ev('FarmAccess.refresh()')=='offline' and not ev('FarmAccess.allowed()')
     ev("localStorage.setItem('ancestral.family-device.v1','7'.repeat(64))")
     ev("""() => {const k='ancestral.space-access.v1',r=JSON.parse(localStorage.getItem(k));
