@@ -1317,9 +1317,10 @@ window.FarmGame=(()=>{
   }
   function pickSeeds(bag){
     if(!seedBags.includes(bag)||clock<bag.lands||bag.retry>clock||!reachable(player,bag))return;
+    const varieties=FarmYard.seedLabel(bag.count);
     if(!FarmYard.addSeeds(bag.count)){bag.retry=clock+3;return;}
     seedBags.splice(seedBags.indexOf(bag),1);
-    note('+'+bag.count+' seeds · Plant in an empty bed',3);
+    note('+'+bag.count+' seeds · '+varieties,4);
   }
   function targets(){
     const people=visibleActors();

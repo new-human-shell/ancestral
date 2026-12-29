@@ -163,6 +163,37 @@ window.FarmKit=(()=>{
         e(x,y,3,3,pine);e(x,y,2,2,light);r(x-1,y-1,2,1,cream);
       }
       line(5,7,8,2,pine,2);
+    }else if(k==='carrot'){
+      for(const [x,y] of [[12,2],[19,3],[20,8]]){
+        line(13,10,x,y,pine,2);e(x,y+1,2,2,pine);e(x-1,y,2,1,leaf);r(x-1,y-1,2,1,light);
+      }
+      f([[1,23],[5,12],[10,6],[14,6],[18,10],[18,14],[12,19]],dark);
+      f([[3,21],[6,12],[11,7],[14,8],[17,11],[16,14],[11,18]],'#f47723');
+      f([[4,20],[7,12],[11,8],[15,9]],amber);
+      line(8,12,11,9,cream);r(12,14,4,1,oak);r(6,15,3,1,copper);r(8,17,2,1,gold);
+    }else if(k==='wild'){
+      for(const [x,y,c] of [[12,5,paper],[5,10,'#ff8ca9'],[18,11,'#bcafff']]){
+        line(x,y,12,21,pine,2);line(x,y,11,20,leaf);
+        e(x,y,4,4,plum);r(x-1,y-4,3,9,c);r(x-4,y-1,9,3,c);
+        e(x,y,2,2,copper);r(x-1,y-1,3,3,gold);r(x-1,y-1,1,1,cream);
+      }
+      f([[12,20],[4,17],[4,15],[10,16]],leaf);r(4,15,4,1,light);
+      r(9,18,6,3,red);r(9,18,5,1,rose);r(11,19,2,1,cream);
+    }else if(k==='pumpkin'){
+      line(11,9,13,3,pine,3);line(12,7,14,3,leaf);
+      e(17,5,4,2,pine);e(17,4,3,1,leaf);r(16,3,2,1,light);
+      for(const x of [6,18,12]){
+        const h=x===12?8:7;
+        e(x,14,5,h,dark);e(x,14,4,h-1,'#d45119');
+        e(x,13,4,h-2,'#f8871c');e(x-1,12,2,h-4,amber);
+        r(x-2,10,2,2,gold);r(x-1,9,2,1,cream);
+      }
+    }else if(k==='tomato'){
+      e(12,14,10,8,ink);e(12,14,9,7,red);e(11,13,8,6,rose);
+      e(9,12,5,4,'#fa7952');r(6,11,3,2,paper);r(8,10,2,1,cream);
+      f([[12,6],[6,4],[9,7],[5,10],[11,9],[12,12],[14,9],[19,10],[16,7],[18,4]],pine);
+      line(12,8,14,2,pine,2);line(11,7,14,3,light);
+      r(8,7,7,1,leaf);r(10,7,3,1,light);
     }else if(k==='coffee'){
       for(const x of [7,12]){r(x,1,2,3,paper);r(x+1,4,2,2,paper);}
       e(11,20,10,2,dark);e(11,19,9,2,cream);e(18,13,4,4,ink);e(18,13,3,3,cream);e(18,13,2,2,oak);
@@ -403,7 +434,8 @@ window.FarmKit=(()=>{
   }
   function bag(panel){
     const q=FarmLife.get('yard',{})||{},grid=el('div','kit-inventory');
-    const goods={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',can:'Water'};
+    const goods={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',can:'Water',
+      carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato'};
     const cafe={coffee:'Coffee',pastry:'Pastry'};
     for(const [key,name] of Object.entries({...goods,...cafe})){
       const count=key==='can'?q.water??5:q.stuff?.[key]||0;
@@ -414,6 +446,8 @@ window.FarmKit=(()=>{
       if(!count)tile.classList.add('kit-empty');
       const label=el('span','kit-name',name);
       if(key==='sunflower')label.replaceChildren('Sun',el('wbr'),'flower');
+      if(key==='wild')label.replaceChildren('Wild',el('wbr'),'flowers');
+      if(key==='pumpkin')label.replaceChildren('Pump',el('wbr'),'kin');
       tile.append(icon(key),label,quantity);
       grid.append(tile);
     }

@@ -135,10 +135,13 @@ window.FarmWeather=(()=>{
     d.font='14px "Ancestral Pixel", monospace';
     d.textAlign='center';d.textBaseline='middle';
     const width=Math.max(24,Math.min(147,right-left-18)),lines=[];
-    for(const word of line.split(' ')){
-      const tail=lines.at(-1);
-      if(!tail||d.measureText(tail+' '+word).width>width)lines.push(word);
-      else lines[lines.length-1]+=' '+word;
+    for(const phrase of line.split('\n')){
+      lines.push('');
+      for(const word of phrase.split(' ')){
+        const tail=lines.at(-1);
+        if(tail&&d.measureText(tail+' '+word).width>width)lines.push(word);
+        else lines[lines.length-1]=tail?tail+' '+word:word;
+      }
     }
     const half=Math.ceil(Math.max(...lines.map(s=>d.measureText(s).width))/2)+6,h=lines.length*13+6;
     const cx=clamp(x,left+half+1,right-half-1);
@@ -152,7 +155,7 @@ window.FarmWeather=(()=>{
   }
   function create(random=Math.random){
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
-    let quiet=Math.floor(random()*3),requested=false,verse=0;
+    let quiet=Math.floor(random()*3),requested=false,verse=0,gifts=0;
     const nextLine=new Map();
     const speed=12.5; // Map pixels per second. Walking speed is 65.
     function summon(){requested=true;}
@@ -245,6 +248,9 @@ window.FarmWeather=(()=>{
           q.promise=lines[next];
           nextLine.set(lines,(next+1)%lines.length);
           if(!q.called&&!q.river){q.speak=false;q.sayAt=t;}
+        }else if(q.dropped&&!q.spoken&&q.promise&&adult(profile,role)&&++gifts%5===3){
+          q.promise='Abe, b--- babe.\nSee... Seedat?';
+          if(!q.called&&!q.river)q.sayAt=t+.86;
         }
       }
       // A summons or the scripted Riverwalk call waits for the listener.

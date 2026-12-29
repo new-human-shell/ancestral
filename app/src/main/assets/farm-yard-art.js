@@ -166,6 +166,45 @@ window.FarmYardArt=(()=>{
             foliage(x,v,left?-1:1);r(u,v-2,3,6,pine);r(u,v+3,2,1,pine);
             r(u,v-2,2,5,lime);r(u,v-2,1,3,bud);r(u+1,v,1,1,leaf);
           }
+        }else if(state.crop==='carrot'){
+          // Feathery tops and a few orange shoulders above the furrow.
+          for(const dx of [-4,0,4]){
+            const top=root-17+Math.abs(dx);
+            f([[x-1,root-5],[x+dx-2,top],[x+dx+2,top],[x+1,root-5]],pine);
+            for(let j=0;j<3;j++){
+              const u=x+dx-Math.sign(dx)*j,v=top+j*2;
+              r(u-2,v,4,2,leaf);r(u-2,v,3,1,lime);r(u-1,v-1,1,1,bud);
+            }
+          }
+          e(x,root-3,5,4,bark);e(x,root-3,4,3,'#ef6a22');
+          r(x-3,root-5,5,2,'#ffad31');r(x-2,root-5,2,1,cream);r(x+1,root-3,3,1,oak);
+          r(x-4,root,8,1,dirt);r(x-5,root,3,1,shade);r(x+2,root,3,1,shade);
+        }else if(state.crop==='wild'){
+          foliage(x,root-1,-1);foliage(x,root-3,1);
+          for(const [dx,h,c] of [[0,15,white],[-5,10,'#f1699d'],[5,9,'#afa5ff']]){
+            const u=x+dx+Math.round(Math.sin(n*1.8+dx)),v=root-h;
+            for(let j=1;j<h;j++)r(x+(u-x)*j/h,root-j,1,1,pine);
+            e(u,v+1,3,3,dx===5?'#62549a':ruby);
+            r(u-1,v-3,3,7,c);r(u-3,v-1,7,3,c);
+            r(u-1,v-1,3,3,'#f59938');r(u-1,v-1,2,2,gold);r(u-1,v-2,1,1,white);
+          }
+        }else if(state.crop==='pumpkin'){
+          foliage(x-1,root-7,-1);foliage(x+2,root-6,1);
+          r(x,root-12,2,5,pine);r(x+1,root-13,3,2,leaf);r(x+2,root-13,2,1,lime);
+          for(const dx of [-4,4,0]){
+            const v=root-4;
+            e(x+dx,v,4,dx?5:6,bark);e(x+dx,v,3,dx?4:5,'#d5511e');
+            e(x+dx,v-1,3,dx?3:4,'#ff8e20');r(x+dx-1,v-3,2,2,gold);
+          }
+          r(x-2,root-10,4,2,leaf);r(x-1,root-10,2,1,lime);
+        }else if(state.crop==='tomato'){
+          r(x,root-18,2,18,bark);r(x,root-18,1,16,honey);
+          foliage(x,root-11,-1);foliage(x,root-13,1);foliage(x,root-2,-1);
+          for(const [dx,dy] of [[-4,-10],[4,-8],[-1,-3]]){
+            const u=x+dx,v=root+dy;
+            e(u,v,4,4,ink);e(u,v,3,3,ruby);e(u-1,v-1,2,2,red);
+            r(u-2,v-1,2,1,cream);r(u-2,v-3,5,1,pine);r(u,v-4,1,3,lime);
+          }
         }else{
           foliage(x,root-8,-1);foliage(x,root-10,1);r(x-2,root-16,3,8,leaf);r(x-2,root-16,2,5,lime);
           e(x,root-4,5,5,ruby);e(x,root-4,4,4,'#ee6c88');

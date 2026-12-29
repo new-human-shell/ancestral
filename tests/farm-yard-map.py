@@ -80,6 +80,7 @@ def run(browser):
     tap(-45,169)
     assert bag()['stuff']['grass']==1 and 'grass:-45:178' not in targets()
     stand(25,152)
+    page.evaluate("FarmYard.addSeeds(6)")
     tool('seeds')
     tap(10,175)
     pick('bean')

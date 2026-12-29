@@ -1,6 +1,7 @@
 """One season in a minute. Exercise a whole garden cycle and the fishing timer."""
 import os
 import runpy
+from ways import reveal
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -18,7 +19,9 @@ def run(browser):
     def bag():
         return page.evaluate("FarmLife.get('yard')")
     def press(key):
-        page.locator(f'#modal [data-choice="{key}"]').tap()
+        b=page.locator(f'#modal [data-choice="{key}"]')
+        reveal(page,b)
+        b.tap()
     def view():
         return page.evaluate("FarmYard.visual({id:'soil:10:181',resource:'soil'})")
     def advance(ms):
@@ -26,6 +29,7 @@ def run(browser):
         page.clock.run_for(120)
         assert not errors,errors
 
+    page.evaluate("FarmYard.addSeeds(6)")
     tool('seeds')
     use('soil:10:181')
     press('bean')

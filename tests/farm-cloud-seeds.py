@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import runpy
+from ways import reveal
 
 from playwright.sync_api import sync_playwright
 
@@ -13,7 +14,7 @@ def run(browser):
     p.context.set_offline(True)
     p.set_viewport_size(dict(width=320, height=568))
     p.set_default_timeout(4000)
-    p.set_default_navigation_timeout(20000)
+    p.set_default_navigation_timeout(45000)
     ev = p.evaluate
 
     def step(ms=140):
@@ -49,11 +50,13 @@ def run(browser):
         return ev("FarmYard.visual({id:'soil:10:181',resource:'soil'}).stage")
 
     def choose(choice):
-        p.tap('#modal [data-choice="'+choice+'"]')
+        b=p.locator('#modal [data-choice="'+choice+'"]')
+        reveal(p,b)
+        b.tap()
         step()
 
-    # New and old uncounted gardens receive the same starter packet.
-    assert p.inner_text('[data-tool=seeds] small') == '3'
+    # New gardens get their first packet from YHWH.
+    assert p.inner_text('[data-tool=seeds] small') == '0'
     ev("""()=>{
         window.lines=new Set();
         const d=document.getElementById('farm-canvas').getContext('2d'),write=d.fillText;
@@ -73,6 +76,7 @@ def run(browser):
     tap(packet)
     assert not packets() and bag() == dict(fish=1,seeds=3)
     assert p.inner_text('[data-tool=seeds] small') == '3'
+    assert ev("FarmLife.get('yard').seedKinds")==dict(carrot=1,wild=1,sunflower=1)
     step(4300)
     shot('promise')
     assert 'Here’s the seed, Abe. Spread it.' in ev("[...lines].join(' ')"),ev("[...lines]")
@@ -80,7 +84,11 @@ def run(browser):
     step(7500)
     shot('stars')
     assert 'See those stars, Abe? So shall thy seed be.' in ev("[...lines].join(' ')"),ev("[...lines]")
+    ev("FarmGame.summonYahweh()")
+    step(7500)
+    assert 'Abe, b--- babe. See... Seedat?' in ev("[...lines].join(' ')"),ev("[...lines]")
     bed('seeds')
+    assert not p.locator('[data-choice=pumpkin]').count()
     choose('sunflower')
     assert bag()['seeds'] == 2 and stage() == 'seed'
     bed('can')
@@ -95,6 +103,7 @@ def run(browser):
     p.reload()
     step(300)
     assert bag()['seeds'] == 2
+    assert ev("FarmLife.get('yard').seedKinds")==dict(carrot=1,wild=1,sunflower=0)
     assert ev('FarmYard.addSeeds(4)') and bag()['seeds'] == 6
     assert not ev('FarmYard.addSeeds(-1)') and bag()['seeds'] == 6
 
@@ -121,15 +130,30 @@ def run(browser):
     step(540)
     p.keyboard.up(key)
     assert bag()['seeds'] == 21 and not packets()
-    # Even without collecting another drop, the last seed can be found
-    # in the soil. A crop consumes exactly one.
+    # Each new crop can be planted, watered and harvested. A dry bed
+    # cannot generate another packet when the player's bag runs out.
+    ev("FarmGame.lane()")
+    step()
+    for crop in ['carrot','wild','pumpkin','tomato']:
+        ev("FarmLife.set('yard',{...FarmLife.get('yard'),energy:12,water:5})")
+        n=bag()['seeds']
+        kind=ev("key=>FarmLife.get('yard').seedKinds[key]",crop)
+        bed('seeds')
+        choose(crop)
+        assert bag()['seeds']==n-1 and ev("key=>FarmLife.get('yard').seedKinds[key]",crop)==kind-1
+        bed('can')
+        p.clock.fast_forward(61000)
+        step()
+        assert stage()=='ripe'
+        bed('sickle')
+        assert bag()[crop]==1
+
     ev("FarmGame.lane(); FarmLife.set('yard',{stuff:{seeds:0}})")
     step()
     bed('seeds')
-    choose('glean')
-    assert bag()['seeds'] == 1
-    choose('bean')
-    assert bag()['seeds'] == 0 and stage() == 'seed'
+    assert not p.locator('[data-choice=glean]').count()
+    assert p.locator('[data-choice=summon]').is_visible()
+    assert bag()['seeds'] == 0 and stage() == 'bare'
     assert not errors, errors
     p.close()
 

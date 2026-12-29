@@ -6,7 +6,7 @@ window.FarmSharedYard=(()=>{
   const slot=id=>'ancestral.porch.yard.v1.'+id;
   const world=()=>window.FarmTogether?.familyCacheId?.()||window.FarmTogether?.worldId?.()||'';
   const matches=session=>(session?.family?session.cacheId:session?.id)===world();
-  const bench='bench:94:130',crops=['turnip','sunflower','bean'];
+  const bench='bench:94:130',crops=['turnip','sunflower','bean','carrot','wild','pumpkin','tomato'];
   const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('');
   const elapsed=at=>Math.max(0,Date.now()-at);
   let active='',cache=null,view=null;
@@ -77,7 +77,10 @@ window.FarmSharedYard=(()=>{
     }
     const op={key:start.key,prior:start.prior,tag:token(),action,at:Date.now(),energy};
     // Earlier versions queued planting without reserving a seed.
-    if(crops.includes(action))op.seedSpent=true;
+    if(crops.includes(action)){
+      op.seedSpent=true;
+      if(start.seedKind===action)op.seedKind=action;
+    }
     if(!save({...state,pending:[...state.pending,op]})){
       FarmGame.note('No room to save that change.');return false;
     }
@@ -101,7 +104,7 @@ window.FarmSharedYard=(()=>{
     return data;
   }
   function settle(done){
-    const personal=FarmLife.get('yard',{}),q={...personal,stuff:{...personal.stuff}};
+    const personal=FarmLife.get('yard',{}),q={...personal,stuff:{...personal.stuff},seedKinds:{...personal.seedKinds}};
     const credited=new Set(personal.yardReceipts||[]);
     let changed=false,notice='';
     for(const [op,accepted] of done){
@@ -110,7 +113,10 @@ window.FarmSharedYard=(()=>{
       if(!accepted){
         q.energy=Math.min(12,q.energy+op.energy);
         if(op.action==='water')q.water=Math.min(5,q.water+1);
-        if(op.seedSpent)add('seeds',1);
+        if(op.seedSpent){
+          add('seeds',1);
+          if(crops.includes(op.seedKind))q.seedKinds[op.seedKind]=(q.seedKinds[op.seedKind]||0)+1;
+        }
         if(op.action==='build'){add('wood',4);add('stone',2);}
         notice='Someone got there first. Your supplies are back.';
       }else if(op.action==='cut'||op.action.startsWith('harvest:')){

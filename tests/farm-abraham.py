@@ -24,7 +24,7 @@ def run(browser):
     for width,height in [(320,568),(740,340),(390,844)]:
         p.set_viewport_size(dict(width=width,height=height))
         ev("FarmWeBooks.open('genesis')")
-        before=ev("FarmLife.get('yard')?.stuff?.seeds??3")
+        before=ev("FarmLife.get('yard')?.stuff?.seeds??0")
         p.locator('[data-read=desk]').tap()
         p.locator('[data-choice=play-book]').tap()
         p.clock.run_for(100)

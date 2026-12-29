@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import runpy
+from ways import reveal
 import subprocess
 
 from playwright.sync_api import sync_playwright
@@ -83,7 +84,9 @@ def run(browser, server):
           FarmYard.use(t);
         }""", [key, tool])
         if choice:
-            p.locator('#modal [data-choice="'+choice+'"]').tap(timeout=5000)
+            b=p.locator('#modal [data-choice="'+choice+'"]')
+            reveal(p,b)
+            b.tap()
             p.clock.run_for(150)
         assert not ae+be, ae+be
 
@@ -105,7 +108,10 @@ def run(browser, server):
 
     # The phones can restart before submitting a batch or before the reply.
     use(a,soil,'seeds','bean')
-    use(b,soil,'seeds','turnip')
+    # A failed concurrent planting returns the same kind of seed.
+    b.evaluate("FarmLife.set('yard',{...FarmLife.get('yard'),seedKinds:{carrot:1}})")
+    use(b,soil,'seeds','carrot')
+    assert bag(b)['seedKinds']['carrot']==0
     assert bag(a)['stuff']['seeds'] == bag(b)['stuff']['seeds'] == 2
     assert a.evaluate('flushes>0')
     refresh(a)
@@ -113,6 +119,7 @@ def run(browser, server):
     sync(b)
     assert see(b,soil)['crop']=='bean'
     assert bag(a)['stuff']['seeds']==2 and bag(b)['stuff']['seeds']==3
+    assert bag(b)['seedKinds']['carrot']==1
     use(b,soil,'can')
     assert sync(b)
     assert bag(a)['water']==5 and bag(b)['water']==4
