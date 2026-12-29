@@ -189,6 +189,7 @@ window.FarmJoin=(()=>{
       if(!isShowing(root))return;
       if(!/^\d{6}$/.test(r.code))throw Error('Try again in a moment.');
       const c={key,founder:true,role:r.host||host,name:label,claim:r.claim,group:r.group,code:r.code,until:Date.now()+r.remainingMs,longLink:r.linkRemainingMs>3600000};
+      FarmInvites.rememberStory(person?.storyKey||person?.id,r.role);
       remember(r);localStorage.setItem(pending,JSON.stringify(c));display(root,c);
     }catch(e){
       if(!isShowing(root))return;

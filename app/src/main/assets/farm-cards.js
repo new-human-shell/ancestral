@@ -14,13 +14,14 @@ window.FarmCards=(()=>{
     ['local:past:first-mei','mei'],['local:past:before-mei','mei']
   ]);
   const canonical=k=>aliases.get(k)||k;
-  function list(){
+  function list(includeFamiliar=false){
     const entries=get('exchanges'),rows=new Map();
     if(Array.isArray(entries))for(const row of entries){
       if(!row||typeof row.key!=='string'||typeof row.name!=='string')continue;
       const key=canonical(row.key);
-      if(!rows.has(key))rows.set(key,{...row,key});
+      if(!rows.has(key))rows.set(key,{...row,key,name:FarmCoffee.contactName(key)||row.name});
     }
+    if(includeFamiliar)for(const row of FarmReconnections.met())if(!rows.has(row.key))rows.set(row.key,row);
     return [...rows.values()];
   }
   function links(){
@@ -51,6 +52,7 @@ window.FarmCards=(()=>{
     if(raw)return raw==='sakura'?'bagel':String(raw);
     const id=String(p.id||'');
     if(/^story:/.test(id))return id.slice(6);
+    if(/^flat:[a-z]+$/.test(id)&&p.flatPort===id.slice(5))return p.flatPort==='sakura'?'bagel':p.flatPort;
     const first=p.name?.toLowerCase().split(' ')[0];
     if(first&&/^(past:|noon:|loop:|tram:|bindery:|row:|[a-z]+-)/.test(id)&&
       (id.split(/[:_-]/).includes(first)||first==='bagel'&&id.includes('sakura')))return first;
@@ -83,14 +85,14 @@ window.FarmCards=(()=>{
   function face(c,rec={}){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
     const current=FarmFamilyHistory.refreshLook(c.name,c.appearance);
-    const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face);
+    const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face||(c.appearance?AvatarMaker.image(c.appearance,'portrait'):''));
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
   }
   // Older exchanges kept just the portrait. Never use a private contact's
   // linked photo or phone number to fill in a game invitation.
   function identities(){
-    return list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>{
+    return list(true).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>{
       const person={id:c.key,name:c.name,sex:c.sex};
       if(c.appearance)person.appearance=AvatarMaker.normalize(FarmFamilyHistory.refreshLook(c.name,c.appearance));
       else if(allowedPhoto(c.face))person.cardPicture=c.face;
@@ -102,8 +104,9 @@ window.FarmCards=(()=>{
     if(p.cabRank)return FarmLondonVisitors.exchange(p.cabRank);
     const key=keyOf(p),known=list().find(x=>x.key===key);
     if(known)return card(known);
-    const name=p.counterName||p.counterRole?p.name:p.name.split(' ')[0];
-    const picture=key==='kite'?FarmPortraits.image('kite'):p.cardKey?window.FarmCampusNorthArt?.portrait?.(p.cardKey)?.toDataURL?.():
+    const name=p.counterName||p.counterRole||key==='daniel-sneezer'?p.name:p.name.split(' ')[0];
+    const campus=p.cardKey&&window.FarmCampusNorthArt?.portrait?.(p.cardKey);
+    const picture=key==='kite'?FarmPortraits.image('kite'):campus?campus.toDataURL():
       p.appearance?AvatarMaker.image(p.appearance,'portrait'):'';
     const row={key,name,face:allowedPhoto(picture)?picture:'',place:key==='kite'?'Friendbook':FarmGame.inspect().place,year:t.year,date:FarmPocket.date()};
     if(p.sex||p.appearance?.sex)row.sex=p.sex||p.appearance.sex;
@@ -141,7 +144,7 @@ window.FarmCards=(()=>{
   function classify(roster,focus){
     const joined=new Set(roster),contacts=FarmContactImport.list(),byCharacter=new Set();
     const joinedContact=FarmInvites.joinedLookup();
-    const cards=list().map(c=>({name:c.name,key:c.key,character:character(c.key),choice:'card-'+c.key,
+    const cards=list(true).map(c=>({name:c.name,key:c.key,character:character(c.key),choice:'card-'+c.key,
       action:()=>card(c),face:face(c),detail:[c.place,c.year].filter(Boolean).join(' · ')}));
     const cast=new Map(cards.map(c=>[c.character,c]));
     const potential=[];
@@ -154,6 +157,13 @@ window.FarmCards=(()=>{
       const portrait=key&&Object.hasOwn(FarmLife.names,key)?FarmPage.portrait(key):known?.face;
       potential.push({key:id,name,contact,choice:'potential-'+id,face:portrait,detail:phone||email,
         action:known?.action});
+    }
+    for(const c of cards){
+      if(byCharacter.has(c.character)||!FarmReconnections.familiar(c.key))continue;
+      byCharacter.add(c.character);
+      if(joinedContact(c))continue;
+      potential.push({...c,direct:true,choice:'known-'+c.key,detail:'In your story · Invite by link',
+        invite:()=>FarmInvites.forStory(c.key)});
     }
     const game=cards.filter(c=>c.character!==FarmLife.role&&!joined.has(c.character)&&!byCharacter.has(c.character));
     const selected=cast.get(character(focus||''));
@@ -245,6 +255,6 @@ window.FarmCards=(()=>{
   }
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
-    people:()=>list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
-    book,privateContacts,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
+    people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
+    characterKey:p=>character(keyOf(p)),book,privateContacts,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();

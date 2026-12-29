@@ -106,6 +106,9 @@ window.FarmElsewhere=(()=>{
   }
   const jason=(age,part)=>local(part,'Jason',age,'Male','jason',{hair:age<30?3:16,facial:age<26?0:8,shirtColor:age<26?'#38678b':'#4d505e'});
   const mei=()=>local('early-mei','Mei',27,'Female','mei',{hair:8,shirtColor:'#b84b57'});
+  // A separate visitor from Daniel at the arcade and his flat.
+  const sneezer=()=>({id:'past:daniel-sneezer',cardKey:'daniel-sneezer',name:'Daniel Sneezer',sex:'Male',
+    appearance:{...AvatarMaker.preset(6,'Male'),shirtColor:'#277671',hat:2,hatColor:'#db803a'}});
   function neighborName(t){
     if(get('knowNell')||FarmLife.get('discoveries',[]).includes('away-nell'))return 'Nell';
     if(!FarmDogs.alive('dipper',t))return 'A neighbor';
@@ -125,7 +128,7 @@ window.FarmElsewhere=(()=>{
     switch(id){
       case 'neighborhood':return [
         ...(FarmDogs.alive('dipper',t)?[FarmDogs.actor('dipper',t)]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
-        t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4)];
+        t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4),sneezer()];
       case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
       case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t);
       case 'elsewhen':{
@@ -178,8 +181,8 @@ window.FarmElsewhere=(()=>{
         block('notice',179,198,8,9);
         block('chestnut',297,197,12,9);block('bench',373,196,35,10);
         stop('bench','Warm seat',390,188,[370,183,40,24]);
-        pace(62,178,143,178);pace(56,196,136,196);
-        pace(339,140,408,140);break;
+        if(FarmDogs.alive('dipper',t))pace(62,178,143,178);
+        pace(56,196,136,196);pace(339,140,408,140);pace(429,166,532,166);break;
       case 'grandma':
         exit('The neighborhood','neighborhood',132);
         base('album','Loose photographs',72,99,70,44,27);
@@ -324,6 +327,22 @@ window.FarmElsewhere=(()=>{
       page('Nell','“Nell. It just occurred to me that when we’re both at the store without him you have no idea what to call me.”',walkOptions(t));
     }else page('Dipper’s person',['“He waits here for you even on days you don’t come by.”','“I know every dog on this street. I’m pretty sure the people have names too.”','“I brought him over to meet your dog. Now he goes looking for you.”'][(day(t)%3+3)%3],walkOptions(t));
   }
+  function trainWhistle(person,t){
+    const finish=early=>{
+      milestone('daniel-sneezer','Daniel Sneezer and the train at Elsewhen finished a sneeze together.');
+      FarmPage.scene(person.name,[
+        early?'“A little early,” he whispers. “Listen.”':'Daniel points to the station.',
+        '“Ah… ah…” The train whistles. CHOO CHOO!',
+        early?'“I’ll pass the blessing along to the train.”':'“We finally got the timing right.”'
+      ],[
+        !FarmLife.visiting&&['Exchange cards',()=>FarmCards.exchange(person,'neighborhood',t),'cards'],
+        ['Visit Elsewhen station',()=>FarmGame.visitPlace('elsewhen'),'station']
+      ]);
+    };
+    FarmPage.scene(person.name,'“Ah… ah…” Daniel holds up one finger.',[
+      ['Wait for it',()=>finish(false),'wait'],['Say “Bless you”',()=>finish(true),'bless']
+    ]);
+  }
   function talk(actor,t){
     for(const [key,name] of Object.entries(regions))if(actor.person[key]&&window[name]){window[name].meet(actor.person,t);return true;}
     if(actor.person.annex){FarmAnnex.meet(actor.person);return true;}
@@ -331,6 +350,7 @@ window.FarmElsewhere=(()=>{
     if(!id.startsWith('past:'))return false;
     const key=id.slice(5);
     if(key==='neighbor')neighbor(t);
+    else if(key==='daniel-sneezer')trainWhistle(actor.person,t);
     else if(key==='dipper'){
       if(!FarmDogs.alive('dipper',t))return false;
       if(get('dipperDay')===null)put('dipperDay',day(t));
@@ -376,5 +396,5 @@ window.FarmElsewhere=(()=>{
     }
     return true;
   }
-  return {isArea,make,locals,talk,use,petFrame,ui};
+  return {isArea,make,locals,talk,use,petFrame,ui,sneezer};
 })();

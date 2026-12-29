@@ -27,7 +27,20 @@ def run(browser):
     page.evaluate("FarmGame.visitPlace('panera')")
     page.clock.run_for(480)
     if os.getenv('TOOL_SHOTS'):page.screenshot(path='/tmp/inside-panera.png')
-    assert {'Jasmine','That guy','That lady','That girl'}<={x['label'] for x in day['data'](page)['actors']}
+    assert {'Jasmine','Helen','Angela','Elisa','Dimitri'}<={x['label'] for x in day['data'](page)['actors']}
+    expected={'Jo':'Jasmine','Mara':'Hayley','Bea':'Helen','Cal':'Hudson','Tess':'Angela','Sid':'Vince',
+              'Window seat':'Randy','Headset':'Rachel','Tuesday regular':'Isha','cafe-bread':'Elisa',
+              'cafe-pastry':'Dimitri','Window regular':'Omar','Booth regular':'Karima'}
+    assert page.evaluate("""()=> {
+        const names={};
+        for(const place of ['panera','ihop','bbq'])for(const minutes of [360,560,645,785,1010,1310])
+            for(const p of FarmDay.locals(place,{minutes,dayOfWeek:minutes===560?2:1}))
+                if(FarmCoffee.contactName(p.id)){
+                    if(FarmCoffee.contactName('local:'+p.id)!==p.name)return false;
+                    names[p.id.slice(5)]=p.name;
+                }
+        return names;
+    }""")==expected
     walk('look','sip-club')
     field=page.locator('.sip-reader input')
     field.fill('123')
@@ -50,14 +63,22 @@ def run(browser):
     if os.getenv('TOOL_SHOTS'):page.screenshot(path='/tmp/coffee-check.png')
     close()
     walk('person','walk:cafe-bread')
-    assert 'Mei' in words()
+    assert 'Mei' in words() and 'Elisa' in words()
     close()
-    assert page.evaluate("FarmLife.get('yard').stuff")=={'coffee':2,'pastry':1}
+    def snacks():
+        return page.evaluate("(({coffee,pastry})=>[coffee,pastry])(FarmLife.get('yard').stuff)")
+    assert snacks()==[2,1]
     assert number not in page.evaluate("JSON.stringify(FarmLife.copy())")
     page.evaluate('FarmYard.pack()')
     click('drink')
     click('pastry')
-    assert page.evaluate("FarmLife.get('yard').stuff")=={'coffee':1,'pastry':0}
+    assert snacks()==[1,0]
+    # Resolve old display names by stable scene IDs, never by another person's name.
+    assert page.evaluate("""()=>{
+        FarmLife.set('exchanges',[{key:'local:walk:Cal',name:'That guy',year:2026},
+            {key:'local:other',name:'Cal',year:2026}]);
+        return FarmCards.people().map(c=>[c.key,c.name]);
+    }""")==[['local:walk:Cal','Hudson'],['local:other','Cal']]
     assert not errors,errors
     page.close()
 if __name__=='__main__':

@@ -200,13 +200,13 @@
     ['signal','chalkboard','Jo shows Cal the new timer.','“I know. I know.”','chalk']);
   duo('jo','tess',['copy','napkin','Jo tries the example.','“Have we got more napkins?”','pen']);
   duo('jo','sid',['pass','paper','Jo has found another first page.','Sid asks her to keep it.']);
-  duo('jo','tuesday',['same','mug','Jo pours a very small cup.','The woman in blue takes both.','cup']);
+  duo('jo','tuesday',['same','mug','Jo pours a very small cup.','Isha takes both.','cup']);
   duo('jo','window',['same','cup','Jo adds a little more coffee.','A chair moves out of the way.','chair']);
   duo('jo','headset',['signal','mug','Jo signals a refill.','The meeting goes on mute.','headsets']);
   duo('cal','tess',['measure','watch','Cal times the lesson.','Tess crosses off the first line.','pen']);
   duo('cal','sid',['trade','watch','Cal times a sentence.','Sid shortens it by a minute.','paper']);
   duo('bea','tess',['pass','newspaper','Bea lends Tess the front page.','“Start with the weather.”']);
-  duo('bea','tuesday',['signal','newspaper','Bea waves a folded paper.','A woman in blue waves back.','card']);
+  duo('bea','tuesday',['signal','newspaper','Bea waves a folded paper.','Isha waves back.','card']);
   duo('bea','window',['pass','newspaper','Bea passes the morning paper.','“Mind the wet corner.”']);
   duo('bea','headset',['signal','newspaper','Bea holds up a headline.','A meeting pauses for the news.','headsets']);
   duo('tess','sid',['exchange','notebook','Tess has a new opening line.','Sid asks to borrow it.','pages']);

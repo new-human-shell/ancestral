@@ -123,10 +123,14 @@ def run(pw):
   print('Live motion packets',len(moves),flush=True)
   assert joined(a)[0]["label"]=="Ramya" and joined(b)[0]["label"]=="Jason";snap(a,'movement')
   a.evaluate("FarmGame.walkTo({kind:'person',id:'porch:ramya'})")
+  at=a.evaluate('FarmGame.presence()')
+  assert at['day']==20261228 and at['place'],at
   tap(a,'porch-memory');a.locator('.porch-box').fill('Our afternoon at home. <3 & <>')
   tap(a,'porch-send')
   b.evaluate("FarmTogether.menu()");tap(b,'porch-letters');tap(b,'porch-yes')
   until(a,'document.querySelector("#modal").innerText.includes("★")')
+  assert a.evaluate("FarmReconnections.entries().some(e=>e.kind==='player' && e.caption.includes('Ramya'))")
+  assert b.evaluate("FarmReconnections.entries().some(e=>e.kind==='player' && e.caption.includes('Jason'))")
   snap(a,'letters')
   print('double consent',flush=True)
   a.evaluate("closeModal()")
@@ -184,7 +188,7 @@ def run(pw):
   for p in (a,b):
    p.goto(url_home)
    until(p,"FarmTogether.active()&&FarmWorld.now().getHours()===11")
-   assert p.evaluate("FarmTogether.remembered('outside',20261228)?.agreed")
+   until(p,"FarmTogether.remembered("+json.dumps(at['place'])+",20261228)?.agreed")
   until(a,"FarmTogether.peerRole()==='ramya'")
   until(b,"FarmTogether.peerRole()==='jason'")
   assert a.evaluate('FarmTogether.worldId()')==b.evaluate('FarmTogether.worldId()')

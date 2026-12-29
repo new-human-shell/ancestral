@@ -383,7 +383,7 @@ window.FarmNeighbors=(()=>{
   }
   function credits(){
     const s=read(),name=guestFor();
-    const guest=({Mara:'The overnight waitress has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
+    const guest=({Mara:'Hayley has fallen asleep. Susie goes all the way around the garden to get a blanket without waking her.',
       Chef:'The chef high-fives the hand on the screen.',Tess:'Tess had the front two rows put the pictures back in order.',
       Sid:'Sid wants to know if we could do one with a bus.',Bea:'Bea asks who to credit for the wind.',
       Jo:'Jo is sitting down. Nobody has seen her sit down in weeks.',Cal:'Cal timed the whole picture. We beat the coffee.',
@@ -461,13 +461,13 @@ window.FarmNeighbors=(()=>{
     if(first===undefined)write({readers:{...seen,[name]:d}});
     const old=first!==undefined&&d-first>=90;
     if(name==='Window seat'){
-      const root=show(old?'Roy · Window seat':'Window seat',canvas(160,54,'The paper is folded down the middle')+
-        text(old?'“Roy. I keep meaning to ask what happens outside this window while I’m reading the paper.”':
-          first===undefined?'A retired man folds an actual newspaper in half. He offers you the outside half.':
-          'A hand appears around the edge of the newspaper with your half. The rest of him is still a mystery.'),[
+      const root=show('Randy · Window seat',canvas(160,54,'The paper is folded down the middle')+
+        text(old?'“You know, I can tell the time by where the sun hits your half of the paper. That’s how long we’ve been doing this.”':
+          first===undefined?'Randy offers you half his paper. “Ever notice a minute gets longer when you watch the clock?”':
+          'Randy slides your half across the table. “I looked down for one headline and the rain stopped. Did you see it happen?”'),[
         ['Read my half',()=>paper(0),'paper'],
         ['Trade halves',()=>paper(2),'trade'],
-        old&&['Ask Roy to the picture show',()=>{write({plusOne:'Roy'});susie();},'invite'],exit],'neighbors');
+        old&&['Invite Randy to the picture show',()=>{write({plusOne:'Roy'});susie();},'invite'],exit],'neighbors');
       drawing(root,a=>A.paper(a,0,s));return;
     }
     if(name==='Headset'){
@@ -481,8 +481,9 @@ window.FarmNeighbors=(()=>{
         '“I’m asking for a show of hands. Including anyone in line for bread who’s been here the whole time.”',
         '“I’m going to need the table next to the outlet to abstain on this one.”'];
       const n=Math.min(lines.length-1,Math.max(0,shifts.length-Number(shifts.includes(slot))));
-      return scene(old?'Fran · Headset':'Headset',[
-        old?'“It’s Fran. I thought I’d better tell you since you now work here.”':'The woman at the window is still in a meeting.',lines[n]],[
+      return scene('Rachel · Headset',[
+        old?'Rachel lifts one earphone. “We’ve saved you a spot in the meeting. It’s the one by the muffins.”':
+          'Rachel waves you over. She’s still in a meeting.',lines[n]],[
         n>2&&['Raise a hand',()=>{write({proxy:true});scene('A unanimous vote','“That carries. We’ll leave the plant where it is.”',[exit]);},'vote'],exit]);
     }
   }
@@ -490,13 +491,12 @@ window.FarmNeighbors=(()=>{
     const s=read(),nights=s.nights||[],shift=day(t)-Number(t.minutes<360),repeat=nights.includes(shift);
     const count=nights.length+Number(!repeat);
     if(!repeat)write({nights:[...nights,shift].slice(-30)});
-    const named=count>1;
     const first=FarmLife.role==='ramya'?'Ramya':'Jason',second=first==='Jason'?'Ramya':'Jason';
     const copy=s.cord?'“I’ve kept your cord behind the till. If Susie needs it she can take it, too.”':
       count>=3?'She sets down two glasses of water and a coil of orange cable. “There’s another outlet behind the sign.”':
       count===2?'“'+(FarmLife.household?first+', right? And that’s '+second+'’s seat. ':'')+'I remember the two laptops. Hang on, I can get you something for the laptop tomorrow night.”':
       repeat?'She fills both glasses from the same side of the table.':'“Two computers? I’d put them over here. If you run that cable across the aisle I’ll have to learn to jump.”';
-    const root=show(named?'IHOP · overnight waitress':'Overnight waitress',canvas(160,58,'A booth with two laptops under a neon sign')+
+    const root=show('Hayley · Overnight at IHOP',canvas(160,58,'A booth with two laptops under a neon sign')+
       text(copy),[
       count>=3&&!s.cord&&['Run the cord under the booth',()=>cord(0),'cord'],
       !s.cord&&count<3&&['Sit a little longer',()=>{
@@ -504,7 +504,7 @@ window.FarmNeighbors=(()=>{
         scene('The night shift',count===1?'She draws two tiny laptop computers on the check. “So I’ll know it’s you next time.”':
           'When the other customers go she does the crossword at the next table. The check is still upside down.',[exit]);
       },'sit'],
-      s.cord&&['Ask her to the show',()=>{write({plusOne:'Mara'});susie();},'ticket'],
+      s.cord&&['Invite Hayley to the show',()=>{write({plusOne:'Mara'});susie();},'ticket'],
       FarmLife.household&&['Open the laptop','laptop','work'],exit],'neighbors');
     drawing(root,(a,n)=>A.booth(a,s.cord,n),180);
   }

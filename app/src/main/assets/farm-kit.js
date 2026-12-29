@@ -2,7 +2,7 @@
    campus stamps, the yard and the journal from one device to the next. */
 'use strict';
 window.FarmKit=(()=>{
-  const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Journal',degrees:'Degrees',audio:'Sound',system:'System'};
+  const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
   const choices={text:['quick','slow','instant'],belt:['auto','small','full'],pad:['right','left']};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
@@ -403,23 +403,32 @@ window.FarmKit=(()=>{
   }
   function journal(panel){
     const book=FarmLife.get('journal',[]);
-    const entries=(Array.isArray(book)?book:[]).filter(q=>q&&typeof q.caption==='string');
-    let page=0;
+    const earlier=(Array.isArray(book)?book:[]).filter(q=>q&&typeof q.caption==='string');
+    const people=FarmReconnections.entries();
+    let page=0,archive=false;
     function render(){
-      panel.replaceChildren();
+      panel.replaceChildren();panel.scrollTop=0;
+      const entries=archive?earlier:people;
       const count=entries.length,pages=Math.max(1,Math.ceil(count/3));
-      panel.append(el('h3','kit-count',count===1?'One discovery':count+' discoveries'));
+      const nav=el('div','kit-memories');
+      nav.append(el('h3','kit-count',archive?'Places & stories':'People'));
+      if(earlier.length)nav.append(action(archive?'People':'Places & stories',()=>{archive=!archive;page=0;render();},'switch-journal'));
+      panel.append(nav);
       if(!count){
         const empty=el('div','kit-blank');
-        empty.append(icon('star'),el('p','','The first page is still blank.'),
-          el('p','kit-note','Try following the stones to the center of the labyrinth above Del Playa.'));
+        empty.append(icon('family'),el('p','','Who will you run into?'),
+          el('p','kit-note','Talk to someone in Contacts. You’ll see who was playing and who you met in a memory.'));
         panel.append(empty);return;
       }
       const list=el('ol','kit-entries');
       for(const entry of entries.slice(page*3,page*3+3)){
         const row=el('li','kit-entry'),copy=el('div');
-        copy.append(el('small','',entry.day||''),el('p','',entry.caption));
-        row.append(icon('star'),copy);list.append(row);
+        if(!archive){
+          row.dataset.encounter=entry.kind;
+          copy.append(el('span','kit-kind',entry.tag));
+        }
+        copy.append(el('p','',entry.caption),el('small','',[entry.day,archive?'':entry.place].filter(Boolean).join(' · ')));
+        row.append(icon(archive?'star':entry.kind==='player'?'family':entry.kind==='past'?'journal':'calendar'),copy);list.append(row);
       }
       panel.append(list);
       if(pages<=1)return;

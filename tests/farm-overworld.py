@@ -66,7 +66,9 @@ def run(browser):
         p.locator('.ow-tools input').fill(q)
         p.clock.run_for(150)
         check()
-    def map():open_page('overworld')
+    def map():
+        open_page('overworld')
+        tool('archive')
     def count(k):return p.locator(k).count()
     def on_map(k):return count('.ow-door[aria-current=location][data-place="'+k+'"]')==1
     def search_result(q,k):
@@ -80,19 +82,20 @@ def run(browser):
 
     open_page('phone')
     tap('roads','data-app')
-    tap('local','data-geo')
+    assert count('[data-map=local][aria-current=page]')==1
+    tool('archive')
     assert count('[data-district]')>=4 and not count('[data-district=green]') and count('.ow-plate canvas')==1
     district('lane')
     assert on_map('outside')
     place('rabbit')
     assert area('rabbit')
     map()
-    tool('here')
+    district('lane')
     assert on_map('rabbit')
     place('upstairs')
     waiting('upstairs')
     map()
-    tool('here')
+    district('lane')
     assert on_map('upstairs')
     tool('up')
     district('street-east')
@@ -120,7 +123,7 @@ def run(browser):
     place('campus-class')
     assert area('campus-class')
     map()
-    tool('here')
+    district('sea')
     assert on_map('campus-class')
     tool('up')
     assert not count('[data-district=drive]')
@@ -128,7 +131,7 @@ def run(browser):
     place('iv-houses')
     assert area('iv-houses')
     map()
-    tool('here')
+    district('iv')
     assert on_map('iv-houses')
     place('iv-street')
     assert area('iv-street')
@@ -166,7 +169,9 @@ def run(browser):
     assert count('[data-place=call-hall]')==1
     query('SANTA BARBARA')
     assert count('[data-place=campus-office]')==1
-    for q,name in [('mei','Mei'),('静林','Jing Lin'),('Cal','That guy'),('Roxy','Roxy'),('breezy','Breezy'),('nazanin','Nazanin')]:
+    for q,name in [('mei','Mei'),('静林','Jing Lin'),('Cal','Hudson'),('hudson','Hudson'),
+                   ('Randy','Randy'),('Isha','Isha'),('Rachel','Rachel'),('Karima','Karima'),
+                   ('Roxy','Roxy'),('breezy','Breezy'),('nazanin','Nazanin')]:
         search_result(q,name)
     if p.evaluate('!!window.FarmNoon'):search_result('tadeg','Tadeg')
     if p.evaluate('!!window.FarmBinderyCast'):
@@ -180,11 +185,9 @@ def run(browser):
     map()
     query('Pear Tree Court')
     place('jing-flat')
-    for _ in range(33):
-        if p.evaluate('modal.open'):break
-        p.clock.run_for(300)
-    assert area('jing-landing') and count('[data-choice=enter]')==1
-    close()
+    # The bell brings us straight inside. The note carries the old choices.
+    waiting('jing-flat')
+    assert not p.evaluate('modal.open')
     map()
     query('IHOP')
     star=p.locator('[data-place=ihop] + .ow-point + .ow-pin')
@@ -226,6 +229,7 @@ def run(browser):
     query('the beach')
     assert count('[data-place=remember-clean] b b')==0
     assert '<b>On the beach</b>' in screen()
+    query('')
     sheet('years')
     district('snow')
     place('last-tram')

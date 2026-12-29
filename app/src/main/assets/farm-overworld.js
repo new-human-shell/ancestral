@@ -381,9 +381,9 @@ window.FarmOverworld=(()=>{
   }
   function people(w){
     const result=[];
-    const add=(name,place,note,visit,terms='',priority=1)=>{
+    const add=(name,place,note,visit,terms='',priority=1,alias='')=>{
       if(!place||!name)return;
-      result.push({title:name,place,note,visit,terms:terms+' '+place.title,priority});
+      result.push({title:name,place,note,visit,terms:terms+' '+place.title,priority,alias});
     };
     // Timetables are the same ones as the people themselves use. An empty
     // slot opens the character's own schedule, it never advances the clock.
@@ -393,8 +393,9 @@ window.FarmOverworld=(()=>{
         const local=(module.location||module.place)(k,w.time);
         const door=module.room(local||module.base(k)),place=w.byId.get(door);
         const home=!local&&w.byId.get('flat-'+k);
-        if(home){add(module.name(k),home,home.note,home.visit,id+' home',0);continue;}
-        add(module.name(k),place,local?place?.title:'Out · next visit',()=>{if(key==='noon')module.find(k);else module.route(k);},id,0);
+        const alias=key==='tram'&&k==='emily'?'ep':'';
+        if(home){add(module.name(k),home,home.note,home.visit,id+' home',0,alias);continue;}
+        add(module.name(k),place,local?place?.title:'Out · next visit',()=>{if(key==='noon')module.find(k);else module.route(k);},id,0,alias);
       }
     }
     const cast=window.FarmBindery&&window.FarmBinderyCast;
@@ -434,7 +435,8 @@ window.FarmOverworld=(()=>{
         add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
-    const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop','Ms. Rose':'school',Daisy:'school',
+    const hints={Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',
+      'Window seat':'panera',Headset:'panera','Tuesday regular':'panera','Ms. Rose':'school',Daisy:'school',
       Gage:'neighbor-gage',Campbell:'neighbor-gage',Susie:FarmKin.pine(w.time)?'neighbor-scott':'neighbor-yard',Mark:'neighbor-music',June:'town'};
     for(const [name,id] of Object.entries(hints)){
       const p=w.byId.get(id);
@@ -666,7 +668,7 @@ window.FarmOverworld=(()=>{
         if(weight!==9)results.push({p,weight});
       }
       for(const person of persons){
-        const weight=score(person.title,person.terms);
+        const weight=person.alias===q?0:score(person.title,person.terms);
         if(weight!==9)results.push({p:person.place,person,weight:weight+.1*(person.priority||0)});
       }
       results.sort((a,b)=>a.weight-b.weight);

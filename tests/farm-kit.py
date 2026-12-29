@@ -57,6 +57,8 @@ def run(browser):
     assert p.locator('[data-item=coffee] .kit-qty').inner_text() == '2'
     assert p.locator('[data-item=pastry] .kit-qty').inner_text() == '1'
     tab('journal')
+    assert "Discovery 3" not in p.locator("#kit-panel").inner_text()
+    tap(p, "[data-kit-action=switch-journal]")
     assert p.locator('.kit-entry').count() == 3
     assert p.locator('.kit-entry b').count() == 0
     assert 'Discovery 3 <b>seed</b>' in p.locator('.kit-entry').first.inner_text()

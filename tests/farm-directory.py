@@ -89,14 +89,23 @@ def run(browser):
         FarmCards.book();
     }""")
     tick()
-    assert rows() == ['card-'+k for k in 'amy ari avery carl fred nash ramya wren zoe'.split()]
+    # Unlinking Avery removes the device number, not Jason's acquaintance.
+    # His saved card and a separate link invite remain in Potential Humans.
+    assert rows() == ['known-avery'], rows()
+    assert p.locator('[data-choice=invite-known-avery]').is_visible()
+    assert '555' not in p.locator('#modal').inner_text()
+    choice('known-avery')
+    assert p.locator('[data-choice=call]').is_visible()
+    choice('contacts')
+    tap('[data-shelf=game]')
+    assert rows() == ['card-'+k for k in 'amy ari carl fred nash ramya wren zoe'.split()]
     assert not p.locator('.way-choice').count()
-    hold('card-avery', drag=True)
+    hold('card-zoe', drag=True)
     assert rows()[0] == 'card-amy'
-    hold('card-avery')
-    assert rows()[0] == 'card-avery'
+    hold('card-zoe')
+    assert rows()[0] == 'card-zoe'
     ev("FarmPocket.calls()")
-    assert rows()[0] == 'to-avery'
+    assert rows()[0] == 'to-zoe'
     # Seeing names, sharing a number or a temporary online indicator is insufficient.
     ev("live='ramya';FarmDirectory.refresh()")
     assert 'player-ramya' not in rows()
@@ -114,13 +123,13 @@ def run(browser):
     assert p.locator('.directory-award').is_hidden()
     assert rows()[0] == 'player-ramya'
     tap('[data-shelf=game]')
-    assert rows()[0] == 'card-avery'
+    assert rows()[0] == 'card-zoe'
     assert 'card-ramya' not in rows()
     ev("FarmPocket.calls('game')")
     assert not p.locator('[data-choice=to-ramya]').evaluate("e=>e.parentElement.hasAttribute('data-starred')")
     choice("to-ramya")
     choice("end")
-    assert rows()[0] == 'to-avery'
+    assert rows()[0] == 'to-zoe'
     assert ev('reached') == ['ramya']
     ev('FarmPocket.messages()')
     assert rows()[0] == 'player-ramya'
@@ -131,7 +140,7 @@ def run(browser):
     ev("roster=['mei'];FarmDirectory.refresh()")
     assert rows() == ['player-mei']
     ev("roster=[];FarmDirectory.refresh()")
-    assert rows()[0] == 'to-avery'
+    assert rows()[0] == 'to-zoe'
     assert '5550119' not in ev("JSON.stringify(FarmLife.copy())")
     p.set_viewport_size({"width": 320, "height": 568})
     tick()

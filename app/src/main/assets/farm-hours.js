@@ -220,8 +220,10 @@ window.FarmHours=(()=>{
         if(k==='town')art.markers(d,p,clock,sprites);
       };
       m.targets=m.targets.map(q=>{
-        if(q.kind==='portal'&&q.id!=='bbq'){
-          const to=keys[q.id]||q.to;
+        // Borrow the storefronts, but only link rooms in this story. New
+        // buildings on Main Street can still show the current directions.
+        const to=keys[q.id]||q.to;
+        if(q.kind==='portal'&&has(room(to))){
           return {...q,id:q.id==='lane'?'exit':to==='town'?'exit':to,to:room(to),label:names[to]};
         }
         return {...q,kind:'look',label:story.label(q.id)||q.label,hoursPort:true};

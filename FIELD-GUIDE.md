@@ -24,6 +24,14 @@ Choose **Phone → Invite → Luna** on the organizer’s phone. Once paired, th
 
 Tap the yellow tablet on Luna’s screen or find one in the preschool, Luna’s bedroom, Yayayay House or Mark and Susie’s house. Anyone can play. [ABC House](docs/abc-house.md) has four games with English and Mandarin audio. Trace characters, count carrots, listen for a picture or find matching pairs.
 
+### Discoveries
+
+Open **Settings → Discoveries** to see the people you’ve been in touch with. A green **Real player** label means you met a player online or shared a letter, wave or memory through the game. A letter can arrive while you’re away. **Avatar** means the character was following their own routine. **Memory** means you visited an earlier date. Walking by, missed calls, drafts and unrelated characters don’t count.
+
+Jason can find people from his story, including Avery, Debbie and Bagel, in **Contacts → Potential Humans** after meeting them. Tap **Invite** beside a name to get a link. Keep the link private. No address is needed. If the person has joined, use **Humans** to reach them.
+
+This part of the journal is private to this player on this device. The old puzzle, book and travel entries are still in **Places & stories**. Search the map for **EP** to find Emily, or head to the station on Briarwood Road in Wilmington to meet Daniel Sneezer.
+
 ### Mail and updates
 
 An envelope appears above the game when you have unread letters. Tap it to read them. Open **Settings → Message history** for past letters or **Settings → System → Updates** to check for an update. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
@@ -93,7 +101,7 @@ Walk up to a door and press **A** to enter. Read the sign beside it to see who l
 | While playing | What to try |
 | --- | --- |
 | Talking | Tap the text or press **A** or **Enter** to finish a line. The triangle points at your reply. Use **↑** and **↓**, then **A** or **Enter**. Tap a reply directly at any time. **Back** or **Esc** steps out of a folder. |
-| Gear or **Start** | **Settings** changes dialogue speed and the tool belt. **Bag** shows supplies and saves. **Journal** records discoveries. **Degrees** shows campus visits and Jason’s degrees for the year you’re in. |
+| Gear or **Start** | **Settings** changes dialogue speed and the tool belt. **Bag** shows supplies and saves. **Discoveries** records who you met. **Degrees** shows campus visits and Jason’s degrees for the year you’re in. |
 | **Map** | Search for a place, pin it with **★** or choose **Here**. At home you can also search for people. A map trip keeps the current date. |
 | Clock | **Walk to…** lists nearby people, doors and objects. **Wait until…** moves forward to the next occurrence of an hour. |
 

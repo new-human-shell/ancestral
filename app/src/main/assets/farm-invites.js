@@ -286,5 +286,15 @@ window.FarmInvites=(()=>{
     }
     draw();
   }
-  return {picker,contact,select,contacts,joined,joinedLookup};
+  function forStory(key){
+    const person=FarmCards.identities().find(c=>c.id===key);
+    if(person)select('',{...person,storyKey:key},context());
+  }
+  function rememberStory(key,role){
+    if(!key||!/^p[a-f0-9]{12}$/.test(role)||!FarmReconnections.familiar(key))return;
+    const links=associations(),id=contactKey({character:key});
+    links.set(id,{...links.get(id),role});
+    try{localStorage.setItem(mapKey(),JSON.stringify([...links]));}catch{}
+  }
+  return {picker,contact,select,contacts,joined,joinedLookup,forStory,rememberStory};
 })();

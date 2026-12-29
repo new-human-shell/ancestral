@@ -273,3 +273,9 @@
   #kit-panel .kit-radio{height:42px}
   #kit-panel[data-page=audio] .kit-count{display:none}
 }
+.kit-memories{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#modal .kit-memories .kit-action{width:auto;min-height:38px;margin:0;padding:4px 9px;font-size:20px}
+.kit-entry .kit-kind{display:inline-block;letter-spacing:.3px;padding:2px 6px 3px;margin:0 0 4px;background:#87522e;color:#fff2cd;font-size:18px;line-height:1;border-radius:3px}
+.kit-entry[data-encounter=player] .kit-kind{background:#1c655b}
+.kit-entry[data-encounter=past] .kit-kind,.kit-entry[data-encounter=future] .kit-kind{background:#66466d}
+.kit-entry[data-encounter] small{color:#71432f;font-size:18px}

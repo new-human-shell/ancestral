@@ -1187,7 +1187,6 @@ window.FarmGame=(()=>{
     return 0;
   }
   function porchStart(host,friend){
-    if(scene!=='outside'||Math.hypot(player.x,player.y-129)>3)return;
     const beside=()=>{
       if(sharedPlace()!==friend.place||dist(player,friend)>17)return;
       for(const [dx,dy] of [[22,0],[-22,0],[18,-10],[-18,-10],[0,-27]]){
@@ -1197,6 +1196,16 @@ window.FarmGame=(()=>{
         centerCamera();updateNear();paint();break;
       }
     };
+    // A holiday arrival can already be in the same front hall as the host.
+    // Leave room beside the door even before the first position arrives.
+    if(scene!=='outside'){
+      if(!host&&area==='parents'&&!FarmDay.time().preview){
+        friend??={place:sharedPlace(),x:player.x,y:player.y};
+        beside();
+      }
+      return;
+    }
+    if(Math.hypot(player.x,player.y-129)>3)return;
     // If the invitation came from home, ring that doorbell. Otherwise
     // meet on the lane and use directions for the rest of the walk.
     if(!host&&friend?.day===sharedDay()&&!FarmDay.time().preview){
@@ -1373,6 +1382,7 @@ window.FarmGame=(()=>{
     if(t.id==='kin-mirror'&&t.kind==='look')return FarmKin.mirror();
     if(area==='parents-up'&&t.id==='tiny-laptop')return FarmDesk.open('little',closeModal);
     if(t.flights)return FarmFlights.use(t,time);
+    if(t.online)FarmReconnections.live(t.role);
     if(t.online)return FarmTogether.familyActive()?FarmTogether.choosePeer(t.role):FarmTogether.talk();
     if(t.kind==='sign')return readSign(t.door);
     if(t.kind==='yard'&&yardMap){
@@ -1389,6 +1399,7 @@ window.FarmGame=(()=>{
       ]);
     }
     window.FarmPassing?.touch?.(t,area,clock);
+    if(t.kind==='person')FarmReconnections.meet(t);
     if(window.FarmFootsteps?.interact?.(t,area))return;
     if(window.FarmBackroad?.interact?.(t,area,time))return;
     if(t.deskBook)return FarmWeBooks.open(t.deskBook);

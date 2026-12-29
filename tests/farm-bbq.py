@@ -56,6 +56,7 @@ def run(browser):
     guests = farm['actors'](page)
     assert sum(a['label'].startswith('Team') for a in guests.values()) == 3
     left, right = guests['walk:Window regular'], guests['walk:Booth regular']
+    assert [left['label'], right['label']] == ['Omar', 'Karima']
     assert left['y'] == right['y'] and 0 < right['x'] - left['x'] < 32
     farm['walk'](page, 'look', 'trivia', 'modal')
     assert page.locator('[data-answer]').count()

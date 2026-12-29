@@ -13,28 +13,257 @@ window.FarmWeHall=(()=>{
     attic:['#904433','#bf7343','#eba961','#4c3766','#b26181','Trapdoor'],
     shed:['#6b5142','#aa8054','#d2a456','#325437','#92b554','Garden door']
   };
-  // A new set of neighbors through every door. The first pair make the
-  // gliders. Then come the reader, tea maker, tilers and computer club.
+  // These are classroom names, borrowed from the books, writers and
+  // mathematicians. Every seat is a local student or teacher with their
+  // own work, never the person on the badge or an address-book entry.
   const chapters={
-    austin:['June Leo Bea Sid Dani Max Pearl Gus Tessa Kay Ari','“We promised the tax lady a church. She stayed for two hours and made a bird that could turn left.”'],
-    wilmington:['Piper Lee Opal Dean Alma Jack Polly Ben Milly Gwen Asa','“We tried folding the map of the river. The first plane went straight into the Cape Fear.”'],
-    edmonton:['Ivy Mats Mae Fred Liv Cal Dawn Paul Kira Lyn Bo','“Leave your boots by the hot pipe. It’s the only thing down here with a steady job.”'],
-    santabarbara:['Paz Nico Alba Jaime Pilar Cruz Sol Hugo Frida Anya Tito','“We can tell when the train goes past. All the hanging planets wobble at once.”'],
-    escondido:['Rosa Juan Eva Omar Flor Luis Luz Andrés Paloma Kim Diego','“We gave up hiding the key under a lemon. Someone kept taking the lemon.”'],
-    boone:['Tess Kit Fern Al Bonnie Ben Hazel Glen Beth Delia Mo','“That low beam has thirty years of pencil marks. See the one that says Dad?”'],
-    charlotte:['Josie Will Ruth Buck Anna Clay Elsie Ed June Ella Tom','“We were supposed to give the shed back in April. The owner brought a fiddle instead.”'],
-    losangeles:['Nell Sam Joy Rob Ava Moe Lily Yves Dot Marla Luis','“My pigeon has a stunt double. Yours might want one too.”'],
-    seattle:['Ada Finn Jo Walt Ruby Dan Lee Gus Eva Thuy Keo','“That pattering is the rain on the grate. We recorded it so the kids could make drum loops.”'],
-    waterloo:['Mira Jay Shreya Ali Rae Saul Beth Don Nyla Lin Joe','“A goose has appointed itself head of admissions. I think you’ll find the side door easier.”'],
-    newyork:['Inez Ty Lyla Theo Nia Lou Hattie Rudy Ida Leigh Kai','“The train goes right over our heads. We used to pause the lesson. Now we count cars.”'],
-    london:['Elsie George Flo Ed Poppy Reggie Mo Bill Kat Lily Ash','“We submitted a plan for an upstairs. Apparently we are already underneath somebody else’s upstairs.”'],
-    paris:['Lou Rémi Inès Jean Rose Hugo Agnès Luc Jeanne Anne Eli','“The pigeons outside have started copying our designs. Fair play. We did start it.”'],
-    hyderabad:['Geetha Ravi Anu Manu Kavya Tej Vani Ram Nitya Indu Dev','“రా, come sit. The kettle whistles every time someone finishes a row of code. Or when the tea boils.”'],
-    changchun:['Yan Bo Wen Hai Xin An Fang Jun Yun Ling Rui','“One night a tram bell rang through the wall. Now the little ones use it to start the races.”'],
-    shanghai:['Hui Hao Fei Lin Yi Yu Lan Zhe Yue Qin Nan','“We weighed a page before and after folding it. One of the children insisted we weigh the air too.”'],
-    fujian:['Min Jian Ying Bao Xiu Ming Xue Bin Shi Fen Kang','“We tried flying the birds outside. The breeze from the water took three of them. We got one back in a fishing net.”'],
-    yunnan:['Hua Shan Li Dong Ning Sen Jin Wei Ping Xiao Tao','“From the road this looks like the tiniest room in town. Even the roof seems surprised.”'],
-    beijing:['Meiwen Peng Xia Yang Jingyi Feng Hong Cheng Hui Qiu Qi','“The littlest one found this place by following the sound of scissors.”']
+    austin:[
+      ['Sarah','I’m in twelfth grade. Noah’s five. He taught me that two wings of different sizes are a perfectly good way to turn left.'],
+      ['Noah','I get to be Noah today. Who’s going to tell the dove when to come back?'],
+      ['Hannah','In Samuel, Hannah moves her lips without making a sound. I can do that with a stamp.'],
+      ['Samuel','We promised the tax lady a church. She stayed for two hours and made a bird that could turn left.'],
+      ['Emmy','We’ve got a square rug and one more kid on each side. Help me make it fit.'],
+      ['Isaac','My bit goes round the bend. Everybody else brought straight bits.'],
+      ['Sophie','The sun used to be a cupboard knob. It takes me a quarter turn to get the biscuits out.'],
+      ['Zero','I let One teach the class. We’re halfway through and I still have five birds on my desk.'],
+      ['One','He counted the same finch twice. I’m moving the names so he can see.'],
+      ['Ada','My machine starts with nothing, just like the first page of Sudocode. Want to give it a job?'],
+      ['David','My bird’s going all the way to the moon. Could you give it a push?']
+    ],
+    wilmington:[
+      ['Rachel','The Cape Fear’s right down the middle of this map. There’s your first crease.'],
+      ['Joseph','Can mine carry a letter? Just one. A really little one.'],
+      ['Abigail','I put a seal on two pages of Samuel. Same giant. Different names. See for yourself.'],
+      ['Eli','We tried folding the map of the river. The first plane went straight into the Cape Fear.'],
+      ['Katherine','The river took a corner of our picnic blanket. Let’s put a new edge on in tiles.'],
+      ['Ben','Nine planks left on the pier. I bet we can make a whole new row and a column.'],
+      ['Mary','Face the river. Turn towards the sea. How much of a circle did you walk?'],
+      ['John','I wrote the birds down in the order they came off the pier. It’s a terrible order for counting.'],
+      ['Grace','Sorting the list is easy. Getting the birds to stand still is the hard part.'],
+      ['One','Zero put my first program in a bottle. The tide brought it back without the instructions.'],
+      ['Dan','My paper boat sank. So I put the bottom on top and made wings.']
+    ],
+    edmonton:[
+      ['Leah','I fold here by the pipe. You can feel the warm air pick up the paper.'],
+      ['Seth','I made two birds for the ark. They keep going in opposite directions.'],
+      ['Michal','I’ve got a stamp of a little window. Michal watched David dance from one.'],
+      ['Nathan','Leave your boots by the hot pipe. It’s the only thing down here with a steady job.'],
+      ['Ada','Cover this floor with squares. I’m tired of stepping on the cold bits in my socks.'],
+      ['Levi','My snow fort needs two more walls. They can share this corner.'],
+      ['Emmy','When the sun’s low, my shadow runs halfway across the yard. Let’s wind it round.'],
+      ['Blaise','I put my mittens on and typed every bird twice. Can you spot the pairs?'],
+      ['Eve','Snow prints all look alike. Good thing I saw who made them.'],
+      ['Grace','You can tell a computer to start at zero. It doesn’t need to warm up.'],
+      ['Asher','If my rocket goes above the snow, can we see what colour the roof is?']
+    ],
+    santabarbara:[
+      ['Sara','A bird dipped a wing over the waves. Let’s see if we can make ours do that.'],
+      ['Noé','The train scared my dove. Now I’m waiting for her to come home.'],
+      ['Débora','My initials face out to sea on the stamp. Press down and they look inland.'],
+      ['Elí','We can tell when the train goes past. All the hanging planets wobble at once.'],
+      ['Sofía','We’re making a patio. I’ll lay the first square if you do the steps.'],
+      ['Simón','A crab took this corner. All the other tiles fit!'],
+      ['Julia','My planets are hanging from fishing line. Turn the little brass one towards the sea.'],
+      ['Alan','The train went by in the middle of my bird count. I’ve got finches on both sides of it.'],
+      ['Ada','I’m counting from the windowsill. Could you get the matching birds together?'],
+      ['Grace','Zero and One are starting a computer club. They’ve got a switch. That’s it so far.'],
+      ['José','I like how a gull can fly without flapping. Paper’s good at that.']
+    ],
+    escondido:[
+      ['Rebeca','I opened a grocery bag for the wings. The little handles make excellent tails.'],
+      ['Isaac','I drew lemons on both sides. Now it can fly upside down.'],
+      ['Ana','Hannah’s little robe for Samuel had to get bigger every year. My thumbprint does too.'],
+      ['David','We gave up hiding the key under a lemon. Someone kept taking the lemon.'],
+      ['Emilia','The orchard’s square. Every year we add trees along two sides. See the pattern?'],
+      ['Benjamín','My cousin counts the lemon trees twice at the corner. I sit there so he remembers.'],
+      ['María','The sun’s a lemon today. Put Earth on the other side and see where you end up.'],
+      ['Pablo','I can sort a crate of oranges. I have a much harder time sorting words.'],
+      ['Luz','The first thing in the book was light. My first thing was a list of birds.'],
+      ['Ada','Our computer knows every letter in lemon. It still needs telling what to do with them.'],
+      ['Rubén','I’ve got the launch pad. It’s the lid of the lemonade jar.']
+    ],
+    boone:[
+      ['Tamar','We throw from the pencil mark that says Dad. Nobody gets a head start.'],
+      ['Abel','I folded mine over my knee. That’s why it has a hill.'],
+      ['Hannah','The seal is backwards. Stand behind the paper and hold it up to the window.'],
+      ['Jesse','That low beam has thirty years of pencil marks. See the one that says Dad?'],
+      ['Florence','Our patchwork has to stay square. A strip down one side makes it a scarf.'],
+      ['Ezra','I saved the corner piece. If I eat it, we can’t finish. It’s a biscuit.'],
+      ['Jane','Put the sun behind the mountain. Another half turn and it’s breakfast.'],
+      ['Claude','The ridge echoes. How do I tell a second wren from a second line of writing?'],
+      ['One','I asked Zero to fetch the birds. He brought the list. He’s learning.'],
+      ['Grace','I told the computer to go up. It’s still sitting there. Turns out it went up a folder.'],
+      ['Gad','I want a bird that can get over the beam without ducking.']
+    ],
+    charlotte:[
+      ['Dinah','Someone left a fiddle tune on the back of this sheet. Give it wings before they ask for it.'],
+      ['Joey','When I throw it, will you hum the flying bit?'],
+      ['Abigail','David used a lyre. We’ve got a fiddle and a stamp pad. Pick an instrument.'],
+      ['Saul','We were supposed to give the shed back in April. The owner brought a fiddle instead.'],
+      ['Sophie','The shed’s getting bigger. The fiddler says his chair stays exactly where it is.'],
+      ['Dan','We need a new strip across the top. And a little bit down here for the cat.'],
+      ['Grace','I wind the planets while they tune up. A whole turn brings us back to the first note.'],
+      ['George','I’ve got the birds in order of pitch. She wants them in order of spelling.'],
+      ['Ada','Listen. Two finches. I need the machine to say two as well.'],
+      ['Eve','We found a root under the shed. The computer has one too. Shall we start there?'],
+      ['Levi','Can we throw when the fiddle goes really high?']
+    ],
+    losangeles:[
+      ['Eve','Take one. Our glider lands on the table. Take two. We turn the table into an airport.'],
+      ['Adam','I can do my own stunts. I can’t do my own creases yet.'],
+      ['Michal','Two different endings to the same fight. I’m saving both with a stamp.'],
+      ['Nathan','My pigeon has a stunt double. Yours might want one too.'],
+      ['Katherine','We’re building a dance floor. Give every dancer a square and keep one for the camera.'],
+      ['Ben','The new row came round the corner. I got a seat in both rows!'],
+      ['Mary','I turn the sky between takes. It’s cheaper than waiting for night.'],
+      ['Dennis','The birds flew past the camera five times. I have to put the names in the credits.'],
+      ['Grace','A bird can be in two scenes. Put its name in the list once and say how many.'],
+      ['One','Our whole movie starts with one little switch. Want to turn it on?'],
+      ['David','They need a rocket for the last scene. I’ve got this napkin.']
+    ],
+    seattle:[
+      ['Sarah','I found a dry page. Quick, make the crease before the roof starts up again.'],
+      ['Noah','I brought the dove inside. We’re going to see if she can find a leaf.'],
+      ['Hannah','I printed the rain with the end of my pencil. Every drop came out round.'],
+      ['Eli','That pattering is the rain on the grate. We recorded it so the kids could make drum loops.'],
+      ['Ada','Put a square under every drip. Leave the old ones where they are or we’ll get wet.'],
+      ['Asher','The puddle got bigger. Is five tiles enough for the new edge?'],
+      ['Emmy','Nobody’s seen the sun today. I brought a brass one you can turn by hand.'],
+      ['Ken','The rain keeps the beat. I need one drum sound for each kind of bird.'],
+      ['One','A wren’s only four letters. It still gets a whole line.'],
+      ['Grace','There’s a leak over the keyboard. The two dry keys are zero and one.'],
+      ['Seth','My rocket has a roof. We live here.']
+    ],
+    waterloo:[
+      ['Leah','The goose at the front door likes planes. Fold the corners in or she’ll eat them.'],
+      ['Noah','I sent out a dove. If a goose comes back, do I let it on?'],
+      ['Abigail','The goose signed my homework. I’m trying to make a stamp of her foot.'],
+      ['Samuel','A goose has appointed itself head of admissions. I think you’ll find the side door easier.'],
+      ['Sophie','If we add a row of desks and a column of desks, who gets the one in the corner?'],
+      ['Isaac','The goose. The goose gets the one in the corner.'],
+      ['Mary','Give Earth a quarter turn for every honk. I’ll tell you when the year’s up.'],
+      ['Zero','I asked for a list of birds. The head of admissions wants her name on every line.'],
+      ['Ada','I’m nine. Today I get to teach the grown-ups how to sort.'],
+      ['One','My first program says hello. I’m still deciding what it ought to say to a goose.'],
+      ['Dan','A flock makes a V. Can you make one side? I’ll make the other.']
+    ],
+    newyork:[
+      ['Tamar','We tried a paper subway. It’s faster if you unfold the track and fly it.'],
+      ['Joseph','I’m making a bird for the express train. No stops till the window.'],
+      ['Hannah','I made a little seal for my ticket. Press it twice and I get a return trip.'],
+      ['Saul','The train goes right over our heads. We used to pause the lesson. Now we count cars.'],
+      ['Julia','The station floor is a puzzle. How many colours can you walk across in five steps?'],
+      ['Levi','I can grow a square while the train’s still in the station. Time me.'],
+      ['Evelyn','My little Earth goes round and round. People on the train pay a fare for that.'],
+      ['Claude','I wrote down the birds between trains. Now I’d like to hear them in alphabetical order.'],
+      ['Grace','The finch took the local. I’ve got its name twice and a wren in between.'],
+      ['Ada','We put Zero and One in charge of the lights. They’ve already worked out a signal.'],
+      ['Ben','Can we make my bird go all the way from here to the last car?']
+    ],
+    london:[
+      ['Rachel','I’ve drawn the Thames where the wings meet. See if you can find the bend.'],
+      ['Noah','The dove can borrow my umbrella when I’m finished with it.'],
+      ['Michal','My stamp says M. It’s the one letter I can print in a mirror and still get right.'],
+      ['Jonathan','We submitted a plan for an upstairs. Apparently we are already underneath somebody else’s upstairs.'],
+      ['Ada','A square room costs a fortune here. Let’s grow ours one little strip at a time.'],
+      ['Isaac','Nine new tiles. Don’t tell the landlord we’ve made the room bigger.'],
+      ['Mary','I use the clock face as an orbit. How far round is half past?'],
+      ['Alan','I can hear the birds through the pavement. I’m relying on her for the spelling.'],
+      ['Eve','I’ve put the finches next to each other. Now the terminal can count them.'],
+      ['Grace','We wrote a program to tell us when it’s raining. At the moment it just says yes.'],
+      ['David','We’re underground. I think my rocket’s going to need a very good start.']
+    ],
+    paris:[
+      ['Léa','Plie ici. A crease is a little bridge between the two wings.'],
+      ['Noé','I sent my dove to find a leaf. She found a café.'],
+      ['Anne','I carved an A like the first letter in Anne. The clay gets every little wobble.'],
+      ['Samuel','The pigeons outside have started copying our designs. Fair play. We did start it.'],
+      ['Sophie','I want the green border all the way round. Could we start with two sides?'],
+      ['Blaise','Un, trois, cinq. Give me seven and I can make a square of sixteen.'],
+      ['Émilie','My little Earth has a handle. You can turn the seasons while the tea cools.'],
+      ['René','I’ve been filing the birds by the streets they live on. The children have a shorter way.'],
+      ['Ada','A finch is a pinson at my house. Let’s agree on one name before we count.'],
+      ['One','The machine says it’s here. Zero says he’s here. Are they in the same place?'],
+      ['Joseph','I need a bird that can glide under the bridge without losing its hat.']
+    ],
+    hyderabad:[
+      ['Sara','I folded a kite for the roof. The tail came off, so now we’re making a glider.'],
+      ['Noah','If the dove finds a leaf, can I keep it in my book?'],
+      ['Hanna','My stamp pad’s the same colour as the tea. I’ve put them at different ends of the table.'],
+      ['Samuel','రా, come sit. The kettle whistles every time someone finishes a row of code. Or when the tea boils.'],
+      ['Shakuntala','Start with a dot. Give it a corner of three more dots. Can you see the square?'],
+      ['Srinivas','I can fit five chalk dots round these four. Tomorrow I’m going to try seven.'],
+      ['Leela','Turn the little Earth while I pour. Stop when the spout points at you.'],
+      ['Zero','I waited for the kettle before I started counting. The birds had other plans.'],
+      ['One','ఒకటి, రెండు. One, two. I know the answer. Can the computer get it too?'],
+      ['Ada','The whistle is the program telling us the tea is ready. Let’s teach it another sound.'],
+      ['Isaac','My rocket’s got two wings and a teaspoon for a launch pad.']
+    ],
+    changchun:[
+      ['夏娃','The bell’s our starting signal. One fold before it rings, one fold after.'],
+      ['挪亚','My dove can find her way back along the tram wires.'],
+      ['哈拿','I’ve made a stamp for the end of the line. You can ride all the way back on it.'],
+      ['撒母耳','One night a tram bell rang through the wall. Now the little ones use it to start the races.'],
+      ['小圆','One tile for the first stop. Three more for the next. Where do we put the fifth?'],
+      ['小方','I drew a square with tram tracks. The noisy bit is the corner.'],
+      ['苏菲','When the bell rings, turn the Earth one stop. Four stops get you home.'],
+      ['阿零','I’ve listed the birds on the wires. My young teacher is trying to unsort my handwriting.'],
+      ['小一','先排队！ Line up first! Otherwise the computer keeps losing count.'],
+      ['阿达','Our tram has two commands. Stop and go. Want to try a machine with two keys?'],
+      ['大卫','I’m racing the tram. You’ll have to do a really sharp fold.']
+    ],
+    shanghai:[
+      ['拉结','The scales say the paper weighs the same. My little brother says the folded one feels faster.'],
+      ['约瑟','I weighed the air. It got off before I could read the number.'],
+      ['米甲','I weighed my stamp before and after. There’s a crumb of clay missing.'],
+      ['大卫','We weighed a page before and after folding it. One of the children insisted we weigh the air too.'],
+      ['苏菲','Cut the floor into squares. If we shuffle them, does the room get any smaller?'],
+      ['小方','I put my nine tiles in a tower. Help me get the floor back.'],
+      ['小圆','Our sun’s heavier than the table. Luckily the Earth turns with one finger.'],
+      ['阿零','I have five bird slips. I’ll weigh them again when she’s sorted them.'],
+      ['小一','You can’t weigh a song. You can count how many birds sang it.'],
+      ['格蕾丝','Zero thinks the machine is empty. One’s going to ask it what it’s got.'],
+      ['挪亚','If you hold the bird on the scales and let go really fast, does it weigh nothing?']
+    ],
+    fujian:[
+      ['利亚','The wind got three of our birds. Give this one matching wings and a fighting chance.'],
+      ['挪亚','My dove came back in a fishing net. I’m sending her out again.'],
+      ['亚比该','We use the seal on our paper boats. That way we know whose comes back.'],
+      ['以利','We tried flying the birds outside. The breeze from the water took three of them. We got one back in a fishing net.'],
+      ['小圆','We’re mending the net. One more line of knots each way should do it.'],
+      ['小方','There’s a hole in the very corner. I saved one knot for it.'],
+      ['艾米','The fishing float makes a fine planet. A quarter turn takes it halfway to the other side.'],
+      ['阿零','I’ve got a whole net full of names. My helper’s picking out the ones that match.'],
+      ['小一','One bird on the boat. Two on the net. Don’t count the shadows!'],
+      ['阿达','Our machine starts on a blank shore. What would you build first?'],
+      ['约瑟','I made a paper fish. Pinch its fins and it can fly.']
+    ],
+    yunnan:[
+      ['撒拉','This roof’s so low you can launch from it without letting go of the bird.'],
+      ['以撒','I want to fly above the clouds and see if the sun went home.'],
+      ['哈拿','My stamp is a mountain. The first print came out with the sun underneath it.'],
+      ['拿单','From the road this looks like the tiniest room in town. Even the roof seems surprised.'],
+      ['小方','Make a little square field. Now give it a new edge without covering the old field.'],
+      ['亚设','I’ve got three tiles and a pebble. Does that count as four?'],
+      ['小圆','The sun hides behind that peak. On this little model you can bring it right back.'],
+      ['阿零','She counted the birds from the hilltop. I counted from the valley. We’ve got some of the same names.'],
+      ['小一','I call out the names. He puts them in order. Then we swap jobs.'],
+      ['艾米','The path up here has a fork. I’m teaching Zero to tell One which way he went.'],
+      ['大卫','I threw mine downhill yesterday. I think it’s still going.']
+    ],
+    beijing:[
+      ['利百加','The little one heard the scissors and came running. We’ll show him a fold that needs none.'],
+      ['挪亚','Can we put a leaf in the dove’s beak before we let her go?'],
+      ['米甲','山 and 三. A mountain and a three. I put them side by side and made our seal.'],
+      ['撒母耳','The littlest one found this place by following the sound of scissors.'],
+      ['小圆','What if we cut the border in one piece? I’ll show you where to turn the scissors.'],
+      ['小方','I’ve got the corner! Now all the straight bits can come and sit by me.'],
+      ['苏菲','I made the Earth from the button off my coat. Give it a turn while I sew on another one.'],
+      ['阿零','I cut the list into strips. She says I’ve just invented sorting by hand.'],
+      ['小一','一样的放一起。 Put the matching ones together. Now count.'],
+      ['阿达','Zero’s lost a file. I’m drawing a map of the folders so it can find its way back.'],
+      ['大卫','I followed the snip snip snip. Is this where we make rockets?']
+    ]
   };
   function work(){
     const saved=FarmLife.get('weWorkshop',{})||{};
@@ -93,9 +322,9 @@ window.FarmWeHall=(()=>{
       }};
   }
   function locals(city,t,local){
-    const names=(chapters[city]||chapters.austin)[0].split(' ');
+    const room=chapters[city]||chapters.austin,offset=Object.keys(chapters).indexOf(city)*7;
     const ages=[17,5,11,68,16,7,74,62,9,15,6];
-    return names.map((name,i)=>{
+    return room.map(([name],i)=>{
       const sex=[1,3,5,7,10].includes(i)?'Male':'Female';
       const asian=['changchun','shanghai','beijing','yunnan','fujian'].includes(city);
       const extra={shirtColor:[teal,'#f09639','#c34c51','#599a93','#85518a','#458b49','#ab4270','#3b6585','#ffb445','#cf5147','#3878a7'][i],
@@ -104,7 +333,7 @@ window.FarmWeHall=(()=>{
         extra.skin=(city==='hyderabad'?['#ac6446','#c9865a','#965637']:['#df9f76','#efb989','#f2bc96'])[i%3];
         extra.hairColor=ages[i]>60?'#b8aaa7':'#30202a';
       }
-      return {...local('we-'+city+'-'+i,name,ages[i],sex,(i*5+name.length)%16,extra),weHall:true,seat:i,city};
+      return {...local('we-'+city+'-'+i,name,ages[i],sex,(i*5+name.length+offset)%16,extra),weHall:true,seat:i,city};
     });
   }
   function hands(p,actor,n){
@@ -516,25 +745,95 @@ window.FarmWeHall=(()=>{
       a.box(114,13,31,39,teal,ink,gold);a.box(117,17,25,31,dark,ink,sky);
     }
   }
-  function meet(person,t){
-    const {city,seat}=person,[names,greeting]=chapters[city]||chapters.austin;
-    const kids=names.split(' '),s=work();
-    const lines=[
-      '“I’m in twelfth grade. My job is to teach '+kids[1]+' how to fold this. Last week I taught it upside down. Guess whose flew farther?”',
-      s.wing?'“There goes yours! You can tell because the left wing sticks up a bit.”':'“I can do the wings by myself. You can do the throwing.”',
-      '“The first time I printed my name I spelled it right, so the paper got it wrong.”',
-      greeting,
-      '“Here’s the one trick I wish I’d learned in kindergarten. Give every odd number a corner.”',
-      s.square===5?'“Twenty-five! I only had to count the last nine.”':'“She said I can keep all the tiles I can turn into a square.”',
-      '“I made that model when I was fifteen. The sun is a doorknob. I still have to open that cupboard with a spoon.”',
-      '“I’m learning the command line from somebody who still has to kneel on a chair to reach it.”',
-      s.song?'“The wrens are hopelessly outnumbered. It helps to be loud.”':'“I told him how to count the birds. I didn’t tell him he has to sort them first.”',
-      '“We tested the printer for three days. It’s fine. The page you want is in the output tray under a sandwich.”',
-      '“I invented a rocket. It landed in the tea. We’re going to do it again.”'
+  // Genesis 8:8–12. Each trip changes the waterline and the evidence
+  // available to a child at the window. Waiting here costs no farm time.
+  function dove(stage=0){
+    const clues=[
+      'You’re looking out of the ark. Can the dove find a place to land?',
+      'She comes straight back. There’s nowhere for her feet to rest.',
+      'She comes back at sunset with a fresh olive leaf. What’s poking out of the water?',
+      'This time the window stays empty. Can you see where she’s landed?'
     ];
-    const project=[glider,glider,()=>press(city),()=>FarmWeBooks.open('genesis'),tiles,tiles,null,song,song,()=>FarmWeBooks.open('sudocode'),glider][seat];
-    scene(person.name,lines[seat],[
-      project&&[['Try a fold','Fold one together','Try the stamp','Look at the lectern','Join the tile cutters','Make a square','','Try the terminal','Count birds together','Read Sudocode','Make a rocket'][seat],()=>project(),'join'],done]);
+    const root=show('Noah’s window',canvas(160,72,['Water all around the ark','The dove returns empty-beaked',
+      'An olive leaf in her beak','The dove on an olive branch above dry land'][stage])+text(clues[stage]),[
+      stage<3?[stage?'Wait 7 days and fly again':'Send out the dove',()=>dove(stage+1),'send-dove']:
+        ['Fly again',()=>dove(),'again'],
+      ['Fold your own bird',()=>glider(),'fold-bird'],done]);
+    const a=FarmPlacesArt.kit(root.querySelector('canvas')),{r,e,f,box}=a;
+    const water=[31,34,46,57][stage],sunset=stage===2;
+    a.fade(0,water,sunset?['#884e75','#d36962','#f69058','#ffcc81']:['#4285b4','#5eb0dc','#7fcdea','#a8e2ea']);
+    e(93,sunset?42:14,10,10,sunset?gold:paper);
+    for(const x of [8,135]){
+      e(x,12,16,2,paper);e(x+5,9,8,4,milk);e(x-3,10,8,3,milk);
+    }
+    if(stage>=2){
+      f([[86,61],[113,46],[141,46],[160,51],[160,67]],'#538952');
+      r(125,39,4,16,bark);e(127,38,11,7,teal);e(123,36,7,5,'#72aa51');
+    }
+    r(0,water,160,72-water,'#287699');r(0,water,160,2,sky);
+    for(let i=0;i<21;i++)r((i*37)%157,water+3+(i*7)%(68-water),6,1,i%3?sky:milk);
+    const deck=water-5;
+    f([[4,deck-3],[61,deck-3],[54,deck+7],[10,deck+7]],bark);
+    r(7,deck,51,3,oak);box(14,deck-16,32,13,honey,ink,paper);
+    f([[10,deck-15],[18,deck-21],[42,deck-21],[50,deck-15]],clay);
+    box(29,deck-13,11,10,lapis,bark);
+    const x=[51,71,68,127][stage],y=[deck-12,17,24,27][stage],dir=stage===0?1:-1;
+    e(x,y,7,4,milk);e(x+dir*5,y-3,3,3,milk);r(x+dir*6,y-4,1,1,ink);
+    r(x+dir*8-1,y-2,3,2,gold);
+    if(stage===3)r(x-1,y+3,1,3,gold);
+    else f([[x-4,y],[x-dir*7,y-10],[x+4,y]],milk);
+    if(sunset){a.line(x-8,y,x-14,y+4,bark);e(x-14,y+2,3,2,'#377647');}
+  }
+  function orbit(pos=0,step=0){
+    const goal=[1,3,0][step],where=['12','3','6','9'];
+    function turn(ticks){
+      const next=(pos+ticks)%4;
+      orbit(next,step+Number(next===goal));
+    }
+    const cue=goal==null?'Back at noon. Two quarters and a half make one full turn.':
+      'Turn the brass Earth clockwise to the gold ring at '+where[goal]+' o’clock.';
+    const root=show('The doorknob sun',canvas(160,76,'Earth at '+where[pos]+' o’clock')+text(cue),[
+      goal==null?['Another orbit',()=>orbit(),'again']:['Quarter turn',()=>turn(1),'quarter'],
+      goal!=null&&['Half turn',()=>turn(2),'half'],done]);
+    const {r,e,text:label}=FarmPlacesArt.kit(root.querySelector('canvas'));
+    r(0,0,160,76,lapis);
+    for(let i=0;i<38;i++)r(1+(i*43)%158,(i*53)%74,1,1,i%3?sky:paper);
+    for(let i=0;i<64;i++)r(80+27*Math.cos(i*Math.PI/32),38+27*Math.sin(i*Math.PI/32),1,1,mint);
+    e(80,38,12,12,bark);e(80,38,10,10,honey);e(79,37,8,8,gold);e(76,34,2,2,paper);
+    const points=[[80,11],[107,38],[80,65],[53,38]];
+    points.forEach(([x,y],i)=>{
+      if(i===goal){e(x,y,9,9,gold);e(x,y,7,7,lapis);}
+      if(i===pos){
+        e(x,y,7,7,ink);e(x,y,6,6,sky);r(x-3,y-4,5,4,'#408143');r(x+1,y,3,5,'#6f9848');r(x-3,y-4,3,1,milk);
+      }else label(x,y-2,where[i],paper);
+    });
+  }
+  function meet(person,t){
+    const {city,seat}=person,room=chapters[city]||chapters.austin,s=work();
+    const [badge,line]=room[seat];
+    // Both people at a table can start the project. Keep the book and
+    // the longer lesson beside it so a conversation is never a dead end.
+    const first=[
+      ['Wing tutor · Genesis','Try a fold',glider],
+      ['Paper birds · Genesis',s.wing?'Fold another bird':'Fold one together',glider],
+      ['Print club · Samuel',s.stamp?'See your seal':'Try the stamp',()=>press(city)],
+      ['Reading teacher · Genesis','Look at the lectern',()=>FarmWeBooks.open('genesis')],
+      ['Tile tutor · Burn Math Class','Join the tile cutters',tiles],
+      ['Mosaic table · Burn Math Class',s.square===5?'See your square':'Make a square',tiles],
+      ['Geometry teacher · Burn Math Class','Turn the planets',orbit],
+      ['Computer teacher · Sudocode','Try the terminal',song],
+      ['Bird counter · Sudocode',s.song?'Count another flock':'Count birds together',song],
+      ['Computer club · Sudocode','Read Sudocode',()=>FarmWeBooks.open('sudocode')],
+      ['Flying club · Genesis','Make a rocket',glider]
+    ];
+    const [role,label,project]=first[seat];
+    const extra=seat===2?['Two names for one giant',()=>FarmBooks.open('samuel'),'two-names']:
+      seat===6?['Read Burn Math Class',()=>FarmWeBooks.open('math'),'open-math']:
+      [4,5].includes(seat)?['Build a bridge',()=>FarmBooks.open('math'),'bridge']:
+      [7,8,9].includes(seat)?['Build a computer',()=>FarmBooks.open('sudo'),'computer']:
+      ['Follow Noah’s dove',()=>dove(),'dove'];
+    show(badge,FarmPage.fine(role)+text('“'+line+'”'),[
+      [label,()=>project(),'join'],extra,done]);
   }
   function use(o,t){
     if(Object.hasOwn(titles,o.id))return FarmWeBooks.open(o.id);
@@ -545,7 +844,7 @@ window.FarmWeHall=(()=>{
     if(o.id==='square')return tiles();
     if(o.id==='song')return song();
     if(o.id==='orbit')return scene('Under the planets','The little brass earth spins around a doorknob. A strip of masking tape reads “Distances wildly dishonest. Please do not navigate.”',[
-      ['Look at Burn Math Class',()=>FarmWeBooks.open('math'),'open-math'],done]);
+      ['Turn the planets',()=>orbit(),'orbit'],['Look at Burn Math Class',()=>FarmWeBooks.open('math'),'open-math'],done]);
     if(o.id==='kettle')return scene('Tea urn','A pencilled notice reads “Tea is free. Biscuits are tax exempt until someone tells us otherwise.”',[
       ['Pour a cup',()=>scene('A chipped mug','Someone slides two biscuits your way. You can hear the children laughing all the way across the hall.',[done]),'tea'],done]);
   }

@@ -217,7 +217,7 @@ def connections(browser):
     p.locator('#kit-icons').tap();tick()
     assert not enabled() and not p.evaluate('days.length')
     toggle()
-    assert not enabled() and 'Keys' in p.locator('#people-tip').inner_text()
+    assert not enabled() and 'Phone → Invite → Enter code' in p.locator('#people-tip').inner_text()
     assert mark()=='art/icon0.png'
     p.evaluate("reply='pending'");toggle()
     assert enabled() and mark()=='art/icon0.png'

@@ -378,7 +378,8 @@ window.FarmPassing=(()=>{
       FarmLife.visiting||people.get(owner())!==r.history||FarmYears.age()!==r.age)return '';
     const v=r.scene,elapsed=clock-v.start;
     if(elapsed<0||elapsed>=v.duration)return '';
-    return v.moment[elapsed>=3.85&&v.moment[3]?3:2]||'';
+    const line=v.moment[elapsed>=3.85&&v.moment[3]?3:2]||'';
+    return ['town','panera','ihop'].includes(area)?FarmCoffee.local(line):line;
   }
   return {paint,touch,caption,paintedSky};
 })();

@@ -18,7 +18,7 @@ window.FarmPocket=(()=>{
     };
     if(familyNow())for(const key of ['mei','ramya','jason','luna'])add({name:FarmLife.names[key],key});
     if(missed()&&FarmLife.role==='jason')add({name:'Breezy',key:'breezy'});
-    for(const c of FarmCards.people())if(c.date?c.date<=date():c.year<=t.year)add(c);
+    for(const c of FarmCards.people(true))if(c.date?c.date<=date():c.year<=t.year)add(c);
     return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
   }
   function directory(action){
@@ -91,6 +91,7 @@ window.FarmPocket=(()=>{
   }
   function call(c){
     const words=reply(c),t=FarmDay.time();
+    if(words)FarmReconnections.story(c.key,'call');
     set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
     const end=['Hang up',()=>calls('game'),'end'];
     const line=(words,buttons)=>show(c.name,fine('Game call')+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
@@ -115,7 +116,8 @@ window.FarmPocket=(()=>{
       log.push({...row,me:true,body});
       const response=reply(c,/where|location/i.test(body));
       if(response&&rows.at(-1)?.when!==row.when)log.push({...row,me:false,body:response});
-      set('directMessages',log.slice(-160));thread(c);
+      if(set('directMessages',log.slice(-160)))FarmReconnections.story(c.key,'write');
+      thread(c);
     }
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send();}};
     root.querySelector('[data-send]').onclick=send;

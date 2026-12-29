@@ -99,7 +99,7 @@ window.FarmDirectory=(()=>{
         else if(!next.length&&tab==='joined')tab='game';
         if(contacts){
           groups=cards(next);
-          const eligible=new Map(groups.potential.map(p=>[p.key,p.contact]));
+          const eligible=new Map(groups.potential.filter(p=>!p.direct).map(p=>[p.key,p.contact]));
           for(const key of selected.keys()){
             const c=eligible.get(key),old=selected.get(key);
             if(!c||c.name!==old.name||c.phone!==old.phone||c.email!==old.email||c.character!==old.character)selected.delete(key);
@@ -180,7 +180,7 @@ window.FarmDirectory=(()=>{
       const records=rows.map(row=>{
         const id=tab+':'+row.key;
         const li=document.createElement('div');li.className='directory-row';
-        const entry=button(li,'',potential?()=>{
+        const entry=button(li,'',row.direct?row.action:potential?()=>{
           if(!selected.has(row.key)&&selected.size>=24)return toast('Invite up to 24 at a time.');
           if(selected.has(row.key))selected.delete(row.key);else selected.set(row.key,row.contact);
           update();toolbar();
@@ -193,6 +193,11 @@ window.FarmDirectory=(()=>{
         body.textContent=row.name;sub.textContent=row.detail||'Game character';
         if(joined)sub.dataset.player=row.key;
         body.append(sub);entry.append(picture,body);
+        if(row.direct){
+          const invite=button(li,'Invite',row.invite,'invite-known-'+row.key);
+          invite.className='directory-view';invite.setAttribute('aria-label','Invite '+row.name);
+          return {entry,li,id,name:row.name,update(){}};
+        }
         if(potential){
           if(row.contact.id.startsWith('import:')){
             const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,()=>FarmCards.book('potential')),'edit-'+row.key);
@@ -239,7 +244,7 @@ window.FarmDirectory=(()=>{
         const matches=q?records.filter(r=>[r.name,r.contact?.phone,r.contact?.email].some(v=>v?.toLowerCase().includes(q))):records;
         list.replaceChildren(...matches.map(r=>r.li));
         list.scrollTop=0;
-        hint.textContent=matches.length?(potential?'Tap names to invite people':'Hold a name to star it'):
+        hint.textContent=matches.length?(potential?(matches.some(r=>r.contact)?'Select names to invite together':'Choose Invite to share a link'):'Hold a name to star it'):
           q?'No matches in this tab.':joined?'People who join your world appear here.':
           potential?'Import contacts to invite people by phone or email.':
           contacts?'Choose the contact card, then tap a character.':'No game contacts in this year.';

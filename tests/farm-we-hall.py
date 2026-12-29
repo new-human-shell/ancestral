@@ -43,10 +43,36 @@ def run(browser):
 
     def shot(name):
         if os.getenv('WE_SHOTS'):
+            page.clock.run_for(2600)
             page.screenshot(path=Path(os.environ['WE_SHOTS'])/('we-'+name+'.png'))
 
     cast = enter('austin')['actors']
     shot('austin')
+    # Use the same local cast and meeting handler as a visit through each
+    # hall's actual door. Each name belongs to a classroom seat only.
+    rows=ev("""() => {
+      const rows=[],t=FarmDay.time();
+      for(const town of FarmTowns.all){
+        const locals=FarmElsewhere.locals('we-'+town.id,t);
+        if(locals.length!==11||new Set(locals.map(a=>a.name)).size!==11)throw Error(town.id);
+        for(const [seat,person] of locals.entries()){
+          if(!person.weHall||person.city!==town.id||person.seat!==seat||person.id!=='past:we-'+town.id+'-'+seat)throw Error(person.id);
+          FarmWeRegion.meet(person,t);
+          const line=modal.querySelector('.little-life p').innerText;
+          const tag=modal.querySelector('.life-note').innerText;
+          const buttons=modal.querySelectorAll('[data-choice]');
+          if(!modal.open||buttons.length!==3||buttons[0].dataset.choice!=='join'||buttons[2].dataset.choice!=='done')
+            throw Error(town.id+' '+person.name+' '+modal.innerText);
+          rows.push({line,tag,name:person.name,age:person.age,project:buttons[1].dataset.choice});
+          closeModal();
+        }
+      }
+      return rows;
+    }""")
+    assert len(rows)==len({r['line'] for r in rows})==19*11
+    assert sum('teacher' in r['tag'] and r['age']>18 for r in rows)==19*3
+    assert {r['project'] for r in rows}=={'dove','two-names','bridge','open-math','computer'}
+    assert any('రా' in r['line'] for r in rows) and any('一样' in r['line'] for r in rows)
     page.clock.run_for(2000)
     assert any(a.get('walking') for a in farm['data'](page)['actors'])
     assert 'twelfth grade' in try_station(cast[0]['id'], 'person')
@@ -55,6 +81,37 @@ def run(browser):
         choose('fold')
     choose('fly-1')
     assert ev("!modal.open && FarmLife.get('weWorkshop').wing === 2")
+    page.set_viewport_size({'width':320,'height':568})
+    page.clock.run_for(180)
+    assert 'Noah' in try_station(cast[1]['id'], 'person')
+    shot('student')
+    choose('dove')
+    for i,phrase in enumerate(['ark','feet','olive leaf','window stays empty']):
+        if i: choose('send-dove')
+        assert phrase in page.locator('#modal').inner_text()
+        shot('dove'+str(i))
+    choose('fold-bird')
+    assert page.locator('[data-choice=fold]').is_visible()
+    choose('done')
+    assert 'Geometry teacher' in try_station(cast[6]['id'], 'person')
+    shot('teacher')
+    choose('join')
+    choose('half')
+    assert '3 o’clock' in page.locator('#modal').inner_text()
+    choose('half')
+    for move,phrase in [('quarter','9 o’clock'),('half','12 o’clock'),('quarter','one full turn')]:
+        choose(move)
+        assert phrase in page.locator('#modal').inner_text()
+    shot('orbit')
+    choose('again')
+    choose('done')
+    for seat,key,book in [(2,'two-names','Samuel'),(4,'bridge','Burn Math Class'),(8,'computer','Sudocode')]:
+        try_station(cast[seat]['id'],'person')
+        choose(key)
+        assert book in page.locator('#modal').inner_text()
+        dismiss()
+    page.set_viewport_size({'width':390,'height':844})
+    page.clock.run_for(180)
     try_station('press')
     choose('press')
     assert ev("FarmLife.get('weWorkshop').stamp === true")

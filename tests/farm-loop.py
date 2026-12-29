@@ -2,6 +2,7 @@
 import importlib.util, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import journey
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
 farm=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
@@ -71,6 +72,8 @@ def run(browser):
     shot('chair')
     assert 'coat' in words()
     pick('present')
+    assert 'time travel home' in words()
+    journey(p,'home')
     assert not farm.data(p)['time']['preview']
     story('emily','part0','part2','send','five','more')
     story('rae','paper','fold0','fold1','fold1')
@@ -112,7 +115,7 @@ def run(browser):
         pick('more')
         close()
     visit('green-line')
-    p.evaluate('FarmDay.present()')
+    journey(p,'home')
     assert farm.data(p)['area']=='rabbit' and not farm.data(p)['time']['preview']
     assert not errors,errors
     p.close()

@@ -1,21 +1,27 @@
-/* Keep the old scene identifiers for letters, recipes and existing saves.
-   A remembered face and a remembered name are different things. */
+/* Names on the counter, map and cards can change. The scene identifiers
+   in letters, recipes and saved games stay the same. */
 'use strict';
 window.FarmCoffee=(()=>{
   const {show,scene,text,fine,get,event}=FarmPage;
-  const labels={Mara:'Overnight waitress',Jo:'Jasmine',Bea:'That lady',Cal:'That guy',Tess:'That girl',Sid:'That guy',
-    Headset:'That lady','Window seat':'That guy','Tuesday regular':'That lady'};
-  const label=name=>Object.hasOwn(labels,name)?labels[name]:name;
+  const labels={Mara:'Hayley',Jo:'Jasmine',Bea:'Helen',Cal:'Hudson',Tess:'Angela',Sid:'Vince',
+    Headset:'Rachel','Window seat':'Randy','Tuesday regular':'Isha',
+    'Window regular':'Omar','Booth regular':'Karima','cafe-bread':'Elisa','cafe-pastry':'Dimitri'};
+  // Roy is the original picture-show ticket for the window seat.
+  const label=name=>name==='Roy'?labels['Window seat']:Object.hasOwn(labels,name)?labels[name]:name;
+  function contactName(key){
+    const id=/^(?:local:)?walk:(.+)$/.exec(key)?.[1];
+    return Object.hasOwn(labels,id)?labels[id]:'';
+  }
   function diner(p){
     return Object.hasOwn(labels,p.name)?{...p,counterName:p.name,name:label(p.name)}:p;
   }
-  const local=s=>typeof s==='string'?s.replace(/\b(Jo|Bea|Cal|Tess|Sid)\b/g,(k,i)=>k==='Jo'||i<2?labels[k]:labels[k].toLowerCase()):s;
+  const local=s=>typeof s==='string'?s.replace(/\b(Jo|Bea|Cal|Tess|Sid|Mara|Roy)\b/g,label):s;
   function shift(id,group,make){
     const people=group.map(row=>make(...row));
     if(id==='bbq'){
-      const left=make('Window regular',10,'Male',55,'I come in for the tea. I stay because he keeps taking the long way around a story.');
-      const right=make('Booth regular',7,'Female',46,'Last Wednesday we got every answer right. Unfortunately it was Thursday.');
-      people.push({...left,name:'That guy',counterRole:'brisket',bbqRegular:1},{...right,name:'That lady',counterRole:'tea',bbqRegular:2});
+      const left=make('Window regular',10,'Male',55,'Pull up a chair. Karima and I need a third opinion. Is a brisket sandwich still a sandwich if you eat the bread first?');
+      const right=make('Booth regular',7,'Female',46,'Omar and I got every trivia question right last Wednesday. Unfortunately it was Thursday.');
+      people.push({...left,name:label(left.name),counterRole:'brisket',bbqRegular:1},{...right,name:label(right.name),counterRole:'tea',bbqRegular:2});
       return people;
     }
     for(const p of people){
@@ -25,11 +31,11 @@ window.FarmCoffee=(()=>{
         if(named())p.line='Hi, Mei. I left you a sleeve by the dark roast.';
       }
     }
-    for(const [id,name,sex,avatar,line] of [
-      ['bread','That girl','Female',6,'I put two little bags inside one big one. Otherwise you get cream cheese on the cookie.'],
-      ['pastry','That guy','Male',2,'A baguette is a pretty good doorstop. I learned that on a very windy morning.']]){
+    for(const [id,sex,avatar,line] of [
+      ['bread','Female',6,'I tucked the cookie into its own little bag this time. No more cream cheese on your chocolate chips.'],
+      ['pastry','Male',2,'See the corner on this one? That’s where all the cinnamon went. I saved it for you.']]){
       const p=make('cafe-'+id,avatar,sex,23,line);
-      p.appearance.shirtColor='#38664c';people.push({...p,name,counterRole:id});
+      p.appearance.shirtColor='#38664c';people.push({...p,name:label(p.name),counterRole:id});
     }
     return people;
   }
@@ -78,5 +84,5 @@ window.FarmCoffee=(()=>{
           ['Find a plug',()=>{closeModal();FarmGame.walkTo({kind:'work',id:'work'});},'seat'],leave]);
     }
   }
-  return {shift,chat,local,checkIn,named,diner,label};
+  return {shift,chat,local,checkIn,named,diner,label,contactName};
 })();

@@ -642,6 +642,7 @@ window.FarmTogether=(()=>{
     act(async()=>{
       const r=await api('send',{kind,line,nonce,position:point||pos()});
       update(r);
+      if(r.entries&&paired())FarmReconnections.letters(state.as,state.other,r.entries);
       if(kind==='wave'){closeModal();FarmGame.note('You waved.',3);}
       else if(kind==='ring'){
         panelFor('ring','At the bell',text('Your call is waiting. You can also send a reminder from your phone.'),[
@@ -650,6 +651,7 @@ window.FarmTogether=(()=>{
     });
   }
   function letters(){
+    if(paired())FarmReconnections.letters(state.as,state.other,entries);
     const ask=entries.find(e=>e.kind==='memory'&&!e.agreed&&e.who===state.other);
     const list=entries.filter(e=>e!==ask).map(e=>{
       const note=e.kind==='memory'?place(e.place)+' · '+date(e.day)+(e.agreed?'  ★':'  ·  waiting'):new Date(e.at).toLocaleString();
