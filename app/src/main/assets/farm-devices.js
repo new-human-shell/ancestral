@@ -230,8 +230,11 @@ window.FarmDevices=(()=>{
     if(!apps)return;
     apps.querySelector('.pocket-dock').scrollTop=top;
     const icon=[...apps.querySelectorAll('[data-app]')].find(b=>b.dataset.app===id);
-    icon?.focus({preventScroll:true});
-    icon?.scrollIntoView({block:'nearest'});
+    if(!icon)return;
+    icon.focus({preventScroll:true});
+    // A nearest-edge scroll can snap right back to a half-visible row.
+    const slot=icon.getBoundingClientRect(),dock=icon.parentElement.getBoundingClientRect();
+    if(slot.top<dock.top||slot.bottom>dock.bottom)icon.scrollIntoView({block:'start'});
   }
   function launch(id,click,grid){
     const top=grid.scrollTop,player=FarmLife.role;

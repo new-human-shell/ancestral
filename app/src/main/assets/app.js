@@ -41,7 +41,10 @@ function person(p,id){
 }
 function appearanceFor(p){return AvatarMaker.withContext(p.appearance,avatarNum(p.avatar),sexValue(p.sex),ageStage(p))}
 function ageLabel(p){const n=currentAge(p);return n===null?'':n===0?'Under 1 year':n+' '+(n===1?'year':'years')+' old'}
-function relationLabel(p){return [p.pet?PetArt.label(p.pet):p.relation||'Family',ageLabel(p)].filter(Boolean).join(' · ')}
+function relationLabel(p){
+ const relation=p.id==='self'?'Self':p.pet?PetArt.label(p.pet):p.relation||'Family';
+ return [relation,ageLabel(p)].filter(Boolean).join(' · ');
+}
 function birthdayLabel(p){const b=validBirthday(p?.birthday);return b?new Date(b+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'}):''}
 function normalize(raw){
  if(!raw||raw.version!==1||!Array.isArray(raw.members)||!Array.isArray(raw.projects)||!raw.profile)throw Error('Not an Ancestral backup');
@@ -202,10 +205,10 @@ function tagSection(label,value){return value.trim()?`<div class="tag-label">${l
 const expandedFamily = new Set();
 let cancelFamilyMove=null;
 function personCard(p, self=false){
- const id=escAttr(p.id), expanded=expandedFamily.has(p.id);
+ const id=escAttr(p.id), expanded=expandedFamily.has(p.id), caption=relationLabel(p);
  const tags=tagSection('Likes',p.likes)+tagSection('Knows',p.knows)+tagSection('Skills',p.skills);
- return `<div class="family-card"><button type="button" class="panel click-card family-profile" data-act="open-person" data-id="${id}" aria-label="View ${escAttr(p.name)}’s profile">
-  <span class="family-summary">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="muted">${self?'Your profile':esc(relationLabel(p))}</span></span></span>
+ return `<div class="family-card"><button type="button" class="panel click-card family-profile" data-act="open-person" data-id="${id}" aria-label="View ${escAttr(p.name)}’s profile · ${escAttr(caption)}">
+  <span class="family-summary">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="muted">${esc(caption)}</span></span></span>
   ${self?'':hearts(p,true)}${tags?`<div id="family-tags-${id}" class="family-tags" ${expanded?'':'hidden'}>${tags}</div>`:''}
  </button>${tags?`<button type="button" data-act="toggle-family" data-id="${id}" class="family-disclosure" aria-label="Interests and skills for ${escAttr(p.name)}" aria-controls="family-tags-${id}" aria-expanded="${expanded}"><span aria-hidden="true">›</span></button>`:''}
  ${self||state.members.length<2?'':`<div class="family-moves"><button type="button" data-move="-1" aria-label="Move ${escAttr(p.name)} up">↑</button><button type="button" data-move="1" aria-label="Move ${escAttr(p.name)} down">↓</button></div>`}</div>`;

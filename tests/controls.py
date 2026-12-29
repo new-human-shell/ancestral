@@ -4,9 +4,26 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 url = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/index.html').as_uri()
+
+
+# Use a disposable, signed-in family, as in smoke.py. A fresh installation
+# otherwise stops at the invitation screen before the Family controls exist.
+def family_device(page):
+    page.add_init_script("""{
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+        window.PorchNative={request:(id,raw)=>{
+          const op=JSON.parse(raw).op;
+          porchResult(id,200,op==='trust-me'?{linked:true,as:'b'.repeat(32),invites:[]}:
+            op==='identity-list'?{assignments:[]}:{});
+        }};
+    }""")
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'))
     page = browser.new_page(viewport={'width':320, 'height':760}, is_mobile=True, has_touch=True)
+    family_device(page)
     page.set_default_timeout(4500)
     page.add_init_script("""window.Plan={command(type) {
       setTimeout(()=>dispatchEvent(new CustomEvent('plan-result',{detail:{
@@ -39,6 +56,7 @@ with sync_playwright() as pw:
 
     # Dispatch real touch events so a swipe can trigger Chromium's native scrolling.
     page = browser.new_page(viewport={'width':320,'height':760},is_mobile=True,has_touch=True)
+    family_device(page)
     page.set_default_timeout(5000)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))

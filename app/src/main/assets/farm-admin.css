@@ -114,13 +114,15 @@ body:not(.farm-active) :is(#main,#modal) :is(input:not([type]),input:is([type=te
 body:not(.farm-active) #family-find{margin-bottom:12px;width:100%;padding:9px 11px}
 body:not(.farm-active) #family-empty{margin:16px 0}
 body:not(.farm-active) .family-card[hidden]{display:none}
-body:not(.farm-active) #main .family-profile:has(.compact-hearts){
+body:not(.farm-active) #main .family-profile{
   display:grid;grid-template-columns:58px minmax(0,1fr);column-gap:11px;row-gap:4px;
+  /* Keep the same baseline and portrait position even without a heart meter. */
+  grid-template-rows:auto minmax(24px,auto);
 }
-body:not(.farm-active) #main .family-profile:has(.compact-hearts) .family-summary{display:contents}
+body:not(.farm-active) #main .family-profile .family-summary{display:contents}
 body:not(.farm-active) #main .family-profile .family-summary>span{min-width:0;padding-right:28px}
 body:not(.farm-active) #main .family-profile .avatar{grid-row:1/3;width:58px;height:58px;align-self:center}
-body:not(.farm-active) #main .family-profile .compact-hearts{margin:0;grid-column:2;align-self:start}
+body:not(.farm-active) #main .family-profile .compact-hearts{margin:0;padding:7px 0 0;grid-column:2;align-self:start}
 body:not(.farm-active) #main .family-tags{grid-column:1/-1}
 body:not(.farm-active) #main .family-summary .muted{font-size:13px}
 body:not(.farm-active) #main .heart-count{font:400 17px/1 var(--label)}
@@ -153,6 +155,10 @@ body:not(.farm-active) :is(#connections,#ws-dialog) h2{font:400 24px/1 var(--lab
   body:not(.farm-active) #brand{font-size:16px}
   body:not(.farm-active) #nav{padding-inline:3px;gap:1px}
   body:not(.farm-active) #nav button{font-size:15px}
+  body:not(.farm-active) #main .show-moves .family-profile .compact-hearts{grid-column:1/-1}
+}
+@media(max-width:309px){
+  body:not(.farm-active) #main .family-profile{grid-template-rows:auto auto}
   body:not(.farm-active) #main .family-profile .compact-hearts{grid-column:1/-1}
 }
 @media(max-height:490px) and (orientation:landscape){

@@ -12,6 +12,8 @@ def run(browser):
     p.context.set_offline(True)
     p.set_default_timeout(6000)
     ev=p.evaluate
+    # The household fixture has no stored relation or age for the player.
+    ev("state.profile.birthday='1987-01-14'")
 
     def step():
         p.clock.run_for(180)
@@ -30,6 +32,30 @@ def run(browser):
             return button.top>=grid.top-1&&button.bottom<=grid.bottom+1;
         }"""),app
 
+    def family_rows():
+        def row(person):
+            return p.locator('.family-profile[data-id='+person+']')
+
+        def columns(card):
+            # Compare the rendered rows on the current phone, including the
+            # avatar's offset from the top edge and both lines of text.
+            return card.evaluate("""button=>{
+              const box=button.getBoundingClientRect();
+              const parts=['.avatar','.family-summary strong','.family-summary .muted'].map(selector=>{
+                const el=button.querySelector(selector), rect=el.getBoundingClientRect();
+                const style=getComputedStyle(el);
+                return [rect.left,rect.top-box.top,rect.width,rect.height,style.font,style.color];
+              });
+              return [box.height,...parts];
+            }""")
+
+        player,mei=row('self'),row('mei')
+        assert player.locator('.family-summary .muted').text_content()=='Self · 39 years old'
+        assert not player.locator('.heart-track,.heart').count()
+        assert mei.locator('.heart-track .heart').count()>0
+        a,b=columns(player),columns(mei)
+        assert a==b,(p.viewport_size,a,b)
+
     start=farm['data'](p)
     tap('#farm-telephone')
     for w,h in [(320,568),(568,320),(390,844)]:
@@ -46,6 +72,7 @@ def run(browser):
             if os.getenv('SNAPS'):
                 p.screenshot(path=Path(os.environ['SNAPS'])/f'{app}-{w}.png')
             if app=='familyBook':
+                family_rows()
                 tap('.family-profile[data-id=mei]')
                 assert ev('handleBack()')
                 assert p.inner_text('main h1')=='Family'
@@ -56,6 +83,8 @@ def run(browser):
             returned(app)
     for app,choice in [('field','help'),('field','save'),('messages','message-history'),('messages','family')]:
         tap('[data-app='+app+']')
+        if app=='field':
+            tap('.way-choice:has-text("Help and saves")')
         tap('[data-choice='+choice+']')
         assert p.locator('.pocket-return').count()==1,(app,choice)
         tap('.pocket-return')

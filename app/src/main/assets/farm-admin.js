@@ -83,7 +83,7 @@ window.FarmAdmin=(()=>{
     const order=document.getElementById('family-reorder');
     const entries=[...main.querySelectorAll('.family-card')].map(card=>{
       const p=getPerson(card.querySelector('.family-profile').dataset.id);
-      return [card,[p.name,p.relation,p.likes,p.knows,p.skills].join(' ').toLowerCase()];
+      return [card,[p.name,p.relation,p.id==='self'?'Self':'',p.likes,p.knows,p.skills].join(' ').toLowerCase()];
     });
     field.oninput=()=>{
       const term=field.value.trim().toLowerCase();
