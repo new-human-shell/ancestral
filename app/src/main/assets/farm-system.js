@@ -51,11 +51,16 @@ window.FarmSystem=(()=>{
       ['admin','App settings','gear',()=>FarmAdmin.open('settings')],
       ['about','About','home',()=>FarmAdmin.open('about')]
     ];
+    if(window.FarmNameless?.active){
+      apps.splice(1,5);
+      more.length=0;
+    }
     const tiles=list=>list.map(([key,title,art])=>button(key,icon(art)+'<span>'+title+'</span>')).join('');
     showModal('System','system','<div class="sys"><div class="sys-version"><span>Ancestral'+(version?' · '+esc(version):'')+
       '</span><span>'+platform()+'</span></div><div class="sys-grid">'+tiles(apps)+
       button('sort','<span>Sort by color</span><span class="sys-state" aria-hidden="true"></span>','sys-sort')+
       '</div><details><summary>More settings</summary><div class="sys-grid">'+tiles(more)+'</div></details></div>',()=>{});
+    if(window.FarmNameless?.active){modal.querySelector('.sys details').remove();FarmNameless.system(modal.querySelector('.sys-version'));}
     FarmDevices.appIcon(modal.querySelector('[data-system=space] canvas'),'spacetime');
     [...apps,...more].forEach(([id,,,action])=>modal.querySelector('[data-system="'+id+'"]').onclick=action);
     const sort=modal.querySelector('[data-system=sort]');

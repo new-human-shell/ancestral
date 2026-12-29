@@ -31,6 +31,7 @@ window.FarmInvites=(()=>{
     return [...records].sort((a,b)=>a[1].name.localeCompare(b[1].name));
   }
   function picker(info,ready=context(info)){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     const root=sheet('Invite someone',
       '<div class="invite-picker"><div class="invite-cast"></div><div class="invite-receive"></div>'+
@@ -130,6 +131,7 @@ window.FarmInvites=(()=>{
     });
   }
   function contact(person,id){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!person||person.pet)return picker();
     const role=players.includes(id)?id:exactRole(person.name)||(/^luna[ (]/.test(normalize(person.name))?'luna':'');
     select(role,person,context());
@@ -152,6 +154,7 @@ window.FarmInvites=(()=>{
   }
   const joined=c=>joinedLookup()(c);
   function contactPerson(c,ref){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     const id=c.character;
     if(id){
       const saved=id.startsWith('local:')&&state.members.find(p=>p.id===id.slice(6)&&!p.pet);
@@ -205,6 +208,7 @@ window.FarmInvites=(()=>{
   // Only the final Send invites button calls this function. No work is
   // scheduled on selection, reload, closing the screen, or changing players.
   async function contacts(list,back){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting||!list.length)return;
     if(FarmLife.role==='luna')return toast('Ask a grown-up to send invitations.');
     const slot=mapKey(),links=associations(),selected=new Map(),already=joinedLookup();

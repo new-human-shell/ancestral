@@ -2,6 +2,7 @@
 import importlib.util
 import os
 from pathlib import Path
+from ways import journey
 from playwright.sync_api import sync_playwright
 
 spec=importlib.util.spec_from_file_location("farm_day",Path(__file__).with_name("farm-day.py"))
@@ -9,7 +10,8 @@ farm=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(farm)
 
 def run(browser):
-    p,errors=farm.household(browser,17,0)
+    # Pick a Monday when Luna stays downstairs with Mei after school.
+    p,errors=farm.household(browser,17,30,day=7)
     def click(s):
         assert p.locator(s).count(),(s,p.locator('#modal').inner_text()[:500],errors)
         farm.click(p,s)
@@ -38,11 +40,13 @@ def run(browser):
     route('my-words');press('ramya')
     p.fill('#modal textarea','Just one more word.');press('keep');close()
     route('write-letter')
-    p.fill('#modal textarea','A little note for later.');press('fold','seal','visit','travel')
+    p.fill('#modal textarea','A little note for later.');press('fold','seal','visit')
+    assert 'time travel luna 28' in p.locator('#modal').inner_text()
+    journey(p,'luna 28')
     assert farm.data(p)['viewpoint']=='luna'
-    press('home')
+    p.evaluate('FarmGame.goHome()')
     # A Saturday away for pancakes must not leak into the 10:47 PM recording.
-    p.evaluate("FarmDay.previewDay('2027-01-02')")
+    farm.preview_date(p,'2027-01-02')
     farm.preview(p,540)
     assert p.evaluate('FarmDay.time().ihopBreakfast')
     walk('baby-monitor');press('inspect')
@@ -50,16 +54,16 @@ def run(browser):
     close()
     farm.preview(p,'')
     # Returning to the present also restores age three. Set a later age for the comparison.
-    route('years');press('clocks','marks','age5','stay')
+    journey(p,'luna 5')
     farm.walk(p,'portal','stairs','upstairs')
-    click('#farm-telephone');click('button[data-app=photos]');press('roll','print0','compare')
+    click('#farm-clock');click('#life-drawer');click('button[data-app=photos]');press('roll','print0','compare')
     assert farm.data(p)['area']=='rabbit'
     assert p.locator('.life-print img').count()==2
     assert p.evaluate("Array.from(document.querySelectorAll('.life-print img')).every(e=>e.naturalWidth===136)")
     assert abs(farm.data(p)['player']['x']-position['x'])<12
     assert 'two-photos' in get('discoveries')
     press('walk')
-    route('years');press('clocks','marks','age15','stay')
+    journey(p,'luna 15')
     farm.preview(p,960)
     farm.back(p)
     farm.walk(p,'portal','town','town')

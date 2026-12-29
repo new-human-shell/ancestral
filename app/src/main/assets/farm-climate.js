@@ -13,6 +13,7 @@ window.FarmClimate=(()=>{
     return cache.get(id);
   }
   async function refresh(id){
+    if(window.FarmNameless?.active)return;
     const slot=record(id);
     if(slot.pending||Date.now()<slot.after||navigator.onLine===false||document.hidden)return;
     slot.pending=true;

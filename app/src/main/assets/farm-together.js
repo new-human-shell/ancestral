@@ -177,6 +177,7 @@ window.FarmTogether=(()=>{
     window.FarmDirectory?.refresh();
   }
   async function api(op,extra={},session=state){
+    if(window.FarmNameless?.active)throw Error("Family services aren’t part of this walk.");
     let response;
     checkView(session);
     const yard=op==='sync'&&!extra.away&&session===state&&paired()?FarmSharedYard.request(session):undefined;
@@ -389,6 +390,7 @@ window.FarmTogether=(()=>{
     return [label,menu,'invite-resume'];
   }
   function menu(){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(state?.family){
       if(!familyActive())return familyLeave();
       const peers=members().filter(k=>k!==state.other);
@@ -794,6 +796,7 @@ window.FarmTogether=(()=>{
     }finally{resuming=false;}
   }
   function boot(){
+    if(window.FarmNameless?.active)return;
     remember();
     if(state?.stage==='together'&&!state.expired){
       entries=FarmWorld.read(state.id);

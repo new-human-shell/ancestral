@@ -34,6 +34,7 @@ window.FarmPictures=(()=>{
   function album(){
     show('A roll of twelve',fine('Each picture remembers the spot you were standing in.'),[
       ['Take a picture',()=>preview(),'take'],
+      ['Make pixel art',()=>FarmPixelArt.pick(album),'pixel-art','Choose a photo from this device'],
       ...roll().map((p,i)=>[p.caption||p.title,()=>print(i),'print'+i,p.date+' · Luna at '+p.age]),
       ['The family photographs','photos']]);
   }

@@ -212,8 +212,9 @@ window.FarmKit=(()=>{
     const row=el('div','kit-actions');row.append(...buttons.filter(Boolean));panel.append(row);
   }
   function postcard(panel,t,family=false){
-    const town=FarmTowns.here(),who=FarmLife.names[FarmLife.role]||FarmLife.profile?.name||'Player';
-    const b=button('kit-postcard',()=>family?FarmAdmin.open('family'):FarmKin.menu());
+    const traveler=!family&&window.FarmNameless?.active&&FarmLife.profile?.nameless;
+    const town=FarmTowns.here(),who=traveler?'Nameless':FarmLife.names[FarmLife.role]||FarmLife.profile?.name||'Player';
+    const b=button('kit-postcard',()=>family?FarmAdmin.open('family'):traveler?FarmNameless.choose():FarmKin.menu());
     b.id=family?'kit-people':'kit-player';
     const scene=FarmWalks.scene(town,t),view=canvas(212,48),a=FarmPlacesArt.kit(view);
     a.d.drawImage(scene.canvas,0,0,280,92,0,0,212,48);
@@ -225,25 +226,29 @@ window.FarmKit=(()=>{
     for(const [i,k] of party.entries()){
       const look=family?AvatarMaker.namedPreset(k,k==='jason'?'Male':'Female'):FarmLife.profile?.appearance;
       if(!look)continue;
-      const sprite=FarmSprites.create(look,0,k==='luna'?FarmYears.age():look.visualAge||30);
+      const sprite=traveler?FarmNameless:FarmSprites.create(look,0,k==='luna'?FarmYears.age():look.visualAge||30);
       const x=family?17+21*i:21;
       ink.e(x,44,10,2,'#27343888');
       ink.d.drawImage(sprite.frame('down',0),x-17,1,34,45);
     }
     const caption=el('span','kit-caption');
     caption.append(el('strong','',family?'Family':who),el('small','',family?'Open address book':town.name+' · '+t.label));
-    b.append(view,figures,caption);b.setAttribute('aria-label',family?'Open family':who+' · Player & family');
+    b.append(view,figures,caption);b.setAttribute('aria-label',family?'Open family':traveler?'Choose Nameless traveler':who+' · Player & family');
     panel.append(b);
   }
   function settings(panel,t){
     if(!FarmLife.visiting)postcard(panel,t);
-    panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
+    if(!window.FarmNameless?.active)panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     switcher(panel,'belt','Tool belt size','belt',choices.belt);
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
     const glasses=panel.lastElementChild;
     glasses.classList.add('kit-glasses');
     glasses.append(el('small','','Tap the glasses on your tool belt to spot automated characters. Live players stay the same.'));
+    if(window.FarmNameless?.active){
+      panel.append(el('p','kit-note','You’re exploring as Nameless. Reload to start a fresh walk.'),action('Space Time',()=>FarmSpaceTime.open(),'space','star'));
+      return;
+    }
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');
     light.classList.add('porch-open');light.id='kit-together';
     actions(panel,light,FarmIcons.button(panel));
@@ -251,6 +256,16 @@ window.FarmKit=(()=>{
     edit.id='kit-family';panel.append(edit);
   }
   function family(panel,t){
+    if(window.FarmNameless?.active){
+      panel.append(el('h3','kit-count','Find someone'));
+      for(const role of ['jason','mei','ramya','luna'])panel.append(action(FarmLife.names[role],()=>{
+        FarmSpaceTime.open();
+        const field=modal.querySelector('#st [type=search]');
+        field.value=FarmLife.names[role];field.oninput();
+        modal.querySelector('[data-destination="person-'+role+'"]')?.click();
+      },role,'stamp'));
+      return;
+    }
     if(FarmLife.visiting){
       panel.append(el('h3','kit-count','Visiting'),el('p','kit-note','Return home to edit your family.'));
       return;
@@ -295,6 +310,7 @@ window.FarmKit=(()=>{
       ()=>FarmLife.get('oldCalendar',false)?'old':'P.A.',()=>{
         FarmFamilyHistory.toggle();FarmFamilyHistory.counter(document.getElementById('farm-era'),t);
       });
+    if(window.FarmNameless?.active){panel.append(action('System',()=>FarmSystem.open(),'system','system'));return;}
     panel.append(action('System & permissions',()=>FarmSystem.open(),'system','system'));
     actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
       !FarmLife.visiting&&action('Save / load',()=>FarmSave.menu(),'save-file','journal'));

@@ -142,7 +142,7 @@ window.FarmRecorder=(()=>{
     try{
       if(window.AncestralNative?.clipPart){
         if(!file.size||file.size>limit)throw Error();
-        const ext=file.type==='video/mp4'?'mp4':'webm';
+        const ext=file.type==='image/png'?'png':file.type==='video/mp4'?'mp4':'webm';
         const chunk=96*1024;
         for(let offset=0;offset<file.size;offset+=chunk){
           const raw=await new Promise((ok,fail)=>{
@@ -156,7 +156,7 @@ window.FarmRecorder=(()=>{
         const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
       }
-    }catch{toast('Could not save this clip. Check your storage and try again.');}
+    }catch{toast('Could not save this file. Check your storage and try again.');}
     finally{saving=false;}
   }
   return {open,latest:()=>latest,save};

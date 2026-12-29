@@ -35,3 +35,14 @@
   #modal .sys .sys-grid button {min-height:45px}
   #modal .sys .sys-list {max-height:none;overflow:visible}
 }
+/* Public walk. Use the same pair of portraits on the field and in System. */
+.nameless-choice {display:flex;align-items:center;gap:4px;font:19px/1 var(--farm-pixel)}
+.nameless-choice>span {color:#ffdd9e;flex:1}
+#farm-game .nameless-choice {position:absolute;top:48px;left:50%;transform:translateX(-50%);z-index:4;padding:3px;box-shadow:0 3px #21193185;border:2px solid #e6b576;background:#1e1834;border-radius:5px}
+#farm-game .nameless-choice button,#modal .sys .nameless-choice button {display:flex;align-items:center;justify-content:center;gap:3px;min-height:44px;min-width:44px;background:#304061;color:#fff3cf;box-shadow:inset 0 -3px #1b233f,inset 0 2px #556593;border:0;border-radius:3px;font:inherit;padding:4px 7px;touch-action:manipulation}
+.nameless-choice canvas {width:24px;height:32px;image-rendering:pixelated}
+#modal .sys .nameless-card button {flex:1;flex-direction:column;min-height:104px;color:#ffdfa1;font-size:22px}
+#modal .sys .nameless-card canvas {width:48px;height:64px}
+#farm-game .nameless-choice button[aria-pressed=true],#modal .sys .nameless-choice button[aria-pressed=true] {background:#89e4c8;color:#1c2841;box-shadow:inset 0 2px #caffd6,inset 0 -3px #39898a}
+#farm-game .nameless-choice button:focus-visible {outline:2px solid #ffd173;outline-offset:-2px}
+@media(max-width:365px){.nameless-choice {font-size:17px}}

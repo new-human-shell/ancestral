@@ -586,3 +586,13 @@ Hold an app or a name for half a second to pin a star. Hold again to remove it. 
 Calls, Contacts and Messages show players who joined your shared world separately from people you met in the story. An exchanged card and a saved phone number both stay on the story side. To send a real letter, choose the player on the Joined tab.
 
 The shared world now sends walking positions over a live connection while both people are playing. If either connection is unavailable, the regular check-ins still carry positions. Turn off sharing or put the game away to leave the room.
+
+### Explore as Nameless
+
+Visit [ancestral.run](https://ancestral.run/) to step straight into a copy of the story. Walk to keep the first hooded traveler, or tap Male or Female. You can switch in **Phone → System**. The traveler choice stays on this browser. Reloading starts a fresh walk.
+
+Tap the center app in the phone dock for Space Time. Pick a city, search for someone or try “8:30 pm” and then “Jason”. Your visit follows the story clock. It uses the characters’ routines and never shows a family member’s live location. You can try things here without changing anyone’s game. Private letters, player invitations and purchases stay on the [invited side](https://ld0.org/ancestral/).
+
+### Pixel art
+
+Open Camera and tap **Make pixel art**. Pick a picture, choose how large the pixels should be and save a PNG copy. Your original stays untouched.

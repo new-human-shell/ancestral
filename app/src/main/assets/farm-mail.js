@@ -80,6 +80,7 @@ window.FarmMail=(()=>{
     }
   }
   function sync(){
+    if(window.FarmNameless?.active)return Promise.resolve();
     if(leaving)return Promise.resolve();
     if(session&&read(deviceSlot)!==session)clear();
     if(pending)return pending;
@@ -168,6 +169,7 @@ window.FarmMail=(()=>{
     action(root.lastElementChild,'Message history','letters',()=>open(),true);
   }
   async function open(fresh=false){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!FarmFamilyKeys.authorized())return;
     if(session&&session!==read(deviceSlot))clear();
     const page=panel(fresh?'New messages':'Message history','<small>Checking messages…</small>');
@@ -277,6 +279,7 @@ window.FarmMail=(()=>{
   }
   window.addEventListener('storage',e=>{if((!e.key||e.key===deviceSlot)&&session!==read(deviceSlot))clear();badge();});
   window.addEventListener('load',()=>{
+    if(window.FarmNameless?.active)return;
     if(location.hash==='#mail'){history.replaceState(null,'',location.pathname);open();}
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='mail-open')open();});
     setTimeout(poll,2500);setInterval(poll,60000);

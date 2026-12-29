@@ -15,6 +15,7 @@ window.FarmTrust=(()=>{
     return key;
   }
   async function api(op,fields={}){
+    if(window.FarmNameless?.active)throw Error("Family services aren’t part of this walk.");
     let response;
     const key=device();
     try{response=await FarmTogether.transport({id:'0'.repeat(32),key,op,family:true,...fields});}

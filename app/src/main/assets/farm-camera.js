@@ -6,6 +6,7 @@ window.FarmCamera=(()=>{
   const sheet=(content,options)=>FarmPage.show('Camera',content,[...options,done],'device-camera');
   function open(){
     if(typeof window.AncestralNative?.openCamera==='function'){
+      nativeMenu();
       try{window.AncestralNative.openCamera();}
       catch{toast('Camera is unavailable on this device.');}
       return;
@@ -14,9 +15,13 @@ window.FarmCamera=(()=>{
     if(navigator.maxTouchPoints||!navigator.mediaDevices?.getUserMedia)capture();
     else live();
   }
-  function capture(){
+  const art=back=>['Make pixel art',()=>FarmPixelArt.pick(back),'camera-art','Choose a photo from this device'];
+  function nativeMenu(){
+    sheet('',[art(nativeMenu),['Take another photo',open,'camera-again']]);
+  }
+  function capture(launch=true){
     const root=sheet(FarmPage.text('Take a photo with this device. You can review it before saving.'),
-      [['Open camera',capture,'camera-again'],navigator.mediaDevices?.getUserMedia&&['Use camera here',live,'camera-live']]);
+      [['Open camera',capture,'camera-again'],art(()=>capture(false)),navigator.mediaDevices?.getUserMedia&&['Use camera here',live,'camera-live']]);
     const input=document.createElement('input');
     input.type='file';input.accept='image/*';input.setAttribute('capture','environment');
     input.hidden=true;root.append(input);
@@ -35,6 +40,7 @@ window.FarmCamera=(()=>{
         if(root.isConnected)preview(image,capture);
       }catch{if(root.isConnected)toast('This photo could not be opened. Try again.');}
     };
+    if(!launch)return;
     try{input.click();}catch{toast('Camera access is unavailable in this browser.');}
   }
   function frame(el){
@@ -49,6 +55,9 @@ window.FarmCamera=(()=>{
     canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
     canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
     canvas.setAttribute('aria-label','Photo preview');frame(canvas);
+    review(canvas,retake);
+  }
+  function review(canvas,retake){
     function download(){
       canvas.toBlob(blob=>{
         if(!blob){toast('Could not save this picture.');return;}
@@ -59,12 +68,14 @@ window.FarmCamera=(()=>{
       },'image/jpeg',.95);
     }
     const root=sheet(FarmPage.fine('Save a copy before closing to keep this photo.'),
-      [['Save photo to device',download,'camera-save'],['Take another photo',retake,'camera-retake']]);
+      [['Save photo to device',download,'camera-save'],
+       ['Make pixel art',()=>FarmPixelArt.preview(canvas,()=>review(canvas,retake),true),'camera-art'],
+       ['Take another photo',retake,'camera-retake']]);
     root.prepend(canvas);
   }
   async function live(){
     const root=sheet('<video muted autoplay playsinline aria-label="Camera preview"></video>',
-      [['Take photo',()=>preview(video,live),'camera-shutter']]);
+      [['Take photo',()=>preview(video,live),'camera-shutter'],art(live)]);
     const video=root.querySelector('video');
     video.muted=true;frame(video);
     let stream,closed=false;
@@ -93,7 +104,7 @@ window.FarmCamera=(()=>{
     }catch{
       stop();
       if(root.isConnected)sheet(FarmPage.text('Can’t open the camera here. Check camera access in your browser settings.'),
-        [['Use device camera',capture,'camera-pick'],['Try again',live,'camera-live']]);
+        [['Use device camera',capture,'camera-pick'],art(()=>capture(false)),['Try again',live,'camera-live']]);
     }
   }
   return {open};

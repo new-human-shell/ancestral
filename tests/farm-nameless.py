@@ -1,0 +1,56 @@
+"""Public and invited browser entry points must never share a family identity."""
+from pathlib import Path
+from urllib.parse import urlsplit
+import os,runpy,tempfile
+from playwright.sync_api import sync_playwright
+
+def run(browser,base):
+    errors=[]; outside=[]
+    p=browser.new_page(viewport={'width':360,'height':740},has_touch=True)
+    p.set_default_timeout(6000)
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    def route(r):
+        url=urlsplit(r.request.url)
+        if url.hostname not in ('ld0.org','ancestral.run') or r.request.method!='GET':
+            outside.append((url.hostname,url.path))
+            return r.abort()
+        path=base/(url.path.strip('/') or 'index.html')
+        if path.is_file():return r.fulfill(path=path)
+        outside.append((url.hostname,url.path));return r.abort()
+    p.route('**/*',route)
+    ev=p.evaluate
+    p.goto('https://ancestral.run/?link=untrusted#code=000000')
+    assert ev("location.href==='https://ancestral.run/'&&!modal.open&&FarmGame.isOpen()&&FarmLife.role==='nameless'")
+    assert ev("FarmLife.profile.name==='Nameless'&&FarmLife.profile.sex==='Male'&&FarmSpaceTime.allowed()&&!FarmAccess.allowed()&&!FarmFamilyKeys.authorized()&&!FarmTogether.active()")
+    p.locator('[data-nameless=Female]').tap()
+    assert ev("FarmLife.profile.sex==='Female'")
+    ev("FarmLife.open('phone')")
+    assert not p.locator('[data-app=invite],[data-app=familyBook],[data-app=gpt]').count()
+    assert ev("modal.querySelector('.pocket-pins').children[2].dataset.app==='spacetime'")
+    p.locator('[data-app=spacetime]').tap()
+    cities=ev("Array.from(modal.querySelectorAll('[data-city]'),b=>b.dataset.city)")
+    assert len(cities)==19
+    for city in cities:
+        ev("FarmSpaceTime.open()")
+        p.locator('[data-city='+city+']').tap()
+        assert not ev("modal.open"),city
+        assert not errors,(city,errors)
+    ev("FarmSystem.open()")
+    assert not p.locator('[data-system=permissions],[data-system=profile],[data-system=admin]').count()
+    assert p.locator('[data-nameless=Female]').get_attribute('aria-pressed')=='true'
+    ev("closeModal();FarmLife.set('namelessProbe','walk');location.hash='play=123';")
+    p.wait_for_timeout(350)
+    assert ev("!modal.open&&!FarmFamilyKeys.authorized()&&FarmLife.get('namelessProbe')==='walk'")
+    p.reload()
+    assert ev("!modal.open&&FarmLife.profile.sex==='Female'&&!FarmLife.get('namelessProbe')")
+    assert not outside,outside
+    p.goto('https://ld0.org/')
+    assert ev("!FarmNameless.active&&!FarmGame.isOpen()&&!FarmFamilyKeys.authorized()&&!!modal.querySelector('.invite-entry')")
+    assert not errors,errors
+    p.close()
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
+        runpy.run_path(str(Path(__file__).resolve().parents[1]/'ios-web/build.py'))['build'](Path(tmp))
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:run(browser,Path(tmp))
+    print('PASS Nameless starts directly, visits all 19 cities, forgets world edits and stays outside family services')

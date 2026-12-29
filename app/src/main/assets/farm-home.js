@@ -91,6 +91,7 @@ const Homestead = (() => {
     return {id:'story:'+role,story:true,name:FarmLife.names[role],sex,appearance:AvatarMaker.namedPreset(role,sex)};
   }
   function player() {
+    if(window.FarmNameless?.active)return FarmNameless.traveler();
     if(account)return account;
     try {
       const mode=localStorage.getItem(storyKey);
@@ -111,7 +112,7 @@ const Homestead = (() => {
     return p.invited||p.story&&FarmDay.role(p)!==FarmDay.role(state.profile)?layout({profile:p,members:[]}):layout();
   }
   function open() {
-    if(!FarmFamilyKeys.authorized())return;
+    if(!FarmFamilyKeys.authorized()&&!window.FarmNameless?.active)return;
     if (modal.open) closeModal();
     farmThread = null;
     tab = 'farm';

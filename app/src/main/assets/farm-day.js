@@ -7,6 +7,7 @@ window.FarmDay=(()=>{
   const presets=Object.keys(names).map(role=>[role,AvatarMaker.namedPreset(role==='susie'?'susie-older':role)]);
   let preview=null,previewDate=null,tickFrom=null;
   function role(p){
+    if(p?.nameless&&window.FarmNameless?.active)return "nameless";
     if(!p||p.pet||p.invited)return '';
     if(p.story&&/^p[a-f0-9]{12}$/.test(p.playerRole))return p.playerRole;
     const name=String(p.name||'').trim().toLowerCase().split(/[\s(]+/)[0];
@@ -59,7 +60,10 @@ window.FarmDay=(()=>{
     const weekday=date.getDay()>0&&date.getDay()<6;
     const night=minutes>=19*60||minutes<6*60;
     const bedtime=minutes>=1230||minutes<405,late=minutes>=1305||minutes<405;
-    const sleep=minutes>=1410||minutes<390; // 11:30 pm to 6:30 am
+    // The local explorer sees the family settle in together. Keep the
+    // ordinary wake-up times, and leave every player's own schedule alone.
+    const tuckedIn=!!window.FarmNameless?.active&&minutes>=1230;
+    const sleep=tuckedIn||minutes>=1410||minutes<390;
     const breakfast=minutes>=390&&minutes<480;
     const nap=weekday&&minutes>=720&&minutes<840;
     const winterBreak=date.getMonth()===11&&date.getDate()>=20||date.getMonth()===0&&date.getDate()<=2;
@@ -69,19 +73,20 @@ window.FarmDay=(()=>{
     const day=date.getDate(),dayOfWeek=date.getDay(),month=date.getMonth(),year=date.getFullYear();
     const ihopBreakfast=!weekday&&day%3!==0&&minutes>=480&&minutes<600;
     const ihopWork=minutes>=1200||minutes<120;
-    const lateLaptop=day%5===2&&minutes>=1260&&minutes<1320;
+    const lateLaptop=!tuckedIn&&day%5===2&&minutes>=1260&&minutes<1320;
     const trivia=dayOfWeek===3&&minutes>=1080&&minutes<1260;
     const cartoons=day%3!==1&&minutes>=960&&minutes<1230;
     const countdown=minutes>=1170&&minutes<1230?3-Math.floor((minutes-1170)/20):0;
     const morningLuna=minutes>=405&&minutes<420;
     // A different last episode some nights. Usually Ramya outlasts Mei.
     const doze=[1390,1410,1370,1410,1335,1405,1380][dayOfWeek];
-    const meiSleep=minutes>=1350||minutes<390,ramyaSleep=minutes>=doze||minutes<480;
+    const meiSleep=tuckedIn||minutes>=1350||minutes<390,ramyaSleep=tuckedIn||minutes>=doze||minutes<480;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
     return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,ticking:tickFrom!==null,liveHoliday,
       key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070,liveHoliday].join('.')};
   }
+  const guestBedtime=t=>t.minutes<405||t.minutes>=1320||!!window.FarmNameless?.active&&t.minutes>=1230;
   function location(key,base,t){
     if(key==='ramya'&&(base==='rabbit'||base==='parents'&&FarmTowns.vacation(t))){
       const outing=window.FarmWalkies?.schedule(t);
@@ -91,7 +96,7 @@ window.FarmDay=(()=>{
       if(['jason','mei','ramya','luna'].includes(key)){
         if(key==='jason'&&t.minutes>=13*60&&t.minutes<17*60)return 'parents-up';
         if(key==='luna'&&(t.bedtime||t.nap))return 'parents-loft';
-        if(key!=='luna'&&(t.minutes<405||t.minutes>=1320))return 'parents-up';
+        if(key!=='luna'&&guestBedtime(t))return 'parents-up';
         return 'parents';
       }
     }
@@ -131,7 +136,7 @@ window.FarmDay=(()=>{
   function inBed(key,area,t){
     if(FarmTowns.vacation(t)){
       if(area==='parents-loft'&&key==='luna')return t.bedtime||t.nap;
-      if(area==='parents-up'&&['mei','ramya','jason'].includes(key))return t.minutes<405||t.minutes>=1320;
+      if(area==='parents-up'&&['mei','ramya','jason'].includes(key))return guestBedtime(t);
     }
     if(area==='parents-up')return parents(key)&&t.late;
     if(key==='luna'&&area==='upstairs'&&!t.recording){

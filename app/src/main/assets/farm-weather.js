@@ -179,7 +179,10 @@ window.FarmWeather=(()=>{
         // Triple the arrival rate, including the time the last crossing
         // occupied the sky. Leave a small gap even in a very wide view.
         const oldWait=ramya?37:jason?106:245,crossing=(Math.min(span,360)+132)/speed;
-        const period=(oldWait+crossing)/3;
+        // In the local explorer, shorten the whole interval between visits.
+        // Pick a closer track once at arrival, never chase a moving camera.
+        const visitor=!!window.FarmNameless?.active;
+        const period=(oldWait+crossing)/3/(visitor?1.3:1);
         // In the City, YHWH condenses out of the rain for a short pass.
         // Five visits fit into one ordinary cycle, without speeding him up.
         const end=city?Math.min(4.9,period/5-.65):river?crossing:Math.min(crossing,period-2);
@@ -188,9 +191,10 @@ window.FarmWeather=(()=>{
         const who=ramya&&(river||!jason||random()<.82)?'ramya':jason?'jason':'';
         const speak=who&&(river||quiet--<=0);
         if(speak)quiet=2+Math.floor(random()*3);
-        const leftward=random()<.5,center=city||span>360?clamp(player.x,left+32,right-32):(left+right)/2;
+        const leftward=random()<.5,center=visitor||city||span>360?clamp(player.x,left+32,right-32):(left+right)/2;
+        const closer=visitor?Math.round(clamp((player.y-top-80)*.25,0,32)):0;
         pass={area,day,city,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&!city&&(river||random()<.32),
-          x:center+(leftward?1:-1)*end*speed/2,y:top+22,fade:end<crossing||span>360,
+          x:center+(leftward?1:-1)*end*speed/2,y:top+22+closer,fade:end<crossing||span>360,
           callAt:city?Math.min(2.5,end-1.95):Math.min(crossing/2,end-4.7),end};
         if(!speak&&random()<.6)pass.promise=promises[verse++%promises.length];
         delay=.75+random()*.5;

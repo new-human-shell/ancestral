@@ -246,7 +246,7 @@ window.FarmDevices=(()=>{
     // create extra shortcuts from saved names or copy them to a borrowed phone.
     const buttons=new Map([...grid.children].map(b=>[b.dataset.app,b]));
     const space=buttons.has('spacetime');
-    const slots=Array.isArray(stored)&&[4,5].includes(stored.length)?stored.slice():['calls','messages','invite','globe'];
+    const slots=Array.isArray(stored)&&[4,5].includes(stored.length)?stored.slice():window.FarmNameless?.active?['roads','cars','spacetime','system','globe']:['calls','messages','invite','globe'];
     // Insert between old pairs once. Keep a hand-placed metric in its slot
     // and leave five-slot layouts alone, including intentional empty slots.
     if(slots.length===4){
@@ -405,6 +405,7 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
+    if(window.FarmNameless?.active)return quick(root,['system','spacetime','roads','field','dates','score','videos','globe','flights','cars','camera']);
     quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','videos','score','updates','notes','ideas','projects',
       'dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }

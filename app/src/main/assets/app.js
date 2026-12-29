@@ -128,7 +128,7 @@ function heartPanel(p){
  return `<div class="panel heart-panel" data-region="hearts"><div class="region-head"><h2>Getting to know you</h2>${textBtn('Milestones','heart-roadmap',p.id)}</div>${hearts(p)}<p class="muted heart-caption">${info.points===heartMax?'Full hearts! You can keep adding notes.':count?count+' distinct new '+(count===1?'word':'words')+' across '+info.entries+' '+(info.entries===1?'entry.':'entries.'):'Start at zero. Add a new interest, skill, fact, note or shared idea to earn a heart.'}</p><div class="heart-actions">${btn('+ Private note','add-private-note',p.id,'small green')}</div></div>`}
 const tasks=()=>state.projects.flatMap(p=>p.tasks.map(t=>({...t,project:p})));
 const icon=(name,cl='')=>`<img class="${cl}" src="art/${name}.png" alt="">`;
-const avatar=(p,cl='avatar',kind='portrait')=>p?.pet?FamilyPets.portrait(p.pet,cl):`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(appearanceFor(p),kind,avatarNum(p?.avatar),currentAge(p))}" alt="">`;
+const avatar=(p,cl='avatar',kind='portrait')=>p?.nameless&&window.FarmNameless?.active?FarmNameless.portrait(cl,kind):p?.pet?FamilyPets.portrait(p.pet,cl):`<img class="${cl}${kind==='full'?' full-avatar':''}" src="${AvatarMaker.image(appearanceFor(p),kind,avatarNum(p?.avatar),currentAge(p))}" alt="">`;
 const btn=(label,act,id='',cl='')=>`<button type="button" class="btn ${cl}" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const textBtn=(label,act,id='')=>`<button type="button" class="textbtn" data-act="${act}" data-id="${escAttr(id)}">${label}</button>`;
 const pageHead=(title,sub,action='')=>`<div class="page-head"><div><h1>${title}</h1>${sub?'<p>'+sub+'</p>':''}</div>${action}</div>`;
@@ -395,7 +395,7 @@ function select(name,label,values,current){return `<label class="field"><span>${
 const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
 const showModal=(title,kind,html,handler)=>{dialogKind=kind;modal.dataset.kind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path fill="currentColor" d="M0 0h4v2h2v2h2v2h2V4h2V2h2V0h4v4h-2v2h-2v2h-2v2h2v2h2v2h2v4h-4v-2h-2v-2h-2v-2H8v2H6v2H4v2H0v-4h2v-2h2v-2h2V8H4V6H2V4H0Z"/></svg></button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
 function closeModal(){
- if(!FarmFamilyKeys.authorized()){
+ if(!FarmFamilyKeys.authorized()&&!window.FarmNameless?.active){
   if(!modal.open||!modal.querySelector('.invite-entry'))FarmTrust.paste();
   return;
  }
@@ -694,11 +694,13 @@ window.showBedtimeTexts=()=>{
  FarmDay.openBedtime();
 };
 const FamilyAgent=createFamilyAgent();
-if(FarmFamilyKeys.start()){
+if(window.FarmNameless?.active)FarmNameless.start();
+else if(FarmFamilyKeys.start()){
  if(FarmNight.resumeVisit())FarmDay.visit();
  Inbox.receiveSmsIntent();
 }
 modal.addEventListener('close',()=>{
+ if(window.FarmNameless?.active)return;
  if(FarmFamilyKeys.authorized())Inbox.receiveSmsIntent();
  else if(!modal.open)FarmTrust.paste();
 });

@@ -419,12 +419,12 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "camera" where args.isEmpty && message.webView === web:
             openCamera()
         case "clipPart" where args.count == 4 && message.webView === web:
-            guard let offset = Int(args[1]), let size = Int(args[2]), ["mp4","webm"].contains(args[0]),
+            guard let offset = Int(args[1]), let size = Int(args[2]), ["mp4","webm","png"].contains(args[0]),
                   size > 0, size <= 24 * 1024 * 1024, args[3].utf8.count <= 131072,
                   let bytes = Data(base64Encoded:args[3]), !bytes.isEmpty else { return }
             if offset == 0 { clipStage = Data() }
             guard offset == clipStage.count, offset + bytes.count <= size else {
-                clipStage = Data(); toast("Recording interrupted. Try saving again."); return
+                clipStage = Data(); toast("Export interrupted. Try saving again."); return
             }
             clipStage.append(bytes)
             if clipStage.count == size {

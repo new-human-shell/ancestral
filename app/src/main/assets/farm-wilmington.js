@@ -169,7 +169,7 @@ window.FarmWilmington=(()=>{
       r(154,43,5,1,linen);
       look('tiny-laptop',156,66,'Ancestral','There’s another little house on the screen.',box(136,18,41,38));
     }
-    function guestBed(){
+    function guestBed(shared){
       const charcoal='#2d2831',pewter='#504757',milk='#fffcf1',pearl='#dcd1c4',navy='#283650';
       block('bed',45,39,66,59);
       r(45,94,70,8,shade);
@@ -184,9 +184,10 @@ window.FarmWilmington=(()=>{
       }
       frame(46,48,64,50,pearl,charcoal);r(47,49,62,39,milk);
       frame(45,91,67,6,pewter,charcoal);r(46,92,65,1,'#7c6970');
-      for(const x of [50,80]){
-        frame(x,51,27,12,'#fff3d8','#b49e91');r(x+1,52,25,2,milk);
-        for(let i=x+3;i<x+26;i+=5){r(i,56,2,2,navy);r(i-1,57,4,1,blue);r(i,59,1,1,wood);}
+      const width=shared?19:27;
+      for(const x of shared?[48,69,90]:[50,80]){
+        frame(x,51,width,12,'#fff3d8','#b49e91');r(x+1,52,width-2,2,milk);
+        for(let i=x+3;i<x+width-1;i+=5){r(i,56,2,2,navy);r(i-1,57,4,1,blue);r(i,59,1,1,wood);}
       }
       // The blanket is pushed back a little farther on the door side.
       f([[45,65],[65,63],[82,66],[92,72],[110,68],[111,90],[45,90]],pearl);
@@ -256,9 +257,11 @@ window.FarmWilmington=(()=>{
       if(!time.night)for(const x of [18,29]){
         f([[x,11],[x+9,11],[x+38,104],[x+23,104]],'#fff1a954');
       }
-      littleDesk();guestBed();lamp(126,74,!time.late);
-      spot('mei',63,74,108);spot('jason',93,74,108);
-      berth('wilm-queen','Jason & Mei’s bed',['jason','mei'],78,108,66);
+      const shared=window.FarmNameless?.active&&time.bedtime&&FarmTowns.vacation(time);
+      littleDesk();guestBed(shared);lamp(126,74,!time.late);
+      spot('mei',shared?57:63,74,108);spot('jason',shared?78:93,74,108);
+      if(shared)spot('ramya',99,74,108);
+      berth('wilm-queen',shared?'Family bed':'Jason & Mei’s bed',shared?['jason','mei','ramya']:['jason','mei'],78,108,66);
       suitcase(17,123,teal[1]);suitcase(143,106,red);
       for(const x of [116,131]){
         frame(x,51,6,11,'#bd4f36');r(x,51,6,2,'#b0c1cf');r(x,60,6,1,linen);r(x+2,51,2,1,ink);
@@ -270,7 +273,7 @@ window.FarmWilmington=(()=>{
       paper(186,160,'#b9c9e7','#8da9ce');windowAt(221,violet);windowAt(313,violet);picture(268,11,true);
       rug(204,65,115,69,teal);
       rabbitBed();prop('basket',322,98,16,9);
-      spot('ramya',263,73,117);
+      if(!shared)spot('ramya',263,73,117);
       berth('wilm-blue','Ramya’s rabbit quilt',['ramya'],263,117,74,39);
       look('wilm-print',310,101,'A queen mattress on the floor','There are white rabbit faces all the way down to the pale blue waves at the hem.',box(315,79,17,21));
       area('Upstairs bathroom',350,0,114,156);bathroom(352,109,false);

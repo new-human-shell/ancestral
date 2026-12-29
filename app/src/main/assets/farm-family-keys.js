@@ -192,6 +192,7 @@ window.FarmFamilyKeys=(()=>{
     shortcuts(root,Promise.resolve(info));
   }
   function open(pick){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     if(FarmTogether.tabletActive())return FarmTogether.menu();
     if(FarmTogether.playOnly())return Object.hasOwn(names,FarmLife.role)?playSettings(FarmLife.role):FarmTogether.menu();
@@ -213,6 +214,7 @@ window.FarmFamilyKeys=(()=>{
     });
   }
   function invitation(){
+    if(window.FarmNameless?.active)return;
     const hash=location.hash;
     if(!/^#(play=|code=|story=|porch=|join=|approve=|family=|family-keys$)/.test(hash))return;
     history.replaceState(null,'',location.pathname+location.search);

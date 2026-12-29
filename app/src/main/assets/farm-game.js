@@ -2125,6 +2125,7 @@ window.FarmGame=(()=>{
   }
   const spriteKey=(person,asleep)=>String(person.id||'self')+(person.historyId||person.birthday?'#'+person.age:'')+(person.cepYear?'#'+person.cepYear:person.stationRow?'#'+person.age:'')+(person.appearance?.pockets?'#pockets':'')+(asleep?'#sleep':'');
   function personSprite(person,face,pose,asleep=false){
+    if(person.nameless&&window.FarmNameless?.active)return FarmNameless.frame(face,pose);
     if(person.historyId&&person.age===0&&!person.pet)return FarmFamilyHistory.newborn(person,pose);
     if(person.placeDog&&window.FarmElsewhere?.petFrame)return FarmElsewhere.petFrame(person,face,pose);
     if(window.PetArt?.isPet(person))return PetArt.frame(person,face,pose);

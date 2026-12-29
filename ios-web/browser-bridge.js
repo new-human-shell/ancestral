@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const prefix = 'ancestral.web.';
+  if(location.hostname==='ancestral.run')return;
   const store = localStorage;
   const slot = name => prefix + name;
   const read = name => store.getItem(slot(name)) || '';

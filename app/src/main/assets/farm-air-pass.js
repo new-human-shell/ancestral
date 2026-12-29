@@ -17,6 +17,7 @@ window.FarmAirPass=(()=>{
   }
   const pending=()=>{try{return localStorage.getItem(waiting)==='yes';}catch{return false;}};
   function open(ticket,back,skip){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     const flightId=ticket?.flightId;
     const flying=()=>!!flightId&&FarmLife.get('activeFlight')?.flightId===flightId&&ticket.endsAt>Date.now();
     let panel=null,checking=false;

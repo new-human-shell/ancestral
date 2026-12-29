@@ -398,12 +398,12 @@ public final class MainActivity extends Activity {
                 return writeFamily(prior.isEmpty() ? null : prior,null);
             }
         }
-        // The local recorder exports only after Save. Stage in small chunks
+        // Local photos and recordings export only after Save. Stage in small chunks
         // to avoid moving a single multi-megabyte string across WebView.
         @JavascriptInterface public boolean clipPart(String ext, int offset, int size, String raw) {
             synchronized (MainActivity.this) {
                 try {
-                    if (!("webm".equals(ext) || "mp4".equals(ext)) || raw == null || raw.length() > 131072 ||
+                    if (!("webm".equals(ext) || "mp4".equals(ext) || "png".equals(ext)) || raw == null || raw.length() > 131072 ||
                             offset < 0 || size <= 0 || size > 24 * 1024 * 1024 || isDestroyed()) return false;
                     byte[] bytes = android.util.Base64.decode(raw, android.util.Base64.NO_WRAP);
                     if (bytes.length == 0 || offset > size - bytes.length) return false;
@@ -424,7 +424,7 @@ public final class MainActivity extends Activity {
                             }
                             pendingBackup = staged;
                             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                                .setType("video/" + ext).putExtra(Intent.EXTRA_TITLE,"Ancestral-" + System.currentTimeMillis() + "." + ext);
+                                .setType("png".equals(ext) ? "image/png" : "video/" + ext).putExtra(Intent.EXTRA_TITLE,"Ancestral-" + System.currentTimeMillis() + "." + ext);
                             try { startActivityForResult(i, EXPORT); }
                             catch (RuntimeException e) { clearExport(); toast("Could not open Android Files."); }
                         });

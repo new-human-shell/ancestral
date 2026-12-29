@@ -41,7 +41,7 @@ window.FarmRecords=(()=>{
 
   // Draw a center crop into one low-resolution canvas. Quantize RGB channels
   // independently to a 512-colour palette. Keep the alpha channel intact.
-  function pixelate(source,width=72,height=0){
+  function pixelate(source,width=72,height=0,crop=true){
     const w=source.naturalWidth||source.videoWidth||source.width;
     const h=source.naturalHeight||source.videoHeight||source.height;
     if(!(w>0&&h>0))throw Error('Choose a readable image.');
@@ -51,7 +51,8 @@ window.FarmRecords=(()=>{
     const d=c.getContext('2d'),scale=Math.min(w/c.width,h/c.height);
     const sw=c.width*scale,sh=c.height*scale;
     d.imageSmoothingQuality='high';
-    d.drawImage(source,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);
+    if(crop)d.drawImage(source,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);
+    else d.drawImage(source,0,0,c.width,c.height);
     const frame=d.getImageData(0,0,c.width,c.height);
     for(let i=0;i<frame.data.length;i++)if(i%4!==3)frame.data[i]=Math.round(frame.data[i]*7/255)*255/7;
     d.putImageData(frame,0,0);return c;

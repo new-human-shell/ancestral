@@ -55,7 +55,7 @@ window.FarmFlights=(()=>{
       home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
       [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'One way · $0'],
       !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)],
-      source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>open(source)),'air-wallet','Recover an upgrade or check a receipt']
+      !window.FarmNameless?.active&&source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>open(source)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
   }
   function stubs(rows,source,i=0){
@@ -235,7 +235,7 @@ window.FarmFlights=(()=>{
       '<div class="air-stats"><div><strong>'+esc(dest.name)+'</strong><small>'+esc(path)+'</small></div><div><strong role="timer"></strong><small>until arrival</small></div></div>'+
       '<progress aria-label="Flight progress" max="1" value="0"></progress></section>'+
       '<div class="air-options">'+FarmPage.fine('Landing is free. The timer runs even with the app closed. Reopen Flights to return.')+'</div>',[
-        premium?['Skip flight',()=>{if(window.FarmAirPass?.premium?.())skip(t,false);else resume();},'skip-flight','Flight pass active']:
+        window.FarmNameless?.active?['Skip flight',()=>skip(t,false),'skip-flight']:premium?['Skip flight',()=>{if(window.FarmAirPass?.premium?.())skip(t,false);else resume();},'skip-flight','Flight pass active']:
           window.FarmAirPass?.open&&[pending?'Finish checkout':'Flight upgrades',upgrades,'upgrades',
             pending?'Check the status of your purchase':'Optional · 50¢ Cabin Nap or $5 lifetime pass · real USD'],
         ['Close for now',closeModal,'keep-flying']

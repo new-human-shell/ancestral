@@ -17,6 +17,7 @@ window.FarmAdmin=(()=>{
   nav.setAttribute('aria-label','Family apps');
 
   function open(section='home'){
+    if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(modal.open)closeModal();
     switch(section){
       case 'profile':case 'interests':case 'skills':navigate('family','self');break;

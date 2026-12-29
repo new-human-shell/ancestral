@@ -542,6 +542,7 @@ window.FarmSprites = (() => {
   }
 
   function create(raw,legacy=0,age=null,asleep=false,whorl=0) {
+    if(raw?.nameless&&window.FarmNameless?.active)return FarmNameless;
     const a=AvatarMaker.normalize(raw,legacy),size=proportions(AvatarMaker.visualAge(a,age),a.stature);
     if(a.swaddled&&AvatarMaker.visualAge(a,age)===0){
       const baby=AvatarMaker.swaddle(a);
