@@ -25,7 +25,7 @@ window.FarmSixMusic=(()=>{
   function attach(root){
     const pref='sixMusic',player=root.querySelector('.six-audio'),local=FarmJarrodAudio,
       menu=root.querySelector('.six-playlist'),mode=menu.querySelector('[data-playback]'),picker=menu.querySelector('[data-song]');
-    const retry=player.querySelector('.six-retry');
+    const retry=player.querySelector('.six-retry'),unmount=FarmSixTV.attach(player);
     let current='',stopAudio=null,stopVideo=null,active='',choice=FarmLife.get(pref,'video');
     if(!FarmLife.get('sixRecordDefault',false)){
       if(choice==='synth'){choice='video';FarmLife.set(pref,choice);}
@@ -53,7 +53,9 @@ window.FarmSixMusic=(()=>{
       if(!key)return;
       current=key;
       if(active===key&&!force)return;
+      const standby=key==='silence'&&root.classList.contains('six-stream');
       stop();active=key;
+      if(standby&&!muted)root.classList.add('six-stream');
       const [label,primary,alt]=songs[key]||[];
       if(muted||!primary||document.hidden)return;
       const file=fileId(key);
@@ -102,19 +104,22 @@ window.FarmSixMusic=(()=>{
       if(!menu.hidden){menu.hidden=true;cue(before);return;}
       before=current;fill();refresh();menu.hidden=false;
     }
+    menu.querySelector('[data-stop]').onclick=()=>{
+      before='silence';cue('silence');menu.hidden=true;
+    };
     function visibility(){if(document.hidden)stop();else cue(current,true);}
     document.addEventListener('visibilitychange',visibility);
     return {cue,toggle,unlock:()=>{synth()?.unlock();if(!active)cue(current);else if(!retry.hidden&&navigator.userActivation?.isActive)cue(current,true);},
-      close(){document.removeEventListener('visibilitychange',visibility);stop();synth()?.close();}};
+      close(){unmount();document.removeEventListener('visibilitychange',visibility);stop();synth()?.close();}};
   }
   const html='<div class="six-audio"><section class="mix-record" hidden><div class="mix-stage"></div>'+
-    '<div><h3></h3><p></p><a target="_blank" rel="noopener noreferrer">YouTube ↗</a><button type="button">Stop</button></div></section>'+
+    '<div hidden><h3></h3><p></p><a target="_blank" rel="noopener noreferrer">YouTube ↗</a><button type="button">Stop</button></div></section>'+
     '<div class="six-retry" hidden><h3></h3><button type="button" class="six-primary">Play on YouTube</button></div></div>'+
     '<div class="six-playlist" hidden><h3>Cartridge music</h3>'+
     '<select data-playback aria-label="Playback"><option value="video">YouTube · Theme cues</option>'+
     '<option value="remix">YouTube · Prefer Malcolm Robinson</option><option value="synth">Ancestral · Offline</option><option value="silent">Silent</option></select>'+
     '<select data-song aria-label="Scene"></select><div class="six-row"><button type="button" data-preview>Preview</button>'+
-    '<button type="button" data-file>Add audio file</button><button type="button" data-delete hidden>Remove</button></div>'+
+    '<button type="button" data-stop>Stop</button></div><div class="six-row"><button type="button" data-file>Add audio file</button><button type="button" data-delete hidden>Remove</button></div>'+
     '<p>Files stay on this device and play before YouTube. Online playback may ask you to press Play.</p>'+
     '<button type="button" class="six-primary" data-return>Back to game</button></div>';
   return {attach,effect,html};
