@@ -1782,6 +1782,15 @@ window.FarmGame=(()=>{
     else if(hit(8))invoke('controls');else if(hit(9))FarmKit.open();
   }
   function schedule(){if(playing&&!document.hidden&&!frameRequest){last=0;frameRequest=requestAnimationFrame(tick);}}
+  function approachJarrod(){
+    // Walk up to him intentionally. Routes to other objects, following
+    // another player and arriving by teleport must not interrupt play.
+    if(model.visiting||sitting||!available()||destination?.hit&&destination.hit.id!=='past:neighbor-jarrod')return;
+    const friend=visibleActors().find(a=>a.id==='past:neighbor-jarrod'&&!a.online);
+    if(!friend||!reachable(player,friend)||!FarmSixQuest.canStart(time))return;
+    clearInput();player.face=facing(friend.x-player.x,friend.y-player.y);
+    FarmSixQuest.open();
+  }
   function tick(now){
     frameRequest=0;if(!playing||document.hidden)return;
     const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
@@ -1820,6 +1829,7 @@ window.FarmGame=(()=>{
       logWalk(distance);
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
+      if(area==='neighbor-jarrod-up'&&!lead&&distance>0)approachJarrod();
       const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33)||
         (map?.youngerJason&&FarmLife.role==='jason'&&!FarmYears.future()&&dist(player,map.youngerJason)<29?map.youngerJason:null);
       if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);

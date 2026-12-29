@@ -1,0 +1,242 @@
+/* Six travellers, one small synth. Each bar is written in eighth notes.
+   Capitals start at middle C, lower case one octave up. - holds, . rests.
+   The second lap changes the accompaniment underneath the same melody. */
+'use strict';
+window.FarmSixSynth=(()=>{
+  const scores={
+    title:[106,'reed','D G Bm A Em G D A7',[
+      '. A d e f# - A -','B - G A B d - .','F# - B c# d - f# e','c# - A - . E F# A',
+      'B - e - g f# e B','d - B A G - B d','a f# - e d - A B','c# - B A E - - .'
+    ]],
+    jason:[132,'pulse','Em C D B7 Em Am C D',[
+      'E - B E . G A B','c - G - E . E G','A D A d - A F# A','D# - F# - B . A F#',
+      'G - B e d B A G','E A - c B - A E','G - c - e d c G','A F# D . A - F# .'
+    ]],
+    jarrod:[87,'guitar','Cm Ab Eb Bb Fm Cm Ab G7',[
+      'G - . Eb D Eb','C - - . Bb Ab','G - Bb - G Eb','F - - . D F',
+      'Ab - c - Eb F','G - . Eb D C','C Eb Ab - G Eb','D - - B - .'
+    ]],
+    luna:[157,'brass','Bb F Eb F Bb Gm Cm F7',[
+      'F . D F - Bb','A - F C - .','G . G Bb - Eb','F - A c - .',
+      'd - F d - f','g d Bb G - .','Eb G c - Bb G','A - F . C F'
+    ]],
+    ramya:[152,'bell','Am Em D G F#m B7 Em E7',[
+      'A . E c . B A','G B . E . G B','F# A d . F# E D','G . B d B . G',
+      'A . F# C# F# . A','B D# F# . B A F#','G B e . B G .','G# . E B E . G#'
+    ]],
+    mei:[117,'pluck','Cm F7 Cm Bb Ab G7 Cm G7',[
+      '. Eb G . Bb G . Eb','A - . C F - A .','G . Eb D C - . G','F D . F . Bb - .',
+      'c . Ab Bb c Eb . C','D . F G B - . D','Eb G . Eb C - . G','B . G . D F G .'
+    ]],
+    gpt:[138,'horn','G D Em C G Bm Am D7',[
+      'G . D G - B . A - D','F# - A . D - F# E D .',
+      'G . B e - d . B - G','E . C . G A G - E .',
+      'D - G A B . G d - B','F# . B . F# - D F# B .',
+      'c . E A - G . E - C','D F# A - c . A - F# .'
+    ]],
+    school:[111,'keys','F Am Bb C Dm Am Gm C7',[
+      '. C F A - G . F','E A . C E - . G','F - Bb G . F D .','E - . C . G A G',
+      'F A - d c A . F','E . C E . A G .','D - F G Bb - . A','G E - C . - . C'
+    ]],
+    hoggard:[124,'brass','D C G D Bm Em C A7',[
+      'A - D . F# A d -','e - G c G E - .','D G B . A - B G','F# - E D A - . F#',
+      'D F# . B d F# - .','G B e - d B G E','C E G - c G E .','C# - E - A . E G'
+    ]],
+    future:[98,'glass','F#m E A D Bm F#m D C#7',[
+      'C# - G# - A -','B - - E . G#','A e - - c# B','A - F# - - .',
+      'D - A - B F#','C# - - . G# A','F# - d - A -','F - G# C# - .'
+    ]],
+    hall:[83,'keys','Dm Am Bb Gm Dm F Eb A7',[
+      'A . F E - .','C - E . A -','Bb - . F D F','G - - . D Bb',
+      'A - F A d -','c - . A G F','Eb G . F Eb -','C# - - . E .'
+    ]],
+    battle:[164,'pulse','Fm Db Eb Cm Fm Ab Gm C7',[
+      'F C F G Ab . c G','Ab F Db . F - C F','Eb Bb Eb G F Eb G Bb','C G C Eb - G . C',
+      'F Ab c Bb Ab F C F','Eb Ab c - eb c Ab G','Bb G D G - Bb d G','E G Bb c - G E C'
+    ]],
+    boss:[115,'pipe','Cm Db Ab G7 Cm Fm Db G7',[
+      'C - - Eb D C','Db - Ab - F -','Eb - C - Ab G','B - - . D F',
+      'Eb G c - B G','Ab - F . Eb C','Db F Ab db - c','B - - G - .'
+    ]],
+    home:[94,'guitar','F Bb Dm C Gm F Bb C7',[
+      'F - A G - F','D - . F G D','A - - F E F','G - E - . C',
+      'D F G - Bb A','F - . C F A','Bb - F G - D','E - - C - .'
+    ]]
+  };
+  const steps={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const pitch=n=>steps[n[0].toUpperCase()]+(n[1]==='#'?1:n[1]==='b'?-1:0);
+  function arrange([bpm,voice,changes,phrases]){
+    const chords=changes.split(' ');
+    const bars=phrases.map((s,i)=>{
+      const notes=s.split(' '),chord=chords[i],root=36+pitch(chord);
+      const third=root+(chord.endsWith('m')?3:4),fifth=root+7;
+      const keys=notes.map((n,j)=>{
+        if(n==='-'||n==='.')return null;
+        let hold=1;
+        while(notes[j+hold]==='-')hold++;
+        return [pitch(n)+(n[0]===n[0].toLowerCase()?72:60),hold];
+      });
+      return {keys,root,triad:[root+12,third+12,fifth+12,root+(chord.endsWith('7')?22:24)]};
+    });
+    return {unit:30/bpm,voice,bars,meter:bars[0].keys.length};
+  }
+
+  // Short harmonic tables keep the pulse colours bright without the hard
+  // upper edges of a raw square oscillator. All sources are generated here.
+  const partials={
+    reed:[1,.13,.37,.04,.16],pulse:[1,.53,.15,.07,.18,.08,.04],
+    guitar:[1,.52,.33,.08,.14,.10],brass:[1,.66,.45,.34,.19,.14,.06],
+    horn:[1,.36,.25,.15,.08],pipe:[1,.65,.08,.38,.04,.02,.03,.13],
+    bell:[1,.09,.02,.13,.30,.02,.08],glass:[1,.02,.14,.03,.02,.07],
+    pluck:[1,.08,.52,.03,.21,.02,.10],keys:[1,.53,.22,.15,.05,.04,.03],
+    bass:[1,.40,.19,.10,.03]
+  };
+  const hz=n=>440*2**((n-69)/12);
+  let ctx,out,noise,waves,band,wanted='';
+  function unlock(){
+    if(!ctx||ctx.state==='closed'){
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio)return false;
+      try{
+        ctx=new Audio();
+        out=ctx.createGain();out.gain.value=.22;
+        const filter=ctx.createBiquadFilter();
+        filter.type='lowpass';filter.frequency.value=5350;filter.Q.value=.4;
+        out.connect(filter);filter.connect(ctx.destination);
+        waves={};
+        for(const [name,h] of Object.entries(partials)){
+          waves[name]=ctx.createPeriodicWave(new Float32Array(h.length+1),Float32Array.from([0,...h]));
+        }
+        noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.5),ctx.sampleRate);
+        const data=noise.getChannelData(0);
+        let seed=42;
+        for(let i=0;i<data.length;i++){
+          seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+          data[i]=seed/2147483648-1;
+        }
+      }catch{close();return false;}
+    }
+    if(ctx.state!=='running')ctx.resume()?.catch(()=>{});
+    if(wanted&&!band)play(wanted);
+    return true;
+  }
+  function tone(bus,name,n,at,length,peak,to=n){
+    const osc=ctx.createOscillator(),env=ctx.createGain();
+    if(waves[name])osc.setPeriodicWave(waves[name]);else osc.type=name;
+    osc.frequency.value=hz(n);
+    if(n!==to){
+      osc.frequency.setValueAtTime(hz(n),at);
+      osc.frequency.exponentialRampToValueAtTime(hz(to),at+length);
+    }
+    const soft=name==='glass'||name==='pipe',pluck=['keys','guitar','pluck','bell'].includes(name);
+    const attack=Math.min(length*.22,soft?.038:pluck?.003:.009);
+    const tail=pluck?.095:soft?.16:.032;
+    env.gain.setValueAtTime(0,at);
+    env.gain.linearRampToValueAtTime(peak,at+attack);
+    env.gain.exponentialRampToValueAtTime(peak*(pluck?.08:.66),at+length);
+    env.gain.linearRampToValueAtTime(0,at+length+tail);
+    osc.connect(env);env.connect(bus);
+    osc.start(at);osc.stop(at+length+tail+.01);
+  }
+  function dust(bus,at,length,pitch,level){
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),amp=ctx.createGain();
+    src.buffer=noise;filter.type='bandpass';filter.frequency.value=pitch;filter.Q.value=.7;
+    amp.gain.setValueAtTime(0,at);
+    amp.gain.linearRampToValueAtTime(level,at+.003);
+    amp.gain.exponentialRampToValueAtTime(.0001,at+length);
+    src.connect(filter);filter.connect(amp);amp.connect(bus);src.start(at);src.stop(at+length+.01);
+  }
+  function beat(b){
+    const {name,bus,voice,bars,meter,unit:q,step}=b;
+    const j=step%meter,index=Math.floor(step/meter),lap=Math.floor(index/bars.length)%2;
+    const {keys,root,triad}=bars[index%bars.length],note=keys[j];
+    const swing=name==='mei'||name==='school';
+    const at=b.at+(swing&&j%2?q*.2:0),half=meter===7?4:meter/2;
+    const slow=['home','jarrod','boss','hall','future'].includes(name);
+    const fast=name==='battle'||name==='jason'||name==='hoggard';
+    const put=(v,n,len,g,delay=0)=>tone(bus,v,n,at+delay*q,len*q,g);
+    if(note){
+      const [n,len]=note,volume=voice==='pulse'?.20:.25;
+      put(voice,n,Math.max(.55,len-(swing?.36:.14)),volume);
+      if(name==='boss')put('pipe',n-12,len,.12);
+      else if(slow||name==='title')put('sine',n,len*.9,.054,1.5);
+      else if(lap&&j===0)put('bell',n+12,.8,.045);
+    }
+    if(j===0||j===half)put('bass',root+(j&&name!=='boss'?7:0),half*(slow?.92:.58),.18);
+    if(slow){
+      const cathedral=name==='boss';
+      if(!j)for(const n of triad.slice(0,3))put(cathedral?'pipe':'glass',n,meter-.35,cathedral?.085:.048);
+      const p=[0,2,1,3,2,1][lap?5-j:j];
+      if(!cathedral||j%2)put(cathedral?'bell':'keys',triad[p]+(lap?12:0),1.8,cathedral?.088:.10);
+      if(cathedral&&!j){tone(bus,'sine',52,at,.55,.21,29);dust(bus,at,.4,430,.10);}
+    }else{
+      const machine=name==='ramya'||name==='gpt';
+      if(fast&&j%2)put('bass',root+12,.56,.087);
+      if(swing){
+        if(j===1||j===5)for(const n of triad.slice(1))put('keys',n,.92,.079);
+        if(j===6)put('bass',root+10,.67,.11);
+      }else{
+        const slot=[0,2,1,2,3,1,2,1][(j+lap*3)%8];
+        put(machine?'pluck':'guitar',triad[slot],.97,.106);
+      }
+      if(machine)put('sine',j%2?91:83,.11,.035);
+      else if(j===0||j===half)tone(bus,'sine',51,at,.15,.18,31);
+      if(fast&&(j===2||j===6))dust(bus,at,.145,1450,.16);
+      else if(j%2)dust(bus,at,.069,6100,.042);
+    }
+    b.at+=q;b.step++;
+  }
+  function play(name){
+    if(name===band?.name)return;
+    stop();
+    if(!Object.hasOwn(scores,name))return;
+    wanted=name;
+    if(!ctx)return;
+    const bus=ctx.createGain();bus.gain.value=.77;bus.connect(out);
+    const b=band={...arrange(scores[name]),name,bus,step:0,at:ctx.currentTime+.02};
+    function fill(){
+      if(b!==band||ctx.state==='closed')return;
+      const now=ctx.currentTime;
+      if(b.at<now)b.at=now+.01;
+      while(b.at<now+.17)beat(b);
+    }
+    fill();b.timer=setInterval(fill,55);
+  }
+  function stop(){
+    wanted='';
+    if(!band)return;
+    const {timer,bus}=band;band=null;
+    clearInterval(timer);
+    bus.gain.setTargetAtTime(0,ctx.currentTime,.012);
+    setTimeout(()=>bus.disconnect(),85);
+  }
+  function effect(key,midi){
+    if(!ctx||ctx.state==='closed')return;
+    const at=ctx.currentTime+.008;
+    const fx=(v,n,len,g,to=n,wait=0)=>tone(out,v,n,at+wait,len,g,to);
+    const run=(v,notes,q,g)=>notes.forEach((n,j)=>fx(v,n,q*1.45,g,n,j*q));
+    switch(key){
+      case 'hit':dust(out,at,.16,1900,.31);fx('pulse',77,.095,.24,37);break;
+      case 'hurt':fx('bass',60,.25,.31,30);dust(out,at,.27,680,.24);break;
+      case 'guard':fx('bell',91,.23,.18);fx('bell',78,.4,.22);dust(out,at,.13,3100,.19);break;
+      case 'heal':run('bell',[65,72,76,81,84],.085,.22);break;
+      case 'cast':fx('glass',50,.34,.14,91);run('pluck',[69,76,80,86],.076,.21);break;
+      case 'win':run('brass',[62,69,73,74,78,81],.106,.23);fx('bell',86,.87,.25,86,.65);break;
+      case 'lose':run('pipe',[62,57,56,53,50],.18,.22);break;
+      case 'click':fx('triangle',77,.04,.17,83);break;
+      case 'step':dust(out,at,.075,500,.10);fx('sine',42,.054,.082,34);break;
+      case 'find':run('bell',[74,81,86],.102,.22);break;
+      case 'warp':fx('glass',36,.65,.19,95);fx('sine',91,.68,.14,49);break;
+      case 'note':
+        if(Number.isFinite(midi)&&midi>=0&&midi<=127){
+          fx('keys',midi,1.25,.38);fx('sine',midi+.045,.83,.12);fx('bell',midi+12,.18,.055);
+        }
+    }
+  }
+  function close(){
+    stop();
+    if(ctx&&ctx.state!=='closed')ctx.close()?.catch(()=>{});
+    ctx=out=noise=waves=null;
+  }
+  return {unlock,play,stop,effect,close};
+})();

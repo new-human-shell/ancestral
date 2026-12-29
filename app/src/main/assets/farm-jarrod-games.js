@@ -470,6 +470,9 @@ window.FarmJarrodGames=(()=>{
       ['Watch on TV',()=>watch(g),'watch',ost.credit(g)],
       ['Eject and put back in case',()=>{change(g,false);detail(g,true);},'eject']
     ]:[['Insert '+item+' into '+system,()=>watch(g),'insert',ost.credit(g)]];
+    if(g.id==='chrono'&&FarmSixQuest.season())actions.push(['Six Feet Apart',()=>{
+      change(g,true);FarmSixQuest.open();
+    },'cartridge']);
     const root=show(g.title,canvas(208,111,g.title+' · Open case')+text(copy)+
       fine(system+(g.id==='iv'?' · Also known as Final Fantasy IV':g.id==='vi'?' · Also known as Final Fantasy VI':'')),
       [...actions,back],'jarrod-case');

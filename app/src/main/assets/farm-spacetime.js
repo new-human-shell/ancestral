@@ -113,6 +113,9 @@ window.FarmSpaceTime=(()=>{
         add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
       }
     }
+    add(entries.get('wilmington'),'jarrod-christmas','Jarrod’s house · Christmas 2026',
+      ()=>FarmGame.visitPlace('neighbor-jarrod-up'),
+      'Jarrod Jason Six Feet Apart quest RPG Christmas upstairs bedroom').preset='2026-12-25 17:59';
     add(entries.get('wilmington'),'pine-foosball','Foosball',()=>{
       FarmGame.visitPlace('food-pine-valley','foosball');
       FarmFoosball.table();
@@ -410,6 +413,11 @@ window.FarmSpaceTime=(()=>{
     go.onclick=()=>{if(!go.hidden)depart(row);};
     function depart(destination){
       if(!allowed())return;
+      // Dated stops use the same clock and age transition as an explicit trip.
+      if(destination.preset){
+        stamp=destination.preset;
+        [date.value,time.value]=stamp.split(' ');
+      }
       const trip=stamp&&stamp!=='home'?FarmVoid.plan(stamp):null;
       if(stamp&&stamp!=='home'&&(!time.value||!date.value||!trip)){msg.textContent='Choose a valid date and time, 1900–2199.';return;}
       FarmFollow.end();

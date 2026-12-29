@@ -37,6 +37,10 @@ def run(browser):
     assert "COVID" not in talk(cindy)
     day["walk"](p, "portal", "up", loft)
     assert not warning() and jarrod in day["actors"](p)
+    # A first approach starts the Christmas side quest. Leaving its opening
+    # restores ordinary conversation, including a way to continue later.
+    day["walk"](p, "person", jarrod, "modal")
+    day["click"](p, ".six-game [data-exit]")
     texts = [talk(jarrod) for _ in range(8)]
     assert len(set(texts)) == len(texts)
     for text in texts:

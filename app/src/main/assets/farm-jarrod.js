@@ -346,7 +346,7 @@ window.FarmJarrod=(()=>{
     ]);
     const jarrod=line=>'<div class="life-speaker">'+avatar(p,'life-portrait')+
       '<div><b>Jarrod</b>'+FarmPage.text(line)+'</div></div>';
-    return FarmPage.show(p.name,jarrod(hello)+FarmPage.say('jason',reply)+jarrod(back),[end]);
+    return FarmPage.show(p.name,jarrod(hello)+FarmPage.say('jason',reply)+jarrod(back),christmas2026(t)?[FarmSixQuest.offer(),end]:[end]);
   }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
