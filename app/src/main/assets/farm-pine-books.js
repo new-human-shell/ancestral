@@ -22,7 +22,7 @@ window.FarmPineBooks=(()=>{
       ['christmas','Babar and Father Christmas',brunhoff,'A dry pine needle falls out on the carpet.','#255940','tree']
     ]],
     ['Embryo & Fetus',[
-      ['parenting','Parenting Tricks for Kids','','A tiny sock is tucked between the pages. It makes a surprisingly good bookmark.','#306174','moon']
+      ['parenting','Parenting Tricks for Kids','Radicalize!','Chapter 47 · One-page preview','#306174','moon']
     ]],
     ['Games & psychology',[
       ['worth','What a Day Is Worth','','The Evolutionary Psychology of Stardew Valley','#14494f','sprout']
@@ -177,7 +177,8 @@ window.FarmPineBooks=(()=>{
   function inspect(book,search='',top=0){
     const [id,title,author,observation,cloth]=book,carried=held(),inHand=carried===book;
     const back=()=>browse(search,top),cover=()=>inspect(book,search,top);
-    const read=()=>id==='worth'?FarmDayWorth.open(back):preview(book,cover),flip=()=>inside(cover,read);
+    const read=()=>id==='worth'?FarmDayWorth.open(back):
+      id==='parenting'?FarmParenting.preview(cover):preview(book,cover),flip=()=>inside(cover,read);
     function take(){
       FarmLife.set('pineBook',inHand?'':id);
       if(inHand)return back();

@@ -1,4 +1,5 @@
-"""All original Pine Valley jacket illustrations and two-page offline previews."""
+"""Original Pine Valley jackets, illustrated previews and Radicalize chapter 47."""
+import hashlib
 import os
 from pathlib import Path
 import runpy
@@ -34,6 +35,14 @@ def run(browser):
             if(modal.querySelector('.pine-lettering').textContent!==document.getElementById('modal-title').textContent)
               issues.push([id,'title']);
             click('preview');
+            if(id==='parenting'){
+              const page=modal.querySelector('.parenting-page');
+              if(!page.innerText.includes('ragstone')||page.innerText.includes('Hi there.')||
+                modal.querySelector('input,[data-choice=next]')||modal.scrollWidth>modal.clientWidth+1||
+                page.scrollWidth>page.clientWidth+1||page.clientHeight<100)issues.push([id,'preview',page.clientHeight]);
+              click('cover');click('shelf');
+              continue;
+            }
             for(const page of [1,2]){
               if(page===2)click('next');
               check(page,'.pine-leaf');
@@ -46,10 +55,46 @@ def run(browser):
             if(modal.querySelector('.pine-leaf').dataset.page!=='1')issues.push([id,'back']);
             click('cover');click('shelf');
           }
-          if(art.size!==51||paragraphs.size!==34)issues.push(['duplicates',art.size,paragraphs.size]);
+          if(art.size!==49||paragraphs.size!==32)issues.push(['duplicates',art.size,paragraphs.size]);
           return issues;
         }""", expected)
         assert not failures, (width, height, failures)
+    # The source is the text manuscript selected by ld/master.tex, SHA-256
+    # of the file before escaping. Check the actual displayed text too.
+    raw = p.evaluate('FarmParentingText')
+    assert hashlib.sha256(raw.encode()).hexdigest() == '13705cac167406a5da3bb5d6074df0394d7d243d1656bb486fe5234b82f257dc'
+    pages = p.evaluate('''()=>{
+      FarmParenting.read();
+      const page=modal.querySelector('.parenting-page');
+      const all=[page.innerText];
+      const next=modal.querySelector('[data-choice=next]');
+      while(!next.disabled && all.length<150){
+        next.click();
+        if(page.scrollWidth>page.clientWidth+1)throw Error('Paper overflow');
+        all.push(page.innerText);
+      }
+      closeModal();
+      FarmParenting.read();
+      if(page===modal.querySelector('.parenting-page')||modal.querySelector('.parenting-page').innerText!==all.at(-1))
+        throw Error('Lost place');
+      closeModal();
+      FarmPineBooks.open();
+      modal.querySelector('[data-choice=book-parenting]').click();
+      modal.querySelector('.pine-binding').click();
+      if(modal.querySelector('.parenting-page').innerText!==all[0]||modal.querySelector('[data-choice=next]'))
+        throw Error('Library preview must stay on page one');
+      return all;
+    }''')
+    assert len(pages)>15 and 'Welcome to earth.' in pages[1]
+    prose=' '.join(line for line in raw.splitlines() if not line.startswith('```') and line.strip().strip('=-'))
+    import re
+    prose=re.sub(r'\*(?!\()([^*\n]+)\*',r'\1',prose)
+    source=prose.split()
+    printed=' '.join(pages).split()
+    for i,(a,b) in enumerate(zip(source,printed)):
+        assert a==b, (i,source[i-3:i+5],printed[i-3:i+5])
+    assert len(source)==len(printed)
+    print('PASS first leaf, full chapter and saved position,',len(pages),'pages')
     # The full book has its own reflowable reader and remembers its place.
     p.evaluate("FarmPineBooks.open()")
     search = p.get_by_role('searchbox', name='Find a book')
@@ -95,4 +140,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS 17 Pine Valley covers, 34 preview pages, offline controls and checkout slip')
+    print('PASS 17 Pine Valley covers, 33 preview pages, offline controls and checkout slip')

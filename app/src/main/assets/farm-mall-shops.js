@@ -233,6 +233,13 @@ window.FarmMallShops=(()=>{
       box(x-23,60,46,63,trim,ink,accent);box(x-19,72,38,27,ink,dark);box(x-23,101,46,9,dark);
       a.text(x,64,'PLAY',accent);r(x-13,98,2,7,cream);e(x-12,97,3,3,red);r(x+7,103,6,3,foam);
     }
+    if(k==='pink'){
+      // The till hides the bottom of the teal book's spine.
+      box(116,55,21,25,cream,ink,white);
+      box(116,56,20,23,'#306174',ink,foam);r(118,58,2,18,'#204357');
+      a.text(127,59,'KIDS',cream);
+      e(126,70,4,4,gold);e(128,69,3,3,'#306174');r(132,70,1,1,white);
+    }
     r(78,116,124,6,'#281c3349');
     box(82,82,116,35,trim,ink,accent);box(78,77,124,14,sand,ink,cream);
     if(k==='spencer'){
@@ -399,6 +406,9 @@ window.FarmMallShops=(()=>{
       targets.push({kind:'look',id,mall:true,store:k,label,x,y,hitbox:{x:bx,y:by,w:bw,h:bh}});
     }
     look('counter',k==='games'?'Play at the arcade':shop.name,140,125,76,10,128,109);
+    // The book's approach is one pixel nearer than the general counter so
+    // its small tap area wins inside the wider checkout rectangle.
+    if(k==='pink'&&FarmMall.open(t))look('parenting','Read Parenting Tricks for Kids',118,126,114,52,25,26);
     const theme=k==='games'?'Play':k==='cookie'?'Decorate a cake':'Browse';
     for(const x of [31,249]){
       const left=x<140;
@@ -446,6 +456,10 @@ window.FarmMallShops=(()=>{
     menu(p.store);
   }
   function use(o,t){
+    if(o.store==='pink'&&o.id==='parenting'){
+      if(FarmMall.open(t))return FarmParenting.read();
+      return;
+    }
     if(o.store==='spencer'){
       if(o.display!=null)return examine(o.display);
       if(o.id==='window'||o.id==='shelf')return view('spencer',o.id==='window'?2:3);

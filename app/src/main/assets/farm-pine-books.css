@@ -47,3 +47,33 @@
   .pine-leaf .life-pixel{max-width:clamp(158px,calc((100dvh - 216px)*1.8),350px);margin:5px auto 7px}
   .pine-words{font-size:15px;line-height:1.2}
 }
+
+/* The two chapter copies share one page design and keep the controls in
+   reach while the paper itself scrolls, even on a small landscape phone. */
+#modal[data-kind=life-parenting]{width:min(97vw,680px);max-height:98dvh}
+#modal[data-kind=life-parenting] .dialog-inner{padding:10px 14px}
+#modal[data-kind=life-parenting] .dialog-head{margin:0 0 6px}
+#modal[data-kind=life-parenting] .dialog-head h2{font:700 clamp(17px,4.7vw,24px)/1.1 Georgia,serif}
+#modal[data-kind=life-parenting] .little-life{display:flex;flex-direction:column;gap:5px;height:min(78dvh,calc(100dvh - 108px),850px)}
+.parenting-header,.parenting-footer{color:#694333;font:18px/1 var(--farm-pixel);text-align:center}
+.parenting-header{letter-spacing:.06em;text-transform:uppercase}
+#modal .parenting-page{
+  min-height:0;flex:1;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;
+  background:linear-gradient(90deg,#e5cc9d,#fff8e3 14px,#fff8e3 98%,#f2dfb8);
+  color:#25201d;font:clamp(16px,4.5vw,19px)/1.48 Georgia,serif;text-align:left;overflow-wrap:anywhere;
+  padding:8px clamp(16px,4.5vw,36px);border:2px solid #306174;box-shadow:0 2px #b39571;
+}
+#modal .parenting-page p{margin:.65em 0;font:inherit;color:inherit;text-align:inherit}
+#modal .parenting-page h3{font:700 1.24em/1.2 Georgia,serif;color:#763c35;margin:.8em 0 .25em}
+#modal .parenting-page hr{width:30%;border:0;border-top:1px solid #bea9a0;margin:.9em auto}
+#modal .parenting-page .parenting-verse{color:#763c35;text-align:center;font-size:.94em}
+#modal[data-kind=life-parenting] input{width:100%;min-height:26px;accent-color:#306174;touch-action:pan-x;margin:0}
+#modal[data-kind=life-parenting] .life-actions{display:flex;gap:8px;margin:0}
+#modal[data-kind=life-parenting] .life-option{flex:1;min-height:42px;padding:6px;text-align:center}
+#modal[data-kind=life-parenting] .life-option:disabled{opacity:.55}
+@media(max-height:420px){
+  #modal[data-kind=life-parenting] .little-life{display:grid;grid-template-columns:1fr 124px;grid-template-rows:auto auto 1fr;height:calc(100dvh - 88px)}
+  #modal .parenting-page{grid-area:1/1/5/2;height:100%;box-sizing:border-box}
+  #modal[data-kind=life-parenting] .life-actions{flex-direction:column;align-self:center}
+  .parenting-header{font-size:14px}
+}

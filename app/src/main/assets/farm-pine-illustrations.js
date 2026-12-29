@@ -451,19 +451,15 @@ window.FarmPineIllustrations=(()=>{
         }
         return scene('Three parcels beside the fire.','One parcel rattles, one jingles, and one makes no sound at all. What might be inside?');
       case 'parenting':
-        if(!page){
-          land();for(const x of [15,129])box(x,8,4,56,wood,ink,gold);
-          line(17,12,72,21,ink);line(72,21,130,12,ink);
-          sock(38,16,rose);sock(67,21,teal);sock(99,16,rose);
-          return scene('A clothesline with two red socks and one green sock.');
-        }
-        if(page===1){
-          counter();stack(48,56);sock(85,15,teal);
-          return scene('A striped sock pokes out of a library book.','The baby had lost a green sock. The big kids looked everywhere. Then a book on the return cart sneezed.');
-        }
-        counter();sock(65,20,teal);
-        for(const x of [38,97]){line(x,19,x+5,11,gold,3);line(x,29,x+9,29,rose,3);}
-        return scene('One small green sock on the table.','Out popped the sock and a pinch of dust. At home the kids gave the sock one last job before laundry. It waved good night.');
+        // Gilt crescent and a little blue world, also visible behind the till.
+        r(0,0,144,80,'#12283c');
+        for(let i=0;i<66;i++)r(noise(27,i)%144,noise(i,86)%77,1,1,'#8fa6a6');
+        e(72,68,54,30,'#45898b');e(72,71,54,30,'#215664');
+        f([[24,59],[42,47],[60,43],[65,49],[57,57],[67,62],[48,68],[46,80],[32,80]],'#8fb882');
+        f([[91,43],[101,46],[115,54],[98,55],[91,66],[73,60],[80,52]],'#8fb882');
+        e(72,19,12,12,gold);e(77,15,12,12,'#12283c');
+        glint(88,18);glint(110,32);glint(35,28);
+        return scene('A gold crescent above the curve of the Earth.');
       case 'snow':
         if(!page){snow();return scene('Snow falls on a quiet row of brightly lit houses.');}
         if(page===1){snow();tracks(false);return scene('A zigzag line of boot prints in fresh snow.','Walk heel to toe, then take a sideways step. What pattern would your boots leave behind?');}
