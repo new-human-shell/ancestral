@@ -30,7 +30,8 @@ window.FarmMall=(()=>{
     ['books','BOOKS','Paperback Island']
   ]);
   const route=['food-mall',...Object.keys(wings),'food-court'];
-  const shop=id=>id?.startsWith('food-')&&Object.hasOwn(stores,id.slice(5));
+  // Only the beaded curtain leads to the back room, not the street directory.
+  const shop=id=>id==='food-spencer-back'||id?.startsWith('food-')&&Object.hasOwn(stores,id.slice(5));
   const has=id=>route.includes(id)||shop(id);
   function make(id,t){
     if(id==='food-mall')return FarmMallFront.make(t);
