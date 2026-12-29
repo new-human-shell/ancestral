@@ -47,7 +47,9 @@ window.FarmBookSchool=(()=>{
     s.rooms??=[];s.taught??=[];
     const classroom={rooms:s.rooms,classes:s.taught,future:s.page>=2};
     if(s.page===0){
-      scene('Before the first bell',s.rooms.length?'Ari holds the door with one foot. “Which end do you want me to carry?”':'An empty room. Somebody’s left a key in the lock on the outside. You can hear children talking in the street.','school',classroom);
+      scene('Before the first bell',s.rooms.length===4?'Ari holds the door open. “Ready to let them in?”':
+        s.rooms.length?'Ari holds the door with one foot. “What should we bring in next?”':
+        'The children are outside. Bring all four things into the empty classroom.','school',classroom);
       for(const [i,label] of rooms.entries())if(!s.rooms.includes(i))a('place-'+i,label,()=>{
         s.rooms.push(i);
         say(['It wobbles. A folded page under one leg fixes it.','Ari writes the word WHY and puts a box around it.','There’s just enough space for a book nobody’s written yet.','Somebody sits down immediately.'][i]);

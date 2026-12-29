@@ -393,7 +393,14 @@ function input(name,label,value='',placeholder='',type='text',required=false,max
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
 const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
-const showModal=(title,kind,html,handler)=>{dialogKind=kind;modal.dataset.kind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path fill="currentColor" d="M0 0h4v2h2v2h2v2h2V4h2V2h2V0h4v4h-2v2h-2v2h-2v2h2v2h2v2h2v4h-4v-2h-2v-2h-2v-2H8v2H6v2H4v2H0v-4h2v-2h2v-2h2V8H4V6H2V4H0Z"/></svg></button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
+const showModal=(title,kind,html,handler)=>{
+ const phoneLink=window.FarmDevices?.phoneLink(kind);
+ dialogKind=kind;modal.dataset.kind=kind;
+ modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path fill="currentColor" d="M0 0h4v2h2v2h2v2h2V4h2V2h2V0h4v4h-2v2h-2v2h-2v2h2v2h2v2h2v4h-4v-2h-2v-2h-2v-2H8v2H6v2H4v2H0v-4h2v-2h2v-2h2V8H4V6H2V4H0Z"/></svg></button></div><form id="editor">${html}</form>`;
+ if(phoneLink)modalContent.querySelector('.dialog-head').prepend(phoneLink);
+ $('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});
+ if(!modal.open)modal.showModal();
+};
 function closeModal(){
  if(!FarmFamilyKeys.authorized()&&!window.FarmNameless?.active){
   if(!modal.open||!modal.querySelector('.invite-entry'))FarmTrust.paste();

@@ -23,10 +23,13 @@ def unpaired(browser):
     assert field.get_attribute('inputmode') == 'numeric'
     assert not p.locator('#modal .close').is_visible()
     assert not p.locator('[data-tablet=luna],[data-player],[data-choice=luna-play]').count()
-    for w, h in [(320, 568), (740, 360), (1024, 675), (768, 1024)]:
+    for w, h in [(320, 286), (320, 568), (740, 360), (1024, 675), (768, 1024)]:
         p.set_viewport_size({'width': w, 'height': h})
         assert p.evaluate("modal.scrollWidth<=modal.clientWidth+1")
         assert field.bounding_box()['height'] >= 44
+        if h == 286:
+            button = p.locator('[data-choice=keys-read]').bounding_box()
+            assert button['height'] >= 44 and button['y'] + button['height'] <= h, button
     for text in ['Luna', 'Ancestral Luna v1 ' + PHONE, 'https://ld0.org/ancestral/invite/#story=luna']:
         field.fill(text)
         field.press('Enter')

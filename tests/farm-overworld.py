@@ -34,7 +34,7 @@ def run(browser):
     def save():return p.evaluate("FarmLife.get('mapRibbons',[])")
     def close():farm.click(p,'#modal .close')
     def reload():
-        p.reload()
+        p.reload(timeout=30000)
         p.clock.run_for(300)
         check()
 

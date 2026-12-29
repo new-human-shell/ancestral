@@ -54,3 +54,12 @@
 #modal .pocket-apps.pocket-dock{min-height:0;margin-bottom:9px}
 #modal .pocket-phone:has(.way-trail:not([hidden])) .pocket-dock{display:none}
 #modal .pocket-dock button{font-size:13px}
+
+/* Keep the playable pieces side by side, with the story choices below. */
+#modal:is([data-kind=life-row-print],[data-kind=life-green]) .life-actions:has(>[data-instrument]){
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:6px
+}
+#modal:is([data-kind=life-row-print],[data-kind=life-green]) .life-actions:has(>[data-instrument])>:not([data-instrument]){grid-column:1/-1}
+#modal:is([data-kind=life-row-print],[data-kind=life-green]) .life-option[data-instrument]{
+  min-height:45px;text-align:center;padding:6px 4px;font-size:16px;line-height:1.1
+}

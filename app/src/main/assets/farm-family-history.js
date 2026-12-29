@@ -3,12 +3,15 @@
 'use strict';
 window.FarmFamilyHistory=(()=>{
   function toggle(){FarmLife.set('oldCalendar',!FarmLife.get('oldCalendar',false));}
-  function counter(el,t){
+  function yearLabels(t){
     const year=t.year+FarmYears.age()-3;
     const n=year-2017-(t.month<7||t.month===7&&t.day<21?1:0);
-    const old=FarmLife.get('oldCalendar',false);
     const hex=Math.abs(n).toString(16).toUpperCase().padStart(2,'0');
-    const label=old?String(year):'0x'+hex+' '+(n<0?'B.A.':'P.A.');
+    return {old:String(year),'P.A.':'0x'+hex+' '+(n<0?'B.A.':'P.A.')};
+  }
+  function counter(el,t){
+    const labels=yearLabels(t),old=FarmLife.get('oldCalendar',false);
+    const label=labels[old?'old':'P.A.'];
     if(el.dataset.year!==label){
       el.dataset.year=label;
       el.textContent=label;
@@ -16,7 +19,8 @@ window.FarmFamilyHistory=(()=>{
         const detail=document.createElement('small');
         detail.textContent='(old calendar)';el.appendChild(detail);
       }
-      el.setAttribute('aria-label',label+(old?', old calendar. Switch to P.A.':'. Switch to old calendar'));
+      el.title='Show the year as '+labels[old?'P.A.':'old'];
+      el.setAttribute('aria-label',label+'. '+el.title);
       el.setAttribute('aria-pressed',String(old));
     }
     el.toggleAttribute('data-away',t.preview||FarmYears.age()!==3);
@@ -236,5 +240,5 @@ window.FarmFamilyHistory=(()=>{
     r(8,26,4,1,'#fff0ce');r(9,28,6,1,'#ffdd98');
     babies.set(p.historyId,c);return c;
   }
-  return {counter,toggle,refreshLook,people,residence,newborn,age,connections,find};
+  return {counter,yearLabels,toggle,refreshLook,people,residence,newborn,age,connections,find};
 })();

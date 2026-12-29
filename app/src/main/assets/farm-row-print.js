@@ -71,13 +71,13 @@ window.FarmRowPrint=(()=>{
       write({pages:[...fold,j]});instructions();
     };
     view('READ THIS FIRST · '+(i+1), 'A turtle waits for the picture of a bus to be finished.',[
-      'Debbie has left six pages on the counter. Seven if you count the one she tried to throw away.',
+      'Tap the next page to finish the bus. One page doesn’t belong.',
       '“'+ask+'”',hint
     ],[
       ...['An extra note','Passenger','Door','Ticket','READ THIS FIRST','Stop','Wheels']
-        .map((label,j)=>!fold.includes(j)&&[sheets[j][0]+' · '+label,()=>pick(j),'sheet'+j]),
+        .map((label,j)=>!fold.includes(j)&&[sheets[j][0]+' · '+label,()=>pick(j),'sheet'+j,'','instrument']),
       i>0&&['Take off the top sheet',()=>{write({pages:fold.slice(0,-1)});instructions();},'undo'],
-      ['Look through the paper',()=>instructions('On the underside you can just make out '+items[i]+'.'),'hint'],back
+      ['Show a hint',()=>instructions('On the underside you can just make out '+items[i]+'.'),'hint'],back
     ],a=>print(a,i,0,tones[station().paint??4]));
   }
   function bind(){
@@ -139,8 +139,8 @@ window.FarmRowPrint=(()=>{
     view('On the sill','Five little cans of paint, a wet brush and a strip of color drying on a card.',[
       'Breezy has written “Will this set in direct sunlight?” on five little cans of paint.',
       'Under that, “How do you say syrup?”',
-      'The color drying on the card is '+paint[current].toLowerCase()+'.'
-    ],[...paint.map((s,i)=>[s+(i===current?' ✓':''),()=>{record({paint:i});paintbox();},'color'+i]),
+      'Tap a color to paint the card. It’s '+paint[current].toLowerCase()+' now.'
+    ],[...paint.map((s,i)=>[s+(i===current?' ✓':''),()=>{record({paint:i});paintbox();},'color'+i,'','instrument']),
       ['Take the card to the booth',booth,'radio'],['Print the little book',instructions,'book'],back],(a,n)=>{
       a.r(0,0,176,86,sky);a.e(104,17,12,12,gold);a.r(0,34,176,52,wood);
       a.box(14,5,63,42,paper,ink);a.r(18,10,54,30,tone(current));a.r(25,14,3,30,tone(current));

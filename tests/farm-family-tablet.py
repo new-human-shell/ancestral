@@ -1,6 +1,7 @@
 """One real local worker, four installations. No messages or external network."""
 import json, os, subprocess, hashlib, runpy, tempfile
 from pathlib import Path
+from datetime import datetime,timezone
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
@@ -40,6 +41,7 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
                            is_mobile=True,has_touch=True,service_workers='block')
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.set_default_timeout(13000)
+        p.clock.install(time=datetime(2026,12,28,18,0,tzinfo=timezone.utc))
         p.add_init_script("window.WebSocket=undefined;")
         p.route('**/*',route)
         if key:p.add_init_script('localStorage.setItem("ancestral.family-device.v1",'+json.dumps(key)+')')
@@ -70,6 +72,10 @@ with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
         l.fill('[aria-label="Invitation or reply"]',code)
         for p in players:
             until(p,'FarmTogether.familyActive()&&FarmTogether.members().length===3')
+        arrivals=[p.evaluate('()=>{const s=FarmGame.inspect();return [s.area,s.player.x,s.player.y]}') for p in players]
+        hall=[(x,y) for area,x,y in arrivals if area=='parents']
+        assert len(set(hall))==len(players),arrivals
+        for p in players:
             p.evaluate('FarmGame.visitParents();FarmTogether.flush()')
         assert len({p.evaluate('FarmTogether.worldId()') for p in players})==1
         for p in players:

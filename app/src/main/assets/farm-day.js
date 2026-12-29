@@ -389,7 +389,21 @@ window.FarmDay=(()=>{
     bedtimeRequested=false;
     const notes=fromPhone?bedtime(time(new Date()),true):home&&bedtime(t,true);
     const messages=notes?.messages||[];
-    const routes=data.targets.filter(x=>['person','door','portal','work','bed','look','swing','sign'].includes(x.kind));
+    // Walk to the nearest copy of a door, not three identical choices
+    // for the three openings at St Paul's. Keep distinct rooms separate.
+    const routes=[],doors=new Map(),distance=q=>Math.hypot(q.x-data.player.x,q.y-data.player.y);
+    for(const q of data.targets){
+      if(!['person','door','portal','exit','work','bed','look','swing','sign','phone','meal'].includes(q.kind))continue;
+      if(q.kind==='portal'&&q.to){
+        const key=q.to+'|'+q.label,index=doors.get(key);
+        if(index!=null){
+          if(distance(q)<distance(routes[index]))routes[index]=q;
+          continue;
+        }
+        doors.set(key,routes.length);
+      }
+      routes.push(q);
+    }
     const houses=Homestead.layout(),people=cast(houses[0].residents);
     const inStory=!data.visiting&&FarmLife.profile?.story,starter=!data.visiting&&(Homestead.newPlayer()||inStory);
     const canVisit=!inStory&&!data.visiting&&(!houses.some(h=>homeKind(h,state.profile)==='rabbit')||!!FarmKeys.held());
@@ -470,14 +484,61 @@ window.FarmDay=(()=>{
     const {group,arrange}=FarmPage,box=modal.querySelector('.clock-ways');
     const id=k=>box.querySelector('#'+k);
     const by=types=>[...box.querySelectorAll('[data-route]')].filter(b=>types.includes(routes[+b.dataset.route].kind));
+    const sights=by(['look']),nearby=[];
+    if(data.area==='london-city'){
+      const groups={'Tube stations':[],'Bank machines':[],'Notices':[],'Landmarks':[]};
+      for(const b of sights){
+        const target=routes[+b.dataset.route],key=target.id;
+        if(key.startsWith('tube-')){
+          b.textContent=target.label.replace('Tube · ','');
+          groups['Tube stations'].push(b);
+        }else if(key.startsWith('atm-')){
+          b.textContent=FarmLondon.nodes.find(site=>site.id===key.slice(4))?.name||target.label;
+          groups['Bank machines'].push(b);
+        }else if(target.label.endsWith(' · Notice'))groups.Notices.push(b);
+        else groups.Landmarks.push(b);
+      }
+      for(const [name,items] of Object.entries(groups))
+        nearby.push(group(name,items.sort((a,b)=>a.textContent.localeCompare(b.textContent))));
+    }else{
+      const spots=by(['work','bed','swing','meal','sign','phone','look']);
+      const alpha=(a,b)=>a.textContent.localeCompare(b.textContent);
+      const rooms=new Map();
+      for(const b of spots){
+        const q=routes[+b.dataset.route],room=FarmGame.roomAt(q.x,q.y)||data.place;
+        if(!rooms.has(room))rooms.set(room,[]);
+        rooms.get(room).push(b);
+      }
+      if(rooms.size>1&&spots.length>8){
+        const names=[...rooms.keys()].sort((a,b)=>a.localeCompare(b));
+        const section=(title,pattern)=>{
+          const parts=names.filter(name=>rooms.has(name)&&pattern.test(name)).map(name=>{
+            const items=rooms.get(name);
+            rooms.delete(name);
+            return group(name,items.sort(alpha));
+          });
+          nearby.push(group(title,parts));
+        };
+        if(data.area==='rabbit'){
+          section('Kitchen and dining',/Kitchen|Dining/);
+          section('Library and playroom',/Library|Playroom/);
+          section('Bedroom and bath',/Master|Toilet|closet/);
+          section('By the front door',/.*/);
+        }else if(data.area==='upstairs'){
+          section('Luna’s room and bathroom',/Luna|Mermaid/);
+          section('Other bedrooms',/Guest|Princess|suite/);
+          section('Office and playroom',/.*/);
+        }else section('By room',/.*/);
+      }else nearby.push(
+        group('Take a seat',by(['work','bed','swing','meal'])),
+        group('Read a sign',by(['sign'])),...by(['phone']),...sights.sort(alpha));
+    }
     const walk=group('Walk to…',[
-      id('life-walkies'),id('life-find-walkies'),id('life-outlet'),
       group('Someone nearby',by(['person'])),
-      group('Through a door',by(['door','portal'])),
-      group('Look around',[
-        group('Take a seat',by(['work','bed','swing'])),
-        group('Read a sign',by(['sign'])),...by(['look'])])
-    ],'People, doors and a laptop outlet');
+      group('Doors and paths',by(['door','portal','exit'])),
+      group('Look around',nearby),
+      group('Other places',[id('life-walkies'),id('life-find-walkies'),id('life-outlet')])
+    ],'People and places nearby');
     arrange(box,[
       starter&&!inStory&&id('life-player'),walk,
       group('Farm, phone & saves',[

@@ -237,15 +237,20 @@ window.FarmJing=(()=>{
     if(saved().again&&room!==court&&!saved().goodDay)keep({goodDay:true});
     say(line,[
       [saved().name?'Quiet Forest':'Your name?',who,'name'],
-      ['What are you studying?',major,'major'],
-      room==='town'&&['Where do you live?',home,'flat','Pear Tree Court · 2F'],
-      room===flat&&['What’s on the television?',tv,'tv'],
-      room===flat&&['Is that a ThinkPad?',()=>terminal(),'arch'],
-      !married()&&grown()&&['What’s your job?',job,'job'],
-      married()&&['Tell me about Eli',wedding,'eli'],
-      ['The glass bell',bell,'bell'],['What’s happening in the reading room?',seminar,'seminar'],
-      ['Who’s Doctor?',cat,'doctor'],['Your family',fujian,'family'],
-      ['The pear tree',notices,'court'],leave
+      FarmPage.group('Get to know Jing',[
+        ['What are you studying?',major,'major'],
+        !married()&&grown()&&['What’s your job?',job,'job'],
+        married()&&['Tell me about Eli',wedding,'eli'],
+        ['Who’s Doctor?',cat,'doctor'],['Your family',fujian,'family']
+      ]),
+      FarmPage.group('Around Pear Tree Court',[
+        room==='town'&&['Where do you live?',home,'flat','Pear Tree Court · 2F'],
+        room===flat&&FarmPage.group('In the apartment',[
+          ['What’s on the television?',tv,'tv'],['Is that a ThinkPad?',()=>terminal(),'arch']
+        ]),
+        ['The glass bell',bell,'bell'],['What’s happening in the reading room?',seminar,'seminar'],
+        ['The pear tree',notices,'court']
+      ]),leave
     ],age()+' · '+(age()===22?'Philosophy · Pear Tree Court':'Pear Tree Court'));
   }
   function cat(){

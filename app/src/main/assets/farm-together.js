@@ -319,7 +319,7 @@ window.FarmTogether=(()=>{
     }else enter();
     update(msg);FarmWorld.resume(localId(state),state.as);
     if(!fromPair&&!info.restoring)FarmGame.porchStart(info.owner,live);
-    FarmGame.note('Family world · '+title(state.as),4);
+    if(!info.restoring)FarmGame.note('You’re '+title(state.as),2.5);
     flush();
   }
   function familyLeave(send=true){
@@ -560,13 +560,18 @@ window.FarmTogether=(()=>{
     showCode(root);
   }
   async function copy(s){
+    const owner=panel;
+    owner?.querySelector('[data-manual-copy]')?.remove();
     try{
       if(post?.copy)post.copy(s);
       else await navigator.clipboard.writeText(s);
-      hint('Copied.');
+      if(owner===panel)hint('Copied.');
     }catch{
+      if(!owner?.isConnected||owner!==panel)return;
       const field=document.createElement('textarea');field.readOnly=true;field.value=s;field.className='porch-box';
-      panel.prepend(field);field.select();
+      field.dataset.manualCopy='';field.setAttribute('aria-label','Text to copy');
+      owner.querySelector('.porch-hint').before(field);field.focus();field.select();
+      hint('Couldn’t copy. Select the text above and choose Copy.');
     }
   }
   async function share(message,url=base){

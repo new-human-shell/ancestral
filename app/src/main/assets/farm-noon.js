@@ -3,7 +3,7 @@
    replayed even when everyone has gone home for the night. */
 'use strict';
 window.FarmNoon=(()=>{
-  const {get,set,show,open,text,fine,canvas,animate,event}=FarmPage;
+  const {get,set,show,open,text,fine,canvas,animate,event,group}=FarmPage;
   const C=FarmCallClock;
   const read=()=>get('westArcade',{});
   const change=part=>set('westArcade',{...read(),...part});
@@ -99,10 +99,14 @@ window.FarmNoon=(()=>{
     const stamp=v=>C.date(v.n)+' · '+C.display(v.n)+' · Visit in time';
     panel(name(k),[id?label(id)+' · '+t.label:'Off campus for now.',book(k).done||cast[k][9]],[
       id?['Say hi',()=>visit(k),'visit']:['Catch up next time',()=>visit(k,s),'visit',stamp(s)],
-      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),
-      ['Meet at '+label(base(k)),()=>visit(k,work),'work',stamp(work)],
-      ['Look around '+label(base(k)),go(base(k)),'walk'],['Office hours',directory,'directory'],
-      t.preview&&['Return to the present',FarmDay.present,'present'],bye]);
+      group('Make plans',[
+        ['Meet at '+label(base(k)),()=>visit(k,work),'work',stamp(work)],
+        window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k)
+      ]),
+      group('Around campus',[
+        ['Look around '+label(base(k)),go(base(k)),'walk'],['Office hours',directory,'directory'],
+        t.preview&&['Return to the present',FarmDay.present,'present']
+      ]),bye]);
   }
   function directory(){
     const t=FarmDay.time();
@@ -167,10 +171,16 @@ window.FarmNoon=(()=>{
     const pair=section(base(k)).pair?.(k,here(id));
     const line=following?next:lines[n%lines.length];
     panel(name(k),[[k,typeof line==='function'?line():line]],[
-      pair&&[pair[0],pair[1],'pair'],[title,question,'talk'],[other,ask,'more'],
-      ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
-      window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),window.FarmWires?.offer?.(k),window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k),
-      ['What time are you here?',()=>find(k),'find'],bye
+      [title,question,'talk'],
+      group('Stay and talk',[
+        [other,ask,'more'],pair&&[pair[0],pair[1],'pair'],
+        ['What time are you here?',()=>find(k),'find'],window.FarmWires?.offer?.(k)
+      ]),
+      group('Make plans',[
+        ['The lunch walk',()=>FarmNoonBell.start(),'bell'],
+        window.FarmFlats?.offer?.(k),window.FarmAlong?.offer?.(k),
+        group('A day out',[window.FarmDayOff?.invite?.(k),window.FarmSkyTown?.offer?.(k)])
+      ]),bye
     ]);
   }
   function use(t){

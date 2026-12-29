@@ -60,6 +60,7 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
   pointer-events:none;text-align:center;padding:5px 11px;color:#fbe7b9;background:#34493ce8;
   border:1px solid #adb88a;box-shadow:0 2px #43533a;font:600 12px/1.25 system-ui,sans-serif;overflow-wrap:anywhere;
 }
+#farm-game:not(.at-crossroads) .farm-context.above{bottom:auto;top:10px;max-width:calc(100% - 175px)}
 .farm-deck{
   --key:clamp(42px,10vw,50px);display:grid;justify-content:space-between;align-items:center;
   grid-template-columns:auto minmax(48px,auto) auto;grid-template-rows:36px auto;column-gap:2px;

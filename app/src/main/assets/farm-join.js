@@ -101,26 +101,21 @@ window.FarmJoin=(()=>{
     try{await request('play-cancel',c);}catch{toast('Could not cancel online. The code expires automatically.');}
   }
   const url=c=>FarmTrust.base+'#play='+c.claim+'.'+c.code;
-  function copy(c){
+  async function copy(c,box){
+    if(!box?.isConnected||!modal.open)return;
     const field=document.createElement('textarea');
     field.value=url(c);
     field.readOnly=true;
     field.className='porch-box';
     field.setAttribute('aria-label','Invitation link');
-    const box=document.querySelector('.join-offer');
     box.querySelector('textarea')?.remove();box.append(field);
-    field.select();
-    if(window.PorchNative?.copy){PorchNative.copy(field.value);field.remove();toast('Link copied.');return;}
-    if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).then(()=>{
-      field.remove();toast('Link copied.');
-    }).catch(()=>field.select());
-    else if(document.execCommand('copy')){field.remove();toast('Link copied.');}
+    if(await FarmTrust.copy(field,'Link copied.'))field.remove();
   }
-  function share(c){
+  function share(c,box){
     const line='Play as '+c.name+' in Ancestral. Open your invitation to start.\n'+url(c);
     if(window.PorchNative?.share)return PorchNative.share(line);
-    if(navigator.share)return navigator.share({text:line}).catch(e=>{if(e.name!=='AbortError')copy(c);});
-    copy(c);
+    if(navigator.share)return navigator.share({text:line}).catch(e=>{if(e.name!=='AbortError')copy(c,box);});
+    copy(c,box);
   }
   function display(root,c){
     const box=root.querySelector('.join-offer');
@@ -129,7 +124,7 @@ window.FarmJoin=(()=>{
       '<small class="life-note" data-minutes></small></div></div>'+
       '<p>On their device, scan with the camera or enter these digits in Ancestral.</p><div class="join-actions"></div>';
     FarmInviteQR.draw(box.querySelector('canvas'),c.code);
-    actions([['Share invite',()=>share(c),'join-share'],['Copy link',()=>copy(c),'join-copy']],box.querySelector('.join-actions'));
+    actions([['Share invite',()=>share(c,box),'join-share'],['Copy link',()=>copy(c,box),'join-copy']],box.querySelector('.join-actions'));
     const more=root.querySelector('.invite-modes')||box;
     more.insertAdjacentHTML('beforeend',fine('Get Ancestral at ld0.org/ancestral/download'));
     actions([['Cancel invitation',()=>cancel(c),'join-cancel']],more);

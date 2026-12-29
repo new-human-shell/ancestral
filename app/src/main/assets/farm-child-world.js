@@ -542,12 +542,13 @@ window.FarmChildWorld=(()=>{
     const lived=friends.filter(k=>stateOf(k).friend);
     const older=age()>=8;
     const root=show(older?'One small class':'Three little cubbies',canvas(144,70,'Three coat hooks, tiny coats, drawings and a train')+
-      text(older?'We kept in touch in the oddest ways.':'Ms. Rose unrolls the paper all the way down the hall. “They want to build a railway. I’m trying to find out where it goes.”'),[
+      text(older?'We kept in touch in the oddest ways.':'Ms. Rose unrolls a paper railway. “Where does it go?”'),[
       FarmABCTablets.entry(),
       FarmPage.group('Classmates',friends.map(k=>[k,()=>meet(k),k.toLowerCase(),stateOf(k).tea?'A friend of the family':stateOf(k).friend?'A note from '+roster[k].parent:roster[k].cue]),friends.join(' · ')),
       FarmPage.group('The railway',[lived.length&&['Run the paper railway',showTrain,'rail'],window.FarmPaperTrain?.entry?.()]),
       ['The workbench','lab','lab']
-    ]);
+    ],'cubbies');
+    FarmABCTablets.markEntry(root);
     animate(root,({rect:r,ellipse:e},n,d)=>{
       r(0,0,144,70,'#ad6650');r(3,2,138,65,'#edb56e');
       for(let i=0;i<3;i++){

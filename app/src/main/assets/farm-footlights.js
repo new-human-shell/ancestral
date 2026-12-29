@@ -81,17 +81,21 @@ window.FarmFootlights=(()=>{
       pair?'She runs and she waits. The music goes on being music over the bit where she waits.':
         'Exactly the same four movements. Try a different record.'
     ]:[['kara','Give me four things to do. “Wait” counts. I’m very serious about that one.']];
+    const play=!FarmScore.inspect().enabled&&['Listen · turn music on',()=>{FarmScore.listenHere();write(seq,r,held);},'play'];
+    const edit=[seq.length&&['Change the last step',()=>write(seq.slice(0,-1),r),'undo'],
+      seq.length&&['Start fresh',()=>write(),'redo']];
     const opts=full?[
-      ...records.map(([song],j)=>j!==r&&[song,()=>write(seq,j),'record'+j]),
       ['Put it in the play',()=>show(seq,r),'keep'],
-      ['Study a single count',()=>write(seq,r,(held+1)%4),'frame'],
-      held>=0&&['Start the record again',()=>write(seq,r),'run']
-    ]:moves.map((s,j)=>[s,()=>write([...seq,j],r),'step'+j]);
-    panel(title,'Elsa performs the steps under a spotlight. '+seq.map(j=>moves[j]).join(', '),lines,[
-      ...opts,!FarmScore.inspect().enabled&&['Listen · turn music on',()=>{FarmScore.listenHere();write(seq,r,held);},'play'],
-      seq.length&&['Change the last step',()=>write(seq.slice(0,-1),r),'undo'],
-      seq.length&&['Start fresh',()=>write(),'redo'],back
-    ],(a,n)=>stage(a,n,seq,r,held),100,records[r][1]);
+      FarmPage.group('Change the music',[
+        ...records.map(([song],j)=>j!==r&&[song,()=>write(seq,j),'record'+j]),play
+      ]),
+      FarmPage.group('Watch or change the steps',[
+        ['Study a single count',()=>write(seq,r,(held+1)%4),'frame'],
+        held>=0&&['Start the record again',()=>write(seq,r),'run'],...edit
+      ]),back
+    ]:[...moves.map((s,j)=>[s,()=>write([...seq,j],r),'step'+j,'','instrument']),play,...edit,back];
+    panel(title,'Elsa performs the steps under a spotlight. '+seq.map(j=>moves[j]).join(', '),lines,opts,
+      (a,n)=>stage(a,n,seq,r,held),100,records[r][1]);
   }
   function show(seq,r){
     const old=book('kara').dance||[];
@@ -144,8 +148,11 @@ window.FarmFootlights=(()=>{
     panel('The contact sheet','Nine portraits in three rows.',[
       ['rachel','Everybody said one thing. Pick one of the faces to take out. You get to keep the sentence.']
     ],[
-      ...Array.from({length:9},(_,j)=>[(j+1)+' · '+name(faces[id(j)]),()=>takeOut(rotation,id(j)),'take'+j,said[id(j)]]),
-      ['Try a new arrangement',()=>contact((rotation+5)%9),'spin'],back
+      ...['Top row','Middle row','Bottom row'].map((row,i)=>FarmPage.group(row,[0,1,2].map(col=>{
+        const j=3*i+col;
+        return [(j+1)+' · '+name(faces[id(j)]),()=>takeOut(rotation,id(j)),'take'+j,said[id(j)]];
+      }),[0,1,2].map(col=>name(faces[id(3*i+col)])).join(' · '))),
+      FarmPage.group('More options',[['Try a new arrangement',()=>contact((rotation+5)%9),'spin'],back])
     ],(a,n,d)=>sheet(a,d,rotation));
   }
   function takeOut(rotation,id){

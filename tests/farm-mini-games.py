@@ -48,6 +48,12 @@ def run(browser):
         pick('ready')
         if n==3:
             shot('repeat')
+            pads=page.locator('[data-choice^=pad-]')
+            assert pads.evaluate_all("""buttons=>{
+              const colors=buttons.map(b=>getComputedStyle(b).backgroundColor);
+              return new Set(colors).size===3&&buttons.every(b=>
+                b.offsetTop===buttons[0].offsetTop&&b.offsetHeight>=44&&b.offsetWidth>=44)
+            }""")
             pick('pad-'+str((seq[0]+1)%3))
             pick('retry')
             assert seq==pattern() and ev('FarmLife.get("mallMemory")')==2
@@ -103,10 +109,63 @@ def run(browser):
     ev('closeModal()')
     ev("FarmLife.open('ride-shed')")
     shot('wheel')
+    in_view('.life-actions .way-choice')
+    for spoke,action in ((1,'loose'),(2,'tight'),(5,'tight'),(6,'loose')):
+        assert page.locator(f'[data-choice=spoke-{spoke}]').get_attribute('aria-pressed')=='true'
+        pick(action)
+    in_view('[data-choice=spin].sr-ready')
     ev("FarmLife.open('ride-glass')")
     shot('glass')
+    in_view('.life-actions .way-choice')
+    pick('right')
+    pick('right')
+    pick('up')
+    in_view('[data-choice=print].sr-ready')
+    tap('.life-actions .way-choice')
+    assert page.locator('[data-choice=shade]').is_visible()
+    tap('.way-back')
+    assert page.locator('[data-choice=print].sr-ready').is_visible()
     ev('closeModal()')
-    ev('ABCHouse.open()')
+    ev("FarmLife.open('draw')")
+    shot('crayons')
+    assert ev("""[...modal.querySelectorAll('.life-line button')].every(
+      b=>b.offsetWidth>=44&&b.offsetHeight>=44)""")
+    def drawing():
+        return ev("modal.querySelector('.life-pixel').toDataURL()")
+    paper=drawing()
+    tap('[aria-label=Red]')
+    tap('.life-pixel')
+    dot=drawing()
+    assert dot!=paper
+    pick('lulu')
+    assert drawing()!=dot
+    pick('undo')
+    assert drawing()==dot
+    tap('[aria-label=Eraser]')
+    tap('.life-pixel')
+    assert drawing()==paper
+    pick('undo')
+    assert drawing()==dot
+
+    ev("FarmLife.open('numbers')")
+    shot('eggs')
+    for x in (22,108,22,44,53):
+        page.tap('.life-pixel',position={'x':x*1.7,'y':40})
+        step()
+    assert 'Just right!' in page.inner_text('#modal')
+    ev("FarmLife.open('nursery-song')")
+    shot('bells')
+    assert ev("""[...modal.querySelectorAll('.life-line button')].every(
+      b=>b.offsetTop===modal.querySelector('.life-line button').offsetTop)""")
+    for note in ('bell3','hear','bell2','bell0','bell2'):
+        pick(note)
+    assert ev("FarmLife.get('phoneKnows')")
+    for room in ('little-preschool','lab'):
+        ev("name=>FarmLife.open(name)",room)
+        shot(room)
+        in_view('[data-choice=abc-house]')
+        assert ev('modal.scrollHeight<=modal.clientHeight+1')
+    tap('[data-choice=abc-house] canvas')
     shot('trace')
     tap('[data-room=twins]')
     shot('twins')

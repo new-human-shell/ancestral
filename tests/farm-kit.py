@@ -105,7 +105,7 @@ def run(browser):
         tap(p, close)
     visits = {'boone': 20090530, 'edmonton': 20111116, 'ucsb': 20150611}
     assert p.evaluate("FarmLife.snapshot(1,true).data.kit.visits") == visits
-    p.reload()
+    p.reload(timeout=30000)
     p.clock.run_for(275)
     assert p.evaluate("FarmLife.get('kit')") == {'text':'instant', 'belt':'small', 'visits':visits}
     tap(p, gear)
@@ -114,7 +114,9 @@ def run(browser):
     assert p.evaluate("document.querySelector('.farm-dpad').getBoundingClientRect().left>document.querySelector('.farm-faces').getBoundingClientRect().left")
     tap(p,'[data-option=calendar][data-value=old]')
     assert 'old calendar' in p.locator('#farm-era').inner_text()
+    assert p.locator('[data-option=calendar][aria-pressed=true]').inner_text() in p.locator('#farm-era').inner_text()
     tap(p,'[data-option=calendar][data-value="P.A."]')
+    assert p.locator('[data-option=calendar][aria-pressed=true]').inner_text()==p.locator('#farm-era').inner_text()
     tab('audio')
     tap(p,'[data-option=music][data-value=quiet]')
     assert p.evaluate('FarmScore.inspect().enabled && FarmScore.inspect().quiet')

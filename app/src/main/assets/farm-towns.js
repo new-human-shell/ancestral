@@ -253,7 +253,7 @@ window.FarmTowns=(()=>{
     else if(t.to==='airport')airport();
     else if(t.to==='outside')FarmGame.lane();
     else if(t.to==='crossroads')walk();
-    else if(t.to)FarmGame.visitPlace(t.to);
+    else if(t.to)FarmGame.visitPlace(t.to,t.arriveAt);
   }
   function make(k,t){
     if(k==='airport')return FarmFlights.map(t);
@@ -264,13 +264,15 @@ window.FarmTowns=(()=>{
     const {move,blocks,doors}=FarmJunction.square(brush,c,t,adjacent,spawn);
     const shade='#46233a',cream='#fff3be',navy='#27455a';
     const targets=[];
-    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code,'town-walk'],[c.right,c.r]];
+    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code,'town-walk'],
+      c.id==='boone'?['duck-pond','Duck Pond','boone']:[c.right,c.r]];
     for(const [i,{x,y}] of doors.entries()){
       const [id,label,to=id]=labels[i],wide=i===1?31:41;
       blocks.push({key:id,x:x-wide,y:y-47,w:wide*2,h:41});
       targets.push({kind:'portal',townLink:true,to,id,label,x,y,dir:'up',arrival:{x,y:y+16},
         hitbox:{x:x-wide,y:y-72,w:wide*2,h:75}});
-      if(i===1)targets.at(-1).verb=c.id==='boone'?'Take the bus':'Walk to airport';
+      if(i===1)targets.at(-1).verb=c.id==='boone'?'Walk to bus':'Walk to airport';
+      if(id==='duck-pond')targets.at(-1).arriveAt='pond';
     }
     // The portal stays on the trail, so a straight walk always works.
     // Its board has its own hit area on the grass beside the trail.

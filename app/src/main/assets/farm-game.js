@@ -533,11 +533,11 @@ window.FarmGame=(()=>{
     Object.assign(player,{x:target.x,y:target.y-21,face:'down'});
     placePlayer();centerCamera();updateNear();updateHud();paint();
   }
-  function visitPlace(id){
+  function visitPlace(id,arriveAt){
     if(!playing||(!elsewhere(id)&&!townMaps.includes(id)))return;
     if(modal.open)closeModal();
     if(townMaps.includes(id))houseId=null;
-    changeArea({to:id});
+    changeArea({to:id,arriveAt});
   }
   function sourceMap(){
     return currentHouse?FarmDay.homeKind(currentHouse,model.profile):'';
@@ -558,7 +558,7 @@ window.FarmGame=(()=>{
     const previous=time;
     time=FarmNight.timeFor(model);FarmOutings.clockChanged(previous,time);
     scene='inside';area=target.to;gateUntil=clock+.45;statusMessage='';
-    rebuild({from,doorId:target.id});FarmCards.check(area,time);paint();
+    rebuild({from,doorId:target.id,arriveAt:target.arriveAt});FarmCards.check(area,time);paint();
   }
   function workOrRest(t){
     if(FarmYears.future()&&t.kind==='bed')return FarmPage.scene('The middle of the bed','The spot in the middle is still a little lower than the other two.',[['Find my room','growing'],['Put the quilt back',closeModal]]);
@@ -818,7 +818,7 @@ window.FarmGame=(()=>{
     }
     updateHud();paint();
   }
-  function rebuild({from,previous,doorId}={}){
+  function rebuild({from,previous,doorId,arriveAt}={}){
     if(sitting)standUp(false);
     sharedHousehold();
     currentHouse=model.houses.find(h=>h.id===houseId)||null;
@@ -880,7 +880,8 @@ window.FarmGame=(()=>{
       bounds=map.bounds;
       for(const b of map.blocks)addBlock(b.key,b.x,b.y,b.w,b.h);
       if(from){
-        const arrival=map.targets.find(t=>from==='parents'&&t.to==='family-nc'||t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
+        const landmark=arriveAt&&map.targets.find(t=>t.id===arriveAt);
+        const arrival=landmark||map.targets.find(t=>from==='parents'&&t.to==='family-nc'||t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
         Object.assign(player,{x:arrival.x,y:arrival.y,face:from==='outside'&&area==='town'?'right':from==='outside'?'up':'down'});
       }
       phone=map.targets.find(t=>t.kind==='phone')||null;
@@ -1211,11 +1212,19 @@ window.FarmGame=(()=>{
     return 0;
   }
   function porchStart(host,friend){
-    const beside=()=>{
-      if(sharedPlace()!==friend.place||dist(player,friend)>17)return;
-      for(const [dx,dy] of [[22,0],[-22,0],[18,-10],[-18,-10],[0,-27]]){
+    const beside=(reserveEntry=false)=>{
+      const place=sharedPlace();
+      const nearby=visibleActors().filter(a=>a.online);
+      if(friend?.place===place)nearby.push(friend);
+      if(!reserveEntry&&!nearby.some(a=>dist(player,a)<=17))return;
+      // Guests can arrive before the organizer or at the same time. Give
+      // each family member a different first choice and check everyone here.
+      const spots=[[22,0],[-22,0],[0,-27],[22,-27],[-22,-27],[44,0],[-44,0]];
+      const first=FarmLife.role==='ramya'?1:FarmLife.role==='luna'?2:0;
+      for(let i=0;i<spots.length;i++){
+        const [dx,dy]=spots[(first+i)%spots.length];
         const x=player.x+dx,y=player.y+dy;
-        if(!passable(x,y)||dist({x,y},friend)<18)continue;
+        if(!passable(x,y)||nearby.some(a=>dist({x,y},a)<18))continue;
         Object.assign(player,{x,y,face:dx>0?'left':dx<0?'right':'down'});
         centerCamera();updateNear();paint();break;
       }
@@ -1224,8 +1233,7 @@ window.FarmGame=(()=>{
     // Leave room beside the door even before the first position arrives.
     if(scene!=='outside'){
       if(!host&&area==='parents'&&!FarmDay.time().preview){
-        friend??={place:sharedPlace(),x:player.x,y:player.y};
-        beside();
+        beside(true);
       }
       return;
     }
@@ -1246,6 +1254,7 @@ window.FarmGame=(()=>{
     }
     const x=host?-14:14;
     if(passable(x,129))Object.assign(player,{x,face:host?'right':'left'});
+    beside();
   }
   // A local routine keeps its place offstage while the other player is
   // online. Reactions, conversations and collision checks only see the
@@ -1393,6 +1402,7 @@ window.FarmGame=(()=>{
       character(d,p,person,actor,false,tick/4);
     },memory);
   }
+  const contactCard=t=>t.kind==='person'&&!t.species&&!t.online&&!t.snapshot&&!model.visiting&&FarmYard.selected==='card';
   function interact(t,local=false){
     if(t.kind==='seeds')return pickSeeds(t);
     if(t.abcTablet){
@@ -1414,7 +1424,7 @@ window.FarmGame=(()=>{
       if(FarmHands.physical(k)&&FarmYard.needs(t)===k)return swing(t);
       return FarmYard.use(t);
     }
-    if(t.kind==='person'&&!t.species&&!model.visiting&&FarmYard.selected==='card')
+    if(contactCard(t))
       return FarmCards.exchange(t.person,area,time);
     if(!local&&t.kind==='person'&&t.role&&FarmTogether.partner(t.role)){
       return FarmPage.show(t.person.name,FarmPage.portrait(t.role),[
@@ -1508,11 +1518,13 @@ window.FarmGame=(()=>{
     ui.labels.hidden=!!sitting?.asleep;
     let name='Look',hint='';
     if(sitting?.asleep){name='Stir';hint='B to stand';}
-    else if(sitting){name=sitting.kind==='meal'?'Tray':sitting.kind==='work'?'Laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
+    else if(sitting){name=sitting.kind==='meal'?'My tray':sitting.kind==='work'?'Open laptop':sitting.kind==='swing'?'Hop off':area?.startsWith('parents')?'Stand':'Watch TV';hint='B to stand';}
     else if(selected){name='Walk to';hint=destinationName(selected);}
     else if(near){
       name=near.verb||(near.enter?'Enter':{seeds:'Collect',sign:'Read',door:'Enter',exit:'Leave',person:near.asleep?'Check on':near.species?'Greet':'Talk',phone:'Use phone',portal:'Go',meal:'Sit',work:'Plug in',swing:'Ride',look:near.abcTablet?'Play':near.id==='aquarium'?'Feed':near.id==='car'?'Lights':near.id==='scale'?'Step on':['fan','shower','jacuzzi'].includes(near.id)?'Switch':'Look',bed:'Get in'}[near.kind]);
       if(near.kind==='yard')name=FarmYard.action(near);
+      if(contactCard(near))name='Contact card';
+      if(near.deskBook)name='Read';
       hint=destinationName(near);
     }
     const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
@@ -1523,7 +1535,11 @@ window.FarmGame=(()=>{
     const prompt=selected?'A  Walk':sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
     const caption=statusMessage&&clock<statusUntil?statusMessage:selected?label:'';
-    if(caption!==lastHint){ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;}
+    if(caption!==lastHint){
+      // Keep a new message off the player's head at bottom-edge doorways.
+      ui.context.classList.toggle('above',!!caption&&player.y-camera.y>height*.60);
+      ui.context.textContent=caption;ui.context.hidden=!caption;lastHint=caption;
+    }
     window.FarmYard?.hud(scene,near);
   }
   function groundClear(x,y,rx,ry,ignoreYardId){
@@ -2456,5 +2472,5 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {joinTrail,localTrail,landBeside,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

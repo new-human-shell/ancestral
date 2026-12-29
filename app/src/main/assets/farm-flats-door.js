@@ -104,9 +104,9 @@ window.FarmFlatDoor=(()=>{
     const v=L.situation(k),n=group(k),ok=v==='home',sleep=v==='quiet';
     page(name(k)+' · '+rooms[k][0],[
       ok?'There’s light under the door.':sleep?'Lights out. The doorbell has a little knitted hat on.':'A note is tucked into the window.',
-      !ok?'There’s an invitation for another hour. Play that visit here and the rest of town stays on its own clock.':''
+      !ok?'You can visit when '+name(k)+' is home. The clock stays the same everywhere else.':''
     ],[
-      [ok?'Knock':'Visit in the invited hour',()=>L.visit(k),'enter',ok?name(k)+' is in':'Leaves the farm clock alone'],
+      [ok?'Knock':'Visit when they’re home',()=>L.visit(k),'enter',ok?name(k)+' is in':''],
       FarmFlatParcel.deliver(k),['Find '+name(k)+' in town',()=>L.find(k),'find'],porch(n),
       [courts[n][0]+' · All doors',()=>directory(n),'directory'],book,now,leave
     ],outside(n));

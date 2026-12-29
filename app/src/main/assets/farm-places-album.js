@@ -99,6 +99,7 @@ window.FarmAlbum=(()=>{
   function photo(n,t,back=false){
     const {action,panel,canvas,page,get,put,milestone,day}=ui(),p=prints[n],notes=testimony(n,t);
     const historical=window.FarmBriar?.printAt(n);
+    const place={oakhurst:'Oakhurst',briarwood:'Briarwood Farm',edmonton:'Edmonton',santabarbara:'Santa Barbara',california:'California',escondido:'Escondido'}[p.to];
     const entry=get('prints',{})[n];
     if(entry&&notes.length-1>(entry.read||0)){
       put('prints',{...get('prints',{}),[n]:{...entry,read:notes.length-1}});
@@ -107,12 +108,12 @@ window.FarmAlbum=(()=>{
     const caption=corrected?'<s>Jack</s> Oscar in the woods':esc(p.title);
     const front=canvas(corrected?'Oscar in the woods':p.title,128,70)+'“'+caption+'”';
     const writing='<div class="away-back">'+esc(p.date)+'</div>';
-    const body='<div class="away-line">'+action('prev','‹ Back')+action('flip',back?'Picture':'Turn over')+action('next','Next ›')+'</div>'+
+    const body='<div class="away-line">'+action('prev','‹ Prev')+action('flip',back?'Picture':'Turn over')+action('next','Next ›')+'</div>'+
       '<div class="away-photo">'+(back?writing:front)+'</div>'+
       notes.map(note=>'<div class="away-pencil">'+esc(note)+'</div>').join('')+
       '<div class="away-actions">'+(!notes.length?action('guess','Tell Grandma who I think it is'):action('notes','Family notes'))+
       (historical?action('print','Walk into this print · '+historical,'green'):'')+
-      action('there','Go there',historical?'':'green')+'</div>';
+      action('there','Visit '+place,historical?'':'green')+'</div>';
     const root=panel('Grandma’s album · '+(n+1)+' / '+prints.length,body,{
       prev:()=>photo((n+prints.length-1)%prints.length,t),next:()=>photo((n+1)%prints.length,t),flip:()=>photo(n,t,!back),
       there:()=>FarmGame.visitPlace(p.to),print:()=>FarmBriar.enterPrint(n),notes:()=>mail(t),
@@ -158,7 +159,11 @@ window.FarmAlbum=(()=>{
   function fieldBook(t){
     ui().page('The Russell Dynasty','Briarwood Farm, near Waxhaw, North Carolina. Field copies in order of appearance, give or take a war.',
       [['Walk through the back fields',()=>FarmLife.open('briar-map')],
-       ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])]);
+       ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])],'',rows=>[
+        rows[0],FarmPage.group('The early years',rows.slice(1,4),'Petie, Charles and Michael'),
+        FarmPage.group('The war years',rows.slice(4,7),'Yogi, Whiskers and Buddy'),
+        FarmPage.group('Back home',rows.slice(7),'Jack, Archie, Roxy and Oscar')
+      ]);
   }
   function dog(key,t,leaf=0){
     const {page,canvas,get}=ui(),[name,first,next]=dossiers[key];

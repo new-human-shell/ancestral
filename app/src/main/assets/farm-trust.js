@@ -60,16 +60,34 @@ window.FarmTrust=(()=>{
     }else if(window.PorchNative?.draft)PorchNative.draft(contact,line);
     else location.href='sms:'+contact+(/iPad|iPhone/.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent(line);
   }
-  function copy(field){
+  async function copy(field,success='Copied.'){
+    field.parentElement.querySelector('[data-copy-success]')?.remove();
     field.select();
-    if(window.PorchNative?.copy)PorchNative.copy(field.value);
-    else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).catch(()=>field.select());
-    else document.execCommand('copy');
+    try{
+      if(window.PorchNative?.copy)PorchNative.copy(field.value);
+      else if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(field.value);
+      else if(!document.execCommand('copy'))throw Error();
+    }catch{
+      if(!field.isConnected)return false;
+      const help=field.parentElement.querySelector('[data-copy-help]')||document.createElement('small');
+      help.dataset.copyHelp='';help.className='life-note';help.setAttribute('role','status');
+      help.textContent='Couldn’t copy. Select the text above and choose Copy.';
+      field.after(help);field.focus();field.select();help.scrollIntoView({block:'nearest'});
+      return false;
+    }
+    if(!field.isConnected)return false;
+    field.parentElement.querySelector('[data-copy-help]')?.remove();
+    // The global toast sits behind the open dialog.
+    const note=document.createElement('small');
+    note.dataset.copySuccess='';note.className='life-note';note.setAttribute('role','status');
+    field.after(note);note.textContent=success;
+    setTimeout(()=>note.remove(),2500);
+    return true;
   }
   function draft(row){
     const email=row.contact.includes('@');
-    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Invite → Enter code. '+
-      base+'#join='+row.ticket+'\nReply in this conversation to verify your address. Please don’t forward this invitation.';
+    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste it on the Enter code screen in Ancestral.\n'+
+      base+'#join='+row.ticket+'\nTap Request access, then send the reply link back here. Please don’t forward this invitation.';
     const page=sheet('Invite '+row.name,text('To '+row.contact)+fine('Review and send this invitation yourself. It expires '+new Date(row.until).toLocaleString()+'.')+
       '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
         [email?'Open email':'Open Messages',()=>compose(row.contact,message),'keys-text'],
@@ -209,7 +227,7 @@ window.FarmTrust=(()=>{
   }
   function paste(initial=''){
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Enter code',(first?text('Ask a player for a code from Phone → Invite.'):'')+
+    const root=sheet('Enter code',(first?text('Ask a friend to open Invite in Ancestral.'):'')+
       '<textarea class="porch-box invite-entry" rows="1" inputmode="numeric" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="6-digit code" aria-label="Invitation or reply" aria-describedby="invite-help"></textarea>'+
       '<small id="invite-help" class="life-note">'+(first?'Or paste your invite link.':'Or paste an invite link or reply.')+'</small>',[
         ['Continue',submit,'keys-read'],
@@ -260,8 +278,8 @@ window.FarmTrust=(()=>{
     return root;
   }
   function request(ticket){
-    const root=sheet('Join Ancestral',text('Ask the person who invited you to link this installation.')+
-      fine('Reply in the same conversation. Your local stories will stay on this device.'),[
+    const root=sheet('Join Ancestral',text('Ask the person who invited you to approve this device.')+
+      fine('You’ll get a link to send back in the same conversation.'),[
       ['Request access',()=>act(root,async()=>{
         const result=await api('trust-claim',{ticket});
         if(!root.isConnected)return;

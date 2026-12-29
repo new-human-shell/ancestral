@@ -370,7 +370,7 @@ window.FarmMallShops=(()=>{
       return show('Round '+level+' of 7',text('You got it! Next time there’s one more light.'),[
         ['Next round',()=>arcade(seq),'next'],finish]);
     }
-    const demo=index<0,colors=[red,gold,foam];
+    const demo=index<0,colors=['#ff7880',gold,foam];
     if(demo&&!retry)seq=[...seq,Math.floor(Math.random()*3)];
     const choose=k=>{
       if(k===seq[index])return arcade(seq,index+1);
@@ -379,11 +379,15 @@ window.FarmMallShops=(()=>{
     };
     const rows=demo?[['Hide and play',()=>arcade(seq,0),'ready']]:['1 · Red','2 · Gold','3 · Mint'].map((name,k)=>[name,()=>choose(k),'pad-'+k]);
     const root=show(label('games').name,canvas(166,45,'Arcade light sequence')+
-      text(demo?(seq.length===1?'Remember this number. Tap it once it’s hidden.':'Remember these numbers from left to right.'):
-        seq.length===1?'Tap the number you saw.':'Tap the numbers in order · '+(index+1)+' of '+seq.length)+
-      fine('Round '+seq.length+' of 7 · Best '+best+' · Free play'),[...rows,finish]);
+      text(demo?(seq.length===1?'Remember this number.':'Remember these numbers from left to right.'):
+        seq.length===1?'Tap the number you saw.':'Tap in order · '+(index+1)+' of '+seq.length)+
+      fine('Round '+seq.length+' of 7'+(best?' · Best '+best:'')),[...rows,finish],'arcade');
+    if(!demo)root.querySelectorAll('[data-choice^=pad-]').forEach((pad,i)=>{
+      pad.style.setProperty('--light',colors[i]);
+    });
     const a=FarmPlacesArt.kit(root.querySelector('canvas'));
-    if(demo)a.d.canvas.setAttribute('aria-label','Light sequence '+seq.map(k=>k+1).join(' '));
+    a.d.canvas.setAttribute('aria-label',demo?'Light sequence '+seq.map(k=>k+1).join(' '):
+      index?'So far '+seq.slice(0,index).map(k=>k+1).join(' '):'Numbers hidden');
     a.r(0,0,166,45,ink);
     seq.forEach((k,j)=>{
       const x=83+(j-(seq.length-1)/2)*22,visible=demo||j<index;

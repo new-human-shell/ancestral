@@ -6,10 +6,13 @@ window.FarmBookWorlds=(()=>{
     c.s.bits??=0;
     const cells=Array.from({length:n},(_,i)=>{
       const mask=1<<(n-i-1),on=!!(c.s.bits&mask);
-      return '<button '+c.bind('bit-'+mask,()=>{c.s.bits^=mask;})+' aria-label="Switch '+mask+'" aria-pressed="'+on+'">'+(n===4?mask+'<br><small>'+(on?'On':'Off')+'</small>':Number(on))+'</button>';
+      return '<button '+c.bind('bit-'+mask,()=>{c.s.bits^=mask;})+' aria-label="Switch '+mask+'" aria-pressed="'+on+'">'+
+        mask+'<br><small>'+(n===8?Number(on)+' · ':'')+(on?'On':'Off')+'</small></button>';
     });
     c.add('<div class="bk-grid '+(n===8?'bk-eight':'')+'">'+cells.join('')+'</div>');
-    c.note((n===4?(c.s.bits===5?'✓ Ready · ':'Power · '):'')+Array.from({length:n},(_,i)=>1<<(n-i-1)).filter(x=>c.s.bits&x).join(' + ')+(c.s.bits?' = ':'')+c.s.bits);
+    const terms=Array.from({length:n},(_,i)=>1<<(n-i-1)).filter(x=>c.s.bits&x);
+    c.note((c.s.bits===(n===4?5:66)?'✓ Ready · ':n===4?'Power · ':'Total · ')+
+      (terms.length>1?terms.join(' + ')+' = ':'')+c.s.bits);
   }
   function math(c){
     const {s,scene,action:a,next,say}=c;
@@ -395,9 +398,10 @@ window.FarmBookWorlds=(()=>{
     switch(s.page){
       case 0:
         scene('I · Count a flock','Mei  “Three sheep went up the hill. I won’t be here when they come back. Leave me one stone for each.”','flock',{n:s.tokens||0});
-        a('stone','Put down a stone',()=>s.tokens=Math.min(6,(s.tokens||0)+1));
-        a('take','Pick one up',()=>s.tokens=Math.max(0,(s.tokens||0)-1));
-        a('home','Go home',()=>s.tokens===3?next():say('A sheep and a stone should each have a partner.'),true);
+        c.note((s.tokens||0)+(s.tokens===1?' stone':' stones')+' · 3 sheep');
+        a('stone','Add a stone',()=>s.tokens>=6?say('More stones than sheep! Pick some up.'):(s.tokens=(s.tokens||0)+1),!s.tokens);
+        a('take','Pick one up',()=>s.tokens?s.tokens--:say('No stones yet. Leave one for each sheep.'));
+        a('home','Go home',()=>s.tokens===3?next():say('A sheep and a stone should each have a partner.'),s.tokens===3);
         break;
       case 1:
         scene('II · What did we count?','The stones stayed. Nobody remembers whether they meant sheep or jars. Leave a picture that will help.','flock',{n:3,mark:s.mark});
@@ -440,13 +444,13 @@ window.FarmBookWorlds=(()=>{
         a('shine','Hold it to the light',()=>s.signs==='日月'?next():say('Put the sun at left, the moon at right.'),true);
         break;
       case 6:
-        scene('VII · Across the wire','Send a capital B, the house sound, through eight switches. In ASCII its number is 66.','bits',{bits:s.bits||0});
+        scene('VII · Across the wire','A capital B is 66 in ASCII. Turn on switches that add up to 66 to send the letter.','bits',{bits:s.bits||0});
         bits(c,8);
         a('send','Send the byte',()=>{
           if(s.bits!==66)return say('The receiver got '+(s.bits||0)+'. We want 66.');
           next();c.finish('From sheep to a byte. A mark reached someone who wasn’t there.');
-        },true);
-        c.hint('64 and 2. Each position doubles the value of the switch to its right.');
+        },s.bits===66);
+        c.hint('Try 64 and 2. Each switch is worth twice the next one.');
         break;
       default:
         scene('VIII · After you leave','Mei comes back. Three sheep. Water. A house. On the little display, a B.\n\nShe writes something underneath for the next person.','letter',{fire:true});

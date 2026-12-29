@@ -147,9 +147,8 @@ window.FarmSideRide=(()=>{
   const panel=(title,html,rows,piece='wheel')=>show(title,'<div class="sr" data-score="'+piece+'">'+html+'</div>',rows,'ride');
   const art=(label,h=82)=>canvas(184,h,label);
   const group=(key,n=2)=>'<div class="sr-keys sr-'+n+'" data-sr="'+key+'"></div>';
-  function buttons(root,key,rows,sel=-1){
+  function buttons(root,key,rows){
     const group=root.querySelector('[data-sr="'+key+'"]');group.replaceChildren();actions(rows,group);
-    if(sel>=0)[...group.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(sel===i)));
     return group;
   }
   const note='<div class="sr-tip" role="status"></div>';
@@ -475,21 +474,28 @@ window.FarmSideRide=(()=>{
     const s=read(),q=seen(),worked=s.trueDay!=null,tension=(s.wheel||[0,-1,1,0,0,1,-1,0]).slice();
     const root=panel('A wheel in the stand',art('Eight numbered spokes. Each end should just touch the white ring.',105)+
       group('spokes',4)+group('adjust')+note+
-      fine('Get each spoke to 0. Tighten a + or loosen a −, then spin the wheel.'),[
-      ['Spin the wheel',spin,'spin'],['The other key',keyStory,'key'],rideLink(),finish]);
+      fine('Set each spoke to 0, then spin.'),[
+      ['Spin the wheel',spin,'spin'],FarmPage.group('Explore nearby',[['The other key',keyStory,'key'],rideLink(),finish])]);
     const a=brush(root);
     let sel=Math.max(0,tension.findIndex(v=>v!==0)),moving=0;
+    const spokes=buttons(root,'spokes',tension.map((v,i)=>['',()=>{sel=i;render();},'spoke-'+i]));
+    buttons(root,'adjust',[['Tighten −1',()=>change(-1),'tight'],['Loosen +1',()=>change(1),'loose']]);
     function render(msg=''){
       cancelAnimationFrame(moving);
-      const per=buttons(root,'spokes',tension.map((v,i)=>[(i+1)+' · '+(v>0?'+':'')+v,()=>{sel=i;render();},'spoke-'+i]),sel);
-      for(const [i,b] of [...per.children].entries())b.setAttribute('aria-label','Spoke '+(i+1)+' · '+tension[i]);
-      buttons(root,'adjust',[['Tighten',()=>change(-1),'tight'],['Loosen',()=>change(1),'loose']]);
+      for(const [i,b] of [...spokes.children].entries()){
+        b.textContent=(i+1)+' · '+(tension[i]>0?'+':'')+tension[i];
+        b.setAttribute('aria-label','Spoke '+b.textContent);
+        b.setAttribute('aria-pressed',String(sel===i));
+      }
       const remain=tension.filter(v=>v).length;
-      label(root).textContent=msg||(remain?remain+(remain===1?' spoke left':' spokes left'):'The ends line up. Give it a spin.');
+      label(root).textContent=msg||(remain?'Spoke '+(sel+1)+' · '+remain+' left':'All lined up! Give it a spin.');
+      root.querySelector('[data-choice=spin]').classList.toggle('sr-ready',!remain);
       A().wheel(a,tension,sel,0);
     }
     function change(d){
-      tension[sel]=Math.max(-2,Math.min(2,tension[sel]+d));write({wheel:tension.slice()});render();
+      tension[sel]=Math.max(-2,Math.min(2,tension[sel]+d));write({wheel:tension.slice()});
+      if(tension[sel]===0&&tension.some(Boolean))sel=tension.findIndex(Boolean);
+      render();
     }
     function spin(){
       cancelAnimationFrame(moving);
@@ -517,14 +523,15 @@ window.FarmSideRide=(()=>{
     const s=read(),d=s.panes||{x:-2,y:1,i:plan().color};
     const root=panel('Two pieces of blue',art('The same silhouette on two pieces of glass. Slide one until the registration marks coincide.',95)+
       group('slide',4)+group('picture')+note+
-      fine('Use the arrows to line up Campbell’s crosses. The two shadows will become one.'),[
-      ['Trace it onto the wheel',print,'print'],['The dark window',shade,'shade'],rideLink(),finish]);
+      fine('Use the arrows to line up the crosses.'),[
+      ['Trace the picture',print,'print'],FarmPage.group('Explore nearby',[['The dark window',shade,'shade'],rideLink(),finish])]);
     const a=brush(root);
     function change(x,y){
       d.x=Math.max(-4,Math.min(4,d.x+x));d.y=Math.max(-3,Math.min(3,d.y+y));write({panes:{...d}});paint();
     }
     function paint(){
       A().mask(a,d);
+      root.querySelector('[data-choice=print]').classList.toggle('sr-ready',!d.x&&!d.y);
       label(root).textContent=prints[d.i]+' · '+(!d.x&&!d.y?'Ready to trace!':'Move '+[
         d.x?Math.abs(d.x)+(d.x>0?' left':' right'):'',d.y?Math.abs(d.y)+(d.y>0?' up':' down'):''].filter(Boolean).join(' and ')+'.');
     }
@@ -600,6 +607,7 @@ window.FarmSideRide=(()=>{
     let motion;
     function render(from=r.step){
       const diff=goal-r.step;
+      root.querySelector('[data-choice=fire]').classList.toggle('sr-ready',!diff);
       label(root).textContent=(diff?Math.abs(diff)+' step'+(Math.abs(diff)===1?'':'s')+(diff>0?' ahead':' behind'):last?'Lamp or shadow?':'Turn on the lamp!')+
         ' · '+r.person+(r.ring&&r.step===goal?(r.felt?' taps twice.':' waves the little flag.'):'');
       cancelAnimationFrame(motion);

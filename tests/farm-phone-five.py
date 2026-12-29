@@ -102,6 +102,10 @@ def run(browser):
     assert p.locator('#modal-title').inner_text() == 'System'
     prior=ev("modal.querySelector('.dialog-head .pocket-return').title")
     assert prior=='Back to my phone'
+    p.tap('[data-system=permissions]')
+    step()
+    assert p.locator('#modal-title').inner_text()=='Permissions'
+    assert p.locator('.pocket-return').count()==1
     p.tap('.pocket-return')
     step()
     pins(developer)
@@ -116,6 +120,10 @@ def run(browser):
     pins(developer)
     p.tap('#modal .close')
     assert not ev('modal.open')
+    ev("FarmSystem.open()")
+    step()
+    assert not p.locator('.pocket-return').count()
+    p.tap('#modal .close')
     old = ['camera', 'videos', 'system', 'contacts']
     open_phone(old[:2]+['spacetime']+old[2:], old)
     placed = ['spacetime', 'camera', 'messages', 'globe']
@@ -133,7 +141,7 @@ def run(browser):
     pins(custom)
     drag(5, None)
     pins(custom[:4]+[None])
-    p.reload()
+    p.reload(timeout=30000)
     step(320)
     open_phone(custom[:4]+[None])
     p.tap('.pin-empty')

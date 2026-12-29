@@ -76,7 +76,18 @@ def run(browser):
 
     tap('shelf', 'to-writing', 'stone', 'stone', 'stone', 'home', 'sheep', 'read', 'wedge-0', 'wedge-1',
         'wedge-2', 'dry', 'wave', 'keep-b', 'heb-ב', 'heb-י', 'heb-ת', 'check', 'han-日', 'han-月',
-        'shine', 'bit-64', 'bit-2', 'send')
+        'shine')
+    p.set_viewport_size({'width':320,'height':568})
+    switches=p.locator('.bk-eight button')
+    assert switches.evaluate_all("""buttons=>buttons.length===8&&buttons.every((b,i)=>
+      b.innerText.startsWith(String(128>>i))&&b.offsetWidth>=44&&b.offsetHeight>=44
+      &&b.scrollWidth<=b.clientWidth+1)""")
+    p.locator('.bk-help summary').tap()
+    p.clock.run_for(100)
+    assert p.locator('.bk-help p').evaluate('el=>el.getBoundingClientRect().bottom<=innerHeight')
+    tap('bit-64', 'bit-2')
+    assert '64 + 2 = 66' in p.locator('.bk-note').inner_text()
+    tap('send')
     tap('shelf', 'to-school', 'place-2', 'place-1', 'place-0', 'place-3', 'bell',
         'jason', 'move', 'move', 'join', 'turn', 'run', 'mei')
     assert read('schoolOpen')
@@ -87,6 +98,7 @@ def run(browser):
         'beat-0', 'beat-2', 'beat-5', 'beat-6', 'listen')
     p.clock.run_for(270)
     assert p.locator('.bk-play').count() == 1
+    assert p.locator('.bk-slots button').evaluate_all('buttons=>buttons.every(b=>b.offsetWidth>=44)')
     tap('record', 'future')
     assert 'bookcase' in p.locator('.bk-story').inner_text()
     tap('beat-1', 'beat-3', 'beat-4', 'beat-7', 'answer')

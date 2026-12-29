@@ -97,7 +97,8 @@ window.FarmCartography=(()=>{
     const gates=[city.left,'airport',city.right];
     const entries=doors.map((door,i)=>{
       const id=gates[i]==='family-nc'?'neighbor-street':gates[i],place=w.byId.get(id);
-      const name=i===1?(city.id==='boone'?'CLT coach':city.code+' Airport'):
+      const name=i===1?(city.id==='boone'?'Airport bus':city.code+' Airport'):
+        city.id==='boone'&&i===2?'Duck Pond':
         gates[i]==='family-nc'?'Family St':place?.label||[city.l,'',city.r][i];
       return {...door,kind:'gate',id,name,title:place?.title||name};
     });

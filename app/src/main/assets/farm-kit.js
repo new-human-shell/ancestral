@@ -308,10 +308,12 @@ window.FarmKit=(()=>{
   }
   function system(panel,t){
     switcher(panel,'pad','Action button side','pad',choices.pad);
-    switcher(panel,'calendar','Calendar','calendar',['P.A.','old'],
+    switcher(panel,'calendar','Show the year as','calendar',['P.A.','old'],
       ()=>FarmLife.get('oldCalendar',false)?'old':'P.A.',()=>{
         FarmFamilyHistory.toggle();FarmFamilyHistory.counter(document.getElementById('farm-era'),t);
       });
+    const years=FarmFamilyHistory.yearLabels(t);
+    for(const b of panel.querySelectorAll('[data-option=calendar]'))b.textContent=years[b.dataset.value];
     if(window.FarmNameless?.active){panel.append(action('System',()=>FarmSystem.open(),'system','system'));return;}
     panel.append(action('System & permissions',()=>FarmSystem.open(),'system','system'));
     actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),

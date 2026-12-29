@@ -15,7 +15,7 @@ window.FarmWalks=(()=>{
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
         window.FarmVideos?.offer(c),['Stay here',closeModal,'linger'],row('Walk into '+c.name,'town','walk-town'),
-        row(c.id==='boone'?'To the Charlotte coach':'Back to '+c.code,'exit','walk-out')]);
+        row(c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
     view.animate?.(FarmArt.brush(view.a.d),1);
@@ -26,13 +26,14 @@ window.FarmWalks=(()=>{
     const {r,e,text,box}=a,ink='#3d2634',cream='#fff4c3',gold='#ffcb65';
     const spawn={x:57,y:151},targets=[];
     for(const [x,dx,id,to,title,label] of [
-      [25,-1,'exit','airport',c.id==='boone'?'COACH':c.code,c.id==='boone'?'Coach to CLT':'Back to '+c.code+' airport'],
+      [25,-1,'exit','airport',c.id==='boone'?'BUS':'AIRPORT',c.id==='boone'?'Bus to Charlotte airport':c.code+' airport'],
       [255,1,'town','crossroads','TOWN',c.name+' · walk into town']]){
       const col=dx<0?'#285472':'#275c52';
       e(x,151,9,2,'#3b273752');r(x-2,133,5,18,ink);r(x-1,136,2,14,'#ca874d');
-      box(x-18,126,37,15,col,ink,gold);text(x-dx*4,131,title,cream);
-      for(let j=0;j<5;j++)r(x+dx*(15-j),133-j,1,1+2*j,gold);
+      box(x-21,126,43,15,col,ink,gold);text(x-dx*4,131,title,cream);
+      for(let j=0;j<5;j++)r(x+dx*(18-j),133-j,1,1+2*j,gold);
       targets.push({kind:'portal',townLink:true,id,to,label,x,y:151,dir:dx<0?'left':'right',
+        verb:dx>0?'Walk into town':c.id==='boone'?'Take the bus':'Go to airport',
         arrival:dx<0?spawn:{x:223,y:151},hitbox:{x:x-23,y:119,w:46,h:46}});
     }
     targets.push({kind:'look',townRoads:true,id:'view',x:look.x,y:look.y,label:look.label,

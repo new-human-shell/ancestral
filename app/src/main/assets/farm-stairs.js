@@ -136,7 +136,7 @@ window.FarmStairs=(()=>{
       stop?line:'You’re on '+n+'. '+(guess?'You picked '+guess+'.':'You can try it one step at a time.'),
       stop&&a===4&&b===6?'“I thought it had to be twenty-four. Twelve works. I can do it again and then I get twenty-four.”':''
     ].filter(Boolean),[
-      ...(!n&&!guess?[meet,Math.min(24,meet+a),Math.max(a,b)].sort((j,k)=>j-k).map(m=>['Step '+m,()=>stairs(v,n,m),'guess'+m]):[]),
+      ...(!n&&!guess?[meet,Math.min(24,meet+a),Math.max(a,b)].sort((j,k)=>j-k).map(m=>['Step '+m,()=>stairs(v,n,m),'guess'+m,'','instrument']):[]),
       !stop&&['Walk one step',()=>advance(true),'one'],
       !stop&&['Next sound',()=>advance(false),'next'],
       stop&&['Change the spacing',()=>stairs((v+1)%offsets.length),'change'],

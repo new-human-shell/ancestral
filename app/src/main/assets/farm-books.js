@@ -25,7 +25,7 @@ window.FarmBooks=(()=>{
         ...take(/^to-fold$/),
         group('Numbers & machines',take(/^to-(math|sudo|terrible)$/),'Burn Math Class · Sudocode · Terrible Trivia'),
         group('Stories & signs',take(/^to-(abraham|we|radical|writing)$/),'We · Radicalize · A history of writing'),
-        group('Through the doors',take(/^to-(school|workshop)$/),'New Human School · The weaving room'),
+        group('School & workshop',take(/^to-(school|workshop)$/),'New Human School · The weaving room'),
         ...buttons
       ]);
       return;
@@ -129,10 +129,13 @@ window.FarmBooks=(()=>{
         (text?'<p class="bk-story">'+esc(text)+'</p>':'')+body.join('')+
         (notice?'<p role="status" class="bk-status">'+esc(notice)+'</p>':'')+
         (buttons.length?'<div class="bk-choices">'+buttons.join('')+'</div>':'')+
-        (hint?'<details class="bk-help"><summary>A note in the margin</summary><p>'+esc(hint)+'</p></details>':'')+'</section>';
+        (hint?'<details class="bk-help"><summary>Notes &amp; hints</summary><p>'+esc(hint)+'</p></details>':'')+'</section>';
       showModal(esc(titles[id]),'farm-books',html,()=>{});
       const root=modal.querySelector('.bk');
       browse(root,id);
+      root.querySelector('.bk-help')?.addEventListener('toggle',e=>{
+        if(e.target.open)e.target.scrollIntoView({block:'nearest'});
+      });
       modal.scrollTop=previous===view?top:0;
       previous=view;
       function perform(key){

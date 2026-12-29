@@ -132,6 +132,10 @@ def run(browser):
     search.fill('pArK')
     search.press('Enter')
     offer('Parker')
+    ev("Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('blocked')}}})")
+    choice('join-copy').tap()
+    assert p.get_by_label('Invitation link').input_value().startswith(BASE+'#play=')
+    assert 'choose Copy' in p.inner_text('[data-copy-help]')
     profile = ev("requests.filter(r=>r.op==='play-offer').at(-1).profile")
     assert set(profile) == {'name', 'sex', 'appearance'} and profile['name'] == 'Parker'
     assert '1202555' not in ev("JSON.stringify(requests.filter(r=>r.op==='play-offer'))")
@@ -146,6 +150,13 @@ def run(browser):
     draft = p.get_by_label('Invitation text')
     assert draft.is_editable() is False
     message = draft.input_value()
+    assert 'Enter code screen' in message and 'Phone →' not in message
+    choice('keys-select').tap()
+    assert 'choose Copy' in p.inner_text('[data-copy-help]')
+    ev("navigator.clipboard.writeText=async text=>window.copied=text")
+    choice('keys-select').tap()
+    assert ev("window.copied") == message and not p.locator('[data-copy-help]').count()
+    assert p.inner_text('[data-copy-success]') == 'Copied.'
     assert BASE + '#join=' + 'c' * 32 in message.split()
     assert '+1202555' not in message and 'private note' not in message
     assert 'private note' not in ev('JSON.stringify(requests)')

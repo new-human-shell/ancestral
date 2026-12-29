@@ -27,6 +27,16 @@ def run(browser):
         p.clock.run_for(100)
         assert ev('!modal.open&&!FarmFollow.target'),ev('modal.innerText')
         assert not errors,errors
+    initial=p.viewport_size
+    for width,height in [(390,316),(320,360),(360,480)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        rows=options('M')
+        assert rows.first.inner_text().startswith('Mei')
+        assert rows.first.bounding_box()['y']+rows.first.bounding_box()['height']<=height
+        assert ev("modal.scrollWidth<=modal.clientWidth+1")
+        p.locator('#st [type=search]').press('Enter')
+        assert ev("modal.open") and rows.count()>1
+    p.set_viewport_size(initial)
     for q,code in [('北京','beijing'),('London','london'),('Beijing','beijing')]:
         results=options(q)
         assert results.first.get_attribute('data-destination')==code

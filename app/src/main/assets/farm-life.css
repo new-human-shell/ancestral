@@ -12,6 +12,13 @@
 .life-portrait{width:54px;height:54px;flex:0 0 auto;image-rendering:pixelated;box-shadow:0 0 0 2px #805343;background:#e5b975;margin:3px}
 .life-actions{display:grid;gap:7px;margin-top:14px;grid-template-columns:minmax(0,1fr)}
 .life-actions:empty{display:none}
+[data-kind=life-arcade] .life-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+[data-kind=life-arcade] .life-actions [data-choice^=pad-]{
+  padding:10px 1px;min-height:55px;text-align:center;color:#281d38;background:var(--light);
+  border-color:#5f2c56;box-shadow:inset 0 3px #fff0be,inset 0 -3px #281d3826
+}
+[data-kind=life-arcade] .life-actions [data-choice^=pad-]:active{box-shadow:inset 0 3px #281d3850}
+[data-kind=life-arcade] .life-actions :is([data-choice=done],[data-choice=ready]){grid-column:1/-1}
 .life-option{
  text-align:left;padding:10px 13px;background:#fff1c7;color:#512e24;border:2px solid #986039;
  border-bottom-width:3px;border-radius:5px;box-shadow:inset 0 2px #fff9e3;min-height:45px;
@@ -23,6 +30,28 @@
 .life-pixel{display:block;width:100%;height:auto;image-rendering:pixelated;box-shadow:0 0 0 2px #5f3941;margin:7px auto 13px;background:#243047}
 .life-line{display:flex;flex-wrap:wrap;gap:6px}
 .life-line button{flex:1 1 72px;min-height:42px}
+#modal[data-kind=life-bells] .life-line,
+#modal[data-kind=life-crayons] .life-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#modal[data-kind=life-bells] .life-line button,
+#modal[data-kind=life-crayons] .life-line button{min-height:44px;text-align:center;font-size:18px;padding:1px}
+#modal[data-kind=life-bells] .life-line button.chosen{background:#ffed8b;color:#442535;box-shadow:inset 0 -3px #eeae44}
+#modal[data-kind=life-crayons] .life-line{margin-bottom:7px}
+#modal[data-kind=life-crayons] .life-line button{border:2px solid #684339;color:#48272b}
+#modal[data-kind=life-crayons] .life-line button[aria-pressed=true]{box-shadow:inset 0 0 0 3px white;outline:2px solid #2a3849}
+#modal[data-kind=life-crayons] .life-line button[aria-pressed=true]:empty::after{content:'✓';color:white;text-shadow:1px 1px #241c2d}
+#modal[data-kind=life-crayons] .life-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:7px}
+#modal[data-kind=life-crayons] .life-actions [data-within=""]{grid-column:auto;padding-inline:3px;text-align:center}
+#modal[data-kind=life-crayons] .life-actions .way-choice{padding-right:19px}
+#modal[data-kind=life-crayons] .life-actions .way-choice::after{right:6px}
+#modal[data-kind=life-crayons] .life-actions [data-choice=pin]{color:#fff6d9;background:#245350;box-shadow:inset 0 2px #68a188;border-color:#16353b}
+#modal[data-kind=life-crayons] .life-actions button:not([data-within=""]){grid-column:1/-1}
+#modal[data-kind=life-crayons] .life-actions button:disabled{opacity:.6}
+#modal .life-actions [data-choice=abc-house] canvas{float:left;image-rendering:pixelated;margin:5px 9px 0 0}
+@media(max-height:640px){
+ #modal[data-kind=life-workbench] .life-speaker{margin:6px 0}
+ #modal:is([data-kind=life-workbench],[data-kind=life-cubbies]) .life-actions{margin-top:8px;gap:5px}
+ #modal:is([data-kind=life-workbench],[data-kind=life-cubbies]) .life-actions button{padding-block:6px}
+}
 .life-foot{font:11px/1.35 monospace;color:#73554c;margin-top:12px;text-align:center}
 .little-life textarea,.little-life input[type=text]{width:100%;padding:10px;background:#fffbdf;color:#412e33;border:2px solid #825631;font-size:16px}
 .little-life textarea{min-height:100px}

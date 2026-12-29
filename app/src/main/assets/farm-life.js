@@ -114,7 +114,7 @@ window.FarmPage=(()=>{
     const [label,click,key,caption]=row;
     const b=document.createElement('button');b.type='button';b.textContent=label;b.className='life-option';
     if(key)b.dataset.choice=key;
-    if(click===closeModal||/^(step away|walk away|walk on|go on walking|leave|close|done)$/i.test(label))b.dataset.dismiss='';
+    if(click===closeModal||/^(step away|walk away|walk on|go on walking|leave|close|done|see you later|see you at lunch|see you around|leave it there|put it down|put it back)$/i.test(label))b.dataset.dismiss='';
     if(row[4]==='instrument')b.dataset.instrument='true';
     if(caption){const s=document.createElement('small');s.textContent=caption;b.appendChild(s);}
     b.onclick=()=>typeof click==='function'?click():open(click);

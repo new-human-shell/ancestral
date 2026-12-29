@@ -96,7 +96,7 @@ window.FarmSpaceSearch=(()=>{
           r.key.startsWith(q)?1:city&&alias.includes(q)?2:
           r.key.split(' ').some(s=>s.startsWith(q))?3:
           q.length>1&&r.key.includes(q)?4:
-          words.every(s=>r.key.includes(s))?5:
+          words.length>1&&words.every(s=>r.key.includes(s))?5:
           q.length>1&&words.every(s=>r.terms.includes(s))?6:
           !person&&words.length>1&&words.every(s=>(r.key+' '+r.terms+' '+r.context).includes(s))?7:8;
         if(score===8)continue;
@@ -105,7 +105,7 @@ window.FarmSpaceSearch=(()=>{
         const remote=!person&&top.type==='city'&&top.id!==FarmTowns.key&&top!==r;
         if(remote&&(top.key.startsWith(q)||top.terms.split(' ').includes(q)))continue;
         const hit=person?{...r,visit:()=>jump(r,fold)}:r;
-        ranked.push({hit,score,remote:remote?top.id:'',priority:city?0:person?1:remote?3:2});
+        ranked.push({hit,score,remote:remote?top.id:'',priority:city?0:r.role?1:person?2:remote?4:3});
       }
       ranked.sort((a,b)=>a.score-b.score||a.priority-b.priority||a.hit.name.localeCompare(b.hit.name));
       const shown=new Set();

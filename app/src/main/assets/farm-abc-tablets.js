@@ -67,7 +67,12 @@ window.FarmABCTablets=(()=>{
     };
   }
   function entry(){
-    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace, count carrots, find pictures and match twins.'];
+    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace, count and match'];
   }
-  return {place,makeStamp,entry};
+  function markEntry(root){
+    const icon=makeStamp();
+    icon.setAttribute('aria-hidden','true');
+    root.querySelector('[data-choice=abc-house]').prepend(icon);
+  }
+  return {place,makeStamp,entry,markEntry};
 })();

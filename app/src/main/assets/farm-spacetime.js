@@ -140,8 +140,7 @@ window.FarmSpaceTime=(()=>{
     showModal('Space Time','spacetime',`<div id="st">
       <div class="st-tools">
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
-        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">Go to @</button>
-          <div aria-live="polite"><span></span><time></time></div>
+        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
           <button type="button" data-st="reset-at" title="Reset @ to home" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
@@ -179,7 +178,7 @@ window.FarmSpaceTime=(()=>{
       const p=at();
       jump.disabled=!p;
       reset.hidden=!FarmLife.household||p?.home===true;
-      get('.st-at span').textContent=p?p.label:'No saved spot';
+      get('#st-mark span').textContent=p?p.label:'No saved spot';
       get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
       jump.title=p?'Go to @ · '+p.label:'Save a spot first';
     }
@@ -287,13 +286,23 @@ window.FarmSpaceTime=(()=>{
       if(e.key!=='Enter'||e.isComposing||!fold(find.value))return;
       const choices=command(fold(find.value));
       e.preventDefault();e.stopPropagation();
-      if(!choices)list.querySelector('[data-destination]')?.click();
-      else if(choices.length===1)list.querySelector('[data-follow]')?.click();
-      else msg.textContent='Choose a name below.';
+      if(choices){
+        if(choices.length===1)list.querySelector('[data-follow]')?.click();
+        else if(choices.length)msg.textContent='Choose a name below.';
+        return;
+      }
+      const rows=[...list.querySelectorAll('[data-destination]')];
+      const exact=rows.filter(b=>fold(matches.get(b.dataset.destination)?.name||'')===fold(find.value));
+      if(rows.length===1||exact.length===1)(exact[0]||rows[0]).click();
+      else if(rows.length){
+        msg.textContent='Choose a match below.';
+        rows[0].focus();
+      }
     };
     function display(scroll=0){
       matches.clear();
       const q=fold(find.value),choices=command(q);
+      root.classList.toggle('st-searching',!!q);
       const grid=overview&&!q&&orbit.hidden;
       citiesButton.ariaPressed=String(grid);
       foldersButton.ariaPressed=String(!overview&&!q&&orbit.hidden);
@@ -313,7 +322,7 @@ window.FarmSpaceTime=(()=>{
       if(q)for(const result of results)matches.set(result.id,result);
       const temporal=!q&&!row.visit&&stamp;
       get('small').textContent=q?'Tap to go':row.path.slice(-2).join(' › ')||'Space Time';
-      get('strong').textContent=q?results.length+' results':row.visit?'Go to '+row.name+'?':temporal?'Stay right here':row.name;
+      get('strong').textContent=q?(results.length===1?'1 result':results.length+' results'):row.visit?'Go to '+row.name+'?':temporal?'Stay right here':row.name;
       go.textContent=temporal?'Set time':'Teleport';
       go.hidden=!!q||(!row.visit&&!stamp);
       msg.textContent=stamp==='home'?'Return to the live clock':stamp?stamp+(run.ariaPressed==='true'?' · Running':' · Paused'):'';

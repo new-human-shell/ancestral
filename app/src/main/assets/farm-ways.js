@@ -20,10 +20,11 @@ window.FarmWays=(()=>{
       const size=Math.ceil((rows.length-at)/(n-parts.length));
       const block=rows.slice(at,at+size),names=block.map(title);
       const first=names[0],last=names.at(-1);
-      const range='Choices '+(at+1)+'–'+(at+size);
-      // Long titles still need all their words. Give them the second line.
+      // Keep the actual choices on the button, even for longer phrases.
+      // A numbered range alone gives no clue what is behind it.
       const label=first&&last&&first!==last?first+(size===2?' & ':' … ')+last:'';
-      parts.push(group(label&&label.length<=42?label:range,divide(block),label.length>42?label:''));
+      const short=label&&label.length<=42;
+      parts.push(group(short?label:first||'More choices',divide(block),short?'':names.slice(1).join(' · ')));
       at+=size;
     }
     return parts;
@@ -63,7 +64,7 @@ window.FarmWays=(()=>{
       kind==='life-midnight'&&/^lane[0-2]$/.test(key(b));
     const controls=entries.filter(isTool);
     const options=entries.filter(b=>!isTool(b));
-    const exit=options.find(b=>!b.ways&&title(b)==='Step away');
+    const exit=options.find(b=>!b.ways&&(title(b)==='Step away'||b.matches?.('.away-actions > [data-dismiss]')));
     let rows=compact(layout(options.filter(b=>b!==exit),kind,exit));
     if(exit)rows.push(exit);
     if(rows.length>4)rows=[rows[0],rows[1],group('More choices',rows.slice(2,-1),rows.slice(2,-1).map(title).join(' · ')),rows.at(-1)];

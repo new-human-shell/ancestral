@@ -319,10 +319,10 @@ window.FarmFlights=(()=>{
     const blocks=[],block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
     const spawn={x:120,y:163};
     const targets=[
-      {kind:'portal',id:'exit',label:at.name+' · walk into town',dir:'down',to:'town-walk',
+      {kind:'portal',id:'exit',verb:'Walk into town',label:at.name+' · walk into town',dir:'down',to:'town-walk',
         x:120,y:200,arrival:spawn,hitbox:{x:92,y:181,w:56,h:30}},
-      {kind:'look',flights:true,id:'tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
-      {kind:'look',flights:true,id:'board',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
+      {kind:'look',flights:true,id:'tickets',verb:'Tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
+      {kind:'look',flights:true,id:'board',verb:'Gate 1',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
     ];
     a.horizon(61,night);
     const snow=at.id==='edmonton'&&(t.month>=10||t.month<4);

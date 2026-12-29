@@ -67,7 +67,7 @@ window.FarmSignal=(()=>{
       ['madeleine',wrong?'That’s the other end of town. Just try again. It’s a bell.':'The line to the market has the low bell. Strand gets the middle one. High for the water.'],
       ...set.map((v,j)=>(j<i?'✓ ':j===i?'→ ':'')+v[1])
     ],[
-      ...bellsAt.map((s,j)=>[s,()=>press(j),'bell'+j]),
+      ...bellsAt.map((s,j)=>[s,()=>press(j),'bell'+j,'','instrument']),
       !FarmScore.inspect().enabled&&['Turn music on',()=>{FarmScore.listenHere();dispatch(round,notes,wrong);},'listen'],
       ['What did I get right?',()=>dispatch(round,notes),'check'],back
     ],(a,n)=>desk(a,n,set.length,notes,wrong),97);
@@ -83,7 +83,7 @@ window.FarmSignal=(()=>{
       'Tap a bell to change its note. The driver will hear this one all the way down the line.'
     ],[
       ['Listen to all four',play,'play'],
-      ...q.map((p,j)=>['Bell '+(j+1)+' · '+['do','mi','sol','la','do ↑'][p],()=>ring(j),'pitch'+j]),
+      ...q.map((p,j)=>['Bell '+(j+1)+' · '+['do','mi','sol','la','do ↑'][p],()=>ring(j),'pitch'+j,'','instrument']),
       ['Call her down',()=>{save('madeleine',{ring:q});FarmScore.phrase(q,false);story('Last person out',[
         'There’s a loud series of clatters from the stairs.',
         ['madeleine','Was I supposed to get my chair? Everybody else brought their chair.']

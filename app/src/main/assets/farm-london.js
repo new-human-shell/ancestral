@@ -273,7 +273,7 @@ window.FarmLondon=(()=>{
       memory={night:t.night,floor,blocks};
     }
     const {floor,blocks}=memory,targets=[];
-    const stop=(id,label,x,y,l,u,width,height)=>targets.push({id,label,kind:'look',londonWalk:true,x,y,hitbox:{x:l,y:u,w:width,h:height}});
+    const stop=(id,label,x,y,l,u,width,height,verb)=>targets.push({id,label,verb,kind:'look',londonWalk:true,x,y,hitbox:{x:l,y:u,w:width,h:height}});
     for(const s of nodes){
       const {x,y,id,name}=s;
       const entry=entrance(s);
@@ -285,11 +285,10 @@ window.FarmLondon=(()=>{
           targets.push({kind:'portal',id:'door-'+id+side,label:name,enter:true,to,
             x:u+dx,y:y+17,dir:'up',arrival:{x:u,y:y+29},hitbox:{x:u+dx-half,y:y-34,w:2*half,h:44}});
         }
-        stop(id,name+' · Notice',paper,y+17,paper-12,y-28,25,34);
-        targets.at(-1).verb='Read notice';
+        stop(id,name+' · Notice',paper,y+17,paper-12,y-28,25,34,'Read notice');
       }else stop(id,name,x,y+11,x-76,y-109,152,118);
-      if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42);
-      if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55);
+      if(s.station)stop('tube-'+id,'Tube · '+s.station,x-68,y+32,x-87,y-4,38,42,'Take the Tube');
+      if(bankIds.includes(id))stop('atm-'+id,'Bank Machine™',x+68,y+32,x+45,y-18,46,55,'Use ATM');
     }
     const portal=(id,to,label,x,y,ax,ay)=>targets.push({kind:'portal',id,to,label,x,y,arrival:{x:ax,y:ay},hitbox:{x:x-32,y:y-12,w:64,h:26}});
     portal('exit','london-street','Westminster · Return to junction',883,1104,957,1088);

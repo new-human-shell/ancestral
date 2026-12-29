@@ -199,7 +199,19 @@ window.FarmDevices=(()=>{
     return (hue*60+390)%360;
   }
   // Only a screen opened from this player's handset gets a route back.
-  // Replacing the dialog discards its route, including on a change of player.
+  // Carry the same button only within phone screens. A walk, a change
+  // of player or a new story scene must never reopen the old handset.
+  const phoneScreens=new Set([
+    'system','life-updates','life-transfer','farm-kit','farm-controls',
+    'life-cards','life-contact-add','life-calls','life-messages','life-porch',
+    'life-globe','life-overworld','life-flights','spacetime',
+    'life-score','life-videos','farm-desk','farm-gpt','life-notes','yahweh'
+  ]);
+  function phoneLink(next){
+    if(!modal.open||!phoneScreens.has(next)||!phoneScreens.has(modal.dataset.kind))return;
+    const link=modal.querySelector('.dialog-head .pocket-return');
+    if(link?.samePlayer()&&FarmGame.isOpen())return link;
+  }
   function launch(id,click,grid){
     const top=grid.scrollTop;
     click();
@@ -207,11 +219,13 @@ window.FarmDevices=(()=>{
     const head=modal.querySelector('.dialog-head');
     if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
     const back=document.createElement('button');
+    const player=FarmLife.role;
+    back.samePlayer=()=>FarmLife.role===player&&(window.FarmNameless?.active||FarmFamilyKeys.authorized());
     back.type='button';back.className='pocket-return';
     back.title='Back to my phone';back.setAttribute('aria-label',back.title);
     back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
     back.onclick=()=>{
-      if(!back.isConnected||!modal.open)return;
+      if(!back.isConnected||!modal.open||!back.samePlayer())return;
       home();
       const apps=modal.querySelector('.pocket-main');
       if(!apps)return;
@@ -858,7 +872,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,phoneLink,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };

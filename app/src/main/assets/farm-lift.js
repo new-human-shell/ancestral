@@ -157,17 +157,25 @@ window.FarmLift=(()=>{
   }
   function visit(f){
     const s=read(),d=D().floors[f],same=s.begun&&stage()===f;
+    const samePerson=name(2*f)===name(2*f+1);
+    const who=i=>name(i)+(samePerson?' at '+info(i)[2]:'');
     page(d.name,card('pair',{f},128),[
       same?hook(s):'Both doors are open on this landing. You can go back and forth between the two minutes.'
     ],[
       same&&['Pick up the move',resume,'move'],
-      ...[0,1].map(v=>{const i=2*f+v,q=info(i);return [q[0],()=>go(room(i)),'side'+v,q[1]+' · '+q[4]];}),
-      ...[0,1].map(v=>{const i=2*f+v;return ['A minute with '+name(i),()=>talk(i),'meet'+v,info(i)[4]];}),
-      ['A gap between the doors',()=>go(iso(f)),'between',d.room],
-      f===7&&['The crank at the gym door',()=>FarmLiftChairs.hall(),'chairs','Two rails at once'],
-      ['Look in the drawer',()=>pads(f),'pads',d.item],
-      ['Practice the turns',()=>rack(f),'rail'],['Try the lift',()=>W().start(f,true),'winch'],
-      ['All the doors',directory,'pass'],close
+      FarmPage.group('Explore this landing',[
+        ...[0,1].map(v=>{const i=2*f+v,q=info(i);return [q[0],()=>go(room(i)),'side'+v,q[1]+' · '+q[4]];}),
+        ['A gap between the doors',()=>go(iso(f)),'between',d.room],
+        ['All the doors',directory,'pass']
+      ],info(2*f)[0]+' · '+info(2*f+1)[0]),
+      FarmPage.group('Stop for a chat',[0,1].map(v=>{
+        const i=2*f+v;return ['A minute with '+who(i),()=>talk(i),'meet'+v,info(i)[4]];
+      }),who(2*f)+' · '+who(2*f+1)),
+      FarmPage.group('Practice the move',[
+        ['Practice the turns',()=>rack(f),'rail'],['Try the lift',()=>W().start(f,true),'winch'],
+        f===7&&['The crank at the gym door',()=>FarmLiftChairs.hall(),'chairs','Two rails at once'],
+        ['Look in the drawer',()=>pads(f),'pads',d.item]
+      ]),close
     ],'Landing '+(f+1)+' · On three','upright',162);
   }
   function rack(f=0){

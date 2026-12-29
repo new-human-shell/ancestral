@@ -6,6 +6,8 @@
 .sr [data-sr=seats] button small {font-size:15px;line-height:1.05}
 .sr .sr-keys button[aria-pressed=true] {color:#fff7ca;background:#305052;box-shadow:inset 0 2px #629a82;border-color:#233143}
 .sr .sr-keys button:focus-visible {outline:3px solid #ac3f23;outline-offset:1px}
-.sr .sr-tip {font:600 14px/1.36 system-ui,sans-serif;text-align:center;color:#255151;margin:9px 0}
+.sr .sr-tip {font:20px/1.06 var(--farm-pixel);text-align:center;color:#255151;margin:9px 0}
+.sr+.life-actions .sr-ready{background:#245350;color:#fff6d9;border-color:#16353b;box-shadow:inset 0 2px #68a188}
+.sr:has([data-sr=spokes],[data-sr=slide])+.life-actions{margin-top:8px}
 .sr [data-sr=slide] button {font-size:21px}
 @media (max-height:460px) {.sr canvas {max-width:55vh}}

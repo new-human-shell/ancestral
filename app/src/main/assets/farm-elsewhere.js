@@ -60,14 +60,19 @@ window.FarmElsewhere=(()=>{
     modal.scrollTop=0;modalContent.scrollTop=0;
     return root;
   }
-  function page(title,copy,choices=[],top=''){
+  function page(title,copy,choices=[],top='',folders){
     const commands={},buttons=choices.map(([name,fn],i)=>{
       commands[i]=fn;return action(i,name);
     }).join('');
     const root=panel(title,top+'<p>'+esc(copy)+'</p><div class="away-actions">'+buttons+btn('Done','close-modal')+'</div>',commands);
     const box=root.querySelector('.away-actions');
     // Group story choices, never the directional pads or copier switches.
-    if(box.childElementCount>4)FarmPage.arrange(box,[...box.children]);
+    if(box.childElementCount>4){
+      const done=box.lastElementChild;
+      done.dataset.dismiss='';
+      const rows=[...box.children].slice(0,-1);
+      FarmPage.arrange(box,[...(folders?folders(rows):rows),done]);
+    }
     return root;
   }
   function motion(node,draw,fps=15){
