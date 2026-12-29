@@ -156,7 +156,7 @@ final class AppUpdates {
             JSONObject entry = apps.getJSONObject(i);
             if (!host.getPackageName().equals(entry.getString("packageName"))) continue;
             if (found != null || !APK.equals(entry.getString("url"))
-                || !entry.getString("versionName").matches("[0-9]{1,6}([.][0-9]{1,6}){2}")
+                || !entry.getString("versionName").matches("[0-9]+([.][0-9]+){2}")
                 || !entry.getString("sha256").matches("[0-9a-f]{64}")
                 || entry.getLong("versionCode") < 1) throw new IOException();
             found = entry;

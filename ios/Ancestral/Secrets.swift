@@ -104,7 +104,7 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
         guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 512 * 1024,
               let receipt = try JSONSerialization.jsonObject(with:data) as? [String:Any],
               let version = receipt["version"] as? String,
-              version.range(of:#"\A[0-9]{1,6}([.][0-9]{1,6}){2}\z"#,options:.regularExpression) != nil,
+              version.range(of:#"\A[0-9]+([.][0-9]+){2}\z"#,options:.regularExpression) != nil,
               let hashes = receipt["sha256"] as? [String:String], let hash = hashes[name],
               hash.range(of:#"\A[0-9a-f]{64}\z"#,options:.regularExpression) != nil else {
             throw URLError(.badServerResponse)

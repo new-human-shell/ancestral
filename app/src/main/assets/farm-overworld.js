@@ -170,6 +170,13 @@ window.FarmOverworld=(()=>{
     area('roads','iv','Isla Vista','palm','Isla Vista · by bicycle','coast',[
       make('iv-street','Pardall','path','Isla Vista · Pardall Road','Freebirds Silvergreens IV Drip bicycles playground'),
       make('iv-houses','Rentals','house','Isla Vista · rental office','Erin keys eclipse old duplex'),
+      // In the public story, doors to a past chapter have an inside even
+      // outside the chapter dates. The occupants still follow the calendar.
+      window.FarmNameless?.active&&make('iv-erin','The duplex','house','Erin’s duplex','Isla Vista'),
+      window.FarmNameless?.active&&make('iv-lease','The rental','flat','Abrego Road · September rental','lease'),
+      window.FarmNameless?.active&&make('iv-bungalow','Bungalow','house','The blue bungalow','Isla Vista'),
+      window.FarmNameless?.active&&make('iv-hive','Inside','attic','The Beehive · Inside','apartment'),
+      window.FarmNameless?.active&&make('iv-room','Mei’s room','flat','Mei’s room · Abrego','Solomon'),
       make('iv-plaza','Bagel Cafe','cup','Bagel Cafe and Owner Guy’s','ONAGIAI laundry burritos'),
       make('iv-beehive','The Beehive','house','The Beehive · upstairs balcony','Helen Debbie Breezy Lauren Avery'),
       make('iv-abrego','Abrego Road','house','Abrego Road','Mei Solomon'),
@@ -192,6 +199,7 @@ window.FarmOverworld=(()=>{
       make('cherokee-bar','Frankie’s','radio','Frankie’s bar','beer wrestling')
     ],'California');
     area('roads','sea','Santa Barbara','school','Santa Barbara','coast',[
+      window.FarmNameless?.active&&make('cep-room','Lab','books','Inside the CEP lab','UCSB meeting room'),
       make('cep-court','CEP','books','Center for Evolutionary Psychology','UCSB lab Daniel John Leda Wednesday meetings Debbie Mei Rachel Joel Danielle Sangin Max Bagel'),
       make('santabarbara','Campus','school','Santa Barbara · by the sea','university'),
       make('campus-courtyard','Courtyard','arcade','The courtyard','graduate school'),

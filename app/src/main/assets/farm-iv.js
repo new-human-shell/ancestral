@@ -239,7 +239,7 @@ window.FarmIV=(()=>{
         ['Ask for a free bagel',()=>one('Bagel Cafe','“You’re the second person to ask me that.”'),'free'],leave]);
       case 'play':return scene('Children’s Park','Two swings. The lower one is going all by itself.',[
         ['Take the other swing',()=>one('Over the fence','At the very top of the arc you can see a little stripe of Pacific.'),'swing'],leave]);
-      case 'door':return FarmIVHistory.chapter(t)?FarmIVHistory.abrego(t):room(t)?open('iv-room'):scene('Abrego Road','A different name on the bell. Mei lives here from August 2016 through the end of 2017.',[tickets,leave]);
+      case 'door':return FarmIVHistory.chapter(t)?FarmIVHistory.abrego(t):!FarmIVHistory.blocked('iv-room',t)?open('iv-room'):scene('Abrego Road','A different name on the bell. Mei lives here from August 2016 through the end of 2017.',[tickets,leave]);
       case 'bell':case 'bell-note':
         if(id==='bell'&&!FarmIVHistory.blocked('iv-hive',t))return open('iv-hive');
         return scene('The Beehive','“Who lives here?” you ask. Nobody seems entirely sure. A cord runs from the bell up to the second-floor balcony.',[

@@ -21,3 +21,9 @@ Use this page to resume work across releases. The private feature inventory stay
 ## Reproduction
 
 The Chromium checks live in tests. Start with farm-reconnections, farm-cameos, farm-contact-tabs, farm-contact-invites, farm-together, farm-we-hall, farm-we-doors, farm-we-reader, farm-windows, farm-spacetime-at and farm-family-tablet. The multiplayer and invitation fixtures use the corresponding local worker. They do not send real invitations.
+
+## Further checkpoints
+
+- 0.96.5 gives Space Time nineteen city postcards, direct trips to people and times, quiet following and the optional glasses. The phone has five pins, a new metric icon, a finer gear and one envelope for messages.
+- 0.96.6 opens a local copy of the game as Nameless at ancestral.run. The visitor has a separate cast and no household credentials. The original entrance remains invitation-only. The camera can save a pixel-art copy.
+- 0.97.0 adds six interiors for Nameless in Isla Vista and at UCSB. It preserves their calendar and the regular players’ story rules. The release tool now increments the feature number independently of both build counters.

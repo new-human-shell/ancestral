@@ -33,7 +33,10 @@ window.FarmIVHistory=(()=>{
     return [['iv-erin','The duplex · Erin'],['iv-lease','Abrego Road'],['iv-hive','The Beehive']]
       .filter(([id])=>access(id,t)).map(([,name])=>name);
   }
+  // A visitor can see each version of these rooms without acquiring any
+  // story keys or changing the apartment hunt.
   function blocked(area,t){
+    if(interior(area)&&window.FarmNameless?.active)return null;
     if(area==='iv-room'&&!FarmIV.room(t))return 'iv-abrego';
     return Object.hasOwn(rooms,area)&&!access(area,t)?rooms[area]:null;
   }
@@ -139,7 +142,7 @@ window.FarmIVHistory=(()=>{
     return false;
   }
   function abrego(t){
-    if(access('iv-lease',t))return open('iv-lease');
+    if(!blocked('iv-lease',t))return open('iv-lease');
     if(chapter(t)){
       const s=hunt(t);
       return scene('Abrego Road',s.invited?'A new lock. Your things are outside under the eaves.':'Rain has darkened the mat at the door.',[
@@ -148,7 +151,7 @@ window.FarmIVHistory=(()=>{
   }
   function where(key,t){
     const d=day(t),h=t.minutes/60;
-    if(key==='erin')return d<20110101?null:access('iv-erin',t)?'iv-erin':'iv-houses';
+    if(key==='erin')return d<20110101?null:shared(t)&&!blocked('iv-erin',t)?'iv-erin':'iv-houses';
     if(key==='breezy'&&d>=20150501&&d<20150613)return 'iv-street';
     if(key==='breezy'&&(d<20150910||d>20170821))return null;
     if(key==='michelle'&&(d<20150909||d>=20160101))return null;
@@ -242,9 +245,9 @@ window.FarmIVHistory=(()=>{
   }
   function use(id,t){
     switch(id){
-      case 'duplex':return access('iv-erin',t)?open('iv-erin'):scene('The duplex','The door is locked.',[leave]);
+      case 'duplex':return !blocked('iv-erin',t)?open('iv-erin'):scene('The duplex','The door is locked.',[leave]);
       case 'office':return rental(t);
-      case 'vacancy':return access('iv-bungalow',t)?open('iv-bungalow'):rental(t);
+      case 'vacancy':return !blocked('iv-bungalow',t)?open('iv-bungalow'):rental(t);
       case 'iv-date':return special(t);
       case 'east':case 'west':return egg(id);
       case 'drawer':return search();

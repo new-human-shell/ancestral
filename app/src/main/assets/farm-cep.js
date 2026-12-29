@@ -6,8 +6,10 @@ window.FarmCep=(()=>{
   const has=id=>id==='cep-court'||id==='cep-room';
   const date=t=>t.year*10000+(t.month+1)*100+t.day;
   const year=()=>FarmDay.time().year;
-  const locked=(t=FarmDay.time())=>t.year<2011||date(t)>=20170821;
-  const meeting=(t=FarmDay.time())=>!locked(t)&&t.dayOfWeek===3&&t.minutes>=720&&t.minutes<900;
+  // Opening the room in the explorer does not restart the old lab.
+  const closed=t=>t.year<2011||date(t)>=20170821;
+  const locked=(t=FarmDay.time())=>closed(t)&&!window.FarmNameless?.active;
+  const meeting=(t=FarmDay.time())=>!closed(t)&&t.dayOfWeek===3&&t.minutes>=720&&t.minutes<900;
   const memorial=(t=FarmDay.time())=>date(t)>=20231110;
   const flowers=()=>FarmElsewhere.ui.get('gardenVisits',[]).length;
   const make=id=>FarmCepMap.make(id);
@@ -21,7 +23,7 @@ window.FarmCep=(()=>{
     if(y<2011||t.minutes<480||t.minutes>=1200)return [];
     const names=[];
     if(id==='cep-room'){
-      if(locked(t))return [];
+      if(closed(t))return [];
       if(wed&&t.minutes>=690&&t.minutes<930)names.push('john','leda');
       names.push(manager);
       if(names.length===1)names.push('sangin','daniel');
@@ -32,7 +34,7 @@ window.FarmCep=(()=>{
       if(today>=firstDay.mei&&(wed||t.dayOfWeek===1))names.push('mei');
       if(debbie&&y===2016&&wed&&t.minutes>=690&&t.minutes<930)names.push('debbie');
     }else if(!inSession){
-      if(!locked(t)){
+      if(!closed(t)){
         if(!wed&&t.dayOfWeek!==2)names.push('rachel');
         if(!wed&&debbie)names.push('debbie');
         if(wed&&debbie&&t.minutes>=930)names.push('debbie');
