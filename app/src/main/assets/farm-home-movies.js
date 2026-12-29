@@ -1,0 +1,226 @@
+/* Only the visible movie has a blob URL. Files stay in the open viewer,
+   outside the story, the family room and the offline cache. */
+'use strict';
+window.FarmHomeMovies=(()=>{
+  const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+  const pad=n=>String(n).padStart(2,'0');
+  function stamp(t){
+    const s=Number.isFinite(t)?Math.floor(t):0;
+    return (s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60);
+  }
+  function television(canvas){
+    const {box,line,r,e,f,fade,stamp}=FarmPlacesArt.kit(canvas);
+    const rim='#271f31',glow='#ffc178';
+    fade(0,76,['#201e34','#332c49','#52405e','#946075','#e79369']);
+    for(let i=0;i<33;i++)r(FarmArt.noise(i,8)%160,FarmArt.noise(i,11)%42,1,1,'#ffe8bc');
+    for(const x of [6,17,29,130,151])stamp('pine',x,71);
+    r(0,68,160,12,rim);e(80,70,57,4,'#171722');
+    for(const side of [-1,1]){
+      line(80,14,80+side*16,3,'#c1c4c8');r(79+side*16,2,3,3,glow);
+      r(76+side*35,64,9,7,'#82483b');
+    }
+    box(29,13,102,54,'#c16542',rim,glow);box(32,16,96,48,'#603947',rim);
+    box(34,18,77,44,'#171a31',rim);
+    for(const [j,c] of ['#57558c','#c77585','#ffad66','#fad993'].entries())r(37,21+j*8,71,9,c);
+    e(70,39,9,9,'#fff3b8');
+    f([[37,54],[37,39],[56,31],[84,51],[108,36],[108,59],[37,59]],'#495079');
+    f([[37,52],[55,46],[72,53],[92,39],[108,46],[108,59],[37,59]],'#214153');
+    for(let y=23;y<59;y+=3)r(37,y,71,1,'#321e371c');
+    for(const y of [26,39]){e(119,y,5,5,rim);e(119,y,4,4,'#e0b275');line(119,y,121,y-3,rim);}
+    for(let y=49;y<59;y+=3)r(114,y,11,1,rim);
+    r(123,60,2,2,'#9de18c');
+  }
+  function attach(box){
+    const panel=box.querySelector('.reel-device'),shorts=box.querySelector('.reel-shorts');
+    const tabs=box.querySelectorAll('[data-reels]');
+    let movie;
+    for(const tab of tabs)tab.onclick=()=>{
+      const device=tab.dataset.reels==='device';
+      tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===tab)));
+      panel.hidden=!device;shorts.hidden=device;
+      if(!device)movie?.pause();
+      else if(!movie)movie=setup(panel);
+    };
+  }
+  function setup(panel){
+    const button=(id,label,mark=label)=>'<button type="button" data-movie="'+id+'" aria-label="'+label+'">'+mark+'</button>';
+    panel.innerHTML='<input type="file" multiple accept="video/*" aria-label="Choose videos" hidden>'+
+      '<div class="movie-empty"><canvas width="160" height="80" aria-hidden="true"></canvas></div>'+
+      '<div class="movie-player" hidden>'+
+        '<div class="movie-title"><bdi></bdi><small></small></div>'+
+        '<div class="movie-stage"><video playsinline preload="metadata" aria-label="Home movie"></video>'+
+        '<canvas aria-hidden="true" hidden></canvas><output hidden></output></div>'+
+        '<div class="movie-tools">'+
+        '<div class="reel-bar"><output>0:00</output><input aria-label="Playback position" type="range" min="0" max="0" step="0.05" value="0"><span>0:00</span></div>'+
+        '<div class="reel-buttons">'+button('prev','Previous video','❙◀')+button('rewind','Back ten seconds','−10')+
+        button('toggle','Play','▶')+button('forward','Forward ten seconds','+10')+button('next','Next video','▶❙')+'</div>'+
+        '<div class="reel-buttons">'+button('pixels','Pixel view','Pixels')+button('speed','Playback speed','1×')+
+        button('mute','Mute')+button('size','Expand')+'</div></div></div>'+
+      '<p class="movie-status" role="status"></p>'+button('choose','Choose videos')+
+      '<p class="movie-private">Choose one or more videos. They stay on this device.</p>'+
+      '<div class="movie-queue"></div>';
+    const find=selector=>panel.querySelector(selector),at=id=>find('[data-movie='+id+']');
+    const picker=find('input'),player=find('.movie-player'),stage=find('.movie-stage'),video=find('video');
+    const canvas=find('.movie-stage canvas'),ctx=canvas.getContext('2d'),message=find('.movie-status');
+    const seek=find('.reel-bar input'),hint=find('.movie-stage output'),queue=find('.movie-queue');
+    const rates=[1,1.25,1.5,2,.5,.75];
+    let files=[],index=0,url='',speed=0,pixels=false,intro=false,frame,fade,tap,drag,level=1;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    television(find('.movie-empty canvas'));
+    const label=(button,name,text=name)=>{button.textContent=text;button.setAttribute('aria-label',name);};
+    function show(line){
+      clearTimeout(fade);hint.textContent=line;hint.hidden=false;
+      fade=setTimeout(()=>hint.hidden=true,950);
+    }
+    function transport(){
+      video.paused?label(at('toggle'),'Play','▶'):label(at('toggle'),'Pause','Ⅱ');
+      label(at('mute'),video.muted?'Unmute':'Mute');
+      seek.value=video.currentTime;
+      find('.reel-bar output').value=stamp(video.currentTime);
+    }
+    // Begin as a tiny moving sprite, then let the original video through.
+    // Once revealed, the device decoder paints directly with no frame copies.
+    function draw(){
+      cancelAnimationFrame(frame);
+      if(intro&&video.currentTime>=.9)intro=false;
+      canvas.hidden=!(pixels||intro)||video.readyState<2||!video.videoWidth;
+      if(canvas.hidden)return;
+      const scale=Math.min(1,128/Math.max(video.videoWidth,video.videoHeight));
+      const w=Math.max(1,Math.round(video.videoWidth*scale)),h=Math.max(1,Math.round(video.videoHeight*scale));
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      ctx.drawImage(video,0,0,w,h);
+      if(!video.paused)frame=requestAnimationFrame(draw);
+    }
+    function play(){
+      const source=url;
+      video.play().catch(error=>{
+        if(source===url&&!video.error&&error.name!=='AbortError')message.textContent='Tap Play to start.';
+      });
+    }
+    function release(){
+      clearTimeout(tap);tap=null;clearTimeout(fade);hint.hidden=true;
+      if(!url)return;
+      video.pause();video.removeAttribute('src');video.load();
+      URL.revokeObjectURL(url);url='';cancelAnimationFrame(frame);canvas.hidden=true;
+    }
+    function select(n){
+      release();
+      index=(n+files.length)%files.length;
+      const file=files[index];
+      queue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
+      find('.movie-title bdi').textContent=file.name;
+      find('.movie-title small').textContent='';
+      seek.max=0;seek.disabled=true;find('.reel-bar span').textContent='0:00';
+      message.textContent='';intro=!pixels&&!reduced.matches;
+      video.src=url=URL.createObjectURL(file);
+      video.playbackRate=rates[speed];transport();play();
+    }
+    video.onloadedmetadata=()=>{
+      if(!video.videoWidth){video.pause();message.textContent='No picture in this file. Try another video.';return;}
+      find('.movie-title small').textContent=video.videoWidth+' × '+video.videoHeight;
+      video.playbackRate=rates[speed];
+    };
+    video.ondurationchange=()=>{
+      const end=video.duration;
+      seek.disabled=!Number.isFinite(end)||end<=0;
+      seek.max=seek.disabled?0:end;find('.reel-bar span').textContent=stamp(end);
+    };
+    video.onplaying=()=>{message.textContent='';transport();draw();};
+    video.onplay=()=>{player.dataset.score='mute';};
+    video.ontimeupdate=video.onvolumechange=transport;
+    video.onseeked=video.onloadeddata=draw;
+    video.onpause=()=>{delete player.dataset.score;cancelAnimationFrame(frame);player.classList.remove('movie-clean');transport();};
+    video.onended=()=>{if(index+1<files.length)select(index+1);};
+    video.onerror=()=>{
+      if(!url)return;
+      message.textContent='This device can’t play that file. Try another video.';
+      intro=false;canvas.hidden=true;transport();
+      if(player.classList.contains('reel-theater'))at('size').click();
+    };
+    at('choose').onclick=()=>{video.pause();picker.click();};
+    picker.onchange=()=>{
+      const chosen=Array.from(picker.files).filter(file=>file.type.startsWith('video/')||!file.type);
+      picker.value='';
+      if(!chosen.length){message.textContent='Choose a video file.';return;}
+      files=chosen;
+      find('.movie-empty').hidden=find('.movie-private').hidden=true;player.hidden=false;
+      label(at('choose'),'Choose other videos');
+      queue.replaceChildren();
+      at('prev').hidden=at('next').hidden=files.length<2;
+      if(files.length>1)files.forEach((file,i)=>{
+        const row=document.createElement('button');row.type='button';
+        row.textContent=(i+1)+'  '+file.name;row.onclick=()=>select(i);queue.append(row);
+      });
+      select(0);
+    };
+    function jump(by){
+      if(seek.disabled)return;
+      video.currentTime=clamp(video.currentTime+by,0,video.duration);
+      show((by>0?'+':'')+by+' s');
+    }
+    seek.oninput=()=>{video.currentTime=Number(seek.value);transport();};
+    at('prev').onclick=()=>select(index-1);at('next').onclick=()=>select(index+1);
+    at('rewind').onclick=()=>jump(-10);at('forward').onclick=()=>jump(10);
+    at('toggle').onclick=()=>video.paused?play():video.pause();
+    at('mute').onclick=()=>{video.muted=!video.muted;};
+    at('speed').onclick=()=>{
+      speed=(speed+1)%rates.length;video.playbackRate=rates[speed];at('speed').textContent=rates[speed]+'×';
+    };
+    at('pixels').setAttribute('aria-pressed','false');
+    at('pixels').onclick=()=>{
+      intro=false;pixels=!pixels;at('pixels').setAttribute('aria-pressed',String(pixels));draw();
+    };
+    at('size').onclick=()=>{
+      const wide=player.classList.toggle('reel-theater');
+      label(at('size'),wide?'Shrink':'Expand');
+      player.classList.remove('movie-clean');
+    };
+    // The two sliders affect this movie only. System volume and brightness
+    // are left alone, even on devices with a hardware-only volume control.
+    stage.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      const bounds=stage.getBoundingClientRect(),left=e.clientX<bounds.left+bounds.width/2;
+      drag={id:e.pointerId,y:e.clientY,x:e.clientX,left,start:left?level:video.volume};
+      stage.setPointerCapture(e.pointerId);
+    };
+    stage.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const delta=drag.y-e.clientY;
+      if(!drag.moved&&Math.abs(delta)<10)return;
+      drag.moved=true;
+      const value=drag.start+delta/(stage.clientHeight*.75);
+      if(drag.left){
+        level=clamp(value,.15,1.5);video.style.filter=canvas.style.filter='brightness('+level+')';
+        show('Brightness '+Math.round(level*100)+'%');
+      }else{
+        const v=clamp(value,0,1);
+        try{video.volume=v;}catch{show('Use volume buttons');return;}
+        video.muted=v===0;
+        show(Math.abs(video.volume-v)>.02?'Use volume buttons':'Volume '+Math.round(v*100)+'%');
+      }
+    };
+    stage.onpointercancel=()=>{drag=null;};
+    stage.onpointerup=e=>{
+      if(drag?.id!==e.pointerId)return;
+      const last=drag;drag=null;
+      if(last.moved||Math.abs(e.clientX-last.x)>12)return;
+      if(tap){clearTimeout(tap);tap=null;jump(last.left?-10:10);return;}
+      if(video.paused){play();return;}
+      tap=setTimeout(()=>{
+        tap=null;
+        if(player.classList.contains('reel-theater'))player.classList.toggle('movie-clean');
+        else video.pause();
+      },265);
+    };
+    const hidden=()=>{if(document.hidden)video.pause();};
+    document.addEventListener('visibilitychange',hidden);
+    const watch=new MutationObserver(()=>{
+      if(panel.isConnected&&modal.open)return;
+      watch.disconnect();document.removeEventListener('visibilitychange',hidden);
+      release();files=[];
+    });
+    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    return video;
+  }
+  return {attach};
+})();

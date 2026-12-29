@@ -161,9 +161,13 @@ window.FarmVideos=(()=>{
     const rows=films(),more=shorts.filter(v=>!library().has(v.id));
     const row=(v,owned)=>'<button type="button" data-film="'+v.id+'"><canvas width="160" height="90" aria-hidden="true"></canvas><span>'+
       esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'Play':'Save and play')+'</small></span><strong aria-hidden="true">▶</strong></button>';
-    const box=FarmPage.show('Videos','<div class="reel"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
+    const box=FarmPage.show('Videos','<div class="reel">'+
+      '<div class="reel-tabs" role="group" aria-label="Video source"><button type="button" aria-pressed="true" data-reels="shorts">Pixel shorts</button>'+
+      '<button type="button" aria-pressed="false" data-reels="device">Home movies</button></div>'+
+      '<div class="reel-shorts"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
       rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">More to watch</div>'+more.map(v=>row(v,false)).join(''):'')+
-      '<p>Find more videos at sparkling spots on airport paths.</p></div>',[],'videos');
+      '<p>Find more videos at sparkling spots on airport paths.</p></div><div class="reel-device" hidden></div></div>',[],'videos');
+    FarmHomeMovies.attach(box);
     for(const film of [...rows,...more]){
       const button=box.querySelector('[data-film="'+film.id+'"]');
       film.make(FarmPlacesArt.kit(button.querySelector('canvas')))(film===shorts[0]?9.4:8);
