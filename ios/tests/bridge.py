@@ -17,6 +17,7 @@ window.calls = [];
 window.prompt = (title, input) => {
   if (title !== 'ancestral-family-store') throw Error(title);
   const [op,...args] = JSON.parse(input);
+  if (op === 'foosballEnabled') return JSON.stringify(window.foosballOptedIn===true);
   if (op === 'mailEnabled') return JSON.stringify(window.mailOptedIn===true);
   if (op === 'spaceReceipt') return JSON.stringify(window.verifyReceipt?.(...args)===true);
   const current = localStorage.getItem('family') || '';
@@ -42,6 +43,10 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
     if(msg.op==='identity-assign')queueMicrotask(()=>porchResult(id,200,{
       role:'p123456789abc',name:msg.profile.name,host:'jason',group:'home'
     }));
+  }
+  if(op==='foosballConfigure'){
+    window.foosballOptedIn=args[1]==='1';
+    window.dispatchEvent(new Event('ancestral-foosball-change'));
   }
   if(op==='mailConfigure'){
     window.mailOptedIn=args[2]==='1'&&!window.rejectMail;
@@ -119,6 +124,32 @@ def check_invitation_scheme(page):
     delegate=(ROOT/'ios/Ancestral/AppDelegate.swift').read_text()
     assert 'ancestral-invite://' not in delegate
     assert page.evaluate("typeof PorchNative.openInvitationPaste === 'undefined'")
+
+def check_foosball(page):
+    native=ROOT/'ios/Ancestral'
+    assert 'FoosballNotifications.swift in Sources' in (ROOT/'ios/Ancestral.xcodeproj/project.pbxproj').read_text()
+    assert 'home?.openFoosball(invite)' in (native/'AppDelegate.swift').read_text()
+    controller=(native/'HomesteadViewController.swift').read_text()
+    assert 'window.FarmFoosball?.openInvite(invite)' in controller
+    assert 'pendingFoosball = id' in controller
+    assert 'await FoosballNotifications.refresh()' in (native/'MailNotifications.swift').read_text()
+    assert not page.evaluate('AncestralFoosball.enabled()')
+    for room in ['family','b'*32]:
+        page.evaluate("room=>AncestralFoosball.configure('a'.repeat(64),true,room)", room)
+        assert page.evaluate('AncestralFoosball.enabled() && !AncestralMail.enabled()')
+        assert page.evaluate("calls.filter(x=>x.op==='foosballConfigure').at(-1).args")==['a'*64,'1',room]
+    page.evaluate("""() => {
+      const invite='f'.repeat(32);
+      for(const kind of ['invite','cancel','clear','untrusted'])AncestralFoosball.notify(invite,kind);
+      AncestralFoosball.notify('invalid','invite');
+    }""")
+    assert page.evaluate("calls.filter(x=>x.op==='foosballNotify').map(x=>x.args)")==[
+        ['f'*32,kind] for kind in ['invite','cancel','clear']]
+    page.evaluate("AncestralFoosball.configure('',false,'family')")
+    assert not page.evaluate('AncestralFoosball.enabled()')
+    page.evaluate("AncestralFoosball.configure('b'.repeat(64),true,'not a room')")
+    assert not page.evaluate('AncestralFoosball.enabled()')
+
 
 def check_mail(page):
     plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
@@ -210,6 +241,7 @@ def main():
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
         check_invitation_scheme(page)
+        check_foosball(page)
         check_mail(page)
         check_icons(page)
         farm.interact(page,'door','home')

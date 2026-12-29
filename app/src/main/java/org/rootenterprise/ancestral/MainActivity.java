@@ -47,6 +47,8 @@ public final class MainActivity extends Activity {
     private PorchNative porch;
     private FamilyMailJob.Bridge mailAlerts;
     private boolean mailReady,pendingMail;
+    private FoosballJob.Bridge foosballAlerts;
+    private String pendingFoosball;
     private AppUpdates updates;
     private FolderStream folders;
     private ChatAssistant assistant;
@@ -93,10 +95,12 @@ public final class MainActivity extends Activity {
             pendingSmsIntent.set(state.getString("smsIntent", "null"));
             pendingBedtime = state.getBoolean("pendingBedtime");
             pendingMail = state.getBoolean("pendingMail");
+            pendingFoosball = state.getString("pendingFoosball");
         } else {
             captureSmsIntent(getIntent());
             pendingBedtime = BedtimeReceiver.OPEN.equals(getIntent().getAction());
             pendingMail = FamilyMailJob.OPEN.equals(getIntent().getAction());
+            pendingFoosball = FoosballJob.openId(this,getIntent());
         }
         getWindow().setStatusBarColor(Color.rgb(54,69,49));
         getWindow().setNavigationBarColor(Color.rgb(54,69,49));
@@ -121,6 +125,7 @@ public final class MainActivity extends Activity {
             syncPorchVisibility();
             mailReady = true;
             openMailIfReady();
+            openFoosballIfReady();
         }));
         mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
                 (id, ok, value) -> runOnUiThread(() -> {
@@ -137,6 +142,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(porch,"PorchNative");
         mailAlerts = new FamilyMailJob.Bridge(this,web);
         web.addJavascriptInterface(mailAlerts,"AncestralMail");
+        foosballAlerts = new FoosballJob.Bridge(this,web);
+        web.addJavascriptInterface(foosballAlerts,"AncestralFoosball");
         accounts = new AccountDrawer(this,web);
         gpt = new GPTBridge(this,web);
         web.addJavascriptInterface(gpt,"AncestralGPT");
@@ -155,6 +162,11 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        String invite = FoosballJob.openId(this,intent);
+        if (invite != null) {
+            pendingFoosball = invite;
+            openFoosballIfReady();
+        }
         if (FamilyMailJob.OPEN.equals(intent.getAction())) {
             pendingMail = true;
             openMailIfReady();
@@ -165,6 +177,14 @@ public final class MainActivity extends Activity {
         }
         if (captureSmsIntent(intent) && web != null)
             web.evaluateJavascript("window.smsIntentAvailable && window.smsIntentAvailable()", null);
+    }
+
+    private void openFoosballIfReady() {
+        if (!resumed || !mailReady || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+        final String invite = pendingFoosball;
+        pendingFoosball = null;
+        if (FoosballJob.current(this,invite))
+            web.evaluateJavascript("window.FarmFoosball?.openInvite("+JSONObject.quote(invite)+")",null);
     }
 
     private void openMailIfReady() {
@@ -589,6 +609,7 @@ public final class MainActivity extends Activity {
         out.putString("smsIntent", pendingSmsIntent.get());
         out.putBoolean("pendingBedtime",pendingBedtime);
         out.putBoolean("pendingMail",pendingMail);
+        out.putString("pendingFoosball",pendingFoosball);
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -696,6 +717,10 @@ public final class MainActivity extends Activity {
             if (request == DevicePermissions.REQUEST) return;
         }
         if(gpt!=null&&gpt.permission(request))return;
+        if (request == FoosballJob.PERMISSION) {
+            if (foosballAlerts != null) foosballAlerts.permissionResult();
+            return;
+        }
         if (request == FamilyMailJob.PERMISSION) {
             if (mailAlerts != null) mailAlerts.permissionResult();
             return;
@@ -726,6 +751,7 @@ public final class MainActivity extends Activity {
         resumed=true;
         if(gpt!=null)gpt.resume();
         syncPorchVisibility();
+        openFoosballIfReady();
         watchSms();
         // Android notification settings can return without a WebView visibility event.
         if (bedtimeReady) bedtimeCommand("sync",null);
@@ -761,6 +787,7 @@ public final class MainActivity extends Activity {
             web.removeJavascriptInterface("AncestralNative");
             web.removeJavascriptInterface("PorchNative");
             web.removeJavascriptInterface("AncestralMail");
+            web.removeJavascriptInterface("AncestralFoosball");
             web.removeJavascriptInterface("AncestralUpdates");
             web.removeJavascriptInterface("Plan");
             web.removeJavascriptInterface("FolderStream");

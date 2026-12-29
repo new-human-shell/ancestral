@@ -35,6 +35,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         showHomestead()
         (window?.rootViewController as? HomesteadViewController)?.setPorchActive(true)
         Task { @MainActor in
+            if await FoosballNotifications.reconcile() {
+                (self.window?.rootViewController as? HomesteadViewController)?.foosballChanged()
+            }
             if await MailNotifications.reconcile() {
                 (self.window?.rootViewController as? HomesteadViewController)?.mailChanged()
             }
@@ -52,11 +55,13 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
         withCompletionHandler completionHandler: @escaping () -> Void) {
         if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
             let identifier = response.notification.request.identifier
+            let invite = response.notification.request.content.userInfo["invite"] as? String
             Task { @MainActor in
                 self.showHomestead()
                 let home = self.window?.rootViewController as? HomesteadViewController
                 if identifier.hasPrefix("bedtime.") { home?.openBedtime() }
                 if identifier == MailNotifications.identifier { home?.openMail() }
+                if identifier == FoosballNotifications.identifier, let invite { home?.openFoosball(invite) }
             }
         }
         completionHandler()

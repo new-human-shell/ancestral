@@ -153,6 +153,14 @@ def run(browser):
     p.clock.run_for(200)
     assert ev("FarmGame.inspect().area==='food-pine-valley'")
     walk('portal', 'glass-doors', 'food-row')
+    assert ev("FarmSpaceTime.open()")
+    p.locator('#st [type=search]').fill('foosball')
+    p.locator('.st-list [data-destination=pine-foosball]').tap()
+    p.clock.run_for(200)
+    assert ev("FarmGame.presence().place==='food-pine-valley' && FarmGame.presence().x===36")
+    choose('foos-npc')
+    assert ev('FarmFoosballGame.active()')
+    snap('foosball')
     assert not errors, errors
     p.close()
 

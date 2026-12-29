@@ -113,6 +113,10 @@ window.FarmSpaceTime=(()=>{
         add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
       }
     }
+    add(entries.get('wilmington'),'pine-foosball','Foosball',()=>{
+      FarmGame.visitPlace('food-pine-valley','foosball');
+      FarmFoosball.table();
+    },'Pine Valley table soccer table football');
     const london=entries.get('london');
     const city=add(london,'square-mile','City of London',()=>FarmLondon.travel('city'),'financial district square mile','city');
     for(const s of FarmLondon.nodes){

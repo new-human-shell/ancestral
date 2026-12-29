@@ -1,5 +1,5 @@
 /* The porch still owns access, room changes, clocks, letters and the yard.
-   This channel carries disposable poses only. No request queue, predictions
+   This channel carries disposable poses and live foosball frames. No request queue, predictions
    across walls, or storage writes. Losing it simply resumes ordinary polls. */
 'use strict';
 window.FarmMotion=(()=>{
@@ -46,8 +46,12 @@ window.FarmMotion=(()=>{
         },2500);
       }
       if(Number.isFinite(packet.pong)){seenAt=now;attempt=0;return;}
+      if(packet.foos){
+        window.FarmFoosball?.receive(packet.foos);
+        return;
+      }
       if(Array.isArray(packet.peers)){
-        peers=packet.peers.filter(k=>['jason','ramya','mei','luna'].includes(k));
+        peers=packet.peers.filter(k=>allowed(k));
         for(const k of poses.keys())if(!peers.includes(k))poses.delete(k);
         previous=null;flush();return;
       }
@@ -99,5 +103,10 @@ window.FarmMotion=(()=>{
     if(walking||performance.now()-lastMove<1100)return 105;
     return 465;
   }
-  return {connect,reset,wants,paint,tick,delay,sample};
+  function foosball(id,peer,frame){
+    if(!ready||!peers.includes(peer)||socket.readyState!==1||socket.bufferedAmount>2048)return false;
+    socket.send(JSON.stringify({foos:{id,frame}}));
+    return true;
+  }
+  return {connect,reset,wants,paint,tick,delay,sample,foosball};
 })();

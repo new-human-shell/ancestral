@@ -36,7 +36,8 @@ window.FarmPocket=(()=>{
     const storm=FarmIV.phone(FarmDay.time());
     FarmDirectory.open('messages',directory(thread),[
       ['Message history',()=>FarmMail.open(),'message-history'],
-      !FarmLife.visiting&&['Phone texts',FarmMessages.phoneTexts,'phone-texts'],back
+      !FarmLife.visiting&&['Phone texts',FarmMessages.phoneTexts,'phone-texts'],
+      FarmTogether.active()&&['Foosball',FarmFoosball.inbox,'foosball'],back
     ],[
       storm,familyNow()&&['Howse · Story chat',()=>FarmDevices.family(),'family']
     ],[],prefer==='game'?'game':'',conversations);

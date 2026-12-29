@@ -21,21 +21,30 @@ import UserNotifications
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier:taskID,using:.main) { task in
             let work = Task { @MainActor in
-                let success = await refresh()
+                schedule()
+                let games = await FoosballNotifications.refresh()
+                let success = await refresh() && games
                 task.setTaskCompleted(success:success && !Task.isCancelled)
             }
             task.expirationHandler = { work.cancel() }
         }
     }
 
-    @discardableResult private static func schedule() -> Bool {
-        guard enabled else { return false }
+    @discardableResult static func schedule() -> Bool {
+        guard (enabled || FoosballNotifications.enabled),
+              UIApplication.shared.backgroundRefreshStatus == .available else { return false }
         let request = BGAppRefreshTaskRequest(identifier:taskID)
         request.earliestBeginDate = Date(timeIntervalSinceNow:15*60)
         do {
             try BGTaskScheduler.shared.submit(request)
             return true
         } catch { return false }
+    }
+
+    static func cancelIfUnused() {
+        if !enabled && !FoosballNotifications.enabled {
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier:taskID)
+        }
     }
 
     private static func clearAlert() {
@@ -49,7 +58,7 @@ import UserNotifications
         defaults.removeObject(forKey:read)
         defaults.removeObject(forKey:notified)
         try? Secrets.remove(credential)
-        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier:taskID)
+        cancelIfUnused()
         clearAlert()
     }
 
@@ -104,8 +113,7 @@ import UserNotifications
     }
 
     private static func refresh() async -> Bool {
-        guard enabled else { return true }
-        schedule()
+        guard enabled, !Task.isCancelled else { return true }
         let ticket = revision
         let allowed = await permitted()
         guard ticket == revision, !Task.isCancelled else { return false }

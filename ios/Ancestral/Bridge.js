@@ -44,6 +44,18 @@
     const value = window.prompt('ancestral-family-store',JSON.stringify([op,...args]));
     return value === null ? null : JSON.parse(value);
   };
+  Object.defineProperty(window,'AncestralFoosball',{value:Object.freeze({
+    enabled:()=>disk('foosballEnabled')===true,
+    configure(key,enabled,room){
+      if(enabled===true && typeof key==='string' && /^[a-f0-9]{64}$/.test(key)
+          && typeof room==='string' && /^(family|[a-f0-9]{32})$/.test(room))send('foosballConfigure',key,'1',room);
+      else send('foosballConfigure','','0','family');
+    },
+    notify(id,kind){
+      if(typeof id==='string' && /^[a-f0-9]{32}$/.test(id) && ['invite','cancel','clear'].includes(kind))
+        send('foosballNotify',id,kind);
+    }
+  })});
   Object.defineProperty(window,'AncestralMail',{value:Object.freeze({
     enabled:()=>disk('mailEnabled')===true,
     configure(key,lastRead,enabled){

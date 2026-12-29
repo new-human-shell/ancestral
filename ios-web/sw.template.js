@@ -47,18 +47,67 @@ self.addEventListener('fetch', event => {
   event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(url.href)) || fetch(event.request)));
 });
 
-// No text from the household is sent to a notification provider or lock screen.
-self.addEventListener('push',event=>event.waitUntil((async()=>{
+// A push is only a wake-up. Ask the same origin for this subscription's
+// invitation using its scoped, revocable read key. Never show a sender's
+// name or a household message on the lock screen.
+const gameMarker=new URL('./foosball-bell',scope).href;
+const gameReceipt=new URL('./foosball-last',scope).href;
+const inviteId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+const gameCache=()=>caches.open('ancestral-foosball-push');
+const icon=new URL('icon-192.png',scope).href;
+async function foosballAlert(){
+  const cache=await gameCache(),marker=await cache.match(gameMarker);
+  if(!marker)return false;
+  const {id,family,key}=await marker.json();
+  if(!inviteId(id)||typeof family!=='boolean'||typeof key!=='string'||!/^[a-f0-9]{64}$/.test(key))return false;
+  const response=await fetch(new URL('./api/together',scope).href,{
+    method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({id,family,key,op:'foosball-alert'})
+  });
+  if(!response.ok)return false;
+  const {alert}=await response.json();
+  if(!inviteId(alert?.id)||!['invite','cancel'].includes(alert.kind))return false;
+  const kind=alert.kind,value=kind+':'+alert.id;
+  const latest=await cache.match(gameMarker);
+  if(!latest||(await latest.json()).key!==key)return false;
+  // Other bells can share this endpoint. Don't announce an old game again.
+  if(await (await cache.match(gameReceipt))?.text()===value)return false;
+  await self.registration.showNotification('Ancestral',{
+    body:kind==='invite'?'You’ve been invited to play foosball.':'Sorry, they walked away. Maybe next time.',
+    tag:'foosball',renotify:true,icon,data:{id:alert.id,kind}
+  });
+  await cache.put(gameReceipt,new Response(value));
+  return true;
+}
+async function wake(){
+  try{if(await foosballAlert())return;}catch{}
   const mail=!!await (await caches.open('ancestral-mail-push')).match(new URL('./mail-bell',scope).href);
   await self.registration.showNotification('Ancestral',{
-    body:mail?'You have new mail.':'Someone rang the bell at home.',tag:mail?'mail':'porch',icon:new URL('icon-192.png',scope).href
+    body:mail?'You have new mail.':'Someone rang the bell at home.',tag:mail?'mail':'porch',icon
   });
-})()));
+}
+// Serialize checks so a delayed invitation response cannot overwrite a cancellation.
+let pending=Promise.resolve();
+self.addEventListener('push',event=>{
+  pending=pending.then(wake,wake);
+  event.waitUntil(pending);
+});
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const list=await self.clients.matchAll({type:'window'});
     const home=list.find(c=>c.url.startsWith(scope));
+    if(event.notification.tag==='foosball'){
+      const {id,kind}=event.notification.data||{};
+      const cache=await gameCache();
+      const open=kind==='invite'&&inviteId(id)&&await cache.match(gameMarker)&&
+        await (await cache.match(gameReceipt))?.text()==='invite:'+id;
+      if(!home)return self.clients.openWindow(scope+(open?'#foosball='+id:''));
+      await home.focus();
+      if(open)home.postMessage({type:'foosball-open',id});
+      return;
+    }
     const mail=event.notification.tag==='mail';
     if(!home)return self.clients.openWindow(scope+(mail?'#mail':'#letters'));
     await home.focus();home.postMessage(mail?'mail-open':'porch-open');

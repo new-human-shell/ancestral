@@ -93,6 +93,7 @@ window.FarmTogether=(()=>{
     }finally{clearTimeout(t);}
   }
   function reset(){
+    window.FarmFoosball?.reset();
     FarmFollow.end('',false);
     FarmMotion.reset();familySprites.clear();
     if(state)FarmWorld.forget(localId(state));
@@ -210,6 +211,7 @@ window.FarmTogether=(()=>{
     }
     if(seq!==revision||before!==msg.state)window.FarmMessages?.refresh();
     if(paired()&&msg.yard)FarmSharedYard.receive(state,msg.yard);
+    if(paired()&&Object.hasOwn(msg,'foos'))window.FarmFoosball?.sync(msg.foos);
     window.FarmDirectory?.refresh();
   }
   async function api(op,extra={},session=state){
@@ -234,6 +236,24 @@ window.FarmTogether=(()=>{
     if(!hidden()&&state&&!state.paused&&!state.expired)timer=setTimeout(sync,ms);
   }
   function flush(){dirty=true;if(!running)wake(30);}
+  // Foosball is bound to this installation's live seat. Choosing an opponent
+  // must not change the selected correspondence or the player being followed.
+  async function foosball(op,fields={}){
+    const session=state;
+    if(!paired())throw Error('Reconnect to family play first.');
+    if(op==='invite'||op==='accept'){
+      const msg=await api('sync');
+      if(session!==state||!paired()||msg.state!=='together')throw Error('Reconnect to family play first.');
+      update(msg);
+    }
+    const result=await api('foosball-'+op,fields);
+    if(session!==state||!paired())throw Error('Your player changed.');
+    return result;
+  }
+  function foosballAlerts(enable){
+    if(enable&&!paired())throw Error('Reconnect to family play first.');
+    window.AncestralFoosball.configure(enable?state.key:'',enable,enable&&!state.family?state.id:'family');
+  }
   function pose(role){
     if(!members().includes(role)||hidden())return null;
     const p=state.family?visitors[role]:fresh()?live:null;
@@ -243,7 +263,10 @@ window.FarmTogether=(()=>{
     return fast===p?p:{...p,x:fast.x,y:fast.y,face:fast.face,walking:fast.walking};
   }
   function motion(){
-    if(paired()&&!hidden()&&!failure)FarmMotion.tick(pos(),flush);
+    if(paired()&&!hidden()&&!failure){
+      const p=pos();FarmMotion.tick(p,flush);
+      window.FarmFoosball?.move(p);
+    }
   }
   async function sync(){
     if(!state||hidden()||state.paused||state.expired)return;
@@ -342,6 +365,7 @@ window.FarmTogether=(()=>{
     session.cacheId=bindView(info);
     session.previous=localStorage.getItem(Homestead.storyKey);
     if(state){
+      window.FarmFoosball?.reset();
       depart();state.paused=!fromPair;save();parked=state;
     }
     if(fromPair||info.joined)localStorage.removeItem(resumeSlot);
@@ -361,6 +385,7 @@ window.FarmTogether=(()=>{
   function familyLeave(send=true){
     FarmFollow.end('',false);
     if(!state?.family)return;
+    window.FarmFoosball?.reset();
     localStorage.removeItem(resumeSlot);
     if(state.joined&&state.key===FarmJoin.current()?.key)FarmJoin.pause();
     if(state.fromPair&&parked)parked.paused=true;
@@ -634,7 +659,7 @@ window.FarmTogether=(()=>{
         const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
         // The room can remember an endpoint already replaced in Mail or a
         // different room. Never silence that service when stopping this bell.
-        if(session===state&&matchesBell(sub,ringKey))await sub.unsubscribe();
+        if(session===state&&matchesBell(sub,ringKey)&&!await FarmFoosball.hasBell())await sub.unsubscribe();
         if(session===state){controls();hint('The bell is quiet.');}
         return;
       }
@@ -651,6 +676,7 @@ window.FarmTogether=(()=>{
       const cache=await caches.open('ancestral-mail-push'),marker=mailMarker(reg);
       if(session!==state)return;
       if(old&&!matchesBell(old,key)){
+        if(await FarmFoosball.hasBell())throw Error('Turn off foosball alerts in Messages before changing the browser notification channel.');
         if(await cache.match(marker))throw Error('Turn off alerts in your mailbox first. This browser allows one notification channel per app.');
         if(!confirm('Replace the other Ancestral alerts on this browser with your porch bell?'))return hint('Other alerts are still on.');
         if(session!==state)return;
@@ -683,6 +709,7 @@ window.FarmTogether=(()=>{
     return entries.find(e=>e.agreed&&e.day===day&&e.place===place);
   }
   function depart(){
+    window.FarmFoosball?.away();
     FarmFollow.end('',false);
     visitors={};
     FarmMotion.reset();familySprites.clear();
@@ -756,5 +783,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();FarmMessages.open();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
 })();

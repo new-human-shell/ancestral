@@ -82,6 +82,10 @@ In **Wilmington**, ride to **Pine Valley Library** or enter from **Food Row**. T
 
 Time travel to **December 29, 2026** and visit Pine Valley Library at any hour to find Luna by the sandbox and the family browsing the shelves. Anyone playing keeps control of their character.
 
+For **Foosball**, go left past the blue shelf to the table below the green chairs, or search **Foosball** in **Space Time**. Tap **Play a stranger** for a solo game or **Invite a player** for a live match. Drag a rod and release to kick, or choose a rod and use the arrow and kick buttons. First to five wins.
+
+In **Phone → Messages → Foosball → Phone notifications**, turn on **Notify my phone**. Tap a live invitation to go straight to the table. If the inviter walks away, the offer closes. For alerts while the game is closed, use the installed web app and allow notifications. Native background checks depend on the phone’s schedule.
+
 Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. The road to Waxhaw starts in Charlotte.
 
 Jason, Mei, Luna and Ramya stay in Wilmington from December 20, 2026 until their flight on January 2, 2027. Scarlett and Charlie keep Solomon company at Yayayay House. **Flights → Family trip** shows both legs. AA6089 leaves Wilmington at 4:11 PM Eastern and reaches Charlotte at 5:37 PM. AA1847 leaves Charlotte at 6:59 PM Eastern and reaches Austin at 8:59 PM Central. Home switches to Austin when the family leaves Wilmington, even if you skip the flight.

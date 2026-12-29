@@ -27,24 +27,33 @@ window.FarmFood=(()=>{
       r(x-7,y+7,15,2,cream);e(x,y+2,2,2,red);
     }
   };
-  function word(a,x,y){
-    // Hand-lettered script with a connected pair of o's and a long underline.
-    const strokes=[[[0,12],[3,12],[8,1],[16,0],[18,1]],[[3,6],[12,5]],[[1,3],[6,1]],
-      [[10,10],[13,6],[17,6],[18,9],[15,12],[11,12],[10,10]],[[17,7],[22,7],[19,10],[20,12],[24,12],[27,9],[26,6],[22,6]],
-      [[27,7],[32,7],[28,10],[29,12],[33,12],[41,0],[39,0],[34,11],[36,12],[42,9]],[[7,16],[29,14],[39,14]]];
-    for(const [dy,c] of [[1,'#862638'],[0,'#fffef4']])for(const path of strokes)
-      for(let i=1;i<path.length;i++){const [u,v]=path[i-1],[b,d]=path[i];a.line(x+u,y+v+dy,x+b,y+d+dy,c,2);}
+  // Open counters and three pixels of air between the full-size letters.
+  // The star shop keeps a slight slant without joining its two O’s.
+  const letters={
+    F:[31,16,16,30,16,16,16],
+    O:[14,17,17,17,17,17,14],
+    D:[30,17,17,17,17,17,30]
+  };
+  function word(a,x,y,color,scale=2,slant=false){
+    for(const ch of 'FOOD'){
+      letters[ch].forEach((row,j)=>{
+        const lean=slant?Math.floor((6-j)/3):0;
+        for(let i=0;i<5;i++)if(row&(16>>i))a.r(x+i*scale+lean,y+j*scale,scale,scale,color);
+      });
+      x+=6*scale+1;
+    }
   }
   function brand(a,id,x,y){
     const s=shops[id];
     a.box(x-42,y-14,85,29,id==='food-crown'?s.edge:s.tint,ink,s.trim);
     logo(a,id,x-26,y-1);
-    if(id==='food-star')word(a,x-11,y-9);
-    else a.text(x+11,y-6,'FOOD',id==='food-fries'?gold:cream,2);
+    const star=id==='food-star';
+    word(a,x-11,y-7,id==='food-fries'?'#fff3a1':'#fffef4',2,star);
+    if(star)a.r(x-9,y+9,45,1,gold);
   }
   function sign(a,n){
     a.box(14,128,5,27,oak);a.box(1,119,48,19,red,ink,cream);
-    a.text(32,126,'FOOD');a.f([[4,128],[13,122],[13,134]],gold);a.r(11,126,7,4,gold);
+    word(a,20,125,cream,1);a.f([[4,128],[13,122],[13,134]],gold);a.r(11,126,7,4,gold);
     const x=14+Math.round(Math.sin(n*3)*2);a.f([[x-6,149],[x+1,144],[x+1,154]],cream);a.r(x,148,11,3,cream);
   }
   function cup(a,x,y){

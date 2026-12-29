@@ -92,6 +92,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var documentReady = false
     private var pendingBedtime = false
     private var pendingMail = false
+    private var pendingFoosball: String?
     private var changingIcon = false
     private var checkingRelease = false
     private var requestingGrant = false
@@ -222,6 +223,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 self.setPorchActive(UIApplication.shared.applicationState == .active)
                 if self.pendingBedtime { self.openBedtime() }
                 if self.pendingMail { self.openMail() }
+                if let invite = self.pendingFoosball { self.openFoosball(invite) }
                 self.retriedNavigation = false
                 self.retryButton.isHidden = true
                 self.startupTimer?.invalidate()
@@ -242,6 +244,17 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     func openBedtime() {
         pendingBedtime = !documentReady
         if documentReady { call("window.showBedtimeTexts?.()",[:]) }
+    }
+
+    func openFoosball(_ id: String) {
+        pendingFoosball = nil
+        guard FoosballNotifications.current(id) else { return }
+        if !documentReady { pendingFoosball = id; return }
+        call("window.FarmFoosball?.openInvite(invite)",["invite":id])
+    }
+
+    func foosballChanged() {
+        if documentReady { call("window.dispatchEvent(new Event('ancestral-foosball-change'))",[:]) }
     }
 
     func openMail() {
@@ -267,6 +280,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard local(frame), prompt == "ancestral-family-store", let raw = defaultText,
               let args = try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String], let op = args.first else {
             completionHandler(nil); return
+        }
+        if op == "foosballEnabled", webView === web {
+            completionHandler(FoosballNotifications.enabled ? "true" : "false")
+            return
         }
         if op == "mailEnabled", webView === web {
             completionHandler(MailNotifications.enabled ? "true" : "false")
@@ -353,6 +370,15 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 } catch {
                     if sender === web { call("window.FarmUpdates?.reply('failed',current,'')",["current":current]) }
                 }
+            }
+        case "foosballConfigure" where args.count == 3 && message.webView === web:
+            Task { @MainActor in
+                await FoosballNotifications.configure(key:args[0],enable:args[1] == "1",group:args[2])
+                self.foosballChanged()
+            }
+        case "foosballNotify" where args.count == 2 && message.webView === web:
+            Task { @MainActor in
+                await FoosballNotifications.notify(id:args[0],kind:args[1])
             }
         case "mailConfigure" where args.count == 3 && message.webView === web:
             Task { @MainActor in
