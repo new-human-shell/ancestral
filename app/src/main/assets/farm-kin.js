@@ -62,6 +62,9 @@ window.FarmKin=(()=>{
     tablet.innerHTML=portrait('luna');tablet.append('Luna');tablet.dataset.tablet='luna';
     tablet.setAttribute('aria-label','Play as Luna or use an invitation');
     tablet.onclick=()=>FarmLunaTablet.setup();first.append(tablet);
+    const join=document.createElement('button');join.type='button';
+    join.dataset.choice='welcome-invite';join.textContent='Use an invitation';
+    join.onclick=()=>FarmTrust.paste();first.append(join);
     stage.append(first);
     const dismiss=()=>{first.remove();stage.removeEventListener('pointerdown',outside,true);};
     function outside(e){if(!first.contains(e.target))dismiss();}
@@ -113,12 +116,13 @@ window.FarmKin=(()=>{
     const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
     const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
     const outing=c.id==='ramya'&&!FarmTogether.peerRole()?.split(',').includes(c.id)&&FarmWalkies.schedule(t);
-    const person=entry?.person||(c.local&&state.members.find(p=>p.id===c.local));
+    const local=c.local&&state.members.find(p=>p.id===c.local);
+    const person=entry?.person||local;
+    const canInvite=!FarmLife.visiting&&c.id!==key()&&c.id!=='solomon'&&!c.id.startsWith('dog:')&&!person?.pet&&!local?.pet;
     const face=entry===null||person?.pet?'':person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
     show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
-      c.id==='luna'&&adults.includes(key())&&['Invite Luna',()=>FarmLunaTablet.invite(),'kin-luna'],
-      ['mei','ramya'].includes(c.id)&&key()==='jason'&&['Family key',()=>FarmFamilyKeys.open(c.id),'kin-key'],
+      canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(local||person||c,c.id),'kin-invite'],
       FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
       (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,outing||(holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||''),c.name),'kin-map'],
       ['Family book',book,'kin-home']

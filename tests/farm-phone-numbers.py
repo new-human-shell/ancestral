@@ -53,6 +53,7 @@ def run(browser):
         }
         throw new Error('unexpected local request');
       };FarmFamilyKeys.open('mei')""")
+    p.tap('[data-choice=invite-family]')
     field = p.locator('#modal input[name=contact]')
     assert field.input_value() == '+442079460000'
     field.fill('555-0119')

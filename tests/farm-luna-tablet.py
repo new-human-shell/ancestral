@@ -44,10 +44,10 @@ def run(browser):
     }""")
     assert sender.input_value('[name=guardian]')==PHONE
     sender.fill('[name=guardian]', 'bad number')
-    tap(sender,'luna-offline')
+    tap(sender,'invite-offline')
     assert sender.evaluate("getPerson('lulu').phone")=='+12025550100'
     sender.fill('[name=guardian]', CODE)
-    tap(sender,'luna-offline')
+    tap(sender,'invite-offline')
     assert sender.evaluate("getPerson('lulu').phone===getPerson('mei').phone&&getPerson('lulu').likes==='Puzzles'")
     tap(sender,'luna-share')
     assert PHONE not in sender.evaluate('window.shared')
@@ -55,6 +55,8 @@ def run(browser):
     tap(sender,'luna-share')
     offline = sender.evaluate('window.shared')
     assert CODE in offline
+    assert 'https://ld0.org/ancestral/invite/#story=luna' in offline and PHONE not in next(
+        word for word in offline.split() if word.startswith('https:'))
     child = new()
     paste(child,offline)
     assert child.evaluate("!FarmLunaTablet.contact()")
@@ -67,7 +69,7 @@ def run(browser):
     child.tap('#abc-shortcut')
     assert child.locator('#abc-house').is_visible()
     child.tap('#abc-exit')
-    child.evaluate('FarmLunaTablet.preview("Ancestral Luna v1 +12025550120")')
+    child.evaluate('FarmTrust.preview("Ancestral Luna v1 +12025550120")')
     assert 'replaces' in child.inner_text('#modal')
     child.evaluate('closeModal()')
     assert child.evaluate("FarmLunaTablet.contact()")==PHONE
@@ -93,13 +95,14 @@ def run(browser):
             p.reload()
         sender.evaluate('FarmTogether.menu()')
         tap(sender,'porch-start')
-        tap(sender,'porch-luna')
-        tap(sender,'luna-pair')
+        tap(sender,'invite-luna')
+        tap(sender,'invite-walk')
         tap(sender,'porch-share')
         assert PHONE not in sender.evaluate('window.shared')
         sender.check('[data-share-guardian]')
         tap(sender,'porch-share')
         invitation = sender.evaluate('window.shared')
+        assert 'https://ld0.org/ancestral/invite/#porch=' in invitation
         assert CODE in invitation and PHONE not in invitation.split('https:')[-1]
         paste(tablet,invitation)
         assert tablet.input_value('[name=guardian]')==PHONE

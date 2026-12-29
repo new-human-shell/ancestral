@@ -281,7 +281,7 @@ const Inbox = (() => {
     if (!myPhone) return statusLoaded ? textBtn('Open My keys & invitations','mail-invites')+' or restore an existing phone inbox.' : 'Opening your inbox…';
     if (!thread.peer) return 'Enter a mobile number with its country code in this person’s profile.';
     if (thread.error) return esc(thread.error) + ' ' + textBtn('Retry','mail-refresh');
-    if (thread.registered === false) return 'This number has no phone inbox. '+ textBtn('Send an invitation','mail-invites')+' or '
+    if (thread.registered === false) return 'This number has no phone inbox. '+ textBtn('Send an invitation','mail-invite-person')+' or '
       + textBtn('text now with carrier SMS','mail-channel','sms') + '.';
     if (thread.registered === true) return 'This number has an Ancestral inbox.';
     return 'Checking this number’s inbox…';
@@ -472,7 +472,7 @@ const Inbox = (() => {
       if (!statusLoaded) return toast(statusError || 'Opening your inbox…');
       return setup();
     }
-    if (view.channel !== 'sms' && activeThread?.registered===false) return FarmFamilyKeys.open();
+    if (view.channel !== 'sms' && activeThread?.registered===false) return invitePerson(p.id);
     const body = ($('#sms-body')?.value || '').trim();
     if (!body) return toast('Write a message first');
     if (view.channel === 'sms') return sendSms(p,body);
@@ -529,6 +529,7 @@ const Inbox = (() => {
       case 'sms-new': composeCarrier(); break;
       case 'sms-thread': openCarrier(id); break;
       case 'sms-add': personEditor('',id,{channel:'sms',smsDraft:view.smsDraft || ''}); break;
+      case 'mail-invite-person': invitePerson(detail); break;
       case 'mail-invites': FarmFamilyKeys.open(); break;
       case 'mail-home': window.FarmMail.open(); break;
       case 'mail-setup': setup(); break;

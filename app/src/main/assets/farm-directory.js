@@ -177,7 +177,7 @@ window.FarmDirectory=(()=>{
       }
       arrange();
       press(list,toggle,arrange,'.directory-entry');
-      hint.textContent=rows.length?'Hold a name to star it':joined?'Invite someone through Play together. They’ll appear here after they join.':
+      hint.textContent=rows.length?'Hold a name to star it':joined?'Use Phone → Keys → Invite someone. They’ll appear here after they join.':
         contacts?'Exchange a game card with someone to add them here.':'No game contacts in this year.';
       if(!joined&&calls&&recent.length){
         const log=document.createElement('div');

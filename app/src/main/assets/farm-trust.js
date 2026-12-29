@@ -2,7 +2,7 @@
    Only the device key is stored on this installation. */
 'use strict';
 window.FarmTrust=(()=>{
-  const slot='ancestral.family-device.v1',base='https://ld0.org/yhwh/ios/ancestral/';
+  const slot='ancestral.family-device.v1',base='https://ld0.org/ancestral/invite/';
   const roles={jason:'Jason',mei:'Mei',ramya:'Ramya'};
   const {show,text,fine}=FarmPage;
   const back=['Back to keys',()=>FarmFamilyKeys.open(),'keys-back'];
@@ -63,7 +63,7 @@ window.FarmTrust=(()=>{
   }
   function draft(row){
     const email=row.contact.includes('@');
-    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste it into Phone → Keys. '+
+    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Keys → Use an invitation. '+
       base+'#join='+row.ticket+'\nReply in this conversation to verify your address. Please don’t forward this invitation.';
     const page=sheet('Invite '+row.name,text('To '+row.contact)+fine('Review and send this invitation yourself. It expires '+new Date(row.until).toLocaleString()+'.')+
       '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
@@ -133,7 +133,7 @@ window.FarmTrust=(()=>{
     if(!info.linked)return FarmFamilyKeys.open();
     sheet('Profile & invitations',(info.profile?profileFace(info.profile)+text(info.profile.name):'')+
       fine('Only invite people you know. Confirm each reply in the original conversation.'),[
-        ['Invite someone',()=>invite(info),'trust-invite'],
+        ['Invite someone',()=>FarmInvites.picker(info),'trust-invite'],
         ['My profile',()=>editor(info,'',true),'trust-profile'],
         ['Invitations & replies',()=>historyPage(),'trust-history'],
         info.owner?['Web of trust',()=>historyPage(true),'trust-graph']:back
@@ -198,8 +198,8 @@ window.FarmTrust=(()=>{
       (pending||claimed)&&[claimed?'Revoke access':'Cancel invitation',change,'trust-change'],back]);
   }
   function paste(){
-    const root=sheet('Use a link',text('Paste the whole invitation, Luna setup code or reply here.')+
-      '<textarea class="porch-box" rows="4" autocomplete="off" aria-label="Invitation or reply"></textarea>',[
+    const root=sheet('Use an invitation',text('Paste the whole message, invitation link or reply here.')+
+      '<textarea class="porch-box" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Invitation or reply"></textarea>',[
         ['Continue',()=>link(root.querySelector('textarea').value),'keys-read'],back]);
   }
   function request(ticket){
@@ -232,11 +232,29 @@ window.FarmTrust=(()=>{
           }),'trust-confirm'],back]);
     });
   }
+  // Keep the invitation in the URL fragment. The download pages never
+  // need a claim ticket, phone number or proof. Keep older links readable.
+  function fragment(raw){
+    const match=/(?:^|\s)(?:https:\/\/(?:ld0\.org|thedynamiclinker\.com)\/(?:ancestral\/invite|yhwh\/ios\/ancestral)\/)?(#(?:story|join|approve|porch)=[a-z0-9.]+)(?=\s|$)/.exec(raw);
+    return match?.[1]||'';
+  }
   function link(raw){
+    const hash=fragment(raw);
     if(FarmTogether.openInvitation(raw)||FarmLunaTablet.receive(raw))return;
-    const match=/(?:^|\s)(?:https:\/\/ld0\.org\/yhwh\/ios\/ancestral\/)?#(?:join=([0-9a-f]{32})|approve=([0-9a-f]{32})\.([0-9a-f]{32}))(?=\s|$)/.exec(raw);
+    const match=/^#(?:join=([0-9a-f]{32})|approve=([0-9a-f]{32})\.([0-9a-f]{32}))$/.exec(hash);
     if(!match)return sheet('Check the link',text('Use a current Ancestral invitation or reply link. If this link came with a code, ask for a new invitation.'),[['Paste another link',paste,'keys-invite'],back]);
     if(match[1])request(match[1]);else approve(match[2],match[3]);
   }
-  return {api,check,device,sheet,act,paste,copy,link,invite,menu,profileFace,back};
+  // Android shares open the same preview as pasted text. Never interrupt a
+  // pending confirmation or navigate the WebView to a URL from the sender.
+  function preview(raw){
+    // After sending a message an Android sender may still have the
+    // read-only invitation on screen when the matching reply arrives.
+    const draft=modal.querySelector('textarea[aria-label="Invitation text"][readonly]');
+    const reply=fragment(raw).match(/^#approve=([0-9a-f]{32})[.][0-9a-f]{32}$/);
+    if(modal.open&&!(draft&&reply&&fragment(draft.value)==='#join='+reply[1]))
+      return toast('Close this page and open the invitation again.');
+    link(raw);
+  }
+  return {api,check,device,sheet,act,paste,copy,link,base,fragment,preview,invite,menu,profileFace,back};
 })();

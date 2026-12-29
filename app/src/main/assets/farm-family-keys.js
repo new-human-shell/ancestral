@@ -2,7 +2,7 @@
 'use strict';
 window.FarmFamilyKeys=(()=>{
   const {text,fine,portrait}=FarmPage;
-  const {api,check,device,sheet,act,paste,invite,menu,profileFace,back}=FarmTrust;
+  const {api,check,device,sheet,act,paste,menu,profileFace,back}=FarmTrust;
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya'};
   function setup(){
     const here=sheet('Organizer setup',text('Only the organizer can register this installation as the first device.'),[back]);
@@ -52,8 +52,16 @@ window.FarmFamilyKeys=(()=>{
     });
   }
   const previous=['Return to previous story',()=>Homestead.resumeStory(),'keys-story'];
-  function connected(info,pick){
-    if(info.owner&&['mei','ramya'].includes(pick))return invite(info,pick);
+  function shortcuts(root,ready){
+    const box=document.createElement('div');
+    box.className='tablet-keys';
+    FarmPage.actions([
+      ['Invite someone',()=>FarmInvites.picker(null,ready),'keys-invite-person'],
+      ['Use an invitation',paste,'keys-invite']
+    ],box);
+    root.querySelector('.life-actions').before(box);
+  }
+  function connected(info){
     const role=Object.hasOwn(names,info.as)?names[info.as]:'';
     const face=info.profile?profileFace(info.profile):role?'<div class="porch-pair">'+portrait(info.as)+'</div>':'';
     const active=FarmTogether.familyActive();
@@ -61,8 +69,6 @@ window.FarmFamilyKeys=(()=>{
       fine(role?'Family role · '+role+'. Your position and garden are shared during family play.':'Your profile is independent of your story character.'),[
       role?[active?'Return to family':'Play as '+role,()=>active?FarmTogether.menu():play(root),'keys-play']:
         FarmLife.profile?.invited?previous:['Play as '+info.profile.name,()=>playAccount(root),'keys-profile-play','Separate journal on this device'],
-      ...(info.owner?['mei','ramya'].map(id=>['Invite '+names[id],()=>invite(info,id),'keys-invite-'+id]):
-        [['Invite someone',()=>invite(info),'keys-invite-person']]),
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Check replies'],
       !info.owner&&['Sign out this device',logout,'keys-logout']
     ]);
@@ -71,35 +77,30 @@ window.FarmFamilyKeys=(()=>{
     flower.type='button';flower.dataset.choice='keys-vows';flower.textContent='✿';
     flower.setAttribute('aria-label','Pressed flowers');flower.onclick=()=>FarmVows.open();
     root.append(flower);
-    const setup=document.createElement('div');
-    setup.className='tablet-keys';
-    for(const [label,action,key] of [['Invite Luna',()=>FarmLunaTablet.invite(info),'keys-invite-luna'],['Use a link',paste,'keys-invite']]){
-      const button=document.createElement('button');
-      button.type='button';button.className='life-option';button.dataset.choice=key;
-      button.textContent=label;button.onclick=action;setup.append(button);
-    }
-    root.querySelector('.life-actions').before(setup);
+    shortcuts(root,Promise.resolve(info));
   }
   function open(pick){
     if(FarmLife.visiting)return;
-    const start=sheet('My keys',fine('Accounts are invitation only. Choosing a story character works offline and leaves your account unchanged.'),[
+    const ready=check().catch(()=>null);
+    if(['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null,ready);
+    const start=sheet('My keys',fine('Invite someone to play or use a message from a friend.'),[
       FarmLife.profile?.invited&&previous,
-      ['Use a link',paste,'keys-invite','Invitation or reply'],
-      ['Invite Luna',()=>FarmLunaTablet.invite(),'keys-invite-luna'],
       ['Check my key',()=>open(),'keys-retry'],['Organizer setup',setup,'keys-setup']]);
+    shortcuts(start,ready);
     act(start,async()=>{
-      const info=await check();
+      const info=await ready;
+      if(!info)throw Error('Couldn’t check your key. Offline invitations still work.');
       FarmAccess.refresh();
-      if(info.linked&&start.isConnected)connected(info,pick);
+      if(info.linked&&start.isConnected)connected(info);
     });
   }
   function invitation(){
     const hash=location.hash;
-    if(!/^#(join=|approve=|family=|family-keys$)/.test(hash))return;
+    if(!/^#(story=|porch=|join=|approve=|family=|family-keys$)/.test(hash))return;
     history.replaceState(null,'',location.pathname+location.search);
     if(hash==='#family-keys')open();else FarmTrust.link(hash);
   }
   window.addEventListener('load',invitation,{once:true});
   window.addEventListener('hashchange',invitation);
-  return {open};
+  return {open,invitePerson:FarmInvites.contact};
 })();

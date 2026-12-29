@@ -1,12 +1,28 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-url=(Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri()
+assets=Path(__file__).resolve().parents[1]/'app/src/main/assets'
+origin='https://appassets.androidplatform.net/'
+url=origin+'index.html'
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
+    # Load local fonts and scripts from the same origin as the installed app.
+    def intercept(route):
+        req=route.request
+        if req.url.startswith(origin):
+            path=req.url[len(origin):]
+            asset=(assets/path).resolve()
+            if asset.is_relative_to(assets) and asset.is_file():
+                return route.fulfill(path=asset)
+        if req.url.startswith('https://thedynamiclinker.com/yhwh/ios/ancestral/api/weather/'):
+            return route.fulfill(json={}, headers={'Access-Control-Allow-Origin':'*'})
+        errors.append('Unexpected request '+req.url.split('?')[0])
+        route.abort()
+    page.route('**/*',intercept)
+    page.add_init_script('window.PorchNative={request:id=>porchResult(id,200,{linked:false})}')
     page.goto(url)
     page.click('#farm-settings')
     page.click('#kit-family')
@@ -54,8 +70,10 @@ with sync_playwright() as p:
     assert 'local history' in page.locator('main').inner_text()
     assert page.locator('.heart-panel .heart-count').inner_text()=='3/8'
     page.locator('[data-act=invite-person]').click()
-    assert 'https://thedynamiclinker.com/yhwh/android/mobile/' in page.locator('[name=invite]').input_value()
-    page.locator('#editor button[type=submit]').click()
+    assert page.locator('#modal-title').inner_text()=='Invite Aunt Caroline'
+    assert page.locator('[data-choice=invite-profile]').is_visible()
+    assert not page.locator('[data-choice=invite-family]').count()
+    page.locator('#modal .close').click()
     page.locator('[data-act=add-private-note]').first.click()
     page.locator('[name=kind]').select_option('Idea to explore')
     page.locator('[name=body]').fill('Turn family photographs into a shared archive.')
@@ -85,8 +103,8 @@ with sync_playwright() as p:
     page.locator('#editor button[type=submit]').click()
     assert 'Family archive source' in page.locator('.resource-list').inner_text()
     page.locator('[data-act=integration-roadmap]').click()
-    assert 'Not implemented yet' in page.locator('#editor').inner_text()
-    page.locator('#editor button[type=submit]').click()
+    assert page.locator('#connections #links-github').is_visible()
+    page.locator('#links-done').click()
     page.locator('.resource-panel').scroll_into_view_if_needed()
     page.screenshot(path='/tmp/ancestral-project.png')
     page.locator('nav [data-tab=messages]').click()
@@ -164,4 +182,4 @@ with sync_playwright() as p:
     assert page.evaluate('JSON.parse(localStorage.getItem("ancestral.v1")).settings.revenueGoal')==1000
     if errors: raise AssertionError(errors)
     browser.close()
-    print('PASS: layered avatar choices and persistence, migrated legacy presets, family profiles, multiple spouses, live hearts, cap and extra notes, invite stub, project groups/tasks, GitHub references, revenue setting, reloads, old backup restore, no browser errors')
+    print('PASS layered avatar choices and persistence, migrated legacy presets, family profiles, multiple spouses, live hearts, cap and extra notes, profile invitations, project groups/tasks, GitHub references, revenue setting, reloads, old backup restore, no browser errors')

@@ -11,7 +11,7 @@ td=tempfile.TemporaryDirectory()
 out=Path(td.name)
 runpy.run_path('ios-web/build.py')['build'](out)
 server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
- env={**os.environ,'TEST_SOCKETS':'1','ANCESTRAL_TEST_CLOCK':'2026-12-28T17:30:00Z'})
+ env={**os.environ,'TEST_SOCKETS':'1','TEST_FAMILY_PIN':'a'*64,'ANCESTRAL_TEST_CLOCK':'2026-12-28T17:30:00Z'})
 sockets=[]
 moves=[]
 def attach(ws):
@@ -65,14 +65,15 @@ def run(pw):
            for tz in ('America/New_York','Asia/Tokyo')]
  a,b=map(new,contexts)
  url_home='https://ld0.org/yhwh/ios/ancestral/'
+ invite_base='https://ld0.org/ancestral/invite/'
  try:
   a.goto('https://ld0.org/yhwh/ios/ancestral/')
   tap(a,'#farm-settings');snap(a,'settings');tap(a,'#kit-together')
-  tap(a,'porch-start');tap(a,'porch-ramya');tap(a,'porch-share')
+  tap(a,'porch-start');tap(a,'invite-ramya');tap(a,'invite-walk');tap(a,'porch-share')
   snap(a,'invite')
   url=a.evaluate('shared.url')
-  assert 'ramya' in url and 'jason' in url
-  b.goto(url)
+  assert url.startswith(invite_base+'#porch=') and url.endswith('.jason.ramya')
+  b.goto(url_home+'#'+urlparse(url).fragment)
   snap(b,'knock');tap(b,'porch-knock')
   b.wait_for_selector('.porch-code');a.wait_for_selector('.porch-code');snap(b,'check')
   assert a.locator('.porch-code').inner_text()==b.locator('.porch-code').inner_text()
@@ -193,16 +194,28 @@ def run(pw):
   # The other role can start the invitation from inside the house.
   # Both should appear in Wilmington without standing on top of each other.
   for ctx in contexts:ctx.close()
-  for host,guest in (('ramya','jason'),('mei','ramya'),('jason','mei')):
+  for host,guest in (('ramya','jason'),('mei','ramya'),('jason','mei'),('jason','ramya'),('jason','luna')):
    a,b=[new(browser.new_context(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,
                timezone_id='America/New_York',service_workers='block')) for _ in range(2)]
    b.goto(url_home)
    b.locator('[data-player='+host+']').tap()
-   b.evaluate('FarmGame.visitParents();FarmTogether.menu()')
-   tap(b,'porch-start')
-   assert not b.locator('[data-choice=porch-'+host+']').count()
-   tap(b,'porch-'+guest);tap(b,'porch-share')
-   a.goto(b.evaluate('shared.url'));tap(a,'porch-knock')
+   b.evaluate('FarmGame.visitParents()')
+   tap(b,'#farm-telephone')
+   b.locator('[data-shortcut=keys]').tap()
+   tap(b,'keys-invite-person')
+   assert not b.locator('[data-choice=invite-'+host+']').count()
+   tap(b,'invite-'+guest)
+   assert not b.locator('[data-choice=invite-family]').count()
+   tap(b,'invite-walk');tap(b,'porch-share')
+   message=b.evaluate('shared.text+"\\n"+shared.url')
+   assert invite_base+'#porch=' in message and message.endswith('.'+host+'.'+guest)
+   assert url_home not in message
+   a.goto(url_home)
+   tap(a,'welcome-invite')
+   a.fill('[aria-label="Invitation or reply"]',message)
+   tap(a,'keys-read')
+   assert 'Play as '+guest.title() in a.locator('[data-choice=porch-knock]').inner_text()
+   tap(a,'porch-knock')
    b.wait_for_selector('.porch-code')
    assert b.locator('.porch-code').inner_text()==a.locator('.porch-code').inner_text()
    tap(b,'porch-accept');tap(a,'porch-go');tap(b,'porch-go')

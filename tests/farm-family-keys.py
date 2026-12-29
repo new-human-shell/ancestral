@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 assert os.environ.get('ANCESTRAL_PORCH')
 home='https://ld0.org/yhwh/ios/ancestral/'
+invitation='https://ld0.org/ancestral/invite/'
 with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     out=Path(td)
     runpy.run_path('ios-web/build.py')['build'](out)
@@ -55,6 +56,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         message=page.locator('[aria-label="Invitation text"]').input_value()
         assert contact not in message and 'Code ' not in message and name in message
         url=re.search(r'https://[^ ]+?#join=[a-f0-9]{32}',message)[0]
+        assert url.startswith(invitation+'#join=') and home not in message
         # Capture the hand-off to the composer. Never open a real SMS or email app.
         page.evaluate("""window.PorchNative={draft:(contact,line)=>window.draft=['sms',contact,line],
                         email:(contact,line)=>window.draft=['email',contact,line]}""")
@@ -64,19 +66,29 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         return url
     def invite(role,phone):
         menu(a)
-        a.locator('[data-choice=keys-invite-mei]').wait_for()
-        assert a.locator('[data-choice=keys-invite-ramya]').is_visible()
+        tap(a,'keys-invite-person')
+        for target in ('mei','ramya','luna','new'):
+            assert a.locator('[data-choice=invite-'+target+']').count()==1
         if os.getenv('SNAPS'):a.screenshot(path=os.environ['SNAPS']+'/keys-invites.png')
-        tap(a,'keys-invite-'+role)
+        tap(a,'invite-'+role)
+        tap(a,'invite-family')
         return prepare(a,phone,role.title())
-    def linkDevice(p,url,sender):
-        p.goto(url)
-        until(p,"!location.hash")
+    def linkDevice(p,url,sender,share=False):
+        if share:
+            # Simulate Android passing text to Ancestral on an existing install.
+            p.evaluate("url=>FarmTrust.preview('Invitation to Ancestral\\n'+url)",url)
+            assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
+        else:
+            # In the browser the invitation page passes the same fragment to the game.
+            p.goto(home+'#'+urlparse(url).fragment)
+            until(p,"!location.hash")
         tap(p,'trust-claim')
         response=p.locator('[aria-label="Reply link"]').input_value()
+        assert response.startswith(invitation+'#approve=')
         assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
         assert not p.evaluate('FarmAccess.allowed()')
-        sender.goto(response)
+        if share:sender.evaluate('reply=>FarmTrust.preview(reply)',response)
+        else:sender.goto(home+'#'+urlparse(response).fragment)
         tap(sender,'trust-confirm')
         assert 'Check the sender' in sender.locator('.porch-hint').inner_text()
         assert not p.evaluate('FarmTrust.check().then(t=>t.linked)')
@@ -84,7 +96,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         tap(sender,'trust-confirm')
         assert 'Device linked' in sender.locator('#modal-title').inner_text()
         tap(p,'keys-retry')
-        assert not p.locator('[data-choice=keys-invite-mei]').count()
+        p.locator('[data-choice=keys-invite-person]').wait_for()
     def redeem(p,url,role,take=False):
         linkDevice(p,url,approval)
         tap(p,'keys-play')
@@ -210,11 +222,14 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         guest.goto(home)
         guest.locator('[data-player=ramya]').tap()
         guest.evaluate("FarmLife.set('story-note','my old story')")
-        menu(m);tap(m,'keys-invite-person')
+        menu(m);tap(m,'keys-invite-person');tap(m,'invite-ramya')
+        assert not m.locator('[data-choice=invite-family]').count()
+        assert m.locator('[data-choice=invite-walk]').is_visible()
+        menu(m);tap(m,'keys-invite-person');tap(m,'invite-new')
         m.locator('.trust-form summary').tap()
         m.locator('select[name=hair]').select_option('3')
         email=prepare(m,'friend@example.invalid','Jan')
-        linkDevice(guest,email,m)
+        linkDevice(guest,email,m,share=True)
         assert not guest.locator('[data-choice=keys-play]').count()
         assert guest.evaluate('FarmTrust.check().then(t=>t.profile.appearance.hair)')==3
         tap(guest,'keys-profile-play')
@@ -254,8 +269,18 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         tap(a,'trust-remove-person')
         assert not guest.evaluate('FarmTrust.check().then(t=>t.linked)')
         assert not guest.evaluate('!!FarmLife.profile.invited')
-        assert not errors,errors
         print('PASS assigned Mei and Ramya, three people online, control handoff and revocation')
+        # Starting a private walk from family play requires an explicit pause.
+        menu(a);tap(a,'keys-invite-person');tap(a,'invite-luna')
+        assert not a.locator('[data-choice=invite-family],[data-choice=invite-profile]').count()
+        tap(a,'invite-walk')
+        assert a.evaluate('FarmTogether.familyActive()')
+        tap(a,'invite-pause')
+        a.locator('[data-choice=porch-share]').wait_for()
+        assert not a.evaluate('FarmTogether.familyActive()')
+        assert a.evaluate('FarmTrust.check().then(t=>t.owner&&t.linked)')
+        assert not errors,errors
+        print('PASS explicit pause preserves the organizer key during a private invitation')
     except:
         print(errors)
         for p in (a,m,r,tablet):

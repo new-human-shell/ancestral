@@ -359,7 +359,7 @@ function bindFamilyOrder(list){
 }
 function personView(id){
  const p=getPerson(id);if(!p){detail=null;return family()}if(p.pet)return FamilyPets.view(p);const ventures=state.projects.filter(v=>v.members.includes(id));
- return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'?'':btn('Invite','invite-person',id,'small')}</div></div>
+ return `${btn('‹ All family','all-family','','small plain back')}<div class="panel"><div class="card-top">${avatar(p,'avatar big','full')}<div><h1>${esc(p.name)}</h1><p class="muted">${esc(relationLabel(p))}</p>${p.birthday?'<p class="muted">Birthday: '+esc(birthdayLabel(p))+'</p>':''}${p.phone?'<p class="muted">'+esc(p.phone)+'</p>':''}</div></div><div class="actions">${btn('Edit profile','edit-person',id)}${id==='self'?'':btn('Message','open-chat',id,'green')}${id==='self'||p.pet?'':btn('Invite','invite-person',id,'small')}</div></div>
  <div data-workshop="person"></div>
  ${id==='self'?'':heartPanel(p)}
  <div class="panel"><h2>Things ${id==='self'?'you':esc(p.name)} like${id==='self'?'':'s'}</h2>${p.likes?'<p class="details">'+esc(p.likes)+'</p>':'<p class="muted details">Hobbies, fascinations, things that bring joy.</p>'}</div>
@@ -586,22 +586,7 @@ function stub(title,body){
 function invitePerson(id){
  const p=getPerson(id);
  if(!p||id==='self')return FarmFamilyKeys.open();
- if(!p.pet&&/^luna(?:[ (]|$)/i.test(p.name.trim()))return FarmLunaTablet.invite();
- const root=FarmTrust.sheet('Invite '+p.name,FarmPage.fine('Checking your invitation privileges.'),[FarmTrust.back]);
- FarmTrust.act(root,async()=>{
-  const info=await FarmTrust.check();
-  if(!root.isConnected)return;
-  if(!info.linked)return FarmFamilyKeys.open();
-  const role=info.owner&&FarmDay.role(p);
-  const profile=()=>FarmTrust.invite(info,'',p);
-  const reserved=['mei','ramya'].includes(role);
-  if(!reserved&&!FarmKeys.eligible(p))return profile();
-  FarmTrust.sheet('Invite '+p.name,FarmPage.text('Choose what to share.'),[
-   reserved&&['Invite as '+(role==='mei'?'Mei':'Ramya'),()=>FarmTrust.invite(info,role,p),'contact-seat','Family play and developer access'],
-   ['Invite as a new player',profile,'contact-account','Use this name and portrait'],
-   FarmKeys.eligible(p)&&['Send a house key',()=>houseInvite(p),'contact-house','Existing phone inboxes only · local visits'],
-   FarmTrust.back]);
- });
+ if(!p.pet)FarmFamilyKeys.invitePerson(p);
 }
 function houseInvite(p){
  showModal('House key for '+esc(p.name),'invite','<p>This gives access to Rabbit’s Howse in the story. You both need an existing phone inbox. The private key goes by SMS.</p><p role="status" id="invite-key-status"></p>'+foot('Open SMS app'),async()=>{

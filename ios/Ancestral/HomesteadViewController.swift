@@ -91,6 +91,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var documentReady = false
     private var pendingBedtime = false
     private var pendingMail = false
+    private var pendingInvitationPaste = false
     private var changingIcon = false
     private var checkingRelease = false
     private var requestingGrant = false
@@ -221,6 +222,14 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard documentReady else { return }
         if active { call("window.FarmSystem?.refresh?.()",[:]) }
         call(active ? "window.FarmTogether?.foreground?.()" : "window.FarmTogether?.background?.()", [:])
+        if active && pendingInvitationPaste { openInvitationPaste() }
+    }
+
+    func openInvitationPaste() {
+        pendingInvitationPaste = !documentReady || UIApplication.shared.applicationState != .active
+        guard !pendingInvitationPaste, !pendingBedtime, !pendingMail, presentedViewController == nil,
+              web.url?.absoluteString == "ancestral://homestead/index.html" else { return }
+        call("window.PorchNative?.openInvitationPaste?.()",[:])
     }
 
     func openBedtime() {

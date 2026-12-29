@@ -163,14 +163,19 @@ public final class MainActivity extends Activity {
             web.evaluateJavascript("window.smsIntentAvailable && window.smsIntentAvailable()", null);
     }
 
-    // Android Share -> Ancestral. Only preview recognized text. Never load
-    // the supplied URL or let a launcher intent approve a pairing.
+    // Validate explicit intents too. Preview in the local app, never navigate
+    // the WebView to a sender's URL or use the intent to approve a device.
     private void captureInvitation(Intent intent) {
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            String url = intent.getDataString();
+            if (InvitationLink.acceptsView(url)) pendingInvitation = url;
+            return;
+        }
         if (!Intent.ACTION_SEND.equals(intent.getAction()) || !"text/plain".equals(intent.getType())) return;
         CharSequence extra = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
-        if (extra == null || extra.length() > 1024) return;
+        if (extra == null || extra.length() > InvitationLink.MAX_LENGTH) return;
         String text = extra.toString();
-        if (text.contains("Ancestral Luna v1") || text.contains("#porch=")) pendingInvitation = text;
+        if (InvitationLink.acceptsShare(text)) pendingInvitation = text;
         else toast("Share the whole Ancestral invitation.");
     }
 
@@ -178,7 +183,7 @@ public final class MainActivity extends Activity {
         if (pendingInvitation == null || !mailReady || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
         String quoted = JSONObject.quote(pendingInvitation).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
         pendingInvitation = null;
-        web.evaluateJavascript("window.FarmLunaTablet?.preview(" + quoted + ")", null);
+        web.evaluateJavascript("window.FarmTrust?.preview(" + quoted + ")", null);
     }
 
     private void openMailIfReady() {

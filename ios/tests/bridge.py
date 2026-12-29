@@ -112,6 +112,20 @@ def check_icons(page):
     assert page.evaluate('AncestralIconIOS.setGameIcon(0)') is True
     assert page.evaluate('AncestralIconIOS.gameIcon()') == 0
 
+def check_invitation_paste(page):
+    plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
+    assert [s for item in plist['CFBundleURLTypes'] for s in item['CFBundleURLSchemes']]==['ancestral-invite']
+    delegate=(ROOT/'ios/Ancestral/AppDelegate.swift').read_text()
+    assert 'guard url.absoluteString == "ancestral-invite://paste" else { return false }' in delegate
+    page.evaluate("PorchNative.openInvitationPaste()")
+    field=page.get_by_label('Invitation or reply')
+    expect(field).to_be_visible()
+    expect(field).to_have_value('')
+    field.fill('Unfinished invitation')
+    page.evaluate("PorchNative.openInvitationPaste()")
+    expect(field).to_have_value('Unfinished invitation')
+    page.evaluate('closeModal()')
+
 def check_mail(page):
     plist=plistlib.loads((ROOT/'ios/Ancestral/Info.plist').read_bytes())
     assert 'fetch' in plist['UIBackgroundModes']
@@ -197,6 +211,7 @@ def main():
         page.clock.install()
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
+        check_invitation_paste(page)
         check_mail(page)
         check_icons(page)
         farm.interact(page,'door','home')
@@ -223,10 +238,11 @@ def main():
         page.locator('nav [data-tab=family]').tap()
         page.locator('[data-act=open-person][data-id=rowan]').first.tap()
         page.locator('[data-act=invite-person][data-id=rowan]').tap()
+        page.locator('[data-choice=invite-profile]').tap()
         expect(page.locator('[name=contact]')).to_have_value(farm.ROWAN)
         expect(page.locator('[name=display]')).to_have_value('Rowan')
         page.get_by_role('button',name='Prepare invitation').tap()
-        expect(page.get_by_label('Invitation text')).to_have_value(re.compile(r'https://ld0\.org/yhwh/ios/ancestral/#join=a{32}'))
+        expect(page.get_by_label('Invitation text')).to_have_value(re.compile(r'https://ld0\.org/ancestral/invite/#join=a{32}'))
         assert not page.evaluate("calls.some(c=>c.op==='porchDraft')")
         page.click('#modal [data-act=close-modal]')
         page.locator('[data-act=open-chat][data-id=rowan]').tap()
