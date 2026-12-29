@@ -14,8 +14,8 @@
 #st .st-find {display:flex;gap:4px}
 #st .st-find button {flex:none;width:auto;min-width:44px;padding-inline:9px}
 #st [data-st=follow] {color:#a9f6ea}
-#st .st-at {display:grid;align-items:center;gap:4px;grid-template-columns:46px minmax(0,1fr) auto;grid-auto-flow:column;background:#222849;text-align:center}
-#st [data-st=at] {background:#88e5ce;color:#212448;box-shadow:inset 0 3px #c6ffdf,inset 0 -4px #498b92;font-size:35px;line-height:1;padding:0 0 4px}
+#st .st-at {display:grid;align-items:center;gap:4px;grid-template-columns:58px minmax(0,1fr) auto;grid-auto-flow:column;background:#222849;text-align:center}
+#st [data-st=at] {background:#88e5ce;color:#212448;box-shadow:inset 0 3px #c6ffdf,inset 0 -4px #498b92;font-size:18px;line-height:1;padding:0}
 #st [data-st=at]:disabled {opacity:.5;cursor:default}
 #st [data-st=set-at] {padding-inline:9px}
 #st [data-st=reset-at] {color:#a7e9df}

@@ -7,9 +7,9 @@ window.ABCHouse=(()=>{
     ['Kangxi',ABCCards.filter(c=>c[3]!=='H')],
     ['Heisig-style',ABCCards.filter(c=>c[3]!=='K')]
   ];
-  const side=112,prize='Hooray! You got three tickets!';
+  const side=112,minAccuracy=.74,prize='Hooray! You got three tickets!';
   const paperFont='112px "Ancestral Practice"',key='abcHouse';
-  let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner;
+  let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner,beforeStroke,onTrack;
   const $=id=>dialog.querySelector('#abc-'+id);
   const current=()=>decks[deck][1][card];
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
@@ -101,7 +101,7 @@ window.ABCHouse=(()=>{
     const coverage=hits/Math.max(1,count),accuracy=good/Math.max(1,stamped);
     // A filled square or repeated zigzags can cover an entire dense character.
     const scribble=stamped>Math.max(700,count*2.6)||travel>Math.max(120,count*.74);
-    return {coverage,accuracy,pass:coverage>=.80&&accuracy>=.74&&!scribble,reset:scribble||accuracy<.55};
+    return {coverage,accuracy,pass:coverage>=.80&&accuracy>=minAccuracy&&!scribble,reset:scribble||accuracy<.55};
   }
   function point(e){
     const r=$('ink').getBoundingClientRect();
@@ -123,14 +123,19 @@ window.ABCHouse=(()=>{
   function begin(e){
     if(won||down!==null||e.button!==0||!mask)return;
     clearTimeout(hint);
+    beforeStroke={ink:pen.getImageData(0,0,side,side),travel};
     down=e.pointerId;e.currentTarget.setPointerCapture(down);last=null;
     draw(e);
+  }
+  function undoStroke(){
+    pen.putImageData(beforeStroke.ink,0,0);
+    travel=beforeStroke.travel;
   }
   function finish(e){
     if(e.pointerId!==down)return;
     if(e.type==='pointerup')draw(e);
     down=null;last=null;
-    if(e.type!=='pointerup')return;
+    if(e.type!=='pointerup')return undoStroke();
     const score=result();
     if(score.pass){
       won=true;
@@ -142,9 +147,16 @@ window.ABCHouse=(()=>{
       $('again').textContent='Again';
       $('progress').value=1;
       celebrate();
+    }else if(onTrack&&(score.reset||score.accuracy<minAccuracy)){
+      // A stray swipe should not spoil the work already on the page.
+      // Keep the good strokes and their progress, including after a turn.
+      undoStroke();
+      $('message').textContent='Keep tracing the gray lines';
+      hint=setTimeout(()=>say(['english','Keep going!']),2600);
     }else{
+      onTrack=score.coverage>0&&score.accuracy>=minAccuracy&&!score.reset;
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
-      $('message').textContent=score.reset?'Tap Erase to start over':'Trace the pale parts';
+      $('message').textContent=score.reset?'Tap Erase to start over':'Trace the gray lines';
       $('erase').classList.toggle('suggest',score.reset);
       // Let a child finish a series of short strokes without talking over them.
       if(score.reset||score.coverage<.3)
@@ -164,7 +176,7 @@ window.ABCHouse=(()=>{
     }
   }
   function clear(){
-    down=null;travel=0;last=null;won=false;
+    down=null;travel=0;last=null;won=false;onTrack=false;
     pen.clearRect(0,0,side,side);pen.lineCap='round';pen.lineJoin='round';
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');

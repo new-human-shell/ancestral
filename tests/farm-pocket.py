@@ -84,7 +84,18 @@ def run(browser):
     def words():return page.locator('#modal').inner_text()
     page.evaluate("FarmGame.visitPlace('boone')")
     app('messages')
+    assert page.locator('.directory-tabs button').all_text_contents()==['Players','Characters']
+    for w,h in [(320,568),(740,360),(390,844)]:
+        page.set_viewport_size({'width':w,'height':h})
+        assert page.locator('.pocket-return').is_visible()
+        assert not page.locator('.directory-tools [data-choice=phone]').is_visible()
+        for key in ('invite','message-history'):
+            assert page.locator('.directory-tools [data-choice='+key+']').evaluate('''b=>{
+                const r=b.getBoundingClientRect(),box=modal.getBoundingClientRect();
+                return r.top>=box.top && r.bottom<=box.bottom && r.height>=44;
+            }'''), (w,key)
     choose('to-mei')
+    assert 'Story chat' in page.inner_text('#modal-title')
     page.locator('[aria-label="Write a message"]').fill('Where are you?')
     tap('[data-send]')
     assert page.locator('.life-chat .out').count()==1 and page.locator('.life-chat .in').count()==1,words()
@@ -101,6 +112,16 @@ def run(browser):
     choose('save')
     tap('[data-app=dates]')
     assert page.locator('textarea').input_value()=='Look for the window'
+    for action,note in (('back','Meet at noon'),('close','Lunch at the window'),('back','')):
+        page.locator('textarea').fill(note)
+        assert page.inner_text('[data-note-status]')=='Saved'
+        if action=='back':
+            page.evaluate('handleBack()')
+            tap('[data-app=dates]')
+        else:
+            tap('#modal .close')
+            app('dates')
+        assert page.locator('textarea').input_value()==note
     page.evaluate("closeModal(); FarmDay.showClock()")
     assert not page.locator('#life-drawer,#life-years,#farm-present').count()
     assert 'Luna' not in words() and 'Ramya' not in words(),words()

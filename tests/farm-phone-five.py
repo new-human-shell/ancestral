@@ -29,7 +29,7 @@ def run(browser):
             !modal.querySelector('.pin-ghost,.pin-lifted,.pin-target') &&
             modal.scrollWidth<=modal.clientWidth+1 && modal.scrollHeight<=modal.clientHeight+1""")
         assert ev("""() => {
-            const buttons=[...modal.querySelectorAll('.pocket-apps button')];
+            const buttons=[...modal.querySelectorAll('.pocket-apps [data-app]')];
             return new Set(buttons.map(b=>b.dataset.app)).size===buttons.length &&
               buttons.every(b=>b.scrollWidth<=b.clientWidth+1 && b.scrollHeight<=b.clientHeight+1);
         }"""), ev("""[...modal.querySelectorAll('.pocket-apps button')].filter(
@@ -100,12 +100,22 @@ def run(browser):
     p.tap('[data-app=system]')
     step()
     assert p.locator('#modal-title').inner_text() == 'System'
-    open_phone(developer)
+    prior=ev("modal.querySelector('.dialog-head .pocket-return').title")
+    assert prior=='Back to my phone'
+    p.tap('.pocket-return')
+    step()
+    pins(developer)
+    assert ev("document.activeElement.dataset.app")=='system'
     p.tap('[data-app=spacetime]')
     step()
     assert ev("modal.dataset.kind==='spacetime'")
 
     p.set_viewport_size(dict(width=320, height=568))
+    assert ev("handleBack()")
+    step()
+    pins(developer)
+    p.tap('#modal .close')
+    assert not ev('modal.open')
     old = ['camera', 'videos', 'system', 'contacts']
     open_phone(old[:2]+['spacetime']+old[2:], old)
     placed = ['spacetime', 'camera', 'messages', 'globe']
@@ -126,6 +136,17 @@ def run(browser):
     p.reload()
     step(320)
     open_phone(custom[:4]+[None])
+    p.tap('.pin-empty')
+    assert ev("modal.querySelector('.pin-empty').getAttribute('aria-pressed')==='true'")
+    p.tap('.pin-empty')
+    assert ev("modal.querySelector('.pin-empty').getAttribute('aria-pressed')==='false'")
+    p.tap('.pin-empty')
+    p.tap('[data-app=camera]')
+    step()
+    pins(custom[:4]+['camera'])
+    p.locator('[data-app=camera]').press('Delete')
+    step()
+    pins(custom[:4]+[None])
     p.locator('[data-app=camera]').press('Alt+5')
     step()
     pins(custom[:4]+['camera'])

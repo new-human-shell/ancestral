@@ -145,10 +145,27 @@ window.FarmJunction=(()=>{
     for(let i=0;i<3;i++)for(const dx of [-1,1])line(149,46+i*3,149+dx*32,58+i*2,i===1?trim:sun,2);
     for(const x of [137,163])line(x,63,x+(x<150?-9:9),77,oak,3);
     for(let y=96;y<108;y+=4){r(131, y,38,4,oak);r(131,y,38,2,milk);}
-    box(124,56,53,14,navy,ink,sun);text(150,61,c.id==='boone'?'CLT COACH':c.code+' PATH',milk);
     for(const x of [119,181]){r(x,65,1,9,ink);box(x-3,73,7,10,arch?'#e94e30':sun,ink,milk);r(x-1,75,2,6,milk);}
     d.restore();
-    const lamps=[];
+    const lamps=[],signs=[];
+    // Keep the airport legible in the dark and recognizable without knowing
+    // its three-letter code. Boone's entrance leads to the airport bus.
+    function airportSign({x,y}){
+      const v=y-51;
+      box(x-26,v,53,14,navy,ink,sun);
+      if(c.id==='boone')return text(x,v+5,'AIRPORT BUS',milk);
+      text(x+7,v+5,'AIRPORT',milk);
+      r(x-22,v+6,11,2,milk);r(x-11,v+7,1,1,milk);
+      r(x-22,v+4,2,3,sun);r(x-22,v+8,2,2,sun);
+      for(let i=0;i<4;i++)r(x-18+i,v+3+i,2,8-2*i,milk);
+    }
+    function clockFace({x,y},minutes,{rect:r,ellipse:e}){
+      y-=80;
+      e(x,y,8,8,ink);e(x,y,7,7,milk);
+      for(const [angle,length] of [[minutes*Math.PI/360,4],[minutes*Math.PI/30,6]])
+        for(let j=0;j<=length;j++)r(x+Math.sin(angle)*j,y-Math.cos(angle)*j,1,1,ink);
+      r(x,y,1,1,oak);
+    }
     function building(x,kind,name,variant){
       const shift=doors[variant?2:0].y-107;d.save();d.translate(0,shift);
       const tiled=['mission','mercado','gate','court'].includes(kind);
@@ -186,7 +203,6 @@ window.FarmJunction=(()=>{
             if(kind==='clock'){
               box(x-10,15,21,23,oak,ink,sun);
               f([[x-12,16],[x,2],[x+12,16]],navy);
-              e(x,27,8,8,ink);e(x,27,7,7,milk);r(x,21,1,7,ink);r(x,27,5,1,ink);
             }
           }
         }else if(['minaret','dome'].includes(kind)){
@@ -221,7 +237,9 @@ window.FarmJunction=(()=>{
       for(const dx of [-19,19])lamps.push([x+dx,83+shift]);
       box(x-12,101,25,5,oak,ink,milk);
       const n=Math.max(22,3+Math.ceil(name.length*2+(name.match(/[MNW]/g)||[]).length));
-      box(x-n,56,n*2+1,13,variant?trim:'#873930',ink,sun);text(x,60,name,milk);
+      box(x-n,56,n*2+1,13,variant?trim:'#873930',ink,sun);
+      if(variant)r(x-n+1,58,n*2-1,10,'#27152145');
+      signs.push({x,y:60+shift,name});
       for(const dx of [-34,34])flowers(x+dx-6,101,4);
       d.restore();
     }
@@ -301,7 +319,11 @@ window.FarmJunction=(()=>{
       r(0,73,w,h-73,'#24234d72');r(0,27,w,46,'#23234030');
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
-    function move(p,clock){
+    airportSign(doors[1]);
+    for(const s of signs)text(s.x,s.y,s.name,milk);
+    if(left==='clock')clockFace(doors[0],t.minutes,{rect:r,ellipse:e});
+    function move(p,clock,now=t){
+      if(left==='clock')clockFace(doors[0],now.minutes,p);
       for(const x of pools)for(let i=0;i<5;i++)
         p.rect(x+Math.round(9*Math.sin(i+clock)),180+i*7,i+2,1,night?'#9dbded':'#fff1bb');
       for(let i=0;i<9;i++){

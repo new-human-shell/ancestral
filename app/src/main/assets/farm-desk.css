@@ -136,3 +136,6 @@
 .dx-little p{font-size:20px;line-height:1.16;min-height:2.4em}
 .dx-little .dx-bar{flex-wrap:wrap;gap:4px}
 .dx-little .dx-bar button{flex:1;min-height:44px;margin:0;padding:5px}
+/* Keep the desktop rim even on narrow phones. */
+.dx .dx-foot button{margin-inline:0;max-width:100%;white-space:normal}
+body.farm-active #modal[data-kind=farm-desk] .dx :is(.dx-bar,.dx-status,.dx-title) button:not(.dx-back){font-size:17px;min-width:0;line-height:1.05}

@@ -140,9 +140,9 @@ window.FarmSpaceTime=(()=>{
     showModal('Space Time','spacetime',`<div id="st">
       <div class="st-tools">
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
-        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">@</button>
+        <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">Go to @</button>
           <div aria-live="polite"><span></span><time></time></div>
-          <button type="button" data-st="set-at" title="Save your current place and time">Set @</button>
+          <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
           <button type="button" data-st="reset-at" title="Reset @ to home" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
@@ -179,9 +179,9 @@ window.FarmSpaceTime=(()=>{
       const p=at();
       jump.disabled=!p;
       reset.hidden=!FarmLife.household||p?.home===true;
-      get('.st-at span').textContent=p?p.label:'No @ yet';
-      get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save this spot in time';
-      jump.title=p?'Go to @ · '+p.label:'Set @ first';
+      get('.st-at span').textContent=p?p.label:'No saved spot';
+      get('.st-at time').textContent=p?.home?'Home · Now':p?p.previewDate+' · '+hm(p.preview):'Save here to return';
+      jump.title=p?'Go to @ · '+p.label:'Save a spot first';
     }
     // Older devices saved the first departure and Set @ identically. Let
     // the owner choose to restore home without touching other bookmarks.
@@ -303,7 +303,7 @@ window.FarmSpaceTime=(()=>{
       follow.title=FarmFollow.target?'Stop following':'Follow someone';
       get('.st-trip').hidden=!q&&row===earth&&!stamp;
       if(choices){
-        get('small').textContent='Walk together';
+        get('small').textContent='Move with someone';
         get('strong').textContent='Who do you want to follow?';
         go.hidden=true;msg.textContent=choices.length?'':'No match. Try a first name.';
         list.replaceChildren(...choices.map(action));list.scrollTop=0;

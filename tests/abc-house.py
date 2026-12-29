@@ -73,6 +73,10 @@ def run(browser):
     assert p.evaluate("document.querySelector('#abc-progress').value")==0
     # A wobbly tree, out of order and backwards. No ticket for a partial tree.
     finger((13,85),(29,73),(42,59),(55,41))
+    ink="document.querySelector('#abc-ink').toDataURL()"
+    branch=p.evaluate(ink)
+    finger((7,5),(103,5),(103,102))
+    assert p.evaluate(ink)==branch and total()==0
     finger((94,39),(61,42),(43,37),(17,41))
     assert total()==0
     p.set_viewport_size({'width':690,'height':1024})
@@ -90,6 +94,9 @@ def run(browser):
     assert p.locator('.abc-picks .done').count()==2
     p.locator('.abc-tabs button').nth(1).tap()
     assert p.locator('.abc-picks button').count()==214
+    p.set_viewport_size({'width':320,'height':568})
+    assert p.locator('.abc-picks button').evaluate_all(
+        'buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1)')
     p.locator('.abc-tabs button').nth(2).tap()
     assert p.locator('.abc-picks button').count()==253
     p.locator('.abc-picks button').nth(3).tap()

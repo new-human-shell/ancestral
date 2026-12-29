@@ -140,6 +140,11 @@ window.FarmLondonWest=(()=>{
     }
     const silver='#95aabb',navy='#203964',steel='#576a7d',orange='#ed854a';
     if(n!==null){
+      // The masonry is cached for the whole day. Keep the three clocks
+      // in step with the watch, including when the player changes the time.
+      if(id==='westminster')clock(80,46,12);
+      if(id==='victoria')clock(80,33,8);
+      if(id==='paddington')clock(80,47,9);
       if(id==='hyde'){
         duck(78+25*Math.sin(n*.3),58+3*Math.cos(n*.4));duck(60+26*Math.sin(n*.3),65+2*Math.sin(n*.6));
       }

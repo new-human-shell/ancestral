@@ -11,7 +11,7 @@ window.FarmSave=(()=>{
     if(!canUse())return toast('Return to your farm to save or load a game.');
     show('Save / load game',text(FarmGame.inspect().place+' · '+FarmPocket.date()),[
       ['Save to a file',write,'export-game','Includes your journal and pictures. Keep the file private.'],
-      ['Load from a file',()=>native?native.importBackup():$('#backup-file').click(),'import-game','Choose a file to preview first.'],
+      ['Load from a file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'import-game','Choose a file to preview first.'],
       undo&&['Undo last load',()=>confirmUndo(),'undo-load','Available until you close the game.'],
       ['Save on this device','save-world','shelves','Keep up to three copies of your story.']],'transfer');
   }
@@ -61,7 +61,7 @@ window.FarmSave=(()=>{
         book,friends:get('friends'),career:get('career'),mail:get('mail'),bed:FarmNight.bedState(),farm:supplies(state.farm)};
       const json=JSON.stringify({ancestralGame:1,data,check:check(data)});
       if(!fits(json))return toast('This game exceeds the 2 MB file limit. Use a local shelf for now.');
-      if(native)return native.exportBackup(json);
+      if(native?.exportBackup)return native.exportBackup(json);
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
       a.download='ancestral-game.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);

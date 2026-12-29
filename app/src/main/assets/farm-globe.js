@@ -141,7 +141,7 @@ window.FarmGlobe=(()=>{
       const guide=root.querySelector('[data-choice=guide]');
       const cancel=here&&!selected()&&!!FarmTowns.guiding;
       guide.disabled=here&&!selected()&&!cancel;
-      guide.textContent=cancel?'Stop directions':leg?'Walk '+leg.abbr+(leg.to===s.target?' to ':' via ')+leg.to.name:'Walk with directions';
+      guide.textContent=guide.disabled?'Already here':cancel?'Stop directions':leg?'Walk '+leg.abbr+(leg.to===s.target?' to ':' via ')+leg.to.name:'Walk with directions';
       guide.onclick=cancel?()=>FarmTowns.guide(''):navigate;
       paint(d,s);
     }
@@ -269,9 +269,11 @@ window.FarmGlobe=(()=>{
   }
 
   const rides=['Car','Horse','Sled dogs','Helicopter'];
-  function cars(index=0){
+  function cars(index=0,toGate=false){
     const town=FarmTowns.here(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const {name,stops}=FarmOverworld.localRides();
+    const airportIndex=stops.findIndex(s=>s.id==='airport');
+    if(toGate&&airportIndex<0)return toast('Return to town for an airport ride.');
     const root=show('Cars','<div class="geo">'+FarmPage.canvas(192,88,'Local ride')+
       '<div class="geo-line" role="status">'+esc(name)+' · Free local rides</div>'+
       '<label class="geo-stop">To<select aria-label="Destination"></select></label>'+
@@ -282,6 +284,7 @@ window.FarmGlobe=(()=>{
     const chooser=root.querySelector('.geo-picker select'),go=root.querySelector('[data-choice=ride]');
     const places=root.querySelector('.geo-stop select'),canvas=root.querySelector('canvas');
     for(const stop of stops)places.add(new Option(stop.name,stop.id));
+    if(toGate)places.selectedIndex=airportIndex;
     const stop=()=>stops[places.selectedIndex];
     function choose(i){
       index=chooser.selectedIndex=(i+rides.length)%rides.length;
@@ -303,6 +306,8 @@ window.FarmGlobe=(()=>{
       if(!dest)return toast('This stop is no longer available.');
       if(FarmTowns.guiding)FarmTowns.guide('');
       dest.go();
+      // A ticket can get you to the gate. Boarding still needs your tap there.
+      if(toGate&&FarmGame.inspect().area==='airport')FarmGame.walkTo({kind:'look',id:'board'});
     }
     function depart(){
       if(moving||still)return arrive();
@@ -315,6 +320,7 @@ window.FarmGlobe=(()=>{
     const sprite=FarmSprites.create(person.appearance,Number(person.avatar)||0,person.age,false,person.whorl);
     choose(index);
     if(!still)FarmPage.animate(root,drawRide,56);
+    if(toGate)depart();
     function drawRide({rect:r,ellipse:e,poly:f},frame,d){
       if(moving&&++tick>26)return arrive();
       const snow=index===2,chopper=index===3,going=tick>8,travel=Math.max(0,tick-8);
@@ -391,5 +397,5 @@ window.FarmGlobe=(()=>{
       }
     }
   }
-  return {picker,open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
+  return {picker,toGate:()=>cars(0,true),open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
 })();

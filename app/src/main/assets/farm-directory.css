@@ -37,9 +37,15 @@
 .directory-star[aria-pressed=true] i{background:#793923}
 .directory-star[aria-pressed=true] i::after{background:#ffbf15}
 .directory-hint{text-align:center;color:#ffedbe;font-size:18px;padding:8px 4px}
-.directory-tools{flex-wrap:wrap}
-.directory-tools button{flex:1 1 44%}
+.directory-hint [data-choice=matches]{display:block;margin:8px auto 0}
+.directory-tools{display:grid;grid-template-columns:1fr 1.45fr .9fr}
+.directory-tools button{padding:5px 2px;font-size:18px}
+.directory-tools [data-choice=invite]{background:#a6e3ad;box-shadow:inset 0 2px #edffcd,inset 0 -3px #69b982;color:#163934}
 .directory-tools button:last-child{background:#b8dde0;box-shadow:inset 0 2px #f7ffff,inset 0 -3px #81aaad}
+#modal:has(.pocket-return) .directory-tools [data-choice=phone]{display:none}
+@media (min-height:451px),(max-width:539px){
+ #modal:has(.pocket-return) .directory-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .directory-award{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 9px;margin-top:7px;background:#272338;border:2px solid #172938;color:#ffdc84}
 .directory-award i{position:relative;flex:none;width:18px;height:22px;background:#f6ae43;box-shadow:inset 0 0 0 3px #9e572e,inset 0 0 0 6px #ffe477,0 0 0 3px #53364d}
 .directory-award i::before{content:'';position:absolute;top:-4px;left:4px;width:10px;height:3px;background:#f0bd72}
@@ -65,8 +71,6 @@
 .directory-search{display:flex;gap:5px}
 #modal .directory-search input{flex:1;min-width:0;padding:4px 8px;font:20px/1 var(--farm-pixel)}
 .directory-search button{flex:none;white-space:nowrap}
-.directory-contacts .directory-tools{display:grid;grid-template-columns:1fr 1.3fr .85fr}
-.directory-contacts .directory-tools button{padding:5px 2px;font-size:18px}
 .directory-contacts .directory-row[data-selected]{background:#c7ebc5}
 .directory-contacts .directory-entry[aria-pressed]::before{
   content:"";width:19px;height:19px;flex:none;border:2px solid #79543a;background:#fff9db
@@ -90,4 +94,12 @@
  .directory-contacts .directory-award{min-height:28px;margin:0;padding:3px 8px}
  .directory-contacts .directory-batch{grid-template-columns:1.5fr 1fr .55fr;align-items:center}
  .directory-batch small{grid-column:auto}
+}
+@media(min-width:540px) and (max-height:450px){
+ #modal:has(.directory:not(.directory-contacts)){width:min(96vw,730px)}
+ #modal .directory:not(.directory-contacts){display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,26%);column-gap:8px;padding:6px}
+ .directory:not(.directory-contacts)>:not(.directory-tools){grid-column:1}
+ .directory:not(.directory-contacts) .directory-tools{grid-column:2;grid-row:1/7;grid-template-columns:1fr;align-content:center}
+ .directory:not(.directory-contacts) .directory-list{max-height:31dvh}
+ .directory:not(.directory-contacts) .directory-hint{padding:4px}
 }

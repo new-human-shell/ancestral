@@ -109,7 +109,7 @@ window.FarmDirectory=(()=>{
       }else if(tab==='joined'){
         const live=online();
         root.querySelectorAll('[data-player]').forEach(row=>{
-          const value=live.has(row.dataset.player)?'Here now':'Joined · away';
+          const value=live.has(row.dataset.player)?'Here now':'Away';
           if(row.textContent!==value)row.textContent=value;
         });
       }
@@ -118,7 +118,7 @@ window.FarmDirectory=(()=>{
       const joined=tab==='joined',potential=tab==='potential',live=online();
       const rows=joined?roster.map(k=>({
         name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
-        detail:live.has(k)?'Here now':'Joined · away',
+        detail:live.has(k)?'Here now':'Away',
         action:()=>people().includes(k)?FarmTogether.contact(k):sync()
       })):contacts?groups[tab]:cards;
       root.innerHTML='<div class="directory-tabs" role="group" aria-label="Directory"></div>'+
@@ -130,7 +130,7 @@ window.FarmDirectory=(()=>{
       const tabs=root.querySelector('.directory-tabs'),hint=root.querySelector('.directory-hint'),
         list=root.querySelector('.directory-list'),award=root.querySelector('.directory-award');
       const shelves=contacts?[['joined','Humans'],['potential','Potential Humans'],['game','NPCs']]:
-        [['joined','Joined · '+roster.length],['game','Game · '+cards.length]];
+        [['joined','Players'],['game','Characters']];
       for(const [k,label] of shelves){
         const b=button(tabs,label,()=>{if(k!==tab){tab=k;query='';render();}});
         b.dataset.shelf=k;b.setAttribute('aria-pressed',String(k===tab));
@@ -152,7 +152,7 @@ window.FarmDirectory=(()=>{
         search=root.querySelector('input');
         search.value=query;
         search.oninput=()=>{query=search.value;arrange();};
-        button(search.parentNode,'Import',()=>FarmContactImport.open(()=>FarmCards.book('potential')),'import');
+        button(search.parentNode,'+ Add',()=>FarmContactImport.open(()=>FarmCards.book('potential')),'import');
         batch=document.createElement('div');
         batch.className='directory-batch';
         const notice=document.createElement('small');
@@ -241,13 +241,26 @@ window.FarmDirectory=(()=>{
       function arrange(){
         records.sort((a,b)=>Number(favourites.has(b.id))-Number(favourites.has(a.id))||collator.compare(a.name,b.name));
         const q=query.trim().toLowerCase();
-        const matches=q?records.filter(r=>[r.name,r.contact?.phone,r.contact?.email].some(v=>v?.toLowerCase().includes(q))):records;
+        const matchesQuery=r=>[r.name,r.contact?.phone,r.contact?.email].some(v=>v?.toLowerCase().includes(q));
+        const matches=q?records.filter(matchesQuery):records;
         list.replaceChildren(...matches.map(r=>r.li));
         list.scrollTop=0;
-        hint.textContent=matches.length?(potential?(matches.some(r=>r.contact)?'Select names to invite together':'Choose Invite to share a link'):'Hold a name to star it'):
-          q?'No matches in this tab.':joined?'People who join your world appear here.':
-          potential?'Import contacts to invite people by phone or email.':
-          contacts?'Choose the contact card, then tap a character.':'No game contacts in this year.';
+        if(!matches.length&&q){
+          // A friend can move from Potential Humans to Humans while the book
+          // is open. Keep their name in the field when switching to a match.
+          const other=shelves.find(([k])=>k!==tab&&(k==='joined'?
+            roster.some(key=>matchesQuery({name:FarmLife.names[key]})):groups[k].some(matchesQuery)));
+          hint.textContent='No matches in this tab.';
+          if(other)button(hint,'Show matches in '+other[1],()=>{tab=other[0];render();},'matches');
+          return;
+        }
+        if(!matches.length){
+          hint.textContent=joined?'Invite a friend to play here.':potential?'Tap + Add to type a name or import contacts.':
+            'To add someone, choose the Contact card and tap a character.';
+        }else if(potential)hint.textContent=matches.some(r=>r.contact)?'Select names to send invites.':'Tap Invite to share a link.';
+        else if(contacts)hint.textContent='Hold a name to star it';
+        else if(joined)hint.textContent=calls?'Tap a name to wave or leave a note.':'Choose a player to send a letter.';
+        else hint.textContent=calls?'These calls don’t dial real numbers.':'These chats stay in your story.';
       }
       arrange();
       if(!potential)press(list,toggle,arrange,'.directory-entry');
@@ -261,7 +274,7 @@ window.FarmDirectory=(()=>{
         }
         hint.after(log);
       }
-      links(tools,toolsRow);
+      links([!FarmLife.visiting&&['Invite',()=>FarmInvites.picker(),'invite'],...tools],toolsRow);
       toolbar();
     }
     active={root,update:sync};render();

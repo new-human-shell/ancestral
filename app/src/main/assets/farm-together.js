@@ -393,22 +393,24 @@ window.FarmTogether=(()=>{
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(state?.family){
       if(!familyActive())return familyLeave();
-      const peers=members().filter(k=>k!==state.other);
-      const ready=members().includes(state.other);
+      const roster=members(),peers=roster.filter(k=>k!==state.other);
+      const ready=roster.includes(state.other);
       panelFor('menu','Family · '+title(state.as),'<div class="life-strip"><p class="porch-status" role="status"></p></div>',[
-        ready&&['Talk to '+title(state.other),talk,'porch-talk'],
+        ready&&['Message '+title(state.other),talk,'porch-talk'],
         ready&&['Letters & memories',letters,'porch-letters'],
         ...peers.map(k=>['Find '+title(k),()=>choosePeer(k),'peer-'+k]),
+        !ready&&!peers.length&&['Invite someone',()=>FarmInvites.picker(),'porch-start'],
         !state.playOnly&&['Manage players',()=>FarmFamilyKeys.open(),'keys-open'],!state.playOnly&&['Pause family play',familyLeave,'keys-pause']
-      ]);
+      ],ready);
+      panel.dataset.players=roster.join(',');
       status();return;
     }
     if(state?.expired)return panelFor('expired','The door is closed',text('This invitation was put away or expired.'),[
       ['Put away my key',()=>{restore();reset();menu();},'porch-forget']]);
     if(!state){
       return panelFor('start','Play together',text('Invite someone to your world, or enter a code from a friend.'),[
-        ['Manage players',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
-        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Enter code',()=>FarmTrust.paste(),'porch-paste']
+        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Enter code',()=>FarmTrust.paste(),'porch-paste'],
+        ['Manage players',()=>FarmFamilyKeys.open(),'keys-open']
       ],false);
     }
     if(state.stage==='waiting')return offer();
@@ -420,7 +422,7 @@ window.FarmTogether=(()=>{
         ['End shared world',closeDoor,'porch-end']]);
     }
     panelFor('menu',title(state.other),'<div class="life-strip"><p class="porch-status" role="status"></p></div>',[
-      ['Talk to '+title(state.other),talk,'porch-talk'],['Letters & memories',letters,'porch-letters'],['My key',controls,'porch-key']
+      ['Message '+title(state.other),talk,'porch-talk'],['Letters & memories',letters,'porch-letters'],['My key',controls,'porch-key']
     ]);
     status();
   }
@@ -451,6 +453,14 @@ window.FarmTogether=(()=>{
     clearTimeout(statusExpiry);
     if(!visible()||screen!=='menu'||!paired())return;
     const p=panel.querySelector('.porch-status'),who=title(state.other),mine=FarmGame.presence();
+    if(state.family){
+      const roster=members();
+      if(panel.dataset.players!==roster.join(','))return menu();
+      if(!roster.includes(state.other)){
+        p.textContent=roster.length?'Choose a player to find them or send a letter.':'No one else has joined your world yet.';
+        return;
+      }
+    }
     const remaining=lease-(performance.now()-last);
     const online=fresh()&&Number.isSafeInteger(live.day);
     const routine=!online&&FarmGame.routineFor(state.other);
@@ -620,12 +630,12 @@ window.FarmTogether=(()=>{
     ]);
   }
   function welcome(){
-    panelFor('welcome','Both lights are on',text('You’re '+title(state.as)+'. Meet in the same place on the same date. Open Phone → Calls → Play together to see where '+title(state.other)+' is.'),[
+    panelFor('welcome','You’re connected',text('You’re '+title(state.as)+'. To find '+title(state.other)+', open Phone → Calls → Players and tap their name.'),[
       ['Start walking',closeModal,'porch-go'],['My key',controls,'porch-key']]);
   }
   function talk(){
     if(!paired())return menu();
-    panelFor('talk',title(state.other),text(fresh()?'Their porch light is on.':'They’ll find your letter when they return.'),[
+    panelFor('talk',title(state.other),text(fresh()?'They’re playing now. Your letter goes to them in Ancestral.':'They’ll find your letter when they return.'),[
       ['Write a letter',()=>write('note'),'porch-note'],
       [fresh()?'Wave hello':'Ring the bell',()=>send(fresh()?'wave':'ring',fresh()?'Waves hello.':'Want to go for a walk?'),'porch-ring'],
       ['Remember this place',()=>write('memory'),'porch-memory']
@@ -663,7 +673,7 @@ window.FarmTogether=(()=>{
     }).reverse().join('');
     const decide=yes=>act(async()=>{update(await api('answer',{entry:ask.id,yes}));letters();});
     const header=ask?text(title(ask.who)+' remembers…')+fine(place(ask.place)+' · '+date(ask.day))+text(ask.line):'';
-    const root=panelFor('letters','Letters & memories',header+(list?'':ask?'':text('Two empty pages.')),
+    const root=panelFor('letters','Letters & memories',header+(list?'':ask?'':text('Write your first letter to '+title(state.other)+'.')),
       ask?[[ 'I remember too',()=>decide(true),'porch-yes'],['Let this one go',()=>decide(false),'porch-no'],row]:
         [['Write a letter',()=>write('note'),'porch-note'],row],false);
     if(list){

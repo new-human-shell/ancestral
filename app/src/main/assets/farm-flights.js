@@ -49,11 +49,11 @@ window.FarmFlights=(()=>{
     if(resume())return;
     const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
     const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
-    const last=saved[0],note=source==='phone'?'Board in person at '+at.code+' · Gate 1':'Gate 1 · beside the big window';
+    const last=saved[0],note=source==='phone'?'Board at '+at.code+' airport · Gate 1':'Gate 1 · beside the big window';
     show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
       pass&&[route(pass),()=>view(pass,source),'my-pass',city(pass.to).name],
       home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
-      [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'One way · $0'],
+      [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'Free one-way ticket'],
       !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)],
       !window.FarmNameless?.active&&source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>open(source)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
@@ -89,19 +89,25 @@ window.FarmFlights=(()=>{
       ground(t)?'Mountain coach · same gate':hints[t.to];
     let action;
     if(buy){
-      action=['Buy ticket · $0',()=>{
+      action=['Get free ticket',()=>{
         if(!ready(t))return open(source);
         if(FarmLife.merge({boardingPass:t}))view(t,source);
-      },'buy-ticket'];
+      },'buy-ticket',current()?'Replaces the ticket in your phone':''];
     }else if(!ready(t)){
-      action=['Keep in my phone',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
+      action=['Keep ticket',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
     }else if(source==='board'){
       action=['Board for '+to.name,()=>depart(t),'board-flight'];
     }else{
-      action=['Keep in my phone',closeModal,'pocket-ticket','Walk to '+city(t.from).code+' · Gate 1'];
+      action=['Keep ticket',closeModal,'pocket-ticket','Board later at '+city(t.from).code+' · Gate 1'];
     }
+    const inAirport=FarmGame.inspect().area==='airport';
+    const heading=!buy&&ready(t)&&source!=='board';
+    const gate=heading&&(inAirport?
+      ['Walk to Gate 1',()=>{closeModal();FarmGame.walkTo({kind:'look',id:'board'});},'walk-gate']:
+      FarmOverworld.localRides().stops.some(stop=>stop.id==='airport')&&
+      ['Ride to Gate 1',()=>FarmGlobe.toGate(),'ride-gate','Free ride to '+city(t.from).code+' airport']);
     const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
-      action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
+      gate,action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
       !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))open(source);},'cancel-pass']
     ],'flights');
     print(root,t,false);
@@ -134,10 +140,10 @@ window.FarmFlights=(()=>{
     if(t.family&&t.to==='charlotte'){
       const next=FarmFlightTimes.plan({from:'charlotte',to:'austin'});
       return times+FarmPage.fine(plan.hours+' min to Charlotte · Change at Gate 1 · '+next.hours+' min to Austin'+
-        ' · '+(plan.hours+next.hours)+' real minutes total · Free to wait');
+        ' · '+(plan.hours+next.hours)+' real minutes total');
     }
     return times+FarmPage.fine(plan.hours+' flight hour'+(plan.hours===1?'':'s')+' · '+plan.hours+' real minute'+(plan.hours===1?'':'s')+
-      (plan.via?' · Via '+plan.via:' · Direct')+' · Free to wait');
+      (plan.via?' · Via '+plan.via:' · Direct'));
   }
   function valid(t){
     const held=t.family?family():current();

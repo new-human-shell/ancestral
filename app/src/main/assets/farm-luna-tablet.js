@@ -48,7 +48,7 @@ window.FarmLunaTablet=(()=>{
   function setup(value=''){
     if(!FarmFamilyKeys.authorized())return paste();
     if(FarmLife.visiting||FarmTogether.active())return toast('Finish the current visit before changing players.');
-    const root=sheet('Luna’s tablet',face()+fine('Play offline or enter a code to walk together.')+field,[
+    const root=sheet('Luna’s tablet',face()+fine('Play offline or enter a code to join your family.')+field,[
       ['Play as Luna',()=>act(root,()=>{
         store(number(root));FarmKin.start('luna');
       }),'luna-play','ABC House · No sign-in needed'],

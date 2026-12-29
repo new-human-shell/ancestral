@@ -17,6 +17,7 @@ def run(browser):
         assert not errors, errors
         assert ev("modal.querySelector('.ab-road').dataset.phase")==phase
         assert ev("modal.scrollWidth<=modal.clientWidth+1")
+        assert ev("modal.scrollHeight<=modal.clientHeight+1"),(phase,p.viewport_size)
         assert ev("modal.querySelector('.ab-act').getBoundingClientRect().bottom<=innerHeight"),phase
         if os.getenv('WE_SHOTS'):
             p.screenshot(path=os.environ['WE_SHOTS']+'/road-'+phase+'.png')
@@ -28,7 +29,14 @@ def run(browser):
         p.locator('[data-choice=play-book]').tap()
         p.clock.run_for(100)
         scene('walk')
+        assert not p.locator('[data-road=right]').count()
         tap('sound')
+        if width==320:
+            tap('left')
+            tap('right')
+            p.clock.run_for(250)
+            scene('walk')
+            assert p.locator('[data-road=left]').is_enabled()
         if width==740:p.keyboard.press('ArrowLeft')
         else:tap('left')
         p.clock.run_for(3500)

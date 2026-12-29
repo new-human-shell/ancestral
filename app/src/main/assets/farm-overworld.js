@@ -702,7 +702,7 @@ window.FarmOverworld=(()=>{
       }
       if(level!=='archive'){
         chart();
-        tool(tail,'archive','Archive',()=>switchTo(null,sheet));
+        tool(tail,'archive','Story maps',()=>switchTo(null,sheet));
         tool(tail,'usa','US map',()=>FarmGlobe.usa(origin.lon>-63?'austin':origin.id));
         tool(tail,'globe','Earth',()=>FarmGlobe.open(city.id)).dataset.geo='switch';
         return;

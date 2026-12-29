@@ -162,8 +162,7 @@ window.FarmAbraham=(()=>{
       switch(phase){
         case 'walk':
           say('YHWH','Abraham! I found Egypt. It’s fifty feet to your left.');
-          controls.innerHTML=btn('left','← Walk to Egypt')+btn('right','→');
-          controls.lastChild.setAttribute('aria-label','Walk right');
+          controls.innerHTML=btn('left','← Walk to Egypt');
           break;
         case 'gate':
           say('King of Egypt','Welcome! And who’s this with you?');
@@ -196,7 +195,12 @@ window.FarmAbraham=(()=>{
     }
     function walk(dir){
       if(state.phase!=='walk')return;
-      goal=dir<0?58:205;state.walking=true;
+      if(dir>0&&state.x>=200)return;
+      goal=dir<0?58:200;state.walking=true;
+      // There is no road east of the starting point. Offer the return
+      // trip only when the travelers have actually set off.
+      controls.innerHTML=dir<0?btn('left','← Walking…')+btn('right','Turn back →'):btn('left','← Walk to Egypt');
+      controls.firstChild.disabled=dir<0;
       if(dir<0&&!beat){beat=1;say('YHWH','ABRAHAM! Look at the skies and count the stars.','Abrahaaam!');}
     }
     root.onclick=ev=>{
@@ -233,6 +237,7 @@ window.FarmAbraham=(()=>{
           if(state.x===goal){
             state.walking=false;
             if(state.phase==='leaving')scene('end');else if(state.x===58)scene('gate');
+            else{beat=0;scene('walk');}
           }
         }
         const target=state.phase==='storm'?32:state.x+4;

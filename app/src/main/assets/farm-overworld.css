@@ -100,3 +100,5 @@
   .ow-tail button{font-size:16px;padding-inline:5px}
   .ow-tabs>button{font-size:15px}
 }
+/* Wrap long signs within the boundary of the building underneath. */
+.ow-plate .ow-door>span{white-space:normal;overflow-wrap:anywhere;line-height:1.08;text-align:center;text-wrap:balance}

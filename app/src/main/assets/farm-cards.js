@@ -112,7 +112,7 @@ window.FarmCards=(()=>{
     if(p.sex||p.appearance?.sex)row.sex=p.sex||p.appearance.sex;
     if(p.appearance)row.appearance=AvatarMaker.normalize(p.appearance);
     if(['friend','student','baby'].includes(key)||p.age<4)return show(name,text('A wave will do.'),[leave],'cards');
-    show(name,'<div class="calling">'+face(row)+text('Add '+name+' to call or message them in the game.')+'</div>',[
+    show(name,'<div class="calling">'+face(row)+text('Save '+name+' for calls and messages in the game?')+'</div>',[
       ['Add to Contacts',()=>{
         if(FarmLife.merge({exchanges:[row,...list()]}))card(row);
       },'exchange'],['Not now',closeModal,'leave']
@@ -126,7 +126,7 @@ window.FarmCards=(()=>{
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.card();
     const actions=FarmPocket.contactActions(c);
     const name=cardNames[c.key]||c.name;
-    const info=text(name===c.name?'Saved to Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '));
+    const info=text(name===c.name?'Saved in Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '));
     const note=actions.length?'Calls and messages stay in the game.':'You can’t call or message '+c.name+' at this point in the story.';
     const root=show(c.name,'<div class="calling">'+face(c)+'<div>'+info+'</div></div>'+fine(note),[
       ...actions,['Contacts',()=>book('game',c.key),'contacts'],
@@ -175,15 +175,14 @@ window.FarmCards=(()=>{
     if(prefer!=='game'&&prefer!=='potential')prefer='';
     if(!prefer&&window.FarmLondonVisitors?.nearby())return FarmLondonVisitors.card(true);
     FarmDirectory.open('cards',roster=>classify(roster,focus),[
-        ['Numbers',settings,'links'],
-        ['Play together',()=>FarmTogether.menu(),'together'],
+        ['Saved numbers',settings,'links'],
         ['Phone','phone','phone']
       ],[],[],prefer);
   }
   function settings(){
     const count=links().size;
-    show('Private numbers',text(count?count+' saved on this device.':'Open a character in Contacts to add a real number. It stays on this device.'),[
-      ['Import a contact file',()=>native?native.importBackup():$('#backup-file').click(),'load'],
+    show('Saved numbers',text(count?count+' saved on this device.':'Open a character in Contacts and choose Add real number. Only this device keeps it.'),[
+      ['Import a contact file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'load'],
       count&&['Remove all numbers',()=>show('Remove private numbers?',text('This removes the names, numbers and photos you added here. Your game contacts stay.'),[
         ['Remove all',()=>{if(write(new Map()))book();},'clear'],['Cancel',settings,'keep']],'cards'),'reset'],
       ['Back to Contacts',book,'contacts']
@@ -197,7 +196,7 @@ window.FarmCards=(()=>{
   }
   function link(c,entry=details(c)){
     const root=show(c.name+' · Real number','<div class="calling">'+(allowedPhoto(entry.photo)?face(c,entry):'')+
-      fine('Saved on this device. You can invite them from Contacts. Game calls and messages stay in the game.')+'</div>'+
+      fine('Only this device keeps the number. Invite them from Potential Humans. Game calls and messages stay in the game.')+'</div>'+
       '<div class="number-fields"><label class="field">Name<input maxlength="90" name="fullname" autocomplete="off"></label>'+
       '<label class="field">Phone number<input name="number" type="tel" maxlength="60" autocomplete="off"></label></div>',[
       ['Save on this device',async()=>{
@@ -216,7 +215,7 @@ window.FarmCards=(()=>{
     root.querySelector('[name=number]').value=FarmPhoneNumbers.normalize(entry.phone);
   }
   function receive(doc){
-    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → Numbers first.');
+    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
     const items=doc?.cards;
     if(doc?.ancestralContacts!==1||!Array.isArray(items)||!items.length||items.length>500||
       items.some(c=>!c||typeof c.key!=='string'||!/^[a-z][a-z0-9-]{0,55}$/.test(c.key)||typeof c.name!=='string'||c.name.length>90||

@@ -103,7 +103,7 @@ window.FarmLondon=(()=>{
     a.text(x,y-29,'MACHINE','#fff');
     a.box(x-14,y-19,19,11,'#9ff3ad');
     a.r(x-11,y-16,11,1,ink);a.r(x-11,y-13,6,1,ink);a.r(x+7,y-15,8,2,cream);
-    for(let i=0;i<6;i++)a.r(x+7+i%3*3,y-10+3*(i>>2),2,2,cream);
+    for(let i=0;i<6;i++)a.r(x+7+i%3*3,y-10+3*Math.floor(i/3),2,2,cream);
     a.r(x-11,y-6,12,2,ink);
   }
   // Keep the approaches level with the pavement. St Paul's has three
@@ -114,8 +114,13 @@ window.FarmLondon=(()=>{
     if(id==='bridge')x+=32;
     return {to,x,paper:x+(id==='city'?-43:31)};
   }
-  function notice({r,box,e},x,y){
+  function notice({r,box,e},x,y,night){
+    if(night)e(x,y-21,15,13,'#ffc15c34');
     r(x-11,y-26,23,3,ink);r(x-10,y-25,21,1,gold);
+    if(night){
+      box(x-6,y-28,13,5,'#f3a747',ink,gold);
+      r(x-4,y-24,9,2,'#fff3bb');
+    }
     for(const dx of [-6,6])r(x+dx,y-23,1,4,ink);
     box(x-10,y-20,21,23,'#854932',ink,gold);
     box(x-8,y-18,17,19,cream,'#d39655','#fffbe2');
@@ -205,7 +210,6 @@ window.FarmLondon=(()=>{
           r(u+4,y-9,3,2,gold);r(u-15,y,31,3,ink);r(u-14,y,29,1,cream);
           a.sign(x,y-54,'TOWER BRIDGE',blue);
         }else if(['city','tower','moorgate'].includes(id))a.sign(x,y-45,short[id],'#422d42');
-        notice(a,entry.paper,y);
       }else a.sign(x,y-9,short[id]||s.name.toUpperCase(),east(s)?'#422d42':'#205650');
     }
     for(const x of [122,405,576,868,1120,1379,1689,1940,2188]){
@@ -213,6 +217,26 @@ window.FarmLondon=(()=>{
     }
     a.sign(883,1093,'JUNCTION',blue);a.sign(1254,1261,'THAMES',blue);
     if(t.night)r(0,0,w,h,'#16143544');
+    // The notices have their own lamps. A broken reflection marks the
+    // wet threshold, keeping the walkable door distinct from the paper.
+    for(const s of nodes){
+      const entry=entrance(s);
+      if(!entry)continue;
+      const {x,paper}=entry,y=s.y;
+      notice(a,paper,y,t.night);
+      if(!underfoot(s))continue;
+      const tint=t.night?'#ffca7573':'#e2edff3b';
+      e(x,y+8,19,5,t.night?'#ffc06026':'#d1efff16');
+      r(x-10,y+1,21,1,tint);
+      for(let j=0;j<6;j++){
+        const width=12-j*2;
+        r(x-(width>>1)+noise(x,j)%7-3,y+4+j*2,width,1,tint);
+      }
+      if(t.night){
+        e(paper,y+10,12,4,'#ffb6462d');
+        for(let j=0;j<4;j++)r(paper-4+noise(y,j)%5,y+6+3*j,7-j,1,'#ffdf955c');
+      }
+    }
   }
   const pedestrians=[
     ['Theatre usher',791,800,'Oi! Curtain’s in five. You’re going the wrong way.'],

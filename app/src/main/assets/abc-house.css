@@ -79,7 +79,7 @@
 .won #abc-message{background:#196751;color:#fff3a4}
 .abc-controls{grid-area:controls;display:grid;grid-template-columns:1fr 1.6fr 1.75fr;gap:clamp(7px,1.5vmin,20px)}
 #abc-house .abc-controls button{min-height:clamp(57px,10vh,96px);padding-inline:4px}
-#abc-house #abc-next{background:#a2ee87}
+#abc-house.won #abc-next{background:#a2ee87}
 #abc-house #abc-erase{background:#ffc1b5}
 #abc-erase i{display:block;transform:rotate(-44deg);width:.95em;height:.58em;border:2px solid var(--o);background:linear-gradient(to right,#fff9df 44%,#e5666c 44%)}
 .abc-left,.abc-right{display:block;width:.95em;height:.85em;background:var(--o);clip-path:polygon(0 36%,50% 36%,50% 0,65% 0,65% 15%,80% 15%,80% 31%,96% 31%,96% 44%,100% 44%,100% 56%,96% 56%,96% 69%,80% 69%,80% 85%,65% 85%,65% 100%,50% 100%,50% 64%,0 64%)}
@@ -109,6 +109,10 @@
   .abc-picks{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
   #abc-house .abc-tabs{font-size:20px}
   #abc-house #abc-exit{min-width:48px}
+}
+@media(max-width:355px){
+  #abc-house .abc-picks button{padding-inline:2px}
+  .abc-picks small{font-size:18px}
 }
 @media(orientation:landscape) and (max-height:570px){
   #abc-house .abc-top{padding-block:3px 7px}

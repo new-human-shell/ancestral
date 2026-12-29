@@ -109,3 +109,12 @@
 }
 #modal[data-kind=farm-laptop] .friendbook header span{font-size:16px}
 #modal[data-kind=life-calendar] textarea{font-size:20px;line-height:1.15}
+#modal[data-kind=life-calendar] .calendar-day p{font-size:21px;line-height:1.1}
+@media(min-width:540px) and (max-height:450px){
+  #modal[data-kind=life-calendar]{width:min(96vw,740px)}
+  #modal[data-kind=life-calendar] .little-life{display:grid;grid-template-columns:1.1fr 1fr;column-gap:14px}
+  .calendar-day{grid-column:1;grid-row:1/4;max-height:calc(100dvh - 124px);overflow:auto}
+  #modal[data-kind=life-calendar] .life-actions{margin-top:0}
+  #modal[data-kind=life-calendar] .life-actions:has(>button:nth-child(2)){grid-template-columns:1fr 1.4fr}
+  #modal[data-kind=life-calendar] .life-actions button{text-align:center;padding:4px;min-height:44px}
+}

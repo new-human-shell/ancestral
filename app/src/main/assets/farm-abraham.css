@@ -3,17 +3,21 @@
 .ab-road canvas{display:block;width:100%;image-rendering:pixelated;box-shadow:0 0 0 3px #43233d,0 4px 0 #c1844e;cursor:pointer}
 .ab-road button{min-height:45px;touch-action:manipulation}
 .ab-head,.ab-act{display:flex;align-items:center;justify-content:space-between;gap:7px}
-.ab-head button{background:transparent;border:none;box-shadow:none;padding:0 3px;color:#734127;font-size:18px;min-height:32px}
-.ab-head span{font-size:17px}
+.ab-head button{background:transparent;border:none;box-shadow:none;padding:0 3px;color:#734127;font-size:18px;min-height:42px}
+.ab-head span{font:20px/1 var(--farm-pixel)}
 .ab-act button{flex:1;font-size:21px;line-height:1;padding:8px 4px}
 .ab-act button:first-child{flex:3;background:#245350;border-color:#16353b;color:#fff6d9}
+.ab-act button:disabled{flex:1.3;opacity:.82}
 #modal .ab-speech{min-height:94px;background:#281d38;box-shadow:inset 0 0 0 2px #764650;padding:10px 12px}
-#modal .ab-speech b{color:#ffd26f;font-size:19px}
+#modal .ab-speech b{color:#ffd26f;font:22px/1 var(--farm-pixel)}
 #modal .ab-speech p{color:#fff3d9;line-height:1.08;margin:4px 0 0;font-size:21px}
 @media(max-height:455px) and (orientation:landscape){
  #modal[data-kind=farm-books]:has(.ab-road){width:min(97vw,800px)}
- .ab-road{grid-template-columns:1.2fr 1fr;grid-template-rows:auto 1fr auto}
+ #modal:has(.ab-road) .dialog-inner{padding:8px 12px}
+ #modal:has(.ab-road) .dialog-head{margin-bottom:2px}
+ .ab-road{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:6px 10px}
  .ab-head{grid-column:1/-1}
- .ab-road canvas{grid-row:2/4;align-self:center}
+ .ab-road canvas{grid-row:2/4;place-self:center;width:min(100%,calc((100dvh - 146px)*1.636))}
+ #modal .ab-speech{padding:7px 9px}
  #modal .ab-speech p,.ab-act button{font-size:18px}
 }

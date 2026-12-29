@@ -108,7 +108,7 @@ window.FarmDevices=(()=>{
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',ideas:'time',projects:'shelf',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
     if(id==='gpt'){
       // A finer pixel grid leaves six open loops even on the smallest phone.
       // Turn the top half through 180° to complete the knot.
@@ -143,6 +143,16 @@ window.FarmDevices=(()=>{
       glyph(10,9,h,'#fdc466');
     }else if(id==='system'){
       gear(d);
+    }else if(id==='ideas'){
+      // A lit bulb, distinct from the hourglass on the Years tile.
+      r(6,4,6,5,'#ffefad');r(5,5,8,3,'#ffefad');r(7,9,4,2,'#ffcf5b');
+      r(7,5,2,1,'#fff');r(6,6,1,2,'#fff');r(8,11,2,3,'#50302e');
+      r(7,11,4,1,'#e7f4ea');r(7,13,4,1,'#b1cfbf');
+      for(const x of [3,14]){r(x,4,1,1,'#ffd961');r(x,8,1,1,'#ffd961');}
+    }else if(id==='projects'){
+      r(3,5,5,8,'#f4ae50');r(4,4,4,1,'#ffecb5');r(8,6,7,7,'#ffcf77');
+      r(5,6,5,4,'#fff5d3');r(10,7,3,3,'#fff5d3');
+      r(3,8,12,1,'#ffd884');r(3,9,12,4,'#efa344');r(5,10,4,1,'#ffe9a9');
     }else if(id==='messages'){
       r(3,5,12,8,'#ffefd1');r(4,6,10,5,'#fffbeb');
       for(let i=0;i<6;i++){
@@ -188,6 +198,38 @@ window.FarmDevices=(()=>{
     const hue=high===r?(g-b)/chroma:high===g?2+(b-r)/chroma:4+(r-g)/chroma;
     return (hue*60+390)%360;
   }
+  // Only a screen opened from this player's handset gets a route back.
+  // Replacing the dialog discards its route, including on a change of player.
+  function launch(id,click,grid){
+    const top=grid.scrollTop;
+    click();
+    if(!modal.open||grid.isConnected||!FarmGame.isOpen())return;
+    const head=modal.querySelector('.dialog-head');
+    if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
+    const back=document.createElement('button');
+    back.type='button';back.className='pocket-return';
+    back.title='Back to my phone';back.setAttribute('aria-label',back.title);
+    back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
+    back.onclick=()=>{
+      if(!back.isConnected||!modal.open)return;
+      home();
+      const apps=modal.querySelector('.pocket-main');
+      if(!apps)return;
+      const list=apps.querySelector('.pocket-dock');
+      list.scrollTop=top;
+      const icon=[...apps.querySelectorAll('[data-app]')].find(b=>b.dataset.app===id);
+      icon?.focus({preventScroll:true});
+      icon?.scrollIntoView({block:'nearest'});
+    };
+    head.prepend(back);
+  }
+  function phoneBack(){
+    const b=modal.querySelector('.dialog-head .pocket-return');
+    const slot=modal.querySelector('.pin-empty[aria-pressed=true]');
+    if(modal.open&&slot){slot.click();return true;}
+    if(!b||!modal.open)return false;
+    b.click();return true;
+  }
   function launcher(root,entries,slot){
     const grid=document.createElement('div'),hint=document.createElement('div');
     grid.className='pocket-apps pocket-dock';
@@ -204,7 +246,7 @@ window.FarmDevices=(()=>{
       if(choice)b.dataset.choice=choice;
       if(note)b.title=note;
       b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
-      b.onclick=click;
+      b.onclick=slot==='phone'?()=>launch(id,click,grid):click;
       icon.width=icon.height=id==='gpt'?36:18;icon.setAttribute('aria-hidden','true');
       b.append(icon,apps[id][0]+(alert?' •':''));
       function draw(){
@@ -255,16 +297,27 @@ window.FarmDevices=(()=>{
     }
     if(slots.includes('inbox'))slots[slots.indexOf('inbox')]=slots.includes('messages')?null:'messages';
     const pins=slots.map((id,i)=>buttons.has(id)&&slots.indexOf(id)===i?id:null);
+    let filling=-1;
+    function chooseSlot(index){
+      filling=index;
+      for(const b of dock.querySelectorAll('.pin-empty'))b.setAttribute('aria-pressed',String(dock.children[index]===b));
+      phone.classList.toggle('choosing-pin',index!==-1);
+      hint.textContent=index<0?tip:'Tap an app to pin it · Tap + again to cancel';
+    }
     function render(){
-      dock.replaceChildren(...pins.map(id=>{
+      dock.replaceChildren(...pins.map((id,i)=>{
         if(id)return buttons.get(id);
-        const vacancy=document.createElement('span');
-        vacancy.className='pin-empty';vacancy.textContent='+';vacancy.setAttribute('aria-label','Empty slot');
+        const vacancy=document.createElement('button');vacancy.type='button';
+        vacancy.className='pin-empty';vacancy.textContent='+';
+        vacancy.setAttribute('aria-label','Pin an app here · slot '+(i+1));
+        vacancy.setAttribute('aria-pressed','false');
+        vacancy.onclick=()=>chooseSlot(filling===i?-1:i);
         return vacancy;
       }));
     }
     render();
     function pin(b,index){
+      if(filling>=0)chooseSlot(-1);
       const id=b.dataset.app,old=pins.indexOf(id);
       if(index===old)return;
       if(index<0)pins[old]=null;
@@ -291,8 +344,8 @@ window.FarmDevices=(()=>{
     let drag=null,block=false;
     function start(e,point){
       const b=e.target.closest('[data-app]');
-      if(!b||drag)return;
       block=false;
+      if(!b||drag||filling>=0)return;
       const d=drag={b,x:point.clientX,y:point.clientY,top:grid.scrollTop,pointer:point.pointerId};
       d.timer=setTimeout(()=>{
         if(!phone.isConnected||!modal.open||Math.abs(d.top-grid.scrollTop)>3)return cancel();
@@ -367,7 +420,12 @@ window.FarmDevices=(()=>{
     phone.onlostpointercapture=phone.onpointercancel=e=>{if(drag?.pointer===e.pointerId)cancel();};
     phone.oncontextmenu=e=>e.preventDefault();
     phone.addEventListener('click',e=>{
-      if(block&&e.detail){e.preventDefault();e.stopPropagation();}
+      if(block&&e.detail){block=false;e.preventDefault();e.stopPropagation();return;}
+      const b=e.target.closest('[data-app]');
+      if(filling!==-1&&b){
+        e.preventDefault();e.stopPropagation();
+        pin(b,filling);b.focus({preventScroll:true});
+      }
     },true);
   }
   function quick(root,ids){
@@ -800,7 +858,7 @@ window.FarmDevices=(()=>{
     });
   }
   FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
-  return {home,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
+  return {home,phoneBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}
   };

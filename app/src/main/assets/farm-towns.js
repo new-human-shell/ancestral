@@ -264,12 +264,13 @@ window.FarmTowns=(()=>{
     const {move,blocks,doors}=FarmJunction.square(brush,c,t,adjacent,spawn);
     const shade='#46233a',cream='#fff3be',navy='#27455a';
     const targets=[];
-    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte coach':'Path to '+c.code,'town-walk'],[c.right,c.r]];
+    const labels=[[c.left,c.l],['airport',c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code,'town-walk'],[c.right,c.r]];
     for(const [i,{x,y}] of doors.entries()){
       const [id,label,to=id]=labels[i],wide=i===1?31:41;
       blocks.push({key:id,x:x-wide,y:y-47,w:wide*2,h:41});
       targets.push({kind:'portal',townLink:true,to,id,label,x,y,dir:'up',arrival:{x,y:y+16},
         hitbox:{x:x-wide,y:y-72,w:wide*2,h:75}});
+      if(i===1)targets.at(-1).verb=c.id==='boone'?'Take the bus':'Walk to airport';
     }
     // The portal stays on the trail, so a straight walk always works.
     // Its board has its own hit area on the grass beside the trail.
@@ -297,7 +298,7 @@ window.FarmTowns=(()=>{
         hitbox:{x:sx-half,y:top-9,w:half*2+1,h:height+15},arrival:spawn});
     }
     return {name:c.place,w,h,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
-      paint(d,p,clock){d.drawImage(canvas,0,0);const next=route(c.id,guiding)[0];
+      paint(d,p,clock,now){d.drawImage(canvas,0,0);const next=route(c.id,guiding)[0];
         const post=next&&signposts.find(s=>s.id===next.id);
         if(post){
           const {x,y,half}=post;
@@ -307,7 +308,7 @@ window.FarmTowns=(()=>{
             p.rect(x+i*(half+3+j+h),y-j+1,1,Math.max(1,j*2-1),'#ffe575');
           }
         }
-        move(p,clock);}};
+        move(p,clock,now);}};
   }
   // At 4:11 pm Eastern on January 2 the return trip begins. Only a
   // completed trip on its own day may shorten a visit. Replaying a day in

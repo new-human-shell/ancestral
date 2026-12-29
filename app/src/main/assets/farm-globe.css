@@ -95,3 +95,28 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
 body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins button[data-shortcut=spacetime]{
   font-size:clamp(11px,3.3vw,15px);letter-spacing:-.4px
 }
+
+/* The handset shortcut returns to the same row. The cross still closes the phone. */
+#modal .dialog-head:has(.pocket-return){gap:7px}
+#modal .dialog-head .pocket-return{
+  display:grid;place-items:center;flex:none;min-width:40px;height:36px;padding:0 4px;
+  color:#ffefc2;background:#2f675e;border:2px solid #173e40;
+  box-shadow:inset 0 2px #75a483,inset 0 -3px #19494a;border-radius:3px
+}
+#modal .dialog-head .pocket-return:active{box-shadow:inset 0 3px #19494a}
+#modal .dialog-head .pocket-return+h2{margin-right:auto;min-width:0;overflow-wrap:anywhere}
+#modal .pocket-main .pin-empty[aria-pressed=true]{color:#2e323c;background:#ffe198;border-color:#fff4c9}
+#modal .choosing-pin .pocket-hint{color:white}
+#modal .pocket-main .pocket-pins .pin-empty{font-size:25px;line-height:1}
+/* Hide the duplicate clock and date on short screens. Leave room to see
+   two complete rows and the pinned shortcuts while scrolling the rest. */
+@media(orientation:landscape) and (max-height:540px){
+  #modal[data-kind=life-phone]:has(.pocket-main) .dialog-inner{padding:5px 9px}
+  #modal[data-kind=life-phone]:has(.pocket-main) .dialog-head{margin:0 0 4px}
+  #modal .pocket-main{max-height:calc(100dvh - 82px);margin:0 auto;padding-bottom:4px}
+  #modal .pocket-main .pocket-dock{scroll-snap-type:y proximity}
+  #modal .pocket-main .pocket-dock button{scroll-snap-align:start}
+  #modal .pocket-main .pocket-status,#modal .pocket-main .pocket-bar,#modal .pocket-main+.life-note{display:none}
+  #modal .pocket-main .pocket-apps canvas{width:clamp(30px,10dvh,42px)}
+  #modal .pocket-main .pocket-apps button{padding-block:2px}
+}

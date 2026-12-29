@@ -61,7 +61,11 @@ def run(browser):
     assert not rows()
     tap('[data-shelf="game"]')
     assert not rows()
-    tap('[data-shelf="potential"]')
+    p.fill('.directory-search input','Avery')
+    choice('matches')
+    assert p.input_value('.directory-search input')=='Avery'
+    assert p.locator('[data-shelf=potential][aria-pressed=true]').is_visible()
+    p.fill('.directory-search input','')
     choice("card-avery")
     assert "Avery on my phone" not in p.locator("#modal").inner_text()
     choice("link")
@@ -74,6 +78,11 @@ def run(browser):
     farm["preview_date"](p, "2017-03-29")
     ev("FarmPocket.calls()")
     assert not rows()
+    assert p.locator('.directory-tabs button').all_text_contents()==['Players','Characters']
+    tap('[data-shelf="joined"]')
+    assert 'Invite' in p.inner_text('.directory-hint')
+    choice('invite')
+    assert p.get_by_role('searchbox',name='Find a character').is_visible()
     ev("closeModal()")
     farm["preview_date"](p, "2026-12-28")
     # A mock transport roster is the only source of joined players.

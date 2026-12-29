@@ -24,20 +24,18 @@ window.FarmPocket=(()=>{
   function directory(action){
     return people().map(c=>({key:c.key,name:c.name,choice:'to-'+c.id,action:()=>action(c),
       face:c.face||(Object.hasOwn(FarmLife.names,c.key)?FarmPage.portrait(c.key):''),
-      detail:c.place?c.place+' · '+c.year:'In game'}));
+      detail:c.place?c.place+' · '+c.year:'Story character'}));
   }
-  const together=['Play together',()=>FarmTogether.menu(),'together'];
   function calls(prefer){
     const log=get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse();
     FarmDirectory.open('calls',directory(call),[
-      ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':'No messages yet'],
-      together,back
+      ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':''],back
     ],[],log,prefer==='game'?'game':'');
   }
   function messages(prefer){
     const storm=FarmIV.phone(FarmDay.time());
-    FarmDirectory.open('messages',directory(thread),[['Message history',()=>FarmMail.open(),'message-history','Letters from Ancestral players'],together,back],[
-      storm,familyNow()&&['Howse · family chat',()=>FarmDevices.family(),'family']
+    FarmDirectory.open('messages',directory(thread),[['Player mail',()=>FarmMail.open(),'message-history'],back],[
+      storm,familyNow()&&['Howse · Story chat',()=>FarmDevices.family(),'family']
     ],[],prefer==='game'?'game':'');
   }
   function contactActions(c){
@@ -94,14 +92,14 @@ window.FarmPocket=(()=>{
     if(words)FarmReconnections.story(c.key,'call');
     set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
     const end=['Hang up',()=>calls('game'),'end'];
-    const line=(words,buttons)=>show(c.name,fine('Game call')+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
+    const line=(words,buttons)=>show(c.name,fine('Story call · '+date())+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
     line(words||'No answer.',[
       words&&['Keep talking',()=>line(reply(c,true)||'The line goes quiet.',[end]),'ask'],
       ['Write a message',()=>thread(c),'message'],end]);
   }
   function thread(c){
     const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>x.id===c.id&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
-    const root=show(c.name,fine('Messages stay in the game.')+'<div class="life-chat">'+(rows.length?rows.slice(-24).map(x=>
+    const root=show(c.name+' · Story chat',fine('Messages stay in the game.')+'<div class="life-chat">'+(rows.length?rows.slice(-24).map(x=>
       '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join(''):
       '<p>Say hello to '+esc(c.name)+'.</p>')+'</div>'+
       '<div class="life-line"><input type="text" maxlength="280" aria-label="Write a message" placeholder="Message"><button type="button" class="life-option" data-send>Send</button></div>',[
@@ -135,9 +133,23 @@ window.FarmPocket=(()=>{
     const memo='agenda.'+date();
     const paper=post?fine(post.names+' · '+post.title)+text(post.detail):'';
     const letter=post?.names==='Kara'&&date()>='2016-12-13'&&['Read On Time','on-time','letters'];
-    const root=show('Calendar',fine(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][t.dayOfWeek]+' · '+date())+
-      entries.map(text).join('')+paper+'<textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…">'+esc(get(memo,''))+'</textarea>',[
-        ['Save note',()=>{set(memo,root.querySelector('textarea').value.trim());open('phone');},'save'],trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter,back],'calendar');
+    const root=show('Calendar','<div class="calendar-day">'+fine(['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][t.dayOfWeek]+' · '+date())+
+      entries.map(text).join('')+paper+'</div><textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…"></textarea>'+
+      '<small class="life-note" role="status" data-note-status>Notes save automatically.</small>',[
+        ['Done',()=>{if(save()&&!FarmDevices.phoneBack())open('phone');},'save'],
+        trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter],'calendar');
+    const field=root.querySelector('textarea'),status=root.querySelector('[data-note-status]');
+    field.value=get(memo,'');
+    // A phone shortcut replaces this whole dialog, sometimes without firing
+    // change or blur. Save to the character and day we opened as we type.
+    let saved=true;
+    function save(){
+      if(saved&&field.value===get(memo,''))return true;
+      saved=set(memo,field.value);
+      status.textContent=saved?'Saved':'Storage full. Keep this note open.';
+      return saved;
+    }
+    field.oninput=save;
   }
   return {calls,messages,contactActions,missed,date,dates};
 })();
