@@ -62,22 +62,25 @@ window.FarmChapters=(()=>{
     };
     if(leaf==='post')return FarmBottlePost.read({...c,l,turn,grid,tapArt,goLeaf:go});
     if(!s.accepted){
-      illustrated('Interlude 4 · The Void','Mathematics   “A stranger’s coming to see about the foundations. Could you be here? I’m still getting used to being an entity.”\n\nAuthor   “We promise.”\nReader   “Where’s here?”',
+      illustrated('A promise in the Void','Mathematics has brought the little rug from Burn Math Class. It’s floating in the Void.\n\nMathematics   “A stranger’s coming to visit. Could you be here?”\nAuthor   “We promise.”\nReader   “Where’s here?”',
         'promise','Three friends share a rug on a tiny island in the stars.');
-      c.note('The address has come apart. There’s a little of it in five different books.');
+      c.note('Build a home for Mathematics. Solve puzzles on five islands, then come back to answer the door together.');
       a('promise','I’ll be there',()=>{s.accepted=true;s.by=visitor(c);},true);
       a('axiom','Ask for that in writing',()=>{
         s.formal=true;
-        c.say('Mathematics   “Axiom S. Suppose you will be here. I’m not sure if S is for stranger or support. I rather like suppose.”');
+        c.say('Mathematics   “An axiom is something we agree to start with. Here’s ours. Axiom S. Suppose you will be here.”');
       });
+      c.path('math','Open Burn Math Class');
       return;
     }
     if(leaf==='sea')return FarmVoyages.read({...c,l,turn,grid,tapArt});
     if(leaf==='pane')return FarmWindow.read({...c,l,turn,grid,tapArt,goLeaf:go});
     if(!leaf){
       const ready=s.order.length===5;
-      illustrated('The five-leaf map',ready?(s.complete?'The house has a light on. Someone’s been keeping your place.':'The house has an address. The stranger has arrived.'):
-        s.order.length?'Every time you unfold the map, the house holds still a little longer.':'The house is the patch of nothing in the middle. Tap an island. You can come back in any order.',
+      const missing=Object.keys(leaves).filter(k=>!s.order.includes(k)).map(k=>leaves[k][1]);
+      illustrated('The five-leaf map',ready?(s.complete?'The house has a light on. Someone’s been keeping your place.':'The house has an address. The stranger has arrived. Go to the door in the middle of the map.'):
+        s.order.length?'The house holds still a little longer.\nPieces left to find · '+missing.join(' · '):
+          'Choose a shore or tap an island. Bring back stairs, a bell, a well, a window and a sign in any order.',
         'atlas','A floating house surrounded by a ferry, a computer, an ancient city, a telescope and a clay tablet.',{spots,order:s.order});
       grid(c,Object.entries(leaves).map(([key,[title,item,book]])=>['isle-'+key,title,()=>go(key),s.order.includes(key),
         s.order.includes(key)?'✓ '+item:book]).concat([['isle-home',ready?'Go to the door':'Visit Mathematics',()=>go('home'),null,
@@ -88,7 +91,7 @@ window.FarmChapters=(()=>{
       if(s.order.includes('math'))a('sea',s.vessel?'Board '+s.vessel:'Wind Ferry · After the last bus',()=>go('sea'),true);
       if(s.paths.sea?.out?.length||s.paths.post?.started)a('post','Bottle Post · Two pilots',()=>go('post'));
       a('pane',FarmWindow.invitation(s.paths.pane),()=>go('pane'),true);
-      c.hint('Each island is separately bookmarked. ↶ Map keeps your place even in the middle of a puzzle. Unfold the map again from the reading room whenever you like.');
+      c.hint('Each island gives you one piece of the house. The extra voyages and The Window Between Pages are optional. ↶ Map keeps your place even in the middle of a puzzle.');
       return;
     }
     if(info&&s.order.includes(leaf)&&!l.revisit){
@@ -157,7 +160,7 @@ window.FarmChapters=(()=>{
       const signs=l.signs??=[1,1,1,1],heights=[0];
       signs.forEach((v,i)=>heights.push(heights.at(-1)+v*(1+i%2)));
       const want=[0,1,3,2,0],bad=heights.findIndex((h,i)=>h!==want[i]);
-      art('Chapterlude Ω · Circular stairs','You climb every flight. You arrive back at the bottom, six steps taller than you were. Reader has begun to worry about the ceiling.',
+      art('Chapterlude Ω · Circular stairs','You arrive back at the bottom, six steps taller than you were. Reader has begun to worry about the ceiling. Flip the flights to match the marks on the wall.',
         'stairs','Four hinged flights of stairs. Their landings should meet heights 1, 3, 2 and 0.',{heights,signs,want,bad});
       c.note('The marks on the wall     0 → 1 → 3 → 2 → 0\nYour landing heights       '+heights.join(' → '));
       grid(c,signs.map((n,i)=>['flip-'+i,['I','II','III','IV'][i]+'  '+(n>0?'↑':'↓')+(1+i%2),()=>{signs[i]*=-1;},n<0]),4);
@@ -171,6 +174,7 @@ window.FarmChapters=(()=>{
     }
     art('Ω · An operation on a trip','Mathematics   “Arrive where you left from. Is that all it takes to make a trip round?”\nReader   “I stayed home Tuesday. Did I have a nice trip?”',
       'stairs','The four staircases meet the marks on the wall.',{heights:[0,1,3,2,0],want:[0,1,3,2,0],bad:-1});
+    c.note('Try the trick from the bridge in Burn Math Class. Invent a rule, give it a name and test it on Reader’s Tuesday.');
     c.input('op','Name the round trip',22,'define');
     if(!s.op&&c.books.math?.word)a('borrow','Borrow “'+c.books.math.word+'”',()=>{s.op=c.books.math.word;});
     a('sit','Arrive where you started',()=>say('Reader spent Tuesday in bed and met your definition. Try it with a departure.'));
@@ -554,6 +558,7 @@ window.FarmChapters=(()=>{
     art('Axiom S · Support',later?'Luna runs her hand under the seat. Whoever turned these pages years ago must have known she would.':s.signed===name?
       'The stranger folds up her ruler. “I came to see what was holding the place up.”\n\nShe takes a picture of everybody at the table.':'The stranger has come back. She says somebody else used to sit in your chair.',
       'inside','Lamplight on a crowded table. A cat sleeps beneath the chair.',{frame:s.frame,recipe:s.paths.we?.recipe,photo:true});
+    c.note('The photograph is tucked inside Burn Math Class. On the back, Mathematics wrote “Axiom S. Suppose you will be here.” Below that, in the stranger’s hand, “You were.”');
     c.note('In '+s.signed+'’s hand   “'+s.message+'”');
     if(later&&!s.answer){
       c.input('replyDraft','Write underneath',170,'reply');
@@ -565,6 +570,7 @@ window.FarmChapters=(()=>{
     if(s.frames?.length===2)a('frames','Open both windows',()=>c.say('For a second the house holds still and the sky holds still too. Then the cat walks across both windows.'));
     if(!s.answer&&s.signedAge<28&&!older)c.note('Try this chair again when Luna is twenty-eight.');
     a('return','Back to the map',()=>c.goLeaf(''));
+    c.path('math','Open Burn Math Class');
     c.path('school','Bring the story to school');
   }
   function embark(){

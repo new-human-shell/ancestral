@@ -103,7 +103,7 @@ window.FarmBooks=(()=>{
         const fold=books.fold;
         add('<button class="bk-foldout" '+bind('to-fold',()=>go('fold'))+'>'+
             '<span aria-hidden="true">✧</span><span><b>Axiom S</b><small>'+
-            (fold?.complete?'Visit the house you made in the Void.':fold?.accepted?'Unfold your map of the Void.':'A folded map falls out of five books.')+
+            (fold?.complete?'Visit the house you made in the Void.':fold?.accepted?'Unfold your map of the Void.':'Build a home for Mathematics from Burn Math Class.')+
             '</small></span><i>›</i></button>');
         add('<div class="bk-shelf">'+shelf.map(([k,caption],i)=>{
           const seen=books[k],flag=seen?.done?'Read':seen?'Resume':'';
