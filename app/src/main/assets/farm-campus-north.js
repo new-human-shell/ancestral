@@ -62,17 +62,33 @@ window.FarmCampusNorth=(()=>{
     kira:['Kira',[0,'ualberta-cab',317,144],[540,'ualberta',224,151],[900,'ualberta-cab',308,146],[1080,'ualberta-legislature',134,154]],
     student:['Jason',[0,'ualberta-cab',123,146],[720,'ualberta',130,147],[810,'ualberta-cab',102,143]]
   };
+  const booneYear=t=>t.year+FarmYears.age()-3;
   function term(id,t){
-    if(id.startsWith('boone')&&t.year>=2005&&t.year<=2009)return ridge;
+    if(id.startsWith('boone')){
+      const y=booneYear(t);
+      if(y>=2005&&y<=2009)return ridge;
+    }
     if(id.startsWith('ualberta')&&t.year===2010)return valley;
   }
   function visitors(id,t){
     const route=term(id,t);
     if(!route)return [];
-    return Object.entries(route).map(([key,[name,...stops]])=>{
+    const list=Object.entries(route).map(([key,[name,...stops]])=>{
       const [,room,x,y]=stops.filter(stop=>stop[0]<=t.minutes).at(-1);
       return {name,key,room,x,y};
     });
+    // Keep the physics lab partner and the visitor’s own college years
+    // separate. The Wilkes route begins when the shift at Tilt ends.
+    if(route===ridge&&t.preview){
+      const md=100*(t.month+1)+t.day,stamp=10000*booneYear(t)+md;
+      if(stamp>=20050815&&stamp<=20090531&&(md>=815&&md<=1218||md>=108&&md<=531)&&
+        t.minutes>=480&&t.minutes<1200){
+        const [room,x,y]=t.minutes<690?['boone-walker',210,124]:
+          t.minutes>=810&&t.minutes<1020?['boone-garwood',194,149]:['boone',292,170];
+        list.push({name:'Jason Wilkes',key:'wilkes',room,x,y});
+      }
+    }
+    return list;
   }
   function current(id,t){return visitors(id,t).filter(v=>v.room===id);}
   function classmate({key,name,room},t,local){
@@ -80,6 +96,11 @@ window.FarmCampusNorth=(()=>{
     if(key==='kira'){
       const {id,age,sex,appearance}=FarmBinderyCast.actor('kira',{atAge:3});
       person={id,name,age,sex,appearance};
+    }else if(key==='wilkes'){
+      person=local('boone-wilkes',name,FarmSchoolDays.jasonAge(t),'Male','jason',
+        {hair:3,facial:0,hat:0,glasses:0,shirtColor:'#38678b'});
+      person.historyId='jason';
+      person.student='jason';
     }else if(key==='student'){
       person=local('student-jason',name,22,'Male','jason',{hair:3,facial:0,shirtColor:'#38678b'});
     }else{
@@ -88,7 +109,7 @@ window.FarmCampusNorth=(()=>{
         leslie:{hair:10,hairColor:'#503227',shirt:8,shirtColor:'#367a9e'},
         friend:{hair:3,hairColor:'#4d3028',shirt:7,shirtColor:'#8c592a',pants:5,pear:true,pockets:true}
       };
-      person=local('boone-'+key,name,19+t.year-2005,key==='friend'?'Male':'Female',2,{...style[key],hat:0});
+      person=local('boone-'+key,name,19+booneYear(t)-2005,key==='friend'?'Male':'Female',2,{...style[key],hat:0});
     }
     return {...person,northCampus:true,room,termKey:key};
   }
@@ -102,8 +123,8 @@ window.FarmCampusNorth=(()=>{
       FarmGame.walkTo({kind:'person',id:person.id});
     };
     const rows=pairs.map(v=>[v.key==='friend'?'The other Jason':v.name,go(v),v.key,labels[v.room]]);
-    scene((app?'Rivers Street':'North Campus')+' · '+t.year,
-      app?'Three names on the board. Below them somebody has pencilled in where to find everybody.':
+    scene((app?'Rivers Street':'North Campus')+' · '+(app?booneYear(t):t.year),
+      app?'Someone’s pencilled in where to find everybody beside each name.':
       'A map folded to the width of a bookmark. Kira’s marked her route in green. Jason’s left a coffee ring on the Quad.',[...rows,away]);
   }
   const finished=key=>FarmLife.get('discoveries',[]).includes('north-'+key);
@@ -113,8 +134,19 @@ window.FarmCampusNorth=(()=>{
   function conversation(p,t){
     const key=p.termKey,app=term(p.room,t)===ridge;
     const done=finished(key),morning=t.minutes<720;
-    const say=(words,rows)=>show(p.name,fine((app?'App State':'U of A')+' · '+t.year)+
+    const say=(words,rows)=>show(p.name,fine((app?'App State':'U of A')+' · '+(app?booneYear(t):t.year))+
       '<div class="life-speaker">'+avatar(p,'life-portrait')+'<div><b>'+esc(p.name)+'</b>'+text(words)+'</div></div>',[...rows,away],'talk');
+    if(key==='wilkes'){
+      const lines={
+        'boone-walker':'“Philosophy, physics and mathematics. Three majors, and I keep getting the same question in all three rooms.”',
+        'boone-garwood':'“We can measure where the ball is. We can do it again. Where in those two measurements is the speed right now?”',
+        boone:'“I used to work on this between customers at Tilt. Now there’s a whole building full of people I can ask.”'
+      };
+      return say(lines[p.room],[
+        ['What’s in the notebook?',()=>say('“Calculus. I’m plotting distance against time for the trip up the mountain. The steeper the line, the faster the car. I can see that. Now I’ve got to add these stupid fractions.”',[]),'notebook'],
+        ['Heard from Jarrod?',()=>say('“He’s still in Wilmington. He played me his new song over the phone. I could hear the drummer three rooms away.”',[]),'jarrod']
+      ]);
+    }
     const entry={
       beth:[done?'Beth runs her thumb down the join. “I can still feel it, even with my eyes shut.”':
         'Beth opens an archaeology book across both your knees. “The page ripped right through the picture. Here, hold this half.”',
@@ -278,7 +310,7 @@ window.FarmCampusNorth=(()=>{
       }
       if((id==='boone'||id==='ualberta')&&term(id,t)){
         const bx=boone?180:104;
-        art.termBoard(a,bx,143,t.year);
+        art.termBoard(a,bx,143,boone?booneYear(t):t.year);
         point('term','Where is everybody?',bx,143,48,30,6);
       }
       bench(70,216);point('bench',boone?'Rivers Street':'The weather on the bench',70,216,46,26,10);

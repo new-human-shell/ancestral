@@ -823,8 +823,9 @@ window.FarmGame=(()=>{
       leave();note('Visiting hours are over. Good night!');return;
     }
     if(time.minutes===47&&(force||before.minutes!==47)&&FarmLife.household&&!FarmYears.future())note('A thought · Y → Notes → Late ideas',7);
-    const bell=FarmWilmingtonSchools.has(area)&&before.minutes!==time.minutes&&
-      FarmSchoolDays.at(area,before).open!==FarmSchoolDays.at(area,time).open;
+    const bell=before.minutes!==time.minutes&&(area==='neighbor-scott'?
+      FarmSchoolDays.atWinterPark(before)!==FarmSchoolDays.atWinterPark(time):
+      FarmWilmingtonSchools.has(area)&&FarmSchoolDays.at(area,before).open!==FarmSchoolDays.at(area,time).open);
     const practice=area==='food-plaza'&&FarmTilt.changed(before,time);
     if(force||bell||practice||time.key!==before.key||sharedWorld()!==model.world){
       const previous=force||Math.abs(current.minutes-before.minutes)>1?null:actors;

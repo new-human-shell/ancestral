@@ -91,7 +91,10 @@ window.FarmNeighbors=(()=>{
     if(place==='second')return ['grams'];
     if(t.minutes>=1380||t.minutes<420)return [];
     const {pine}=household(t);
-    if(place==='scott')return pine?['scott','susie','jason']:['scott','sheila'];
+    if(place==='scott'){
+      if(!pine)return ['scott','sheila'];
+      return FarmSchoolDays.atWinterPark(t)?['scott','susie']:['scott','susie','jason'];
+    }
     if(place==='nash')return hayesMonths(t)<0?['nash','taylor']:['nash','taylor','hayes'];
     const home={mark:'music',susie:'yard',gage:'gage',campbell:'gage',june:'street'};
     if(t.minutes>=930&&t.minutes<1110&&t.dayOfWeek%2)home.gage=home.campbell='campbell';
@@ -124,7 +127,7 @@ window.FarmNeighbors=(()=>{
       }
       if(place==='scott'){
         const {year,pine}=household(t);
-        person.age=person.appearance.visualAge=k==='jason'?year-1987:Math.max(18,age+year-2026);
+        person.age=person.appearance.visualAge=k==='jason'?FarmSchoolDays.jasonAge(t):Math.max(18,age+year-2026);
         if(k==='scott'){
           person.appearance.cane=year>=2026;
           if(year<2017)person.appearance.hairColor=pine?'#664637':'#947258';
@@ -532,7 +535,10 @@ window.FarmNeighbors=(()=>{
     const era=household();
     if(era.pine){
       const child=person.neighborKey==='jason';
-      const words=child?(person.age<5?'“Choo choo! Daddy, look!”':'“I made a railroad all the way to the kitchen. You have to buy a ticket to get a snack.”'):
+      const atSchool=FarmSchoolDays.atWinterPark(FarmDay.time());
+      const words=atSchool?(dad?'“Jason left his train right across the hall on his way to school. Watch your step.”':
+        '“Jason’s at Winter Park. Wait till he gets home and sees how tall he is now.”'):
+        child?(person.age<5?'“Choo choo! Daddy, look!”':'“I made a railroad all the way to the kitchen. You have to buy a ticket to get a snack.”'):
         dad?'“Jason’s building a railroad. Susie and I have been taking the long way around the rug.”':
           '“Stand up straight for me, Jason. Let’s see how much you’ve grown since Christmas.”';
       return show(person.name,'<div class="life-speaker">'+avatar(person,'life-portrait')+'<div>'+text(words)+'</div></div>',[
@@ -575,7 +581,7 @@ window.FarmNeighbors=(()=>{
       ['Blow the whistle',()=>{FarmDevices.sound([0,7,12]);scene('All aboard!','The train takes a wide turn around the rocking chair. One raisin makes it to the kitchen.',[exit]);},'whistle'],exit]);
   }
   function pencil(){
-    const age=household().year-1987;
+    const age=FarmSchoolDays.jasonAge(FarmDay.time());
     scene('The kitchen door','“Jason, '+age+'” in pencil. Just above it there’s a second mark, crossed out. Someone was standing on tiptoe.',[exit]);
   }
   function familyVisit(person){

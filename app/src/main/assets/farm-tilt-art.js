@@ -179,7 +179,7 @@ window.FarmTiltArt=(()=>{
       f([[x,6],[x+23,6],[x+40,75],[x-18,75]],'#fffcef0d');
     }
     // Mirror panels reflect the purple carpet and the cabinet lights.
-    for(const x of [9,310]){
+    for(const x of [9,w-31]){
       box(x,116,22,87,chrome,ink,white);
       for(const y of [119,160]){
         box(x+2,y,18,40,navy,ink);
@@ -264,7 +264,19 @@ window.FarmTiltArt=(()=>{
   function dancer(a,s,player,second){
     const {r,box,line,d,e}=a,person=teen(s,player);
     const steps=s.doubles?double:single,offset=second?50:0;
-    return clock=>{
+    return (clock,departure)=>{
+      if(departure){
+        const n=clock-departure.start;
+        if(n>=3.4)return;
+        // Step off opposite edges of the stage and meet at the glass doors.
+        const dx=25-Math.round(14*Math.min(1,Math.max(0,n-1)/1.8));
+        const x=170+(second?dx:-dx),y=117+Math.round(43*n);
+        e(x,y,7,2,'#0a112955');
+        d.drawImage(person.frame('down',1+Math.floor(n*8)%4),x-12,y-31);
+        if(second)FarmStudents.detail({rect:r,ellipse:e},{person:{student:s.friend},
+          face:'down',walking:true,laughUntil:departure.laugh?1.5:0},x,y,n);
+        return;
+      }
       const tick=clock*3.4+(second?3:0),beat=Math.floor(tick);
       const from=steps[beat%steps.length],to=steps[(beat+1)%steps.length];
       const phase=Math.min(1,(tick-beat)*1.33),ease=phase*phase*(3-2*phase);
@@ -301,6 +313,7 @@ window.FarmTiltArt=(()=>{
     const player=s.player||(s.playing||s.after?'jason':null);
     const lead=player&&dancer(a,s,player,false);
     const friend=lead&&s.partner&&!s.doubles&&dancer(a,s,s.partner,true);
+    let departure;
     const blocks=[
       {key:'stage',x:113,y:49,w:115,h:91},{key:'desk',x:12,y:72,w:78,h:40},
       {key:'tekken',x:232,y:64,w:38,h:50},{key:'hoops',x:272,y:64,w:42,h:50},
@@ -308,6 +321,10 @@ window.FarmTiltArt=(()=>{
       {key:'pinball',x:431,y:64,w:77,h:50}
     ];
     return {name:'Tilt',w,h,bounds:{x:9,y:73,w:w-18,h:155},blocks,targets:[],spots:{},seats:[],spawn:{x:170,y:196},
+      depart(reply){
+        departure={laugh:reply==='laugh',start:reduced?-4:null};
+        machine(bg,{...s,title:'NEXT UP'});
+      },
       paint(ctx,p,n){
         if(reduced)n=0;
         d.drawImage(bg.d.canvas,0,0);
@@ -319,8 +336,9 @@ window.FarmTiltArt=(()=>{
           for(let j=0;j<8;j++){
             r(118+j*13,135,10,2,(Math.floor(n*6)+j)%4===0?white:j<4?aqua:pink);
           }
-          if(lead)lead(s.failed?0:n);
-          if(friend)friend(n);
+          if(departure)departure.start??=n;
+          if(lead)lead(s.failed||s.passed?0:n,departure);
+          if(friend)friend(n,departure);
         }
         if(s.studying){
           const u=59+Math.floor(n*8)%11;

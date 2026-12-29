@@ -41,6 +41,8 @@ probe = """return {tiltProbe(key,seconds){
         if(manager.broom)mark('offer');
         if(junior.broom&&junior.person.task==='handoff')mark('handoff');
         if(junior.broom&&junior.walking)mark(junior.x<170?'west':'east');
+        if(junior.x>445&&junior.broom&&junior.walking)mark('far aisle');
+        if(junior.x>445&&junior.wiping&&junior.face==='down')mark('far pane');
         if(junior.wiping)mark(junior.face==='down'?junior.x<170?'pane':'doors':junior.face);
         if(junior.words?.includes('1 CREDIT')){mark('credit');break;}
     }
@@ -103,7 +105,7 @@ def check(p, errors):
     enter(*slots['junior'])
     assert 'free game' in talk('wilkes')
     result = probe_staff(seconds=130)
-    assert {'offer', 'handoff', 'west', 'east', 'left', 'right', 'pane', 'doors', 'credit', 'rounds'} <= set(result['marks']), result
+    assert {'offer', 'handoff', 'west', 'east', 'left', 'right', 'pane', 'doors', 'far aisle', 'far pane', 'credit', 'rounds'} <= set(result['marks']), result
     assert enter(*slots['quiet'])['names'] == ['Jason Mullis']
     assert 'rounds' in probe_staff(seconds=8)['marks']
     for location in ['desk', 'pads']:

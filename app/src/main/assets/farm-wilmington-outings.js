@@ -25,7 +25,7 @@ window.FarmWilmingtonOutings=(()=>{
   function locals(id,t,local){
     const kind=site[id];
     if(!kind||kind!==date(t))return [];
-    const stamp=civil(t),age=Math.floor(stamp/10000)-1987-Number(stamp%10000<114);
+    const age=FarmSchoolDays.jasonAge(t);
     const key=partner(t),judy=key==='judy';
     const [x,y]=kind==='beach'?[260,182]:kind==='movie'?[340,195]:[396,235];
     const pair=[

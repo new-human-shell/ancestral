@@ -53,7 +53,7 @@ window.FarmTiltStaff=(()=>{
     }
     return root;
   }
-  const rounds=[[280,146],[294,178],[230,161],[102,157],[51,134],[44,175],[114,181],[235,178]];
+  const rounds=[[280,146],[395,128],[466,155],[361,181],[294,178],[230,161],[102,157],[51,134],[44,175],[114,181],[235,178]];
   const hoops=[[219,173,0],[0,0,3.6],[94,154,0],[239,155,0],[291,124,5],[279,186,1],[142,181,2]];
   // Feet positions along the prize counter, both aisles and the stage,
   // then the two mirrors, storefront panes and glass doors.
@@ -61,9 +61,11 @@ window.FarmTiltStaff=(()=>{
     [149,161,'offer',3.2,'right'],[149,161,'handoff',1.3,'right'],
     [52,156,'sweep'],[37,127,'sweep'],[97,127,'sweep'],[106,166,'sweep'],
     [40,185,'sweep'],[153,191,'sweep'],[285,186,'sweep'],[291,128,'sweep'],
-    [245,128,'sweep'],[241,156,'sweep'],[108,156,'sweep'],[69,131,'sweep'],
-    [34,161,'glass',3,'left'],[60,212,'glass',3,'down'],[113,212,'glass',3,'down'],
-    [253,212,'glass',3,'down'],[295,212,'glass',3,'down'],[304,161,'glass',3,'right'],
+    [245,128,'sweep'],[241,156,'sweep'],[360,127,'sweep'],[473,128,'sweep'],
+    [472,185,'sweep'],[352,182,'sweep'],[108,156,'sweep'],[69,131,'sweep'],
+    [34,161,'glass',3,'left'],[60,212,'glass',3,'down'],[153,220,'glass',3,'down'],
+    [187,220,'glass',3,'down'],[253,212,'glass',3,'down'],[391,212,'glass',3,'down'],
+    [470,212,'glass',3,'down'],[483,161,'glass',3,'right'],
     [154,151,'credit',4,'up']
   ];
   function tick(actors,dt,clock,player,travel,animate,pathTo){
@@ -192,7 +194,7 @@ window.FarmTiltStaff=(()=>{
     }
     if(a.words){
       const half=a.words.length>1?56:24;
-      const u=Math.max(half+2,Math.min(338-half,x)),v=y-(a.child?35:42)-7*a.words.length;
+      const u=Math.max(half+2,Math.min(518-half,x)),v=y-(a.child?35:42)-7*a.words.length;
       box(u-half,v,2*half+1,6+7*a.words.length,white);
       const tail=v+5+7*a.words.length;
       f([[x-3,tail],[x+3,tail],[x,tail+4]],white);

@@ -27,7 +27,7 @@ def run(browser):
         p.clock.run_for(190)
         assert not errors, errors
 
-    walk('portal', 'neighbor-street', 'neighbor-street')
+    walk('portal', 'family-nc', 'neighbor-street')
     walk('portal', 'scott', 'neighbor-scott')
     people = farm['actors'](p)
     assert set(people) == {'past:neighbor-scott', 'past:neighbor-sheila'}
@@ -83,6 +83,13 @@ def run(browser):
           !FarmNeighbors.visitors(place,{...t,minutes}).includes('susie')));
     }""")
     walk('portal', 'scott', 'neighbor-scott')
+    # During class he cannot also be playing with his train on Pine Street.
+    assert set(farm['actors'](p)) == {'past:neighbor-scott', 'past:neighbor-susie'}
+    assert 'Winter Park' in walk('person', 'past:neighbor-susie')
+    choose('done')
+    farm['preview'](p, 14*60+34)
+    assert 'past:neighbor-jason' not in farm['actors'](p)
+    farm['preview'](p, 14*60+35)
     assert set(farm['actors'](p)) == {'past:neighbor-' + k for k in ('scott','susie','jason')}
     assert p.evaluate("""FarmElsewhere.locals('neighbor-scott', FarmDay.time())
       .some(c=>c.historyId==='jason' && c.age===7 && !c.appearance.facial && !c.appearance.glasses)""")

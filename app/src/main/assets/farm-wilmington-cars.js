@@ -60,10 +60,12 @@ window.FarmWilmingtonCars=(()=>{
       // A side view of the same brown hair and blue shirt as at Hoggard.
       if(friend){
         const u=truck?50:36,v=truck?12:13;
-        e(u-1,v,5,5,friend==='judy'?'#452f32':'#3a2a36');
+        const adult=friend==='instructor',hair=adult?'#81736a':friend==='judy'?'#452f32':'#c49d6f';
+        e(u-1,v,5,5,hair);
         r(u-2,v-2,6,5,'#f0bb8d');r(u+2,v-1,1,1,ink);
-        r(u-3,v+3,8,3,friend==='judy'?'#267d82':'#34303d');
-        r(u-4,v-2,2,7,'#412f32');r(u+1,v+1,2,1,'#a75b46');
+        r(u-3,v+3,8,3,adult?'#8d4640':friend==='judy'?'#267d82':'#34303d');
+        if(!adult)r(u-4,v-2,2,7,hair);
+        r(u+1,v+1,2,1,'#a75b46');
       }
       const x=truck?friend?58:54:53,y=truck?12:13;
       e(x,y,5,5,'#53342e');r(x-2,y-1,7,5,'#f6c08c');
@@ -97,11 +99,12 @@ window.FarmWilmingtonCars=(()=>{
     frames.set(key,canvas);
     return canvas;
   }
-  function vehicle(kind,left,top,x,y){
+  function vehicle(kind,left,top,x,y,t){
     const pickup=kind==='nissan',wreck=kind==='deer';
     const label=pickup||wreck?'1996 Nissan pickup':'1992 Toyota Corolla';
     const text=wreck?'A deer was here.':pickup?
-      'Jason fitted boat cleats along the bed of the green pickup. The rope slips under one horn, around the other, then back across the load.':
+      (FarmSchoolDays.jasonAge(t)<16?'Jason’s learner’s permit is dated July 14, 2002. ':'')+
+      'Jason’s dad fitted boat cleats along the bed of the green pickup. The rope slips under one horn, around the other, then back across the load.':
       'The paint on Jason’s Corolla looks silver until the sun hits it. Then it’s champagne.';
     return {kind:'look',id:wreck?'wilm-deer':'wilm-car',label,text,x,y,hitbox:{x:left,y:top,w:96,h:43}};
   }
@@ -111,7 +114,7 @@ window.FarmWilmingtonCars=(()=>{
     function park(key,left,top){
       a.canvas.getContext('2d').drawImage(sprite(key),left,top);
       a.block(key,left+4,top+21,87,21);a.front(left,top+42,96,42);
-      a.targets.push(vehicle(key,left,top,left+48,top+52));
+      a.targets.push(vehicle(key,left,top,left+48,top+52,a.time));
     }
     if(kind==='corolla')park('deer',76,414);
     if(location(a.time)==='home')park(kind,207,494);
@@ -123,7 +126,7 @@ window.FarmWilmingtonCars=(()=>{
       mall:[17,219,121,247],hoggard:[15,264,63,316],
       beach:[433,238,425,269],movie:[475,225,466,255]
     }[place];
-    const target=vehicle(kind,x,y,u,v);
+    const target=vehicle(kind,x,y,u,v,t);
     if(place==='mall')target.mall=true;
     if(place==='beach'||place==='movie')target.wilmOuting=true;
     d.drawImage(sprite(kind),x,y);blocks.push({key:kind,x:x+4,y:y+21,w:87,h:21});
@@ -131,7 +134,8 @@ window.FarmWilmingtonCars=(()=>{
   }
   function street(t,w,center){
     if(location(t)!=='street')return null;
-    const friend=FarmWilmingtonOutings.date(t)==='drive'?FarmWilmingtonOutings.partner(t):'';
+    const friend=FarmSchoolDays.jasonAge(t)<16?'instructor':
+      FarmWilmingtonOutings.date(t)==='drive'?FarmWilmingtonOutings.partner(t):'';
     const type=at(t),cars=[0,1].map(i=>sprite(type,true,i,friend));
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
     return (d,n)=>{

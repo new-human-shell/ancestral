@@ -64,7 +64,9 @@ def check(p, errors):
     day.preview(p, 630)
     p.evaluate("FarmGame.visitPlace('hoggard')")
     assert parked() == {'wilm-car': pickup}
-    read('wilm-car', 'boat cleats')
+    read('wilm-car', 'learner’s permit is dated July 14, 2002')
+    day.preview_date(p, '2003-01-14')
+    read('wilm-car', 'Jason’s dad fitted boat cleats')
     day.preview(p, 930)
     assert not parked()
 

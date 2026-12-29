@@ -55,5 +55,13 @@ window.FarmSchoolDays=(()=>{
     const grade=inTerm&&level>=first&&level<=last?level:null;
     return {open,grade,year,start,end};
   }
-  return {ids,at};
+  function jasonAge(t){
+    const year=t.year+FarmYears.age()-3;
+    return year-1987-Number(t.month===0&&t.day<14);
+  }
+  function atWinterPark(t){
+    const {open,grade}=at('winter-park',t);
+    return open&&grade!==null;
+  }
+  return {ids,at,jasonAge,atWinterPark};
 })();

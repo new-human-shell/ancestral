@@ -8,6 +8,15 @@ window.FarmTilt=(()=>{
   const course=['MAX 300 Heavy','MAX Unlimited Heavy','The Legend of MAX Heavy',
     'Paranoia Survivor Max Heavy','Paranoia Survivor Max Oni'];
   const names={judy:'Judy',mandi:'Mandi',jarrod:'Jarrod'};
+  const lines={
+    judy:'“He said one more game. I finished my entire pretzel three games ago.”',
+    mandi:'“We made a deal. He picks the last song and I pick the movie.”',
+    jarrod:'“He plays it with his feet, I play it with my hands. We’re thinking of taking it on the road.”'
+  };
+  // A pair can finish early. The cabinet stays free on re-entry for the
+  // rest of this half-hour without changing a save or the next shift.
+  const period=t=>date(t)*100+Math.floor(t.minutes/30);
+  let finished;
   const done=['Step away',()=>closeModal(),'back'];
   // Six runs per hour. Each pair contains a clear and a miss, in a
   // date-dependent order. A miss stops the run at the actual missed song.
@@ -23,7 +32,7 @@ window.FarmTilt=(()=>{
       doubles:(day+attempt)%3!==1,playing:true,player:'jason'};
   }
   function state(t=FarmDay.time()){
-    const day=date(t),open=FarmMall.open(t),age=Math.floor(day/10000)-1987-Number(day%10000<114);
+    const day=date(t),open=FarmMall.open(t),age=FarmSchoolDays.jasonAge(t);
     const schoolYears=era(t)&&day>=20010824,senior=schoolYears&&day>=20040824;
     const after=senior&&t.minutes>=1260&&t.minutes<1320;
     const basic={open,age,staff:schoolYears&&open,after,playing:false,working:false,studying:false,
@@ -31,7 +40,7 @@ window.FarmTilt=(()=>{
     if(after)return {...basic,...run(day,Math.floor((t.minutes-1260)/10),t.minutes%10)};
     if(!basic.staff||FarmSchoolDays.at('hoggard',t).open||window.FarmWilmingtonOutings?.date(t))return basic;
     const slot=Math.floor(t.minutes/30),phase=(day*7+slot)%10;
-    if(!phase)return basic;
+    if(!phase||finished===period(t))return basic;
     if(day>=20030824&&!senior&&(phase===1||phase===6))return {...basic,cleaning:true};
     if(senior&&[1,4,6,9].includes(phase))return {...basic,working:true,studying:true,kid:phase!==1};
     const friend=day>=20020824?['judy','mandi','jarrod','judy','mandi'][(day+slot)%5]:'jarrod';
@@ -69,6 +78,15 @@ window.FarmTilt=(()=>{
       map.targets.push(o);return o;
     }
     const pad=look('dance',cabinet,170,151,111,10,118,132);
+    if(s.partner){
+      const k=s.friend;
+      pad.partner={student:k,name:names[k],age:s.partner.visualAge,sex:k==='jarrod'?'Male':'Female',
+        appearance:s.partner,line:lines[k],
+        // Same answer and reaction as a classmate on the arcade floor.
+        set walkOff(reply){
+          finished=period(t);map.youngerJason=null;map.depart(reply);
+        }};
+    }
     const desk=look('counter',s.studying?'Jason · Calculus':'Change counter',55,121,8,42,83,70);
     look('tekken','Tekken',251,124,231,27,40,87);
     look('hoops','Hoop Fever',291,124,272,12,43,102);
@@ -88,11 +106,7 @@ window.FarmTilt=(()=>{
     cast.push({...local('school-jason','Jason',s.age,'Male','jason',{hair:3,facial:0,shirtColor:'#38678b'}),
       ...flags,student:'jason',historyId:'jason',line:'“She says I count out loud. Do I count out loud?”'},
       {...local('school-'+k,names[k],s.age-Number(!boy),boy?'Male':'Female',boy?2:k==='judy'?0:5,
-        {...FarmStudents.friends[k],hat:0}),...flags,student:k,line:{
-          judy:'“He said one more game. I finished my entire pretzel three games ago.”',
-          mandi:'“We made a deal. He picks the last song and I pick the movie.”',
-          jarrod:'“He plays it with his feet, I play it with my hands. We’re thinking of taking it on the road.”'
-        }[k]});
+        {...FarmStudents.friends[k],hat:0}),...flags,student:k,line:lines[k]});
     if(boy)cast[cast.length-2].line='“Jarrod says my left foot is a little ahead of the beat.”';
     return cast;
   }
@@ -120,7 +134,9 @@ window.FarmTilt=(()=>{
       const line=s.friend?names[s.friend]+' takes the right pad. Jason taps the count on the side of the cabinet.':
         s.doubles?'Jason crosses from one pad to the other. Both hands are free.':'Jason is playing singles, hands off the bar.';
       return FarmPage.scene(cabinet,[line,'A quarter waits on the rail for the next game.'],[
-        ['Talk to Jason',()=>talk(false),'talk'],['Watch a song',()=>watch(s),'watch'],done]);
+        ['Talk to Jason',()=>talk(false),'talk'],
+        ...(o.partner?[['Talk to '+o.partner.name,()=>FarmStudents.meet(o.partner),'partner']]:[]),
+        ['Watch a song',()=>watch(s),'watch'],done]);
     }
     return FarmTiltGames.game(o.id);
   }

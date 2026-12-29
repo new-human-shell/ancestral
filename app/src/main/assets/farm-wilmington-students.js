@@ -20,7 +20,7 @@ window.FarmStudents=(()=>{
   const fixed=(x,y)=>({x,y,fixed:true});
   const pace=(x,y,u,v)=>({x,y,path:[{x,y},{x:u,y:v}]});
   function locals(id,t,local){
-    const {open,grade,year}=FarmSchoolDays.at(id,t);
+    const {open,grade}=FarmSchoolDays.at(id,t);
     if(!open)return [];
     const list=[],high=id==='hoggard',little=id==='winter-park';
     function add(key,name,age,sex,preset,look,studentSeat,line){
@@ -57,7 +57,7 @@ window.FarmStudents=(()=>{
     }
     if(grade===null)return list;
     // January 14 falls in the second half of the academic year.
-    const age=year-1987+Number(t.month<7&&(t.month>0||t.day>=14));
+    const age=FarmSchoolDays.jasonAge(t);
     const jason=add('jason','Jason',age,'Male','jason',{
       hair:age<11?1:3,facial:0,glasses:0,shirtColor:age<11?'#2b8580':'#38678b'
     },fixed(262,170),grade<3?'“I can count forever. I just have to stop for lunch.”':
