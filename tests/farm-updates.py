@@ -90,6 +90,38 @@ def refresh(browser, directory):
             assert page.evaluate('FarmLife.get("update-test")') == 42
             assert page.evaluate("caches.has('another-app')")
             assert not errors, errors
+
+            # An empty invitation form may switch on refresh. Preserve any
+            # input typed while the next package is downloading.
+            url=page.url
+            page.close()
+            page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+            page.on('pageerror',lambda err:errors.append(str(err)))
+            page.goto(url)
+            entry=page.locator('.invite-entry')
+            version=page.locator('meta[name=ancestral-version]')
+            expect(entry).to_be_visible()
+            page.evaluate('navigator.serviceWorker.ready.then(r=>!!r.active)')
+            publish('1.4.0')
+            page.reload()
+            expect(version).to_have_attribute('content','1.4.0',timeout=30000)
+            expect(entry).to_be_visible()
+            publish('1.5.0')
+            entry.fill('123')
+            page.evaluate('''async () => {
+                const reg=await navigator.serviceWorker.getRegistration();
+                await reg.update();
+                if(reg.installing)await new Promise(done=>{
+                    const worker=reg.installing;
+                    worker.addEventListener('statechange',()=>{
+                        if(['installed','activated','redundant'].includes(worker.state))done();
+                    });
+                });
+            }''')
+            assert page.evaluate('navigator.serviceWorker.getRegistration().then(reg=>!!reg.waiting)')
+            expect(version).to_have_attribute('content','1.4.0')
+            expect(entry).to_have_value('123')
+            assert not errors,errors
         finally:
             page.close()
             server.shutdown()

@@ -12,7 +12,14 @@ window.FarmUpdates=(()=>{
   // Only the tab that is opening can switch automatically. As soon as the
   // player interacts, leave the verified update for Updates or the next load.
   let opening=!!sw?.controller&&!location.hash&&!location.search&&!document.hidden;
-  const canSwitch=()=>opening&&!document.hidden&&!modal.open&&performance.now()<30000;
+  function canSwitch(){
+    if(!opening||document.hidden||performance.now()>=30000)return false;
+    if(!modal.open)return true;
+    // First launch shows the invitation form before the worker can finish.
+    // Leave pasted links, in-flight requests and restored input alone.
+    const entry=modal.querySelector('.invite-entry');
+    return !!entry&&!entry.value&&!modal.querySelector('[aria-busy]')&&!location.hash&&!location.search;
+  }
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
   const ready=()=>['ready','permission','ipa','web','refresh','metered'].includes(step);
   const busy=()=>['checking','downloading','applying'].includes(step);
