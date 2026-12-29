@@ -12,6 +12,7 @@
 .lot-tools,.lot-turns{display:flex;gap:5px;margin:7px 0;flex-wrap:wrap}
 .lot-tools button,.lot-turns button{flex:1 0 46px;width:auto;min-width:0;padding:6px 2px;font-size:14px}
 .lot-turns button{flex-basis:28%;min-height:46px}
+.lot-turns .lot-hint{background:var(--gate);color:white;outline:2px solid #ffdf7f;outline-offset:-4px}
 .lot-colors button{flex:1 0 29px;color:white;font-size:21px;text-shadow:1px 1px #271c32;box-shadow:none}
 .lot-colors button[aria-pressed=true]{border-color:#251230;outline:2px solid #fffbd6;outline-offset:-4px}
 .lot-board{position:relative;isolation:isolate;width:100%;margin:9px auto 11px}

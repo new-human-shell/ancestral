@@ -2,7 +2,7 @@
 import os
 import runpy
 from pathlib import Path
-from ways import reveal
+from ways import journey, reveal
 from playwright.sync_api import sync_playwright
 
 farm=runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
@@ -41,9 +41,10 @@ def run(browser):
     def walk(kind,key,expected):
         farm['walk'](p,kind,key,expected,27000)
         check()
-    act("FarmLife.open('phone')")
-    tap('button[data-app=map]')
-    pick('station-lot')
+    act("FarmGame.goHome();FarmLife.open('phone')")
+    tap('button[data-app=roads]')
+    p.locator('.ow-tools input').fill('Station lot')
+    tap('[data-place=station-lot]')
     tap('[data-begin="0"]')
     assert saved()['sites'][7]['type']=='pear'
     ui('light','light')
@@ -84,7 +85,13 @@ def run(browser):
     walk('portal','landing','lot-pier')
     walk('look','fair','modal')
     pick('game0','round0','hint')
-    ui('m1')
+    assert p.locator('.lot-hint').get_attribute('data-lot')=='m1'
+    # Tap the arrow over the second walker, rather than the move button.
+    board=p.locator('.lot-page canvas').bounding_box()
+    p.touchscreen.tap(board['x']+61*board['width']/208, board['y']+17*board['height']/108)
+    p.clock.run_for(100)
+    assert '1 move' in p.inner_text('.lot-strip') and '1 moves' not in p.inner_text('.lot-strip')
+    assert not p.locator('.lot-hint').count()
     assert saved()['fair']['0']==[1]
     pick('fair','game0','round0','undo')
     assert not saved()['fair']['0']
@@ -149,6 +156,8 @@ def run(browser):
     pick('luna')
     assert 'I get it now.' in p.evaluate('modal.innerText')
     pick('present')
+    assert 'time travel home' in p.inner_text('#modal')
+    journey(p,'home')
     assert p.evaluate("FarmYears.age()===3&&!FarmDay.time().preview&&FarmGame.inspect().area==='rabbit'")
     q=saved()
     p.reload()

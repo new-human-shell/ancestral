@@ -114,7 +114,7 @@
   #abc-house .abc-picks button{padding-inline:2px}
   .abc-picks small{font-size:18px}
 }
-@media(orientation:landscape) and (max-height:570px){
+@media(aspect-ratio > 11/10) and (max-height:570px){
   #abc-house .abc-top{padding-block:3px 7px}
   #abc-house #abc-exit{min-height:38px}
   #abc-house #abc-practice{grid-template-columns:1fr minmax(280px,44%);gap:10px;padding:9px 13px 12px}
@@ -219,4 +219,36 @@
   #abc-play .abc-languages button,#abc-play .abc-finish button{min-height:42px}
   #abc-play .abc-question button{min-height:42px;font-size:25px}
   #abc-play .abc-playboard{gap:7px}
+}
+
+/* Leave a finger-sized slate even on short, nearly square split screens.
+   The words stack beside the paper, with one full-width row for turning pages. */
+@media(max-height:510px) and (max-width:550px){
+  #abc-house #abc-practice{
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto auto;
+    grid-template-areas:"board actions" "feedback actions" "controls controls";gap:8px;padding:8px 8px 10px;
+  }
+  #abc-house .abc-actions,.abc-words{grid-template-columns:1fr;grid-template-rows:auto;gap:6px}
+  .abc-words{grid-column:auto;grid-row:auto}
+  #abc-house .abc-words button,#abc-house #abc-cards,#abc-house #abc-listen{
+    min-height:clamp(42px,12vh,60px);padding:3px 2px 6px;font-size:clamp(19px,5vw,25px);gap:4px;
+  }
+  #abc-house #abc-cards{font-size:clamp(17px,4.6vw,22px)}
+  #abc-cards i{display:none}
+  #abc-message{display:grid;align-items:center;font-size:18px;height:44px;padding:2px 4px}
+  #abc-house .abc-controls button{min-height:46px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:345px) and (min-width:551px){
+  #abc-house #abc-practice{gap:7px}
+  #abc-house .abc-words button{min-height:46px}
+  #abc-house .abc-actions{gap:6px}
+  #abc-message{font-size:19px;padding:3px}
+}
+@media(max-aspect-ratio:11/10) and (max-height:400px){
+  #abc-house[open]{grid-template-rows:62px minmax(0,1fr)}
+  #abc-house .abc-top{grid-area:1/1/2/-1;padding:4px 6px 7px}
+  #abc-house .abc-title{display:none}
+  #abc-house .abc-bank{grid-column:3;flex-direction:column;gap:2px;font-size:19px}
+  #abc-house #abc-rooms{grid-area:1/1/2/-1;width:calc(100% - 114px);height:100%;padding:3px 0 8px}
+  #abc-house #abc-rooms button{font-size:17px;padding:1px 0 4px}
 }

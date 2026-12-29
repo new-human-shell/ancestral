@@ -20,8 +20,8 @@ def run(browser):
           if(this.buffer)spoken.push(this.buffer.duration);
           return play.apply(this,args);
         };""")
-    p.goto(URL)
     p.context.set_offline(True)
+    p.goto(URL)
     p.tap('[data-tablet=luna]')
     p.tap('[data-choice=luna-play]')
     p.tap('#abc-shortcut')
@@ -75,6 +75,18 @@ def run(browser):
     finger((13,85),(29,73),(42,59),(55,41))
     ink="document.querySelector('#abc-ink').toDataURL()"
     branch=p.evaluate(ink)
+    # Rotate with a half-finished character. Short landscape and split-screen
+    # windows used to leave just a sliver of paper behind the word buttons.
+    for width,height in ((384,390),(320,480),(568,320),(414,360)):
+        p.set_viewport_size({'width':width,'height':height})
+        slate=p.locator('#abc-ink').bounding_box()
+        assert slate['width']>=128 and slate['height']>=128, (width,height,slate)
+        assert p.locator('#abc-practice button,#abc-rooms button,#abc-ink').evaluate_all("""nodes=>nodes.every(node=>{
+          const r=node.getBoundingClientRect();
+          return r.width>=44 && r.height>=40 && r.bottom<=innerHeight && r.right<=innerWidth &&
+            node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        })"""), (width,height)
+        assert p.evaluate(ink)==branch
     finger((7,5),(103,5),(103,102))
     assert p.evaluate(ink)==branch and total()==0
     finger((94,39),(61,42),(43,37),(17,41))

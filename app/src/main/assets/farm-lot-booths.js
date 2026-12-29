@@ -103,7 +103,10 @@ window.FarmLotBooths=(()=>{
       for(let [i,[u,v]] of p.entries()){
         const d=Math.hypot(u-x,v-y);if(d<near){near=d;k=i;}
       }
-      if(near<32&&g.moves.some(m=>m.u===k))move(k);
+      // The arrows and number plates sit above and below the walkers.
+      // A tap on either should select the same traveler as a tap on the coat.
+      const hit=g.n===0?y>=12&&y<=92:near<32;
+      if(hit&&g.moves.some(m=>m.u===k))move(k);
     };
   }
   return {paint,bind,points};

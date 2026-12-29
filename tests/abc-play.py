@@ -23,8 +23,8 @@ def run(browser, width, height):
           if(this.buffer)spoken.push(this.buffer.duration);
           return play.apply(this,args);
         };""")
-    p.goto(URL)
     p.context.set_offline(True)
+    p.goto(URL)
     p.tap('[data-tablet=luna]')
     p.tap('[data-choice=luna-play]')
     p.tap('#abc-shortcut')

@@ -32,7 +32,8 @@ window.FarmLotFair=(()=>{
         D.park,['Play '+G.titles[i],()=>booth(i),'booth'],U.bell,U.office,B.back
     ],{...q,bank:(q.bank||0)|(1<<i)});
   }
-  const mark=(n,l,q)=>G.kept(n,l,q)?G.kept(n,l,q)+' moves':q.fair?.[n*3+l]?.length?'In progress':'+'+5*(l+1)+' coins';
+  const moves=n=>n+(n===1?' move':' moves');
+  const mark=(n,l,q)=>G.kept(n,l,q)?moves(G.kept(n,l,q)):q.fair?.[n*3+l]?.length?'In progress':'+'+5*(l+1)+' coins';
   function start(){
     if(!B.started())return U.start();
     const q=B.state();
@@ -70,14 +71,14 @@ window.FarmLotFair=(()=>{
     };
     const move=u=>{if(steps<200&&!g.end&&g.moves.some(v=>v.u===u))change(g.path.concat(u));};
     const help=hint?G.route(n,l,g.a):null;
-    const suggestion=hint?(help?'Try “'+g.moves.find(m=>m.u===help[0])?.title+'”. There’s a route home in '+help.length+' moves.':
+    const suggestion=hint?(help?'Try “'+g.moves.find(m=>m.u===help[0])?.title+'”. There’s a route home in '+moves(help.length)+'.':
       'This position has no way through. Try taking a step back.'):!g.moves.length?'There’s no move left. Undo a step.':'';
-    const bar='<div class="lot-strip"><b>'+hours[l]+'</b><span>'+steps+' moves</span></div>';
+    const bar='<div class="lot-strip"><b>'+hours[l]+'</b><span>'+moves(steps)+'</span></div>';
     const picture=canvas(208,108,G.titles[n]);
     const choose='<div class="lot-turns">'+g.moves.map(m=>U.tool('m'+m.u,m.title)).join('')+'</div>';
     const undo=['Undo',()=>change(g.path.slice(0,-1)),'undo'];
     const root=U.panel(G.titles[n],bar+picture+(g.end?
-      text((prize?'Ribbon · +'+prize+' coins':'Best · '+G.kept(n,l)+' moves')+'\n'+(l===2?last[n]:'The bell goes twice.'))+fine(G.total()+' of 18 ribbons'):
+      text((prize?'Ribbon · +'+prize+' coins':'Best · '+moves(G.kept(n,l)))+'\n'+(l===2?last[n]:'The bell goes twice.'))+fine(G.total()+' of 18 ribbons'):
       (steps>=200?text('The ticket is full. Undo a step or begin again.'):choose)+
       (suggestion?text(suggestion):'')+(n===1?text(G.animals[l].join(' → ')+' · room for '+(l?2:1)):'')+fine(G.rules[n])),[
         !g.end&&steps>0&&undo,
@@ -89,6 +90,7 @@ window.FarmLotFair=(()=>{
       ],'bankholiday');
     const c=root.querySelector('canvas');H.paint(FarmPlacesArt.kit(c),g);
     H.bind(c,g,move);
+    if(help?.length)root.querySelector('[data-lot="m'+help[0]+'"]').classList.add('lot-hint');
     if(!g.end&&steps<200)U.bind(root,Object.fromEntries(g.moves.map(m=>['m'+m.u,()=>move(m.u)])));
   }
   return {start,booth,play,park,view,night,landing};
