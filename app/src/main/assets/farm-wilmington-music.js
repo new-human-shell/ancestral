@@ -81,7 +81,7 @@ window.FarmWilmingtonMusic=(()=>{
     const greeting=pal?FarmPage.turn('jarrod-gig',[
       ['Jason · “Jarrod. Your guitar is doin’ the thing.”','Jarrod · “Bree yow?”','Jason · “Bree YORB. You’ve gotten so much better.”'],
       ['Jarrod · “Buh-dum. Buh-dum. The rest is yours.”','Jason · “Psshht.”','Jarrod · “All those years of binder practice.”'],
-      ['Jason · “Great jorb, baby cakes.”','Jarrod · “That was the sound check.”','Jason · “Play the sound check again.”']
+      ['Jason · “Great jorb.”','Jarrod · “That was the sound check.”','Jason · “Play the sound check again.”']
     ]).map(FarmPage.text).join(''):FarmPage.text(p.name+' · '+p.musicBand+'  “'+
       (p.musicBand==='guitar'?line:p.musicBand==='bass'?'Listen to the low part. That’s me.':'He used to play that bit on his binder.')+'”');
     const root=FarmPage.show(name,FarmPage.canvas(224,96,'Jarrod on guitar, Lena on bass and Cal on drums in black Music Band shirts')+

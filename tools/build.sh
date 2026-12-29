@@ -7,20 +7,25 @@ tools=${ANDROID_BUILD_TOOLS:-$sdk/build-tools/35.0.0}
 key=${ANCESTRAL_KEYSTORE:-$PWD/.preview-signing.jks}
 alias=${ANCESTRAL_KEY_ALIAS:-ancestral-preview}
 if [[ ! -f $platform || ! -x $tools/aapt2 ]]; then echo 'Install Android SDK platform 35 and build-tools 35.0.0, or set ANDROID_JAR and ANDROID_BUILD_TOOLS.' >&2; exit 1; fi
+rm -rf build/classes build/dex
 mkdir -p build/classes build/dex
-rm -rf build/classes build/dex; mkdir -p build/classes build/dex
-"$tools/aapt2" compile --dir app/src/main/res -o build/resources.zip
 # Render the version in About from the manifest without maintaining a second copy.
 version=$(sed -n 's/.*android:versionName="\([^"]*\)".*/\1/p' app/src/main/AndroidManifest.xml)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 assets=$(mktemp -d "$PWD/build/assets.XXXXXXXX")
-trap 'rm -rf "$assets"' EXIT
+# Drain the compiler even if resource packaging fails before the explicit wait.
+trap 'wait; rm -rf "$assets"' EXIT
+(
+  if command -v javac >/dev/null; then compiler=(javac); else compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
+  "${compiler[@]}" -source 8 -target 8 -bootclasspath "$platform" -classpath "$platform:$tools/core-lambda-stubs.jar" -d build/classes $(find app/src/main/java -name '*.java')
+  exec "$tools/d8" --lib "$platform" --min-api 23 --output build/dex $(find build/classes -name '*.class')
+) &
+dex_pid=$!
+"$tools/aapt2" compile --dir app/src/main/res -o build/resources.zip
 cp -R app/src/main/assets/. "$assets"
 sed -i -E "s/0\.7\.0/$version/g" "$assets/app.js"
 "$tools/aapt2" link -o build/base.apk -I "$platform" --manifest app/src/main/AndroidManifest.xml -A "$assets" build/resources.zip
-if command -v javac >/dev/null; then compiler=(javac); else compiler=(java -m jdk.compiler/com.sun.tools.javac.Main); fi
-"${compiler[@]}" -source 8 -target 8 -bootclasspath "$platform" -classpath "$platform:$tools/core-lambda-stubs.jar" -d build/classes $(find app/src/main/java -name '*.java')
-"$tools/d8" --lib "$platform" --min-api 23 --output build/dex $(find build/classes -name '*.class')
+wait "$dex_pid"
 ( cd build/dex; zip -q -u ../base.apk classes.dex )
 "$tools/zipalign" -f -p 4 build/base.apk build/ancestral-unsigned.apk
 if [[ ${UNSIGNED_ONLY:-0} = 1 ]]; then exit 0; fi

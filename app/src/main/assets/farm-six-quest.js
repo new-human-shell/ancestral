@@ -47,7 +47,7 @@ window.FarmSixQuest=(()=>{
     meter();
     FarmLife.set(take,true);
     let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
-      waiting=null,call='',family=false,costume=false,field=null,override='',caption='';
+      waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='';
     const watcher=new MutationObserver(()=>{if(!modal.open||!root.isConnected)close();});
     watcher.observe(modal,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
     const connected=()=>!closed&&root.isConnected&&modal.open;
@@ -106,7 +106,7 @@ window.FarmSixQuest=(()=>{
     }
     function blank(mode){
       if(speaker==='luna')voice.quiet();
-      speaker='';next=null;root.dataset.six=mode;
+      speaker='';beat=next=null;root.dataset.six=mode;
       controls.replaceChildren();controls.scrollTop=0;
     }
     function choose(title,text,choices){
@@ -120,30 +120,34 @@ window.FarmSixQuest=(()=>{
         blank('say');
         if(idx>=lines.length){end();return;}
         let entry=lines[idx++];
-        const marked=entry.startsWith('@');
-        if(marked){
-          const beat=entry.indexOf(' ');
-          score.cue(entry.slice(1,beat));entry=entry.slice(beat+1);
+        // Start the music on the tap itself, even when the actor hesitates.
+        if(entry.startsWith('@')){
+          const space=entry.indexOf(' ');
+          score.cue(entry.slice(1,space));entry=entry.slice(space+1);
         }
-        const cut=entry.indexOf(' ');speaker=entry.slice(0,cut);lineAt=now;
-        const id=speaker.replace('young',''),isActor=cast.includes(id);
-        if(field&&!marked){
-          // Keep a whole exchange on the same recording. Never restart
-          // YouTube on every reply, especially during the boss entrances.
-          if(override)score.cue(override);
-          else if(['luna','gpt','distance'].includes(id))score.cue(id);
-        }
+        const pause=entry.match(/^~(\d+) /);
+        if(pause)entry=entry.slice(pause[0].length);
+        const cut=entry.indexOf(' '),actor=entry.slice(0,cut);
+        const id=actor.replace('young',''),isActor=cast.includes(id);
         const pane=document.createElement('div');pane.className='six-speech';
         if(isActor){
           const face=document.createElement('canvas');face.width=face.height=48;
-          (field?FarmSixArt:roomCast).portrait(face.getContext('2d'),id,0,0,now,{look:id!==speaker?'teen':costume?'quest':'plain',pose:'talk'});
+          (field?FarmSixArt:roomCast).portrait(face.getContext('2d'),id,0,0,now,{look:id!==actor?'teen':costume?'quest':'plain',pose:'talk'});
           pane.append(face);
         }
         const copy=document.createElement('div'),name=document.createElement('h3'),words=document.createElement('p');
-        name.textContent=speaker==='clock'?(caption||'The clock'):names[speaker];words.textContent=entry.slice(cut+1);
-        if(id==='luna')voice.speak(id,words.textContent);
+        name.textContent=actor==='clock'?(caption||'The clock'):names[actor];words.textContent=entry.slice(cut+1);
         copy.append(name,words);pane.append(copy);controls.append(pane);
-        next=()=>{if(field)fx('click');line();};
+        function speak(){
+          beat=null;speaker=actor;lineAt=now;pane.style.visibility='';
+          if(id==='luna')voice.speak(id,words.textContent);
+        }
+        if(pause){
+          pane.style.visibility='hidden';
+          beat={remaining:Number(pause[1])/1000,speak};
+        }else speak();
+        // A tap during a pause reveals the line. It never skips the line.
+        next=()=>{if(beat)return speak();if(field)fx('click');line();};
         button(controls,idx===lines.length?'Go on   ›':'Next   ›',next,'six-primary six-next');
       }
       line();
@@ -235,6 +239,7 @@ window.FarmSixQuest=(()=>{
     function tick(ms){
       if(!connected())return close();
       const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;now+=dt;
+      if(beat&&playlist.hidden&&(beat.remaining-=dt)<=0)beat.speak();
       if(waiting&&playlist.hidden){
         waiting.elapsed+=Math.max(0,(ms-waiting.last)/1000);
         if(waiting.elapsed>=waiting.duration)waiting.end();
@@ -247,27 +252,27 @@ window.FarmSixQuest=(()=>{
     function launch(){
       if(preview){Object.assign(s,JSON.parse(JSON.stringify(saved)));preview=false;}
       s.phase='adventure';if(!s.map)s.map=1;save();
-      call=false;costume=true;override='';caption='';
+      call=false;costume=true;caption='';
       field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,
-        setTheme(key,title=''){override=key;caption=title;},opening:intro});
+        setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
     function portal(){
       scene='tear';stageAt=now;fx('warp');
       say(story.gate,()=>{
         score.cue('jason');
-        say(['ramya The bus only stops once. Everybody ready?',
-          'jason You remember what you said to me that morning?',
-          'jarrod Yeah.',
-          'jarrod You can just come over.'],sandwiches);
+        say(['ramya That’s it. I’ve got the doors open.',
+          'jarrod Hey, Wilkes. If we get there and I don’t know you again…',
+          'jason I’ll just sit down next to you.',
+          '~550 jason It worked the first time.'],sandwiches);
       });
     }
     function sandwiches(){
       scene='sandwich';stageAt=now;score.cue('silence');fx('scratch');
-      say(['cindy Do you guys want some sandwiches? I’m making sandwiches.',
+      say(['~650 cindy Do you guys want some sandwiches? I’m making sandwiches.',
         'jason No, thank you, Mrs. Drobot.',
         'cindy Chicken.',
-        'jason Yeah, a sandwich would be nice. Thank you.',
+        '~450 jason Actually, yeah. Thank you.',
         'luna I don’t want sandwiches.',
         'mei Let’s be polite, baby girl.',
         'luna No sandwiches, please.',
@@ -281,13 +286,11 @@ window.FarmSixQuest=(()=>{
     }
     function friday(fast){
       fx('warp');s.message=fast?'door':'pizza';
-      const lines=story.early.slice();
-      if(!fast)lines[0]='jason “I’ll be there at six. I’m bringing pizza.” Sent.';
-      say(lines,portal);
+      say(story.early,portal);
     }
     function insert(){
       scene='costume';costume=true;stageAt=now;fx('find');
-      say(story[1],()=>choose('Friday   ·   5:59 PM','One message can get there before the call from the promoter.',[
+      say(story[1],()=>choose('Friday   ·   5:59 PM','Text Jarrod before he leaves for Independence Mall.',[
         ['Coming over at six. Leave the door open.',()=>friday(true)],['Six o’clock. I’m bringing pizza.',()=>friday(false)]]));
     }
     function arrive(){
@@ -326,7 +329,7 @@ window.FarmSixQuest=(()=>{
     }
     function intro(){
       if(field){field.close();field=null;}
-      scene='room';family=costume=false;call=caption=override='';
+      scene='room';family=costume=false;call=caption='';
       heading('Six Feet Apart','Jarrod’s room  ·  Dec 2026');
       say(story[0],phone);
     }

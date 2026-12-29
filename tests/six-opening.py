@@ -17,7 +17,7 @@ def run(browser):
     }''')
     p.clock.run_for(200)
     lines=[]
-    for i in range(110):
+    for i in range(150):
         text=p.locator('.six-controls').inner_text()
         lines.append(text)
         if 'Step through together' in text: break
@@ -31,12 +31,13 @@ def run(browser):
         p.evaluate("document.querySelector('.six-controls button').click()")
         p.clock.fast_forward(100)
     assert not errors,errors
-    for phrase in ['Bunny','rather die','about time','nap','Call Mei back','Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger','Step through together']:
+    assert 'Step through together' in lines[-1],lines[-6:]
+    for phrase in ['Uncle Jarrod','Independence Mall','Bunny','rather die','about time','nap','Call Mei back','Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger','Step through together']:
         assert any(phrase in line for line in lines),phrase
     assert ['luna','Daddy, I am inside a frog.'] in p.evaluate('spoken')
     assert p.evaluate('played.filter(id=>id!=="-")')==[
-        '1m_iDaqvGTY','wR91d9itVZ4','wR91d9itVZ4','_4RVVLK12MA','DsLvq5OYrDo','DsLvq5OYrDo',
-        'q7229hdxcSM','_4RVVLK12MA','wR91d9itVZ4','1m_iDaqvGTY','HLM8QHa23Nw','wR91d9itVZ4','wR91d9itVZ4']
+        '1m_iDaqvGTY','wR91d9itVZ4','wR91d9itVZ4','_4RVVLK12MA','DsLvq5OYrDo',
+        'q7229hdxcSM','wR91d9itVZ4','HLM8QHa23Nw','wR91d9itVZ4','wR91d9itVZ4']
     p.evaluate("document.querySelector('.six-controls button').click()")
     p.clock.fast_forward(4500)
     assert 'Wilmington, North Carolina' in p.locator('.six-controls').inner_text()

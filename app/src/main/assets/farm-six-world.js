@@ -12,23 +12,31 @@ window.FarmSixWorld=(()=>{
   const themes=['','school','hoggard','future','hall','home'];
   const arms=['Kitchen steel','Live wire','Silverware'];
   const finalLines=[
-    'clock The last flame catches on a mirror. There’s a little more gray in your beard.',
-    'jason Social Distance. We came to get our Wednesday back.',
-    'distance Social Distance? That was six feet of tape I put on the floor. How did you like the other four hundred years?',
-    'modernity I’m Modernity. I heard you wanted more time.',
-    'academia He invented the time-saving device. I study where the time went.',
-    'yhwh I remember you. You kept the books.',
-    'academia I kept the minutes.',
-    'modernity I can give you every Christmas. No coughs. No missed flights. Nobody ever has to say goodbye.',
-    'mei You gave me a photo of my husband at a table. I was sitting at the table.',
-    'modernity I saved you a seat.',
-    'luna I saved HIM a seat. You can’t have it.',
-    'jarrod Man. How many times did I pick up the phone and think, Wilkes is busy?',
-    'jason I was busy. Call me anyway.',
-    'luna I have a sword. His name is Masamoon.',
-    'clock A Double breaks a mirror seal. Brace before LAWD. Ramya has a trick for when Jarrod goes down.'
+    'jason Social Distance?',
+    'distance You can peel those strips of tape off the floor any time you like.',
+    'jarrod I know that voice.',
+    'modernity Did the boots fit?',
+    '~700 jarrod You wrapped them. In that little room where Tilt used to be.',
+    'modernity You went through three tags. I offered to do it for you.',
+    'jarrod The guy coughing in line…',
+    'academia Left at 6:18. You came through the door at 6:21.',
+    'jarrod I stood right next to him.',
+    'academia In the version we sent back to you, yes.',
+    'ramya Show me the original.',
+    'clock INDEPENDENCE MALL  ·  GIFT WRAP  /  6:24–6:51 PM',
+    'clock Two people in a room. One of them is already sick.',
+    '~700 jarrod You gave me COVID.',
+    'modernity I did.',
+    'jason Who are you?',
+    'modernity Modernity. My colleague here is Academia.',
+    'modernity You told me you wanted to be there when she opened it. I offered you a video.',
+    'jarrod You said it’d be just as good.',
+    'modernity And if I’d been right, would either of you have made the trip?',
+    '~550 jason Jarrod, what were you going to write on that third tag?',
+    'jarrod Same thing I wrote on the first one.',
+    'clock Brace before LAWD. A Double breaks a mirror seal.'
   ];
-  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setTheme,opening}){
+  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory,{tasks}=FarmSixPuzzles;
     let walk,battle,near=null,nearButton,mode,clock=0,cinema=null,held='',closed=false;
     let lights=0;
@@ -107,7 +115,7 @@ window.FarmSixWorld=(()=>{
     function field(){
       if(closed)return;
       if(s.ended)return credits();
-      menu('field');header();setTheme('');score.cue(themes[s.map]);
+      menu('field');header();setCaption();score.cue(themes[s.map]);
       const a=document.createElement('div');a.className='six-nav';controls.append(a);
       const pad=document.createElement('div');pad.className='six-dpad';a.append(pad);
       for(const [dir,v] of [['up','▲'],['left','◀'],['down','▼'],['right','▶']]){
@@ -201,7 +209,7 @@ window.FarmSixWorld=(()=>{
       }
       if(p.type==='friend'){
         const lines=[...scenes[id]];
-        if(id===51&&s.message==='pizza')lines.unshift('jarrod That’s my pizza. It’s been traveling since Friday.');
+        if(id===51&&s.message==='pizza')lines.unshift('mei You have sauce in your beard. Here, let me get it.');
         say(lines,()=>{
           mark(i);
           if(i===2){s.ended=true;save();credits();}
@@ -216,9 +224,9 @@ window.FarmSixWorld=(()=>{
       if(n===10)return approach(begin);
       if(n===11)return say(scenes.cloud,begin);
       if(n===2&&!s.tried){
-        setTheme('trial','The Hall Pass');score.cue('trial');
+        setCaption('The Hall Pass');score.cue('trial');
         return FarmSixTrial.start({say,choose,done(){
-          s.tried=true;save();setTheme('');say(scenes[18],begin);
+          s.tried=true;save();setCaption();say(scenes[18],begin);
         }});
       }
       if(n===2||n===5||n===8||n===9)return say(scenes[memory(i)],begin);
@@ -251,33 +259,33 @@ window.FarmSixWorld=(()=>{
 
     function approach(begin){
       function reveal(){
-        menu('reveal');setTheme('final','The mirror');score.cue('final');
+        menu('reveal');setCaption('The mirror');score.cue('final');
         cinema={kind:'reveal',at:clock};
         hint('The torches go out. A voice carries across the room.');
         const start=()=>{
           if(mode!=='reveal')return;
           cinema.frozen=true;mode='boss';
-          say(finalLines,()=>{cinema=null;setTheme('');s.revealed=true;save();begin();});
+          say(finalLines,()=>{cinema=null;setCaption();s.revealed=true;save();begin();});
         };
         cinema.end=start;
         button(controls,'Skip entrance',start);
       }
       if(s.revealed)return begin();
       if(s.stretched)return reveal();
-      setTheme('distance');score.cue('distance');fx('warp');
+      score.cue('distance');fx('warp');
       menu('stretch');
       hint('December 2026    /    Six feet to go');
       cinema={kind:'stretch',at:clock,from:walk.position()[1],end:()=>{
         cinema=null;mode='boss';
         say(scenes.stretch,()=>{
-          s.stretched=true;checkpoint();setTheme('');
+          s.stretched=true;checkpoint();setCaption();
           choose('December 2027','The hall grew another year. This time someone at the far end is walking toward you.',[
             ['Meet him halfway',reveal],['Check the party',()=>bag(reveal)]]);
         });
       }};
     }
     function fight(i,n){
-      checkpoint();menu('battle');cinema=null;setTheme('');
+      checkpoint();menu('battle');cinema=null;setCaption();
       const title=n===10?'Modernity':n===11?'YHWH':place()[2][i];
       const number=n===11?11:n===10?12:n+1;
       heading(title,'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
@@ -300,8 +308,10 @@ window.FarmSixWorld=(()=>{
         if(n===10)s.reunion=true;
         mark(i);
         if(n===10){
-          score.cue('home');setTheme('home','Friday at six');
-          return say(scenes.won,()=>{setTheme('');travel(5);});
+          setCaption('Friday at six');
+          const ending=scenes.won.slice();
+          if(s.message==='pizza')ending[3]='jarrod You brought pizza? Hang on, let me get the door.';
+          return say(ending,()=>{setCaption();travel(5);});
         }
         if(n===11){
           score.cue('hall');
