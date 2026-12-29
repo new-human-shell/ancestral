@@ -148,17 +148,18 @@ window.FarmKin=(()=>{
     const inTown=FarmTowns.all.find(t=>t.id===spot);
     const doors={scott:'neighbor-scott',sheila:'neighbor-scott',gage:'neighbor-gage',campbell:'neighbor-gage',nash:'neighbor-nash',taylor:'neighbor-nash',hayes:'neighbor-nash',mark:'parents',susie:'parents',grandma:'grandma',solomon:'rabbit',jason:'rabbit',mei:'rabbit',ramya:'rabbit',luna:'rabbit'};
     const where=entry===null?'No address in this year':c.created?'Homestead Lane':inTown?.name;
+    const library=t.pineValley&&(players.includes(c.id)||FarmDay.parents(c.id))&&!FarmTogether.pose(c.id);
     const holiday=players.includes(c.id)&&FarmTowns.holiday(t);
     const outing=c.id==='ramya'&&!FarmTogether.peerRole()?.split(',').includes(c.id)&&FarmWalkies.schedule(t);
     const local=c.local&&state.members.find(p=>p.id===c.local);
     const person=local||identity(c,t,entry);
     const canInvite=!FarmLife.visiting&&c.id!==key()&&c.id!=='solomon'&&!c.id.startsWith('dog:')&&!person?.pet&&!local?.pet;
     const picture=entry===null||person.pet?'':face(person);
-    show(c.name,(picture?'<div class="porch-pair">'+picture+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
+    show(c.name,(picture?'<div class="porch-pair">'+picture+'</div>':'')+fine([c.relation,library?'Pine Valley Library · Wilmington':holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
       canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(person,c.id),'kin-invite'],
       FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
-      (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,outing||(holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||''),c.name),'kin-map'],
+      (library||holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(library||holiday?'wilmington':c.created?'austin':spot,outing||(library||holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||''),c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');
   }

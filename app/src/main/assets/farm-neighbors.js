@@ -100,6 +100,7 @@ window.FarmNeighbors=(()=>{
       if(read().belt&&read().strip){home.gage='yard';home.campbell='yard';}
     }
     if(t.minutes<570)home.susie='street';
+    if(t.pineValley){delete home.susie;delete home.mark;}
     if(pine)delete home.susie;
     if(window.FarmCallClock?.location(t))delete home.mark;
     for(const k of ['gage','campbell'])if(window.FarmSideRide?.at(k,t))delete home[k];

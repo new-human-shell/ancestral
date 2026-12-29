@@ -71,23 +71,30 @@ window.FarmDay=(()=>{
     const school=weekday&&!winterBreak&&minutes>=480&&minutes<900;
     const outing=weekday?minutes>=945&&minutes<1005:minutes>=600&&minutes<690;
     const day=date.getDate(),dayOfWeek=date.getDay(),month=date.getMonth(),year=date.getFullYear();
+    // The live outing lasts two hours from 11:49 am Eastern (UTC−5).
+    // A visit through Space Time replays the outing for the whole civil day.
+    const instant=Date.now(),traveling=preview!==null||previewDate!==null;
+    const pineValley=(window.FarmYears?.age()??3)===3&&(traveling?
+      year===2026&&month===11&&day===29:
+      instant>=Date.UTC(2026,11,29,16,49)&&instant<Date.UTC(2026,11,29,18,49));
     const ihopBreakfast=!weekday&&day%3!==0&&minutes>=480&&minutes<600;
     const ihopWork=minutes>=1200||minutes<120;
     const lateLaptop=!tuckedIn&&day%5===2&&minutes>=1260&&minutes<1320;
     const trivia=dayOfWeek===3&&minutes>=1080&&minutes<1260;
     const cartoons=day%3!==1&&minutes>=960&&minutes<1230;
-    const countdown=minutes>=1170&&minutes<1230?3-Math.floor((minutes-1170)/20):0;
+    const countdown=!pineValley&&minutes>=1170&&minutes<1230?3-Math.floor((minutes-1170)/20):0;
     const morningLuna=minutes>=405&&minutes<420;
     // A different last episode some nights. Usually Ramya outlasts Mei.
     const doze=[1390,1410,1370,1410,1335,1405,1380][dayOfWeek];
     const meiSleep=tuckedIn||minutes>=1350||minutes<390,ramyaSleep=tuckedIn||minutes>=doze||minutes<480;
     const christmas=date.getMonth()===11||date.getMonth()===0&&date.getDate()<=3;
     const label=((Math.floor(minutes/60)+11)%12+1)+':'+String(minutes%60).padStart(2,'0')+(minutes<720?' AM':' PM');
-    return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,preview:preview!==null||previewDate!==null,ticking:tickFrom!==null,liveHoliday,
-      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070,liveHoliday].join('.')};
+    return {minutes,weekday,winterBreak,night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,day,month,year,dayOfWeek,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,label,pineValley,preview:traveling,ticking:tickFrom!==null,liveHoliday,
+      key:[Math.floor(minutes/30),night,morningLuna,bedtime,late,sleep,breakfast,nap,school,outing,christmas,ihopBreakfast,ihopWork,lateLaptop,trivia,cartoons,countdown,meiSleep,ramyaSleep,cartoons?Math.floor((minutes-960)/25):-1,day,month,year,minutes>=645,minutes>=705,minutes>=710,minutes>=715,minutes>=765,minutes>=1070,liveHoliday,pineValley].join('.')};
   }
   const guestBedtime=t=>t.minutes<405||t.minutes>=1320||!!window.FarmNameless?.active&&t.minutes>=1230;
   function location(key,base,t){
+    if(t.pineValley&&!t.recording&&Object.hasOwn(names,key))return 'food-pine-valley';
     if(key==='ramya'&&(base==='rabbit'||base==='parents'&&FarmTowns.vacation(t))){
       const outing=window.FarmWalkies?.schedule(t);
       if(outing)return outing;

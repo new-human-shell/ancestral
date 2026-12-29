@@ -58,7 +58,7 @@ window.FarmWalkies=(()=>{
       'I put a song on and tried to row to the beat. I should’ve picked a slower song.'
     ]
   };
-  const eligible=t=>FarmLife.household&&!FarmLife.visiting&&!t.recording&&!t.lightsOut&&
+  const eligible=t=>!t.pineValley&&FarmLife.household&&!FarmLife.visiting&&!t.recording&&!t.lightsOut&&
     !FarmYears.future()&&FarmFamilyHistory.residence('ramya',t)==='';
   // Extra departures fall on the clock's half-hour ticks. Leave breakfast,
   // the café shift, the closet visits and the workout itself undisturbed.

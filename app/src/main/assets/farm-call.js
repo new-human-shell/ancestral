@@ -312,7 +312,7 @@ window.FarmCall=(()=>{
       spots:{},bounds:{x:10,y:100,w:w-20,h:154},spawn:targets[0].arrival,paint:FarmCallArt.map(c,id,t)};
   }
   function locals(id,t,local){
-    const inside=id==='call-hall',atDesk=!FarmYears.future()&&inside&&C.state(t).phase==='hall';
+    const inside=id==='call-hall',atDesk=!t.pineValley&&!FarmYears.future()&&inside&&C.state(t).phase==='hall';
     const who=inside?local('call-volunteer','Ruth',68,'Female',12):local('call-driver','Leon',37,'Male',7);
     const second=atDesk?local('call-mark','Mark',67,'Male','mark',{shirtColor:'#397979'}):
       inside?local('call-clerk','Pat',45,'Female',6):local('call-reader','Monique',53,'Female',11);

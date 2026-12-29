@@ -695,6 +695,14 @@ window.FarmGame=(()=>{
       const path=[{x:667,y:158},{x:788,y:157},{x:761,y:181},{x:645,y:176}];
       position(FarmJing.person(),'',{...path[0],path});
     }
+    if(time.pineValley&&area==='food-pine-valley'){
+      // Use the household's portraits where possible. As at home, localActors
+      // hides each stand-in while that player is connected.
+      const people=FarmDay.cast(model.houses.flatMap(h=>h.residents));
+      for(const role of ['luna','susie','mark','jason','mei','ramya']){
+        if(role!==FarmLife.role)position(people[role]||FarmLife.storyActor(role),role,map.spots[role]);
+      }
+    }
     if(elsewhere(area))return;
     if(holiday&&area==='rabbit'){
       if(!family.some(p=>p.pet&&p.name?.trim().toLowerCase()==='solomon')){
@@ -723,6 +731,7 @@ window.FarmGame=(()=>{
       const role=FarmDay.role(person),key=roles[role]===person?role:'';
       if(FarmYears.future()&&(['luna','jason','mei','ramya'].includes(key)||person.story&&person.id==='story:solomon'))continue;
       const dest=FarmDay.location(key,source,time);
+      if(dest==='food-pine-valley')continue;
       const old=previous?.find(a=>a.id===person.id);
       const bed=FarmDay.inBed(key,area,time)&&map.spots[key]?.approach?map.spots[key]:null;
       if(dest!==area){
@@ -1044,6 +1053,7 @@ window.FarmGame=(()=>{
     const asleep=role==='jason'?t.sleep:role==='ramya'?t.ramyaSleep:role==='luna'?t.bedtime||t.nap:t.meiSleep;
     let activity;
     if(FarmDay.inBed(role,place,t))activity=(a?.bed?a.asleep:asleep)?'Sleeping':'Settling in';
+    else if(place==='food-pine-valley')activity=role==='luna'?'Playing in the sandbox':'Browsing the shelves';
     else if(place==='school')activity='At preschool';
     else if(place==='parents-up'&&role==='jason')activity='Working on Ancestral';
     else if(place==='parents')activity=t.breakfast?'Having breakfast':'Visiting Susie and Mark';
