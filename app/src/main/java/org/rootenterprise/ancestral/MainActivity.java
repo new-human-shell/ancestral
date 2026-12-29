@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
     private AccountDrawer accounts;
     private GPTBridge gpt;
     private SnippetFiles snippets;
+    private MediaChooser mediaChooser;
     private SharedPreferences prefs;
     // An Activity may be recreated while a previous WebView is finishing a call.
     // Serialize all family reads and writes across bridges in this process.
@@ -114,6 +115,8 @@ public final class MainActivity extends Activity {
         web.getSettings().setBlockNetworkLoads(false); // LocalAssets enforces the endpoint allowlist and CSP.
         web.getSettings().setGeolocationEnabled(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        mediaChooser = new MediaChooser(this, web);
+        web.setWebChromeClient(mediaChooser);
         // The first resume can precede script loading. Replay the current
         // state when the local page finishes, including after recreation.
         web.setWebViewClient(new LocalAssets(getAssets(), () -> {
@@ -618,6 +621,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (mediaChooser != null && mediaChooser.result(request, result, data)) return;
         if (request == ContactImport.FILE) { contactImport.result(result,data); return; }
         if(gpt!=null&&gpt.activityResult(request,result,data))return;
         if (phone != null && phone.result(request,result,data)) return;
@@ -773,6 +777,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         closeZooVoice();
+        if (mediaChooser != null) mediaChooser.close();
         if(gpt!=null)gpt.destroy();
         clearClip();
         if(mailbox!=null)mailbox.close();

@@ -104,6 +104,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         view.backgroundColor = UIColor(red:0.20,green:0.30,blue:0.25,alpha:1)
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
+        config.allowsInlineMediaPlayback = true
         config.setURLSchemeHandler(LocalAssets(),forURLScheme:"ancestral")
         config.userContentController.add(self,name:"homestead")
         config.userContentController.addScriptMessageHandler(self,contentWorld:.page,name:"gameIcon")
