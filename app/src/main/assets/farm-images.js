@@ -35,7 +35,7 @@ window.FarmImages=(()=>{
           <div class="album-path" hidden><button type="button" data-photo="up">‹ Up</button><bdi></bdi></div>
           <div class="album-files"></div>
           <div class="album-pick">
-            <input type="file" accept="image/*" multiple hidden aria-label="Photos">
+            <input type="file" autocomplete="off" accept="image/*" multiple hidden aria-label="Photos">
             <button type="button" data-photo="choose">Choose photos</button>
           </div>
         </div>
@@ -56,11 +56,16 @@ window.FarmImages=(()=>{
     const status=find('[role=status]'),choose=find('input');
     const tabs=[...root.querySelectorAll('[data-view]')];
     let dir=folder('Photos'),original,canvas,url,index=0,zoom=1,fiction=false;
+    function revoke(){
+      if(url)URL.revokeObjectURL(url);
+      url=null;
+    }
     function release(){
       if(!original)return;
       original.onload=original.onerror=null;
+      if(canvas)canvas.width=canvas.height=0;
       original.removeAttribute('src');paper.replaceChildren();original=canvas=null;
-      URL.revokeObjectURL(url);url=null;
+      revoke();
       paper.hidden=true;
     }
     function style(){
@@ -97,7 +102,7 @@ window.FarmImages=(()=>{
       control('zoom').disabled=true;control('zoom').textContent='Zoom';
       zoom=1;status.textContent='Opening…';
       const image=original=new Image();
-      image.alt=file.name;
+      image.draggable=false;image.alt=file.name;
       paper.append(image);style();
       image.onerror=()=>{
         release();status.textContent='Can’t open this image. Try another file.';
@@ -107,6 +112,9 @@ window.FarmImages=(()=>{
         // Use the game's existing palette and leave the original untouched.
         try{canvas=FarmPixelArt.make(image,128);}catch{return image.onerror();}
         canvas.setAttribute('role','img');canvas.setAttribute('aria-label',file.name+' · pixel art');
+        // The decoded element stays in this panel. Even another tab that
+        // knows the old URL can no longer use it to fetch the photo.
+        revoke();
         paper.append(canvas);style();
         status.textContent='';paper.hidden=false;control('zoom').disabled=false;fit();
       };
@@ -134,7 +142,7 @@ window.FarmImages=(()=>{
       list.scrollTop=dir.top;
     }
     function pick(input){
-      if(!root.isConnected||!input.files.length)return;
+      if(!root.isConnected||!modal.open||!input.files.length){input.value='';return;}
       const selected=selection(input.files);
       input.value='';
       if(!selected.files.length&&!selected.folders.size){
@@ -174,9 +182,21 @@ window.FarmImages=(()=>{
       return true;
     };
     stepBack=back;
+    function forget(){
+      // The browser may keep an entire page alive in its back/forward cache.
+      // Leave it with an empty picker, including all filenames and subfolders.
+      for(const input of root.querySelectorAll('input[type=file]'))input.value='';
+      find('.album-caption bdi').textContent='';
+      find('.album-caption span').textContent='';
+      status.textContent='';
+      browse(folder('Photos'));
+    }
+    window.addEventListener('pagehide',forget);
     const cleanup=new MutationObserver(()=>{
       if(root.isConnected&&modal.open)return;
-      cleanup.disconnect();size.disconnect();release();
+      cleanup.disconnect();size.disconnect();
+      window.removeEventListener('pagehide',forget);
+      forget();
       if(stepBack===back)stepBack=null;
     });
     cleanup.observe(modal,{attributes:true,attributeFilter:['open']});

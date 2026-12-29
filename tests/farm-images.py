@@ -42,7 +42,7 @@ def mobile(browser):
     pixels.wait_for()
     assert pixels.evaluate('c=>c.width===128&&c.height<128&&getComputedStyle(c).imageRendering==="pixelated"')
     src=ev("document.querySelector('.album-paper img').src")
-    assert src.startswith('blob:') and ev('photoUrls.size===1')
+    assert src.startswith('blob:') and ev('photoUrls.size===0')
     assert p.locator('.album-caption bdi').text_content()==name and not p.locator('test').count()
     p.tap('[data-view=fiction]')
     photo=p.locator('.album-paper img')
