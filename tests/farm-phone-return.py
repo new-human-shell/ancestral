@@ -1,0 +1,78 @@
+"""Return to the right phone icon after a full-screen family app or a nested sheet."""
+import os
+import runpy
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p,errors=farm['household'](browser,10,0)
+    p.context.set_offline(True)
+    p.set_default_timeout(6000)
+    ev=p.evaluate
+
+    def step():
+        p.clock.run_for(180)
+        assert not errors,errors
+
+    def tap(selector):
+        p.locator(selector).first.tap()
+        step()
+
+    def returned(app):
+        assert ev("modal.open&&modal.dataset.kind==='life-phone'")
+        assert ev('document.activeElement.dataset.app')==app, app
+        assert ev("""()=>{
+            const button=document.activeElement.getBoundingClientRect();
+            const grid=document.activeElement.parentElement.getBoundingClientRect();
+            return button.top>=grid.top-1&&button.bottom<=grid.bottom+1;
+        }"""),app
+
+    start=farm['data'](p)
+    tap('#farm-telephone')
+    for w,h in [(320,568),(568,320),(390,844)]:
+        p.set_viewport_size({'width':w,'height':h})
+        step()
+        for app in ('familyBook','ideas','projects'):
+            tap('[data-app='+app+']')
+            assert not ev('FarmGame.isOpen()')
+            assert ev("""['back-to-farm','admin-phone','agent-connect','profile','admin-settings'].every(id=>{
+                const button=document.getElementById(id),r=button.getBoundingClientRect();
+                return r.width>=40&&r.left>=0&&r.right<=innerWidth&&
+                    button.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+            })"""),(app,w,h)
+            if os.getenv('SNAPS'):
+                p.screenshot(path=Path(os.environ['SNAPS'])/f'{app}-{w}.png')
+            if app=='familyBook':
+                tap('.family-profile[data-id=mei]')
+                assert ev('handleBack()')
+                assert p.inner_text('main h1')=='Family'
+                assert ev('handleBack()')
+                step()
+            else:
+                tap('#admin-phone')
+            returned(app)
+    for app,choice in [('field','help'),('field','save'),('messages','message-history'),('messages','family')]:
+        tap('[data-app='+app+']')
+        tap('[data-choice='+choice+']')
+        assert p.locator('.pocket-return').count()==1,(app,choice)
+        tap('.pocket-return')
+        returned(app)
+    tap('[data-app=familyBook]')
+    tap('#back-to-farm')
+    assert ev('FarmGame.isOpen()&&!modal.open')
+    end=farm['data'](p)
+    assert [start[k] for k in ('scene','area')]==[end[k] for k in ('scene','area')]
+    ev("FarmAdmin.open('family')")
+    assert not p.locator('#admin-phone').is_visible()
+    assert ev('handleBack()')
+    assert ev("tab==='home'&&!FarmGame.isOpen()")
+    assert not errors,errors
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS phone return, focus, nested sheets and separate World and Settings exits')

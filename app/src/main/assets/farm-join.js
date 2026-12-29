@@ -7,6 +7,10 @@ window.FarmJoin=(()=>{
   const {sheet,act}=FarmTrust,{text,fine,actions}=FarmPage;
   const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
   const read=k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}};
+  const linkEnd=c=>c.linkUntil||c.until;
+  function forget(c){
+    if(read(pending)?.claim===c.claim)localStorage.removeItem(pending);
+  }
   const current=()=>read(slot);
   const back=['Back to Invite',()=>FarmInvites.picker(),'join-back'];
   const isShowing=root=>root.isConnected&&modal.open;
@@ -77,7 +81,7 @@ window.FarmJoin=(()=>{
         const status=await request('play-status',c);
         if(!isShowing(root))return;
         if(status.done){
-          localStorage.removeItem(pending);
+          forget(c);
           if(!FarmTogether.familyActive())await connectSender(c);
           FarmTogether.flush();
           if(isShowing(root))closeModal();
@@ -87,7 +91,7 @@ window.FarmJoin=(()=>{
       }catch(e){
         if(!isShowing(root))return;
         if([403,410].includes(e.code)){
-          localStorage.removeItem(pending);
+          forget(c);
           sheet('Invitation ended',text(e.message),[back]);return;
         }
       }
@@ -95,10 +99,18 @@ window.FarmJoin=(()=>{
     }
     setTimeout(check,1400);
   }
-  async function cancel(c){
-    localStorage.removeItem(pending);
-    FarmInvites.picker();
-    try{await request('play-cancel',c);}catch{toast('Could not cancel online. The code expires automatically.');}
+  function cancel(root,c){
+    act(root,async()=>{
+      try{await request('play-cancel',c);}
+      catch(e){
+        if(e.code!==410)throw Error('Couldn’t cancel. The invitation may still work. Check your connection and try again.');
+        forget(c);
+        if(isShowing(root))sheet('Invitation ended',text('This invitation was already used or expired.'),[back]);
+        return;
+      }
+      forget(c);
+      if(isShowing(root))FarmInvites.picker();
+    });
   }
   const url=c=>FarmTrust.base+'#play='+c.claim+'.'+c.code;
   async function copy(c,box){
@@ -127,13 +139,24 @@ window.FarmJoin=(()=>{
     actions([['Share invite',()=>share(c,box),'join-share'],['Copy link',()=>copy(c,box),'join-copy']],box.querySelector('.join-actions'));
     const more=root.querySelector('.invite-modes')||box;
     more.insertAdjacentHTML('beforeend',fine('Get Ancestral at ld0.org/ancestral/download'));
-    actions([['Cancel invitation',()=>cancel(c),'join-cancel']],more);
+    actions([['Cancel invitation',()=>cancel(root,c),'join-cancel']],more);
+    // The QR contains the short code. The private share link can outlive
+    // it, and must remain available to copy or revoke during that time.
+    const grid=box.querySelector('.join-grid'),instructions=box.querySelector('p');
+    const minutes=box.querySelector('[data-minutes]');
+    function remaining(ms){
+      return ms>3600000?Math.ceil(ms/3600000)+' hr':Math.ceil(ms/60000)+' min';
+    }
     function clock(){
       if(!isShowing(root))return;
-      const ms=c.until-Date.now();
-      if(ms<=0){localStorage.removeItem(pending);return sheet('Code expired',text('Get a new code for '+c.name+'.'),[back]);}
-      box.querySelector('[data-minutes]').textContent='Code lasts '+Math.ceil(ms/60000)+' min'+(c.longLink?'\nLink lasts 1 day':'');
-      setTimeout(clock,Math.min(ms,15000));
+      const now=Date.now(),code=c.until-now,link=linkEnd(c)-now;
+      if(link<=0){forget(c);return sheet('Invitation expired',text('Get a new code for '+c.name+'.'),[back]);}
+      if(code<=0&&grid.isConnected){
+        grid.replaceWith(minutes);
+        instructions.textContent='The code expired. Share the link, or choose '+c.name+' again for a new code. A new code replaces this link.';
+      }
+      minutes.textContent=[code>0&&'Code expires in '+remaining(code),link>code&&'Link expires in '+remaining(link)].filter(Boolean).join('\n');
+      setTimeout(clock,Math.min(code>0?code:link,15000));
     }
     clock();wait(root,c);
     connectSender(c).catch(()=>{});
@@ -176,7 +199,7 @@ window.FarmJoin=(()=>{
         const status=await request('play-status',old);
         if(!isShowing(root))return;
         if(!status.done)return display(root,old);
-        localStorage.removeItem(pending);
+        forget(old);
       }catch{if(!isShowing(root))return;}
     }
     box.textContent='Getting a code…';
@@ -185,7 +208,9 @@ window.FarmJoin=(()=>{
       const r=await request('play-offer',{key},{host,role,profile});
       if(!isShowing(root))return;
       if(!/^\d{6}$/.test(r.code))throw Error('Try again in a moment.');
-      const c={key,founder:true,role:r.host||host,name:label,claim:r.claim,group:r.group,code:r.code,until:Date.now()+r.remainingMs,longLink:r.linkRemainingMs>3600000};
+      const now=Date.now();
+      const c={key,founder:true,role:r.host||host,name:label,claim:r.claim,group:r.group,code:r.code,
+        until:now+r.remainingMs,linkUntil:now+(r.linkRemainingMs||r.remainingMs)};
       FarmInvites.rememberStory(person?.storyKey||person?.id,r.role);
       remember(r);localStorage.setItem(pending,JSON.stringify(c));display(root,c);
     }catch(e){
@@ -244,8 +269,9 @@ window.FarmJoin=(()=>{
   }
   function pendingAction(){
     const c=read(pending);
-    if(!c||c.until<Date.now())return null;
-    return ['Show code for '+c.name,()=>{
+    if(!c||linkEnd(c)<=Date.now()||c.key!==senderKey())return null;
+    return [(c.until>Date.now()?'Show code for ':'Show link for ')+c.name,()=>{
+      if(c.key!==senderKey())return FarmInvites.picker();
       display(sheet('Invite '+c.name,'<div class="join-offer"></div>',[back]),c);
     },'join-resume'];
   }

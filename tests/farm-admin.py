@@ -33,6 +33,18 @@ def run(browser):
     tap('[data-act=invite-picker]')
     assert p.locator('.invite-picker').is_visible()
     tap('#modal .close')
+    p.fill('#family-find','M')
+    tap('[data-act=invite-picker]')
+    assert p.input_value('.invite-picker input')=='M'
+    assert p.locator('.invite-list [aria-label="Invite Mark"]').is_visible()
+    tap('.invite-list [aria-label="Invite Mei"]')
+    tap('[data-choice=invite-back]')
+    assert p.input_value('.invite-picker input')=='M'
+    tap('#modal .close')
+    p.fill('#family-find','Astronomy')
+    tap('[data-act=invite-picker]')
+    assert not p.input_value('.invite-picker input')
+    tap('#modal .close')
     p.fill('#family-find','lUna')
     tap('[data-act=invite-picker]')
     assert p.inner_text('#modal-title')=='Invite Luna'

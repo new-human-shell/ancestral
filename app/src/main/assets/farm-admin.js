@@ -15,6 +15,22 @@ window.FarmAdmin=(()=>{
   back.title='Return to the game';
   document.getElementById('farm-return').lastElementChild.hidden=true;
   nav.setAttribute('aria-label','Family apps');
+  const phone=document.createElement('button');
+  phone.id='admin-phone';phone.type='button';phone.textContent='Phone';
+  phone.setAttribute('aria-label','Back to my phone');
+  phone.hidden=true;phone.onclick=phoneBack;
+  back.after(phone);
+  function fromPhone(route){
+    view.fromPhone=route;
+    phone.hidden=false;
+  }
+  function phoneBack(){
+    const route=view.fromPhone;
+    if(!route||FarmGame.isOpen()||!FarmFamilyKeys.authorized())return false;
+    Homestead.open();
+    FarmDevices.restorePhone(route);
+    return true;
+  }
 
   function open(section='home'){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
@@ -86,6 +102,7 @@ window.FarmAdmin=(()=>{
     };
   }
   function decorate(){
+    phone.hidden=!view.fromPhone;
     main.dataset.app=tab;
     gear.setAttribute('aria-pressed',String(tab==='settings'));
     if(tab==='family'&&!detail)search();
@@ -93,5 +110,5 @@ window.FarmAdmin=(()=>{
     const heading=main.querySelector('h1');
     main.setAttribute('aria-label',heading?.textContent||'Family apps');
   }
-  return {open,settings,projects,decorate};
+  return {open,settings,projects,decorate,fromPhone,phoneBack};
 })();

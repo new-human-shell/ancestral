@@ -135,7 +135,11 @@ const pageHead=(title,sub,action='')=>`<div class="page-head"><div><h1>${title}<
 const heading=(name,title,action='')=>`<div class="region-head"><h2>${icon(name)}${title}</h2>${action}</div>`;
 const empty=(art,title,body,action='')=>`<div class="panel empty">${icon(art)}<h3>${title}</h3><p>${body}</p>${action}</div>`;
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),3200)}
-function navigate(to,next=null,options={}){if(FarmGame.isOpen())FarmGame.close();tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0}
+function navigate(to,next=null,options={}){
+ if(FarmGame.isOpen())FarmGame.close();
+ else if(view.fromPhone)options={...options,fromPhone:view.fromPhone};
+ tab=to;detail=next;query='';view=options;stageFilter=view.stage||'All';render();main.scrollTop=0;
+}
 function render(){
  cancelFamilyMove?.();
  FarmDay.sync();
@@ -688,10 +692,13 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'all-projects':FarmAdmin.open('projects');break;case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
  case 'add-pet':FamilyPets.editor();break;case 'edit-pet':FamilyPets.editor(id);break;case 'farm-pet-again':{const pet=getPerson(id);if(pet?.pet)FamilyPets.greet(pet);break;}case 'add-person':personEditor();break;case 'edit-person':personEditor(id);break;case 'open-person':navigate('family',id);break;case 'delete-person':deletePerson(id);break;
  case 'invite-picker':{
-   const name=main.querySelector('#family-find')?.value.trim().toLowerCase();
-   const exact=name&&state.members.filter(p=>!p.pet&&p.name.trim().toLowerCase()===name);
-   if(exact?.length===1)invitePerson(exact[0].id);
-   else FarmInvites.picker();
+   const search=main.querySelector('#family-find')?.value.trim()||'';
+   const name=search.toLowerCase();
+   const matches=name?state.members.filter(p=>!p.pet&&p.name.trim().toLowerCase().startsWith(name)):[];
+   const exact=matches.filter(p=>p.name.trim().toLowerCase()===name);
+   if(exact.length===1)invitePerson(exact[0].id);
+   // An interest or skill from Family isn't a name for a new character.
+   else FarmInvites.picker(null,undefined,matches.length?search:'');
    break;
  }
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
@@ -715,7 +722,19 @@ document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.ta
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!FarmWays.back(modal)&&!window.FarmDevices?.phoneBack())closeModal()});
-window.handleBack=()=>{if(window.ABCHouse?.back())return true;if(window.FarmConnections?.back()||window.Workshop?.back())return true;if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){if(!FarmWays.back(modal)&&!window.FarmDevices?.phoneBack())closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){if(view.projects)FarmAdmin.open('projects');else navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
+window.handleBack=()=>{
+ if(window.ABCHouse?.back()||window.FarmConnections?.back()||window.Workshop?.back())return true;
+ if(cancelFamilyMove){cancelFamilyMove();return true}
+ if(modal.open){if(!FarmWays.back(modal)&&!window.FarmDevices?.phoneBack())closeModal();return true}
+ if(!detail&&!view.smsRecipient&&FarmAdmin.phoneBack())return true;
+ if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){
+   if(Homestead.back())return true;
+   if(FarmGame.isOpen())return false;
+ }
+ if(detail||view.smsRecipient){if(view.projects)FarmAdmin.open('projects');else navigate(tab);return true}
+ if(tab!=='home'){navigate('home');return true}
+ return false;
+};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FarmFamilyKeys.authorized()){FarmDay.sync();Inbox.receiveSmsIntent();window.smsChanged()}});
 window.showBedtimeTexts=()=>{

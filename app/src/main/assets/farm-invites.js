@@ -30,7 +30,7 @@ window.FarmInvites=(()=>{
     for(const c of FarmCards.identities())add(c,'card-'+c.id);
     return [...records].sort((a,b)=>a[1].name.localeCompare(b[1].name));
   }
-  function picker(info,ready=context(info)){
+  function picker(info,ready=context(info),search=''){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     const root=sheet('Invite someone',
@@ -48,7 +48,7 @@ window.FarmInvites=(()=>{
       b.dataset.choice='invite-'+key;b.setAttribute('aria-label','Invite '+name);
       b.innerHTML=face;b.append(document.createTextNode(name));b.onclick=fn;return b;
     }
-    const favorites=roles.map(k=>button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready)));
+    const favorites=roles.map(k=>button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready,input.value)));
     function filter(){
       const q=normalize(input.value);
       // Put every match below the search field, including the family shortcuts.
@@ -63,7 +63,7 @@ window.FarmInvites=(()=>{
       function more(){
         for(const [key,c] of matches.slice(offset,offset+24)){
           const p=FarmKin.identity(c);
-          list.append(button(key,c.name,FarmKin.face(p),()=>select('',p,ready)));
+          list.append(button(key,c.name,FarmKin.face(p),()=>select('',p,ready,input.value)));
         }
         offset+=24;
         if(offset<matches.length){
@@ -85,6 +85,7 @@ window.FarmInvites=(()=>{
         else input.blur();
       }
     };
+    input.value=search;
     filter();
   }
   function account(root,ready,p,role=''){
@@ -96,7 +97,7 @@ window.FarmInvites=(()=>{
       FarmTrust.invite(info,role,p);
     });
   }
-  function select(role,person,ready){
+  function select(role,person,ready,search=''){
     if(FarmLife.visiting||person?.pet)return;
     if(!role&&!person)return picker(null,ready);
     const name=role?FarmLife.names[role]:person.name;
@@ -106,7 +107,7 @@ window.FarmInvites=(()=>{
     const root=sheet('Invite '+name,'<div class="join-offer"></div>'+
       '<details class="more-invite"><summary>More options</summary>'+face+(luna?FarmLunaTablet.field:'')+
       '<div class="invite-modes"></div></details>',[
-        ['Choose another character',()=>picker(null,ready),'invite-back']]);
+        ['Choose another character',()=>picker(null,ready,search),'invite-back']]);
     FarmJoin.offer(root,host(),role,person);
     const modes=root.querySelector('.invite-modes');
     if(luna){
