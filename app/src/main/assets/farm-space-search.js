@@ -54,7 +54,7 @@ window.FarmSpaceSearch=(()=>{
       if(place&&!r.place){r.place=place.id;r.path=[place.title];}
     };
     for(const role of new Set([...FarmFollow.roles,...FarmTogether.members()])){
-      if(role!==FarmLife.role&&FarmLife.names[role])add(FarmLife.names[role],null,'',role);
+      if(role!==FarmLife.role&&FarmLife.names[role])add(FarmLife.names[role],null,role==='mei'?'Mei Mei 梅玫':'',role);
     }
     for(const person of FarmOverworld.people(world).sort((a,b)=>a.priority-b.priority)){
       add(person.title,person.place,person.alias);
@@ -69,6 +69,15 @@ window.FarmSpaceSearch=(()=>{
   function jump(hit,fold){
     if(!FarmSpaceTime.allowed())return;
     const role=hit.role,live=role&&FarmTogether.pose(role);
+    // A household imported from contacts can have a modern routine even
+    // when the player just selected a date in Mei Mei's college years.
+    if(!live&&role==='mei'&&FarmDay.time().preview){
+      const stop=FarmFamilyHistory.residence(role,FarmDay.time());
+      if(FarmMonterey.has(stop)){
+        FarmGame.visitPlace(stop);
+        return FarmGame.landBeside(hit.name);
+      }
+    }
     if(live||role&&FarmFollow.roles.includes(role)){
       if(FarmGame.joinTrail(live||FarmGame.localTrail(role)))return;
       if(live)return FarmGame.note('That door is closed right now.',3);

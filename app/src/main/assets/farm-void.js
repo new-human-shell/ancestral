@@ -38,13 +38,19 @@ window.FarmVoid=(()=>{
     if((!city||city==='wilmington')&&year>=1990&&year<=1996)return 'neighbor-scott';
     if(city==='wilmington'&&year>=2001&&year<=2016)return 'neighbor-scott';
     if(city==='escondido'&&year>=2023&&year<=2025)return 'escondido-house';
+    if(city==='elac')return 'losangeles-elac';
+    if(city==='monterey'||city==='losangeles'){
+      const stop=FarmFamilyHistory.residence('mei',t,day);
+      if(FarmMonterey.has(stop))return stop;
+      return city==='monterey'?'losangeles-monterey':'losangeles-home';
+    }
     if(city){
       const ramya=FarmFamilyHistory.residence('ramya',t,day);
       if(ramya?.startsWith(city+'-'))return ramya;
       if(city==='santabarbara'&&day===20150411)return hour<11?'iv-plaza':hour<17?'iv-street':'iv-coast';
       const door={wilmington:'parents',austin:'rabbit',charlotte:'briar-pasture',
         fujian:'fujian-home',shanghai:'shanghai-bund',changchun:'changchun-city',yunnan:day>=20221101&&day<20221201?'yunnan-hills':'yunnan-city',
-        beijing:'beijing-home',hyderabad:'hyderabad-home',newyork:'newyork-home',losangeles:'losangeles-home'};
+        beijing:'beijing-home',hyderabad:'hyderabad-home',newyork:'newyork-home'};
       return door[city]||FarmTowns.all.find(row=>row.id===city).left;
     }
     if(FarmLife.household&&FarmTowns.holiday(t,day))return 'parents';
@@ -117,6 +123,7 @@ window.FarmVoid=(()=>{
   const postmarks=filter=>FarmLife.role!=='jason'||FarmLife.visiting?[]:stamps.filter(s=>
     !filter||s.date.startsWith(filter)||s.names.toLowerCase().split(' + ').includes(filter.toLowerCase()));
   const towns={boone:'Boone',ualberta:'Edmonton','cep-court':'UCSB · Psychology',
+    'losangeles-monterey':'Monterey Park · Garvey Avenue','losangeles-elac':'East Los Angeles College · ELAC',
     'iv-houses':'Isla Vista · rental office','iv-street':'Isla Vista · Pardall','iv-abrego':'Isla Vista · Abrego',
     'iv-plaza':'Isla Vista · Trigo','iv-beehive':'Isla Vista · Beehive','cherokee-lane':'Escondido · Cherokee Lane'};
   function plan(raw){
@@ -127,7 +134,12 @@ window.FarmVoid=(()=>{
       // Shared airport codes go to their home cities, Charlotte and San Diego.
       if(c.id!=='boone'&&c.id!=='escondido')aliases.push(c.code.toLowerCase());
       const match=aliases.find(k=>input.endsWith(' '+k));
-      if(match){city=c;destination=input.slice(0,-match.length-1);break;}
+      if(match){city=c.id;destination=input.slice(0,-match.length-1);break;}
+    }
+    const local=!city&&input.match(/ (monterey park|elac|east los angeles (?:community )?college)$/);
+    if(local){
+      city=local[1]==='monterey park'?'monterey':'elac';
+      destination=input.slice(0,local.index);
     }
     const district=FarmLondon.nodes.find(s=>[s.id,s.name.toLowerCase()].some(k=>destination.endsWith(' '+k)));
     if(district){
@@ -136,7 +148,7 @@ window.FarmVoid=(()=>{
     }
     const date=civil(destination);
     if(!date)return;
-    const town=district?'london-city':landing(date,city?.id),stamp=date.toISOString().slice(0,16).replace('T',' ');
+    const town=district?'london-city':landing(date,city),stamp=date.toISOString().slice(0,16).replace('T',' ');
     const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][date.getUTCDay()];
     const post=postmarks(stamp.slice(0,10))[0];
     const place=towns[town]||(town&&FarmTowns.all.find(c=>c.id===FarmTowns.cityFor(town))?.name)||'Home';

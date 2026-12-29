@@ -121,7 +121,7 @@ window.FarmTowns=(()=>{
   paths('parents','parents-up parents-yard parents-loft');
   paths('neighbor-street','neighborhood neighbor-gage neighbor-music neighbor-yard neighbor-nash neighbor-scott neighbor-cutting');
   paths('neighbor-street','food-row');
-  paths('food-row','food-star food-fries food-crown food-mall food-downtown');
+  paths('food-row','food-star food-fries food-crown food-mall food-downtown food-pine-valley');
   paths('food-downtown','food-riverwalk');
   for(let i=1;i<FarmMall.route.length;i++)paths(FarmMall.route[i-1],FarmMall.route[i]);
   for(const [key,s] of Object.entries(FarmMall.stores))paths(s.wing,'food-'+key);
@@ -130,6 +130,8 @@ window.FarmTowns=(()=>{
   paths('neighbor-cutting','neighbor-shed neighbor-oven neighbor-glass neighbor-stairs');
   paths('grandma','oakhurst:album briar-pasture');
   paths('newyork-street','trading:exchange');
+  paths('losangeles-street','losangeles-monterey');
+  paths('losangeles-monterey','losangeles-elac');
   paths('fujian-village','fujian-home');
   paths('yunnan-city','yunnan-stone');
   paths('beijing-square','beijing-park beijing-palace');

@@ -6,7 +6,7 @@ window.FarmWeather=(()=>{
     'outside crossroads town-walk neighborhood neighbor-street neighbor-yard '+
     'food-row food-mall food-downtown food-riverwalk grandma briar-pasture briarwood oakhurst '+
     'iv-street cep-court santabarbara campus-courtyard cherokee-lane san-diego-city san-diego-zoo san-diego-friends safari-park boone edmonton exchange-street ualberta ualberta-legislature ualberta-churchill family-nc '+
-    'newyork-street losangeles-street seattle-street waterloo-street waterloo-campus '+
+    'newyork-street losangeles-street losangeles-monterey losangeles-elac seattle-street waterloo-street waterloo-campus '+
     'london-street london-river london-city paris-street paris-river beijing-square beijing-palace beijing-park '+
     'hyderabad-street hyderabad-fish shanghai-bund shanghai-garden fujian-coast fujian-village '+
     'changchun-city changchun-park yunnan-city yunnan-hills yunnan-stone'

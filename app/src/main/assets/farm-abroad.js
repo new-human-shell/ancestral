@@ -23,7 +23,7 @@ window.FarmAbroad=(()=>{
     beijing:'April 11, 2003 · Beijing. Take the lift up to the fifth floor. Mei Mei has just turned eight. Listen for Peter by the door.',
     hyderabad:'May 22, 2012 · Hyderabad. Ramya is eleven today. Simba is still small enough to hide behind a slipper.',
     newyork:'May 22, 2001 · New York. Tiptoe up the stoop. The two people who share a programming manual have a daughter.',
-    losangeles:'September 10, 2014 · Los Angeles. Look for Mei upstairs. The box for Santa Barbara is still open.',
+    losangeles:'September 10, 2014 · Monterey Park. Meet Mei Mei at East Los Angeles College at noon. After five, try the bakery on Garvey.',
     waterloo:'November 4, 2020 · Waterloo. Meet Ramya on campus before five. After that, try her uncle’s apartment.',
     seattle:'August 17, 2023 · Seattle. Ramya is on a call from the apartment. On Saturday morning she goes down to the market.',
     london:'September 21, 2023 · Westminster. Meet Ramya under the clock. After four, take the bus to the river. She’s back here on October 20.',
@@ -201,8 +201,12 @@ window.FarmAbroad=(()=>{
         ['Look through the telescope',()=>focus(0),'focus'],photoRow,tin]);
       case 'chart':return page(get('abroadRings')?'The sketch falls out when you unfold the star chart. A crescent of graphite rubs off on your thumb.':
         'On a star chart, a pencil arrow points to the observatory on the hill. Someone has left the facing page blank.',[tin]);
-      case 'north':return page('A strip of blue water runs up the left side of the map. A box marked UCSB waits beneath it.',[
-        ['Trace the coast north',()=>FarmTowns.guide('santabarbara','iv-street','Isla Vista'),'coast'],tin]);
+      case 'north':{
+        const stop=FarmFamilyHistory.residence('mei',t);
+        return page('A strip of blue water runs up the left side of the map. A box marked UCSB waits beneath it.',[
+          FarmMonterey.has(stop)&&['Find Mei Mei in Monterey Park',()=>FarmTowns.guide('losangeles',stop,'Mei Mei'),'mei'],
+          ['Trace the coast north',()=>FarmTowns.guide('santabarbara','iv-street','Isla Vista'),'coast'],tin]);
+      }
       case 'deli':return page('A roll in waxed paper. Two cups nested together to keep the coffee from burning your hand.',[
         one('Eat on the stoop','A sesame seed lands in the fold of the newspaper. You shake it out before you turn the page.')]);
       case 'parentsPC':return page('Two sets of initials are penciled into the margins of the same programming manual.',[

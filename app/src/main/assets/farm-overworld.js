@@ -90,6 +90,7 @@ window.FarmOverworld=(()=>{
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
       make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
       make('food-riverwalk','Riverwalk','port','Riverwalk · Battleship North Carolina','Wilmington Downtown Cape Fear river walk cruise BB-55 ship museum binoculars'),
+      make('food-pine-valley','Pine Valley','library','Pine Valley Library','Wilmington New Hanover County public library South College Road books storytime the Nest'),
       make('food-row','Food','diner','Food · Three signs, one name','wilmington sweet tea burgers restaurants'),
       make('food-star','Food ★','diner','Food · Yellow star','sweet tea six dollar burger star restaurant wilmington'),
       make('food-fries','Food · Fries','diner','Food · Golden fries','sweet tea fries red yellow restaurant wilmington'),
@@ -192,11 +193,11 @@ window.FarmOverworld=(()=>{
     area('roads','sandiego','San Diego','palm','San Diego · California','coast',[
       make('san-diego-city','Waterfront','boat','San Diego · Waterfront','bay harbor SAN California'),
       make('san-diego-zoo','Zoo','garden','San Diego Zoo','Luna Fluffbutts Xiangs 象 bunny bunnies puppy puppies kitty kitties elephants piglet red panda'),
-      make('san-diego-friends','Zoo Friends','garden','Zoo · Friends Plaza','Zoo Friends Luna Peppa Pig George Pig Bluey Bingo Zootopia Judy Hopps Nick Wilde'),
-      make('safari-park','Safari Park','palm','San Diego Zoo Safari Park','Escondido Luna animals giraffe rhino fox Fluffbutts Xiangs 象 elephants bunny red panda')
+      make('san-diego-friends','Zoo Friends','garden','Zoo · Friends Plaza','Zoo Friends Luna Peppa Pig George Pig Bluey Bingo Zootopia Judy Hopps Nick Wilde')
     ],'California');
-    area('roads','cherokee','Cherokee Ln','house','Cherokee Lane · Escondido','field',[
+    area('roads','cherokee','Escondido','house','Escondido · California','field',[
       make('cherokee-lane','Cherokee Ln','house','Cherokee Lane','Escondido California'),
+      make('safari-park','Safari Park','palm','San Diego Zoo Safari Park','Escondido Luna animals giraffe rhino fox Fluffbutts Xiangs 象 elephants bunny red panda'),
       make('cherokee-house','Garage','car','The stairs to the house','Escondido'),
       make('cherokee-up','Kitchen','cup','Kitchen and front room','Escondido'),
       make('cherokee-top','Top floor','attic','Up under the roof','Escondido'),
@@ -295,6 +296,8 @@ window.FarmOverworld=(()=>{
     area('roads','schools','West Coast','palm','Los Angeles & Seattle','coast',[
       make('losangeles-street','Griffith','dome','Los Angeles · Griffith Observatory','LAX telescope'),
       make('losangeles-home','LA home','flat','Los Angeles · The apartment'),
+      make('losangeles-monterey','Monterey Pk','market','Monterey Park · Garvey Avenue','Los Angeles San Gabriel Valley Garvey Ave Atlantic Blvd 蒙特利公园市 蒙市'),
+      make('losangeles-elac','ELAC','school','East Los Angeles College · ELAC','East Los Angeles Community College Monterey Park campus Avenida Cesar Chavez'),
       make('seattle-street','Pike Place','market','Seattle · Pike Place','Space Needle SEA'),
       make('seattle-home','Seattle','flat','Seattle · The apartment','Aicadium')
     ]);

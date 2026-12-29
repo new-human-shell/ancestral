@@ -18,7 +18,7 @@ window.FarmFlights=(()=>{
   const hints={
     austin:'Pflugerville · Yayayay House',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
-    losangeles:'Griffith Observatory',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
+    losangeles:'Griffith · Monterey Park · ELAC',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
     changchun:'Jilin · Tram 54 & Jingyuetan',shanghai:'The Bund & Yu Garden',
     fujian:'Xiamen · the coast & the village',yunnan:'Kunming · Shilin & rice terraces',

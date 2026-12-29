@@ -39,6 +39,26 @@ def run(browser):
     def stamps():
         return p.evaluate("FarmLife.get('zooStamps', [])")
 
+    # The parks share a name and airport, but have different map listings
+    # and local rides. Check the city a player sees as well as the landing.
+    for city, name, stop, other in [
+        ('sandiego', 'San Diego', 'san-diego-zoo', 'safari-park'),
+        ('escondido', 'Escondido', 'safari-park', 'san-diego-zoo'),
+    ]:
+        p.evaluate('city=>FarmTowns.walk(city)', city)
+        p.evaluate('FarmOverworld.open()')
+        tap('[data-map=list]')
+        assert name in p.locator(f'[data-place="{stop}"] small').inner_text()
+        assert not p.locator(f'[data-place="{other}"]').count()
+        tap('.close')
+        p.evaluate('FarmGlobe.cars()')
+        select = p.get_by_label('Destination', exact=True)
+        assert not select.locator(f'option[value="{other}"]').count()
+        select.select_option(stop)
+        tap('[data-choice=ride]')
+        p.clock.run_for(1800)
+        assert p.evaluate('[FarmTowns.key, FarmGame.inspect().area]') == [city, stop]
+
     p.evaluate("FarmTowns.walk('sandiego')")
     door('san-diego-city')
     door('cherokee-lane')

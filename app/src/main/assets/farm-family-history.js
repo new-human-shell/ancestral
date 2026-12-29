@@ -37,8 +37,9 @@ window.FarmFamilyHistory=(()=>{
     if(!Object.hasOwn(birth,key))return '';
     if(n<birth[key])return null;
     if(key==='mei'){
-      if(n<20130411)return 'beijing-home';
-      if(n<20150411)return 'losangeles-home';
+      const years=age(key,n);
+      if(years<18)return 'beijing-home';
+      if(years<20)return FarmMonterey.where(t,n);
       if(n<20210101)return 'santabarbara';
     }
     if(key==='ramya'){

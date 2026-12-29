@@ -81,8 +81,12 @@ window.FarmSpaceTime=(()=>{
   ];
   const localNames={beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
   function arrive(id){
-    if(id!=='london')return FarmTowns.walk(id);
     // Resolve after any date change, using the same schedule as the cast.
+    if(id==='losangeles'){
+      const stop=FarmFamilyHistory.residence('mei',FarmDay.time());
+      if(FarmMonterey.has(stop))return FarmGame.visitPlace(stop);
+    }
+    if(id!=='london')return FarmTowns.walk(id);
     const stop=FarmFamilyHistory.residence('ramya',FarmDay.time());
     if(stop==='london-street'||stop==='london-river')return FarmGame.visitPlace(stop);
     FarmLondon.travel('westminster');

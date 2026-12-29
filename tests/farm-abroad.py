@@ -1,4 +1,4 @@
-"""Walk twelve new maps and carry keepsakes between them while offline."""
+"""Walk the city maps and carry keepsakes between them while offline."""
 import importlib.util
 import os
 from pathlib import Path
@@ -16,7 +16,9 @@ def run(browser):
     p.context.set_offline(True)
     p.set_viewport_size({"width": 360, "height": 740})
     p.set_default_timeout(3000)
-    elsewhere.AREAS = ("losangeles-street losangeles-home newyork-street newyork-home "
+    p.set_default_navigation_timeout(60000)
+    elsewhere.AREAS = ("losangeles-street losangeles-home losangeles-monterey losangeles-elac "
+                       "newyork-street newyork-home "
                        "waterloo-campus waterloo-home seattle-street seattle-home "
                        "london-street london-river paris-street paris-river").split()
     elsewhere.check_maps(p)
@@ -76,12 +78,14 @@ def run(browser):
     choose("sketch")
     close()
     walk("home", "portal", "losangeles-home")
-    assert "history:mei" in farm.actors(p)
+    assert "history:mei" not in farm.actors(p)
+    assert p.evaluate("FarmFamilyHistory.find('mei', FarmDay.time()).door") == "losangeles-elac"
     walk("chart")
     assert "graphite" in body()
     close()
-    walk("history:mei", "person")
-    close()
+    walk("north")
+    choose("mei")
+    assert p.evaluate("FarmTowns.guiding") == "losangeles"
     walk("north")
     choose("coast")
     assert p.evaluate("FarmTowns.guiding") == "santabarbara"

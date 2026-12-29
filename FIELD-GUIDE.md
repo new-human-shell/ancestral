@@ -72,7 +72,11 @@ For a different city, choose **Other cities · Flights**. Use **Cars** to get to
 
 In **Space Time**, search for **San Diego** and choose **Zoo** at the crossroads. Tap a bunny to meet the Fluffbutts or an elephant to meet the Xiangs (象). Tap **Listen** to hear the greeting with an installed English voice. Tap the picture three times to play. Open the **Stamp book** and pick any picture to walk to that friend, even before earning their star.
 
-Look for Peppa, George, Bluey, Bingo, Judy and Nick in **Friends Plaza**. Visit **Safari Park** for the giraffe and rhino. The shuttle outside the park goes to Cherokee Lane in Escondido. You can also get there from the San Diego waterfront.
+Look for Peppa, George, Bluey, Bingo, Judy and Nick in **Friends Plaza**. Visit **San Diego Zoo Safari Park** in **Escondido** for the giraffe and rhino. The shuttle outside the park goes to Cherokee Lane in Escondido. You can also get there from the San Diego waterfront.
+
+In **Los Angeles**, choose **Monterey Park** and walk from the bakery and tea house on Garvey Avenue to **East Los Angeles College (ELAC)**. Try `time travel 2014-09-10 12:00 Monterey Park`. Mei Mei lives in the neighborhood from April 11, 2013 through April 10, 2015. Look for her on campus on weekdays from 8 am to 5 pm during the estimated Fall 2013, Spring 2014, Fall 2014 and Spring 2015 terms. At other times in that window, find her on Garvey Avenue. She moves to Isla Vista on her 20th birthday.
+
+In **Wilmington**, ride to **Pine Valley Library** or enter from **Food Row**. Look out over the wetland, pick a book or visit the children’s area.
 
 Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. The road to Waxhaw starts in Charlotte.
 

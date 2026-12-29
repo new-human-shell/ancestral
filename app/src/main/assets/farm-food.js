@@ -89,12 +89,12 @@ window.FarmFood=(()=>{
   }
   function row(a,t){
     const {r,e,box,stamp,flowers}=a;
-    a.meadow(58,t.night);a.lane(260,147,260,270,16);
+    a.meadow(58,t.night);a.lane(260,147,260,270,16);a.lane(324,147,324,270,16);
     for(let x=0;x<540;x+=20)stamp('tree',x,62+x%17,1);
     for(const s of Object.values(shops))a.lane(s.x,113,s.x,154,13);
     a.lane(0,152,520,152,23);
     for(let x=10;x<514;x+=32)flowers(x,181,6);
-    for(let x=12;x<=508;x+=29)if(Math.abs(x-260)>30)stamp('fence',x,236);
+    for(let x=12;x<=508;x+=29)if(Math.abs(x-260)>30&&Math.abs(x-324)>25)stamp('fence',x,236);
     for(const x of [13,176,342,507])stamp('tree',x,120);
     for(const id of Object.keys(shops))front(a,id,t.night);
     for(const x of [91,429]){
@@ -103,6 +103,9 @@ window.FarmFood=(()=>{
     }
     for(const x of [22,159,369,500])stamp('tree',x,247,1);
     a.sign(260,231,'SIDE STREET',blue);
+    box(296,222,56,22,blue,ink,gold);
+    a.text(324,226,'PINE VALLEY');a.text(324,235,'LIBRARY',cream);
+    a.f([[320,246],[328,246],[324,250]],cream);
     a.sign(496,148,'MALL',blue);
     a.sign(26,148,'DOWNTOWN',blue);a.f([[16,152],[8,156],[16,160]],cream);r(16,155,12,3,cream);
     a.f([[504,152],[512,156],[504,160]],cream);r(492,155,13,3,cream);
@@ -136,6 +139,8 @@ window.FarmFood=(()=>{
       x:w/2,y:h-18,dir:'down',arrival:spawn,hitbox:{x:w/2-39,y:h-36,w:78,h:34}});
     if(outdoor){
       row(a,t);
+      targets.push({kind:'portal',id:'food-pine-valley',to:'food-pine-valley',label:'Pine Valley Library',x:324,y:238,dir:'down',
+        arrival:{x:324,y:203},hitbox:{x:299,y:217,w:55,h:38}});
       targets.push({kind:'portal',id:'food-downtown',to:'food-downtown',label:'Downtown · Riverwalk',x:19,y:155,dir:'left',
         arrival:{x:40,y:155},hitbox:{x:0,y:123,w:49,h:47}});
       targets.push({kind:'portal',id:'food-mall',to:'food-mall',label:'Independence Mall',x:501,y:155,dir:'right',

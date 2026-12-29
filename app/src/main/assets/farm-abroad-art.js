@@ -151,6 +151,23 @@ window.FarmAbroadArt=(()=>{
       }
     }
     a.flowers(34,131,10);a.flowers(250,131,6);
+    // Keep the destination above the phone dock even when it hides the bus.
+    for(const x of [222,273])box(x,209,3,18,slate);
+    sign(249,201,'MONTEREY PARK',blue);
+    e(269,252,39,4,shadow);
+    box(233,222,72,29,'#e77438',ink,gold);box(238,220,44,3,cream);
+    box(235,224,68,13,blue);r(235,237,68,2,cream);
+    box(236,225,22,11,ink);text(247,228,'ELAC',gold);
+    for(let x=259;x<=286;x+=9){
+      r(x,226,7,9,t.night?gold:sky);line(x,231,x+5,226,cream);
+    }
+    box(279,235,14,16,teal);r(285,236,2,14,ink);
+    r(295,226,7,9,sky);r(301,243,4,3,cream);r(234,242,3,4,red);
+    for(const x of [246,271,297]){
+      e(x,250,5,5,ink);e(x,250,3,3,slate);r(x-1,249,2,2,cream);
+    }
+    m.block('bus',233,229,72,26);
+    m.door('monterey','losangeles-monterey','Bus to Monterey Park · ELAC',259,225,'down',92,60);
     m.prop('hollywood','Hollywood Hills',55,139,84,103);
     m.prop('griffith','Griffith Observatory',187,139,161,101);
     m.door('home','losangeles-home','Upstairs apartment',344,139,'up',66,57);
