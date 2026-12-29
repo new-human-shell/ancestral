@@ -33,7 +33,7 @@ def run(browser):
     day["click"](p, "#modal [data-choice=enter]")
     assert day["data"](p)["area"] == home and not ev("modal.open")
     note = p.locator("#farm-context").inner_text()
-    assert all(word in note for word in ("Cindy", "Jason", "Jarrod", "COVID", "catch")), note
+    assert all(word in note for word in ("Mrs. Drobot", "Jason", "Jarrod", "COVID", "catch")), note
     assert "COVID" not in talk(cindy)
     day["walk"](p, "portal", "up", loft)
     assert not warning() and jarrod in day["actors"](p)

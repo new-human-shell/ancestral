@@ -30,7 +30,7 @@
 #modal .six-game :is(p,h3){letter-spacing:0;margin:0;text-transform:none;white-space:normal;overflow-wrap:anywhere}
 #modal .six-game h3{color:var(--mint);font:25px/1 var(--farm-pixel)}
 #modal .six-game p{color:#fff1d5;font:22px/1.07 var(--farm-pixel)}
-#modal .six-head{display:flex;align-items:center;gap:7px;padding:8px 12px;width:100%;background:#17253c;border-bottom:2px solid #cd9755}
+#modal .six-head{height:auto;box-shadow:none;display:flex;align-items:center;gap:7px;padding:8px 12px;width:100%;background:#17253c;border-bottom:2px solid #cd9755}
 #modal .six-head span{font-size:25px;color:var(--gold)}
 #modal .six-head div{flex:1}
 #modal .six-head strong{display:block;color:var(--gold);font:23px/.96 var(--farm-pixel)}
@@ -63,7 +63,7 @@
   #modal .six-controls{padding:8px;gap:5px;min-height:192px}
   #modal .six-game p{font-size:20px}
 }
-@media(min-aspect-ratio: 7/6) and (min-width:650px){
+@media(min-aspect-ratio: 7/6) and (min-width:548px){
   #modal[data-kind=six]{width:min(100vw,1120px)}
   #modal .six-game{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(282px,1fr)}
   #modal .six-head,#modal .six-audio{grid-column:1/-1}
@@ -117,10 +117,10 @@
   #modal .six-right button,#modal .six-list button{font-size:17px}
   #modal .six-roster canvas{width:25px}
 }
-@media(max-width:649px) and (max-height:760px){
+@media(max-width:547px) and (max-height:760px){
   #modal .six-game:is([data-six=guide],[data-six=puzzle],[data-six=bag]) .six-display canvas{
     max-height:25dvh;max-width:100%;width:auto;margin:auto}
 }
 @media(min-height:620px) and (max-aspect-ratio: 7/6){
-  #modal .six-game.six-stream .six-display canvas{max-height:21dvh;max-width:100%;width:auto;margin:auto}
+  #modal .six-game.six-stream .six-display canvas{max-height:clamp(130px,calc(100dvh - 535px),290px);max-width:100%;width:auto;margin:auto}
 }

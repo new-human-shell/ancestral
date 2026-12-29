@@ -27,7 +27,7 @@ def run(browser):
       };
       window.role=()=>modal.querySelector('.six-game').dataset.six;
       window.dialogue=()=>{
-        for(let i=0;i<100;i++){
+        for(let i=0;i<160;i++){
           const text=modal.innerText;
           if(role()==='field'||role()==='battle'||role()==='puzzle'||text.includes('A good Wednesday'))return;
           if(role()==='reveal'||role()==='stretch'){

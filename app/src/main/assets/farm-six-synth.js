@@ -216,6 +216,20 @@ window.FarmSixSynth=(()=>{
     const fx=(v,n,len,g,to=n,wait=0)=>tone(out,v,n,at+wait,len,g,to);
     const run=(v,notes,q,g)=>notes.forEach((n,j)=>fx(v,n,q*1.45,g,n,j*q));
     switch(key){
+      case 'scratch':
+        // Needle grit over a quick rewind, push and final drag to a halt.
+        for(const [wait,len,from,to] of [[0,.105,82,55],[.115,.082,58,81],[.207,.17,78,34]]){
+          const start=at+wait;
+          const rasp=ctx.createBiquadFilter();
+          rasp.type='bandpass';rasp.Q.value=2.2;
+          rasp.frequency.setValueAtTime(hz(from+18),start);
+          rasp.frequency.exponentialRampToValueAtTime(hz(to+18),start+len);
+          rasp.connect(out);
+          dust(rasp,start,len,2100,1.1);
+          fx('brass',from,len,.26,to,wait);
+          fx('pulse',from+7,len,.14,to+7,wait);
+        }
+        break;
       case 'hit':dust(out,at,.16,1900,.31);fx('pulse',77,.095,.24,37);break;
       case 'hurt':fx('bass',60,.25,.31,30);dust(out,at,.27,680,.24);break;
       case 'guard':fx('bell',91,.23,.18);fx('bell',78,.4,.22);dust(out,at,.13,3100,.19);break;

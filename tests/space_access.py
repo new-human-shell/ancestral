@@ -2,4 +2,4 @@
 def linked(page):
     script="""() => {FarmTogether.familyActive=()=>true;}"""
     page.evaluate(script)
-    page.add_init_script("window.addEventListener('load',"+script+");")
+    page.add_init_script("if(window===top)window.addEventListener('load',"+script+");")
