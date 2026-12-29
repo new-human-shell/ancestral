@@ -21,6 +21,9 @@
     start:id=>send('gptStart',id),
     stop:(id,cancel)=>send('gptStop',id,cancel?'1':'0'),
     playRecord:(source,start)=>send('playRecord',source,String(start)),
+    recordFrame:(x,y,w,h)=>send('recordFrame',String(x),String(y),String(w),String(h)),
+    stopRecord:()=>send('stopRecord'),
+    openRecord:(source,start)=>send('openRecord',source,String(start)),
     compose(kind,text='',address=''){
       if(window.navigator?.userActivation?.isActive===false){
         window.toast?.('Tap the draft button to open it.');return;

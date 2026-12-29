@@ -2,7 +2,6 @@ package org.rootenterprise.ancestral;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -11,8 +10,9 @@ import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
 import android.webkit.WebViewClient;
-import android.widget.Button;
-import android.widget.LinearLayout;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -55,12 +55,12 @@ final class GPTBridge {
         if(current!=null&&!current.waiting&&current.recognizer==null)current.listen();
     }
     void pause(){
-        if(player!=null)player.dismiss();
+        closeRecord();
         foreground=false;
         if(current!=null&&!current.waiting)current.finish("");
     }
     void destroy(){
-        if(player!=null)player.dismiss();
+        releaseRecord();
         foreground=false;
         if(current!=null)current.finish("");
     }
@@ -210,53 +210,118 @@ final class GPTBridge {
             notice("email".equals(kind)?"Could not open email. Try Share.":"Could not open the draft. Try Copy.");
         }
     }
-    // Use a separate WebView without any of the game, file or account interfaces.
-    // YouTube's mobile embed protocol identifies the app by its installed package ID.
-    private Dialog player;
     private static final int COVER=1853;
     private static final String MOVIE="https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4";
+    // The game owns the Library controls. The isolated player has no game,
+    // file or account bridges, and only covers the slot measured by the page.
+    private Record record;
+    private static boolean validRecord(String source,int offset){
+        return source!=null && ("astounding".equals(source)||source.matches("[A-Za-z0-9_-]{11}"))
+                && offset>=0 && offset<=86400;
+    }
     @JavascriptInterface public void playRecord(String source,int offset){
-        if(source==null||!("astounding".equals(source)||source.matches("[A-Za-z0-9_-]{11}"))||offset<0||offset>86400)return;
+        if(!validRecord(source,offset))return;
+        host.runOnUiThread(()->{
+            if(!active()||!foreground)return;
+            releaseRecord();
+            Record next=new Record(source,offset);
+            record=next;
+            // The initial frame can arrive before the asynchronous gesture check.
+            view.evaluateJavascript("navigator.userActivation && navigator.userActivation.isActive",gesture->{
+                if(record!=next||!active()||!foreground)return;
+                if(!"true".equals(gesture)){closeRecord();notice("Tap a song to play it.");return;}
+                next.approved=true;
+                next.place();
+            });
+        });
+    }
+    @JavascriptInterface public void recordFrame(double x,double y,double width,double height){
+        host.runOnUiThread(()->{
+            if(record==null||!foreground||!active())return;
+            record.x=x;record.y=y;record.width=width;record.height=height;
+            record.place();
+        });
+    }
+    @JavascriptInterface public void stopRecord(){host.runOnUiThread(this::releaseRecord);}
+    @JavascriptInterface public void openRecord(String source,int offset){
+        if(!validRecord(source,offset))return;
         fromTap(()->{
-            if(player!=null)return;
+            String url="astounding".equals(source)?MOVIE:"https://www.youtube.com/watch?v="+source+"&t="+offset+"s";
+            try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));closeRecord();}
+            catch(RuntimeException unavailable){notice("Could not open the original recording.");}
+        });
+    }
+    private void releaseRecord(){
+        Record old=record;
+        record=null;
+        if(old!=null)old.release();
+    }
+    boolean closeRecord(){
+        if(record==null)return false;
+        releaseRecord();
+        if(active())view.evaluateJavascript("window.dispatchEvent(new Event('record-closed'))",null);
+        return true;
+    }
+    private final class Record {
+        final String source;
+        final int offset;
+        final View.OnLayoutChangeListener resize=(v,l,t,r,b,ol,ot,or,ob)->place();
+        boolean approved;
+        double x,y,width,height;
+        WebView video;
+
+        Record(String source,int offset){
+            this.source=source;
+            this.offset=offset;
+            view.addOnLayoutChangeListener(resize);
+        }
+        void place(){
+            if(record!=this||!approved)return;
+            int w=view.getWidth(),h=view.getHeight();
+            if(!(x>=0 && y>=0 && width>0 && height>0 && x+width<=1.001 && y+height<=1.001
+                    && w>0 && h>0 && view.getParent() instanceof FrameLayout)){
+                if(video!=null)video.setVisibility(View.INVISIBLE);
+                return;
+            }
+            FrameLayout parent=(FrameLayout)view.getParent();
+            int left=(int)Math.round(x*w),top=(int)Math.round(y*h);
+            int right=Math.min(w,(int)Math.round((x+width)*w));
+            int bottom=Math.min(h,(int)Math.round((y+height)*h));
+            FrameLayout.LayoutParams box=new FrameLayout.LayoutParams(Math.max(1,right-left),
+                    Math.max(1,bottom-top),Gravity.TOP|Gravity.LEFT);
+            box.leftMargin=view.getLeft()-parent.getPaddingLeft()+left;
+            box.topMargin=view.getTop()-parent.getPaddingTop()+top;
+            if(video!=null){
+                video.setLayoutParams(box);
+                video.setVisibility(View.VISIBLE);
+                return;
+            }
             boolean movie="astounding".equals(source);
             String identity="https://"+host.getPackageName().toLowerCase(Locale.ROOT)+"/";
-            String watch=movie?MOVIE:"https://www.youtube.com/watch?v="+source+"&t="+offset+"s";
-            Dialog sheet=new Dialog(host);
-            WebView video=new WebView(host);
+            video=new WebView(host);
+            video.setBackgroundColor(Color.BLACK);
             video.getSettings().setJavaScriptEnabled(!movie);
             video.getSettings().setAllowFileAccess(false);
             video.getSettings().setAllowContentAccess(false);
             video.getSettings().setMediaPlaybackRequiresUserGesture(false);
             video.setWebChromeClient(new WebChromeClient());
             video.setWebViewClient(new WebViewClient());
-            LinearLayout pane=new LinearLayout(host),buttons=new LinearLayout(host);
-            pane.setOrientation(LinearLayout.VERTICAL);pane.setBackgroundColor(Color.rgb(22,24,44));
-            Button close=new Button(host),open=new Button(host);
-            close.setText("Back to Music");open.setText(movie?"Open video":"Open YouTube");
-            close.setOnClickListener(v->sheet.dismiss());
-            open.setOnClickListener(v->{
-                try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(watch)));sheet.dismiss();}
-                catch(RuntimeException unavailable){notice("Could not open the original recording.");}
-            });
-            buttons.addView(close,new LinearLayout.LayoutParams(0,-2,1));
-            buttons.addView(open,new LinearLayout.LayoutParams(0,-2,1));
-            pane.addView(buttons);pane.addView(video,new LinearLayout.LayoutParams(-1,0,1));
-            sheet.setContentView(pane);
-            sheet.setOnDismissListener(ignored->{
-                player=null;
-                pane.removeView(video);video.stopLoading();video.destroy();
-                if(active())view.evaluateJavascript("window.dispatchEvent(new Event('record-closed'))",null);
-            });
-            sheet.show();player=sheet;
-            sheet.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);
+            parent.addView(video,box);
             if(movie){
                 video.loadDataWithBaseURL(identity,"<meta name=viewport content='width=device-width'><body style='margin:0;background:black'><video playsinline controls autoplay style='width:100%;height:100%' src='"+MOVIE+"'></video>","text/html","UTF-8",null);
             }else{
                 video.loadUrl("https://www.youtube-nocookie.com/embed/"+source+"?playsinline=1&autoplay=1&start="+offset,
-                    Collections.singletonMap("Referer",identity));
+                        Collections.singletonMap("Referer",identity));
             }
-        });
+        }
+        void release(){
+            view.removeOnLayoutChangeListener(resize);
+            if(video==null)return;
+            video.stopLoading();
+            if(video.getParent() instanceof ViewGroup)((ViewGroup)video.getParent()).removeView(video);
+            video.destroy();
+            video=null;
+        }
     }
     @JavascriptInterface public void chooseCover(){
         fromTap(()->{

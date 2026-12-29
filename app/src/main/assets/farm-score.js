@@ -1366,7 +1366,7 @@ window.FarmScore=(()=>{
     const liked=FarmLife.get('scoreLikes',[]);
     const hearts=new Set(Array.isArray(liked)?liked.filter(id=>allIds.includes(id)):[]);
     let current=pieces[route()]||pieces.road,points=timeline(current),hold=0;
-    let favorites=false,elOnly=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null;
+    let favorites=false,elOnly=false,queue=ids,library=false,moving=false,repeat=false,endRecord=null,recordId=null;
     const icon={
       play:'M6 3v18l15-9Z',pause:'M5 4h5v16H5zm9 0h5v16h-5z',
       prev:'M4 4h3v16H4zm16 0L7 12l13 8Z',next:'M20 4h-3v16h3zM4 4l13 8-13 8Z',
@@ -1392,8 +1392,6 @@ window.FarmScore=(()=>{
       '<button type="button" class="mix-cover" aria-label="Edit cover">Cover</button></div>'+
       '<div class="mix-photo" hidden><input type="file" accept="image/*" hidden>'+
       '<button type="button" class="mix-choose">Pixelate photo</button><button type="button" class="mix-reset">Restore art</button></div>'+
-      '<section class="mix-record" hidden><div class="mix-stage"></div><h3></h3><p></p>'+
-      '<div><button type="button">Back to music</button><a target="_blank" rel="noopener"></a></div></section>'+
       '<section class="mix-player">'+
       '<canvas width="144" height="96" class="mix-art" aria-hidden="true"></canvas>'+
       '<div class="mix-meta"><div aria-live="polite"><h3></h3><span></span></div>'+
@@ -1407,7 +1405,14 @@ window.FarmScore=(()=>{
       '<div class="mix-status"></div></section>'+
       '<section class="mix-library" hidden>'+
       '<div class="mix-filters">'+button('all','All tracks','list','All')+
-       button('el','YHWH El songs','notes','YHWH El')+button('liked','Favorites','heart','Favorites')+'</div><div class="mix-list"></div>'+
+       button('el','YHWH El songs','notes','YHWH El')+button('liked','Favorites','heart','Favorites')+'</div>'+
+       '<section class="mix-record" hidden><div class="mix-stage"></div>'+
+        '<div class="mix-playing"><div aria-live="polite"><h3></h3><p></p></div>'+
+        '<a target="_blank" rel="noopener" aria-label="Open original recording">'+
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H5v14h14v-7M11 13 20 4m-7 0h7v7" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>'+
+        '<button type="button" aria-label="Close video" title="Close video">'+
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5" stroke="currentColor" stroke-width="3"/></svg></button></div>'+
+       '</section><div class="mix-list"></div>'+
        '<div class="mix-bar">'+button('back','Back to player','back')+
        '<button type="button" data-choice="score-now"><b></b><small></small></button>'+
        button('toggle','Play','play')+'</div></section></div>',[],'score');
@@ -1493,6 +1498,7 @@ window.FarmScore=(()=>{
     set('repeat',()=>{repeat=!repeat;if(repeat&&!preview)preview=current.id;render();});
     set('heart',()=>favorite(current.id));
     function libraryMode(show,keep=false){
+      if(!show)endRecord?.();
       library=show;player.hidden=show;shelf.hidden=!show;
       find('.mix-cover').hidden=show;find('.mix-photo').hidden=true;
       document.getElementById('modal-title').textContent=show?'Library':'Music';
@@ -1510,12 +1516,23 @@ window.FarmScore=(()=>{
     const cache=new Map();
     const releaseCovers=FarmRecords.covers(root,()=>current.id,id=>{cache.delete(id);render();});
     function record(id){
-      const scroll=list.scrollTop;
-      shelf.hidden=true;find('.mix-find').hidden=true;search.blur();modal.scrollTop=0;
-      document.getElementById('modal-title').textContent='YHWH El';
-      endRecord=FarmRecords.play(root,records[id],()=>{
-        endRecord=null;find('.mix-find').hidden=false;
-        libraryMode(true,true);list.scrollTop=scroll;sync(true);
+      if(recordId===id)return;
+      search.blur();
+      // Keep the Library, its scroll position and the current filter mounted.
+      endRecord?.(true);
+      recordId=id;
+      shelf.classList.add('mix-live');
+      modal.scrollTop=0;
+      const row=cache.get(id)?.firstChild;
+      row?.setAttribute('aria-current','true');
+      cache.get(current.id)?.firstChild.setAttribute('aria-current','false');
+      endRecord=FarmRecords.play(root,records[id],replacing=>{
+        recordId=null;endRecord=null;
+        row?.setAttribute('aria-current','false');
+        if(replacing)return;
+        shelf.classList.remove('mix-live');
+        cache.get(current.id)?.firstChild.setAttribute('aria-current','true');
+        sync(true);
       });
       sync();
     }
@@ -1556,7 +1573,7 @@ window.FarmScore=(()=>{
       list.replaceChildren();
       for(const id of rows){
         const row=trackRow(id),saved=hearts.has(id),button=row.lastChild;
-        row.firstChild.setAttribute('aria-current',String(id===current.id));
+        row.firstChild.setAttribute('aria-current',String(id===(recordId||current.id)));
         if(button.getAttribute('aria-pressed')!==String(saved)){
           button.setAttribute('aria-label',(saved?'Remove from favorites':'Add to favorites')+' · '+collection[id].title);
           button.setAttribute('aria-pressed',String(saved));

@@ -135,23 +135,51 @@ window.FarmRecords=(()=>{
     pane.querySelector('h3').textContent=track.title;
     pane.querySelector('p').textContent=track.where;
     const stage=pane.querySelector('.mix-stage'),original=pane.querySelector('a');
-    const done=()=>{
-      window.removeEventListener('record-closed',done);
+    const bridge=window.AncestralGPT;
+    const native=!!(bridge?.playRecord&&bridge.recordFrame&&bridge.stopRecord);
+    let frame,previous='',closed=false;
+    const stopped=()=>done(false,true);
+    // UIKit/Android keep remote content isolated from the game's bridge.
+    // Only send geometry when the visible video slot actually moves.
+    function position(){
+      if(!stage.isConnected||!modal.open){done();return;}
+      const v=window.visualViewport,w=v?.width||innerWidth,h=v?.height||innerHeight;
+      const box=stage.getBoundingClientRect(),x=box.left-(v?.offsetLeft||0),y=box.top-(v?.offsetTop||0);
+      const outside=x<0||y<0||x+box.width>w+.25||y+box.height>h+.25;
+      const rect=outside?[0,0,0,0]:[x/w,y/h,box.width/w,box.height/h];
+      const key=rect.join();
+      if(key!==previous){bridge.recordFrame(...rect);previous=key;}
+      frame=requestAnimationFrame(position);
+    }
+    const observer=new MutationObserver(()=>{
+      if(!stage.isConnected||!modal.open)done();
+    });
+    observer.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    function done(replacing=false,fromNative=false){
+      if(closed)return;
+      closed=true;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener('record-closed',stopped);
+      if(native&&!fromNative)bridge.stopRecord();
       const clip=stage.querySelector('video');
       if(clip){clip.pause();clip.removeAttribute('src');clip.load();}
       stage.replaceChildren();pane.hidden=true;delete pane.dataset.score;
-      if(root.isConnected)back();
-    };
-    pane.querySelector('button').onclick=done;
-    if(window.AncestralGPT?.playRecord){
-      original.hidden=true;
-      window.addEventListener('record-closed',done,{once:true});
-      try{AncestralGPT.playRecord(track.source,track.start);}
-      catch{done();toast('Could not open the player.');}
+      if(root.isConnected&&modal.open)back(replacing);
+    }
+    pane.querySelector('button').onclick=()=>done();
+    original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
+    original.title=movieTrack?'Open video':'Open YouTube';
+    original.setAttribute('aria-label',original.title);
+    if(native){
+      original.hidden=!bridge.openRecord;
+      original.onclick=e=>{e.preventDefault();bridge.openRecord(track.source,track.start);};
+      window.addEventListener('record-closed',stopped,{once:true});
+      try{bridge.playRecord(track.source,track.start);position();}
+      catch{queueMicrotask(()=>done());toast('Could not open the player.');}
     }else{
       original.hidden=false;
-      original.textContent=movieTrack?'Open video':'Open YouTube';
-      original.href=movieTrack?movie:'https://www.youtube.com/watch?v='+track.source+'&t='+track.start+'s';
+      original.onclick=null;
       if(movieTrack){
         const v=document.createElement('video');
         v.playsInline=true;v.controls=true;v.src=movie;

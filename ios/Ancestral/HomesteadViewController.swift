@@ -72,6 +72,7 @@ private struct FamilyStore: Codable {
 final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply,
                                     UIDocumentPickerDelegate, CNContactPickerDelegate, MFMessageComposeViewControllerDelegate {
     private var web: WKWebView!
+    private var record: RecordPlayer?
     private let agent = Agent()
     private let inbox = Inbox()
     private var importing: String?
@@ -128,6 +129,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     }
 
     private func installWebView(_ configuration: WKWebViewConfiguration) {
+        stopRecord()
         if let previous = web {
             previous.navigationDelegate = nil
             previous.uiDelegate = nil
@@ -141,6 +143,18 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo:view.safeAreaLayoutGuide.topAnchor),
             web.bottomAnchor.constraint(equalTo:view.safeAreaLayoutGuide.bottomAnchor),
             web.leadingAnchor.constraint(equalTo:view.leadingAnchor),web.trailingAnchor.constraint(equalTo:view.trailingAnchor)])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if let web { record?.place(in:web) }
+    }
+
+    private func stopRecord(notify:Bool = false) {
+        guard let player = record else { return }
+        record = nil
+        player.releasePlayer()
+        if notify { call("window.dispatchEvent(new Event('record-closed'))",[:]) }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -180,6 +194,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         restartContent()
     }
     private func recoverNavigation() {
+        stopRecord()
         documentReady = false
         startupTimer?.invalidate()
         if !retriedNavigation {
@@ -447,21 +462,34 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 stopAudio()
                 speechLimit(3)
             }
-        case "playRecord" where args.count == 2 && message.webView === web:
-            guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
+        case "playRecord","openRecord":
+            guard message.webView === web, args.count == 2,
+                  UIApplication.shared.applicationState == .active, presentedViewController == nil,
                   let offset = Int(args[1]), (0...86400).contains(offset),
                   args[0] == "astounding" || args[0].range(of:#"\A[A-Za-z0-9_-]{11}\z"#,options:.regularExpression) != nil else {
                 toast("Could not start playback."); return
             }
-            let player = RecordPlayer()
-            player.source = args[0]
-            player.offset = offset
-            player.finished = { [weak self] in
-                self?.call("window.dispatchEvent(new Event('record-closed'))",[:])
+            if op == "openRecord" {
+                let link = args[0] == "astounding" ? RecordPlayer.movie : "https://www.youtube.com/watch?v=\(args[0])&t=\(offset)s"
+                guard let url = URL(string:link) else { return }
+                stopRecord(notify:true)
+                UIApplication.shared.open(url)
+            } else {
+                stopRecord()
+                record = RecordPlayer(source:args[0],offset:offset)
             }
-            let nav = UINavigationController(rootViewController:player)
-            nav.isModalInPresentation = true
-            present(nav,animated:true)
+        case "recordFrame" where message.webView === web && args.count == 4:
+            guard let record else { return }
+            let values = args.compactMap { Double($0) }.map { CGFloat($0) }
+            if values.count == 4, values.allSatisfy({ $0.isFinite && $0 >= 0 }),
+               values[0]+values[2] <= 1.001, values[1]+values[3] <= 1.001 {
+                record.slot = CGRect(x:values[0],y:values[1],width:values[2],height:values[3])
+            } else {
+                record.slot = .zero
+            }
+            record.place(in:web)
+        case "stopRecord" where message.webView === web && args.isEmpty:
+            stopRecord()
         case "gptCompose" where args.count == 3 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else {
                 toast("Close the open sheet and try again."); return
@@ -611,7 +639,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
 
     // Speech is foreground only. Authorization sheets temporarily resign
     // active, so keep only the permission request alive through that state.
-    @objc private func speechBackground() { finishSpeech() }
+    @objc private func speechBackground() {
+        finishSpeech()
+        stopRecord(notify:true)
+    }
     private func speechLimit(_ seconds:TimeInterval) {
         let id = speechID
         speechDeadline?.invalidate()
@@ -926,38 +957,59 @@ extension HomesteadViewController: UIImagePickerControllerDelegate, UINavigation
     }
 }
 
-// A clean player receives no scripts, credentials, game storage or native handlers.
-private final class RecordPlayer: UIViewController {
-    var source = ""
-    var offset = 0
-    var finished: (() -> Void)?
-    private let movie = "https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4"
-    override func loadView() {
+// A sibling of the game WebView, positioned over the Library's video slot.
+// The player receives no game scripts, credentials, storage or native handlers.
+@MainActor private final class RecordPlayer {
+    static let movie = "https://raw.githubusercontent.com/new-human-shell/yhwh-el/521d2a00725f71b4e46d2e853aa1070aee309704/share/yhwh/assets/songs/spread-sheet-music.mp4"
+    private let source: String
+    private let offset: Int
+    private var video: WKWebView?
+    var slot = CGRect.zero
+
+    init(source:String, offset:Int) {
+        self.source = source
+        self.offset = offset
+    }
+
+    func place(in game:WKWebView) {
+        let area = game.frame
+        guard let parent = game.superview, !area.isEmpty, !slot.isEmpty else {
+            video?.isHidden = true
+            return
+        }
+        let box = CGRect(x:area.minX+slot.minX*area.width, y:area.minY+slot.minY*area.height,
+                         width:slot.width*area.width, height:slot.height*area.height).intersection(area)
+        guard !box.isEmpty else { video?.isHidden = true; return }
+        if let video {
+            video.frame = box
+            video.isHidden = false
+            return
+        }
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        let player = WKWebView(frame:.zero,configuration:config)
-        view = player
-        navigationItem.leftBarButtonItem = UIBarButtonItem(title:"Back to Music",style:.done,target:self,action:#selector(done))
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title:source == "astounding" ? "Open video" : "Open YouTube",style:.plain,target:self,action:#selector(original))
+        let player = WKWebView(frame:box,configuration:config)
+        player.scrollView.contentInsetAdjustmentBehavior = .never
+        player.scrollView.isScrollEnabled = false
+        player.isOpaque = false
+        player.backgroundColor = .black
+        video = player
+        parent.insertSubview(player,aboveSubview:game)
         let identity = "https://" + (Bundle.main.bundleIdentifier ?? "org.rootenterprise.ancestral").lowercased() + "/"
         if source == "astounding" {
-            player.loadHTMLString("<meta name=viewport content='width=device-width'><body style='margin:0;background:black'><video playsinline controls autoplay style='width:100%;height:100%' src='\(movie)'></video>",baseURL:URL(string:identity))
+            player.loadHTMLString("<meta name=viewport content='width=device-width'><body style='margin:0;background:black'><video playsinline controls autoplay style='width:100%;height:100%' src='\(Self.movie)'></video>",baseURL:URL(string:identity))
         } else {
             var request = URLRequest(url:URL(string:"https://www.youtube-nocookie.com/embed/\(source)?playsinline=1&autoplay=1&start=\(offset)")!)
             request.setValue(identity,forHTTPHeaderField:"Referer")
             player.load(request)
         }
     }
-    @objc private func done() {
-        (view as? WKWebView)?.pauseAllMediaPlayback(completionHandler:nil)
-        dismiss(animated:true,completion:finished)
-    }
-    @objc private func original() {
-        let link = source == "astounding" ? movie : "https://www.youtube.com/watch?v=\(source)&t=\(offset)s"
-        UIApplication.shared.open(URL(string:link)!)
-        done()
+    func releasePlayer() {
+        video?.pauseAllMediaPlayback(completionHandler:nil)
+        video?.stopLoading()
+        video?.removeFromSuperview()
+        video = nil
     }
 }
 

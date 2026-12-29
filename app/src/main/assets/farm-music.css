@@ -76,14 +76,30 @@
 }
 .mix .mix-find{border-radius:2px;box-shadow:inset 0 -2px #0003;margin-bottom:10px}
 .mix .mix-find input[type=search]{font-size:20px;flex:1}
-.mix .mix-cover,.mix .mix-photo button,.mix-record :is(button,a){
+.mix .mix-cover,.mix .mix-photo button{
  color:var(--lime);background:#16172c66;padding:6px 11px;font-size:19px;line-height:1;min-height:40px
 }
-.mix-photo,.mix-record>div:last-child{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:8px 0}
-.mix-record h3{font-size:26px;line-height:1.1;margin-top:12px}
-.mix-record p{font-size:19px;color:var(--muted)}
-.mix-record a{display:inline-flex;align-items:center;text-decoration:underline}
-.mix-stage :is(iframe,video){display:block;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:none;background:#000}
+.mix-photo{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:8px 0}
+/* The original song list stays scrollable under the player. */
+.mix-live{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(64px,1fr);height:clamp(372px,100dvh - 167px,549px)}
+.mix-live .mix-bar{display:none}
+.mix-live .mix-list{height:auto;min-height:0}
+.mix-record{min-width:0}
+.mix-stage{width:100%;min-width:0;max-width:100%;aspect-ratio:16/9;min-height:200px;background:#090913;box-shadow:0 0 0 2px #ffffff2b}
+.mix-stage :is(iframe,video){display:block;width:100%;height:100%;border:0;background:#000}
+.mix-playing{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px;padding:5px 0 6px;border-bottom:1px solid #fff3}
+.mix-playing :is(h3,p){margin:0;font-size:20px;line-height:1.08;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.mix-playing h3{color:var(--lime)}
+.mix-playing p{font-size:16px;color:var(--muted)}
+.mix-playing :is(a,button){display:flex;align-items:center;justify-content:center;width:40px;min-height:40px;color:var(--paper);background:#fff1;border-radius:2px}
+@media(min-width:560px) and (max-height:540px){
+ .mix-live{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 14px;height:clamp(251px,100dvh - 146px,375px)}
+ .mix-live .mix-record{grid-column:1;grid-row:1/3}
+ .mix-live .mix-filters{margin-top:0}
+ .mix-live .mix-filters svg{display:none}
+ .mix-live .mix-filters button{font-size:16px}
+ .mix-live .mix-stage{height:calc(100% - 51px);aspect-ratio:auto}
+}
 .mix-filters{grid-template-columns:.75fr 1.25fr 1.25fr}
 .mix-filters button{padding:3px;gap:4px}
 .mix-list{scroll-padding-block:6px}
