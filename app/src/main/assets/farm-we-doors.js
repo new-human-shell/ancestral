@@ -7,7 +7,7 @@ window.FarmWeDoors=(()=>{
     ['austin','town',1144,120,'church','Church of We','on Main Street, just past Cowboys Fit'],
     ['edmonton','edmonton',296,139,'cellar','Library · snow-covered hatch','beneath the library steps'],
     ['santabarbara','iv-street',495,120,'attic','Freebirds · roof ladder','above Freebirds in Isla Vista'],
-    ['escondido','cherokee-lane',100,197,'shed','Cherokee Lane · potting shed','in the potting shed on Cherokee Lane'],
+    ['escondido','cherokee-lane',100,197,'planter','A stamped stone','by the stamped stone under the palms on Cherokee Lane'],
     ['boone','boone',34,140,'attic','Math · fire escape','in the attic of the math building'],
     ['charlotte','briarwood',162,224,'shed','Briarwood · old tool shed','in a tool shed on Briarwood Farm'],
     ['wilmington','food-downtown',572,180,'cellar','Old Town Books · cellar doors','under the bookshop on Market Street'],
@@ -100,6 +100,20 @@ window.FarmWeDoors=(()=>{
     }
     if(tea)for(let i=0;i<3;i++){r(x-14+i*2,y-18,1,3,cream);r(x-14+i*2,y-15,2,6,'#bd4827');}
   }
+  // At Cherokee Lane the low border follows the existing flower bed.
+  // Only a pressed mark in the stone and a folded corner give it away.
+  function garden(p,q,page,night){
+    const {rect:r}=p,edge=night?'#553f58':'#8d5341',face=night?'#69556d':'#b68060';
+    const top=night?'#95798a':'#e4b581',paper=night?'#aaa0ac':'#f2d598';
+    for(let j=-1;j<=2;j++){
+      const x=q.x-6+j*12,y=q.y-15-j*3;
+      r(x,y,12,7,edge);r(x+1,y+1,10,5,face);r(x+1,y,10,1,top);
+    }
+    FarmWeMarks.we(p,q.x-4,q.y-15,8,night?'#b7a094':'#e7bf87');
+    const x=page.x-3,y=page.y-17;
+    r(x,y,7,6,edge);r(x+1,y,5,5,paper);r(x+2,y+1,3,1,edge);r(x+4,y+4,2,1,top);
+    r(x+6,y-2,1,5,night?'#334858':'#367153');r(x+5,y,3,1,night?'#465e60':'#6da347');
+  }
   function hidden(d,p,q,t){
     const a=FarmPlacesArt.kit(d.canvas),{x,y,style}=q;
     if(style==='shed')shed(a,q);
@@ -118,7 +132,7 @@ window.FarmWeDoors=(()=>{
   // the character always goes to the same spot to read it.
   function loose(q){
     const [dx,dy]=({
-      edmonton:[10,46],shanghai:[36,8],charlotte:[36,-36],yunnan:[62,35],changchun:[58,24],
+      escondido:[30,-4],edmonton:[10,46],shanghai:[36,8],charlotte:[36,-36],yunnan:[62,35],changchun:[58,24],
       losangeles:[36,30],santabarbara:[-33,26],wilmington:[-33,24],london:[-33,26],fujian:[-36,10]
     })[q.id]||[36,26];
     const x=q.x+dx,y=q.y+dy;
@@ -385,6 +399,7 @@ window.FarmWeDoors=(()=>{
     map.targets.push(page);
     map.paint=function(d,p,clock,now=time,sprites=[],player){
       paint.call(this,d,p,clock,now,sprites,player);
+      if(style==='planter')return garden(p,q,page,now.night);
       const t=reduced.matches?1:clock;
       hidden(d,p,q,t);scrap(p,page,q,t);
     };

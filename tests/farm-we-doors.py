@@ -47,7 +47,9 @@ def run(browser):
         assert [t['id'] for t in targets] == ['we-entry', 'we-board' if city == 'austin' else 'we-page'], (city, targets)
         hall = 'we-' + city
         assert targets[0]['to'] == hall
-        if city == 'charlotte':
+        if city == 'escondido':
+            assert q['style']=='planter' and 'stamped stone' in q['detail']
+        if city in ('escondido','charlotte'):
             tap_art(targets[1], 15)
             assert ev("!!modal.querySelector('.we-fragment')"), city
         else:
@@ -63,7 +65,7 @@ def run(browser):
             farm['click'](page, 'article.we-paper button')
             assert q['detail'] in ev("modal.querySelector('.we-fragment').textContent"), city
             ev('closeModal()')
-            if city in ('edmonton', 'shanghai'):
+            if city in ('edmonton', 'shanghai', 'escondido'):
                 tap_art(targets[0], 13)
                 assert ev('FarmGame.inspect().area') == hall, city
             else:

@@ -295,7 +295,7 @@ window.FarmWeHall=(()=>{
     return {...path[0],path};
   }
   function make(city,t,door){
-    const {area,style}=door,colors=profiles[style]||profiles.church;
+    const {area}=door,style=door.style==='planter'?'shed':door.style,colors=profiles[style]||profiles.church;
     const name=FarmTowns.all.find(x=>x.id===city)?.name||city;
     const canvas=Object.assign(document.createElement('canvas'),{width:W,height:H});
     const a=FarmPlacesArt.kit(canvas);
