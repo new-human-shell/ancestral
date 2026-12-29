@@ -2,22 +2,33 @@
    start from any saved pixel. Followers retrace the walked line around walls. */
 'use strict';
 window.FarmSixWalk=(()=>{
-  const W=352,H=216,round=Math.round,sin=Math.sin,cos=Math.cos;
+  const W=352,H=216,SCALE=2,round=Math.round,sin=Math.sin,cos=Math.cos;
   const ink='#19162d',wine='#702e49',pink='#ff6585',bronze='#9e5237',orange='#e99547',
     gold='#ffd357',white='#fff8d6',slate='#556086',silver='#acb8d3',cyan='#6efbea',deep='#19436a';
   const dirs={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
   const clamp=(x,min,max)=>Math.max(min,Math.min(x,max));
   const dist=(x,y,u,v)=>Math.hypot(u-x,v-y);
   const facing=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
-  const young={1:[[340,283],[368,283]],2:[[332,233],[366,232]]};
+  // One world pixel spans two canvas pixels, as in the bedroom and combat.
+  // Keep the camera aligned to whole sprite pixels all the way through the gate.
+  function view(map,x,y){
+    return {left:clamp(round(x-W/(2*SCALE)),0,map.w-W/SCALE),
+      top:clamp(round(y-68),0,map.h-H/SCALE),scale:SCALE};
+  }
+  // Last frame of the portal walk. The other entrances are a narrow
+  // auditorium aisle, the dock and the hall, with room to stand in pairs.
+  const arrival={jason:[0,0],jarrod:[-24,4],mei:[23,12],ramya:[-46,12],luna:[45,7]};
+  const pairs={jarrod:[-22,20],ramya:[-22,-14],mei:[22,-14],luna:[22,18],gpt:[41,9],yhwh:[-42,3]};
+  const young={2:[[332,233],[366,232]]};
   const friends=[['ramya',191,147],['mei',208,161],['jarrod',221,133],['luna',241,136],['gpt',267,150]];
 
   function create({index,x,y,points,trigger,nearby,cast,encounter}){
-    const map=FarmSixPlaces.get(index),teens=young[index]||[];
+    const map=FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
     let cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
+    let arriving=x===map.spawn[0]&&y===map.spawn[1];
     // Count actual distance, so a slow phone, a menu or a blocked path never
     // rolls extra encounters. Named routes and the final hall stay clear.
     const roaming=encounter&&index>=1&&index<=3;
@@ -28,6 +39,7 @@ window.FarmSixWalk=(()=>{
       const cell=u+v*map.w;
       if(!floor[cell]){
         const blocked=!map.walk(u,v)||teens.some(([a,b])=>(a-u)**2+(b-v)**2<17**2)
+          ||classmates.some(q=>(q.x-u)**2+(q.y-v)**2<10**2)
           ||index===5&&friends.some(([,a,b])=>(a-u)**2+(b-v)**2<10**2);
         floor[cell]=blocked?-1:1;
       }
@@ -51,8 +63,8 @@ window.FarmSixWalk=(()=>{
       return true;
     }
     function camera(){
-      cameraX=clamp(round(x-W/2),0,map.w-W);
-      cameraY=clamp(round(y-125),0,map.h-H);
+      // Look a little farther into the room as the family comes into view.
+      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y));
     }
     // A four-pixel flood, then visibility shortcuts. Blocked ground taps
     // resolve to the closest reachable floor, even across a split doorway.
@@ -120,6 +132,7 @@ window.FarmSixWalk=(()=>{
     // The hall stretches below the whole group at once. Preserve formation
     // instead of walking the leader back through the other five.
     function moveTo(u,v){
+      arriving=false;
       stop();
       if(!free(u,v)||!trail.length){place(u,v);return;}
       const dx=u-x,dy=v-y;
@@ -143,7 +156,9 @@ window.FarmSixWalk=(()=>{
       stop();selected=i;path=route(...spot(p));
     }
     function tap(u,v){
-      u+=cameraX;v+=cameraY;
+      u=u/SCALE+cameraX;v=v/SCALE+cameraY;
+      const pupil=classmates.find(q=>Math.abs(q.x-u)<12&&v>=q.y-31&&v<=q.y+4);
+      if(pupil&&points().some(p=>p.i===pupil.i))return go(pupil.i);
       let best=null,min=Infinity;
       for(const p of points()){
         const [a,b]=spot(p);
@@ -155,7 +170,7 @@ window.FarmSixWalk=(()=>{
       if(best)return go(best.i);
       if(index===5&&points().some(p=>p.i===0)&&friends.some(([,a,b])=>Math.abs(a-u)<12&&v>=b-26&&v<=b+4))return go(0);
       if(teens.some(([a,b])=>Math.abs(a-u)<12&&v>=b-28&&v<=b+4)){
-        const i=index===1?3:2;
+        const i=2;
         if(points().some(p=>p.i===i))return go(i);
       }
       stop();path=route(clamp(u,0,map.w-1),clamp(v,0,map.h-1));
@@ -170,7 +185,7 @@ window.FarmSixWalk=(()=>{
         const n=Math.min(remaining,span,.95),u=x+n*dx,v=y+n*dy;
         face=held||facing(dx,dy);
         if(!free(u,v)){path=[];break;}
-        place(u,v);moving=true;remaining-=n;
+        arriving=false;place(u,v);moving=true;remaining-=n;
         if(roaming&&selected===null)untilEncounter-=n;
         if(span<=n)path.shift();
       }
@@ -215,13 +230,21 @@ window.FarmSixWalk=(()=>{
     function partyAt(dt){
       const party=roster();
       if(index===5)return (party.includes('yhwh')?[...friends,['yhwh',283,173]]:friends).map(([id,u,v])=>({id,x:u,y:v,face:u<230?'right':'left'}));
+      if(arriving){
+        const layout=index===1?arrival:pairs;
+        companions=party.map(id=>{
+          const [dx,dy]=layout[id]||pairs[id];
+          return {id,x:x+dx,y:y+dy,face:index===1?'up':facing(-dx,-dy)};
+        });
+        return companions.slice();
+      }
       const actors=[];
       let offset=0;
       for(let j=0;j<party.length;j++){
         const id=party[j],old=companions[j];
         for(let gap=1;gap>.001&&offset<trail.length-1;){
           const dir=trail[offset++][2],northSouth=dir==='up'||dir==='down';
-          gap-=1/(northSouth?(id==='jarrod'?20:17):(id==='jarrod'?31:22));
+          gap-=1/(northSouth?12:19);
         }
         const [u,v,dir]=trail[offset];
         let a=u,b=v;
@@ -230,8 +253,7 @@ window.FarmSixWalk=(()=>{
         const [tx,ty]=dir==='up'||dir==='down'?[u+stagger,v]:[u,v+stagger*.45];
         if(clear(u,v,tx,ty)){a=tx;b=ty;}
         else if(clear(u,v,2*u-tx,2*v-ty)){a=2*u-tx;b=2*v-ty;}
-        // Fold back around the leader on an about-turn, keeping the
-        // stretcher and each smaller companion legible in the same aisle.
+        // Fold back around the leader on an about-turn without stacking faces.
         const close=(px,py)=>dist(x,y,px,py)<18||actors.some(q=>dist(q.x,q.y,px,py)<17);
         if(close(a,b))for(const [da,db] of [[stagger,0],[-stagger,0],[0,18],[0,-18],[stagger,18],[-stagger,-18]]){
           if(!close(a+da,b+db)&&clear(a,b,a+da,b+db)){a+=da;b+=db;break;}
@@ -242,7 +264,9 @@ window.FarmSixWalk=(()=>{
         }
         actors.push({id,x:a,y:b,face:moving?dir:facing(x-a,y-b)});
       }
-      companions=actors;return actors;
+      // The paint pass adds props and sorts by depth. Keep the follower
+      // array in roster order so each sprite eases from its own last position.
+      companions=actors;return actors.slice();
     }
     function trailMarks(a,t){
       const {r,e}=a;
@@ -331,17 +355,20 @@ window.FarmSixWalk=(()=>{
     }
     function paint(d,t,dt,speaker,lights,list,playing){
       d.save();d.imageSmoothingEnabled=false;
-      d.beginPath();d.rect(0,0,W,H);d.clip();d.translate(-cameraX,-cameraY);
+      d.beginPath();d.rect(0,0,W,H);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t,lights);
       const a=FarmPlacesArt.kit(d.canvas);
       if(playing)trailMarks(a,t);
       const actors=partyAt(dt);
-      if(index===3&&!roster().includes('gpt')&&speaker==='gpt')actors.push({id:'gpt',x:x+27,y:y-25,face:'left'});
-      actors.push({id:'jason',x,y,face});
+      if(index===3&&!roster().includes('gpt')&&speaker==='gpt')actors.push({id:'gpt',x:x+pairs.gpt[0],y:y+pairs.gpt[1],face:'left'});
+      const who=!playing&&classmates.find(q=>q.id===speaker||q.i===near);
+      actors.push({id:'jason',x,y,face:who?facing(who.x-x,who.y-y):face});
+      for(const pupil of classmates)actors.push({...pupil,standing:true});
       teens.forEach(([u,v],i)=>actors.push({id:i?'jarrod':'jason',young:true,x:u,y:v,face:i?'left':'right'}));
       for(const p of list){
+        if(p.type==='talk'||!playing&&p.type==='memory')continue;
         const [u,v]=spot(p);
-        if(u>cameraX-36&&u<cameraX+W+36&&v>=cameraY-10&&v<cameraY+H+54)actors.push({p,x:u,y:v});
+        if(u>cameraX-36&&u<cameraX+W/SCALE+36&&v>=cameraY-10&&v<cameraY+H/SCALE+54)actors.push({p,x:u,y:v});
       }
       actors.sort((a,b)=>a.y-b.y);
       for(const actor of actors){
@@ -349,7 +376,7 @@ window.FarmSixWalk=(()=>{
         if(p){marker(a,p,t,u,v);continue;}
         const speaking=speaker===(young?'young':'')+id;
         let pose=speaking?'talk':'idle';
-        if(playing&&moving&&!young&&(index!==5||id==='jason'))pose='walk';
+        if(playing&&moving&&!young&&!actor.standing&&(index!==5||id==='jason'))pose='walk';
         else if(id==='jarrod'&&!young&&!speaking&&index!==5&&t%11<.85)pose='cough';
         const look=young?(index===2?'high':'teen'):id==='yhwh'?'cloud':'plain';
         FarmSixArt.draw(d,id,u,v,t,{look,pose,face:speaking?'down':actor.face});
@@ -373,11 +400,11 @@ window.FarmSixWalk=(()=>{
     // Hold the field camera through an encounter. Keep the campus under
     // the party and hide navigation markers while the player picks moves.
     function backdrop(d,t){
-      d.save();d.translate(-cameraX,-cameraY);
+      d.save();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t);d.restore();
     }
     place(x,y);
     return {draw,backdrop,go,tap,direction,stop,moveTo,position:()=>[round(x),round(y)]};
   }
-  return {create};
+  return {create,view,arrival,scale:SCALE};
 })();

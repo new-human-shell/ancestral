@@ -7,16 +7,16 @@ window.FarmSixPlaces=(()=>{
   const plans=[
     [416,272,[192,236],[[205,163],[83,106],[338,109]]],
     [704,464,[352,424],[[111,266],[183,149],[609,259],[356,306],
-      [74,383],[642,146],[248,260],[456,324],[352,169],[642,445]]],
+      [74,383],[642,146],[248,260],[456,324],[352,169],[352,431]]],
     [752,480,[239,441],[[61,298],[135,98],[358,254],[604,277],
       [74,436],[680,164],[138,274],[536,382],[244,222],[246,100]]],
     [768,512,[392,454],[[129,244],[251,157],[654,359],[387,348],
       [116,462],[667,182],[270,320],[516,252],[404,185],[404,139]]],
     [512,640,[256,592],[[118,523],[390,449],[256,382],[114,373],[256,308],[256,164],[256,240]]],
-    [464,288,[239,251],[[233,146],[133,212],[318,98]]]
+    [464,288,[210,194],[[233,146],[133,212],[318,98]]]
   ];
   const knightsPlan=[704,464,[352,341],[[240,254],[237,151],[110,247],[354,306],
-    [111,333],[589,292],[286,167],[438,231],[352,141],[504,419]]];
+    [111,333],[589,292],[286,167],[438,231],[352,141],[352,410]]];
   const ink='#19162d',shadow='#190f315e',navy='#293054',violet='#58406a',steel='#687099',
     silver='#b7c4d5',ice='#ddfbf5',cream='#fff2c9',gold='#ffd378',honey='#e49957',
     rust='#b4533f',oak='#ae6643',wood='#703f39',umber='#44263a',wine='#772743',
@@ -42,7 +42,18 @@ window.FarmSixPlaces=(()=>{
     if(arena)stage(a,index);
     else if(campus)rolandGrise(a);
     else [bedroom,middle,high,river,bureau,reunion][index](a);
-    return {w,h,spawn,points,
+    // The first four pupils stand beside their own memory. The two officers
+    // have repeatable conversations and never count towards a cleared chapter.
+    const classmates=index===1&&!arena?[
+      {id:'molly',i:0,x:points[0][0]+23,y:points[0][1],face:'left'},
+      {id:'sarah',i:1,x:points[1][0]+23,y:points[1][1]+4,face:'left'},
+      {id:'stokes',i:2,x:points[2][0]-23,y:points[2][1],face:'right'},
+      {id:'brian',i:3,x:380,y:317,face:'left'},
+      {id:'overton',i:10,x:campus?323:266,y:campus?310:370,face:'right'},
+      {id:'deputy',i:11,x:campus?468:420,y:campus?316:378,face:'left'}
+    ]:[];
+    const stops=classmates.length?[...points,...classmates.slice(4).map(q=>[q.x+(q.face==='left'?-18:18),q.y+5])]:points;
+    return {w,h,spawn,points:stops,classmates,
       walk(x,y){
         const u=round(x),v=round(y);
         return u>=0&&v>=0&&u<w&&v<h&&!mask[v*w+u];
@@ -430,7 +441,7 @@ window.FarmSixPlaces=(()=>{
         r(x,y,3,1,i%2?gold:peach);r(x+1,y+1,1,1,rust);
       }
     });
-    // The street portal becomes a crossing to the late bus.
+    // The next save opens across the crosswalk.
     tiles(a,0,320,w,28,'#b58b65','#e5c693',cream,28);
     r(0,348,w,h-348,'#696479');r(0,348,w,2,ink);
     for(let x=6;x<w;x+=44)r(x,413,24,3,gold);
@@ -443,7 +454,7 @@ window.FarmSixPlaces=(()=>{
     r(314,355,4,50,cream);text(276,374,'STOP',cream,2);
     r(386,419,4,27,cream);
     r(0,449,w,3,cream);r(0,452,w,12,steel);
-    bus(a,419,398,'LATE BUS');
+
   }
   function middle(a){
     const {w,h,r,f,e,line,box,text,block,move}=a;
@@ -479,7 +490,7 @@ window.FarmSixPlaces=(()=>{
     e(351,251,51,22,wood);e(351,246,51,22,honey);e(351,246,46,19,leaf);
     for(let i=0;i<29;i++)e(350+round(Math.cos(i)*40),246+round(Math.sin(i)*14),3,2,i%2?mint:gold);
     oakTree(a,351,248);block(304,219,94,51);
-    oakTree(a,194,399);oakTree(a,521,414);bus(a,557,432,'LATE BUS');
+    oakTree(a,194,399);oakTree(a,521,414);
     bikeRack(a,23,430);
     for(let i=0;i<2;i++){r(0,451+i*4,310,4,navy);r(399,451+i*4,304,4,navy);}
     move((r,e,t)=>{

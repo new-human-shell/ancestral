@@ -32,7 +32,7 @@ window.FarmSixWorld=(()=>{
     const checkpoint=()=>{if(walk)s.xy=walk.position();save();};
     function points(){
       const m=s.map;
-      return place()[2].flatMap((name,i)=>{
+      const pending=place()[2].flatMap((name,i)=>{
         if(has(i))return [];
         let type='memory',encounter,locked=false;
         if(m<4){
@@ -50,6 +50,11 @@ window.FarmSixWorld=(()=>{
         }else{type='friend';locked=i===2&&!(has(0)&&has(1));}
         return [{name,type,i,locked,encounter}];
       });
+      if(m===1){
+        pending.push({name:'Officer Overton',type:'talk',i:10,scene:'overton'},
+          {name:'Officer What’s-Her-Face',type:'talk',i:11,scene:'deputy'});
+      }
+      return pending;
     }
     const status=()=>s.map<4?(has(8)?'Step through the gate':
       [0,1,2,3].filter(has).length+' / 4 memories    ·    '+[6,7].filter(has).length+' / 2 patrols'):
@@ -80,7 +85,7 @@ window.FarmSixWorld=(()=>{
       hint('Pick a place to walk there.');
       const grid=row();grid.classList.add('six-list');
       for(const p of pending){
-        const sym=p.locked?'◇':{chest:'▣',enemy:'!',boss:'★',memory:'◆',gate:'↗',friend:'♥'}[p.type];
+        const sym=p.locked?'◇':{chest:'▣',enemy:'!',boss:'★',memory:'◆',gate:'↗',friend:'♥',talk:'…'}[p.type];
         const b=button(grid,sym+'  '+p.name,()=>{field();walk.go(p.i);});
         b.dataset.waypoint=p.i;
         if(p.locked)b.classList.add('dim');
@@ -175,7 +180,7 @@ window.FarmSixWorld=(()=>{
         menu('reward');
         if(id===43)return treasure(i,field);
         const old=level();mark(i);fx('find');header();
-        const messages={10:'The disk puts the two boys on the same bus route.',11:'The guitar leaves an A-shaped dent.',12:'Two trails lead from the gym to the oak.',13:'The save file has two names. They took turns.',
+        const messages={10:'Molly’s original file lists all three boys as present.',11:'Nobody signed any of the three out.',12:'Three sets of prints lead from the court to the oak.',13:'The cartridge plays the notes back. There’s a squeak between the last two.',
           20:'A note rings out from the world’s least comfortable instrument.',21:'Luna packs both boots. The party has acquired a pair.',22:'Somebody laughs just after the last chord.',23:'Admit one. There are five tiny names on the back.',
           30:'A spoon hits porcelain. For a second the room fills with voices.',31:'The bridge opens to foot traffic for the first time in centuries.',32:'The postman stays for tea.',33:'Luna raises her teaspoon. In the water it casts the shadow of a great sword.',
           40:'The first pair of torches catches.',41:'Six months fall off the clock.',42:'The staircase returns to its proper length.'};
@@ -185,26 +190,16 @@ window.FarmSixWorld=(()=>{
     function trigger(i){
       if(mode!=='field'||!spot(i))return;
       const p=spot(i),id=memory(i);menu('event');checkpoint();
+      if(p.type==='talk')return say(scenes[p.scene],field);
       if(p.locked){
-        const needs=points().filter(q=>!q.locked&&q.type!=='chest'&&memory(q.i)!==43).map(q=>q.name);
+        const needs=points().filter(q=>!q.locked&&q.type!=='talk'&&q.type!=='chest'&&memory(q.i)!==43).map(q=>q.name);
         return choose(p.name,'Still waiting for '+needs.join(', ')+'.',[['Show me',guide],['Back',field]]);
       }
       if(p.type==='chest')return treasure(i,field);
       if(p.type==='enemy'||p.type==='boss')return challenge(i,p);
       if(p.type==='gate'){
         const remaining=points().filter(q=>q.type==='chest').length;
-        const depart=()=>say(scenes[id],()=>{cinema=null;mark(i);travel(s.map+1);});
-        const go=()=>{
-          if(id!==19)return depart();
-          cinema={kind:'bus',stage:0,at:clock};
-          const sit=lines=>{
-            cinema={kind:'bus',stage:2,at:clock};
-            say(lines,depart);
-          };
-          choose('The late bus','Jason stops beside the seat.',[
-            ['Move the backpack',()=>sit(scenes.offer)],
-            ['Ask if you can sit down',()=>sit(scenes.ask)]]);
-        };
+        const go=()=>say(scenes[id],()=>{mark(i);travel(s.map+1);});
         return remaining?choose(p.name,'There '+(remaining===2?'are two unopened chests':'is one unopened chest')+' here. You can keep going without them.',[
           ['Stay a little longer',guide],['Leave this year',go]]):go();
       }
@@ -256,7 +251,7 @@ window.FarmSixWorld=(()=>{
       if(s.seen===s.map)return field();
       say(scenes['arrive'+s.map],()=>{
         s.seen=s.map;checkpoint();
-        if(s.map===1)return choose('Keep the afternoon','Tap a gold spark or use Map to walk there. Recover four memories and face both patrols. Find chests for gear.',[
+        if(s.map===1)return choose('Keep the afternoon','Talk to your friends by the gold sparks. Collect four pieces of evidence and beat both patrols.',[
           ['Explore the school',field],['How to play',help]]);
         field();
       });
@@ -381,7 +376,6 @@ window.FarmSixWorld=(()=>{
       if(play)clock+=dt;
       if(jam)return jam.draw(d,clock,play);
       const film=cinema,age=film?clock-film.at:0;
-      if(film?.kind==='bus')return FarmSixBus.draw(d,age,film.stage);
       if(film?.kind==='harvest'){
         FarmSixPlaces.arena(d,4,clock,12);
         const k=Math.min(1,age/2.4);
@@ -394,7 +388,7 @@ window.FarmSixWorld=(()=>{
         if(k<.65){d.globalAlpha=Math.min(1,(.65-k)*5);d.scale(1.3,1.3);FarmSixArt.draw(d,'cloud',0,0,clock);}
         d.restore();
         if(k>.4){
-          d.save();d.translate(176,161);d.scale(2.55,2.55);d.globalAlpha=Math.min(1,(k-.4)*6);
+          d.save();d.translate(176,161);d.scale(2,2);d.globalAlpha=Math.min(1,(k-.4)*6);
           FarmSixArt.draw(d,'yhwh',0,0,clock,{face:'down',look:'quest'});d.restore();
         }
         for(let j=0;j<72;j++){

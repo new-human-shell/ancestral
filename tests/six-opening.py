@@ -42,7 +42,7 @@ def run(browser):
             p.clock.fast_forward(5000)
             assert '2:00 PM' in p.locator('.six-controls').inner_text()
             continue
-        if 'Chicken.' in text:
+        if 'It’s chicken.' in text:
             assert p.evaluate("modal.querySelector('audio').paused")
         assert p.evaluate('''() => {
           const el=document.querySelector(".six-controls button"),r=el.getBoundingClientRect();
@@ -53,17 +53,22 @@ def run(browser):
     assert not errors,errors
     assert 'Step through together' in lines[-1],lines[-6:]
     for phrase in ['The mall, dude.','How the hell is the mall personal?', 'I said it was personal.', 'Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
-                   'Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger',
-                   'Visit completed on your behalf','Do I know you?', 'My hand.', 'I had that backpack', 'Move your bag.', 'You just walked right past me.', 'Step through together']:
+                   'Daddy, I am inside a frog','Mrs. Drobot','It’s chicken.','triangles','Chrono Trigger',
+                   'school in the window', 'That’s Roland-Grise.', 'Eighth grade.', 'Step through together']:
         assert any(phrase in line for line in lines),phrase
+    assert not any(x in ' '.join(lines) for x in [' on the bus','Do I know you?', 'backpack', 'Visit completed on your behalf'])
     assert p.evaluate('spoken')==[]
-    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','silent','main','presentiment','main','main'],p.evaluate('played')
+    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','silent','presentiment'],p.evaluate('played')
     p.evaluate("document.querySelector('.six-controls button').click()")
+    assert p.evaluate("modal.querySelector('audio').dataset.track==='wind'")
     p.clock.fast_forward(4500)
     assert 'Wilmington, North Carolina' in p.locator('.six-controls').inner_text()
     assert not errors,errors
     p.clock.fast_forward(1500)
     assert p.evaluate("FarmLife.get('sixFeetApart').map===1")
+    assert 'Brian Keller' in p.locator('.six-controls').inner_text()
+    assert 'Sup, dudes.' in p.locator('.six-controls').inner_text()
+    assert p.evaluate("played.filter(t=>t==='wind').length===1")
     p.evaluate('''() => {closeModal();window.prev=JSON.stringify(FarmLife.get('sixFeetApart'));FarmSixQuest.open(true);}''')
     assert 'COVID' in p.locator('.six-controls').inner_text()
     p.evaluate("document.querySelector('[data-exit]').click()")

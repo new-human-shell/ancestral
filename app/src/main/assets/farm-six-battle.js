@@ -456,7 +456,12 @@ window.FarmSixBattle=(()=>{
   // Jarrod keeps his own lane. No leap, pair or projectile moves him
   // through the group. A pair sends two arcs of light to the same target.
   function arrange(s){
-    const partySpots={jason:[116,137],ramya:[94,90],mei:[77,173],luna:[65,129],jarrod:[19,98],gpt:[138,96],yhwh:[145,176]};
+    // Space the second row by a whole standing sprite, even at full party size.
+    const partySpots={jarrod:[19,96],jason:[141,112],ramya:[78,100],
+      luna:[64,166],mei:[112,178],gpt:[151,180]};
+    if(s.heroes.length>=6)partySpots.mei=[106,177];
+    if(s.heroes.length===7)Object.assign(partySpots,{ramya:[63,101],mei:[104,96],
+      jason:[145,108],yhwh:[67,185],gpt:[114,179],luna:[152,174]});
     const enemySpots=[null,[[265,173]],[[229,134],[304,167]],[[221,110],[303,138],[236,178]]];
     for(const u of s.heroes)[u.x,u.y]=partySpots[u.id];
     for(const u of s.enemies)[u.x,u.y]=enemySpots[s.enemies.length][u.slot];
@@ -469,12 +474,20 @@ window.FarmSixBattle=(()=>{
   function label(a,x,y,msg,color=white){
     a.text(x+1,y+2,msg,ink,2);a.text(x,y,msg,color,2);
   }
+  // The backdrop keeps the walk camera. Apply that exact same lens to
+  // party members while the controls, target and HP bars stay on the HUD.
+  function traveller(d,id,x,y,t,pose){
+    const scale=FarmSixWalk.scale;
+    d.save();d.translate(round(x),round(y));d.scale(scale,scale);
+    FarmSixArt.draw(d,id,0,0,t,{pose,face:'right'});
+    d.restore();
+  }
   function shieldRing({line,e},u,t){
-    const x=u.x,y=u.y-16;
-    e(x,y,16,21,'#55ffe528');
+    const x=u.x,y=u.y-30;
+    e(x,y,21,34,'#55ffe528');
     for(let i=0;i<6;i++){
       const ang=i*PI/3;
-      line(x+16*sin(ang),y+21*cos(ang),x+16*sin(ang+PI/3),y+21*cos(ang+PI/3),sin(t*6+i)>0?mint:ice);
+      line(x+21*sin(ang),y+34*cos(ang),x+21*sin(ang+PI/3),y+34*cos(ang+PI/3),sin(t*6+i)>0?mint:ice);
     }
   }
   function sprout({line,e,r},x,y,t){
@@ -527,7 +540,7 @@ window.FarmSixBattle=(()=>{
       else if(actor)pose=event.action==='guard'?'guard':strike?'attack':'cast';
       else if(s.guard||event?.blocked)pose='guard';
       else if(jarrod&&t%9<.9)pose='cough';
-      FarmSixArt.draw(d,u.id,x,y,t,{pose,face:'right'});
+      traveller(d,u.id,x,y,t,pose);
       if(!dead&&(s.guard||event?.blocked))shieldRing(a,u,t);
       if(jarrod){
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
@@ -535,11 +548,12 @@ window.FarmSixBattle=(()=>{
         box(21,y+16,22,10,ink,ink);a.text(32,y+18,'6 FT',cream);
       }
       if(u.despondent){
-        e(x,y-37,10,4,plum);e(x-2,y-39,6,4,blue);
-        for(let i=0;i<3;i++)r(x-6+5*i,y-34+(i*3+t*7)%5,1,2,ice);
+        e(x,y-64,10,4,plum);e(x-2,y-66,6,4,blue);
+        for(let i=0;i<3;i++)r(x-6+5*i,y-61+(i*3+t*7)%5,1,2,ice);
       }
       if(active){
-        const v=y-49+round(sin(t*5)*2);
+        const h=u.id==='yhwh'?94:u.id==='luna'?57:u.id==='gpt'?79:72;
+        const v=Math.max(25,y-h+round(sin(t*5)*2));
         f([[x-7,v],[x+8,v],[x,v+9]],ink);
         f([[x-5,v+1],[x+6,v+1],[x,v+7]],gold);
       }
@@ -614,10 +628,10 @@ window.FarmSixBattle=(()=>{
   // false court is skippable, so the impact and Mei's reply always play.
   function summons(a,event,p,t,reduced){
     const {d,e,line,r}=a,{jason,mei}=event,{x,y}=jason;
-    const actor=(y,pose)=>FarmSixArt.draw(d,'jason',x,round(y),t,{pose,face:'right'});
+    const actor=(y,pose)=>traveller(d,'jason',x,y,t,pose);
     if(event.stage==='vortex'){
       const size=Math.min(1,p*4,(1-p)*6);
-      const v=y-14;
+      const v=y-29;
       e(x,v,round(32*size),round(35*size),ink);
       for(let i=0;i<60;i++){
         const k=(i%15)/14,radius=(12+24*k)*size,angle=i%15*.16+Math.floor(i/15)*PI/2+(reduced?0:p*9);
@@ -625,11 +639,8 @@ window.FarmSixBattle=(()=>{
         r(u,w,3,3,i%5?plum:gold);
         if(i%15===12)star(a,u,w,ice,2);
       }
-      const scale=1-Math.min(1,p*1.3)**2;
-      if(scale>.05){
-        d.save();d.translate(x,v);d.rotate(reduced?0:-p*p*7);d.scale(scale,scale);
-        d.translate(-x,-v);actor(y,'hit');d.restore();
-      }
+      d.save();d.globalAlpha=Math.max(0,1-p*1.3);
+      actor(y,'hit');d.restore();
       return;
     }
     // The impact bounces him halfway back up. The circular shock wave
@@ -702,7 +713,7 @@ window.FarmSixBattle=(()=>{
     for(const {u,n} of effects){
       const seed=event.name==='Plant Seed';
       const x=u.x+(seed?(u.id==='boss'?-47:u.enemy?-23:13):0);
-      const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:20),c=n>0?mint:tone;
+      const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:u.enemy?20:30),c=n>0?mint:tone;
       if(q<1){
         for(const source of pair?[helper,event.a]:[event.a]){
           const k=source===helper?-1:1;

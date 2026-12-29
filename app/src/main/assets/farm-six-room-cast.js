@@ -2,8 +2,31 @@
    Capture the current household once per visit, never patch its appearances. */
 'use strict';
 window.FarmSixRoomCast=(()=>{
-  const ages={jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3};
+  const ages={jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36};
+  const officers={
+    overton:{sex:'Male',hair:0,skin:'#e6a57f',faceShape:1,eyeShape:10,brows:4,expression:0},
+    deputy:{sex:'Female',hair:20,hairColor:'#493128',skin:'#eab48c',
+      faceShape:4,eyeShape:8,brows:2,detail:2,expression:2}
+  };
+  // The classmates live in the school year, even when the speaker portrait
+  // is requested without a year. Their clothes and faces use the usual editor.
+  const classmates={
+    brian:{sex:'Male',hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',
+      eyeShape:8,expression:1,shirt:8,shirtColor:'#297678',pantsColor:'#354a6a'},
+    sarah:{sex:'Female',hair:19,hairColor:'#e9c57d',skin:'#f2c3a5',eyes:'#598090',
+      faceShape:4,expression:2,shirt:0,shirtColor:'#bb5066',pantsColor:'#53688b'},
+    stokes:{sex:'Male',hair:3,hairColor:'#68422e',skin:'#ecb68f',eyes:'#624334',
+      faceShape:1,pear:true,pockets:true,shirt:7,shirtColor:'#bd6334',pants:5,pantsColor:'#374563'},
+    molly:{sex:'Female',hair:20,hairColor:'#774731',skin:'#f7c9a9',eyes:'#677750',
+      faceShape:5,detail:1,stature:'tall',shirt:15,shirtColor:'#7960a0',pantsColor:'#3b4c6e'}
+  };
+  const human=id=>Object.hasOwn(ages,id)||Object.hasOwn(classmates,id);
   function person(id){
+    if(Object.hasOwn(officers,id)){
+      const style=officers[id];
+      return {sex:style.sex,age:ages[id],appearance:{...AvatarMaker.preset(0,style.sex),
+        hat:0,shirt:1,shirtColor:'#38567e',pants:1,pantsColor:'#23314b',shoeColor:'#28293a',...style}};
+    }
     if(id==='jarrod'||id==='cindy'){
       const room=id==='jarrod'?'neighbor-jarrod-up':'neighbor-jarrod';
       const local=window.FarmElsewhere?.locals?.(room,window.FarmDay?.time?.())
@@ -17,6 +40,11 @@ window.FarmSixRoomCast=(()=>{
     const sex=id==='jason'?'Male':'Female';
     return (id==='jason'&&window.FarmLife?.profile)||window.FarmLife?.storyActor?.(id)||
       window.Homestead?.actor?.(id)||{sex,age:ages[id],appearance:AvatarMaker.namedPreset(id,sex)};
+  }
+  function badge(d,x,y,side=false){
+    d.fillStyle='#d28930';d.fillRect(x,y,side?1:3,2);d.fillRect(side?x:x+1,y+2,1,1);
+    d.fillStyle='#ffe073';d.fillRect(x,y,side?1:2,2);
+    d.fillStyle='#fffbce';d.fillRect(x,y,1,1);
   }
   function sandwich(d,x,y,face){
     // Toasted bun, two sesame seeds, lettuce and crisp chicken in a paper sleeve.
@@ -77,6 +105,12 @@ window.FarmSixRoomCast=(()=>{
   function create(){
     const people=new Map();
     function schoolmate(id,high){
+      const age=high?17:13;
+      if(Object.hasOwn(classmates,id)){
+        const style=classmates[id];
+        return {age,appearance:{...AvatarMaker.preset(0,style.sex,2),hat:0,shoes:1,
+          shoeColor:'#f6edd5',...style}};
+      }
       // Read a real school day without changing the live household clock.
       if(window.FarmElsewhere&&window.FarmYears){
         const time={...FarmDay.time(),year:(high?2004:2000)-FarmYears.age()+3,
@@ -85,26 +119,30 @@ window.FarmSixRoomCast=(()=>{
         if(pupil)return pupil;
       }
       // The standalone cartridge has no city calendar.
-      const age=high?17:13;
       const base=id==='jarrod'?{...AvatarMaker.preset(2,'Male'),...FarmStudents.friends.jarrod}:
         {...AvatarMaker.namedPreset('jason','Male'),hair:3,facial:0,glasses:0,shirtColor:'#38678b'};
       return {age,appearance:{...base,hat:0,shoes:1,visualAge:age}};
     }
     function member(id,lookName){
-      const student=lookName==='teen'||lookName==='high';
-      const key=student?lookName+id:id;
+      const student=Object.hasOwn(classmates,id)||
+        (id==='jason'||id==='jarrod')&&(lookName==='teen'||lookName==='high');
+      const key=student?(lookName==='high'?'high':'teen')+id:id;
       if(!people.has(key)){
         const actor=student?schoolmate(id,lookName==='high'):person(id),legacy=Number(actor.avatar)||0;
         const age=(!student&&typeof currentAge==='function'?currentAge(actor):actor.age)??ages[id];
         const look=!student&&typeof appearanceFor==='function'?appearanceFor(actor):actor.appearance;
-        const body=FarmSprites.create(look,legacy,age,false,actor.whorl);
+        // Borrow only the stock short limb lengths on the walking sheet.
+        // Both officers keep adult records, faces and conversation portraits.
+        const body=FarmSprites.create(id==='deputy'?{...look,visualAge:3}:look,legacy,age,false,actor.whorl);
         const card=AvatarMaker.worldSprite(look,legacy,age);
-        people.set(key,{body,card,top:look.pendant==='chai'?2:0});
+        const officer=Object.hasOwn(officers,id);
+        if(officer)badge(card.getContext('2d'),30,37);
+        people.set(key,{body,card,top:officer||look.pendant==='chai'?2:0});
       }
       return people.get(key);
     }
     function draw(d,id,x,y,t=0,opt={}){
-      if(!Object.hasOwn(ages,id))return FarmSixArt.draw(d,id,x,y,t,opt);
+      if(!human(id))return FarmSixArt.draw(d,id,x,y,t,opt);
       const {body}=member(id,opt.look),face=opt.face||'down',pose=opt.pose;
       const walk=pose==='walk'||pose==='attack'?1+Math.floor(t*10)%4:0;
       const cough=pose==='cough'&&Math.sin(t*20)>0;
@@ -117,8 +155,12 @@ window.FarmSixRoomCast=(()=>{
       const dx=(face==='left'?-1:1)*(hit?-3:pose==='attack'?3:0);
       if(pose==='down'){
         d.translate(x+13,y-7);d.rotate(-Math.PI/2);
-        d.drawImage(body.frame(face),-12,-31,24,32);
-      }else d.drawImage(body.frame(face,walk),x-12+dx,y-31+bob+lift,24,32);
+        d.drawImage(body.frame(face),-12,-31);
+      }else d.drawImage(body.frame(face,walk),x-12+dx,y-31+bob+lift);
+      if(Object.hasOwn(officers,id)&&face!=='up'&&pose!=='down'){
+        const by=y-16+body.headOffset+bob+lift-(walk&&walk%2===0?1:0);
+        badge(d,x+dx+(face==='left'?-4:face==='right'?3:1),by,face!=='down');
+      }
       if(opt.sandwich)sandwich(d,x,y-10+bob-(walk&&walk%2===0?1:0),face);
       if(id==='luna'&&(opt.look==='quest'||opt.look==='frog'))
         frog(d,x,y-29+body.headOffset+bob-(walk&&walk%2===0?1:0),face==='up');
@@ -129,7 +171,7 @@ window.FarmSixRoomCast=(()=>{
       d.restore();
     }
     function portrait(d,id,x,y,t=0,opt={}){
-      if(!Object.hasOwn(ages,id))return FarmSixArt.portrait(d,id,x,y,t,opt);
+      if(!human(id))return FarmSixArt.portrait(d,id,x,y,t,opt);
       const {card,top}=member(id,opt.look);
       d.save();d.imageSmoothingEnabled=false;
       d.drawImage(card,4,top,40,40,x,y,48,48);

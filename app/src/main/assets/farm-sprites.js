@@ -348,9 +348,8 @@ window.FarmSprites = (() => {
     if(years<3)return {top:12,waist:28,small:true};
     if(years<6)return {top:11,waist:27,small:true};
     if(years<13)return {top:8,waist:26,small:true};
-    if(years<18)return {top:4,waist:24,small:false};
-    if(stature==='short')return {top:4,waist:24,small:false};
     if(stature==='tall')return {top:1,waist:22,small:false};
+    if(years<18||stature==='short')return {top:4,waist:24,small:false};
     return {top:2,waist:23,small:false};
   }
 

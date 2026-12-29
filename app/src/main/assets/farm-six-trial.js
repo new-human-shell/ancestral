@@ -1,76 +1,63 @@
 /* The Hall Pass reads the official transcript. The kids were actually there. */
 'use strict';
 window.FarmSixTrial=(()=>{
-  const exhibits=['Floppy disk · campus map','Dented locker','Two sets of footprints','Borrowed cartridge'];
+  const exhibits=['Attendance file','Sign-out sheet','Three sets of footprints','Cartridge'];
   const hearing=[
     {
       witness:[
-        'clock ROLAND-GRISE. After the bell. Two boys charged with leaving school grounds without a pass.',
+        'clock ROLAND-GRISE  ·  All three students deny being absent.',
         'luna I will be the judge. I have a hammer.',
         'mei That’s a juice box.',
         'luna Order.',
-        'youngjason He went out for the bus. I went out for the bus. We got to talking about our band.',
-        'clock Both boys took the direct route to the bus. No stops. No detours.'
+        'clock The students claim they were on the basketball court.'
       ],
-      question:'The report says they walked straight to the bus. Which exhibit shows the route they actually took?',
+      question:'What did the three of you leave on the court?',
       answer:2,
       objections:[
-        'ramya The map shows where you CAN walk. We need to see where their shoes went.',
-        'jarrod I can confirm the locker stayed put. Any luck tracking the two guys with legs?',
+        'molly That tells you who was in class. It doesn’t say where you went afterward.',
+        'sarah I’ve got the sheet right here. It never left my locker.',
         null,
-        'youngjason The game came with a map, too. Neither one of us walked through a volcano.'
+        'brian I found that under the tree.'
       ],
       finding:[
-        'mei Two sets of prints in the dust, right around the court. One set keeps turning sideways.',
-        'youngjarrod I was walking backwards. He had to see the drum solo.',
-        'youngjason He was pretty good. There was a part where he had to go pick up a stick. There weren’t any sticks.'
+        'stokes They painted the lines today. Look at their shoes.',
+        'luna Daddy. Show me your feet.'
       ]
     },
     {
       witness:[
-        'ramya I’ve got the campus map open. The court is inside the fence. So is that oak.',
-        'clock At 3:14 the witness heard a metal door slam. The boys had opened the gate.',
-        'youngjarrod I heard it. Loudest E minor I’ve ever played.',
-        'jason You were trying to put the guitar away.'
+        'clock The students could have left school and returned after the final bell.',
+        'sarah Not without a parent signing them out.'
       ],
-      question:'The court and the oak are on campus. What explains the crash without either boy opening the gate?',
+      question:'Where would a parent have signed?',
       answer:1,
       objections:[
-        'ramya I tried opening the sound file. It’s a picture of a speaker. We need the metal that got hit.',
+        'molly That’s the morning roll. We need the one Sarah brought.',
         null,
-        'youngjason I was wearing sneakers. If I could make that noise with my shoes, we wouldn’t need a drummer.',
-        'luna That door is too little for a guitar. Next door please.'
+        'stokes You don’t have to step in paint to go home.',
+        'jarrod That’s my signature. My mom’s looks a lot better.'
       ],
       finding:[
-        'youngjarrod That dent is the exact shape of the tuning pegs. You can even see the one I fixed with a wing nut.',
-        'luna Did the guitar fit?',
-        'youngjarrod It fit more after that.'
+        'sarah See? Nobody signed them out.',
+        'clock Then why does the computer say they were absent?'
       ]
     },
     {
-      witness:[
-        'clock Amended charge. Loitering. The boys stayed after school with absolutely no business together.',
-        'youngjason I was supposed to take something home. He told me to bring it back Wednesday.',
-        'youngjarrod I wrote my name on the back because my mom made me.'
-      ],
-      question:'What did Jason carry home that gave him a reason to see Jarrod again?',
-      answer:3,
+      witness:['molly It didn’t when I took attendance.'],
+      question:'Which copy did Molly save before anyone changed it?',
+      answer:0,
       objections:[
-        'ramya Property of Roland-Grise. We’re looking for a name written by an eighth grader.',
-        'jarrod Returning that would’ve taken two Wednesdays and a hand truck.',
-        'mei They left those behind. What fit in a backpack?',
-        null
+        null,
+        'sarah I’ve got that one. You need Molly’s.',
+        'stokes I don’t think those’ll fit in the computer.',
+        'jarrod Wrong save. Try the floppy.'
       ],
       finding:[
-        'jason There it is. JARROD in silver marker. I had to give the game back.',
-        'clock Exchange of property established. What was the purpose of staying another forty-three minutes?',
-        'youngjarrod He’d already put it in his bag. I just liked talking to him.',
-        'youngjason I knew the bus was leaving.',
-        'youngjarrod You did?',
-        'youngjason Yeah.',
-        'luna You can stay. Both of you.',
-        'clock MOTION TO OVERRULE THE JUICE BOX.',
-        'luna Shake me first.'
+        'molly There. All three. Present.',
+        'clock CORRECTION  ·  Forty-three minutes unaccounted for under the oak.',
+        'brian What do you mean, unaccounted for? We were talking.',
+        'clock About what?',
+        '~450 jarrod How much time have you got?'
       ]
     }
   ];

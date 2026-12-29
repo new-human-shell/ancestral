@@ -52,7 +52,7 @@ def run(browser):
             continue;
           }
           const k=text.match(/Hall Pass +· +([0-9])/);
-          const idx=k?[2,1,3][Number(k[1])-1]:0;
+          const idx=k?[2,1,0][Number(k[1])-1]:0;
           const b=modal.querySelectorAll('.six-controls button')[idx];
           if(!b)throw Error(text);
           b.click();timeStep();
@@ -105,6 +105,10 @@ def run(browser):
       FarmSixQuest.open();dialogue();
     }""")
     assert not errors,errors
+    for i in [10,11,10]:
+        old=p.evaluate("FarmLife.get('sixFeetApart').done")
+        p.evaluate("n=>{navigate(n);dialogue();}",i)
+        assert p.evaluate("FarmLife.get('sixFeetApart').done") == old
     solutions={12: 'urrdruu', 21: 'llurdruudrrdruu', 30: 'lluurrrdrulllull', 40: 'ruudlldluu'}
     for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,0,1,2,3,8,9],
                               [4,5,6,7,0,1,2,3,8,9],[0,1,2,3,4,6,5],[0,1,2]),1):
@@ -141,7 +145,8 @@ def run(browser):
     assert cues.index('boss') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
     assert {'battle','trial','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
-    for phrase in ['Move the backpack','I thought you were saving it.', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
+    assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
+    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Brian Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins'][-2:]==[11,10],result
