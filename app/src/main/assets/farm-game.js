@@ -1083,6 +1083,14 @@ window.FarmGame=(()=>{
     const {x,y}=actor.bed?.approach||actor;
     return {...presence(),x,y,face:actor.face,walking:actor.walking,localActor:actor,origin};
   }
+  // One jump to a resident uses the same collision checks as joining a walk.
+  function landBeside(name){
+    if(!playing||modal.open||!FarmSpaceTime.allowed())return false;
+    const actor=localActors().find(a=>a.person?.name===name&&!a.carried);
+    if(!actor)return false;
+    const {x,y}=actor.bed?.approach||actor;
+    return joinTrail({...presence(),x,y,face:actor.face,localActor:actor});
+  }
   function fallIn(p){
     if(p.localActor?.bed&&passable(p.x,p.y)){
       Object.assign(player,{x:p.x,y:p.y,face:'up',walking:false,stride:0});
@@ -2141,8 +2149,12 @@ window.FarmGame=(()=>{
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
     if(self)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
-    const src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
+    let src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending));
     if(!src)return;
+    // visibleActors already swaps the local double for a live FarmTogether
+    // guest. Recheck the actor on each draw, never recolor a cached outfit.
+    if(!self&&FarmYard.glasses&&!actor.online&&!actor.species&&!person.pet&&!person.placeDog&&!window.PetArt?.isPet(person))
+      src=FarmGlasses.frame(src,actor,pose,animTime,headOffset(actor));
     const x=Math.round(actor.x),y=Math.round(actor.y);
     if(actor.bed||self&&sitting?.kind==='bed'){
       // The head rests against the pillow. Stop the sprite at the folded sheet.
@@ -2416,5 +2428,5 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {joinTrail,localTrail,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {joinTrail,localTrail,landBeside,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

@@ -89,9 +89,8 @@ def run(b):
         assert not errors,errors
     ev("FarmSpaceTime.open()")
     p.locator('#st input[type=search]').fill('元阳')
-    p.locator('[data-destination=place-yunnan-hills]').tap()
     p.locator('#st [type=date]').fill('2022-11-20')
-    p.locator('[data-st=go]').tap()
+    p.locator('[data-destination=place-yunnan-hills]').tap()
     p.clock.run_for(180)
     assert 'past:jing' in farm.actors(p) and not errors,errors
     p.close()

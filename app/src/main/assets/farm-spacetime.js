@@ -130,28 +130,16 @@ window.FarmSpaceTime=(()=>{
       },p.label+' '+p.terms+' '+p.title+trip);
     }
     for(const row of entries.values())row.children.sort((a,b)=>Number(!a.children.length)-Number(!b.children.length)||a.name.localeCompare(b.name));
-    return {earth,entries};
-  }
-  function search(entries,q){
-    const words=q.split(' ');
-    function score(r){
-      if(r.key===q)return 0;
-      if(r.key.startsWith(q))return 1;
-      if(r.key.includes(q))return 2;
-      if(words.every(w=>r.key.includes(w)))return 3;
-      if(words.every(w=>r.terms.includes(w)))return 4;
-      if(words.every(w=>(r.key+' '+r.terms+' '+r.context).includes(w)))return 5;
-      return 6;
-    }
-    return [...entries.values()].filter(r=>r.parent).map(r=>[score(r),r]).filter(([n])=>n<6)
-      .sort(([i,a],[j,b])=>i-j||a.path.length-b.path.length||a.name.localeCompare(b.name)).map(([,r])=>r);
+    return {earth,entries,w};
   }
   function open(){
     if(!allowed())return false;
-    const {earth,entries}=directory(),t=FarmDay.time();
+    const {earth,entries,w}=directory(),t=FarmDay.time();
+    const search=FarmSpaceSearch.create(entries,w,fold);
+    let matches=new Map();
     showModal('Space Time','spacetime',`<div id="st">
       <div class="st-tools">
-        <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Find anywhere" placeholder="Place or follow Ramya" enterkeyhint="go" spellcheck="false"><button type="button" data-st="globe" aria-pressed="false">Earth</button></div>
+        <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">@</button>
           <div aria-live="polite"><span></span><time></time></div>
           <button type="button" data-st="set-at" title="Save your current place and time">Set @</button>
@@ -163,12 +151,18 @@ window.FarmSpaceTime=(()=>{
           <button type="button" data-st="yahweh" aria-label="Summon YHWH here" title="Summon YHWH here"><img alt="">YHWH</button></div>
         <div class="st-trip"><div><small></small><strong></strong></div><button type="button" data-st="go">Teleport</button></div>
         <div class="st-msg" role="status"></div>
-      </div><div class="st-list"></div>
+      </div><div class="st-pages">
+      <div class="st-views" role="group" aria-label="Browse places">
+        <button type="button" data-st="cities">Cities</button>
+        <button type="button" data-st="folders">Folders</button>
+        <button type="button" data-st="globe">Earth</button>
+      </div>
+      <div class="st-list"></div>
       <div class="st-orbit" hidden>
         <canvas width="256" height="160" tabindex="0"></canvas>
         <small>Drag to spin · Pinch to zoom · Tap a pin</small>
         <div><select aria-label="Space Time city"></select><button type="button" data-st="explore">Explore ›</button></div>
-      </div></div>`,()=>{});
+      </div></div></div>`,()=>{});
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
@@ -206,28 +200,55 @@ window.FarmSpaceTime=(()=>{
     };
     jump.onclick=()=>{if(!goAt())msg.textContent='That spot is unavailable. Try setting @ again.';};
     showAt();
-    let row=earth,stamp='',history=[],beforeOrbit,pickCity;
+    let row=earth,stamp='',history=[],beforeOrbit,pickCity,overview=true,cityScroll=0;
     const orbit=get('.st-orbit'),globeButton=get('[data-st=globe]'),citySelect=get('select');
+    const citiesButton=get('[data-st=cities]'),foldersButton=get('[data-st=folders]'),follow=get('[data-st=follow]');
     const stops=FarmTowns.all.filter(t=>entries.has(t.id)).sort((a,b)=>a.name.localeCompare(b.name));
     for(const town of stops)citySelect.add(new Option(town.name,town.id));
+    // Keep each city on the same page. The directory owns the names,
+    // groupings and actual trips, including London's date-sensitive arrival.
+    const sheet=document.createElement('div');
+    sheet.className='st-cities';
+    for(const region of new Set(globe.map(([name])=>name))){
+      const towns=stops.filter(town=>entries.get(town.id).parent.parent.name===region);
+      if(!towns.length)continue;
+      const heading=document.createElement('h3'),tiles=document.createElement('div');
+      heading.textContent=region;tiles.className='st-tiles';
+      for(const town of towns){
+        const b=document.createElement('button'),icon=document.createElement('canvas');
+        b.type='button';b.dataset.city=town.id;b.title=town.place;
+        if(town.id===FarmTowns.key)b.setAttribute('aria-current','location');
+        icon.setAttribute('aria-hidden','true');
+        FarmCityIcons.draw(icon,town.id);
+        b.append(icon,town.name);tiles.append(b);
+      }
+      sheet.append(heading,tiles);
+    }
+    list.onscroll=()=>{if(sheet.isConnected)cityScroll=list.scrollTop;};
+    function browse(cities){
+      orbit.hidden=true;list.hidden=false;
+      overview=cities;row=earth;find.value='';history=[];
+      display();
+    }
+    citiesButton.onclick=()=>browse(true);
+    foldersButton.onclick=()=>browse(false);
     function folders(restore){
       if(orbit.hidden)return;
-      orbit.hidden=true;list.hidden=false;globeButton.textContent='Earth';globeButton.ariaPressed='false';
-      if(restore)[row,find.value]=beforeOrbit;
-      else history.push(beforeOrbit);
+      orbit.hidden=true;list.hidden=false;
+      if(restore)[row,find.value,,overview]=beforeOrbit;
+      else {overview=false;history.push(beforeOrbit);}
       display(restore?beforeOrbit[2]:0);
     }
     globeButton.onclick=()=>{
       if(!orbit.hidden){folders(true);return;}
-      beforeOrbit=[row,find.value,list.scrollTop];find.value='';
-      globeButton.textContent='Folders';globeButton.ariaPressed='true';
+      beforeOrbit=[row,find.value,list.scrollTop,overview];find.value='';
       orbit.hidden=false;list.hidden=true;
       let city=row;
       while(city&&!stops.some(t=>t.id===city.id))city=city.parent;
       row=city||entries.get(FarmTowns.here().id)||entries.get(stops[0].id);
       citySelect.value=row.id;
       if(pickCity)pickCity(row.id);
-      else pickCity=FarmGlobe.picker(get('canvas'),row.id,town=>{
+      else pickCity=FarmGlobe.picker(orbit.querySelector('canvas'),row.id,town=>{
         if(!entries.has(town.id))return;
         row=entries.get(town.id);citySelect.value=row.id;display();
       });
@@ -256,70 +277,51 @@ window.FarmSpaceTime=(()=>{
       waiting=false;
       if(reason&&root.isConnected&&modal.open)msg.textContent=reason;
     }
-    function identify(b){
-      const role=b.dataset.follow;
-      const mode=role===FarmLife.role?'self':FarmTogether.pose(role)?'live':'zombie';
-      if(b.dataset.mode===mode)return;
-      b.dataset.mode=mode;
-      const label=document.createElement('span'),status=document.createElement('small');
-      label.textContent='Follow '+(mode==='zombie'?'Zombie ':'')+FarmFollow.name(role);
-      status.textContent=mode==='self'?'You':mode==='live'?'● Live':'Computer-controlled · Local routine';
-      label.append(status);b.replaceChildren(label);
-    }
-    // Refresh presence only while the list of players is open.
-    let timer;
-    function watch(){
-      if(!root.isConnected||!modal.open)return;
-      for(const b of list.querySelectorAll('[data-follow]:not([data-follow=""])'))identify(b);
-      timer=setTimeout(watch,750);
-    }
     function action(role){
       const b=document.createElement('button');b.type='button';b.dataset.follow=role;
-      if(role)identify(b);
-      else b.textContent='Stop following';
-      b.onclick=()=>{
-        if(role&&b.dataset.mode==='zombie'&&FarmTogether.pose(role)){
-          identify(b);msg.textContent=FarmFollow.name(role)+' is live now. Tap again to follow live.';
-          return;
-        }
-        execute(role);
-      };
+      b.textContent=role?'Follow '+FarmFollow.name(role)+(role===FarmLife.role?' · You':''):'Stop following';
+      b.onclick=()=>execute(role);
       return b;
     }
     find.onkeydown=e=>{
-      if(e.key!=='Enter'||e.isComposing)return;
+      if(e.key!=='Enter'||e.isComposing||!fold(find.value))return;
       const choices=command(fold(find.value));
-      if(!choices)return;
       e.preventDefault();e.stopPropagation();
-      if(choices.length===1)list.querySelector('[data-follow]')?.click();
-      else msg.textContent='Try follow Ramya, Mei, Jason or Luna.';
+      if(!choices)list.querySelector('[data-destination]')?.click();
+      else if(choices.length===1)list.querySelector('[data-follow]')?.click();
+      else msg.textContent='Choose a name below.';
     };
     function display(scroll=0){
-      clearTimeout(timer);
+      matches.clear();
       const q=fold(find.value),choices=command(q);
+      const grid=overview&&!q&&orbit.hidden;
+      citiesButton.ariaPressed=String(grid);
+      foldersButton.ariaPressed=String(!overview&&!q&&orbit.hidden);
+      globeButton.ariaPressed=String(!orbit.hidden);
+      back.hidden=grid;
+      follow.textContent=FarmFollow.target?'Stop':'Follow';
+      follow.title=FarmFollow.target?'Stop following':'Follow someone';
+      get('.st-trip').hidden=!q&&row===earth&&!stamp;
       if(choices){
-        get('small').textContent='Live players and local characters';
-        get('strong').textContent='Follow through space and time';
-        go.hidden=true;msg.textContent=choices.length?'':'No such player. Try follow Ramya.';
+        get('small').textContent='Walk together';
+        get('strong').textContent='Who do you want to follow?';
+        go.hidden=true;msg.textContent=choices.length?'':'No match. Try a first name.';
         list.replaceChildren(...choices.map(action));list.scrollTop=0;
-        if(choices.some(Boolean))timer=setTimeout(watch,750);
         return;
       }
-      const results=q?search(entries,q):row.children;
+      const results=q?search(find.value,date.value,time.value):row.children;
+      if(q)for(const result of results)matches.set(result.id,result);
       const temporal=!q&&!row.visit&&stamp;
-      get('small').textContent=q?'Across all worlds':row.path.slice(-2).join(' › ')||'Space Time';
+      get('small').textContent=q?'Tap to go':row.path.slice(-2).join(' › ')||'Space Time';
       get('strong').textContent=q?results.length+' results':row.visit?'Go to '+row.name+'?':temporal?'Stay right here':row.name;
       go.textContent=temporal?'Set time':'Teleport';
       go.hidden=!!q||(!row.visit&&!stamp);
       msg.textContent=stamp==='home'?'Return to the live clock':stamp?stamp+(run.ariaPressed==='true'?' · Running':' · Paused'):'';
-      const fragment=document.createDocumentFragment();
-      if(!q&&FarmFollow.target)fragment.append(action(''));
-      if(!q&&row===earth){
-        const b=document.createElement('button');
-        b.type='button';b.dataset.st='follow';b.textContent='Follow someone';
-        b.onclick=()=>{find.value='follow';display();};
-        fragment.append(b);
+      if(grid){
+        if(!sheet.isConnected){list.replaceChildren(sheet);list.scrollTop=cityScroll;}
+        return;
       }
+      const fragment=document.createDocumentFragment();
       for(const r of results){
         const b=document.createElement('button');
         b.type='button';b.dataset.destination=r.id;b.className='st-'+(r.children.length?'folder':r.type);
@@ -332,22 +334,42 @@ window.FarmSpaceTime=(()=>{
         }
         fragment.append(b);
       }
-      if(!results.length&&q)fragment.append('No stops found. Try a city, airport code or street.');
+      if(!results.length&&q)fragment.append('No match. Try a name, city or date.');
       list.replaceChildren(fragment);list.scrollTop=scroll;
     }
+    function openRow(r){
+      history.push([row,find.value,list.scrollTop,overview]);
+      overview=false;row=r;find.value='';display();
+    }
     list.onclick=e=>{
-      const id=e.target.closest('button')?.dataset.destination;
-      if(!entries.has(id))return;
-      history.push([row,find.value,list.scrollTop]);
-      row=entries.get(id);find.value='';display();
+      const button=e.target.closest('button');
+      if(!button)return;
+      const {city,destination}=button.dataset;
+      if(entries.has(city))depart(entries.get(city));
+      else if(matches.has(destination)){
+        const hit=matches.get(destination);
+        if(hit.type==='moment'){
+          if(hit.stamp==='home')get('[data-st=now]').click();
+          else {
+            stamp=hit.stamp;
+            [date.value,time.value]=stamp.split(' ');
+          }
+          depart(earth);
+        }else if(hit.visit)depart(hit);
+        else openRow(hit);
+      }else if(entries.has(destination))openRow(entries.get(destination));
     };
     find.oninput=()=>{if(!orbit.hidden)folders(false);else display();};
+    follow.onclick=()=>{
+      if(FarmFollow.target)return execute('');
+      find.value='follow';find.oninput();
+    };
     back.onclick=()=>{
       if(!orbit.hidden){folders(true);return;}
       if(find.value){find.value='';display();return;}
-      if(!history.length)return closeModal();
-      const [prev,q,scroll]=history.pop();
-      row=prev;find.value=q;display(scroll);
+      if(!history.length)return browse(true);
+      const [prev,q,scroll,wasOverview]=history.pop();
+      overview=wasOverview;row=prev;find.value=q;display(scroll);
     };
     date.oninput=time.oninput=()=>{stamp=date.value+' '+time.value;display(list.scrollTop);};
     run.onclick=()=>{
@@ -361,8 +383,9 @@ window.FarmSpaceTime=(()=>{
       run.ariaPressed='true';
       stamp='home';display(list.scrollTop);
     };
-    go.onclick=()=>{
-      if(!allowed()||go.hidden)return;
+    go.onclick=()=>{if(!go.hidden)depart(row);};
+    function depart(destination){
+      if(!allowed())return;
       const trip=stamp&&stamp!=='home'?FarmVoid.plan(stamp):null;
       if(stamp&&stamp!=='home'&&(!time.value||!date.value||!trip)){msg.textContent='Choose a valid date and time, 1900–2199.';return;}
       FarmFollow.end();
@@ -378,8 +401,8 @@ window.FarmSpaceTime=(()=>{
       }
       if(modal.open)closeModal();
       if(FarmTowns.guiding)FarmTowns.guide('');
-      row.visit?.();
-    };
+      destination.visit?.();
+    }
     display();
     return true;
   }

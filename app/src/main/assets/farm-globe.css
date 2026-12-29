@@ -86,3 +86,12 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps button{font-size:
 }
 #modal .pocket-main .pocket-hint+.pocket-bar{margin-top:8px}
 #modal .pocket-main.ramya .life-pixel{max-height:12dvh;object-fit:contain;flex:none}
+
+/* Any drawer app may occupy the narrower fifth slot. */
+body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins button{
+  font-size:clamp(12px,3.5vw,16px);letter-spacing:-.25px;overflow:hidden;text-overflow:ellipsis;
+}
+#modal .pocket-main .pocket-apps.pocket-pins canvas{max-width:96%;height:auto}
+body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins button[data-shortcut=spacetime]{
+  font-size:clamp(11px,3.3vw,15px);letter-spacing:-.4px
+}

@@ -5,7 +5,7 @@ window.FarmDevices=(()=>{
   const {group,open,get,set,event,say,scene,show,turn,today,text,fine,canvas,animate,portrait}=FarmPage;
   const apps={
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
-    spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],inbox:['Inbox','#3b5786'],ideas:['Ideas','#98702f'],
+    spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
@@ -43,14 +43,72 @@ window.FarmDevices=(()=>{
     loom:['.*.*.*.*.*..','***********.','.*.*.*.*.*..','.**********.','.*.*.*.*.*..','***********.','.*.*.*.*.*..','.**********.'],
     heart:['..***..***..','.**********.','.**********.','..********..','...******...','....****....','.....**.....']
   };
+  // The two small, detailed symbols share the handset's stepped silhouette.
+  // Draw at four samples to one original pixel, then use nearest-neighbour
+  // scaling just like the rest of the app grid.
+  function metric(d){
+    d.save();d.resetTransform();
+    const line=(color,width,draw)=>{
+      d.beginPath();draw();d.lineWidth=width;d.strokeStyle=color;d.stroke();
+    };
+    // Meridians drape around a single well above the right subscript.
+    d.beginPath();d.rect(8,8,56,56);d.rect(4,12,64,44);d.clip();
+    const hue=d.createRadialGradient(51,24,1,51,24,50);
+    hue.addColorStop(0,'#121636');hue.addColorStop(.52,'#252454');hue.addColorStop(1,'#423768');
+    d.fillStyle=hue;d.fillRect(4,8,64,56);
+    for(let i=-1;i<8;i++){
+      const n=i*10+3;
+      line('#8d8afa75',1.1,()=>{
+        d.moveTo(n,6);d.bezierCurveTo(n,20,(n+51)/2,26,n,63);
+        d.moveTo(4,n);d.bezierCurveTo(31,n,46,n+18*Math.exp(-((n-19)**2)/330),68,n-5);
+      });
+    }
+    line('#af9afb',1.6,()=>d.ellipse(51,22,11,3.5,-.33,0,Math.PI*2));
+    line('#96fff5',2,()=>d.ellipse(51,22,5,5,0,0,Math.PI*2));
+    d.fillStyle='#ffefb3';d.fillRect(12,12,3,3);d.fillRect(39,10,2,2);
+    d.lineCap='round';d.lineJoin='round';
+    const g=()=>{
+      d.moveTo(32,22);d.bezierCurveTo(29,13,15,19,14,32);
+      d.bezierCurveTo(13,43,25,42,30,32);
+      d.moveTo(33,18);d.lineTo(28,41);d.bezierCurveTo(26,53,16,56,12,50);
+    };
+    const subs=()=>{
+      d.moveTo(37,37);d.lineTo(34,56);d.moveTo(36,44);
+      d.bezierCurveTo(35,53,43,52,46,44);d.moveTo(47,37);d.lineTo(45,49);d.lineTo(47,50);
+      d.moveTo(52,37);d.quadraticCurveTo(55,42,55,50);d.quadraticCurveTo(63,44,62,37);
+    };
+    line('#151536',9,g);line('#151536',7,subs);
+    line('#fff5d4',5,g);line('#9afff0',3.7,subs);
+    d.restore();
+  }
+  function gear(d){
+    d.save();d.resetTransform();d.translate(36,34);
+    // Thin bevel and a round bore. Every tooth is mirrored about its axis.
+    function cog(y,color){
+      d.save();d.translate(0,y);d.fillStyle=color;d.beginPath();
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        for(const [offset,r] of [[-.39,18],[-.21,18],[-.15,23],[.15,23],[.21,18],[.39,18]])
+          d.lineTo(r*Math.cos(a+offset),r*Math.sin(a+offset));
+      }
+      d.closePath();d.moveTo(11,0);d.arc(0,0,11,0,Math.PI*2);
+      d.fill('evenodd');d.restore();
+    }
+    cog(2,'#20364c');
+    const metal=d.createLinearGradient(0,-22,0,22);
+    metal.addColorStop(0,'#fffceb');metal.addColorStop(.55,'#f4f7f3');metal.addColorStop(1,'#b4d9e0');
+    cog(0,metal);d.restore();
+  }
   function appIcon(el,id,star){
+    const fine=id==='system'||id==='spacetime';
+    if(fine&&el.width!==72)el.width=el.height=72;
     const d=el.getContext('2d'),{rect:r,ellipse:e}=FarmArt.brush(d);
-    if(id==='gpt')d.setTransform(2,0,0,2,0,0);
+    const scale=el.width/18;d.setTransform(scale,0,0,scale,0,0);
     d.clearRect(0,0,18,18);
     const color=apps[id][1];
     r(2,1,14,16,'#172336');r(1,3,16,12,'#172336');r(2,1,14,15,color);r(1,3,16,11,color);
     r(3,1,12,1,'#ffffff66');r(3,15,12,1,'#00000030');
-    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',ideas:'time',projects:'shelf',inbox:'family',messages:'family',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
+    const pattern=icons[id]||icons[({along:'family','two-mornings':'time',dayoff:'map',familyBook:'heart',ideas:'time',projects:'shelf',calls:'phone',contacts:'family',voicemail:'phone',roads:'map',field:'shelf',saves:'photos',watch:'time',people:'family',score:'music',lab:'heart',journal:'heart',memory:'time',art:'photos',proofs:'shelf',work:'loom'})[id]];
     if(id==='gpt'){
       // A finer pixel grid leaves six open loops even on the smallest phone.
       // Turn the top half through 180° to complete the knot.
@@ -75,18 +133,7 @@ window.FarmDevices=(()=>{
       }));
       d.restore();
     }else if(id==='spacetime'){
-      // Hand-pixelled italic g with Greek mu and nu sharing a lower baseline.
-      const glyph=(x,y,rows,c)=>rows.forEach((row,j)=>[...row].forEach((bit,i)=>{if(bit==='1')r(x+i,y+j,1,1,c);}));
-      // Distant stars and an inclined violet ring around the metric.
-      r(2,1,14,14,'#221f49');r(1,3,16,11,'#221f49');
-      e(9,8,7,6,'#36316b');e(9,8,5,5,'#473c83');
-      for(const [x,y,n] of [[1,12,2],[2,11,2],[4,10,2],[7,8,2],[9,7,2],[11,6,2],[13,5,2],[15,4,1],[15,3,1],[11,2,4],[9,3,2],[3,13,3],[6,12,2]])r(x,y,n,1,'#8875c1');
-      for(const [x,y] of [[3,2],[12,4],[15,8],[4,11],[5,14]])r(x,y,1,1,'#bcfff6');
-      glyph(3,4,['001111','010010','100010','100010','011110','000100','111100'],'#151336');
-      glyph(3,3,['001111','010010','100010','100010','011110','000100','111100'], '#fff4d7');
-      glyph(8,9,['101','101','101','111','100','100'],'#92fff4');
-      glyph(12,9,['101','101','101','010'],'#92fff4');
-
+      metric(d);
     }else if(id==='yahweh'){
       const glyph=(x,y,rows,c)=>rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')r(x+i,y+j,1,1,c);}));
       const h=['1001','1001','1111','1001','1001'];
@@ -95,8 +142,14 @@ window.FarmDevices=(()=>{
       glyph(4,9,['10001','10001','10101','10101','01010'],'#fdc466');
       glyph(10,9,h,'#fdc466');
     }else if(id==='system'){
-      for(let i=0;i<8;i++){const t=i*Math.PI/4;r(Math.round(8+5*Math.cos(t)),Math.round(7+5*Math.sin(t)),3,3,'#ffedc7');}
-      e(9,8,5,5,'#ffedc7');e(9,8,2,2,color);
+      gear(d);
+    }else if(id==='messages'){
+      r(3,5,12,8,'#ffefd1');r(4,6,10,5,'#fffbeb');
+      for(let i=0;i<6;i++){
+        const y=5+Math.floor(i*.8);
+        r(3+i,y,1,1,color);r(14-i,y,1,1,color);
+      }
+      for(let i=0;i<3;i++){r(4+i,11-i,1,1,'#c3c6a0');r(13-i,11-i,1,1,'#c3c6a0');}
     }else if(id==='contacts'){
       r(7,3,4,6,'#fff8e8');r(6,4,6,4,'#fff8e8');
       r(6,10,6,1,'#fff8e8');r(4,11,10,1,'#fff8e8');r(3,12,12,2,'#fff8e8');
@@ -150,7 +203,7 @@ window.FarmDevices=(()=>{
       if(slot==='phone')b.dataset.shortcut=id;
       if(choice)b.dataset.choice=choice;
       if(note)b.title=note;
-      b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Delete':'F');
+      b.setAttribute('aria-keyshortcuts',slot==='phone'?'F Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Delete':'F');
       b.onclick=click;
       icon.width=icon.height=id==='gpt'?36:18;icon.setAttribute('aria-hidden','true');
       b.append(icon,apps[id][0]+(alert?' •':''));
@@ -160,7 +213,7 @@ window.FarmDevices=(()=>{
         const label=id==='spacetime'?'Space Time · g subscript μν':apps[id][0];
         b.setAttribute('aria-label',label+(alert?', new activity':'')+(star?', starred':''));
         b.setAttribute('aria-description',(note?note+'. ':'')+'Hold or press F to '+(star?'unstar':'star')+'.'+
-          (slot==='phone'?' Hold and drag or press Alt and 1–4 to pin. Delete removes a pin.':''));
+          (slot==='phone'?' Hold and drag or press Alt and 1–5 to pin. Delete removes a pin.':''));
         appIcon(icon,id,star);
       }
       draw();
@@ -187,12 +240,20 @@ window.FarmDevices=(()=>{
     dock.className='pocket-apps pocket-pins';
     dock.setAttribute('role','group');dock.setAttribute('aria-label','Pinned apps');
     hint.after(dock);
-    const defaults=['calls','messages','invite','globe'],stored=get('phonePins',defaults);
+    const stored=get('phonePins');
     const tip=hint.textContent;
     // The available apps depend on this player and their current access. Never
     // create extra shortcuts from saved names or copy them to a borrowed phone.
     const buttons=new Map([...grid.children].map(b=>[b.dataset.app,b]));
-    const slots=Array.isArray(stored)&&stored.length===defaults.length?stored:defaults;
+    const space=buttons.has('spacetime');
+    const slots=Array.isArray(stored)&&[4,5].includes(stored.length)?stored.slice():['calls','messages','invite','globe'];
+    // Insert between old pairs once. Keep a hand-placed metric in its slot
+    // and leave five-slot layouts alone, including intentional empty slots.
+    if(slots.length===4){
+      if(space&&!slots.includes('spacetime'))slots.splice(2,0,'spacetime');
+      else slots.push(['contacts','camera','invite','globe','calls'].find(id=>buttons.has(id)&&!slots.includes(id))||null);
+    }
+    if(slots.includes('inbox'))slots[slots.indexOf('inbox')]=slots.includes('messages')?null:'messages';
     const pins=slots.map((id,i)=>buttons.has(id)&&slots.indexOf(id)===i?id:null);
     function render(){
       dock.replaceChildren(...pins.map(id=>{
@@ -219,7 +280,7 @@ window.FarmDevices=(()=>{
     phone.onkeydown=e=>{
       const b=e.target.closest('[data-app]');
       if(!b||drag||e.ctrlKey||e.metaKey||e.repeat)return;
-      if(e.altKey&&/^[1-4]$/.test(e.key))pin(b,Number(e.key)-1);
+      if(e.altKey&&/^[1-5]$/.test(e.key))pin(b,Number(e.key)-1);
       else if(!e.altKey&&e.key==='Delete')pin(b,-1);
       else if(!e.altKey&&e.key.toLowerCase()==='f')star(b);
       else return;
@@ -310,7 +371,7 @@ window.FarmDevices=(()=>{
     },true);
   }
   function quick(root,ids){
-    const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),inbox:()=>FarmMail.open(),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmPocket.messages,dates:FarmPocket.dates,contacts:FarmCards.book,voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
@@ -344,7 +405,7 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','videos','score','updates','notes','ideas','projects','inbox',
+    quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','familyBook','camera','record','videos','score','updates','notes','ideas','projects',
       'dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){

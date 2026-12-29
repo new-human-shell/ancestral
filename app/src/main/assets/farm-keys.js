@@ -5,6 +5,7 @@
 window.FarmKeys=(()=>{
   const storage='ancestral.farm.house-key.v1',prefix='[Ancestral house key v1]';
   const roles=['jason','mei','ramya'];
+  const restore='Open Family → Messages → Restore a phone inbox first.';
   let key=null;
   try{const saved=JSON.parse(localStorage.getItem(storage));if(saved&&roles.includes(saved.role))key=saved;}catch{}
   const phone=FarmPhoneNumbers.canonical;
@@ -15,7 +16,7 @@ window.FarmKeys=(()=>{
     if(!eligible(person))throw Error('Household keys are for Jason, Mei and Ramya.');
     const peer=phone(person.phone),role=FarmDay.role(person);
     const account=await Inbox.houseRequest('status');
-    if(!account.phone)throw Error('Restore your existing phone inbox in Messages first.');
+    if(!account.phone)throw Error(restore);
     const token=hex(crypto.getRandomValues(new Uint8Array(16)));
     const body=prefix+' '+role+' '+await digest(token);
     await Inbox.houseRequest('send',{peer,body,clientId:'house-'+uid()});
@@ -25,7 +26,7 @@ window.FarmKeys=(()=>{
     const peer=phone(sender),token=String(code||'').trim().toLowerCase().replace(/\s/g,'');
     if(!peer||!/^[0-9a-f]{32}$/.test(token))throw Error('Enter the sender’s number and the 32-character key from their SMS.');
     const account=await Inbox.houseRequest('status');
-    if(!account.phone)throw Error('Restore your existing phone inbox in Messages first.');
+    if(!account.phone)throw Error(restore);
     const proof=await digest(token);
     let before;
     for(let page=0;page<20;page++){

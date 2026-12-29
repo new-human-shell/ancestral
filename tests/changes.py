@@ -10,7 +10,12 @@ with sync_playwright() as pw:
  errors=[]
  p.on('pageerror',lambda e:errors.append(str(e)))
  p.set_default_timeout(3500)
- p.add_init_script("""window.calls=[]; window.Plan={command(type,data){
+ # Same synthetic returning player as the other WebView tests. The family
+ # itself starts empty, so Undo must restore an empty save.
+ p.add_init_script("""
+ localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+ localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+ window.calls=[]; window.Plan={command(type,data){
    const args=JSON.parse(data);window.calls.push(args);
    const reply={type,selected:0,accounts:[{connected:true,signedIn:true}],textModels:[{slug:'fixture'}],result:JSON.stringify(window.answer)};
    setTimeout(()=>window.dispatchEvent(new CustomEvent('plan-result',{detail:reply})),15);
@@ -23,6 +28,7 @@ with sync_playwright() as pw:
  def data():
   return p.evaluate('JSON.parse(localStorage.getItem("ancestral.v1"))')
  try:
+  p.context.set_offline(True)
   p.goto(url)
   p.click('#farm-settings')
   p.click('#kit-family')

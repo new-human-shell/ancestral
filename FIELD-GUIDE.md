@@ -34,7 +34,7 @@ This part of the journal is private to this player on this device. The old puzzl
 
 ### Mail and updates
 
-An envelope appears above the game when you have unread letters. Tap it to read them. Open **Settings → Message history** for past letters or **Settings → System → Updates** to check for an update. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
+An envelope appears above the game when you have unread letters. Tap it to read them. Open **Messages → Message history** or **Settings → Message history** for past letters or **Settings → System → Updates** to check for an update. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
 
 **Write a letter** can reach another linked family member. The organizer can also enter the mailbox code displayed on someone’s device or select **Everyone**. Review the audience before sending. The service stores readable message text. The mailbox shows the latest 32 letters. **Manage senders** lets you hide earlier letters and skip new ones from a sender until you unblock them. After upgrading from 0.89.0, use your new mailbox code and check **Notify my phone**. Old letters addressed only by installation code stay archived separately.
 
@@ -42,9 +42,9 @@ Under **Settings → App icon**, **Daily portraits** rotates the in-game header 
 
 ### Walking together
 
-Open **Phone → Space Time → Follow someone** to see who is live. Pick a name or enter `follow Ramya`, `follow Jason`, `follow Mei` or `follow Luna`. Walk, press **B**, tap the follow label or type `unfollow` to stop.
+Open **Phone → Space Time → Follow** to walk with someone. Pick a name or enter `follow Ramya`, `follow Jason`, `follow Mei` or `follow Luna`. Walk, press **B**, tap the follow label or type `unfollow` to stop.
 
-**Following Zombie Ramya** means you’re following the character’s routine in your copy of the game. You can do this in a solo story too. When someone leaves a live walk, you’ll follow their local character if available. When they return, the zombie walk stops. Choose Follow again to join them live. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
+If your friend steps away, you can keep walking with their character. Put on the glasses in your tool belt (or press **G**) to tell who’s playing. Other characters turn into skeletons, robots, zombies or falling green digits. Choose your favorite look in Settings. Pets stay the same. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
 
 To bring someone into the family world, [send an invitation](#joining-ancestral). Once they join, find them under **Settings → Play together**.
 
@@ -498,7 +498,7 @@ Open **Phone → Invite → Manage players** to see your account options. If the
 
 ## The phone
 
-The bottom row starts with Calls, Messages, Invite and Earth. Hold and drag an app to pin it, replace a pinned app or rearrange the row. Drag an app off the dock to unpin it. **Phone → System → Sort by color** groups icons from red to violet with neutral colors last. Mei starts with this on. Other players start with alphabetical order. Each player’s setting and dock are saved separately.
+The dock holds five apps. With access to Space Time, you’ll find it in the center between Calls and Messages on the left and Invite and Earth on the right. Hold and drag an app to pin it, replace a pinned app or rearrange the row. Drag an app off the dock to unpin it. **Phone → System → Sort by color** groups icons from red to violet with neutral colors last. Mei starts with this on. Other players start with alphabetical order. Each player’s setting and dock are saved separately.
 
 - **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
 - **GPT** keeps its conversations on this device. Try dictation and edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, review **Release → Open in ChatGPT**. Check the account and send the new Work draft there. Its text can appear in browser history. **Set up Dot** walks you through emailing a request from your ChatGPT account address. For long requests try **Email Dot** or **Share**.
@@ -522,9 +522,9 @@ Tap the **magnifying glass** near the upper right of the playfield to see the wh
 
 Tap an open spot on the playfield to walk there. Tap near an edge to keep going in that direction. A second tap at that edge, a tap on open ground, or B stops you. Tap a different edge to turn. Doors, people and signs still respond to a direct tap. The boards beside the paths point to nearby towns. When leaving a house, look for the same front step you came in by.
 
-The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. The Family, Projects, Ideas and Inbox icons open your existing records. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
+The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. Family, Projects and Ideas open your records. The envelope opens Messages. Tap **Message history** for letters. For a recovery key, go to **Family → Messages**. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
 
-With a linked family role or eligible upgrade, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Browse by continent, country and city or type part of a name like “Lon” or “Moorgate”. Choose a date and confirm the trip. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
+With a linked family role or eligible upgrade, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Tap a city postcard to go there. **Folders** and **Earth** offer two more ways to browse. Search for a person, place or time and tap a match to jump. A name takes you to that person once. **Follow** stays with them. Try “Luna”, “Moorgate”, “1996”, “noon” or “Jan 2 2027 4:11 pm”. To visit a place on another day, set the date before you tap the place. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
 
 Tap **@** to go home in the present. **Set @** saves your current place and time for this character. **Reset @** restores home, including the family’s Wilmington visit. If an older version saved Austin as your first departure, tap **Reset @**, then **@**.
 
@@ -538,7 +538,7 @@ Use the green **Bank Machine™** signs for a balance or directions. Take the ca
 
 ## Four more journeys in China
 
-**Phone → Space Time → Asia → China** lists the cities and rooms. The airports are at Xiamen for Fujian, Pudong for Shanghai, Longjia for Changchun and Kunming for Yunnan. Each has a walk between the arrivals hall and the town. The game compresses travel within each province.
+**Phone → Space Time → Folders → Asia → China** lists the cities and rooms. The airports are at Xiamen for Fujian, Pudong for Shanghai, Longjia for Changchun and Kunming for Yunnan. Each has a walk between the arrivals hall and the town. The game compresses travel within each province.
 
 - **Fujian** has a ferry to Gulangyu, a village, an earthen house and a little home with a view of the hills. Fold a boat there and take it to Shanghai.
 - **Shanghai** has the Bund, the river, Pudong, Nanjing Road and Yu Garden. The skyline changes with the year.

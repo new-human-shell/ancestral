@@ -52,7 +52,7 @@ def run(browser):
         page.clock.run_for(250)
         buttons=page.locator('.yard-belt button')
         assert {b.get_attribute('data-tool') for b in buttons.all()}=={
-            'phone','card','axe','pick','can','sickle','line','seeds','pack',None}
+            'phone','card','glasses','axe','pick','can','sickle','line','seeds','pack',None}
         assert page.locator('.yard-belt .belt-latch').count()==1
         left=0
         for button in buttons.all():

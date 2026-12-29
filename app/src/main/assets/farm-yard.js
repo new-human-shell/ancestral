@@ -8,12 +8,13 @@ window.FarmYard=(()=>{
     axe:['Axe','Chop a tree for wood'],pick:['Pickaxe','Break a rock for stone'],
     can:['Watering can','Water a bed or refill at the well or pond'],
     sickle:['Sickle','Cut grass or bring in a ripe crop'],line:['Fishing line','Cast at the pond'],
-    seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Add someone nearby to Contacts'],pack:['Backpack','Supplies and rest']
+    seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Add someone nearby to Contacts'],
+    glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean'};
   const names={seeds:'Seeds',wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',...crops};
   const full=12,capacity=5,minute=60000;
-  let belt,meter,water,seeds,buttons,selected='phone',last='',visible=false,redrawAt=Infinity;
+  let belt,meter,water,seeds,buttons,selected='phone',glasses=false,last='',visible=false,redrawAt=Infinity;
   const clock=()=>{
     const t=FarmDay.time();
     return Date.UTC(t.year,t.month,t.day)/86400000;
@@ -47,6 +48,11 @@ window.FarmYard=(()=>{
   const say=line=>FarmGame.note(line,3.5);
   function choose(tool,cycle=false){
     if(FarmHands.busy||!tools[tool])return;
+    // Glasses are worn, leaving both hands and the current tool available.
+    if(tool==='glasses'){
+      glasses=!glasses;
+      update();say(glasses?'Glasses on · Live players stay the same':'Glasses off');return;
+    }
     if(!cycle&&tool==='pack')return pack();
     if(!cycle&&tool==='card'&&selected===tool)return FarmCards.book();
     if(!cycle&&tool==='phone'&&selected===tool)return FarmLife.open('phone');
@@ -54,11 +60,11 @@ window.FarmYard=(()=>{
     update();say(tools[selected][0]+' · '+tools[selected][1]);
   }
   function cycle(step){
-    const ids=Object.keys(tools),i=ids.indexOf(selected);
+    const ids=Object.keys(tools).filter(k=>k!=='glasses'),i=ids.indexOf(selected);
     choose(ids[(i+step+ids.length)%ids.length],true);
   }
   function mount(){
-    FarmHands.cancel();if(belt){last='';selected='phone';redrawAt=Infinity;return;}
+    FarmHands.cancel();glasses=false;if(belt){last='';selected='phone';redrawAt=Infinity;return;}
     const stage=document.querySelector('.farm-stage');
     belt=document.createElement('div');belt.className='yard-belt';belt.role='group';
     belt.setAttribute('aria-label','Yard tools');belt.hidden=true;
@@ -67,7 +73,8 @@ window.FarmYard=(()=>{
     for(const [key,[title,hint]] of Object.entries(tools)){
       const b=document.createElement('button');b.type='button';b.dataset.tool=key;
       b.setAttribute('aria-label',title);b.title=title+' · '+hint;
-      b.append(FarmYardArt.icon(key));b.onclick=()=>choose(key);
+      if(key==='glasses')b.setAttribute('aria-keyshortcuts','G');
+      b.append(key==='glasses'?FarmGlasses.icon():FarmYardArt.icon(key));b.onclick=()=>choose(key);
       belt.append(b);buttons[key]=b;
     }
     toggle=document.createElement('button');toggle.type='button';toggle.className='belt-latch';
@@ -84,7 +91,7 @@ window.FarmYard=(()=>{
         return;
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
-      const tool=['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
+      const tool=e.key.toLowerCase()==='g'?'glasses':['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
       if(tool){e.preventDefault();choose(tool);}
     });
     setInterval(()=>{
@@ -96,15 +103,15 @@ window.FarmYard=(()=>{
   function update(){
     if(!visible||!belt)return;
     const q=read(),label='Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity+'   ·   Seeds '+q.stuff.seeds;
-    if(last===label+selected)return;
-    last=label+selected;meter.title=label;meter.setAttribute('aria-label',label);
+    if(last===label+selected+glasses)return;
+    last=label+selected+glasses;meter.title=label;meter.setAttribute('aria-label',label);
     meter.textContent='⚡ '+q.energy+' / '+full;
     meter.classList.toggle('tired',q.energy<3);
     water.textContent=q.water;
     seeds.textContent=q.stuff.seeds;
     buttons.seeds.setAttribute('aria-label','Seeds · '+q.stuff.seeds+' left');
     buttons.can.setAttribute('aria-label','Watering can · '+q.water+' of '+capacity);
-    for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k===selected));
+    for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k==='glasses'?glasses:k===selected));
     const button=document.getElementById('farm-telephone');
     button?.setAttribute('aria-label','Y · Use tool · '+tools[selected][0]);
   }
@@ -312,5 +319,6 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,choose,addSeeds,get selected(){return selected;}};
+  return {mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,choose,addSeeds,
+    get selected(){return selected;},get glasses(){return glasses&&!FarmLife.visiting;}};
 })();

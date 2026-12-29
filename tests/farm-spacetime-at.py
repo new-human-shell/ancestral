@@ -68,11 +68,10 @@ def run(browser):
     # Set @ always bookmarks the player, even with a pending destination.
     show()
     edit('2023-10-31','19:42')
-    p.locator('#st input[type=search]').fill('beijing')
-    p.locator('[data-destination=place-beijing-home]').tap()
+    p.locator('#st input[type=search]').fill('梅玫')
     press('set-at')
     assert '1995-04-11 · 00:00' in p.locator('.st-at').inner_text()
-    press('go')
+    p.locator('[data-destination=place-beijing-home]').tap()
     assert place()['map']=='beijing-home' and minute()==[2023,10,31,1182,False]
     p.reload()
     step()

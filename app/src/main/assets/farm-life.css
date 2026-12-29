@@ -62,7 +62,7 @@
 
 /* Only the personal handset has a fixed bottom row. */
 #modal .pocket-main .pocket-apps.pocket-pins{
-  flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;min-height:0;
+  flex:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;min-height:0;
   margin:6px 0 0;padding:4px 0;background:#eef3ff1c;border-radius:12px;
   box-shadow:inset 0 1px #fff3c84d,0 2px #13192590;
 }

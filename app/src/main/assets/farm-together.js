@@ -156,8 +156,10 @@ window.FarmTogether=(()=>{
       live=hidden()||state.paused?null:msg.presence||null;last=performance.now();
       lease=Math.max(0,Math.min(msg.presenceMs??12000,12000));
       if(!live)remote=null;
-      if(!was&&live&&before==='together')announce(title(state.other)+' is here.');
-      if(was&&!live&&before==='together')announce(title(state.other)+' stepped away.');
+      if(before==='together'&&FarmFollow.target!==state.other){
+        if(!was&&live)announce(title(state.other)+' is here.');
+        if(was&&!live)announce(title(state.other)+' stepped away.');
+      }
     }
     if(before!==msg.state||seq!==revision)save();
     if(before!==msg.state){

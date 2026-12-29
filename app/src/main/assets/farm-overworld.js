@@ -752,5 +752,5 @@ window.FarmOverworld=(()=>{
     draw();
   }
   FarmLife.register({overworld:open});
-  return {open,register,world,localRides};
+  return {open,register,world,localRides,people,visit};
 })();

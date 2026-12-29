@@ -1,10 +1,10 @@
-/* Only a live trail belongs to the shared room. A zombie walks the routine
-   already running in this copy of the game, even in a solo story. */
+/* Only a confirmed trail belongs to the shared room. Otherwise follow
+   the character's ordinary walk, even in a solo story. */
 'use strict';
 window.FarmFollow=(()=>{
   const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna'};
   const name=k=>Object.hasOwn(names,k)?names[k]:'That player';
-  const missing=k=>'Zombie '+name(k)+' has no reachable routine here.';
+  const missing=k=>'Can’t reach '+name(k)+' here.';
   let active='',zombie=false,request=null,renewAt=Infinity,chip;
   function label(){
     if(!chip&&active){
@@ -14,10 +14,9 @@ window.FarmFollow=(()=>{
     }
     if(!chip)return;
     chip.hidden=!active;
-    const who=(zombie?'Zombie ':'')+name(active);
-    chip.classList.toggle('zombie',zombie);
+    const who=name(active);
     chip.textContent=active?'Following '+who+'  ×':'';
-    chip.setAttribute('aria-label','Stop following '+who+(zombie?' · Computer-controlled':' · Live'));
+    chip.setAttribute('aria-label','Stop following '+who);
   }
   function end(reason='',release=true){
     if(!active&&!request)return false;
@@ -40,7 +39,6 @@ window.FarmFollow=(()=>{
       return reason;
     }
     active=role;zombie=true;label();
-    FarmGame.note('Following Zombie '+name(role)+' · Computer-controlled',5);
     return '';
   }
   function start(role,valid=()=>true){
@@ -64,7 +62,7 @@ window.FarmFollow=(()=>{
     if(sent!==request)return;
     const role=sent?.role??active;
     if(!role){request=null;return;}
-    if(zombie)return;
+    if(zombie&&!sent?.resume)return;
     if(sent?.valid&&!sent.valid())return end('');
     if(!FarmSpaceTime.allowed())return end('Space Time access expired.');
     if(msg.followError==='cycle')return end('Causality paradox. '+(msg.cycle||[]).map(name).join(' → ')+'.',false);
@@ -74,23 +72,23 @@ window.FarmFollow=(()=>{
     if(!pose){
       // The player may have stepped away between a tap and the reply.
       // A running trail waits for step() so a new room never closes a dialog.
-      if(sent?.resolve){
-        request=null;
-        if(msg.following===role){request={role:''};FarmTogether.flush();}
-        sent.resolve(local(role));
-      }else request=null;
+      request=null;
+      if(sent&&msg.following===role){request={role:''};FarmTogether.flush();}
+      if(sent?.resolve)sent.resolve(local(role));
       return;
     }
-    if(msg.following!==role)return end('Live follow ended. Choose '+name(role)+' again.',false);
+    if(msg.following!==role)return end('Stopped following.',false);
     if(sent&&msg.followUntil){
       const remaining=msg.followUntil-msg.now;
       renewAt=performance.now()+(remaining>16000?remaining-15000:remaining);
     }
+    // A reconnect must pass the same room, access and cycle checks as a
+    // first tap. Let the next walking frame move us, never dismiss a dialog.
+    if(sent?.resume)zombie=false;
     if(sent?.resolve){
       if(!FarmLife.household&&!FarmSpaceTime.at())FarmSpaceTime.setAt();
       if(!FarmGame.joinTrail(pose))return end('No safe landing here. Try again outside.');
       active=role;label();
-      FarmGame.note('Following '+name(role)+' live · B or walk to stop',4);
       sent.resolve('');
       FarmTogether.flush();
     }
@@ -102,8 +100,16 @@ window.FarmFollow=(()=>{
     const pose=FarmTogether.pose(active);
     if(zombie){
       if(pose){
-        end(name(active)+' is live again. Choose Follow to join them.');
+        // One outstanding request, bounded even if the connection stalls.
+        // Don't follow a remote position before the room grants this trail.
+        if(!request){
+          request={role:active,resume:true,until:performance.now()+15000};
+          FarmTogether.flush();
+        }else if(request.resume&&performance.now()>=request.until)end('Stopped following.');
         return null;
+      }
+      if(request?.resume){
+        request={role:''};FarmTogether.flush();
       }
       const npc=FarmGame.localTrail(active);
       if(!npc)end(missing(active));

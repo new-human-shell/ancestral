@@ -36,7 +36,7 @@ window.FarmPocket=(()=>{
   }
   function messages(prefer){
     const storm=FarmIV.phone(FarmDay.time());
-    FarmDirectory.open('messages',directory(thread),[together,back],[
+    FarmDirectory.open('messages',directory(thread),[['Message history',()=>FarmMail.open(),'message-history','Letters from Ancestral players'],together,back],[
       storm,familyNow()&&['Howse · family chat',()=>FarmDevices.family(),'family']
     ],[],prefer==='game'?'game':'');
   }

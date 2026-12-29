@@ -18,6 +18,11 @@ def run(browser):
     assert not ev("FarmSpaceTime.open()")
     linked(p)
     assert ev("FarmSpaceTime.allowed()&&!FarmTogether.active()&&!FarmTogether.members().length")
+    ev("""()=>{
+      window.trailNotes=[];
+      const note=FarmGame.note;
+      FarmGame.note=(text,...args)=>{trailNotes.push(text);return note(text,...args)};
+    }""")
     chip=p.locator('#farm-trail')
 
     def step(ms=180):
@@ -35,7 +40,10 @@ def run(browser):
     def near(role,place):
         assert ev("role=>FarmFollow.zombie&&FarmFollow.target===role&&!modal.open",role),ev(
             "[FarmFollow.target,FarmFollow.zombie,modal.innerText,FarmGame.presence()]")
-        assert chip.is_visible() and 'zombie '+role in chip.inner_text().lower(),chip.inner_text()
+        assert chip.is_visible() and chip.inner_text()=='Following '+role.title()+' ×',chip.inner_text()
+        assert chip.get_attribute('aria-label')=='Stop following '+role.title()
+        assert not chip.evaluate("el=>el.classList.contains('zombie')")
+        assert not ev("trailNotes.some(text=>/zombie|computer-controlled|live again|following .* live/i.test(text))")
         assert ev("!FarmFollow.outgoing()?.role")
         s=farm['data'](p)
         assert (s['area'] or s['scene'])==place,(s['area'],s['scene'],s['time'])
@@ -55,7 +63,7 @@ def run(browser):
     ev("FarmLondon.travel('bank')")
     origin=ev("FarmSpaceTime.at()")
     field=search('follow Jason')
-    assert 'zombie' not in p.locator('.st-list [data-follow=jason]').inner_text().lower()
+    assert p.locator('.st-list [data-follow=jason]').inner_text()=='Follow Jason · You'
     field.press('Enter')
     assert 'yourself' in p.locator('.st-msg').inner_text() and not ev('FarmFollow.target')
     p.locator('[data-st=back]').tap()
@@ -64,8 +72,7 @@ def run(browser):
     assert not p.locator('.st-list [data-follow=jason]').count()
     for role in ('ramya','mei','luna'):
         row=p.locator('.st-list [data-follow='+role+']')
-        label=row.inner_text().lower()
-        assert 'zombie '+role in label and 'computer-controlled' in label and 'live' not in label,label
+        assert row.inner_text()=='Follow '+role.title()
     p.locator('.st-list [data-follow=ramya]').tap()
     step(300)
     start,first=near('ramya','outside')
@@ -96,6 +103,32 @@ def run(browser):
     near('luna','rabbit')
     p.keyboard.press('ArrowRight')
     stopped()
+    # A returning position is not permission. Wait for a single server grant,
+    # reject a cycle, and disregard a delayed reply after the player cancels.
+    search('follow Mei').press('Enter')
+    step()
+    near('mei','rabbit')
+    ev("""()=>{
+      window.oldPose=FarmTogether.pose;window.oldFlush=FarmTogether.flush;
+      window.flushCount=0;
+      FarmTogether.pose=role=>role==='mei'?{...FarmGame.presence(),place:'panera'}:null;
+      FarmTogether.flush=()=>{flushCount++};
+    }""")
+    step(1300)
+    assert ev("flushCount===1&&FarmFollow.zombie&&FarmFollow.outgoing().role==='mei'&&FarmGame.presence().place==='rabbit'")
+    ev("FarmFollow.confirm(FarmFollow.outgoing(),{following:'',followError:'cycle',cycle:['jason','mei','jason']})")
+    stopped()
+    assert ev("flushCount===1&&trailNotes.at(-1).includes('Causality paradox')")
+    ev("FarmTogether.pose=oldPose")
+    search('follow Mei').press('Enter')
+    step()
+    ev("FarmTogether.pose=()=>({...FarmGame.presence(),place:'panera'})")
+    step()
+    ev('window.grant=FarmFollow.outgoing()')
+    chip.tap()
+    ev("FarmFollow.confirm(grant,{following:'mei'});FarmTogether.pose=oldPose;FarmTogether.flush=oldFlush")
+    stopped()
+    assert ev("FarmGame.presence().place==='rabbit'")
     ev("FarmKin.start('mei')")
     step()
     assert ev("FarmLife.role==='mei'")
@@ -120,4 +153,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS offline Follow, labelled local actors, movement, schedule transitions and cancellation')
+    print('PASS offline Follow, neutral names, movement, schedule transitions, reconnect safety and cancellation')

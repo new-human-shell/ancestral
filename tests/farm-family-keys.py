@@ -182,32 +182,44 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         # Upon disconnect, the follower should find only the local Ramya at home.
         r.evaluate("FarmDay.previewMoment(Date.UTC(2026,11,14,12,10)/60000);FarmGame.visitPlace('panera');FarmTogether.flush()")
         until(a,"FarmGame.presence().place==='panera'&&FarmDay.time().minutes===730")
-        # Mei leaves the picker open. Its label must follow Ramya's availability.
+        # The same name stays on the picker and trail through both transitions.
+        a.evaluate("""()=>{
+          window.trailNotes=[];
+          const note=FarmGame.note;
+          FarmGame.note=(text,...args)=>{
+            // The return to the house may also trigger ordinary dialogue.
+            if(/follow|stepped away|is here|live|zombie|computer-controlled/i.test(text))trailNotes.push(text);
+            return note(text,...args);
+          };
+        }""")
+        chip=a.locator('#farm-trail')
+        assert chip.inner_text()=='Following Ramya ×'
+        assert chip.get_attribute('aria-label')=='Stop following Ramya'
         assert m.evaluate('FarmSpaceTime.open()')
         m.locator('#st input[type=search]').fill('follow Ramya')
         row=m.locator('.st-list [data-follow=ramya]')
-        row.filter(has_text='Live').wait_for(timeout=10000)
+        assert row.inner_text()=='Follow Ramya'
         r.evaluate("FarmTogether.background()")
         until(a,"FarmFollow.zombie&&FarmFollow.target==='ramya'&&!FarmTogether.pose('ramya')")
-        assert 'zombie ramya' in a.locator('#farm-trail').inner_text().lower()
+        assert chip.inner_text()=='Following Ramya ×'
+        assert not a.evaluate('trailNotes'),a.evaluate('trailNotes')
         assert a.evaluate("FarmGame.presence().place==='rabbit'&&FarmGame.inspect().actors.filter(x=>x.role==='ramya'&&!x.id.startsWith('porch:')).length===1")
-        row.filter(has_text='Zombie Ramya').wait_for(timeout=10000)
-        a.locator('#farm-trail').tap()
+        assert row.inner_text()=='Follow Ramya'
+        chip.tap()
         follow(a,'ramya')
         assert a.evaluate("FarmFollow.zombie&&!FarmFollow.outgoing()?.role")
-        # A newly connected player needs an explicit follow. A local trail should
-        # never silently start following the person on another device.
+        # The existing trail requests a fresh grant from the room. It resumes
+        # without another tap and the server still refuses a reciprocal cycle.
+        a.evaluate('trailNotes.length=0')
         r.evaluate('FarmTogether.foreground();FarmTogether.flush()')
-        until(a,"!!FarmTogether.pose('ramya')&&!FarmFollow.target")
-        row.filter(has_text='Live').wait_for(timeout=10000)
-        assert 'zombie' not in row.inner_text().lower()
+        until(a,"!!FarmTogether.pose('ramya')&&FarmFollow.target==='ramya'&&!FarmFollow.zombie&&FarmGame.presence().place==='panera'")
+        assert row.inner_text()=='Follow Ramya'
+        assert not a.evaluate('trailNotes'),a.evaluate('trailNotes')
         m.evaluate('closeModal()')
-        assert not a.locator('#farm-trail').is_visible()
-        assert a.evaluate("FarmGame.presence().place==='rabbit'")
-        follow(a,'ramya')
-        assert a.evaluate("!FarmFollow.zombie&&FarmGame.presence().place==='panera'")
-        assert 'zombie' not in a.locator('#farm-trail').inner_text().lower()
-        a.locator('#farm-trail').tap()
+        assert chip.inner_text()=='Following Ramya ×'
+        assert chip.get_attribute('aria-label')=='Stop following Ramya'
+        paradox(r,'jason')
+        chip.tap()
         assert not a.evaluate('FarmFollow.target')
         for page in (a,r):page.evaluate('FarmDay.localTime()')
         # A locked room would normally put Ramya on the pavement. Never
@@ -218,7 +230,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
             const after=FarmGame.presence();
             return !locked&&here.place===after.place&&here.day===after.day;
         }""")
-        print('PASS live follow, trailing, room and clock changes, cycles, manual cancel, zombie fallback and live re-selection')
+        print('PASS follow, trailing, room and clock changes, cycles, manual cancel, quiet fallback and automatic reconnection')
         redeem(tablet,invite('mei','+12025550110'),'mei',True)
         until(m,'!FarmTogether.familyActive()',timeout=15000)
         # A verified family member can vouch for someone else without assigning a reserved role.

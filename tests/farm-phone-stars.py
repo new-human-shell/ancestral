@@ -100,7 +100,7 @@ def run(browser):
         bb=source.bounding_box()
         sx,sy=bb['x']+bb['width']/2,bb['y']+bb['height']/2
         rect=p.locator('.pocket-pins' if target else '.pocket-dock').bounding_box()
-        tx=rect['x']+rect['width']*((target-.5)/4 if target else .5)
+        tx=rect['x']+rect['width']*((target-.5)/5 if target else .5)
         ty=rect['y']+rect['height']/2
         touch('Start',sx,sy)
         p.clock.run_for(600)
@@ -113,26 +113,26 @@ def run(browser):
         p.clock.run_for(100)
         assert not errors,errors
 
-    pins('calls','messages','invite','globe')
+    pins('calls','messages','invite','globe','contacts')
     assert p.locator('[data-shortcut=globe]').inner_text()=='Earth'
     drag('camera',2,cancel=True)
-    pins('calls','messages','invite','globe')
+    pins('calls','messages','invite','globe','contacts')
     drag('camera',2)
-    pins('calls','camera','invite','globe')
+    pins('calls','camera','invite','globe','contacts')
     drag('globe',1)
-    pins('globe','calls','camera','invite')
+    pins('globe','calls','camera','invite','contacts')
     drag('calls',None)
-    pins('globe',None,'camera','invite')
+    pins('globe',None,'camera','invite','contacts')
     drag('messages',2)
-    pins('globe','messages','camera','invite')
+    pins('globe','messages','camera','invite','contacts')
     p.reload()
     p.clock.run_for(320)
     click('#farm-telephone')
-    pins('globe','messages','camera','invite')
+    pins('globe','messages','camera','invite','contacts')
     p.locator('[data-app=camera]').press('Delete')
-    pins('globe','messages',None,'invite')
+    pins('globe','messages',None,'invite','contacts')
     p.locator('[data-app=calls]').press('Alt+3')
-    pins('globe','messages','calls','invite')
+    pins('globe','messages','calls','invite','contacts')
     click('[data-shortcut=invite]')
     assert p.locator('[data-choice=invite-luna]').count()==1
     click('#modal .close')
@@ -166,7 +166,7 @@ def run(browser):
         p.set_viewport_size({'width':w,'height':h})
         p.clock.run_for(320)
         shot(str(w))
-        pins('globe','messages','calls','invite')
+        pins('globe','messages','calls','invite','contacts')
         assert ev("modal.scrollHeight<=modal.clientHeight+1")
     # The list scrolls naturally if moved before a long hold, while the pin row stays fixed.
     box=p.locator('.pocket-dock').bounding_box()
@@ -180,9 +180,9 @@ def run(browser):
     p.wait_for_timeout(160)
     assert ev("document.querySelector('.pocket-dock').scrollTop>20")
     assert base==p.locator('.pocket-pins').bounding_box()
-    pins('globe','messages','calls','invite')
+    pins('globe','messages','calls','invite','contacts')
     drag('videos',1)
-    pins('videos','messages','calls','invite')
+    pins('videos','messages','calls','invite','contacts')
     assert not errors, errors
     p.close()
 

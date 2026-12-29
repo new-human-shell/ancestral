@@ -68,7 +68,7 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
 .belt-latch[aria-expanded=false]::after{transform:rotate(180deg)}
 .yard-belt.away:not(.folded) button[data-tool]{display:grid}
 .yard-belt.folded button[data-tool][aria-pressed=false]{display:none}
-.yard-belt.away.folded[data-mode=auto] button:is([data-tool=phone],[data-tool=card],[data-tool=pack]){display:grid}
+.yard-belt.away.folded[data-mode=auto] button:is([data-tool=phone],[data-tool=card],[data-tool=glasses],[data-tool=pack]){display:grid}
 .yard-belt.away .belt-latch{display:grid!important}
 .yard-belt.folded{left:auto;right:8px;transform:none}
 .yard-belt.folded button[data-tool]{width:40px}

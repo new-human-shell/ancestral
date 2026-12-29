@@ -1,0 +1,162 @@
+"""A five-place phone dock on first use, after upgrading and after touch edits."""
+import os
+from pathlib import Path
+import runpy
+
+from playwright.sync_api import sync_playwright
+from space_access import linked
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p, errors = farm['household'](browser, 10, 0)
+    p.context.set_offline(True)
+    p.set_default_timeout(4000)
+    ev = p.evaluate
+    client = p.context.new_cdp_session(p)
+    ordinary = ['calls', 'messages', 'invite', 'globe', 'contacts']
+    developer = ['calls', 'messages', 'spacetime', 'invite', 'globe']
+
+    def step(ms=140):
+        p.clock.run_for(ms)
+        assert not errors, errors
+
+    def pins(expected):
+        actual = ev("[...modal.querySelectorAll('.pocket-pins>*')].map(el=>el.dataset.app||null)")
+        assert len(actual) == 5 and actual == expected, actual
+        assert ev("""modal.open && modal.dataset.kind==='life-phone' &&
+            !modal.querySelector('.pin-ghost,.pin-lifted,.pin-target') &&
+            modal.scrollWidth<=modal.clientWidth+1 && modal.scrollHeight<=modal.clientHeight+1""")
+        assert ev("""() => {
+            const buttons=[...modal.querySelectorAll('.pocket-apps button')];
+            return new Set(buttons.map(b=>b.dataset.app)).size===buttons.length &&
+              buttons.every(b=>b.scrollWidth<=b.clientWidth+1 && b.scrollHeight<=b.clientHeight+1);
+        }"""), ev("""[...modal.querySelectorAll('.pocket-apps button')].filter(
+            b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1).map(b=>b.innerText)""")
+        if expected[2] == 'spacetime':
+            assert ev("""() => {
+              const row=modal.querySelector('.pocket-pins').getBoundingClientRect();
+              const button=modal.querySelector('[data-app=spacetime]').getBoundingClientRect();
+              return Math.abs(row.left+row.width/2-button.left-button.width/2)<1;
+            }""")
+
+    def open_phone(expected, saved=None):
+        if ev('modal.open'):
+            p.tap('#modal .close')
+            step()
+        if saved is not None:
+            assert ev("pins=>FarmLife.set('phonePins',pins)", saved)
+        p.tap('#farm-telephone')
+        step()
+        pins(expected)
+
+    def drag(source, target):
+        # Use the actual pin hitboxes, including the narrow fifth cell.
+        def center(selector):
+            box = p.locator(selector).bounding_box()
+            return box['x']+box['width']/2, box['y']+box['height']/2
+
+        sx, sy = center(f'.pocket-pins>:nth-child({source})')
+        tx, ty = center(f'.pocket-pins>:nth-child({target})' if target else '.pocket-dock')
+
+        def touch(kind, x=0, y=0):
+            client.send('Input.dispatchTouchEvent', dict(
+                type='touch'+kind, touchPoints=[] if kind == 'End' else [dict(x=x, y=y)]))
+
+        touch('Start', sx, sy)
+        step(620)
+        for i in range(1, 6):
+            touch('Move', sx+(tx-sx)*i/5, sy+(ty-sy)*i/5)
+        if target:
+            assert p.locator(f'.pocket-pins>.pin-target:nth-child({target})').count() == 1
+        touch('End')
+        step()
+
+    assert not ev('FarmSpaceTime.allowed()')
+    open_phone(ordinary)
+    assert p.locator('[data-app=spacetime]').count() == 0
+    p.tap('#modal .close')
+    linked(p)
+    assert ev('FarmSpaceTime.allowed()')
+    open_phone(developer)
+    for w, h in ((320, 568), (390, 844), (740, 340)):
+        p.set_viewport_size(dict(width=w, height=h))
+        step()
+        p.locator('[data-app=system]').evaluate("b=>b.scrollIntoView({block:'center'})")
+        step()
+        pins(developer)
+        for app, name in [('system', 'System'), ('spacetime', 'Space Time')]:
+            b = p.locator(f'[data-shortcut={app}]')
+            assert b.inner_text() == name and b.get_attribute('aria-label').startswith(name)
+            assert b.evaluate("""b=>{
+                const c=b.querySelector('canvas'), box=b.getBoundingClientRect(),
+                  parent=b.parentElement.getBoundingClientRect();
+                return c.width===72 && c.height===72 && c.clientWidth>=32 &&
+                  box.top>=parent.top-1 && box.bottom<=parent.bottom+1;
+            }"""), (w, app)
+        if os.getenv('SNAPS'):
+            p.screenshot(path=Path(os.environ['SNAPS'])/f'phone-five-{w}.png')
+    p.tap('[data-app=system]')
+    step()
+    assert p.locator('#modal-title').inner_text() == 'System'
+    open_phone(developer)
+    p.tap('[data-app=spacetime]')
+    step()
+    assert ev("modal.dataset.kind==='spacetime'")
+
+    p.set_viewport_size(dict(width=320, height=568))
+    old = ['camera', 'videos', 'system', 'contacts']
+    open_phone(old[:2]+['spacetime']+old[2:], old)
+    placed = ['spacetime', 'camera', 'messages', 'globe']
+    open_phone(placed+['contacts'], placed)
+    placed = ['spacetime', 'contacts', 'camera', 'invite']
+    open_phone(placed+['globe'], placed)
+    custom = ['camera', 'notes', 'messages', 'system', 'globe']
+    open_phone(custom, custom)
+    assert p.locator('.pocket-dock [data-app=spacetime]').count() == 1
+    custom = ['system', 'messages', 'notes', 'globe', 'spacetime']
+    open_phone(custom, custom)
+    drag(5, 2)
+    pins(['system', 'spacetime', 'messages', 'notes', 'globe'])
+    drag(2, 5)
+    pins(custom)
+    drag(5, None)
+    pins(custom[:4]+[None])
+    p.reload()
+    step(320)
+    open_phone(custom[:4]+[None])
+    p.locator('[data-app=camera]').press('Alt+5')
+    step()
+    pins(custom[:4]+['camera'])
+    assert ev("FarmLife.get('phonePins')") == custom[:4]+['camera']
+    client.detach()
+    p.close()
+
+    # Access depends on the person too, even with a family connection.
+    p, errors = farm['household'](browser, 10, 0)
+    p.context.set_offline(True)
+    linked(p)
+    ev = p.evaluate
+    for name in ('Mei', 'Ramya', 'Luna', 'Mark'):
+        ev("name=>FarmGame.refresh({profile:state.members.find(m=>m.name===name)})", name)
+        eligible = name in ('Mei', 'Ramya')
+        assert ev('FarmSpaceTime.allowed()') == eligible, name
+        open_phone(developer if eligible else ordinary)
+        assert p.locator('[data-app=spacetime]').count() == int(eligible)
+        p.tap('#modal .close')
+        step()
+    # A non-developer who already used Contacts should still get five
+    # distinct apps, even when the old Inbox shortcut becomes Messages.
+    open_phone(['notes', 'contacts', 'messages', 'calls', 'camera'],
+               ['notes', 'contacts', 'inbox', 'calls'])
+    placed = ['contacts', 'camera', 'invite', 'globe']
+    open_phone(placed+['calls'], placed)
+    p.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS five phone pins, developer center, layout upgrades, touch reorder, unpin, reload and roles')

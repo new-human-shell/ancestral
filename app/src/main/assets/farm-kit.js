@@ -3,7 +3,7 @@
 'use strict';
 window.FarmKit=(()=>{
   const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
-  const choices={text:['quick','slow','instant'],belt:['auto','small','full'],pad:['right','left']};
+  const choices={text:['quick','slow','instant'],belt:['auto','small','full'],pad:['right','left'],glasses:FarmGlasses.modes};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
     {id:'boone',award:'Bachelor’s degree',where:'Appalachian State University',place:'Boone',at:20090531,date:'May 2009',color:'#bb7430'},
@@ -53,6 +53,7 @@ window.FarmKit=(()=>{
     paper='#fff8da',blue='#467aab',aqua='#79cdd1',navy='#294164',plum='#82446e',red='#b33940',rose='#ef5b4c',
     light='#b6d84d',leaf='#649235',pine='#23624c',teal='#31897c';
   function icon(k,tone){
+    if(k==='glasses')return FarmGlasses.icon();
     if(k==='mail')return FarmMail.envelope();
     if(k==='bag'||k==='can'){
       const c=FarmYardArt.icon(k==='bag'?'pack':'can');c.setAttribute('aria-hidden','true');return c;
@@ -202,6 +203,7 @@ window.FarmKit=(()=>{
         if(k==='belt')FarmYard.preference();
         if(k==='pad')applyPad();
       },v[0].toUpperCase()+v.slice(1));
+      if(k==='glasses')btn.prepend(FarmGlasses.preview(v));
       btn.dataset.option=k;btn.dataset.value=v;group.append(btn);
     }
     refresh();row.append(head,group);panel.append(row);
@@ -238,6 +240,10 @@ window.FarmKit=(()=>{
     panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     switcher(panel,'belt','Tool belt size','belt',choices.belt);
+    switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
+    const glasses=panel.lastElementChild;
+    glasses.classList.add('kit-glasses');
+    glasses.append(el('small','','Tap the glasses on your tool belt to spot automated characters. Live players stay the same.'));
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');
     light.classList.add('porch-open');light.id='kit-together';
     actions(panel,light,FarmIcons.button(panel));
