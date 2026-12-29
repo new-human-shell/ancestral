@@ -48,7 +48,7 @@ def run(browser):
         p.clock.fast_forward(100)
     assert not errors,errors
     assert 'Step through together' in lines[-1],lines[-6:]
-    for phrase in ['Uncle Jarrod','Independence Mall','Bunny','never call anybody','nap','Call Mei back',
+    for phrase in ['Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','Bunny','never call anybody','nap','Call Mei back',
                    'Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger',
                    'Visit completed on your behalf','Do I know you?','Step through together']:
         assert any(phrase in line for line in lines),phrase
