@@ -120,7 +120,7 @@ The phone starts in your hand. **ZL / ZR** cycle the belt. **Y** uses the select
 On a keyboard use the arrow keys or **WASD** to walk and **C** or **Y** to use a tool. Use `[`, `]` or the mouse wheel to change tools. **1–6** select the axe, pickaxe, can, sickle, line or seeds. **7** opens your bag, **8** selects the card and **9** selects the phone. Tab and Shift+Tab highlight destinations. Enter walks to one.
 
 - Use the axe on a tree, the pickaxe on a rock or the sickle on tall grass. The backpack counts what you keep. Use four wood and two stone to make the bench beside the house. Try sitting there with somebody.
-- You start with three seeds. For more, tap a seed packet dropped by the black cloud or walk over it. If you run out, select **Seeds** and tap an empty bed to call the cloud or find one seed in the soil.
+- Tap a packet dropped by YHWH or walk over it. The cloud brings carrots, wildflowers, sunflowers, beans, pumpkins, turnips and tomatoes. They grow year-round. See the varieties in **Backpack**. If you run out, select **Seeds** and tap an empty bed to call YHWH.
 - Select **Seeds**, tap one of the six empty beds and choose a crop. Water once, wait for a sprout, then harvest with the sickle after about a minute or the next farm day. The pond and well refill your can. A sunflower you grow can go in the memorial garden.
 - At the pond, cast your line. Pull when the float goes under. Take a breather from the backpack whenever you get tired.
 
@@ -506,15 +506,20 @@ Open **Phone → Invite → Manage players** to see your account options. If the
 
 The dock holds five apps. With access to Space Time, you’ll find it in the center between Calls and Messages on the left and Invite and Earth on the right. Hold and drag an app to pin it, replace a pinned app or rearrange the row. Drag an app off the dock to unpin it. **Phone → System → Sort by color** groups icons from red to violet with neutral colors last. Mei starts with this on. Other players start with alphabetical order. Each player’s setting and dock are saved separately.
 
+- In **Contacts → Potential Humans**, a matching phone number shows the character’s current face. If you see an initial, tap it to link a character to the number on this device. The link only changes the portrait.
 - **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
 - **GPT** keeps its conversations on this device. Try dictation and edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, review **Release → Open in ChatGPT**. Check the account and send the new Work draft there. Its text can appear in browser history. **Set up Dot** walks you through emailing a request from your ChatGPT account address. For long requests try **Email Dot** or **Share**.
-- **Music** searches the original score and the **YHWH El** shelf as you type. Press Enter to play the first match. The recordings need a connection. Tap the heart to keep a track or choose a picture to turn it into a pixel cover on this device. Find a movie on a town walk or get a reel in **Videos**.
+- **Music** searches the original score and the **YHWH El** shelf as you type. Press Enter to play the first match. Videos play inside **Library**. Keep browsing while you listen, tap another song to switch, or use the small × next to the title to close the video. Recordings need a connection. Tap the heart to keep a track or choose a picture to turn it into a pixel cover on this device. Find a movie on a town walk or get a reel in **Videos**.
+- **Videos → Home movies** plays videos you choose on your device. Try **Pixels**, or double-tap the left or right half to jump ten seconds. Slide up or down on the left for brightness and on the right for volume where supported. **Pixel shorts** keeps your in-game reels.
+- **Images** opens photos you choose. On supported computers you can also pick a folder and explore its subfolders. **Reality** draws the picture in the game’s palette. Tap **Fiction** to see the original. Your selections in Images and Home movies stay on this device. Closing Images clears the selection. The next person to open it sees an empty viewer.
 - **Yahweh → Health → Cycle** keeps separate calendars for real life and your character. The real journal stays on this device. A surprise in the game has no effect on it.
 - **Phone → Invite → Manage players → Pressed flowers** is for players 18 and older with a verified account. Choose **Account settings** first if you see a list of devices. Both adults must opt in. Each pair makes its own choices in private.
 - **Optional Headgear** includes a red Santa hat. Switch hats or take it off whenever you like.
-- **Updates** checks for new versions when you return. Open or refresh [Ancestral](https://ld0.org/ancestral/) to pick up the latest verified web release. If you start playing while it downloads, switch when you're ready with **Y → Updates → Refresh now**. Your saved game stays in this browser. On iPhone, choose **Share → Add to Home Screen** in Safari. Android asks you to approve installation of a verified download.
+- **Updates** checks for new versions when you return. Open or refresh [Ancestral](https://ld0.org/ancestral/) to pick up the latest verified web release. If you start playing while it downloads, switch when you're ready with **Y → Updates → Refresh now**. Your saved game stays in this browser. On iPhone, choose **Share → Add to Home Screen** in Safari. Android asks you to approve installation of a verified download. Updates remember your city and position for this character. If a place disappears from the game, talk to Author, Reader or Mathematics at the **End of Time**, then take the ribbon back to the present.
 
 ## Walkies, a workout and sweet tea
+
+On Cherokee Lane, take the steps to the living room or enter through the garage. Jason and Mei have keys from February 1, 2021 through June 30, 2025. Luna’s key starts working June 23, 2023 and Ramya’s on June 28, 2024. Both work through June 30, 2025. The street stays open year-round.
 
 In Wilmington, leave Mark and Susie’s by the **Family** mat. Walk left to the red Food sign. Each shop has its own menu and all three serve sweet tea. Look for a yellow star to get the Six Dollar Burger for $4. Take your order with you, sit in a booth or head to the umbrella tables.
 
@@ -534,7 +539,7 @@ With a linked family role or eligible upgrade, open **Phone → Space Time**. It
 
 Tap **@** to go home in the present. **Set @** saves your current place and time for this character. **Reset @** restores home, including the family’s Wilmington visit. If an older version saved Austin as your first departure, tap **Reset @**, then **@**.
 
-Tap the dark **YHWH** cloud beside **Keep clock running** to hear “Abraham.” where you’re standing. It works indoors too. You can run ahead of the cloud or tap it again in Space Time to call it back.
+Tap the dark **YHWH** cloud beside **Keep clock running** to hear “Abraham.” where you’re standing. It works indoors too. When the cloud calls, the listener looks up, clasps their hands and bows gently. You can run ahead of the cloud or tap it again in Space Time to call it back.
 
 ## London on foot
 
@@ -581,7 +586,7 @@ Verify checkout, cancellation, return after closing the game, restoration and on
 
 ## The Church of We
 
-On Main Street in Pflugerville, walk east past Cowboys Fit. Look for the two press marks over the door. The room behind the stained glass has a lectern, a math class and a computer lab. Try folding a paper bird with the kids. The books open on the desk. Read the opening pages and first two chapters of Genesis and I Samuel offline. Tap the alphabet plates to enlarge them, open numbered notes or change the type size with **A−** and **A+**. Each book remembers your place. Samuel is a draft. Edition links open externally.
+On Main Street in Pflugerville, walk east past Cowboys Fit. Look for the two press marks over the door. The room behind the stained glass has a lectern, a math class and a computer lab. Try folding a paper bird with the kids. The books open on the desk. Both Genesis and I Samuel open at the title page. Read the original front matter and the first two chapters offline, or jump directly to chapter 1. Tap the alphabet plates to enlarge them, open numbered notes or change the type size with **A−** and **A+**. Each book remembers your place. Samuel is a draft. Edition links open externally.
 
 Elsewhere, watch for a loose page. Turn it over to see where the group meets. The condemned LD building on the walk from each airport has its own account of why the group no longer exists. Read to the bottom.
 
