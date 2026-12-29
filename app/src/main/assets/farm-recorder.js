@@ -21,10 +21,10 @@ window.FarmRecorder=(()=>{
     const display=supported&&!!navigator.mediaDevices?.getDisplayMedia;
     if(!game&&!display)return fallback('This browser can’t record video.');
     const options=[latest&&['Review last clip',preview,'review-clip'],
-      game&&['Record the game',()=>start(false),'record-game','The moving game scene only'],
-      display&&['Record the screen',()=>start(true),'record-screen','Choose a tab or screen to include menus and controls']];
-    sheet(FarmPage.text('Tap Stop when you’re done. You can describe a change while reviewing the clip.')+
-      FarmPage.fine('Up to two minutes of silent video. Check for private details before sharing.'),options);
+      game&&['Record the game',()=>start(false),'record-game','Hide menus and controls'],
+      display&&['Record my screen',()=>start(true),'record-screen','Choose a tab or screen, including menus and controls']];
+    sheet(FarmPage.text('Tap Stop to watch or save your recording.')+
+      FarmPage.fine('Up to two minutes, without sound.'+(latest?' A new clip replaces the last one.':'')),options);
   }
   // Keep even video dimensions across device rotations. Upscale with hard
   // pixel edges so the small canvas survives video compression.
@@ -116,14 +116,16 @@ window.FarmRecorder=(()=>{
     if(!file)return open();
     const share=navigator.canShare?.({files:[file]});
     const root=sheet('<video controls playsinline aria-label="Recorded clip"></video>'+
-      FarmPage.fine((file.size/1048576).toFixed(2)+' MB · Save to keep a copy after leaving the game.'),[
-      ['Save recording',()=>save(file),'save-clip'],
-      window.FarmGPT&&['Describe a change',()=>FarmGPT.open(file),'clip-change'],
-      share&&['Share video',async()=>{
-        try{await navigator.share({files:[file]});}
-        catch(e){if(e.name!=='AbortError')toast('Save a copy to share it from Files.');}
-      },'share-clip'],
-      ['Discard',()=>{latest=null;open();},'discard-clip']]);
+      FarmPage.fine((file.size/1048576).toFixed(2)+' MB · Save to keep this clip. Check for private details before sharing.'),[
+      ['Save recording to device',()=>save(file),'save-clip'],
+      window.FarmGPT&&['Request a game change',()=>FarmGPT.open(file),'clip-change','Write a request in GPT'],
+      FarmPage.group('Share or delete',[
+        share&&['Share video',async()=>{
+          try{await navigator.share({files:[file]});}
+          catch(e){if(e.name!=='AbortError')toast('Save a copy to share it from Files.');}
+        },'share-clip'],
+        ['Discard this clip',()=>{latest=null;open();},'discard-clip']
+      ])]);
     const video=root.querySelector('video'),url=URL.createObjectURL(file);
     Object.assign(video.style,{width:'100%',maxHeight:'40vh',backgroundColor:'#203239'});
     video.src=url;

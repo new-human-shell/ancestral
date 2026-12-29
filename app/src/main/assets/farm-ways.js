@@ -20,16 +20,19 @@ window.FarmWays=(()=>{
       const size=Math.ceil((rows.length-at)/(n-parts.length));
       const block=rows.slice(at,at+size),names=block.map(title);
       const first=names[0],last=names.at(-1);
-      const label=first===last||!first||!last? (at+1)+' – '+(at+size):
-        first.length+last.length<40?first+(size===2?' & ':' … ')+last:first.slice(0,24)+' … '+last.slice(0,18);
-      parts.push(group(label,divide(block)));
+      const range='Choices '+(at+1)+'–'+(at+size);
+      // Long titles still need all their words. Give them the second line.
+      const label=first&&last&&first!==last?first+(size===2?' & ':' … ')+last:'';
+      parts.push(group(label&&label.length<=42?label:range,divide(block),label.length>42?label:''));
       at+=size;
     }
     return parts;
   }
   const nav=/^(?:back|close|leave|done|stay|guide|home|map|menu|present|exit|return|phone|clock|off-leave|off-phone|off-present|later-back|later-present)$/;
-  function layout(rows,kind){
-    if(rows.length<=4||rows.some(x=>x.ways))return divide(rows);
+  function layout(rows,kind,exit){
+    // Keep a thumb exit on the same page without swallowing the last two
+    // choices. Give a four-option scene its own grouping when it needs one.
+    if(rows.length<=(exit?3:4)||rows.some(x=>x.ways))return divide(rows);
     const plan=window.FarmPaths?.(kind,rows);
     if(plan)return divide(compact(plan));
     // Let the player act first. Navigation shares a separate branch on
@@ -37,11 +40,11 @@ window.FarmWays=(()=>{
     const travel=rows.filter(x=>nav.test(key(x)));
     const local=rows.filter(x=>!travel.includes(x));
     if(travel.length>=2&&local.length){
-      const away=group('Other places',travel,travel.slice(0,2).map(title).join(' · '));
+      const away=group('Where to next?',travel,travel.slice(0,2).map(title).join(' · '));
       if(local.length<=3)return [...local,away];
-      return [local[0],group('More here',local.slice(1),local.slice(1,3).map(title).join(' · ')),away];
+      return [local[0],group('More choices',local.slice(1),local.slice(1,3).map(title).join(' · ')),away];
     }
-    if(rows.length<=6)return [rows[0],rows[1],group('More here',rows.slice(2),rows.slice(2,4).map(title).join(' · '))];
+    if(rows.length<=6)return [rows[0],rows[1],group('More choices',rows.slice(2),rows.slice(2,4).map(title).join(' · '))];
     return divide(rows);
   }
   // A conditional row can disappear, including the last row of a whole branch.
@@ -61,9 +64,9 @@ window.FarmWays=(()=>{
     const controls=entries.filter(isTool);
     const options=entries.filter(b=>!isTool(b));
     const exit=options.find(b=>!b.ways&&title(b)==='Step away');
-    let rows=compact(layout(options.filter(b=>b!==exit),kind));
+    let rows=compact(layout(options.filter(b=>b!==exit),kind,exit));
     if(exit)rows.push(exit);
-    if(rows.length>4)rows=[rows[0],rows[1],group('Nearby',rows.slice(2,-1)),rows.at(-1)];
+    if(rows.length>4)rows=[rows[0],rows[1],group('More choices',rows.slice(2,-1),rows.slice(2,-1).map(title).join(' · ')),rows.at(-1)];
     rows=compact(rows);
     if(!rows.some(row=>row.ways)){
       box.replaceChildren(...controls,...rows);

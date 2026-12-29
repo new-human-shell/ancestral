@@ -141,10 +141,39 @@ window.FarmJoin=(()=>{
     clock();wait(root,c);
     connectSender(c).catch(()=>{});
   }
+  function profileFor(person){
+    const sex=person.sex||person.appearance?.sex||'Female';
+    return {name:person.name,sex,appearance:AvatarMaker.normalize(person.appearance||AvatarMaker.preset(0,sex))};
+  }
+  function senderKey(){
+    const player=current();
+    return player&&!player.paused?player.key:FarmTrust.device();
+  }
+  // Multiple outgoing links can be valid at once. Never let the phone
+  // that issued a link accidentally redeem it with a fresh receiving key.
+  const issued='ancestral.outgoing-play.v1';
+  const recent=()=>Object.entries(read(issued)||{}).filter(([,row])=>row?.until>Date.now());
+  function remember(ticket){
+    const entries=new Map(recent());
+    entries.set(ticket.claim,{code:ticket.code,codeUntil:Date.now()+ticket.remainingMs,
+      until:Date.now()+(ticket.linkRemainingMs||ticket.remainingMs)});
+    localStorage.setItem(issued,JSON.stringify(Object.fromEntries(entries)));
+  }
+  async function contactOffer(contact,role,person,linked){
+    const key=senderKey(),profile=role?undefined:profileFor(person);
+    const r=await request('play-contact',{key},{contact,role,profile,linked});
+    if(key!==senderKey()||!r.role||r.role===r.host||r.role==='jason'||
+      (role?role!==r.role:!/^p[a-f0-9]{12}$/.test(r.role)))throw Error('Choose the contact again.');
+    if(r.joined)return {role:r.role,joined:true};
+    if(!/^[a-f0-9]{32}$/.test(r.claim)||!/^\d{6}$/.test(r.code))throw Error('Could not make a private link.');
+    remember(r);
+    if(!FarmTogether.familyActive())connectSender({key,role:r.host,group:r.group}).catch(()=>{});
+    return {role:r.role,url:url(r),name:roles[role]||person.name};
+  }
   async function offer(root,host,role,person){
     const box=root.querySelector('.join-offer');
     const label=roles[role]||person?.name;
-    const player=current(),key=player&&!player.paused?player.key:FarmTrust.device(),old=read(pending);
+    const key=senderKey(),old=read(pending);
     if(old?.founder&&old.key===key&&old.role===host&&old.name===label&&old.until>Date.now()){
       try{
         const status=await request('play-status',old);
@@ -155,12 +184,12 @@ window.FarmJoin=(()=>{
     }
     box.textContent='Getting a code…';
     try{
-      const profile=role?undefined:{name:person.name,sex:person.sex||'Female',appearance:AvatarMaker.normalize(person.appearance||AvatarMaker.preset(0,person.sex||'Female'))};
+      const profile=role?undefined:profileFor(person);
       const r=await request('play-offer',{key},{host,role,profile});
       if(!isShowing(root))return;
       if(!/^\d{6}$/.test(r.code))throw Error('Try again in a moment.');
       const c={key,founder:true,role:r.host||host,name:label,claim:r.claim,group:r.group,code:r.code,until:Date.now()+r.remainingMs,longLink:r.linkRemainingMs>3600000};
-      localStorage.setItem(pending,JSON.stringify(c));display(root,c);
+      remember(r);localStorage.setItem(pending,JSON.stringify(c));display(root,c);
     }catch(e){
       if(!isShowing(root))return;
       box.innerHTML=fine(e.message);
@@ -179,7 +208,7 @@ window.FarmJoin=(()=>{
   }
   async function join(claim,code,key){
     if(receivingNow)return;
-    if(read(pending)?.claim===claim)throw Error('Open your invitation on the other device.');
+    if(read(pending)?.claim===claim||recent().some(([id,r])=>id===claim||code&&code===r.code&&r.codeUntil>Date.now()))throw Error('Open your invitation on the other device.');
     receivingNow=true;
     try{
       const c=receiver(claim,code,key);
@@ -232,5 +261,5 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {preview,previewKey,redeem,manage,offer,pendingAction,resume,current,actor,portraits,pause};
+  return {preview,previewKey,redeem,manage,offer,contactOffer,pendingAction,resume,current,actor,portraits,pause};
 })();

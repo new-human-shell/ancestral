@@ -36,6 +36,7 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private WebView web;
+    private ContactImport contactImport;
     private Physical phone;
     private org.yhwh.runtime.NativeCapabilities capabilities;
     private MailboxClient mailbox;
@@ -98,6 +99,7 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.rgb(54,69,49));
         getWindow().getDecorView().setSystemUiVisibility(0);
         web = new WebView(this);
+        contactImport = new ContactImport(this,web);
         web.setBackgroundColor(Color.rgb(243,220,162));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
@@ -334,6 +336,9 @@ public final class MainActivity extends Activity {
                 catch(Exception e) { toast("No web browser available"); }
             });
         }
+        @JavascriptInterface public void importPeople(String token, boolean file) {
+            runOnUiThread(() -> contactImport.start(token,file));
+        }
         @JavascriptInterface public void pickContact() {
             runOnUiThread(() -> {
                 Intent i = new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI);
@@ -542,6 +547,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == ContactImport.FILE) { contactImport.result(result,data); return; }
         if(gpt!=null&&gpt.activityResult(request,result,data))return;
         if (phone != null && phone.result(request,result,data)) return;
         if(accounts!=null&&accounts.result(request,result,data))return;
@@ -636,6 +642,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
+        if (request == ContactImport.BOOK) { contactImport.permission(); return; }
         if (request == DevicePermissions.REQUEST || request == READ_SMS || request == SEND_SMS) {
             if (web != null && LocalAssets.HOME.equals(web.getUrl()))
                 web.evaluateJavascript("window.FarmSystem?.refresh?.()",null);

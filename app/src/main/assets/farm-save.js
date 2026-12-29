@@ -2,7 +2,7 @@
 // Keys are computed here, not taken from the file. Keep family backups separate.
 'use strict';
 window.FarmSave=(()=>{
-  const {show,text,fine,group}=FarmPage, limit=2000000, fields=['story','coins','pantry','refill'];
+  const {show,text,fine}=FarmPage, limit=2000000, fields=['story','coins','pantry','refill'];
   const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   const fits=s=>new Blob([s]).size<=limit;
   const canUse=()=>FarmGame.isOpen()&&!FarmLife.visiting;
@@ -10,10 +10,10 @@ window.FarmSave=(()=>{
   function menu(){
     if(!canUse())return toast('Return to your farm to save or load a game.');
     show('Save / load game',text(FarmGame.inspect().place+' · '+FarmPocket.date()),[
-      ['Save to a file',write,'export-game','ancestral-game.json'],
-      ['Load from a file',()=>native?native.importBackup():$('#backup-file').click(),'import-game'],
-      group('On this device',[undo&&['Undo last load',()=>confirmUndo(),'undo-load','Available until you close the game'],
-        ['Three local copies','save-world','shelves']])],'transfer');
+      ['Save to a file',write,'export-game','Includes your journal and pictures. Keep the file private.'],
+      ['Load from a file',()=>native?native.importBackup():$('#backup-file').click(),'import-game','Choose a file to preview first.'],
+      undo&&['Undo last load',()=>confirmUndo(),'undo-load','Available until you close the game.'],
+      ['Save on this device','save-world','shelves','Keep up to three copies of your story.']],'transfer');
   }
   function keys(p){
     const id=JSON.stringify([p.id,p.name]);
@@ -90,9 +90,9 @@ window.FarmSave=(()=>{
   function receive(file){
     if(!canUse()||!valid(file))return toast('Choose an intact Ancestral game file. Nothing was changed.');
     const d=file.data,name=FarmLife.names[d.role]||'Your farm';
-    show('Load this journey?',text(name+' · '+new Date(d.at).toLocaleString()+'\n'+(d.book.journal||[]).length+' journal entries · Luna at '+(d.book.age||3))+
-      fine('This replaces progress for this player here. You can undo the load until you close the game. Only open a file you trust.'),[
-      ['Load game',()=>load(d),'confirm-load'],['Keep playing',menu,'cancel-load']],'transfer-confirm');
+    show('Load this game?',text(name+' · '+new Date(d.at).toLocaleString()+'\n'+(d.book.journal||[]).length+' journal entries · Luna at '+(d.book.age||3))+
+      fine('This replaces your saved game on this device. You can undo it until you close the game. Only load files you trust.'),[
+      ['Load game',()=>load(d),'confirm-load'],['Cancel',menu,'cancel-load']],'transfer-confirm');
   }
   function place(p){
     FarmDay.restoreClock(p);
@@ -152,9 +152,9 @@ window.FarmSave=(()=>{
     },prior=>{undo=prior;toast('Game loaded. Undo is on the save page.');});
   }
   function confirmUndo(){
-    show('Go back before the load?',text('Progress since loading will be replaced.'),[
+    show('Undo the last load?',text('You’ll lose any progress since you loaded this game.'),[
       ['Undo load',()=>transaction(undo.entries.map(([k])=>k),()=>restore(undo),()=>{undo=null;toast('Previous game restored.');}),'confirm-undo'],
-      ['Keep playing',menu,'cancel']],'transfer-confirm');
+      ['Cancel',menu,'cancel']],'transfer-confirm');
   }
   FarmLife.register({transfer:menu});
   return {menu,receive};

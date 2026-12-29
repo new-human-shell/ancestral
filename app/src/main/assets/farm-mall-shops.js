@@ -361,24 +361,27 @@ window.FarmMallShops=(()=>{
       });
     }catch{toast('The turntable is off.');}
   }
-  function arcade(seq=[],index=-1){
+  function arcade(seq=[],index=-1,retry=false){
     const best=get('mallMemory',0),level=seq.length;
     const again=['Play again',()=>arcade(),'again'];
     if(index===level&&level){
       if(level>best)set('mallMemory',level);
       if(level===7)return show('Lights out!',text('Seven rounds. Kit slides a tiny gold star across the counter.'),[again,finish]);
-      return show('Round '+level,text('Perfect. The next sequence adds one more light.'),[
+      return show('Round '+level+' of 7',text('You got it! Next time there’s one more light.'),[
         ['Next round',()=>arcade(seq),'next'],finish]);
     }
     const demo=index<0,colors=[red,gold,foam];
-    if(demo)seq=[...seq,Math.floor(Math.random()*3)];
+    if(demo&&!retry)seq=[...seq,Math.floor(Math.random()*3)];
     const choose=k=>{
       if(k===seq[index])return arcade(seq,index+1);
-      show('One light off',text('You cleared '+(seq.length-1)+' rounds. Best · '+best),[again,finish]);
+      show('One light off',text('Light '+(index+1)+' was '+(seq[index]+1)+'.'),[
+        ['Try the same lights',()=>arcade(seq,-1,true),'retry'],['Start over',()=>arcade(),'again'],finish]);
     };
-    const rows=demo?[['Ready',()=>arcade(seq,0),'ready']]:['1 · Red','2 · Gold','3 · Mint'].map((name,k)=>[name,()=>choose(k),'pad-'+k]);
+    const rows=demo?[['Hide and play',()=>arcade(seq,0),'ready']]:['1 · Red','2 · Gold','3 · Mint'].map((name,k)=>[name,()=>choose(k),'pad-'+k]);
     const root=show(label('games').name,canvas(166,45,'Arcade light sequence')+
-      text(demo?'Remember the numbers from left to right.':'Repeat the lights · '+(index+1)+' / '+seq.length)+fine('Free play · Best '+best),[...rows,finish]);
+      text(demo?(seq.length===1?'Remember this number. Tap it once it’s hidden.':'Remember these numbers from left to right.'):
+        seq.length===1?'Tap the number you saw.':'Tap the numbers in order · '+(index+1)+' of '+seq.length)+
+      fine('Round '+seq.length+' of 7 · Best '+best+' · Free play'),[...rows,finish]);
     const a=FarmPlacesArt.kit(root.querySelector('canvas'));
     if(demo)a.d.canvas.setAttribute('aria-label','Light sequence '+seq.map(k=>k+1).join(' '));
     a.r(0,0,166,45,ink);

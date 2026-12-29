@@ -13,6 +13,7 @@ def run(browser):
     ev = page.evaluate
     ev('FarmVideos.open()')
     assert page.locator('#modal [data-film]').count() == 3
+    assert 'Save and play' in page.locator('[data-film=mail]').inner_text()
     page.locator('[data-film=mail]').tap()
     page.clock.run_for(400)
 
@@ -33,6 +34,7 @@ def run(browser):
     tap('speed')
     tap('size')
     assert page.locator('.reel-large').count()==1
+    assert page.locator('[data-v=size]').inner_text()=='Shrink'
     tap('size')
     tap('loop')
     page.locator('.reel-bar input').fill('15.8')
@@ -54,7 +56,7 @@ def run(browser):
     assert page.locator('[data-film=seattle]').is_visible()
     assert ev("FarmLife.get('reels').includes('seattle')")
     ev("FarmLife.set('reels',FarmTowns.all.map(c=>c.id));FarmVideos.open()")
-    assert page.locator('[data-film]').count()==18
+    assert page.locator('[data-film]').count()==3+ev('FarmTowns.all.length')
     assert not errors,errors
     page.close()
 
@@ -63,4 +65,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('PASS short downloads, walk gift, seek, speed, cinema, repeat, playlist and all 15 city reels')
+    print('PASS saving shorts, walk gift, seek, speed, cinema, repeat, playlist and all city reels')

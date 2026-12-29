@@ -40,11 +40,11 @@ window.FarmPocket=(()=>{
       storm,familyNow()&&['Howse · family chat',()=>FarmDevices.family(),'family']
     ],[],prefer==='game'?'game':'');
   }
-  function reach(c){
+  function contactActions(c){
     const person=people().find(p=>c.key?p.key===c.key:p.name===c.name);
-    if(!person)return scene(c.name,'No connection in this year.',[['Contacts',FarmCards.book],back]);
-    scene(c.name,'The game line is free.',[
-      ['Call',()=>call(person),'call'],['Message',()=>thread(person),'message'],['Contacts',FarmCards.book]]);
+    return person?[
+      ['Message',()=>thread(person),'message'],['Call',()=>call(person),'call']
+    ]:[];
   }
   function reply(c,where=false){
     const t=FarmDay.time(),night=t.minutes<390||t.minutes>=1350;
@@ -92,17 +92,20 @@ window.FarmPocket=(()=>{
     const words=reply(c),t=FarmDay.time();
     set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
     const end=['Hang up',()=>calls('game'),'end'];
-    scene(c.name,words||'It rings and rings. After the tone, you can leave a message.',[
-      words&&['Got a minute?',()=>scene(c.name,reply(c,true)||'The line goes quiet.',[end]),'ask'],
-      ['Send a message',()=>thread(c),'message'],end]);
+    const line=(words,buttons)=>show(c.name,fine('Game call')+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
+    line(words||'No answer.',[
+      words&&['Keep talking',()=>line(reply(c,true)||'The line goes quiet.',[end]),'ask'],
+      ['Write a message',()=>thread(c),'message'],end]);
   }
   function thread(c){
     const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>x.id===c.id&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
-    const root=show(c.name,fine('Game messages · '+date())+'<div class="life-chat">'+rows.slice(-24).map(x=>
-      '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join('')+'</div>'+
+    const root=show(c.name,fine('Messages stay in the game.')+'<div class="life-chat">'+(rows.length?rows.slice(-24).map(x=>
+      '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join(''):
+      '<p>Say hello to '+esc(c.name)+'.</p>')+'</div>'+
       '<div class="life-line"><input type="text" maxlength="280" aria-label="Write a message" placeholder="Message"><button type="button" class="life-option" data-send>Send</button></div>',[
-      ['Call',()=>call(c),'call'],['Messages',()=>messages('game'),'messages'],back
+      ['Call',()=>call(c),'call'],['Messages',()=>messages('game'),'messages']
     ],'messages');
+    root.classList.add('game-thread');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');
     box.scrollTop=box.scrollHeight;
     function send(){
@@ -132,5 +135,5 @@ window.FarmPocket=(()=>{
       entries.map(text).join('')+paper+'<textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…">'+esc(get(memo,''))+'</textarea>',[
         ['Save note',()=>{set(memo,root.querySelector('textarea').value.trim());open('phone');},'save'],trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter,back],'calendar');
   }
-  return {calls,messages,reach,missed,date,dates};
+  return {calls,messages,contactActions,missed,date,dates};
 })();

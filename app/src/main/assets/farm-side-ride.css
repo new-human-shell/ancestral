@@ -2,10 +2,10 @@
 .sr .sr-keys {display:grid;gap:5px;margin:8px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
 .sr .sr-3 {grid-template-columns:repeat(3,minmax(0,1fr))}
 .sr .sr-4 {grid-template-columns:repeat(4,minmax(0,1fr))}
-.sr .sr-keys button {font:600 14px/1.2 system-ui,sans-serif;text-align:center;padding:6px 2px;min-height:45px}
+.sr .sr-keys button {font:17px/1.05 var(--farm-pixel);text-align:center;padding:6px 2px;min-height:45px}
+.sr [data-sr=seats] button small {font-size:15px;line-height:1.05}
 .sr .sr-keys button[aria-pressed=true] {color:#fff7ca;background:#305052;box-shadow:inset 0 2px #629a82;border-color:#233143}
 .sr .sr-keys button:focus-visible {outline:3px solid #ac3f23;outline-offset:1px}
 .sr .sr-tip {font:600 14px/1.36 system-ui,sans-serif;text-align:center;color:#255151;margin:9px 0}
 .sr [data-sr=slide] button {font-size:21px}
-@media (max-width:360px) {.sr .sr-keys button {font-size:12px}}
 @media (max-height:460px) {.sr canvas {max-width:55vh}}

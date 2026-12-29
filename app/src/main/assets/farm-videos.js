@@ -154,16 +154,16 @@ window.FarmVideos=(()=>{
   }
   function offer(c){
     if(library().has(c.id))return;
-    return ['Accept a video',()=>{if(collect(c.id))play(reel(c));},'walk-video','“I filmed this place twice. Watch the light change.”'];
+    return ['Save and watch the video',()=>{if(collect(c.id))play(reel(c));},'walk-video','“I filmed this place twice. Watch the light change.”'];
   }
   const films=()=>[...shorts,...FarmTowns.all.map(reel)].filter(v=>library().has(v.id));
   function open(){
     const rows=films(),more=shorts.filter(v=>!library().has(v.id));
     const row=(v,owned)=>'<button type="button" data-film="'+v.id+'"><canvas width="160" height="90" aria-hidden="true"></canvas><span>'+
-      esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'On this phone':'In-game download')+'</small></span><strong>'+(owned?'▶':'↓')+'</strong></button>';
+      esc(v.title)+'<small>'+stamp(v.length)+' · '+(owned?'Play':'Save and play')+'</small></span><strong aria-hidden="true">▶</strong></button>';
     const box=FarmPage.show('Videos','<div class="reel"><div class="reel-head"><i></i>My videos · '+rows.length+'</div>'+
-      rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">Download shorts</div>'+more.map(v=>row(v,false)).join(''):'')+
-      '<p>Stop at a sparkling spot on the walk from each airport to collect a local film.</p></div>',[],'videos');
+      rows.map(v=>row(v,true)).join('')+(more.length?'<div class="reel-head">More to watch</div>'+more.map(v=>row(v,false)).join(''):'')+
+      '<p>Find more videos at sparkling spots on airport paths.</p></div>',[],'videos');
     for(const film of [...rows,...more]){
       const button=box.querySelector('[data-film="'+film.id+'"]');
       film.make(FarmPlacesArt.kit(button.querySelector('canvas')))(film===shorts[0]?9.4:8);
@@ -181,13 +181,13 @@ window.FarmVideos=(()=>{
   function play(film){
     const control=(id,label,glyph)=>'<button type="button" aria-label="'+label+'" title="'+label+'" data-v="'+id+'">'+glyph+'</button>';
     const root=FarmPage.show('Videos','<div class="reel reel-playing">'+
-      '<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','☷')+'</div>'+
+      '<div class="reel-head"><i></i><span>'+esc(film.title)+'</span>'+control('list','My videos','Videos')+'</div>'+
       '<button type="button" class="reel-image" aria-label="Play or pause video"><canvas width="160" height="90"></canvas></button>'+
       '<div class="reel-bar"><output>0:00</output><input type="range" min="0" max="'+film.length+'" step="0.1" value="0" aria-label="Playback position"><span>'+stamp(film.length)+'</span></div>'+
       '<div class="reel-buttons">'+control('prev','Previous video','❙◀')+control('rewind','Back five seconds','−5')+
       control('toggle','Pause','Ⅱ')+control('forward','Forward five seconds','+5')+control('next','Next video','▶❙')+'</div>'+
       '<div class="reel-buttons">'+control('loop','Repeat','↻')+control('speed','Playback speed','1×')+
-      control('audio','Play music','Sound off')+control('size','Cinema view','⛶')+'</div></div>',[],'videos');
+      control('audio','Play music','Play music')+control('size','Cinema view','Expand')+'</div></div>',[],'videos');
     const at=id=>root.querySelector('[data-v="'+id+'"]');
     const draw=film.make(FarmPlacesArt.kit(root.querySelector('canvas')));
     const slider=root.querySelector('input'),elapsed=root.querySelector('output');
@@ -230,14 +230,18 @@ window.FarmVideos=(()=>{
     at('size').onclick=()=>{
       const wide=root.querySelector('.reel').classList.toggle('reel-large');
       at('size').setAttribute('aria-pressed',String(wide));
+      at('size').textContent=wide?'Shrink':'Expand';
+      at('size').title=wide?'Shrink video':'Expand video';
+      at('size').setAttribute('aria-label',at('size').title);
     };
     at('audio').onclick=()=>{
       try{
         audio??=new (window.AudioContext||window.webkitAudioContext)();
         audio.resume().catch(()=>toast('Sound unavailable.'));
-        sound=!sound;at('audio').textContent=sound?'Sound on':'Sound off';
+        sound=!sound;at('audio').textContent=sound?'Mute music':'Play music';
         at('audio').setAttribute('aria-pressed',String(sound));
-        at('audio').setAttribute('aria-label',sound?'Mute music':'Play music');
+        at('audio').title=at('audio').textContent;
+        at('audio').setAttribute('aria-label',at('audio').title);
       }catch{toast('Sound unavailable.');}
     };
     at('prev').onclick=()=>play(rows[(index+rows.length-1)%rows.length]);

@@ -144,7 +144,7 @@ window.ABCHouse=(()=>{
       celebrate();
     }else{
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
-      $('message').textContent=score.reset?'Tap Erase and try again!':'Keep going!';
+      $('message').textContent=score.reset?'Tap Erase to start over':'Trace the pale parts';
       $('erase').classList.toggle('suggest',score.reset);
       // Let a child finish a series of short strokes without talking over them.
       if(score.reset||score.coverage<.3)
@@ -169,7 +169,7 @@ window.ABCHouse=(()=>{
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');
     $('progress').value=0;$('again').textContent='Erase';
-    $('message').textContent='Trace the shape';
+    $('message').textContent='Trace with your finger';
     $('erase').classList.remove('suggest');
   }
   function save(){

@@ -231,6 +231,7 @@ const role = 'android.app.role.SMS';
 async function defaultSmsRole() {
   await click(messages);
   const roleButton = '[data-act=sms-role]';
+  await click('#sms-default summary');
   await waitSelector(roleButton);
   await evaluate(dom(roleButton) + '.scrollIntoView({block:"center"})');
   const point = await evaluate(`(() => {
@@ -319,6 +320,7 @@ async function carrierClient() {
   await launch();
   assert.equal(await evaluate('JSON.parse(AncestralNative.smsAccess()).roleHeld'),false);
   await click(messages);
+  await click('#sms-default summary');
   await waitSelector('[data-act=sms-role]');
   console.log('PASS role revocation reflected and in-app messaging remained available');
 }

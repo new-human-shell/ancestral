@@ -18,26 +18,26 @@ window.FarmUpdates=(()=>{
   const busy=()=>['checking','downloading','applying'].includes(step);
   const visible=()=>modal.open&&modal.dataset.kind==='life-updates';
   const status={
-    idle:'Look for a newer copy of Ancestral.',
+    idle:'Check for a new version of Ancestral.',
     checking:'Looking for an update…',
-    downloading:'Downloading and checking this release…',
+    downloading:'Downloading and checking the update…',
     applying:'Switching to the new version…',
     current:'You’re up to date.',
-    ready:'Downloaded and verified. Android will ask you to confirm the update.',
-    permission:'Downloaded and verified. Allow installs from Ancestral in Android settings, then come back to install.',
-    metered:'An update is available. Download now or wait for an unmetered connection.',
-    ipa:'The iPhone build is unsigned. Save the checked file to Files, then sign and install it with your usual tool.',
-    web:'The new version is ready. Refresh here to use it, or keep playing until your next launch.',
-    refresh:'Another window has applied the update. Refresh this one when you’re ready.',
+    ready:'Ready to install. Android will ask you to confirm.',
+    permission:'Allow installs from Ancestral in Android settings. Then come back to install the update.',
+    metered:'Download now or wait for Wi-Fi. Data charges may apply.',
+    ipa:'This saves a file to Files. You’ll need to sign it before you can install the update.',
+    web:'Refresh now or get the update next time you open Ancestral.',
+    refresh:'Another window updated Ancestral. Refresh here when you’re ready.',
     failed:'Couldn’t verify an update. You can keep playing this version.',
-    local:'Use a published copy to receive updates.'
+    local:'This version can’t check for updates.'
   };
   function render(){
     const {show,text,fine}=FarmPage;
     const edition=web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
-    const info=web?'New releases download in the background. Refreshing keeps your saved game.':
-      ios?'Ancestral checks the COO page automatically. iOS needs a signed app to replace this one.':
-      android?'Ancestral checks the CEO page automatically and downloads updates on unmetered networks. Android may restart the app.':'';
+    const info=web?'Refreshing keeps your saved game.':
+      ios?'Ancestral checks for updates automatically.':
+      android?'Ancestral checks automatically. Android may restart the app after an update.':'';
     show('Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
         (step==='web'||step==='refresh')&&['Refresh now',apply,'apply-update'],
@@ -61,7 +61,7 @@ window.FarmUpdates=(()=>{
     if(visible())render();
     else if(ready()&&noticed!==(next||step)){
       noticed=next||step;
-      toast('Ancestral update available. Open Updates to continue.');
+      toast('An update is available. Open Updates on your in-game phone.');
     }
   }
   function install(){

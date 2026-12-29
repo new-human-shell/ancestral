@@ -12,4 +12,6 @@
 .postbox .post-code{user-select:all;width:100%;font:16px/1.15 var(--farm-pixel);overflow-wrap:anywhere}
 .postbox label,.postbox textarea,.postbox select,.postbox input{width:100%;min-width:0;font:20px/1.15 var(--farm-pixel)}
 .postbox [hidden]{display:none!important}
+#modal .postbox small[role=status]{font:18px/1.16 var(--farm-pixel)}
+#modal .postbox .post-actions button{min-height:44px;font:18px/1 var(--farm-pixel)}
 .postbox small:empty{display:none}

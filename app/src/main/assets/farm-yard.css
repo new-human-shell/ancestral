@@ -29,8 +29,37 @@
 }
 .calling{display:flex;gap:14px;align-items:center;overflow-wrap:anywhere}
 .calling p{margin:5px 0;line-height:1.05}
-.calling-face{width:min(38vw,152px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;flex:none;background:#e6ab65;border:4px solid #783e27;box-shadow:0 0 0 2px #edb757,inset 0 0 0 2px #ffd990}
+.calling-face{width:min(25vw,19dvh,100px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;flex:none;background:#e6ab65;border:4px solid #783e27;box-shadow:0 0 0 2px #edb757,inset 0 0 0 2px #ffd990}
 b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif}
+#modal .calling p{font-size:21px}
+#modal :is(.game-contact,.game-thread) .life-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal :is(.game-contact,.game-thread) .life-actions button{min-height:44px;text-align:center}
+#modal .game-contact button:is([data-choice=call],[data-choice=message]){
+  display:flex;justify-content:center;align-items:center;gap:6px;min-height:58px;
+  background:#bfe9c6;box-shadow:inset 0 2px #ecffe7,inset 0 -3px #90ba92
+}
+#modal .game-contact button img{width:28px;image-rendering:pixelated}
+#modal [data-speech].game-contact button:is([data-choice=link],[data-choice=contacts]):not([data-speech-selected]){
+  background:transparent;box-shadow:none;border:0;text-decoration:underline;text-underline-offset:3px;
+  color:#70442f;padding:4px
+}
+#modal .game-contact button:not([data-speech-selected])::before{display:none}
+#modal [data-speech].game-contact .life-actions button:not([data-speech-selected]){padding-inline:4px}
+#modal .game-contact .life-actions button:is([data-choice=link],[data-choice=contacts]){font-size:18px}
+#modal .game-thread .life-chat p{text-align:center;color:#fff0c7;font-size:20px;margin:4px 0}
+#modal .game-thread .life-chat{height:clamp(60px,100dvh - 288px,38dvh)}
+#modal .number-fields .field{font:19px/1.05 var(--farm-pixel)}
+#modal .number-fields input{width:100%;min-width:0;font:16px system-ui,sans-serif}
+#modal .little-life:has(.number-fields) .calling-face{width:52px}
+@media(max-width:365px){
+ #modal .game-contact button:is([data-choice=call],[data-choice=message]){flex-direction:column;gap:2px}
+}
+@media(min-width:500px) and (max-height:490px){
+ #modal .number-fields,#modal .number-fields+.life-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #modal .number-fields .field{margin:0}
+ #modal .number-fields+.life-actions{margin-top:8px}
+ #modal .number-fields+.life-actions button{min-height:44px;padding:6px}
+}
 /* Auto gives the whole strip to the yard and just everyday things to town.
    A manual tuck hides every tool except the one in hand. */
 .yard-belt{width:max-content;max-width:calc(100% - 10px);box-sizing:border-box}

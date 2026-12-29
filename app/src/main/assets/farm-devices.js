@@ -9,7 +9,7 @@ window.FarmDevices=(()=>{
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
-    contacts:['Contacts','#197961'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
+    contacts:['Contacts','#ed7625'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
     memory:['Then','#595187'],notes:['Notes','#b27539'],desk:['LD','#3f5090'],pocket:['Ancestral','#41755a'],
@@ -27,7 +27,6 @@ window.FarmDevices=(()=>{
     walkies:['..**....**..','..**....**..','..**....**..','..**....**..','..********..','.**********.','.**.****.**.','..***..***..','...******...'],
     updates:['.....**.....','.....**.....','..*..**..*..','..********..','...******...','....****....','*....**....*','*..........*','************'],
     invite:['************','**........**','*.*......*.*','*..*....*..*','*...****...*','*..*....*..*','*.*......*.*','************'],
-    contacts:['************','*..........*','*.***.****.*','*.***......*','*.....***..*','*****......*','*****.****.*','*..........*','************'],
     voicemail:['.***....***.','*...*..*...*','*...*..*...*','*...*..*...*','.**********.','............','............','..********..'],
     field:['....****....','...*....*...','.**********.','.**......**.','***.****.***','***......***','***.****.***','.**......**.','.**********.'],
     saves:['***********.','**.*****..**','**.*****..**','**........**','************','**........**','**..*****.**','**........**','************'],
@@ -98,6 +97,9 @@ window.FarmDevices=(()=>{
     }else if(id==='system'){
       for(let i=0;i<8;i++){const t=i*Math.PI/4;r(Math.round(8+5*Math.cos(t)),Math.round(7+5*Math.sin(t)),3,3,'#ffedc7');}
       e(9,8,5,5,'#ffedc7');e(9,8,2,2,color);
+    }else if(id==='contacts'){
+      r(7,3,4,6,'#fff8e8');r(6,4,6,4,'#fff8e8');
+      r(6,10,6,1,'#fff8e8');r(4,11,10,1,'#fff8e8');r(3,12,12,2,'#fff8e8');
     }else if(id==='camera'){
       r(3,6,12,7,'#fff7d2');r(5,4,5,2,'#fff7d2');e(9,9,3,3,'#122438');e(9,9,2,2,'#6eabc4');r(8,8,2,1,'#fff');
       r(13,6,1,1,'#ee7d4a');
@@ -613,8 +615,10 @@ window.FarmDevices=(()=>{
     const melody=id==='mei'?[0,4,7,9,7,4,2,0]:[7,5,2,0,2,4,7,9];
     scene('Headphones',id==='mei'?'“I was humming it and then Luna started singing the wrong ending. Now I can’t remember the right one.”':'“If we turn the commentary on, we can find out why they left that bit in.”',
       [['Play a little tune',()=>sound(melody)],['Luna’s ending',()=>sound([...melody.slice(0,5),11,10,9,2,7])],
-       [id==='mei'?'Watch Mei’s little musical':'Watch with commentary',()=>open('matinee',id==='ramya'),'reel'],
-       ['Make a lantern with Ramya','lantern','carve'],['Take a melody to Mark','mark'],['Visit the fish tank','fish'],back(id)]);
+       group('Watch or explore',[
+         [id==='mei'?'Watch Mei’s little musical':'Watch with commentary',()=>open('matinee',id==='ramya'),'reel'],
+         ['Make a lantern with Ramya','lantern','carve'],['Take a melody to Mark','mark'],['Visit the fish tank','fish']
+       ],'Film · lantern · Mark · fish tank'),back(id)]);
   }
   let audio;
   function sound(notes){

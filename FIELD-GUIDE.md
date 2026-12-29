@@ -38,13 +38,13 @@ Open **Phone → Space Time → Follow someone** to see who is live. Pick a name
 
 **Following Zombie Ramya** means you’re following the character’s routine in your copy of the game. You can do this in a solo story too. When someone leaves a live walk, you’ll follow their local character if available. When they return, the zombie walk stops. Choose Follow again to join them live. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
 
-For a separate two-player story, use [Get invite code](#keys-and-invitations). You can pause family play and come back with your existing key.
+To bring someone into the family world, [send an invitation](#joining-ancestral). Once they join, find them under **Settings → Play together**.
 
-Look for each other in the same place on the same game date. Open **Phone → Calls → Play together** to see where the other person is. Choose **Walk to** to get directions. When someone closes the game, their character returns to their usual routine. A lost connection can take about eight seconds plus the next check. The household follows Austin time on both devices. Each person can still take a separate trip through time.
+Look for each other in the same place on the same game date. Choose **Walk to** for directions. When someone closes the game, their character returns to their usual routine. A lost connection can take about eight seconds plus the next check. The household follows Austin time on both devices. Each person can still take a separate trip through time.
 
 Plant something together. One of you can water it and the other can pick it tomorrow. Trees, grass, stones and the bench belong to the same yard. Your bag, energy, notes and individual saves stay separate. A memory gets a star once you both agree. Tap the star to read it again. The last 40 entries and up to 60 agreed memories stay in the book.
 
-Reopen the same app or browser profile to return. Keep the app data on both devices. An exported solo save does not include the key. **My key → Pause sharing** lets you visit your own garden. **End shared world** deletes the shared garden and book for both people. Closing the app never ends the world.
+Reopen the same app or browser profile to return. Keep the app data on both devices. An exported solo save does not include the key. In an older two-player story, **My key → Pause sharing** lets you visit your own garden. **End shared world** deletes the shared garden and book for both people. Closing the app never ends the world.
 
 For browser notifications choose **Play together → My key → Ring my phone** and allow alerts. On an iPhone, use Safari’s **Add to Home Screen** before pairing, then open that copy and paste the invitation there. A browser can have one active notification channel per installation. Choose between porch alerts and mailbox alerts.
 
@@ -381,10 +381,10 @@ Try **Task board** on Home for live counts and shortcuts, or **Keep in touch** f
 * A local workshop per venture with GitHub repository bookmarks. No GitHub account, token, OAuth, or shared permission is connected.
 * Invitation, collaboration, sync, and integration placeholders; a persistent configurable USD harvest goal (default $1,000). See ROADMAP.md.
 * Ideas with one or more collaborators, stages, funding target and commitments (planning only), notes and checkable tasks with assignee and optional due date.
-* Open **Messages → My keys & invitations** to use the link from an invitation sent by text or email. Reply in that conversation so the person who invited you can check the sender and approve this device. A local family card alone grants no account access.
+* To join a game, open your private link or enter the six digits. [Verified account invitations](#family-keys) have an extra reply step.
 * Existing phone inboxes still work. Open **Messages → Restore a phone inbox** with the original number and the key from **Show recovery key** on your old device. Keep the key private. Anyone with it can access that inbox. The service can read message contents. Family backups omit the inbox credential. For a contact without a phone inbox, use an invitation or a carrier text.
 * Family cards open a profile when tapped. Their disclosure arrow shows interests and skills inline. Choose **Edit profile** to change text and **Edit appearance** to open the character controls.
-* Choose **Carrier SMS** to send a carrier text. **Messages → Carrier SMS → Make Ancestral my SMS app** opens Android’s default-app chooser. Ancestral can receive carrier texts with the app closed, show notifications, load text history and track Android’s send result. Manage the optional footnote in Messages. Picture and group MMS show an arrival notice when available. Media download, MMS replies and RCS require a compatible messenger.
+* Choose **Phone text** to send a carrier text. **Messages → Phone texts → Make Ancestral my SMS app** opens Android’s default-app chooser. Ancestral can receive carrier texts with the app closed, show notifications, load text history and track Android’s send result. Manage the optional footnote in Messages. Picture and group MMS show an arrival notice when available. Media download, MMS replies and RCS require a compatible messenger.
 * Contact picking via Android's system UI.
 * Local app-private storage; JSON backup and restore of profiles, private notes, ideas, tasks, repository references, harvest settings, and message drafts. Existing v1 backups load with additive defaults. SMS history is not copied from the system store into Ancestral backups.
 * All pixel graphics, including portraits and launcher art, were drawn for this app.
@@ -479,7 +479,11 @@ Look for a glint along each of the fifteen paths. Stop there for a closer look. 
 
 ## Family keys
 
-Use the [invitation steps](#joining-ancestral) to add a device. The organizer’s registered phone anchors the household. Keep the original installation and its data when updating. Account settings and verified profile management are available through **Phone → Invite → Manage players**.
+Use the [invitation steps](#joining-ancestral) to play. Keep the original installation and its data when updating.
+
+For a verified account invitation, open the link and choose **Request access**. You can also paste it under **Phone → Invite → Enter code**. Send the reply link back in the original conversation. After the sender verifies the address and approves the device, choose **Check my key**.
+
+Open **Phone → Invite → Manage players** to see your account options. If the organizer sees a list of devices, choose **Account settings**. The **Family key** option for Mei or Ramya grants family and developer access. Use the regular play code to invite someone to play only.
 
 ## The phone
 
@@ -489,7 +493,7 @@ The bottom row starts with Calls, Messages, Invite and Earth. Hold and drag an a
 - **GPT** keeps its conversations on this device. Try dictation and edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, review **Release → Open in ChatGPT**. Check the account and send the new Work draft there. Its text can appear in browser history. **Set up Dot** walks you through emailing a request from your ChatGPT account address. For long requests try **Email Dot** or **Share**.
 - **Music** searches the original score and the **YHWH El** shelf as you type. Press Enter to play the first match. The recordings need a connection. Tap the heart to keep a track or choose a picture to turn it into a pixel cover on this device. Find a movie on a town walk or get a reel in **Videos**.
 - **Yahweh → Health → Cycle** keeps separate calendars for real life and your character. The real journal stays on this device. A surprise in the game has no effect on it.
-- Look for a pressed flower in **Manage players**. Linked adult players can opt in there. Each pair makes its own choices in private.
+- **Phone → Invite → Manage players → Pressed flowers** is for players 18 and older with a verified account. Choose **Account settings** first if you see a list of devices. Both adults must opt in. Each pair makes its own choices in private.
 - **Optional Headgear** includes a red Santa hat. Switch hats or take it off whenever you like.
 - **Updates** checks for new versions when you return. Open or refresh [Ancestral](https://ld0.org/ancestral/) to pick up the latest verified web release. If you start playing while it downloads, switch when you're ready with **Y → Updates → Refresh now**. Your saved game stays in this browser. On iPhone, choose **Share → Add to Home Screen** in Safari. Android asks you to approve installation of a verified download.
 

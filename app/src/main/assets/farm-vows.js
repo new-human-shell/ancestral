@@ -72,12 +72,16 @@ window.FarmVows=(()=>{
     }
   }
 
-  function open(){
-    if(FarmLife.visiting)return;
+  function open(role){
+    const key=localStorage.getItem('ancestral.family-device.v1');
+    const matches=()=>!FarmLife.visiting&&!FarmTogether.tabletActive()&&
+      (role?FarmTogether.playOnly()&&FarmLife.role===role:!FarmTogether.playOnly())&&
+      key===localStorage.getItem('ancestral.family-device.v1');
+    if(!key||!matches())return;
     showModal('Pressed flowers','farm-vows','<section class="vow-book"></section>',()=>{});
     const root=modal.querySelector('.vow-book');
     let me,peers=[],busy=false;
-    const active=()=>modal.open&&root.isConnected&&!FarmLife.visiting;
+    const active=()=>modal.open&&root.isConnected&&matches();
     function add(tag,text,cls,parent=root){
       const el=document.createElement(tag);if(cls)el.className=cls;
       if(text!=null)el.textContent=text;parent.append(el);return el;
@@ -111,7 +115,7 @@ window.FarmVows=(()=>{
       try{
         const packet=await FarmTrust.api('trust-vows',fields);
         if(!active())return;
-        if(!packet?.me?.id)throw Error('Open your approved invitation in Invite first.');
+        if(!packet?.me?.id||role&&packet.me.as!==role)throw Error('Open your approved invitation in Invite first.');
         me=packet.me;peers=(packet.peers||[]).filter(p=>p.id&&p.id!==me.id);
         FarmStork.receive(packet);
         const peer=peers.find(p=>p.id===id);

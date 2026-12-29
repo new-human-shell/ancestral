@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         assert copies and all(k[5:] in items for k in copies),(area,items)
         if area in ('panera','waterloo-home','jing-flat','campus-class','hyderabad-home','seattle-home'):
             farm['walk'](p,'look',copies[0],'modal')
-            assert ev("modal.dataset.kind==='we-reader'")
+            assert ev("['we-reader','we-preview'].includes(modal.dataset.kind)")
             ev('closeModal()')
     assert not errors,errors
     b.close()

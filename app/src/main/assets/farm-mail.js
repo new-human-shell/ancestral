@@ -199,7 +199,8 @@ window.FarmMail=(()=>{
       const rev=panel('To '+(names[dest]||dest),'<article><p></p></article><small role="status"></small><div class="post-actions"></div>');
       rev.querySelector('p').textContent=msg;
       const status=rev.querySelector('small');
-      if(dest==='all')status.textContent='This announcement goes to all mailboxes that allow your letters.';
+      status.textContent=dest==='all'?'Everyone who accepts your letters in Ancestral will get this message.':
+        code?'This goes to the Ancestral mailbox with this code.':'This goes to '+names[dest]+' in Ancestral.';
       const send=action(rev.lastElementChild,dest==='all'?'Send to everyone':'Send letter','send',async()=>{
         send.disabled=edit.disabled=true;status.textContent='Sending…';
         try{

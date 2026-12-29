@@ -78,7 +78,7 @@ const Inbox = (() => {
   }
 
   function composeCarrier(body = '') {
-    showModal('New carrier text','sms-compose',
+    showModal('New text message','sms-compose',
       input('phone','Recipient number','','Phone number','tel',true,80)
       + '<p id="sms-address-error" class="mail-error" role="status"></p>' + foot('Open conversation'),values => {
         const phone = addressKey(values.get('phone'));
@@ -119,19 +119,20 @@ const Inbox = (() => {
       list.innerHTML = rows.length ? rows.map(s =>
         '<button type="button" class="sms-sender" data-act="sms-thread" data-id="'+escAttr(s.phone)+'"><strong>'
         +esc(s.phone)+'</strong><small>'+esc(new Date(s.time).toLocaleDateString())+(s.unread?' · Unread':'')+'</small></button>'
-      ).join('') : '<p class="muted">No other carrier texts on this phone.</p>';
-    } catch { list.textContent = 'Android could not load the carrier inbox.'; }
+      ).join('') : '<p class="muted">No texts from other numbers.</p>';
+    } catch { list.textContent = 'Android couldn’t load your texts.'; }
   }
+
+  const smsRoleNote = '<p class="muted details">The default app gets all your texts. Ancestral handles plain texts only. For photos, group messages or RCS, keep your usual messaging app.</p>';
 
   function carrierPanel() {
     const access = grants();
     lastGrants = JSON.stringify(access);
     if (!access.roleAvailable && !access.roleHeld) return '';
-    return '<section class="panel"><div class="region-head"><h3>Carrier SMS</h3>'+textBtn('New text','sms-new')+'</div>'
-      + (access.roleHeld
-        ? '<p class="muted">Ancestral is your default SMS app.</p>'
-        : '<p class="muted">Choose Ancestral to receive and reply to texts sent to your SIM.</p><div class="actions">'+roleButton(access)+'</div>')
-      + '<p class="muted details">The default app receives all carrier texts. Ancestral supports text SMS. For picture messages, group MMS, or RCS, use your usual messenger.</p>'
+    return '<section class="panel"><div class="region-head"><h3>Phone texts</h3>'+textBtn('New text','sms-new')+'</div>'
+      + (access.roleHeld ? '<p class="muted">Ancestral is your default SMS app.</p>' : '')
+      + '<details id="sms-default" class="mail-options"><summary>Default SMS app</summary>'+smsRoleNote
+      + (access.roleHeld ? '' : '<div class="actions">'+roleButton(access)+'</div>')+'</details>'
       + (access.roleHeld && access.read && native?.smsSenders
         ? '<details id="sms-other" class="mail-options"><summary>Texts from other numbers</summary><div id="sms-other-list"></div></details>' : '')
       + '</section>';
@@ -139,7 +140,7 @@ const Inbox = (() => {
 
   function setup() {
     const setupForm = input('phone','Your mobile number',state.profile.phone,'+1 …','tel',true,80)
-      + '<p class="muted">Only existing phone inboxes can be restored. Use the key from Messages on your original device.</p>'
+      + '<p class="muted">On your old device, open Messages in Ancestral and choose Show recovery key. Enter that key here.</p>'
       + input('recovery','Inbox recovery key','','Enter your saved key','password',true,128)
       + '<p id="mail-claim-error" class="mail-error" role="status"></p>' + foot('Restore inbox');
     showModal('Restore a phone inbox','mail-claim',setupForm,async values => {
@@ -183,7 +184,7 @@ const Inbox = (() => {
   function editFooter() {
     showModal('SMS footnote','sms-footer',
       '<label class="mail-footer"><input type="checkbox" name="enabled" ' + (state.settings.smsFooterEnabled === false ? '' : 'checked')
-      + '> Add footnote to carrier texts</label><label class="field"><span>Footnote text</span><textarea name="footer" maxlength="1200">'
+      + '> Add a footnote to phone texts</label><label class="field"><span>Footnote text</span><textarea name="footer" maxlength="1200">'
       + esc(state.settings.smsFooter ?? footer) + '</textarea></label>' + foot(), values => {
         state.settings.smsFooterEnabled = values.has('enabled');
         state.settings.smsFooter = String(values.get('footer') || '').trim();
@@ -192,13 +193,12 @@ const Inbox = (() => {
   }
 
   function inboxHeader() {
-    const links = '<div class="actions">' + (window.FarmMail ? btn('Open mailbox','mail-home','','green') : '')
-      + btn('My keys & invitations','mail-invites','','small') + '</div>';
+    const links = '<div class="actions">' + (window.FarmMail ? btn('Message history','mail-home','','green') : '')
+      + btn('Manage players','mail-invites','','small') + '</div>';
     if (!statusLoaded && !statusError) return links + '<p>Opening your inbox…</p>';
     if (statusError) return links + '<p class="mail-error">' + esc(statusError) + '</p>' + textBtn('Try again','mail-refresh');
-    if (myPhone) return links + '<h3>Your inbox · Ancestral</h3><p>' + esc(myPhone) + '</p>' + textBtn('Show recovery key','mail-key');
-    return '<h3>Messages in Ancestral</h3><p class="muted details">Joining someone? Open the invitation they sent by text or email.</p>'
-      + links + textBtn('Restore a phone inbox','mail-setup');
+    if (myPhone) return '<h3>Your inbox · Ancestral</h3><p>' + esc(myPhone) + '</p>' + links + textBtn('Show recovery key','mail-key');
+    return '<h3>Messages in Ancestral</h3>' + links + textBtn('Restore a phone inbox','mail-setup');
   }
 
   function readId(peer, account = myPhone) {
@@ -277,12 +277,12 @@ const Inbox = (() => {
   }
 
   function cloudStatus(thread) {
-    if (statusError) return esc(statusError)+' '+textBtn('Switch to carrier SMS','mail-channel','sms');
-    if (!myPhone) return statusLoaded ? textBtn('Open My keys & invitations','mail-invites')+' or restore an existing phone inbox.' : 'Opening your inbox…';
-    if (!thread.peer) return 'Enter a mobile number with its country code in this person’s profile.';
+    if (statusError) return esc(statusError)+' '+textBtn('Switch to Phone text','mail-channel','sms');
+    if (!myPhone) return statusLoaded ? 'To text them now, tap Phone text. Have an old Ancestral inbox? Restore it below.' : 'Opening your inbox…';
+    if (!thread.peer) return 'Edit the phone number to include its country code.';
     if (thread.error) return esc(thread.error) + ' ' + textBtn('Retry','mail-refresh');
-    if (thread.registered === false) return 'This number has no phone inbox. '+ textBtn('Send an invitation','mail-invite-person')+' or '
-      + textBtn('text now with carrier SMS','mail-channel','sms') + '.';
+    if (thread.registered === false) return 'This number has no Ancestral inbox. '+textBtn('Invite them to play','mail-invite-person')
+      + ' or choose Phone text.';
     if (thread.registered === true) return 'This number has an Ancestral inbox.';
     return 'Checking this number’s inbox…';
   }
@@ -307,7 +307,7 @@ const Inbox = (() => {
     return '<details class="mail-options"><summary>SMS options</summary><div class="actions">'
        + read + send + roleButton(access) + btn(access.roleHeld?'Open another SMS app':'Open SMS app','open-sms',id,'small') + '</div>'
       + textBtn('Edit SMS footnote','sms-footer')
-      + (access.roleAvailable && !access.roleHeld ? '<p class="muted">The default app receives all carrier texts. Ancestral supports text SMS. For picture or group MMS and RCS, use your usual messenger.</p>' : '') + '</details>';
+      + (access.roleAvailable && !access.roleHeld ? smsRoleNote : '') + '</details>';
   }
 
   function threadPage(p) {
@@ -317,26 +317,26 @@ const Inbox = (() => {
     const temporary = !!view.smsRecipient;
     lastGrants = JSON.stringify(access);
     const heading = btn('‹ Messages','all-messages','','small plain back') + '<div class="chat-head">' + (temporary ? '' : avatar(p))
-      + '<div><h2>' + esc(p.name) + '</h2><p class="muted">' + (temporary ? 'Carrier conversation' : esc(p.phone || 'No phone number yet')) + '</p></div>'
+      + '<div><h2>' + esc(p.name) + '</h2><p class="muted">' + (temporary ? 'Phone text' : esc(p.phone || 'No phone number yet')) + '</p></div>'
       + (temporary ? btn('Add to family','sms-add',p.phone,'small') : btn('Edit','edit-person',p.id,'small')) + '</div>';
     if (!p.phone) return heading + empty('message','Add a phone number','Choose a contact or enter their phone number.',btn('Edit profile','edit-person',p.id,'green'));
     const channels = '<div class="mail-channels" role="group" aria-label="Message service">'
       + ['app','sms'].map(channel => {
         const chosen = sms === (channel === 'sms');
         return '<button type="button" class="btn small' + (chosen ? ' green' : '') + '" data-act="mail-channel" data-id="' + channel
-          + '" aria-pressed="' + chosen + '">' + (channel === 'app' ? 'Ancestral' : access.composerOnly ? 'Phone text' : 'Carrier SMS') + '</button>';
+          + '" aria-pressed="' + chosen + '">' + (channel === 'app' ? 'Ancestral' : 'Phone text') + '</button>';
       }).join('') + '</div>';
-    const status = sms && access.composerOnly ? 'Compose here, then send with Messages on your iPhone.' : sms ? (access.roleHeld ? 'Receiving carrier texts in Ancestral.'
-      : access.send ? 'Send from this phone’s SIM.' : 'Send a text using this phone’s SIM.')
-      + (access.read ? '' : ' Open SMS options to allow text history.') : cloudStatus(thread);
+    const status = !sms ? cloudStatus(thread) : access.send ? 'You’ll confirm before sending a text from this phone.'
+      : 'Review and send this text in your messaging app.';
     const footerText = state.settings.smsFooterEnabled === false ? '' : state.settings.smsFooter ?? footer;
     const options = sms ? smsOptions(access,p.id) : '';
-    const composeLabel = sms && access.composerOnly ? 'Continue to Messages' : sms ? access.send ? 'Send SMS' : 'Continue to SMS app' : !myPhone && statusLoaded ? 'Restore a phone inbox' : thread.registered===false ? 'My keys & invitations' : 'Send in Ancestral';
+    const composeLabel = sms && access.composerOnly ? 'Continue to Messages' : sms ? access.send ? 'Send SMS' : 'Continue to SMS app' : !myPhone && statusLoaded ? 'Restore a phone inbox' : thread.registered===false ? 'Invite to Ancestral' : 'Send in Ancestral';
     const compose = !sms || canText(p.phone);
+    const draftOnly = !sms && !myPhone;
     const draft = sms && 'smsDraft' in view ? view.smsDraft : state.drafts[p.id] || '';
     return heading + (temporary ? '' : channels) + '<p class="mail-status" id="mail-status">' + status + '</p>' + options
       + '<div class="chat-log" id="chat-log">' + (sms ? '' : cloudLog(thread)) + '</div>' + (compose ? '<div class="sms-compose">'
-      + '<label class="field"><span>Write a message</span><textarea id="sms-body" maxlength="' + (sms ? 6000 : 4096)
+      + '<label class="field"><span>' + (draftOnly ? 'Save a draft' : 'Write a message') + '</span><textarea id="sms-body" maxlength="' + (sms ? 6000 : 4096)
       + '" placeholder="What shall we build together?">' + esc(draft) + '</textarea></label>'
       + (sms && footerText ? '<details class="mail-options"><summary>SMS footnote included</summary><p>' + esc(footerText) + '</p></details>' : '')
       + '<div class="actions"><button type="button" class="btn green" data-act="send-message" data-id="' + escAttr(p.id) + '"'
@@ -358,7 +358,7 @@ const Inbox = (() => {
       if (!Array.isArray(rows)) throw Error();
       log.innerHTML = rows.length ? rows.reverse().map(m => bubble(m.body,m.type!==1,m.time,
         m.type===5 ? 'SMS · Failed' : m.type===4 || m.type===6 ? 'SMS · Pending' : 'SMS')).join('')
-        : '<p class="muted">No SMS records found for this number.</p>';
+        : '<p class="muted">No texts with this number yet.</p>';
       if (access.roleHeld && native.markSmsRead && !document.hidden && !modal.open) {
         const latest = rows.filter(m=>m.type===1).at(-1);
         if (latest && log.dataset.readId !== String(latest.id)) {
@@ -403,7 +403,7 @@ const Inbox = (() => {
       thread.pages++;
       thread.registered = result.registered;
       const submit = document.querySelector('[data-act=send-message]');
-      if (submit && !sending.has(peer)) submit.textContent = thread.registered ? 'Send in Ancestral' : 'My keys & invitations';
+      if (submit && !sending.has(peer)) submit.textContent = thread.registered ? 'Send in Ancestral' : 'Invite to Ancestral';
       thread.error = '';
       const seen = result.messages.filter(m => m.from === peer).at(-1)?.id || 0;
       if (seen > readId(peer)) { try { localStorage.setItem('ancestral.mail.read.' + myPhone + '.' + peer, String(seen)); } catch {} }
@@ -457,13 +457,17 @@ const Inbox = (() => {
     const composed = smsText(body);
     if (composed.length > 6000) return toast('Shorten this SMS or its footnote to fit 6,000 characters.');
     if (!native || !grants().send) return openSms(p.id,body);
-    confirmBox('Send SMS?','Send this carrier text to ' + p.name + ' (' + p.phone + ')? Carrier charges may apply.',() => {
+    const recipient = esc(p.name + ' (' + p.phone + ')');
+    showModal('Send SMS?','confirm','<p>From this phone to ' + recipient + '</p>'
+      + '<div class="sms-preview" tabindex="0">' + esc(composed) + '</div>'
+      + '<p class="muted">Carrier charges may apply.</p>' + foot('Send SMS'), () => {
+      closeModal();
       const result = native.sendSms(p.phone,composed);
       if (result !== 'Submitted to Android') return toast(result);
       updateDraft(''); render();
-      toast('Submitted to Android. Delivery not confirmed.');
+      toast('Sent to Android. Delivery isn’t confirmed.');
       setTimeout(() => { if (detail === p.id && view.channel === 'sms') refresh(false,true); },1200);
-    },'Send SMS');
+    });
   }
 
   async function send(p) {
@@ -546,6 +550,7 @@ const Inbox = (() => {
   }
 
   window.smsChanged = () => {
+    window.dispatchEvent(new Event('ancestral-sms-changed'));
     if (tab !== 'messages' || modal.open || document.hidden) return;
     if (lastGrants !== JSON.stringify(grants())) render();
     else {refresh();otherTexts();}

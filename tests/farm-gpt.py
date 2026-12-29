@@ -35,6 +35,8 @@ def run(browser):
         p.clock.run_for(40)
         assert not errors, errors
     ask=p.locator('#gpt-ask')
+    assert p.locator('#gpt-modes button').all_text_contents()==['Chat','Edit records','Change game']
+    assert p.locator('#gpt-chat[aria-pressed=true]').count()==1 and p.locator('#gpt-dot').is_hidden()
     assert p.locator('#gpt-account').text_content()=='Account · Model'
     press('mic')
     ev("speechTest('partial','I meant')")
@@ -66,6 +68,7 @@ def run(browser):
     press('new')
     ask.fill('Paint a gate.')
     press('release')
+    assert p.locator('#gpt-release[aria-pressed=true]').count()==1 and p.locator('#gpt-dot').is_visible()
     press('send')
     assert 'github.com/new-human-shell/ancestral' in p.locator('#gpt-release-text').input_value()
     assert ev("clipboardTests.length")==0
@@ -98,6 +101,7 @@ def run(browser):
     p.locator('.gpt-row button').first.click()
     ask.fill('Add a person')
     press('app-edit')
+    assert p.locator('#gpt-app-edit[aria-pressed=true]').count()==1
     press('send')
     assert p.locator('#ws-ask').input_value()=='Add a person'
     assert not any(q['type']=='extend' for q in ev('requests'))

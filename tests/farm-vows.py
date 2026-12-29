@@ -36,6 +36,7 @@ def run(browser, out, server):
     def new(owner=False):
         p = browser.new_page(viewport={'width': 320, 'height': 568}, is_mobile=True,
                              has_touch=True, service_workers='block')
+        p.add_init_script("window.WebSocket=undefined")
         p.set_default_timeout(5000)
         p.on('pageerror', lambda e: errors.append(str(e)))
         p.route('**/*', respond)
@@ -96,7 +97,35 @@ def run(browser, out, server):
     def stage(p, name):
         return next(q['stage'] for q in api(p)['peers'] if q['name'] == name)
 
+    # A six-digit play code is never a verified adult identity. Link the
+    # matching account separately while keeping the shared play session.
+    def play(p, role):
+        invitation = api(a, 'play-offer', role=role)
+        p.fill('[aria-label="Invitation or reply"]', invitation['code'])
+        for _ in range(100):
+            if p.evaluate('FarmTogether.playOnly()'):
+                break
+            p.wait_for_timeout(75)
+        assert p.evaluate('FarmTogether.playOnly()'), p.inner_text('#modal')
+        assert p.evaluate('FarmLife.role') == role
+        p.evaluate("FarmLife.open('phone')")
+        p.tap('[data-shortcut=invite]')
+        p.tap('[data-choice=invite-manage]')
+        assert not p.locator('[data-choice=keys-vows]').count()
+        assert not p.locator('[data-choice=keys-manage]').count()
+        assert p.evaluate("FarmTrust.api('trust-vows').then(()=>0,e=>e.code)") == 403
+
+    child = new()
+    play(child, 'luna')
+    assert 'Pressed flowers' not in child.inner_text('#modal')
+    child.close()
+    play(m, 'mei')
+    assert 'verified account' in m.inner_text('#modal')
     link(m, 'mei')
+    assert m.evaluate('FarmTogether.playOnly()')
+    m.evaluate('FarmFamilyKeys.open()')
+    m.locator('[data-choice=keys-vows]').wait_for()
+    assert not m.locator('[data-choice=keys-manage]').count()
     link(r, 'ramya')
     guest.evaluate('FarmFamilyKeys.open()')
     guest.locator('[data-choice=keys-retry]').wait_for()

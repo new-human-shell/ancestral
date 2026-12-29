@@ -133,3 +133,25 @@
  #modal .wr article .wr-title span{margin:.4em auto .2em}
  #modal .wr article .wr-intro{font-size:.86em;line-height:1.3}
 }
+/* Reflow the publisher's XHTML independently of the game's pixel type. */
+#modal .wr article .verse-translation{font-size:1.12em}
+#modal .wr article .verse-source{margin:.52em 0 1em}
+#modal .wr article .verse-source [lang=he]{font:inherit}
+#modal .wr article .verse-commentary{padding-left:.86em;border-left:2px solid #eadcc3;font-size:.94em}
+#modal .wr article .wr-verse h4{font-size:.8em;letter-spacing:.045em;text-align:left}
+#modal .wr article .wr-verse:first-of-type{border-top:0}
+#modal .wr article .wr-verse:first-of-type h4{margin-top:.25em}
+#modal .wr article blockquote{margin:.6em .35em .6em .9em}
+#modal .wr article .legend-label{font-weight:bold;margin-top:1em}
+#modal .wr article :is(.legend-key,.authors-subtitle){text-align:center}
+#modal .wr article .quote-attribution{text-align:right}
+#modal .wr article .smallcaps{font-variant:small-caps}
+#modal .wr article :is(.source-j,.green){color:#23683d}
+#modal .wr article :is(.source-e,.yellow){color:#805e03}
+#modal .wr article :is(.source-p,.blue,.annotation-c){color:#254a89}
+#modal .wr article :is(.source-r,.highlight-yellow){background:#ffe38d}
+#modal .wr article :is(.annotation-b,.red){color:#862f28}
+#modal .wr article .annotation-a{color:#24201d}
+#modal .wr article .wr-front figure img{height:auto}
+#modal .wr-foot button{font-size:13px;min-width:0;flex:1;min-height:42px;padding-inline:2px}
+#modal .wr-foot [data-read=editions]{border-inline:1px solid #e2cfab;border-radius:0}

@@ -31,6 +31,9 @@ def read(browser):
     def book(name):
         ev("name=>FarmWeBooks.open(name)", name)
         p.clock.run_for(50)
+        if name in ('genesis','samuel'):
+            p.locator('[data-read=desk]').tap()
+            p.clock.run_for(80)
         assert ev("modal.dataset.kind==='we-reader'")
 
     for key, urls in links.items():

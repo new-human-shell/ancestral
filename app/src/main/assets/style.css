@@ -156,6 +156,12 @@ progress{display:block;width:100%;height:12px;margin-top:10px;border:1px solid #
 .mail-options { margin: 8px 0 14px }
 .mail-options summary { cursor: pointer; font-weight: bold; color: #476040 }
 .mail-options .field, .mail-options p { margin-top: 8px }
+.sms-preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: min(38dvh,240px); overflow: auto; background: #fff6d5; border: 2px solid #b58b58; padding: 10px; margin-block: 12px }
+.chat-log:empty { min-height: 0 }
+@media (max-height: 680px) {
+  /* On a short screen, a sticky draft would cover the text options. */
+  .sms-compose { position: static }
+}
 .mail-error { color: #862e26; overflow-wrap: anywhere }
 .mail-footer { display: flex; gap: 8px; align-items: center; margin: 8px 0 14px }
 .mail-footer input { width: auto }

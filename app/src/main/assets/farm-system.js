@@ -3,29 +3,29 @@
 'use strict';
 window.FarmSystem=(()=>{
   const permissions={
-    microphone:['Microphone','Dictate a draft in GPT.'],
+    microphone:['Microphone','Use your voice to write a draft in GPT.'],
     speech:['Speech recognition','Turn dictation into text. Apple may process speech when on-device recognition is unavailable.'],
     camera:['Camera','Take a photo with the phone camera.'],
-    savePhotos:['Save photos','Add a picture you choose to keep. This does not grant access to read the library.'],
+    savePhotos:['Save photos','Save a picture to Photos. Ancestral won’t be able to read your photo library.'],
     notifications:['Notifications','Show alerts such as the family’s bedtime reminder.'],
-    contacts:['Read contacts','Let supported tools look up contacts on this device.'],
-    calendar:['Read calendar','Let supported tools read calendar events on this device.'],
-    sms:['Messages','Compose a message in the system composer. The game cannot read the inbox.'],
-    readSMS:['Read SMS','Read text threads for contacts on this phone.'],
-    sendSMS:['Send SMS','Send messages through this phone’s carrier. Carrier charges may apply.'],
+    contacts:['Read contacts','Look up people in your device’s contacts.'],
+    calendar:['Read calendar','Read events from your device’s calendar.'],
+    sms:['Messages','Review and send a text in Messages. Ancestral can’t read your inbox.'],
+    readSMS:['Read SMS','Show your phone’s text history with your contacts in Ancestral.'],
+    sendSMS:['Send SMS','Send texts from this phone. Carrier charges may apply.'],
     smsRole:['Default SMS app','Choose which app handles incoming SMS and MMS on this phone.'],
-    location:['Approximate location','Let supported tools use a general area while the app is open.'],
+    location:['Approximate location','Use your general area while Ancestral is open.'],
     precise:['Precise location','Request exact coordinates while the app is in use. Android can keep the location approximate.'],
     activity:['Physical activity','Use supported step and motion sensors.'],
     bluetooth:['Nearby devices','Connect to paired Bluetooth devices.'],
-    photos:['Photos','Allow image access for supported tools.'],
-    videos:['Videos','Allow video access for supported tools.'],
-    music:['Music & audio','Allow supported tools to read audio files.'],
+    photos:['Photos','Read photos on this device.'],
+    videos:['Videos','Read videos on this device.'],
+    music:['Music & audio','Read audio files on this device.'],
     media:['Shared storage','Read shared files where supported on this version of Android.'],
-    updates:['Install updates','Allow Android to present installation prompts for updates from Ancestral.']
+    updates:['Install updates','Allow installs from Ancestral. Android asks before installing an update.']
   };
   const labels={allowed:'Allowed',limited:'Limited',ask:'Not asked',off:'Off',blocked:'Blocked',
-    restricted:'Restricted',unavailable:'Unavailable',unknown:'Unknown',picker:'Picker only',composer:'Composer',prompt:'Ask first'};
+    restricted:'Restricted',unavailable:'Unavailable',unknown:'Unknown',picker:'You choose',composer:'Via Messages',prompt:'Ask first'};
   const device=()=>window.AncestralNative;
   const platform=()=>device()?.platform==='ios'?'iOS':typeof device()?.appPermissions==='function'?'Android':'Browser';
   let panel=null,serial=0;
@@ -37,25 +37,27 @@ window.FarmSystem=(()=>{
     panel=null;
     const version=document.querySelector('meta[name=ancestral-version]')?.content;
     const apps=[
+      ['game','Game options','pet-holland-lop',()=>FarmKit.open('settings')],
+      ['save','Save / load','book',()=>FarmSave.menu()],
       ['permissions','Permissions','lock',()=>open('permissions')],
       ['updates',FarmUpdates.ready()?'Update ready':'Updates','seed',()=>FarmUpdates.open()],
-      ['space','Space Time','spacetime',()=>space()],
-      ['connections','Connections','github',()=>FarmConnections.open()],
-      ['gpt','GPT workshop','agent',()=>FarmAdmin.open('gpt')],
       ['profile','My profile','kin',()=>FarmAdmin.open('profile')],
       ['family','Family','heart-shared',()=>FarmAdmin.open('family')],
-      ['save','Save / load','book',()=>FarmSave.menu()],
-      ['game','Game options','pet-holland-lop',()=>FarmKit.open('settings')],
-      ['admin','Settings','gear',()=>FarmAdmin.open('settings')],
+      ['space','Space Time','spacetime',()=>space()]
+    ];
+    const more=[
+      ['connections','Connections','github',()=>FarmConnections.open()],
+      ['gpt','GPT workshop','agent',()=>FarmAdmin.open('gpt')],
+      ['admin','App settings','gear',()=>FarmAdmin.open('settings')],
       ['about','About','home',()=>FarmAdmin.open('about')]
     ];
+    const tiles=list=>list.map(([key,title,art])=>button(key,icon(art)+'<span>'+title+'</span>')).join('');
     showModal('System','system','<div class="sys"><div class="sys-version"><span>Ancestral'+(version?' · '+esc(version):'')+
-      '</span><span>'+platform()+'</span></div><div class="sys-grid">'+
-      apps.map(([key,title,art])=>button(key,icon(art)+'<span>'+title+'</span>')).join('')+
+      '</span><span>'+platform()+'</span></div><div class="sys-grid">'+tiles(apps)+
       button('sort','<span>Sort by color</span><span class="sys-state" aria-hidden="true"></span>','sys-sort')+
-      '</div></div>',()=>{});
+      '</div><details><summary>More settings</summary><div class="sys-grid">'+tiles(more)+'</div></details></div>',()=>{});
     FarmDevices.appIcon(modal.querySelector('[data-system=space] canvas'),'spacetime');
-    apps.forEach(([id,,,action])=>modal.querySelector('[data-system="'+id+'"]').onclick=action);
+    [...apps,...more].forEach(([id,,,action])=>modal.querySelector('[data-system="'+id+'"]').onclick=action);
     const sort=modal.querySelector('[data-system=sort]');
     sort.setAttribute('role','switch');
     sort.setAttribute('aria-description','Off sorts apps by name. Stars stay first and pinned apps stay in place.');
@@ -124,16 +126,17 @@ window.FarmSystem=(()=>{
       if(status==='allowed')count++;
       const shown=selected===key;
       const picker=status==='picker';
-      const blurb=picker?'Choose one phone number at a time in the contact picker.':
-        key==='camera'&&platform()==='Android'?'Use the camera with supported tools. The Camera shortcut can also open the system camera app.':
-        platform()==='Browser'&&['microphone','camera'].includes(key)?detail+' A permission check turns the device on briefly and stops it without saving anything.':detail;
+      const blurb=picker?'Choose one phone number at a time from Contacts.':
+        key==='camera'&&platform()==='Android'?'Take photos in Ancestral. The Camera shortcut can also open your phone’s camera app.':
+        platform()==='Browser'&&['microphone','camera'].includes(key)?detail+' This check turns it on briefly without saving anything.':detail;
+      const hint=status==='blocked'&&platform()!=='Browser'?' To change this, open '+platform()+' settings below.':'';
       const action=canAsk(key,status)?button('request',key==='smsRole'?'Choose SMS app':'Request access','sys-primary'):'';
       return '<div class="sys-entry"><button type="button" data-system="'+key+'" aria-expanded="'+shown+'"><span>'+title+'</span>'+
         '<span class="sys-state sys-'+status+'">'+labels[status]+'</span></button>'+
-        (shown?'<div class="sys-detail">'+blurb+action+'</div>':'')+'</div>';
+        (shown?'<div class="sys-detail">'+blurb+hint+action+'</div>':'')+'</div>';
     }).join('');
     list.scrollTop=prior;
-    panel.note.textContent=list.children.length?platform()+' · '+count+' allowed · Tap a row for details':'No permission information available.';
+    panel.note.textContent=list.children.length?count+' allowed · Tap to see why':'No permission information available.';
     const chosen=list.querySelector('[aria-expanded=true]');
     if(focus&&chosen){
       chosen.focus({preventScroll:true});

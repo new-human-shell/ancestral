@@ -69,11 +69,18 @@ def run(browser):
             else:
                 walk(page, 'portal', 'we-entry', hall)
         assert ev("FarmGame.inspect().targets.find(t=>t.id==='exit').to") == street
+        for book, count in [('genesis',31),('samuel',28)]:
+            walk(page,'look',book,'modal',limit=22000)
+            assert ev("modal.dataset.kind==='we-preview'"), (city,book)
+            assert page.locator('.wr-verse').count()==count, (city,book)
+            if city in ('london','austin') and os.getenv('WE_SHOTS'):
+                page.screenshot(path=Path(os.environ['WE_SHOTS'])/(city+'-'+book+'.png'))
+            ev('closeModal()')
         walk(page, 'portal', 'exit', street)
         x, y = ev('[FarmGame.inspect().player.x,FarmGame.inspect().player.y]')
         assert abs(x - q['x']) <= 2 and abs(y - q['y'] - 11) <= 2, (city, x, y, q)
         assert not errors, (city, errors)
-    print(f"Passed {len(doors)} walkable doors and returns, {len(doors)-1} loose pages, Austin sign and LD notices.")
+    print(f"Passed {len(doors)} walkable doors, pairs of EPUBs and returns, {len(doors)-1} loose pages, Austin sign and LD notices.")
 
 
 if __name__ == '__main__':

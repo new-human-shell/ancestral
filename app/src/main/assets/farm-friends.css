@@ -47,6 +47,11 @@
 .fb-earlier{display:block;margin:auto;background:none;border:0;font-weight:400;text-decoration:underline;text-underline-offset:3px}
 .fb-file{display:block;width:100%;text-align:left;margin:7px 0;border-left:4px solid #5278a6;padding:10px}
 .fb-file small{display:block;margin-top:4px}
+.friendbook .fb-play{
+  display:block;width:100%;min-height:44px;margin:7px 0 0;padding:7px;
+  background:#355989;color:#fff;border:2px solid #263f68;box-shadow:inset 0 2px #6585b0;
+  font:17px/1.08 var(--farm-pixel)
+}
 .fb-pages{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;background:#fff5df;padding:12px;color:#443448}
 .fb-pages p{font:16px/1.35 Georgia,serif;margin:9px 0}
 .fb-pages p.fb-detail{font-size:14px;color:#754951;font-style:italic}
@@ -60,7 +65,17 @@
 .fb-study b{display:block;font:66px/1.2 serif;color:#2e3854}
 .fb-study i{font:italic 19px Georgia,serif}
 .fb-pages:has(.fb-study) p{font:14px/1.4 Arial,sans-serif}
-@media(max-height:500px){.fb-pages canvas.fb-bus{max-width:210px}}
+/* Keep the first move and the clue together on short laptop screens. */
+@media(max-height:740px){
+  .friendbook:has(.fb-pages) header{padding:4px 8px}
+  .friendbook:has(.fb-pages) footer{padding:3px}
+  .friendbook .fb-pages{padding:8px}
+  .friendbook .fb-pages p,.fb-pages .fb-stop,.fb-picks{margin:5px 0;line-height:1.1}
+  .fb-pages canvas.fb-bus{max-width:clamp(136px,28dvh,208px)}
+  .fb-pages:has([role=status]) canvas.fb-bus{max-width:clamp(96px,18dvh,164px)}
+  .fb-study{padding:5px}
+  .fb-study b{display:inline-block;font-size:46px;vertical-align:middle;margin-right:10px}
+}
 
 /* Folded letters in the same blue folder as the old conversations. */
 .friendbook :is(header b,.fb-list strong,.fb-log p,.fb-snippet,.fb-file,.fb-earlier,.fb-picks button,.fb-pages p,.fb-pages .fb-stop){
@@ -68,6 +83,7 @@
 }
 .friendbook .fb-log p,.friendbook .fb-pages p,.friendbook .fb-list strong{font-size:16px}
 .friendbook .fb-snippet{font-size:14px}
+.friendbook .fb-picks button{font-size:15px;font-weight:400}
 .friendbook .fb-stamp{
   margin-left:auto;min-height:38px;padding:5px 9px;color:#402a23;background:#ffdc92;
   border:2px solid #633e34;box-shadow:inset 0 2px #fff0bc,inset 0 -3px #d49a57;

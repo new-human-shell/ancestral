@@ -139,6 +139,11 @@ def browser_handoff(browser, url, src, dst, data, mobile):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.set_default_timeout(7000)
     page.set_default_navigation_timeout(45000)
+    # A paired installation with no prior save on the device.
+    page.add_init_script("""
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+    """)
     page.goto(url)
     expect(page.locator('#farm-settings')).to_be_visible()
     assert page.evaluate('!!window.AncestralNative') == mobile

@@ -157,7 +157,7 @@ window.FarmSideRide=(()=>{
   const brush=root=>FarmPlacesArt.kit(root.querySelector('canvas'));
   const sheet=(title,body)=>'<article class="life-paper">'+fine(title)+text(body)+'</article>';
   const photo=()=>['A strip of yesterday’s windows',album,'album'];
-  const rideLink=()=>['The light in the spokes',invite,'invite',date(marks().night)+' · '+hour];
+  const rideLink=()=>['The light in the spokes',invite,'invite','Bike ride · '+date(marks().night)+' · '+hour];
   const tell=(title,body,rows=[])=>panel(title,(Array.isArray(body)?body:[body]).map(text).join(''),[...rows,finish]);
   function find(k){
     const t=FarmDay.time(),now=at(k,t);
@@ -475,7 +475,7 @@ window.FarmSideRide=(()=>{
     const s=read(),q=seen(),worked=s.trueDay!=null,tension=(s.wheel||[0,-1,1,0,0,1,-1,0]).slice();
     const root=panel('A wheel in the stand',art('Eight numbered spokes. Each end should just touch the white ring.',105)+
       group('spokes',4)+group('adjust')+note+
-      fine('A plus is a high spot. Tightening a spoke pulls the rim in at that point. The stand stays where it is.'),[
+      fine('Get each spoke to 0. Tighten a + or loosen a −, then spin the wheel.'),[
       ['Spin the wheel',spin,'spin'],['The other key',keyStory,'key'],rideLink(),finish]);
     const a=brush(root);
     let sel=Math.max(0,tension.findIndex(v=>v!==0)),moving=0;
@@ -485,7 +485,7 @@ window.FarmSideRide=(()=>{
       for(const [i,b] of [...per.children].entries())b.setAttribute('aria-label','Spoke '+(i+1)+' · '+tension[i]);
       buttons(root,'adjust',[['Tighten',()=>change(-1),'tight'],['Loosen',()=>change(1),'loose']]);
       const remain=tension.filter(v=>v).length;
-      label(root).textContent=msg||(remain?remain+' spots rub or miss the ring.':'The ends line up. Give it a spin.');
+      label(root).textContent=msg||(remain?remain+(remain===1?' spoke left':' spokes left'):'The ends line up. Give it a spin.');
       A().wheel(a,tension,sel,0);
     }
     function change(d){
@@ -517,7 +517,7 @@ window.FarmSideRide=(()=>{
     const s=read(),d=s.panes||{x:-2,y:1,i:plan().color};
     const root=panel('Two pieces of blue',art('The same silhouette on two pieces of glass. Slide one until the registration marks coincide.',95)+
       group('slide',4)+group('picture')+note+
-      fine('Campbell has scratched a cross in each corner. When the crosses meet, the two shadows become one.'),[
+      fine('Use the arrows to line up Campbell’s crosses. The two shadows will become one.'),[
       ['Trace it onto the wheel',print,'print'],['The dark window',shade,'shade'],rideLink(),finish]);
     const a=brush(root);
     function change(x,y){
@@ -525,8 +525,8 @@ window.FarmSideRide=(()=>{
     }
     function paint(){
       A().mask(a,d);
-      label(root).textContent=prints[d.i]+' · '+(!d.x&&!d.y?'In register.':[
-        d.x?Math.abs(d.x)+(d.x>0?' right':' left'):'',d.y?Math.abs(d.y)+(d.y>0?' down':' up'):''].filter(Boolean).join(' and ')+' of the fixed pane.');
+      label(root).textContent=prints[d.i]+' · '+(!d.x&&!d.y?'Ready to trace!':'Move '+[
+        d.x?Math.abs(d.x)+(d.x>0?' left':' right'):'',d.y?Math.abs(d.y)+(d.y>0?' up':' down'):''].filter(Boolean).join(' and ')+'.');
     }
     function print(){
       if(d.x||d.y){label(root).textContent='Still two at the edges. Slide '+(d.x?d.x>0?'left.':'right.':d.y>0?'up.':'down.');return;}
@@ -543,18 +543,24 @@ window.FarmSideRide=(()=>{
   function invite(){
     const q=seen(),s=read(),p=plan(),missed=q.last&&s.runs?.[0]?.day!==q.last;
     const title=q.open?'Half past seven':'The light in the spokes';
+    const hasPhotos=missed||s.runs?.length;
+    const startRide=q.open?['Pick a passenger',passenger,'ride']:
+      ['Ride at '+hour,()=>{
+        if(!FarmDay.waitUntil(q.night*1440+start))return;
+        open(room('cutting'));passenger();
+      },'night','Skip ahead to '+date(q.night)];
     const root=panel(title,art('A bicycle invitation cut from a piece of light blue paper.',70)+
       sheet(date(q.night)+' · '+hour+' · through the cutting',q.open?'“I told them you were coming. Try not to put your foot through the picture.”':
       '“We fixed a lamp to a bicycle. When it goes by, the pictures move on their own. Bring someone who doesn’t mind sitting backwards.”')+
       (missed?fine('There’s a picture from '+date(q.last)+' tucked in the envelope.'):'')+
       (s.promise&&!q.open?fine('An extra seat for '+s.promise+'.'):''),
-      [q.open?['Get on the bicycle',passenger,'ride']:
-        ['Visit that evening',()=>{{if(!FarmDay.waitUntil(q.night*1440+start))return;}open(room('cutting'));invite();},'night','Preview '+date(q.night)+' · '+hour],
-       s.progress&&['Pick up the last ride',()=>{
-         {if(!FarmDay.waitUntil(s.progress.day*1440+start))return;}open(room('cutting'));ride(s.progress);
-       },'resume','Preview '+date(s.progress.day)+' · '+hour],
-       !q.open&&['Save a seat',passenger,'save'],
-       (missed||s.runs?.length)&&photo(),next('shed'),next('glass'),['Who invited whom?',directory,'people'],finish]);
+      [s.progress&&['Continue with '+s.progress.person,()=>{
+         if(!(q.open&&s.progress.day===q.n)&&!FarmDay.waitUntil(s.progress.day*1440+start))return;
+         open(room('cutting'));ride(s.progress);
+       },'resume',q.open&&s.progress.day===q.n?stops[s.progress.stage]:'Return to '+date(s.progress.day)+' · '+hour],
+       startRide,FarmPage.group('Before the ride',[
+         !q.open&&['Save a seat',passenger,'save'],next('shed'),next('glass'),['Who invited whom?',directory,'people']]),
+       hasPhotos&&photo(),!(hasPhotos&&s.progress)&&finish]);
     draw(root,(a,n)=>A().ticket(a,p,false,n),210);
   }
   const family=['Luna','Mei','Ramya','Mark','Susie'];
@@ -573,8 +579,11 @@ window.FarmSideRide=(()=>{
       ride({day:q.n,person:k,stage:0,step:0,shown:[],image:plan().color,carry:plan().bundle||'bread',
         trued:read().trueDay!=null,dark:plan().dark||'shade',ring:plan().ring,felt:s.felt,week:plan().week});
     };
-    tell('One empty seat',q.open?'Someone has put a cushion on the luggage rack.':'Write a name on the back of the ticket.',[
-      ...[who,...seats.filter(k=>k!==who)].filter(Boolean).map(k=>[k+(who===k?' · reserved':''),()=>choose(k),'seat-'+k,'“'+lines[k]+'”'])]);
+    const root=panel(q.open?'Who’s riding with you?':'Save a seat',
+      text(q.open?'Someone has put a cushion on the luggage rack.':'Write a name on the back of the ticket.')+
+      group('seats'),[finish]);
+    buttons(root,'seats',[who,...seats.filter(k=>k!==who)].filter(Boolean).map(k=>
+      [k+(who===k?' · reserved':''),()=>choose(k),'seat-'+k,'“'+lines[k]+'”']));
   }
   const stops=['The night oven','The last stop','The empty chair'];
   const windowAt=r=>[3,6,8][r.stage]+(r.week%2?-1:0);
@@ -582,8 +591,8 @@ window.FarmSideRide=(()=>{
     const goal=windowAt(r),last=r.stage===2;
     write({progress:r});
     const root=panel(stops[r.stage],art('Street at night. The headlamp can line up with a window as the bicycle goes by.',111)+
-      note+group('ride',3)+fine(last?'There’s a chair just outside Clem’s window. You can cover the lamp here, too.':
-        'The white mark below the window is the middle. You can go by again.'),[
+      note+group('ride',3)+fine(last?'Light the empty chair or cover the lamp for Clem.':
+        'Ride to the white mark. Turn on the lamp to show your picture.'),[
         ['Turn on the lamp',()=>fire(false),'fire'],last&&['Shield it with a hand',()=>fire(true),'shield'],
         ['Go by again',()=>{r.step=0;ride(r);},'again'],['Park here for now',()=>closeModal(),'park']
       ]);
@@ -591,7 +600,7 @@ window.FarmSideRide=(()=>{
     let motion;
     function render(from=r.step){
       const diff=goal-r.step;
-      label(root).textContent=(diff?Math.abs(diff)+' step'+(Math.abs(diff)===1?'':'s')+(diff>0?' ahead':' behind'):'Right under the window')+
+      label(root).textContent=(diff?Math.abs(diff)+' step'+(Math.abs(diff)===1?'':'s')+(diff>0?' ahead':' behind'):last?'Lamp or shadow?':'Turn on the lamp!')+
         ' · '+r.person+(r.ring&&r.step===goal?(r.felt?' taps twice.':' waves the little flag.'):'');
       cancelAnimationFrame(motion);
       const start=performance.now();
@@ -630,7 +639,7 @@ window.FarmSideRide=(()=>{
         },'next'],['Ride by again',()=>ride({...r,step:0}),'retry'],finish]);
       draw(scene,(a,n)=>A().ride(a,r,goal,r.step,how,n),135);
     }
-    buttons(root,'ride',[['‹ Back',()=>move(-1),'back'],['Coast +1',()=>move(1),'coast'],['Pedal +2',()=>move(2),'pedal']]);render();
+    buttons(root,'ride',[['Back −1',()=>move(-1),'back'],['Coast +1',()=>move(1),'coast'],['Pedal +2',()=>move(2),'pedal']]);render();
   }
   function arrive(r){
     const s=read(),runs=[r,...(s.runs||[]).filter(n=>n.day!==r.day)].slice(0,12);

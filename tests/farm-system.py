@@ -55,6 +55,8 @@ def run(browser):
     assert ev('asks.at(-1)')=='settings'
     tap('back')
     p.set_viewport_size({'width':390,'height':844})
+    assert not p.locator('[data-system=connections]').is_visible()
+    p.locator('.sys summary').tap()
     tap('connections')
     assert p.locator('#connections').is_visible()
     p.locator('#links-done').tap()

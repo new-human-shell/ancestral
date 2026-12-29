@@ -15,8 +15,8 @@ window.FarmCamera=(()=>{
     else live();
   }
   function capture(){
-    const root=sheet(FarmPage.text('Use the camera on this device. A preview stays here until you close it.'),
-      [['Open camera',capture,'camera-again'],navigator.mediaDevices?.getUserMedia&&['Live view',live,'camera-live']]);
+    const root=sheet(FarmPage.text('Take a photo with this device. You can review it before saving.'),
+      [['Open camera',capture,'camera-again'],navigator.mediaDevices?.getUserMedia&&['Use camera here',live,'camera-live']]);
     const input=document.createElement('input');
     input.type='file';input.accept='image/*';input.setAttribute('capture','environment');
     input.hidden=true;root.append(input);
@@ -58,8 +58,8 @@ window.FarmCamera=(()=>{
         setTimeout(()=>URL.revokeObjectURL(link.href),60000);
       },'image/jpeg',.95);
     }
-    const root=sheet(FarmPage.fine('This preview is private. Download a copy before closing to keep it.'),
-      [['Download photo',download,'camera-save'],['Retake',retake,'camera-retake']]);
+    const root=sheet(FarmPage.fine('Save a copy before closing to keep this photo.'),
+      [['Save photo to device',download,'camera-save'],['Take another photo',retake,'camera-retake']]);
     root.prepend(canvas);
   }
   async function live(){
@@ -92,8 +92,8 @@ window.FarmCamera=(()=>{
       await video.play();
     }catch{
       stop();
-      if(root.isConnected)sheet(FarmPage.text('Camera is unavailable. Check your browser permissions or use the photo picker.'),
-        [['Use photo picker',capture,'camera-pick'],['Try again',live,'camera-live']]);
+      if(root.isConnected)sheet(FarmPage.text('Can’t open the camera here. Check camera access in your browser settings.'),
+        [['Use device camera',capture,'camera-pick'],['Try again',live,'camera-live']]);
     }
   }
   return {open};

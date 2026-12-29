@@ -13,6 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 build = runpy.run_path(str(ROOT / 'ios-web/build.py'))['build']
 
 
+# Start with an existing test household so update tests are independent of onboarding.
+def household(page):
+    page.add_init_script("""
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+    """)
+
+
 class Host(SimpleHTTPRequestHandler):
     def copyfile(self,*args):
         try:
@@ -49,6 +57,7 @@ def refresh(browser, directory):
         page = browser.new_page(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True)
         errors = []
         page.on('pageerror',lambda err:errors.append(str(err)))
+        household(page)
         version = page.locator('meta[name=ancestral-version]')
         try:
             page.goto(f'http://127.0.0.1:{server.server_port}/yhwh/ios/ancestral/')
@@ -57,7 +66,7 @@ def refresh(browser, directory):
                 if(!navigator.serviceWorker.controller)
                     await new Promise(done=>navigator.serviceWorker.addEventListener('controllerchange',done,{once:true}));
             }''')
-            page.locator('[data-player=jason]').click()
+            expect(page.locator('#farm-settings')).to_be_visible()
             page.evaluate("FarmTowns.walk('seattle');FarmLife.set('update-test',42)")
             page.evaluate("caches.open('another-app')")
             publish('1.1.0')
@@ -95,13 +104,14 @@ def web(browser, directory):
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Host, directory=str(directory)))
     threading.Thread(target=server.serve_forever,daemon=True).start()
     page = browser.new_page(viewport={'width':390,'height':844})
+    household(page)
     errors = []
     page.on('pageerror',lambda err:errors.append(str(err)))
     try:
         page.goto(f'http://127.0.0.1:{server.server_port}/yhwh/ios/ancestral/')
         page.evaluate('navigator.serviceWorker.ready')
         page.wait_for_function('!!navigator.serviceWorker.controller')
-        page.locator('[data-player=jason]').click()
+        expect(page.locator('#farm-settings')).to_be_visible()
         page.evaluate("FarmTowns.walk('seattle');FarmLife.set('update-test',23)")
         # Publish the manifest while a style is still missing its expected hash.
         css = root / 'homestead.css'
@@ -130,7 +140,8 @@ def web(browser, directory):
 
 
 def native(browser, ios):
-    page = browser.new_page()
+    page = browser.new_page(viewport={'width':320,'height':568}, is_mobile=True)
+    household(page)
     errors = []
     page.on('pageerror',lambda err: errors.append(str(err)))
     base = 'window.traces=[];'
@@ -147,10 +158,12 @@ def native(browser, ios):
     assert page.evaluate('traces') == ['check']
     if ios:
         page.evaluate("FarmUpdates.reply('ipa','1.0.0','1.0.1')")
+        expect(page.locator('#modal [role=status]')).to_contain_text('sign it')
         page.locator('[data-choice=save-ipa]').click()
         assert page.evaluate('traces') == ['check','download']
     else:
         page.evaluate("FarmUpdates.reply('metered','1.0.0','1.0.1')")
+        expect(page.locator('#modal [role=status]')).to_contain_text('Data charges')
         page.locator('[data-choice=download-update]').click()
         page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
         assert page.evaluate('traces') == ['check','metered']

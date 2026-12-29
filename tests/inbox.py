@@ -47,6 +47,8 @@ def device(browser, members):
     page.on('pageerror', lambda error: errors.append(str(error)))
     family = json.dumps(dict(version=1,profile={},members=members,projects=[]))
     page.add_init_script("""
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
         const initial = INITIAL;
         window.AncestralNative = {
             load:()=>localStorage.family || JSON.stringify(initial),

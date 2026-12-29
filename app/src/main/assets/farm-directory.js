@@ -71,16 +71,13 @@ window.FarmDirectory=(()=>{
       try{localStorage.setItem(localKey,JSON.stringify({celebrated:[...celebrated],favourites:[...favourites]}));}
       catch{toast('The phone could not save your stars.');}
     }
-    let roster=people(),tab=prefer||(!roster.length?'game':'joined');
-    if(contacts&&!cards.length&&!roster.length){
-      // Keep the first blank page playable with the story controller.
-      const root=FarmPage.show(title,FarmPage.text('Exchange a card in the game to keep it here. People who join Play together get their own page.'),
-        tools,'cards');
-      active={root,update(){if(people().length)open(mode,cards,tools,extras,recent);}};
-      return;
-    }
+    let roster=people(),groups=contacts?cards(roster):null;
+    let tab=groups?.target||prefer||(roster.length?'joined':contacts&&(groups.potential.length||!groups.game.length)?'potential':'game');
+    const selected=new Map();
+    let query='';
     showModal(title,'life-'+mode,'<section class="directory"></section>',()=>{});
     const root=modal.querySelector('.directory');
+    root.classList.toggle('directory-contacts',contacts);
     function button(parent,label,action,choice){
       const b=document.createElement('button');
       b.type='button';b.textContent=label;b.onclick=action;
@@ -95,11 +92,19 @@ window.FarmDirectory=(()=>{
         if(caption){const row=document.createElement('small');row.textContent=caption;b.append(row);}
       }
     }
-    function sync(){
+    function sync(recheck=false){
       const next=people();
-      if(String(next)!==String(roster)){
-        if(next.some(k=>!roster.includes(k)))tab='joined';
-        else if(!next.length)tab='game';
+      if(recheck||String(next)!==String(roster)){
+        if(!selected.size&&!query&&next.some(k=>!roster.includes(k)))tab='joined';
+        else if(!next.length&&tab==='joined')tab='game';
+        if(contacts){
+          groups=cards(next);
+          const eligible=new Map(groups.potential.map(p=>[p.key,p.contact]));
+          for(const key of selected.keys()){
+            const c=eligible.get(key),old=selected.get(key);
+            if(!c||c.name!==old.name||c.phone!==old.phone||c.email!==old.email||c.character!==old.character)selected.delete(key);
+          }
+        }
         roster=next;render();
       }else if(tab==='joined'){
         const live=online();
@@ -110,21 +115,24 @@ window.FarmDirectory=(()=>{
       }
     }
     function render(){
-      const joined=tab==='joined',live=online();
+      const joined=tab==='joined',potential=tab==='potential',live=online();
       const rows=joined?roster.map(k=>({
         name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
         detail:live.has(k)?'Here now':'Joined · away',
         action:()=>people().includes(k)?FarmTogether.contact(k):sync()
-      })):cards;
-      root.innerHTML='<div class="directory-tabs" aria-label="Directory"></div>'+
+      })):contacts?groups[tab]:cards;
+      root.innerHTML='<div class="directory-tabs" role="group" aria-label="Directory"></div>'+
+        (contacts?'<div class="directory-search"><input type="search" placeholder="Find someone" aria-label="Find someone" autocomplete="off"></div>':'')+
         '<div class="directory-award" role="status" hidden></div>'+
         '<div class="directory-extra"></div><div class="directory-list"></div>'+
         '<div class="directory-hint" role="status"></div><div class="directory-tools"></div>';
       modal.scrollTop=0;
       const tabs=root.querySelector('.directory-tabs'),hint=root.querySelector('.directory-hint'),
         list=root.querySelector('.directory-list'),award=root.querySelector('.directory-award');
-      for(const [k,label] of [['joined','Joined · '+roster.length],['game','Game · '+cards.length]]){
-        const b=button(tabs,label,()=>{if(k!==tab){tab=k;render();}});
+      const shelves=contacts?[['joined','Humans'],['potential','Potential Humans'],['game','NPCs']]:
+        [['joined','Joined · '+roster.length],['game','Game · '+cards.length]];
+      for(const [k,label] of shelves){
+        const b=button(tabs,label,()=>{if(k!==tab){tab=k;query='';render();}});
         b.dataset.shelf=k;b.setAttribute('aria-pressed',String(k===tab));
       }
       if(joined){
@@ -138,11 +146,46 @@ window.FarmDirectory=(()=>{
           FarmScore.chime();
         }
       }else links(extras,root.querySelector('.directory-extra'));
+      const toolsRow=root.querySelector('.directory-tools');
+      let batch,send,search;
+      if(contacts){
+        search=root.querySelector('input');
+        search.value=query;
+        search.oninput=()=>{query=search.value;arrange();};
+        button(search.parentNode,'Import',()=>FarmContactImport.open(()=>FarmCards.book('potential')),'import');
+        batch=document.createElement('div');
+        batch.className='directory-batch';
+        const notice=document.createElement('small');
+        notice.textContent='Each person gets a private link. Text charges may apply.';
+        batch.append(notice);root.append(batch);
+        send=button(batch,'',()=>{
+          const count=selected.size;
+          sync(true);
+          if(count!==selected.size)return toast('Contacts changed. Check your selection.');
+          if(count)FarmInvites.contacts([...selected.values()],()=>FarmCards.book('potential'));
+        },'send-invites');
+        button(batch,'Cancel',()=>{
+          selected.clear();
+          for(const row of records)row.update();
+          toolbar();
+        },'cancel-invites');
+      }
+      // Selection belongs to the directory, independent of filtering and
+      // scrolling. Neither tapping a name nor opening the import tool sends.
+      function toolbar(){
+        if(!contacts)return;
+        toolsRow.hidden=!!selected.size;batch.hidden=!selected.size;
+        send.textContent='Send invites ('+selected.size+')';
+      }
       const records=rows.map(row=>{
         const id=tab+':'+row.key;
         const li=document.createElement('div');li.className='directory-row';
-        const entry=button(li,'',row.action,row.choice);
-        entry.className='directory-entry';entry.setAttribute('aria-keyshortcuts','F');
+        const entry=button(li,'',potential?()=>{
+          if(!selected.has(row.key)&&selected.size>=24)return toast('Invite up to 24 at a time.');
+          if(selected.has(row.key))selected.delete(row.key);else selected.set(row.key,row.contact);
+          update();toolbar();
+        }:row.action,row.choice);
+        entry.className='directory-entry';
         const picture=document.createElement('span');picture.className='directory-face';
         if(row.face)picture.innerHTML=row.face;
         else picture.textContent=row.name.slice(0,1).toUpperCase();
@@ -150,10 +193,30 @@ window.FarmDirectory=(()=>{
         body.textContent=row.name;sub.textContent=row.detail||'Game character';
         if(joined)sub.dataset.player=row.key;
         body.append(sub);entry.append(picture,body);
+        if(potential){
+          if(row.contact.id.startsWith('import:')){
+            const edit=button(li,'Edit',()=>FarmContactImport.edit(row.contact,()=>FarmCards.book('potential')),'edit-'+row.key);
+            edit.className='directory-view';
+            edit.setAttribute('aria-label','Edit '+row.name);
+          }else if(row.action){
+            const view=button(li,'View',row.action,'card-'+row.contact.character);
+            view.className='directory-view';
+            view.setAttribute('aria-label','View '+row.name+' in the game');
+          }
+          update();
+          return {entry,li,id,name:row.name,contact:row.contact,update};
+        }
+        entry.setAttribute('aria-keyshortcuts','F');
         const star=button(li,'',()=>{toggle(entry);arrange();});
         star.className='directory-star';
         star.innerHTML='<i aria-hidden="true"></i>';
         function update(){
+          if(potential){
+            const checked=selected.has(row.key);
+            li.toggleAttribute('data-selected',checked);
+            entry.setAttribute('aria-pressed',String(checked));
+            return;
+          }
           const on=favourites.has(id);
           li.toggleAttribute('data-starred',on);
           star.setAttribute('aria-pressed',String(on));
@@ -172,13 +235,17 @@ window.FarmDirectory=(()=>{
       }
       function arrange(){
         records.sort((a,b)=>Number(favourites.has(b.id))-Number(favourites.has(a.id))||collator.compare(a.name,b.name));
-        list.replaceChildren(...records.map(r=>r.li));
+        const q=query.trim().toLowerCase();
+        const matches=q?records.filter(r=>[r.name,r.contact?.phone,r.contact?.email].some(v=>v?.toLowerCase().includes(q))):records;
+        list.replaceChildren(...matches.map(r=>r.li));
         list.scrollTop=0;
+        hint.textContent=matches.length?(potential?'Tap names to invite people':'Hold a name to star it'):
+          q?'No matches in this tab.':joined?'People who join your world appear here.':
+          potential?'Import contacts to invite people by phone or email.':
+          contacts?'Choose the contact card, then tap a character.':'No game contacts in this year.';
       }
       arrange();
-      press(list,toggle,arrange,'.directory-entry');
-      hint.textContent=rows.length?'Hold a name to star it':joined?'Use Phone → Invite. They’ll appear here after they join.':
-        contacts?'Exchange a game card with someone to add them here.':'No game contacts in this year.';
+      if(!potential)press(list,toggle,arrange,'.directory-entry');
       if(!joined&&calls&&recent.length){
         const log=document.createElement('div');
         log.className='directory-recent';
@@ -189,7 +256,8 @@ window.FarmDirectory=(()=>{
         }
         hint.after(log);
       }
-      links(tools,root.querySelector('.directory-tools'));
+      links(tools,toolsRow);
+      toolbar();
     }
     active={root,update:sync};render();
   }

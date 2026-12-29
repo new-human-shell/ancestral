@@ -1,11 +1,72 @@
-"""Conversation, date and locality checks for the twelve-app phone."""
+"""Mobile game contacts, local conversations and date-specific phone apps."""
 import os,runpy
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from ways import reveal
 farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+def contacts(browser):
+    p,errors=farm['household'](browser,12,5)
+    p.context.set_offline(True)
+    p.set_default_timeout(3000)
+    ev=p.evaluate
+    farm['preview_date'](p,'2017-03-30')
+    ev("()=>{window.picks=0;AncestralNative.pickContact=()=>picks++;}")
+    def check():
+        p.clock.run_for(120)
+        assert not errors, errors
+        assert ev("modal.scrollWidth<=modal.clientWidth+1 && modal.scrollHeight<=modal.clientHeight+1"),p.inner_text('#modal')
+    def tap(key):
+        p.tap('[data-choice='+key+']')
+        check()
+    for w,h in [(320,568),(740,340),(390,844)]:
+        p.set_viewport_size(dict(width=w,height=h))
+        ev("FarmCards.exchange(FarmIV.actor('avery'),'iv-houses',FarmDay.time())")
+        check()
+        if w==320:
+            assert p.inner_text('[data-choice=exchange]')=='Add to Contacts'
+            tap('leave')
+            assert not ev('FarmCards.people().length')
+            ev("FarmCards.exchange(FarmIV.actor('avery'),'iv-houses',FarmDay.time())")
+            tap('exchange')
+        assert ev('FarmCards.people().length')==1
+        assert 'stay in the game' in p.inner_text('#modal')
+        assert not p.locator('[data-choice=reach], [href^="sms:"], [href^="tel:"]').count()
+        for key in ('message','call'):
+            button=p.locator('[data-choice='+key+']')
+            assert button.bounding_box()['height']>=44
+            assert button.evaluate("""b=>{
+                const range=document.createRange();
+                range.selectNodeContents(b.lastChild);
+                return range.getClientRects().length===1;
+            }""")
+        tap('message')
+        assert p.locator('[data-send]').is_visible() and 'stay in the game' in p.inner_text('#modal')
+        tap('call')
+        assert 'awake' in p.inner_text('#modal')
+        ev("closeModal();FarmCards.exchange(FarmIV.actor('avery'),'iv-houses',FarmDay.time())")
+        tap('link')
+        assert ev('picks')==0 and 'Game calls and messages stay in the game' in p.inner_text('#modal')
+        ev('closeModal()')
+    # The real address book opens only on an explicit request. Picking a
+    # number is still a preview until the player presses Save.
+    ev("FarmCards.exchange(FarmIV.actor('avery'),'iv-houses',FarmDay.time())")
+    tap('link')
+    tap('pick')
+    assert ev('picks')==1
+    ev("receiveContact(JSON.stringify({name:'Private Avery',phone:'202-555-0119'}))")
+    assert p.input_value('[name=number]')=='+12025550119'
+    tap('keep')
+    assert 'Private Avery' not in p.inner_text('#modal') and '5550119' not in ev('JSON.stringify(FarmLife.copy())')
+    tap('link')
+    assert p.input_value('[name=fullname]')=='Private Avery'
+    tap('unlink')
+    assert ev("FarmCards.people().length===1 && !JSON.parse(localStorage.getItem(FarmLife.keyFor(FarmLife.profile)+'.private-cards')).length")
+    p.close()
+
 def run(browser):
-    page,errors=farm['household'](browser,12,5)
+    contacts(browser)
+    page,errors=farm['household'](browser,12,5,day=28)
     page.set_default_timeout(3500)
     page.context.set_offline(True)
     def tap(key):
@@ -17,7 +78,7 @@ def run(browser):
     def app(id):
         if page.evaluate('modal.open'):page.evaluate('closeModal()')
         tap('#farm-telephone')
-        assert page.locator('.pocket-apps button:visible').count()==12
+        assert page.locator('.pocket-apps [data-app="'+id+'"]:visible').count()==1
         tap('[data-app="'+id+'"]')
     def choose(id):tap('[data-choice="'+id+'"]')
     def words():return page.locator('#modal').inner_text()

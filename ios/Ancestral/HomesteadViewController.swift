@@ -509,6 +509,18 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "export" where args.count == 2: exportFile(kind:args[0],raw:args[1])
         case "import" where args.count == 1: importFile(kind:args[0])
         case "contact": pickContact()
+        case "people" where args.count == 1 && message.webView === web:
+            guard presentedViewController == nil else { return }
+            let picker = CNContactPickerViewController()
+            let token = args[0]
+            let selection = ContactSelection { [weak self] cards in
+                self?.call("window.FarmContactImport.receive(token,cards)",["token":token,"cards":cards])
+                self?.selection = nil
+            }
+            self.selection = selection
+            picker.delegate = selection
+            picker.predicateForEnablingContact = NSPredicate(format:"phoneNumbers.@count > 0 OR emailAddresses.@count > 0")
+            present(picker,animated:true)
         case "sms" where args.count == 2: compose(to:args[0],body:args[1])
         case "openBook" where args.count == 1 && message.webView === web:
             let editions = ["B0HNQ23QKT","B0HNTRXTLP","B0HNR3B4MB","B0HVR5ZZS4","B0HVQT2XPZ","0465053734"]
@@ -776,6 +788,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         } catch {toast(error.localizedDescription)}
     }
 
+    private var selection: ContactSelection?
     private func pickContact() {
         guard presentedViewController == nil else { return }
         let picker = CNContactPickerViewController()
@@ -993,4 +1006,20 @@ private final class HandoffEditor: UIViewController {
         if !result.isEmpty { complete(.success(result)) }
     }
     private func complete(_ result:Result<String,Error>) {let fn=finish;finish=nil;fn?(result)}
+}
+
+// Separate delegate so the number picker still allows picking a single property.
+private final class ContactSelection: NSObject, CNContactPickerDelegate {
+    let done: ([[String:String]]) -> Void
+    init(_ done: @escaping ([[String:String]]) -> Void) { self.done = done }
+    func contactPickerDidCancel(_ picker: CNContactPickerViewController) { done([]) }
+    func contactPicker(_ picker: CNContactPickerViewController, didSelect contacts: [CNContact]) {
+        done(contacts.map { contact in
+            let mobile = contact.phoneNumbers.first { $0.label == CNLabelPhoneNumberMobile || $0.label == CNLabelPhoneNumberiPhone }
+            let email = contact.emailAddresses.first.map { $0.value as String } ?? ""
+            return ["name":CNContactFormatter.string(from:contact,style:.fullName) ?? "",
+                    "phone":(mobile ?? contact.phoneNumbers.first)?.value.stringValue ?? "",
+                    "email":email]
+        })
+    }
 }

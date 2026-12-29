@@ -266,7 +266,7 @@ window.FarmFriends=(()=>{
       const day=FarmPocket.date(),earlier=day<'2026-12-12';
       const stamps=FarmVoid.postmarks().filter(s=>s.date<=day).reverse();
       const kiteButton=()=>'<button type="button" class="fb-stamp" data-kite-card>'+
-        (FarmCards.people().some(c=>c.key==='kite')?'Open card':'Ask for card')+'</button>';
+        (FarmCards.people().some(c=>c.key==='kite')?'View contact':'Add to Contacts')+'</button>';
       function post(){
         const sheets=stamps.map(s=>'<article><time>'+s.date+'</time><strong>'+s.names+'</strong>'+
           '<h3>'+s.title+'</h3><p>'+s.detail+'</p>'+(s.names==='Kite'?kiteButton():'')+'</article>').join('');
@@ -306,23 +306,26 @@ window.FarmFriends=(()=>{
           thread(contacts.find(c=>c.id===b.dataset.friend));
         };
       }
+      let fromHistory=false;
       function fileView(c,title,body){
         paint('<header><button type="button" class="fb-back" aria-label="Back to thread">‹</button>'+
-          '<span><strong>'+esc(title)+'</strong><small>'+c.name+' · saved attachment</small></span></header>'+
+          '<span><strong>'+esc(title)+'</strong><small>'+c.name+'</small></span></header>'+
           '<div class="fb-pages">'+body+'</div><footer role="status">Your copy</footer>');
-        root.querySelector('.fb-back').onclick=()=>thread(c,true,true);
+        root.querySelector('.fb-back').onclick=()=>thread(c,fromHistory,fromHistory);
       }
       function keepFile(){
         if(!save())root.querySelector('footer').textContent='Couldn’t save on this device.';
       }
       function lesson(c,i=0,feedback=''){
         const [sign,sound,noun,hint]=words[i],known=history.studied.includes(i);
+        const next=words.findIndex((_,j)=>!history.studied.includes(j));
         fileView(c,'On the way home',
           '<section class="fb-study"><b lang="ja">'+sign+'</b><i>'+sound+'</i>'+
-          '<p>'+esc(feedback||(known?noun+' · '+hint:'Which one is it? Try a guess.'))+'</p></section>'+
+          '<p>'+esc(feedback||(known?noun+' · '+hint:'What does it mean?'))+'</p></section>'+
           '<div class="fb-picks">'+words.map(([, ,label],j)=>'<button type="button" data-guess="'+j+'">'+label+'</button>').join('')+
-          '</div><div class="fb-picks">'+words.map(([k,t],j)=>'<button type="button" data-card="'+j+'" aria-pressed="'+(i===j)+'">'+k+' · '+t+'</button>').join('')+
-          '</div><p>'+history.studied.length+' of 3 · '+(history.studied.length===3?'Keep an eye out for them in the other things on your laptop.':'Turn over the next card whenever you like.')+'</p>');
+          '</div><div class="fb-picks">'+words.map(([k,t],j)=>'<button type="button" data-card="'+j+'" aria-pressed="'+(i===j)+'">'+
+          (known&&j===next?'Next · '+k:k+' · '+t)+'</button>').join('')+
+          '</div><p>'+history.studied.length+' of 3'+(next<0?' · Watch for these words on Debbie’s bus.':'')+'</p>');
         for(const b of root.querySelectorAll('[data-card]'))b.onclick=()=>lesson(c,+b.dataset.card);
         for(const b of root.querySelectorAll('[data-guess]'))b.onclick=()=>{
           if(+b.dataset.guess!==i)return lesson(c,i,'Try again. '+hint);
@@ -349,10 +352,10 @@ window.FarmFriends=(()=>{
           body+='<div class="fb-picks"><button type="button" data-title>'+(edit||!page.title?'Pencil it in':'Rename stop')+'</button><button type="button" data-loop>Ride again</button></div>';
         }else{
           body+='<p>'+rider[0]+'  “'+rider[1]+'”</p>'+
-            '<div class="fb-picks"><button type="button" data-bell>Ring the bell</button><button type="button" data-next>Next stop ›</button></div>'+
-            '<p class="fb-detail">Ring at each passenger’s stop. The bus goes round and round.</p>';
+            '<div class="fb-picks"><button type="button" data-bell>Ring for '+rider[0]+'</button><button type="button" data-next>Next stop ›</button></div>';
         }
         fileView(c,'The last bus for small things',body);
+        if(!done)root.querySelector('footer').textContent=page.rider+' of 3 home · Bus loops back';
         const pic=root.querySelector('.fb-bus'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
         let tick=still?10:0;
         function run(){
@@ -405,6 +408,12 @@ window.FarmFriends=(()=>{
         }
         const sent=messages.at(-1)?.mine;
         if(sent)html+='<small class="fb-sent">Sent</small>';
+        // Surface the two playable attachments beside the latest message.
+        // Opening the original letter still brings you back to that letter.
+        if(!expanded){
+          if(c.id==='debbie')html+='<button type="button" class="fb-play">Ride the bus · Get 3 friends home</button>';
+          if(c.id==='sakura')html+='<button type="button" class="fb-play">Play cards · 3 Japanese words</button>';
+        }
         paint('<header><button type="button" class="fb-back" aria-label="Back to messages">‹</button>'+
           portrait(c)+'<span>'+label(c)+'</span>'+(c.id==='kite'&&stamps.length?kiteButton():'')+'</header><div class="fb-log" aria-live="polite">'+html+'</div>'+
           (c.first?'<div class="fb-compose"><input type="text" maxlength="400" placeholder="Write a message…" aria-label="Write a message" autocomplete="off"><button type="button" class="fb-send">Reply</button></div>':'')+
@@ -413,10 +422,15 @@ window.FarmFriends=(()=>{
         if(card)card.onclick=FarmCards.kite;
         const log=root.querySelector('.fb-log');
         log.scrollTop=expanded?0:log.scrollHeight;
-        const earlier=log.querySelector('.fb-earlier'),file=log.querySelector('.fb-file');
+        const earlier=log.querySelector('.fb-earlier'),file=log.querySelector('.fb-file,.fb-play');
         if(returnToFile&&file)log.scrollTop=file.getBoundingClientRect().top-log.getBoundingClientRect().top-40;
         if(earlier)earlier.onclick=()=>thread(c,!expanded);
-        if(file)file.onclick=()=>c.id==='debbie'?bus(c):lesson(c);
+        if(file)file.onclick=()=>{
+          fromHistory=expanded;
+          if(c.id==='debbie')return bus(c);
+          const next=words.findIndex((_,i)=>!history.studied.includes(i));
+          lesson(c,expanded?0:Math.max(0,next));
+        };
         root.querySelector('.fb-back').onclick=list;
         if(!c.first)return;
         const field=root.querySelector('input');

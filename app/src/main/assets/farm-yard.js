@@ -8,7 +8,7 @@ window.FarmYard=(()=>{
     axe:['Axe','Chop a tree for wood'],pick:['Pickaxe','Break a rock for stone'],
     can:['Watering can','Water a bed or refill at the well or pond'],
     sickle:['Sickle','Cut grass or bring in a ripe crop'],line:['Fishing line','Cast at the pond'],
-    seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Exchange cards with someone nearby'],pack:['Backpack','Supplies and rest']
+    seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Add someone nearby to Contacts'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean'};
   const names={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',...crops};

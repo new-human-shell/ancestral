@@ -224,7 +224,7 @@ window.FarmKit=(()=>{
     if(!FarmLife.visiting)postcard(panel,t);
     panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
-    switcher(panel,'belt','Tool belt','belt',choices.belt);
+    switcher(panel,'belt','Tool belt size','belt',choices.belt);
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');
     light.classList.add('porch-open');light.id='kit-together';
     actions(panel,light,FarmIcons.button(panel));
@@ -271,7 +271,7 @@ window.FarmKit=(()=>{
       action('Open Videos',()=>FarmVideos.open(),'videos','system'));
   }
   function system(panel,t){
-    switcher(panel,'pad','Action buttons','pad',choices.pad);
+    switcher(panel,'pad','Action button side','pad',choices.pad);
     switcher(panel,'calendar','Calendar','calendar',['P.A.','old'],
       ()=>FarmLife.get('oldCalendar',false)?'old':'P.A.',()=>{
         FarmFamilyHistory.toggle();FarmFamilyHistory.counter(document.getElementById('farm-era'),t);

@@ -41,8 +41,8 @@ window.FarmNotes=(()=>{
       current=next;persist();edit(created);
     }
     function index(){
-      const root=FarmPage.show('All notes',
-        '<div class="note-book"><input type="search" aria-label="Find or create a note" placeholder="Find a note or type a title" maxlength="120" autocomplete="off">'+
+      const root=FarmPage.show('Find or add a note',
+        '<div class="note-book"><input type="search" aria-label="Find or create a note" placeholder="Search or type a new title" maxlength="120" autocomplete="off">'+
         '<div class="note-search"></div></div>',[['Back to '+current.title,()=>edit(),'note-back']],'notes');
       const input=root.querySelector('input'),results=root.querySelector('.note-search');
       const matches=()=>{
@@ -68,17 +68,18 @@ window.FarmNotes=(()=>{
     function edit(focus=false){
       const body='<section class="note-book">'+
         '<div class="note-heading"><button type="button" data-note-prev aria-label="Previous note">‹</button>'+
-        '<h3></h3><button type="button" data-note-index>All notes</button></div>'+
-        '<div class="note-sheet"><textarea class="connections-notes" aria-label="My note" placeholder="Something to remember…  Type [[ to link a note." '+
+        '<h3></h3><button type="button" data-note-index>Find or add</button></div>'+
+        '<div class="note-sheet"><textarea class="connections-notes" aria-label="My note" placeholder="Write a note… It saves as you type." '+
         'aria-autocomplete="list" aria-controls="note-options"></textarea><div class="note-ink"></div></div>'+
+        '<small class="note-help" hidden>Choose a note or type a title in the brackets.</small>'+
         '<div id="note-options" role="listbox" aria-label="Note titles" hidden></div>'+
-        '<div class="note-tools"><button type="button" data-note-link>[[ Link ]]</button><small role="status"></small></div>'+
+        '<div class="note-tools"><button type="button" data-note-link>Link a note</button><small role="status"></small></div>'+
         '<div class="note-incoming"></div></section>';
       const root=FarmPage.show('Notes',body,[
-        ['Connections',()=>FarmConnections.open('',field.value),'connections'],desk,back
+        ['ChatGPT & GitHub',()=>FarmConnections.open('',field.value),'connections'],desk,back
       ],'notes');
       const find=s=>root.querySelector(s),field=find('textarea'),ink=find('.note-ink'),status=find('.note-tools small');
-      const list=find('#note-options'),prev=find('[data-note-prev]');
+      const list=find('#note-options'),help=find('.note-help'),prev=find('[data-note-prev]');
       find('h3').textContent=current.title;
       prev.hidden=!trail.length;
       prev.onclick=()=>{current=trail.pop();persist();edit();};
@@ -122,7 +123,7 @@ window.FarmNotes=(()=>{
       }
       let pick=0,entries=[],from=0,to=0;
       function dismiss(){
-        list.hidden=true;list.replaceChildren();entries=[];
+        list.hidden=help.hidden=true;list.replaceChildren();entries=[];
         field.removeAttribute('aria-activedescendant');
       }
       function select(i){
@@ -166,6 +167,7 @@ window.FarmNotes=(()=>{
           list.append(row);
         });
         list.hidden=false;select(0);
+        help.hidden=!!q;
       }
       find('[data-note-link]').onclick=()=>{
         const a=field.selectionStart,b=field.selectionEnd;

@@ -66,16 +66,15 @@ def run(browser):
 
     p.evaluate("FarmCards.book()")
     tick()
-    assert selected()=='links' and unread()
+    assert p.locator('.directory-contacts').count()==1 and not unread()
     tap('[data-choice=links]')
     assert selected()=='load' and unread()
-    assert p.locator('.speech-flash').count()==1
-    tick(200)
-    assert not p.locator('.speech-flash').count()
     tap('.farm-dialogue > p')
     assert not unread() and selected()=='load'
     tap('[data-choice=contacts]')
+    assert p.locator('.speech-flash').count()==1
     tick(3200)
+    assert not p.locator('.speech-flash').count()
     assert not unread()
     shot('contacts')
     p.evaluate('Homestead.talk(state.members[0])')

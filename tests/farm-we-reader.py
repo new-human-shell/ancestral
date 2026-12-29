@@ -24,12 +24,14 @@ def exercise(browser):
             p.screenshot(path=os.environ['MILE_SHOTS']+'/reader-'+tag+'.png')
     def preview():
         ev('key=>FarmWeBooks.open(key)',key)
-        tap('leaf','preview')
+        assert ev("modal.dataset.kind==='we-preview'")
         fit()
     for key,width,height,counts in [('genesis',320,568,[31,25]),('samuel',390,844,[28,36])]:
         p.set_viewport_size({'width':width,'height':height})
         preview()
         screen(key)
+        assert p.locator('.wr-verse').count()==counts[0]
+        tap('read','prev')
         tap('read','1')
         assert ev("""async()=>{let all=[...modal.querySelectorAll('.wr img')];await Promise.all(all.map(i=>i.decode()));
           return all.length===2&&all.every(i=>i.naturalWidth>700)}""")
@@ -44,7 +46,7 @@ def exercise(browser):
         for count in counts:
             tap('read','next')
             assert p.locator('.wr-verse').count()==count
-            assert p.locator('.wr-verse [lang=he]').count()==count
+            assert p.locator('.wr-verse .verse-source[lang=he]').count()==count
             assert p.locator('.wr-comment').count()==count
             assert 'pixel' not in ev("getComputedStyle(modal.querySelector('.wr-en')).fontFamily").lower()
             if count==counts[0]:

@@ -63,8 +63,12 @@ def run(browser):
     dismiss()
     for key in ['genesis', 'samuel', 'math', 'sudocode', 'desk-copy']:
         try_station(key)
-        assert ev("modal.dataset.kind==='we-reader'")
-        assert page.locator('[data-leaf="next"]').count()
+        if key in ('genesis','samuel'):
+            assert ev("modal.dataset.kind==='we-preview'")
+            assert page.locator('.wr-verse').count()==(31 if key=='genesis' else 28)
+        else:
+            assert ev("modal.dataset.kind==='we-reader'")
+            assert page.locator('[data-leaf="next"]').count()
         dismiss()
         shot(key)
     try_station('song')

@@ -13,8 +13,53 @@ window.FarmPaths=(kind,buttons)=>{
   const list=(label,ids)=>{const items=take(ids);return g(label,items,items.map(b=>b.firstChild.textContent).join(' · '));};
   const nav=()=>at('On my way','guide map menu home book family back close leave present done');
   function plan(){
+    // Put the experiment or invitation first. A second tap can change its
+    // settings, revisit a keepsake or take a different route.
+    if(kind==='life-page'){
+      if(has('spool')&&has('step'))return [...take('run step'),at('Games & disks','play spool'),at('Keys, case & desks','word case child')];
+      if(has('shape-a'))return [...take('go'),at('Change shapes','shape-a shape-b'),at('Weight & slope','mass incline'),...take('question')];
+      if(has('weave')&&has('restart'))return [...take('pause restart step'),at('Chalk & loom','chalk weave')];
+      if(has('language0'))return [at('Choose a language',/^language\d+$/,'English · Mandarin · Spanish · French'),at('Lulu’s words','diary words'),...take('lab')];
+      if(has('water-organ'))return [at('Music & marbles','water-organ bell-run'),...take('moth-night cards lab')];
+      if(has('night')&&has('record'))return [...take('now morning'),at('Hospital visits','day night visit'),at('Play a record','record mark'),...take('leave')];
+      if(has('line')&&has('next'))return [at('Coffee & birds','pot bird dawnwatch dawn-sill'),...take('line next'),...take('')];
+      if(has('letter')&&has('forget'))return [...take('save tell'),at('Other ideas',/^follow\d+$/),at('Before bed',/^(forget|nocturne|letter|)$/)];
+    }
+    if(kind==='life-neighbors'&&has('seeds')&&has('gate'))return [
+      ...take('show gage campbell'),at('Plan the show','gate music prints'),at('In the garden','seeds yard')];
+    if(kind==='life-jing'){
+      if(has('room')&&has('meet'))return [...take('room'),at('Plan a visit','meet night home'),...take('folder leave')];
+      if(has('listen')&&has('pause'))return [...take('listen pause'),at('More to watch','paw notes arch'),...take('leave')];
+    }
+    if(kind==='life-campus'&&has('rink')&&has('stars'))return [
+      at('Snow & ice','winter rink path'),...take('stars'),at('Classroom & coast','summer dig shore')];
+    if(kind==='life-papertrain'&&has('lines'))return [
+      ...take('start'),at('Build a route','lines free'),at('At the station','station platform new'),at('Leave the train','cubbies present')];
+    if(kind==='life-thursday'&&has('pier')&&has('row'))return [
+      ...take(/^supper\d+$/),...take('tickets'),at('Go for a walk','pier row'),at('Head back','present leave')];
+    if(kind==='life-winter'){
+      if(has('market')&&has('calendar'))return [...take('market tram'),
+        at('Christmas plans','morning calendar tags thread present')];
+      if(has('years')&&has('dates'))return [...take('tram board'),
+        at('Christmas visits','table dates carolina'),at('Other years','thread years tags present')];
+    }
+    if(kind==='life-off'){
+      if(has('answer')&&has('contacts'))return [...take('answer'),at('Friends & plans','contacts saved past pause'),
+        at('Ride the bus','yard garden lawn long-way'),at('Head back','off-leave off-present later')];
+      if(has('row')&&has('line'))return [at('Along the tracks','row line'),at('Campus & bindery','noon paper'),
+        ...take('yard'),at('Head back','off-phone off-leave off-present')];
+    }
+    if(kind==='life-along'&&has('both'))return [...take('both friends'),at('Walks & finds','guide tray past'),at('Head back','people present')];
+    if(kind==='life-skysea'&&has('race')&&has('lesson'))return [...take('race lesson'),
+      at('Courses & tips','about courses pennant'),at('Back to sea','chart sail')];
+    if(kind==='life-sky'&&has('court0'))return [at('Choose a courtyard',/^court\d+$/),...take('present leave')];
+    if(kind==='life-nc'&&has('stairs')&&has('paper'))return [
+      ...take('next'),at('Make a film','arrange watch extra move'),at('Explore the roof','stairs paper shelf book'),at('Head back','leave present')];
     if(kind==='life-measure'){
       const S=FarmMeasureState;
+      if(has('enter')&&has('intro'))return [...take('enter first next'),at('Visit the workshops','rooms map'),
+        at('How to play','intro sound book guide')];
+      if(has('bell')&&has('rooms')&&has('people'))return [...take('rooms bell people'),at('Guide & exit','book guide close')];
       if(has('rooms')&&has('ledger'))return [...take('next'),
         g('At the baths',[at('On shift','rooms jobs people'),at('At the workbench','lab tools ledger'),at('After closing','after ride time sound')]),
         at('Find my bearings','map intro book'),nav()];
@@ -58,6 +103,7 @@ window.FarmPaths=(kind,buttons)=>{
       if(has('laws'))return [at('Written down','case laws words'),at('Older still','origin dig'),nav()];
     }
     if(kind==='life-hill'){
+      if(has('name')&&has('default'))return [...take('name listen default'),at('Head back','writing close')];
       if(has('lodge')&&has('help'))return [...take('next'),g('In the village',[at('Find my way','people map'),at('Stay awhile','market lodge post')]),
         at('The museum','signs years album'),at('Help & the way back','help writing family close')];
       if(has('go-west'))return [at('Along the pass','go-west go-stone go-east'),at('In town','go-shop go-school go-lamp'),at('The trail','next people years'),nav()];
@@ -71,18 +117,21 @@ window.FarmPaths=(kind,buttons)=>{
     if(kind==='life-nc'&&has('mei'))return [...take('next walk'),at('In the house','mei ramya paper book'),
       g('Out after dark',[at('Through the glass','frame glass scale'),at('Across the fields','patch road breath landing')]),nav()];
     if(kind==='life-skysea'&&has('to-port'))return [at('Nearby waters','to-port to-animal to-boat'),at('Farther out','to-bottle to-shell to-watch'),at('Chart table','atlas cup book log'),at('At the helm','home sail')];
-    if(kind==='life-reach'&&has('dock'))return [at('Down at the ferry','dock tram loft'),at('Music & print','song hall press'),at('Under the stars','orchard summit clock'),at('Outside','square back')];
+    if(kind==='life-reach'&&has('dock'))return [at('Ferry & square','dock tram loft square'),at('Music & print','song hall press'),at('Under the stars','orchard summit clock')];
     if(kind==='life-on-three'){
+      if(has('manual')&&has('move'))return [...take('move'),at('Practice & tips','pass manual ledger'),
+        at('Truck & lift','yard car chairs')];
+      if(has('help')&&has('doors'))return [at('Try a puzzle',/^test\d+$/),...take('help'),at('Other landings','prev next doors home')];
       if(has('floor0')||has('winch0')||has('log0')){
         const floor=prefix=>new RegExp('^(floor|winch|log)['+prefix+']$');
         return [g('Choose a floor',[at('Street to glass · 1–3',floor('012')),at('The platforms · 4–6',floor('345')),at('At the top · 7–8',floor('67'))]),
           at('Around the lift','flat winch rack chairs'),at('At the gate','car pass home leave')];
       }
-      if(has('rest')&&has('erase'))return [at('Edit the phrase','rest erase undo clear'),at('Listen','play stop duet sound'),at('On the stand','earlier later music'),nav()];
+      if(has('rest')&&has('erase'))return [at('Edit the tune','rest erase undo clear'),at('Listen','play stop duet sound'),at('Sheet music & exit','earlier later music back')];
       if(has('crossing0'))return [at('First turns','crossing0 crossing1 crossing2'),at('Last turns','crossing3 crossing4'),at('At the lift','doors pass home leave')];
     }
     if(kind==='life-midnight'){
-      if(has('item0'))return [at('Drinks','item0 item1 item4 item5'),at('Something to eat','item2 item3'),at('Stationery','item6 item7'),at('The counter','slots guide leave')];
+      if(has('item0'))return [at('Drinks','item0 item1 item4 item5'),at('Food & stationery','item2 item3 item6 item7'),at('Shift & hours','slots guide leave')];
       if(has('routes'))return [...take('start'),at('Inside the store','store window bin'),...take('routes leave')];
     }
     if(kind==='life-paw'&&(has('pair-0')||has('chapter-0')))return [
@@ -95,7 +144,7 @@ window.FarmPaths=(kind,buttons)=>{
     if(has('cloth')&&has('scraps'))return [at('Make a cloth','studio draw solo'),at('On the loom','orders cloth scraps'),at('Elsewhere','school stay')];
     if(has('side0')&&has('future'))return [at('Four lights',/^side/),at('The story','future ride letters'),at('Back','years later-present')];
     if(has('jason')&&has('susie'))return [list('Downstairs','jason mei ramya'),...take('luna'),list('Across the lane','mark susie')];
-    if(has('person-gage'))return [list('By the spokes','person-gage person-campbell'),list('Nearby','person-oona person-ike person-clem'),at('Outside','invite done')];
+    if(has('person-gage'))return [list('By the spokes','person-gage person-campbell'),list('Oven & last stop','person-oona person-ike person-clem'),...take('invite done')];
     if(has('age28')&&has('age3'))return [at('Little years','age3 age5 age8'),at('Later years','age15 age28'),nav()];
     if(has('future')&&has('ride')&&has('letters'))return [at('Four lights','future ride letters'),nav()];
   }

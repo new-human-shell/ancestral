@@ -15,8 +15,9 @@
 .reel .reel-bar{display:flex;align-items:center;gap:10px;margin:6px 0;font:12px monospace}
 .reel .reel-bar input{padding:0;flex:1;min-width:0;width:0;height:28px;accent-color:#fa8c38}
 .reel .reel-buttons{display:flex;justify-content:center;gap:5px;margin-top:7px}
-.reel .reel-buttons button{font-weight:bold;font-size:14px;min-width:0;flex:1}
-.reel .reel-buttons button[data-v=audio]{flex:1.6;font-size:12px}
+.reel .reel-buttons button{font-size:18px;min-height:44px;min-width:0;flex:1}
+.reel .reel-buttons button[data-v=audio]{flex:1.8}
+.reel .reel-buttons button[data-v=size]{flex:1.5}
 .reel .reel-buttons button[data-v=toggle]{font-size:18px}
 .reel button[data-v=list]{margin-left:auto;min-width:42px;font-size:20px}
 .reel-large{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:8px max(8px,env(safe-area-inset-left));overflow:auto}

@@ -17,6 +17,11 @@ def run(browser):
     def press(k):tap('[data-choice="'+k+'"]')
     def close():p.evaluate('closeModal()');tick()
     def choice():return p.evaluate("FarmYard.selected")
+    def private_number():
+        assert '555-0100' not in p.locator('#modal').inner_text()
+        press('link')
+        assert p.locator('[name=number]').input_value()=='555-0100'
+        press('back')
     assert choice()=='phone'
     tap('#farm-telephone')
     apps=p.locator('.pocket-apps button:visible').evaluate_all('buttons=>buttons.map(b=>b.dataset.app)')
@@ -57,18 +62,18 @@ def run(browser):
     day['walk'](p,'person','past:cep-debbie','modal',21000)
     assert '555-0100' not in p.locator('#modal').inner_text()
     press('exchange')
-    assert '555-0100' in p.locator('#modal').inner_text()
+    private_number()
     assert '555-0100' not in p.evaluate('JSON.stringify(FarmLife.copy())')
     shot('card')
     close()
     tap('#farm-telephone')
-    assert '555-0100' in p.locator('#modal').inner_text()
+    private_number()
     press('contacts')
     assert p.locator('.directory-entry').count()==1 and 'Debbie' in p.locator('.directory-entry').inner_text()
     close()
     # The same visitor by campus, at the station and on the island.
     p.evaluate("FarmCards.exchange(FarmRow.person('debbie',3),'row-wash',FarmDay.time())")
-    assert '555-0100' in p.locator('#modal').inner_text()
+    private_number()
     close()
     p.evaluate("FarmGame.visitPlace('isla-vista')")
     day['walk'](p,'person','past:left-brace','modal',21000)

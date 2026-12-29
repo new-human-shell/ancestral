@@ -12,6 +12,8 @@ with sync_playwright() as pw:
     page.add_init_script("""
         window.events = [];
         window.grants = {read:false, send:false};
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
         const initial = {version:1,profile:{},projects:[],members:[{id:'demo',name:'Demo',phone:'+12025550110'}]};
         window.AncestralNative = {
             load:()=>localStorage.family || JSON.stringify(initial), save:json=>{localStorage.family=json;return true},
@@ -27,6 +29,8 @@ with sync_playwright() as pw:
     page.click('nav [data-tab=messages]')
     page.click('[data-act=open-chat]')
     page.click('[data-act=mail-channel][data-id=sms]')
+    assert 'in your messaging app' in page.locator('#mail-status').inner_text()
+    page.set_viewport_size({'width':320,'height':568})
     page.fill('#sms-body', 'Draft')
     page.click('.mail-options summary')
     assert page.evaluate('events') == []
@@ -45,6 +49,8 @@ with sync_playwright() as pw:
     assert page.input_value('#sms-body') == 'Draft'
     assert not page.locator('[data-act=request-sms]').count()
     page.click('[data-act=send-message]')
+    assert page.locator('#editor .sms-preview').text_content().startswith('Draft\n\nThis message was sent')
+    assert 'Carrier charges' in page.locator('#editor').inner_text()
     page.locator('#editor [data-act=close-modal]').first.click()
     assert not page.evaluate('events.some(e=>e[0]==="send")')
     page.locator('.mail-options summary').first.click()
@@ -52,6 +58,7 @@ with sync_playwright() as pw:
     page.fill('[name=footer]', 'From home')
     page.click('#editor button[type=submit]')
     page.click('[data-act=send-message]')
+    assert page.locator('#editor .sms-preview').text_content() == 'Draft\n\nFrom home'
     page.click('#editor button[type=submit]')
     assert page.evaluate('events.filter(e=>e[0]==="send")') == [['send','Draft\n\nFrom home']]
     page.reload()
@@ -79,6 +86,9 @@ with sync_playwright() as pw:
       AncestralNative.takeSmsIntent=()=>{const i=window.incoming;window.incoming=null;return JSON.stringify(i)};
       smsChanged();
     }''')
+    assert not page.locator('[data-act=sms-role]').is_visible()
+    page.click('#sms-default summary')
+    assert 'all your texts' in page.locator('#sms-default').inner_text()
     page.click('[data-act=sms-role]')
     assert page.evaluate('events.at(-1)')=='open chooser'
     page.evaluate('grants.roleHeld=true;smsChanged()')

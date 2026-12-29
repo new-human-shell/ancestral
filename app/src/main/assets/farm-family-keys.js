@@ -148,6 +148,30 @@ window.FarmFamilyKeys=(()=>{
         }),'keys-unpair-luna'],back]);
     });
   }
+  function flowers(root,role){
+    const key=localStorage.getItem(deviceSlot);
+    const flower=document.createElement('button');
+    flower.type='button';flower.dataset.choice='keys-vows';flower.textContent='Pressed flowers';
+    flower.onclick=()=>{
+      if(key!==localStorage.getItem(deviceSlot)||role&&(FarmLife.role!==role||!FarmTogether.playOnly()))return open();
+      FarmVows.open(role);
+    };
+    root.append(flower);
+  }
+  // A play code and a verified account can coexist on one installation.
+  // Check the account separately and never lend it to another character.
+  function playSettings(role){
+    const root=sheet('Manage players',text('Playing as '+names[role]),[
+      ['Play together',()=>FarmTogether.menu(),'keys-play'],
+      ['Enter code or link',paste,'keys-invite']
+    ]);
+    act(root,async()=>{
+      const info=validKey(localStorage.getItem(deviceSlot))&&await check();
+      if(!modal.open||!root.isConnected||FarmLife.visiting||!FarmTogether.playOnly()||FarmLife.role!==role)return;
+      if(info?.linked&&info.as===role)return flowers(root,role);
+      root.insertAdjacentHTML('beforeend',fine('Pressed flowers requires a verified account for '+names[role]+' and is for adults only. A play code works for the game.'));
+    });
+  }
   function connected(info){
     const role=Object.hasOwn(names,info.as)?names[info.as]:'';
     const face=info.profile?profileFace(info.profile):role?'<div class="porch-pair">'+portrait(info.as)+'</div>':'';
@@ -164,16 +188,13 @@ window.FarmFamilyKeys=(()=>{
       FarmPage.actions([['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
       root.append(controls);
     }
-    // Keep the adult profile shortcuts visible, even on compact screens.
-    const flower=document.createElement('button');
-    flower.type='button';flower.dataset.choice='keys-vows';flower.textContent='✿';
-    flower.setAttribute('aria-label','Pressed flowers');flower.onclick=()=>FarmVows.open();
-    root.append(flower);
+    flowers(root);
     shortcuts(root,Promise.resolve(info));
   }
   function open(pick){
     if(FarmLife.visiting)return;
-    if(FarmTogether.tabletActive()||FarmTogether.playOnly())return FarmTogether.menu();
+    if(FarmTogether.tabletActive())return FarmTogether.menu();
+    if(FarmTogether.playOnly())return Object.hasOwn(names,FarmLife.role)?playSettings(FarmLife.role):FarmTogether.menu();
     const ready=check().catch(()=>null);
     if(admitted&&['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null,ready);
     const start=sheet('Manage players',fine('Play together with a code or link.'),[

@@ -3,7 +3,7 @@
 'use strict';
 window.FarmGPT=(()=>{
   const max=32000;
-  const chat='You are GPT on the pocket phone in Ancestral. Reply directly and naturally. You have this conversation only. You cannot read the game, change records, edit files, publish builds or contact services. For local family records and tools, the user can tap App edit for a Workshop preview. For game changes, write the change request directly. A Release button below your reply opens a draft in ChatGPT Work or an email to Dot. The user sends it there.';
+  const chat='You are GPT on the pocket phone in Ancestral. Reply directly and naturally. You have this conversation only. You cannot read the game, change records, edit files, publish builds or contact services. For local family records and tools, the user can tap Edit records for a Workshop preview. For game changes, write the change request directly. A Request change button below your reply opens a draft in ChatGPT Work or an email to Dot. The user sends it there.';
   const tidy='Clean up this dictated text. Return only the corrected transcript in the original language, preserving the speaker’s phrasing, intent, names, dates, numbers and any uncertainty. Fix punctuation and obvious recognition errors. Never answer or carry out the request.';
   const release='Start a coding task to implement this Ancestral change in https://github.com/new-human-shell/ancestral. Start from the latest main, preserve other changes and test the affected features. Release the browser, iOS and Android versions through the existing workflows. Verify the new web version at https://ld0.org/ancestral/, the iOS release at https://ld0.org/yhwh/ios/ and the signed Android download at https://ld0.org/yhwh/android/ancestral.apk. Report anything you could not verify. Keep private conversations and captures out of the repository.';
   const icon={
@@ -55,19 +55,19 @@ window.FarmGPT=(()=>{
       send=$('#gpt-send'),mic=$('#gpt-mic'),foot=$('#gpt-foot'),top=modal.querySelector('.gpt-top');
     const active=()=>modal.open&&field.isConnected;
     const note=s=>{status.textContent=s;};
-    let mode=file?'Release':'Chat',thread=blank(),threads=[],key='',account=null,selected=-1,manual=false,
+    let mode=file?'release':'chat',thread=blank(),threads=[],key='',account=null,selected=-1,manual=false,
       busy=false,recording=null,unclean='',storageError=false,screen='chat';
     const recent=button('Chats',()=>screen==='list'?show():list(),'chats');
     const fresh=button('+ New',()=>{file=null;choose(blank());},'new');
     const settings=button('Connect',()=>account?.connected?workshop(true):connect(true),'account');
     const halt=button('Stop',null,'cancel');
     top.append(recent,fresh,settings,halt);
-    const modes=['Chat','App edit','Release'].map(name=>button(name,()=>{
-      mode=name;
+    const modes=[['chat','Chat'],['app-edit','Edit records'],['release','Change game']].map(([id,label])=>button(label,()=>{
+      mode=id;
       const latest=thread.messages.at(-1);
-      if(name==='Release'&&!field.value.trim()&&latest?.role==='assistant')return handoff(latest.text);
+      if(id==='release'&&!field.value.trim()&&latest?.role==='assistant')return handoff(latest.text);
       if(screen!=='chat')show();controls();
-    },name.toLowerCase().replace(' ','-')));
+    },id));
     $('#gpt-modes').append(...modes);
     const clean=button('Polish',()=>ask(true),'polish');
     const undo=button('Undo polish',()=>{field.value=unclean;edit();},'undo');
@@ -77,28 +77,29 @@ window.FarmGPT=(()=>{
     function controls(){
       const locked=busy||!!recording;
       recent.disabled=fresh.disabled=settings.disabled=locked;
-      recent.textContent=screen==='chat'?'Chats':'‹ Chat';
-      settings.textContent=manual?'ChatGPT handoff':account?.connected?'Account · Model':'Connect';
+      recent.textContent=screen==='list'?'‹ Chat':'Chats';
+      settings.textContent=manual?'ChatGPT setup':account?.connected?'Account · Model':'Connect';
       field.setAttribute('aria-busy',locked);
-      for(const b of modes){b.disabled=locked;b.setAttribute('aria-pressed',b.textContent===mode);}
-      const name=mode==='Release'?'Review release request':mode==='App edit'?'Review edits':'Send message';
+      for(const b of modes){b.disabled=locked;b.setAttribute('aria-pressed',b.id==='gpt-'+mode);}
+      const name=mode==='release'?'Review release request':mode==='app-edit'?'Review edits':'Send message';
       send.title=name;send.setAttribute('aria-label',name);send.disabled=locked||!field.value.trim();
-      field.placeholder=mode==='Release'?'Describe a game change…':mode==='App edit'?'Change a record or tool…':'Message GPT…';
+      field.placeholder=mode==='release'?'Describe a game change…':mode==='app-edit'?'Describe the edit…':'Message GPT…';
       mic.disabled=busy;mic.classList.toggle('recording',!!recording);
       mic.title=recording?'Stop dictation':'Dictate';mic.setAttribute('aria-label',mic.title);
       if(mic.dataset.icon!==mic.title){mic.dataset.icon=mic.title;glyph(mic,recording?'stop':'mic');}
       clean.hidden=!account?.connected||manual||!field.value.trim()||locked||!!unclean;
       undo.hidden=!unclean||locked;
       external.disabled=post.disabled=locked;
+      post.hidden=mode!=='release';
       post.textContent=dotAddress()?'Dot mail':'Set up Dot';
       const reading=screen==='handoff'||screen==='setup';
       modal.dataset.gptView=screen;
-      if(reading){note(screen==='setup'?'Choose an address in ChatGPT.':'Only this draft leaves the game.');return;}
+      if(reading){note(screen==='setup'?'Choose an address in ChatGPT.':'Review your draft. Nothing sends automatically.');return;}
       if(!locked)note(storageError?'Couldn’t save on this device. Copy your words before closing.':
-        mode==='Release'?'Review before opening ChatGPT or Mail.':
-        mode==='App edit'?'Opens the Workshop for a preview.':
+        mode==='release'?'Review your request before sending it to ChatGPT or Dot.':
+        mode==='app-edit'?'Preview edits to family records or tools in the Workshop.':
         !account?.connected?'Type a draft or connect to chat.':
-        manual?'Open the prompt in ChatGPT. Bring its reply back here.':'Send includes recent turns. Plan or API usage may apply.');
+        manual?'Open the prompt in ChatGPT. Bring its reply back here.':'GPT sees recent messages here. Usage charges may apply.');
     }
     function save(){
       if(!key)return;
@@ -152,7 +153,7 @@ window.FarmGPT=(()=>{
         if(value.length>max)return note('Too long to append. Copy the message instead.');
         field.value=value;edit();field.focus();
       }));
-      if(reply||row.role==='release')actions.prepend(button(reply?'Release':'Reopen draft',()=>handoff(row.text,!reply),'release-'+log.childElementCount));
+      if(reply||row.role==='release')actions.prepend(button(reply?'Request change':'Reopen draft',()=>handoff(row.text,!reply),'release-'+log.childElementCount));
       item.append(actions);log.append(item);
     }
     function show(){
@@ -168,7 +169,7 @@ window.FarmGPT=(()=>{
         r(34,32,6,1,'#163238');r(33,31,1,1,'#163238');r(40,31,1,1,'#163238');
         for(let i=0;i<5;i++)r(28+i,39+i,6-i,2,'#fff1c7');
         for(const [x,y] of [[59,9],[13,15],[47,5]]){r(x-2,y,5,1,'#ffcc61');r(x,y-2,1,5,'#fff2c3');}
-        hero.append(canvas,node('hello','What’s on your mind?'),node('hint','Chats stay on this device. Open ChatGPT for your other conversations. Your speech provider may process dictation online.'));
+        hero.append(canvas,node('hello','What’s on your mind?'),node('hint','Chats are saved here. Your speech provider may process dictation online.'));
         log.append(hero);
       }else thread.messages.forEach(message);
       if(file){
@@ -312,7 +313,7 @@ window.FarmGPT=(()=>{
         try{
           if(remove)localStorage.removeItem(key+'.dot');else localStorage.setItem(key+'.dot',address);
         }catch{return note('Couldn’t save this address on your device.');}
-        back();note(remove?'Address removed.':'Dot saved. Choose Email Dot in Release.');
+        back();note(remove?'Address removed.':'Address saved. Choose Email Dot in your request.');
       }
       choices.append(button('Save address',()=>storeAddress(false),'save-dot'),button('Back',back,'back-dot'));
       if(value.value)choices.append(button('Forget address',()=>storeAddress(true),'forget-dot'));
@@ -328,7 +329,7 @@ window.FarmGPT=(()=>{
         node('hint','1. Open your Dot and ask “Set up an email address for yourself.” Confirm a permanent handle. Already have one? Check Customize → Contact info.'),
         button('Open Dots ↗',()=>launch('dots'),'open-dots'),
         node('hint','2. Enter the address from Dot’s welcome email. It stays on this device.'),label,choices,
-        node('hint','3. Choose Release → Email Dot. Send from the email on your ChatGPT account. Dot can start a coding task if you’ve set up Ancestral in Codex Cloud.'));
+        node('hint','3. In Change game, review the request and choose Email Dot. Send from the email on your ChatGPT account. Dot can start a coding task if you’ve set up Ancestral in Codex Cloud.'));
       log.replaceChildren(panel);log.scrollTop=0;
     }
     function handoff(source=field.value.trim(),resume=false){
@@ -339,7 +340,7 @@ window.FarmGPT=(()=>{
       const prefix=release+(file?' I will attach a game recording separately.':'');
       request.value=resume?source:prefix+'\n\n'+source;
       const actions=node('links',''),address=dotAddress();
-      const intro=node('hint','ChatGPT opens a new Work draft. The text may appear in browser history. Check the account and tap Send.');
+      const intro=node('hint','');
       function take(kind){
         const text=request.value.trim();if(!text)return;
         if(thread.messages.at(-1)?.text!==text){thread.messages.push({role:'release',text});save();}
@@ -359,16 +360,16 @@ window.FarmGPT=(()=>{
         let fits=false;
         try{fits=workLink(text).length<=7600;}catch{}
         work.disabled=!text||!fits;mail.disabled=share.disabled=copyOnly.disabled=!text;
-        intro.textContent=fits?'A new ChatGPT Work draft uses a link that may stay in browser history. Check the account and tap Send.':
+        intro.textContent=fits?'Open a draft in ChatGPT Work. Its text may stay in browser history. Check your account before you send.':
           'Too long for a ChatGPT link. Use Email Dot, Share or Copy to keep the whole request.';
       }
       request.oninput=check;check();
-      log.replaceChildren(node('by','Review release request'),intro,request,actions);
+      log.replaceChildren(node('by','Review game change'),intro,request,actions);
       if(address)log.append(node('hint','To '+address+' · Send from your ChatGPT account email.'));
       if(source.length>64000&&!resume)note('Long reply. Review the full text before sharing.');
       log.scrollTop=0;
     }
-    send.onclick=()=>mode==='Chat'?ask():mode==='App edit'?workshop(false):handoff();
+    send.onclick=()=>mode==='chat'?ask():mode==='app-edit'?workshop(false):handoff();
     // Keep the same editable element during recognition. Android keyboards
     // can lose their input connection when a partial arrives in a read-only field.
     field.onbeforeinput=e=>{if(busy||recording)e.preventDefault();};

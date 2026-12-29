@@ -51,19 +51,23 @@ def run(browser):
     ev("FarmCards.exchange(FarmIV.actor('avery'),'iv-houses',FarmDay.time())")
     choice("exchange")
     choice("link")
-    choice("write")
     p.locator('[name=fullname]').fill("Avery on my phone")
     p.locator('[name=number]').fill("(202) 555-0119")
     choice("keep")
     choice("contacts")
-    assert rows() == ["card-avery"]
-    assert "555" not in p.locator("#modal").inner_text()
+    assert rows() == ["potential-card:avery"]
+    assert "555" in p.locator("#modal").inner_text()
     tap('[data-shelf="joined"]')
     assert not rows()
     tap('[data-shelf="game"]')
+    assert not rows()
+    tap('[data-shelf="potential"]')
     choice("card-avery")
-    assert "Avery on my phone" in p.locator("#modal").inner_text()
-    choice("reach")
+    assert "Avery on my phone" not in p.locator("#modal").inner_text()
+    choice("link")
+    assert p.locator('[name=fullname]').input_value() == "Avery on my phone"
+    assert p.locator('[name=number]').input_value() == "+12025550119"
+    choice("unlink")
     choice("call")
     assert "awake" in p.locator("#modal").inner_text()
     ev("closeModal()")
@@ -111,10 +115,10 @@ def run(browser):
     assert rows()[0] == 'player-ramya'
     tap('[data-shelf=game]')
     assert rows()[0] == 'card-avery'
-    assert not p.locator('[data-choice=card-ramya]').evaluate("e=>e.parentElement.hasAttribute('data-starred')")
-    choice("card-ramya")
-    choice("reach")
-    choice("call")
+    assert 'card-ramya' not in rows()
+    ev("FarmPocket.calls('game')")
+    assert not p.locator('[data-choice=to-ramya]').evaluate("e=>e.parentElement.hasAttribute('data-starred')")
+    choice("to-ramya")
     choice("end")
     assert rows()[0] == 'to-avery'
     assert ev('reached') == ['ramya']

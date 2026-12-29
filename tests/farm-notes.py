@@ -25,6 +25,7 @@ def run(browser):
     p.evaluate("s=>FarmLife.set('memo.jason',s)",old)
     notes()
     assert get()==old and title()=='My note'
+    assert p.locator('[data-note-link]').inner_text()=='Link a note'
     shot('old')
     tap('[data-note-target=Kite]')
     assert title()=='Kite' and get()==''
@@ -54,10 +55,12 @@ def run(browser):
     tap('[data-note-target=Pond]')
     assert title()=='Pond'
     tap('[data-note-link]')
+    assert p.locator('.note-help').is_visible()
     p.keyboard.press('ArrowDown')
     assert p.locator('[role=option][aria-selected=true]').inner_text()=='Kite'
     p.keyboard.press('Escape')
     assert p.locator('#modal').is_visible() and p.locator('#note-options').is_hidden()
+    assert p.locator('.note-help').is_hidden()
     p.keyboard.type('Ca')
     tap('[role=option]')
     assert get()=='[[Campus]]'

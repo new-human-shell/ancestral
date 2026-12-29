@@ -144,7 +144,7 @@ def run(browser):
     pick('night')
     assert area()=='neighbor-cutting'
     assert set(farm.actors(p))=={'past:neighbor-'+k for k in ['gage','campbell','ike','oona','clem']}
-    pick('ride','seat-Luna','fire')
+    pick('seat-Luna','fire')
     assert 'handlebars' in body()
     pick('pedal','coast')
     check(420)
@@ -191,13 +191,13 @@ def run(browser):
     pick('work')
     assert area()=='neighbor-glass'
     walk('portraits')
-    pick('invite','night','ride','seat-Gage')
+    pick('invite','night','seat-Gage')
     for _ in range(3):pick('coast','fire','next')
     assert len(save()['runs'])==2
     close()
     p.set_viewport_size({'width':700,'height':350})
     op('overworld')
-    hit('[data-district="spokes"]')
+    hit('[data-map="list"]')
     hit('[data-place="neighbor-stairs"]')
     pick('local-visit')
     assert area()=='neighbor-stairs'
