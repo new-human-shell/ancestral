@@ -1,0 +1,15 @@
+#modal .six-head .six-pct{
+  color:#ffe2a8;display:grid;place-items:center;flex:0 0 45px;gap:4px;
+  font:18px/1 var(--farm-pixel)
+}
+#modal .six-head .six-pct b{font-weight:400}
+#modal .six-head .six-pct progress{
+  display:block;width:43px;height:6px;border:0;background:#091222;accent-color:#89efda;
+  appearance:none;-webkit-appearance:none
+}
+#modal .six-head .six-pct progress::-webkit-progress-bar{background:#091222}
+#modal .six-head .six-pct progress::-webkit-progress-value{background:#89efda}
+#modal .six-head .six-pct progress::-moz-progress-bar{background:#89efda}
+#modal .six-head div{min-width:0}
+#modal .six-head :is(strong,small){text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+@media(max-width:395px){#modal .six-head>span{display:none}}

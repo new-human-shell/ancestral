@@ -37,15 +37,11 @@ def run(browser):
     assert "COVID" not in talk(cindy)
     day["walk"](p, "portal", "up", loft)
     assert not warning() and jarrod in day["actors"](p)
-    # A first approach starts the Christmas side quest. Leaving its opening
-    # restores ordinary conversation, including a way to continue later.
-    day["walk"](p, "person", jarrod, "modal")
-    day["click"](p, ".six-game [data-exit]")
-    texts = [talk(jarrod) for _ in range(8)]
-    assert len(set(texts)) == len(texts)
-    for text in texts:
-        assert "Jason" in text and "Jarrod" in text, text
-        assert not any(s in text.lower() for s in ("covid", "sick", "cough", "sneeze", "i play guitar")), text
+    # Closing the opening must never redirect the next tap to small talk.
+    for _ in range(3):
+        day["walk"](p, "person", jarrod, "modal")
+        assert "COVID" in p.locator(".six-controls").inner_text()
+        day["click"](p, ".six-game [data-exit]")
     assert ev("""()=>{
       const person=FarmElsewhere.locals('neighbor-jarrod-up',FarmDay.time())[0];
       const src=FarmSprites.create(person.appearance,0,person.age,false).frame('left',0);
@@ -91,7 +87,12 @@ def run(browser):
         assert ev("FarmLife.visiting") and warning() == (role == "jason")
         enter(loft)
         assert jarrod in day["actors"](p)
-        assert ("Jason" in talk(jarrod)) == (role == "jason")
+        if role=="jason":
+            day["walk"](p, "person", jarrod, "modal")
+            assert p.locator(".six-game").is_visible()
+            day["click"](p, ".six-game [data-exit]")
+        else:
+            assert "Jason" not in talk(jarrod)
     assert not errors, errors
     p.close()
     print("PASS Jarrod’s Christmas visit, friends, guests and calendar boundaries")

@@ -89,5 +89,9 @@ window.FarmSixCourt=(()=>{
     d.font='15px "Ancestral Pixel",monospace';d.textAlign='center';d.fillStyle='#ffd08b';
     d.fillText('Title IX     /     Modernity’s false court',176,211);
   }
-  return {draw,page};
+  function remaining(t){
+    page(t);
+    return pages.slice(Math.floor(t*pages.length/30)).join(' ');
+  }
+  return {draw,page,remaining};
 })();

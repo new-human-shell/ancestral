@@ -7,27 +7,44 @@ window.FarmSixQuest=(()=>{
   const season=t=>FarmLife.role==='jason'&&FarmJarrod.christmas2026(t||FarmDay.time());
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
-  const offer=()=>[read()?'Six Feet Apart · Continue':'Six Feet Apart · Call home',()=>open(),'cartridge'];
-  const offers=()=>read()?[offer(),['Replay the opening',()=>open(true),'replay-opening']]:[offer()];
-  const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy'];
+  const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud'];
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
-    cindy:'Mrs. Drobot',clock:'Wilmington',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
+    yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
+  // Count only required stops, excluding keepsakes and chance encounters.
+  const stops=[10,11,12,13,16,17,18,19,20,21,22,23,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,44,46,45,50,51,52];
+  function progress(state){
+    if(!state)return 0;
+    if(state.ended)return 100;
+    const intro=({start:0,phone:1,team:2,adventure:3})[state.phase]||0;
+    const cleared=stops.filter(id=>state.done?.includes(id)).length;
+    return Math.min(99,Math.round((intro+cleared)*100/(3+stops.length)));
+  }
   let active;
   function open(replay=false){
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-score="mute">'+
       '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
+      '<output class="six-pct" aria-label="Story progress"><b></b><progress max="100"></progress></output>'+
       '<button type="button" data-music aria-label="Music">♪</button><button type="button" data-exit aria-label="Save and leave">×</button></header>'+
       '<div class="six-display"><canvas width="352" height="216" aria-label="Six Feet Apart"></canvas></div>'+
       '<div class="six-controls"></div>'+FarmSixMusic.html+'</section>',()=>{});
     const root=modal.querySelector('.six-game'),canvas=root.querySelector('.six-display canvas'),d=canvas.getContext('2d'),
       controls=root.querySelector('.six-controls'),playlist=root.querySelector('.six-playlist'),
-      score=FarmSixMusic.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
+      score=FarmSixMusic.attach(root),voice=FarmSixVoice.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
     const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
     const repeat=!!saved&&(replay||!FarmLife.get(take,false));
     let preview=repeat&&saved.phase==='adventure';
     const s=saved&&!repeat?JSON.parse(JSON.stringify(saved)):fresh();
-    const save=()=>{if(!preview)FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));};
+    function meter(){
+      const value=progress(s);
+      root.querySelector('.six-pct progress').value=value;
+      root.querySelector('.six-pct b').textContent=value+'%';
+    }
+    function save(){
+      meter();
+      if(!preview)FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
+    }
+    meter();
     FarmLife.set(take,true);
     let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
       waiting=null,call='',family=false,costume=false,field=null,override='',caption='';
@@ -40,7 +57,7 @@ window.FarmSixQuest=(()=>{
       document.removeEventListener('keyup',up,true);
       window.removeEventListener('blur',blur);
       window.removeEventListener('pagehide',close);
-      cancelAnimationFrame(frame);field?.close();score.close();
+      cancelAnimationFrame(frame);field?.close();voice.close();score.close();
     }
     function leave(){close();closeModal();}
     active={close};
@@ -63,8 +80,14 @@ window.FarmSixQuest=(()=>{
     }
     function up(e){field?.up(e.key);}
     function blur(){field?.halt();}
-    function music(){blur();score.toggle();}
+    function music(){blur();voice.quiet();score.toggle();}
     function exit(){if(!playlist.hidden)music();else if(!field?.pause())leave();}
+    if(saved){
+      const again=button(root.querySelector('.six-head'),'↺',()=>open(true));
+      again.setAttribute('aria-label','Replay the opening');
+      again.title='Replay the opening';
+      root.querySelector('.six-head').insertBefore(again,root.querySelector('[data-music]'));
+    }
     root.querySelector('[data-music]').onclick=music;
     root.querySelector('[data-return]').onclick=music;
     root.querySelector('[data-exit]').onclick=exit;
@@ -82,6 +105,7 @@ window.FarmSixQuest=(()=>{
       host.append(el);return el;
     }
     function blank(mode){
+      if(speaker==='luna')voice.quiet();
       speaker='';next=null;root.dataset.six=mode;
       controls.replaceChildren();controls.scrollTop=0;
     }
@@ -96,16 +120,18 @@ window.FarmSixQuest=(()=>{
         blank('say');
         if(idx>=lines.length){end();return;}
         let entry=lines[idx++];
-        if(entry.startsWith('@')){
+        const marked=entry.startsWith('@');
+        if(marked){
           const beat=entry.indexOf(' ');
           score.cue(entry.slice(1,beat));entry=entry.slice(beat+1);
         }
         const cut=entry.indexOf(' ');speaker=entry.slice(0,cut);lineAt=now;
         const id=speaker.replace('young',''),isActor=cast.includes(id);
-        if(field){
-          if(id==='luna')score.cue('luna');
-          else if(override)score.cue(override);
-          else if(isActor||id==='distance')score.cue(id);
+        if(field&&!marked){
+          // Keep a whole exchange on the same recording. Never restart
+          // YouTube on every reply, especially during the boss entrances.
+          if(override)score.cue(override);
+          else if(['luna','gpt','distance'].includes(id))score.cue(id);
         }
         const pane=document.createElement('div');pane.className='six-speech';
         if(isActor){
@@ -115,6 +141,7 @@ window.FarmSixQuest=(()=>{
         }
         const copy=document.createElement('div'),name=document.createElement('h3'),words=document.createElement('p');
         name.textContent=speaker==='clock'?(caption||'The clock'):names[speaker];words.textContent=entry.slice(cut+1);
+        if(id==='luna')voice.speak(id,words.textContent);
         copy.append(name,words);pane.append(copy);controls.append(pane);
         next=()=>{if(field)fx('click');line();};
         button(controls,idx===lines.length?'Go on   ›':'Next   ›',next,'six-primary six-next');
@@ -178,7 +205,7 @@ window.FarmSixQuest=(()=>{
       person('jarrod',196,131,'left');
       person('jason',139,138,'right');
       if(family){person('ramya',114,161,'right',.05);person('mei',218,163,'left',.28);person('luna',167,174,'up',.43);}
-      if(scene==='sandwich')person('cindy',266,167,'left',.01);
+      if(scene==='sandwich')person('cindy',258,162,'left',.01);
       if(scene==='costume'&&r<1.2){
         for(let j=0;j<64;j++)pixel(90+j*37%148,180-((j*11+r*85)%96),2,3,j%2?'#ffca69':'#66dfda');
       }
@@ -221,7 +248,7 @@ window.FarmSixQuest=(()=>{
       if(preview){Object.assign(s,JSON.parse(JSON.stringify(saved)));preview=false;}
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=true;override='';caption='';
-      field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,
         setTheme(key,title=''){override=key;caption=title;},opening:intro});
       field.enter();
     }
@@ -309,5 +336,5 @@ window.FarmSixQuest=(()=>{
     else if(s.phase==='phone')phone();
     else {save();intro();}
   }
-  return {open,canStart,reunited,offer,offers,season};
+  return {open,canStart,reunited,season,progress};
 })();

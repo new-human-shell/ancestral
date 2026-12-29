@@ -2,9 +2,12 @@
 #modal .sb-panel {
   --sb-sky:#76dccc;--sb-paper:#ffe7ad;--sb-ink:#152338;
   display:grid;gap:4px;width:100%;min-width:0;min-height:196px;font:18px/1 var(--farm-pixel);
-  color:var(--sb-paper);text-align:left;user-select:none;
+  color:var(--sb-paper);text-align:left;user-select:none;container-type:inline-size;
 }
 .sb-team,.sb-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sb-team.sb-seven,.sb-actions.sb-seven{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sb-team.sb-seven>div{padding-inline:3px;font-size:clamp(14px,4.9cqi,18px)}
+.sb-team.sb-seven b{font-size:inherit}
 .sb-team>div {
   display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:1px;
   padding:2px 5px 3px;background:#183146;box-shadow:inset 0 0 0 1px #557080;
@@ -17,6 +20,7 @@
 .sb-team .sb-now{background:#6c432c;box-shadow:inset 0 0 0 1px #ffce73;color:white}
 .sb-team .sb-low :is(b,span){color:#ffb0a0}
 .sb-team .sb-down{opacity:.65}
+.sb-team .sb-sown{border-bottom:2px solid #aeed72}
 #modal .sb-threat {
   min-height:28px;display:flex;justify-content:center;align-items:center;gap:8px;
   padding:0 3px;color:#fff7d9;background:#482e3d;border-radius:3px;
@@ -26,13 +30,14 @@
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   margin:0;padding:2px;min-width:0;min-height:48px;height:auto;
   background:#27455a;color:#fff2d2;box-shadow:inset 0 -3px #0c1c30;
-  font:clamp(16px,5.2vw,21px)/1.07 var(--farm-pixel);text-align:center;
+  font:clamp(16px,5.7cqi,21px)/1.07 var(--farm-pixel);text-align:center;
   border:1px solid #668598;border-radius:4px;touch-action:manipulation;
 }
 #modal .sb-panel [data-cancel]{padding:0 8px;min-height:30px;font-size:17px;color:var(--sb-sky)}
 #modal .sb-panel [data-act-six=pair]{background:#185955}
 #modal .sb-panel [data-act-six=solo]{background:#533c69}
-#modal .sb-panel .sb-tip{display:block;color:#cbe6eb;font:500 clamp(10.5px,3.1vw,12px)/1.15 system-ui,sans-serif}
+#modal .sb-panel .sb-tip{display:block;color:#cbe6eb;font:500 clamp(10.5px,3.25cqi,12px)/1.15 system-ui,sans-serif}
+#modal .sb-actions.sb-seven .sb-tip{font-size:10px}
 #modal .sb-panel button:disabled{filter:saturate(.5);opacity:.63}
 #modal .sb-panel :is(button.sb-focus,button:focus-visible):enabled{border-color:#ffc96f;box-shadow:inset 0 0 0 1px #ffc96f,inset 0 -4px #102135}
 #modal .sb-panel button:active:enabled{transform:translateY(1px);background:#336f77}

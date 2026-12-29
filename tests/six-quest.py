@@ -89,7 +89,7 @@ def run(browser):
     assert not errors,errors
     solutions={12: 'urrdruu', 21: 'llurdruudrrdruu', 30: 'lluurrrdrulllull', 40: 'ruudlldluu'}
     for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,0,1,2,3,8,9],
-                              [4,5,6,7,0,1,2,3,8,9],[0,1,2,3,4,5],[0,1,2]),1):
+                              [4,5,6,7,0,1,2,3,8,9],[0,1,2,3,4,6,5],[0,1,2]),1):
         for i in order:
             saved=p.evaluate("FarmLife.get('sixFeetApart')")
             if n*10+i in saved["done"]: continue
@@ -112,7 +112,7 @@ def run(browser):
                 }""",[task,solutions.get(task)])
             assert not errors,errors
     result=p.evaluate("FarmLife.get('sixFeetApart')")
-    assert result['reunion'] and result['ended'] and len(result['wins'])==11,result
+    assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins'][-2:]==[11,10],result
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
     p.close()

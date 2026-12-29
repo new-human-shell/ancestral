@@ -7,25 +7,19 @@ window.FarmSixArt=(()=>{
     navy='#222944',blue='#344765',steel='#7394ab',ice='#c1e8ef',water='#59c8dc',
     pine='#134459',sea='#176a75',teal='#28aaa2',mint='#78f3cd',
     moss='#31634d',green='#5fab46',lime='#b0df5e',lemon='#e0fa96',rose='#ff8e86';
-  const outfits={
-    jason:[pine,sea,teal,mint],ramya:[wine,'#b54a52','#e26a59','#ffad76'],
-    mei:[rust,bronze,honey,gold],luna:[moss,green,lime,lemon],
-    jarrod:['#3d2c57','#624888','#8e6cba','#deb3ed'],gpt:[pine,sea,teal,mint]
-  };
   const colours=new Map(),mix=(a,b,t)=>AvatarMaker.mix(a,b,t);
   function coloursFor(id,look){
-    const key=id+look;
-    if(!colours.has(key)){
-      const quest=look==='quest',teen=look==='teen',small=id==='luna';
-      const a=id==='gpt'?{skin:gold,hairColor:bronze,shirtColor:sea,eyes:mint}:
-        id==='jarrod'?FarmStudents.friends.jarrod:AvatarMaker.namedPreset(id,id==='jason'?'Male':'Female');
-      const s=a.skin,h=a.hairColor,c=teen&&id==='jason'?'#38678b':a.shirtColor;
-      const suit=quest||id==='gpt'?outfits[id]:[mix(c,ink,.62),mix(c,ink,.27),c,mix(c,cream,.38)];
-      colours.set(key,{id,quest,teen,small,suit,skin:s,light:mix(s,cream,.48),blush:mix(s,red,.37),
+    if(id==='gpt')return {id,quest:true,suit:[pine,sea,teal,mint]};
+    if(look!=='teen')return {id,quest:look==='quest',small:id==='luna'};
+    if(!colours.has(id)){
+      const a=id==='jarrod'?FarmStudents.friends.jarrod:AvatarMaker.namedPreset(id,'Male');
+      const s=a.skin,h=a.hairColor,c=id==='jason'?'#38678b':a.shirtColor;
+      const suit=[mix(c,ink,.62),mix(c,ink,.27),c,mix(c,cream,.38)];
+      colours.set(id,{id,teen:true,suit,skin:s,light:mix(s,cream,.48),blush:mix(s,red,.37),
         shade:mix(s,wine,.46),hair:h,lock:mix(h,ink,.47),shine:mix(h,id==='jarrod'?gold:steel,.39),
-        eyes:a.eyes,glasses:!!a.glasses&&!small});
+        eyes:a.eyes,glasses:!!a.glasses});
     }
-    return colours.get(key);
+    return colours.get(id);
   }
   function brush(d){
     const {rect:r,ellipse:e,poly:f}=FarmArt.brush(d);
@@ -63,103 +57,37 @@ window.FarmSixArt=(()=>{
   }
 
   // Field scale. The local origin for each head is the bridge of the nose.
-  function plume(a,u){
-    const {f,r,l}=a,k=u.breeze;
-    f([[-3,-5],[-5,-10],[-10,-11],[-17,-10+k],[-14,-7+k],[-18,-6+k],[-10,-4],[-7,-5],[-6,-2]],ink);
-    f([[-4,-6],[-6,-9],[-9,-10],[-15,-9+k],[-12,-7+k],[-16,-6+k],[-10,-5],[-6,-6]],red);
-    l(-13,-9+k,-7,-9,scarlet);l(-9,-8,-6,-7,gold);l(-13,-6+k,-10,-7,wine);
-    r(-7,-6,3,4,bronze);r(-7,-6,3,1,gold);
-  }
-  function head(a,u,x,y){
-    const {d,e,r,f,disc,l,path,box}=a;
-    const {id,quest,teen,side,rear,blink,talk,win,skin,light,blush,shade,hair,shine,lock}=u;
-    const cat=quest&&id==='mei',frog=quest&&id==='luna',bald=id==='jason'&&!teen;
-    d.save();d.translate(x,y);
-    if(quest&&bald)plume(a,u);
-    if(cat||frog){
-      disc(0,-1,8,8,cat?honey:green);
-      e(-1,-2,6,6,cat?gold:lime);
-      for(const k of [-1,1]){
-        if(cat){
-          f([[k*8,-4],[k*7,-12],[k,-7]],ink);
-          f([[k*7,-5],[k*6,-10],[k*3,-7]],honey);
-          r(k*6,-8,1,2,rose);r(k*3-1,-7,2,1,bronze);
-          r(k*6-1,-5,2,2,deep);r(k*7,-2,1,2,rust);
-        }else{
-          const j=k*4+(side?1:0);
-          disc(j,-7,3,3,lime);if(!rear){e(j,-7,2,2,white);r(j+(side?0:-1),-8,2,3,ink);r(j,-8,1,1,white);}
-        }
-      }
-      if(!rear){
-        e(side?2:0,1,6,5,cat?cream:wine);
-        e(side?2:0,2,6,4,cat?cream:lemon);
-      }
-    }else{
-      disc(0,-1,7,7,bald?shade:lock);
-      e(-1,-2,5,5,bald?skin:hair);e(-2,-5,3,1,bald?light:shine);
-      if(!bald){
-        for(let j=0;j<3;j++){
-          const b=-6+j*4;
-          f([[b,-4],[b+1,-9+(j%2)],[b+5,-6]],ink);
-          l(b+1,-6,b+3,-5,hair);r(b+1,-6,2,1,shine);
-        }
-      }
-    }
-    if(rear){
-      if(id==='ramya'){disc(0,1,4,4,hair);r(-2,3,5,2,gold);}
-      if(cat){r(-2,-3,2,2,deep);r(-4,0,2,1,deep);r(3,-1,2,2,bronze);}
-      if(id==='jason'&&quest){r(-6,-4,13,2,wine);r(-6,-4,11,1,red);}
-      if(id==='jarrod'){r(-5,1,10,2,hair);r(-3,1,2,1,shine);}
-      d.restore();return;
-    }
+  function teenHead(a,u){
+    const {r,e,l,disc,box,f}=a,{id,side,rear,hair,shine,skin,shade,light,lock,blush,blink,win,talk}=u;
     const cx=side?2:0;
-    if(!frog&&!cat){
-      e(cx,1,5,5,shade);e(cx,0,5,5,skin);
-      e(cx-1,-2,3,2,light);
-      if(side){r(-4,0,3,3,shade);r(-4,0,2,2,skin);r(7,1,1,2,ink);r(6,1,1,1,light);}
-    }else{
-      e(cx,1,5,4,shade);e(cx,1,4,4,skin);r(cx-2,-2,5,1,light);
+    disc(0,-1,7,7,lock);e(-1,-2,5,5,hair);e(-2,-5,3,1,shine);
+    for(let j=0;j<3;j++){
+      const b=-6+j*4;
+      f([[b,-4],[b+1,-9+(j%2)],[b+5,-6]],ink);
+      l(b+1,-6,b+3,-5,hair);r(b+1,-6,2,1,shine);
     }
-    if(!bald){
-      const top=cat||frog?-3:-5;
-      for(let j=0;j<3;j++){
-        const k=cx-5+3*j;
-        f([[k,top+(cat||frog?0:-1)],[k+4,top],[k+1,top+(j===1?2:3)]],lock);
-        r(k+1,top,2,1,hair);
-      }
-      if(!cat&&!frog){r(cx-5,-4,2,4,hair);r(cx-4,-4,1,2,shine);}
-      if(id==='jarrod'){r(cx,-4,2,1,honey);r(cx+4,-5,2,3,hair);}
+    if(rear)return;
+    e(cx,1,5,5,shade);e(cx,0,5,5,skin);e(cx-1,-2,3,2,light);
+    if(side){r(-4,0,3,3,shade);r(-4,0,2,2,skin);r(7,1,1,2,ink);r(6,1,1,1,light);}
+    for(let j=0;j<3;j++){
+      const k=cx-5+3*j;
+      f([[k,-6],[k+4,-5],[k+1,j===1?-3:-2]],lock);r(k+1,-5,2,1,hair);
     }
-    if(quest&&bald){
-      r(-6,-5,13,2,wine);r(-5,-5,11,1,red);
-      r(cx-1,-6,3,3,gold);r(cx,-5,1,1,white);
-    }
-    if(quest&&id==='ramya'){
-      r(-6,-5,13,2,bronze);
-      for(const j of side?[0,5]:[-3,3]){
-        box(j-2,-8,5,5,honey,gold);r(j-1,-6,3,2,pine);r(j-1,-6,2,1,water);r(j,-6,1,1,white);
-      }
-      r(cx,-3,1,1,red);
-    }
-    const glasses=u.glasses&&!cat,ex=side?[3]:[-3,3];
+    r(cx-5,-4,2,4,hair);r(cx-4,-4,1,2,shine);
+    if(id==='jarrod'){r(cx,-4,2,1,honey);r(cx+4,-5,2,3,hair);}
+    const glasses=u.glasses,ex=side?[3]:[-3,3];
     if(glasses)r(cx-5,-1,10,1,ink);
     for(const j of ex){
       if(glasses){
         box(j-2,-2,5,5,skin);r(j-1,-1,1,1,white);r(j+1,1,1,1,ice);
-      }else if(!frog)r(j-1,-2,3,1,hair);
+      }else r(j-1,-2,3,1,hair);
       if(blink||win){r(j-1,0,3,1,ink);if(win)r(j,-1,1,1,ink);}
       else if(u.pose==='phone'){r(j,0,2,2,ink);r(j-1,0,2,1,white);}
       else{r(j+(side?1:0),-1,1,3,ink);if(!glasses){r(j-1,0,1,1,white);r(j+1,-1,1,1,ink);}}
       r(j-1,glasses?3:2,2,1,blush);
     }
-    if(bald){r(cx-3,4,7,2,lock);r(cx-2,5,5,1,hair);r(cx-1,4,3,1,shade);}
     r(cx+(side?1:-1),3,talk||win?3:2,talk||u.hit?2:1,wine);
     if(win)r(cx-1,3,3,1,white);
-    if(id==='luna'&&!quest){
-      r(-7,-5,4,2,rose);r(-6,-6,2,4,rose);r(-6,-5,1,1,gold);
-    }
-    if(cat){r(-6,2,2,1,bronze);r(-7,4,2,1,bronze);r(cx,1,1,1,red);}
-    d.restore();
   }
 
   function machineHead(a,u,x,y){
@@ -211,7 +139,9 @@ window.FarmSixArt=(()=>{
     box(-17,-7,35,4,bronze,gold);
     disc(-9,-10,8,6,red);r(-14,-7,22,2,honey);
     box(-16,-16,13,10,ice,white);
-    head(a,{...u,side:true,rear:false},-9,-15);
+    d.save();d.beginPath();d.rect(-18,-32,18,23);d.clip();
+    stock().draw(d,'jarrod',-9,6,u.t,{face:'right',look:'plain'});
+    crown(a,-9,-22,u.breeze);d.restore();
     e(2,-10,10,5,ink);e(3,-10,9,4,sea);
     r(-6,-13,18,7,pine);r(-6,-13,17,5,teal);r(-5,-13,15,1,mint);
     for(const x of [-4,2,8]){r(x,-13,2,7,sea);r(x,-13,1,5,gold);}
@@ -258,29 +188,6 @@ window.FarmSixArt=(()=>{
         if(small||id==='jarrod'){l(cx+1,-13,cx+1,-10,cream);r(cx-1,-10,2,2,cream);}
       }
       r(-4,-8,9,1,lit);return;
-    }
-    if(id==='luna'){
-      e(cx,-11,3,5,rear?green:lemon);r(cx-1,-13,2,1,cream);r(cx,-9,1,2,lime);
-    }else if(id==='mei'){
-      if(!rear)e(cx,-12,2,5,cream);
-      for(const [x,y] of [[-4,-14],[-2,-10],[2,-13],[3,-9],[-4,-8]]){
-        r(x,y,2,1,deep);r(x,y+1,1,1,rust);
-      }
-      r(-4,-16,9,2,wine);r(cx,-15,2,2,gold);
-    }else{
-      if(id==='jason'){
-        f([[-5,-14],[-8,-4],[-3,-5],[0,-10],[5,-5],[6,-5],[5,-14]],pine);
-        l(-7,-5,-3,-6,teal);l(-2,-14,-3,-7,lit);
-        r(-5,-17,10,2,red);r(cx,-16,2,2,gold);
-      }
-      if(id==='ramya'){
-        r(-4,-12,9,4,blue);r(-1,-12,3,3,water);r(-1,-11,2,1,ice);
-        for(const k of [-1,1]){r(k*3,-16,1,6,navy);r(k*3,-12,1,1,gold);}
-        if(rear){box(-4,-15,9,8,bronze,gold);r(-2,-13,5,2,teal);}
-      }
-      if(id==='jarrod'){r(-5,-17,11,3,teal);l(-4,-14,2,-9,bronze,2);l(-3,-14,3,-9,gold);}
-      r(-4,-10,9,2,deep);r(cx-1,-10,3,2,gold);r(cx,-10,1,1,cream);
-      if(id==='ramya'){box(-6,-11,5,5,rust,honey);r(-4,-9,1,1,gold);}
     }
   }
   // A blade almost as long as the knight is tall. Rotate the facets and
@@ -332,27 +239,12 @@ window.FarmSixArt=(()=>{
     disc(x,round(y),2,2,hand);r(x-1,y-1,1,1,cream);
     if(u.cough&&front){r(x-3,y-3,5,4,ice);r(x-2,y-3,4,3,white);}
     if(!quest||!front||u.rear||u.down||u.guard||u.cough||u.hit)return;
-    const dx=u.atk?round(u.punch*10):0;
-    if(id==='jason'){
-      const tx=x+(u.atk?dx+3:u.cast||u.win?2:7),ty=y+(u.atk?-12+dx:u.cast||u.win?-13:6);
-      l(x-1,y-1,tx-1,ty-1,ink,3);l(x,y,tx,ty,steel,2);l(x,y,tx,ty,ice);r(tx,ty,1,1,white);
-      const g=ty<y?-1:1;
-      l(x+1+2*g,y-2,x+1-2*g,y+2,ink,2);l(x+1+2*g,y-2,x+1-2*g,y+2,gold);
-      r(x-1,y,2,2,bronze);r(x,y,1,1,cream);
-    }
-    if(id==='ramya'){
-      const tx=x+(u.atk?dx+1:3),ty=y+(u.atk?-9+round(dx*.74):-6);
-      l(x-1,y-1,tx-1,ty-1,ink,3);l(x,y,tx,ty,steel);disc(tx,ty,3,3,ice);
-      r(tx-1,ty-3,3,3,navy);r(tx,ty,1,1,steel);r(tx-2,ty,1,1,white);
-    }
-    if(id==='mei'&&u.atk)for(let j=-1;j<=1;j++)l(x+1,y+j*2,x+5,y-2+j*2,cream);
-    if(id==='luna')moonblade(a,u,x,round(y));
     if(robot&&(u.cast||u.atk)){box(x-1,y-2,6,5,bronze,gold);r(x+3,y-1,2,3,mint);}
   }
 
   function motes(a,u){
     const {r,l,path,star}=a,{t,id}=u;
-    const c={jason:gold,mei:rose,ramya:water,luna:lime,jarrod:'#e2b9ff',gpt:mint}[id];
+    const c={jason:gold,mei:rose,ramya:water,luna:lime,jarrod:'#e2b9ff',gpt:mint,yhwh:iris}[id];
     if(u.guard){
       path([7,-22,12,-20,13,-12,9,-7,6,-5],sea,2);
       path([8,-22,12,-20,13,-12,9,-7,6,-5],mint);star(13,-15+u.breeze*2,1,white);
@@ -371,12 +263,292 @@ window.FarmSixArt=(()=>{
     }
     if(u.cough){l(9,-19,11,-20-u.breeze,ice);r(9,-17,2,1,white);}
   }
+  // The silver-edged weather from the farm, gathered into a thunderhead.
+  // Each bank rises on a different beat, while one fissure stays unbroken.
+  const soot='#0b0d1b',ash='#181829',dusk='#29273d',slate='#433f5f',
+    mist='#737592',edge='#c8cee3',indigo='#1f3674',lapis='#3157b5',iris='#87abff';
+  function storm(a,u){
+    const {e,r,f,l,star,path}=a,{t,hit,atk,cast,win,down}=u;
+    const wind=t*2.4,charge=cast||atk||win;
+    e(0,0,29,3,'#0b0d1b88');
+    for(let i=0;i<6;i++){
+      const k=(t*(charge?.84:.5)+i*.167)%1;
+      const x=round((i%2?1:-1)*(11+3*i)+sin(k*5+i)*5),y=-31+round(29*k);
+      if(!down){
+        e(x,y,2,3,bronze);r(x-1,y-2,2,4,gold);r(x,y-2,1,2,cream);
+        if(i%3===0){l(x,y-3,x+3,y-5,moss,2);r(x+2,y-5,3,2,lime);}
+      }
+    }
+    const banks=[[-34,-33,9,8],[-23,-42,13,14],[-12,-51,12,14],
+      [4,-53,17,17],[20,-45,12,12],[29,-40,12,13],[36,-32,7,7],
+      [-16,-32,14,12],[0,-36,18,16],[17,-33,12,10]];
+    a.d.save();a.d.translate(hit?2:0,round(sin(wind)*2)+(down?17:0));
+    for(const [i,[x,base,w,h]] of banks.entries()){
+      const y=base+round(sin(wind+i)*1.5),v=down?round(h*.7):h;
+      e(x,y,w,v,hit?rose:edge);
+      e(x,y+1,w-1,v,mist);e(x+1,y+2,w-1,v,slate);
+      e(x-1,y+4,w-1,v-1,dusk);e(x,y+6,w-1,v-1,ash);
+      e(x+1,y+7,w-3,v-2,soot);
+      if(i%2===0){l(x-w+4,y-v+4,x-2,y-v+1,edge);r(x+2,y-v+1,2,1,mist);}
+    }
+    for(let i=0;i<15;i++){
+      const q=(t*.71+i*.132)%1,x=round((i%2?-1:1)*(10+31*q)),y=-24-(i*3%17)+round(sin(i+wind)*2);
+      r(x-2,y,round(6-4*q),1,i%3?dusk:mist);
+    }
+    // A golden seed splits as the weather gathers.
+    const sway=round(sin(wind)*2);
+    l(4,-65,6+sway,-74,soot,3);l(5,-66,7+sway,-73,gold);
+    f([[6+sway,-70],[0,-70],[-6,-75],[-6,-78],[2,-77]],moss);
+    l(-5,-77,3,-72,lime);l(-4,-76,0,-76,lemon);
+    f([[6+sway,-71],[10,-78],[20,-79],[16,-73],[10,-70]],green);
+    l(8,-72,18,-78,lime);r(13,-77,4,1,lemon);
+    if(!down){
+      const j=charge?round(3*sin(t*13)):0;
+      const arc=[4,-63,-4+j,-48,4,-48,-8,-34,0,-34,-5+j,-26,0,-26,-8,charge?-2:-14];
+      path(arc,charge?lapis:indigo,4);
+      path(arc.map((p,i)=>p+(i%2?0:1)),ice,2);
+      path(arc.map((p,i)=>p+(i%2?0:1)),white);
+      star(-3+j,-47,charge?4:2,white);star(-6,-33,2,mint);
+      if(charge)star(-7,-3,4,white);
+      for(let i=0;i<5;i++){
+        const q=(t*.74+i/5)%1;
+        star(round(29*cos(q*6.28)),round(-44+18*sin(q*6.28)),i%2?1:2,charge?gold:iris);
+      }
+    }
+    a.d.restore();
+  }
+  function sprout({r,l},x,y){
+    r(x-1,y,3,3,bronze);r(x,y-1,1,3,gold);
+    l(x-1,y-1,x-3,y-3,honey,2);l(x+1,y-1,x+3,y-3,gold,2);
+    r(x-3,y-3,2,1,cream);r(x+3,y-3,2,1,white);r(x,y,1,1,cream);
+  }
+  function reaper(a,u){
+    const {r,l,f,path,star,disc}=a;
+    const swing=u.atk?u.punch*1.6:u.guard?-.57:u.win?-.3:0;
+    const angle=-1.32+swing+sin(u.t*3.5)*.055,x=7+u.reach,y=-13-(u.win?3:0);
+    const c=cos(angle),s=sin(angle);
+    function at(i,j){return [round(x+i*c-j*s),round(y+i*s+j*c)];}
+    function edgeLine(pairs,c,w){path(pairs.flatMap(([i,j])=>at(i,j)),c,w);}
+    l(...at(-10,0),...at(19,0),soot,3);l(...at(-10,1),...at(19,1),bronze,2);
+    l(...at(-7,1),...at(18,1),gold);r(...at(-10,0),3,2,ice);
+    const outer=[[18,0],[19,4],[18,9],[14,13],[8,15],[5,15]];
+    const inner=[[10,12],[13,9],[14,6],[14,1]];
+    f([...outer,...inner].map(([i,j])=>at(i,j)),steel);
+    edgeLine(outer,soot,2);edgeLine(inner,navy);edgeLine([[17,1],[17,7],[14,11],[8,14]],white);
+    edgeLine([[16,2],[16,7],[13,11],[9,13]],ice);
+    disc(...at(16,0),3,3,gold);r(...at(16,0),1,1,white);
+    disc(x,y,2,2,indigo);r(x,y-1,2,1,ice);
+    if(sin(u.t*5)>.3||u.cast)star(...at(17,7),2,white);
+  }
+  function harvest(a,u){
+    const {e,r,l,f,path,disc,star}=a,{side,rear,breeze:b,t,down}=u;
+    // Wind lifts the two ends of the same deep blue stole.
+    for(const [j,y] of [-22,-16].entries()){
+      const tip=-18-j*4;
+      const streamer=[-4,y,-10,y+3+b,-15,y+b*2,tip,y+2+j*3];
+      path(streamer,soot,4);path(streamer.map(p=>p+1),j?indigo:lapis,2);
+      l(-13,y+2+b,-9,y+4+b,iris);r(tip+1,y+2+j*3,1,3,gold);
+    }
+    f([[-7,-23],[-11,-17],[-8,-12],[-11,-2+b],[-5,-4],[0,-1],[6,-3],[11,-1-b],[8,-12],[10,-17],[5,-24]],soot);
+    f([[-6,-21],[-9,-17],[-6,-13],[-9,-4],[-2,-9],[0,-2],[5,-5],[9,-3],[6,-17],[3,-22]],indigo);
+    f([[-4,-20],[-6,-8],[-2,-15],[0,-5],[3,-9],[6,-5],[4,-22]],ash);
+    l(-5,-16,-8,-6,lapis,2);l(4,-17,7,-6,lapis);r(-2,-12,4,1,gold);
+    for(const k of [-1,1]){
+      const hand=k>0?7+u.reach:-9,hy=k<0&&u.cast?-21:-13;
+      l(k*5-2,-20,hand-2,hy-2,soot,5);l(k*5-1,-19,hand-1,hy-1,indigo,3);
+      r(hand-2,hy-2,4,1,gold);disc(hand,hy,2,2,lapis);r(hand-1,hy-1,2,1,ice);
+      if(u.cast&&k<0)star(-10,-25,3,gold);
+    }
+    const cx=side?2:0;
+    f([[-7,-21],[-9,-27],[-6,-33],[-2,-37],[4,-36],[8,-31],[8,-23],[3,-18],[-2,-18]],soot);
+    f([[-6,-23],[-7,-29],[-3,-35],[3,-35],[7,-30],[7,-23],[1,-19]],indigo);
+    path([-7,-25,-6,-31,-2,-35,3,-35],lapis,2);l(-5,-32,-2,-35,iris);
+    if(!rear){
+      e(cx,-26,5,6,soot);path([cx-5,-27,cx,-32,cx+5,-28],iris);
+      if(!u.blink)for(const k of side?[2]:[-3,2]){r(cx+k,-27,2,1,cream);r(cx+k,-26,1,1,gold);}
+      if(u.talk)star(cx,-23,1,mint);
+      sprout(a,cx,-17);
+    }else{path([-5,-30,0,-23,5,-30],lapis);r(-1,-26,2,2,gold);}
+    if(!down){
+      reaper(a,u);
+      for(let j=0;j<3;j++){
+        const q=(t*.85+j/3)%1;
+        r(-12+j*11+round(2*sin(q*6.28)),-5-round(q*20),1,2,j===1?cream:iris);
+      }
+    }
+  }
+  function harvestPortrait(a,u){
+    const {f,e,r,l,path,star}=a;
+    f([[0,48],[1,39],[9,33],[5,19],[9,7],[19,1],[31,3],[40,14],[40,26],[35,33],[47,41],[48,48]],soot);
+    f([[1,48],[5,39],[13,34],[7,20],[10,10],[18,3],[29,4],[38,15],[37,28],[31,35],[46,43],[46,48]],indigo);
+    path([6,40,15,34,9,20,12,11,19,5,28,5],lapis,3);l(11,15,19,6,iris);
+    f([[11,21],[22,9],[35,18],[34,27],[24,37],[15,32]],soot);
+    path([10,22,22,9,35,19],iris,2);path([14,33,24,38,34,32],lapis,2);
+    for(const k of [-1,1]){
+      const x=23+k*6;
+      l(x-2*k,23,x+3*k,21,gold,2);
+      if(!u.blink){e(x,23,2,2,cream);r(x-1,22,2,2,white);}
+      l(x+3*k,30,x+5*k,27,indigo);
+    }
+    if(u.talk)star(23,29,2,ice);
+    l(8,39,23,46,lapis,2);l(35,38,24,46,lapis,2);
+    a.d.save();a.d.translate(23,43);a.d.scale(2,2);sprout(a,0,0);a.d.restore();
+    path([39,49,42,22,44,15],bronze,3);l(41,43,43,20,gold);
+    f([[40,18],[41,12],[34,6],[47,9],[50,17],[47,24],[45,18]],ice);l(36,7,45,10,white);
+    if(sin(u.t*3)>.25)star(43,13,2,white);
+  }
+  // Reuse the farm's exact bodies and faces. The equipment is a separate
+  // layer, so changing a household appearance also changes the adventure.
+  let family,owner;
+  function stock(){
+    if(!family||owner!==window.FarmLife?.profile){
+      owner=window.FarmLife?.profile;
+      family=FarmSixRoomCast.create();
+    }
+    return family;
+  }
+  function crown({r,f,l,star},x,y,v){
+    f([[x-6,y],[x-7,y-6],[x-3,y-3],[x,y-8],[x+3,y-3],[x+7,y-6],[x+6,y]],ink);
+    f([[x-5,y-1],[x-6,y-4],[x-3,y-2],[x,y-6],[x+3,y-2],[x+6,y-4],[x+5,y-1]],gold);
+    r(x-5,y-1,11,2,bronze);r(x-5,y-1,10,1,gold);r(x-1,y-3,3,3,wine);
+    r(x-1,y-3,2,2,rose);r(x-1,y-3,1,1,white);l(x-4,y-1,x-3,y-1,cream);
+    if(v>0)star(x,y-6,1,cream);
+  }
+  function catEars({r,l,f,path},x,y,back){
+    for(const k of [-1,1]){
+      f([[x+7*k,y+5],[x+8*k,y-6],[x+k,y-1]],ink);
+      f([[x+6*k,y+3],[x+7*k,y-4],[x+2*k,y-1]],honey);
+      l(x+6*k,y-2,x+5*k,y,rose);
+      r(x+6*k-1,y+1,2,1,deep);
+    }
+    path([x-6,y+2,x-5,y-1,x,y-2,x+5,y-1,x+6,y+2],bronze,2);
+    l(x-3,y-2,x+2,y-2,gold);r(x-1,y-1,2,1,deep);
+    if(back){r(x-4,y+2,2,2,honey);r(x+3,y+2,2,2,honey);}
+  }
+  function goggles({r,box},x,y,side,back){
+    r(x-6,y,13,2,bronze);r(x-6,y,12,1,gold);
+    if(!back)for(const j of side?[0,5]:[-3,3]){
+      box(x+j-2,y-2,5,5,honey,gold);r(x+j-1,y-1,3,3,pine);
+      r(x+j-1,y-1,2,2,water);r(x+j-1,y-1,1,1,white);
+    }
+  }
+  function katana({path,l,r,disc,star},u,x,y){
+    const angle=u.atk?-1.39+u.punch*1.32:u.guard?-1.37:u.win||u.cast?-1.26:.48;
+    const c=cos(angle),s=sin(angle);
+    function at(i,j){return [round(x+i*c-j*s),round(y+i*s+j*c)];}
+    const curve=[...at(2,-1),...at(11,-1),...at(16,-2),...at(19,-4)];
+    path(curve,ink,3);path(curve.map(n=>n+1),steel,2);path(curve,ice);
+    l(...at(4,-1),...at(9,-1),white);r(...at(19,-4),1,1,white);
+    l(...at(-4,0),...at(2,0),ink,2);l(...at(-4,0),...at(1,0),pine);
+    l(...at(2,-3),...at(2,3),bronze,2);l(...at(2,-3),...at(2,3),gold);
+    disc(x,y,2,2,cream,bronze);
+    if(u.atk||u.win)star(...at(18,-4),2,white);
+  }
+  function reach(a,x,y,color,small=false){
+    const ax=small?2:1,ay=small?-7:-13;
+    a.l(ax-2,ay-2,x-2,y-2,ink,4);
+    a.l(ax-1,ay-1,x-1,y-1,color,2);
+    a.disc(x,y,2,2,small?lime:gold,bronze);
+    a.r(x-1,y-1,2,1,cream);
+  }
+  function equipped(a,u){
+    const {r,l,e,f,disc,path,box}=a,{id,t,rear,side,quest}=u;
+    const bob=u.walk&&Math.floor(t*10)%2?-1:0;
+    const face=rear?'up':side?'right':'down';
+    if(quest&&id==='mei')curl(a,u);
+    if(quest&&id==='jason'){
+      const b=u.breeze;
+      f([[-3,-17],[-10,-14+b],[-17,-16+b],[-13,-12+b],[-16,-10+b],[-8,-11],[-3,-13]],ink);
+      path([-14,-14+b,-10,-12+b,-4,-16],red,2);l(-12,-14+b,-8,-14+b,scarlet);
+    }
+    stock().draw(a.d,id,0,0,t,{face,pose:u.pose,look:quest&&id==='luna'?'frog':'plain'});
+    if(!quest)return;
+    a.d.translate(0,bob);
+    const j=side?2:0,x=6+u.reach,y=-11-(u.atk||u.win?3:0);
+    if(id==='jason'){
+      r(-5,-16,11,2,wine);r(-5,-16,10,1,scarlet);r(j+1,-16,2,2,gold);
+      if(rear||u.down||u.hit){
+        l(-7,-3,7,-21,ink,3);l(-6,-3,8,-21,pine);r(4,-17,5,1,gold);
+      }else{
+        reach(a,x,y,blue);
+        katana(a,u,x,y);
+      }
+    }else if(id==='luna'){
+      // Preserve the child's stride and pigtails below the little hood.
+      r(-4,-8,8,4,green);r(-3,-8,6,1,lime);
+      e(j,-6,2,2,rear?moss:lemon);r(j,-7,1,2,lime);
+      for(const k of [-1,1]){r(k*4-1,-8,2,3,lime);r(k*3-1,-1,3,1,green);}
+      if(!rear&&!u.down&&!u.hit){
+        reach(a,5+u.reach,-7,green,true);
+        moonblade(a,u,5+u.reach,-7);
+      }
+    }else if(id==='ramya'){
+      goggles(a,0,-28,side,rear);
+      box(-5,-11,5,5,rust,honey);r(-3,-9,1,1,gold);
+      if(rear){box(-4,-15,9,8,bronze,gold);r(-2,-13,5,2,teal);}
+      else if(!u.down&&!u.hit){
+        const tx=x+4+u.reach,ty=y-6+u.reach;
+        l(x-1,y-1,tx-1,ty-1,ink,3);l(x,y,tx,ty,steel);
+        reach(a,x,y,rust);
+        disc(tx,ty,3,3,ice);r(tx-1,ty-3,3,3,navy);r(tx-2,ty,1,1,white);
+      }
+    }else if(id==='mei'){
+      catEars(a,0,-28,rear);
+      r(-5,-16,11,2,wine);r(j,-15,2,2,gold);
+      for(const k of [-1,1]){
+        r(k*4-1,-14,3,7,honey);r(k*4-1,-13,2,1,deep);
+        r(k*4,-11,1,2,rust);r(k*4-1,-9,2,1,deep);
+      }
+      if(u.pose==='phone')phone(a,u);
+      if(u.atk){
+        reach(a,x-1,y,honey);
+        for(let k=-1;k<=1;k++)l(x,y+k*2,x+5,y-2+k*2,cream);
+      }
+    }else if(id==='jarrod'){
+      crown(a,0,-28,u.breeze);
+      path([-5,-16,0,-13,5,-16],honey);r(-1,-14,3,2,'#e5b8ff');
+      if(!u.cough&&!u.down&&!u.rear){
+        const fret=u.breeze+u.reach;
+        reach(a,5,-14-fret,honey);
+        guitar(a,-4,-9,fret);r(-5,-10,3,2,cream);r(4,-14-fret,3,2,gold);
+      }
+    }
+  }
+  function equippedPortrait(a,u){
+    const {d,l,r,f,disc}=a,{id,quest}=u;
+    const frog=quest&&id==='luna';
+    stock().portrait(d,id,0,frog?-9:0,u.t,{look:frog?'frog':'plain'});
+    if(!quest)return;
+    if(id==='jason'){
+      f([[7,39],[23,44],[31,43],[41,38],[39,45],[33,48],[14,48]],wine);
+      l(10,41,23,46,scarlet,2);l(24,46,38,40,red,2);disc(32,44,3,3,teal,gold);
+    }else if(id==='jarrod'){
+      d.save();d.translate(24,11);d.scale(2,1.5);crown(a,0,0,u.breeze);d.restore();
+      if(u.cough||u.pose==='carry'){
+        f([[14,48],[19,40],[25,35],[31,42],[32,48]],ice);l(17,45,24,37,white,2);
+      }
+    }else if(id==='ramya'){
+      d.save();d.translate(24,11);d.scale(2,2);goggles(a,0,0,false,false);d.restore();
+      disc(41,39,5,5,ice);r(39,34,5,5,navy);l(39,42,35,49,navy,4);l(40,42,36,48,steel,2);
+    }else if(frog){
+      f([[5,49],[9,35],[17,39],[32,39],[37,35],[43,49]],moss);
+      f([[7,49],[10,38],[20,42],[28,42],[37,38],[41,49]],green);
+      l(11,39,19,42,lime,2);l(29,42,36,39,lime,2);disc(24,45,3,3,lemon,moss);
+    }else if(id==='mei'){
+      d.save();d.translate(23,12);d.scale(2,2);catEars(a,0,0,false);d.restore();
+      for(const x of [8,36]){r(x,42,4,6,honey);r(x+1,43,2,2,deep);r(x,46,2,1,bronze);}
+    }
+    closeUpProp(a,u);
+  }
   // Scale the completed drawing, never the individual pixels. Fractional
   // child sizes otherwise leave seams between neighbouring scanlines.
   let cell;
   function draw(d,id,x,y,t=0,options={}){
     const u=state(id,t,options),s=options.scale||1;
-    const {small,quest,teen,rear,bob}=u;
+    if(id==='cloud'){
+      d.save();d.translate(round(x),round(y));d.scale(s,s);storm(brush(d),u);d.restore();return;
+    }
+    const {teen,bob}=u;
     const sled=id==='jarrod'&&u.pose==='carry';
     if(!cell){
       cell=document.createElement('canvas');
@@ -384,45 +556,28 @@ window.FarmSixArt=(()=>{
     }
     const ctx=cell.getContext('2d'),a=brush(ctx);
     ctx.clearRect(0,0,92,54);ctx.save();ctx.translate(46,48);
-    a.e(0,0,sled?15:u.down?12:small?5:8,2,'#1d10284d');
+    const human=!teen&&id!=='gpt'&&id!=='yhwh';
+    if(!human||sled||u.down)a.e(0,0,sled?15:u.down?12:8,2,'#1d10284d');
     if(sled)carry(a,u);
     else{
       if(u.down){ctx.translate(14,-8);ctx.rotate(-Math.PI/2);}
-      feet(a,u);
-      ctx.translate(u.hit?-2:u.guard?1:round(u.punch*2),bob);
-      if(quest&&id==='mei')curl(a,u);
-      if(quest&&(id==='jason'||id==='jarrod')){
-        const b=u.breeze,h=id==='jason'?red:teal;
-        a.f([[-3,-17],[-10,-14+b],[-15,-15+b],[-10,-11+b],[-3,-13]],ink);
-        a.l(-12,-14+b,-8,-13+b,h,2);a.l(-8,-13+b,-4,-16,h,2);
-      }
-      if(id==='ramya'&&!rear){
-        for(let i=0;i<4;i++)a.disc(-6-round(sin(i+u.breeze)),-21+i*3,2,3,u.hair);
-        a.r(-7,-11,3,2,gold);
-      }
-      if(id==='mei'&&!quest)a.e(-3,-18,5,6,u.lock);
-      arms(a,u,-1);body(a,u);
-      if(!u.cough)arms(a,u,1);
-      if(id==='gpt')machineHead(a,u,0,-22);
-      else if(!small||u.down)head(a,u,u.pose==='phone'?1:0,u.pose==='phone'?-20:-22);
-      if(u.cough)arms(a,u,1);
-      if(id==='mei'&&u.pose==='phone')phone(a,u);
-      if(id==='jarrod'&&quest&&!u.cough&&!u.down){
-        guitar(a,-3,-10,u.breeze+(u.atk?u.reach:0));
-        if(!rear){a.r(-4,-12+u.breeze,3,2,u.skin);a.r(4,-16,3,2,u.skin);}
+      if(!human&&id!=='yhwh')feet(a,u);
+      const dy=human&&(u.walk||u.pose==='talk'||u.cough)?0:bob;
+      ctx.translate(u.hit?-2:u.guard?1:round(u.punch*2),dy);
+      if(id==='yhwh')harvest(a,u);
+      else if(human)equipped(a,u);
+      else{
+        arms(a,u,-1);body(a,u);arms(a,u,1);
+        if(id==='gpt')machineHead(a,u,0,-22);
+        else{ctx.save();ctx.translate(0,-22);teenHead(a,u);ctx.restore();}
       }
       if(!u.down)motes(a,u);
     }
     ctx.restore();
-    const w=round(46*(small?.84:teen?.94:1)*s),h=round(48*(small?.74:teen?.88:1)*s);
+    const w=round(46*(teen?.94:1)*s),h=round(48*(teen?.88:1)*s);
     d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));
     if(options.face==='left')d.scale(-1,1);
     d.drawImage(cell,-w,-h,2*w,round(h*54/48));
-    // Keep the toddler's face and the two frog eyes legible at 1x.
-    if(small&&!u.down){
-      d.scale(s,s);
-      head(brush(d),u,u.hit?-2:round(u.punch),-15+round(bob*.75));
-    }
     d.restore();
   }
 
@@ -439,62 +594,6 @@ window.FarmSixArt=(()=>{
       e(24,40,6,3,dark);e(24,39,5,2,u.shade);r(21,40,5,1,u.skin);
       if(id==='jarrod'||u.small){r(25,44,2,4,cream);r(26,44,4,1,cream);}
       return;
-    }
-    if(id==='mei'||u.small){
-      e(24,47,9,7,cream);r(14,41,20,2,dark);r(16,42,16,2,glint);
-      if(id==='mei'){
-        r(15,39,18,4,wine);r(16,40,15,1,scarlet);
-        disc(24,43,4,4,bronze);e(23,42,2,2,gold);r(22,41,2,1,cream);r(24,43,1,3,deep);
-        for(const x of [7,11,34,39])r(x,x%3?44:41,3,2,deep);
-      }else{r(23,43,2,5,green);r(23,44,2,2,gold);}
-    }else if(id==='ramya'){
-      for(const k of [-1,1]){
-        const x=22+10*k;
-        r(x,40,5,10,navy);r(x+1,41,2,9,blue);
-        box(x,43,5,4,honey,cream);r(x+2,45,1,1,rust);
-      }
-      r(18,46,13,2,navy);r(20,47,9,1,water);
-    }else{
-      const c=id==='jason'?[wine,red,scarlet]:[pine,sea,teal];
-      f([[9,35],[21,39],[29,38],[38,34],[36,42],[27,48],[18,48],[11,43]],ink);
-      f([[11,37],[21,40],[28,40],[37,36],[35,41],[26,47],[19,47],[12,42]],c[0]);
-      f([[11,37],[19,40],[34,40],[26,45],[15,43]],c[1]);
-      l(13,39,25,43,c[2]);l(27,41,35,38,c[1]);
-      if(id==='jason'){disc(31,43,4,4,honey);disc(31,43,2,2,teal,pine);r(30,42,1,1,white);}
-      else{l(9,39,18,48,deep,5);l(10,40,18,48,rust,3);l(11,40,19,48,gold);}
-    }
-  }
-  function ears(a,u){
-    const {r,l,e,disc,f}=a,cat=u.id==='mei',b=u.breeze;
-    disc(23,21,20,18,cat?bronze:moss);
-    e(23,20,18,16,cat?honey:green);
-    e(20,17,15,13,cat?gold:lime);
-    for(const k of [-1,1]){
-      const x=23+11*k;
-      if(cat){
-        f([[x-6*k,9],[x+8*k,0],[x+7*k,19],[x-1*k,15]],ink);
-        f([[x-4*k,9],[x+6*k,3],[x+6*k,16],[x-1*k,14]],honey);
-        f([[x-2*k,10],[x+5*k,5],[x+4*k,14]],rust);
-        f([[x,10],[x+4*k,7],[x+3*k,13]],rose);
-        for(const [j,y] of [[3,14],[7,19],[5,26],[6,31]]){
-          r(x+j*k-1,y,3,2,deep);r(x+j*k-1,y+2,2,1,rust);
-        }
-        r(x-4*k-1,9,3,2,deep);r(x-4*k,11,2,1,bronze);
-      }else{
-        const y=9+(k>0?b:0);
-        disc(x,y,8,8,moss);e(x,y-1,7,6,green);e(x-1,y-1,6,6,lime);
-        disc(x,y,5,6,cream);
-        if(u.blink){r(x-4,y-1,9,2,ink);r(x-3,y-3,7,1,gold);}
-        else{e(x+1,y,3,4,ink);r(x-1,y-3,2,2,white);r(x+2,y+1,1,1,teal);}
-        r(x-k*8,12,2,2,moss);
-        r(x+6*k,21,2,2,lime);r(x+5*k,26,2,2,lemon);
-      }
-    }
-    disc(23,26,16,13,cat?cream:wine);
-    if(!cat){e(23,28,15,11,red);e(23,30,14,10,lemon);}
-    else{
-      f([[19,6],[27,6],[23,10]],bronze);
-      r(22,10,3,2,deep);r(23,12,1,1,wine);
     }
   }
   function face(a,u){
@@ -569,14 +668,6 @@ window.FarmSixArt=(()=>{
     const {r,e,l,f,path,disc}=a;
     const {id,hair,lock,shine,small,quest,breeze}=u;
     const hood=quest&&(small||id==='mei');
-    if(id==='jason'&&!u.teen){
-      if(quest){
-        r(10,14,27,4,wine);r(11,14,25,2,red);l(11,14,25,14,scarlet);
-        f([[22,14],[27,11],[31,15],[27,19]],bronze);
-        f([[23,15],[27,12],[30,15],[27,18]],gold);r(26,14,2,2,white);
-      }
-      return;
-    }
     const y=hood?14:8;
     if(!hood){
       f([[8,23],[7,16],[5,17],[8,10],[5,9],[14,6],[12,3],[22,5],[25,2],[33,6],[38,5],[37,10],[42,11],[38,18],[36,24],[33,21],[31,15],[22,18],[23,15],[14,20],[13,17]],ink);
@@ -591,22 +682,6 @@ window.FarmSixArt=(()=>{
       f([[x,y+1],[x+7,y],[x+5,y+h-1],[tip,y+h+(i%2?1:3)]],lock);
       f([[x,y],[x+6,y],[x+3,y+h-1],[tip,y+h+1]],hair);
       l(x+1,y+1,x+3,y+1,shine);
-    }
-    if(!quest&&small){
-      for(const x of [6,12])disc(x,14,4,4,red);
-      disc(9,14,3,3,rose,wine);r(8,13,2,1,cream);
-    }
-    if(id==='ramya'){
-      r(23,18,2,2,red);
-      if(quest){
-        r(8,10,31,4,rust);r(9,10,29,1,honey);
-        for(const x of [16,31]){
-          disc(x,11,7,6,bronze);e(x-1,10,5,5,gold);
-          disc(x,11,5,4,sea);l(x-3,12,x+1,8,water,2);r(x-1,10,2,2,white);r(x+2,13,2,1,mint);
-          r(x-2,6,4,1,cream);
-        }
-        r(22,10,4,2,gold);
-      }
     }
   }
   function automaton(a,u){
@@ -660,37 +735,11 @@ window.FarmSixArt=(()=>{
     const u=state(id,t,options),a=brush(d),{r,e,l,f,disc}=a;
     d.save();d.translate(round(x),round(y));
     d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.cough?u.bob:u.win?round(u.bob/2):u.bob);
-    if(id==='gpt')automaton(a,u);
-    else{
-      const hood=u.quest&&(id==='mei'||u.small);
-      if(!hood&&(id==='mei'||id==='ramya'||u.small)){
-        disc(23,23,17,19,u.hair);
-        for(const k of [-1,1]){
-          const p=23+15*k;
-          f([[p-3,15],[p+1,19],[p+2*k,29],[p+3*k,36],[p-1,39],[p-4,35]],u.lock);
-          l(p,25,p+k,34,u.shine);
-        }
-      }
-      if(id==='jason'&&u.quest){
-        const b=u.breeze;
-        f([[15,21],[6,15],[1,16],[6,11],[-3,4],[10,5],[5,0],[29,1],[36,6],[32,17]],ink);
-        f([[14,19],[7,13],[4,15],[9,11],[1,7+b],[14,7],[9,2],[25,2],[34,6],[28,13]],wine);
-        f([[18,14],[6,8+b],[17,9],[12,3],[24,3],[31,7]],red);
-        l(8,8+b,17,11,scarlet);l(14,3,25,5,scarlet);r(19,4,3,1,gold);
-      }
-      shoulders(a,u);
-      if(hood)ears(a,u);
-      face(a,u);curls(a,u);
-      if(id==='jarrod'&&(u.cough||u.pose==='carry')){
-        f([[9,47],[14,38],[24,31],[30,36],[34,46]],ice);l(14,39,23,33,white,3);
-        disc(15,42,5,5,u.skin);l(12,40,17,36,u.light,2);
-        r(32,29,2,1,white);r(34,27,1,1,ice);
-      }
-      if(id==='ramya'&&u.quest){
-        disc(40,38,5,5,ice);r(38,33,5,5,navy);l(38,41,34,49,navy,4);l(39,41,35,48,steel,2);
-      }
-      closeUpProp(a,u);
-    }
+    if(id==='cloud'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
+    else if(id==='yhwh')harvestPortrait(a,u);
+    else if(id==='gpt')automaton(a,u);
+    else if(u.teen){shoulders(a,u);face(a,u);curls(a,u);}
+    else equippedPortrait(a,u);
     d.restore();
   }
 

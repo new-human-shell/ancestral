@@ -2,7 +2,7 @@
    puzzle returns to the field with the last earned rewards intact. */
 'use strict';
 window.FarmSixWorld=(()=>{
-  const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT'};
+  const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',yhwh:'YHWH'};
   const gear={
     pin:['Safety pin','25% less damage'],pick:['Guitar pick','25% more power'],
     bell:['Bicycle bell','40% more healing received'],watch:['Wristwatch','25% faster'],
@@ -17,22 +17,29 @@ window.FarmSixWorld=(()=>{
     'distance Social Distance? That was six feet of tape I put on the floor. How did you like the other four hundred years?',
     'modernity I’m Modernity. I heard you wanted more time.',
     'academia He invented the time-saving device. I study where the time went.',
-    'gpt Academia. Formerly my most expensive subscription.',
+    'yhwh I remember you. You kept the books.',
+    'academia I kept the minutes.',
     'modernity I can give you every Christmas. No coughs. No missed flights. Nobody ever has to say goodbye.',
     'mei You gave me a photo of my husband at a table. I was sitting at the table.',
     'modernity I saved you a seat.',
     'luna I saved HIM a seat. You can’t have it.',
-    'jarrod Hey. I know that face. That’s me every time I didn’t call because I figured you were busy.',
+    'jarrod Man. How many times did I pick up the phone and think, Wilkes is busy?',
     'jason I was busy. Call me anyway.',
     'luna I have a sword. His name is Masamoon.',
     'clock A Double breaks a mirror seal. Brace before LAWD. Ramya has a trick for when Jarrod goes down.'
   ];
-  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,setTheme,opening}){
+  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setTheme,opening}){
     const {places,scenes}=FarmSixStory,{tasks}=FarmSixPuzzles;
     let walk,battle,near=null,nearButton,mode,clock=0,cinema=null,held='',closed=false;
     let lights=0;
     const place=()=>places[s.map],memory=i=>10*s.map+i,has=i=>s.done.includes(memory(i));
-    const cast=()=>Object.keys(names).slice(0,s.map>=3?6:5);
+    // Save identity comes from the encounter, not the order of the map icons.
+    // Existing cartridges already identify the last battle as 10.
+    const cast=()=>Object.keys(names).filter(id=>{
+      if(id==='gpt')return s.map>3||(s.map===3&&s.seen===3);
+      if(id==='yhwh')return s.wins.includes(11);
+      return true;
+    });
     const level=()=>Math.min(6,1+Math.floor(s.wins.length*.46+s.done.filter(v=>tasks[v]).length*.08)+Number(s.items.length>=6));
     const weapon=()=>s.wins.includes(9)?2:s.wins.includes(4)?1:0;
     const party=()=>cast().map(id=>({id,level:level(),weapon:weapon(),accessory:s.wear[id]||null}));
@@ -51,14 +58,17 @@ window.FarmSixWorld=(()=>{
           }
           if(i===9){type='gate';locked=!has(8);}
         }else if(m===4){
-          if(i>=4){type='boss';encounter=i+5;locked=!((i===4?[0,1,2]:[4]).every(has));}
+          if(i>=4){
+            type='boss';encounter=i+5;
+            locked=i===4?![0,1,2].every(has):i===6?!has(4):!has(6);
+          }
         }else{type='friend';locked=i===2&&!(has(0)&&has(1));}
         return [{name,type,i,locked,encounter}];
       });
     }
     const status=()=>s.map<4?(has(8)?'Step through the gate':
       [0,1,2,3].filter(has).length+' / 4 memories    ·    '+[6,7].filter(has).length+' / 2 patrols'):
-      s.map===4?(has(4)?'Enter the ring':([0,1,2].filter(has).length+' / 3 seals   ·   Reach the stairs')):
+      s.map===4?(has(6)?'Enter the ring':has(4)?'Face the black cloud':([0,1,2].filter(has).length+' / 3 seals   ·   Reach the stairs')):
       s.ended?'A good Wednesday':'Make a memory together';
     function header(){heading(place()[0],place()[1]+'  ·  Lv '+level());}
     function row(){
@@ -140,7 +150,7 @@ window.FarmSixWorld=(()=>{
     function pause(){
       if(mode==='field'||mode==='guide'){
         checkpoint();menu('camp');
-        choose('Camp  ·  '+place()[0],s.wins.length+' / 11 battles    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
+        choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' / 12 battles    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
           ['Continue',field],['Party and gear',()=>bag(pauseMenu)],['How to play',help],['Save and leave',leave]]);
         return true;
       }
@@ -204,6 +214,7 @@ window.FarmSixWorld=(()=>{
     function challenge(i,p){
       const n=p.encounter,begin=()=>fight(i,n);
       if(n===10)return approach(begin);
+      if(n===11)return say(scenes.cloud,begin);
       if(n===2&&!s.tried){
         setTheme('trial','The Hall Pass');score.cue('trial');
         return FarmSixTrial.start({say,choose,done(){
@@ -226,7 +237,7 @@ window.FarmSixWorld=(()=>{
       if(s.ended)return credits();
       if(s.map===4&&s.wins.includes(10))return travel(5);
       const [x,y]=s.xy||FarmSixPlaces.get(s.map).spawn;
-      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby});
+      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast});
       lights=s.map===4?(s.stretched?12:0):0;
       header();score.cue(themes[s.map]);menu('arrive');
       if(s.seen===s.map)return field();
@@ -240,7 +251,7 @@ window.FarmSixWorld=(()=>{
 
     function approach(begin){
       function reveal(){
-        menu('reveal');setTheme('boss','The mirror');score.cue('boss');
+        menu('reveal');setTheme('final','The mirror');score.cue('final');
         cinema={kind:'reveal',at:clock};
         hint('The torches go out. A voice carries across the room.');
         const start=()=>{
@@ -267,16 +278,15 @@ window.FarmSixWorld=(()=>{
     }
     function fight(i,n){
       checkpoint();menu('battle');cinema=null;setTheme('');
-      heading(n===10?'Modernity':place()[2][i],'Wait mode   ·   Lv '+level()+'   ·   '+(n+1)+' / 11');
-      score.cue(n===10?'boss':'battle');
-      let lastPhase=false;
-      const background=(ctx,t)=>{
-        FarmSixPlaces.arena(ctx,s.map,t,12);
-        if(n===10&&!lastPhase&&battle&&battle.inspect().enemies[0].hp<550){
-          lastPhase=true;score.cue('final');
-        }
-      };
-      battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,court:on=>score.cue(on?'trial':lastPhase?'final':'boss'),finish:({win})=>{
+      const title=n===10?'Modernity':n===11?'YHWH':place()[2][i];
+      const number=n===11?11:n===10?12:n+1;
+      heading(title,'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
+      const music=n===10?'final':n===11?'boss':'battle';
+      score.cue(music);
+      const background=(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
+      battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,
+        court:on=>score.cue(on?'trial':music),
+        clerk:text=>text?voice.speak('court',text):voice.quiet(),finish:({win})=>{
         battle=null;menu('result');
         if(!win){
           s.falls++;save();score.cue('jarrod');
@@ -293,6 +303,15 @@ window.FarmSixWorld=(()=>{
           score.cue('home');setTheme('home','Friday at six');
           return say(scenes.won,()=>{setTheme('');travel(5);});
         }
+        if(n===11){
+          score.cue('hall');
+          menu('harvest');cinema={kind:'harvest',at:clock};
+          return say(scenes.harvest,()=>{
+            cinema=null;
+            choose('YHWH joined the party','Plant Seed marks one foe. Harvest restores the party. Use Bumper Crop with a partner to reap every mark.',[
+              ['Continue',field],['Equip YHWH',()=>bag(field,'yhwh')]]);
+          });
+        }
         if(n===9)lights=6;
         score.cue(themes[s.map]);
         const line=before===level()?'The party catches its breath.':'Everyone reached level '+level()+'.';
@@ -303,7 +322,7 @@ window.FarmSixWorld=(()=>{
     function credits(){
       if(!walk){
         const [x,y]=s.xy||FarmSixPlaces.get(5).spawn;
-        walk=FarmSixWalk.create({index:5,x,y,points,trigger,nearby});
+        walk=FarmSixWalk.create({index:5,x,y,points,trigger,nearby,cast});
       }
       menu('ending');score.cue('home');heading('Six Feet Apart','Christmas break  ·  2026');
       choose('A good Wednesday',s.wins.length+' battles   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
@@ -320,6 +339,28 @@ window.FarmSixWorld=(()=>{
       if(closed||battle||!walk)return;
       if(play)clock+=dt;
       const film=cinema,age=film?clock-film.at:0;
+      if(film?.kind==='harvest'){
+        FarmSixPlaces.arena(d,4,clock,12);
+        const k=Math.min(1,age/2.4);
+        d.fillStyle='#15122c99';d.fillRect(0,0,352,216);
+        const {ellipse,rect}=FarmArt.brush(d);
+        const f=Math.sin(Math.PI*k);
+        ellipse(176,165,44,8,'#08081f80');
+        for(let i=0;i<9;i++)ellipse(176,113,35+i*7,42+i*5,'#ffdf5810');
+        d.save();d.translate(176,161);
+        if(k<.65){d.globalAlpha=Math.min(1,(.65-k)*5);d.scale(1.3,1.3);FarmSixArt.draw(d,'cloud',0,0,clock);}
+        d.restore();
+        if(k>.4){
+          d.save();d.translate(176,161);d.scale(2.55,2.55);d.globalAlpha=Math.min(1,(k-.4)*6);
+          FarmSixArt.draw(d,'yhwh',0,0,clock,{face:'down',look:'quest'});d.restore();
+        }
+        for(let j=0;j<72;j++){
+          const a=j*2.4+age,r=18+f*(j%19)*4;
+          rect(176+r*Math.cos(a),167-((j*19+age*52)%113),2,3,j%3?'#e4c05a':'#9ede73');
+        }
+        if(k>.47&&k<.6){d.fillStyle='#fff3d59c';d.fillRect(0,0,352,216);}
+        return;
+      }
       if(film?.kind==='reveal'){
         FarmSixReveal.draw(d,film.frozen?10:age);
         if(!film.frozen&&age>=10)film.end();

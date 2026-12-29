@@ -17,17 +17,18 @@ def run(browser):
         const canvas = modal.querySelector('canvas'), controls = modal.querySelector('.six-controls');
         window.launchFight = (encounter, items=false) => {
             window.fight?.stop();
-            const names = ['jason','ramya','mei','luna','jarrod','gpt'];
-            const level = [1,1,2,2,2,3,3,4,4,5,5][encounter];
+            const names = ['jason','ramya','mei','luna','jarrod','gpt','yhwh'];
+            const level = [1,1,2,2,2,3,3,4,4,5,5,5][encounter];
             const weapon = encounter < 5 ? 0 : encounter < 10 ? 1 : 2;
-            const party = names.slice(0,encounter < 7 ? 5 : 6).map((id,i) => ({
+            const party = names.slice(0,encounter < 6 ? 5 : encounter===10 ? 7 : 6).map((id,i) => ({
                 id, level, weapon,
                 accessory: items ? ['pick','watch','bell','pin','ribbon','pick'][i] : null
             }));
-            window.result = [];window.courtMusic=[];
+            window.result = [];window.courtMusic=[];window.clerkLines=[];
             window.fight = FarmSixBattle.start({canvas,controls,party,encounter,
                 background:(d,t)=>FarmSixPlaces.arena(d,1+Math.floor(encounter/3),t,6),
                 court:playing=>courtMusic.push(playing),
+                clerk:line=>clerkLines.push(line),
                 finish:({win})=>result.push(win)});
         };
         launchFight(10);
@@ -35,24 +36,52 @@ def run(browser):
     before = page.evaluate('fight.inspect()')
     page.clock.fast_forward(120000)
     assert before == page.evaluate('fight.inspect()'), 'ATB must pause for a player decision'
-    for width in [280, 320, 390, 540]:
-        assert page.evaluate("""w => {
-            const panel = modal.querySelector('.sb-panel');
-            panel.style.width = w + 'px';
-            return panel.scrollWidth <= w && panel.offsetHeight <= 210 &&
-                [...panel.querySelectorAll('button')].every(b => b.offsetHeight >= 44 && b.scrollWidth <= b.clientWidth);
-        }""", width), width
+    assert len(before['heroes'])==7 and before['heroes'][6]['id']=='yhwh'
+
+    def check_size():
+        for width in [280, 320, 390, 540]:
+            assert page.evaluate("""w => {
+                const panel = modal.querySelector('.sb-panel');
+                panel.style.width = w + 'px';
+                return panel.scrollWidth <= w && panel.offsetHeight <= 210 &&
+                    [...panel.querySelectorAll('.sb-team>div, [data-act-six]')].every(b =>
+                        (!b.matches('button') || b.offsetHeight >= 44) && b.scrollWidth <= b.clientWidth);
+            }""", width), width
+    check_size()
     page.evaluate("fight.input('right');fight.input('ok')")
     assert page.evaluate("fight.inspect().guard && fight.inspect().bond===4")
     page.clock.fast_forward(1400)
     page.evaluate("fight.input('down');fight.input('right');fight.input('ok')")
     assert page.evaluate("fight.inspect().mode==='pair'")
+    check_size()
     assert page.evaluate("fight.input('back') && fight.inspect().mode==='main'")
     page.evaluate('launchFight(10,true)')
     equipped = page.evaluate('fight.inspect()')
     assert equipped['heroes'][0]['power'] > before['heroes'][0]['power']
     assert equipped['heroes'][1]['interval'] < before['heroes'][1]['interval']
     assert equipped['heroes'][4]['x'] < min(u['x'] for u in equipped['heroes'] if u['id'] != 'jarrod') - 40
+    # Plant Seed on the fourth initiative slot leaves just two planters.
+    page.evaluate('launchFight(11)')
+    for _ in range(3):
+        page.evaluate("fight.input('ok')")
+        page.clock.fast_forward(1400)
+    assert page.evaluate("fight.inspect().move==='Plant Seed'")
+    page.clock.fast_forward(1400)
+    page.evaluate("modal.querySelector('[data-act-six=guard]').click()")
+    assert not any(hero.get('sown') for hero in page.evaluate('fight.inspect().heroes'))
+
+    # A seven-person snack menu is four columns wide instead of three.
+    page.evaluate('launchFight(10)')
+    for _ in range(3):
+        page.evaluate("fight.input('ok')")
+        page.clock.fast_forward(1400)
+    page.evaluate("for(let n=0;n<4;n++)fight.input('ok')")
+    page.clock.fast_forward(1400)
+    page.evaluate("modal.querySelector('[data-act-six=snack]').click()")
+    assert page.evaluate("fight.inspect().mode==='snack' && modal.querySelectorAll('[data-ally]').length===7")
+    check_size()
+    page.evaluate("fight.input('down')")
+    assert page.evaluate("modal.querySelector('.sb-focus').dataset.ally==='jarrod'")
     page.evaluate('fight.stop()')
 
     # Drive the controls with a simple strategy using visible attack forecasts.
@@ -91,23 +120,30 @@ def run(browser):
                 }
                 if (s.action) {
                     attacks.add(s.move);
+                    if(n===11 && s.heroes.some(u=>u.sown && !['mei','ramya'].includes(u.id)))
+                        throw Error('Unexpected vine target');
                     if(s.court==='vortex'){
                         if(boss.casts!==4)throw Error('Expected Title IX on fourth cast');
                         frame(clock+=1700);
                         const passage=()=>modal.querySelector('.sb-passage').textContent;
                         if(passage()!==FarmSixCourt.page(0))throw Error('No first court page');
+                        if(clerkLines.length!==1||clerkLines[0]!==FarmSixCourt.remaining(0))throw Error('Clerk did not begin');
                         tap('pause');frame(clock+=35000);
-                        if(fight.inspect().turns!==s.turns||passage()!==FarmSixCourt.page(0))throw Error('Pause failed');
+                        if(fight.inspect().turns!==s.turns||passage()!==FarmSixCourt.page(0)||clerkLines.at(-1)!=='')throw Error('Pause failed');
                         tap('pause');
+                        if(clerkLines.at(-1)!==FarmSixCourt.remaining(0))throw Error('Clerk did not resume');
                         let landed;
                         if(items){
                             tap('skip');landed=performance.now();
                         }else{
                             frame(clock+=16000);
                             if(passage()!==FarmSixCourt.page(16))throw Error('Court time drifted');
+                            tap('pause');tap('pause');
+                            if(clerkLines.at(-1)!==FarmSixCourt.remaining(16))throw Error('Clerk restarted');
                             frame(clock+=14000);landed=clock;
                         }
                         if(fight.inspect().court!=='return')throw Error('Missing return');
+                        if(clerkLines.at(-1)!=='')throw Error('Clerk did not stop');
                         frame(landed+750);
                         if(fight.inspect().heroes[0].hp!==1)throw Error('Missing impact');
                         frame(landed+3400);
@@ -169,10 +205,62 @@ def run(browser):
             fight.stop();
             return uses;
         }
+        function garden() {
+            const vegetables=s=>s.heroes.filter(u=>u.sown).map(u=>u.id).sort().join(',');
+            const health=s=>s.heroes.reduce((n,u)=>n+u.hp,0);
+            for(const defend of [false,true]){
+                launchFight(11);
+                let seen=false,harvest=false;
+                for(let step=0;step<35;step++){
+                    const s=fight.inspect();
+                    if(s.move==='Plant Seed'){
+                        if(vegetables(s)!=='mei,ramya')throw Error('Wrong garden');
+                        seen=true;
+                    }
+                    if(s.move==='Harvest'||s.move==='Dry Spell'){
+                        if(!seen||s.move!==(defend?'Dry Spell':'Harvest')||vegetables(s))throw Error('Unexpected harvest');
+                        harvest=true;break;
+                    }
+                    if(s.action){frame(clock+=2400);continue;}
+                    if(seen&&defend&&vegetables(s)){
+                        tap('pair');click('data-ally','jason');
+                        if(vegetables(fight.inspect()))throw Error('Double did not uproot vines');
+                    }else tap('hit');
+                }
+                if(!harvest)throw Error('Skipped harvest');
+            }
+            // Exercise both ways to collect a friendly crop against Modernity.
+            for(const double of [false,true]){
+                launchFight(10);
+                let planted=false,collected=false;
+                for(let step=0;step<120;step++){
+                    const s=fight.inspect();
+                    if(s.done)break;
+                    if(s.forgery!=null){tap('next');continue;}
+                    if(s.court==='hearing'){tap('skip');continue;}
+                    if(s.action){frame(clock+=5100);continue;}
+                    if(s.actor==='yhwh'&&!planted){
+                        tap('hit');planted=fight.inspect().enemies[0].sown;
+                        if(!planted)throw Error('No friendly seed');
+                    }else if(planted&&s.bond>=3&&(double?s.actor!=='yhwh':s.actor==='yhwh')){
+                        if(double){tap('pair');click('data-ally','yhwh');}else tap('solo');
+                        const after=fight.inspect();
+                        if(after.enemies[0].sown||after.enemies[0].hp>=s.enemies[0].hp||
+                          after.move!==(double?'Bumper Crop':'Harvest')||health(after)<=health(s))
+                            throw Error('Crop did not restore the party');
+                        collected=true;break;
+                    }else if(planted&&!s.guard)tap('guard');
+                    else tap('hit');
+                }
+                if(!collected)throw Error('No YHWH harvest');
+            }
+            fight.stop();
+        }
         try {
+            garden();
             const loss=play(10,false);
             const wins=Array.from({length:11},(_,n)=>play(n));
-            return {loss,wins,geared:play(10,true,true),uses:secondWind()};
+            return {loss,wins,cloud:play(11),geared:play(10,true,true),uses:secondWind()};
         } finally {
             window.requestAnimationFrame=realRAF;
             window.cancelAnimationFrame=realCancel;
@@ -180,6 +268,7 @@ def run(browser):
     }""")
     assert not results['loss']['win'], results
     assert results['uses']==2, results
+    assert results['cloud']['win'] and 'Plant Seed' in results['cloud']['attacks'], results['cloud']
     for encounter, battle in enumerate(results['wins']):
         assert battle['win'], (encounter, battle)
     for final in [results['wins'][-1], results['geared']]:
@@ -198,4 +287,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS eleven battles, real loss, second try, boss phases and cleanup')
+    print('PASS twelve battles, seven allies, real loss, second try, boss phases and cleanup')

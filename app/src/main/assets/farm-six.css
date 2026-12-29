@@ -53,11 +53,15 @@
 #modal .six-playlist{position:absolute;inset:8px;top:60px;z-index:4;display:flex;flex-direction:column;gap:12px;overflow:auto;
   background:#112239;border:2px solid #64818c;box-shadow:0 0 0 10px #10182ccc;padding:14px;border-radius:6px}
 #modal .six-playlist p{font-size:18px;color:var(--ice)}
-#modal .six-audio .mix-record{display:flex;align-items:center;gap:6px;background:#0d1928;padding:5px}
-#modal .six-audio .mix-stage{width:60%;min-width:200px;height:200px;background:#000}
+#modal .six-audio{display:none;background:#0d1928}
+#modal .six-audio .mix-record{display:flex;align-items:center;gap:9px;padding:4px}
+#modal .six-audio .mix-stage{flex:none;width:200px;min-width:200px;height:200px;aspect-ratio:auto;background:#000}
 #modal .six-audio iframe{width:100%;height:100%;border:none}
-#modal .six-audio .mix-record :is(h3,p,a,button){font-size:16px}
-#modal .six-audio a{color:var(--mint);display:block;padding:7px 0}
+#modal .six-audio .mix-record>div+div{min-width:0}
+#modal .six-audio .mix-record :is(h3,a,button){font-size:18px}
+#modal .six-audio .mix-record p{display:none}
+#modal .six-audio a{color:var(--gold);display:block;padding:10px 0}
+#modal .six-retry{display:grid;justify-items:center;text-align:center;padding:8px;gap:10px}
 @media(max-height:710px){
   #modal .six-head{padding:3px 8px}
   #modal .six-controls{padding:8px;gap:5px;min-height:192px}
@@ -121,6 +125,59 @@
   #modal .six-game:is([data-six=guide],[data-six=puzzle],[data-six=bag]) .six-display canvas{
     max-height:25dvh;max-width:100%;width:auto;margin:auto}
 }
-@media(min-height:620px) and (max-aspect-ratio: 7/6){
-  #modal .six-game.six-stream .six-display canvas{max-height:clamp(130px,calc(100dvh - 535px),290px);max-width:100%;width:auto;margin:auto}
+/* The native player is a separate view. Reserve its exact rectangle even
+   while editing the playlist. Local recordings take no screen space. */
+#modal .six-game.six-stream{
+  --tray:210px;display:grid;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:50px minmax(0,1fr) var(--tray) 208px;
+  grid-template-areas:"head" "scene" "controls" "record";
+  height:min(100dvh,calc(468px + min(61.36vw,369px)));
+}
+#modal .six-stream .six-head{grid-area:head;padding:3px 8px}
+#modal .six-stream .six-head div{min-width:0}
+#modal .six-stream .six-head :is(strong,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#modal .six-stream .six-display{
+  grid-area:scene;display:grid;place-items:center;height:100%;min-width:0;min-height:0;container-type:size
+}
+#modal .six-game.six-stream .six-display canvas{
+  width:auto;max-width:100%;height:auto;max-height:100%;width:min(100%,163cqh)
+}
+#modal .six-game.six-stream .six-controls{
+  grid-area:controls;min-height:0;max-height:none;overflow:auto;justify-content:safe center;padding:6px;gap:5px
+}
+#modal .six-stream .six-audio{grid-area:record;display:grid;align-items:center;min-width:0}
+#modal .six-stream .six-playlist{inset:50px 0 208px;box-shadow:none}
+#modal .six-stream .six-speech{flex-direction:row;min-height:0;overflow:auto;gap:7px}
+#modal .six-stream .six-speech canvas{width:clamp(48px,14vw,72px)}
+#modal .six-stream .six-speech h3{font-size:21px;margin-bottom:3px}
+#modal .six-stream .six-controls>button{flex-shrink:0}
+@media(max-height:680px){
+  #modal .six-game.six-stream:is([data-six=say],[data-six=wait]){--tray:148px}
+  #modal .six-game.six-stream[data-six=choice]{--tray:183px}
+  #modal .six-stream .six-controls p{font-size:18px}
+}
+@media(min-aspect-ratio:7/6) and (min-width:468px){
+  #modal[data-kind=six]:has(.six-stream){width:min(100vw,1120px)}
+  #modal .six-game.six-stream{
+    height:min(100dvh,548px);grid-template-columns:minmax(0,1fr) 208px;
+    grid-template-rows:50px minmax(0,1fr) var(--tray);
+    grid-template-areas:"head head" "scene record" "controls record";
+  }
+  #modal .six-stream .six-playlist{inset:50px 208px 0 0}
+  #modal .six-stream .mix-record{flex-direction:column;gap:4px}
+  #modal .six-stream .mix-record>div+div{width:100%;display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap}
+  #modal .six-stream .mix-record h3{width:100%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #modal .six-stream .mix-record button{min-height:36px;padding:4px 10px}
+  #modal .six-stream .mix-record a{padding:5px}
+}
+@media(min-aspect-ratio:7/6) and (max-height:317px){
+  #modal .six-stream .mix-record h3{display:none}
+}
+@media(min-aspect-ratio:7/6) and (min-width:720px){
+  #modal .six-game.six-stream{
+    height:min(100dvh,clamp(330px,40vw,450px));
+    grid-template-columns:minmax(0,1.55fr) minmax(282px,1fr) 208px;
+    grid-template-rows:50px minmax(0,1fr);
+    grid-template-areas:"head head head" "scene controls record";
+  }
 }

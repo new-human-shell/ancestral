@@ -2342,7 +2342,7 @@ window.FarmGame=(()=>{
       const w=!k||k==='mandi'?21:k==='judy'?26:age<9?21:age<13?22:24;
       d.drawImage(src,x-Math.floor(w/2),y+1-h,w,h);
     }else if(person.boutique==='sweeper')FarmBoutique.sprite(d,p,actor,src,x,y,clock);
-    else if(person.jarrodHoliday)FarmJarrod.sprite(d,p,actor,src,x,y,clock);
+    else if(person.jarrodHoliday&&!FarmSixQuest.reunited())FarmJarrod.sprite(d,p,actor,src,x,y,clock);
     else d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);

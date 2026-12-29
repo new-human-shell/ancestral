@@ -8,7 +8,10 @@ def run(browser):
     p,errors=day["household"](browser,15,10,vacation=True)
     p.set_default_timeout(2500)
     p.evaluate('''() => {
-        window.played=[];
+        window.played=[];window.spoken=[];
+        AncestralNative.speakQuest=(id,line)=>spoken.push([id,line]);
+        AncestralNative.stopQuestVoice=()=>{};
+        Object.defineProperty(navigator,'userActivation',{value:{isActive:true}});
         window.AncestralGPT={playRecord:id=>played.push(id),recordFrame(){},stopRecord:()=>played.push('-')};
         FarmSixQuest.open();
     }''')
@@ -30,6 +33,7 @@ def run(browser):
     assert not errors,errors
     for phrase in ['Bunny','rather die','about time','nap','Call Mei back','Daddy, I am inside a frog','Mrs. Drobot','Chicken.','triangles','Chrono Trigger','Step through together']:
         assert any(phrase in line for line in lines),phrase
+    assert ['luna','Daddy, I am inside a frog.'] in p.evaluate('spoken')
     assert p.evaluate('played.filter(id=>id!=="-")')==[
         '1m_iDaqvGTY','wR91d9itVZ4','wR91d9itVZ4','_4RVVLK12MA','DsLvq5OYrDo','DsLvq5OYrDo',
         'q7229hdxcSM','_4RVVLK12MA','wR91d9itVZ4','1m_iDaqvGTY','HLM8QHa23Nw','wR91d9itVZ4','wR91d9itVZ4']

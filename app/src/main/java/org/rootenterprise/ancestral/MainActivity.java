@@ -225,6 +225,7 @@ public final class MainActivity extends Activity {
         private TextToSpeech engine;
         private String pending;
         private boolean ready;
+        private String part = "zoo";
         private int request;
 
         void say(String line) {
@@ -233,8 +234,12 @@ public final class MainActivity extends Activity {
                 if (engine == null) {
                     // Even a synchronous initialization failure must run after assignment.
                     engine = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> init(status)));
-                } else if (ready && engine.speak(line, TextToSpeech.QUEUE_FLUSH, null,
-                        Integer.toString(++request)) != TextToSpeech.SUCCESS) unavailable();
+                } else if (ready) {
+                    engine.setPitch("luna".equals(part) ? 1.45f : "court".equals(part) ? .88f : 1f);
+                    engine.setSpeechRate("luna".equals(part) ? .9f : "court".equals(part) ? 3.1f : 1f);
+                    if (engine.speak(line, TextToSpeech.QUEUE_FLUSH, null,
+                            Integer.toString(++request)) != TextToSpeech.SUCCESS) unavailable();
+                }
             } catch (RuntimeException error) { unavailable(); }
         }
 
@@ -248,7 +253,7 @@ public final class MainActivity extends Activity {
                         if (engine.setVoice(voice) != TextToSpeech.SUCCESS) continue;
                         engine.setOnUtteranceProgressListener(this);
                         ready = true;
-                        say(pending); // Only the most recently tapped animal.
+                        if (pending != null) say(pending);
                         return;
                     }
                 }
@@ -264,7 +269,7 @@ public final class MainActivity extends Activity {
         private void unavailable() {
             if (zooVoice != this) return;
             closeZooVoice();
-            if (resumed) toast("Check your offline US English voice to hear the animals.");
+            if (resumed && "zoo".equals(part)) toast("Check your offline US English voice to hear the animals.");
         }
     }
 
@@ -278,12 +283,32 @@ public final class MainActivity extends Activity {
     }
 
     private final class LocalStore {
+        @JavascriptInterface public void speakQuest(String part, String text) {
+            if (!"luna".equals(part) && !"court".equals(part)) return;
+            if (text == null || text.length() > ("luna".equals(part) ? 240 : 3000)
+                    || !text.matches("[^\\p{Cc}\\p{Zl}\\p{Zp}<>]+")) return;
+            runOnUiThread(() -> {
+                if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+                if (zooVoice == null) zooVoice = new ZooVoice();
+                zooVoice.part = part;
+                zooVoice.say(text);
+            });
+        }
+        @JavascriptInterface public void stopQuestVoice() {
+            runOnUiThread(() -> {
+                if (zooVoice == null || "zoo".equals(zooVoice.part)) return;
+                zooVoice.pending = null;
+                ++zooVoice.request;
+                if (zooVoice.ready) zooVoice.engine.stop();
+            });
+        }
         @JavascriptInterface public void speakZoo(String text) {
             if (text == null || text.length() > 140 || text.trim().isEmpty()
                     || !text.matches("[^\\p{Cc}\\p{Zl}\\p{Zp}<>]+")) return;
             runOnUiThread(() -> {
                 if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
                 if (zooVoice == null) zooVoice = new ZooVoice();
+                zooVoice.part = "zoo";
                 zooVoice.say(text);
             });
         }

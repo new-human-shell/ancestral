@@ -29,7 +29,9 @@ def run(browser):
     p.clock.run_for(250)
     assert p.evaluate("!modal.open && !FarmSixQuest.canStart()")
     day["walk"](p, "person", "past:neighbor-jarrod", "modal")
-    assert p.locator("[data-choice=cartridge]").is_visible()
+    assert p.locator(".six-game").is_visible()
+    assert p.locator('[aria-label="Replay the opening"]').is_visible()
+    assert "COVID" in p.locator(".six-controls").inner_text()
     assert not errors, errors
     p.close()
 

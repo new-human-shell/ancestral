@@ -9,7 +9,8 @@ window.FarmSixBattle=(()=>{
     mei:['Mei',66,14,91,'#79e7bc','Tea Break'],
     luna:['Luna',58,13,79,'#ffd97a','Masamoon'],
     jarrod:['Jarrod',74,17,108,'#9acbff','Sneeze Guard'],
-    gpt:['GPT',75,15,92,'#9bf7f4','Undo']
+    gpt:['GPT',75,15,92,'#9bf7f4','Undo'],
+    yhwh:['YHWH',78,18,112,'#f5eb8d','Harvest']
   };
   const partners={
     jason:['Rain or Shine','Hit one + delay'],
@@ -17,7 +18,8 @@ window.FarmSixBattle=(()=>{
     mei:['Potluck','Heal all + revive'],
     luna:['Leapfrog','Hit everyone'],
     jarrod:['Remote Jam','Hit all + shield'],
-    gpt:['Roll Back','Hit one + heal all']
+    gpt:['Roll Back','Hit one + heal all'],
+    yhwh:['Bumper Crop','Reap all + heal']
   };
   // Each plan lists [preview label, damage scale, target, turn delay].
   // Names, silhouettes and attack rhythms are reused across later waves.
@@ -32,6 +34,7 @@ window.FarmSixBattle=(()=>{
     drone:['Sweep Drone',68,[['Spot Clean',1.3],['Buffering',.52,'all',15]]],
     bin:['Dustbin Prime',45,[['Spin Cycle',.9,'all'],['Rinse',1.4,'one',36],['Power Wash',1.15,'all']]],
     time:['Last Call',52,[['Alarm',.73,'all',12],['Set Back',1.58],['Midnight',1.21,'all']]],
+    cloud:['YHWH',40,[['Plant Seed',.94],['April Showers',.68,'all',18],['Harvest',2.55],['Thunderhead',1.13,'all']]],
     boss:['Modernity',39,[['Summon Parents',.55,'all'],['Next Year',.78,'all',23],['LAWD'],['Gaslight',1.4]]],
     academia:['Academia',80,[['Gaslight',.68],['Suicidal Ideation',.65],['Cancel Culture',.6,'all']]]
   };
@@ -57,7 +60,9 @@ window.FarmSixBattle=(()=>{
     [['drone',320,21],['tape',245,21],['mop',312,20]],
     [['bin',798,25],['drone',257,21]],
     [['time',864,27],['stamp',408,20]],
-    [['boss',2010,26],['academia',384,22]]
+    // Wave 10 must stay the final encounter in existing saves.
+    [['boss',2210,26],['academia',384,22]],
+    [['cloud',1610,31]]
   ];
   const alive=u=>u.hp>0;
   const low=group=>group.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b);
@@ -82,6 +87,12 @@ window.FarmSixBattle=(()=>{
   }
   function forecast(s,u){
     const [name,factor,target,delay]=plan(u),heroes=s.heroes.filter(alive);
+    if(u.id==='cloud'&&(name==='Plant Seed'||name==='Harvest')){
+      const targets=heroes.filter(h=>(h.id==='mei'||h.id==='ramya')&&(name==='Plant Seed'||h.sown));
+      if(targets.length)return {name,targets,amount:boost(u,factor)};
+      // No garden left to reap. The cloud sulks, but still has weather.
+      return {name:'Dry Spell',targets:[low(heroes)],amount:boost(u,1.1)};
+    }
     // The summons follows the fourth cast, even if a new phase reset the
     // attack rotation. Wait for Jason's return if he is already down.
     if(u.id==='boss'&&u.casts>=3&&!u.summoned){
@@ -125,7 +136,7 @@ window.FarmSixBattle=(()=>{
         if(u.accessory==='ribbon')lag=0;
       }
       u.hp=Math.max(0,u.hp-n);
-      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.despondent=false;}
+      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.despondent=false;u.sown=false;}
       if(lag&&alive(u)){
         // Prevent indefinite stun chains, including on the final boss.
         const cap=u.lastTurn+u.interval*1.65;
@@ -147,6 +158,21 @@ window.FarmSixBattle=(()=>{
     }
     function shield(){
       s.guard=true;event.shield=true;
+      uproot();
+    }
+    // Seeds live only on the combat board, at the feet of the target.
+    function uproot(){
+      for(const u of team)if(u.sown){u.sown=false;event.uprooted=true;}
+    }
+    function reap(targets,power){
+      let ripe=false;
+      for(const u of targets){
+        const crop=u.sown;
+        hit(u,Math.round(power*(crop?1.55:1)));
+        if(crop){ripe=true;u.sown=false;}
+      }
+      event.ripe=ripe;
+      restore(ripe ? .29 : .1);
     }
     a.delayed=false;
     if(a.enemy){
@@ -162,6 +188,8 @@ window.FarmSixBattle=(()=>{
       }else{
         event.blocked=s.guard;
         for(const u of attack.targets)hit(u,attack.amount,attack.delay);
+        if(attack.name==='Plant Seed'&&!s.guard)for(const u of attack.targets)if(alive(u))u.sown=true;
+        if(attack.name==='Harvest')for(const u of attack.targets)u.sown=false;
         if(!s.guard){
           if(attack.name==='Suicidal Ideation'&&alive(attack.targets[0]))attack.targets[0].despondent=true;
           if(attack.name==='Gaslight'||attack.name==='Cancel Culture')s.bond=Math.max(0,s.bond-1);
@@ -174,6 +202,10 @@ window.FarmSixBattle=(()=>{
       }else{
         if(a.id==='luna')event.name='Masamoon Slash';
         gain(1);hit(t,a.power);
+        if(a.id==='yhwh'){
+          event.name='Plant Seed';
+          if(alive(t))t.sown=true;
+        }
       }
     }else if(action==='guard'){
       gain(2);shield();event.name='Brace';event.sound='guard';
@@ -195,6 +227,7 @@ window.FarmSixBattle=(()=>{
         case 'mei':restore(.29);event.sound='heal';break;
         case 'luna':all.forEach(u=>hit(u,boost(a,1.35),12));break;
         case 'jarrod':all.forEach(u=>hit(u,boost(a,1.25)));shield();break;
+        case 'yhwh':reap([t],a.power*1.8);break;
         case 'gpt':
           mend(team.find(u=>!alive(u))||low(team),.82);
           for(const u of team)if(u.delayed){u.at=Math.max(s.now,u.at-25);u.delayed=false;}
@@ -203,6 +236,7 @@ window.FarmSixBattle=(()=>{
     }else if(action==='pair'){
       gain(-3);event.name=partners[helper.id][0];event.sound='cast';
       const power=a.power+helper.power,one=k=>hit(t,Math.round(power*k));
+      uproot();
       for(const u of team)u.despondent=false;
       // Even a restorative duet tears up the seal.
       for(const u of all)if(u.sealed){u.sealed=false;event.broken=true;}
@@ -213,6 +247,7 @@ window.FarmSixBattle=(()=>{
         case 'luna':all.forEach(u=>hit(u,Math.round(power*1.52)));break;
         case 'jarrod':all.forEach(u=>hit(u,power));shield();break;
         case 'gpt':one(1.8);restore(.19);break;
+        case 'yhwh':reap(all,power*1.3);break;
       }
     }
     a.despondent=false;
@@ -305,6 +340,13 @@ window.FarmSixBattle=(()=>{
     d.save();d.translate(0,bob-3);
     if(id==='boss'){
       wizard(a,t,phase,sealed,hooded);
+    }else if(id==='cloud'){
+      for(let i=0;i<24;i++){
+        const q=t*.7+i*PI/12;
+        const x=round(cos(q)*51),y=round(-43+sin(q)*49);
+        if(i%4===0)star(a,x,y,gold,3);else r(x,y,2,2,i%2?cream:mint);
+      }
+      FarmSixArt.draw(d,'cloud',0,0,t,{face:'left'});
     }else if(id==='academia'){
       f([[-15,-24],[-19,0],[-10,-5],[0,0],[12,-6],[20,-1],[15,-24]],ink);
       f([[-13,-22],[-16,-4],[4,-10],[15,-4],[12,-22]],plum);
@@ -400,7 +442,7 @@ window.FarmSixBattle=(()=>{
     d.restore();
   }
   function foe(d,n,x,y,t=0,hooded=true){
-    const id=waves[n][0][0],scale=id==='boss' ? .26 : id==='bin' ? .51 : .68;
+    const id=waves[n][0][0],scale=id==='boss' ? .26 : id==='cloud' ? .43 : id==='bin' ? .51 : .68;
     d.save();d.translate(round(x),round(y));d.scale(scale,scale);
     creature(FarmPlacesArt.kit(d.canvas),id,t,0,false,hooded);
     d.restore();
@@ -409,7 +451,7 @@ window.FarmSixBattle=(()=>{
   // Jarrod keeps his own lane. No leap, pair or projectile moves him
   // through the group. A pair sends two arcs of light to the same target.
   function arrange(s){
-    const partySpots={jason:[124,144],ramya:[94,94],mei:[77,173],luna:[65,129],jarrod:[19,98],gpt:[138,96]};
+    const partySpots={jason:[116,137],ramya:[94,90],mei:[77,173],luna:[65,129],jarrod:[19,98],gpt:[138,96],yhwh:[145,176]};
     const enemySpots=[null,[[265,173]],[[229,134],[304,167]],[[221,110],[303,138],[236,178]]];
     for(const u of s.heroes)[u.x,u.y]=partySpots[u.id];
     for(const u of s.enemies)[u.x,u.y]=enemySpots[s.enemies.length][u.slot];
@@ -430,6 +472,17 @@ window.FarmSixBattle=(()=>{
       line(x+16*sin(ang),y+21*cos(ang),x+16*sin(ang+PI/3),y+21*cos(ang+PI/3),sin(t*6+i)>0?mint:ice);
     }
   }
+  function sprout({line,e,r},x,y,t){
+    const tip=x+round(2*sin(t*4));
+    e(x,y,9,3,ink);e(x,y,8,2,rust);
+    line(x,y,tip,y-14,ink,4);line(x,y,tip,y-14,'#aeed72',2);
+    for(const k of [-1,1]){
+      const h=y-11-k*3;
+      e(tip+k*4,h,5,4,ink);e(tip+k*4,h,4,3,'#69c550');
+      r(tip+k*5-1,h-2,3,1,'#e2ff88');
+    }
+    star({r},tip,y-18,gold);
+  }
   function drawUnit(a,s,u,t,event,p,done){
     const {d,e,r,box,f}=a,active=!event&&!done&&s.actor===u;
     if(event?.stage&&u===event.jason)return;
@@ -439,7 +492,7 @@ window.FarmSixBattle=(()=>{
     const dead=!alive(u)&&(!effect||p>.67)||(event?.action==='ipa'&&u.id==='jarrod'&&p<.68);
     if(u.enemy&&dead)return;
     const j=actor&&u.id!=='jarrod'?round((u.enemy?-7:7)*sin(p*PI)):0;
-    const x=u.x+j+(hurt?round(sin(p*52)*2):0),y=u.y,boss=u.id==='boss';
+    const x=u.x+j+(hurt?round(sin(p*52)*2):0),y=u.y,boss=u.id==='boss'||u.id==='cloud';
     e(x,y,boss?53:u.enemy?20:12,boss?9:4,'#130e306e');
     if(active||actor){
       e(x,y,u.enemy?22:15,5,u.color||red);e(x,y,u.enemy?19:12,3,blue);
@@ -486,12 +539,18 @@ window.FarmSixBattle=(()=>{
         f([[x-5,v+1],[x+6,v+1],[x,v+7]],gold);
       }
     }
+    if(u.sown&&!dead&&!(event?.name==='Plant Seed'&&effect&&p<.46)){
+      sprout(a,x+(u.enemy?(boss?-47:-23):13),y,t);
+    }
   }
   // The leading sprite identifies who sent a strike, including in a Double.
   function missile(a,source,x,y,heal,p){
     const {e,f,r,line,box}=a;
     if(heal){
       r(x-5,y-1,11,3,mint);r(x-1,y-5,3,11,mint);star(a,x,y,white);
+    }else if(source.id==='cloud'||source.id==='yhwh'){
+      e(x,y,6,5,ink);e(x,y,5,4,gold);e(x-1,y-1,3,2,cream);
+      line(x+3,y-2,x+8,y-6,mint,2);r(x+5,y-8,5,3,'#a3db58');
     }else if(source.id==='jarrod'||source.id==='bell'){
       const c=source.color||gold;
       e(x-3,y+4,3,2,ink);e(x-3,y+3,3,2,c);r(x-1,y-6,2,10,c);
@@ -598,6 +657,19 @@ window.FarmSixBattle=(()=>{
     const {action,helper,tone,effects}=event;
     if(event.illusion!=null)return forgeries(a,event.illusion,t);
     if(action==='ipa')return pocket(a,event,p);
+    if(event.name==='April Showers'||event.name==='Thunderhead'){
+      for(let j=0;j<42;j++){
+        const x=(j*43+round(17*p))%163,y=30+round((j*.153+p*2)%1*151);
+        line(x,y,x-3,y+7,j%3?ice:mint);
+      }
+    }
+    if(event.name==='Harvest'||event.name==='Bumper Crop'){
+      for(const {u,n} of effects)if(n<0)for(let j=0;j<8;j++){
+        const q=j*.785+2*p,x=u.x+round(22*cos(q)),y=u.y-round(11+31*p+9*sin(q));
+        line(x,y,x+3,y-11,rust,3);line(x,y,x+3,y-11,gold);
+        for(let k=0;k<4;k++)e(x+(k%2?4:0),y-4-k*3,2,2,k%2?cream:gold);
+      }
+    }
     if(event.name==='LAWD'){
       const victim=effects[0].u;
       for(let j=0;j<32;j++){
@@ -623,7 +695,9 @@ window.FarmSixBattle=(()=>{
       }
     }
     for(const {u,n} of effects){
-      const x=u.x,y=u.y-(u.id==='boss'?65:20),c=n>0?mint:tone;
+      const seed=event.name==='Plant Seed';
+      const x=u.x+(seed?(u.id==='boss'?-47:u.enemy?-23:13):0);
+      const y=u.y-(seed?4:u.id==='boss'?65:u.id==='cloud'?44:20),c=n>0?mint:tone;
       if(q<1){
         for(const source of pair?[helper,event.a]:[event.a]){
           const k=source===helper?-1:1;
@@ -689,6 +763,8 @@ window.FarmSixBattle=(()=>{
       else if(mode==='snack')note='WHO NEEDS A SNACK?';
       else if(canRevive(s))note='RAMYA     SWIPE AN IPA TO REVIVE JARROD';
       else if(s.target.sealed)note='BREAK THE SEAL WITH A DOUBLE';
+      else if(s.heroes.some(u=>u.sown))note='BRACE OR DOUBLE TO UPROOT THE VINES';
+      else if(s.actor.id==='yhwh')note=s.target.sown?'YHWH    HARVEST RESTORES THE PARTY':'YHWH    PLANT SEED THEN HARVEST';
       else if(s.actor.despondent)note='DESPAIR    A DOUBLE LIFTS THE CLOUD';
       else if(lookingDown(s.actor))note='MEI    CHECKING HER PHONE';
       else if(s.actor.ipaTurns)note='JARROD    '+s.actor.ipaTurns+' TURNS BEFORE RELAPSE';
@@ -702,6 +778,8 @@ window.FarmSixBattle=(()=>{
       else if(event.relapse&&p>.56)note='COVID    JARROD NEEDS A NAP';
       else if(event.name==='Next Year')note='YOU TWO CAN ALWAYS DO THIS NEXT YEAR.';
       else if(event.name==='LAWD')note='LAWD    AN ENDLESS PAPER TRAIL';
+      else if(event.uprooted)note='VINES UPROOTED    '+note;
+      else if(event.ripe)note='RIPE CROP    '+note;
       else if(event.a.id==='academia')note='ACADEMIA WHISPERS    '+note;
       else if(event.phase)note='PHASE '+(event.phase+1)+'    A SEAL APPEARS';
       else if(event.broken)note='SEAL BROKEN    '+note;
@@ -719,9 +797,10 @@ window.FarmSixBattle=(()=>{
     const row=(key,title,sub,locked=false,unit=null)=>({key,title,sub,locked,unit});
     if(mode==='pair')return mates.map(u=>row('pair',u.name,partners[u.id][1],false,u));
     if(mode==='snack')return s.heroes.map(u=>row('snack',u.name,alive(u)?u.hp+' / '+u.max+' HP':'Revive',u.hp===u.max,u));
-    const special={jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset'};
+    const special={jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
+      yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
     return [
-      lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit','Strike','+1 Bond'),
+      lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit',a.id==='yhwh'?'Plant Seed':'Strike','+1 Bond'),
       row('guard','Brace',s.guard?'Shield up':'Shield +2',s.guard),
       row('target','Target',s.enemies.filter(alive).length>1?'Switch foe':'Last foe',s.enemies.filter(alive).length===1),
       canRevive(s)?row('ipa','India Pale Ale','Revive · 1',s.bond<1):row('solo',a.move,special[a.id]+' · 2',s.bond<2),
@@ -733,17 +812,18 @@ window.FarmSixBattle=(()=>{
     const {threat,targets,name,amount,delay}=incoming(s);
     if(name==='Title IX')return 'Title IX → Jason · 1 HP after landing';
     const due=s.heroes.filter(u=>alive(u)&&u!==s.actor&&u.at<=threat.at).length;
-    return (due?'In '+(due+1):'Next')+' · '+name+' → '+(targets.length>1?'All':targets[0].name)+' '+
+    const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':'All';
+    return (due?'In '+(due+1):'Next')+' · '+name+' → '+who+' '+
       (s.guard?'(shield)':'−'+amount+(delay?' + lag':''));
   }
   function status(s,u,active){
     const fraction=Math.round(u.hp*100/u.max),progress=alive(u)?Math.max(0,100-round(100*(u.at-s.now)/u.interval)):0;
     const state=active?'sb-now':!alive(u)?'sb-down':fraction<30?'sb-low':'';
-    return '<div class="'+state+'" aria-label="'+u.name+', '+u.hp+' of '+u.max+' HP'+(u.delayed?', delayed':'')+'">'+
+    return '<div class="'+state+(u.sown?' sb-sown':'')+'" aria-label="'+u.name+', '+u.hp+' of '+u.max+' HP'+(u.delayed?', delayed':'')+(u.sown?', vines':'')+'">'+
       '<span>'+u.name+(u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
       '<i><em data-pct="'+fraction+'"></em></i><i><em data-pct="'+progress+'"></em></i></div>';
   }
-  function start({canvas,controls,party,encounter,background,finish,court}){
+  function start({canvas,controls,party,encounter,background,finish,court,clerk}){
     const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter),panel=document.createElement('section');
     arrange(s);
     panel.className='sb-panel';
@@ -762,19 +842,20 @@ window.FarmSixBattle=(()=>{
     }
     function pauseCourt(){
       event.paused=!event.paused;
+      clerk?.(event.paused?'':FarmSixCourt.remaining(event.elapsed/1000));
       panel.querySelector('[data-act-six=pause]').textContent=event.paused?'Resume':'Pause';
       sound('click');
     }
     function returnToBattle(ms){
       event.stage='return';startTime=ms;endTime=ms+4400;
-      court?.(false);refresh();
+      clerk?.('');court?.(false);refresh();
     }
     // Keep the cinematic on the same RAF as combat. No separate timeout
     // or audio callback can fire after leaving the quest.
     function advanceCourt(ms){
       if(event.stage==='vortex'&&ms>=endTime){
         event.stage='hearing';event.elapsed=0;event.last=ms;
-        court?.(true);
+        court?.(true);clerk?.(FarmSixCourt.remaining(0));
         panel.innerHTML='<div class="sb-testimony"><div class="sb-passage" aria-live="polite"></div>'+
           '<button type="button" data-act-six="pause">Pause</button>'+
           '<button type="button" class="sb-focus" data-act-six="skip">Skip ›</button></div>';
@@ -820,6 +901,11 @@ window.FarmSixBattle=(()=>{
       else if(event?.impact)notice='Jason lands with just 1 HP!';
       else if(event?.stage==='vortex')notice='Modernity pulls Jason into a false court.';
       else if(event?.name==='LAWD')notice='Ramya · “LAWDY, LAWDY!”';
+      else if(event?.uprooted)notice='Mei · “I just weeded that.”';
+      else if(event?.name==='Plant Seed'&&event.a.enemy)notice=event.blocked?'Seed bounced off the shield.':'YHWH · “Behold, zucchini.”';
+      else if(event?.name==='Dry Spell')notice='YHWH · “Who forgot to water?”';
+      else if(event?.name==='April Showers')notice='GPT · “I said a ten percent chance.”';
+      else if(event?.ripe)notice='The harvest restores everyone on their feet.';
       else if(event?.action==='ipa')notice=event.reply?'Jarrod · “Damn, I’d stopped drinking. This is good.”':'Jason · “Hey!”';
       else if(event?.name==='Gaslight'||event?.name==='Cancel Culture')notice=event.name+(event.blocked?' · Blocked':' · −1 Bond');
       else if(event?.name==='Suicidal Ideation')notice=event.blocked?'Despair blocked.':'Despair · A Double brings hope.';
@@ -834,8 +920,8 @@ window.FarmSixBattle=(()=>{
         '<button type="button" data-act-six="'+key+'" data-index="'+i+'"'+(unit?' data-ally="'+unit.id+'"':'')+
         (event||locked?' disabled':'')+(i===cursor?' class="sb-focus"':'')+'><span>'+title+'</span>'+
         (sub?'<span class="sb-tip">'+sub+'</span>':'')+'</button>').join('');
-      panel.innerHTML='<div class="sb-team">'+cards+'</div><div class="sb-threat" role="status">'+notice+
-        '</div><div class="sb-actions'+(done?' sb-finish':'')+'">'+list+'</div>';
+      panel.innerHTML='<div class="sb-team'+(s.heroes.length>6?' sb-seven':'')+'">'+cards+'</div><div class="sb-threat" role="status">'+notice+
+        '</div><div class="sb-actions'+(done?' sb-finish':buttons.length>6?' sb-seven':'')+'">'+list+'</div>';
       for(const bar of panel.querySelectorAll("[data-pct]"))bar.style.width=bar.dataset.pct+"%";
     }
     function play(action,helper){
@@ -891,7 +977,8 @@ window.FarmSixBattle=(()=>{
         if(mode==='main')return false;
         sound('click');reset();
       }else if(buttons.length>1){
-        const delta={left:-1,right:1,up:-3,down:3}[key];
+        const columns=buttons.length>6?4:3;
+        const delta={left:-1,right:1,up:-columns,down:columns}[key];
         if(!delta)return false;
         const n=buttons.length;
         let i=(cursor+delta+n)%n;
@@ -949,7 +1036,7 @@ window.FarmSixBattle=(()=>{
     function stop(){
       if(closed)return;
       closed=true;cancelAnimationFrame(frame);canvas.removeEventListener('click',select);panel.remove();
-      if(event?.stage==='hearing')court?.(false);
+      if(event?.stage==='hearing'){clerk?.('');court?.(false);}
     }
     canvas.addEventListener('click',select);
     reset();

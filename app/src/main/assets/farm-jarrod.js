@@ -330,30 +330,9 @@ window.FarmJarrod=(()=>{
       p.rect(tx+dir*5,ty+1,2,1,white);p.rect(tx+dir*6,ty-2,1,1,white);
     }
   }
-  function catchUp(p,t){
-    const date=FarmDogs.day(t);
-    const [hello,reply,back]=FarmPage.turn('jarrod-at-home',[
-      ['Baby cakes! Where’s the rest of you?', 'Still at my jorb. I sent my head on ahead.', 'Tell your body I miss it.'],
-      ['Bermp. Ba-dermp. Ba—', 'PSSHHT. There. Your binder solo.', 'You remembered the silent part.'],
-      ['We gotta figure out when to boop.', 'Boop.', 'Look at us. Ahead of schedule.'],
-      ['Bwooop. Who let you past the save point?', 'I’m the other controller. I’ve been here the whole time.', 'Oh man. Gimme that face. I missed it.'],
-      ...(date>=20080201?[['Conjugal Burns is underrated.', 'Hang on. I’m gonna go outside and come back in.', 'CONJUGAL BURNS IS UNDERRATED.']]:[]),
-      ['What’s sloshing around in that brain of yours?', 'Chicken soup. You want some?', 'Scoot over. I brought a straw.'],
-      ['You still got that tape?', 'G’Wednesday? I’ve got three inches of it in my car.', 'THAT’S where the snare went.'],
-      ['Wilkes. The rituals is over.', 'Drobot. Where is your body?', 'I left it at Grise. Got this one out of the lost and found.'],
-      ...(date>=20261220?[['Did you get Mark’s amp to write music?', 'It wrote down my chair squeaking.', 'Leave that in. That’s the hook.']]:[]),
-      ...(date>=20230623?[['How’s Luna?', 'She just promoted me to assistant baby cakes.', 'Oh, good. We’ll be working together.']]:[])
-    ]);
-    const jarrod=line=>'<div class="life-speaker">'+avatar(p,'life-portrait')+
-      '<div><b>Jarrod</b>'+FarmPage.text(line)+'</div></div>';
-    if(christmas2026(t)&&FarmSixQuest.reunited())
-      return FarmPage.show(p.name,jarrod('I found Luna’s other boot in the amp.')+FarmPage.say('jason','What does it sound like?')+
-        jarrod('G’Wednesday. In B flat.'),[...FarmSixQuest.offers(),end]);
-    return FarmPage.show(p.name,jarrod(hello)+FarmPage.say('jason',reply)+jarrod(back),christmas2026(t)?[...FarmSixQuest.offers(),end]:[end]);
-  }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
-    if(isJarrod&&asJason())return catchUp(p,t);
+    if(isJarrod&&FarmLife.role==='jason'){FarmSixQuest.open();return true;}
     const holiday=christmas2026(t),gig=!holiday&&FarmWilmingtonMusic.showtime(t);
     if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
     const line=holiday&&!isJarrod?'He’s upstairs. I took him a cup of tea an hour ago. Bet it’s still there.':FarmPage.turn(p.id,isJarrod?[

@@ -12,11 +12,11 @@ window.FarmSixMusic=(()=>{
     trial:['The hearing · The Trial','8dXAEZ_9l-k'],
     hoggard:['After school · Fanfare','Qls9xNJ_dyQ'],
     future:['Wilmington · Ruined World','iLqZ_IOtVGw'],
-    distance:['The mirror · Lavos’ Theme','HjBwlk2kako','Mrv9n7JQC_M'],
+    distance:['The mirror · World Revolution','3sXiZbqZZ4A'],
     hall:['The long way · The End of Time','HLM8QHa23Nw','Lj1MLNWWRms'],
     battle:['Encounters · Battle','SQGmnWctlvQ'],
-    boss:['Modernity · Battle with Magus','HyjNbPdhQRg','Kfegbe-B8Ek'],
-    final:['Last phase · World Revolution','3sXiZbqZZ4A'],
+    boss:['YHWH · Battle with Magus','HyjNbPdhQRg','Kfegbe-B8Ek'],
+    final:['Modernity · Lavos’ Theme','HjBwlk2kako','Mrv9n7JQC_M'],
     home:['Home · Wind Scene','pUFELL5hHbg']
   };
   const synth=()=>window.FarmSixSynth;
@@ -24,7 +24,8 @@ window.FarmSixMusic=(()=>{
   const effect=(...args)=>{if(!muted)synth()?.effect(...args);};
   function attach(root){
     const pref='sixMusic',player=root.querySelector('.six-audio'),local=FarmJarrodAudio,
-      menu=root.querySelector('.six-playlist'),mode=menu.querySelector('select'),picker=menu.querySelector('[data-song]');
+      menu=root.querySelector('.six-playlist'),mode=menu.querySelector('[data-playback]'),picker=menu.querySelector('[data-song]');
+    const retry=player.querySelector('.six-retry');
     let current='',stopAudio=null,stopVideo=null,active='',choice=FarmLife.get(pref,'video');
     if(!FarmLife.get('sixRecordDefault',false)){
       if(choice==='synth'){choice='video';FarmLife.set(pref,choice);}
@@ -41,8 +42,13 @@ window.FarmSixMusic=(()=>{
       picker.append(new Option(label+(local.has(fileId(key))?'  •  File':''),key));picker.value=songs[current]?current:'jarrod';};
     function stop(){
       active='';stopAudio?.();stopVideo?.(true);stopAudio=stopVideo=null;
-      root.classList.remove('six-stream');synth()?.stop();
+      retry.hidden=true;root.classList.remove('six-stream');synth()?.stop();
     }
+    function askToPlay(label){
+      retry.querySelector('h3').textContent=label;
+      retry.hidden=false;
+    }
+    retry.querySelector('button').onclick=()=>cue(current,true);
     function cue(key,force=false){
       if(!key)return;
       current=key;
@@ -57,10 +63,19 @@ window.FarmSixMusic=(()=>{
         stopAudio=local.play(player,file);
       }else{
         root.classList.add('six-stream');
+        // Android checks transient user activation again on the UI thread.
+        // A timed entrance may lack it, or it can expire during that check.
+        const bridge=window.AncestralGPT;
+        const native=bridge?.playRecord&&bridge.recordFrame&&bridge.stopRecord;
+        if(native&&window.AncestralNative?.platform!=='ios'&&navigator.userActivation?.isActive===false){
+          askToPlay(label);return;
+        }
         stopVideo=FarmRecords.play(player,{source:choice==='remix'&&alt?alt:primary,
           title:label,where:'YouTube',start:0},replacing=>{
-          if(!replacing&&active===key)cue('silence');
+          if(!replacing&&active===key)askToPlay(label);
         });
+        // Explicit Stop is different from a rejected native start.
+        player.querySelector('.mix-record button').onclick=()=>cue('silence');
       }
     }
     function setMode(){
@@ -89,13 +104,14 @@ window.FarmSixMusic=(()=>{
     }
     function visibility(){if(document.hidden)stop();else cue(current,true);}
     document.addEventListener('visibilitychange',visibility);
-    return {cue,toggle,unlock:()=>{synth()?.unlock();if(!active)cue(current);},
+    return {cue,toggle,unlock:()=>{synth()?.unlock();if(!active)cue(current);else if(!retry.hidden&&navigator.userActivation?.isActive)cue(current,true);},
       close(){document.removeEventListener('visibilitychange',visibility);stop();synth()?.close();}};
   }
   const html='<div class="six-audio"><section class="mix-record" hidden><div class="mix-stage"></div>'+
-    '<div><h3></h3><p></p><a target="_blank" rel="noopener noreferrer">YouTube ↗</a><button type="button">Stop</button></div></section></div>'+
+    '<div><h3></h3><p></p><a target="_blank" rel="noopener noreferrer">YouTube ↗</a><button type="button">Stop</button></div></section>'+
+    '<div class="six-retry" hidden><h3></h3><button type="button" class="six-primary">Play on YouTube</button></div></div>'+
     '<div class="six-playlist" hidden><h3>Cartridge music</h3>'+
-    '<select aria-label="Playback"><option value="video">YouTube · Theme cues</option>'+
+    '<select data-playback aria-label="Playback"><option value="video">YouTube · Theme cues</option>'+
     '<option value="remix">YouTube · Prefer Malcolm Robinson</option><option value="synth">Ancestral · Offline</option><option value="silent">Silent</option></select>'+
     '<select data-song aria-label="Scene"></select><div class="six-row"><button type="button" data-preview>Preview</button>'+
     '<button type="button" data-file>Add audio file</button><button type="button" data-delete hidden>Remove</button></div>'+

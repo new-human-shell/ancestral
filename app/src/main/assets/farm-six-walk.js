@@ -12,9 +12,9 @@ window.FarmSixWalk=(()=>{
   const young={1:[[340,283],[368,283]],2:[[332,233],[366,232]]};
   const friends=[['ramya',191,147],['mei',208,161],['jarrod',221,133],['luna',241,136],['gpt',267,150]];
 
-  function create({index,x,y,points,trigger,nearby}){
+  function create({index,x,y,points,trigger,nearby,cast}){
     const map=FarmSixPlaces.get(index),teens=young[index]||[];
-    const party=['ramya','mei','luna',...(index>=3?['gpt']:[]),'jarrod'];
+    const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
     let cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
@@ -143,7 +143,7 @@ window.FarmSixWalk=(()=>{
       let best=null,min=Infinity;
       for(const p of points()){
         const [a,b]=spot(p);
-        const dy=p.type==='friend'&&p.i===0?53:p.type==='boss'?48:p.type==='enemy'||p.type==='gate'?34:26;
+        const dy=p.type==='friend'&&p.i===0?63:p.type==='boss'?48:p.type==='enemy'||p.type==='gate'?34:26;
         if(Math.abs(a-u)>16||v<b-dy||v>b+8)continue;
         const n=dist(u,v,a,b-dy*.35);
         if(n<min){best=p;min=n;}
@@ -187,7 +187,7 @@ window.FarmSixWalk=(()=>{
       for(const p of list){
         const [u,v]=spot(p),n=dist(x,y,u,v);
         if(n>24)busy.delete(p.i);
-        if(n>20||!clear(x,y,u,v))continue;
+        if(n>(p.type==='boss'?31:20)||!clear(x,y,u,v))continue;
         if(n<min){min=n;closest=p.i;}
         if(p.i===selected)action=p;
         else if(selected===null&&!action&&p.type==='enemy'&&n<12&&!p.locked&&!busy.has(p.i)&&moving)action=p;
@@ -202,7 +202,8 @@ window.FarmSixWalk=(()=>{
       }else if(selected!==null&&!path.length)selected=null;
     }
     function partyAt(dt){
-      if(index===5)return friends.map(([id,u,v])=>({id,x:u,y:v,face:u<230?'right':'left'}));
+      const party=roster();
+      if(index===5)return (party.includes('yhwh')?[...friends,['yhwh',283,173]]:friends).map(([id,u,v])=>({id,x:u,y:v,face:u<230?'right':'left'}));
       const actors=[];
       let offset=0;
       for(let j=0;j<party.length;j++){
@@ -217,6 +218,7 @@ window.FarmSixWalk=(()=>{
         const stagger=(j%2?1:-1)*13;
         const [tx,ty]=dir==='up'||dir==='down'?[u+stagger,v]:[u,v+stagger*.45];
         if(clear(u,v,tx,ty)){a=tx;b=ty;}
+        else if(clear(u,v,2*u-tx,2*v-ty)){a=2*u-tx;b=2*v-ty;}
         // Fold back around the leader on an about-turn, keeping the
         // stretcher and each smaller companion legible in the same aisle.
         const close=(px,py)=>dist(x,y,px,py)<18||actors.some(q=>dist(q.x,q.y,px,py)<17);
@@ -289,7 +291,7 @@ window.FarmSixWalk=(()=>{
           line(u-5,v-16+k,u,v-21+k,cyan,2);line(u,v-21+k,u+5,v-16+k,cyan,2);
         }
       }else if(p.type==='friend'){
-        if(p.i===0){v-=27;height=22;}
+        if(p.i===0){v-=41;height=22;}
         const y=v-14+bob;
         box(u-8,y-5,17,10,white,white);r(u-3,y+4,4,3,ink);r(u-3,y+3,3,2,white);
         for(const j of [-5,-1,3])r(u+j,y-1,2,2,deep);
@@ -323,6 +325,7 @@ window.FarmSixWalk=(()=>{
       const a=FarmPlacesArt.kit(d.canvas);
       if(playing)trailMarks(a,t);
       const actors=partyAt(dt);
+      if(index===3&&!roster().includes('gpt')&&speaker==='gpt')actors.push({id:'gpt',x:x+27,y:y-25,face:'left'});
       actors.push({id:'jason',x,y,face});
       teens.forEach(([u,v],i)=>actors.push({id:i?'jarrod':'jason',young:true,x:u,y:v,face:i?'left':'right'}));
       for(const p of list){
