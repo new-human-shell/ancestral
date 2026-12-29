@@ -73,6 +73,7 @@ window.FarmUpdates=(()=>{
   }
   function install(){
     if(!['ready','permission'].includes(step))return;
+    rememberSpot();
     reply('applying',current,next);
     try{android.install();}catch{reply('failed');}
   }
@@ -102,6 +103,7 @@ window.FarmUpdates=(()=>{
   }
   function check(download=false){
     if(busy()||step==='refresh')return;
+    if(ios&&download)rememberSpot();
     last=Date.now();
     reply(download?'downloading':'checking',current,download?next:'');
     try{
@@ -111,36 +113,75 @@ window.FarmUpdates=(()=>{
       else reply('local');
     }catch{reply('failed');}
   }
+  const release=()=>document.querySelector('meta[name="ancestral-version"]')?.content||window.AncestralBundleVersion;
   function rememberSpot(onExit=false){
-    // Saves are written on each action. Only the player's current spot needs
-    // to cross this refresh. Keep it in this tab and bind it to this player.
+    if(!FarmGame.isOpen()||FarmLife.visiting)return;
     try{
-      if(FarmGame.isOpen()&&!FarmLife.visiting&&!FarmGame.inspect().asleep)
-        sessionStorage.setItem(slot,JSON.stringify({key:FarmLife.keyFor(FarmLife.profile),
-          point:FarmDay.position(),town:FarmTowns.key,at:Date.now(),onExit}));
+      const key=FarmLife.keyFor(FarmLife.profile),saved=slot+'.'+key;
+      if(FarmGame.inspect().asleep){
+        localStorage.removeItem(saved);
+        if(web)sessionStorage.removeItem(slot);
+        return;
+      }
+      const point=FarmDay.position();
+      delete point.label;
+      const raw=JSON.stringify({key,point,town:FarmTowns.key,at:Date.now(),onExit,release:release()});
+      // Keep ordinary reloads tab-local. A new native process, installed PWA
+      // or closed browser tab can only consume the copy after a version change.
+      if(web)sessionStorage.setItem(slot,raw);
+      localStorage.setItem(saved,raw);
     }catch{}
   }
   function reload(){
     rememberSpot();
     location.reload();
   }
+  function valid(point){
+    return point&&['outside','inside'].includes(point.scene)&&
+      typeof point.map==='string'&&/^[a-zA-Z0-9:_-]{1,100}$/.test(point.map)&&
+      (point.scene!=='outside'||point.map==='outside')&&
+      (point.house==null||typeof point.house==='string')&&
+      [point.x,point.y].every(n=>Number.isFinite(n)&&Math.abs(n)<1000000)&&
+      ['up','down','left','right'].includes(point.face)&&
+      (point.preview===null||Number.isInteger(point.preview)&&point.preview>=0&&point.preview<1440)&&
+      (point.previewDate===null||/^\d{4}-\d\d-\d\d$/.test(point.previewDate)&&Number.isFinite(Date.parse(point.previewDate)));
+  }
   function restore(){
+    if(!(web||android||ios)||!FarmGame.isOpen()||FarmLife.visiting)return;
+    const key=FarmLife.keyFor(FarmLife.profile),saved=slot+'.'+key;
+    let spot;
     try{
-      const raw=sessionStorage.getItem(slot);
-      if(!raw)return;
-      sessionStorage.removeItem(slot);
-      const {key,point,town,at,onExit}=JSON.parse(raw);
-      if(onExit&&performance.getEntriesByType('navigation')[0]?.type!=='reload')return;
-      if(Date.now()-at>120000||!FarmGame.isOpen()||FarmLife.visiting||FarmGame.inspect().asleep||
-        key!==FarmLife.keyFor(FarmLife.profile)||!point||![point.x,point.y].every(Number.isFinite))return;
-      if(point.preview!==null||point.previewDate){FarmDay.restoreClock(point);FarmGame.recast();}
-      if(FarmTowns.has(point.map)&&FarmTowns.all.some(c=>c.id===town)){
-        // Exiting the opening house writes its own city. Step outside first.
-        FarmGame.lane();
-        FarmLife.set('townId',town);
+      const raw=web&&sessionStorage.getItem(slot);
+      if(raw){
+        const tab=JSON.parse(raw);
+        if(tab.key===key){
+          sessionStorage.removeItem(slot);
+          if(Date.now()-tab.at<120000&&(!tab.onExit||performance.getEntriesByType('navigation')[0]?.type==='reload'))spot=tab;
+        }
       }
-      FarmGame.standWhere(point);
+      const old=localStorage.getItem(saved);
+      if(old){
+        localStorage.removeItem(saved);
+        const copy=JSON.parse(old);
+        if(!spot&&copy.release&&copy.release!==release())spot=copy;
+      }
     }catch{}
+    if(spot?.key!==key||!valid(spot.point)||FarmGame.inspect().asleep)return;
+    const {town,point}=spot;
+    const before=FarmDay.position();
+    if(point.preview!==null||point.previewDate){FarmDay.restoreClock(point);FarmGame.recast();}
+    if(point.house==='story:parents'&&point.map.startsWith('parents'))FarmGame.visitParents();
+    // Shared junctions need the original city. Other interiors identify
+    // their own city, and standWhere checks doors and moved obstacles.
+    if(FarmCherokee.locked(point.map)){
+      FarmGame.visitPlace('cherokee-lane');
+      FarmGame.note('The key no longer fits.',4);
+      return;
+    }
+    const townGone=FarmTowns.has(point.map)&&!FarmTowns.all.some(c=>c.id===town);
+    if(!townGone&&FarmGame.standWhere({...point,townId:town}))return;
+    FarmDay.restoreClock(before);
+    FarmEndOfTime.enter();
   }
   function apply(){
     if(step==='refresh')return reload();
@@ -161,9 +202,7 @@ window.FarmUpdates=(()=>{
       const playing=()=>{opening=false;};
       for(const event of ['pointerdown','keydown','input','click','pagehide','visibilitychange'])
         window.addEventListener(event,playing,{capture:true,once:true});
-      window.addEventListener('pagehide',event=>{
-        if(!event.persisted&&!applying)rememberSpot(true);
-      });
+
       let controlled=!!sw.controller;
       sw.addEventListener('controllerchange',()=>{
         if(!controlled){controlled=true;return;}
@@ -171,8 +210,13 @@ window.FarmUpdates=(()=>{
         else{applying=false;reply('refresh');}
       });
     }
+    window.addEventListener('pagehide',event=>{
+      if(!event.persisted&&!applying)rememberSpot(true);
+    });
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden&&!applying)rememberSpot(true);
+    });
     window.addEventListener('load',()=>{
-      if(web)restore();
       if(opening)check();
       else setTimeout(resume,5000);
       setInterval(resume,period);
@@ -188,5 +232,5 @@ window.FarmUpdates=(()=>{
     else if(step==='ready'||step==='permission')install();
     else if(step==='ipa'||step==='metered')check(true);
   }
-  return {open,reply,resume,ready,quick,action:()=>({ipa:'Save unsigned IPA',metered:'Download update',permission:'Allow installs'})[step]||(ready()?'Update now':'Check for updates')};
+  return {open,reply,resume,ready,quick,restore,action:()=>({ipa:'Save unsigned IPA',metered:'Download update',permission:'Allow installs'})[step]||(ready()?'Update now':'Check for updates')};
 })();

@@ -346,6 +346,8 @@ window.FarmGame=(()=>{
     else if(restore&&map?.spots.jason)restInDark();
     else if(first&&FarmLife.household&&FarmDogs.day(time)>=20270102&&!sharedWorld())goHome();
     paint();schedule();
+    // A linked profile can finish opening after the browser load event.
+    window.FarmUpdates?.restore();
     FarmKin.welcome(ui.stage);
     ABCHouse.shortcut(ui.head);
     ui.canvas.focus({preventScroll:true});
@@ -360,7 +362,7 @@ window.FarmGame=(()=>{
   function standWhere(pic){
     const house=pic.house&&model.houses.find(h=>h.id===pic.house);
     const place=pic.map;
-    if(place==='cep-room'&&FarmCep.locked())return false;
+    if(FarmCherokee.locked(place)||place==='cep-room'&&FarmCep.locked())return false;
     if(pic.scene==='inside'&&!elsewhere(place)&&!townMaps.includes(place)){
       if(!house){toast('The house has moved.');return false;}
       if(model.visiting&&house.id==='home'&&!FarmKeys.canEnter(model.houseKey)){
@@ -565,7 +567,13 @@ window.FarmGame=(()=>{
     return (townMaps.includes(id)||id==='yard'?FarmTown:FarmHouses).make(id,time);
   }
   function changeArea(target){
+    if(area==='end-of-time'&&target.id==='exit')return FarmEndOfTime.home();
     if(target.townLink||target.id==='road-sign')return FarmTowns.use(target);
+    if(FarmCherokee.locked(target.to)){
+      if(area!=='cherokee-lane')changeArea({to:'cherokee-lane'});
+      note('The key doesn’t fit on this date.',4);
+      return;
+    }
     if(target.to==='outside'){leave();return;}
     const from=area||'outside';
     if(elsewhere(target.to)){houseId=null;returnSpot=townGate.arrival;}
@@ -843,6 +851,10 @@ window.FarmGame=(()=>{
     if(scene==='inside'&&!currentHouse&&!townMaps.includes(area)&&!elsewhere(area)){scene='outside';houseId=null;Object.assign(player,{x:0,y:129});}
     if(scene==='outside')area=null;
     const street=FarmIV.blocked(area,time);if(street){from=area;area=street;previous=null;}
+    if(FarmCherokee.locked(area,time)){
+      from=area;area='cherokee-lane';previous=null;
+      clearInput();note('The key no longer fits.',4);
+    }
     if(area==='cep-room'&&FarmCep.locked(time)){
       area='cep-court';from='cep-room';previous=null;
     }

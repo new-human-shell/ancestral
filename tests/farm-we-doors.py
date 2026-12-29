@@ -22,7 +22,11 @@ def run(browser):
           return [rect.x+(t.x-c.x)*rect.width/s.width,rect.y+(t.y-dy-c.y)*rect.height/s.height];
         }""", [target, offset])
         page.touchscreen.tap(x, y)
-        page.clock.run_for(1500)
+        # Walk across the driveway before checking the folded page or entrance.
+        for _ in range(8):
+            page.clock.run_for(500)
+            if ev("modal.open || FarmGame.inspect().area.startsWith('we-')"):
+                break
 
     doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id))')
     assert all(doors) and len(doors) >= 20

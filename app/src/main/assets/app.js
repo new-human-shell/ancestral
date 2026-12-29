@@ -1,4 +1,7 @@
 'use strict';
+// Both native packagers stamp this literal from the release manifest.
+// Web releases supply the equivalent metadata in the shell.
+window.AncestralBundleVersion='0.7.0';
 const $=s=>document.querySelector(s);
 const main=$('#main'), modal=$('#modal'), modalContent=$('#modal-content');
 const native=window.AncestralNative;

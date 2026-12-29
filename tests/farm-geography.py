@@ -20,6 +20,7 @@ def run(browser):
         farm['click'](p,'#modal [data-choice="follow"]')
         assert not errors,errors
     for a,b in pairs:
+        if a=='cherokee-top':p.evaluate('FarmDay.previewMoment(Date.UTC(2024,10,12,14,20)/60000)')
         open_card(a)
         assert farm['data'](p)['area']==b,(a,b,errors)
         farm['walk'](p,'look','keepsake','modal')

@@ -1,5 +1,5 @@
 /* Cherokee Lane, Escondido. Three floors, one driveway, a walk for dinner.
-   The rooms are imagined. A few things can travel with you between them. */
+   The rooms follow the listing photos. A few things can travel with you between them. */
 'use strict';
 window.FarmCherokee=(()=>{
   const {show,text,get,set,canvas,animate}=FarmPage;
@@ -13,6 +13,19 @@ window.FarmCherokee=(()=>{
     'cherokee-bar':'Frankie’s'
   };
   const has=id=>Object.hasOwn(places,id);
+  // The family keys belong to a calendar day in the world. A change
+  // to the clock or the person walking it also changes which key fits.
+  const dates=new Map([
+    ['jason',[20210201,20250630]],['mei',[20210201,20250630]],
+    ['luna',[20230623,20250630]],['ramya',[20240628,20250630]],
+    ['jing',[20230216,20230810]]
+  ]);
+  function locked(id,t=FarmDay.time(),role=FarmLife.role,person=FarmLife.profile){
+    if(id!=='cherokee-house'&&id!=='cherokee-up'&&id!=='cherokee-top')return false;
+    const window=dates.get(person?.id==='past:jing'?'jing':role);
+    const day=t.year*10000+(t.month+1)*100+t.day;
+    return FarmLife.visiting||!window||!(window[0]<=day&&day<=window[1]);
+  }
   const gather=t=>t.minutes>=17*60&&t.minutes<21*60;
   const pocket=()=>get('cherokeePocket',{});
   const save=props=>set('cherokeePocket',{...pocket(),...props});
@@ -155,5 +168,5 @@ window.FarmCherokee=(()=>{
         'The regulars come in around five. Frankie has set out a coaster for each one.',[supper('bar'),['Watch the televisions',watch,'watch']]);
     }
   }
-  return {has,make,locals,meet,use,gather};
+  return {has,make,locals,meet,use,gather,locked};
 })();

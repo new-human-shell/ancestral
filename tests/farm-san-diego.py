@@ -43,8 +43,10 @@ def run(browser):
     door('san-diego-city')
     door('cherokee-lane')
     assert p.evaluate('FarmTowns.key') == 'escondido'
+    p.evaluate('FarmDay.previewMoment(Date.UTC(2024,9,12,10,15)/60000)')
     door('garage', 'cherokee-house')
     door('exit', 'cherokee-lane')
+    p.evaluate('FarmDay.restoreClock({preview:null,previewDate:null});FarmGame.changeTime()')
     door('safari-park')
     door('san-diego-zoo')
     assert p.evaluate('FarmTowns.key') == 'sandiego'

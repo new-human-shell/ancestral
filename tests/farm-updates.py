@@ -144,7 +144,9 @@ def web(browser, directory):
         page.evaluate('navigator.serviceWorker.ready')
         page.wait_for_function('!!navigator.serviceWorker.controller')
         expect(page.locator('#farm-settings')).to_be_visible()
-        page.evaluate("FarmTowns.walk('seattle');FarmLife.set('update-test',23)")
+        page.evaluate("FarmTowns.walk('shanghai');FarmGame.visitPlace('shanghai-bund');FarmLife.set('update-test',23)")
+        position=page.evaluate("FarmDay.position()")
+        assert position['map']=='shanghai-bund'
         # Publish the manifest while a style is still missing its expected hash.
         css = root / 'homestead.css'
         original = css.read_bytes()
@@ -161,7 +163,8 @@ def web(browser, directory):
         with page.expect_navigation(timeout=12000):
             page.locator('[data-choice=apply-update]').click()
         assert page.evaluate('FarmLife.get("update-test")') == 23
-        assert page.evaluate('[FarmTowns.key,FarmGame.inspect().area]')==['seattle','crossroads']
+        assert page.evaluate('[FarmTowns.key,FarmGame.inspect().area]')==['shanghai','shanghai-bund']
+        assert page.evaluate("FarmDay.position()")==position
         page.context.set_offline(True)
         page.reload()
         assert page.evaluate('FarmLife.get("update-test")') == 23
