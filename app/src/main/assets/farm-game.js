@@ -225,7 +225,10 @@ window.FarmGame=(()=>{
       if(available()&&touches.size===2)setZoom(base*span());
     });
     function finish(e){
-      if(e.target!==stage||!touches.delete(e.pointerId))return;
+      // WebKit can deliver a quick pointerup to the original canvas before
+      // capture moves to the stage. Only ignore a child's loss of capture.
+      if(e.type==='lostpointercapture'&&e.target!==stage)return;
+      if(!touches.delete(e.pointerId))return;
       if(touches.size===2)base=zoom/span();
       if(e.type!=='pointerup'||!tap||!available())return;
       if(tap.target===canvas)tapWorld(tap);

@@ -110,7 +110,9 @@ window.FarmSanDiego=(()=>{
     function play(){
       beat=beat%lines.length+1;start=frame;
       root.querySelector('.zoo-line').textContent=lines[beat-1];
-      root.querySelector('[data-choice=play]').textContent=action+' · '+beat+' / 3';
+      const counter=document.createElement('span');
+      counter.textContent=beat+' / 3';
+      root.querySelector('[data-choice=play]').replaceChildren(action+' ',counter);
     }
     // Warm up the list on browsers that enumerate installed voices asynchronously.
     if(!window.AncestralNative?.speakZoo)window.speechSynthesis?.getVoices();

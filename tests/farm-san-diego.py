@@ -82,6 +82,18 @@ def run(browser):
     assert 'Xiangs' in p.locator('.zoo-line').inner_text()
     tap('[data-choice=book]')
     assert len(stamps()) == p.locator('[data-stamp] b').count() == 15
+
+    # Tap the visible bunny from the middle entrance on the phone. A quick
+    # touch can end on the canvas before WebKit transfers pointer capture.
+    p.evaluate("FarmTowns.walk('sandiego')")
+    door('san-diego-zoo')
+    field = p.locator('#farm-canvas').bounding_box()
+    p.touchscreen.tap(field['x'] + field['width']/2, field['y'] + field['height']/3)
+    for _ in range(20):
+        if p.locator('.zoo-line').is_visible():
+            break
+        p.clock.run_for(400)
+    assert 'Fluffbutts' in p.locator('.zoo-line').inner_text()
     assert not errors, errors
     p.context.close()
 
