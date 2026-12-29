@@ -53,6 +53,7 @@ window.FarmKit=(()=>{
     paper='#fff8da',blue='#467aab',aqua='#79cdd1',navy='#294164',plum='#82446e',red='#b33940',rose='#ef5b4c',
     light='#b6d84d',leaf='#649235',pine='#23624c',teal='#31897c';
   function icon(k,tone){
+    if(k==='mail')return FarmMail.envelope();
     if(k==='bag'||k==='can'){
       const c=FarmYardArt.icon(k==='bag'?'pack':'can');c.setAttribute('aria-hidden','true');return c;
     }
@@ -221,6 +222,7 @@ window.FarmKit=(()=>{
   }
   function settings(panel,t){
     if(!FarmLife.visiting)postcard(panel,t);
+    panel.append(action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     switcher(panel,'belt','Tool belt','belt',choices.belt);
     const light=action('Play together',()=>FarmTogether.menu(),'together','key');

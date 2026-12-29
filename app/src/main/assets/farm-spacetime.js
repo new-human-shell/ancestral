@@ -143,7 +143,8 @@ window.FarmSpaceTime=(()=>{
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
-        <button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button>
+        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button>
+          <button type="button" data-st="yahweh" aria-label="Summon YHWH here" title="Summon YHWH here"><img alt="">YHWH</button></div>
         <div class="st-trip"><div><small></small><strong></strong></div><button type="button" data-st="go">Teleport</button></div>
         <div class="st-msg" role="status"></div>
       </div><div class="st-list"></div>
@@ -155,6 +156,14 @@ window.FarmSpaceTime=(()=>{
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
+    const summon=get('[data-st=yahweh]'),cloud=document.createElement('canvas');
+    cloud.width=48;cloud.height=18;FarmWeather.icon(cloud);
+    summon.querySelector('img').src=cloud.toDataURL();
+    summon.onclick=()=>{
+      if(!allowed()||!FarmGame.isOpen())return;
+      closeModal();
+      FarmGame.summonYahweh();
+    };
     const jump=get('[data-st=at]');
     function showAt(){
       const p=at();

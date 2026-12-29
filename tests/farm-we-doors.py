@@ -58,6 +58,8 @@ def run(browser):
             page.clock.run_for(2000)
             assert ev('FarmGame.inspect().area') == hall
         else:
+            assert page.locator('.we-paper h3').text_content() == 'FUNDAMENTAL TRUTHS', city
+            assert page.locator('.we-paper footer').text_content() == 'Radicalize', city
             farm['click'](page, 'article.we-paper button')
             assert q['detail'] in ev("modal.querySelector('.we-fragment').textContent"), city
             ev('closeModal()')

@@ -1,4 +1,4 @@
-/* Passing weather. Everything here runs on the outdoor play clock. No
+/* Passing weather. Everything here runs on the play clock. No
    timers, dialog boxes, collision targets, saved flags or network traffic. */
 'use strict';
 window.FarmWeather=(()=>{
@@ -58,6 +58,13 @@ window.FarmWeather=(()=>{
     }
     return frames[index]=c;
   }
+  function icon(canvas){
+    const d=canvas.getContext('2d');
+    d.clearRect(0,0,canvas.width,canvas.height);d.imageSmoothingEnabled=false;
+    // Keep the same rising wisps and silver edge as the full-sized cloud.
+    const h=Math.round(canvas.width*40/112);
+    d.drawImage(smoke(4),0,Math.floor((canvas.height-h)/2),canvas.width,h);
+  }
   // Two voices. The cloud is all words. The other bubble has no letters.
   const letters={
     A:[14,17,17,31,17,17,17],b:[8,8,14,9,9,9,14],r:[0,0,11,12,8,8,8],
@@ -99,15 +106,19 @@ window.FarmWeather=(()=>{
   }
   function create(random=Math.random){
     let previous=0,delay=.19+random()*.17,pass=null,riverDay=null;
-    let quiet=Math.floor(random()*3);
+    let quiet=Math.floor(random()*3),requested=false;
+    const speed=12.5; // Map pixels per second. Walking speed is 65.
+    function summon(){requested=true;}
     function paint({d,p,area,map,camera,width,height,clock,time,day,role,player,actors}){
       activeArea='';
       const dt=clamp(clock-previous,0,.5);previous=clock;
-      if(!outdoor(area)||time.recording||(day===20170821&&['cep-court','santabarbara'].includes(area))){
+      if(pass&&(pass.day!==day||pass.area!==area))pass=null;
+      if(!requested&&!pass?.called&&(!outdoor(area)||time.recording||
+        (day===20170821&&['cep-court','santabarbara'].includes(area)))){
         pass=null;return;
       }
       const left=map?Math.max(camera.x,0):camera.x,right=map?Math.min(camera.x+width,map.w):camera.x+width;
-      const top=map?Math.max(camera.y,0):camera.y,span=right-left;
+      const top=map||area==='inside'?Math.max(camera.y,0):camera.y,span=right-left;
       let ramya=role==='ramya'?player:null,jason=role==='jason'?player:null;
       for(const a of actors){
         if(a.asleep||a.carried||a.species||a.x<left+4||a.x>right-4||a.y<top+32||a.y>camera.y+height-2)continue;
@@ -117,9 +128,19 @@ window.FarmWeather=(()=>{
       }
       // Count time spent seeing a person, never a visit to a different
       // part of their city. A circuit of short streets counts as one walk.
-      if(pass&&pass.day!==day)pass=null;
       const river=area==='food-riverwalk'&&ramya&&time.minutes>=960&&time.minutes<965&&riverDay!==day;
-      if(river){
+      if(requested){
+        requested=false;
+        // Begin in earshot. Choose a direction with room for both calls,
+        // even when the player is standing next to a wall.
+        const middle=(left+right)/2,margin=Math.min(span/2,40);
+        const x=clamp(player.x,left+margin,right-margin);
+        const leftward=x>middle+1||x>=middle-1&&player.face==='left';
+        pass={area,day,called:true,who:role||'player',speak:true,twice:true,age:0,phase:0,
+          x,y:top+22,leftward,callAt:2.5,end:((leftward?x-left:right-x)+66)/speed};
+        delay=.75+random()*.5;
+        if(river)riverDay=day;
+      }else if(river&&!pass?.called){
         riverDay=day;
         pass=null;delay=0;
       }
@@ -129,34 +150,35 @@ window.FarmWeather=(()=>{
         const who=ramya&&(river||!jason||random()<.82)?'ramya':jason?'jason':'';
         const speak=who&&(river||quiet--<=0);
         if(speak)quiet=2+Math.floor(random()*3);
-        pass={day,who,age:0,leftward:random()<.5,phase:random()*6.28,shift:0,
-          half:clamp((span+128)/25,11,18),speak,twice:speak&&(river||random()<.32)};
+        const leftward=random()<.5,half=(span+132)/(2*speed);
+        pass={area,day,who,age:0,leftward,phase:random()*6.28,speak,twice:speak&&(river||random()<.32),
+          x:leftward?right+66:left-66,y:top+22,callAt:half,end:2*half};
         delay=.75+random()*.5;
       }
-      const q=pass,person=q.who==='ramya'?ramya:q.who==='jason'?jason:null;
+      const q=pass,person=q.called?player:q.who==='ramya'?ramya:q.who==='jason'?jason:null;
       q.age+=dt;
-      const t=q.age,u=t/(q.half*2),still=reduced.matches;
-      if(u>=1){pass=null;return;}
-      // Approach gradually and trail a moving person. A turn on the ground
-      // should take a little while to register up in the sky.
-      const middle=(left+right)/2,aim=person?clamp(person.x-middle,-span*.32,span*.32):0;
-      q.shift+=clamp(aim-q.shift,-dt*12,dt*12);
-      const drift=(q.leftward?-1:1)*(span+132)*(u-.5);
-      const x=Math.round(middle+(still?0:drift+q.shift*Math.sin(Math.PI*u)));
-      const y=top+22+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
+      const t=q.age,still=reduced.matches;
+      if(t>=q.end){pass=null;return;}
+      // Start and velocity are fixed in the map. The camera can overtake
+      // the cloud, or turn around and find it again on the same course.
+      const travel=still?(q.called?0:q.callAt):t;
+      const x=Math.round(q.x+(q.leftward?-1:1)*speed*travel);
+      const y=q.y+(still?0:Math.round(2*Math.sin(t*.62+q.phase)));
       d.save();
       if(map){d.beginPath();d.rect(0,0,map.w,map.h);d.clip();}
-      d.globalAlpha=(time.night?.86:.95)*(still?Math.min(1,t/3,(q.half*2-t)/3):1);
-      if(x>left-40&&x<right+42)activeArea=area;
+      d.globalAlpha=(time.night?.86:.95)*(still?Math.min(1,q.called?1:t/3,(q.end-t)/3):1);
+      const visible=x>left-40&&x<right+42&&y>top-20&&y<camera.y+height+20;
+      if(visible)activeArea=area;
       d.translate(x,y);if(q.leftward)d.scale(-1,1);
       d.drawImage(smoke(still?0:Math.floor(t*7)%48),-64,-20);
       d.restore();
-      const beat=t-q.half;
-      if(!person||!q.speak||beat< -2.5||beat>4.5||FarmPassing.caption(area,clock))return;
+      const beat=t-q.callAt;
+      if(!person||!q.speak||beat< -2.5||beat>4.5||(!q.called&&FarmPassing.caption(area,clock)))return;
       // Genesis 17. Lose the thread, then try the same name more firmly.
       const listener=person===player?player:(person.id||person);
       const first=beat<-.25,again=q.twice&&beat>.42&&beat<2.25;
       if(first||again){
+        if(!visible)return;
         const half=again?26:23,bx=clamp(x,left+half+1,right-half-1);
         // On short screens the waterline is already at head height.
         const by=y+(height<220?1:19);
@@ -173,7 +195,7 @@ window.FarmWeather=(()=>{
       const ry=Math.round(person.y)-56-hop;
       return {reaction:q.who,rx,ry};
     }
-    return {paint,reply};
+    return {paint,reply,summon};
   }
-  return {create,outdoor,cloud:()=>activeArea};
+  return {create,outdoor,icon,cloud:()=>activeArea};
 })();

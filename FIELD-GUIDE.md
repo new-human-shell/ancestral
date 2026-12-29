@@ -26,9 +26,9 @@ Tap the yellow tablet on Luna’s screen or find one in the preschool, Luna’s 
 
 ### Mail and updates
 
-Tap the mailbox above the game. A number counts unread letters. A gold dot means a release is available. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
+An envelope appears above the game when you have unread letters. Tap it to read them. Open **Settings → Message history** for past letters or **Settings → System → Updates** to check for an update. Use **Update now** to apply a staged update. Your operating system can still ask for permission. The unsigned iOS app requires separate signing. **Notify my phone** enables private, generic alerts. Android and iOS decide when background checks run. On iPhone, the installed Home Screen web app also supports Web Push.
 
-**Write a letter** can reach another linked family member. The organizer can also enter the mailbox code displayed on someone’s device or select **Everyone**. Review the audience before sending. The service stores readable message text. The mailbox shows the latest 32 letters. **Manage senders** lets you hide earlier letters and skip new ones from a sender until you unblock them. Updates stay visible. After upgrading from 0.89.0, use your new mailbox code and check **Notify my phone**. Old letters addressed only by installation code stay archived separately.
+**Write a letter** can reach another linked family member. The organizer can also enter the mailbox code displayed on someone’s device or select **Everyone**. Review the audience before sending. The service stores readable message text. The mailbox shows the latest 32 letters. **Manage senders** lets you hide earlier letters and skip new ones from a sender until you unblock them. After upgrading from 0.89.0, use your new mailbox code and check **Notify my phone**. Old letters addressed only by installation code stay archived separately.
 
 Under **Settings → App icon**, **Daily portraits** rotates the in-game header among people you invited or who invited you. Only linked connections appear. Personal portraits stay off your phone’s launcher.
 
@@ -56,7 +56,9 @@ London follows its actual weather until you enter the City. There, bring an umbr
 
 ## The road out of town
 
-North is up, west is left. **Map** shows the little towns across North America. **Earth** gives you a wider view. Drag to spin or pinch to zoom in both Earth and Space Time. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between the towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
+North is up, west is left. **Map** shows the little towns across North America. **Earth** gives you a wider view. Drag to spin or pinch to zoom in both Earth and Space Time. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between the towns. Open **Phone → Cars** and choose a local destination under **To**. Pick a car, horse, sled dogs or helicopter, then tap **Take me to…**. All four are free. In London, you can go straight to a landmark like the Bank of England or Hyde Park.
+
+For a different city, choose **Other cities · Flights**. Use **Cars** to get to the local airport, the first stop in the list. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
 Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. The road to Waxhaw starts in Charlotte.
 
@@ -501,11 +503,15 @@ On foot, look for her baseball cap. In Pflugerville she likes the pond and Main 
 
 ## Finding a door, a place or a year
 
+Tap the **magnifying glass** near the upper right of the playfield to see the whole area. Walk as usual. A gold pointer marks your character when the view gets small. Pinch for a closer look, or tap the magnifying glass again to return to **100%**. The percentage fades after you reset. On a keyboard, use **−**, **+** and **0**.
+
 Tap an open spot on the playfield to walk there. Tap near an edge to keep going in that direction. A second tap at that edge, a tap on open ground, or B stops you. Tap a different edge to turn. Doors, people and signs still respond to a direct tap. The boards beside the paths point to nearby towns. When leaving a house, look for the same front step you came in by.
 
 The gear opens seven tabs, including Family, Sound and System. On the phone, **System** brings together device permissions, connections and data controls. The Family, Projects, Ideas and Inbox icons open your existing records. Enter phone numbers with a country code for international use. Spaces, parentheses and dashes are fine.
 
 With a linked family role or eligible upgrade, open **Phone → Space Time**. Its icon is the metric tensor, a lowercase *g* with μν below it. Browse by continent, country and city or type part of a name like “Lon” or “Moorgate”. Choose a date and confirm the trip. On a laptop the terminal still supports Tab completion and arrow history. Try Ctrl+A to move to the start, Ctrl+E for the end, and Ctrl+C to cancel the current line. On glass, tap Ctrl and then the letter.
+
+Tap the dark **YHWH** cloud beside **Keep clock running** to hear “Abraham.” where you’re standing. It works indoors too. You can run ahead of the cloud or tap it again in Space Time to call it back.
 
 ## London on foot
 

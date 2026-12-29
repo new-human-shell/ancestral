@@ -10,6 +10,8 @@
 #modal .geo :is(button,select,canvas):focus-visible{outline:3px solid #286b6a;outline-offset:-4px}
 #modal .geo select{background:#ffedb5;text-align:center;width:100%;padding-left:6px}
 #modal .geo-picker button{font-size:30px}
+#modal .geo-stop{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:6px;font:400 22px/1 'Ancestral Pixel',monospace;color:#562c26}
+#modal .geo-stop select{background:#e0f5dd;text-align:left;text-overflow:ellipsis}
 #modal .geo canvas{display:block;width:100%;height:auto;box-sizing:border-box;touch-action:none;image-rendering:pixelated;border:3px solid #673430;border-radius:2px;box-shadow:0 2px #ffe799;margin:0}
 #modal .geo canvas[tabindex]{cursor:crosshair}
 #modal .geo-line{font:400 20px/1.1 'Ancestral Pixel',monospace;color:#673635}

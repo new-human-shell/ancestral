@@ -50,12 +50,29 @@ window.FarmFamilyHistory=(()=>{
   const portraits={
     father:['梅松林','Male',1964,2,'#e7ac81',2,'#347186',3],
     mother:['钟立民','Female',1967,6,'#edb583',9,'#b74254',0],
-    satish:['Satish','Male',1969,8,'#af6946',3,'#538fb5',2],
-    roopa:['Roopa','Female',1973,11,'#bd7956',10,'#be3e67',0],
+    satish:['Satish','Male',1969,8,'#c17f59',3,'#538fb5',2],
+    roopa:['Roopa','Female',1973,11,'#cf906b',10,'#be3e67',0],
     uncle:['Uncle','Male',1968,5,'#a76142',1,'#718854',4],
     aunt:['Auntie','Female',1970,9,'#b96d52',8,'#83529b',0],
     cousin:['Cousin','Male',1998,4,'#995d42',5,'#cc7243',0]
   };
+  // Invitations and saved game cards capture the old face. Match its original
+  // features as well as its name so a player's own edits take precedence.
+  const oldNash={skin:'#d69773',faceShape:3,eyes:'#573d2d',eyeShape:10,noseShape:4,
+    brows:3,hair:27,hairColor:'#352821',facial:4};
+  function refreshLook(name,a){
+    if(!a)return a;
+    if(name==='Nash'&&a.sex==='Male'&&Object.keys(oldNash).every(k=>a[k]===oldNash[k])){
+      const preset=AvatarMaker.namedPreset('nash','Male'),next={...a};
+      for(const k of Object.keys(oldNash))next[k]=preset[k];
+      return next;
+    }
+    if(name==='Roopa'&&a.sex==='Female'&&a.skin==='#bd7956'&&a.eyeShape===9&&a.hair===10&&a.detail===5)
+      return {...a,skin:portraits.roopa[4]};
+    if(name==='Satish'&&a.sex==='Male'&&a.skin==='#af6946'&&a.eyeShape===4&&a.hair===3&&a.faceShape===5)
+      return {...a,skin:portraits.satish[4]};
+    return a;
+  }
   function relative(key,year,words){
     const [name,sex,born,i,skin,hair,shirtColor,glasses]=portraits[key];
     const age=year-born;
@@ -219,5 +236,5 @@ window.FarmFamilyHistory=(()=>{
     r(8,26,4,1,'#fff0ce');r(9,28,6,1,'#ffdd98');
     babies.set(p.historyId,c);return c;
   }
-  return {counter,toggle,people,residence,newborn,age,connections,find};
+  return {counter,toggle,refreshLook,people,residence,newborn,age,connections,find};
 })();

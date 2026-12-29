@@ -65,7 +65,7 @@ window.FarmWeNotices=(()=>{
     const n=(FarmTowns.all.findIndex(c=>c.id===id)+(here?3:0)+offset)%leaves.length;
     const door=FarmWeDoors.door(id);
     const root=show('A loose page',city(id),'<h3>FUNDAMENTAL TRUTHS</h3>'+
-      '<p class="we-fragment">'+esc(leaves[n])+'</p><footer>Radicalize · IV</footer>'+
+      '<p class="we-fragment">'+esc(leaves[n])+'</p><footer>Radicalize</footer>'+
       '<button type="button" class="btn">Turn over</button>');
     const flip=root.querySelector('button');
     const line=root.querySelector('.we-fragment');

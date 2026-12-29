@@ -99,10 +99,9 @@ window.FarmLondon=(()=>{
   function atm(a,x,y){
     a.box(x-18,y-29,37,30,'#115342',ink,'#92dcbb');
     a.box(x-22,y-41,45,20,'#127652',ink,'#44ac75');
-    a.text(x-2,y-38,'BANK','#fff');a.text(x-2,y-31,'MACHINE','#fff');
-    a.r(x+11,y-38,4,1,'#fff');a.r(x+12,y-37,1,3,'#fff');
-    for(const dx of [15,17,19])a.r(x+dx,y-38,1,4,'#fff');
-    a.r(x+16,y-37,3,1,'#fff');a.box(x-14,y-19,19,11,'#9ff3ad');
+    a.text(x-2,y-36,'BANK','#fff');a.text(x+13,y-39,'TM','#fff');
+    a.text(x,y-29,'MACHINE','#fff');
+    a.box(x-14,y-19,19,11,'#9ff3ad');
     a.r(x-11,y-16,11,1,ink);a.r(x-11,y-13,6,1,ink);a.r(x+7,y-15,8,2,cream);
     for(let i=0;i<6;i++)a.r(x+7+i%3*3,y-10+3*(i>>2),2,2,cream);
     a.r(x-11,y-6,12,2,ink);

@@ -64,7 +64,8 @@ window.FarmCards=(()=>{
   }
   function face(c,rec={}){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
-    const src=rec.photo||c.face;
+    const current=FarmFamilyHistory.refreshLook(c.name,c.appearance);
+    const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face);
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
   }
@@ -73,7 +74,7 @@ window.FarmCards=(()=>{
   function identities(){
     return list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>{
       const person={id:c.key,name:c.name,sex:c.sex};
-      if(c.appearance)person.appearance=AvatarMaker.normalize(c.appearance);
+      if(c.appearance)person.appearance=AvatarMaker.normalize(FarmFamilyHistory.refreshLook(c.name,c.appearance));
       else if(allowedPhoto(c.face))person.cardPicture=c.face;
       return person;
     });

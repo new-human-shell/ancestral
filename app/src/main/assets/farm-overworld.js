@@ -454,6 +454,34 @@ window.FarmOverworld=(()=>{
     }
     return result;
   }
+  // Cars use the same physical doors, story locks and changing household
+  // destinations as the pocket map. In a story district, stay on its sheet.
+  function localRides(){
+    const w=world(),town=FarmTowns.here(),stops=[];
+    const district=w.current&&!FarmTowns.cityFor(w.here)&&!FarmTowns.has(w.here)
+      ?w.current.district:null;
+    for(const p of w.byId.values()){
+      if(!destination(p)||p.id==='london-city')continue;
+      const city=FarmTowns.cityFor(p.id);
+      if(district?(city||p.district!==district):city!==town.id)continue;
+      const title=p.title||p.label;
+      const name=title.startsWith(town.name+' · ')?title.slice(town.name.length+3):title;
+      stops.push({id:p.id,name,go:()=>visit(p)});
+    }
+    if(!district){
+      stops.push({id:'crossroads',name:'Crossroads',go:()=>FarmTowns.walk()},
+        {id:'town-walk',name:town.id==='boone'?'Coach stop':'Airport footpath',go:()=>FarmGame.visitPlace('town-walk')});
+      if(town.id==='london'){
+        for(const n of FarmLondon.nodes)stops.push({id:'ldn-'+n.id,name:n.name,go:()=>FarmLondon.travel(n.id)});
+      }
+      const door=window.FarmWeDoors?.door(town.id);
+      if(door)stops.push({id:'we-'+town.id,name:door.label,go:()=>FarmGame.standWhere({
+        scene:'inside',map:door.area,x:door.x,y:door.y,face:'up'})});
+    }
+    stops.sort((a,b)=>a.name.localeCompare(b.name));
+    if(!district||!stops.length)stops.unshift({id:'airport',name:town.code+(town.id==='boone'?' · Charlotte airport':' · Airport'),go:FarmTowns.airport});
+    return {name:district?.label||town.name,stops};
+  }
   function enter(p){
     const city=FarmTowns.cityFor(p.id);
     if(!city||!FarmTowns.routable(p.id))return visit(p);
@@ -722,5 +750,5 @@ window.FarmOverworld=(()=>{
     draw();
   }
   FarmLife.register({overworld:open});
-  return {open,register,world};
+  return {open,register,world,localRides};
 })();

@@ -19,6 +19,11 @@ def try_the_story(browser, url):
     # The Friends archive is open, but the family hasn't yet left for
     # Wilmington. Keep real timers for walking, taps and service-worker startup.
     page.clock.set_fixed_time(datetime(2026, 12, 14, 14, tzinfo=timezone.utc))
+    # A paired device can return to its story even with the network off.
+    page.add_init_script("""if(!localStorage.getItem('ancestral.family-device.v1')){
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+    }""")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)

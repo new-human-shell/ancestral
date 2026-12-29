@@ -119,8 +119,8 @@ const namedPresets=[
   pants:2,pantsColor:'#802f44',shoes:1,shoeColor:'#f3ebdf',background:'#ecbe78'
  }},
  {id:'nash',label:'Nash',look:{
-  stature:'tall',skin:'#d69773',faceShape:3,eyes:'#573d2d',eyeShape:10,noseShape:4,brows:3,expression:1,
-  hair:27,hairColor:'#352821',facial:4,shirt:14,shirtColor:'#888980',
+  stature:'tall',skin:'#ecb38e',faceShape:2,eyes:'#655037',eyeShape:8,noseShape:2,brows:2,expression:1,
+  hair:26,hairColor:'#57382a',facial:9,shirt:14,shirtColor:'#888980',
   pants:8,pantsColor:'#a3322c',shoes:6,shoeColor:'#fff5dd',background:'#ded399'
  }},
  {id:'taylor',label:'Taylor',look:{

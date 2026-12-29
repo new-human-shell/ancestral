@@ -27,7 +27,8 @@ def check_portrait_presets(page):
                  ('features','faceShape',2), ('features','noseShape',2)],
         'campbell': [('hair','hair',2), ('face','facial',0), ('hats','hat',17), ('pants','pants',2),
                      ('features','faceShape',5), ('features','noseShape',5), ('shirts','shirt',15)],
-        'nash': [('hair','hair',27), ('face','facial',4), ('shirts','shirt',14),
+        'nash': [('hair','hair',26), ('face','facial',9), ('features','eyeShape',8),
+                 ('features','faceShape',2), ('features','noseShape',2), ('shirts','shirt',14),
                  ('pants','pants',8), ('pants','shoes',6)],
         'taylor': [('hair','hair',20), ('shirts','shirt',11), ('pants','shoes',6)],
         'hayes': [('hair','hair',0), ('face','detail',3), ('shirts','shirt',4)],
@@ -170,6 +171,9 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':393,'height':852},device_scale_factor=1,is_mobile=True,has_touch=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
+    page.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));""")
+    page.context.set_offline(True)
     page.goto(url)
     page.click('#farm-settings')
     page.click('#kit-family')

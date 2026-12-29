@@ -33,7 +33,8 @@ function person(p,id){
  const sex=sexValue(p?.sex),birthday=validBirthday(p?.birthday),age=ageValue(p?.age),stage=ageStage({birthday,age}),avatar=avatarNum(p?.avatar);
  const voiceData=FarmVoiceHistory.normalize(p);
  const pet=id!=='self' && window.PetArt?.normalize(p?.pet);
- return {id,...(pet?{pet}:{}),...voiceData,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),sex,birthday,age:birthday?null:age,avatar,appearance:AvatarMaker.migrate(p?.appearance,avatar,sex,stage),phone:FarmPhoneNumbers.normalize(p?.phone).slice(0,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)};
+ const look=AvatarMaker.migrate(p?.appearance,avatar,sex,stage);
+ return {id,...(pet?{pet}:{}),...voiceData,name:str(p?.name,150)||'Unnamed',relation:str(p?.relation,150),sex,birthday,age:birthday?null:age,avatar,appearance:pet?look:FarmFamilyHistory.refreshLook(p?.name,look),phone:FarmPhoneNumbers.normalize(p?.phone).slice(0,80),likes:str(p?.likes),knows:str(p?.knows),skills:str(p?.skills),notes:str(p?.notes),privateNotes:normalizePrivateNotes(p?.privateNotes)};
 }
 function appearanceFor(p){return AvatarMaker.withContext(p.appearance,avatarNum(p.avatar),sexValue(p.sex),ageStage(p))}
 function ageLabel(p){const n=currentAge(p);return n===null?'':n===0?'Under 1 year':n+' '+(n===1?'year':'years')+' old'}

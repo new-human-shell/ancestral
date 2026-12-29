@@ -149,6 +149,7 @@ def check_mail(page):
     assert not page.evaluate('AncestralMail.enabled()')
     assert page.evaluate('window.mailChanged')==4
     page.evaluate('FarmMail.open()')
+    page.locator('.postbox summary').tap()
     bell=page.locator('[data-post="bell"]')
     expect(bell).to_have_text('Notify my phone')
     bell.tap()
@@ -208,6 +209,9 @@ def main():
         page.on('pageerror', lambda exc: errors.append(str(exc)))
         bridge=(ROOT/'ios/Ancestral/Bridge.js').read_text()
         page.add_init_script(HOST+'\nif (!localStorage.family) localStorage.family='+json.dumps(json.dumps(farm.FAMILY))+';\n'+bridge)
+        # Existing device with the synthetic family profile, already admitted.
+        page.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+            localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));""")
         page.clock.install()
         page.goto((farm.ASSETS/'index.html').as_uri())
         expect(page.locator('#farm-settings')).to_be_visible()
@@ -238,6 +242,7 @@ def main():
         page.locator('nav [data-tab=family]').tap()
         page.locator('[data-act=open-person][data-id=rowan]').first.tap()
         page.locator('[data-act=invite-person][data-id=rowan]').tap()
+        page.locator('.more-invite summary').tap()
         page.locator('[data-choice=invite-profile]').tap()
         expect(page.locator('[name=contact]')).to_have_value(farm.ROWAN)
         expect(page.locator('[name=display]')).to_have_value('Rowan')

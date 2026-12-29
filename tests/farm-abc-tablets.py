@@ -25,7 +25,7 @@ def run(browser):
         ("parents-up", "guest", 133, 145, 80, 140),
         ("school", "class", 111, 178, 172, 110),
     ]
-    for w, h in [(390, 844), (1024, 768)]:
+    for w, h in [(390, 844), (320, 568), (1024, 768)]:
         p.set_viewport_size({"width":w, "height":h})
         if w == 1024:
             p.evaluate("FarmKin.start('luna')")
@@ -58,7 +58,12 @@ def run(browser):
             p.touchscreen.tap(left, top)
             p.clock.run_for(120)
             assert game.count() == 1, (w, key, tag.bounding_box(), left, top, errors)
-            assert game.locator("#abc-ink").is_visible()
+            # A synthetic click on the newly opened screen would choose
+            # another activity or pop open the library on a wide tablet.
+            assert game.locator("#abc-ink").is_visible(), (w, key, errors)
+            game.locator("[data-room=trace]").tap()
+            p.clock.run_for(100)
+            assert game.locator("#abc-ink").is_visible(), (w, key, errors)
             assert p.evaluate("ABCHouse.back()")
             assert day["data"](p)["player"] == s["player"]
             # Controller navigation uses the walkable approach beside the tablet.

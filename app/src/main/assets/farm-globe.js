@@ -271,32 +271,51 @@ window.FarmGlobe=(()=>{
   const rides=['Car','Horse','Sled dogs','Helicopter'];
   function cars(index=0){
     const town=FarmTowns.here(),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const root=show('Cars','<div class="geo">'+FarmPage.canvas(192,88,rides[index]+' to '+town.code)+
-      '<div class="geo-line" role="status">'+town.name+' · Free airport ride</div>'+
+    const {name,stops}=FarmOverworld.localRides();
+    const root=show('Cars','<div class="geo">'+FarmPage.canvas(192,88,'Local ride')+
+      '<div class="geo-line" role="status">'+esc(name)+' · Free local rides</div>'+
+      '<label class="geo-stop">To<select aria-label="Destination"></select></label>'+
       '<div class="geo-picker"><button type="button" aria-label="Previous ride" data-geo="prev">‹</button>'+
       '<select aria-label="Choose a ride">'+rides.map(name=>'<option>'+name+'</option>').join('')+'</select>'+
       '<button type="button" aria-label="Next ride" data-geo="next">›</button></div></div>',
-      [['Take me to '+town.code,depart,'ride'],['US map',()=>openMap(false),'usa']],'globe');
-    const chooser=root.querySelector('select'),go=root.querySelector('[data-choice=ride]');
-    chooser.selectedIndex=index;
-    chooser.onchange=()=>cars(chooser.selectedIndex);
-    root.querySelector('[data-geo=prev]').onclick=()=>cars((index+3)%4);
-    root.querySelector('[data-geo=next]').onclick=()=>cars((index+1)%4);
+      [['Take me there',depart,'ride'],['Other cities · Flights',()=>FarmFlights.open(),'flights']],'globe');
+    const chooser=root.querySelector('.geo-picker select'),go=root.querySelector('[data-choice=ride]');
+    const places=root.querySelector('.geo-stop select'),canvas=root.querySelector('canvas');
+    for(const stop of stops)places.add(new Option(stop.name,stop.id));
+    const stop=()=>stops[places.selectedIndex];
+    function choose(i){
+      index=chooser.selectedIndex=(i+rides.length)%rides.length;
+      const dest=stop();
+      canvas.setAttribute('aria-label',rides[index]+' to '+dest.name);
+      if(still)FarmPage.animate(root,drawRide,0);
+      go.textContent=dest.id==='airport'?'Take me to '+town.code:'Take me to '+dest.name;
+    }
+    chooser.onchange=()=>choose(chooser.selectedIndex);
+    places.onchange=()=>choose(index);
+    root.querySelector('[data-geo=prev]').onclick=()=>choose(index-1);
+    root.querySelector('[data-geo=next]').onclick=()=>choose(index+1);
     let moving=false,tick=0,arrived=false;
     function arrive(){
       if(!root.isConnected||!modal.open||arrived)return;
-      arrived=true;closeModal();FarmTowns.airport(town.id);
+      arrived=true;
+      const dest=FarmTowns.key===town.id&&FarmOverworld.localRides().stops.find(s=>s.id===stop().id);
+      closeModal();
+      if(!dest)return toast('This stop is no longer available.');
+      if(FarmTowns.guiding)FarmTowns.guide('');
+      dest.go();
     }
     function depart(){
       if(moving||still)return arrive();
       moving=true;
       root.querySelectorAll('button,select').forEach(b=>b.disabled=b!==go);
       go.textContent='Skip ride';
-      root.querySelector('[role=status]').textContent='Next stop · '+town.code;
+      root.querySelector('[role=status]').textContent='Next stop · '+stop().name;
     }
     const person=FarmYears.player(FarmLife.profile,FarmGame.inspect().area);
     const sprite=FarmSprites.create(person.appearance,Number(person.avatar)||0,person.age,false,person.whorl);
-    FarmPage.animate(root,({rect:r,ellipse:e,poly:f},frame,d)=>{
+    choose(index);
+    if(!still)FarmPage.animate(root,drawRide,56);
+    function drawRide({rect:r,ellipse:e,poly:f},frame,d){
       if(moving&&++tick>26)return arrive();
       const snow=index===2,chopper=index===3,going=tick>8,travel=Math.max(0,tick-8);
       const drift=travel*7,bob=going&&frame%4<2?1:0;
@@ -370,7 +389,7 @@ window.FarmGlobe=(()=>{
           }
         }
       }
-    },still?0:56);
+    }
   }
   return {picker,open:id=>openMap(true,id),usa:(id,place)=>openMap(pick(id).lon>-63,id,place),cars};
 })();

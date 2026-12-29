@@ -15,6 +15,7 @@ window.FarmGame=(()=>{
   let padPointer=null,held=new Map(),actors=[],doors=[],signs=[],phone=null,exitPoint=null,near=null;
   let moveX=0,moveY=0;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
+  let zoom=1,fit=1,zoomTimer;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
   let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null;
@@ -53,7 +54,16 @@ window.FarmGame=(()=>{
     }
     const era=button('farm-era','Switch calendar','farm-era');
     era.addEventListener('click',()=>{FarmFamilyHistory.toggle();updateHud();});
-    stage.append(canvas,labels,era,context,choices);
+    const lens=button('farm-zoom','Zoom out to see the whole area','farm-zoom');
+    const level=element('span','','100%'),marker=element('div','farm-player-pin');
+    marker.hidden=true;labels.append(marker);
+    lens.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffe9ad" d="M4 1h5v1h2v2h1v5h-1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1H9v1H4v-1H2V9H1V4h1V2h2z"/><path fill="#3a6366" d="M4 3h5v1h1v5H9v1H4V9H3V4h1z"/><path fill="white" d="M4 6h5v1H4z"/><path class="zoom-in" fill="white" d="M6 4h1v5H6z"/></svg>';
+    lens.append(level);
+    lens.onclick=()=>{
+      if(!available())return;
+      setZoom(zoom===1?fit:1);canvas.focus({preventScroll:true});
+    };
+    stage.append(canvas,labels,era,context,choices,lens);
     window.FarmMail?.mount(stage);
     const deck=element('div','farm-deck'),pad=element('div','farm-dpad');pad.setAttribute('role','group');pad.setAttribute('aria-label','Movement');
     for(const dir of Object.keys(directions)){
@@ -86,12 +96,12 @@ window.FarmGame=(()=>{
     deck.dir='ltr';deck.setAttribute('role','group');deck.setAttribute('aria-label','Farm controller');
     deck.append(previous,prompt,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
     root.addEventListener('contextmenu',e=>e.preventDefault());
-    canvas.addEventListener('pointerdown',tapWorld);
+    playfieldTouches(stage,canvas);
     canvas.addEventListener('wheel',e=>{
       if(!available()||!e.deltaY||e.ctrlKey)return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
-    ui={root,head,stage,era,watch,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,nameTags:new Map()};
+    ui={root,head,stage,era,watch,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,level,marker,nameTags:new Map()};
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -154,6 +164,9 @@ window.FarmGame=(()=>{
     if(!available()||e.ctrlKey||e.metaKey||e.altKey)return;
     const dir=keys[e.key];
     if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,directions[dir]);return;}
+    if(['-','+','=','0'].includes(e.key)){
+      e.preventDefault();setZoom(e.key==='0'?1:zoom*(e.key==='-'?.8:1.25));return;
+    }
     if(['y','c'].includes(e.key.toLowerCase())){e.preventDefault();if(!e.repeat)useTool();return;}
     if(e.key==='['||e.key===']'){e.preventDefault();cycleTool(e.key==='['?-1:1);return;}
     if(e.key==='Tab'){e.preventDefault();cycleTarget(e.shiftKey?-1:1);return;}
@@ -166,17 +179,84 @@ window.FarmGame=(()=>{
   function keyup(e){if(keys[e.key])end(e.code||e.key);}
   function onVis(){clearInput();if(document.hidden){cancelAnimationFrame(frameRequest);frameRequest=0;}else{checkTime();schedule();}}
   function onBlur(){clearInput();}
+  // A second finger must never set off a walk, knock on a door or tap a
+  // character. Only touches on the ground count, so a thumb can steer too.
+  function playfieldTouches(stage,canvas){
+    const touches=new Map();
+    let tap,base;
+    const field=t=>t===canvas||t===stage||t.matches('.farm-name-tag');
+    // A WebView can still synthesize a click at the release point after
+    // pointerup opens a dialog. Don't let it click through onto a new button.
+    stage.addEventListener('touchstart',e=>{if(field(e.target))e.preventDefault();},{passive:false});
+    function span(){
+      const [a,b]=touches.values();
+      return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
+    }
+    stage.addEventListener('pointerdown',e=>{
+      if(!available()||e.button!==0)return;
+      if(e.pointerType!=='touch'){if(e.target===canvas)tapWorld(e);return;}
+      if(!field(e.target))return;
+      e.preventDefault();stage.setPointerCapture(e.pointerId);
+      touches.set(e.pointerId,e);
+      tap=touches.size===1?e:null;
+      if(touches.size===2)base=zoom/span();
+    });
+    stage.addEventListener('pointermove',e=>{
+      if(!touches.has(e.pointerId))return;
+      touches.set(e.pointerId,e);
+      if(available()&&touches.size===2)setZoom(base*span());
+    });
+    function finish(e){
+      if(e.target!==stage||!touches.delete(e.pointerId))return;
+      if(touches.size===2)base=zoom/span();
+      if(e.type!=='pointerup'||!tap||!available())return;
+      if(tap.target===canvas)tapWorld(tap);
+      else if(tap.target.isConnected&&tap.target!==stage)tap.target.click();
+      tap=null;
+    }
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,finish);
+  }
+  function setZoom(value){
+    const next=clamp(value>=.995?1:value,fit,1);
+    if(next!==zoom){zoom=next;resize();paint();}
+    clearTimeout(zoomTimer);
+    ui.lens.classList.toggle('confirm',zoom===1);
+    if(zoom===1)zoomTimer=setTimeout(()=>ui.lens.classList.remove('confirm'),1450);
+  }
   function resize(){
     const box=ui.stage.getBoundingClientRect();if(box.width<1||box.height<1)return;
     // A 30px adult occupies about a tenth of a landscape screen. In portrait
     // measure the playable area between the header and the controller.
     const dpr=window.devicePixelRatio||1,wide=box.width>box.height;
     const available=wide?ui.root.getBoundingClientRect().height:box.height;
-    const zoom=clamp(available/280,wide?1:Math.min(2,box.width/160),4);
-    pixelScale=Math.max(1,Math.round(zoom*dpr))/dpr;
-    width=Math.ceil(box.width/pixelScale);height=Math.ceil(box.height/pixelScale);
+    const native=clamp(available/280,wide?1:Math.min(2,box.width/160),4);
+    const base=Math.max(1,Math.round(native*dpr))/dpr;
+    const townW=Math.min(4096,map?.w??(scene==='outside'?bounds.w+61:(rooms()-1)*roomW+178));
+    const townH=map?.h??(scene==='outside'?306:roomH);
+    const whole=zoom===fit;
+    const overlay=wide&&available<=540;
+    // In short landscapes sit between the two thumb pads, above the tool belt.
+    const across=overlay?box.width-2*(ui.pad.offsetWidth+20):box.width-8;
+    const space=Math.max(box.height*.5,box.height-(overlay?132:156));
+    fit=Math.min(.85,Math.max(box.width*.45,across)/townW/base,space/townH/base);
+    zoom=whole&&zoom<1?fit:clamp(zoom,fit,1);
+    const out=zoom<1;
+    pixelScale=base*zoom;
+    // Trim the empty margins instead of allocating a huge canvas when
+    // fitting a very wide street (London) into a portrait phone.
+    width=Math.min(Math.max(townW,Math.ceil(box.width/base)),Math.ceil(box.width/pixelScale));
+    height=Math.min(Math.max(townH,Math.ceil(box.height/base)),Math.ceil(box.height/pixelScale));
+    const dx=Math.max(0,(box.width-width*pixelScale)/2);
+    const spare=box.height-height*pixelScale;
+    const dy=Math.max(0,overlay?Math.min(spare/2,spare-110):spare/2+Math.min(10,spare/8));
+    ui.labels.style.left=ui.canvas.style.marginLeft=dx+'px';
+    ui.labels.style.top=ui.canvas.style.marginTop=dy+'px';
+    ui.stage.classList.toggle('zoomed',out);
+    ui.level.textContent=Math.max(1,Math.round(zoom*100))+'%';
+    ui.lens.title=out?'Return to 100%':'Zoom out to see the whole area';
+    ui.lens.setAttribute('aria-label',out?ui.level.textContent+' · Return to 100%':ui.lens.title);
     // In landscape the controller and the tool belt sit over the playing field.
-    toolInset=wide&&available<=540?Math.ceil(112/pixelScale):0;
+    toolInset=overlay&&!out?Math.ceil(112/pixelScale):0;
     // Clip the spare edge of the last pixel instead of stretching every row.
     ui.canvas.style.width=width*pixelScale+'px';ui.canvas.style.height=height*pixelScale+'px';
     if(ui.canvas.width!==width)ui.canvas.width=width;
@@ -228,7 +308,7 @@ window.FarmGame=(()=>{
     const wilmington=first&&(FarmTowns.vacation(time)||chooser&&FarmTowns.holiday(time));
     const restore=!wilmington&&FarmNight.read(time,model)?.inBed===true&&!FarmYears.future();
     const world=String(model.profile.id||'self');
-    if(previousWorld!==world){sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
+    if(previousWorld!==world){zoom=1;sitting=null;scene='outside';houseId=null;player={x:0,y:129,face:'down',walking:false,stride:0};returnSpot=null;}
     previousWorld=world;
     if(!playing){
       playing=true;document.body.classList.add('farm-active');ui.root.hidden=false;
@@ -821,7 +901,7 @@ window.FarmGame=(()=>{
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
     placePlayer();
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
-    selected=null;updateNear();centerCamera();updateHud();
+    selected=null;updateNear();resize();updateHud();
   }
   function guestClosing(){
     return model.visiting&&!model.houseKey&&houseId==='home'&&!FarmKeys.canEnter(false);
@@ -1221,9 +1301,8 @@ window.FarmGame=(()=>{
   }
   function cancelWalk(){
     if(FarmFollow.stop())return;
-    if(selected||destination||held.size){clearInput();note('Stopped.');}
+    if(selected||destination||held.size){clearInput();updateHud();}
     else if(scene==='inside')back();
-    else note('You’re on the farm.');
   }
   function act(){
     if(!available())return;updateNear();
@@ -1236,8 +1315,7 @@ window.FarmGame=(()=>{
       else back();
       return;
     }
-    if(!near){note(scene==='outside'?'Walk to a doorstep to enter.':'Walk up to someone, the phone, or the door.');return;}
-    interact(near);
+    if(near)interact(near);
   }
   function watchNursery(memory=false){
     let luna=FarmDay.cast(currentHouse.residents).luna;
@@ -1635,7 +1713,7 @@ window.FarmGame=(()=>{
     if(!route.length){
       if(clock<replanAt)return 0;
       if(!nextLeg()){
-        if(!hit||++failedPlans>=3){destination=null;if(hit)note('Walk a little closer to '+destinationName(hit)+'.');}
+        if(!hit||++failedPlans>=3)destination=null;
         replanAt=clock+.4;return 0;
       }
     }
@@ -2116,6 +2194,11 @@ window.FarmGame=(()=>{
   // Names only appear when a person speaks or the player reads the sign.
   function nameTags(){
     const visible=new Set();
+    ui.marker.hidden=zoom===1||pixelScale>=1;
+    if(!ui.marker.hidden){
+      ui.marker.style.left=(player.x-camera.x)*pixelScale+'px';
+      ui.marker.style.top=(player.y-camera.y-32)*pixelScale+'px';
+    }
     const list=scene==='outside'?[...signs,...visibleActors()]:visibleActors();
     for(const a of list){
       if(a.x<camera.x-12||a.x>camera.x+width+12||a.y<camera.y||a.y>camera.y+height+34)continue;
@@ -2132,8 +2215,8 @@ window.FarmGame=(()=>{
       }
       const title=sign?'Read porch sign':'Walk to '+(a.person.name||'family member');
       if(label.getAttribute('aria-label')!==title)label.setAttribute('aria-label',title);
-      label.style.width=Math.max(26,(sign?22:18)*pixelScale)+'px';
-      label.style.height=Math.max(30,(sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
+      label.style.width=Math.max(zoom<1?10:26,(sign?22:18)*pixelScale)+'px';
+      label.style.height=Math.max(zoom<1?12:30,(sign?22:a.species?17:30-headOffset(a))*pixelScale)+'px';
       label.style.left=(a.x-camera.x)*pixelScale+'px';
       label.style.top=(a.y-camera.y+1)*pixelScale+'px';
       label.style.zIndex=String(Math.round(a.y));
@@ -2274,5 +2357,5 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {joinTrail,localTrail,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {joinTrail,localTrail,roomPlan,porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();

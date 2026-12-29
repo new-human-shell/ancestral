@@ -64,7 +64,9 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         return AvatarMaker.namedPresets.map(({id,label})=>[label, AvatarMaker.namedPreset(id,p.sex,ageStage(p))]);
     }""")
     looks = dict(presets)
-    assert looks["Nash"]["hair"] == 27 and looks["Nash"]["stature"] == "tall"
+    assert looks["Nash"]["stature"] == "tall" and looks["Nash"]["facial"] == 9
+    assert all(looks["Nash"][k] == looks["Gage"][k] for k in ("hair","eyeShape","faceShape","noseShape"))
+    assert looks["Nash"]["skin"] == "#ecb38e"
     assert looks["Taylor"]["stature"] == "short" and looks["Scott"]["cane"]
     assert looks["Gage"]["hair"] == 26 and looks["Gage"]["facial"] == 14
     assert looks["Campbell"]["hat"] == 17 and not looks["Campbell"]["facial"]

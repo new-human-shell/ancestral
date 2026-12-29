@@ -21,7 +21,7 @@ window.FarmJoin=(()=>{
   function actor(role){
     const p=cards[role]||(role===current()?.role?current()?.card:null);
     if(!p||!/^p[a-f0-9]{12}$/.test(role))return;
-    return {name:p.name,appearance:AvatarMaker.normalize(p.appearance),sex:p.sex,id:'player:'+role,story:true,playerRole:role};
+    return {name:p.name,appearance:AvatarMaker.normalize(FarmFamilyHistory.refreshLook(p.name,p.appearance)),sex:p.sex,id:'player:'+role,story:true,playerRole:role};
   }
   async function request(op,c,extra={}){
     let response;

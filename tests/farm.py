@@ -78,6 +78,8 @@ def connect(browser):
 
     page.expose_function("relayFixture", relay)
     page.add_init_script("""
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
         window.AncestralNative = {
             load:()=>localStorage.family || JSON.stringify(FIXTURE),
             save:s=>{localStorage.family=s;return true},
@@ -153,9 +155,15 @@ def test_movement_and_messages(page):
     page.click("#back-to-farm")
     if scene(page)["scene"] == "inside":
         interact(page, "exit")
+    # The distant gate is hidden beyond the porch. Zoom out and let the
+    # ordinary walk-to-door route take us around the sign and flower beds.
+    page.locator("#farm-zoom").tap()
+    assert scene(page)["width"] > start["width"]
     interact(page, "door", "kin:ellis")
     assert scene(page)["houseId"] == "kin:ellis"
     assert {p["id"] for p in scene(page)["actors"]} == {"ellis"}
+    page.locator("#farm-zoom").tap()
+    assert scene(page)["width"] == start["width"]
 
 
 def test_controller(page):
@@ -196,6 +204,10 @@ def test_controller(page):
     expect(page.locator('[data-tool="phone"]')).to_have_attribute("aria-pressed","true")
     page.keyboard.press("Tab")
     expect(page.locator("#farm-action")).to_have_accessible_name("Walk to · Our house")
+    # The porch signs share the same focus loop as the two front doors.
+    for _ in range(2):
+        page.keyboard.press("Shift+Tab")
+        expect(page.locator("#farm-action")).to_have_accessible_name("Walk to · Porch sign")
     page.keyboard.press("Shift+Tab")
     expect(page.locator("#farm-action")).to_have_accessible_name("Walk to · Ellis’s house")
     page.locator("#farm-cancel").tap()

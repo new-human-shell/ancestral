@@ -63,6 +63,28 @@ def run(browser):
         inspect(name, expected, sex)
     assert len({src for _,src,_ in people}) == len(people)
 
+    # Old cards and paired devices should agree with the new faces. Only replace
+    # original features, never a custom beard, complexion or shirt.
+    assert ev("""() => {
+        const old={Nash:{skin:'#d69773',faceShape:3,eyes:'#573d2d',eyeShape:10,noseShape:4,
+                         brows:3,hair:27,hairColor:'#352821',facial:4},
+                   Roopa:{skin:'#bd7956'},Satish:{skin:'#af6946'}};
+        const actors=[...FarmFamilyHistory.people('hyderabad-home',{...FarmDay.time(),minutes:720}),
+                      ...FarmElsewhere.locals('neighbor-nash',FarmDay.time())];
+        return Object.entries(old).every(([name,features])=>{
+          const {appearance:a,sex}=actors.find(p=>p.name===name);
+          const card={name,sex,key:name.toLowerCase(),appearance:{...a,...features,shirtColor:'#fa3322'}};
+          FarmLife.set('exchanges',[card]);
+          const key='p123456789abc';
+          FarmJoin.portraits({[key]:card});
+          const copies=[FarmJoin.actor(key),FarmCards.identities()[0],person(card,'sample')];
+          const customized={...card.appearance,skin:'#cd8775',facial:7};
+          return copies.every(p=>p.appearance.shirtColor==='#fa3322' &&
+                   Object.keys(features).every(k=>p.appearance[k]===a[k])) &&
+                 FarmFamilyHistory.refreshLook(name,customized)===customized;
+        });
+    }""")
+
     # Preserve saved customizations and the actual resident at a player-built house.
     ev("""() => {
         const mei=getPerson('mei');

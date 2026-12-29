@@ -3,10 +3,10 @@
 'use strict';
 window.FarmMail=(()=>{
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',all:'Everyone'};
-  const bridge=window.AncestralMail,readKey='ancestral.mailbox.seen.',welcome='ancestral.mailbox.found';
+  const bridge=window.AncestralMail,readKey='ancestral.mailbox.seen.';
   const webPush=()=>location.protocol==='https:'&&'Notification' in window&&'PushManager' in window&&navigator.serviceWorker;
   const deviceSlot='ancestral.family-device.v1';
-  let box,session,pending,failed=false,hint,leaving=false;
+  let box,session,pending,failed=false,leaving=false;
   const read=k=>{try{return localStorage.getItem(k);}catch{return '';}};
   const write=(k,v)=>{try{localStorage.setItem(k,String(v));}catch{}};
   const last=()=>Number(read(readKey+box?.code))||0;
@@ -15,31 +15,28 @@ window.FarmMail=(()=>{
   function badge(){
     const el=document.getElementById('farm-mail');
     if(!el)return;
-    const n=unread(),update=FarmUpdates.ready();
-    el.querySelector('b').textContent=n?String(n):'';
-    el.classList.toggle('update',update);
-    el.setAttribute('aria-label','Mailbox'+(n?' · '+n+' unread':'')+(update?' · Update available':''));
-    const button=document.querySelector('[data-post="update"]');
-    if(button){button.textContent=FarmUpdates.action();button.classList.toggle('green',update);}
+    const count=unread();
+    el.hidden=!count;
+    el.setAttribute('aria-label',count===1?'Read new message':'Read '+count+' new messages');
+  }
+  function envelope(){
+    const c=document.createElement('canvas');
+    c.width=c.height=18;c.setAttribute('aria-hidden','true');
+    const {box,line,r}=FarmPlacesArt.kit(c);
+    box(1,3,16,12,'#ffe4a7','#31233a','#fff8da');
+    r(2,13,14,1,'#e4a059');
+    for(const x of [2,15]){
+      line(x,13,8,8,'#c3834b');
+      line(x,5,8,10,'#895135');
+      line(x,4,8,9,'#fff8da');
+    }
+    return c;
   }
   function mount(stage){
     const button=document.createElement('button');
-    button.id='farm-mail';button.type='button';button.onclick=open;
-    button.innerHTML='<canvas width="18" height="18" aria-hidden="true"></canvas><b></b><i></i>';
-    const d=button.querySelector('canvas').getContext('2d');
-    const colors=['','#301f30','#835239','#dd9259','#385881','#78b4cd','#b4e5e3','#fff3ce','#d23d42','#ff9b56'];
-    const sprite=[
-      '           11111  ','           18881  ','   1111111118991  ','  16666666611111  ',
-      ' 1555555555511    ',' 15444444455151   ',' 14411111455151   ',' 14177777145151   ',
-      ' 14117771145151   ',' 14171117145151   ',' 14411111455151   ',' 11111111111111   ',
-      '  133333333331    ','  111121311111    ','      1231        ','      1231        ',
-      '      1231        ','      1111        '];
-    sprite.forEach((row,y)=>[...row].forEach((v,x)=>{if(+v){d.fillStyle=colors[v];d.fillRect(x,y,1,1);}}));
-    stage.append(button);
-    if(!read(welcome)){
-      hint=document.createElement('small');hint.textContent='Mail & updates';button.append(hint);
-      setTimeout(()=>{if(button.offsetWidth)write(welcome,1);hint?.remove();},8500);
-    }
+    button.id='farm-mail';button.type='button';button.hidden=true;
+    button.onclick=()=>open(true);
+    button.append(envelope());stage.append(button);
     queueMicrotask(badge);
   }
   async function api(op,fields={},key=FarmTrust.device()){
@@ -76,9 +73,9 @@ window.FarmMail=(()=>{
     const filtered=box&&JSON.stringify(box.blocked)!==JSON.stringify(result.blocked);
     if(changed)bridge?.configure('',0,false);
     box=result;session=read(deviceSlot);failed=false;
-    if(openNow()&&(changed||roster||filtered&&modal.querySelector('[data-post=update]'))){
+    if(openNow()&&(changed||roster||filtered&&modal.querySelector('.post-letters'))){
       // An open review or private letter must not outlive its authority.
-      render(false);
+      render(false,!!modal.querySelector('.post-new'));
       if(changed||roster)toast('Mailbox access changed. Check the address before writing again.');
     }
   }
@@ -102,43 +99,40 @@ window.FarmMail=(()=>{
     const page=FarmPage.show(title,'<div class="postbox">'+html+'</div>',[],'postbox');
     return page.querySelector('.postbox');
   }
-  function render(mark=true){
-    const n=unread();
-    const root=panel('Mailbox','<div class="post-actions"></div><div class="post-letters"></div><div class="post-tools"></div>');
-    const head=root.firstElementChild,mail=head.nextElementSibling,tools=root.lastElementChild;
-    action(head,FarmUpdates.action(),'update',FarmUpdates.quick,FarmUpdates.ready());
-    if(!failed&&(box?.owner||box?.people?.length))action(head,'Write a letter','write',()=>compose());
-    if(!failed&&senders().length)action(head,box.blocked.length?'Blocked senders · '+box.blocked.length:'Manage senders','senders',()=>manage());
+  function render(mark=true,fresh=false){
+    const seen=last(),list=failed?[]:(box?.entries||[]).filter(e=>!fresh||e.id>seen);
+    const root=panel(fresh?'New messages':'Message history','<div class="post-letters"></div>');
+    const mail=root.firstElementChild;
+    mail.classList.toggle('post-new',fresh);
     if(failed){
-      const warning=document.createElement('p');warning.textContent='Can’t check for mail right now.';mail.append(warning);
-      action(mail,'Try again','retry',open);
-    }
-    const list=failed?[]:box?.entries||[];
-    if(!list.length&&!failed)mail.textContent=box?.blocked?.length?'No letters to show. You can unblock senders above.':
-      box?'No letters yet. New mail and app updates will show up here.':'Checking the post…';
+      const warning=document.createElement('p');warning.textContent='Can’t check messages right now.';mail.append(warning);
+      action(mail,'Try again','retry',()=>open(fresh));
+    }else if(!list.length)mail.textContent=fresh?'No new messages.':'No messages yet.';
     for(const letter of [...list].reverse()){
       const card=document.createElement('article'),title=document.createElement('strong'),stamp=document.createElement('small'),body=document.createElement('p');
       title.textContent=(names[letter.from]||'Ancestral')+(letter.to==='all'?' · to everyone':'');
       stamp.textContent=new Date(letter.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
       body.textContent=letter.line;
-      card.classList.toggle('fresh',letter.id>last());card.append(title,stamp,body);mail.append(card);
+      card.classList.toggle('fresh',letter.id>seen);card.append(title,stamp,body);mail.append(card);
     }
-    if(mark&&!failed&&box&&n&&!document.hidden){
+    if(mark&&list.some(e=>e.id>seen)&&!document.hidden){
       write(readKey+box.code,box.seq);
       if(bridge?.enabled())bridge.configure(session,box.seq,true);
     }
-    if(!failed&&box&&(bridge||webPush())){
-      const enabled=bridge?bridge.enabled():box.bell&&Notification.permission==='granted';
-      action(tools,enabled?'Turn off alerts':'Notify my phone','bell',()=>notifications(enabled));
-    }
-    if(!FarmLife.visiting)action(tools,'Invite','keys',()=>FarmInvites.picker());
-    if(FarmTogether.active())action(tools,'Porch letters','porch',FarmTogether.letters);
-    action(tools,'Messages & SMS','sms',()=>FarmAdmin.open('messages'));
-    if(!failed&&box){
-      const addr=document.createElement('small');
-      addr.textContent='Mailbox code · '+box.code;addr.className='post-code';tools.append(addr);
-    }
     badge();
+    if(fresh||failed||!box)return;
+    const options=document.createElement('details');
+    options.innerHTML='<summary>Message options</summary><div class="post-tools"></div>';
+    root.append(options);
+    const tools=options.lastElementChild;
+    if(box.owner||box.people?.length)action(tools,'Write a letter','write',()=>compose());
+    if(senders().length)action(tools,box.blocked.length?'Blocked senders · '+box.blocked.length:'Manage senders','senders',()=>manage());
+    if(bridge||webPush()){
+      action(tools,'','bell',()=>notifications(alertsEnabled()));
+      updateBell();
+    }
+    const addr=document.createElement('small');
+    addr.textContent='Mailbox code · '+box.code;addr.className='post-code';tools.append(addr);
   }
   function senders(){
     if(!Array.isArray(box?.blocked))return [];
@@ -148,7 +142,7 @@ window.FarmMail=(()=>{
   function manage(message=''){
     const key=session;
     const root=panel('Mailbox senders',
-      '<small>Blocking hides past letters on this device. New letters and announcements from that sender are skipped until you unblock them. App updates still appear.</small>'+
+      '<small>Blocking hides past letters on this device. New letters and announcements from that sender are skipped until you unblock them.</small>'+
       '<div class="post-actions"></div><small role="status"></small><div class="post-tools"></div>');
     const buttons=root.querySelector('.post-actions'),status=root.querySelector('[role=status]');
     status.textContent=message;
@@ -164,22 +158,21 @@ window.FarmMail=(()=>{
           if(session!==key)return;
           receive(result);pending=null;badge();
           if(root.isConnected)manage(names[sender]+(blocked?' unblocked.':' blocked.'));
-          else if(openNow()&&modal.querySelector('[data-post=update]'))render(false);
+          else if(openNow()&&modal.querySelector('.post-letters'))render(false);
         }catch(e){
           controls.forEach(b=>b.disabled=false);
           status.textContent=e.message;
         }
       });
     }
-    action(root.lastElementChild,'Back to mailbox','letters',open,true);
+    action(root.lastElementChild,'Message history','letters',()=>open(),true);
   }
-  async function open(){
+  async function open(fresh=false){
     if(!FarmFamilyKeys.authorized())return;
-    hint?.remove();write(welcome,1);
     if(session&&session!==read(deviceSlot))clear();
-    const page=panel('Mailbox','<small>Checking the post…</small>');
+    const page=panel(fresh?'New messages':'Message history','<small>Checking messages…</small>');
     await sync();
-    if(page?.isConnected&&openNow())render();
+    if(page?.isConnected&&openNow())render(true,fresh);
   }
   function compose(to='',line=''){
     if(!box||!session||session!==read(deviceSlot))return clear();
@@ -220,7 +213,7 @@ window.FarmMail=(()=>{
       },true);
       const edit=action(rev.lastElementChild,'Edit','edit',()=>compose(dest,msg));
     },true);
-    action(root.lastElementChild,'Cancel','cancel',open);
+    action(root.lastElementChild,'Cancel','cancel',()=>open());
   }
   const marker=reg=>new URL('./mail-bell',reg.scope).href;
   const pushKey=key=>Uint8Array.from(atob(key.replaceAll('-','+').replaceAll('_','/')+'='),c=>c.charCodeAt(0));
@@ -237,6 +230,11 @@ window.FarmMail=(()=>{
     if(device!==read(deviceSlot))return;
     if(matches(sub,pushKey(key)))await sub.unsubscribe();
     await cache.delete(marker(reg));
+  }
+  const alertsEnabled=()=>bridge?bridge.enabled():box?.bell&&Notification.permission==='granted';
+  function updateBell(){
+    const bell=modal.querySelector('[data-post=bell]');
+    if(bell)bell.textContent=alertsEnabled()?'Turn off alerts':'Notify my phone';
   }
   async function notifications(enabled){
     const device=session,mailbox=box?.code;
@@ -267,10 +265,10 @@ window.FarmMail=(()=>{
         await api('mail-bell',{endpoint:sub.endpoint,mailbox},device);
         if(current())await cache.put(marker(reg),new Response(key));
       }
-      if(current()&&openNow())open();
+      if(current()){box.bell=!enabled;updateBell();}
     }catch(e){toast(e.message);}
   }
-  window.addEventListener('ancestral-mail-change',()=>{if(openNow()&&modal.querySelector('[data-post="bell"]'))render();});
+  window.addEventListener('ancestral-mail-change',updateBell);
   function poll(){
     if(!FarmFamilyKeys.authorized())return;
     if(document.hidden||navigator.onLine===false||!(window.PorchNative||location.protocol==='https:'||location.hostname==='localhost'))return;
@@ -283,5 +281,5 @@ window.FarmMail=(()=>{
     setTimeout(poll,2500);setInterval(poll,60000);
     document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);
   },{once:true});
-  return {mount,open,sync,badge,clear,signOut};
+  return {mount,envelope,open,sync,badge,clear,signOut};
 })();

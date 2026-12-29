@@ -44,8 +44,16 @@ def run(browser):
         assert ev("FarmGame.inspect().area==='london-bank'&&FarmLondon.here()==='bank'")
     ev("FarmLondon.travel('bank');FarmLife.set('londonAccount',15)")
     wait()
+    capture('atm-sign')
     empty_pocket_record=backup()
     look('atm-bank')
+    capture('atm-title')
+    assert p.locator('#modal-title').inner_text()=='Bank Machine™'
+    assert ev("""() => {
+        const c=document.createElement('canvas').getContext('2d');
+        c.font='48px '+getComputedStyle(document.querySelector('#modal-title')).fontFamily;
+        return c.measureText('™').actualBoundingBoxDescent < c.measureText('TM').actualBoundingBoxDescent;
+    }"""), 'The trademark should be raised above the baseline'
     assert 'Vault £15' in words()
     assert not p.locator('[data-choice=deposit],[data-choice=withdraw]').count()
     act('guide')
