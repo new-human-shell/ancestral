@@ -1,6 +1,6 @@
-/* Two people play the same chart locally. Invitations and the two final
-   scores are private letters in the existing authenticated family world.
-   Never send a touch stream or derive a destination from message text. */
+/* Use the same live seats and opt-in alerts as the library table. Both
+   players run one chart locally and exchange just their final scores.
+   No message text or notification fragment can set a destination. */
 'use strict';
 window.FarmTiltFriends=(()=>{
   const inviteLine='Join me at Tilt for a dance challenge?',accepted='I’m in!',left='I left the challenge.';
@@ -11,7 +11,30 @@ window.FarmTiltFriends=(()=>{
   const button=()=>document.getElementById('tilt-invite');
   const lobby=(title,lines,actions=[done])=>FarmPage.scene(title,lines,actions,'tilt-challenge');
   const here=()=>modal.open&&modal.dataset.kind==='life-tilt-challenge';
-  let round=null,viewed=null;
+  let round=null,viewed=null,invitation=null;
+  const serial=match=>String(100000+parseInt(match.slice(0,8),16)%900000);
+  function release(match,op='leave'){
+    if(match)FarmTogether.foosball(op,{match}).catch(()=>{}).finally(()=>FarmTogether.flush());
+  }
+  // A live offer is issued to an authenticated seat, not to a device URL.
+  // Never start just because another phone signed into the same seat.
+  function bell(m,tapped){
+    const me=FarmLife.role,r=round;
+    const incoming=m?.guest===me&&m.stage==='pending';
+    if(!incoming)invitation=null;
+    else if(invitation?.match!==m.id)invitation={match:m.id,id:serial(m.id),peer:m.host,at:FarmWorld.instant()};
+    if(r?.match&&r.phase==='waiting'){
+      if(m?.id!==r.match||m.stage==='cancelled')return end(r,'That invitation ended.');
+      if(m.stage==='playing'){
+        if(!nearby(FarmGame.presence()))return leave(r);
+        // Accept already returned the verified position to the other
+        // device. Release both seats before the local chart starts.
+        release(r.match);r.match=null;return start(r);
+      }
+    }
+    if(incoming&&tapped&&!round)join(invitation);
+    if(!round)banner();
+  }
   const nonce=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
   const post=(r,line,key=nonce())=>FarmTogether.tiltNote(r.peer,'Tilt #'+r.id+' · '+line,key);
   function nearby(p){
@@ -23,6 +46,8 @@ window.FarmTiltFriends=(()=>{
   // Read newest first. Only other authenticated players can supply an
   // invitation or the other score. A typed line alone never moves anyone.
   function pending(peer){
+    if(invitation&&(!peer||invitation.peer===peer))return invitation;
+    // During a rolling update an older host can still send a letter.
     const seen=new Set(),now=FarmWorld.instant();
     for(const e of FarmTogether.inbox()){
       if(e.kind!=='note'||peer&&e.peer!==peer||now-e.at>lifetime||e.at>now+5000)continue;
@@ -74,17 +99,19 @@ window.FarmTiltFriends=(()=>{
   }
   function reset(){
     const playing=round?.phase==='playing'&&modal.open&&modal.dataset.kind==='life-tilt-play';
-    round=viewed=null;button()?.remove();
+    round=viewed=invitation=null;button()?.remove();
     if(here()||playing)closeModal();
   }
   function end(r,message){
     if(round!==r)return;
+    if(r.match)release(r.match,r.phase?'leave':'decline');
     reset();
     if(message)FarmGame.note(message,5);
   }
   function leave(r){
     if(round!==r)return;
     end(r);
+    if(r.match&&(!r.phase||r.phase==='waiting'))return;
     post(r,left).catch(()=>FarmGame.note('Offline. The challenge will expire.',4));
   }
   function waiting(r){
@@ -104,8 +131,9 @@ window.FarmTiltFriends=(()=>{
       ['Invite to Ancestral',()=>FarmInvites.picker(),'tilt-family'],done]);
     if(!nearby(FarmGame.presence()))return lobby('Dance challenge','Stand beside the dance machine to invite someone.');
     lobby('Dance challenge',['Pick someone to join you here. Each of you plays the same chart on your own phone.',
-      'You’ll share the invitation and both scores through Messages.'],[
-      ...roles.map(k=>[name(k),()=>send(k),'tilt-player-'+k,FarmTogether.pose(k)?'Playing now':'Away']),done]);
+      'They can tap a game alert to join. Both scores appear in Messages.'],[
+      ...roles.map(k=>[name(k),()=>send(k),'tilt-player-'+k,FarmTogether.pose(k)?'Playing now':'Away']),
+      ['Phone notifications',()=>FarmFoosball.settings(),'tilt-alerts'],done]);
   }
   async function send(peer){
     if(round||!nearby(FarmGame.presence()))return;
@@ -113,7 +141,16 @@ window.FarmTiltFriends=(()=>{
     const r=round={peer,id,phase:'sending',at:FarmWorld.instant()};
     lobby('Tilt','Inviting '+name(peer)+'…');
     try{
-      await post(r,inviteLine);
+      try{
+        const {foos}=await FarmTogether.foosball('invite',{other:peer,game:'tilt'});
+        if(foos?.game!=='tilt'||foos.stage!=='pending'||foos.host!==FarmLife.role||foos.guest!==peer)
+          throw Error('Couldn’t start a dance challenge.');
+        if(round!==r)return release(foos.id);
+        r.match=foos.id;r.id=serial(foos.id);
+      }catch(e){
+        if(e.code!==400||e.message!=='Unknown game.'||round!==r)throw e;
+        await post(r,inviteLine);
+      }
       if(round!==r)return;
       r.phase='waiting';
       if(here())waiting(r);
@@ -145,12 +182,21 @@ window.FarmTiltFriends=(()=>{
     button()?.remove();
     lobby('Tilt','Checking the dance machine…');
     try{
-      const p=await FarmTogether.tiltHost(r.peer);
-      if(round!==r)return;
-      if(!here())return end(r);
-      if(!nearby(p)||pending(r.peer)?.id!==r.id)return end(r,'They’ve left the dance machine.');
-      travel(p);
-      await post(r,accepted);
+      if(r.match){
+        const {foos}=await FarmTogether.foosball('accept',{match:r.match,game:'tilt',cabinet:'dance'});
+        if(round!==r)return release(r.match);
+        if(!here())return end(r);
+        if(foos?.id!==r.match||foos.game!=='tilt'||foos.stage!=='playing'||foos.guest!==FarmLife.role||
+          foos.host!==r.peer||!nearby(foos.position))return end(r,'They’ve left the dance machine.');
+        travel(foos.position);r.match=null;FarmTogether.flush();
+      }else{
+        const p=await FarmTogether.tiltHost(r.peer);
+        if(round!==r)return;
+        if(!here())return end(r);
+        if(!nearby(p)||pending(r.peer)?.id!==r.id)return end(r,'They’ve left the dance machine.');
+        travel(p);
+        await post(r,accepted);
+      }
       if(round===r)start(r);
     }catch(e){end(r,e.message);}
   }
@@ -189,7 +235,7 @@ window.FarmTiltFriends=(()=>{
     const prefix='Tilt #'+r.id+' · ';
     const note=FarmTogether.inbox().find(e=>!e.outgoing&&e.peer===r.peer&&e.kind==='note'&&
       e.at>=r.at-5000&&e.line.startsWith(prefix));
-    if(!note)return;
+    if(!note||r.match)return;
     const line=note.line.slice(prefix.length);
     if(line===left)return end(r,name(r.peer)+' left the challenge.');
     const score=/^Score (\d{1,9})$/.exec(line);
@@ -202,5 +248,5 @@ window.FarmTiltFriends=(()=>{
     if(show)lobby(result,recap);
     else FarmGame.note(result+' '+recap,6);
   }
-  return {invite,action,mailAction,sync,reset};
+  return {invite,action,mailAction,sync,reset,bell};
 })();

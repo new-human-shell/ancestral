@@ -43,11 +43,15 @@ function harness(){
   return {self,caches,messages,windows,network,notices,register,remove,
     push:()=>emit('push'),click:note=>emit('notificationclick',note)};
 }
-test('both games support actionable invites for warm and cold starts',async()=>{
-  for(const family of [true,false])for(const abc of [true,false]){
+test('foosball, ABC House and Tilt support actionable invites for warm and cold starts',async()=>{
+  const games=[
+    [{},'You’ve been invited to play foosball.','Sorry, they walked away. Maybe next time.'],
+    [{game:'abc'},'You’ve been invited to play ABC House.','That ABC House invitation ended. Maybe next time.'],
+    [{game:'tilt'},'You’ve been invited to dance at Tilt.','That Tilt dance invitation ended. Maybe next time.']
+  ];
+  for(const family of [true,false])for(const [game,invited,cancelled] of games){
     const t=harness();
     await t.register(family);
-    const game=abc?{game:'abc'}:{};
     t.self.alert={kind:'invite',id,name:'Private Name',...game};
     await t.push();
     const req=t.network[0];
@@ -59,7 +63,7 @@ test('both games support actionable invites for warm and cold starts',async()=>{
     assert.deepEqual(JSON.parse(req.body),{id:family?'0'.repeat(32):'e'.repeat(32),family,key,op:'foosball-alert'});
     const invite=t.notices[0];
     assert.equal(invite.tag,'foosball');
-    assert.equal(invite.body,abc?'You’ve been invited to play ABC House.':'You’ve been invited to play foosball.');
+    assert.equal(invite.body,invited);
     assert.ok(!JSON.stringify(invite).includes(key)&&!JSON.stringify(invite).includes('Private Name'));
     await t.click(invite);
     assert.deepEqual(t.windows,[scope+'#foosball='+id]);
@@ -70,7 +74,7 @@ test('both games support actionable invites for warm and cold starts',async()=>{
     await t.push();
     const cancel=t.notices.at(-1);
     assert.equal(cancel.tag,invite.tag);
-    assert.equal(cancel.body,abc?'That ABC House invitation ended. Maybe next time.':'Sorry, they walked away. Maybe next time.');
+    assert.equal(cancel.body,cancelled);
     await t.click(cancel);await t.click(invite);
     assert.equal(t.messages.length,1);
     t.self.active=false;

@@ -575,7 +575,15 @@ The game includes offline pixel fonts for Telugu and Chinese. After adding Chine
 
 Follow the **Mall** sign at the right end of Wilmington’s Food Row. Walk past the fountain and through the glass doors. Four wings connect the entrance to the food court. Look for a clockwork band in Clock Atrium, a photo booth in Neon Gallery and koi in Garden Plaza.
 
-Try on a pair of pants or a hat, decorate a giant cookie cake, hunt for a record, try the arcade or stop for a pretzel. The twelve fictional shops use game coins. At the food court, order from one of five counters and tap a table to sit down. Press A to look at your tray and B to stand. To skip the walk, search for **Food court** in Space Time.
+Try on a pair of pants or a hat, decorate a giant cookie cake, hunt for a record, try the arcade or stop for a pretzel. The shops use game coins. At the food court, order from one of five counters and tap a table to sit down. Press A to look at your tray and B to stand. To skip the walk, search for **Food court** in Space Time.
+
+### One last game at Tilt
+
+In **Garden Plaza**, the glass doors lead to **Tilt** from August 24, 1998 through August 14, 2005. Try October 15, 2004 at 5:15 PM. Look for a calculus book at the counter. Return at 9:10 PM and look through the locked doors. The mall is still open, and one machine is still glowing.
+
+Between 10 AM and 9 PM, trade a game dollar for four quarters or five for twenty. On the dance machine, choose **Singles** or **Doubles**. Tap ↓ twice to switch between Heavy and Oni. The playable music and step patterns are original to Ancestral.
+
+**Challenge a friend** offers the other player the same track on their phone. Stay by the machine. They have three minutes to join you in your year and time. Both scores appear in Messages. Enable **Phone notifications** for alerts, or send a mailbox reminder while you wait.
 
 ## Downtown Wilmington
 

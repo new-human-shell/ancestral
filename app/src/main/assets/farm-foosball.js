@@ -191,6 +191,22 @@ window.FarmFoosball=(()=>{
       if(previous.stage==='playing')status('The match ended.');
       else if(previous.host===me)status('The invitation ended.');
     }
+    // The notification link is only a match ID. Wait for this player’s
+    // authenticated snapshot to route it to the correct game.
+    if(m?.game==='tilt'){
+      current=null;
+      const tapped=pendingTap===m.id;
+      pendingTap='';
+      if(m.guest===me){
+        if(m.stage==='cancelled'){
+          remember(m.id);notify(m.id,'tilt-cancel');
+          FarmGame.note('That dance invitation ended.',4);
+        }else if(m.stage==='playing'||tapped)notify(m.id,'clear');
+        else if(lastNotice!==m.id){lastNotice=m.id;notify(m.id,'tilt-invite');}
+      }
+      return FarmTiltFriends.bell(m,tapped);
+    }
+    window.FarmTiltFriends?.bell(null,false);
     current=m;
     if(pendingTap&&pendingTap!==m?.id){notify(pendingTap,'clear');pendingTap='';status('That invitation has ended.');}
     if(!m)return;
@@ -272,12 +288,12 @@ window.FarmFoosball=(()=>{
   }
   async function settings(){
     if(!FarmTogether.active())return status('Connect to family play first.');
-    const root=page('Game notifications',text('Get ABC House and foosball invitations, including cancellations.'),[quit]);
+    const root=page('Game notifications',text('Get invitations to Tilt, foosball and ABC House, including cancellations.'),[quit]);
     const enabled=native()?native().enabled():await hasBell()&&Notification.permission==='granted';
     if(!root.isConnected)return;
     const hint=native()?'Your phone schedules background checks. For immediate alerts when the app is closed, enable notifications in the installed web app too.':
       !web()?'Open the browser edition. On iPhone, add it to your Home Screen and open it there.':
-        'Tap an invitation to join ABC House or go to the foosball table.';
+        'Tap a live invitation to join the game in its place and time.';
     page('Game notifications',text(enabled?'Phone alerts are on.':'Phone alerts are off.')+fine(hint),[
       (native()||web())&&[enabled?'Turn off alerts':'Notify my phone',()=>toggle(!enabled),'foos-bell'],
       ['Back',inbox,'foos-back']]);

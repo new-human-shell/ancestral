@@ -134,9 +134,13 @@ def check_foosball(page):
     assert 'pendingFoosball = id' in controller
     assert 'await FoosballNotifications.refresh()' in (native/'MailNotifications.swift').read_text()
     alerts=(native/'FoosballNotifications.swift').read_text()
-    assert 'alert["game"] as? String == "abc"' in alerts
+    assert 'game:alert["game"] as? String' in alerts
+    assert 'game == "abc"' in alerts
     assert 'You’ve been invited to play ABC House.' in alerts
     assert 'That ABC House invitation ended. Maybe next time.' in alerts
+    assert 'game == "tilt"' in alerts
+    assert 'You’ve been invited to dance at Tilt.' in alerts
+    assert 'That Tilt dance invitation ended. Maybe next time.' in alerts
     assert not page.evaluate('AncestralFoosball.enabled()')
     for room in ['family','b'*32]:
         page.evaluate("room=>AncestralFoosball.configure('a'.repeat(64),true,room)", room)
@@ -144,11 +148,14 @@ def check_foosball(page):
         assert page.evaluate("calls.filter(x=>x.op==='foosballConfigure').at(-1).args")==['a'*64,'1',room]
     page.evaluate("""() => {
       const invite='f'.repeat(32);
-      for(const kind of ['invite','cancel','abc-invite','abc-cancel','clear','abc-clear','untrusted'])AncestralFoosball.notify(invite,kind);
-      AncestralFoosball.notify('invalid','invite');
+      for(const kind of ['invite','cancel','abc-invite','abc-cancel','tilt-invite','tilt-cancel','clear',
+                         'abc-clear','tilt-clear','untrusted'])AncestralFoosball.notify(invite,kind);
+      for(const kind of ['invite','abc-invite','tilt-invite','tilt-cancel']){
+        for(const id of ['invalid',invite+'f',invite.toUpperCase(),null])AncestralFoosball.notify(id,kind);
+      }
     }""")
     assert page.evaluate("calls.filter(x=>x.op==='foosballNotify').map(x=>x.args)")==[
-        ['f'*32,kind] for kind in ['invite','cancel','abc-invite','abc-cancel','clear']]
+        ['f'*32,kind] for kind in ['invite','cancel','abc-invite','abc-cancel','tilt-invite','tilt-cancel','clear']]
     page.evaluate("AncestralFoosball.configure('',false,'family')")
     assert not page.evaluate('AncestralFoosball.enabled()')
     page.evaluate("AncestralFoosball.configure('b'.repeat(64),true,'not a room')")

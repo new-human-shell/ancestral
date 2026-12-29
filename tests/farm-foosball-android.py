@@ -95,28 +95,35 @@ class Probe{
             b.notify(id,"clear");assert nm.posted;
             b.notify(other,"clear");assert !nm.posted;
             assert service.onStartJob(params);Handler.deliver();assert !nm.posted;
-            // ABC House shares the opted-in channel and immutable invite IDs.
-            // A game cannot be launched through a cancellation or stale tap.
-            JSONObject.game="abc";
-            JSONObject.id=id;
-            assert service.onStartJob(params);Handler.deliver();
-            assert "You’ve been invited to play ABC House.".equals(Notification.body);
-            Intent abc=PendingIntent.last;
-            assert id.equals(FoosballJob.openId(host,abc));
-            n=nm.count;
-            b.notify(id,"abc-invite");assert nm.count==n;
-            b.notify(id,"abc-cancel");
-            assert "That ABC House invitation ended. Maybe next time.".equals(Notification.body);
-            assert nm.count==n+1&&FoosballJob.openId(host,abc)==null&&FoosballJob.openId(host,PendingIntent.last)==null;
-            b.notify(other,"abc-invite");
-            assert "You’ve been invited to play ABC House.".equals(Notification.body);
-            abc=PendingIntent.last;
-            assert other.equals(FoosballJob.openId(host,abc));
-            JSONObject.id=other;JSONObject.kind="cancel";
-            assert service.onStartJob(params);Handler.deliver();
-            assert "That ABC House invitation ended. Maybe next time.".equals(Notification.body);
-            assert FoosballJob.openId(host,abc)==null&&FoosballJob.openId(host,PendingIntent.last)==null;
-            b.notify(other,"clear");assert !nm.posted;
+            // Foreground actions and scheduled responses share the same
+            // receipt. A stale tap must never launch a cancelled invitation.
+            for(String[] game:new String[][]{
+                {"abc","You’ve been invited to play ABC House.","That ABC House invitation ended. Maybe next time."},
+                {"tilt","You’ve been invited to dance at Tilt.","That Tilt dance invitation ended. Maybe next time."}
+            }){
+                JSONObject.game=game[0];JSONObject.id=id;JSONObject.kind="invite";
+                assert service.onStartJob(params);Handler.deliver();
+                assert game[1].equals(Notification.body);
+                Intent invite=PendingIntent.last;
+                assert id.equals(FoosballJob.openId(host,invite));
+                n=nm.count;
+                b.notify(id,game[0]+"-invite");
+                b.notify(id+"a",game[0]+"-invite");
+                b.notify(id,game[0]+"-clear");
+                assert nm.count==n&&nm.posted&&id.equals(FoosballJob.openId(host,invite));
+                b.notify(id,game[0]+"-cancel");
+                assert game[2].equals(Notification.body);
+                assert nm.count==n+1&&FoosballJob.openId(host,invite)==null&&FoosballJob.openId(host,PendingIntent.last)==null;
+                b.notify(other,game[0]+"-invite");
+                assert game[1].equals(Notification.body);
+                invite=PendingIntent.last;
+                assert other.equals(FoosballJob.openId(host,invite));
+                JSONObject.id=other;JSONObject.kind="cancel";
+                assert service.onStartJob(params);Handler.deliver();
+                assert game[2].equals(Notification.body);
+                assert FoosballJob.openId(host,invite)==null&&FoosballJob.openId(host,PendingIntent.last)==null;
+                b.notify(other,"clear");assert !nm.posted;
+            }
             JSONObject.id=id;
             assert service.onStartJob(params);
             b.configure("",false,"family");Handler.deliver();
@@ -151,4 +158,4 @@ if __name__=='__main__':
         run(['java','-m','jdk.compiler/com.sun.tools.javac.Main','-source','8','-target','8','-Xlint:-options',
              '-d',temp,*sources],check=True)
         run(['java','-ea','-cp',temp,PKG+'Probe'],check=True)
-    print('PASS Android 23/26/35 foosball opt-in, scheduled checks, immutable tap, cancellation, logout and revocation')
+    print('PASS Android 23/26/35 foosball, ABC House and Tilt alerts, scheduled checks, taps, cancellation and revocation')

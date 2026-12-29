@@ -49,6 +49,8 @@ def run(browser,server,out):
         p.route('**/*',serve)
         p.route_web_socket('**/*',lambda ws:ws.close())
         p.add_init_script("if(location.protocol==='https:')localStorage.setItem('ancestral.family-device.v1',"+json.dumps(KEYS[role])+")")
+        p.add_init_script("""window.alerts=[];window.AncestralFoosball={enabled:()=>true,
+          configure:()=>{},notify:(id,kind)=>alerts.push([id,kind])};""")
         p.goto(HOME+'#family-keys')
         assert not errors,errors
         p.tap('[data-choice=keys-play]')
@@ -78,6 +80,8 @@ def run(browser,server,out):
     host.evaluate("FarmDay.previewMoment(Date.UTC(2004,9,15,17,15)/60000)")
     guest.evaluate("FarmGame.visitPlace('food-row')")
     invite()
+    stale=guest.evaluate("alerts.find(a=>a[1]==='tilt-invite')?.[0]")
+    assert stale and len(stale)==32
     guest.tap('#tilt-invite')
     assert guest.evaluate("FarmGame.presence().place==='food-row'")
     host.tap('[data-choice=tilt-wait]')
@@ -85,7 +89,13 @@ def run(browser,server,out):
     expect(guest.locator('#tilt-invite')).to_have_count(0,timeout=20000)
     expect(guest.locator('[data-choice=tilt-join]')).not_to_be_visible()
     assert guest.evaluate("FarmGame.presence().place==='food-row' && !modal.querySelector('.tilt-chart')")
+    assert guest.evaluate("id=>alerts.some(a=>a[0]===id&&a[1]==='tilt-cancel')",stale)
+    guest.wait_for_timeout(3100)  # Porch rate-limits repeated invitations.
     invite()
+    # A tap on a cancelled invite cannot accept its replacement.
+    guest.evaluate("id=>FarmFoosball.openInvite(id)",stale)
+    guest.wait_for_timeout(500)
+    assert guest.evaluate("FarmGame.presence().place==='food-row'")
     host.tap('[data-choice=tilt-remind]')
     expect(host.locator('.postbox select')).to_have_value('ramya')
     host.tap('[data-post=review]')
@@ -124,6 +134,22 @@ def run(browser,server,out):
         expect(p.locator('#modal')).to_contain_text(result,timeout=20000)
         assert all(str(score) in p.locator('#modal').inner_text() for score in [2000,1000])
         assert p.evaluate("FarmTogether.inbox().filter(e=>e.line.includes(' · Score ')).length") == 2
+    for p in (host,guest):
+        p.tap('[data-choice=done]')
+        music_clock(p)
+    guest.evaluate("FarmGame.visitPlace('food-row')")
+    guest.wait_for_timeout(3100)
+    invite()
+    match=guest.evaluate("alerts.filter(a=>a[1]==='tilt-invite').at(-1)[0]")
+    assert len(match)==32 and match!=stale
+    # Only the live server response can authorize travel from a phone alert.
+    guest.goto('about:blank')
+    guest.goto(HOME+'#foosball='+match)
+    music_clock(guest)
+    for p in (host,guest):
+        expect(p.locator('.tilt-chart')).to_be_visible(timeout=20000)
+        assert p.evaluate("FarmGame.presence().place==='food-games'&&FarmGame.presence().day===20041015")
+    assert guest.url==HOME
     assert not errors,errors
 
 
@@ -141,4 +167,4 @@ if __name__=='__main__':
         finally:
             server.terminate()
             server.wait()
-    print('PASS two Tilt players, walk-away cancellation, invitation, travel, shared chart and both scores')
+    print('PASS two Tilt players, walk-away cancellation, stale and cold-start alerts, mailbox travel, shared chart and both scores')

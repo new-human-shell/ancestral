@@ -73,11 +73,17 @@ import UserNotifications
     }
 
     static func notify(id: String, kind action: String) async {
-        let abc = action == "abc-invite" || action == "abc-cancel"
-        await display(id:id,kind:abc ? String(action.dropFirst(4)) : action,abc:abc)
+        let game: String
+        switch action {
+        case "abc-invite", "abc-cancel": game = "abc"
+        case "tilt-invite", "tilt-cancel": game = "tilt"
+        default: game = ""
+        }
+        let kind = game.isEmpty ? action : String(action.dropFirst(game.count + 1))
+        await display(id:id,kind:kind,game:game)
     }
 
-    private static func display(id: String, kind: String, abc: Bool) async {
+    private static func display(id: String, kind: String, game: String?) async {
         guard enabled, valid(id) else { return }
         let previous = defaults.string(forKey:last) ?? ""
         let event = kind + ":" + id
@@ -93,7 +99,9 @@ import UserNotifications
         let ticket = revision
         let content = UNMutableNotificationContent()
         content.title = "Ancestral"
-        if abc {
+        if game == "tilt" {
+            content.body = kind == "invite" ? "You’ve been invited to dance at Tilt." : "That Tilt dance invitation ended. Maybe next time."
+        } else if game == "abc" {
             content.body = kind == "invite" ? "You’ve been invited to play ABC House." : "That ABC House invitation ended. Maybe next time."
         } else {
             content.body = kind == "invite" ? "You’ve been invited to play foosball." : "Sorry, they walked away. Maybe next time."
@@ -129,7 +137,7 @@ import UserNotifications
         guard UIApplication.shared.applicationState == .background, defaults.string(forKey:last) == previous else { return true }
         if let alert = result["alert"] as? [String:Any], let id = alert["id"] as? String,
            let kind = alert["kind"] as? String {
-            await display(id:id,kind:kind,abc:alert["game"] as? String == "abc")
+            await display(id:id,kind:kind,game:alert["game"] as? String)
         } else if result["alert"] is NSNull, let previous, previous.hasPrefix("invite:") {
             await notify(id:String(previous.dropFirst(7)),kind:"clear")
         }
