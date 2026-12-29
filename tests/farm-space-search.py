@@ -41,6 +41,13 @@ def run(browser):
         results=options(q)
         assert results.first.get_attribute('data-destination')==code
         assert not any(' › '+code.title() in line for line in results.all_inner_texts())
+    assert ev("FarmVoid.plan('2026-12-14 SAN').town === 'san-diego-city'")
+    assert ev("FarmVoid.plan('2026-12-14 Escondido').town === 'cherokee-lane'")
+    for query,place in [('Zoo','san-diego-zoo'),('Safari Park','safari-park'),('Zoo Friends','san-diego-friends'),
+                        ('Peppa','san-diego-friends'),('Bluey','san-diego-friends')]:
+        assert options(query).first.get_attribute('data-destination')=='place-'+place,query
+    for query in ['Xiang','Luna']:
+        assert options(query).filter(has_text='Zoo').count(),query
     go('Old Jewry')
     assert ev("FarmLondon.here()==='jewry'")
     go('Ramya',True)

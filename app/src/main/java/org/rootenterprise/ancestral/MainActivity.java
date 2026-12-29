@@ -10,8 +10,12 @@ import android.database.ContentObserver;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Build;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.content.pm.ResolveInfo;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 import android.net.Uri;
 import android.provider.ContactsContract;
@@ -220,7 +224,74 @@ public final class MainActivity extends Activity {
         } catch (Exception invalid) { return false; }
     }
 
+    // WebView has no speechSynthesis. Bind on the first tap, never on launch.
+    private ZooVoice zooVoice;
+    private final class ZooVoice extends UtteranceProgressListener {
+        private TextToSpeech engine;
+        private String pending;
+        private boolean ready;
+        private int request;
+
+        void say(String line) {
+            pending = line;
+            try {
+                if (engine == null) {
+                    // Even a synchronous initialization failure must run after assignment.
+                    engine = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> init(status)));
+                } else if (ready && engine.speak(line, TextToSpeech.QUEUE_FLUSH, null,
+                        Integer.toString(++request)) != TextToSpeech.SUCCESS) unavailable();
+            } catch (RuntimeException error) { unavailable(); }
+        }
+
+        private void init(int status) {
+            if (zooVoice != this || !resumed) return;
+            try {
+                if (status == TextToSpeech.SUCCESS) {
+                    for (Voice voice : engine.getVoices()) {
+                        if (!Locale.US.equals(voice.getLocale()) || voice.isNetworkConnectionRequired()
+                                || voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                        if (engine.setVoice(voice) != TextToSpeech.SUCCESS) continue;
+                        engine.setOnUtteranceProgressListener(this);
+                        ready = true;
+                        say(pending); // Only the most recently tapped animal.
+                        return;
+                    }
+                }
+            } catch (RuntimeException error) { /* Missing or disconnected engine. */ }
+            unavailable();
+        }
+
+        @Override public void onStart(String id) {}
+        @Override public void onDone(String id) {}
+        @Override public void onError(String id) {
+            handler.post(() -> { if (Integer.toString(request).equals(id)) unavailable(); });
+        }
+        private void unavailable() {
+            if (zooVoice != this) return;
+            closeZooVoice();
+            if (resumed) toast("Check your offline US English voice to hear the animals.");
+        }
+    }
+
+    private void closeZooVoice() {
+        if (zooVoice == null) return;
+        TextToSpeech engine = zooVoice.engine;
+        zooVoice = null;
+        if (engine == null) return;
+        try { engine.stop(); } catch (RuntimeException ignored) {}
+        try { engine.shutdown(); } catch (RuntimeException ignored) {}
+    }
+
     private final class LocalStore {
+        @JavascriptInterface public void speakZoo(String text) {
+            if (text == null || text.length() > 140 || text.trim().isEmpty()
+                    || !text.matches("[^\\p{Cc}\\p{Zl}\\p{Zp}<>]+")) return;
+            runOnUiThread(() -> {
+                if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+                if (zooVoice == null) zooVoice = new ZooVoice();
+                zooVoice.say(text);
+            });
+        }
         @JavascriptInterface public void physical(String id,String kind,String data) {
             runOnUiThread(() -> {
                 if (phone != null && resumed) phone.open(id,kind,data);
@@ -689,6 +760,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         resumed=false;
+        closeZooVoice();
         if(gpt!=null)gpt.pause();
         syncPorchVisibility();
         if (observingSms) {
@@ -700,6 +772,7 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy() {
+        closeZooVoice();
         if(gpt!=null)gpt.destroy();
         clearClip();
         if(mailbox!=null)mailbox.close();

@@ -24,7 +24,7 @@ window.FarmWeNotices=(()=>{
     "Nothing happens in order."
 ];
   const zones={
-    edmonton:'MST',santabarbara:'PST',escondido:'PST',losangeles:'PST',seattle:'PST',austin:'CST',
+    edmonton:'MST',santabarbara:'PST',escondido:'PST',sandiego:'PST',losangeles:'PST',seattle:'PST',austin:'CST',
     boone:'EST',charlotte:'EST',wilmington:'EST',waterloo:'EST',newyork:'EST',london:'GMT',
     paris:'CET',hyderabad:'IST',changchun:'CST',shanghai:'CST',fujian:'CST',yunnan:'CST',beijing:'CST'
   };
@@ -64,8 +64,9 @@ window.FarmWeNotices=(()=>{
     const here=FarmGame.inspect().area==='we-'+id;
     const n=(FarmTowns.all.findIndex(c=>c.id===id)+(here?3:0)+offset)%leaves.length;
     const door=FarmWeDoors.door(id);
+    const page=id==='sandiego'&&!here?'You can share a story with a hundred people and still have the whole story to take home.':leaves[n];
     const root=show('A loose page',city(id),'<h3>FUNDAMENTAL TRUTHS</h3>'+
-      '<p class="we-fragment">'+esc(leaves[n])+'</p><footer>Radicalize</footer>'+
+      '<p class="we-fragment">'+esc(page)+'</p><footer>Radicalize</footer>'+
       '<button type="button" class="btn">Turn over</button>');
     const flip=root.querySelector('button');
     const line=root.querySelector('.we-fragment');
@@ -73,7 +74,7 @@ window.FarmWeNotices=(()=>{
     flip.onclick=()=>{
       rev=!rev;flip.textContent=rev?'Turn back':'Turn over';
       line.classList.toggle('we-pencil',rev);
-      line.textContent=rev?'Someone has pencilled in a change of venue. “Meet '+door.detail+'. Bring a chair.”':leaves[n];
+      line.textContent=rev?'Someone has pencilled in a change of venue. “Meet '+door.detail+'. Bring a chair.”':page;
     };
     if(here){
       const next=document.createElement('button');
@@ -82,9 +83,10 @@ window.FarmWeNotices=(()=>{
     }
   }
   function poster(id){
+    const notes=id==='sandiego'?['The old classroom has closed. Look for the brass mark on the boathouse hatch. Our new classroom is just below the pier.']:history;
     const root=show('Condemned · LD',city(id),'<h3>Learn Different™</h3>'+
       '<footer>Radicalize · III · History</footer>'+
-      history.map(s=>'<p>'+esc(s)+'</p>').join('')+
+      notes.map(s=>'<p>'+esc(s)+'</p>').join('')+
       '<p class="we-stamp">Meetings at 8:00am ('+zones[id]+').</p>');
     root.classList.add('we-posted');
   }

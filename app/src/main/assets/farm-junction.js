@@ -8,6 +8,7 @@ window.FarmJunction=(()=>{
     boone:['college','lodge','#bf7132','fir','pool'],
     charlotte:['porch','lodge','#357c63','oak','field'],
     wilmington:['porch','porch','#3e86a0','oak','pool'],
+    sandiego:['mission','lodge','#20837b','palm','pool'],
     escondido:['mission','mercado','#bf502c','palm','dust'],
     santabarbara:['mercado','mission','#287d81','palm','pool'],
     losangeles:['dome','deco','#337778','palm','dust'],

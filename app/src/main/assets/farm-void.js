@@ -124,8 +124,8 @@ window.FarmVoid=(()=>{
     let destination=input,city;
     for(const c of FarmTowns.all){
       const aliases=[c.id,c.name.toLowerCase()];
-      // Boone shares Charlotte's airport. CLT means Charlotte.
-      if(c.id!=='boone')aliases.push(c.code.toLowerCase());
+      // Shared airport codes go to their home cities, Charlotte and San Diego.
+      if(c.id!=='boone'&&c.id!=='escondido')aliases.push(c.code.toLowerCase());
       const match=aliases.find(k=>input.endsWith(' '+k));
       if(match){city=c;destination=input.slice(0,-match.length-1);break;}
     }

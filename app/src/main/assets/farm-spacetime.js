@@ -65,7 +65,7 @@ window.FarmSpaceTime=(()=>{
     return true;
   }
   const globe=[
-    ['North America','United States','austin boone charlotte escondido losangeles newyork santabarbara seattle wilmington','USA US America'],
+    ['North America','United States','austin boone charlotte escondido losangeles newyork sandiego santabarbara seattle wilmington','USA US America'],
     ['North America','Canada','edmonton waterloo'],
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],
@@ -119,7 +119,7 @@ window.FarmSpaceTime=(()=>{
         const key='district-'+p.district.id;
         parent=entries.get(key)||add(extras,key,p.district.label,null,p.district.terms,'region');
       }
-      const name=p.id==='london-street'?'Westminster · Under the clock':
+      const name=p.id==='london-street'?'Westminster · Under the clock':p.id==='san-diego-zoo'?'Zoo':
         p.title.startsWith(parent.name+' · ')?p.title.slice(parent.name.length+3):p.title;
       const trip=p.id==='london-street'||p.id==='london-river'?' Ramya 2023':'';
       add(parent,'place-'+p.id,name,()=>{

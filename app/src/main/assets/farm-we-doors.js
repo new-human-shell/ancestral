@@ -22,7 +22,8 @@ window.FarmWeDoors=(()=>{
     ['shanghai','shanghai-bund',127,221,'cellar','Customs House · service hatch','in a storeroom beneath the Bund'],
     ['fujian','fujian-village',120,241,'shed','Village · drying shed','in a tea shed across from the tulou'],
     ['yunnan','yunnan-city',24,149,'attic','Noodle stand · loft ladder','above the noodle stand in Kunming'],
-    ['beijing','beijing-lobby',74,112,'cellar','Stairwell · loose tile','under the stairs in the apartment block']
+    ['beijing','beijing-lobby',74,112,'cellar','Stairwell · loose tile','under the stairs in the apartment block'],
+    ['sandiego','san-diego-city',65,204,'cellar','Pier · boathouse hatch','beneath the boathouse on the pier']
   ].map(([id,area,x,y,style,label,detail])=>({id,area,x,y,style,label,detail}));
   const door=id=>addresses.find(a=>a.id===id);
   const street=id=>door(id)?.area;
@@ -241,7 +242,7 @@ window.FarmWeDoors=(()=>{
   }
   // At the old addresses the doors stay nailed shut. These fronts are part
   // of the approach from the airport, well away from the working doors.
-  const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,boone:49,
+  const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,sandiego:234,boone:49,
     charlotte:101,wilmington:76,losangeles:47,seattle:54,waterloo:215,newyork:38,
     london:240,paris:241,hyderabad:39,changchun:68,shanghai:49,fujian:244,
     yunnan:198,beijing:68};
@@ -252,11 +253,11 @@ window.FarmWeDoors=(()=>{
     const snow=['edmonton','boone','changchun'].includes(id);
     const tiles=['beijing','changchun','shanghai','fujian','yunnan'].includes(id);
     const brick=['newyork','charlotte','london','paris','hyderabad'].includes(id);
-    const coast=['wilmington','seattle','waterloo','santabarbara'].includes(id);
+    const coast=['wilmington','seattle','waterloo','santabarbara','sandiego'].includes(id);
     const iron=['austin','edmonton','losangeles','charlotte','seattle'].includes(id);
     const facade={
       seattle:'#4c7473',santabarbara:'#a16e3b',wilmington:'#9f8a62',waterloo:'#686638',
-      austin:'#7c5936',edmonton:'#627c8c',escondido:'#af7646',boone:'#984b38',
+      austin:'#7c5936',edmonton:'#627c8c',escondido:'#af7646',sandiego:'#488499',boone:'#984b38',
       shanghai:'#76686a',yunnan:'#986554',hyderabad:'#9f3c37',paris:'#66616e'
     }[id]||(tiles?'#988681':brick?'#a65643':'#987353');
     const trim=brick?'#d2a074':tiles?'#a65239':'#bda07a';

@@ -17,7 +17,7 @@ window.FarmCityIcons=(()=>{
   };
   const badges={
     edmonton:'ca',waterloo:'ca',austin:'tx',boone:'nc',charlotte:'nc',wilmington:'nc',
-    santabarbara:'cal',escondido:'cal',losangeles:'cal',newyork:'us',seattle:'us',
+    santabarbara:'cal',escondido:'cal',sandiego:'cal',losangeles:'cal',newyork:'us',seattle:'us',
     london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
   };
   function draw(canvas,id){
@@ -388,6 +388,21 @@ window.FarmCityIcons=(()=>{
         for(const x of [26,43])r(x,32,2,10,'#efb25b');
         for(let i=0;i<3;i++)r(23-i*2,42+i*2,25+i*4,2,i%2?ochre:coral);
         palm(6,47,27);palm(66,47,20);palm(77,45,16);
+        break;
+      case 'sandiego':
+        sky('noon',22,10,7);city(29,9,sea,slate,ice);water(29);
+        // The bridge rises over the harbor behind a red-sailed boat.
+        for(let x=0;x<80;x++){
+          const y=30-Math.round(8*Math.sin(x/28));
+          if(x%10===0)r(x,y,2,33-y,slate);
+          r(x,y,1,3,ink);dot(x,y,ivory);
+        }
+        r(40,5,1,34,ink);f([[41,5],[50,7],[41,9]],gold);
+        f([[39,8],[39,35],[22,35]],snow);f([[37,16],[37,33],[27,33]],ice);
+        f([[42,12],[56,35],[42,35]],red);f([[42,18],[47,26],[42,26]],lemon);
+        f([[20,36],[59,36],[51,42],[26,42]],ink);r(24,37,31,2,coral);
+        r(19,42,36,1,ivory);r(30,44,12,1,ice);r(46,44,7,1,ice);
+        palm(6,48,33);palm(73,48,23);
         break;
       case 'escondido':
         sky('peach',46,13,7);ridge(22,'#a76c75',7);ridge(28,pine,4);ridge(33,leaf,12);

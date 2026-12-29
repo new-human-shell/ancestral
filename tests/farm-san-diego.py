@@ -1,0 +1,93 @@
+"""Walk the San Diego trails, meet every friend and reopen Luna’s stamp book."""
+import os
+import runpy
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+from ways import reveal
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p, errors = farm['household'](browser, 10, 15)
+    p.context.set_offline(True)
+    p.set_default_timeout(4000)
+    p.set_default_navigation_timeout(60000)
+    p.evaluate("() => { window.greetings=[]; AncestralNative.speakZoo=line=>greetings.push(line); }")
+
+    def door(key, destination=None):
+        farm['walk'](p, 'portal', key, destination or key)
+        assert not errors, errors
+
+    def tap(selector):
+        button = p.locator('#modal ' + selector)
+        reveal(p, button)
+        button.tap()
+        p.clock.run_for(100)
+        assert not errors, errors
+
+    def meet(key):
+        tap(f'[data-stamp="{key}"]')
+        # The picture takes the player to the right path and walks to the friend.
+        for _ in range(20):
+            if p.locator('.zoo-line').is_visible():
+                return p.locator('.zoo-line').inner_text()
+            p.clock.run_for(400)
+        raise AssertionError((key, farm['data'](p)['area'], errors))
+
+    def stamps():
+        return p.evaluate("FarmLife.get('zooStamps', [])")
+
+    p.evaluate("FarmTowns.walk('sandiego')")
+    door('san-diego-city')
+    door('cherokee-lane')
+    assert p.evaluate('FarmTowns.key') == 'escondido'
+    door('garage', 'cherokee-house')
+    door('exit', 'cherokee-lane')
+    door('safari-park')
+    door('san-diego-zoo')
+    assert p.evaluate('FarmTowns.key') == 'sandiego'
+    door('san-diego-friends')
+    door('san-diego-city')
+    farm['walk'](p, 'look', 'book', 'modal')
+    keys = p.locator('[data-stamp]').evaluate_all('tiles=>tiles.map(t=>t.dataset.stamp)')
+    assert len(keys) == len(set(keys)) == 15 and not stamps()
+    assert {'bunny', 'elephant', 'puppy', 'kitty'} <= set(keys)
+    for index, key in enumerate(keys, 1):
+        line = meet(key)
+        assert line and key in stamps() and len(stamps()) == index, (key, stamps())
+        if key == 'bunny':
+            assert 'Fluffbutts' in line
+            for beat, selector in enumerate(['.zoo-play', '[data-choice=play]', '.zoo-play'], 1):
+                tap(selector)
+                assert f'{beat} / 3' in p.locator('[data-choice=play]').inner_text()
+            assert 'Three' in p.locator('.zoo-line').inner_text()
+        if key == 'elephant':
+            assert 'Xiangs' in line and 'Xiang' in p.locator('#modal-title').inner_text()
+            tap('[data-choice=listen]')
+            spoken = p.evaluate('greetings')
+            assert spoken == [line.replace('Xiang', 'Shyahng')], (spoken, line)
+        tap('[data-choice=book]')
+        assert p.locator('[data-stamp] b').count() == index
+    assert '15 / 15' in p.locator('#modal-title').inner_text()
+    p.reload()
+    p.clock.run_for(300)
+    assert set(stamps()) == set(keys)
+    # The same elephant lives on both trails. A second hello earns no new stamp.
+    p.evaluate("FarmTowns.walk('sandiego')")
+    door('san-diego-city')
+    door('safari-park')
+    farm['walk'](p, 'look', 'elephant', 'modal')
+    assert 'Xiangs' in p.locator('.zoo-line').inner_text()
+    tap('[data-choice=book]')
+    assert len(stamps()) == p.locator('[data-stamp] b').count() == 15
+    assert not errors, errors
+    p.context.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS San Diego, Cherokee Lane, zoo trails, greetings, play and saved stamps')

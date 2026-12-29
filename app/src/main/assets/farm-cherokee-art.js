@@ -104,6 +104,7 @@ window.FarmCherokeeArt=(()=>{
     r(40,197,4,27,brown);sign(42,187,'CHEROKEE LN',teal);
     r(333,211,4,22,brown);sign(335,203,'PLAZA   ',teal);
     for(let i=0;i<4;i++)r(345+i,206+i,1,7-2*i,cream);
+    r(124,241,4,13,brown);sign(126,235,'SAFARI PARK',teal);
     sign(190,278,'ESCONDIDO',wine);
     e(194,201,11,3,'#603d3244');r(194,188,2,9,cream);r(190,192,10,2,cream);
   }
@@ -334,6 +335,7 @@ window.FarmCherokeeArt=(()=>{
     if(outside){
       hill(a,t);
       door('exit','escondido','Back to the moving boxes',190,286,'down',64,28);
+      door('safari-park','safari-park','Shuttle to San Diego Zoo Safari Park',126,253,'up',72,26);
       door('garage','cherokee-house','Through the garage',157,181,'up',72,60);
       door('front','cherokee-up','Front steps · main floor',237,181,'up',52,82);
       door('plaza','cherokee-plaza','Escondido Hills Plaza',338,221,'right',62,40);

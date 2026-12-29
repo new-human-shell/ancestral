@@ -28,9 +28,11 @@ def run(browser):
     def book(to):
         tap('book-flight')
         tap('to-'+to)
-        if to!='boone':
-            quote=p.evaluate("to=>FarmFlightTimes.plan({from:FarmTowns.key,to})",to)
-            info=p.locator('#modal').inner_text()
+        quote=p.evaluate("to=>FarmFlightTimes.plan({from:FarmTowns.key,to})",to)
+        info=p.locator('#modal').inner_text()
+        if not quote['hours']:
+            assert ('Mountain coach' if to=='boone' else 'Coastal shuttle') in info,info
+        else:
             assert str(quote['hours'])+' real minute' in info,info
             if quote['via']:assert quote['via'] in info,info
         tap('buy-ticket')
@@ -65,7 +67,7 @@ def run(browser):
     def fly(id,mode='wait',arrival='airport'):
         walk('board')
         tap('board-flight')
-        if id=='boone':
+        if id=='boone' or mode=='shuttle':
             assert not active()
             tap('land')
         else:
@@ -223,6 +225,13 @@ def run(browser):
     phone()
     at('london')
     assert not active() and p.evaluate("FarmLife.get('usedPasses').length")==9
+    walk('tickets')
+    book('sandiego')
+    fly('sandiego')
+    for destination in ['escondido','sandiego']:
+        walk('tickets')
+        book(destination)
+        fly(destination,'shuttle')
     assert not errors,errors
     p.close()
 

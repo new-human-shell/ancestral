@@ -37,7 +37,7 @@ def run(browser):
     }""")
     if os.environ.get('CITY_SHEET'):page.screenshot(path=os.environ['CITY_SHEET'],full_page=True)
     assert not errors,errors
-    assert len(results)==19
+    assert len(results)==20
     assert len({tuple(item['scene']) for item in results})==len(results)
     flags={}
     for item in results:
@@ -46,7 +46,7 @@ def run(browser):
         flags[item['id']]=tuple(item['flag'])
     assert len(set(flags.values()))==9
     for group in ['edmonton waterloo','beijing changchun yunnan fujian shanghai','newyork seattle',
-                  'boone charlotte wilmington','santabarbara escondido losangeles']:
+                  'boone charlotte wilmington','santabarbara escondido sandiego losangeles']:
         assert len({flags[k] for k in group.split()})==1
     page.close()
 
@@ -54,4 +54,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS 19 distinct, repeatable Space Time postcards with regional flags')
+    print('PASS 20 distinct, repeatable Space Time postcards with regional flags')

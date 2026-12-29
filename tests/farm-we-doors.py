@@ -25,7 +25,7 @@ def run(browser):
         page.clock.run_for(1500)
 
     doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id))')
-    assert all(doors) and len(doors) >= 19
+    assert all(doors) and len(doors) >= 20
     assert [q['id'] for q in doors if q['style'] == 'church'] == ['austin']
     for q in doors:
         city, street = q['id'], q['area']

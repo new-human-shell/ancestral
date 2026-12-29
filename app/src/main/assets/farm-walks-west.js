@@ -135,6 +135,49 @@ window.FarmWalksWest=(()=>{
     f([[x+2,y-h+6],[x+2,y-4],[x+h*.4,y-4]],color);
     r(x-10,y-3,21,2,ink);r(x-8,y-1,16,2,cedar);r(x-12,y+1,23,1,foam);
   }
+  function sandiego(a,t){
+    const {r,e,f,box,line}=a;
+    sky(a,t,85,72);
+    ridge(a,t,59,6,17,['#9fa4be','#7172a46a','#4a4979']);
+    water(a,t,73,47,'#52bfcf','#2881a7');
+    // Downtown towers at the north end of the bay.
+    for(let x=133;x<280;x+=14){
+      const h=12+n(x,5)%25,y=73-h;
+      box(x+2,y-4,9,6,slate,ink,cream);box(x,y,14,h,'#476e94',slate,azure);
+      for(let j=y+3;j<70;j+=4)for(let i=x+2;i<x+12;i+=4)
+        r(i,j,2,2,t.night?(n(i,j)%3?honey:ink):'#add8df');
+      r(x+2,75,9,2+h%7,shade);
+    }
+    // Coronado Bridge climbs across the water.
+    for(let x=0;x<180;x++){
+      const y=69-Math.round(14*Math.sin(x/56));
+      if(x%24===0){
+        f([[x-4,y],[x+5,y],[x+2,y+11],[x+2,78],[x-1,78],[x-1,y+11]],slate);
+        r(x-1,y+4,1,73-y,cream);r(x-4,78,8,1,foam);
+      }
+      r(x,y,1,4,slate);r(x,y,1,1,cream);
+    }
+    sail(a,77,92,37,coral);sail(a,183,84,23,honey);
+    brick(a,117,81,['#b5684a','#efa568','#f4ba7b','#e29a67']);
+    rail(a,118,true);
+    for(const [x,h,dx] of [[16,66,6],[43,75,-8],[267,85,-9]])palm(a,x,120,h,dx);
+    // A life ring on the rail.
+    e(141,107,12,12,ink);e(141,107,11,11,coral);
+    r(139,96,5,22,foam);r(130,105,22,5,foam);
+    e(141,107,7,7,walnut);e(141,107,6,6,azure);r(136,105,11,4,cream);
+    grass(a,192,['#8bc251','#80b64c','#9dce51',leaf,lime]);
+    for(let x=5;x<300;x+=27)shrub(a,x,211+n(x,4)%16,17,[fir,jade,lime],x%2?coral:honey);
+    for(let x=-12;x<305;x+=32)shrub(a,x,248,19,[fir,leaf,lime],cream);
+    palm(a,52,244,53,-9);palm(a,204,247,52,7);
+    dusk(a,t,45);
+    return {name:'San Diego Bay',look:{x:141,y:127,label:'Life ring',
+      line:'Peek through the ring! A pelican folds its wings, dives for a fish and pops up on the other side of the sailboat.',
+      night:'See the two little moons? One is in the sky. The other bobs on the waves under the bridge.'},
+      animate(p,c){
+        wink(p.rect,c,93,4);gull(p.rect,c*12%340-30,28+6*Math.sin(c*.6),c);
+        gull(p.rect,c*12%340-45,23+6*Math.sin(c*.6),c+.8);
+      }};
+  }
   function santabarbara(a,t){
     const {r,e,f,line,box,stamp}=a;
     sky(a,t,108,68);
@@ -536,5 +579,5 @@ window.FarmWalksWest=(()=>{
         }
       }};
   }
-  return {santabarbara,losangeles,escondido,seattle,edmonton};
+  return {santabarbara,losangeles,escondido,sandiego,seattle,edmonton};
 })();

@@ -189,6 +189,12 @@ window.FarmOverworld=(()=>{
       ...['jeff','rick','vicky','eric'].map((key,i)=>make('boone-'+key,['Jeff','Rick','Vicky','Eric'][i],'books',['Jeff Hirst','Rick Klima','Vicky Klima','Eric Marland'][i]+' · office','Walker Hall')),
       make('boone-garwood','Garwood','tower','Physics · Garwood Hall','physics astronomy')
     ],'Boone mathematics');
+    area('roads','sandiego','San Diego','palm','San Diego · California','coast',[
+      make('san-diego-city','Waterfront','boat','San Diego · Waterfront','bay harbor SAN California'),
+      make('san-diego-zoo','Zoo','garden','San Diego Zoo','Luna Fluffbutts Xiangs 象 bunny bunnies puppy puppies kitty kitties elephants piglet red panda'),
+      make('san-diego-friends','Zoo Friends','garden','Zoo · Friends Plaza','Zoo Friends Luna Peppa Pig George Pig Bluey Bingo Zootopia Judy Hopps Nick Wilde'),
+      make('safari-park','Safari Park','palm','San Diego Zoo Safari Park','Escondido Luna animals giraffe rhino fox Fluffbutts Xiangs 象 elephants bunny red panda')
+    ],'California');
     area('roads','cherokee','Cherokee Ln','house','Cherokee Lane · Escondido','field',[
       make('cherokee-lane','Cherokee Ln','house','Cherokee Lane','Escondido California'),
       make('cherokee-house','Garage','car','The stairs to the house','Escondido'),

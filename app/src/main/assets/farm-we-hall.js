@@ -263,6 +263,19 @@ window.FarmWeHall=(()=>{
       ['小一','一样的放一起。 Put the matching ones together. Now count.'],
       ['阿达','Zero’s lost a file. I’m drawing a map of the folders so it can find its way back.'],
       ['大卫','I followed the snip snip snip. Is this where we make rockets?']
+    ],
+    sandiego:[
+      ['Ruth','Fold a wing down just a little. See how she skims the waves like a pelican?'],
+      ['Jonah','My paper dove can fly all the way to the bunny pen!'],
+      ['Miriam','The letters look backwards on the stamp. Try it on the corner of my page.'],
+      ['Samuel','I stamped a row of paw prints. Can you guess who went this way?'],
+      ['Emmy','Two squares for a bridge, then one more. Will your boat fit underneath?'],
+      ['Felix','These four little tiles make one big square. Watch me turn it into a window.'],
+      ['Caroline','Let’s turn the Earth until the sun comes up over the zoo.'],
+      ['Zero','I counted the birds before they took off. You count them when they land.'],
+      ['One','The smallest gull goes first. She knows where to find the fish.'],
+      ['Grace','I’m teaching the computer to tell a paw print from a hoof print.'],
+      ['David','Three, two, one… wait! We forgot to pack the rocket snacks.']
     ]
   };
   function work(){

@@ -69,8 +69,8 @@ def run(browser):
       }
       return rows;
     }""")
-    assert len(rows)==len({r['line'] for r in rows})==19*11
-    assert sum('teacher' in r['tag'] and r['age']>18 for r in rows)==19*3
+    assert len(rows)==len({r['line'] for r in rows})==20*11
+    assert sum('teacher' in r['tag'] and r['age']>18 for r in rows)==20*3
     assert {r['project'] for r in rows}=={'dove','two-names','bridge','open-math','computer'}
     assert any('రా' in r['line'] for r in rows) and any('一样' in r['line'] for r in rows)
     page.clock.run_for(2000)

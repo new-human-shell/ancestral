@@ -22,7 +22,8 @@ window.FarmFlights=(()=>{
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
     changchun:'Jilin · Tram 54 & Jingyuetan',shanghai:'The Bund & Yu Garden',
     fujian:'Xiamen · the coast & the village',yunnan:'Kunming · Shilin & rice terraces',
-    beijing:'Tiananmen Square · the hutongs',santabarbara:'Isla Vista & UCSB',escondido:'San Diego, then on to Cherokee Lane'
+    beijing:'Tiananmen Square · the hutongs',santabarbara:'Isla Vista & UCSB',
+    escondido:'Cherokee Lane · Zoo Safari Park',sandiego:'Waterfront · San Diego Zoo'
   };
   function family(){
     const date=day(),leg=FarmLife.get('familyFlightLeg',0);
@@ -39,7 +40,8 @@ window.FarmFlights=(()=>{
     return null;
   }
   const ready=t=>t.from===origin().id&&t.date===day();
-  const ground=t=>[t.from,t.to].every(id=>id==='charlotte'||id==='boone');
+  const ground=t=>city(t.from).code===city(t.to).code;
+  const service=t=>t.to==='boone'?'Mountain coach':'Coastal shuttle';
   function route(t){
     const a=city(t.from),b=city(t.to);
     return ground(t)?a.name+' → '+b.name:a.code+' → '+b.code+(t.family&&t.to==='charlotte'?' → AUS':t.to==='boone'?' → Boone':'');
@@ -75,7 +77,7 @@ window.FarmFlights=(()=>{
     const choices=[
       FarmPage.group('North America',[
         region('Carolina',['charlotte','wilmington','boone']),
-        FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido']),region('Northwest',['seattle'])].filter(Boolean)),
+        FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido','sandiego']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton']),region('Great Lakes & Atlantic',['waterloo','newyork'])])
       ],'US & Canada'),
       region('Europe',['london','paris']),FarmPage.group('Asia',[region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
@@ -86,7 +88,7 @@ window.FarmFlights=(()=>{
   function view(t,source,buy=false){
     const to=city(t.to);
     const info=t.family?'Jason, Mei, Luna & Ramya · Jan 2, 2027':
-      ground(t)?'Mountain coach · same gate':hints[t.to];
+      ground(t)?service(t)+' · same gate':hints[t.to];
     let action;
     if(buy){
       action=['Get free ticket',()=>{
@@ -116,7 +118,7 @@ window.FarmFlights=(()=>{
     const {box,r,line,text}=FarmPlacesArt.kit(root.querySelector('canvas'));
     const shade=used?slate:teal;
     r(0,0,166,54,cream);r(0,0,166,13,shade);r(0,13,166,1,sun);
-    text(57,4,ground(t)?'MOUNTAIN COACH':t.family?'FAMILY PASS':'BOARDING PASS',ivory);text(142,4,'GATE 1',ivory);
+    text(57,4,ground(t)?service(t).toUpperCase():t.family?'FAMILY PASS':'BOARDING PASS',ivory);text(142,4,'GATE 1',ivory);
     text(24,20,city(t.from).code,ink,2);text(88,20,ground(t)?'BUS':city(t.to).code,ink,2);
     line(43,24,67,24,red,2);line(62,19,67,24,red,2);line(62,29,67,24,red,2);
     text(55,39,city(t.to).name.toUpperCase(),shade);
@@ -163,8 +165,9 @@ window.FarmFlights=(()=>{
     return true;
   }
   function coach(t){
-    const root=FarmPage.show(route(t),FarmPage.canvas(164,74,'Coach to Boone')+FarmPage.fine('Charlotte · Coach to Boone'),[
-      ['Get off the coach',()=>land(t),'land']
+    const ride=city(t.from).name+' · '+(t.to==='boone'?'Coach':'Shuttle')+' to '+city(t.to).name;
+    const root=FarmPage.show(route(t),FarmPage.canvas(164,74,ride)+FarmPage.fine(ride),[
+      [t.to==='boone'?'Get off the coach':'Get off the shuttle',()=>land(t),'land']
     ],'flights');
     const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const night=FarmDay.time().night;

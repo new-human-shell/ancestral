@@ -16,7 +16,7 @@ def run(browser):
     p.set_default_timeout(4000)
     ev = p.evaluate
     towns = ev("FarmTowns.all.map(t=>t.id)")
-    assert len(towns) == 19
+    assert len(towns) == 20
 
     def step():
         p.clock.run_for(150)
@@ -49,7 +49,7 @@ def run(browser):
         })""")
         groups = ev("""[...modal.querySelectorAll('.st-tiles')].map(g=>[
           g.previousElementSibling.textContent,[...g.children].map(b=>b.dataset.city)])""")
-        assert [(name, len(ids)) for name, ids in groups] == [('North America', 11), ('Europe', 2), ('Asia', 6)]
+        assert [(name, len(ids)) for name, ids in groups] == [('North America', 12), ('Europe', 2), ('Asia', 6)]
         assert sorted(city for _, ids in groups for city in ids) == sorted(towns)
         assert groups[1][1] == ['london', 'paris']
         assert 'hyderabad' in groups[2][1] and 'edmonton' in groups[0][1]
@@ -89,7 +89,7 @@ def run(browser):
     p.locator('#st [type=date]').fill('')
     p.tap('[data-city=paris]')
     step()
-    assert ev("modal.open && FarmTowns.key==='beijing'")
+    assert ev("modal.open && FarmTowns.key") == towns[-1]
     assert 'valid' in p.locator('.st-msg').inner_text()
     p.locator('#st [type=date]').fill('2023-09-21')
     p.locator('#st [type=time]').fill('10:00')
@@ -103,4 +103,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('PASS one-tap Space Time travel to all 19 cities, small screens, folders, globe and dates')
+    print('PASS one-tap Space Time travel to all 20 cities, small screens, folders, globe and dates')

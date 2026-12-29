@@ -15,7 +15,7 @@
 window.FarmFlightTimes=(()=>{
   const ports={
     wilmington:'ILM',charlotte:'CLT',boone:'CLT',austin:'AUS',edmonton:'YEG',waterloo:'YKF',
-    santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',seattle:'SEA',newyork:'JFK',
+    santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',seattle:'SEA',newyork:'JFK',
     london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
     shanghai:'PVG',fujian:'XMN',yunnan:'KMG'
   };
@@ -123,7 +123,7 @@ window.FarmFlightTimes=(()=>{
   }
   function plan(ticket){
     const a=ports[ticket?.from],b=ports[ticket?.to];
-    if(a==='CLT'&&b==='CLT'&&ticket.from!==ticket.to)return {hours:0,ms:2600,via:''};
+    if(a&&a===b&&ticket.from!==ticket.to)return {hours:0,ms:2600,via:''};
     if(!network.has(a)||!network.has(b)||a===b)return {hours:0,ms:0,via:''};
     const flight=itinerary(a,b);
     const hours=Math.max(1,Math.round(flight.minutes/60));

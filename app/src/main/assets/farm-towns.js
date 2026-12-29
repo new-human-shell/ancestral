@@ -21,7 +21,8 @@ window.FarmTowns=(()=>{
     ['shanghai','Shanghai','PVG',31.230,121.474,'Shanghai, China','shanghai-bund','THE BUND','shanghai-garden','YU GARDEN'],
     ['fujian','Fujian','XMN',24.479,118.089,'Xiamen, Fujian','fujian-coast','XIAMEN','fujian-village','VILLAGE'],
     ['yunnan','Yunnan','KMG',25.038,102.718,'Kunming, Yunnan','yunnan-city','KUNMING','yunnan-hills','YUANYANG'],
-    ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT']
+    ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT'],
+    ['sandiego','San Diego','SAN',32.716,-117.161,'San Diego, CA','san-diego-city','WATERFRONT','san-diego-zoo','ZOO']
   ].map(([id,name,code,lat,lon,place,left,l,right,r])=>({id,name,code,lat,lon,place,left,l,right,r}));
   const city=k=>all.find(c=>c.id===k);
   const here=()=>city(FarmLife.get('townId'))||city('austin');
@@ -33,7 +34,7 @@ window.FarmTowns=(()=>{
   // are clockwise from north on a local equirectangular projection.
   const links=[
     ['edmonton','santabarbara'],['santabarbara','losangeles'],['losangeles','escondido'],
-    ['escondido','austin'],['austin','edmonton'],
+    ['escondido','sandiego'],['escondido','austin'],['austin','edmonton'],
     ['austin','boone'],['boone','charlotte'],['charlotte','wilmington'],
     ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
     ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing'],
@@ -80,7 +81,7 @@ window.FarmTowns=(()=>{
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
     fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
-    boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*)$/
+    boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^san-diego-/
   };
   const cityFor=k=>window.FarmWeRegion?.has(k||'')?k.slice(3):Object.keys(known).find(id=>known[id].test(k||'outside'))||'';
   function report(k){
@@ -148,9 +149,10 @@ window.FarmTowns=(()=>{
   paths('santabarbara','garden campus-courtyard:lecture');
   paths('campus-courtyard','campus-office campus-class campus-meeting campus-tide');
   paths('campus-class','campus-dig:trap');
-  paths('cherokee-lane','cherokee-house cherokee-up cherokee-plaza');
+  paths('cherokee-lane','cherokee-house cherokee-up cherokee-plaza safari-park');
   paths('cherokee-up','cherokee-top');
   paths('cherokee-plaza','cherokee-lisa cherokee-bar');
+  paths('san-diego-zoo','san-diego-friends');
   paths('escondido','escondido-house');
   paths('escondido-house','escondido-low');
   const routable=k=>parent.has(k)||all.some(c=>c.left===k||c.right===k)||k==='parents';
@@ -174,6 +176,10 @@ window.FarmTowns=(()=>{
     }
     const byId=id=>targets.find(t=>t.id===id);
     const toward=to=>to&&targets.find(t=>t.to===to);
+    if(!local&&!has(stop)){
+      const direct=toward(stop);
+      if(direct)return direct;
+    }
     if(k==='airport')return byId('exit');
     if(k==='town-walk')return byId(local&&stop==='airport'?'exit':'town');
     if(k==='crossroads'){
@@ -273,6 +279,21 @@ window.FarmTowns=(()=>{
         hitbox:{x:x-wide,y:y-72,w:wide*2,h:75}});
       if(i===1)targets.at(-1).verb=c.id==='boone'?'Walk to bus':'Walk to airport';
       if(id==='duck-pond')targets.at(-1).arriveAt='pond';
+    }
+    // Both buildings are off-screen on a phone. These small trail signs
+    // beside the landing let a player head straight for either entrance.
+    if(c.id==='sandiego'){
+      for(const [i,dx,half] of [[0,-1,31],[2,1,22]]){
+        const gate=targets[i],x=spawn.x+dx*47,y=spawn.y;
+        gate.arrival=spawn;
+        brush.e(x,y,9,2,'#42664c');
+        box(x-2,y-11,5,12,'#9f542d',shade,'#efb95c');
+        box(x-half,y-22,half*2+1,16,i?'#236653':navy,shade,'#ffd873');
+        text(x-dx*4,y-16,gate.label,cream);
+        for(let j=0;j<5;j++)r(x+dx*(half-4-j),y-14-j,1,j*2+1,'#ffde76');
+        targets.push({...gate,id:gate.id+'-sign',x,y,dir:dx<0?'left':'right',
+          hitbox:{x:x-half-2,y:y-25,w:half*2+5,h:28}});
+      }
     }
     // The portal stays on the trail, so a straight walk always works.
     // Its board has its own hit area on the grass beside the trail.

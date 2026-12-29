@@ -68,6 +68,10 @@ North is up, west is left. **Map** shows the little towns across North America. 
 
 For a different city, choose **Other cities · Flights**. Use **Cars** to get to the local airport, the first stop in the list. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
+In **Space Time**, search for **San Diego** and choose **Zoo** at the crossroads. Tap a bunny to meet the Fluffbutts or an elephant to meet the Xiangs (象). Tap **Listen** to hear the greeting with an installed English voice. Tap the picture three times to play. Open the **Stamp book** and pick any picture to walk to that friend, even before earning their star.
+
+Look for Peppa, George, Bluey, Bingo, Judy and Nick in **Friends Plaza**. Visit **Safari Park** for the giraffe and rhino. The shuttle outside the park goes to Cherokee Lane in Escondido. You can also get there from the San Diego waterfront.
+
 Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. The road to Waxhaw starts in Charlotte.
 
 Jason, Mei, Luna and Ramya stay in Wilmington from December 20, 2026 until their flight on January 2, 2027. Scarlett and Charlie keep Solomon company at Yayayay House. **Flights → Family trip** shows both legs. AA6089 leaves Wilmington at 4:11 PM Eastern and reaches Charlotte at 5:37 PM. AA1847 leaves Charlotte at 6:59 PM Eastern and reaches Austin at 8:59 PM Central. Home switches to Austin when the family leaves Wilmington, even if you skip the flight.
