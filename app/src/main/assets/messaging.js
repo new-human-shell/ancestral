@@ -14,7 +14,7 @@ const Inbox = (() => {
 
   function request(action, payload = {}) {
     return new Promise((resolve, reject) => {
-      if (!native?.mailRequest) return reject(Error('Install the Android update to use your Ancestral inbox.'));
+      if (!native?.mailRequest) return reject(Error('Update Ancestral to open your inbox.'));
       const id = uid();
       const timeout = setTimeout(() => {
         calls.delete(id);
@@ -182,13 +182,13 @@ const Inbox = (() => {
   }
 
   function editFooter() {
-    showModal('SMS footnote','sms-footer',
+    showModal('Text signature','sms-footer',
       '<label class="mail-footer"><input type="checkbox" name="enabled" ' + (state.settings.smsFooterEnabled === false ? '' : 'checked')
       + '> Add a footnote to phone texts</label><label class="field"><span>Footnote text</span><textarea name="footer" maxlength="1200">'
       + esc(state.settings.smsFooter ?? footer) + '</textarea></label>' + foot(), values => {
         state.settings.smsFooterEnabled = values.has('enabled');
         state.settings.smsFooter = String(values.get('footer') || '').trim();
-        save(); closeModal(); render(); toast('SMS footnote saved');
+        save(); closeModal(); render(); toast('Text signature saved');
       });
   }
 
@@ -264,7 +264,7 @@ const Inbox = (() => {
   }
 
   function listPage() {
-    return pageHead('Messages','',textBtn('SMS footnote','sms-footer')) + '<div id="mail-account" class="panel">' + inboxHeader()
+    return pageHead('Messages','',textBtn('Text signature','sms-footer')) + '<div id="mail-account" class="panel">' + inboxHeader()
       + '</div>'+carrierPanel()+'<div id="mail-requests">' + requests() + '</div><p id="mail-list-error" class="mail-error" role="status"></p>'
       + '<div id="mail-members">' + members() + '</div>';
   }
@@ -281,8 +281,7 @@ const Inbox = (() => {
     if (!myPhone) return statusLoaded ? 'To text them now, tap Phone text. Have an old Ancestral inbox? Restore it below.' : 'Opening your inbox…';
     if (!thread.peer) return 'Edit the phone number to include its country code.';
     if (thread.error) return esc(thread.error) + ' ' + textBtn('Retry','mail-refresh');
-    if (thread.registered === false) return 'This number has no Ancestral inbox. '+textBtn('Invite them to play','mail-invite-person')
-      + ' or choose Phone text.';
+    if (thread.registered === false) return 'This number has no Ancestral inbox. Invite them below or choose Phone text.';
     if (thread.registered === true) return 'This number has an Ancestral inbox.';
     return 'Checking this number’s inbox…';
   }
@@ -301,12 +300,12 @@ const Inbox = (() => {
 
   function smsOptions(access, id) {
     if (access.composerOnly) return '<details class="mail-options"><summary>Text options</summary>'
-      + textBtn('Edit SMS footnote','sms-footer') + '</details>';
+      + textBtn('Edit text signature','sms-footer') + '</details>';
     const read = access.read ? '' : btn('Allow SMS history','request-sms','read','small');
     const send = access.send ? '' : btn('Allow sending here','request-sms','send','small');
     return '<details class="mail-options"><summary>SMS options</summary><div class="actions">'
        + read + send + roleButton(access) + btn(access.roleHeld?'Open another SMS app':'Open SMS app','open-sms',id,'small') + '</div>'
-      + textBtn('Edit SMS footnote','sms-footer')
+      + textBtn('Edit text signature','sms-footer')
       + (access.roleAvailable && !access.roleHeld ? smsRoleNote : '') + '</details>';
   }
 
@@ -336,10 +335,10 @@ const Inbox = (() => {
     const draft = sms && 'smsDraft' in view ? view.smsDraft : state.drafts[p.id] || '';
     return heading + (temporary ? '' : channels) + '<p class="mail-status" id="mail-status">' + status + '</p>' + options
       + '<div class="chat-log" id="chat-log">' + (sms ? '' : cloudLog(thread)) + '</div>' + (compose ? '<div class="sms-compose">'
-      + '<label class="field"><span>' + (draftOnly ? 'Save a draft' : 'Write a message') + '</span><textarea id="sms-body" maxlength="' + (sms ? 6000 : 4096)
-      + '" placeholder="What shall we build together?">' + esc(draft) + '</textarea></label>'
-      + (sms && footerText ? '<details class="mail-options"><summary>SMS footnote included</summary><p>' + esc(footerText) + '</p></details>' : '')
-      + '<div class="actions"><button type="button" class="btn green" data-act="send-message" data-id="' + escAttr(p.id) + '"'
+      + '<label class="field"><span>' + (draftOnly ? 'Draft on this device' : 'Write a message') + '</span><textarea id="sms-body" maxlength="' + (sms ? 6000 : 4096)
+      + '" placeholder="Write a message…">' + esc(draft) + '</textarea></label>'
+      + (sms && footerText ? '<details class="mail-options"><summary>Text signature included</summary><p>' + esc(footerText) + '</p></details>' : '')
+      + '<div class="actions"><button type="button" class="btn green" '+(!sms && !statusLoaded ? 'hidden ' : '')+'data-act="send-message" data-id="' + escAttr(p.id) + '"'
       + (!sms && sending.has(peer) ? ' disabled' : '') + '>' + (sending.has(peer) && !sms ? 'Sending…' : composeLabel) + '</button></div></div>' : '<p class="muted">This sender uses a name and cannot receive SMS replies.</p>');
   }
 
@@ -384,7 +383,7 @@ const Inbox = (() => {
       } catch (e) {
         statusError = e.message;
         if (tab === 'messages' && !detail && $('#mail-account')) $('#mail-account').innerHTML = inboxHeader();
-        if (tab === 'messages' && detail && view.channel !== 'sms' && $('#mail-status')) $('#mail-status').textContent = statusError;
+        if (tab === 'messages' && detail && view.channel !== 'sms' && $('#mail-status')) $('#mail-status').innerHTML = cloudStatus(activeThread);
       }
       return;
     }

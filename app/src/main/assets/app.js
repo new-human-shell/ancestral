@@ -167,27 +167,29 @@ function home(){
  <div data-workshop="home"></div>
  <div class="actions farm-options">${btn('Farm clock','farm-clock','','small')}${window.BedtimeAlerts?.supported()?btn('Bedtime notifications','bedtime-settings','','small'):''}</div>
  <section class="region" data-region="household">${heading('kin','Your family',textBtn('+ Add','add-person'))}<div class="family-strip"><button class="person-small" data-act="profile">${avatar(state.profile)}<span>${esc(state.profile.name)}</span></button>${state.members.map(p=>`<button class="person-small" data-act="open-person" data-id="${escAttr(p.id)}">${avatar(p)}<span>${esc(p.name)}</span></button>`).join('')}<button class="person-small" data-act="add-person"><span class="add-avatar">+</span><span>Add family</span></button></div></section>
- <section class="region" data-region="ventures">${heading('seed','Growing ideas',textBtn('All ideas','all-ideas'))}${state.projects.length?state.projects.slice(0,4).map(ideaCard).join(''):empty('seed','Every venture starts with a seed','Capture a startup idea, then choose who you might build it with.',btn('+ Plant an idea','add-project','','green'))}</section>
+ <section class="region" data-region="ventures">${heading('seed','Growing ideas',textBtn('All ideas','all-ideas'))}${state.projects.length?state.projects.slice(0,4).map(ideaCard).join(''):empty('seed','What could you make together?','Start with a name. You can add the details later.',btn('+ New idea','add-project','','green'))}</section>
  <section class="region" id="open-tasks" data-region="tasks">${FamilyAgent.taskList(open,view.tasks)}</section>`;
 }
 function ideas(){
  const list=state.projects.filter(p=>(stageFilter==='All'||stageFilter===p.stage)&&[p.title,p.description,...p.members.map(id=>getPerson(id)?.name)].join(' ').toLowerCase().includes(query.toLowerCase()));
- return pageHead('Ideas','A small portfolio of family ventures.',btn('+ New idea','add-project','','green'))+`<div data-workshop="ideas"></div><div class="search-row"><input id="idea-search" aria-label="Search ideas" placeholder="Find an idea…" value="${escAttr(query)}"><select id="stage-filter" aria-label="Filter idea stage" class="compact-select">${['All',...stages].map(s=>`<option ${s===stageFilter?'selected':''}>${s}</option>`).join('')}</select></div><div id="idea-list">${list.length?list.map(ideaCard).join(''):empty('seed',state.projects.length?'No matching ideas':'Plant your first idea',state.projects.length?'Try a different search or stage.':'Start with something you and a family member could enjoy building.',state.projects.length?'':btn('+ New idea','add-project','','green'))}</div>`;
+ if(!state.projects.length)return pageHead('Ideas','')+'<div data-workshop="ideas"></div>'+
+  empty('seed','What could you make together?','Start with a name. You can add the details later.',btn('+ New idea','add-project','','green'));
+ return pageHead('Ideas','',btn('+ New idea','add-project','','green'))+`<div data-workshop="ideas"></div><div class="search-row"><input id="idea-search" aria-label="Search ideas" placeholder="Find an idea…" value="${escAttr(query)}"><select id="stage-filter" aria-label="Filter idea stage" class="compact-select">${['All',...stages].map(s=>`<option ${s===stageFilter?'selected':''}>${s}</option>`).join('')}</select></div><div id="idea-list">${list.length?list.map(ideaCard).join(''):empty('seed','No matching ideas','Try a different name or stage.')}</div>`;
 }
 function projectView(id){
  const p=project(id);if(!p){detail=null;return ideas()}const [done,total]=taskSummary(p);
- return `${btn(view.projects?'‹ Projects':'‹ All ideas',view.projects?'all-projects':'all-ideas','','small plain back')}<div class="panel"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h1>${esc(p.title)}</h1></div><span class="badge ${p.stage}">${p.stage}</span></div>${p.description?'<p class="details">'+esc(p.description)+'</p>':''}<div class="actions">${btn('Edit idea','edit-project',id)}${btn('Add task','add-task',id,'green')}</div></div>
+ return `${btn(view.projects?'‹ Projects':'‹ All ideas',view.projects?'all-projects':'all-ideas','','small plain back')}<div class="panel"><div class="card-top"><img class="card-icon" src="art/seed.png" alt=""><div><h1>${esc(p.title)}</h1></div><span class="badge ${p.stage}">${p.stage}</span></div>${p.description?'<p class="details">'+esc(p.description)+'</p>':''}<div class="actions">${btn(view.projects?'Edit project':'Edit idea','edit-project',id)}${btn('Add task','add-task',id,'green')}</div></div>
  <div data-workshop="idea"></div>
- <div class="panel"><h2>Collaborators</h2>${p.members.length?p.members.map(i=>getPerson(i)).filter(Boolean).map(m=>`<button class="person-link" data-act="open-person" data-id="${escAttr(m.id)}">${avatar(m,'member-pic')}${esc(m.name)}</button>`).join(''): '<p class="muted details">No collaborators selected yet.</p>'}</div>
- <div class="panel"><h2>Tasks</h2>${total?progress(done,total,'Completed'):''}${p.tasks.length?p.tasks.map(t=>taskRow(t,p)).join(''):'<p class="muted details">What is the smallest useful next step?</p>'}<div class="actions">${btn('+ Add task','add-task',id,'green')}</div></div>
- <div class="panel"><h2>${icon('coin','inline-icon')} Funding</h2><p class="muted details">Planning only — no payments are collected.</p><p class="details"><strong>Target: </strong>${esc(p.target||'Not set')}<br><strong>Committed: </strong>${esc(p.pledged||'Not set')}</p>${textBtn('Edit funding','edit-project',id)}</div>
+ <div class="panel"><h2>Working together</h2>${p.members.length?p.members.map(i=>getPerson(i)).filter(Boolean).map(m=>`<button class="person-link" data-act="open-person" data-id="${escAttr(m.id)}">${avatar(m,'member-pic')}${esc(m.name)}</button>`).join(''): '<p class="muted details">You haven’t picked anyone yet.</p>'}</div>
+ <div class="panel"><h2>Tasks</h2>${total?progress(done,total,'Completed'):''}${p.tasks.length?p.tasks.map(t=>taskRow(t,p)).join(''):'<p class="muted details">Add a task when you know the next step.</p>'}</div>
+ ${p.target||p.pledged?`<div class="panel"><h2>${icon('coin','inline-icon')} Funding</h2><p class="muted details">For planning only. No money changes hands.</p><p class="details"><strong>Goal</strong> ${esc(p.target||'Not set')}<br><strong>Promised</strong> ${esc(p.pledged||'Not set')}</p>${textBtn('Edit funding','edit-funding',id)}</div>`:''}
  ${resourcePanel(p)}
- ${p.notes?'<div class="panel"><h2>Notes</h2><p class="details">'+esc(p.notes)+'</p></div>':''}${btn('Delete idea','delete-project',id,'small danger')}`;
+ ${p.notes?'<div class="panel"><h2>Notes</h2><p class="details">'+esc(p.notes)+'</p></div>':''}${btn(view.projects?'Delete project':'Delete idea','delete-project',id,'small danger')}`;
 }
-function resourcePanel(p){return `<div class="panel resource-panel"><div class="region-head"><h2>Workshop</h2>${textBtn('Integrations','integration-roadmap',p.id)}</div><p class="muted">Keep the resources for this venture together.</p>
+function resourcePanel(p){return `<div class="panel resource-panel"><div class="region-head"><h2>Project links</h2>${textBtn('Connections','integration-roadmap',p.id)}</div>
  <div class="resource-list">${(p.resources||[]).map(r=>`<div class="resource"><button class="resource-open" data-act="open-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">${icon('github')}<div><strong>${esc(r.label||r.url.replace('https://github.com/',''))}</strong><small>GitHub · Local reference</small></div></button><button class="textbtn" data-act="delete-resource" data-id="${escAttr(r.id)}" data-project="${escAttr(p.id)}">Remove</button></div>`).join('')}</div>
  <button class="github-add" data-act="add-github" data-id="${escAttr(p.id)}">${icon('github')}<span><img class="github-label" src="art/githublabel.png" alt="GitHub"><small>Add repository</small></span><span class="github-plus">+</span></button>
- <p class="muted local-status">Browse your GitHub account in Integrations or add a link by hand.</p></div>`}
+ <p class="muted local-status">Use Connections to browse GitHub or add a link here.</p></div>`}
 const tags=s=>str(s).split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);
 function tagSection(label,value){return value.trim()?`<div class="tag-label">${label}</div><div class="field-tags">${tags(value).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>`:''}
 const expandedFamily = new Set();
@@ -211,7 +213,7 @@ function toggleFamily(id,button){
 function family(){
  const members=FamilyAgent.orderMembers(state.members,view.by);
  const reorder=members.length>1, cards=members.map(p=>personCard(p)).join('');
- return pageHead('Family',reorder?'Hold a card and drag to reorder.':'')+
+ return pageHead('Family',reorder?'Hold and drag to reorder.':'',FarmLife.visiting?'':btn('Invite','invite-picker','','small green'))+
   '<div class="family-add">'+btn('+ Add family','add-person','','green')+
   btn('<img src="art/pet-orange-tabby.png" alt=""> + Add pet','add-pet')+'</div>'+
   '<div class="family-links">'+textBtn('Homes on the farm','farm-houses')+
@@ -369,7 +371,7 @@ function personView(id){
  ${p.notes?'<p class="details">'+esc(p.notes)+'</p>':''}
  ${(p.privateNotes||[]).length?(p.privateNotes||[]).map(n=>`<div class="notebook-entry"><div class="notebook-head"><span class="note-kind">${esc(n.kind)}</span><span class="muted">${n.created?esc(new Date(n.created).toLocaleDateString()):''}</span>${textBtn('Edit','edit-private-note',n.id)}</div><p>${esc(n.body)}</p></div>`).join(''):'<p class="muted details">Little things worth remembering about this person. Only on your device.</p>'}
  </div>
- <section class="region">${heading('seed','Ideas together',btn('+ New','add-project-with',id,'small green'))}${ventures.length?ventures.map(ideaCard).join(''):empty('seed','No ideas yet','What could you make together?',btn('+ Start an idea','add-project-with',id,'green'))}</section>
+ <section class="region">${heading('seed','Ideas together',ventures.length?btn('+ New','add-project-with',id,'small green'):'')}${ventures.length?ventures.map(ideaCard).join(''):empty('seed','No ideas yet','What could you make together?',btn('+ New idea','add-project-with',id,'green'))}</section>
  ${id==='self'?'':btn('Remove family member','delete-person',id,'small danger')}`;
 }
 function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>Work like family again.</p></div></div><div class="panel about-copy"><h2>A note from Ancestral</h2>
@@ -386,9 +388,9 @@ function about(){return `<div class="page-head"><div><h1>Why Ancestral?</h1><p>W
  <p>Instead of making small talk, we can undertake meaningful projects together, share the work and the rewards, and build our own little family-centered economy. And perhaps our work can bring us closer to the people it should have been about all along.</p>
  <p><strong>Ancestral is a place to start.</strong> Keep track of what your family knows and loves, plant ideas together, and take the next small step.</p></div>
  `+settingsPanels()}
-function settingsPanels(){return `<div class="panel"><h2>Sharing &amp; sync</h2><p class="muted details">Family notes and ideas stay on this device. An invitation shares the character’s name and portrait with the recipient.</p><div class="actions">${btn('Invites &amp; sync','invite-person','','small')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
- <div class="panel"><h2>Harvest goal</h2><p class="muted details">Future collaboration revenue target for the third heart row.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">Planning only — no Stripe connection or revenue tracking yet.</p></div>
- <div class="panel"><h2>Keep your homestead</h2><p class="muted details">Your family, private notes, ideas, tasks, repository links, settings and message drafts live on this device. Export a JSON backup to move them to another phone. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To reopen your Ancestral inbox on another phone, save your key from Family → Messages → Show recovery key.</p><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div>`}
+function settingsPanels(){return `<div class="panel"><h2>Invitations</h2><p class="muted details">Family notes and ideas stay on this device. An invitation shares the character’s name and portrait with the recipient.</p><div class="actions">${btn('Invite someone','invite-picker','','small green')}${btn('Heart milestones','heart-roadmap','','small')}</div></div>
+ <div class="panel"><h2>Harvest goal</h2><p class="muted details">How much you hope to earn together for the third row of hearts.</p><div class="settings-line"><strong>${money(state.settings.revenueGoal)}</strong>${btn('Change goal','revenue-settings','','small green')}</div><p class="muted">This is a goal. Ancestral doesn’t track income.</p></div>
+ <div class="panel"><h2>Back up this device</h2><p class="muted details">Save a private copy of your family, notes, ideas and tasks. Keep the file somewhere safe.</p><details class="project-fold"><summary>Moving to a new phone?</summary><p class="muted details">Choose Restore backup on the new phone and open the file. ${native?.platform==='ios'||native?.platform==='web'?'Phone texts open in Messages.':'Carrier texts use Android’s SMS history.'} To keep your Ancestral inbox, save your key first. Open Messages on your old phone and choose Show recovery key.</p></details><div class="actions">${btn('Export backup','export-backup','','green')}${btn('Restore backup','import-backup')}</div></div>`}
 function input(name,label,value='',placeholder='',type='text',required=false,max=150){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" ${required?'required':''} maxlength="${max}" value="${escAttr(value)}" placeholder="${escAttr(placeholder)}"></label>`}
 function area(name,label,value='',placeholder=''){return `<label class="field"><span>${label}</span><textarea name="${name}" maxlength="6000" placeholder="${escAttr(placeholder)}">${esc(value)}</textarea></label>`}
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
@@ -569,14 +571,29 @@ function personEditor(id='',incomingPhone='',chatOptions={}){
 }
 
 window.receiveContact=json=>{try{const c=JSON.parse(json);c.phone=FarmPhoneNumbers.normalize(c.phone);if(window.FarmCards?.receiveContact(c))return;if(dialogKind==='person'){if(!$('#editor [name=name]').value.trim())$('#editor [name=name]').value=c.name||'';$('#editor [name=phone]').value=c.phone||''}}catch(e){toast('Unable to load contact')}};
-function projectEditor(id='',withId=''){
+function projectEditor(id='',withId='',funding=false){
  const p=project(id)||{title:'',description:'',stage:view.projects?'Building':'Idea',members:withId?[...new Set(['self',withId])]:['self'],target:'',pledged:'',notes:'',tasks:[],resources:[]};
- const checks=`<label class="field"><span>Who might build this together?</span></label><div class="members-check">${people().map(m=>`<label class="checkline"><input type="checkbox" name="members" value="${escAttr(m.id)}" ${p.members.includes(m.id)?'checked':''}>${avatar(m,'member-pic')}<span>${esc(m.name)} ${m.id==='self'?'(you)':''}</span></label>`).join('')}</div>`;
- showModal(view.projects?(id?'Edit project':'New project'):id?'Edit idea':'Plant an idea','project',input('title','Idea / venture name',p.title,'e.g. Make a tiny business together','text',true,180)+area('description','What could we build?',p.description,'What, for whom, and why?')+select('stage','Stage',stages.map(s=>[s,s]),p.stage)+checks+input('target','Funding target (optional)',p.target,'e.g. $2,000','text',false,50)+input('pledged','Funding committed (optional)',p.pledged,'e.g. $500','text',false,50)+area('notes','Notes',p.notes,'Experiments, conversations, possible business model…')+foot(view.projects?'Save project':id?'Save idea':'Plant idea'),f=>{
- const title=f.get('title').trim();if(!title)return toast('Enter an idea name');
+ const checks=`<div class="members-check" role="group" aria-label="People working together">${people().map(m=>`<label class="checkline"><input type="checkbox" name="members" value="${escAttr(m.id)}" ${p.members.includes(m.id)?'checked':''}>${avatar(m,'member-pic')}<span>${esc(m.name)} ${m.id==='self'?'(you)':''}</span></label>`).join('')}</div>`;
+ const projectMode=view.projects,kind=projectMode?'project':'idea';
+ const fold=(label,inside,open=false)=>'<details class="project-fold"'+(open?' open':'')+'><summary>'+label+'</summary>'+inside+'</details>';
+ showModal((id?'Edit ':'New ')+kind,'project',
+   input('title',projectMode?'Project name':'Idea',p.title,'Build a family photo album','text',true,180)+
+   area('description','A few details (optional)',p.description,'What would you like to make?')+
+   fold('People <span id="project-who"></span>',checks)+
+   fold('Stage and notes',select('stage','Stage',stages.map(s=>[s,s]),p.stage)+area('notes','Notes',p.notes,'Things to remember…'))+
+   fold('Funding',input('target','Goal',p.target,'e.g. $2,000','text',false,50)+input('pledged','Promised so far',p.pledged,'e.g. $500','text',false,50),funding)+
+   foot('Save '+kind),f=>{
+ const title=f.get('title').trim();if(!title)return toast('Enter a name first');
  const memberIds=f.getAll('members').filter(i=>getPerson(i)), next={id:id||uid(),title,description:f.get('description'),stage:f.get('stage'),members:memberIds,target:f.get('target'),pledged:f.get('pledged'),notes:f.get('notes'),tasks:p.tasks,resources:p.resources||[]};
  if(id)state.projects[state.projects.findIndex(x=>x.id===id)]=next;else state.projects.unshift(next);
- save();closeModal();navigate('ideas',next.id,{projects:view.projects});toast(view.projects?'Project saved':id?'Idea saved':'Idea planted!')});
+ save();closeModal();navigate('ideas',next.id,{projects:view.projects});toast(projectMode?'Project saved':'Idea saved')});
+ const members=modal.querySelector('.members-check');
+ function who(){
+  const names=[...members.querySelectorAll(':checked')].map(b=>b.value==='self'?'You':getPerson(b.value)?.name).filter(Boolean);
+  modal.querySelector('#project-who').textContent=names.length>2?names.length+' selected':names.join(' + ')||'Choose people';
+ }
+ members.onchange=who;who();
+ if(funding)modal.querySelector('[name=target]').scrollIntoView({block:'center'});
 }
 function privateNoteEditor(personId,noteId=''){
  const p=getPerson(personId);if(!p)return;
@@ -647,7 +664,7 @@ function taskEditor(pId,tId=''){
 }
 function confirmBox(title,message,action,label='Confirm'){showModal(title,'confirm',`<p>${esc(message)}</p>`+foot(label),()=>{closeModal();action()})}
 function deletePerson(id){const p=getPerson(id);if(!p||id==='self')return;confirmBox(p.pet?'Remove pet?':'Remove family member?',p.pet?p.name+' will be removed from your farm and family.':p.name+' will be removed from Ancestral profiles and project assignments. Your phone’s contacts and SMS are not changed.',()=>{state.members=state.members.filter(m=>m.id!==id);if(state.farm)state.farm=Homestead.normalized(state.farm,state.members);delete state.drafts[id];delete state.heartStart.people[id];for(const p of state.projects){p.members=p.members.filter(i=>i!==id);for(const t of p.tasks)if(t.assignee===id)t.assignee=''}save();navigate('family');toast('Family member removed')},'Remove')}
-function deleteProject(id){const p=project(id);if(p)confirmBox('Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();navigate('ideas');toast('Idea removed')},'Delete')}
+function deleteProject(id){const p=project(id),projects=view.projects;if(p)confirmBox(projects?'Delete project?':'Delete idea?',p.title+' and its tasks will be removed.',()=>{state.projects=state.projects.filter(p=>p.id!==id);save();navigate('ideas',null,{projects});toast(projects?'Project removed':'Idea removed')},'Delete')}
 function deleteTask(pId,tId){const p=project(pId);if(p)confirmBox('Delete task?','This next step will be removed.',()=>{p.tasks=p.tasks.filter(t=>t.id!==tId);save();render();toast('Task removed')},'Delete')}
 function exportBackup(){const data=JSON.stringify(state,null,2);if(native?.exportBackup)native.exportBackup(data);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='ancestral-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Backup downloaded')}}
 window.receiveBackup=json=>{let restored;try{const parsed=JSON.parse(json);if(parsed?.ancestralContacts||modal.open&&modal.dataset.kind==='life-cards')return FarmCards.receive(parsed);if(modal.open&&modal.dataset.kind==='life-transfer')return FarmSave.receive(parsed);if(parsed?.ancestralGame)return toast('Open Save / load game from the farm clock.');if(parsed?.ancestralKeepsakes===1)return FarmLetterbox.receive(parsed);if(modal.open&&modal.dataset.kind==='life-letterbox')return toast('Choose a keepsake file. Open a family backup from Settings.');restored=normalize(parsed);}catch(e){toast('This file is not a valid Ancestral backup.');return}
@@ -670,10 +687,17 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'toggle-family':toggleFamily(id,b);break;
  case 'all-projects':FarmAdmin.open('projects');break;case 'all-ideas':navigate('ideas');break;case 'all-family':navigate('family');break;case 'all-messages':navigate('messages');break;
  case 'add-pet':FamilyPets.editor();break;case 'edit-pet':FamilyPets.editor(id);break;case 'farm-pet-again':{const pet=getPerson(id);if(pet?.pet)FamilyPets.greet(pet);break;}case 'add-person':personEditor();break;case 'edit-person':personEditor(id);break;case 'open-person':navigate('family',id);break;case 'delete-person':deletePerson(id);break;
+ case 'invite-picker':{
+   const name=main.querySelector('#family-find')?.value.trim().toLowerCase();
+   const exact=name&&state.members.filter(p=>!p.pet&&p.name.trim().toLowerCase()===name);
+   if(exact?.length===1)invitePerson(exact[0].id);
+   else FarmInvites.picker();
+   break;
+ }
  case 'invite-person':invitePerson(id);break;case 'heart-roadmap':heartRoadmap(id);break;case 'revenue-settings':revenueSettings();break;
  case 'add-private-note':privateNoteEditor(id);break;case 'edit-private-note':privateNoteEditor(detail,id);break;case 'delete-private-note':removePrivateNote(b.dataset.person,id);break;
  case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':FarmConnections.open(id);break;
- case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'open-project':navigate('ideas',id,{projects:view.projects});break;case 'delete-project':deleteProject(id);break;
+ case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'edit-funding':projectEditor(id,'',true);break;case 'open-project':navigate('ideas',id,{projects:view.projects});break;case 'delete-project':deleteProject(id);break;
  case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;
  case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':closeModal();break;
  case 'export-backup':exportBackup();break;case 'import-backup':native?.importBackup?native.importBackup():$('#backup-file').click();break;

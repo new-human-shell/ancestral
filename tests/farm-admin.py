@@ -30,6 +30,13 @@ def run(browser):
     tap('#editor [type=submit]')
     assert all(value in p.inner_text('main') for value in fields.values())
     tap('[data-act=all-family]')
+    tap('[data-act=invite-picker]')
+    assert p.locator('.invite-picker').is_visible()
+    tap('#modal .close')
+    p.fill('#family-find','lUna')
+    tap('[data-act=invite-picker]')
+    assert p.inner_text('#modal-title')=='Invite Luna'
+    tap('#modal .close')
     for term in ['ramYa', 'sailing', 'navi', 'astronomy']:
         p.fill('#family-find', term)
         assert p.locator('.family-card:visible').count() == 1, term
@@ -45,9 +52,21 @@ def run(browser):
     assert p.inner_text('main h1') == 'Projects'
     tap('[data-act=add-project]')
     p.fill('#editor [name=title]', 'Harbour log')
+    tap('#editor summary:has-text("People")')
     tap('#editor [name=members][value=mei]')
+    assert 'Mei' in p.inner_text('#project-who')
+    tap('#editor summary:has-text("Funding")')
+    p.fill('#editor [name=target]', '250')
     tap('#editor [type=submit]')
     assert p.inner_text('main h1') == 'Harbour log'
+    tap('[data-act=edit-project]')
+    assert not p.locator('#editor [name=target]').is_visible()
+    tap('#editor [type=submit]')
+    tap('[data-act=edit-funding]')
+    assert p.locator('#editor [name=target]').is_visible()
+    assert p.input_value('#editor [name=target]')=='250'
+    assert p.locator('#editor [name=members][value=mei]').is_checked()
+    tap('#modal .close')
     tap('[data-act=all-projects]')
     assert 'In progress' in p.inner_text('main')
     tap('#back-to-farm')
@@ -66,7 +85,10 @@ def run(browser):
     assert 'Why Ancestral?' in p.inner_text('main')
     tap('#admin-settings')
     assert all(p.locator('[data-act=' + act + ']').is_visible() for act in
-               ['export-backup', 'import-backup', 'invite-person', 'revenue-settings'])
+               ['export-backup', 'import-backup', 'invite-picker', 'revenue-settings'])
+    tap('[data-act=invite-picker]')
+    assert p.locator('.invite-picker').is_visible()
+    tap('#modal .close')
     tap('[data-admin=gpt]')
     assert p.locator('#ws-dialog').is_visible()
     assert ev("handleBack()")

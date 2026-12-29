@@ -46,7 +46,7 @@ window.FarmAdmin=(()=>{
       row('kin','My profile','Character, interests and skills','profile')+
       row('agent','ChatGPT workshop','Account, model and tools','gpt')+
       row('github','Connections','GitHub and project integrations','connections')+
-      row('message','SMS footnote','Customize the end of your texts','sms')+
+      row('message','Text signature','Customize the end of your texts','sms')+
       (window.FarmSystem?row('gear','System','Game settings and permissions','system'):'')+
       '</div>'+settingsPanels();
   }

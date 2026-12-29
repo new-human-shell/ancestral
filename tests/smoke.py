@@ -90,6 +90,7 @@ with sync_playwright() as p:
     page.locator('[data-act=add-project-with]').first.click()
     page.locator('[name=title]').fill('Family archive')
     page.locator('[name=description]').fill('Digitize and preserve family photographs')
+    page.locator('#editor summary:has-text("Funding")').click()
     page.locator('[name=target]').fill('$2,000')
     assert page.locator('[name=members]:checked').count()==2
     page.locator('#editor button[type=submit]').click()

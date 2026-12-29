@@ -158,3 +158,16 @@ body:not(.farm-active) :is(#connections,#ws-dialog) h2{font:400 24px/1 var(--lab
   body:not(.farm-active) #nav button{padding:3px 0;justify-content:center;font-size:16px}
   body:not(.farm-active) #nav img{width:24px;height:24px}
 }
+
+/* Keep a first idea quick to save. Optional sections stay in the form. */
+.project-fold{margin:0 0 7px;border-top:2px solid #dfba80}
+.project-fold>summary{padding:12px 2px;min-height:44px;cursor:pointer}
+.project-fold>summary::marker{color:#82512f}
+#project-who{margin-left:6px;color:#366253;overflow-wrap:anywhere}
+#modal[data-kind=project] textarea[name=description]{min-height:64px;height:72px}
+
+/* Opening Invite from Family keeps the same letterforms as the game phone. */
+body:not(.farm-active) #modal[data-kind=life-porch] .little-life :is(button,p,small,summary,.life-note) {
+ font-family:var(--farm-pixel);font-weight:400;font-synthesis:none;
+}
+body:not(.farm-active) #modal[data-kind=life-porch] .little-life .life-option {font-size:20px;line-height:1.05}
