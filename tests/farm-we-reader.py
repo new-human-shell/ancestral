@@ -30,18 +30,60 @@ def exercise(browser):
         p.set_viewport_size({'width':width,'height':height})
         preview()
         screen(key)
+        assert p.locator('.wtn-title-page div').all_inner_texts()==['We','The Nameless',key.title()]
+        assert p.locator('.wr select option').count()==12
+        assert p.locator('[data-read=prev]').is_disabled()
+        for i in [1,2]:
+            tap('read','next')
+            img=p.locator('.wr figure img')
+            assert img.get_attribute('alt')=='The History of the Alphabet, page '+str(i)
+            assert img.evaluate("async i=>{await i.decode();return i.naturalWidth>700}")
+            fit()
+            tap('read','zoom')
+            assert ev("modal.querySelector('.wr-zoom').scrollWidth>700")
+            tap('read','zoom')
+        tap('read','next')
+        assert 'John Tooby' in p.locator('.translation-quote').inner_text()
+        tap('read','next')
+        assert p.locator('.book-list li').count()==10
+        assert p.locator('.book-list button').inner_text()==key.title()
+        assert p.locator('.contents-book li button').all_inner_texts()==(
+            ['1. Creation','2. Adam and Eve'] if key=='genesis' else ['1. Don’t wine; Get bred','2. Hannah’s song'])
+        fit()
+        screen(key+'-contents')
+        tap('section','contents-'+key)
+        assert ev("document.activeElement.dataset.section==='tableofcontents'")
+        tap('section','tableofcontents')
+        tap('section',('i-' if key=='samuel' else '')+key+'-1')
         assert p.locator('.wr-verse').count()==counts[0]
         tap('read','prev')
-        tap('read','1')
-        assert ev("""async()=>{let all=[...modal.querySelectorAll('.wr img')];await Promise.all(all.map(i=>i.decode()));
-          return all.length===2&&all.every(i=>i.naturalWidth>700)}""")
-        fit()
-        tap('read','zoom')
-        assert ev("modal.querySelector('.wr-zoom').scrollWidth>700")
-        tap('read','zoom')
-        for word in ['John Tooby','Contents','Mushites','niqqud','Wadi el-Hol','LD LLC']:
+        assert 'Notice Two' in p.locator('.wr select option:checked').inner_text()
+        p.locator('.wr select').select_option(label='Contents')
+        tap('read','next')
+        assert 'Mushites' in p.locator('.source-legend').inner_text()
+        assert p.locator('.wr-front details li').count()==5
+        assert ev("getComputedStyle(modal.querySelector('.law')).fontFamily.includes('monospace')")
+        assert ev("getComputedStyle(modal.querySelector('.poetry')).fontStyle==='italic'")
+        assert ev("getComputedStyle(modal.querySelector('.w-strong')).fontWeight==='700'")
+        screen(key+'-authors')
+        tap('read','note')
+        assert ev("document.activeElement.closest('details').open")
+        tap('read','return')
+        for word,n in [('niqqud',3),('Wadi el-Hol',6)]:
             tap('read','next')
             assert word in p.locator('.wr article').inner_text(),word
+            assert p.locator('.wr-specimen').count()==n
+            assert ev("""async()=>{let all=[...modal.querySelectorAll('.wr-specimen')];await Promise.all(all.map(i=>i.decode()));
+              return all.every(i=>i.naturalWidth>500&&i.alt.startsWith('א'))}""")
+            screen(key+'-'+str(n))
+            fit()
+        for i,word in enumerate(['LD LLC','Genesis 1'],1):
+            tap('read','next')
+            img=p.locator('.wr figure img')
+            assert img.get_attribute('alt')=='Publisher’s disclaimer, page '+str(i)
+            assert img.evaluate("async i=>{await i.decode();return i.naturalWidth>0}")
+            p.locator('.wr summary').tap()
+            assert word in p.locator('.wr details[open]').inner_text()
             fit()
         for count in counts:
             tap('read','next')
@@ -65,12 +107,12 @@ def exercise(browser):
         fit()
         ev("closeModal()")
         preview()
-        assert ev("modal.querySelector('.wr select').value==='9'&&modal.querySelector('.wr article').scrollTop>1500")
+        assert ev("modal.querySelector('.wr select').value==='11'&&modal.querySelector('.wr article').scrollTop>1500")
         p.set_viewport_size({'width':740,'height':340})
         fit()
         tap('read','smaller')
         tap('read','next')
-        assert ev("modal.querySelector('.wr select').value==='3'")
+        assert ev("modal.querySelector('.wr select').value==='4'")
         tap('read','editions')
         assert ev('links.length')==0
         tap('leaf','go2' if key=='genesis' else 'go0')
@@ -81,6 +123,22 @@ def exercise(browser):
         tap('choice','book-pictures')
         assert ev("modal.dataset.kind==='we-reader'")
         ev('closeModal()')
+        # The old reader automatically wrote a chapter 1 bookmark at the top.
+        ev("k=>localStorage.setItem('ancestral.we.reading.v1.'+k,JSON.stringify({index:8,row:0,offset:0}))",key)
+        preview()
+        assert p.locator('.title-book').inner_text().strip()==key.title()
+        tap('read','chapter')
+        ev('closeModal()')
+        preview()
+        assert p.locator('.wr-verse').count()==counts[0]
+        ev('closeModal()')
+        # Legacy book positions from before alphabet/notice pairs were split.
+        for old,count in enumerate(counts,8):
+            ev("([k,index])=>localStorage.setItem('ancestral.we.reading.v1.'+k,JSON.stringify({index,row:4,offset:.4}))",[key,old])
+            preview()
+            assert p.locator('.wr-verse').count()==count
+            assert ev("modal.querySelector('.wr article').scrollTop>0")
+            ev('closeModal()')
     assert not errors,errors
     p.close()
 

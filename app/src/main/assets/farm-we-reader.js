@@ -22,24 +22,25 @@ window.FarmWeReader=(()=>{
     const {title,parts}=books[key],f=FarmWeEpub.load(key,parts);
     const saved=read(key);
     let size=[0,1,2,3].includes(read('size'))?read('size'):1;
-    const stops=[
-      ['Title page',()=>'<div class="wr-title" data-mark><strong>We</strong><em>The Nameless</em>'+
-        '<span>'+title+'</span><small>Chapters 1 and 2</small></div>'+
-        '<div class="wr-start">'+button('8','Read chapter 1')+button('9','Chapter 2')+button('1','Opening pages')+'</div>'],
-      ['The History of the Alphabet',()=>f.alphabet.map((src,i)=>plate(src,'Plate '+(i+1)+' of 2')).join('')],
-      ['Translation',()=>f.front('translation')],
-      ['Contents',()=>'<nav aria-label="Preview contents">'+stops.map(([s],i)=>button(String(i),s,i===3?'aria-current="page"':'')).join('')+'</nav>'],
-      ['The Authors',()=>f.front('the-authors')],
-      ['The Source Fonts',()=>f.front('the-source-fonts')],
-      ['The Primeval Sources',()=>f.front('the-primeval-sources')],
-      ['Publication notices',()=>WeNotices.map((lines,i)=>'<section data-mark>'+plate(f.notices[i],'Notice '+(i+1))+
-        '<p>'+lines.map((l,j)=>'<span class="w-'+'abc'[j]+'">'+l+'</span>').join(' ')+'</p></section>').join('')],
-      ...f.chapters.map(c=>[c.title,()=>c.html])
-    ];
-    let index=Number.isInteger(saved?.index)&&stops[saved.index]?saved.index:8;
+    const stops=[...f.front,...f.chapters];
+    const contents=stops.findIndex(s=>s.id==='tableofcontents');
+    const first=f.front.length;
+    // Older bookmarks combined each pair of plates into a single stop.
+    let index=0;
+    if(saved?.section){
+      index=Math.max(0,stops.findIndex(s=>s.id===saved.section));
+    }else if(Number.isInteger(saved?.index)){
+      index=[0,1,3,4,5,6,7,8,first,first+1][saved.index]??0;
+      // The previous release wrote this default even before any reading.
+      if(saved.index===8&&saved.row===0&&saved.offset===0)index=0;
+      if(saved.index===1||saved.index===7){
+        if(saved.row>=(saved.index===1?1:2))index++;
+        saved.row=0;
+      }
+    }
     const header=title+(key==='samuel'?' · Draft preview':' · Free preview');
     showModal(header,'we-preview','<div class="wr wr-'+key+'"><div class="wr-bar">'+
-      button('desk','More')+'<select aria-label="Go to a section">'+stops.map(([s],i)=>
+      button('desk','More')+'<select aria-label="Go to a section">'+stops.map(({title:s},i)=>
         '<option value="'+i+'">'+s+'</option>').join('')+'</select>'+
       button('smaller','A−','aria-label="Smaller text"')+button('larger','A+','aria-label="Larger text"')+'</div>'+
       '<article tabindex="0" aria-label="Reading pane"></article><div class="wr-bar wr-foot">'+
@@ -56,7 +57,7 @@ window.FarmWeReader=(()=>{
         row=i;
         offset=Math.min(1,Math.max(0,(top-box.top)/Math.max(1,box.height)));
       }
-      return {index,row,offset};
+      return {section:stops[index].id,index,row,offset};
     };
     function adjust(at){
       root.dataset.size=size;
@@ -70,15 +71,21 @@ window.FarmWeReader=(()=>{
     function go(i,at){
       index=i;
       menu.value=String(index);
-      const [heading,draw]=stops[i];
-      const end=i===stops.length-1;
-      body.innerHTML=(i?'<h3>'+heading+'</h3>':'')+draw()+
+      const page=stops[i],end=i===stops.length-1;
+      let html=page.image?plate(page.image.src,page.image.alt):page.html;
+      if(page.notice){
+        const lines=WeNotices[f.front.filter(s=>s.notice).indexOf(page)];
+        html+='<details><summary>Read as text</summary><p>'+
+          lines.map((l,j)=>'<span class="w-'+'abc'[j]+'">'+l+'</span>').join(' ')+'</p></details>';
+      }
+      body.classList.toggle('wr-opening',i<first);
+      body.innerHTML=(page.heading?'<h3>'+page.title+'</h3>':'')+html+
+        (i===0?'<div class="wr-start">'+button('contents','Contents')+button('chapter','Read chapter 1')+'</div>':'')+
         (end?'<p class="wr-end">'+(key==='samuel'?'End of the draft preview.':'End of the preview.')+'</p>':'')+
         '<div class="wr-after">'+button('editions',key==='samuel'?'Samuel draft at LD ↗':'Kindle &amp; print editions ↗')+'</div>';
       body.scrollTop=0;
       control('prev').disabled=i===0;
-      control('next').textContent=end?'Contents':i===8?'Chapter 2 ›':'Next ›';
-      control('prev').textContent=i===8?'‹ Opening pages':'‹ Previous';
+      control('next').textContent=end?'Contents':i===first?'Chapter 2 ›':'Next ›';
       adjust(at);
       keep(key,mark());
       body.focus({preventScroll:true});
@@ -122,15 +129,26 @@ window.FarmWeReader=(()=>{
           [key==='genesis'?'Walk to Egypt':'Who killed Goliath?',()=>key==='genesis'?FarmAbraham.open(again):FarmBooks.open('samuel'),'play-book']
         ],'book-more');
       }
-      if(id==='next'&&index===stops.length-1)return go(3);
+      if(id==='contents'||(id==='next'&&index===stops.length-1))return go(contents);
+      if(id==='chapter')return go(first);
+      if(id==='section'){
+        const target=b.dataset.section;
+        const dest=stops.findIndex(s=>s.id===target);
+        if(dest>=0)return go(dest);
+        const link=body.querySelector('.contents-book h2 button');
+        if(link?.closest('section').id===target){
+          link.scrollIntoView({block:'center'});
+          link.focus({preventScroll:true});
+        }
+        return;
+      }
       if(id==='editions'){keep(key,mark());return editions();}
       if(id==='smaller'||id==='larger'){
         const at=mark();
         size+=id==='smaller'?-1:1;
         adjust(at);keep('size',size);return;
       }
-      if(id==='prev'||id==='next')go(id==='prev'&&index===8?3:index+(id==='prev'?-1:1));
-      else if(stops[Number(id)])go(Number(id));
+      if(id==='prev'||id==='next')go(index+(id==='prev'?-1:1));
     };
     modal.scrollTop=0;
     go(index,saved);

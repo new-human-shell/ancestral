@@ -74,21 +74,30 @@
 #modal .wr article p{margin:.85em 0}
 #modal .wr article :is(h3,h4){font:700 1.32em/1.25 Georgia,serif;color:var(--accent);margin:1em 0 .6em;text-align:center}
 #modal .wr article h4{font-size:1.1em}
-#modal .wr article .wr-title{margin:22px auto;padding:1.3em .25em .9em;background:var(--accent);text-align:center;color:#fffae8;border:4px double #ebc982;outline:4px solid var(--accent);line-height:1.1}
-.wr-title strong,.wr-title em{display:block;font:400 2.5em/1.1 Georgia,serif}
-.wr-title em{font-size:1.48em}
-#modal .wr article .wr-title span{display:block;margin:.85em auto .55em;color:#ffe1a0;font-weight:bold;text-transform:uppercase;letter-spacing:.13em}
-#modal .wr article .wr-title small{font:500 13px/1.3 system-ui,sans-serif;letter-spacing:.04em}
-#modal .wr article .wr-intro{font-size:.94em}
+/* Title page and linked contents follow the publisher's ebook/epub.css. */
+#modal .wr article .wtn-title-page{text-align:center;padding:min(16%,6vh) 0 min(30%,9vh);font-size:min(1em,6.25vw,3.3vh)}
+#modal .wr article .wtn-title-page div{line-height:1.08;font-family:serif}
+#modal .wr article .wtn-title-page .title-we{color:#000;font-size:4.8em;font-variant:small-caps;font-weight:700;letter-spacing:.04em}
+#modal .wr article .wtn-title-page .title-nameless{color:#820000;font-size:2.15em;margin-top:.7em}
+#modal .wr article .wtn-title-page .title-book{color:#0046aa;font-size:2.65em;font-variant:small-caps;font-weight:700;margin-top:2.6em}
 .wr-start,.wr-after{display:flex;gap:6px;flex-wrap:wrap}
-.wr-start button,.wr-after button,.wr nav button{flex:1;background:#efe6d1;border-radius:4px;padding:9px 8px}
-.wr-start button:first-child,.wr-after button{flex:1 0 100%}
+.wr-start button,.wr-after button{flex:auto;background:#efe6d1;border-radius:4px;padding:9px 8px}
 .wr-start button:first-child{background:var(--accent);color:#fff}
 .wr-after{margin:10px 0 4px}
 .wr-after button{background:none;text-decoration:underline}
-.wr nav{display:grid;gap:4px}
-.wr nav button{text-align:left;padding:9px 14px}
-.wr nav button[aria-current]{background:var(--accent);color:white}
+#modal .wr article.wr-opening{color:#000}
+#modal .wr article.wr-opening h3{font-size:1.1em;color:inherit}
+#modal .wr article .contents-list{font-size:.82em;line-height:1.45}
+#modal .wr article .book-list{display:block;background:none;border:0;padding:0;box-shadow:none;text-align:center}
+#modal .wr article .contents-list ol{list-style:none;padding:0;margin:0}
+#modal .wr article .contents-list li{margin:.35em 0}
+#modal .wr article .contents-book{margin:1.5em 0}
+#modal .wr article .contents-book h2{font:bold 1em/1.45 serif;text-align:center;margin:0 0 .4em}
+#modal .wr article .contents-book ol{columns:2 15em;column-gap:2em}
+#modal .wr article .contents-book li{break-inside:avoid;margin:0 0 .32em}
+#modal .wr article .contents-part{font-style:italic;text-align:center;column-span:all}
+#modal .wr article .contents-list button{display:inline-block;font:inherit;color:#0046aa;text-shadow:none;padding:.3em 0;text-align:inherit}
+.wr .wr-front,.wr .wr-front section{border:0;padding:0}
 .wr section{border-top:1px solid #eadcc3;padding-bottom:1em}
 .wr figure{margin:0 auto 1em;border-top:1px solid #eadcc3}
 .wr figure button{display:block;width:100%;padding:0;overflow:auto;cursor:zoom-in}
@@ -126,13 +135,6 @@
  #modal[data-kind=we-preview] .dialog-head{min-height:32px;padding-block:0}
  #modal .wr-bar :is(button,select,output){min-height:32px;padding-block:3px}
 }
-@media(max-height:630px){
- #modal .wr article .wr-title{margin:12px auto;padding:.45em .25em}
- .wr-title strong{font-size:1.65em}
- .wr-title em{font-size:1.25em}
- #modal .wr article .wr-title span{margin:.4em auto .2em}
- #modal .wr article .wr-intro{font-size:.86em;line-height:1.3}
-}
 /* Reflow the publisher's XHTML independently of the game's pixel type. */
 #modal .wr article .verse-translation{font-size:1.12em}
 #modal .wr article .verse-source{margin:.52em 0 1em}
@@ -152,6 +154,28 @@
 #modal .wr article :is(.source-r,.highlight-yellow){background:#ffe38d}
 #modal .wr article :is(.annotation-b,.red){color:#862f28}
 #modal .wr article .annotation-a{color:#24201d}
-#modal .wr article .wr-front figure img{height:auto}
+#modal .wr article .wr-front :is(.authors-subtitle,.legend-key,.source-legend){font-size:.82em}
+#modal .wr article .wr-front .source-legend{line-height:1.45}
+#modal .wr article .wr-front .legend-entry{margin:1.5em 0}
+#modal .wr article .wr-front .legend-label{margin-bottom:.4em}
+#modal .wr article .legend-description>:first-child{margin-top:0}
+#modal .wr article .legend-description>:last-child{margin-bottom:0}
+#modal .wr article .wr-specimen{display:block;width:100%;max-width:18em;height:auto;margin-left:auto;image-rendering:auto}
+#modal .wr article .wr-front .annotation-a{color:#000}
+#modal .wr article .wr-front :is(.source-j,.green){color:#008700}
+#modal .wr article .wr-front :is(.source-e,.yellow){color:#b98c00}
+#modal .wr article .wr-front :is(.source-p,.blue,.source-r){color:#0046aa}
+#modal .wr article .wr-front :is(.source-e,.source-p){font-weight:700}
+#modal .wr article .wr-front :is(.source-r,.decorator-redactor){background:#e0e8f5}
+#modal .wr article .wr-front .source-rje{background:#e1f5e1;color:#006400}
+#modal .wr article .wr-front :is(.source-dtra,.source-dtn){color:#806100}
+#modal .wr article .wr-front .source-dtrb{color:#995e00}
+#modal .wr article .wr-front .source-records{color:#6e6e6e}
+#modal .wr article .wr-front .decorator-jeremiah{color:#6c3b00}
+#modal .wr article .wr-front .decorator-ezekiel{color:#5281c5}
+#modal .wr article .wr-front .redacted{color:#0046aa;background:#0046aa}
+#modal .wr article .wr-front .poetry{font-style:italic}
+#modal .wr article .wr-front .law{font-family:monospace}
+#modal .wr article .wr-front .w-regular{font-weight:400}
 #modal .wr-foot button{font-size:13px;min-width:0;flex:1;min-height:42px;padding-inline:2px}
 #modal .wr-foot [data-read=editions]{border-inline:1px solid #e2cfab;border-radius:0}

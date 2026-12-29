@@ -33,6 +33,8 @@ def run(browser):
     ev('closeModal()')
     assert 'silver pointer' in walk('look','torah')
     p.locator('[data-choice=genesis]').tap()
+    assert p.locator('.title-book').inner_text().strip()=='Genesis'
+    p.locator('[data-read=chapter]').tap()
     assert p.locator('.wr-verse').count()==31
     ev('closeModal()')
     farm['walk'](p,'portal','exit','london-city')

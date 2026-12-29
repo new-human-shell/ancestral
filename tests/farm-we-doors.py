@@ -72,9 +72,12 @@ def run(browser):
         for book, count in [('genesis',31),('samuel',28)]:
             walk(page,'look',book,'modal',limit=22000)
             assert ev("modal.dataset.kind==='we-preview'"), (city,book)
+            assert page.locator('.title-book').inner_text().strip()==book.title()
+            page.locator('[data-read=chapter]').tap()
             assert page.locator('.wr-verse').count()==count, (city,book)
             if city in ('london','austin') and os.getenv('WE_SHOTS'):
                 page.screenshot(path=Path(os.environ['WE_SHOTS'])/(city+'-'+book+'.png'))
+            page.locator('.wr select').select_option(label='Title page')
             ev('closeModal()')
         walk(page, 'portal', 'exit', street)
         x, y = ev('[FarmGame.inspect().player.x,FarmGame.inspect().player.y]')

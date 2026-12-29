@@ -122,6 +122,8 @@ def run(browser):
         try_station(key)
         if key in ('genesis','samuel'):
             assert ev("modal.dataset.kind==='we-preview'")
+            assert page.locator('.title-book').inner_text().strip()==key.title()
+            page.locator('[data-read=chapter]').tap()
             assert page.locator('.wr-verse').count()==(31 if key=='genesis' else 28)
         else:
             assert ev("modal.dataset.kind==='we-reader'")

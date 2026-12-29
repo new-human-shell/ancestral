@@ -37,7 +37,7 @@ window.FarmWeEpub=(()=>{
   }
   function render(doc,container,verse=false){
     const clone=container.cloneNode(true);
-    clone.querySelectorAll('aside,h1,h2,.verse-reference').forEach(el=>el.remove());
+    clone.querySelectorAll('aside,h1,.verse-reference').forEach(el=>el.remove());
     // Give each footnote a local target. Publisher note numbers span both chapters.
     const notes=[];
     clone.querySelectorAll('a.footnote-ref').forEach(link=>{
@@ -49,8 +49,37 @@ window.FarmWeEpub=(()=>{
       tag.innerHTML='<button data-read="note" type="button" data-note="'+number+'" aria-label="Read note '+number+'">'+number+'</button>';
       link.replaceWith(tag);
     });
-    clone.querySelectorAll('a').forEach(el=>el.replaceWith(...el.childNodes));
-    clone.querySelectorAll('.legend-script[aria-label]').forEach(el=>el.textContent=el.getAttribute('aria-label'));
+    clone.querySelectorAll('a').forEach(el=>{
+      // Never navigate the WebView to an EPUB filename.
+      const id=el.getAttribute('href')?.split('#')[1];
+      if(id&&el.closest('.contents-list')){
+        const link=document.createElement('button');
+        link.type='button';
+        link.dataset.read='section';
+        link.dataset.section=id;
+        link.textContent=el.textContent;
+        el.replaceWith(link);
+      }else el.replaceWith(...el.childNodes);
+    });
+    if(!verse){
+      // The game's CSP blocks inline weights. Preserve the publisher's emphasis.
+      clone.querySelectorAll('[style]').forEach(el=>{
+        if(el.style.fontWeight==='700')el.classList.add('w-strong');
+        if(el.style.fontWeight==='400')el.classList.add('w-regular');
+        el.removeAttribute('style');
+      });
+      // Several archaic fonts encode glyphs in Latin slots. Use the publisher's
+      // actual rendered alphabets without distributing the font programs.
+      clone.querySelectorAll('.legend-label [lang=he]').forEach(el=>{
+        const name=[...el.classList].find(c=>Object.hasOwn(WeSpecimens,c));
+        const img=document.createElement('img');
+        img.className='wr-specimen';
+        img.alt=el.getAttribute('aria-label')||(/[א-ת]/.test(el.textContent)?el.textContent:'אבגדהוזחטיכלמנסעפצקרשת');
+        img.lang='he';
+        img.src=WeSpecimens[name];
+        el.replaceWith(img);
+      });
+    }
     clone.querySelectorAll('.legend-entry,.translation-quote p').forEach(el=>el.setAttribute('data-mark',''));
     clone.querySelector('.verse-translation')?.classList.add('wr-en');
     clone.querySelector('.verse-commentary')?.classList.add('wr-comment');
@@ -62,15 +91,30 @@ window.FarmWeEpub=(()=>{
   }
   function load(key,parts){
     if(parsed.has(key))return parsed.get(key);
-    const docs=publication(parts),section=id=>docs.find(d=>d.getElementById(id));
-    const book=docs.find(d=>d.querySelector('.book-title .verse'));
+    const docs=publication(parts),book=docs.find(d=>d.querySelector('.book-title .verse'));
+    // The navigation document is EPUB metadata. The printed contents and
+    // all ten opening pages are in the spine as individual XHTML sections.
+    const front=[];
+    for(const doc of docs){
+      if(doc===book)break;
+      const section=doc.querySelector('body > section.level1');
+      if(!section)continue;
+      const title=section.querySelector('.wtn-title-page'),h1=section.querySelector('h1');
+      const image=section.querySelector('img');
+      front.push({
+        id:section.id,
+        title:title?'Title page':h1.textContent.trim(),
+        heading:!title&&!h1.classList.contains('visually-hidden'),
+        image:image&&{src:image.getAttribute('src'),alt:image.getAttribute('alt')},
+        notice:!!section.querySelector('.publication-notice'),
+        html:image?'':render(doc,section)
+      });
+    }
     const chapters=[...book.querySelectorAll('section.chapter-title')].map(el=>({
-      title:el.querySelector('h2').textContent.trim(),
+      id:el.id,title:el.querySelector('h2').textContent.trim(),heading:true,
       html:[...el.querySelectorAll('.verse')].map(v=>render(book,v,true)).join('')
     }));
-    const front=id=>{const d=section(id);return render(d,d.getElementById(id));};
-    const plates=sel=>docs.flatMap(d=>[...d.querySelectorAll(sel+' img')].map(i=>i.getAttribute('src')));
-    const result={chapters,front,alphabet:plates('.alphabet-history-page'),notices:plates('.publication-notice')};
+    const result={front,chapters};
     parsed.set(key,result);
     return result;
   }
