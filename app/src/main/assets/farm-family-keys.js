@@ -66,16 +66,26 @@ window.FarmFamilyKeys=(()=>{
       ['Profile & invitations',()=>menu(info),'keys-manage',info.owner?'Invite others · Web of trust':'Edit your profile · Check replies'],
       !info.owner&&['Sign out this device',logout,'keys-logout']
     ]);
+    // Keep the adult profile shortcuts visible, even on compact screens.
     const flower=document.createElement('button');
     flower.type='button';flower.dataset.choice='keys-vows';flower.textContent='✿';
     flower.setAttribute('aria-label','Pressed flowers');flower.onclick=()=>FarmVows.open();
     root.append(flower);
+    const setup=document.createElement('div');
+    setup.className='tablet-keys';
+    for(const [label,action,key] of [['Invite Luna',()=>FarmLunaTablet.invite(info),'keys-invite-luna'],['Use a link',paste,'keys-invite']]){
+      const button=document.createElement('button');
+      button.type='button';button.className='life-option';button.dataset.choice=key;
+      button.textContent=label;button.onclick=action;setup.append(button);
+    }
+    root.querySelector('.life-actions').before(setup);
   }
   function open(pick){
     if(FarmLife.visiting)return;
     const start=sheet('My keys',fine('Accounts are invitation only. Choosing a story character works offline and leaves your account unchanged.'),[
       FarmLife.profile?.invited&&previous,
       ['Use a link',paste,'keys-invite','Invitation or reply'],
+      ['Invite Luna',()=>FarmLunaTablet.invite(),'keys-invite-luna'],
       ['Check my key',()=>open(),'keys-retry'],['Organizer setup',setup,'keys-setup']]);
     act(start,async()=>{
       const info=await check();

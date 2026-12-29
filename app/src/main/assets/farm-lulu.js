@@ -27,6 +27,7 @@ window.FarmLulu=(()=>{
     const root=show('At the workbench','<span data-score="gear"></span>'+canvas(144,52,'A red train, a plant and a pool of afternoon light')+
       say('luna',age()===3?'No, Daddy. Let ME do it.':grownLine())+
       fine('Tap the train, the bean or the patch of sunlight.'),[
+      FarmABCTablets.entry(),
       group('Try an experiment',[
         group('On the windowsill',[row('light','Can you get the sun inside the box?'),row('seed','Watch it grow.')]),
         group('Along the tracks',[row('magnet','Move a train without touching it.'),row('bridge','Get a marble across the river.')]),

@@ -47,7 +47,7 @@ window.FarmMotion=(()=>{
       }
       if(Number.isFinite(packet.pong)){seenAt=now;attempt=0;return;}
       if(Array.isArray(packet.peers)){
-        peers=packet.peers.filter(k=>['jason','ramya','mei'].includes(k));
+        peers=packet.peers.filter(k=>['jason','ramya','mei','luna'].includes(k));
         for(const k of poses.keys())if(!peers.includes(k))poses.delete(k);
         previous=null;flush();return;
       }

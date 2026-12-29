@@ -68,12 +68,14 @@ def run(browser):
     tap('button:text-is("Laptop")');tap('button:text-is("Run Ancestral")')
     assert 'IHOP · 1' in p.locator('.dx-title').inner_text()
     p.evaluate("closeModal();FarmGame.visitPlace('town')")
-    day['walk'](p,'portal','school','modal',limit=25000)
-    assert 'January 2' in p.locator('#modal').inner_text()
-    p.evaluate("closeModal();FarmDay.previewDay('2027-01-04');FarmGame.visitPlace('school')")
+    day['walk'](p,'portal','school','school',limit=25000)
+    assert not p.evaluate('FarmDay.time().school')  # open play while class is out
+    assert p.locator('[data-tablet=abc-class]').count()==1
+    p.evaluate("FarmDay.previewDay('2027-01-04');FarmGame.visitPlace('school')")
     assert p.evaluate('FarmGame.inspect().area')=='school' and p.evaluate('FarmDay.time().school')
     day['preview_date'](p,'2026-12-27')
-    assert p.evaluate('FarmGame.inspect().area')=='town'
+    assert p.evaluate('FarmGame.inspect().area')=='school'
+    assert p.locator('[data-tablet=abc-class]').count()==1
     p.evaluate("FarmGame.goHome()")
     day['walk'](p,'portal','stairs','upstairs',limit=21000)
     day['walk'](p,'look','kin-mirror','modal',limit=23000)
@@ -89,7 +91,7 @@ def run(browser):
     switch('inside-mei')
     assert p.evaluate("FarmLife.get('playerNote')")=='A note for Mei'
     assert not errors,errors
-    print('PASS three first-launch characters and journals, nested game, holiday closure and return to school')
+    print('PASS three first-launch characters and journals, nested game, preschool open play and return to class')
     p.close()
 
 with sync_playwright() as pw:

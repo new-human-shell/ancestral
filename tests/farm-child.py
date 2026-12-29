@@ -13,7 +13,8 @@ day = house["day"]
 def hugs(browser):
     h = Howse(browser, 18)
     p = h.page
-    p.evaluate("FarmDay.previewDay('2026-12-31')")
+    # Pick an evening before the Wilmington trip with Luna downstairs.
+    p.evaluate("FarmDay.previewDay('2026-12-16')")
     p.clock.run_for(850)
     assert "WAMYA!" in p.locator("#farm-game").inner_text()
     p.clock.run_for(7000)
@@ -37,7 +38,8 @@ def weekend(browser):
     p = h.page
     # Advance the running device clock. The time-travel preview stays
     # fixed until another command and cannot model a family coming home.
-    p.clock.fast_forward(5 * 24 * 3600 * 1000)
+    # An even Saturday after the trip, so Ramya goes to IHOP too.
+    p.clock.set_system_time("2027-01-16T08:15:02Z")
     p.clock.run_for(950)
     assert day.data(p)["time"]["ihopBreakfast"]
     assert "ramya" in h.value("absentFromRoom")
@@ -73,7 +75,7 @@ def police(browser):
 
 
 def preschool(browser):
-    # Monday before the Christmas closure.
+    # A Monday when class is in session.
     h = Howse(browser, 14, 30, calendar_day=14)
     p = h.page
     day.back(p)
@@ -132,7 +134,8 @@ def laboratory(browser):
 
 
 def little_words(browser):
-    h = Howse(browser, 18)
+    # A day without cartoons, so Luna is in the playroom.
+    h = Howse(browser, 18, calendar_day=16)
     p = h.page
     h.walk("luna", "person")
     assert h.value("littleNo")

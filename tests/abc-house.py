@@ -1,0 +1,116 @@
+"""Exercise ABC House with real finger events and the bundled offline assets."""
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+
+URL = (Path(__file__).resolve().parents[1] / 'app/src/main/assets/index.html').as_uri()
+
+
+def run(browser):
+    p = browser.new_page(viewport={'width':1024, 'height':690}, is_mobile=True, has_touch=True)
+    p.set_default_timeout(9000)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.add_init_script("""window.spoken=[];
+        const play=AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start=function(...args){
+          if(this.buffer)spoken.push(this.buffer.duration);
+          return play.apply(this,args);
+        };""")
+    p.goto(URL)
+    p.context.set_offline(True)
+    p.tap('[data-tablet=luna]')
+    p.tap('[data-choice=luna-play]')
+    p.tap('#abc-shortcut')
+    def until(expr):
+        for _ in range(75):
+            if p.evaluate(expr):
+                return
+            p.wait_for_timeout(80)
+        raise AssertionError((expr, errors))
+    until('window.ABCSounds?.mandarin && spoken.length>=2')
+    assert not errors, errors
+    assert p.inner_text('#abc-word')=='tree'
+    assert p.inner_text('#abc-sound')=='mù'
+    assert p.evaluate('document.fonts.check(\'112px "Ancestral Practice"\')')
+    assert p.evaluate("""() => {
+      const k=ABCCards.filter(r=>r[3]!=='H').map(r=>r[0]);
+      return k.length===214&&Array.from({length:214},(_,n)=>String.fromCodePoint(n+0x2f00).normalize('NFKC')).every(ch=>k.includes(ch));
+    }""")
+    # Check every actual browser decoder input, including the rare readings.
+    assert p.evaluate("""async() => {
+      const ac=new AudioContext(),both=[ABCSounds.english,ABCSounds.mandarin];
+      if(!ABCCards.every(([ch,en,zh])=>both[0][en]&&both[1][zh]))return false;
+      const clips=both.flatMap(d=>Object.values(d));
+      for(let i=0;i<clips.length;i+=12){
+        const wave=await Promise.all(clips.slice(i,i+12).map(data=>ac.decodeAudioData(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer)));
+        if(wave.some(w=>w.duration<.15||!w.getChannelData(0).some(v=>v>.07)))return false;
+      }
+      await ac.close();return true;
+    }""")
+    for name,count in [('english',1),('mandarin',1),('listen',2)]:
+        n=p.evaluate('spoken.length')
+        p.tap('#abc-'+name)
+        until(f'spoken.length>={n+count}')
+    cdp=p.context.new_cdp_session(p)
+    def finger(*points):
+        box=p.locator('#abc-ink').bounding_box()
+        for i,(x,y) in enumerate(points):
+            cdp.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',
+                     touchPoints=[dict(x=box['x']+x*box['width']/112,y=box['y']+y*box['height']/112,id=1)]))
+        cdp.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    def total():
+        return int(p.inner_text('#abc-total'))
+    finger((55,50),(55,52))
+    finger((8,9),(85,12),(10,35),(100,58),(18,78),(104,102))
+    assert total()==0
+    finger((13,85),(29,73),(42,59),(55,41))
+    assert total()==0
+    p.tap('#abc-erase')
+    assert p.evaluate("document.querySelector('#abc-progress').value")==0
+    # A wobbly tree, out of order and backwards. No ticket for a partial tree.
+    finger((13,85),(29,73),(42,59),(55,41))
+    finger((94,39),(61,42),(43,37),(17,41))
+    assert total()==0
+    p.set_viewport_size({'width':690,'height':1024})
+    finger((98,85),(73,63),(56,39))
+    finger((56,98),(58,77),(52,49),(57,13))
+    assert total()==3, p.inner_text('#abc-message')
+    assert 'Hooray' in p.inner_text('#abc-message')
+    finger((57,12),(59,100))
+    assert total()==3
+    p.tap('#abc-next')
+    assert p.inner_text('#abc-character')=='一'
+    finger((13,60),(57,52),(98,55))
+    assert total()==6
+    p.tap('#abc-cards')
+    assert p.locator('.abc-picks .done').count()==2
+    p.locator('.abc-tabs button').nth(1).tap()
+    assert p.locator('.abc-picks button').count()==214
+    p.locator('.abc-tabs button').nth(2).tap()
+    assert p.locator('.abc-picks button').count()==253
+    p.locator('.abc-picks button').nth(3).tap()
+    assert p.inner_text('#abc-character')=='三'
+    assert p.evaluate('handleBack()')
+    assert not p.locator('#abc-house').is_visible()
+    p.reload()
+    p.tap('#abc-shortcut')
+    until("document.querySelector('#abc-character').textContent==='三'")
+    assert total()==6 and p.evaluate("FarmLife.role==='luna'")
+    p.tap('#abc-cards')
+    assert p.evaluate('handleBack()')
+    assert p.locator('#abc-ink').is_visible()
+    p.tap('#abc-exit')
+    p.evaluate("FarmKin.start('jason')")
+    assert not p.locator('#abc-shortcut').is_visible()
+    p.evaluate('ABCHouse.open()')
+    assert total()==0
+    assert not errors,errors
+    p.close()
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS offline bilingual cards, audio, forgiving touch, rotation, per-player tickets and back')

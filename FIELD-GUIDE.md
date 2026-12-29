@@ -8,7 +8,15 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ## A place for the family
 
-Pick **Jason**, **Ramya** or **Mei** on a fresh install. You can try any of their stories offline. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to try a solo story as Jason, Ramya, Mei or Luna. You can visit your own childhood. Keep a little distance from your younger self. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
+Pick **Jason**, **Ramya**, **Mei** or **Luna** on a fresh install. You can try any of their stories offline. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to try a solo story as Jason, Ramya, Mei or Luna. You can visit your own childhood. Keep a little distance from your younger self. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
+
+### Luna’s tablet
+
+On a new tablet, tap **Luna → Play as Luna**. Her story stays selected across restarts. She can tap the yellow tablet in the header to open ABC House. No SIM, phone login or adult account is needed.
+
+For a shared walk, open **Phone → Keys → Invite Luna** on the parent’s phone. Check the guardian number on Luna’s card, then choose **Walk together**. If you want that number on the other device, select **Include the guardian’s number** and send the full invitation privately. This adds a line of plain text to the message. The two-player service receives no phone number.
+
+On the tablet, share the whole message to Ancestral in Android, or choose **Luna → Use an invitation** and paste it. On an existing install use **Phone → Keys → Use a link**. Tap **Play as Luna** and compare the six digits before confirming on the parent’s phone. If an adult family session is active, pause it first. This pairs two stories and keeps the adult accounts and inboxes separate. For solo play, use **Offline invitation** instead.
 
 ### Keys and invitations
 
@@ -50,7 +58,11 @@ London follows its actual weather until you enter the City. There, bring an umbr
 
 North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between the towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
-Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. Preschool closes December 20 through January 2. The road to Waxhaw starts in Charlotte.
+Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. The road to Waxhaw starts in Charlotte.
+
+[**ABC House**](docs/abc-house.md) is open to every player. Tap a yellow tablet with bright ABC letters, even from across the room. Preschool stays open for play at night and during school breaks. Its tablet sits just above the toy train. You can also open ABC House from the preschool cubbies or Lulu’s workbench. At Yayayay House, look on the playroom rug, in Luna’s bedroom, beside her little police car in the cartoon room or by the picnic blanket outside. At Mark and Susie’s, turn right from the front door to the coffee table. Go up the kitchen stairs for the one by Luna’s sleeping tent. There’s also one in Jason and Mei’s guest room off the main stairs.
+
+Trace the faded shape in any stroke order. **Hear both** plays the English word and Mandarin reading. Tap the yellow **First words** button to choose a card or open the Kangxi and Heisig-style decks. Earn three tickets for each completed trace. The voices and practice cards work offline.
 
 Jason’s family book includes Nash, Satish, Roopa, 钟立民 and 梅松林. Under **My family → Add someone I know**, try a dog’s name. Open their entry and use **Show the way**. As you travel in time their addresses follow them.
 

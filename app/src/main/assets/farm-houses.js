@@ -421,7 +421,7 @@ window.FarmHouses=(()=>{
       for(const [x,y,col] of [[38,240,aqua],[46,240,honey],[42,233,rose[2]],[68,250,teal[2]],[105,300,rose[2]],[113,300,gold]]){
         frame(x,y,7,7,col,wood);r(x+1,y+1,5,1,linen);
       }
-      prop('basket',27,303,15,9);e(115,238,6,6,rose[1]);r(110,235,10,3,gold);r(112,234,3,2,linen);
+      prop('basket',27,303,15,9);e(80,238,6,6,rose[1]);r(75,235,10,3,gold);r(77,234,3,2,linen);
       area('Playroom',0,211,151,122);area('Dining room',0,120,151,91);area('Kitchen',0,0,151,120);
       books(248,259,4);rug(262,276,71,36,violet);prop('chair',351,301,19,12);
       prop('basket',242,312,15,9);look('library',294,266,'Bookcases','Four shelves deep, from picture books to physics. A bookmark pokes out of a favorite story.',box(247,219,122,41));
@@ -628,7 +628,7 @@ window.FarmHouses=(()=>{
       paper(8,135,'#f7c0c0','#dc8fa4');windowAt(108,rose);
       rug(37,65,74,62,rose);bed(61,86,34,rose);lamp(30,56,true);spot('luna',61,66,93);
       spots.morningLuna={x:61,y:109,face:'down',fixed:true};
-      books(106,66,1);prop('basket',119,116,16,8);
+      books(106,66,1);prop('basket',127,90,16,8);
       for(let j=0;j<9;j++){
         const x=17+8*j,y=11+Math.round(Math.sin(j*.4)*5);
         r(x,y,8,1,rose[0]);f([[x,y],[x+7,y],[x+3,y+7]],[aqua,rose[1],gold][j%3]);

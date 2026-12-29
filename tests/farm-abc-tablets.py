@@ -1,0 +1,90 @@
+"""Tapping actual tablet pixels should work immediately across rooms and screen sizes."""
+from pathlib import Path
+import os
+import runpy
+from playwright.sync_api import sync_playwright
+
+day = runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
+
+
+def run(browser):
+    p, errors = day["household"](browser, 10, 0)
+    p.context.set_offline(True)
+    p.evaluate("FarmGame.visitParents()")
+    game = p.locator("#abc-house[open]")
+    wilmington = day["data"](p)["houseId"]
+    p.set_default_timeout(4000)
+    cases = [
+        # room, tablet, player position, bottom centre of artwork
+        ("rabbit", "rug", 186, 298, 117, 248),
+        ("upstairs", "bedroom", 71, 141, 115, 138),
+        ("upstairs", "cinema", 788, 133, 830, 101),
+        ("yard", "picnic", 182, 184, 207, 236),
+        ("parents", "sofa", 487, 278, 553, 231),
+        ("parents-loft", "tent", 70, 172, 121, 105),
+        ("parents-up", "guest", 133, 145, 80, 140),
+        ("school", "class", 111, 178, 172, 110),
+    ]
+    for w, h in [(390, 844), (1024, 768)]:
+        p.set_viewport_size({"width":w, "height":h})
+        if w == 1024:
+            p.evaluate("FarmKin.start('luna')")
+            p.clock.run_for(250)
+            assert p.evaluate("FarmLife.role") == "luna"
+            assert p.locator("#abc-shortcut").is_visible()
+            p.evaluate("FarmGame.visitParents()")
+            wilmington = day["data"](p)["houseId"]
+        for area, key, x, y, tx, ty in cases:
+            if area == "school" and w == 1024:
+                # A saved location must also work on a winter evening.
+                day["preview_date"](p, "2026-12-28")
+                day["preview"](p, 20 * 60)
+            house = wilmington if area.startswith("parents") else "home"
+            assert p.evaluate("""pic => FarmGame.standWhere(pic)""", {
+                "house":house, "map":area, "scene":"inside", "x":x, "y":y, "face":"up"})
+            p.clock.run_for(300)
+            assert not errors, errors
+            s = day["data"](p)
+            assert s["area"] == area, (key, s["area"])
+            target = next(t for t in s["targets"] if t["id"] == "abc-"+key)
+            assert target["label"] == "ABC House"
+            tag = p.locator('[data-tablet="abc-'+key+'"]')
+            assert tag.get_attribute("aria-label") == "Play ABC House"
+            # Use the screen of the painted object, independent of the DOM hit box.
+            r = p.locator("#farm-canvas").bounding_box()
+            camera = s["camera"]
+            left = r["x"] + (tx-camera["x"])*r["width"]/camera["w"]
+            top = r["y"] + (ty-15-camera["y"])*r["height"]/camera["h"]
+            p.touchscreen.tap(left, top)
+            p.clock.run_for(120)
+            assert game.count() == 1, (w, key, tag.bounding_box(), left, top, errors)
+            assert game.locator("#abc-ink").is_visible()
+            assert p.evaluate("ABCHouse.back()")
+            assert day["data"](p)["player"] == s["player"]
+            # Controller navigation uses the walkable approach beside the tablet.
+            if w == 390:
+                p.evaluate("target => FarmGame.walkTo(target)", target)
+                for _ in range(20):
+                    p.clock.run_for(250)
+                    if game.count() == 1:
+                        assert p.evaluate("ABCHouse.back()")
+                        break
+                else:
+                    raise AssertionError((key, day["data"](p)["player"], errors))
+    for book in ("lab", "little-preschool"):
+        p.evaluate("key => FarmLife.open(key)", book)
+        p.clock.run_for(200)
+        tag = p.locator('#modal [data-choice=abc-house]')
+        assert tag.is_visible()
+        tag.tap()
+        assert game.count() == 1
+        assert p.evaluate("window.handleBack()")
+    assert not errors, errors
+    p.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv("CHROMIUM")) as browser:
+            run(browser)
+    print("PASS eight ABC House tablets, phone and tablet touch, controller paths")

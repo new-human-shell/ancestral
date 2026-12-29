@@ -198,7 +198,7 @@ window.FarmTrust=(()=>{
       (pending||claimed)&&[claimed?'Revoke access':'Cancel invitation',change,'trust-change'],back]);
   }
   function paste(){
-    const root=sheet('Use a link',text('Paste the invitation or reply you received in Messages or email.')+
+    const root=sheet('Use a link',text('Paste the whole invitation, Luna setup code or reply here.')+
       '<textarea class="porch-box" rows="4" autocomplete="off" aria-label="Invitation or reply"></textarea>',[
         ['Continue',()=>link(root.querySelector('textarea').value),'keys-read'],back]);
   }
@@ -233,9 +233,10 @@ window.FarmTrust=(()=>{
     });
   }
   function link(raw){
+    if(FarmTogether.openInvitation(raw)||FarmLunaTablet.receive(raw))return;
     const match=/(?:^|\s)(?:https:\/\/ld0\.org\/yhwh\/ios\/ancestral\/)?#(?:join=([0-9a-f]{32})|approve=([0-9a-f]{32})\.([0-9a-f]{32}))(?=\s|$)/.exec(raw);
     if(!match)return sheet('Check the link',text('Use a current Ancestral invitation or reply link. If this link came with a code, ask for a new invitation.'),[['Paste another link',paste,'keys-invite'],back]);
     if(match[1])request(match[1]);else approve(match[2],match[3]);
   }
-  return {api,check,device,sheet,act,paste,link,invite,menu,profileFace,back};
+  return {api,check,device,sheet,act,paste,copy,link,invite,menu,profileFace,back};
 })();

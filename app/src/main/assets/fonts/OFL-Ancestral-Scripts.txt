@@ -7,7 +7,10 @@ Ancestral Han is a modified subset of Noto Sans CJK SC.
 © 2014-2021 Adobe (http://www.adobe.com/).
 Copyright 2010–2012 Google Corporation.
 
-Both versions replace original outlines with pixel-grid outlines.
+Ancestral Telugu and Ancestral Han replace the original outlines with pixel-grid outlines.
+Ancestral Practice keeps the original outlines in a smaller subset of Noto Sans CJK SC.
+© 2014-2021 Adobe (http://www.adobe.com/).
+Copyright 2010–2012 Google Corporation.
 The fonts are distributed under the SIL Open Font License, Version 1.1.
 
 

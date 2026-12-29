@@ -3,10 +3,11 @@
 'use strict';
 window.FarmTogether=(()=>{
   const slot='ancestral.porch.v1',path='/yhwh/ios/ancestral/api/together',base='https://ld0.org/yhwh/ios/ancestral/';
-  const names={jason:'Jason',ramya:'Ramya',mei:'Mei'};
+  const adults={jason:'Jason',ramya:'Ramya',mei:'Mei'};
+  const names={...adults,luna:'Luna'};
   const {show,text,fine,portrait}=FarmPage;
   const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
-  const parse=s=>String(s).match(/#porch=([0-9a-f]{32})\.([0-9a-f]{64})\.(ramya|jason|mei)\.(ramya|jason|mei)$/);
+  const parse=s=>String(s).match(/#porch=([0-9a-f]{32})\.([0-9a-f]{64})\.(ramya|jason|mei|luna)\.(ramya|jason|mei|luna)$/);
   const title=k=>names[k]||'A friend';
   const post=window.PorchNative, handlers=new Map();
   let state=null, live=null, remote=null,entries=[],revision=-1, timer, running=false, last=0, next=0, failure=0, busy=false;
@@ -294,7 +295,7 @@ window.FarmTogether=(()=>{
   function members(){
     if(!paired())return [];
     const roster=state.family?['jason',...(state.people||[])]:[state.other];
-    return roster.filter(k=>k!==state.as&&Object.hasOwn(names,k));
+    return roster.filter(k=>k!==state.as&&Object.hasOwn(state.family?adults:names,k));
   }
   function contact(role){
     if(!members().includes(role))return menu();
@@ -303,7 +304,7 @@ window.FarmTogether=(()=>{
   }
   function familyRoles(){
     if(!familyActive()||hidden()||FarmYears.future())return '';
-    return Object.keys(names).filter(k=>{
+    return Object.keys(adults).filter(k=>{
       const v=visitors[k];
       return k!==state.as&&v&&performance.now()-heard<v.ms&&v.day===FarmGame.presence()?.day;
     }).join(',');
@@ -318,7 +319,7 @@ window.FarmTogether=(()=>{
     });
   }
   function choosePeer(k){
-    if(!familyActive()||!Object.hasOwn(names,k)||k===state.as)return;
+    if(!familyActive()||!Object.hasOwn(adults,k)||k===state.as)return;
     ++epoch;state.other=k;entries=[];revision=-1;live=visitors[k]||null;remote=null;
     last=heard;lease=live?.ms||0;
     menu();flush();
@@ -422,7 +423,22 @@ window.FarmTogether=(()=>{
     const as=Object.hasOwn(names,FarmLife.role)?FarmLife.role:'jason';
     const others=Object.keys(names).filter(k=>k!==as);
     panelFor('choose','Walk as '+title(as),text('Who’s on the other side of the door?'),
-      others.map(k=>['Invite '+title(k),()=>invite(as,k),'porch-'+k]),false);
+      others.map(k=>['Invite '+title(k),()=>k==='luna'?FarmLunaTablet.invite():invite(as,k),'porch-'+k]),false);
+  }
+  function inviteLuna(){
+    if(state){
+      if(state.host&&state.other==='luna'&&!state.family)return menu();
+      return panelFor('conflict','One walk at a time',text(state.family?
+        'Pause family play before inviting Luna to a separate two-player walk.':
+        'Your other walk is still here. Finish it before inviting Luna, or send an offline invitation.'),[
+        ['Current walk',menu,'porch-back'],['Back to Luna',()=>FarmLunaTablet.invite(),'porch-luna']
+      ],false);
+    }
+    const as=Object.hasOwn(adults,FarmLife.role)?FarmLife.role:'jason';
+    panelFor('invite','Invite Luna',text('Preparing a walk with '+title(as)+'.'),[
+      ['Try again',()=>inviteLuna(),'porch-retry'],['Back',()=>FarmLunaTablet.invite(),'porch-luna']
+    ],false);
+    invite(as,'luna');
   }
   function invite(as,other){
     const candidate={id:token(16),key:token(32),ticket:token(32),as,other,host:true,stage:'waiting'};
@@ -433,9 +449,12 @@ window.FarmTogether=(()=>{
     });
   }
   function offer(){
-    panelFor('offer','Invite '+title(state.other),text('Send the invitation, then compare the six digits when they knock.')+fine('One use · open for 24 hours'),[
-      ['Send invitation',()=>share(prose(),link()),'porch-share'],
-      ['Copy the link',()=>copy(link()),'porch-copy'],
+    const tablet=state.other==='luna';
+    const message=()=>tablet?prose()+'\n'+FarmLunaTablet.instructions+'\n'+FarmLunaTablet.code(panel):prose();
+    panelFor('offer','Invite '+title(state.other),text('Send the invitation, then compare the six digits when they knock.')+fine('One use · open for 24 hours')+
+      (tablet?FarmLunaTablet.sharing():''),[
+      ['Send invitation',()=>share(message(),link()),'porch-share'],
+      [tablet?'Copy invitation':'Copy the link',()=>copy(tablet?message()+'\n'+link():link()),'porch-copy'],
       ['Cancel invitation',closeDoor,'porch-end']
     ]);
   }
@@ -455,28 +474,41 @@ window.FarmTogether=(()=>{
       try{await navigator.share({title:'Ancestral',text:message,url});return;}
       catch(e){if(e.name==='AbortError')return;}
     }
+    if(FarmLunaTablet.record(message)?.[1])return copy(message+'\n'+url);
     location.href='mailto:?subject=Ancestral&body='+encodeURIComponent(message+'\n'+url);
   }
   function paste(){
     const root=panelFor('paste','Use an invitation','<textarea class="porch-box" aria-label="Invitation" placeholder="Paste the link here" maxlength="750"></textarea>',[
-      ['Read invitation',()=>{const m=parse(root.querySelector('textarea').value.trim());if(m)read(m);else hint('Paste the whole invitation link.');},'porch-read'],row
+      ['Read invitation',()=>{const raw=root.querySelector('textarea').value;
+        if(!openInvitation(raw)&&!FarmLunaTablet.receive(raw))hint('Paste the whole invitation link.');},'porch-read'],row
     ],false);
   }
-  function read(m){
+  function openInvitation(raw){
+    const match=parse(String(raw).trim());
+    if(!match||match[3]===match[4])return false;
+    read(match,FarmLunaTablet.record(raw)?.[1]);return true;
+  }
+  function read(m,guardian){
+    if(FarmLife.visiting)return toast('Finish your visit before pairing.');
     if(state?.family)return menu();
     if(state){
       if(m[1]===state.id)return menu();
       return panelFor('conflict','One pair at a time',text('Put away your current keys before using another invitation.'),[row]);
     }
     const [,id,ticket,other,as]=m;
-    panelFor('read',title(other)+' invites you',text('Walk as '+title(as)+'. Tend one garden, leave letters and find each other on the map.')+fine('Your own farm will be here when you return.'),[
-      ['Knock as '+title(as),()=>act(async()=>{
+    const tablet=as==='luna';
+    const root=panelFor('read',title(other)+' invites you',text('Walk as '+title(as)+'. Tend one garden, leave letters and find each other on the map.')+
+      (tablet?FarmLunaTablet.field:'')+fine('Your own farm will be here when you return.'),[
+      [tablet?'Play as Luna':'Knock as '+title(as),()=>act(async()=>{
+        const number=tablet&&FarmLunaTablet.number(root);
         const candidate={id,ticket,key:token(32),other,as,host:false,stage:'waiting'};
         const msg=await api('knock',{ticket},candidate);
         if(msg.as!==as||msg.other!==other)throw Error('The names on this invitation do not match.');
         state=candidate;delete state.ticket;update(msg);
+        if(tablet)FarmLunaTablet.store(number);
       }),'porch-knock'],['Maybe later',closeModal,'porch-decline']
     ],false);
+    if(tablet)FarmLunaTablet.prefill(root,guardian);
   }
   function compare(){
     const host=state.host;
@@ -612,7 +644,7 @@ window.FarmTogether=(()=>{
     if(!who||place!==live.place||day!==live.day){remote=null;return null;}
     if(!remote||remote.role!==who){
       const person=Homestead.actor(who);
-      remote={id:'porch:'+who,kind:'person',person,role:who,online:true,anchor:{fixed:true},x:live.x,y:live.y,stamp:performance.now()};
+      remote={id:'porch:'+who,kind:'person',person,child:who==='luna'&&FarmYears.age()<13,role:who,online:true,anchor:{fixed:true},x:live.x,y:live.y,stamp:performance.now()};
     }
     return FarmMotion.paint(remote,who,live);
   }
@@ -670,5 +702,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
+  return {menu,openInvitation,inviteLuna,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();

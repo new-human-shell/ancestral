@@ -42,6 +42,7 @@ public final class MainActivity extends Activity {
     private PorchNative porch;
     private FamilyMailJob.Bridge mailAlerts;
     private boolean mailReady,pendingMail;
+    private String pendingInvitation;
     private AppUpdates updates;
     private FolderStream folders;
     private ChatAssistant assistant;
@@ -89,6 +90,7 @@ public final class MainActivity extends Activity {
             pendingMail = state.getBoolean("pendingMail");
         } else {
             captureSmsIntent(getIntent());
+            captureInvitation(getIntent());
             pendingBedtime = BedtimeReceiver.OPEN.equals(getIntent().getAction());
             pendingMail = FamilyMailJob.OPEN.equals(getIntent().getAction());
         }
@@ -111,6 +113,7 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new LocalAssets(getAssets(), () -> {
             syncPorchVisibility();
             mailReady = true;
+            openInvitationIfReady();
             openMailIfReady();
         }));
         mailbox = new MailboxClient(getSharedPreferences("ancestral-inbox", MODE_PRIVATE),
@@ -146,6 +149,8 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        captureInvitation(intent);
+        openInvitationIfReady();
         if (FamilyMailJob.OPEN.equals(intent.getAction())) {
             pendingMail = true;
             openMailIfReady();
@@ -156,6 +161,24 @@ public final class MainActivity extends Activity {
         }
         if (captureSmsIntent(intent) && web != null)
             web.evaluateJavascript("window.smsIntentAvailable && window.smsIntentAvailable()", null);
+    }
+
+    // Android Share -> Ancestral. Only preview recognized text. Never load
+    // the supplied URL or let a launcher intent approve a pairing.
+    private void captureInvitation(Intent intent) {
+        if (!Intent.ACTION_SEND.equals(intent.getAction()) || !"text/plain".equals(intent.getType())) return;
+        CharSequence extra = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (extra == null || extra.length() > 1024) return;
+        String text = extra.toString();
+        if (text.contains("Ancestral Luna v1") || text.contains("#porch=")) pendingInvitation = text;
+        else toast("Share the whole Ancestral invitation.");
+    }
+
+    private void openInvitationIfReady() {
+        if (pendingInvitation == null || !mailReady || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+        String quoted = JSONObject.quote(pendingInvitation).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
+        pendingInvitation = null;
+        web.evaluateJavascript("window.FarmLunaTablet?.preview(" + quoted + ")", null);
     }
 
     private void openMailIfReady() {

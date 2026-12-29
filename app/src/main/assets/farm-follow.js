@@ -2,7 +2,7 @@
    graph. A local tap can cancel even while the reply is still in flight. */
 'use strict';
 window.FarmFollow=(()=>{
-  const names={jason:'Jason',mei:'Mei',ramya:'Ramya'};
+  const names={jason:'Jason',mei:'Mei',ramya:'Ramya',luna:'Luna'};
   const name=k=>Object.hasOwn(names,k)?names[k]:'That player';
   const offline=k=>name(k)+' isn’t here live. Only the automatic “zombie” routine is running.';
   let active='',request=null,renewAt=Infinity,chip;

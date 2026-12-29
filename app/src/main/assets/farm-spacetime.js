@@ -199,6 +199,7 @@ window.FarmSpaceTime=(()=>{
     };
     get('[data-st=explore]').onclick=()=>folders(false);
     const people=['jason','ramya','mei'];
+    if(FarmTogether.members().includes('luna'))people.push('luna');
     function command(q){
       if(/^(unfollow|stop following|stop follow|follow off)( |$)/.test(q))return [''];
       if(!/^follow( |$)/.test(q))return null;

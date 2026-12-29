@@ -586,6 +586,7 @@ function stub(title,body){
 function invitePerson(id){
  const p=getPerson(id);
  if(!p||id==='self')return FarmFamilyKeys.open();
+ if(!p.pet&&/^luna(?:[ (]|$)/i.test(p.name.trim()))return FarmLunaTablet.invite();
  const root=FarmTrust.sheet('Invite '+p.name,FarmPage.fine('Checking your invitation privileges.'),[FarmTrust.back]);
  FarmTrust.act(root,async()=>{
   const info=await FarmTrust.check();
@@ -691,7 +692,7 @@ document.addEventListener('input',e=>{if(e.target.id==='idea-search'){query=e.ta
 });
 $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&f.size<=2_000_000)window.receiveBackup(await f.text());else if(f)toast('Backup is too large.');e.target.value=''});
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!FarmWays.back(modal))closeModal()});
-window.handleBack=()=>{if(window.FarmConnections?.back()||window.Workshop?.back())return true;if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){if(!FarmWays.back(modal))closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){if(view.projects)FarmAdmin.open('projects');else navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
+window.handleBack=()=>{if(window.ABCHouse?.back())return true;if(window.FarmConnections?.back()||window.Workshop?.back())return true;if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){if(!FarmWays.back(modal))closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){if(view.projects)FarmAdmin.open('projects');else navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){FarmDay.sync();Inbox.receiveSmsIntent();window.smsChanged()}});
 window.showBedtimeTexts=()=>{
