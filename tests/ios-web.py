@@ -32,7 +32,12 @@ class Host(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path=='/yhwh/ios/ancestral/api/together':
             data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-            if data['op']=='mail-sync':
+            if data['op']=='trust-me':
+                self.send_response(200)
+                self.send_header('Content-Type','application/json')
+                self.end_headers()
+                self.wfile.write(json.dumps({'linked':True,'as':'b'*32}).encode())
+            elif data['op']=='mail-sync':
                 self.send_response(200)
                 self.send_header('Content-Type','application/json')
                 self.end_headers()
@@ -103,7 +108,12 @@ def run():
         errors=[]
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.goto(url)
-        expect(page.locator('#farm-settings')).to_be_visible()
+        expect(page.locator('.invite-entry')).to_be_visible()
+        expect(page.locator('#farm-settings')).not_to_be_visible()
+        page.evaluate("""() => {
+            localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+            localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+        }""")
         page.evaluate('navigator.serviceWorker.ready')
         page.evaluate('''async () => {
             if (!navigator.serviceWorker.controller) {

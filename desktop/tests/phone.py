@@ -12,6 +12,10 @@ desktop = Path(__file__).resolve().parents[1]
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"), args=["--no-sandbox"])
     page = browser.new_page(viewport={"width": 390, "height": 810})
+    # Exercise the backup UI on a previously verified installation.
+    page.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));""")
+    page.context.set_offline(True)
     page.goto((desktop.parent / "app/src/main/assets/index.html").as_uri())
     page.locator("#farm-settings").click()
     family = page.evaluate("""() => {
@@ -60,6 +64,8 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as temp:
         return AvatarMaker.namedPresets.map(({id,label})=>[label, AvatarMaker.namedPreset(id,p.sex,ageStage(p))]);
     }""")
     looks = dict(presets)
+    assert looks["Nash"]["hair"] == 27 and looks["Nash"]["stature"] == "tall"
+    assert looks["Taylor"]["stature"] == "short" and looks["Scott"]["cane"]
     assert looks["Gage"]["hair"] == 26 and looks["Gage"]["facial"] == 14
     assert looks["Campbell"]["hat"] == 17 and not looks["Campbell"]["facial"]
     assert (looks["Campbell"]["faceShape"], looks["Campbell"]["noseShape"], looks["Campbell"]["shirt"]) == (5, 5, 15)

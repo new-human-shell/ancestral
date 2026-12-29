@@ -7,7 +7,7 @@ const input = path.join(__dirname, '../../app/src/main/assets/avatar.js');
 let source = fs.readFileSync(input, 'utf8');
 const stages = {
   legs: 'flat(P(9,60', shoes: 'const footL=', shirt: 'const armL=',
-  back: 'if(backHair[a.hair])', face: 'const natural=', cheeks: 'const beaming=', brows: 'const eyebrow=',
+  back: 'if(backHair[a.hair]', face: 'const natural=', cheeks: 'const beaming=', brows: 'const eyebrow=',
   eyes: 'const eye=', nose: 'const ns=', mouth: 'const lip=', lines: 'if(lines>0)',
   detail: 'if(a.detail===1)', facial: 'if(a.facial){', front: 'if(a.hair&&foreHair',
   frames: 'frames(a.glasses);', hat: 'if(hatStyle===1)'
@@ -44,8 +44,10 @@ const ctx={
   },
   clearRect(){},drawImage(){}
 };
-const sandbox={window:{},document:{createElement:()=>({getContext:()=>ctx})},
+const sandbox={document:{createElement:()=>({getContext:()=>ctx})},
   markLayer:k=>{active=k},symbolicMix:(a,b,t)=>id([2,color(a),color(b),t])};
+sandbox.window=sandbox;
+vm.runInNewContext(fs.readFileSync(path.join(path.dirname(input),'farm-age.js'),'utf8'),sandbox);
 vm.runInNewContext(source,sandbox);
 const avatar=sandbox.window.AvatarMaker,base=avatar.preset(0,'Male',3);
 const styles=Object.keys(avatar.styles);
@@ -117,10 +119,11 @@ for(const s of ['Male','Female']) {
   }
   chunks.push('},');
 }
-chunks.push('};','static const struct {const char *label; int years; PortraitPreset look;} named_presets[] = {');
+chunks.push('};','static const struct {const char *label; int years; const char *stature; bool cane; PortraitPreset look;} named_presets[] = {');
 for(const {id,label} of avatar.namedPresets) {
   const a=avatar.namedPreset(id);
-  chunks.push('{'+JSON.stringify(label)+','+(a.visualAge??-1)+','+presetData(a)+'},');
+  const fields=[JSON.stringify(label),a.visualAge??-1,JSON.stringify(a.stature||''),!!a.cane,presetData(a)];
+  chunks.push('{'+fields.join(',')+'},');
 }
 chunks.push('};','static const Recipe recipes[] = {');
 for(const [t,a,b,f] of colors) chunks.push(t===2?`{2,${a},${b},${f.toFixed(6)}},`:`{${t},${a},0,0},`);

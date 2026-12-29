@@ -70,7 +70,7 @@ static void stamp(uint32_t *layer, Slice s, const uint32_t *palette) {
     }
 }
 static void composite(uint32_t *out, const uint32_t *layer, int x, int y, int w, int h) {
-    for (int j = 0; j < h && j + y < TH; j++)
+    for (int j = y < 0 ? -y : 0; j < h && j + y < TH; j++)
         for (int i = 0; i < w && i + x < TW; i++) {
             uint32_t v = layer[((2 * j + 1) * TH / (2 * h)) * TW + (2 * i + 1) * TW / (2 * w)];
             if (v != CLEAR)
@@ -135,6 +135,14 @@ static void set_preset(Json *a, const Json *person, int i) {
         snprintf(hex, sizeof(hex), "#%06x", (unsigned)look->colors[j]);
         putstr(a, color_keys[j], hex);
     }
+    if (named_presets[i].stature[0])
+        putstr(a, "stature", named_presets[i].stature);
+    else
+        cJSON_DeleteItemFromObjectCaseSensitive(a, "stature");
+    if (named_presets[i].cane)
+        put(a, "cane", cJSON_CreateBool(true));
+    else
+        cJSON_DeleteItemFromObjectCaseSensitive(a, "cane");
     if (named_presets[i].years >= 0)
         put(a, "visualAge", cJSON_CreateNumber(named_presets[i].years));
     else
@@ -144,12 +152,15 @@ bool choose_portrait_preset(Json *person) {
     Json *previews[LEN(named_presets)];
     Menu choices = {.previews = previews};
     const PortraitPreset current = resolved_look(person);
+    const Json *appearance = VALUE(person, "appearance");
     int cursor = 0;
     for (int i = 0; i < LEN(named_presets); i++) {
         const PortraitPreset *look = &named_presets[i].look;
         if (!memcmp(current.styles, look->styles, sizeof(current.styles)) &&
             !memcmp(current.colors, look->colors, sizeof(current.colors)) &&
-            number(VALUE(person, "appearance"), "visualAge", 0, 130, -1) == named_presets[i].years)
+            !strcmp(field(appearance, "stature"), named_presets[i].stature) &&
+            cJSON_IsTrue(VALUE(appearance, "cane")) == named_presets[i].cane &&
+            number(appearance, "visualAge", 0, 130, -1) == named_presets[i].years)
             cursor = i;
         entry(&choices, "%s", named_presets[i].label);
         previews[i] = cJSON_CreateObject();
@@ -198,6 +209,14 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
                             {0, 0, 48, 64, 0, 0},
                             {1, 3, 46, 61, 0, 2}};
     int *pos = proportions[visual_stage];
+    // Match the mobile portrait's head offset while keeping the shoes grounded.
+    if (visual_stage >= 3) {
+        const char *stature = field(VALUE(person, "appearance"), "stature");
+        int hem = !strcmp(stature, "short") ? 4 : !strcmp(stature, "tall") ? -2 : 0;
+        pos[1] += hem;
+        pos[3] -= hem;
+        pos[5] += hem;
+    }
     uint32_t layer[TW * TH];
     memset(layer, 0xff, sizeof layer);
     stamp(layer, back[look.styles[STYLE_hair]], palette);

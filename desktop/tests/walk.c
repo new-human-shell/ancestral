@@ -194,6 +194,23 @@ static void fitted_look(void) {
     }
 }
 
+static void portrait_height(void) {
+    Json *person=cJSON_Parse("{\"appearance\":{\"visualAge\":30,\"hair\":27,\"pants\":8,\"shoes\":6}}");
+    Json *look=VALUE(person,"appearance");
+    uint16_t normal[48*64],tall[48*64],shorter[48*64];
+    portrait_sprite(person,normal,48,64);
+    putstr(look,"stature","tall");
+    portrait_sprite(person,tall,48,64);
+    putstr(look,"stature","short");
+    portrait_sprite(person,shorter,48,64);
+    // The crown shifts with adult height while the shoes stay on one baseline.
+    assert(!memcmp(normal+2*48,tall,24*48*sizeof(*normal)));
+    assert(!memcmp(normal,shorter+4*48,24*48*sizeof(*normal)));
+    assert(memcmp(tall,shorter,sizeof(tall)));
+    assert(!memcmp(tall+61*48,shorter+61*48,3*48*sizeof(*tall)));
+    cJSON_Delete(person);
+}
+
 static void pets(void) {
     uint16_t front[9][24*32],right[24*32],left[24*32],back[24*32];
     Json *member=cJSON_Parse("{\"id\":\"one\",\"name\":\"Clover\",\"pet\":{\"tag\":\"garden\"}}");
@@ -224,6 +241,7 @@ int main(void) {
     characters();
     preset_features();
     fitted_look();
+    portrait_height();
     pets();
     puts("Footprints, occupied tiles, indoor routes, depth ordering, directional walk cycles and 9 pets passed.");
     return 0;
