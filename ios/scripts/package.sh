@@ -26,6 +26,8 @@ done
 assets=../app/src/main/assets
 if [ -d Ancestral/Homestead ]; then assets=Ancestral/Homestead; fi
 ditto --norsrc "$assets" "$work/project/Ancestral/Ancestral/Homestead"
+python3 scripts/combine.py "$work/project/Ancestral/Ancestral/Homestead" --music-only
+cmp "$app/Homestead/six-music/remote.json" "$work/project/Ancestral/Ancestral/Homestead/six-music/remote.json"
 (cd "$work/project" && /usr/bin/zip -qr "$output/Ancestral-Xcode.zip" Ancestral -x '*/xcuserdata/*' '*/__pycache__/*')
 # Both archives are tested independently before the publishing job downloads them.
 unzip -tq "$output/Ancestral-unsigned.ipa"

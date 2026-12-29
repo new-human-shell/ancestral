@@ -1,4 +1,4 @@
-"""The quest fills the phone screen and plays the six bundled recordings offline."""
+"""The quest fills the phone screen and plays the 34 bundled recordings offline."""
 import os
 from pathlib import Path
 import runpy
@@ -51,11 +51,18 @@ def run(browser):
 
     game.locator('[data-music]').tap()
     assert 'YouTube' not in game.inner_text()
-    for key, track in [('jason', 'main'), ('ramya', 'lucca'), ('mei', 'ayla'),
-                       ('luna', 'frog'), ('trial', 'trial')]:
+    tracks = set()
+    keys = game.locator('[data-song] option').evaluate_all("opts=>opts.map(o=>o.value)")
+    for key in keys:
+        if key == 'gpt':  # original in-game score
+            continue
         game.locator('[data-song]').select_option(key)
         game.locator('[data-preview]').tap()
+        track = game.locator('audio').get_attribute('data-track')
         playing(track)
+        tracks.add(track)
+    folder = Path(__file__).resolve().parents[1] / 'app/src/main/assets/six-music'
+    assert len(tracks) == 34 and {f.stem for f in folder.glob('*.opus')} == tracks
     game.locator('[data-return]').tap()
     playing('marle')
     game.locator('[data-music]').tap()

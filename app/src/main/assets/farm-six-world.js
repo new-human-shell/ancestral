@@ -10,6 +10,8 @@ window.FarmSixWorld=(()=>{
   };
   const finds={14:'bell',15:'pin',24:'pick',25:'watch',34:'ribbon',35:'pick',43:'ribbon'};
   const themes=['','school','hoggard','future','hall','home'];
+  const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
+  const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss'};
   const arms=['Kitchen steel','Live wire','Silverware'];
   function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory,{tasks}=FarmSixPuzzles;
@@ -161,7 +163,7 @@ window.FarmSixWorld=(()=>{
         ['Keep going',back],['Change gear',()=>bag(back,who||'jason')]]);
     }
     function puzzle(i){
-      const id=memory(i);menu('puzzle');score.cue(themes[s.map]);
+      const id=memory(i);menu('puzzle');score.cue(memories[id]||themes[s.map]);
       FarmSixPuzzles.start({id,root:controls,leave:field,done(){
         menu('reward');
         if(id===43)return treasure(i,field);
@@ -198,6 +200,7 @@ window.FarmSixWorld=(()=>{
         });
         return;
       }
+      if(memories[id])score.cue(memories[id]);
       say(scenes[id],()=>puzzle(i));
     }
     function challenge(i,p){
@@ -240,7 +243,7 @@ window.FarmSixWorld=(()=>{
 
     function approach(begin){
       function reveal(){
-        menu('reveal');setCaption('The mirror');score.cue('final');
+        menu('reveal');setCaption('The mirror');score.cue('hood');
         cinema={kind:'reveal',at:clock};
         hint('The torches go out. A voice carries across the room.');
         const start=()=>{
@@ -284,10 +287,11 @@ window.FarmSixWorld=(()=>{
       const title=skirmish?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
       const number=n===11?11:n===10?12:n+1;
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
-      const music=n===10?'final':n===11?'boss':'battle';
+      let music=bosses[n]||'battle';
       score.cue(music);
       const background=(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
+        finalPhase(){music='last';score.cue(music);},
         court:on=>score.cue(on?'trial':music),
         clerk:text=>text?voice.readTranscript(text):voice.quiet(),finish:({win,fled})=>{
         battle=null;menu('result');
@@ -297,7 +301,7 @@ window.FarmSixWorld=(()=>{
           checkpoint();return field();
         }
         if(!win){
-          s.falls++;save();score.cue('jarrod');
+          s.falls++;save();score.cue('lost');
           const again=()=>fight(i,n);
           choose('Time slips','You wake just before the fight, with every memory intact. Brace builds two Bond. Mei’s Double revives fallen friends.',[
             ['Try again',again],['Change gear',()=>bag(again)],['Regroup on the map',field]]);
@@ -336,7 +340,7 @@ window.FarmSixWorld=(()=>{
         const [x,y]=s.xy||FarmSixPlaces.get(5).spawn;
         walk=FarmSixWalk.create({index:5,x,y,points,trigger,nearby,cast});
       }
-      menu('ending');score.cue('home');heading('Six Feet Apart','Christmas break  ·  2026');
+      menu('ending');score.cue('credits');heading('Six Feet Apart','Christmas break  ·  2026');
       choose('A good Wednesday',s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
         ['Go home',leave],['Read the label again',()=>say(scenes[52],credits)],['Play again',()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[

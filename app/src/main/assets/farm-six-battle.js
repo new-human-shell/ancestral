@@ -829,7 +829,7 @@ window.FarmSixBattle=(()=>{
       '<span>'+u.name+(u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
       '<i><em data-pct="'+fraction+'"></em></i><i><em data-pct="'+progress+'"></em></i></div>';
   }
-  function start({canvas,controls,party,encounter,background,finish,court,clerk,skirmish=false,sunflower=false}){
+  function start({canvas,controls,party,encounter,background,finish,court,clerk,finalPhase,skirmish=false,sunflower=false}){
     const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish),panel=document.createElement('section');
     if(sunflower)s.snacks++;
     arrange(s);
@@ -935,6 +935,7 @@ window.FarmSixBattle=(()=>{
     }
     function play(action,helper){
       event=resolve(s,action,helper);
+      if(event.phase===2)finalPhase?.();
       startTime=performance.now();
       if(event.name==='Summon Parents')event.illusion=0;
       const dialogue=action==='ipa'?3200:event.stage?1500:event.name==='Next Year'||event.name==='LAWD'||event.relapse?1800:0;

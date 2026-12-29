@@ -1,7 +1,33 @@
 """Combine offline styles and ordered classic scripts for the app's local URL handler."""
 import argparse
+import hashlib
+import json
 import re
 from pathlib import Path
+
+OFFLINE = {name + '.opus' for name in ('main', 'frog', 'marle', 'trial', 'lucca', 'ayla')}
+
+
+def stage_music(folder):
+    """Keep the opening offline and pin the other recordings in both native archives."""
+    music = folder / 'six-music'
+    manifest = music / 'remote.json'
+    tracks = {path.name: path for path in music.glob('*.opus')}
+    if not OFFLINE.issubset(tracks):
+        raise ValueError('Missing an offline opening track')
+    # Building the exported project runs this a second time with just the
+    # opening tracks and the already-generated manifest.
+    if manifest.is_file() and tracks.keys() == OFFLINE:
+        return
+    remote = {}
+    for name in sorted(tracks.keys() - OFFLINE):
+        if not re.fullmatch(r'[a-z]+\.opus', name):
+            raise ValueError(f'Unsupported recording name: {name}')
+        data = tracks[name].read_bytes()
+        remote[name] = {'sha256': hashlib.sha256(data).hexdigest(), 'size': len(data)}
+    manifest.write_text(json.dumps(remote, separators=(',', ':')) + '\n', encoding='utf-8')
+    for name in remote:
+        tracks[name].unlink()
 
 
 def combine(folder, *, compact=False):
@@ -36,6 +62,7 @@ def combine(folder, *, compact=False):
         html = html[:matches[0].start()] + start + output + end + html[matches[-1].end():]
     page.write_text(html, encoding="utf-8")
     if compact:
+        stage_music(folder)
         # Only the staged native bundle needs this. Keep the two diagnostic
         # scripts checked by package.sh and anything loaded on demand.
         for name in bundled - {"farm-game.js", "farm-voice.js"}:
@@ -46,5 +73,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('folder', type=Path)
     parser.add_argument('--compact', action='store_true', help='Drop duplicate imports in a staged native bundle')
+    parser.add_argument('--music-only', action='store_true', help='Stage the Xcode export without combining its sources')
     args = parser.parse_args()
-    combine(args.folder, compact=args.compact)
+    if args.music_only:
+        stage_music(args.folder)
+    else:
+        combine(args.folder, compact=args.compact)

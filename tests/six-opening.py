@@ -57,7 +57,7 @@ def run(browser):
                    'Visit completed on your behalf','Do I know you?','Step through together']:
         assert any(phrase in line for line in lines),phrase
     assert p.evaluate('spoken')==[]
-    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','main','main','main'],p.evaluate('played')
+    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','silent','main','presentiment','main','main'],p.evaluate('played')
     p.evaluate("document.querySelector('.six-controls button').click()")
     p.clock.fast_forward(4500)
     assert 'Wilmington, North Carolina' in p.locator('.six-controls').inner_text()

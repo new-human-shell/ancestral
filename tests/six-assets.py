@@ -1,5 +1,7 @@
 """Check the packaged quest recordings, Android origin and offline web manifest."""
 import base64
+import hashlib
+import json
 from pathlib import Path
 import runpy
 import shutil
@@ -28,10 +30,17 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
         assert "media-src 'self' blob:" in (folder / 'index.html').read_text()
 
     origin = client.stdout.readline().strip().removesuffix('index.html')
-    for key in tracks:
+    remote = json.loads((native / 'six-music/remote.json').read_text())
+    names = sorted(path.stem for path in (assets / 'six-music').glob('*.opus'))
+    assert len(names) == 34 and len(remote) == 28
+    assert {path.stem for path in (native / 'six-music').glob('*.opus')} == set(tracks)
+    for key in names:
         path = f'six-music/{key}.opus'
         source = (assets / path).read_bytes()
-        assert (native / path).read_bytes() == source, path
+        if key in tracks:
+            assert (native / path).read_bytes() == source, path
+        else:
+            assert remote[key + '.opus'] == {'sha256': hashlib.sha256(source).hexdigest(), 'size': len(source)}, path
         assert source.startswith(b'OggS') and b'OpusHead' in source[:64], path
         assert f'"{path}"' in manifest and (web / path).read_bytes() == source, path
 
@@ -45,4 +54,4 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
         assert "media-src 'self' blob:" in headers['Content-Security-Policy']
         assert base64.b64decode(client.stdout.readline()) == source, path
 
-print('PASS six Android audio responses, compact iOS bundle and offline web recordings')
+print('PASS 34 Android audio responses, compact iOS bundle and offline web recordings')

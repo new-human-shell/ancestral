@@ -93,6 +93,38 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
         return URLSession(configuration:config,delegate:self,delegateQueue:nil)
     }()
 
+    // Only the signed bundle chooses the filename, length and digest. The
+    // existing ephemeral transport rejects redirects, including to other hosts.
+    func recording(_ name: String, size: Int, sha256: String) async throws -> Data {
+        guard name.range(of:#"\A[a-z]+\.opus\z"#,options:.regularExpression) != nil,
+              size > 0, size <= 25 * 1024 * 1024,
+              let url = URL(string:"https://ld0.org/yhwh/ios/ancestral/six-music/" + name) else {
+            throw URLError(.badURL)
+        }
+        func verified(_ file: URL) -> Data? {
+            guard let length = try? file.resourceValues(forKeys:[.fileSizeKey]).fileSize, length == size,
+                  let data = try? Data(contentsOf:file,options:.mappedIfSafe), data.count == size,
+                  SHA256.hash(data:data).map({String(format:"%02x",$0)}).joined() == sha256 else { return nil }
+            return data
+        }
+        let base = FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask).first
+        let folder = base?.appendingPathComponent("SixMusic",isDirectory:true)
+        let cached = folder?.appendingPathComponent(name)
+        if let cached, let bytes = verified(cached) { return bytes }
+        try Task.checkCancellation()
+        let request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:20)
+        let (temp,response) = try await session.download(for:request)
+        defer { try? FileManager.default.removeItem(at:temp) }
+        try Task.checkCancellation()
+        guard (response as? HTTPURLResponse)?.statusCode == 200, response.url == url,
+              let bytes = verified(temp) else { throw URLError(.badServerResponse) }
+        if let folder, let cached {
+            try? FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+            try? bytes.write(to:cached,options:.atomic)
+        }
+        return bytes
+    }
+
     // The COO publishes the native receipt and the unsigned package at fixed
     // paths. The app can hand a verified file to a signer, never execute it.
     @MainActor func release(download: Bool) async throws -> (String, URL?) {

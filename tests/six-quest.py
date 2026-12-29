@@ -18,6 +18,13 @@ def run(browser):
         t+=dt;
         for(const [i,f] of [...calls])if(calls.delete(i))f(t);
       };
+      const attach=FarmSixMusic.attach;
+      window.cues=[];
+      FarmSixMusic.attach=root=>{
+        const music=attach(root),cue=music.cue;
+        music.cue=(key,...args)=>{cues.push(key);cue(key,...args);};
+        return music;
+      };
       const start=FarmSixBattle.start;
       FarmSixBattle.start=arg=>window.fight=start(arg);
       window.pick=sel=>{
@@ -120,6 +127,10 @@ def run(browser):
                   dialogue();
                 }""",[task,solutions.get(task)])
             assert not errors,errors
+    cues=p.evaluate("cues")
+    assert cues[:3]==['jarrod','silence','jason'],cues
+    assert cues.index('boss') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
+    assert {'battle','trial','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
     for phrase in ['Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
         assert phrase in heard,phrase

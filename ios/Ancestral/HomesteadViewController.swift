@@ -8,7 +8,18 @@ import Speech
 import Photos
 import UserNotifications
 
-private final class LocalAssets: NSObject, WKURLSchemeHandler {
+@MainActor private final class LocalAssets: NSObject, WKURLSchemeHandler {
+    private struct Recording: Decodable {
+        let sha256: String
+        let size: Int
+    }
+    private lazy var recordings: [String:Recording] = {
+        guard let manifest = Bundle.main.resourceURL?.appendingPathComponent("Homestead/six-music/remote.json"),
+              let data = try? Data(contentsOf:manifest) else { return [:] }
+        return (try? JSONDecoder().decode([String:Recording].self,from:data)) ?? [:]
+    }()
+    private var pending: [ObjectIdentifier:Task<Void,Never>] = [:]
+
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, url.host == "homestead",
               let folder = Bundle.main.resourceURL?.appendingPathComponent("Homestead") else {
@@ -18,15 +29,42 @@ private final class LocalAssets: NSObject, WKURLSchemeHandler {
         let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg"]
         let file = folder.appendingPathComponent(path)
         guard path.range(of:#"^(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+\.opus)$"#,options:.regularExpression) != nil,
-              let mime = types[file.pathExtension], let bytes = try? Data(contentsOf:file) else {
+              let mime = types[file.pathExtension] else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
+        if let bytes = try? Data(contentsOf:file) {
+            respond(task,url,mime,bytes)
+            return
+        }
+        let name = file.lastPathComponent
+        guard task.request.httpMethod == "GET", url.query == nil, url.fragment == nil,
+              path == "six-music/" + name, let track = recordings[name] else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        // WebKit forbids callbacks after stop. Serialize completion and
+        // cancellation on the main actor, including when the cache hits.
+        let key = ObjectIdentifier(task)
+        pending[key] = Task { @MainActor [weak self] in
+            do {
+                let bytes = try await HomesteadTransport.shared.recording(name, size:track.size, sha256:track.sha256)
+                guard self?.pending.removeValue(forKey:key) != nil else { return }
+                self?.respond(task,url,mime,bytes)
+            } catch {
+                guard self?.pending.removeValue(forKey:key) != nil else { return }
+                task.didFailWithError(error)
+            }
+        }
+    }
+
+    private func respond(_ task: WKURLSchemeTask, _ url: URL, _ mime: String, _ bytes: Data) {
         task.didReceive(URLResponse(url:url,mimeType:mime,expectedContentLength:bytes.count,
-                                    textEncodingName:["png","ttf","woff","opus"].contains(file.pathExtension) ? nil : "utf-8"))
+                                    textEncodingName:["png","ttf","woff","opus"].contains(url.pathExtension) ? nil : "utf-8"))
         task.didReceive(bytes)
         task.didFinish()
     }
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {
+        pending.removeValue(forKey:ObjectIdentifier(task))?.cancel()
+    }
 }
 
 // Encode only the prompt or message body. Destinations and mail headers stay fixed.
