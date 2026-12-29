@@ -47,11 +47,11 @@ window.FarmLunaTablet=(()=>{
   const face=()=>'<div class="porch-pair">'+portrait('luna')+'</div>';
   function setup(value=''){
     if(FarmLife.visiting||FarmTogether.active())return toast('Finish the current visit before changing players.');
-    const root=sheet('Luna’s tablet',face()+field+fine('Play offline with a separate story on this tablet, or paste an invitation to walk together.'),[
+    const root=sheet('Luna’s tablet',face()+fine('Play offline or enter a code to walk together.')+field,[
       ['Play as Luna',()=>act(root,()=>{
         store(number(root));FarmKin.start('luna');
       }),'luna-play','ABC House · No sign-in needed'],
-      ['Use an invitation',paste,'luna-paste','Paste the whole message'],
+      ['Enter code or link',paste,'luna-paste','Join a walk or play offline'],
       ['Save contact only',()=>act(root,()=>{
         const guardian=number(root);
         if(!guardian)throw Error('Enter a guardian’s phone number first.');
@@ -79,10 +79,10 @@ window.FarmLunaTablet=(()=>{
   const sharing=()=>contact()?'<label class="trust-check"><input type="checkbox" data-share-guardian>'+
     'Include the guardian’s number ending in '+contact().slice(-4)+' in this private message. Only send to a trusted tablet.</label>':'';
   const code=root=>line+(root.querySelector('[data-share-guardian]')?.checked&&contact()?' '+contact():'');
-  const instructions='In Ancestral, tap Use an invitation on the first screen or under Phone → Keys. Paste this whole message.';
+  const instructions='In Ancestral, tap Enter code or link on the first screen or under Phone → Keys. Paste this whole message.';
   function offline(role){
     const name=FarmLife.names[role],luna=role==='luna';
-    const root=sheet('Invite '+name,text('Play offline as '+name+'. No sign-in needed.')+(luna?sharing():'')+
+    const root=sheet('Invite '+name,'<div class="story-code">'+role.toUpperCase()+'</div>'+text('On the other device, tap Enter code or link and type '+role.toUpperCase()+' to play solo.')+fine('You can also share the invitation below.')+(luna?sharing():'')+
       '<textarea class="porch-box" readonly aria-label="Story invitation" rows="4"></textarea>',[
       (window.PorchNative?.share||navigator.share)&&['Share invitation',()=>{
         if(window.PorchNative?.share)PorchNative.share(field.value);

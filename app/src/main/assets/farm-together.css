@@ -62,9 +62,24 @@
 .invite-modes{margin-top:9px}
 @media (orientation:landscape) and (max-height:500px){
   .invite-picker{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .invite-list{grid-column:2;grid-row:1/3;max-height:144px}
+  .invite-list{grid-column:2;grid-row:1/4;max-height:184px}
 }
 
 #modal :is(.invite-modes,.invite-picker,.tablet-keys) button.life-option{font-size:19px;line-height:1.1}
 #modal .invite-modes button.life-option small,#modal .guardian-hint{font-size:16px;line-height:1.15}
 #modal .tablet-keys button.life-option{padding-inline:8px;text-align:center}
+.walk-invite,.story-code{text-align:center}
+#modal [data-walk-code],#modal .story-code{
+  display:block;box-sizing:border-box;width:100%;min-height:56px;line-height:1.15;
+  font:clamp(32px,7vw,44px)/1.15 var(--farm-pixel);font-variant-numeric:tabular-nums;
+  white-space:nowrap;letter-spacing:.07em;color:#fff6bf;background:#24554a;
+  border:3px solid #25362d;box-shadow:inset 0 3px #639378,0 2px #452333;padding:6px;
+}
+#modal [data-walk-code]{cursor:pointer;touch-action:manipulation}
+#modal [data-walk-code]:active{background:#356d60}
+#modal .walk-invite small{margin-top:7px}
+#modal .invite-entry{display:block;font-size:24px;min-height:54px;line-height:1.25;resize:none;text-align:center}
+.invite-receive{display:grid;gap:6px}
+#modal .invite-receive button{width:100%;text-align:center;background:#a6e1ca;color:#213431}
+#modal .invite-entry~.porch-hint{font:18px/1.15 var(--farm-pixel);margin:6px 0}
+#modal .invite-entry::placeholder{color:#7c5036}

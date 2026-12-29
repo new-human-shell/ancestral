@@ -63,7 +63,7 @@ window.FarmKin=(()=>{
     tablet.setAttribute('aria-label','Play as Luna or use an invitation');
     tablet.onclick=()=>FarmLunaTablet.setup();first.append(tablet);
     const join=document.createElement('button');join.type='button';
-    join.dataset.choice='welcome-invite';join.textContent='Use an invitation';
+    join.dataset.choice='welcome-invite';join.textContent='Enter code or link';
     join.onclick=()=>FarmTrust.paste();first.append(join);
     stage.append(first);
     const dismiss=()=>{first.remove();stage.removeEventListener('pointerdown',outside,true);};

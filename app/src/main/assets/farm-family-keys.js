@@ -57,7 +57,7 @@ window.FarmFamilyKeys=(()=>{
     box.className='tablet-keys';
     FarmPage.actions([
       ['Invite someone',()=>FarmInvites.picker(null,ready),'keys-invite-person'],
-      ['Use an invitation',paste,'keys-invite']
+      ['Enter code or link',paste,'keys-invite']
     ],box);
     root.querySelector('.life-actions').before(box);
   }
@@ -83,7 +83,7 @@ window.FarmFamilyKeys=(()=>{
     if(FarmLife.visiting)return;
     const ready=check().catch(()=>null);
     if(['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null,ready);
-    const start=sheet('My keys',fine('Invite someone to play or use a message from a friend.'),[
+    const start=sheet('My keys',fine('Play together with a code or link.'),[
       FarmLife.profile?.invited&&previous,
       ['Check my key',()=>open(),'keys-retry'],['Organizer setup',setup,'keys-setup']]);
     shortcuts(start,ready);

@@ -63,7 +63,7 @@ window.FarmTrust=(()=>{
   }
   function draft(row){
     const email=row.contact.includes('@');
-    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Keys → Use an invitation. '+
+    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Keys → Enter code or link. '+
       base+'#join='+row.ticket+'\nReply in this conversation to verify your address. Please don’t forward this invitation.';
     const page=sheet('Invite '+row.name,text('To '+row.contact)+fine('Review and send this invitation yourself. It expires '+new Date(row.until).toLocaleString()+'.')+
       '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
@@ -198,9 +198,27 @@ window.FarmTrust=(()=>{
       (pending||claimed)&&[claimed?'Revoke access':'Cancel invitation',change,'trust-change'],back]);
   }
   function paste(){
-    const root=sheet('Use an invitation',text('Paste the whole message, invitation link or reply here.')+
-      '<textarea class="porch-box" rows="4" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Invitation or reply"></textarea>',[
-        ['Continue',()=>link(root.querySelector('textarea').value),'keys-read'],back]);
+    const root=sheet('Enter code or link',text('Type the six digits to walk together, or a name like LUNA to play solo.')+
+      '<textarea class="porch-box invite-entry" rows="1" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="Code or link" aria-label="Invitation or reply"></textarea>'+
+      fine('You can also paste a whole invitation or reply.'),[
+        ['Continue',submit,'keys-read'],back]);
+    const field=root.querySelector('textarea');
+    const hint=root.querySelector('.porch-hint');
+    function submit(){
+      if(root.hasAttribute('aria-busy'))return;
+      const raw=field.value.trim();
+      const code=raw.normalize('NFKC').replace(/[\s-]/g,'');
+      if(/^\d{6}$/.test(code))return act(root,()=>FarmTogether.previewCode(code,root));
+      if(/^(jason|mei|ramya|luna)$/i.test(raw))return link('#story='+raw.toLowerCase());
+      if(fragment(raw)||/^Ancestral (?:Luna|Story) v1\b/m.test(raw))return link(raw);
+      hint.textContent='Check the six digits, type LUNA, MEI, RAMYA or JASON, or paste the full link.';
+      field.focus();field.select();
+    }
+    field.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}
+    };
+    field.oninput=()=>{if(!root.hasAttribute('aria-busy'))hint.textContent='';};
+    field.focus();
   }
   function request(ticket){
     const root=sheet('Join Ancestral',text('Ask the person who invited you to link this installation.')+

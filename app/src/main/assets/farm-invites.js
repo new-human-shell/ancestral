@@ -39,10 +39,11 @@ window.FarmInvites=(()=>{
   function picker(info,ready=context(info)){
     if(FarmLife.visiting)return;
     const root=sheet('Invite someone',
-      '<div class="invite-picker"><div class="invite-cast"></div>'+
+      '<div class="invite-picker"><div class="invite-cast"></div><div class="invite-receive"></div>'+
       '<input type="search" autocomplete="off" aria-label="Find a character" placeholder="Find a character">'+
       '<div class="invite-list"></div></div>',[
         ['New person',()=>account(root,ready),'invite-new','Invite by email or phone'],back]);
+    actions([FarmTogether.pendingInvite(),['Enter code or link',FarmTrust.paste,'invite-receive']],root.querySelector('.invite-receive'));
     const cast=root.querySelector('.invite-cast'),list=root.querySelector('.invite-list');
     const input=root.querySelector('input'),others=roster();
     const roles=players.filter(k=>k!==host());
@@ -103,8 +104,8 @@ window.FarmInvites=(()=>{
       });
     }
     if(role)actions([
-      role!==host()&&['Walk together',()=>story(true),'invite-walk','Two players · Compare six digits'],
-      ['Offline invitation',()=>story(false),'invite-offline','Play as '+name+' on their own device']
+      role!==host()&&['Get invite code',()=>story(true),'invite-walk','Walk together · Code or link'],
+      ['Offline invitation',()=>story(false),'invite-offline','Solo code · '+role.toUpperCase()]
     ],modes);
     if(luna)FarmLunaTablet.prefill(root);
     if(!role)actions([['Invite to Ancestral',()=>account(root,ready,profile(person)),'invite-profile','Send a verified profile by email or phone']],modes);

@@ -12,7 +12,7 @@ window.FarmTogether=(()=>{
   const post=window.PorchNative, handlers=new Map();
   let state=null, live=null, remote=null,entries=[],revision=-1, timer, running=false, last=0, next=0, failure=0, busy=false;
   let statusExpiry,lease=8000,dirty=false,sleeping=false,epoch=0,tick=0,tab=token(12);
-  let alertOn=false, screen='', panel=null, newInvite=null, ringKey=null, markedAt=-Infinity;
+  let alertOn=false, screen='', panel=null, ringKey=null, markedAt=-Infinity;
   const supportsPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!post;
   const link=()=>FarmTrust.base+'#porch='+state.id+'.'+state.ticket+'.'+state.as+'.'+state.other;
   const prose=()=>title(state.other)+', come walk with me in Ancestral. Join my two-player story on your phone or computer. — '+title(state.as);
@@ -134,6 +134,7 @@ window.FarmTogether=(()=>{
     const before=state.stage, seq=revision, was=!!live;
     if(msg.as&&msg.other){state.as=msg.as;state.other=msg.other;}
     state.stage=msg.state;
+    if(msg.state!=='waiting'){delete state.code;delete state.codeUntil;}
     if(msg.check)state.check=msg.check;
     if(msg.state==='together'){
       FarmWorld.clock(msg.now);
@@ -326,6 +327,11 @@ window.FarmTogether=(()=>{
     last=heard;lease=live?.ms||0;
     menu();flush();
   }
+  function pendingInvite(){
+    if(!state||state.family||state.stage==='together')return null;
+    const label=state.expired?'Clear expired invitation':state.stage==='knocking'?'Compare both screens':'Show code for '+title(state.other);
+    return [label,menu,'invite-resume'];
+  }
   function menu(){
     if(state?.family){
       if(!familyActive())return familyLeave();
@@ -344,7 +350,7 @@ window.FarmTogether=(()=>{
     if(!state){
       return panelFor('start','Play together',text('Use Family keys for your own character. A two-player story shares a garden and leaves your accounts unchanged.'),[
         ['Family keys',()=>FarmFamilyKeys.open(),'keys-open','Play your assigned character'],
-        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Use an invitation',()=>FarmTrust.paste(),'porch-paste']
+        ['Invite someone',()=>FarmInvites.picker(),'porch-start','Choose a character'],['Enter code or link',()=>FarmTrust.paste(),'porch-paste']
       ],false);
     }
     if(state.stage==='waiting')return offer();
@@ -441,20 +447,49 @@ window.FarmTogether=(()=>{
   function invite(as,other){
     const candidate={id:token(16),key:token(32),ticket:token(32),as,other,host:true,stage:'waiting'};
     act(async()=>{
-      const r=await api('invite',{as,other,ticket:candidate.ticket},candidate);
+      const r=await api('invite',{as,other,ticket:candidate.ticket,quick:true},candidate);
       if(r.state!=='waiting')throw Error('Choose a fresh key.');
-      state=candidate;save();offer();
+      state=candidate;saveCode(r);save();offer();
     });
+  }
+  function saveCode(msg){
+    if(typeof msg.code!=='string'||!/^\d{6}$/.test(msg.code)||!(msg.remainingMs>0))return false;
+    state.code=msg.code;
+    state.codeUntil=Date.now()+Math.min(600000,msg.remainingMs);
+    return true;
+  }
+  function showCode(root){
+    if(!visible()||root!==panel||screen!=='offer'||state?.stage!=='waiting')return;
+    const box=root.querySelector('.walk-invite'),ms=state.codeUntil-Date.now();
+    if(!state.code||!(ms>0)){
+      box.innerHTML=fine(state.code?'The code expired. The link still works.':'You can also invite with six digits.');
+      FarmPage.actions([['Get a new code',()=>act(async()=>{
+        const session=state;
+        const r=await api('walk-code',{position:null});
+        if(state!==session||session.stage!=='waiting')return;
+        if(!saveCode(r))throw Error('Couldn’t get a code. Try again or share the link.');
+        save();showCode(root);
+      }),'porch-renew']],box);
+      return;
+    }
+    const code=state.code,mins=Math.ceil(ms/60000);
+    box.innerHTML='<button type="button" data-walk-code aria-label="Copy code '+code+'">'+
+      code.slice(0,3)+' '+code.slice(3)+'</button>'+fine('Tap to copy · '+mins+' min left');
+    box.querySelector('button').onclick=()=>copy(code);
+    statusExpiry=setTimeout(()=>showCode(root),ms-(mins-1)*60000+10);
   }
   function offer(){
     const tablet=state.other==='luna';
     const message=()=>prose()+'\n'+FarmLunaTablet.instructions+(tablet?'\n'+FarmLunaTablet.code(panel):'');
-    panelFor('offer','Invite '+title(state.other),text('Send the invitation, then compare the six digits when they knock.')+fine('One use · open for 24 hours')+
+    const root=panelFor('offer','Invite '+title(state.other),'<div class="walk-invite"></div>'+
+      text('On the other device, tap Enter code or link. Type this code, then choose Play as '+title(state.other)+'.')+
+      fine('Or send a link. It lasts 24 hours.')+
       (tablet?FarmLunaTablet.sharing():''),[
       ['Send invitation',()=>share(message(),link()),'porch-share'],
       ['Copy invitation',()=>copy(message()+'\n'+link()),'porch-copy'],
       ['Cancel invitation',closeDoor,'porch-end']
     ]);
+    showCode(root);
   }
   async function copy(s){
     try{
@@ -478,35 +513,48 @@ window.FarmTogether=(()=>{
   function openInvitation(raw){
     const match=parse(FarmTrust.fragment(raw));
     if(!match||match[3]===match[4])return false;
-    read(match,FarmLunaTablet.record(raw)?.[1]);return true;
+    const [,id,ticket,other,as]=match;
+    read({id,ticket,other,as},FarmLunaTablet.record(raw)?.[1]);return true;
   }
-  function read(m,guardian){
+  async function previewCode(code,root){
+    if(FarmLife.visiting)throw Error('Finish your visit before pairing.');
+    if(state?.stage==='together')throw Error('You’re already paired. Open Play together to manage your current walk.');
+    if(state)return menu();
+    // A preview only needs a new device key. Never send a family key,
+    // guardian phone number or the player's position with a short code.
+    const key=token(32);
+    const {id,as,other}=await api('walk-preview',{code,position:null},{id:'0'.repeat(32),key});
+    if(!root.isConnected||!modal.open||root.querySelector('textarea').value.trim().normalize('NFKC').replace(/[\s-]/g,'')!==code)return;
+    if(!/^[a-f0-9]{32}$/.test(id)||!Object.hasOwn(names,as)||!Object.hasOwn(names,other)||as===other)
+      throw Error('Check the code and try again.');
+    read({id,code,key,other,as});
+  }
+  function read({id,ticket,other,as,code,key},guardian){
     if(FarmLife.visiting)return toast('Finish your visit before pairing.');
     if(state?.family)return menu();
     if(state){
-      if(m[1]===state.id)return menu();
+      if(id===state.id)return menu();
       return panelFor('conflict','One pair at a time',text('Put away your current keys before using another invitation.'),[row]);
     }
-    const [,id,ticket,other,as]=m;
     const tablet=as==='luna';
     const root=panelFor('read',title(other)+' invites you',text('Walk as '+title(as)+'. Tend one garden, leave letters and find each other on the map.')+
       (tablet?FarmLunaTablet.field:'')+fine('Your own farm will be here when you return.'),[
       ['Play as '+title(as),()=>act(async()=>{
         const number=tablet&&FarmLunaTablet.number(root);
-        const candidate={id,ticket,key:token(32),other,as,host:false,stage:'waiting'};
-        const msg=await api('knock',{ticket},candidate);
+        const candidate={id,key:key||token(32),other,as,host:false,stage:'waiting'};
+        const msg=await api('knock',code?{code,position:null}:{ticket},candidate);
         if(msg.as!==as||msg.other!==other)throw Error('The names on this invitation do not match.');
-        state=candidate;delete state.ticket;update(msg);
+        state=candidate;update(msg);
         if(tablet)FarmLunaTablet.store(number);
-      }),'porch-knock'],['Maybe later',closeModal,'porch-decline']
+      }),'porch-knock'],code&&['Enter another code',()=>FarmTrust.paste(),'porch-reenter'],['Maybe later',closeModal,'porch-decline']
     ],false);
     if(tablet)FarmLunaTablet.prefill(root,guardian);
   }
   function compare(){
     const host=state.host;
-    panelFor('compare','A knock at the door','<div class="porch-code">'+esc(state.check)+'</div>'+text(host?
-      'Check these digits with '+title(state.other)+' in person or over a call. Only open the door if they match.':
-      'Show these digits to '+title(state.other)+'. When they open the door, you’ll step inside.'),[
+    panelFor('compare','Compare both screens','<div class="porch-code">'+esc(state.check)+'</div>'+text(host?
+      'Check these new digits on '+title(state.other)+'’s screen. Only approve if they match.':
+      'Show these new digits to '+title(state.other)+'. You’ll join when they approve.'),[
       host&&['The digits match',()=>act(async()=>update(await api('accept',{check:state.check}))),'porch-accept'],
       ['Cancel invitation',closeDoor,'porch-end']
     ]);
@@ -675,10 +723,10 @@ window.FarmTogether=(()=>{
         if(paired()&&!hidden())FarmWorld.resume(state.id,state.as);
       }
     }
-    newInvite=parse(location.hash);
+    const newInvite=parse(location.hash);
     if(newInvite){
       try{history.replaceState(null,'',location.pathname+location.search);}catch{}
-      read(newInvite);
+      openInvitation(newInvite[0]);
     }
     if(location.hash==='#letters'&&paired()){history.replaceState(null,'',location.pathname);letters();}
     if(state&&!state.expired&&!state.paused)wake();
@@ -694,5 +742,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();letters();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,openInvitation,inviteStory,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
+  return {menu,pendingInvite,openInvitation,previewCode,inviteStory,members,pose,contact,motion,transport,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>paired()&&(state.family?key!==state.as&&(key==='jason'||state.people.includes(key)):key===state.other)};
 })();

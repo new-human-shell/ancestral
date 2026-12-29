@@ -14,18 +14,23 @@ Pick **Jason**, **Ramya**, **Mei** or **Luna** on a fresh install. You can try a
 
 On a new tablet, tap **Luna → Play as Luna**. Her story stays selected across restarts. She can tap the yellow tablet in the header to open ABC House. No SIM, phone login or adult account is needed.
 
-Use **Phone → Keys → Invite someone → Luna** on the parent’s phone. The optional guardian number stays on Luna’s local card. Select **Include the guardian’s number** only if you want it sent as plain text in a private message. Paste the whole message on the tablet to transfer it. The link alone contains no phone number.
+Use **Phone → Invite → Luna** on the parent’s phone. The optional guardian number stays on Luna’s local card. Select **Include the guardian’s number** only if you want it sent as plain text in a private message. Paste the whole message on the tablet to transfer it. The link alone contains no phone number.
 
 ### Keys and invitations
 
-1. Open **Phone → Keys → Invite someone**. Tap a portrait, search the family book or choose **New person**. **Settings → Play together → Invite someone** opens the same picker.
-2. For Mei, Ramya, Luna or Jason, choose **Walk together** for a shared garden and letters or **Offline invitation** for a solo story. Choose **Send invitation** or **Share invitation** and send it through an app the other person uses.
-3. The recipient taps the link. Android opens the installed app when supported, or shows the CEO download. iPhone and iPad get the COO install page. **Continue in browser** keeps the invitation. After installing, open the original link again or copy it and tap **Use an invitation** on the welcome screen or under **Phone → Keys**. Android can also share the whole message to Ancestral.
-4. Tap **Play as** the invited character. For a walk, compare the six digits on both screens before the inviter selects **The digits match**. A walk invitation works once and lasts a day.
+**Play solo.** Tap **Enter code or link** on the first screen or under **Phone → Invite**. Type `LUNA`, `MEI`, `RAMYA` or `JASON` and tap **Continue → Play as**. These names open offline stories on this device. You can also tap a portrait on the first screen.
+
+**Walk together.**
+
+1. Open **Phone → Invite**, tap a portrait and choose **Get invite code**. **Phone → Keys → Invite someone** and **Settings → Play together → Invite someone** open the same picker.
+2. On the other device, tap **Enter code or link**, type the six digits and tap **Continue → Play as**. The code works once for ten minutes. After it expires, tap **Get a new code** on the first device.
+3. Compare the new digits on both screens. Only the inviter taps **The digits match**. The shared garden and letters reopen when you return.
+
+**Send a link.** For someone far away, use **Send invitation** under the code. The link works for 24 hours or until someone uses the invitation. Android opens the installed app when supported or shows the CEO download. iPhone and iPad get the COO install page. **Continue in browser** keeps the invitation. After installing, open the original link again or paste it into **Enter code or link**. Android can also share the whole message to Ancestral.
 
 **Account access** is separate. A linked player can choose someone’s card and **Invite to Ancestral** to send a verified profile, or start with **New person**. The organizer can choose **Family key** for Mei or Ramya to grant their reserved role. Check the name and portrait, enter an email or mobile number and send the invitation. These links expire in 48 hours.
 
-On the invited device, choose **Request access** and reply to the original text or email with the reply link. The inviter checks the actual sender in that same conversation before approving the device. If the link opens elsewhere, paste the reply on the sending device under **Phone → Keys → Use an invitation**. Clearing app data can remove a saved key.
+On the invited device, choose **Request access** and reply to the original text or email with the reply link. The inviter checks the actual sender in that same conversation before approving the device. If the link opens elsewhere, paste the reply on the sending device under **Phone → Invite → Enter code or link**. Clearing app data can remove a saved key.
 
 Select **Check my key** and play your assigned character. The organizer can see the invitation history under **Profile & invitations → Web of trust**. A reported invitation records an introduction that predates the ledger. Only an approved device can join the family as that person.
 
@@ -43,7 +48,7 @@ For family play use **Phone → Keys**. Open **Phone → Space Time → Follow s
 
 **Following Zombie Ramya** means you’re following the character’s routine in your copy of the game. You can do this in a solo story too. When someone leaves a live walk, you’ll follow their local character if available. When they return, the zombie walk stops. Choose Follow again to join them live. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
 
-For a separate two-player story, use [Walk together](#keys-and-invitations). You can pause family play and come back with your existing key.
+For a separate two-player story, use [Get invite code](#keys-and-invitations). You can pause family play and come back with your existing key.
 
 Look for each other in the same place on the same game date. Open **Phone → Calls → Play together** to see where the other person is. Choose **Walk to** to get directions. When someone closes the game, their character returns to their usual routine. A lost connection can take about eight seconds plus the next check. The household follows Austin time on both devices. Each person can still take a separate trip through time.
 
