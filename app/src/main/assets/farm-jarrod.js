@@ -279,12 +279,15 @@ window.FarmJarrod=(()=>{
         arrival:spawn,hitbox:{x:92,y:231,w:68,h:30}},
       {kind:'look',id:'knock',jarrodHouse:true,to:house,label:'Knock on Jarrod’s door',
         x:126,y:156,arrival:{x:126,y:176},hitbox:{x:44,y:25,w:217,h:132}},
-      {kind:'look',id:'carport',jarrodHouse:true,label:'The carport',x:330,y:166,
-        hitbox:{x:273,y:66,w:147,h:94}}
+      {kind:'portal',id:'side-door',to:house,label:'Through the side door',x:332,y:153,dir:'up',
+        arrival:{x:332,y:181,face:'down'},hitbox:{x:320,y:107,w:28,h:55}},
+      {kind:'look',id:'carport',jarrodHouse:true,label:'The carport',x:366,y:166,
+        hitbox:{x:348,y:73,w:72,h:87}}
     ];
     return {name:'Jarrod’s house',viewWidth:268,w,h,targets,bounds:{x:7,y:144,w:w-14,h:h-150},
       blocks:[{key:'oak',x:7,y:130,w:34,h:24},{key:'house',x:43,y:87,w:214,h:65},
-        {key:'hedge',x:45,y:145,w:65,h:14},{key:'carport',x:275,y:112,w:145,h:47}],
+        {key:'hedge',x:45,y:145,w:65,h:14},{key:'carport',x:275,y:112,w:50,h:47},
+        {key:'carport',x:339,y:112,w:81,h:47}],
       seats:[],spots:{},spawn,paint(d){d.drawImage(floor,0,0);}};
   }
   function locals(id,t,local){
@@ -354,7 +357,7 @@ window.FarmJarrod=(()=>{
       ...(gig?['We’re setting up on '+gig.name+' at five. You’ll know us by the shirts.']:[]),
       'Hang on. I’m trying to find the pick I had in my hand when you came in.',
       'Somebody taped a little arrow on my amp that says LESS. I’m taking it under advisement.',
-      'I make drum and bass up here. Mom says she can tell when I’ve changed the kick because a different plate starts rattling downstairs.'
+      'I make drum and bass in the front room. Mom says she can tell when I’ve changed the kick because a different plate starts rattling in the kitchen.'
     ]:[
       'He’s upstairs. If you get to the end of the hall and it goes quiet, knock again. He’s got headphones on.',
       'That’s Danielle’s room. His sister doesn’t live here right now.',
@@ -367,7 +370,9 @@ window.FarmJarrod=(()=>{
       christmas2026(t)?'The television goes quiet. You hear Cindy in the kitchen.':'Somebody turns the television down. Cindy calls from the kitchen, “Come on in!”',[
         ['Go inside',()=>FarmGame.visitPlace(house),'enter'],['Stay outside',closeModal,'wait']]);
     if(target.id==='carport')return FarmPage.scene('The carport',
-      'Two white cars parked nose in. Between them there’s just room to get to the brown door.',[['Step away',closeModal]]);
+      'Two white cars parked nose in. Between them there’s just room to get to the brown door.',[
+        ['Go through the side door',()=>{closeModal();FarmGame.walkTo({kind:'portal',id:'side-door'});},'side'],
+        ['Step away',closeModal]]);
     return FarmJarrodHouse.interact(target);
   }
   return {has,cottage,parents:FarmNeighborsArt.parents,make,locals,meet,use,christmas2026,arrival,sprite};

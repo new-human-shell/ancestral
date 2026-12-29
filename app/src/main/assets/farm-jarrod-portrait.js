@@ -42,7 +42,8 @@ window.FarmParisPortrait=(()=>{
     const grid=index===1&&!zoom;
     const image=grid?panels.map(([name,alt],i)=>
       '<button data-panel="'+i+'" aria-label="'+escAttr(name)+'">'+piece('trip-'+i,alt)+'</button>').join(''):
-      piece(zoom?'trip-'+detail:index===2?'paris':'blue',description);
+      '<button type="button" class="eric-lens" aria-label="Look closer at '+escAttr(title)+'">'+
+        piece(zoom?'trip-'+detail:index===2?'paris':'blue',description)+'</button>';
     const plaque=zoom?description:grid?'Choose a panel to look closer.':index===2?
       'On the back, a Paris postmark and Jason’s handwriting. “For Jarrod.”':
       'Oil on canvas · 1 of 3';
@@ -52,6 +53,24 @@ window.FarmParisPortrait=(()=>{
         [['‹ '+captions[(index+2)%3][0],()=>show((index+2)%3),'prev'],
          [captions[(index+1)%3][0]+' ›',()=>show((index+1)%3),'next']],'paris');
     for(const b of root.querySelectorAll('[data-panel]'))b.onclick=()=>show(1,Number(b.dataset.panel));
+    const lens=root.querySelector('.eric-lens');
+    if(lens)lens.onclick=e=>{
+      const img=lens.querySelector('img'),r=img.getBoundingClientRect();
+      const x=e.detail?(e.clientX-r.left)/r.width:.5,y=e.detail?(e.clientY-r.top)/r.height:.5;
+      // Take the frame off and centre the close-up on the spot the player touched.
+      const close=FarmPage.show(title,'<div class="eric-study" tabindex="0" aria-label="Drag to explore">'+
+        img.outerHTML+'</div>',[['Back to the frame',()=>show(index,detail),'frame']],'paris-study');
+      const view=close.querySelector('.eric-study');
+      view.scrollLeft=x*view.scrollWidth-view.clientWidth/2;
+      view.scrollTop=y*view.scrollHeight-view.clientHeight/2;
+      view.onpointerdown=ev=>{
+        if(ev.pointerType!=='mouse'||ev.button!==0)return;
+        ev.preventDefault();view.setPointerCapture(ev.pointerId);
+        const u=view.scrollLeft+ev.clientX,v=view.scrollTop+ev.clientY;
+        view.onpointermove=move=>{view.scrollLeft=u-move.clientX;view.scrollTop=v-move.clientY;};
+      };
+      view.onlostpointercapture=()=>{view.onpointermove=null;};
+    };
   }
   return {paint,show};
 })();

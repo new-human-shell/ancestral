@@ -24,6 +24,14 @@ def run(browser):
     for width,height in [(390,844),(320,568),(568,320)]:
         p.set_viewport_size(dict(width=width,height=height))
         assert load()==['art/eric-blue.png']
+        day['click'](p,'.eric-lens')
+        assert load()==['art/eric-blue.png']
+        assert p.evaluate("""()=>{
+          const v=modal.querySelector('.eric-study'),im=v.querySelector('img');
+          return im.naturalWidth>=800 && v.scrollWidth>v.clientWidth && v.scrollHeight>v.clientHeight &&
+            v.scrollLeft>0 && v.scrollTop>0 && v.getBoundingClientRect().right<=innerWidth;
+        }"""),(width,height)
+        click('frame')
         click('next')
         assert load()==['art/eric-trip-%d.png'%i for i in range(4)]
         assert p.evaluate('''()=>{

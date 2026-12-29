@@ -41,7 +41,7 @@ def run(browser):
 
     def stairs(key, destination):
         if key == "up":
-            tap(240, 228)
+            tap(240, 456)
         else:
             tap(240, 204)
         points = []
@@ -60,17 +60,18 @@ def run(browser):
     day["click"](p, "[data-choice=enter]")
     entrance = position()
     assert entrance["face"] == "up"
-    assert look("computer")["x"] < entrance["x"]
+    for key in ("case", "tapes", "guitar", "tracker", "computer"):
+        assert look(key)["x"] < entrance["x"]
 
     # The office has just one way out. Coming from its chair, turn right
     # into the hall, then turn right again onto the southbound stairs.
     points = stairs("up", loft)
     via = iter(points)
-    assert any(x >= 165 and y > 230 for x, y in via), points
-    assert any(x > 215 and y < 185 for x, y in via), points
-    assert any(x > 260 and y > 224 for x, y in via), points
-    assert any(y >= 265 for x, y in via), points
-    assert any(x < 255 and y < 256 for x, y in via), points
+    assert any(x >= 165 and y > 458 for x, y in via), points
+    assert any(x > 215 and y < 413 for x, y in via), points
+    assert any(x > 260 and y > 452 for x, y in via), points
+    assert any(y >= 493 for x, y in via), points
+    assert any(x < 255 and y < 484 for x, y in via), points
     landing = position()
     assert landing["face"] == "up"
     bath = look("bath")
@@ -89,12 +90,26 @@ def run(browser):
     day["click"](p, "[data-choice=console]")
     assert ev("modal.open && !!modal.querySelector('.jarrod-shelf')") and not errors, errors
     ev("closeModal()")
-    for key in ("case", "tapes", "guitar", "tracker"):
-        look(key)
+    assert not ev("FarmGame.inspect().targets.some(t=>t.id==='jarrod-tracker')")
     stairs("exit", home)
     assert position()["face"] == "down"
-    for key in ("hens", "table", "tv", "sofa"):
-        look(key)
+    look("eggs")
+    look("table")
+    kitchen = look("hens")
+    bath = look("washroom")
+    assert look("laundry")["x"] < bath["x"] < kitchen["x"]
+    sofa = look("sofa")
+    tv = look("tv")
+    assert tv["x"] > sofa["x"] and tv["y"] < kitchen["y"]
+    day["walk"](p, "portal", "side-door", home + "-yard")
+    assert 319 < position()["x"] < 345
+    tap(332, 127)
+    for _ in range(20):
+        p.clock.run_for(150)
+        if day["data"](p)["area"] == home:
+            break
+    assert day["data"](p)["area"] == home and position()["x"] > tv["x"]
+    assert "COVID" in p.locator("#farm-context").inner_text()
     day["walk"](p, "portal", "exit", home + "-yard")
     assert not errors, errors
     p.close()

@@ -17,7 +17,7 @@ window.FarmJarrodStudio=(()=>{
     notes.forEach((pitch,i)=>FarmHomeMusic.put(q,at+(up?notes.length-1-i:i)*.088,pitch,'guitar',up?1.6:4.7,level,-.32));
   }
   function mix({bits,tempo},band){
-    const m=FarmHomeMusic,q=m.piece(64,15/tempo,'Upstairs');
+    const m=FarmHomeMusic,q=m.piece(64,15/tempo,'Computer room');
     for(let n=0;n<64;n++){
       const i=n%16,bar=n>>4,on=k=>bits[k]&(1<<i);
       if(on(0)){

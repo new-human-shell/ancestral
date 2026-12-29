@@ -20,3 +20,29 @@
   #modal[data-kind=life-paris] .eric-frame{width:100%;grid-row:1 / 3}
   #modal[data-kind=life-paris] .life-actions{flex-direction:column}
 }
+.eric-frame .eric-lens{
+  position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;border:none;
+  cursor:zoom-in;box-shadow:none;background:#24161b
+}
+.eric-lens::before,.eric-lens::after{content:"";position:absolute;pointer-events:none}
+.eric-lens::before{bottom:7px;right:7px;width:34px;height:34px;background:#271825ca;border:1px solid #ddb177;border-radius:50%}
+.eric-lens::after{
+  bottom:19px;right:19px;width:11px;height:11px;border:2px solid #ffedbe;border-radius:50%;
+  box-shadow:0 9px 0 -6px #ffedbe,0 12px 0 -6px #ffedbe;transform:rotate(-45deg)
+}
+#modal[data-kind=life-paris-study]{width:min(98vw,840px);max-height:98dvh}
+#modal[data-kind=life-paris-study] .dialog-inner{padding:8px}
+#modal[data-kind=life-paris-study] .dialog-head{margin-bottom:6px}
+#modal[data-kind=life-paris-study] .life-actions{margin-top:7px}
+#modal[data-kind=life-paris-study] .life-option{min-height:39px;text-align:center;padding:5px}
+.eric-study{
+  height:min(115vw,calc(100dvh - 136px),740px);overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;
+  cursor:grab;background:#221926;box-shadow:0 0 0 2px #633d27;scrollbar-width:thin;scrollbar-color:#cb8c43 #281928
+}
+.eric-study:active{cursor:grabbing}
+.eric-study img{display:block;width:210%;aspect-ratio:1;max-width:none;image-rendering:auto;pointer-events:none}
+@media(orientation:landscape) and (max-height:530px){
+  #modal[data-kind=life-paris-study] .little-life{display:grid;grid-template-columns:1fr 94px;align-items:center;gap:8px}
+  .eric-study{height:calc(100dvh - 90px)}
+  .eric-study img{width:155%}
+}
