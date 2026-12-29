@@ -68,6 +68,16 @@ window.FarmCards=(()=>{
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
   }
+  // Older exchanges kept just the portrait. Never use a private contact's
+  // linked photo or phone number to fill in a game invitation.
+  function identities(){
+    return list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>{
+      const person={id:c.key,name:c.name,sex:c.sex};
+      if(c.appearance)person.appearance=AvatarMaker.normalize(c.appearance);
+      else if(allowedPhoto(c.face))person.cardPicture=c.face;
+      return person;
+    });
+  }
   function exchange(p,area,t){
     if(FarmLife.visiting||!p?.name||p.pet)return;
     if(p.cabRank)return FarmLondonVisitors.exchange(p.cabRank);
@@ -77,6 +87,8 @@ window.FarmCards=(()=>{
     const picture=key==='kite'?FarmPortraits.image('kite'):p.cardKey?window.FarmCampusNorthArt?.portrait?.(p.cardKey)?.toDataURL?.():
       p.appearance?AvatarMaker.image(p.appearance,'portrait'):'';
     const row={key,name,face:allowedPhoto(picture)?picture:'',place:key==='kite'?'Friendbook':FarmGame.inspect().place,year:t.year,date:FarmPocket.date()};
+    if(p.sex||p.appearance?.sex)row.sex=p.sex||p.appearance.sex;
+    if(p.appearance)row.appearance=AvatarMaker.normalize(p.appearance);
     if(['friend','student','baby'].includes(key)||p.age<4)return show(name,text('A wave will do.'),[leave],'cards');
     show(name,'<div class="calling">'+face(row)+text('You take a blank card out of your pocket. Ask '+name+' for a name and number?')+'</div>',[
       ['Exchange cards',()=>{
@@ -185,5 +197,5 @@ window.FarmCards=(()=>{
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
     people:()=>list().filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
-    book,exchange,kite,receive,receiveContact,check,voicemail};
+    book,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();

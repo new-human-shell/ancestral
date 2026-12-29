@@ -19,7 +19,8 @@ def run(browser):
     def choice():return p.evaluate("FarmYard.selected")
     assert choice()=='phone'
     tap('#farm-telephone')
-    assert p.locator('.pocket-apps button:visible').count()==12
+    apps=p.locator('.pocket-apps button:visible').evaluate_all('buttons=>buttons.map(b=>b.dataset.app)')
+    assert {'invite','calls','contacts','messages','globe'}<=set(apps) and len(apps)==len(set(apps))
     shot('phone')
     tap('[data-app=contacts]')
     press('links')
@@ -63,7 +64,7 @@ def run(browser):
     tap('#farm-telephone')
     assert '555-0100' in p.locator('#modal').inner_text()
     press('contacts')
-    assert '1 exchanged' in p.locator('#modal').inner_text()
+    assert p.locator('.directory-entry').count()==1 and 'Debbie' in p.locator('.directory-entry').inner_text()
     close()
     # The same visitor by campus, at the station and on the island.
     p.evaluate("FarmCards.exchange(FarmRow.person('debbie',3),'row-wash',FarmDay.time())")
@@ -86,4 +87,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as b:run(b)
-    print('PASS twelve icons, Y and C, triggers, pickaxe, exchange, privacy, deduplication and voicemail')
+    print('PASS personal shortcuts, Y and C, triggers, pickaxe, exchange, privacy, deduplication and voicemail')

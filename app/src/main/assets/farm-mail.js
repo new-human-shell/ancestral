@@ -131,7 +131,7 @@ window.FarmMail=(()=>{
       const enabled=bridge?bridge.enabled():box.bell&&Notification.permission==='granted';
       action(tools,enabled?'Turn off alerts':'Notify my phone','bell',()=>notifications(enabled));
     }
-    if(!FarmLife.visiting)action(tools,'Keys & invitations','keys',()=>FarmFamilyKeys.open());
+    if(!FarmLife.visiting)action(tools,'Invite','keys',()=>FarmInvites.picker());
     if(FarmTogether.active())action(tools,'Porch letters','porch',FarmTogether.letters);
     action(tools,'Messages & SMS','sms',()=>FarmAdmin.open('messages'));
     if(!failed&&box){
@@ -174,6 +174,7 @@ window.FarmMail=(()=>{
     action(root.lastElementChild,'Back to mailbox','letters',open,true);
   }
   async function open(){
+    if(!FarmFamilyKeys.authorized())return;
     hint?.remove();write(welcome,1);
     if(session&&session!==read(deviceSlot))clear();
     const page=panel('Mailbox','<small>Checking the post…</small>');
@@ -271,6 +272,7 @@ window.FarmMail=(()=>{
   }
   window.addEventListener('ancestral-mail-change',()=>{if(openNow()&&modal.querySelector('[data-post="bell"]'))render();});
   function poll(){
+    if(!FarmFamilyKeys.authorized())return;
     if(document.hidden||navigator.onLine===false||!(window.PorchNative||location.protocol==='https:'||location.hostname==='localhost'))return;
     sync();
   }

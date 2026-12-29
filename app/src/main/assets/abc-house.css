@@ -125,3 +125,94 @@
   .won #abc-next,.suggest{animation:abc-bounce .8s ease 3}
 }
 @keyframes abc-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* Keep the four picture choices in reach while the current room stays open. */
+#abc-house[open]{grid-template-columns:clamp(84px,15vmin,160px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#abc-house .abc-top{grid-column:1/-1}
+#abc-rooms{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));align-self:center;min-height:0;height:min(100%,740px);padding:var(--pad) 0 var(--pad) var(--pad);gap:clamp(7px,1.8vmin,15px)}
+#abc-house #abc-rooms button{position:relative;display:flex;flex-direction:column;gap:1px;padding:4px 3px 7px;min-height:0;line-height:.92;font-size:clamp(20px,3.6vmin,32px);background:#fff1c9}
+#abc-house #abc-rooms button[aria-pressed=true]{background:#ffe177;box-shadow:inset 0 0 0 4px #ee9946,0 3px var(--o)}
+#abc-house #abc-rooms canvas{height:0;flex:auto;max-height:90px}
+#abc-rooms canvas,#abc-play canvas{max-width:100%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+#abc-play{min-width:0;min-height:0;justify-self:center;width:min(100%,1020px);padding:var(--pad)}
+#abc-play section{display:grid;height:100%;gap:var(--pad);grid-template-rows:minmax(0,1fr) auto}
+.abc-playboard{display:grid;min-height:0;grid-template-columns:minmax(0,1fr);gap:var(--pad)}
+.abc-finish{display:flex;align-items:center;justify-content:center;gap:var(--pad)}
+.abc-finish span{padding:8px 13px;background:#293350;color:#fff3b0;border-radius:8px;text-align:center}
+#abc-play .abc-finish button{min-height:clamp(48px,8vmin,74px);min-width:22%}
+#abc-play .abc-happy .abc-finish span{background:#126858;color:#ffed8b}
+#abc-play .abc-happy .abc-finish button{background:#a2ee87}
+#abc-play .abc-playboard button{position:relative;min-width:0;min-height:0;padding:4px;touch-action:manipulation}
+#abc-play .abc-playboard canvas{height:100%;width:100%;min-height:0;max-width:100%;object-fit:contain}
+#abc-play [lang=zh-CN]{font:400 1em/1 "Ancestral Practice",sans-serif}
+#abc-play .abc-playboard small{font:600 .65em/1.1 system-ui,sans-serif;color:#15494e}
+
+/* The carrot patch and the rabbit's order bubble. */
+[data-game=count] .abc-playboard{grid-template-rows:minmax(0,1.8fr) minmax(0,1fr)}
+.abc-rabbit{display:flex;align-items:center;justify-content:center;gap:4%;min-height:0}
+#abc-play .picnic-bunny{width:52%;height:100%;border:0;background:none;box-shadow:none}
+#abc-play .abc-bubble{display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:auto auto;gap:4px;width:min(35%,270px);padding:clamp(8px,2vmin,20px);font-size:clamp(38px,9vmin,96px);border-radius:22%;background:#fff8e0;box-shadow:0 5px var(--o)}
+#abc-play .abc-bubble:before{position:absolute;content:'';left:-.38em;top:48%;border:solid transparent;border-width:.22em .38em .22em 0;border-right-color:var(--o)}
+#abc-play .abc-bubble b{font-size:1.14em;font-weight:400;color:#c04433}
+#abc-play .abc-bubble small{grid-column:1/-1;font-size:.48em}
+.abc-patch{display:flex;justify-content:center;align-items:center;gap:clamp(4px,1.3vmin,15px);padding:0 1%;min-height:0;
+  background:linear-gradient(transparent 0 48%,#ffc468 48% 51%,#ce8048 51% 60%,#874332 60% 67%,#c57c47 67% 88%,#8d4534 88% 94%,transparent 94%)}
+#abc-play .abc-patch button{width:min(34%,200px);height:100%;max-height:220px;min-height:54px;padding:0;border-color:#614333;border-radius:30% 30% 10px 10px;background:#f8ec9b}
+#abc-play .abc-patch button:disabled{background:#bbe686;opacity:1}
+#abc-play .abc-patch button:disabled canvas:first-child:not(:only-child){position:absolute;z-index:3;inset:0}
+#abc-play .abc-patch button:disabled:after{position:absolute;content:attr(data-picked);bottom:3px;left:calc(50% - .6em);border-radius:50%;background:#253c53;color:white;font-size:clamp(19px,4.5vmin,40px);width:1.2em;height:1.2em;line-height:1.15}
+
+/* A second tap on the spoken word repeats it. */
+[data-game=find] .abc-playboard{grid-template-rows:auto auto minmax(0,1fr)}
+.abc-languages,.abc-pictures,.abc-doors{display:grid;gap:var(--pad);grid-template-columns:repeat(3,minmax(0,1fr));min-height:0}
+.abc-languages{gap:7px;width:min(100%,620px);justify-self:center}
+#abc-play .abc-languages button{min-height:clamp(44px,7vmin,72px);padding:4px 0 7px;font-size:clamp(20px,3.6vmin,30px)}
+#abc-play .abc-languages button:last-child{font:600 clamp(17px,2.8vmin,26px) system-ui,sans-serif}
+#abc-play .abc-languages [aria-pressed=true]{background:#214854;color:#ffec89}
+#abc-play .abc-question button{background:#ffde83;width:100%;font-size:clamp(30px,6vmin,63px);min-height:clamp(54px,11vmin,100px);padding:6px 2px 8px;gap:.31em}
+#abc-play .abc-pictures button,#abc-play .abc-doors button{padding:4%;border-radius:14px;background:linear-gradient(#fffae1 0 77%,#d9ed99 77% 84%,#b4df82 84%)}
+#abc-play .abc-pictures button:nth-child(2){background:linear-gradient(#cbf6ff 0 77%,#a7e7c6 77% 84%,#7dd5ac 84%)}
+#abc-play .abc-pictures button:nth-child(3){background:linear-gradient(#ffe0de 0 77%,#ffbbab 77% 84%,#ffa588 84%)}
+#abc-play .abc-pictures .abc-heard{box-shadow:inset 0 0 0 5px #8174b1,0 3px var(--o)}
+.abc-doors{grid-template-rows:repeat(2,minmax(0,1fr))}
+.abc-doors[data-pairs="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#abc-play .abc-doors button{padding:1%;background:#ffdb89}
+#abc-play .abc-doors .abc-open{background:#fffae7}
+#abc-play :is(.abc-doors,.abc-pictures) button.abc-match{background:#b1f5b5;box-shadow:inset 0 0 0 5px #38ac7b,0 3px var(--o)}
+#abc-play .abc-match:after{content:'★';font:700 clamp(22px,5vmin,48px)/1 sans-serif;color:#ffd24b;text-shadow:0 2px #ab5629;position:absolute;top:4%;right:6%}
+
+@media(max-aspect-ratio:11/10){
+  #abc-house[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  #abc-rooms{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);padding:var(--pad) var(--pad) 0;height:clamp(78px,13dvh,150px);justify-self:center;width:min(100%,850px)}
+  .abc-doors[data-pairs="3"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+  #abc-play .abc-pictures{align-self:center;height:min(100%,46vw)}
+  #abc-play .abc-patch{align-self:center;height:min(100%,36vw)}
+  #abc-play .abc-rabbit{align-self:end;height:min(100%,68vw)}
+}
+@media(max-width:520px) and (max-aspect-ratio:11/10){
+  #abc-rooms{gap:6px}
+  #abc-house #abc-rooms button{padding:2px 2px 5px;font-size:19px}
+  #abc-play .abc-question button{font-size:clamp(25px,7.9vw,36px)}
+  #abc-play .abc-patch{padding:0}
+  #abc-play .abc-patch button{min-width:48px}
+  #abc-play .abc-finish{font-size:21px}
+}
+@media(max-height:650px) and (max-aspect-ratio:11/10){
+  #abc-house .abc-top{padding-block:4px 7px}
+  #abc-house #abc-exit{min-height:41px}
+  #abc-house #abc-practice{gap:6px;padding-block:8px 11px}
+  #abc-house .abc-words button{min-height:46px}
+  #abc-house .abc-actions{gap:5px}
+  #abc-house #abc-listen,#abc-house #abc-cards{min-height:40px}
+  #abc-house .abc-controls button{min-height:46px}
+  #abc-progress{height:10px;margin-top:3px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:500px){
+  #abc-house[open]{grid-template-columns:76px minmax(0,1fr)}
+  #abc-rooms{gap:6px}
+  #abc-house #abc-rooms button{padding:1px 3px 5px;font-size:17px}
+  #abc-play .abc-bubble{width:115px}
+  #abc-play .abc-languages button,#abc-play .abc-finish button{min-height:42px}
+  #abc-play .abc-question button{min-height:42px;font-size:25px}
+  #abc-play .abc-playboard{gap:7px}
+}

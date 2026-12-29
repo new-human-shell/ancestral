@@ -238,7 +238,7 @@ window.FarmKit=(()=>{
     actions(panel,action('My profile',()=>FarmAdmin.open('profile'),'profile','stamp'),
       action('Change player',()=>FarmKin.menu(),'switch','family'));
     panel.append(action('My family book',()=>FarmKin.book(),'people','journal'),
-      action('Family keys',()=>FarmFamilyKeys.open(),'family-keys','key'),
+      action('Manage players',()=>FarmFamilyKeys.open(),'family-keys','key'),
       action('Play together',()=>FarmTogether.menu(),'porch','star'));
   }
   function audio(panel){

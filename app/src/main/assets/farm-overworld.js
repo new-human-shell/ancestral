@@ -666,7 +666,7 @@ window.FarmOverworld=(()=>{
         chart();
         tool(tail,'archive','Archive',()=>switchTo(null,sheet));
         tool(tail,'usa','US map',()=>FarmGlobe.usa(origin.lon>-63?'austin':origin.id));
-        tool(tail,'globe','Globe',()=>FarmGlobe.open(city.id)).dataset.geo='switch';
+        tool(tail,'globe','Earth',()=>FarmGlobe.open(city.id)).dataset.geo='switch';
         return;
       }
       if(district)back();

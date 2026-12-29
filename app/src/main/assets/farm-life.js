@@ -16,6 +16,8 @@ window.FarmLife=(()=>{
     try{const v=JSON.parse(localStorage.getItem(id));if(v&&typeof v==='object'&&!Array.isArray(v))book=v;}catch{}
   }
   function storyActor(k){
+    const custom=window.FarmJoin?.actor(k);
+    if(custom)return custom;
     const sex=['mark','jason'].includes(k)?'Male':'Female';
     return {id:'story:'+k,story:true,name:names[k],sex,appearance:AvatarMaker.namedPreset(k==='susie'?'susie-older':k,sex)};
   }
@@ -141,6 +143,8 @@ window.FarmPage=(()=>{
     return show(title,(Array.isArray(lines)?lines:[lines]).map(text).join(''),list,kind);
   }
   function portrait(key){
+    const resident=window.FarmJoin?.actor(key);
+    if(resident)return avatar(resident,'life-portrait');
     const sex=['mark','jason'].includes(key)?'Male':'Female';
     return avatar({id:'life:'+key,name:names[key],sex,appearance:FarmYears.visual({appearance:AvatarMaker.namedPreset(key==='susie'?'susie-older':key,sex)},key).appearance},'life-portrait');
   }

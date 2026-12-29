@@ -2,7 +2,7 @@
    same projection. A map selection never moves a player on its own. */
 'use strict';
 window.FarmGlobe=(()=>{
-  const W=256,H=160,C=128,D=80,R=72,rad=Math.PI/180;
+  const W=256,H=160,radius=72,rad=Math.PI/180;
   const show=(...args)=>FarmPage.show(...args),ink='#292443',white='#fff2bc';
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const wrap=x=>((x%360)+540)%360-180;
@@ -11,7 +11,7 @@ window.FarmGlobe=(()=>{
     if(!s.globe)return [(p.lon+132)*W/69,(56-p.lat)*H/35];
     const a=p.lat*rad,b=wrap(p.lon-s.lon)*rad,c=s.lat*rad,y=Math.sin(a),z=Math.cos(a)*Math.cos(b);
     if(y*Math.sin(c)+z*Math.cos(c)<0)return null;
-    return [C+R*Math.cos(a)*Math.sin(b),D-R*(y*Math.cos(c)-z*Math.sin(c))];
+    return [s.cx+s.radius*Math.cos(a)*Math.sin(b),s.cy-s.radius*(y*Math.cos(c)-z*Math.sin(c))];
   }
   function inverse(s,x,y){
     if(!s.globe){
@@ -20,7 +20,7 @@ window.FarmGlobe=(()=>{
       if(y>=135&&x>=72&&x<107)return [-161.7+(x-72)*.22,23.5-(y-135)*.23,1];
       return [-132+x*69/W,56-y*35/H,1];
     }
-    const u=(x-C)/R,v=(D-y)/R,square=1-u*u-v*v;
+    const u=(x-s.cx)/s.radius,v=(s.cy-y)/s.radius,square=1-u*u-v*v;
     if(square<0)return null;
     const z=Math.sqrt(square),a=s.lat*rad;
     return [wrap(s.lon+Math.atan2(u,z*Math.cos(a)-v*Math.sin(a))/rad),
@@ -28,6 +28,7 @@ window.FarmGlobe=(()=>{
   }
   function paint(d,s){
     const {rect:r,ellipse:e}=FarmArt.brush(d),map=FarmLand();
+    const {width:W,height:H}=d.canvas,C=s.cx=W>>1,D=s.cy=H>>1,R=s.radius;
     r(0,0,W,H,'#182543');
     if(s.globe){
       for(let k=0;k<95;k++)r((13*k*k+45*k)%W,(37*k+8)%H,1,1,k%4?'#5e749a':white);
@@ -50,7 +51,7 @@ window.FarmGlobe=(()=>{
       }else if(border)colour=0x517958;
       else if(seed<2)colour=ice?0xffffff:0xc7d88a;
       if(coast)colour=k?0x396846:0x92ede0;
-      const light=s.globe?(z<.25?.58:z<.5?.8:1)*(x>C+34?.85:1):1;
+      const light=s.globe?(z<.25?.58:z<.5?.8:1)*(x>C+R*.47?.85:1):1;
       rgb[i*4]=(colour>>16)*light;rgb[i*4+1]=(colour>>8&255)*light;rgb[i*4+2]=(colour&255)*light;
     }
     d.putImageData(img,0,0);
@@ -61,7 +62,7 @@ window.FarmGlobe=(()=>{
     const {text,line,box}=FarmPlacesArt.kit(d.canvas);
     // Keep north fixed as the globe turns. The red needle and four points
     // match the street signs and the directions on the controller.
-    const cx=233,cy=s.globe?80:138;
+    const cx=W-23,cy=s.globe&&W>=234?D:H-22;
     e(cx,cy,18,18,ink);e(cx,cy,17,17,'#396376');e(cx,cy,16,16,'#243751');
     text(cx,cy-15,'N','#ffc977');text(cx,cy+11,'S',white);
     text(cx-12,cy-2,'W',white);text(cx+13,cy-2,'E',white);
@@ -116,12 +117,12 @@ window.FarmGlobe=(()=>{
   }
   function openMap(globe,id,place){
     const city=FarmTowns.here(),target=pick(id);
-    const s={globe,target,lon:target.lon,lat:target.lat};
+    const s={globe,target,lon:target.lon,lat:target.lat,radius};
     const selected=()=>id===s.target.id?place:null;
     const navigate=()=>FarmTowns.guide(s.target.id,selected()?.id,selected()?.title);
-    const root=show(globe?'Globe':'Map',
+    const root=show(globe?'Earth':'Map',
       '<div class="geo"><nav><button type="button" data-geo="local">Pocket map · Search</button>'+
-      '<button type="button" data-geo="switch">'+(globe?'US map':'Globe')+'</button></nav>'+
+      '<button type="button" data-geo="switch">'+(globe?'US map':'Earth')+'</button></nav>'+
       '<canvas width="256" height="160" tabindex="0"></canvas>'+
       '<div class="geo-line" role="status"></div>'+
       '<div class="geo-picker"><button type="button" data-geo="prev" aria-label="Previous city">‹</button>'+
@@ -132,11 +133,11 @@ window.FarmGlobe=(()=>{
     for(const town of FarmTowns.all)chooser.add(new Option(town.place||town.name,town.id));
     function draw(){
       const leg=FarmTowns.route(city.id,s.target.id)[0];
-      const drag=globe?' · Drag to turn':'';
+      const drag=globe?' · Pinch to zoom':'';
       const here=city.id===s.target.id;
       root.querySelector('.geo-line').textContent=selected()?selected().title+' · '+s.target.name:
         here?'You’re in '+city.name+drag:'From '+city.name+' to '+s.target.name;
-      canvas.setAttribute('aria-label',(globe?'Earth · Drag or use arrows to rotate':'United States and southern Canada')+' · '+s.target.name);
+      canvas.setAttribute('aria-label',(globe?gestures:'United States and southern Canada')+' · '+s.target.name);
       const guide=root.querySelector('[data-choice=guide]');
       const cancel=here&&!selected()&&!!FarmTowns.guiding;
       guide.disabled=here&&!selected()&&!cancel;
@@ -158,54 +159,106 @@ window.FarmGlobe=(()=>{
     controls(canvas,s,draw,choose,step);
   }
 
+  const gestures='Earth · Drag or use arrows to spin. Pinch or use + and − to zoom. Tap a pin to choose a city.';
   // Space Time shares the atlas projection, pin hit boxes and gesture rules.
   // Selection is local until the traveller explicitly confirms a jump.
   function picker(canvas,id,onChoose){
-    const target=pick(id),s={globe:true,target,lat:target.lat,lon:target.lon};
+    const target=pick(id),s={globe:true,target,lat:target.lat,lon:target.lon,radius};
     const draw=()=>{
       paint(canvas.getContext('2d'),s);
-      canvas.setAttribute('aria-label','Spin Earth with a drag or arrow keys. Tap a city. Selected · '+s.target.name);
+      canvas.setAttribute('aria-label',gestures+' Selected · '+s.target.name);
     };
     function choose(town){
       Object.assign(s,{target:town,lat:town.lat,lon:town.lon});
       draw();onChoose(town);
     }
-    draw();controls(canvas,s,draw,choose);
+    // The orbit pane can be tall, square or wide. Fit its pixel grid to the
+    // available space so that the planet and compass always stay circular.
+    function fit(){
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(!w||!h)return;
+      const scale=H/Math.min(w,h);
+      canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+      draw();
+    }
+    const observer=new ResizeObserver(()=>{if(canvas.isConnected)fit();else observer.disconnect();});
+    observer.observe(canvas);
+    fit();controls(canvas,s,draw,choose);
     return id=>choose(pick(id));
   }
 
   function controls(canvas,s,draw,choose,step){
-    const globe=s.globe;
-    let press;
+    const globe=s.globe,touches=new Map();
+    let press,frame;
     function coords(e){
       const rect=canvas.getBoundingClientRect();
-      return [(e.clientX-rect.left)*W/rect.width,(e.clientY-rect.top)*H/rect.height];
+      return [(e.clientX-rect.left-canvas.clientLeft)*canvas.width/canvas.clientWidth,
+        (e.clientY-rect.top-canvas.clientTop)*canvas.height/canvas.clientHeight];
+    }
+    function fingers(){
+      const [[x,y],[u,v]]=touches.values();
+      return {x:(x+u)/2,y:(y+v)/2,span:Math.max(3,Math.hypot(x-u,y-v))};
+    }
+    function begin(drag){
+      if(touches.size===1){
+        const [[x,y]]=touches.values();
+        press={x,y,lon:s.lon,lat:s.lat,drag};
+      }else if(touches.size===2){
+        const {x,y,span}=fingers();
+        press={span,radius:s.radius,anchor:inverse(s,x,y),lon:s.lon,lat:s.lat,drag:true};
+      }else press=null;
+    }
+    function zoom(value){
+      s.radius=Math.round(clamp(value,radius,12*radius));
     }
     canvas.onpointerdown=e=>{
-      const [x,y]=coords(e);press={id:e.pointerId,x,y,lon:s.lon,lat:s.lat};canvas.setPointerCapture(e.pointerId);
+      if(e.button!==0)return;
+      canvas.setPointerCapture(e.pointerId);
+      touches.set(e.pointerId,coords(e));begin(false);
     };
     canvas.onpointermove=e=>{
-      if(!globe||e.pointerId!==press?.id)return;
-      const [x,y]=coords(e),dx=x-press.x,dy=y-press.y;
-      if(!press.drag&&Math.hypot(dx,dy)<3)return;
-      press.drag=true;s.lon=wrap(press.lon-dx*.85);s.lat=clamp(press.lat+dy*.85,-90,90);draw();
+      if(!globe||!touches.has(e.pointerId))return;
+      touches.set(e.pointerId,coords(e));
+      if(touches.size===2){
+        const {x,y,span}=fingers();
+        zoom(press.radius*span/press.span);
+        // Keep the land under the midpoint of the two fingers in view.
+        s.lon=press.lon;s.lat=press.lat;
+        const point=inverse(s,x,y);
+        if(press.anchor&&point){
+          s.lat=clamp(s.lat+press.anchor[1]-point[1],-90,90);
+          s.lon=wrap(s.lon+press.anchor[0]-inverse(s,x,y)[0]);
+        }
+      }else if(touches.size===1){
+        const [x,y]=touches.get(e.pointerId),dx=x-press.x,dy=y-press.y;
+        if(!press.drag&&Math.hypot(dx,dy)<3)return;
+        const speed=.85*radius/s.radius;
+        press.drag=true;s.lon=wrap(press.lon-dx*speed);s.lat=clamp(press.lat+dy*speed,-90,90);
+      }else return;
+      if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(canvas.isConnected)draw();});
     };
-    canvas.onpointercancel=()=>{press=null;};
-    canvas.onpointerup=e=>{
-      if(press?.id!==e.pointerId)return;
-      const [x,y]=coords(e),drag=press.drag;press=null;
-      if(drag)return;
+    // Lifting either finger can resume a drag, but cannot select a city.
+    canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerup=e=>{
+      if(!touches.delete(e.pointerId))return;
+      const tap=e.type==='pointerup'&&!touches.size&&!press.drag;
+      begin(true);
+      if(!tap)return;
+      const [x,y]=coords(e);
       const tag=s.labels.find(q=>Math.abs(q.x-x)<=q.half+1&&Math.abs(q.y-y)<=7);
       if(tag)return choose(tag.town);
       const hits=[];
       for(const town of FarmTowns.all){
-        const p=project(s,town);if(!p)continue;
+        const p=project(s,town);if(!p||p[0]<0||p[0]>=canvas.width||p[1]<0||p[1]>=canvas.height)continue;
         const dist=Math.hypot(x-p[0],y-p[1]);if(dist<=15)hits.push({town,dist});
       }
       hits.sort((a,b)=>a.dist-b.dist);
       if(hits.length)choose(hits[0].town);
     };
     canvas.onkeydown=e=>{
+      if(globe&&['+','=','-','0'].includes(e.key)&&!e.ctrlKey&&!e.metaKey){
+        e.preventDefault();e.stopPropagation();
+        zoom(e.key==='0'?radius:s.radius*(e.key==='-'?.75:4/3));draw();return;
+      }
       if(!e.key.startsWith('Arrow'))return;
       e.preventDefault();e.stopPropagation();
       if(!globe)return step(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1);

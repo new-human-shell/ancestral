@@ -59,6 +59,9 @@ def run(pw):
   page.route('**/*',respond)
   page.route_web_socket('**/*',attach)
   page.set_default_navigation_timeout(60000);page.set_default_timeout(12000)
+  # Existing authorized installations can continue older shared stories.
+  page.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+    localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));""")
   page.add_init_script('window.shared=null;Object.defineProperty(navigator,"share",{value:async data=>{window.shared=data}})')
   return page
  contexts=[browser.new_context(viewport={'width':360,'height':760},is_mobile=True,has_touch=True,timezone_id=tz,service_workers='block')
@@ -68,8 +71,7 @@ def run(pw):
  invite_base='https://ld0.org/ancestral/invite/'
  try:
   a.goto('https://ld0.org/yhwh/ios/ancestral/')
-  tap(a,'#farm-settings');snap(a,'settings');tap(a,'#kit-together')
-  tap(a,'porch-start');tap(a,'invite-ramya');tap(a,'invite-walk');tap(a,'porch-share')
+  a.evaluate("FarmTogether.inviteStory('ramya','jason')");tap(a,'porch-share')
   snap(a,'invite')
   url=a.evaluate('shared.url')
   assert url.startswith(invite_base+'#porch=') and url.endswith('.jason.ramya')
@@ -200,13 +202,8 @@ def run(pw):
    b.goto(url_home)
    b.locator('[data-player='+host+']').tap()
    b.evaluate('FarmGame.visitParents()')
-   tap(b,'#farm-telephone')
-   b.locator('[data-shortcut=keys]').tap()
-   tap(b,'keys-invite-person')
-   assert not b.locator('[data-choice=invite-'+host+']').count()
-   tap(b,'invite-'+guest)
-   assert not b.locator('[data-choice=invite-family]').count()
-   tap(b,'invite-walk');tap(b,'porch-share')
+   b.evaluate('([guest,host])=>FarmTogether.inviteStory(guest,host)',[guest,host])
+   tap(b,'porch-share')
    message=b.evaluate('shared.text+"\\n"+shared.url')
    assert invite_base+'#porch=' in message and message.endswith('.'+host+'.'+guest)
    assert url_home not in message

@@ -96,7 +96,7 @@ window.FarmVows=(()=>{
       if(art)scene(root,art);
       add('div',title,'vow-title');
     }
-    const back=()=>button('back','‹ Back to keys',()=>FarmFamilyKeys.open(),'vow-quiet');
+    const back=()=>button('back','‹ Manage players',()=>FarmFamilyKeys.open(),'vow-quiet');
     const refresh=peer=>button('refresh','Refresh',()=>request({},peer?.id));
     const people=()=>button('people','‹ Pressed flowers',list,'vow-quiet');
     function status(message){
@@ -111,7 +111,7 @@ window.FarmVows=(()=>{
       try{
         const packet=await FarmTrust.api('trust-vows',fields);
         if(!active())return;
-        if(!packet?.me?.id)throw Error('Open your approved invitation in Keys first.');
+        if(!packet?.me?.id)throw Error('Open your approved invitation in Invite first.');
         me=packet.me;peers=(packet.peers||[]).filter(p=>p.id&&p.id!==me.id);
         FarmStork.receive(packet);
         const peer=peers.find(p=>p.id===id);

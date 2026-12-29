@@ -11,7 +11,10 @@ def run(browser):
     p.set_default_timeout(9000)
     errors=[]
     p.on('pageerror',lambda e: errors.append(str(e)))
-    p.add_init_script("""window.spoken=[];
+    # A returning device can start Luna's offline story.
+    p.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+        window.spoken=[];
         const play=AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start=function(...args){
           if(this.buffer)spoken.push(this.buffer.duration);

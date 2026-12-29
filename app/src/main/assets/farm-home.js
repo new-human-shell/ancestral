@@ -84,6 +84,8 @@ const Homestead = (() => {
     return state.profile.id==='self' && state.profile.name==='You' && !state.members.length && !FarmDay.role(state.profile);
   }
   function actor(role) {
+    const custom=window.FarmJoin?.actor(role);
+    if(custom)return custom;
     if(!Object.hasOwn(FarmLife.names,role))return state.profile;
     const sex=['jason','mark'].includes(role)?'Male':'Female';
     return {id:'story:'+role,story:true,name:FarmLife.names[role],sex,appearance:AvatarMaker.namedPreset(role,sex)};
@@ -109,6 +111,7 @@ const Homestead = (() => {
     return p.invited||p.story&&FarmDay.role(p)!==FarmDay.role(state.profile)?layout({profile:p,members:[]}):layout();
   }
   function open() {
+    if(!FarmFamilyKeys.authorized())return;
     if (modal.open) closeModal();
     farmThread = null;
     tab = 'farm';

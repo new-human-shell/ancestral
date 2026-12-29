@@ -8,31 +8,21 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ## A place for the family
 
-Pick **Jason**, **Ramya**, **Mei** or **Luna** on a fresh install. You can try any of their stories offline. **Settings → Family / player** opens the active player’s family book. You can add someone you know from the game or make a new resident. Choose **Change player** to try a solo story as Jason, Ramya, Mei or Luna. You can visit your own childhood. Keep a little distance from your younger self. Or walk upstairs at home in Austin or at the house in Wilmington. The oval mirror above the bathroom sink lets you change players when you’re playing alone. The family already set up on the device remains intact.
+### Joining Ancestral
+
+Ancestral is invite only. Start on a phone that already belongs to a player. Open **Phone → Invite** and tap a character. Type the first letters of a name to narrow the list. If you do not see the person, tap **Create character**, give them a name and a greeting, and finish creating their character before sharing.
+
+- **On different devices** choose **Share invite** or **Copy link**. The recipient opens that private link to join as the selected character. The link lasts 24 hours. Anyone who gets it first can use it, so send it directly.
+- **In the same room** scan the QR code or type the six digits into the first screen on the other device. The code lasts ten minutes. No reply, text message, email address or second approval is needed.
+- **To install** open [ld0.org/ancestral/download](https://ld0.org/ancestral/download). Android offers an APK. Open the download notification or go to **Chrome → ⋮ → Downloads → ancestral.apk**. If asked, allow installation from this browser. Tap **Install** or **Update**, then **Open**. Return to the link and tap **Open installed app** or type the six digits. On iPhone, iPad and computers the link opens the browser game.
+
+A code and its link admit one device. Use a new invitation after clearing app data, changing browsers or changing devices. Invited players can play together in the same family world. Inviting a player does not hand over the organizer’s account, developer privileges or private contact book. The organizer can disconnect a player under **Phone → Invite → Manage players**. Account and profile invitations for existing verified users are under **More options**.
 
 ### Luna’s tablet
 
-On a new tablet, tap **Luna → Play as Luna**. Her story stays selected across restarts. She can tap the yellow tablet in the header to open ABC House. No SIM, phone login or adult account is needed.
+Choose **Phone → Invite → Luna** on the organizer’s phone. Once paired, the tablet starts as Luna, even offline, and rejoins the family world when the connection returns. Luna’s optional guardian number stays on the local family card. The organizer can save or change it under **More options**. The link, code and QR contain no phone number.
 
-Use **Phone → Invite → Luna** on the parent’s phone. The optional guardian number stays on Luna’s local card. Select **Include the guardian’s number** only if you want it sent as plain text in a private message. Paste the whole message on the tablet to transfer it. The link alone contains no phone number.
-
-### Keys and invitations
-
-**Play solo.** Tap **Enter code or link** on the first screen or under **Phone → Invite**. Type `LUNA`, `MEI`, `RAMYA` or `JASON` and tap **Continue → Play as**. These names open offline stories on this device. You can also tap a portrait on the first screen.
-
-**Walk together.**
-
-1. Open **Phone → Invite**, tap a portrait and choose **Get invite code**. **Phone → Keys → Invite someone** and **Settings → Play together → Invite someone** open the same picker.
-2. On the other device, tap **Enter code or link**, type the six digits and tap **Continue → Play as**. The code works once for ten minutes. After it expires, tap **Get a new code** on the first device.
-3. Compare the new digits on both screens. Only the inviter taps **The digits match**. The shared garden and letters reopen when you return.
-
-**Send a link.** For someone far away, use **Send invitation** under the code. The link works for 24 hours or until someone uses the invitation. Android opens the installed app when supported or shows the CEO download. iPhone and iPad get the COO install page. **Continue in browser** keeps the invitation. After installing, open the original link again or paste it into **Enter code or link**. Android can also share the whole message to Ancestral.
-
-**Account access** is separate. A linked player can choose someone’s card and **Invite to Ancestral** to send a verified profile, or start with **New person**. The organizer can choose **Family key** for Mei or Ramya to grant their reserved role. Check the name and portrait, enter an email or mobile number and send the invitation. These links expire in 48 hours.
-
-On the invited device, choose **Request access** and reply to the original text or email with the reply link. The inviter checks the actual sender in that same conversation before approving the device. If the link opens elsewhere, paste the reply on the sending device under **Phone → Invite → Enter code or link**. Clearing app data can remove a saved key.
-
-Select **Check my key** and play your assigned character. The organizer can see the invitation history under **Profile & invitations → Web of trust**. A reported invitation records an introduction that predates the ledger. Only an approved device can join the family as that person.
+Tap the yellow tablet on Luna’s screen or find one in the preschool, Luna’s bedroom, Yayayay House or Mark and Susie’s house. Anyone can play. [ABC House](docs/abc-house.md) has four games with English and Mandarin audio. Trace characters, count carrots, listen for a picture or find matching pairs.
 
 ### Mail and updates
 
@@ -44,7 +34,7 @@ Under **Settings → App icon**, **Daily portraits** rotates the in-game header 
 
 ### Walking together
 
-For family play use **Phone → Keys**. Open **Phone → Space Time → Follow someone** to see who is live. Pick a name or enter `follow Ramya`, `follow Jason`, `follow Mei` or `follow Luna`. Walk, press **B**, tap the follow label or type `unfollow` to stop.
+Open **Phone → Space Time → Follow someone** to see who is live. Pick a name or enter `follow Ramya`, `follow Jason`, `follow Mei` or `follow Luna`. Walk, press **B**, tap the follow label or type `unfollow` to stop.
 
 **Following Zombie Ramya** means you’re following the character’s routine in your copy of the game. You can do this in a solo story too. When someone leaves a live walk, you’ll follow their local character if available. When they return, the zombie walk stops. Choose Follow again to join them live. Space Time checks the device’s family role, top-tier membership or ownership of all permanent upgrades.
 
@@ -66,7 +56,7 @@ London follows its actual weather until you enter the City. There, bring an umbr
 
 ## The road out of town
 
-North is up, west is left. **Map** shows the little towns across North America. **Globe** gives you a wider view. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between the towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
+North is up, west is left. **Map** shows the little towns across North America. **Earth** gives you a wider view. Drag to spin or pinch to zoom in both Earth and Space Time. Pick your destination and follow the gold arrow to each turn. Distances shrink enough to walk between the towns. **Cars** can pick you up for a free ride to the local airport. Buy a ticket there or reserve a seat from **Flights** on your phone. At the airport walk to Gate 1. Nothing on this trip involves a real booking.
 
 Austin has the family house, preschool, Panera and H-E-B. In Wilmington the **Family** mat in Mark and Susie’s front hall leads to the side street. Gage and Campbell live together. Try the door to Campbell’s studio inside. Look across the street for Nash, Taylor and baby Hayes, then visit Scott and Sheila in the next house. The loft has its own way up from the kitchen. From December 20, 2026, Jason and Ramya start in Wilmington. Scarlett and Charlie keep Solomon company back at Yayayay House. On January 2 you can take the family flight through Charlotte. If you skip the flight, the family returns to Austin at noon. The road to Waxhaw starts in Charlotte.
 
@@ -487,17 +477,17 @@ Look for a glint along each of the fifteen paths. Stop there for a closer look. 
 
 ## Family keys
 
-Solo stories work offline. **Phone → Keys** opens a separate shared household. The first time, Jason opens **Organizer setup** on the device he wants to use. Register only the public fingerprint with the family service. The private key stays on the device and is excluded from exported saves. Clearing site data or uninstalling the app may require a new setup.
-
-Use the [invitation steps](#keys-and-invitations) to link a new device. Check the reply came from the address you entered. **Play here** moves control to that device. Under **Invitations & replies**, select an assignment to revoke all of its devices. The organizer can manage other invited accounts in **Web of trust**. If the original inviter has left, the organizer can restore access with a new invitation to the same name and address. Solo saves stay on each device.
+Use the [invitation steps](#joining-ancestral) to add a device. The organizer’s registered phone anchors the household. Keep the original installation and its data when updating. Account settings and verified profile management are available through **Phone → Invite → Manage players**.
 
 ## The phone
+
+The bottom row starts with Calls, Messages, Invite and Earth. Hold and drag an app to pin it, replace a pinned app or rearrange the row. Drag an app off the dock to unpin it. **Phone → System → Sort by color** groups icons from red to violet with neutral colors last. Mei starts with this on. Other players start with alphabetical order. Each player’s setting and dock are saved separately.
 
 - **Camera** takes a photo with your permission. **Record** can capture the game or, in supported browsers, a screen you choose. Stop to review or save the result. **Describe a change** takes it to GPT. Attach it separately when handing off to ChatGPT.
 - **GPT** keeps its conversations on this device. Try dictation and edit the transcript before sending. Speech recognition may use the device’s online speech service. Use the Workshop for local changes. For code or publishing work, review **Release → Open in ChatGPT**. Check the account and send the new Work draft there. Its text can appear in browser history. **Set up Dot** walks you through emailing a request from your ChatGPT account address. For long requests try **Email Dot** or **Share**.
 - **Music** searches the original score and the **YHWH El** shelf as you type. Press Enter to play the first match. The recordings need a connection. Tap the heart to keep a track or choose a picture to turn it into a pixel cover on this device. Find a movie on a town walk or get a reel in **Videos**.
 - **Yahweh → Health → Cycle** keeps separate calendars for real life and your character. The real journal stays on this device. A surprise in the game has no effect on it.
-- Look for a pressed flower in **Keys**. Linked adult players can opt in there. Each pair makes its own choices in private.
+- Look for a pressed flower in **Manage players**. Linked adult players can opt in there. Each pair makes its own choices in private.
 - **Optional Headgear** includes a red Santa hat. Switch hats or take it off whenever you like.
 - **Updates** checks for new versions when you return. Open or refresh [Ancestral](https://ld0.org/ancestral/) to pick up the latest verified web release. If you start playing while it downloads, switch when you're ready with **Y → Updates → Refresh now**. Your saved game stays in this browser. On iPhone, choose **Share → Add to Home Screen** in Safari. Android asks you to approve installation of a verified download.
 

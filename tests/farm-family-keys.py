@@ -45,7 +45,10 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
     def menu(p):
         p.evaluate("FarmLife.open('phone')")
         if os.getenv('SNAPS'):p.screenshot(path=os.environ['SNAPS']+'/keysphone.png')
-        p.locator('[data-shortcut=keys]').tap()
+        p.locator('[data-shortcut=invite]').tap()
+        tap(p,'invite-manage')
+        if p.locator('[data-choice=invite-account]').count():tap(p,'invite-account')
+        p.locator('[data-choice=keys-manage]').wait_for()
     def prepare(page,contact,name):
         inp=page.locator('#modal input[name=contact]')
         if not inp.input_value():inp.fill(contact)
@@ -71,6 +74,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
             assert a.locator('[data-choice=invite-'+target+']').count()==1
         if os.getenv('SNAPS'):a.screenshot(path=os.environ['SNAPS']+'/keys-invites.png')
         tap(a,'invite-'+role)
+        a.locator('.more-invite summary').tap()
         tap(a,'invite-family')
         return prepare(a,phone,role.title())
     def linkDevice(p,url,sender,share=False):
@@ -220,22 +224,33 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         # A verified family member can vouch for someone else without assigning a reserved role.
         guest=new()
         guest.goto(home)
-        guest.locator('[data-player=ramya]').tap()
-        guest.evaluate("FarmLife.set('story-note','my old story')")
+        # A previous local story survives the upgrade, but cannot admit the
+        # installation on its own. No trusted device key has been granted.
+        guest.evaluate("""() => {
+          localStorage.setItem(Homestead.storyKey,'file:ramya');
+          localStorage.setItem(FarmLife.keyFor(Homestead.actor('ramya')),JSON.stringify({'story-note':'my old story'}));
+        }""")
+        guest.reload()
+        guest.locator('[aria-label="Invitation or reply"]').wait_for()
+        assert not guest.evaluate('FarmFamilyKeys.authorized()')
         menu(m);tap(m,'keys-invite-person');tap(m,'invite-ramya')
         assert not m.locator('[data-choice=invite-family]').count()
-        assert m.locator('[data-choice=invite-walk]').is_visible()
-        menu(m);tap(m,'keys-invite-person');tap(m,'invite-new')
+        m.locator('[data-walk-code]').wait_for()
+        m.locator('.more-invite summary').tap()
+        tap(m,'join-cancel')
+        # Create character makes a local resident. This older email profile
+        # workflow uses the independent verified-account editor.
+        m.evaluate('FarmTrust.check().then(info=>FarmTrust.invite(info))')
         m.locator('.trust-form summary').tap()
         m.locator('select[name=hair]').select_option('3')
         email=prepare(m,'friend@example.invalid','Jan')
         linkDevice(guest,email,m,share=True)
         assert not guest.locator('[data-choice=keys-play]').count()
         assert guest.evaluate('FarmTrust.check().then(t=>t.profile.appearance.hair)')==3
-        tap(guest,'keys-profile-play')
+        assert guest.evaluate('FarmFamilyKeys.authorized()')
+        assert guest.locator('[data-choice=keys-story]').count()
         assert guest.evaluate("FarmLife.profile.name==='Jan'&&FarmLife.profile.invited&&FarmLife.profile.appearance.hair===3")
         assert not guest.evaluate("FarmLife.get('story-note')||FarmAccess.allowed()||FarmTogether.active()")
-        assert guest.evaluate("FarmGame.inspect().area==='rabbit'")
         guest.evaluate("FarmLife.set('guest-note','my own journal')")
         menu(guest);tap(guest,'keys-manage');tap(guest,'trust-profile')
         guest.locator('[name=display]').fill('Ramya')
@@ -249,6 +264,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         guest.reload()
         menu(guest);tap(guest,'keys-profile-play')
         assert guest.evaluate("FarmLife.profile.invited&&!FarmLife.role&&!FarmAccess.allowed()&&FarmLife.get('guest-note')==='my own journal'")
+        assert guest.evaluate("FarmGame.inspect().area==='rabbit'")
         menu(a);tap(a,'keys-manage');tap(a,'trust-graph')
         a.locator('article').filter(has_text='Mei → Jan').first.wait_for()
         assert 'example.invalid' not in a.locator('#modal').inner_text()
@@ -273,7 +289,12 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         # Starting a private walk from family play requires an explicit pause.
         menu(a);tap(a,'keys-invite-person');tap(a,'invite-luna')
         assert not a.locator('[data-choice=invite-family],[data-choice=invite-profile]').count()
-        tap(a,'invite-walk')
+        a.locator('[data-walk-code]').wait_for()
+        a.locator('.more-invite summary').tap()
+        tap(a,'join-cancel')
+        # The current invitation opens the shared world directly. Exercise
+        # the separate two-person flow still used by legacy walk links.
+        a.evaluate("FarmTogether.inviteStory('luna')")
         assert a.evaluate('FarmTogether.familyActive()')
         tap(a,'invite-pause')
         a.locator('[data-choice=porch-share]').wait_for()

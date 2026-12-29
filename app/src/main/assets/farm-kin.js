@@ -34,7 +34,7 @@ window.FarmKin=(()=>{
     ],'porch');
   }
   function start(id){
-    if(FarmLife.visiting||FarmTogether.active())return;
+    if(!FarmFamilyKeys.authorized()||FarmLife.visiting||FarmTogether.active())return;
     if(id&&!players.includes(id))return;
     try{
       if(!id||id===Homestead.owner())localStorage.removeItem(Homestead.storyKey);
@@ -51,7 +51,7 @@ window.FarmKin=(()=>{
   function welcome(stage){
     dismissFirst();
     stage.querySelector('.kin-first')?.remove();
-    if(FarmLife.visiting||FarmLife.profile?.story||FarmLife.profile?.invited||!Homestead.newPlayer()||FarmTogether.active()||localStorage.getItem('ancestral.chosen.v1'))return;
+    if(!FarmFamilyKeys.authorized()||FarmLife.visiting||FarmLife.profile?.story||FarmLife.profile?.invited||!Homestead.newPlayer()||FarmTogether.active()||localStorage.getItem('ancestral.chosen.v1'))return;
     const first=document.createElement('div');first.className='kin-first';
     for(const id of adults){
       const b=document.createElement('button');b.type='button';
@@ -63,7 +63,7 @@ window.FarmKin=(()=>{
     tablet.setAttribute('aria-label','Play as Luna or use an invitation');
     tablet.onclick=()=>FarmLunaTablet.setup();first.append(tablet);
     const join=document.createElement('button');join.type='button';
-    join.dataset.choice='welcome-invite';join.textContent='Enter code or link';
+    join.dataset.choice='welcome-invite';join.textContent='Enter code';
     join.onclick=()=>FarmTrust.paste();first.append(join);
     stage.append(first);
     const dismiss=()=>{first.remove();stage.removeEventListener('pointerdown',outside,true);};
@@ -102,11 +102,43 @@ window.FarmKin=(()=>{
     const result=[...houses];
     for(const c of extra()){
       if(!c.created||!/^kin-[a-z0-9]+$/.test(c.id)||result.some(h=>h.id===c.id))continue;
-      const sex=c.sex==='Male'?'Male':'Female';
-      const person={id:c.id,story:true,name:clean(c.name),sex,appearance:AvatarMaker.preset(c.id.charCodeAt(4)%16,sex),line:clean(c.greeting)||'Good to see you. Come on in.'};
+      const person=resident(c);
       result.push({id:c.id,name:person.name+'’s house',residents:[person]});
     }
     return result;
+  }
+  function resident(c){
+    const sex=c.sex==='Male'?'Male':'Female';
+    return {id:c.id,story:true,name:clean(c.name),sex,appearance:AvatarMaker.preset(c.id.charCodeAt(4)%16,sex),line:clean(c.greeting)||'Good to see you. Come on in.'};
+  }
+  // A roster entry is generally just a name and a stable cast key. Resolve
+  // it the same way for the family book, phone thumbnails and invite editor.
+  function identity(c,t=FarmDay.time(),entry){
+    if(c.appearance||c.cardPicture)return c;
+    if(c.created)return resident(c);
+    const id=c.id;
+    if(entry===undefined)entry=FarmFamilyHistory.find(id,t);
+    if(entry?.person)return entry.person;
+    if(id.startsWith('history:')&&entry===null){
+      // Before their first scene the family book still knows their face.
+      const current=FarmFamilyHistory.find(id,{...t,year:new Date().getFullYear()});
+      if(current?.person)return current.person;
+    }
+    if(id==='grandma')return FarmElsewhere.locals('grandma',t)[0];
+    if(['gage','campbell','scott','sheila'].includes(id)){
+      const door=['gage','campbell'].includes(id)?'neighbor-gage':'neighbor-scott';
+      const p=FarmElsewhere.locals(door,{...t,minutes:720}).find(p=>p.neighborKey===id);
+      if(p)return p;
+    }
+    const preset=AvatarMaker.namedPresets.find(p=>p.id===id||p.label===c.name);
+    if(!preset)return FarmCards.identities().find(row=>row.id===id)||c;
+    const sex=['mark','scott','gage','nash','hayes','jason'].includes(preset.id)?'Male':'Female';
+    return FarmYears.visual({id,name:c.name,sex,appearance:AvatarMaker.namedPreset(preset.id,sex)},id);
+  }
+  function face(person){
+    if(person.appearance)return avatar(person,'life-portrait');
+    if(FarmCards.allowedPhoto(person.cardPicture))return '<img class="life-portrait" alt="" src="'+person.cardPicture+'">';
+    return '<b class="life-portrait">'+esc(person.name.slice(0,1))+'</b>';
   }
   function member(c){
     const t=FarmDay.time(),entry=c.created?undefined:FarmFamilyHistory.find(c.id,t);
@@ -117,35 +149,36 @@ window.FarmKin=(()=>{
     const holiday=['jason','mei','ramya','luna'].includes(c.id)&&FarmTowns.vacation(FarmDay.time());
     const outing=c.id==='ramya'&&!FarmTogether.peerRole()?.split(',').includes(c.id)&&FarmWalkies.schedule(t);
     const local=c.local&&state.members.find(p=>p.id===c.local);
-    const person=entry?.person||local;
+    const person=local||identity(c,t,entry);
     const canInvite=!FarmLife.visiting&&c.id!==key()&&c.id!=='solomon'&&!c.id.startsWith('dog:')&&!person?.pet&&!local?.pet;
-    const face=entry===null||person?.pet?'':person?avatar(person,'life-portrait'):Object.hasOwn(FarmLife.names,c.id)?portrait(c.id):'';
-    show(c.name,(face?'<div class="porch-pair">'+face+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
+    const picture=entry===null||person.pet?'':face(person);
+    show(c.name,(picture?'<div class="porch-pair">'+picture+'</div>':'')+fine([c.relation,holiday?'Wilmington':where,outing&&FarmWalkies.whereabouts[outing],entry?.note].filter(Boolean).join(' · '))+
       (c.greeting?text(c.greeting):''),[
-      canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(local||person||c,c.id),'kin-invite'],
+      canInvite&&['Invite '+c.name,()=>FarmFamilyKeys.invitePerson(person,c.id),'kin-invite'],
       FarmTogether.partner(c.id)&&['Leave a letter',()=>FarmTogether.familyActive()?FarmTogether.choosePeer(c.id):FarmTogether.talk(),'kin-talk'],
       (holiday||inTown||c.created)&&['Show the way',()=>FarmTowns.guide(holiday?'wilmington':c.created?'austin':spot,outing||(holiday?FarmDay.location(c.id,'rabbit',t):c.created?'outside':entry?.door||doors[c.id]||''),c.name),'kin-map'],
       ['Family book',book,'kin-home']
     ],'porch');
   }
-  function create(){
+  function create(invite=false){
     const root=show('Someone new','<div class="kin-form"><label>First name<input maxlength="45" autocomplete="off" data-kin-name></label>'+
       '<label>Relation<input maxlength="44" placeholder="Friend, cousin…" data-kin-relation></label>'+
       '<label>Greeting<input maxlength="56" data-kin-greeting></label>'+
       '<label>Portrait<select data-kin-sex><option>Female</option><option>Male</option></select></label><small role="status"></small></div>',[
-        ['Add to family',()=>{
+        [invite?'Create and invite':'Add to family',()=>{
           const field=k=>clean(root.querySelector('[data-kin-'+k+']').value),name=field('name');
           if(!name||normalized(name)===key()||roster().some(c=>normalized(c.name)===normalized(name))){
             root.querySelector('small').textContent=name?'That name is in the book already.':'What’s their name?';return;
           }
-          append({id:'kin-'+Date.now().toString(36),name,created:true,relation:field('relation'),greeting:field('greeting'),sex:field('sex')});
-        },'kin-save'],['Back',book,'kin-back']
+          append({id:'kin-'+Date.now().toString(36),name,created:true,relation:field('relation'),greeting:field('greeting'),sex:field('sex')},invite);
+        },'kin-save'],['Back',invite?()=>FarmInvites.picker():book,'kin-back']
       ],'porch');
   }
-  function append(c){
+  function append(c,invite=false){
     if(extra().length>=150)return toast('The family book is full.');
     if(!set('kinBook',[...extra(),c]))return;
     if(c.created)Homestead.refresh();
+    if(invite)return FarmInvites.contact(resident(c),c.id);
     book();
   }
   function list(add=false){
@@ -186,5 +219,5 @@ window.FarmKin=(()=>{
       ['Profile & family settings',()=>{closeModal();FarmGame.editFamily();},'kin-settings']
     ],'porch');
   }
-  return {pine,start,welcome,dismiss:()=>dismissFirst(),choose,mirror,menu,roster,customHouses,book};
+  return {pine,start,welcome,dismiss:()=>dismissFirst(),choose,mirror,menu,roster,customHouses,book,create,identity,face};
 })();

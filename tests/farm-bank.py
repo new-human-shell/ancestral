@@ -54,7 +54,7 @@ def run(browser):
     for i in range(3):
         look('clerk-'+str(i))
         act('your' if i else 'sir')
-        assert 'Brindlewick' in words()
+        assert 'Rothschilds' in words()
         capture('clerk-'+str(i))
         act('sorry')
         act('done')

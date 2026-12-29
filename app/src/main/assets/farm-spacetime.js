@@ -136,7 +136,7 @@ window.FarmSpaceTime=(()=>{
     const {earth,entries}=directory(),t=FarmDay.time();
     showModal('Space Time','spacetime',`<div id="st">
       <div class="st-tools">
-        <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Find anywhere" placeholder="Place or follow Ramya" enterkeyhint="go" spellcheck="false"><button type="button" data-st="globe" aria-pressed="false">Globe</button></div>
+        <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Find anywhere" placeholder="Place or follow Ramya" enterkeyhint="go" spellcheck="false"><button type="button" data-st="globe" aria-pressed="false">Earth</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" title="Go to @">@</button>
           <div aria-live="polite"><span></span><time></time></div>
           <button type="button" data-st="set-at" title="Save your current place and time">Set @</button></div>
@@ -149,7 +149,7 @@ window.FarmSpaceTime=(()=>{
       </div><div class="st-list"></div>
       <div class="st-orbit" hidden>
         <canvas width="256" height="160" tabindex="0"></canvas>
-        <small>Drag to spin · Tap a pin or select a city</small>
+        <small>Drag to spin · Pinch to zoom · Tap a pin</small>
         <div><select aria-label="Space Time city"></select><button type="button" data-st="explore">Explore ›</button></div>
       </div></div>`,()=>{});
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
@@ -170,13 +170,13 @@ window.FarmSpaceTime=(()=>{
     };
     jump.onclick=()=>{if(!goAt())msg.textContent='That spot is unavailable. Try setting @ again.';};
     showAt();
-    let row=earth,stamp='',history=[],beforeOrbit;
+    let row=earth,stamp='',history=[],beforeOrbit,pickCity;
     const orbit=get('.st-orbit'),globeButton=get('[data-st=globe]'),citySelect=get('select');
     const stops=FarmTowns.all.filter(t=>entries.has(t.id)).sort((a,b)=>a.name.localeCompare(b.name));
     for(const town of stops)citySelect.add(new Option(town.name,town.id));
     function folders(restore){
       if(orbit.hidden)return;
-      orbit.hidden=true;list.hidden=false;globeButton.textContent='Globe';globeButton.ariaPressed='false';
+      orbit.hidden=true;list.hidden=false;globeButton.textContent='Earth';globeButton.ariaPressed='false';
       if(restore)[row,find.value]=beforeOrbit;
       else history.push(beforeOrbit);
       display(restore?beforeOrbit[2]:0);
@@ -190,11 +190,12 @@ window.FarmSpaceTime=(()=>{
       while(city&&!stops.some(t=>t.id===city.id))city=city.parent;
       row=city||entries.get(FarmTowns.here().id)||entries.get(stops[0].id);
       citySelect.value=row.id;
-      const pick=FarmGlobe.picker(get('canvas'),row.id,town=>{
+      if(pickCity)pickCity(row.id);
+      else pickCity=FarmGlobe.picker(get('canvas'),row.id,town=>{
         if(!entries.has(town.id))return;
         row=entries.get(town.id);citySelect.value=row.id;display();
       });
-      citySelect.onchange=()=>pick(citySelect.value);
+      citySelect.onchange=()=>pickCity(citySelect.value);
       display();
     };
     get('[data-st=explore]').onclick=()=>folders(false);

@@ -83,3 +83,35 @@
 #modal .invite-receive button{width:100%;text-align:center;background:#a6e1ca;color:#213431}
 #modal .invite-entry~.porch-hint{font:18px/1.15 var(--farm-pixel);margin:6px 0}
 #modal .invite-entry::placeholder{color:#7c5036}
+.join-grid{display:flex;align-items:center;justify-content:center;gap:14px;background:#24554a;color:#fff2b8;padding:9px;border:3px solid #352732;box-shadow:inset 0 3px #427966}
+.join-grid canvas{width:min(148px,29vw);aspect-ratio:1;image-rendering:pixelated;height:auto;touch-action:manipulation}
+.join-grid div{min-width:0;text-align:center}
+#modal .join-grid strong[data-walk-code]{display:inline-block;background:none;border:0;box-shadow:none;font-size:clamp(23px,6.8vw,39px);letter-spacing:.015em;padding:0;min-height:0;cursor:text}
+#modal .join-grid small{display:block;color:#fff1ce;line-height:1.1}
+#modal .join-offer p{overflow-wrap:anywhere;margin:10px 0}
+.join-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#modal .join-actions button.life-option{text-align:center;line-height:1.1;padding-inline:3px}
+#modal .join-actions button:first-child,#modal [data-choice=join-play],#modal [data-choice=join-confirm]{background:#24554a;color:#fff2bd;box-shadow:inset 0 3px #427966}
+#modal .more-invite{margin-top:10px}
+#modal .more-invite summary{padding:10px 3px;cursor:pointer;font-size:18px;color:#633821}
+
+/* Keep the farm and personal settings hidden while an invitation is checked,
+   including the first paint and transitions between the invitation dialogs. */
+body[data-invite-only]>:not(#modal,#toast){display:none!important}
+body[data-invite-only]:not(.farm-active),body[data-invite-only]:not(.farm-active) #modal::backdrop{background:#233f36}
+body[data-invite-only] #modal{width:min(calc(100% - 30px),430px)}
+body[data-invite-only] #modal :is(h2,.little-life,.life-note,.porch-hint,button){font:400 20px/1.15 var(--farm-pixel);letter-spacing:normal}
+body[data-invite-only] #modal:has(.invite-entry) .dialog-inner::before{
+  content:"";display:block;margin:0 auto 18px;aspect-ratio:3;background:url(art/homestead.png) center/cover;
+  border:2px solid #75442c;image-rendering:pixelated
+}
+body[data-invite-only] #modal:has(.invite-entry) .dialog-head{justify-content:center;margin-bottom:6px}
+body[data-invite-only] #modal:has(.invite-entry) h2{font-size:30px}
+body[data-invite-only] #modal:has(.invite-entry) :is(.little-life,button){text-align:center}
+body[data-invite-only] #modal .invite-entry{font:400 27px/1.18 var(--farm-pixel);background:#fff7d7}
+body[data-invite-only] #modal .invite-entry:focus{outline:3px solid #246453;outline-offset:1px}
+body[data-invite-only] #modal :is(.life-note,.porch-hint){font-size:18px}
+body[data-invite-only] #modal [data-choice=keys-read]{background:#24554a;color:#fff2bd;box-shadow:inset 0 3px #427966;border-color:#25362d;min-height:48px}
+@media(max-height:500px){
+  body[data-invite-only] #modal:has(.invite-entry) .dialog-inner::before{display:none}
+}

@@ -44,8 +44,8 @@ public class Probe {
         String path="/ancestral/invite/";
         String url="https://ld0.org"+path;
         for(String host:new String[]{"ld0.org","thedynamiclinker.com"}) {
-            for(String fragment:new String[]{join,"#approve="+id+"."+id,porch+"ramya",porch+"mei",porch+"luna",
-                    "#story=luna","#story=mei","#story=ramya","#story=jason"}) {
+            for(String fragment:new String[]{"#play="+id+".034561",join,"#approve="+id+"."+id,porch+"ramya",porch+"mei",porch+"luna",
+                    "#story=luna","#story=mei","#story=ramya","#story=jason","#code=123456","#code=000123"}) {
                 String link="https://"+host+path+fragment;
                 assert acceptsView(link) && acceptsShare("Invitation for you.\n"+link+"\n") : link;
                 assert !acceptsView(link+"\n") && !acceptsView(link+"?test");
@@ -54,13 +54,16 @@ public class Probe {
         for(String prefix:new String[]{"http://ld0.org","https://example.org","https://ld0.org.example.org",
                 "https://ld0.org:443","https://ld0.org@evil.test","https://person@ld0.org","ancestral-home://return"}) {
             assert !acceptsView(prefix+path+join) && !acceptsShare(prefix+path+join);
+            assert !acceptsView(prefix+path+"#code=123456") && !acceptsShare(prefix+path+"#code=123456");
         }
         for(String tail:new String[]{"","?x=1"+join,"x/"+join,"../invite/"+join,"#story=unknown",
-                "#story=mei&x=y",porch+"jason",porch+"guest","#approve="+id,join+"a",join.substring(0,35)}) {
+                "#story=mei&x=y",porch+"jason",porch+"guest","#approve="+id,join+"a",join.substring(0,35),
+                "#play="+id+".12345","#play="+id+"d.123456","#code=12345","#code=1234567","#code=12345a","#code=123456&story=luna"}) {
             assert !acceptsView(url+tail) && !acceptsShare(url+tail) : tail;
         }
         assert !acceptsView("https://ld0.org/ancestral/invite"+join);
         assert !acceptsView(null) && !acceptsShare(null) && !acceptsShare(url+join+"\n"+url+join);
+        assert !acceptsShare(url+join+"\n"+url+"#code=123456");
         String old="https://ld0.org/yhwh/ios/ancestral/"+join;
         assert !acceptsView(old) && acceptsShare(old) && acceptsShare(join);
         assert acceptsShare(old.replace("ld0.org", "thedynamiclinker.com"));

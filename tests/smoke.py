@@ -22,7 +22,9 @@ with sync_playwright() as p:
         errors.append('Unexpected request '+req.url.split('?')[0])
         route.abort()
     page.route('**/*',intercept)
-    page.add_init_script('window.PorchNative={request:id=>porchResult(id,200,{linked:false})}')
+    page.add_init_script("""window.PorchNative={request:(id,raw)=>porchResult(id,200,
+        JSON.parse(raw).op==='trust-me'?{linked:true,as:'b'.repeat(32),invites:[]}:{})}""")
+    page.add_init_script("localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32))")
     page.goto(url)
     page.click('#farm-settings')
     page.click('#kit-family')
@@ -71,6 +73,7 @@ with sync_playwright() as p:
     assert page.locator('.heart-panel .heart-count').inner_text()=='3/8'
     page.locator('[data-act=invite-person]').click()
     assert page.locator('#modal-title').inner_text()=='Invite Aunt Caroline'
+    page.locator('details.more-invite summary').click()
     assert page.locator('[data-choice=invite-profile]').is_visible()
     assert not page.locator('[data-choice=invite-family]').count()
     page.locator('#modal .close').click()

@@ -67,7 +67,7 @@ window.FarmABCTablets=(()=>{
     };
   }
   function entry(){
-    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace a character and hear it in English and Mandarin.'];
+    return ['ABC House',()=>{closeModal();window.ABCHouse.open();},'abc-house','Trace, count carrots, find pictures and match twins.'];
   }
   return {place,makeStamp,entry};
 })();

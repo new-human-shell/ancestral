@@ -31,14 +31,15 @@ window.FarmSystem=(()=>{
   let panel=null,serial=0;
   const live=()=>panel?.root.isConnected&&modal.open;
   const button=(id,text,cls='')=>'<button type="button" data-system="'+id+'" class="'+cls+'">'+text+'</button>';
-  const icon=key=>'<img alt="" src="art/'+key+'.png">';
+  const icon=key=>key==='spacetime'?'<canvas width="18" height="18" aria-hidden="true"></canvas>':
+    '<img alt="" src="art/'+key+'.png">';
   function home(){
     panel=null;
     const version=document.querySelector('meta[name=ancestral-version]')?.content;
     const apps=[
       ['permissions','Permissions','lock',()=>open('permissions')],
       ['updates',FarmUpdates.ready()?'Update ready':'Updates','seed',()=>FarmUpdates.open()],
-      ['space','Space Time','star',()=>space()],
+      ['space','Space Time','spacetime',()=>space()],
       ['connections','Connections','github',()=>FarmConnections.open()],
       ['gpt','GPT workshop','agent',()=>FarmAdmin.open('gpt')],
       ['profile','My profile','kin',()=>FarmAdmin.open('profile')],
@@ -50,8 +51,21 @@ window.FarmSystem=(()=>{
     ];
     showModal('System','system','<div class="sys"><div class="sys-version"><span>Ancestral'+(version?' · '+esc(version):'')+
       '</span><span>'+platform()+'</span></div><div class="sys-grid">'+
-      apps.map(([key,title,art])=>button(key,icon(art)+'<span>'+title+'</span>')).join('')+'</div></div>',()=>{});
-    modal.querySelectorAll('[data-system]').forEach((el,i)=>el.onclick=apps[i][3]);
+      apps.map(([key,title,art])=>button(key,icon(art)+'<span>'+title+'</span>')).join('')+
+      button('sort','<span>Sort by color</span><span class="sys-state" aria-hidden="true"></span>','sys-sort')+
+      '</div></div>',()=>{});
+    FarmDevices.appIcon(modal.querySelector('[data-system=space] canvas'),'spacetime');
+    apps.forEach(([id,,,action])=>modal.querySelector('[data-system="'+id+'"]').onclick=action);
+    const sort=modal.querySelector('[data-system=sort]');
+    sort.setAttribute('role','switch');
+    sort.setAttribute('aria-description','Off sorts apps by name. Stars stay first and pinned apps stay in place.');
+    function showSort(){
+      const enabled=FarmDevices.sortByColor;
+      sort.setAttribute('aria-checked',String(enabled));
+      sort.lastElementChild.textContent=enabled?'On':'Off';
+    }
+    sort.onclick=()=>{FarmDevices.sortByColor=!FarmDevices.sortByColor;showSort();};
+    showSort();
   }
   function space(){
     if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
@@ -64,7 +78,7 @@ window.FarmSystem=(()=>{
         if(!pane.isConnected||!modal.open)return;
         if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
         line.textContent=status==='offline'?'No signal. Try again online.':status==='locked'?'No matching key or upgrades.':'Return to your own character first.';
-      },'access-check'],['Family keys',()=>FarmFamilyKeys.open(),'access-keys'],
+      },'access-check'],['Manage players',()=>FarmFamilyKeys.open(),'access-keys'],
       ['Flight wallet',()=>FarmAirPass.open(null,space),'access-wallet'],['Back',home,'access-back']]);
   }
   function open(tab='home'){

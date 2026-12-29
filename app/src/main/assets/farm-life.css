@@ -59,3 +59,33 @@
 .jing-screen input[type=text]{color:#fff4c2;background:#110f20;border:0;border-bottom:1px solid #aaa3b7;font:16px monospace;min-width:36px;flex:1;padding:6px 3px}
 .jing-screen button{width:41px;padding:5px;text-align:center;color:#d0c9eb;background:#38334b;border-color:#524858;box-shadow:none}
 .jing-screen i{display:block;width:7px;height:7px;border-radius:50%;background:#d14551;margin:10px auto -10px}
+
+/* Only the personal handset has a fixed bottom row. */
+#modal .pocket-main .pocket-apps.pocket-pins{
+  flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;min-height:0;
+  margin:6px 0 0;padding:4px 0;background:#eef3ff1c;border-radius:12px;
+  box-shadow:inset 0 1px #fff3c84d,0 2px #13192590;
+}
+#modal .pocket-pins+.pocket-bar{margin-top:9px}
+#modal .pocket-pins button{
+  touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;
+  outline-offset:-2px;min-height:44px
+}
+#modal .pocket-pins canvas{pointer-events:none}
+#modal .pocket-pins button:focus-visible{outline:2px solid #ffe082}
+#modal .pocket-pins .pin-empty{
+  display:grid;place-items:center;border:1px dashed #ffeac65c;border-radius:9px;
+  color:#ffeac69e;font:24px/1 var(--farm-pixel);min-height:44px;
+}
+#modal .pocket-pins.pin-ready{outline:2px dashed #f1ca73;outline-offset:-1px}
+#modal .pocket-pins .pin-target{border-radius:8px;background:#ffdc7e55;outline:2px solid #ffe082;outline-offset:-2px}
+#modal .pocket-phone .pin-lifted{opacity:.4}
+#modal .pocket-phone .pin-ghost{
+  position:fixed;z-index:25;left:0;top:0;width:50px;height:50px;pointer-events:none;
+  filter:drop-shadow(0 4px 3px #0008);image-rendering:pixelated
+}
+@media(max-height:520px) and (orientation:landscape){
+  #modal .pocket-main .pocket-apps.pocket-pins{padding:1px 0;margin-top:4px}
+  #modal .pocket-main .pocket-pins+.pocket-bar{margin-top:5px}
+  #modal .pocket-main .pocket-dock:has(~.pocket-pins){margin-bottom:3px}
+}

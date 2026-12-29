@@ -5,7 +5,7 @@ window.FarmTrust=(()=>{
   const slot='ancestral.family-device.v1',base='https://ld0.org/ancestral/invite/';
   const roles={jason:'Jason',mei:'Mei',ramya:'Ramya'};
   const {show,text,fine}=FarmPage;
-  const back=['Back to keys',()=>FarmFamilyKeys.open(),'keys-back'];
+  const back=['Manage players',()=>FarmFamilyKeys.open(),'keys-back'];
   function device(){
     let key=localStorage.getItem(slot);
     if(!/^[a-f0-9]{64}$/.test(key||'')){
@@ -19,7 +19,7 @@ window.FarmTrust=(()=>{
     const key=device();
     try{response=await FarmTogether.transport({id:'0'.repeat(32),key,op,family:true,...fields});}
     catch{throw Error('Couldn’t reach Ancestral. Check your connection.');}
-    if(key!==localStorage.getItem(slot))throw Error('This key changed. Reopen your keys.');
+    if(key!==localStorage.getItem(slot))throw Error('This key changed. Open Manage players again.');
     if(response.code!==200){
       const error=Error(response.body?.error||'Ancestral is unavailable.');
       error.code=response.code;throw error;
@@ -27,9 +27,13 @@ window.FarmTrust=(()=>{
     if(['trust-revoke','trust-confirm','family-revoke'].includes(op))FarmIcons.refreshPortrait();
     if(op==='trust-me'&&!fields.portraits&&!response.body?.linked){
       localStorage.removeItem('ancestral.flowers.local.v1');
-      FarmIcons.forgetPortrait();FarmTogether.forgetFamily();
-      if(FarmLife.profile?.invited)Homestead.resumeStory();
+      FarmIcons.forgetPortrait();
+      if(!FarmTogether.tabletActive()&&!FarmTogether.playOnly()){
+        FarmTogether.forgetFamily();
+        if(FarmLife.profile?.invited)Homestead.resumeStory();
+      }
     }
+    if(op==='trust-me'&&!fields.portraits)FarmFamilyKeys.remember(response.body,key);
     return response.body;
   }
   const check=()=>api('trust-me');
@@ -63,7 +67,7 @@ window.FarmTrust=(()=>{
   }
   function draft(row){
     const email=row.contact.includes('@');
-    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Keys → Enter code or link. '+
+    const message='Ancestral · Invitation for '+row.name+'. Open this link or paste this message into Phone → Invite → Enter code. '+
       base+'#join='+row.ticket+'\nReply in this conversation to verify your address. Please don’t forward this invitation.';
     const page=sheet('Invite '+row.name,text('To '+row.contact)+fine('Review and send this invitation yourself. It expires '+new Date(row.until).toLocaleString()+'.')+
       '<textarea aria-label="Invitation text" readonly class="porch-box" rows="5"></textarea>',[
@@ -76,15 +80,20 @@ window.FarmTrust=(()=>{
     const member=selected||(role&&state.members.find(m=>!m.pet&&FarmDay.role(m)===role));
     const person=editing?info.profile:member;
     const id=editing?info.as:role,sex=person?.sex||(id==='jason'?'Male':'Female');
+    const cardOnly=person&&!person.appearance&&!roles[id];
     let appearance=AvatarMaker.normalize(person?.appearance||(roles[id]?AvatarMaker.namedPreset(id,sex):AvatarMaker.preset(3,sex)));
+    // A legacy game card can have a picture without any editable parts.
+    // Show it for identification and keep the account preview separate.
+    const face=cardOnly?'<div class="porch-pair">'+FarmKin.face(person)+'</div>':profileFace({appearance});
     const existing=role&&info.invites.find(row=>row.role===role&&['claimed','offline'].includes(row.status))?.contact;
     const contact=existing||member?.phone||'';
     const field=(name,label,length)=>'<label>'+label+'<input autocomplete="off" name="'+name+'" maxlength="'+length+'"></label>';
     const read=name=>root.querySelector('[name="'+name+'"]');
     const root=sheet(editing?'My profile':role?'Invite '+roles[role]:'Invite someone',
       '<div class="kin-form trust-form">'+(editing?'':field('contact','Email or mobile with country code',254))+
-      '<div class="trust-identity">'+profileFace({appearance})+field('display','Display name',60)+'</div>'+
-      '<details><summary>Edit portrait</summary><div class="trust-look"></div></details></div>'+
+      '<div class="trust-identity">'+face+field('display','Display name',60)+'</div>'+
+      '<details><summary>'+(cardOnly?'Choose account portrait':'Edit portrait')+'</summary>'+
+      (cardOnly?profileFace({appearance}):'')+'<div class="trust-look"></div></details></div>'+
       fine(editing?'Edit your account without changing any of your offline stories.':
         'The recipient can edit this portrait after you check their reply.'),[
       [editing?'Save profile':'Prepare invitation',()=>act(root,async()=>{
@@ -123,7 +132,7 @@ window.FarmTrust=(()=>{
       select.value=String(appearance[key]);
       select.onchange=()=>{
         appearance=AvatarMaker.normalize({...appearance,[key]:AvatarMaker.styles[key]?Number(select.value):select.value});
-        root.querySelector('img').src=AvatarMaker.image(appearance,'portrait');
+        root.querySelector(cardOnly?'details img':'.trust-identity img').src=AvatarMaker.image(appearance,'portrait');
       };
       line.append(select);look.append(line);
     }
@@ -197,28 +206,52 @@ window.FarmTrust=(()=>{
       row.status==='requested'&&['Use reply link',paste,'trust-reply'],
       (pending||claimed)&&[claimed?'Revoke access':'Cancel invitation',change,'trust-change'],back]);
   }
-  function paste(){
-    const root=sheet('Enter code or link',text('Type the six digits to walk together, or a name like LUNA to play solo.')+
-      '<textarea class="porch-box invite-entry" rows="1" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="Code or link" aria-label="Invitation or reply"></textarea>'+
-      fine('You can also paste a whole invitation or reply.'),[
-        ['Continue',submit,'keys-read'],back]);
-    const field=root.querySelector('textarea');
-    const hint=root.querySelector('.porch-hint');
-    function submit(){
-      if(root.hasAttribute('aria-busy'))return;
+  function paste(initial=''){
+    const first=!FarmFamilyKeys.authorized();
+    const root=sheet('Enter code',(first?text('Ancestral is invite only.'):'')+
+      '<textarea class="porch-box invite-entry" rows="1" inputmode="numeric" autocomplete="off" autocapitalize="off" enterkeyhint="go" spellcheck="false" placeholder="6-digit code" aria-label="Invitation or reply"></textarea>'+
+      fine('You can also paste an invitation link or reply.'),[
+        ['Continue',submit,'keys-read'],
+        first?(localStorage.getItem(slot)&&['Check my key',()=>FarmFamilyKeys.open(),'keys-retry']):back]);
+    const field=root.querySelector('textarea'),hint=root.querySelector('.porch-hint');
+    if(first)modal.querySelector('.close').hidden=true;
+    function digits(){
       const raw=field.value.trim();
       const code=raw.normalize('NFKC').replace(/[\s-]/g,'');
-      if(/^\d{6}$/.test(code))return act(root,()=>FarmTogether.previewCode(code,root));
-      if(/^(jason|mei|ramya|luna)$/i.test(raw))return link('#story='+raw.toLowerCase());
-      if(fragment(raw)||/^Ancestral (?:Luna|Story) v1\b/m.test(raw))return link(raw);
-      hint.textContent='Check the six digits, type LUNA, MEI, RAMYA or JASON, or paste the full link.';
+      return /^\d{6}$/.test(code)?code:fragment(raw).match(/^#code=(\d{6})$/)?.[1];
+    }
+    async function submit(){
+      if(root.hasAttribute('aria-busy'))return;
+      const code=digits();
+      if(code){
+        field.value=code;
+        await act(root,()=>FarmTogether.previewCode(code,root));
+        // A correction typed while the server was checking the previous
+        // digits should work just like the first six keystrokes.
+        if(root.isConnected&&modal.open&&field.value!==code){
+          hint.textContent='';
+          const corrected=digits();
+          if(corrected&&corrected!==code)submit();
+        }
+        return;
+      }
+      const raw=field.value.trim();
+      if(fragment(raw))return link(raw);
+      hint.textContent='Check the six digits or paste the full invitation link.';
       field.focus();field.select();
     }
     field.onkeydown=e=>{
       if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}
     };
-    field.oninput=()=>{if(!root.hasAttribute('aria-busy'))hint.textContent='';};
-    field.focus();
+    field.oninput=e=>{
+      if(e.isComposing||root.hasAttribute('aria-busy'))return;
+      hint.textContent='';
+      if(digits())submit();
+    };
+    field.value=initial;
+    if(digits())submit();
+    else field.focus();
+    return root;
   }
   function request(ticket){
     const root=sheet('Join Ancestral',text('Ask the person who invited you to link this installation.')+
@@ -246,19 +279,27 @@ window.FarmTrust=(()=>{
           ['Approve device',()=>act(root,async()=>{
             if(!root.querySelector('input').checked)throw Error('Check the sender before approving.');
             await api('trust-confirm',{ticket,proof,checked:true});
-            if(root.isConnected)sheet('Device linked',text(row.name+' can now open Phone → Keys on their device.'),[back]);
+            if(root.isConnected)sheet('Device linked',text(row.name+' can now tap Check my key on their device.'),[back]);
           }),'trust-confirm'],back]);
     });
   }
   // Keep the invitation in the URL fragment. The download pages never
   // need a claim ticket, phone number or proof. Keep older links readable.
   function fragment(raw){
-    const match=/(?:^|\s)(?:https:\/\/(?:ld0\.org|thedynamiclinker\.com)\/(?:ancestral\/invite|yhwh\/ios\/ancestral)\/)?(#(?:story|join|approve|porch)=[a-z0-9.]+)(?=\s|$)/.exec(raw);
+    const match=/(?:^|\s)(?:https:\/\/(?:ld0\.org|thedynamiclinker\.com)\/(?:ancestral\/invite|yhwh\/ios\/ancestral)\/)?(#(?:play|code|join|approve|porch)=[a-z0-9.]+)(?=\s|$)/.exec(raw);
     return match?.[1]||'';
   }
   function link(raw){
     const hash=fragment(raw);
-    if(FarmTogether.openInvitation(raw)||FarmLunaTablet.receive(raw))return;
+    const play=/^#play=([a-f0-9]{32})[.]\d{6}$/.exec(hash);
+    if(play)return FarmJoin.redeem(play[1]);
+    if(/^#code=\d{6}$/.test(hash))return paste(hash.slice(6));
+    if(FarmFamilyKeys.authorized()&&FarmTogether.openInvitation(raw))return;
+    if(!FarmFamilyKeys.authorized()&&!/^#(?:join|approve)=/.test(hash)){
+      const root=paste();
+      root.querySelector('.porch-hint').textContent='Ask for a new invitation or enter a six-digit code.';
+      return;
+    }
     const match=/^#(?:join=([0-9a-f]{32})|approve=([0-9a-f]{32})\.([0-9a-f]{32}))$/.exec(hash);
     if(!match)return sheet('Check the link',text('Use a current Ancestral invitation or reply link. If this link came with a code, ask for a new invitation.'),[['Paste another link',paste,'keys-invite'],back]);
     if(match[1])request(match[1]);else approve(match[2],match[3]);
@@ -270,7 +311,8 @@ window.FarmTrust=(()=>{
     // read-only invitation on screen when the matching reply arrives.
     const draft=modal.querySelector('textarea[aria-label="Invitation text"][readonly]');
     const reply=fragment(raw).match(/^#approve=([0-9a-f]{32})[.][0-9a-f]{32}$/);
-    if(modal.open&&!(draft&&reply&&fragment(draft.value)==='#join='+reply[1]))
+    const entering=modal.querySelector('.invite-entry')&&!modal.querySelector('[aria-busy]');
+    if(modal.open&&!entering&&!(draft&&reply&&fragment(draft.value)==='#join='+reply[1]))
       return toast('Close this page and open the invitation again.');
     link(raw);
   }

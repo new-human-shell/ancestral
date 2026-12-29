@@ -10,11 +10,11 @@ window.FarmBank=(()=>{
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   const staff=[
     ['Pip','Accounts','“A deposit? Of course. Do you have a head for heights?”',
-      '“Sir, I am a Brindlewick.” Pip straightens his tie. “You can’t go around guessing people’s titles by the shape of their ears.”'],
+      '“We’re the Rothschilds.” Pip straightens his tie. “You may call me Pip.”'],
     ['Ada','Withdrawals','“For a withdrawal, take the little cart on your right. Mind the third bend. That’s where we lost the decimal point.”',
-      '“I am a Brindlewick, and I have never been knighted.” She lowers her voice. “My sister has. Twice. It was a clerical error.”'],
+      '“We’re the Rothschilds. And I have never been knighted.” She lowers her voice. “My sister has. Twice. It was a clerical error.”'],
     ['Ned','Enquiries','“Perfectly ordinary bank. Current accounts, standing orders, a mile and a half of narrow-gauge railway.”',
-      '“Sir, I am a Brindlewick. And that’s a rather sweeping generalisation about people who work underground.”']
+      '“We’re the Rothschilds,” Ned says stiffly. “It’s right there on my nameplate.”']
   ];
   function shield(a,x,y){
     a.f([[x-6,y],[x+7,y],[x+6,y+8],[x,y+13],[x-5,y+8]],ink);

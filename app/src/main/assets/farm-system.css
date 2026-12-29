@@ -11,7 +11,11 @@
 #modal .sys button.sys-primary {background:#ffcd77;box-shadow:inset 0 2px #ffefb7,inset 0 -3px #d58e53;color:#372536;justify-content:center;text-align:center}
 #modal .sys .sys-grid,#modal .sys .sys-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #modal .sys .sys-grid button {justify-content:flex-start;gap:8px;line-height:1;min-height:64px}
-#modal .sys .sys-grid img {width:30px;height:30px;image-rendering:pixelated}
+#modal .sys .sys-grid :is(img,canvas) {width:30px;height:30px;image-rendering:pixelated}
+#modal .sys .sys-grid .sys-sort {position:relative;justify-content:space-between;padding-bottom:13px}
+#modal .sys .sys-sort:after {content:"";position:absolute;left:7px;right:7px;bottom:5px;height:5px;background:linear-gradient(90deg,#f48081 16%,#ffab5e 16% 33%,#ffdf75 33% 50%,#76d796 50% 67%,#62bafa 67% 84%,#b99efc 84%)}
+#modal .sys .sys-sort[aria-checked=true] {background:#21535b}
+#modal .sys .sys-sort[aria-checked=true] .sys-state {color:#9affc5}
 #modal .sys .sys-toolbar button {justify-content:center;color:#ffdb8a;min-height:40px}
 #modal .sys .sys-note {font-size:18px;color:#d6eaff;text-align:center;line-height:1.15}
 #modal .sys .sys-list {max-height:calc(100dvh - 268px);min-height:68px;overflow:auto;overscroll-behavior:contain}
@@ -21,7 +25,7 @@
 #modal .sys .sys-blocked,#modal .sys .sys-off {color:#ffada6}
 #modal .sys .sys-detail {background:#0f182b;line-height:1.12;padding:9px 12px}
 #modal .sys .sys-detail button {margin-top:8px}
-@media(max-width:365px){#modal .sys{font-size:18px}#modal .sys .sys-grid button{gap:4px;padding-inline:6px}#modal .sys .sys-grid img{width:24px;height:24px}}
+@media(max-width:365px){#modal .sys{font-size:18px}#modal .sys .sys-grid button{gap:4px;padding-inline:6px}#modal .sys .sys-grid :is(img,canvas){width:24px;height:24px}#modal .sys .sys-sort .sys-state{min-width:1.25em;text-align:right}}
 @media(orientation:landscape) and (max-height:500px){
   #modal[data-kind=system] {width:min(96vw,740px)}
   #modal .sys .sys-grid {grid-template-columns:repeat(3,minmax(0,1fr))}

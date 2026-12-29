@@ -1,123 +1,113 @@
-"""Exercise solo names and a two-device code using only the local porch Worker."""
-import json
-import os
+"""One real local worker, separate installations. No messages or external network."""
+import json, os, subprocess, hashlib, runpy, tempfile
 from pathlib import Path
-import re
-import subprocess
+from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
-HOME = Path('app/src/main/assets/index.html').resolve().as_uri()
-FIELD = '[aria-label="Invitation or reply"]'
-NO_ACCOUNT = """!FarmTogether.familyActive() && !FarmAccess.allowed() &&
-    !FarmLife.profile.invited && !localStorage.getItem('ancestral.family-device.v1')"""
-
-
-def choice(page, key):
-    return page.locator('[data-choice="'+key+'"]')
-
-
-def snap(page, name):
-    assert page.evaluate('modal.scrollWidth <= modal.clientWidth + 1')
-    if os.getenv('SNAPS'):
-        page.screenshot(path=Path(os.environ['SNAPS'])/('code-'+name+'.png'))
-
-
-def enter(page, code):
-    choice(page, 'welcome-invite').tap()
-    page.fill(FIELD, code)
-    choice(page, 'keys-read').tap()
-
-
-def run(browser):
-    errors = []
-
-    def device(relay=None, width=768, height=1024):
-        page = browser.new_page(viewport={'width':width, 'height':height}, is_mobile=True, has_touch=True)
-        page.context.set_offline(True)
-        page.set_default_timeout(10000)
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        if relay:
-            page.expose_function('sendLocal', relay)
-            page.add_init_script("""window.WebSocket=undefined;
-              window.PorchNative={request:(id,raw)=>sendLocal(raw).then(
-                ([status,result])=>porchResult(id,status,result))};""")
-        page.goto(HOME)
-        return page
-
-    for name in ('LUNA', 'Mei', 'ramya', 'JaSoN'):
-        guest = device(width=320, height=568)
-        enter(guest, name)
-        play = choice(guest, 'luna-play' if name == 'LUNA' else 'story-play')
-        assert 'Play as '+name.title() in play.inner_text()
-        snap(guest, name.lower())
-        assert not guest.evaluate("localStorage.getItem('ancestral.chosen.v1')")
-        play.tap()
-        guest.reload()
-        assert guest.evaluate("FarmLife.role") == name.lower()
-        assert guest.evaluate(NO_ACCOUNT+" && !FarmTogether.active()")
-        guest.close()
-    assert not errors, errors
-    print('PASS all four solo codes offline, preview, restart and account isolation', flush=True)
-    if not os.getenv('ANCESTRAL_PORCH'):
-        print('Set ANCESTRAL_PORCH to exercise a two-device code.')
-        return
-
-    server = subprocess.Popen(['node','tests/porch-test.mjs'], stdin=subprocess.PIPE,
-                              stdout=subprocess.PIPE, text=True)
-
-    def relay(raw):
-        server.stdin.write(raw+'\n')
+host='a'*64
+root='https://ld0.org/yhwh/ios/ancestral/'
+with tempfile.TemporaryDirectory() as td,sync_playwright() as pw:
+    out=Path(td)
+    runpy.run_path('ios-web/build.py')['build'](out)
+    server=subprocess.Popen(['node','tests/porch-test.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,
+        env={**os.environ,'TEST_FAMILY_PIN':hashlib.sha256(host.encode()).hexdigest(),
+             'ANCESTRAL_TEST_CLOCK':'2026-12-28T18:00:00Z'})
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
+    errors=[]
+    data_loss=[False]
+    def call(data):
+        server.stdin.write(json.dumps(data)+'\n')
         server.stdin.flush()
         return json.loads(server.stdout.readline())
+    def route(req):
+        r=req.request
+        if not r.url.startswith(root):return req.abort()
+        if r.method=='POST':
+            if data_loss[0] and r.post_data_json.get('op')=='play-join':
+                data_loss[0]=False;call(r.post_data_json);return req.abort()
+            assert r.url==root+'api/together'
+            data=r.post_data_json
+            status,body=call(data)
+            return req.fulfill(status=status,json=body)
+        file=out/(urlparse(r.url).path.split('/ancestral/')[1] or 'index.html')
+        if file.is_file():return req.fulfill(path=file)
+        return req.abort()
+    def device(key=None,hash=''):
+        p=browser.new_page(viewport={'width':390,'height':830} if key else {'width':960,'height':620},
+                           is_mobile=True,has_touch=True,service_workers='block')
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        p.set_default_timeout(16000)
+        p.add_init_script("window.WebSocket=undefined;")
+        p.route('**/*',route)
+        if key:p.add_init_script('localStorage.setItem("ancestral.family-device.v1",'+json.dumps(key)+')')
+        p.add_init_script("""Object.defineProperty(navigator,'share',{value:async data=>window.shared=data.text});
+          Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.copied=s}});""")
+        p.goto(root+('#family-keys' if key else hash))
+        if key:
+            tap(p,'keys-play')
+            until(p,'FarmTogether.familyActive()')
+        return p
+    def tap(p,k):p.tap('[data-choice="'+k+'"]')
+    def until(p,expression):
+        for _ in range(130):
+            if p.evaluate(expression):return
+            p.wait_for_timeout(100)
+        raise AssertionError((expression,p.evaluate('[FarmLife.role,FarmTogether.members(),FarmTogether.familyActive(),modal.innerText.slice(0,175)]'),errors))
 
+    def snap(p,name):
+        if os.getenv('SNAPS'):p.screenshot(path=Path(os.environ['SNAPS'])/(name+'.png'))
+    def offer(p,name):
+        if p.evaluate('modal.open'):p.evaluate('closeModal()')
+        p.tap('#farm-telephone')
+        p.tap('[data-shortcut=invite]')
+        p.fill('[aria-label="Find a character"]',name[0])
+        assert p.evaluate('''Array.from(modal.querySelectorAll('.invite-cast button:not([hidden]),.invite-list button[data-choice]')).every(b=>b.textContent.toLowerCase().startsWith(modal.querySelector('input').value.toLowerCase()))''')
+        p.get_by_role('button',name='Invite '+name,exact=True).tap()
+        p.wait_for_selector('[data-walk-code]')
+        snap(p,'offer-'+name)
+        tap(p,'join-share')
+        tap(p,'join-copy')
+        link=p.evaluate('window.copied')
+        assert link.startswith('https://ld0.org/ancestral/invite/#play=') and link in p.evaluate('window.shared')
+        assert host not in link
+        code=p.inner_text('[data-walk-code]').replace(' ','')
+        assert len(code)==6 and link.endswith('.'+code)
+        return '#'+link.split('#')[-1],code
+    def verify(p,name):
+        until(p,"FarmTogether.familyActive()&&FarmFamilyKeys.authorized()")
+        assert p.evaluate('FarmLife.profile.name')==name
+        assert not p.evaluate('modal.open||FarmAccess.allowed()||location.hash.length>0')
+        assert p.evaluate('FarmTogether.worldId()')==j.evaluate('FarmTogether.worldId()')
+        assert not errors,errors
     try:
-        host, guest = device(relay, 360, 730), device(relay)
-        host.tap('[data-player=jason]')
-        host.tap('#farm-telephone')
-        host.tap('[data-shortcut=invite]')
-        for key in ('invite-luna','invite-walk'):
-            choice(host, key).tap()
-        code = host.inner_text('[data-walk-code]')
-        snap(host, 'offer')
-        host.tap('#modal .close')
-        host.tap('#farm-telephone')
-        host.tap('[data-shortcut=invite]')
-        choice(host,'invite-resume').tap()
-        assert host.inner_text('[data-walk-code]') == code
-        digits = ''.join(code.split())
-        assert re.fullmatch(r'\d{6}', digits)
-        enter(guest, f'{(int(digits)+1)%1000000:06d}')
-        guest.wait_for_function("""() => {
-            const hint=document.querySelector('#modal .porch-hint');
-            return hint?.textContent && !hint.closest('[aria-busy]');
-        }""")
-        assert not guest.evaluate("localStorage.getItem('ancestral.porch.v1')")
-        snap(guest, 'retry')
-        guest.fill(FIELD, code)
-        guest.press(FIELD, 'Enter')
-        assert 'Play as Luna' in choice(guest,'porch-knock').inner_text()
-        snap(guest, 'preview')
-        assert not guest.evaluate("localStorage.getItem('ancestral.porch.v1')")
-        choice(guest, 'porch-knock').tap()
-        choice(host, 'porch-accept').wait_for()
-        assert host.inner_text('.porch-code') == guest.inner_text('.porch-code')
-        snap(host, 'confirm')
-        assert not guest.evaluate('FarmTogether.active()')
-        choice(host, 'porch-accept').tap()
-        for page in (host, guest):
-            choice(page, 'porch-go').tap()
-        assert host.evaluate('FarmTogether.worldId()') == guest.evaluate('FarmTogether.worldId()')
-        guest.reload()
-        guest.wait_for_function("FarmTogether.active() && FarmLife.role==='luna'")
-        assert guest.evaluate(NO_ACCOUNT)
-        assert not errors, errors
-        print('PASS Jason and Luna paired by code, host confirmation, restart and account isolation')
+        j=device(host)
+        mei,unused=offer(j,'Mei')
+        luna,code=offer(j,'Luna')
+        m=device(hash=mei)
+        verify(m,'Mei')
+        m.goto(root+mei)
+        verify(m,'Mei')
+        l=device()
+        data_loss[0]=True
+        l.fill('[aria-label="Invitation or reply"]',code)
+        until(l,"modal.querySelector('.porch-hint')?.textContent.includes('connection')")
+        tap(l,'keys-read')
+        verify(l,'Luna')
+        print('PASS concurrent links and codes, one-tap join, retry after response lost',flush=True)
+        other=device(hash=mei)
+        until(other,"modal.querySelector('.porch-hint')?.textContent.includes('expired')")
+        assert not other.evaluate('FarmFamilyKeys.authorized()')
+        other.close()
+        gage,code=offer(m,'Gage')
+        g=device(hash=gage)
+        verify(g,'Gage')
+        saved=g.evaluate('JSON.stringify(FarmLife.profile.appearance)')
+        g.reload()
+        verify(g,'Gage')
+        assert g.evaluate('JSON.stringify(FarmLife.profile.appearance)')==saved
+        until(j,"FarmTogether.members().length===3")
+        print('PASS reusable identity and portrait on restart, one-use secret and invited adult sponsorship',flush=True)
     finally:
+        browser.close()
         server.terminate()
         server.wait()
-
-
-if __name__ == '__main__':
-    with sync_playwright() as pw:
-        with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
-            run(browser)

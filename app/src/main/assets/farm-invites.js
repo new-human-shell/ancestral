@@ -1,26 +1,20 @@
-/* One character picker for Keys, Play together and the family book.
-   A story invitation never assigns a verified account or grants a family key. */
 'use strict';
 window.FarmInvites=(()=>{
   const {fine,portrait,actions}=FarmPage;
-  const {sheet,act,back}=FarmTrust;
+  const {sheet,act}=FarmTrust;
   const players=['mei','ramya','luna','jason'];
   const host=()=>players.includes(FarmLife.role)?FarmLife.role:'jason';
   const normalize=s=>String(s||'').trim().toLowerCase();
   const exactRole=name=>players.find(k=>k===normalize(name))||'';
   const localBook=()=>!FarmLife.profile?.invited&&Homestead.owner()===FarmLife.role;
   function context(info){
-    // A local walk or offline invitation is usable even if the key server is slow.
     if(info)return Promise.resolve(info);
+    if(FarmTogether.playOnly())return Promise.resolve({linked:false});
     if(!localStorage.getItem('ancestral.family-device.v1'))return Promise.resolve({linked:false});
     return FarmTrust.check().catch(()=>null);
   }
-  function profile(c){
-    if(c.appearance)return c;
-    const preset=AvatarMaker.namedPresets.find(p=>p.id===c.id||p.label===c.name);
-    const sex=c.sex||(['mark','scott','gage','nash','hayes','jason'].includes(c.id)?'Male':'Female');
-    return {...c,sex,appearance:preset?AvatarMaker.namedPreset(preset.id,sex):AvatarMaker.preset(3,sex)};
-  }
+  const savedPlayer=role=>localBook()&&state.members.find(p=>!p.pet&&exactRole(p.name)===role);
+  const playerFace=(role,saved=savedPlayer(role))=>saved?.appearance?FarmKin.face(saved):portrait(role);
   function roster(){
     const records=new Map(),seen=new Set(players);
     function add(c,key){
@@ -33,7 +27,7 @@ window.FarmInvites=(()=>{
       if(c.local)continue;
       add(c,'kin-'+c.id);
     }
-    for(const c of FarmCards.people())add({name:c.name,id:c.key},'card-'+c.key);
+    for(const c of FarmCards.identities())add(c,'card-'+c.id);
     return [...records].sort((a,b)=>a[1].name.localeCompare(b[1].name));
   }
   function picker(info,ready=context(info)){
@@ -42,28 +36,29 @@ window.FarmInvites=(()=>{
       '<div class="invite-picker"><div class="invite-cast"></div><div class="invite-receive"></div>'+
       '<input type="search" autocomplete="off" aria-label="Find a character" placeholder="Find a character">'+
       '<div class="invite-list"></div></div>',[
-        ['New person',()=>account(root,ready),'invite-new','Invite by email or phone'],back]);
-    actions([FarmTogether.pendingInvite(),['Enter code or link',FarmTrust.paste,'invite-receive']],root.querySelector('.invite-receive'));
+        ['Create character',()=>FarmKin.create(true),'invite-new'],
+        ['Manage players',()=>FarmJoin.manage(),'invite-manage']]);
+    actions([FarmJoin.pendingAction(),['Enter code',()=>FarmTrust.paste(),'invite-receive']],root.querySelector('.invite-receive'));
     const cast=root.querySelector('.invite-cast'),list=root.querySelector('.invite-list');
     const input=root.querySelector('input'),others=roster();
-    const roles=players.filter(k=>k!==host());
+    const roles=players.filter(k=>k!==host()&&k!=='jason');
     function button(key,name,face,fn){
       const b=document.createElement('button');b.type='button';b.className='life-option';
       b.dataset.choice='invite-'+key;b.setAttribute('aria-label','Invite '+name);
       b.innerHTML=face;b.append(document.createTextNode(name));b.onclick=fn;return b;
     }
-    for(const k of roles)cast.append(button(k,FarmLife.names[k],portrait(k),()=>select(k,null,ready)));
+    for(const k of roles)cast.append(button(k,FarmLife.names[k],playerFace(k),()=>select(k,null,ready)));
     function filter(){
       const q=normalize(input.value);
-      for(const b of cast.children)b.hidden=!normalize(b.textContent).includes(q);
+      for(const b of cast.children)b.hidden=!normalize(b.textContent).startsWith(q);
       cast.hidden=![...cast.children].some(b=>!b.hidden);
-      const matches=others.filter(([,p])=>normalize(p.name).includes(q));
+      const matches=others.filter(([,p])=>normalize(p.name).startsWith(q));
       list.replaceChildren();list.scrollTop=0;
       let offset=0;
       function more(){
         for(const [key,c] of matches.slice(offset,offset+24)){
-          const p=profile(c);
-          list.append(button(key,p.name,avatar(p,'life-portrait'),()=>select('',p,ready)));
+          const p=FarmKin.identity(c);
+          list.append(button(key,c.name,FarmKin.face(p),()=>select('',p,ready)));
         }
         offset+=24;
         if(offset<matches.length){
@@ -72,16 +67,23 @@ window.FarmInvites=(()=>{
         }
       }
       more();
-      if(!matches.length&&cast.hidden)list.textContent='No match. Choose New person to invite someone else.';
+      if(!matches.length&&cast.hidden)list.textContent='Create a character to invite someone new.';
     }
-    input.oninput=filter;filter();
+    input.oninput=filter;
+    input.onkeydown=e=>{
+      if(e.key==='Enter'&&normalize(input.value)){
+        e.preventDefault();
+        (cast.querySelector('button:not([hidden])')||list.querySelector('button'))?.click();
+      }
+    };
+    filter();
   }
   function account(root,ready,p,role=''){
     act(root,async()=>{
       const info=await ready;
       if(!root.isConnected)return;
-      if(!info)throw Error('Couldn’t check your key. Reopen Keys when you’re online.');
-      if(!info.linked)throw Error('Link this device in Keys before inviting someone to create a profile.');
+      if(!info)throw Error('Couldn’t check your key. Open Manage players when you’re online.');
+      if(!info.linked)throw Error('Link this device in Manage players before inviting someone to create a profile.');
       FarmTrust.invite(info,role,p);
     });
   }
@@ -90,30 +92,33 @@ window.FarmInvites=(()=>{
     if(!role&&!person)return picker(null,ready);
     const name=role?FarmLife.names[role]:person.name;
     const luna=role==='luna',seat=['mei','ramya'].includes(role);
-    const saved=person||(localBook()&&state.members.find(p=>!p.pet&&exactRole(p.name)===role))||undefined;
-    const face=role?'<div class="porch-pair">'+portrait(role)+'</div>':FarmTrust.profileFace(profile(person));
-    const root=sheet('Invite '+name,face+(luna?FarmLunaTablet.field:'')+
-      '<div class="invite-modes"></div>',[
+    const saved=person||savedPlayer(role)||undefined;
+    const face='<div class="porch-pair">'+(role?playerFace(role,saved):FarmKin.face(person))+'</div>';
+    const root=sheet('Invite '+name,'<div class="join-offer"></div>'+
+      '<details class="more-invite"><summary>More options</summary>'+face+(luna?FarmLunaTablet.field:'')+
+      '<div class="invite-modes"></div></details>',[
         ['Choose another character',()=>picker(null,ready),'invite-back']]);
+    FarmJoin.offer(root,host(),role,person);
     const modes=root.querySelector('.invite-modes');
-    function story(walk){
-      act(root,()=>{
-        if(luna)FarmLunaTablet.store(FarmLunaTablet.number(root));
-        if(walk)FarmTogether.inviteStory(role);
-        else FarmLunaTablet.offline(role);
-      });
+    if(luna){
+      FarmLunaTablet.prefill(root);
+      actions([['Save guardian’s number',()=>act(root,()=>{
+        const number=FarmLunaTablet.number(root);
+        if(!number)throw Error('Enter the phone number first.');
+        FarmLunaTablet.store(number);toast('Saved on this device.');
+      }),'luna-save']],modes);
     }
-    if(role)actions([
-      role!==host()&&['Get invite code',()=>story(true),'invite-walk','Walk together · Code or link'],
-      ['Offline invitation',()=>story(false),'invite-offline','Solo code · '+role.toUpperCase()]
-    ],modes);
-    if(luna)FarmLunaTablet.prefill(root);
-    if(!role)actions([['Invite to Ancestral',()=>account(root,ready,profile(person)),'invite-profile','Send a verified profile by email or phone']],modes);
+    if(!role&&!FarmTogether.playOnly())actions([['Invite to Ancestral',()=>account(root,ready,person),'invite-profile','Send a verified profile by email or phone']],modes);
     ready.then(info=>{
       if(!root.isConnected)return;
       if(luna){
         const field=root.querySelector('[name=guardian]');
         if(!field.value&&!field.dataset.edited&&info?.linked)FarmLunaTablet.prefill(root,'',info);
+        // Use the mother's existing local contact for a blank child card.
+        // A saved number is changed only by the explicit Save button.
+        if(info?.owner&&!field.dataset.edited&&field.value&&!FarmLunaTablet.contact()){
+          try{FarmLunaTablet.store(FarmLunaTablet.number(root));}catch(e){toast(e.message);}
+        }
         return;
       }
       if(!info?.linked)return;

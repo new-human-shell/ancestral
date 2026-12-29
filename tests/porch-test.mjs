@@ -11,7 +11,8 @@ const ctx={blockConcurrencyWhile:f=>init=f(),storage:{
  put:(key,v)=>store.set(key,structuredClone(v)),deleteAll:()=>store.clear(),setAlarm(){},deleteAlarm(){}},waitUntil(){}};
 obj=new AncestralPorch(ctx,{ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN});
 await init;
-const env={ANCESTRAL_PORCH:{getByName:key=>({fetch:(url,request)=>obj.fetch(new Request(url,request))})}};
+const env={ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN,
+ ANCESTRAL_PORCH:{getByName:key=>({fetch:(url,request)=>obj.fetch(new Request(url,request))})}};
 // Old clients and the ordinary test suites exercise HTTPS fallback. The
 // two-player suite also wires real browser socket frames into this object.
 const lines=new Map(),frames=[];

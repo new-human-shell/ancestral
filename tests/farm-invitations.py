@@ -1,123 +1,157 @@
-"""Exercise the common character picker and offline handoff without sending messages."""
+"""Exercise the Invite picker, code offers and optional verified profile drafts locally."""
 import os
 from pathlib import Path
 import runpy
+
 from playwright.sync_api import sync_playwright
 
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+BASE = 'https://ld0.org/ancestral/invite/'
 
 
 def run(browser):
-    sender, errors = farm['household'](browser, 14, 0)
-    sender.clock.resume()
-    sender.context.set_offline(True)
-    sender.set_default_timeout(6000)
-    sender.evaluate("""() => {
+    p, errors = farm['household'](browser, 14, 0)
+    p.context.set_offline(True)
+    p.set_default_timeout(6000)
+    p.clock.resume()
+    ev = p.evaluate
+    ev("""() => {
       getPerson('mei').phone='+12025550119';
-      state.members.push(person({name:'Parker',phone:'+12025550118',notes:'private note'},'pal'));
+      state.members.push(person({name:'Parker',phone:'+12025550118',notes:'private note'},'pal'),
+                         person({name:'Jo Parker'},'jo'));
       save();
+      FarmTrust.device();
       window.requests=[];
       Object.defineProperty(navigator,'share',{value:async data=>window.shared=data.text});
       FarmTogether.transport=async req=>{
         requests.push(req);
-        if(req.op==='trust-me')return {code:200,body:{owner:true,linked:true,as:'jason',invites:[]}};
-        return {code:403,body:{}};
+        switch(req.op){
+          case 'trust-me':return {code:200,body:{owner:true,linked:true,as:'jason',invites:[]}};
+          case 'play-offer':return {code:200,body:{claim:'a'.repeat(32),group:'home',code:'012345',remainingMs:600000}};
+          case 'play-status':return {code:200,body:{done:false}};
+          case 'play-cancel':return {code:200,body:{}};
+          case 'trust-invite':return {code:200,body:{name:req.profile.name,contact:req.contact,
+            ticket:'c'.repeat(32),until:Date.now()+3600000}};
+          default:return {code:403,body:{}};
+        }
       };
     }""")
 
-    def choice(page, key):
-        return page.locator('[data-choice="'+key+'"]')
+    def choice(key):
+        return p.locator('[data-choice="' + key + '"]')
+
+    def fit():
+        assert ev("modal.scrollWidth<=modal.clientWidth+1")
+        assert not errors, errors
 
     def picker():
-        sender.tap('#farm-telephone')
-        sender.tap('[data-shortcut=keys]')
-        choice(sender, 'keys-manage').wait_for()
-        choice(sender, 'keys-invite-person').tap()
-        assert not choice(sender, 'invite-jason').count()
-        assert sender.evaluate('modal.scrollWidth<=modal.clientWidth+1')
+        p.tap('#farm-telephone')
+        assert not p.locator('[data-shortcut=keys]').count()
+        p.tap('[data-shortcut=invite]')
+        assert p.inner_text('#modal-title') == 'Invite someone'
+        assert not choice('invite-jason').count()
+        assert not p.locator('[data-choice^="keys-"]').count()
+        assert choice('invite-receive').is_visible()
+        assert choice('invite-new').is_visible()
+        assert choice('invite-manage').is_visible()
+        assert p.locator('.invite-cast button').all_text_contents() == ['Mei', 'Ramya', 'Luna']
+        fit()
 
-    for role in ('mei', 'ramya', 'luna'):
-        picker()
-        choice(sender, 'invite-'+role).tap()
-        assert choice(sender, 'invite-walk').is_visible()
-        assert bool(choice(sender, 'invite-family').count()) == (role != 'luna')
-        assert bool(sender.locator('[name=guardian]').count()) == (role == 'luna')
-        if role == 'luna':
-            assert not choice(sender, 'invite-profile').count()
-            assert sender.input_value('[name=guardian]') == '+12025550119'
-        choice(sender, 'invite-offline').tap()
-        choice(sender, 'luna-share').tap()
-        message = sender.evaluate('window.shared')
-        code = 'Ancestral Luna v1' if role == 'luna' else 'Ancestral Story v1 '+role
-        assert code in message.splitlines()
-        link = 'https://ld0.org/ancestral/invite/#story='+role
-        assert link in message.split()
-        assert '/yhwh/ios/' not in message
-        assert '1202555' not in message and 'private note' not in message and '#porch=' not in message
-        sender.evaluate('closeModal()')
+    def invite(name):
+        return p.get_by_role('button', name='Invite ' + name, exact=True)
 
-        guest = browser.new_page(viewport={'width':320,'height':568},is_mobile=True,has_touch=True)
-        guest.on('pageerror',lambda e:errors.append(str(e)))
-        guest.set_default_timeout(6000)
-        guest.context.set_offline(True)
-        guest.goto(farm['URL']+('#story=ramya' if role=='ramya' else ''))
-        if role == 'mei':
-            # Previously sent account links must still open a preview only.
-            old = 'https://ld0.org/yhwh/ios/ancestral/#join='+'a'*32
-            guest.evaluate('url=>FarmTrust.preview(url)',old)
-            choice(guest, 'trust-claim').wait_for()
-            assert not guest.evaluate("localStorage.getItem('ancestral.family-device.v1')")
-            guest.tap('#modal .close')
-            guest.evaluate('text=>FarmTrust.preview(text)', link)
-        elif role == 'luna':
-            choice(guest, 'welcome-invite').tap()
-            guest.fill('[aria-label="Invitation or reply"]', message)
-            choice(guest, 'keys-read').tap()
-        play = choice(guest, 'luna-play' if role == 'luna' else 'story-play')
-        assert 'Play as '+role.title() in play.inner_text()
-        assert not guest.evaluate("localStorage.getItem('ancestral.chosen.v1')")
-        play.tap()
-        guest.reload()
-        assert guest.evaluate('FarmLife.role') == role
-        assert not guest.evaluate("""FarmAccess.allowed()||FarmTogether.active()||FarmLife.profile.invited||
-          localStorage.getItem('ancestral.family-device.v1')""")
-        if role == 'mei':
-            guest.tap('#farm-telephone')
-            guest.tap('[data-shortcut=keys]')
-            choice(guest, 'keys-invite').tap()
-            guest.fill('[aria-label="Invitation or reply"]', 'Ancestral Story v1 jason')
-            choice(guest, 'keys-read').tap()
-            assert 'Jason' in choice(guest, 'story-play').inner_text()
-            assert guest.evaluate('FarmLife.role') == 'mei'
-        guest.close()
+    def offer(name):
+        assert p.inner_text('#modal-title') == 'Invite ' + name
+        assert p.inner_text('[data-walk-code]') == '012 345'
+        assert p.get_by_label('Scan to join').is_visible()
+        assert choice('join-share').is_visible() and choice('join-copy').is_visible()
+        assert not p.locator('[data-choice=invite-offline],[data-choice=invite-walk]').count()
+        assert not p.locator('.more-invite[open]').count()
+        assert not choice('invite-profile').is_visible()
+        assert not choice('invite-family').is_visible()
+        fit()
 
-    # Use a saved card with the same picker. Show only the details shared by
-    # a normal invitation. Opening the form alone must never submit a draft.
+    search = p.get_by_role('searchbox', name='Find a character')
     picker()
-    sender.fill('[aria-label="Find a character"]','pArKeR')
-    assert not choice(sender,'invite-mei').is_visible()
-    choice(sender, 'invite-contact-pal').tap()
-    assert not choice(sender, 'invite-family').count()
-    choice(sender, 'invite-profile').tap()
-    assert sender.input_value('[name=display]') == 'Parker'
-    assert sender.input_value('[name=contact]') == '+12025550118'
-    assert 'private note' not in sender.inner_text('#modal')
-    assert sender.evaluate("requests.every(r=>['trust-me','space-access'].includes(r.op))")
-    assert 'private note' not in sender.evaluate('JSON.stringify(requests)')
-    sender.evaluate('closeModal();FarmKin.book()')
-    choice(sender,'kin-list').tap()
-    sender.fill('[aria-label="Find someone"]', 'Ramya')
-    sender.tap('[data-kin-rows] button')
-    choice(sender, 'kin-invite').tap()
-    choice(sender, 'invite-family').wait_for()
-    assert choice(sender, 'invite-walk').is_visible()
-    assert choice(sender, 'invite-offline').is_visible()
-    assert not errors,errors
-    sender.close()
+    for w, h in [(320, 568), (740, 360), (768, 1024), (390, 844)]:
+        p.set_viewport_size({'width': w, 'height': h})
+        for name in ['Mei', 'Ramya', 'Luna']:
+            r = invite(name).bounding_box()
+            assert r['width'] >= 44 and r['height'] >= 44
+        fit()
+    for name in ('Mark', 'Susie', 'Nash', '梅松林', '钟立民'):
+        assert invite(name).count() == 1, name
+    search.fill('    mE ')
+    assert invite('Mei').is_visible() and not invite('Luna').is_visible()
+    search.fill('Arker')
+    assert not p.locator('.invite-picker button[aria-label^="Invite "]:visible').count()
+    search.fill('paR')
+    assert invite('Parker').is_visible() and not invite('Jo Parker').is_visible()
+    search.fill('钟')
+    assert invite('钟立民').is_visible()
+    assert not p.locator('.invite-cast').is_visible()
+    assert not ev("requests.some(r=>r.op==='play-offer'||r.op==='trust-invite')")
+    search.fill('')
+
+    for name in ('Mei', 'Ramya', 'Luna'):
+        invite(name).tap()
+        offer(name)
+        assert ev("requests.filter(r=>r.op==='play-offer').at(-1).role") == name.lower()
+        choice('join-share').tap()
+        line = ev('window.shared')
+        assert 'Play as ' + name in line
+        assert line.split()[-1] == BASE + '#play=' + 'a' * 32 + '.012345'
+        assert all(x not in line for x in ['1202555', 'private note', '#story=', '/yhwh/ios/', ev('FarmTrust.device()')])
+        p.tap('.more-invite summary')
+        assert choice('invite-family').is_visible() == (name != 'Luna')
+        assert choice('invite-profile').is_visible() == (name != 'Luna')
+        assert p.locator('[name=guardian]').is_visible() == (name == 'Luna')
+        choice('join-cancel').tap()
+        search.wait_for()
+
+    # Search Enter should select the first visible prefix match even if all
+    # three family tiles are hidden. Only a display card is sent for play.
+    search.fill('pArK')
+    search.press('Enter')
+    offer('Parker')
+    profile = ev("requests.filter(r=>r.op==='play-offer').at(-1).profile")
+    assert set(profile) == {'name', 'sex', 'appearance'} and profile['name'] == 'Parker'
+    assert '1202555' not in ev("JSON.stringify(requests.filter(r=>r.op==='play-offer'))")
+    p.tap('.more-invite summary')
+    assert not choice('invite-family').count()
+    choice('invite-profile').tap()
+    assert p.input_value('[name=display]') == 'Parker'
+    assert p.input_value('[name=contact]') == '+12025550118'
+    assert 'private note' not in p.inner_text('#modal')
+    assert not ev("requests.some(r=>r.op==='trust-invite')")
+    choice('keys-prepare').tap()
+    draft = p.get_by_label('Invitation text')
+    assert draft.is_editable() is False
+    message = draft.input_value()
+    assert BASE + '#join=' + 'c' * 32 in message.split()
+    assert '+1202555' not in message and 'private note' not in message
+    assert 'private note' not in ev('JSON.stringify(requests)')
+    assert ev("requests.filter(r=>r.op==='trust-invite').length") == 1
+    fit()
+
+    # The family book reaches the same code offer. The main picker also
+    # exposes the same code-entry field used on an unpaired installation.
+    ev('closeModal();FarmKin.book()')
+    choice('kin-list').tap()
+    p.fill('[aria-label="Find someone"]', 'Ramya')
+    p.tap('[data-kin-rows] button')
+    choice('kin-invite').tap()
+    offer('Ramya')
+    p.tap('#modal .close')
+    picker()
+    choice('invite-receive').tap()
+    assert p.get_by_label('Invitation or reply').get_attribute('inputmode') == 'numeric'
+    fit()
+    p.close()
 
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('PASS common invitations, offline stories after restart, saved contacts and family permissions')
+    print('PASS Invite picker, prefix search, code links, saved characters, optional profile drafts and family book')

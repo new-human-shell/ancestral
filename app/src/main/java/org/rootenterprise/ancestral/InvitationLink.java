@@ -10,10 +10,10 @@ final class InvitationLink {
     private static final String ROLE = "(?:jason|mei|ramya|luna)";
     private static final String TICKET = "[0-9a-f]{32}";
     private static final Pattern FRAGMENT = Pattern.compile(
-            "#(?:join=" + TICKET + "|approve=" + TICKET + "\\." + TICKET
+            "#(?:play=" + TICKET + "[.][0-9]{6}|join=" + TICKET + "|approve=" + TICKET + "\\." + TICKET
             + "|porch=" + TICKET + "\\.[0-9a-f]{64}\\.(" + ROLE + ")\\.(" + ROLE + ")"
-            + "|story=" + ROLE + ")");
-    private static final Pattern MARKER = Pattern.compile("#(?:join|approve|porch|story)=");
+            + "|story=" + ROLE + "|code=[0-9]{6})");
+    private static final Pattern MARKER = Pattern.compile("#(?:play|join|approve|porch|story|code)=");
     private static final Pattern OFFLINE = Pattern.compile(
             "(?m)^Ancestral (?:Luna v1(?: \\+[1-9][0-9]{6,14})?|Story v1 " + ROLE + ")$");
 

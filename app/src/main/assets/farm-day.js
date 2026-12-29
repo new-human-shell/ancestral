@@ -8,6 +8,7 @@ window.FarmDay=(()=>{
   let preview=null,previewDate=null,tickFrom=null;
   function role(p){
     if(!p||p.pet||p.invited)return '';
+    if(p.story&&/^p[a-f0-9]{12}$/.test(p.playerRole))return p.playerRole;
     const name=String(p.name||'').trim().toLowerCase().split(/[\s(]+/)[0];
     if(Object.hasOwn(names,name))return name;
     if(Object.hasOwn(aliases,name))return aliases[name];

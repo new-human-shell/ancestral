@@ -393,7 +393,13 @@ function area(name,label,value='',placeholder=''){return `<label class="field"><
 function select(name,label,values,current){return `<label class="field"><span>${label}</span><select name="${name}">${values.map(([value,display])=>`<option value="${escAttr(value)}" ${value===current?'selected':''}>${esc(display)}</option>`).join('')}</select></label>`}
 const foot=(label='Save')=>`<div class="form-foot">${btn('Cancel','close-modal')}<button class="btn green" type="submit">${label}</button></div>`;
 const showModal=(title,kind,html,handler)=>{dialogKind=kind;modal.dataset.kind=kind;modalContent.innerHTML=`<div class="dialog-head"><h2 id="modal-title">${title}</h2><button class="close" data-act="close-modal" aria-label="Close">×</button></div><form id="editor">${html}</form>`;$('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});if(!modal.open)modal.showModal();};
-function closeModal(){if(modal.open)modal.close();dialogKind='';delete modal.dataset.kind;modalContent.innerHTML=''}
+function closeModal(){
+ if(!FarmFamilyKeys.authorized()){
+  if(!modal.open||!modal.querySelector('.invite-entry'))FarmTrust.paste();
+  return;
+ }
+ if(modal.open)modal.close();dialogKind='';delete modal.dataset.kind;modalContent.innerHTML='';
+}
 const avatarSections=[['face','Face'],['features','Features'],['hair','Hair'],['hats','Hats'],['glasses','Glasses'],['shirts','Shirts'],['pants','Pants'],['presets','Presets']];
 function avatarEditorMarkup(a,section,presetNumber,recordedAge){
  const mk=AvatarMaker,years=mk.visualAge(a,recordedAge);
@@ -679,16 +685,20 @@ $('#backup-file').addEventListener('change',async e=>{const f=e.target.files[0];
 modal.addEventListener('cancel',e=>{e.preventDefault();if(!FarmWays.back(modal))closeModal()});
 window.handleBack=()=>{if(window.ABCHouse?.back())return true;if(window.FarmConnections?.back()||window.Workshop?.back())return true;if(cancelFamilyMove){cancelFamilyMove();return true}if(modal.open){if(!FarmWays.back(modal))closeModal();return true}if(FarmGame.isOpen()||tab==='home'&&!detail||tab==='messages'&&detail){if(Homestead.back())return true;if(FarmGame.isOpen())return false}if(detail||view.smsRecipient){if(view.projects)FarmAdmin.open('projects');else navigate(tab);return true}if(tab!=='home'){navigate('home');return true}return false};
 setInterval(()=>{if(tab==='messages'&&!document.hidden&&!modal.open)Inbox.refresh()},8000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){FarmDay.sync();Inbox.receiveSmsIntent();window.smsChanged()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&FarmFamilyKeys.authorized()){FarmDay.sync();Inbox.receiveSmsIntent();window.smsChanged()}});
 window.showBedtimeTexts=()=>{
+ if(!FarmFamilyKeys.authorized())return;
  FarmDay.localTime();
  if(FarmGame.isOpen()&&FarmGame.inspect().visiting&&!modal.open){FarmNight.leaveVisit();Homestead.open();}
  if(modal.open){toast('Tap the farm clock to see bedtime texts.');return;}
  Homestead.action('farm-clock');
 };
 const FamilyAgent=createFamilyAgent();
-FamilyAgent.setup();
-Homestead.open();
-if(FarmNight.resumeVisit())FarmDay.visit();
-modal.addEventListener('close',()=>Inbox.receiveSmsIntent());
-Inbox.receiveSmsIntent();
+if(FarmFamilyKeys.start()){
+ if(FarmNight.resumeVisit())FarmDay.visit();
+ Inbox.receiveSmsIntent();
+}
+modal.addEventListener('close',()=>{
+ if(FarmFamilyKeys.authorized())Inbox.receiveSmsIntent();
+ else if(!modal.open)FarmTrust.paste();
+});

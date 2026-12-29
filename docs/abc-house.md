@@ -2,7 +2,16 @@
 
 Tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
 
-The first card is 木, tree, mù. Tap either word to hear it or use **Hear both**. Trace the pale shape with a finger. The meter fills as the drawing covers the guide. Each success gives three tickets and marks the card with a star. Tap **Next** for a new word or **Again** to practice. Tap **First words** to see the picture cards or change decks.
+## Four ways to play
+
+Tap the picture buttons at the top of a phone or along the side of a landscape tablet. A game stays where you left it while you visit the other games. Every finished round earns three tickets. Tap **Next** when you're ready for a new round. There's no timer or penalty for exploring or skipping a round.
+
+- **Trace** opens with 木, tree, mù. Tap either word to hear it or use **Hear both**. Trace the pale shape with a finger. The meter fills as the drawing covers the guide. Finishing a card marks it with a star. Tap **Again** to practice. Tap **First words** to see the cards or change decks.
+- **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
+- **Listen** asks the child to find a picture out of three. The bird button or the speaker repeats the word. Tap another picture to hear its name and then the original word again. There are twelve words. Pick **English**, **Both** or **中文** for the prompts.
+- **Twins** hides pairs of animals behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. The first board has two pairs and the next two have three pairs each.
+
+The active character's save keeps the tickets, tracing stars, place in each game and choice of listening language. Leaving ABC House clears unfinished drawings and the positions of the pictures. When you return, the buttons lead back to each game's current lesson.
 
 ## Cards and voices
 
@@ -16,7 +25,7 @@ English audio was synthesized using [Piper's LJSpeech voice](https://huggingface
 
 Each line of `abc-cards.js` holds a glyph, English cue, tone-marked pinyin and deck membership. K means Kangxi, H means Heisig-style and B means both. The English and Mandarin scripts are loaded only when ABC House plays audio. Their keys must match the English and pinyin fields exactly.
 
-The scorer uses the same 112-pixel shape the player sees. It compares coverage of the guide and the proportion of ink near it, with a margin for small hands. No stroke direction, sequence or time limit is imposed. The active character's game save holds their tickets, stars and place in the deck. Drawings stay in memory.
+The scorer uses the same 112-pixel shape the player sees. It compares coverage of the guide and the proportion of ink near it, with a margin for small hands. No stroke direction, sequence or time limit is imposed. The picture activities in `abc-play.js` draw the artwork locally and use the same bundled recordings as the cards.
 
 ## Checks
 
@@ -24,6 +33,7 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 
 ```sh
 python3 tests/abc-house.py
+python3 tests/abc-play.py
 python3 tests/farm-abc-tablets.py
 python3 tests/farm-luna-tablet.py
 python3 tests/farm-players.py

@@ -14,7 +14,7 @@ window.ABCHouse=(()=>{
   const current=()=>decks[deck][1][card];
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
   const voices={};
-  let audio,turn=0,voice,hint;
+  let audio,turn=0,voice,hint,resetGames;
   function stop(){
     clearTimeout(hint);turn++;
     if(voice){voice.stop();voice=null;}
@@ -141,16 +141,7 @@ window.ABCHouse=(()=>{
       $('message').textContent='Hooray! +3 tickets';
       $('again').textContent='Again';
       $('progress').value=1;
-      say(['english',prize]);
-      if(audio?.state==='running'){
-        for(const [i,hz] of [523,659,784].entries()){
-          const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.09;
-          note.frequency.value=hz;note.type='triangle';
-          note.connect(gain);gain.connect(audio.destination);
-          gain.gain.setValueAtTime(.12,t);gain.gain.exponentialRampToValueAtTime(.001,t+.22);
-          note.start(t);note.stop(t+.23);
-        }
-      }
+      celebrate();
     }else{
       $('progress').value=Math.min(.94,score.coverage*score.accuracy);
       $('message').textContent=score.reset?'Tap Erase and try again!':'Keep going!';
@@ -158,6 +149,18 @@ window.ABCHouse=(()=>{
       // Let a child finish a series of short strokes without talking over them.
       if(score.reset||score.coverage<.3)
         hint=setTimeout(()=>say(['english',score.reset?'Try again!':'Keep going!']),2600);
+    }
+  }
+  function celebrate(...words){
+    say(...words,['english',prize]);
+    if(audio?.state==='running'){
+      for(const [i,hz] of [523,659,784].entries()){
+        const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.09;
+        note.frequency.value=hz;note.type='triangle';
+        note.connect(gain);gain.connect(audio.destination);
+        gain.gain.setValueAtTime(.12,t);gain.gain.exponentialRampToValueAtTime(.001,t+.22);
+        note.start(t);note.stop(t+.23);
+      }
     }
   }
   function clear(){
@@ -176,7 +179,7 @@ window.ABCHouse=(()=>{
   function show(index,speak=true){
     const len=decks[deck][1].length;
     card=(index+len)%len;
-    $('library').hidden=true;$('practice').hidden=false;
+    $('library').hidden=true;$('practice').hidden=!$('play').hidden;
     $('library').replaceChildren();
     $('exit').setAttribute('aria-label','Return to Ancestral');
     $('cards').setAttribute('aria-pressed','false');
@@ -295,6 +298,8 @@ window.ABCHouse=(()=>{
         <div class="abc-title"><b>A</b><b>B</b><b>C</b> House</div>
         <div class="abc-bank" title="Tickets"><i></i><span id="abc-total"></span><small> tickets</small></div>
       </div>
+      <div id="abc-rooms" role="navigation" aria-label="ABC House games"></div>
+      <div id="abc-play" hidden></div>
       <div id="abc-practice">
         <div class="abc-board">
           <div class="abc-paper">
@@ -324,6 +329,18 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
+    resetGames=ABCPlay.attach($('rooms'),$('play'),{
+      say,save,
+      switchTo(id){
+        if(!$('library').hidden)back();
+        stop();down=null;last=null;
+        $('practice').hidden=id!=='trace';
+        if(id==='trace')say(english(),chinese());
+      },
+      award(...words){
+        book.tickets+=3;save();celebrate(...words);
+      }
+    });
     pen=$('ink').getContext('2d',{willReadFrequently:true});
     const canvas=$('ink');
     canvas.onpointerdown=begin;canvas.onpointermove=draw;
@@ -362,6 +379,13 @@ window.ABCHouse=(()=>{
     const saved=FarmLife.get(key,{});
     const stamps=Array.isArray(saved?.stamps)?saved.stamps.filter(c=>ABCCards.some(([v])=>v===c)):[];
     book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,stamps};
+    book.rounds={};
+    for(const id of ['count','find','twins']){
+      const value=saved?.rounds?.[id];
+      if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
+    }
+    book.language=['english','mandarin'].includes(saved?.language)?saved.language:'both';
+    resetGames(book);$('practice').hidden=false;
     deck=Number.isInteger(saved?.deck)&&decks[saved.deck]?saved.deck:0;
     const index=Number.isInteger(saved?.card)&&decks[deck][1][saved.card]?saved.card:0;
     FarmGame.pause(true);

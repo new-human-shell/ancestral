@@ -10,7 +10,7 @@ window.FarmAccess=(()=>{
   const privateKey=k=>{const s=read(slots[k]);return /^[a-f0-9]{64}$/.test(s||'')?s:undefined;};
   let lease=null,generation=0,state='locked',last=0;
   function status(){
-    if(window.FarmTogether?.familyActive())return 'developer';
+    if(window.FarmTogether?.familyActive()&&!FarmTogether.playOnly()&&!FarmTogether.tabletActive())return 'developer';
     if(lease&&lease.until>Date.now()&&lease.key===privateKey(lease.type))return lease.kind;
     return state;
   }

@@ -24,6 +24,12 @@ def run(browser):
     def switch(key):
         p.evaluate('if(modal.open)closeModal()')
         tap('#farm-settings');tap('#kit-player');choose('kin-switch');choose(key)
+    # An existing verified device with no local story selected yet.
+    p.add_init_script("""if(!localStorage.getItem('ancestral.family-device.v1')){
+      localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+      localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+    }""")
+    p.context.set_offline(True)
     p.goto(day['URL'])
     p.clock.run_for(500)
     assert p.locator('.kin-first [data-player]').evaluate_all('bs=>bs.map(b=>b.dataset.player)')==['jason','ramya','mei']
@@ -91,7 +97,7 @@ def run(browser):
     switch('inside-mei')
     assert p.evaluate("FarmLife.get('playerNote')")=='A note for Mei'
     assert not errors,errors
-    print('PASS three first-launch characters and journals, nested game, preschool open play and return to class')
+    print('PASS three characters on a returning device, journals, nested game, preschool open play and return to class')
     p.close()
 
 with sync_playwright() as pw:
