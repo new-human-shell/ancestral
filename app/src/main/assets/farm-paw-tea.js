@@ -347,7 +347,7 @@ window.FarmPawTea=(()=>{
     page('What was there',text('At the next meeting Jing asks the question she asked you at the start.')+text(endings[matter])+
       read('jing','There’s a girl at the back with her hand up. If you’ll excuse me, I’ve been waiting a week to find out what she wants.')+
       text('Halfway up the aisle she stops, goes back to the table and picks up a chair. She takes it all the way to the back of the room.')+
-      label('A film by 静林','With Doctor')+
+      label('A film by 林静','With Doctor')+
       fine('At the end of the programme somebody’s pencilled in your name.'),[
         ['Later in life',()=>later(),'later'],['Watch a print',archive,'prints'],
         ['Back to the book',()=>open('radical'),'book'],H.room

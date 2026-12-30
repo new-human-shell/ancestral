@@ -1,4 +1,4 @@
-"""Drive all four college routes with the shared phone controls and saved game."""
+"""Drive the eight-track college board with the shared phone controls and saved game."""
 from pathlib import Path
 import os
 import runpy
@@ -10,8 +10,8 @@ day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 def run(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
     ev=p.evaluate
-    for script in ['six-path-driver.js','six-college-driver.js']:
-        ev(Path(__file__).with_name(script).read_text())
+    for script in ['six-path-driver.js','six-void-driver.js','six-college-driver.js']:
+        ev(Path(__file__).with_name(script).read_text()+';void 0')
     ev("""()=>{
       const calls=new Map();
       let id=1,t=performance.now();
@@ -32,6 +32,13 @@ def run(browser):
         b.click();tick();
       };
       window.fights=[];window.meals=[];window.years={};window.changes=[];
+      const run=FarmSixCollege.start;
+      window.recordings=[];window.unlock=null;window.played=0;window.defer=true;
+      const sound=done=>{played++;done(true);};
+      FarmSixCollege.start=args=>run({...args,sound,canYahweh:()=>unlock??args.canYahweh(),real(id,done,exit){
+        if(defer){defer=false;exit();return;}
+        recordings.push(id);done();
+      }});
       const start=FarmSixBattle.start;
       FarmSixBattle.start=arg=>{
         if(arg.party.length!==1||arg.party[0].id!==collegeSave().route)throw Error('Wrong solo combatant');
@@ -73,11 +80,11 @@ def run(browser):
         done:[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,46],
         wins:[0,1,2,3,4,5,6,7,8,11],items:[],wear:{},falls:0});
       FarmSixQuest.open(false);tick();
-      step();step();key('x');tick();
+      step();key('x');tick();
       if(mode()!=='map')throw Error('No campus map');
-      click('Back');key('y');tick();click('Mei');step();
-      key('y');tick();click('Jarrod');
-      if(collegeSave().route!=='jarrod'||mode()!=='walk')throw Error('Switch failed');
+      if(panel().innerText.includes('Switch'))throw Error('First recording must be the lead');
+      click('Back');key('y');tick();
+      if(collegeSave().route!=='jarrod'||mode()!=='walk')throw Error('Switch before completing the lead');
       const approach=(direction,quote)=>{
         for(let i=0;i<64&&role()==='college';i++)tick();
         if(role()==='college')key(direction);
@@ -96,6 +103,13 @@ def run(browser):
       approach('ArrowLeft','nickel');
       click('Shirt');click('Wear');
       if(!collegeSave().clothes.jarrod.shirtColor||collegeSave().gone.join()!=='river.0')throw Error('Did not dismiss');
+      advanceTo(()=>panel().dataset.band==='rest');
+      if(panel().querySelectorAll('button').length)throw Error('No rest before missed cue');
+      for(let i=0;i<21;i++)tick();
+      if(panel().dataset.band!=='rest')throw Error('Silence was too short');
+      advanceTo(()=>panel().dataset.band==='quiet');
+      click('I have a sound');
+      if(played!==1||panel().dataset.band!=='tape')throw Error('Song chooser callback lost');
       advanceTo(()=>mode()==='meal');
       click('Four pieces');if(!panel().innerText.includes('Whole ones'))throw Error('Wrong order accepted');
       click('Four fried');click('Butter');
@@ -110,17 +124,105 @@ def run(browser):
     }""")
     assert not errors,errors
     result=ev("""()=>{
-      advanceTo(()=>collegeSave().completed,8000);
+      advanceTo(()=>mode()==='sample',2000);
+      step();
+      const before=JSON.stringify(collegeSave().books.jarrod);
+      click('Listen');
+      if(!panel().innerText.includes('Cancel'))throw Error('Missing playback controls');
+      for(let i=0;i<59;i++)tick();
+      if(!panel().innerText.includes('Listen')||JSON.stringify(collegeSave().books.jarrod)!==before)
+        throw Error('The preview changed the take');
+      click('Listen');click('Cancel');step();
+      if(collegeSave().books.jarrod.sample.length!==2)throw Error('Playback lost first note');
+      advanceTo(()=>!modal.open,3000);
+      if(!collegeSave().books.jarrod.ready||collegeSave().tracks.length)throw Error('Pending activity lost');
+      FarmSixQuest.open(false);tick();advanceTo(()=>mode()==='choose',3000);
+      if(collegeSave().tracks.join()!=='jarrod')throw Error('Wrong first route');
+      const c=modal.querySelector('.six-display canvas'),bounds=c.getBoundingClientRect();
+      const tap=(column,row)=>{
+        const width=Math.min(110,Math.floor((c.width-20)/3)),height=Math.min(124,Math.floor((c.height-10)/3));
+        const clientX=bounds.x+(c.width/2+column*width)*bounds.width/c.width;
+        const clientY=bounds.y+(c.height/2+row*height)*bounds.height/c.height;
+        c.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX,clientY}));tick();
+      };
+      for(const [row,line] of [['ramya','jason','mei'],['yhwh',null,'luna'],['gpt','guest','jarrod']].entries()){
+        for(const [column,id] of line.entries()){
+          const previous=panel().dataset.selected;
+          if(id!==previous)tap(column-1,row-1);
+          if(panel().dataset.selected!==(id||previous))throw Error('Bad square '+id);
+        }
+      }
+      tap(1,-1);
+      click('Play as Mei');step();key('y');tick();
+      if(mode()!=='choose'||panel().dataset.selected!=='mei')throw Error('Lost focus on active recording');
+      tap(-1,-1);
+      click('Play as Ramya');step();key('y');tick();
+      if(mode()!=='choose'||!collegeSave().board)throw Error('Switch failed');
+      click('Save & leave');FarmSixQuest.open(false);tick();
+      if(mode()!=='choose'||panel().dataset.selected!=='ramya')throw Error('Did not reopen board');
+      advanceTo(()=>mode()==='guests',13000);
+      if(collegeSave().tracks.length!==7)throw Error('Guest too early');
+      window.beforeGuest=structuredClone(FarmLife.get('sixFeetApart'));
+      advanceTo(()=>mode()==='choose'&&panel().dataset.selected==='nameless',3000);
+      if(collegeSave().guest!=='kite')throw Error('Guest not kept');
+      step();
       for(let i=0;i<280&&role()==='record';i++)tick();
       const s=FarmLife.get('sixFeetApart');
-      return {years,fights,meals,maps:s.map,tracks:s.college.tracks,atCollege:s.atCollege};
+      return {years,fights,meals,maps:s.map,tracks:s.college.tracks,recordings,atCollege:s.atCollege};
     }""")
     assert not errors,errors
     assert result['maps']==4 and not result['atCollege'],result
-    assert sorted(result['tracks'])==['jarrod','jason','mei','ramya'],result
+    assert sorted(result['tracks'])==['gpt','jarrod','jason','kite','luna','mei','ramya','yhwh'],result
+    assert result['recordings']==result['tracks'],result
     assert result['years']['mei']['2015']==[20,'UC Santa Barbara'],result
-    assert sorted(result['meals'])==[2005,2005,2013,2015,2019],result
-    assert sorted({id for id,n in result['fights']})==sorted(result['tracks']),result
+    assert sorted(result['meals'])==[2005,2005,2013,2015,2019,2023],result
+    assert sorted({id for id,n in result['fights']})==['jarrod','jason','kite','mei','ramya'],result
+    ev("""()=>{
+      const {recordedAll,core,guests:available}=FarmSixCollegeGrid;
+      if(recordedAll()||recordedAll({tracks:core}))throw Error('Missing guest accepted');
+      for(const guest of available){
+        const tracks=[...core,guest];
+        if(!recordedAll({tracks,guest})||recordedAll({tracks,guest:'unknown'}))throw Error('Wrong eighth');
+        for(const missing of tracks){
+          const incomplete=tracks.filter(id=>id!==missing);
+          incomplete.push(incomplete[0]);
+          if(recordedAll({tracks:incomplete,guest}))throw Error('Duplicate counted for '+missing);
+        }
+      }
+      const start=structuredClone(beforeGuest);
+      start.college.tracks=start.college.tracks.filter(id=>id!=='yhwh');
+      unlock=false;FarmLife.set('sixFeetApart',start);
+      FarmSixQuest.open(false);tick();
+      if(panel().dataset.selected!=='yhwh'||!modal.innerText.includes('Austin'))throw Error('Missing church hint');
+      click('Save & leave');unlock=true;FarmSixQuest.open(false);tick();
+      if(!panel().innerText.includes('Yahweh'))throw Error('Unlock did not take');
+      const guests=['kite','jing','judy','susie','mark','brian'];
+      for(const id of guests.slice(1)){
+        FarmLife.set('sixFeetApart',structuredClone(beforeGuest));
+        FarmSixQuest.open(false);tick();step();
+        for(let i=0;i<guests.indexOf(id);i++){key('ArrowRight');tick();}
+        if(mode()!=='guests'||panel().dataset.selected!==id)throw Error('Guest selection '+id);
+        key('Enter');tick();
+        if(collegeSave().route!==id||collegeSave().guest!==id)throw Error('Wrong guest '+id);
+        step();key('y');tick();
+        if(mode()!=='choose'||panel().dataset.selected!==id)throw Error('Guest changed after switch');
+        advanceTo(()=>mode()==='choose'&&panel().dataset.selected==='nameless',3300);
+        if(collegeSave().tracks.at(-1)!==id||recordings.at(-1)!==id)throw Error('Missing track '+id);
+      }
+    }""")
+    assert not errors,errors
+    ev("""()=>{
+      FarmSixQuest.open('center');tick();
+      const draw=FarmSixArt.draw,voices=new Set();
+      FarmSixArt.draw=(ctx,id,...rest)=>{voices.add(id);draw(ctx,id,...rest);};
+      step();
+      if(role()!=='record')throw Error('The eight tracks did not play together');
+      for(let i=0;i<125;i++)tick();
+      FarmSixArt.draw=draw;
+      for(const id of ['jarrod','jason','ramya','mei','luna','gpt','yhwh','judy'])
+        if(!voices.has(id))throw Error('Missing from the tape: '+id);
+    }""")
+    assert not errors,errors
     p.close()
 
 

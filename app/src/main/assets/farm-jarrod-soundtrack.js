@@ -1,9 +1,10 @@
-/* The TV borrows the record player's isolated YouTube surface. No remote
-   requests while browsing the shelf. Only the original Ancestral cues ship. */
+/* The old track IDs are keys to recordings already stored on this device.
+   Playback uses only bundled music, the player's own files or the game score. */
 'use strict';
 window.FarmJarrodSoundtrack=(()=>{
   const tracks={
-    chrono:[['wR91d9itVZ4','Crono’s Theme'],['_4RVVLK12MA','Lucca’s Theme'],['q7229hdxcSM','Frog’s Theme']],
+    chrono:[['wR91d9itVZ4','Crono’s Theme','main'],['_4RVVLK12MA','Lucca’s Theme','lucca'],
+      ['q7229hdxcSM','Frog’s Theme','frog']],
     mana:[['xgM9f0CSFe8','Fear of the Heavens']],
     earth:[['aooHvXEx0EI','Fourside']],
     iv:[['TQxKzwNbNP8','Lunar Whale']],
@@ -15,65 +16,84 @@ window.FarmJarrodSoundtrack=(()=>{
     x:[['qdJFnBwIAWs','Hymn of the Fayth']]
   };
   const local=FarmJarrodAudio;
-  function selected(g){
-    const saved=FarmLife.get('jarrodMusic.'+g.id,'');
-    return choices(g).find(([key])=>key===saved)||tracks[g.id][0];
-  }
   function choices(g){
-    return [...tracks[g.id],...tracks[g.id].filter(([id])=>local.has(id)).map(([id,title])=>['file-'+id,title+' · My audio']),
-      ['score',g.tune+' · Ancestral']];
+    const album=tracks[g.id];
+    return [
+      ...album.filter(([, ,file])=>file),
+      ...album.filter(([id])=>local.has(id)).map(([id,title])=>['file-'+id,title+' · My audio']),
+      ['score',g.tune+' · Ancestral']
+    ];
   }
-  function credit(g){
-    const [key,title]=selected(g);
-    return title+(key==='score'||key.startsWith('file-')?'':' · YouTube');
+  function selected(g){
+    const saved=FarmLife.get('jarrodMusic.'+g.id,''),items=choices(g);
+    return items.find(([key])=>key===saved)||items[0];
   }
+  function credit(g){return selected(g)[1];}
   function player(){
     return '<div class="jtv-deck"><select data-tracks aria-label="Soundtrack"></select>'+
       '<button class="life-option" type="button" data-choice="music">Play</button></div>'+
-      '<section class="mix-record" hidden><div class="mix-stage"></div>'+
-      '<div class="jtv-credit"><h3></h3><p></p><a target="_blank" rel="noopener noreferrer">YouTube ↗</a>'+
-      '<button type="button">Stop</button></div></section>'+
       '<div class="jtv-library"><button type="button" data-file></button><button type="button" data-remove hidden>Remove</button></div>';
+  }
+  function bundled(root,file,ended,fallback){
+    const audio=document.createElement('audio');
+    audio.hidden=true;audio.dataset.score='mute';audio.loop=true;
+    audio.src='six-music/'+file+'.opus';root.prepend(audio);
+    const visible=()=>root.isConnected&&modal.open&&!document.hidden;
+    const watch=new MutationObserver(()=>{if(!visible())stop();});
+    const hidden=()=>{if(document.hidden)stop();};
+    let closed=false;
+    function stop(){
+      if(closed)return;
+      closed=true;watch.disconnect();
+      document.removeEventListener('visibilitychange',hidden);
+      window.removeEventListener('pagehide',stop);
+      audio.onpause=null;audio.pause();audio.removeAttribute('src');audio.load();audio.remove();
+      ended();
+    }
+    watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    document.addEventListener('visibilitychange',hidden);
+    window.addEventListener('pagehide',stop);
+    audio.onpause=stop;
+    audio.play().catch(error=>{
+      if(closed)return;
+      stop();
+      if(visible()&&error.name!=='NotAllowedError')fallback();
+    });
+    return stop;
   }
   function start(root,g,score){
     const select=root.querySelector('[data-tracks]'),toggle=root.querySelector('[data-choice=music]'),
       file=root.querySelector('[data-file]'),remove=root.querySelector('[data-remove]');
     let stop=null,confirmRemove=false;
-    const trackId=()=>select.value.replace(/^file-/,'');
+    // A game without a bundled recording still has its original file slot.
+    const trackId=()=>select.value==='score'?tracks[g.id][0][0]:select.value.replace(/^file-/,'');
     function label(){
       toggle.textContent=stop?'Stop':'Play';
       toggle.setAttribute('aria-label',stop?'Stop music':'Play music');
       confirmRemove=false;
       remove.textContent='Remove';
       const has=local.has(trackId());
-      file.hidden=select.value==='score';
+      file.hidden=select.value==='score'&&tracks[g.id].length>1;
       file.textContent=has?'Replace my audio':'Use my own audio';
-      remove.hidden=!has;
+      remove.hidden=!has||file.hidden;
     }
     function list(key){
-      const online=document.createElement('optgroup'),offline=document.createElement('optgroup');
-      online.label='YouTube';
-      offline.label='On this device';
-      for(const [id,title] of choices(g)){
-        const group=id==='score'||id.startsWith('file-')?offline:online;
-        group.append(new Option(title,id));
-      }
-      select.replaceChildren(online,offline);
+      select.replaceChildren(...choices(g).map(([id,title])=>new Option(title,id)));
       select.value=key;
       label();
     }
     function ended(){stop=null;label();}
+    function original(){
+      select.value='score';
+      if(FarmHomeMusic.play(root,score(),{external:true,onStop:ended}))stop=()=>FarmHomeMusic.stop();
+      label();
+    }
     function listen(){
       const key=select.value;
       stop?.();
-      if(key==='score'){
-        if(FarmHomeMusic.play(root,score(),{external:true,onStop:ended}))stop=()=>FarmHomeMusic.stop();
-      }else if(key.startsWith('file-')){
-        stop=local.play(root,trackId(),ended);
-      }else{
-        const [source,title]=tracks[g.id].find(([id])=>id===key);
-        stop=FarmRecords.play(root,{source,title,where:g.title,start:0},ended);
-      }
+      if(key==='score')return original();
+      if(key.startsWith('file-'))stop=local.play(root,trackId(),ended);
+      else stop=bundled(root,tracks[g.id].find(([id])=>id===key)[2],ended,original);
       label();
     }
     function choose(key){
@@ -100,7 +120,7 @@ window.FarmJarrodSoundtrack=(()=>{
         remove.textContent='Remove my audio?';
         return;
       }
-      local.remove(id);choose(id);
+      local.remove(id);choose(tracks[g.id].some(([key,,track])=>key===id&&track)?id:'score');
     };
     list(selected(g)[0]);listen();
   }

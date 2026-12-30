@@ -410,7 +410,7 @@ window.FarmCampus=(()=>{
   function studyGroup(){
     write({jingQuestion:true});
     show('The study group',text('Mika says, “The whole hour I thought Jing was trying to get that old ThinkPad to work. Then I heard that little jingle and she was standing by the board.”')+
-      '<article class="cpus-sheet">'+fine('Jing Lin · 静林 · philosophy')+
+      '<article class="cpus-sheet">'+fine('Jing Lin · 林静 · philosophy')+
       text('Which of the crabs could have chosen either shell?')+
       '<aside>In pencil, at the bottom of the page, a very small Doctor.</aside></article>'+
       text('“We had an answer ready for everything except that.”'),[

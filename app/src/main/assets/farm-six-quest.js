@@ -8,7 +8,7 @@ window.FarmSixQuest=(()=>{
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
-  const names={monitor:'Campus officer',brian:'Brian Keller',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
+  const names={susie:'Susie',mark:'Mark',kite:'Yuzheng',jing:'Jing Lin',monitor:'Campus officer',brian:'Bryan Keller',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
     caller:'Jason   ·   Incoming call',jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
@@ -19,9 +19,9 @@ window.FarmSixQuest=(()=>{
     const intro=({start:0,phone:1,team:2,mall:2,adventure:3})[state.phase]||0;
     const cleared=stops.filter(id=>state.done?.includes(id)).length;
     const finished=state.college?.tracks||[],books=state.college?.books||{};
-    const college=['jason','jarrod','mei','ramya'].reduce((sum,id)=>
-      sum+(finished.includes(id)?id==='jarrod'?2:4:books[id]?.term||0),0);
-    return Math.min(99,Math.round((intro+cleared+college)*100/(3+stops.length+14)));
+    const college=Object.entries(books).reduce((sum,[id,book])=>sum+
+      (finished.includes(id)?0:Math.min(3,Math.floor((book.term||0)*(id==='jarrod'||id==='brian'?2:1)))),4*finished.length);
+    return Math.min(99,Math.round((intro+cleared+college+(state.nameless?.step||0))*100/(3+stops.length+32+6)));
   }
   // Each preview runs on a disposable copy of the story.
   const chapters=[
@@ -32,7 +32,8 @@ window.FarmSixQuest=(()=>{
     ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
-      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA']]]
+      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','Yahweh · The Void'],
+      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['wing','Ben Giver of Yahoo'],['encore','One more game']]]
   ];
   let active;
   const pinKey='sixFeetApartManual',pin=()=>FarmLife.get(pinKey,null);
@@ -93,6 +94,7 @@ window.FarmSixQuest=(()=>{
           telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'ZL · Recover bean',zr:'ZR · Map'};
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+        if(root.dataset.six==='nameless')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Party',start:'Start · Menu',select:'Select · Controls'};
         if(root.dataset.six==='college')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Switch',start:'Start · Menu',select:'Select · Controls'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
@@ -163,6 +165,11 @@ window.FarmSixQuest=(()=>{
       return true;
     }};
     function key(e){
+      if(root.querySelector('[data-outside]')){
+        if(e.key==='Escape'){e.stopPropagation();e.preventDefault();field?.input('back');}
+        return;
+      }
+      if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;
       if(inspection){
         if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dismissPortrait();}
         return;
@@ -454,7 +461,7 @@ window.FarmSixQuest=(()=>{
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=false;caption='';
-      field=FarmSixWorld.create({s,save,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,rehearsal,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
@@ -561,7 +568,7 @@ window.FarmSixQuest=(()=>{
       if(replay==='shop')return mall();
       if(replay==='portal'){family=true;return portal();}
       const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
-      const route=({college:FarmLife.role||'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const route=({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
         Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});
@@ -585,8 +592,16 @@ window.FarmSixQuest=(()=>{
         s.xy=[404,151];
       }
       if(route){
-        s.wins.push(11);s.done.push(46);s.split=true;
-        s.atCollege=true;s.college={direct:replay!=='college',lead:['jason','mei','jarrod','ramya'].includes(route)?route:'jason'};
+        s.map=5;s.seen=5;s.wins.push(11,9,10);s.done.push(46,39,40,41,42,44,45,50,51,52);s.split=false;
+        const seven=['jason','mei','jarrod','ramya','luna','gpt','yhwh'];
+        s.atCollege=true;s.college={direct:replay!=='college',lead:seven.includes(route)?route:'jason'};
+        if(['board','guest','center'].includes(replay)){
+          s.college.board=true;s.college.tracks=replay==='board'?['jason']:seven;
+          if(replay==='center'){s.college.tracks.push('judy');s.college.guest='judy';}
+        }
+      }
+      if(['wing','nameless','encore'].includes(replay)){
+        Object.assign(s,{map:5,seen:5,done:[...stops],atNameless:true,reunion:true,nameless:{step:replay==='encore'?5:replay==='wing'?4:0},college:{completed:true,guest:'judy',tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}});
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){

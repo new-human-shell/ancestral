@@ -9,8 +9,14 @@ def run(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
     p.set_default_timeout(4000)
     p.evaluate(Path(__file__).with_name('six-path-driver.js').read_text())
-    p.evaluate(Path(__file__).with_name('six-college-driver.js').read_text())
+    for name in ('college','void','final','nameless'):
+        p.evaluate(Path(__file__).with_name('six-'+name+'-driver.js').read_text())
     p.evaluate("""() => {
+      // Contacts and real photos have their own isolated tests. Play the
+      // remaining game with the normal save and no outbound actions.
+      const origin=FarmSixNameless.start;
+      FarmSixNameless.start=args=>origin({...args,rehearsal:true,outside:{...args.outside,
+        photo:done=>done(null)}});
       // Accelerate animation frames, not scene state, choices or rewards.
       const calls=new Map();
       let id=1,t=performance.now();
@@ -41,7 +47,7 @@ def run(browser):
       window.role=()=>modal.querySelector('.six-game').dataset.six;
       window.heard=[];
       window.dialogue=()=>{
-        for(let i=0;i<5000;i++){
+        for(let i=0;i<38000;i++){
           const text=modal.innerText;heard.push(text);
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
           if(['reveal','stretch','storm','rift','record','montage'].includes(role())){
@@ -53,6 +59,7 @@ def run(browser):
             else{for(let j=0;j<185;j++)timeStep();pick('[data-trailer=continue]');}
             continue;
           }
+          if(role()==='nameless'){sideB();timeStep();continue;}
           if(role()==='college'){collegePilot();timeStep();continue;}
           if(role()==='costume'){
             pick('[data-change=shirtColor]');pick('[data-change=wear]');timeStep();continue;
@@ -219,12 +226,13 @@ def run(browser):
         assert stale not in heard,stale
     assert 'Wanna come over after school?' in heard and 'I watched you write it.' in heard
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
-    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Brian Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
+    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and set(result['wins'])==set(range(12)),result
     # On foot a patrol can touch us before we reach the intended chest.
     assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,8,11,9,10]
+    assert len(result['college']['tracks'])==8 and result['nameless']['completed'],result
     assert result['college']['completed'] and not result['atCollege'],result
     assert result['trailer']['completed'] and not result['split'],result
     assert len(set(result.get('patrols',[])))==result.get('skirmishes',0),result

@@ -37,7 +37,7 @@ window.FarmSixPhoto=(()=>{
     const spread=18+round(8*crowd);
     const actor=(id,x,y,face,pose='idle')=>FarmSixArt.draw(d,id,x,y,t,{
       face,pose,look:'high'});
-    // Brian has to get from the timer to his spot between the other two.
+    // Bryan has to get from the timer to his spot between the other two.
     const progress=Math.min(1,run/.88);
     const x=round(139-51*progress);
     actor('jason',88-spread,80,blocked?'right':'down');
@@ -95,14 +95,14 @@ window.FarmSixPhoto=(()=>{
     }
     function aim(){
       shot=deadline=ready=null;
-      show('Tap on GO. Brian has one second to get in.',[['snap','Start timer',shoot]]);
+      show('Tap on GO. Bryan has one second to get in.',[['snap','Start timer',shoot]]);
       snap=actions[0];lamp();
     }
     function shoot(){
       if(stopped||shot||deadline!==null)return;
       deadline=elapsed+1;fx('click');
       // Keep Back in its own column so a second tap cannot cancel the shot.
-      show(held?'Brian, hold ’em a sec.':'One second…',[['busy','Start timer',()=>{}]]);
+      show(held?'Bryan, hold ’em a sec.':'One second…',[['busy','Start timer',()=>{}]]);
       actions[0].disabled=true;
     }
     function expose(){
@@ -111,7 +111,7 @@ window.FarmSixPhoto=(()=>{
       if(held||shot.clear){
         show('All three of us.',[['keep','Keep photo',()=>exit(done)]]);
       }else{
-        show(shot.comment,[['retry','Try again',aim],['help','Ask Brian',()=>{
+        show(shot.comment,[['retry','Try again',aim],['help','Ask Bryan',()=>{
           held=true;shot=deadline=null;shoot();
         }]]);
       }

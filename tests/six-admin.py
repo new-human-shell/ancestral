@@ -85,6 +85,10 @@ def run(browser):
             advance();
         }
     }""")
+    assert 'Follow Jason' in p.locator('.six-controls').inner_text()
+    p.locator('.six-controls').get_by_text('Follow someone else').tap()
+    assert 'GPT' in p.locator('.six-controls').inner_text()
+    p.locator('.six-controls').get_by_text('Jarrod',exact=True).tap()
     assert p.evaluate("mode()") == "record"
     assert p.evaluate("saveData()") == saved
     p.evaluate("pick('[data-exit]')")

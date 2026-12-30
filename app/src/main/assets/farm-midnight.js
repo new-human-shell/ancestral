@@ -285,7 +285,7 @@ window.FarmMidnight=(()=>{
     panel(late?'The orange chair':'A film in three pictures',picture('cat',{page,late}),[lines[page]],[
       [page===2?'Run it back':'Turn it over',()=>doctor(j,(page+1)%3),'frame'],
       !late&&['Jing’s other film','blue-hour','film'],['The paper sleeve',()=>paper(j),'slip'],exit
-    ],'静林 · '+(page+1)+' / 3',late?'till':'porchlight',146);
+    ],'林静 · '+(page+1)+' / 3',late?'till':'porchlight',146);
   }
   function directions(){
     panel('Two ways home',picture('light'),[

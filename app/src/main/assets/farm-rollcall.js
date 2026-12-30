@@ -49,7 +49,7 @@ window.FarmRollCall=(()=>{
       ['All 40','Out','★ Saved','Recent'].map((s,i)=>key('rolltab',i,s)).join('')+'</div>'+
       '<input type="search" aria-label="Look up a neighbor" placeholder="Find a name or place" autocomplete="off">'+
       '<div class="roll-cards"></div></div>',[
-        group('Jing Lin and Mark',[['Jing Lin · 静林','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark']]),
+        group('Jing Lin and Mark',[['Jing Lin · 林静','quiet-forest','jing','Quiet Forest'],['Mark · The hospital','on-call','mark']]),
         FarmAlong.entry(),group('Leave the board',[people,present])
       ],'rollcall');
     const one=s=>root.querySelector(s),list=one('.roll-cards'),range=one('[type=range]'),search=one('[type=search]');

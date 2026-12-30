@@ -4,6 +4,11 @@
 window.FarmSixBattle=(()=>{
   // Name, base health, power, recovery time, color and signature move.
   const cast={
+    susie:['Susie',75,16,98,'#67ceda','Rip Current'],
+    mark:['Mark',80,15,95,'#ffdb91','Second Opinion'],
+    brian:['Bryan',74,17,99,'#f5c46e','Harmony'],
+    jing:['Jing Lin',72,18,93,'#afd6f2','Counterexample'],
+    kite:['Yuzheng',70,17,91,'#e2b5ff','Resonance'],
     jason:['Jason',78,16,96,'#ffbe74','Call Back'],
     ramya:['Ramya',69,19,101,'#eb9ffa','Side Spin'],
     mei:['Mei',66,14,91,'#79e7bc','Tea Break'],
@@ -15,6 +20,8 @@ window.FarmSixBattle=(()=>{
     yhwh:['YHWH',78,18,112,'#f5eb8d','Harvest']
   };
   const partners={
+    susie:['High tide','Hit all + delay'],mark:['Rounds','Heal all + revive'],
+    brian:['Stereo','Hit all + shield'],jing:['Contradiction','Hit + delay'],kite:['Impulse','Huge single hit'],
     jason:['Rain or Shine','Hit one + delay'],
     ramya:['Double Dare','Huge single hit'],
     mei:['Potluck','Heal all + revive'],
@@ -571,12 +578,12 @@ window.FarmSixBattle=(()=>{
     }else if(action==='solo'){
       gain(-2);event.name=a.move;event.sound='cast';
       switch(a.id){
-        case 'jason':hit(t,boost(a,2),28);break;
+        case 'jing':case 'jason':hit(t,boost(a,2),28);break;
         case 'judy':hit(t,boost(a,2.4),24);break;
-        case 'ramya':hit(t,boost(a,2.8));break;
-        case 'mei':restore(.29);event.sound='heal';break;
-        case 'luna':all.forEach(u=>hit(u,boost(a,1.35),12));break;
-        case 'jarrod':all.forEach(u=>hit(u,boost(a,1.25)));shield();break;
+        case 'kite':case 'ramya':hit(t,boost(a,2.8));break;
+        case 'mark':case 'mei':restore(.29);event.sound='heal';break;
+        case 'susie':case 'luna':all.forEach(u=>hit(u,boost(a,1.35),12));break;
+        case 'brian':case 'jarrod':all.forEach(u=>hit(u,boost(a,1.25)));shield();break;
         case 'yhwh':reap([t],a.power*1.8);break;
         case 'gpt':
           mend(team.find(u=>!alive(u))||low(team),.82);
@@ -591,13 +598,13 @@ window.FarmSixBattle=(()=>{
       // Even a restorative duet tears up the seal.
       for(const u of all)if(u.sealed){u.sealed=false;event.broken=true;}
       switch(helper.id){
-        case 'jason':hit(t,Math.round(power*2.1),22);break;
+        case 'jing':case 'jason':hit(t,Math.round(power*2.1),22);break;
         case 'judy':all.forEach(u=>hit(u,Math.round(power*1.25),16));break;
         case 'mandi':one(1.8);shield();break;
-        case 'ramya':one(2.6);break;
-        case 'mei':restore(.4,true);event.sound='heal';break;
-        case 'luna':all.forEach(u=>hit(u,Math.round(power*1.52)));break;
-        case 'jarrod':all.forEach(u=>hit(u,power));shield();break;
+        case 'kite':case 'ramya':one(2.6);break;
+        case 'mark':case 'mei':restore(.4,true);event.sound='heal';break;
+        case 'susie':case 'luna':all.forEach(u=>hit(u,Math.round(power*1.52)));break;
+        case 'brian':case 'jarrod':all.forEach(u=>hit(u,power));shield();break;
         case 'gpt':one(1.8);restore(.19);break;
         case 'yhwh':reap(all,power*1.3);break;
       }
@@ -1568,7 +1575,7 @@ window.FarmSixBattle=(()=>{
       school[s.target.id]&&a.id==='jarrod'&&u.id==='jason'?'Bros + shield':partners[u.id][1],false,u));
     if(mode==='snack')return s.heroes.map(u=>row('snack',u.name,u.chosen?'Chosen':alive(u)?u.hp+' / '+u.max+' HP':'Revive',u.chosen||u.hp===u.max,u));
     const sick=s.heroes.some(h=>h.illness),whiteMage=['mei','luna'].includes(a.id);
-    const special={judy:'Hit + delay',jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
+    const special={brian:'All + shield',susie:'Delay all',kite:'Heavy hit',mark:'Heal all',jing:'Hit + delay',judy:'Hit + delay',jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
       yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
     return [
       lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit',a.id==='yhwh'?'Plant Seed':'Strike','+1 Bond'),

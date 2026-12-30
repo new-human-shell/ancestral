@@ -20,7 +20,8 @@ def run(browser):
         assert not errors, errors
         data = farm['data'](page)
         assert data['area'] == 'we-'+city
-        assert len(data['actors']) == 11
+        assert len(data['actors']) == 12
+        assert data['actors'][-1]['id'] == 'past:we-'+city+'-keeper'
         assert 2 <= sum(bool(a.get('child')) for a in data['actors']) < 9
         assert data['exit']['to'] == ev("id=>FarmWeDoors.door(id).area", city)
         return data
@@ -54,6 +55,8 @@ def run(browser):
       const rows=[],t=FarmDay.time();
       for(const town of FarmTowns.all){
         const locals=FarmElsewhere.locals('we-'+town.id,t);
+        const keeper=locals.pop();
+        if(!keeper.weKeeper||!keeper.weHall||keeper.city!==town.id||keeper.name!=='The Nameless')throw Error(town.id);
         if(locals.length!==11||new Set(locals.map(a=>a.name)).size!==11)throw Error(town.id);
         for(const [seat,person] of locals.entries()){
           if(!person.weHall||person.city!==town.id||person.seat!==seat||person.id!=='past:we-'+town.id+'-'+seat)throw Error(person.id);

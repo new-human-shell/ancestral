@@ -52,7 +52,7 @@ def run(browser):
         if key=='v':
             assert p.locator('#modal-title').inner_text()=='Final Fantasy V'
             assert p.locator('[data-choice=insert]').inner_text().startswith('Insert disc into PlayStation')
-            assert 'Battle at the Big Bridge · YouTube' in p.locator('[data-choice=insert]').inner_text()
+            assert 'The Gale Crossing · Ancestral' in p.locator('[data-choice=insert]').inner_text()
         if key in ('iv','vi'):
             assert 'Also known as Final Fantasy '+key.upper() in p.locator('#modal').inner_text()
         choose('insert' if p.locator('[data-choice=insert]').count() else 'watch')

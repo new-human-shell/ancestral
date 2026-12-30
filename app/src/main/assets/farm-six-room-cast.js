@@ -2,7 +2,7 @@
    Capture the current household once per visit, never patch its appearances. */
 'use strict';
 window.FarmSixRoomCast=(()=>{
-  const ages={jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36};
+  const ages={susie:19,mark:19,jing:19,kite:19,jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36};
   const officers={
     overton:{sex:'Male',hair:0,skin:'#e6a57f',faceShape:1,eyeShape:10,brows:4,expression:0},
     deputy:{sex:'Female',hair:20,hairColor:'#493128',skin:'#eab48c',
@@ -40,7 +40,12 @@ window.FarmSixRoomCast=(()=>{
         pantsColor:'#574658',eyes:'#534233'}};
       return {sex:'Male',age:39,avatar:2,appearance:{...AvatarMaker.preset(2,'Male'),...window.FarmStudents?.friends?.jarrod}};
     }
-    const sex=id==='jason'?'Male':'Female';
+    const sex=['jason','mark'].includes(id)?'Male':'Female';
+    if(['jing','kite','susie','mark'].includes(id)){
+      const adult=id==='jing'?window.FarmJing?.person?.()?.appearance:AvatarMaker.namedPreset(id==='susie'?'susie-older':id,sex);
+      return {sex,age:19,appearance:{...AvatarMaker.preset(5,sex),...adult,visualAge:19,
+        ...(id==='jing'?{hair:8,hairColor:'#251d31'}:{})}};
+    }
     return (id==='jason'&&window.FarmLife?.profile)||window.FarmLife?.storyActor?.(id)||
       window.Homestead?.actor?.(id)||{sex,age:ages[id],appearance:AvatarMaker.namedPreset(id,sex)};
   }

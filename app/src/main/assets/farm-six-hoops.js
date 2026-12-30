@@ -6,7 +6,7 @@ window.FarmSixHoops=(()=>{
     teal='#31757b',pine='#213f51',mint='#92ead1',white='#fffdeb',shade='#342b4c4a';
   const {round,sin,cos,PI}=Math;
   const clamp=v=>Math.min(1,Math.max(0,v)),mix=(a,b,v)=>a+(b-a)*v;
-  const team=[['brian','Brian',26,75],['jason','Jason',88,98],['jarrod','Jarrod',150,75]];
+  const team=[['brian','Bryan',26,75],['jason','Jason',88,98],['jarrod','Jarrod',150,75]];
   const mark=[[43,65],[103,76],[133,65]];
   const rim=[88,22],flight=.42,closeout=1.85,release=.15,swish=1.06;
   const hand=n=>[team[n][2]+(n===2?-8:8),team[n][3]-11];

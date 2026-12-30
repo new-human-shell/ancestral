@@ -38,14 +38,15 @@ window.FarmJarrodAudio=(()=>{
     audio.pause();audio.remove();
     if(url){audio.removeAttribute('src');audio.load();URL.revokeObjectURL(url);}
   }
-  function choose(root,id,onReady){
+  function choose(root,id,onReady,onDismiss){
     picking?.cancel();
     const k=key(id),input=document.createElement('input'),probe=document.createElement('audio');
     input.type='file';input.accept='audio/*';input.hidden=true;
     let timer;
-    function cancel(){
+    function cancel(accepted=false){
       clearTimeout(timer);input.remove();release(probe);
       if(picking?.cancel===cancel)picking=null;
+      if(accepted!==true&&root.isConnected)onDismiss?.();
     }
     const current=()=>picking?.cancel===cancel&&root.isConnected&&modal.open&&key(id)===k;
     function invalid(){
@@ -76,7 +77,7 @@ window.FarmJarrodAudio=(()=>{
         }catch{
           if(current())toast('Storage unavailable. This recording will work for this session only.');
         }
-        const ready=current();cancel();
+        const ready=current();cancel(ready);
         if(ready)onReady();
       };
       timer=setTimeout(invalid,20000);

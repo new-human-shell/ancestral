@@ -1,4 +1,4 @@
-/* The rehearsal room has four doors, each on a different calendar.
+/* The same recorder appears on each campus, on different calendars.
    Campus architecture and collisions are baked together at the normal
    field scale. The roving cast, water and weather stay on separate layers. */
 'use strict';
@@ -9,53 +9,20 @@ window.FarmSixCollegeArt=(()=>{
     cedar='#663a38',jade='#227361',mint='#87d3a3',pine='#135355',green='#4f944e',olive='#a2bc55',
     sea='#217990',bay='#329aa5',foam='#9eebd9',ice='#d1f0f2',sky='#94d5e3',shadow='#17133946';
   const layer=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-  // Touring musicians have different silhouettes, colours and instruments.
   // The two campus cooks share aprons and their own hand-lettered signs.
   const looks={
-    sol:{sex:'Male',skin:'#b16b45',hair:7,hairColor:'#572a39',shirtColor:amber,pantsColor:navy,pear:true,shirt:7,glasses:2},
-    kit:{sex:'Male',skin:'#f1ad77',hair:5,hairColor:'#995347',shirtColor:'#296965',pantsColor:'#672e54',stature:'tall',shirt:3},
     aretha:{sex:'Female',skin:'#98563e',hair:19,hairColor:'#423445',shirtColor:'#7d448f',pantsColor:navy,shirt:5,hat:0},
     matt:{sex:'Male',skin:'#79452e',hair:3,hairColor:'#452f3b',shirtColor:sea,pantsColor:navy,shirt:1,glasses:1}
   };
   const sheets={};
-  function actor(a,key,x,y,t,smoking=false){
-    const {d,r,e,box,line}=a,look=looks[key];
+  function actor(a,key,x,y){
+    const {d,r,e,box}=a,look=looks[key];
     const body=sheets[key]??=FarmSprites.create({...AvatarMaker.preset(0,look.sex),hat:0,facial:0,
       visualAge:36,...look},0,36);
     e(x,y,8,2,shadow);
     d.drawImage(body.frame('down'),x-12,y-31);
-    if(key==='sol'){
-      // Gold sax loop below the strap.
-      line(x-1,y-17,x+3,y-8,ink,4);line(x-1,y-17,x+3,y-8,gold,2);
-      e(x+6,y-7,6,4,ink);e(x+6,y-7,4,3,amber);
-      line(x+8,y-7,x+9,y-12,gold,3);box(x+7,y-13,8,4,amber,ink,cream);
-      r(x+1,y-13,1,2,cream);
-    }else if(key==='kit'){
-      // Full-height bass in a burgundy lacquer.
-      r(x+10,y-30,2,30,ink);box(x+8,y-34,6,8,oak,ink,gold);
-      for(const j of [17,8]){
-        e(x+11,y-j,7,7,ink);e(x+11,y-j,6,6,rose);e(x+11,y-j,5,4,wine);
-      }
-      r(x+11,y-30,1,25,gold);r(x+8,y-9,7,2,cream);r(x+5,y-8,1,4,coral);
-    }else{
-      box(x-5,y-14,11,10,cream,cedar,gold);r(x-3,y-10,6,4,look.shirtColor);
-      box(x-8,y-29,16,4,key==='aretha'?mint:gold,ink,cream);
-    }
-    if(smoking){
-      const k=sin(t*2)>0?0:2;
-      r(x-11,y-19+k,8,1,cream);r(x-12,y-19+k,2,1,coral);
-      for(let j=0;j<4;j++){
-        const b=(j*.23+t*.63)%1;
-        e(x-12+3*sin(b*5+t),y-20-b*16+k,1+round(b*2),2,b<.5?'#fff2d467':'#fff2d438');
-      }
-    }
-  }
-  function duo(a,x,y,t,smoking){
-    actor(a,'sol',x-13,y,t,smoking);actor(a,'kit',x+14,y,t,smoking);
-    for(let i=0;i<3;i++){
-      const v=(i/3+t*.34)%1,u=x-3+round(8*sin(i*3+v*2)),b=y-24-round(v*16);
-      a.r(u,b,1,6,ink);a.e(u-2,b+5,2,1,ink);a.r(u,b,3,1,gold);a.r(u,b+1,1,5,gold);a.r(u-2,b+4,3,1,gold);
-    }
+    box(x-5,y-14,11,10,cream,cedar,gold);r(x-3,y-10,6,4,look.shirtColor);
+    box(x-8,y-29,16,4,key==='aretha'?mint:gold,ink,cream);
   }
   function counter(d,t,name,food,toast){
     const {height:H,width:W}=d.canvas,pad=(H-216)/2;
@@ -169,6 +136,14 @@ window.FarmSixCollegeArt=(()=>{
       [[1,'STUDENT LIFE','glass'],[2,'MATH CS','snow'],[3,'DAVIS CENTRE','davis']],'RING ROAD'],
     elac:[352,338,[[165,286],[176,149],[55,149],[296,149],[68,224],[290,232]],
       [[1,'F5 CAFETERIA','hall'],[2,'ART MUSEUM','museum'],[3,'BAILEY','brick']],'CESAR CHAVEZ'],
+    chapel:[454,388,[[214,331],[233,147],[79,147],[381,147],[74,255],[231,224]],
+      [[1,'LENOIR','brick'],[2,'WILSON','brick'],[3,'UNION','brick']],'SOUTH ROAD'],
+    shanghai:[436,394,[[195,337],[349,147],[202,147],[73,147],[308,276],[106,217]],
+      [[1,'CANTEEN','hall'],[2,'LECTURES','glass'],[3,'CINEMA','brick']],'CANAL RD'],
+    ilam:[460,408,[[202,352],[218,236],[76,151],[382,151],[346,261],[78,274]],
+      [[1,'JAMES HIGHT','glass'],[2,'ENGINEERING','davis'],[3,'RUTHERFORD','glass']],'ILAM RD'],
+    unknown:[410,370,[[191,315],[68,147],[343,147],[205,147],[132,236],[301,262]],
+      [[1,'DINING','brick'],[2,'CLINIC','glass'],[3,'LAB','hall']],'CAMPUS RD'],
     ucsb:[368,354,[[147,299],[303,158],[165,158],[58,154],[248,228],[66,230]],
       [[1,'DE LA GUERRA','hall'],[2,'STORKE','tower'],[3,'LIBRARY','glass']],'CAMPUS POINT']
   };
@@ -229,7 +204,7 @@ window.FarmSixCollegeArt=(()=>{
         for(let x=0;x<=w+13;x+=13)ridge.push([x,30+12*i+round(sin(i+x/46)*11)-noise(x,i)%7]);
         ridge.push([w,91]);f(ridge,[slate,'#487887','#7d8356'][i]);
       }
-    }else if(snow||id==='elac')for(let i=0;i<w;i+=25){
+    }else if(snow||id==='elac'||id==='shanghai')for(let i=0;i<w;i+=25){
       const y=20+noise(i,6)%47;
       box(i,y,26,90-y,snow?'#7296ac':'#b4949f',slate,ice);
       for(let j=y+5;j<84;j+=7)for(let k=3;k<21;k+=5)r(i+k,j,3,4,sky);
@@ -280,6 +255,40 @@ window.FarmSixCollegeArt=(()=>{
       path(109,151,41,185);path(68,225,252,25);
       hedge(164,217,74,9);hedge(266,166,10,35);
       for(const [x,y] of [[212,281],[348,244]])FarmCampusNorthArt.tree(a,x,y,{});
+    }else if(id==='chapel'){
+      // The sunken brick plaza sits just below the dining room.
+      path(37,241,260,25);
+      for(let i=0;i<5;i++)box(163+4*i,184+4*i,138-8*i,84-8*i,clay,oak,gold);
+      for(let y=208;y<243;y+=6)for(let x=190;x<275;x+=10)r(x+y%4,y,9,5,rust);
+      hedge(98,194,11,41);hedge(322,194,12,67);
+      sign(282,270,'THE PIT',navy);
+      for(const x of [23,143,357])FarmCampusNorthArt.tree(a,x,300,{});
+    }else if(id==='shanghai'){
+      water(0,231,138,39);water(192,231,82,39);water(340,231,97,39);
+      for(const x of [138,274]){
+        path(x,217,54,68);
+        for(let i=0;i<54;i+=8)box(x+i,218,7,66,oak,cedar,clay);
+        for(const v of [x,x+52])box(v,215,5,71,rose,wine,gold);
+      }
+      hedge(231,181,10,32);
+      for(let x=27;x<w;x+=38){
+        line(x,101,x,127,ink);e(x,127,6,9,wine);e(x,126,4,7,coral);r(x-1,121,2,9,gold);
+      }
+      for(const x of [40,386])FarmCampusNorthArt.tree(a,x,317,{});
+    }else if(id==='ilam'){
+      water(0,207,150,19);water(259,207,93,19);water(395,207,70,19);
+      path(355,168,39,138);path(52,277,292,22);
+      for(const u of [352,393])box(u,200,5,38,slate,ink,ice);
+      hedge(230,281,83,10);hedge(132,235,10,30);
+      for(const x of [34,422])FarmCampusNorthArt.tree(a,x,317,{});
+    }else if(id==='unknown'){
+      path(104,214,215,30);
+      hedge(83,188,90,9);hedge(222,188,89,9);
+      hedge(157,263,105,9);
+      for(const x of [31,350])FarmCampusNorthArt.tree(a,x,288,{});
+      box(182,216,45,24,slate,ink,cream);e(204,227,20,10,bay);e(204,227,14,6,foam);
+      line(204,227,204,206,ice,3);e(204,208,7,5,ice);
+      block(182,216,45,24);
     }else if(id==='elac'){
       path(50,212,255,23);path(58,143,23,166);
       hedge(107,185,126,11);hedge(237,184,10,55);
@@ -305,14 +314,25 @@ window.FarmSixCollegeArt=(()=>{
       box(x-6,by-50,12,14,gold,ink,cream);r(x-1,by-48,2,10,cream);
       e(x,by-43,15,14,'#ffcf661f');
     }
-    function draw(d,t,smoke=false,walkers=[]){
+    function draw(d,t,usingPhone=false,walkers=[],gated=false){
       d.drawImage(field,0,0);
       const b=FarmPlacesArt.kit(d.canvas);
-      if(smoke===null&&port)b.sign(79,297,'DOWNTOWN',pine);
+      if(usingPhone===null&&port)b.sign(79,297,'DOWNTOWN',pine);
       else b.sign(64,h-18,'DOWNTOWN',pine);
-      if(smoke!==null){
-        b.box(bx-32,by-62,63,14,wine,ink,gold);b.text(bx,by-57,'LIVE TONIGHT',cream);
-        duo(b,bx,by-10,t,smoke);
+      if(usingPhone!==null){
+        b.box(bx-13,by-51,27,42,navy,ink,ice);
+        b.box(bx-10,by-45,21,26,slate,ink,sky);
+        b.box(bx-8,by-42,16,6,usingPhone?gold:mint,ink,ice);
+        for(let i=0;i<3;i++)for(let j=0;j<3;j++)b.r(bx+3*i,by-33+4*j,2,2,cream);
+        b.r(bx-7,by-34,3,11,ink);b.r(bx-7,by-35,5,3,ink);b.r(bx-7,by-25,5,3,ink);
+        b.r(bx-8,by-16,17,3,ink);b.sign(bx,by-61,'PHONE',wine);
+        if(Math.sin(t*6)>0)b.e(bx+9,by-47,2,2,gold);
+        if(gated){
+          for(let i=-29;i<30;i+=7)b.box(bx+i,by-29,3,18,slate,ink,silver);
+          for(const y of [by-26,by-16])b.box(bx-30,y,60,4,slate,ink,silver);
+          b.e(bx,by-24,4,4,ink);b.e(bx,by-24,2,2,silver);
+          b.box(bx-5,by-23,11,9,amber,ink,gold);b.r(bx-1,by-20,3,3,ink);
+        }
       }
       for(const person of walkers)FarmSixChange.draw(d,person.x,person.y,t,person.cart,person.face);
       for(let j=0;j<(snow?78:18);j++){
@@ -330,7 +350,7 @@ window.FarmSixCollegeArt=(()=>{
   }
   // A four-lamp patch bay also serves as a tape machine. Different shapes
   // and a printed key keep every reading available without audio or colour.
-  function recorder(d,t,mode,task,mix,tape=''){
+  function recorder(d,t,mode,task,mix,tape='',preview=null){
     const a=FarmPlacesArt.kit(d.canvas),{r,e,box,line}=a,pad=(d.canvas.height-216)/2;
     const sample=mode==='sample',label=(v,x,y,color=cream,size=19,w=280)=>{
       d.save();d.textAlign='center';d.font=size+'px "Ancestral Pixel",monospace';d.fillStyle=color;
@@ -349,10 +369,10 @@ window.FarmSixCollegeArt=(()=>{
       const [,,low,high,pattern]=task,n=pattern.length,w=floor(246/n);
       for(let i=0;i<n;i++){
         const x=176+round((i-(n-1)/2)*w),y=pattern[i]==='1'?75:48;
-        const picked=i<tape.length,c=picked?mint:i===tape.length?gold:sky;
+        const cursor=preview??tape.length,c=i===cursor?gold:i<cursor?mint:sky;
         r(x-3,y-7,7,13,c);e(x-7,y+6,6,4,c);r(x-3,y-16,2,12,c);
         label(pattern[i]==='1'?low:high,x,98,c,16,w-1);
-        if(i===tape.length)r(x-w/2+3,23,w-6,3,gold);
+        if(i===cursor)r(x-w/2+3,23,w-6,3,gold);
       }
     }else{
       for(const [v,n,title] of [[40,mix,'LIVE'],[81,task[2],'GOAL']]){
@@ -373,7 +393,11 @@ window.FarmSixCollegeArt=(()=>{
       }
       e(x,154,12,12,silver);e(x,154,7,7,ink);
     }
-    box(140,130,72,45,wine,navy,rose);label('REC',176,159,t%1>.23?cream:coral,22);
+    if(preview!=null){
+      box(140,130,72,45,jade,navy,mint);label('PLAY',176,159,cream,22);
+    }else{
+      box(140,130,72,45,wine,navy,rose);label('REC',176,159,t%1>.23?cream:coral,22);
+    }
     if(pad>50){
       for(let i=0;i<21;i++){
         const h=6+round(13+12*sin(t*4+i*.73));
@@ -383,5 +407,44 @@ window.FarmSixCollegeArt=(()=>{
       label(sample?'FIELD RECORDING':'CHANNELS 1–4',176,243,ink,18);
     }
   }
-  return {build,counter,recorder};
+  // The note lives on this device only. Put it on the physical label as
+  // soon as the player writes it, including when the first track was a solo.
+  function sleeve(d,t,name,part,count,note){
+    const {r,e,box,line}=FarmPlacesArt.kit(d.canvas),{width:W,height:H,sixLeft=0}=d.canvas;
+    const top=(216-H)/2;
+    d.save();d.fillStyle=ink;d.fillRect(-sixLeft,top,W,H);
+    for(let i=0;i<72;i++){
+      const x=(i*109)%W-sixLeft,y=(i*37)%H+top;
+      r(x,y,2,2,sin(i+t)>0?slate:navy);
+    }
+    box(28,29,298,169,'#362242','#12142b',slate);
+    box(27,19,298,170,navy,ink,ice);box(35,26,282,156,ink,slate);
+    box(41,32,270,106,cream,cedar,gold);r(43,34,266,22,'#e4944f');
+    const label=(msg,x,y,size,c,width)=>{
+      d.fillStyle=c;d.font=size+'px "Ancestral Pixel",monospace';
+      d.textAlign='center';d.fillText(msg,x,y,width);
+    };
+    label(name+'   /   '+part,176,51,20,ink,245);
+    for(const x of [100,252]){
+      e(x,86,24,24,ink);e(x,86,17,17,slate);e(x,86,13,13,navy);
+      for(let j=0;j<6;j++){
+        const u=t*2+j*Math.PI/3;
+        line(x+cos(u)*8,86+sin(u)*8,x+cos(u)*14,86+sin(u)*14,cream,2);
+      }
+      e(x,86,6,6,ink);
+    }
+    box(134,74,84,23,ink,navy,slate);
+    for(let i=0;i<8;i++)r(139+i*10,79,6,13,i<count?mint:navy);
+    for(let i=0;i<3;i++)r(43,114+i*7,266,7,[rose,coral,gold][i]);
+    box(63,142,226,38,navy,ink,slate);
+    for(const x of [50,302]){e(x,158,5,5,slate);line(x-2,158,x+2,158,ink,2);}
+    if(note){
+      // A narrow label can take two lines even with the longest field.
+      const chars=[...note],cut=chars.length>32?Math.ceil(chars.length/2):chars.length;
+      label(chars.slice(0,cut).join(''),176,chars.length>cut?158:167,18,cream,215);
+      if(chars.length>cut)label(chars.slice(cut).join(''),176,175,18,cream,215);
+    }else label('Track '+count+' of 8',176,167,19,cream,207);
+    d.restore();
+  }
+  return {build,counter,recorder,sleeve};
 })();

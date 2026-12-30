@@ -1,0 +1,102 @@
+"""The clock, three interrupted calls, a live answer, and the whole party."""
+from pathlib import Path
+import os
+import runpy
+from playwright.sync_api import sync_playwright
+
+day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p,errors=day['household'](browser,14,15,vacation=True)
+    p.context.set_offline(True)
+    ev=p.evaluate
+    ev(Path(__file__).with_name('six-final-driver.js').read_text())
+    ev("""()=>{
+        if(modal.open)closeModal();
+        showModal('Final','six','<section class="six-game" data-six="battle">'+
+           '<div class="six-display"><canvas width="352" height="216"></canvas></div>'+
+           '<div class="six-controls"></div></section>',()=>{});
+        const controls=modal.querySelector('.six-controls'),c=modal.querySelector('canvas'),d=c.getContext('2d');
+        const room=FarmSixRoomCast.create();
+        Object.assign(controls.style,{width:'320px',height:'180px',minHeight:'0',padding:'6px 10px'});
+        window.checkPanel=()=>{
+            const bounds=controls.getBoundingClientRect();
+            for(const b of controls.querySelectorAll('button')){
+                const r=b.getBoundingClientRect();
+                if(r.left<bounds.left||r.right>bounds.right||r.bottom>bounds.bottom||r.height<44)
+                    throw Error('Clipped action '+b.textContent);
+            }
+        };
+        const party=['jason','mei','ramya','jarrod','yhwh','luna','gpt','judy','mandi','susie',
+                     'brian','mark','kite','jing','stokes','molly','dante','sarah','cindy','overton','deputy'];
+        let t=0;
+        window.events=[];
+        window.tick=(n=1,play=true)=>{for(let i=0;i<n;i++)fight.draw(d,t+=.2,play);};
+        window.inspect=()=>fight.inspect();
+        window.size=(width,height,side)=>{
+            c.width=width;c.height=height;c.sixLeft=side;
+            d.setTransform(1,0,0,1,side,(height-216)/2);tick();
+            if(!d.getImageData(0,0,1,1).data[3]||!d.getImageData(width-1,height-1,1,1).data[3])throw Error('Empty border');
+        };
+        window.begin=()=>{
+            window.fight?.stop();
+            window.fight=FarmSixFinal.start({d,controls,party,drawHero:room.draw,portrait:room.portrait,
+                button(host,label,fn){const b=document.createElement('button');
+                    b.textContent=label;b.onclick=fn;host.append(b);return b;},
+                heading:(...args)=>events.push(args),fx(){},win:()=>events.push('won'),lose:()=>events.push('lost')
+            });
+            tick();
+        };
+        begin();checkPanel();
+    }""")
+    ev("size(352,512,0)")
+    before=ev("inspect()")
+    ev("tick(20)")
+    assert before==ev("inspect()")
+    ev("fight.input('right');fight.input('ok');fight.input('ok')")
+    busy=ev("inspect()")
+    ev("tick(20,false)")
+    assert busy==ev("inspect()") and busy['stage']=='action' and busy['bond']==4
+    ev("tick(20)")
+    assert ev("inspect().turn===1&&inspect().hp===337")
+    ev("""()=>{
+        size(680,216,31);
+        for(let i=0;i<28&&inspect().stage!=='lost';i++){
+            modal.querySelector('[data-final=strike]').click();tick(19);
+        }
+        if(inspect().stage!=='lost')throw Error('Striking won');
+        sixFinalPilot();begin();size(352,216,0);
+    }""")
+    assert ev("events.at(-2)==='lost'")
+    ev("""()=>{
+        window.met=[];
+        for(let i=0;i<110;i++){
+          const s=inspect();checkPanel();
+          if(s.stage==='lost')throw Error('Party down '+JSON.stringify(s));
+          if(s.stage==='copy'){
+            met.push(s.missing);
+            if(met.length===1){
+              modal.querySelector('[data-final=answer-0]').click();
+              if(inspect().stage!=='loop')throw Error('Recording missed');
+              sixFinalPilot();
+            }
+            size(352,470,0);
+          }
+          if(s.stage==='won'){sixFinalPilot();break;}
+          sixFinalPilot();tick(20);
+        }
+    }""")
+    assert ev('met')==['jarrod','mei','jason'],(ev('met'),ev('inspect()'))
+    result=ev('inspect()')
+    assert ev("events.at(-1)==='won'"),result
+    assert len(result['served'])==21 and result['turn']>=30
+    assert result['saved']==3 and result['phase']==2 and result['enemy']==0
+    assert not errors,errors
+    p.close()
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
+        run(b)
+    print('PASS Modernity, recordings, rescue, win, loss and retry')

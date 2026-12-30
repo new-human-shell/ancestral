@@ -68,7 +68,7 @@ def run(browser):
         pupils.molly.body.headOffset>=pupils.brian.body.headOffset)
         throw Error('Lost the classmates’ distinct builds or freckles');
       if(render(group,'portrait','brian','high','down')===render(group,'portrait','brian','teen','down'))
-        throw Error('No change in Brian between schools');
+        throw Error('No change in Bryan between schools');
       // Sarah faces left on the school grounds. Check her smile on both
       // profiles and every walking frame as well as her dialogue portrait.
       for(const look of ['teen','high']){

@@ -58,7 +58,7 @@ window.FarmSixWalk=(()=>{
     const past=area?[]:doubles(index);
     let warning='',warnUntil=0;
     function warn(who){
-      const name={jason:'Jason',jarrod:'Jarrod',brian:'Brian'}[who.id];
+      const name={jason:'Jason',jarrod:'Jarrod',brian:'Bryan'}[who.id];
       warning='Causality error · Give '+name+' room.';warnUntil=clock+1.6;
     }
     function movePast(dt){

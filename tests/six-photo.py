@@ -1,4 +1,4 @@
-"""A timed photo, a photobomb and a second chance with Brian's help."""
+"""A timed photo, a photobomb and a second chance with Bryan's help."""
 import os
 from pathlib import Path
 import runpy

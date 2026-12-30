@@ -31,7 +31,10 @@ def run(browser):
     day["walk"](p, "person", "past:neighbor-jarrod", "modal")
     assert p.locator(".six-game").is_visible()
     assert p.locator('[aria-label="Replay a scene"]').is_visible()
-    assert "COVID" in p.locator(".six-controls").inner_text()
+    tray = p.locator(".six-controls")
+    assert "Load checkpoint · Jarrod’s room" in tray.inner_text(), tray.inner_text()
+    tray.get_by_text("Load checkpoint",exact=False).click()
+    assert "COVID" in tray.inner_text()
     # Leave at the first checkpoint, then talk to Jarrod in the actual
     # house. A second visit must never silently start the opening over.
     p.evaluate("""() => {
@@ -42,7 +45,10 @@ def run(browser):
     day["click"](p, ".six-game [data-exit]")
     p.clock.run_for(250)
     day["walk"](p, "person", "past:neighbor-jarrod", "modal")
-    assert "Call Ramya" in p.locator(".six-controls").inner_text()
+    assert "Load checkpoint · Phone calls" in tray.inner_text()
+    assert "Call Ramya" not in tray.inner_text()
+    tray.get_by_text("Load checkpoint",exact=False).click()
+    assert "Call Ramya" in tray.inner_text()
     assert not p.locator("[data-resume]").count()
     assert not errors, errors
     p.close()

@@ -61,3 +61,18 @@
 .street-editor{padding:12px;text-align:center;}
 .street-editor button{background:#395956;color:#ffe6ae;border:2px solid #8eaa89;border-radius:5px;padding:8px;font:inherit;min-height:42px;}
 .street-look button:before{display:inline-block;content:"";width:14px;height:14px;background:var(--cloth);border:1px solid #edcf9e;vertical-align:middle;margin-right:6px;}
+
+/* A short phone has a 180px deck. Fit two rows of party cards and keep
+   two complete rows of touch targets above the bottom edge. */
+#modal .cartridge .sb-panel{min-height:0;height:100%;gap:2px}
+.cartridge .sb-team,.cartridge .sb-actions{row-gap:2px}
+.cartridge .sb-team>div{padding-block:1px}
+#modal .cartridge .sb-threat{min-height:24px}
+#modal .cartridge .sb-actions button{min-height:44px}
+#modal .cartridge .sb-testimony{min-height:0;height:100%}
+
+/* The last battle shares the walking viewport. Fit its four choices and
+   the two replies in the existing handheld deck, including short phones. */
+#modal .sb-panel[data-final-stage]{min-height:0;height:min(196px,100%)}
+#modal .sb-panel[data-final-stage] .sb-testimony{min-height:0;height:100%}
+#modal .sb-panel[data-final-stage] button{min-height:44px}

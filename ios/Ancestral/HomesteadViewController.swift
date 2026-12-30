@@ -459,6 +459,21 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             UIApplication.shared.open(url, options: [:]) { [weak self] opened in
                 if !opened { self?.toast("No email app available. Use Copy invitation.") }
             }
+        case "phonePrompt" where args.count == 1 && message.webView === web:
+            let number = args[0]
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
+                  number.utf8.count <= 16,
+                  number.range(of:#"\A[+][1-9][0-9]{6,14}\z"#,options:.regularExpression) != nil,
+                  let url = URL(string:"tel:\(number)") else { return }
+            let prompt = UIAlertController(title:"Open Phone?",message:number,preferredStyle:.alert)
+            prompt.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+            prompt.addAction(UIAlertAction(title:"Open Phone",style:.default) { [weak self] _ in
+                guard let self, UIApplication.shared.applicationState == .active else { return }
+                UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+                    if !opened { self?.toast("Phone is unavailable on this device.") }
+                }
+            })
+            present(prompt,animated:true)
         case "porchDraft" where args.count == 2 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
             guard args[0].utf8.count <= 16,

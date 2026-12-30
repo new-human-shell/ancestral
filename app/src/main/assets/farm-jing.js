@@ -1,4 +1,4 @@
-/* 静林. All scenes are original fiction. Nothing here creates a contact,
+/* 林静. All scenes are original fiction. Nothing here creates a contact,
    sends messages or runs commands on the device. */
 'use strict';
 window.FarmJing=(()=>{
@@ -119,7 +119,7 @@ window.FarmJing=(()=>{
       seats.push({x:68,y:147,face:'right',fixed:true},{x:263,y:147,face:'left',fixed:true});
     }
     const c=Object.assign(document.createElement('canvas'),{width:w,height:h});
-    return {name:street?'Pear Tree Court':apartment?'静林 · Upstairs':'The reading room',w,h,targets,blocks,seats,
+    return {name:street?'Pear Tree Court':apartment?'林静 · Upstairs':'The reading room',w,h,targets,blocks,seats,
       spots:{},bounds:{x:11,y:street?118:103,w:w-22,h:street?128:143},spawn:targets[0].arrival,
       paint:art.paint(c,id,t,pos,married())};
   }
@@ -137,7 +137,7 @@ window.FarmJing=(()=>{
       (aside?fine(aside):''),choices,'jing');
   }
   function say(lines,choices,aside=''){
-    const title='Jing Lin · 静林';
+    const title='Jing Lin · 林静';
     const profile=avatar(person(),'life-portrait');
     const [first,...rest]=Array.isArray(lines)?lines:[lines];
     const root=show(title,'<div class="life-speaker">'+profile+'<div>'+text(first)+'</div></div>'+
@@ -176,8 +176,8 @@ window.FarmJing=(()=>{
   function who(){
     const known=saved().name;
     keep({name:true});
-    event('jing-name','Jing Lin · 静林 · Quiet Forest. Two trees make a forest.');
-    say([known?'“It’s still a very small forest.”':'“Jing Lin. 静林. Quiet Forest.”',
+    event('jing-name','Jing Lin · 林静 · Quiet Forest. Two trees make a forest.');
+    say([known?'“It’s still a very small forest.”':'“Jing Lin. 林静. Quiet Forest.”',
       'On the back of a receipt she writes 木. Then she draws another tree beside it. 林.',
       '“Two is enough.”'],[
       ['Where did you grow up?',fujian,'home'],['The bell on your bag',bell,'bell'],['What are you studying?',major,'major'],['Talk a little longer',talk,'talk'],leave]);
@@ -275,7 +275,7 @@ window.FarmJing=(()=>{
     const sound=FarmScore.inspect().enabled;
     const root=show('The Blue Hour in Room 2','<span data-score="blueGlass"></span>'+
       canvas(160,90,'A rose-pink silhouette dissolves into flecks on a bright blue field. A cat crosses the last frames.')+
-      fine('A little film by 静林 · '+(sound?'Piano, flute and bells':'The sound is off'))+
+      fine('A little film by 林静 · '+(sound?'Piano, flute and bells':'The sound is off'))+
       (saved().paws?text('There’s a little orange hair stuck under the glass. It stays put as the picture moves.'):''),[
       !sound&&['Listen · turn on music',()=>{FarmScore.listenHere();tv();},'listen'],
       ['Hold this frame',()=>freeze(),'pause'],
@@ -313,7 +313,7 @@ window.FarmJing=(()=>{
       doctor:'zzzzzzzzzzzzzzzzzzzzzzzzzz\n\nHe wrote this himself.\nI added the line break.  — J',
       window:'Cut 14 · bedroom facing west\nCut 15 · bedroom facing east\n\nBoth prints on the same reel.\nRun “play blue”.',
       thesis:'Is a bell still ringing if the only thing moving is a second bell?\n\nField work · Pear Tree Court.\nTry “ring”.',
-      forest:'木  +  木  →  林\n静林\n\nPlease leave the rubber band on the lid. It holds the two sides of the hinge together.',
+      forest:'木  +  木  →  林\n林静\n\nPlease leave the rubber band on the lid. It holds the two sides of the hinge together.',
       ...(married()?{eli:'The keyboard has lost its E.\nA piece of paper reads\n“borrow mine”\n\nHis keyboard is missing its E.'}:{})
     };
     function run(raw){
@@ -455,7 +455,7 @@ window.FarmJing=(()=>{
       old&&old.day<today()&&q.echo],[
       ...q.answers.map(([label,reply],j)=>[label,()=>{
         const answers={...saved().answers,[i]:{day:today(),answer:j}};
-        keep({answers});card('In violet ink',[reply,'— 静林'],[
+        keep({answers});card('In violet ink',[reply,'— 林静'],[
           ['Another page',seminar,'next'],['Look for the book',library,'library'],exit]);
       },'answer'+j]),['Back to the table',seminar,'back'],exit]);
   }
@@ -538,7 +538,7 @@ window.FarmJing=(()=>{
   }
   function notices(){
     card('Pear Tree Court',[
-      '2F · 静林 · Jing Lin'+(married()?' & Eli':' · Doctor'),
+      '2F · 林静 · Jing Lin'+(married()?' & Eli':' · Doctor'),
       'Main Street at noon on weekdays. Reading room every day from 4:30 to 6:30. Sometimes out under the pear tree after nine.',
       'If you need to borrow a screwdriver, knock twice.'
     ],[['Visit the reading room',club,'room'],['Next afternoon meeting',()=>later(1000,club),'meet'],
@@ -551,7 +551,7 @@ window.FarmJing=(()=>{
     const place=tag==='fujian-home'?'Fujian':tag==='shanghai-bund'?'Shanghai':'Yunnan';
     const aside=place+' · '+(y===0?'A baby':y===1?'One year old':y+' years old');
     function page(words,choices=[]){
-      const root=show('Jing Lin · 静林','<div class="life-speaker">'+avatar(p,'life-portrait')+
+      const root=show('Jing Lin · 林静','<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+text(words)+'</div></div>'+fine(aside),[...choices,leave],'jing');
       FarmScore.murmur?.();
       return root;

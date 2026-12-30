@@ -62,7 +62,7 @@ def run(browser):
       cast.draw(d,'brian',20,40,0,{look:'teen'});
       cast.draw(d,'brian',60,40,0,{look:'high'});
       FarmSprites.create=sprite;
-      if(JSON.stringify(records)!=='[[13,0],[17,1]]')throw Error('Brian '+JSON.stringify(records));
+      if(JSON.stringify(records)!=='[[13,0],[17,1]]')throw Error('Bryan '+JSON.stringify(records));
       for(const map of [1,3]){
         const field=FarmSixPlaces.get(map);
         for(const pupil of field.classmates){
@@ -114,7 +114,7 @@ def run(browser):
         p.keyboard.down(key)
         p.clock.run_for(600)
         p.keyboard.up(key)
-        assert who.title() in ev("warnings.at(-1)||''"), (who,ev('[people,walk.position(),warnings]'))
+        assert ('Bryan' if who=='brian' else who.title()) in ev("warnings.at(-1)||''"), (who,ev('[people,walk.position(),warnings]'))
         assert ev("id=>Math.hypot(walk.position()[0]-people[id].x,walk.position()[1]-people[id].y)>=15",who)
         assert p.locator('.six-game').get_attribute('data-six') == 'field'
         assert ev('!window.fight')

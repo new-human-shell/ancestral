@@ -122,7 +122,7 @@ window.FarmScore=(()=>{
     'AEFC DAgS AFcE DfSA',
     '7-3--- 5--.32 4--6-- 3----. .27-6- 3--.1- 2-5-7- s----. 7-3--6 8--.64 5-39-- 7--.52 4---1- s--4-- 3--.7- 6----.',
     '.31--M 3---5- 1--.4- 3----.');
-  part('forest','Quiet Forest · 静林','The bench under the pear tree',61,109,8,'still','celesta piano flute',
+  part('forest','Quiet Forest · 林静','The bench under the pear tree',61,109,8,'still','celesta piano flute',
     'FcAG DgCF FfCA DEPC',
     '7-3----. 5---32-- 3--.6-8- 7----.5- 6--42--- 2-5-.7-- 8---5-3- 4------. 6-8--.b- s--4-1-- 3-5--3-2 6----.83 4--.6-42 3--5-7-- 6-4--21- 1------.',
     '1----.4- 3--.52-- M--.1-3- 2------.');

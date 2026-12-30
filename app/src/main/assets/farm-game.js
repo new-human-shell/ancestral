@@ -2360,6 +2360,9 @@ window.FarmGame=(()=>{
   }
   function character(d,p,person,actor,self=false,animTime=clock){
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
+    if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
+    if(self&&!sitting&&!FarmHands.busy&&window.FarmSixChurch?.active())
+      return FarmSixChurch.player(d,actor,animTime);
     if(area==='rabbit'&&sitting?.kind==='bed'&&sitting.asleep)actor=FarmHearth.snuggle?.(actor,self,time,clock)||actor;
     // Household circuits have shorter, slower steps than the player's outdoor stride.
     const pixelsPerFrame=self?6:2.5;

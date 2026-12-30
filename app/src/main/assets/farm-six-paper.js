@@ -37,7 +37,7 @@ window.FarmSixPaper=(()=>{
     r(204,20,24,10,'#efe5c6');r(198,24,10,3,ink);r(202,20,3,10,ink);
     for(let x=0;x<4;x++)e(223+x*4,27-(x%2)*4,2,2,x%2?ink:pad);
     if(signed){
-      const reply=answer==='brian'?'Yeah. Brian too?':'Yeah. I’ll bring the other controller.';
+      const reply=answer==='brian'?'Yeah. Bryan too?':'Yeah. I’ll bring the other controller.';
       pen(reply,36,115,pencil,211,18);
     }
     if(changed){

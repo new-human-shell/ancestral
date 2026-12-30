@@ -88,6 +88,7 @@
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
     githubSetup:()=>send('githubSetup'),
     openSms:(phone,body)=>send('sms',phone,body),
+    openDialer:phone=>send('phonePrompt',phone),
     openCamera:()=>send('camera'),
     clipPart:(ext,offset,size,raw)=>send('clipPart',ext,String(offset),String(size),raw),
     smsAccess:()=>JSON.stringify({read:false,send:false,roleAvailable:false,roleHeld:false,composerOnly:true}),

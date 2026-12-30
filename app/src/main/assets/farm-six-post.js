@@ -11,7 +11,7 @@ window.FarmSixPost=(()=>{
     {
       name:'The other side',parcel:'Photo',sender:0,song:'archive',
       intro:'“Dude, I see your hand in my mailbox.” Find the photo. Walk it to the blue box and see what comes out in 2026.',
-      paper:'“I’m back in town. You guys still over at Brian’s?”',
+      paper:'“I’m back in town. You guys still over at Bryan’s?”',
       rooms:[[
         '@..##...M',
         '##..#.#.#',

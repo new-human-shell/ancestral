@@ -287,6 +287,8 @@ window.FarmKit=(()=>{
       !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
     beltRows(panel);
+    if(window.FarmSixChurch&&(FarmSixChurch.canPlay()||FarmSixChurch.tally()))
+      panel.append(action('We the Nameless · '+FarmSixChurch.tally()+' / 10',FarmSixChurch.open,'we-books','journal'));
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
     const glasses=panel.lastElementChild;
     glasses.classList.add('kit-glasses');

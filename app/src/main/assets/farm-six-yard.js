@@ -2,7 +2,7 @@
    A play only advances on input. No invisible dice or response timers. */
 'use strict';
 window.FarmSixYard=(()=>{
-  const players=['jason','jarrod','brian'],names=['Jason','Jarrod','Brian'];
+  const players=['jason','jarrod','brian'],names=['Jason','Jarrod','Bryan'];
   const rivals=['stokes','sarah','molly'];
   const ink='#161d35',chalk='#fff5d0',red='#902640',gold='#ffe188',blue='#95edfd',mint='#b0ffb5';
   const plays=[
@@ -105,9 +105,9 @@ window.FarmSixYard=(()=>{
         s.round++;s.q=initial();s.ready=false;s.history=[];save();ready();
       };
       const pass=!!p.fight;
-      banner(['Stokes   “That was out.”  /  Sarah   “Ask a teacher.”','Molly   “Hey. No getting help from the teachers.”','Brian   “Tie game. Last one wins.”',
+      banner(['Stokes   “That was out.”  /  Sarah   “Ask a teacher.”','Molly   “Hey. No getting help from the teachers.”','Bryan   “Tie game. Last one wins.”',
         'Stokes   “You still can’t pick both of ’em.”'][s.round]);
-      cmd(row(),'score',pass?FarmSixBattle.name(p.fight):'Meet Brian by the tree',()=>{
+      cmd(row(),'score',pass?FarmSixBattle.name(p.fight):'Meet Bryan by the tree',()=>{
         if(pass)fight(p.fight,next);else next();
       },true).dataset.yardNext='';
     }

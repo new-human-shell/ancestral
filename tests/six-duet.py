@@ -1,0 +1,167 @@
+"""No traffic leaves this test. Check reply gating and both native handoffs."""
+from pathlib import Path
+import os
+import runpy
+from playwright.sync_api import sync_playwright
+
+day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+ios=Path(__file__).resolve().parents[1]/'ios/Ancestral'
+
+
+def run(browser):
+    p,errors=day['household'](browser,14,15,vacation=True)
+    ev=p.evaluate
+    ev("""()=>{
+      FarmLife.set('sixMusic','silent');
+      FarmSixQuest.open('void');
+      const root=modal.querySelector('.six-game');
+      window.peers=[];window.messages=[];window.events=[];window.saves=[];window.trips=[];
+      window.progress={};
+      Object.assign(FarmTogether,{
+        members:()=>peers,inbox:()=>messages,flush:()=>{},
+        tiltNote:()=>{throw Error('The game must not send any mail');}
+      });
+      AncestralNative.openSms=(number,body)=>trips.push({number,body});
+      window.NativeCapabilities={request:(key,json)=>trips.push(JSON.parse(json))};
+      window.launch=(rehearsal=false)=>FarmSixDuet.start({root,rehearsal,state:progress,
+        button(parent,label,fn,cls){
+          let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;parent.append(b);return b;
+        },
+        done:()=>events.push('done'),cancel:()=>events.push('cancel'),leave:()=>events.push('leave'),
+        save:()=>saves.push(JSON.stringify(progress))
+      });
+      window.overlay=()=>root.querySelector('[data-duet]');
+      window.click=label=>{
+        const button=[...overlay().querySelectorAll('button')].find(b=>b.textContent===label);
+        if(!button)throw Error('Missing '+label+' in '+modal.innerText);
+        button.click();
+      };
+      window.check=mode=>{
+        if(overlay()?.dataset.duet!==mode)throw Error('Expected '+mode+' in '+modal.innerText);
+      };
+      window.write=(id,who,line,patch={})=>messages.unshift({id,who,peer:who,line,kind:'note',outgoing:false,to:FarmLife.role,...patch});
+      launch(true);click('Scene test only');
+      if(events.pop()!=='done'||trips.length||saves.length||progress.duet)throw Error('Rehearsal leaked');
+      launch();click('Save & leave');
+      if(events.pop()!=='leave')throw Error('No exit when offline');
+      peers=['ramya','mei'];write(30,'ramya','Before the quest');
+      launch();click('Ramya');check('wait');
+      if(trips.length)throw Error('Selecting a peer opened another app');
+      window.number=progress.duet.number;
+      click('Review a text');check('text');
+      overlay().querySelector('input').value='*23#';click('Open Messages');
+      if(trips.length)throw Error('Dial control allowed');
+      overlay().querySelector('input').value='202-555-0117';click('Open Messages');
+      const draft=trips.pop();
+      if(draft.number!=='+12025550117'||!draft.body.includes(number))throw Error('Wrong draft');
+      check('wait');click('Call by phone');
+      overlay().querySelector('input').value='+12025550117';click('Open Phone');
+      const intent=trips.pop();
+      if(intent.op!=='intent'||intent.action!=='android.intent.action.DIAL'||intent.uri!=='tel:+12025550117')throw Error('Missing dialer');
+      write(29,'ramya','Friday '+number);
+      write(31,'mei','Friday '+number);
+      write(32,'ramya','Friday '+number,{outgoing:true});
+      write(33,'ramya','Friday '+number,{kind:'ring'});
+      write(34,'ramya','Friday '+number,{to:'mei'});
+      write(35,'ramya','Friday '+(number+1));
+      write(36,'ramya','I can’t do Friday '+number);
+      click('Check for a reply');check('wait');
+      if(events.length||trips.length)throw Error('Unrelated mail counted');
+      click('Save & leave');
+      if(events.pop()!=='leave')throw Error('Missing save exit');
+      progress=JSON.parse(saves.at(-1));
+      launch();check('wait');
+      if(!overlay().innerText.includes(String(number)))throw Error('Invite lost on reload');
+      write(37,'ramya','FRIDAY #'+number+'!');
+      click('Check for a reply');check('answer');
+      click('Try another day');check('wait');
+      write(38,'ramya','Wed '+progress.duet.number);
+    }""")
+    p.clock.run_for(1500)
+    ev("""()=>{
+      check('answer');click('Wednesday works');
+      if(events.pop()!=='done'||progress.duet.day!=='Wednesday')throw Error('Wrong day');
+      if(/5550117|FRIDAY|Friday|Before the quest/.test(saves.join()))throw Error('Letter or number saved');
+      if(overlay())throw Error('Overlay not removed');
+      progress=JSON.parse(saves.at(-1));launch();check('agreed');click('Tell the others');
+      if(events.pop()!=='done'||progress.duet.day!=='Wednesday')throw Error('Lost accepted day');
+      progress={};launch();click('Mei');click('Call by phone');check('call');
+    }""")
+    p.keyboard.press('Escape')
+    ev("check('wait')")
+    p.keyboard.press('Escape')
+    assert ev("events.join()")=='cancel'
+    assert not errors, errors
+    p.close()
+
+    # The iOS main-frame bridge hands Phone digits to Swift, never a URI.
+    p=browser.new_page()
+    p.evaluate('window.log=[];window.webkit={messageHandlers:{homestead:{postMessage:data=>log.push(data)}}}')
+    p.evaluate((ios/'Bridge.js').read_text())
+    assert p.evaluate("()=>{AncestralNative.openDialer('+12025550117');return log;}")==[
+        {'op':'phonePrompt','args':['+12025550117']}]
+    p.close()
+    pair_test(browser)
+
+
+def pair_test(browser):
+    shared=[]
+    def relay(q):
+        assert q['family']
+        if q['op']=='send':
+            shared.append(dict(id=len(shared)+1,who=q['as'],to=q['other'],kind=q['kind'],line=q['line'],at=1798462800000))
+        return dict(state='together',as_=q['as'],other=q['other'],inbox=shared,seq=len(shared),visitors={},people=['mei','ramya'],roster=['mei','ramya'])
+    def player(role,other,letter):
+        p,errors=day['household'](browser,14,15,vacation=True)
+        p.expose_function('relay',relay)
+        p.add_init_script("""window.PorchNative={async request(token,raw){
+           const q=JSON.parse(raw);
+           if(!q.family)return porchResult(token,503,{});
+           const data=await relay(q);
+           porchResult(token,200,{...data,as:data.as_,now:Date.now()});
+        }}""")
+        p.reload()
+        p.clock.run_for(300)
+        p.evaluate("""async ([as,other,letter])=>{
+            const key=letter.repeat(64);
+            localStorage.setItem('ancestral.family-device.v1',key);
+            await FarmTogether.familyEnter({as,other,key,id:'d'.repeat(32),accountId:letter.repeat(32),fingerprint:letter.repeat(64)});
+        }""",[role,other,letter])
+        p.clock.run_for(200)
+        assert not errors,errors
+        return p,errors
+    a,ea=player('mei','ramya','a')
+    b,eb=player('ramya','mei','b')
+    a.evaluate("""()=>{
+       FarmLife.set('sixMusic','silent');
+       FarmSixQuest.open('void');
+       const root=modal.querySelector('.six-game');
+       window.state={};
+       FarmSixDuet.start({root,state,save(){},done:()=>window.finished=true,cancel(){},
+         button(parent,label,fn){const el=document.createElement('button');el.textContent=label;el.onclick=fn;parent.append(el);return el;}
+       });
+       [...root.querySelectorAll('[data-duet] button')].find(b=>b.textContent==='Ramya').click();
+    }""")
+    assert len(shared)==0
+    number=a.evaluate('state.duet.number')
+    b.evaluate("""n=>{
+      FarmTogether.thread('mei');
+      modal.querySelector('[data-choice=porch-note]').click();
+      modal.querySelector('.porch-box').value='Saturday '+n;
+      modal.querySelector('[data-choice=porch-send]').click();
+    }""",number)
+    for i in range(10):
+        b.clock.run_for(100)
+        a.clock.run_for(500)
+        if a.evaluate("!!modal.querySelector('[data-duet=answer]')"):break
+    assert not ea and not eb,(ea,eb)
+    a.evaluate("modal.querySelector('[data-duet=answer] button').click()")
+    assert a.evaluate("window.finished&&state.duet.day==='Saturday'")
+    assert len(shared)==1
+    a.close();b.close()
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+        run(browser)
+    print('PASS Duet, paired replies, invitation resumption and native prompts')

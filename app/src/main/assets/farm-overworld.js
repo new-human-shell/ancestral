@@ -126,7 +126,7 @@ window.FarmOverworld=(()=>{
     ],'side street community');
     area('town','court','Pear Tree','flat','Pear Tree Court','dusk',[
       make('jing-landing','The court','garden','Pear Tree Court','garden bench'),
-      make('jing-flat','Upstairs','flat','Jing’s door','静林 quiet forest jing lin flat upstairs apartment',openFrom('jing-landing','bell'),'Ring the bell'),
+      make('jing-flat','Upstairs','flat','Jing’s door','林静 quiet forest jing lin flat upstairs apartment',openFrom('jing-landing','bell'),'Ring the bell'),
       make('jing-club','Reading','library','The reading room','book club study philosophy'),
       make('call-street','Hospital','hospital','Community hospital','parking lot'),
       make('call-hall','Lobby','hospital','Hospital lobby','surgery waiting room'),
@@ -282,7 +282,7 @@ window.FarmOverworld=(()=>{
     area('roads','fujian','Fujian','port','Fujian · 福建','town',[
       make('fujian-coast','Xiamen','port','Xiamen · Gulangyu','厦门 鼓浪屿 XMN ferry coast'),
       make('fujian-village','Village','terrace','Village · Fujian tulou','土楼 Wuyi mountains tea'),
-      make('fujian-home','Home','house','Jing’s childhood home','Jing Lin 静林 farmhouse shack')
+      make('fujian-home','Home','house','Jing’s childhood home','Jing Lin 林静 farmhouse shack')
     ]);
     area('roads','shanghai','Shanghai','citygate','Shanghai · 上海','town',[
       make('shanghai-bund','The Bund','port','The Bund','外滩 Huangpu PVG Pudong Nanjing Road Jing Lin'),
@@ -295,7 +295,7 @@ window.FarmOverworld=(()=>{
     area('roads','yunnan','Yunnan','terrace','Yunnan · 云南','town',[
       make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG Dali Lijiang railway'),
       make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
-      make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 静林 Hani village')
+      make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 林静 Hani village')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
       make('hyderabad-street','Charminar','dome','Charminar · Laad Bazaar','HYD chai Nimrah'),
@@ -458,7 +458,7 @@ window.FarmOverworld=(()=>{
             FarmGame.walkTo({kind:'person',id:person.id});
           }
         };
-        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 静林':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
+        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 林静':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
     const hints={Jarrod:'neighbor-jarrod-yard','Mrs. Drobot':'neighbor-jarrod-yard',Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',

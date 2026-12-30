@@ -324,11 +324,11 @@ window.FarmWeHall=(()=>{
       loop([375,149],[347,164],[282,144],[252,162],[310,170]),
       fixed(53,204,'right'),fixed(112,205,'left'),loop([145,146],[85,161],[41,139],[66,151]),
       fixed(577,203,'left'),fixed(510,204,'right'),loop([586,146],[508,166],[475,139]),
-      loop([14,241],[105,247],[195,235],[125,237])
+      loop([14,241],[105,247],[195,235],[125,237]),fixed(425,178,'down')
     ];
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
     return {name:'Church of We · '+name,w:W,h:H,spots:{},seats,targets,blocks,spawn,bounds:{x:10,y:120,w:W-20,h:147},
-      accessories(d,actor,clock){if(actor.person.weHall)hands(FarmArt.brush(d),actor,still?0:clock);},
+      accessories(d,actor,clock){if(actor.person.weHall&&!actor.person.weKeeper)hands(FarmArt.brush(d),actor,still?0:clock);},
       paint(d,p,n){
         d.drawImage(canvas,0,0);
         alive(p,still?0:n);
@@ -337,7 +337,7 @@ window.FarmWeHall=(()=>{
   function locals(city,t,local){
     const room=chapters[city]||chapters.austin,offset=Object.keys(chapters).indexOf(city)*7;
     const ages=[17,5,11,68,16,7,74,62,9,15,6];
-    return room.map(([name],i)=>{
+    const people=room.map(([name],i)=>{
       const sex=[1,3,5,7,10].includes(i)?'Male':'Female';
       const asian=['changchun','shanghai','beijing','yunnan','fujian'].includes(city);
       const extra={shirtColor:[teal,'#f09639','#c34c51','#599a93','#85518a','#458b49','#ab4270','#3b6585','#ffb445','#cf5147','#3878a7'][i],
@@ -348,6 +348,9 @@ window.FarmWeHall=(()=>{
       }
       return {...local('we-'+city+'-'+i,name,ages[i],sex,(i*5+name.length+offset)%16,extra),weHall:true,seat:i,city};
     });
+    people.push({...local('we-'+city+'-keeper','The Nameless',40,'Male',0),
+      weHall:true,weKeeper:true,seat:people.length,city});
+    return people;
   }
   function hands(p,actor,n){
     const i=actor.person.seat,x=Math.round(actor.x),y=Math.round(actor.y)-(actor.child?9:12);
@@ -822,6 +825,7 @@ window.FarmWeHall=(()=>{
     });
   }
   function meet(person,t){
+    if(person.weKeeper)return FarmSixChurch.meet(person);
     const {city,seat}=person,room=chapters[city]||chapters.austin,s=work();
     const [badge,line]=room[seat];
     // Both people at a table can start the project. Keep the book and

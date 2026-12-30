@@ -38,6 +38,9 @@ window.FarmSixMusic=(()=>{
     final:['Modernity · World Revolution','revolution','HjBwlk2kako'],
     last:['Last Battle','last','last','final'],
     home:['Home · To Good Friends','friends','pUFELL5hHbg'],
+    band:['Sol & Kit · Lost sound','green','lost-sound','school'],
+    ben:['The Nameless · Boss theme','omen','nameless-boss','battle'],
+    wing:['The Nameless · One-Winged Angel slot','revolution','nameless-wing','final'],
     credits:['Wednesday · To Far Away Times','faraway','credits','home']
   };
   const credits={marle:'de_composer',main:'Malcolm Robinson Music',frog:'Malcolm Robinson Music',

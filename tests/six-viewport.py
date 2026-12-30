@@ -86,6 +86,9 @@ def run(browser):
             if(state==='battle'&&innerWidth>innerHeight&&innerHeight<=510&&
                controls.getBoundingClientRect().left<innerWidth*.61)
                 fail('Landscape controls cover the party');
+            if(state==='battle' && !(innerWidth>innerHeight && innerHeight<=510) &&
+               controls.getBoundingClientRect().top<get('.six-display canvas').getBoundingClientRect().bottom-1)
+                fail('Battle commands cover the canvas caption');
             if(state==='battle'&&controls.scrollHeight>controls.clientHeight+1)
                 fail('Battle commands require scrolling '+controls.scrollHeight+'/'+controls.clientHeight);
         };
