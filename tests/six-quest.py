@@ -42,6 +42,13 @@ def run(browser):
             for(let j=0;j<240&&['reveal','stretch','storm','montage'].includes(role());j++)timeStep();
             continue;
           }
+          if(role()==='hoops'){
+            timeStep();pick('[data-hoop=jarrod]');
+            for(let j=0;j<11;j++)timeStep();
+            pick('[data-hoop=shoot]');
+            for(let j=0;j<48;j++)timeStep();
+            continue;
+          }
           if(role()==='jam'){
             for(const note of ['E','G','B','A']){
               pick('[data-jam-note="'+note+'"]');timeStep();
@@ -51,8 +58,7 @@ def run(browser):
             pick('[data-jam-mode]');pick('[data-jam-note="D"]');pick('[data-jam-done]');
             continue;
           }
-          const k=text.match(/Hall Pass +· +([0-9])/);
-          const idx=k?[2,1,0][Number(k[1])-1]:0;
+          const idx=0;
           const b=modal.querySelectorAll('.six-controls button')[idx];
           if(!b)throw Error(text);
           b.click();timeStep();
@@ -111,7 +117,7 @@ def run(browser):
         old=p.evaluate("FarmLife.get('sixFeetApart').done")
         p.evaluate("n=>{navigate(n);dialogue();}",i)
         assert p.evaluate("FarmLife.get('sixFeetApart').done") == old
-    solutions={12: 'urrdruu', 21: 'llurdruudrrdruu', 30: 'lluurrrdrulllull', 40: 'ruudlldluu'}
+    solutions={21: 'llurdruudrrdruu', 30: 'lluurrrdrulllull', 40: 'ruudlldluu'}
     for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,0,1,2,3,8,9],
                               [4,5,6,7,0,1,2,3,8,9],[0,1,2,3,4,6,5],[0,1,2]),1):
         for i in order:
@@ -148,6 +154,9 @@ def run(browser):
     assert cues.count('victory')>=15,cues
     assert {'battle','trial','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
+    for stale in ['Bad sectors','I took attendance','Sign-out sheet','Attendance file','Clocked out','signing them out']:
+        assert stale not in heard,stale
+    assert 'Wanna come over after school?' in heard and 'I watched you write it.' in heard
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
     for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Brian Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
         assert phrase in heard,phrase

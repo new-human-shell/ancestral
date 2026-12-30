@@ -12,7 +12,7 @@ window.FarmSixQuest=(()=>{
     jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
-  const stops=[10,11,12,13,16,17,18,19,20,21,22,23,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,44,46,45,50,51,52];
+  const stops=[10,11,12,13,18,19,20,21,22,23,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,44,46,45,50,51,52];
   function progress(state){
     if(!state)return 0;
     if(state.ended)return 100;
@@ -379,7 +379,7 @@ window.FarmSixQuest=(()=>{
     }else if(rehearsal){
       if(replay!=='school'){
         Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
-          wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tried:true,tutorial:true});
+          wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tutorial:true});
       }
       if(['high','final','home'].includes(replay)){
         s.wins.push(11);s.done.push(46,29);s.map=3;s.seen=0;

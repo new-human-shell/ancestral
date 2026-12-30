@@ -3,10 +3,6 @@
 'use strict';
 window.FarmSixPuzzles=(()=>{
   const tasks={
-    10:['lights','Bad sectors','Attendance file',3,[0,3,4,8]],
-    11:['order','Lock combination','Sign-out sheet','The only odd number goes last. Double the first to get the second. The third is two less than the first.',['8','2','7','4'],[3,0,1,2]],
-    12:['push','The long way round','Three sets of footprints',['#######','#    o#','#  #  #','#  $  #','# @   #','#######'],'Get below the ball. Push it up once, then around the right side of the block.'],
-    13:['echo','Under the oak','Cartridge',[0,2,1,0,3]],
     20:['lights','Patch the mixer','Microphone',4,[0,1,5,7,9,10]],
     21:['push','Rewind both reels','Cassette reels',['########','#  o  o#','#   #  #','# $  $ #','#  @   #','########'],'Move both cases one square right before pushing them up.'],
     22:['echo','G’Wednesday','Demo tape',[0,3,1,0,2,1,3]],

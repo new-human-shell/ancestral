@@ -1,7 +1,7 @@
 /* The cartridge owns one game viewport. The controls move alongside the art
    on short screens so the image and the last row of buttons stay in reach. */
 #modal[data-kind=six] {
-  width:min(100vw,600px);max-width:100%;max-height:100dvh;overflow:auto;
+  width:min(100vw,600px);max-width:100%;max-height:100dvh;overflow:clip;
   border:0;border-radius:9px;background:#0f192f;color:#fff2cf;padding:0;margin:auto;
   box-shadow:0 12px 100px #010718cc;overscroll-behavior:contain;
 }
@@ -10,6 +10,10 @@
 #modal[data-kind=six] .dialog-head,#modal .six-game [hidden]{display:none!important}
 #modal .six-game {
   --gold:#ffdd93;--mint:#89efda;--ice:#a9c5d2;--night:#101c31;
+  /* Reserve the tray up front. A long menu must never resize the scene or
+     recenter the dialog above it. The same limits apply in every chapter. */
+  --six-header:60px;--six-tray:clamp(222px,29dvh,260px);
+  --six-stage:calc(100dvh - var(--six-header) - var(--six-tray));
   position:relative;background:var(--night);color:#fff4dd;
   font:22px/1.06 var(--farm-pixel);user-select:none;-webkit-user-select:none;
   text-align:left;isolation:isolate;touch-action:manipulation;
@@ -30,19 +34,21 @@
 #modal .six-game :is(p,h3){letter-spacing:0;margin:0;text-transform:none;white-space:normal;overflow-wrap:anywhere}
 #modal .six-game h3{color:var(--mint);font:25px/1 var(--farm-pixel)}
 #modal .six-game p{color:#fff1d5;font:22px/1.07 var(--farm-pixel)}
-#modal .six-head{height:auto;box-shadow:none;display:flex;align-items:center;gap:7px;padding:8px 12px;width:100%;background:#17253c;border-bottom:2px solid #cd9755}
+#modal .six-head{height:var(--six-header);box-shadow:none;display:flex;align-items:center;gap:7px;padding:8px 12px;width:100%;background:#17253c;border-bottom:2px solid #cd9755}
 #modal .six-head span{font-size:25px;color:var(--gold)}
 #modal .six-head div{flex:1}
 #modal .six-head strong{display:block;color:var(--gold);font:23px/.96 var(--farm-pixel)}
 #modal .six-head small{font:17px/1 var(--farm-pixel);display:block;color:var(--ice)}
 #modal .six-head button{font:23px/1 sans-serif;width:44px;min-height:42px;padding:3px}
-.six-display{background:#0b1424;position:relative;align-self:center;width:100%}
+.six-display{background:#0b1424;position:relative;align-self:center;width:100%;min-width:0}
 #modal .six-game canvas{image-rendering:pixelated;display:block;box-sizing:border-box;padding:0;border:none}
-#modal .six-display canvas{width:100%;height:auto;aspect-ratio:352/216;touch-action:none;cursor:pointer}
+#modal .six-display canvas{width:min(100%,calc(var(--six-stage)*352/216));height:auto;aspect-ratio:352/216;margin:auto;touch-action:none;cursor:pointer}
 #modal .six-controls {
-  display:flex;flex-direction:column;gap:9px;min-height:210px;min-width:0;justify-content:center;
+  display:flex;flex-direction:column;gap:9px;height:var(--six-tray);min-width:0;min-height:0;
+  justify-content:safe center;overflow:auto;overscroll-behavior:contain;
   border-top:2px solid #577587;background:linear-gradient(#1b2c44,#10192e);padding:13px;
 }
+#modal .six-controls>*{flex-shrink:0}
 #modal .six-game[data-six=say] .six-controls{justify-content:space-between}
 .six-speech{display:flex;align-items:flex-start;gap:13px}
 #modal .six-speech canvas{width:clamp(68px,19vw,92px);flex:none;background:#102234;border:2px solid #66839b;box-shadow:0 3px #091424}
@@ -50,27 +56,32 @@
 #modal .six-game .six-next{align-self:end;min-width:108px}
 #modal .six-row{display:flex;gap:5px;flex-wrap:wrap}
 #modal .six-row button{flex:auto;padding:6px 8px}
-#modal .six-playlist{position:absolute;inset:8px;top:60px;z-index:4;display:flex;flex-direction:column;gap:12px;overflow:auto;
+#modal .six-playlist{position:absolute;inset:8px;top:var(--six-header);z-index:4;display:flex;flex-direction:column;gap:12px;overflow:auto;
   background:#112239;border:2px solid #64818c;box-shadow:0 0 0 10px #10182ccc;padding:14px;border-radius:6px}
 #modal .six-playlist p{font-size:18px;color:var(--ice)}
 @media(max-height:710px){
+  #modal .six-game{--six-header:50px}
   #modal .six-head{padding:3px 8px}
-  #modal .six-controls{padding:8px;gap:5px;min-height:192px}
+  #modal .six-controls{padding:8px;gap:5px}
   #modal .six-game p{font-size:20px}
 }
-@media(min-aspect-ratio: 7/6) and (min-width:548px){
+@media(max-height:460px){
+  #modal .six-game{--six-tray:calc(58dvh - var(--six-header))}
+}
+@media(min-aspect-ratio: 7/6) and (min-width:480px){
   #modal[data-kind=six]{width:min(100vw,1120px)}
-  #modal .six-game{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(282px,1fr)}
+  #modal .six-game{
+    --six-tray:222px;--six-stage:calc(100dvh - var(--six-header));
+    display:grid;grid-template-columns:minmax(0,1.65fr) minmax(282px,1fr);
+  }
   #modal .six-head{grid-column:1/-1}
-  #modal .six-controls{border-top:0;border-left:2px solid #577587}
+  #modal .six-controls{contain:size;height:auto;min-height:min(var(--six-tray),var(--six-stage));border-top:0;border-left:2px solid #577587}
   .six-speech{flex-direction:column;gap:7px}
 }
 @media(min-aspect-ratio: 7/6) and (max-height:494px){
   #modal .six-speech{flex-direction:row}
   #modal .six-speech canvas{width:54px}
   #modal .six-game p{font-size:18px}
-  #modal .six-game .six-controls{max-height:calc(100dvh - 50px);overflow:auto;justify-content:safe center}
-  #modal .six-display canvas{max-height:calc(100dvh - 50px);width:auto;max-width:100%;margin:auto}
 }
 
 #modal .six-nav{display:grid;grid-template-columns:151px auto;align-items:center;gap:14px}
@@ -111,8 +122,4 @@
   #modal .six-dpad button{min-height:44px}
   #modal .six-right button,#modal .six-list button{font-size:17px}
   #modal .six-roster canvas{width:25px}
-}
-@media(max-width:547px) and (max-height:760px){
-  #modal .six-game:is([data-six=guide],[data-six=puzzle],[data-six=bag],[data-six=yearbook]) .six-display canvas{
-    max-height:25dvh;max-width:100%;width:auto;margin:auto}
 }
