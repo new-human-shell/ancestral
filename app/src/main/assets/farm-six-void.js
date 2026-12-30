@@ -50,7 +50,7 @@ window.FarmSixVoid=(()=>{
   const art=()=>FarmSixVoidArt;
   const letters=seq=>seq.map(i=>'ABC'[i]).join('  ');
   const lampString=seq=>seq.map(i=>i+1).join('  ');
-  function start({controls,button,fx,score,state:s,save,leave,deck,heading,route:id,book,choose,recruit,finished}){
+  function start({controls,button,fx,score,state:s,save,leave,deck,heading,portrait,route:id,book,choose,recruit,finished}){
     const route=routes[id],name=names[id],luna=id==='luna',gpt=id==='gpt';
     const canSwitch=()=>!!choose;
     s.route=id;s.party=[id];book.term??=0;book.at??=0;
@@ -121,9 +121,9 @@ window.FarmSixVoid=(()=>{
       panel('arrival');remember();
       heading(name+'  ·  Year '+year()+' / 4',years[book.term]+(luna?'  ·  '+s.year+'?':''));
       text('h3',school);
-      text('p',[route.intro,'A blue van is parked outside Mathematics’s house. The sign on it says “Kleene’s (Foundations) & (Conceptual Cleaning) Service.”',
+      FarmSpeech.line(controls,[name,[route.intro,'A blue van is parked outside Mathematics’s house. The sign on it says “Kleene’s (Foundations) & (Conceptual Cleaning) Service.”',
         'There are three lamps on the bridge to the glasshouse. Each has a different number of bars.',
-        'The pay phone rings. For the first time, you can hear it.'][book.term]);
+        'The pay phone rings. For the first time, you can hear it.'][book.term]],portrait,clock);
       const buttons=row();
       act(['Find the clock','Go to ∅ Void Street','Cross the bridge','Answer it'][book.term],()=>{
         book.intro=true;remember();resume();
@@ -142,9 +142,8 @@ window.FarmSixVoid=(()=>{
         if(i===lines.length){after();return;}
         const [who,copy,pause=0]=lines[i++];
         panel('talk');speaker=who;
-        notes=who==='';if(who)text('h3',who);
-        text('p',copy);
-        const b=act(i===lines.length?label:'Next',next);
+        notes=who==='';FarmSpeech.line(controls,[who,copy],portrait,clock);
+        const b=act(i===lines.length?label:'Next ›',next);b.classList.add('six-next');
         if(pause){b.disabled=true;waiting={pause,b};}
       }
       next();
@@ -180,7 +179,7 @@ window.FarmSixVoid=(()=>{
     }
     function order(){
       panel('order');menu=id;
-      text('h3','Waitress');text('p',gpt?'What do you run on?':'What would you like to drink?');
+      FarmSpeech.line(controls,['Waitress',gpt?'What do you run on?':'What would you like to drink?'],portrait,clock);
       const options=row();
       for(const [i,k] of route.order.entries())act(k,()=>{
         serving=art().menus[id][i];book.order=k;remember();fx('click');
@@ -355,6 +354,7 @@ window.FarmSixVoid=(()=>{
     }
     arrival();
     return {draw,input,idle,up(k){if(keys.delete(k))dir();},
+      snapshot(){if(walk)book.xy=walk.position();},
       tap(x,y){if(mode==='walk')walk.tap(x,y);else if(mode==='map')resume();},
       backdrop:(d,t)=>walk.backdrop(d,t),stop(){closed=true;idle();}};
   }
@@ -364,3 +364,4 @@ window.FarmSixVoid=(()=>{
   }
   return {start,sample};
 })();
+

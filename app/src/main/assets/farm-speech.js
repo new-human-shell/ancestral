@@ -47,7 +47,7 @@ window.FarmSpeech=(()=>{
     if(size>720||size<8)return;
     let at=0;
     for(const p of lines){
-      if(!p.getClientRects().length)continue;
+      if(!p.getClientRects().length||getComputedStyle(p).visibility==='hidden')continue;
       const key=[speed,dialog.dataset.kind,content.querySelector('#modal-title')?.textContent,p.textContent].join('\n');
       if(seen.has(key))continue;
       seen.add(key);
@@ -189,9 +189,9 @@ window.FarmSpeech=(()=>{
       if(!dialog.open||!panel.isConnected||game.hasAttribute('data-deck'))return false;
       const mode=game.dataset.six,college=panel.dataset.college;
       if(['field','battle','bag','jam','takes','costume','yearbook','notes','guide','camp','help','wait'].includes(mode))return false;
-      if(mode==='college'&&['walk','choose','guests','map','help','mix','sample','battle'].includes(college))return false;
+      if(mode==='college'&&['walk','choose','guests','map','help','mix','sample','battle','void-walk','void-map','void-splice','void-dial','void-coda'].includes(college))return false;
       if(panel.querySelector('input,textarea,select,[role="application"],.six-roster,.six-list,[data-outside]'))return false;
-      return !!panel.querySelector(':scope > p,.six-speech p')&&
+      return !!panel.querySelector(':scope > p:not([role=status]),.six-speech p')&&
         [...panel.children].every(e=>e.matches('p,h3,button,.six-row,.six-speech'));
     };
     function refresh(){
@@ -203,16 +203,34 @@ window.FarmSpeech=(()=>{
       panel.setAttribute('data-story-dialogue','');panel.setAttribute('data-speech','');
       if(root!==panel){finish();select(null);root=panel;signature='';}
       sync();
-      const copy=[...panel.querySelectorAll(':scope > p,.six-speech p')].map(n=>n.textContent).join('\n');
+      const copy=[...panel.querySelectorAll(':scope > p:not([role=status]),.six-speech p')].filter(n=>getComputedStyle(n).visibility!=='hidden').map(n=>n.textContent).join('\n');
       if(copy!==signature){signature=copy;read();}
     }
     const observer=new MutationObserver(refresh);
     observer.observe(panel,{childList:true,subtree:true,characterData:true,attributes:true,
-      attributeFilter:['data-college','data-band','data-ending','hidden','disabled']});
+      attributeFilter:['data-college','data-band','data-ending','hidden','disabled','style']});
     observer.observe(game,{attributes:true,attributeFilter:['data-six','data-deck']});
     refresh();
     return ()=>{alive=false;observer.disconnect();if(root===panel){finish();select(null);root=null;}};
   }
-  return {press,story,finish};
+  // The school, college and Side B share the same speaker box. Puzzles
+  // and administrative screens stay outside this helper.
+  function line(panel,entry,portrait,t=0){
+    const words=Array.isArray(entry)?entry:String(entry).split('   ·   ');
+    const speaker=words.length>1?words[0]:'',copy=words.length>1?words.slice(1).join('   ·   '):words[0];
+    const pane=document.createElement('div');pane.className='six-speech';
+    const id=({'Mei Mei':'mei','Yahweh':'yhwh','YHWH':'yhwh','Yuzheng (Kite)':'kite','Bryan':'brian'})[speaker]||
+      Object.keys(window.FarmSixGuests?.names||{}).find(key=>FarmSixGuests.names[key]===speaker)||speaker.toLowerCase();
+    if(portrait&&['jake','elwood','jason','jarrod','ramya','mei','luna','gpt','yhwh','kite','jing','susie','brian','judy','mark',...window.FarmSixGuests?.ids||[]].includes(id)){
+      const face=document.createElement('canvas');face.width=face.height=48;
+      portrait(face.getContext('2d'),id,0,0,t,{look:'plain',pose:'talk'});
+      pane.append(face);
+    }
+    const body=document.createElement('div'),name=document.createElement('h3'),text=document.createElement('p');
+    if(speaker){name.textContent=speaker;body.append(name);}
+    text.textContent=copy;body.append(text);pane.append(body);panel.append(pane);
+    return pane;
+  }
+  return {press,story,finish,line};
 })();
 

@@ -31,13 +31,13 @@ window.FarmSixCollege=(()=>{
       food:'Dining hall',location:'Across the lawn from the clinic.',
       stops:['Dining hall','Clinic','Lab','West radio','South radio'],patrol:14}
   };
-  const food=campus=>({campus,orders:[[1,'meal']],reply:'Elwood   ·   Thanks. The tape kept slipping. I saved the last ten seconds. Listen.'});
+  const food=campus=>({campus,orders:[[1,'meal']],reply:'Elwood   ·   Thanks. The tape kept slipping. I saved the last ten seconds of your friend’s part. Keep the recorder; we can find a way to make a clean copy.'});
   // Start years use the story calendar. Kite's four years are explicitly
   // 2023–27, and Luna's is a possible future, not an assigned college.
   const kite=FarmPeople.profile('kite').study;
   const routes={
     jason:{name:'Jason',start:2005,major:'Physics, math and philosophy',track:'Guitar',
-      arrival:'Jarrod? I only heard “one, two.” That’s Walker Hall. I’m in Boone. Where’s that ringing coming from?',terms:[
+      arrival:'Jarrod? I heard you count us in. That’s Walker Hall. I’m in Boone. Maybe the ringing’s coming from that pay phone.',terms:[
       food('boone'),
       {campus:'boone',ask:'Jason   ·   That’s Duck Pond. You can hear the ducks.\nElwood   ·   Let’s get a clean take. Then plug it in at Garwood.',
         orders:[[4,'sample','Quack','Splash','112121'],[3,'mix',5]],
@@ -57,7 +57,7 @@ window.FarmSixCollege=(()=>{
         reply:'Jarrod   ·   Send this one up to Boone. Jason always comes in a beat early.'}
     ]},
     mei:{name:'Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
-      arrival:'This is my old campus. My cell’s dead. Maybe that pay phone still works.',terms:[
+      arrival:'This is my old campus. I promised to put my part on the tape. My cell’s dead; maybe that pay phone still works.',terms:[
       food('elac'),
       {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nElwood   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
         orders:[[2,'mix',13],[5,'sample','Left','Right','212211'],[3,'guard',24]],
@@ -84,7 +84,7 @@ window.FarmSixCollege=(()=>{
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
     yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
     kite:{name:'Kite',full:'Yuzheng (Kite)',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
-      arrival:'I was supposed to meet my group at the bridge. Did they leave me a message?',terms:[
+      arrival:'I was supposed to meet my group at the bridge. Did they leave me a message? I can hear a guitar coming from that pay phone.',terms:[
       food('ilam'),
       {campus:'ilam',ask:'Kite   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
         orders:[[4,'sample','Step','Ring','112212'],[2,'mix',11]],reply:'Elwood   ·   It kept ringing after you stopped.'},
@@ -94,7 +94,7 @@ window.FarmSixCollege=(()=>{
         orders:[[2,'mix',7],[4,'sample','Soft','Loud','1221211']],reply:'Kite   ·   You can cross now. One at a time.'}
     ]},
     jing:{name:'Jing',full:'Jing • 静',start:2018,major:'Philosophy',track:'Bell',
-      arrival:'I know this bridge. I used to call home from the booth on the other side.',terms:[
+      arrival:'I know this bridge. I used to call home from the booth on the other side. Let me see if the tape has a message for me.',terms:[
       food('shanghai'),
       {campus:'shanghai',ask:'Jing   ·   The bell on the tape rings twice. The one on the bridge only rings once.',
         orders:[[4,'sample','Bell','Pause','122212'],[3,'mix',3]],reply:'Elwood   ·   Run the film backwards. Look at the water.'},
@@ -104,7 +104,7 @@ window.FarmSixCollege=(()=>{
         orders:[[2,'mix',5],[4,'sample','Here','There','121221']],reply:'Elwood   ·   There. Someone heard you.'}
     ]},
     susie:{name:'Susie',start:1980,major:'Marine biology',track:'Tide',
-      arrival:'Chapel Hill. I haven’t been here in years. That phone used to take a dime.',terms:[
+      arrival:'Chapel Hill. I haven’t been here in years. That phone used to take a dime. Maybe I can get through to the others.',terms:[
       food('chapel'),
       {campus:'chapel',ask:'Susie   ·   Is that the ocean? I left a reel of field recordings at Wilson.',
         orders:[[2,'guard',14],[4,'sample','Surf','Gulls','112212']],reply:'Susie   ·   Those are my gulls. But that voice at the end…'},
@@ -130,7 +130,7 @@ window.FarmSixCollege=(()=>{
         orders:[[3,'mix',15],[5,'sample','Tap','Rest','112112']],reply:'Judy   ·   Twice. Somebody on the other end heard me.'}
     ]},
     mark:{name:'Mark',start:1975,major:'Psychology and medicine',track:'Piano',
-      arrival:'This was the road to the hospital. I remember calling home from that booth.',terms:[
+      arrival:'This was the road to the hospital. I remember calling home from that booth. Let’s see who’s on the line.',terms:[
       food('unknown'),
       {campus:'unknown',ask:'Mark   ·   That piano used to be in the waiting room. Has anybody tuned it?',
         orders:[[2,'guard',20],[4,'sample','C','D','112112']],reply:'Mark   ·   Apparently not.'},
@@ -199,7 +199,7 @@ window.FarmSixCollege=(()=>{
   }
   const taps=[3,6,12,8]; // which of the four adjacent studio channels each switch flips
   function start(args){
-    const {controls,button,fx,score,state:s,save,fight,change,done,leave,deck,heading,real,sound,canYahweh}=args;
+    const {controls,button,fx,score,state:s,save,fight,change,done,leave,deck,heading,real,sound}=args;
     const {core,guests}=FarmSixCollegeGrid;
     let other=null,band=null,grid=null,preview=null,waiting=false,card=null;
     let walk,area,active,book,route,term,campus,all,walkers,mode,closed=false;
@@ -229,6 +229,18 @@ window.FarmSixCollege=(()=>{
     function row(){const n=text('div','');n.className='six-row';return n;}
     function action(label,fn,host=controls,main=false){
       return button(host,label,fn,main?'six-primary':'');
+    }
+    function spoken(entry){FarmSpeech.line(controls,entry,args.portrait,clock);}
+    function dialogue(kind,lines,after,label='Next ›'){
+      const queue=Array.isArray(lines)?lines:String(lines).split('\n');
+      let index=0;
+      function next(){
+        if(index===queue.length){after();return;}
+        reset(kind);
+        spoken(queue[index++]);
+        action(index===queue.length?label:'Next ›',next,controls,true).classList.add('six-next');
+      }
+      next();
     }
     function flash(copy){
       toast=copy;until=clock+2.3;deck.update();
@@ -364,13 +376,13 @@ window.FarmSixCollege=(()=>{
       grid.page(false,focus||(s.tracks.includes(s.route)?null:s.route));
     }
     function arrival(){
-      reset('arrival');book.intro=true;remember();campusMusic();
+      reset('arrival');remember();campusMusic();
       heading(route.story?route.name:route.name+' · '+s.age,schoolYear()+'   /   Year '+(book.term+1));
-      text('h3',campus.school);text('p',(route.full?route.full+'   ·   ':'')+route.major);
-      if(!book.term)text('p',route.arrival);
-      else text('p',term.campus==='ucsb'&&book.term===2?'Transfer accepted. There’s a message on the pay phone.':'A year later, there’s another tape in the booth.');
-      const buttons=row();action('Find the phone',resume,buttons,true);
-      if(canSwitch())action('Switch',choose,buttons);
+      text('h3',campus.school);text('p',route.major).setAttribute('role','status');
+      if(!book.term)spoken([route.name,route.arrival]);
+      else spoken([route.name,term.campus==='ucsb'&&book.term===2?'My transfer came through. There’s a message on the pay phone.':'A year later, another recording. Let’s see what’s waiting in the booth.']);
+      action('Find the phone',()=>{book.intro=true;remember();resume();},controls,true);
+      if(canSwitch())action('Switch',choose);
     }
     function recruit(next){
       deck.hide();controls.replaceChildren();controls.dataset.college='band';
@@ -384,37 +396,42 @@ window.FarmSixCollege=(()=>{
       reset('duo');
       heading('Pay phone',schoolYear());
       if(term.orders[0][1]==='meal'){
-        text('p',book.term?'Elwood   ·   We’re here. Can you bring us the usual?':'A note on the recorder reads, “While we fix your tape, could you pick up dinner?”');
-        text('p','Jake   ·   Four fried chickens and a Coke.');
-        text('p','Elwood   ·   And white toast. Plain.');
-        action('Where?',()=>{
-          reset('duo');text('h3',campus.food);text('p',campus.location);
-          action('Go to the counter',advance,controls,true);
-        },controls,true);
+        score.cue('band');
+        dialogue('duo',[
+          book.term?'Elwood   ·   We’re here. Can you bring us the usual?':'Elwood   ·   We can get the tape running again. Could you pick up dinner while we work?',
+          'Jake   ·   Four fried chickens and a Coke.',
+          'Elwood   ·   And white toast. Plain.',
+          route.name+'   ·   Where do I get that?'
+        ],()=>{
+          reset('duo');spoken(['Elwood',campus.food+'. '+campus.location]);
+          action('Go to the counter',advance,controls,true).classList.add('six-next');
+        });
       }else{
-        for(const line of term.ask.split('\n'))text('p',line);
-        action('Take the recorder',advance,controls,true);
+        if(/(?:Jake|Elwood)   ·/.test(term.ask))score.cue('band');
+        dialogue('duo',term.ask,advance,'Take the recorder');
       }
     }
     function visit(){
-      reset('duo');remember();score.cue('silence');
+      reset('duo');remember();campusMusic();
       heading('Pay phone',schoolYear());
       if(book.term)sound?.play?.();
       if(!book.at){
         if(!book.term&&!book.called){
           reset('phone');
           const car=gated();
-          text('p',car?'The phone’s behind a locked gate. Campus patrol only.':'The receiver’s off the hook. Somehow it’s still ringing.');
-          const buttons=row();
-          action(car?'Climb over':'Pick up',()=>recruit(ask),buttons,true);
-          action('Walk away',resume,buttons);
+          spoken([route.name,car?'The phone’s behind a locked gate. Campus patrol only.':'The receiver’s off the hook. Somehow it’s still ringing.']);
+          action(car?'Climb over':'Pick up',()=>recruit(ask),controls,true);
+          action('Walk away',resume);
         }else ask();
       }else if(task()){
         text('p',task()[1]==='meal'?'The note says four fried chickens, a Coke and some plain white toast.':description());
         action('Back',resume,controls,true);
       }else{
-        text('p',term.reply);
-        action(book.term+1===route.terms.length?'Finish the track':s.route==='mei'&&book.term===1?'Transfer to UCSB':'Next year',finishYear,controls,true);
+        score.cue('band');
+        dialogue('duo',[term.reply,...(book.term+1===route.terms.length?
+          ['Elwood   ·   Keep that sound. We’ll put it on the same tape as the others.']:
+          ['Elwood   ·   Here’s the next date on the sleeve. Bring the tape with you.'])],finishYear,
+          book.term+1===route.terms.length?'Finish the track':s.route==='mei'&&book.term===1?'Transfer to UCSB':'Next year');
       }
     }
     function finishYear(){
@@ -494,11 +511,11 @@ window.FarmSixCollege=(()=>{
       reset('meal');
       heading(campus.food,route.name+'   ·   '+(s.year||'Undated'));
       if(book.food===2){
-        text('p','Matt   ·   The toast’s on top.');
+        spoken(['Matt','The toast’s on top.']);
         action('Take the order',advance,controls,true);
       }else{
         const toast=book.food===1;
-        text('p',toast?'Matt   ·   Anything else?':'Aretha   ·   What can I get you?');
+        spoken(toast?'Matt   ·   Anything else?':'Aretha   ·   What can I get you?');
         const items=toast?['Butter on wheat','White toast, plain']:['Four fried chickens and a Coke','Four pieces and a Coke'];
         if(wrong)text('p',toast?'Elwood said plain.':'He said four chickens. Whole ones.');
         items.forEach((label,n)=>action(label,()=>{
@@ -586,9 +603,8 @@ window.FarmSixCollege=(()=>{
           judy:'Those recordings are on reserve at Wilson. You’ll need a pass.',
           mark:'Visiting hours are over.'
         })[s.route]||'You need a pass to use the studio.';
-        text('p',FarmSixBattle.name(n)+'   ·   '+reason);
-        const buttons=row();
-        action('Challenge',()=>battle(n),buttons,true);action('Leave',resume,buttons);
+        spoken([FarmSixBattle.name(n),reason]);
+        action('Challenge',()=>battle(n),controls,true);action('Leave',resume);
       }
     }
     function downtown(dt){
@@ -656,10 +672,11 @@ window.FarmSixCollege=(()=>{
     if(args.rehearsal&&s.listen===first&&s.tracks.includes(first)){
       s.books[first]=routes[first].void?FarmSixVoid.sample(first):{};
       showSleeve(first,true);
-    }else if(s.board||s.tracks.includes(first)||first==='yhwh'&&canYahweh&&!canYahweh()){
+    }else if(s.board||s.tracks.includes(first)){
       s.board=true;choose();
     }else play(first);
     return {draw,input,up:key=>{if(other)other.up?.(key);else if(keys.delete(key))dir();},idle,tap,stop,
+      snapshot(){if(other?.snapshot)other.snapshot();else if(walk&&book&&!s.board)book.xy=walk.position();},
       backdrop:(d,t)=>other?other.backdrop?.(d,t):walk?.backdrop(d,t)};
   }
   function recording(id,reunion){

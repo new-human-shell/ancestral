@@ -22,10 +22,11 @@ window.FarmSixNameless=(()=>{
     ['jason','I was in Boone.'],
     ['jarrod','That’s pretty far for a beat.'],
     ['luna','Do it again.'],
+    ['ramya','We’ve got everyone’s part. Both recordings should line up now.'],
     ['jarrod','Hang on. I stopped the tape. Who’s still playing?'],
     ['ramya','There’s a ninth track.'],
     ['gpt','It’s got a picture where the name goes.'],
-    ['jason','That’s the guy who hands out the books.'],
+    ['jason','That’s the guy who hands out the books. Was he at all our schools?'],
     ['mei','Look at the cable coming out of his sleeve. It goes right into the splice.']
   ];
   const clues=[
@@ -186,7 +187,7 @@ window.FarmSixNameless=(()=>{
         ['Tape · Jason','What’s a good day for you?'],
         ['luna','He told you.'],
         ['gpt','It’s only got Jason’s half of the conversation.'],
-        ['mei','That’s my camera on the other end of the wire. Maybe it got the other half.']
+        ['mei','That’s my camera on the other end of the wire. Maybe it got the other half. Come and look.']
       ],advance);
       if(i===1)return say([
         ['mei','I took this picture on Friday. Look at the space between you.'],
@@ -246,8 +247,9 @@ window.FarmSixNameless=(()=>{
         ['jarrod','You’ve been calling me in Jason’s voice.'],
         ['The Nameless','He meant to call you. I made sure he did.'],
         ['jason','And when he answered?'],
-        ['The Nameless','You were busy.'],
-        ['ramya','There’s a return address on every one of those calls.'],
+        ['The Nameless','You were busy. I kept a copy.'],
+        ['jarrod','But that wasn’t Jason sitting here with me.'],
+        ['ramya','It’s the same trick as J.E.’s notes. There’s a return address on every one of those calls.'],
         ['clock','ben-giver@yahoo'],
         ['jason','Ben Gvir?'],
         ['ramya','That’s what I thought. Read the little slip under it.'],
@@ -256,7 +258,9 @@ window.FarmSixNameless=(()=>{
         ['mei','And “giver”?'],
         ['yhwh','From the verb “to give.” נתן.'],
         ['ramya','NeTaN. Now say the last two parts together.'],
-        ['jason','Netan… yahu.','silence']
+        ['jason','Netan… yahu.','silence'],
+        ['jason','So it’s you. Another face of Modernity.'],
+        ['jarrod','We’re taking the tape back.']
       ],()=>{
         panel('mask','Ben Giver of Yahoo');fx('warp');
       },'hood');
@@ -282,6 +286,7 @@ window.FarmSixNameless=(()=>{
         ['Jason · Incoming call','She just squeezed my hand twice.'],
         ['jason','Mine too.'],
         ['luna','Daddy. You can hang up now.'],
+        ['ramya','The two tapes finally match. We’re all in the same room.'],
         ['mei','Look at the picture.'],
         ['jarrod','There she is. Right between us.','home',.55],
         ['jason','I used to ride my bike over here and leave it in the yard.'],
@@ -476,7 +481,9 @@ window.FarmSixNameless=(()=>{
       score.cue('hall');say(intro,()=>{s.intro=true;checkpoint();resume();});
     }else resume();
     return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(next)next();},
+      snapshot(){if(walk)s.xy=walk.position();},
       up(source){if(keys.delete(source))dir();}};
   }
   return {start,sticker};
 })();
+

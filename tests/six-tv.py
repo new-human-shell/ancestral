@@ -1,4 +1,4 @@
-"""The quest fills the phone screen and plays the 34 bundled recordings offline."""
+"""The quest fills the phone screen, loads only by choice and plays its bundled playlist."""
 import os
 from pathlib import Path
 import runpy
@@ -35,6 +35,10 @@ def run(browser):
         FarmLife.set('sixMusic', 'synth');
         FarmSixQuest.open();
     }""")
+    assert game.locator('.six-progress').is_visible()
+    assert game.locator('audio').evaluate('a => a.paused')
+    game.locator('[data-new-run]').tap()
+    game.get_by_role('button', name='Manual saves only', exact=True).tap()
     playing('marle')
     assert mode.input_value() == 'bundled'
     assert game.locator('audio').count() == 1 and game.locator('audio').is_hidden()
@@ -67,7 +71,10 @@ def run(browser):
         playing(track)
         tracks.add(track)
     folder = Path(__file__).resolve().parents[1] / 'app/src/main/assets/six-music'
-    assert len(tracks) == 34 and {f.stem for f in folder.glob('*.opus')} == tracks
+    # Keep the former Waterloo recording packaged for offline use beside
+    # the new default; the current playlist selects the remastered cue.
+    assert len(tracks) == 38 and {f.stem for f in folder.glob('*.opus')} == tracks | {'lucca'}
+    assert {'lucca-remastered','peter-gunn','robo','one-winged-angel','hymn-of-the-fayth'} <= tracks
     game.locator('[data-return]').tap()
     playing('marle')
     game.locator('[data-music]').tap()
@@ -75,21 +82,26 @@ def run(browser):
     assert game.locator('audio').evaluate('a => a.paused')
     game.locator('[data-return]').tap()
     game.locator('[data-exit]').tap()
+    game.get_by_role('button', name='Leave without saving', exact=True).tap()
     page.evaluate('FarmSixQuest.open()')
+    assert game.locator('.six-progress').is_visible()
     assert mode.input_value() == 'silent' and game.locator('audio').evaluate('a => a.paused')
 
     # An older save with voices enabled should still show Luna's lines as text.
     page.evaluate("""() => {
         closeModal();
         FarmLife.set('sixMusic', 'remix');
-        FarmLife.set('sixFeetApart', {...FarmLife.get('sixFeetApart'), phase:'team'});
+        FarmLife.set('sixFeetApartSavesV1',null);
+        FarmLife.set('sixFeetApart', {phase:'team',map:0,done:[],wins:[],items:[],wear:{},falls:0});
         // Explicit replay still offers the old save beside the opening.
         FarmSixQuest.open(true);
     }""")
-    playing('marle')
-    assert 'COVID' in game.locator('.six-controls').inner_text()
+    assert game.locator('.six-progress').is_visible()
+    assert game.locator('audio').evaluate('a => a.paused')
     assert page.evaluate("FarmLife.get('sixFeetApart').phase==='team'")
-    game.locator('[data-resume]').tap()
+    game.locator('[data-save-id="legacy-checkpoint"]').tap()
+    game.get_by_role('button', name='Load selected save', exact=True).tap()
+    assert not game.locator('.six-progress').count()
     assert mode.input_value() == 'bundled'
     for _ in range(20):
         if game.locator('.six-speech h3').inner_text() == 'Luna':
@@ -98,6 +110,7 @@ def run(browser):
     playing('frog')
     page.evaluate("window.lastTrack = modal.querySelector('audio')")
     game.locator('[data-exit]').tap()
+    game.get_by_role('button', name='Leave without saving', exact=True).tap()
     assert page.evaluate('!modal.open && lastTrack.paused')
     assert page.evaluate('unexpected') == [], page.evaluate('unexpected')
     assert not errors, errors
@@ -109,3 +122,4 @@ if __name__ == '__main__':
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
     print('PASS offline quest soundtrack, phone layout, previews, silent mode and text dialogue')
+

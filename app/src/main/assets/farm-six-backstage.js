@@ -812,19 +812,9 @@ window.FarmSixBackstage=(()=>{
       }
       const y=-floor(h/2);
       if(h>=48){
-        // The black cloud gathers around the exposed blue tape.
-        const dark=high?'#080b1c':'#18192b';
-        for(let k=0;k<18;k++){
-          const x=52+k*14+round(sin(t*.7+k)*13);
-          e(x,y-8+round(7*sin(t+k)),23,14,dark);
-          e(x,y+9+round(5*cos(t+k*.7)),21,10,high?'#161a35':'#20213b');
-        }
-        if(high){
-          for(let k=0;k<12;k++){
-            const x=floor((t*(37+k*4)+k*33)%332);
-            line(x-6,y-20+k*4,x+4,y-20+k*4,'#856f9d');
-          }
-        }
+        // The same seed-dropping smoke that follows the player in town.
+        // Its native aspect ratio keeps the whole cloud within this margin.
+        FarmWeather.drawCloud(d,176,y,Math.min(298,Math.floor(h*2.55)),t);
         if(h>=98){
           const centerY=y-21;
           for(let j=0;j<11;j++)line(173-j*4,centerY+4+round(5*sin(j*.65+t)),169-j*4,centerY+4+round(5*sin((j+1)*.65+t)),'#df7381',2);
@@ -969,3 +959,4 @@ window.FarmSixBackstage=(()=>{
   }
   return {start};
 })();
+

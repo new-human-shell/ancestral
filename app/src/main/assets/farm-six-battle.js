@@ -1331,18 +1331,18 @@ window.FarmSixBattle=(()=>{
         line(x,y,x-3,y+7,j%3?ice:mint);
       }
     }
-    if(event.name==='Thunderhead'&&p>.21&&p<.74){
-      // Fork into the raised shields, or strike the ground at each pair
-      // of feet. A single fixed path per bolt avoids strobing the scene.
+    if(event.name==='Thunderhead'&&!reduced&&p>.38&&p<.46){
+      // A brief strike, not a bright pipe hanging from the sky.
+      // Reduced motion retains the rain, attack result and shield feedback.
       const color=event.blocked?gold:ice;
       for(const {u} of effects){
-        const end=u.y-(event.blocked?60:5),q=reduced?1:Math.min(1,(p-.21)*4);
+        const end=u.y-(event.blocked?60:5);
         let x=u.x+16,y=24;
-        for(let k=1;k<=Math.ceil(7*q);k++){
+        for(let k=1;k<=7;k++){
           const xx=round(u.x+16*(1-k/7)+(k<7?sin(k*8.7+u.x)*7:0)),yy=round(24+(end-24)*k/7);
           line(x-1,y,xx-1,yy,color,3);line(x,y,xx,yy,white);x=xx;y=yy;
         }
-        if(q===1)star(a,x,y,color,4);
+        star(a,x,y,color,4);
       }
     }
     if(event.name==='Harvest'||event.name==='Bumper Crop'){
@@ -1849,3 +1849,4 @@ window.FarmSixBattle=(()=>{
   }
   return {start,foe,name,staff};
 })();
+

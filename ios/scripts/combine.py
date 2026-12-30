@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-OFFLINE = {name + '.opus' for name in ('main', 'frog', 'marle', 'trial', 'lucca', 'ayla')}
+OFFLINE = {name + '.opus' for name in ('main', 'frog', 'marle', 'trial', 'lucca', 'lucca-remastered', 'ayla')}
 
 
 def stage_music(folder):
@@ -21,7 +21,7 @@ def stage_music(folder):
         return
     remote = {}
     for name in sorted(tracks.keys() - OFFLINE):
-        if not re.fullmatch(r'[a-z]+\.opus', name):
+        if not re.fullmatch(r'[a-z]+(?:-[a-z]+)*\.opus', name):
             raise ValueError(f'Unsupported recording name: {name}')
         data = tracks[name].read_bytes()
         remote[name] = {'sha256': hashlib.sha256(data).hexdigest(), 'size': len(data)}
@@ -79,3 +79,4 @@ if __name__ == "__main__":
         stage_music(args.folder)
     else:
         combine(args.folder, compact=args.compact)
+

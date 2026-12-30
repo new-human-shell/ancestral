@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 assets = root / 'app/src/main/assets'
 compile_assets = runpy.run_path(str(root / 'tests/farm-font.py'))['compile_assets']
 build = runpy.run_path(str(root / 'ios-web/build.py'))['build']
-tracks = ('main', 'frog', 'marle', 'trial', 'lucca', 'ayla')
+tracks = ('main', 'frog', 'marle', 'trial', 'lucca', 'lucca-remastered', 'ayla')
 
 with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
     web = Path(tmp) / 'web'
@@ -32,7 +32,8 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
     origin = client.stdout.readline().strip().removesuffix('index.html')
     remote = json.loads((native / 'six-music/remote.json').read_text())
     names = sorted(path.stem for path in (assets / 'six-music').glob('*.opus'))
-    assert len(names) == 34 and len(remote) == 28
+    assert len(names) == 39 and len(remote) == 32
+    assert {'lucca-remastered','peter-gunn','robo','one-winged-angel','hymn-of-the-fayth'} <= set(names)
     assert {path.stem for path in (native / 'six-music').glob('*.opus')} == set(tracks)
     for key in names:
         path = f'six-music/{key}.opus'
@@ -54,4 +55,5 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
         assert "media-src 'self' blob:" in headers['Content-Security-Policy']
         assert base64.b64decode(client.stdout.readline()) == source, path
 
-print('PASS 34 Android audio responses, compact iOS bundle and offline web recordings')
+print('PASS 39 Android audio responses, compact iOS bundle and offline web recordings')
+

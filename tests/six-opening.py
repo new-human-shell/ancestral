@@ -21,6 +21,8 @@ def run(browser):
           return play.call(this);
         };
         FarmSixQuest.open();
+        [...modal.querySelectorAll('.six-progress button')].find(b=>b.textContent==='Start from the beginning').click();
+        [...modal.querySelectorAll('.six-confirm button')].find(b=>b.textContent==='Enable automatic checkpoints').click();
     }''')
     p.clock.run_for(200)
     lines=[]
@@ -33,7 +35,13 @@ def run(browser):
         if 'No, I can do it.' in text:
             assert p.evaluate("modal.querySelector('audio').dataset.track==='main'")
         if 'Call Ramya' in text:
-            p.evaluate("closeModal(); FarmSixQuest.open(false)")
+            p.evaluate("""()=>{
+              closeModal();FarmSixQuest.open(false);
+              if(!modal.querySelector('.six-progress'))throw Error('Implicit resume');
+              const file=[...modal.querySelectorAll('[data-save-id]')].find(b=>b.innerText.includes('Phone calls'));
+              if(!file)throw Error('Missing phone save');file.click();
+              [...modal.querySelectorAll('.six-confirm button')].find(b=>b.textContent==='Load selected save').click();
+            }""")
             assert 'Call Ramya' in p.locator('.six-controls').inner_text()
         if 'Skip to 2:00' in text:
             p.clock.fast_forward(5000)
@@ -69,10 +77,18 @@ def run(browser):
     assert 'Bryan' in p.locator('.six-controls').inner_text() and 'Keller' not in p.locator('.six-controls').inner_text()
     assert 'Sup, dudes.' in p.locator('.six-controls').inner_text()
     assert p.evaluate("played.filter(t=>t==='wind').length===1")
-    p.evaluate('''() => {closeModal();window.prev=JSON.stringify(FarmLife.get('sixFeetApart'));FarmSixQuest.open(true);}''')
+    p.evaluate('''() => {
+      closeModal();window.prev=FarmSixProgress.entries().find(e=>e.state.map===1);
+      FarmSixQuest.open(true);
+      if(!modal.querySelector('.six-progress'))throw Error('Implicit restart');
+      modal.querySelector('[data-new-run]').click();
+    }''')
     assert 'COVID' in p.locator('.six-controls').inner_text()
-    p.evaluate("document.querySelector('[data-exit]').click()")
-    assert p.evaluate("JSON.stringify(FarmLife.get('sixFeetApart'))===prev")
+    p.evaluate("""()=>{
+      document.querySelector('[data-exit]').click();
+      [...modal.querySelectorAll('.six-confirm button')].find(b=>b.textContent==='Leave without saving').click();
+    }""")
+    assert p.evaluate("FarmSixProgress.entries().some(e=>e.id===prev.id&&JSON.stringify(e.state)===JSON.stringify(prev.state))")
     assert p.evaluate('!modal.open')
     p.close()
 

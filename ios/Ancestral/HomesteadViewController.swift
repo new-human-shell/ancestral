@@ -28,7 +28,7 @@ import UserNotifications
         let path = url.path == "/" ? "index.html" : String(url.path.dropFirst())
         let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg"]
         let file = folder.appendingPathComponent(path)
-        guard path.range(of:#"^(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+\.opus)$"#,options:.regularExpression) != nil,
+        guard path.range(of:#"\A(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+(?:-[a-z]+)*\.opus)\z"#,options:.regularExpression) != nil,
               let mime = types[file.pathExtension] else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
@@ -1146,3 +1146,4 @@ private final class ContactSelection: NSObject, CNContactPickerDelegate {
         })
     }
 }
+

@@ -96,7 +96,7 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
     // Only the signed bundle chooses the filename, length and digest. The
     // existing ephemeral transport rejects redirects, including to other hosts.
     func recording(_ name: String, size: Int, sha256: String) async throws -> Data {
-        guard name.range(of:#"\A[a-z]+\.opus\z"#,options:.regularExpression) != nil,
+        guard name.range(of:#"\A[a-z]+(?:-[a-z]+)*\.opus\z"#,options:.regularExpression) != nil,
               size > 0, size <= 25 * 1024 * 1024,
               let url = URL(string:"https://ld0.org/yhwh/ios/ancestral/six-music/" + name) else {
             throw URLError(.badURL)
@@ -230,3 +230,4 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
         completionHandler(nil)
     }
 }
+

@@ -77,15 +77,15 @@ window.FarmSixCollegeBand=(()=>{
       r(x,y,3+j%9,1,Math.abs(sin(t*.9+j))>.89?'#fab65470':'#12143138');
     }
   }
-  function start({controls,button,heading,fx,score,drawHero,sound,state:s},name,place,next){
+  function start({controls,button,heading,fx,score,drawHero,portrait,sound,state:s},name,place,next){
     const id=s.route,car=['jason','jarrod'].includes(id),voidSky=['luna','gpt','yhwh'].includes(id);
     let beat,at=0,clock=0,started=false,closed=false,song=false;
-    score.cue('silence');heading(place,voidSky?'One light left':'After closing');
+    score.cue('band');heading(place,voidSky?'One light left':'After closing');
     function line(stage,words,options=[]){
       controls.replaceChildren();controls.scrollTop=0;
       controls.dataset.band=beat=stage;at=clock;
-      const n=document.createElement('p');n.textContent=words;controls.append(n);
-      options.forEach(([label,fn],i)=>button(controls,label,fn,i?'':'six-primary'));
+      FarmSpeech.line(controls,words,portrait,clock);
+      options.forEach(([label,fn],i)=>button(controls,label,fn,i?'':options.length===1?'six-primary six-next':'six-primary'));
     }
     const act=(stage,words,label,fn)=>line(stage,words,[[label,fn]]);
     function arrival(){
@@ -101,7 +101,7 @@ window.FarmSixCollegeBand=(()=>{
         const reply=id==='jason'?'No. You are.':id==='jarrod'?'No, that’s your job.':
           'No. But you are.';
         act('name','Jake   ·   '+reply,'What?',()=>{
-          act('answer','Elwood   ·   Listen.','Go on',perform);
+          act('answer','Elwood   ·   Your friends are coming in on this tape. But something’s missing. Listen.','Go on',perform);
         });
       });
     }
@@ -120,6 +120,7 @@ window.FarmSixCollegeBand=(()=>{
     }
     function result(ok){
       song=ok;
+      if(!ok)score.cue('band');
       if(s.tracks.length){
         const voice=({jason:'Jason',ramya:'Ramya',mei:'Mei',jarrod:'Jarrod',luna:'Luna',gpt:'GPT',yhwh:'Yahweh'})[s.tracks.at(-1)];
         if(voice){
@@ -132,9 +133,9 @@ window.FarmSixCollegeBand=(()=>{
         }
       }
       act('tape',ok?'Elwood   ·   There. I can hear us. Your friends are still missing, though.':
-        'Elwood   ·   Maybe you can help us get it back. You’re looking for your friends, right?',
+        'Elwood   ·   The tape’s still got the count-in. You’re looking for your friends, right?',
         'How do you know about them?',()=>{
-          act('answer','Jake   ·   They’re the band. We’ve got everybody on tape, but in different years.',
+          act('answer','Jake   ·   They’re the band. We’ve got everyone on tape, but in different years. We need one recording with all your parts on it.',
             'Can you put us back together?',()=>{
               act('clue','Elwood   ·   If you each record your part. You’ll hear one another as soon as you do.',
                 'Where do I start?',depart);

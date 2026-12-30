@@ -193,9 +193,13 @@ def run(browser):
       start.college.tracks=start.college.tracks.filter(id=>id!=='yhwh');
       unlock=false;FarmLife.set('sixFeetApart',start);
       FarmSixQuest.open(false);tick();
-      if(panel().dataset.selected!=='yhwh'||!modal.innerText.includes('Austin'))throw Error('Missing church hint');
-      click('Save & leave');unlock=true;FarmSixQuest.open(false);tick();
-      if(!panel().innerText.includes('Yahweh'))throw Error('Unlock did not take');
+      // The required college grid is a self-contained story exception;
+      // the external church/overworld identity remains locked.
+      if(panel().dataset.selected!=='yhwh'||!modal.innerText.includes('Yahweh'))throw Error('Missing Yahweh on college board');
+      const yhwh=panel().querySelector('[data-route=yhwh]');
+      if(!yhwh||yhwh.disabled)throw Error('Church prerequisite blocks the college story');
+      yhwh.click();tick();
+      if(!mode().startsWith('void-')||collegeSave().route!=='yhwh'||unlock!==false)throw Error('No temporary Yahweh college route');
       const guests=FarmSixCollegeGrid.guests;
       if(guests.length<26||new Set(guests).size!==guests.length)throw Error('Incomplete roster');
       for(const id of FarmPeople.ids)if(core.includes(id)===guests.includes(id))throw Error('Wrong chapter '+id);
@@ -232,3 +236,4 @@ if __name__=='__main__':
     with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
         run(b)
     print('PASS college routes, campus meals, transfer, solo combat and reload')
+

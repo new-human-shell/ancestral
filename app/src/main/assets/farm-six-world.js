@@ -597,8 +597,7 @@ window.FarmSixWorld=(()=>{
       };
       const current=homeLead(),who=id=>id==='yhwh'?'Yahweh':id==='mei'?'Mei Mei':names[id];
       const others=()=>choose('First day','Whose part do you want to play first?',
-        [...FarmSixCollegeGrid.core.filter(id=>id!=='yhwh'||canYahweh())
-          .map(id=>[who(id),()=>follow(id)]),['Back',firstDay]]);
+        [...FarmSixCollegeGrid.core.map(id=>[who(id),()=>follow(id)]),['Back',firstDay]]);
       choose('College','Everyone gets a different first day. You’ll find the others when you finish yours.',[
         ['Follow '+who(current),()=>follow(current)],['Follow someone else',others]]);
     }
@@ -698,7 +697,7 @@ window.FarmSixWorld=(()=>{
     function fight(i,n,after,route=false,patrol=null){
       checkpoint();menu('battle');cinema=null;setCaption();
       const skirmish=i===null&&!route;
-      const title=i===null?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
+      const title=i===null?FarmSixBattle.name(n):n===10?'Modernity · First face':n===11?'YHWH':place()[2][i];
       const number=s.wins.length+(s.fights||0)+1;
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
       score.cue(bosses[n]||'battle');
@@ -936,7 +935,8 @@ window.FarmSixWorld=(()=>{
       if(!tapped){puzzle.dir(x,y);puzzle?.dir(0,0);}
     }
     function close(){closed=true;outside?.close();deck.hide();halt();jam?.stop();suspended?.stop();battle?.stop();}
-    return {enter,draw,input,up,tap,halt,pause,close,prompt,steer,step,press,playScene:i=>trigger(i)};
+    return {enter,draw,input,up,tap,halt,pause,close,prompt,steer,step,press,snapshot(){if(jam?.snapshot)jam.snapshot();else if(walk&&!s.atCollege&&!s.atNameless)s.xy=walk.position();},playScene:i=>trigger(i)};
   }
   return {create};
 })();
+

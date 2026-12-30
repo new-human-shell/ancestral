@@ -186,7 +186,11 @@ def run(browser):
         throw Error('patrol loop');
       };
       FarmLife.set('sixMusic','silent');
-      FarmSixQuest.open();dialogue();
+      FarmSixQuest.open();
+      if(!modal.querySelector('.six-progress'))throw Error('Unrequested auto load');
+      pick('[data-new-run]');
+      const optIn=[...modal.querySelectorAll('.six-confirm button')].find(b=>b.textContent==='Enable automatic checkpoints');
+      if(!optIn)throw Error('No choice for automatic checkpoints');optIn.click();timeStep();dialogue();
     }""")
     assert not errors,errors
     for i in [10,11,10]:

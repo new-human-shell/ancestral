@@ -1,0 +1,52 @@
+name: Ancestral story QA
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ancestral-story-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  story:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[story-check]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: Save library and dialogue
+            tests: farm-progress farm-story-dialogue farm-narrative farm-forms
+          - group: Cloud, Faces and music staging
+            tests: farm-cloud-faces six-music-staging six-assets six-tv
+          - group: Real app controls and checkpoints
+            tests: six-real-ui six-save six-paths
+          - group: Campus and finale
+            tests: six-college six-void six-final six-nameless
+          - group: Opening and continuous traversal
+            tests: six-opening six-quest
+    name: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Set up browser tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/story-py"
+          "$RUNNER_TEMP/story-py/bin/pip" install -q playwright
+          echo "$RUNNER_TEMP/story-py/bin" >> "$GITHUB_PATH"
+          echo "CHROMIUM=$(which google-chrome)" >> "$GITHUB_ENV"
+          echo "CHROMIUM_EXECUTABLE=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: Exercise ${{ matrix.group }}
+        env:
+          TESTS: ${{ matrix.tests }}
+        run: |
+          # Run every check even if an earlier one fails, but preserve the
+          # aggregate verdict. Signing/release jobs remain separate.
+          status=0
+          for test in $TESTS; do
+            python3 "tests/$test.py" || status=1
+          done
+          exit "$status"
