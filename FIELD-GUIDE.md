@@ -167,6 +167,12 @@ Hold out the contact card and tap a person, or face them and press **Y → Excha
 
 **Contacts → My address book → Import contacts** accepts an optional personal JSON file with the format `{"ancestralContacts":1,"cards":[{"key":"example","name":"Example","phone":""}]}`. A card may include a small base64 JPEG or PNG data URL in `photo`. Images become pixel portraits. Import the same file on a second device to reconnect a transferred save. **Clear address book** removes the links and keeps your game cards.
 
+### Puppy Love and the upstairs bookcase
+
+At Susie and Mark’s house in Wilmington, climb the main stairs. Tap the bookcase just to the left on the landing, then open *Puppy Love* by Jason and Susie Wilkes. Swipe or tap the edges to turn the photographed pages. **Aa** switches between the photograph and its transcription.
+
+At a plugged-in laptop, open **Terminal**. Type `grep -R Piper @world` to find every line containing Piper. Each result begins with the page’s location, such as `US/NC/Wilmington/Susie and Mark/upstairs bookcase/Puppy Love/06.txt`. Use `grep -R @world` to read all the transcribed lines, or `grep -Rin "jack russell" @world` to ignore case and include line numbers. **Shift** then **2** types **@**. You can search before visiting the house. The search covers the game’s transcriptions and leaves your own files, photos and messages private.
+
 ### The laptop and time travel
 
 1. Choose **clock → Walk to… → Panera · a table with an outlet**. Once seated, press **A** for the laptop. IHOP and True Texas BBQ also have work tables.

@@ -124,6 +124,47 @@ def grounds(browser):
     p.close()
 
 
+def puppy_love(browser):
+    p, errors = farm.household(browser, 15, 0, vacation=True)
+    p.context.set_offline(True)
+    p.set_default_timeout(5000)
+    farm.walk(p, 'portal', 'stairs', 'parents-up', 22000)
+    targets = {t['id']: t for t in farm.data(p)['targets']}
+    assert targets['wilm-puppy-love']['x'] < targets['stairs']['x']
+    farm.walk(p, 'look', 'wilm-puppy-love', 'modal')
+    assert p.locator('.puppy-binding canvas').is_visible()
+    p.set_viewport_size(dict(width=568, height=320))
+    p.clock.run_for(100)
+    assert p.evaluate('modal.scrollHeight <= modal.clientHeight + 1')
+    p.locator('.puppy-binding').tap()
+    photo = p.locator('.puppy-leaf img')
+    previous = p.get_by_role('button', name='Previous page')
+    following = p.get_by_role('button', name='Next page')
+    assert previous.is_disabled()
+    for i, number in enumerate([304546, 304547, 304548, 304550, 304551, 304552, 304553]):
+        if i:
+            following.tap()
+        p.clock.run_for(300)
+        photo.evaluate('img => img.decode()')
+        assert photo.get_attribute('src') == f'art/puppy-love-{number}.webp'
+        assert photo.evaluate('img => img.naturalWidth === 1152 && img.naturalHeight === 1536')
+        assert photo.evaluate('img => getComputedStyle(img).imageRendering') == 'auto'
+        assert p.evaluate('modal.scrollHeight <= modal.clientHeight + 1 && modal.scrollWidth <= modal.clientWidth + 1')
+        if i == 2:
+            p.set_viewport_size(dict(width=320, height=568))
+            p.get_by_role('button', name='Show transcription').tap()
+            assert 'Woof' in p.locator('.puppy-words').inner_text() and not photo.is_visible()
+            p.get_by_role('button', name='Show photograph').tap()
+    assert following.is_disabled()
+    p.keyboard.press('ArrowLeft')
+    assert photo.get_attribute('src').endswith('304552.webp')
+    p.locator('#modal .close').tap()
+    p.clock.run_for(100)
+    farm.walk(p, 'portal', 'stairs', 'parents')
+    assert not errors, errors
+    p.close()
+
+
 def ramya_at_desk(browser):
     p = browser.new_page(viewport={'width':390, 'height':844}, is_mobile=True, has_touch=True, timezone_id='UTC')
     errors = []
@@ -155,6 +196,7 @@ def ramya_at_desk(browser):
 if __name__ == '__main__':
     with sync_playwright() as w:
         with w.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
+            puppy_love(browser)
             ramya_at_desk(browser)
             run(browser)
             grounds(browser)

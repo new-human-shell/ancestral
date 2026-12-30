@@ -26,9 +26,9 @@ import UserNotifications
             task.didFailWithError(URLError(.badURL)); return
         }
         let path = url.path == "/" ? "index.html" : String(url.path.dropFirst())
-        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg"]
+        let types = ["js":"application/javascript","html":"text/html","css":"text/css","png":"image/png","webp":"image/webp","ttf":"font/ttf","woff":"font/woff","opus":"audio/ogg"]
         let file = folder.appendingPathComponent(path)
-        guard path.range(of:#"\A(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+(?:-[a-z]+)*\.opus)\z"#,options:.regularExpression) != nil,
+        guard path.range(of:#"\A(?:(?:art/)?[A-Za-z0-9_.-]+\.(?:html|js|css|png)|art/[A-Za-z0-9_-]+\.webp|fonts/[A-Za-z0-9_-]+\.(?:ttf|woff)|six-music/[a-z]+(?:-[a-z]+)*\.opus)\z"#,options:.regularExpression) != nil,
               let mime = types[file.pathExtension] else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
@@ -58,7 +58,7 @@ import UserNotifications
 
     private func respond(_ task: WKURLSchemeTask, _ url: URL, _ mime: String, _ bytes: Data) {
         task.didReceive(URLResponse(url:url,mimeType:mime,expectedContentLength:bytes.count,
-                                    textEncodingName:["png","ttf","woff","opus"].contains(url.pathExtension) ? nil : "utf-8"))
+                                    textEncodingName:["png","webp","ttf","woff","opus"].contains(url.pathExtension) ? nil : "utf-8"))
         task.didReceive(bytes)
         task.didFinish()
     }

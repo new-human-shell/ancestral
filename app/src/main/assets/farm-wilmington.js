@@ -252,6 +252,15 @@ window.FarmWilmington=(()=>{
       for(const x of [180,346,461])wall(x,8,6,154);
       rug(62,184,253,33,rose);rug(455,184,165,33,teal);
       stairs(377,211,'parents',false);planter(26,213);planter(647,214);
+      // Leave a clear walk across the foot of the stairs. One spiral-bound
+      // book faces out, with the same brown puppy as the cover in your hand.
+      books(308,204,1);
+      frame(316,175,14,16,'#f5d298');r(318,177,9,1,red);r(318,188,9,1,teal[1]);
+      for(let y=177;y<190;y+=3)r(315,y,3,1,linen);
+      f([[318,183],[323,180],[322,179],[325,180],[325,182],[328,181],[326,184],[327,187],[322,186],[322,184],[318,185]],wood);
+      r(322,182,1,1,ink);r(318,183,1,1,ink);
+      r(329,172,1,5,linen);r(327,174,5,1,linen);
+      look('wilm-puppy-love',323,215,'Upstairs bookcase','Puppy Love',box(305,163,36,44));
       area('Jason & Mei’s room',8,0,172,156);
       paper(8,172,'#f6ce93','#dea672');windowAt(28,['#1d2537',baltic,'#435b83',blue]);
       picture(79,8);rug(32,64,95,66,violet);

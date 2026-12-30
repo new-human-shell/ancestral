@@ -74,6 +74,22 @@ def run(browser):
     assert draft()=='man time-travel'
     key('ArrowDown')
     assert draft()==''
+    # The touch keyboard can enter @world and complete grep. The search
+    # operates on the shared page transcripts, independent of the laptop's notes.
+    for k in ['g','Tab','-','Shift','r',' ','Shift','2','w','Tab']:key(k)
+    assert draft()=='grep -R @world '
+    key('Enter')
+    def output():return page.locator('.tty-log > div').last.text_content()
+    assert 'Puppy Love' in output() and 'Only Piper will do.' in output()
+    assert 'A note on the other console' not in output()
+    submit('grep -R Piper @world')
+    assert 'US/NC/Wilmington/Susie and Mark/' in output() and 'Only Piper will do.' in output()
+    submit('grep -Rin @world "jack russell"')
+    assert ':2:' in output() and 'Jack Russell Terriers.' in output()
+    submit('grep -R /@/test')
+    assert 'man grep' in output() and root()
+    fit(320,568)
+    fit(390,844)
     for onscreen in (True, False):
         type_keys('time')
         for action,offset in (('a',0),('e',4),('c',0)):
@@ -188,6 +204,9 @@ def unplugged(browser):
     page.evaluate("FarmGame.visitPlace('panera')")
     farm['walk'](page,'work','work','work')
     page.evaluate("FarmDesk.open('terminal')")
+    enter('grep -R Woof @world','#dx-command')
+    assert ':Woof' in page.locator('.tty-log').text_content() and roles()==[False,False]
+    tap('[data-tty-back]')
     enter('sudo -s','#dx-command')
     enter('time travel home')
     arrived('rabbit')

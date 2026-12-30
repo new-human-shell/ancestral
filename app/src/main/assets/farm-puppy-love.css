@@ -1,0 +1,39 @@
+#modal[data-kind^=life-puppy-]{width:min(96vw,580px);max-height:97dvh}
+#modal[data-kind^=life-puppy-] .dialog-inner{padding:10px}
+#modal[data-kind^=life-puppy-] .dialog-head{margin:0 0 9px}
+#modal[data-kind^=life-puppy-] .dialog-head h2{font-size:22px;line-height:1.1;margin:0}
+.puppy-binding{display:block;margin:4px auto 16px;border:0;padding:0;background:none}
+.puppy-binding canvas{display:block;width:min(66vw,46dvh,288px);image-rendering:pixelated;filter:drop-shadow(3px 5px #6e34294d)}
+.puppy-binding span{display:block;font:italic bold 16px/1.4 Georgia,serif;margin-top:12px}
+#modal[data-kind=life-puppy-cover] .life-actions{grid-template-columns:1.25fr 1fr}
+#modal[data-kind=life-puppy-cover] .life-option{text-align:center;padding:5px;min-height:44px}
+#modal[data-kind=life-puppy-cover] [data-choice=read],.puppy-controls button[aria-pressed=true]{
+  background:#275849;box-shadow:inset 0 2px #87ae7b;color:#fff4cf;border-color:#273c38
+}
+#modal[data-kind=life-puppy-reader]{background:#382127;box-shadow:inset 0 0 0 2px #895437,0 4px #261b20;color:#ffedc8}
+.puppy-leaf{position:relative;width:min(100%,calc(72dvh - 96px));aspect-ratio:3/4;margin:0 auto;
+  touch-action:pan-y pinch-zoom;box-shadow:0 2px #bd956a,0 4px #6a4739,0 5px #b6855a;background:#eed8ae}
+.puppy-leaf img{width:100%;height:100%;object-fit:contain;image-rendering:auto;vertical-align:top;cursor:pointer;user-select:none;-webkit-touch-callout:none}
+.puppy-words{position:absolute;inset:0;overflow:auto;white-space:pre-wrap;align-content:center;
+  background:#fff2cf;padding:7%;font:clamp(16px,4.8vw,24px)/1.6 Georgia,serif;color:#422c28}
+.puppy-controls{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px auto 0;max-width:440px}
+.puppy-controls output{flex:1;color:#ffeac0;font:bold 16px/1.1 Georgia,serif;text-align:center}
+.puppy-controls button{min-width:46px;min-height:44px;font:bold 30px/1 Georgia,serif;background:#f6d395;
+  border:2px solid #ac754e;color:#4d2d25;box-shadow:inset 0 2px #ffebc2}
+.puppy-controls button[aria-pressed]{font-size:17px}
+.puppy-controls button:disabled{opacity:.4}
+@media (orientation:landscape) and (max-height:520px){
+  #modal[data-kind^=life-puppy-]{width:min(96vw,calc(70dvh + 210px))}
+  #modal[data-kind=life-puppy-cover] .dialog-inner{position:relative}
+  #modal[data-kind=life-puppy-cover] .dialog-head{position:absolute;right:10px;top:10px;width:182px}
+  #modal[data-kind=life-puppy-cover] .little-life{display:grid;grid-template-columns:1fr 182px;gap:10px}
+  #modal[data-kind=life-puppy-cover] .life-actions{align-self:center;grid-template-columns:1fr;margin-top:42px}
+  .puppy-binding{margin:0 auto}
+  .puppy-binding canvas{width:min(36vw,53dvh,208px)}
+  #modal[data-kind=life-puppy-reader] .dialog-inner{position:relative}
+  #modal[data-kind=life-puppy-reader] .dialog-head{position:absolute;right:10px;top:10px;width:170px}
+  #modal[data-kind=life-puppy-reader] .little-life{display:grid;grid-template-columns:1fr 170px;gap:10px}
+  .puppy-leaf{width:min(100%,calc(72dvh - 24px))}
+  .puppy-controls{flex-wrap:wrap;align-self:center;margin-top:42px}
+  .puppy-controls output{flex:1 0 100%;order:-1}
+}

@@ -85,19 +85,67 @@ window.FarmTTY=(()=>{
     '  time travel home'
   ].join('\n');
   const months='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
-  const common=['clear','date','exit','help','ls','man','su','sudo','whoami','which'];
+  const common=['clear','date','exit','grep','help','ls','man','su','sudo','whoami','which'];
+  const grepManual=[
+    'grep -R [TEXT] @world',
+    '  Search transcribed pages by line.',
+    '  Leave out TEXT to see every line.',
+    '  -i  Ignore case',
+    '  -n  Show line numbers',
+    '',
+    'grep -R Piper @world',
+    'grep -Rin @world "jack russell"',
+    '',
+    'Shift then 2 types @.'
+  ].join('\n');
+  // @world is a read-only collection of game text. Never open a file or
+  // interpret player input as a regular expression or a host shell command.
+  function grep(args,print){
+    if(!args.length||options(args[0]))return print(grepManual);
+    let flags='';
+    while(args[0]?.startsWith('-')){
+      const option=args.shift();
+      if(option==='--')break;
+      if(!/^-[rRin]+$/.test(option))return print('Unknown option. Try man grep.','tty-error');
+      flags+=option;
+    }
+    const target=args.indexOf('@world');
+    if(!/[rR]/.test(flags)||target<0||target!==0&&target!==args.length-1)
+      return print('Try grep -R Piper @world or man grep.','tty-error');
+    args.splice(target,1);
+    // The touch keyboard has straight quotes. Scans and phone keyboards
+    // often have the curly versions. Keep the original text in results.
+    const straight=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+    let query=straight(args.join(' '));
+    if(/^["']/.test(query)){
+      if(query.length<2||query.at(-1)!==query[0])return print('Close the quote and try again.','tty-error');
+      query=query.slice(1,-1);
+    }
+    const normalize=s=>flags.includes('i')?s.toLowerCase():s;
+    const needle=normalize(query),matches=[];
+    for(const {path,text} of FarmWorldText.files()){
+      text.split(/\r?\n/).forEach((line,i)=>{
+        if(line&&normalize(straight(line)).includes(needle))
+          matches.push(path+':'+(flags.includes('n')?i+1+':':'')+line);
+      });
+    }
+    // One output block keeps all the hits together in the 80-entry log.
+    if(matches.length)print(matches.join('\n'),'tty-program');
+    else print('No matches in @world.','tty-dim');
+  }
   const timeCmd=word=>word==='time'||word==='/sbin/time';
   const options=word=>word==='--help'||word==='-h';
   function candidates(words,admin){
     const [cmd,sub,value]=words;
     if(!words.length)return admin?[...common,'time','/sbin/time']:common;
     if(words.length===1){
-      if(cmd==='man')return ['time','time-travel'];
+      if(cmd==='man')return ['grep','time','time-travel'];
       if(cmd==='ls')return ['/sbin/'];
       if(cmd==='sudo')return ['-s'];
-      if(cmd==='which')return ['time'];
+      if(cmd==='which')return ['grep','time'];
       if(admin&&timeCmd(cmd))return ['travel','when','where','--help'];
     }
+    if(cmd==='grep'&&!words.includes('@world'))return words.length===1?['-R']:['@world'];
     if(admin&&timeCmd(cmd)&&sub==='when'&&words.length===2)
       return [...new Set(FarmVoid.postmarks().flatMap(s=>s.names.toLowerCase().split(' + ')))].sort();
     if(admin&&timeCmd(cmd)&&sub==='travel'){
@@ -132,7 +180,7 @@ window.FarmTTY=(()=>{
     ['Shift',...'zxcvbnm,.','ShiftRight']
   ];
   const nav=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
-  const shifted=k=>({'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','-':'_',':':'~','/':'?',',':'<','.':'>'}[k]||k.toUpperCase());
+  const shifted=k=>({'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','-':'_',':':'~','/':'?',',':'<','.':'>',"'":'"'}[k]||k.toUpperCase());
   const labels={Escape:'Esc',Control:'Ctrl',CapsLock:'Caps',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Shift:'⇧',ShiftRight:'⇧',Backspace:'⌫',' ':'Space',Enter:'↵'};
   const names={Escape:'Escape',Control:'Control',CapsLock:'Caps Lock',ArrowUp:'Previous command',ArrowDown:'Next command',ArrowLeft:'Cursor left',ArrowRight:'Cursor right',Shift:'Shift',ShiftRight:'Right shift',Enter:'Enter',Backspace:'Backspace',' ':'Space'};
   function keyboard(panel){
@@ -155,7 +203,7 @@ window.FarmTTY=(()=>{
       keys.appendChild(row);
     }
     const foot=document.createElement('div');foot.className='tty-foot';
-    for(const k of ['Control',' ','='])button(foot,k);
+    for(const k of ['Control',' ',"'",'='])button(foot,k);
     foot.append(arrows);keys.append(foot);
   }
   function open(back,mobile=false,firstCommand=''){
@@ -233,8 +281,10 @@ window.FarmTTY=(()=>{
       else if(s==='date')print(here());
       else if(s==='echo $PATH')print(run.admin?'/bin:/sbin':'/bin');
       else if(s==='which time')print(run.admin?'/sbin/time':'time not found');
+      else if(s==='which grep')print('/bin/grep');
+      else if(cmd==='grep'||cmd==='/bin/grep')grep(words.slice(1),print);
       else if(cmd==='help'){
-        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
+        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -R Piper @world   search pages\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
       }else if(cmd==='su'||cmd==='sudo'){
         if(s!=='su'&&s!=='sudo -s')return print('Use su or sudo -s.','tty-error');
         if(mobile&&!paired())return print('Connect to a laptop first.','tty-error');
@@ -247,7 +297,8 @@ window.FarmTTY=(()=>{
         if(s==='ls /sbin'||s==='ls /sbin/')return print('time','tty-program');
         print('ls: no such directory','tty-error');
       }else if(cmd==='man'){
-        if(s==='man time')print(manual);
+        if(s==='man grep')print(grepManual);
+        else if(s==='man time')print(manual);
         else if(s==='man time-travel'||s==='man time travel')print(travelManual);
         else print('Try man time or man time-travel.');
       }else if(timeCmd(cmd)){
