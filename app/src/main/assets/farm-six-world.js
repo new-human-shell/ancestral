@@ -575,8 +575,9 @@ window.FarmSixWorld=(()=>{
     function draw(t,dt,play,speaker){
       if(closed||battle||!walk)return;
       if(play)clock+=dt;
-      if(jam)return jam.draw(d,clock,play);
+      if(jam){FarmSixPlaces.wings(d,clock,s.map);return jam.draw(d,clock,play);}
       const film=cinema,age=film?clock-film.at:0;
+      if(film&&film.kind!=='paper'&&film.kind!=='tapes')FarmSixPlaces.wings(d,clock,s.map);
       if(film?.kind==='tapes'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.tapes(d,age,film.playing);return;
@@ -654,7 +655,7 @@ window.FarmSixWorld=(()=>{
     function tap(e){
       if(mode!=='field')return;
       const r=canvas.getBoundingClientRect();
-      walk.tap((e.clientX-r.left)*352/r.width,(e.clientY-r.top)*216/r.height);
+      walk.tap((e.clientX-r.left)*352/r.width,(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2);
     }
     function close(){closed=true;halt();jam?.stop();battle?.stop();}
     return {enter,draw,input,up,tap,halt,pause,close,playScene:i=>trigger(i)};

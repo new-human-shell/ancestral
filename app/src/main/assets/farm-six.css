@@ -108,3 +108,18 @@
   #modal .six-right button,#modal .six-list button{font-size:17px}
   #modal .six-roster canvas{width:25px}
 }
+
+/* Take all available vertical room on phones. The camera grows in whole
+   world pixels. Every scene keeps the same horizontal scale and controls. */
+@media(max-aspect-ratio:7/6),(max-width:479px){
+  #modal .six-game[data-screen] .six-display{
+    height:min(var(--six-stage),150vw,900px);display:grid;place-items:center;overflow:hidden;
+  }
+  #modal .six-game[data-screen] .six-display canvas{
+    width:min(100%,calc(var(--six-stage)*352/216));height:100%;aspect-ratio:auto;min-height:0;
+  }
+}
+@media(min-aspect-ratio:7/6) and (min-width:480px){
+  #modal .six-game[data-screen] .six-display{height:auto;display:block}
+  #modal .six-game[data-screen] .six-display canvas{height:auto;aspect-ratio:352/216}
+}

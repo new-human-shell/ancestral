@@ -11,9 +11,9 @@ window.FarmSixWalk=(()=>{
   const facing=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
   // One world pixel spans two canvas pixels, as in the bedroom and combat.
   // Keep the camera aligned to whole sprite pixels all the way through the gate.
-  function view(map,x,y){
+  function view(map,x,y,pad=0){
     return {left:clamp(round(x-W/(2*SCALE)),0,map.w-W/SCALE),
-      top:clamp(round(y-68),0,map.h-H/SCALE),scale:SCALE};
+      top:clamp(round(y-68),pad/SCALE,map.h-(H+pad)/SCALE),scale:SCALE};
   }
   // Last frame of the portal walk. The other entrances are a narrow
   // auditorium aisle, the dock and the hall, with room to stand in pairs.
@@ -26,7 +26,7 @@ window.FarmSixWalk=(()=>{
     const map=FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
-    let cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
+    let pad=0,cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
     let arriving=x===map.spawn[0]&&y===map.spawn[1];
     // Count actual distance, so a slow phone, a menu or a blocked path never
@@ -64,7 +64,7 @@ window.FarmSixWalk=(()=>{
     }
     function camera(){
       // Look a little farther into the room as the family comes into view.
-      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y));
+      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y,pad));
     }
     // A four-pixel flood, then visibility shortcuts. Blocked ground taps
     // resolve to the closest reachable floor, even across a split doorway.
@@ -356,7 +356,8 @@ window.FarmSixWalk=(()=>{
     }
     function paint(d,t,dt,speaker,lights,list,playing){
       d.save();d.imageSmoothingEnabled=false;
-      d.beginPath();d.rect(0,0,W,H);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
+      pad=(d.canvas.height-H)/2;camera();
+      d.beginPath();d.rect(0,-pad,W,H+pad*2);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t,lights);
       const a=FarmPlacesArt.kit(d.canvas);
       if(playing)trailMarks(a,t);
@@ -369,7 +370,7 @@ window.FarmSixWalk=(()=>{
       for(const p of list){
         if(p.type==='talk'||!playing&&p.type==='memory')continue;
         const [u,v]=spot(p);
-        if(u>cameraX-36&&u<cameraX+W/SCALE+36&&v>=cameraY-10&&v<cameraY+H/SCALE+54)actors.push({p,x:u,y:v});
+        if(u>cameraX-36&&u<cameraX+W/SCALE+36&&v>=cameraY-pad/SCALE-10&&v<cameraY+(H+pad)/SCALE+54)actors.push({p,x:u,y:v});
       }
       actors.sort((a,b)=>a.y-b.y);
       for(const actor of actors){
@@ -401,6 +402,7 @@ window.FarmSixWalk=(()=>{
     // Hold the field camera through an encounter. Keep the campus under
     // the party and hide navigation markers while the player picks moves.
     function backdrop(d,t){
+      pad=(d.canvas.height-H)/2;camera();
       d.save();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t);d.restore();
     }

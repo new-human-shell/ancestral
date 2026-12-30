@@ -66,6 +66,7 @@ window.FarmSixPlaces=(()=>{
   }
   function get(i){return cache[i]||(cache[i]=build(i,false));}
   function arena(d,i,t,lights=0){
+    wings(d,t,i);
     if(!battles[i])battles[i]=build(i,true);
     battles[i].draw(d,t,lights);
   }
@@ -1069,5 +1070,30 @@ window.FarmSixPlaces=(()=>{
       for(let k=0;k<6;k++)fire(a,k%2?338:14,98+43*Math.floor(k/2),6+k);
     }
   }
-  return {get,arena};
+  // Vignettes have a fixed composition. Extend their stage into the sky
+  // and foreground, keeping heads, touch targets and lettering at 1:1.
+  function wings(d,t,i){
+    const pad=(d.canvas.height-216)/2;
+    if(!pad)return;
+    const theater=i===2,night=i===4;
+    const top=night?'#14122c':theater?'#31172e':'#162646';
+    d.save();
+    function bar(x,y,w,h,c){d.fillStyle=c;d.fillRect(x,y,w,h);}
+    bar(0,-pad,352,pad,top);bar(0,216,352,pad,night?'#211934':theater?'#442034':'#162439');
+    for(let j=0;j<92;j++){
+      const a=(19*j+Math.round(3*Math.sin(t+j)))%352;
+      const b=(j*31+Math.floor(t*4))%161;
+      bar(a,-b-2,j%4?1:2,2,j%3?'#ffffff36':'#ffcc8975');
+    }
+    for(let y=220;y<216+pad;y+=16){
+      bar(0,y,352,1,'#060b20a0');bar(0,y+1,352,1,'#ffeeba17');
+      for(let x=y%32?0:23;x<352;x+=48)bar(x,y+1,1,15,'#080d247d');
+    }
+    for(const y of [-4,216]){
+      bar(0,y,352,4,'#0d1020');bar(0,y+1,352,1,'#cb985c');
+      for(let j=0;j<352;j+=32)bar(j+15,y,3,3,'#ffe9af');
+    }
+    d.restore();
+  }
+  return {get,arena,wings};
 })();

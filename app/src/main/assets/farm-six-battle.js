@@ -879,19 +879,21 @@ window.FarmSixBattle=(()=>{
   }
   function paint(a,s,background,t,event,p,done,mode,reduced){
     const {d,r,e,box}=a;
+    const pad=(d.canvas.height-216)/2;
     d.save();background(d,t);
-    r(0,0,352,216,s.index===10?'#10102c68':'#15113235');
+    r(0,-pad,352,d.canvas.height,s.index===10?'#10102c68':'#15113235');
     for(const u of s.drawOrder)drawUnit(a,s,u,t,event,p,done);
     if(event?.stage)phone(a,event,p,t,reduced);
     else if(event)effect(a,event,p,t,reduced);
     // Canvas text uses the compact 3×5 alphabet at two pixels per dot.
+    d.save();d.translate(0,-pad);
     r(0,0,352,23,navy);r(0,23,352,1,rust);
     label(a,24,6,'BOND',cream);
     for(let i=0;i<6;i++)box(46+i*10,5,9,13,i<s.bond?mint:blue,ink,i<s.bond?white:gray);
     const target=s.target;
     if(done){
       const won=s.outcome==='win';
-      label(a,228,6,won?'TOGETHER':'SEPARATED',won?mint:rose);
+      label(a,228,6,won?'TOGETHER':'SEPARATED',won?mint:rose);d.restore();
       box(75,71,202,54,navy,won?gold:rose,blue);
       label(a,176,82,won?'YOU MADE IT':'PARTY DOWN',won?gold:rose);
       label(a,176,102,won?'ONE MORE VISIT':'TRY A NEW PLAN',white);
@@ -902,7 +904,7 @@ window.FarmSixBattle=(()=>{
     }else{
       const phase=target.phase?' P'+(target.phase+1):'';
       const title=target.name.toUpperCase()+phase+' '+target.hp+' HP';
-      label(a,228,6,title,gold);
+      label(a,228,6,title,gold);d.restore();
     }
     let note=done?s.turns+' TURNS':event?event.name.toUpperCase():s.actor.name.toUpperCase()+'     YOUR TURN';
     if(!event&&!done){
@@ -937,6 +939,7 @@ window.FarmSixBattle=(()=>{
       else if(event.action==='pair')note=event.a.name.toUpperCase()+' AND '+event.helper.name.toUpperCase()+'    '+note;
       else if(event.a.id==='jarrod'&&event.action==='hit')note='JARROD    GUITAR SOLO BY ZOOM';
     }
+    d.translate(0,pad);
     r(0,192,352,24,navy);r(0,192,352,1,rust);
     label(a,176,199,note,event?.tone||cream);
     d.restore();
@@ -1122,7 +1125,7 @@ window.FarmSixBattle=(()=>{
     function select(e){
       if(event||done||mode!=='main')return;
       const b=canvas.getBoundingClientRect();
-      const x=(e.clientX-b.left)*352/b.width,y=(e.clientY-b.top)*216/b.height;
+      const x=(e.clientX-b.left)*352/b.width,y=(e.clientY-b.top)*canvas.height/b.height-(canvas.height-216)/2;
       const target=s.enemies.find(u=>alive(u)&&Math.abs(x-u.x)<31&&y>=u.y-50&&y<=u.y+14);
       if(target){s.target=target;sound('click');}
     }

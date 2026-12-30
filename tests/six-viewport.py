@@ -27,7 +27,8 @@ def run(browser):
             const original=frame(),[head,scene,tray]=original;
             if(head[1]<-1||tray[1]+tray[3]>innerHeight+1||
                scene[0]<-1||scene[0]+scene[2]>innerWidth+1||
-               Math.abs(scene[3]-scene[2]*216/352)>1||
+               scene[3]+1<scene[2]*216/352||
+               (innerWidth<=460&&innerHeight>=540&&scene[3]<Math.min(innerHeight-head[3]-tray[3],1.49*innerWidth)-1)||
                (innerWidth<=460&&innerHeight>=540&&scene[2]<innerWidth-1))
                 throw Error('Opening does not fit '+JSON.stringify(original));
             function check(){
