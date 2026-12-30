@@ -33,7 +33,7 @@ window.FarmSixQuest=(()=>{
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
       ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','Yahweh · The Void'],
-      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['wing','Ben Giver of Yahoo'],['encore','One more game']]]
+      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['wing','Ben Giver of Yahoo'],['encore','One more game']]]
   ];
   let active;
   const pinKey='sixFeetApartManual',pin=()=>FarmLife.get(pinKey,null);
@@ -600,8 +600,9 @@ window.FarmSixQuest=(()=>{
           if(replay==='center'){s.college.tracks.push('judy');s.college.guest='judy';}
         }
       }
-      if(['wing','nameless','encore'].includes(replay)){
-        Object.assign(s,{map:5,seen:5,done:[...stops],atNameless:true,reunion:true,nameless:{step:replay==='encore'?5:replay==='wing'?4:0},college:{completed:true,guest:'judy',tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}});
+      if(['wing','nameless','invitation','encore'].includes(replay)){
+        const chapterStep={wing:4,invitation:2,encore:5,nameless:0}[replay];
+        Object.assign(s,{map:5,seen:5,done:[...stops],atNameless:true,reunion:true,nameless:{step:chapterStep},college:{completed:true,guest:'judy',tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}});
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){

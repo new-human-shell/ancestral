@@ -13,6 +13,9 @@ def run(browser):
     ev=p.evaluate
     ev("""()=>{
       FarmLife.set('sixMusic','silent');
+      FarmSixQuest.open('invitation');
+      modal.querySelector('[data-skip-duet]').click();
+      if(FarmLife.get('sixFeetApart'))throw Error('Test invitation leaked');
       FarmSixQuest.open('void');
       const root=modal.querySelector('.six-game');
       window.peers=[];window.messages=[];window.events=[];window.saves=[];window.trips=[];
@@ -91,6 +94,28 @@ def run(browser):
     ev("check('wait')")
     p.keyboard.press('Escape')
     assert ev("events.join()")=='cancel'
+    ev("""()=>{
+      progress={};events=[];launch();click('Get a group together');check('group');
+      click('Mei');click('Find a day');check('group');click('Ramya');click('Find a day');check('roll');
+      const n=progress.duet.number;
+      write(39,'mei','Mon '+n);
+      write(40,'mei','Mon '+n);
+      write(41,'ramya','Mon '+n,{to:'mei'});
+      click('Check for replies');check('roll');
+      click('Save & leave');progress=JSON.parse(saves.at(-1));launch();check('roll');
+      write(42,'ramya','Tue '+n);
+      click('Check for replies');check('roll');
+      if(!overlay().innerText.includes('Different days'))throw Error('Missed conflict');
+      write(43,'mei','Tue '+n);
+      click('Check for replies');check('answer');
+      write(44,'mei','Wed '+n);
+      click('Tuesday works');check('roll');
+      write(45,'ramya','Wed '+n);
+      click('Check for replies');check('answer');
+      click('Wednesday works');
+      if(progress.duet.seats!==3||progress.duet.day!=='Wednesday'||trips.length)throw Error('Group size');
+      if(Object.keys(progress.duet).length!==2)throw Error('Kept the guest list');
+    }""")
     assert not errors, errors
     p.close()
 
@@ -102,15 +127,17 @@ def run(browser):
         {'op':'phonePrompt','args':['+12025550117']}]
     p.close()
     pair_test(browser)
+    pair_test(browser,group=True)
 
 
-def pair_test(browser):
+def pair_test(browser,group=False):
+    members=['mei','ramya','jason'] if group else ['mei','ramya']
     shared=[]
     def relay(q):
         assert q['family']
         if q['op']=='send':
             shared.append(dict(id=len(shared)+1,who=q['as'],to=q['other'],kind=q['kind'],line=q['line'],at=1798462800000))
-        return dict(state='together',as_=q['as'],other=q['other'],inbox=shared,seq=len(shared),visitors={},people=['mei','ramya'],roster=['mei','ramya'])
+        return dict(state='together',as_=q['as'],other=q['other'],inbox=shared,seq=len(shared),visitors={},people=members,roster=members)
     def player(role,other,letter):
         p,errors=day['household'](browser,14,15,vacation=True)
         p.expose_function('relay',relay)
@@ -132,7 +159,8 @@ def pair_test(browser):
         return p,errors
     a,ea=player('mei','ramya','a')
     b,eb=player('ramya','mei','b')
-    a.evaluate("""()=>{
+    c,ec=player('jason','mei','c') if group else (None,[])
+    a.evaluate("""group=>{
        FarmLife.set('sixMusic','silent');
        FarmSixQuest.open('void');
        const root=modal.querySelector('.six-game');
@@ -140,8 +168,11 @@ def pair_test(browser):
        FarmSixDuet.start({root,state,save(){},done:()=>window.finished=true,cancel(){},
          button(parent,label,fn){const el=document.createElement('button');el.textContent=label;el.onclick=fn;parent.append(el);return el;}
        });
-       [...root.querySelectorAll('[data-duet] button')].find(b=>b.textContent==='Ramya').click();
-    }""")
+       const go=label=>[...root.querySelectorAll('[data-duet] button')].find(b=>b.textContent===label).click();
+       if(group)go('Get a group together');
+       go('Ramya');
+       if(group){go('Jason');go('Find a day');}
+    }""",group)
     assert len(shared)==0
     number=a.evaluate('state.duet.number')
     b.evaluate("""n=>{
@@ -150,14 +181,29 @@ def pair_test(browser):
       modal.querySelector('.porch-box').value='Saturday '+n;
       modal.querySelector('[data-choice=porch-send]').click();
     }""",number)
-    for i in range(10):
+    if group:
+        for _ in range(3):
+            b.clock.run_for(200)
+            a.clock.run_for(500)
+        assert a.locator('[data-duet=roll]').count()
+        c.evaluate("""n=>{
+          FarmTogether.thread('mei');
+          modal.querySelector('[data-choice=porch-note]').click();
+          modal.querySelector('.porch-box').value='Saturday '+n;
+          modal.querySelector('[data-choice=porch-send]').click();
+        }""",number)
+    for i in range(16):
+        if group:c.clock.run_for(100)
         b.clock.run_for(100)
         a.clock.run_for(500)
         if a.evaluate("!!modal.querySelector('[data-duet=answer]')"):break
     assert not ea and not eb,(ea,eb)
     a.evaluate("modal.querySelector('[data-duet=answer] button').click()")
     assert a.evaluate("window.finished&&state.duet.day==='Saturday'")
-    assert len(shared)==1
+    assert len(shared)==(2 if group else 1)
+    if group:
+        assert a.evaluate('state.duet.seats===3') and not ec,ec
+        c.close()
     a.close();b.close()
 
 

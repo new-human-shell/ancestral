@@ -198,7 +198,12 @@ window.FarmSixNameless=(()=>{
     function connect(){
       duet=FarmSixDuet.start({root,button,rehearsal,state:s,save:checkpoint,
         done(){duet=null;say([['jason',day()+'.'],['jarrod','Did you get that off the tape?'],
-          ['jason','No. I had to wait for an answer.'],['luna','Look. The clock.']],advance);},
+          ['jason','No. I had to wait for an answer.'],
+          ...(s.duet?.seats?[
+            ['luna','How many chairs?'],
+            ['jason',s.duet.seats+'.'],
+            ['luna','I’ll get mine.']]:[]),
+          ['luna','Look. The clock.']],advance);},
         cancel(){duet=null;resume();},leave});
     }
     function quiz(k){
@@ -278,6 +283,7 @@ window.FarmSixNameless=(()=>{
       ],()=>{
         panel('return',day()+' · Side B');
         text('p','FOR MY DAD AND HIS FRIEND. PLEASE RETURN BY '+day().toUpperCase()+'.');
+        if(s.duet?.seats)text('p',day()+'   ·   '+s.duet.seats+' chairs');
         act('Put the sticker on',()=>{stop();done();});
       },'home');
     }
@@ -429,7 +435,9 @@ window.FarmSixNameless=(()=>{
     }
     build();
     if(s.step===5)finish();
-    else if(s.step===4&&rehearsal&&!s.xy)reveal();
+    else if(s.step===2&&rehearsal&&!s.xy){
+      walk.stop();s.xy=[506,261];build();connect();
+    }else if(s.step===4&&rehearsal&&!s.xy)reveal();
     else if(!s.intro&&s.step===0){
       score.cue('hall');say(intro,()=>{s.intro=true;checkpoint();resume();});
     }else resume();

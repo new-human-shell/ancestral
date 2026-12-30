@@ -113,12 +113,32 @@ window.FarmSixDuet=(()=>{
       // Keep the next confirming press away from a send, test skip or exit.
       overlay.tabIndex=-1;overlay.focus({preventScroll:true});
     }
+    function groupOptions(selected=[]){
+      page('group','Who should be there?',pick,'SAVE A SEAT');
+      const peers=members();
+      selected=selected.filter(k=>peers.includes(k));
+      text('p','Pick at least two friends. You’ll all have to agree on a day. No invitations go out automatically.');
+      for(const peer of peers){
+        const checked=selected.includes(peer);
+        const b=action((checked?'✓  ':'')+name(peer),()=>{
+          const scroll=overlay.scrollTop;
+          groupOptions(checked?selected.filter(id=>id!==peer):[...selected,peer]);
+          overlay.scrollTop=scroll;
+          [...overlay.querySelectorAll('[data-peer]')].find(b=>b.dataset.peer===peer)?.focus({preventScroll:true});
+        });
+        b.setAttribute('aria-pressed',String(checked));
+        b.dataset.peer=peer;
+      }
+      action('Find a day',()=>invite(selected[0],selected),true).disabled=selected.length<2;
+      footer();
+    }
     function pick(){
-      page('pick','One more part',card&&connected(card)?listen:undefined);
+      page('pick','One more part',card&&connected(card)&&!card.group?listen:undefined);
       const peers=members();
       if(peers.length){
         text('p','“We should get together sometime.” How many times have you said that?');
         text('p','Pick someone to ask for a day. They’ll need to answer from their own account.');
+        if(peers.length>1)action('Get a group together',()=>groupOptions(),true);
         for(const peer of peers)action(name(peer),()=>invite(peer));
       }else{
         text('p','Who would you like to see? Connect with them in Play together. Then come back here to ask them for a day.');
@@ -127,10 +147,10 @@ window.FarmSixDuet=(()=>{
       }
       footer();
     }
-    function invite(peer){
-      if(!members().includes(peer))return pick();
+    function invite(peer,group){
+      if(!members().includes(peer)||group?.some(id=>!members().includes(id)))return pick();
       const after=FarmTogether.inbox().reduce((n,e)=>Math.max(n,e.id),0);
-      card={as:FarmLife.role,peer,after,number:ticket()};
+      card={as:FarmLife.role,peer,after,number:ticket(),...(group?{group} : {})};
       if(!rehearsal){state.duet=card;save();}
       listen();
     }
@@ -158,7 +178,49 @@ window.FarmSixDuet=(()=>{
       },true);
       footer();
     }
+    // One invitation, one fresh reply from each linked seat. The newest
+    // valid reply replaces an earlier day if somebody needs to reschedule.
+    function replies(){
+      if(!Array.isArray(card?.group)||card.as!==FarmLife.role||card.group.length<2||
+          new Set(card.group).size!==card.group.length)return [];
+      return card.group.map(peer=>answer({...card,peer}));
+    }
+    function commonDay(answers){
+      return answers.length&&answers.every(day=>day===answers[0])?answers[0]:null;
+    }
+    function rollCall(){
+      const peers=members(),group=card.group;
+      if(!Array.isArray(group)||card.as!==FarmLife.role||group.some(id=>!peers.includes(id))||group.length<2||
+          !group.includes(card.peer)||new Set(group).size!==group.length)return pick();
+      const votes=replies(),day=commonDay(votes);
+      if(day)return agree(day);
+      page('roll','Getting the band back together',undefined,String(card.number));
+      const conflict=new Set(votes.filter(Boolean)).size>1;
+      text('p',conflict?'Different days. Ask who can move. A new answer replaces the old one.':
+        'Ask each person for a day. When everybody picks the same one, the clock will start.');
+      text('p','Each friend writes you a letter in Ancestral, like “Friday '+card.number+'”.');
+      for(const [i,peer] of group.entries()){
+        action(name(peer)+'   ·   '+(votes[i]||'Ask'),()=>{
+          card.peer=peer;
+          page('contact','Ask '+name(peer),listen,String(card.number));
+          text('p',question());
+          text('p','They can reply in Phone → Messages → '+name(card.as)+' → Write a letter.');
+          action('Review a text',()=>phone(true));
+          action('Call by phone',()=>phone(false));
+          footer();
+        });
+      }
+      function check(){
+        if(!shown()||document.hidden)return;
+        if(group.some(id=>!members().includes(id))||votes.join()!==replies().join())listen();
+      }
+      timer=setInterval(check,1200);
+      action('Check for replies',()=>{if(!rehearsal)FarmTogether.flush();check();});
+      action('Change the group',()=>groupOptions(group));
+      footer();
+    }
     function listen(){
+      if(card?.group)return rollCall();
       if(!connected(card))return pick();
       const day=answer(card);
       if(day)return agree(day);
@@ -185,14 +247,17 @@ window.FarmSixDuet=(()=>{
       footer();
     }
     function agree(day){
-      page('answer',name(card.peer)+' suggested '+day,undefined,day.toUpperCase());
+      page('answer',card.group?'Everybody can make it on '+day:name(card.peer)+' suggested '+day,undefined,day.toUpperCase());
       text('p','Does '+day+' work for you?');
       action(day+' works',()=>{
-        if(answer(card)!==day)return listen();
-        if(!rehearsal){state.duet={day};save();}
+        if((card.group?commonDay(replies()):answer(card))!==day)return listen();
+        if(!rehearsal){
+          state.duet=card.group?{day,seats:card.group.length+1}:{day};
+          save();
+        }
         end(done);
       },true);
-      action('Try another day',()=>invite(card.peer));
+      action('Try another day',()=>invite(card.peer,card.group));
       action('Ask someone else',pick);
       text('p','Nothing goes out from here. Tell them what you decide.');
       footer();
@@ -204,7 +269,7 @@ window.FarmSixDuet=(()=>{
       action('Tell the others',()=>end(done),true);
       action('Ask someone else',pick);
       footer();
-    }else if(connected(card))listen();else pick();
+    }else if(connected(card)||card?.group)listen();else pick();
     return {stop,back(){if(shown())back();return true;}};
   }
   return {start};
