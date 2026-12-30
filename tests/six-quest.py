@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import runpy
+import re
 
 from playwright.sync_api import sync_playwright
 
@@ -13,13 +14,38 @@ def run(browser):
     with local_assets(browser,day) as local:
         exercise(local)
 
+def real_clock_script(source):
+    """Same driver and state assertions, but never manufacture an animation frame."""
+    if 'const calls=new Map();' in source:
+        start=source.index('      const calls=new Map();')
+        end=source.index('      const attach=FarmSixMusic.attach;',start)
+        source=source[:start]+"""      // Real RAF and setTimeout: time advances at wall-clock speed.
+      window.timeStep=async(dt=50)=>{await new Promise(resolve=>setTimeout(resolve,dt));};
+"""+source[end:]
+        for function in ('dialogue','navigate','combat','playPoint'):
+            source=source.replace('window.'+function+'=','window.'+function+'=async ')
+        source=source.replace('heard.push(text);','if(heard.at(-1)!==text)heard.push(text);')
+        source=source.replace('          const idx=0;',"""          // Wait for each common typewriter box exactly as a reader would.
+          for(let j=0;j<400&&CSS.highlights?.has('farm-unread');j++)await new Promise(r=>setTimeout(r,50));
+          const idx=0;""")
+    source=re.sub(r'\b(timeStep|dialogue|combat|navigate|playPoint)\(',r'await \1(',source)
+    if 'await ' in source:
+        source=re.sub(r'^(\s*)(?=\(\)\s*=>|[ni]\s*=>)',r'\1async ',source,count=1)
+    return source
+
+
 def exercise(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
+    real_time=os.getenv('SIX_REALTIME')=='1'
+    if real_time:
+        p.clock.resume()
+    def ev(source,*args):
+        return p.evaluate(real_clock_script(source) if real_time else source,*args)
     p.set_default_timeout(4000)
     p.evaluate(Path(__file__).with_name('six-path-driver.js').read_text())
     for name in ('college','void','final','nameless'):
         p.evaluate(Path(__file__).with_name('six-'+name+'-driver.js').read_text())
-    p.evaluate("""() => {
+    ev("""() => {
       // Contacts and real photos have their own isolated tests. Play the
       // remaining game with the normal save and no outbound actions.
       const origin=FarmSixNameless.start;
@@ -209,7 +235,7 @@ def exercise(browser):
     }""")
     assert not errors,errors
     for i in [10,11,10]:
-        p.evaluate("""n=>{
+        ev("""n=>{
           for(let i=0;i<8;i++){
             const old=[...FarmLife.get('sixFeetApart').done];
             navigate(n);dialogue();
@@ -222,26 +248,26 @@ def exercise(browser):
     for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,3,0,2,1,8,9],
                               [4,5,6,7,0,1,3,2,8,9],[0,1,2,3,4,6,5],[0,1,2]),1):
         for i in order:
-            saved=p.evaluate("FarmLife.get('sixFeetApart')")
+            saved=ev("FarmLife.get('sixFeetApart')")
             if n*10+i in saved["done"]: continue
             assert saved['map']==n, saved
             print('Room',n,'stop',i,flush=True)
             if n==4 and i==5:
-                p.evaluate("""() => {
+                ev("""() => {
                     const click=label=>Array.from(modal.querySelectorAll('.six-controls button')).find(b=>b.innerText.trim()===label).click();
                     pick('#farm-telephone');click('YHWH');pick('[data-cloud-talk]');
                     for(let i=0;i<10&&role()==='say';i++){heard.push(modal.innerText);pick('.six-next');timeStep();}
                     click('Back');
                 }""")
-            p.evaluate("i=>playPoint(i)",i)
+            ev("i=>playPoint(i)",i)
             assert not errors,errors
-    cues=p.evaluate("cues")
+    cues=ev("cues")
     assert cues[:3]==['jarrod','silence','jason'],cues
     assert cues.index('principal') < cues.index('future') < cues.index('boss') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
     assert cues.index('final') < cues.index('band') < cues.index('ben') < cues.index('wing') < cues.index('credits'),cues
     assert cues.count('victory')>=15,cues
     assert {'battle','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
-    heard=' '.join(p.evaluate("heard"))
+    heard=' '.join(ev("heard"))
     for stale in ['Bad sectors','I took attendance','Sign-out sheet','Attendance file','Clocked out','signing them out']:
         assert stale not in heard,stale
     assert 'Wanna come over after school?' in heard and 'I watched you write it.' in heard
@@ -249,11 +275,11 @@ def exercise(browser):
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
     for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase
-    result=p.evaluate("FarmLife.get('sixFeetApart')")
-    saves=p.evaluate("FarmSixProgress.entries().map(e=>({kind:e.kind,at:e.at,thumb:e.thumb?.slice(0,23)}))")
+    result=ev("FarmLife.get('sixFeetApart')")
+    saves=ev("FarmSixProgress.entries().map(e=>({kind:e.kind,at:e.at,thumb:e.thumb?.slice(0,23)}))")
     assert 1<=len(saves)<=30 and all(e['kind']=='auto' and e['thumb']=='data:image/jpeg;base64,' for e in saves),saves
     assert all(saves[i-1]['at']>=saves[i]['at'] for i in range(1,len(saves))),saves
-    assert p.evaluate("FarmSixProgress.entries()[0].state.ended"),result
+    assert ev("FarmSixProgress.entries()[0].state.ended"),result
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and set(result['wins'])==set(range(12)),result
     # On foot a patrol can touch us before we reach the intended chest.
     assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,8,11,9,10]
@@ -262,13 +288,13 @@ def exercise(browser):
     assert result['trailer']['completed'] and not result['split'],result
     assert len(set(result.get('patrols',[])))==result.get('skirmishes',0),result
     assert result['yard']['completed'] and result['exchange']['completed']
-    assert sorted(p.evaluate('gardenFights'))==[38,39,40,41,42,43]
+    assert sorted(ev('gardenFights'))==[38,39,40,41,42,43]
     assert result['garden']['completed'] and result['garden']['stars']==3
     assert result['post']['completed']
     assert result['backstage']['completed'] and result['fights']>=22
     assert result['riff']==[52,55,59,57],result
     assert len(result['items'])==7 and not errors
-    assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
+    assert ev("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
     p.close()
 
 
@@ -276,4 +302,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM_EXECUTABLE') or os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS full cartridge, school paths, eight recordings, final battle and opted-in checkpoint journal')
+    print('PASS full cartridge, school paths, eight recordings, final battle and opted-in checkpoint journal' + (' at normal wall-clock speed' if os.getenv('SIX_REALTIME')=='1' else ''))

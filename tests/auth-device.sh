@@ -84,6 +84,8 @@ cat > app/src/main/assets/fixture.js <<'JS'
   });
   try {
     (await find('#farm-settings')).click();
+    (await find('#kit-family')).click();
+    await find('nav [data-tab=home][aria-current=page]');
     if(localStorage.getItem('fixture-installed')==='yes'){
       stage='restart';
       await until(()=>count()==='5' && $(card).textContent.includes('Test title'));

@@ -1,0 +1,27 @@
+name: Ancestral complete real-time story
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-real-clock:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[story-realtime]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install browser test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/story-py"
+          "$RUNNER_TEMP/story-py/bin/pip" install -q playwright
+          echo "$RUNNER_TEMP/story-py/bin" >> "$GITHUB_PATH"
+          echo "CHROMIUM=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: Traverse the whole story in actual time, with no outgoing messages
+        env:
+          SIX_REALTIME: "1"
+          PYTHONUNBUFFERED: "1"
+        run: python3 tests/six-quest.py

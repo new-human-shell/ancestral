@@ -101,10 +101,12 @@ async function launch(clear = false, walk = false, story = false) {
   socket.send(JSON.stringify({id: ++serial, method: "Runtime.enable"}));
   await until('playable farm', () => evaluate(`
     document.readyState !== 'loading' && window.FarmGame?.isOpen() &&
-    FarmGame.inspect().scene === 'outside' &&
     document.querySelector('#farm-right')?.getBoundingClientRect().width > 0
   `));
   if (walk) {
+    // A saved or time-dependent start may legitimately be indoors.
+    await evaluate('FarmGame.lane()');
+    await until('outside walking fixture',()=>evaluate("FarmGame.inspect().scene === 'outside' && !document.querySelector('dialog[open]')"));
     const start = await evaluate('FarmGame.inspect().player.x');
     const point = await evaluate(`(() => {
       const pad = document.querySelector('#farm-right').getBoundingClientRect();
