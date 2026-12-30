@@ -83,7 +83,8 @@ def run(browser):
         closeModal();
         FarmLife.set('sixMusic', 'remix');
         FarmLife.set('sixFeetApart', {...FarmLife.get('sixFeetApart'), phase:'team'});
-        FarmSixQuest.open();
+        // Explicit replay still offers the old save beside the opening.
+        FarmSixQuest.open(true);
     }""")
     playing('marle')
     assert 'COVID' in game.locator('.six-controls').inner_text()

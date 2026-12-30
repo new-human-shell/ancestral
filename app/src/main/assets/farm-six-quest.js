@@ -30,7 +30,9 @@ window.FarmSixQuest=(()=>{
       ['registrar','Registrar'],['lastcall','Last Call'],['final','Modernity']]]
   ];
   let active;
-  function open(replay=true){
+  // A second tap on Jarrod or his console continues the last checkpoint.
+  // Only the confirmed restart passes true. Chapter names are isolated previews.
+  function open(replay=false){
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-screen data-score="mute">'+
       '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+

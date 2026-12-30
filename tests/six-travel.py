@@ -32,6 +32,18 @@ def run(browser):
     assert p.locator(".six-game").is_visible()
     assert p.locator('[aria-label="Replay a scene"]').is_visible()
     assert "COVID" in p.locator(".six-controls").inner_text()
+    # Leave at the first checkpoint, then talk to Jarrod in the actual
+    # house. A second visit must never silently start the opening over.
+    p.evaluate("""() => {
+        for(let i=0;i<64&&modal.querySelector('.six-next');i++)
+            modal.querySelector('.six-next').click();
+    }""")
+    assert "Call Ramya" in p.locator(".six-controls").inner_text()
+    day["click"](p, ".six-game [data-exit]")
+    p.clock.run_for(250)
+    day["walk"](p, "person", "past:neighbor-jarrod", "modal")
+    assert "Call Ramya" in p.locator(".six-controls").inner_text()
+    assert not p.locator("[data-resume]").count()
     assert not errors, errors
     p.close()
 
