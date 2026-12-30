@@ -82,6 +82,15 @@ def run(browser):
     def output():return page.locator('.tty-log > div').last.text_content()
     assert 'Puppy Love' in output() and 'Only Piper will do.' in output()
     assert 'A note on the other console' not in output()
+    folder='US/NC/Wilmington/Susie and Mark/upstairs bookcase/Manila Folder/'
+    for i in range(1,9):
+        assert folder+f'{i:02}.txt:' in output()
+    submit('grep -R "gears we never use" @world')
+    assert folder+'01.txt:Life is like a 10 speed bicycle' in output()
+    submit('grep -Ri @world "microwaved bunny"')
+    assert folder+'02.txt:' in output() and 'Microwaved Bunny' in output()
+    submit('grep -Rin "our finest selves" @world')
+    assert folder+'08.txt:' in output() and 'December 17' in output()
     submit('grep -R Piper @world')
     assert 'US/NC/Wilmington/Susie and Mark/' in output() and 'Only Piper will do.' in output()
     submit('grep -Rin @world "jack russell"')

@@ -1,8 +1,7 @@
 /* The shelf copy is a sprite. Once it's open, each leaf uses the untouched
    photograph and the same transcription that Terminal searches. */
 'use strict';
-window.FarmPuppyLove=(()=>{
-  const directory='US/NC/Wilmington/Susie and Mark/upstairs bookcase/Puppy Love/';
+(()=>{
   const pages=[
     [304546,'Hand-drawn cover',`Puppy Love
 By Jason & Susie Wilkes`],
@@ -33,7 +32,6 @@ And usually this is true.
 But when it comes to Mickey,
 Only Piper will do.`]
   ];
-  pages.forEach(([, ,text],i)=>FarmWorldText.register(directory+(i?'0'+i:'00-cover')+'.txt',text));
 
   function cover(c){
     const {rect:r,ellipse:e,poly}=FarmArt.brush(c.getContext('2d'));
@@ -73,77 +71,8 @@ Only Piper will do.`]
     pencil([[70,99],[82,99],[81,95],[78,93],[73,94],[70,98],[70,102],[74,105],[81,105]],green);
   }
 
-  function takeOut(){
-    const root=FarmPage.show('Upstairs bookcase',
-      '<button type="button" class="puppy-binding" aria-label="Open Puppy Love by Jason and Susie Wilkes">'+
-      '<canvas width="96" height="120" aria-hidden="true"></canvas>'+
-      '<span>Jason &amp; Susie Wilkes</span></button>',
-      [['Open Puppy Love',read,'read'],['Put it back',closeModal,'leave']],'puppy-cover');
-    cover(root.querySelector('canvas'));
-    root.querySelector('.puppy-binding').onclick=read;
-  }
-
-  function read(){
-    const root=FarmPage.show('Puppy Love',
-      '<div class="puppy-leaf"><img draggable="false" alt=""><div class="puppy-words" hidden></div></div>'+
-      '<div class="puppy-controls">'+
-      '<button type="button" aria-label="Previous page">‹</button>'+
-      '<output aria-live="polite"></output>'+
-      '<button type="button" aria-label="Show transcription" aria-pressed="false">Aa</button>'+
-      '<button type="button" aria-label="Next page">›</button></div>',[],'puppy-reader');
-    const leaf=root.querySelector('.puppy-leaf'),img=leaf.querySelector('img'),words=leaf.lastElementChild;
-    const [prev,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
-    let current=0,start=null;
-    function paint(){
-      const [source,description,text]=pages[current];
-      img.alt=description+' '+text;
-      img.src='art/puppy-love-'+source+'.webp';
-      words.textContent=text;
-      page.textContent=current?'Page '+current+' / '+(pages.length-1):'Cover';
-      const active=document.activeElement;
-      prev.disabled=current===0;
-      next.disabled=current===pages.length-1;
-      if(active===prev&&prev.disabled)next.focus({preventScroll:true});
-      if(active===next&&next.disabled)prev.focus({preventScroll:true});
-    }
-    function turn(step){
-      if(!pages[current+step])return;
-      current+=step;
-      paint();
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        const edge=step>0?'left center':'right center';
-        leaf.animate([
-          {transformOrigin:edge,transform:'perspective(900px) rotateY('+(step*-38)+'deg)',filter:'brightness(.72)'},
-          {transformOrigin:edge,transform:'none',filter:'brightness(1)'}
-        ],{duration:230,easing:'ease-out'});
-      }
-    }
-    prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);
-    transcript.onclick=()=>{
-      img.hidden=!img.hidden;words.hidden=!img.hidden;
-      transcript.setAttribute('aria-pressed',String(img.hidden));
-      transcript.setAttribute('aria-label',img.hidden?'Show photograph':'Show transcription');
-    };
-    leaf.onpointerdown=e=>{
-      if(!e.isPrimary||e.button!==0)return;
-      start=e;leaf.setPointerCapture(e.pointerId);
-    };
-    leaf.onpointercancel=()=>{start=null;};
-    leaf.onpointerup=e=>{
-      if(start?.pointerId!==e.pointerId)return;
-      const dx=e.clientX-start.clientX,dy=e.clientY-start.clientY;
-      start=null;
-      if(Math.abs(dx)>Math.max(25,Math.abs(dy)))turn(dx<0?1:-1);
-      else if(Math.hypot(dx,dy)<8&&!img.hidden){
-        const box=leaf.getBoundingClientRect();
-        turn(e.clientX<box.left+box.width/2?-1:1);
-      }
-    };
-    root.onkeydown=e=>{
-      if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
-      e.stopPropagation();e.preventDefault();turn(e.key==='ArrowRight'?1:-1);
-    };
-    paint();next.focus({preventScroll:true});
-  }
-  return {takeOut};
+  FarmUpstairsBookcase.add({
+    title:'Puppy Love',slug:'puppy-love',byline:'Jason & Susie Wilkes',cover,
+    pages:pages.map(([number,alt,text])=>({file:number+'.webp',alt,text}))
+  });
 })();

@@ -260,7 +260,10 @@ window.FarmWilmington=(()=>{
       f([[318,183],[323,180],[322,179],[325,180],[325,182],[328,181],[326,184],[327,187],[322,186],[322,184],[318,185]],wood);
       r(322,182,1,1,ink);r(318,183,1,1,ink);
       r(329,172,1,5,linen);r(327,174,5,1,linen);
-      look('wilm-puppy-love',323,215,'Upstairs bookcase','Puppy Love',box(305,163,36,44));
+      // A tabbed folder on the shelf below the spiral binding.
+      frame(313,193,16,8,'#f3cf85');r(313,192,6,2,ink);r(314,193,4,1,gold);
+      r(321,195,6,2,'#d4692c');r(321,198,6,1,teal[1]);r(315,196,4,1,wood);
+      look('wilm-puppy-love',323,215,'Upstairs bookcase','Puppy Love and a manila folder',box(305,163,36,44));
       area('Jason & Mei’s room',8,0,172,156);
       paper(8,172,'#f6ce93','#dea672');windowAt(28,['#1d2537',baltic,'#435b83',blue]);
       picture(79,8);rug(32,64,95,66,violet);

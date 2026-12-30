@@ -158,6 +158,45 @@ def puppy_love(browser):
     assert following.is_disabled()
     p.keyboard.press('ArrowLeft')
     assert photo.get_attribute('src').endswith('304552.webp')
+
+    # One bookcase, two covers. Open the first packet of loose papers offline.
+    p.get_by_role('button', name='Back to bookcase').tap()
+    assert p.locator('.puppy-binding canvas').is_visible()
+    assert p.locator('.manila-binding canvas').is_visible()
+    p.locator('.manila-binding').tap()
+    assert previous.is_disabled()
+    for i, number in enumerate([304554, 304556, 304557, 304558, 304559, 304560, 304561, 304562]):
+        if i == 1:
+            # A leftward swipe on the cover turns to the open folder.
+            box = p.locator('.puppy-leaf').bounding_box()
+            p.mouse.move(box['x'] + 210, box['y'] + 150)
+            p.mouse.down()
+            p.mouse.move(box['x'] + 45, box['y'] + 150)
+            p.mouse.up()
+        elif i:
+            following.tap()
+        p.clock.run_for(300)
+        photo.evaluate('img => img.decode()')
+        assert photo.get_attribute('src') == f'art/manila-folder-{number}.webp'
+        assert photo.evaluate('img => [img.naturalWidth, img.naturalHeight]') == (
+            [1536, 1152] if i < 2 else [1152, 1536])
+        assert photo.evaluate('img => getComputedStyle(img).imageRendering') == 'auto'
+        assert photo.evaluate('img => img.className') == {2:'turn-right', 7:'turn-left'}.get(i, '')
+        assert p.evaluate('modal.scrollHeight <= modal.clientHeight + 1 && modal.scrollWidth <= modal.clientWidth + 1')
+        if i in (0, 7):
+            p.get_by_role('button', name='Enlarge photograph').tap()
+            assert p.locator('.puppy-leaf').evaluate('el => el.scrollWidth >= el.clientWidth * 2')
+            p.get_by_role('button', name='Fit photograph').tap()
+            p.get_by_role('button', name='Show transcription').tap()
+            assert ('Writing Workshop' if i == 0 else 'our finest selves') in p.locator('.puppy-words').inner_text()
+            assert not photo.is_visible()
+            p.get_by_role('button', name='Show photograph').tap()
+        if i == 3:
+            p.set_viewport_size(dict(width=568, height=320))
+    assert following.is_disabled()
+    p.get_by_role('button', name='Back to bookcase').tap()
+    p.locator('.puppy-binding').tap()
+    assert photo.get_attribute('src').endswith('304546.webp')
     p.locator('#modal .close').tap()
     p.clock.run_for(100)
     farm.walk(p, 'portal', 'stairs', 'parents')
