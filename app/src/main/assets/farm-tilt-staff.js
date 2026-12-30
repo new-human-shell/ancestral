@@ -16,10 +16,7 @@ window.FarmTiltStaff=(()=>{
   function locals(s,t,local){
     if(!s.staff)return [];
     const worker={mall:true,tilt:true,tiltStaff:true};
-    const list=[{...local('tilt-mullis','Jason',FarmPeople.age('mullis',t),'Male',5,{
-      faceShape:5,stature:'tall',hair:0,hairColor:'#5c3c30',skin:'#efbf9e',facial:0,hat:0,
-      shirt:15,shirtColor:'#713556',pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'
-    }),...worker,shiftRole:'mullis'}];
+    const list=[{...local('tilt-mullis','Jason',FarmPeople.age('mullis',t),'Male',5,FarmHometown.mullis),...worker,shiftRole:'mullis'}];
     if(s.cleaning)list.push({...local('school-jason','Jason',s.age,'Male','jason',{
       hair:3,facial:0,glasses:0,shirtColor:'#38678b',shoes:1
     }),...worker,shiftRole:'wilkes',historyId:'jason'});
@@ -150,21 +147,29 @@ window.FarmTiltStaff=(()=>{
     }
     const side=a.face==='left'?-1:1;
     if(a.person.shiftRole==='mullis'){
-      FarmTiltArt.uniform({r,box},x,y-17,a.face==='up');
-      // Leave the crown clear. A few narrow strands at either temple
-      // swing behind his shoulders all the way down to the apron ties.
-      const swing=a.walking?Math.round(Math.sin(a.stride*.5)*2):0;
-      for(const sign of [-1,1]){
-        if((a.face==='left'||a.face==='right')&&sign===side)continue;
-        const u=x+sign*6;
-        line(u-sign*2,y-28,u,y-24,'#5f352a',2);
-        line(u,y-25,u+sign,y-16,'#392031',2);
-        for(let i=0;i<3;i++){
-          const v=u+sign*(i-1);
-          line(v,y-21,v+sign*2+swing,y-9-i%2*3,i===1?'#a1693c':'#4a2a2d');
+      // Keep the logo on his chest as he turns, below the curls of
+      // the walking sheet. Leave room by the coin pouch for his arms.
+      const navy='#21316b',blue='#3156b7',arm=a.person.appearance.skin;
+      const swing=a.walking?Math.round(Math.sin((a.stride||0)*.5)*2):0;
+      if(a.face==='left'||a.face==='right'){
+        r(x-3,y-18,7,2,navy);
+        box(x-4,y-17,9,10,navy,ink,blue);
+        const palm=x-side*swing;
+        box(x+side*3-2,y-11,5,5,'#3e2551',ink,'#de385d');
+        r(x+side*3,y-9,1,1,'#ffd85b');
+        line(x-1,y-16,palm-1,y-12,ink,4);
+        line(x,y-15,palm,y-12,blue,2);
+        box(palm-1,y-10,4,4,arm);
+      }else{
+        const back=a.face==='up';
+        if(!back)r(x-4,y-18,9,1,navy);
+        FarmTiltArt.uniform({r,box},x,y-17,back);
+        for(const sign of [-1,1]){
+          const u=x+sign*6-2,h=back?0:sign*swing;
+          box(u,y-12,4,4+h,navy,ink,blue);
+          box(u,y-10+h,4,4,arm);
         }
       }
-      if(a.face==='up')for(let i=-4;i<=4;i+=2)line(x+i,y-21,x+i+swing,y-11+i%3,'#52302a');
     }
     if(a.broom){
       const sweep=a.person.task==='sweep',dx=sweep?Math.round(6*Math.sin(clock*6)):0;

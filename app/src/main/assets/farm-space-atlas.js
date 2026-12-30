@@ -26,7 +26,7 @@ window.FarmSpaceAtlas=(()=>{
     ['alumni-sonoma','Sonoma State University','Rohnert Park · California','','eileen']
   ];
   const codes={roland:'roland-grise',waterloo:'waterloo-campus',elac:'losangeles-elac',ucsb:'santabarbara',chapel:'chapel-campus',ecu:'greenville-campus'};
-  const campus={jason:'boone',mei:'losangeles-elac',ramya:'waterloo-campus',judy:'chapel-campus',susie:'chapel-campus',
+  const campus={jason:'boone',pearson:'boone',mei:'losangeles-elac',ramya:'waterloo-campus',judy:'chapel-campus',susie:'chapel-campus',
     jarrod:'cfcc',brian:'cfcc',mullis:'cfcc',sheila:'cfcc','jeff-keller':'greenville-campus',
     ...Object.fromEntries(schools.filter(s=>s[4]).map(s=>[s[4],s[0]]))};
   const landmarks=[

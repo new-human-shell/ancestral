@@ -130,7 +130,13 @@ window.FarmSprites = (() => {
       draw(x,y,rows.slice(0,split),flip);
       draw(x+(flip?-sway:sway),y+split,rows.slice(split),flip);
     }
-    if(pony||pair){
+    if(hair===28){
+      // Curl around each ear, with just the ends moving at the collar.
+      const nape=cut(['.020','0430','0320','0230','.021','0320','0430','.020','..0.']);
+      if(!side)draw(3,8,['0222222220','0322132210','0223211120','0322123210','0211202110','.000.0010.']);
+      drape(side?0:1,6,nape);
+      if(side)drape(3,6,nape);else drape(1,6,nape,true);
+    }else if(pony||pair){
       const high=hair===10||hair===14, y=high?4:hair===25?7:8;
       const band=hair===22?'yy':hair===25?'MS':hair===20?'z2':'22';
       const loose=hair===25?lowTail:tail;
@@ -165,6 +171,21 @@ window.FarmSprites = (() => {
     const h=a.hair;
     if(!h||h===23){
       if(h===23)draw(3,3,side?['d','s','d','d','s']:['d........d','s........s','d........d']);
+      return;
+    }
+    if(h===28){
+      // Bare skin at the center, just two dark wisps high on the forehead.
+      draw(6,1,['..3..','3..4.']);
+      if(rear){
+        draw(1,2,['..00......00..','.031......130.','.0421....1230.',
+          '03233221123220','04323232321210','03232222122110',
+          '.022322112320.','03221233222210','.012123211210.','.001120122100.']);
+      }else if(side){
+        draw(1,2,['..00...','.0342..','03232..','043210.','03211..',
+          '03211qsf','02311qfs','.03211d.','..0210..']);
+      }else{
+        for(const flip of [false,true])draw(1,2,['..00','.032','0431','032.','021.','.1.'],flip);
+      }
       return;
     }
     if(h===27){
@@ -234,6 +255,8 @@ window.FarmSprites = (() => {
         if([4,9,12].includes(beard))draw(side?8:5,12,['123321','.0110.']);
       }else if(beard===5)draw(side?5:3,8,side?['1','1']:['1........1','1........1']);
       else if(beard===1||beard===6)draw(side?9:5,11,beard===1?'dsdsd':'23232');
+      if(beard===15)draw(side?7:3,9,side?['3.....','2d..d2','d123d1','.0110.']:
+        ['3........3','d3.2dd2.3d','.2d3dd2d1.','..012210..']);
       if(beard===14)draw(side?11:6,10,side?'3w2':'3ww3');
       if([2,3,4,8,9,11,12,13].includes(beard))draw(side?12:6,10,side?'21':'2112');
       if(full&&a.expression===1)draw(side?11:5,10,side?['21w','1ww']:['211112','12ww21','.2332.']);

@@ -20,7 +20,7 @@ def run(browser):
     p.locator('[aria-label="Replay a scene"]').tap()
     p.get_by_role('button',name='Recordings',exact=True).tap()
     ids=p.evaluate("FarmSixCollege.sleeves.map(([id])=>id)")
-    assert len(set(ids)) == len(ids) >= 30
+    assert len(set(ids)) == len(ids) >= 33
     for id in ids:
         p.locator('[data-chapter=listen-'+id+']').tap()
         if id=='jason':

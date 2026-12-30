@@ -2,6 +2,10 @@
    only. In particular, these aren't Jeff from Boone or Jason the traveler. */
 'use strict';
 window.FarmHometown=(()=>{
+  // The student, the Tilt manager and the guest are the same Jason.
+  const mullis={faceShape:5,stature:'tall',hair:28,hairColor:'#392929',facial:15,
+    skin:'#efc2b1',eyes:'#59757c',brows:6,eyeShape:4,glasses:0,hat:0,shirt:15,shirtColor:'#713556',
+    pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'};
   const path=(x,y,u)=>({x,y,path:[{x,y},{x:u,y}]});
   function locals(id,t,local){
     if(!['newyork-street','food-riverwalk','cfcc'].includes(id))return [];
@@ -19,10 +23,7 @@ window.FarmHometown=(()=>{
       if(FarmPeople.student('sheila',date))add('sheila','Female','sheila',{
         hair:9,hairColor:'#e0b86a',skin:'#f2c2a0'
       },path(123,239,196));
-      if(FarmPeople.student('mullis',date))add('mullis','Male',5,{
-        faceShape:5,stature:'tall',hair:0,hairColor:'#5c3c30',skin:'#efbf9e',
-        shirt:15,shirtColor:'#713556',pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'
-      },path(225,161,294));
+      if(FarmPeople.student('mullis',date))add('mullis','Male',5,mullis,path(225,161,294));
       if(FarmPeople.student('brian',date))add('brian','Male',0,bryan(),path(146,239,208));
       if(FarmPeople.student('jarrod',date))add('jarrod','Male',2,FarmStudents.friends.jarrod,
         {x:111,y:237,face:'right',fixed:true});
@@ -76,5 +77,5 @@ window.FarmHometown=(()=>{
         ask('It’s the café.','Oh, good. I was going to have to get in this one, too.')]);
     }
   }
-  return {locals,meet};
+  return {locals,meet,mullis};
 })();

@@ -396,7 +396,7 @@ window.FarmSixFinal=(()=>{
       // With enough vertical space, the rest of the cast watches from
       // the platform. Keep everyone at the same scale as the front row.
       if(pad>=126){
-        const back=team.filter(id=>!players.includes(id)),rows=Math.ceil(back.length/11);
+        const back=team.filter(id=>!players.includes(id)),rows=Math.ceil(back.length/12);
         const columns=Math.ceil(back.length/rows),gap=min(53,Math.floor((pad-56)/max(1,rows-1)));
         for(const [i,id] of back.entries()){
           const row=floor(i/columns),count=min(columns,back.length-row*columns);

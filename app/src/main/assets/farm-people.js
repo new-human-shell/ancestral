@@ -19,7 +19,7 @@ window.FarmPeople=(()=>{
     'jeff-keller':{first:'Jeff',family:'Keller',born:19871226,home:{city:'wilmington',place:'Wilmington, NC'},from:'Wilmington, NC',
       work:['Digital creator'],study:{city:'greenville',school:'East Carolina University',start:2006,end:2010,estimated:true}},
     'janelle-keller':{first:'Janelle',family:'Keller',born:19850218,home:{city:'pasadena',place:'Pasadena, CA'},from:'Wilmington, NC',status:'Single',interests:['Piano']},
-    samia:{first:'Samia',family:'Wilkes',birthday:[7,8],relatives:['Rick','Scott'],home:{city:'woodstock',place:'Woodstock, VA'},from:'Woodstock, VA'},
+    samia:{first:'Samia',family:'Wilkes',spouse:'rob',birthday:[7,8],relatives:['Rick','Scott'],home:{city:'woodstock',place:'Woodstock, VA'},from:'Woodstock, VA'},
     eileen:{first:'Eileen',family:'Clegg',home:{city:'bodega',place:'Bodega Bay, CA'},from:'Monterey, CA',spouse:'jim',
       work:['Writer','Visual facilitator','Founder of Visual Insight','Institute for the Future'],site:'visualinsight.net',school:'Sonoma State University'},
     jim:{first:'James',called:'Jim',family:'Clegg',born:19330727,died:20240911,home:{city:'bodega',place:'Bodega Bay, CA'},
@@ -48,7 +48,7 @@ window.FarmPeople=(()=>{
       education:[['Parkwood High',1980],['UNC Chapel Hill',1984],['Northwest School of Animal Massage',2014]],
       study:{city:'chapel',school:'UNC Chapel Hill',start:1980,end:1984,major:'Marine biology'}},
     mark:{first:'Mark',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},interests:['Piano','Guitar'],spouse:'susie',school:'Unidentified college',major:'Psychology and medicine'},
-    mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy Mullis','Debbie Jackson Mullis'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
+    mullis:{first:'Jason',family:'Mullis',born:19801129,work:['Tilt · Manager'],pets:['Khan · Cat'],relatives:['Jeremy Mullis','Debbie Jackson Mullis'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
       study:{city:'wilmington',school:'Cape Fear Community College',start:1999,end:2001,estimated:true}},
     sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah Kinlaw','Kathy Ann Kinlaw'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
@@ -61,7 +61,14 @@ window.FarmPeople=(()=>{
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
     ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['Satish','Roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
-        start:2019,end:2022,termMonth:5,termDay:22}}
+        start:2019,end:2022,termMonth:5,termDay:22}},
+    rob:{first:'Rob',family:'Wilkes',spouse:'samia'},
+    pearson:{first:'Jason',family:'Pearson',spouse:'Cello Zhang',relatives:['Joseph Vaughn Pearson'],
+      cohort:'Same school year as Jason Wilkes',education:[['Appalachian State University'],['UNC Chapel Hill']],
+      study:{city:'boone',school:'Appalachian State University',major:'Mathematics and physics',start:2005,end:2009,estimated:true}},
+    katharine:{first:'Katharine',family:'Cheshire',from:'Wilmington, NC',birthday:[1,10],possibleYears:[1989,1990],
+      status:'Single',gender:'Neutrois',languages:['American English'],work:['Novant Health Coastal Region'],
+      relatives:['Susan Poindexter McGee','Pat Skipper']}
   };
   // These are story dates. Unknown schools, spouses, jobs and cities stay
   // empty. Changing an estimated school year never edits somebody's birthday.

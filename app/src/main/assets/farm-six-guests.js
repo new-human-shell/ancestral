@@ -141,7 +141,31 @@ window.FarmSixGuests=(()=>{
       'Take the first four. I’ll come in when you leave off.',
       'Funny how easy it is once you know who’s listening.',
       'Who would know when to come in?','My favorite dance partner.',
-      'Stephen counts you in under his breath.','“Your turn.”']
+      'Stephen counts you in under his breath.','“Your turn.”'],
+    rob:['unknown','Outtake','Cue','Cut',
+      'Somebody taped over the whole show. We’ve got eight seconds of chairs scraping.',
+      'Let it run a second. There’s a voice behind the chairs.',
+      'It’s Samia. I’d know that laugh in a room full of people.',
+      'Leave the chairs in. Otherwise you’ll never hear what she’s laughing at.',
+      'There I go. Sat right down where mine used to be.',
+      'Whose laugh would you recognize anywhere?','The one that sets me off too.',
+      'Rob backs up the tape eight seconds.','“There. Hear it?”'],
+    pearson:['boone','Period','Tick','Tock',
+      'We’ve got two Jasons and one stopwatch. Wilkes, you swing the weight.',
+      'Meet me in Walker. My stopwatch only reads whole seconds. How do we time one swing?',
+      'Don’t time one. Time ten. Now we need a recording of the pendulum.',
+      'Play those clicks under the ducks. There’s one who comes in right on the beat.',
+      'I did the math twice. I think that duck knows more physics than I do.',
+      'What did you figure out with a friend?','How to measure a swing with a lousy clock.',
+      'Pearson turns the tape over. Somebody has drawn a duck on the label.','“He gets a writing credit.”'],
+    katharine:['unknown','Hold','Ring','Click',
+      'The phone in the hall is ringing. Every time I pick it up, the music stops.',
+      'It’s coming through the receiver. Put the microphone right up against it.',
+      'Hear that? Somebody on the other end is humming along to the hold music.',
+      'I’ll hum the high part. Leave the line open for them.',
+      'We got to the end of the song and neither of us wanted to hang up.',
+      'Who could you sit in silence with?','Someone who lets me finish a thought.',
+      'Katharine listens to the last few seconds.','“You can hear us both smiling.”']
   };
   const ids=Object.keys(voices),names={},prompts={},roles={},pairs={},moves={},special={};
   const styles={
@@ -151,16 +175,18 @@ window.FarmSixGuests=(()=>{
     eileen:[0,7,'#dbb477','#c6cbd2',9],'janelle-keller':[0,9,'#794935','#4774a2',2],
     samia:[0,5,'#903c29','#edd6b8',1],'cynthia-clegg':[0,9,'#853619','#473848'],
     abbey:[0,8,'#aa7145','#5e6349',0],chris:[1,5,'#e2b06a','#637361',1],
-    mullis:[1,20,'#5c3c30','#713556'],sarah:[0,19,'#dbad73','#282536'],
-    beth:[0,10,'#7e4b30','#c96c33'],jerry:[1,1,'#5f483b','#416358',0,3],stephen:[1,3,'#503931','#483657']
+    mullis:[1,28,'#392929','#713556',0,15],sarah:[0,19,'#dbad73','#282536'],
+    beth:[0,10,'#7e4b30','#c96c33'],jerry:[1,1,'#5f483b','#416358',0,3],stephen:[1,3,'#503931','#483657'],
+    rob:[1,3,'#a46b49','#2c3d61',1,3],pearson:[1,3,'#49302c','#292530',1],
+    katharine:[0,19,'#bd9368','#e7dfd0']
   };
   const labels=['Jump Cut','Arts','Detour','Recess','Home Call','Focus','Outline','Four Paws',
-    'Homeward','Revision','Stick It','Switchback','Free Play','Overtone','Gather','Dovetail','Count In'];
-  const effects=['jing','mandi','brian','mark','mark','kite','susie','brian','mark','jing','kite','brian','brian','susie','mark','kite','jing'];
+    'Homeward','Revision','Stick It','Switchback','Free Play','Overtone','Gather','Dovetail','Count In','Rewind','Pendulum','Hold Music'];
+  const effects=['jing','mandi','brian','mark','mark','kite','susie','brian','mark','jing','kite','brian','brian','susie','mark','kite','jing','mandi','kite','mark'];
   const tips={jing:'Hit + delay',mandi:'Hit + shield',brian:'All + shield',mark:'Heal all',kite:'Heavy hit',susie:'Delay all'};
   for(const [i,id] of ids.entries()){
     const p=FarmPeople.profile(id),v=voices[id];
-    names[id]=id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
+    names[id]=id==='pearson'?'Jason P.':id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
     moves[id]=effects[i];special[id]=tips[moves[id]];
     roles[id]=[names[id],70+i%5*2,16+i%3,88+i%6*3,['#eebd75','#9acbff','#8eeac9','#efb8ed'][i%4],labels[i]];
     pairs[id]=[v[1]+' duet',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];
@@ -173,11 +199,12 @@ window.FarmSixGuests=(()=>{
     const later=modern?({
       scott:{hairColor:'#c9cbcd',facial:7,hat:2,hatColor:'#243251'},
       sheila:{hat:2,hatColor:'#faf5ea'},jim:{hair:16,hairColor:'#e8e7dc'},
-      helen:{hairColor:'#dedad3'},abbey:{glasses:6},mullis:{hair:0},chris:{hair:5},
+      helen:{hairColor:'#dedad3'},abbey:{shirtColor:'#f6f6fc'},chris:{hair:5},
       mandi:{detail:2},'jeff-keller':{hat:2,hatColor:'#473651'}
     })[id]:null;
     return {sex,age,appearance:{...AvatarMaker.preset(male?2:5,sex),hat:0,skin:'#f2c3a5',eyes:'#59757c',
-      shirt:male?1:11,pantsColor:'#434961',hair,hairColor,shirtColor,glasses,facial,...later,visualAge:age}};
+      shirt:male?1:11,pantsColor:'#434961',hair,hairColor,shirtColor,glasses,facial,...later,
+      ...(id==='mullis'?FarmHometown.mullis:null),visualAge:age}};
   }
   function add(campuses,routes,food,moments,examples){
     const extra=[
@@ -204,8 +231,8 @@ window.FarmSixGuests=(()=>{
       terms.push({campus,ask:short?[ask,found,answer].map(words).join('\n'):words(answer),
         orders:[...(short?[[2,'guard',20]]:[]),[short?3:(i%2?3:2),'mix',(i+2)%14+1],[i%2?4:5,'sample',a,b,bars[(5*i+1)%8]]],
         reply:words(reply)});
-      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),short:id==='mullis'?'Jason · Tilt':name,
-        major:'Take '+(i+1)+' · '+track,track,arrival,terms,story:true};
+      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),short:id==='mullis'?'Jason · Tilt':id==='pearson'?'Jason Pearson':name,
+        major:study?.major||'Take '+(i+1)+' · '+track,track,arrival,terms,story:true};
       moments[id]=[2,school.stops[1],setting,after];examples[id]=example;
     }
   }

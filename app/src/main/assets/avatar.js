@@ -30,9 +30,9 @@ const styles={
  eyeShape:['Natural','Round','Almond','Narrow','Hooded','Upturned','Downturned','Deep-set','Bright','Wide almond','Smiling'],
  noseShape:['Natural','Small','Straight','Broad','Rounded','Defined'],
  brows:['Natural','Straight','Arched','Full','Soft','Angled','Tapered','Full arch'],
- hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved','Loose part','Sleek ponytail','Swept back','Tousled temples'],
+ hair:['Bald','Short sweep','Cropped','Side part','Spiky','Curly','Coils','Bob','Long straight','Long waves','Ponytail','Top bun','Braids','Locs','Pigtails','Undercut','Swept temples','Side tuck','Silver strands','Center part','Low ponytail','Loose sweep','Tied pigtails','Shaved','Loose part','Sleek ponytail','Swept back','Tousled temples','Receding curls'],
  glasses:['None','Round','Rectangular','Square','Half-rim','Cat-eye','Sunglasses','Monocle','Two-tone','Readers','Fine wire','Round wire'],
- facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard'],
+ facial:['None','Stubble','Moustache','Goatee','Full beard','Sideburns','Heavy stubble','Short boxed','Neat trimmed','Medium beard','Chin beard','Van Dyke','Rounded beard','Salt and pepper','Tapered beard','Sparse beard'],
  detail:['None','Freckles','Earrings','Rosy cheeks','Beauty mark','Silver hoops'],
  hat:['None','Straw hat','Baseball cap','Beanie','Beret','Wide brim','Bucket hat','Bandana','Flower crown','Ranch hat','Hood','Top hat','Sun visor','Flat cap','Ribbon bow','Wool cap','Garden bonnet','Embroidered cap','Santa hat'],
  shirt:['T-shirt','Collared shirt','Flannel','Sweater','Overalls','Jacket','Blouse','Hoodie','Striped shirt','Vest','Tunic','Cardigan','Floral tank','Strawberries','Zip fleece','Fitted sweater'],
@@ -244,7 +244,9 @@ const scalp=P(13,16,12,12,15,7,20,5,28,5,34,9,36,15,35,24,13,24);
 const tuckBack=P(12,13,14,9,20,5,29,6,36,12,38,18,37,26,39,33,41,37,40,41,37,39,35,42,27,39,19,39,13,43,9,41,7,37,10,30,10,20);
 const tuckFront=P(11,22,10,16,11,12,14,8,18,6,23,5,27,4,33,6,37,11,38,18,36,23,33,20,31,16,26,13,21,10,18,13,16,17,15,25,14,34,12,39,9,38,11,30);
 const pigtail=P(13,14,9,13,6,15,4,20,4,24,3,29,4,35,3,39,6,37,9,31,8,24,7,22,9,17,13,18);
+const napeCurls=P(15,12,12,15,11,19,10,23,11,26,9,29,10,32,9,34,12,37,14,36,17,38,20,33,18,26);
 const backHair={
+ 28:[napeCurls,napeCurls.map(([x,y])=>[48-x,y])],
  26:[P(12,15,17,9,33,9,37,18,37,25,39,28,37,28,36,31,30,32,18,31,13,28,10,26,12,25)],
  24:[P(13,12,18,8,31,7,37,15,39,22,36,28,37,32,31,35,23,36,12,33,10,28,9,20)],
  25:[P(13,22,21,25,15,36,10,40,6,44,7,39,5,40,8,32,11,29),P(14,16,34,16,37,21,35,28,32,31,25,29,14,32,11,27,11,19)],
@@ -636,6 +638,17 @@ function renderSprite(a,years,rear=false){
    }
    if(k===8){rect(20,33,7,1,trim.d)}if(k===12){rect(21,35,6,1,trim.l)}
   }
+  if(a.facial===15){
+   // Broken whiskers at the cheeks and above the lip, denser at the chin.
+   const shade=mix(s.m,h.m,.60);
+   flat(P(15,25,17,28,18,29,20,31,22,32,26,32,29,31,32,27,34,25,
+     33,29,32,32,28,35,25,36,21,35,17,32,15,29),shade);
+   flat(P(16,28,20,32,23,33,27,33,32,30,31,33,27,36,22,36,18,33),h.d);
+   rect(20,27,3,1,shade);rect(25,27,3,1,shade);rect(23,31,3,1,shade);
+   for(const [x,y] of [[15,27],[16,29],[18,29],[18,31],[17,32],[20,32],
+     [23,33],[25,32],[28,33],[30,30],[31,29],[32,30],[33,27],[22,27],[26,27]])pix(x,y,h.m);
+   for(const [x,y] of [[17,29],[20,31],[22,32],[24,34],[27,32],[30,32],[32,28],[19,28],[28,28]])pix(x,y,stubble);
+  }
   if(a.facial===14){
    // A close cut follows the jaw and leaves the mouth free for any expression.
    const edge=mix(s.m,h.m,.55),shade=mix(s.m,h.m,.78);
@@ -777,7 +790,30 @@ function renderSprite(a,years,rear=false){
   rect(14,15,20,2,s.m);rect(14,15,3,2,s.l);rect(32,15,2,2,shade);
   rect(18,9,4,1,s.h);rect(20,8,4,1,s.h);pix(19,10,s.h);rect(21,8,2,1,mix(s.h,'#fff6e3',.66));
  }
+ // A few fine hairs cross the crown. The darker curls turn behind the
+ // ears and continue down to the collar in both views.
+ function recedingCurls(){
+  shavedCrown();
+  const strand=mix(h.m,s.m,.22),gloss=mix(h.m,'#d7b397',.31);
+  for(const [x,y,w] of [[16,10,3],[18,9,3],[23,7,3],[25,8,3],[26,9,3],[30,11,2]])
+   rect(x,y,w,1,strand);
+  if(rear){
+   shape(P(12,17,15,12,21,16,27,16,34,12,37,20,36,25,38,29,35,34,32,33,
+     30,35,27,34,25,36,21,34,17,36,14,32,11,32,12,25),h,hairTone);
+   for(const x of [15,20,26,31]){
+    rect(x,20+x%3,1,5,gloss);rect(x-1,25+x%3,2,1,gloss);rect(x,30-x%3,1,3,h.d);
+   }
+  }
+  for(const flip of [false,true]){
+   const points=P(18,9,14,11,11,15,12,17,10,20,11,24,12,21,14,22,15,25,16,21,15,16);
+   shape(flip?points.map(([x,y])=>[48-x,y]):points,h,(_,y)=>y<18?h.m:h.d);
+   const x=flip?34:13;
+   rect(x,14,1,3,gloss);pix(x+1,18,gloss);
+   rect(x,28,1,3,gloss);rect(x-1,31,2,1,gloss);pix(x-1,33,gloss);
+  }
+ }
  if(a.hair===23)shavedCrown();
+ if(a.hair===28&&!rear)recedingCurls();
  // Eyewear is rendered after hair. Lens interiors are transparent except shades.
  const g=mix(a.glassesColor,'#393038',.25),gl=glass.l;
  function frames(style){
@@ -843,6 +879,7 @@ function renderSprite(a,years,rear=false){
   r.d.clearRect(0,0,W,H);
   shape(faces[faceKind],s,(x,y,p)=>x>30||y>29?p.d:x<20?p.l:p.m);
   if(a.hair===23)shavedCrown();
+  else if(a.hair===28)recedingCurls();
   else if(a.hair){
    const longHair=[8,9,13,17,18,19].includes(a.hair),tied=[10,11,12,14,20,22,25].includes(a.hair);
    const end=longHair?40:tied?28:a.hair===7?32:27;

@@ -26,7 +26,7 @@ window.FarmFaces=(()=>{
   function birthday(p){
     if(p.born)return date(p.born);
     const day=p.birthday?months[p.birthday[0]-1]+' '+p.birthday[1]:'';
-    const year=p.possibleYears?.join(' or ')||(p.estimatedYear?'about '+p.estimatedYear:'');
+    const year=(p.possibleYears?p.possibleYears.join(' or ')+'?':'')||(p.estimatedYear?'about '+p.estimatedYear:'');
     return [day,year].filter(Boolean).join(', ');
   }
   function knownNumber(id){
@@ -55,6 +55,8 @@ window.FarmFaces=(()=>{
     }
     function picture(id){
       if(id===archive)return null;
+      const album=FarmAlbumPortraits.image(id);
+      if(album)return album;
       if(id==='yhwh'||id==='gpt'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
@@ -112,6 +114,7 @@ window.FarmFaces=(()=>{
       line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
+      line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
     const timeline=([title,from,to],estimated=false)=>{
@@ -128,7 +131,7 @@ window.FarmFaces=(()=>{
       if(s?.school===school)classes.push(line('Major',s.major));
     }
     if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
-    group('Education',classes);
+    group('Education',[...classes,line('Cohort',p.cohort)]);
     group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     const links=[];
     const link=(role,other)=>{
@@ -143,7 +146,7 @@ window.FarmFaces=(()=>{
     for(const m of p.marriages||[])link((m.order===1?'First':m.order===3?'Third':'')+' marriage'+(m.longest?' · longest':''),m.id);
     for(const k of p.parents||[])link('Parent',k);
     for(const k of ids)if(profile(k).parents?.includes(id))link('Child',k);
-    group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', '))]);
+    group('Family',[line('Married',date(p.married)),...links,line('Relatives',p.relatives?.join(', ')),line('Pets',p.pets?.join(', '))]);
     return groups.join('');
   }
   function open(first){
@@ -153,7 +156,7 @@ window.FarmFaces=(()=>{
     const index=new Map(all.map(id=>{
       const p=entry(id);
       const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
-        p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
+        id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='';
@@ -195,7 +198,7 @@ window.FarmFaces=(()=>{
         else ink.setAttribute('aria-label','Reveal marital status in this story');
       };
       const campus=window.FarmAlumni?.canVisit(id)?()=>FarmAlumni.visit(id):
-        FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller'].includes(id)?
+        FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller','pearson'].includes(id)?
         ()=>FarmSpaceTime.school(id):null;
       if(campus){
         const go=document.createElement('button');

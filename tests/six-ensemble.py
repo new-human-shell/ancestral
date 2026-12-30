@@ -26,7 +26,7 @@ def run(browser):
         document.body.dispatchEvent(new KeyboardEvent('keydown',{key:k,code:k,bubbles:true,cancelable:true}));tick();
       };
       const {core,guests}=FarmSixCollegeGrid;
-      const first=id=>({mullis:'Jason · Tilt','cynthia-clegg':'Cynthia'})[id]||
+      const first=id=>({mullis:'Jason · Tilt',pearson:'Jason P.','cynthia-clegg':'Cynthia'})[id]||
         FarmPeople.profile(id).called||FarmPeople.profile(id).first;
       const storage='six.sleeves.'+FarmLife.keyFor(FarmLife.profile,false);
       const cards=Object.fromEntries(guests.map(id=>[id,'Take '+id+' on the long walk home.']));
@@ -111,7 +111,7 @@ def run(browser):
       };
     }""")
     guests=ev("FarmSixCollegeGrid.guests")
-    assert len(guests)>=23
+    assert len(guests)>=26 and {'rob','pearson','katharine'} <= set(guests)
     for guest in guests:
         assert ev("id=>runGuest(id,id==='kite')",guest)>=8,guest
         assert not errors,errors

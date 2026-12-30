@@ -197,7 +197,7 @@ def run(browser):
       click('Save & leave');unlock=true;FarmSixQuest.open(false);tick();
       if(!panel().innerText.includes('Yahweh'))throw Error('Unlock did not take');
       const guests=FarmSixCollegeGrid.guests;
-      if(guests.length<23||new Set(guests).size!==guests.length)throw Error('Incomplete roster');
+      if(guests.length<26||new Set(guests).size!==guests.length)throw Error('Incomplete roster');
       for(const id of FarmPeople.ids)if(core.includes(id)===guests.includes(id))throw Error('Wrong chapter '+id);
       for(const id of guests.slice(1)){
         FarmLife.set('sixFeetApart',structuredClone(beforeGuest));

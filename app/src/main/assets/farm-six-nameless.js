@@ -373,9 +373,9 @@ window.FarmSixNameless=(()=>{
         r(112,5,128,91,bronze);r(115,8,122,85,white);
         if(photo?.width) d.drawImage(photo,120,12,112,74);
         else{r(120,12,112,74,dusk);drawHero(d,'luna',176,65,t,{pose:'win'});}
-        // Keep all 36 faces in the frame, even in the 216px landscape
+        // Keep all the faces in the frame, even in the 216px landscape
         // view. Extra space on a phone lets the back row spread out.
-        const columns=pad>=64?10:12,rows=Math.ceil(party.length/columns);
+        const columns=pad>=64?10:Math.min(13,Math.max(12,Math.ceil(party.length/3))),rows=Math.ceil(party.length/columns);
         const spacing=Math.min(49,floor((75+pad)/Math.max(1,rows-1)));
         const step=Math.floor(336/columns);
         party.forEach((id,i)=>{

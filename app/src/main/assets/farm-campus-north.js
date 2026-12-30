@@ -75,7 +75,8 @@ window.FarmCampusNorth=(()=>{
     if(!route)return [];
     const list=Object.entries(route).map(([key,[name,...stops]])=>{
       const [,room,x,y]=stops.filter(stop=>stop[0]<=t.minutes).at(-1);
-      return {name,key,room,x,y};
+      const pearson=key==='friend'&&!!FarmPeople.student('pearson',t);
+      return {name,key,room,x,y,pearson};
     });
     // Keep the physics lab partner and the visitor’s own college years
     // separate. The Wilkes route begins when the shift at Tilt ends.
@@ -91,7 +92,7 @@ window.FarmCampusNorth=(()=>{
     return list;
   }
   function current(id,t){return visitors(id,t).filter(v=>v.room===id);}
-  function classmate({key,name,room},t,local){
+  function classmate({key,name,room,pearson},t,local){
     let person;
     if(key==='kira'){
       const {id,age,sex,appearance}=FarmBinderyCast.actor('kira',{atAge:3});
@@ -101,6 +102,12 @@ window.FarmCampusNorth=(()=>{
         {hair:3,facial:0,hat:0,glasses:0,shirtColor:'#38678b'});
       person.historyId='jason';
       person.student='jason';
+    }else if(pearson){
+      // The original lab partner keeps his timetable, bench and journal entry.
+      const {appearance,sex}=FarmSixGuests.look('pearson');
+      const age=FarmPeople.age('pearson',t)??FarmSchoolDays.jasonAge(t);
+      person=local('boone-friend',name,age,sex,2,{...appearance,visualAge:age});
+      person.historyId=person.cardKey=person.student='pearson';
     }else if(key==='student'){
       person=local('student-jason',name,22,'Male','jason',{hair:3,facial:0,shirtColor:'#38678b'});
     }else{
@@ -122,7 +129,7 @@ window.FarmCampusNorth=(()=>{
       if(v.room!==id)FarmLife.open(v.room);else closeModal();
       FarmGame.walkTo({kind:'person',id:person.id});
     };
-    const rows=pairs.map(v=>[v.key==='friend'?'The other Jason':v.name,go(v),v.key,labels[v.room]]);
+    const rows=pairs.map(v=>[v.pearson?'Jason Pearson':v.key==='friend'?'The other Jason':v.name,go(v),v.key,labels[v.room]]);
     scene((app?'Rivers Street':'North Campus')+' · '+(app?booneYear(t):t.year),
       app?'Someone’s pencilled in where to find everybody beside each name.':
       'A map folded to the width of a bookmark. Kira’s marked her route in green. Jason’s left a coffee ring on the Quad.',[...rows,away]);
@@ -157,6 +164,7 @@ window.FarmCampusNorth=(()=>{
         'Frame the two ducks',()=>pond(t),'Walk round the pond',
         'Halfway round, you reach for her hand at exactly the same moment she reaches for yours. You bump elbows. Neither of you says anything.'],
       friend:[done?'“You’re in charge of the books. I’ll take the end that doesn’t weigh anything.”':
+        FarmLife.role!=='jason'?'“Have you seen Jason? I got his lab sheet again. Here, help me with this while I wait for him.”':
         '“Jason?” You both turn. He grins. “I got your lab sheet again. I think we need to start signing these with little pictures.”',
         'Share the physics bench',()=>lever(t),'Sign your name',
         'He draws a big square beside his name. You draw a little circle next to yours. The lab sheet now appears to be signed by two planets.'],
@@ -171,7 +179,14 @@ window.FarmCampusNorth=(()=>{
         '“The little maths library’s up on five. For Cameron just head east through the pedway. Leave your coat here if you like.”']
     }[key];
     const [line,action,play,ask,answer]=entry;
-    say(line,[[action,play,'play'],[ask,()=>say(answer,[[action,play,'play']]),'ask']]);
+    const start=[action,play,'play'];
+    if(p.historyId==='pearson'){
+      const math=()=>say('“In math we called it a weighted average. I got to physics and they handed me three textbooks and a ruler. Same problem.”',[
+        start,!FarmLife.visiting&&['Exchange cards',()=>FarmCards.exchange(p,p.room,t),'cards']]);
+      const question=['What’s on the lab sheet?',math,'math'];
+      return say(line,[start,FarmLife.role==='jason'?[ask,()=>say(answer,[start,question]),'ask']:question]);
+    }
+    say(line,[start,[ask,()=>say(answer,[start]),'ask']]);
   }
   function game(title,caption,words,rows){
     return show(title,'<p>'+canvas(164,66,caption)+'</p>'+text(words),[...rows,away]);
