@@ -99,7 +99,7 @@ window.FarmFaces=(()=>{
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
+      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
@@ -143,7 +143,7 @@ window.FarmFaces=(()=>{
     const index=new Map(all.map(id=>{
       const p=profile(id);
       const keys=[name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
-        p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
+        p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
     let query='',selected='';

@@ -1,6 +1,7 @@
 """Take the green bus from Main Street. Visit all seven doors, fill the windows and ride again."""
 import importlib.util, os
 from pathlib import Path
+from ways import follow_home_note
 from playwright.sync_api import sync_playwright
 spec=importlib.util.spec_from_file_location('farm_day',Path(__file__).with_name('farm-day.py'))
 farm=importlib.util.module_from_spec(spec)
@@ -102,6 +103,7 @@ def run(browser):
         close()
     visit('station-row')
     pick('breezy','present')
+    follow_home_note(p)
     assert farm.data(p)['area']=='rabbit' and not farm.data(p)['time']['preview']
     assert not errors,errors
     p.close()

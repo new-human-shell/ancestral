@@ -73,20 +73,58 @@ window.FarmNews=(()=>{
     ['key','Housing','Man who moved out in 1998 still has key to this house',
       'It’s the little brass one between the mailbox key and the plastic tag from a grocery store that closed in 2004.',
       '“You can throw it away,” the present owner told him.',
-      '“I know,” he said.']
+      '“I know,” he said.'],
+    ['governor','Politics','Local politician eats baby, promoted to governor',
+      'The vote was 8–1. The lone dissenter said she’d been under the impression they were voting on whether to have him arrested.',
+      'The committee declined to release the minutes, citing a need to protect the family.',
+      '“Which family?”',
+      '“His.”'],
+    ['vampire','Employment','Vampire hired to run blood bank',
+      'He was the only applicant willing to work nights. He had six hundred years of relevant experience. And he’d been standing outside the building waiting to be invited in since 1973.',
+      'In his first week, the new director reduced waste to zero.',
+      'He has also reduced inventory to zero.'],
+    ['press','Media','Investigation finds every local newspaper but this one accepts bribes',
+      'Our reporters spent six months attempting to bribe the editors of every newspaper in town. Every single one took the money.',
+      'We asked our own editor why he’d declined to participate.',
+      '“You can’t offer a man his own money,” he said.'],
+    ['password','Justice','Court rules man is same person he was three passwords ago',
+      'The defendant identified six bicycles, two traffic lights and a corner of a bus.',
+      'Under cross-examination he correctly named his first pet. The prosecution then produced a veterinary record in which the name was capitalized.',
+      'The jury deliberated for thirty seconds. By then the verdict had expired.'],
+    ['stone','Labor','Sisyphus offered opportunity to work from home',
+      'On Monday morning a truck backed up to the house and tipped a boulder onto the lawn.',
+      '“It’s flat here,” he told the driver.',
+      'The driver looked at his clipboard. “The hill’s coming Wednesday.”'],
+    ['microscope','Research','Study finds more research needed. Second study scheduled.',
+      'The original study, which took nine years, was designed to determine whether a second study was necessary.',
+      'The first eight years were inconclusive.',
+      'Then somebody pointed out that if everyone went home, the lab would have to get rid of the espresso machine.']
   ];
-  // A fresh shuffled deck every twelve hours. Three disjoint editions per
-  // deck, stable across phone closes. The back pages hold the other twelve.
-  function edition(now){
-    const slot=Math.floor(now.getHours()/4),cycle=Math.floor(slot/3);
-    let seed=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)*2+cycle;
+  // Six headlines every four local hours. A whole deck runs before
+  // reshuffling. Keep the lead page clear of the previous edition even
+  // across decks, without saving a reading history or consulting a server.
+  const size=6,editions=stories.length/size;
+  function shuffle(seed){
     const order=stories.slice();
     for(let i=order.length-1;i>0;i--){
       seed=(Math.imul(seed,1664525)+1013904223)>>>0;
       const j=Math.floor(seed/4294967296*(i+1));
       [order[i],order[j]]=[order[j],order[i]];
     }
-    const start=slot%3*6;
+    return order;
+  }
+  function edition(now){
+    const slot=Math.floor(now.getHours()/4);
+    const number=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000)*6+slot;
+    const cycle=Math.floor(number/editions),start=(number-cycle*editions)*size;
+    const order=shuffle(cycle),prior=new Set(shuffle(cycle-1).slice(-size));
+    // Swaps use only the middle pages. The last six stay in their
+    // original positions, so the preceding edition is always knowable.
+    let j=size;
+    for(let i=0;i<size;i++)if(prior.has(order[i])){
+      while(prior.has(order[j]))j++;
+      [order[i],order[j]]=[order[j],order[i]];
+    }
     return {order:order.slice(start).concat(order.slice(0,start)),slot,
       date:now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
   }
@@ -176,6 +214,34 @@ window.FarmNews=(()=>{
       case 'moon':
         e(16,16,14,14,ink);e(17,15,12,12,milk);e(22,11,10,10,ink);
         for(const k of [7,21,24]){r(k,11+k%9,3,1,milk);r(k+1,10+k%9,1,3,milk);}break;
+      case 'governor':
+        // A campaign button, complete with a victory ribbon.
+        for(const k of [8,17])f([[k,17],[k+7,17],[k+8,31],[k+4,28],[k-1,31]],berry);
+        e(16,13,12,12,ink);e(16,13,11,11,milk);e(16,13,9,9,teal);
+        f([[16,6],[18,11],[23,11],[19,15],[20,20],[16,17],[12,20],[13,15],[9,11],[14,11]],gold);break;
+      case 'vampire':
+        f([[0,3],[16,13],[32,3],[26,26],[16,31],[6,26]],ink);
+        e(16,13,10,10,milk);f([[5,8],[16,1],[27,8],[20,7],[16,12],[12,7]],ink);
+        for(const k of [10,20])r(k,13,3,2,berry);
+        r(10,17,13,2,ink);for(const k of [12,19])f([[k,18],[k+3,18],[k+1,22]],'#fff');
+        f([[10,23],[16,26],[22,23],[22,29],[16,26],[10,29]],berry);break;
+      case 'press':
+        box(4,5,24,23,milk);r(6,7,20,3,berry);r(6,12,8,8,ink);
+        for(const v of [12,15,18])r(16,v,9,1,ink);
+        box(0,20,32,9,mint,teal);e(16,24,4,4,teal);r(15,21,2,6,gold);
+        for(const u of [3,24])r(u,23,5,3,teal);break;
+      case 'password':
+        e(16,12,10,11,ink);e(16,12,6,7,bg);box(3,12,26,17,gold,ink,milk);
+        e(16,19,3,3,ink);r(15,20,3,5,ink);break;
+      case 'stone':
+        f([[0,27],[32,9],[32,32],[0,32]],teal);line(0,27,31,10,ink,2);
+        e(16,10,10,10,ink);e(16,10,9,9,blue);e(14,7,6,5,mint);
+        line(18,1,14,8,ink);line(14,8,16,10,ink);
+        for(const k of [5,16,24])r(k,29-k/3,4,1,gold);break;
+      case 'microscope':
+        e(16,16,11,11,ink);e(16,16,8,8,bg);r(1,12,15,11,bg);
+        line(8,11,16,2,ink,5);line(9,11,17,2,milk,3);e(17,9,4,4,ink);e(17,9,2,2,gold);
+        box(3,19,16,3,milk);r(8,18,5,2,berry);box(4,26,25,4,ink,ink,teal);break;
       case 'key':
         e(9,10,8,8,ink);e(9,10,7,7,gold);e(9,10,4,4,bg);
         line(12,14,26,28,ink,4);line(13,14,27,28,gold,3);line(20,22,24,18,gold,3);line(24,26,29,21,gold,3);break;
@@ -223,7 +289,7 @@ window.FarmNews=(()=>{
     function front(){
       masthead();
       const feed=document.createElement('div');feed.className='daily-feed';shell.append(feed);
-      for(const [i,story] of issue.order.slice(0,all?stories.length:6).entries()){
+      for(const [i,story] of issue.order.slice(0,all?stories.length:size).entries()){
         const [id,section,headline]=story;
         const link=button(feed,'',id,()=>read(story));
         link.innerHTML='<span><small>'+esc(section)+'</small>'+esc(headline)+'</span>';
@@ -233,7 +299,7 @@ window.FarmNews=(()=>{
         if(all){shell.scrollTop=0;return;}
         const top=shell.scrollTop;
         all=true;front();shell.scrollTop=top;
-        shell.querySelectorAll('.daily-feed button')[6].focus();
+        shell.querySelectorAll('.daily-feed button')[size].focus();
       });
       shell.scrollTop=0;
     }

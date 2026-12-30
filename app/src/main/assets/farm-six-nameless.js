@@ -2,7 +2,7 @@
 'use strict';
 window.FarmSixNameless=(()=>{
   const {sin,cos,round,floor,PI}=Math;
-  const names={...FarmSixGuests.names,jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+  const names={...FarmSixGuests.names,mullis:'Jason · Tilt',jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
     brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:'Kite',mark:'Mark',susie:'Susie',jing:'Jing',
     dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
   const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';
@@ -40,15 +40,18 @@ window.FarmSixNameless=(()=>{
   }
   function start(args){
     const {controls,button,heading,deck,fx,score,state:s,done,save,leave,drawHero,portrait,outside,root,rehearsal}=args;
-    const tracks=args.tracks||[],party=[...new Set([...tracks,...Object.keys(names)])];
-    let mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
+    const tracks=(args.tracks||[]).filter(id=>Object.hasOwn(names,id));
+    const party=[...new Set([...tracks,...Object.keys(names)])];
+    const playable=id=>tracks.includes(id)&&(id!=='yhwh'||args.canYahweh?.());
+    const leader=()=>playable(s.lead)?s.lead:'jason';
+    let unmasked=false,mode,walk,now=0,closed=false,near=null,photo=outside.print(),duet,battle,at=0;
     let dx=0,dy=0,keys=new Map(),speaker='',next,clock=0,beat,laughter=-10;
     s.step??=0;
     const day=()=>s.duet?.day||'Wednesday';
     const routes=Array.from({length:bridges.length+1},(_,i)=>bridges.slice(0,i).flat());
     const spans=()=>routes[Math.min(s.step,bridges.length)];
     const points=()=>stations.map((name,i)=>({i,name,type:'talk'})).filter(p=>p.i<=s.step);
-    const area={leader:'jason',w:608,h:454,spawn:[301,404],points:coords,draw:sky,
+    const area={leader:leader(),w:608,h:454,spawn:[301,404],points:coords,draw:sky,
       walk:(x,y)=>platforms.some(b=>within(b,x,y))||spans().some(b=>within(b,x,y))};
     function idle(){dx=dy=0;keys.clear();walk?.stop();}
     function panel(kind,caption){
@@ -64,6 +67,7 @@ window.FarmSixNameless=(()=>{
       function line(){
         if(k===lines.length){speaker='';return after();}
         const [who,words,music,pause=0,action]=lines[k++];speaker=who;
+        if(kind==='hood'&&who==='clock')unmasked=true;
         panel(kind,who==='clock'?'5:59 PM':names[who]||who);
         if(music)score.cue(music,true);
         const box=text('div','');box.className='six-speech';
@@ -95,9 +99,9 @@ window.FarmSixNameless=(()=>{
     }
     function build(){
       const [x,y]=s.xy||area.spawn;
-      area.revision=s.step;near=null;
+      area.revision=s.step;area.leader=leader();near=null;
       walk=FarmSixWalk.create({index:50,x,y,area,points,trigger,nearby(i){near=i;deck.update();},
-        cast:()=>['jason','jarrod','luna','mei']});
+        cast:()=>['jarrod','luna','mei','ramya'].filter(id=>id!==area.leader).slice(0,3)});
     }
     function resume(){
       panel('walk',stations[s.step]);score.cue('archive');controls.dataset.goal=String(s.step);
@@ -111,18 +115,31 @@ window.FarmSixNameless=(()=>{
       const row=text('div','');row.className='six-row';
       act('Back',resume,true,row);act('Party',people,false,row);act('Save & leave',leave,false,row);
     }
-    function people(){
+    let partyScroll=0;
+    function people(scroll=0){
       panel('friends',party.length+' together');text('h3','Side B · Everybody’s here');
+      text('p','Pick a musician from the tape to lead.');
       const row=text('div','');row.className='six-row';
-      act('Back',resume,true,row);
+      act('Back',resume,false,row);
       for(const id of party){
         const b=act(names[id],()=>{
-          panel('sleeve',names[id]);const card=text('canvas','');card.width=card.height=48;
+          partyScroll=controls.scrollTop;
+          const recording=tracks.includes(id)?FarmSixCollege.recording(id,true):null;
+          panel('sleeve',recording?'Track '+(tracks.indexOf(id)+1)+' · '+recording.part:names[id]);
+          const info=text('div','');info.className='six-speech';
+          const card=text('canvas','',info);card.width=card.height=48;
           portrait(card.getContext('2d'),id,0,0,now,{look:id==='brian'?'high':'plain'});
-          text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'Here for the last song.');
-          act('Back',people);
-        },false,row);b.dataset.party=id;
+          const copy=text('div','',info);
+          text('h3',names[id],copy);
+          text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'Here for the last song.',copy);
+          const actions=text('div','');actions.className='six-row';
+          act('Back',()=>people(partyScroll),false,actions);
+          if(playable(id)&&area.leader!==id)act('Lead with '+names[id],()=>{
+            s.lead=id;checkpoint();build();resume();
+          },true,actions).dataset.lead=id;
+        },playable(id),row);b.dataset.party=id;
       }
+      controls.scrollTop=scroll;
     }
     function dir(x=dx,y=dy){
       if(mode!=='walk')return;
@@ -146,7 +163,8 @@ window.FarmSixNameless=(()=>{
         if(key==='back')map();else if(key==='ok')press('action');else{keys.set(source,key);dir();}
         return true;
       }
-      if(key==='back'&&['sleeve','friends','map','quiz'].includes(mode)){resume();return true;}
+      if(key==='back'&&mode==='sleeve'){people(partyScroll);return true;}
+      if(key==='back'&&['friends','map','quiz'].includes(mode)){resume();return true;}
       if(key==='ok'&&next){next();return true;}
       return false;
     }
@@ -245,7 +263,10 @@ window.FarmSixNameless=(()=>{
     }
     function launch(){
       panel('fight','Modernity');score.cue('wing');
-      battle=FarmSixFinal.start({...args,party,
+      // A chosen walking lead takes the first turn, without moving or
+      // replacing any of the eight recordings in the save.
+      const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
+      battle=FarmSixFinal.start({...args,party:order,
         win(){
           battle=null;s.step=5;checkpoint();finish();
         },
@@ -352,8 +373,15 @@ window.FarmSixNameless=(()=>{
         r(112,5,128,91,bronze);r(115,8,122,85,white);
         if(photo?.width) d.drawImage(photo,120,12,112,74);
         else{r(120,12,112,74,dusk);drawHero(d,'luna',176,65,t,{pose:'win'});}
+        // Keep all 36 faces in the frame, even in the 216px landscape
+        // view. Extra space on a phone lets the back row spread out.
+        const columns=pad>=64?10:12,rows=Math.ceil(party.length/columns);
+        const spacing=Math.min(49,floor((75+pad)/Math.max(1,rows-1)));
+        const step=Math.floor(336/columns);
         party.forEach((id,i)=>{
-          const row=floor(i/11),x=21+31*(i%11)+row*12,y=146+row*49;
+          const row=floor(i/columns),width=Math.min(columns,party.length-row*columns);
+          const x=round(176+(i%columns-(width-1)/2)*step+(row%2?2:-2));
+          const y=132+row*spacing;
           const age=t-laughter-((7*i)%11)*.029;
           const laugh=age>=0&&age<2.35,hop=laugh?round(Math.abs(sin(age*12))*4*(1-age/2.35)):0;
           drawHero(d,id,x,y-hop,t,{pose:laugh?'talk':speaker===id?'talk':'idle',face:'down',look:id==='brian'?'high':'plain'});
@@ -379,7 +407,9 @@ window.FarmSixNameless=(()=>{
         }
         if(k<1){
           d.save();d.globalAlpha=1-k;d.translate(176,116+sin(t*2)*2);d.scale(2,2);
-          d.drawImage(FarmNameless.frame('down',0,'Male'),-12,-31);d.restore();
+          if(unmasked)FarmSixVisitor.early(d,0,6,1,true,t);
+          else d.drawImage(FarmNameless.frame('down',0,'Male'),-12,-31);
+          d.restore();
         }else{
           d.fillStyle=white;d.textAlign='center';d.font='22px "Ancestral Pixel",monospace';
           d.fillText('BENJAMIN NETANYAHU',176,102,250);

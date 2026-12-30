@@ -7,9 +7,9 @@ window.FarmSixFinal=(()=>{
   const ink='#110f29',deep='#1f1d42',night='#2d305e',purple='#514273',violet='#a890e9',
     sky='#86dbe2',foam='#cef8ff',mint='#83fbc6',gold='#ffc469',paper='#fff1b2',copper='#b86a48',
     red='#f76965',wine='#83365a',white='#fffbea';
-  const names={...FarmSixGuests.names,
+  const names={...FarmSixGuests.names,mullis:'Jason · Tilt',
     jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
-    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Yuzheng',
+    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Kite',
     stokes:'Stokes',molly:'Molly',sarah:'Sarah',dante:'Dante',cindy:'Cindy',overton:'Overton',deputy:'Deputy'
   };
   const healers=['mei','luna','mark','susie','judy','cindy'];
@@ -47,7 +47,7 @@ window.FarmSixFinal=(()=>{
     const tile=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(tile),{d,r,e,line,f,box}=a;
     d.translate(left,pad);
-    const colors=late?['#100c25','#211238','#40204e','#632254','#a13c54','#eb6857','#ffb753']:
+    const colors=late?['#241742','#462e75','#644498','#845db4','#a07bc6','#d6a9dd','#fbdac9']:
       ['#0a1028','#11183b','#222451','#423865','#774a7a','#ba647d','#f99773'];
     const horizon=129;
     r(-left,-pad,w,h,ink);
@@ -111,12 +111,26 @@ window.FarmSixFinal=(()=>{
     }
     e(x,y,4,4,color);r(x-1,y-1,3,3,ink);
   }
+  let icon;
   function mechanism(a,t,late,impact,attack,fall,reach){
     const {d,r,e,line,f}=a;
     const x=257,y=88-reach+round(3*sin(1.7*t));
-    const light=late?gold:sky,shadow=late?wine:purple;
+    const light=sky,shadow=purple;
     d.save();d.translate(x,y);
     d.globalAlpha*=1-fall;
+    if(late){
+      // On a short display, give the crown room below the boss meter.
+      // Rasterize once at native resolution before the nearest-neighbor fit.
+      const scale=min(1,(d.canvas.height/2-41-reach)/80);
+      if(scale<1){
+        icon??=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:308,height:174}));
+        icon.d.setTransform(1,0,0,1,241,87);
+        icon.d.clearRect(-241,-87,308,174);
+        FarmSixVisitor.ascend(icon,t,impact,attack,fall);
+        d.drawImage(icon.d.canvas,-round(241*scale),-round(87*scale)+6,round(308*scale),round(174*scale));
+      }else FarmSixVisitor.ascend(a,t,impact,attack,fall);
+      d.restore();return {x,y};
+    }
     // A single hinged wing, made of the hands from discarded clocks.
     // Brass pins travel with the hinge. Each feather lags behind it.
     for(let i=10;i>=0;i--){
@@ -137,26 +151,20 @@ window.FarmSixFinal=(()=>{
     line(-78,-42,-14,-7,ink,9);line(-78,-42,-14,-7,copper,5);line(-76,-43,-12,-8,gold,2);
     for(let j=0;j<4;j++)wheel(a,-75+j*17,-40+j*9,6,(j%2?-t:t)*.7,gold);
     // A closed escapement in the first half. A tape recorder at its heart.
-    wheel(a,0,0,51,t*(late?-.34:.14),light,late);
-    wheel(a,0,0,41,t*.15,gold,late);
+    wheel(a,0,0,51,t*.14,light);
+    wheel(a,0,0,41,t*.15,gold);
     for(let i=0;i<12;i++){
       const k=PI*i/6;
       const u=round(34*cos(k)),v=round(34*sin(k));
       if(i%3)r(u-1,v-1,3,3,paper);
       else star(a,u,v,3,paper);
     }
-    for(const [length,speed,color] of [[31,late?-1.4:.26,white],[23,.06,gold]]){
+    for(const [length,speed,color] of [[31,.26,white],[23,.06,gold]]){
       const k=t*speed-.43;
       line(0,0,length*sin(k),-length*cos(k),ink,5);
       line(0,0,length*sin(k),-length*cos(k),color,2);
     }
-    if(late){
-      a.box(-24,-13,48,27,shadow,ink,paper);a.box(-21,-9,42,16,ink,copper);
-      for(const u of [-12,12])wheel(a,u,-1,6,t*1.8,light);
-      r(-16,10,32,2,gold);
-    }else{
-      e(0,0,7,7,ink);e(0,0,5,5,light);star(a,0,0,3,white);
-    }
+    e(0,0,7,7,ink);e(0,0,5,5,light);star(a,0,0,3,white);
     if(impact>0)for(let i=0;i<16;i++){
       const k=i*PI/8,w=impact*62;
       star(a,round(sin(k)*w),round(cos(k)*w),2,white);
@@ -388,9 +396,12 @@ window.FarmSixFinal=(()=>{
       // With enough vertical space, the rest of the cast watches from
       // the platform. Keep everyone at the same scale as the front row.
       if(pad>=126){
-        const back=team.filter(id=>!players.includes(id)),columns=Math.ceil(back.length/2);
+        const back=team.filter(id=>!players.includes(id)),rows=Math.ceil(back.length/11);
+        const columns=Math.ceil(back.length/rows),gap=min(53,Math.floor((pad-56)/max(1,rows-1)));
         for(const [i,id] of back.entries()){
-          const x=round(176+min(42,344/columns)*(i%columns-(columns-1)/2)),y=172+pad-(i<columns?53:0);
+          const row=floor(i/columns),count=min(columns,back.length-row*columns);
+          const x=round(176+min(42,342/columns)*(i%columns-(count-1)/2)+(row%2?3:-3));
+          const y=174+pad-(rows-1-row)*gap;
           d.save();d.translate(x,y);d.scale(1.5,1.5);
           drawHero(d,id,0,0,t,{pose:fall?'win':s?.guard?'guard':'idle',face:'up',look:id==='yhwh'?'cloud':id==='brian'?'high':'plain'});
           d.restore();

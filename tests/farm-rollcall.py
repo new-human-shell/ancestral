@@ -2,7 +2,7 @@
 import os
 import runpy
 from pathlib import Path
-from ways import reveal
+from ways import reveal, desk_drawer, follow_home_note
 from playwright.sync_api import sync_playwright
 
 farm=runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
@@ -32,7 +32,7 @@ def run(browser):
     def pick(*keys):
         for k in keys:tap(f'[data-choice="{k}"]')
     def directory():
-        p.evaluate("FarmLife.open('phone')")
+        desk_drawer(p, farm['walk'])
         tap('button[data-app=people]')
         pick('whos-out')
     directory()
@@ -68,8 +68,10 @@ def run(browser):
     assert p.evaluate("FarmGame.isOpen() && FarmRollTimes.own()")
     keys=p.evaluate("FarmRollTimes.F.keys")
     assert len(keys)==40
-    date=p.evaluate("FarmRollTimes.now()")
     for k in keys:
+        # A local wait can only move forward. Find the next meeting
+        # from the previous one, not from the start of the entire tour.
+        date=p.evaluate("FarmRollTimes.now()")
         slot=p.evaluate("([k,n])=>FarmRollTimes.windowFor(k,n)", [k,date])
         assert slot and slot["room"],k
         p.evaluate("([k,when])=>FarmRollTimes.visit(k,when)",[k,slot['at']])
@@ -81,6 +83,7 @@ def run(browser):
     check()
     assert p.evaluate('FarmDay.time().preview')
     pick('present')
+    follow_home_note(p)
     assert p.evaluate("!FarmDay.time().preview && FarmGame.inspect().area==='rabbit'")
     assert not errors,errors
     p.close()

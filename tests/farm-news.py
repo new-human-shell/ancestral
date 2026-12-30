@@ -37,8 +37,12 @@ def run(browser):
     tap('[data-app=news]')
     assert first==front()
     tap('[data-news=more]')
-    assert p.locator('.daily-feed button').count()==18
-    assert ev("new Set([...modal.querySelectorAll('.daily-feed canvas')].map(c=>c.toDataURL())).size") == 18
+    assert p.locator('.daily-feed button').count()==24
+    assert ev("new Set([...modal.querySelectorAll('.daily-feed canvas')].map(c=>c.toDataURL())).size") == 24
+    for item,headline in [('governor','promoted to governor'),('vampire','blood bank'),('press','accepts bribes')]:
+        tap('[data-news='+item+']')
+        assert headline in ev('modal.innerText') and 'SATIRE' in ev('modal.innerText')
+        tap('[data-news=back]')
     tap('[data-news=shampoo]')
     assert 'Sponsored by shampoo' in ev('modal.innerText')
     assert 'Don’t worry, it’s a different brand.' in ev('modal.innerText')
@@ -57,8 +61,11 @@ def run(browser):
     tap('[data-news=back]')
     second=front()
     assert set(first).isdisjoint(second)
-    p.clock.fast_forward(4*3600*1000)
-    assert set(second).isdisjoint(front())
+    for _ in range(5):
+        p.clock.fast_forward(4*3600*1000)
+        current=front()
+        assert set(second).isdisjoint(current)
+        second=current
     assert not errors,errors
     ev('handleBack()')
     assert ev("modal.dataset.kind==='life-phone' && document.activeElement.dataset.app==='news'")

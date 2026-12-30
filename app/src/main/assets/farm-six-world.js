@@ -463,9 +463,11 @@ window.FarmSixWorld=(()=>{
         return say(id===39?scenes.crossed:scenes[id],()=>{mark(i);travel(s.map+1);});
       }
       if(p.type==='friend'){
+        if(id===52)cinema={kind:'still',at:clock};
         const lines=[...scenes[id]];
         if(id===51&&s.message==='pizza')lines.unshift('mei Bunny. Sauce in your beard.');
         const finish=()=>say(lines,()=>{
+          if(id===52)cinema=null;
           if(i===2&&!s.ended)return paradox();
           mark(i);
           if(i===2){s.ended=true;save();credits();}
@@ -778,6 +780,7 @@ window.FarmSixWorld=(()=>{
       }
       function finish(){
         score.cue('tape');
+        cinema={kind:'splice',at:clock};
         say(scenes.splice,()=>{
           cinema=null;setCaption();
           if(!s.college)return firstDay();
@@ -823,7 +826,12 @@ window.FarmSixWorld=(()=>{
       if(jam){FarmSixPlaces.wings(d,clock,s.map);return jam.draw(d,clock,play);}
       const film=cinema,age=film?clock-film.at:0;
       if(film&&film.kind!=='paper'&&film.kind!=='tapes')FarmSixPlaces.wings(d,clock,s.map);
-      if(film?.kind==='label'){
+      if(film?.kind==='splice'&&speaker==='clock')film.developed=true;
+      if(film?.kind==='still'||film?.developed){
+        walk.draw(d,clock,dt,false,speaker,lights);
+        FarmSixVisitor.friday(d,age,!!film.developed);return;
+      }
+      if(film?.kind==='label'||film?.kind==='splice'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.label(d,age);return;
       }

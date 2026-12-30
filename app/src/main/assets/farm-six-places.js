@@ -1383,6 +1383,7 @@ window.FarmSixPlaces=(()=>{
       e(u,v-3,3,4,j===5?gold:wood);r(u-2,v-4,5,5,j===2?honey:cream);
       r(u-2,v-3,1,1,ink);r(u+1,v-3,1,1,ink);
     }
+    FarmSixVisitor.early(a.d,316,38,.30,false);
     box(285,57,65,7,oak,umber,gold);
     tree(a,233,112);
     rug(a,26,98,162,99,wine,wood,honey);

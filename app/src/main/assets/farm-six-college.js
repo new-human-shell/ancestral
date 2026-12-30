@@ -314,7 +314,10 @@ window.FarmSixCollege=(()=>{
       s.year=route.start?route.start+book.term:null;s.age=(route.age||18)+book.term;term=route.terms[book.term];
       campus=campuses[term.campus];
       const base=FarmSixCollegeArt.build(term.campus,id,s.year);
-      area={...base,draw:(d,t)=>base.draw(d,t,mode==='duo',walkers,gated())};
+      area={...base,draw(d,t){
+        base.draw(d,t,mode==='duo',walkers,gated());
+        FarmSixVisitor.witness(d,t,base,s.tracks.length);
+      }};
       const [bx]=base.points[0];
       walkers=[0,1].map(i=>{
         const left=i?bx+56:(term.campus==='river'?73:22),right=i?base.w-20:bx-42;

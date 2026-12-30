@@ -43,7 +43,7 @@ def run(browser):
         p.clock.run_for(140)
         if os.environ.get('PRESENT_SHOTS'):p.screenshot(path='/tmp/home-%s.png'%age)
         tap('#farm-chart')
-        assert 'Pocket map' in p.locator('#modal').inner_text()
+        assert p.locator('#modal-title').inner_text()=='Map' and p.locator('.ow-route').is_visible()
         tap('#modal .close')
         away(age)
         p.evaluate("FarmDay.previewMoment(Date.UTC(2033,5,20)/60000)")
@@ -51,7 +51,7 @@ def run(browser):
         assert farm.data(p)['time']['preview']
         if os.environ.get('PRESENT_SHOTS'):p.screenshot(path='/tmp/now-%s.png'%age)
         tap('#farm-chart')
-        assert 'Pocket map' in p.locator('#modal').inner_text()
+        assert p.locator('#modal-title').inner_text()=='Map' and p.locator('.ow-route').is_visible()
         tap('#modal .close')
         journey(p,'home')
         here()

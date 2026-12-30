@@ -425,6 +425,7 @@ window.FarmSixCollegeArt=(()=>{
     d.save();d.imageSmoothingEnabled=false;r(-sixLeft,top,W,H,ink);
     d.translate(u,v);d.scale(2,2);map.draw(d,t,null,[]);
     const beat=floor(position),active=beat<length;
+    if(id==='mei')FarmSixVisitor.early(d,x+61,y-6,1,true,t);
     if(id==='jarrod'||id==='judy'){
       // The newly empty seat is on the right.
       for(const dx of [-3,14]){

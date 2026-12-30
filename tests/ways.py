@@ -33,3 +33,22 @@ def journey(page,destination):
         page.keyboard.press('Enter')
         page.clock.run_for(100)
     assert not page.locator('#tty-input').count(),page.locator('.tty-log').inner_text()
+
+
+def desk_drawer(page, walk):
+    """The story apps are in the desk drawer at home, via the farm clock."""
+    if page.evaluate("FarmGame.inspect().scene==='outside'"):
+        walk(page,'door','home','rabbit')
+    assert page.evaluate('FarmDevices.atHome()')
+    page.locator('#farm-clock').tap()
+    page.clock.run_for(90)
+    drawer=page.locator('#life-drawer')
+    reveal(page,drawer)
+    drawer.tap()
+    page.clock.run_for(100)
+
+
+def follow_home_note(page):
+    """A return from a different year or preview requires the Terminal."""
+    assert 'time travel home' in page.locator('#modal').inner_text()
+    journey(page,'home')

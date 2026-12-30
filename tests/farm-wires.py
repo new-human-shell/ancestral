@@ -2,7 +2,7 @@
 import os
 import runpy
 from pathlib import Path
-from ways import reveal
+from ways import reveal, desk_drawer, follow_home_note, journey
 from playwright.sync_api import sync_playwright
 
 farm=runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
@@ -48,7 +48,7 @@ def run(browser):
         ui('assist')
         assert 'In focus' in thread(),thread()
     # Tiny portrait, touch navigation. No access to network, SMS or camera.
-    act("FarmLife.open('phone')")
+    desk_drawer(p, farm['walk'])
     tap('button[data-app=people]')
     pick('still-up')
     conversation(0)
@@ -132,21 +132,24 @@ def run(browser):
         if(FarmSkyHands.keys.some((k,i)=>F.byKey(k,3).age!==ages[i]))throw Error('aging');
         if(copy().some((v,i)=>v!==p[i]))throw Error('moving negative');
       }
-      FarmLife.open('phone');
+      FarmLife.set('age',3);
     """)
+    journey(p,'luna 28')
+    desk_drawer(p, farm['walk'])
     pick('still-up')
     conversation(7)
     pick('roll')
     tap('[data-shot="2"]')
     assert "two pages" in thread()
     pick('present')
+    follow_home_note(p)
     assert p.evaluate('FarmYears.age()===3&&!FarmDay.time().preview')
     assert check_area()=='rabbit'
     data=saved()
-    p.reload()
+    p.reload(timeout=30000)
     p.clock.run_for(420)
     assert saved()==data and not errors,errors
-    act("FarmLife.open('phone')")
+    desk_drawer(p, farm['walk'])
     tap('button[data-app=map]')
     pick('still-up','final')
     assert 'The second one' in thread()

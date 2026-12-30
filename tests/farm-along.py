@@ -2,7 +2,7 @@
 import os
 import runpy
 from pathlib import Path
-from ways import reveal
+from ways import reveal, desk_drawer, follow_home_note, journey
 from playwright.sync_api import sync_playwright
 
 farm=runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
@@ -38,7 +38,7 @@ def run(browser):
         p.clock.run_for(106)
         check()
     def along():act("FarmLife.open('walk-with-me')")
-    act("FarmLife.open('phone')")
+    desk_drawer(p, farm['walk'])
     tap('button[data-app=people]')
     pick('along','both','begin')
     pick('corner-0')
@@ -52,7 +52,14 @@ def run(browser):
     assert [q['key'] for q in live()['people']]==['debbie','breezy']
     for who in live()['people']:
         assert not any(r['x']<=who['x']<r['x']+r['w'] and r['y']<=who['y']<r['y']+r['h'] for r in farm['data'](p)['blocks'])
-    act("FarmLife.open('phone')")
+    # Tap a walking companion on the street for the dialogue menu.
+    x,y=p.evaluate("""()=>{
+      const m=FarmGame.inspect(),r=document.querySelector('#farm-canvas').getBoundingClientRect();
+      const who=m.walk.people.find(a=>a.here&&!a.regular);
+      return [r.left+(who.x-m.camera.x)*r.width/m.width,r.top+(who.y-14-m.camera.y)*r.height/m.height];
+    }""")
+    p.touchscreen.tap(x,y)
+    p.clock.run_for(120)
     pick('along','pair')
     assert 'five minutes with you' in p.evaluate('modal.innerText')
     pick('along','talk-debbie','water')
@@ -93,11 +100,12 @@ def run(browser):
       for(const p of L.P)for(const keys of [[p.a,p.b],[p.b,p.a]]){
         if(L.pair(keys)!==p||p.lines.length!==4)throw Error('pair');
       }
-      FarmLife.open('era',28);
     """)
+    journey(p,'luna 28')
     assert not p.evaluate('FarmAlongLife.live()')
     act("FarmAlongTalk.begin(['breezy'])")
     pick('present')
+    follow_home_note(p)
     assert p.evaluate('FarmAlongLife.title()')=='Avery & Isha'
     p.reload()
     p.clock.run_for(410)

@@ -102,7 +102,7 @@ window.FarmSixGuests=(()=>{
       'That’s my sister laughing. She got to the top first.',
       'What would you carry all the way up a hill?','A second sandwich.',
       'Chris unclips the pack and looks down the trail.','“We’ve got time. Let’s wait for the others.”'],
-    mullis:['river','Credit','Coin','Start',
+    mullis:['river','Tilt','Coin','Start',
       'A token fell out of the pay phone. I know exactly which machine takes these.',
       'That high note means the cabinet’s got power. Try the coin switch.',
       'Two credits. I only put in one.',
@@ -160,7 +160,7 @@ window.FarmSixGuests=(()=>{
   const tips={jing:'Hit + delay',mandi:'Hit + shield',brian:'All + shield',mark:'Heal all',kite:'Heavy hit',susie:'Delay all'};
   for(const [i,id] of ids.entries()){
     const p=FarmPeople.profile(id),v=voices[id];
-    names[id]=p.called||p.first;prompts[id]=[names[id],v[9]];
+    names[id]=id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
     moves[id]=effects[i];special[id]=tips[moves[id]];
     roles[id]=[names[id],70+i%5*2,16+i%3,88+i%6*3,['#eebd75','#9acbff','#8eeac9','#efb8ed'][i%4],labels[i]];
     pairs[id]=[v[1]+' duet',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];

@@ -43,6 +43,7 @@ def run(browser):
     assert p.locator('[data-app=contacts]').count() == 1
     tap('[data-app=faces]')
     ids = ev('FarmPeople.ids')
+    assert set(ids)==set(ev("[...FarmSixCollegeGrid.core,...FarmSixCollegeGrid.guests]"))
     assert set(ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)")) == set(ids)
     assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
     assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
@@ -52,10 +53,12 @@ def run(browser):
     assert p.locator('.faces-list button').count() >= 2
     tap('[data-person=jason]')
     assert '555' not in body() and 'Hoggard' in body() and 'Appalachian State' in body()
+    assert 'University of Alberta' in body() and 'UC Santa Barbara' in body()
     snap('jason')
     tap('[data-person=ramya]')
     assert 'University of Waterloo' in body() and 'Computer science' in body()
     assert "Married to Jason" not in body()
+    assert 'Aicadium' in body() and 'Seattle' in body()
     tap('[data-marital]')
     assert "Married to Jason Wilkes." in body() and "Let’s start here." in body()
     snap('ramya')
