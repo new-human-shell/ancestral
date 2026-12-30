@@ -21,6 +21,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$temp/app/src" "$temp/tools"
 cp -R app/src/main "$temp/app/src/"
+cp tests/fixture-household.js "$temp/app/src/main/assets/"
 cp tools/build.sh "$temp/tools/"
 cp tests/SignInFixture.java tests/VoiceRequestTest.java "$temp/app/src/main/java/org/rootenterprise/ancestral/"
 cd "$temp"
@@ -49,7 +50,11 @@ source,n=re.subn(r'(String request\(String endpoint,String access,String body,bo
 if n!=1 or '.openConnection(' in source:raise RuntimeError('Fixture transport entry changed')
 protocol.write_text(source)
 index=main/'assets/index.html'
-index.write_text(index.read_text().replace('</body>', '<script src="fixture.js"></script></body>'))
+html=index.read_text()
+anchor='<script src="app.js"></script>'
+assert html.count(anchor)==1
+index.write_text(html.replace(anchor,'<script src="fixture-household.js"></script>'+anchor)
+    .replace('</body>', '<script src="fixture.js"></script></body>'))
 PY
 
 cat > app/src/main/assets/fixture.js <<'JS'

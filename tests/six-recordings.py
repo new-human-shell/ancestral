@@ -12,7 +12,7 @@ def run(browser):
     p.context.set_offline(True)
     p.evaluate("""()=>{
       FarmLife.set('sixMusic','silent');
-      FarmSixQuest.open(true);
+      FarmSixQuest.open('opening');
       window.saves=()=>JSON.stringify([FarmLife.get('sixFeetApart'),FarmLife.get('sixFeetApartManual'),
         Object.entries(localStorage).filter(([k])=>k.startsWith('six.sleeves.'))]);
       window.before=saves();

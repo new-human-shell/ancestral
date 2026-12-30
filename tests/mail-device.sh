@@ -36,6 +36,7 @@ port=$(cat "$temp/mail-port")
 adb reverse tcp:18881 "tcp:$port"
 mkdir -p "$temp/tools"
 cp -R app "$temp/app"
+cp tests/fixture-household.js "$temp/app/src/main/assets/"
 cp tools/build.sh "$temp/tools/"
 cd "$temp"
 python3 - <<'PY'
@@ -49,6 +50,11 @@ mailbox.write_text(code.replace("https://thedynamiclinker.com/api/ancestral/v1/"
                   .replace("HttpsURLConnection", "HttpURLConnection"))
 manifest = Path("app/src/main/AndroidManifest.xml")
 manifest.write_text(manifest.read_text().replace('android:usesCleartextTraffic="false"', 'android:usesCleartextTraffic="true"'))
+index = Path("app/src/main/assets/index.html")
+html = index.read_text()
+anchor = '<script src="app.js"></script>'
+assert html.count(anchor) == 1
+index.write_text(html.replace(anchor, '<script src="fixture-household.js"></script>' + anchor))
 activity = Path("app/src/main/java/org/rootenterprise/ancestral/MainActivity.java")
 source = activity.read_text()
 anchor = "web = new WebView(this);"

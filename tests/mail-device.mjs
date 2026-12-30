@@ -29,7 +29,7 @@ function recordException(details) {
   const file = (frame?.url || details.url || "").split("/").pop();
   exceptions.push({
     name: /^[A-Za-z]+Error$/.test(details.exception?.className) ? details.exception.className : "JavaScript exception",
-    file: /^[a-z-]+\.js$/.test(file) ? file : "unknown",
+    file: /^[a-z0-9-]+\.(js|html)$/.test(file) ? file : "unknown",
     line: (frame?.lineNumber ?? details.lineNumber ?? -1) + 1,
     column: (frame?.columnNumber ?? details.columnNumber ?? -1) + 1,
   });
@@ -45,6 +45,9 @@ async function diagnostics() {
     return {
       ready: document.readyState,
       visibility: document.visibilityState,
+      admitted: window.FarmFamilyKeys?.authorized(),
+      gameOpen: window.FarmGame?.isOpen(),
+      modalKind: document.querySelector("#modal")?.dataset.kind,
       homeOrigin: location.href === ${JSON.stringify(home)},
       activeTab: document.querySelector('nav [aria-current="page"]')?.dataset.tab,
       homeRendered: !!main?.querySelector('[data-region=welcome] h1'),
