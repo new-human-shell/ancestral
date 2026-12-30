@@ -13,8 +13,16 @@ window.FarmFaces=(()=>{
   const name=p=>[p.first,p.family].filter(Boolean).join(' ');
   const short=p=>[p.called||p.first,p.family].filter(Boolean).join(' ');
   const norm=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  const valid=id=>ids.includes(id);
-  const label=id=>valid(id)?short(profile(id)):id;
+  const archive=FarmSunrise.id;
+  const valid=id=>id===archive||ids.includes(id);
+  function entry(id){
+    // A frozen old bio, never an additional person or a private card.
+    const j=profile('jason');
+    return id===archive?{first:j.first,family:j.family,born:j.born,from:j.from,
+      home:{place:'Isla Vista, CA'},work:['Tilt · school years','Author of Burn Math Class'],
+      education:j.education,study:j.study,interests:j.interests}:profile(id);
+  }
+  const label=id=>valid(id)?short(entry(id)):id;
   function birthday(p){
     if(p.born)return date(p.born);
     const day=p.birthday?months[p.birthday[0]-1]+' '+p.birthday[1]:'';
@@ -46,6 +54,7 @@ window.FarmFaces=(()=>{
       }
     }
     function picture(id){
+      if(id===archive)return null;
       if(id==='yhwh'||id==='gpt'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
@@ -68,6 +77,7 @@ window.FarmFaces=(()=>{
       return AvatarMaker.image(p.appearance,'portrait',p.avatar,p.age);
     }
     return id=>{
+      if(id===archive)return FarmSunrise.image();
       if(!photos.has(id))photos.set(id,picture(id));
       return '<img alt="" src="'+photos.get(id)+'">';
     };
@@ -89,7 +99,7 @@ window.FarmFaces=(()=>{
     if(sky)for(let i=0;i<13;i++)e(3+13*i,3+FarmArt.noise(9,i)%27,1,1,'#fffbc6');
   }
   function facts(id){
-    const p=profile(id),groups=[];
+    const p=entry(id),groups=[];
     function group(title,lines){
       const visible=lines.filter(Boolean);
       if(visible.length)groups.push('<section><h4>'+esc(title)+'</h4>'+visible.join('')+'</section>');
@@ -99,7 +109,7 @@ window.FarmFaces=(()=>{
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
+      line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
       id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
@@ -139,10 +149,10 @@ window.FarmFaces=(()=>{
   function open(first){
     const image=portraits(),stack=[];
     const shell=FarmPage.show('Faces','<div class="faces-app"></div>',[],'faces').querySelector('.faces-app');
-    const all=ids.slice().sort((a,b)=>label(a).localeCompare(label(b)));
+    const all=[...ids,archive].sort((a,b)=>label(a).localeCompare(label(b)));
     const index=new Map(all.map(id=>{
-      const p=profile(id);
-      const keys=[name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
+      const p=entry(id);
+      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
         p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));
@@ -158,19 +168,24 @@ window.FarmFaces=(()=>{
         const words=norm(query).split(/\s+/);
         const matched=all.filter(id=>words.every(w=>index.get(id).includes(w)));
         list.innerHTML=matched.map(id=>'<button type="button" data-person="'+escAttr(id)+'">'+image(id)+
-          '<span>'+esc(label(id))+'</span></button>').join('')||'<div role="status">No matches. Try a different name.</div>';
+          '<span>'+esc(label(id))+'</span>'+(id===archive?'<small>2017</small>':id==='jason'?'<small>Now</small>':'')+'</button>').join('')||'<div role="status">No matches. Try a different name.</div>';
       };
       field.oninput=filter;filter();
     };
     function detail(id){
       selected=id;
-      const p=profile(id);
+      const p=entry(id);
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
         image(id)+'<h3>'+esc(short(p))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
-      cover(shell.querySelector('canvas'),id);
+      const profilePage=shell.querySelector('article');
+      if(id===archive)FarmSunrise.mount(shell,profilePage);
+      else{
+        cover(shell.querySelector('canvas'),id);
+        if(id==='jason')FarmSunrise.current(profilePage);
+      }
       const ink=shell.querySelector('[data-marital]');
       if(ink)ink.onclick=()=>{
         const show=ink.getAttribute('aria-expanded')!=='true';

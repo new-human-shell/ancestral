@@ -1,0 +1,66 @@
+/* Jason's older page is an album. Keep it independent of the calendar,
+   chips and call actions on a current contact. */
+#modal .faces-list [data-person] small{font-size:12px;color:#4c6b86;line-height:1}
+#modal .faces-app .folio-status{font:600 17px/1.35 system-ui;color:#263746;margin:9px 15px 0}
+#modal .faces-app button.folio-next,#modal .faces-app button.folio-prev{
+  display:flex;align-items:center;width:auto;min-height:44px;background:transparent;
+  border:0;box-shadow:none;text-decoration:underline;padding:5px 0;margin:0 15px;font-size:16px;
+}
+#modal .faces-app button.folio-prev{margin:0;width:100%;gap:10px;text-decoration:none}
+#modal .faces-app button.folio-prev img{height:38px;width:38px}
+#modal .faces-app .folio-prev i{margin-left:auto}
+#modal .faces-app :is(.folio-current,.folio-contents,.folio-post){
+  margin:9px 8px;border:1px solid #c6dae9;background:white;border-radius:9px;padding:11px 12px;
+  font:16px/1.42 system-ui,sans-serif;color:#20344e;overflow-wrap:anywhere;
+}
+#modal .faces-app .folio-current{padding-block:5px}
+#modal .faces-app .folio-start{display:flex;align-items:center;gap:4px;color:#466781;font-size:14px;flex-wrap:wrap}
+#modal .faces-app .folio-shortcuts{display:flex;justify-content:space-between;gap:8px;margin:6px 0 10px}
+#modal .faces-app article>.folio-shortcuts{margin:10px}
+#modal .faces-app .folio-shortcuts button{display:block;flex:1;background:#e9f5ff;width:auto}
+#modal .faces-app .folio-bar{display:flex;gap:9px;align-items:center;margin-bottom:6px}
+#modal .faces-app .folio-by{flex:1;min-width:0;padding-top:4px;line-height:1.18}
+#modal .faces-app .folio-by strong{font-size:15px}
+#modal .faces-app .folio-by small{margin:.35em 0 .55em}
+#modal .faces-app .folio-avatar img{width:37px;height:37px;align-self:start}
+#modal .faces-app article :is(.folio-date,.folio-calendar,.folio-translate,.folio-link){
+  display:block;padding:3px 0;margin:0;border:0;box-shadow:none;color:#205e96;text-align:left;
+  width:auto;max-width:100%;font-size:14px;line-height:1.24;background:transparent;
+}
+#modal .faces-app article :is(.folio-date,.folio-calendar){font-size:13px;font-weight:550;text-decoration:underline;text-underline-offset:3px}
+#modal .faces-app article .folio-translate{flex:0 0 95px;text-align:center;padding:4px 8px;background:#e3f1fc;border-radius:8px;align-self:start}
+#modal .faces-app article .folio-translate[aria-pressed=true]{background:#e9e5ff;color:#513e88}
+#modal .faces-app .faces-script{
+  font:20px/1.45 system-ui,'Ancestral Mixed','Ancestral Traditional','Ancestral Scripts','Ancestral Alphabet','Ancestral Hebrew','Ancestral Phoenician',sans-serif;
+  color:#20344e;text-align:left;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;min-height:29px;unicode-bidi:isolate;
+}
+#modal .faces-app .faces-script.plain{font-size:18px}
+#modal .faces-app .folio-post p{font:17px/1.46 system-ui;white-space:pre-line;margin:.35em 0 .6em;color:#1e3651}
+#modal .faces-app .folio-plan{margin:0;padding-left:25px}
+#modal .faces-app .folio-plan li{border-bottom:1px solid #e7eff8;padding:2px 0}
+#modal .faces-app .folio-plan li::marker{color:#7c8fa5;font-size:14px}
+#modal .faces-app article .folio-link{width:100%;font-size:16px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+#modal .faces-app .folio-reply{padding:9px 12px;border-radius:12px;background:#edf4fb;margin:6px 0 5px 22px;font-size:15px}
+#modal .faces-app .folio-reply strong{display:block;font-size:14px}
+#modal .faces-app .folio-art{image-rendering:pixelated;display:block}
+#modal .faces-app .folio-post>.folio-art{width:100%;height:auto;border-radius:4px}
+#modal .faces-app .folio-cutting{background:#fff7df;border:1px solid #ddcfad;padding:10px;color:#292336}
+#modal .faces-app .folio-paper{font:italic 700 17px/1.2 Georgia,serif;border-bottom:2px solid #252135;padding-bottom:4px;margin-bottom:11px}
+#modal .faces-app .folio-cutting h4{font:700 22px/1.1 Georgia,serif;color:#252135}
+#modal .faces-app .folio-cutting p{font:17px/1.38 Georgia,serif;color:#252135}
+#modal .faces-app .folio-cutting canvas{width:64px;height:64px;float:right;margin:2px 0 10px 12px}
+#modal .faces-app .folio-wiki{background:#fff;padding:10px 16px;min-height:calc(100% - 60px);color:#192b47;outline:0}
+#modal .faces-app .folio-index,#modal .faces-app .folio-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#modal .faces-app .folio-index{font:700 16px/1.3 Georgia,serif;border-bottom:1px solid #b7c2d0;padding-bottom:9px}
+#modal .faces-app .folio-index button{font-size:14px}
+#modal .faces-app .folio-heading{justify-content:start;padding:18px 0 7px}
+#modal .faces-app .folio-heading h3{font:700 25px/1.12 Georgia,serif;margin:0;color:#18273c;text-transform:none;overflow-wrap:anywhere}
+#modal .faces-app .folio-heading canvas{flex:none;width:64px;height:64px}
+#modal .faces-app .folio-wiki p{font:18px/1.5 Georgia,serif;color:#1d2635;margin:12px 0}
+#modal .faces-app .folio-ref{margin:5px 0;width:100%;text-align:left}
+@media(max-width:350px){
+  #modal .faces-app .folio-bar{gap:6px}
+  #modal .faces-app .folio-avatar img{width:28px;height:28px}
+  #modal .faces-app article .folio-translate{flex-basis:81px;font-size:13px}
+  #modal .faces-app .folio-by strong{font-size:14px}
+}

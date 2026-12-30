@@ -44,7 +44,7 @@ def run(browser):
     tap('[data-app=faces]')
     ids = ev('FarmPeople.ids')
     assert set(ids)==set(ev("[...FarmSixCollegeGrid.core,...FarmSixCollegeGrid.guests]"))
-    assert set(ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)")) == set(ids)
+    assert set(ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)")) == set(ids)|{'jason-2017'}
     assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
     assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
     snap('list')

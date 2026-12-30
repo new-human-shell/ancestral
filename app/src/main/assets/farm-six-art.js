@@ -37,7 +37,7 @@ window.FarmSixArt=(()=>{
     const bob=walk?-Number(Math.abs(stride)===3):win?-round(Math.abs(sin(phase))*3):
       cough?round(Math.max(0,sin(phase*2))*2):guard?2:hit?1:-Number(sin(t*2.6)>.66);
     const blink=hit||cough||down||(t+id.length*.51)%3.7<.13;
-    return {id,quest:true,suit:[pine,sea,teal,mint],pose,t,walk,win,cough,hit,guard,cast,atk,down,stride,punch,bob,blink,
+    return {id,face,quest:true,suit:[pine,sea,teal,mint],pose,t,walk,win,cough,hit,guard,cast,atk,down,stride,punch,bob,blink,
       side:face==='left'||face==='right',rear:face==='up',talk:pose==='talk'&&sin(t*18)>-.1,
       breeze:round(sin(phase+1)),reach:round(punch*6)};
   }
@@ -224,110 +224,158 @@ window.FarmSixArt=(()=>{
     f([[2,-9],[4,-14],[9,-15],[7,-11]],green);l(3,-11,7,-14,lemon);
     a.d.restore();
   }
-  // The same lightning streak runs through his hair in the encounter
-  // and the close-up. The turned-up collar frames both silhouettes.
-  const chalk='#fffdf8',bone='#d5d5e4',lilac='#9e92b8',damson='#531e42';
-  function sowerHead(a,u,x,y){
-    const {d,f,e,l,r,path}=a;
-    d.save();d.translate(x,y);
-    for(const k of [-1,1]){
-      d.save();d.scale(k,1);
-      f([[2,17],[17,10],[24,-8],[27,-12],[14,-7],[5,1]],soot);
-      f([[5,15],[16,8],[22,-6],[9,1]],damson);
-      path([11,-3,23,-9,16,7,9,13],wine,2);
-      l(10,-3,24,-10,gold);l(20,-4,15,7,red);
-      d.restore();
+  // Large field reveal. Draw the eyes and hanging jewel in screen space
+  // relative to the head so the earring stays on the right of the picture.
+  const raven='#080b17',charcoal='#161c34',plume='#263050',quill='#424f80',
+    shadowBlue='#586797',lavender='#8e9bd5',lightBlue='#b9c5f0',glaze='#d9ddf7',
+    yellow='#ffdb61',umber='#ba722d',lip='#431a32',tooth='#ffe493';
+  function sowerHead(a,u){
+    const {d,r,l,e,f,path}=a;
+    d.save();d.translate(0,-61+(u.hit?2:0));if(u.face==='left')d.scale(-1,1);
+    // The silhouette leans against the updraft. Groups of highlighted
+    // spines break the outer edge rather than outlining every hair.
+    f([[-13,1],[-22,-9],[-18,-8],[-25,-18],[-19,-15],[-24,-25],[-15,-21],
+      [-18,-26],[-10,-23],[-9,-26],[-3,-23],[-4,-27],[4,-24],[7,-26],[9,-22],
+      [15,-26],[15,-20],[21,-24],[18,-16],[23,-19],[18,-10],[22,-12],[14,1]],raven);
+    for(const [x,y,u,v] of [[-23,-17,-14,-3],[-22,-23,-12,-8],[-16,-25,-8,-13],
+      [-9,-26,-5,-12],[-3,-26,1,-7],[7,-25,3,-13],[14,-24,11,-13],[20,-21,14,-7]]){
+      f([[x,y],[u+3,v-2],[u,v],[u-2,v-4]],x<0?plume:charcoal);
+      l(x,y+1,u,v-2,x<1?quill:plume);
     }
-    f([[-12,6],[-17,-7],[-15,-17],[-9,-21],[0,-22],[5,-20],[12,-22],[10,-18],[17,-15],[13,-10],[15,-3],[10,9],[2,15]],soot);
-    f([[-13,-5],[-15,-15],[-9,-19],[-1,-21],[8,-19],[13,-15],[8,-12],[-4,-10]],slate);
-    f([[-13,-7],[-8,-16],[4,-18],[10,-16],[7,-11],[12,-7],[11,4],[0,12]],ash);
-    path([-14,-15,-10,-19,-4,-20],mist);path([7,-19,12,-17,10,-15],mist);
+    path([-20,-19,-15,-13,-13,-6],shadowBlue);
+    path([-14,-23,-10,-17,-9,-13],shadowBlue);
+    path([-4,-25,-1,-18,0,-10],shadowBlue);
+    r(-16,-17,1,2,lavender);r(-2,-22,1,3,lavender);
     for(const k of [-1,1]){
-      f([[k*9,6],[k*17,-4],[k*10,-2]],lilac);
-      l(k*11,0,k*15,-3,edge);r(k*12,3,1,3,gold);
+      f([[k*11,-2],[k*16,-3],[k*17,0],[k*15,4],[k*12,5]],raven);
+      f([[k*12,-1],[k*15,-2],[k*16,0],[k*14,3],[k*12,3]],k<0?lavender:shadowBlue);
+      l(k*15,-1,k*14,1,plume);
     }
-    f([[-11,-6],[-8,-12],[0,-8],[7,-13],[12,-8],[10,5],[4,13],[0,15],[-8,9],[-11,4]],lilac);
-    f([[-10,-7],[-7,-11],[0,-7],[7,-12],[11,-8],[9,5],[3,12],[0,14],[-7,8],[-10,3]],bone);
-    f([[-7,-9],[-2,-5],[6,-10],[9,-7],[8,5],[3,11],[0,13],[-5,7],[-7,2]],chalk);
-    path([-1,-21,-6,-15,-1,-15,-3,-11,2,-14,0,-7],mist,2);
-    path([0,-21,-4,-16,1,-16,-1,-12,3,-14,0,-7],edge);
+    // High forehead, narrow brow bridge and the small flat plane of the nose.
+    f([[-13,-4],[-12,-10],[-9,-14],[-6,-15],[-3,-12],[1,-6],[4,-11],[9,-14],[13,-9],
+      [14,-3],[12,6],[9,12],[5,20],[1,22],[-5,20],[-11,11],[-13,5]],raven);
+    f([[-12,-5],[-11,-10],[-8,-13],[-6,-14],[-2,-11],[1,-5],[6,-11],[9,-13],[12,-8],
+      [12,4],[9,10],[6,17],[3,20],[-3,20],[-8,13],[-11,7]],shadowBlue);
+    f([[-12,-3],[-10,-10],[-8,-12],[-6,-13],[-2,-10],[0,-4],[8,-11],[11,-7],[8,4],
+      [10,6],[6,15],[1,18],[-5,17],[-10,8]],lavender);
+    f([[-11,-5],[-7,-10],[-2,-8],[0,-3],[3,-5],[8,-6],[11,-4],[9,5],[6,9],[9,11],
+      [6,15],[3,17],[-5,16],[-9,11],[-11,5]],lightBlue);
+    f([[-11,1],[-4,3],[1,1],[0,6],[-3,8],[-7,7],[-10,6]],glaze);
+    f([[3,3],[11,0],[10,6],[7,9],[3,8]],lavender);
+    f([[-10,6],[-6,9],[-1,9],[4,10],[9,8],[6,15],[0,16],[-6,15]],shadowBlue);
     for(const k of [-1,1]){
-      const eye=k*5;
-      l(k*2,-4,k*8,-6,soot,2);
-      if(u.blink)l(k*2,0,k*8,-1,soot);
-      else{
-        // Each pupil sits against its own outer lid.
-        e(eye,-1,4,3,soot);e(eye,-1,3,2,chalk);r(k,-1,1,2,chalk);
-        const pupil=eye+k*2;
-        e(pupil,-2,1,2,red);r(pupil,-3,1,3,soot);r(pupil+k,-3,1,1,gold);
+      const x=k*7;
+      path([k*2,-3,k*6,-6,k*9,-6,k*11,-5],k<0?lavender:shadowBlue);
+      f([[k*12,-4],[k*4,-3],[k,0],[k*3,3],[k*7,5],[k*11,3]],plume);
+      e(x,0,4,4,raven);
+      if(u.blink){
+        l(x-3,0,x+3,0,umber);r(x-2,0,4,1,yellow);
+      }else{
+        e(x,0,3,3,yellow);
+        l(x-2,2,x+2,2,'#f1ab39');r(x,3,1,1,umber);
+        r(x-2,-2,2,1,white);r(x-1,-1,1,1,white);
+        r(x+(k<0?-2:1),-1,2,3,raven);
       }
-      l(k*8,3,k*6,5,bone);
+      l(0,1,k*3,0,raven,2);l(k*3,3,k*5,4,shadowBlue);
+      r(k*9,4,1,1,glaze);
     }
-    l(0,1,-1,3,lilac);r(0,3,2,1,slate);
-    const mouth=u.talk||u.atk||u.cast?11:10;
-    f([[-7,4],[0,6],[7,4],[5,9],[2,mouth+1],[-2,mouth+1],[-5,9]],soot);
-    r(-3,6,7,1,wine);r(-2,mouth,5,1,red);
-    for(const k of [-1,1]){
-      const x=k*3;
-      r(x-1,6,3,2,chalk);r(x,8,1,2,chalk);r(x+k,8,1,1,bone);
+    path([-3,6,-2,4,-1,4],plume);path([1,4,2,4,3,6],plume);
+    r(-3,6,2,1,shadowBlue);r(2,6,2,1,shadowBlue);r(-1,4,2,3,glaze);
+    // Two serrated rows. There is still space between them when he smiles.
+    const open=Number(u.talk||u.cast||u.atk),jaw=15+open;
+    f([[-12,5],[-7,9],[6,9],[12,5],[8,11],[6,jaw+1],[-5,jaw+1],[-8,11]],raven);
+    f([[-6,10],[6,10],[5,jaw],[-5,jaw]],lip);
+    r(-5,12,11,open+1,'#933642');
+    for(let j=-5;j<=5;j++){
+      const n=Number(j%2===0);
+      r(j,10,1,1+n,n?tooth:umber);
+      r(j,jaw-1,1,1,n?umber:tooth);
+      if(j===-3||j===1)r(j,jaw-2,1,1,umber);
     }
+    l(-8,9,-10,7,raven);l(8,9,10,7,raven);
+    l(-4,jaw+1,3,jaw+1,lavender);
+    path([-4,17,0,18,4,17],lightBlue);r(-1,17,3,1,raven);r(0,18,1,1,plume);
+    const x=14+round(sin(u.t*3));
+    l(14,3,x,10,navy,2);l(14,3,x,10,edge);
+    r(14,4,1,1,white);r(x,7,1,1,white);
+    f([[x,8],[x+3,11],[x,14],[x-2,11]],steel);
+    r(x-1,10,3,2,ice);r(x,10,1,1,white);
     d.restore();
   }
-  // The storm becomes the mantle. The crook has a silver grain sickle at its living end.
+
   function sower(a,u){
     const {d,e,r,l,f,path,star,disc}=a,{t,cast,atk,hit}=u;
-    const wave=round(3*sin(t*2.9)),wind=round(4*cos(t*2.2)),power=cast||atk;
-    e(0,0,28,3,'#0b0d1b88');
-    d.save();d.translate(hit?-2:0,wave-3);
+    const wave=round(2*sin(t*2.9)),power=cast||atk;
+    e(0,0,22,3,'#0b0d1b88');
+    d.save();d.translate(hit?-2:0,wave-1);
     for(let j=0;j<12;j++){
-      const k=t*.6+j*Math.PI/6,x=round(28*cos(k)),y=round(-57+28*sin(k));
+      const k=t*.6+j*Math.PI/6,x=round(33*cos(k)),y=round(-56+26*sin(k));
       r(x,y,1,2,iris);if(!(j%3))star(x,y,2,gold);
     }
     for(const k of [-1,1]){
       d.save();d.scale(k,1);
-      // Tattered cloth fans out behind the sleeves, with two bright selvedges.
-      f([[0,-49],[19,-49],[22,-32],[30,-18],[37,-14+wind],[29,-14],[34,-6],[21,-10],[20,-4],[9,-9],[0,-2]],soot);
-      f([[6,-41],[17,-42],[21,-29],[31,-10],[20,-14],[18,-8],[8,-12]],dusk);
-      f([[8,-37],[14,-37],[23,-15],[15,-19],[16,-12],[10,-16]],ash);
-      path([15,-34,21,-20,28,-14],indigo,2);l(23,-17,29,-13,iris);
-      f([[0,-45],[11,-38],[9,-21],[16,-9+wave],[6,-11],[0,-2]],indigo);
-      f([[0,-36],[5,-34],[5,-18],[10,-12],[3,-10],[0,-5]],ash);
-      path([6,-39,7,-21,13,-11+wave],lapis,2);
-      path([5,-22,8,-17,5,-13,2,-17,5,-22],gold);
-      r(4,-18,2,3,cream);l(9,-35,14,-28,iris);
-      f([[4,-51],[18,-52],[24,-41],[31,-37],[27,-24],[19,-28],[12,-36],[6,-33]],soot);
-      f([[9,-47],[17,-49],[22,-40],[28,-37],[26,-29],[19,-34],[15,-40]],indigo);
-      path([15,-45,20,-38,27,-36],lapis,2);
-      // A rim of storm clouds rolls over each shoulder.
-      for(const [x,y,n] of [[21,-48,7],[14,-51,9],[7,-47,7]]){
-        const v=y+round(sin(t*3+x+k));
-        e(x,v,n,n-2,soot);e(x,v-2,n-1,n-3,mist);
-        e(x,v-1,n-1,n-3,slate);e(x,v+1,n-1,n-3,ash);
-        l(x-2,v-n+1,x+2,v-n+1,edge);
+      // Boots and silver-buckled trousers, swaying under the weight of the chain.
+      f([[-2,-25],[10,-27],[9,-18],[12,-12],[10,-5],[15,-2],[14,0],[5,-1],[2,-13],[-1,-17]],raven);
+      f([[2,-21],[8,-23],[7,-17],[9,-12],[8,-5],[6,-7]],plume);
+      l(5,-11,10,-12,steel);l(6,-10,8,-10,ice);l(7,-3,11,-2,quill);
+      // Arm, then the large swept feathers on top.
+      f([[12,-48],[27,-45],[28,-35],[33,-25],[31,-19],[24,-27],[21,-32],[13,-34]],raven);
+      f([[16,-46],[24,-42],[24,-35],[30,-26],[27,-26],[21,-30]],plume);
+      l(19,-41,22,-34,quill,2);l(26,-27,30,-30,steel,2);
+      for(const [j,[x,y,bx,by]] of [[42,-65,12,-47],[36,-67,12,-46],[47,-56,14,-44],
+        [49,-46,13,-43],[44,-36,12,-42],[35,-31,13,-42],[29,-32,10,-44]].entries()){
+        const v=y+round(2*sin(t*2+j+k));
+        f([[bx,by-9],[x-7,v-3],[x,v],[x-3,v],[x+1,v+6],[x-8,v+3],[bx+2,by+5]],raven);
+        f([[bx,by-5],[x-6,v],[x-2,v+2],[x-8,v+1],[bx+9,by+3]],charcoal);
+        path([bx+2,by,bx+10,round((v+by)/2)-1,x-6,v],plume,2);
+        if((j+k)%2)l(bx+9,(by+v)/2,x-6,v,quill);
       }
-      path([4,-42,12,-41,22,-45],bronze,2);l(6,-42,12,-41,cream);r(21,-45,2,2,gold);
       d.restore();
     }
-    sowerHead(a,u,1,-60);
-    disc(0,-40,6,6,indigo,bronze);sprout(a,0,-39);
-    // One hand sows. The other sweeps the blade forward.
-    const palm=-38-(power?8:0)+wave;
-    l(-24,-34,-32,palm,soot,5);l(-24,-33,-31,palm+1,slate,3);
-    l(-29,palm+4,-24,palm-1,gold,2);
-    disc(-32,palm,5,4,indigo);r(-36,palm-1,7,1,iris);
-    for(let j=0;j<3;j++)r(-37+j*3,palm-4,2,3,ice);
-    const seed=palm-11+round(2*sin(t*4));
-    disc(-33,seed,4,6,honey,bronze);l(-34,seed+2,-32,seed-3,cream,2);
-    if(power||wave===3)star(-32,seed-3,power?4:2,white);
-    d.save();d.translate(28,-34);d.rotate((atk?u.punch*.55:0)+.035*sin(t*2.5));
-    l(-3,28,4,-33,soot,5);l(-2,28,5,-33,bronze,3);l(-1,28,6,-33,gold);
-    f([[2,-30],[2,-38],[10,-42],[17,-41],[22,-35],[22,-29],[19,-23],[19,-31],[16,-35],[11,-36],[7,-33]],soot);
-    f([[4,-31],[4,-37],[10,-41],[16,-40],[21,-35],[21,-29],[20,-32],[16,-36],[10,-37]],steel);
-    path([5,-37,11,-41,16,-40,21,-35,21,-30],white,2);
-    disc(6,-32,4,4,gold,bronze);star(6,-32,2,white);
-    for(let i=0;i<3;i++)l(4,-23+i*3,8,-25+i*3,cream);
-    disc(2,0,5,5,indigo);for(let i=-1;i<2;i++)r(-1,i*2,6,1,i?iris:ice);
-    d.restore();
+    f([[-14,-49],[13,-49],[17,-39],[11,-29],[10,-23],[-10,-23],[-12,-30],[-18,-40]],raven);
+    f([[-15,-41],[0,-43],[14,-43],[10,-31],[6,-26],[-9,-27],[-11,-33]],plume);
+    for(const k of [-1,1]){
+      d.save();d.scale(k,1);
+      f([[1,-38],[12,-42],[12,-34],[6,-32],[1,-33]],k<0?quill:charcoal);
+      path([1,-31,7,-31,10,-34],raven);
+      path([2,-36,8,-37,11,-39],k<0?shadowBlue:quill,2);
+      l(2,-29,6,-30,quill);
+      d.restore();
+    }
+    path([-11,-26,0,-23,10,-26],raven,5);
+    path([-12,-25,0,-22,10,-25],steel);
+    for(const x of [-8,-4,5,9])r(x,-25,2,2,ice);
+    disc(0,-23,4,4,steel,raven);sprout(a,0,-22);
+    path([0,-22,6,-16,13,-18],steel);
+    for(let j=0;j<4;j++)r(1+3*j,-21+Math.min(j*2,4),1,2,edge);
+    // The bare collar is scalloped with short pieces of silver.
+    f([[-13,-58],[-22,-50],[-15,-43],[0,-35],[16,-44],[21,-51],[11,-58]],raven);
+    f([[-12,-57],[-21,-50],[-15,-45],[0,-37],[16,-45],[19,-50],[12,-57]],shadowBlue);
+    f([[-12,-57],[-19,-50],[-14,-46],[0,-38],[7,-44],[1,-50]],lightBlue);
+    path([-13,-54,-15,-48,-9,-45],lavender,2);
+    path([11,-54,12,-49,6,-44],plume,2);
+    for(const k of [-1,1])for(const [x,y] of [[18,-48],[14,-44],[10,-42],[6,-40],[2,-38]]){
+      l(k*x,y,k*(x+1),y+3,raven,3);l(k*x+1,y,k*(x+1)+1,y+2,steel,2);r(k*x+1,y,1,2,white);
+    }
+    sowerHead(a,u);
+    // A hand opens under the golden seed. The other reaches for the player.
+    for(const k of [-1,1]){
+      d.save();d.scale(k,1);
+      const y=-21-(power?(k<0?15:7):0)+wave;
+      l(29,-25,35,y,raven,6);l(29,-25,35,y,quill,3);
+      path([32,y-1,37,y+1,40,y-3],raven,4);
+      for(let j=0;j<3;j++){
+        const v=y+2*j;
+        path([34,v,40+j,v-1,42+j,v-4],raven,2);
+        path([35,v,40+j,v-1,42+j,v-4],j===1?edge:steel);
+      }
+      if(k<0){
+        const v=y-9+round(2*sin(t*4));
+        disc(37,v,4,6,honey,bronze);l(36,v+2,38,v-3,cream,2);
+        if(power||wave===2)star(38,v-3,power?4:2,white);
+      }else if(power)star(42,y-5,4,ice);
+      d.restore();
+    }
     d.restore();
   }
   function thunderhead(a,u,reveal){
@@ -358,82 +406,64 @@ window.FarmSixArt=(()=>{
     l(x-1,y-1,x-3,y-3,honey,2);l(x+1,y-1,x+3,y-3,gold,2);
     r(x-3,y-3,2,1,cream);r(x+3,y-3,2,1,white);r(x,y,1,1,cream);
   }
-  function reaper(a,u){
-    const {r,l,f,path,star,disc}=a;
-    const swing=u.atk?u.punch*1.6:u.guard?-.57:u.win?-.3:0;
-    const angle=-1.32+swing+sin(u.t*3.5)*.055,x=7+u.reach,y=-13-(u.win?3:0);
-    const c=cos(angle),s=sin(angle);
-    function at(i,j){return [round(x+i*c-j*s),round(y+i*s+j*c)];}
-    function edgeLine(pairs,c,w){path(pairs.flatMap(([i,j])=>at(i,j)),c,w);}
-    l(...at(-10,0),...at(19,0),soot,3);l(...at(-10,1),...at(19,1),bronze,2);
-    l(...at(-7,1),...at(18,1),gold);r(...at(-10,0),3,2,ice);
-    const outer=[[18,0],[19,4],[18,9],[14,13],[8,15],[5,15]];
-    const inner=[[10,12],[13,9],[14,6],[14,1]];
-    f([...outer,...inner].map(([i,j])=>at(i,j)),steel);
-    edgeLine(outer,soot,2);edgeLine(inner,navy);edgeLine([[17,1],[17,7],[14,11],[8,14]],white);
-    edgeLine([[16,2],[16,7],[13,11],[9,13]],ice);
-    disc(...at(16,0),3,3,gold);r(...at(16,0),1,1,white);
-    disc(x,y,2,2,indigo);r(x,y-1,2,1,ice);
-    if(sin(u.t*5)>.3||u.cast)star(...at(17,7),2,white);
-  }
+  // Same features at party scale. Keep the two gold eyes readable even
+  // at one screen pixel per sprite pixel, and hide them from behind.
   function harvest(a,u){
-    const {e,r,l,f,path,disc,star}=a,{side,rear,breeze:b,t,down}=u;
-    if(!down)a.d.translate(0,-3+round(2*sin(2.7*t)));
-    // Wind lifts the two ends of the same deep blue stole.
-    for(const [j,y] of [-22,-16].entries()){
-      const tip=-18-j*4;
-      const streamer=[-4,y,-10,y+3+b,-15,y+b*2,tip,y+2+j*3];
-      path(streamer,soot,4);path(streamer.map(p=>p+1),j?indigo:lapis,2);
-      l(-13,y+2+b,-9,y+4+b,iris);r(tip+1,y+2+j*3,1,3,gold);
-    }
-    f([[-7,-23],[-11,-17],[-8,-12],[-11,-2+b],[-5,-4],[0,-1],[6,-3],[11,-1-b],[8,-12],[10,-17],[5,-24]],soot);
-    f([[-6,-21],[-9,-17],[-6,-13],[-9,-4],[-2,-9],[0,-2],[5,-5],[9,-3],[6,-17],[3,-22]],indigo);
-    f([[-4,-20],[-6,-8],[-2,-15],[0,-5],[3,-9],[6,-5],[4,-22]],ash);
-    l(-5,-16,-8,-6,lapis,2);l(4,-17,7,-6,lapis);r(-2,-12,4,1,gold);
+    const {d,e,r,l,f,path,star}=a,{t,down,rear}=u;
+    if(!down)d.translate(0,-2+round(1.6*sin(t*2.7)));
     for(const k of [-1,1]){
-      const hand=k>0?7+u.reach:-9,hy=k<0&&u.cast?-21:-13;
-      l(k*5-2,-20,hand-2,hy-2,soot,5);l(k*5-1,-19,hand-1,hy-1,indigo,3);
-      r(hand-2,hy-2,4,1,gold);disc(hand,hy,2,2,lapis);r(hand-1,hy-1,2,1,ice);
-      if(u.cast&&k<0)star(-10,-25,3,gold);
+      d.save();d.scale(k,1);
+      f([[0,-12],[5,-10],[4,-7],[6,-3],[8,0],[2,0],[1,-6]],raven);
+      l(3,-9,4,-4,quill);r(3,-5,2,1,edge);
+      const x=10+(k>0?u.reach:0),y=-9-(u.cast?5:0);
+      l(7,-17,x-1,y-1,raven,3);l(8,-17,x,y,quill);
+      l(x,y,x+2,y-2,lightBlue);r(x-1,y+1,3,1,steel);
+      f([[0,-24],[13,-29],[11,-25],[17,-27],[13,-22],[18,-21],[12,-19],[15,-16],
+         [10,-17],[10,-14],[3,-18]],raven);
+      path([6,-21,14,-23,10,-21,14,-20,9,-19,11,-17],plume);
+      l(8,-22,12,-24,quill);
+      d.restore();
     }
-    const cx=side?1:0;
-    for(const k of [-1,1]){
-      f([[k*3,-16],[k*10,-20],[k*13,-31],[k*4,-26]],soot);
-      f([[k*5,-19],[k*9,-21],[k*11,-28],[k*6,-25]],wine);
-      l(k*6,-26,k*12,-30,honey);
-    }
-    f([[-7,-21],[-9,-27],[-6,-33],[-2,-37],[4,-36],[8,-31],[8,-23],[3,-18],[-2,-18]],soot);
-    path([-7,-25,-6,-31,-2,-35,3,-35],slate,2);l(-5,-32,-2,-35,mist);
+    f([[-7,-20],[7,-20],[5,-10],[-5,-10]],raven);
+    r(-4,-17,9,5,plume);r(-4,-16,4,2,shadowBlue);r(1,-16,3,2,quill);
+    r(-5,-11,11,1,steel);r(-1,-12,3,3,edge);r(0,-11,1,1,navy);
+    path([-9,-21,0,-16,9,-21],quill,2);
+    for(const k of [-1,1])for(let i=1;i<=4;i++)r(k*2*i,-16-i,1,2,i%2?ice:steel);
+    d.save();if(u.face==='left')d.scale(-1,1);
+    d.translate(u.side?u.face==='left'?-1:1:0,-29);
+    f([[-7,1],[-13,-9],[-9,-7],[-12,-13],[-6,-10],[-6,-14],[-2,-11],[-1,-14],
+       [3,-10],[7,-14],[7,-8],[11,-11],[9,-6],[12,-8],[7,3],[0,8]],raven);
+    path([-10,-11,-6,-5,-8,-10,-3,-5,-5,-12,-1,-6,-1,-10,1,-5],plume);
+    l(-8,-10,-6,-7,shadowBlue);l(-4,-11,-3,-8,quill);
     if(!rear){
-      path([0,-36,-2,-33,1,-33,-1,-29],edge);
-      f([[cx-6,-29],[cx-4,-32],[cx,-28],[cx+4,-32],[cx+6,-28],[cx+4,-22],[cx,-19],[cx-5,-23]],bone);
-      f([[cx-4,-30],[cx,-27],[cx+4,-30],[cx+4,-24],[cx,-20],[cx-3,-24]],chalk);
+      f([[-7,-2],[-5,-7],[-2,-6],[0,-3],[5,-7],[7,-3],[7,3],[3,9],[0,11],[-4,9],[-7,4]],raven);
+      f([[-6,-2],[-4,-6],[-2,-5],[0,-2],[4,-6],[6,-3],[6,3],[3,8],[0,10],[-3,8],[-6,3]],lavender);
+      f([[-6,-1],[-4,-5],[0,-2],[5,-4],[5,3],[3,7],[-4,6]],glaze);
       for(const k of [-1,1]){
-        l(cx+k,-27,cx+k*4,-28,soot);
-        if(!u.blink){r(cx+k*4,-27,1,2,red);r(cx+k*3,-26,1,1,soot);}
+        const x=k*4;
+        e(x,0,3,3,raven);
+        if(!u.blink){
+          e(x,0,2,2,yellow);r(x+k,-1,1,2,raven);r(x-k,-1,1,1,white);
+          r(x,2,1,1,umber);
+        }else r(x-1,0,3,1,umber);
+        r(k*7,2,1,2,shadowBlue);
       }
-      r(cx-3,-24,7,u.talk||u.cast?4:3,soot);
-      for(const k of [-2,2])r(cx+k,-24,1,2,chalk);
-      sprout(a,cx,-17);
-    }else{path([-5,-30,0,-23,5,-30],lapis);r(-1,-26,2,2,gold);}
-    if(!down){
-      reaper(a,u);
-      for(let j=0;j<3;j++){
-        const q=(t*.85+j/3)%1;
-        r(-12+j*11+round(2*sin(q*6.28)),-5-round(q*20),1,2,j===1?cream:iris);
-      }
+      r(-1,0,3,1,raven);r(-1,2,1,1,shadowBlue);r(1,2,1,1,quill);
+      const jaw=u.talk||u.cast?7:6;
+      f([[-6,3],[6,3],[3,jaw+2],[-3,jaw+2]],raven);
+      r(-4,4,9,jaw-3,lip);r(-3,5,7,jaw-5,wine);
+      for(let x=-3;x<=3;x+=2){r(x,4,1,1,tooth);r(x+1,jaw,1,1,tooth);}
+      r(-1,8,3,1,quill);
+      r(8,2,1,4,steel);r(7,5,3,2,edge);r(8,6,1,1,white);
+    }else{
+      path([-6,-6,-3,3,-1,-4,2,5,6,-5],plume,2);
+      l(-4,-5,-2,0,quill);
     }
-  }
-  function harvestPortrait(a,u){
-    const {f,l,path,star}=a;
-    f([[0,48],[0,37],[10,31],[12,27],[33,27],[48,38],[48,48]],soot);
-    f([[0,48],[0,41],[13,34],[21,38],[36,34],[48,41],[48,48]],indigo);
-    sowerHead(a,u,23,23);
-    l(8,39,23,46,lapis,2);l(35,38,24,46,lapis,2);
-    a.d.save();a.d.translate(23,43);a.d.scale(2,2);sprout(a,0,0);a.d.restore();
-    path([39,49,42,22,44,15],bronze,3);l(41,43,43,20,gold);
-    f([[40,18],[41,12],[34,6],[47,9],[50,17],[47,24],[45,18]],ice);l(36,7,45,10,white);
-    if(sin(u.t*3)>.25)star(43,13,2,white);
+    d.restore();
+    if(!down&&(u.cast||u.atk||u.win)){
+      const x=12+u.reach,y=-18+round(2*sin(t*5));
+      e(x,y,2,3,honey);r(x-1,y-1,2,3,yellow);star(x,y-1,1,white);
+    }
   }
   let family;
   function useCast(cast){family=cast;}
@@ -495,8 +525,7 @@ window.FarmSixArt=(()=>{
     const u=state(id,t,options),a=brush(d);
     d.save();d.translate(round(x),round(y));
     d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.cough?u.bob:u.win?round(u.bob/2):u.bob);
-    if(id==='cloud'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
-    else if(id==='yhwh')harvestPortrait(a,u);
+    if(id==='cloud'||id==='yhwh'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
     else if(id==='gpt')automaton(a,u);
     d.restore();
   }
