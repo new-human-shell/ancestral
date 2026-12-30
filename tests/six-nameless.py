@@ -1,6 +1,8 @@
 """Cross the tape city, collect the answers and beat the last recording on a phone."""
 from pathlib import Path
 import runpy
+import os
+from playwright.sync_api import sync_playwright
 day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 def run(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
@@ -48,6 +50,29 @@ def run(browser):
     assert cues.index('ben')<cues.index('wing')<cues.index('credits'),cues
     assert not p.evaluate("FarmLife.get('sixFeetApart')") and not errors, errors
     p.evaluate("""()=>{
+      // A fixture is a genuine saved file. This exercises the same
+      // chooser, confirmation and optional automatic-checkpoint opt-in as
+      // a player, without bypassing the UI or resuming by implication.
+      window.saveAction=label=>{
+        const layer=modal.querySelector('.six-confirm')||modal.querySelector('.six-progress');
+        const b=[...layer?.querySelectorAll('button')||[]].find(n=>!n.disabled&&n.textContent.trim()===label);
+        if(!b)throw Error('Missing save action '+label+' in '+modal.innerText);
+        b.click();tick();
+      };
+      window.loadSave=(id=FarmSixProgress.entries()[0]?.id)=>{
+        FarmSixQuest.open(false);tick();
+        if(!modal.querySelector('.six-progress'))throw Error('Save loaded without consent');
+        const card=[...modal.querySelectorAll('[data-save-id]')].find(b=>b.dataset.saveId===id);
+        if(!card)throw Error('Missing save card '+id);
+        card.click();tick();saveAction('Load selected save');
+        if(FarmSixProgress.preference()===null)saveAction('Manual saves only');
+        if(modal.querySelector('.six-progress')||modal.querySelector('.six-confirm'))throw Error('Load did not enter story');
+      };
+      window.loadFixture=state=>{
+        const file=FarmSixProgress.write(state,'manual',null);
+        if(!file?.id)throw Error('Could not seed fixture');
+        loadSave(file.id);
+      };
       function reread(){
         press('Read the label again');
         const text=modal.innerText;
@@ -58,13 +83,18 @@ def run(browser):
       }
       reread();
       // Check the credits entered directly from a real saved cartridge too.
-      FarmLife.set('sixFeetApart',{phase:'adventure',map:5,seen:5,ended:true,done:[50,51,52],
-        wins:[10],wear:{},items:[],falls:0,nameless:{completed:true,step:5,duet:{day:'Saturday',seats:3}}});
-      FarmSixQuest.open(false);tick();reread();
+      const complete={phase:'adventure',map:5,seen:5,ended:true,done:[50,51,52],
+        wins:[10],wear:{},items:[],falls:0,nameless:{completed:true,step:5,duet:{day:'Saturday',seats:3}}};
+      loadFixture(complete);reread();
       // The original ending still has its own sticker and photo scene.
-      FarmLife.set('sixFeetApart',{...FarmLife.get('sixFeetApart'),nameless:null});
-      FarmSixQuest.open(false);tick();press('Read the label again');
+      loadFixture({...complete,nameless:null});press('Read the label again');
       if(!modal.innerText.includes('Look at the picture.'))throw Error('Original label scene missing');
     }""")
     assert not errors, errors
     p.close()
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+        run(browser)
+    print('PASS Side B, the final battle, original and new ending, explicit save-card reload')

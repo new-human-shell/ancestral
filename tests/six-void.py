@@ -37,6 +37,29 @@ def run(browser):
         if(!b||b.disabled)throw Error('Missing '+label+' in '+modal.innerText);
         b.click();tick();
       };
+      // A fixture is a genuine saved file. This exercises the same
+      // chooser, confirmation and optional automatic-checkpoint opt-in as
+      // a player, without bypassing the UI or resuming by implication.
+      window.saveAction=label=>{
+        const layer=modal.querySelector('.six-confirm')||modal.querySelector('.six-progress');
+        const b=[...layer?.querySelectorAll('button')||[]].find(n=>!n.disabled&&n.textContent.trim()===label);
+        if(!b)throw Error('Missing save action '+label+' in '+modal.innerText);
+        b.click();tick();
+      };
+      window.loadSave=(id=FarmSixProgress.entries()[0]?.id)=>{
+        FarmSixQuest.open(false);tick();
+        if(!modal.querySelector('.six-progress'))throw Error('Save loaded without consent');
+        const card=[...modal.querySelectorAll('[data-save-id]')].find(b=>b.dataset.saveId===id);
+        if(!card)throw Error('Missing save card '+id);
+        card.click();tick();saveAction('Load selected save');
+        if(FarmSixProgress.preference()===null)saveAction('Enable automatic checkpoints');
+        if(modal.querySelector('.six-progress')||modal.querySelector('.six-confirm'))throw Error('Load did not enter story');
+      };
+      window.loadFixture=state=>{
+        const file=FarmSixProgress.write(state,'manual',null);
+        if(!file?.id)throw Error('Could not seed fixture');
+        loadSave(file.id);
+      };
       window.historySeen=new Set();
       window.advance=(where,max=1500)=>{
         for(let i=0;i<max;i++){
@@ -82,11 +105,12 @@ def run(browser):
       const chapter={phase:'adventure',map:5,seen:5,atCollege:true,college:{lead:'luna'},
         done:[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,46],
         wins:[0,1,2,3,4,5,6,7,8,11],items:[],wear:{},falls:0};
-      FarmLife.set('sixFeetApart',chapter);go(false);
+      loadFixture(chapter);
       if(ui().innerText.includes('Switch'))throw Error('Unlocked before lead recorded');
       const book=()=>FarmLife.get('sixFeetApart').college.books.luna;
       function reopen(){
-        key('x');tick();click('Save & leave');go(false);
+        key('x');tick();click('Save & leave');saveAction('Save and leave');
+        if(modal.open)throw Error('Still open');loadSave();
         if(mode()!=='void-walk')throw Error('Not back at the saved position');
       }
       advance(()=>mode()==='void-splice');
@@ -112,3 +136,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
     print('PASS the Void, the Beweis Bar and three four-year solo recordings')
+

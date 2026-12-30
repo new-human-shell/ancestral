@@ -66,7 +66,7 @@ def run(browser):
         assert any(phrase in line for line in lines),phrase
     assert not any(x in ' '.join(lines) for x in [' on the bus','Do I know you?', 'backpack', 'Visit completed on your behalf'])
     assert p.evaluate('spoken')==[]
-    assert p.evaluate('played')==['marle','main','main','lucca','ayla','frog','main','silent','presentiment'],p.evaluate('played')
+    assert p.evaluate('played')==['marle','main','main','lucca-remastered','ayla','frog','main','silent','presentiment'],p.evaluate('played')
     p.evaluate("document.querySelector('.six-controls button').click()")
     assert p.evaluate("modal.querySelector('audio').dataset.track==='wind'")
     p.clock.fast_forward(4500)

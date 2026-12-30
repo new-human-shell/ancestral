@@ -351,7 +351,10 @@ window.FarmSixCollege=(()=>{
     }
     function exit(){
       if(closed||waiting)return;
-      remember();stop();leave();
+      // A real cartridge asks for save/leave confirmation. Keep this
+      // stage alive if the player chooses Keep playing; the host closes it
+      // only after they confirm leaving.
+      remember();idle();leave();
     }
     function play(id){
       if(closed||waiting)return;

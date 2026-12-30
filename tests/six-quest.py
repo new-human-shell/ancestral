@@ -1,11 +1,19 @@
-"""Play the cartridge from insertion to the impossible label, on a phone."""
+"""Traverse the cartridge, eight recordings and final battle on a phone."""
 from pathlib import Path
+import os
 import runpy
 
+from playwright.sync_api import sync_playwright
+
 day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+local_assets=runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
 
 
 def run(browser):
+    with local_assets(browser,day) as local:
+        exercise(local)
+
+def exercise(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
     p.set_default_timeout(4000)
     p.evaluate(Path(__file__).with_name('six-path-driver.js').read_text())
@@ -155,7 +163,7 @@ def run(browser):
             if(s.encounter===10&&(!has('jarrod')||!has('yhwh')))throw Error('Not reunited');
           }
           if(s.encounter===10&&j===0&&s.snacks<3)throw Error('Missing sunflower seeds');
-          if(s.done){action('continue');break;}
+          if(s.done){action('continue');timeStep();break;}
           if(s.court==='phone'){action('answer');continue;}
           if(s.action){timeStep(2800);continue;}
           if(s.encounter===53){if(s.target===0)action('target');action('hit');continue;}
@@ -180,6 +188,9 @@ def run(browser):
           const prev=FarmLife.get('sixFeetApart'),id=10*prev.map+i;
           navigate(i);dialogue();
           for(let k=0;k<44&&role()==='battle';k++){combat();dialogue();}
+          // The save journal captures the rendered checkpoint on its
+          // next frame; it does not commit hidden snapshots on clicks.
+          timeStep();
           const curr=FarmLife.get('sixFeetApart');
           if(curr.done.includes(id))return 0;
         }
@@ -190,7 +201,11 @@ def run(browser):
       if(!modal.querySelector('.six-progress'))throw Error('Unrequested auto load');
       pick('[data-new-run]');
       const optIn=[...modal.querySelectorAll('.six-confirm button')].find(b=>b.textContent==='Enable automatic checkpoints');
-      if(!optIn)throw Error('No choice for automatic checkpoints');optIn.click();timeStep();dialogue();
+      if(!optIn)throw Error('No choice for automatic checkpoints');
+      optIn.click();timeStep();
+      if(FarmSixProgress.preference()!==true||!FarmSixProgress.entries()[0]?.thumb)
+        throw Error('Missing opted-in opening checkpoint');
+      dialogue();
     }""")
     assert not errors,errors
     for i in [10,11,10]:
@@ -223,6 +238,7 @@ def run(browser):
     cues=p.evaluate("cues")
     assert cues[:3]==['jarrod','silence','jason'],cues
     assert cues.index('principal') < cues.index('future') < cues.index('boss') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
+    assert cues.index('final') < cues.index('band') < cues.index('ben') < cues.index('wing') < cues.index('credits'),cues
     assert cues.count('victory')>=15,cues
     assert {'battle','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
@@ -234,6 +250,10 @@ def run(browser):
     for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
+    saves=p.evaluate("FarmSixProgress.entries().map(e=>({kind:e.kind,at:e.at,thumb:e.thumb?.slice(0,23)}))")
+    assert 1<=len(saves)<=30 and all(e['kind']=='auto' and e['thumb']=='data:image/jpeg;base64,' for e in saves),saves
+    assert all(saves[i-1]['at']>=saves[i]['at'] for i in range(1,len(saves))),saves
+    assert p.evaluate("FarmSixProgress.entries()[0].state.ended"),result
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and set(result['wins'])==set(range(12)),result
     # On foot a patrol can touch us before we reach the intended chest.
     assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,8,11,9,10]
@@ -250,3 +270,10 @@ def run(browser):
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
     p.close()
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv('CHROMIUM_EXECUTABLE') or os.getenv('CHROMIUM')) as browser:
+            run(browser)
+    print('PASS full cartridge, school paths, eight recordings, final battle and opted-in checkpoint journal')

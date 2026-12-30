@@ -1,12 +1,18 @@
 """Use the real cartridge to test explicit save/load, legacy files and test isolation."""
 from pathlib import Path
+import os
 import runpy
+from playwright.sync_api import sync_playwright
 
 day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+local_assets=runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
 
 def run(browser):
+    with local_assets(browser,day) as local:
+        exercise(local)
+
+def exercise(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
-    p.context.set_offline(True)
     ev=p.evaluate
     ev("""()=>{
       FarmLife.set('sixMusic','silent');
@@ -56,7 +62,7 @@ def run(browser):
       window.manual=files()[0];
       if(manual.kind!=='manual'||manual.state.map!==1||manual.state.done[0]!==10)
         throw Error('Wrong manual file');
-      if(!manual.thumb?.startsWith('data:image/jpeg'))throw Error('No screen capture');
+      if(!manual.thumb?.startsWith('data:image/jpeg')||manual.thumbKind!=='captured')throw Error('No true screen capture');
       if(modal.querySelector('.six-save-grid [data-save-id="'+manual.id+'"] img')?.src!==manual.thumb)
         throw Error('Wrong file thumbnail');
       if(files().length!==3||files().some(e=>e.kind==='auto'))throw Error('Manual-only policy failed');
@@ -105,7 +111,7 @@ def run(browser):
     p.clock.run_for(200)
     ev("""()=>{
       const auto=files().find(e=>e.kind==='auto');
-      if(!auto?.thumb||auto.state.map!==0)throw Error('Missing opt-in checkpoint');
+      if(!auto?.thumb||auto.thumbKind!=='captured'||auto.state.map!==0)throw Error('Missing opt-in checkpoint');
       const list=files();
       if(!list.every((e,i)=>i===0||(list[i-1].at??0)>=(e.at??0)))throw Error('Chronology');
       if(!list.find(e=>e.id===manual.id)||!list.find(e=>e.id===endCard.id))
@@ -116,3 +122,8 @@ def run(browser):
     }""")
     assert not errors,errors
     p.close()
+
+if __name__=='__main__':
+    with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM_EXECUTABLE') or os.getenv('CHROMIUM')) as browser:
+        run(browser)
+    print('PASS actual app legacy file migration, explicit chronological saves and independent scene tests')

@@ -336,7 +336,11 @@ window.FarmSixWorld=(()=>{
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();
         },
-        leave(){leaveRoom();checkpoint();if(s.atCollege||s.atNameless)return leave();field();}});
+        leave(){
+          checkpoint();
+          if(s.atCollege||s.atNameless)return leave(); // Host confirmation may cancel.
+          leaveRoom();field();
+        }});
       if(pending)engage(...pending);
     }
     function schoolDay(i){

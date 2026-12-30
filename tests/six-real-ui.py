@@ -9,10 +9,14 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 day = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+local_assets = runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
 
 def run(browser):
+    with local_assets(browser, day) as local:
+        exercise(local)
+
+def exercise(browser):
     p, errors = day['household'](browser, 14, 15, vacation=True)
-    p.context.set_offline(True)
     p.set_default_timeout(5000)
     p.evaluate("""() => {
       if(modal.open)closeModal();
@@ -34,6 +38,20 @@ def run(browser):
     p.locator('[data-manual-save]').click()
     assert p.locator('[data-save-id]').count() == 1
     assert p.locator('[data-save-id] img').get_attribute('src').startswith('data:image/jpeg')
+    assert p.locator('[data-save-id] img').get_attribute('data-thumb-kind')=='captured', 'HTTP fixture must produce true canvas export'
+    assert p.evaluate("""()=>{
+      const state=FarmSixProgress.entries()[0].state;
+      const map=FarmSixProgress.preview(state);
+      if(map.thumbKind!=='map'||!map.thumb.startsWith('data:image/jpeg'))return false;
+      // Exercise the double-failure fallback without actually loading any
+      // cross-origin resource. The real map geometry remains available.
+      const get=FarmSixPlaces.get;
+      try{
+        FarmSixPlaces.get=(...args)=>({...get(...args),draw(){throw new DOMException('Tainted canvas','SecurityError')}});
+        const fallback=FarmSixProgress.preview(state);
+        return fallback.thumbKind==='diagram'&&fallback.thumb.startsWith('data:image/jpeg');
+      }finally{FarmSixPlaces.get=get;}
+    }"""), 'Reconstructed and asset-free preview fallbacks must work'
     save_id = p.locator('[data-save-id]').get_attribute('data-save-id')
     p.evaluate('FarmSixQuest.open()')
     p.clock.run_for(100)

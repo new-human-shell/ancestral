@@ -29,32 +29,116 @@ window.FarmSixProgress=(()=>{
   const preference=()=>FarmLife.get(PREF,null);
   const setPreference=value=>FarmLife.merge({[PREF]:value});
   function capture(canvas){
+    // Exporting a canvas painted with foreign-origin art can throw on file:
+    // and native custom schemes. A uniform unpainted frame is not a preview.
     try{
+      if(!canvas.width||!canvas.height)return null;
       const thumb=Object.assign(document.createElement('canvas'),{width:160,height:100}),d=thumb.getContext('2d');
       d.imageSmoothingEnabled=false;d.fillStyle='#14292b';d.fillRect(0,0,160,100);
       const scale=Math.min(160/canvas.width,100/canvas.height);
-      const w=Math.round(canvas.width*scale),h=Math.round(canvas.height*scale);
-      d.drawImage(canvas,(160-w)/2,(100-h)/2,w,h);
-      return thumb.toDataURL('image/jpeg',.72);
+      const w=Math.max(1,Math.round(canvas.width*scale)),h=Math.max(1,Math.round(canvas.height*scale));
+      const x=Math.floor((160-w)/2),y=Math.floor((100-h)/2);
+      d.drawImage(canvas,x,y,w,h);
+      const pixels=d.getImageData(x,y,w,h).data;
+      let varied=false;
+      for(let i=4;i<pixels.length;i+=4)if(pixels[i]!==pixels[0]||pixels[i+1]!==pixels[1]||pixels[i+2]!==pixels[2]){varied=true;break;}
+      return varied?thumb.toDataURL('image/jpeg',.72):null;
     }catch{return null;}
   }
-  function preview(state){
-    // Only legacy files lack an original captured frame. Rebuild a preview of
-    // the saved map and position, without launching or altering the save.
+  function sceneInfo(state){
+    const phase=({start:'Jarrod’s room',phone:'Phone calls',team:'At the door',mall:'Les Bien'})[state.phase];
+    let name=phase||window.FarmSixStory?.places?.[state.map||0]?.[0]||'Story',sub=window.FarmSixStory?.places?.[state.map||0]?.[1]||'Dec 2026';
+    let id,book,info,campus;
+    if(state.atNameless){name='The Nameless';sub=['The splice','Photo booth','Exchange','The last minute','The Nameless','After the last battle'][state.nameless?.step||0]||'After college';}
+    else if(state.atCollege){
+      const college=state.college||{};id=college.route||college.lead||'jason';book=college.books?.[id]||{};
+      try{info=FarmSixCollege.recording(id);}catch{}
+      campus=id==='mei'&&book.term>=2?'ucsb':info?.campus;
+      name=college.board?'College board':info?.sceneSchool||info?.school||'College · '+id;
+      sub=college.board?(college.tracks?.length||0)+' of 8 recordings':college.year||info?.year||'Year '+((book.term||0)+1);
+    }
+    return {name,sub:String(sub),id,book,info,campus};
+  }
+  function schematic(state,map,position,info){
+    // A clean, asset-free miniature of the actual saved map geometry. This
+    // is deliberately a map diagram, not a claim to be an original screen.
     try{
-      let map=FarmSixPlaces.get(state.map||0),position=state.xy;
-      if(state.atCollege)try{
-        const id=state.college.route||state.college.lead||'jason',info=FarmSixCollege.recording(id);
-        const book=state.college.books?.[id],year=state.college.year||info.year;
-        if(info.void)map=FarmSixVoidArt.build(id,book||{});
-        else map=FarmSixCollegeArt.build(id==='mei'&&book?.term>=2?'ucsb':info.campus,id,year);
-        position=book?.xy;
-      }catch{}
-      const c=Object.assign(document.createElement('canvas'),{width:352,height:216}),d=c.getContext('2d');
-      const [x,y]=position||map.spawn;
-      d.translate(Math.min(0,Math.max(352-map.w,176-x)),Math.min(0,Math.max(216-map.h,108-y)));
-      map.draw(d,0);return capture(c);
-    }catch{return null;}
+      const c=Object.assign(document.createElement('canvas'),{width:160,height:100}),d=c.getContext('2d');
+      const dark=state.atNameless||info.info?.void,water=info.campus==='waterloo';
+      const colors=dark?['#191c32','#484569','#a5afd3']:water?['#314659','#a1c0cd','#edf8f5']:
+        state.map===2?['#463b50','#a2878f','#f4d4bf']:['#294845','#77978a','#e2e9bd'];
+      d.fillStyle=colors[0];d.fillRect(0,0,160,100);
+      const w=map?.w||352,h=map?.h||216,zoom=Math.min(144/w,56/h);
+      const left=80-w*zoom/2,top=41-h*zoom/2;
+      const pt=(x,y)=>[Math.round(left+Math.max(0,Math.min(w,x))*zoom),Math.round(top+Math.max(0,Math.min(h,y))*zoom)];
+      d.fillStyle=colors[1];d.fillRect(left,top,w*zoom,h*zoom);
+      d.strokeStyle=colors[2];d.strokeRect(left,top,w*zoom,h*zoom);
+      const points=(Array.isArray(map?.points)?map.points:[]).map(p=>Array.isArray(p)?p:[p?.x,p?.y]).filter(p=>p.length>=2&&p.every(Number.isFinite));
+      // College art also exposes the real building footprints.
+      for(const block of Array.isArray(map?.blocks)?map.blocks:[])if([block?.x,block?.y,block?.w,block?.h].every(Number.isFinite)){
+        const [x,y]=pt(block.x,block.y);d.fillStyle=colors[0];d.fillRect(x,y,Math.max(1,block.w*zoom),Math.max(1,block.h*zoom));
+      }
+      d.strokeStyle=colors[2];d.beginPath();
+      for(const [i,p] of points.entries()){const [x,y]=pt(...p);i?d.lineTo(x,y):d.moveTo(x,y);}
+      d.stroke();
+      for(const [i,p] of points.entries()){
+        const [x,y]=pt(...p);d.fillStyle=state.done?.includes?.(10*(state.map||0)+i)?'#d9f7a4':colors[0];d.fillRect(x-2,y-2,4,4);
+      }
+      const xy=Array.isArray(position)&&position.length>=2&&position.every(Number.isFinite)?position:map?.spawn||[w/2,h/2], [x,y]=pt(...xy);
+      d.fillStyle='#1b2831';d.fillRect(x-4,y-4,8,8);d.fillStyle='#ffd374';d.fillRect(x-2,y-2,4,4);
+      if(state.atCollege&&state.college?.board){
+        // The same nine board slots and actual recorded track flags, rather
+        // than drawing an unrelated campus map underneath the board label.
+        const slots=['ramya','jason','mei','yhwh',null,'luna','gpt',state.college.guest,'jarrod'];
+        d.fillStyle=colors[0];d.fillRect(0,0,160,73);
+        for(const [i,id] of slots.entries()){
+          const x=44+25*(i%3),y=5+21*Math.floor(i/3);
+          d.fillStyle=id&&state.college.tracks?.includes(id)?'#98d6ac':'#435b62';d.fillRect(x,y,21,18);
+          d.fillStyle='#172b32';d.font='bold 9px monospace';d.textAlign='center';
+          d.fillText(id?id.slice(0,2).toUpperCase():i===4?'?':'—',x+10,y+12);
+        }
+      }
+      d.fillStyle='#14292b';d.fillRect(0,72,160,28);
+      d.textAlign='center';d.fillStyle='#ffebbd';d.font='bold 10px monospace';d.fillText(info.name.slice(0,30),80,84,154);
+      d.fillStyle='#c4dfcf';d.font='9px monospace';d.fillText(info.sub.slice(0,30),80,95,154);
+      return {thumb:c.toDataURL('image/jpeg',.76),thumbKind:'diagram'};
+    }catch{return {thumb:null,thumbKind:null};}
+  }
+  function preview(state){
+    // Rebuild a preview of the saved map and position, without launching or
+    // modifying the file. If image assets taint this map too, use its geometry.
+    const info=sceneInfo(state);let map,position=state.xy;
+    try{
+      map=FarmSixPlaces.get(state.map||0);
+      if(state.atNameless){
+        // Coordinates correspond to the five stations in FarmSixNameless.
+        // The ending's active sky requires a live story so diagram it instead.
+        map={w:608,h:454,spawn:[301,404],points:[[303,373],[100,243],[507,246],[305,167],[305,65]].slice(0,(state.nameless?.step||0)+1)};
+        position=state.nameless?.xy;
+      }
+      if(state.phase==='mall'){
+        const c=Object.assign(document.createElement('canvas'),{width:352,height:216});
+        FarmSixMall.shop(c.getContext('2d'));
+        const thumb=capture(c);if(thumb)return {thumb,thumbKind:'scene'};
+        map=null;position=null;
+      }
+      if(state.atCollege&&!state.college?.board&&info.info){
+        if(info.info.void)map=FarmSixVoidArt.build(info.id,info.book);
+        else map=FarmSixCollegeArt.build(info.campus,info.id,state.college.year||info.info.year);
+        position=info.book.xy;
+      }
+      if(!state.atNameless&&!state.college?.board&&state.phase!=='mall'){
+        const c=Object.assign(document.createElement('canvas'),{width:352,height:216}),d=c.getContext('2d');
+        const xy=position||map.spawn,[x,y]=xy;
+        d.translate(Math.min(0,Math.max(352-map.w,176-x)),Math.min(0,Math.max(216-map.h,108-y)));
+        map.draw(d,0);
+        // The saved position marker has no external image dependency.
+        d.fillStyle='#18242e';d.fillRect(x-5,y-5,10,10);d.fillStyle='#ffdc7b';d.fillRect(x-3,y-3,6,6);
+        const thumb=capture(c);
+        if(thumb)return {thumb,thumbKind:'map'};
+      }
+    }catch{}
+    return schematic(state,map,position,info);
   }
   function write(state,kind,thumb){
     if(kind==='auto'&&preference()!==true)return null;
@@ -62,7 +146,8 @@ window.FarmSixProgress=(()=>{
     const last=list[0];
     if(kind==='auto'&&last&&signature(last.state)===signature(state))return last;
     const at=stamp(),id=at.toString(36)+'-'+Math.random().toString(36).slice(2,9);
-    const item={id,kind,at,state:copy(state),thumb};
+    const picture=thumb?{thumb,thumbKind:'captured'}:preview(state);
+    const item={id,kind,at,state:copy(state),...picture};
     // Keep all manual and migrated files. Only the oldest automatic files are
     // rotated, as disclosed in the opt-in and settings.
     const autos=list.filter(e=>e.kind==='auto').slice(0,kind==='auto'?29:30);
@@ -409,10 +494,14 @@ window.FarmSixQuest=(()=>{
           '. This returns to the saved story checkpoint; other files stay unchanged.'+(!picking?' Unsaved work will be left behind.':''),
           'Load selected save',()=>begin({intent:'load',id:item.id}));
         const card=button(grid,'',select);card.dataset.saveId=item.id;
-        const thumbnail=item.thumb||FarmSixProgress.preview(item.state);
-        if(thumbnail){
-          const img=document.createElement('img');img.src=thumbnail;
-          img.alt=item.thumb?'Captured story view':'Reconstructed map preview';card.append(img);
+        const picture=item.thumb?{thumb:item.thumb,thumbKind:item.thumbKind||'captured'}:FarmSixProgress.preview(item.state);
+        if(picture.thumb){
+          const img=document.createElement('img');img.src=picture.thumb;
+          const description=({captured:'Captured story view',map:'Reconstructed map preview',scene:'Reconstructed scene preview',diagram:'Saved location diagram'})[picture.thumbKind]||'Saved location preview';
+          img.alt=description;img.dataset.thumbKind=picture.thumbKind;card.append(img);
+          if(picture.thumbKind!=='captured'){
+            const label=document.createElement('small');label.textContent=description;card.append(label);
+          }
         }else{
           const empty=document.createElement('span');empty.className='six-save-missing';
           empty.textContent='No saved image';card.append(empty);
