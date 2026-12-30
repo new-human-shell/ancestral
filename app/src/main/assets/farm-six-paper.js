@@ -86,5 +86,27 @@ window.FarmSixPaper=(()=>{
     }
     d.restore();
   }
-  return {draw,tapes};
+  function label(d,t){
+    const {box,r,line}=FarmPlacesArt.kit(d.canvas);
+    const pad=(d.canvas.height-216)/2;
+    r(0,-pad,352,d.canvas.height,'#0d1228a8');
+    d.save();d.translate(48,32+Math.round(164*(1-Math.min(t*2,1))**3));
+    const ink='#25203a';
+    box(6,8,252,152,'#09091e8a',ink);
+    box(0,0,252,151,'#8885a3',ink,'#dcdef1');
+    for(const x of [8,217]){
+      for(let i=0;i<7;i++)box(x,27+8*i,27,5,'#575374',ink,'#9e9bbd');
+      box(x+9,119,8,8,'#4b4c6d',ink);r(x+11,121,4,2,'#aca6c3');
+    }
+    box(64,142,124,10,'#161328',ink);
+    for(let j=0;j<36;j++)r(73+3*j,144,2,6,'#c78042');
+    d.translate(40,19);d.rotate(-.031);
+    box(0,0,174,108,'#ffeaba','#754848','#fff8d8');
+    for(let i=1;i<6;i++)line(3,18*i,171,18*i,'#c1b7ae');
+    d.textAlign='center';d.font='17px "Ancestral Pixel", monospace';d.fillStyle='#303462';
+    for(const [j,v] of ['FOR MY DAD','AND HIS FRIEND','PLEASE RETURN','BY WEDNESDAY'].entries())d.fillText(v,87,16+18*j,164);
+    d.fillStyle='#953e48';d.fillText('LUNA  /  OCT 2000',87,103,164);
+    d.restore();
+  }
+  return {draw,tapes,label};
 })();

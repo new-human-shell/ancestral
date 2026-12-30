@@ -18,19 +18,20 @@ def run(browser):
         window.launchFight = (encounter, items=false, roster=null) => {
             window.fight?.stop();
             const names = ['jason','ramya','mei','luna','jarrod','gpt','yhwh'];
-            const skirmish=encounter>=12;
+            const squad=encounter>=26,chapter=squad?1+Math.floor((encounter-26)/3):0;
+            const skirmish=encounter>=12&&!squad;
             const middle=skirmish&&encounter<18;
-            const level=skirmish?(middle?1:4):[1,1,2,2,2,3,4,4,5,5,5,4][encounter];
-            const weapon=encounter<5||middle?0:encounter===10?2:1;
-            const party = (roster || names.slice(0,encounter < 6 || encounter===11 || middle ? 5 : 7)).map((id,i) => ({
+            const level=squad?[0,1,3,4,5][chapter]:skirmish?(middle?1:4):[1,1,2,2,2,3,4,4,5,5,5,4][encounter];
+            const weapon=squad?Number(chapter>=3):encounter<5||middle?0:encounter===10?2:1;
+            const party = (roster || names.slice(0,encounter < 6 || encounter===11 || middle || (squad&&chapter<3) ? 5 : 7)).map((id,i) => ({
                 id, level, weapon,
                 accessory: items ? ['pick','watch','bell','pin','ribbon','pick'][i] : null
             }));
             window.result = [];window.lastPhase=0;window.fanfares=0;
-            const room=skirmish?(middle?1:3):1+Math.floor(encounter/3);
+            const room=squad?chapter:skirmish?(middle?1:3):1+Math.floor(encounter/3);
             window.fight = FarmSixBattle.start({canvas,controls,party,encounter,skirmish,
                 victory:skirmish?()=>fanfares++:null,
-                background:(d,t)=>FarmSixPlaces.arena(d,room,t,6),
+                background:encounter===11?FarmSixStorm.arena:(d,t)=>FarmSixPlaces.arena(d,room,t,6),
                 finalPhase:()=>lastPhase++,
                 finish:({win})=>result.push(win)});
         };
@@ -73,6 +74,27 @@ def run(browser):
             for b in group[i+1:]:
                 assert abs(a['x']-b['x'])>=36 or abs(a['y']-b['y'])>=60,(a,b)
         check_size()
+    # Input remains in world coordinates after a tall phone opens up the sky.
+    page.evaluate("""() => {
+        const c=modal.querySelector('canvas'),d=c.getContext('2d');
+        c.height=528;d.setTransform(1,0,0,1,0,156);
+        for(const t of [2.6,4.2,5,6.4,8.4]){
+            FarmSixStorm.entrance(d,t);
+            if(!d.getImageData(170,8,1,1).data[3]||!d.getImageData(170,509,1,1).data[3])
+                throw Error('Unfilled portrait arena at '+t);
+        }
+        launchFight(11);
+        const s=fight.inspect();
+        if(s.enemies[0].y>=s.heroes[0].y||s.heroes[0].y<=100)throw Error('Compressed portrait arrangement');
+        launchFight(27);
+        const rect=c.getBoundingClientRect(),target=fight.inspect().enemies[2];
+        c.dispatchEvent(new MouseEvent('click',{
+            clientX:rect.left+rect.width*target.x/c.width,
+            clientY:rect.top+rect.height*(target.y-12+156)/c.height
+        }));
+        if(fight.inspect().target!==2)throw Error('Cannot aim on tall phone');
+        c.height=216;
+    }""")
     # Plant Seed on the fourth initiative slot leaves just two planters.
     page.evaluate('launchFight(11)')
     assert [h['id'] for h in page.evaluate('fight.inspect().heroes')]==['jason','ramya','mei','luna','jarrod']
@@ -160,7 +182,11 @@ def run(browser):
             launchFight(n,items);
             const phases = new Set(), seals = new Set();
             const calls=[], attacks=new Set();
-            let moves=0, years=0;
+            if(n>=26){
+                const first=fight.inspect();
+                if(!first.next.includes('★')||first.enemies.length<2||first.skirmish)throw Error('No combination '+n);
+            }
+            let moves=0, years=0, reflected=0;
             for (let step=0; step<250; step++) {
                 const s=fight.inspect(), boss=s.enemies[0];
                 phases.add(boss.phase);
@@ -169,10 +195,11 @@ def run(browser):
                 if(s.done){
                     tap('continue');
                     if(frame || modal.querySelector('.sb-panel') || result.length!==1) throw Error('Stale battle');
-                    return {win:result[0], phases:[...phases], seals:[...seals], years, moves, calls, lastPhase, attacks:[...attacks]};
+                    return {win:result[0], phases:[...phases], seals:[...seals], years, moves, calls, lastPhase, reflected, attacks:[...attacks]};
                 }
                 if (s.action) {
                     attacks.add(s.move);
+                    if(s.move==='Black Wind'&&boss.exposed)reflected++;
                     if(n===11&&modal.innerText.includes('GPT'))throw Error('Postman arrived early');
                     if(n===11 && s.heroes.some(u=>u.sown && !['mei','ramya'].includes(u.id)))
                         throw Error('Unexpected vine target');
@@ -304,9 +331,10 @@ def run(browser):
         try {
             schools();
             garden();
+            const squads=Array.from({length:12},(_,i)=>play(26+i));
             const loss=play(10,false);
             const wins=Array.from({length:11},(_,n)=>play(n));
-            return {loss,wins,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
+            return {loss,wins,squads,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
         } finally {
             window.requestAnimationFrame=realRAF;
             window.cancelAnimationFrame=realCancel;
@@ -315,6 +343,10 @@ def run(browser):
     assert not results['loss']['win'], results
     assert results['uses']==2, results
     assert not results['cloudLoss']['win']
+    for n, fight in enumerate(results['squads'],26):
+        assert fight['win'] and 8<=fight['moves']<45, (n,fight)
+    assert {'Black Wind','Brush Fire'} <= set(results['cloud']['attacks'])
+    assert results['cloud']['phases']==[0,1] and results['cloud']['reflected']>=1,results['cloud']
     for cloud in [results['cloud'],results['cloudGeared']]:
         assert cloud['win'] and {'Plant Seed','April Showers','Thunderhead'} <= set(cloud['attacks']),cloud
         assert 12<=cloud['moves']<=50,cloud
@@ -335,4 +367,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS twelve battles, seven allies, real loss, second try, boss phases, both call choices and cleanup')
+    print('PASS 12 core battles, 12 squads, Black Wind, seven allies, real loss, boss phases and both call choices')

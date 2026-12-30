@@ -215,7 +215,7 @@ window.FarmSixWorld=(()=>{
       }).dataset.cloudTalk='';
       button(controls,'Back',back,'six-primary');
     }
-    const encounters=()=>s.skirmishes?' + '+s.skirmishes+' roaming':'';
+    const encounters=()=>(s.fights?' + '+s.fights+' on the way':'')+(s.skirmishes?' + '+s.skirmishes+' roaming':'');
     function playSong(back){
       menu('jam');heading('The white sofa','Jason & Jarrod');
       jam=FarmSixJam.start({controls,button,score,fx,done(){
@@ -258,6 +258,32 @@ window.FarmSixWorld=(()=>{
     }
     function complete(i){
       cinema=null;setCaption();mark(i);field();
+    }
+    // Each expedition owns its rooms and movement. The party, its gear,
+    // the victory cue and the retry menu stay in the same combat system.
+    let suspended=null;
+    function expedition(key,title,game,then){
+      const state=s[key]??={};
+      if(state.completed)return then();
+      const enterRoom=()=>{menu(key);heading(title,place()[0]);};
+      const leaveRoom=()=>{jam=null;header();setCaption();};
+      function engage(n,won){
+        suspended=jam;jam=null;
+        fight(null,n,()=>{
+          jam=suspended;suspended=null;
+          enterRoom();won();
+        },true);
+      }
+      enterRoom();
+      // A save in combat can request the rematch in start() itself.
+      let pending;
+      jam=game.start({d,controls,button,fx,score,state,save:checkpoint,riff:s.riff,
+        fight:(...args)=>{if(jam)engage(...args);else pending=args;},
+        done(){
+          state.completed=true;checkpoint();leaveRoom();menu('event');then();
+        },
+        leave(){leaveRoom();checkpoint();field();}});
+      if(pending)engage(...pending);
     }
     function schoolDay(i){
       const finish=()=>complete(i);
@@ -356,7 +382,7 @@ window.FarmSixWorld=(()=>{
       if(p.type==='gate'){
         if(id===29){
           if(s.wins.includes(11))return nextYear();
-          return say(scenes[29],()=>storm(i));
+          return expedition('backstage','Backstage',FarmSixBackstage,()=>say(scenes[29],()=>storm(i)));
         }
         return say(scenes[id],()=>{mark(i);travel(s.map+1);});
       }
@@ -364,6 +390,7 @@ window.FarmSixWorld=(()=>{
         const lines=[...scenes[id]];
         if(id===51&&s.message==='pizza')lines.unshift('mei Bunny. Sauce in your beard.');
         const finish=()=>say(lines,()=>{
+          if(i===2&&!s.ended)return paradox();
           mark(i);
           if(i===2){s.ended=true;save();credits();}
           else field();
@@ -374,6 +401,7 @@ window.FarmSixWorld=(()=>{
       }
       if(memories[id])score.cue(memories[id]);
       if(s.map===1)return schoolDay(i);
+      if(id===32)return expedition('post','The mail room',FarmSixPost,()=>say(scenes[32],()=>complete(i)));
       const proceed=s.map===2?concert:s.map===3?graduation:hall;
       say(scenes[id],()=>proceed(i));
     }
@@ -415,12 +443,21 @@ window.FarmSixWorld=(()=>{
     function storm(i){
       menu('storm');setCaption('The black cloud');
       heading('The black cloud','Between two saves');
-      score.cue('boss',true);
+      score.cue('silence');
       const film=cinema={kind:'storm',at:clock};
+      const line=document.createElement('div');
+      line.className='six-wind';controls.append(line);
+      film.wind=()=>{
+        if(film.playing)return;
+        film.playing=true;
+        line.textContent='The black wind begins to blow.';
+        score.cue('boss',true);
+      };
       const begin=()=>{
         if(mode!=='storm'||cinema!==film)return;
-        film.hold=true;mode='summoned';
-        say(scenes.cloud,()=>fight(i,11));
+        const skipped=!film.playing;
+        film.wind();film.hold=true;mode='summoned';
+        say(skipped?['cloud The black wind begins to blow.',...scenes.cloud]:scenes.cloud,()=>fight(i,11));
       };
       film.end=begin;
       button(controls,'Skip entrance',begin);
@@ -507,17 +544,17 @@ window.FarmSixWorld=(()=>{
           })]]);
       });
     }
-    function fight(i,n,after){
+    function fight(i,n,after,route=false){
       checkpoint();menu('battle');cinema=null;setCaption();
-      const skirmish=i===null;
-      const title=skirmish?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
-      const number=s.wins.length+1;
+      const skirmish=i===null&&!route;
+      const title=i===null?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
+      const number=s.wins.length+(s.fights||0)+1;
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
       score.cue(bosses[n]||'battle');
       const background=n===11?FarmSixStorm.arena:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
-        extraBond:fullPage(),
-        victory:n<10||skirmish?()=>score.cue('victory',true):null,
+        extraBond:fullPage()||(s.map===2&&s.backstage?.bonus)||(s.map>=3&&s.post?.keepsakes>0),
+        victory:n<10||skirmish||route?()=>score.cue('victory',true):null,
         finalPhase(){score.cue('last');},
         finish:({win,fled})=>{
         battle=null;menu('result');
@@ -533,10 +570,15 @@ window.FarmSixWorld=(()=>{
         }
         if(!win){
           s.falls++;save();score.cue('lost');
-          const again=()=>fight(i,n);
+          const again=()=>fight(i,n,after,route);
           choose('Time slips','You wake just before the fight, with every memory intact. Brace builds two Bond. Mei’s Double revives fallen friends.',[
-            ['Try again',again],['Change gear',()=>bag(again)],['Regroup on the map',field]]);
+            ['Try again',again],['Change gear',()=>bag(again)],['Regroup on the map',()=>{suspended?.stop();suspended=null;field();}]]);
           return;
+        }
+        if(route){
+          s.fights=(s.fights||0)+1;
+          if(schoolList().includes(n)&&!signed(n))(s.signatures??=[]).push(n);
+          after();checkpoint();return;
         }
         const before=level(),old=weapon();
         if(!s.wins.includes(n))s.wins.push(n);
@@ -556,6 +598,28 @@ window.FarmSixWorld=(()=>{
           ['Continue',field],['Party and gear',()=>bag(field)]]);
       }});
     }
+    function paradox(){
+      const checks=new Set();
+      function inspect(){
+        if(checks.size===2){
+          score.cue('portal');fx('warp');
+          cinema={kind:'label',at:clock};
+          return say(scenes.nextWednesday,()=>{
+            choose('Wednesday   /   Slot 2','Luna   ·   Roland Grise, October 2000',[
+              ['Keep this save',finish],
+              ['Listen again',()=>{score.cue('silence');say(scenes.incoming,finish);}]]);
+          });
+        }
+        const choices=[
+          ['Look at Luna’s boots',scenes.boots],
+          ['Check the call log',scenes.missed]
+        ];
+        choose('Jarrod’s room','Friday   /   5:59 PM',choices.filter(([label])=>!checks.has(label))
+          .map(([label,lines])=>[label,()=>{checks.add(label);say(lines,inspect);}]));
+      }
+      function finish(){cinema=null;mark(2);s.ended=true;save();setCaption();credits();}
+      score.cue('silence');inspect();
+    }
     function credits(){
       if(!walk){
         const [x,y]=s.xy||FarmSixPlaces.get(5).spawn;
@@ -563,11 +627,11 @@ window.FarmSixWorld=(()=>{
       }
       menu('ending');score.cue('credits');heading('Six Feet Apart','Christmas break  ·  2026');
       choose('A good Wednesday',s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
-        ['Go home',leave],['Play a song with Jarrod',()=>playSong(credits)],['Record the whole song',()=>tape(credits)],['Read the label again',()=>say(scenes[52],credits)],['Play again',()=>{
+        ['Go home',leave],['Play a song with Jarrod',()=>playSong(credits)],['Record the whole song',()=>tape(credits)],['Read the label again',()=>say([...scenes[52],...scenes.nextWednesday],credits)],['Play again',()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
+                backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -578,6 +642,10 @@ window.FarmSixWorld=(()=>{
       if(jam){FarmSixPlaces.wings(d,clock,s.map);return jam.draw(d,clock,play);}
       const film=cinema,age=film?clock-film.at:0;
       if(film&&film.kind!=='paper'&&film.kind!=='tapes')FarmSixPlaces.wings(d,clock,s.map);
+      if(film?.kind==='label'){
+        walk.draw(d,clock,dt,false,speaker,lights);
+        FarmSixPaper.label(d,age);return;
+      }
       if(film?.kind==='tapes'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.tapes(d,age,film.playing);return;
@@ -597,6 +665,7 @@ window.FarmSixWorld=(()=>{
       }
       if(film?.kind==='storm'){
         FarmSixStorm.entrance(d,film.hold?9:age);
+        if(age>=5)film.wind();
         if(!film.hold&&age>=9)film.end();
         return;
       }
@@ -653,11 +722,12 @@ window.FarmSixWorld=(()=>{
       if(dir)release(dir);
     }
     function tap(e){
-      if(mode!=='field')return;
       const r=canvas.getBoundingClientRect();
-      walk.tap((e.clientX-r.left)*352/r.width,(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2);
+      const x=(e.clientX-r.left)*352/r.width,y=(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2;
+      if(jam)return jam.tap?.(x,y);
+      if(mode==='field')walk.tap(x,y);
     }
-    function close(){closed=true;halt();jam?.stop();battle?.stop();}
+    function close(){closed=true;halt();jam?.stop();suspended?.stop();battle?.stop();}
     return {enter,draw,input,up,tap,halt,pause,close,playScene:i=>trigger(i)};
   }
   return {create};

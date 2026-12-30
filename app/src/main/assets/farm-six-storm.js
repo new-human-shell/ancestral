@@ -6,6 +6,7 @@ window.FarmSixStorm=(()=>{
   const midnight='#101026',shadow='#201b38',stone='#34345b',slate='#554c75',
     rim='#8b7fa0',steel='#788acc',ivory='#fffbd1',ochre='#bd7650',amber='#ffbf61';
   const sheet=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+  const overscan=160;
   let backdrop,reflection,glows;
   function glow(c){
     const tile=sheet(65,65),d=tile.getContext('2d'),g=d.createRadialGradient(32,32,0,32,32,32);
@@ -13,12 +14,22 @@ window.FarmSixStorm=(()=>{
     d.fillStyle=g;d.fillRect(0,0,65,65);return tile;
   }
   function stonework(){
-    const tile=sheet(352,216),d=tile.getContext('2d');
+    const tile=sheet(352,216+overscan*2),d=tile.getContext('2d');
+    d.translate(0,overscan);
     const {rect:r,ellipse:e,poly:p}=FarmArt.brush(d),n=FarmArt.noise;
     glows=[glow('#188cfd'),glow('#ff993d'),glow('#8bcfff')];
     reflection=sheet(352,111);
     const night=['#0a0c25','#101234','#191a43','#25204f','#34255c','#542e69','#78376b','#b75568','#e87a69'];
     night.forEach((c,i)=>r(0,i*10,352,11,c));
+    // As the camera opens vertically, the broken tops of the columns
+    // lead upward to a band of stars. The moon stays behind the cloud.
+    r(0,-overscan,352,overscan,night[0]);
+    for(let j=0;j<8;j++)r(0,-overscan+j*17,352,17,['#302653','#252048','#1c1b45','#161a40','#15193a','#121437','#101135','#0c0d2b'][j]);
+    for(let i=0;i<240;i++){
+      const x=n(i,17)%352,y=n(i,23)%overscan-overscan;
+      r(x,y,1,1,i%3?'#8d90cd':'#3a386e');
+      if(i%22===0){r(x-2,y,5,1,steel);r(x,y-2,1,5,steel);r(x,y,1,1,ivory);}
+    }
     for(let i=0;i<240;i++){
       const x=n(i,1)%352,y=n(i,2)%82;
       r(x,y,1,1,i%3?'#999adb':'#ffe3a9');
@@ -34,6 +45,24 @@ window.FarmSixStorm=(()=>{
     }
     for(const s of [-1,1]){
       d.save();d.translate(176,0);d.scale(s,1);
+      // The two arches have crumbled at different heights.
+      for(const [x,h] of [[103,-51],[145,-118]]){
+        const y=h+(s===1?28:0),width=x===103?17:24;
+        p([[x,83],[x,y+9],[x+7,y],[x+12,y+8],[x+width,y+4],[x+width,83]],midnight);
+        r(x+1,y+11,width-3,72-y,shadow);r(x+2,y+10,2,72-y,slate);
+        for(let yy=y+14;yy<42;yy+=17){
+          r(x,yy,width,3,midnight);r(x+1,yy+3,width-4,1,stone);
+          r(x+1,yy+4,2,1,ochre);r(x+6,yy+4,2,13,stone);
+        }
+        for(let i=0;i<7;i++)r(x+3+n(i,x)%16,y-8-n(i,s)%32,3,3,stone);
+      }
+      p([[103,-22],[103,-9],[70,-18],[33,-18],[33,-25],[53,-29],[53,-35],[75,-30]],midnight);
+      r(58,-21,55,2,stone);r(97,-19,29,4,stone);r(97,-19,29,1,ochre);
+      for(let x=63;x<94;x+=9){
+        const y=-11+n(x,s)%18;
+        r(x,-19,1,y+19,ochre);p([[x-2,y],[x,y-5],[x+3,y],[x,y+6]],ochre);
+        r(x-1,y-1,3,2,amber);
+      }
       for(let k=0;k<14;k++){
         const x=10+k*15,y=74-n(k,s)%25;
         p([[x-26,89],[x,y],[x+13,y+6],[x+44,89]],'#342447');
@@ -82,11 +111,25 @@ window.FarmSixStorm=(()=>{
       const a=j*PI/12,x=176+126*cos(a),y=160+37*sin(a);
       p([[x-4,y],[x,y-2],[x+4,y],[x,y+2]],j%3?rim:amber);
     }
+    // A near ledge, high enough to see the large foreground lanterns in
+    // portrait. The central pool reaches the edge of the shorter frame.
+    r(0,216,352,overscan,'#11172f');
+    for(let i=0;i<190;i++)r(n(i,12)%352,216+n(i,13)%57,2+n(i,2)%16,1,i%2?stone:'#182044');
+    for(let i=0;i<7;i++){
+      const y=181+12*i;
+      for(let x=0;x<352;x++){
+        const k=round(y+81*Math.sqrt(1-((x-176)/197)**2));
+        r(x,k,1,12,i%2?shadow:midnight);r(x,k,1,2,stone);
+        if(i%3===0)r(x,k,1,1,ochre);
+        if((x+33*i)%61===0)r(x,k+2,1,9,'#070820');
+      }
+    }
+    r(0,346,352,30,midnight);
     return tile;
   }
   // The flames narrow as they rise. Each slice inherits the wind a little
   // later than the one below it, so the tips trail the moving base.
-  function brazier(d,r,x,y,h,t,index,lit){
+  function brazier(d,r,x,y,h,t,index,lit,gust=0){
     const phase=t*8+index*2.1;
     r(x-7,y+2,15,18,midnight);r(x-4,y,9,19,stone);r(x-4,y+4,2,13,slate);
     r(x-9,y+15,19,5,shadow);r(x-8,y+15,17,1,ochre);
@@ -98,7 +141,7 @@ window.FarmSixStorm=(()=>{
     d.drawImage(glows[shade],x-34,y-peak-30,68,peak+48);
     for(let k=0;k<peak;k++){
       const u=k/peak,flow=phase-6*u;
-      const a=x+round(u*(5*sin(flow)+3*cos(flow*.53)));
+      const a=x+round(u*(5*sin(flow)+3*cos(flow*.53))+u*u*gust*19);
       const w=round((1-u)*(8+2*sin(flow+.5)));
       const c=lit<.7||u<.22?'#2589ff':u<.48?'#ed6234':'#ff943c';
       r(a-w,y-k-3,2*w+1,1,c);
@@ -115,18 +158,27 @@ window.FarmSixStorm=(()=>{
       r(x+12*sin(4*u+j+index)*u,y-u*(peak+17),1,1+(j%2),j%2?amber:ivory);
     }
   }
-  function stage(d,t,age){
+  function stage(d,t,age,gust=0){
     if(!backdrop)backdrop=stonework();
     const {rect:r}=FarmArt.brush(d);
-    d.drawImage(backdrop,0,0);
+    const margin=(d.canvas.height-216)/2;
+    d.drawImage(backdrop,0,-overscan);
+    if(margin>0){
+      const m=(t%5.6)/1.5;
+      if(m<1)for(let j=0;j<26;j++){
+        const x=round(283-231*m+j*1.7),y=round(-158+132*m-j);
+        r(x,y,2,1,j<4?ivory:j<13?steel:slate);
+      }
+    }
     const bowls=[[140,71,22],[97,75,31],[53,84,37],[14,91,45]];
     for(let i=0;i<8;i++){
       const [x,y,h]=bowls[i>>1];
-      brazier(d,r,i%2?352-x:x,y,h,t,i,ease((age-.25-i*.31)/.42));
+      const k=i%2?1:-1,lit=ease((age-.25-i*.31)/.42);
+      brazier(d,r,176+k*(176-x),y,h*(1+.55*gust),t,i,lit,k*gust);
     }
     // Reflect the lit masonry across the waterline, bending strips of
     // actual firelight with the two wave trains passing through the bowl.
-    reflection.getContext('2d').drawImage(d.canvas,0,(d.canvas.height-216)/2,352,111,0,0,352,111);
+    reflection.getContext('2d').drawImage(d.canvas,0,margin,352,111,0,0,352,111);
     d.save();d.globalAlpha=.36;
     for(let j=0;j<104;j+=2){
       const drift=round((sin(j*.47+t*3)+cos(j*.28-t*2))*(1+j*.035));
@@ -137,22 +189,56 @@ window.FarmSixStorm=(()=>{
       const x=(i*233+round(sin(t+i)*6))%352,y=112+i*43%99;
       if(sin(t*2+i)>.23)r(x,y,2+i%8,1,i%5?'#629ed272':'#f3ab6b9b');
     }
+    if(margin>0){
+      for(const k of [-1,1]){
+        d.save();d.translate(176+k*133,291);d.scale(2,2);
+        brazier(d,r,0,0,31+7*gust,t,k+12,ease((age-.45)/.5),-k*.3);
+        d.restore();
+      }
+      for(let j=0;j<34;j++){
+        const u=(t*.22+j*.281)%1;
+        r(176+(j%2?1:-1)*(124-u*77+13*sin(t+j)),285-u*123,1,j%2?3:1,j%3?ochre:amber);
+      }
+    }
     for(let i=0;i<50;i++){
       const y=round((t*72+i*51)%213),x=(i*97+round(t*6))%352;
       if(y<110)r(x,y,1,4,'#8fa6dc45');
       else if(y<128)r(x-3,114+i*11%98,7,1,'#77b1d477');
     }
   }
-  function arena(d,t){
-    d.save();d.imageSmoothingEnabled=false;stage(d,t,9);d.restore();
+  // Alternating strands pass in front of and behind the mantle. Each
+  // carries a bright seed, which blows away as the wind subsides.
+  function wind(d,t,x,y,radius,force,front){
+    if(force<=0)return;
+    const {rect:r}=FarmArt.brush(d);
+    for(let j=0;j<8;j++){
+      const a=j*PI/4+t*(j%2?3.9:4.4);
+      const v=(Math.floor(j/2)-1.5)*radius*.24;
+      const len=round(force*31);
+      for(let k=0;k<len;k++){
+        const p=a-k*.039,b=radius*(.74+j%3*.14),h=sin(p);
+        if((h>0)!==front)continue;
+        const u=x+round(cos(p)*b),z=y+round(v+h*b*.18+cos(p)*v*.53);
+        const w=round(1+3*force*(1-k/len));
+        r(u-2,z-w,5,w*2+1,'#090820');
+        r(u-2,z-w,5,1,j%2?slate:'#9a72a5');
+        if(k<4)r(u-1,z,3,2,k?ochre:ivory);
+      }
+    }
+  }
+  function arena(d,t,gust=0){
+    d.save();d.imageSmoothingEnabled=false;stage(d,t,9,gust);d.restore();
   }
   function entrance(d,age){
-    const t=Math.max(0,age),arrival=ease((t-1.6)/1.66),split=clamp((t-6.43)/1.08);
+    const t=Math.max(0,age),arrival=ease((t-.42)/2.6),split=clamp((t-3.38)/1.33);
+    const gust=ease((t-5)/.84)*(1-ease((t-8.05)/.8));
+    const margin=(d.canvas.height-216)/2;
     const {rect:r,ellipse:e}=FarmArt.brush(d);
     d.save();d.imageSmoothingEnabled=false;
-    stage(d,t,t);
-    // Two waves in the supplied recording crest at 3.3 and 7.1 seconds.
-    for(const at of [3.22,7.07]){
+    stage(d,t,t,gust);
+    // The storm arrives in silence. The first crest in the recording
+    // lands 3.3 seconds after the wind starts, on the second ripple.
+    for(const at of [3.02,8.3]){
       const u=t-at;
       if(u<0||u>1.5)continue;
       d.save();d.globalAlpha=1-u/1.5;
@@ -160,19 +246,24 @@ window.FarmSixStorm=(()=>{
         const a=i*PI/66;
         r(176+180*u*cos(a),177+34*u*sin(a),3,1,i%3?steel:ivory);
       }
-      d.globalAlpha*=.26*clamp(1-u*3);r(0,0,352,216,'#cafaff');d.restore();
+      d.globalAlpha*=.26*clamp(1-u*3);r(0,-margin,352,d.canvas.height,'#cafaff');d.restore();
     }
     if(arrival>0){
       d.save();d.globalAlpha=clamp(arrival*2);
-      const y=round(179-(1-arrival)*172);
+      const y=round(182-(1-arrival)*(172+margin));
       e(176,183,round(58*arrival),5,'#0a0c24a6');
       d.drawImage(glows[2],64,y-205,224,224);
-      FarmSixArt.draw(d,'cloud',176,y,t,{scale:2,face:'left',reveal:split,pose:t>5.45&&split<.65?'cast':'idle'});
+      // Hold his stance through the line, then release the cloth and
+      // the seeds together. The face sits exactly in the black moon.
+      const still=t<4.72?t:t<5.67?4.72:t-.95;
+      wind(d,t,176,y-76,143,gust,false);
+      FarmSixArt.draw(d,'cloud',176,y,still,{scale:2,face:'left',reveal:split,pose:t>5.67&&t<8.24?'cast':'idle'});
+      wind(d,t,176,y-76,143,gust,true);
       d.restore();
     }
     const dark=1-ease(t/.9);
-    if(dark){d.globalAlpha=dark;r(0,0,352,216,midnight);}
+    if(dark){d.globalAlpha=dark;r(0,-margin,352,d.canvas.height,midnight);}
     d.restore();
   }
-  return {entrance,arena};
+  return {entrance,arena,wind};
 })();

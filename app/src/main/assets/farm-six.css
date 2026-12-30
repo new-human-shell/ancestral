@@ -123,3 +123,7 @@
   #modal .six-game[data-screen] .six-display{height:auto;display:block}
   #modal .six-game[data-screen] .six-display canvas{height:auto;aspect-ratio:352/216}
 }
+#modal .six-wind{
+  min-height:48px;display:grid;place-items:center;text-align:center;color:#ffde99;
+  font:26px/1 var(--farm-pixel);text-shadow:0 3px #121026;
+}

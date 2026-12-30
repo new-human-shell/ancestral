@@ -35,11 +35,22 @@ def run(browser):
       window.role=()=>modal.querySelector('.six-game').dataset.six;
       window.heard=[];
       window.dialogue=()=>{
-        for(let i=0;i<260;i++){
+        for(let i=0;i<2000;i++){
           const text=modal.innerText;heard.push(text);
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
           if(['reveal','stretch','storm','montage'].includes(role())){
             for(let j=0;j<240&&['reveal','stretch','storm','montage'].includes(role());j++)timeStep();
+            continue;
+          }
+          if(role()==='post'||role()==='backstage'){
+            const c=modal.querySelector('.six-controls');
+            if(role()==='backstage'&&!c.hasAttribute('data-back-busy')){
+              pick('[data-back="hint"]');pick('[data-back-suggested]');
+            }else if(role()==='post'){
+              const b=c.querySelector('[data-post-next]')||c.querySelector('[data-post="hint"]');
+              if(b&&!b.disabled)b.click();
+            }
+            for(let f=0;f<10;f++)timeStep();
             continue;
           }
           if(role()==='mixer'){
@@ -119,7 +130,7 @@ def run(browser):
         for(let j=0;j<4;j++){
           const prev=FarmLife.get('sixFeetApart'),id=10*prev.map+i;
           navigate(i);dialogue();
-          if(role()==='battle'){combat();dialogue();}
+          for(let k=0;k<14&&role()==='battle';k++){combat();dialogue();}
           const curr=FarmLife.get('sixFeetApart');
           if(curr.done.includes(id))return 0;
         }
@@ -159,11 +170,12 @@ def run(browser):
         assert stale not in heard,stale
     assert 'Wanna come over after school?' in heard and 'I watched you write it.' in heard
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
-    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Brian Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod']:
+    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Brian Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins']==[0,1,2,3,4,5,11,6,7,8,9,10],result
     assert result['skirmishes']>=6 and any(i<18 for i in result['signatures']) and any(i>=18 for i in result['signatures']),result
+    assert result['backstage']['completed'] and result['post']['completed'] and result['fights']>=9
     assert result['riff']==[52,55,59,57],result
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
