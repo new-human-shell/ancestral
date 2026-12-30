@@ -91,7 +91,7 @@
 #farm-trail[hidden]{display:none}
 
 
-#st .st-tabs {grid-column:1/-1;display:grid;gap:3px;grid-template-columns:repeat(3,1fr) 1.26fr 1fr}
+#st .st-tabs {grid-column:1/-1;display:grid;gap:3px;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.35fr)}
 #st .st-tabs button {display:flex;align-items:center;flex-direction:column;justify-content:flex-start;padding:3px 0 6px;background:#252949;border:1px solid #48537b;gap:2px;font-size:18px;color:#e5ebff}
 #st .st-tabs [aria-pressed=true] {background:#505388;color:#ffe098;border-color:#ffc472;box-shadow:inset 0 -3px #dc984f}
 #st .st-icon {display:grid;align-items:center;justify-items:center;flex:none;width:42px;height:42px}
@@ -146,3 +146,10 @@
   #st:has(.st-orbit:not([hidden])) .st-views {display:none}
   #st:has(.st-orbit:not([hidden])) .st-pages {grid-template-rows:minmax(0,1fr)}
 }
+
+
+#st .st-tabs button>span:last-child{white-space:nowrap;max-width:100%;font-size:clamp(14px,4.3vw,18px)}
+#st[data-panel=narrative] .st-list .st-icon{width:56px;height:56px}
+#st[data-panel=narrative] .st-list>button{min-height:67px}
+#st[data-panel=narrative] .st-list>h3.st-chapter{font-size:20px;margin:10px 0 3px;border-bottom:1px solid #625789}
+#st[data-panel=narrative] .st-list>button>span:not(.st-icon){min-width:0}

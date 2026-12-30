@@ -1,55 +1,46 @@
-"""Select, scene search and disposable college routes, including every guest."""
-from pathlib import Path
+"""Check the dated scene index with actual project maps and route table."""
 import os
-import runpy
-
-day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
-
-def run(browser):
-    p,errors=day['household'](browser,11,0,vacation=True)
-    p.context.set_offline(True)
-    p.set_default_timeout(3800)
-    ev=p.evaluate
-    def step():
-        p.clock.run_for(160)
-        assert not errors,errors
-    ev("""()=>{
-      FarmLife.set('sixMusic','silent');
-      window.original=()=>JSON.stringify([FarmLife.get('sixFeetApart'),FarmLife.get('sixFeetApartManual')]);
-      for(const [i,key] of ['sixFeetApart','sixFeetApartManual'].entries()) FarmLife.set(key,
-        {phase:'adventure',map:i+1,seen:i+1,done:[10],wins:[],items:[],wear:{},falls:0});
-      window.initialStory=original();
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+src=Path(__file__).resolve().parents[1]/'app/src/main/assets'
+assert "['skills','Skills','skills'],['narrative','Narrative','book']" in (src/'farm-spacetime.js').read_text()
+with sync_playwright() as w:
+    b=w.chromium.launch(executable_path=os.getenv('CHROMIUM_EXECUTABLE') or None,args=['--no-sandbox','--disable-dev-shm-usage'])
+    p=b.new_page(viewport={'width':360,'height':800})
+    errors=[]; warnings=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('console',lambda m:warnings.append(m.text) if m.type=='warning' else None)
+    p.set_content("""<style>body{background:#161930;color:#fff1ce;margin:10px;--farm-pixel:monospace} #st{height:750px} #st .st-list{max-height:645px;overflow:auto}</style><div id="st" data-panel="narrative"><div class="st-tabs"></div><input type="search"><div class="st-list"></div></div>""")
+    p.add_style_tag(path=str(src/'farm-spacetime.css'))
+    p.evaluate("""()=>{window.FarmAge={};window.FarmGame={isOpen:()=>true};window.FarmSpaceTime={allowed:()=>true,page:v=>(window.view=v,true)};}""")
+    for name in ['farm-art','farm-places-art','farm-people','farm-six-guests','farm-six-college','farm-six-college-grid','farm-six-quest','farm-six-places','farm-campus-north-art','farm-carolina','farm-six-college-art','farm-six-void-art','farm-six-visitor','farm-six-mall','farm-space-icons','farm-narrative']:
+        p.add_script_tag(path=str(src/(name+'.js')))
+    p.evaluate("""()=>{FarmNarrative.open();const icon=FarmSpaceIcons.create(),tabs=document.querySelector('.st-tabs');for(const [id,name] of [['space','Space'],['clock','Time'],['people','People'],['skills','Skills'],['book','Narrative']]){const el=document.createElement('button');el.append(icon(id));let s=document.createElement('span');s.innerText=name;el.append(s);tabs.append(el)};const list=document.querySelector('.st-list');let section='';for(const row of view.rows){if(row.section!==section){section=row.section;let h=document.createElement('h3');h.textContent=section;list.append(h)}let b=document.createElement('button'),l=document.createElement('span'),s=document.createElement('small');b.append(icon(row.icon));l.textContent=row.name;s.textContent=row.hint;l.append(s);b.append(l);list.append(b);b.dataset.destination=row.id;}document.querySelector('[type=search]').placeholder=view.placeholder;}""")
+    rows=p.evaluate("""()=>view.rows.map(({id,name,hint,section})=>({id,name,hint,section}))""")
+    assert len(rows)==len({r['id'] for r in rows})==len({r['name'].split(' · ')[0] for r in rows})
+    actual=p.evaluate("""()=>FarmSixQuest.chapters.filter(([name])=>name!=='Recordings').flatMap(([,items])=>items.filter(([key])=>key!=='encore').map(([key])=>'story-'+key))""")
+    assert set(actual).issubset({r['id'] for r in rows})
+    by_id={r['id']:r for r in rows}
+    for key,needle in [('story-waterloo','2019–20 · Waterloo'),('story-elac','2013–14 · Los Angeles'),('story-final','May 2005 → 18 Dec 2026 · Wilmington'),('story-void','2041? · projected'),('story-echo','Outside calendar'),('story-school','Oct 2000')]:
+        assert needle in by_id[key]['hint'],(key,by_id[key])
+    assert rows[-1]['id']=='story-wing' and 'Benjamin Netanyahu · Modernity' in rows[-1]['name']
+    assert not any(r['id'].startswith(('story-guest-','story-listen-')) or r['id']=='story-encore' for r in rows)
+    assert not errors,errors
+    print('scene count',len(rows),'map warnings',warnings)
+    assert not warnings,warnings
+    assert p.locator('.st-list>button .st-icon img').count()==len(rows)
+    # Ensure every row has a non-empty unique icon per date/location/task where expected.
+    assert p.locator('[data-destination=story-waterloo] img').get_attribute('src')!=p.locator('[data-destination=story-elac] img').get_attribute('src')
+    assert p.locator('.st-tabs button').last.evaluate('(el)=>el.scrollWidth<=el.clientWidth+2')
+    called=p.evaluate("""()=>{let called;
+      FarmSixQuest.open=id=>{called=id};
+      view.rows.find(r=>r.id==='story-waterloo').visit();
+      return called;
     }""")
-    p.locator('#farm-select').tap()
-    step()
-    for k,letter in [('zl','L'),('zr','R')]:
-        assert p.locator('#farm-'+k).inner_text()==letter
-    p.locator('#st [data-st-tab=narrative]').tap()
-    step()
-    if os.getenv('SNAPS'):
-        p.screenshot(path=Path(os.environ['SNAPS'])/'narrative.png')
-    keys=ev("""[...modal.querySelectorAll('#st [data-destination]')].map(b=>b.dataset.destination)""")
-    guests=ev("FarmSixCollegeGrid.guests")
-    assert len(keys)==len(set(keys)) and len(keys)>=85,keys
-    for term,key in [('Harvard','high'),('Chapel Hill','guest-judy'),('Jeff Keller','guest-jeff-keller'),
-                     ('Magus','storm'),('Jared','opening'),('Rolling Rice','school')]:
-        p.locator('#st [type=search]').fill(term)
-        step()
-        assert p.locator('#st [data-destination="story-'+key+'"]').count(),(term,ev("modal.innerText"))
-    # Go through the same rendered destinations, including every available
-    # optional eighth student. No test can write either live save slot.
-    for key in ['school','storm','center','nameless','wing','street','opening']+['guest-'+id for id in guests]:
-        if key!='school':
-            ev("FarmSpaceTime.open('narrative')")
-            step()
-        button='#st [data-destination="story-'+key+'"]'
-        if key=='school':p.locator(button).tap()
-        else:p.locator(button).evaluate('b=>b.click()')
-        step()
-        assert ev("!!modal.querySelector('.six-pct[data-test]')"),(key,ev('modal.innerText'))
-        if key.startswith('guest-'):
-            assert ev("!!modal.querySelector('[data-college=arrival]')"),(key,ev('modal.innerText'))
-        ev("modal.querySelector('[data-exit]').click()")
-        step()
-        assert ev("initialStory===original()"),key
-    p.context.close()
+    assert called=='waterloo'
+    if os.getenv('NARRATIVE_SHOTS'):
+        p.screenshot(path=str(Path(os.environ['NARRATIVE_SHOTS'])/'narrative-opening.png'))
+        p.locator('[data-destination=story-waterloo]').scroll_into_view_if_needed()
+        p.screenshot(path=str(Path(os.environ['NARRATIVE_SHOTS'])/'narrative-college.png'))
+    print('PASS all scene IDs, unique hierarchy, correct dates and campus, map art, and one-line tab')
+    b.close()

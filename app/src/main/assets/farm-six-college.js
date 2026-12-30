@@ -39,7 +39,7 @@ window.FarmSixCollege=(()=>{
     jason:{name:'Jason',start:2005,major:'Physics, math and philosophy',track:'Guitar',
       arrival:'Jarrod? I only heard “one, two.” That’s Walker Hall. I’m in Boone. Where’s that ringing coming from?',terms:[
       food('boone'),
-      {campus:'boone',ask:'Jason   ·   That’s Duck Pond. You can hear the ducks.\nKit   ·   Let’s get a clean take. Then plug it in at Garwood.',
+      {campus:'boone',ask:'Jason   ·   That’s Duck Pond. You can hear the ducks.\nElwood   ·   Let’s get a clean take. Then plug it in at Garwood.',
         orders:[[4,'sample','Quack','Splash','112121'],[3,'mix',5]],
         reply:'Jason   ·   That last splash was me. I dropped the mic.'},
       {campus:'boone',ask:'Jake   ·   Under the splash. Hear that guitar? Tune the east radio and follow it to Walker.',
@@ -52,14 +52,14 @@ window.FarmSixCollege=(()=>{
     jarrod:{name:'Jarrod',start:2005,major:'Music',track:'Drums',
       arrival:'One, two… Jason? He said he’d come in on five. Hang on. Is that the pay phone?',terms:[
       food('river'),
-      {campus:'river',ask:'Jarrod   ·   That thump’s a motorboat. Can I use it for the kick drum?\nSol   ·   Sure. Mic it, patch it through the pier and get the studio key.',
+      {campus:'river',ask:'Jarrod   ·   That thump’s a motorboat. Can I use it for the kick drum?\nJake   ·   Sure. Mic it, patch it through the pier and get the studio key.',
         orders:[[3,'sample','Horn','Wake','122121'],[5,'mix',7],[2,'guard',25]],
         reply:'Jarrod   ·   Send this one up to Boone. Jason always comes in a beat early.'}
     ]},
     mei:{name:'Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
       arrival:'This is my old campus. My cell’s dead. Maybe that pay phone still works.',terms:[
       food('elac'),
-      {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nKit   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
+      {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nElwood   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
         orders:[[2,'mix',13],[5,'sample','Left','Right','212211'],[3,'guard',24]],
         reply:'Elwood   ·   Keep the original. We’ll see you in Santa Barbara.'},
       {...food('ucsb'),reply:'Mei   ·   You drove all the way up here for toast?'},
@@ -70,7 +70,7 @@ window.FarmSixCollege=(()=>{
     ramya:{name:'Ramya',start:2019,major:'Computer science',track:'Bass',
       arrival:'There’s snow in my shoes. I was inside. Hang on. Is that pay phone ringing?',terms:[
       food('waterloo'),
-      {campus:'waterloo',ask:'Ramya   ·   Something’s hissing on the tape.\nSol   ·   That’s a goose. Record it at the creek. The lab can filter it out.',
+      {campus:'waterloo',ask:'Ramya   ·   Something’s hissing on the tape.\nJake   ·   That’s a goose. Record it at the creek. The lab can filter it out.',
         orders:[[4,'sample','Hiss','Honk','211221'],[2,'mix',6]],
         reply:'Ramya   ·   It followed me into the lab.'},
       {campus:'waterloo',ask:'Elwood   ·   Well, I can hear the bass now. Tune the Ring Road radio. There’s a recorder at Davis.',
@@ -670,7 +670,9 @@ window.FarmSixCollege=(()=>{
       sceneYear:route.start?route.start+(reunion?(route.terms?.length||4)-1:0):null,
       endYear:route.start?route.start+(route.terms?.length||4)-1:null,
       scenePoint:reunion?(moments[id]?.[0]||0):0,
-      scenePlace:reunion?moments[id]?.[1]:'Pay phone',
+      scenePlace:reunion?moments[id]?.[1]:route.void?'Last stop / Beweis Bar':'Pay phone',
+      sceneEstimated:!!FarmPeople.profile(id)?.study?.estimated,
+      termCount:route.terms?.length||4,
       undated:!route.start,void:!!route.void};
   }
   return {start,recording,sleeves};

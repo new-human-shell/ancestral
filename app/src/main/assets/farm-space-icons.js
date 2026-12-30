@@ -40,10 +40,15 @@ window.FarmSpaceIcons=(()=>{
         person(8,11,'#5a3451','#e89266',ocean);person(23,11,'#e9aa4a','#ffd4ae',leaf);
         person(15,17,ink,'#ffe4b4',rose);break;
       case 'skills':
-        f([[1,26],[20,7],[24,11],[5,30]],ink);
-        for(let j=0;j<4;j++)line(4+j,25,19+j,10,[plum,rose,paper,orange][j]);
-        f([[21,1],[24,7],[31,8],[26,13],[27,19],[21,16],[15,19],[16,12],[11,8],[18,7]],gold);
-        r(20,6,2,7,paper);r(18,9,6,2,paper);sparkle(6,8);sparkle(25,25);break;
+        // Three recognizable tools of learning: a pencil, ruler, and an open book.
+        box(3,17,26,12,orange,ink);r(5,17,11,10,paper);r(17,17,10,10,paper);
+        r(16,17,1,10,orange);
+        for(const x of [7,19])for(let y=20;y<25;y+=2)r(x,y,7,1,'#b78051');
+        f([[3,5],[7,2],[22,17],[18,19]],ink);
+        line(6,5,19,17,gold,3);line(6,4,18,16,paper);
+        f([[19,16],[23,19],[18,19]],orange);
+        box(23,3,7,15,mint,ink);for(let y=5;y<16;y+=3)r(24,y,3,1,ocean);
+        break;
       case 'clock':case 'time':
         box(12,1,9,5,gold,ink);r(14,1,5,1,paper);
         e(16,17,13,13,ink);e(16,17,12,12,orange);e(16,16,11,11,gold);
@@ -106,3 +111,4 @@ window.FarmSpaceIcons=(()=>{
   }
   return {create};
 })();
+

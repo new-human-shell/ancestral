@@ -201,7 +201,7 @@ window.FarmSpaceTime=(()=>{
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
     const atlas=FarmSpaceAtlas,icon=FarmSpaceIcons.create(),views=get('.st-views');
     const tabs=[['space','Space','space'],['time','Time','clock'],['people','People','people'],
-      ['narrative','The Narrative','book'],['skills','Skills','skills']];
+      ['skills','Skills','skills'],['narrative','Narrative','book']];
     for(const [id,name,art] of tabs){
       const b=document.createElement('button');b.type='button';b.dataset.stTab=id;
       const span=document.createElement('span');span.textContent=name;b.append(icon(art),span);
@@ -516,7 +516,12 @@ window.FarmSpaceTime=(()=>{
       if(view.title){
         const h=document.createElement('h3');h.textContent=view.title;frag.append(h);
       }
+      let lastSection='';
       for(const r of rows){
+        if(root.dataset.panel==='narrative'&&r.section&&r.section!==lastSection){
+          const h=document.createElement('h3');h.textContent=r.section;h.className='st-chapter';
+          frag.append(h);lastSection=r.section;
+        }
         matches.set(r.id,r);
         const b=document.createElement('button'),label=document.createElement('span');
         b.type='button';b.dataset.destination=r.id;
@@ -611,3 +616,4 @@ window.FarmSpaceTime=(()=>{
   }
   return {allowed,open,setAt,at,goAt,page,school:FarmSpaceAtlas.school,key:FarmSpaceAtlas.door};
 })();
+
