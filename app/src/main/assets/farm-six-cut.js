@@ -95,7 +95,8 @@ window.FarmSixCut=(()=>{
       s.xy=walk.position();s.vines=[...grown];save();last=clock;
     }
     function status(){
-      heading(titles[s.level],seeds()+(seeds()===1?' bean':' beans')+'   ·   '+badges()+'/2 keys   ·   '+s.stars+'/3 stars');
+      const n=seeds();
+      heading(titles[s.level],n+(n===1?' bean':' beans')+' · '+badges()+'/2 keys ★'+s.stars+'/3');
     }
     function flash(text){
       toast=text;until=clock+2.4;deck.update();

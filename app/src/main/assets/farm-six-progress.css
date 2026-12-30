@@ -12,4 +12,11 @@
 #modal .six-head .six-pct progress::-moz-progress-bar{background:#89efda}
 #modal .six-head div{min-width:0}
 #modal .six-head :is(strong,small){text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-@media(max-width:395px){#modal .six-head>span{display:none}}
+@media(max-width:413px){#modal .six-head>span{display:none}}
+@media(max-width:374px){
+  #modal #farm-game.cartridge .six-head{gap:4px;padding-inline:5px}
+  #modal .six-head .six-pct{flex-basis:34px;font-size:16px}
+  #modal .six-head .six-pct progress{width:32px}
+  #modal #farm-game.cartridge .six-head strong{font-size:20px}
+  #modal #farm-game.cartridge .six-head small{font-size:15px}
+}

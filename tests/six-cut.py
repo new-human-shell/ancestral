@@ -36,6 +36,18 @@ def run(browser):
     p.locator('#farm-action').tap()
     p.clock.run_for(64)
     assert p.evaluate("crossing() && saveData().vines.join('')==='a'")
+    # Plural text needs the most space beside the three header buttons.
+    assert '0 beans ' in p.locator('.six-head').inner_text()
+    original = p.viewport_size
+    for width in (320, 360, 375, 390, 412, 414):
+        p.set_viewport_size({"width":width,"height":780})
+        p.clock.fast_forward(64)
+        assert p.locator('.six-head small').inner_text().endswith('★1/3')
+        overflow=p.locator('.six-head strong, .six-head small, .six-pct').evaluate_all(
+            "els=>els.filter(el=>el.scrollWidth>el.clientWidth).map(el=>[el.innerText,el.clientWidth,el.scrollWidth])")
+        assert not overflow,(width,overflow)
+    p.set_viewport_size(original)
+    p.clock.fast_forward(64)
     # Feet use the original game controller and pass the old bank.
     p.keyboard.down("ArrowRight")
     p.clock.run_for(560)
