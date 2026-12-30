@@ -40,3 +40,11 @@ for regex in formats:
     for value in ['0.100','v0.100.0','0.100.0.0','0.100.-1','0.100.x','0.99.0\n']:
         assert not re.fullmatch(regex,value)
 print('PASS Android and Apple receipt patterns accept larger minor versions and reject malformed fields')
+
+# This note is part of the signed APK, and only the CEO page uses it.
+import json
+note=json.loads((root/'app/src/main/assets/ancestral-checkpoint.json').read_text())
+manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
+assert note['version']==re.search(r'android:versionName="([^"]+)"',manifest)[1]
+assert 1<=len(note['summary'].strip())<=280
+print('PASS versioned CEO checkpoint description')

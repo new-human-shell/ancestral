@@ -407,6 +407,98 @@ window.FarmSixCollegeArt=(()=>{
       label(sample?'FIELD RECORDING':'CHANNELS 1–4',176,243,ink,18);
     }
   }
+  // Return to the same landmark as the playable map. There are no patrols or
+  // collisions here. The camera is watching the last few seconds on the tape.
+  function playback(d,t,map,stop,id,note,length,position,drawHero){
+    const a=FarmPlacesArt.kit(d.canvas),{r,e,box,line}=a;
+    const {width:W,height:H,sixLeft=0}=d.canvas,top=(216-H)/2;
+    // The footbridge's recorder is on the bank. Put Kite at the rail itself.
+    const [x,y]=id==='kite'?[362,220]:map.points[stop],
+      u=round(max(352+sixLeft-map.w*2,min(-sixLeft,176-x*2))),
+      v=round(max(top+H-map.h*2,min(top,114-y*2)));
+    d.save();d.imageSmoothingEnabled=false;r(-sixLeft,top,W,H,ink);
+    d.translate(u,v);d.scale(2,2);map.draw(d,t,null,[]);
+    const beat=floor(position),active=beat<length;
+    if(id==='jarrod'||id==='judy'){
+      // The newly empty seat is on the right.
+      for(const dx of [-3,14]){
+        for(const leg of [-5,5])r(x+dx+leg,y-4,2,11,ink);
+        box(x+dx-8,y-12,16,8,oak,ink,cream);
+        box(x+dx-8,y-3,16,6,clay,ink,gold);
+      }
+      if(id==='jarrod'){
+        box(x+25,y-2,7,7,oak,ink,cream);box(x+22,y,13,9,rust,ink,amber);
+        r(x+28,y+3,2,3,gold);
+      }
+    }else if(id==='kite'&&active){
+      // A cyclist crossing the bridge. The rail rings as the wheels pass.
+      const bx=x+15,by=round(y-40+position*14),pedal=round(2*sin(position*6));
+      e(bx,by,5,2,shadow);
+      r(bx-1,by-8,3,9,ink);r(bx,by-6,1,5,silver);
+      for(const side of [-1,1]){
+        line(bx,by-9,bx+side*3,by-4+pedal*side,navy,2);
+        r(bx+side*3,by-4+pedal*side,2,2,cream);
+      }
+      box(bx-4,by-14,9,8,rust,ink,coral);
+      r(bx-6,by-8,13,1,ink);r(bx,by-8,1,5,gold);
+      for(const side of [-1,1])r(bx+side*5,by-9,2,2,clay);
+      e(bx,by-15,4,4,ink);e(bx,by-15,3,3,clay);e(bx,by-17,4,2,sea);
+    }else if(id==='yhwh'){
+      box(x+10,y-3,8,8,rust,cedar,amber);
+      line(x+14,y-7,x+14,y-4,green,2);e(x+17,y-8,3,2,mint);e(x+12,y-7,2,2,olive);
+      if(active)for(let i=0;i<4;i++)r(x+8+i*4,y-26+(t*28+i*7)%20,1,3,sky);
+    }
+    const face=id==='gpt'||id==='kite'?'left':id==='jarrod'||id==='judy'||id==='yhwh'?'right':'down';
+    (drawHero||FarmSixArt.draw)(d,id,x,y+4,t,{face,look:id==='brian'||id==='judy'?'high':'plain',
+      pose:active?'idle':'talk'});
+    if(id==='brian'||id==='jason'){
+      e(x-6,y-7,6,5,ink);e(x-6,y-7,5,4,amber);
+      e(x,y-8,4,4,ink);e(x,y-8,3,3,amber);
+      line(x,y-9,x+11,y-14,ink,3);line(x,y-8,x+11,y-13,cream);
+      box(x+11,y-15,5,4,oak,ink,gold);e(x-3,y-7,2,2,ink);
+      r(x-6,y-(active?6+beat%2:8),3,2,cream);
+    }else if(id==='mei'){
+      box(x-6,y-13,12,8,slate,ink,ice);e(x,y-9,3,3,ink);e(x,y-9,2,2,sea);
+      r(x-4,y-12,2,2,active&&beat===0?gold:cream);
+    }else if(id==='ramya'||id==='jing'){
+      box(x+2,y-12,7,9,id==='ramya'?sky:cream,ink,ice);
+      for(let i=0;i<3;i++)r(x+3,y-10+2*i,4-i%2,1,slate);
+    }else if(id==='mark'){
+      box(x-16,y-4,32,10,oak,ink,amber);
+      for(let i=0;i<10;i++){
+        r(x-15+i*3,y-3,2,7,active&&beat*3===i?gold:cream);
+        if(i%7!==2&&i%7!==6)r(x-14+i*3,y-3,2,4,ink);
+      }
+      for(const k of [-1,1])r(x+k*13,y+5,2,4,ink);
+    }
+    if(active){
+      const px=x+16,py=y-32+round(2*sin(7*t));
+      e(px,py,3,2,ink);e(px,py,2,1,gold);r(px+1,py-8,2,8,gold);r(px+3,py-8,3,2,gold);
+    }
+    d.restore();
+    // Keep the user's own writing in the scene even on a narrow device.
+    d.save();
+    const y0=top+H-75;
+    box(23,y0,306,65,navy,ink,ice);
+    for(let i=0;i<length;i++){
+      const nx=176+round((i-.5*(length-1))*18);
+      box(nx-7,y0+8,14,8,i<beat?mint:i===beat?gold:slate,ink);
+    }
+    writeNote(d,note,176,y0+41,281);d.restore();
+  }
+  function writeNote(d,note,x,y,width){
+    const chars=[...note];
+    d.textAlign='center';d.font='18px "Ancestral Pixel",monospace';d.fillStyle=cream;
+    if(d.measureText(note).width<=width){d.fillText(note,x,y+6,width);return;}
+    let cut=Math.ceil(chars.length/2);
+    // Break near the middle, preferring a space to a split word.
+    for(let i=0;i<Math.min(8,cut);i++){
+      if(chars[cut+i]===' '){cut+=i;break;}
+      if(chars[cut-i]===' '){cut-=i;break;}
+    }
+    d.fillText(chars.slice(0,cut).join(''),x,y-3,width);
+    d.fillText(chars.slice(cut).join('').trimStart(),x,y+14,width);
+  }
   // The note lives on this device only. Put it on the physical label as
   // soon as the player writes it, including when the first track was a solo.
   function sleeve(d,t,name,part,count,note){
@@ -438,13 +530,9 @@ window.FarmSixCollegeArt=(()=>{
     for(let i=0;i<3;i++)r(43,114+i*7,266,7,[rose,coral,gold][i]);
     box(63,142,226,38,navy,ink,slate);
     for(const x of [50,302]){e(x,158,5,5,slate);line(x-2,158,x+2,158,ink,2);}
-    if(note){
-      // A narrow label can take two lines even with the longest field.
-      const chars=[...note],cut=chars.length>32?Math.ceil(chars.length/2):chars.length;
-      label(chars.slice(0,cut).join(''),176,chars.length>cut?158:167,18,cream,215);
-      if(chars.length>cut)label(chars.slice(cut).join(''),176,175,18,cream,215);
-    }else label('Track '+count+' of 8',176,167,19,cream,207);
+    if(note)writeNote(d,note,176,161,215);
+    else label('Track '+count+' of 8',176,167,19,cream,207);
     d.restore();
   }
-  return {build,counter,recorder,sleeve};
+  return {build,counter,recorder,sleeve,playback};
 })();

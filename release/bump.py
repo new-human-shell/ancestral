@@ -1,6 +1,7 @@
 """Increment the shared Android, web and iOS version, plus both build counters."""
 from pathlib import Path
 import argparse
+import json
 import re
 
 root=Path(__file__).resolve().parents[1]
@@ -48,13 +49,22 @@ def plan(base,level):
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('level',choices=levels,default='minor',nargs='?')
+    cli.add_argument('--note',help='One short sentence for the CEO checkpoint history')
     cli.add_argument('--dry-run',action='store_true')
     args=cli.parse_args()
     files,android,apple=plan(root,args.level)
     print(f'{android[0]} → {android[1]} · Android {android[2]} · iOS {apple[2]}')
+    if args.note is not None and not 1<=len(args.note.strip())<=280:
+        cli.error('Use 1–280 characters for the checkpoint note.')
     if not args.dry_run:
         for path,build in zip(files,[android,apple]):
             path.write_text(build[-1])
+        if args.note:
+            info={'version':android[1],'summary':args.note.strip()}
+            (root/'app/src/main/assets/ancestral-checkpoint.json').write_text(
+                json.dumps(info,ensure_ascii=False,indent=2)+'\n')
+        else:
+            print('Add a summary to app/src/main/assets/ancestral-checkpoint.json before publishing the CEO checkpoint.')
 
 
 if __name__=='__main__':

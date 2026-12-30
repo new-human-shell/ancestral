@@ -8,10 +8,11 @@ window.FarmSixCollegeGrid=(()=>{
   const coreRecorded=state=>Array.isArray(state?.tracks)&&core.every(id=>state.tracks.includes(id));
   const recordedAll=state=>coreRecorded(state)&&guests.includes(state.guest)&&state.tracks.includes(state.guest);
   const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
-  function create({state:s,routes,controls,heading,portrait,drawHero,button,select,leave,canYahweh,fx}){
+  function create({state:s,routes,controls,heading,portrait,drawHero,button,select,leave,canYahweh,fx,outside}){
     const unlocked=()=>coreRecorded(s);
     const held=canYahweh&&!canYahweh();
     const finished=id=>s.tracks.includes(id);
+    const sleeve=id=>!!outside?.note?.(id);
     const faces=new Map();
     let lineup,choosing=false,at,boxes=[];
     function page(guest=false,focus=null){
@@ -53,11 +54,11 @@ window.FarmSixCollegeGrid=(()=>{
         b.setAttribute('aria-label',dir<0?'Previous musician':'Next musician');
       }
       arrow('‹',-1);
-      const label=locked?'Save & leave':unknown?'Locked':finished(id)?r.track+' recorded':
+      const label=locked?'Save & leave':unknown?'Locked':finished(id)?sleeve(id)?'Read sleeve':r.track+' recorded':
         id==='nameless'?'Listen':id==='guest'?'Choose the eighth':
         (choosing?'Choose ':s.books[id]?'Resume ':'Play as ')+title(id);
       const main=button(nav,label,accept,'six-primary');
-      main.dataset.route=id;main.disabled=unknown||finished(id);
+      main.dataset.route=id;main.disabled=unknown||finished(id)&&!sleeve(id);
       main.style.padding='5px';
       arrow('›',1);
       const back=button(controls,choosing?'Back to the band':'Save & leave',choosing?()=>page(false,'guest'):leave);
@@ -65,8 +66,8 @@ window.FarmSixCollegeGrid=(()=>{
     }
     function accept(){
       const id=lineup[at];
-      if(!id||finished(id))return;
-      if(id==='yhwh'&&held)return leave();
+      if(!id||finished(id)&&!sleeve(id))return;
+      if(id==='yhwh'&&held&&!finished(id))return leave();
       if(id==='guest'){if(unlocked())page(true);return;}
       select(id);
     }
@@ -91,7 +92,7 @@ window.FarmSixCollegeGrid=(()=>{
       // Inspecting a guest portrait must not lock the last place or
       // accidentally leave the cartridge when the church door is locked.
       if(i!==at){if(i>=0)point(i);return;}
-      if(!choosing&&!(lineup[i]==='yhwh'&&held))accept();
+      if(!choosing&&!(lineup[i]==='yhwh'&&held&&!finished('yhwh')))accept();
     }
     function draw(d,t){
       const {width:W,height:H,sixLeft=0}=d.canvas;
