@@ -745,6 +745,7 @@ window.FarmHouses=(()=>{
     function paint(d,p,clock,time,sprites){
       d.drawImage(canvas,0,0);
       for(const draw of motion)draw(p,clock);
+      if(id==='parents')FarmHouseScreens.paint(d,'tv',549,156,58,22);
       if(id==='parents'||id==='parents-up')window.FarmCall?.paintHome(p,id,clock,time);
       if(id==='rabbit'||id==='upstairs')FarmHearth.decorate(p,id,time,clock);
       for(const {x,y,w,h} of fronts){

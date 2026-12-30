@@ -1,0 +1,35 @@
+/* House screens share a clock, so walking away and returning doesn't restart a shot.
+   These are the supplied stills on the actual screens, not a streaming player. */
+'use strict';
+window.FarmHouseScreens=(()=>{
+  const pictures={},reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let start;
+  function frame(name){
+    if(!pictures[name]){
+      const img=new Image();img.src='art/scarborough/'+name+'.webp';pictures[name]=img;
+    }
+    return pictures[name];
+  }
+  function paint(d,kind,x,y,w,h){
+    const now=performance.now()/1000;
+    if(start===undefined)start=now;
+    const t=reduced.matches?0:now-start;
+    const tv=kind==='tv',second=tv&&t%8>5.2;
+    const img=frame(tv?(second?'dance':'doorway'):'pigs');
+    if(!img.naturalWidth)return;
+    d.save();
+    d.imageSmoothingEnabled=w<img.naturalWidth;
+    d.fillStyle='#9bdbff24';d.fillRect(x-2,y-1,w+4,h+3);
+    // Short push into the doorway followed by the dance, with a faint CRT raster.
+    const q=tv?(second?1-(t%8-5.2)/2.8:(t%8)/5.2):(1-Math.cos(t*2))/2;
+    const z=q*(tv?.084:.05),u=img.naturalWidth,v=img.naturalHeight;
+    d.drawImage(img,u*z*.55,v*z*.64,u*(1-z),v*(1-z),x,y,w,h);
+    d.fillStyle='#28093c17';
+    for(let j=1;j<h;j+=Math.max(2,Math.floor(h/120)))d.fillRect(x,y+j,w,1);
+    if(!reduced.matches){
+      d.fillStyle='#fffcff12';d.fillRect(x,y+Math.floor(t*17)%h,w,1);
+    }
+    d.restore();
+  }
+  return {paint};
+})();

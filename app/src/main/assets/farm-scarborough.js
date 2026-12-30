@@ -14,7 +14,39 @@ window.FarmScarborough=(()=>{
     });
   }
   // The two stairs on either side of the dining room lead to different floors.
-  place('foyer','Front door','Foyer','door','stairs hall');
+  place('foyer','Front door','Foyer','door','stairs hall living');
+  const den='Living room/',table=den+'Coffee table/',tvWall=den+'TV wall/';
+  place('living','Right of the stairs','Living room','living','coffee broadcast aquarium chaise foyer');
+  place('coffee','Coffee table',den+'Coffee table','coffee','peppa snacks notes harry sofa-blue rug living');
+  place('notes','Writing Workshop',table+'Writing Workshop','coffee','harry coffee',[
+    'Life is like a 10 speed bicycle. Most of us have gears we never use.',
+    'Be in the right place, at the right time, doing the right thing.'
+  ],[.385,0,.4,.34]);
+  place('harry','Harry the Dirty Dog',table+'Picture books','coffee','notes coffee',[
+    'Harry the Dirty Dog · by Gene Zion · Pictures by Margaret Bloy Graham','Hi! Fly Guy · Tedd Arnold'
+  ]);
+  place('snacks','Snack time',table+'Chips','snacks','peppa coffee',['Kettle Brand · Air Fried']);
+  place('peppa','Luna’s red tablet',table+'Red tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
+  place('peppa-show','Peppa Pig',table+'Red tablet','pigs','peppa coffee');
+  place('one','One',table+'Red tablet/Earlier','one','peppa coffee',['Numberblocks · One']);
+  place('sofa-blue','Blue sofa',den+'Sofa','sofa-blue','coffee rug');
+  place('rug','Flowers underfoot',den+'Rug','rug','coffee chaise');
+  place('chaise','Cream chaise',den+'Chaise','chaise','aquarium rug living');
+  place('aquarium','Aquarium',den+'Aquarium','aquarium','volcano carving living');
+  place('volcano','Bubbler & skull',den+'Aquarium/Gravel','volcano','aquarium');
+  place('carving','By the front door',den+'Entry','carving','foyer living');
+  place('broadcast','The Aristocats',tvWall+'Panasonic','doorway','butler waltz movie small-tv peppa living',[
+    'Disney · The Aristocats · 1970 · 1h 23m'
+  ]);
+  place('butler','At the door',tvWall+'Doorway','butler','waltz broadcast');
+  place('waltz','The dance',tvWall+'Dance','waltz','butler broadcast whale');
+  place('movie','Movie night',tvWall+'Film selection','movie','broadcast small-tv',[
+    'A pedigreed cat and her kittens are catnapped by a greedy butler.'
+  ]);
+  place('small-tv','Two televisions',tvWall+'Small television','screens','broadcast retron whale mom');
+  place('retron','Cartridge in the RetroN',tvWall+'RetroN','retron','small-tv',['Tetris 2 · RetroN · Power · Reset']);
+  place('whale','Whale in a Santa hat',tvWall+'Whale','whale','mom small-tv');
+  place('mom','Merry Christmas, Mom',tvWall+'Framed drawing','mom','whale',['Merry Christmas · MOM','Woodstock ’99']);
   place('stairs','Main staircase','Foyer/Stairs','runner','step foyer');
   place('step','On the steps','Foyer/Stairs/Fourth tread','step','',['’Tis the Season']);
   place('hall','Dining room doorway','Foyer/Left doorway','hall','dining piano');

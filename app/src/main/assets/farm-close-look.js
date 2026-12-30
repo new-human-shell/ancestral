@@ -77,6 +77,9 @@ window.FarmCloseLook=(()=>{
   }
 
   const aims={...FarmShelfFocus,
+    notes:[[.44,.51,1.45],[.85,.42,1.9]],harry:[[.32,.57,1.75],[.78,.25,3.8]],
+    mom:[[.58,.53,1.5],[.21,.91,4]],retron:[[.6,.33,1.65]],
+    snacks:[[.54,.39,2.1]],peppa:[[.56,.54,1.4]],movie:[[.17,.46,2.5]],
     posters:[[.11,.32,3.2],[.58,.38,2.1],[.82,.53,3.2]],
     sheet:[[.25,.52,1.9],[.76,.55,2]],
     wave:[[.46,.78,2.1]],down:[[.49,.35,2.9]],books:[[.52,.20,1.5]],
@@ -91,6 +94,7 @@ window.FarmCloseLook=(()=>{
     const links=find('.detail-links'),labels=find('.detail-items'),ctrl=find('.detail-controls');
     const location=find('.detail-location'),title=modal.querySelector('#modal-title');
     const trail=[],touches=new Map();
+    let playback;
     let place,picture,scale=1,x=0,y=0,chosen=-1,drag,version=0,rect;
     const minus=button('−',()=>zoom(scale/1.6),'Zoom out'),plus=button('+',()=>zoom(scale*1.6),'Zoom in');
     const fit=button('1×',()=>zoom(1),'Fit view');
@@ -111,7 +115,7 @@ window.FarmCloseLook=(()=>{
     // A modal can be replaced by another page without firing close.
     const cleanup=new MutationObserver(()=>{
       if(root.isConnected)return;
-      resize.disconnect();cleanup.disconnect();touches.clear();
+      resize.disconnect();cleanup.disconnect();touches.clear();clearInterval(playback);
     });
     cleanup.observe(modal,{childList:true,subtree:true});
     const g=canvas.getContext('2d');
@@ -132,6 +136,9 @@ window.FarmCloseLook=(()=>{
       g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
       g.imageSmoothingEnabled=ratio*res<1;
       g.drawImage(picture,iw*u,ih*v,iw*r,ih*s,rect.left,rect.top,width,height);
+      if(place.id==='broadcast'||place.id==='peppa-show'){
+        FarmHouseScreens.paint(g,place.id==='broadcast'?'tv':'tablet',rect.left,rect.top,width,height);
+      }
       fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
       stage.classList.toggle('panning',scale>1);
     }
@@ -157,7 +164,7 @@ window.FarmCloseLook=(()=>{
       visit(places.get(key));
     }
     async function visit(next,index=-1,state){
-      const token=++version;
+      const token=++version;clearInterval(playback);
       place=next;picture=null;rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
       title.textContent=place.name;location.textContent=place.dir.split('/').join('  ›  ');
       up.hidden=!trail.length&&!back;
@@ -188,6 +195,8 @@ window.FarmCloseLook=(()=>{
         else {image.src=source(next.art);await image.decode();if(token!==version)return;picture=image;}
         if(token!==version)return;
         render();
+        if((place.id==='broadcast'||place.id==='peppa-show')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          playback=setInterval(render,100);
         if(index>=0)focus(index);
         if(state){({scale,x,y}=state);labels.scrollTop=state.scroll;links.scrollTop=state.linkScroll;render();}
       }catch(err){
@@ -199,6 +208,10 @@ window.FarmCloseLook=(()=>{
       const tx=(u-rect.left)/rect.width,ty=(v-rect.top)/rect.height;
       if(scale===1&&tx>=0&&tx<=1&&ty>=0&&ty<=1){
         const key=place.id;
+        if(key==='peppa')return go('peppa-show');
+        if(key==='coffee')return go(ty<.32?'notes':'harry');
+        if(key==='aquarium')return go('volcano');
+        if(key==='small-tv')return go(tx<.7?'broadcast':'retron');
         if(key==='tv'){
           if(tx<.27&&ty>.14&&ty<.85)return go(['tv-top','tv-dvd','tv-tapes','tv-discs','tv-vhs'][Math.floor((ty-.14)*5/.71)]);
           if(tx>.77&&ty>.45)return go(ty<.61?'tv-snes':'tv-n64');
