@@ -54,13 +54,25 @@ jobs:
               with zipfile.ZipFile(io.BytesIO(apk)) as signed:
                   assert signed.testzip() is None
                   local=pathlib.Path('app/src/main/assets')
-                  for item in local.rglob('*'):
+                  score=hashlib.sha256()
+                  for item in sorted(local.rglob('*')):
                       if item.is_file():
                           path=item.relative_to(local).as_posix()
                           expected=item.read_bytes()
                           if path=='app.js':
                               expected=expected.replace(b'0.7.0',receipt['version'].encode())
-                          assert signed.read('assets/'+path)==expected,path
+                          actual=signed.read('assets/'+path)
+                          if receipt.get('androidScore') and item.parent==local/'six-music' and item.suffix=='.opus':
+                              # The receipt binds each original to the exact compact Android track.
+                              assert actual.startswith(b'OggS') and b'OpusHead' in actual[:48], path
+                              score.update(path.encode()+b'\0')
+                              score.update(hashlib.sha256(expected).digest())
+                              score.update(hashlib.sha256(actual).digest())
+                          else:
+                              assert actual==expected,path
+                  if receipt.get('androidScore'):
+                      assert score.hexdigest()==receipt['androidScore']
+                      assert len(apk)<=96*1024*1024
                   print(host,'all packaged assets match the tested source')
               print(host,'verified live release',len(apk),'bytes', flush=True)
               pathlib.Path('ancestral.apk').write_bytes(apk)
