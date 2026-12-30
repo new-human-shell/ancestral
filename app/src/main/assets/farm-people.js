@@ -1,0 +1,93 @@
+/* One entry per person, shared by the cartridge, world and in-game cards.
+   Reuse a stable character key across eras. Never match on a first name.
+   A school period is independent of residence. A profile is not contact
+   consent and cannot change the household, relationships or player seats. */
+'use strict';
+window.FarmPeople=(()=>{
+  const profiles={
+    helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
+    scott:{first:'Scott',family:'Wilkes',born:19570315,home:{city:'wilmington',place:'Wilmington, NC'},from:'Alexandria, VA',spouse:'sheila',former:['susie']},
+    sheila:{first:'Sheila',family:'Canady Wilkes',born:19620513,home:{city:'wilmington',place:'Wilmington, NC'},from:'Cary, NC',
+      spouse:'scott',work:['New Hanover County Schools'],study:{city:'wilmington',school:'Cape Fear Community College',start:1980,end:1982,estimated:true}},
+    'jeff-keller':{first:'Jeff',family:'Keller',born:19871226,home:{city:'wilmington',place:'Wilmington, NC'},from:'Wilmington, NC',
+      work:['Digital creator'],study:{city:'greenville',school:'East Carolina University',start:2006,end:2010,estimated:true}},
+    'janelle-keller':{first:'Janelle',family:'Keller',born:19850218,home:{city:'pasadena',place:'Pasadena, CA'},from:'Wilmington, NC',status:'Single'},
+    samia:{first:'Samia',family:'Wilkes',birthday:[7,8],relatives:['Rick','Scott'],home:{city:'woodstock',place:'Woodstock, VA'},from:'Woodstock, VA'},
+    eileen:{first:'Eileen',family:'Clegg',home:{city:'bodega',place:'Bodega Bay, CA'},from:'Monterey, CA',spouse:'jim',
+      work:['Writer','Visual facilitator','Founder of Visual Insight','Institute for the Future'],site:'visualinsight.net',school:'Sonoma State University'},
+    jim:{first:'James',called:'Jim',family:'Clegg',born:19330727,died:20240911,home:{city:'bodega',place:'Bodega Bay, CA'},
+      from:'Rankin, PA',work:['Cell biologist'],marriages:[{order:1,id:'helen'},{order:3,id:'eileen',longest:true}]},
+    'cynthia-clegg':{first:'Cynthia',called:'Cindy',family:'Clegg',parents:['jim','helen'],from:'Waxhaw, NC',home:{city:'newyork',place:'New York, NY'},
+      work:['Freelance editor'],school:'University of Miami'},
+    beth:{first:'Beth',family:'Myles',formerly:'Clegg',parents:['jim','helen'],spouse:'jerry',home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'}},
+    jerry:{first:'Jerry',family:'Myles',spouse:'beth',home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'}},
+    abbey:{first:'Abbey',family:'Spiro',formerly:'Myles',birthday:[10,21],possibleYears:[1985,1986],parents:['beth','jerry'],
+      from:'Waxhaw, NC',home:{city:'rockyriver',place:'Rocky River, OH'},spouse:'stephen',married:20110806,
+      school:'Temple University',education:[['George Washington University',2007],['Temple University']],
+      jobs:[['Temple University',2007,2009],['Cleveland Clinic · Certified athletic trainer',201102,2014],['Inner Bliss Yoga Studio · Yoga teacher',20180206]],
+      interests:['Gymnastics','Yoga']},
+    stephen:{first:'Stephen',family:'Spiro',spouse:'abbey',married:20110806},
+    chris:{first:'Christopher',called:'Chris',family:'Myles',born:19881001,parents:['beth','jerry'],relatives:['Susie','Sandra'],work:['United States Air Force'],
+      home:{city:'charlotte',place:'Waxhaw, NC'},from:'Waxhaw, NC'},
+    brian:{first:'Bryan',family:'Keller',full:'Bryan Wade Keller Jr.',born:19861114,home:{city:'newyork',place:'New York, NY'},from:'Wilmington, NC',
+      work:['Digital creator','Il Buco'],site:'facebook.com/gigglyboys',study:{city:'wilmington',school:'Cape Fear Community College',major:'Music',start:2005,end:2007}},
+    jarrod:{first:'Jarrod',family:'Drobot',born:19870328,home:{city:'wilmington',place:'Wilmington, NC'},
+      study:{city:'wilmington',school:'Cape Fear Community College',major:'Music',start:2005,end:2007}},
+    judy:{first:'Judy',family:'Staub',born:19880504,relatives:['David'],home:{city:'saltlake',place:'Salt Lake City, UT'},from:'Wilmington, NC',
+      work:['University of Utah Health · Resident physician','Heavenly Mountain Resort','UNC Department of Cell and Molecular Physiology'],
+      education:[['John T. Hoggard High School',2006],['UNC Chapel Hill',2010],['Medical University of South Carolina',2016]],
+      study:{city:'chapel',school:'UNC Chapel Hill',start:2006,end:2010,major:'Pre-med'}},
+    susie:{first:'Susie',family:'Tillotson',home:{city:'wilmington',place:'Wilmington, NC'},parents:['jim','helen'],spouse:'mark',former:['scott'],
+      education:[['Parkwood High',1980],['UNC Chapel Hill',1984],['Northwest School of Animal Massage',2014]],
+      study:{city:'chapel',school:'UNC Chapel Hill',start:1980,end:1984,major:'Marine biology'}},
+    mark:{first:'Mark',family:'Tillotson',spouse:'susie'},
+    mullis:{first:'Jason',family:'Mullis',born:19801129,relatives:['Jeremy','Debbie'],from:'Wilmington, NC',home:{city:'wilmington',place:'Castle Hayne, NC'},
+      study:{city:'wilmington',school:'Cape Fear Community College',start:1999,end:2001,estimated:true}},
+    sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah','Kathy Ann'],site:'kinlaw.co',instagram:'sarahkinlaw'},
+    mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
+    jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
+    mei:{first:'Mei Mei',native:'梅玫',born:19950411},
+
+    kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
+      home:{city:'christchurch',place:'Christchurch, New Zealand'},
+      study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
+        start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,
+      study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
+        start:2019,end:2022,termMonth:5,termDay:22}}
+  };
+  // These are story dates. Unknown schools, spouses, jobs and cities stay
+  // empty. Changing an estimated school year never edits somebody's birthday.
+  const day=t=>Number.isInteger(t)?t:FarmDogs.day(t);
+  function age(id,t){
+    const birth=profiles[id]?.born;
+    if(birth){
+      const n=day(t);
+      return n<birth?null:Math.floor((n-birth)/10000);
+    }
+    return FarmAge[id];
+  }
+  function student(id,t){
+    const study=profiles[id]?.study;
+    if(!study)return;
+    const n=day(t);
+    const firstDay=(study.termMonth||8)*100+(study.termDay||1);
+    if(n>=study.start*10000+firstDay&&n<study.end*10000+(study.termMonth?firstDay:701))return study;
+  }
+  function appearance(id,t){
+    const years=age(id,t);
+    if(years==null)return;
+    const look=AvatarMaker.namedPreset(id,'Female');
+    if(id==='kite'&&student(id,t)&&day(t)<20260101)
+      return {...look,visualAge:years,shirt:11,shirtColor:'#36b4b0'};
+    return {...look,visualAge:years};
+  }
+  function card(id,t){
+    const person=profiles[id];
+    if(!person)return '';
+    const n=day(t),study=student(id,n);
+    const home=n>=20260101&&person.home?.place;
+    return [home,study?.school,study?.major].filter(Boolean).join(' · ');
+  }
+  return {profile:id=>profiles[id],age,student,appearance,card};
+})();

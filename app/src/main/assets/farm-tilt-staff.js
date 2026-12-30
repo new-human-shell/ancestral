@@ -16,7 +16,7 @@ window.FarmTiltStaff=(()=>{
   function locals(s,t,local){
     if(!s.staff)return [];
     const worker={mall:true,tilt:true,tiltStaff:true};
-    const list=[{...local('tilt-mullis','Jason Mullis',24,'Male',5,{
+    const list=[{...local('tilt-mullis','Jason',FarmPeople.age('mullis',t),'Male',5,{
       faceShape:5,stature:'tall',hair:0,hairColor:'#5c3c30',skin:'#efbf9e',facial:0,hat:0,
       shirt:15,shirtColor:'#713556',pants:0,pantsColor:'#334577',shoes:1,shoeColor:'#ddd8c1'
     }),...worker,shiftRole:'mullis'}];

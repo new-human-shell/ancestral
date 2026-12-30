@@ -32,7 +32,7 @@ def check_portrait_presets(page):
                  ('pants','pants',8), ('pants','shoes',6)],
         'taylor': [('hair','hair',20), ('shirts','shirt',11), ('pants','shoes',6)],
         'hayes': [('hair','hair',0), ('face','detail',3), ('shirts','shirt',4)],
-        'kite': [('hair','hair',9), ('shirts','shirt',11)],
+        'kite': [('hair','hair',8), ('shirts','shirt',6)],
     }
     alternatives = {
         'mei': {'glasses':0, 'hair':25, 'eyeShape':9, 'expression':1, 'brows':2, 'noseShape':3},

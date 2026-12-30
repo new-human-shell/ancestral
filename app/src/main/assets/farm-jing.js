@@ -45,7 +45,7 @@ window.FarmJing=(()=>{
   }
   function person(t=FarmDay.time()){
     const sex='Female',years=age(t);
-    return {id:'past:jing',name:'Jing Lin',sex,age:years,jing:true,ornament:true,
+    return {id:'past:jing',name:'Jing',sex,age:years,jing:true,ornament:true,
       appearance:{...AvatarMaker.preset(5,sex,ageStage({age:years})),hair:years<2?0:years<8?6:years>=34?20:8,hairColor:years>=47?'#51404d':'#251d31',
         shirt:2,shirtColor:'#8f71a7',pantsColor:'#34415e',skin:'#efb38a',eyes:'#47323f',eyeShape:3,
         brows:3,hat:0,facial:0,detail:0,glasses:0,visualAge:years}};
@@ -89,10 +89,10 @@ window.FarmJing=(()=>{
     targets.push({kind:'portal',id:'exit',label:street?'Main Street':'Pear Tree Court',to:street?'town':court,
       dir:'down',x:middle,y:243,arrival:{x:middle,y:220},hitbox:{x:middle-25,y:226,w:50,h:28}});
     if(street){
-      thing('bell',pos===flat?'Jing Lin · Upstairs':'Jing Lin · Ring upstairs',202,125,58,78,0);
+      thing('bell',pos===flat?'Jing · Upstairs':'Jing · Ring upstairs',202,125,58,78,0);
       blocks.push({key:'bell',x:157,y:109,w:90,h:16});
       Object.assign(targets.at(-1),{enter:pos===flat,to:flat,arrival:{x:202,y:148}});
-      thing('bell-note','Jing Lin · Note by the door',247,125,32,58,0);
+      thing('bell-note','Jing · Note by the door',247,125,32,58,0);
       targets.at(-1).verb='Read note';
       thing('pear','The pear tree',69,127,78,95);
       thing('bench','The bench',85,208,94,36,17);
@@ -137,7 +137,7 @@ window.FarmJing=(()=>{
       (aside?fine(aside):''),choices,'jing');
   }
   function say(lines,choices,aside=''){
-    const title='Jing Lin · 林静';
+    const title='Jing · 静';
     const profile=avatar(person(),'life-portrait');
     const [first,...rest]=Array.isArray(lines)?lines:[lines];
     const root=show(title,'<div class="life-speaker">'+profile+'<div>'+text(first)+'</div></div>'+
@@ -176,8 +176,8 @@ window.FarmJing=(()=>{
   function who(){
     const known=saved().name;
     keep({name:true});
-    event('jing-name','Jing Lin · 林静 · Quiet Forest. Two trees make a forest.');
-    say([known?'“It’s still a very small forest.”':'“Jing Lin. 林静. Quiet Forest.”',
+    event('jing-name','Jing · 静 · Quiet Forest. Two trees make a forest.');
+    say([known?'“It’s still a very small forest.”':'“Jing. It means quiet. Want to see how I draw a Quiet Forest?”',
       'On the back of a receipt she writes 木. Then she draws another tree beside it. 林.',
       '“Two is enough.”'],[
       ['Where did you grow up?',fujian,'home'],['The bell on your bag',bell,'bell'],['What are you studying?',major,'major'],['Talk a little longer',talk,'talk'],leave]);
@@ -538,7 +538,7 @@ window.FarmJing=(()=>{
   }
   function notices(){
     card('Pear Tree Court',[
-      '2F · 林静 · Jing Lin'+(married()?' & Eli':' · Doctor'),
+      '2F · 静 · Jing'+(married()?' & Eli':' · Doctor'),
       'Main Street at noon on weekdays. Reading room every day from 4:30 to 6:30. Sometimes out under the pear tree after nine.',
       'If you need to borrow a screwdriver, knock twice.'
     ],[['Visit the reading room',club,'room'],['Next afternoon meeting',()=>later(1000,club),'meet'],
@@ -551,7 +551,7 @@ window.FarmJing=(()=>{
     const place=tag==='fujian-home'?'Fujian':tag==='shanghai-bund'?'Shanghai':'Yunnan';
     const aside=place+' · '+(y===0?'A baby':y===1?'One year old':y+' years old');
     function page(words,choices=[]){
-      const root=show('Jing Lin · 林静','<div class="life-speaker">'+avatar(p,'life-portrait')+
+      const root=show('Jing · 静','<div class="life-speaker">'+avatar(p,'life-portrait')+
         '<div>'+text(words)+'</div></div>'+fine(aside),[...choices,leave],'jing');
       FarmScore.murmur?.();
       return root;

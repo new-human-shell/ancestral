@@ -7,7 +7,7 @@ window.FarmSixBattle=(()=>{
     susie:['Susie',75,16,98,'#67ceda','Rip Current'],
     mark:['Mark',80,15,95,'#ffdb91','Second Opinion'],
     brian:['Bryan',74,17,99,'#f5c46e','Harmony'],
-    jing:['Jing Lin',72,18,93,'#afd6f2','Counterexample'],
+    jing:['Jing',72,18,93,'#afd6f2','Counterexample'],
     kite:['Yuzheng',70,17,91,'#e2b5ff','Resonance'],
     jason:['Jason',78,16,96,'#ffbe74','Call Back'],
     ramya:['Ramya',69,19,101,'#eb9ffa','Side Spin'],

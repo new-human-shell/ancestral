@@ -218,7 +218,10 @@ window.FarmFriends=(()=>{
     return replies[id][turn%replies[id].length];
   }
   const portrait=c=>'<canvas data-portrait="'+c.portrait+'" width="24" height="24" aria-hidden="true"></canvas>';
-  const label=c=>'<strong>'+c.name+'</strong>'+(c.first?'<small>best friend'+(FarmAge[c.id]?' · '+FarmAge[c.id]:'')+'</small>':'');
+  function label(c){
+    const age=FarmPeople.age(c.id,FarmDay.time());
+    return '<strong>'+c.name+'</strong>'+(c.first?'<small>best friend'+(age?' · '+age:'')+'</small>':'');
+  }
   function open(profile){
     const key='ancestral.pixel.friends.'+JSON.stringify([profile.id,profile.name]);
     const drafts=new Map();

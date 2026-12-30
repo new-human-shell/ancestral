@@ -31,7 +31,7 @@ probe = """return {schoolVisit(key,seconds){
     paint();
     return Object.fromEntries(actors.filter(a=>a.person.student).map(a=>[a.person.student,
         {age:a.person.age,xy:[a.x,a.y],linked:!!a.linked,paradox:!!youngerSelf(a)}]));
-},joinTrail,localTrail,"""
+},dock,releaseControls:clearInput,joinTrail,localTrail,"""
 
 
 def check(p, errors):
@@ -124,7 +124,7 @@ def run(browser):
         assets = copytree(here.parent / 'app/src/main/assets', Path(temp) / 'assets')
         game = assets / 'farm-game.js'
         source = game.read_text()
-        marker = 'return {joinTrail,localTrail,'
+        marker = 'return {dock,releaseControls:clearInput,joinTrail,localTrail,'
         assert source.count(marker) == 1
         game.write_text(source.replace(marker, probe))
         day.URL = (assets / 'index.html').as_uri()

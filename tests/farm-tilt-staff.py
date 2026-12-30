@@ -48,7 +48,7 @@ probe = """return {tiltProbe(key,seconds){
     }
     return {names:staff.map(a=>a.person.name),age:manager?.person.age,
         junior:junior?.person.age,kid:kid?.person.age,marks:[...marks]};
-},joinTrail,localTrail,"""
+},dock,releaseControls:clearInput,joinTrail,localTrail,"""
 
 
 def check(p, errors):
@@ -98,7 +98,7 @@ def check(p, errors):
     assert {'junior','desk','pads','quiet'} <= slots.keys(), slots
     assert not enter('2000-10-10', 1020)['names']
     cast = enter(*slots['junior'])
-    assert cast['names'] == ['Jason Mullis', 'Jason'] and cast['age'] == 24 and cast['junior'] == 16, cast
+    assert cast['names'] == ['Jason', 'Jason'] and cast['age'] == 22 and cast['junior'] == 16, cast
     assert 'hire him' in talk('mullis')
     assert 'younger self' in talk('wilkes').lower()
     choose('mei')
@@ -106,7 +106,7 @@ def check(p, errors):
     assert 'free game' in talk('wilkes')
     result = probe_staff(seconds=130)
     assert {'offer', 'handoff', 'west', 'east', 'left', 'right', 'pane', 'doors', 'far aisle', 'far pane', 'credit', 'rounds'} <= set(result['marks']), result
-    assert enter(*slots['quiet'])['names'] == ['Jason Mullis']
+    assert enter(*slots['quiet'])['names'] == ['Jason']
     assert 'rounds' in probe_staff(seconds=8)['marks']
     for location in ['desk', 'pads']:
         cast = enter(*slots[location])
@@ -123,7 +123,7 @@ def run(browser):
         assets = copytree(here.parent / 'app/src/main/assets', Path(temp) / 'assets')
         game = assets / 'farm-game.js'
         source = game.read_text()
-        marker = 'return {joinTrail,localTrail,'
+        marker = 'return {dock,releaseControls:clearInput,joinTrail,localTrail,'
         assert source.count(marker) == 1
         game.write_text(source.replace(marker, probe))
         day.URL = (assets / 'index.html').as_uri()

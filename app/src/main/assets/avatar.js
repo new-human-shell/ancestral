@@ -133,10 +133,10 @@ const namedPresets=[
   hair:0,hairColor:'#85543b',detail:3,shirt:4,shirtColor:'#75a9b2',
   pants:2,pantsColor:'#75a9b2',shoes:5,shoeColor:'#e9d5a7',background:'#c0b3d2'
  }},
- // Keep the loose hair and teal sleeve from the picture in Kite’s letters.
+ // Kite’s earlier teal cardigan remains in the letters and campus years.
  {id:'kite',label:'Kite',look:{
   skin:'#ffcf9c',faceShape:1,eyes:'#30202c',eyeShape:9,noseShape:1,brows:2,expression:1,
-  hair:9,hairColor:'#43303b',shirt:11,shirtColor:'#36b4b0',
+  hair:8,hairColor:'#1a1721',shirt:6,shirtColor:'#fff8ec',
   pants:0,pantsColor:'#19445b',shoes:1,shoeColor:'#fff6de',background:'#9dcec7'
  }},
  {id:'scott',label:'Scott',look:{

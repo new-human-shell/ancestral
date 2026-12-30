@@ -85,7 +85,7 @@ window.FarmLiftLandings=(()=>{
       away:'On the workbench is a drawing in violet crayon. A little girl with her own set of keys.',
       close:'Through the squares of the gate you can see the light come on at the second desk.'},
     {name:'Rain on the glass',item:'A stick of chalk',room:'The clock in the lab',
-      a:['Chalk by the ocean','Jing Lin',3,'jing','Just after class'],
+      a:['Chalk by the ocean','Jing',3,'jing','Just after class'],
       b:['The frozen corridor','Mika',8,'mika','A winter morning'],
       intro:['The coast is exactly where you left it, except that water is running down the wrong side of the window.',
         'Luna says, “I’m looking right at you and for a minute I thought you’d gone.”'],

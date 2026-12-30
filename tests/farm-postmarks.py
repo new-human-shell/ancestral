@@ -69,12 +69,12 @@ def run(browser):
     tap('[data-kite-card]')
     assert 'Yuzheng' not in words()
     tap('[data-choice=exchange]')
-    assert 'Yuzheng Sun' in words() and page.locator('img.calling-face').count()==1
+    assert 'Yuzheng Sun' not in words() and 'University of Canterbury' in words() and 'Christchurch' in words() and page.locator('img.calling-face').count()==1
     shot('card')
     friends()
     tap('[data-friend=kite]')
     tap('[data-kite-card]')
-    assert 'Yuzheng Sun' in words()
+    assert 'Yuzheng Sun' not in words() and 'University of Canterbury' in words() and 'Christchurch' in words()
     assert page.evaluate("FarmCards.people().filter(c=>c.key==='kite').length")==1
     assert not errors,errors
     page.close()

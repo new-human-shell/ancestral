@@ -45,7 +45,7 @@ def run(browser):
     assert p.evaluate('chimes.length')>0
     who()
     shot('hello')
-    assert 'Jing Lin' in words() and '26' in words()
+    assert 'Jing' in words() and 'Jing Lin' not in words() and '26' in words()
     pick('name')
     assert 'Quiet Forest' in words()
     pick('home')

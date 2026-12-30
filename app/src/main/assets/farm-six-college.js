@@ -34,6 +34,7 @@ window.FarmSixCollege=(()=>{
   const food=campus=>({campus,orders:[[1,'meal']],reply:'Kit   ·   Thanks. The tape kept slipping. I saved the last ten seconds. Listen.'});
   // Start years use the story calendar. Kite's four years are explicitly
   // 2023–27, and Luna's is a possible future, not an assigned college.
+  const kite=FarmPeople.profile('kite').study;
   const routes={
     jason:{name:'Jason',start:2005,major:'Physics, math and philosophy',track:'Guitar',
       arrival:'Jarrod? I only heard “one, two.” That’s Walker Hall. I’m in Boone. Where’s that ringing coming from?',terms:[
@@ -82,7 +83,7 @@ window.FarmSixCollege=(()=>{
     luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
     yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
-    kite:{name:'Kite',full:'Yuzheng Sun (Kite) • 孙语筝',start:2023,age:20,major:'Civil engineering',track:'Steel',
+    kite:{name:'Kite',full:'Yuzheng (Kite)',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message?',terms:[
       food('ilam'),
       {campus:'ilam',ask:'Kite   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
@@ -92,7 +93,7 @@ window.FarmSixCollege=(()=>{
       {campus:'ilam',ask:'Kite   ·   I am. I wanted to study theoretical physics. Nobody has to walk across a theoretical bridge.',
         orders:[[2,'mix',7],[4,'sample','Soft','Loud','1221211']],reply:'Kite   ·   You can cross now. One at a time.'}
     ]},
-    jing:{name:'Jing Lin',full:'Jing Lin • 林静',short:'Jing',start:2018,major:'Philosophy',track:'Bell',
+    jing:{name:'Jing',full:'Jing • 静',start:2018,major:'Philosophy',track:'Bell',
       arrival:'I know this bridge. I used to call home from the booth on the other side.',terms:[
       food('shanghai'),
       {campus:'shanghai',ask:'Jing   ·   The bell on the tape rings twice. The one on the bridge only rings once.',
@@ -102,7 +103,7 @@ window.FarmSixCollege=(()=>{
       {campus:'shanghai',ask:'Jing   ·   I’ll ring it once. If somebody rings back, keep the tape running.',
         orders:[[2,'mix',5],[4,'sample','Here','There','121221']],reply:'Kit   ·   There. Someone heard you.'}
     ]},
-    susie:{name:'Susie',full:'Susie Tillotson',start:1977,major:'Marine biology',track:'Tide',
+    susie:{name:'Susie',start:1980,major:'Marine biology',track:'Tide',
       arrival:'Chapel Hill. I haven’t been here in years. That phone used to take a dime.',terms:[
       food('chapel'),
       {campus:'chapel',ask:'Susie   ·   Is that the ocean? I left a reel of field recordings at Wilson.',
@@ -112,23 +113,23 @@ window.FarmSixCollege=(()=>{
       {campus:'chapel',ask:'Susie   ·   If he can hear me, I’d better say something.',
         orders:[[2,'mix',7],[5,'sample','Hi','Honey','121122']],reply:'Susie   ·   Don’t cut the laugh. He knows that laugh.'}
     ]},
-    brian:{name:'Bryan Keller',short:'Bryan',start:2005,major:'Music',track:'Harmony',
+    brian:{name:'Bryan',start:2005,major:'Music',track:'Harmony',
       arrival:'Jarrod left his sticks on the bench. He must still be here. I’ll try the phone.',terms:[
       food('river'),
       {campus:'river',ask:'Bryan   ·   That’s Jason and Jarrod. They used to leave a space right there for me.',
         orders:[[2,'guard',20],[5,'mix',14],[4,'sample','E','G','1221212']],reply:'Bryan   ·   They still do.'}
     ]},
-    judy:{name:'Judy',full:'Judy Staub',start:2006,major:'Medicine',track:'Pulse',
-      arrival:'I recognize the clinic. How come I can’t read the name on the gate? Maybe the operator knows.',terms:[
-      food('unknown'),
-      {campus:'unknown',ask:'Judy   ·   That’s a heartbeat. Can you patch the clinic monitor into the lab?',
+    judy:{name:'Judy',start:2006,major:'Pre-med',track:'Pulse',
+      arrival:'I’m at Lenoir. Somebody left a recorder on my tray. There’s a phone number on the back.',terms:[
+      food('chapel'),
+      {campus:'chapel',ask:'Judy   ·   That’s a heartbeat. Can you play the left channel at Wilson and the right at the union?',
         orders:[[2,'mix',6],[3,'sample','Lub','Dub','121212']],reply:'Judy   ·   Huh. It sped up when I spoke.'},
-      {campus:'unknown',ask:'Kit   ·   Let’s try someone else’s voice. The clinic keeps a tape of the night shift.',
+      {campus:'chapel',ask:'Kit   ·   Try the night shift recording at Wilson. We need to hear what’s underneath it.',
         orders:[[2,'guard',19],[4,'mix',11]],reply:'Judy   ·   No change. Hand me the mic.'},
-      {campus:'unknown',ask:'Judy   ·   Hey. I’m right here. If you can hear me, tap twice.',
-        orders:[[3,'mix',15],[5,'sample','Tap','Rest','112112']],reply:'Judy   ·   Twice. Somebody’s awake.'}
+      {campus:'chapel',ask:'Judy   ·   Hey. I’m right here. If you can hear me, tap twice.',
+        orders:[[3,'mix',15],[5,'sample','Tap','Rest','112112']],reply:'Judy   ·   Twice. Somebody on the other end heard me.'}
     ]},
-    mark:{name:'Mark',full:'Mark Tillotson',start:1975,major:'Psychology and medicine',track:'Piano',
+    mark:{name:'Mark',start:1975,major:'Psychology and medicine',track:'Piano',
       arrival:'This was the road to the hospital. I remember calling home from that booth.',terms:[
       food('unknown'),
       {campus:'unknown',ask:'Mark   ·   That piano used to be in the waiting room. Has anybody tuned it?',
@@ -165,7 +166,7 @@ window.FarmSixCollege=(()=>{
       'Susie   ·   Hear those gulls? We were right there.'],
     brian:[2,'Cape Fear','Bryan plays two notes, stops and looks over at you.',
       'Bryan   ·   See? You’re already singing it.'],
-    judy:[2,'The clinic','Outside the clinic, Judy pulls a second chair up beside hers.',
+    judy:[2,'Wilson Library','Outside Wilson, Judy pulls a second chair up beside hers.',
       'Judy   ·   You don’t have to wait out there. Come sit with me.'],
     mark:[2,'The clinic','Mark takes his hands off the piano. The last note dies away.',
       'Mark   ·   Sorry. I missed the last part. Would you tell me again?']

@@ -126,6 +126,7 @@ window.FarmElsewhere=(()=>{
     const other=region(id);
     if(other){
       const list=other.locals(id,t,local,dog);
+      if(window.FarmHometown)list.push(...FarmHometown.locals(id,t,local));
       if(id===FarmJing.early(t))return [...list,{...FarmJing.person(t),chinaVisit:id}];
       return list;
     }
@@ -134,7 +135,7 @@ window.FarmElsewhere=(()=>{
       case 'neighborhood':return [
         ...(FarmDogs.alive('dipper',t)?[FarmDogs.actor('dipper',t)]:[]),local('neighbor',neighborName(t),46,'Female',10,{hat:2,hatColor:'#9d4936'}),
         t.night?local('custodian','Sol',40,'Male',3):local('student','Kit',17,'Female',4),sneezer()];
-      case 'grandma':return [local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
+      case 'grandma':return [local('grandma','Grandma',FarmPeople.age('helen',t)??83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'})];
       case 'briarwood':case 'oakhurst':return FarmDogs.locals(id,t);
       case 'elsewhen':{
         const waiting=[local('conductor','Conductor',64,'Female',12,{hat:13,hatColor:'#24485e',shirtColor:'#23435b'})];
@@ -352,6 +353,7 @@ window.FarmElsewhere=(()=>{
     ]);
   }
   function talk(actor,t){
+    if(actor.person.hometown){FarmHometown.meet(actor.person,t);return true;}
     for(const [key,name] of Object.entries(regions))if(actor.person[key]&&window[name]){window[name].meet(actor.person,t);return true;}
     if(actor.person.annex){FarmAnnex.meet(actor.person);return true;}
     const id=actor.id;

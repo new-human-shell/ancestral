@@ -159,7 +159,7 @@ window.FarmRow=(()=>{
       group('Around the station',[
         ['Step off at the wash house',room('square'),'row','The radio booth is next door.'],
         window.FarmThursday?.button?.(),
-        ['Pear Tree Court','jing-landing','jing','Jing Lin · 2F']
+        ['Pear Tree Court','jing-landing','jing','Jing · 2F']
       ]),
       group('Departures',[
         ['The Green Line','green-line','tram','Cross the tracks at the far end of the platform.'],

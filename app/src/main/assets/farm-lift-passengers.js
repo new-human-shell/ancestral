@@ -7,7 +7,7 @@ window.FarmLiftPassengers=(()=>{
   const looks={
     nita:['Nita',71,'Female',8,'#317678'],mark:['Mark',69,'Male','mark','#46887d'],
     mei:['Mei',FarmAge.mei+2,'Female','mei'],ramya:['Ramya',57,'Female','ramya'],
-    jing:['Jing Lin',22,'Female',5],mika:['Mika',24,'Female',9,'#a45548'],
+    jing:['Jing',22,'Female',5],mika:['Mika',24,'Female',9,'#a45548'],
     breezy:['Breezy',FarmAge.breezy+5,'Female',6],mavis:['Mavis',51,'Female',12,'#c78141'],
     nellie:['Nellie',9,'Female',8,'#b66b42'],older:['Nellie',21,'Female',8,'#417e6e'],
     moss:['Moss',9,'Male',5,'#637c84'],debbie:['Debbie',FarmAge.debbie+5,'Female',4],
@@ -64,7 +64,7 @@ window.FarmLiftPassengers=(()=>{
       'The lift stops for a moment between floors. Ramya closes her eyes. “This is the longest I’ve stood still with you in ages.”',
       'A little square of desk felt between the piano and the wall.'],
     ['Somebody leaving',
-      'Jing Lin sits on the steps outside a classroom. It’s raining hard enough to come in under the roof. Her little bell goes once as she moves her bag.',
+      'Jing sits on the steps outside a classroom. It’s raining hard enough to come in under the roof. Her little bell goes once as she moves her bag.',
       '“I’m going to see how long it takes to say goodbye to a room. I think you have to start when you begin to put your things away.”',
       ['Put your pencil away','She starts a watch. When you take the pencil back out again she goes on timing you.','A pencil out again'],
       ['Ask if it counts from outside','Jing moves over so you can sit down. “I was hoping you’d ask.”','An unclaimed minute'],

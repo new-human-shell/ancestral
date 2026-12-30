@@ -169,7 +169,7 @@ def run(browser):
     assert count('[data-place=call-hall]')==1
     query('SANTA BARBARA')
     assert count('[data-place=campus-office]')==1
-    for q,name in [('mei','Mei'),('林静','Jing Lin'),('Cal','Hudson'),('hudson','Hudson'),
+    for q,name in [('mei','Mei'),('林静','Jing'),('Cal','Hudson'),('hudson','Hudson'),
                    ('Randy','Randy'),('Isha','Isha'),('Rachel','Rachel'),('Karima','Karima'),
                    ('Roxy','Roxy'),('breezy','Breezy'),('nazanin','Nazanin')]:
         search_result(q,name)

@@ -13,7 +13,7 @@ window.FarmMidnightNights=(()=>{
     nita:['Nita',46,'Female',8,'#317678'],rafi:['Rafi',25,'Male',7,'#a75542'],
     mavis:['Mavis',26,'Female',12,'#c78141'],pat:['Vic',45,'Female',6,'#515e83'],
     mark:['Mark',69,'Male','mark','#46887d'],susie:['Susie',67,'Female','susie-older','#b34c56'],
-    jing:['Jing Lin',22,'Female',5,'#8f71a7'],eli:['Eli',24,'Male',11,'#46689a'],
+    jing:['Jing',22,'Female',5,'#8f71a7'],eli:['Eli',24,'Male',11,'#46689a'],
     ruth:['Ruth',68,'Female',12,'#6a677d'],leon:['Leon',37,'Male',7,'#415991'],
     breezy:['Breezy',FarmAge.breezy,'Female'],avery:['Avery',32,'Female'],isha:['Isha',32,'Female'],
     juneau:['Mrs. Vale',55,'Female',4,'#994058'],gil:['Gil',29,'Male',2,'#55716c'],
@@ -278,7 +278,7 @@ window.FarmMidnightNights=(()=>{
         ['Leave the blinds open above the counter','She counts the panes from the pavement. “Five. I thought there were six.”','Five squares of light']
       ]},
     {k:'jing',want:[7,1],task:'fold',
-      in:'Jing Lin takes her glasses out of her pocket. “Luna.” She says it again at the same volume, as if trying out the acoustics.',
+      in:'Jing takes her glasses out of her pocket. “Luna.” She says it again at the same volume, as if trying out the acoustics.',
       ask:'“Could I buy a bit of the paper as well? I’ve got something to send home with you.”',
       work:'Fold a paper case for an old negative. Hold it by the edges and keep the picture clear.',
       out:'A photograph of an orange chair. Behind it, reflected in the television, Luna sees herself at fifteen holding a camera.',

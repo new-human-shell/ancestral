@@ -3,7 +3,7 @@
 'use strict';
 window.FarmCards=(()=>{
   const {show,text,fine,get,set}=FarmPage;
-  const cardNames={kite:'Yuzheng Sun',jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
+  const cardNames={jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
     leda:'Leda Cosmides',john:'John Tooby'};
   const leave=['Step away',()=>closeModal(),'leave'];
   const privateKey=()=>FarmLife.keyFor(FarmLife.profile)+'.private-cards';
@@ -84,7 +84,8 @@ window.FarmCards=(()=>{
   }
   function face(c,rec={}){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.face();
-    const current=FarmFamilyHistory.refreshLook(c.name,c.appearance);
+    const current=c.key==='kite'&&FarmDogs.day()>=20260101?FarmPeople.appearance('kite'):
+      FarmFamilyHistory.refreshLook(c.name,c.appearance);
     const src=rec.photo||(current!==c.appearance?AvatarMaker.image(current,'portrait'):c.face||(c.appearance?AvatarMaker.image(c.appearance,'portrait'):''));
     if(allowedPhoto(src))return '<img class="calling-face" alt="" src="'+src+'">';
     return '<b class="calling-face">'+esc(c.name.slice(0,1))+'</b>';
@@ -120,13 +121,15 @@ window.FarmCards=(()=>{
   }
   function kite(){
     if(FarmLife.role!=='jason'||FarmLife.visiting||FarmPocket.date()<'2022-03-16')return;
-    exchange({id:'story:kite',name:'Kite',age:FarmAge.kite},null,FarmDay.time());
+    exchange({id:'story:kite',name:'Kite',age:FarmPeople.age('kite',FarmDay.time())},null,FarmDay.time());
   }
   function card(c){
     if(window.FarmLondonVisitors?.owns(c))return FarmLondonVisitors.card();
     const actions=FarmPocket.contactActions(c);
     const name=cardNames[c.key]||c.name;
-    const info=text(name===c.name?'Saved in Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '));
+    const about=FarmPeople.card(c.key,FarmDay.time());
+    const info=text(name===c.name?'Saved in Contacts':name)+fine([c.place,c.year].filter(Boolean).join(' · '))+
+      (about?fine(about):'');
     const note=actions.length?'Calls and messages stay in the game.':'You can’t call or message '+c.name+' at this point in the story.';
     const root=show(c.name,'<div class="calling">'+face(c)+'<div>'+info+'</div></div>'+fine(note),[
       ...actions,['Contacts',()=>book('game',c.key),'contacts'],

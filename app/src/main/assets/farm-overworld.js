@@ -458,7 +458,7 @@ window.FarmOverworld=(()=>{
             FarmGame.walkTo({kind:'person',id:person.id});
           }
         };
-        add(person.name,p,label,visit,person.name==='Jing Lin'?'quiet forest 林静':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
+        add(person.name,p,label,visit,person.id==='past:jing'?'quiet forest 林静 Jing Lin':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);
       }
     }
     const hints={Jarrod:'neighbor-jarrod-yard','Mrs. Drobot':'neighbor-jarrod-yard',Bea:'panera',Cal:'panera',Tess:'panera',Sid:'panera',Mara:'ihop',

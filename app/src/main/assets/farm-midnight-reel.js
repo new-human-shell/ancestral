@@ -6,7 +6,7 @@ window.FarmMidnightReel=(()=>{
   const G=()=>FarmMidnight,A=()=>FarmMidnightArt,D=()=>FarmMidnightNights,B=()=>FarmMidnightAlley;
   // These are invitations from the makers, not photographs of passersby.
   const studies=[
-    ['Jing Lin','Part','“Here, catch my hand. The curtain’s going to stick. If it opens all the way I’ve done it wrong.”',
+    ['Jing','Part','“Here, catch my hand. The curtain’s going to stick. If it opens all the way I’ve done it wrong.”',
       ['She puts a thumb in the fold.','The curtain catches.','There’s just room for a paper ear.'],
       ['“Oh, I know where I can use this piece.” Jing takes the smallest of the scraps.','“I’ll put it at the beginning. You can see him thinking about it.”'],
       '#efb38a','#8f71a7'],

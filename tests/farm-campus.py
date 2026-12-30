@@ -138,7 +138,7 @@ def run(browser):
     tap('sun')
     assert '9 / 12' in screen() and '3 / 10' in screen()
     tap('jing')
-    assert save()['jingQuestion'] and 'Jing Lin' in screen()
+    assert save()['jingQuestion'] and 'Jing' in screen() and 'Jing Lin' not in screen()
     tap('counts')
     tap('neither')
     assert save()['discussion']
@@ -179,7 +179,7 @@ def run(browser):
     walk('look','pigeon')
     tap('ask')
     close()
-    p.evaluate("FarmDay.previewDay('2026-12-29')")
+    farm.preview_date(p,'2026-12-29')
     walk('look','schedule')
     assert 'brought her paper back' in screen()
     tap('papers')

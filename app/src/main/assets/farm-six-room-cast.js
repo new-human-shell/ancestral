@@ -41,7 +41,11 @@ window.FarmSixRoomCast=(()=>{
       return {sex:'Male',age:39,avatar:2,appearance:{...AvatarMaker.preset(2,'Male'),...window.FarmStudents?.friends?.jarrod}};
     }
     const sex=['jason','mark'].includes(id)?'Male':'Female';
-    if(['jing','kite','susie','mark'].includes(id)){
+    if(id==='kite'){
+      const term=FarmPeople.profile(id).study.start*10000+201;
+      return {sex,age:FarmPeople.age(id,term),appearance:FarmPeople.appearance(id,term)};
+    }
+    if(['jing','susie','mark'].includes(id)){
       const adult=id==='jing'?window.FarmJing?.person?.()?.appearance:AvatarMaker.namedPreset(id==='susie'?'susie-older':id,sex);
       return {sex,age:19,appearance:{...AvatarMaker.preset(5,sex),...adult,visualAge:19,
         ...(id==='jing'?{hair:8,hairColor:'#251d31'}:{})}};

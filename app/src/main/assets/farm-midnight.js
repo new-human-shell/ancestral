@@ -278,7 +278,7 @@ window.FarmMidnight=(()=>{
       'Jing tilts the negative. There’s a reflection in the television. A girl with a camera is sitting cross-legged on the floor.',
       '“When she found out you could see her she wanted to do it again,” says Eli. “We were losing the light.”'
     ]:[
-      'A little sequence of still pictures by Jing Lin. In the first one there’s a paper grocery bag and a very large cat.',
+      'A little sequence of still pictures by Jing. In the first one there’s a paper grocery bag and a very large cat.',
       'In the second one the bag has a tail. The cat is nowhere to be seen.',
       'In the third there’s just a cat. It takes a minute to see that he’s sitting on the bag.'
     ];

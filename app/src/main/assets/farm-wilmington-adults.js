@@ -16,15 +16,16 @@ window.FarmWilmingtonAdults=(()=>{
   function drawing(t){return t.minutes>=540&&t.minutes<1200;}
   function locals(id,t,local){
     if(!modern(t))return [];
-    const age=year(t)-1988-Number(t.month===0&&t.day<14);
+
     function person(key,name,preset,style){
+      const age=key==='judy'?FarmPeople.age(key,t):year(t)-FarmPeople.profile(key).estimatedYear-Number(t.month<5||t.month===5&&t.day<15);
       return {...local('wilmington-'+key,name,age,'Female',preset,{
         ...FarmStudents.friends[key],hat:0,glasses:0,...style}),downtown:true,wilmingtonAdult:key};
     }
     if(id==='food-gi'&&onDuty(t))return [person('judy','Judy',0,
       {shirt:5,shirtColor:'#f2eee7',pants:6,pantsColor:'#293c5a',pendant:null,shoes:2,shoeColor:'#4f3d40'})];
     if(id==='food-riverwalk'&&drawing(t))return [person('mandi','Mandi',5,
-      {shirt:15,shirtColor:'#343339',pants:0,pantsColor:'#385572',shoes:1})];
+      {hair:8,hairColor:'#c29b6e',shirt:11,shirtColor:'#4287aa',detail:2,pants:0,pantsColor:'#385572',shoes:1})];
     return [];
   }
   function look(map,id,label,x,y,w,h){
@@ -233,7 +234,7 @@ window.FarmWilmingtonAdults=(()=>{
       ['Look in her sketchbook',()=>sketch(),'sketch'],
       ['What do you draw with?',()=>talk('“Sepia ink for the fine lines. Charcoal for the dark bits. The gray on my cuff is strictly accidental.”',[
         ['See the drawings',()=>sketch(),'sketch'],leave]),'ink'],leave]);
-    return talk('“I’m Judy. I’m the gastroenterologist here. Did you manage to find us all right?”',[
+    return talk('“I’m Judy. I’m the visiting gastroenterologist. I’m here from Salt Lake City. Did you manage to find us all right?”',[
       ['I nearly missed the door',()=>talk('“I tell everyone to turn at the bookshop. Sometimes they come in with a whole bag of books.”',[leave]),'books'],
       ['Who made your chart?',()=>talk('“I did. I drew it on the back of a folder, and someone found a frame that fit.”',[leave]),'chart'],leave]);
   }

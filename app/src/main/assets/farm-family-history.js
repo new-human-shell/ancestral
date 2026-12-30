@@ -92,10 +92,13 @@ window.FarmFamilyHistory=(()=>{
     if(key==='mother')Object.assign(appearance,{shirt:8,hair:age>=50?7:9,hairColor:age>=55?'#7d6968':'#2d202b'});
     return {id:'history:'+key,historyId:key,name,age,sex,appearance,historyLine:words};
   }
-  function daughter(key,t,n){
+  function daughter(key,room,n){
     const years=age(key,n),mei=key==='mei';
     const appearance={...AvatarMaker.namedPreset(key),visualAge:years};
-    if(years<13)Object.assign(appearance,{hair:years<3?7:mei?14:10,glasses:0,shirt:4,
+    const waterloo=room==='waterloo-campus'||room==='waterloo-home';
+    // Keep Ramya's glasses and tied-back hair on both sides of the walk home.
+    if(waterloo)Object.assign(appearance,{shirt:6,shirtColor:'#fffdf6',pantsColor:'#20375c'});
+    else if(years<13)Object.assign(appearance,{hair:years<3?7:mei?14:10,glasses:0,shirt:4,
       shirtColor:mei?'#de6565':'#e8b445',detail:0});
     else if(years<20)Object.assign(appearance,{hair:mei?8:9,shirtColor:mei?'#467881':'#b3496f'});
     const baby=years===0;
@@ -112,8 +115,9 @@ window.FarmFamilyHistory=(()=>{
     else if(years<10)line=['రా! You do the counting. I’ll hide.','నాన్న, one more time! Watch what happens when I press this key.'];
     else if(years<18)line=n>=20120301?['సింబా! If you say “walk” in either language, he hears it.','చూడు! I made the whole screen draw itself with one loop.']:
       'అమ్మా, look. If I put the last instruction first, the whole thing runs backwards.';
-    else if(years<21){
-      greeting='I’m studying computer science at Waterloo.';
+    else if(waterloo){
+      greeting='I’m studying computer science at the University of Waterloo. '+
+        (room==='waterloo-campus'?'Want to try a problem from my lab?':'My uncle lets me stay here. I can walk to class.');
       line=['I walked halfway home before I figured out why the program never stopped. Now I have to walk all the way back.',
         'The geese know the shortest path to class. They stand right in the middle of it.'];
     }else if(n>=20240220&&n<=20240304){
@@ -176,7 +180,7 @@ window.FarmFamilyHistory=(()=>{
       add('aunt','వచ్చావా? Come in. I put a towel by the door for the rain.');
       add('cousin','కాఫీ? I’ll make some. The grinder is loud so I wait till the meeting ends.');
     }
-    for(const key of ['mei','ramya'])if(residence(key,t)===id&&id!=='santabarbara')cast.push(daughter(key,t,n));
+    for(const key of ['mei','ramya'])if(residence(key,t)===id&&id!=='santabarbara')cast.push(daughter(key,id,n));
     for(const key of ['peter','simba'])if(id===FarmDogs.records[key].home+'-home'&&FarmDogs.alive(key,n)){
       const pet=FarmDogs.actor(key,n);
       const line=key==='peter'?'Peter plants all four feet on the rug. His eyebrows follow your hand.':
@@ -224,6 +228,10 @@ window.FarmFamilyHistory=(()=>{
       return {door:where==='iv-room'?'iv-abrego':where||(lab?'cep-court':'santabarbara'),person:FarmIV.actor(key,t)};
     }
     const person=people(door,t).find(p=>p.historyId===key);
+    if(key==='ramya'&&person&&door.startsWith('waterloo-')){
+      const where=door==='waterloo-campus'?'Davis Centre':'Uncle’s apartment';
+      return {door,person,note:'Computer science student · '+where};
+    }
     return person?{door,person}:null;
   }
   const babies=new Map();

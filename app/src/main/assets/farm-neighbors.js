@@ -127,7 +127,7 @@ window.FarmNeighbors=(()=>{
       }
       if(place==='scott'){
         const {year,pine}=household(t);
-        person.age=person.appearance.visualAge=k==='jason'?FarmSchoolDays.jasonAge(t):Math.max(18,age+year-2026);
+        person.age=person.appearance.visualAge=k==='jason'?FarmSchoolDays.jasonAge(t):(FarmPeople.age(k,t)??Math.max(18,age+year-2026));
         if(k==='scott'){
           person.appearance.cane=year>=2026;
           if(year<2017)person.appearance.hairColor=pine?'#664637':'#947258';

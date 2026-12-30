@@ -3,6 +3,10 @@
 'use strict';
 window.FarmStudents=(()=>{
   const friends={
+    brian:{
+      hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
+      shirt:8,shirtColor:'#297678',pantsColor:'#354a6a',shoes:1,shoeColor:'#f6edd5'
+    },
     jarrod:{
       hair:1,hairColor:'#b54c24',glasses:0,skin:'#f3bd9e',eyes:'#49726c',shirtColor:'#303443',pantsColor:'#405776'
     },
@@ -20,7 +24,7 @@ window.FarmStudents=(()=>{
   const fixed=(x,y)=>({x,y,fixed:true});
   const pace=(x,y,u,v)=>({x,y,path:[{x,y},{x:u,y:v}]});
   function locals(id,t,local){
-    const {open,grade}=FarmSchoolDays.at(id,t);
+    const {open,grade,year}=FarmSchoolDays.at(id,t);
     if(!open)return [];
     const list=[],high=id==='hoggard',little=id==='winter-park';
     function add(key,name,age,sex,preset,look,studentSeat,line){
@@ -55,7 +59,18 @@ window.FarmStudents=(()=>{
       add('ditch','Senior',17,'Male',7,{shirt:7,shirtColor:'#485765'},fixed(559,192),
         'He glances over his shoulder. “Did the bell ring already?”');
     }
-    if(grade===null)return list;
+    function addJudy(seat){
+      const judy=add('judy','Judy',FarmPeople.age('judy',t),'Female',0,friends.judy,seat,
+        '“I run with Nero after school. He wins every time, unless there’s a squirrel.”');
+      judy.cardKey='judy';
+      list.push({id:'past:school-nero',student:'nero',name:'Nero',wilmSchools:true,
+        pet:{species:'dog',breed:'scruffy-black'},studentSeat:fixed(seat.x+18,seat.y+7)});
+    }
+    // Judy's senior year is one year after Jason and Bryan graduate.
+    if(grade===null){
+      if(high&&year===2005)addJudy(pace(375,227,375,180));
+      return list;
+    }
     // January 14 falls in the second half of the academic year.
     const age=FarmSchoolDays.jasonAge(t);
     const jason=add('jason','Jason',age,'Male','jason',{
@@ -66,7 +81,11 @@ window.FarmStudents=(()=>{
       '“If you figure out a different way to do it and you get the same answer, why is it wrong?”');
     jason.historyId='jason';
     if(grade<6)return list;
-    add('jarrod','Jarrod',age,'Male',2,friends.jarrod,grade<10?fixed(280,170):fixed(238,199),grade<9?
+    const bryan=add('brian','Bryan',FarmPeople.age('brian',t),'Male',0,{...friends.brian,facial:high?1:0},
+      fixed(244,170),high?'“Jarrod says we can practice at his house. You bringing your guitar?”':
+        '“Sup, dudes. Listen to what happens when you play that part twice.”');
+    bryan.cardKey='brian';
+    add('jarrod','Jarrod',FarmPeople.age('jarrod',t),'Male',2,friends.jarrod,grade<10?fixed(280,170):fixed(238,199),grade<9?
       '“Jason, do that thing again where you drum on your binder. No, the other one.”':
       '“If you see Jason, tell him I figured out the guitar part. He’ll know which one.”');
     if(grade<10)return list;
@@ -74,12 +93,9 @@ window.FarmStudents=(()=>{
     // still here when one is walking with Jason.
     jason.companion=grade===10||grade===11&&t.month>=7?'judy':'mandi';
     const judyFirst=jason.companion==='judy';
-    const judy=add('judy','Judy',age-1,'Female',0,friends.judy,judyFirst?fixed(280,170):fixed(375,227),
-    '“I run with Nero after school. He wins every time, unless there’s a squirrel.”');
+    addJudy(judyFirst?fixed(280,170):fixed(375,227));
     add('mandi','Mandi',age-1,'Female',5,friends.mandi,judyFirst?fixed(375,227):fixed(280,170),
     '“Nirvana. Want the other earphone? Hang on, you have to hear the beginning.”');
-    list.push({id:'past:school-nero',student:'nero',name:'Nero',wilmSchools:true,
-      pet:{species:'dog',breed:'scruffy-black'},studentSeat:fixed(judy.studentSeat.x+18,judy.studentSeat.y+7)});
     return list;
   }
 
@@ -93,12 +109,12 @@ window.FarmStudents=(()=>{
     if(p.student==='jarrod'&&FarmLife.role==='jason'&&!FarmYears.future()){
       const tilt=p.tilt||p.tiltPartner;
       const [a,b,c]=FarmPage.turn(tilt?'jarrod-steps':'jarrod-hall',tilt?[
-        ['Great jorb with the feets there, Drobot.', 'We’re taking it on the road.', 'The road ain’t got no arrows.'],
+        ['Great jorb with the feets there, Jarrod.', 'We’re taking it on the road.', 'The road ain’t got no arrows.'],
         ['I think you missed one.', 'Shoe was on lunch.', 'Oh, sorbry. My regards to the shoe.'],
         ['Boop?', 'Bap. Boopboop. Bap.', 'Dude. You just played the whole song.']
       ]:[
         ['Joorrrb?', 'Shh. Indoor jorb.', '…jorb.'],
-        ['Drobot. Brrm ta-ka BAP.', 'Wrong binder. That’s the history one.', 'Ah. Brrm ta-ka BAP, in the past.'],
+        ['Jarrod. Brrm ta-ka BAP.', 'Wrong binder. That’s the history one.', 'Ah. Brrm ta-ka BAP, in the past.'],
         ['Is it Wednesday yet?', 'Only from the elbows down.', 'G’Wednesday to your pants, then.']
       ]);
       return FarmPage.show('Jarrod',FarmPage.say('jason',a)+
@@ -116,12 +132,15 @@ window.FarmStudents=(()=>{
     }
     if(p.student==='mandi')return dialog(p.line,[
       ['What’s a good movie?',()=>dialog('“Seven. Or Requiem for a Dream. Maybe don’t watch them both on the same night.”'),'movies'],bye]);
+    if(p.student==='brian')return dialog(p.line,[
+      [p.appearance.facial?'What time?':'Which part?',()=>dialog(p.appearance.facial?
+        '“Right after school. I’m going straight over.”':'“The one you were tapping on your binder. Here, I’ll do the bass.”'),'band'],bye]);
     if(p.student==='judy')return dialog(p.line,[
       ['What’s that necklace?',()=>dialog('“Chai. It’s Hebrew. It means life.”'),'chai'],bye]);
     return dialog(p.line);
   }
 
-  // The four friends share a few stretches of the walk, then split up.
+  // The friends share a few stretches of the walk, then split up.
   // Other students use the ordinary two-stop paths from their seats.
   const circuit=[[324,170],[344,209],[284,214],[242,203],[262,170]];
   function tick(actors,area,time,dt,clock,player,travel,animate,pathTo){
@@ -147,11 +166,18 @@ window.FarmStudents=(()=>{
       else if(elapsed<4||elapsed>=10)walk(senior,559,253);
       else walk(senior,509,253);
     }
-    const jason=find('jason');
-    if(!jason)return;
+    const jason=find('jason'),judy=find('judy');
+    if(!jason){
+      if(judy){
+        if(judy.person.walkOff==='laugh')judy.laughUntil=clock+1.7;
+        delete judy.person.walkOff;
+        walk(find('nero'),judy.x+18,judy.y+7,38);
+      }
+      return;
+    }
     jason.bell??=clock;
     const stage=Math.floor((clock-jason.bell)/4)%circuit.length;
-    const judy=find('judy'),mandi=find('mandi'),jarrod=find('jarrod');
+    const mandi=find('mandi'),jarrod=find('jarrod');
     const leaving=judy?.person.walkOff?judy:mandi?.person.walkOff?mandi:null;
     if(leaving){
       if(leaving.person.walkOff==='laugh')leaving.laughUntil=clock+1.7;
@@ -164,6 +190,8 @@ window.FarmStudents=(()=>{
     const pair=jason.departure?.girl||(stage<3&&jason.person.companion?find(jason.person.companion):null);
     if(jason.departure)walk(jason,trip.x,clock-trip.start<5?trip.y:370-trip.y,17);
     else walk(jason,...circuit[stage]);
+    if(!pair)walk(find('brian'),jason.x-18,jason.y,24);
+    else walk(find('brian'),stage%2?222:246,stage%2?220:176);
     if(jarrod){
       if(!pair)walk(jarrod,jason.x+18,jason.y,24);
       else walk(jarrod,stage%2?222:246,stage%2?202:158);
