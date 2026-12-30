@@ -1,5 +1,5 @@
 /* The party lives entirely inside the cartridge. A reload in a battle or a
-   puzzle returns to the field with the last earned rewards intact. */
+   scene returns to the field with the last earned rewards intact. */
 'use strict';
 window.FarmSixWorld=(()=>{
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',yhwh:'YHWH'};
@@ -12,13 +12,24 @@ window.FarmSixWorld=(()=>{
   const themes=['','school','hoggard','future','hall','home'];
   // A chapter follows its people. Patrols, spare gear and the yearbook
   // remain on the field for players who want to take the long way round.
-  const paths={1:[0,1,2,3,8,9]};
-  const goals={10:'Find Molly',11:'Borrow a pen',12:'Play one basket',13:'Meet Brian',18:'Get out together',19:'Cross the street'};
+  const paths={
+    1:[0,1,2,3,8,9],
+    2:[3,0,2,1,8,9],
+    3:[0,1,3,2,8,9],
+    // Older saves may still need the storm fight (46) before the last bell.
+    4:[0,1,2,4,6,5]
+  };
+  const goals={
+    10:'Find Molly',11:'Borrow a pen',12:'Play one basket',13:'Meet Brian',18:'Get out together',19:'Cross the street',
+    23:'Get tickets',20:'Check the mics',22:'Join Jarrod',21:'Play the tapes',28:'Get the copies',29:'Go backstage',
+    30:'Meet for lunch',31:'Find Brian',33:'Take the picture',32:'Follow the trail',38:'Save the letter',39:'Follow the date',
+    40:'Take a step',41:'Get the phone',42:'Trace the cord',44:'Get Jarrod back',46:'Find the cloud',45:'Face Modernity'
+  };
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
   const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss'};
   const arms=['Kitchen steel','Live wire','Silverware'];
-  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,setCaption,opening}){
-    const {places,scenes}=FarmSixStory,{tasks}=FarmSixPuzzles;
+  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
+    const {places,scenes}=FarmSixStory;
     let walk,battle,jam,near=null,nearButton,mode,clock=0,cinema=null,held='',closed=false;
     let lights=0,visits=0;
     // A guided trip can meet a classmate on arrival. Keep at least one
@@ -41,10 +52,16 @@ window.FarmSixWorld=(()=>{
       return true;
     });
     const goal=()=>paths[s.map]?.find(i=>!has(i));
-    const level=()=>Math.min(6,Math.max(s.map,1+Math.floor(s.wins.length*.46+s.done.filter(v=>v%10<4).length*.08)+Number(s.items.length>=6)));
-    const weapon=()=>s.wins.includes(9)?2:s.wins.includes(4)?1:0;
+    // Side fights are optional. A direct route still reaches each boss at
+    // the right strength, even if the player hasn't opened a single chest.
+    const level=()=>Math.min(6,Math.max([1,1,3,4,5,6][s.map],1+Math.floor(s.wins.length*.46+s.done.filter(v=>v%10<4).length*.08)+Number(s.items.length>=6)));
+    const weapon=()=>s.wins.includes(9)?2:s.wins.includes(4)||s.map>2?1:0;
     const party=()=>cast().map(id=>({id,level:level(),weapon:weapon(),accessory:s.wear[id]||null}));
     const spot=i=>points().find(p=>p.i===i);
+    function remember(lines){
+      const key=({52:'E',55:'G',57:'A',59:'B',62:'D'})[s.riff?.[0]]||'E';
+      return lines.map(line=>line.replace('starts on E','starts on '+key));
+    }
     const checkpoint=()=>{if(walk)s.xy=walk.position();save();};
     function points(){
       const m=s.map;
@@ -56,20 +73,15 @@ window.FarmSixWorld=(()=>{
         }
         if(has(i))return [];
         let type='memory',encounter,locked=false;
-        if(m<4){
+        if(m<=3){
           if(i===4||i===5)type='chest';
-          if(i>=6&&i<=8){
-            type=i===8?'boss':'enemy';encounter=(m-1)*3+i-6;
-            locked=i===8&&![0,1,2,3,6,7].every(has);
-          }
-          if(i===9){type='gate';locked=!has(8);}
-        }else if(m===4){
-          if(i>=4){
-            type='boss';encounter=i+5;
-            locked=i===4?![0,1,2].every(has):i===6?!has(4):!has(4)||!has(6);
-          }
-        }else{type='friend';locked=i===2&&!(has(0)&&has(1));}
-        if(onPath)locked=false;
+          if(i>=6&&i<=8){type=i===8?'boss':'enemy';encounter=(m-1)*3+i-6;}
+          if(i===9)type='gate';
+        }else if(m===4&&i>=4){
+          type='boss';encounter=i+5;
+        }else if(m===5){
+          type='friend';locked=i===2&&!(has(0)&&has(1));
+        }
         return [{name,type,i,locked,encounter}];
       });
       if(m===1){
@@ -78,9 +90,7 @@ window.FarmSixWorld=(()=>{
       }
       return pending;
     }
-    const status=()=>paths[s.map]?'Next   ·   '+(spot(goal())?.name||'Map'):s.map<4?(has(8)?'Step through the gate':
-      [0,1,2,3].filter(has).length+' / 4 memories    ·    '+[6,7].filter(has).length+' / 2 patrols'):
-      s.map===4?(has(4)?has(6)?'Enter the ring':'Face the black cloud':([0,1,2].filter(has).length+' / 3 seals   ·   Reach the stairs')):
+    const status=()=>paths[s.map]?'Next   ·   '+(spot(goal())?.name||'Map'):
       s.ended?'A good Wednesday':'Make a memory together';
     function header(){heading(place()[0],place()[1]+'  ·  Lv '+level());}
     function row(){
@@ -221,11 +231,10 @@ window.FarmSixWorld=(()=>{
       if(jam){jam.input('back');return true;}
       if(mode==='field'||mode==='guide'){
         checkpoint();menu('camp');
-        choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' / 12 battles'+encounters()+'    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
+        choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' battles'+encounters()+'    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
           ['Continue',field],['Party and gear',()=>bag(pauseMenu)],['How to play',help],['Save and leave',leave]]);
         return true;
       }
-      if(mode==='puzzle'){field();return true;}
       return false;
     }
     function pauseMenu(){mode='field';pause();}
@@ -242,26 +251,16 @@ window.FarmSixWorld=(()=>{
       choose(gear[item][0],gear[item][1]+'. '+(who?names[who]+' puts it on.':'Added to the bag.'),[
         ['Keep going',back],['Change gear',()=>bag(back,who||'jason')]]);
     }
-    function puzzle(i){
-      const id=memory(i);menu('puzzle');score.cue(memories[id]||themes[s.map]);
-      FarmSixPuzzles.start({id,root:controls,leave:field,done(){
-        menu('reward');
-        if(id===43)return treasure(i,field);
-        const old=level();mark(i);fx('find');header();
-        const messages={
-          20:'The mic picks up the squeak of a kick pedal.',21:'Both reels turn. The tape comes free of Luna’s shoe.',22:'Someone starts laughing just after the last chord.',23:'March 14. Two empty seats in the front row.',
-          30:'Two bowls of soup at the same table.',31:'Lights come on all the way across the bridge.',32:'A carbon copy. The original went out with the trash.',33:'Two spoons and a lunch tray. Jarrod counts her in.',
-          40:'The first pair of torches catches.',41:'Six months fall off the clock.',42:'The staircase returns to its proper length.'};
-        choose(tasks[id][2],messages[id]+(level()>old?'  Party level up!':''),[['Continue',field]]);
-      }});
-    }
     function playActivity(kind,title,start,done){
       menu(kind);heading(title,place()[0]);
       const resume=next=>{jam=null;menu('event');header();next();};
       jam=start({d,controls,button,fx,done:()=>resume(done),leave:()=>resume(field)});
     }
+    function complete(i){
+      cinema=null;setCaption();mark(i);field();
+    }
     function schoolDay(i){
-      const finish=()=>{cinema=null;mark(i);field();};
+      const finish=()=>complete(i);
       const note=kind=>{cinema={kind:'paper',state:kind,at:clock};};
       if(i===0)return say(scenes[10],()=>{
         note('blank');
@@ -286,6 +285,56 @@ window.FarmSixWorld=(()=>{
         say(scenes.changed.slice(0,3),()=>{cinema=null;score.cue('oak');say(scenes.changed.slice(3),finish);});
       });
     }
+    function concert(i){
+      const finish=()=>complete(i);
+      if(i===0){
+        score.cue('silence');
+        return playActivity('mixer','Sound booth',FarmSixMixer.start,()=>{
+          score.cue('tape');say(scenes.mixed,finish);
+        });
+      }
+      if(i===2){
+        menu('jam');heading('Spring concert','Jason & Jarrod');
+        jam=FarmSixJam.start({controls,button,score,fx,stage:true,done(riff){
+          jam=null;
+          if(riff)s.riff=riff;
+          finish();
+        }});
+        return;
+      }
+      if(i===1){
+        // Both reels bear the same handwriting. Listen in either order.
+        const heard=new Set();
+        function inspect(){
+          if(heard.size===2){cinema=null;return say(scenes.copies,finish);}
+          cinema={kind:'tapes',at:clock};
+          const tracks=[['copy','Play the red tape'],['master','Play the blue tape']];
+          choose('Wednesday','Rehearsal   ·   March 14, 2001',tracks.filter(([key])=>!heard.has(key)).map(([key,label])=>[label,()=>{
+            heard.add(key);fx('click');score.cue('silence');
+            cinema={kind:'tapes',at:clock,playing:key};
+            say(scenes[key],inspect);
+          }]));
+        }
+        return inspect();
+      }
+      finish();
+    }
+    function graduation(i){
+      if(i===3)return playActivity('photo','Last day of school',FarmSixPhoto.start,()=>{
+        fx('click');say(scenes.printed,()=>complete(i));
+      });
+      if(i===0)return choose('Lunch','Jarrod slides his tray over.',[
+        ['Make room for GPT',()=>say(['jarrod There’s Brian. Where’s he going with the camera?'],()=>complete(i))],
+        ['Offer GPT a sandwich',()=>say(['gpt I don’t eat.', 'jason It’s chicken.', '~450 gpt Yeah, I’ll take one.'],()=>complete(i))]]);
+      complete(i);
+    }
+    function hall(i){
+      if(i===0)return playActivity('distance','Social Distance',FarmSixDistance.start,()=>complete(i));
+      if(i===1)return choose('Incoming call','Jarrod   ·   Friday at 5:59 PM',[
+        ['Pick up',()=>say(scenes.pickup,()=>complete(i))]]);
+      if(i===3)return treasure(i,field);
+      complete(i);
+    }
     function trigger(i,guided=false){
       if(mode!=='field'||!spot(i))return;
       const p=spot(i),id=memory(i);menu('event');checkpoint();
@@ -305,16 +354,11 @@ window.FarmSixWorld=(()=>{
       if(p.type==='chest')return treasure(i,field);
       if(p.type==='enemy'||p.type==='boss')return challenge(i,p);
       if(p.type==='gate'){
-        const remaining=points().filter(q=>q.type==='chest').length;
-        const go=()=>{
-          if(id===29){
-            if(s.wins.includes(11))return nextYear();
-            return say(scenes[29],()=>storm(i));
-          }
-          say(scenes[id],()=>{mark(i);travel(s.map+1);});
-        };
-        return remaining?choose(p.name,'There '+(remaining===2?'are two unopened chests':'is one unopened chest')+' here. You can keep going without them.',[
-          ['Stay a little longer',guide],['Leave this year',go]]):go();
+        if(id===29){
+          if(s.wins.includes(11))return nextYear();
+          return say(scenes[29],()=>storm(i));
+        }
+        return say(scenes[id],()=>{mark(i);travel(s.map+1);});
       }
       if(p.type==='friend'){
         const lines=[...scenes[id]];
@@ -324,13 +368,14 @@ window.FarmSixWorld=(()=>{
           if(i===2){s.ended=true;save();credits();}
           else field();
         });
-        if(id===51)return say(scenes.sofa,()=>choose('The white sofa','Jarrod pulls up a stool.',[
+        if(id===51)return say(remember(scenes.sofa),()=>choose('The white sofa','Jarrod pulls up a stool.',[
           ['Play a few bars',()=>playSong(finish)],['Put the guitar down',finish],['Record the whole song',()=>tape(finish)]]));
         return finish();
       }
       if(memories[id])score.cue(memories[id]);
       if(s.map===1)return schoolDay(i);
-      say(scenes[id],()=>puzzle(i));
+      const proceed=s.map===2?concert:s.map===3?graduation:hall;
+      say(scenes[id],()=>proceed(i));
     }
     function challenge(i,p){
       const n=p.encounter,begin=()=>fight(i,n);
@@ -404,7 +449,7 @@ window.FarmSixWorld=(()=>{
             if(s.map===2)return nextYear();
             field();
           };
-          choose('YHWH joined the party','Plant Seed marks one foe. Harvest heals the party. A Double with YHWH harvests every mark.',[
+          choose('YHWH joined the party','Sunflower seeds added to Snacks. Plant Seed marks a foe. Harvest heals the party.',[
             ['Continue',onward],['Equip YHWH',()=>bag(onward,'yhwh')]]);
         });
       });
@@ -425,7 +470,7 @@ window.FarmSixWorld=(()=>{
             fx('warp');
             still('modernity',scenes.unmasked,()=>{
               still('girlfriend',scenes.partner,()=>{
-                still('modernity',scenes.final,()=>{
+                still('modernity',remember(scenes.final),()=>{
                   cinema=null;setCaption();s.revealed=true;save();begin();
                 });
               });
@@ -444,8 +489,12 @@ window.FarmSixWorld=(()=>{
         cinema=null;mode='boss';
         say(scenes.stretch,()=>{
           s.stretched=true;checkpoint();setCaption();
-          choose('December 2027','The hall grew another year. This time someone at the far end is walking toward you.',[
-            ['Meet him halfway',reveal],['Check the party',()=>bag(reveal)]]);
+          score.cue('silence');
+          const riff=s.riff||[52,55,59,57];
+          cinema={kind:'reply',at:clock,riff,note:0};
+          choose('Jarrod','“Here. You play the other part.”',[
+            ['Face the man in the hood',reveal],['Listen again',()=>{cinema.at=clock;cinema.note=0;}],
+            ['Check the party',()=>{cinema=null;bag(reveal);}]]);
         });
       }};
     }
@@ -463,16 +512,14 @@ window.FarmSixWorld=(()=>{
       const skirmish=i===null;
       const title=skirmish?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
       const number=s.wins.length+1;
-      heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   '+number+' / 12');
-      let music=bosses[n]||'battle';
-      score.cue(music);
+      heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
+      score.cue(bosses[n]||'battle');
       const background=n===11?FarmSixStorm.arena:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
         extraBond:fullPage(),
         victory:n<10||skirmish?()=>score.cue('victory',true):null,
-        finalPhase(){music='last';score.cue(music);},
-        court:on=>score.cue(on?'trial':music),
-        clerk:text=>text?voice.readTranscript(text):voice.quiet(),finish:({win,fled})=>{
+        finalPhase(){score.cue('last');},
+        finish:({win,fled})=>{
         battle=null;menu('result');
         if(skirmish){
           if(win){
@@ -520,7 +567,7 @@ window.FarmSixWorld=(()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,stretched:false,revealed:false,seen:0});
+                skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -530,6 +577,13 @@ window.FarmSixWorld=(()=>{
       if(play)clock+=dt;
       if(jam)return jam.draw(d,clock,play);
       const film=cinema,age=film?clock-film.at:0;
+      if(film?.kind==='tapes'){
+        walk.draw(d,clock,dt,false,speaker,lights);
+        FarmSixPaper.tapes(d,age,film.playing);return;
+      }
+      if(film?.kind==='reply'&&play&&film.note<film.riff.length&&age>=film.note*.38){
+        fx('jam-tom',film.riff[film.note]);fx('jam-kit',film.note++);
+      }
       if(film?.kind==='paper'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.draw(d,film.state,age,s.reply);
@@ -589,11 +643,8 @@ window.FarmSixWorld=(()=>{
         else hold(key);
         return true;
       }
-      if(mode==='puzzle'&&controls.querySelector('[data-dir="'+key+'"]')){
-        controls.querySelector('[data-dir="'+key+'"]').click();return true;
-      }
       if(key==='back'&&mode==='yearbook'){guide();return true;}
-      if(key==='back'&&['guide','camp','puzzle','bag'].includes(mode)){field();return true;}
+      if(key==='back'&&['guide','camp','bag'].includes(mode)){field();return true;}
       return false;
     }
     function up(key){

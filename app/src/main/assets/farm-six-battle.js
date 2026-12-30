@@ -35,18 +35,12 @@ window.FarmSixBattle=(()=>{
     bin:['Dustbin Prime',45,[['Spin Cycle',.9,'all'],['Rinse',1.4,'one',36],['Power Wash',1.15,'all']]],
     time:['Last Call',52,[['Alarm',.73,'all',12],['Set Back',1.58],['Midnight',1.21,'all']]],
     cloud:['YHWH',40,[['Plant Seed',.94],['April Showers',.68,'all',18],['Harvest',2.55],['Thunderhead',1.13,'all']]],
-    boss:['Modernity',39,[['Summon Parents',.55,'all'],['Next Year',.78,'all',23],['LAWD'],['Gaslight',1.4]]],
-    academia:['Academia',80,[['Gaslight',.68],['Suicidal Ideation',.65],['Cancel Culture',.6,'all']]]
+    boss:['Modernity',39,[['Rain Check',.55,'all'],['Next Year',.78,'all',23],['Lost Time'],['Missed Call',1.4]]],
+    busy:['Busy Signal',80,[['Missed Call',.68],['On Hold',.65],['Call Dropped',.6,'all']]]
   };
   const overtime=[
-    [['Opiates',.9,'one',42],['Cancel Culture',1.05,'all'],['Next Year',.9,'all',26],['LAWD']],
-    [['Suicidal Ideation',1.2],['LAWD'],['Next Year',1,'all',29],['Out of Time',1.52,'all']]
-  ];
-  const illusions=[
-    ['roopa','Roopa','Enti, amma? India ki ra! Two wives and one address?'],
-    ['satish','Satish','Where is the offer letter for this… quest?'],
-    ['mark','Mark','And you’re billing this as a job?'],
-    ['susie','Susie','What do you think this is, some kind of GAME?']
+    [['Snooze',.9,'one',42],['Call Dropped',1.05,'all'],['Next Year',.9,'all',26],['Lost Time']],
+    [['On Hold',1.2],['Lost Time'],['Next Year',1,'all',29],['Out of Time',1.52,'all']]
   ];
   // Wave order also determines which miniature is visible on the map.
   const waves=[
@@ -61,7 +55,7 @@ window.FarmSixBattle=(()=>{
     [['bin',930,26],['drone',257,21]],
     [['time',1030,28],['stamp',408,20]],
     // Wave 10 must stay the final encounter in existing saves.
-    [['boss',2210,26],['academia',384,22]],
+    [['boss',2210,26],['busy',384,22]],
     // Backstage, before GPT joins. Tune one full storm for five level-four friends.
     [['cloud',1450,27]]
   ];
@@ -108,8 +102,8 @@ window.FarmSixBattle=(()=>{
     const choices=classmates(map).filter(i=>i!==last);
     return choices[Math.floor(Math.random()*choices.length)];
   }
-  const flusters=name=>['Hormones','Just Friends','Bad Hair Day'].includes(name);
-  const drains=name=>name==='We Need to Talk'?2:['Confiscate','Long Distance'].includes(name)?1:0;
+  const flusters=name=>['Hormones','Just Friends','Bad Hair Day','On Hold'].includes(name);
+  const drains=name=>name==='We Need to Talk'?2:['Confiscate','Long Distance','Call Dropped','Missed Call'].includes(name)?1:0;
   const alive=u=>u.hp>0;
   const low=group=>group.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b);
   const boost=(u,k)=>Math.round(u.power*k);
@@ -127,7 +121,7 @@ window.FarmSixBattle=(()=>{
   }
   function plan(u){
     const moves=u.phase?overtime[u.phase-1]:foes[u.id][2];
-    // The forged family reunion happens once, on the opening cast.
+    // Rain Check opens the fight. The other moves repeat.
     if(u.id==='boss'&&!u.phase&&u.turns)return moves[1+(u.turns-1)%(moves.length-1)];
     return moves[u.turns%moves.length];
   }
@@ -139,14 +133,11 @@ window.FarmSixBattle=(()=>{
       // No garden left to reap. The cloud sulks, but still has weather.
       return {name:'Dry Spell',targets:[low(heroes)],amount:boost(u,1.1)};
     }
-    // The summons follows the fourth cast, even if a new phase reset the
-    // attack rotation. Wait for Jason's return if he is already down.
-    if(u.id==='boss'&&u.casts>=3&&!u.summoned){
-      const jason=heroes.find(h=>h.id==='jason');
-      if(jason)return {name:'Title IX',targets:[jason],amount:jason.hp-1};
-    }
+    // Count the boss's casts across all three phases, even if one of
+    // the two friends is down. The player can still pick up the phone.
+    if(u.id==='boss'&&u.casts===3)return {name:'Stolen Call',targets:[],amount:0};
     const victim=heroes[(u.slot+2*u.turns+s.index)%heroes.length];
-    const amount=name==='LAWD'?Math.floor(victim.hp*.94):boost(u,factor);
+    const amount=name==='Lost Time'?Math.floor(victim.hp*.94):boost(u,factor);
     if(target==='pals'||target==='two'){
       const targets=target==='pals'?heroes.filter(h=>h.id==='jason'||h.id==='jarrod'):
         [victim,...heroes.filter(h=>h!==victim).slice(0,1)];
@@ -191,14 +182,14 @@ window.FarmSixBattle=(()=>{
     const gain=n=>s.bond=Math.min(6,s.bond+n);
     function hit(u,n,lag=0){
       if(u.enemy&&u.sealed&&action!=='pair')n=Math.ceil(n*.38);
-      if(u.enemy&&(a.despondent||a.flustered)&&action!=='pair')n=Math.ceil(n*.5);
+      if(u.enemy&&a.flustered&&action!=='pair')n=Math.ceil(n*.5);
       if(!u.enemy){
         if(s.guard){n=Math.ceil(n*.36);lag=0;}
         if(u.accessory==='pin')n=Math.ceil(n*.75);
         if(u.accessory==='ribbon')lag=0;
       }
       u.hp=Math.max(0,u.hp-n);
-      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.despondent=false;u.sown=false;u.flustered=false;}
+      if(!alive(u)){u.ipaTurns=0;u.delayed=false;u.sown=false;u.flustered=false;}
       if(lag&&alive(u)){
         // Prevent indefinite stun chains, including on the final boss.
         const cap=u.lastTurn+u.interval*1.65;
@@ -241,12 +232,10 @@ window.FarmSixBattle=(()=>{
       const attack=forecast(s,a);
       a.casts=(a.casts||0)+1;
       event.name=attack.name;event.tone='#ff8464';event.sound=s.guard?'guard':'hurt';
-      if(attack.name==='Title IX'){
-        // Resolve HP changes on the two impact cues. This scripted attack
-        // ignores defense but preserves a Brace for the next regular hit.
-        a.summoned=true;
+      if(attack.name==='Stolen Call'){
+        // Picking up is a free action. Keep any shield for the next hit.
         event.stage='vortex';event.sound='cast';
-        event.jason=attack.targets[0];event.mei=team.find(u=>u.id==='mei');
+        event.jason=team.find(u=>u.id==='jason');
       }else{
         event.blocked=s.guard;
         // Catching the lightning in a shield powers the next Double.
@@ -259,8 +248,6 @@ window.FarmSixBattle=(()=>{
         if(!s.guard){
           if(flusters(attack.name))for(const u of attack.targets)if(alive(u))u.flustered=true;
           if(drains(attack.name))s.bond=Math.max(0,s.bond-drains(attack.name));
-          if(attack.name==='Suicidal Ideation'&&alive(attack.targets[0]))attack.targets[0].despondent=true;
-          if(attack.name==='Gaslight'||attack.name==='Cancel Culture')s.bond=Math.max(0,s.bond-1);
         }
         s.guard=false;
       }
@@ -305,7 +292,7 @@ window.FarmSixBattle=(()=>{
       gain(-3);event.name=partners[helper.id][0];event.sound='cast';
       const power=a.power+helper.power,one=k=>hit(t,Math.round(power*k));
       uproot();
-      for(const u of team){u.despondent=false;u.flustered=false;}
+      for(const u of team)u.flustered=false;
       // Even a restorative duet tears up the seal.
       for(const u of all)if(u.sealed){u.sealed=false;event.broken=true;}
       switch(helper.id){
@@ -321,7 +308,7 @@ window.FarmSixBattle=(()=>{
         event.name='Bros';shield();
       }
     }
-    a.despondent=false;a.flustered=false;
+    a.flustered=false;
     a.lastTurn=s.now;a.at=s.now+a.interval;a.turns++;
     if(!a.enemy)s.turns++;
     // A comic second wind lasts for two of Jarrod's own decisions. Neither
@@ -463,10 +450,20 @@ window.FarmSixBattle=(()=>{
         if(i%4===0)star(a,x,y,gold,3);else r(x,y,2,2,i%2?cream:mint);
       }
       FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal});
-    }else if(id==='academia'){
-      f([[-15,-24],[-19,0],[-10,-5],[0,0],[12,-6],[20,-1],[15,-24]],ink);
-      f([[-13,-22],[-16,-4],[4,-10],[15,-4],[12,-22]],plum);
-      FarmSixReveal.sprite(d,'academia',0,-12,t,43);
+    }else if(id==='busy'){
+      // A desk phone floats beside Modernity, chattering into its own cord.
+      for(let j=0;j<18;j++)r(-16+j*2,round(-6+4*sin(j*1.5+t*5)),3,2,ink);
+      f([[-21,-9],[-15,-29],[13,-29],[21,-9],[21,-5],[-21,-5]],ink);
+      f([[-18,-9],[-13,-26],[11,-26],[18,-9]],wine);
+      e(0,-17,10,9,ink);e(0,-17,8,7,gold);e(0,-17,4,3,wine);
+      for(let i=0;i<8;i++)r(-1+6*cos(i*PI/4),-18+5*sin(i*PI/4),2,2,ink);
+      const y=-35+round(2*sin(t*6));
+      box(-21,y,42,8,red,ink,rose);
+      for(const k of [-1,1]){
+        box(k*17-6,y+2,12,11,red,ink,rose);
+        line(k*16,y-3,k*20,y-8,gold,2);
+        line(k*21,y-3,k*25,y-5,cream,2);
+      }
     }else if(id==='leaf'||id==='slip'){
       const paper=id==='leaf',base=paper?white:'#ffab8f';
       for(let i=1;i>=0;i--){
@@ -620,7 +617,6 @@ window.FarmSixBattle=(()=>{
   }
   function drawUnit(a,s,u,t,event,p,done){
     const {d,e,r,box,f}=a,active=!event&&!done&&s.actor===u;
-    if(event?.stage&&u===event.jason)return;
     const actor=event&&(u===event.a||(u===event.helper&&event.action==='pair'));
     const effect=event?.effects.find(h=>h.u===u);
     const hurt=effect?.n<0&&p>.45&&p<.88;
@@ -650,12 +646,11 @@ window.FarmSixBattle=(()=>{
     }else{
       const jarrod=u.id==='jarrod',strike=event?.action==='hit';
       let pose='idle';
-      if(event?.stage==='return'&&u===event.mei&&p>=.43&&p<.8)pose='cast';
-      else if(dead&&(event?.relapse&&u===event.a&&p<.64))pose='cast';
+      if(dead&&(event?.relapse&&u===event.a&&p<.64))pose='cast';
       else if(dead)pose='down';
       else if(hurt)pose='hit';
       else if(s.outcome==='win'&&done)pose='win';
-      else if((actor&&event.phone)||(!event&&active&&lookingDown(u)))pose='phone';
+      else if((event?.stage&&u===event.jason)||(actor&&event.phone)||(!event&&active&&lookingDown(u)))pose='phone';
       else if(actor)pose=event.action==='guard'?'guard':strike?'attack':'cast';
       else if(s.guard||event?.blocked)pose='guard';
       else if(jarrod&&t%9<.9)pose='cough';
@@ -665,10 +660,6 @@ window.FarmSixBattle=(()=>{
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
         r(13,y+20,36,1,cream);r(13,y+18,1,5,cream);r(49,y+18,1,5,cream);
         box(21,y+16,22,10,ink,ink);a.text(32,y+18,'6 FT',cream);
-      }
-      if(u.despondent){
-        e(x,y-64,10,4,plum);e(x-2,y-66,6,4,blue);
-        for(let i=0;i<3;i++)r(x-6+5*i,y-61+(i*3+t*7)%5,1,2,ice);
       }
       if(u.flustered&&!dead){
         const v=y-59+round(2*sin(t*5));
@@ -715,20 +706,6 @@ window.FarmSixBattle=(()=>{
       }
     }else star(a,x,y,white,5);
   }
-  function forgeries(a,which,t){
-    const {d,r,e}=a;
-    r(0,24,352,168,'#0c072fc9');
-    for(let i=0;i<illusions.length;i++){
-      const active=i===which,x=62+i*76,y=149+round(sin(3*t+i)*3);
-      e(x,153,28,7,active?'#4affce87':'#77c8df40');
-      d.save();d.translate(x,y);d.scale(2,2);d.globalAlpha=active?1:.48;
-      FarmSixArt.shade(d,illusions[i][0],0,0,t);d.restore();
-      for(let j=0;j<6;j++)r(x-19,y-((t*20+j*11)%58),38,1,'#cffbee42');
-      if(active)star(a,x,y-76,gold,5);
-      label(a,x,163,illusions[i][1].toUpperCase(),active?gold:ice);
-    }
-    label(a,176,43,'FORGED MESSAGES',rose);
-  }
   function pocket(a,event,p){
     const {box,r,line}=a,ramya=event.a,jarrod=event.effects[0].u;
     // Two separate arcs so Ramya really swipes it from Jason's pocket.
@@ -748,47 +725,43 @@ window.FarmSixBattle=(()=>{
       label(a,jarrod.x+10,jarrod.y-64,'2 TURNS',mint);
     }
   }
-  // Title IX pulls Jason off the battlefield. Only the trip through the
-  // false court is skippable, so the impact and Mei's reply always play.
-  function summons(a,event,p,t,reduced){
-    const {d,e,line,r}=a,{jason,mei}=event,{x,y}=jason;
-    const actor=(y,pose)=>traveller(d,'jason',x,y,t,pose);
+  // The call can stay on screen indefinitely. Reuse Jarrod's story
+  // portrait and keep the battle, including the initiative clock, paused.
+  function phone(a,event,p,t,reduced){
+    const {d,e,r,box,line,text}=a;
     if(event.stage==='vortex'){
-      const size=Math.min(1,p*4,(1-p)*6);
-      const v=y-29;
-      e(x,v,round(32*size),round(35*size),ink);
-      for(let i=0;i<60;i++){
-        const k=(i%15)/14,radius=(12+24*k)*size,angle=i%15*.16+Math.floor(i/15)*PI/2+(reduced?0:p*9);
-        const u=x+radius*cos(angle),w=v+radius*sin(angle);
-        r(u,w,3,3,i%5?plum:gold);
-        if(i%15===12)star(a,u,w,ice,2);
+      const j=event.jason,q=reduced?1:Math.min(1,p*1.4);
+      const x=j.x+(226-j.x)*q,y=j.y-25-31*sin(PI*q);
+      const radius=reduced?35:Math.min(1,p*4)*39;
+      e(226,88,radius,radius,ink);
+      for(let i=0;i<54;i++){
+        const angle=(reduced?0:p*6)+i*.23+Math.floor(i/18)*PI*2/3;
+        const rad=radius*(.18+.05*(i%18));
+        r(226+rad*cos(angle),88+rad*sin(angle),3,3,i%5?plum:gold);
       }
-      d.save();d.globalAlpha=Math.max(0,1-p*1.3);
-      actor(y,'hit');d.restore();
+      box(x-8,y-13,16,26,navy,gold);r(x-6,y-9,12,15,mint);r(x-2,y+8,4,2,white);
       return;
     }
-    // The impact bounces him halfway back up. The circular shock wave
-    // collapses before Mei's pulse reaches the scene.
-    const elapsed=Math.min(1,Math.max(0,(p-.15)/.25));
-    const lift=p<.15?1-(p/.15)**2:2*elapsed*(1-elapsed);
-    const feet=y-round((y+24)*(reduced?0:lift));
-    e(x,y,12,4,'#130e306e');
-    if(p<.15)for(let j=-2;j<=2;j++)line(x+j*6,feet-28,x+j*6,feet-51+4*j,ice,1);
-    if(elapsed>0&&elapsed<1)for(let j=0;j<22;j++){
-      const angle=2*j*PI/22;
-      r(x+41*elapsed*sin(angle),y+12*elapsed*cos(angle),3,2,j%2?gold:rose);
-    }
-    actor(feet,p<.4?'hit':p<.68?'down':'idle');
-    if(p>.22&&p<.68)label(a,x,y-47,'1 HP',rose);
-    if(p>=.43&&p<.68){
-      const q=(p-.43)/.25;
-      star(a,mei.x+(x-mei.x)*q,mei.y-19+(y-mei.y)*q-42*sin(q*PI),mint,6);
-    }
-    if(event.heal){
-      label(a,x,y-53,'+'+event.heal+' HP',mint);
-      for(let i=0;i<5;i++){
-        const k=i*2*PI/5+(reduced?0:p*5);
-        star(a,x+20*sin(k),y-16+18*cos(k),mint,i%2+1);
+    const ringing=event.stage==='phone',accent=ringing?gold:event.pickedUp?mint:rose;
+    r(0,24,352,168,'#100d29bd');
+    box(119,27,114,161,navy,ink,ice);box(122,30,108,155,ink,gray);
+    r(167,33,18,2,gray);r(190,33,2,2,mint);
+    box(126,38,100,137,navy,blue);
+    for(let i=0;i<4;i++)r(132+i*3,49-i*2,2,2+i*2,mint);
+    text(176,45,'FRIDAY',cream);box(207,44,12,7,sea,ice);r(219,46,2,3,ice);
+    // This font has no colon. Draw the two dots between hours and minutes.
+    label(a,151,56,'5',white);r(158,58,2,2,white);r(158,63,2,2,white);
+    label(a,172,56,'59',white);label(a,195,56,'PM',white);
+    box(151,75,50,50,blue,accent);FarmSixArt.portrait(d,'jarrod',152,76,t,{look:'plain'});
+    label(a,176,132,'JARROD',cream);
+    label(a,176,154,ringing?'INCOMING':event.pickedUp?'CONNECTED':'VOICEMAIL',accent);
+    r(164,179,24,2,gray);
+    for(const k of [-1,1])for(let j=0;j<3;j++){
+      if(ringing){
+        const x=176+k*(65+9*j),h=9+j*7;
+        const color=j===Math.floor(3*t)%3?accent:blue;
+        line(x,103-h,x+k*4,99-h/2,color,2);line(x+k*4,99-h/2,x+k*4,107+h/2,color,2);
+        line(x+k*4,107+h/2,x,103+h,color,2);
       }
     }
   }
@@ -805,7 +778,6 @@ window.FarmSixBattle=(()=>{
   function effect(a,event,p,t,reduced){
     const {r,e,line,box,text}=a;
     const {action,helper,tone,effects}=event;
-    if(event.illusion!=null)return forgeries(a,event.illusion,t);
     if(action==='ipa')return pocket(a,event,p);
     if(event.name==='April Showers'||event.name==='Thunderhead'){
       for(let j=0;j<42;j++){
@@ -834,13 +806,17 @@ window.FarmSixBattle=(()=>{
         for(let k=0;k<4;k++)e(x+(k%2?4:0),y-4-k*3,2,2,k%2?cream:gold);
       }
     }
-    if(event.name==='LAWD'){
-      const victim=effects[0].u;
-      for(let j=0;j<32;j++){
-        const x=victim.x+round(16*sin(9*j+p*7)),y=26+round((j*.037+p*2)%1*(victim.y-29));
-        box(x-5,y-1,11,13,white,ink);r(x-3,y+2,7,1,rust);r(x-3,y+4,5,1,gray);
-        r(x-2,y+7,4,2,red);
+    if(event.name==='Lost Time'){
+      // The hands spin backwards and the hour marks pull away.
+      const u=effects[0].u,x=u.x,y=u.y-29;
+      e(x,y,20,20,'#111632cc');
+      for(let j=0;j<12;j++){
+        const angle=j*PI/6,radius=18+15*p*p;
+        r(x+radius*cos(angle)-1,y+radius*sin(angle)-1,3,3,j%3?ice:gold);
       }
+      for(const [length,rate] of [[10,4],[16,18]])
+        line(x,y,x+length*cos(p*rate),y-length*sin(p*rate),cream,2);
+      star(a,x,y,gold,2);
     }
     const pair=action==='pair',q=Math.min(1,p/.46),burst=Math.max(0,(p-.46)*1.86);
     const slash=(action==='hit'&&event.a.id==='jason')||
@@ -906,12 +882,7 @@ window.FarmSixBattle=(()=>{
     d.save();background(d,t);
     r(0,0,352,216,s.index===10?'#10102c68':'#15113235');
     for(const u of s.drawOrder)drawUnit(a,s,u,t,event,p,done);
-    if(s.index===10&&s.enemies.every(alive)){
-      // A whispered suggestion trails from Academia to the wizard's ear.
-      const v=t%3/3;
-      for(let i=0;i<3;i++)e(295-35*v+i*4,94-i*4-11*sin(v*PI),2,1,cream);
-    }
-    if(event?.stage)summons(a,event,p,t,reduced);
+    if(event?.stage)phone(a,event,p,t,reduced);
     else if(event)effect(a,event,p,t,reduced);
     // Canvas text uses the compact 3×5 alphabet at two pixels per dot.
     r(0,0,352,23,navy);r(0,23,352,1,rust);
@@ -946,22 +917,20 @@ window.FarmSixBattle=(()=>{
       else if(school[s.target.id]&&!s.turns)note='BRACE TO BLOCK SPELL EFFECTS';
       else if(s.heroes.some(u=>u.sown))note='BRACE OR DOUBLE TO UPROOT THE VINES';
       else if(s.actor.id==='yhwh')note=s.target.sown?'YHWH    HARVEST RESTORES THE PARTY':'YHWH    PLANT SEED THEN HARVEST';
-      else if(s.actor.despondent)note='DESPAIR    A DOUBLE LIFTS THE CLOUD';
       else if(lookingDown(s.actor))note='MEI    CHECKING HER PHONE';
       else if(s.actor.ipaTurns)note='JARROD    '+s.actor.ipaTurns+' TURNS BEFORE RELAPSE';
       else if(s.actor.id==='jarrod')note='JARROD     COVID     6 FT APART';
       else if(!s.turns)note=s.actor.name.toUpperCase()+'     STRIKE TO BUILD BOND';
     }
     if(event){
-      if(event.stage==='vortex')note='TITLE IX    A FALSE SUMMONS';
-      else if(event.stage==='return')note=p<.43?'JASON    BACK TO EARTH':'MEI    CONTRARIAN';
-      else if(event.illusion!=null)note='SUMMON PARENTS    FORGERY '+(event.illusion+1)+' OF 4';
+      if(event.stage==='vortex')note='MODERNITY INTERCEPTS A CALL';
+      else if(event.stage==='phone')note='PICK UP?';
+      else if(event.stage==='return')note=event.pickedUp?'JASON    YEAH. HANG ON.':'MISSED CALL';
       else if(event.relapse&&p>.56)note='COVID    JARROD NEEDS A NAP';
       else if(event.name==='Next Year')note='YOU TWO CAN ALWAYS DO THIS NEXT YEAR.';
-      else if(event.name==='LAWD')note='LAWD    AN ENDLESS PAPER TRAIL';
+      else if(event.name==='Lost Time')note='LOST TIME';
       else if(event.uprooted)note='VINES UPROOTED    '+note;
       else if(event.ripe)note='RIPE CROP    '+note;
-      else if(event.a.id==='academia')note='ACADEMIA WHISPERS    '+note;
       else if(event.phase)note='PHASE '+(event.phase+1)+'    A SEAL APPEARS';
       else if(event.broken)note='SEAL BROKEN    '+note;
       else if(event.blocked)note='BLOCKED    '+note;
@@ -993,7 +962,7 @@ window.FarmSixBattle=(()=>{
   }
   function preview(s){
     const {threat,targets,name,amount,delay}=incoming(s);
-    if(name==='Title IX')return 'Title IX → Jason · 1 HP after landing';
+    if(name==='Stolen Call')return 'Incoming call  ·  Jarrod';
     const due=s.heroes.filter(u=>alive(u)&&u!==s.actor&&u.at<=threat.at).length;
     const who=targets.length===1?targets[0].name:name==='Plant Seed'||name==='Harvest'?'Ramya + Mei':
       school[threat.id]&&targets.length===2?targets.map(u=>u.name).join(' + '):'All';
@@ -1008,7 +977,7 @@ window.FarmSixBattle=(()=>{
       '<span>'+u.name+(u.delayed?' ↓':'')+'</span><b>'+u.hp+'</b>'+
       '<i><em data-pct="'+fraction+'"></em></i><i><em data-pct="'+progress+'"></em></i></div>';
   }
-  function start({canvas,controls,party,encounter,background,finish,court,clerk,finalPhase,victory,extraBond=false,skirmish=false,sunflower=false}){
+  function start({canvas,controls,party,encounter,background,finish,finalPhase,victory,extraBond=false,skirmish=false,sunflower=false}){
     const a=FarmPlacesArt.kit(canvas),s=battle(party,encounter,skirmish),panel=document.createElement('section');
     if(extraBond)s.bond++;
     if(sunflower)s.snacks++;
@@ -1019,75 +988,32 @@ window.FarmSixBattle=(()=>{
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode='main',cursor=0,buttons=[],event=null,done=false,closed=false,frame;
     let startTime=performance.now(),lastDraw=0,endTime=0;
-    function courtFrame(){
-      const t=event.elapsed/1000,page=FarmSixCourt.page(t);
-      if(page!==event.page){
-        const line=panel.querySelector('.sb-passage');
-        line.textContent=page;line.scrollTop=0;event.page=page;
+    function answerCall(pickUp){
+      event.stage='return';event.pickedUp=pickUp;
+      const before=s.bond;
+      s.bond=Math.max(0,Math.min(6,before+(pickUp?2:-1)));
+      if(pickUp){
+        const friend=low(s.heroes.filter(alive));
+        friend.hp=Math.min(friend.max,friend.hp+round(friend.max*.2));
       }
-      a.d.save();FarmSixCourt.draw(a.d,t);a.d.restore();
-    }
-    function pauseCourt(){
-      event.paused=!event.paused;
-      clerk?.(event.paused?'':FarmSixCourt.remaining(event.elapsed/1000));
-      panel.querySelector('[data-act-six=pause]').textContent=event.paused?'Resume':'Pause';
-      sound('click');
-    }
-    function returnToBattle(ms){
-      event.stage='return';startTime=ms;endTime=ms+4400;
-      clerk?.('');court?.(false);refresh();
-    }
-    // Keep the cinematic on the same RAF as combat. No separate timeout
-    // or audio callback can fire after leaving the quest.
-    function advanceCourt(ms){
-      if(event.stage==='vortex'&&ms>=endTime){
-        event.stage='hearing';event.elapsed=0;event.last=ms;
-        court?.(true);clerk?.(FarmSixCourt.remaining(0));
-        panel.innerHTML='<div class="sb-testimony"><div class="sb-passage" aria-live="polite"></div>'+
-          '<button type="button" data-act-six="pause">Pause</button>'+
-          '<button type="button" class="sb-focus" data-act-six="skip">Skip ›</button></div>';
-        courtFrame();
-      }
-      if(event.stage==='hearing'){
-        if(!event.paused)event.elapsed+=ms-event.last;
-        event.last=ms;
-        if(event.elapsed<30000){
-          if(!event.paused&&ms-lastDraw>=30){courtFrame();lastDraw=ms;}
-          return true;
-        }
-        returnToBattle(ms);
-      }
-      if(event.stage==='return'){
-        const p=(ms-startTime)/(endTime-startTime);
-        if(p>=.15&&!event.impact){
-          event.impact=true;event.jason.hp=1;sound('hurt');refresh();
-        }
-        if(p>=.43&&!event.answer){
-          event.answer=true;sound('cast');refresh();
-        }
-        if(p>=.68&&!event.heal){
-          event.heal=round(event.jason.max*.1);
-          event.jason.hp+=event.heal;sound('heal');refresh();
-        }
-      }
-      return false;
+      startTime=performance.now();endTime=startTime+1550;
+      sound(pickUp?'heal':'hurt');refresh();
     }
     function refresh(){
-      if(event?.illusion!=null){
-        const [,name,line]=illusions[event.illusion];
-        panel.innerHTML='<div class="sb-story" role="status"><b>Fake '+name+'</b><span>“'+line+
-          '”</span><button type="button" class="sb-focus" data-act-six="next">'+
-          (event.illusion<3?'Next ›':'See through it')+'</button></div>';
-        return;
+      if(event?.stage==='phone'){
+        panel.innerHTML='<div class="sb-threat" role="status">Friday · 5:59 PM · Jarrod is calling</div>'+
+          '<div class="sb-actions sb-finish">'+
+          '<button type="button" data-index="0" data-act-six="answer">Answer<span class="sb-tip">+2 Bond · heal a friend</span></button>'+
+          '<button type="button" data-index="1" data-act-six="voicemail">Voicemail<span class="sb-tip">−1 Bond</span></button></div>';
+        focus();return;
       }
       const acting=!event&&!done;
       const cards=s.heroes.map(u=>status(s,u,acting&&u===s.actor)).join('');
       let notice;
       if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
-      else if(event?.answer)notice='Mei · “He’s my husband. I object!” '+(event.heal?'+'+event.heal+' HP':'');
-      else if(event?.impact)notice='Jason lands with just 1 HP!';
-      else if(event?.stage==='vortex')notice='Modernity pulls Jason into a false court.';
-      else if(event?.name==='LAWD')notice='Ramya · “LAWDY, LAWDY!”';
+      else if(event?.stage==='vortex')notice='Your phone’s ringing.';
+      else if(event?.stage==='return')notice=event.pickedUp?'Jarrod · “You still coming?”':'Jarrod · “Guess I’ll see you next time.”';
+      else if(event?.name==='Lost Time')notice=event.blocked?'Brace slowed the clock.':'Lost Time · 94% of current HP';
       else if(event?.uprooted)notice='Mei · “I just weeded that.”';
       else if(event?.name==='Plant Seed'&&event.a.enemy)notice=event.blocked?'Seed bounced off the shield.':'YHWH · “Behold, zucchini.”';
       else if(event?.name==='Dry Spell')notice='YHWH · “Who forgot to water?”';
@@ -1102,8 +1028,8 @@ window.FarmSixBattle=(()=>{
       else if(event?.name==='Bros')notice='Jason and Jarrod cover the whole party.';
       else if(event?.ripe)notice='The harvest restores everyone on their feet.';
       else if(event?.action==='ipa')notice=event.reply?'Jarrod · “Damn, I’d stopped drinking. This is good.”':'Jason · “Hey!”';
-      else if(event?.name==='Gaslight'||event?.name==='Cancel Culture')notice=event.name+(event.blocked?' · Blocked':' · −1 Bond');
-      else if(event?.name==='Suicidal Ideation')notice=event.blocked?'Despair blocked.':'Despair · A Double brings hope.';
+      else if(event&&drains(event.name))notice=event.name+(event.blocked?' · Blocked':' · −1 Bond');
+      else if(event?.name==='On Hold')notice=event.blocked?'Line clear.':'On Hold · Half power for one turn.';
       else if(event)notice=event.name==='Next Year'?'“You two can always do this next year.”':event.name;
       else if(mode!=='main')notice='<button type="button" data-cancel>‹ Back</button>'+(mode==='pair'?'Double · 3 Bond':'Heal 75% or revive');
       else notice=preview(s);
@@ -1123,19 +1049,11 @@ window.FarmSixBattle=(()=>{
       event=resolve(s,action,helper);
       if(event.phase===2)finalPhase?.();
       startTime=performance.now();
-      if(event.name==='Summon Parents')event.illusion=0;
-      const dialogue=action==='ipa'?3200:event.stage?1500:event.name==='Next Year'||event.name==='LAWD'||event.relapse?1800:0;
+      const dialogue=action==='ipa'?3200:event.stage?820:event.name==='Next Year'||event.name==='Lost Time'||event.relapse?1800:0;
       const animation=skirmish?(action==='pair'?890:560):
         event.phase?1570:action==='pair'?1250:action==='hit'?790:970;
       endTime=startTime+(dialogue||(reduced?460:animation));
       sound(event.sound);refresh();
-    }
-    function turnPage(){
-      if(++event.illusion===illusions.length){
-        event.illusion=null;
-        startTime=performance.now();endTime=startTime+820;
-      }
-      sound('click');refresh();
     }
     function reset(next='main'){
       mode=next;cursor=0;refresh();
@@ -1167,12 +1085,11 @@ window.FarmSixBattle=(()=>{
     }
     function input(key){
       if(closed)return false;
-      if(event?.stage==='hearing'){
-        if(key==='ok')returnToBattle(performance.now());
-        if(key==='back')pauseCourt();
+      if(event?.stage==='phone'){
+        if(key==='ok')answerCall(cursor===0);
+        else if(['left','right','up','down'].includes(key)){cursor=1-cursor;focus();sound('click');}
         return true;
       }
-      if(event?.illusion!=null&&key==='ok'){turnPage();return true;}
       if(event)return true;
       if(key==='ok')activate(cursor);
       else if(key==='back'){
@@ -1197,12 +1114,7 @@ window.FarmSixBattle=(()=>{
     panel.onclick=e=>{
       const b=e.target.closest('button');
       if(!b||b.disabled)return;
-      if(event?.stage==='hearing'){
-        if(b.dataset.actSix==='pause')pauseCourt();
-        else returnToBattle(performance.now());
-        return;
-      }
-      if(event?.illusion!=null)return turnPage();
+      if(event?.stage==='phone')return answerCall(b.dataset.actSix==='answer');
       if(event)return;
       if(b.hasAttribute('data-cancel')){sound('click');reset();}
       else activate(+b.dataset.index);
@@ -1217,9 +1129,11 @@ window.FarmSixBattle=(()=>{
     function tick(ms){
       if(closed)return;
       if(!panel.isConnected||!canvas.isConnected){stop();return;}
-      if(event?.stage&&advanceCourt(ms)){frame=requestAnimationFrame(tick);return;}
+      if(event?.stage==='vortex'&&ms>=endTime){
+        event.stage='phone';cursor=0;refresh();
+      }
       if(event?.action==='ipa'&&ms-startTime>1070&&!event.reply){event.reply=true;refresh();}
-      if(event&&event.illusion==null&&ms>=endTime){
+      if(event&&event.stage!=='phone'&&ms>=endTime){
         event=null;
         if(s.outcome){
           done=true;cursor=0;mode='main';refresh();
@@ -1232,7 +1146,7 @@ window.FarmSixBattle=(()=>{
         }
       }
       if(ms-lastDraw>=30){
-        const p=event&&event.illusion==null?Math.max(0,(ms-startTime)/(endTime-startTime)):0;
+        const p=event&&event.stage!=='phone'?Math.max(0,(ms-startTime)/(endTime-startTime)):0;
         paint(a,s,background,reduced?1:ms/1000,event,reduced&&!event?.stage ? .64 : p,done,mode,reduced);
         lastDraw=ms;
       }
@@ -1241,7 +1155,6 @@ window.FarmSixBattle=(()=>{
     function stop(){
       if(closed)return;
       closed=true;cancelAnimationFrame(frame);canvas.removeEventListener('click',select);panel.remove();
-      if(event?.stage==='hearing'){clerk?.('');court?.(false);}
     }
     canvas.addEventListener('click',select);
     reset();
@@ -1249,7 +1162,7 @@ window.FarmSixBattle=(()=>{
     frame=requestAnimationFrame(tick);
     return {stop,input,inspect:()=>({encounter,skirmish,mode,turns:s.turns,outcome:s.outcome||null,done,
       bond:s.bond,guard:s.guard,snacks:s.snacks,actor:s.actor.id,target:s.target.slot,
-      action:event?.action||null,move:event?.name||null,court:event?.stage||null,forgery:event?.illusion??null,heroes:s.heroes.map(u=>({...u})),
+      action:event?.action||null,move:event?.name||null,court:event?.stage||null,heroes:s.heroes.map(u=>({...u})),
       enemies:s.enemies.map(u=>({...u})),next:s.outcome?null:preview(s)})};
   }
   return {start,foe,name,roaming,classmates};

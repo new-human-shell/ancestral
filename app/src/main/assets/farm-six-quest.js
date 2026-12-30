@@ -12,7 +12,7 @@ window.FarmSixQuest=(()=>{
     jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
-  const stops=[10,11,12,13,18,19,20,21,22,23,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,44,46,45,50,51,52];
+  const stops=[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,39,40,41,42,44,46,45,50,51,52];
   function progress(state){
     if(!state)return 0;
     if(state.ended)return 100;
@@ -31,7 +31,7 @@ window.FarmSixQuest=(()=>{
       '<div class="six-controls"></div>'+FarmSixMusic.html+'</section>',()=>{});
     const root=modal.querySelector('.six-game'),canvas=root.querySelector('.six-display canvas'),d=canvas.getContext('2d'),
       controls=root.querySelector('.six-controls'),playlist=root.querySelector('.six-playlist'),
-      score=FarmSixMusic.attach(root),voice=FarmSixVoice.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
+      score=FarmSixMusic.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
     FarmSixArt.useCast(roomCast);
     const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
     const rehearsal=typeof replay==='string';
@@ -63,7 +63,7 @@ window.FarmSixQuest=(()=>{
       document.removeEventListener('keyup',up,true);
       window.removeEventListener('blur',blur);
       window.removeEventListener('pagehide',close);
-      cancelAnimationFrame(frame);field?.close();voice.close();score.close();
+      cancelAnimationFrame(frame);field?.close();score.close();
     }
     function leave(){close();closeModal();}
     active={close};
@@ -86,7 +86,7 @@ window.FarmSixQuest=(()=>{
     }
     function up(e){field?.up(e.key);}
     function blur(){field?.halt();}
-    function music(){blur();voice.quiet();score.toggle();}
+    function music(){blur();score.toggle();}
     function exit(){if(!playlist.hidden)music();else if(!field?.pause())leave();}
     {
       const again=button(root.querySelector('.six-head'),'↺',()=>open('scenes'));
@@ -276,7 +276,7 @@ window.FarmSixQuest=(()=>{
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=false;caption='';
-      field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,voice,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
@@ -372,24 +372,33 @@ window.FarmSixQuest=(()=>{
     }
     score.unlock();frame=requestAnimationFrame(tick);
     if(replay==='scenes'){
-      const choices=[['From the beginning',()=>open(true)],['Roland Grise',()=>open('school')],['The black cloud',()=>open('storm')],
-        ['Hoggard High',()=>open('high')],['Modernity',()=>open('final')],['Christmas break',()=>open('home')]];
+      const choices=[['From the beginning',()=>open(true)],['Roland Grise',()=>open('school')],['Spring concert',()=>open('concert')],
+        ['The black cloud',()=>open('storm')],
+        ['Hoggard High',()=>open('high')],['The long hall',()=>open('hall')],
+        ['Modernity',()=>open('final')],['Christmas break',()=>open('home')]];
       if(saved)choices.unshift(['Continue save',()=>open(false)]);
       choose('Replay a scene','Jump ahead to try a chapter without changing your save.',choices);
     }else if(rehearsal){
-      if(replay!=='school'){
+      if(replay==='concert'){
+        Object.assign(s,{map:2,seen:0,done:[10,11,12,13,14,15,16,17,18,19],wins:[0,1,2],
+          items:['bell','pin'],wear:{jarrod:'pin',mei:'bell'},tutorial:true});
+      }else if(replay!=='school'){
         Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
           wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tutorial:true});
       }
-      if(['high','final','home'].includes(replay)){
+      if(['high','hall','final','home'].includes(replay)){
         s.wins.push(11);s.done.push(46,29);s.map=3;s.seen=0;
       }
+      if(['hall','final','home'].includes(replay)){
+        s.map=4;s.seen=0;
+        s.wins.push(6,7,8);
+        s.done.push(30,31,32,33,34,35,36,37,38,39);
+        s.items.push('ribbon','pick');
+        Object.assign(s.wear,{yhwh:'ribbon',gpt:'pick'});
+      }
       if(['final','home'].includes(replay)){
-        s.map=s.seen=4;
-        s.wins.push(6,7,8,9);
-        s.done.push(30,31,32,33,34,35,36,37,38,39,40,41,42,43,44);
-        s.items.push('ribbon','pick','ribbon');
-        Object.assign(s.wear,{yhwh:'ribbon',luna:'ribbon',gpt:'pick'});
+        s.seen=4;s.wins.push(9);s.done.push(40,41,42,43,44);
+        s.items.push('ribbon');s.wear.luna='ribbon';
       }
       if(replay==='home'){
         s.wins.push(10);s.done.push(45);s.reunion=true;s.map=5;s.seen=0;

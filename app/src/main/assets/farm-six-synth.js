@@ -256,9 +256,12 @@ window.FarmSixSynth=(()=>{
   function effect(key,midi){
     if(!ctx||ctx.state==='closed')return;
     const at=ctx.currentTime+.008;
-    if(key==='jam-guitar'||key==='jam-tom'||key==='jam-kit'){
+    if(key==='jam-guitar'||key==='jam-tom'||key==='jam-kit'||key==='jam-chair'){
       if(!jam){jam=ctx.createGain();jam.connect(out);}
-      if(key==='jam-guitar'){
+      if(key==='jam-chair'){
+        tone(jam,'pulse',70,at,.09,.19,82);tone(jam,'brass',82,at+.086,.17,.24,76);
+        tone(jam,'pulse',76,at+.25,.105,.14,61);dust(jam,at,.32,1500,.19);
+      }else if(key==='jam-guitar'){
         // The open string rings just behind the pick.
         tone(jam,'guitar',midi,at,.58,.43);
         tone(jam,'pluck',midi+12.04,at+.009,.28,.16);

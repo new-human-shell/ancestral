@@ -70,6 +70,11 @@ def run(browser):
         if(battle.inspect().bond!==3)throw Error('Missing yearbook bonus');
         pick('[data-act-six=run]');
       }
+      for(const [name,place] of [['Spring concert','Roland Grise'],['The long hall','Hoggard']]){
+        visit(name);
+        if(role()!=='field'||!modal.innerText.includes(place))throw Error(name+' '+modal.innerText);
+        check();
+      }
       for(const [name,index,size] of [['The black cloud',11,5],['Modernity',10,7]]){
         visit(name);
         const s=battle.inspect();

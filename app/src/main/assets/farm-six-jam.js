@@ -4,10 +4,10 @@
 window.FarmSixJam=(()=>{
   const keys=['E','G','A','B','D'],notes=[52,55,57,59,62];
   const ink='#201b32',gold='#ffcf72',paper='#fff1d0',mint='#75edd8',red='#bd3c42';
-  function start({controls,button,score,fx,done}){
+  function start({controls,button,score,fx,done,stage=false}){
     score.cue('silence');
     const cast=FarmSixRoomCast.create();
-    let free=false,closed=false,phrase=[],reply=-1,due=0,now=0,hit=-1,cursor=0;
+    let riff=null,free=false,closed=false,phrase=[],reply=-1,due=0,now=0,hit=-1,cursor=0;
     const hint=document.createElement('p');
     hint.setAttribute('role','status');controls.append(hint);
     function row(){
@@ -22,7 +22,7 @@ window.FarmSixJam=(()=>{
       FarmSixSynth.stopJam();update();
     });
     toggle.dataset.jamMode='';
-    const finish=button(actions,'Finish',()=>{if(!closed){stop();done();}});
+    const finish=button(actions,'Finish',()=>{if(!closed){stop();done(riff);}});
     finish.dataset.jamDone='';
     const menu=[...buttons,toggle,finish];
     function update(){
@@ -44,6 +44,7 @@ window.FarmSixJam=(()=>{
       const gap=phrase.length?Math.max(.16,Math.min(.66,now-phrase.at(-1).at)):0;
       phrase.push({key:i,gap});
       sound(phrase.length-1,false);
+      if(phrase.length===4)riff=phrase.map(note=>notes[note.key]);
       if(!free&&phrase.length===4){reply=0;due=now+.45;update();}
     }
     function input(key){
@@ -74,20 +75,22 @@ window.FarmSixJam=(()=>{
       const beat=hit<0?0:Math.max(0,1-(t-phrase[hit].at)*5);
       const strum=reply>0?0:Math.round(beat*5),tap=Math.round(beat*9);
       const {r,e,box,line,text}=FarmPlacesArt.kit(d.canvas);
-      FarmSixPlaces.arena(d,5,t);
-      // The same ivory upholstery and red throw pillow as the reunion map.
-      e(176,147,111,10,'#22153170');
-      box(75,88,202,56,'#b97362',ink,gold);
-      for(const x of [78,144,210]){
-        box(x,91,65,31,'#f5ccab','#ad6961',paper);
-        box(x,121,65,16,paper,'#b47765','#fffbea');
-        r(x+2,134,61,2,'#e5b493');
+      FarmSixPlaces.arena(d,stage?2:5,t);
+      if(!stage){
+        // The same ivory upholstery and red throw pillow as the reunion map.
+        e(176,147,111,10,'#22153170');
+        box(75,88,202,56,'#b97362',ink,gold);
+        for(const x of [78,144,210]){
+          box(x,91,65,31,'#f5ccab','#ad6961',paper);
+          box(x,121,65,16,paper,'#b47765','#fffbea');
+          r(x+2,134,61,2,'#e5b493');
+        }
+        for(const x of [66,266]){
+          box(x,109,20,34,'#db9e82',ink,paper);box(x+1,110,18,10,paper,'#b47765','#fffbea');
+          r(x+5,143,10,4,ink);
+        }
+        box(88,101,21,21,red,'#793542','#f37d61');r(90,110,17,2,gold);
       }
-      for(const x of [66,266]){
-        box(x,109,20,34,'#db9e82',ink,paper);box(x+1,110,18,10,paper,'#b47765','#fffbea');
-        r(x+5,143,10,4,ink);
-      }
-      box(88,101,21,21,red,'#793542','#f37d61');r(90,110,17,2,gold);
       // The lead runs back under the guitar to a little practice amp.
       for(const [x,y,u,v] of [[51,126,58,154],[58,154,75,162],[75,162,92,157],[92,157,103,128]])
         line(x,y,u,v,ink,2);
@@ -102,7 +105,7 @@ window.FarmSixJam=(()=>{
       // Same 2× camera and field frames as the rest of the party.
       for(const [id,x,bob] of [['jason',128,strum],['jarrod',212,tap]]){
         d.save();d.translate(x,144+Math.round(bob/4));d.scale(2,2);
-        cast.draw(d,id,0,0,t,{face:'down'});d.restore();
+        cast.draw(d,id,0,0,t,{face:'down',look:stage?'teen':'plain'});d.restore();
       }
       // A sunburst guitar. The fretting hand slides up the neck.
       for(const [size,color] of [[0,ink],[2,red],[4,'#eb7844']]){

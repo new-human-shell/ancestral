@@ -26,13 +26,12 @@ def run(browser):
                 id, level, weapon,
                 accessory: items ? ['pick','watch','bell','pin','ribbon','pick'][i] : null
             }));
-            window.result = [];window.courtMusic=[];window.clerkLines=[];window.fanfares=0;
+            window.result = [];window.lastPhase=0;window.fanfares=0;
             const room=skirmish?(middle?1:3):1+Math.floor(encounter/3);
             window.fight = FarmSixBattle.start({canvas,controls,party,encounter,skirmish,
                 victory:skirmish?()=>fanfares++:null,
                 background:(d,t)=>FarmSixPlaces.arena(d,room,t,6),
-                court:playing=>courtMusic.push(playing),
-                clerk:line=>clerkLines.push(line),
+                finalPhase:()=>lastPhase++,
                 finish:({win})=>result.push(win)});
         };
         launchFight(10);
@@ -160,7 +159,7 @@ def run(browser):
         function play(n, smart=true, items=false) {
             launchFight(n,items);
             const phases = new Set(), seals = new Set();
-            const summons=[], attacks=new Set();
+            const calls=[], attacks=new Set();
             let moves=0, years=0;
             for (let step=0; step<250; step++) {
                 const s=fight.inspect(), boss=s.enemies[0];
@@ -170,12 +169,7 @@ def run(browser):
                 if(s.done){
                     tap('continue');
                     if(frame || modal.querySelector('.sb-panel') || result.length!==1) throw Error('Stale battle');
-                    return {win:result[0], phases:[...phases], seals:[...seals], years, moves, summons, courtMusic, attacks:[...attacks]};
-                }
-                if(s.forgery!=null){
-                    summons.push(modal.querySelector('.sb-story').textContent);
-                    if(s.forgery%2)fight.input('ok');else tap('next');
-                    continue;
+                    return {win:result[0], phases:[...phases], seals:[...seals], years, moves, calls, lastPhase, attacks:[...attacks]};
                 }
                 if (s.action) {
                     attacks.add(s.move);
@@ -183,35 +177,27 @@ def run(browser):
                     if(n===11 && s.heroes.some(u=>u.sown && !['mei','ramya'].includes(u.id)))
                         throw Error('Unexpected vine target');
                     if(s.court==='vortex'){
-                        if(boss.casts!==4)throw Error('Expected Title IX on fourth cast');
-                        frame(clock+=1700);
-                        const passage=()=>modal.querySelector('.sb-passage').textContent;
-                        if(passage()!==FarmSixCourt.page(0))throw Error('No first court page');
-                        if(clerkLines.length!==1||clerkLines[0]!==FarmSixCourt.remaining(0))throw Error('Clerk did not begin');
-                        tap('pause');frame(clock+=35000);
-                        if(fight.inspect().turns!==s.turns||passage()!==FarmSixCourt.page(0)||clerkLines.at(-1)!=='')throw Error('Pause failed');
-                        tap('pause');
-                        if(clerkLines.at(-1)!==FarmSixCourt.remaining(0))throw Error('Clerk did not resume');
-                        let landed;
-                        if(items){
-                            tap('skip');landed=performance.now();
-                        }else{
-                            frame(clock+=16000);
-                            if(passage()!==FarmSixCourt.page(16))throw Error('Court time drifted');
-                            tap('pause');tap('pause');
-                            if(clerkLines.at(-1)!==FarmSixCourt.remaining(16))throw Error('Clerk restarted');
-                            frame(clock+=14000);landed=clock;
-                        }
-                        if(fight.inspect().court!=='return')throw Error('Missing return');
-                        if(clerkLines.at(-1)!=='')throw Error('Clerk did not stop');
-                        frame(landed+750);
-                        if(fight.inspect().heroes[0].hp!==1)throw Error('Missing impact');
-                        frame(landed+3400);
-                        if(fight.inspect().heroes[0].hp!==1+Math.round(s.heroes[0].max*.1)||!modal.innerText.includes('I object!'))throw Error('Missing Contrarian');
-                        frame(clock+=5000);
+                        if(boss.casts!==4)throw Error('Expected stolen call on fourth cast');
+                        frame(clock+=1100);
+                        const waiting=fight.inspect();
+                        if(waiting.court!=='phone'||!modal.innerText.includes('5:59 PM')||
+                            !modal.innerText.includes('Jarrod is calling'))throw Error('Missing phone');
+                        frame(clock+=35000);
+                        if(JSON.stringify(waiting)!==JSON.stringify(fight.inspect()))throw Error('Phone timed out');
+                        const choice=items?'voicemail':'answer';
+                        calls.push(choice);
+                        if(items){fight.input('right');fight.input('ok');}
+                        else tap(choice);
+                        const result=fight.inspect();
+                        if(result.court!=='return'||result.bond!==(items?Math.max(0,s.bond-1):Math.min(6,s.bond+2)))
+                            throw Error('Wrong call result');
+                        const hp=state=>state.heroes.reduce((n,u)=>n+u.hp,0);
+                        if(items?hp(result)!==hp(s):hp(result)<=hp(s))throw Error('Wrong heal');
+                        frame(clock+=2000);
+                        if(fight.inspect().court)throw Error('Did not resume');
                         continue;
                     }
-                    if (s.move==='LAWD' && !modal.innerText.includes('LAWDY, LAWDY!'))throw Error('No warning');
+                    if (s.move==='Lost Time' && !modal.innerText.match(/94%|slowed the clock/))throw Error('No warning');
                     if (s.move==='Next Year')years++;
                     frame(clock+=2200);
                     continue;
@@ -221,7 +207,7 @@ def run(browser):
                 const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
                 for(let i=0;i<live.length && fight.inspect().target!==live[0].slot;i++)tap('target');
                 const order=[...s.heroes].sort((a,b)=>hp(a)-hp(b));
-                // Two critical friends after LAWD and Title IX warrant
+                // Two critical friends after Lost Time warrant
                 // immediate aid even when the rest of the party is healthy.
                 const heal=hp(order[2])<.6||hp(order[1])<.25;
                 const canHelp=id=>order.some(u=>u.id===id && u.hp>0 && id!==s.actor);
@@ -296,8 +282,7 @@ def run(browser):
                 for(let step=0;step<120;step++){
                     const s=fight.inspect();
                     if(s.done)break;
-                    if(s.forgery!=null){tap('next');continue;}
-                    if(s.court==='hearing'){tap('skip');continue;}
+                    if(s.court==='phone'){tap('answer');continue;}
                     if(s.action){frame(clock+=5100);continue;}
                     if(s.actor==='yhwh'&&!planted){
                         tap('hit');planted=fight.inspect().enemies[0].sown;
@@ -337,12 +322,11 @@ def run(browser):
         assert battle['win'], (encounter, battle)
     for final in [results['wins'][-1], results['geared']]:
         assert final['win'] and final['years'] and final['phases'] == [0, 1, 2] and final['seals'] == [1, 2], final
-        assert final['courtMusic'] == [True,False], final
-        assert len(final['summons']) == 4
-        for name, line in zip(['Roopa','Satish','Mark','Susie'],final['summons']):
-            assert 'Fake '+name in line, line
+        assert final['lastPhase'] == 1
+    assert results['wins'][-1]['calls'] == ['answer']
+    assert results['geared']['calls'] == ['voicemail']
     observed=set(results['loss']['attacks']+results['wins'][-1]['attacks'])
-    assert {'LAWD','Gaslight','Title IX','Suicidal Ideation','Opiates','Cancel Culture','Next Year','Wrong Group Chat','Masamoon Slash'} <= observed, observed
+    assert {'Lost Time','Missed Call','Stolen Call','On Hold','Snooze','Call Dropped','Rain Check','Next Year','Wrong Group Chat','Masamoon Slash'} <= observed, observed
     assert not errors, errors
     page.close()
 
@@ -351,4 +335,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS twelve battles, seven allies, real loss, second try, boss phases and cleanup')
+    print('PASS twelve battles, seven allies, real loss, second try, boss phases, both call choices and cleanup')

@@ -37,10 +37,28 @@ def run(browser):
       window.dialogue=()=>{
         for(let i=0;i<260;i++){
           const text=modal.innerText;heard.push(text);
-          if(role()==='field'||role()==='battle'||role()==='puzzle'||text.includes('A good Wednesday'))return;
+          if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
           if(['reveal','stretch','storm','montage'].includes(role())){
             for(let j=0;j<240&&['reveal','stretch','storm','montage'].includes(role());j++)timeStep();
             continue;
+          }
+          if(role()==='mixer'){
+            timeStep();pick('[data-mute="3"]');pick('[data-mix-done]');continue;
+          }
+          if(role()==='photo'){
+            for(let j=0;j<120&&!modal.querySelector('[data-photo-snap][data-clear=yes]');j++)timeStep();
+            pick('[data-photo-snap]');
+            for(let j=0;j<26;j++)timeStep();
+            pick('[data-photo-keep]');continue;
+          }
+          if(role()==='distance'){
+            timeStep();pick('[data-distance-step]');
+            for(let j=0;j<38;j++)timeStep();
+            for(let k=0;k<3;k++){
+              pick('[data-distance-jason]');pick('[data-distance-jarrod]');
+              for(let j=0;j<26;j++)timeStep();
+            }
+            pick('[data-distance-finish]');continue;
           }
           if(role()==='hoops'){
             timeStep();pick('[data-hoop=jarrod]');
@@ -80,7 +98,7 @@ def run(browser):
           if(s.encounter===11&&j===0&&s.heroes.length!==5)throw Error('Storm should precede GPT');
           if(s.encounter===10&&j===0&&s.snacks!==3)throw Error('Missing sunflower seeds');
           if(s.done){action('continue');break;}
-          if(s.forgery!=null){action('next');continue;}
+          if(s.court==='phone'){action('answer');continue;}
           if(s.action){timeStep(2800);continue;}
           const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
           for(let i=0;i<live.length&&fight.inspect().target!==live[0].slot;i++)action('target');
@@ -101,9 +119,7 @@ def run(browser):
         for(let j=0;j<4;j++){
           const prev=FarmLife.get('sixFeetApart'),id=10*prev.map+i;
           navigate(i);dialogue();
-          if(role()==='puzzle')return id;
           if(role()==='battle'){combat();dialogue();}
-          if(role()==='puzzle')return id;
           const curr=FarmLife.get('sixFeetApart');
           if(curr.done.includes(id))return 0;
         }
@@ -117,9 +133,8 @@ def run(browser):
         old=p.evaluate("FarmLife.get('sixFeetApart').done")
         p.evaluate("n=>{navigate(n);dialogue();}",i)
         assert p.evaluate("FarmLife.get('sixFeetApart').done") == old
-    solutions={21: 'llurdruudrrdruu', 30: 'lluurrrdrulllull', 40: 'ruudlldluu'}
-    for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,0,1,2,3,8,9],
-                              [4,5,6,7,0,1,2,3,8,9],[0,1,2,3,4,6,5],[0,1,2]),1):
+    for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,3,0,2,1,8,9],
+                              [4,5,6,7,0,1,3,2,8,9],[0,1,2,3,4,6,5],[0,1,2]),1):
         for i in order:
             saved=p.evaluate("FarmLife.get('sixFeetApart')")
             if n*10+i in saved["done"]: continue
@@ -132,27 +147,13 @@ def run(browser):
                     for(let i=0;i<10&&role()==='say';i++){heard.push(modal.innerText);pick('.six-next');timeStep();}
                     click('Back');
                 }""")
-            task=p.evaluate("i=>playPoint(i)",i)
-            if task:
-                if p.evaluate("document.querySelector('.six-board.echo')!==null"):
-                    p.clock.fast_forward(7000)
-                p.evaluate("""([id,dirs])=>{
-                  const [kind,,,a,b,c]=FarmSixPuzzles.tasks[id];
-                  if(kind==='push'){
-                    for(const k of dirs)pick('[data-dir="'+({r:'right',l:'left',d:'down',u:'up'}[k])+'"]');
-                  }else{
-                    const code=kind==='echo'?a:kind==='lights'?b:c;
-                    for(const n of code)modal.querySelectorAll('.six-board button')[n].click();
-                  }
-                  if(role()==='puzzle')throw Error('puzzle unsolved '+id);
-                  dialogue();
-                }""",[task,solutions.get(task)])
+            p.evaluate("i=>playPoint(i)",i)
             assert not errors,errors
     cues=p.evaluate("cues")
     assert cues[:3]==['jarrod','silence','jason'],cues
     assert cues.index('principal') < cues.index('boss') < cues.index('future') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
     assert cues.count('victory')>=15,cues
-    assert {'battle','trial','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
+    assert {'battle','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
     for stale in ['Bad sectors','I took attendance','Sign-out sheet','Attendance file','Clocked out','signing them out']:
         assert stale not in heard,stale
@@ -163,6 +164,7 @@ def run(browser):
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins']==[0,1,2,3,4,5,11,6,7,8,9,10],result
     assert result['skirmishes']>=6 and any(i<18 for i in result['signatures']) and any(i>=18 for i in result['signatures']),result
+    assert result['riff']==[52,55,59,57],result
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")
     p.close()
