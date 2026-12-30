@@ -41,7 +41,11 @@ window.FarmSixMontage=(()=>{
       }
     }
     const y=71+round(22*stop),x=69+round(6*stop);
-    person(d,'yhwh',x-32+round(sin(t*2)*3),y-7,t,'right');
+    // A strip of tape trails the boys from one year to the next.
+    for(let n=0;n<46;n++){
+      const v=y-10+round((1+n*.07)*sin(n*.3+t*6));
+      r(x-n-7,v,2,2,ink);if(n%8===0)r(x-n-7,v,1,1,terra);
+    }
     for(const [id,offset,delay] of [['jarrod',0,.15],['jason',31,0]]){
       const arrived=final&&s>1.8+delay;
       person(d,id,x+offset,y+round(2*sin(t*2+offset)),t+delay,arrived?'up':'right',arrived?'idle':'walk');

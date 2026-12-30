@@ -170,7 +170,10 @@ window.FarmSixDistance=(()=>{
           const v=43+round(sin(clock*7)*2);
           a.f([[x-4,v],[x+4,v],[x,v+5]],ink);a.f([[x-3,v],[x+3,v],[x,v+4]],mint);
         }
+        ctx.save();
+        if(id==='jarrod')ctx.globalAlpha=met?.22:.55+.12*sin(clock*7);
         FarmSixArt.draw(ctx,id,x,81,clock,{look:'plain',pose:walking?'walk':'idle',face:sign<0?'right':'left'});
+        ctx.restore();
       }
       if(waiting){
         box(45,94,86,8,ink,bronze);

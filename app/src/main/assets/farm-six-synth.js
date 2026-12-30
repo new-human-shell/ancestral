@@ -282,6 +282,20 @@ window.FarmSixSynth=(()=>{
     const fx=(v,n,len,g,to=n,wait=0)=>tone(out,v,n,at+wait,len,g,to);
     const run=(v,notes,q,g)=>notes.forEach((n,j)=>fx(v,n,q*1.45,g,n,j*q));
     switch(key){
+      case 'rattle':
+        // Irregular pairs of dry ticks inside a low rolling gust.
+        for(const [i,delay] of [0,.034,.13,.18,.33,.57,.592,.72].entries()){
+          fx('triangle',i%2?69:84,.023,.21,48,delay);
+          dust(out,at+delay,.043,i%2?1540:3430,.52);
+        }
+        dust(out,at,.46,230,.61);fx('bass',41,.77,.2,29);break;
+      case 'project':
+        for(const [i,n] of [38,45,51,57].entries()){
+          fx('horn',n,1.63-i*.2,.23,n,i*.2);
+          fx('bell',n+24,.81,.17,n+24,i*.2);
+        }
+        for(const n of [34,41,46])fx('brass',n,.72,.22,n-1,1.37);
+        dust(out,at+1.38,.42,385,.77);break;
       case 'scratch':
         // Needle grit over a quick rewind, push and final drag to a halt.
         for(const [wait,len,from,to] of [[0,.105,82,55],[.115,.082,58,81],[.207,.17,78,34]]){

@@ -30,6 +30,10 @@
     for(let j=0;j<w*h;j++)room[j]=map.walk(j%w,Math.floor(j/w))?255:0;
     const actors=classmates.map(({x,y})=>[x,y,10]);
     if(options.index===2)actors.push([332,233,17],[366,232,17]);
+    // Take the long way around the younger selves. A held arrow into
+    // their path hits the causality warning just like a real player's.
+    if(!options.area)for(const {left,right,y} of FarmSixWalk.doubles(options.index))
+      for(let x=left;x<=right;x++)actors.push([x,y,17]);
     if(options.index===5)actors.push([191,147,10],[208,161,10],[221,133,10],[241,136,10],[267,150,10]);
     for(const [x,y,r] of actors){
       for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(a*a+b*b<r*r)room[x+a+(y+b)*w]=0;

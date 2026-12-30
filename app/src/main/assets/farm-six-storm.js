@@ -265,5 +265,74 @@ window.FarmSixStorm=(()=>{
     if(dark){d.globalAlpha=dark;r(0,-margin,352,d.canvas.height,midnight);}
     d.restore();
   }
-  return {entrance,arena,wind};
+  // Blue tape becomes a reel large enough to pull someone through.
+  // The same strip winds out of the doorway after it shuts.
+  function rift(d,t){
+    const {r,e,line}=FarmPlacesArt.kit(d.canvas);
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const open=ease(t/1.05),pull=ease((t-1.1)/2.37),gone=ease((t-3.25)/.56);
+    const reach=ease(t/.8),fall=ease((t-2.1)/.9);
+    const size=open*(1-ease((t-3.7)/.65)),cx=262,cy=82;
+    const jarrod=[round(146+116*pull),round(150-44*pull-18*sin(PI*pull))];
+    const jason=[round(75+36*reach+53*pull-26*fall),round(158+7*fall)];
+    arena(d,t,size*.53);
+    d.save();d.imageSmoothingEnabled=false;
+    const margin=(d.canvas.height-216)/2;
+    d.globalAlpha=.4*size;r(0,-margin,352,d.canvas.height,midnight);d.globalAlpha=1;
+    if(size>.01){
+      d.drawImage(glows[2],cx-88*size,cy-88*size,176*size,176*size);
+      e(cx,cy,64*size,64*size,'#8cc6f7');
+      e(cx,cy,61*size,61*size,'#170f32');
+      for(let i=0;i<4;i++)for(let j=0;j<83;j++){
+        const u=j/83,angle=i*PI/2+u*6.9-(reduced?0:t*3.2),rad=(5+53*u)*size;
+        const x=cx+cos(angle)*rad,y=cy+sin(angle)*rad;
+        r(x,y,1+u*4,1+u*3,j%8===0?ivory:['#408ad6','#756fee','#b293f2','#83dcff'][i]);
+      }
+      for(let i=0;i<23;i++){
+        const q=(t*.64+.137*i)%1,z=q*q,a=i*2.4;
+        const x=cx+cos(a)*(111-90*z),y=cy+sin(a)*(111-90*z);
+        if(x<349&&y>0)r(x,y,3,2,i%2?amber:ivory);
+      }
+    }
+    const person=(id,[x,y],pose,face)=>{
+      d.save();d.translate(x,y);d.scale(2,2);
+      FarmSixArt.draw(d,id,0,0,t,{pose,face});d.restore();
+    };
+    person('yhwh',[60,120],'cast','right');
+    if(gone<1){
+      d.save();d.globalAlpha=1-gone;
+      person('jarrod',jarrod,pull>.18?'hit':'idle','left');
+      const [x,y]=jarrod;
+      // His cuff catches on a length of cassette tape.
+      for(let j=0;j<56;j++){
+        const u=j/56;
+        const a=x+10+(cx-10-x)*u,b=y-23+(cy+23-y)*u+(12-10*pull)*sin(5*PI*u+t*6);
+        r(a,b,4,3,midnight);r(a,b,3,1,j%7?steel:ivory);
+      }
+      d.restore();
+    }
+    d.save();
+    if(fall>0){
+      d.translate(...jason);d.transform(1,0,-fall*.18,1-fall*.25,0,0);
+      d.translate(-jason[0],-jason[1]);
+    }
+    person('jason',jason,t<.8?'walk':'idle','right');
+    d.restore();
+    if(pull<.5){
+      const [x,y]=jason,[u,v]=jarrod;
+      const arm=(a,b,c,h,skin)=>{
+        line(a,b,c,h,shadow,6);line(a,b-1,c,h-1,skin,4);
+      };
+      const grip=Math.min(x+23,round((x+u)/2)),height=y-26-round(14*pull);
+      arm(x+9,y-24,grip,height,'#edac83');
+      arm(u-9,v-22,Math.max(grip,u-21),Math.min(v-14,height),'#fac59d');
+    }
+    const length=round(62*ease((t-3.52)/.7));
+    for(let i=0;i<length;i++){
+      const x=241-i,y=166-11*sin(.05*i)+4*sin(i*.18);
+      r(x,y,2,3,midnight);r(x,y,2,1,steel);
+    }
+    d.restore();
+  }
+  return {entrance,arena,wind,rift};
 })();

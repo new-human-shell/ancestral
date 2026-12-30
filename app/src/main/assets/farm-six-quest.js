@@ -26,8 +26,8 @@ window.FarmSixQuest=(()=>{
     ['Roland Grise',[['school','Roland Grise'],['yard','Two-hand touch'],['concert','Spring concert'],['backstage','Backstage']]],
     ['Hoggard & home',[['high','Hoggard High'],['garden','The back way'],['post','The mail room'],['hall','The long hall'],['exchange','The exchange'],
       ['home','Christmas break'],['label','The paradox']]],
-    ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['storm','The black cloud'],
-      ['registrar','Registrar'],['lastcall','Last Call'],['final','Modernity']]]
+    ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
+      ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]]
   ];
   let active;
   // A second tap on Jarrod or his console continues the last checkpoint.
@@ -81,6 +81,7 @@ window.FarmSixQuest=(()=>{
           telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'ZL · Recover bean',zr:'ZR · Map'};
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+        if(root.dataset.six==='trailer')return {action:a,cancel:'B · Wait one turn',homes:'X · Options',telephone:'Y · Hint',start:'Start · Options',select:'Select · Options'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
         return {action:a.startsWith('A  ')?a:'A · Interact',cancel:'B · Stop walking',homes:'X · Map',
@@ -534,16 +535,20 @@ window.FarmSixQuest=(()=>{
         Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
           wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tutorial:true});
       }
-      if(replay==='storm')s.backstage={completed:true};
-      if(['high','garden','post','hall','exchange','final','home','label'].includes(chapter)){
-        s.wins.push(11);s.done.push(46,29);s.map=3;s.seen=0;
+      if(replay==='trainer')s.backstage={completed:true};
+      if(['high','garden','post','storm','hall','exchange','final','home','label'].includes(chapter)){
+        s.done.push(29);s.map=3;s.seen=0;s.trailer={completed:true};
+      }
+      if(replay==='storm'){
+        s.seen=3;s.done.push(30,31,32,33,34,35,36,37,38);s.wins.push(6,7,8);
+        s.xy=[404,151];
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){
         s.seen=3;s.done.push(30,31,33);s.xy=[646,356];
       }
       if(['hall','exchange','final','home','label'].includes(chapter)){
-        s.map=4;s.seen=0;
+        s.map=4;s.seen=0;s.done.push(46);s.wins.push(11);s.split=true;
         s.wins.push(6,7,8);
         s.done.push(30,31,32,33,34,35,36,37,38,39);
         s.items.push('ribbon','pick');
@@ -553,7 +558,7 @@ window.FarmSixQuest=(()=>{
         s.seen=4;s.done.push(40,41);
       }
       if(['final','home','label'].includes(chapter)){
-        s.seen=4;s.wins.push(9);s.done.push(40,41,42,43,44);
+        s.split=false;s.seen=4;s.wins.push(9);s.done.push(40,41,42,43,44);
         s.items.push('ribbon');s.wear.luna='ribbon';
       }
       if(replay==='home'||replay==='label'){
@@ -572,7 +577,7 @@ window.FarmSixQuest=(()=>{
       }
       launch();
       if(replay==='label')field.playScene(2);
-      if(replay==='backstage'||replay==='storm')field.playScene(9);
+      if(replay==='backstage'||replay==='trainer'||replay==='storm')field.playScene(9);
       if(replay==='garden'||replay==='post'||replay==='yard'||replay==='exchange')field.playScene(2);
       if(replay==='final')field.playScene(5);
     }else if(s.phase==='adventure')launch();

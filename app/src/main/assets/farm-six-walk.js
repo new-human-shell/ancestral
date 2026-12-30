@@ -40,6 +40,13 @@ window.FarmSixWalk=(()=>{
     })));
     return routesByMap.get(index);
   }
+  function doubles(index){
+    return index===3?[
+      {id:'jason',left:155,right:214,x:163,y:296,speed:15},
+      {id:'jarrod',left:333,right:371,x:337,y:225,speed:17},
+      {id:'brian',left:540,right:615,x:563,y:391,speed:14}
+    ]:[];
+  }
   function create({index,x,y,points,trigger,nearby,cast,roam,area}){
     const map=area||FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
@@ -47,11 +54,7 @@ window.FarmSixWalk=(()=>{
     let pad=0,side=0,width=W,cameraX=0,cameraY=0,face='up',held=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
     let arriving=x===map.spawn[0]&&y===map.spawn[1];
-    const past=index===3&&!area?[
-      {id:'jason',left:155,right:214,x:163,y:331,speed:15},
-      {id:'jarrod',left:335,right:414,x:394,y:201,speed:17},
-      {id:'brian',left:540,right:615,x:563,y:380,speed:14}
-    ]:[];
+    const past=area?[]:doubles(index);
     let warning='',warnUntil=0;
     function warn(who){
       const name={jason:'Jason',jarrod:'Jarrod',brian:'Brian'}[who.id];
@@ -464,5 +467,5 @@ window.FarmSixWalk=(()=>{
     place(x,y);
     return {draw,backdrop,overview,engage,replant,refresh,tap,direction,step,stop,moveTo,position:()=>[round(x),round(y)]};
   }
-  return {create,view,arrival,routes,scale:SCALE};
+  return {create,view,arrival,routes,doubles,scale:SCALE};
 })();

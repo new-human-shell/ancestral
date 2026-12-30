@@ -43,9 +43,23 @@ def run(browser):
         for(let i=0;i<2000;i++){
           const text=modal.innerText;heard.push(text);
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
-          if(['reveal','stretch','storm','montage'].includes(role())){
-            for(let j=0;j<240&&['reveal','stretch','storm','montage'].includes(role());j++)timeStep();
+          if(['reveal','stretch','storm','rift','montage'].includes(role())){
+            for(let j=0;j<240&&['reveal','stretch','storm','rift','montage'].includes(role());j++)timeStep();
             continue;
+          }
+          if(role()==='trailer'){
+            pick('[data-trailer=enter]');timeStep();
+            const canvas=modal.querySelector('.six-display canvas'),r=canvas.getBoundingClientRect();
+            const walk=(x,y)=>{
+              const clientX=r.x+(x+(canvas.sixLeft||0))*r.width/canvas.width;
+              const clientY=r.y+(y+(canvas.height-216)/2)*r.height/canvas.height;
+              canvas.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX,clientY}));
+              for(let j=0;j<23;j++)timeStep();
+            };
+            walk(44,40);pick('#farm-action');timeStep();
+            walk(220,148);pick('#farm-action');
+            for(let j=0;j<150;j++)timeStep();
+            pick('[data-trailer=continue]');continue;
           }
           if(role()==='garden'){
             sixPilot.garden();timeStep();
@@ -109,7 +123,7 @@ def run(browser):
             modal.querySelectorAll('.six-controls button')[1].click();
             if(role()!=='bag')throw Error('Missing recruit gear');
             handleBack();
-            if(role()!=='say'||!modal.innerText.includes('guy with the broom'))
+            if(role()!=='say'||!modal.innerText.includes('HOGGARD HIGH'))
               throw Error('Back skipped recruitment exit '+modal.innerText);
             continue;
           }
@@ -131,7 +145,12 @@ def run(browser):
         const action=v=>pick('[data-act-six="'+v+'"]'),hp=u=>u.hp/u.max;
         for(let j=0;j<360&&role()==='battle';j++){
           const s=fight.inspect();
-          if(s.encounter===11&&j===0&&s.heroes.length!==5)throw Error('Storm should precede GPT');
+          if(j===0){
+            const has=id=>s.heroes.some(u=>u.id===id);
+            if(s.encounter===11&&(!has('gpt')||!has('jarrod')||has('yhwh')))throw Error('Wrong party at the last bell');
+            if(s.encounter===9&&(has('jarrod')||!has('yhwh')))throw Error('Missing split');
+            if(s.encounter===10&&(!has('jarrod')||!has('yhwh')))throw Error('Not reunited');
+          }
           if(s.encounter===10&&j===0&&s.snacks<3)throw Error('Missing sunflower seeds');
           if(s.done){action('continue');break;}
           if(s.court==='phone'){action('answer');continue;}
@@ -139,7 +158,7 @@ def run(browser):
           const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
           for(let i=0;i<live.length&&fight.inspect().target!==live[0].slot;i++)action('target');
           const order=[...s.heroes].sort((a,b)=>hp(a)-hp(b)),heal=order.filter(u=>hp(u)<.6).length>=3;
-          const can=id=>order.some(u=>u.id===id&&u.hp>0&&id!==s.actor);
+          const can=id=>order.some(u=>u.id===id&&u.hp>0&&!u.bowed&&id!==s.actor);
           const choose=(v,id)=>{action(v);pick('[data-ally="'+id+'"]');};
           if(!s.guard&&s.next.startsWith('Next')&&s.next.includes('→ All'))action('guard');
           else if(heal&&s.bond>=2&&s.actor==='mei')action('solo');
@@ -194,7 +213,7 @@ def run(browser):
             assert not errors,errors
     cues=p.evaluate("cues")
     assert cues[:3]==['jarrod','silence','jason'],cues
-    assert cues.index('principal') < cues.index('boss') < cues.index('future') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
+    assert cues.index('principal') < cues.index('future') < cues.index('boss') < cues.index('hood') < cues.index('final') < cues.index('last') < cues.index('home') < cues.index('credits'),cues
     assert cues.count('victory')>=15,cues
     assert {'battle','portal','tape','oak','shop','table','guardian','principal','court','bridge','steps','fountain','archive','years','dustbin','lastcall'} <= set(cues),cues
     heard=' '.join(p.evaluate("heard"))
@@ -207,8 +226,9 @@ def run(browser):
     result=p.evaluate("FarmLife.get('sixFeetApart')")
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and set(result['wins'])==set(range(12)),result
     # On foot a patrol can touch us before we reach the intended chest.
-    assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,11,8,9,10]
-    assert result['skirmishes']>=6 and any(i<18 for i in result['signatures']) and any(i>=18 for i in result['signatures']),result
+    assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,8,11,9,10]
+    assert result['trailer']['completed'] and not result['split'],result
+    assert len(set(result.get('patrols',[])))==result.get('skirmishes',0),result
     assert result['yard']['completed'] and result['exchange']['completed']
     assert sorted(p.evaluate('gardenFights'))==[38,39,40,41,42,43]
     assert result['garden']['completed'] and result['garden']['stars']==3

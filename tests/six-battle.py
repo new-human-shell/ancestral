@@ -15,14 +15,14 @@ def run(browser):
         if (modal.open) closeModal();
         showModal('Friday at Six', 'six', '<div class="six-game"><canvas width="352" height="216"></canvas><div class="six-controls"></div></div>', () => {});
         const canvas = modal.querySelector('canvas'), controls = modal.querySelector('.six-controls');
-        window.launchFight = (encounter, items=false, roster=null, detourLevel=5) => {
+        window.launchFight = (encounter, items=false, roster=null, detourLevel=5, round=0) => {
             window.fight?.stop();
             const names = ['jason','ramya','mei','luna','jarrod','gpt','yhwh'];
-            const squad=encounter>=26,detour=encounter>=38;
+            const patrol=encounter>=44,squad=encounter>=26&&!patrol,detour=encounter>=38&&squad;
             const chapter=detour?3:squad?1+Math.floor((encounter-26)/3):0;
             const skirmish=encounter>=12&&!squad;
-            const middle=skirmish&&encounter<18;
-            const level=detour?detourLevel:squad?[0,1,3,4,5][chapter]:skirmish?(middle?1:4):[1,1,2,2,2,3,4,4,5,5,5,4][encounter];
+            const middle=skirmish&&(encounter<18||patrol&&encounter<=46);
+            const level=detour||encounter===11&&roster?detourLevel:squad?[0,1,3,4,5][chapter]:skirmish?(middle?1:4):[1,1,2,2,2,3,4,4,5,5,5,4][encounter];
             const weapon=squad?Number(chapter>=3):encounter<5||middle?0:encounter===10?2:1;
             const party = (roster || names.slice(0,encounter < 6 || encounter===11 || middle || (squad&&chapter<3) ? 5 : 7)).map((id,i) => ({
                 id, level, weapon,
@@ -30,7 +30,7 @@ def run(browser):
             }));
             window.result = [];window.lastPhase=0;window.fanfares=0;
             const room=squad?chapter:skirmish?(middle?1:3):1+Math.floor(encounter/3);
-            window.fight = FarmSixBattle.start({canvas,controls,party,encounter,skirmish,
+            window.fight = FarmSixBattle.start({canvas,controls,party,encounter,skirmish,round,
                 victory:skirmish?()=>fanfares++:null,
                 background:encounter===11?FarmSixStorm.arena:(d,t)=>FarmSixPlaces.arena(d,room,t,6),
                 finalPhase:()=>lastPhase++,
@@ -216,6 +216,56 @@ def run(browser):
             if(bros.move!=='Bros'||!bros.guard||bros.heroes.some(h=>h.flustered))throw Error('Bros failed');
             fight.stop();
         }
+        function patrols(){
+            // Use real controls all the way through the wind-up and impact.
+            // The same fight can start on a later spell after a patrol win.
+            const spells=[
+              ['Shield Bash','Longsword'],['Charge','Lance'],['Heavy Lance','Full Plate'],
+              ['Summon Thor','Summon Odin','Summon Loki','Axe Throw'],
+              ['Get it out of the air.','PVC Pipe','Boxford Holly','Liriope','Pyracantha'],
+              ['Egyptian Accent','Fumer','Blessé'],['Blessé','Fumer','Geler','Dormir'],
+              ['Senior Project','Rough Draft']
+            ];
+            const life=[];
+            const now=performance.now;
+            performance.now=()=>clock;
+            for(const [i,list] of spells.entries()){
+                for(let cast=0;cast<(i>=3&&i<=6?list.length:1);cast++){
+                    launchFight(i+44,false,['jason','ramya','mei','luna','jarrod','gpt'],4,cast);
+                    const start=fight.inspect(),foe=start.enemies[0],move=list[cast];
+                    if(!cast)life.push(foe.hp);
+                    tap('hit');
+                    const strike=fight.inspect();
+                    if(i===2&&(!foe.armor||foe.hp-strike.enemies[0].hp>8||foe.power<17))
+                        throw Error('Missing plate defense or lance strength');
+                    frame(clock+=1200);
+                    tap('hit');frame(clock+=1200);
+                    const hurt=fight.inspect(),victims=hurt.heroes.filter(h=>h.hp<h.max);
+                    if(hurt.move!==move||!victims.length)throw Error('Missing spell '+move);
+                    if(move==='Egyptian Accent'&&!modal.innerText.includes('Oh God, what am I learning?'))throw Error(move);
+                    if(move==='Fumer'&&hurt.smoke!==3)throw Error('No smoke');
+                    if(move==='Senior Project'&&(victims.length!==6||victims[0].max-victims[0].hp<50))throw Error(move);
+                    if(move==='Get it out of the air.'&&victims.length!==6)throw Error('Missing vacuum damage');
+                    for(let j=0;j<72&&!fight.inspect().done;j++){
+                        if(!fight.inspect().action)tap('hit');
+                        frame(clock+=350);
+                        if(move==='Get it out of the air.'&&j===5&&!modal.innerText.includes('All the air gets sucked out of the room.'))
+                            throw Error('Vacuum needs a caption');
+                    }
+                    const end=fight.inspect();
+                    if(!end.done||end.outcome!=='win'||fanfares!==1)throw Error('Cannot clear '+move);
+                    tap('continue');
+                }
+            }
+            performance.now=now;
+            if(life[5]>=life[6])throw Error('Miss Rawls should be easier');
+            // The Hoggard portal leaves an empty place in the group.
+            launchFight(9,false,['jason','ramya','mei','luna','gpt','yhwh']);
+            const friends=fight.inspect().heroes;
+            for(const u of friends)if(friends.some(v=>u!==v&&Math.abs(u.x-v.x)<36&&Math.abs(u.y-v.y)<60))
+                throw Error('Overlapping friends after separation');
+            fight.stop();
+        }
         function detour(){
             // Allow each opening combination to land without a shield.
             for(const [i,[title,move,count]] of [
@@ -241,8 +291,8 @@ def run(browser):
             }
             fight.stop();
         }
-        function play(n, smart=true, items=false, level=5) {
-            launchFight(n,items,null,level);
+        function play(n, smart=true, items=false, level=5, roster=null) {
+            launchFight(n,items,roster,level);
             const phases = new Set(), seals = new Set();
             const calls=[], attacks=new Set();
             if(n>=26){
@@ -263,7 +313,7 @@ def run(browser):
                 if (s.action) {
                     attacks.add(s.move);
                     if(s.move==='Black Wind'&&boss.exposed)reflected++;
-                    if(n===11&&modal.innerText.includes('GPT'))throw Error('Postman arrived early');
+                    if(n===11&&!roster&&modal.innerText.includes('GPT'))throw Error('Postman arrived early');
                     if(n===11 && s.heroes.some(u=>u.sown && !['mei','ramya'].includes(u.id)))
                         throw Error('Unexpected vine target');
                     if(s.court==='vortex'){
@@ -292,6 +342,7 @@ def run(browser):
                     frame(clock+=2200);
                     continue;
                 }
+                if(n===11&&s.heroes.some(u=>u.id===s.actor&&u.bowed))throw Error('Kneeling child got a turn');
                 moves++;
                 if (!smart) { tap('hit'); continue; }
                 const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
@@ -300,7 +351,7 @@ def run(browser):
                 // Two critical friends after Lost Time warrant
                 // immediate aid even when the rest of the party is healthy.
                 const heal=hp(order[2])<.6||hp(order[1])<.25;
-                const canHelp=id=>order.some(u=>u.id===id && u.hp>0 && id!==s.actor);
+                const canHelp=id=>order.some(u=>u.id===id && u.hp>0 && !u.bowed && id!==s.actor);
                 const pair=id=>{ tap('pair');click('data-ally',id); };
                 if (!s.guard && s.next.startsWith('Next') && s.next.includes('→ All')) tap('guard');
                 else if (heal && s.bond>=2 && s.actor==='mei') tap('solo');
@@ -309,6 +360,8 @@ def run(browser):
                 else if (s.bond>=3 && canHelp(live.length>1?'luna':'ramya')) pair(live.length>1?'luna':'ramya');
                 else if (s.bond>=3 && canHelp('jason')) pair('jason');
                 else tap('hit');
+                if(s.peace&&(fight.inspect().enemies.some((u,i)=>u.hp!==s.enemies[i].hp)||fight.inspect().peace!==s.peace-1))
+                    throw Error('Commandment bypassed');
             }
             throw Error('No result for encounter '+n);
         }
@@ -393,13 +446,16 @@ def run(browser):
         }
         try {
             schools();
+            patrols();
             detour();
             garden();
             const squads=Array.from({length:18},(_,i)=>play(26+i));
             const detourGeared=Array.from({length:6},(_,i)=>play(38+i,true,true,6));
             const loss=play(10,false);
             const wins=Array.from({length:11},(_,n)=>play(n));
-            return {loss,wins,squads,detourGeared,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
+            const older=['jason','ramya','mei','luna','jarrod','gpt'];
+            const seniors=[play(11,true,false,4,older),play(11,true,true,6,older),play(11,true,true,6,older.slice(0,5))];
+            return {loss,wins,squads,detourGeared,seniors,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
         } finally {
             window.requestAnimationFrame=realRAF;
             window.cancelAnimationFrame=realCancel;
@@ -415,7 +471,8 @@ def run(browser):
             assert fight['win'] and 10<=fight['moves']<=22, (n,fight)
     assert {'Black Wind','Brush Fire'} <= set(results['cloud']['attacks'])
     assert results['cloud']['phases']==[0,1] and results['cloud']['reflected']>=1,results['cloud']
-    for cloud in [results['cloud'],results['cloudGeared']]:
+    for cloud in [results['cloud'],results['cloudGeared'],*results['seniors']]:
+        assert {'Thou shalt not kill','Thou shalt not make an image','Honor thy father and mother','Jacob'} <= set(cloud['attacks']),cloud
         assert cloud['win'] and {'Plant Seed','April Showers','Thunderhead'} <= set(cloud['attacks']),cloud
         assert 12<=cloud['moves']<=50,cloud
     for encounter, battle in enumerate(results['wins']):
@@ -435,4 +492,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS 12 core battles, 14 solo staff, 18 squads, Black Wind, seven allies, real loss, boss phases and both call choices')
+    print('PASS 12 core battles, 22 patrols, 18 squads, summons, commandments, portal separation and both call choices')

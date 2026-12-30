@@ -1,5 +1,5 @@
-/* The mascots take the field. Their heel line and walking frames share
-   the same 1× atlas in the corridors and on the battle floor. */
+/* The mascots take the field. Rooms and battles use the same walking
+   frames, drawn from the heels up on the same one-pixel grid. */
 'use strict';
 window.FarmSixFaculty=(()=>{
   const ids={knight:44,rider:45,barded:46,viking:47,horticulture:48,rawls:49,french:50,senior:51};
@@ -47,8 +47,8 @@ window.FarmSixFaculty=(()=>{
     sun='#fff29e',wine='#812045',red='#df3650',coral='#ff7367',mint='#88e3ba';
   // All figures face screen left. Sprite flipping also reverses the stride.
   function boot({r,line},x,step,plate){
-    const u=x+step,y=step?-4:-3;
-    line(x-1,-9,u-1,y,ink,4);line(x,-8,u,y,plate?steel:rust,2);
+    const u=x+step,y=step<0?-4:-3;
+    line(x-1,-9,u-1,y-1,ink,4);line(x,-8,u,y,plate?steel:rust,2);
     r(x-1,-7,3,2,plate?silver:orange);r(x-1,-7,2,1,plate?ice:gold);
     r(u-3,y,6,3,ink);r(u-2,y,4,2,plate?shade:brown);r(u-2,y,2,1,plate?ice:copper);
   }
@@ -103,25 +103,26 @@ window.FarmSixFaculty=(()=>{
     f([[-6,-16],[0,-18],[6,-16],[5,-8],[0,-4],[-5,-8]],ink);
     f([[-5,-15],[0,-17],[5,-15],[4,-9],[0,-5],[-4,-9]],gold);
     f([[-4,-14],[0,-16],[4,-14],[3,-9],[0,-7],[-3,-9]],field);
-    r(-2,-14,1,6,snow);line(-1,-11,2,-14,sun);line(-1,-12,2,-9,sun);
+    r(-2,-14,1,6,snow);line(-1,-12,1,-14,snow);line(-1,-11,1,-9,snow);
     r(-4,-15,4,1,sun);d.restore();
   }
   function horse(a,step,sway,casting,heavy){
     const {d,r,e,f,line}=a,coat=heavy?shade:rust,light=heavy?steel:copper,edge=heavy?ice:orange;
     const s=heavy?Math.sign(step):step;
     function leg(x,k,near){
-      const u=x+s*k,y=(k*s>0?-4:-3);
-      line(x-1,-14,u-1,y,ink,4);line(x,-13,u,y,near?light:coat,2);
+      const u=x+s*k+(near?-1:2),y=k*s>0?-5:-3,knee=x+(x>0?-1:1),tone=near?light:coat;
+      line(x-2,-15,knee-2,-10,ink,5);line(knee-1,-8,u-1,y-1,ink,4);
+      line(x-1,-14,knee-1,-9,tone,3);line(knee,-8,u,y,tone,2);
       r(u-2,y,5,3,ink);r(u-1,y,3,1,near?silver:shade);
-      if(heavy){r(x-1,-7,4,2,steel);r(x-1,-7,3,1,gold);}
+      if(heavy){r(knee-1,-7,4,2,steel);r(knee-1,-7,3,1,gold);}
     }
-    leg(-7,-1,false);leg(11,1,false);
+    leg(-6,-1,false);leg(11,1,false);
     f([[9,-19],[16,-18],[19,-14],[19+sway,-9],[22+sway,-6],[16,-7],[12,-13]],ink);
     line(13,-17,18+sway,-9,brown,2);line(14,-17,18+sway,-12,rust);
     d.save();d.translate(0,Math.abs(s)===2?-1:0);
     e(2,-15,14,7,ink);e(2,-15,13,6,coat);e(2,-17,12,4,light);
-    e(10,-15,5,5,light);r(9,-20,4,1,edge);
     leg(-10,1,true);leg(8,-1,true);
+    e(10,-15,5,5,light);r(9,-20,4,1,edge);line(6,-13,10,-11,coat);
     f([[-14,-12],[-18,-25],[-16,-31],[-12,-27],[-9,-28],[-4,-17],[-4,-12]],ink);
     f([[-13,-12],[-17,-24],[-15,-28],[-11,-26],[-6,-17],[-5,-12]],light);
     for(let i=0;i<4;i++)line(-11+i,-27+2*i,-8+i,-25+2*i,brown,2);
@@ -160,15 +161,12 @@ window.FarmSixFaculty=(()=>{
     line(5,-17,9+sway,-9,trim);box(-6,-17,12,11,cloth,ink,trim);
     r(-5,-9,10,2,brown);r(-1,-9,3,2,gold);
     e(-1,-22,7,7,ink);e(-1,-22,6,6,'#ce744d');r(-7,-23,10,5,'#ffbd79');
-    f([[-8,-20],[5,-21],[4,-14],[-2,-10],[-7,-15]],ink);
-    f([[-7,-19],[4,-20],[3,-14],[-2,-11],[-6,-15]],beard);
-    for(const j of [-5,-2,1])r(j,-18,1,j===-2?6:4,locks);
-    r(-7,-22,2,2,ink);r(-3,-22,2,2,ink);r(-8,-20,3,1,orange);
-    r(-5,-17,3,1,ink);r(-5,-18,4,1,locks);
-    if(odin){r(-4,-23,5,4,midnight);line(-3,-21,4,-24,ink);r(-7,-22,1,1,ice);}
-    e(-1,-25,7,5,ink);e(-1,-25,6,4,steel);e(-2,-26,4,3,silver);
+    r(-8,-20,3,1,orange);
+    e(-1,-26,7,4,ink);e(-1,-26,6,3,steel);e(-2,-27,4,2,silver);
     r(-8,-25,15,3,ink);r(-7,-24,13,1,gold);
-    r(-5,-29,2,7,ink);r(-5,-28,2,5,gold);r(-5,-28,1,3,sun);
+    r(-7,-22,10,3,'#ffa967');r(-7,-22,2,2,ink);r(-3,-22,2,2,ink);
+    r(-5,-29,2,8,ink);r(-5,-28,2,7,gold);r(-5,-28,1,3,sun);
+    if(odin){r(-3,-22,4,3,midnight);line(-3,-21,4,-24,ink);r(-7,-22,1,1,ice);}
     for(const k of [-1,1]){
       const x=k*6;
       line(x-1,-27,k*10-1,-31,ink,3);line(x,-26,k*10,-30,snow);
@@ -176,6 +174,15 @@ window.FarmSixFaculty=(()=>{
       if(god)line(x,-26,k*8,-31,trim,2);
     }
     const y=casting?-17:-12;
+    if(odin){
+      // A raven on the cloak, visible even when the spear is raised.
+      e(10,-23,3,2,ink);e(9,-26,2,2,ink);r(8,-26,1,1,gold);
+      r(6,-26,2,1,ink);line(11,-23,16,-19,ink,2);line(10,-23,13,-22,shade);
+    }
+    if(loki)for(const k of [-1,1]){
+      line(k*10,-30,k*6,-37,ink,2);line(k*10,-30,k*6,-37,gold);
+    }
+    line(-6,-15,-11,y-1,ink,3);line(-7,-14,-11,y,cloth,2);d.save();d.translate(-4,0);
     line(-10,y-11,-7,y+6,ink,3);line(-9,y-10,-6,y+6,orange);e(-8,y,2,2,ink);e(-8,y,1,1,copper);
     if(odin||loki){
       line(-10,y-17,-9,y-5,gold,2);
@@ -189,6 +196,12 @@ window.FarmSixFaculty=(()=>{
       f([[-9,y-10],[-14,y-12],[-15,y-8],[-14,y-5],[-9,y-8]],steel);
       r(-15,y-10,1,4,ice);r(-14,y-11,1,2,snow);
     }
+    d.restore();
+    // Loose forked beard in front of the tunic and behind the shield.
+    f([[-8,-20],[-3,-19],[2,-21],[3,-14],[-2,-9],[-4,-11],[-6,-10]],ink);
+    f([[-7,-19],[-3,-18],[2,-20],[2,-15],[-2,-10],[-4,-13],[-6,-11]],beard);
+    for(const j of [-6,-3,0])r(j,-18,1,j===-3?6:4,locks);
+    r(-5,-17,3,1,ink);r(-5,-18,4,1,locks);
     e(5,-12,7,7,ink);e(5,-12,6,6,gold);e(5,-12,5,5,cloth);
     for(let i=0;i<4;i++){
       d.save();d.translate(5,-12);d.rotate(i*Math.PI/2);
@@ -202,19 +215,26 @@ window.FarmSixFaculty=(()=>{
     if(!sheets.has(id))sheets.set(id,FarmSprites.create({...AvatarMaker.preset(0,look.sex),hat:0,
       shirt:1,pantsColor:'#363047',shoeColor:'#352233',glasses:0,...look},0,look.age));
     const body=sheets.get(id),sprite=body.frame('left',frame);
-    const width=({rawls:27,french:30,senior:21})[id]||24;
-    d.drawImage(sprite,-12,-31);
-    const bottom=-17+body.headOffset;
-    if(width!==24)d.drawImage(sprite,0,31+bottom,24,9,-Math.round(width/2),bottom,width,9);
+    // Keep the standard face and foot cycle. Give each coat its own cut.
+    const width=({rawls:32,french:40,senior:19})[id]||24;
+    const seam=14+body.headOffset;
+    d.drawImage(sprite,0,0,24,seam,-12,-31,24,seam);
+    d.drawImage(sprite,0,seam,24,9,-Math.round(width/2),seam-31,width,9);
+    d.drawImage(sprite,0,seam+9,24,23-seam,-12,seam-22,24,23-seam);
     if(id==='rawls'||id==='french'){
       const gray=id==='french',dark=gray?shade:ink,light=gray?silver:'#463348';
       const y=body.headOffset-28-(frame===2||frame===4?1:0);
       for(const [x,j] of [[-5,1],[-2,0],[1,-1],[4,0],[5,3],[5,6],[5,8],...(gray?[[5,10],[4,12]]:[])]){
         e(x,y+j,2,2,dark);r(x-1,y+j-1,2,1,light);r(x-1,y+j,1,1,light);
       }
+      // Fitted cardigan, turned back cuff and a small collar pin.
+      const back=gray?6:4;
+      r(back-1,y+14,2,7,ink);r(back-2,y+14,2,6,look.shirtColor);
+      r(back-3,y+20,3,1,gray?midnight:wine);r(-3,y+13,2,1,gold);
       if(gray){e(-4,y+6,3,3,ink);e(-4,y+6,2,2,ice);r(-5,y+5,1,2,ink);r(-2,y+5,4,1,ink);}
     }
     const h=casting?-17:-12;
+    line(-2,-14,-8,h+1,ink,3);line(-2,-14,-8,h+1,look.shirtColor,2);
     if(id==='horticulture'){
       line(-9,h,-9,h-6,'#286443');e(-11,h-6,2,1,'#529d39');e(-7,h-7,2,1,'#a1cf4a');
       r(-9,h-8,1,2,mint);box(-12,h-2,7,6,rust,ink,orange);r(-12,h-2,7,1,copper);
@@ -224,26 +244,40 @@ window.FarmSixFaculty=(()=>{
       if(id==='senior'){r(-9,h,4,1,ink);r(-9,h+2,2,1,red);}
       else{r(-8,h-1,2,5,snow);r(-6,h-1,2,5,red);}
     }
+    r(-7,h+1,4,3,brown);r(-7,h+1,3,2,look.skin);r(-7,h+1,2,1,'#ffc492');
+  }
+  // The big horses are a few hundred brush strokes each. Cache only the
+  // finite combinations of stride and plume, never one image per tick.
+  const frames=new Map();
+  function figure(id,frame,sway,casting){
+    const key=id+':'+frame+':'+sway+':'+Number(casting);
+    if(frames.has(key))return frames.get(key);
+    const image=document.createElement('canvas');
+    image.width=60;image.height=54;
+    const a=FarmPlacesArt.kit(image),{d}=a,step=[0,-2,0,2,0][frame];
+    d.translate(34,52);
+    if(id==='knight')knight(a,step,sway,casting,false,false);
+    else if(id==='rider'||id==='barded')horse(a,step,sway,casting,id==='barded');
+    else if(staff[id])teacher(a,id,frame,casting);
+    else if(id==='jacob'){
+      if(!sheets.has(id))sheets.set(id,FarmSprites.create({...AvatarMaker.preset(0,'Male'),hair:6,hairColor:'#3d1e1a',
+        hat:0,glasses:0,facial:4,shirt:1,shirtColor:'#db9944',pantsColor:'#784532',skin:'#b5683a'},0,43));
+      d.drawImage(sheets.get(id).frame('left',frame),-12,-31);
+      a.line(-11,-22,-9,0,ink,2);a.line(-11,-22,-9,0,gold);a.line(-11,-22,-8,-24,gold,2);
+    }else norse(a,id,step,sway,casting);
+    frames.set(key,image);return image;
   }
   function draw(d,id,x,y,t=0,{face='left',walking=false,casting=false}={}){
     if(!(id in ids)&&!['jacob','ramyaParents','jasonParents','thor','odin','loki'].includes(id))return false;
     const heavy=id==='barded',frame=walking?1+Math.floor(t*(heavy?1.5:8))%4:casting?1:0;
-    const step=[0,-2,0,2,0][frame],sway=Math.round(Math.sin(t*4));
+    const sway=staff[id]?0:Math.round(Math.sin(t*4));
     d.save();d.translate(Math.round(x),Math.round(y));if(face==='right')d.scale(-1,1);
-    const a=FarmPlacesArt.kit(d.canvas);
-    if(id==='knight')knight(a,step,sway,casting,false,false);
-    else if(id==='rider'||heavy)horse(a,step,sway,casting,heavy);
-    else if(staff[id])teacher(a,id,frame,casting);
-    else if(id==='jasonParents'||id==='ramyaParents'){
+    d.imageSmoothingEnabled=false;
+    if(id==='jasonParents'||id==='ramyaParents'){
       const j=id==='jasonParents';
       FarmSixArt.shade(d,j?'mark':'satish',6,-4,t);
       FarmSixArt.shade(d,j?'susie':'roopa',-6,0,t);
-    }else if(id==='jacob'){
-      if(!sheets.has(id))sheets.set(id,FarmSprites.create({...AvatarMaker.preset(0,'Male'),hair:6,hairColor:'#3d1e1a',
-        facialHair:3,shirtColor:'#db9944',pantsColor:'#784532',skin:'#b5683a'},0,43));
-      d.drawImage(sheets.get(id).frame('left',frame),-12,-31);
-      a.line(-11,-22,-9,0,ink,2);a.line(-11,-22,-9,0,gold);a.line(-11,-22,-8,-24,gold,2);
-    }else norse(a,id,step,sway,casting);
+    }else d.drawImage(figure(id,frame,sway,casting),-34,-52);
     d.restore();return true;
   }
   return {ids,install,draw};

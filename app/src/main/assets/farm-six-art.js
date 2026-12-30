@@ -259,7 +259,7 @@ window.FarmSixArt=(()=>{
         // Each pupil sits against its own outer lid.
         e(eye,-1,4,3,soot);e(eye,-1,3,2,chalk);r(k,-1,1,2,chalk);
         const pupil=eye+k*2;
-        e(pupil,-1,1,2,red);r(pupil,-2,1,3,soot);r(pupil+k,-2,1,1,gold);
+        e(pupil,-2,1,2,red);r(pupil,-3,1,3,soot);r(pupil+k,-3,1,1,gold);
       }
       l(k*8,3,k*6,5,bone);
     }

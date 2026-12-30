@@ -36,7 +36,7 @@ window.FarmSixPhoto=(()=>{
     const crowd=held?0:Math.max(0,1-abs(88-p.x)/56);
     const spread=18+round(8*crowd);
     const actor=(id,x,y,face,pose='idle')=>FarmSixArt.draw(d,id,x,y,t,{
-      face,pose,look:id==='jason'||id==='jarrod'?'plain':'high'});
+      face,pose,look:'high'});
     // Brian has to get from the timer to his spot between the other two.
     const progress=Math.min(1,run/.88);
     const x=round(139-51*progress);
