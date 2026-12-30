@@ -18,7 +18,7 @@ window.FarmSixWalk=(()=>{
   // Last frame of the portal walk. The other entrances are a narrow
   // auditorium aisle, the dock and the hall, with room to stand in pairs.
   const arrival={jason:[0,0],jarrod:[-24,4],mei:[23,12],ramya:[-46,12],luna:[45,7]};
-  const pairs={jarrod:[-22,20],ramya:[-22,-14],mei:[22,-14],luna:[22,18],gpt:[41,9],yhwh:[-42,3]};
+  const pairs={mandi:[-40,28],judy:[41,30],jarrod:[-22,20],ramya:[-22,-14],mei:[22,-14],luna:[22,18],gpt:[41,9],yhwh:[-42,3]};
   const young={2:[[332,233],[366,232]]};
   const friends=[['ramya',191,147],['mei',208,161],['jarrod',221,133],['luna',241,136],['gpt',267,150]];
 
@@ -27,8 +27,8 @@ window.FarmSixWalk=(()=>{
   const paths={
     1:[[44,196,294,154,19],[45,478,642,152,25],[46,524,528,277,.75],[15,168,266,333,17]],
     2:[[44,287,410,114,16],[45,575,700,187,26]],
-    3:[[47,96,198,341,22],[47,456,584,354,24],[48,288,348,199,15],
-      [49,63,154,223,16],[49,545,623,207,18],[50,41,140,386,17],
+    3:[[47,96,198,341,22],[47,456,584,354,24],[48,820,945,104,15],
+      [49,106,185,124,16],[49,545,623,207,18],[50,41,140,386,17],
       [51,432,519,137,13],[23,341,437,427,18]]
   };
   const routesByMap=new Map();
@@ -49,7 +49,8 @@ window.FarmSixWalk=(()=>{
   }
   function create({index,x,y,points,trigger,nearby,cast,roam,area}){
     const map=area||FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
-    const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
+    const leader=area?.leader||'jason';
+    const roster=()=>cast?cast().filter(id=>id!==leader):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
     let pad=0,side=0,width=W,cameraX=0,cameraY=0,face='up',held=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
@@ -74,11 +75,10 @@ window.FarmSixWalk=(()=>{
       const cell=u+v*map.w;
       if(!floor[cell]){
         const blocked=!map.walk(u,v)||teens.some(([a,b])=>(a-u)**2+(b-v)**2<17**2)
-          ||classmates.some(q=>(q.x-u)**2+(q.y-v)**2<10**2)
           ||index===5&&friends.some(([,a,b])=>(a-u)**2+(b-v)**2<10**2);
         floor[cell]=blocked?-1:1;
       }
-      return floor[cell]>0;
+      return floor[cell]>0&&!classmates.some(q=>(q.x-u)**2+(q.y-v)**2<10**2&&!roster().includes(q.id));
     }
     // Visit every crossed cell, including the sliver beside a seat corner.
     // This keeps a shortcut safe at any frame rate and fractional start.
@@ -166,7 +166,7 @@ window.FarmSixWalk=(()=>{
       const a=u/SCALE+cameraX,b=v/SCALE+cameraY;
       const other=past.find(q=>Math.abs(q.x-a)<11&&b>=q.y-29&&b<=q.y+4);
       if(other){stop();warn(other);return;}
-      const pupil=classmates.find(q=>Math.abs(q.x-a)<12&&b>=q.y-31&&b<=q.y+4);
+      const pupil=classmates.find(q=>!roster().includes(q.id)&&Math.abs(q.x-a)<12&&b>=q.y-31&&b<=q.y+4);
       // Only a nearby point responds to an interaction. Tapping the ground
       // walks a straight line. There is no pathfinder around walls or guards.
       for(const p of points()){
@@ -390,8 +390,8 @@ window.FarmSixWalk=(()=>{
       const actors=partyAt(dt);
       if(index===3&&!roster().includes('gpt')&&speaker==='gpt')actors.push({id:'gpt',x:x+pairs.gpt[0],y:y+pairs.gpt[1],face:'left'});
       const who=!playing&&classmates.find(q=>q.id===speaker||q.i===near);
-      actors.push({id:'jason',x,y,face:who?facing(who.x-x,who.y-y):face});
-      for(const pupil of classmates)actors.push({...pupil,standing:true});
+      actors.push({id:leader,x,y,face:who?facing(who.x-x,who.y-y):face});
+      for(const pupil of classmates)if(!roster().includes(pupil.id))actors.push({...pupil,standing:true});
       for(const other of past)actors.push({...other,face:other.speed>0?'right':'left',young:true,walking:true});
       teens.forEach(([u,v],i)=>actors.push({id:i?'jarrod':'jason',young:true,x:u,y:v,face:i?'left':'right'}));
       for(const p of list){
@@ -407,10 +407,10 @@ window.FarmSixWalk=(()=>{
         let pose=speaking?'talk':'idle';
         if(playing&&actor.walking)pose='walk';
         else if(playing&&moving&&!young&&!actor.standing&&(index!==5||id==='jason'))pose='walk';
-        else if(id==='jarrod'&&!young&&!speaking&&index!==5&&t%11<.85)pose='cough';
-        const look=index===3&&(young||actor.standing)?'high':young?'teen':id==='yhwh'?'cloud':'plain';
+        else if(id==='jarrod'&&!area?.leader&&!young&&!speaking&&index!==5&&t%11<.85)pose='cough';
+        const look=(id==='mandi'||id==='judy'||index===3&&(young||actor.standing))?'high':young?'teen':id==='yhwh'?'cloud':'plain';
         FarmSixArt.draw(d,id,u,v,t,{look,pose,face:speaking?'down':actor.face});
-        if(speaking||id==='jason'&&!young&&playing){
+        if(speaking||id===leader&&!young&&playing){
           const py=round(v)-(id==='luna'?32:young?34:40)+round(sin(t*5));
           a.f([[u-5,py],[u+6,py],[u,py+7]],ink);
           a.f([[u-3,py+1],[u+4,py+1],[u,py+5]],speaking?white:gold);

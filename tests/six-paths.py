@@ -64,7 +64,7 @@ def run(browser):
         if(picked!==0)throw Error('Tap missed Jarrod’s speech bubble');
         return all;
     }""")
-    assert [len(d['lengths']) for d in report] == [13,10,12]
+    assert [len(d['lengths']) for d in report] == [14,10,15], report
     assert not errors, errors
     page.close()
 
@@ -73,4 +73,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS 35 stops, 11 actors and alternate crossings on the school maps')
+    print('PASS 39 stops, 11 actors and alternate crossings on the school maps')

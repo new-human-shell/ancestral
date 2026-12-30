@@ -1920,6 +1920,7 @@ window.FarmGame=(()=>{
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
       if(area==='neighbor-jarrod-up'&&!lead&&distance>0)approachJarrod();
+      if(!lead&&!sitting)FarmSixChange.step({area,map,player,clock,distance:destination?.hit?0:distance,groundClear,profile:model.profile});
       const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33)||
         (map?.youngerJason&&FarmLife.role==='jason'&&!FarmYears.future()&&dist(player,map.youngerJason)<29?map.youngerJason:null);
       if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
@@ -2349,7 +2350,7 @@ window.FarmGame=(()=>{
       const custom=cfg.sprite(person,face,pose);
       if(custom)return custom;
     }
-    const id=spriteKey(person,asleep);
+    const id=spriteKey(person,asleep)+(person.streetTint||'');
     if(!actorSprites.has(id)){
       const appearance=typeof appearanceFor==='function'?appearanceFor(person):person.appearance||{};
       const age=typeof currentAge==='function'?currentAge(person):null;
@@ -2565,6 +2566,7 @@ window.FarmGame=(()=>{
       embracing=window.FarmChildWorld?.paint?.({p,d,area,time,actors:localActors(),clock,player,sprites});
       window.FarmLater?.paint?.({p,d,area,time,clock,sprites});
       window.FarmFootsteps?.paint?.({d,area,map,clock,sprites});
+      FarmSixChange.paint(d,map,clock,sprites);
       window.FarmBackroad?.paint?.({area,map,time,d,clock,sprites});
       window.FarmPassing?.paint?.({d,p,area,map,time,clock,sprites,actors:localActors(),player,camera,width,height,sitting,near,selected,moving});
       window.FarmMidnight?.paint?.({area,map,time,d,clock,sprites});
@@ -2602,7 +2604,7 @@ window.FarmGame=(()=>{
     const squareMile=FarmClimate.cityRain(area,player);
     if(!squareMile)FarmClimate.paint(p,area||scene,time,clock,player,camera,width,height);
     const self=sitting?.asleep?{...player,id:model.profile.id,seat:1,asleep:true,role:'jason'}:player;
-    const traveler=FarmYears.player(model.profile,area);
+    const traveler=FarmSixChange.dress(FarmYears.player(model.profile,area));
     const sky=weather.prepare({d,p,area:area||scene,map,camera,width,height,clock,time,day:sharedDay(),dropSeeds,
       role:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),player,profile:traveler,actors:visible});
     prayer=sky?.prayer;

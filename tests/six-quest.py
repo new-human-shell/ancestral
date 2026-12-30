@@ -9,6 +9,7 @@ def run(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
     p.set_default_timeout(4000)
     p.evaluate(Path(__file__).with_name('six-path-driver.js').read_text())
+    p.evaluate(Path(__file__).with_name('six-college-driver.js').read_text())
     p.evaluate("""() => {
       // Accelerate animation frames, not scene state, choices or rewards.
       const calls=new Map();
@@ -40,11 +41,11 @@ def run(browser):
       window.role=()=>modal.querySelector('.six-game').dataset.six;
       window.heard=[];
       window.dialogue=()=>{
-        for(let i=0;i<2000;i++){
+        for(let i=0;i<5000;i++){
           const text=modal.innerText;heard.push(text);
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
-          if(['reveal','stretch','storm','rift','montage'].includes(role())){
-            for(let j=0;j<240&&['reveal','stretch','storm','rift','montage'].includes(role());j++)timeStep();
+          if(['reveal','stretch','storm','rift','record','montage'].includes(role())){
+            for(let j=0;j<240&&['reveal','stretch','storm','rift','record','montage'].includes(role());j++)timeStep();
             continue;
           }
           if(role()==='trailer'){
@@ -60,6 +61,10 @@ def run(browser):
             walk(220,148);pick('#farm-action');
             for(let j=0;j<150;j++)timeStep();
             pick('[data-trailer=continue]');continue;
+          }
+          if(role()==='college'){collegePilot();timeStep();continue;}
+          if(role()==='costume'){
+            pick('[data-change=shirtColor]');pick('[data-change=wear]');timeStep();continue;
           }
           if(role()==='garden'){
             sixPilot.garden();timeStep();
@@ -123,7 +128,7 @@ def run(browser):
             modal.querySelectorAll('.six-controls button')[1].click();
             if(role()!=='bag')throw Error('Missing recruit gear');
             handleBack();
-            if(role()!=='say'||!modal.innerText.includes('HOGGARD HIGH'))
+            if(role()!=='record')
               throw Error('Back skipped recruitment exit '+modal.innerText);
             continue;
           }
@@ -147,7 +152,7 @@ def run(browser):
           const s=fight.inspect();
           if(j===0){
             const has=id=>s.heroes.some(u=>u.id===id);
-            if(s.encounter===11&&(!has('gpt')||!has('jarrod')||has('yhwh')))throw Error('Wrong party at the last bell');
+            if(s.encounter===11&&(!has('judy')||!has('gpt')||!has('jarrod')||has('yhwh')))throw Error('Wrong party at the last bell');
             if(s.encounter===9&&(has('jarrod')||!has('yhwh')))throw Error('Missing split');
             if(s.encounter===10&&(!has('jarrod')||!has('yhwh')))throw Error('Not reunited');
           }
@@ -157,10 +162,11 @@ def run(browser):
           if(s.action){timeStep(2800);continue;}
           const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
           for(let i=0;i<live.length&&fight.inspect().target!==live[0].slot;i++)action('target');
-          const order=[...s.heroes].sort((a,b)=>hp(a)-hp(b)),heal=order.filter(u=>hp(u)<.6).length>=3;
-          const can=id=>order.some(u=>u.id===id&&u.hp>0&&!u.bowed&&id!==s.actor);
+          const order=[...s.heroes].filter(h=>!h.chosen).sort((a,b)=>hp(a)-hp(b)),heal=order.filter(u=>hp(u)<.6).length>=3;
+          const can=id=>order.some(u=>u.id===id&&u.hp>0&&!u.held&&!u.chosen&&!u.bowed&&id!==s.actor);
           const choose=(v,id)=>{action(v);pick('[data-ally="'+id+'"]');};
-          if(!s.guard&&s.next.startsWith('Next')&&s.next.includes('→ All'))action('guard');
+          if(s.heroes.length===1)action('hit');
+          else if(!s.guard&&s.next.startsWith('Next')&&s.next.includes('→ All'))action('guard');
           else if(heal&&s.bond>=2&&s.actor==='mei')action('solo');
           else if(heal&&s.bond>=3&&can('mei'))choose('pair','mei');
           else if(s.snacks&&!order[0].hp)choose('snack',order[0].id);
@@ -174,7 +180,7 @@ def run(browser):
         for(let j=0;j<16;j++){
           const prev=FarmLife.get('sixFeetApart'),id=10*prev.map+i;
           navigate(i);dialogue();
-          for(let k=0;k<14&&role()==='battle';k++){combat();dialogue();}
+          for(let k=0;k<44&&role()==='battle';k++){combat();dialogue();}
           const curr=FarmLife.get('sixFeetApart');
           if(curr.done.includes(id))return 0;
         }
@@ -227,6 +233,7 @@ def run(browser):
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and set(result['wins'])==set(range(12)),result
     # On foot a patrol can touch us before we reach the intended chest.
     assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,8,11,9,10]
+    assert result['college']['completed'] and not result['atCollege'],result
     assert result['trailer']['completed'] and not result['split'],result
     assert len(set(result.get('patrols',[])))==result.get('skirmishes',0),result
     assert result['yard']['completed'] and result['exchange']['completed']

@@ -332,7 +332,7 @@ window.FarmJarrod=(()=>{
   }
   function meet(p,t=FarmDay.time()){
     const isJarrod=p.id==='past:neighbor-jarrod';
-    if(isJarrod&&FarmLife.role==='jason'){FarmSixQuest.open();return true;}
+    if(isJarrod&&['jason','ramya','mei','jarrod'].includes(FarmLife.role)){FarmSixQuest.open();return true;}
     const holiday=christmas2026(t),gig=!holiday&&FarmWilmingtonMusic.showtime(t);
     if(gig?.live&&!isJarrod)return FarmPage.scene(p.name,'“He’s playing guitar on '+gig.name+' until ten. You can still catch them.”',[end]);
     const line=holiday&&!isJarrod?'He’s upstairs. I took him a cup of tea an hour ago. Bet it’s still there.':FarmPage.turn(p.id,isJarrod?[

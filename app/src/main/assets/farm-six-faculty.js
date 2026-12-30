@@ -267,7 +267,37 @@ window.FarmSixFaculty=(()=>{
     }else norse(a,id,step,sway,casting);
     frames.set(key,image);return image;
   }
-  function draw(d,id,x,y,t=0,{face='left',walking=false,casting=false}={}){
+  const visitors=new Map();
+  function visitor(d,id,t,casting,v){
+    const mom=id==='judyMom',date=id==='ramyaDate',key=id+v;
+    if(!visitors.has(key)){
+      const look={...AvatarMaker.preset(0,mom?'Female':'Male'),hair:mom?17:[3,6,1][v],
+        skin:mom?'#d4cea7':date?'#8f8559':'#c0b899',hairColor:mom?'#544150':date?'#261f31':'#56332d',
+        glasses:mom||v===1?1:0,facial:mom?0:[0,1,4][v],hat:0,
+        shirt:mom?11:1,shirtColor:mom?'#884976':['#4c5e9a','#346a6a','#9a4943'][v],pantsColor:'#353043'};
+      visitors.set(key,FarmSprites.create(look,0,mom?47:22));
+    }
+    const {e,r,line,box}=FarmPlacesArt.kit(d.canvas);
+    e(0,0,9,2,'#21152d82');
+    d.drawImage(visitors.get(key).frame('left',casting?1:0),-12,-31);
+    for(const x of [-7,-3]){r(x,-21,3,3,ink);r(x,-20,2,1,mint);}
+    const x=casting?-16:-10;
+    line(-3,-10,x,-13,ink,4);line(-3,-10,x,-13,'#aaba83',2);
+    if(mom){
+      box(x-3,-19,8,10,snow,ink,ice);r(x-1,-16,4,1,red);r(x-1,-14,3,1,red);
+    }else{
+      line(x,-9,x-2,-19,mint,1);e(x-1,-16,2,1,azure);e(x-2,-20,3,3,ink);e(x-2,-20,2,2,coral);
+      r(x-3,-21,1,1,snow);
+      const y=-31-Math.round(Math.sin(t*4)*2);
+      r(6,y,2,2,red);r(9,y,2,2,red);r(7,y+2,3,1,red);r(8,y+3,1,1,red);
+    }
+  }
+  function draw(d,id,x,y,t=0,{face='left',walking=false,casting=false,variant=0}={}){
+    if(id==='change'&&window.FarmSixChange){FarmSixChange.draw(d,x,y,t,true,face);return true;}
+    if(['judyMom','ramyaDate','judyDate'].includes(id)){
+      d.save();d.translate(Math.round(x),Math.round(y));if(face==='right')d.scale(-1,1);
+      visitor(d,id,t,casting,variant);d.restore();return true;
+    }
     if(!(id in ids)&&!['jacob','ramyaParents','jasonParents','thor','odin','loki'].includes(id))return false;
     const heavy=id==='barded',frame=walking?1+Math.floor(t*(heavy?1.5:8))%4:casting?1:0;
     const sway=staff[id]?0:Math.round(Math.sin(t*4));

@@ -282,6 +282,24 @@ window.FarmSixSynth=(()=>{
     const fx=(v,n,len,g,to=n,wait=0)=>tone(out,v,n,at+wait,len,g,to);
     const run=(v,notes,q,g)=>notes.forEach((n,j)=>fx(v,n,q*1.45,g,n,j*q));
     switch(key){
+      case 'band':{
+        // Two bars of swung eighths, in E. The guitar leaves the second
+        // half of each phrase to a pair of horns.
+        const beat=.395;
+        for(const [i,n] of [40,47,49,50,45,43,42,40].entries()){
+          const stamp=i*beat;
+          fx('bass',n,.25,.24,n,stamp);
+          dust(out,at+stamp,.08,5400,.105);
+          if(i%2)dust(out,at+stamp,.16,1800,.22);
+          else fx('sine',48,.14,.33,30,stamp);
+          for(const k of [52,56,62])fx('guitar',k+(i>=4&&i<6?5:0),.09,.08,k+(i>=4&&i<6?5:0),stamp+.255);
+        }
+        for(const [delay,n,len] of [[0,64,.13],[.66,67,.09],[1,68,.17],[2,71,.14],[2.66,69,.18],[3,67,.23],[4.66,64,.08],[5,69,.28],[6.66,67,.11],[7,64,.47]]){
+          fx('brass',n-.45,len,.16,n,delay*beat);
+          fx('horn',n-12,len,.13,n-12,delay*beat);
+        }
+        break;
+      }
       case 'rattle':
         // Irregular pairs of dry ticks inside a low rolling gust.
         for(const [i,delay] of [0,.034,.13,.18,.33,.57,.592,.72].entries()){

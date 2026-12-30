@@ -106,7 +106,7 @@ window.FarmSixRoomCast=(()=>{
     d.restore();
   }
   function create(){
-    const people=new Map();
+    const people=new Map(),clothes={};
     function schoolmate(id,high){
       const age=high?17:13;
       if(Object.hasOwn(classmates,id)||girls.includes(id)){
@@ -133,14 +133,15 @@ window.FarmSixRoomCast=(()=>{
       if(!people.has(key)){
         const actor=student?schoolmate(id,lookName==='high'):person(id),legacy=Number(actor.avatar)||0;
         const age=(!student&&typeof currentAge==='function'?currentAge(actor):actor.age)??ages[id];
-        const look=!student&&typeof appearanceFor==='function'?appearanceFor(actor):actor.appearance;
+        const appearance=!student&&typeof appearanceFor==='function'?appearanceFor(actor):actor.appearance;
+        const look=clothes[id]?{...appearance,...clothes[id]}:appearance;
         // Borrow only the stock short limb lengths on the walking sheet.
         // Both officers keep adult records, faces and conversation portraits.
         const body=FarmSprites.create(id==='deputy'?{...look,visualAge:3}:look,legacy,age,false,actor.whorl);
         const card=AvatarMaker.worldSprite(look,legacy,age);
         const officer=Object.hasOwn(officers,id);
         if(officer)badge(card.getContext('2d'),30,37);
-        people.set(key,{body,card,top:officer||look.pendant==='chai'?2:0});
+        people.set(key,{body,card,look,top:officer||look.pendant==='chai'?2:0});
       }
       return people.get(key);
     }
@@ -191,7 +192,11 @@ window.FarmSixRoomCast=(()=>{
       }
       d.restore();
     }
-    return {draw,portrait,gift};
+    function dress(id,patch){
+      clothes[id]=patch;
+      for(const key of [id,'high'+id,'teen'+id])people.delete(key);
+    }
+    return {draw,portrait,gift,dress,look:id=>member(id).look};
   }
   return {create};
 })();

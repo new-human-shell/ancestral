@@ -54,3 +54,10 @@
   font:500 clamp(14px,4vw,18px)/1.27 system-ui,sans-serif;
 }
 .sb-team .sb-bowed{background:#492d52;box-shadow:inset 0 0 0 1px #b883c4;color:#ebc7ff}
+.sb-actions.sb-arts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.street-look, .street-buttons{display:flex;align-items:center;justify-content:center;gap:.5rem;margin:5px auto;}
+.street-look canvas{width:64px;height:72px;image-rendering:pixelated;background:#2d3d48;border:2px solid #b1aa80;}
+.street-look>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.street-editor{padding:12px;text-align:center;}
+.street-editor button{background:#395956;color:#ffe6ae;border:2px solid #8eaa89;border-radius:5px;padding:8px;font:inherit;min-height:42px;}
+.street-look button:before{display:inline-block;content:"";width:14px;height:14px;background:var(--cloth);border:1px solid #edcf9e;vertical-align:middle;margin-right:6px;}

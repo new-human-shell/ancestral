@@ -15,7 +15,7 @@ def run(browser):
         if (modal.open) closeModal();
         showModal('Friday at Six', 'six', '<div class="six-game"><canvas width="352" height="216"></canvas><div class="six-controls"></div></div>', () => {});
         const canvas = modal.querySelector('canvas'), controls = modal.querySelector('.six-controls');
-        window.launchFight = (encounter, items=false, roster=null, detourLevel=5, round=0) => {
+        window.launchFight = (encounter, items=false, roster=null, detourLevel=5, round=0, extraSnack=false) => {
             window.fight?.stop();
             const names = ['jason','ramya','mei','luna','jarrod','gpt','yhwh'];
             const patrol=encounter>=44,squad=encounter>=26&&!patrol,detour=encounter>=38&&squad;
@@ -30,7 +30,7 @@ def run(browser):
             }));
             window.result = [];window.lastPhase=0;window.fanfares=0;
             const room=squad?chapter:skirmish?(middle?1:3):1+Math.floor(encounter/3);
-            window.fight = FarmSixBattle.start({canvas,controls,party,encounter,skirmish,round,
+            window.fight = FarmSixBattle.start({canvas,controls,party,encounter,skirmish,round,extraSnack,
                 victory:skirmish?()=>fanfares++:null,
                 background:encounter===11?FarmSixStorm.arena:(d,t)=>FarmSixPlaces.arena(d,room,t,6),
                 finalPhase:()=>lastPhase++,
@@ -266,6 +266,76 @@ def run(browser):
                 throw Error('Overlapping friends after separation');
             fight.stop();
         }
+        function classmates(){
+            const everyone=['jason','ramya','mei','luna','jarrod','gpt','judy','mandi'];
+            const now=performance.now;
+            performance.now=()=>clock;
+            for(const [action,name] of Object.entries({paint:'Art',cut:'Cut',requiem:'Requiem',love:'I love you, I love you'})){
+                launchFight(50,false,everyone);
+                const team=fight.inspect().heroes;
+                if(team.length!==8||team.some(u=>team.some(v=>u!==v&&Math.abs(u.x-v.x)<36&&Math.abs(u.y-v.y)<60)))
+                    throw Error('Guests overlap');
+                tap('guard');frame(clock+=1500);
+                tap('hit');frame(clock+=1500);
+                frame(clock+=1700);
+                if(fight.inspect().actor!=='judy')throw Error('Missing Judy');
+                tap('solo');
+                if(fight.inspect().move!=='Dreidel')throw Error('Missing Dreidel');
+                frame(clock+=430);frame(clock+=1300);
+                tap('arts');
+                if(fight.inspect().mode!=='arts')throw Error('Missing art menu');
+                const panel=modal.querySelector('.sb-panel');
+                for(const w of [280,320,390]){
+                    panel.style.width=w+'px';
+                    if(panel.offsetHeight>210||[...panel.querySelectorAll('button,.sb-team>div')].some(b=>b.scrollWidth>b.clientWidth))
+                        throw Error('Cramped guest menu at '+w);
+                }
+                fight.input('back');
+                if(fight.inspect().mode!=='main')throw Error('Arts menu stuck');
+                if(fight.inspect().bond<3)throw Error('No Bond');
+                tap('arts');tap(action);
+                if(fight.inspect().move!==name)throw Error('Missing '+name);
+                frame(clock+=540);frame(clock+=360);frame(clock+=1500);
+                fight.stop();
+            }
+            performance.now=now;
+        }
+        function college(){
+            const now=performance.now;
+            performance.now=()=>clock;
+            // Any of the four solo travellers can reach the next scene,
+            // even with no lunch, no healing, and no Double partner.
+            for(const id of ['jason','ramya','mei','jarrod']){
+                for(const n of [...Array.from({length:14},(_,i)=>i+12),52]){
+                    launchFight(n,false,[id],4,0,3);
+                    if(fight.inspect().snacks!==5)throw Error('Lost packed lunches');
+                    let touched=false;
+                    for(let j=0;j<50&&!fight.inspect().done;j++){
+                        const s=fight.inspect();
+                        if(!s.action)tap('hit');
+                        else if(s.move==='Needle'&&s.heroes[0].illness)touched=true;
+                        frame(clock+=500);
+                    }
+                    const s=fight.inspect();
+                    if(s.outcome!=='win'||s.heroes[0].illness||n===52&&!touched)
+                        throw Error('Campus solo failed for '+id+' in '+n);
+                    fight.stop();
+                }
+            }
+            for(const [i,id] of ['mei','luna'].entries()){
+                launchFight(52,false,['jason','ramya',id],4,i);
+                tap('hit');frame(clock+=1200);tap('hit');frame(clock+=1200);
+                if(!fight.inspect().heroes.some(u=>u.illness===(i?'HIV':'Hepatitis B')))throw Error('No status');
+                frame(clock+=550);frame(clock+=1300);tap('solo');
+                if(fight.inspect().heroes.some(u=>u.illness)||fight.inspect().move!=='White Magic')
+                    throw Error('No white magic for '+id);
+                frame(clock+=1700);
+                for(let j=0;j<3&&fight.inspect().action;j++)frame(clock+=2100);
+                fight.input('back');
+                if(!result.length||result[0]||fight.inspect().heroes.some(u=>u.illness))throw Error('Cannot run from Change');
+            }
+            performance.now=now;
+        }
         function detour(){
             // Allow each opening combination to land without a shield.
             for(const [i,[title,move,count]] of [
@@ -312,6 +382,12 @@ def run(browser):
                 }
                 if (s.action) {
                     attacks.add(s.move);
+                    if(['J-Date','Arranged Marriage','Birthright'].includes(s.move)){
+                        const role=s.move==='Birthright'?'chosen':'date',id=s.move==='Arranged Marriage'?'ramya':'judy';
+                        const friend=s.heroes.find(u=>u.id===id);
+                        if(role==='date'?!friend.held:!friend.chosen)throw Error('Missing '+s.move+' effect');
+                        if(!s.enemies.some(u=>u.role===role&&u.child===id&&u.hp))throw Error('No summoned '+role);
+                    }
                     if(s.move==='Black Wind'&&boss.exposed)reflected++;
                     if(n===11&&!roster&&modal.innerText.includes('GPT'))throw Error('Postman arrived early');
                     if(n===11 && s.heroes.some(u=>u.sown && !['mei','ramya'].includes(u.id)))
@@ -342,16 +418,20 @@ def run(browser):
                     frame(clock+=2200);
                     continue;
                 }
-                if(n===11&&s.heroes.some(u=>u.id===s.actor&&u.bowed))throw Error('Kneeling child got a turn');
+                if(n===11&&s.heroes.some(u=>u.id===s.actor&&(u.bowed||u.chosen||u.held)))throw Error('Unavailable friend got a turn');
                 moves++;
                 if (!smart) { tap('hit'); continue; }
                 const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
+                if(s.heroes.some(u=>u.chosen||u.held)){
+                    const lock=u=>u.role==='chosen'||u.role==='date';
+                    live.sort((a,b)=>Number(lock(b))-Number(lock(a)));
+                }
                 for(let i=0;i<live.length && fight.inspect().target!==live[0].slot;i++)tap('target');
-                const order=[...s.heroes].sort((a,b)=>hp(a)-hp(b));
+                const order=s.heroes.filter(u=>!u.chosen).sort((a,b)=>hp(a)-hp(b));
                 // Two critical friends after Lost Time warrant
                 // immediate aid even when the rest of the party is healthy.
                 const heal=hp(order[2])<.6||hp(order[1])<.25;
-                const canHelp=id=>order.some(u=>u.id===id && u.hp>0 && !u.bowed && id!==s.actor);
+                const canHelp=id=>order.some(u=>u.id===id && u.hp>0 && !u.bowed && !u.held && id!==s.actor);
                 const pair=id=>{ tap('pair');click('data-ally',id); };
                 if (!s.guard && s.next.startsWith('Next') && s.next.includes('→ All')) tap('guard');
                 else if (heal && s.bond>=2 && s.actor==='mei') tap('solo');
@@ -360,6 +440,11 @@ def run(browser):
                 else if (s.bond>=3 && canHelp(live.length>1?'luna':'ramya')) pair(live.length>1?'luna':'ramya');
                 else if (s.bond>=3 && canHelp('jason')) pair('jason');
                 else tap('hit');
+                for(const h of s.heroes.filter(u=>u.chosen||u.held)){
+                    const current=fight.inspect(),hero=current.heroes.find(u=>u.id===h.id);
+                    const kidnapper=current.enemies.find(u=>u.role===(h.chosen?'chosen':'date')&&u.child===h.id);
+                    if(!kidnapper?.hp&&(hero.held||hero.chosen))throw Error('Still captured after rescue');
+                }
                 if(s.peace&&(fight.inspect().enemies.some((u,i)=>u.hp!==s.enemies[i].hp)||fight.inspect().peace!==s.peace-1))
                     throw Error('Commandment bypassed');
             }
@@ -447,6 +532,8 @@ def run(browser):
         try {
             schools();
             patrols();
+            classmates();
+            college();
             detour();
             garden();
             const squads=Array.from({length:18},(_,i)=>play(26+i));
@@ -455,7 +542,8 @@ def run(browser):
             const wins=Array.from({length:11},(_,n)=>play(n));
             const older=['jason','ramya','mei','luna','jarrod','gpt'];
             const seniors=[play(11,true,false,4,older),play(11,true,true,6,older),play(11,true,true,6,older.slice(0,5))];
-            return {loss,wins,squads,detourGeared,seniors,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
+            const guests=[play(11,true,false,5,[...older,'judy']),play(11,true,true,6,[...older,'judy'])];
+            return {loss,wins,guests,squads,detourGeared,seniors,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
         } finally {
             window.requestAnimationFrame=realRAF;
             window.cancelAnimationFrame=realCancel;
@@ -469,6 +557,9 @@ def run(browser):
     for route in [results['squads'][-6:], results['detourGeared']]:
         for n, fight in enumerate(route,38):
             assert fight['win'] and 10<=fight['moves']<=22, (n,fight)
+    assert all(f['win'] for f in results['guests']),results['guests']
+    guest_moves=set().union(*(f['attacks'] for f in results['guests']))
+    assert {'Birthright','J-Date','Expectations','Arranged Marriage'}<=guest_moves,guest_moves
     assert {'Black Wind','Brush Fire'} <= set(results['cloud']['attacks'])
     assert results['cloud']['phases']==[0,1] and results['cloud']['reflected']>=1,results['cloud']
     for cloud in [results['cloud'],results['cloudGeared'],*results['seniors']]:
@@ -492,4 +583,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS 12 core battles, 22 patrols, 18 squads, summons, commandments, portal separation and both call choices')
+    print('PASS 12 core battles, 22 patrols, 18 squads, 60 campus solos, guest abilities, summons, commandments and both call choices')

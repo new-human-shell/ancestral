@@ -130,5 +130,5 @@
     if(vx)key('keydown',vx<0?'ArrowLeft':'ArrowRight');
     if(vy)key('keydown',vy<0?'ArrowUp':'ArrowDown');
   }
-  window.sixPilot={step,garden,stop,report:()=>({map:current?.options.index,xy:current?.walk.position(),target:route?.i,near:current?.near})};
+  window.sixPilot={step,garden,stop,advance,report:()=>({map:current?.options.index,xy:current?.walk.position(),target:route?.i,near:current?.near})};
 })()

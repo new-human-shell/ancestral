@@ -92,6 +92,7 @@ window.FarmOverworld=(()=>{
       make('wrightsville','Wrightsville','port','Wrightsville Beach','Wilmington ocean sea sand pier beach'),
       time.year+age-3>=2023&&make('food-gi','Dr. Judy','hospital','Judy · Gastroenterology','Wilmington downtown private practice doctor clinic GI MD'),
       make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
+      make('cfcc','CFCC','school','Cape Fear Community College','Wilmington downtown riverfront Front Street campus café docks'),
       make('food-riverwalk','Riverwalk','port','Riverwalk · Battleship North Carolina','Wilmington Downtown Cape Fear river walk cruise BB-55 ship museum binoculars'),
       make('food-pine-valley','Pine Valley','library','Pine Valley Library','Wilmington New Hanover County public library South College Road books storytime the Nest'),
       make('teeter','Harris Teeter','market','Harris Teeter · Long Leaf Mall','Wilmington produce supermarket grocery store food bakery South College Road Starbucks groceries'),

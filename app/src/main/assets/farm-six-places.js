@@ -10,7 +10,7 @@ window.FarmSixPlaces=(()=>{
       [74,383],[642,146],[248,260],[456,324],[352,169],[352,431]]],
     [752,480,[239,441],[[61,298],[135,98],[358,254],[604,277],
       [74,436],[680,164],[138,274],[536,382],[244,222],[246,100]]],
-    [768,512,[392,454],[[129,244],[251,157],[654,359],[387,348],
+    [1120,512,[392,454],[[129,244],[251,157],[654,359],[387,348],
       [116,462],[667,182],[270,320],[516,252],[404,185],[404,139]]],
     [512,640,[256,592],[[118,523],[390,449],[256,382],[114,373],[256,308],[256,164],[256,240]]],
     [464,288,[210,194],[[233,146],[133,212],[318,98]]]
@@ -56,10 +56,13 @@ window.FarmSixPlaces=(()=>{
     if(index===1&&!arena){
       classmates.push({id:'stokes',i:12,x:points[2][0]+32,y:points[2][1]-29,face:'left'});
       for(const q of classmates.slice(4))stops.push([q.x+(q.face==='left'?-18:18),q.y+5]);
+      stops.push(campus?[155,115]:[55,141]);
     }
     if(index===3&&!arena){
       classmates.push({id:'mandi',i:10,x:100,y:244,face:'right'},{id:'judy',i:11,x:429,y:350,face:'left'});
-      stops.push([117,248],[412,350]);
+      // Side doors are independent of the lunch-table memory and the
+      // last bell. A return visit mustn't consume the next story trigger.
+      stops.push([117,248],[412,350],[375,122],[125,223],[68,286]);
     }
     return {w,h,spawn,points:stops,classmates,
       walk(x,y){
@@ -494,6 +497,15 @@ window.FarmSixPlaces=(()=>{
     const left=(w-campus.w)/2;
     a.meadow(61,false);
     d.save();d.translate(left,0);campus.paint(d,FarmArt.brush(d),0,time);d.restore();
+    // Cafeteria annex between the backboard and the blue front doors.
+    facade(a,92,31,99);
+    box(119,35,66,14,navy,ink,cream);text(152,40,'CAFETERIA',cream);
+    for(const x of [134,155]){
+      box(x,49,21,42,lagoon,ink,silver);box(x+3,52,15,20,blue,navy,ice);
+      r(x+2,75,17,2,silver);r(x+5,53,2,15,'#ffffff59');
+    }
+    steps(a,136,91,38,4,[wood,steel,silver]);
+
     block(0,0,w,campus.bounds.y);
     for(const b of campus.blocks)block(left+b.x,b.y,b.w,b.h);
     for(const x of [526,645])block(x,179,5,8);
@@ -589,6 +601,7 @@ window.FarmSixPlaces=(()=>{
       for(let u=x+12;u<x+b-11;u+=34)box(u,339,5,13,steel,navy,gold);
     }
     trail(a,145,294,-1,'BIKES',wine);
+    trail(a,198,279,-1,'LUNCH',wine);
 
   }
   function middle(a){
@@ -616,6 +629,7 @@ window.FarmSixPlaces=(()=>{
       text(x+8,58,'K',cream,2);
     }
     lockerBank(a,56,125,15);lockerBank(a,460,121,9);
+    a.sign(48,104,'CAFETERIA',navy);
     for(const [x,y] of [[175,97],[179,114],[184,98]]){
       line(179,105,x,y,lagoon);line(180,105,x+1,y,silver);
     }
@@ -854,6 +868,185 @@ window.FarmSixPlaces=(()=>{
       }
     });
   }
+  function tennis(a){
+    const {r,box,text,line,block}=a;
+    tiles(a,0,20,162,117,'#908984','#b1a899','#cec9b6',19);
+    for(const x of [13,85]){
+      box(x,23,65,78,'#5e907b',pine,mint);
+      box(x+5,26,55,72,'#30787c',cream);
+      for(const u of [x+11,x+53])r(u,26,1,72,ice);
+      for(const y of [42,81])r(x+11,y,42,1,ice);
+      r(x+32,42,1,40,ice);
+      for(const y of [55,60])r(x+3,y,58,2,navy);
+      for(let i=3;i<61;i+=4)line(x+i,56,x+i+3,59,lagoon);
+      r(x+3,54,58,1,cream);
+      for(const u of [x+1,x+60])box(u,52,4,12,silver,navy,ice);
+      block(x+1,59,63,4);
+    }
+    box(59,12,50,13,navy,ink,ice);text(84,16,'TENNIS',cream);
+    for(const [x,y] of [[111,71],[64,38],[124,89]]){
+      r(x,y+3,5,2,lagoon);r(x,y,4,4,'#cdf75e');r(x,y,2,1,cream);
+    }
+  }
+  function frenchPortable(a,x,n){
+    const {r,box,text,line,block}=a;
+    for(const u of [x+8,x+83])box(u,100,11,14,steel,navy,silver);
+    box(x,46,103,60,'#d4c6a9',wood,cream);
+    for(let v=51;v<105;v+=5)r(x+1,v,101,1,'#ac9275');
+    box(x-3,42,109,7,navy,ink,silver);
+    for(const u of [x+8,x+28]){
+      box(u,63,19,29,lagoon,navy,silver);
+      r(u+2,65,15,13,'#76cfcb');r(u+3,65,2,12,ice);
+      r(u+1,77,17,2,cream);r(u+2,79,15,11,blue);
+    }
+    box(x+58,59,34,47,navy,ink,silver);
+    box(x+63,63,24,42,blue,navy,ice);box(x+67,67,16,15,lagoon,navy,cyan);
+    r(x+81,87,4,3,gold);steps(a,x+58,104,34,3,[navy,steel,silver]);
+    for(const k of [-1,1]){
+      const u=x+75+k*20;
+      r(u,94,2,13,navy);r(u+k*5,107,2,11,navy);
+      line(u,94,u+k*5,107,cream,2);
+    }
+    box(x+7,51,46,10,navy,ink,silver);text(x+29,54,'FRENCH '+n,cream);
+    for(const [i,c] of [blue,ice,red].entries())r(x+11+8*i,33,8,10,c);
+    r(x+10,29,2,15,steel);r(x+9,28,4,3,gold);
+    block(x,46,103,61);
+  }
+  function horticulture(a){
+    const {r,f,e,box,line,text,block}=a;
+    tiles(a,760,81,360,42,'#99887b','#d6c2ab','#ead4c1',20);
+    for(const x of [794,889,984]){
+      f([[x,41],[x+47,11],[x+95,41]],pine);
+      f([[x+5,40],[x+47,15],[x+90,40]],'#9ad7cc');
+      r(x,41,96,46,'#438f84');
+      for(let j=0;j<4;j++){
+        const u=x+j*23+2;
+        line(x+47,14,u,40,ice,2);
+        r(u,41,20,12,'#87cbb8');
+        for(let k=0;k<2;k++){
+          const v=u+3+k*10;
+          box(v,68,8,11,oak,wood,peach);r(v+3,54,2,15,pine);
+          for(let i=0;i<4;i++){
+            const h=53+noise(i,v)%14;
+            e(v+3+3*(i%2?1:-1),h,4,3,i%2?leaf:mint);
+          }
+          e(v+4,54,2,2,j%3?pink:gold);
+        }
+        r(u,42,2,41,ice);r(u+2,43,2,34,'#d4ffdf48');
+      }
+      r(x,39,96,3,cream);r(x,79,96,7,pine);r(x,80,96,2,mint);
+    }
+    box(917,44,40,42,lagoon,pine,cream);
+    for(const u of [919,937])box(u,47,18,29,blue,navy,ice);
+    box(896,32,81,13,pine,ink,cream);text(936,36,'HORTICULTURE',cream);
+    block(791,15,289,71);
+  }
+  function stadium(a){
+    const {r,e,f,box,text,block}=a;
+    tiles(a,760,123,360,186,'#ae9888','#cabba3','#dfd3b5',22);
+    for(const i of [0,1,2,3]){
+      const edge=i*3,c=i%2?'#9b3b36':'#ce5547';
+      for(const x of [856,1018])e(x,211,81-edge,80-edge,c);
+      r(856,131+edge,162,161-edge*2,c);
+      for(const x of [856,1018])e(x,211,79-edge,78-edge,cream);
+      r(856,133+edge,162,157-edge*2,cream);
+    }
+    for(const x of [856,1018])e(x,211,69,68,leaf);
+    r(856,143,162,137,leaf);
+    box(808,156,257,111,leaf,cream);
+    for(let i=0;i<12;i++){
+      const x=817+20*i;
+      if(i%2)r(x,157,20,109,'#4a9166');
+      if(i===0||i===11){
+        r(x,157,20,109,navy);
+        for(const [k,c] of [...'VIKINGS'].entries())text(x+10,164+14*k,c,cream,2);
+      }
+      r(x,157,1,109,cream);
+      if(i>0&&i<11){
+        for(let k=1;k<5;k++)for(const y of [160,204,218,259])r(x+k*4,y,1,4,cream);
+        for(const y of [170,248])text(x,y,String(10*(5-Math.abs(i-6))),ice);
+      }
+    }
+    e(937,211,18,16,cream);e(937,211,16,14,navy);
+    f([[926,202],[933,202],[937,214],[942,202],[948,202],[938,222],[935,222]],cream);
+    for(const u of [799,1074]){
+      r(u-2,195,4,18,wood);r(u-1,195,2,16,gold);
+      r(u-12,193,26,3,gold);
+      for(const x of [u-12,u+11])r(x,176,3,18,gold);
+      block(u-2,209,5,5);
+    }
+    for(const k of [0,1,2]){
+      box(850,122+k*7,182,9,steel,navy,silver);
+      for(let n=0;n<18;n++)r(853+n*10,125+k*7,7,4,k===1?cream:navy);
+    }
+    block(850,125,182,18);
+    box(904,116,75,13,navy,ink,cream);text(941,120,'VIKING STADIUM',cream);
+  }
+  function studentLot(a){
+    const {r,e,f,box,text,block}=a;
+    box(783,306,327,198,'#626175',ink,silver);
+    for(let i=0;i<700;i++)r(787+noise(i,2)%313,309+noise(i,33)%190,3,1,'#30374b3d');
+    for(const y of [314,430]){
+      for(let j=0;j<8;j++)r(791+j*44,y,2,63,cream);
+      for(let j=0;j<7;j++){
+        const x=798+j*44;
+        r(x-5,y+(y===314?0:61),43,2,cream);
+        if((j+(y===314?1:3))%5===0)continue;
+        const c=['#db644f','#3d937e','#99b9c6','#e6ae72','#515e8c','#d3cdbb'][(j+y)%6];
+        e(x+17,y+54,19,6,'#3129416a');
+        for(const u of [x+1,x+25])for(const v of [y+12,y+39])box(u,v,6,15,navy,ink);
+        box(x+2,y+6,28,47,c,ink,silver);
+        box(x+4,y+16,24,26,lagoon,navy,ice);
+        r(x+5,y+19,21,5,blue);r(x+6,y+24,20,11,c);r(x+7,y+25,18,1,'#ffffda78');
+        for(const u of [x+1,x+26]){
+          box(u,y+15,6,4,c,ink);r(u+1,y+7,4,3,red);r(u,y+47,5,3,cream);
+        }
+        box(x+2,y+51,29,4,steel,ink);r(x+12,y+51,9,3,gold);
+        block(x,y+8,32,47);
+      }
+    }
+    for(const x of [815,1046]){
+      r(x,400,25,4,cream);f([[x+25,393],[x+36,402],[x+25,411]],cream);
+    }
+    text(943,395,'STUDENT LOT',cream,2);
+    for(let j=0;j<8;j++)r(753,352+j*7,29,4,cream);
+    trail(a,735,358,1,'PARKING');
+    trail(a,749,192,1,'STADIUM');
+    trail(a,750,143,1,'PLANTS',pine);
+  }
+  function lunchPit(a){
+    const {r,box,block,line,f,text,e}=a;
+    // Two stairways meet the poured slab. The raised edges and the
+    // picnic benches stop feet, leaving an open cut through the middle.
+    box(12,214,206,114,wood,navy,silver);
+    tiles(a,18,236,194,81,'#89868c','#aca6a0','#c5bfac',19);
+    for(const [x,b] of [[13,92],[152,65]]){
+      wall(a,x,215,b,21);r(x,215,b,3,cream);r(x,235,b,5,'#251e355a');
+      block(x,222,b,13);
+    }
+    for(const [x,b] of [[13,55],[110,107]]){
+      box(x,316,b,12,'#956458',wood,cream);block(x,317,b,9);
+    }
+    for(const y of [215,310]){
+      const top=y===215?110:72;
+      steps(a,top,y,34,4,[wood,'#ad8c7d',cream]);
+      for(const z of [top-4,top+36]){
+        r(z,y-5,2,23,ink);r(z,y-5,1,21,silver);
+      }
+    }
+    for(const [u,v] of [[41,287],[122,299],[174,264]]){
+      e(u+4,v+3,24,7,shadow);
+      for(const x of [u-13,u+9])box(x,v-11,4,15,wood,ink,honey);
+      box(u-16,v-11,32,10,oak,umber,gold);
+      for(const y of [v-15,v])box(u-19,y,38,5,honey,wood,cream);
+      r(u-1,v-27,3,21,navy);
+      f([[u-21,v-18],[u-14,v-26],[u,v-30],[u+14,v-26],[u+21,v-18]],navy);
+      for(const i of [-1,1])f([[u,v-30],[u+i*12,v-27],[u+i*14,v-18],[u+i*5,v-18]],cream);
+      for(let i=-20;i<18;i+=8)e(u+i+4,v-18,4,2,i===-4?navy:blue);
+      block(u-18,v-16,36,19);
+    }
+    box(32,218,54,12,navy,ink,silver);text(59,222,'THE PIT',cream);
+  }
   function seniorSpring(a){
     const {w,h,r,e,f,line,text,box,block,move,flowers}=a;
     campusSky(a,false);grass(a,0,100,w,h-100,false);
@@ -863,7 +1056,7 @@ window.FarmSixPlaces=(()=>{
       [481,198,61,148],[343,189,95,150],[53,408,124,89],[337,408,109,89]];
     for(const [x,y,b,l] of walks)r(x-3,y-2,b+6,l+5,'#906653');
     for(const [x,y,b,l] of walks)tiles(a,x,y,b,l,...concrete,22);
-    block(0,0,w,109);block(0,413,57,99);block(174,413,163,99);
+    block(0,0,w,16);block(161,0,608,109);block(769,0,351,80);block(0,413,57,99);block(174,413,163,99);
     block(446,413,322,99);block(0,497,w,15);
     for(const x of [18,180,506]){
       const b=x===18?33:x===180?151:257;
@@ -897,6 +1090,7 @@ window.FarmSixPlaces=(()=>{
       }
     }
 
+    tennis(a);horticulture(a);stadium(a);studentLot(a);
     // A portable classroom, on blocks, with the windows propped open.
     box(162,53,124,61,'#e6c391',wood,cream);
     for(let v=59;v<109;v+=6)r(163,v,122,1,'#c09772');
@@ -919,12 +1113,9 @@ window.FarmSixPlaces=(()=>{
     });
     seniorDoors(a,404,112);block(297,73,213,39);
     for(const u of [304,453])block(u,72,50,44);
-    facade(a,544,49,215);
-    for(let k=0;k<4;k++){
-      const x=558+45*k;
-      lockerBank(a,x+2,151,3,[x,107,42,44]);
-    }
-    box(551,94,191,13,navy,ink,cream);text(646,98,'SENIORS   2005',cream);
+    frenchPortable(a,541,1);frenchPortable(a,654,2);
+    trail(a,520,163,1,'FRENCH');
+    trail(a,165,136,-1,'TENNIS');
 
     // Serving windows, two lunch trays and a pair of half-pint milk cartons.
     wall(a,26,137,196,77);box(22,130,204,9,steel,ink,cream);
@@ -950,18 +1141,7 @@ window.FarmSixPlaces=(()=>{
       box(222,y,29,10,navy,ink,steel);
       for(let x=226;x<247;x+=4)r(x,y+2,2,6,silver);
     }
-    for(const [u,v] of [[36,295],[122,310],[169,283]]){
-      e(u+7,v+4,25,7,shadow);
-      for(const x of [u-13,u+9])box(x,v-11,4,15,wood,ink,honey);
-      box(u-16,v-11,32,10,oak,umber,gold);
-      for(const y of [v-15,v])box(u-19,y,38,5,honey,wood,cream);
-      r(u-1,v-27,3,21,navy);
-      f([[u-21,v-18],[u-14,v-26],[u,v-30],[u+14,v-26],[u+21,v-18]],navy);
-      for(const i of [-1,1])f([[u,v-30],[u+i*12,v-27],[u+i*14,v-18],[u+i*5,v-18]],cream);
-      for(let i=-20;i<18;i+=8)e(u+i+4,v-18,4,2,i===-4?navy:blue);
-      block(u-18,v-16,36,19);
-    }
-    hedge(a,64,273,53,12);hedge(a,181,307,38,12);
+    lunchPit(a);
     hedge(a,284,134,14,53);hedge(a,265,212,61,14);
     hedge(a,286,306,30,14);hedge(a,460,305,31,13);
     hedge(a,458,211,13,44);hedge(a,504,168,14,45);
@@ -969,7 +1149,7 @@ window.FarmSixPlaces=(()=>{
     hedge(a,671,204,69,11);
     rail(a,551,339,60);rail(a,699,339,54);
     trail(a,287,184,-1,'LUNCH');trail(a,297,220,1,'DOORS');
-    trail(a,185,317,-1,'CAFE');trail(a,115,279,1,'BAND');
+    trail(a,190,318,-1,'LUNCH');trail(a,203,271,1,'BAND');
     trail(a,482,308,1,'MAIL');trail(a,606,344,-1,'QUAD');
     // A paper boat stranded in the empty basin.
     e(388,293,58,27,shadow);e(388,289,54,25,wood);e(388,286,54,25,steel);
@@ -1005,7 +1185,7 @@ window.FarmSixPlaces=(()=>{
     for(let k=0;k<5;k++)envelope(a,568+k*18,289);
     box(605,300,97,19,navy,ink,cream);text(654,305,'MAIL ROOM',cream,2);
     block(552,248,203,82);
-    for(const [x,y,n] of [[9,292,29],[75,309,21],[283,220,11],[444,333,8],[644,226,25],[23,498,33],[454,492,10]])flowers(x,y,n);
+    for(const [x,y,n] of [[283,220,11],[444,333,8],[644,226,25],[23,498,33],[454,492,10]])flowers(x,y,n);
     petals(a);
   }
 

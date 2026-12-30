@@ -18,7 +18,10 @@ window.FarmSixQuest=(()=>{
     if(state.ended)return 100;
     const intro=({start:0,phone:1,team:2,mall:2,adventure:3})[state.phase]||0;
     const cleared=stops.filter(id=>state.done?.includes(id)).length;
-    return Math.min(99,Math.round((intro+cleared)*100/(3+stops.length)));
+    const finished=state.college?.tracks||[],books=state.college?.books||{};
+    const college=state.map>3?14:['jason','jarrod','mei','ramya'].reduce((sum,id)=>
+      sum+(finished.includes(id)?id==='jarrod'?2:4:books[id]?.term||0),0);
+    return Math.min(99,Math.round((intro+cleared+college)*100/(3+stops.length+14)));
   }
   // Each preview runs on a disposable copy of the story.
   const chapters=[
@@ -27,7 +30,9 @@ window.FarmSixQuest=(()=>{
     ['Hoggard & home',[['high','Hoggard High'],['garden','The back way'],['post','The mail room'],['hall','The long hall'],['exchange','The exchange'],
       ['home','Christmas break'],['label','The paradox']]],
     ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
-      ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]]
+      ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
+    ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
+      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA']]]
   ];
   let active;
   // A second tap on Jarrod or his console continues the last checkpoint.
@@ -81,6 +86,7 @@ window.FarmSixQuest=(()=>{
           telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'ZL · Recover bean',zr:'ZR · Map'};
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+        if(root.dataset.six==='college')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Switch',start:'Start · Menu',select:'Select · Controls'};
         if(root.dataset.six==='trailer')return {action:a,cancel:'B · Wait one turn',homes:'X · Options',telephone:'Y · Hint',start:'Start · Options',select:'Select · Options'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
@@ -125,7 +131,7 @@ window.FarmSixQuest=(()=>{
       repeat=false;FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
     }
     meter();
-    FarmLife.set(take,true);
+    if(!rehearsal)FarmLife.set(take,true);
     let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
       waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='';
     const watcher=new MutationObserver(()=>{if(!modal.open||!root.isConnected)close();});
@@ -428,7 +434,7 @@ window.FarmSixQuest=(()=>{
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=false;caption='';
-      field=FarmSixWorld.create({s,save,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }
@@ -525,7 +531,12 @@ window.FarmSixQuest=(()=>{
       if(replay==='shop')return mall();
       if(replay==='portal'){family=true;return portal();}
       const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
-      const chapter=gate||replay;
+      const route=({college:FarmLife.role||'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const chapter=route?'storm':gate||replay;
+      if(replay==='street'){
+        Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});
+        launch();return;
+      }
       if(replay==='yard'){
         Object.assign(s,{map:1,seen:1,done:[10,11],hoop:true,wins:[],tutorial:true});
       }else if(chapter==='concert'){
@@ -539,9 +550,13 @@ window.FarmSixQuest=(()=>{
       if(['high','garden','post','storm','hall','exchange','final','home','label'].includes(chapter)){
         s.done.push(29);s.map=3;s.seen=0;s.trailer={completed:true};
       }
-      if(replay==='storm'){
+      if(chapter==='storm'){
         s.seen=3;s.done.push(30,31,32,33,34,35,36,37,38);s.wins.push(6,7,8);
         s.xy=[404,151];
+      }
+      if(route){
+        s.wins.push(11);s.done.push(46);s.split=true;
+        s.atCollege=true;s.college={direct:replay!=='college',lead:['jason','mei','jarrod','ramya'].includes(route)?route:'jason'};
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){

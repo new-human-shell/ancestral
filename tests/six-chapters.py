@@ -82,11 +82,12 @@ def run(browser):
         if(role()!=='field'||!modal.querySelector('.six-head').textContent.includes(place))throw Error(name+' '+modal.innerText);
         check();
       }
-      for(const [name,index,size] of [['Campus Officer',2,5],['Vice Principal',5,5],['Registrar',8,6],['The black cloud',11,6],['Last Call',9,6],['Modernity',10,7]]){
+      for(const [name,index,size] of [['Campus Officer',2,5],['Vice Principal',5,5],['Registrar',8,7],['The black cloud',11,7],['Last Call',9,6],['Modernity',10,7]]){
         visit(name);
         const s=battle.inspect();
         if(role()!=='battle'||s.encounter!==index||s.heroes.length!==size)throw Error(modal.innerText);
         const ids=s.heroes.map(h=>h.id);
+        if(ids.includes('judy')!==[8,11].includes(index))throw Error('Wrong Judy roster for '+name);
         if(ids.includes('jarrod')!==(index!==9)||ids.includes('yhwh')!==[9,10].includes(index))
           throw Error('Incorrect replay party for '+name);
       }

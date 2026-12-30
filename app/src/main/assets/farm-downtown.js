@@ -8,7 +8,7 @@ window.FarmDowntown=(()=>{
     blue='#355b83',teal='#286469',foam='#92dbce',sun='#ffc65a',cream='#fff0be',
     green='#276648',lime='#92be47',stone='#b39377';
   const downtown='food-downtown',walk='food-riverwalk';
-  const has=id=>id===walk||id===downtown||id==='food-gi';
+  const has=id=>id===walk||id===downtown||id==='food-gi'||id==='cfcc';
   const leave=['Keep walking',()=>closeModal(),'leave'];
   const street=[
     ['cotton','The Cotton Exchange',101,158,145,126],
@@ -23,6 +23,7 @@ window.FarmDowntown=(()=>{
     ['scope','Riverfront binoculars',203,233,39,47,15]
   ];
   function make(id,t){
+    if(id==='cfcc')return college(t);
     if(id==='food-gi')return FarmWilmingtonAdults.clinic(t);
     const riverfront=id===walk,practice=!riverfront&&FarmWilmingtonAdults.modern(t);
     const w=practice?744:640,h=286,targets=[],blocks=[],seats=[];
@@ -40,6 +41,7 @@ window.FarmDowntown=(()=>{
     }else{
       portal('exit','Food Row','food-row',w-25,211,'right');
       portal('riverwalk','Riverwalk · Battleship North Carolina',walk,25,211,'left');
+      portal('cfcc','Cape Fear Community College','cfcc',166,266,'down');
       stroll(86,183,131,183);stroll(272,198,204,199);
       seats.push({x:436,y:180,face:'left',fixed:true});stroll(497,215,568,216);
     }
@@ -57,6 +59,116 @@ window.FarmDowntown=(()=>{
     FarmWilmingtonAdults.attach(id,t,map,a);
     return FarmWilmingtonOutings.attach(id,t,map,a);
   }
+  // Front Street is the same drawing and the same walkable ground as
+  // Jarrod's visit. Actors and quest flags belong to their own timelines.
+  function college(t){
+    const field=FarmSixCollegeArt.build('river','jarrod');
+    const {w,h,points,blocks,bounds:{left,top,right,bottom},spawn:[x,y]}=field;
+    for(const dx of [-40,37])blocks.push({key:'lamp',x:points[0][0]+dx-3,y:points[0][1]-8,w:6,h:5});
+    const arrival={x,y,face:'up'};
+    const targets=[{id:'exit',kind:'portal',to:downtown,label:'Historic downtown',
+      x:76,y:330,dir:'down',arrival,hitbox:{x:47,y:317,w:58,h:33}}];
+    for(const [i,id,label,b,l] of [[1,'cfcc-cafe','Campus café',105,98],
+      [2,'cfcc-class','Cape Fear Community College',105,98],
+      [3,'cfcc-pier','Cape Fear overlook',55,55],
+      [4,'cfcc-east','Campus radio',36,46],[5,'cfcc-west','Waterfront radio',36,46]]){
+      const [u,v]=points[i];
+      targets.push({kind:'look',id,label,cfcc:true,downtown:true,x:u,y:v,hitbox:{x:u-b/2,y:v-l,w:b,h:l+9}});
+    }
+    return {name:'Cape Fear CC',w,h,spawn:arrival,targets,
+      bounds:{x:left,y:top,w:right-left+1,h:bottom-top+1},blocks,seats:[],spots:{},
+      paint(d,p,n){
+        field.draw(d,n,null,[]);
+        const a=FarmPlacesArt.kit(d.canvas);
+        a.sign(89,195,'DOCK',teal);
+        a.f([[72,312],[86,312],[79,319]],cream);
+        if(t.night){
+          p.rect(0,0,w,h,'#15213f65');
+          for(const [x,y] of [points[1],points[2]])p.ellipse(x,y-32,16,14,'#ffd27742');
+        }
+      }};
+  }
+  const sandwich='Grilled cheese';
+  const packed=()=>state.farm?.pantry?.includes(sandwich);
+  function campusVisit(o,t){
+    const view=()=>campusVisit(o,t);
+    const go=id=>()=>{
+      closeModal();
+      FarmGame.walkTo({kind:'look',id:'cfcc-'+id});
+    };
+    if(o.id==='cfcc-class'){
+      const problem=wrong=>{
+        const prompt=wrong?'Try dividing 120 feet by 30 seconds.':
+          'From the window, you time a boat between two markers. It travels 120 feet in 30 seconds. What’s its average speed?';
+        const root=show('A window seat',canvas(168,92,'Two marked pilings on the river')+text(prompt),[
+          ['Four feet per second',()=>FarmPage.scene('Four feet per second','At that speed, it’ll be another half minute to the next marker.',[
+            ['Walk to the dock',go('pier'),'pier'],leave]),'four'],
+          ['Thirty feet per second',()=>problem(true),'thirty'],leave]);
+        riverWindow(root,t);
+      };
+      return FarmPage.scene(o.label,'The classroom windows face the river. There’s a stopwatch on every desk.',[
+        ['Sit in on class',()=>problem(false),'class'],leave]);
+    }
+    if(o.id==='cfcc-cafe'){
+      const order=()=>{
+        if((state.farm?.coins??1000)<3)return toast('Not enough game coins.');
+        if((state.farm?.pantry?.length||0)>=100)return toast('The family bag is full.');
+        if(!FarmOutings.persist(farm=>{
+          farm.coins=(farm.coins??1000)-3;
+          (farm.pantry??=[]).push(sandwich);
+        }))return;
+        FarmPage.scene('Lunch to go','Two triangles wrapped in wax paper. The sandwich is in the family bag.',[
+          ['Take it to the dock',go('pier'),'pier'],leave]);
+      };
+      const root=show(o.label,canvas(168,75,'Grilled cheese on the campus lunch counter')+
+        FarmPage.fine('$'+(state.farm?.coins??1000)+' in game money'),[
+          ['Grilled cheese · $3',order,'order'],packed()&&['Walk to the dock',go('pier'),'pier'],leave]);
+      const a=FarmPlacesArt.kit(root.querySelector('canvas')),{e,f,line}=a;
+      a.plank(0,0,168,75);e(83,42,54,27,ink);e(83,40,54,27,cream);e(83,40,46,21,foam);
+      for(const dx of [-22,17]){
+        for(const [dy,c] of [[6,bark],[4,sun],[2,brown],[0,'#efb568']])
+          f([[66+dx,49+dy],[102+dx,49+dy],[80+dx,18+dy]],c);
+        for(let j=0;j<3;j++)line(75+dx+j*4,38+j*2,81+dx+j*4,31+j*3,brown,2);
+      }
+      return;
+    }
+    if(o.id==='cfcc-pier'){
+      const eat=()=>{
+        if(!packed())return view();
+        if(!FarmOutings.persist(farm=>farm.pantry.splice(farm.pantry.lastIndexOf(sandwich),1)))return;
+        const root=show(o.label,canvas(168,92,'The view over the Cape Fear')+
+          text('You eat one half. A gull waits patiently for the other. You eat that one too.'),[leave]);
+        riverWindow(root,t);
+      };
+      const root=show(o.label,canvas(168,92,'The view over the Cape Fear')+
+        text('A sailboat slides past the pilings.'),[
+          packed()?['Eat your grilled cheese',eat,'eat']:['Walk to the café',go('cafe'),'cafe'],leave]);
+      riverWindow(root,t);return;
+    }
+    const east=o.id==='cfcc-east';
+    return FarmPage.scene(o.label,east?'“Lunch today is grilled cheese. If you left a notebook at the counter, it’s still here.”':
+      '“Boat timing lab meets upstairs. Bring your own pencil. We’ve got the watches.”',[
+        [east?'Walk to the café':'Walk to class',go(east?'cafe':'class'),'walk'],leave]);
+  }
+  function riverWindow(root,t){
+    animate(root,(_,n,d)=>{
+      const a=FarmPlacesArt.kit(d.canvas),{r,e,f,line,box}=a;
+      sky(a,t,43);
+      for(let x=0;x<175;x+=6){
+        const y=36+noise(x,9)%7;
+        e(x,y,8,7,t.night?'#1f3750':'#347269');e(x-2,y-1,7,4,t.night?'#294e57':'#6fa659');
+      }
+      r(0,43,168,49,t.night?'#1e4263':'#448ba0');
+      for(let j=0;j<37;j++)r((j*31+n/4)%168,48+j*17%42,3+j%6,1,j%3?teal:foam);
+      const x=(n%160)-10,y=65+Math.round(Math.sin(n*.1));
+      f([[x,y],[x+36,y],[x+27,y+6],[x+5,y+6]],ink);line(x+15,y,x+15,y-31,bark);
+      f([[x+13,y-29],[x+13,y-2],[x,y-2]],cream);f([[x+17,y-24],[x+17,y-2],[x+34,y-2]],red);
+      for(const u of [24,144]){
+        box(u-3,62,7,30,brown,ink,stone);e(u,62,4,2,cream);r(u-3,68,7,4,sun);
+      }
+    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:100);
+  }
+
   const residents=[
     ['Pearl','Female',54,'cotton','There’s a shop in the old warehouses that sells tiny tin birds. You can hear them halfway up the stairs.'],
     ['Wes','Male',29,'market','Look for the blue corner on the quilt. That piece used to be my good shirt.'],
@@ -68,6 +180,7 @@ window.FarmDowntown=(()=>{
     ['Eli','Male',17,'scope','I got the binoculars to focus on a pelican. He’s got a better view than we do.']
   ];
   function locals(id,t,local){
+    if(id==='cfcc')return [];
     const adults=FarmWilmingtonAdults.locals(id,t,local);
     if(id==='food-gi')return adults;
     const first=id===walk?4:0;
@@ -196,6 +309,7 @@ window.FarmDowntown=(()=>{
       box(u-8,205,17,21,t.night?sun:cream);r(u-1,206,2,18,brown);box(u-10,201,21,6,teal);r(u-2,198,4,4,ink);
     }
     a.sign(29,176,'RIVERWALK',teal);a.sign(w-30,176,'FOOD ROW',teal);
+    a.sign(166,247,'CFCC',teal);a.f([[159,263],[173,263],[166,271]],cream);
     for(let j=0;j<3;j++)for(const s of [-1,1]){
       const u=w/2+s*(w/2-33+j*8);
       a.line(u,207,u+5*s,212,brown,2);a.line(u+5*s,212,u,217,brown,2);
@@ -435,6 +549,7 @@ window.FarmDowntown=(()=>{
   }
   function use(o,t,done=false){
     if(o.wilmingtonAdult)return FarmWilmingtonAdults.use(o,t);
+    if(o.cfcc)return campusVisit(o,t);
     if(o.id==='ship')return tour(t);
     const [intro,action,end]=visits[o.id];
     const root=show(o.label,canvas(168,92,o.label)+text(done?end:intro),[

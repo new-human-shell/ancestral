@@ -2,7 +2,7 @@
    scene returns to the field with the last earned rewards intact. */
 'use strict';
 window.FarmSixWorld=(()=>{
-  const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',yhwh:'YHWH'};
+  const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',yhwh:'YHWH',mandi:'Mandi',judy:'Judy'};
   const gear={
     pin:['Safety pin','25% less damage'],pick:['Guitar pick','25% more power'],
     bell:['Bicycle bell','40% more healing received'],watch:['Wristwatch','25% faster'],
@@ -22,7 +22,7 @@ window.FarmSixWorld=(()=>{
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
   const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss'};
   const arms=['Kitchen steel','Live wire','Silverware'];
-  function create({s,save,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
+  function create({s,save,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory;
     let walk,battle,jam,near=null,mode,clock=0,cinema=null,closed=false;
     let lights=0;
@@ -38,7 +38,10 @@ window.FarmSixWorld=(()=>{
     const place=()=>places[s.map],memory=i=>10*s.map+i,has=i=>s.done.includes(memory(i));
     // Save identity comes from the encounter, not the order of the map icons.
     // Existing cartridges already identify the last battle as 10.
-    const cast=()=>Object.keys(names).filter(id=>{
+    const homeLead=()=>['jason','mei','ramya','jarrod'].includes(FarmLife.role)?FarmLife.role:'jason';
+    const cast=()=>s.street?[homeLead()]:s.atCollege?[s.college.route||s.college.lead]:Object.keys(names).filter(id=>{
+      if(id==='mandi')return s.map===3&&!has(2)&&!s.wins.includes(11)&&(s.mandi||has(1));
+      if(id==='judy')return s.map===3&&!s.split&&(s.judy||has(3)||has(2));
       if(id==='jarrod')return !s.split;
       if(id==='gpt')return s.map>3||(s.map===3&&s.seen===3);
       if(id==='yhwh')return s.wins.includes(11);
@@ -82,9 +85,13 @@ window.FarmSixWorld=(()=>{
       if(m===1){
         pending.push({name:'Officer Overton',type:'talk',i:10,scene:'overton'},
           {name:'Officer What’s-Her-Face',type:'talk',i:11,scene:'deputy'},
-          {name:'Stokes',type:'talk',i:12,scene:'stokes'});
+          {name:'Stokes',type:'talk',i:12,scene:'stokes'},
+          {name:'Cafeteria',type:'talk',i:13,scene:'lunch'});
       }else if(m===3){
-        pending.push({name:'Mandi',type:'talk',i:10,scene:'mandi'},{name:'Judy',type:'talk',i:11,scene:'judy'});
+        if(!cast().includes('mandi'))pending.push({name:'Mandi',type:'talk',i:10,scene:'mandi'});
+        if(!cast().includes('judy'))pending.push({name:'Judy',type:'talk',i:11,scene:'judy'});
+        pending.push({i:12,type:'talk',name:'Hoggard High',scene:'hall'},
+          {i:13,type:'talk',name:'Cafeteria',scene:'lunch'},{i:14,type:'talk',name:'Picnic table',scene:'picnic'});
       }
       for(const p of FarmSixWalk.routes(m))if(!s.patrols?.includes(p.key))pending.push(p);
       return pending;
@@ -240,6 +247,7 @@ window.FarmSixWorld=(()=>{
       jam=FarmSixTakes.start({d,controls,button,fx,leave:resume,done:resume});
     }
     function pause(){
+      if(cancelLook){cancelLook();return true;}
       if(mode==='bag'){returnFromBag();return true;}
       if(jam){jam.input('back');return true;}
       if(mode==='field'||mode==='guide'){
@@ -277,7 +285,24 @@ window.FarmSixWorld=(()=>{
     }
     // Each expedition owns its rooms and movement. The party, its gear,
     // the victory cue and the retry menu stay in the same combat system.
-    let suspended=null;
+    let suspended=null,cancelLook=null;
+    // The field and the gear screen use the same sprite cache.
+    function costume(key,after){
+      suspended=jam;jam=null;menu('costume');heading('Appearance',names[cast()[0]]);
+      const who=cast()[0];
+      function resume(gone){
+        cancelLook=null;jam=suspended;suspended=null;menu('college');after(gone);
+      }
+      cancelLook=()=>resume(false);
+      FarmSixChange.editor(controls,roomCast.look(who),patch=>{
+        if(patch){
+          const closet=s.college.clothes??={};
+          closet[who]={...closet[who],...patch};
+          roomCast.dress(who,closet[who]);checkpoint();
+        }
+        resume(!!patch);
+      },()=>{cancelLook=null;fight(null,52,()=>resume(false));},key.endsWith('.1')?1:0);
+    }
     function expedition(key,title,game,then){
       const state=s[key]??={};
       if(state.completed)return then();
@@ -293,12 +318,12 @@ window.FarmSixWorld=(()=>{
       enterRoom();
       // A save in combat can request the rematch in start() itself.
       let pending;
-      jam=game.start({d,controls,button,fx,score,state,deck,cast,heading,save:checkpoint,riff:s.riff,
+      jam=game.start({d,controls,button,fx,score,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();
         },
-        leave(){leaveRoom();checkpoint();field();}});
+        leave(){leaveRoom();checkpoint();if(s.atCollege)return leave();field();}});
       if(pending)engage(...pending);
     }
     function schoolDay(i){
@@ -398,6 +423,15 @@ window.FarmSixWorld=(()=>{
           'dante You want to play?', 'brian I’ll be by the tree.'][i];
         return say([line],field);
       }
+      if(['lunch','hall','picnic'].includes(p.scene)){
+        const game=s.map===1?FarmSixLunch.middle:FarmSixLunch[p.scene==='lunch'?'high':p.scene];
+        return expedition(s.map===1?'griseLunch':'hoggardLunch',p.name,game,field);
+      }
+      if(p.scene==='judy'||p.scene==='mandi'&&!has(2)){
+        const id=p.scene;
+        return say(scenes[id],()=>choose(p.name,'',[
+          ['Come with us',()=>{s[id]=true;checkpoint();field();}],['See you later',field]]));
+      }
       if(p.type==='talk')return say(scenes[p.scene],field);
       if(p.locked){
         const needs=points().filter(q=>!q.locked&&q.type!=='talk'&&q.type!=='chest'&&memory(q.i)!==43).map(q=>q.name);
@@ -412,7 +446,7 @@ window.FarmSixWorld=(()=>{
           if(s.backstage?.completed)return trailer();
           return expedition('backstage','Backstage',FarmSixBackstage,()=>say(scenes[29],trailer));
         }
-        if(id===39&&!s.wins.includes(11))return say(scenes[39],()=>storm(i));
+        if(id===39&&!s.wins.includes(11)){s.judy=true;return say(scenes[39],()=>storm(i));}
         return say(id===39?scenes.crossed:scenes[id],()=>{mark(i);travel(s.map+1);});
       }
       if(p.type==='friend'){
@@ -432,7 +466,9 @@ window.FarmSixWorld=(()=>{
       if(s.map===1)return schoolDay(i);
       if(id===42&&s.exchange)return hall(i);
       if(id===32){
-        const letters=()=>expedition('post','The mail room',FarmSixPost,()=>say(scenes[32],()=>complete(i)));
+        const letters=()=>expedition('post','The mail room',FarmSixPost,()=>say(scenes[32],()=>{
+          delete s.wear.mandi;complete(i);
+        }));
         if(s.post||s.garden?.completed)return letters();
         const cut=()=>expedition('garden','The back way',FarmSixCut,letters);
         if(s.garden)return cut();
@@ -460,6 +496,11 @@ window.FarmSixWorld=(()=>{
       walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,roam:()=>!s.express});
       lights=s.map===4?(s.stretched?12:0):0;
       header();score.cue(themes[s.map]);menu('arrive');
+      if(s.street){
+        roomCast.dress(homeLead(),FarmLife.get('streetLook',{}));
+        return fight(null,52,leave);
+      }
+      if(s.atCollege)return college();
       if(s.joining)return s.split?separate():recruit();
       if(s.callPending)return friday();
       if(s.map===2&&s.trailer&&!s.trailer.completed&&goal()===9){field();return trigger(9);}
@@ -509,8 +550,32 @@ window.FarmSixWorld=(()=>{
       setCaption();cinema=null;
       say(scenes.rewind,()=>montage('years',()=>{mark(9);travel(3);}));
     }
+    function college(){
+      s.atCollege=true;
+      s.college??={lead:homeLead()};
+      for(const [id,patch] of Object.entries(s.college.clothes||{}))roomCast.dress(id,patch);
+      checkpoint();
+      expedition('college','College',FarmSixCollege,()=>{
+        s.atCollege=false;
+        for(const id of Object.keys(s.college.clothes||{}))roomCast.dress(id,null);
+        // The last voice on the phone is on the far side of the hall.
+        reel(true,()=>{mark(9);travel(4);});
+      });
+    }
+    function reel(reunion,then){
+      menu('record');setCaption();score.cue('silence');
+      heading(reunion?'Four-track':'College',reunion?'Play it together':'Last day of school');
+      if(reunion)fx('click');else fx('warp');
+      const record=FarmSixRecord.create(reunion,s.riff?.length?s.riff:[52,55,59,57],fx);
+      const film=cinema={kind:'record',at:clock,record,end(){
+        if(cinema!==film||mode!=='record')return;
+        cinema=null;fx('click');then();
+      }};
+      button(controls,'Skip',film.end);
+    }
     function separate(){
-      menu('rift');heading('Hoggard High','3:14 PM');setCaption();
+      menu('rift');heading('YHWH','Final spell  ·  College');setCaption();
+      hint('YHWH casts College.');
       score.cue('portal');fx('warp');
       const film=cinema={kind:'rift',at:clock,end(){
         if(cinema!==film||mode!=='rift')return;
@@ -525,9 +590,12 @@ window.FarmSixWorld=(()=>{
         score.cue('tape');
         say(scenes.beans,()=>{
           const onward=()=>{
-            delete s.joining;cinema=null;checkpoint();setCaption();
+            delete s.joining;cinema=null;
+            // A close during the split-screen montage must resume on campus.
+            if(s.map===3){s.atCollege=true;s.college??={lead:homeLead()};}
+            checkpoint();setCaption();
             if(s.map===2)return nextYear();
-            if(s.map===3){mark(9);return travel(4);}
+            if(s.map===3)return reel(false,college);
             field();
           };
           choose('YHWH joined the party','Sunflower seeds added to Snacks. Plant Seed marks a foe. Harvest heals the party.',[
@@ -597,7 +665,7 @@ window.FarmSixWorld=(()=>{
       score.cue(bosses[n]||'battle');
       const background=n===11?FarmSixStorm.arena:suspended?.backdrop?suspended.backdrop:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,round:s.skirmishes||0,sunflower:s.wins.includes(11),
-        extraSnack:n>=9&&n<=10&&s.exchange?.bonus,
+        extraSnack:Number(!!(n>=9&&n<=10&&s.exchange?.bonus))+Number(!!s.griseLunch?.ate)+Number(!!s.hoggardLunch?.ate),
         extraBond:fullPage()||s.map>=4&&s.garden?.stars===3||(s.map===1&&s.yard?.bonus)||(s.map===2&&s.backstage?.bonus)||(s.map>=3&&s.post?.keepsakes>0),
         victory:n<10||skirmish||route?()=>score.cue('victory',true):null,
         finalPhase(){score.cue('last');},
@@ -611,12 +679,14 @@ window.FarmSixWorld=(()=>{
             if(!signed(n))s.signatures.push(n);
           }else if(!fled)s.falls++;
           checkpoint();
-          if(after&&(win||fled)){score.cue(themes[s.map]);return after();}
+          if(after&&(win||fled||s.atCollege||s.street)){if(!s.atCollege)score.cue(themes[s.map]);return after();}
           return field();
         }
         if(!win){
           s.falls++;save();score.cue('lost');
           const again=()=>fight(i,n,after,route);
+          if(s.atCollege)return choose('Time slips','You wake up just before the fight.',[
+            ['Try again',again],['Save and leave',leave]]);
           choose('Time slips','You wake just before the fight, with every memory intact. Brace builds two Bond. Mei’s Double revives fallen friends.',[
             ['Try again',again],['Change gear',()=>bag(again)],['Regroup on the map',()=>{suspended?.stop();suspended=null;if(s.garden?.inside)s.garden.inside=false;checkpoint();field();}]]);
           return;
@@ -633,7 +703,7 @@ window.FarmSixWorld=(()=>{
           // Keep 46 as the storm milestone for older saves. On the new
           // route, save the split before the film so a reload can resume it.
           if(!s.done.includes(46))s.done.push(46);
-          s.joining=true;s.split=s.map===3;checkpoint();
+          s.joining=true;s.split=s.map===3;delete s.wear.judy;checkpoint();
           return s.split?separate():recruit();
         }
         const found=n===9&&s.split;
@@ -684,7 +754,7 @@ window.FarmSixWorld=(()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                hoop:false,trailer:null,split:false,joining:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},patrols:[],cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
+                hoop:false,trailer:null,mandi:false,judy:false,griseLunch:null,hoggardLunch:null,college:null,atCollege:false,split:false,joining:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},patrols:[],cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -692,6 +762,7 @@ window.FarmSixWorld=(()=>{
     function draw(t,dt,play,speaker){
       if(closed||battle||!walk)return;
       if(play)clock+=dt;
+      if(cancelLook&&suspended){suspended.draw(d,clock,false);return;}
       if(jam){FarmSixPlaces.wings(d,clock,s.map);return jam.draw(d,clock,play);}
       const film=cinema,age=film?clock-film.at:0;
       if(film&&film.kind!=='paper'&&film.kind!=='tapes')FarmSixPlaces.wings(d,clock,s.map);
@@ -720,6 +791,11 @@ window.FarmSixWorld=(()=>{
         FarmSixStorm.entrance(d,film.hold?9:age);
         if(age>=5)film.wind();
         if(!film.hold&&age>=9)film.end();
+        return;
+      }
+      if(film?.kind==='record'){
+        film.record.draw(d,age);
+        if(age>=film.record.end)film.end();
         return;
       }
       if(film?.kind==='rift'){
@@ -764,6 +840,7 @@ window.FarmSixWorld=(()=>{
       }
     }
     function input(key,source=key){
+      if(cancelLook&&key==='back'){cancelLook();return true;}
       if(jam)return jam.input(key,source);
       if(battle)return battle.input(key);
       if(mode==='field'){
@@ -781,6 +858,7 @@ window.FarmSixWorld=(()=>{
     function tap(e){
       const r=canvas.getBoundingClientRect();
       const x=(e.clientX-r.left)*canvas.width/r.width-(canvas.sixLeft||0),y=(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2;
+      if(cancelLook)return;
       if(jam)return jam.tap?.(x,y);
       if(mode==='field')walk.tap(x,y);
       else if(mode==='guide')field();
