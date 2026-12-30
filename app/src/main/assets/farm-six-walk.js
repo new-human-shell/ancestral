@@ -22,17 +22,49 @@ window.FarmSixWalk=(()=>{
   const young={2:[[332,233],[366,232]]};
   const friends=[['ramya',191,147],['mei',208,161],['jarrod',221,133],['luna',241,136],['gpt',267,150]];
 
-  function create({index,x,y,points,trigger,nearby,cast,encounter,roam,area}){
+  // The endpoints are on the painted school floors. Each route has its own
+  // save key, including the two separate appearances of Miss Rawls.
+  const paths={
+    1:[[44,196,294,154,19],[45,478,642,152,25],[46,524,528,277,.75],[15,168,266,333,17]],
+    2:[[44,287,410,114,16],[45,575,700,187,26]],
+    3:[[47,96,198,341,22],[47,456,584,354,24],[48,288,348,199,15],
+      [49,63,154,223,16],[49,545,623,207,18],[50,41,140,386,17],
+      [51,432,519,137,13],[23,341,437,427,18]]
+  };
+  const routesByMap=new Map();
+  function routes(index){
+    if(!paths[index])return [];
+    if(!routesByMap.has(index))routesByMap.set(index,paths[index].map(([encounter,left,right,y,speed],i)=>({
+      i:20+i,key:index+':'+i,name:FarmSixBattle.name(encounter),encounter,type:'enemy',
+      lane:{left,right,y,speed},mounted:encounter===45||encounter===46
+    })));
+    return routesByMap.get(index);
+  }
+  function create({index,x,y,points,trigger,nearby,cast,roam,area}){
     const map=area||FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
     let pad=0,side=0,width=W,cameraX=0,cameraY=0,face='up',held=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
     let arriving=x===map.spawn[0]&&y===map.spawn[1];
-    // Count actual distance, so a slow phone, a menu or a blocked path never
-    // rolls extra encounters.
-    const roaming=encounter&&index>=1&&index<=3;
-    let untilEncounter=roaming?210+Math.random()*180:Infinity,lastEncounter;
+    const past=index===3&&!area?[
+      {id:'jason',left:155,right:214,x:163,y:331,speed:15},
+      {id:'jarrod',left:335,right:414,x:394,y:201,speed:17},
+      {id:'brian',left:540,right:615,x:563,y:380,speed:14}
+    ]:[];
+    let warning='',warnUntil=0;
+    function warn(who){
+      const name={jason:'Jason',jarrod:'Jarrod',brian:'Brian'}[who.id];
+      warning='Causality error · Give '+name+' room.';warnUntil=clock+1.6;
+    }
+    function movePast(dt){
+      for(const q of past){
+        const nx=q.x+q.speed*dt;
+        if(nx<q.left||nx>q.right||dist(x,y,nx,q.y)<17&&dist(x,y,nx,q.y)<dist(x,y,q.x,q.y)){
+          q.speed=-q.speed;
+        }else q.x=nx;
+      }
+    }
     function free(u,v){
       u=round(u);v=round(v);
       if(!(u>=0&&u<map.w&&v>=0&&v<map.h))return false;
@@ -124,11 +156,13 @@ window.FarmSixWalk=(()=>{
       path=[[x+dx*3/span,y+dy*3/span]];
     }
     function spot(p){
-      return patrols.get(p.i)||map.points[p.i];
+      return patrols.get(p.i)||(p.lane?[p.lane.left,p.lane.y]:map.points[p.i]);
     }
     const bubbleLift=p=>p.type==='friend'&&p.i===0?41:0;
     function tap(u,v){
       const a=u/SCALE+cameraX,b=v/SCALE+cameraY;
+      const other=past.find(q=>Math.abs(q.x-a)<11&&b>=q.y-29&&b<=q.y+4);
+      if(other){stop();warn(other);return;}
       const pupil=classmates.find(q=>Math.abs(q.x-a)<12&&b>=q.y-31&&b<=q.y+4);
       // Only a nearby point responds to an interaction. Tapping the ground
       // walks a straight line. There is no pathfinder around walls or guards.
@@ -137,7 +171,9 @@ window.FarmSixWalk=(()=>{
         const target=pupil?pupil.i===p.i:Math.abs(tx-a)<16&&b>=ty-height&&b<=ty+7;
         if(!target)continue;
         if(dist(x,y,tx,ty)<=(p.type==='boss'?31:20)&&clear(x,y,tx,ty)){
-          stop();face=facing(tx-x,ty-y);trigger(p.i);return;
+          stop();face=facing(tx-x,ty-y);
+          if(p.type==='enemy')busy.add(p.i);
+          trigger(p.i);return;
         }
         stop();path=[[tx,ty]];return;
       }
@@ -162,20 +198,29 @@ window.FarmSixWalk=(()=>{
           else if(held&&dx&&dy&&clear(x,y,x,v))u=x;
           else{path=[];break;}
         }
+        // A younger self is a moving obstruction, never a combat target.
+        // Let the player back out if a legacy save is already inside the radius.
+        const other=past.find(q=>dist(u,v,q.x,q.y)<16&&dist(u,v,q.x,q.y)<dist(x,y,q.x,q.y));
+        if(other){warn(other);path=[];break;}
         arriving=false;place(u,v);moving=true;remaining-=n;
-        if(roaming&&(!roam||roam()))untilEncounter-=n;
         if(span<=n)path.shift();
       }
     }
     function updatePatrols(list){
       for(const p of list){
         if(p.type!=='enemy')continue;
+        if(p.lane){
+          const {left,right,y,speed}=p.lane,len=right-left;
+          const pos=(clock*speed+(p.i%4)*len/2)%(len*2);
+          patrols.set(p.i,[left+Math.min(pos,2*len-pos),y,pos<len?'right':'left']);
+          continue;
+        }
         const [a,b]=map.points[p.i];
         const [u,v]=spot(p);
 
         const phi=clock*.86+p.i*2;
         const tx=a+round(18*sin(phi)),ty=b+round(7*sin(2*phi));
-        if(clear(a,b,tx,ty)&&clear(u,v,tx,ty))patrols.set(p.i,[tx,ty]);
+        if(clear(a,b,tx,ty)&&clear(u,v,tx,ty))patrols.set(p.i,[tx,ty,cos(phi)>0?'right':'left']);
         else patrols.set(p.i,[a,b]);
       }
     }
@@ -186,22 +231,19 @@ window.FarmSixWalk=(()=>{
         if(n>24)busy.delete(p.i);
         if(n>(p.type==='boss'?31:20)||!clear(x,y,u,v))continue;
         if(n<min){min=n;closest=p.i;}
-        if(!action&&p.type==='enemy'&&n<15&&!p.locked&&!busy.has(p.i)&&moving)action=p;
+        if(!action&&p.type==='enemy'&&n<(p.mounted?13:11)&&!p.locked&&!busy.has(p.i)&&moving&&(!roam||roam()))action=p;
       }
       if(closest!==near){near=closest;nearby(near);}
       if(!playing)return;
       if(action){
         const [a,b]=spot(action);
         face=facing(a-x,b-y);stop();
-        if(action.type==='enemy')busy.add(action.i);
-        if(action.type==='enemy'||action.type==='boss')untilEncounter=Math.max(untilEncounter,210);
-        trigger(action.i);
-      }else if(moving&&closest===null&&untilEncounter<=0){
-        stop();
-        untilEncounter=340+Math.random()*250;
-        lastEncounter=FarmSixBattle.roaming(index,lastEncounter);
-        encounter(lastEncounter);
+        busy.add(action.i);trigger(action.i);
       }
+    }
+    function engage(i){
+      if(i==null)return;
+      busy.add(i);stop();trigger(i);
     }
     function partyAt(dt){
       const party=roster();
@@ -268,16 +310,16 @@ window.FarmSixWalk=(()=>{
       e(u,v,10,3,'#21133277');
       if(p.type==='enemy'||p.type==='boss'){
         const isBoss=p.type==='boss';
-        height=isBoss?47:34;
+        height=isBoss?47:p.mounted?56:p.lane?40:34;
         if(isBoss){
           for(let j=0;j<9;j++){
             const q=t*1.67+j*.698;
             r(u+cos(q)*18,v+sin(q)*5,3,1,lock?silver:pink);
           }
         }
-        if(Number.isInteger(p.encounter))FarmSixBattle.foe(d,p.encounter,u,v,t);
+        if(Number.isInteger(p.encounter))FarmSixBattle.foe(d,p.encounter,u,v,t,true,spot(p)[2]||'left',!isBoss&&(!p.lane||p.lane.speed>1));
         else flash(a,u,v-13,5,pink);
-        if(!lock&&!isBoss&&dist(x,y,u,v)<39){
+        if(!lock&&!isBoss&&!busy.has(p.i)&&(!roam||roam())&&dist(x,y,u,v)<39){
           box(u-2,v-height,5,8,pink,white);r(u-1,v-height+9,3,2,ink);r(u,v-height+9,1,1,white);
         }
       }else if(p.type==='patch'){
@@ -347,6 +389,7 @@ window.FarmSixWalk=(()=>{
       const who=!playing&&classmates.find(q=>q.id===speaker||q.i===near);
       actors.push({id:'jason',x,y,face:who?facing(who.x-x,who.y-y):face});
       for(const pupil of classmates)actors.push({...pupil,standing:true});
+      for(const other of past)actors.push({...other,face:other.speed>0?'right':'left',young:true,walking:true});
       teens.forEach(([u,v],i)=>actors.push({id:i?'jarrod':'jason',young:true,x:u,y:v,face:i?'left':'right'}));
       for(const p of list){
         if(p.type==='talk'||!playing&&p.type==='memory')continue;
@@ -359,9 +402,10 @@ window.FarmSixWalk=(()=>{
         if(p){marker(a,p,t,u,v);continue;}
         const speaking=speaker===(young?'young':'')+id;
         let pose=speaking?'talk':'idle';
-        if(playing&&moving&&!young&&!actor.standing&&(index!==5||id==='jason'))pose='walk';
+        if(playing&&actor.walking)pose='walk';
+        else if(playing&&moving&&!young&&!actor.standing&&(index!==5||id==='jason'))pose='walk';
         else if(id==='jarrod'&&!young&&!speaking&&index!==5&&t%11<.85)pose='cough';
-        const look=young?'teen':id==='yhwh'?'cloud':'plain';
+        const look=index===3&&(young||actor.standing)?'high':young?'teen':id==='yhwh'?'cloud':'plain';
         FarmSixArt.draw(d,id,u,v,t,{look,pose,face:speaking?'down':actor.face});
         if(speaking||id==='jason'&&!young&&playing){
           const py=round(v)-(id==='luna'?32:young?34:40)+round(sin(t*5));
@@ -370,12 +414,20 @@ window.FarmSixWalk=(()=>{
         }
       }
       d.restore();
+      if(playing&&clock<warnUntil){
+        d.save();d.font='19px "Ancestral Pixel", monospace';d.textAlign='center';
+        const top=10-pad;
+        d.fillStyle=ink;d.fillRect(27,top,298,28);
+        d.fillStyle=pink;d.fillRect(27,top,3,28);d.fillRect(322,top,3,28);
+        d.fillStyle=white;d.fillText(warning,176,top+19,279);
+        d.restore();
+      }
     }
     function draw(d,t,dt=0,playing=true,speaker='',lights=0){
       const list=points();
       if(playing){
         clock+=Math.min(dt,.12);
-        updatePatrols(list);advance(dt);
+        movePast(Math.min(dt,.12));updatePatrols(list);advance(dt);
       }else moving=false;
       interact(list,playing);
       paint(d,t,dt,speaker,lights,list,playing);
@@ -404,12 +456,13 @@ window.FarmSixWalk=(()=>{
       };
       for(const p of points()){
         if(p.type==='chest')continue;
-        dot(...spot(p),p.i===target?gold:p.type==='enemy'?pink:white,p.i===target?4:2);
+        const [u,v]=spot(p);
+        dot(u,v,p.i===target?gold:p.type==='enemy'?pink:white,p.i===target?4:2);
       }
       dot(x,y,cyan,round(4+sin(t*6)));
     }
     place(x,y);
-    return {draw,backdrop,overview,replant,refresh,tap,direction,step,stop,moveTo,position:()=>[round(x),round(y)]};
+    return {draw,backdrop,overview,engage,replant,refresh,tap,direction,step,stop,moveTo,position:()=>[round(x),round(y)]};
   }
-  return {create,view,arrival,scale:SCALE};
+  return {create,view,arrival,routes,scale:SCALE};
 })();

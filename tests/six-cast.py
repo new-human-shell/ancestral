@@ -39,7 +39,7 @@ def run(browser):
       // anchor. Comparing two quest canvases alone could miss a shared resize.
       const create=FarmSprites.create, pupils={}, group=FarmSixRoomCast.create();
       try{
-        for(const id of ['brian','sarah','stokes','molly']){
+        for(const id of ['brian','sarah','stokes','molly','dante']){
           FarmSprites.create=(look,avatar,age,...args)=>{
             const body=create(look,avatar,age,...args);
             pupils[id]={body,look,age};
@@ -55,7 +55,11 @@ def run(browser):
             FarmSixArt.draw(ctx,id,12,31,0,{look:'teen',face});
             const pixels=c=>new Uint32Array(c.getImageData(0,0,24,32).data.buffer);
             const field=pixels(ctx),native=pixels(body.frame(face).getContext('2d'));
-            if(!native.every((v,i)=>(v>>>24)!==255||field[i]===v))
+            if(id==='stokes'){
+              const span=p=>new Set([...p].slice(15*24,26*24).map((v,i)=>v>>>24?i%24:-1)).size;
+              if(span(field)<=span(native)||body.headOffset>=pupils.brian.body.headOffset)
+                throw Error('Stokes needs a broader shirt and taller build');
+            }else if(!native.every((v,i)=>(v>>>24)!==255||field[i]===v))
               throw Error(id+' changed scale or appearance in the field');
           }
         }
@@ -63,6 +67,8 @@ def run(browser):
       if(!pupils.stokes.look.pear||pupils.molly.look.detail!==1||
         pupils.molly.body.headOffset>=pupils.brian.body.headOffset)
         throw Error('Lost the classmates’ distinct builds or freckles');
+      if(render(group,'portrait','brian','high','down')===render(group,'portrait','brian','teen','down'))
+        throw Error('No change in Brian between schools');
       // Sarah faces left on the school grounds. Check her smile on both
       // profiles and every walking frame as well as her dialogue portrait.
       for(const look of ['teen','high']){

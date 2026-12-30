@@ -145,7 +145,8 @@ def run(browser):
                 if(FarmSixBattle.name(i)!==job)throw Error('Wrong patrol '+i);
             for(const map of [1,2,3]){
                 const ids=FarmSixBattle.staff(map);
-                if(ids.length!==(map===3?8:6)||ids.some((n,i)=>n!==i+(map===3?18:12)))
+                const expected=map===3?[18,19,20,21,22,23,24,25,47,48,49,50,51]:[12,13,14,15,16,17,44,45,46];
+                if(ids.join()!==expected.join())
                     throw Error('Staff slots changed at '+map);
             }
             const staff=/^(?:[A-Za-z ]+ Teacher|(?:Campus|Truant|Dispatch|Attendance) Officer|(?:School|Campus) Police|(?:Admissions|Office|Attendance|Records|Switchboard|Enrollment) Clerk|Bursar|Registrar|Vice Principal|School Secretary|(?:Admissions )?Dean|District (?:Supervisor|Auditor))$/;

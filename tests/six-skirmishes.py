@@ -27,65 +27,55 @@ def run(browser):
         const role=()=>modal.querySelector('.six-game').dataset.six;
         const key=(key,type='keydown')=>document.body.dispatchEvent(
             new KeyboardEvent(type,{key,code:key,bubbles:true,cancelable:true}));
-        function walk(){
-            // Pace a few steps either side of the entrance. No patrols here.
-            let i=0,direction;
-            while(i<240&&role()==='field'){
-                if(i%3===0){
-                    if(direction)key(direction,'keyup');
-                    direction=i%6?'ArrowLeft':'ArrowRight';
-                    key(direction);
-                }
-                step();i++;
-            }
-            key(direction,'keyup');
-            if(role()!=='battle'||!fight.inspect().skirmish)throw Error(modal.innerText);
-            return i;
-        }
         const act=k=>modal.querySelector('[data-act-six="'+k+'"]').click();
-        for(const map of [1,2,3]){
+        const go=(dir,n)=>{
+            const k='Arrow'+dir;key(k);
+            for(let i=0;i<n&&role()==='field';i++)step();
+            key(k,'keyup');
+        };
+        for(const [map,x,y,n] of [[1,193,154,44],[2,265,114,44],[3,73,341,47]]){
             const saved={phase:'adventure',map,seen:map,done:[],wins:[],items:[],wear:{},falls:0};
-            for(let i=0;i<map-1;i++)saved.wins.push(i*3,i*3+1,i*3+2);
-            if(map===3)saved.wins.push(11);
-            const previous=JSON.stringify(saved.wins);
-            FarmLife.set('sixFeetApart',saved);
-            // The two ends of the random range give different intervals and foes.
-            let roll=0;
-            Math.random=()=>roll;
-            FarmSixQuest.open(false);
-            for(let i=0;i<120;i++)step();
-            const first=walk(), a=fight.inspect();
-            if(a.enemies.length!==1)throw Error('Expected a single passerby');
-            if(a.enemies[0].name!==FarmSixBattle.name(a.encounter))throw Error('Incorrect school heading');
-            if(map===2)key('Escape');else act('run');
-            if(role()!=='field')throw Error('Failed to escape');
-            roll=.999;
-            const second=walk(), b=fight.inspect();
-            for(let i=0;i<32&&!fight.inspect().done;i++){
-                if(!fight.inspect().action)act('hit');
-                step(1200);
+            const lanes=FarmSixWalk.routes(map);
+            for(const p of lanes){
+                const {left,right,y}=p.lane;
+                for(let u=left;u<=right;u++)if(!FarmSixPlaces.get(map).walk(u,y))throw Error('Patrol in a wall '+p.key);
             }
-            const end=fight.inspect();
-            if(!end.done||end.outcome!=='win')throw Error('Unfinished battle');
+            if(map===3&&[49,50].map(n=>lanes.filter(p=>p.encounter===n).length).join()!=='2,1')throw Error('French timetable');
+            FarmLife.set('sixFeetApart',saved);FarmSixQuest.open(false);
+            for(let i=0;i<60;i++)go(i%2?'Left':'Right',3);
+            if(role()!=='field')throw Error('Empty hallway triggered an encounter');
+            closeModal();
+            // Walk into a visible foe. Flee and walk away before making fresh contact.
+            saved.xy=[x,y];FarmLife.set('sixFeetApart',saved);FarmSixQuest.open(false);step();
+            go('Right',18);
+            if(role()!=='battle'||!fight.inspect().skirmish||fight.inspect().encounter!==n)throw Error('Patrol '+map+' '+modal.innerText);
+            if(map===2)key('Escape');else act('run');
+            go('Right',2);if(role()!=='field')throw Error('Failed to escape');
+            closeModal();FarmLife.set('sixFeetApart',saved);FarmSixQuest.open(false);step();go('Right',18);
+            if(role()!=='battle')throw Error('No second contact '+map);
+            for(let i=0;i<48&&!fight.inspect().done;i++){
+                if(!fight.inspect().action)act('hit');
+                step(1800);
+            }
+            if(fight.inspect().outcome!=='win')throw Error('Unfinished battle '+modal.innerText);
             act('continue');
             const after=FarmLife.get('sixFeetApart');
-            if(after.skirmishes!==1||JSON.stringify(after.wins)!==previous||after.done.length||after.falls)
-                throw Error('Skirmish affected story battles');
-            battles.push([a.encounter,b.encounter,first,second,end.turns]);
-            closeModal();
+            if(after.skirmishes!==1||after.wins.length||after.done.length||after.falls||
+               after.patrols.join()!==map+':0')throw Error('Skirmish affected progress');
+            closeModal();FarmSixQuest.open(false);step();
+            go('Left',7);go('Right',17);
+            if(role()!=='field')throw Error('Patrol respawned');
+            battles.push(n);closeModal();
         }
         return battles;
     }""")
-    for map_number, (a, b, first, second, turns) in enumerate(result):
-        assert (a, b) == ((12,17) if map_number<2 else (18,25)), result
-        assert 45 <= first < second and 75 <= second < 145, result
-        assert 1 < turns <= 8, result
+    assert result==[44,44,47],result
     assert not errors, errors
     page.close()
 
 
-if __name__ == '__main__':
+if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS random encounters, grace distance, escape and isolated story progress')
+    print('PASS visible encounters, open routes, escape, victory and no respawns')

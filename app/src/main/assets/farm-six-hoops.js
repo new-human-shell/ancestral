@@ -1,4 +1,4 @@
-/* A single possession at Roland Grise. A pass draws Stokes across the
+/* A single possession at Roland Grise. A pass draws Dante across the
    lane. Catch and shoot before he gets there, or swing it back across. */
 'use strict';
 window.FarmSixHoops=(()=>{
@@ -94,7 +94,7 @@ window.FarmSixHoops=(()=>{
       const name=team[who][1];
       let prompt;
       if(phase==='pass')prompt='To '+name+'…';
-      else if(phase==='shoot')prompt=made?'In!':blocked?'Stokes got a hand on it.':'';
+      else if(phase==='shoot')prompt=made?'In!':blocked?'Dante got a hand on it.':'';
       else if(open())prompt=name+'’s open. Shoot!';
       else prompt=name+' is covered. Pass!';
       if(prompt!==called){called=prompt;message.textContent=prompt||' ';}
@@ -122,7 +122,7 @@ window.FarmSixHoops=(()=>{
     function update(dt){
       const a=age();
       if(phase==='pass'&&a>=flight){
-        // A rapid return pass can find Stokes still standing in that lane.
+        // A rapid return pass can find Dante still standing in that lane.
         phase='hold';cover=Math.abs(guard[0]-mark[who][0])<8?1:0;
         fx('step');refresh();
       }else if(phase==='shoot'){
@@ -195,7 +195,7 @@ window.FarmSixHoops=(()=>{
       for(const y of [25,28+net])r(83,y,11,1,cream);
       e(88,22,8,3,red);e(88,22,6,2,'#a46344');
       const [gx,gy]=guard;
-      player('stokes',gx,gy,open()?(gx>mark[who][0]?'left':'right'):'down',
+      player('dante',gx,gy,open()?(gx>mark[who][0]?'left':'right'):'down',
         open()&&!assist?'walk':'idle',blocked?jump:0);
       for(const [i,[id,,x,y]] of team.entries()){
         if(i===who){

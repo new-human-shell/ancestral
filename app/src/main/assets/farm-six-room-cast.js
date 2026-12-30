@@ -11,16 +11,19 @@ window.FarmSixRoomCast=(()=>{
   // The classmates live in the school year, even when the speaker portrait
   // is requested without a year. Their clothes and faces use the usual editor.
   const classmates={
+    dante:{sex:'Male',hair:1,hairColor:'#251a21',skin:'#965436',eyes:'#49312d',
+      faceShape:2,eyeShape:8,shirt:5,shirtColor:'#435aa5',pants:5,pantsColor:'#24355c'},
     brian:{sex:'Male',hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',
       eyeShape:8,expression:1,shirt:8,shirtColor:'#297678',pantsColor:'#354a6a'},
     sarah:{sex:'Female',hair:19,hairColor:'#e9c57d',skin:'#f2c3a5',eyes:'#598090',
       faceShape:4,eyeShape:9,expression:1,shirt:0,shirtColor:'#bb5066',pantsColor:'#53688b'},
     stokes:{sex:'Male',hair:3,hairColor:'#68422e',skin:'#ecb68f',eyes:'#624334',
-      faceShape:1,pear:true,pockets:true,shirt:7,shirtColor:'#bd6334',pants:5,pantsColor:'#374563'},
+      faceShape:1,stature:'tall',pear:true,pockets:true,shirt:7,shirtColor:'#bd6334',pants:5,pantsColor:'#374563'},
     molly:{sex:'Female',hair:20,hairColor:'#774731',skin:'#f7c9a9',eyes:'#677750',
       faceShape:5,detail:1,stature:'tall',shirt:15,shirtColor:'#7960a0',pantsColor:'#3b4c6e'}
   };
-  const human=id=>Object.hasOwn(ages,id)||Object.hasOwn(classmates,id);
+  const girls=['mandi','judy'];
+  const human=id=>Object.hasOwn(ages,id)||Object.hasOwn(classmates,id)||girls.includes(id);
   function person(id){
     if(Object.hasOwn(officers,id)){
       const style=officers[id];
@@ -106,10 +109,10 @@ window.FarmSixRoomCast=(()=>{
     const people=new Map();
     function schoolmate(id,high){
       const age=high?17:13;
-      if(Object.hasOwn(classmates,id)){
-        const style=classmates[id];
+      if(Object.hasOwn(classmates,id)||girls.includes(id)){
+        const style=girls.includes(id)?{sex:'Female',...FarmStudents.friends[id]}:classmates[id];
         return {age,appearance:{...AvatarMaker.preset(0,style.sex,2),hat:0,shoes:1,
-          shoeColor:'#f6edd5',...style}};
+          shoeColor:'#f6edd5',...style,facial:id==='brian'&&high?1:0}};
       }
       // Read a real school day without changing the live household clock.
       if(window.FarmElsewhere&&window.FarmYears){
@@ -124,7 +127,7 @@ window.FarmSixRoomCast=(()=>{
       return {age,appearance:{...base,hat:0,shoes:1,visualAge:age}};
     }
     function member(id,lookName){
-      const student=Object.hasOwn(classmates,id)||
+      const student=Object.hasOwn(classmates,id)||girls.includes(id)||
         (id==='jason'||id==='jarrod')&&(lookName==='teen'||lookName==='high');
       const key=student?(lookName==='high'?'high':'teen')+id:id;
       if(!people.has(key)){
@@ -156,7 +159,15 @@ window.FarmSixRoomCast=(()=>{
       if(pose==='down'){
         d.translate(x+13,y-7);d.rotate(-Math.PI/2);
         d.drawImage(body.frame(face),-12,-31);
-      }else d.drawImage(body.frame(face,walk),x-12+dx,y-31+bob+lift);
+      }else{
+        const frame=body.frame(face,walk),py=y-31+bob+lift;
+        if(id==='stokes'){
+          // Keep his regular head and feet. Add width through the shoulders and jersey.
+          d.drawImage(frame,0,0,24,15,x-12+dx,py,24,15);
+          d.drawImage(frame,0,15,24,11,x-16+dx,py+15,32,11);
+          d.drawImage(frame,0,26,24,6,x-14+dx,py+26,28,6);
+        }else d.drawImage(frame,x-12+dx,py);
+      }
       if(Object.hasOwn(officers,id)&&face!=='up'&&pose!=='down'){
         const by=y-16+body.headOffset+bob+lift-(walk&&walk%2===0?1:0);
         badge(d,x+dx+(face==='left'?-4:face==='right'?3:1),by,face!=='down');

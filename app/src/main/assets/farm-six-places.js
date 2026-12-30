@@ -47,12 +47,20 @@ window.FarmSixPlaces=(()=>{
     const classmates=index===1&&!arena?[
       {id:'molly',i:0,x:points[0][0]+23,y:points[0][1],face:'left'},
       {id:'sarah',i:1,x:points[1][0]+23,y:points[1][1]+4,face:'left'},
-      {id:'stokes',i:2,x:points[2][0]-23,y:points[2][1],face:'right'},
+      {id:'dante',i:2,x:points[2][0]-23,y:points[2][1],face:'right'},
       {id:'brian',i:3,x:380,y:317,face:'left'},
       {id:'overton',i:10,x:campus?323:266,y:campus?310:370,face:'right'},
       {id:'deputy',i:11,x:campus?468:420,y:campus?316:378,face:'left'}
     ]:[];
-    const stops=classmates.length?[...points,...classmates.slice(4).map(q=>[q.x+(q.face==='left'?-18:18),q.y+5])]:points;
+    const stops=arena?[]:points.slice();
+    if(index===1&&!arena){
+      classmates.push({id:'stokes',i:12,x:points[2][0]+32,y:points[2][1]-29,face:'left'});
+      for(const q of classmates.slice(4))stops.push([q.x+(q.face==='left'?-18:18),q.y+5]);
+    }
+    if(index===3&&!arena){
+      classmates.push({id:'mandi',i:10,x:100,y:244,face:'right'},{id:'judy',i:11,x:429,y:350,face:'left'});
+      stops.push([117,248],[412,350]);
+    }
     return {w,h,spawn,points:stops,classmates,
       walk(x,y){
         const u=round(x),v=round(y);

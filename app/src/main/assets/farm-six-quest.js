@@ -7,8 +7,8 @@ window.FarmSixQuest=(()=>{
   const season=t=>FarmLife.role==='jason'&&FarmJarrod.christmas2026(t||FarmDay.time());
   const take='sixOpeningCalls';
   const canStart=t=>season(t)&&(!read()||!FarmLife.get(take,false));
-  const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','sarah','overton','deputy'];
-  const names={monitor:'Campus officer',brian:'Brian Keller',sarah:'Sarah',stokes:'Stokes',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
+  const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
+  const names={monitor:'Campus officer',brian:'Brian Keller',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
     caller:'Jason   ·   Incoming call',jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
     yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
@@ -280,7 +280,7 @@ window.FarmSixQuest=(()=>{
         const pane=document.createElement('div');pane.className='six-speech';
         if(isActor){
           const face=document.createElement('canvas');face.width=face.height=48;
-          roomCast.portrait(face.getContext('2d'),id,0,0,now,{look:id!==actor?'teen':!field&&costume?'frog':'plain',pose:'talk'});
+          roomCast.portrait(face.getContext('2d'),id,0,0,now,{look:s.map===3&&['brian','mandi','judy','sarah','molly','stokes'].includes(id)?'high':id!==actor?'teen':!field&&costume?'frog':'plain',pose:'talk'});
           pane.append(face);
         }
         const copy=document.createElement('div'),name=document.createElement('h3'),words=document.createElement('p');

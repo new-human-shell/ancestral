@@ -173,12 +173,10 @@ window.FarmSixBattle=(()=>{
   squad('Under Glass',['Hay Fever',.84,'two'],['botany',547,24],['chemistry',408,22],['truant',280,20]);
   squad('Office Hours',['On Speaker',.88,'all'],['operator',626,26],['counselor',462,23],['records',323,22]);
   squad('District Appeal',['Final Ruling',1.35,'all'],['audit',599,28],['principal',461,25],['monitor',300,22]);
+  // Extra patrols append to the stable encounter IDs used by saved games.
+  window.FarmSixFaculty?.install({waves,foes,school,middle,high,staffLook});
   const tempest=[['Black Wind',1.34,'all'],['Brush Fire',1.28,'two'],['April Showers',.77,'all',15],['Thunderhead',1.3,'all']];
   const staff=map=>map===3?high:middle;
-  function roaming(map,last){
-    const choices=staff(map).filter(i=>i!==last);
-    return choices[Math.floor(Math.random()*choices.length)];
-  }
   const flusters=name=>['Read Aloud','Debate','Flashbulb','On Hold','Red Eye','Pick Sides','Hay Fever','On Speaker'].includes(name);
   const drains=name=>['Office Referral','Sold Out','Conference Call','Lightning Rule'].includes(name)?2:['Confiscate','Call Home','Call Dropped','Missed Call'].includes(name)?1:0;
   const alive=u=>u.hp>0;
@@ -194,7 +192,8 @@ window.FarmSixBattle=(()=>{
   }
   function opponent([id,hp,power],i){
     const [name,interval]=foes[id];
-    return {id,name,slot:i,enemy:true,age:school[id]?.age,power,interval,at:38+i*23,lastTurn:0,turns:0,phase:0,hp,max:hp};
+    const armor=id==='barded' ? .55 : id==='knight' ? .15 : 0;
+    return {id,name,slot:i,enemy:true,age:school[id]?.age,armor,power,interval,at:38+i*23,lastTurn:0,turns:0,phase:0,hp,max:hp};
   }
   function plan(u){
     if(u.id==='cloud'&&u.phase)return tempest[u.turns%tempest.length];
@@ -270,6 +269,7 @@ window.FarmSixBattle=(()=>{
     const event={a,helper,action,effects:[],name:'Strike',sound:'hit',tone:a.color};
     const gain=n=>s.bond=Math.min(6,s.bond+n);
     function hit(u,n,lag=0){
+      if(u.armor)n=Math.ceil(n*(1-u.armor));
       if(u.enemy&&u.exposed){
         event.tailwind=true;n=Math.ceil(n*1.45);u.exposed=false;
       }
@@ -550,18 +550,22 @@ window.FarmSixBattle=(()=>{
       r(x-1,y-1,3,3,red);
     }
   }
-  function schoolSprite(a,id,t,casting){
+  function schoolSprite(a,id,t,casting,arena=true,face='left',walking=false){
     const {d}=a,{age,sex,hair,hairColor,shirtColor,skin,item,glasses}=school[id];
+    d.save();d.imageSmoothingEnabled=false;d.scale(FarmSixWalk.scale,FarmSixWalk.scale);
+    if(window.FarmSixFaculty?.draw(d,id,0,0,t,{face,walking,arena,casting})){
+      d.restore();return;
+    }
     if(!sheets.has(id)){
       const look={...AvatarMaker.preset(0,sex),visualAge:age,hair,hairColor,shirtColor,skin,
         hat:0,shirt:1,glasses,pantsColor:'#343345',shoeColor:'#362830'};
       sheets.set(id,FarmSprites.create(look,0,age));
     }
     const body=sheets.get(id);
-    d.save();d.imageSmoothingEnabled=false;d.scale(FarmSixWalk.scale,FarmSixWalk.scale);
-    d.drawImage(body.frame('left',casting?1:0),-12,-31);
+    d.drawImage(body.frame(face,walking?[1,0,2,0][Math.floor(t*7)%4]:casting?1:0),-12,-31);
     d.restore();
-    schoolItem(a,item,item==='badge'?-8:-15,2*body.headOffset-(casting?37:27)+round(sin(3*t)));
+    const left=item==='badge'?-8:-15;
+    schoolItem(a,item,face==='right'?-left:left,2*body.headOffset-(casting?37:27)+round(sin(3*t)));
     if(casting)star(a,-24,-43,mint,5);
   }
   function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0,casting=false){
@@ -579,11 +583,11 @@ window.FarmSixBattle=(()=>{
     }
     d.restore();
   }
-  function foe(d,n,x,y,t=0,hooded=true){
+  function foe(d,n,x,y,t=0,hooded=true,face='left',walking=false){
     const id=waves[n][0][0],scale=school[id]?1/FarmSixWalk.scale:id==='boss' ? .26 : .43;
     d.save();d.translate(round(x),round(y));d.scale(scale,scale);
     const a=FarmPlacesArt.kit(d.canvas);
-    if(school[id])schoolSprite(a,id,t,false);
+    if(school[id])schoolSprite(a,id,t,false,false,face,walking);
     else creature(a,id,t,0,false,hooded);
     d.restore();
   }
@@ -604,6 +608,10 @@ window.FarmSixBattle=(()=>{
     }
     if(s.heroes.length===7)Object.assign(partySpots,{ramya:[63,101],mei:[104,96],
       jason:[145,108],yhwh:[60,185],gpt:[125,179],luna:[165,174]});
+    if(!s.heroes.some(u=>u.id==='jarrod')){
+      Object.assign(partySpots,{yhwh:[40,116],jason:[104,106],ramya:[153,100],
+        luna:[47,181],mei:[106,181],gpt:[156,178]});
+    }
     const enemySpots=[null,[[265,173]],[[229,134],[304,167]],[[221,110],[303,138],[236,178]]];
     for(const u of s.heroes)[u.x,u.y]=partySpots[u.id];
     for(const u of s.enemies)[u.x,u.y]=enemySpots[s.enemies.length][u.slot];
@@ -661,7 +669,8 @@ window.FarmSixBattle=(()=>{
     const hurt=effect?.n<0&&p>.45&&p<.88;
     const dead=!alive(u)&&(!effect||p>.67)||(event?.action==='ipa'&&u.id==='jarrod'&&p<.68);
     if(u.enemy&&dead)return;
-    const j=actor&&u.id!=='jarrod'?round((u.enemy?-7:7)*sin(p*PI)):0;
+    const planted=u.id==='jarrod'||u.id==='barded'||event?.name==='PVC Pipe';
+    const j=actor&&!planted?round((u.enemy?-7:7)*sin(p*PI)):0;
     const x=u.x+j+(hurt?round(sin(p*52)*2):0),y=u.y,boss=u.id==='boss'||u.id==='cloud';
     e(x,y,boss?53:u.enemy?20:12,boss?9:4,'#130e306e');
     if(active||actor){
@@ -991,6 +1000,7 @@ window.FarmSixBattle=(()=>{
       else if(s.target.sealed)note='BREAK THE SEAL WITH A DOUBLE';
       else if(s.heroes.some(u=>u.flustered))note='FLUSTERED    DOUBLE TO SHAKE IT OFF';
       else if(s.squad&&incoming(s).helper)note=s.guard?'SHIELD READY    TEAM ATTACK':'BEAT EITHER END OF THE GOLD CHAIN';
+      else if(s.target.id==='barded')note='FULL PLATE    BOTH OF THEM     -55% DMG';
       else if(school[s.target.id]&&s.guard)note='BRACE    SPELL BLOCKED';
       else if(school[s.target.id]&&!s.turns)note='BRACE TO BLOCK SPELL EFFECTS';
       else if(s.heroes.some(u=>u.sown))note='BRACE OR DOUBLE TO UPROOT THE VINES';
@@ -1252,5 +1262,5 @@ window.FarmSixBattle=(()=>{
       action:event?.action||null,move:event?.name||null,court:event?.stage||null,heroes:s.heroes.map(u=>({...u})),
       enemies:s.enemies.map(u=>({...u})),next:s.outcome?null:preview(s)})};
   }
-  return {start,foe,name,roaming,staff};
+  return {start,foe,name,staff};
 })();

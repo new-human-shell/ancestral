@@ -30,10 +30,10 @@ window.FarmSixWorld=(()=>{
     let padX=0,padY=0;
     const signed=n=>(s.signatures||[]).includes(n);
     const schoolList=()=>FarmSixBattle.staff(s.map);
-    const fullPage=()=>[1,3].some(index=>FarmSixBattle.staff(index).every(signed));
-    function schoolFight(n,after){
-      s.lastFoe=n;
-      fight(null,n,after);
+    // Existing six/eight-signature pages keep their bonus after the roster grows.
+    const fullPage=()=>[1,3].some(index=>FarmSixBattle.staff(index).filter(signed).length>=(index===1?6:8));
+    function schoolFight(n,after,patrol){
+      fight(null,n,after,false,patrol);
     }
     const place=()=>places[s.map],memory=i=>10*s.map+i,has=i=>s.done.includes(memory(i));
     // Save identity comes from the encounter, not the order of the map icons.
@@ -80,8 +80,12 @@ window.FarmSixWorld=(()=>{
       });
       if(m===1){
         pending.push({name:'Officer Overton',type:'talk',i:10,scene:'overton'},
-          {name:'Officer What’s-Her-Face',type:'talk',i:11,scene:'deputy'});
+          {name:'Officer What’s-Her-Face',type:'talk',i:11,scene:'deputy'},
+          {name:'Stokes',type:'talk',i:12,scene:'stokes'});
+      }else if(m===3){
+        pending.push({name:'Mandi',type:'talk',i:10,scene:'mandi'},{name:'Judy',type:'talk',i:11,scene:'judy'});
       }
+      for(const p of FarmSixWalk.routes(m))if(!s.patrols?.includes(p.key))pending.push(p);
       return pending;
     }
     function header(){heading(place()[0],place()[1]+'  ·  Lv '+level());}
@@ -140,14 +144,14 @@ window.FarmSixWorld=(()=>{
       menu('yearbook');
       const all=schoolList(),missing=all.filter(n=>!signed(n));
       hint((s.map===3?'Hoggard':'Roland Grise')+'   ·   '+(all.length-missing.length)+' / '+all.length+' signatures');
-      hint(missing.length?'Win a fight to get a signature. Fill a page to start fights with an extra Bond.':'Social Closeness   ·   Start each fight with enough Bond for a Double.');
+      hint(missing.length?'Win a fight to get a signature. Get '+(s.map===3?8:6)+' to start fights with an extra Bond.':'Social Closeness   ·   Start each fight with enough Bond for a Double.');
       const grid=row();grid.classList.add('six-list');
       for(const n of all){
         const b=button(grid,(signed(n)?'✓ ':'')+FarmSixBattle.name(n),()=>schoolFight(n,yearbook));
         b.dataset.schoolFoe=n;
       }
       const footer=row();
-      button(footer,s.express?'Map fights off':'Map fights on',()=>{
+      button(footer,s.express?'Patrols passive':'Patrols active',()=>{
         s.express=!s.express;save();yearbook();
       }).dataset.express='';
       button(footer,'Back',guide,'six-primary');
@@ -175,7 +179,7 @@ window.FarmSixWorld=(()=>{
       if(puzzle)return puzzle.press(id);
       if(mode!=='field')return;
       if(id==='action'){
-        if(spot(near))trigger(near);
+        if(spot(near))walk.engage(near);
         return;
       }
       if(id==='cancel')return halt();
@@ -249,7 +253,7 @@ window.FarmSixWorld=(()=>{
     function help(){
       menu('help');
       say(['clock Walk with the pad or tap the ground. Press A beside a person, a chest or a door. B stops walking.',
-        'clock X opens the map. Y shows the party. Watch for patrols. You can run from chance encounters.',
+        'clock X opens the map. Y shows the party. Pink dots are patrols. Keep your distance or run if they catch you.',
         'clock Nobody attacks while you choose. Strike earns one Bond. Brace earns two and softens the next hit.',
         'clock Spend three Bond on a Double. Pick Mei to heal everyone, including anyone who’s down.',
         'clock A gold line links two staff members about to attack together. Take either one out to stop it.',
@@ -308,8 +312,8 @@ window.FarmSixWorld=(()=>{
         note('blank');
         function answer(reply){
           s.reply=reply;note('written');fx('step');
-          say([reply==='brian'?'sarah Brian’s already over there. He and Stokes are shooting baskets.':
-            'sarah I’ll give it to him. Stokes is looking for you guys over at the court.'],finish);
+          say([reply==='brian'?'sarah Yeah. He’s over at the court with Dante.':
+            'sarah I’ll give it to him. Dante’s looking for you. He’s on the court.'],finish);
         }
         choose('Write back','Wanna come over after school?',[
           ['Yeah. I’ll bring the other controller.',()=>answer('pad')],['Yeah. Brian too?',()=>answer('brian')]]);
@@ -320,9 +324,9 @@ window.FarmSixWorld=(()=>{
           say(['brian Hey. Can I talk to you guys over by the tree?'],finish);
         });
         if(s.hoop)return yard();
-        return say(scenes[12],()=>playActivity('hoops','One basket',FarmSixHoops.start,()=>{
+        return say(scenes[12],()=>playActivity('hoops','Basketball',FarmSixHoops.start,()=>{
           s.hoop=true;checkpoint();
-          say(['stokes We’ve got six now. Touch football?',
+          say(['stokes That’s six. Two-hand touch?',
             'jarrod Me, Jason and Brian.',
             'stokes You can’t pick both of ’em.',
             '~450 brian He just did.'],yard);
@@ -387,9 +391,10 @@ window.FarmSixWorld=(()=>{
     function trigger(i){
       if(mode!=='field'||!spot(i))return;
       const p=spot(i),id=memory(i);menu('event');checkpoint();
+      if(p.key)return schoolFight(p.encounter,null,p.key);
       if(p.scene==='classmate'){
         const line=['molly I’ve got to get to class.', 'sarah Hang on, I’m getting my stuff.',
-          'stokes You guys want next game?', 'brian I’ll be by the tree.'][i];
+          'dante You want to play?', 'brian I’ll be by the tree.'][i];
         return say([line],field);
       }
       if(p.type==='talk')return say(scenes[p.scene],field);
@@ -448,7 +453,7 @@ window.FarmSixWorld=(()=>{
       // Old saves may have just stepped through the gate before the next map loaded.
       if(s.map<4&&has(9))return travel(s.map+1);
       const [x,y]=s.xy||FarmSixPlaces.get(s.map).spawn;
-      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,encounter:n=>schoolFight(n),roam:()=>!s.express});
+      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,roam:()=>!s.express});
       lights=s.map===4?(s.stretched?12:0):0;
       header();score.cue(themes[s.map]);menu('arrive');
       if(s.joining)return recruit();
@@ -568,7 +573,7 @@ window.FarmSixWorld=(()=>{
           })]]);
       });
     }
-    function fight(i,n,after,route=false){
+    function fight(i,n,after,route=false,patrol=null){
       checkpoint();menu('battle');cinema=null;setCaption();
       const skirmish=i===null&&!route;
       const title=i===null?FarmSixBattle.name(n):n===10?'Modernity':n===11?'YHWH':place()[2][i];
@@ -576,7 +581,7 @@ window.FarmSixWorld=(()=>{
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
       score.cue(bosses[n]||'battle');
       const background=n===11?FarmSixStorm.arena:suspended?.backdrop?suspended.backdrop:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
-      battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
+      battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,round:s.skirmishes||0,sunflower:s.wins.includes(11),
         extraSnack:n>=9&&n<=10&&s.exchange?.bonus,
         extraBond:fullPage()||s.map>=4&&s.garden?.stars===3||(s.map===1&&s.yard?.bonus)||(s.map===2&&s.backstage?.bonus)||(s.map>=3&&s.post?.keepsakes>0),
         victory:n<10||skirmish||route?()=>score.cue('victory',true):null,
@@ -585,6 +590,7 @@ window.FarmSixWorld=(()=>{
         battle=null;menu('result');
         if(skirmish){
           if(win){
+            if(patrol)(s.patrols??=[]).push(patrol);
             s.skirmishes=(s.skirmishes||0)+1;
             if(!s.signatures)s.signatures=[];
             if(!signed(n))s.signatures.push(n);
@@ -656,7 +662,7 @@ window.FarmSixWorld=(()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                hoop:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
+                hoop:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},patrols:[],cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);

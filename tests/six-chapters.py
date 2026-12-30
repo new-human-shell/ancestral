@@ -53,7 +53,7 @@ def run(browser):
       };
       FarmSixQuest.open();
       old=structuredClone(FarmLife.get('sixFeetApart'));
-      for(const [name,total] of [['Roland Grise',6],['Hoggard High',8]]){
+      for(const [name,total] of [['Roland Grise',9],['Hoggard High',13]]){
         visit(name);
         pick('#farm-homes');pick('[data-notes]');tick();
         for(let i=0;i<128&&role()==='notes';i++){
