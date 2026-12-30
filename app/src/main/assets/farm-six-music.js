@@ -5,11 +5,11 @@ window.FarmSixMusic=(()=>{
   const songs={
     jarrod:['Jarrod · Marle’s Theme','marle','1m_iDaqvGTY'],
     jason:['Jason · Main Theme','main','wR91d9itVZ4'],
-    ramya:['Ramya · Lucca’s Theme','lucca','_4RVVLK12MA'],
+    ramya:['Ramya · Lucca’s Theme (Remastered)','lucca-remastered','ramya-lucca-remastered'],
     mei:['Mei · Ayla’s Theme','ayla','DsLvq5OYrDo'],
     luna:['Luna · Frog’s Theme','frog','q7229hdxcSM'],
     trial:['The hearing · The Trial','trial','8dXAEZ_9l-k'],
-    gpt:['GPT · Peaceful Days','peaceful','aLis3WHJzMk'],
+    gpt:['GPT · Robo’s Theme','robo','gpt-robo-theme'],
     portal:['The window · Presentiment','presentiment','portal','hall'],
     table:['Table for two · Peaceful Days','peaceful','table','home'],
     tape:['The tape · Memories of Green','green','tape','school'],
@@ -38,13 +38,17 @@ window.FarmSixMusic=(()=>{
     final:['Modernity · World Revolution','revolution','HjBwlk2kako'],
     last:['Last Battle','last','last','final'],
     home:['Home · To Good Friends','friends','pUFELL5hHbg'],
-    band:['Sol & Kit · Lost sound','green','lost-sound','school'],
+    band:['Jake & Elwood · Peter Gunn Theme','peter-gunn','jake-elwood-peter-gunn'],
     ben:['The Nameless · Boss theme','omen','nameless-boss','battle'],
-    wing:['The Nameless · One-Winged Angel slot','revolution','nameless-wing','final'],
+    wing:['Modernity · One-Winged Angel','one-winged-angel','modernity-one-winged-angel','final'],
+    fayth:['Hymn of the Fayth','hymn-of-the-fayth','hymn-of-the-fayth','hall'],
     credits:['Wednesday · To Far Away Times','faraway','credits','home']
   };
   const credits={marle:'de_composer',main:'Malcolm Robinson Music',frog:'Malcolm Robinson Music',
-    trial:'Malcolm Robinson Music',lucca:'TheOfficialDJSuperRaveman',ayla:'TheOfficialDJSuperRaveman'};
+    trial:'Malcolm Robinson Music',lucca:'TheOfficialDJSuperRaveman',ayla:'TheOfficialDJSuperRaveman',
+    'lucca-remastered':'Jacob Montepetit · supplied recording',robo:'Supplied recording',
+    'peter-gunn':'The Blues Brothers · supplied recording','one-winged-angel':'Square Enix Music · supplied recording',
+    'hymn-of-the-fayth':'Onizuka · supplied recording'};
   const synth=()=>window.FarmSixSynth;
   let muted=false;
   const effect=(...args)=>{if(!muted)synth()?.effect(...args);};
