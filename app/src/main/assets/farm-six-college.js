@@ -148,8 +148,8 @@ window.FarmSixCollege=(()=>{
       'Jarrod   ·   I was gonna ask you the same thing.'],
     jarrod:[3,'Riverwalk','Jarrod looks at what he wrote, then moves his bag off the bench.',
       'Jarrod   ·   Hey. You sitting down? I’m about to count you in.'],
-    mei:[2,'Storke Tower','Mei turns the camera sideways. This time she gets the whole thing in.',
-      'Mei   ·   Wait. One more. I want you in it, too.'],
+    mei:[2,'Storke Tower','Mei turns the camera sideways to get the whole tower in. At the edge of the frame, a man straightens his blue tie.',
+      'Mei   ·   Bunny? I found the guy from the window.'],
     ramya:[3,'Davis Centre','Outside Davis, Ramya scrolls back to the last time they said “soon.”',
       'Ramya   ·   How about Thursday? I’m out at four.'],
     luna:[1,'The Beweis Bar','Luna covers the writing with both hands. “Daddy, guess what I found.”',
@@ -661,7 +661,7 @@ window.FarmSixCollege=(()=>{
   }
   function recording(id,reunion){
     const route=routes[id],campus=route.terms?.at(reunion?-1:0).campus;
-    return {campus,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
+    return {campus,school:route.school||campuses[campus]?.school,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
       part:route.track,stop:route.void?3:campus==='elac'?1:2};
   }
   return {start,recording,sleeves};

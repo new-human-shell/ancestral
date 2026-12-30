@@ -183,7 +183,9 @@ def test_controller(page):
     page.evaluate("document.documentElement.dir = 'ltr'")
 
     page.locator("#farm-select").tap()
-    expect(page.get_by_role("heading", name="Farm controls")).to_be_visible()
+    assert page.evaluate("modal.open && !modal.innerText.startsWith('Farm controls') && (FarmSpaceTime.allowed()?!!modal.querySelector('.st-tabs'):!!modal.querySelector('[data-app]'))")
+    assert page.locator('#farm-zl').inner_text() == 'L'
+    assert page.locator('#farm-zr').inner_text() == 'R'
     page.get_by_role("button", name="Close", exact=True).tap()
     page.locator("#farm-homes").tap()
     expect(page.get_by_role("heading", name="Homes on the farm")).to_be_visible()

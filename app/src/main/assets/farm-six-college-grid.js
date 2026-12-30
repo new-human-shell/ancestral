@@ -8,6 +8,22 @@ window.FarmSixCollegeGrid=(()=>{
   const coreRecorded=state=>Array.isArray(state?.tracks)&&core.every(id=>state.tracks.includes(id));
   const recordedAll=state=>coreRecorded(state)&&guests.includes(state.guest)&&state.tracks.includes(state.guest);
   const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
+  function hood(d,cx,cy,size){
+    const {r,e,f,line}=FarmPlacesArt.kit(d.canvas);
+            d.save();d.translate(cx,cy);d.scale(size/44,size/44);
+            f([[-16,19],[-13,4],[-18,3],[-8,-18],[0,-21],[11,-16],[18,4],[13,5],[17,19]],'#9891cb');
+            f([[-14,18],[-8,-11],[0,-17],[13,-6],[13,18]],'#4d4c84');
+            e(0,-2,10,11,ink);r(-6,-3,3,3,brass);r(3,-3,3,3,brass);
+            line(-13,8,12,11,brass,2);d.restore();
+  }
+  function picture(id,t,portrait,drawHero){
+            const face=Object.assign(document.createElement('canvas'),{width:48,height:48});
+            const ctx=face.getContext('2d');
+            if(id==='luna'&&drawHero){
+              ctx.imageSmoothingEnabled=false;ctx.scale(2,2);drawHero(ctx,id,12,25,t,{face:'down',look:'plain'});
+            }else (portrait||FarmSixArt.portrait)(ctx,id,0,0,t,{look:id==='brian'||id==='judy'?'high':'plain'});
+    return face;
+  }
   function create({state:s,routes,controls,heading,portrait,drawHero,button,select,leave,canYahweh,fx,outside}){
     const unlocked=()=>coreRecorded(s);
     const held=canYahweh&&!canYahweh();
@@ -165,20 +181,12 @@ window.FarmSixCollegeGrid=(()=>{
         if(id==='guest'||id==='nameless'){
           if(id==='guest')label('?',cx,fy+size*.77,c,Math.round(size*.86),w-28);
           else{
-            d.save();d.translate(cx,fy+size*.52);d.scale(size/44,size/44);
-            f([[-16,19],[-13,4],[-18,3],[-8,-18],[0,-21],[11,-16],[18,4],[13,5],[17,19]],'#9891cb');
-            f([[-14,18],[-8,-11],[0,-17],[13,-6],[13,18]],'#4d4c84');
-            e(0,-2,10,11,ink);r(-6,-3,3,3,brass);r(3,-3,3,3,brass);
-            line(-13,8,12,11,brass,2);d.restore();
+            hood(d,cx,fy+size*.52,size);
           }
         }else{
           let face=faces.get(id);
           if(!face){
-            face=Object.assign(document.createElement('canvas'),{width:48,height:48});
-            const ctx=face.getContext('2d');
-            if(id==='luna'&&drawHero){
-              ctx.imageSmoothingEnabled=false;ctx.scale(2,2);drawHero(ctx,id,12,25,t,{face:'down',look:'plain'});
-            }else (portrait||FarmSixArt.portrait)(ctx,id,0,0,t,{look:id==='brian'||id==='judy'?'high':'plain'});
+            face=picture(id,t,portrait,drawHero);
             faces.set(id,face);
           }
           d.drawImage(face,cx-Math.floor(size/2),fy,size,size);
@@ -196,5 +204,5 @@ window.FarmSixCollegeGrid=(()=>{
     }
     return {page,draw,input,tap};
   }
-  return {create,core,guests,recordedAll};
+  return {create,core,guests,recordedAll,picture,hood};
 })();

@@ -5,13 +5,13 @@
 window.FarmAlumni=(()=>{
   const schools={
     ilam:{key:'kite',name:'University of Canterbury',place:'Ilam · Christchurch',
-      stops:['Puaka–James Hight','Engineering Core','Ernest Rutherford','Footbridge','Ilam radio'],
+      stops:['Puaka–James Hight','Engineering Core','Ernest Rutherford','Stream recording','Ilam radio'],
       local:['Anika','Listen when you walk over the bridge.','What am I listening for?','The railing. It keeps ringing after you stop.']},
     gw:{key:'abbey',name:'George Washington University',place:'Foggy Bottom · Washington, DC',
       stops:['Dining hall','Studio','Practice hall','University Yard','Campus radio'],
       local:['Dee','Do you know how to get a whole room to stop talking?','How?','Stand on one foot. They all want to see if you’ll fall over.']},
     miami:{key:'cynthia-clegg',name:'University of Miami',place:'Coral Gables · Florida',
-      stops:['Dining hall','Newsroom','Press','Lake Osceola','Student radio'],
+      stops:['Dining hall','Newsroom','Press','Notes from Lake Osceola','Student radio'],
       local:['Jo','If you’re going by the newsroom, tell them the paper’s late.','How late?','It’s tomorrow.']},
     sonoma:{key:'eileen',name:'Sonoma State University',place:'Rohnert Park · California',
       stops:['Dining hall','Art studio','Workshop','Sketchbook','Student radio'],
@@ -19,7 +19,7 @@ window.FarmAlumni=(()=>{
   };
   const destinations=Object.fromEntries(Object.entries(schools).map(([code,s])=>[s.key,'alumni-'+code]));
   const has=id=>Object.values(destinations).includes(id);
-  const canVisit=key=>Object.hasOwn(destinations,key)&&FarmGame.isOpen()&&!FarmLife.visiting;
+  const canVisit=key=>Object.hasOwn(destinations,key)&&FarmGame.isOpen()&&FarmSpaceTime.allowed();
   function visit(key){
     if(!canVisit(key))return false;
     const prev=FarmDay.position();
@@ -80,7 +80,11 @@ window.FarmAlumni=(()=>{
         }else if(code==='miami'){
           for(const x of [33,377]){
             line(x,256,x+6,212,clay,5);
-            for(let i=-2;i<=2;i++)f([[x+6,211],[x+12*i,197+i*i*7],[x+12*i+3,204+i*i*7],[x+7,218]],'#256253');
+            for(let i=-2;i<=2;i++){
+              const u=x+6+14*i,v=190+i*i*8;
+              f([[x+6,211],[u,v],[u+5,v+11],[u+4,v+18],[x+6,216]],'#286943');
+              line(x+6,211,u,v,'#7eae4d',2);
+            }
           }
         }else{
           for(const x of [33,376]){
@@ -114,7 +118,8 @@ window.FarmAlumni=(()=>{
       const term=Math.floor(n/10000)-p.study.start-Number(t.month+1<p.study.termMonth);
       line=kiteLines[term]||kiteLines[0];
     }else if(code==='gw'&&Math.floor(n/10000)===p.education[0][1]&&t.month<=4){
-      guest=local(school.key,p.first,21,'Female',1,{...FarmSixGuests.look('abbey').appearance,visualAge:21});
+      const age=p.education[0][1]-p.possibleYears[0]-1;
+      guest=local(school.key,p.first,age,'Female',1,{...FarmSixGuests.look('abbey').appearance,visualAge:age});
       line=['I think I can still make it across the whole room in a handstand.','Still?','I used to do it all the time. Could you move that chair?'];
     }
     if(guest)list.push({...guest,alumni:id,cardKey:school.key,historyId:school.key,line,

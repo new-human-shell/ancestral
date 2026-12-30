@@ -145,17 +145,33 @@ window.FarmSpaceTime=(()=>{
         if(!live)return toast('That door is closed at this time.');
         if(live.visit)return live.visit();
         FarmPage.open(live.id);
-      },p.label+' '+p.terms+' '+p.title+trip);
+      },p.label+' '+p.terms+' '+p.title+trip).icon='map:'+p.icon+':'+p.id.length;
+    }
+    // A typed search from the opening tab reaches every Key location,
+    // including the college visits that have no airport of their own.
+    for(const place of FarmSpaceAtlas.places()){
+      const id='place-'+place.id,old=entries.get(id);
+      const extra=[place.name,place.hint,place.terms].filter(Boolean).join(' ');
+      if(old){old.terms+=' '+fold(extra);continue;}
+      const key=entries.get('key')||add(earth,'key','Key locations',null,'','region');
+      add(key,id,place.name,()=>FarmSpaceAtlas.door(place.id),extra).icon=place.icon;
     }
     for(const row of entries.values())row.children.sort((a,b)=>Number(!a.children.length)-Number(!b.children.length)||a.name.localeCompare(b.name));
     return {earth,entries,w};
   }
-  function open(){
+  // The Narrative uses the same shell, history button and search field.
+  function page(view){
+    if(!allowed())return false;
+    if(!modal.open||!modal.querySelector('#st')?.chapter)open();
+    return modal.querySelector('#st').chapter(view);
+  }
+  function open(start='space'){
     if(!allowed())return false;
     const {earth,entries,w}=directory(),t=FarmDay.time();
     const search=FarmSpaceSearch.create(entries,w,fold);
     let matches=new Map();
     showModal('Space Time','spacetime',`<div id="st">
+      <div class="st-tabs" role="group" aria-label="Space Time"></div>
       <div class="st-tools">
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
@@ -164,13 +180,13 @@ window.FarmSpaceTime=(()=>{
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(t)}">
         <input type="time" aria-label="Travel time" value="${hm(t.minutes)}">
         <button type="button" data-st="now">Now</button></div>
-        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button>
-          <button type="button" data-st="yahweh" aria-label="Summon YHWH here" title="Summon YHWH here"><img alt="">YHWH</button></div>
+        <div class="st-clock"><button type="button" data-st="run" aria-pressed="${!t.preview||t.ticking}">Keep clock running</button></div>
         <div class="st-trip"><div><small></small><strong></strong></div><button type="button" data-st="go">Teleport</button></div>
         <div class="st-msg" role="status"></div>
       </div><div class="st-pages">
       <div class="st-views" role="group" aria-label="Browse places">
         <button type="button" data-st="cities">Cities</button>
+        <button type="button" data-st="key">Key locations</button>
         <button type="button" data-st="folders">Folders</button>
         <button type="button" data-st="globe">Earth</button>
       </div>
@@ -183,10 +199,15 @@ window.FarmSpaceTime=(()=>{
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
-    const summon=get('[data-st=yahweh]'),cloud=document.createElement('canvas');
-    cloud.width=48;cloud.height=18;FarmWeather.icon(cloud);
-    summon.querySelector('img').src=cloud.toDataURL();
-    summon.onclick=()=>{
+    const atlas=FarmSpaceAtlas,icon=FarmSpaceIcons.create(),views=get('.st-views');
+    const tabs=[['space','Space','space'],['time','Time','clock'],['people','People','people'],
+      ['narrative','The Narrative','book'],['skills','Skills','skills']];
+    for(const [id,name,art] of tabs){
+      const b=document.createElement('button');b.type='button';b.dataset.stTab=id;
+      const span=document.createElement('span');span.textContent=name;b.append(icon(art),span);
+      b.onclick=()=>select(id);get('.st-tabs').append(b);
+    }
+    const summon=()=>{
       if(!allowed()||!FarmGame.isOpen())return;
       closeModal();
       FarmGame.summonYahweh();
@@ -243,12 +264,14 @@ window.FarmSpaceTime=(()=>{
     }
     list.onscroll=()=>{if(sheet.isConnected)cityScroll=list.scrollTop;};
     function browse(cities){
+      activate('space');
       orbit.hidden=true;list.hidden=false;
       overview=cities;row=earth;find.value='';history=[];
       display();
     }
     citiesButton.onclick=()=>browse(true);
     foldersButton.onclick=()=>browse(false);
+    get('[data-st=key]').onclick=()=>select('key');
     function folders(restore){
       if(orbit.hidden)return;
       orbit.hidden=true;list.hidden=false;
@@ -257,6 +280,7 @@ window.FarmSpaceTime=(()=>{
       display(restore?beforeOrbit[2]:0);
     }
     globeButton.onclick=()=>{
+      if(view)browse(true);
       if(!orbit.hidden){folders(true);return;}
       beforeOrbit=[row,find.value,list.scrollTop,overview];find.value='';
       orbit.hidden=false;list.hidden=true;
@@ -289,20 +313,20 @@ window.FarmSpaceTime=(()=>{
         return;
       }
       waiting=true;msg.textContent='Checking for '+FarmFollow.name(role)+'…';
-      const value=find.value;
-      const reason=await FarmFollow.start(role,()=>root.isConnected&&modal.open&&find.value===value);
+      const value=find.value,panel=root.dataset.panel;
+      const reason=await FarmFollow.start(role,()=>root.isConnected&&modal.open&&find.value===value&&panel===root.dataset.panel);
       waiting=false;
       if(reason&&root.isConnected&&modal.open)msg.textContent=reason;
     }
     function action(role){
       const b=document.createElement('button');b.type='button';b.dataset.follow=role;
       b.textContent=role?'Follow '+FarmFollow.name(role)+(role===FarmLife.role?' · You':''):'Stop following';
-      b.onclick=()=>execute(role);
+      b.prepend(icon(role?'portrait:'+role:'people'));b.onclick=()=>execute(role);
       return b;
     }
     find.onkeydown=e=>{
       if(e.key!=='Enter'||e.isComposing||!fold(find.value))return;
-      const choices=command(fold(find.value));
+      const choices=!view&&command(fold(find.value));
       e.preventDefault();e.stopPropagation();
       if(choices){
         if(choices.length===1)list.querySelector('[data-follow]')?.click();
@@ -321,6 +345,7 @@ window.FarmSpaceTime=(()=>{
       matches.clear();
       const q=fold(find.value),choices=command(q);
       root.classList.toggle('st-searching',!!q);
+      if(view)return showPage(q,scroll);
       const grid=overview&&!q&&orbit.hidden;
       citiesButton.ariaPressed=String(grid);
       foldersButton.ariaPressed=String(!overview&&!q&&orbit.hidden);
@@ -354,7 +379,10 @@ window.FarmSpaceTime=(()=>{
         b.type='button';b.dataset.destination=r.id;b.className='st-'+(r.children.length?'folder':r.type);
         const label=document.createElement('span');
         label.textContent=r.name;
-        b.append(label);
+        const image=r.icon||(r.type==='person'?r.role?'portrait:'+r.role:'people':
+          r.type==='city'?'city:'+r.id:r.type==='air'?'flight':r.type==='moment'?'clock':
+          r.children.length?'folder':r.id.startsWith('walk-')?'map:path':'map:street');
+        b.append(icon(image),label);
         if(q&&r.path.length){
           const hint=document.createElement('small');
           hint.textContent=r.path.slice(-2).join(' › ');label.append(hint);
@@ -372,7 +400,10 @@ window.FarmSpaceTime=(()=>{
       const button=e.target.closest('button');
       if(!button)return;
       const {city,destination}=button.dataset;
-      if(entries.has(city))depart(entries.get(city));
+      if(view){
+        const hit=matches.get(destination);
+        if(hit&&allowed())hit.visit();
+      }else if(entries.has(city))depart(entries.get(city));
       else if(matches.has(destination)){
         const hit=matches.get(destination);
         if(hit.type==='moment'){
@@ -389,11 +420,13 @@ window.FarmSpaceTime=(()=>{
     find.oninput=()=>{if(!orbit.hidden)folders(false);else display();};
     follow.onclick=()=>{
       if(FarmFollow.target)return execute('');
+      if(view)browse(true);
       find.value='follow';find.oninput();
     };
     back.onclick=()=>{
       if(!orbit.hidden){folders(true);return;}
       if(find.value){find.value='';display();return;}
+      if(view)return view.back?.();
       if(!history.length)return browse(true);
       const [prev,q,scroll,wasOverview]=history.pop();
       overview=wasOverview;row=prev;find.value=q;display(scroll);
@@ -410,7 +443,7 @@ window.FarmSpaceTime=(()=>{
       run.ariaPressed='true';
       stamp='home';display(list.scrollTop);
     };
-    go.onclick=()=>{if(!go.hidden)depart(row);};
+    go.onclick=()=>{if(!go.hidden)depart(view?earth:row);};
     function depart(destination){
       if(!allowed())return;
       // Dated stops use the same clock and age transition as an explicit trip.
@@ -435,8 +468,146 @@ window.FarmSpaceTime=(()=>{
       if(FarmTowns.guiding)FarmTowns.guide('');
       destination.visit?.();
     }
-    display();
+    let view=null;
+    function activate(tab,next=null){
+      view=next;root.dataset.panel=tab;
+      const inSpace=tab==='space',clock=inSpace||tab==='time';
+      for(const button of get('.st-tabs').children)button.ariaPressed=String(button.dataset.stTab===tab);
+      views.hidden=!inSpace;get('.st-at').hidden=!inSpace;
+      get('.st-clock').hidden=get('.st-time').hidden=!clock;
+      follow.hidden=!inSpace&&tab!=='people';
+      follow.textContent=FarmFollow.target?'Stop':'Follow';
+      const key=get('[data-st=key]');
+      key.ariaPressed=String(!!view&&inSpace);
+      if(view)for(const b of [citiesButton,foldersButton,globeButton])b.ariaPressed='false';
+      find.value='';find.placeholder=view?.placeholder||'Person, place or time';
+      find.setAttribute('aria-label',find.placeholder);
+      orbit.hidden=true;list.hidden=false;msg.textContent='';
+    }
+    function menu(tab,options,query='',scroll=0){
+      activate(tab,options);find.value=query;display(scroll);return true;
+    }
+    root.chapter=options=>menu('narrative',options);
+    function previous(){
+      const tab=root.dataset.panel,old=view,q=find.value,scroll=list.scrollTop;
+      return ()=>menu(tab,old,q,scroll);
+    }
+    function showPage(q,scroll){
+      const words=q.split(' ');
+      const haystack=q&&view.search?view.search():view.rows;
+      const rows=haystack.filter(r=>{
+        const key=fold([r.name,r.terms,r.hint,r.id].filter(Boolean).join(' '));
+        return words.every(w=>key.includes(w));
+      });
+      if(q&&root.dataset.panel==='time'){
+        const dates=search(find.value,date.value,time.value).filter(r=>r.type==='moment');
+        for(const r of dates.reverse())rows.unshift({...r,icon:'clock',hint:'Stay here',visit:()=>when(r)});
+      }
+      back.hidden=!q&&!view.back;
+      const temporal=stamp&&['time','space'].includes(root.dataset.panel);
+      get('.st-trip').hidden=!temporal;
+      if(temporal){
+        get('.st-trip small').textContent=stamp==='home'?'Return to the live clock':stamp;
+        get('.st-trip strong').textContent='Stay right here';
+        go.hidden=false;go.textContent='Set time';
+      }
+      msg.textContent='';
+      const frag=document.createDocumentFragment();
+      if(view.title){
+        const h=document.createElement('h3');h.textContent=view.title;frag.append(h);
+      }
+      for(const r of rows){
+        matches.set(r.id,r);
+        const b=document.createElement('button'),label=document.createElement('span');
+        b.type='button';b.dataset.destination=r.id;
+        label.textContent=r.name;
+        if(r.hint){
+          const hint=document.createElement('small');hint.textContent=r.hint;label.append(hint);
+        }
+        if(r.id==='summon'){
+          b.dataset.st='yahweh';b.setAttribute('aria-label','Summon YHWH here');
+        }
+        b.append(icon(r.icon),label);frag.append(b);
+      }
+      if(!rows.length)frag.append('No matches. Try another search.');
+      list.replaceChildren(frag);list.scrollTop=scroll;
+    }
+    function when(r){
+      if(r.stamp==='home')get('[data-st=now]').click();
+      else {stamp=r.stamp;[date.value,time.value]=stamp.split(' ');}
+      depart(r.place?{visit:()=>visit(r.place)}:earth);
+    }
+    function visit(place){
+      if(place.startsWith('alumni-'))return atlas.door(place);
+      if(place==='end-of-time')return FarmEndOfTime.enter();
+      FarmGame.visitPlace(place);
+    }
+    const trip=r=>({...r,visit:()=>when(r)});
+    const keyRows=()=>atlas.places().map(r=>({...r,visit:()=>depart({visit:()=>atlas.door(r.id)})}));
+    const personRows=()=>atlas.people().map(p=>({...p,visit:()=>person(p)}));
+    function person(p){
+      const {id,name}=p,rows=[];
+      if(FarmFollow.roles.includes(id)&&id!==FarmLife.role){
+        const live=search(FarmFollow.name(id),date.value,time.value).find(r=>r.role===id);
+        if(live)rows.push({id:'meet',name:'Go to '+FarmFollow.name(id),hint:live.path[0],icon:p.icon,visit:()=>depart(live)});
+        rows.push({id:'trail',name:'Follow '+FarmFollow.name(id),icon:'people',visit:()=>execute(id)});
+      }
+      if(id==='yhwh')rows.push(callCloud);
+      const place=atlas.visits[id],home=FarmPeople.profile(id).home;
+      if(place&&FarmElsewhere.isArea(place)){
+        const hit=w.byId.get(place);
+        rows.push({id:'local',name:hit?.title||home?.place||'Visit',icon:hit?'map:'+hit.icon:'home',visit:()=>depart({visit:()=>visit(place)})});
+      }else if(home?.city&&entries.has(home.city)){
+        rows.push({id:'local',name:home.place,icon:'city:'+home.city,visit:()=>depart(entries.get(home.city))});
+      }
+      if(atlas.campus[id]){
+        const campus=keyRows().find(r=>r.id===atlas.campus[id]);
+        if(campus)rows.push({...campus,hint:'Visit campus · Selected date'});
+      }
+      rows.push({id:'face',name:'View in Faces',icon:p.icon,visit:()=>FarmFaces.open(id)});
+      rows.push(...atlas.memories().filter(r=>r.characters.includes(id)).map(trip));
+      menu('people',{title:name,placeholder:'Search visits',rows,back:previous()});
+    }
+    const callCloud={id:'summon',name:'Summon Yahweh',hint:'Bring the black cloud here.',terms:'YHWH',icon:'cloud',visit:summon};
+    function skills(){
+      return [callCloud,
+        {id:'follow',name:FarmFollow.target?'Stop following':'Follow someone',hint:'Travel together.',icon:'people',visit:()=>follow.click()},
+        {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
+        {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
+        {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},
+        {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · Yahweh':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
+    }
+    function times(){
+      const memories=atlas.memories().map(trip);
+      const events=atlas.world.map(trip),decades=atlas.decades().map(d=>({...d,
+        visit:()=>menu('time',{title:d.name,rows:atlas.decade(d.year).map(trip),placeholder:'Search years',back:previous()})}));
+      const mail=FarmVoid.postmarks().map((m,i)=>trip({id:'letter-'+i,name:m.title,hint:m.names+' · '+m.date+' · Stay here',
+        stamp:m.date+' 12:00',icon:'bookmark'}));
+      const folder=(id,name,hint,icon,rows)=>({id,name,hint,icon,visit:()=>menu('time',{title:name,rows,placeholder:'Search dates',back:previous()})});
+      const rows=[
+        folder('history','World history','Calendar landmarks · Stay here','space',events),
+        folder('years','Decades','1900–2199 · Choose a year','calendar',decades),
+        folder('cast','People and places','Birthdays, schools and visits','people',memories)
+      ];
+      if(mail.length)rows.push(folder('letters','Postmarks','Dates from your letters','bookmark',mail));
+      for(const n of [5,8,15,28])if(FarmLife.household)rows.push({id:'luna-'+n,name:'Luna at '+n,
+        hint:'A possible future',icon:'luna:'+n,visit:()=>FarmVoid.warp('luna '+n)});
+      return {placeholder:'Name, year or date',rows,search:()=>[...rows,...memories,...mail,...events,...decades]};
+    }
+    function select(tab){
+      if(!allowed())return;
+      switch(tab){
+        case 'time':return menu(tab,times());
+        case 'people':return menu(tab,{placeholder:'Name, city or school',rows:personRows()});
+        case 'narrative':return FarmNarrative.open();
+        case 'skills':return menu(tab,{placeholder:'Search skills',rows:skills()});
+        case 'key':return menu('space',{placeholder:'Find a landmark',rows:keyRows()});
+        default:return browse(true);
+      }
+    }
+
+    select(start);
     return true;
   }
-  return {allowed,open,setAt,at,goAt};
+  return {allowed,open,setAt,at,goAt,page,school:FarmSpaceAtlas.school,key:FarmSpaceAtlas.door};
 })();

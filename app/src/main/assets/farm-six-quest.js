@@ -92,15 +92,15 @@ window.FarmSixQuest=(()=>{
       labels:()=>{
         const a=field.prompt();
         if(root.dataset.six==='garden')return {action:'A · Plant or interact',cancel:'B · Stop walking',homes:'X · Map',
-          telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'ZL · Recover bean',zr:'ZR · Map'};
+          telephone:'Y · Beans',start:'Start · Options',select:'Select · Controls',zl:'L · Recover bean',zr:'R · Map'};
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
-          telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+          telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'L · Undo',zr:'R · Redo'};
         if(root.dataset.six==='nameless')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Party',start:'Start · Menu',select:'Select · Controls'};
         if(root.dataset.six==='college')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Switch',start:'Start · Menu',select:'Select · Controls'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
         return {action:a.startsWith('A  ')?a:'A · Interact',cancel:'B · Stop walking',homes:'X · Map',
-          telephone:'Y · Party',start:'Start · Camp',select:'Select · How to play',zl:'ZL · Map',zr:'ZR · Party'};
+          telephone:'Y · Party',start:'Start · Camp',select:'Select · How to play',zl:'L · Map',zr:'R · Party'};
       },
       prompt:()=>field.prompt()
     };
@@ -618,7 +618,8 @@ window.FarmSixQuest=(()=>{
       if(replay==='portal'){family=true;return portal();}
       const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
       const listen=FarmSixCollege.sleeves.find(([id])=>replay==='listen-'+id)?.[0];
-      const route=listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const eighth=FarmSixCollegeGrid.guests.find(id=>replay==='guest-'+id);
+      const route=eighth||listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
         Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});
@@ -645,6 +646,7 @@ window.FarmSixQuest=(()=>{
         s.map=5;s.seen=5;s.wins.push(11,9,10);s.done.push(46,39,40,41,42,44,45,50,51,52);s.split=false;
         const seven=['jason','mei','jarrod','ramya','luna','gpt','yhwh'];
         s.atCollege=true;s.college={direct:replay!=='college',lead:seven.includes(route)?route:'jason'};
+        if(eighth)Object.assign(s.college,{route:eighth,guest:eighth,tracks:[...seven]});
         if(listen){
           const guest=!seven.includes(listen);
           Object.assign(s.college,{listen,route:listen,tracks:guest?[...seven,listen]:[listen]});
@@ -702,5 +704,5 @@ window.FarmSixQuest=(()=>{
     else if(s.phase==='phone')phone();
     else {save();intro();}
   }
-  return {open,canStart,reunited,season,progress,back:()=>!!active?.back()};
+  return {open,chapters,canStart,reunited,season,progress,back:()=>!!active?.back()};
 })();

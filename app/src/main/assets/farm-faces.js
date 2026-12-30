@@ -99,7 +99,8 @@ window.FarmFaces=(()=>{
       line('Full name',p.full||p.called&&name(p)),line('Also known as',p.aliases?.join(', ')),
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
-      line('From',p.from),line('Status',p.status),line('Phone',knownNumber(id)),
+      line('From',p.from),line('Status',p.status),line('Phone',id==='luna'?'Mommy’s number':knownNumber(id)),
+      id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
     ]);
@@ -127,7 +128,7 @@ window.FarmFaces=(()=>{
         esc(label(other))+'</span><i aria-hidden="true">›</i></button>');
     };
     link('Spouse',p.spouse);
-    for(const k of p.partners||[])link('Partner',k);
+    for(const k of p.partners||[])link(id==='ramya'||k==='ramya'?'Household':'Partner',k);
     for(const k of p.former||[])link('Former spouse',k);
     for(const m of p.marriages||[])link((m.order===1?'First':m.order===3?'Third':'')+' marriage'+(m.longest?' · longest':''),m.id);
     for(const k of p.parents||[])link('Parent',k);
@@ -170,8 +171,16 @@ window.FarmFaces=(()=>{
         image(id)+'<h3>'+esc(short(p))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
       cover(shell.querySelector('canvas'),id);
+      const ink=shell.querySelector('[data-marital]');
+      if(ink)ink.onclick=()=>{
+        const show=ink.getAttribute('aria-expanded')!=='true';
+        ink.setAttribute('aria-expanded',String(show));
+        ink.textContent=show?'Married to Jason Wilkes. But that’s apparently illegal in the old world. So it’s time to build something new. Let’s start here.':'';
+        if(show)ink.removeAttribute('aria-label');
+        else ink.setAttribute('aria-label','Reveal marital status in this story');
+      };
       const campus=window.FarmAlumni?.canVisit(id)?()=>FarmAlumni.visit(id):
-        !FarmLife.visiting&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller'].includes(id)?
+        FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller'].includes(id)?
         ()=>FarmSpaceTime.school(id):null;
       if(campus){
         const go=document.createElement('button');

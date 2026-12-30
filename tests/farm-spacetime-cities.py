@@ -60,7 +60,7 @@ def run(browser):
         assert scroll > 0
         press('globe')
         assert p.locator('.st-orbit canvas').is_visible()
-        assert ev("modal.querySelector('.st-orbit').scrollHeight<=modal.querySelector('.st-orbit').clientHeight+1")
+        assert ev("modal.querySelector('.st-orbit').scrollHeight<=modal.querySelector('.st-orbit').clientHeight+1"),(width,ev("[...modal.querySelectorAll('.st-orbit,.st-tools,.st-trip,.st-list,.st-tabs,.st-pages')].map(e=>[e.className,e.scrollHeight,e.clientHeight])"))
         press('back')
         assert abs(ev("modal.querySelector('.st-list').scrollTop")-scroll) < 2
         press('folders')

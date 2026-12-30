@@ -496,6 +496,12 @@ window.FarmOverworldArt=(()=>{
     }
     frame(0);return l;
   }
-  return {paint};
+  // Space Time uses the actual map landmarks at their native pixel scale.
+  function stamp(canvas,icon,variant=0){
+    canvas.width=canvas.height=48;
+    const a=FarmPlacesArt.kit(canvas);
+    rotate(a.d,24,41,()=>building(a,icon,variant,false,false));
+  }
+  return {paint,stamp};
 })();
 

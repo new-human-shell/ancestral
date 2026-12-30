@@ -478,7 +478,7 @@ window.FarmSixPost=(()=>{
       cmd(row,'leave','Leave',()=>exit(leave));
     }
     function instructions(){
-      panel('guide','Mail room','A swaps years. X opens both maps. Y shows a hint. Press Y again to take that step. B stops the hint or walk. ZL undoes a step. ZR redoes it.','Back',main);
+      panel('guide','Mail room','A swaps years. X opens both maps. Y shows a hint. Press Y again to take that step. B stops the hint or walk. L undoes a step. R redoes it.','Back',main);
     }
     function chart(){
       reset('map');

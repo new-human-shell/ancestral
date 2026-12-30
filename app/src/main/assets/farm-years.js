@@ -7,14 +7,14 @@ window.FarmYears=(()=>{
   const age=()=>get('age',3),future=()=>age()===28;
   const places={shelf:'In her picture book upstairs',book:'Between two pages downstairs',fridge:'Behind the red magnet',car:'Under the seat of the police car'};
   const close=['Stay a little longer',()=>closeModal(),'stay'];
-  function visual(p,key){
-    const a=age();if(a===3)return p;
+  function visual(p,key,a=age()){
+    if(a===3)return p;
     const luna=key==='luna',i=ages.indexOf(a);
     if(!luna&&!['jason','mei','ramya'].includes(key))return p;
     const years=luna?a:(key==='jason'?40:key==='mei'?FarmAge.mei:FarmAge.ramya)+a-3;
     const appearance={...p.appearance,visualAge:years};
     if(luna)Object.assign(appearance,{hair:[22,22,10,20,9][i],shirt:[13,5,2,1,3][i],shirtColor:['','#eda05c','#bd5869','#605d94','#306b69'][i],detail:i<3?3:2});
-    else if(future())Object.assign(appearance,{hairColor:key==='jason'?'#ac9b91':'#655a60'});
+    else if(a===28)Object.assign(appearance,{hairColor:key==='jason'?'#ac9b91':'#655a60'});
     return {...p,age:years,birthday:null,appearance};
   }
   function player(p,area){

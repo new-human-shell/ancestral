@@ -120,15 +120,15 @@ window.FarmSixCut=(()=>{
         if(p.tag==='X')return badges()===2?'A  Unlock':'Two keys needed';
         if(p.tag==='*')return 'A  Open chest';
         if(p.tag==='+')return 'A  Take bean';
-        if(patch(p.tag))return seeds()?'A  Plant':'ZL  Recover bean';
+        if(patch(p.tag))return seeds()?'A  Plant':'L  Recover bean';
         return 'A  '+FarmSixBattle.name(p.encounter);
       }
-      return seeds()?'X  Map   Y  Beans':'X  Map   ZL  Recover bean';
+      return seeds()?'X  Map   Y  Beans':'X  Map   L  Recover bean';
     }
     function menu(chart=false){
       reset(chart?'map':'options');remember();
       text('p',chart?'Blue is you. Red is staff. Plant at a gold patch. Both staff keys open the gate.':
-        'A plants a bean or picks one up. Collect both keys. ZL takes back the last bean. Find all three stars to start the final battles with extra Bond.');
+        'A plants a bean or picks one up. Collect both keys. L takes back the last bean. Find all three stars to start the final battles with extra Bond.');
       const row=document.createElement('div');row.className='six-row';controls.append(row);
       button(row,'Back',resume,'six-primary');
       button(row,chart?'Controls':'Map',()=>menu(!chart));
@@ -180,7 +180,7 @@ window.FarmSixCut=(()=>{
       const tag=p.tag;
       idle();
       if(patch(tag)){
-        if(!seeds()){flash('No beans. ZL takes one back.');return;}
+        if(!seeds()){flash('No beans. L takes one back.');return;}
         grown.add(tag.toLowerCase());area.revision++;walk.refresh();
         fx('find');flash('A new crossing.');
       }else if(tag==='X'){

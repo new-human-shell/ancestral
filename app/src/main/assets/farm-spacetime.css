@@ -2,12 +2,11 @@
 #modal[data-kind=spacetime] .dialog-inner {padding:10px}
 #modal[data-kind=spacetime] .dialog-head {margin:0 0 5px;padding-bottom:4px}
 #modal[data-kind=spacetime] h2 {color:#ffdc95}
-#st {min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:8px;height:min(670px,100dvh - 103px);font:400 21px/1.06 var(--farm-pixel)}
+#st {min-width:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);gap:8px;height:min(670px,100dvh - 103px);font:400 21px/1.06 var(--farm-pixel)}
 #st button,#st input {display:block;box-sizing:border-box;cursor:pointer;min-height:42px;min-width:0;width:100%;background:#34345e;box-shadow:inset 0 2px #51567f,inset 0 -3px #252842;border:2px solid #111326;border-radius:3px;color:#fff4d9;font:inherit;line-height:1.04;text-align:center;padding:5px}
 #st input {background:#fcf4dd;color:#1f234b;box-shadow:none;cursor:text;text-align:left;appearance:none;font-size:19px}
 #st [type=search] {padding:4px 9px}
 #st ::placeholder {color:#736679}
-#st [hidden] {display:none}
 #st :is(button,input):focus-visible {outline:2px solid #f8919a;outline-offset:-3px}
 #st .st-tools {display:grid;gap:4px;grid-template-columns:minmax(0,1fr);align-content:start}
 #st .st-time,#st .st-trip {display:grid;gap:4px}
@@ -29,10 +28,6 @@
   #st #st-mark {padding:0;border:none}
   #st #st-mark time {font-size:15px}
 }
-#st .st-clock {display:grid;grid-template-columns:minmax(0,1fr) 58px;gap:4px}
-#st [data-st=yahweh] {display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;background:#8585bc;box-shadow:inset 0 2px #bebdeb,inset 0 -3px #525686;color:#111326;font-size:17px;letter-spacing:1px;padding:1px}
-#st [data-st=yahweh] img {width:48px;height:18px;image-rendering:pixelated}
-#st [data-st=yahweh]:active {background:#babcec}
 #st [data-st=run] {display:flex;align-items:center;gap:9px;justify-content:center;background:#272847;font-size:19px;color:#cbcaf2}
 #st [data-st=run]::before {content:'';width:27px;height:12px;background:#adabc8;box-shadow:inset -15px 0 #515372,0 0 0 2px #111326}
 #st [data-st=run][aria-pressed=true] {color:#a0f6d7}
@@ -48,19 +43,16 @@
 #st .st-list>button {display:flex;align-items:center;gap:12px;padding:9px 11px;text-align:left;background:#242849;border:0;border-bottom:2px solid #171833;box-shadow:none;min-height:48px;overflow-wrap:anywhere}
 #st .st-list>button:nth-child(even){background:#2b2d52}
 #st .st-list>button::after {content:'›';margin-left:auto;color:#ffde94;font-size:26px}
-#st .st-list>button::before {content:'';flex:none;width:14px;height:14px;margin:0 4px;background:#95e5d7;clip-path:polygon(33% 0,67% 0,67% 17%,83% 17%,83% 33%,100% 33%,100% 67%,83% 67%,83% 83%,67% 83%,67% 100%,33% 100%,33% 83%,17% 83%,17% 67%,0 67%,0 33%,17% 33%,17% 17%,33% 17%)}
-#st .st-list .st-folder::before {width:22px;height:16px;margin:0;background:linear-gradient(#cf8b59 0 39%,#ffe3a0 39% 53%,#f3b664 53%);clip-path:polygon(0 0,41% 0,41% 16%,100% 16%,100% 100%,0 100%)}
-#st .st-list .st-air::before {content:'✈';clip-path:none;background:none;color:#a5d1ff;font:18px/14px sans-serif}
 #st button:active,#st .st-list button:hover {background:#414778;color:white}
 @media(max-width:366px){#st input {font-size:17px;padding:3px}#st .st-time input::-webkit-calendar-picker-indicator {margin:0;padding:0}#st strong {font-size:21px}}
 @media(min-width:590px) and (max-height:500px){
   #modal[data-kind=spacetime] {width:min(96vw,850px)}
-  #st {grid-template-columns:minmax(265px,1fr) minmax(0,1.2fr);grid-template-rows:minmax(0,1fr)}
+  #st {grid-template-columns:minmax(265px,1fr) minmax(0,1.2fr);grid-template-rows:auto minmax(0,1fr)}
   #st .st-tools {overflow:auto}
   #st input {font-size:17px}
 }
 #st .st-pages {display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr);gap:5px;min-height:0}
-#st .st-views {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#st .st-views {display:grid;grid-template-columns:1fr 1.25fr 1fr 1fr;gap:3px}
 #st .st-views button {color:#cecffa}
 #st .st-views [aria-pressed=true] {color:#142446;background:#88e5ce;box-shadow:inset 0 3px #c6ffdf,inset 0 -4px #498b92}
 #st .st-cities {padding:0 3px 6px}
@@ -99,17 +91,58 @@
 #farm-trail[hidden]{display:none}
 
 
-#st .st-list .st-person::before {background:#ffd899;clip-path:polygon(28% 0,72% 0,72% 14%,84% 14%,84% 41%,72% 41%,72% 53%,28% 53%,28% 41%,16% 41%,16% 14%,28% 14%,28% 0,28% 64%,72% 64%,72% 73%,91% 73%,91% 85%,100% 85%,100% 100%,0 100%,0 85%,9% 85%,9% 73%,28% 73%)}
-#st .st-list .st-moment::before {background:linear-gradient(#fff,#fff) center 23%/2px 42% no-repeat,linear-gradient(#fff,#fff) 75% 58%/42% 2px no-repeat;clip-path:none;border:2px solid #f5bc76;border-radius:50%;margin:0 2px}
-
-/* The keyboard can leave just a few lines below the search field. */
-#st.st-searching .st-trip>div {display:flex;align-items:center;justify-content:space-between;gap:10px}
-#st.st-searching .st-trip {grid-template-columns:minmax(0,1fr);padding:4px 8px}
+#st .st-tabs {grid-column:1/-1;display:grid;gap:3px;grid-template-columns:repeat(3,1fr) 1.26fr 1fr}
+#st .st-tabs button {display:flex;align-items:center;flex-direction:column;justify-content:flex-start;padding:3px 0 6px;background:#252949;border:1px solid #48537b;gap:2px;font-size:18px;color:#e5ebff}
+#st .st-tabs [aria-pressed=true] {background:#505388;color:#ffe098;border-color:#ffc472;box-shadow:inset 0 -3px #dc984f}
+#st .st-icon {display:grid;align-items:center;justify-items:center;flex:none;width:42px;height:42px}
+#st .st-icon img {display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#st .st-tabs .st-icon {width:34px;height:34px}
+#st .st-list [data-st=yahweh] {min-height:82px;background:#555e94;border:2px solid #a7baf2;box-shadow:inset 0 2px #8096c6,inset 0 -4px #403a78;color:#fff3ce}
+#st .st-list [data-st=yahweh] .st-cloud {width:80px;height:44px}
+#st .st-list>h3 {font:22px/1 var(--farm-pixel);color:#ffd285;padding:4px;margin:1px 0 5px}
+#st .st-views button {font-size:18px;padding:3px 1px 5px}
+#st .st-pages:has(.st-views[hidden]) {grid-template-rows:minmax(0,1fr)}
+#st .st-list>button {line-height:1.12;padding:7px 9px;gap:9px}
+#st .st-list>button small {margin:4px 0 0;line-height:1.1}
+#st .st-list>button:hover {background:#414778}
+#st.st-searching .st-trip:has([data-st=go][hidden])>div {display:flex;align-items:center;justify-content:space-between;gap:10px}
+#st.st-searching .st-trip:has([data-st=go][hidden]) {grid-template-columns:minmax(0,1fr);padding:4px 8px}
 #st.st-searching .st-trip strong {font-size:19px}
+@media(max-width:380px){
+  #st .st-tabs button {font-size:16px}
+  #st .st-views button {font-size:16px}
+  #st .st-tabs .st-icon {width:30px;height:30px}
+  #st .st-tabs {gap:2px}
+}
+@media(max-height:640px) {
+  #st {gap:4px}
+  #st .st-tabs button {font-size:16px;padding-block:1px 4px}
+  #st .st-tabs .st-icon {width:28px;height:28px}
+  #st .st-pages {gap:3px}
+  #st .st-tools {gap:2px}
+  #st .st-views button {min-height:38px}
+}
+@media(min-width:590px) and (max-height:500px){
+  #st .st-tabs button {flex-direction:row;align-items:center;justify-content:center;gap:4px;font-size:17px}
+  #st .st-tabs .st-icon {width:30px;height:30px}
+  #st .st-views button {min-height:32px}
+  #st .st-pages:has(.st-orbit:not([hidden])) .st-views {display:none}
+  #st .st-pages:has(.st-orbit:not([hidden])) {grid-template-rows:minmax(0,1fr)}
+}
+/* Keep a usable results list above the soft keyboard. */
 @media(max-width:589px) and (max-height:535px) {
-  #st {grid-template-rows:auto minmax(145px,1fr)}
-  #st.st-searching {grid-template-rows:auto minmax(0,1fr)}
-  #st.st-searching :is(.st-at,.st-clock,.st-time,.st-views) {display:none}
+  #st {grid-template-rows:auto auto minmax(0,1fr)}
+  #st :is(.st-at,.st-clock,.st-time) {display:none}
+  #st[data-panel=time]:not(.st-searching) .st-time {display:grid}
+  #st.st-searching .st-views,#st.st-searching .st-trip:has([data-st=go][hidden]) {display:none}
   #st.st-searching .st-pages {grid-template-rows:minmax(0,1fr)}
   #st.st-searching .st-list {grid-row:1}
+  #st.st-searching .st-tabs {display:none}
+  #st.st-searching {grid-template-rows:auto minmax(0,1fr)}
+}
+#st [hidden] {display:none}
+@media(max-width:589px) and (max-height:670px) {
+  #st:has(.st-orbit:not([hidden])) :is(.st-at,.st-clock) {display:none}
+  #st:has(.st-orbit:not([hidden])) .st-views {display:none}
+  #st:has(.st-orbit:not([hidden])) .st-pages {grid-template-rows:minmax(0,1fr)}
 }

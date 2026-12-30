@@ -95,11 +95,14 @@ window.FarmGame=(()=>{
     const homes=controllerButton('homes','X','X · Homes on the farm','farm-face face-x',()=>invoke('homes'));
     const telephone=controllerButton('telephone','Y','Y · Use tool','farm-face face-y',useTool);
     faces.append(homes,telephone,action,cancel);
-    const guide=controllerButton('select','Select','Select · Controls','farm-meta',()=>invoke('controls'));
+    const guide=controllerButton('select','Select','Select · SpaceTime or phone','farm-meta',()=>{
+      if(FarmSpaceTime.allowed())return FarmSpaceTime.open();
+      return FarmLife.visiting?invoke('phone'):FarmLife.open('phone');
+    });
     const start=controllerButton('start','Start','Start · Settings','farm-meta',()=>FarmKit.open());
     system.append(guide,start);
-    const previous=controllerButton('zl','ZL','ZL · Previous tool','farm-shoulder shoulder-l',()=>cycleTool(-1));
-    const next=controllerButton('zr','ZR','ZR · Next tool','farm-shoulder shoulder-r',()=>cycleTool(1));
+    const previous=controllerButton('zl','L','L · Previous tool','farm-shoulder shoulder-l',()=>cycleTool(-1));
+    const next=controllerButton('zr','R','R · Next tool','farm-shoulder shoulder-r',()=>cycleTool(1));
     // A cartridge action can replace the deck with a menu on pointerup.
     // Prevent the compatibility click from hitting the newly exposed row.
     deck.addEventListener('touchstart',e=>{

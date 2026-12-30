@@ -51,3 +51,10 @@ body.farm-active #modal[data-kind=life-faces] .little-life .faces-app :is(button
   font-family:system-ui,sans-serif;
 }
 body.farm-active #modal[data-kind=life-faces] .faces-app h4{font-size:22px}
+.faces-app article .faces-fact button.faces-ink {
+  display:block;width:100%;min-height:36px;min-width:0;border:0;border-radius:2px;
+  background:#09090b;color:white;padding:7px 9px;box-shadow:none;
+  overflow-wrap:anywhere;line-height:1.3;text-align:left;white-space:normal;
+}
+.faces-app article .faces-fact button.faces-ink[aria-expanded=true] {background:#d9edff;color:#163b59}
+.faces-app article .faces-fact button.faces-ink:focus-visible {outline:3px solid #377dca}

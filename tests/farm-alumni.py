@@ -33,6 +33,10 @@ def run(browser):
       check(person('gw',at(2007,4)).historyId==='abbey'&&!person('gw',at(2008,4)),'GW class');
       for(const code of ['miami','sonoma'])check(!person(code,at(2026)),'Undated enrollment');
       check(!FarmAlumni.visit('unknown'),'Unknown college');
+      const allowed=FarmSpaceTime.allowed;
+      FarmSpaceTime.allowed=()=>false;
+      try{check(!FarmAlumni.canVisit('kite')&&!FarmAlumni.visit('kite'),'Closed Space Time');}
+      finally{FarmSpaceTime.allowed=allowed;}
       const t=at(2026);
       for(const code of ['ilam','gw','miami','sonoma']){
         const id='alumni-'+code,map=FarmElsewhere.make(id,t);
@@ -52,7 +56,11 @@ def run(browser):
                                  ('cynthia-clegg','miami','2026-04-15',None),('eileen','sonoma','2026-04-15',None)]:
         day['preview_date'](page,date)
         before=ev('FarmDay.position()')
-        assert ev("key=>FarmAlumni.canVisit(key)&&FarmAlumni.visit(key)",key),key
+        ev('key=>FarmFaces.open(key)',key)
+        visit=page.locator('[data-profile="'+key+'"]').get_by_role('button',name='Visit campus')
+        assert visit.count()==1,key
+        visit.tap(timeout=4500)
+        page.clock.run_for(150)
         current=day['data'](page)
         assert current['area']=='alumni-'+place,current
         assert ev("FarmDay.position().previewDate")==before['previewDate']

@@ -177,10 +177,10 @@ const Homestead = (() => {
         row('Y','Use a tool','Tap a tool on your belt. Face what you want to use it on and press Y.')
     ].join('');
     const more = [
-      !guest && row('ZL ZR','Switch tools','Move along the belt. Tap the phone to open your apps.'),
+      !guest && row('L R','Switch tools','Move along the belt. Tap the phone to open your apps.'),
       row('X',clock?'Clock':'Homes',clock?'See the time and nearby places.':'See who lives where.'),
       row('Start','Settings','Change the sound, text speed or controls.'),
-      row('Select','Help','Open this guide again.'),
+      row('Select',FarmSpaceTime.allowed()?'SpaceTime':'Phone',FarmSpaceTime.allowed()?'Find places, people and stories.':'Open your phone.'),
       row('−','Zoom out','Tap the magnifying glass to see more. Tap again for 100%.')
     ].filter(Boolean).join('');
     showModal('Farm controls','farm-controls',
