@@ -163,5 +163,5 @@ window.FarmScarborough=(()=>{
     FarmCloseLook.show(spot,places,back,selected);
     return true;
   }
-  return {open};
+  return {open,spot:id=>places.get(id)};
 })();

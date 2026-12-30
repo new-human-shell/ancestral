@@ -292,5 +292,5 @@ window.FarmCloseLook=(()=>{
     };
     visit(first,selected);
   }
-  return {show};
+  return {show,fridge};
 })();

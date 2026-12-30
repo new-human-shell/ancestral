@@ -64,6 +64,14 @@ window.FarmGame=(()=>{
     marker.hidden=true;labels.append(marker);
     lens.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffe9ad" d="M4 1h5v1h2v2h1v5h-1v1h1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v-1H9v1H4v-1H2V9H1V4h1V2h2z"/><path fill="#3a6366" d="M4 3h5v1h1v5H9v1H4V9H3V4h1z"/><path fill="white" d="M4 6h5v1H4z"/><path class="zoom-in" fill="white" d="M6 4h1v5H6z"/></svg>';
     lens.append(level);
+    const lookAround=button('farm-look-around','Look around the room','farm-look-around');
+    lookAround.hidden=true;lookAround.title='Look around the room (V)';
+    lookAround.innerHTML='<svg viewBox="0 0 24 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#f9d793" d="M0 8l7-6h10l7 6-7 6H7z"/><path fill="#fff6d9" d="M3 8l5-5h8l5 5-5 5H8z"/><circle cx="12" cy="8" r="5" fill="#398283"/><circle cx="12" cy="8" r="3" fill="#202139"/><path fill="white" d="M10 5h2v2h-2z"/></svg>';
+    lookAround.onclick=()=>{
+      if(!available()||lookAround.hidden)return;
+      clearInput();
+      FarmWalls.open({area,roomName:map.roomAt(player.x,player.y),face:player.face,time});
+    };
     lens.onclick=()=>{
       if(!available())return;
       setZoom(zoom===1?fit:1);canvas.focus({preventScroll:true});
@@ -75,7 +83,7 @@ window.FarmGame=(()=>{
       if(!available()||cartridge||!FarmSixChurch.form())return;
       clearInput();FarmSixChurch.restoreSelf();updateHud();paint();canvas.focus({preventScroll:true});
     };
-    stage.append(canvas,labels,era,context,choices,lens,selfReturn);
+    stage.append(canvas,labels,era,context,choices,lens,lookAround,selfReturn);
     window.FarmMail?.mount(stage);
     const deck=element('div','farm-deck'),pad=element('div','farm-dpad');pad.setAttribute('role','group');pad.setAttribute('aria-label','Movement');
     for(const dir of Object.keys(directions)){
@@ -124,7 +132,7 @@ window.FarmGame=(()=>{
       if(!available()||!e.deltaY||e.ctrlKey)return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
-    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
+    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,lookAround,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -245,6 +253,7 @@ window.FarmGame=(()=>{
   }
   function keydown(e){
     if(!available()||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key.toLowerCase()==='v'&&!ui.lookAround.hidden){e.preventDefault();if(!e.repeat)ui.lookAround.click();return;}
     const dir=keys[e.key];
     if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,directions[dir]);return;}
     if(['-','+','=','0'].includes(e.key)){
@@ -1696,6 +1705,7 @@ window.FarmGame=(()=>{
   function updateHud(){
     if(!ui||!model)return;
     const transformed=!cartridge&&window.FarmSixChurch?.form();
+    ui.lookAround.hidden=!!cartridge||!['parents','parents-loft','parents-up'].includes(area);
     ui.selfReturn.hidden=!transformed;
     if(transformed&&ui.selfProfile!==model.profile){
       FarmSixChurch.head(ui.selfHead,model.profile);ui.selfProfile=model.profile;
