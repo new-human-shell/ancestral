@@ -2,7 +2,7 @@
    Capture the current household once per visit, never patch its appearances. */
 'use strict';
 window.FarmSixRoomCast=(()=>{
-  const ages={susie:19,mark:19,jing:19,kite:19,jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36};
+  const ages={susie:19,mark:19,jing:19,kite:19,jason:39,jarrod:39,cindy:64,ramya:36,mei:36,luna:3,overton:44,deputy:36,jake:30,elwood:28};
   const officers={
     overton:{sex:'Male',hair:0,skin:'#e6a57f',faceShape:1,eyeShape:10,brows:4,expression:0},
     deputy:{sex:'Female',hair:20,hairColor:'#493128',skin:'#eab48c',
@@ -25,6 +25,15 @@ window.FarmSixRoomCast=(()=>{
   const girls=['mandi','judy'];
   const human=id=>FarmSixGuests.ids.includes(id)||Object.hasOwn(ages,id)||Object.hasOwn(classmates,id)||girls.includes(id);
   function person(id){
+    if(id==='jake'||id==='elwood'){
+      const jake=id==='jake',sex='Male',age=ages[id];
+      return {sex,age,appearance:{...AvatarMaker.preset(5,sex),bandSuit:true,
+        visualAge:age,stature:jake?'short':'tall',pear:jake,faceShape:jake?1:5,
+        skin:jake?'#e3aa85':'#e9b28d',hair:jake?5:3,hairColor:'#30252a',
+        glasses:6,glassesColor:'#1c2024',facial:jake?5:0,expression:3,
+        hat:5,hatColor:'#292c32',shirt:5,shirtColor:'#28292f',pants:6,
+        pantsColor:'#22242b',shoes:2,shoeColor:'#15171c',background:'#9bb6ad'}};
+    }
     const visitor=FarmSixGuests.look(id);
     if(visitor)return visitor;
     if(Object.hasOwn(officers,id)){
@@ -211,3 +220,4 @@ window.FarmSixRoomCast=(()=>{
   }
   return {create};
 })();
+

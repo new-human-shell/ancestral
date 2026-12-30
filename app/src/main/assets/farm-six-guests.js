@@ -8,7 +8,7 @@ window.FarmSixGuests=(()=>{
     // direction, final line, question for the player, example, playback.
     'jeff-keller':['ecu','Cut','Roll','Stop',
       'Somebody left my camera running on the steps of Joyner. Four hours of people’s feet.',
-      'Sol wants to cut it down. Listen to the bit where the picture goes dark.',
+      'Jake wants to cut it down. Listen to the bit where the picture goes dark.',
       'That thump is somebody setting the camera down. Then the strap hits the steps.',
       'There. That’s me asking if he needs a hand. Can we get the rest from the other mic?',
       'He said yes. I’ve got four hours of pavement because we both carried his stuff.',
@@ -224,9 +224,9 @@ window.FarmSixGuests=(()=>{
       const short=campus==='river';
       if(!short){
         terms.push({campus,ask:words(ask),orders:[[2,'mix',i%14+1],[4,'sample',a,b,bars[i%8]]],reply:words(found)});
-        terms.push({campus,ask:'Kit   ·   The phone only plays one channel. The other reel is at '+school.stops[2]+'.',
+        terms.push({campus,ask:'Elwood   ·   The phone only plays one channel. The other reel is at '+school.stops[2]+'.',
           orders:[[3,'guard',[14,19,23,20][i%4]],[5,'mix',(i+6)%14+1]],
-          reply:'Sol   ·   We’ve got both channels now. How do you want them to fit together?'});
+          reply:'Jake   ·   We’ve got both channels now. How do you want them to fit together?'});
       }
       terms.push({campus,ask:short?[ask,found,answer].map(words).join('\n'):words(answer),
         orders:[...(short?[[2,'guard',20]]:[]),[short?3:(i%2?3:2),'mix',(i+2)%14+1],[i%2?4:5,'sample',a,b,bars[(5*i+1)%8]]],
@@ -238,3 +238,4 @@ window.FarmSixGuests=(()=>{
   }
   return {ids,names,prompts,roles,pairs,special,moves,add,look};
 })();
+

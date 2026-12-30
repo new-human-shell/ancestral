@@ -105,6 +105,7 @@ window.FarmSixQuest=(()=>{
       prompt:()=>field.prompt()
     };
     const undock=FarmGame.dock(root,controlsAPI);
+    const stopSpeech=FarmSpeech.story(controls);
     function fit(){
       const rect=canvas.parentElement.getBoundingClientRect();
       if(!rect.width||!rect.height)return;
@@ -158,7 +159,7 @@ window.FarmSixQuest=(()=>{
     watcher.observe(modal,{attributes:true,attributeFilter:['open'],childList:true,subtree:true});
     const connected=()=>!closed&&root.isConnected&&modal.open;
     function close(){
-      if(closed)return;closed=true;active=null;watcher.disconnect();resize.disconnect();undock();
+      if(closed)return;closed=true;active=null;watcher.disconnect();resize.disconnect();stopSpeech();undock();
       document.removeEventListener('keydown',key,true);
       document.removeEventListener('keyup',up,true);
       window.removeEventListener('blur',blur);
@@ -204,6 +205,7 @@ window.FarmSixQuest=(()=>{
       }
       if(!playlist.hidden){if(cmd==='back')music();return;}
       score.unlock();
+      if(controls.hasAttribute('data-story-dialogue')&&FarmSpeech.press(cmd==='ok'?'a':cmd))return;
       if(next&&cmd==='ok')return next();
       if(field?.input(cmd,e.code||e.key))return;
       if(cmd==='back')return leave();
@@ -232,7 +234,10 @@ window.FarmSixQuest=(()=>{
     document.addEventListener('keydown',key,true);document.addEventListener('keyup',up,true);
     window.addEventListener('blur',blur);window.addEventListener('pagehide',close);
     root.addEventListener('pointerdown',()=>score.unlock(),true);
-    canvas.onclick=e=>{if(!playlist.hidden||admin||inspection)return;if(next)next();else field?.tap(e);};
+    canvas.onclick=e=>{if(!playlist.hidden||admin||inspection)return;
+      if(controls.hasAttribute('data-story-dialogue')&&FarmSpeech.finish())return;
+      if(next)next();else field?.tap(e);
+    };
     function hideAdmin(){
       admin?.remove();admin=null;
       root.querySelector('[aria-label="Replay a scene"]').focus({preventScroll:true});
@@ -706,3 +711,4 @@ window.FarmSixQuest=(()=>{
   }
   return {open,chapters,canStart,reunited,season,progress,back:()=>!!active?.back()};
 })();
+

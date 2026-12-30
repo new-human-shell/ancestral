@@ -298,6 +298,11 @@ window.FarmSprites = (() => {
   function headwear(draw,a,side,rear) {
     const h=a.hat;
     if(!h)return;
+    if(a.bandSuit){
+      draw(2,-1,['...IIIIII...','..IGGIIFFKI.','.IGGGFFFFKI.','.IKKKKKKKKI.']);
+      draw(0,3,['.IIGGGFFFFKKKII.','IJKKKKKKKKKKKKJI','.IIIIIIIIIIIIII.']);
+      return;
+    }
     if(h===AvatarMaker.santa.id){
       draw(1,-1,AvatarMaker.santa.rows,side||rear);
       return;
@@ -488,6 +493,10 @@ window.FarmSprites = (() => {
       const hem=side?['OLMMLMMSO','OLMMMLMSSO','OOSMMMSSDO','ABCCPPPCCA','.ACPPPBCA']:
         ['OHLMLMMSMSO','OLLMMMMMSSDO','OOSMMMMSSSDO','ABCCPPPPPCCA','.ACPPCPPCBA'];
       draw(side?3:2,waist-3,hem);
+    }
+    if(a.bandSuit&&!rear){
+      const tie=side?['wwO','wOw','.Ow','.O.']:['wwww','wOOw','.OO.','.OO.'];
+      tie.slice(0,Math.max(1,length-2)).forEach((line,j)=>draw(side?9:6,start+1+j,line));
     }
     if(a.suspenders){
       if(side)draw(10,start+1,['C','Q','Q','C','Q','Q','C','Q','B']);
@@ -744,3 +753,4 @@ window.FarmSprites = (() => {
   }
   return {create,familyHug};
 })();
+

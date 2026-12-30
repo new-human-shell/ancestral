@@ -31,7 +31,7 @@ window.FarmSixCollege=(()=>{
       food:'Dining hall',location:'Across the lawn from the clinic.',
       stops:['Dining hall','Clinic','Lab','West radio','South radio'],patrol:14}
   };
-  const food=campus=>({campus,orders:[[1,'meal']],reply:'Kit   ·   Thanks. The tape kept slipping. I saved the last ten seconds. Listen.'});
+  const food=campus=>({campus,orders:[[1,'meal']],reply:'Elwood   ·   Thanks. The tape kept slipping. I saved the last ten seconds. Listen.'});
   // Start years use the story calendar. Kite's four years are explicitly
   // 2023–27, and Luna's is a possible future, not an assigned college.
   const kite=FarmPeople.profile('kite').study;
@@ -42,10 +42,10 @@ window.FarmSixCollege=(()=>{
       {campus:'boone',ask:'Jason   ·   That’s Duck Pond. You can hear the ducks.\nKit   ·   Let’s get a clean take. Then plug it in at Garwood.',
         orders:[[4,'sample','Quack','Splash','112121'],[3,'mix',5]],
         reply:'Jason   ·   That last splash was me. I dropped the mic.'},
-      {campus:'boone',ask:'Sol   ·   Under the splash. Hear that guitar? Tune the east radio and follow it to Walker.',
+      {campus:'boone',ask:'Jake   ·   Under the splash. Hear that guitar? Tune the east radio and follow it to Walker.',
         orders:[[5,'mix',11],[2,'sample','Low','High','12212']],
         reply:'Jason   ·   That’s my guitar. Jarrod’s the only guy who plays it like that.'},
-      {campus:'boone',ask:'Kit   ·   He left you eight bars. Get the key to the studio at Walker, then play your answer into the east radio.',
+      {campus:'boone',ask:'Elwood   ·   He left you eight bars. Get the key to the studio at Walker, then play your answer into the east radio.',
         orders:[[2,'guard',20],[5,'sample','E','G','1211221']],
         reply:'Jason   ·   Leave the count-in. He’ll know it’s me.'}
     ]},
@@ -61,9 +61,9 @@ window.FarmSixCollege=(()=>{
       food('elac'),
       {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nKit   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
         orders:[[2,'mix',13],[5,'sample','Left','Right','212211'],[3,'guard',24]],
-        reply:'Kit   ·   Keep the original. We’ll see you in Santa Barbara.'},
+        reply:'Elwood   ·   Keep the original. We’ll see you in Santa Barbara.'},
       {...food('ucsb'),reply:'Mei   ·   You drove all the way up here for toast?'},
-      {campus:'ucsb',ask:'Kit   ·   For those bells. Get a pass at the library. We can run the tower mic through the lagoon radio.',
+      {campus:'ucsb',ask:'Elwood   ·   For those bells. Get a pass at the library. We can run the tower mic through the lagoon radio.',
         orders:[[3,'guard',13],[4,'mix',14],[2,'sample','Ding','Dong','1221122']],
         reply:'Mei   ·   Play the guitar underneath that. A little earlier. There.'}
     ]},
@@ -73,10 +73,10 @@ window.FarmSixCollege=(()=>{
       {campus:'waterloo',ask:'Ramya   ·   Something’s hissing on the tape.\nSol   ·   That’s a goose. Record it at the creek. The lab can filter it out.',
         orders:[[4,'sample','Hiss','Honk','211221'],[2,'mix',6]],
         reply:'Ramya   ·   It followed me into the lab.'},
-      {campus:'waterloo',ask:'Kit   ·   Well, I can hear the bass now. Tune the Ring Road radio. There’s a recorder at Davis.',
+      {campus:'waterloo',ask:'Elwood   ·   Well, I can hear the bass now. Tune the Ring Road radio. There’s a recorder at Davis.',
         orders:[[5,'mix',9],[3,'sample','A','C','1121122']],
         reply:'Ramya   ·   Wait. I know this song. It’s missing the last two notes.'},
-      {campus:'waterloo',ask:'Kit   ·   The lab’s got a bass. Ask for the key at Davis. You can play the ending yourself.',
+      {campus:'waterloo',ask:'Elwood   ·   The lab’s got a bass. Ask for the key at Davis. You can play the ending yourself.',
         orders:[[3,'guard',19],[2,'mix',15],[5,'sample','D','E','2112121']],
         reply:'Ramya   ·   Try it now. From the top.'}
     ]},
@@ -87,9 +87,9 @@ window.FarmSixCollege=(()=>{
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message?',terms:[
       food('ilam'),
       {campus:'ilam',ask:'Kite   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
-        orders:[[4,'sample','Step','Ring','112212'],[2,'mix',11]],reply:'Kit   ·   It kept ringing after you stopped.'},
+        orders:[[4,'sample','Step','Ring','112212'],[2,'mix',11]],reply:'Elwood   ·   It kept ringing after you stopped.'},
       {campus:'ilam',ask:'Kite   ·   That’s resonance. Let’s check the frequency at Rutherford.',
-        orders:[[3,'guard',25],[5,'sample','A','E','2112211']],reply:'Sol   ·   I thought you were an engineer.'},
+        orders:[[3,'guard',25],[5,'sample','A','E','2112211']],reply:'Jake   ·   I thought you were an engineer.'},
       {campus:'ilam',ask:'Kite   ·   I am. I wanted to study theoretical physics. Nobody has to walk across a theoretical bridge.',
         orders:[[2,'mix',7],[4,'sample','Soft','Loud','1221211']],reply:'Kite   ·   You can cross now. One at a time.'}
     ]},
@@ -97,18 +97,18 @@ window.FarmSixCollege=(()=>{
       arrival:'I know this bridge. I used to call home from the booth on the other side.',terms:[
       food('shanghai'),
       {campus:'shanghai',ask:'Jing   ·   The bell on the tape rings twice. The one on the bridge only rings once.',
-        orders:[[4,'sample','Bell','Pause','122212'],[3,'mix',3]],reply:'Kit   ·   Run the film backwards. Look at the water.'},
+        orders:[[4,'sample','Bell','Pause','122212'],[3,'mix',3]],reply:'Elwood   ·   Run the film backwards. Look at the water.'},
       {campus:'shanghai',ask:'Jing   ·   That’s the reflection of a second bridge. We need to get into the projection booth.',
         orders:[[3,'guard',13],[5,'mix',9]],reply:'Jing   ·   Or maybe it’s two different years.'},
       {campus:'shanghai',ask:'Jing   ·   I’ll ring it once. If somebody rings back, keep the tape running.',
-        orders:[[2,'mix',5],[4,'sample','Here','There','121221']],reply:'Kit   ·   There. Someone heard you.'}
+        orders:[[2,'mix',5],[4,'sample','Here','There','121221']],reply:'Elwood   ·   There. Someone heard you.'}
     ]},
     susie:{name:'Susie',start:1980,major:'Marine biology',track:'Tide',
       arrival:'Chapel Hill. I haven’t been here in years. That phone used to take a dime.',terms:[
       food('chapel'),
       {campus:'chapel',ask:'Susie   ·   Is that the ocean? I left a reel of field recordings at Wilson.',
         orders:[[2,'guard',14],[4,'sample','Surf','Gulls','112212']],reply:'Susie   ·   Those are my gulls. But that voice at the end…'},
-      {campus:'chapel',ask:'Kit   ·   Somebody recorded over the last few feet. Try the other side at the student union.',
+      {campus:'chapel',ask:'Elwood   ·   Somebody recorded over the last few feet. Try the other side at the student union.',
         orders:[[3,'mix',12],[5,'sample','Talk','Surf','112112']],reply:'Susie   ·   He’s calling me Mom. I don’t have a son yet.'},
       {campus:'chapel',ask:'Susie   ·   If he can hear me, I’d better say something.',
         orders:[[2,'mix',7],[5,'sample','Hi','Honey','121122']],reply:'Susie   ·   Don’t cut the laugh. He knows that laugh.'}
@@ -124,7 +124,7 @@ window.FarmSixCollege=(()=>{
       food('chapel'),
       {campus:'chapel',ask:'Judy   ·   That’s a heartbeat. Can you play the left channel at Wilson and the right at the union?',
         orders:[[2,'mix',6],[3,'sample','Lub','Dub','121212']],reply:'Judy   ·   Huh. It sped up when I spoke.'},
-      {campus:'chapel',ask:'Kit   ·   Try the night shift recording at Wilson. We need to hear what’s underneath it.',
+      {campus:'chapel',ask:'Elwood   ·   Try the night shift recording at Wilson. We need to hear what’s underneath it.',
         orders:[[2,'guard',19],[4,'mix',11]],reply:'Judy   ·   No change. Hand me the mic.'},
       {campus:'chapel',ask:'Judy   ·   Hey. I’m right here. If you can hear me, tap twice.',
         orders:[[3,'mix',15],[5,'sample','Tap','Rest','112112']],reply:'Judy   ·   Twice. Somebody on the other end heard me.'}
@@ -135,7 +135,7 @@ window.FarmSixCollege=(()=>{
       {campus:'unknown',ask:'Mark   ·   That piano used to be in the waiting room. Has anybody tuned it?',
         orders:[[2,'guard',20],[4,'sample','C','D','112112']],reply:'Mark   ·   Apparently not.'},
       {campus:'unknown',ask:'Mark   ·   The lab has a tuning fork. Let’s see how far off we are.',
-        orders:[[3,'mix',8],[5,'sample','A','C','112221']],reply:'Kit   ·   Half a step. I can fix that on the tape.'},
+        orders:[[3,'mix',8],[5,'sample','A','C','112221']],reply:'Elwood   ·   Half a step. I can fix that on the tape.'},
       {campus:'unknown',ask:'Mark   ·   Leave it. I used to play that piano every night. I want them to recognize it.',
         orders:[[2,'mix',5],[4,'sample','C','E','122121']],reply:'Mark   ·   Let me hear that again.'}
     ]}
@@ -384,9 +384,9 @@ window.FarmSixCollege=(()=>{
       reset('duo');
       heading('Pay phone',schoolYear());
       if(term.orders[0][1]==='meal'){
-        text('p',book.term?'Kit   ·   We’re here. Can you bring us the usual?':'A note on the recorder reads, “While we fix your tape, could you pick up dinner?”');
-        text('p','Sol   ·   Four fried chickens and a Coke.');
-        text('p','Kit   ·   And white toast. Plain.');
+        text('p',book.term?'Elwood   ·   We’re here. Can you bring us the usual?':'A note on the recorder reads, “While we fix your tape, could you pick up dinner?”');
+        text('p','Jake   ·   Four fried chickens and a Coke.');
+        text('p','Elwood   ·   And white toast. Plain.');
         action('Where?',()=>{
           reset('duo');text('h3',campus.food);text('p',campus.location);
           action('Go to the counter',advance,controls,true);
@@ -500,7 +500,7 @@ window.FarmSixCollege=(()=>{
         const toast=book.food===1;
         text('p',toast?'Matt   ·   Anything else?':'Aretha   ·   What can I get you?');
         const items=toast?['Butter on wheat','White toast, plain']:['Four fried chickens and a Coke','Four pieces and a Coke'];
-        if(wrong)text('p',toast?'Kit said plain.':'He said four chickens. Whole ones.');
+        if(wrong)text('p',toast?'Elwood said plain.':'He said four chickens. Whole ones.');
         items.forEach((label,n)=>action(label,()=>{
           if(n!==book.food){meal(true);return;}
           book.food=n+1;fx('click');remember();meal();
@@ -665,7 +665,14 @@ window.FarmSixCollege=(()=>{
   function recording(id,reunion){
     const route=routes[id],campus=route.terms?.at(reunion?-1:0).campus;
     return {campus,school:route.school||campuses[campus]?.school,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
-      part:route.track,stop:route.void?3:campus==='elac'?1:2};
+      part:route.track,stop:route.void?3:campus==='elac'?1:2,
+      sceneSchool:campuses[campus]?.school||route.school,
+      sceneYear:route.start?route.start+(reunion?(route.terms?.length||4)-1:0):null,
+      endYear:route.start?route.start+(route.terms?.length||4)-1:null,
+      scenePoint:reunion?(moments[id]?.[0]||0):0,
+      scenePlace:reunion?moments[id]?.[1]:'Pay phone',
+      undated:!route.start,void:!!route.void};
   }
   return {start,recording,sleeves};
 })();
+

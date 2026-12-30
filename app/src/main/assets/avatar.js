@@ -183,6 +183,7 @@ function normalize(raw,legacy=0){
   if(raw.pockets===true)v.pockets=true;
   if(raw.cane===true)v.cane=true;
   if(raw.pear===true)v.pear=true;
+  if(raw.bandSuit===true)v.bandSuit=true;
   if(raw.seated===true)v.seated=true;
   if(raw.swaddled===true)v.swaddled=true;
   if(raw.suspenders===true)v.suspenders=true;
@@ -410,6 +411,7 @@ function renderSprite(a,years,rear=false){
   }
   rect(13,49,22,3,pants.d);rect(14,50,20,1,pants.m);
  }
+ if(a.bandSuit&&!rear){flat(P(20,34,24,36,28,34,27,42,24,46,21,42),'#efece1');flat(P(23,36,25,36,26,42,24,45,22,42),'#1c1e23')}
  if(a.pendant==='chai'&&!rear){
   const gold='#ffd672';
   for(let i=0;i<3;i++){pix(18+i,34+i,gold);pix(29-i,34+i,gold);}
@@ -931,7 +933,8 @@ function renderSprite(a,years,rear=false){
  }
  if(hatStyle===3){shape(P(12,13,12,9,15,5,20,2,28,2,33,5,36,9,36,17,12,17),hat,ht);rect(13,13,22,3,hat.d);for(let x=15;x<34;x+=4)rect(x,14,1,2,hat.l);rect(20,4,7,1,hat.l)}
  if(hatStyle===4){shape(P(9,10,12,6,20,3,30,3,37,6,40,10,37,13,32,15,14,15,10,13),hat,ht);rect(14,13,20,1,hat.d);rect(24,2,2,2,hat.d)}
- if(hatStyle===5){shape(P(14,3,18,1,29,1,34,5,35,11,13,11),hat,ht);shape(P(5,11,42,11,46,15,44,18,4,18,2,15),hat,ht);rect(14,9,20,2,band);rect(7,13,34,1,hat.l);pix(30,9,'#e8c37e')}
+ if(hatStyle===5&&a.bandSuit){shape(P(15,3,19,1,24,3,29,1,33,4,34,11,14,11),hat,ht);shape(P(7,11,40,11,42,14,38,17,10,17,5,14),hat,ht);rect(14,10,20,2,hat.o);rect(8,13,31,1,hat.l)}
+ else if(hatStyle===5){shape(P(14,3,18,1,29,1,34,5,35,11,13,11),hat,ht);shape(P(5,11,42,11,46,15,44,18,4,18,2,15),hat,ht);rect(14,9,20,2,band);rect(7,13,34,1,hat.l);pix(30,9,'#e8c37e')}
  if(hatStyle===6){shape(P(13,4,35,4,36,10,41,16,38,18,10,18,7,16,12,10),hat,ht);rect(12,11,24,2,hat.d);rect(11,15,26,1,hat.l);for(let x=16;x<33;x+=6)pix(x,7,hat.l)}
  if(hatStyle===7){shape(P(12,11,16,7,22,6,33,7,36,11,37,16,12,17),hat,ht);flat(P(34,13,40,16,42,25,37,22,37,18,33,17),hat.d);for(let x=15;x<34;x+=6){rect(x,11,2,2,hat.h);pix(x+2,12,hat.l)}}
  if(hatStyle===8){flat(P(10,11,15,8,21,9,26,7,32,8,38,11,37,14,30,11,24,12,16,11,12,14),'#577c46');for(const [x,y,col] of [[13,10,'#e7b95b'],[19,9,'#d98b8e'],[25,8,'#ededbb'],[31,9,'#d98b8e'],[36,11,'#e7b95b']]){rect(x,y,3,3,col);pix(x+1,y+1,'#b17d3d')}}

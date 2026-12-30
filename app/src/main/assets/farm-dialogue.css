@@ -1,6 +1,7 @@
 /* A small carved frame for conversations. Leave games, maps, forms and
    other custom panels in their own skins, even when they include a quote. */
-#modal:has(.farm-speaker,.farm-dialogue){
+#modal:has(.farm-speaker,.farm-dialogue),
+#modal #farm-game.cartridge .six-controls[data-story-dialogue]{
   --face:clamp(66px,22vw,96px);
   --voice:'Ancestral Pixel',Georgia,serif;
   --ink:#4d2e24;
@@ -158,4 +159,54 @@
     grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px;margin-top:10px
   }
   #modal .farm-dialogue > .life-actions .way-choice{grid-column:auto}
+}
+
+
+/* A narrative encounter is the same carved conversation as a farm visit;
+   it floats in the familiar lower section without changing the map camera. */
+#modal #farm-game.cartridge .six-controls[data-story-dialogue]{
+  grid-area:2/1/4/2;align-self:end;justify-self:center;z-index:4;
+  contain:none;height:auto;min-height:0;max-height:min(52dvh,400px);
+  width:min(580px,calc(100% - 20px));margin:0 auto max(14px,env(safe-area-inset-bottom));
+  padding:9px 14px 12px;gap:6px;justify-content:start;
+  overflow:auto;visibility:visible;pointer-events:auto;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] :is(p,h3){
+  font:400 clamp(20px,5.5vw,23px)/1.08 var(--voice);color:var(--ink);
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] h3{
+  color:#673121;font-size:23px;text-shadow:0 1px #fff6d0;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech{
+  flex-direction:row-reverse;align-items:center;gap:12px;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech canvas{
+  width:var(--face);height:var(--face);background:#d1daac;border:2px solid #673423;
+  box-shadow:0 0 0 2px #f6b056,0 0 0 4px #763c25,0 3px 0 3px #9e5629;margin:6px;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-row{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:1px;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-row:has(button),
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] > button:first-of-type{
+  margin-top:4px;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] button{
+  position:relative;display:block;width:100%;min-width:0;min-height:44px;
+  font:400 22px/1.06 var(--voice);text-align:left;overflow-wrap:anywhere;
+  color:#512b21;background:none;border:2px solid transparent;border-radius:0;
+  padding:6px 10px 6px 27px;box-shadow:none;filter:none;transform:none;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] button:is([data-speech-selected],:focus-visible,:active){
+  color:#71251b;background:#ffbf70;border-color:#ab4027;outline:0;box-shadow:inset 0 0 0 2px #ffd997;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-next{
+  position:static;align-self:stretch;margin-top:0;
+}
+@media(max-height:480px){
+  #modal #farm-game.cartridge .six-controls[data-story-dialogue]{
+    --face:44px;padding:6px 10px;max-height:calc(100dvh - 72px);
+    width:min(580px,calc(58vw - 16px));justify-self:end;margin:0 10px 8px auto;
+  }
+  #modal #farm-game.cartridge .six-controls[data-story-dialogue] button{min-height:36px;font-size:20px}
 }

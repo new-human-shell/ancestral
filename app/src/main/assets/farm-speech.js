@@ -40,7 +40,8 @@ window.FarmSpeech=(()=>{
     // Deliver mail immediately, without caching or animating its contents.
     const greeting=root.querySelector('#farm-speech-kind');
     if(greeting&&greeting.textContent!=='Farm greeting')return;
-    const lines=[...root.querySelectorAll(':scope > p:not([role]),.life-speaker p,.farm-speaker p,.calling > p')];
+    const lines=[...root.querySelectorAll(root.hasAttribute('data-story-dialogue')?
+      ':scope > p:not([role]),.six-speech p':':scope > p:not([role]),.life-speaker p,.farm-speaker p,.calling > p')];
     // Leave long reading pages and short status notices alone.
     const size=lines.reduce((n,p)=>n+p.textContent.length,0);
     if(size>720||size<8)return;
@@ -68,7 +69,7 @@ window.FarmSpeech=(()=>{
       }
     }
     if(!steps.length)return;
-    showSkip();
+    if(!root.hasAttribute('data-story-dialogue'))showSkip();
     CSS.highlights.set(unread,new Highlight(...ranges));
     const rate=Math.max(1,at/(speed==='slow'?8800:3600));
     const start=performance.now();
@@ -85,7 +86,8 @@ window.FarmSpeech=(()=>{
     frame=requestAnimationFrame(reveal);
   }
   function visible(){
-    return [...root.querySelectorAll(choices)].filter(b=>!b.disabled&&!b.hidden&&!b.hasAttribute('data-way-hidden')&&b.getClientRects().length);
+    const selector=root.hasAttribute('data-story-dialogue')?':scope > button,.six-row > button':choices;
+    return [...root.querySelectorAll(selector)].filter(b=>!b.disabled&&!b.hidden&&!b.hasAttribute('data-way-hidden')&&b.getClientRects().length);
   }
   function select(button){
     if(current===button)return;
@@ -122,7 +124,7 @@ window.FarmSpeech=(()=>{
   new MutationObserver(page).observe(content,{childList:true});
   motion.addEventListener('change',()=>{if(motion.matches)finish();});
   function press(key){
-    if(!dialog.open||!root?.isConnected||root.querySelector(controls))return false;
+    if(!dialog.open||!root?.isConnected||!root.hasAttribute('data-story-dialogue')&&root.querySelector(controls))return false;
     if(key==='a'){
       if(finish())return true;
       sync();
@@ -140,13 +142,13 @@ window.FarmSpeech=(()=>{
     return true;
   }
   function reply(target){
-    const b=target.closest?.(choices);
+    const b=target.closest?.(root?.hasAttribute('data-story-dialogue')?'button':choices);
     return b&&root?.contains(b)&&!b.disabled?b:null;
   }
   // Preserve native Tab and Escape, including returning to a parent folder.
   document.addEventListener('keydown',e=>{
     if(e.target!==document.body&&!dialog.contains(e.target))return;
-    if(!root||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||e.target.closest(controls))return;
+    if(!root||root.hasAttribute('data-story-dialogue')||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing||e.target.closest(controls))return;
     if(e.target.matches('.speech-skip')||e.target.matches('.close')&&!current&&e.key==='Enter')return;
     const key={ArrowUp:'up',ArrowDown:'down',Enter:'a',a:'a',A:'a'}[e.key];
     if(!key)return;
@@ -180,5 +182,37 @@ window.FarmSpeech=(()=>{
     flash.style.setProperty('--py',Math.round(box.bottom-dialog.clientTop-e.clientY-dialog.scrollTop)+'px');
     dialog.append(flash);setTimeout(()=>flash.remove(),170);
   },true);
-  return {press};
+  function story(panel){
+    const game=panel.closest('.six-game');
+    let signature='',alive=true;
+    const enabled=()=>{
+      if(!dialog.open||!panel.isConnected||game.hasAttribute('data-deck'))return false;
+      const mode=game.dataset.six,college=panel.dataset.college;
+      if(['field','battle','bag','jam','takes','costume','yearbook','notes','guide','camp','help','wait'].includes(mode))return false;
+      if(mode==='college'&&['walk','choose','guests','map','help','mix','sample','battle'].includes(college))return false;
+      if(panel.querySelector('input,textarea,select,[role="application"],.six-roster,.six-list,[data-outside]'))return false;
+      return !!panel.querySelector(':scope > p,.six-speech p')&&
+        [...panel.children].every(e=>e.matches('p,h3,button,.six-row,.six-speech'));
+    };
+    function refresh(){
+      if(!alive)return;
+      if(!enabled()){
+        if(root===panel){finish();select(null);root=null;}
+        panel.removeAttribute('data-story-dialogue');panel.removeAttribute('data-speech');signature='';return;
+      }
+      panel.setAttribute('data-story-dialogue','');panel.setAttribute('data-speech','');
+      if(root!==panel){finish();select(null);root=panel;signature='';}
+      sync();
+      const copy=[...panel.querySelectorAll(':scope > p,.six-speech p')].map(n=>n.textContent).join('\n');
+      if(copy!==signature){signature=copy;read();}
+    }
+    const observer=new MutationObserver(refresh);
+    observer.observe(panel,{childList:true,subtree:true,characterData:true,attributes:true,
+      attributeFilter:['data-college','data-band','data-ending','hidden','disabled']});
+    observer.observe(game,{attributes:true,attributeFilter:['data-six','data-deck']});
+    refresh();
+    return ()=>{alive=false;observer.disconnect();if(root===panel){finish();select(null);root=null;}};
+  }
+  return {press,story,finish};
 })();
+
