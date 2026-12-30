@@ -44,7 +44,16 @@ def run(browser):
     tap('[data-app=faces]')
     ids = ev('FarmPeople.ids')
     assert set(ids)==set(ev("[...FarmSixCollegeGrid.core,...FarmSixCollegeGrid.guests]"))
-    assert set(ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)")) == set(ids)|{'jason-2017'}
+    pages = ev('FarmFaces.pages()')
+    assert pages[0] == ['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
+        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller']
+    assert len(set(sum(pages, []))) == len(sum(pages, []))
+    assert set(sum(pages, [])) == set(ev('FarmPeople.facesIds')) | {'jason-2017'}
+    assert {'jim','jerry','abbey','chris','hayes','taylor','satish','roopa'} <= set(pages[1])
+    for n, group in enumerate(pages):
+        tap(f'[data-face-page="{n}"]')
+        assert ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)") == group
+    tap('[data-face-page="0"]')
     assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
     assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
     snap('list')
@@ -77,6 +86,7 @@ def run(browser):
     tap('[data-faces-all]')
     # A story flash-forward to Luna may use the same installation.
     ev("FarmLife.set('age',28)")
+    field.fill('Jason Mullis')
     tap('[data-person=mullis]')
     assert '555' not in body()
     ev("FarmLife.set('age',3)")
@@ -85,14 +95,16 @@ def run(browser):
     tap('[data-person=jing]')
     assert '林静' in body()
     tap('[data-faces-all]')
+    field.fill('Abbey')
     tap('[data-person=abbey]')
     assert '1985 or 1986' in body() and 'August 6, 2011' in body()
     snap('abbey')
     assert 'Stephen Spiro' in body()
     tap('[data-faces-all]')
-    images = ev("['abbey','samia','rob','pearson','katharine'].map(k=>modal.querySelector('[data-person='+k+'] img').src)")
+    images = ev("['abbey','samia','rob','pearson','katharine'].map(FarmAlbumPortraits.image)")
     assert len(set(images)) == 5 and images == ev("['abbey','samia','rob','pearson','katharine'].map(FarmAlbumPortraits.image)")
     assert ev("['rob','pearson','katharine'].every(id=>FarmSixCollegeGrid.guests.includes(id))")
+    field.fill('Samia')
     tap('[data-person=samia]')
     assert 'Rob Wilkes' in body() and 'Woodstock' in body()
     snap('samia')
@@ -108,6 +120,7 @@ def run(browser):
     assert 'Novant Health Coastal Region' in body() and 'American English' in body()
     snap('katharine')
     tap('[data-faces-all]')
+    field.fill('Jason Pearson')
     tap('[data-person=pearson]')
     assert 'Cello Zhang' in body() and 'UNC Chapel Hill' in body() and 'Mathematics and physics' in body()
     assert 'Appalachian State' in body() and 'Same school year' in body()
@@ -120,12 +133,15 @@ def run(browser):
         bad = ev(r"""()=>{
             const app=modal.querySelector('.faces-app');
             const errors=[];
-            for(const id of FarmPeople.ids){
+            for(let n=0;n<3;n++){
+              app.querySelector('[data-face-page="'+n+'"]').click();
+              for(const id of FarmFaces.pages()[n]){
               app.querySelector('[data-person="'+id+'"]').click();
               if(!app.querySelector('article img') || app.scrollWidth>app.clientWidth+1 ||
                 modal.scrollHeight>modal.clientHeight+1 || modal.scrollWidth>modal.clientWidth+1 ||
                 /undefined|\[object Object\]|NaN/.test(app.innerText)) errors.push([id,app.scrollWidth,app.clientWidth, modal.scrollWidth, modal.clientWidth,modal.scrollHeight,modal.clientHeight]);
               app.querySelector('[data-faces-back]').click();
+              }
             }
             return errors;
         }""")

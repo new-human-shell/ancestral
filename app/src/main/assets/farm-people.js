@@ -53,13 +53,13 @@ window.FarmPeople=(()=>{
     sarah:{first:'Sarah',family:'Kinlaw',from:'Wilmington, NC',relatives:['Hannah Kinlaw','Kathy Ann Kinlaw'],site:'kinlaw.co',instagram:'sarahkinlaw'},
     mandi:{first:'Mandi',family:'Gillespie',birthday:[6,15],estimatedYear:1988,home:{city:'wilmington',place:'Wilmington, NC'}},
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
-    mei:{first:'Mei Mei',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['梅松林','钟立民'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
+    mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['mei-father','mei-mother'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',called:'Kite',personality:'INTP-T',born:20030917,
       home:{city:'christchurch',place:'Christchurch, New Zealand'},
       study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
-    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['Satish','Roopa'],partners:['jason','mei'],
+    ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
         start:2019,end:2022,termMonth:5,termDay:22}},
     rob:{first:'Rob',family:'Wilkes',spouse:'samia'},
@@ -70,6 +70,21 @@ window.FarmPeople=(()=>{
       status:'Single',gender:'Neutrois',languages:['American English'],work:['Novant Health Coastal Region'],
       relatives:['Susan Poindexter McGee','Pat Skipper']}
   };
+  // Album-only records are deliberately separate from the college roster and
+  // access/identity tables. The Faces directory does not grant player seats.
+  const album={
+    gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male'},
+    campbell:{first:'Campbell',family:'Tillotson',portraitSex:'Male'},
+    nash:{first:'Nash',family:'Tillotson',partners:['taylor'],portraitSex:'Male'},
+    taylor:{first:'Taylor',partners:['nash']},
+    hayes:{first:'Hayes',parents:['nash','taylor'],portraitSex:'Male'},
+    satish:{first:'Satish',portraitSex:'Male'},
+    roopa:{first:'Roopa'},
+    'mei-father':{first:'梅松林',portraitSex:'Male'},
+    'mei-mother':{first:'钟立民'}
+  };
+  const profile=id=>profiles[id]||album[id];
+  const facesIds=Object.freeze([...Object.keys(profiles),...Object.keys(album)]);
   // These are story dates. Unknown schools, spouses, jobs and cities stay
   // empty. Changing an estimated school year never edits somebody's birthday.
   const day=t=>Number.isInteger(t)?t:FarmDogs.day(t);
@@ -103,5 +118,5 @@ window.FarmPeople=(()=>{
     const home=n>=20260101&&person.home?.place;
     return [home,study?.school,study?.major].filter(Boolean).join(' · ');
   }
-  return {ids:Object.freeze(Object.keys(profiles)),profile:id=>profiles[id],age,student,appearance,card};
+  return {ids:Object.freeze(Object.keys(profiles)),facesIds,profile,age,student,appearance,card};
 })();

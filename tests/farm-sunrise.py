@@ -46,7 +46,7 @@ def run(browser):
     records = find('.faces-list [data-person]').evaluate_all('els=>els.map(el=>el.dataset.person)')
     people = page.evaluate('FarmPeople.ids')
     assert 'jason-2017' not in people
-    assert sorted(records) == sorted(people + ['jason-2017'])
+    assert records == page.evaluate('FarmFaces.pages()[0]')
     page.get_by_role('searchbox').fill('Jason Wilkes')
     assert find('.faces-list [data-person=jason]').count() == 1
     snap('search')
@@ -59,9 +59,9 @@ def run(browser):
     snap('current')
     tap('[data-person="jason-2017"]')
 
-    pairs = page.evaluate('FarmPalimpsest')
+    pairs = page.evaluate('[...FarmPalimpsest].reverse()')
     assert len(pairs) == archive.locator('[data-post]').count() == 50
-    assert pairs[0] == ['愛 爾 enemy.', 'Love your enemy.']
+    assert pairs[-1] == ['愛 爾 enemy.', 'Love your enemy.']
     page.evaluate('document.fonts.ready.then(()=>true)')
     for i, (original, plain) in enumerate(pairs):
         post = find(f'[data-post="{i}"]')
@@ -128,6 +128,7 @@ def run(browser):
     assert find('[data-august="18"] .folio-reply').count() >= 1
     assert find('[data-august="20"] [role=img]').is_visible()
     assert find('[data-august="21"] .folio-cutting').is_visible()
+    assert archive.locator('.folio-feed > :last-child').get_attribute('data-august') == '21'
     snap('august')
     wiki = find('.folio-wiki')
     back = find('[data-faces-back]')
@@ -162,3 +163,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
+

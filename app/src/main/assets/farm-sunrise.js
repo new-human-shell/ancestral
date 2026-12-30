@@ -211,7 +211,7 @@ window.FarmSunrise=(()=>{
       const target=el.getBoundingClientRect(),box=shell.getBoundingClientRect();
       shell.scrollTop+=target.top-box.top-shell.querySelector('nav').offsetHeight-5;
     };
-    FarmPalimpsest.forEach((pair,i)=>post(feed,pair,i,jump));
+    [...FarmPalimpsest].reverse().forEach((pair,i)=>post(feed,pair,i,jump));
     const aug=lastWeek(feed,link);
     button(menu,'','First post',()=>jump(feed.firstElementChild));
     button(menu,'','August 17–21',()=>jump(aug));
@@ -222,3 +222,4 @@ window.FarmSunrise=(()=>{
   }
   return {id,image,current,mount};
 })();
+
