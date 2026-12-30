@@ -256,7 +256,7 @@ window.FarmDesk=(()=>{
     }
     const history=session.commands??=['ix on '+FarmCorrespondence.host(s)+' · Type help.'];
     const cwd=session.cwd||'/';
-    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nsu    sudo -s    man time-travel\ngrep -R Piper @world    man grep\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
+    const help='ls [folder]    cd folder    pwd\ncat file    edit file    mkdir name\necho words > file    why    simplify\nopen mail    open company    gates\nmake ancestral    whoami    clear\nsu    sudo -s    man time-travel\ngrep -r Piper @world    man grep\nhostname    use turing|kleene|gates\nls /@    open drawer    open forge';
     function run(given){
       const value=(given??modal.querySelector('#dx-command').value).trim();
       if(!value)return;

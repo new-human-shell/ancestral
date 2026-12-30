@@ -76,8 +76,8 @@ def run(browser):
     assert draft()==''
     # The touch keyboard can enter @world and complete grep. The search
     # operates on the shared page transcripts, independent of the laptop's notes.
-    for k in ['g','Tab','-','Shift','r',' ','Shift','2','w','Tab']:key(k)
-    assert draft()=='grep -R @world '
+    for k in ['g','Tab','-','Tab','Shift','2','w','Tab']:key(k)
+    assert draft()=='grep -r @world '
     key('Enter')
     def output():return page.locator('.tty-log > div').last.text_content()
     assert 'Puppy Love' in output() and 'Only Piper will do.' in output()
@@ -85,17 +85,21 @@ def run(browser):
     folder='US/NC/Wilmington/Susie and Mark/upstairs bookcase/Manila Folder/'
     for i in range(1,9):
         assert folder+f'{i:02}.txt:' in output()
-    submit('grep -R "gears we never use" @world')
+    submit('grep -r "gears we never use" @world')
     assert folder+'01.txt:Life is like a 10 speed bicycle' in output()
-    submit('grep -Ri @world "microwaved bunny"')
+    submit('grep -ri @world "microwaved bunny"')
     assert folder+'02.txt:' in output() and 'Microwaved Bunny' in output()
-    submit('grep -Rin "our finest selves" @world')
+    submit('grep -rin "our finest selves" @world')
     assert folder+'08.txt:' in output() and 'December 17' in output()
-    submit('grep -R Piper @world')
+    submit('grep -r Piper @world')
     assert 'US/NC/Wilmington/Susie and Mark/' in output() and 'Only Piper will do.' in output()
-    submit('grep -Rin @world "jack russell"')
+    submit('grep -rin @world "jack russell"')
     assert ':2:' in output() and 'Jack Russell Terriers.' in output()
-    submit('grep -R /@/test')
+    submit('man grep')
+    assert 'grep -r [TEXT] @world' in output()
+    submit('help')
+    assert 'grep -r Piper @world' in output()
+    submit('grep -r /@/test')
     assert 'man grep' in output() and root()
     fit(320,568)
     fit(390,844)
@@ -213,7 +217,7 @@ def unplugged(browser):
     page.evaluate("FarmGame.visitPlace('panera')")
     farm['walk'](page,'work','work','work')
     page.evaluate("FarmDesk.open('terminal')")
-    enter('grep -R Woof @world','#dx-command')
+    enter('grep -r Woof @world','#dx-command')
     assert ':Woof' in page.locator('.tty-log').text_content() and roles()==[False,False]
     tap('[data-tty-back]')
     enter('sudo -s','#dx-command')

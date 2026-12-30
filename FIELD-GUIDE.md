@@ -173,7 +173,7 @@ At Susie and Mark’s house in Wilmington, climb the main stairs. Tap the bookca
 
 Swipe or tap the edges to turn the pages. Tap **+** to enlarge a photograph and drag to look around. **Aa** switches between the photograph and its transcription. The top left arrow returns to the shelf.
 
-At a plugged-in laptop, open **Terminal**. Type `grep -R "gears we never use" @world` to find the handwritten bicycle quote in `Manila Folder/01.txt`, or `grep -R Piper @world` to find every line containing Piper. Each result begins with the page’s location, such as `US/NC/Wilmington/Susie and Mark/upstairs bookcase/Puppy Love/06.txt`. Use `grep -R @world` to read all the transcribed lines, or `grep -Rin "jack russell" @world` to ignore case and include line numbers. **Shift** then **2** types **@**. You can search before visiting the house. The search covers the game’s transcriptions and leaves your own files, photos and messages private.
+At a plugged-in laptop, open **Terminal**. Type `grep -r "gears we never use" @world` to find the handwritten bicycle quote in `Manila Folder/01.txt`, or `grep -r Piper @world` to find every line containing Piper. Each result begins with the page’s location, such as `/US/NC/Wilmington/Susie and Mark/upstairs bookcase/Puppy Love/06.txt`. Use `grep -r @world` to read all the transcribed lines, or `grep -rin "jack russell" @world` to ignore case and include line numbers. **Shift** then **2** types **@**. You can search before visiting the house. The search covers the game’s transcriptions and leaves your own files, photos and messages private.
 
 ### The laptop and time travel
 

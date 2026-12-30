@@ -1,4 +1,4 @@
 {
-  "version": "0.171.0",
-  "summary": "Open grep on your phone to search @world and jump to a matching page. The laptop and phone now share full paths, including the Wilmington and ILM aliases."
+  "version": "0.171.1",
+  "summary": "Terminal now suggests grep -r @world in help and Tab completion. No Shift needed for r."
 }
