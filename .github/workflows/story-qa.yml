@@ -20,11 +20,13 @@ jobs:
           - group: Save library and dialogue
             tests: farm-progress farm-story-dialogue farm-narrative farm-forms
           - group: Cloud, Faces and music staging
-            tests: farm-cloud-faces six-music-staging six-assets six-tv
+            tests: farm-cloud-faces recovered-family six-music-staging six-assets six-tv
           - group: Real app controls and checkpoints
             tests: six-real-ui six-save six-paths
           - group: Campus and finale
             tests: six-college six-void six-final six-nameless
+          - group: Friends and recording exchange
+            tests: six-duet six-exchange six-recordings farm-faces
           - group: Opening and continuous traversal
             tests: six-opening six-quest
     name: ${{ matrix.group }}

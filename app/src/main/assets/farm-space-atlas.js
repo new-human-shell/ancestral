@@ -23,7 +23,8 @@ window.FarmSpaceAtlas=(()=>{
     ['alumni-ilam','University of Canterbury','Christchurch · Ilam','new zealand','kite'],
     ['alumni-gw','George Washington University','Washington, DC · Foggy Bottom','gwu','abbey'],
     ['alumni-miami','University of Miami','Coral Gables · Florida','','cynthia-clegg'],
-    ['alumni-sonoma','Sonoma State University','Rohnert Park · California','','eileen']
+    ['alumni-sonoma','Sonoma State University','Rohnert Park · California','','eileen'],
+    ['alumni-hopkins','Johns Hopkins University','Baltimore · Maryland · affiliation, date unknown','jhu hopkins','jim']
   ];
   const codes={roland:'roland-grise',waterloo:'waterloo-campus',elac:'losangeles-elac',ucsb:'santabarbara',chapel:'chapel-campus',ecu:'greenville-campus'};
   const campus={jason:'boone',pearson:'boone',mei:'losangeles-elac',ramya:'waterloo-campus',judy:'chapel-campus',susie:'chapel-campus',
@@ -67,7 +68,7 @@ window.FarmSpaceAtlas=(()=>{
     return ids.map(id=>{
       const p=profile(id),name=label(id);
       const terms=[p.first,p.called,p.full,p.aliases,p.native,p.formerly,p.from,p.study?.school,p.study?.major,
-        p.school,p.major,p.education,p.home?.place,p.work,p.jobs].flat(2).filter(Boolean).join(' ');
+        p.school,p.major,p.education,p.affiliation,p.home?.place,p.work,p.jobs].flat(2).filter(Boolean).join(' ');
       const hint=[p.native,p.home?.place||p.study?.school||p.school||p.from].filter(Boolean).join(' · ');
       return {id,name,hint,terms,icon:portrait(id)};
     }).sort((a,b)=>a.name.localeCompare(b.name));

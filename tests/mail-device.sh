@@ -78,4 +78,4 @@ javac -source 8 -target 8 -bootclasspath "$platform" -d chooser/classes "$root/t
 "$sdktools/zipalign" -f 4 chooser/base.apk chooser/aligned.apk
 "$sdktools/apksigner" sign --ks .preview-signing.jks --ks-pass env:ANCESTRAL_KEY_PASSWORD --out chooser/helper.apk chooser/aligned.apk
 adb install -t chooser/helper.apk >/dev/null
-timeout 10m node "$root/tests/mail-device.mjs"
+timeout 14m node "$root/tests/mail-device.mjs"

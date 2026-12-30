@@ -15,7 +15,10 @@ window.FarmAlumni=(()=>{
       local:['Jo','If you’re going by the newsroom, tell them the paper’s late.','How late?','It’s tomorrow.']},
     sonoma:{key:'eileen',name:'Sonoma State University',place:'Rohnert Park · California',
       stops:['Dining hall','Art studio','Workshop','Sketchbook','Student radio'],
-      local:['Luis','I’ve been trying to draw a bird for half an hour.','Keeps flying away?','No. It keeps looking at me.']}
+      local:['Luis','I’ve been trying to draw a bird for half an hour.','Keeps flying away?','No. It keeps looking at me.']},
+    hopkins:{key:'jim',name:'Johns Hopkins University',place:'Baltimore · Maryland',
+      stops:['Campus café','Library','Science hall','Courtyard','Campus radio'],
+      local:['Mara','I’m headed to the library.','Mind if I walk with you?','Sure. It’s right across the courtyard.']}
   };
   const destinations=Object.fromEntries(Object.entries(schools).map(([code,s])=>[s.key,'alumni-'+code]));
   const has=id=>Object.values(destinations).includes(id);
@@ -91,7 +94,7 @@ window.FarmAlumni=(()=>{
             r(x,200,3,56,ink);r(x-7,196,17,6,navy);r(x-5,185,13,12,gold);r(x-7,181,17,5,ink);
             f([[x-7,181],[x+1,172],[x+10,181]],navy);
           }
-          sign(205,246,'UNIVERSITY YARD',navy);
+          sign(205,246,code==='hopkins'?'CAMPUS WALK':'UNIVERSITY YARD',navy);
         }
         if(t.night)r(0,0,w,h,'#18144348');
       }};
@@ -179,6 +182,12 @@ window.FarmAlumni=(()=>{
       ['The printer offers you a warm copy.','Read the headline','THE LAKE IS CLOSED FOR SWIMMING.'],
       ['Somebody is keeping a tally of what they see by the lake.','Add one','One more white bird. Somebody’s used the margin for its footprints.']
     ],
+    hopkins:[
+      ['The café is quiet.','Look around','A few people are reading over their coffee.'],
+      ['The library doors are open.','Look at the directory','Reading rooms and collections are listed inside.'],
+      ['A notice board stands outside the science hall.','Read it','A campus seminar is listed. No date survives in this album.'],
+      ['There is a bench in the courtyard.','Sit for a moment','Leaves move over the brick in the wind.']
+    ],
     sonoma:[
       ['A napkin by your plate has a drawing of the table on it.','Unfold it','The table has a drawing of the napkin on it.'],
       ['A student is drawing without looking at the paper.','What are you drawing?','“Your hand. Hold it there a second.”'],
@@ -198,6 +207,7 @@ window.FarmAlumni=(()=>{
           'Kite studies civil engineering here. Look for her near Rutherford between seven in the morning and nine at night.':
           'Kite’s civil engineering years are February '+s.start+' through January '+s.end+'.';
       }
+      if(code==='hopkins')note='Johns Hopkins was listed in Jim’s profile. His role and dates are unknown. This is an undated, stylized campus visit, not a reconstruction of his student years.';
       if(code==='gw')note='Abbey’s class graduated in '+p.education[0][1]+'. The practice hall is between the studio and the dining hall.';
       return scene([school.name+' · '+school.place,note],[['Return to where I was',back,'return']]);
     }
@@ -205,7 +215,7 @@ window.FarmAlumni=(()=>{
       const fixed=code==='ilam'&&FarmPage.get('bridge-beat');
       const root=scene(fixed?'A note from Engineering. “We moved the second walker half a beat. Thanks for coming by.”':
         '“You’re listening to campus radio. We recorded this just outside.”');
-      play(root,{ilam:[2,2,9,5,2,9],miami:[7,4,0,4,5,7],sonoma:[0,7,9,12,4],gw:[9,7,4,7,5,4]}[code],'guitar');
+      play(root,{ilam:[2,2,9,5,2,9],miami:[7,4,0,4,5,7],sonoma:[0,7,9,12,4],hopkins:[0,7,9,12,4],gw:[9,7,4,7,5,4]}[code],'guitar');
       return root;
     }
     if(o.id==='bridge')return scene('The metal rail hums under your hand. On the far bank, the engineering lab has a little model of this crossing.',[

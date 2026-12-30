@@ -172,6 +172,7 @@ window.FarmFaces=(()=>{
     }
     if(p.major&&p.major!==s?.major)classes.push(line('Major',p.major));
     group('Education',[...classes,line('Cohort',p.cohort)]);
+    group('Profile affiliation',(p.affiliation||[]).map(a=>timeline([a])));
     group('Work',[...(p.work||[]).map(w=>timeline([w])),...(p.jobs||[]).map(job=>timeline(job))]);
     const links=[];
     const link=(role,other)=>{
@@ -195,7 +196,7 @@ window.FarmFaces=(()=>{
     const groups=pages(),all=groups.flat();
     const index=new Map(all.map(id=>{
       const p=entry(id);
-      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,
+      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));

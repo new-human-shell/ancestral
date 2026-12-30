@@ -142,6 +142,8 @@ window.FarmSixCollegeArt=(()=>{
       [[1,'CANTEEN','hall'],[2,'LECTURES','glass'],[3,'CINEMA','brick']],'CANAL RD'],
     ilam:[460,408,[[202,352],[218,236],[76,151],[382,151],[346,261],[78,274]],
       [[1,'JAMES HIGHT','glass'],[2,'ENGINEERING','davis'],[3,'RUTHERFORD','glass']],'ILAM RD'],
+    hopkins:[440,390,[[209,335],[70,153],[221,153],[370,153],[119,260],[342,275]],
+      [[1,'CAFE','brick'],[2,'LIBRARY','brick'],[3,'SCIENCE','brick']],'CAMPUS WALK'],
     unknown:[410,370,[[191,315],[68,147],[343,147],[205,147],[132,236],[301,262]],
       [[1,'DINING','brick'],[2,'CLINIC','glass'],[3,'LAB','hall']],'CAMPUS RD'],
     ucsb:[368,354,[[147,299],[303,158],[165,158],[58,154],[248,228],[66,230]],

@@ -68,7 +68,7 @@ async function diagnostics() {
     .map(tag => [tag.match(/resource-id="([\w.:/]+)"/)?.[1], tag.match(/text="(Ancestral|Messages|Set as default|Allow|OK|Cancel)"/i)?.[1]].filter(Boolean).join(' ')).filter(Boolean))];
   return {state, exceptions, roleAvailable:access.roleAvailable,roleHeld:access.roleHeld,top:top?.[1],rolesUi};
 }
-async function launch(clear = false, walk = false) {
+async function launch(clear = false, walk = false, story = false) {
   if (socket) socket.close();
   if (port) adb("forward", "--remove", "tcp:" + port);
   adb("shell", "am", "force-stop", app);
@@ -115,6 +115,7 @@ async function launch(clear = false, walk = false) {
     }
     console.log('PASS farm opens on Android and the on-screen direction pad moves the character');
   }
+  if (story) return;
   await click('#farm-settings');
   await click('#kit-family');
   await waitSelector('nav [data-tab=home][aria-current=page]');
@@ -335,6 +336,73 @@ async function openWaitingRequest(phone, label) {
   await click(submit);
 }
 
+// No injected clock, animation overrides, or bypass of the story buttons.
+async function storyRealTime() {
+  const visible = (selector, label = null) => `(() => {
+    const node = Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(
+      el => !el.disabled && el.getBoundingClientRect().width && el.getBoundingClientRect().height &&
+      (${JSON.stringify(label)}===null || el.textContent.trim()===${JSON.stringify(label)}));
+    if (!node) return null;
+    node.scrollIntoView({block:'nearest',inline:'nearest'});
+    const r=node.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+    return node.contains(document.elementFromPoint(x,y)) && {x,y};
+  })()`;
+  const tap = async (selector, label = null) => {
+    const point = await until(label || selector, () => evaluate(visible(selector,label)));
+    await command('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+    await command('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  };
+  const reveal = () => until('real-time dialogue reveal', () => evaluate(
+    "!CSS.highlights?.has('farm-unread')"), 25000);
+  await launch(true,false,true);
+  await evaluate("FarmLife.set('sixMusic','silent'); FarmSixQuest.open()");
+  await waitSelector('.six-progress');
+  await tap('[data-new-run]');
+  await tap('.six-confirm button','Manual saves only');
+  await waitText('.six-speech p','COVID');
+  assert.equal(await evaluate("CSS.highlights.has('farm-unread')"),true,'Dialogue must type out at normal speed');
+  const began = Date.now();
+  await reveal();
+  assert(Date.now()-began>500,'Opening text appeared instantly');
+  await tap('button[aria-label="Story saves"]');
+  await tap('[data-manual-save]');
+  await waitSelector('[data-save-id] img');
+  assert.equal(await evaluate(dom('[data-save-id] img')+".getAttribute('data-thumb-kind')"),'captured');
+  assert(await evaluate(dom('[data-save-id] img')+".src.startsWith('data:image/jpeg')"));
+  const id=await evaluate(dom('[data-save-id]')+".dataset.saveId");
+  await evaluate('FarmSixQuest.open()');
+  await waitSelector('.six-progress');
+  await tap('[data-save-id="'+id+'"]');
+  await waitSelector('.six-confirm');
+  await tap('.six-confirm button','Load selected save');
+  await waitText('.six-speech p','COVID');
+  const history=await evaluate('JSON.stringify(FarmSixProgress.entries())');
+  await evaluate("FarmSixQuest.open('waterloo')");
+  await waitText('.six-pct b','TEST');
+  await waitText('.six-speech h3','Ramya');
+  await reveal();
+  await tap('.six-controls button','Find the phone');
+  await until('Waterloo shares the farm deck',()=>evaluate(
+    "!!document.querySelector('.six-game[data-deck]') && !!document.querySelector('#farm-game.cartridge .farm-deck')?.getBoundingClientRect().height"));
+  await evaluate("FarmSixQuest.open('school')");
+  for(let n=0;n<25;n++){
+    if(await evaluate("!!document.querySelector('.six-game[data-six=field]')"))break;
+    await reveal();
+    await tap('.six-controls button');
+    await sleep(350);
+  }
+  await waitSelector('.six-game[data-six=field]');
+  assert(await evaluate("!!document.querySelector('#farm-game.cartridge .farm-deck')?.getBoundingClientRect().height"));
+  assert.equal(await evaluate('JSON.stringify(FarmSixProgress.entries())'),history);
+  await evaluate("FarmSixQuest.open('wing')");
+  await waitText('.six-pct b','TEST');
+  await waitText('.six-speech p','Sorry');
+  await reveal();
+  assert.equal(await evaluate('JSON.stringify(FarmSixProgress.entries())'),history);
+  assert.deepEqual(exceptions,[],'Unexpected Android WebView exceptions during story');
+  console.log('PASS Android real-time opening, intentional thumbnail save/load, Waterloo and school touch controls, and final rehearsal isolation');
+}
+
 try {
   adb('shell','wm','size','720x1440');
   adb('shell','wm','density','280');
@@ -383,6 +451,7 @@ try {
   await waitText("#chat-log", letter);
   await waitText("#chat-log", reply);
   console.log("PASS recovered sender opened the recipient’s reply after clearing app storage");
+  await storyRealTime();
 } catch (error) {
   try { console.error("Android inbox diagnostics:", JSON.stringify(await diagnostics())); }
   catch { console.error("Android WebView diagnostics unavailable.", JSON.stringify(exceptions)); }

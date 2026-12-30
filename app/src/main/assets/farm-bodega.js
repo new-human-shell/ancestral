@@ -6,12 +6,11 @@ window.FarmBodega=(()=>{
   const visit=()=>FarmGame.visitPlace('bodega-bay');
   const date=t=>Number.isInteger(t)?t:FarmDogs.day(t);
   const memorial=(t=FarmDay.time())=>date(t)>=FarmPeople.profile('jim').died;
-  const jim=age=>({...AvatarMaker.preset(5,'Male',4),sex:'Male',visualAge:age,skin:'#f0c6a7',
-    hair:16,hairColor:age<60?'#9b948a':'#e4e3de',glasses:10,glassesColor:'#626470',facial:0,
-    detail:0,hat:0,shirt:5,shirtColor:'#243856',pants:1,pantsColor:'#e1d4b5',shoes:2,shoeColor:'#222335',expression:1});
-  const eileen=()=>({...AvatarMaker.preset(5,'Female',4),sex:'Female',visualAge:65,skin:'#f4cbaa',
-    hair:17,hairColor:'#d2c4a1',glasses:1,glassesColor:'#161821',facial:0,detail:0,hat:0,shirt:2,
-    shirtColor:'#698ea2',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34',expression:1});
+  // Use the same reference-based looks in the album and walking sprites.
+  // The 2014 photo is too small to establish finer details with certainty.
+  const jim=age=>({...FarmAlbumPortraits.appearance('jim'),visualAge:age,
+    hairColor:age<60?'#9b948a':'#e4e3de'});
+  const eileen=()=>FarmAlbumPortraits.appearance('eileen');
   const oxfordDay=20140928;
   let frames;
   const gallery=()=>frames??=art.pictures(jim(FarmPeople.age('jim',oxfordDay)),eileen());
