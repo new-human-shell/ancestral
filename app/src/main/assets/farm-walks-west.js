@@ -579,5 +579,99 @@ window.FarmWalksWest=(()=>{
         }
       }};
   }
-  return {santabarbara,losangeles,escondido,sandiego,seattle,edmonton};
+  // Six short approaches to the family streets. Each town borrows the
+  // top of its own arrival scene for the skyline over the crossroads.
+  const views={
+    saltlake:['Wasatch Range','Snow still fills the creases in the mountains. Down here the pavement is warm enough to sit on.'],
+    pasadena:['Colorado Street Bridge','A car crosses the Arroyo. From down here all I see is a little flash of sun moving along the rail.'],
+    woodstock:['Shenandoah Valley','The last bell rings. A second later, somewhere over the roofs, I hear it again.'],
+    rockyriver:['Lake Erie','The river opens out into the lake. A sailboat drifts past the end of the breakwater.'],
+    chapel:['The Old Well','Someone ahead of me leans in for a drink. A whole line of people waits under the trees.'],
+    greenville:['Tar River','The greenway follows the bend in the river. Every now and then a bicycle bell gives me a second to step aside.']
+  };
+  function approach(id,a,t){
+    const {r,f,e,box,line}=a,[name,copy]=views[id],west=id==='saltlake'||id==='pasadena',
+      river=id==='rockyriver'||id==='greenville',snow=id==='saltlake'&&(t.month<3||t.month>9);
+    sky(a,t,id==='saltlake'?214:90,100,id==='woodstock'||id==='pasadena');
+    if(west){
+      for(const [x,y,w] of [[16,21,81],[69,34,46],[164,11,78],[239,23,67],[115,39,73]]){
+        f([[x-w,88],[x,y],[x+w,88]],t.night?ink:slate);
+        f([[x-w,88],[x,y],[x-4,60],[x+19,88]],t.night?'#414476':'#8d8cac');
+        if(snow||id==='saltlake')f([[x-.35*w,y+(88-y)*.35],[x,y],[x+w*.33,y+(88-y)*.33],[x+7,y+11],[x+2,y+19],[x-4,y+12]],foam);
+      }
+    }
+    ridge(a,t,62,west?6:10,id.length,['#617e93','#3d62808a','#413e70']);
+    ridge(a,t,71,6,id.charCodeAt(1),['#35706d','#255654','#1f334e']);
+    grass(a,78,[snow?'#c3d8e2':'#71a851',snow?'#d8e5ed':'#91bc59',snow?foam:'#689445',snow?'#a8bfca':jade,snow?foam:lime]);
+    if(river){
+      water(a,t,75,44,'#54bed3',id==='rockyriver'?'#3179a1':'#267a78');
+      if(id==='rockyriver'){
+        sail(a,111,101,49,coral);sail(a,184,85,26,honey);
+        for(let x=192;x<280;x+=6)e(x,93,6,2+n(x,11)%3,slate);
+      }else{
+        for(let x=0;x<280;x+=7)shrub(a,x,77,8+n(x,15)%7,[fir,jade,lime]);
+        for(const x of [9,67,126,186,242]){
+          box(x,57,10,33,walnut,ink,ochre);r(x,58,3,29,cedar);r(x-3,90,16,1,foam);
+        }
+        box(0,52,280,8,slate,ink,cream);
+        for(let x=0;x<280;x+=5)r(x,46,2,7,slate);
+        r(0,45,280,2,ink);
+      }
+    }else if(id==='saltlake'){
+      for(let x=0;x<280;x+=17){
+        const y=43+n(x,6)%30;
+        box(x,y,18,86-y,x%3?'#b48476':slate,ink,cream);
+        for(let j=y+5;j<82;j+=6)for(let i=x+3;i<x+15;i+=5)r(i,j,3,4,t.night?honey:fir);
+      }
+      for(const x of [111,123,183,194,271])spruce(a,x,112,54+n(x,4)%28,snow);
+    }else if(id==='pasadena'){
+      for(const x of [4,80,156,232]){
+        box(x,38,12,60,'#d89460',umber,cream);r(x+1,39,3,55,'#ffde9e');
+        for(let i=0;i<=65;i++){
+          const y=47+Math.floor(33*((i-32)/32)**2);
+          if(i%10===0)r(x+11+i,37,3,y-36,cream);
+          r(x+11+i,y,1,6,walnut);r(x+11+i,y-1,1,5,'#ffc47a');
+        }
+        for(let i=0;i<76;i+=5)r(x+i,26,2,8,slate);
+      }
+      r(0,26,280,2,walnut);box(0,33,280,8,ochre,walnut,cream);
+      palm(a,93,111,77,-12);palm(a,252,117,87,8);
+    }else if(id==='woodstock'){
+      for(const x of [4,51,98,145,192,239]){
+        const y=55+n(x,28)%17;
+        f([[x-2,y],[x+22,y-17],[x+47,y]],slate);
+        box(x,y,45,103-y,x%2?'#e6b976':'#ae583c',walnut,cream);
+        for(const i of [4,17,30])box(x+i,y+6,9,14,t.night?honey:fir,ink,cream);
+        box(x+16,82,12,21,cedar,ink,honey);
+      }
+      box(148,33,38,70,cream,walnut,foam);box(156,20,22,25,cream,walnut,foam);
+      f([[152,20],[167,3],[182,20]],slate);e(167,32,8,8,walnut);e(167,32,6,6,foam);
+      r(166,27,2,6,ink);r(167,32,5,1,ink);
+      for(let x=152;x<186;x+=9)r(x,53,3,50,cedar);
+    }else{
+      for(let x=4;x<=280;x+=30)spruce(a,x,94,36+n(x,5)%36,false);
+      for(let k=0;k<4;k++)box(105+k*4,103-4*k,93-k*8,5,'#cb8260',walnut,cream);
+      for(const x of [118,128,170,180])box(x,48,7,44,foam,slate,cream);
+      a.d.save();a.d.beginPath();a.d.rect(105,12,94,35);a.d.clip();
+      e(151,46,41,28,ink);e(151,46,39,26,'#5d9fc0');e(145,40,27,19,azure);
+      a.d.restore();
+      box(106,44,91,10,foam,slate,cream);
+      r(150,10,3,10,slate);e(151,10,3,3,honey);
+      box(144,72,15,21,'#7e9b94',ink,cream);box(138,70,27,6,'#769aa6',ink,foam);
+    }
+    if(river)rail(a,119,true);
+    else for(const x of [7,79,95,211,254,274])shrub(a,x,116,15,[fir,jade,lime],id==='pasadena'?coral:cream);
+    lamp(a,t,220,122);
+    brick(a,122,67,id==='chapel'?['#885044','#c67657','#bb6247','#d38562']:['#a36b4e','#eaad6d','#f7c378','#eab375']);
+    for(const y of [120,188]){r(0,y,280,4,walnut);r(0,y,280,2,cream);}
+    for(let x=0;x<280;x+=19)shrub(a,x,228+n(x,11)%20,19,[fir,jade,lime],x%3?cream:coral);
+    dusk(a,t,50);
+    return {name,look:{x:151,y:127,label:name,line:copy},animate({rect},c){
+      if(river)wink(rect,c,77,25);
+      if(id==='rockyriver')gull(rect,115+15*Math.sin(.5*c),30+Math.sin(2*c),c);
+      if(id==='pasadena')rect((18*c)%300-12,25,6,2,foam);
+    }};
+  }
+  return {santabarbara,losangeles,escondido,sandiego,seattle,edmonton,
+    ...Object.fromEntries(Object.keys(views).map(id=>[id,(a,t)=>approach(id,a,t)]))};
 })();

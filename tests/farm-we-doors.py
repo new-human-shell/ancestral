@@ -29,7 +29,7 @@ def run(browser):
                 break
 
     doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id))')
-    assert all(doors) and len(doors) >= 20
+    assert all(doors) and len(doors) == 26
     assert [q['id'] for q in doors if q['style'] == 'church'] == ['austin']
     for q in doors:
         city, street = q['id'], q['area']

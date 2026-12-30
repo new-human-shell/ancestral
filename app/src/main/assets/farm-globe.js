@@ -89,7 +89,9 @@ window.FarmGlobe=(()=>{
       // Keep pins on their surveyed coordinates, but separate the captions
       // (especially in the Carolinas) into larger, independent tap targets.
       const labels={edmonton:[101,13],seattle:[30,17],waterloo:[164,36],newyork:[225,49],
-        santabarbara:[34,63],losangeles:[29,91],escondido:[84,91],sandiego:[60,113],
+        santabarbara:[30,60],losangeles:[26,88],escondido:[87,95],sandiego:[52,113],
+        saltlake:[93,39],pasadena:[82,78],woodstock:[229,68],rockyriver:[149,56],
+        chapel:[222,86],greenville:[222,129],
         austin:[127,133],boone:[161,82],charlotte:[163,102],wilmington:[226,110]};
       for(const town of FarmTowns.all){
         if(!labels[town.id])continue;

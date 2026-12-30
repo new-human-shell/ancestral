@@ -199,6 +199,24 @@ window.FarmOverworld=(()=>{
       ...['jeff','rick','vicky','eric'].map((key,i)=>make('boone-'+key,['Jeff','Rick','Vicky','Eric'][i],'books',['Jeff Hirst','Rick Klima','Vicky Klima','Eric Marland'][i]+' · office','Walker Hall')),
       make('boone-garwood','Garwood','tower','Physics · Garwood Hall','physics astronomy')
     ],'Boone mathematics');
+    area('roads','saltlake','Salt Lake City','city','Salt Lake City · Utah','town',[
+      make('saltlake-street','Wasatch Walk','city','Salt Lake City · Wasatch Walk'),
+      make('saltlake-home','Judy’s','cottage','Salt Lake City · Judy’s')]);
+    area('roads','pasadena','Pasadena','city','Pasadena · California','town',[
+      make('pasadena-street','Arroyo','city','Pasadena · Arroyo'),
+      make('pasadena-home','Piano room','cottage','Pasadena · Piano room')]);
+    area('roads','woodstock','Woodstock','city','Woodstock · Virginia','town',[
+      make('woodstock-street','Main Street','city','Woodstock · Main Street'),
+      make('woodstock-home','Samia’s','cottage','Woodstock · Samia’s')]);
+    area('roads','rockyriver','Rocky River','city','Rocky River · Ohio','town',[
+      make('rockyriver-street','Riverside','city','Rocky River · Riverside'),
+      make('rockyriver-home','Yoga studio','cottage','Rocky River · Yoga studio')]);
+    area('roads','chapel','Chapel Hill','city','Chapel Hill · North Carolina','town',[
+      make('chapel-street','Franklin Street','city','Chapel Hill · Franklin Street'),
+      make('chapel-campus','UNC Chapel Hill','library','Chapel Hill · UNC Chapel Hill')]);
+    area('roads','greenville','Greenville','city','Greenville · North Carolina','town',[
+      make('greenville-street','Town Common','city','Greenville · Town Common'),
+      make('greenville-campus','East Carolina University','library','Greenville · East Carolina University')]);
     area('roads','sandiego','San Diego','palm','San Diego · California','coast',[
       make('san-diego-city','Waterfront','boat','San Diego · Waterfront','bay harbor SAN California'),
       make('san-diego-zoo','Zoo','garden','San Diego Zoo','Luna Fluffbutts Xiangs 象 bunny bunnies puppy puppies kitty kitties elephants piglet red panda'),

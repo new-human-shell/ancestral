@@ -8,6 +8,12 @@ window.FarmJunction=(()=>{
     boone:['college','lodge','#bf7132','fir','pool'],
     charlotte:['porch','lodge','#357c63','oak','field'],
     wilmington:['porch','porch','#3e86a0','oak','pool'],
+    saltlake:['deco','lodge','#60659c','fir','stone'],
+    pasadena:['mission','mercado','#e9734e','palm','dust'],
+    woodstock:['clock','porch','#934638','oak','field'],
+    rockyriver:['market','lodge','#247585','oak','pool'],
+    chapel:['cafe','college','#4c91bc','oak','field'],
+    greenville:['porch','college','#794c92','oak','field'],
     sandiego:['mission','lodge','#20837b','palm','pool'],
     escondido:['mission','mercado','#bf502c','palm','dust'],
     santabarbara:['mercado','mission','#287d81','palm','pool'],
@@ -30,7 +36,7 @@ window.FarmJunction=(()=>{
   function square(a,c,t,layout){
     const {d,r,e,f,box,line,text,flowers,stamp,w,h}=a;
     const [left,right,trim,garden,street]=streets[c.id],{night,month}=t;
-    const ice=['waterloo','edmonton','boone','changchun'].includes(c.id)&&(month>=10||month<3);
+    const ice=['waterloo','edmonton','boone','changchun','rockyriver','saltlake'].includes(c.id)&&(month>=10||month<3);
     const stone=street==='stone',pool=street==='pool';
     const horizon=FarmWalks.scene(c,t).canvas;
     const {spawn,airport,sites,slots,exits,streets:rows,avenues}=layout;
@@ -43,7 +49,7 @@ window.FarmJunction=(()=>{
     // street into a skyline. Distant buildings break up the outer edges.
     for(const [src,x] of [[0,0],[279,mid+280]]){
       d.drawImage(horizon,src,0,1,84,x,0,mid,86);
-      const rolling=['boone','escondido','santabarbara','fujian','yunnan','losangeles','sandiego'].includes(c.id);
+      const rolling=['boone','escondido','santabarbara','fujian','yunnan','losangeles','sandiego','woodstock','pasadena','saltlake'].includes(c.id);
       for(let j=0;j<mid;j++){
         const top=rolling?31+Math.round(10*Math.sin(j*.04)+5*Math.sin(j*.1)):44+Math.round(3*Math.sin(j*.1));
         r(x+j,top,1,86-top,night?'#263152':ice?'#95afb4':'#658e78');

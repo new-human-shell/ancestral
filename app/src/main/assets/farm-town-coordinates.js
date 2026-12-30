@@ -32,5 +32,11 @@ window.FarmTownCoordinates={
   fujian:{airport:[24.544,118.128],'fujian-coast':[24.455,118.073]},
   yunnan:{airport:[25.099,102.927],'yunnan-city':[25.049,102.703],'yunnan-stone':[24.820,103.325],'yunnan-hills':[23.100,102.750]},
   beijing:{airport:[40.073,116.598],'beijing-square':[39.904,116.397],'beijing-palace':[39.917,116.397],'beijing-park':[39.882,116.407]},
+  saltlake:{airport:[40.789,-111.978],'saltlake-street':[40.761,-111.891]},
+  pasadena:{airport:[34.201,-118.359],'pasadena-street':[34.146,-118.165]},
+  woodstock:{airport:[38.953,-77.456],'woodstock-street':[38.882,-78.505]},
+  rockyriver:{airport:[41.412,-81.850],'rockyriver-street':[41.480,-81.825]},
+  chapel:{airport:[35.878,-78.787],'chapel-street':[35.914,-79.056],'chapel-campus':[35.910,-79.048]},
+  greenville:{airport:[35.635,-77.385],'greenville-street':[35.613,-77.371],'greenville-campus':[35.607,-77.365]},
   sandiego:{airport:[32.734,-117.190],'san-diego-city':[32.721,-117.173],'san-diego-zoo':[32.736,-117.151]}
 };

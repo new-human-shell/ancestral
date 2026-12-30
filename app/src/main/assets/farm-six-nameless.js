@@ -2,7 +2,7 @@
 'use strict';
 window.FarmSixNameless=(()=>{
   const {sin,cos,round,floor,PI}=Math;
-  const names={jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+  const names={...FarmSixGuests.names,jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
     brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:'Kite',mark:'Mark',susie:'Susie',jing:'Jing',
     dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
   const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';

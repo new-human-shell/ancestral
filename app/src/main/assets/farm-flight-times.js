@@ -16,6 +16,7 @@ window.FarmFlightTimes=(()=>{
   const ports={
     wilmington:'ILM',charlotte:'CLT',boone:'CLT',austin:'AUS',edmonton:'YEG',waterloo:'YKF',
     santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',seattle:'SEA',newyork:'JFK',
+    saltlake:'SLC',pasadena:'BUR',woodstock:'IAD',rockyriver:'CLE',chapel:'RDU',greenville:'PGV',
     london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
     shanghai:'PVG',fujian:'XMN',yunnan:'KMG'
   };
@@ -25,6 +26,9 @@ window.FarmFlightTimes=(()=>{
     ILM:['Wilmington',34.3,-77.9,'US'],CLT:['Charlotte',35.2,-80.9,'US'],
     AUS:['Austin',30.2,-97.7,'US'],JFK:['New York',40.6,-73.8,'US'],
     SBA:['Santa Barbara',34.4,-119.8,'US'],LAX:['Los Angeles',33.9,-118.4,'US'],
+    SLC:['Salt Lake City',40.8,-112,'US'],BUR:['Burbank',34.2,-118.4,'US'],
+    IAD:['Washington Dulles',39,-77.5,'US'],CLE:['Cleveland',41.4,-81.9,'US'],
+    RDU:['Raleigh–Durham',35.9,-78.8,'US'],PGV:['Greenville',35.6,-77.4,'US'],
     SAN:['San Diego',32.7,-117.2,'US'],SEA:['Seattle',47.4,-122.3,'US'],
     YEG:['Edmonton',53.3,-113.6,'CA'],YKF:['Waterloo',43.5,-80.4,'CA'],
     LHR:['London',51.5,-.45,'GB'],CDG:['Paris',49,2.55,'FR'],HYD:['Hyderabad',17.2,78.4,'IN'],
@@ -91,6 +95,9 @@ window.FarmFlightTimes=(()=>{
     ORD:'AUS CLT ILM SBA SEA YEG JFK LHR CDG PEK',
     SFO:'AUS CLT SBA SAN SEA YEG JFK LHR CDG PEK PVG',
     FRA:'AUS CLT JFK SEA LAX CDG LHR',HKG:'PEK PVG KMG XMN CGQ',
+    SLC:'LAX SEA SAN DEN SFO PHX ORD DFW AUS JFK LHR CDG BUR',
+    BUR:'SFO SEA DEN PHX DFW',IAD:'CLT JFK ORD LAX SEA SFO DEN LHR CDG FRA',
+    CLE:'CLT ORD JFK DEN DFW IAD',RDU:'CLT ORD JFK IAD DFW AUS LAX LHR',PGV:'CLT',
     SAN:'CLT LHR',YEG:'LAX'
   };
   for(const [a,row] of Object.entries(connections)){

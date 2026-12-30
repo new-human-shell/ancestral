@@ -60,6 +60,17 @@ def run(browser):
     assert face('member:susie') == face('import:b') == pics[2]
     assert face('card:mark') == face('import:c') == pics[1]
     assert face('card:susie') == face('import:d') == pics[3]
+    # Explicit family rows keep their own faces without disambiguating an import.
+    def detail(key):
+        return p.locator('[data-choice="potential-'+key+'"] small').inner_text()
+    assert detail('card:luna')=='Mommy’s number'
+    assert detail('card:mei')=='+12025550105'
+    assert face('card:luna') and face('card:mei') and face('card:luna')!=face('card:mei')
+    choose('potential-card:luna')
+    ev("window.chosen=[]; FarmInvites.contacts=rows=>{window.chosen=rows}")
+    choose('send-invites')
+    assert ev("chosen.length===1 && chosen[0].character==='luna' && chosen[0].phone==='+12025550105'")
+    choose('cancel-invites')
     for key in ('shared','unknown','short','mail'):
         assert not face('import:'+key), key
     assert not p.locator('[data-choice="portrait-import:shared"]').count()
@@ -105,6 +116,18 @@ def run(browser):
     choose('contact-remove')
     choose('contact-delete')
     assert not ev("localStorage.getItem(FarmLife.keyFor(FarmLife.profile)+'.private-portraits')")
+    # The household row can share Mei’s phone without needing a private card.
+    ev("""()=>{
+        localStorage.removeItem(FarmLife.keyFor(FarmLife.profile)+'.private-cards');
+        getPerson('luna').phone='2025550105';
+        getPerson('mei').phone='+1 202 555 0105';
+        FarmCards.book('potential');
+    }""")
+    assert face('member:luna') and face('member:luna')!=face('member:mei')
+    assert detail('member:luna')=='Mommy’s number'
+    assert not face('import:shared')
+    ev("getPerson('mei').phone=''; FarmCards.book('potential')")
+    assert detail('member:luna')=='Mommy’s number'
     # Another player's independently imported number cannot use the owner's family book.
     ev("""()=>{
         closeModal();FarmKin.start('mei');

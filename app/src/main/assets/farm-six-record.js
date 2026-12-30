@@ -11,7 +11,7 @@ window.FarmSixRecord=(()=>{
     else if(guest)ids.push('luna','gpt','yhwh',guest);
     const cut=ids.map((id,i)=>{
       const {campus,stop,city,year,name,part}=FarmSixCollege.recording(id,reunion);
-      const map=campus?FarmSixCollegeArt.build(campus,id):FarmSixVoidArt.build(id,{term:3});
+      const map=campus?FarmSixCollegeArt.build(campus,id,year):FarmSixVoidArt.build(id,{term:3});
       const c=Object.assign(document.createElement('canvas'),{width:map.w,height:map.h});
       const d=c.getContext('2d');map.draw(d,0,null,[]);
       return {id,c,point:map.points[stop],city,year,name,part,hue:colors[i]};

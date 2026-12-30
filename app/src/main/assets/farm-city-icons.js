@@ -18,6 +18,7 @@ window.FarmCityIcons=(()=>{
   const badges={
     edmonton:'ca',waterloo:'ca',austin:'tx',boone:'nc',charlotte:'nc',wilmington:'nc',
     santabarbara:'cal',escondido:'cal',sandiego:'cal',losangeles:'cal',newyork:'us',seattle:'us',
+    saltlake:'us',pasadena:'cal',woodstock:'us',rockyriver:'us',chapel:'nc',greenville:'nc',
     london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
   };
   function draw(canvas,id){
@@ -141,6 +142,64 @@ window.FarmCityIcons=(()=>{
       }
     }
     switch(id){
+      case 'saltlake':
+        sky('frost',48,9);
+        for(const [x,y] of [[4,8],[45,10],[20,4],[65,13]]){
+          f([[x-28,33],[x,y],[x+31,33]],slate);
+          f([[x-26,33],[x,y],[x-5,29]],sea);
+          f([[x-10,y+10],[x,y],[x+11,y+10],[x+2,y+5],[x,y+8],[x-3,y+5]],snow);
+        }
+        city(41,18,walnut,ink,lemon);r(0,41,80,7,ice);
+        for(const x of [3,11,55,70,76])spruce(x,45,10+x%12);
+        break;
+      case 'pasadena':
+        sky('peach',18,8);ridge(17,slate,4);ridge(32,pine,8);ridge(37,leaf,12);
+        for(let x=0;x<80;x++){
+          const y=22+Math.floor(12*(((x%26)-13)/13)**2);
+          if(x%26<3)r(x,18,3,24,ochre);
+          if(x%4===0)r(x,16,1,y-16,ivory);
+          r(x,y,1,4,walnut);r(x,y-1,1,3,gold);
+        }
+        r(0,14,80,4,walnut);r(0,14,80,1,ivory);r(0,16,80,1,coral);
+        palm(5,46,25);palm(64,48,20);palm(74,48,27);
+        break;
+      case 'woodstock':
+        sky('dawn',48,13);ridge(18,slate,6);ridge(26,pine,2);ridge(36,leaf,8);
+        r(3,29,73,16,berry);r(4,30,72,14,brick);
+        for(let i=0;i<8;i++){r(6+i*9,32,4,7,ink);r(7+i*9,33,2,5,lemon);}
+        r(19,16,18,29,ochre);r(20,17,16,27,ivory);
+        f([[17,17],[28,3],[39,17]],ink);
+        e(28,23,5,5,walnut);e(28,23,4,4,snow);line(28,20,28,23,ink);r(28,23,3,1,ink);
+        arch(28,36,4,44,walnut);r(0,45,80,3,slate);
+        for(const x of [6,51,73])spruce(x,47,17,walnut,orange);
+        break;
+      case 'rockyriver':
+        sky('noon',38,12);ridge(24,fir,2);water(24);
+        for(let i=0;i<2;i++){
+          const x=17+i*29,y=39-i*7;
+          r(x,y-27,1,27,ink);f([[x-1,y-24],[x-1,y-3],[x-12,y-3]],snow);
+          f([[x+2,y-20],[x+11,y-3],[x+2,y-3]],i?gold:coral);
+          r(x-13,y-2,26,2,ink);r(x-10,y,20,2,ochre);r(x-8,y+2,17,1,ice);
+        }
+        for(let i=0;i<8;i++)e(57+i*4,42,6,5+i%3,slate);
+        break;
+      case 'chapel':
+        sky('noon',17,12);ridge(23,fir);r(0,31,80,17,leaf);
+        for(let i=0;i<5;i++)r(9+i*2,45-i*2,44-i*4,2,i%2?ochre:ivory);
+        for(const x of [15,21,39,45]){r(x,20,4,17,sea);r(x,20,3,17,snow);}
+        e(31,20,19,13,sea);e(30,19,16,11,aqua);r(31,3,1,6,ink);e(31,3,2,2,gold);
+        r(13,20,37,12,fir);r(11,17,41,5,ink);r(12,18,39,3,ivory);
+        for(const x of [15,21,39,45])r(x,22,3,15,ivory);
+        r(29,29,5,8,slate);r(26,28,11,2,ice);
+        for(const x of [4,62,76])spruce(x,46,18+x%10);
+        break;
+      case 'greenville':
+        sky('plum',17,14);city(28,12,berry,ink,gold);water(28,slate,sea,coral);
+        for(const x of [4,26,48,70]){r(x,26,4,10,ink);r(x,35,6,1,lemon);}
+        r(0,25,80,4,ink);r(0,25,80,1,ivory);
+        for(let x=0;x<80;x+=3)r(x,22,1,4,ink);r(0,22,80,1,berry);
+        for(const x of [6,73]){r(x,12,2,30,fir);e(x,21,10,9,pine);e(x-1,19,8,6,leaf);r(x,16,3,1,lime);}
+        break;
       case 'london':{
         sky('peach',42,17,7);city(40,12,'#9c7580','#806782',lemon);
         // The palace's river facade, belfry and illuminated clock face.

@@ -7,9 +7,9 @@ window.FarmSixChurch=(()=>{
   const titles=['Genesis','Exodus','Leviticus','Numbers','Deuteronomy',
     'Joshua','Judges','Samuel','Kings','Dudetheyreontome'];
   const editions=[
-    ['austin','waterloo','hyderabad'],['edmonton','beijing'],['santabarbara','shanghai'],
-    ['escondido','sandiego'],['boone','changchun'],['charlotte','paris'],
-    ['wilmington','yunnan'],['losangeles','london','fujian'],['seattle','newyork']
+    ['austin','waterloo','hyderabad'],['edmonton','beijing','saltlake'],['santabarbara','shanghai','pasadena'],
+    ['escondido','sandiego'],['boone','changchun','woodstock'],['charlotte','paris','chapel'],
+    ['wilmington','yunnan','greenville'],['losangeles','london','fujian'],['seattle','newyork','rockyriver']
   ];
   const key='weVolumes';
   const town=city=>FarmTowns.all.find(t=>t.id===city)?.name;

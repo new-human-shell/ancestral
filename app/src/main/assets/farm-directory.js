@@ -205,7 +205,7 @@ window.FarmDirectory=(()=>{
         if(potential){
           let picker,shown;
           function portrait(lookup){
-            const {face,choose}=lookup(row.contact.phone);
+            const {face,choose}=lookup(row.contact);
             if(shown!==face){
               if(face)picture.innerHTML=face;
               else picture.textContent=row.name.slice(0,1).toUpperCase();

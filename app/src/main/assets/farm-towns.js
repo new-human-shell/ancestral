@@ -22,7 +22,13 @@ window.FarmTowns=(()=>{
     ['fujian','Fujian','XMN',24.479,118.089,'Xiamen, Fujian','fujian-coast','XIAMEN','fujian-village','VILLAGE'],
     ['yunnan','Yunnan','KMG',25.038,102.718,'Kunming, Yunnan','yunnan-city','KUNMING','yunnan-hills','YUANYANG'],
     ['beijing','Beijing','PEK',39.904,116.407,'Beijing, China','beijing-square','TIANANMEN','beijing-lobby','APARTMENT'],
-    ['sandiego','San Diego','SAN',32.716,-117.161,'San Diego, CA','san-diego-city','WATERFRONT','san-diego-zoo','ZOO']
+    ['sandiego','San Diego','SAN',32.716,-117.161,'San Diego, CA','san-diego-city','WATERFRONT','san-diego-zoo','ZOO'],
+    ['saltlake','Salt Lake City','SLC',40.761,-111.891,'Salt Lake City, UT','saltlake-street','WASATCH WALK','saltlake-home',"JUDY'S"],
+    ['pasadena','Pasadena','BUR',34.148,-118.145,'Pasadena, CA','pasadena-street','ARROYO','pasadena-home','PIANO ROOM'],
+    ['woodstock','Woodstock','IAD',38.882,-78.505,'Woodstock, VA','woodstock-street','MAIN STREET','woodstock-home',"SAMIA'S"],
+    ['rockyriver','Rocky River','CLE',41.476,-81.839,'Rocky River, OH','rockyriver-street','RIVERSIDE','rockyriver-home','YOGA STUDIO'],
+    ['chapel','Chapel Hill','RDU',35.913,-79.056,'Chapel Hill, NC','chapel-street','FRANKLIN ST','chapel-campus','UNC'],
+    ['greenville','Greenville','PGV',35.613,-77.367,'Greenville, NC','greenville-street','UPTOWN','greenville-campus','ECU']
   ].map(([id,name,code,lat,lon,place,left,l,right,r])=>({id,name,code,lat,lon,place,left,l,right,r}));
   const city=k=>all.find(c=>c.id===k);
   const here=()=>city(FarmLife.get('townId'))||city('austin');
@@ -36,6 +42,9 @@ window.FarmTowns=(()=>{
     ['edmonton','santabarbara'],['santabarbara','losangeles'],['losangeles','escondido'],
     ['escondido','sandiego'],['escondido','austin'],['austin','edmonton'],
     ['austin','boone'],['boone','charlotte'],['charlotte','wilmington'],
+    ['seattle','saltlake'],['saltlake','pasadena'],['pasadena','losangeles'],
+    ['saltlake','rockyriver'],['rockyriver','waterloo'],['rockyriver','woodstock'],
+    ['woodstock','chapel'],['charlotte','chapel'],['chapel','greenville'],['greenville','wilmington'],
     ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
     ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing'],
     ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun']
@@ -81,7 +90,9 @@ window.FarmTowns=(()=>{
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
     fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
-    boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^san-diego-/
+    boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^san-diego-/,
+    saltlake:/^saltlake-/,pasadena:/^pasadena-/,woodstock:/^woodstock-/,rockyriver:/^rockyriver-/,
+    chapel:/^chapel-/,greenville:/^greenville-/
   };
   const cityFor=k=>window.FarmWeRegion?.has(k||'')?k.slice(3):Object.keys(known).find(id=>known[id].test(k||'outside'))||'';
   function report(k){

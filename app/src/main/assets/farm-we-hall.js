@@ -276,6 +276,84 @@ window.FarmWeHall=(()=>{
       ['One','The smallest gull goes first. She knows where to find the fish.'],
       ['Grace','I’m teaching the computer to tell a paw print from a hoof print.'],
       ['David','Three, two, one… wait! We forgot to pack the rocket snacks.']
+    ],
+    saltlake:[
+      ['Miriam','Hold the paper up to the mountains. See how the high folds go one way and the valleys go the other?'],
+      ['Seth','The bird landed in the snow. I can see where its feet would be.'],
+      ['Deborah','Try this stamp twice. Now there’s a mountain with its reflection underneath.'],
+      ['Samuel','All these white scraps came from one sheet of blue paper. Look on the back.'],
+      ['Emmy','A little salt crystal under the glass looks just like one of my tiles.'],
+      ['Isaac','Turn your square on its corner. How many mountains do you see?'],
+      ['Ada','We watch the shadow of the ridge climb the wall. I’ve marked noon in pencil.'],
+      ['Zero','I asked for a list of every peak. He’s still counting.'],
+      ['One','Does a little peak on a big peak get its own name?'],
+      ['Grace','I told the computer to draw a mountain. It went up and never came down.'],
+      ['David','My rocket made it over the ridge! The one on the table.']
+    ],
+    pasadena:[
+      ['Leah','I’m trying to fly this thing all the way across the Arroyo. Hold the far end of the rug.'],
+      ['Noah','I folded a bridge. It’s for the birds that want to walk.'],
+      ['Ruth','Want to stamp a rose? Roll the edge of this bit of cardboard.'],
+      ['Eli','You can have the whole box of scraps. We saved the red ones for petals.'],
+      ['Emmy','On the map, every block is a square. My feet disagree.'],
+      ['Ben','If I take this piece out, the bridge still stands. What’s holding it up?'],
+      ['Sophie','The sun hits this side of the bridge first. Which way do we turn the globe?'],
+      ['Blaise','We made a list of the birds under the bridge. She’s adding their shadows.'],
+      ['Grace','I want a column for nests. There’s a whole family under one arch.'],
+      ['Ada','A piano key is a button. Could we get the computer to sing?'],
+      ['David','I drew a piano on my rocket. It plays on the way down.']
+    ],
+    woodstock:[
+      ['Sarah','Open up the fold. That little hollow is the valley.'],
+      ['Jonah','I tried folding the whole town. It won’t fit in my pocket yet.'],
+      ['Abigail','Press the stamp here and you’ll have a clock face. You have to draw the hands yourself.'],
+      ['Samuel','Listen for the bell. That’s when we all let go of the birds at once.'],
+      ['Mary','I’m laying out Main Street on this table. Want to help me put in a sidewalk?'],
+      ['Jacob','Can I borrow one square? The bakery’s got no front step.'],
+      ['Emmy','The clock’s stopped. We’re using the shadow of the steeple until it gets fixed.'],
+      ['George','We’re counting bells. The echoes are making things difficult.'],
+      ['One','I know how to tell an echo. It always goes second.'],
+      ['Ada','I wrote one instruction for the whole clock. Wait a minute and do it again.'],
+      ['Dan','The rocket landed on the bakery. Everybody’s fine.']
+    ],
+    rockyriver:[
+      ['Rachel','We should give the dove somewhere dry to land. Can you hold up a hand?'],
+      ['Joseph','My bird came back with a wet nose. Do birds have noses?'],
+      ['Mara','The blue seal is for fresh water. The gold one is where the river ends.'],
+      ['Nathan','We put a map on the floor. It’s the only way we could fit the whole lake in this room.'],
+      ['Katherine','We’ve made a square island. Can we add a beach all the way around it?'],
+      ['Levi','Every time I finish my side of the beach, the island gets bigger.'],
+      ['Caroline','Our lake’s a little blue mark on this globe. From the shore I can’t even see across it.'],
+      ['Zero','I asked her how many boats we saw. She handed me a list of sails.'],
+      ['One','That one has three sails. We’ll count it once.'],
+      ['Grace','I gave every boat a number. Now we know when one comes back.'],
+      ['David','I’m taking my boat to the moon. I heard there are seas.']
+    ],
+    chapel:[
+      ['Rebecca','See that blue paper? Fold along the top of the trees and the rest is sky.'],
+      ['Noah','I’d like a blue bird. Can I use the sky?'],
+      ['Hannah','This stamp makes a little roof. Draw six columns underneath and you’ve got the well.'],
+      ['Samuel','The first time we made the well we forgot to leave a way in.'],
+      ['Sophie','I’ve got a round roof and a square floor. How much sticks out?'],
+      ['Ben','I’m putting a new row of tiles in. You can help if you take your shoes off.'],
+      ['Emmy','We walked all the way around the well. Can you do that on this globe with one finger?'],
+      ['Zero','Two people in line. Three cups of water. We need two lists.'],
+      ['One','One of those cups was for the dog.'],
+      ['Ada','The computer keeps putting the dog at the front of the line. Fair enough.'],
+      ['Dan','I got my rocket over the well. Now I need a ladder.']
+    ],
+    greenville:[
+      ['Naomi','I fold mine on the line where the river bends. The bird turns there, too.'],
+      ['Seth','I put a bike bell on my bird. It won’t fly anymore.'],
+      ['Ruth','Stamp the wheels first. Now draw a bicycle that’ll fit them.'],
+      ['Nathan','By the time we finished drawing the bridge, the children had built one.'],
+      ['Ada','I’m making a path along the river. How many tiles for the bend?'],
+      ['Isaac','You can have these little triangles. They fell off when I went around the corner.'],
+      ['Caroline','The river looks straight from up here. Come closer.'],
+      ['Blaise','We counted the bicycles on the greenway. He got twice as many as I did.'],
+      ['One','He asked me to count wheels. I counted wheels.'],
+      ['Grace','We could tell the machine to cut the number in half. What about tricycles?'],
+      ['David','I’m building a rocket with three wheels. Just for the ride home.']
     ]
   };
   function work(){

@@ -19,7 +19,8 @@ def run(browser):
     }""")
     p.locator('[aria-label="Replay a scene"]').tap()
     p.get_by_role('button',name='Recordings',exact=True).tap()
-    ids=['jason','jarrod','mei','ramya','luna','gpt','yhwh','kite','jing','susie','brian','judy','mark']
+    ids=p.evaluate("FarmSixCollege.sleeves.map(([id])=>id)")
+    assert len(set(ids)) == len(ids) >= 30
     for id in ids:
         p.locator('[data-chapter=listen-'+id+']').tap()
         if id=='jason':
@@ -48,4 +49,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
         run(b)
-    print('PASS all thirteen scene tests and disposable recording sleeves')
+    print('PASS all scene tests and disposable recording sleeves')

@@ -1,0 +1,114 @@
+"""Faces follows game IDs and only renders deliberately linked phone numbers."""
+import os
+from pathlib import Path
+import runpy
+from playwright.sync_api import sync_playwright
+
+farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+
+
+def run(browser):
+    p, errors = farm['household'](browser, 11, 0)
+    p.context.set_offline(True)
+    p.set_default_timeout(5000)
+    ev = p.evaluate
+
+    def step():
+        p.clock.run_for(130)
+        assert not errors, errors
+
+    def tap(selector):
+        p.locator(selector).tap()
+        step()
+
+    def snap(name):
+        if os.getenv('FACES_SHOTS'):
+            p.screenshot(path=str(Path(os.environ['FACES_SHOTS']) / ('faces-' + name + '.png')))
+
+    def body():
+        return p.locator('.faces-app').inner_text()
+
+    # The unrelated entry has the same first name. No name/number guessing.
+    ev("""()=>{
+      const key=FarmLife.keyFor(FarmLife.profile)+'.private-cards';
+      localStorage.setItem(key,JSON.stringify([
+        ['mullis',{name:'Jason',phone:'+19195550127'}],
+        ['unknown-person',{name:'Jason',phone:'+19195550128'}]
+      ]));
+    }""")
+    old = ev('JSON.stringify(FarmCards.privateContacts())')
+    tap('#farm-telephone')
+    snap('launcher')
+    assert p.locator('[data-app=faces]').count() == 1
+    assert p.locator('[data-app=contacts]').count() == 1
+    tap('[data-app=faces]')
+    ids = ev('FarmPeople.ids')
+    assert set(ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)")) == set(ids)
+    assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
+    assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
+    snap('list')
+    field=p.get_by_role('searchbox')
+    field.fill('Jason')
+    assert p.locator('.faces-list button').count() >= 2
+    tap('[data-person=jason]')
+    assert '555' not in body() and 'Hoggard' in body() and 'Appalachian State' in body()
+    snap('jason')
+    tap('[data-person=ramya]')
+    assert 'University of Waterloo' in body() and 'Computer science' in body()
+    ev('handleBack()')
+    step()
+    assert p.locator('[data-profile=jason]').count()
+    tap('[data-faces-back]')
+    assert field.input_value() == 'Jason'
+    tap('[data-person=mullis]')
+    digits = ''.join(c for c in body() if c.isdigit())
+    assert '9195550127' in digits and '9195550128' not in digits
+    tap('[data-faces-all]')
+    # A story flash-forward to Luna may use the same installation.
+    ev("FarmLife.set('age',28)")
+    tap('[data-person=mullis]')
+    assert '555' not in body()
+    ev("FarmLife.set('age',3)")
+    tap('[data-faces-all]')
+    field.fill('raven lin')
+    tap('[data-person=jing]')
+    assert '林静' in body()
+    tap('[data-faces-all]')
+    tap('[data-person=abbey]')
+    assert '1985 or 1986' in body() and 'August 6, 2011' in body()
+    snap('abbey')
+    tap('[data-faces-all]')
+    for width,height in [(320,568),(390,844),(844,390)]:
+        p.set_viewport_size({'width':width,'height':height})
+        step()
+        bad = ev(r"""()=>{
+            const app=modal.querySelector('.faces-app');
+            const errors=[];
+            for(const id of FarmPeople.ids){
+              app.querySelector('[data-person="'+id+'"]').click();
+              if(!app.querySelector('article img') || app.scrollWidth>app.clientWidth+1 ||
+                modal.scrollHeight>modal.clientHeight+1 || modal.scrollWidth>modal.clientWidth+1 ||
+                /undefined|\[object Object\]|NaN/.test(app.innerText)) errors.push([id,app.scrollWidth,app.clientWidth, modal.scrollWidth, modal.clientWidth,modal.scrollHeight,modal.clientHeight]);
+              app.querySelector('[data-faces-back]').click();
+            }
+            return errors;
+        }""")
+        assert not bad, (width,bad[:2],errors)
+    tap('.pocket-return')
+    assert ev("modal.dataset.kind==='life-phone'")
+    assert old == ev('JSON.stringify(FarmCards.privateContacts())')
+    tap('[data-app=contacts]')
+    assert ev("modal.dataset.kind==='life-cards'")
+    ev('closeModal()')
+    # A borrowed handset cannot get to another player's Faces or contacts.
+    farm['walk'](p, 'door', 'home', 'rabbit')
+    ev("FarmDevices.home('mei')")
+    assert p.locator('[data-app=loom]').count()
+    assert not p.locator('[data-app=faces],[data-app=contacts]').count()
+    assert not errors, errors
+    p.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+        run(browser)

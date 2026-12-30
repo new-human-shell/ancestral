@@ -45,7 +45,7 @@ def run(browser):
             pupils[id]={body,look,age};
             return body;
           };
-          const card=render(group,'portrait',id,'plain','down');
+          const card=render(group,'portrait',id,'teen','down');
           if(card!==render(FarmSixArt,'portrait',id,'teen','down'))
             throw Error(id+' has different portraits');
           const {body,age}=pupils[id];

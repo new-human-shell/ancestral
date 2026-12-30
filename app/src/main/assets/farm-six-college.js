@@ -140,7 +140,7 @@ window.FarmSixCollege=(()=>{
         orders:[[2,'mix',5],[4,'sample','C','E','122121']],reply:'Mark   ·   Let me hear that again.'}
     ]}
   };
-  for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
+
   // One line for the sleeve, one for the part you can hear if you stay.
   // The first number points to a real stop in this person's final year.
   const moments={
@@ -179,7 +179,9 @@ window.FarmSixCollege=(()=>{
     judy:'She pulls up a chair.',susie:'A shell with a little door.',mark:'I stop missing notes.',
     brian:'The one we used to play after school.'
   };
-  const sleeves=Object.entries(routes).map(([id,r])=>[id,r.full?.split(' • ')[0]||r.name]);
+  FarmSixGuests.add(campuses,routes,food,moments,examples);
+  for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
+  const sleeves=Object.entries(routes).map(([id,r])=>[id,r.short||r.full?.split(' • ')[0]||r.name]);
   function soundOf(id,a,b,n){
     const instrument={jason:'jam-guitar',jarrod:'jam-kit',brian:'jam-guitar',ramya:'jam-tom'}[id]||'note';
     const pitch={A:45,C:48,D:50,E:52,G:55};
@@ -209,7 +211,7 @@ window.FarmSixCollege=(()=>{
     const goal=()=>task()?.[0]??0;
     const target=()=>all[goal()].name;
     const points=()=>all.filter(p=>p.i!==6||!book.cleared);
-    const schoolYear=()=>s.year+'–'+String(s.year+1).slice(-2);
+    const schoolYear=()=>!s.year?'Undated':s.year+'–'+String(s.year+1).slice(-2);
     function remember(){
       if(walk&&book&&!s.board)book.xy=walk.position();
       saveAt=clock;save();
@@ -232,7 +234,7 @@ window.FarmSixCollege=(()=>{
       toast=copy;until=clock+2.3;deck.update();
     }
     function status(){
-      heading(route.name+' · '+campus.city,s.year+'   ›   '+target());
+      heading(route.name+' · '+campus.city,(s.year||'Reel '+(book.term+1))+'   ›   '+target());
     }
     function campusMusic(){sound?.stop?.();score.cue(campus.cue);}
     function resume(){
@@ -309,9 +311,9 @@ window.FarmSixCollege=(()=>{
           choose:canSwitch()?choose:null,recruit,leave:exit});
         return;
       }
-      s.year=route.start+book.term;s.age=(route.age||18)+book.term;term=route.terms[book.term];
+      s.year=route.start?route.start+book.term:null;s.age=(route.age||18)+book.term;term=route.terms[book.term];
       campus=campuses[term.campus];
-      const base=FarmSixCollegeArt.build(term.campus,id);
+      const base=FarmSixCollegeArt.build(term.campus,id,s.year);
       area={...base,draw:(d,t)=>base.draw(d,t,mode==='duo',walkers,gated())};
       const [bx]=base.points[0];
       walkers=[0,1].map(i=>{
@@ -324,7 +326,7 @@ window.FarmSixCollege=(()=>{
         lane:{left:term.campus==='waterloo'?114:term.campus==='river'?73:35,
           right:area.w-42,y:term.campus==='river'?156:169,speed:17}});
       active=null;until=0;quietUntil=clock+1.6;
-      const [x,y]=book.xy||area.spawn;
+      const [x,y]=book.xy&&area.walk(...book.xy.map(Math.round))?book.xy:area.spawn;
       walk=FarmSixWalk.create({index:campus.index,area,x,y,points,trigger,cast:()=>s.party,
         nearby(i){active=i;deck.update();}});
       status();remember();
@@ -360,7 +362,7 @@ window.FarmSixCollege=(()=>{
     }
     function arrival(){
       reset('arrival');book.intro=true;remember();campusMusic();
-      heading(route.name+' · '+s.age,schoolYear()+'   /   Year '+(book.term+1));
+      heading(route.story?route.name:route.name+' · '+s.age,schoolYear()+'   /   Year '+(book.term+1));
       text('h3',campus.school);text('p',(route.full?route.full+'   ·   ':'')+route.major);
       if(!book.term)text('p',route.arrival);
       else text('p',term.campus==='ucsb'&&book.term===2?'Transfer accepted. There’s a message on the pay phone.':'A year later, there’s another tape in the booth.');
@@ -450,7 +452,7 @@ window.FarmSixCollege=(()=>{
       const index=s.tracks.indexOf(id)+1;
       reset('graduation');grid=null;
       heading(r.name+(year?' · '+year:''),'Track '+index+'   /   '+r.track);
-      text('h3',r.void?r.school:r.terms.length===2?'Associate’s degree':'Bachelor’s degree');
+      text('h3',r.void||r.story?r.school:r.terms.length===2?'Associate’s degree':'Bachelor’s degree');
       const words=text('p',note?setting:school+'   ·   '+r.track+' recorded.');
       const buttons=row();
       function back(){
@@ -464,7 +466,7 @@ window.FarmSixCollege=(()=>{
       let map;
       const replay=action('Play '+r.track.toLowerCase(),()=>{
         score.cue('silence');heading(place,name+'   /   '+r.track);
-        map??=r.void?FarmSixVoidArt.build(id,record):FarmSixCollegeArt.build(r.terms.at(-1).campus,id);
+        map??=r.void?FarmSixVoidArt.build(id,record):FarmSixCollegeArt.build(r.terms.at(-1).campus,id,year&&year-1);
         const start=clock,beat=id==='brian' ? .48 : .33;
         words.textContent=setting;replay.textContent='Play again';
         let played=0;
@@ -487,7 +489,7 @@ window.FarmSixCollege=(()=>{
     }
     function meal(wrong=false){
       reset('meal');
-      heading(campus.food,route.name+'   ·   '+s.year);
+      heading(campus.food,route.name+'   ·   '+(s.year||'Undated'));
       if(book.food===2){
         text('p','Matt   ·   The toast’s on top.');
         action('Take the order',advance,controls,true);
@@ -578,7 +580,7 @@ window.FarmSixCollege=(()=>{
           jing:'The projection booth is for staff only.',
           kite:'The lab’s closed for the day.',
           susie:'You need permission to take a reel out of the library.',
-          judy:'I can’t let you take the night shift tapes.',
+          judy:'Those recordings are on reserve at Wilson. You’ll need a pass.',
           mark:'Visiting hours are over.'
         })[s.route]||'You need a pass to use the studio.';
         text('p',FarmSixBattle.name(n)+'   ·   '+reason);

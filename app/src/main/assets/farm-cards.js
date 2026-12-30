@@ -194,11 +194,17 @@ window.FarmCards=(()=>{
       for(const number of manual.keys())if(!current.has(number))manual.delete(number);
       if(before!==manual.size)savePortraits(manual);
     }
-    return phone=>{
-      const number=canonical(phone);
+    return contact=>{
+      const image=id=>choices.get(id)?.image();
+      // An explicit card or household member keeps their own face even
+      // when several people share a phone. Never infer a role for an import.
+      const source=contact.id.startsWith('member:')?'local:'+contact.id.slice(7):
+        contact.id.startsWith('card:')?contact.id.slice(5):'';
+      const own=source&&image(source);
+      if(own?.includes('<img'))return {face:own};
+      const number=canonical(contact.phone);
       if(!number)return {};
       const found=numbers.get(number);
-      const image=id=>choices.get(id)?.image();
       const auto=found&&image(found);
       if(auto?.includes('<img'))return {face:auto};
       if(numbers.has(number)&&!found)return {};
@@ -262,7 +268,10 @@ window.FarmCards=(()=>{
       if(key)byCharacter.add(key);
       if(joined.has(key)||joinedContact(contact))continue;
       const known=cast.get(key);
-      potential.push({key:id,name,contact,choice:'potential-'+id,detail:phone||email,
+      // Luna uses a parent's line. That parent may be on another shelf or
+      // the current player, so label the child's row without resolving a number.
+      const child=key==='luna'||key?.startsWith('local:')&&character(key)==='luna';
+      potential.push({key:id,name,contact,choice:'potential-'+id,detail:child&&phone?'Mommy’s number':phone||email,
         action:known?.action});
     }
     for(const c of cards){

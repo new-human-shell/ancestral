@@ -23,6 +23,12 @@ window.FarmWeDoors=(()=>{
     ['fujian','fujian-village',120,241,'shed','Village · drying shed','in a tea shed across from the tulou'],
     ['yunnan','yunnan-city',24,149,'attic','Noodle stand · loft ladder','above the noodle stand in Kunming'],
     ['beijing','beijing-lobby',74,112,'cellar','Stairwell · loose tile','under the stairs in the apartment block'],
+    ['saltlake','saltlake-street',436,155,'cellar','Wasatch Walk · cellar','under the bookshop on Wasatch Walk'],
+    ['pasadena','pasadena-street',436,155,'cellar','Arroyo · cellar','beneath the music shop by the Arroyo'],
+    ['woodstock','woodstock-street',436,155,'cellar','Main Street · cellar','under the print shop on Main Street'],
+    ['rockyriver','rockyriver-street',436,155,'cellar','Riverside · cellar','below the oar shop on Riverside'],
+    ['chapel','chapel-street',436,155,'cellar','Franklin Street · cellar','below the bookshop on Franklin Street'],
+    ['greenville','greenville-street',436,155,'cellar','Uptown · cellar','under the bookshop on Fifth Street'],
     ['sandiego','san-diego-city',65,204,'cellar','Pier · boathouse hatch','beneath the boathouse on the pier']
   ].map(([id,area,x,y,style,label,detail])=>({id,area,x,y,style,label,detail}));
   const door=id=>addresses.find(a=>a.id===id);
@@ -259,7 +265,7 @@ window.FarmWeDoors=(()=>{
   const lots={austin:216,edmonton:207,santabarbara:217,escondido:60,sandiego:234,boone:49,
     charlotte:101,wilmington:76,losangeles:47,seattle:54,waterloo:215,newyork:38,
     london:240,paris:241,hyderabad:39,changchun:68,shanghai:49,fujian:244,
-    yunnan:198,beijing:68};
+    yunnan:198,beijing:68,saltlake:49,pasadena:42,woodstock:50,rockyriver:45,chapel:49,greenville:50};
   function condemned(q){
     const {id}=q;
     const c=document.createElement('canvas');c.width=66;c.height=72;

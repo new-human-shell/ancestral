@@ -147,7 +147,13 @@ window.FarmSixCollegeArt=(()=>{
     ucsb:[368,354,[[147,299],[303,158],[165,158],[58,154],[248,228],[66,230]],
       [[1,'DE LA GUERRA','hall'],[2,'STORKE','tower'],[3,'LIBRARY','glass']],'CAMPUS POINT']
   };
-  function build(id,leader){
+  function build(id,leader,year){
+    if(id==='ecu'||id==='chapel')return FarmCarolina.build(id,leader,year);
+    if(['gw','sonoma','miami'].includes(id)){
+      const [w,h,points]=plans.unknown;
+      const signs={gw:['STUDIO','HALL','FOGGY BOTTOM'],sonoma:['STUDIO','WORKSHOP','SONOMA STATE'],miami:['NEWSROOM','PRESS','CORAL GABLES']}[id];
+      plans[id]??=[w,h,points,[[1,'DINING','brick'],[2,signs[0],'glass'],[3,signs[1],'hall']],signs[2]];
+    }
     const [w,h,points,blocks,street]=plans[id],field=layer(w,h),a=FarmPlacesArt.kit(field);
     const {r,e,f,line,box,sign,text}=a,blocked=new Uint8Array(w*h),summer=id==='elac'||id==='ucsb',
       snow=id==='waterloo',fall=id==='boone',port=id==='river',pavement=snow?'#9bacba':summer?'#ddac7e':'#c48d6a';
@@ -281,7 +287,7 @@ window.FarmSixCollegeArt=(()=>{
       for(const u of [352,393])box(u,200,5,38,slate,ink,ice);
       hedge(230,281,83,10);hedge(132,235,10,30);
       for(const x of [34,422])FarmCampusNorthArt.tree(a,x,317,{});
-    }else if(id==='unknown'){
+    }else if(['unknown','gw','sonoma','miami'].includes(id)){
       path(104,214,215,30);
       hedge(83,188,90,9);hedge(222,188,89,9);
       hedge(157,263,105,9);

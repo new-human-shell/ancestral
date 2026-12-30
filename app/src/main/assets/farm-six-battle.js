@@ -3,7 +3,7 @@
 'use strict';
 window.FarmSixBattle=(()=>{
   // Name, base health, power, recovery time, color and signature move.
-  const cast={
+  const cast={...FarmSixGuests.roles,
     susie:['Susie',75,16,98,'#67ceda','Rip Current'],
     mark:['Mark',80,15,95,'#ffdb91','Second Opinion'],
     brian:['Bryan',74,17,99,'#f5c46e','Harmony'],
@@ -19,7 +19,7 @@ window.FarmSixBattle=(()=>{
     mandi:['Mandi',67,17,83,'#f998c0','Arts'],
     yhwh:['YHWH',78,18,112,'#f5eb8d','Harvest']
   };
-  const partners={
+  const partners={...FarmSixGuests.pairs,
     susie:['High tide','Hit all + delay'],mark:['Rounds','Heal all + revive'],
     brian:['Stereo','Hit all + shield'],jing:['Contradiction','Hit + delay'],kite:['Impulse','Huge single hit'],
     jason:['Rain or Shine','Hit one + delay'],
@@ -577,7 +577,7 @@ window.FarmSixBattle=(()=>{
       else all.forEach(u=>hit(u,boost(a,1.18)));
     }else if(action==='solo'){
       gain(-2);event.name=a.move;event.sound='cast';
-      switch(a.id){
+      switch(FarmSixGuests.moves[a.id]||a.id){
         case 'jing':case 'jason':hit(t,boost(a,2),28);break;
         case 'judy':hit(t,boost(a,2.4),24);break;
         case 'kite':case 'ramya':hit(t,boost(a,2.8));break;
@@ -597,7 +597,7 @@ window.FarmSixBattle=(()=>{
       for(const u of team)u.flustered=false;
       // Even a restorative duet tears up the seal.
       for(const u of all)if(u.sealed){u.sealed=false;event.broken=true;}
-      switch(helper.id){
+      switch(FarmSixGuests.moves[helper.id]||helper.id){
         case 'jing':case 'jason':hit(t,Math.round(power*2.1),22);break;
         case 'judy':all.forEach(u=>hit(u,Math.round(power*1.25),16));break;
         case 'mandi':one(1.8);shield();break;
@@ -1575,7 +1575,7 @@ window.FarmSixBattle=(()=>{
       school[s.target.id]&&a.id==='jarrod'&&u.id==='jason'?'Bros + shield':partners[u.id][1],false,u));
     if(mode==='snack')return s.heroes.map(u=>row('snack',u.name,u.chosen?'Chosen':alive(u)?u.hp+' / '+u.max+' HP':'Revive',u.chosen||u.hp===u.max,u));
     const sick=s.heroes.some(h=>h.illness),whiteMage=['mei','luna'].includes(a.id);
-    const special={brian:'All + shield',susie:'Delay all',kite:'Heavy hit',mark:'Heal all',jing:'Hit + delay',judy:'Hit + delay',jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
+    const special={...FarmSixGuests.special,brian:'All + shield',susie:'Delay all',kite:'Heavy hit',mark:'Heal all',jing:'Hit + delay',judy:'Hit + delay',jason:'Hit + delay',ramya:'Heavy hit',mei:'Heal all',luna:'Delay all',jarrod:'All + shield',gpt:'Heal + reset',
       yhwh:s.target.sown?'Ripe + heal':'Hit + heal'};
     return [
       lookingDown(a)?row('hit','Distracted','½ hit · +2'):row('hit',a.id==='yhwh'?'Plant Seed':'Strike','+1 Bond'),

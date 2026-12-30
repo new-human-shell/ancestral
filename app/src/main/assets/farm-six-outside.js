@@ -2,7 +2,7 @@
    Don't put photographs, text, filenames or audio in a synchronized save. */
 'use strict';
 window.FarmSixOutside=(()=>{
-  const prompts={
+  const prompts={...FarmSixGuests.prompts,
     jason:['Jason','Think of somebody you used to spend whole afternoons with. What did the two of you do when you had absolutely nothing to do?'],
     jarrod:['Jarrod','Look around the room. What would you have to move to make room for somebody to sit down?'],
     mei:['Mei Mei','Find a picture you took. What was just outside the frame that day?'],

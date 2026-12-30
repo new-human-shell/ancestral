@@ -4,7 +4,7 @@
 window.FarmSixCollegeGrid=(()=>{
   const slots=['ramya','jason','mei','yhwh',null,'luna','gpt','guest','jarrod'];
   const core=slots.filter(id=>id&&id!=='guest');
-  const guests=['kite','jing','judy','susie','mark','brian'];
+  const guests=['kite','jing','judy','susie','mark','brian',...FarmSixGuests.ids];
   const coreRecorded=state=>Array.isArray(state?.tracks)&&core.every(id=>state.tracks.includes(id));
   const recordedAll=state=>coreRecorded(state)&&guests.includes(state.guest)&&state.tracks.includes(state.guest);
   const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
@@ -37,7 +37,7 @@ window.FarmSixCollegeGrid=(()=>{
         id==='nameless'?'There’s another voice on the tape. Nobody was singing.':
         id==='guest'?'There’s room for one more. Whose part do you want to hear?':
         (r.full||r.name)+'   ·   '+r.major;
-      heading(choosing?'The eighth':'The band',choosing?'Choose one person':s.tracks.length+' / 8 recordings');
+      heading(choosing?'The eighth':'The band',choosing?(at+1)+' / '+guests.length+' · Choose one':s.tracks.length+' / 8 recordings');
       controls.replaceChildren();controls.scrollTop=0;
       controls.dataset.college=choosing?'guests':'choose';
       controls.dataset.selected=id;
@@ -63,6 +63,14 @@ window.FarmSixCollegeGrid=(()=>{
       arrow('›',1);
       const back=button(controls,choosing?'Back to the band':'Save & leave',choosing?()=>page(false,'guest'):leave);
       if(locked)back.hidden=true;
+      if(choosing){
+        const pages=add('div','');pages.className='six-row';
+        for(let i=0;i<guests.length;i+=6){
+          const tab=button(pages,(i+1)+'–'+Math.min(i+6,guests.length),()=>point(i));
+          tab.dataset.guestPage=i/6;tab.setAttribute('aria-pressed',String(at>=i&&at<i+6));
+          tab.style.cssText='min-width:0;flex:1;padding:5px 1px';
+        }
+      }
     }
     function accept(){
       const id=lineup[at];
@@ -97,7 +105,9 @@ window.FarmSixCollegeGrid=(()=>{
     function draw(d,t){
       const {width:W,height:H,sixLeft=0}=d.canvas;
       const {r,e,box,line,f}=FarmPlacesArt.kit(d.canvas);
-      const top=(216-H)/2,rows=lineup.length/3,w=Math.min(110,Math.floor((W-20)/3)),
+      const first=choosing?6*Math.floor(at/6):0;
+      boxes=[];
+      const top=(216-H)/2,rows=choosing?2:3,w=Math.min(110,Math.floor((W-20)/3)),
         h=Math.min(124,Math.floor((H-10)/rows)),px=Math.floor(176-1.5*w),py=Math.floor(108-rows*h/2);
       d.save();d.imageSmoothingEnabled=false;
       r(-sixLeft,top,W,H,ink);
@@ -119,8 +129,8 @@ window.FarmSixCollegeGrid=(()=>{
         const id=lineup[at],song=routes[id],begin=song?.start;
         const title=song?song.track:id==='guest'?'Side B':'The last track';
         const end=begin?begin+(song.terms?.length||4):null;
-        const detail=begin?begin+'   –   '+end:song?'The End of Education':
-          id==='guest'?'Choose one of six guests':'No date on the label';
+        const detail=begin?begin+'   –   '+end:song?.void?'The End of Education':song?'Undated tape':
+          id==='guest'?'Choose one of '+guests.length:'No date on the label';
         const baseline=Math.floor((py+top)/2);
         for(let i=0;i<19;i++){
           const y=2*Math.round(3+2*Math.sin(i*3+t*2.1)+2*Math.sin(i+t*3));
@@ -134,8 +144,8 @@ window.FarmSixCollegeGrid=(()=>{
         }
         label(detail,176,foot+5,ice,18,122);
       }
-      for(let i=0;i<lineup.length;i++){
-        const id=lineup[i],x=px+i%3*w,y=py+Math.floor(i/3)*h,cx=Math.round(x+w/2),cy=Math.round(y+h/2);
+      for(let i=first;i<Math.min(lineup.length,first+rows*3);i++){
+        const id=lineup[i],x=px+i%3*w,y=py+Math.floor((i-first)/3)*h,cx=Math.round(x+w/2),cy=Math.round(y+h/2);
         if(!id){
           boxes[i]=null;
           e(cx,cy,22,22,'#384254');e(cx,cy,20,20,ink);

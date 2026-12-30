@@ -72,7 +72,7 @@ window.FarmSpaceTime=(()=>{
     return true;
   }
   const globe=[
-    ['North America','United States','austin boone charlotte escondido losangeles newyork sandiego santabarbara seattle wilmington','USA US America'],
+    ['North America','United States','austin boone chapel charlotte escondido greenville losangeles newyork pasadena rockyriver saltlake sandiego santabarbara seattle wilmington woodstock','USA US America'],
     ['North America','Canada','edmonton waterloo'],
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],

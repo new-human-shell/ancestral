@@ -23,8 +23,10 @@ window.FarmSixRoomCast=(()=>{
       faceShape:5,detail:1,stature:'tall',shirt:15,shirtColor:'#7960a0',pantsColor:'#3b4c6e'}
   };
   const girls=['mandi','judy'];
-  const human=id=>Object.hasOwn(ages,id)||Object.hasOwn(classmates,id)||girls.includes(id);
+  const human=id=>FarmSixGuests.ids.includes(id)||Object.hasOwn(ages,id)||Object.hasOwn(classmates,id)||girls.includes(id);
   function person(id){
+    const visitor=FarmSixGuests.look(id);
+    if(visitor)return visitor;
     if(Object.hasOwn(officers,id)){
       const style=officers[id];
       return {sex:style.sex,age:ages[id],appearance:{...AvatarMaker.preset(0,style.sex),
@@ -136,7 +138,7 @@ window.FarmSixRoomCast=(()=>{
       return {age,appearance:{...base,hat:0,shoes:1,visualAge:age}};
     }
     function member(id,lookName){
-      const student=Object.hasOwn(classmates,id)||girls.includes(id)||
+      const student=(Object.hasOwn(classmates,id)||girls.includes(id))&&(!FarmSixGuests.ids.includes(id)||lookName==='teen'||lookName==='high')||
         (id==='jason'||id==='jarrod')&&(lookName==='teen'||lookName==='high');
       const key=student?(lookName==='high'?'high':'teen')+id:id;
       if(!people.has(key)){
