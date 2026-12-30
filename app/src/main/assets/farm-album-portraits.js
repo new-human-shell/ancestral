@@ -290,7 +290,24 @@ window.FarmAlbumPortraits=(()=>{
     ]}
   };
   const cache=new Map();
+  // Current portrait references: Helen's straight short silver hair, Beth's
+  // ash-blonde hair and round readers, Abbey's long side-parted waves and
+  // relaxed smiling expression. Jim's small reference leaves finer details
+  // intentionally provisional.
+  const looks={
+    helen:{sex:'Female',visualAge:90,hair:3,hairColor:'#ddd9d1',faceShape:3,eyeShape:7,brows:5,noseShape:5,expression:3,glasses:0,shirt:11,shirtColor:'#8870a2',skin:'#e1b095'},
+    beth:{sex:'Female',visualAge:70,hair:3,hairColor:'#b9ab8c',faceShape:2,eyeShape:10,brows:4,expression:0,glasses:1,glassesColor:'#6b5b49',shirt:11,shirtColor:'#739287',skin:'#eac1a6'},
+    abbey:{sex:'Female',visualAge:40,hair:9,hairColor:'#b99a72',faceShape:2,eyeShape:9,brows:4,noseShape:2,expression:0,glasses:0,shirt:12,shirtColor:'#354452',skin:'#edc0a2',background:'#a1ada3'},
+    jim:{sex:'Male',visualAge:81,hair:2,hairColor:'#d7d5cd',faceShape:5,eyeShape:7,noseShape:5,brows:4,expression:2,glasses:0,shirt:5,shirtColor:'#26343d',skin:'#d9b19a'}
+  };
   function image(id){
+    if(Object.hasOwn(looks,id)){
+      if(!cache.has(id)){
+        const look=looks[id];cache.set(id,AvatarMaker.image({...AvatarMaker.preset(5,look.sex),
+          hat:0,facial:0,detail:0,background:'#a9bbb7',...look},'portrait'));
+      }
+      return cache.get(id);
+    }
     if(!Object.hasOwn(prints,id))return null;
     if(!cache.has(id)){
       const {colors,rows}=prints[id];

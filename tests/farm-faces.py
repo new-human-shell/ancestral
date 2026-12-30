@@ -50,6 +50,16 @@ def run(browser):
     assert len(set(sum(pages, []))) == len(sum(pages, []))
     assert set(sum(pages, [])) == set(ev('FarmPeople.facesIds')) | {'jason-2017'}
     assert {'jim','jerry','abbey','chris','hayes','taylor','satish','roopa'} <= set(pages[1])
+    # Recovered acquaintances are album-only; no travel or gameplay permissions.
+    recovered = {'joel-thurston','yoni-nazarathy','joseph-ledoux','leslie-zebrasky','mick-schubert',
+        'amy-silvers','jenni-meyer','lauren-kinsley','monique-sullivan','chris-topher',
+        'michael-snyder','yury-kiselev','cleo-german','jeff-canady','breezy-meyer','jeffery-camalick'}
+    assert recovered <= set(pages[1] + pages[2])
+    assert not recovered.intersection(ids)
+    for person in recovered:
+        p0 = ev(f"FarmPeople.profile('{person}')")
+        assert not any(key in p0 for key in ['from','home','study'])
+    assert {'jarrod','judy','mandi','gpt','yhwh','mullis','pearson','katharine','rob','jeff-canady'} <= set(pages[1])
     for n, group in enumerate(pages):
         tap(f'[data-face-page="{n}"]')
         assert ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)") == group

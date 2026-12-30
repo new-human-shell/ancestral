@@ -35,7 +35,12 @@ window.FarmFaces=(()=>{
       parents(a).some(p=>parents(b).includes(p))||
       parents(a).some(p=>parents(p).includes(b))||parents(b).some(p=>parents(p).includes(a));
     const order=list=>list.sort((a,b)=>label(a).localeCompare(label(b)));
-    const second=order(ids.filter(id=>!first.includes(id)&&first.some(a=>direct(a,id))));
+    // Recurring story figures take the second page alongside close family.
+    // New album-only acquaintances stay tertiary unless an explicit relationship
+    // or a central role establishes otherwise.
+    const recurring=new Set(['jarrod','judy','mandi','sarah','jing','kite','gpt','yhwh',
+      'mullis','pearson','katharine','rob','samia','eileen','stephen','jeff-canady']);
+    const second=order(ids.filter(id=>!first.includes(id)&&(recurring.has(id)||first.some(a=>direct(a,id)))));
     const third=order([...ids.filter(id=>!first.includes(id)&&!second.includes(id)),archive]);
     return [first,second,third];
   }
@@ -71,6 +76,18 @@ window.FarmFaces=(()=>{
     }
     function picture(id){
       if(id===archive)return null;
+      const p0=profile(id);
+      if(p0.portraitMissing){
+        const c=document.createElement('canvas');c.width=c.height=48;
+        const d=c.getContext('2d');d.fillStyle='#dbe5ed';d.fillRect(0,0,48,48);
+        d.fillStyle='#91a4b2';d.beginPath();d.arc(24,16,8,0,Math.PI*2);d.fill();
+        d.beginPath();d.ellipse(24,38,15,11,0,0,Math.PI*2);d.fill();return c.toDataURL();
+      }
+      if(p0.portraitLook){
+        const sex=p0.portraitSex||'Female',look={...AvatarMaker.preset(5,sex),hat:0,glasses:0,
+          background:'#b0c1c6',...p0.portraitLook};
+        return AvatarMaker.image(look,'portrait');
+      }
       const album=FarmAlbumPortraits.image(id);
       if(album)return album;
       if(id==='gpt'){
@@ -210,7 +227,7 @@ window.FarmFaces=(()=>{
       shell.innerHTML='<nav><button type="button" data-faces-back>‹ Back</button>'+
         '<button type="button" data-faces-all>All faces</button></nav>'+
         '<article data-profile="'+escAttr(id)+'"><div class="faces-banner"><canvas width="174" height="54" aria-hidden="true"></canvas>'+
-        image(id)+'<h3>'+esc(short(p))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
+        image(id)+'<h3>'+esc(label(id))+'</h3>'+(p.native?'<div lang="zh">'+esc(p.native)+'</div>':'')+
         '</div>'+facts(id)+'</article>';
       const profilePage=shell.querySelector('article');
       if(id===archive)FarmSunrise.mount(shell,profilePage);

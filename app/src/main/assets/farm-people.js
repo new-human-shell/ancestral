@@ -73,7 +73,7 @@ window.FarmPeople=(()=>{
   // Album-only records are deliberately separate from the college roster and
   // access/identity tables. The Faces directory does not grant player seats.
   const album={
-    gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male'},
+    gage:{first:'Gage',family:'Tillotson',born:19950901,school:'UNC Chapel Hill',portraitSex:'Male',status:'Single'},
     campbell:{first:'Campbell',family:'Tillotson',portraitSex:'Male'},
     nash:{first:'Nash',family:'Tillotson',partners:['taylor'],portraitSex:'Male'},
     taylor:{first:'Taylor',partners:['nash']},
@@ -81,7 +81,24 @@ window.FarmPeople=(()=>{
     satish:{first:'Satish',portraitSex:'Male'},
     roopa:{first:'Roopa'},
     'mei-father':{first:'梅松林',portraitSex:'Male'},
-    'mei-mother':{first:'钟立民'}
+    'mei-mother':{first:'钟立民'},
+    'joel-thurston':{first:'Joel',family:'Thurston',birthday:[8,16],school:'UC Santa Barbara',work:['University of Placeholder'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#3b352e',facial:1,glasses:2,expression:1,skin:'#eac2a1'}},
+    'yoni-nazarathy':{first:'Yoni',family:'Nazarathy',born:19740222,spouse:'Miriam Redding',highSchool:'Gunn High School',work:['One on Epsilon'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#594035',faceShape:5,expression:2}},
+    'joseph-ledoux':{first:'Joseph',family:'LeDoux',birthday:[12,7],education:[['Eunice High School',1967]],work:['The Amygdaloids & So We Are'],site:'amygdaloids.com',portraitMissing:true},
+    'leslie-zebrasky':{first:'Leslie',family:'Zebrasky',born:19860531,school:'Appalachian State University',work:['UnitedHealthOne / UnitedHealth Group'],portraitLook:{hair:8,hairColor:'#503b30',eyes:'#557774',faceShape:2,expression:0,skin:'#efc6ab'}},
+    'mick-schubert':{first:'Mick',family:'Schubert',birthday:[1,30],work:['Science writing and editing'],portraitMissing:true},
+    'amy-silvers':{first:'Amy',family:'Steinkraus Silvers',born:19861220,status:'Married',portraitMissing:true},
+    'jenni-meyer':{first:'Jenni',family:'Meyer',birthday:[1,23],school:'Appalachian State University',languages:['Spanish','English'],portraitLook:{hair:20,hairColor:'#ac8250',faceShape:2,eyes:'#57748b',expression:2,shirtColor:'#3e5eae'}},
+    'lauren-kinsley':{first:'Lauren N.',family:'Kinsley',birthday:[11,23],school:'UC Santa Barbara',work:['Digital creator','Columbia Business School'],portraitLook:{hair:8,hairColor:'#292330',faceShape:5,shirtColor:'#eee7de',expression:2}},
+    'monique-sullivan':{first:'Monique',family:'Sullivan',site:'canadianpenpal.wordpress.com',portraitLook:{hair:8,hairColor:'#724b36',hat:3,hatColor:'#b94645',expression:0,shirtColor:'#45694b'}},
+    'chris-topher':{first:'Chris',family:'Topher',birthday:[5,1],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#634a38',faceShape:2,facial:1,expression:0}},
+    'michael-snyder':{first:'Michael Richard',family:'Snyder',birthday:[6,14],spouse:'Naomi Littlewood',portraitSex:'Male',portraitLook:{hair:0,facial:13,hairColor:'#a2a09c',faceShape:3,expression:3,shirtColor:'#343846'}},
+    'yury-kiselev':{first:'Yury',family:'Kiselev',birthday:[10,28],school:'UC San Diego',work:['Digital creator','UC San Diego'],portraitSex:'Male',portraitLook:{hair:3,hairColor:'#866a50',eyes:'#687a91',faceShape:2,expression:0,shirtColor:'#476785'}},
+    'cleo-german':{first:'Cleo',family:'German',birthday:[12,7],spouse:'GoGo Divine',portraitLook:{hair:7,hairColor:'#2b2427',faceShape:5,eyeShape:2,expression:3,shirtColor:'#303033'}},
+    'jeff-canady':{first:'Jeff',family:'Canady',spouse:'Mary Wideburg Canady',relatives:['Sheila Canady Wilkes'],portraitSex:'Male',portraitLook:{hair:1,hairColor:'#97866f',faceShape:3,expression:0,visualAge:60}},
+    'breezy-meyer':{first:'Breezy',family:'Meyer',born:19951026,work:['Step By Step Montessori Schools'],languages:['English'],portraitLook:{hair:20,hairColor:'#cfbd87',faceShape:2,expression:0,skin:'#f5d3b6',eyes:'#83977d'}},
+    'jeffery-camalick':{first:'Jeffery',family:'Camalick',birthday:[10,24],status:'Engaged to Meghan Behring',school:'Regis University',work:['Inner Exodus Meditation and Coaching'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#68574b',hat:2,hatColor:'#575b4d',facial:1,expression:0}}
+
   };
   const profile=id=>profiles[id]||album[id];
   const facesIds=Object.freeze([...Object.keys(profiles),...Object.keys(album)]);
