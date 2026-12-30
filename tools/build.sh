@@ -23,6 +23,13 @@ trap 'wait; rm -rf "$assets"' EXIT
 dex_pid=$!
 "$tools/aapt2" compile --dir app/src/main/res -o build/resources.zip
 cp -R app/src/main/assets/. "$assets"
+if [[ -n ${ANDROID_SCORE:-} ]]; then
+  for track in "$assets"/six-music/*.opus; do
+    packed="$ANDROID_SCORE/${track##*/}"
+    [[ -s "$packed" ]] || { echo "Missing Android track $packed" >&2; exit 1; }
+    cp "$packed" "$track"
+  done
+fi
 sed -i -E "s/0\.7\.0/$version/g" "$assets/app.js"
 "$tools/aapt2" link -o build/base.apk -I "$platform" --manifest app/src/main/AndroidManifest.xml -A "$assets" build/resources.zip
 wait "$dex_pid"

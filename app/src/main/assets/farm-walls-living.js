@@ -489,5 +489,6 @@ window.FarmWallsLiving=(room,side,k)=>{
   }
   const draw=room==='living'?[north,east,south,west]:[garden,desk,back,cushions];
   draw[side]();
+  if(room==='living')window.FarmWilmingtonVisit?.wall?.(side,k);
   return true;
 };

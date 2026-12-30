@@ -17,14 +17,15 @@ window.FarmScarborough=(()=>{
   place('foyer','Front door','Foyer','door','stairs hall living');
   const den='Living room/',table=den+'Coffee table/',tvWall=den+'TV wall/';
   place('living','Right of the stairs','Living room','living','coffee broadcast mantel aquarium chaise flower advent sunroom foyer');
-  place('coffee','Coffee table',den+'Coffee table','coffee','peppa snacks notes harry sofa-blue rug living');
-  place('notes','Writing Workshop',table+'Writing Workshop','coffee','harry coffee',[
+  place('coffee','Coffee table',den+'Coffee table','coffee','peppa snacks notes harry fly-guy sofa-blue rug living');
+  place('notes','Writing Workshop',table+'Writing Workshop','notes','harry coffee',[
     'Life is like a 10 speed bicycle. Most of us have gears we never use.',
     'Be in the right place, at the right time, doing the right thing.'
-  ],[.385,0,.4,.34]);
-  place('harry','Harry the Dirty Dog',table+'Picture books','coffee','notes coffee',[
-    'Harry the Dirty Dog · by Gene Zion · Pictures by Margaret Bloy Graham','Hi! Fly Guy · Tedd Arnold'
   ]);
+  place('harry','Harry the Dirty Dog',table+'Picture books','harry','fly-guy notes coffee',[
+    'Harry the Dirty Dog · by Gene Zion · Pictures by Margaret Bloy Graham'
+  ]);
+  place('fly-guy','Hi! Fly Guy',table+'Picture books/Fly Guy','fly-guy','harry coffee',['Hi! Fly Guy · Tedd Arnold']);
   place('snacks','Snack time',table+'Chips','snacks','peppa coffee',['Kettle Brand · Air Fried']);
   place('peppa','Luna’s red tablet',table+'Red tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
   place('peppa-show','Peppa Pig',table+'Red tablet','pigs','peppa coffee');
@@ -35,12 +36,13 @@ window.FarmScarborough=(()=>{
   place('aquarium','Aquarium',den+'Aquarium','aquarium','volcano carving living');
   place('volcano','Bubbler & skull',den+'Aquarium/Gravel','volcano','aquarium');
   place('carving','By the front door',den+'Entry','carving','foyer living');
-  place('broadcast','The Aristocats',tvWall+'Panasonic','doorway','butler waltz movie small-tv peppa living',[
+  place('broadcast','Babe',tvWall+'Panasonic','babe','aristocats small-tv peppa living',['Babe']);
+  place('aristocats','The Aristocats',tvWall+'Panasonic/Earlier','doorway','butler waltz movie broadcast',[
     'Disney · The Aristocats · 1970 · 1h 23m'
   ]);
-  place('butler','At the door',tvWall+'Doorway','butler','waltz broadcast');
-  place('waltz','The dance',tvWall+'Dance','waltz','butler broadcast whale');
-  place('movie','Movie night',tvWall+'Film selection','movie','broadcast small-tv',[
+  place('butler','At the door',tvWall+'Doorway','butler','waltz aristocats broadcast');
+  place('waltz','The dance',tvWall+'Dance','waltz','butler aristocats broadcast whale');
+  place('movie','Movie night',tvWall+'Film selection','movie','aristocats broadcast small-tv',[
     'A pedigreed cat and her kittens are catnapped by a greedy butler.'
   ]);
   place('small-tv','Two televisions',tvWall+'Small television','screens','broadcast retron whale mom');
@@ -80,6 +82,47 @@ window.FarmScarborough=(()=>{
   place('brain','Pink brain',tree+'Brain','brain','ornaments globe heart');
   place('globe','Globe',tree+'Globe','globe','ornaments brain heart');
   place('heart','Glitter heart',tree+'Heart','heart','ornaments brain globe');
+  // One coordinate system for the three 3:4 tree views. Touch targets and
+  // close-ups stay aligned when a branch texture is resampled or enlarged.
+  function ornaments(view,objects){
+    const parent=places.get(view);
+    parent.spots=[];
+    for(const [id,name,x,y,w] of objects){
+      const bounds=[x/1152,y/1536];
+      parent.spots.push({id,x:bounds[0],y:bounds[1],r:w*.45/1536});
+      if(!parent.pages.includes(id))parent.pages.push(id);
+      if(places.has(id))continue;
+      const left=Math.max(0,Math.min(x-w/2,1152-w));
+      const top=Math.max(0,Math.min(y-w/2,1536-w));
+      place(id,name,tree+name,view,view+' tree',[],[left/1152,top/1536,w/1152,w/1536]);
+    }
+  }
+  ornaments('upper',[
+    ['spam','SPAM tin',681,708,206],['waffle','Waffle',897,831,210],
+    ['elephant','Elephant',613,592,258],['flamingo','Flamingo',354,537,242],
+    ['surf','Surfing Santa',200,592,205],['mushroom','Toadstool',94,644,137],
+    ['windmill','Windmill',385,165,229],['pine','Glitter tree',639,151,193],
+    ['ruby','Red glass ball',218,283,135],['flake','Cut paper snowflake',726,921,172],
+    ['pineapple','Golden pineapple',553,1332,189],['crab','Crab',198,1019,176],
+    ['sack','Santa’s sack',519,770,165],['white-heart','White heart',177,742,169],
+    ['snow','Wooden snowflake',1037,732,135]
+  ]);
+  ornaments('ornaments',[
+    ['brain',null,511,435,222],['globe',null,384,954,205],['heart',null,623,991,161],
+    ['snowman','Snowman in sunglasses',687,485,226],['darts','Dartboard',761,605,206],
+    ['ball','Baseball',900,559,138],['sail','Sailboat',892,781,226],
+    ['turtle','Turtle',835,1093,201],['lace','Lace pinecone',486,287,179],
+    ['santa','Santa Claus',179,660,186],['case','Suitcase',750,1313,158],
+    ['bauble','Red bauble',519,625,142],['cup','Cup and saucer',709,768,202]
+  ]);
+  ornaments('branches',[
+    ['brain',null,256,213,176],['globe',null,180,633,157],['heart',null,302,651,123],
+    ['snowman',null,340,241,194],['darts',null,519,378,192],['ball',null,562,313,118],
+    ['sail',null,611,548,165],['turtle',null,539,795,160],['cup',null,430,492,169],
+    ['case',null,511,1000,148],['blue','Blue bauble',395,856,134],
+    ['bell','Golden bell',904,1012,119],['dog','Yellow dog',225,1071,190],
+    ['pink','Pink flamingo',831,1193,151],['snow',null,150,916,129]
+  ]);
   place('stairs','Main staircase','Foyer/Stairs','runner','step foyer');
   place('step','On the steps','Foyer/Stairs/Fourth tread','step','',['’Tis the Season']);
   place('hall','Dining room doorway','Foyer/Left doorway','hall','dining piano');

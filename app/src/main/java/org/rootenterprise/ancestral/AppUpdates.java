@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -32,6 +33,7 @@ final class AppUpdates {
     private static final String BASE = "https://ld0.org/yhwh/android/";
     private static final String APK = BASE + "ancestral.apk";
     private static final String INDEX = BASE + "mobile/updates.json";
+    private static final int MAX_APK = 256 * 1024 * 1024;
     private final MainActivity host;
     private final WebView view;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -91,7 +93,7 @@ final class AppUpdates {
                         return;
                     }
                     File file = UpdateFile.path(host);
-                    if (!verified(me, item, file)) {
+                    if (!file.isFile() || !verified(me, item, file, sha256(file))) {
                         staged = null;
                         if (install) throw new IOException();
                         ConnectivityManager net = (ConnectivityManager)host.getSystemService(MainActivity.CONNECTIVITY_SERVICE);
@@ -103,10 +105,24 @@ final class AppUpdates {
                         File temp = File.createTempFile("ancestral-update-", ".apk", host.getCacheDir());
                         try {
                             try (FileOutputStream out = new FileOutputStream(temp)) {
-                                fetch(APK, out, 96 * 1024 * 1024);
+                                // Prefer the exact release from the validated catalog. The
+                                // rolling URL can advance before the catalog is refreshed.
+                                try {
+                                    fetch(BASE + "mobile/ancestral-" + version + ".apk", out, MAX_APK);
+                                } catch (FileNotFoundException noCheckpoint) {
+                                    if (out.getChannel().size() != 0) throw noCheckpoint;
+                                    fetch(APK, out, MAX_APK);
+                                }
                                 out.getFD().sync();
                             }
-                            if (!verified(me, item, temp) || !temp.renameTo(file)) throw new IOException();
+                            // The APK and catalog can change between requests. Refresh
+                            // the small catalog once before rejecting a new download.
+                            String digest = sha256(temp);
+                            if (!item.getString("sha256").equals(digest)) {
+                                item = catalog();
+                                version = item.getString("versionName");
+                            }
+                            if (!verified(me, item, temp, digest) || !temp.renameTo(file)) throw new IOException();
                         } finally {
                             temp.delete();
                         }
@@ -118,7 +134,7 @@ final class AppUpdates {
                         host.runOnUiThread(() -> launch(permission, before, after));
                     } else report(permission ? "ready" : "permission", current, version);
                 } catch (Exception e) {
-                    report("failed", current, "");
+                    report("failed", current, version);
                 }
             });
         });
@@ -141,7 +157,7 @@ final class AppUpdates {
             }
             report(permission ? "ready" : "permission", current, version);
         } catch (RuntimeException unavailable) {
-            report("failed", current, "");
+            report("failed", current, version);
         }
     }
 
@@ -175,7 +191,9 @@ final class AppUpdates {
             c.setReadTimeout(16000);
             c.setRequestProperty("Cache-Control", "no-cache");
             c.setRequestProperty("Accept-Encoding", "identity");
-            if (c.getResponseCode() != 200 || c.getContentLength() > limit) throw new IOException();
+            int status = c.getResponseCode();
+            if (status == 404) throw new FileNotFoundException();
+            if (status != 200 || c.getContentLength() > limit) throw new IOException();
             try (InputStream in = c.getInputStream()) {
                 byte[] buffer = new byte[32768];
                 int n;
@@ -200,8 +218,7 @@ final class AppUpdates {
         if (Build.VERSION.SDK_INT < 28) return info.signatures;
         return info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
     }
-    private boolean verified(PackageInfo me, JSONObject item, File file) throws Exception {
-        if (!file.isFile()) return false;
+    private static String sha256(File file) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         try (InputStream in = new FileInputStream(file)) {
             byte[] buffer = new byte[32768];
@@ -213,7 +230,10 @@ final class AppUpdates {
             sha.append(Character.forDigit((b & 255) >>> 4, 16));
             sha.append(Character.forDigit(b & 15, 16));
         }
-        if (!item.getString("sha256").equals(sha.toString())) return false;
+        return sha.toString();
+    }
+    private boolean verified(PackageInfo me, JSONObject item, File file, String digest) throws Exception {
+        if (!item.getString("sha256").equals(digest)) return false;
         PackageInfo candidate = host.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(), flags());
         if (candidate == null || !me.packageName.equals(candidate.packageName) ||
             code(candidate) != item.getLong("versionCode") || code(candidate) <= code(me) ||

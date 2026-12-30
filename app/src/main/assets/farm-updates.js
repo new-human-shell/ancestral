@@ -194,7 +194,8 @@ window.FarmUpdates=(()=>{
   }
   function open(){
     opening=false;
-    if(!busy()&&!ready())check();
+    // An Android package can sit staged while multiple releases go live.
+    if(!busy()&&(!ready()||android&&Date.now()-last>60000))check();
     render();
   }
   if(ios||android||web){

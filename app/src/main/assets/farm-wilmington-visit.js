@@ -10,11 +10,12 @@ window.FarmWilmingtonVisit=(()=>{
     susie:{x:585,y:231,face:'left',draw:reach}
   };
   const present=new Map();
+  const active=t=>!t.preview&&!t.recording&&t.liveHoliday&&FarmTowns.vacation(t)&&FarmYears.age()===3&&
+    FarmWorld.instant()>=Date.UTC(2026,11,30,5)&&!t.bedtime;
   const staying=a=>a.rest===Infinity&&!a.walking&&!a.carried&&!a.trip&&!a.bed&&!a.task&&
     a.x===a.anchor.x&&a.y===a.anchor.y;
   function prepare(actors,t,passable){
-    if(t.preview||t.recording||!t.liveHoliday||!FarmTowns.vacation(t)||FarmYears.age()!==3||
-       FarmWorld.instant()<Date.UTC(2026,11,30,5)||t.bedtime)return;
+    if(!active(t))return;
     for(const [role,spot] of Object.entries(scene)){
       // A room rebuild may keep a seated guest, but never call one back.
       const a=actors.find(a=>a.role===role),old=present.get(role);
@@ -58,5 +59,47 @@ window.FarmWilmingtonVisit=(()=>{
     p.rect(x-15,y-8,10,3,'#9d5944');p.rect(x-16,y-8,10,2,'#efbb8e');
     p.rect(x-17,y-9,4,2,'#ffd2a0');
   }
-  return {prepare};
+  // Reuse the actual field clothes and faces. A paused clock or a connected
+  // player may have replaced a stand-in since this room was first drawn.
+  function wall(side,{sprite,e,r,line}){
+    if(!sprite||side===2||!present.size)return;
+    const now=FarmDay.time();
+    if(!active(now))return;
+    const live=FarmGame.inspect();
+    if(live.area!=='parents'||!active(live.time))return;
+    const remote=window.FarmTogether?.peerRole()?.split(',')||[];
+    function figure(role,x,y,face='down'){
+      const a=present.get(role),pose=a?.anchor.still?.(a);
+      if(!pose||a.asleep||a.online||remote.includes(role)||role===FarmLife.role||
+         !live.actors.some(p=>p.id===a.id&&p.x===a.x&&p.y===a.y&&!p.trip&&!p.bed&&!p.carried))return;
+      const person=pose.person;
+      const clothes={...appearanceFor(person),seated:face==='down'};
+      const src=FarmSprites.create(clothes,Number(person.avatar)||0,currentAge(person),false,person.whorl).frame(face,0);
+      e(x,y-1,15,2,'#27192d4f');
+      if(role==='susie'){
+        const canvas=document.createElement('canvas');
+        canvas.width=36;canvas.height=34;
+        const d=canvas.getContext('2d');
+        reach(d,FarmArt.brush(d),src,22,32);
+        sprite(canvas,x-44,y-64,72,68);
+      }else sprite(src,x-24,y-62,48,64);
+      return true;
+    }
+    if(side===0)figure('ramya',58,139);
+    if(side===1){
+      figure('luna',29,141,'right');
+      figure('susie',121,139,'left');
+    }
+    if(side===3){
+      // Seen from the coffee table, the front end of the couch is on the left.
+      figure('mei',211,139);
+      if(figure('mark',114,139)){
+        e(114,125,14,4,'#271b2d');e(114,123,14,4,'#aabb66');e(114,122,12,3,'#fff5ce');
+        e(109,120,5,3,'#a45e38');r(106,118,6,2,'#f6bd69');
+        e(117,121,4,2,'#78a04e');r(117,118,3,3,'#5c793e');
+        line(121,120,126,113,'#dee2e1');r(125,111,3,3,'#dca053');
+      }
+    }
+  }
+  return {prepare,wall};
 })();

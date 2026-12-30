@@ -18,7 +18,24 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Reuse compact Android soundtrack
+        id: music
+        uses: actions/cache@v4
+        with:
+          path: build/android-score
+          key: android-score-${{ hashFiles('tools/android-music.py', 'app/src/main/assets/six-music/*.opus') }}
+      - name: Prepare all offline tracks for phones with a 96 MiB updater
+        if: steps.music.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install -y --no-install-recommends ffmpeg
+          fi
+          python3 tools/android-music.py build/android-score
       - name: Build and check Ancestral
+        env:
+          ANDROID_SCORE: build/android-score
         run: |
           set -euo pipefail
           if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]; then
@@ -34,6 +51,11 @@ jobs:
           # Keep JVM startup short for one-shot javac and D8 invocations.
           JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 UNSIGNED_ONLY=1 bash tools/build.sh
           apk=build/ancestral-unsigned.apk
+          # Leave at least 1 MiB for Android signing and alignment.
+          if (( $(stat -c %s "$apk") > 95*1024*1024 )); then
+            echo "::error::APK too large for existing Android updaters."
+            exit 1
+          fi
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c 4 "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/manifest.txt
           code=$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" build/manifest.txt | head -n1)

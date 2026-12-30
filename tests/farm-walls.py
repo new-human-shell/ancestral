@@ -30,7 +30,13 @@ def run(browser):
     box = canvas.bounding_box()
     canvas.tap(position={"x": box["width"]*.22, "y": box["height"]*.52})
     wait(250)
+    assert p.locator("#modal-title").inner_text() == "Babe"
+    p.locator('[data-detail="aristocats"]').tap()
+    wait(200)
     assert p.locator("#modal-title").inner_text() == "The Aristocats"
+    ev("handleBack()")
+    wait(200)
+    assert p.locator("#modal-title").inner_text() == "Babe"
     ev("handleBack()")
     wait(200)
     assert side.inner_text() == "Right wall"

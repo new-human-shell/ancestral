@@ -85,6 +85,19 @@ def run(browser):
         link(case)
         assert ("Upper" if case == "hay" else "Lower") in p.locator(".detail-location").inner_text()
 
+    for view,key,px,py in (("upper","waffle",897,831),("branches","darts",519,378),
+                           ("ornaments","heart",623,991)):
+        goto(view)
+        box = stage.bounding_box()
+        unit = min(box["width"]/1152,box["height"]/1536)
+        stage.tap(position={"x": box["width"]/2+(px-576)*unit,
+                            "y": box["height"]/2+(py-768)*unit})
+        ready()
+        assert p.locator("#modal-title").inner_text() == ev("id=>FarmScarborough.spot(id).name", key)
+        ev("handleBack()")
+        ready()
+        assert p.locator("#modal-title").inner_text() == ev("id=>FarmScarborough.spot(id).name", view)
+
     goto("right-top")
     box = stage.bounding_box()
     x, y = box["x"] + box["width"]/2, box["y"] + box["height"]/2
@@ -164,7 +177,7 @@ def run(browser):
       }
       return [pending.size, all.length];
     }""")
-    assert count[0] >= 50 and count[1] >= 160, count
+    assert count[0] >= 149 and count[1] >= 184, count
     assert not errors, errors
     p.context.close()
     print("Passed offline walk, pinch, pan, return to grep,", count[0], "views and", count[1], "indexed labels.")

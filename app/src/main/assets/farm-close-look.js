@@ -80,7 +80,7 @@ window.FarmCloseLook=(()=>{
     advent:[[.60,.39,3.2],[.50,.68,1.75],[.50,.77,1.75],[.50,.86,1.75],[.50,.93,1.75]],
     flower:[[.5,.76,1.8]],upper:[[.59,.46,4.2]],stocking:[[.59,.39,2.5]],
     mantel:[[.60,.28,3.9]],'side-table':[[.72,.77,2.6]],
-    notes:[[.44,.51,1.45],[.85,.42,1.9]],harry:[[.32,.57,1.75],[.78,.25,3.8]],
+    notes:[[.68,.54,1.8],[.53,.21,2.5]],harry:[[.55,.2,1.25]],'fly-guy':[[.33,.35,1.9]],
     mom:[[.58,.53,1.5],[.21,.91,4]],retron:[[.6,.33,1.65]],
     snacks:[[.54,.39,2.1]],peppa:[[.56,.54,1.4]],movie:[[.17,.46,2.5]],
     posters:[[.11,.32,3.2],[.58,.38,2.1],[.82,.53,3.2]],
@@ -122,6 +122,7 @@ window.FarmCloseLook=(()=>{
     });
     cleanup.observe(modal,{childList:true,subtree:true});
     const g=canvas.getContext('2d');
+    const channels={broadcast:'tv','peppa-show':'tablet',aristocats:'aristocats'};
     function render(){
       if(!picture||!root.isConnected)return;
       const w=stage.clientWidth,h=stage.clientHeight;
@@ -139,8 +140,8 @@ window.FarmCloseLook=(()=>{
       g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
       g.imageSmoothingEnabled=ratio*res<1;
       g.drawImage(picture,iw*u,ih*v,iw*r,ih*s,rect.left,rect.top,width,height);
-      if(place.id==='broadcast'||place.id==='peppa-show'){
-        FarmHouseScreens.paint(g,place.id==='broadcast'?'tv':'tablet',rect.left,rect.top,width,height);
+      if(channels[place.id]){
+        FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height);
       }
       fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
       stage.classList.toggle('panning',scale>1);
@@ -208,7 +209,7 @@ window.FarmCloseLook=(()=>{
         else {image.src=source(next.art);await image.decode();if(token!==version)return;picture=image;}
         if(token!==version)return;
         render();
-        if((place.id==='broadcast'||place.id==='peppa-show')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        if(channels[place.id]&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
           playback=setInterval(render,100);
         if(index>=0)focus(index);
         if(state){({scale,x,y}=state);labels.scrollTop=state.scroll;links.scrollTop=state.linkScroll;render();}
@@ -219,19 +220,22 @@ window.FarmCloseLook=(()=>{
     function press(u,v){
       if(!rect)return;
       const tx=(u-rect.left)/rect.width,ty=(v-rect.top)/rect.height;
+      if(place.spots){
+        let best=Infinity,id;
+        for(const s of place.spots){
+          const distance=Math.hypot((tx-s.x)*.75,ty-s.y)/s.r;
+          if(distance<=1&&distance<best){best=distance;id=s.id;}
+        }
+        if(id)return go(id);
+      }
       if(scale===1&&tx>=0&&tx<=1&&ty>=0&&ty<=1){
         const key=place.id;
         if(key==='mantel')return go(ty>.57?'stocking':'portrait-'+Math.min(7,Math.floor(tx*8)));
         if(key==='tree')return go(ty<.54?'upper':ty<.82?'ornaments':'branches');
         if(key==='dollhouse')return go('doll-'+(ty<.32?'attic':ty<.49?'bedroom':ty<.64?'wash':ty<.79?'kitchen':'lounge'));
         if(key==='sunroom')return go(ty>.78?'towers':tx<.4?'fort':tx>.64?'imac':ty<.34?'tree':'dollhouse');
-        if(key==='ornaments'||key==='branches'){
-          const spots=key==='ornaments'?[[.45,.28,'brain'],[.33,.62,'globe'],[.54,.646,'heart']]:
-            [[.215,.13,'brain'],[.154,.41,'globe'],[.26,.42,'heart']];
-          for(const [x,y,dest] of spots)if(Math.hypot((tx-x)*.75,ty-y)<.073)return go(dest);
-        }
         if(key==='peppa')return go('peppa-show');
-        if(key==='coffee')return go(ty<.32?'notes':'harry');
+        if(key==='coffee')return go(tx>.76&&ty<.48?'fly-guy':ty<.32?'notes':'harry');
         if(key==='aquarium')return go('volcano');
         if(key==='small-tv')return go(tx<.7?'broadcast':'retron');
         if(key==='tv'){

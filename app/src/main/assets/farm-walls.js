@@ -81,7 +81,7 @@ window.FarmWalls=(()=>{
       r(i,0,1,144,'#532834'+(32-i*3).toString(16).padStart(2,'0'));
       r(319-i,0,1,144,'#532834'+(32-i*3).toString(16).padStart(2,'0'));
     }
-    const k={r,e,line,frame,pic,door,win,hit,text,screen,roomName,night:time.night,christmas:time.christmas};
+    const k={r,e,line,frame,pic,door,win,hit,text,screen,sprite:(image,x,y,w,h)=>d.drawImage(image,x,y,w,h),roomName,night:time.night,christmas:time.christmas};
     if(['living','sunroom'].includes(room))FarmWallsLiving(room,side,k);
     else if(['loft','landing','bedroom','bathroom'].includes(room))FarmWallsUpstairs(room,side,k);
     else FarmWallsFoyer(room,side,k);
