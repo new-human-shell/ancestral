@@ -132,22 +132,22 @@
   });
 
   room('parents',[
-    ['aquarium',511,171,'ring','bubble','A bubble reaches the surface.','Another takes its place.'],
+    ['aquarium',612,291,'ring','bubble','A bubble reaches the surface.','Another takes its place.'],
     ['phone',626,162,'turn','card','A card tucked beside the phone.','A number written in pencil.','pencil'],
     ['mark',303,172,'spin','record','The light moves round the label.','One trip round the room.','note'],
-    ['pager',480,241,'shine',q=>q.lived.away?'thread':'watch','A loop of gold thread.','The clasp has been mended again.'],
+    ['pager',466,274,'shine',q=>q.lived.away?'thread':'watch','A loop of gold thread.','The clasp has been mended again.'],
     ['stairs',380,234,'still','glove','A glove on the banister.','A very good way to find the other.']
   ],(f,q,n)=>{
     const p=f.p,w=q.climate,h=q.lived;
     sill(p,603,29,q,n);
     if(h.away||h.shift==='kitchen'||h.echo){
       if(h.leftOn)p.ellipse(339,43,14,9,'#ffcc6734');
-      if(!h.space)item(p,'cup',531,91,n,1,C.lapis);
-      if(h.second)item(p,'tea',546,91,n,1,C.sky);
-      if(h.stayed)item(p,'spoon',554,91,n);
+      if(!h.space)item(p,'cup',305,90,n,1,C.lapis);
+      if(h.second)item(p,'tea',316,87,n,1,C.sky);
+      if(h.stayed)item(p,'spoon',321,89,n);
     }else{
-      if(w.morning)item(p,'newspaper',551,92,n);
-      if(w.night)item(p,'lamp',554,94,n);
+      if(w.morning)item(p,'newspaper',304,88,n);
+      if(w.night)item(p,'lamp',313,90,n);
     }
     if(w.wet)item(p,'umbrella',425,315,n);
     if(h.coffee&&h.answered)item(p,'cup',383,41,n,1,C.teal);

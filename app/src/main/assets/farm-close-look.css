@@ -41,7 +41,7 @@
 #modal .detail-links{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(25dvh,230px)}
 #modal .has-labels .detail-links{max-height:min(14dvh,118px)}
 #modal[data-kind=life-house-detail] .detail-links button{display:flex;align-items:center;gap:7px;font-size:14px}
-#modal .detail-links img{width:37px;height:35px;object-fit:cover;border:1px solid #261821;image-rendering:pixelated}
+#modal .detail-links canvas{width:37px;height:35px;object-fit:cover;border:1px solid #261821;image-rendering:pixelated}
 #modal[data-kind=life-house-detail] .detail-items button{display:flex;align-items:center;gap:9px}
 #modal .detail-items small{flex:none;font:14px/1 monospace;color:#ffc780;padding-left:4px}
 #modal .reading .detail-links{display:none}

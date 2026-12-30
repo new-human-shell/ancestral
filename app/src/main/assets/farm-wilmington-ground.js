@@ -3,8 +3,8 @@
 'use strict';
 window.FarmWilmingtonGround=(a,{door,pager})=>{
   const {time,canvas,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,
-    block,front,area,look,frame,beam,wall,threshold,tile,windowAt,rug,planter,prop,motion,
-    box,noise,portal,mats,exit,phone,counter,steam,couch,tv,fishTank,christmasTree}=a;
+    block,front,area,look,frame,beam,wall,threshold,tile,rug,planter,motion,
+    box,noise,portal,mats,exit,counter,steam}=a;
   const {text,line}=FarmPlacesArt.kit(canvas);
   const chalk='#fff8dc',ivory='#eddab8',putty='#b7a395',dark='#272334',red='#af3641',
         chrome='#b6c3c5',steel='#607489',pine='#204e42',olive='#45644a',green='#749144';
@@ -289,9 +289,9 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     detail('island','Kitchen island',308,121,256,59,106,56);
   }
   function kitchen(){
-    area('Kitchen',165,5,483,133);
-    tile(165,36,483,102,['#bf9c7d','#e6c39a','#edcda2']);
-    r(165,8,483,28,olive);r(165,8,483,2,ivory);r(165,32,483,4,ivory);
+    area('Kitchen',165,5,320,133);
+    tile(165,36,320,102,['#bf9c7d','#e6c39a','#edcda2']);
+    r(165,8,320,28,olive);r(165,8,320,2,ivory);r(165,32,320,4,ivory);
     door('loft',198,'Loft','parents-loft',false);
     door('patio',441,'Yard','parents-yard');
     for(let x of [427,442]){
@@ -334,22 +334,20 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     detail('kitchen','Kitchen windows',312,65,277,8,81,49);
     breakfastBar();
     // Plants at the French doors and the low, carved sideboard.
-    fern(476,52);fern(470,72);fern(631,112);
-    counter(490,55,147);windowAt(531);windowAt(603,rose);
-    for(let i=0;i<6;i++){
-      const x=493+23*i;
-      frame(x,43,21,11,'#ba8155',wood);r(x+1,44,19,1,'#f4c58e');
-      for(let j=0;j<4;j++)r(x+3+4*j,46,2,6,'#895338');
-      r(x+9,46,4,2,ink);
+    fern(473,52);fern(468,72);
+    counter(413,110,43);front(411,110,46,43);
+    for(let i=0;i<3;i++){
+      const x=414+14*i;
+      frame(x,97,14,12,'#ba8155',wood);r(x+1,98,12,1,'#f4c58e');
+      for(let j=0;j<3;j++)r(x+2+4*j,100,2,7,'#895338');
+      r(x+5,100,4,2,ink);
+      photo(x+1,85+i%2,9,10,i);
     }
-    for(let i=0;i<3;i++)photo(497+i*10,30+i%2,9,10,i);
     for(let i=0;i<5;i++){
       const a=i*1.257,b=a+.628;
-      f([[563,22],[563+14*Math.sin(a),22-14*Math.cos(a)],[563+6*Math.sin(b),22-6*Math.cos(b)]],gold);
+      f([[435,77],[435+13*Math.sin(a),77-13*Math.cos(a)],[435+6*Math.sin(b),77-6*Math.cos(b)]],gold);
     }
-    e(563,22,12,12,'#ffd25a50');e(563,22,5,5,chalk);
-    rug(503,77,105,42,[pine,olive,'#789778',ivory]);
-    prop('table',548,101,33,13);prop('chair',580,103,19,10);
+    e(435,77,12,12,'#ffd25a50');e(435,77,4,4,chalk);
   }
   function shelving(x,y){
     // Chrome wire racks, one for bottles, the other for fabric bins.
@@ -503,7 +501,7 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
   // Leave two broad openings, so the dining room and living room meet
   // behind the stairs without a loading screen or a detour through the hall.
   wall(165,137,150,6);threshold(333,137,36);wall(352,137,27,6);
-  wall(413,137,32,6);threshold(462,137,34);wall(479,137,169,6);
+  wall(413,137,32,6);threshold(462,137,34);
   tile(353,143,86,57,['#62939c','#cbe9da','#a4d0c0']);
   wall(348,142,6,64);wall(438,142,6,64);wall(350,202,91,6);threshold(396,137,34);
   area('Half bath',352,139,86,69);
@@ -511,13 +509,6 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
   frame(410,146,18,12,linen,blue);e(419,162,8,6,blue);e(419,161,7,6,linen);e(419,160,4,3,chrome);
   block('toilet',410,151,18,18);rug(373,176,38,18,teal);
   musicRoom();entrance();
-  area('Living room',444,144,204,181);
-  fishTank(483,194);tv(578,189,64);
-  look('wilm-tv',578,198,'Living room TV','In the dark glass, the fish tank makes a second little aquarium.',box(546,153,64,36));
-  rug(499,210,102,82,teal);couch(513,288,78);
-  prop('table',553,245,34,14);phone(626,178);
-  prop('chair',481,252,19,12);pager(480,241);
-  if(time.christmas)christmasTree(619,249);else planter(619,249);
-  planter(629,306);
-  return [[500,216],[280,204],[478,90],[188,222],[561,257],[593,304],[371,93],[250,294]];
+  FarmWilmingtonLiving(a,{detail,pager,line,photo,fern});
+  return [[500,216],[280,204],[478,90],[188,222],[561,257],[535,289],[371,93],[250,294]];
 };

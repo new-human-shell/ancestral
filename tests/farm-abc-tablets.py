@@ -20,7 +20,7 @@ def run(browser):
         ("upstairs", "bedroom", 71, 141, 115, 138),
         ("upstairs", "cinema", 788, 133, 830, 101),
         ("yard", "picnic", 182, 184, 207, 236),
-        ("parents", "sofa", 487, 278, 553, 231),
+        ("parents", "sofa", 536, 103, 507, 79),
         ("parents-loft", "tent", 70, 172, 121, 105),
         ("parents-up", "guest", 133, 145, 80, 140),
         ("school", "class", 111, 178, 172, 110),
@@ -54,7 +54,7 @@ def run(browser):
             r = p.locator("#farm-canvas").bounding_box()
             camera = s["camera"]
             left = r["x"] + (tx-camera["x"])*r["width"]/camera["w"]
-            top = r["y"] + (ty-15-camera["y"])*r["height"]/camera["h"]
+            top = r["y"] + (ty-(8 if area=="parents" else 15)-camera["y"])*r["height"]/camera["h"]
             p.touchscreen.tap(left, top)
             p.clock.run_for(120)
             assert game.count() == 1, (w, key, tag.bounding_box(), left, top, errors)

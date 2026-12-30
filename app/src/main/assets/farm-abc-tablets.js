@@ -8,7 +8,7 @@ window.FarmABCTablets=(()=>{
     rabbit:[['rug',117,248]],
     upstairs:[['bedroom',115,138,0],['cinema',830,101]],
     yard:[['picnic',207,236,0]],
-    parents:[['sofa',553,231,20]],
+    parents:[['sofa',507,79,9]],
     'parents-loft':[['tent',121,105]],
     'parents-up':[['guest',80,140]]
   };
@@ -56,14 +56,14 @@ window.FarmABCTablets=(()=>{
     if(!spots)return;
     const tablets=spots.map(([key,x,y,approach=6])=>({
       kind:'look',id:'abc-'+key,abcTablet:true,label:'ABC House',x,y:y+approach,
-      hitbox:{x:x-25,y:y-31,w:50,h:37}
+      hitbox:room==='parents'?{x:x-13,y:y-17,w:26,h:20}:{x:x-25,y:y-31,w:50,h:37}
     }));
     map.abcTablets=tablets;
     map.targets.push(...tablets);
     const paint=map.paint;
     map.paint=function(d,p,clock,time,sprites,player){
       paint.call(this,d,p,clock,time,sprites,player);
-      for(const [,x,y] of spots)sprites.push({y,draw:()=>draw(d,p,x,y,clock)});
+      for(const [,x,y] of spots)sprites.push({y,draw:()=>room==='parents'?d.drawImage(stamp||(stamp=makeStamp()),x-11,y-15,23,16):draw(d,p,x,y,clock)});
     };
   }
   function entry(){

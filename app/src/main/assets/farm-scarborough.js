@@ -16,7 +16,7 @@ window.FarmScarborough=(()=>{
   // The two stairs on either side of the dining room lead to different floors.
   place('foyer','Front door','Foyer','door','stairs hall living');
   const den='Living room/',table=den+'Coffee table/',tvWall=den+'TV wall/';
-  place('living','Right of the stairs','Living room','living','coffee broadcast aquarium chaise foyer');
+  place('living','Right of the stairs','Living room','living','coffee broadcast mantel aquarium chaise flower advent sunroom foyer');
   place('coffee','Coffee table',den+'Coffee table','coffee','peppa snacks notes harry sofa-blue rug living');
   place('notes','Writing Workshop',table+'Writing Workshop','coffee','harry coffee',[
     'Life is like a 10 speed bicycle. Most of us have gears we never use.',
@@ -29,9 +29,9 @@ window.FarmScarborough=(()=>{
   place('peppa','Luna’s red tablet',table+'Red tablet','peppa','peppa-show one coffee broadcast',['Peppa Pig']);
   place('peppa-show','Peppa Pig',table+'Red tablet','pigs','peppa coffee');
   place('one','One',table+'Red tablet/Earlier','one','peppa coffee',['Numberblocks · One']);
-  place('sofa-blue','Blue sofa',den+'Sofa','sofa-blue','coffee rug');
+  place('sofa-blue','Blue sofa',den+'Sofa','sofa-blue','coffee flower rug');
   place('rug','Flowers underfoot',den+'Rug','rug','coffee chaise');
-  place('chaise','Cream chaise',den+'Chaise','chaise','aquarium rug living');
+  place('chaise','Cream chaise',den+'Chaise','chaise','aquarium rug mantel living');
   place('aquarium','Aquarium',den+'Aquarium','aquarium','volcano carving living');
   place('volcano','Bubbler & skull',den+'Aquarium/Gravel','volcano','aquarium');
   place('carving','By the front door',den+'Entry','carving','foyer living');
@@ -47,6 +47,39 @@ window.FarmScarborough=(()=>{
   place('retron','Cartridge in the RetroN',tvWall+'RetroN','retron','small-tv',['Tetris 2 · RetroN · Power · Reset']);
   place('whale','Whale in a Santa hat',tvWall+'Whale','whale','mom small-tv');
   place('mom','Merry Christmas, Mom',tvWall+'Framed drawing','mom','whale',['Merry Christmas · MOM','Woodstock ’99']);
+  const nook=den+'Sunroom/',tree=nook+'Christmas tree/',ledge=den+'Fireplace/Mantel/';
+  place('mantel','Over the fireplace',den+'Fireplace/Mantel','portrait-8',
+    'stocking '+Array.from({length:8},(_,i)=>'portrait-'+i).join(' ')+' whale chaise',
+    ['How many days till Christmas']);
+  ['Sunset on the boat','Under the trees','All dressed up','Pigtails','By the tree','Baby','Backwards cap','On the field'].forEach((name,i)=>{
+    const id='portrait-'+i;
+    place(id,name,ledge+(i+1)+' · '+(i%2?'Snowman':'Star'),id,'mantel portrait-'+((i+1)%8)+' portrait-'+((i+7)%8));
+  });
+  place('stocking','Luna’s stocking',ledge+'Stocking','stocking','mantel',['Luna']);
+  place('flower','Striped flower',den+'Sofa wall','flower','advent sofa-blue',[
+    'He Said, Write it on your heart that every day is the best day in the year.'
+  ]);
+  place('advent','Advent calendar',den+'By the reading chair','advent','banner flower side-table',[
+    'JOY','1 2 3 4 5 6','7 8 9 10 11 12','13 14 15 16 17 18','19 20 21 22 23 24'
+  ]);
+  place('banner','Above the opening',den+'Banner','banner','sunroom advent',['Peace on Earth']);
+  place('side-table','Cards by the window',den+'Side table','side-table','advent fort',['Merry Christmas · with Love']);
+  place('sunroom','Through the opening',den+'Sunroom','sunroom','tree dollhouse towers fort imac banner living');
+  place('fort','Cushion fort',nook+'Cushion fort','fort','side-table sunroom');
+  place('towers','Counting towers',nook+'Threshold','towers','dollhouse sunroom');
+  place('imac','Lights in the glass',nook+'Writing desk','imac','tree sunroom');
+  place('dollhouse','Dollhouse',nook+'Dollhouse','dollhouse','doll-attic doll-bedroom doll-wash doll-kitchen doll-lounge tree towers');
+  [
+    ['attic','Twin beds',.01,.32],['bedroom','Bedroom & balcony',.31,.19],
+    ['wash','Bath & laundry',.48,.19],['kitchen','Kitchen',.63,.18],['lounge','Downstairs',.77,.23]
+  ].forEach(([key,name,y,h])=>place('doll-'+key,name,nook+'Dollhouse/'+name,'dollhouse','dollhouse',[],[.07,y,.89,h]));
+  place('tree','Christmas tree',nook+'Christmas tree','tree','upper ornaments branches sunroom dollhouse');
+  place('upper','Under the star',tree+'Upper branches','upper','ornaments tree',['SPAM']);
+  place('ornaments','On the branches',tree+'Ornaments','ornaments','brain globe heart upper branches tree');
+  place('branches','Lower branches',tree+'Lower branches','branches','globe heart ornaments tree');
+  place('brain','Pink brain',tree+'Brain','brain','ornaments globe heart');
+  place('globe','Globe',tree+'Globe','globe','ornaments brain heart');
+  place('heart','Glitter heart',tree+'Heart','heart','ornaments brain globe');
   place('stairs','Main staircase','Foyer/Stairs','runner','step foyer');
   place('step','On the steps','Foyer/Stairs/Fourth tread','step','',['’Tis the Season']);
   place('hall','Dining room doorway','Foyer/Left doorway','hall','dining piano');

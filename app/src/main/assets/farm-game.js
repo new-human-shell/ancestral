@@ -1037,6 +1037,7 @@ window.FarmGame=(()=>{
       phone=map.targets.find(t=>t.kind==='phone')||null;
       exitPoint=map.targets.find(t=>t.id==='exit')||null;
       addActors(previous);
+      if(area==='parents')window.FarmWilmingtonVisit?.prepare(localActors(),time,passable);
       window.FarmChildWorld?.prepare?.({area,map,time,actors,clock,player,makeActor,passable,previous});
       window.FarmLater?.prepare?.({area,map,time,actors,player,passable});
       window.FarmFootsteps?.prepare?.({area,map,time,actors,makeActor,passable});
@@ -2419,6 +2420,8 @@ window.FarmGame=(()=>{
     const pixelsPerFrame=self?6:2.5;
     const pose=actor.walking?1+Math.floor(actor.stride/pixelsPerFrame)%4:0;
     const pretending=actor.bed?.nap&&actor.caughtUntil>clock;
+    const still=!self&&!actor.online&&actor.anchor?.still?.(actor);
+    if(still)person=still.person;
     if(area==='rabbit'&&!self&&!actor.online)person=FarmHearth.outfit?.(person,actor,time)||person;
     if(self)person=FarmMallShops.outfit(FarmLondonMap.outfit(FarmWalkies.outfit(person,area||'outside',time)));
     let src=personSprite(person,actor.face||'down',pose,!!(actor.asleep||pretending),self?FarmHands.side:0);
@@ -2428,6 +2431,7 @@ window.FarmGame=(()=>{
     if(!self&&FarmYard.glasses&&!actor.online&&!actor.species&&!person.pet&&!person.placeDog&&!window.PetArt?.isPet(person))
       src=FarmGlasses.frame(src,actor,pose,animTime,headOffset(actor));
     const x=Math.round(actor.x),y=Math.round(actor.y);
+    if(still?.draw&&prayer?.target!==actor)return still.draw(d,p,src,x,y,animTime);
     if(actor.bed||self&&sitting?.kind==='bed'){
       // The head rests against the pillow. Stop the sprite at the folded sheet.
       const tuck=actor.role==='luna'?11:7;
