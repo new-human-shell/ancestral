@@ -178,7 +178,7 @@ window.FarmSixStorm=(()=>{
     }
     // Reflect the lit masonry across the waterline, bending strips of
     // actual firelight with the two wave trains passing through the bowl.
-    reflection.getContext('2d').drawImage(d.canvas,0,margin,352,111,0,0,352,111);
+    reflection.getContext('2d').drawImage(d.canvas,d.canvas.sixLeft||0,margin,352,111,0,0,352,111);
     d.save();d.globalAlpha=.36;
     for(let j=0;j<104;j+=2){
       const drift=round((sin(j*.47+t*3)+cos(j*.28-t*2))*(1+j*.035));

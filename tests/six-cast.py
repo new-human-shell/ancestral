@@ -63,6 +63,26 @@ def run(browser):
       if(!pupils.stokes.look.pear||pupils.molly.look.detail!==1||
         pupils.molly.body.headOffset>=pupils.brian.body.headOffset)
         throw Error('Lost the classmates’ distinct builds or freckles');
+      // Sarah faces left on the school grounds. Check her smile on both
+      // profiles and every walking frame as well as her dialogue portrait.
+      for(const look of ['teen','high']){
+        const ctx=document.createElement('canvas').getContext('2d');
+        function teeth(x,y,width){
+          const row=ctx.getImageData(x,y,width,1).data;
+          for(let i=0;i<row.length;i+=4)
+            if(row[i]<248||row[i+1]<238||row[i+2]<210||row[i+3]!==255)
+              throw Error('Sarah lost her smile at '+look+' '+x+' '+y);
+        }
+        group.portrait(ctx,'sarah',0,0,0,{look});
+        teeth(21,38,7);
+        for(const [face,x] of [['down',11],['left',7],['right',15]]){
+          for(let step=0;step<4;step++){
+            ctx.clearRect(0,0,48,48);
+            group.draw(ctx,'sarah',12,31,step/10,{look,face,pose:'walk'});
+            teeth(x,12+pupils.sarah.body.headOffset-step%2,2);
+          }
+        }
+      }
       const cards={},portrait=AvatarMaker.worldSprite;
       try{
         for(const id of ['overton','deputy']){

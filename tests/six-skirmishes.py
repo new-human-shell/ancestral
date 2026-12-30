@@ -25,14 +25,20 @@ def run(browser):
         FarmLife.set('sixMusic','silent');
         FarmLife.set('sixOpeningCalls',true);
         const role=()=>modal.querySelector('.six-game').dataset.six;
-        const key=key=>document.dispatchEvent(new KeyboardEvent('keydown',{key}));
+        const key=(key,type='keydown')=>document.body.dispatchEvent(
+            new KeyboardEvent(type,{key,code:key,bubbles:true,cancelable:true}));
         function walk(){
             // Pace a few steps either side of the entrance. No patrols here.
-            let i=0;
+            let i=0,direction;
             while(i<240&&role()==='field'){
-                if(i%3===0)key(i%6?'ArrowLeft':'ArrowRight');
+                if(i%3===0){
+                    if(direction)key(direction,'keyup');
+                    direction=i%6?'ArrowLeft':'ArrowRight';
+                    key(direction);
+                }
                 step();i++;
             }
+            key(direction,'keyup');
             if(role()!=='battle'||!fight.inspect().skirmish)throw Error(modal.innerText);
             return i;
         }

@@ -19,28 +19,20 @@ window.FarmSixWorld=(()=>{
     // Older saves may still need the storm fight (46) before the last bell.
     4:[0,1,2,4,6,5]
   };
-  const goals={
-    10:'Find Molly',11:'Borrow a pen',12:'Play one basket',13:'Meet Brian',18:'Get out together',19:'Cross the street',
-    23:'Get tickets',20:'Check the mics',22:'Join Jarrod',21:'Play the tapes',28:'Get the copies',29:'Go backstage',
-    30:'Meet for lunch',31:'Find Brian',33:'Take the picture',32:'Follow the trail',38:'Save the letter',39:'Follow the date',
-    40:'Take a step',41:'Get the phone',42:'Trace the cord',44:'Get Jarrod back',46:'Find the cloud',45:'Face Modernity'
-  };
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
   const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss'};
   const arms=['Kitchen steel','Live wire','Silverware'];
-  function create({s,save,root,controls,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
+  function create({s,save,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory;
-    let walk,battle,jam,near=null,nearButton,mode,clock=0,cinema=null,held='',closed=false;
-    let lights=0,visits=0;
-    // A guided trip can meet a classmate on arrival. Keep at least one
-    // free stop between fights and never interrupt an officer or a boss.
-    const rollInterval=()=>2+Math.floor(Math.random()*2);
-    let interval=rollInterval();
+    let walk,battle,jam,near=null,mode,clock=0,cinema=null,closed=false;
+    let lights=0;
+    const held=new Map();
+    let padX=0,padY=0;
     const signed=n=>(s.signatures||[]).includes(n);
-    const schoolList=()=>FarmSixBattle.classmates(s.map);
-    const fullPage=()=>[1,3].some(index=>FarmSixBattle.classmates(index).every(signed));
+    const schoolList=()=>FarmSixBattle.staff(s.map);
+    const fullPage=()=>[1,3].some(index=>FarmSixBattle.staff(index).every(signed));
     function schoolFight(n,after){
-      s.lastFoe=n;visits=0;interval=rollInterval();
+      s.lastFoe=n;
       fight(null,n,after);
     }
     const place=()=>places[s.map],memory=i=>10*s.map+i,has=i=>s.done.includes(memory(i));
@@ -90,8 +82,6 @@ window.FarmSixWorld=(()=>{
       }
       return pending;
     }
-    const status=()=>paths[s.map]?'Next   ·   '+(spot(goal())?.name||'Map'):
-      s.ended?'A good Wednesday':'Make a memory together';
     function header(){heading(place()[0],place()[1]+'  ·  Lv '+level());}
     function row(){
       const el=document.createElement('div');el.className='six-row';controls.append(el);return el;
@@ -101,39 +91,30 @@ window.FarmSixWorld=(()=>{
     }
     function mark(i){
       if(!has(i))s.done.push(memory(i));
-      near=null;nearButton=null;checkpoint();
+      near=null;checkpoint();
     }
-    function halt(){held='';walk?.stop();}
+    function halt(){held.clear();padX=padY=0;walk?.stop();}
     function menu(state){
-      halt();mode=state;blank(state);nearButton=null;
+      halt();mode=state;blank(state);FarmGame.releaseControls();
     }
-    const nearbyAction=()=>spot(near)?.scene!=='classmate'&&spot(near);
     function prompt(){
-      const next=goal();
-      if(nearButton)nearButton.textContent=nearbyAction()?.name||(next!=null?goals[memory(next)]:'Find a trail');
+      const p=spot(near);
+      return p?'A  '+p.name:'X  Map    Y  Party';
     }
     function nearby(i){
-      near=i;
-      prompt();
+      near=i;controlsAPI.update?.();
     }
     function guide(){
       menu('guide');
-      const next=goal(),pending=points().sort((a,b)=>Number(b.i===next)-Number(a.i===next)||Number(a.locked)-Number(b.locked));
       if(s.map<=3){
         const extras=row(),list=schoolList(),count=FarmSixNotes.count;
         button(extras,'Yearbook  '+list.filter(signed).length+'/'+list.length,yearbook).dataset.yearbook='';
         button(extras,'Pass a note  '+(s.notes?.[s.map]||0)+'/'+count,notes).dataset.notes='';
       }
-      hint('Pick a place to walk there.');
-      const grid=row();grid.classList.add('six-list');
-      for(const p of pending){
-        const sym=p.locked?'◇':{chest:'▣',enemy:'!',boss:'★',memory:'◆',gate:'↗',friend:'♥',talk:'…'}[p.type];
-        const b=button(grid,sym+'  '+p.name,()=>{field();walk.go(p.i);});
-        b.dataset.waypoint=p.i;
-        if(p.i===next)b.classList.add('six-primary');
-        if(p.locked)b.classList.add('dim');
-      }
-      button(controls,'Back',field);
+      hint('You’re blue   ·   '+(spot(goal())?.name||place()[0])+' in gold');
+      const actions=row();
+      button(actions,'Party',()=>bag(field));
+      button(actions,'Back',field,'six-primary');
     }
     function yearbook(){
       menu('yearbook');
@@ -160,29 +141,31 @@ window.FarmSixWorld=(()=>{
         level:level===FarmSixNotes.count?0:level,
         pass(n){book[chapter]=Math.max(book[chapter]||0,n);save();},done:back,leave:back});
     }
-    function hold(dir){if(mode!=='field')return;held=dir;walk.direction(dir);}
-    function release(dir){if(dir===held){held='';walk.direction(null);}}
+    function steer(x=padX,y=padY){
+      if(mode!=='field')return;
+      padX=x;padY=y;
+      for(const dir of held.values()){
+        if(dir==='up'||dir==='down')y=dir==='up'?-1:1;
+        else x=dir==='left'?-1:1;
+      }
+      walk.direction(x,y);
+    }
+    function press(id){
+      if(mode!=='field')return;
+      if(id==='action'){
+        if(spot(near))trigger(near);
+        return;
+      }
+      if(id==='cancel')return halt();
+      if(id==='homes'||id==='zl')return guide();
+      if(id==='telephone'||id==='zr')return bag(field);
+      if(id==='select')return help();
+      if(id==='start')return pause();
+    }
     function field(){
       if(closed)return;
       if(s.ended)return credits();
-      menu('field');header();setCaption();score.cue(themes[s.map]);
-      const a=document.createElement('div');a.className='six-nav';controls.append(a);
-      const pad=document.createElement('div');pad.className='six-dpad';a.append(pad);
-      for(const [dir,v] of [['up','▲'],['left','◀'],['down','▼'],['right','▶']]){
-        const b=button(pad,v,()=>{});b.dataset.pad=dir;b.setAttribute('aria-label','Walk '+dir);
-        b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);hold(dir);};
-        b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>release(dir);
-      }
-      const right=document.createElement('div');right.className='six-right';a.append(right);
-      const label=document.createElement('span');label.textContent=status();right.append(label);
-      nearButton=button(right,'Find a trail',()=>{
-        if(nearbyAction())return trigger(near);
-        const next=goal();
-        if(next==null)return guide();
-        walk.go(next);
-      },'six-primary');
-      prompt();
-      button(right,'Map',guide).dataset.map='';button(right,'Party',()=>bag(field));
+      menu('field');header();setCaption();score.cue(themes[s.map]);controlsAPI.update?.();
     }
     function bag(back,selected='jason'){
       menu('bag');const group=row();group.classList.add('six-roster');
@@ -239,8 +222,8 @@ window.FarmSixWorld=(()=>{
     }
     function pauseMenu(){mode='field';pause();}
     function help(){
-      say(['clock Tap the ground to walk, hold the arrows, or use Map to pick a destination. A gold diamond is a memory. A hollow one means you have unfinished business.',
-        'clock Tap the gold button to follow a lead. You can run from roaming battles or switch off Map fights in the Yearbook.',
+      say(['clock Walk with the pad or tap the ground. Press A beside a person, a chest or a door. B stops walking.',
+        'clock X opens the map. Y shows the party. Watch for patrols. You can run from chance encounters.',
         'clock Nobody attacks while you choose. Strike builds one Bond. Brace builds two and softens the next attack. A Double costs three. Watch the forecast.',
         'clock Every fight starts at full health, even after a defeat. You keep your equipment and all completed memories.'],field);
     }
@@ -303,9 +286,20 @@ window.FarmSixWorld=(()=>{
         choose('Write back','Wanna come over after school?',[
           ['Yeah. I’ll bring the other controller.',()=>answer('pad')],['Yeah. Brian too?',()=>answer('brian')]]);
       });
-      if(i===2)return say(scenes[12],()=>playActivity('hoops','One basket',FarmSixHoops.start,()=>{
-        say(['stokes Best two out of three?', 'brian Hang on. Can I talk to you guys over by the tree?'],finish);
-      }));
+      if(i===2){
+        const yard=()=>expedition('yard','Two-hand touch',FarmSixYard,()=>{
+          score.cue('school');
+          say(['brian Hey. Can I talk to you guys over by the tree?'],finish);
+        });
+        if(s.hoop)return yard();
+        return say(scenes[12],()=>playActivity('hoops','One basket',FarmSixHoops.start,()=>{
+          s.hoop=true;checkpoint();
+          say(['stokes We’ve got six now. Touch football?',
+            'jarrod Me, Jason and Brian.',
+            'stokes You can’t pick both of ’em.',
+            '~450 brian He just did.'],yard);
+        }));
+      }
       say(scenes[13],()=>{
         score.cue('silence');note('changed');
         say(scenes.changed.slice(0,3),()=>{cinema=null;score.cue('oak');say(scenes.changed.slice(3),finish);});
@@ -358,15 +352,13 @@ window.FarmSixWorld=(()=>{
       if(i===0)return playActivity('distance','Social Distance',FarmSixDistance.start,()=>complete(i));
       if(i===1)return choose('Incoming call','Jarrod   ·   Friday at 5:59 PM',[
         ['Pick up',()=>say(scenes.pickup,()=>complete(i))]]);
+      if(i===2)return expedition('exchange','The exchange',FarmSixExchange,()=>complete(i));
       if(i===3)return treasure(i,field);
       complete(i);
     }
-    function trigger(i,guided=false){
+    function trigger(i){
       if(mode!=='field'||!spot(i))return;
       const p=spot(i),id=memory(i);menu('event');checkpoint();
-      if(guided&&!s.express&&s.map<=3&&(p.type==='memory'||p.type==='chest')&&++visits>=interval){
-        return schoolFight(FarmSixBattle.roaming(s.map,s.lastFoe),()=>{field();trigger(i);});
-      }
       if(p.scene==='classmate'){
         const line=['molly I’ve got to get to class.', 'sarah Hang on, I’m getting my stuff.',
           'stokes You guys want next game?', 'brian I’ll be by the tree.'][i];
@@ -401,6 +393,7 @@ window.FarmSixWorld=(()=>{
       }
       if(memories[id])score.cue(memories[id]);
       if(s.map===1)return schoolDay(i);
+      if(id===42&&s.exchange)return hall(i);
       if(id===32)return expedition('post','The mail room',FarmSixPost,()=>say(scenes[32],()=>complete(i)));
       const proceed=s.map===2?concert:s.map===3?graduation:hall;
       say(scenes[id],()=>proceed(i));
@@ -427,7 +420,7 @@ window.FarmSixWorld=(()=>{
       // Old saves may have just stepped through the gate before the next map loaded.
       if(s.map<4&&has(9))return travel(s.map+1);
       const [x,y]=s.xy||FarmSixPlaces.get(s.map).spawn;
-      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,encounter:n=>schoolFight(n)});
+      walk=FarmSixWalk.create({index:s.map,x,y,points,trigger,nearby,cast,encounter:n=>schoolFight(n),roam:()=>!s.express});
       lights=s.map===4?(s.stretched?12:0):0;
       header();score.cue(themes[s.map]);menu('arrive');
       if(s.joining)return recruit();
@@ -553,7 +546,8 @@ window.FarmSixWorld=(()=>{
       score.cue(bosses[n]||'battle');
       const background=n===11?FarmSixStorm.arena:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
-        extraBond:fullPage()||(s.map===2&&s.backstage?.bonus)||(s.map>=3&&s.post?.keepsakes>0),
+        extraSnack:n>=9&&n<=10&&s.exchange?.bonus,
+        extraBond:fullPage()||(s.map===1&&s.yard?.bonus)||(s.map===2&&s.backstage?.bonus)||(s.map>=3&&s.post?.keepsakes>0),
         victory:n<10||skirmish||route?()=>score.cue('victory',true):null,
         finalPhase(){score.cue('last');},
         finish:({win,fled})=>{
@@ -631,7 +625,7 @@ window.FarmSixWorld=(()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
+                hoop:false,yard:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -695,6 +689,7 @@ window.FarmSixWorld=(()=>{
         const count=Math.max(path,2*[0,1,2].filter(has).length);
         if(lights<count){lights++;fx('note',54+lights*2);}
       }
+      if(mode==='guide')return walk.overview(d,clock,goal());
       walk.draw(d,clock,dt,play&&mode==='field',speaker,lights);
       if(film?.kind==='stretch'){
         d.fillStyle='#21122bcd';d.fillRect(104,14,144,31);
@@ -704,31 +699,29 @@ window.FarmSixWorld=(()=>{
         if(age>3.25)film.end();
       }
     }
-    function input(key){
+    function input(key,source=key){
       if(jam)return jam.input(key);
       if(battle)return battle.input(key);
       if(mode==='field'){
         if(key==='back')pause();
-        else if(key==='ok')nearButton.click();
-        else hold(key);
+        else if(key==='ok')press('action');
+        else{held.set(source,key);steer();}
         return true;
       }
       if(key==='back'&&mode==='yearbook'){guide();return true;}
       if(key==='back'&&['guide','camp','bag'].includes(mode)){field();return true;}
       return false;
     }
-    function up(key){
-      const dir=({w:'up',a:'left',s:'down',d:'right',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'})[key];
-      if(dir)release(dir);
-    }
+    function up(key){if(held.delete(key))steer();}
     function tap(e){
       const r=canvas.getBoundingClientRect();
-      const x=(e.clientX-r.left)*352/r.width,y=(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2;
+      const x=(e.clientX-r.left)*canvas.width/r.width-(canvas.sixLeft||0),y=(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2;
       if(jam)return jam.tap?.(x,y);
       if(mode==='field')walk.tap(x,y);
+      else if(mode==='guide')field();
     }
     function close(){closed=true;halt();jam?.stop();suspended?.stop();battle?.stop();}
-    return {enter,draw,input,up,tap,halt,pause,close,playScene:i=>trigger(i)};
+    return {enter,draw,input,up,tap,halt,pause,close,prompt,steer,step:(x,y)=>walk?.step(x,y),press,playScene:i=>trigger(i)};
   }
   return {create};
 })();

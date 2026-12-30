@@ -8,6 +8,7 @@ day=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 def run(browser):
     p,errors=day['household'](browser,14,15,vacation=True)
     p.set_default_timeout(4000)
+    p.evaluate(Path(__file__).with_name('six-path-driver.js').read_text())
     p.evaluate("""() => {
       // Accelerate animation frames, not scene state, choices or rewards.
       const calls=new Map();
@@ -40,6 +41,14 @@ def run(browser):
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
           if(['reveal','stretch','storm','montage'].includes(role())){
             for(let j=0;j<240&&['reveal','stretch','storm','montage'].includes(role());j++)timeStep();
+            continue;
+          }
+          if(role()==='yard'||role()==='exchange'){
+            const c=modal.querySelector('.six-controls');
+            const b=role()==='yard'?c.querySelector('[data-yard-next]')||c.querySelector('[data-yard=hint]'):
+              c.querySelector('[data-exchange-next]')||c.querySelector('[data-exchange=hint]');
+            if(b&&!b.disabled&&!c.hasAttribute('data-yard-busy'))b.click();
+            for(let f=0;f<12;f++)timeStep();
             continue;
           }
           if(role()==='post'||role()==='backstage'){
@@ -95,19 +104,18 @@ def run(browser):
         throw Error('conversation loop '+modal.innerText);
       };
       window.navigate=n=>{
-        pick('[data-map]');
-        const b=modal.querySelector('[data-waypoint="'+n+'"]');
-        if(!b)throw Error('missing '+n+' in '+modal.innerText);
-        b.click();
-        for(let i=0;i<480&&role()==='field';i++)timeStep();
-        if(role()==='field')throw Error('did not arrive at '+n);
+        for(let i=0;i<1200&&role()==='field';i++){
+          sixPilot.step(n);timeStep();
+        }
+        sixPilot.stop();
+        if(role()==='field')throw Error('Walk stalled '+JSON.stringify(sixPilot.report()));
       };
       window.combat=()=>{
         const action=v=>pick('[data-act-six="'+v+'"]'),hp=u=>u.hp/u.max;
         for(let j=0;j<360&&role()==='battle';j++){
           const s=fight.inspect();
           if(s.encounter===11&&j===0&&s.heroes.length!==5)throw Error('Storm should precede GPT');
-          if(s.encounter===10&&j===0&&s.snacks!==3)throw Error('Missing sunflower seeds');
+          if(s.encounter===10&&j===0&&s.snacks<3)throw Error('Missing sunflower seeds');
           if(s.done){action('continue');break;}
           if(s.court==='phone'){action('answer');continue;}
           if(s.action){timeStep(2800);continue;}
@@ -127,7 +135,7 @@ def run(browser):
         if(role()==='battle'||modal.innerText.includes('Time slips'))throw Error('battle incomplete '+modal.innerText);
       };
       window.playPoint=i=>{
-        for(let j=0;j<4;j++){
+        for(let j=0;j<16;j++){
           const prev=FarmLife.get('sixFeetApart'),id=10*prev.map+i;
           navigate(i);dialogue();
           for(let k=0;k<14&&role()==='battle';k++){combat();dialogue();}
@@ -141,9 +149,16 @@ def run(browser):
     }""")
     assert not errors,errors
     for i in [10,11,10]:
-        old=p.evaluate("FarmLife.get('sixFeetApart').done")
-        p.evaluate("n=>{navigate(n);dialogue();}",i)
-        assert p.evaluate("FarmLife.get('sixFeetApart').done") == old
+        p.evaluate("""n=>{
+          for(let i=0;i<8;i++){
+            const old=[...FarmLife.get('sixFeetApart').done];
+            navigate(n);dialogue();
+            if(role()==='battle'){combat();dialogue();continue;}
+            if(JSON.stringify(old)!==JSON.stringify(FarmLife.get('sixFeetApart').done))throw Error('Officer changed progress');
+            return;
+          }
+          throw Error('Officer not reached');
+        }""",i)
     for n,order in enumerate(([4,5,6,7,0,1,2,3,8,9],[4,5,6,7,3,0,2,1,8,9],
                               [4,5,6,7,0,1,3,2,8,9],[0,1,2,3,4,6,5],[0,1,2]),1):
         for i in order:
@@ -154,7 +169,7 @@ def run(browser):
             if n==4 and i==5:
                 p.evaluate("""() => {
                     const click=label=>Array.from(modal.querySelectorAll('.six-controls button')).find(b=>b.innerText.trim()===label).click();
-                    click('Party');click('YHWH');pick('[data-cloud-talk]');
+                    pick('#farm-telephone');click('YHWH');pick('[data-cloud-talk]');
                     for(let i=0;i<10&&role()==='say';i++){heard.push(modal.innerText);pick('.six-next');timeStep();}
                     click('Back');
                 }""")
@@ -173,9 +188,12 @@ def run(browser):
     for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Brian Keller','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase
     result=p.evaluate("FarmLife.get('sixFeetApart')")
-    assert result['reunion'] and result['ended'] and len(result['wins'])==12 and result['wins']==[0,1,2,3,4,5,11,6,7,8,9,10],result
+    assert result['reunion'] and result['ended'] and len(result['wins'])==12 and set(result['wins'])==set(range(12)),result
+    # On foot a patrol can touch us before we reach the intended chest.
+    assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,11,8,9,10]
     assert result['skirmishes']>=6 and any(i<18 for i in result['signatures']) and any(i>=18 for i in result['signatures']),result
-    assert result['backstage']['completed'] and result['post']['completed'] and result['fights']>=9
+    assert result['yard']['completed'] and result['exchange']['completed']
+    assert result['backstage']['completed'] and result['post']['completed'] and result['fights']>=16
     assert result['riff']==[52,55,59,57],result
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")

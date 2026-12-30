@@ -3,9 +3,9 @@
 window.FarmSixStory=(()=>{
   const places=[
     ['Jarrod’s room','Wilmington · Dec 2026',['Jarrod','Super Nintendo','Window']],
-    ['Roland Grise','October 2000',['Molly','Sarah','Stokes · Court','Brian · Oak','Bike rack','Gym steps','Loose Leaf','Bell Bat','The Hall Pass','Crosswalk']],
-    ['Roland Grise · Auditorium','March 2001',['Sound booth','Tape case','Stage','Box office','Front row','Bike rack','Detention Slip','Red Tape','The Vice Principal','Backstage']],
-    ['Hoggard High','May 2005',['Cafeteria','Footbridge','Mail room','Class photo','Bleachers','Lockers','Mop Bot','Sweep Drone','Dustbin Prime','Last hall']],
+    ['Roland Grise','October 2000',['Molly','Sarah','Stokes · Court','Brian · Oak','Bike rack','Gym steps','Library Teacher','Gym Teacher','Campus Officer','Crosswalk']],
+    ['Roland Grise · Auditorium','March 2001',['Sound booth','Tape case','Stage','Box office','Front row','Bike rack','Music Teacher','Theater Teacher','The Vice Principal','Backstage']],
+    ['Hoggard High','May 2005',['Cafeteria','Footbridge','Mail room','Class photo','Bleachers','Lockers','Truant Officer','Admissions Clerk','Registrar','Last hall']],
     ['Hoggard · Last bell','May 2005',['The first step','Pay phone','Exit stairs','Lost messages','Last Call','Modernity','The black cloud']],
     ['Christmas break','December 2026',['Jarrod','White sofa','Family picture']]
   ];
@@ -164,9 +164,9 @@ window.FarmSixStory=(()=>{
       'brian Dude, he’s standing right here. Just tell him.',
       '~550 jason Jarrod, can I come over?',
       'jarrod Yeah. Come on.'],
-    '18':['clock HALL PASS   /   ONE STUDENT ONLY',
+    '18':['monitor One at a time.',
       'jarrod I’ll hold the door.',
-      'jason Dude, the door’s holding you.'],
+      'monitor I said one.'],
     '19':['brian Hey, you dropped this.',
       'jason You can throw it away. I already told him.',
       'brian No, look at the back.',

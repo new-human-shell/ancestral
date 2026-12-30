@@ -135,7 +135,7 @@ window.FarmSixMixer=(()=>{
     // by touch. The buttons below the deck are an equivalent keyboard path.
     function point(evt){
       const bounds=canvas.getBoundingClientRect();
-      return {x:(evt.clientX-bounds.left)*352/bounds.width,y:(evt.clientY-bounds.top)*canvas.height/bounds.height-(canvas.height-216)/2};
+      return {x:(evt.clientX-bounds.left)*canvas.width/bounds.width-(canvas.sixLeft||0),y:(evt.clientY-bounds.top)*canvas.height/bounds.height-(canvas.height-216)/2};
     }
     function grab(evt){
       if(held||closed||paused||evt.button!==0)return;

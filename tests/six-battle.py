@@ -135,9 +135,29 @@ def run(browser):
         const tap = value => click('data-act-six',value);
         const hp = u => u.hp/u.max;
         function schools(){
-            const spells=['Show Your Work','Name the Year','Mitosis','Detention','Hormones','Puberty',
-                'Extra Laps','Group Grade','We Need to Talk','Just Friends','Bad Hair Day','Stood Up',
-                'Waitlisted','Long Distance'];
+            // Patrols, solo encounters and every supporting member of a
+            // faculty squad must use an adult walking sheet. Keep roster
+            // slots stable so existing saves can still fill both pages.
+            const duties=['Library Teacher','Gym Teacher','Campus Officer','Music Teacher','Theater Teacher',
+                'Vice Principal','Truant Officer','Admissions Clerk','Registrar'];
+            for(const [i,job] of duties.entries())
+                if(FarmSixBattle.name(i)!==job)throw Error('Wrong patrol '+i);
+            for(const map of [1,2,3]){
+                const ids=FarmSixBattle.staff(map);
+                if(ids.length!==(map===3?8:6)||ids.some((n,i)=>n!==i+(map===3?18:12)))
+                    throw Error('Staff slots changed at '+map);
+            }
+            for(const n of [...duties.keys(),...Array.from({length:23},(_,i)=>i+12)]){
+                launchFight(n);
+                const team=fight.inspect().enemies;
+                for(const u of team){
+                    if(!(u.age>=18)||!/Teacher|Officer|Police|Clerk|Bursar|Registrar|Principal|Secretary|Dean/.test(u.name))
+                        throw Error('Non-staff opponent '+u.name+' in battle '+n);
+                }
+            }
+            const spells=['Show Your Work','Name the Year','Mitosis','Detention','Read Aloud','Late Slip',
+                'Extra Laps','Group Grade','Office Referral','Debate','Flashbulb','Check ID',
+                'Waitlisted','Call Home'];
             for(const [i,name] of spells.entries()){
                 const n=12+i;
                 launchFight(n);
@@ -150,9 +170,9 @@ def run(browser):
                 if(cast.move!==name)throw Error('Unexpected spell '+name);
                 if(n===14&&team.filter(u=>u.hp<u.max).length!==2)throw Error('Mitosis needs two targets');
                 if(n===16&&team.filter(u=>u.flustered).map(u=>u.id).join()!=='jason,jarrod')
-                    throw Error('Hormones missed Jason and Jarrod');
-                if(n===17&&!team.every(u=>u.delayed))throw Error('Puberty did not delay the group');
-                if(n===20&&cast.bond!==2)throw Error('Ex should drain two Bond');
+                    throw Error('Read Aloud missed Jason and Jarrod');
+                if(n===17&&!team.every(u=>u.delayed))throw Error('Late Slip did not delay the group');
+                if(n===20&&cast.bond!==2)throw Error('Office Referral should drain two Bond');
                 for(let j=0;j<24&&!fight.inspect().done;j++){
                     if(!fight.inspect().action)tap('hit');
                     frame(clock+=1000);
@@ -250,7 +270,7 @@ def run(browser):
             throw Error('No result for encounter '+n);
         }
         function secondWind() {
-            // This party directs every hit at the first spool. Red Tape gets
+            // This party directs every hit at the theater teacher. A teacher gets
             // to Jarrod, and Ramya can use her signature more than once.
             launchFight(4);
             let uses=0, turns=0;

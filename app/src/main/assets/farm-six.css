@@ -127,3 +127,67 @@
   min-height:48px;display:grid;place-items:center;text-align:center;color:#ffde99;
   font:26px/1 var(--farm-pixel);text-shadow:0 3px #121026;
 }
+
+/* The live farm grid owns all three rows. Keep its safe areas, deck layout
+   and handedness. The panels take the deck's place when choosing a move. */
+#modal[data-kind=six]:has(.cartridge){
+  width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;margin:0;background:none;
+}
+#modal #farm-game.cartridge .six-game{display:contents}
+#farm-game.cartridge{grid-template-columns:minmax(0,1fr)}
+#modal #farm-game.cartridge .six-head div{min-width:0;overflow:hidden}
+#modal #farm-game.cartridge .six-head :is(strong,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:365px){#modal #farm-game.cartridge .six-head span{display:none}#modal #farm-game.cartridge .six-head{gap:4px}}
+#farm-game.cartridge>.farm-head{grid-area:1/1;visibility:hidden}
+#farm-game.cartridge>.farm-stage{grid-area:2/1;visibility:hidden}
+#farm-game.cartridge>.farm-deck{grid-area:3/1}
+#farm-game.cartridge:not(:has([data-six=field]))>.farm-deck,
+#farm-game.cartridge:has(.six-admin,.six-playlist:not([hidden]))>.farm-deck{visibility:hidden}
+#modal #farm-game.cartridge .six-head{
+  grid-area:1/1;height:auto;align-self:stretch;min-height:0;z-index:3;
+  padding:env(safe-area-inset-top,0px) 8px 0;background:#344f48 url("art/green-grain.png");
+  border-bottom:3px solid #293f3c;box-shadow:inset 0 -2px #8b9b70;
+}
+#modal #farm-game.cartridge .six-head button{
+  color:#ffefba;border-color:#233c34;background:#46655b;box-shadow:inset 0 2px #759681,0 2px #263c32;
+}
+#modal #farm-game.cartridge .six-display{
+  grid-area:2/1;width:100%;height:100%;align-self:stretch;contain:strict;overflow:hidden;
+  display:grid;place-items:center;
+}
+#modal #farm-game.cartridge .six-display canvas{
+  height:100%;width:100%;min-width:0;min-height:0;aspect-ratio:auto;
+}
+#modal #farm-game.cartridge .six-controls{
+  grid-area:3/1;position:relative;z-index:2;
+  height:auto;align-self:stretch;contain:size;border:0;padding:6px 10px;gap:5px;
+  background:#253f3a url("art/green-grain.png");box-shadow:inset 0 2px #81906a;
+}
+#modal #farm-game.cartridge .six-game[data-six=field] .six-controls{visibility:hidden;pointer-events:none}
+#modal #farm-game.cartridge .six-game[data-six=battle] .six-controls{
+  height:min(228px,44dvh);align-self:end;contain:none;position:absolute;inset:auto 0 0;padding:4px;
+}
+#modal #farm-game .six-game[data-six=say] .six-controls{justify-content:start;padding-bottom:0}
+#modal #farm-game .six-next{margin-top:auto;position:sticky;bottom:6px;flex:none}
+#modal #farm-game .six-head [data-resume]{position:absolute;top:70px;left:12px;font:18px var(--farm-pixel)}
+#modal #farm-game .six-admin{
+  position:absolute;z-index:9;inset:0;display:flex;flex-direction:column;gap:10px;
+  padding:22px 14px;overflow:auto;background:#14292b;color:#ffedbf;
+}
+#modal .six-admin>*{flex-shrink:0}
+#modal .six-chapters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#modal .six-confirm{
+  position:fixed;inset:0;display:grid;align-content:center;gap:20px;padding:30px;
+  background:#12292afb;z-index:10;
+}
+#modal #farm-game .six-playlist{z-index:7}
+@media(orientation:landscape) and (max-height:510px){
+  #farm-game.cartridge>.farm-deck{grid-area:2/1;align-self:end}
+  #modal #farm-game.cartridge .six-head button{min-height:34px;height:34px}
+  #modal #farm-game.cartridge .six-game .six-controls{
+    grid-area:2/1;align-self:end;position:absolute;bottom:0;right:0;left:auto;
+    width:38%;height:100%;contain:size;
+  }
+  #modal #farm-game.cartridge .six-game[data-six=battle] .six-controls{height:100%}
+  #modal #farm-game .six-speech{flex-direction:column}
+}

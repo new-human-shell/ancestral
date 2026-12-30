@@ -1,0 +1,88 @@
+"""Jump to chapters in mid-conversation without overwriting the player's save."""
+import os
+from pathlib import Path
+import runpy
+
+from playwright.sync_api import sync_playwright
+
+day = runpy.run_path(str(Path(__file__).with_name("farm-day.py")))
+
+
+def run(browser):
+    p, errors = day["household"](browser, 14, 15, vacation=True)
+    p.context.set_offline(True)
+    p.evaluate("""() => {
+        FarmLife.set('sixMusic','silent');
+        const farm=document.querySelector('#farm-game'),parent=farm.parentElement;
+        window.restored=()=>!modal.open&&farm.parentElement===parent&&
+            !farm.classList.contains('cartridge')&&!farm.querySelector('.six-game')&&
+            getComputedStyle(farm.querySelector('.farm-stage')).visibility==='visible';
+        window.saveData=()=>FarmLife.get('sixFeetApart',null);
+        window.mode=()=>modal.querySelector('.six-game').dataset.six;
+        window.line=()=>modal.querySelector('.six-speech')?.textContent;
+        window.pick=q=>{
+            const el=modal.querySelector(q);
+            if(!el||el.disabled)throw Error('Missing button '+q+' in '+mode());
+            el.click();
+        };
+        window.advance=()=>{
+            for(let i=0;i<100&&mode()==='say';i++)pick('.six-controls button');
+        };
+        FarmSixQuest.open(true);
+    }""")
+    initial = p.evaluate("line()")
+    # Earn a real checkpoint beyond the opening. Open chapter select on the
+    # next conversation, where a restart would otherwise rewind that save.
+    p.evaluate("advance()")
+    saved = p.evaluate("saveData()")
+    assert initial and saved["phase"] == "phone", (initial, saved)
+    p.evaluate("pick('.six-controls button')")
+    mid = p.evaluate("line()")
+    assert mid and mid != initial
+
+    def replay():
+        p.evaluate("""pick('[aria-label="Replay a scene"]')""")
+        assert p.locator(".six-admin").is_visible()
+
+    replay()
+    p.evaluate("pick('[data-begin]');pick('.six-confirm .six-primary')")
+    assert not p.locator(".six-admin").count()
+    assert p.evaluate("line()") == mid
+    replay()
+    p.evaluate("pick('[data-begin]');pick('[data-restart]')")
+    assert p.evaluate("line()") == initial
+    assert p.evaluate("saveData()") == saved
+
+    replay()
+    p.evaluate("pick('[data-chapter=final]')")
+    assert p.evaluate("mode()") == "stretch"
+    p.clock.run_for(3400)
+    p.evaluate("advance()")
+    assert "Face the man in the hood" in p.locator(".six-controls").inner_text()
+    assert p.evaluate("saveData()") == saved
+
+    replay()
+    p.evaluate("pick('[data-chapter=label]');advance()")
+    assert "Check the call log" in p.locator(".six-controls").inner_text()
+    # Carry the paradox past its own end-of-game save call.
+    p.evaluate("""() => {
+        for(let i=0;i<3;i++){
+            pick('.six-controls button');
+            advance();
+        }
+    }""")
+    assert "A good Wednesday" in p.locator(".six-controls").inner_text()
+    assert p.evaluate("saveData()") == saved
+    p.evaluate("pick('.six-controls button')")
+    p.clock.run_for(48)
+    assert p.evaluate("restored()")
+    assert p.evaluate("saveData()") == saved
+    assert not errors, errors
+    p.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        with pw.chromium.launch(executable_path=os.getenv("CHROMIUM")) as browser:
+            run(browser)
+    print("PASS chapter confirmation, final and paradox rehearsals, save and undock")

@@ -10,9 +10,9 @@ day = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 def run(browser):
     p, errors = day['household'](browser, 14, 15, vacation=True)
     p.context.set_offline(True)
+    p.evaluate(Path(__file__).with_name('six-path-driver.js').read_text())
     p.evaluate("""() => {
-      const old={map:1,seen:1,phase:'adventure',done:[10],wins:[],items:[],wear:{},falls:0};
-      FarmLife.set('sixFeetApart',old);
+      let old;
       FarmLife.set('sixMusic','silent');
       const frames=new Map();
       let t=performance.now(),id=0,battle;
@@ -37,7 +37,10 @@ def run(browser):
         b.click();
       };
       const visit=name=>{
-        check();pick('[aria-label="Replay a scene"]');label(name);tick();
+        check();pick('[aria-label="Replay a scene"]');
+        const tab=[...modal.querySelectorAll('.six-admin button[data-chapter]')].find(b=>b.textContent===name);
+        if(!tab)throw Error('Missing chapter '+name);
+        tab.click();tick();
         for(let i=0;i<420;i++){
           if(role()==='battle'||role()==='field')return;
           if(['stretch','reveal','storm'].includes(role()))tick();
@@ -46,9 +49,10 @@ def run(browser):
         throw Error(modal.innerText);
       };
       FarmSixQuest.open();
+      old=structuredClone(FarmLife.get('sixFeetApart'));
       for(const [name,total] of [['Roland Grise',6],['Hoggard High',8]]){
         visit(name);
-        pick('[data-map]');pick('[data-notes]');tick();
+        pick('#farm-homes');pick('[data-notes]');tick();
         for(let i=0;i<128&&role()==='notes';i++){
           if(modal.querySelector('[data-note-next]'))pick('[data-note-next]');
           else {pick('[data-note-action=hint]');pick('[data-note-move].six-primary');}
@@ -72,7 +76,7 @@ def run(browser):
       }
       for(const [name,place] of [['Spring concert','Roland Grise'],['The long hall','Hoggard']]){
         visit(name);
-        if(role()!=='field'||!modal.innerText.includes(place))throw Error(name+' '+modal.innerText);
+        if(role()!=='field'||!modal.querySelector('.six-head').textContent.includes(place))throw Error(name+' '+modal.innerText);
         check();
       }
       for(const [name,index,size] of [['The black cloud',11,5],['Modernity',10,7]]){
@@ -81,8 +85,9 @@ def run(browser):
         if(role()!=='battle'||s.encounter!==index||s.heroes.length!==size)throw Error(modal.innerText);
       }
       visit('Christmas break');
-      pick('[data-map]');pick('[data-waypoint="1"]');
-      for(let j=0;j<320&&role()==='field';j++)tick();
+      for(let j=0;j<320&&role()==='field';j++){sixPilot.step(1);tick();}
+      sixPilot.stop();
+      if(role()!=='say')throw Error('Sofa '+JSON.stringify(sixPilot.report()));
       for(let j=0;j<16&&role()==='say';j++)pick('.six-next');
       label('Record the whole song');tick();
       pick('[data-take-guide]');pick('[data-take-play]');pick('[data-take-play]');

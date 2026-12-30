@@ -5,15 +5,15 @@ window.FarmSixWalk=(()=>{
   const W=352,H=216,SCALE=2,round=Math.round,sin=Math.sin,cos=Math.cos;
   const ink='#19162d',wine='#702e49',pink='#ff6585',bronze='#9e5237',orange='#e99547',
     gold='#ffd357',white='#fff8d6',slate='#556086',silver='#acb8d3',cyan='#6efbea',deep='#19436a';
-  const dirs={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
   const clamp=(x,min,max)=>Math.max(min,Math.min(x,max));
   const dist=(x,y,u,v)=>Math.hypot(u-x,v-y);
   const facing=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';
   // One world pixel spans two canvas pixels, as in the bedroom and combat.
   // Keep the camera aligned to whole sprite pixels all the way through the gate.
-  function view(map,x,y,pad=0){
-    return {left:clamp(round(x-W/(2*SCALE)),0,map.w-W/SCALE),
-      top:clamp(round(y-68),pad/SCALE,map.h-(H+pad)/SCALE),scale:SCALE};
+  function view(map,x,y,pad=0,side=0,width=W){
+    const axis=(n,min,max)=>max<min?round((min+max)/2):clamp(round(n),min,max);
+    return {left:axis(x-W/(2*SCALE),side/SCALE,map.w-(width-side)/SCALE),
+      top:axis(y-68,pad/SCALE,map.h-(H+pad)/SCALE),scale:SCALE};
   }
   // Last frame of the portal walk. The other entrances are a narrow
   // auditorium aisle, the dock and the hall, with room to stand in pairs.
@@ -22,15 +22,15 @@ window.FarmSixWalk=(()=>{
   const young={2:[[332,233],[366,232]]};
   const friends=[['ramya',191,147],['mei',208,161],['jarrod',221,133],['luna',241,136],['gpt',267,150]];
 
-  function create({index,x,y,points,trigger,nearby,cast,encounter}){
+  function create({index,x,y,points,trigger,nearby,cast,encounter,roam}){
     const map=FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
-    let pad=0,cameraX=0,cameraY=0,face='up',held=null,selected=null,path=[],near=null,clock=0,moving=false;
+    let pad=0,side=0,width=W,cameraX=0,cameraY=0,face='up',held=null,path=[],near=null,clock=0,moving=false;
     let trail=[],companions=[];
     let arriving=x===map.spawn[0]&&y===map.spawn[1];
     // Count actual distance, so a slow phone, a menu or a blocked path never
-    // rolls extra encounters. Guided walks are handled separately on arrival.
+    // rolls extra encounters.
     const roaming=encounter&&index>=1&&index<=3;
     let untilEncounter=roaming?210+Math.random()*180:Infinity,lastEncounter;
     function free(u,v){
@@ -64,44 +64,7 @@ window.FarmSixWalk=(()=>{
     }
     function camera(){
       // Look a little farther into the room as the family comes into view.
-      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y,pad));
-    }
-    // A four-pixel flood, then visibility shortcuts. Blocked ground taps
-    // resolve to the closest reachable floor, even across a split doorway.
-    function route(tx,ty){
-      if(clear(x,y,tx,ty))return [[tx,ty]];
-      const step=4,w=Math.ceil(map.w/step),h=Math.ceil(map.h/step);
-      const sx=Math.floor(x/step),sy=Math.floor(y/step),ox=x-sx*step,oy=y-sy*step;
-      const prev=new Int32Array(w*h).fill(-2),queue=new Int32Array(w*h);
-      const start=sx+sy*w;
-      let best=start,cost=Infinity,first=0,last=1;
-      prev[start]=-1;queue[0]=start;
-      const offsets=[-1,1,-w,w,-w-1,-w+1,w-1,w+1];
-      while(first<last){
-        const j=queue[first++],a=ox+(j%w)*step,b=oy+Math.floor(j/w)*step;
-        const value=(tx-a)**2+(ty-b)**2;
-        if(value<cost){cost=value;best=j;}
-        if(cost<=8)break;
-        for(const off of offsets){
-          const k=j+off;
-          if(prev[k]!==-2)continue;
-          const u=ox+(k%w)*step,v=oy+Math.floor(k/w)*step;
-          if(!free(u,v)){prev[k]=-3;continue;}
-          if(Math.abs(k%w-j%w)>1||!clear(a,b,u,v))continue;
-          prev[k]=j;queue[last++]=k;
-        }
-      }
-      const reversed=[];
-      for(let j=best;j!==start;j=prev[j])reversed.push([ox+(j%w)*step,oy+Math.floor(j/w)*step]);
-      const result=[];
-      let a=x,b=y;
-      for(let i=reversed.length-1;i>=0;){
-        let j=i;
-        while(j>0&&clear(a,b,...reversed[j-1]))j--;
-        [a,b]=reversed[j];result.push([a,b]);i=j-1;
-      }
-      if(free(tx,ty)&&clear(a,b,tx,ty))result.push([tx,ty]);
-      return result;
+      ({left:cameraX,top:cameraY}=view(map,x,index===5?y-27:y,pad,side,width));
     }
     function seedTrail(){
       let best=[],score=-1;
@@ -142,51 +105,57 @@ window.FarmSixWalk=(()=>{
       if(trail.some(([a,b])=>!free(a,b)))seedTrail();
       camera();
     }
-    function stop(){held=null;selected=null;path=[];moving=false;}
-    function direction(dir){
-      if(!Object.hasOwn(dirs,dir)){held=null;return;}
-      selected=null;path=[];held=face=dir;
+    function stop(){held=null;path=[];moving=false;}
+    function direction(dx,dy){
+      const length=Math.hypot(dx,dy);
+      if(!length){held=null;return;}
+      path=[];face=facing(dx,dy);
+      held=[dx/length,dy/length];
+    }
+    function step(dx,dy){
+      if(held||moving)return;
+      const span=Math.max(1,Math.hypot(dx,dy));
+      path=[[x+dx*3/span,y+dy*3/span]];
     }
     function spot(p){
       return patrols.get(p.i)||map.points[p.i];
     }
-    function go(i){
-      const p=points().find(q=>q.i===i);
-      if(!p)return;
-      stop();selected=i;path=route(...spot(p));
-    }
     function tap(u,v){
-      u=u/SCALE+cameraX;v=v/SCALE+cameraY;
-      const pupil=classmates.find(q=>Math.abs(q.x-u)<12&&v>=q.y-31&&v<=q.y+4);
-      if(pupil&&points().some(p=>p.i===pupil.i))return go(pupil.i);
-      let best=null,min=Infinity;
+      const a=u/SCALE+cameraX,b=v/SCALE+cameraY;
+      const pupil=classmates.find(q=>Math.abs(q.x-a)<12&&b>=q.y-31&&b<=q.y+4);
+      // Only a nearby point responds to an interaction. Tapping the ground
+      // walks a straight line. There is no pathfinder around walls or guards.
       for(const p of points()){
-        const [a,b]=spot(p);
-        const dy=p.type==='friend'&&p.i===0?63:p.type==='boss'?48:p.type==='enemy'||p.type==='gate'?34:26;
-        if(Math.abs(a-u)>16||v<b-dy||v>b+8)continue;
-        const n=dist(u,v,a,b-dy*.35);
-        if(n<min){best=p;min=n;}
+        const [tx,ty]=spot(p),target=pupil?pupil.i===p.i:Math.abs(tx-a)<16&&b>=ty-43&&b<=ty+7;
+        if(!target)continue;
+        if(dist(x,y,tx,ty)<=(p.type==='boss'?31:20)&&clear(x,y,tx,ty)){
+          stop();face=facing(tx-x,ty-y);trigger(p.i);return;
+        }
+        stop();path=[[tx,ty]];return;
       }
-      if(best)return go(best.i);
-      if(index===5&&points().some(p=>p.i===0)&&friends.some(([,a,b])=>Math.abs(a-u)<12&&v>=b-26&&v<=b+4))return go(0);
-      if(teens.some(([a,b])=>Math.abs(a-u)<12&&v>=b-28&&v<=b+4)){
-        const i=2;
-        if(points().some(p=>p.i===i))return go(i);
-      }
-      stop();path=route(clamp(u,0,map.w-1),clamp(v,0,map.h-1));
+      stop();
+      const dx=u<14-side?-1:u>width-side-14?1:0,dy=v<14-pad?-1:v>H+pad-14?1:0;
+      if(dx||dy)return direction(dx,dy);
+      path=[[a,b]];
     }
     function advance(dt){
       moving=false;
-      let remaining=clamp(dt,0,.12)*89;
+      let remaining=clamp(dt,0,.12)*79;
       while(remaining>.001&&(held||path.length)){
         const dest=path[0],span=held?Infinity:dist(x,y,...dest);
         if(span<.01){path.shift();continue;}
-        const dx=held?dirs[held][0]:(dest[0]-x)/span,dy=held?dirs[held][1]:(dest[1]-y)/span;
-        const n=Math.min(remaining,span,.95),u=x+n*dx,v=y+n*dy;
-        face=held||facing(dx,dy);
-        if(!free(u,v)){path=[];break;}
+        const dx=held?held[0]:(dest[0]-x)/span,dy=held?held[1]:(dest[1]-y)/span;
+        const n=Math.min(remaining,span,.95);
+        let u=x+n*dx,v=y+n*dy;
+        face=facing(dx,dy);
+        if(!clear(x,y,u,v)){
+          // A diagonal against a locker slides along it, never through it.
+          if(held&&dx&&dy&&clear(x,y,u,y))v=y;
+          else if(held&&dx&&dy&&clear(x,y,x,v))u=x;
+          else{path=[];break;}
+        }
         arriving=false;place(u,v);moving=true;remaining-=n;
-        if(roaming&&selected===null)untilEncounter-=n;
+        if(roaming&&(!roam||roam()))untilEncounter-=n;
         if(span<=n)path.shift();
       }
     }
@@ -195,7 +164,7 @@ window.FarmSixWalk=(()=>{
         if(p.type!=='enemy')continue;
         const [a,b]=map.points[p.i];
         const [u,v]=spot(p);
-        if(p.i===selected)continue;
+
         const phi=clock*.86+p.i*2;
         const tx=a+round(18*sin(phi)),ty=b+round(7*sin(2*phi));
         if(clear(a,b,tx,ty)&&clear(u,v,tx,ty))patrols.set(p.i,[tx,ty]);
@@ -209,19 +178,17 @@ window.FarmSixWalk=(()=>{
         if(n>24)busy.delete(p.i);
         if(n>(p.type==='boss'?31:20)||!clear(x,y,u,v))continue;
         if(n<min){min=n;closest=p.i;}
-        if(p.i===selected)action=p;
-        else if(selected===null&&!action&&p.type==='enemy'&&n<12&&!p.locked&&!busy.has(p.i)&&moving)action=p;
+        if(!action&&p.type==='enemy'&&n<15&&!p.locked&&!busy.has(p.i)&&moving)action=p;
       }
       if(closest!==near){near=closest;nearby(near);}
       if(!playing)return;
       if(action){
-        const [a,b]=spot(action),guided=selected!==null;
+        const [a,b]=spot(action);
         face=facing(a-x,b-y);stop();
         if(action.type==='enemy')busy.add(action.i);
         if(action.type==='enemy'||action.type==='boss')untilEncounter=Math.max(untilEncounter,210);
-        trigger(action.i,guided);
-      }else if(selected!==null&&!path.length)selected=null;
-      else if(moving&&selected===null&&closest===null&&untilEncounter<=0){
+        trigger(action.i);
+      }else if(moving&&closest===null&&untilEncounter<=0){
         stop();
         untilEncounter=340+Math.random()*250;
         lastEncounter=FarmSixBattle.roaming(index,lastEncounter);
@@ -349,15 +316,18 @@ window.FarmSixWalk=(()=>{
         box(u-3,y-6,7,7,deep,silver);box(u-5,y-2,11,8,slate,silver);
         r(u-1,y+1,3,2,white);r(u,y+3,1,1,white);
       }
-      if(selected===p.i||near===p.i){
+      if(near===p.i){
         const y=v-height-7+bob;
         f([[u-6,y],[u+7,y],[u,y+8]],ink);f([[u-4,y+1],[u+5,y+1],[u,y+6]],cyan);
       }
     }
     function paint(d,t,dt,speaker,lights,list,playing){
       d.save();d.imageSmoothingEnabled=false;
-      pad=(d.canvas.height-H)/2;camera();
-      d.beginPath();d.rect(0,-pad,W,H+pad*2);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
+      pad=(d.canvas.height-H)/2;side=d.canvas.sixLeft||0;width=d.canvas.width;camera();
+      if(width>map.w*SCALE||d.canvas.height>map.h*SCALE){
+        d.fillStyle=ink;d.fillRect(-side,-pad,width,d.canvas.height);
+      }
+      d.beginPath();d.rect(-side,-pad,width,H+pad*2);d.clip();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t,lights);
       const a=FarmPlacesArt.kit(d.canvas);
       if(playing)trailMarks(a,t);
@@ -370,7 +340,7 @@ window.FarmSixWalk=(()=>{
       for(const p of list){
         if(p.type==='talk'||!playing&&p.type==='memory')continue;
         const [u,v]=spot(p);
-        if(u>cameraX-36&&u<cameraX+W/SCALE+36&&v>=cameraY-pad/SCALE-10&&v<cameraY+(H+pad)/SCALE+54)actors.push({p,x:u,y:v});
+        if(u>cameraX-side/SCALE-36&&u<cameraX+(width-side)/SCALE+36&&v>=cameraY-pad/SCALE-10&&v<cameraY+(H+pad)/SCALE+54)actors.push({p,x:u,y:v});
       }
       actors.sort((a,b)=>a.y-b.y);
       for(const actor of actors){
@@ -402,12 +372,33 @@ window.FarmSixWalk=(()=>{
     // Hold the field camera through an encounter. Keep the campus under
     // the party and hide navigation markers while the player picks moves.
     function backdrop(d,t){
-      pad=(d.canvas.height-H)/2;camera();
+      pad=(d.canvas.height-H)/2;side=d.canvas.sixLeft||0;width=d.canvas.width;camera();
+      if(width>map.w*SCALE||d.canvas.height>map.h*SCALE){
+        d.fillStyle=ink;d.fillRect(-side,-pad,width,d.canvas.height);
+      }
       d.save();d.scale(SCALE,SCALE);d.translate(-cameraX,-cameraY);
       map.draw(d,t);d.restore();
     }
+    function overview(d,t,target){
+      const h=d.canvas.height,top=(216-h)/2;
+      const zoom=Math.min(338/map.w,(h-20)/map.h);
+      const left=(352-zoom*map.w)/2,up=108-zoom*map.h/2;
+      d.save();d.fillStyle=ink;d.fillRect(-(d.canvas.sixLeft||0),top,d.canvas.width,h);
+      d.translate(left,up);d.scale(zoom,zoom);map.draw(d,t);
+      d.restore();
+      const dot=(u,v,c,r)=>{
+        const cx=round(left+zoom*u),cy=round(up+zoom*v);
+        d.fillStyle=ink;d.fillRect(cx-r-1,cy-r-1,2*r+3,2*r+3);
+        d.fillStyle=c;d.fillRect(cx-r,cy-r,r*2+1,r*2+1);
+      };
+      for(const p of points()){
+        if(p.type==='chest')continue;
+        dot(...spot(p),p.i===target?gold:p.type==='enemy'?pink:white,p.i===target?4:2);
+      }
+      dot(x,y,cyan,round(4+sin(t*6)));
+    }
     place(x,y);
-    return {draw,backdrop,go,tap,direction,stop,moveTo,position:()=>[round(x),round(y)]};
+    return {draw,backdrop,overview,tap,direction,step,stop,moveTo,position:()=>[round(x),round(y)]};
   }
   return {create,view,arrival,scale:SCALE};
 })();

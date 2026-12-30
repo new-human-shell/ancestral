@@ -99,7 +99,7 @@ window.FarmSixMontage=(()=>{
     const {r,line,f,e}=a;
     room(d,0,8,9,s+4);
     // Pick up the loose controller painted on the bedroom floor.
-    d.drawImage(d.canvas,246,146,66,36,89,73,33,18);
+    d.drawImage(d.canvas,246+(d.canvas.sixLeft||0),146+(d.canvas.height-216)/2,66,36,89,73,33,18);
     r(0,0,W,H,'#25174861');
     // Both controllers are in. Two tiny ships dip under a flight of stars.
     r(55,14,40,27,'#171733');

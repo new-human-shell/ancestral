@@ -46,8 +46,15 @@ def run(browser):
         for r in (scene, button):
             assert 0 <= r['x'] < r['x'] + r['width'] <= width + 1, r
             assert 0 <= r['y'] < r['y'] + r['height'] <= height + 1, r
-        assert (scene['y'] + scene['height'] <= button['y'] or
-                scene['x'] + scene['width'] <= button['x']), (scene, button)
+        # The native landscape deck overlays the world. The full action
+        # frame must remain clear of it, including the rightmost enemy.
+        page.wait_for_function("""() => {
+            const c=modal.querySelector('.six-display canvas'),r=c.getBoundingClientRect();
+            return Math.abs(c.width*r.height/r.width-c.height)<=5;
+        }""")
+        right = game.locator('.six-display canvas').evaluate(
+            'c=>c.getBoundingClientRect().left+(352+c.sixLeft)*c.clientWidth/c.width')
+        assert scene['y'] + scene['height'] <= button['y'] or right <= button['x'], (scene, button)
 
     game.locator('[data-music]').tap()
     assert 'YouTube' not in game.inner_text()

@@ -73,10 +73,13 @@ window.FarmGame=(()=>{
     for(const dir of Object.keys(directions)){
       const b=button('farm-'+dir,'Walk '+dir,'farm-direction farm-'+dir);
       b.dataset.dir=dir;b.append(element('span','farm-arrow'));pad.append(b);
-      b.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType&&available()){walk(...directions[dir],5);paint();}});
+      b.addEventListener('click',e=>{if(e.detail===0&&!e.pointerType){
+          if(cartridge?.ready())cartridge.step(...directions[dir]);
+          else if(available()){walk(...directions[dir],5);paint();}
+        }});
     }
     pad.addEventListener('pointerdown',e=>{
-      if(!available()||e.button!==0||padPointer!==null)return;
+      if(!canSteer()||e.button!==0||padPointer!==null)return;
       e.preventDefault();padPointer=e.pointerId;pad.setPointerCapture(padPointer);steer(e);
     });
     pad.addEventListener('pointermove',steer);
@@ -97,6 +100,11 @@ window.FarmGame=(()=>{
     system.append(guide,start);
     const previous=controllerButton('zl','ZL','ZL · Previous tool','farm-shoulder shoulder-l',()=>cycleTool(-1));
     const next=controllerButton('zr','ZR','ZR · Next tool','farm-shoulder shoulder-r',()=>cycleTool(1));
+    // A cartridge action can replace the deck with a menu on pointerup.
+    // Prevent the compatibility click from hitting the newly exposed row.
+    deck.addEventListener('touchstart',e=>{
+      if(cartridge?.ready()&&e.cancelable)e.preventDefault();
+    },{passive:false});
     deck.dir='ltr';deck.setAttribute('role','group');deck.setAttribute('aria-label','Farm controller');
     deck.append(previous,prompt,next,pad,system,faces);root.append(head,stage,deck);document.body.append(root);
     root.addEventListener('contextmenu',e=>e.preventDefault());
@@ -110,28 +118,55 @@ window.FarmGame=(()=>{
   }
   function controllerButton(id,cap,label,cls,onPress){
     const b=button('farm-'+id,label,cls);b.textContent=cap;b.title=label;
+    const usable=()=>available()||!!cartridge?.ready();
+    const use=()=>cartridge?.ready()?cartridge.press(id):onPress();
     // Secondary touches do not reliably synthesize clicks in mobile WebViews.
     // Keep each thumb's pointer independent, while retaining ordinary keyboard/AT clicks.
     let touch=null,lastRelease=-Infinity;
     b.addEventListener('pointerdown',e=>{
-      if(!available()||e.pointerType==='mouse'||e.button!==0||touch!==null)return;
+      if(!usable()||e.pointerType==='mouse'||e.button!==0||touch!==null)return;
       e.preventDefault();touch=e.pointerId;b.setPointerCapture(touch);b.classList.add('pressed');
     });
     function finish(e,activate){
       if(e.pointerId!==touch)return;
       touch=null;lastRelease=performance.now();b.classList.remove('pressed');
-      if(activate&&available()&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))onPress();
+      if(activate&&usable()&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))use();
     }
     b.addEventListener('pointerup',e=>finish(e,true));
     b.addEventListener('pointercancel',e=>finish(e,false));
     b.addEventListener('lostpointercapture',e=>finish(e,false));
     b.addEventListener('click',e=>{
       const synthetic=!e.detail&&!e.pointerType;
-      if(available()&&(synthetic||e.pointerType==='mouse'||performance.now()-lastRelease>500))onPress();
+      if(usable()&&(synthetic||e.pointerType==='mouse'||performance.now()-lastRelease>500))use();
     });
     return b;
   }
   function available(){return playing&&!paused&&!document.hidden&&!document.querySelector('dialog[open]');}
+  let cartridge=null;
+  const canSteer=()=>available()||!!cartridge?.ready();
+  // The same stage, deck and touch targets run both the farm and the cartridge.
+  // Move the live shell into the open dialog so native modal focus and Android
+  // Back keep working. Leave the outside world and all its inputs suspended.
+  function dock(game,hooks){
+    if(!ui||ui.root.hidden)return ()=>{};
+    const {root,prompt}=ui,anchor=document.createComment('farm');
+    clearInput();root.before(anchor);game.before(root);root.append(game);
+    root.classList.add('cartridge');
+    const old=prompt.textContent;
+    cartridge=hooks;
+    const observer=new MutationObserver(()=>{
+      if(cartridge===hooks&&hooks.ready()&&prompt.textContent!==hooks.prompt())prompt.textContent=hooks.prompt();
+    });
+    observer.observe(prompt,{childList:true});
+    hooks.update=()=>{if(hooks.ready())prompt.textContent=hooks.prompt();};
+    return ()=>{
+      observer.disconnect();
+      if(cartridge!==hooks)return;
+      clearInput();cartridge=null;
+      root.classList.remove('cartridge');prompt.textContent=old;
+      game.remove();anchor.replaceWith(root);
+    };
+  }
   function releasePad(tapped=false){
     if(padPointer===null)return;
     const pointer=padPointer;padPointer=null;end('p'+pointer,tapped);
@@ -141,7 +176,7 @@ window.FarmGame=(()=>{
     if(e.pointerId!==padPointer)return;
     const box=ui.pad.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
     const reach=parseFloat(getComputedStyle(ui.pad).getPropertyValue('--pad-reach'));
-    if(!available()||x< -reach||y< -reach||x>box.width+reach||y>box.height+reach){releasePad();return;}
+    if(!canSteer()||x< -reach||y< -reach||x>box.width+reach||y>box.height+reach){releasePad();return;}
     const dx=x-box.width/2,dy=y-box.height/2,key='p'+e.pointerId;
     if(Math.hypot(dx,dy)<box.width*.14){end(key);return;}
     // Eight equal sectors. Each diagonal presses both neighboring arrows.
@@ -153,7 +188,7 @@ window.FarmGame=(()=>{
   }
   function clearInput(){pendingStep=null;releasePad();held.clear();selected=null;route=[];destination=null;moving=false;player.walking=false;player.stride=0;updatePad();}
   function begin(key,vector){
-    FarmFollow.stop();if(key!=='edge')held.delete('edge');standUp();selected=null;
+    if(!cartridge){FarmFollow.stop();if(key!=='edge')held.delete('edge');standUp();selected=null;}
     pendingStep=held.size?null:key;
     held.delete(key);held.set(key,vector);route=[];destination=null;updatePad();
   }
@@ -164,6 +199,7 @@ window.FarmGame=(()=>{
     // on a slow tablet. Give it one small step. Never step on cancellation.
     if(pendingStep!==key)return;
     pendingStep=null;
+    if(cartridge&&tapped&&vector&&cartridge.ready())cartridge.step(...vector);
     if(tapped&&vector&&available()&&!FarmHands.busy){
       logWalk(walk(...vector,2));updateNear();centerCamera();updateHud();paint();
     }
@@ -173,6 +209,7 @@ window.FarmGame=(()=>{
     moveX=moveY=0;
     for(const [x,y] of held.values()){if(x)moveX=x;if(y)moveY=y;}
     if(!ui)return;
+    if(cartridge?.ready())cartridge.steer(moveX,moveY);
     ui.pad.querySelectorAll('[data-dir]').forEach(el=>{
       const [x,y]=directions[el.dataset.dir];
       el.classList.toggle('pressed',x*moveX+y*moveY>0);
@@ -1835,6 +1872,9 @@ window.FarmGame=(()=>{
       if(past&&warned!==past&&!modal.open)note('Careful! That’s you. Keep your distance.',3);
       warned=past;
       if(now-lastPaint>(scene==='outside'&&!moving&&!who?140:who?25:40)||moving||held.size){updateHud();paint();lastPaint=now;}
+    }else if(cartridge?.ready()){
+      // The cartridge consumes the same held pointer on its own animation frame.
+      pendingStep=null;
     }else if(held.size||destination)clearInput();
     window.FarmTogether?.motion();
     frameRequest=requestAnimationFrame(tick);
@@ -2584,5 +2624,5 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {dock,releaseControls:clearInput,joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
