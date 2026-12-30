@@ -139,65 +139,25 @@ window.FarmSixArt=(()=>{
     }
     if(u.cough){l(9,-19,11,-20-u.breeze,ice);r(9,-17,2,1,white);}
   }
-  // The silver-edged weather from the farm, gathered into a thunderhead.
-  // Each bank rises on a different beat, while one fissure stays unbroken.
+  // One cloud silhouette throughout the game. No permanent lightning,
+  // luminous piping, face or sprout grows out of the smoke itself.
   const soot='#0b0d1b',ash='#181829',dusk='#29273d',slate='#433f5f',
     mist='#737592',edge='#c8cee3',indigo='#1f3674',lapis='#3157b5',iris='#87abff';
   function storm(a,u){
-    const {e,r,f,l,star,path}=a,{t,hit,atk,cast,win,down}=u;
-    const wind=t*2.4,charge=cast||atk||win;
+    const {e,r,l}=a,{t,down}=u;
     e(0,0,29,3,'#0b0d1b88');
-    for(let i=0;i<6;i++){
-      const k=(t*(charge?.84:.5)+i*.167)%1;
-      const x=round((i%2?1:-1)*(11+3*i)+sin(k*5+i)*5),y=-31+round(29*k);
-      if(!down){
-        e(x,y,2,3,bronze);r(x-1,y-2,2,4,gold);r(x,y-2,1,2,cream);
-        if(i%3===0){l(x,y-3,x+3,y-5,moss,2);r(x+2,y-5,3,2,lime);}
-      }
+    if(!down)for(let i=0;i<5;i++){
+      const k=(t*.5+i*.2)%1,x=round((i%2?1:-1)*(8+3*i)+sin(k*5+i)*5);
+      const y=-35+round(33*k*k);
+      e(x,y,2,3,bronze);r(x-1,y-2,2,3,gold);r(x,y-2,1,1,cream);
     }
-    const banks=[[-34,-33,9,8],[-23,-42,13,14],[-12,-51,12,14],
-      [4,-53,17,17],[20,-45,12,12],[29,-40,12,13],[36,-32,7,7],
-      [-16,-32,14,12],[0,-36,18,16],[17,-33,12,10]];
-    a.d.save();a.d.translate(hit?2:0,round(sin(wind)*2)+(down?17:0));
-    for(const [i,[x,base,w,h]] of banks.entries()){
-      const y=base+round(sin(wind+i)*1.5),v=down?round(h*.7):h;
-      e(x,y,w,v,hit?rose:edge);
-      e(x,y+1,w-1,v,mist);e(x+1,y+2,w-1,v,slate);
-      e(x-1,y+4,w-1,v-1,dusk);e(x,y+6,w-1,v-1,ash);
-      e(x+1,y+7,w-3,v-2,soot);
-      if(i%2===0){l(x-w+4,y-v+4,x-2,y-v+1,edge);r(x+2,y-v+1,2,1,mist);}
-    }
-    for(let i=0;i<15;i++){
-      const q=(t*.71+i*.132)%1,x=round((i%2?-1:1)*(10+31*q)),y=-24-(i*3%17)+round(sin(i+wind)*2);
-      r(x-2,y,round(6-4*q),1,i%3?dusk:mist);
-    }
-    // A golden seed splits as the weather gathers.
-    const sway=round(sin(wind)*2);
-    l(4,-65,6+sway,-74,soot,3);l(5,-66,7+sway,-73,gold);
-    f([[6+sway,-70],[0,-70],[-6,-75],[-6,-78],[2,-77]],moss);
-    l(-5,-77,3,-72,lime);l(-4,-76,0,-76,lemon);
-    f([[6+sway,-71],[10,-78],[20,-79],[16,-73],[10,-70]],green);
-    l(8,-72,18,-78,lime);r(13,-77,4,1,lemon);
-    if(!down){
-      const j=charge?round(3*sin(t*13)):0;
-      const arc=[4,-63,-4+j,-48,4,-48,-8,-34,0,-34,-5+j,-26,0,-26,-8,charge?-2:-14];
-      path(arc,charge?lapis:indigo,4);
-      path(arc.map((p,i)=>p+(i%2?0:1)),ice,2);
-      path(arc.map((p,i)=>p+(i%2?0:1)),white);
-      star(-3+j,-47,charge?4:2,white);star(-6,-33,2,mint);
-      if(charge)star(-7,-3,4,white);
-      for(let i=0;i<5;i++){
-        const q=(t*.74+i/5)%1;
-        star(round(29*cos(q*6.28)),round(-44+18*sin(q*6.28)),i%2?1:2,charge?gold:iris);
-      }
-    }
-    a.d.restore();
+    FarmWeather.drawCloud(a.d,u.hit?2:0,-44+(down?17:round(sin(t*2.4)*2)),92,t);
   }
-  // The small thunderhead travels at shoulder height. A seed tumbles out
-  // every few seconds, bounces and puts out a pair of leaves at ground level.
+  // The party cloud is the farm weather at the same human scale. Only
+  // an occasional falling seed appears outside the moving smoke.
   function weather(a,u){
-    const {e,r,l,f,path,star}=a,{t}=u;
-    const bob=round(sin(t*2.7)*2),wind=round(2*cos(t*3.2));
+    const {e,r,l,star}=a,{t}=u;
+    const bob=round(sin(t*2.7)*2);
     e(0,0,8+bob,2,'#17122d55');
     const fall=t%4.8;
     if(fall<1.5){
@@ -210,19 +170,7 @@ window.FarmSixArt=(()=>{
         if(fall>1.3)star(x+2,y-4,1,cream);
       }
     }
-    a.d.save();a.d.translate(0,-20+bob);
-    for(const [x,y,w,h] of [[-10,1,5,4],[-5,-3,6,6],[3,-4,7,7],[10,0,5,5],[-2,1,9,6]]){
-      const v=y+round(sin(3*t+x));
-      e(x,v,w,h,soot);e(x,v-1,w-1,h-1,edge);e(x,v,w-1,h-1,slate);
-      e(x,v+1,w-1,h-2,ash);e(x,v+2,w-2,h-2,soot);
-    }
-    l(-16+wind,5,-7,5,slate);r(-12+wind,7,4,1,mist);
-    const arc=[2,-7,-1,-1,2,-1,-3,6];
-    path(arc,lapis,2);path(arc,ice);
-    if(u.talk||sin(5*t)>.92)star(0,-1,u.talk?2:1,white);
-    f([[2,-8],[1,-13],[-4,-14],[-2,-11]],moss);l(-3,-14,1,-11,lime);
-    f([[2,-9],[4,-14],[9,-15],[7,-11]],green);l(3,-11,7,-14,lemon);
-    a.d.restore();
+    FarmWeather.drawCloud(a.d,0,-20+bob,36,t);
   }
   // Large field reveal. Draw the eyes and hanging jewel in screen space
   // relative to the head so the earring stays on the right of the picture.
@@ -381,8 +329,8 @@ window.FarmSixArt=(()=>{
   function thunderhead(a,u,reveal){
     if(!(reveal>0))return storm(a,u);
     if(reveal>=1)return sower(a,u);
-    const {d,path,star}=a,k=reveal*reveal*(3-2*reveal),gap=round(57*k);
-    // Open the cloud along the shape of its lightning. Both halves
+    const {d}=a,k=reveal*reveal*(3-2*reveal),gap=round(57*k);
+    // Open the cloud at the center of the smoke. Both halves
     // roll down and out as the figure behind them comes into view.
     const seam=[4,-94,4,-63,-4,-48,4,-48,-8,-34,0,-34,-5,-26,0,-26,-8,-14,0,4];
     function clip(points){
@@ -397,7 +345,6 @@ window.FarmSixArt=(()=>{
       d.save();d.globalAlpha*=Math.min(1,2.4*(1-k));
       d.translate(gap*side,round(12*k));d.save();clip([...seam,side*54,4,side*54,-94]);
       storm(a,u);d.restore();
-      path(seam.slice(2,-2),iris,2);path(seam.slice(2,-2),white);star(-4,-48,3,gold);
       d.restore();
     }
   }
@@ -410,11 +357,12 @@ window.FarmSixArt=(()=>{
   // at one screen pixel per sprite pixel, and hide them from behind.
   function harvest(a,u){
     const {d,e,r,l,f,path,star}=a,{t,down,rear}=u;
-    if(!down)d.translate(0,-2+round(1.6*sin(t*2.7)));
+    if(!down)d.translate(0,u.walk?-Math.abs(round(sin(t*11.9))):-2+round(1.6*sin(t*2.7)));
     for(const k of [-1,1]){
       d.save();d.scale(k,1);
+      d.save();if(u.walk)d.translate(0,Math.round(k*sin(t*11.9)*2));
       f([[0,-12],[5,-10],[4,-7],[6,-3],[8,0],[2,0],[1,-6]],raven);
-      l(3,-9,4,-4,quill);r(3,-5,2,1,edge);
+      l(3,-9,4,-4,quill);r(3,-5,2,1,edge);d.restore();
       const x=10+(k>0?u.reach:0),y=-9-(u.cast?5:0);
       l(7,-17,x-1,y-1,raven,3);l(8,-17,x,y,quill);
       l(x,y,x+2,y-2,lightBlue);r(x-1,y+1,3,1,steel);
@@ -426,6 +374,9 @@ window.FarmSixArt=(()=>{
     }
     f([[-7,-20],[7,-20],[5,-10],[-5,-10]],raven);
     r(-4,-17,9,5,plume);r(-4,-16,4,2,shadowBlue);r(1,-16,3,2,quill);
+    // More readable layered armor and shoulder feather edges at field scale.
+    path([-10,-21,-7,-19,-4,-18,0,-17,4,-18,7,-19,10,-21],shadowBlue);
+    r(-6,-14,2,1,steel);r(4,-14,2,1,steel);r(-2,-13,4,1,quill);
     r(-5,-11,11,1,steel);r(-1,-12,3,3,edge);r(0,-11,1,1,navy);
     path([-9,-21,0,-16,9,-21],quill,2);
     for(const k of [-1,1])for(let i=1;i<=4;i++)r(k*2*i,-16-i,1,2,i%2?ice:steel);
@@ -453,7 +404,8 @@ window.FarmSixArt=(()=>{
       f([[-6,3],[6,3],[3,jaw+2],[-3,jaw+2]],raven);
       r(-4,4,9,jaw-3,lip);r(-3,5,7,jaw-5,wine);
       for(let x=-3;x<=3;x+=2){r(x,4,1,1,tooth);r(x+1,jaw,1,1,tooth);}
-      r(-1,8,3,1,quill);
+      r(-1,8,3,1,quill);r(-2,9,4,1,lightBlue);
+      r(-5,3,1,1,shadowBlue);r(5,3,1,1,shadowBlue);
       r(8,2,1,4,steel);r(7,5,3,2,edge);r(8,6,1,1,white);
     }else{
       path([-6,-6,-3,3,-1,-4,2,5,6,-5],plume,2);
@@ -525,7 +477,7 @@ window.FarmSixArt=(()=>{
     const u=state(id,t,options),a=brush(d);
     d.save();d.translate(round(x),round(y));
     d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.cough?u.bob:u.win?round(u.bob/2):u.bob);
-    if(id==='cloud'||id==='yhwh'){d.translate(24,46);d.scale(.52,.52);storm(a,u);}
+    if(id==='cloud'||id==='yhwh'){FarmWeather.drawCloud(d,24,24,48,0,true);}
     else if(id==='gpt')automaton(a,u);
     d.restore();
   }
@@ -607,3 +559,4 @@ window.FarmSixArt=(()=>{
   }
   return {draw,portrait,shade,useCast};
 })();
+

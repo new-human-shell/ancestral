@@ -158,8 +158,13 @@ window.FarmSixChurch=(()=>{
     if(actor.face!=='up')FarmWeBooks.draw(p,x+(actor.face==='left'?-6:6),y-11,'genesis');
   }
   function player(d,actor,t){
+    // Walking uses the embodied figure and the same gait as everyone else.
+    // At rest, briefly drift into the familiar seed-cloud; return to the
+    // embodied form as soon as the player moves. A quiet hover otherwise.
+    const cloud=!actor.walking&&t%18>=14;
     FarmSixArt.draw(d,'yhwh',actor.x,actor.y,t,{face:actor.face||'down',
-      look:actor.walking?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:actor.walking?1:.8});
+      look:cloud?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:cloud?1:.84});
   }
   return {tally,canPlay,active,open,meet,keeper,player};
 })();
+

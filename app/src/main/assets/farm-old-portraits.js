@@ -15,67 +15,73 @@ window.FarmOldPortraits=(()=>{
   }
 
   function skeleton(a){
-    const {r,e,f,line,box}=a,blue='#687ba6',shade='#a3b9cc',bone='#f2efdd';
-    const brass='#dc7829',amber='#faaf24',gold='#ffdd56',shine='#fff9ac',copper='#873724';
-    a.fade(0,48,['#0f0c27','#130e30','#1c1740','#292050','#38295f']);
-    stars(a,76);
-    star(a,4,7,'#99e4ff');star(a,35,10,'#ffd891',2);star(a,43,41,'#cec2fe');
-    // Three neck joints and a formal collar, even after all these years.
-    f([[0,48],[0,44],[8,39],[21,36],[35,43],[38,48]],ink);
-    f([[0,48],[5,43],[12,39],[23,39],[27,43],[19,48]],blue);
-    for(let y=34;y<44;y+=4){
-      box(10,y,11,5,shade,ink);r(13,y+2,6,2,bone);
+    const {r,e,f,line}=a,black='#050505',deep='#28291f',dark='#535344',
+      shadow='#777958',bone='#a8a67a',ivory='#d0c58d',lit='#e2d5a1',
+      tarnish='#4e3a16',brass='#8f6b22',gold='#c4a247',shine='#e5cf79';
+    // A little weather-beaten three-quarter skull. The empty eyes and
+    // looming brass bell are the joke, not a cartoon face or a costume.
+    r(0,0,48,48,black);
+    f([[3,9],[7,4],[14,2],[21,3],[25,7],[28,13],[29,19],[25,24],
+       [23,27],[23,30],[19,34],[13,32],[9,27],[5,23],[2,16]],deep);
+    f([[4,9],[9,5],[15,3],[21,4],[25,8],[28,15],[26,21],[22,24],
+       [9,25],[5,21],[3,15]],shadow);
+    f([[5,10],[9,6],[15,4],[21,5],[24,9],[26,15],[24,19],[19,20],
+       [16,25],[9,23],[5,18]],bone);
+    f([[7,10],[11,6],[16,5],[20,7],[22,11],[23,15],[20,17],[16,16],
+       [13,20],[8,18]],ivory);
+    f([[9,9],[13,7],[16,7],[19,10],[18,14],[15,16],[11,14]],lit);
+    // Dither only the bony planes. Deep black sockets remain empty.
+    for(let j=0;j<70;j++){
+      const x=6+FarmArt.noise(j,17)%19,y=5+FarmArt.noise(j,29)%15;
+      if(((x-15)/10)**2+((y-12)/8)**2<1&&((x+y)%3===0))
+        r(x,y,1,1,j%3===0?shadow:bone);
     }
-    f([[5,40],[11,39],[16,44],[22,39],[28,42],[24,48],[10,48]],bone);
-    f([[10,42],[16,44],[22,42],[22,48],[16,46],[10,48]],'#bc3556');
-    box(14,43,5,5,'#ed654b',ink,'#ffac73');
-    // Squint, cheekbones, articulated jaw.
-    e(15,19,15,15,ink);e(15,18,14,14,blue);e(16,17,13,12,shade);
-    e(17,16,12,11,bone);e(14,11,7,4,white);
-    f([[5,20],[8,16],[10,22],[9,27],[6,25]],'#d7d4cd');
-    f([[9,26],[26,21],[30,25],[29,28],[27,29],[27,34],[24,38],[15,39],[10,35]],ink);
-    f([[11,26],[24,25],[25,33],[24,36],[17,37],[13,33]],shade);
-    f([[11,25],[17,29],[22,28],[22,35],[18,37],[16,35],[15,31]],bone);
-    f([[8,19],[11,15],[16,16],[20,19],[17,25],[11,25],[8,23]],ink);
-    f([[22,19],[27,14],[29,16],[29,21],[26,24],[23,23]],ink);
-    f([[8,17],[12,14],[20,18],[19,20],[12,17]],shade);
-    line(22,18,26,14,shade);
-    r(14,19,3,4,white);r(15,20,2,2,navy);r(26,18,2,3,white);r(27,18,1,2,navy);
-    line(18,19,18,23,bone);line(21,19,22,23,bone);
-    f([[19,24],[21,21],[24,26],[22,27],[21,25],[18,27]],ink);
-    f([[9,26],[15,24],[19,27],[25,26],[27,23],[29,26],[25,29],[16,29]],bone);
-    line(12,25,15,26,white);
-    f([[15,27],[19,29],[27,27],[26,34],[22,36],[17,34]],ink);
-    for(const [x,y] of [[16,28],[19,29],[22,29],[25,28]]){
-      r(x,y,2,3,white);r(x,y+4,2,2,bone);
+    f([[5,21],[9,26],[12,27],[13,30],[19,32],[23,30],[25,27],[24,22]],dark);
+    f([[9,28],[12,28],[14,31],[19,33],[22,31],[23,27],[19,28]],bone);
+    f([[7,19],[11,16],[16,17],[19,21],[17,25],[12,27],[8,24]],dark);
+    f([[8,20],[12,17],[15,18],[17,21],[16,24],[13,25],[10,24]],black);
+    f([[21,15],[25,12],[29,15],[29,19],[26,22],[22,21]],dark);
+    f([[22,16],[25,14],[27,16],[27,19],[25,21],[22,20]],black);
+    line(8,24,12,27,ivory);line(23,22,27,20,bone);
+    f([[19,22],[21,20],[23,24],[22,27],[20,25],[18,26]],black);
+    f([[13,28],[17,27],[20,29],[23,27],[23,30],[20,32],[17,31]],deep);
+    for(const [x,y] of [[14,28],[16,28],[18,29],[20,29],[22,28]])r(x,y,1,2,bone);
+    line(14,31,20,33,shadow);
+    // A mouthpiece and bent brass tube; the very broad bell is seen
+    // front-on, like a dim gold disc with a dark concave mouth.
+    line(22,30,28,34,tarnish,4);line(22,30,28,34,gold,2);
+    f([[27,32],[34,34],[37,31],[43,32],[47,38],[46,44],[41,47],
+       [35,47],[30,42]],tarnish);
+    f([[27,33],[35,36],[38,33],[42,34],[45,39],[44,44],[41,46],
+       [35,45],[31,41]],brass);
+    line(26,32,35,39,shine,2);line(26,34,33,42,brass,2);
+    e(39,39,9,8,tarnish);e(39,39,8,7,gold);e(39,38,7,6,brass);
+    e(39,36,5,3,deep);
+    f([[32,39],[36,38],[41,39],[45,37],[45,41],[42,45],[37,45],[34,43]],gold);
+    e(40,43,3,2,shine);r(40,42,2,2,'#f3dda0');
+    for(let i=0;i<35;i++){
+      const x=32+FarmArt.noise(i,31)%15,y=34+FarmArt.noise(i,41)%12;
+      if(((x-39)/7)**2+((y-39)/6)**2<1)r(x,y,1,1,i%3===0?tarnish:i%2?gold:brass);
     }
-    line(11,32,15,36,blue);r(19,36,5,1,white);
-    // The bell faces away from the mouthpiece. The three pistons sit
-    // over a loop of brass, with little bony fingers on the buttons.
-    for(const [c,size,k] of [[ink,5,-2],[brass,3,-1],[gold,1,0]]){
-      line(30+k,30+k,32+k,35+k,c,size);
-      line(32+k,35+k,39+k,33+k,c,size);
-      line(39+k,33+k,38+k,28+k,c,size);
+    // The skeletal hand braces the mouthpiece. Thin finger segments
+    // have their own shadows rather than reading as a glove.
+    f([[20,34],[22,32],[27,34],[29,39],[26,44],[23,45],[20,41]],deep);
+    for(const [x,y,u,v,w,z] of [[21,34,20,29,21,26],[23,35,24,29,26,26],
+      [25,36,28,32,30,29],[27,38,30,35,32,33]]){
+      line(x,y,u,v,dark,3);line(u,v,w,z,shadow,2);
+      line(x,y,u,v,bone);line(u,v,w,z,ivory);r(u,v,1,1,deep);
     }
-    line(25,30,38,26,ink,5);line(26,31,39,27,amber,3);line(27,31,39,27,shine);
-    box(24,29,4,6,gold,copper,shine);
-    for(let i=0;i<3;i++){
-      const x=29+i*3,y=25-i;
-      r(x,y,2,8,copper);r(x,y,1,7,gold);r(x-1,y,3,1,shine);
-      r(x-2,y-4,4,4,ink);r(x-1,y-3,2,3,white);r(x,y-3,1,1,shade);
+    line(22,36,23,42,shadow,2);line(24,37,25,42,ivory);
+    line(25,41,23,45,bone,2);r(22,43,2,2,ivory);
+    // Pixel letters, two short calls, no decorative star field.
+    const glyph={d:[1,1,7,5,7],o:[0,0,7,5,7],t:[2,7,2,2,3]};
+    function doot(x,y){
+      for(const ch of 'doot'){
+        glyph[ch].forEach((row,j)=>{for(let k=0;k<3;k++)if(row&(1<<(2-k)))r(x+k,y+j,1,1,'#f4f3ec');});
+        x+=4;
+      }
     }
-    f([[35,27],[38,24],[39,19],[41,17],[47,32],[42,31],[37,30]],ink);
-    f([[36,27],[39,24],[40,20],[45,31],[42,30],[37,29]],brass);
-    f([[36,27],[40,22],[43,28],[37,28]],gold);
-    line(37,27,40,24,shine);
-    line(39,18,45,31,ink,3);line(39,18,45,30,gold,2);line(39,18,44,28,shine);
-    line(41,20,46,30,copper);r(42,20,1,3,amber);
-    f([[39,19],[42,16],[47,25],[47,31],[43,29]],amber);
-    f([[41,18],[43,19],[47,26],[46,29]],copper);
-    line(40,18,46,31,shine);line(39,18,41,16,gold);r(45,28,1,2,white);
-    star(a,39,18,white,2);star(a,36,34,shine);
-    // A single eighth note.
-    e(38,6,2,1,gold);r(39,2,1,5,gold);line(40,2,43,3,gold);
+    doot(31,13);doot(33,20);
   }
 
   function acting(a){
@@ -255,3 +261,4 @@ window.FarmOldPortraits=(()=>{
   }
   return {draw};
 })();
+

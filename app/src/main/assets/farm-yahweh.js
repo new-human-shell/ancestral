@@ -141,7 +141,9 @@ window.FarmYahweh=(()=>{
       const x=FarmArt.noise(i,0)%144,h=3+FarmArt.noise(i,1)%10;
       for(let j=0;j<h;j++)r(x-(j>>2),40-h+j,1+(j>>2)*2,1,i%3?'#172833':'#25403f');
     }
-    if(terror||rain){
+    if(kind==='cloud'||kind==='sleep'){
+      FarmWeather.drawCloud(c.getContext('2d'),72,13,104,0,true);
+    }else if(rain){
       for(let i=0;i<11;i++){
         const x=43+6*i,y=12+Math.round(4*Math.sin(i*1.7));
         e(x,y,9,5,'#65627a');e(x,y+2,10,5,'#39374f');e(x,y+4,11,5,'#212032');
@@ -569,3 +571,4 @@ window.FarmYahweh=(()=>{
   }
   return {open,allowed,step,sleep};
 })();
+

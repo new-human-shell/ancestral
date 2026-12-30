@@ -109,7 +109,7 @@ window.FarmAbraham=(()=>{
         const v=(i*17+tick*5)%49,u=12+(i*23+tick)%39;
         line(u,22+v,u-1,25+v,'#c7e9f7');
       }
-      if(tick%5<2){
+      if(tick%37===1){
         const u=32+(tick%9)-4;
         f([[u,21],[u+6,21],[u,34],[u+4,34],[u-6,48],[u-1,36],[u-5,36]],light);
       }
@@ -119,10 +119,7 @@ window.FarmAbraham=(()=>{
       }
     }
     const cx=Math.round(cloud),cy=16+bob;
-    for(let i=0;i<12;i++)e(cx+Math.floor(Math.cos(i*1.7)*14),cy+(i*11+tick)%7-3,5+i%4,4,'#231d37');
-    e(cx,cy-2,12,9,'#100e21');e(cx+12,cy+1,7,6,'#0c0a18');e(cx-12,cy,6,6,'#0c0a18');
-    for(const k of [-1,1]){r(cx+k*4-1,cy-1,3,1,'#ffc653');r(cx+k*5,cy-2,2,1,'#ffc653');}
-    if(phase==='walk'||phase==='storm')r(cx-2,cy+3,5,bob+1,'#ae4251');
+    FarmWeather.drawCloud(c,cx,cy,38,tick/8);
     if(phase==='end'){
       for(let i=0;i<9;i++)r(x+((i*3)%17)-8,24+(tick+i*13)%38,2,2,'#fff6bc');
     }
@@ -252,3 +249,4 @@ window.FarmAbraham=(()=>{
   }
   return {open};
 })();
+

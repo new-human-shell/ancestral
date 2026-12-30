@@ -58,12 +58,19 @@ window.FarmWeather=(()=>{
     }
     return frames[index]=c;
   }
+  // Everywhere Yahweh appears as a cloud, use the very same smoke as
+  // the seed-dropping weather. Portraits are a still of the loop, never a bolt.
+  function drawCloud(d,x,y,width,t=0,still=false){
+    const h=Math.max(1,Math.round(width*40/112));
+    d.save();d.imageSmoothingEnabled=false;
+    const frame=still||reduced.matches?4:((Math.floor(t*7)%48)+48)%48;
+    d.drawImage(smoke(frame),Math.round(x-width/2),Math.round(y-h/2),width,h);
+    d.restore();
+  }
   function icon(canvas){
     const d=canvas.getContext('2d');
-    d.clearRect(0,0,canvas.width,canvas.height);d.imageSmoothingEnabled=false;
-    // Keep the same rising wisps and silver edge as the full-sized cloud.
-    const h=Math.round(canvas.width*40/112);
-    d.drawImage(smoke(4),0,Math.floor((canvas.height-h)/2),canvas.width,h);
+    d.clearRect(0,0,canvas.width,canvas.height);
+    drawCloud(d,canvas.width/2,canvas.height/2,canvas.width,0,true);
   }
   // Short calls use the original pixel lettering.
   const letters={
@@ -313,5 +320,6 @@ window.FarmWeather=(()=>{
     }
     return {paint,prepare,summon};
   }
-  return {create,outdoor,icon,cloud:()=>activeArea};
+  return {create,outdoor,icon,drawCloud,cloud:()=>activeArea};
 })();
+
