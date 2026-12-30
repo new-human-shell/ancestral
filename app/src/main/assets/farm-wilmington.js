@@ -2,7 +2,7 @@
    The main stair and the little loft stair never connect on the upper floor. */
 'use strict';
 window.FarmWilmington=(()=>{
-  const sizes={parents:[656,336],'parents-up':[678,256],'parents-loft':[320,216],'parents-yard':[732,638]};
+  const sizes={parents:[656,336],'parents-up':[678,256],'parents-loft':[418,236],'parents-yard':[732,638]};
   const labels={parents:'Wilmington · Downstairs','parents-up':'Upstairs landing','parents-loft':'The loft','parents-yard':'House & yard'};
   function draw(a){
     if(a.id==='parents-yard')return FarmWilmingtonExterior(a);
@@ -30,121 +30,7 @@ window.FarmWilmington=(()=>{
       frame(x-8,y-2,16,9,blue);r(x-5,y,10,3,mint);r(x+3,y+4,2,1,honey);
       look('pager',x,y+16,'Mark’s pager','',box(x-11,y-8,23,19));
     }
-    function musicRoom(){
-      area('Dining & music room',166,144,177,180);
-      dining(253,260);
-      look('wilm-table',253,281,'Dining table','You can see the kitchen from here. You can hear the piano from every room in the house.',box(216,223,74,52));
-      // A polished upright with ivory keys, brass pedals and an open score.
-      frame(211,152,63,38,'#542435');r(213,153,59,2,honey);r(215,157,55,10,wood);
-      frame(212,167,61,12,'#291d30');frame(207,151,71,4,cedar);
-      for(let i=0;i<19;i++){
-        const x=215+i*3;
-        r(x,169,2,8,linen);if(![2,6].includes(i%7)&&i!==18)r(x+1,169,2,4,ink);
-      }
-      for(const x of [245,234]){
-        frame(x,156,11,11,linen,wood);
-        for(let i=0;i<3;i++)r(x+2,159+2*i,6,1,'#b99977');
-        r(x+3,160,1,2,ink);r(x+7,161,1,2,ink);
-      }
-      for(const x of [238,245])r(x,186,3,5,gold);
-      for(const x of [218,263])beam(x,178,4,13);
-      block('piano',211,170,63,21);front(211,191,63,40);
-      look('piano',241,199,'Upright piano','A page is folded at the corner. Just before the double bar, someone has penciled in a different ending.',box(207,151,71,41));
-      // Decanter, green gin bottles and a pair of little tumblers.
-      counter(171,181,34);
-      for(let i=0;i<4;i++){
-        const x=174+7*i,y=147+i%2*3,c=[teal[1],aqua,'#ad6234',red][i];
-        frame(x,y+5,6,12,c);r(x+1,y,4,6,ink);r(x+2,y+1,2,5,c);
-        r(x+1,y,4,2,gold);r(x+1,y+8,4,1,ice);r(x+1,y+11,4,4,linen);
-      }
-      look('wilm-bottles',186,188,'Corner cabinet','Gin, a few other bottles and two heavy glasses turned upside down.',box(169,145,38,37));
-      frame(292,167,39,17,wood);frame(293,166,37,15,honey);
-      e(303,172,7,6,'#262538');e(303,172,2,2,gold);
-      for(let i=0;i<6;i++)r(313+i*2,168+i%3,2,10,[rose[2],teal[1],gold][i%3]);
-      block('hi-fi',292,176,39,8);
-      look('mark',311,192,'Mark’s record player','',box(291,162,40,25));
-      planter(182,304);
-    }
-    function garage(){
-      area('Garage',8,8,154,316);
-      tile(8,36,152,288,['#75737b','#b0a7a1','#a79f97']);
-      windowAt(39);door('garage',94,'Pool','parents-yard');
-      wall(159,6,6,69);wall(159,116,6,208);
-      // Four walkable treads lead right into the kitchen.
-      for(let j=0;j<4;j++){
-        const x=147+j*8;
-        r(x,75,8,41,wood);r(x+2,75,6,41,honey);r(x+2,76,1,40,gold);
-      }
-      for(const y of [74,115])beam(144,y,37,4);
-      frame(17,41,33,50,blue);r(18,42,30,47,ice);r(19,42,4,47,linen);
-      r(17,61,32,2,blue);r(42,52,2,7,blue);r(42,67,2,9,blue);
-      frame(24,46,9,9,linen,teal[1]);r(27,45,3,3,red);
-      block('fridge',17,73,33,18);
-      look('wilm-fridge',35,99,'Garage refrigerator','You can hear the motor shut off. For a few seconds the whole garage goes quiet.',box(16,40,35,52));
-      counter(16,157,84);
-      for(const x of [18,56]){
-        frame(x,122,37,36,'#eee3cf',blue);r(x+1,124,35,5,'#a8bdc4');
-        for(let i=0;i<3;i++)e(x+5+i*6,126,2,2,blue);
-        e(x+18,143,12,12,blue);e(x+18,143,10,10,ice);e(x+18,143,8,8,baltic);
-      }
-      frame(21,111,8,11,'#da6847');r(23,108,4,4,teal[1]);r(23,114,4,5,linen);
-      motion.push(({ellipse:e},n)=>{
-        for(let i=0;i<3;i++)e(36+Math.cos(2*n+i)*5,143+Math.sin(n*2+i)*5,3,2,[ice,teal[2],linen][i]);
-      });
-      look('wilm-wash',47,166,'Washer & dryer','Two socks keep catching on the other side of the glass.',box(17,111,76,47));
-      // A little patch of light below the closed garage door.
-      r(19,296,128,30,blue);for(let y=297;y<321;y+=6)r(21,y,124,5,ice);
-      r(21,322,124,2,gold);
-      f([[20,321],[146,321],[130,277],[46,277]],'#fff3a932');
-      prop('basket',127,145,16,9);prop('basket',126,162,16,9);
-      for(let j=0;j<4;j++){
-        const x=22+j%2*25,y=215+Math.floor(j/2)*24;
-        frame(x,y,24,23,cedar);r(x+1,y+1,22,9,honey);r(x+10,y,4,23,'#ffd686');r(x+2,y+12,6,3,linen);
-      }
-      block('storage',22,215,49,48);
-      rug(90,216,52,40,teal);
-      look('wilm-drive',83,286,'Driveway','The bedroom over this garage was Jason’s in high school. The stairs up are just inside the kitchen.',box(18,294,130,29));
-    }
-    function ground(){
-      area('Kitchen',165,5,483,133);
-      tile(165,36,483,100,['#bd926a','#f3d79c','#edd093']);
-      garage();
-      kitchen(243,55);
-      door('loft',198,'Loft','parents-loft',false);
-      door('patio',441,'Yard','parents-yard');
-      counter(366,55,46);counter(484,55,153);windowAt(531);windowAt(603,rose);picture(392,9,true);
-      for(let i=0;i<3;i++){e(509+8*i,39,5,3,teal[1]);e(509+8*i,38,4,2,i===2?linen:honey);}
-      steam(517,34,12);
-      rug(503,77,105,42,teal);
-      prop('table',548,101,33,13);prop('chair',580,103,19,10);planter(631,112);
-      // Leave two broad openings, so the dining room and living room meet
-      // behind the stairs without a loading screen or a detour through the hall.
-      wall(165,137,150,6);threshold(333,137,36);wall(352,137,27,6);
-      wall(413,137,32,6);threshold(462,137,34);wall(479,137,169,6);
-      tile(353,143,86,57,['#62939c','#cbe9da','#a4d0c0']);
-      wall(348,142,6,64);wall(438,142,6,64);wall(350,202,91,6);threshold(396,137,34);
-      area('Half bath',352,139,86,69);
-      counter(359,167,20);e(369,152,7,4,blue);e(369,151,6,3,ice);r(368,145,2,5,ink);
-      frame(410,146,18,12,linen,blue);e(419,162,8,6,blue);e(419,161,7,6,linen);e(419,160,4,3,ice);
-      block('toilet',410,151,18,18);rug(373,176,38,18,teal);
-      wall(348,206,6,47);wall(438,206,6,47);
-      rug(374,266,44,40,rose);stairs(396,257,'parents-up',true);exit(396,'Wilmington');
-      // A second mat at the front opens straight onto the family street.
-      mats(351,319);frame(334,324,35,10,teal[0]);text(351,326,'FAMILY',linen);
-      f([[347,311],[355,311],[351,315]],linen);
-      portal('side-street',351,320,'Gage, Campbell & Nash','neighbor-street','down',351,298,box(333,309,36,26));
-      area('Front hall',344,208,98,115);
-      musicRoom();
-      area('Living room',444,144,204,181);
-      fishTank(483,194);tv(578,189,64);
-      look('wilm-tv',578,198,'Living room TV','In the dark glass, the fish tank makes a second little aquarium.',box(546,153,64,36));
-      rug(499,210,102,82,teal);couch(513,288,78);
-      prop('table',553,245,34,14);phone(626,178);
-      prop('chair',481,252,19,12);pager(480,241);
-      if(time.christmas)christmasTree(619,249);else planter(619,249);
-      planter(629,306);
-      return [[500,216],[280,204],[478,90],[188,222],[561,257],[593,304],[371,93],[250,294]];
-    }
+    function ground(){return FarmWilmingtonGround(a,{door,pager});}
     function suitcase(x,y,col){
       frame(x+9,y-19,10,5,ink);frame(x,y-16,30,16,col);
       frame(x+2,y-14,26,11,linen);r(x+6,y-14,1,10,col);r(x+19,y-14,1,10,col);
@@ -301,61 +187,7 @@ window.FarmWilmington=(()=>{
       if(time.late)r(8,8,662,146,'#19164d52');
       return [[113,128],[312,120],[530,127],[459,197],[166,215],[610,103]];
     }
-    function loft(){
-      // Above the driveway, through the kitchen stair alone.
-      area('Reading nook',221,4,90,89);
-      area('Jason’s old room',8,4,145,95);
-      paper(8,w-16,'#cf9965','#ba7f52');
-      for(const x of [14,151,304])beam(x,5,6,38);
-      windowAt(265);windowAt(108,rose);
-      // Old skate posters in block lettering, creased under the tape.
-      for(const [x,color] of [[38,red],[69,baltic]]){
-        frame(x-14,8,28,25,color);text(x,11,'GHETTO',linen);text(x,17,'CHILD',gold);
-        f([[x-11,28],[x-4,25],[x,28],[x+5,24],[x+10,27],[x,30]],linen);
-        r(x-14,8,5,2,honey);r(x+9,31,5,2,honey);
-      }
-      couch(26,69,69,violet);lamp(108,58,!time.night);
-      look('wilm-posters',59,78,'Ghetto Child','The skate posters are still taped above the couch. Jason could see them from his bed in high school.',box(22,7,76,64));
-      rug(170,73,89,70,rose);
-      // Foldaway sleeping tent, with an open flap and a little pillow.
-      e(200,113,38,7,shade);
-      f([[161,109],[175,60],[201,35],[228,60],[239,109]],blue);
-      f([[163,108],[177,60],[201,39],[226,60],[236,108]],teal[2]);
-      f([[171,108],[201,47],[230,108]],baltic);
-      for(const [x,d] of [[163,1],[236,-1]]){
-        line(x,108,x+d*15,61,linen,2);
-        line(x+d*15,61,201,37,linen,2);
-        line(x+d*5,107,201,46,gold);
-      }
-      frame(175,72,51,38,rose[1]);frame(185,74,31,10,linen,rose[0]);
-      r(177,85,47,5,rose[3]);for(let i=0;i<5;i++)e(181+i*10,98,2,2,gold);
-      block('tent',163,67,74,44);spot('luna',200,95,122);
-      berth('wilm-tent','Luna’s sleeping tent',['luna'],200,122,56,30);
-      books(122,57,1);rug(247,46,54,26,teal);couch(248,61,54,teal);
-      // The driveway carries past the window under the sill.
-      f([[262,19],[265,19],[274,28],[255,28]],time.night?'#68778e':'#baaf99');r(265,11,1,17,gold);
-      frame(257,48,13,9,wood);r(258,49,11,6,linen);r(263,49,1,7,honey);
-      look('wilm-nook',270,70,'Reading nook','Through the glass you can see the driveway. From here you know who’s coming home before anyone downstairs does.',box(246,8,56,54));
-      rug(91,111,57,39,teal);
-      for(const [x,y,c] of [[101,133,red],[115,135,blue],[110,122,wood]]){
-        frame(x,y,13,12,honey);r(x+1,y+1,11,9,linen);
-        r(x+3,y+3,7,5,c);r(x+2,y+2,2,2,c);r(x+8,y+2,2,2,c);
-        r(x+4,y+4,1,1,linen);r(x+8,y+4,1,1,linen);r(x+5,y+6,3,2,rose[3]);
-      }
-      look('wilm-blocks',123,153,'Farm animal blocks','A cow under a pig under a chicken. The chicken has a very good view.',box(97,117,40,30));
-      for(let i=0;i<29;i++){
-        const x=247+noise(i,4)%55,y=142+noise(9,i)%44;
-        const c=[teal[2],gold,rose[1],blue,linen][i%5];
-        r(x,y,7,4,ink);r(x,y-1,6,4,c);r(x+1,y-2,1,1,c);r(x+4,y-2,1,1,c);r(x,y,5,1,'#ffffff88');
-      }
-      look('wilm-bricks',265,150,'LEGO bricks','The clear path through the bricks is exactly one little foot wide.',box(242,137,65,53));
-      stairs(49,158,'parents',false,'loft','Kitchen stairs');
-      if(time.bedtime||time.sleep){
-        r(8,8,w-16,h-20,'#24205858');
-        e(200,85,34,24,'#ffc97622');e(199,85,23,14,'#ffda932b');
-      }
-      return [[93,100],[253,99],[149,169],[222,152]];
-    }
+    function loft(){return FarmWilmingtonLoft(a,berth);}
     return {parents:ground,'parents-up':upstairs,'parents-loft':loft}[id]();
   }
   return {sizes,labels,draw};

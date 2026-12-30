@@ -1,0 +1,57 @@
+#modal[data-kind=life-house-detail]{
+  width:min(96vw,640px);max-height:97dvh;max-width:96vw;color:#fff1cc;background:#32222b;
+  border:3px solid #241d2a;box-shadow:inset 0 0 0 2px #af7145,0 4px #1c1926;
+  --detail-line:#85523b;--detail-cream:#ffdea1;--detail-face:#593539;
+}
+#modal[data-kind=life-house-detail] .dialog-inner{padding:10px}
+#modal[data-kind=life-house-detail] .dialog-head{margin:0 0 7px;align-items:center;gap:8px}
+#modal[data-kind=life-house-detail] h2{font:24px/1 var(--farm-pixel);margin:0;color:#ffe6aa;flex:1}
+#modal[data-kind=life-house-detail] .little-life{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;height:min(810px,calc(95dvh - 74px));
+}
+#modal[data-kind=life-house-detail] .life-actions,
+#modal[data-kind=life-house-detail] [hidden],#modal .detail-links:empty,#modal .detail-items:empty{display:none}
+#modal[data-kind=life-house-detail] button:not(.close){
+  color:#ffefcf;box-shadow:0 2px #160f18,inset 0 2px #f2a56d26;background:var(--detail-face);
+  border:1px solid var(--detail-line);border-radius:3px;font:600 15px/1.22 system-ui,sans-serif;
+  min-width:0;min-height:42px;padding:6px;text-align:left;white-space:normal;
+}
+#modal[data-kind=life-house-detail] button:is([aria-current=true],[aria-pressed=true],:active){
+  background:#285e56;color:#fff8de;border-color:#92cb99
+}
+#modal[data-kind=life-house-detail] button:focus-visible{outline:2px solid #ffc567;outline-offset:-2px}
+#modal .detail-frame{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:7px;min-width:0;min-height:0}
+#modal .detail-stage{position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:zoom-in;
+  background:radial-gradient(#30242b,#191720);border:2px solid var(--detail-line);outline:1px solid #150f1a}
+#modal .detail-stage.panning{cursor:grab}
+#modal .detail-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;image-rendering:pixelated}
+#modal .detail-controls{display:flex;gap:6px;justify-content:center}
+#modal[data-kind=life-house-detail] :is(.detail-controls button,button.detail-back){
+  min-width:44px;height:42px;text-align:center;font:bold 24px/1 Georgia,serif;color:#ffdf98;
+}
+#modal[data-kind=life-house-detail] .detail-controls button:nth-child(2){width:72px;font:600 16px/1 monospace}
+#modal[data-kind=life-house-detail] .detail-controls button:last-child{font:600 19px/1 Georgia,serif;margin-left:4px}
+#modal .detail-controls button:disabled{opacity:.4}
+#modal .detail-rail{display:flex;flex-direction:column;gap:7px;min-width:0;min-height:0}
+#modal .detail-location{font:14px/1.25 system-ui,sans-serif;color:#f6c78c;letter-spacing:.02em;text-align:center}
+#modal :is(.detail-items,.detail-links){overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  display:grid;align-content:start;gap:5px;padding:0 0 4px;position:relative;scrollbar-color:#b97d50 transparent}
+#modal .detail-items{max-height:min(24dvh,215px)}
+#modal .has-links .detail-items{max-height:min(18dvh,142px)}
+#modal .detail-links{grid-template-columns:repeat(2,minmax(0,1fr));max-height:min(25dvh,230px)}
+#modal .has-labels .detail-links{max-height:min(14dvh,118px)}
+#modal[data-kind=life-house-detail] .detail-links button{display:flex;align-items:center;gap:7px;font-size:14px}
+#modal .detail-links img{width:37px;height:35px;object-fit:cover;border:1px solid #261821;image-rendering:pixelated}
+#modal[data-kind=life-house-detail] .detail-items button{display:flex;align-items:center;gap:9px}
+#modal .detail-items small{flex:none;font:14px/1 monospace;color:#ffc780;padding-left:4px}
+#modal .reading .detail-links{display:none}
+#modal .reading .detail-items{max-height:min(50dvh,410px)}
+@media (min-width:760px),(orientation:landscape) and (max-height:530px){
+  #modal[data-kind=life-house-detail]{width:min(97vw,1000px)}
+  #modal[data-kind=life-house-detail] .little-life{grid-template-columns:minmax(0,1fr) min(33vw,320px);grid-template-rows:100%}
+  #modal[data-kind=life-house-detail] .detail-links{grid-template-columns:1fr;max-height:none}
+  #modal[data-kind=life-house-detail] .has-labels .detail-links{max-height:35%}
+  #modal[data-kind=life-house-detail] .detail-items{max-height:none}
+  #modal[data-kind=life-house-detail] .detail-rail{overflow:auto}
+  #modal[data-kind=life-house-detail] .detail-location{text-align:left}
+}

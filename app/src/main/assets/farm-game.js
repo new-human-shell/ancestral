@@ -17,7 +17,8 @@ window.FarmGame=(()=>{
   let padPointer=null,held=new Map(),actors=[],doors=[],signs=[],phone=null,exitPoint=null,near=null;
   let moveX=0,moveY=0,pendingStep=null;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
-  let zoom=1,fit=1,zoomTimer;
+  let zoom=1,fit=1,zoomTimer,detailFocus;
+  const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
   let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null;
@@ -264,11 +265,30 @@ window.FarmGame=(()=>{
   // character. Only touches on the ground count, so a thumb can steer too.
   function playfieldTouches(stage,canvas){
     const touches=new Map();
-    let tap,base;
+    let tap,base,pivot;
     const field=t=>t===canvas||t===stage||t.matches('.farm-name-tag');
     // A WebView can still synthesize a click at the release point after
     // pointerup opens a dialog. Don't let it click through onto a new button.
     stage.addEventListener('touchstart',e=>{if(field(e.target))e.preventDefault();},{passive:false});
+    // Retain an art pixel under the midpoint of a pinch, even if the
+    // gesture begins with the entire house fitted inside the playfield.
+    function midpoint(){
+      const [a,b]=touches.values();
+      return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
+    }
+    function at(point){
+      const box=canvas.getBoundingClientRect();
+      return {x:camera.x+(point.x-box.left)/pixelScale,y:camera.y+(point.y-box.top)/pixelScale};
+    }
+    function pinchStart(){
+      base=zoom/span();pivot=roomZoom()>1?at(midpoint()):null;
+    }
+    stage.addEventListener('wheel',e=>{
+      if(!available()||roomZoom()===1||!field(e.target)||e.metaKey||!e.deltaY)return;
+      e.preventDefault();
+      const point={x:e.clientX,y:e.clientY};
+      setZoom(zoom*Math.exp(-.003*e.deltaY),at(point),point);
+    },{passive:false});
     function span(){
       const [a,b]=touches.values();
       return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
@@ -280,19 +300,19 @@ window.FarmGame=(()=>{
       e.preventDefault();stage.setPointerCapture(e.pointerId);
       touches.set(e.pointerId,e);
       tap=touches.size===1?e:null;
-      if(touches.size===2)base=zoom/span();
+      if(touches.size===2)pinchStart();
     });
     stage.addEventListener('pointermove',e=>{
       if(!touches.has(e.pointerId))return;
       touches.set(e.pointerId,e);
-      if(available()&&touches.size===2)setZoom(base*span());
+      if(available()&&touches.size===2)setZoom(base*span(),pivot,midpoint());
     });
     function finish(e){
       // WebKit can deliver a quick pointerup to the original canvas before
       // capture moves to the stage. Only ignore a child's loss of capture.
       if(e.type==='lostpointercapture'&&e.target!==stage)return;
       if(!touches.delete(e.pointerId))return;
-      if(touches.size===2)base=zoom/span();
+      if(touches.size===2)pinchStart();
       if(e.type!=='pointerup'||!tap||!available())return;
       if(tap.target===canvas)tapWorld(tap);
       else if(tap.target.isConnected&&tap.target!==stage)tap.target.click();
@@ -300,9 +320,18 @@ window.FarmGame=(()=>{
     }
     for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,finish);
   }
-  function setZoom(value){
-    const next=clamp(value>=.995?1:value,fit,1);
-    if(next!==zoom){zoom=next;resize();paint();}
+  function setZoom(value,pivot,point){
+    const next=clamp(Math.abs(value-1)<.005?1:value,fit,roomZoom());
+    if(next!==zoom||pivot&&next>1){
+      zoom=next;detailFocus=null;resize();
+      if(pivot&&zoom>1){
+        const box=ui.canvas.getBoundingClientRect();
+        detailFocus={area,px:player.x,py:player.y,
+          x:pivot.x-(point.x-box.left)/pixelScale,y:pivot.y-(point.y-box.top)/pixelScale};
+        centerCamera();
+      }
+      paint();
+    }
     clearTimeout(zoomTimer);
     ui.lens.classList.toggle('confirm',zoom===1);
     if(zoom===1)zoomTimer=setTimeout(()=>ui.lens.classList.remove('confirm'),1450);
@@ -324,7 +353,7 @@ window.FarmGame=(()=>{
     const across=overlay?box.width-2*(ui.pad.offsetWidth+20):box.width-8;
     const space=Math.max(box.height*.5,box.height-(overlay?132:156));
     fit=Math.min(.85,Math.max(box.width*.45,across)/townW/base,space/townH/base);
-    zoom=whole&&zoom<1?fit:clamp(zoom,fit,1);
+    zoom=whole&&zoom<1?fit:clamp(zoom,fit,roomZoom());
     const out=zoom<1;
     pixelScale=base*zoom;
     // Trim the empty margins instead of allocating a huge canvas when
@@ -337,9 +366,10 @@ window.FarmGame=(()=>{
     ui.labels.style.left=ui.canvas.style.marginLeft=dx+'px';
     ui.labels.style.top=ui.canvas.style.marginTop=dy+'px';
     ui.stage.classList.toggle('zoomed',out);
+    ui.lens.classList.toggle('magnified',zoom>1);
     ui.level.textContent=Math.max(1,Math.round(zoom*100))+'%';
-    ui.lens.title=out?'Return to 100%':'Zoom out to see the whole area';
-    ui.lens.setAttribute('aria-label',out?ui.level.textContent+' · Return to 100%':ui.lens.title);
+    ui.lens.title=zoom!==1?'Return to 100%':'Zoom out to see the whole area';
+    ui.lens.setAttribute('aria-label',zoom!==1?ui.level.textContent+' · Return to 100%':ui.lens.title);
     // In landscape the controller and the tool belt sit over the playing field.
     toolInset=overlay&&!out?Math.ceil(112/pixelScale):0;
     // Clip the spare edge of the last pixel instead of stretching every row.
@@ -1822,12 +1852,14 @@ window.FarmGame=(()=>{
   }
   function centerCamera(){
     if(!model)return;
+    // Resume following the player on the first step or room change.
+    if(detailFocus&&(zoom<=1||area!==detailFocus.area||player.x!==detailFocus.px||player.y!==detailFocus.py))detailFocus=null;
     if(map){
-      camera.x=width>=map.w?(map.w-width)/2:clamp(player.x-width*.5,0,map.w-width);
+      camera.x=width>=map.w?(map.w-width)/2:clamp(detailFocus?.x??player.x-width*.5,0,map.w-width);
       // In short landscape view the shoulder buttons cover both verges.
       // Keep the player and the east/west road signs above the controls.
       const anchor=height*.56-(area==='crossroads'?toolInset*.5:0);
-      camera.y=height>=map.h?(map.h-height)/2:clamp(player.y-anchor,0,map.h-height);
+      camera.y=height>=map.h?(map.h-height)/2:clamp(detailFocus?.y??player.y-anchor,0,map.h-height);
     }else if(scene==='outside'){
       const left=bounds.x-30,right=bounds.x+bounds.w+31;
       camera.x=width>=right-left?(left+right-width)/2:clamp(player.x-width*.50,left,right-width);
@@ -2716,6 +2748,6 @@ window.FarmGame=(()=>{
     sprites.sort((a,b)=>a.y-b.y).forEach(s=>s.draw());
     return true;
   }
-  return {dock,releaseControls:clearInput,joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
+  return {dock,get zoom(){return zoom;},releaseControls:clearInput,joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
 

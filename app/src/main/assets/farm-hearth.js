@@ -1162,6 +1162,7 @@ window.FarmHearth=(()=>{
     else if(id==='third-window')supplies();
     else if(id==='dawn-sill'&&zone==='rabbit'&&FarmLife.household)window.FarmDawn?.sill?.();
     else if(id==='papers'&&get('collectWindow')&&materials.some(k=>things()[k]==='your pocket'))house(rug);
+    else if(id.startsWith('scar-')&&['parents','parents-loft'].includes(zone))return FarmScarborough.open(id.slice(5));
     else if(id==='wilm-puppy-love'&&zone==='parents-up')FarmUpstairsBookcase.open();
     else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');

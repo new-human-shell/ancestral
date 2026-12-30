@@ -46,7 +46,7 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
 #farm-zoom .zoom-in{display:none}
 .zoomed #farm-zoom .zoom-in{display:block}
 #farm-zoom span{right:42px;padding:3px 6px;opacity:0;pointer-events:none;font:20px/22px var(--farm-pixel)}
-.zoomed #farm-zoom span,#farm-zoom.confirm span{opacity:1;pointer-events:auto}
+.zoomed #farm-zoom span,#farm-zoom.magnified span,#farm-zoom.confirm span{opacity:1;pointer-events:auto}
 @media(prefers-reduced-motion:no-preference){
   .farm-stage:not(.zoomed) #farm-zoom:not(.confirm) span{transition:opacity .4s}
 }

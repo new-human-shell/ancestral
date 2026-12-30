@@ -175,6 +175,14 @@ Swipe or tap the edges to turn the pages. Tap **+** to enlarge a photograph and 
 
 At a plugged-in laptop, open **Terminal**. Type `grep -r "gears we never use" @world` to find the handwritten bicycle quote in `Manila Folder/01.txt`, or `grep -r Piper @world` to find every line containing Piper. Each result begins with the page’s location, such as `/US/NC/Wilmington/Susie and Mark/upstairs bookcase/Puppy Love/06.txt`. Use `grep -r @world` to read all the transcribed lines, or `grep -rin "jack russell" @world` to ignore case and include line numbers. **Shift** then **2** types **@**. You can search before visiting the house. The search covers the game’s transcriptions and leaves your own files, photos and messages private.
 
+### Looking around Susie and Mark’s house
+
+Pinch outward on the house or use **+** to get closer. Move two fingers together across the room to look around. Tap the magnifying glass or press **0** to return to 100%. Take the kitchen stairs to the loft. The main stairs go to the bedrooms.
+
+Tap the TV cabinet, choose a shelf, then tap a title to see its label. Pull out an N64 cartridge, open the little barn’s hayloft or lower doors, or look inside the sleeping tent. In a close-up, pinch or use **+** to zoom up to 8×. Drag to pan. Tap the zoom level to fit the view, or **Aa** for a longer list of labels.
+
+Open **grep** on your phone and type `GoldenEye`. Tap the result to see the cartridge. Back takes you to the same search. Tap **@world** to limit results by path. On a laptop, try `grep -ri "mario" @world/us/nc/ilm/3102-Scarborough`. This is the same house as `/US/NC/Wilmington/Susie and Mark`.
+
 ### The laptop and time travel
 
 1. Choose **clock → Walk to… → Panera · a table with an outlet**. Once seated, press **A** for the laptop. IHOP and True Texas BBQ also have work tables.

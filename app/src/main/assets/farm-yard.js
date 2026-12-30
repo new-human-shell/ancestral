@@ -105,6 +105,8 @@ window.FarmYard=(()=>{
         return;
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+      // Let the walking view consume a zoom reset without switching tools.
+      if(e.key==='0'&&FarmGame.zoom!==1)return;
       const tool=e.key.toLowerCase()==='g'?'glasses':e.key==='0'?'hoe':
         ['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
       if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
