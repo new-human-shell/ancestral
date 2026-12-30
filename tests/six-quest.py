@@ -27,7 +27,11 @@ def run(browser):
         return music;
       };
       const start=FarmSixBattle.start;
-      FarmSixBattle.start=arg=>window.fight=start(arg);
+      window.gardenFights=[];
+      FarmSixBattle.start=arg=>{
+        if(arg.encounter>=38&&arg.encounter<=43)gardenFights.push(arg.encounter);
+        return window.fight=start(arg);
+      };
       window.pick=sel=>{
         const b=modal.querySelector(sel);
         if(!b||b.disabled)throw Error('No usable '+sel+' in '+modal.innerText);
@@ -41,6 +45,11 @@ def run(browser):
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
           if(['reveal','stretch','storm','montage'].includes(role())){
             for(let j=0;j<240&&['reveal','stretch','storm','montage'].includes(role());j++)timeStep();
+            continue;
+          }
+          if(role()==='garden'){
+            sixPilot.garden();timeStep();
+            if(role()!=='garden')sixPilot.stop();
             continue;
           }
           if(role()==='yard'||role()==='exchange'){
@@ -201,7 +210,10 @@ def run(browser):
     assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,11,8,9,10]
     assert result['skirmishes']>=6 and any(i<18 for i in result['signatures']) and any(i>=18 for i in result['signatures']),result
     assert result['yard']['completed'] and result['exchange']['completed']
-    assert result['backstage']['completed'] and result['post']['completed'] and result['fights']>=16
+    assert sorted(p.evaluate('gardenFights'))==[38,39,40,41,42,43]
+    assert result['garden']['completed'] and result['garden']['stars']==3
+    assert result['post']['completed']
+    assert result['backstage']['completed'] and result['fights']>=22
     assert result['riff']==[52,55,59,57],result
     assert len(result['items'])==7 and not errors
     assert p.evaluate("document.querySelector('.six-controls').innerText.includes('A good Wednesday')")

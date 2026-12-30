@@ -22,8 +22,8 @@ window.FarmSixWalk=(()=>{
   const young={2:[[332,233],[366,232]]};
   const friends=[['ramya',191,147],['mei',208,161],['jarrod',221,133],['luna',241,136],['gpt',267,150]];
 
-  function create({index,x,y,points,trigger,nearby,cast,encounter,roam}){
-    const map=FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
+  function create({index,x,y,points,trigger,nearby,cast,encounter,roam,area}){
+    const map=area||FarmSixPlaces.get(index),teens=young[index]||[],classmates=map.classmates||[];
     const roster=()=>cast?cast().filter(id=>id!=='jason'):['ramya','mei','luna','jarrod'];
     const busy=new Set(),patrols=new Map(),floor=new Int8Array(map.w*map.h);
     let pad=0,side=0,width=W,cameraX=0,cameraY=0,face='up',held=null,path=[],near=null,clock=0,moving=false;
@@ -104,6 +104,12 @@ window.FarmSixWalk=(()=>{
       for(const actor of companions){actor.x+=dx;actor.y+=dy;}
       if(trail.some(([a,b])=>!free(a,b)))seedTrail();
       camera();
+    }
+    function refresh(){
+      floor.fill(0);near=null;nearby(null);
+    }
+    function replant(u,v){
+      refresh();stop();arriving=false;trail=[];place(u,v);
     }
     function stop(){held=null;path=[];moving=false;}
     function direction(dx,dy){
@@ -274,6 +280,9 @@ window.FarmSixWalk=(()=>{
         if(!lock&&!isBoss&&dist(x,y,u,v)<39){
           box(u-2,v-height,5,8,pink,white);r(u-1,v-height+9,3,2,ink);r(u,v-height+9,1,1,white);
         }
+      }else if(p.type==='patch'){
+        height=16;
+        flash(a,u+6,v-10+bob,2,gold);
       }else if(p.type==='chest'){
         height=19;
         box(u-10,v-12,21,13,bronze,orange);box(u-9,v-15,19,8,wine,orange);
@@ -400,7 +409,7 @@ window.FarmSixWalk=(()=>{
       dot(x,y,cyan,round(4+sin(t*6)));
     }
     place(x,y);
-    return {draw,backdrop,overview,tap,direction,step,stop,moveTo,position:()=>[round(x),round(y)]};
+    return {draw,backdrop,overview,replant,refresh,tap,direction,step,stop,moveTo,position:()=>[round(x),round(y)]};
   }
   return {create,view,arrival,scale:SCALE};
 })();

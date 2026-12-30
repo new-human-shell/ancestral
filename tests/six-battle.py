@@ -15,13 +15,14 @@ def run(browser):
         if (modal.open) closeModal();
         showModal('Friday at Six', 'six', '<div class="six-game"><canvas width="352" height="216"></canvas><div class="six-controls"></div></div>', () => {});
         const canvas = modal.querySelector('canvas'), controls = modal.querySelector('.six-controls');
-        window.launchFight = (encounter, items=false, roster=null) => {
+        window.launchFight = (encounter, items=false, roster=null, detourLevel=5) => {
             window.fight?.stop();
             const names = ['jason','ramya','mei','luna','jarrod','gpt','yhwh'];
-            const squad=encounter>=26,chapter=squad?1+Math.floor((encounter-26)/3):0;
+            const squad=encounter>=26,detour=encounter>=38;
+            const chapter=detour?3:squad?1+Math.floor((encounter-26)/3):0;
             const skirmish=encounter>=12&&!squad;
             const middle=skirmish&&encounter<18;
-            const level=squad?[0,1,3,4,5][chapter]:skirmish?(middle?1:4):[1,1,2,2,2,3,4,4,5,5,5,4][encounter];
+            const level=detour?detourLevel:squad?[0,1,3,4,5][chapter]:skirmish?(middle?1:4):[1,1,2,2,2,3,4,4,5,5,5,4][encounter];
             const weapon=squad?Number(chapter>=3):encounter<5||middle?0:encounter===10?2:1;
             const party = (roster || names.slice(0,encounter < 6 || encounter===11 || middle || (squad&&chapter<3) ? 5 : 7)).map((id,i) => ({
                 id, level, weapon,
@@ -139,7 +140,7 @@ def run(browser):
             // faculty squad must use an adult walking sheet. Keep roster
             // slots stable so existing saves can still fill both pages.
             const duties=['Library Teacher','Gym Teacher','Campus Officer','Music Teacher','Theater Teacher',
-                'Vice Principal','Truant Officer','Admissions Clerk','Registrar'];
+                'Vice Principal','Truant Officer','Admissions Clerk','Registrar','Last Call','Modernity','YHWH'];
             for(const [i,job] of duties.entries())
                 if(FarmSixBattle.name(i)!==job)throw Error('Wrong patrol '+i);
             for(const map of [1,2,3]){
@@ -147,13 +148,29 @@ def run(browser):
                 if(ids.length!==(map===3?8:6)||ids.some((n,i)=>n!==i+(map===3?18:12)))
                     throw Error('Staff slots changed at '+map);
             }
-            for(const n of [...duties.keys(),...Array.from({length:23},(_,i)=>i+12)]){
+            const staff=/^(?:[A-Za-z ]+ Teacher|(?:Campus|Truant|Dispatch|Attendance) Officer|(?:School|Campus) Police|(?:Admissions|Office|Attendance|Records|Switchboard|Enrollment) Clerk|Bursar|Registrar|Vice Principal|School Secretary|(?:Admissions )?Dean|District (?:Supervisor|Auditor))$/;
+            for(let n=0;n<44;n++){
                 launchFight(n);
                 const team=fight.inspect().enemies;
+                if(new Set(team.map(u=>u.name)).size!==team.length)throw Error('Duplicate staff in '+n);
                 for(const u of team){
-                    if(!(u.age>=18)||!/Teacher|Officer|Police|Clerk|Bursar|Registrar|Principal|Secretary|Dean/.test(u.name))
+                    if(!u.slot&&((n===10&&u.id==='boss')||(n===11&&u.id==='cloud')))continue;
+                    if(!(u.age>=18)||!staff.test(u.name))
                         throw Error('Non-staff opponent '+u.name+' in battle '+n);
                 }
+            }
+            // Keep the phone extension staff on the old save slots, with
+            // their original health, damage and initiative.
+            for(const [n,expected] of [
+                [9,[[1080,29,52],[408,20,51]]],
+                [10,[[2330,27,39],[398,22,80]]],
+                [35,[[643,26,80],[523,24,80],[237,19,85]]],
+                [36,[[622,26,56],[481,23,52],[298,20,73]]],
+                [37,[[722,27,52],[518,24,56],[333,22,80]]]
+            ]){
+                launchFight(n);
+                const actual=fight.inspect().enemies.map(u=>[u.hp,u.power,u.interval]);
+                if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('Changed phone fight '+n);
             }
             const spells=['Show Your Work','Name the Year','Mitosis','Detention','Read Aloud','Late Slip',
                 'Extra Laps','Group Grade','Office Referral','Debate','Flashbulb','Check ID',
@@ -198,8 +215,33 @@ def run(browser):
             if(bros.move!=='Bros'||!bros.guard||bros.heroes.some(h=>h.flustered))throw Error('Bros failed');
             fight.stop();
         }
-        function play(n, smart=true, items=false) {
-            launchFight(n,items);
+        function detour(){
+            // Allow each opening combination to land without a shield.
+            for(const [i,[title,move,count]] of [
+                ['Mixed Doubles','Passing Shot',2],['Rain Delay','Lightning Rule',7],
+                ['Flood Watch','High Water',7],['Under Glass','Hay Fever',2],
+                ['Office Hours','On Speaker',7],['District Appeal','Final Ruling',7]
+            ].entries()){
+                const n=38+i;
+                launchFight(n);
+                const first=fight.inspect();
+                if(FarmSixBattle.name(n)!==title||!first.next.includes('★ '+move)||first.heroes.length!==7)
+                    throw Error('Wrong opening for '+title);
+                for(let j=0;j<7&&!fight.inspect().action;j++){
+                    tap('hit');frame(clock+=1000);
+                }
+                const s=fight.inspect(),hit=s.heroes.filter(u=>u.hp<u.max);
+                if(s.move!==move||hit.length!==count)throw Error('Wrong targets for '+move);
+                if(n===38&&hit.map(u=>u.id).join()!=='jason,jarrod')throw Error('Bad doubles partners');
+                if(n===39&&s.bond!==4)throw Error('Expected two lost Bond');
+                if(n===40&&!hit.every(u=>u.delayed))throw Error('Missing flood delay');
+                if((n===41||n===42)&&!hit.every(u=>u.flustered))throw Error('Missing fluster effect');
+                if(n===43&&!hit.every(u=>u.max-u.hp>=35))throw Error('Weak final ruling');
+            }
+            fight.stop();
+        }
+        function play(n, smart=true, items=false, level=5) {
+            launchFight(n,items,null,level);
             const phases = new Set(), seals = new Set();
             const calls=[], attacks=new Set();
             if(n>=26){
@@ -350,11 +392,13 @@ def run(browser):
         }
         try {
             schools();
+            detour();
             garden();
-            const squads=Array.from({length:12},(_,i)=>play(26+i));
+            const squads=Array.from({length:18},(_,i)=>play(26+i));
+            const detourGeared=Array.from({length:6},(_,i)=>play(38+i,true,true,6));
             const loss=play(10,false);
             const wins=Array.from({length:11},(_,n)=>play(n));
-            return {loss,wins,squads,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
+            return {loss,wins,squads,detourGeared,cloud:play(11),cloudLoss:play(11,false),cloudGeared:play(11,true,true),geared:play(10,true,true),uses:secondWind()};
         } finally {
             window.requestAnimationFrame=realRAF;
             window.cancelAnimationFrame=realCancel;
@@ -365,6 +409,9 @@ def run(browser):
     assert not results['cloudLoss']['win']
     for n, fight in enumerate(results['squads'],26):
         assert fight['win'] and 8<=fight['moves']<45, (n,fight)
+    for route in [results['squads'][-6:], results['detourGeared']]:
+        for n, fight in enumerate(route,38):
+            assert fight['win'] and 10<=fight['moves']<=22, (n,fight)
     assert {'Black Wind','Brush Fire'} <= set(results['cloud']['attacks'])
     assert results['cloud']['phases']==[0,1] and results['cloud']['reflected']>=1,results['cloud']
     for cloud in [results['cloud'],results['cloudGeared']]:
@@ -387,4 +434,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS 12 core battles, 12 squads, Black Wind, seven allies, real loss, boss phases and both call choices')
+    print('PASS 12 core battles, 14 solo staff, 18 squads, Black Wind, seven allies, real loss, boss phases and both call choices')

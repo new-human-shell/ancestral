@@ -112,7 +112,7 @@ window.FarmSixWorld=(()=>{
       },
       update(){controlsAPI.update?.();}
     };
-    function halt(){held.clear();padX=padY=0;walk?.stop();puzzle?.dir(0,0);}
+    function halt(){held.clear();padX=padY=0;walk?.stop();jam?.idle?.();puzzle?.dir(0,0);}
     function menu(state){
       deck.hide();halt();mode=state;blank(state);FarmGame.releaseControls();
     }
@@ -288,7 +288,7 @@ window.FarmSixWorld=(()=>{
       enterRoom();
       // A save in combat can request the rematch in start() itself.
       let pending;
-      jam=game.start({d,controls,button,fx,score,state,deck,save:checkpoint,riff:s.riff,
+      jam=game.start({d,controls,button,fx,score,state,deck,cast,heading,save:checkpoint,riff:s.riff,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();
@@ -422,7 +422,13 @@ window.FarmSixWorld=(()=>{
       if(memories[id])score.cue(memories[id]);
       if(s.map===1)return schoolDay(i);
       if(id===42&&s.exchange)return hall(i);
-      if(id===32)return expedition('post','The mail room',FarmSixPost,()=>say(scenes[32],()=>complete(i)));
+      if(id===32){
+        const letters=()=>expedition('post','The mail room',FarmSixPost,()=>say(scenes[32],()=>complete(i)));
+        if(s.post||s.garden?.completed)return letters();
+        const cut=()=>expedition('garden','The back way',FarmSixCut,letters);
+        if(s.garden)return cut();
+        return say(scenes.beansAgain,cut);
+      }
       const proceed=s.map===2?concert:s.map===3?graduation:hall;
       say(scenes[id],()=>proceed(i));
     }
@@ -447,6 +453,9 @@ window.FarmSixWorld=(()=>{
       header();score.cue(themes[s.map]);menu('arrive');
       if(s.joining)return recruit();
       if(s.callPending)return friday();
+      if(s.map===3&&s.garden?.inside&&!s.garden.completed&&goal()===2){
+        field();return trigger(2);
+      }
       if(s.seen===s.map)return field();
       say(scenes['arrive'+s.map],()=>{
         s.seen=s.map;checkpoint();
@@ -566,10 +575,10 @@ window.FarmSixWorld=(()=>{
       const number=s.wins.length+(s.fights||0)+1;
       heading(title,skirmish?'Encounter  ·  Lv '+level():'Wait mode   ·   Lv '+level()+'   ·   Battle '+number);
       score.cue(bosses[n]||'battle');
-      const background=n===11?FarmSixStorm.arena:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
+      const background=n===11?FarmSixStorm.arena:suspended?.backdrop?suspended.backdrop:s.map<=3?walk.backdrop:(ctx,t)=>FarmSixPlaces.arena(ctx,s.map,t,12);
       battle=FarmSixBattle.start({canvas,controls,party:party(),encounter:n,background,skirmish,sunflower:s.wins.includes(11),
         extraSnack:n>=9&&n<=10&&s.exchange?.bonus,
-        extraBond:fullPage()||(s.map===1&&s.yard?.bonus)||(s.map===2&&s.backstage?.bonus)||(s.map>=3&&s.post?.keepsakes>0),
+        extraBond:fullPage()||s.map>=4&&s.garden?.stars===3||(s.map===1&&s.yard?.bonus)||(s.map===2&&s.backstage?.bonus)||(s.map>=3&&s.post?.keepsakes>0),
         victory:n<10||skirmish||route?()=>score.cue('victory',true):null,
         finalPhase(){score.cue('last');},
         finish:({win,fled})=>{
@@ -588,7 +597,7 @@ window.FarmSixWorld=(()=>{
           s.falls++;save();score.cue('lost');
           const again=()=>fight(i,n,after,route);
           choose('Time slips','You wake just before the fight, with every memory intact. Brace builds two Bond. Mei’s Double revives fallen friends.',[
-            ['Try again',again],['Change gear',()=>bag(again)],['Regroup on the map',()=>{suspended?.stop();suspended=null;field();}]]);
+            ['Try again',again],['Change gear',()=>bag(again)],['Regroup on the map',()=>{suspended?.stop();suspended=null;if(s.garden?.inside)s.garden.inside=false;checkpoint();field();}]]);
           return;
         }
         if(route){
@@ -647,7 +656,7 @@ window.FarmSixWorld=(()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
               Object.assign(s,{phase:'start',map:0,xy:null,done:[],items:[],wins:[],wear:{},falls:0,ended:false,
-                hoop:false,yard:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
+                hoop:false,yard:null,garden:null,exchange:null,backstage:null,post:null,fights:0,skirmishes:0,signatures:[],notes:{},lastFoe:null,cloudLine:0,tutorial:false,reply:null,riff:null,stretched:false,revealed:false,seen:0});
               save();opening();
             }]]);
         }]]);
@@ -722,7 +731,7 @@ window.FarmSixWorld=(()=>{
       }
     }
     function input(key,source=key){
-      if(jam)return jam.input(key);
+      if(jam)return jam.input(key,source);
       if(battle)return battle.input(key);
       if(mode==='field'){
         if(key==='back')pause();
@@ -735,7 +744,7 @@ window.FarmSixWorld=(()=>{
       if(key==='back'&&['guide','camp','help'].includes(mode)){field();return true;}
       return false;
     }
-    function up(key){if(held.delete(key))steer();}
+    function up(key){jam?.up?.(key);if(held.delete(key))steer();}
     function tap(e){
       const r=canvas.getBoundingClientRect();
       const x=(e.clientX-r.left)*canvas.width/r.width-(canvas.sixLeft||0),y=(e.clientY-r.top)*canvas.height/r.height-(canvas.height-216)/2;
@@ -745,6 +754,7 @@ window.FarmSixWorld=(()=>{
     }
     function step(x,y,tapped){
       if(!puzzle)return walk?.step(x,y);
+      if(puzzle.step)return puzzle.step(x,y);
       // Tile rooms move once on pointerdown. AT clicks have no pointer.
       if(!tapped){puzzle.dir(x,y);puzzle?.dir(0,0);}
     }

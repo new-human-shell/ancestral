@@ -38,14 +38,17 @@ window.FarmSixBattle=(()=>{
     clerk:['Office Clerk',72,[['Stamp',1.25],['Wrong Line',.84,'one',32]]],
     av:['Media Teacher',52,[['Static',.55,'all'],['Eject',1.24,'one',24]]],
     adviser:['Yearbook Teacher',64,[['Paper Cut',1.4],['Class Photo',.62,'all']]],
-    voicemail:['Voicemail',51,[['No Reply',1.55],['Group Call',.8,'all'],['Call Back Later',1.7,'one',25]]],
-    dial:['Dial Tone',85,[['Dead Air',1.2,'one',32],['Crossed Lines',.59,'all',12]]],
-    alarm:['Alarm Clock',73,[['Wake Up',.9,'one',28],['Clang',1.3],['Snooze Alarm',.6,'all']]],
-    time:['Last Call',52,[['Alarm',.73,'all',12],['Set Back',1.58],['Midnight',1.21,'all']]],
+    records:['Records Clerk',51,[['No Reply',1.55],['Group Call',.8,'all'],['Call Back Later',1.7,'one',25]]],
+    dispatch:['Dispatch Officer',85,[['Dead Air',1.2,'one',32],['Crossed Lines',.59,'all',12]]],
+    roll:['Attendance Officer',73,[['Wake Up',.9,'one',28],['Clang',1.3],['Snooze Alarm',.6,'all']]],
+    supervisor:['District Supervisor',52,[['Alarm',.73,'all',12],['Set Back',1.58],['Midnight',1.21,'all']]],
+    audit:['District Auditor',56,[['Sandstorm',.71,'all'],['Time Out',1.3,'one',31]]],
+    operator:['Switchboard Clerk',80,[['Missed Call',.68],['On Hold',.65],['Call Dropped',.6,'all']]],
+    tennis:['Tennis Teacher',57,[['Backhand',1.52],['Second Serve',.86,'two']]],
+    earth:['Geology Teacher',61,[['Erosion',.69,'all'],['Mudslide',1.16,'one',30]]],
+    botany:['Botany Teacher',55,[['Thorns',1.36],['Overgrowth',.62,'all',12]]],
     cloud:['YHWH',40,[['Plant Seed',.94],['April Showers',.68,'all',18],['Harvest',2.55],['Thunderhead',1.13,'all']]],
-    boss:['Modernity',39,[['Rain Check',.55,'all'],['Next Year',.78,'all',23],['Lost Time'],['Missed Call',1.4]]],
-    sand:['Hourglass',56,[['Sandstorm',.71,'all'],['Time Out',1.3,'one',31]]],
-    busy:['Busy Signal',80,[['Missed Call',.68],['On Hold',.65],['Call Dropped',.6,'all']]]
+    boss:['Modernity',39,[['Rain Check',.55,'all'],['Next Year',.78,'all',23],['Lost Time'],['Missed Call',1.4]]]
   };
   const overtime=[
     [['Snooze',.9,'one',42],['Call Dropped',1.05,'all'],['Next Year',.9,'all',26],['Lost Time']],
@@ -62,9 +65,9 @@ window.FarmSixBattle=(()=>{
     [['truant',293,20],['guidance',222,16],['security',277,19]],
     [['guidance',320,21],['stage',245,21],['truant',312,20]],
     [['registrar',980,27],['guidance',257,21]],
-    [['time',1080,29],['voicemail',408,20]],
+    [['supervisor',1080,29],['records',408,20]],
     // Wave 10 must stay the final encounter in existing saves.
-    [['boss',2330,27],['busy',398,22]],
+    [['boss',2330,27],['operator',398,22]],
     // Backstage, before GPT joins. Tune one full storm for five level-four friends.
     [['cloud',1520,27]]
   ];
@@ -93,6 +96,16 @@ window.FarmSixBattle=(()=>{
   staffLook('clerk',56,'Female',7,'#694847','#825036','#c78e72','stamp',4);
   staffLook('av',40,'Male',6,'#35252f','#9a4a41','#9e654e','camera',1);
   staffLook('adviser',49,'Female',10,'#5f422a','#37649b','#daa67b','book');
+  staffLook('records',45,'Male',6,'#352926','#387c81','#a76d4e','note',1);
+  staffLook('dispatch',37,'Female',21,'#754638','#294367','#e5aa76','badge');
+  staffLook('roll',47,'Male',1,'#332526','#455570','#bc8253','watch');
+  staffLook('supervisor',62,'Female',11,'#beb1a1','#724472','#edaf7b','watch',4);
+  staffLook('audit',54,'Male',2,'#857161','#793746','#b97c59','clipboard',1);
+  staffLook('operator',43,'Female',8,'#4e3527','#436d98','#f2bc8c','phone',1);
+  staffLook('tennis',36,'Male',5,'#ad7641','#277261','#cd875a','racket');
+  staffLook('earth',46,'Female',14,'#553631','#986841','#ac7352','ruler',2);
+  staffLook('botany',51,'Male',4,'#9a846a','#4c773e','#e2a982','sprig',1);
+  colleague('enrollment','Enrollment Clerk','operator',32,'Male',3,'#201f2d','#8a423b','#a76341','clipboard');
   colleague('reading','Reading Teacher','librarian',34,'Male',4,'#712e2a','#387b95','#c57650','book');
   colleague('theatre','Drama Teacher','stage',38,'Male',3,'#532e29','#c35a3f','#ce9765','music');
   colleague('security','Campus Officer','truant',44,'Female',20,'#442e29','#234364','#e3a976','badge');
@@ -133,7 +146,7 @@ window.FarmSixBattle=(()=>{
     ['Waitlisted',.75,'all',26],['Rejection Letter',1.6]);
   addRole(high,'secretary','School Secretary',46,'Female',20,'#3c2b30','#a84b68','#cb8968','note',
     ['Call Home',.85,'pals'],['Long Line',.75,'all',24]);
-  // 26–37. The first member conducts a combination with the named
+  // 26–43. The first member conducts a combination with the named
   // partner, marked by a gold arc. Taking either out breaks the play.
   // The third slot attacks independently. It cannot complete the combo.
   const squads=new Map();
@@ -149,17 +162,25 @@ window.FarmSixBattle=(()=>{
   squad('Retakes',['Red Eye',1.15,'all'],['photo',469,22],['adviser',309,20],['civics',262,18]);
   squad('Prom Duty',['Curfew',1.18,'two',52],['patrol',394,23],['dean',356,21],['chemistry',308,19]);
   squad('Graduation',['Cap Toss',1.24,'all'],['secretary',476,23],['counselor',386,20],['adviser',308,19]);
-  squad('Busy Tone',['Conference Call',.97,'all'],['busy',643,26],['busy',523,24],['dial',237,19]);
-  squad('Daylight Savings',['Spring Forward',.94,'all',25],['sand',622,26],['time',481,23],['alarm',298,20]);
-  squad('One More Minute',['Final Countdown',1.36,'all'],['time',722,27],['sand',518,24],['busy',333,22]);
+  squad('Busy Tone',['Conference Call',.97,'all'],['operator',643,26],['enrollment',523,24],['dispatch',237,19]);
+  squad('Daylight Savings',['Spring Forward',.94,'all',25],['audit',622,26],['supervisor',481,23],['roll',298,20]);
+  squad('One More Minute',['Final Countdown',1.36,'all'],['supervisor',722,27],['audit',518,24],['operator',333,22]);
+  // Hoggard, from the courts to the district office. The first volley
+  // singles out the two friends. Later attacks can disrupt the whole team.
+  squad('Mixed Doubles',['Passing Shot',1.75,'pals'],['tennis',672,23],['coach',470,21]);
+  squad('Rain Delay',['Lightning Rule',.67,'all'],['patrol',549,23],['physics',412,21],['secretary',286,19]);
+  squad('Flood Watch',['High Water',.92,'all',24],['earth',711,24],['officer',543,22]);
+  squad('Under Glass',['Hay Fever',.84,'two'],['botany',547,24],['chemistry',408,22],['truant',280,20]);
+  squad('Office Hours',['On Speaker',.88,'all'],['operator',626,26],['counselor',462,23],['records',323,22]);
+  squad('District Appeal',['Final Ruling',1.35,'all'],['audit',599,28],['principal',461,25],['monitor',300,22]);
   const tempest=[['Black Wind',1.34,'all'],['Brush Fire',1.28,'two'],['April Showers',.77,'all',15],['Thunderhead',1.3,'all']];
   const staff=map=>map===3?high:middle;
   function roaming(map,last){
     const choices=staff(map).filter(i=>i!==last);
     return choices[Math.floor(Math.random()*choices.length)];
   }
-  const flusters=name=>['Read Aloud','Debate','Flashbulb','On Hold','Red Eye','Pick Sides'].includes(name);
-  const drains=name=>['Office Referral','Sold Out','Conference Call'].includes(name)?2:['Confiscate','Call Home','Call Dropped','Missed Call'].includes(name)?1:0;
+  const flusters=name=>['Read Aloud','Debate','Flashbulb','On Hold','Red Eye','Pick Sides','Hay Fever','On Speaker'].includes(name);
+  const drains=name=>['Office Referral','Sold Out','Conference Call','Lightning Rule'].includes(name)?2:['Confiscate','Call Home','Call Dropped','Missed Call'].includes(name)?1:0;
   const alive=u=>u.hp>0;
   const low=group=>group.reduce((a,b)=>a.hp/a.max<=b.hp/b.max?a:b);
   const boost=(u,k)=>Math.round(u.power*k);
@@ -211,7 +232,7 @@ window.FarmSixBattle=(()=>{
     const threat=s.enemies.filter(alive).sort((a,b)=>a.at-b.at)[0];
     return {threat,...forecast(s,threat)};
   }
-  const name=index=>squads.get(index)?.title||foes[waves[index][0][0]][0];
+  const name=index=>index===9?'Last Call':squads.get(index)?.title||foes[waves[index][0][0]][0];
   function battle(party,index,skirmish){
     const heroes=party.map(partyMember);
     // A roaming fight never brings the rest of a patrol with it.
@@ -505,6 +526,25 @@ window.FarmSixBattle=(()=>{
     }else if(item==='watch'){
       r(x-2,y-8,4,4,ink);e(x,y,6,6,ink);e(x,y,5,5,cream);
       line(x,y,x,y-4,rust);line(x,y,x+3,y,ink);
+    }else if(item==='phone'){
+      // A red handset with a short curl of cable.
+      for(let j=0;j<9;j++)r(x+3-j,y+6+j%2,2,2,ink);
+      line(x-5,y-4,x+4,y+4,ink,6);line(x-5,y-4,x+4,y+4,red,3);
+      box(x-7,y-9,8,7,red,ink,rose);box(x+1,y-2,8,7,red,ink,rose);
+    }else if(item==='racket'){
+      box(x-2,y-1,5,12,gold,ink,cream);
+      e(x,y-5,7,9,ink);e(x,y-5,6,8,red);e(x,y-5,5,7,navy);
+      for(let k=-3;k<=3;k+=3){
+        r(x+k,y-10,1,11,ice);r(x-4,y-5+k,9,1,ice);
+      }
+      e(x-6,y+5,3,3,ink);e(x-6,y+5,2,2,'#dcff55');
+    }else if(item==='sprig'){
+      line(x,y+3,x,y-9,ink,3);line(x,y+3,x,y-9,mint);
+      for(const k of [-1,1]){
+        const u=x+k*4,v=y-4+k*2;
+        e(u,v,5,3,ink);e(u,v,4,2,'#8cdc5c');r(u-2,v-1,3,1,cream);
+      }
+      box(x-5,y+2,11,8,rust,ink,rose);box(x-7,y,15,5,red,ink,rose);
     }else{
       box(x-7,y-5,15,11,white,ink);line(x-6,y-4,x,y,blue);line(x+6,y-4,x,y,blue);
       r(x-1,y-1,3,3,red);
@@ -525,13 +565,7 @@ window.FarmSixBattle=(()=>{
     if(casting)star(a,-24,-43,mint,5);
   }
   function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0,casting=false){
-    const {d,r,e,line,f,box,text}=a,bob=round(2*sin(4*t)),flap=round(6*sin(8*t));
-    const eye=(x,y,c=gold)=>{
-      box(x-9,y-4,19,9,ink,ink,blue);
-      for(const i of [-1,1]){
-        r(x+i*4-2,y-1,4,3,c);r(x+i*4,y,1,1,white);line(x,y-1,x+i*6,y-4,rust);
-      }
-    };
+    const {d,r}=a,bob=round(2*sin(4*t));
     d.save();d.translate(0,bob-3);
     if(id==='boss'){
       wizard(a,t,phase,sealed,hooded);
@@ -542,48 +576,11 @@ window.FarmSixBattle=(()=>{
         if(i%4===0)star(a,x,y,gold,3);else r(x,y,2,2,i%2?cream:mint);
       }
       FarmSixArt.draw(d,'cloud',0,0,t,{face:'left',reveal,pose:casting?'cast':'idle'});
-    }else if(id==='sand'){
-      for(const k of [-1,1]){
-        line(k*16,-42,k*16,-7,ink,4);line(k*16,-41,k*16,-7,gold);
-        const y=k===1?-46:-8;
-        box(-20,y,41,8,rust,ink,gold);
-        f([[-14,y+4*k+4],[14,y+4*k+4],[0,-23]],ink);
-        f([[-12,y+5*k+4],[12,y+5*k+4],[0,-23]],ice);
-      }
-      const level=round(5*sin(t));
-      f([[-9,-32+level/2],[9,-32+level/2],[0,-23]],gold);
-      f([[-12,-8],[12,-8],[0,-15+level]],gold);
-      for(let j=0;j<3;j++)r(-1,-23+(j*4+round(17*t))%13,2,2,cream);
-      eye(0,-36,rose);
-    }else if(['busy','dial','voicemail'].includes(id)){
-      // A desk phone floats beside Modernity, chattering into its own cord.
-      for(let j=0;j<18;j++)r(-16+j*2,round(-6+4*sin(j*1.5+t*5)),3,2,ink);
-      f([[-21,-9],[-15,-29],[13,-29],[21,-9],[21,-5],[-21,-5]],ink);
-      f([[-18,-9],[-13,-26],[11,-26],[18,-9]],wine);
-      e(0,-17,10,9,ink);e(0,-17,8,7,gold);e(0,-17,4,3,wine);
-      for(let i=0;i<8;i++)r(-1+6*cos(i*PI/4),-18+5*sin(i*PI/4),2,2,ink);
-      const y=-35+round(2*sin(t*6));
-      box(-21,y,42,8,red,ink,rose);
-      for(const k of [-1,1]){
-        box(k*17-6,y+2,12,11,red,ink,rose);
-        line(k*16,y-3,k*20,y-8,gold,2);
-        line(k*21,y-3,k*25,y-5,cream,2);
-      }
-    }else if(id==='time'||id==='alarm'){
-      for(const k of [-1,1]){
-        box(k*13-6,-12,12,10,blue,ink,gold);
-        e(k*14,-48+flap/4,10,7,ink);e(k*14,-48+flap/4,8,5,gold);
-      }
-      e(0,-28,23,23,ink);e(0,-28,21,21,rust);e(-2,-29,18,18,cream);
-      for(let i=0;i<12;i++)r(-3+15*cos(i*PI/6),-30+15*sin(i*PI/6),2,2,rust);
-      line(-3,-30,-3+12*cos(t*3),-30+12*sin(t*3),red,2);
-      line(-3,-30,-3+10*cos(t*.4),-30+10*sin(t*.4),ink,2);
-      eye(-3,-24,rose);
     }
     d.restore();
   }
   function foe(d,n,x,y,t=0,hooded=true){
-    const id=waves[n][0][0],scale=school[id]?1/FarmSixWalk.scale:id==='boss' ? .26 : id==='cloud' ? .43 : .68;
+    const id=waves[n][0][0],scale=school[id]?1/FarmSixWalk.scale:id==='boss' ? .26 : .43;
     d.save();d.translate(round(x),round(y));d.scale(scale,scale);
     const a=FarmPlacesArt.kit(d.canvas);
     if(school[id])schoolSprite(a,id,t,false);
@@ -731,7 +728,7 @@ window.FarmSixBattle=(()=>{
       const c=source.color||gold;
       e(x-3,y+4,3,2,ink);e(x-3,y+3,3,2,c);r(x-1,y-6,2,10,c);
       line(x,y-6,x+5,y-4,c,2);
-    }else if(source.id==='ramya'||source.id==='time'||source.id==='boss'){
+    }else if(source.id==='ramya'||source.id==='boss'){
       e(x,y,7,7,ink);e(x,y,6,6,source.color||gold);e(x,y,4,4,ink);
       line(x,y,x+3*cos(p*13),y+3*sin(p*13),white);
       line(x,y,x+4*cos(p*8),y+4*sin(p*8),gold);
