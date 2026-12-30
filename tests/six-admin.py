@@ -85,9 +85,9 @@ def run(browser):
             advance();
         }
     }""")
-    assert "A good Wednesday" in p.locator(".six-controls").inner_text()
+    assert p.evaluate("mode()") == "record"
     assert p.evaluate("saveData()") == saved
-    p.evaluate("pick('.six-controls button')")
+    p.evaluate("pick('[data-exit]')")
     p.clock.run_for(48)
     assert p.evaluate("restored()")
     assert p.evaluate("saveData()") == saved

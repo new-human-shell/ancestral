@@ -72,7 +72,7 @@ def run(browser):
       FarmLife.set('sixFeetApart',{phase:'adventure',map:3,seen:3,atCollege:true,college:{lead:'jarrod'},split:true,
         done:[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,46],
         wins:[0,1,2,3,4,5,6,7,8,11],items:[],wear:{},falls:0});
-      FarmSixQuest.open();tick();
+      FarmSixQuest.open(false);tick();
       step();step();key('x');tick();
       if(mode()!=='map')throw Error('No campus map');
       click('Back');key('y');tick();click('Mei');step();
@@ -103,7 +103,7 @@ def run(browser):
       key('Escape');tick();key('x');tick();
       click('Save & leave');
       if(modal.open)throw Error('Still open');
-      FarmSixQuest.open();tick();
+      FarmSixQuest.open(false);tick();
       if(mode()!=='walk'||collegeSave().books.jarrod.food!==1||collegeSave().gone.join()!=='river.0')throw Error('Lost order');
       advanceTo(()=>mode()==='meal');
       if(!panel().innerText.includes('Matt'))throw Error('Not resumed at toast');

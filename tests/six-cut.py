@@ -25,7 +25,7 @@ def run(browser):
           garden:{inside:true,level:0,started:true,xy:[216,296],stars:1,picked:['*']}});
         window.mode=()=>modal.querySelector('.six-game').dataset.six;
         window.saveData=()=>FarmLife.get('sixFeetApart').garden;
-        window.resume=()=>FarmSixQuest.open();
+        window.resume=()=>FarmSixQuest.open(false);
         window.crossing=()=>area.walk(250,296);
         resume();
     }""")

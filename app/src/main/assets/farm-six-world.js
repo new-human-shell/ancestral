@@ -20,7 +20,7 @@ window.FarmSixWorld=(()=>{
     4:[0,1,2,4,6,5]
   };
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
-  const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss'};
+  const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss',53:'principal'};
   const arms=['Kitchen steel','Live wire','Silverware'];
   function create({s,save,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory;
@@ -198,6 +198,7 @@ window.FarmSixWorld=(()=>{
     }
     function field(){
       if(closed)return;
+      // Keep an old four-track run playable even if the cartridge was saved mid-split.
       if(s.ended)return credits();
       menu('field');header();setCaption();score.cue(themes[s.map]);controlsAPI.update?.();
     }
@@ -398,7 +399,7 @@ window.FarmSixWorld=(()=>{
       finish();
     }
     function graduation(i){
-      if(i===3)return playActivity('photo','Last day of school',FarmSixPhoto.start,()=>{
+      if(i===3)return playActivity('photo','First days',FarmSixPhoto.start,()=>{
         fx('click');say(scenes.printed,()=>complete(i));
       });
       if(i===0)return choose('Lunch','Jarrod slides his tray over.',[
@@ -488,6 +489,7 @@ window.FarmSixWorld=(()=>{
       s.map=index;s.xy=null;s.seen=0;walk=null;near=null;save();fx('warp');enter();
     }
     function enter(){
+      // Keep an old four-track run playable even if the cartridge was saved mid-split.
       if(s.ended)return credits();
       if(s.map===4&&s.wins.includes(10)&&!s.callPending)return travel(5);
       // Old saves may have just stepped through the gate before the next map loaded.
@@ -558,13 +560,15 @@ window.FarmSixWorld=(()=>{
       expedition('college','College',FarmSixCollege,()=>{
         s.atCollege=false;
         for(const id of Object.keys(s.college.clothes||{}))roomCast.dress(id,null);
-        // The last voice on the phone is on the far side of the hall.
-        reel(true,()=>{mark(9);travel(4);});
+        reel(true,()=>{
+          if(s.map<5){mark(9);return travel(4);}
+          s.ended=true;save();credits();
+        });
       });
     }
     function reel(reunion,then){
       menu('record');setCaption();score.cue('silence');
-      heading(reunion?'Four-track':'College',reunion?'Play it together':'Last day of school');
+      heading(reunion?'Four-track':'College',reunion?'Play it together':'First days');
       if(reunion)fx('click');else fx('warp');
       const record=FarmSixRecord.create(reunion,s.riff?.length?s.riff:[52,55,59,57],fx);
       const film=cinema={kind:'record',at:clock,record,end(){
@@ -574,8 +578,8 @@ window.FarmSixWorld=(()=>{
       button(controls,'Skip',film.end);
     }
     function separate(){
-      menu('rift');heading('YHWH','Final spell  ·  College');setCaption();
-      hint('YHWH casts College.');
+      menu('rift');heading('The last bell','Hoggard · 3:14 PM');setCaption();
+      hint('The tape pulls tight.');
       score.cue('portal');fx('warp');
       const film=cinema={kind:'rift',at:clock,end(){
         if(cinema!==film||mode!=='rift')return;
@@ -591,11 +595,10 @@ window.FarmSixWorld=(()=>{
         say(scenes.beans,()=>{
           const onward=()=>{
             delete s.joining;cinema=null;
-            // A close during the split-screen montage must resume on campus.
-            if(s.map===3){s.atCollege=true;s.college??={lead:homeLead()};}
-            checkpoint();setCaption();
+            setCaption();
+            if(s.map===3){mark(9);return travel(4);}
+            checkpoint();
             if(s.map===2)return nextYear();
-            if(s.map===3)return reel(false,college);
             field();
           };
           choose('YHWH joined the party','Sunflower seeds added to Snacks. Plant Seed marks a foe. Harvest heals the party.',[
@@ -729,8 +732,7 @@ window.FarmSixWorld=(()=>{
           cinema={kind:'label',at:clock};
           return say(scenes.nextWednesday,()=>{
             choose('Wednesday   /   Slot 2','Luna   ·   Roland Grise, October 2000',[
-              ['Keep this save',finish],
-              ['Listen again',()=>{score.cue('silence');say(scenes.incoming,finish);}]]);
+              ['Ask Luna',finish],['Listen again',()=>{score.cue('silence');say(scenes.incoming,finish);}]]);
           });
         }
         const choices=[
@@ -740,7 +742,15 @@ window.FarmSixWorld=(()=>{
         choose('Jarrod’s room','Friday   /   5:59 PM',choices.filter(([label])=>!checks.has(label))
           .map(([label,lines])=>[label,()=>{checks.add(label);say(lines,inspect);}]));
       }
-      function finish(){cinema=null;mark(2);s.ended=true;save();setCaption();credits();}
+      function finish(){
+        score.cue('tape');
+        say(scenes.splice,()=>{
+          cinema=null;mark(2);setCaption();
+          if(s.college?.completed){s.ended=true;save();return credits();}
+          s.atCollege=true;s.college??={lead:homeLead()};checkpoint();
+          reel(false,college);
+        });
+      }
       score.cue('silence');inspect();
     }
     function credits(){

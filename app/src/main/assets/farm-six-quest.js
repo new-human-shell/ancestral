@@ -19,7 +19,7 @@ window.FarmSixQuest=(()=>{
     const intro=({start:0,phone:1,team:2,mall:2,adventure:3})[state.phase]||0;
     const cleared=stops.filter(id=>state.done?.includes(id)).length;
     const finished=state.college?.tracks||[],books=state.college?.books||{};
-    const college=state.map>3?14:['jason','jarrod','mei','ramya'].reduce((sum,id)=>
+    const college=['jason','jarrod','mei','ramya'].reduce((sum,id)=>
       sum+(finished.includes(id)?id==='jarrod'?2:4:books[id]?.term||0),0);
     return Math.min(99,Math.round((intro+cleared+college)*100/(3+stops.length+14)));
   }
@@ -35,9 +35,16 @@ window.FarmSixQuest=(()=>{
       ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA']]]
   ];
   let active;
-  // A second tap on Jarrod or his console continues the last checkpoint.
-  // Only the confirmed restart passes true. Chapter names are isolated previews.
-  function open(replay=false){
+  const pinKey='sixFeetApartManual',pin=()=>FarmLife.get(pinKey,null);
+  function location(s){
+    const id=s.college?.route||s.college?.lead;
+    const name=s.atNameless?'The Nameless':s.atCollege?s.college.board?'College board':'College · '+(names[id]||id):
+      s.ended?'Christmas':s.trailer&&!s.trailer.completed&&s.map===2?'Miss Trainer':
+      s.map?FarmSixStory.places[s.map][0]:({mall:'Les Bien',phone:'Phone calls',team:'At the door'})[s.phase]||'Jarrod’s room';
+    return name+' · '+progress(s)+'%';
+  }
+  // Only an intentional load starts a saved chapter. Test runs have no write path.
+  function open(replay){
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-screen data-score="mute">'+
       '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
@@ -87,7 +94,6 @@ window.FarmSixQuest=(()=>{
         if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
         if(root.dataset.six==='college')return {action:'A · Interact',cancel:'B · Stop',homes:'X · Map',telephone:'Y · Switch',start:'Start · Menu',select:'Select · Controls'};
-        if(root.dataset.six==='trailer')return {action:a,cancel:'B · Wait one turn',homes:'X · Options',telephone:'Y · Hint',start:'Start · Options',select:'Select · Options'};
         if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
           telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
         return {action:a.startsWith('A  ')?a:'A · Interact',cancel:'B · Stop walking',homes:'X · Map',
@@ -114,10 +120,12 @@ window.FarmSixQuest=(()=>{
     const resize=new ResizeObserver(fit);
     fit();resize.observe(canvas.parentElement);
     FarmSixArt.useCast(roomCast);
-    const saved=read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
-    const rehearsal=typeof replay==='string';
-    let repeat=!!saved&&!!replay;
+    const manual=replay==='bookmark',saved=manual?pin():read(),fresh=()=>({phase:'start',map:0,done:[],wins:[],items:[],wear:{},falls:0});
+    const rehearsal=typeof replay==='string'&&!manual;
+    const picking=replay===undefined&&!!(saved||pin());
+    let repeat=!!saved&&!!replay&&!manual;
     const s=saved&&!repeat?JSON.parse(JSON.stringify(saved)):fresh();
+    let safe=saved;
     function meter(){
       const value=progress(s);
       root.querySelector('.six-pct progress').value=value;
@@ -125,13 +133,13 @@ window.FarmSixQuest=(()=>{
     }
     function save(){
       meter();
-      if(rehearsal)return;
+      if(rehearsal||picking)return;
       // A visit starts at the door. Never rewind an existing checkpoint.
       if(repeat&&progress(s)<=progress(saved))return;
-      repeat=false;FarmLife.set(saveKey,JSON.parse(JSON.stringify(s)));
+      repeat=false;safe=JSON.parse(JSON.stringify(s));FarmLife.set(saveKey,safe);
     }
     meter();
-    if(!rehearsal)FarmLife.set(take,true);
+    if(!rehearsal&&!picking)FarmLife.set(take,true);
     let frame=0,closed=false,scene='room',speaker='',lineAt=0,stageAt=0,now=0,last=0,next=null,
       waiting=null,beat=null,call='',family=false,costume=false,field=null,caption='';
     const watcher=new MutationObserver(()=>{if(!modal.open||!root.isConnected)close();});
@@ -220,10 +228,22 @@ window.FarmSixQuest=(()=>{
       admin.className='six-admin';
       admin.setAttribute('role','dialog');admin.setAttribute('aria-label','Chapter select');
       root.append(admin);
-      const title=document.createElement('h3');title.textContent='Replay a scene';
+      const title=document.createElement('h3');title.textContent=rehearsal?'Scene test · no saves':'Save and replay';
       const note=document.createElement('p');note.textContent='Try a chapter without changing your save.';
       admin.append(title,note);
       button(admin,'Return to game',hideAdmin,'six-primary').focus({preventScroll:true});
+      if(!rehearsal&&!picking&&safe&&!repeat){
+        const label=()=>pin()?'Replace bookmark · '+location(pin()):'Bookmark · '+location(safe);
+        const store=button(admin,label(),()=>{
+          const write=()=>{FarmLife.set(pinKey,JSON.parse(JSON.stringify(safe)));store.textContent='Bookmarked · '+location(safe);};
+          if(!pin())return write();
+          const panel=document.createElement('div');panel.className='six-confirm';admin.append(panel);
+          panel.append('Replace '+location(pin())+' with '+location(safe)+'?');
+          button(panel,'Keep bookmark',()=>panel.remove(),'six-primary').focus({preventScroll:true});
+          button(panel,'Replace',()=>{write();panel.remove();});
+        });store.dataset.bookmark='';
+      }
+      if(pin())button(admin,'Load bookmark · '+location(pin()),()=>open('bookmark')).dataset.loadPin='';
       const sections=document.createElement('nav');sections.className='six-sections';
       admin.append(sections);
       const panels=chapters.map(([section,entries],index)=>{
@@ -240,14 +260,14 @@ window.FarmSixQuest=(()=>{
       }
       select(s.map>2?2:1);
       const current=read();
-      if(current&&current.phase!=='start'&&(rehearsal||repeat))button(admin,'Continue save',()=>open(false));
+      if(current)button(admin,'Load checkpoint · '+location(current),()=>open(false));
       button(admin,'From the beginning',()=>{
         const panel=document.createElement('div');panel.className='six-confirm';
         const question=document.createElement('h3');question.textContent='Start again at Jarrod’s house?';
         for(const child of admin.children)child.inert=true;
         panel.append(question);admin.append(panel);
         button(panel,'Keep playing',hideAdmin,'six-primary').focus({preventScroll:true});
-        button(panel,'Restart opening',()=>open(true)).dataset.restart='';
+        button(panel,'Restart opening',()=>open('opening')).dataset.restart='';
       }).dataset.begin='';
     }
     function heading(a,b){
@@ -525,7 +545,17 @@ window.FarmSixQuest=(()=>{
       }
     }
     score.unlock();frame=requestAnimationFrame(tick);
+    if(picking){
+      heading('Six Feet Apart','Jarrod’s room  ·  Choose a starting point');
+      choose('Six Feet Apart','Scene tests never replace your checkpoint or bookmark.',[
+        ['Test a scene',toggleAdmin],
+        ...(saved?[['Load checkpoint · '+location(saved),()=>open(false)]]:[]),
+        ...(pin()?[['Load bookmark · '+location(pin()),()=>open('bookmark')]]:[]),
+        ['Play from the beginning',()=>open(true)],['Put it back',leave]]);
+      return;
+    }
     if(rehearsal){
+      if(replay==='opening')return intro();
       if(replay==='calls')return phone();
       if(replay==='visit')return arrive();
       if(replay==='shop')return mall();

@@ -1,4 +1,4 @@
-"""Miss Trainer's turn-based boss encounter, including a mid-fight save."""
+"""Trailer 8 uses the regular battle board and a single targetable torch."""
 from pathlib import Path
 import os
 import runpy
@@ -26,12 +26,18 @@ def run(browser):
         };
         window.events=[];
         window.begin=(state={})=>{
-            window.game?.stop();
+            window.battle?.stop();window.game?.stop();
             window.tr=state;
+            let pending,current;
+            function start(encounter,won){
+                const party=['jason','ramya','mei','luna','jarrod'].map(id=>({id,level:3,weapon:1}));
+                window.battle=FarmSixBattle.start({canvas,controls:ui,party,encounter,background:game.backdrop,
+                    finish({win}){if(win)won();else events.push('lost');}});
+            }
             window.game=FarmSixTrailer.start({
                 d,state,controls:ui,
                 score:{cue:n=>events.push(n)},fx:()=>{},heading:()=>{},
-                deck:{show:api=>window.bound=api,hide:()=>window.bound=null,update(){}},
+                fight(...args){if(current)start(...args);else pending=args;},
                 button(host,label,fn){
                     const b=document.createElement('button');
                     b.textContent=label;b.onclick=fn;host.append(b);return b;
@@ -39,43 +45,71 @@ def run(browser):
                 save(){window.saved=JSON.stringify(state);},
                 leave:()=>events.push('left'),done:()=>events.push('won')
             });
-            tick();
+            current=game;
+            if(pending)start(...pending);else tick();
         };
-        window.button=k=>{ui.querySelector('[data-trailer="'+k+'"]').click();tick(5);};
-        window.move=(x,y)=>{bound.dir(x,y);bound?.dir(0,0);tick(6);};
-        begin();
+        window.button=k=>{ui.querySelector('[data-trailer="'+k+'"]').click();};
+        window.act=k=>{
+            const b=ui.querySelector('[data-act-six="'+k+'"]:enabled');
+            if(!b)throw Error(k+' unavailable '+ui.innerText);
+            b.click();
+        };
+        window.selectTorch=()=>{
+            const r=canvas.getBoundingClientRect(),u=battle.inspect().enemies[1];
+            canvas.dispatchEvent(new MouseEvent('click',{
+                clientX:r.left+(u.x+(canvas.sixLeft||0))*r.width/canvas.width,
+                clientY:r.top+(u.y-21+(canvas.height-216)/2)*r.height/canvas.height}));
+        };
+        begin();button('enter');
     }""")
-    ev("""()=>{
-        button('enter');
-        game.tap(291,45);tick(8);
-        if(tr.torch||tr.solved||tr.turn!==1)throw Error('Strike won');
-        move(-1,-1);
-        if(tr.pos!==9||tr.hp!==3)throw Error('Diagonal or damage');
-        bound.press('homes');if(bound)throw Error('Controller still active');
-        button('resume');
-        move(-1,-1);move(-1,0);
-        bound.press('action');
-        if(!tr.torch)throw Error('No torch');
-        game.input('back');button('leave');begin(JSON.parse(saved));
-        if(!tr.torch||tr.pos!==0||!bound)throw Error('Lost progress');
-        move(1,1);move(1,1);bound.press('action');tick(6);
-        if(tr.solved||tr.completed)throw Error('Wrong solution accepted');
-        begin({pos:17,turn:0,hp:1,torch:false});
-        move(1,-1);move(0,-1);move(-1,0);
-        if(tr.hp||bound)throw Error('No defeat');
-        button('retry');
-        if(tr.hp!==4||tr.torch||tr.pos!==17)throw Error('Retry');
-        game.tap(44,40);tick(20,false);
-        if(tr.turn)throw Error('Moved during pause');
-        tick(20);bound.press('action');
-        game.tap(220,148);tick(25);
-        if(tr.pos!==11||!tr.torch)throw Error('Tap route '+JSON.stringify(tr));
-        bound.press('action');tick(44);
-        if(bound||!tr.solved||tr.completed)throw Error('No evacuation');
-        tick(48);tick(60);button('continue');
-        if(events.at(-1)!=='won'||!tr.completed)throw Error('No exit');
-        begin(JSON.parse(saved));button('continue');
-    }""")
+    inspect=lambda: ev('battle.inspect()')
+    boss=lambda: inspect()['enemies'][0]
+    assert inspect()['encounter']==53 and not inspect()['skirmish']
+    assert [u['id'] for u in inspect()['enemies']]==['trainer','torch']
+    assert inspect()['target']==0 and boss()['x']==176
+    ev("act('hit')")
+    damaged=boss()
+    assert 0<damaged['hp']<damaged['max'] and not damaged.get('shh')
+    p.clock.fast_forward(850)
+    assert boss()['hp']==damaged['hp']
+    p.clock.fast_forward(1600)
+    healed=boss()
+    assert damaged['hp']<healed['hp']<healed['max'] and healed['shh']['heal']==healed['hp']-damaged['hp']
+    assert inspect()['turns']==1 and inspect()['actor']=='ramya'
+    # An all-target Double should never accidentally solve the fight.
+    ev("act('pair');modal.querySelector('[data-ally=luna]').click()")
+    assert inspect()['enemies'][1]['hp']==inspect()['enemies'][1]['max']
+    for i in range(120):
+        s=inspect()
+        assert s['actor']!='torch' and s['enemies'][0]['hp']>0
+        if s['done']:
+            break
+        if not s['action']:
+            ev("act('hit')")
+        p.clock.fast_forward(1500)
+    assert inspect()['outcome']=='loss' and inspect()['turns']>10
+    ev("act('continue');begin({hp:2,turn:3,torch:true})")
+    assert ev("events.at(-1)")== 'lost' and inspect()['turns']==0
+    ev("selectTorch()")
+    assert inspect()['target']==1
+    ev("act('target')")
+    assert inspect()['target']==0
+    ev("battle.input('right');battle.input('right');battle.input('ok')")
+    assert inspect()['target']==1
+    for i in range(8):
+        if ev("tr.solved"):break
+        s=inspect()
+        assert s['actor']!='torch' and s['target']==1
+        if not s['action']:ev("act('hit')")
+        p.clock.fast_forward(1250)
+    assert ev("tr.solved&&!tr.completed") and boss()['hp']==boss()['max']
+    assert ev("events.at(-1)")== 'silence'
+    ev("tick(110,false);tick(70)")
+    assert ev("modal.innerText.includes('Everybody out.')")
+    ev("tick(80)")
+    assert ev("events.at(-1)")== 'victory' and ev("modal.innerText.includes('Right answer.')")
+    ev("begin({...tr});button('continue')")
+    assert ev("tr.completed&&events.at(-1)==='won'")
     assert not errors,errors
     p.close()
 
@@ -83,4 +117,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
         run(b)
-    print('PASS Miss Trainer, torch, algebra seal, evacuation, retry and reload')
+    print('PASS Miss Trainer, healing, targeting, evacuation, retry and reload')

@@ -49,18 +49,9 @@ def run(browser):
             continue;
           }
           if(role()==='trailer'){
-            pick('[data-trailer=enter]');timeStep();
-            const canvas=modal.querySelector('.six-display canvas'),r=canvas.getBoundingClientRect();
-            const walk=(x,y)=>{
-              const clientX=r.x+(x+(canvas.sixLeft||0))*r.width/canvas.width;
-              const clientY=r.y+(y+(canvas.height-216)/2)*r.height/canvas.height;
-              canvas.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX,clientY}));
-              for(let j=0;j<23;j++)timeStep();
-            };
-            walk(44,40);pick('#farm-action');timeStep();
-            walk(220,148);pick('#farm-action');
-            for(let j=0;j<150;j++)timeStep();
-            pick('[data-trailer=continue]');continue;
+            if(modal.querySelector('[data-trailer=enter]'))pick('[data-trailer=enter]');
+            else{for(let j=0;j<185;j++)timeStep();pick('[data-trailer=continue]');}
+            continue;
           }
           if(role()==='college'){collegePilot();timeStep();continue;}
           if(role()==='costume'){
@@ -128,7 +119,7 @@ def run(browser):
             modal.querySelectorAll('.six-controls button')[1].click();
             if(role()!=='bag')throw Error('Missing recruit gear');
             handleBack();
-            if(role()!=='record')
+            if(!['say','field'].includes(role()))
               throw Error('Back skipped recruitment exit '+modal.innerText);
             continue;
           }
@@ -160,6 +151,7 @@ def run(browser):
           if(s.done){action('continue');break;}
           if(s.court==='phone'){action('answer');continue;}
           if(s.action){timeStep(2800);continue;}
+          if(s.encounter===53){if(s.target===0)action('target');action('hit');continue;}
           const live=s.enemies.filter(u=>u.hp>0).sort((a,b)=>hp(a)-hp(b));
           for(let i=0;i<live.length&&fight.inspect().target!==live[0].slot;i++)action('target');
           const order=[...s.heroes].filter(h=>!h.chosen).sort((a,b)=>hp(a)-hp(b)),heal=order.filter(u=>hp(u)<.6).length>=3;
