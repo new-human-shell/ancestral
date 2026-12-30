@@ -2443,6 +2443,7 @@ window.FarmGame=(()=>{
     else if(person.jarrodHoliday&&!FarmSixQuest.reunited())FarmJarrod.sprite(d,p,actor,src,x,y,clock);
     else d.drawImage(src,x-12,y-31-jump,24,32);
     if(leaning)d.restore();
+    if(person.briar==='cabin'&&person.cardKey==='chris'&&person.age>=18)FarmBriarArt.pack(p,actor,x,y);
     if(person.cane||person.appearance?.cane)FarmNeighborsArt.cane(p,actor,x,y,pose);
     if(person.student)FarmStudents.detail(p,actor,x,y,clock);
     if(person.tiltStaff)FarmTiltStaff.detail(p,actor,x,y,clock,d);

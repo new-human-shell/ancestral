@@ -242,6 +242,9 @@ window.FarmOverworld=(()=>{
     area('roads','waxhaw','Briarwood','barn','Charlotte · Waxhaw','field',[
       make('grandma','Grandma','cottage','Grandma’s house','album photographs kitchen'),
       make('briarwood','The farm','barn','Briarwood Farm · Waxhaw','Russell dynasty dogs'),
+      make('briar-cabin','Cabin','cottage','Beth and Jerry’s cabin','Chris Abbey chickens'),
+      make('bodega-bay','Bodega Bay','port','Bodega Bay · California','Jim Eileen memorial'),
+      make('bodega-house','Eileen’s','cottage','Eileen’s house','Jim Oxford album'),
       make('briar-pasture','Pasture','barn','Grandma’s pasture','dogs afterlife forever Peter Simba'),
       make('briar-fields','Back fields','garden','The back fields'),
       make('briar-kitchen','Kitchen','house','The farm kitchen'),

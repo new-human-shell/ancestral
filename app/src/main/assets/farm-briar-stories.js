@@ -585,5 +585,62 @@ window.FarmBriarStories=(()=>{
       q&&['slip','Compare the captions',()=>editor(key)],close
     ],img);
   }
-  return {use,meet,expose};
+  function family(key,t=FarmDay.time(),person){
+    const today=FarmDogs.day(t),s=state();
+    const link=(id,label)=>[id,label,()=>family(id,t)];
+    const abbey=link('abbey','Look at Abbey’s photos');
+    const bay=link('eileen','Read Eileen’s postcard');
+    switch(key){
+      case 'beth':
+        return card('Beth',s.eggs===today?'“Three eggs? I counted two. Where’d you find the other one?”':
+          '“See the green house through that window? That’s my mother’s. Go around the pond and you’ll come right out by her porch.”',
+          [link('house','Did you build this place?'),abbey,bay,close]);
+      case 'house':
+        return card('Beth','“Jerry and I did. There’s a picture of us standing in the doorway before we had a door. Or much of a wall.”',
+          [link('notch','How’d you fit the logs together?'),abbey,close]);
+      case 'jerry':
+        return card('Jerry','“Hold your hand right here where these two logs meet. Feel how tight that is? Beth and I cut every one of those by hand.”',
+          [link('notch','Look at the corner'),link('hearth','Sit by the fire'),close]);
+      case 'notch':
+        return card('The corner','There’s a little hollow cut into the underside of each log. The one below fits inside it. At the very back of the notch you can still feel the pencil line.',
+          [link('house','Ask Beth about the house'),close]);
+      case 'abbey':
+        return card('Abbey','Beth turns the page. “She did gymnastics. You’d sit there holding your breath the whole time she was on that beam.”',
+          [today>=20110806&&link('recent','Turn the page'),bay,close],
+          {key:'beam',alt:'Abbey balancing on the beam in the gym.'},'October 21 · Abbey’s birthday');
+      case 'recent':
+        return card('Abbey and Stephen',today>=20180206?
+          '“They live in Rocky River, Ohio. Abbey teaches yoga now. First thing she tells you to do is breathe.”':
+          'A photograph slips out of the wedding invitation. Beth turns it over so you can read the date.',
+          [link('abbey','Back to the beam'),close],{key:'abbey',alt:'Abbey in a green dress and black sunglasses.'},
+          'Abbey and Stephen · Married August 6, 2011');
+      case 'eileen':
+        return card('Eileen’s postcard','“See the little white house? Go down the hill from there. I’ll meet you by the water.”',
+          [['bay','Visit Eileen in Bodega Bay',()=>FarmBodega.visit(),true],close],
+          {key:'bay',alt:'Sailboats off a green headland in Bodega Bay.'},'Bodega Bay, California');
+      case 'chris':
+        if(person.age<3)return card('Chris','Chris reaches for the shiny button on your sleeve.',[close]);
+        if(person.age<18)return card('Chris','“Wanna see the chickens? Come on. I’ll show you where they hide the eggs.”',[close]);
+        return card('Chris','“My mom took this one. I’d just put the pack on. I hadn’t even made it off the porch.”',
+          [link('service','Is that your Air Force pack?'),abbey,close],{key:'trail',alt:'Chris with his dark green hiking pack.'});
+      case 'service':
+        return card('Chris','“No, that’s my hiking pack. When I was in the Air Force I got real good at packing light. Then I’d come home and Mom would fill it up with food.”',
+          [abbey,bay,close]);
+      case 'hearth':
+        return card('By the fire','The clock ticks. Through the window you can see the green house on the other side of the pond.',
+          [link('house','Ask about the cabin'),bay,close]);
+      case 'hens':
+        if(s.eggs===today)return card('The chicken coop','One hen checks the empty scoop. Then she checks your other hand.',[close]);
+        if(s.hens!==today)return card('The chicken coop','A red hen stands on the lid of a tin marked FEED. Five more hurry over when you lift it.',
+          [['feed','Scatter a scoop of feed',()=>{save({hens:today});family('hens',t);},true],close]);
+        return card('The chicken coop','While the hens are busy, you find two eggs together in the straw. A third is tucked behind the feed tin.',
+          [['collect','Take all three to the cabin',()=>{save({eggs:today});closeModal();visit('cabin');},true],close]);
+      case 'eggs':
+        return card('The kitchen table',s.eggs===today?
+          'Beth lifts the smallest egg. “Behind the feed tin? I’ve been looking for that nest for a week.”':
+          'Beth sets a basket on the table. “Would you check for eggs? The coop’s just to the right of the cabin.”',
+          [s.eggs===today&&abbey,close]);
+    }
+  }
+  return {use,meet,expose,family};
 })();

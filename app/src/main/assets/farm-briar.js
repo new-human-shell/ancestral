@@ -17,7 +17,7 @@ window.FarmBriar=(()=>{
   // lives in one place, either at home or in Grandma's pasture.
   const residents={barn:['petie'],wire:['charles','mickey','piper'],signals:['buddy','yogi','whiskers'],
     garden:['yogi','whiskers','buddy'],woods:['oscar','jack','archie'],yard:['roxy','oscar'],
-    fields:[],kitchen:['grandma']};
+    fields:[],kitchen:['grandma'],cabin:[]};
   const area=k=>'briar-'+k;
   const has=id=>id===FarmDogs.pasture||typeof id==='string'&&id.startsWith('briar-')&&Object.hasOwn(residents,id.slice(6));
   const room=k=>rolls.find(rec=>rec.key===k);
@@ -107,10 +107,66 @@ window.FarmBriar=(()=>{
   function locals(id,t,local,dog){
     if(id===FarmDogs.pasture)return FarmDogs.locals(id,t);
     const key=id.slice(6);
+    if(key==='cabin'){
+      const cast=[];
+      const add=(name,sex,preset,look)=>{
+        const p=FarmPeople.profile(name),age=FarmPeople.age(name,t);
+        if(age===null)return;
+        const person=local('briar-'+name,p.called||p.first,age,sex,preset,look);
+        cast.push({...person,cardKey:name,historyId:name,briar:key});
+      };
+      add('beth','Female',5,{skin:'#f5c499',hair:9,hairColor:'#9b6850',hat:0,shirt:11,shirtColor:'#518d80',pantsColor:'#445071'});
+      add('jerry','Male',2,{skin:'#eab18a',hair:3,hairColor:'#a28b7b',hat:0,shirt:2,shirtColor:'#a04032',pantsColor:'#384c67'});
+      const grown=FarmPeople.age('chris',t)>=18;
+      add('chris','Male',1,{skin:'#f8cfaa',hair:27,hairColor:'#dbab62',glasses:grown?2:0,glassesColor:'#393440',
+        hat:0,facial:0,shirt:0,shirtColor:'#a5a8ae',pantsColor:'#475442',shoeColor:'#704632'});
+      return cast;
+    }
     return residents[key].map(name=>{
-      const actor=name==='grandma'?local('grandma','Grandma',83,'Female',5,{hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}):dog(name);
+      const actor=name==='grandma'?local('grandma','Grandma',FarmPeople.age('helen',t)??83,'Female',5,
+        {hair:11,hairColor:'#dedad3',glasses:10,shirtColor:'#8870a2'}):dog(name);
       return {...actor,name:faces[name]||actor.name,briar:key};
     });
+  }
+
+  // The home place and the cabin share a continuous walk. The six old
+  // photographs still open from the same exhibits along the path.
+  function farm(t){
+    const floor=document.createElement('canvas'),w=floor.width=968,h=floor.height=306;
+    const targets=[],blocks=[],seats=[];
+    const spawn={x:222,y:222};
+    targets.push({kind:'portal',id:'exit',label:'The neighborhood',to:'neighborhood',dir:'down',
+      x:222,y:288,arrival:spawn,hitbox:{x:198,y:274,w:48,h:32}});
+    function house(id,to,label,x,width){
+      blocks.push({key:id,x:x-width/2,y:103,w:width,h:31});
+      targets.push({kind:'portal',id,label,to,dir:'up',x,y:140,arrival:{x,y:160},
+        hitbox:{x:x-width/2,y:21,w:width,h:118}});
+    }
+    function look(id,label,x,y,width,height,local=false){
+      blocks.push({key:id,x:x-width/2,y:y-14,w:width,h:14});
+      targets.push({kind:'look',id,label,x,y:y+6,...(local?{briar:'farm'}:{place:true}),
+        hitbox:{x:x-width/2,y:y-height,w:width,h:height}});
+    }
+    house('grandma','grandma','Helen’s farmhouse',222,204);
+    house('cabin','briar-cabin','Beth and Jerry’s log cabin',713,178);
+    look('big-stick','Big Stick diplomacy',62,132,82,71);
+    look('papers','The Silent Generation',107,247,68,46);
+    look('retriever','Operation Retriever',442,132,72,54);
+    look('map-home','Archie’s street map',523,132,66,46);
+    look('field-book','The Russell Dynasty',365,132,60,48);
+    look('field-map','Gate to the back fields',326,246,66,44,true);
+    look('hens','The chicken coop',895,133,86,62,true);
+    blocks.push({key:'pond',x:395,y:220,w:158,h:60});
+    for(const [x,y,u,v] of [[242,174,176,181],[116,159,72,178],[295,156,315,183],[453,166,426,182],
+      [359,203,392,186],[581,153,546,179],[332,161,345,181],[142,193,166,213]]){
+      seats.push({x,y,path:[{x,y},{x:u,y:v}]});
+    }
+    const animate=FarmBriarArt.farm(floor,t);
+    return {name:'Briarwood Farm · Waxhaw',w,h,bounds:{x:9,y:113,w:w-18,h:h-124},
+      blocks,targets,seats,spots:{},spawn,paint(d,p,clock,now,sprites){
+        d.drawImage(floor,0,0);
+        animate(p,clock,now,sprites,state().hens===FarmDogs.day(now));
+      }};
   }
 
   function make(id,t){
@@ -194,6 +250,15 @@ window.FarmBriar=(()=>{
         base('visitor','A second fence',289,206,73,48);
         pace(60,151,261,151);seat(230,190,'left');
         break;
+      case 'cabin':
+        exit.to='briarwood';exit.label='Back to the farm';
+        base('abbey','Abbey’s photographs',58,107,68,68);
+        base('hearth','The stone fireplace',174,110,74,83);
+        base('eileen','Postcard from Eileen',292,107,66,62);
+        base('notch','A hand-cut corner',44,199,46,44);
+        base('eggs','An egg basket',286,204,62,47);
+        seat(106,139);seat(203,139);seat(244,158,'left');
+        break;
       case 'kitchen':
         base('kettle','Grandma’s tea tray',56,104,66,48);
         base('negative-tray','A century on one sheet',174,109,80,54);
@@ -203,9 +268,9 @@ window.FarmBriar=(()=>{
         seat(93,141,'right');
         break;
     }
-    const name=field?'Back fields · Waxhaw':rec?rec.place+' · '+rec.date:'Kitchen darkroom';
+    const name=field?'Back fields · Waxhaw':key==='cabin'?'Beth and Jerry’s log cabin':rec?rec.place+' · '+rec.date:'Kitchen darkroom';
     const floor=document.createElement('canvas');floor.width=w;floor.height=h;
-    const animate=FarmBriarArt.floor(floor,key,targets);
+    const animate=key==='cabin'?FarmBriarArt.cabin(floor,t):FarmBriarArt.floor(floor,key,targets);
     function paint(d,p,clock,now,sprites){
       d.drawImage(floor,0,0);
       animate(d,p,clock,now,sprites,state());
@@ -235,14 +300,16 @@ window.FarmBriar=(()=>{
   function use(target,t){
     if(target.briar==='pasture')return FarmDogs.use(target,t);
     if(target.id==='field-map')return map();
+    if(target.briar==='farm'||target.briar==='cabin')return FarmBriarStories.family(target.id,t);
     FarmBriarStories.use(target.id,target.briar);
   }
   function meet(person,t){
     if(person.briar==='pasture'||person.briar==='yard-visit')return FarmDogs.meet(person,t);
+    if(person.briar==='cabin')return FarmBriarStories.family(person.cardKey,t,person);
     if(person.id==='past:grandma')return FarmBriarStories.use('kettle','kitchen');
     FarmBriarStories.meet(person.placeDog,person.briar);
   }
   FarmLife.register({'briar-map':map,'briar-fence':()=>use({id:'fence',briar:'yard'}),
     'briar-court':()=>use({id:'court',briar:'barn'})});
-  return {has,locals,make,use,meet,map,photograph,hasPhoto:dog=>Object.hasOwn(snapshots,dog),enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
+  return {has,locals,make,farm,use,meet,map,photograph,hasPhoto:dog=>Object.hasOwn(snapshots,dog),enterPrint,printAt,visitDog,visit,room,rolls,state,save,event,plates,faces};
 })();

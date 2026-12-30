@@ -6,7 +6,7 @@ window.FarmElsewhere=(()=>{
   const areas={
     neighborhood:['The neighborhood',568,248],
     grandma:['Grandma’s house',292,224],
-    briarwood:['Briarwood Farm · Waxhaw',492,264],
+    briarwood:['Briarwood Farm · Waxhaw',968,306],
     oakhurst:['Oakhurst · the backyard',336,238],
     elsewhen:['Elsewhen',526,236],
     edmonton:['Edmonton · winter term',372,240],
@@ -20,7 +20,7 @@ window.FarmElsewhere=(()=>{
   };
   // Each new region supplies its own map, cast and interactions. A missing
   // region cannot accidentally handle an unrelated household or town target.
-  const regions={wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
+  const regions={carolinaCampus:'FarmCarolina',bodega:'FarmBodega',visits:'FarmVisits',wilmOuting:'FarmWilmingtonOutings',wilmSchools:'FarmWilmingtonSchools',teeter:'FarmTeeter',jarrodHouse:'FarmJarrod',endOfTime:'FarmEndOfTime',weHall:'FarmWeRegion',downtown:'FarmDowntown',pineValley:'FarmPineValley',monterey:'FarmMonterey',mall:'FarmMall',chinaCoast:'FarmChinaCoast',chinaSouth:'FarmChinaSouth',londonWalk:'FarmLondon',supperRow:'FarmFood',asia:'FarmAsia',sanDiego:'FarmSanDiego',abroad:'FarmAbroad',townRoads:'FarmTowns',geography:'FarmGeography',iv:'FarmIV',northCampus:'FarmCampusNorth',cherokee:'FarmCherokee',cep:'FarmCep',atlas:'FarmAtlas',neighbor:'FarmNeighbors',briar:'FarmBriar',onTime:'FarmOnTime',call:'FarmCall',jing:'FarmJing',coast:'FarmCoast',campus:'FarmCampus',escondidoPort:'FarmEscondido',exchange:'FarmExchange',stationRow:'FarmRow',optimalPort:'FarmOptimal',reach:'FarmReach',hoursPort:'FarmHours',tram:'FarmLoop',winter:'FarmWinter',noon:'FarmNoon',bindery:'FarmBindery',cordPort:'FarmCord',booth:'FarmBooth',liftPort:'FarmLift',lotPort:'FarmLot',midnightPort:'FarmMidnight',dayoffPort:'FarmDayOff',measure:'FarmMeasure',flatPort:'FarmFlats',skyPort:'FarmSky',nocturnePort:'FarmNocturne',hillScript:'FarmHillScript',backroad:'FarmBackroad',riverCity:'FarmRiverCity',dawnPort:'FarmDawn',thursday:'FarmThursday'};
   function region(id){
     if(typeof id!=='string')return null;
     for(const name of Object.values(regions)){
@@ -191,25 +191,14 @@ window.FarmElsewhere=(()=>{
         pace(56,196,136,196);pace(339,140,408,140);pace(429,166,532,166);break;
       case 'grandma':
         exit('The neighborhood','neighborhood',132);
+        door('farm','Briarwood Farm','briarwood','down',192,205,192,183,[170,192,44,30]);
         base('album','Loose photographs',72,99,70,44,27);
         base('notes','Notes from the family',226,83,49,55,24);
         base('kettle','Kettle',36,182,41,44,23);
         base('boxed','Things in boxes',241,173,62,49,21);
         block('chair',139,60,35,21);fixed(156,t.night?87:103);
         break;
-      case 'briarwood':
-        bounds=rect(9,91,w-18,157);exit('The neighborhood','neighborhood',233);
-        base('big-stick','Big Stick diplomacy',73,109,85,70,20);
-        base('papers','The Silent Generation',192,110,72,46,19);
-        base('retriever','Operation Retriever',306,108,79,55,18);
-        base('map-home','Archie’s street map',426,106,66,44,16);
-        base('field-book','The Russell Dynasty',104,228,59,42,19);
-        base('field-map','Gate to the back fields',300,223,48,37,14);targets.at(-1).briar=true;
-        block('pond',351,214,140,39);
-        fixed(50,151);pace(146,127,163,157);pace(238,143,221,170);
-        fixed(287,143);pace(292,192,356,192);pace(377,166,396,188);
-        fixed(439,150);pace(141,208,178,208);
-        break;
+      case 'briarwood':return FarmBriar.farm(t);
       case 'oakhurst':
         bounds=rect(10,78,w-20,148);exit('Grandma’s house','grandma',144);
         base('swing-print','The swing',73,112,65,90,23);

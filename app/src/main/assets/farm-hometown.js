@@ -11,7 +11,7 @@ window.FarmHometown=(()=>{
       const person=local(key,name,age,sex,preset,{hat:0,facial:0,glasses:0,...style});
       list.push({...person,hometown:id,historyId:key,cardKey:key,studentSeat:seat});
     }
-    const bryan=()=>({...FarmStudents.friends.brian,facial:1});
+    const bryan=()=>({...FarmStudents.friends.brian,...(date<20100101?{hair:21,facial:1,shirtColor:'#8ebce7'}:{hair:5,facial:7,shirtColor:'#23344c'})});
     if(id==='cfcc'){
       // The estimated enrollment windows live with the dates in FarmPeople.
       // The last student leaves before the first Riverwalk set.

@@ -4,7 +4,7 @@
 window.FarmStudents=(()=>{
   const friends={
     brian:{
-      hair:1,hairColor:'#dfb559',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
+      hair:5,hairColor:'#704b38',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
       shirt:8,shirtColor:'#297678',pantsColor:'#354a6a',shoes:1,shoeColor:'#f6edd5'
     },
     jarrod:{
@@ -81,7 +81,7 @@ window.FarmStudents=(()=>{
       '“If you figure out a different way to do it and you get the same answer, why is it wrong?”');
     jason.historyId='jason';
     if(grade<6)return list;
-    const bryan=add('brian','Bryan',FarmPeople.age('brian',t),'Male',0,{...friends.brian,facial:high?1:0},
+    const bryan=add('brian','Bryan',FarmPeople.age('brian',t),'Male',0,{...friends.brian,hair:high?21:5,facial:high?1:0,shirtColor:high?'#8ebce7':'#297678'},
       fixed(244,170),high?'“Jarrod says we can practice at his house. You bringing your guitar?”':
         '“Sup, dudes. Listen to what happens when you play that part twice.”');
     bryan.cardKey='brian';

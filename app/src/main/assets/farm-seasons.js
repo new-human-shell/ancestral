@@ -14,7 +14,7 @@ window.FarmSeasons=(()=>{
     briarwood:[]
   };
   const paths={outside:146,town:153,yard:165,neighborhood:160,briarwood:158,oakhurst:145};
-  const widths={town:860,yard:288,neighborhood:568,briarwood:492,oakhurst:336};
+  const widths={town:860,yard:288,neighborhood:568,briarwood:968,oakhurst:336};
   const mod=(n,span)=>((n%span)+span)%span;
   function foliage(p,x,y,month,clock,night){
     const {rect:r,ellipse:e}=p;
