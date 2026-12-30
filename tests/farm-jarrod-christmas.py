@@ -38,9 +38,14 @@ def run(browser):
     day["walk"](p, "portal", "up", loft)
     assert not warning() and jarrod in day["actors"](p)
     # Closing the opening must never redirect the next tap to small talk.
-    for _ in range(3):
+    for visit in range(3):
         day["walk"](p, "person", jarrod, "modal")
-        assert "COVID" in p.locator(".six-controls").inner_text()
+        tray = p.locator(".six-controls")
+        if visit:
+            assert "Load checkpoint · Jarrod’s room" in tray.inner_text()
+            assert "Test a scene" in tray.inner_text()
+            tray.get_by_text("Load checkpoint", exact=False).click()
+        assert "COVID" in tray.inner_text()
         day["click"](p, ".six-game [data-exit]")
     assert ev("""()=>{
       const person=FarmElsewhere.locals('neighbor-jarrod-up',FarmDay.time())[0];
@@ -87,12 +92,10 @@ def run(browser):
         assert ev("FarmLife.visiting") and warning() == (role == "jason")
         enter(loft)
         assert jarrod in day["actors"](p)
-        if role=="jason":
-            day["walk"](p, "person", jarrod, "modal")
-            assert p.locator(".six-game").is_visible()
-            day["click"](p, ".six-game [data-exit]")
-        else:
-            assert "Jason" not in talk(jarrod)
+        # Both are playable leads. Only Jason gets the personalized warning.
+        day["walk"](p, "person", jarrod, "modal")
+        assert p.locator(".six-game").is_visible()
+        day["click"](p, ".six-game [data-exit]")
     assert not errors, errors
     p.close()
     print("PASS Jarrod’s Christmas visit, friends, guests and calendar boundaries")

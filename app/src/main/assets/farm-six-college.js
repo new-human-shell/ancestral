@@ -170,6 +170,15 @@ window.FarmSixCollege=(()=>{
     mark:[2,'The clinic','Mark takes his hands off the piano. The last note dies away.',
       'Mark   ·   Sorry. I missed the last part. Would you tell me again?']
   };
+  // The test deck never reads a player's private sleeves.
+  const examples={
+    jason:'Take turns missing the same jump.',jarrod:'The guitar case.',mei:'Dad making her laugh.',
+    ramya:'Finish that game.',luna:'A snail on a leaf.',gpt:'The chain on the footbridge.',
+    yhwh:'Water the basil.',kite:'A bolt I can feel through my gloves.',jing:'Did you ever get stuck, too?',
+    judy:'She pulls up a chair.',susie:'A shell with a little door.',mark:'I stop missing notes.',
+    brian:'The one we used to play after school.'
+  };
+  const sleeves=Object.entries(routes).map(([id,r])=>[id,r.full?.split(' • ')[0]||r.name]);
   function soundOf(id,a,b,n){
     const instrument={jason:'jam-guitar',jarrod:'jam-kit',brian:'jam-guitar',ramya:'jam-tom'}[id]||'note';
     const pitch={A:45,C:48,D:50,E:52,G:55};
@@ -432,7 +441,8 @@ window.FarmSixCollege=(()=>{
     // local note into the party's saved data.
     function showSleeve(id,revisit){
       const r=routes[id],name=r.short||r.name,record=s.books[id];
-      const note=args.outside?.note?.(id),bar=lastBar(id,record);
+      const test=args.rehearsal&&s.listen===id;
+      const note=args.outside?.note?.(id)||(test?examples[id]:''),bar=lastBar(id,record);
       const [stop,place,setting,reply]=moments[id];
       const school=r.void?r.school:campuses[r.terms.at(-1).campus].school;
       const year=r.start?r.start+(r.terms?.length||4):'';
@@ -447,7 +457,7 @@ window.FarmSixCollege=(()=>{
         choose(revisit?id:null);
       }
       const exitLabel=FarmSixCollegeGrid.recordedAll(s)?'Listen to the tape':'Find the others';
-      action(revisit?'Back to the band':exitLabel,back,buttons,true);
+      if(!test)action(revisit?'Back to the band':exitLabel,back,buttons,true);
       card={close:back,draw(d,t){FarmSixCollegeArt.sleeve(d,t,r.name,r.track,index,note);}};
       if(!note||!bar.length)return;
       let map;
@@ -463,8 +473,12 @@ window.FarmSixCollege=(()=>{
           if(live&&tick>=bar.length&&words.textContent!==reply)words.textContent=reply;
           FarmSixCollegeArt.playback(d,t,map,stop,id,note,bar.length,position,args.drawHero);
         };
-      },buttons);
+      },buttons,test);
       replay.dataset.playTrack=id;
+      if(test){
+        action('Write a line',()=>args.real(id,()=>showSleeve(id,true)),buttons);
+        action('Other recordings',()=>args.root.querySelector('[aria-label="Replay a scene"]').click());
+      }
     }
     function advance(){
       book.at++;book.food=0;book.sample='';book.mix=0;
@@ -633,7 +647,10 @@ window.FarmSixCollege=(()=>{
     }
     const valid=id=>core.includes(id)||guests.includes(id)&&id===s.guest;
     const first=valid(s.route)?s.route:valid(s.lead)?s.lead:'jason';
-    if(s.board||s.tracks.includes(first)||first==='yhwh'&&canYahweh&&!canYahweh()){
+    if(args.rehearsal&&s.listen===first&&s.tracks.includes(first)){
+      s.books[first]=routes[first].void?FarmSixVoid.sample(first):{};
+      showSleeve(first,true);
+    }else if(s.board||s.tracks.includes(first)||first==='yhwh'&&canYahweh&&!canYahweh()){
       s.board=true;choose();
     }else play(first);
     return {draw,input,up:key=>{if(other)other.up?.(key);else if(keys.delete(key))dir();},idle,tap,stop,
@@ -644,5 +661,5 @@ window.FarmSixCollege=(()=>{
     return {campus,city:campuses[campus]?.city,year:route.start,name:route.short||route.name,
       part:route.track,stop:route.void?3:campus==='elac'?1:2};
   }
-  return {start,recording};
+  return {start,recording,sleeves};
 })();

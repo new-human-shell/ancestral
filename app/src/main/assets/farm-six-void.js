@@ -358,5 +358,9 @@ window.FarmSixVoid=(()=>{
       tap(x,y){if(mode==='walk')walk.tap(x,y);else if(mode==='map')resume();},
       backdrop:(d,t)=>walk.backdrop(d,t),stop(){closed=true;idle();}};
   }
-  return {start};
+  // A scene test should play the actual lamp sequence without touching a save.
+  function sample(id){
+    return {rung:[...routes[id].pattern],...(id==='luna'?{coda:2}:{})};
+  }
+  return {start,sample};
 })();

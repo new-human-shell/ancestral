@@ -42,7 +42,7 @@ window.FarmSixOutside=(()=>{
       show(who+' · Side B',question);
       const input=text('input','');input.maxLength=64;input.placeholder='One detail';input.autocomplete='off';
       input.setAttribute('aria-label','Write on the tape sleeve');input.value=cards[id]||'';
-      text('small','This stays on this device. It will appear on the tape sleeve at the end.');
+      text('small',rehearsal?'Scene test. Your line will disappear when you leave.':'This stays on this device. It will appear on the tape sleeve at the end.');
       const finish=button(box,'Write it on the sleeve',()=>{
         if(!input.value.trim()||!here())return;
         cards[id]=input.value.trim();keep();closeBox();done();
@@ -50,8 +50,12 @@ window.FarmSixOutside=(()=>{
       finish.dataset.write='';finish.disabled=!input.value.trim();
       input.oninput=()=>finish.disabled=!input.value.trim();
       input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)finish.click();};
-      if(rehearsal)button(box,'Scene test only',()=>{closeBox();done();}).dataset.skipSleeve='';
-      if(exit)button(box,'Save for later',back=()=>{closeBox();exit();});
+      if(rehearsal){
+        const skip=()=>{closeBox();done();};
+        button(box,exit?'Scene test only':'Cancel',skip).dataset.skipSleeve='';
+        if(!exit)back=skip;
+      }
+      if(exit)button(box,rehearsal?'Leave test':'Save for later',back=()=>{closeBox();exit();});
     }
     function photo(done,cancel){
       show('Mei’s camera','Pick a real photo of a place where you could sit together. You don’t need anyone in the picture.');
