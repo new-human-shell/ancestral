@@ -40,6 +40,9 @@ def run(browser):
         check();pick('[aria-label="Replay a scene"]');
         const tab=[...modal.querySelectorAll('.six-admin button[data-chapter]')].find(b=>b.textContent===name);
         if(!tab)throw Error('Missing chapter '+name);
+        const sections=[...modal.querySelectorAll('.six-sections button')];
+        sections[[...modal.querySelectorAll('.six-chapters')].indexOf(tab.parentNode)].click();
+        if(!tab.getClientRects().length)throw Error('Unreachable chapter '+name);
         tab.click();tick();
         for(let i=0;i<420;i++){
           if(role()==='battle'||role()==='field')return;
@@ -79,7 +82,7 @@ def run(browser):
         if(role()!=='field'||!modal.querySelector('.six-head').textContent.includes(place))throw Error(name+' '+modal.innerText);
         check();
       }
-      for(const [name,index,size] of [['The black cloud',11,5],['Modernity',10,7]]){
+      for(const [name,index,size] of [['Campus Officer',2,5],['Vice Principal',5,5],['The black cloud',11,5],['Registrar',8,7],['Last Call',9,7],['Modernity',10,7]]){
         visit(name);
         const s=battle.inspect();
         if(role()!=='battle'||s.encounter!==index||s.heroes.length!==size)throw Error(modal.innerText);

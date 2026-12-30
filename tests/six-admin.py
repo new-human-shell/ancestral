@@ -45,6 +45,10 @@ def run(browser):
         assert p.locator(".six-admin").is_visible()
 
     replay()
+    p.evaluate("pick('[data-begin]'); handleBack()")
+    assert p.evaluate("modal.open && line()") == mid
+    assert not p.locator(".six-admin").count()
+    replay()
     p.evaluate("pick('[data-begin]');pick('.six-confirm .six-primary')")
     assert not p.locator(".six-admin").count()
     assert p.evaluate("line()") == mid
@@ -53,8 +57,17 @@ def run(browser):
     assert p.evaluate("line()") == initial
     assert p.evaluate("saveData()") == saved
 
+    for stage,needle in [('calls','Call Ramya'),('visit','giant frog'),('shop','INDEPENDENCE MALL'),
+                         ('portal','school in the window')]:
+        replay()
+        p.get_by_role("button",name="Opening",exact=True).tap()
+        p.locator("[data-chapter="+stage+"]").tap()
+        assert needle in p.locator(".six-controls").inner_text()
+        assert p.evaluate("saveData()") == saved
+
     replay()
-    p.evaluate("pick('[data-chapter=final]')")
+    p.get_by_role("button",name="Bosses",exact=True).tap()
+    p.locator("[data-chapter=final]").tap()
     assert p.evaluate("mode()") == "stretch"
     p.clock.run_for(3400)
     p.evaluate("advance()")
@@ -62,7 +75,8 @@ def run(browser):
     assert p.evaluate("saveData()") == saved
 
     replay()
-    p.evaluate("pick('[data-chapter=label]');advance()")
+    p.locator("[data-chapter=label]").tap()
+    p.evaluate("advance()")
     assert "Check the call log" in p.locator(".six-controls").inner_text()
     # Carry the paradox past its own end-of-game save call.
     p.evaluate("""() => {

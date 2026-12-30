@@ -34,7 +34,12 @@ def run(browser):
     def talk():
         page.evaluate("""()=>{
           window.answer=0;
-          FarmPage.scene('Outside','The path between the houses has almost grown over.',[
+          // Each mapping needs a new page. Familiar lines skip typewriter
+          // playback automatically for the rest of the session.
+          const line=pad.id.startsWith('Pro Controller')
+              ?'The garden gate is hanging from one hinge.'
+              :'The path between the houses has almost grown over.';
+          FarmPage.scene('Outside',line,[
             ['Take the path',()=>window.answer=1,'path'],
             ['Go around',()=>window.answer=2,'road']
           ]);

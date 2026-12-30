@@ -54,6 +54,14 @@ def run(browser):
         inspect(1,[400,115,16,46]);inspect(1,[400,245,16,40]);
         inspect(2,[443,299,6,64]);inspect(2,[443,373,6,25]);
         inspect(3,[229,140,13,40]);inspect(3,[229,225,13,36]);
+        // Jarrod's speech bubble floats above his head, outside his sprite.
+        const home=FarmSixPlaces.get(5),[x,y]=home.points[0];
+        let picked=null;
+        const input=FarmSixWalk.create({index:5,x,y,points:()=>[{i:0,type:'friend'}],
+          nearby:()=>{},trigger:i=>picked=i});
+        const camera=FarmSixWalk.view(home,x,y-27);
+        input.tap((x-camera.left)*camera.scale,(y-55-camera.top)*camera.scale);
+        if(picked!==0)throw Error('Tap missed Jarrod’s speech bubble');
         return all;
     }""")
     assert [len(d['lengths']) for d in report] == [12,10,10]

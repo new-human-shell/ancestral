@@ -153,16 +153,31 @@ window.FarmGame=(()=>{
     clearInput();root.before(anchor);game.before(root);root.append(game);
     root.classList.add('cartridge');
     const old=prompt.textContent;
+    const buttons=[...root.querySelectorAll('.farm-deck button:not([data-dir])')].map(b=>({
+      b,key:b.id.slice(5),label:b.getAttribute('aria-label'),title:b.title
+    }));
     cartridge=hooks;
-    const observer=new MutationObserver(()=>{
-      if(cartridge===hooks&&hooks.ready()&&prompt.textContent!==hooks.prompt())prompt.textContent=hooks.prompt();
-    });
+    hooks.update=()=>{
+      if(cartridge!==hooks||!hooks.ready())return;
+      const text=hooks.prompt();
+      if(prompt.textContent!==text)prompt.textContent=text;
+      const labels=hooks.labels();
+      for(const {b,key} of buttons){
+        const name=labels[key]||b.textContent;
+        if(b.title!==name||b.getAttribute('aria-label')!==name){
+          b.title=name;b.setAttribute('aria-label',name);
+        }
+      }
+    };
+    const observer=new MutationObserver(hooks.update);
     observer.observe(prompt,{childList:true});
-    hooks.update=()=>{if(hooks.ready())prompt.textContent=hooks.prompt();};
     return ()=>{
       observer.disconnect();
       if(cartridge!==hooks)return;
       clearInput();cartridge=null;
+      for(const {b,label,title} of buttons){
+        b.title=title;b.setAttribute('aria-label',label);
+      }
       root.classList.remove('cartridge');prompt.textContent=old;
       game.remove();anchor.replaceWith(root);
     };
@@ -199,7 +214,7 @@ window.FarmGame=(()=>{
     // on a slow tablet. Give it one small step. Never step on cancellation.
     if(pendingStep!==key)return;
     pendingStep=null;
-    if(cartridge&&tapped&&vector&&cartridge.ready())cartridge.step(...vector);
+    if(cartridge&&tapped&&vector&&cartridge.ready())cartridge.step(...vector,true);
     if(tapped&&vector&&available()&&!FarmHands.busy){
       logWalk(walk(...vector,2));updateNear();centerCamera();updateHud();paint();
     }
@@ -1804,6 +1819,21 @@ window.FarmGame=(()=>{
     // printed A is east and Y is west, like the touch controls.
     const switchPad=/Nintendo|057e|Joy-Con|Switch Pro/i.test(pad?.id||'');
     const a=switchPad?1:0,b=switchPad?0:1,x=switchPad?3:2,y=switchPad?2:3;
+    if(modal.open&&cartridge){
+      if(cartridge.ready()){
+        ['up','down','left','right'].forEach((dir,i)=>{
+          if(hit(i+12)&&cartridge?.ready())begin('gamepad'+(i+12),directions[dir]);
+        });
+        for(const [i,key] of [[a,'action'],[b,'cancel'],[x,'homes'],[y,'telephone'],
+          [4,'zl'],[5,'zr'],[6,'zl'],[7,'zr'],[8,'select'],[9,'start']]){
+          if(hit(i)){cartridge?.press(key);break;}
+        }
+      }else{
+        const k=hit(a)?'Enter':hit(b)?'Escape':hit(12)?'ArrowUp':hit(13)?'ArrowDown':hit(14)?'ArrowLeft':hit(15)?'ArrowRight':null;
+        if(k)cartridge.navigate(k);
+      }
+      return;
+    }
     if(modal.open){
       if(modal.dataset.kind==='farm-kit'&&FarmKit.pad?.(hit,a,b))return;
       if(hit(b))handleBack();

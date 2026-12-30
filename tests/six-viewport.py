@@ -83,6 +83,9 @@ def run(browser):
             same(box(pad),controller,state+' pad');
             if(controls.scrollWidth>controls.clientWidth+1)
                 fail(state+' horizontal overflow '+controls.scrollWidth+'/'+controls.clientWidth);
+            if(state==='battle'&&innerWidth>innerHeight&&innerHeight<=510&&
+               controls.getBoundingClientRect().left<innerWidth*.61)
+                fail('Landscape controls cover the party');
             if(state==='battle'&&controls.scrollHeight>controls.clientHeight+1)
                 fail('Battle commands require scrolling '+controls.scrollHeight+'/'+controls.clientHeight);
         };
@@ -141,6 +144,33 @@ def run(browser):
         p.clock.fast_forward(48)
         p.evaluate("undocked()")
         assert not errors, (width, height, errors)
+
+    # Gamepad directions and buttons follow the cartridge, not the farm
+    # behind the modal. Holding a button never skips a second choice.
+    p.evaluate("""() => {
+        window.remote={connected:true,id:'USB Gamepad',mapping:'standard',
+            axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false}))};
+        Object.defineProperty(navigator,'getGamepads',{value:()=>[remote]});
+        dispatchEvent(new Event('gamepadconnected'));
+        school();
+    }""")
+    p.clock.run_for(48)
+    x,y=p.evaluate("feet()")
+    p.evaluate("remote.axes=[1,1]")
+    p.clock.run_for(128)
+    a,b=p.evaluate("feet()")
+    assert a>x and b>y,(a,b,x,y)
+    p.evaluate("remote.axes=[0,0]")
+    p.clock.run_for(48)
+    for i,state in [(2,'guide'),(1,'field'),(3,'bag'),(1,'field'),(9,'choice'),(0,'field')]:
+        p.evaluate("i=>remote.buttons[i].pressed=true",i)
+        p.clock.run_for(80)
+        p.evaluate("s=>check(s)",state)
+        p.evaluate("i=>remote.buttons[i].pressed=false",i)
+        p.clock.run_for(48)
+    p.evaluate("closeModal()")
+    p.clock.run_for(48)
+    p.evaluate("undocked()")
 
     # Closing the containing dialog directly (e.g. Android Back) must also
     # release captured input and restore the very same farm shell.

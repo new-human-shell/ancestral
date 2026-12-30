@@ -96,6 +96,14 @@ def run(browser):
             pick('[data-jam-mode]');pick('[data-jam-note="D"]');pick('[data-jam-done]');
             continue;
           }
+          if(text.includes('YHWH joined the party')){
+            modal.querySelectorAll('.six-controls button')[1].click();
+            if(role()!=='bag')throw Error('Missing recruit gear');
+            handleBack();
+            if(role()!=='say'||!modal.innerText.includes('guy with the broom'))
+              throw Error('Back skipped recruitment exit '+modal.innerText);
+            continue;
+          }
           const idx=0;
           const b=modal.querySelectorAll('.six-controls button')[idx];
           if(!b)throw Error(text);

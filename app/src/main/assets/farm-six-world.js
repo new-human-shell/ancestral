@@ -43,7 +43,9 @@ window.FarmSixWorld=(()=>{
       if(id==='yhwh')return s.wins.includes(11);
       return true;
     });
-    const goal=()=>paths[s.map]?.find(i=>!has(i));
+    // Family and sofa can be visited in either order. Give the map a hint
+    // without locking the other visit behind it.
+    const goal=()=>(s.map===5?[0,1,2]:paths[s.map])?.find(i=>!has(i));
     // Side fights are optional. A direct route still reaches each boss at
     // the right strength, even if the player hasn't opened a single chest.
     const level=()=>Math.min(6,Math.max([1,1,3,4,5,6][s.map],1+Math.floor(s.wins.length*.46+s.done.filter(v=>v%10<4).length*.08)+Number(s.items.length>=6)));
@@ -91,15 +93,33 @@ window.FarmSixWorld=(()=>{
     }
     function mark(i){
       if(!has(i))s.done.push(memory(i));
-      near=null;checkpoint();
+      if(near!==null&&!spot(near))near=null;
+      checkpoint();
     }
-    function halt(){held.clear();padX=padY=0;walk?.stop();}
+    // A puzzle can borrow the field controller for its walkable turns.
+    // Never carry an arrow across a screen, encounter or controller swap.
+    let puzzle=null;
+    const deck={
+      show(bindings){
+        deck.hide();halt();puzzle=bindings;
+        root.dataset.deck='';controlsAPI.update?.();
+      },
+      hide(){
+        if(!puzzle)return;
+        const previous=puzzle;puzzle=null;
+        delete root.dataset.deck;previous.dir(0,0);
+        FarmGame.releaseControls();
+      },
+      update(){controlsAPI.update?.();}
+    };
+    function halt(){held.clear();padX=padY=0;walk?.stop();puzzle?.dir(0,0);}
     function menu(state){
-      halt();mode=state;blank(state);FarmGame.releaseControls();
+      deck.hide();halt();mode=state;blank(state);FarmGame.releaseControls();
     }
     function prompt(){
+      if(puzzle)return puzzle.prompt();
       const p=spot(near);
-      return p?'A  '+p.name:'X  Map    Y  Party';
+      return p?'A  '+p.name:s.wins.length||s.skirmishes||s.fights?'X  Map    Y  Party':'X  Map    Select  Help';
     }
     function nearby(i){
       near=i;controlsAPI.update?.();
@@ -113,7 +133,7 @@ window.FarmSixWorld=(()=>{
       }
       hint('You’re blue   ·   '+(spot(goal())?.name||place()[0])+' in gold');
       const actions=row();
-      button(actions,'Party',()=>bag(field));
+      button(actions,'Party',()=>bag(guide));
       button(actions,'Back',field,'six-primary');
     }
     function yearbook(){
@@ -142,6 +162,7 @@ window.FarmSixWorld=(()=>{
         pass(n){book[chapter]=Math.max(book[chapter]||0,n);save();},done:back,leave:back});
     }
     function steer(x=padX,y=padY){
+      if(puzzle)return puzzle.dir(x,y);
       if(mode!=='field')return;
       padX=x;padY=y;
       for(const dir of held.values()){
@@ -151,6 +172,7 @@ window.FarmSixWorld=(()=>{
       walk.direction(x,y);
     }
     function press(id){
+      if(puzzle)return puzzle.press(id);
       if(mode!=='field')return;
       if(id==='action'){
         if(spot(near))trigger(near);
@@ -167,7 +189,9 @@ window.FarmSixWorld=(()=>{
       if(s.ended)return credits();
       menu('field');header();setCaption();score.cue(themes[s.map]);controlsAPI.update?.();
     }
+    let returnFromBag;
     function bag(back,selected='jason'){
+      returnFromBag=back;
       menu('bag');const group=row();group.classList.add('six-roster');
       for(const id of cast()){
         const b=button(group,names[id],()=>bag(back,id),id===selected?'six-primary':'');
@@ -211,6 +235,7 @@ window.FarmSixWorld=(()=>{
       jam=FarmSixTakes.start({d,controls,button,fx,leave:resume,done:resume});
     }
     function pause(){
+      if(mode==='bag'){returnFromBag();return true;}
       if(jam){jam.input('back');return true;}
       if(mode==='field'||mode==='guide'){
         checkpoint();menu('camp');
@@ -222,9 +247,12 @@ window.FarmSixWorld=(()=>{
     }
     function pauseMenu(){mode='field';pause();}
     function help(){
+      menu('help');
       say(['clock Walk with the pad or tap the ground. Press A beside a person, a chest or a door. B stops walking.',
         'clock X opens the map. Y shows the party. Watch for patrols. You can run from chance encounters.',
-        'clock Nobody attacks while you choose. Strike builds one Bond. Brace builds two and softens the next attack. A Double costs three. Watch the forecast.',
+        'clock Nobody attacks while you choose. Strike earns one Bond. Brace earns two and softens the next hit.',
+        'clock Spend three Bond on a Double. Pick Mei to heal everyone, including anyone who’s down.',
+        'clock A gold line links two staff members about to attack together. Take either one out to stop it.',
         'clock Every fight starts at full health, even after a defeat. You keep your equipment and all completed memories.'],field);
     }
     function treasure(i,back){
@@ -249,7 +277,7 @@ window.FarmSixWorld=(()=>{
       const state=s[key]??={};
       if(state.completed)return then();
       const enterRoom=()=>{menu(key);heading(title,place()[0]);};
-      const leaveRoom=()=>{jam=null;header();setCaption();};
+      const leaveRoom=()=>{deck.hide();jam=null;header();setCaption();};
       function engage(n,won){
         suspended=jam;jam=null;
         fight(null,n,()=>{
@@ -260,7 +288,7 @@ window.FarmSixWorld=(()=>{
       enterRoom();
       // A save in combat can request the rematch in start() itself.
       let pending;
-      jam=game.start({d,controls,button,fx,score,state,save:checkpoint,riff:s.riff,
+      jam=game.start({d,controls,button,fx,score,state,deck,save:checkpoint,riff:s.riff,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();
@@ -403,12 +431,6 @@ window.FarmSixWorld=(()=>{
       if(n===10)return approach(begin);
       if(n===11)return storm(i); // A pre-0.135 save already past the concert.
       if(n===2||n===5||n===8||n===9)return say(scenes[memory(i)],begin);
-      if(!s.wins.length&&!s.tutorial){
-        s.tutorial=true;save();
-        return say(['jarrod Hold up. In here, if you don’t pick a move, everybody waits. Even the bad guys.',
-          'ramya Strike earns one Bond. Brace earns two and protects you. Get three and pick Double to work together.',
-          'mei My Double gets everybody back on their feet. Watch the forecast before you spend that Bond.'],begin);
-      }
       begin();
     }
     function travel(index){
@@ -690,7 +712,7 @@ window.FarmSixWorld=(()=>{
         if(lights<count){lights++;fx('note',54+lights*2);}
       }
       if(mode==='guide')return walk.overview(d,clock,goal());
-      walk.draw(d,clock,dt,play&&mode==='field',speaker,lights);
+      walk.draw(d,clock,dt,play&&mode==='field'&&root.dataset.six==='field',speaker,lights);
       if(film?.kind==='stretch'){
         d.fillStyle='#21122bcd';d.fillRect(104,14,144,31);
         d.textAlign='center';d.font='20px "Ancestral Pixel",monospace';d.fillStyle='#ffe8a9';
@@ -709,7 +731,8 @@ window.FarmSixWorld=(()=>{
         return true;
       }
       if(key==='back'&&mode==='yearbook'){guide();return true;}
-      if(key==='back'&&['guide','camp','bag'].includes(mode)){field();return true;}
+      if(key==='back'&&mode==='bag'){returnFromBag();return true;}
+      if(key==='back'&&['guide','camp','help'].includes(mode)){field();return true;}
       return false;
     }
     function up(key){if(held.delete(key))steer();}
@@ -720,8 +743,13 @@ window.FarmSixWorld=(()=>{
       if(mode==='field')walk.tap(x,y);
       else if(mode==='guide')field();
     }
-    function close(){closed=true;halt();jam?.stop();suspended?.stop();battle?.stop();}
-    return {enter,draw,input,up,tap,halt,pause,close,prompt,steer,step:(x,y)=>walk?.step(x,y),press,playScene:i=>trigger(i)};
+    function step(x,y,tapped){
+      if(!puzzle)return walk?.step(x,y);
+      // Tile rooms move once on pointerdown. AT clicks have no pointer.
+      if(!tapped){puzzle.dir(x,y);puzzle?.dir(0,0);}
+    }
+    function close(){closed=true;deck.hide();halt();jam?.stop();suspended?.stop();battle?.stop();}
+    return {enter,draw,input,up,tap,halt,pause,close,prompt,steer,step,press,playScene:i=>trigger(i)};
   }
   return {create};
 })();

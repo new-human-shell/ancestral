@@ -152,6 +152,7 @@ window.FarmWays=(()=>{
     return menu&&box.contains(menu.trail)?menu.list:Array.from(box.children);
   }
   function back(root){
+    if(root.dataset.kind==='six'&&window.FarmSixQuest?.back())return true;
     const trails=Array.from(root.querySelectorAll('.way-trail:not([hidden])'));
     const box=trails.find(t=>t.parentElement.contains(document.activeElement))||trails.at(-1);
     return !!box&&!!menus.get(box.parentElement)?.up();

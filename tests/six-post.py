@@ -61,6 +61,97 @@ def setup(page):
     }""")
 
 
+def native_controls(p):
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.evaluate("""() => {
+      closeModal();
+      FarmLife.set('sixMusic','silent');
+      const start=FarmSixPost.start;
+      FarmSixPost.start=opts=>{
+        window.readPost=()=>opts.state.walk;
+        return start(opts);
+      };
+      FarmSixQuest.open('post');
+    }""")
+    p.clock.run_for(100)
+
+    def tap(selector):
+        p.locator(selector).tap(timeout=3000)
+        p.clock.run_for(32)
+
+    def check_deck(expected):
+        assert p.locator('.six-game[data-deck]').count() == int(expected)
+        assert p.locator('#farm-game.cartridge .farm-deck').is_visible() == expected
+        assert p.locator('.six-controls').is_visible() != expected
+        assert not p.locator('.six-nav').count()
+
+    check_deck(False)
+    tap('[data-post=start]')
+    check_deck(True)
+    # The lower right diagonal slides along a wall, then turns the corner.
+    pad = p.locator('.farm-dpad').bounding_box()
+    p.mouse.move(pad["x"] + .76 * pad["width"], pad["y"] + .76 * pad["height"])
+    p.mouse.down()
+    p.clock.run_for(620)
+    p.mouse.up()
+    p.clock.run_for(350)
+    assert p.evaluate('readPost().p[0]') == 11
+    tap('#farm-zl')
+    assert p.evaluate('readPost().p[0]') == 2
+    tap('#farm-zr')
+    assert p.evaluate('readPost().p[0]') == 11
+    tap('#farm-action')
+    assert p.evaluate('readPost().who') == 1
+    tap('#farm-homes')
+    check_deck(False)
+    tap('[data-post=retry]')
+    check_deck(True)
+    tap('#farm-zl')
+    assert p.evaluate('readPost().p[0]') == 0
+    tap('#farm-right')
+    p.clock.run_for(550)
+    assert p.evaluate('readPost().p[0]') == 1
+    tap('#farm-telephone')
+    assert 'Next' in p.locator('.farm-prompt').text_content()
+    tap('#farm-telephone')
+    p.clock.run_for(260)
+    assert p.evaluate('readPost().p[0]') == 2
+    tap('#farm-cancel')
+    assert 'Hint' in p.locator('.farm-prompt').text_content()
+    assert not p.locator('[data-post-next]').count()
+    tap('#farm-select')
+    check_deck(False)
+    tap('[data-post=guide]')
+    check_deck(True)
+    tap('#farm-start')
+    check_deck(False)
+    tap('[data-post=back]')
+    check_deck(True)
+    # Take the photo all the way through the mailbox with Y. The second
+    # room's introduction must replace the controls until we enter.
+    p.keyboard.press("y")
+    for _ in range(60):
+        if p.locator('[data-post=start]').count():
+            break
+        p.keyboard.press("y")
+        p.clock.run_for(260)
+    check_deck(False)
+    assert "Faculty boxes" in p.locator('.six-controls').inner_text()
+    tap('[data-post=start]')
+    check_deck(True)
+    p.keyboard.press("b")
+    p.keyboard.press("x")
+    check_deck(False)
+    p.locator('[data-post=other]').focus()
+    p.keyboard.press("Enter")
+    assert p.evaluate('readPost().who') == 0
+    check_deck(True)
+    tap('#farm-cancel')
+    check_deck(False)
+    tap('[data-post=leave]')
+    assert p.locator('.six-game[data-six=field]:not([data-deck])').count() == 1
+
+
 def run(browser):
     p, errors = farm["household"](browser, vacation=True)
     setup(p)
@@ -115,6 +206,7 @@ def run(browser):
       if(fights.join()!=='18,18,32,22,33,34')throw Error('Battles '+fights);
       if(!['archive','fountain','years','steps'].every(song=>songs.includes(song)))throw Error('Music');
     }""")
+    native_controls(p)
     assert not errors, errors
     p.close()
 

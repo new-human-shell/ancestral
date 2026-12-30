@@ -301,26 +301,32 @@ window.FarmSixPost=(()=>{
     return picture;
   }
 
-  function start({d,controls,button,fx,score,state:s,save,fight,done,leave}){
+  function start({d,controls,button,fx,score,state:s,save,fight,done,leave,deck}){
     const art=FarmPlacesArt.kit(d.canvas),{r,box,line,e,text,f}=art;
     let area,maze,pictures,camera,panes=[],mode,stopped=false,assisting=false;
     let time=0,last=null,flash=0,warning='',until=0,face=['down','down'];
     let queued=[],held='',nextAt=0,anim=null,solution=null,focus,swap,help,assist,info;
-    const pads={};
+    const pads={},undo=[],redo=[];
+    let verticalFirst=false,deckActive=false;
     const paused=()=>!!anim||mode!=='walk'||stopped;
     const current=()=>s.walk,who=()=>current().who,room=()=>maze.maps[who()];
     const inactive=()=>1-who();
-    const keyName=k=>k==='swap'?'Swap':arrows[k];
+    const keyName=k=>k==='swap'?'Swap':deck?k:arrows[k];
     const reduce=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const say=(v,life=1.65)=>{warning=v;until=time+life;};
     const cancel=()=>{held='';queued=[];};
-    const stop=()=>{stopped=true;cancel();anim=null;};
+    function undock(){
+      if(!deckActive)return;
+      deckActive=false;deck.hide();
+    }
+    const stop=()=>{stopped=true;cancel();anim=null;undock();};
     function exit(fn){
       if(stopped||mode==='battle')return;
       stop();save();fn();
     }
     function reset(next){
       cancel();mode=next;focus=null;
+      if(next!=='walk')undock();
       controls.replaceChildren();controls.scrollTop=0;
     }
     function cmd(host,id,label,fn,main=false){
@@ -358,12 +364,17 @@ window.FarmSixPost=(()=>{
       info.textContent=/[abc]/.test(stand)?'Holding '+stand.toUpperCase():/[ABC]/.test(other)?other+' is open':names[side]+'’s turn';
       info.hidden=assisting;
       help.textContent=assisting?'Hide':'Hint';
-      if(!assisting){assist.hidden=true;focus=swap;return;}
-      const key=plan()[0];
-      assist.hidden=false;assist.disabled=!!anim;assist.dataset.postNext='';
-      if(pads[key])pads[key].classList.add('six-primary');
-      assist.textContent=key?'Next   '+keyName(key):'Reset room';
-      focus=assist;
+      assist.hidden=!assisting;
+      if(assisting){
+        const key=plan()[0];
+        assist.disabled=!!anim;assist.dataset.postNext='';
+        if(pads[key])pads[key].classList.add('six-primary');
+        assist.textContent=key?'Next   '+keyName(key):'Reset room';
+        focus=assist;
+      }else{
+        delete assist.dataset.postNext;focus=swap;
+      }
+      if(deckActive)deck.update();
     }
     function pointer(b,key){
       b.onpointerdown=ev=>{
@@ -380,12 +391,16 @@ window.FarmSixPost=(()=>{
     }
     function main(){
       reset('walk');
-      const nav=add(controls,'div','','six-nav'),pad=add(nav,'div','','six-dpad');
-      for(const k of Object.keys(dirs)){
-        const b=pads[k]=cmd(pad,k,arrows[k],()=>step(k));
-        b.dataset.pad=k;b.setAttribute('aria-label','Walk '+k);pointer(b,k);
+      let right=controls;
+      // When launched outside the cartridge the host has no farm controller.
+      if(!deck){
+        const nav=add(controls,'div','','six-nav'),pad=add(nav,'div','','six-dpad');
+        for(const k of Object.keys(dirs)){
+          const b=pads[k]=cmd(pad,k,arrows[k],()=>step(k));
+          b.dataset.pad=k;b.setAttribute('aria-label','Walk '+k);pointer(b,k);
+        }
+        right=add(nav,'div','','six-right');
       }
-      const right=add(nav,'div','','six-right');
       info=add(right,'span');
       swap=cmd(right,'swap','',()=>{cancel();step('swap');},true);
       swap.style.fontSize='17px';
@@ -398,6 +413,72 @@ window.FarmSixPost=(()=>{
         if(key)step(key);else restart();
       },true);
       refresh();
+      if(deck){
+        deckActive=true;
+        deck.show({dir,press,prompt});
+      }
+    }
+    function prompt(){
+      return assisting?'Y  '+assist.textContent+'   B  Hide':'A  Swap   X  Map   Y  Hint';
+    }
+    function press(id){
+      if(!deckActive)return;
+      if(id==='cancel'&&(held||queued.length||anim||assisting)){
+        cancel();assisting=false;refresh();return;
+      }
+      if(paused())return;
+      cancel();
+      switch(id){
+        case 'action':swap.click();break;
+        case 'homes':chart();break;
+        case 'telephone':(assisting?assist:help).click();break;
+        case 'cancel':case 'start':menu();break;
+        case 'select':instructions();break;
+        case 'zl':rewind(undo,redo);break;
+        case 'zr':rewind(redo,undo);break;
+      }
+    }
+    function dir(dx,dy){
+      if(!deckActive)return;
+      if(!dx&&!dy){held='';return;}
+      const x=dx<0?'left':'right',y=dy<0?'up':'down';
+      held=dx&&dy?[x,y]:[dx?x:y];
+      queued=[];
+      nextAt=time+(anim?0:.35);
+      if(!anim)stride();
+    }
+    function stride(){
+      if(typeof held==='string')return step(held);
+      // A diagonal is two ordinary turns, never a jump through a corner.
+      // Slide along a shelf if one way is blocked. Check the gate each turn.
+      const [x,y]=held;
+      let key=x;
+      if(y){
+        const first=verticalFirst?y:x;
+        key=maze.move(current(),first)?first:(verticalFirst?x:y);
+        verticalFirst=key===x;
+      }
+      step(key);
+    }
+    function rewind(from,to){
+      if(!from.length){say(from===undo?'Nothing to undo':'Nothing to redo');return;}
+      // Only room positions and parcel ownership rewind. A rescued note or
+      // a won fight stays collected, even when the party retraces its steps.
+      to.push(current());s.walk=from.pop();
+      solution=null;warning='';flash=0;
+      save();refresh();
+    }
+    function menu(){
+      reset('menu');
+      add(controls,'h3',area.name);
+      const row=add(controls,'div','','six-row');
+      focus=cmd(row,'back','Resume',main,true);
+      cmd(row,'guide','Controls',instructions);
+      cmd(row,'retry','Reset room',restart);
+      cmd(row,'leave','Leave',()=>exit(leave));
+    }
+    function instructions(){
+      panel('guide','Mail room','A swaps years. X opens both maps. Y shows a hint. Press Y again to take that step. B stops the hint or walk. ZL undoes a step. ZR redoes it.','Back',main);
     }
     function chart(){
       reset('map');
@@ -410,9 +491,11 @@ window.FarmSixPost=(()=>{
       cmd(row,'leave','Leave',()=>exit(leave));
     }
     function restart(){
-      s.walk=maze.initial();solution=null;save();main();
+      undo.length=redo.length=0;
+      s.walk=maze.initial();solution=null;warning='';save();main();
     }
     function setup(){
+      undo.length=redo.length=0;
       area=stops[s.index];
       maze=build(area);
       pictures=maze.maps.map((m,i)=>floor(m,i,s.index));
@@ -449,6 +532,10 @@ window.FarmSixPost=(()=>{
         const q=m.neighbors[p].find(([k])=>k===key)?.[1],g=m.grid[q];
         if(q!=null&&/[ABC]/.test(g))say(names[1-i]+' needs to hold '+g);
         cancel();return;
+      }
+      if(deck){
+        undo.push(before);redo.length=0;
+        if(undo.length>128)undo.shift();
       }
       if(solution?.[0]===key)solution.shift();else solution=null;
       if(key==='swap'){
@@ -488,17 +575,22 @@ window.FarmSixPost=(()=>{
       if(anim&&time>=anim.at+anim.duration)arrive();
       if(paused())return;
       if(queued.length)step(queued.shift());
-      else if(held&&time>=nextAt)step(held);
+      else if(held&&time>=nextAt)stride();
     }
     function input(key){
       if(stopped||mode==='battle')return false;
       if(key==='back'){
-        if(mode==='map')main();
+        if(['map','menu','guide'].includes(mode))main();
         else exit(leave);
         return true;
       }
       if(paused()&&anim)return true;
-      if(key==='ok'){focus?.click();return true;}
+      if(key==='ok'){
+        if(deckActive)press('action');
+        else if(controls.contains(document.activeElement))document.activeElement.click();
+        else focus?.click();
+        return true;
+      }
       if(mode==='walk'&&dirs[key]){cancel();step(key);return true;}
       return false;
     }
@@ -716,10 +808,11 @@ window.FarmSixPost=(()=>{
       mapAt(i,344-map.w*k,topY+4,k,false);
       const bottom=216+edge-27,goal=target();
       arrow(goal,map,edge);
-      const phrase=time<until?warning:names[goal.side]+'   ·   '+(goal.label||'Delivered');
+      const notice=warning&&time<until;
+      const phrase=notice?warning:names[goal.side]+'   ·   '+(goal.label||'Delivered');
       const width=min(322,Math.max(154,round(phrase.length*7.6+24)));
-      box(176-width/2,bottom,width,23,ink,time<until?gold:mint);
-      label(phrase,176,bottom+11,17,time<until?gold:paper,'center',width-10);
+      box(176-width/2,bottom,width,23,ink,notice?gold:mint);
+      label(phrase,176,bottom+11,17,notice?gold:paper,'center',width-10);
     }
     function tap(x,y){
       if(stopped||!camera||mode==='battle')return;

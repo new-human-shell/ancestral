@@ -141,7 +141,7 @@
 #farm-game.cartridge>.farm-head{grid-area:1/1;visibility:hidden}
 #farm-game.cartridge>.farm-stage{grid-area:2/1;visibility:hidden}
 #farm-game.cartridge>.farm-deck{grid-area:3/1}
-#farm-game.cartridge:not(:has([data-six=field]))>.farm-deck,
+#farm-game.cartridge:not(:has([data-six=field],[data-deck]))>.farm-deck,
 #farm-game.cartridge:has(.six-admin,.six-playlist:not([hidden]))>.farm-deck{visibility:hidden}
 #modal #farm-game.cartridge .six-head{
   grid-area:1/1;height:auto;align-self:stretch;min-height:0;z-index:3;
@@ -163,7 +163,7 @@
   height:auto;align-self:stretch;contain:size;border:0;padding:6px 10px;gap:5px;
   background:#253f3a url("art/green-grain.png");box-shadow:inset 0 2px #81906a;
 }
-#modal #farm-game.cartridge .six-game[data-six=field] .six-controls{visibility:hidden;pointer-events:none}
+#modal #farm-game.cartridge .six-game:is([data-six=field],[data-deck]) .six-controls{visibility:hidden;pointer-events:none}
 #modal #farm-game.cartridge .six-game[data-six=battle] .six-controls{
   height:min(228px,44dvh);align-self:end;contain:none;position:absolute;inset:auto 0 0;padding:4px;
 }
@@ -188,6 +188,22 @@
     grid-area:2/1;align-self:end;position:absolute;bottom:0;right:0;left:auto;
     width:38%;height:100%;contain:size;
   }
-  #modal #farm-game.cartridge .six-game[data-six=battle] .six-controls{height:100%}
+  #modal #farm-game.cartridge .six-game[data-six=battle] .six-controls{height:100%;inset:auto 0 0 auto}
   #modal #farm-game .six-speech{flex-direction:column}
 }
+
+/* Leave room to show the current puzzle command on a narrow deck. */
+#farm-game.cartridge:has([data-deck]) .farm-prompt{max-width:calc(100% - 138px);font-size:16px}
+#farm-game.cartridge:has([data-deck]) .farm-shoulder{width:60px}
+@media(orientation:landscape) and (max-height:540px){
+  #farm-game.cartridge:has(.six-game:is([data-six=field],[data-deck])) .farm-prompt{
+    visibility:visible;background:#173435ee;border-radius:4px;padding:0 5px;
+  }
+}
+
+#modal .six-sections{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#modal .six-sections button{background:#193433;font-size:19px;padding:6px 2px}
+#modal .six-sections [aria-pressed=true]{background:#476c5c;color:#ffdf89;border-color:#dfc385}
+#modal .six-chapters{margin:4px 0 12px;align-content:start}
+#modal .six-chapters button{font-size:20px;padding:5px}
+#modal .six-admin [data-begin]{color:#ffceb7;background:transparent;border-color:#9f8176;box-shadow:none}

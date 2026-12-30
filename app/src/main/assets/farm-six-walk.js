@@ -120,13 +120,15 @@ window.FarmSixWalk=(()=>{
     function spot(p){
       return patrols.get(p.i)||map.points[p.i];
     }
+    const bubbleLift=p=>p.type==='friend'&&p.i===0?41:0;
     function tap(u,v){
       const a=u/SCALE+cameraX,b=v/SCALE+cameraY;
       const pupil=classmates.find(q=>Math.abs(q.x-a)<12&&b>=q.y-31&&b<=q.y+4);
       // Only a nearby point responds to an interaction. Tapping the ground
       // walks a straight line. There is no pathfinder around walls or guards.
       for(const p of points()){
-        const [tx,ty]=spot(p),target=pupil?pupil.i===p.i:Math.abs(tx-a)<16&&b>=ty-43&&b<=ty+7;
+        const [tx,ty]=spot(p),height=Math.max(43,bubbleLift(p)+24);
+        const target=pupil?pupil.i===p.i:Math.abs(tx-a)<16&&b>=ty-height&&b<=ty+7;
         if(!target)continue;
         if(dist(x,y,tx,ty)<=(p.type==='boss'?31:20)&&clear(x,y,tx,ty)){
           stop();face=facing(tx-x,ty-y);trigger(p.i);return;
@@ -294,7 +296,7 @@ window.FarmSixWalk=(()=>{
           line(u-5,v-16+k,u,v-21+k,cyan,2);line(u,v-21+k,u+5,v-16+k,cyan,2);
         }
       }else if(p.type==='friend'){
-        if(p.i===0){v-=41;height=22;}
+        if(p.i===0){v-=bubbleLift(p);height=22;}
         const y=v-14+bob;
         box(u-8,y-5,17,10,white,white);r(u-3,y+4,4,3,ink);r(u-3,y+3,3,2,white);
         for(const j of [-5,-1,3])r(u+j,y-1,2,2,deep);

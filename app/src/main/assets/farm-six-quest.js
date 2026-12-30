@@ -20,6 +20,15 @@ window.FarmSixQuest=(()=>{
     const cleared=stops.filter(id=>state.done?.includes(id)).length;
     return Math.min(99,Math.round((intro+cleared)*100/(3+stops.length)));
   }
+  // Each preview runs on a disposable copy of the story.
+  const chapters=[
+    ['Opening',[['calls','Phone calls'],['visit','At the door'],['shop','Les Bien'],['portal','The window']]],
+    ['Roland Grise',[['school','Roland Grise'],['yard','Two-hand touch'],['concert','Spring concert'],['backstage','Backstage']]],
+    ['Hoggard & home',[['high','Hoggard High'],['post','The mail room'],['hall','The long hall'],['exchange','The exchange'],
+      ['home','Christmas break'],['label','The paradox']]],
+    ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['storm','The black cloud'],
+      ['registrar','Registrar'],['lastcall','Last Call'],['final','Modernity']]]
+  ];
   let active;
   function open(replay=true){
     active?.close();
@@ -36,10 +45,20 @@ window.FarmSixQuest=(()=>{
     // action frame sits inside the view. Expose more world on tall screens.
     let pad=0,side=0,admin=null;
     const controlsAPI={
-      ready:()=>!!field&&root.dataset.six==='field'&&playlist.hidden&&!admin&&modal.open&&root.isConnected,
+      ready:()=>!!field&&(root.dataset.six==='field'||root.hasAttribute('data-deck'))&&playlist.hidden&&!admin&&modal.open&&root.isConnected,
       press:id=>field.press(id),
       steer:(x,y)=>field.steer(x,y),
-      step:(x,y)=>field.step(x,y),
+      step:(x,y,tapped)=>field.step(x,y,tapped),
+      navigate:code=>root.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:code,code})),
+      labels:()=>{
+        const a=field.prompt();
+        if(root.dataset.six==='post')return {action:'A · Swap years',cancel:'B · Cancel',homes:'X · Map',
+          telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Controls',zl:'ZL · Undo',zr:'ZR · Redo'};
+        if(root.hasAttribute('data-deck'))return {action:'A · '+a,cancel:'B · Undo or back',homes:'X · Options',
+          telephone:'Y · Hint or next step',start:'Start · Options',select:'Select · Options'};
+        return {action:a.startsWith('A  ')?a:'A · Interact',cancel:'B · Stop walking',homes:'X · Map',
+          telephone:'Y · Party',start:'Start · Camp',select:'Select · How to play',zl:'ZL · Map',zr:'ZR · Party'};
+      },
       prompt:()=>field.prompt()
     };
     const undock=FarmGame.dock(root,controlsAPI);
@@ -93,7 +112,13 @@ window.FarmSixQuest=(()=>{
       cancelAnimationFrame(frame);field?.close();score.close();
     }
     function leave(){close();closeModal();}
-    active={close};
+    active={close,back(){
+      if(!connected())return false;
+      if(admin)hideAdmin();
+      else if(!playlist.hidden)music();
+      else if(!field?.input('back'))return false;
+      return true;
+    }};
     function key(e){
       if(controlsAPI.ready()&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
         const action=({x:'homes',y:'telephone',b:'cancel'})[e.key.toLowerCase()];
@@ -104,13 +129,22 @@ window.FarmSixQuest=(()=>{
       if(!cmd||!connected()||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
       e.stopPropagation();e.preventDefault();
       if(e.repeat)return;
-      if(admin){if(cmd==='back')hideAdmin();else if(cmd==='ok'&&admin.contains(document.activeElement))document.activeElement.click();return;}
+      if(admin){
+        const panel=admin.querySelector('.six-confirm')||admin;
+        if(cmd==='back')hideAdmin();
+        else if(cmd==='ok'&&panel.contains(document.activeElement))document.activeElement.click();
+        else if(cmd!=='ok')moveFocus(panel,cmd);
+        return;
+      }
       if(!playlist.hidden){if(cmd==='back')music();return;}
       score.unlock();
       if(next&&cmd==='ok')return next();
       if(field?.input(cmd,e.code||e.key))return;
       if(cmd==='back')return leave();
-      const buttons=[...controls.querySelectorAll('button:not(:disabled)')];
+      moveFocus(controls,cmd);
+    }
+    function moveFocus(panel,cmd){
+      const buttons=[...panel.querySelectorAll('button:not(:disabled):not([hidden])')].filter(b=>!b.closest('[hidden],[inert]'));
       if(!buttons.length)return;
       const i=buttons.indexOf(document.activeElement);
       if(cmd==='ok')buttons[Math.max(i,0)].click();
@@ -148,19 +182,29 @@ window.FarmSixQuest=(()=>{
       root.append(admin);
       const title=document.createElement('h3');title.textContent='Replay a scene';
       const note=document.createElement('p');note.textContent='Try a chapter without changing your save.';
-      const grid=document.createElement('div');grid.className='six-chapters';
       admin.append(title,note);
       button(admin,'Return to game',hideAdmin,'six-primary').focus({preventScroll:true});
-      admin.append(grid);
-      for(const [id,label] of [['school','Roland Grise'],['yard','Two-hand touch'],['concert','Spring concert'],
-        ['backstage','Backstage'],['storm','The black cloud'],['high','Hoggard High'],['post','The mail room'],
-        ['hall','The long hall'],['exchange','The exchange'],['final','Modernity'],['home','Christmas break'],['label','The paradox']]){
-        button(grid,label,()=>open(id)).dataset.chapter=id;
+      const sections=document.createElement('nav');sections.className='six-sections';
+      admin.append(sections);
+      const panels=chapters.map(([section,entries],index)=>{
+        const grid=document.createElement('div');grid.className='six-chapters';
+        admin.append(grid);
+        const tab=button(sections,section,()=>select(index));
+        for(const [id,label] of entries)button(grid,label,()=>open(id)).dataset.chapter=id;
+        return {grid,tab};
+      });
+      function select(n){
+        panels.forEach(({grid,tab},i)=>{
+          grid.hidden=i!==n;tab.setAttribute('aria-pressed',String(i===n));
+        });
       }
-      if(read())button(admin,'Continue save',()=>open(false));
+      select(s.map>2?2:1);
+      const current=read();
+      if(current&&current.phase!=='start'&&(rehearsal||repeat))button(admin,'Continue save',()=>open(false));
       button(admin,'From the beginning',()=>{
         const panel=document.createElement('div');panel.className='six-confirm';
         const question=document.createElement('h3');question.textContent='Start again at Jarrod’s house?';
+        for(const child of admin.children)child.inert=true;
         panel.append(question);admin.append(panel);
         button(panel,'Keep playing',hideAdmin,'six-primary').focus({preventScroll:true});
         button(panel,'Restart opening',()=>open(true)).dataset.restart='';
@@ -437,23 +481,29 @@ window.FarmSixQuest=(()=>{
     }
     score.unlock();frame=requestAnimationFrame(tick);
     if(rehearsal){
+      if(replay==='calls')return phone();
+      if(replay==='visit')return arrive();
+      if(replay==='shop')return mall();
+      if(replay==='portal'){family=true;return portal();}
+      const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
+      const chapter=gate||replay;
       if(replay==='yard'){
         Object.assign(s,{map:1,seen:1,done:[10,11],hoop:true,wins:[],tutorial:true});
-      }else if(replay==='concert'){
+      }else if(chapter==='concert'){
         Object.assign(s,{map:2,seen:0,done:[10,11,12,13,14,15,16,17,18,19],wins:[0,1,2],
           items:['bell','pin'],wear:{jarrod:'pin',mei:'bell'},tutorial:true});
-      }else if(replay!=='school'){
+      }else if(chapter!=='school'){
         Object.assign(s,{map:2,seen:2,done:[10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28],
           wins:[0,1,2,3,4,5],items:['bell','pin','pick','watch'],wear:{jason:'pick',jarrod:'pin',ramya:'watch',mei:'bell'},tutorial:true});
       }
       if(replay==='storm')s.backstage={completed:true};
-      if(['high','post','hall','exchange','final','home','label'].includes(replay)){
+      if(['high','post','hall','exchange','final','home','label'].includes(chapter)){
         s.wins.push(11);s.done.push(46,29);s.map=3;s.seen=0;
       }
       if(replay==='post'){
         s.seen=3;s.done.push(30,31,33);s.xy=[646,356];
       }
-      if(['hall','exchange','final','home','label'].includes(replay)){
+      if(['hall','exchange','final','home','label'].includes(chapter)){
         s.map=4;s.seen=0;
         s.wins.push(6,7,8);
         s.done.push(30,31,32,33,34,35,36,37,38,39);
@@ -463,7 +513,7 @@ window.FarmSixQuest=(()=>{
       if(replay==='exchange'){
         s.seen=4;s.done.push(40,41);
       }
-      if(['final','home','label'].includes(replay)){
+      if(['final','home','label'].includes(chapter)){
         s.seen=4;s.wins.push(9);s.done.push(40,41,42,43,44);
         s.items.push('ribbon');s.wear.luna='ribbon';
       }
@@ -471,6 +521,16 @@ window.FarmSixQuest=(()=>{
         s.wins.push(10);s.done.push(45);s.reunion=true;s.map=5;s.seen=0;
       }
       if(replay==='label'){s.done.push(50,51);s.seen=5;}
+      if(gate){
+        if(!s.map)s.map=1;
+        const point=s.map===4?4:8;
+        s.seen=s.map;
+        for(let i=0;i<point;i++)s.done.push(10*s.map+i);
+        if(point===8)s.wins.push(3*(s.map-1),3*(s.map-1)+1);
+        const [x,y]=FarmSixPlaces.get(s.map).points[point];
+        s.xy=[x,y+18];
+        launch();field.playScene(point);return;
+      }
       launch();
       if(replay==='label')field.playScene(2);
       if(replay==='backstage'||replay==='storm')field.playScene(9);
@@ -482,5 +542,5 @@ window.FarmSixQuest=(()=>{
     else if(s.phase==='phone')phone();
     else {save();intro();}
   }
-  return {open,canStart,reunited,season,progress};
+  return {open,canStart,reunited,season,progress,back:()=>!!active?.back()};
 })();

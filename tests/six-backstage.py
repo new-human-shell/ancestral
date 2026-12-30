@@ -37,12 +37,21 @@ def run(browser):
         for(let i=0;i<72&&controls.hasAttribute('data-back-busy');i++)stepTime();
         if(controls.hasAttribute('data-back-busy'))throw Error('Stuck in '+modal.innerText);
       };
-      window.launch=state=>{
+      window.bound=null;
+      const deck={
+        show(commands){window.bound=commands;this.update();},
+        hide(){const old=bound;window.bound=null;old.dir(0,0);},
+        update(){if(!bound.prompt())throw Error('Missing action prompt');}
+      };
+      window.launch=(state,borrow=false)=>{
         run?.stop();controls.replaceChildren();window.backstageState=state;
         run=FarmSixBackstage.start({
-          d,controls,button,fx:()=>{},state,riff:[57,62,55,52],score:{cue:()=>{}},
+          d,controls,button,fx:()=>{},state,deck:borrow?deck:null,riff:[57,62,55,52],score:{cue:()=>{}},
           save(){window.saved=JSON.stringify(state);},
-          fight(id,win){controls.replaceChildren();events.push(id);win();},
+          fight(id,win){
+            if(bound)throw Error('Walking controller active during a fight');
+            controls.replaceChildren();events.push(id);win();
+          },
           done:()=>events.push('won'),leave:()=>events.push('back')
         });
         window.backstageGame=run;stepTime();
@@ -51,6 +60,12 @@ def run(browser):
         for(let i=0;i<128;i++){
           drain();
           if(until())return;
+          if(bound){
+            if(controls.querySelector('.six-nav'))throw Error('Second direction pad');
+            bound.press('telephone');
+            if(!controls.querySelector('[data-back-suggested]'))throw Error('Missing hint');
+            bound.press('telephone');stepTime();continue;
+          }
           clickBack('hint');
           const btn=controls.querySelector('[data-back-suggested]');
           if(!btn)throw Error(JSON.stringify(backstageState)+' '+modal.innerText);
@@ -88,6 +103,77 @@ def run(browser):
         assert result['state']['loft'] and result['state']['pit']
         assert result['events'] == ([30, 4, 'back', 29, 3, 15, 31, 'won'] if side == 'leftDoor'
                                     else [29, 3, 30, 15, 31, 'won']), result
+    p.evaluate("""() => {
+      const state={};
+      events.length=0;
+      launch(state,true);
+      const move=(dx,dy,time=0)=>{
+        bound.dir(dx,dy);stepTime(time);bound.dir(0,0);drain();
+      };
+      move(1,-1);
+      if(state.pos!==32)throw Error('Lost diagonal');
+      move(-1,0,4);stepTime(6);
+      if(state.pos!==30)throw Error('Hold or release failed');
+      bound.press('zl');drain();
+      if(state.room!=='props')throw Error('No shop');
+      move(-1,0);move(-1,-1);
+      if(state.pos!==15)throw Error('Missed mark');
+      bound.press('cancel');
+      if(state.pos!==25)throw Error('Bad diagonal undo');
+      move(-1,0);move(-1,1);
+      if(state.pos!==23)throw Error('Clipped through crate');
+      bound.press('homes');
+      if(bound)throw Error('Menu should release the controller');
+      clickBack('reset');
+      if(state.pos!==26||!bound)throw Error('Reset failed');
+      advance(()=>state.parked);
+      if(bound)throw Error('Stairs still use movement controls');
+      advance(()=>state.room==='pit');
+      move(1,1);
+      bound.press('action');
+      if(state.wires[5]!==12)throw Error('Wrong jack');
+      advance(()=>state.room==='bridge');
+      bound.press('action');drain();
+      if(state.beat!==1||state.pos!==18)throw Error('Could not wait');
+      advance(()=>state.completed);
+      if(bound||!events.includes('won'))throw Error('No handoff');
+    }""")
+    # Open the real cartridge. Verify the first handheld controls using actual
+    # touch targets, including the change from walk to menu and back.
+    p.evaluate("""() => {
+      closeModal();
+      FarmLife.set('sixMusic','silent');
+      FarmSixQuest.open('backstage');
+      window.deckActive=()=>modal.querySelector('.six-game').hasAttribute('data-deck');
+      window.mode=()=>modal.querySelector('.six-game').dataset.six;
+    }""")
+    p.clock.fast_forward(50)
+    assert p.evaluate('deckActive()'), p.locator('#modal').inner_text()
+    assert not p.locator('.six-nav').count()
+
+    def touch(selector):
+        bounds = p.locator(selector).bounding_box()
+        assert bounds, (selector, p.locator('#modal').inner_text())
+        p.touchscreen.tap(bounds['x'] + bounds['width']/2, bounds['y'] + bounds['height']/2)
+
+    touch('#farm-action')
+    assert not p.evaluate('deckActive()')
+    touch('[data-back=resume]')
+    assert p.evaluate('deckActive()')
+    touch('#farm-right')
+    assert p.locator('[data-back-busy]').count()
+    for _ in range(5):
+        p.clock.fast_forward(50)
+    touch('#farm-telephone')
+    assert p.locator('[data-back-suggested]').get_attribute('data-back') == 'leftDoor'
+    touch('#farm-telephone')
+    for _ in range(48):
+        p.clock.fast_forward(50)
+        if p.evaluate('mode()') == 'battle':
+            break
+    assert p.evaluate('mode()') == 'battle'
+    assert not p.evaluate('deckActive()')
+    p.evaluate('closeModal()')
     assert not errors, errors
     p.close()
 
