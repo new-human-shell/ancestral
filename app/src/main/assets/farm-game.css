@@ -284,3 +284,14 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
   }
   .farm-head.in-transit .farm-clock-btn{max-width:74px;padding-inline:4px}
 }
+
+
+/* A tiny head from the walking sheet with a thumb-sized target. The
+   cartridge owns its own party controls, including the college grid. */
+#farm-self-return{position:absolute;z-index:5;left:7px;top:53px;display:grid;justify-items:center;align-content:center;gap:1px;
+  width:48px;min-height:48px;padding:2px;background:#263c38ed;color:#ffe9b4;border:2px solid #efc47e;
+  box-shadow:0 2px #261b2970,0 0 0 1px #503631;border-radius:4px;cursor:pointer;touch-action:manipulation;
+  font:16px/15px var(--farm-pixel)}
+#farm-self-return canvas{width:36px;height:24px;image-rendering:pixelated;pointer-events:none}
+#farm-self-return[hidden],.cartridge #farm-self-return{display:none!important}
+#farm-self-return:active{transform:translateY(2px)}

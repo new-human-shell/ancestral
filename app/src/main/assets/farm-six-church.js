@@ -30,12 +30,61 @@ window.FarmSixChurch=(()=>{
   const admin=()=>!FarmLife.visiting&&!FarmNameless.active&&(
     FarmLife.household&&FarmFamilyKeys.authorized()||FarmAccess.status()==='developer'&&FarmAccess.allowed());
   const canPlay=()=>!!admin()||tally()===titles.length;
-  const active=()=>FarmLife.get('weCloud')===true&&canPlay();
+  // Forms are costumes on this save only. Never swap accounts, relationship
+  // roles, keys, access gates, position, or a live player's presence.
+  const form=()=>{
+    if(FarmLife.get('weCloud')===true&&canPlay())return 'yhwh';
+    const id=FarmLife.get('weForm');
+    return id&&admin()&&FarmPeople.profile(id)?id:null;
+  };
+  const active=()=>form()==='yhwh';
+  const forms=()=>admin()?FarmPeople.facesIds.filter(id=>id!==FarmLife.role):canPlay()?['yhwh']:[];
+  const formName=id=>{
+    const p=FarmPeople.profile(id);
+    return [p?.first,p?.family].filter(Boolean).join(' ')||id;
+  };
+  function restoreSelf(){
+    // Reset is never gated by a book count or admin access. A full disk
+    // must not trap the current session inside a form either.
+    if(!FarmLife.merge({weCloud:false,weForm:null})){
+      FarmLife.set('weCloud',false);FarmLife.set('weForm',null);
+    }
+    sprites.clear();
+    if(typeof modal!=='undefined'&&modal.open)closeModal();
+    toast('Back in your own shoes');return true;
+  }
+  function selectForm(id){
+    if(!id||id===FarmLife.role)return restoreSelf();
+    if(!forms().includes(id))return false;
+    if(!FarmLife.merge({weCloud:id==='yhwh',weForm:id==='yhwh'?null:id}))return false;
+    sprites.clear();
+    if(typeof modal!=='undefined'&&modal.open)closeModal();
+    toast('Playing as '+formName(id));return true;
+  }
   function switchPlayer(){
-    if(!canPlay())return;
-    const enabled=!active();
-    if(!FarmLife.merge({weCloud:enabled}))return;
-    closeModal();toast(enabled?'Playing as Yahweh':'Back in your own shoes');
+    return active()?restoreSelf():selectForm('yhwh');
+  }
+  const sprites=new Map();
+  function appearance(id){
+    const p=FarmPeople.profile(id);
+    if(!p)return;
+    const sex=p.portraitSex||(['jason','mark','scott','jarrod','brian','jim','chris','jeff-keller','mullis','nash','campbell','rob','pearson'].includes(id)?'Male':'Female');
+    const preset=id==='susie'?'susie-older':id;
+    let age=p.born?Math.max(0,Math.floor((20261230-p.born)/10000)):null;
+    if(id==='kite')age=FarmPeople.age(id,20261230);
+    const known=Object.hasOwn(FarmLife.names,id)?FarmLife.storyActor(id):FarmSixGuests.look(id,true);
+    const base=p.portraitLook?{...AvatarMaker.preset(5,sex),hat:0,glasses:0,...p.portraitLook}:
+      known?.appearance||(AvatarMaker.namedPresets.some(x=>x.id===preset)?AvatarMaker.namedPreset(preset,sex):AvatarMaker.preset(5,sex));
+    return {appearance:base,age:known?.age??age,avatar:known?.avatar??0};
+  }
+  function head(canvas,profile){
+    // The preview is cut out of the real 24px walking sheet, not the
+    // full-sized profile portrait. Keep the button's hit area larger.
+    const look=typeof appearanceFor==='function'?appearanceFor(profile):profile.appearance;
+    const age=typeof currentAge==='function'?currentAge(profile):profile.age;
+    const sheet=FarmSprites.create(look,Number(profile.avatar)||0,age,false,profile.whorl);
+    const d=canvas.getContext('2d');d.imageSmoothingEnabled=false;d.clearRect(0,0,24,16);
+    d.drawImage(sheet.frame('down',0),0,Math.max(0,sheet.headOffset-1),24,16,0,0,24,16);
   }
   function offer(city,list){
     if(!FarmWeDoors.door(city)||list.length>last||list.some(v=>v.city===city))return;
@@ -60,7 +109,7 @@ window.FarmSixChurch=(()=>{
     });
     const hint=count===titles.length?'You found all ten.':count===last?'One more church. Pick a city you haven’t collected a book in.':
       count?'One free book per city. Look for the little brass mark over a door.':'Start at the Church of We in Austin.';
-    const all=[canPlay()&&change()];
+    const all=[form()&&!active()&&['Return to myself',restoreSelf,'self'],canPlay()&&change()];
     for(const title of ['Genesis','Samuel'])if(copies.some(v=>v.title===title))
       all.push(['Read '+title,()=>FarmWeBooks.open(title.toLowerCase()),'read-'+title.toLowerCase()]);
     const root=show('We the Nameless',fine(count+' / 10 books')+canvas(155,44,'Your collection')+
@@ -157,7 +206,22 @@ window.FarmSixChurch=(()=>{
     d.drawImage(FarmNameless.frame(actor.face||'down',0,'Male'),x-12,y-31);
     if(actor.face!=='up')FarmWeBooks.draw(p,x+(actor.face==='left'?-6:6),y-11,'genesis');
   }
-  function player(d,actor,t){
+  function player(d,actor,t,id=form()){
+    if(id==='gpt'){
+      FarmSixArt.draw(d,id,actor.x,actor.y,t,{face:actor.face||'down',look:'plain',pose:actor.walking?'walk':'idle',scale:.84});
+      return;
+    }
+    if(id!=='yhwh'){
+      let sheet=sprites.get(id);
+      if(!sheet){
+        const p=appearance(id);
+        if(!p)return;
+        sheet=FarmSprites.create(p.appearance,p.avatar,p.age);sprites.set(id,sheet);
+      }
+      const pose=actor.walking?1+Math.floor(actor.stride/6)%4:0,x=Math.round(actor.x),y=Math.round(actor.y);
+      d.save();d.imageSmoothingEnabled=false;d.fillStyle='#21153555';d.fillRect(x-6,y-1,12,2);
+      d.drawImage(sheet.frame(actor.face||'down',pose),x-12,y-31);d.restore();return;
+    }
     // Walking uses the embodied figure and the same gait as everyone else.
     // At rest, briefly drift into the familiar seed-cloud; return to the
     // embodied form as soon as the player moves. A quiet hover otherwise.
@@ -165,6 +229,6 @@ window.FarmSixChurch=(()=>{
     FarmSixArt.draw(d,'yhwh',actor.x,actor.y,t,{face:actor.face||'down',
       look:cloud?'cloud':'quest',pose:actor.walking?'walk':'idle',scale:cloud?1:.84});
   }
-  return {tally,canPlay,active,open,meet,keeper,player};
+  return {tally,canPlay,active,form,forms,formName,selectForm,restoreSelf,head,open,meet,keeper,player};
 })();
 

@@ -574,8 +574,20 @@ window.FarmSpaceTime=(()=>{
       menu('people',{title:name,placeholder:'Search visits',rows,back:previous()});
     }
     const callCloud={id:'summon',name:'Summon Yahweh',hint:'Bring the black cloud here.',terms:'YHWH',icon:'cloud',visit:summon};
+    function chooseForm(){
+      const rows=[{id:'self',name:'Return to myself',icon:'home',visit:()=>FarmSixChurch.restoreSelf()}];
+      for(const id of FarmSixChurch.forms()){
+        rows.push({id:'form-'+id,name:FarmSixChurch.formName(id),hint:FarmSixChurch.form()===id?'Current form':undefined,
+          icon:id==='yhwh'?'cloud':'portrait:'+id,visit:()=>FarmSixChurch.selectForm(id)});
+      }
+      return menu('skills',{title:'Change form',placeholder:'Find a person',rows,back:previous()});
+    }
     function skills(){
-      return [callCloud,
+      const form=FarmSixChurch.form();
+      return [
+        ...(form?[{id:'self',name:'Return to myself',hint:'Keep your location and time',icon:'home',visit:()=>FarmSixChurch.restoreSelf()}]:[]),
+        ...(FarmSixChurch.forms().length?[{id:'form',name:'Change form',terms:'transubstantiate transmogrify transform become person',icon:'people',visit:chooseForm}]:[]),
+        callCloud,
         {id:'follow',name:FarmFollow.target?'Stop following':'Follow someone',hint:'Travel together.',icon:'people',visit:()=>follow.click()},
         {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
         {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},

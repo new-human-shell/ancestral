@@ -67,7 +67,14 @@ window.FarmGame=(()=>{
       if(!available())return;
       setZoom(zoom===1?fit:1);canvas.focus({preventScroll:true});
     };
-    stage.append(canvas,labels,era,context,choices,lens);
+    const selfReturn=button('farm-self-return','Return to yourself','farm-self-return');
+    const selfHead=element('canvas','farm-self-head');selfHead.width=24;selfHead.height=16;selfHead.setAttribute('aria-hidden','true');
+    selfReturn.append(selfHead,element('span','','Self'));selfReturn.hidden=true;
+    selfReturn.onclick=()=>{
+      if(!available()||cartridge||!FarmSixChurch.form())return;
+      clearInput();FarmSixChurch.restoreSelf();updateHud();paint();canvas.focus({preventScroll:true});
+    };
+    stage.append(canvas,labels,era,context,choices,lens,selfReturn);
     window.FarmMail?.mount(stage);
     const deck=element('div','farm-deck'),pad=element('div','farm-dpad');pad.setAttribute('role','group');pad.setAttribute('aria-label','Movement');
     for(const dir of Object.keys(directions)){
@@ -116,7 +123,7 @@ window.FarmGame=(()=>{
       if(!available()||!e.deltaY||e.ctrlKey)return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
-    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,level,marker,nameTags:new Map()};
+    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -155,6 +162,7 @@ window.FarmGame=(()=>{
     const {root,prompt}=ui,anchor=document.createComment('farm');
     clearInput();root.before(anchor);game.before(root);root.append(game);
     root.classList.add('cartridge');
+    ui.selfReturn.hidden=true;
     const old=prompt.textContent;
     const buttons=[...root.querySelectorAll('.farm-deck button:not([data-dir])')].map(b=>({
       b,key:b.id.slice(5),label:b.getAttribute('aria-label'),title:b.title
@@ -1640,6 +1648,14 @@ window.FarmGame=(()=>{
   }
   function updateHud(){
     if(!ui||!model)return;
+    const transformed=!cartridge&&window.FarmSixChurch?.form();
+    ui.selfReturn.hidden=!transformed;
+    if(transformed&&ui.selfProfile!==model.profile){
+      FarmSixChurch.head(ui.selfHead,model.profile);ui.selfProfile=model.profile;
+      const label='Return to '+(model.profile.name||'yourself');
+      ui.selfReturn.title=label;ui.selfReturn.setAttribute('aria-label',label);
+    }
+    if(!transformed)ui.selfProfile=null;
     const location=map?.roomAt?.(player.x,player.y)||map?.name||(scene==='outside'?'Homestead lane':currentHouse?.name||'Home');
     const watchLabel=time.label,clockNote=FarmDay.clockNote(time,area);
     FarmFamilyHistory.counter(ui.era,time);
@@ -2364,7 +2380,7 @@ window.FarmGame=(()=>{
   function character(d,p,person,actor,self=false,animTime=clock){
     if(self&&map?.drawSelf?.(d,p,actor,animTime))return;
     if(person.weKeeper)return FarmSixChurch.keeper(d,p,actor);
-    if(self&&!sitting&&!FarmHands.busy&&window.FarmSixChurch?.active())
+    if(self&&!sitting&&!FarmHands.busy&&window.FarmSixChurch?.form())
       return FarmSixChurch.player(d,actor,animTime);
     if(area==='rabbit'&&sitting?.kind==='bed'&&sitting.asleep)actor=FarmHearth.snuggle?.(actor,self,time,clock)||actor;
     // Household circuits have shorter, slower steps than the player's outdoor stride.
@@ -2702,3 +2718,4 @@ window.FarmGame=(()=>{
   }
   return {dock,releaseControls:clearInput,joinTrail,localTrail,landBeside,roomPlan,roomAt:(x,y)=>map?.roomAt?.(x,y),porchStart,routineFor,takeTurn,lane:()=>{if(modal.open)closeModal();returnSpot={x:6,y:209};laneReturn();},presence,editFamily:()=>invoke('enterSettings'),streetAt,standWhere,recast,visitParents,returnHomeNow,goHome,watchNursery,flashCar:()=>{if(area==="upstairs")map.use?.("car",clock);},open,close,refresh,refreshYard,pause,back,inspect,summonYahweh:()=>weather.summon(),walkTo,visitPlace,carry,note,changeTime:()=>checkTime(true),isOpen:()=>playing};
 })();
+
