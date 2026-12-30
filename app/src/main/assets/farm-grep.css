@@ -1,0 +1,45 @@
+/* The same ink, phosphor and cream as the in-world terminal. */
+#modal[data-kind=life-grep]{
+  width:min(96vw,540px);max-height:96dvh;border:3px solid #101d25;background:#101e27;
+  color:#fff5d9;box-shadow:inset 0 0 0 2px #46646c,0 4px #101820;color-scheme:dark;
+}
+#modal[data-kind=life-grep] .dialog-inner{padding:0}
+#modal[data-kind=life-grep] .dialog-head{margin:0;padding:5px 10px;background:#195653;box-shadow:inset 0 -2px #2d7570}
+#modal[data-kind=life-grep] #modal-title{flex:1;color:#f6efd6;font:28px/1 var(--farm-pixel)}
+#modal[data-kind=life-grep] #modal-title::before{content:"> ";color:#8ceac9}
+#modal[data-kind=life-grep] .close{background:#174542;border:1px solid #58a09b;color:#f2ecd9;box-shadow:none}
+#modal[data-kind=life-grep] .grep-app{
+  display:flex;flex-direction:column;height:min(calc(94dvh - 62px),680px);
+  font:15px/1.36 system-ui,sans-serif;padding:10px 10px 0;
+}
+#modal .grep-app :is(.grep-tools,.grep-meta){display:flex;align-items:center;gap:8px;justify-content:space-between}
+#modal .grep-app input{
+  width:100%;min-width:0;min-height:44px;background:#09151c;border:1px solid #557783;border-radius:5px;
+  font:16px/1.25 system-ui,sans-serif;color:#fff9e7;padding:8px 12px;box-shadow:none;
+}
+#modal .grep-app input::placeholder{color:#a9c4c7}
+#modal .grep-app .grep-scope{margin-bottom:8px;font-family:monospace}
+#modal .grep-app .grep-scope[hidden]{display:none}
+body.farm-active #modal[data-kind=life-grep] .grep-app button{
+  min-width:44px;min-height:44px;color:#b9f0d3;background:#1e3741;border:1px solid #52737d;
+  border-radius:4px;padding:0 9px;box-shadow:none;font:600 16px/1.2 monospace;text-transform:none;
+}
+body.farm-active #modal[data-kind=life-grep] .grep-app button[aria-pressed=true]{background:#8ceac9;color:#13352e}
+body.farm-active #modal[data-kind=life-grep] .grep-app .grep-meta button{background:none;border:0;padding:0 3px;font-size:15px;color:#8ceac9}
+#modal .grep-meta button::after{content:' ▾'}
+#modal .grep-meta [aria-expanded=true]::after{content:' ▴'}
+#modal .grep-meta output{font:13px/1.2 monospace;color:#b3c9d1;padding-right:3px}
+#modal .grep-results{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;scrollbar-width:thin}
+body.farm-active #modal[data-kind=life-grep] .grep-app .grep-file{
+  width:100%;display:block;text-align:left;position:relative;background:#182b35;color:#fff5d9;
+  white-space:pre-wrap;overflow-wrap:anywhere;border:0;border-radius:3px;padding:10px;
+  margin:0 0 8px;font:15px/1.4 system-ui,sans-serif;
+}
+#modal .grep-file code{display:block;color:#94dac9;font:13px/1.36 ui-monospace,monospace;margin-bottom:5px;padding-right:14px}
+#modal button.grep-file::after{content:'›';position:absolute;right:9px;top:6px;color:#a5e5d3;font:bold 22px/1.1 monospace}
+#modal .grep-file span{display:block;padding-left:3ch;position:relative}
+#modal .grep-file i{position:absolute;left:0;top:2px;color:#93aeb4;font:12px/1.4 monospace}
+#modal .grep-file mark{background:#ffd378;color:#18262a;border-radius:2px}
+#modal .grep-empty{text-align:center;margin:20px;color:#bfd1d6}
+#modal[data-kind=life-grep] .grep-app :is(button,input):focus-visible{outline:2px solid #fdd385;outline-offset:-2px}
+body.farm-active #modal[data-kind=life-grep] .grep-app button.grep-file:active{background:#23404c}

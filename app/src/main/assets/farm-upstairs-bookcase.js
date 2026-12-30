@@ -12,7 +12,7 @@ window.FarmUpstairsBookcase=(()=>{
       // paragraphs as sentences so phrases can run across a line wrap.
       const body=item.folder?text.split('\n\n').map(p=>p.replace(/\n/g,' ')).join('\n'):text;
       const heading=title&&!body.includes(title)?'['+title+']\n':'';
-      FarmWorldText.register(directory+item.title+'/'+file+'.txt',heading+body);
+      FarmWorldText.register(directory+item.title+'/'+file+'.txt',heading+body,{open:back=>read(item,i,back)});
     });
   }
 
@@ -35,7 +35,7 @@ window.FarmUpstairsBookcase=(()=>{
     }
   }
 
-  function read({title,slug,pages,folder}){
+  function read({title,slug,pages,folder},current=0,returnToResults){
     const root=FarmPage.show(title,
       '<div class="puppy-leaf"><div class="shelf-photo"><img draggable="false" alt=""></div>'+
       '<div class="puppy-words" hidden></div></div>'+
@@ -55,11 +55,12 @@ window.FarmUpstairsBookcase=(()=>{
     const [prev,zoom,transcript,next]=root.querySelectorAll('button'),page=root.querySelector('output');
     const back=document.createElement('button');
     back.type='button';back.className='shelf-back';back.textContent='‹';
-    back.setAttribute('aria-label','Back to bookcase');
-    back.onclick=()=>{open();modal.querySelector(folder?'.manila-binding':'.puppy-binding').focus({preventScroll:true});};
+    back.setAttribute('aria-label',returnToResults?'Back to grep':'Back to bookcase');
+    if(returnToResults)back.dataset.grepBack='';
+    back.onclick=returnToResults||(()=>{open();modal.querySelector(folder?'.manila-binding':'.puppy-binding').focus({preventScroll:true});});
     modal.querySelector('.dialog-head').prepend(back);
 
-    let current=0,start=null;
+    let start=null;
     function enlarge(on){
       leaf.classList.toggle('magnified',on);
       zoom.setAttribute('aria-pressed',String(on));
@@ -125,7 +126,7 @@ window.FarmUpstairsBookcase=(()=>{
       if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.metaKey||e.ctrlKey)return;
       e.stopPropagation();e.preventDefault();turn(e.key==='ArrowRight'?1:-1);
     };
-    paint();next.focus({preventScroll:true});
+    paint();(next.disabled?prev:next).focus({preventScroll:true});
   }
   return {add,open};
 })();

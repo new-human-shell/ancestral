@@ -9,7 +9,7 @@ window.FarmDevices=(()=>{
     spacetime:['Space Time','#423768'],yahweh:['Yahweh','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
     updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
-    globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
+    globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
     family:['Howse','#2b8364'],journal:['Keepsakes','#ad593f'],map:['Walks','#219794'],photos:['Pictures','#ad5269'],
@@ -192,6 +192,11 @@ window.FarmDevices=(()=>{
     else if(id==='globe'){e(9,9,6,6,'#b5ece9');e(9,9,5,5,'#3285bc');r(5,6,5,3,'#b2db69');r(8,9,3,4,'#8dcd51');r(12,7,2,4,'#b2db69');}
     else if(id==='flights'){r(3,8,12,2,'#fff8cb');for(let i=0;i<5;i++)r(7+i,4+i,2,10-i*2,'#fff8cb');r(3,6,2,6,'#ffca5f');}
     else if(id==='cars'){r(3,8,12,4,'#ffda65');r(5,5,8,4,'#fff6ba');r(6,6,6,2,'#427a92');r(4,11,3,3,'#29263a');r(11,11,3,3,'#29263a');}
+    else if(id==='grep'){
+      e(8,7,5,5,'#113642');e(8,7,4,4,'#ffefc2');e(8,7,3,3,'#13434b');
+      r(6,6,4,1,'#8ee8c8');r(6,8,3,1,'#ffca61');
+      for(let i=0;i<4;i++)r(10+i,10+i,2,2,i?'#f7bc62':'#ffefc2');
+    }
     else if(id==='shell'){for(let i=0;i<4;i++){r(4+i,5+i,2,1,'#97f6a9');r(4+i,11-i,2,1,'#97f6a9');}r(9,11,5,1,'#fff6bf');}
     else if(pattern)pattern.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='*')r(i+3,j+4,1,1,'#fff3c6');}));
     else if(id==='desk'){r(3,4,12,9,'#1b223e');for(let i=0;i<3;i++){r(5+i,6+i,1,1,'#6de3b0');r(5+i,10-i,1,1,'#6de3b0');}r(9,10,4,1,'#fff');}
@@ -224,7 +229,7 @@ window.FarmDevices=(()=>{
   // of player or a new story scene must never reopen the old handset.
   const phoneScreens=new Set([
     'system','life-updates','life-transfer','farm-kit','farm-controls',
-    'life-cards','life-faces','life-news','life-contact-add','life-calls','life-messages','life-porch',
+    'life-cards','life-faces','life-grep','life-news','life-contact-add','life-calls','life-messages','life-porch',
     'life-postbox','life-family','life-yard','life-calendar','life-recorder','life-device-camera',
     'life-globe','life-overworld','life-flights','spacetime',
     'life-score','life-videos','life-images','farm-desk','farm-gpt','life-notes','yahweh'
@@ -269,6 +274,8 @@ window.FarmDevices=(()=>{
     head.prepend(back);
   }
   function phoneBack(){
+    const results=modal.querySelector('[data-grep-back]');
+    if(modal.open&&results){results.click();return true;}
     if(window.FarmNews?.back())return true;
     if(window.FarmFaces?.back())return true;
     if(window.FarmImages?.back())return true;
@@ -483,7 +490,7 @@ window.FarmDevices=(()=>{
   }
   function quick(root,ids){
     const actions={spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),projects:()=>FarmAdmin.open('projects'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
-      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
+      yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
       photos,people:()=>open('people')};
@@ -518,7 +525,7 @@ window.FarmDevices=(()=>{
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
     if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
     quick(root,['invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces','news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
-      'abcHouse','dates','field',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
+      'abcHouse','dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }
   function drawer(id=FarmLife.role){
     const guide=localGuide();if(guide)return guide();

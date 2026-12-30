@@ -88,13 +88,18 @@ window.FarmTTY=(()=>{
   const common=['clear','date','exit','grep','help','ls','man','su','sudo','whoami','which'];
   const grepManual=[
     'grep -R [TEXT] @world',
-    '  Search transcribed pages by line.',
+    '  Search selected world text by line.',
     '  Leave out TEXT to see every line.',
     '  -i  Ignore case',
     '  -n  Show line numbers',
     '',
     'grep -R Piper @world',
     'grep -Rin @world "jack russell"',
+    '',
+    'grep -ri Piper @world/us/nc/ilm',
+    'grep -r "/Susie and Mark"',
+    '  Also /3102-Scarborough.',
+    '  Quote paths with spaces.',
     '',
     'Shift then 2 types @.'
   ].join('\n');
@@ -109,26 +114,26 @@ window.FarmTTY=(()=>{
       if(!/^-[rRin]+$/.test(option))return print('Unknown option. Try man grep.','tty-error');
       flags+=option;
     }
-    const target=args.indexOf('@world');
-    if(!/[rR]/.test(flags)||target<0||target!==0&&target!==args.length-1)
-      return print('Try grep -R Piper @world or man grep.','tty-error');
-    args.splice(target,1);
-    // The touch keyboard has straight quotes. Scans and phone keyboards
-    // often have the curly versions. Keep the original text in results.
-    const straight=s=>s.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
-    let query=straight(args.join(' '));
+    // Only the first or last operand can be a location. Accept either
+    // order and quoted names on the small touch keyboard.
+    const words=FarmWorldText.straight(args.join(' '));
+    const target=/^(?:@world(?:\/|$)|\/(?:us|3102[- ]Scarborough|Susie (?:and|&) Mark)(?:\/|$))/i;
+    const first=words.match(/^(?:"([^"]*)"|'([^']*)'|(\S+))(?= |$)/);
+    const last=words.match(/(?:^| )(?:"([^"]*)"|'([^']*)'|(\S+))$/);
+    const value=m=>m?.[1]??m?.[2]??m?.[3];
+    let path,query;
+    if(target.test(value(first))){
+      path=value(first);query=words.slice(first[0].length).trim();
+    }else if(target.test(value(last))){
+      path=value(last);query=words.slice(0,last.index).trim();
+    }
+    if(!/[rR]/.test(flags)||!path)return print('Try grep -R Piper @world or man grep.','tty-error');
     if(/^["']/.test(query)){
       if(query.length<2||query.at(-1)!==query[0])return print('Close the quote and try again.','tty-error');
       query=query.slice(1,-1);
     }
-    const normalize=s=>flags.includes('i')?s.toLowerCase():s;
-    const needle=normalize(query),matches=[];
-    for(const {path,text} of FarmWorldText.files()){
-      text.split(/\r?\n/).forEach((line,i)=>{
-        if(line&&normalize(straight(line)).includes(needle))
-          matches.push(path+':'+(flags.includes('n')?i+1+':':'')+line);
-      });
-    }
+    const matches=FarmWorldText.search(query,{ignoreCase:flags.includes('i'),path})
+      .map(hit=>hit.path+':'+(flags.includes('n')?hit.number+':':'')+hit.line);
     // One output block keeps all the hits together in the 80-entry log.
     if(matches.length)print(matches.join('\n'),'tty-program');
     else print('No matches in @world.','tty-dim');
@@ -217,7 +222,7 @@ window.FarmTTY=(()=>{
       '<div class="tty-panel">'+
         '<div class="tty-screen">'+
           '<div class="tty-log" role="log" aria-live="polite" aria-label="Console output" tabindex="0"></div>'+
-          '<label class="tty-line"><input id="tty-input" aria-label="Command" placeholder=" " inputmode="none" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="96"></label>'+
+          '<label class="tty-line"><input id="tty-input" aria-label="Command" placeholder=" " inputmode="none" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="512"></label>'+
         '</div>'+
         '<div class="tty-board">'+
           '<div class="tty-tools"><button type="button" data-tty-back>‹ '+(mobile?'Phone':'Back')+'</button><span class="tty-role"></span><div class="tty-arrows"></div></div>'+
@@ -284,7 +289,7 @@ window.FarmTTY=(()=>{
       else if(s==='which grep')print('/bin/grep');
       else if(cmd==='grep'||cmd==='/bin/grep')grep(words.slice(1),print);
       else if(cmd==='help'){
-        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -R Piper @world   search pages\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
+        print('su or sudo -s   become root\nls /sbin/       list programs\nman time        read the manual\ndate            where and when\ngrep -R Piper @world   search @world\nman grep        search help\nTab completes a word.\n↑ and ↓ recall commands.\nexit leaves the current shell.');
       }else if(cmd==='su'||cmd==='sudo'){
         if(s!=='su'&&s!=='sudo -s')return print('Use su or sudo -s.','tty-error');
         if(mobile&&!paired())return print('Connect to a laptop first.','tty-error');
