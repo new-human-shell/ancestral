@@ -88,26 +88,54 @@ window.FarmCloseLook=(()=>{
     wave:[[.46,.78,2.1]],down:[[.49,.35,2.9]],books:[[.52,.20,1.5]],
     moon:[[.47,.36,2.2]],barn:[[.46,.20,3.1]]
   };
+  // Resolve another octave of the same object as the player leans in.
+  // Sample the original each time, never an enlarged copy of a lower level.
+  function raster(image,crop,level){
+    const [x,y,w,h]=crop||[0,0,1,1],sw=w*image.width,sh=h*image.height;
+    const ratio=Math.min(1,level/Math.max(sw,sh));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(sw*ratio));c.height=Math.max(1,Math.round(sh*ratio));
+    const p=c.getContext('2d');
+    p.imageSmoothingQuality='high';
+    p.drawImage(image,x*image.width,y*image.height,sw,sh,0,0,c.width,c.height);
+    // Keep shadows blue-black, reduce the colour ramps and separate edges.
+    // File-URL previews may restrict pixel readback. Sampling still works there.
+    let pixels;
+    try{pixels=p.getImageData(0,0,c.width,c.height);}catch{return c;}
+    const src=pixels.data,out=new Uint8ClampedArray(src);
+    for(let i=0;i<src.length;i+=4){
+      const luma=src[i]*.25+src[i+1]*.6+src[i+2]*.15;
+      const left=i%(c.width*4)?i-4:i,above=i>=4*c.width?i-4*c.width:i;
+      for(let k=0;k<3;k++){
+        const v=src[i+k],edge=clamp((2*v-src[left+k]-src[above+k])*.16,-17,17);
+        const shade=luma+(v-luma)*1.22+edge+(luma-115)*.09;
+        out[i+k]=clamp(Math.round(shade/16)*16+[3,2,7][k],[24,20,36][k],250);
+      }
+    }
+    src.set(out);p.putImageData(pixels,0,0);return c;
+  }
   function show(first,places,back,selected){
     const root=FarmPage.show(first.name,
-      '<div class="detail-frame"><div class="detail-stage"><canvas></canvas></div>'+
-      '<div class="detail-controls"></div></div><div class="detail-rail"><div class="detail-location"></div>'+
-      '<div class="detail-links"></div><div class="detail-items"></div></div>',[],'house-detail');
+      '<div class="detail-stage"><canvas></canvas></div><div class="detail-controls"></div>'+
+      '<div class="detail-caption" aria-live="polite" hidden></div>',[],'house-detail');
     const find=s=>root.querySelector(s),stage=find('.detail-stage'),canvas=find('canvas');
-    const links=find('.detail-links'),labels=find('.detail-items'),ctrl=find('.detail-controls');
-    const location=find('.detail-location'),title=modal.querySelector('#modal-title');
+    const caption=find('.detail-caption'),ctrl=find('.detail-controls'),title=modal.querySelector('#modal-title');
     const trail=[],touches=new Map();
-    let playback;
+    let playback,layer,level;
     let place,picture,scale=1,x=0,y=0,chosen=-1,drag,version=0,rect;
     const minus=button('−',()=>zoom(scale/1.6),'Zoom out'),plus=button('+',()=>zoom(scale*1.6),'Zoom in');
     const fit=button('1×',()=>zoom(1),'Fit view');
+    const rewind={broadcast:'aristocats',aristocats:'butler',butler:'waltz',waltz:'movie','peppa-show':'one'};
+    const previous=button('◂◂',()=>go(rewind[place.id]),'Earlier scene');
     const read=button('Aa',()=>{
-      const on=root.classList.toggle('reading');
-      read.setAttribute('aria-pressed',String(on));
-      if(on)labels.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
-      render();
-    },'Read labels');
-    ctrl.append(minus,fit,plus,read);
+      if(!caption.hidden){caption.hidden=true;return;}
+      showLabel(chosen>=0?chosen:place.items.findIndex(Boolean));
+    },'Read inscription');
+    ctrl.append(minus,fit,plus,read,previous);
+    function showLabel(i){
+      if(!place.items[i])return;
+      caption.textContent=place.items[i];caption.hidden=false;
+    }
     const up=button('‹',()=>{
       if(!trail.length){if(back)back();else closeModal();return;}
       const state=trail.pop();visit(state.place,state.chosen,state);
@@ -115,7 +143,6 @@ window.FarmCloseLook=(()=>{
     up.className='detail-back';
     modal.querySelector('.dialog-head').prepend(up);
     const resize=new ResizeObserver(()=>render());resize.observe(stage);
-    // A modal can be replaced by another page without firing close.
     const cleanup=new MutationObserver(()=>{
       if(root.isConnected)return;
       resize.disconnect();cleanup.disconnect();touches.clear();clearInterval(playback);
@@ -127,22 +154,26 @@ window.FarmCloseLook=(()=>{
       if(!picture||!root.isConnected)return;
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
-      const iw=picture.width,ih=picture.height;
-      const [u,v,r,s]=place.id==='tv-n64'&&chosen>=0?[0,0,1,1]:place.crop||[0,0,1,1];
-      const ratio=Math.min(w/(iw*r),h/(ih*s))*scale;
-      const width=iw*r*ratio,height=ih*s*ratio;
+      const isCart=place.id==='tv-n64'&&chosen>=0;
+      const crop=isCart?null:place.crop;
+      const iw=picture.width*(crop?.[2]??1),ih=picture.height*(crop?.[3]??1);
+      const ratio=Math.min(w/iw,h/ih)*scale;
+      const width=iw*ratio,height=ih*ratio;
       x=clamp(x,-Math.max(0,(width-w)/2),Math.max(0,(width-w)/2));
       y=clamp(y,-Math.max(0,(height-h)/2),Math.max(0,(height-h)/2));
       rect={left:(w-width)/2+x,top:(h-height)/2+y,width,height,scale};
-      const res=scale<1.2 ? .53 : scale<2 ? .8 : Math.min(2,window.devicePixelRatio||1);
-      const cw=Math.round(w*res),ch=Math.round(h*res);
+      const detail=scale<1.38?128:scale<2.1?192:scale<3.2?288:scale<5?432:scale<7?640:896;
+      if(level!==detail||!layer){
+        level=detail;layer=isCart?picture:raster(picture,crop,level);
+      }
+      // Use integer-sized pixels, even on high-density devices.
+      const pixel=Math.max(2,Math.round(Math.max(width,height)/Math.min(level,Math.max(iw,ih))));
+      const cw=Math.max(1,Math.round(w/pixel)),ch=Math.max(1,Math.round(h/pixel));
       if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
       g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
-      g.imageSmoothingEnabled=ratio*res<1;
-      g.drawImage(picture,iw*u,ih*v,iw*r,ih*s,rect.left,rect.top,width,height);
-      if(channels[place.id]){
-        FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height);
-      }
+      g.imageSmoothingEnabled=false;
+      g.drawImage(layer,rect.left,rect.top,width,height);
+      if(channels[place.id])FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height);
       fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
       stage.classList.toggle('panning',scale>1);
     }
@@ -152,69 +183,41 @@ window.FarmCloseLook=(()=>{
       scale=next;render();
     }
     function focus(i){
-      chosen=i;
-      for(const row of labels.children)row.setAttribute('aria-current',String(+row.dataset.slot===i));
-      const active=labels.querySelector('[aria-current=true]');
-      if(active)labels.scrollTop=active.offsetTop-10;
+      chosen=i;showLabel(i);
       if(place.id==='tv-n64'){
-        picture=cartridge(i);zoom(1);
+        picture=cartridge(i);layer=null;zoom(1);
       }else if(aims[place.id]?.[i]&&rect){
         const [u,v,n]=aims[place.id][i];
         scale=n;x=(.5-u)*rect.width*n/rect.scale;y=(.5-v)*rect.height*n/rect.scale;render();
       }
     }
     function go(key){
-      trail.push({place,chosen,scale,x,y,scroll:labels.scrollTop,linkScroll:links.scrollTop});
-      visit(places.get(key));
+      trail.push({place,chosen,scale,x,y});visit(places.get(key));
     }
     async function visit(next,index=-1,state){
       const token=++version;clearInterval(playback);
-      place=next;picture=null;rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
-      title.textContent=place.name;location.textContent=place.dir.split('/').join('  ›  ');
+      place=next;picture=layer=rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
+      title.textContent=place.name;caption.hidden=true;caption.textContent='';
       up.hidden=!trail.length&&!back;
-      up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back to results');
+      up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back');
       up.toggleAttribute('data-grep-back',!up.hidden);
-      root.classList.remove('reading');links.replaceChildren();labels.replaceChildren();
-      read.hidden=!place.items.some(Boolean);read.setAttribute('aria-pressed','false');
+      previous.hidden=!rewind[place.id];
+      read.hidden=!place.items.some(Boolean)||!!channels[place.id];
       stage.setAttribute('aria-busy','true');canvas.setAttribute('aria-label',place.name);
-      g.clearRect(0,0,canvas.width,canvas.height);
-      for(const key of place.pages){
-        const target=places.get(key);
-        const b=button(target.name,()=>go(key));b.dataset.detail=key;
-        const icon=document.createElement('canvas');icon.width=74;icon.height=70;
-        icon.setAttribute('aria-hidden','true');
-        const thumb=img=>{
-          const [u,v,r,s]=target.crop||[0,0,1,1],w=img.width*r,h=img.height*s;
-          const f=Math.max(74/w,70/h),ctx=icon.getContext('2d');
-          ctx.drawImage(img,img.width*u,img.height*v,w,h,(74-w*f)/2,(70-h*f)/2,w*f,h*f);
-        };
-        if(target.art.startsWith('portrait-'))thumb(FarmMantel.picture(+target.art.slice(9)));
-        else if(target.art==='fridge')fridge().then(thumb);
-        else {const img=new Image();img.onload=()=>thumb(img);img.src=source(target.art);}
-        b.prepend(icon);links.append(b);
-      }
-      place.items.forEach((item,i)=>{
-        if(!item)return;
-        const row=button(item,()=>focus(i));row.dataset.slot=i;
-        const tag=document.createElement('small');tag.textContent=String(i+1).padStart(2,'0');
-        row.prepend(tag);labels.append(row);
-      });
-      root.classList.toggle('has-labels',!read.hidden);
-      root.classList.toggle('has-links',links.childElementCount>0);
-      links.scrollTop=labels.scrollTop=0;
-      const image=new Image();
+      stage.dataset.object=place.id;
       try{
-        if(next.art.startsWith('portrait-'))picture=FarmMantel.picture(+next.art.slice(9));
-        else if(next.art==='fridge'){const door=await fridge();if(token!==version)return;picture=door;}
-        else {image.src=source(next.art);await image.decode();if(token!==version)return;picture=image;}
+        let img;
+        if(next.art.startsWith('portrait-'))img=FarmMantel.picture(+next.art.slice(9));
+        else if(next.art==='fridge')img=await fridge();
+        else {img=new Image();img.src=source(next.art);await img.decode();}
         if(token!==version)return;
-        render();
+        picture=img;render();
         if(channels[place.id]&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
           playback=setInterval(render,100);
         if(index>=0)focus(index);
-        if(state){({scale,x,y}=state);labels.scrollTop=state.scroll;links.scrollTop=state.linkScroll;render();}
+        if(state){({scale,x,y}=state);render();}
       }catch(err){
-        if(token===version)location.textContent='View unavailable · '+place.dir;
+        if(token===version){caption.hidden=false;caption.textContent='View unavailable · '+place.name;}
       }finally{if(token===version)stage.removeAttribute('aria-busy');}
     }
     function press(u,v){
@@ -228,8 +231,15 @@ window.FarmCloseLook=(()=>{
         }
         if(id)return go(id);
       }
-      if(scale===1&&tx>=0&&tx<=1&&ty>=0&&ty<=1){
+      if(tx>=0&&tx<=1&&ty>=0&&ty<=1){
         const key=place.id;
+        if(key==='stairs'&&ty>.39)return go('step');
+        if(key==='pantry')return go(tx<.25?'oven':tx<.55?'up':tx<.86&&ty>.47?'garage-steps':'garage-shelves');
+        if(key==='up'&&tx>.35&&tx<.56&&ty>.10&&ty<.24)return go('books');
+        if(key==='garage'&&ty<.48&&(tx<.34||tx>.48))return go(tx<.34?'vac':'garage-shelves');
+        if(key==='lamp'&&tx<.15&&ty>.65)return go('right-3');
+        if(key==='lamp'&&ty>.47&&tx<.43)return go('sail');
+        if(key==='window'&&ty>.68)return go('bench');
         if(key==='mantel')return go(ty>.57?'stocking':'portrait-'+Math.min(7,Math.floor(tx*8)));
         if(key==='tree')return go(ty<.54?'upper':ty<.82?'ornaments':'branches');
         if(key==='dollhouse')return go('doll-'+(ty<.32?'attic':ty<.49?'bedroom':ty<.64?'wash':ty<.79?'kitchen':'lounge'));
@@ -245,7 +255,25 @@ window.FarmCloseLook=(()=>{
         }
         if(key==='books'&&ty>.32)return go(ty<.67?'books-top':'books-base');
         if(key==='left-games')return go(ty<.14?'left-top':ty<.39?'left-2':ty<.6?'left-3':ty<.79?'left-4':'left-base');
-        if(key==='right-games')return go(ty<.52?'right-top':'right-2');
+        if(key==='right-games')return go(ty<.07?'right-tins':ty<.52?'right-top':tx>.6&&ty>.94?'right-3':'right-2');
+        if(key==='room'){
+          if(tx>.20&&tx<.38&&ty>.30&&ty<.67)return go('tv');
+          if(tx>=.38&&tx<.50&&ty>.19&&ty<.60)return go('left-games');
+          if(tx>=.50&&tx<.60&&ty>.46&&ty<.60)return go('chest');
+          if(tx>=.60&&tx<.73&&ty>.20&&ty<.34)return go('right-games');
+          if(tx>=.60&&tx<.93&&ty>.35&&ty<.85)return go('tent');
+        }
+        if(key==='toys'){
+          if(ty>.80&&tx>.48)return go(tx<.67?'barn':'play');
+          if(ty>.30&&tx<.72)return go('books');
+        }
+        if(key==='play'&&tx<.32&&ty<.32)return go('barn');
+        if(key==='sofa'){
+          if(ty<.24)return go('posters');
+          if(tx<.45)return go('tent');
+          if(tx>.84&&ty<.56)return go('down');
+          if(ty>.55&&tx>.55)return go('sofa-chaise');
+        }
         if(key==='barn')return go(ty<.52?'hay':'stable');
         if(key==='tent')return go('inside');
         if(key==='inside')return go('sheet');
@@ -256,13 +284,16 @@ window.FarmCloseLook=(()=>{
           if(ty<.44)return go('tv-stack');
           return focus(clamp(Math.floor((tx-.16)*10.3),0,6));
         }
-        if(aims[key]){
+        if(scale===1&&aims[key]){
           const dist=aims[key].map(([x,y])=>Math.hypot((tx-x)*rect.width,(ty-y)*rect.height));
           const min=Math.min(...dist);
           if(min<Math.max(24,Math.min(rect.width,rect.height)*.15))return focus(dist.indexOf(min));
         }
       }
-      zoom(scale===1?2.6:1,u-stage.clientWidth/2,v-stage.clientHeight/2);
+      if(tx<0||tx>1||ty<0||ty>1){if(scale>1)zoom(1);else up.click();return;}
+      const next=scale>=7.99?1:Math.min(8,scale*2);
+      x=(.5-tx)*rect.width*next/scale;y=(.5-ty)*rect.height*next/scale;
+      scale=next;render();
     }
     function point(e){
       const b=stage.getBoundingClientRect();return [e.clientX-b.x,e.clientY-b.y];
@@ -296,5 +327,5 @@ window.FarmCloseLook=(()=>{
     };
     visit(first,selected);
   }
-  return {show,fridge};
+  return {show,fridge,raster};
 })();

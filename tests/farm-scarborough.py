@@ -17,15 +17,18 @@ def run(browser):
     def ready():
         p.clock.run_for(70)
         stage.wait_for()
-        assert "unavailable" not in p.locator(".detail-location").inner_text()
+        assert "unavailable" not in p.locator(".detail-caption").text_content()
         assert not errors, errors
 
     def goto(key):
         assert ev("k=>FarmScarborough.open(k)", key), key
         ready()
 
-    def link(key):
-        p.locator(f'[data-detail="{key}"]').tap()
+    def tap_at(tx, ty, aspect):
+        box = stage.bounding_box()
+        w = min(box["width"], box["height"]*aspect)
+        stage.tap(position={"x":box["width"]/2+(tx-.5)*w,
+                            "y":box["height"]/2+(ty-.5)*w/aspect})
         ready()
 
     cdp = p.context.new_cdp_session(p)
@@ -53,9 +56,17 @@ def run(browser):
     assert farm["data"](p)["camera"] == start["camera"]
     farm["walk"](p, "look", "scar-foyer", "modal", 22000)
     ready()
-    link("stairs")
-    link("step")
-    assert "Season" in p.locator(".detail-items").inner_text()
+    assert not p.locator(".detail-links,.detail-rail,[data-detail]").count()
+    goto("window")
+    for z in ("2×","4×","8×","1×"):
+        stage.tap()
+        assert scale.inner_text() == z and stage.get_attribute("data-object") == "window"
+    goto("stairs")
+    stage.tap()
+    ready()
+    assert stage.get_attribute("data-object") == "step"
+    p.locator('.detail-controls [aria-label="Read inscription"]').tap()
+    assert "Season" in p.locator(".detail-caption").inner_text()
     ev("handleBack()")
     ready()
     assert p.locator("#modal-title").inner_text() == "Main staircase"
@@ -64,26 +75,32 @@ def run(browser):
     farm["walk"](p, "portal", "loft", "parents-loft", 23000)
     farm["walk"](p, "look", "scar-tv", "modal", 22000)
     ready()
-    link("tv-n64")
-    assert p.locator(".detail-items button").count() == 7
+    tap_at(.89, .72, 307/448)
+    assert stage.get_attribute("data-object") == "tv-n64"
+    labels = ev("FarmScarborough.spot('tv-n64').items")
     faces = set()
     for i in range(7):
-        p.locator(".detail-items button").nth(i).tap()
+        tap_at(.16+(i+.5)/10.3, .65, 599*.78/(810*.50))
+        assert p.locator(".detail-caption").inner_text() == labels[i]
         faces.add(stage.screenshot())
+        stage.tap()
+        ready()
     assert len(faces) == 7
-    link("tv-stack")
-    assert "Dixie Kong" in p.locator(".detail-items").inner_text()
+    tap_at(.5, .25, 599*.78/(810*.50))
+    assert stage.get_attribute("data-object") == "tv-stack"
+    assert "Dixie Kong" in " ".join(ev("FarmScarborough.spot('tv-stack').items"))
 
     goto("tent")
     stage.tap()
     ready()
     stage.tap()
     ready()
-    assert "Bluey" in p.locator(".detail-items").inner_text()
+    assert stage.get_attribute("data-object") == "sheet"
+    assert "Bluey" in ev("FarmScarborough.spot('sheet').items")
     for case in ("hay", "stable"):
         goto("barn")
-        link(case)
-        assert ("Upper" if case == "hay" else "Lower") in p.locator(".detail-location").inner_text()
+        tap_at(.5, .25 if case=="hay" else .75, 760/505)
+        assert stage.get_attribute("data-object") == case
 
     for view,key,px,py in (("upper","waffle",897,831),("branches","darts",519,378),
                            ("ornaments","heart",623,991)):
@@ -116,9 +133,10 @@ def run(browser):
     assert scale.inner_text() == "8×"
     scale.tap()
     assert scale.inner_text() == "1×"
-    p.locator('.detail-controls [aria-label="Read labels"]').tap()
-    assert not p.locator(".detail-links").is_visible()
-    p.locator(".detail-items button").nth(2).tap()
+    p.locator('.detail-controls [aria-label="Read inscription"]').tap()
+    assert p.locator(".detail-caption").is_visible()
+    ev("FarmScarborough.open('right-top',null,2)")
+    ready()
     assert scale.inner_text() != "1×"
 
     for w,h in ((320,568),(640,320),(390,844)):
@@ -140,7 +158,7 @@ def run(browser):
     assert p.locator(".grep-file code").inner_text().endswith("/Nintendo 64/04 - GoldenEye 007.txt")
     p.locator(".grep-file").tap()
     ready()
-    assert "GoldenEye" in p.locator(".detail-items [aria-current=true]").inner_text()
+    assert "GoldenEye" in p.locator(".detail-caption").text_content()
     ev("handleBack()")
     assert field.input_value() == "goldeneye"
     assert farm["data"](p)["area"] == "parents-loft"
@@ -156,8 +174,8 @@ def run(browser):
           const observer=new MutationObserver(()=>{observer.disconnect();resolve()});
           observer.observe(s,{attributes:true,attributeFilter:['aria-busy']});
         });
-        if(modal.querySelector('.detail-location').textContent.includes('unavailable'))
-          throw Error(modal.querySelector('.detail-location').textContent);
+        if(modal.querySelector('.detail-caption').textContent.includes('unavailable'))
+          throw Error(modal.querySelector('.detail-caption').textContent);
       };
       const pending=new Set();
       for(const room of ['parents','parents-loft']){
@@ -167,12 +185,12 @@ def run(browser):
       for(const key of pending){
         if(!FarmScarborough.open(key))throw Error(key);
         await wait();
-        for(const b of modal.querySelectorAll('[data-detail]'))pending.add(b.dataset.detail);
+        for(const dest of FarmScarborough.spot(key).pages)pending.add(dest);
       }
       for(const hit of all){
         hit.open(()=>{});
         await wait();
-        const text=modal.querySelector('.detail-items [aria-current=true]')?.textContent;
+        const text=modal.querySelector('.detail-caption')?.textContent;
         if(!text?.endsWith(hit.line))throw Error(hit.path+' '+text);
       }
       return [pending.size, all.length];

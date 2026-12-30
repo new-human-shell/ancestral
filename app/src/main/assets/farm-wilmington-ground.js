@@ -292,7 +292,18 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     area('Kitchen',165,5,320,133);
     tile(165,36,320,102,['#bf9c7d','#e6c39a','#edcda2']);
     r(165,8,320,28,olive);r(165,8,320,2,ivory);r(165,32,320,4,ivory);
-    door('loft',198,'Loft','parents-loft',false);
+    // Continuous cabinetry to the left of the fridge.
+    for(const x of [168,192]){
+      panel(x,10,24,23);panel(x,43,24,13);
+      r(x+(x===168?19:3),27,2,2,steel);r(x+9,47,6,1,steel);
+    }
+    block('counter',168,40,48,16);
+    frame(167,35,51,10,ivory,putty);r(168,42,49,2,chalk);
+    for(let i=0;i<4;i++){
+      const x=171+i*11;
+      frame(x,34,9,7,[steel,cedar,pine,red][i],wood);
+      r(x+1,32,7,2,chrome);r(x+3,36,3,3,linen);
+    }
     door('patio',441,'Yard','parents-yard');
     for(let x of [427,442]){
       frame(x,15,13,20,time.night?'#283353':'#93cad3',chalk);r(x+6,16,1,18,chalk);
@@ -389,6 +400,22 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     e(x+29,14,5,5,ink);e(x+29,14,3,3,wood);
     block('storage',x,y+32,62,20);
     detail('garage-shelves','The wire racks',x+39,y+61,x,y-19,62,71);
+  }
+  function loftDoor(){
+    // Facing west toward the garage, the loft door is on the left,
+    // just before the white steps. The flight is entirely behind it.
+    block('loft door',180,126,36,11);
+    frame(180,126,36,17,ivory,wood);
+    r(181,127,34,14,chalk);r(183,128,30,13,putty);
+    for(const x of [184,199]){
+      frame(x,128,14,12,'#f5e6ca',putty);
+      r(x+1,129,12,1,chalk);r(x+1,138,12,1,ivory);
+    }
+    frame(186,130,24,10,pine,wood);text(198,132,'LOFT',linen);
+    e(212,135,2,2,wood);r(211,134,2,2,gold);
+    f([[194,120],[202,120],[198,124]],wood);
+    f([[195,120],[201,120],[198,123]],chalk);
+    portal('loft',198,123,'Loft','parents-loft','down',198,107,box(180,118,36,25));
   }
   function garage(){
     area('Garage',8,8,154,316);
@@ -500,7 +527,7 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
   kitchen();garage();
   // Leave two broad openings, so the dining room and living room meet
   // behind the stairs without a loading screen or a detour through the hall.
-  wall(165,137,150,6);threshold(333,137,36);wall(352,137,27,6);
+  wall(165,137,150,6);loftDoor();threshold(333,137,36);wall(352,137,27,6);
   wall(413,137,32,6);threshold(462,137,34);
   tile(353,143,86,57,['#62939c','#cbe9da','#a4d0c0']);
   wall(348,142,6,64);wall(438,142,6,64);wall(350,202,91,6);threshold(396,137,34);

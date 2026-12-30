@@ -384,8 +384,12 @@ window.FarmGame=(()=>{
     toolInset=overlay&&!out?Math.ceil(112/pixelScale):0;
     // Clip the spare edge of the last pixel instead of stretching every row.
     ui.canvas.style.width=width*pixelScale+'px';ui.canvas.style.height=height*pixelScale+'px';
-    if(ui.canvas.width!==width)ui.canvas.width=width;
-    if(ui.canvas.height!==height)ui.canvas.height=height;
+    // Zoom changes the backing resolution, never the foot grid, camera
+    // or tap coordinates. Ordinary maps are capped at 100% by roomZoom.
+    const density=zoom>=2.45?3:zoom>=1.35?2:1;
+    if(ui.canvas.width!==width*density)ui.canvas.width=width*density;
+    if(ui.canvas.height!==height*density)ui.canvas.height=height*density;
+    ui.d.setTransform(density,0,0,density,0,0);
     ui.d.imageSmoothingEnabled=false;centerCamera();
   }
   function sortedHouses(input){
@@ -2115,6 +2119,11 @@ window.FarmGame=(()=>{
       if(door&&t.home==='rabbit'&&p.x>t.x+43&&p.x<t.x+92&&p.y>=63&&p.y<=105){hit=t;break;}
       if(Math.abs(t.x-p.x)<=w&&p.y<=t.y+3&&p.y>=t.y-h){hit=t;break;}
     }
+    // Close inspection from a pinched view leaves the player and camera in place.
+    if(zoom>1&&hit?.kind==='look'&&(area==='parents'||area==='parents-loft')){
+      const key=hit.id==='wilm-tv'?'broadcast':hit.id?.startsWith('scar-')?hit.id.slice(5):null;
+      if(key&&FarmScarborough.spot(key)){clearInput();return FarmScarborough.open(key);}
+    }
     if(hit?.id==='jarrod-paris'){clearInput();return interact(hit);}
     // Measure the playfield in CSS pixels so device pixel density and the
     // controls below it do not change the touch strip. Targets keep priority.
@@ -2640,6 +2649,7 @@ window.FarmGame=(()=>{
     if(!playing||!ui||width<=0)return;
     if(stairFlight){
       ui.labels.hidden=true;ui.prompt.textContent='';
+      ui.place.textContent=stairFlight.target.id==='loft'?'Loft stairs':'Main stairs';
       const traveler=FarmSixChange.dress(FarmYears.player(model.profile,area));
       return stairFlight.paint(ui.d,width,height,(d,p,pose)=>{
         if(pose.face!=='down')FarmHands.draw(d,p,pose,clock,traveler.appearance);

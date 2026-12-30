@@ -186,6 +186,14 @@ def run():
         context.set_offline(True)
         page.reload()
         expect(page.locator('#farm-settings')).to_be_visible()
+        # Decode two nested house textures offline through the actual service worker.
+        for name in ('babe', 'dormer'):
+            assert page.evaluate("""async name => {
+                const image = new Image();
+                image.src = 'art/scarborough/' + name + '.webp';
+                await image.decode();
+                return image.naturalWidth > 0 && image.naturalHeight > 0;
+            }""", name), name
         assert page.evaluate("getPerson('piper').voice")==second_voice
         assert page.evaluate("getPerson('piper').voiceNotes.map(n=>n.text)")==[guidance,second]
         farm.interact(page,'door','home')

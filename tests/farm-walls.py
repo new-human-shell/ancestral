@@ -23,7 +23,7 @@ def run(browser):
     side = p.locator(".wall-pad span")
     for wall in ("Right", "Front", "Left", "Back"):
         assert side.inner_text() == wall + " wall"
-        assert p.locator("[data-wall-item]").count() > 0
+        assert p.locator("[data-wall-item]").count() == 0 and canvas.is_visible()
         p.locator('[aria-label="Turn right"]').tap()
         wait(440)
     # Hit the movie on the projected canvas itself.
@@ -31,7 +31,7 @@ def run(browser):
     canvas.tap(position={"x": box["width"]*.22, "y": box["height"]*.52})
     wait(250)
     assert p.locator("#modal-title").inner_text() == "Babe"
-    p.locator('[data-detail="aristocats"]').tap()
+    p.locator('[aria-label="Earlier scene"]').tap()
     wait(200)
     assert p.locator("#modal-title").inner_text() == "The Aristocats"
     ev("handleBack()")

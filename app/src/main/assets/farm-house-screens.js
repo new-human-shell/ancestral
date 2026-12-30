@@ -16,7 +16,15 @@ window.FarmHouseScreens=(()=>{
     const t=reduced.matches?0:now-start;
     const earlier=kind==='aristocats',second=earlier&&t%8>5.2;
     const img=frame(earlier?(second?'dance':'doorway'):kind==='tv'?'babe':'pigs');
-    if(!img.naturalWidth)return;
+    if(!img.naturalWidth){
+      // First frame while the local title card decodes.
+      if(kind==='tv'){
+        d.save();d.fillStyle='#a5170d';d.fillRect(x,y,w,h);
+        d.fillStyle='#ffe49d';d.font='italic bold '+Math.round(h*.62)+'px serif';
+        d.textBaseline='middle';d.textAlign='center';d.fillText('Babe',x+w/2,y+h/2,w*.84);d.restore();
+      }
+      return;
+    }
     d.save();
     d.imageSmoothingEnabled=w<img.naturalWidth;
     d.fillStyle='#9bdbff24';d.fillRect(x-2,y-1,w+4,h+3);

@@ -1,5 +1,5 @@
 /* Stand in the entrance, dining room, kitchen or garage and turn in place.
-   The stairs by the island are separate from the carpeted front stairs. */
+   The door to the loft is on the left on the way out to the garage. */
 'use strict';
 window.FarmWallsFoyer=(room,side,k)=>{
   if(!['foyer','music','kitchen','garage'].includes(room))return false;
@@ -350,10 +350,28 @@ window.FarmWallsFoyer=(room,side,k)=>{
       for(let y=76;y<83;y+=3)r(100,y,34,1,tan);
       for(let y=68;y<86;y+=7)e(143,y,2,2,silver);
       r(102,60,42,2,silver);hit('oven',83,11,87,129);
-      closet(177,36);door(218,45,'pantry');door(269,47,'up');
-      for(let i=0;i<13;i++){
-        const y=38+i*8;r(274,y,37,8,oak);r(281,y,23,8,putty);r(281,y,23,3,chalk);
+      // Facing the garage, the white loft door opens off the left of
+      // the short passage. No treads are visible before opening it.
+      closet(177,47);trim(185,54,31,14,pine,oak);text('LOFT',191,56,chalk);
+      hit('up',176,20,49,121);
+      door(231,72,'pantry');
+      // Warm light, wire shelving and a blue mat beyond the threshold.
+      r(236,28,62,83,'#e8a657');r(236,111,62,29,'#a7a4a2');
+      for(const x of [238,266]){
+        f(x,57,29,55,oak,slate);
+        for(const y of [57,69,81,93,105]){
+          r(x,y,29,2,silver);
+          if(y<105)for(let j=0;j<4;j++){
+            const u=x+2+j*6;
+            r(u,y+5+j%3,5,7-j%3,hues[(u+y)%7]);r(u+1,y+4+j%3,3,2,chalk);
+          }
+        }
       }
+      for(let i=0;i<16;i++)line(278,42,278+round(10*Math.cos(i*.393)),42+round(10*Math.sin(i*.393)),cedar);
+      e(278,42,5,5,ink);trim(252,116,29,8,slate,blue);
+      r(235,134,64,7,ivory);r(236,134,62,1,white);
+      for(const y of [136,139])r(245,y,43,1,dark);
+      r(301,25,9,114,ivory);r(304,25,3,113,chalk);knob(301,85);
     }
   }
   function rack(x,bins){

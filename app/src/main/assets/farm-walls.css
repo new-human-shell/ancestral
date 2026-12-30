@@ -8,31 +8,10 @@
   border-radius:4px;padding:3px;box-sizing:border-box;display:block;width:32px;height:32px
 }
 #farm-look-around:active svg{transform:translateY(2px)}
-#modal[data-kind=life-wall]{
-  width:min(97vw,1000px);max-height:98dvh;max-width:97vw;color:#fff1cc;background:#32222b;
-  border:3px solid #241d2a;box-shadow:inset 0 0 0 2px #af7145,0 4px #1c1926
+#modal .wall-scene{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,172.3dvh);height:auto;
+  aspect-ratio:448/260;image-rendering:pixelated;touch-action:none;cursor:grab;outline:none
 }
-#modal[data-kind=life-wall] .dialog-inner{padding:10px}
-#modal[data-kind=life-wall] .dialog-head{margin:0 0 7px;align-items:center}
-#modal[data-kind=life-wall] h2{font:25px/1.1 var(--farm-pixel);color:#ffdf98;margin:0}
-#modal[data-kind=life-wall] .little-life{display:flex;flex-direction:column;min-width:0;gap:8px;align-items:center}
-#modal[data-kind=life-wall] .life-actions{display:none}
-#modal .wall-scene{width:100%;max-width:calc((96dvh - 184px)*1.723);min-width:200px;height:auto;
-  aspect-ratio:448/260;image-rendering:pixelated;touch-action:none;cursor:grab;background:#3c2a38;
-  border:2px solid #b67449;box-sizing:border-box}
 #modal .wall-scene:active{cursor:grabbing}
-#modal .wall-pad,#modal .wall-objects{display:flex;align-items:center;gap:5px;width:100%;min-width:0}
-#modal .wall-pad{max-width:480px;justify-content:center}
-#modal .wall-pad span{flex:1;font:20px/1 var(--farm-pixel);text-align:center;color:#ffd787}
-#modal .wall-objects{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:2px 0}
-#modal[data-kind=life-wall] .wall-pad button,#modal[data-kind=life-wall] .wall-objects button{
-  background:#503640;color:#ffe2a8;border:1px solid #a56944;border-radius:5px;box-shadow:0 2px #190f1b;
-  min-width:44px;min-height:42px;flex:none;padding:0 10px;font:bold 23px/1 Georgia,serif
-}
-#modal[data-kind=life-wall] .wall-objects button{white-space:nowrap;font:600 14px/1.1 system-ui,sans-serif}
-#modal[data-kind=life-wall] button:disabled{opacity:.42}
-@media(orientation:landscape) and (max-height:540px){
-  #modal[data-kind=life-wall] .little-life{display:grid;grid-template-columns:minmax(0,1fr) min(41vw,340px);grid-template-rows:auto 1fr;height:calc(96dvh - 88px)}
-  #modal .wall-scene{grid-row:1/3;max-width:calc((96dvh - 88px)*1.72);justify-self:center}
-  #modal .wall-objects{flex-wrap:wrap;overflow:auto;align-self:stretch;align-content:start}
-}
+#modal .wall-pad span{min-width:92px;padding:6px 3px;background:var(--sky);
+  color:var(--cream);font:20px/1 var(--farm-pixel);text-align:center;white-space:nowrap}

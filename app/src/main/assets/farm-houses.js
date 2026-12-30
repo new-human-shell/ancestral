@@ -14,6 +14,60 @@ window.FarmHouses=(()=>{
   const point=(x,y)=>({x,y});
   const box=(x,y,w,h)=>({x,y,w,h});
   const noise=(x,y)=>FarmArt.noise(x,y);
+  // Insets stay inside existing frames and shelves. The last four
+  // numbers select just that part of the original close-up, in fractions.
+  const insets={
+    parents:[
+      ['paint',228,17,8,11,[.11,.06,.84,.9]],
+      ['hands',237,32,8,11,[.03,.04,.94,.91]],
+      ['dollhouse',553,79,35,25,[.11,.36,.81,.60]],
+      ['advent',483,114,16,25,[.09,.15,.82,.82]],
+      ['flower',447,147,18,27,[.06,.09,.84,.83]],
+      ['mom',596,117,16,16,[.06,.04,.88,.93]],
+      ['harry',550,229,15,7,[.19,.19,.58,.65]],
+      ['carving',550,283,22,26,[.41,.04,.41,.42]]
+    ],
+    'parents-loft':[
+      ['books',14,36,54,10,[.09,.46,.86,.20]],
+      ['books',14,49,54,9,[.11,.73,.82,.15]],
+      ['dvds',174,25,9,8,[.20,.12,.68,.75]],
+      ['series',174,43,9,8,[.21,.07,.65,.82]],
+      ['ps2',192,47,21,5,[.14,.31,.82,.39]],
+      ['left',239,17,36,11,[.18,.01,.67,.12]],
+      ['left',239,30,36,12,[.16,.17,.60,.19]],
+      ['left',239,44,36,12,[.15,.42,.54,.17]],
+      ['right',333,17,36,11,[.08,.14,.81,.25]],
+      ['right',333,30,36,12,[.13,.56,.75,.21]],
+      ['right',333,44,36,12,[.15,.77,.74,.18]],
+      ['chest',292,27,22,16,[.46,.11,.28,.42]],
+      ['lamp',375,31,19,24,[.09,.53,.32,.45]],
+      ['wave',12,86,44,19,[.06,.18,.73,.39]],
+      ['barn',63,69,28,11,[.277,.134,.39,.285]],
+      ['barn',65,81,24,11,[.325,.453,.305,.196]],
+      ['wall',374,110,16,15,[.60,.70,.10,.26]]
+    ]
+  };
+  // Decode only when a surface enters the magnified viewport. Keep the
+  // two tiny palette rasters, leaving the full image free to be reclaimed.
+  const textures=new Map();
+  function paintInsets(d,items,view){
+    const {a:scale,e:left,f:top}=view;
+    for(const item of items){
+      const [name,x,y,w,h,crop]=item;
+      if(x*scale+left>=d.canvas.width||(x+w)*scale+left<=0||
+         y*scale+top>=d.canvas.height||(y+h)*scale+top<=0)continue;
+      let levels=textures.get(item);
+      if(!levels){
+        levels={};textures.set(item,levels);
+        const image=new Image();
+        image.onload=()=>{
+          for(const n of [2,3])levels[n]=FarmCloseLook.raster(image,crop,n*Math.max(w,h));
+        };
+        image.src='art/scarborough/'+name+'.webp';
+      }
+      if(levels[scale])d.drawImage(levels[scale],x,y,w,h);
+    }
+  }
   function make(id,time){
     const [w,h]=sizes[id]||FarmWilmington.sizes[id],name=labels[id]||FarmWilmington.labels[id],bounds={x:8,y:36,w:w-16,h:h-48};
     // Breakfast overlaps the last 15 minutes of Luna's bedtime. Let Ramya
@@ -742,8 +796,20 @@ window.FarmHouses=(()=>{
     });
     for(const [x,y] of places)seats.push(point(x,y));
     const spawn=(targets.find(t=>t.id==='exit')||targets.find(t=>t.kind==='portal')).arrival;
+    // Raised objects such as the dollhouse already obscure a walker
+    // behind them. Their details belong to that same depth-sorted pass.
+    const background=[];
+    for(const item of insets[id]||[]){
+      const [,x,y,w,h]=item;
+      const face=fronts.find(b=>x>=b.x&&x+w<=b.x+b.w&&y>=b.y-b.h&&y+h<=b.y);
+      if(face)(face.details??=[]).push(item);
+      else background.push(item);
+    }
     function paint(d,p,clock,time,sprites){
       d.drawImage(canvas,0,0);
+      const view=insets[id]&&d.getTransform?.();
+      const detailed=(view?.a===2||view?.a===3)&&window.FarmCloseLook?.raster;
+      if(detailed)paintInsets(d,background,view);
       for(const draw of motion)draw(p,clock);
       if(id==='parents'){
         FarmHouseScreens.paint(d,'tv',550,141,39,22);
@@ -751,8 +817,11 @@ window.FarmHouses=(()=>{
       }
       if(id==='parents'||id==='parents-up')window.FarmCall?.paintHome(p,id,clock,time);
       if(id==='rabbit'||id==='upstairs')FarmHearth.decorate(p,id,time,clock);
-      for(const {x,y,w,h} of fronts){
-        sprites.push({y,draw:()=>d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h)});
+      for(const {x,y,w,h,details} of fronts){
+        sprites.push({y,draw:()=>{
+          d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h);
+          if(detailed&&details)paintInsets(d,details,view);
+        }});
       }
     }
     return {name,w,h,bounds,blocks,targets,spots,seats,spawn,paint,roomAt,use};

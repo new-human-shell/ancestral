@@ -42,6 +42,8 @@ def run(browser):
         assert all(a["stride"] < b["stride"] for a, b in zip(frames, frames[1:]))
         assert max(s["y"] for s in frames) - min(s["y"] for s in frames) >= 50
         if key == "loft":
+            assert max(s["y"] for s in frames) - min(s["y"] for s in frames) >= 190
+            assert ("up" if src == "parents" else "down") in {s["face"] for s in frames}
             assert max(s["x"] for s in frames) - min(s["x"] for s in frames) >= 160
             assert ("left" if src == "parents" else "right") in {s["face"] for s in frames}
         assert not current.get("stairs")
@@ -53,10 +55,13 @@ def run(browser):
     for _ in range(6):
         p.keyboard.press("+")
     cross("loft", "parents-loft", (50, 207))
-    cross("loft", "parents", (198, 62), "ArrowRight")
+    cross("loft", "parents", (198, 107), "ArrowRight")
     p.keyboard.press("0")
-    p.evaluate("FarmGame.walkTo({kind:'portal',id:'loft'})")
+    # Walk directly through the south-facing doorway beside the garage.
+    p.clock.run_for(550)
+    p.keyboard.down("ArrowDown")
     p.clock.run_for(400)
+    p.keyboard.up("ArrowDown")
     assert state()["stairs"]
     assert p.evaluate("""house=>FarmGame.standWhere({
         scene:'inside',house,map:'parents-up',x:377,y:225,face:'down'

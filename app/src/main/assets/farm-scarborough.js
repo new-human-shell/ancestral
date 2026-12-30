@@ -110,7 +110,7 @@ window.FarmScarborough=(()=>{
   ornaments('ornaments',[
     ['brain',null,511,435,222],['globe',null,384,954,205],['heart',null,623,991,161],
     ['snowman','Snowman in sunglasses',687,485,226],['darts','Dartboard',761,605,206],
-    ['ball','Baseball',900,559,138],['sail','Sailboat',892,781,226],
+    ['ball','Baseball',900,559,138],['sail-ornament','Sailboat',892,781,226],
     ['turtle','Turtle',835,1093,201],['lace','Lace pinecone',486,287,179],
     ['santa','Santa Claus',179,660,186],['case','Suitcase',750,1313,158],
     ['bauble','Red bauble',519,625,142],['cup','Cup and saucer',709,768,202]
@@ -118,7 +118,7 @@ window.FarmScarborough=(()=>{
   ornaments('branches',[
     ['brain',null,256,213,176],['globe',null,180,633,157],['heart',null,302,651,123],
     ['snowman',null,340,241,194],['darts',null,519,378,192],['ball',null,562,313,118],
-    ['sail',null,611,548,165],['turtle',null,539,795,160],['cup',null,430,492,169],
+    ['sail-ornament',null,611,548,165],['turtle',null,539,795,160],['cup',null,430,492,169],
     ['case',null,511,1000,148],['blue','Blue bauble',395,856,134],
     ['bell','Golden bell',904,1012,119],['dog','Yellow dog',225,1071,190],
     ['pink','Pink flamingo',831,1193,151],['snow',null,150,916,129]

@@ -51,6 +51,7 @@ jobs:
           # Keep JVM startup short for one-shot javac and D8 invocations.
           JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 UNSIGNED_ONLY=1 bash tools/build.sh
           apk=build/ancestral-unsigned.apk
+          python3 tests/scarborough-assets.py "$apk"
           # Leave at least 1 MiB for Android signing and alignment.
           if (( $(stat -c %s "$apk") > 95*1024*1024 )); then
             echo "::error::APK too large for existing Android updaters."

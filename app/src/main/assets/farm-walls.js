@@ -18,8 +18,9 @@ window.FarmWalls=(()=>{
     const c=document.createElement('canvas');c.width=w;c.height=h;
     const g=c.getContext('2d');g.imageSmoothingEnabled=false;return c;
   }
-  function makeWall(room,side,roomName,time,invalidate){
-    const panel=surface(320,144),d=panel.getContext('2d'),hits=[],screens=[];
+  function makeWall(room,side,roomName,time,invalidate,density){
+    const panel=surface(320*density,144*density),d=panel.getContext('2d'),hits=[],screens=[];
+    d.scale(density,density);
     const ink='#362634',white='#fff1cc',ivory='#efd8b2',wood='#89503b';
     const r=(x,y,w,h,c)=>{d.fillStyle=c;d.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
     const e=(x,y,a,b,c)=>{
@@ -96,15 +97,24 @@ window.FarmWalls=(()=>{
       '<canvas class="wall-scene" width="448" height="260" aria-label="Look around the room" tabindex="0"></canvas>'+
       '<div class="wall-pad"><button aria-label="Turn left">‹</button><span aria-live="polite"></span>'+
       '<button aria-label="Turn right">›</button><button aria-label="Zoom in">+</button>'+
-      '<button aria-label="Zoom out">−</button></div><div class="wall-objects"></div>',[],'wall');
+      '<button aria-label="Zoom out">−</button></div>',[],'wall');
     const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
     ctx.imageSmoothingEnabled=false;
     const [left,right,plus,minus]=root.querySelectorAll('.wall-pad button');
-    const label=root.querySelector('.wall-pad span'),list=root.querySelector('.wall-objects');
+    const label=root.querySelector('.wall-pad span');
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let angle=state.angle??Math.max(0,bearing.indexOf(face)),zoom=state.zoom??1,lift=state.lift??0;
     let dirty=true,last=-1,rotation,frame,auto=0,dead=false;
-    const walls=names.map((_,i)=>makeWall(room,i,roomName,time,()=>{dirty=true;}));
+    // Repaint the source wall at each new density so a screen or picture
+    // gains real detail while the projection and touch targets stay aligned.
+    const layers=new Map();
+    let density,walls;
+    function resolveWalls(){
+      density=zoom>=2.2?3:zoom>=1.35?2:1;
+      if(!layers.has(density))layers.set(density,names.map((_,i)=>
+        makeWall(room,i,roomName,time,()=>{dirty=true;},density)));
+      walls=layers.get(density);
+    }
     const W=canvas.width,H=canvas.height,projection=new Array(W);
     const empty=surface(W,H),floor=empty.getContext('2d'),under=floor.createImageData(W,H);
     const pattern=new Uint32Array(under.data.buffer);
@@ -161,27 +171,19 @@ window.FarmWalls=(()=>{
       if(id==='bookcase')return FarmUpstairsBookcase.open();
       FarmScarborough.open(id,()=>open(origin,{angle,zoom,lift}));
     }
-    function menu(side){
+    function showDirection(side){
       last=side;root.dataset.side=side;
       label.textContent=names[side];
-      list.replaceChildren();
-      for(const id of new Set(walls[side].hits.map(t=>t.id))){
-        const name=id==='bookcase'?'Upstairs bookcase':FarmScarborough.spot(id)?.name;
-        if(!name)continue;
-        const b=document.createElement('button');b.type='button';b.textContent=name;
-        b.dataset.wallItem=id;b.onclick=()=>details(id);list.append(b);
-      }
-      list.scrollLeft=0;
     }
     function draw(){
       const side=wrap(Math.round(angle));
-      if(side!==last)menu(side);
-      if(dirty){layout();dirty=false;}
+      if(side!==last)showDirection(side);
+      if(dirty){resolveWalls();layout();dirty=false;}
       ctx.drawImage(empty,0,0);
       walls.forEach(w=>w.update());
       for(let i=0;i<W;i++){
         const ray=projection[i];
-        ctx.drawImage(walls[ray.side].panel,Math.floor(ray.x),0,1,144,i,ray.top,1,ray.height);
+        ctx.drawImage(walls[ray.side].panel,Math.floor(ray.x*density),0,1,144*density,i,ray.top,1,ray.height);
       }
       plus.disabled=zoom>=3;minus.disabled=zoom<=1;
     }
