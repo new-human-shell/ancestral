@@ -44,7 +44,7 @@ def run(browser):
             page.screenshot(path=f'/tmp/yard-{tag}.png')
 
     plots=targets()
-    assert {'soil','grass','rock','bench','pond','tree','well'}=={t['resource'] for t in plots.values()}
+    assert {'soil','grass','rock','bench','pond','tree','well','bin'}=={t['resource'] for t in plots.values()}
     assert len([t for t in plots.values() if t['resource']=='soil'])>=3
     tool('axe')
     for width,height in [(320,640),(844,390),(390,844)]:
@@ -52,7 +52,7 @@ def run(browser):
         page.clock.run_for(250)
         buttons=page.locator('.yard-belt button')
         assert {b.get_attribute('data-tool') for b in buttons.all()}=={
-            'phone','card','glasses','axe','pick','can','sickle','line','seeds','pack',None}
+            'phone','card','glasses','axe','pick','can','sickle','line','seeds','pack','hoe',None}
         assert page.locator('.yard-belt .belt-latch').count()==1
         left=0
         for button in buttons.all():

@@ -1,32 +1,45 @@
-.yard-belt[hidden],.yard-meter[hidden]{display:none}
+/* The belt floats above the same playfield everywhere. Use taller hit
+   targets than icons when a single row has to fit on a narrow phone. */
+.yard-belt[hidden],.yard-meter[hidden],.yard-belt button[hidden]{display:none}
+.yard-open{--belt-cell:44px;--belt-offset:8px;--belt-lines:1}
+.yard-open:has(.yard-belt[data-rows="2"]){--belt-lines:2}
+.yard-open:has(.yard-belt[data-rows="3"]){--belt-lines:3}
 .yard-belt{
-  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:2px;
-  background:#8d4927;border:2px solid #4a2d25;box-shadow:inset 0 2px #f7b34e,0 3px #432e2299;padding:4px;
-  max-width:calc(100% - 8px);border-radius:4px
+  position:absolute;bottom:var(--belt-offset);left:50%;transform:translateX(-50%);
+  display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:var(--belt-cell);gap:1px;
+  background:#8d4927;border:2px solid #4a2d25;box-shadow:inset 0 2px #f7b34e,0 3px #432e2299;
+  padding:3px;box-sizing:border-box;border-radius:4px;max-width:calc(100% - 6px);
+  width:calc(var(--cols) * (var(--belt-cell) + 1px) + 9px)
 }
-.yard-belt button{position:relative;width:clamp(38px,12vw,51px);min-width:0;aspect-ratio:1;display:grid;place-items:center;
-  padding:0;border:2px solid #ab6030;background:#ffcf77;box-shadow:inset 0 2px #ffef9e,inset 0 -3px #e29845;touch-action:manipulation}
-.yard-belt button[aria-pressed=true]{border-color:#fffa98;background:#a6d186;outline:2px solid #442527;transform:translateY(-4px);z-index:1;box-shadow:inset 0 -3px #659659}
-.yard-belt canvas{width:100%;height:auto;image-rendering:pixelated;pointer-events:none}
+.yard-belt button{
+  position:relative;min-width:0;min-height:0;display:grid;place-items:center;padding:0;
+  border:2px solid #ab6030;background:#ffcf77;box-shadow:inset 0 2px #ffef9e,inset 0 -3px #e29845;touch-action:manipulation
+}
+.yard-belt button[aria-pressed=true]{border-color:#fffa98;background:#a6d186;outline:2px solid #442527;z-index:1;box-shadow:inset 0 -3px #659659}
+.yard-belt canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
 .yard-belt small{position:absolute;bottom:0;right:0;background:#285777;color:white;min-width:13px;font:bold 12px/1.16 monospace}
+.yard-belt .belt-latch{background:#d98a43}
+.belt-latch::after{content:'';width:14px;height:9px;background:#61331d;clip-path:polygon(0 0,100% 0,100% 33%,75% 33%,75% 66%,58% 66%,58% 100%,42% 100%,42% 66%,25% 66%,25% 33%,0 33%)}
+.belt-latch[aria-expanded=false]::after{transform:rotate(180deg)}
+.yard-belt.folded{left:auto;right:8px;transform:none}
+.yard-belt.folded button[data-tool]:is([aria-pressed=false],[data-tool=glasses]){display:none}
 .yard-meter{position:absolute;top:7px;right:7px;background:#2a4035ec;color:#ffef99;box-shadow:inset 0 0 0 1px #c9e498;border:2px solid #4b392a;padding:2px 7px 4px;font:400 18px/1 'Ancestral Pixel',serif;pointer-events:none}
 .yard-meter.tired{background:#813c23}
-.yard-open .farm-context{bottom:78px}
+.yard-open .farm-context{bottom:calc(var(--belt-offset) + var(--belt-lines) * (var(--belt-cell) + 1px) + 17px)}
+@media(orientation:portrait) and (max-height:690px){
+ .yard-open:has(.yard-belt[data-rows="3"]){--belt-cell:clamp(32px,6.25vh,42px)}
+ #farm-game:not(.at-crossroads) .yard-open:has(.yard-belt:is([data-rows="2"],[data-rows="3"])) .farm-context{
+   bottom:auto;top:10px;left:calc(50% - 7px);max-width:calc(100% - 188px)
+ }
+}
+@media(orientation:landscape) and (max-height:510px){
+ .yard-open{--belt-cell:clamp(32px,10vh,42px);--belt-offset:52px}
+ .yard-belt{max-width:calc(100% - 6 * clamp(35px,11vh,44px) - 56px)}
+ .yard-belt.folded{left:50%;right:auto;transform:translateX(-50%)}
+}
 .yard-counts{background:#e7ae63;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .yard-counts div{background:#ffe2a6;display:flex;justify-content:space-between;padding:8px;font:400 22px/1 'Ancestral Pixel',serif}
 #modal[data-kind=life-yard] .chosen{background:#357061;color:white}
-@media(orientation:landscape) and (max-height:540px){
- .yard-belt{bottom:53px}
- .yard-belt button{width:clamp(31px,5.8vw,45px)}
- .yard-open .farm-context{bottom:116px}
-}
-.yard-belt button{width:clamp(28px,10vw,46px)}
-.yard-belt.away{left:auto;right:9px;transform:none}
-.yard-belt.away button:not([data-tool=phone],[data-tool=card],[data-tool=pack],[aria-pressed=true]){display:none}
-@media(orientation:landscape) and (max-height:540px){
- .yard-belt button{width:clamp(28px,7vh,39px)}
- .yard-belt.away{left:50%;right:auto;transform:translateX(-50%)}
-}
 .calling{display:flex;gap:14px;align-items:center;overflow-wrap:anywhere}
 .calling p{margin:5px 0;line-height:1.05}
 .calling-face{width:min(25vw,19dvh,100px);aspect-ratio:1;object-fit:contain;image-rendering:pixelated;flex:none;background:#e6ab65;border:4px solid #783e27;box-shadow:0 0 0 2px #edb757,inset 0 0 0 2px #ffd990}
@@ -60,22 +73,11 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
  #modal .number-fields+.life-actions{margin-top:8px}
  #modal .number-fields+.life-actions button{min-height:44px;padding:6px}
 }
-/* Auto gives the whole strip to the yard and just everyday things to town.
-   A manual tuck hides every tool except the one in hand. */
-.yard-belt{width:max-content;max-width:calc(100% - 10px);box-sizing:border-box}
-.yard-belt .belt-latch{flex:0 0 26px;aspect-ratio:auto;align-self:stretch;background:#d98a43}
-.belt-latch::after{content:'';width:12px;height:8px;background:#61331d;clip-path:polygon(0 0,100% 0,100% 33%,75% 33%,75% 66%,58% 66%,58% 100%,42% 100%,42% 66%,25% 66%,25% 33%,0 33%)}
-.belt-latch[aria-expanded=false]::after{transform:rotate(180deg)}
-.yard-belt.away:not(.folded) button[data-tool]{display:grid}
-.yard-belt.folded button[data-tool][aria-pressed=false]{display:none}
-.yard-belt.away.folded[data-mode=auto] button:is([data-tool=phone],[data-tool=card],[data-tool=glasses],[data-tool=pack]){display:grid}
-.yard-belt.away .belt-latch{display:grid!important}
-.yard-belt.folded{left:auto;right:8px;transform:none}
-.yard-belt.folded button[data-tool]{width:40px}
-.yard-belt.folded .belt-latch{flex-basis:34px}
 #modal .root-wire{cursor:pointer;image-rendering:pixelated;display:block;width:min(100%,340px);margin:0 auto;border:4px solid #713e29;background:#2a393a}
 @media(orientation:landscape) and (max-height:540px){
- .yard-belt.folded,.yard-belt.away{left:50%;right:auto;transform:translateX(-50%)}
- .yard-belt.folded button[data-tool]{width:32px}
  #modal .root-wire{width:144px}
 }
+.yard-storage h3{margin:10px 0 4px}
+.yard-storage>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:5px}
+.yard-storage button{display:grid;justify-items:center;text-align:center;align-content:center;gap:2px;min-height:64px;padding:4px;font:18px/1 var(--farm-pixel)}
+.yard-storage canvas{width:30px;height:30px;image-rendering:pixelated}

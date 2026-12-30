@@ -286,3 +286,14 @@
 .kit-entry[data-encounter=player] .kit-kind{background:#1c655b}
 .kit-entry[data-encounter=past] .kit-kind,.kit-entry[data-encounter=future] .kit-kind{background:#66466d}
 .kit-entry[data-encounter] small{color:#71432f;font-size:18px}
+
+/* The backpack and the settings page share one belt selector. */
+#modal .kit-belt .kit-switch button{padding:0 2px;white-space:nowrap;font:400 19px/1 var(--farm-pixel)}
+#modal .kit-belt .kit-switch button[aria-pressed=true]::before{display:none}
+#modal .little-life .kit-belt{margin:10px 0}
+#modal .little-life .kit-belt h3{display:flex;align-items:center;gap:6px;margin:0;font:400 22px/1 var(--farm-pixel)}
+#modal .little-life .kit-belt canvas{width:24px;height:24px;image-rendering:pixelated}
+@media(max-width:355px){
+ #modal .kit-belt .kit-switch{gap:3px}
+ #modal .kit-belt .kit-switch button{font-size:17px}
+}

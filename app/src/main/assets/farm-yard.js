@@ -6,9 +6,10 @@ window.FarmYard=(()=>{
   const tools={
     phone:['Phone','Y · Open your phone'],
     axe:['Axe','Chop a tree for wood'],pick:['Pickaxe','Break a rock for stone'],
+    hoe:['Hoe','Y · Till open ground in the garden'],
     can:['Watering can','Water a bed or refill at the well or pond'],
     sickle:['Sickle','Cut grass or bring in a ripe crop'],line:['Fishing line','Cast at the pond'],
-    seeds:['Seeds','Choose a crop at an empty bed'],card:['Contact card','Y · Add someone nearby to Contacts'],
+    seeds:['Seeds','Y · Sow now. Tap the soil to choose a crop.'],card:['Contact card','Y · Add someone nearby to Contacts'],
     glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato'};
@@ -33,8 +34,12 @@ window.FarmYard=(()=>{
     return {water:capacity,...saved,stuff:{seeds:saved.stuff?3:0,...saved.stuff},seedKinds:{...saved.seedKinds},plots:{...saved.plots},
       energy:Math.min(full,(saved.energy??full)+gained),rested:gained||!saved.rested?now:saved.rested};
   }
+  // The paired board knows only the original garden on Homestead Lane.
+  // Home plots have persistent map-qualified IDs, even while paired.
+  const personal=id=>id?.startsWith('plot:');
+  const carried=k=>k==='phone'||k==='pack'||!get('yard',{}).stowed?.includes(k);
   function visual(t){
-    const q=get('yard',{}),shared=window.FarmSharedYard?.garden();
+    const q=get('yard',{}),shared=!personal(t.id)&&window.FarmSharedYard?.garden();
     const v=shared?shared[t.id]:q.plots?.[t.id];
     if(t.resource==='bench')return {built:shared?!!v?.built:!!q.built};
     if(!v||t.resource==='soil'&&!v.crop)return t.resource==='soil'?{stage:'bare'}:{};
@@ -55,6 +60,7 @@ window.FarmYard=(()=>{
   const say=line=>FarmGame.note(line,3.5);
   function choose(tool,cycle=false){
     if(FarmHands.busy||!tools[tool])return;
+    if(!carried(tool))return say(tools[tool][0]+' is in the tool bin.');
     // Glasses are worn, leaving both hands and the current tool available.
     if(tool==='glasses'){
       glasses=!glasses;
@@ -65,11 +71,11 @@ window.FarmYard=(()=>{
     // The phone tile is a shortcut, like the backpack. Cycling to it
     // still puts it in hand for Y without interrupting the game.
     if(!cycle&&tool==='phone')return FarmLife.open('phone');
-    selected=tool;reveal();
+    selected=tool;
     update();say(tools[selected][0]+' · '+tools[selected][1]);
   }
   function cycle(step){
-    const ids=Object.keys(tools).filter(k=>k!=='glasses'),i=ids.indexOf(selected);
+    const ids=Object.keys(tools).filter(k=>k!=='glasses'&&carried(k)),i=ids.indexOf(selected);
     choose(ids[(i+step+ids.length)%ids.length],true);
   }
   function mount(){
@@ -87,8 +93,7 @@ window.FarmYard=(()=>{
       belt.append(b);buttons[key]=b;
     }
     toggle=document.createElement('button');toggle.type='button';toggle.className='belt-latch';
-    toggle.title='Show or tuck away the tool belt';toggle.setAttribute('aria-label',toggle.title);
-    toggle.onclick=()=>{expanded=!expanded;manual=true;preference(false);};
+    toggle.onclick=()=>FarmKit.toggleBelt();
     belt.append(toggle);
     water=document.createElement('small');buttons.can.append(water);stage.append(meter,belt);
     seeds=document.createElement('small');buttons.seeds.append(seeds);
@@ -100,7 +105,8 @@ window.FarmYard=(()=>{
         return;
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
-      const tool=e.key.toLowerCase()==='g'?'glasses':['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
+      const tool=e.key.toLowerCase()==='g'?'glasses':e.key==='0'?'hoe':
+        ['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
       if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
     });
     setInterval(()=>{
@@ -112,42 +118,49 @@ window.FarmYard=(()=>{
   function update(){
     if(!visible||!belt)return;
     const q=read(),label='Energy '+q.energy+' / '+full+'   ·   Water '+q.water+' / '+capacity+'   ·   Seeds '+q.stuff.seeds;
-    if(last===label+selected+glasses)return;
-    last=label+selected+glasses;meter.title=label;meter.setAttribute('aria-label',label);
+    const held=Object.keys(buttons).filter(k=>carried(k));
+    const key=label+selected+glasses+held.join(',');
+    if(last===key)return;
+    last=key;meter.title=label;meter.setAttribute('aria-label',label);
     meter.textContent='⚡ '+q.energy+' / '+full;
     meter.classList.toggle('tired',q.energy<3);
     water.textContent=q.water;
     seeds.textContent=q.stuff.seeds;
     buttons.seeds.setAttribute('aria-label','Seeds · '+q.stuff.seeds+' left');
     buttons.can.setAttribute('aria-label','Watering can · '+q.water+' of '+capacity);
-    for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k==='glasses'?glasses:k===selected));
+    for(const [k,b] of Object.entries(buttons)){
+      b.hidden=!held.includes(k);
+      b.setAttribute('aria-pressed',String(k==='glasses'?glasses:k===selected));
+    }
+    preference();
     const button=document.getElementById('farm-telephone');
     button?.setAttribute('aria-label','Y · Use tool · '+tools[selected][0]);
   }
-  let toggle,manual=false,expanded=false,mode='',lastOutside;
-  function reveal(){
-    if(!belt||mode==='small')return;
-    manual=false;expanded=true;preference(false);
-  }
-  function preference(reset=true){
+  let toggle;
+  function preference(){
     if(!belt||!toggle)return;
-    if(reset)manual=false;
-    mode=window.FarmKit?.option('belt')||'auto';
-    if(!manual)expanded=mode==='full'||(mode==='auto'&&lastOutside);
+    const mode=FarmKit.option('belt'),folded=mode==='small';
+    const count=1+Object.entries(buttons).filter(([k,b])=>!b.hidden&&(!folded||k===selected)).length;
+    const rows=folded?1:Number(FarmKit.option('beltRows'));
+    const cols=Math.ceil(count/rows);
     belt.dataset.mode=mode;
-    belt.classList.toggle('folded',!expanded);
-    toggle.setAttribute('aria-expanded',String(expanded));
-    toggle.setAttribute('aria-label',expanded?'Tuck away tools':'Show all tools');
-    belt.parentNode.classList.toggle('belt-folded',!expanded);
+    belt.dataset.rows=String(rows);
+    belt.style.setProperty('--cols',cols);
+    belt.classList.toggle('folded',folded);
+    // Occupy the rest of the last row when some tools are in storage.
+    toggle.style.gridColumn='span '+(cols-(count-1)%cols);
+    toggle.setAttribute('aria-expanded',String(!folded));
+    toggle.title=folded?'Show all tools':'Tuck away tools';
+    toggle.setAttribute('aria-label',toggle.title);
+    belt.parentNode.classList.toggle('belt-folded',folded);
   }
   function hud(scene,near){
     if(!belt)return;
     const outdoors=scene==='outside'&&!FarmLife.visiting;
     const active=!FarmLife.visiting;
-    if(lastOutside!==outdoors||active!==visible){lastOutside=outdoors;preference();}
     meter.hidden=!outdoors;
     belt.classList.toggle('away',!outdoors);
-    if(visible!==active){
+    if(visible!==active||!last){
       visible=active;belt.hidden=!visible;
       belt.parentNode.classList.toggle('yard-open',visible);
       if(visible){last='';update();}
@@ -215,11 +228,53 @@ window.FarmYard=(()=>{
         q.stuff.coffee>0&&['Drink coffee',()=>eat('coffee'),'drink','+3 energy'],
         q.stuff.pastry>0&&['Eat a pastry',()=>eat('pastry'),'pastry','+5 energy'],
         q.energy<full&&['Take a breather',rest,'rest']]),FarmPage.group('Help and saves',[['How to tend the yard',help,'help'],['Save / load game',()=>FarmSave.menu(),'save']])],'yard');
-    root.querySelector('.yard-counts').before(FarmKit.purchases(pack));
+    const counts=root.querySelector('.yard-counts');
+    if(!FarmLife.visiting){
+      const bin=document.createElement('button');
+      bin.type='button';bin.className='life-option';bin.dataset.bin='open';
+      bin.textContent='Tool bin'+(q.stowed?.length?' · '+q.stowed.length+' stored':'');
+      bin.onclick=()=>storage(pack);
+      counts.before(FarmKit.beltRows(),bin);
+    }
+    counts.before(FarmKit.purchases(pack));
+  }
+  function storage(back=closeModal){
+    if(FarmLife.visiting)return;
+    const root=show('Tool bin',fine('Tap a tool to move it. All your bins hold the same tools.')+
+      '<div class="yard-storage"></div>',[[back===pack?'Backpack':'Done',back,'done']],'yard');
+    const panel=root.querySelector('.yard-storage');
+    function render(){
+      panel.replaceChildren();
+      for(const holding of [true,false]){
+        const title=document.createElement('h3'),row=document.createElement('div');
+        title.textContent=holding?'On your belt':'In the bin';
+        panel.append(title,row);
+        for(const [key,[name]] of Object.entries(tools)){
+          if(key==='phone'||key==='pack'||carried(key)!==holding)continue;
+          const b=document.createElement('button');
+          b.type='button';b.className='life-option';b.dataset.moveTool=key;b.title=(holding?'Store ':'Retrieve ')+name;
+          b.setAttribute('aria-label',b.title);
+          b.append(key==='glasses'?FarmGlasses.icon():FarmYardArt.icon(key),name);
+          b.onclick=()=>{
+            if(!b.isConnected||FarmLife.visiting)return;
+            const q=read(),stowed=new Set(q.stowed);
+            if(holding)stowed.add(key);else stowed.delete(key);
+            q.stowed=[...stowed];
+            if(!FarmLife.merge({yard:q}))return;
+            if(!carried(selected))selected='phone';
+            if(!carried('glasses'))glasses=false;
+            last='';update();render();
+          };
+          row.append(b);
+        }
+        if(!row.childElementCount)row.textContent=holding?'Phone and backpack only.':'Empty';
+      }
+    }
+    render();
   }
   function help(){
     scene('Outside the house','Tap a tool, then tap where you want to use it. Or switch tools with ZL and ZR, face your target and press Y or C. Tap the phone anytime to open it.',[
-      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Pick a seed at an empty bed, then water once. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well or pond.',[['Back',help],away]),'plant'],
+      ['Plant something',()=>scene('A handful of seeds','Walk over a packet dropped by YHWH. The shape tells you what’s inside. Hoe the lawn or use a ready bed. Y plants one seed. Tap the soil to pick a crop for this and future plantings. Water once or wait for rain. Sprouts take 15 seconds. Harvest with the sickle after a minute. Refill at the well, pond or rain barrel.',[['Back',help],away]),'plant'],
       ['Gather or fish',()=>scene('What you can keep','Use the axe on a tree, the pickaxe on stone, or the sickle on long grass. Cast at the pond and pull when the float dips. You can always stop for a rest.',[['Back',help],away]),'gather'],
       ['Back to the bag',pack,'pack']],'yard');
   }
@@ -261,21 +316,65 @@ window.FarmYard=(()=>{
       const v=visual(t);
       return v.stage==='bare'?'seeds':v.stage==='ripe'?'sickle':'can';
     }
-    return {tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
+    return {earth:'hoe',tree:'axe',grass:'sickle',rock:'pick',well:'can',pond:selected==='line'?'line':'can'}[t?.resource];
   }
   function action(t){
+    if(t.resource==='bin')return 'Open';
     if(t.resource==='bench')return visual(t).built?'Sit':'Build';
     const tool=needs(t);
     if(!tool||tool!==selected)return 'Check';
-    return {axe:'Chop',pick:'Break',seeds:'Plant',line:'Fish',
+    return {hoe:'Till',axe:'Chop',pick:'Break',seeds:'Plant',line:'Fish',
       sickle:t.resource==='grass'?'Cut':'Harvest',can:t.resource==='soil'?'Water':'Refill'}[tool];
   }
-  function use(t){
+  function raining(id,time){
+    const place=personal(id)?id.split(':')[1]:'outside';
+    return FarmClimate.local(FarmClimate.cityId(place),time).kind==='rain';
+  }
+  // Water once, including when a shower starts after sowing. Never use
+  // the player's can, or reset a plant's growth clock on later showers.
+  function rain(time){
+    if(FarmLife.visiting)return;
+    const board=window.FarmSharedYard?.garden(),plots=get('yard',{}).plots||{};
+    let local,changed=false;
+    const dry=v=>v?.crop&&!v.wet;
+    for(const [id,v] of Object.entries(plots)){
+      if(!dry(v)||(!personal(id)&&(board||!id.startsWith('soil:')))||!raining(id,time))continue;
+      local??=read();
+      local.plots[id]={...v,wet:Date.now(),day:clock()};
+    }
+    if(local)changed=FarmLife.merge({yard:local});
+    if(board)for(const [id,v] of Object.entries(board)){
+      if(!id.startsWith('soil:')||!dry(v)||!raining(id,time))continue;
+      const start=FarmSharedYard.begin(id);
+      if(start&&FarmSharedYard.commit(start,'water',read(),0))changed=true;
+    }
+    if(changed)refresh();
+  }
+  function plant(t,crop,start){
+    const bag=read();
+    if(!carried('seeds')||!bag.stuff.seeds||availableSeeds(bag,crop)<=0||visual(t).stage!=='bare')return false;
+    if(bag.seedKinds[crop]){
+      bag.seedKinds[crop]--;
+      if(start)start.seedKind=crop;
+    }
+    bag.stuff.seeds--;bag.sowing=crop;selected='seeds';
+    const wet=raining(t.id,FarmDay.time());
+    if(!start)bag.plots[t.id]=wet?{crop,wet:Date.now(),day:clock()}:{crop};
+    const ok=commit(bag,1,crops[crop]+(wet?' planted · Rain watered it.':' planted. A little water next.'),start,crop);
+    if(start&&ok&&wet)rain(FarmDay.time());
+    return ok;
+  }
+  function use(t,quick=false){
     if(!visible||FarmLife.visiting||!t||visual(t).removed)return;
     const tool=needs(t);
     if(tool&&tool!==selected)return say('Choose '+tools[tool][0]+', then tap again.');
-    const q=read(),v=visual(t),id=t.id,start=window.FarmSharedYard?.begin(id);
+    const q=read(),v=visual(t),id=t.id,start=!personal(id)&&window.FarmSharedYard?.begin(id);
     switch(t.resource){
+      case 'bin':return storage();
+      case 'earth':
+        if(!personal(id)||q.plots[id])return;
+        q.plots[id]={tilled:true};
+        return commit(q,1,'Soil ready · Equip seeds and press Y.');
       case 'tree':case 'rock':case 'grass':{
         const [drop,amount,cost]={
           tree:['wood',3,2],rock:['stone',2,2],grass:['grass',1,1]
@@ -292,23 +391,19 @@ window.FarmYard=(()=>{
         if(v.stage==='bare'&&!q.stuff.seeds)return scene('Out of seeds','Call the black cloud. Walk over a falling seed or tap it to collect it.',[
           ['Call YHWH',()=>{closeModal();FarmGame.summonYahweh();},'summon'],
           away],'yard');
-        if(v.stage==='bare')return scene('A little patch of earth',q.stuff.seeds+(q.stuff.seeds===1?' seed':' seeds')+' · What would grow here?',
-          Object.entries(crops).filter(([key])=>availableSeeds(q,key)>0).map(([crop,label])=>[
-            (crop==='wild'?'Wild seeds':label)+' × '+availableSeeds(q,crop),()=>{
-            const bag=read();
-            if(!bag.stuff.seeds||availableSeeds(bag,crop)<=0||visual(t).stage!=='bare')return closeModal();
-            if(bag.seedKinds[crop]){
-              bag.seedKinds[crop]--;
-              if(start)start.seedKind=crop;
-            }
-            bag.stuff.seeds--;
-            selected='seeds';
-            if(!start)bag.plots[id]={crop};
-            commit(bag,1,label+' planted. A little water next.',start,crop);
-          },crop]),'yard');
+        if(v.stage==='bare'){
+          if(quick){
+            const crop=q.sowing&&availableSeeds(q,q.sowing)>0?q.sowing:mix.find(k=>availableSeeds(q,k)>0);
+            return crop?plant(t,crop,start):false;
+          }
+          return scene('A little patch of earth',q.stuff.seeds+(q.stuff.seeds===1?' seed':' seeds')+' · What would grow here?',
+            Object.entries(crops).filter(([key])=>availableSeeds(q,key)>0).map(([crop,label])=>[
+              (crop==='wild'?'Wild seeds':label)+' × '+availableSeeds(q,crop),()=>plant(t,crop,start),crop]),'yard');
+        }
         if(v.stage==='ripe'){
           if(start)return commit(q,1,'Gathering '+v.crop+'…',start,'harvest:'+v.crop);
-          supply(q,v.crop,1);delete q.plots[id];
+          supply(q,v.crop,1);
+          if(personal(id))q.plots[id]={tilled:true};else delete q.plots[id];
           return commit(q,1,'+1 '+crops[v.crop]+'   ·   Ready to plant again');
         }
         if(v.watered)return say(v.stage==='seed'?'The ground is damp. Give it a moment.':'A little '+v.crop+' is coming up.');
@@ -360,7 +455,7 @@ window.FarmYard=(()=>{
       }
     }
   }
-  return {read,mount,pour,use,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
+  return {read,mount,pour,use,rain,hud,preference,refresh,visual,pack,snack,cycle,needs,action,choose,addSeeds,
     seedPacket,seedLabel:count=>seedPacket(count).label,
     get selected(){return selected;},get glasses(){return glasses&&!FarmLife.visiting;}};
 })();

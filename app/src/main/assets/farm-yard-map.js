@@ -67,5 +67,71 @@ window.FarmYardMap=(()=>{
     }
     return {targets,natural,removed,paint,bank,water,wet};
   }
-  return {make};
+  // These strips are open lawn, avoiding the pool, creek, picnic blanket,
+  // paths and house foundations. Store only squares the player has hoed.
+  const lawns={
+    outside:[[10,220,3,1],[199,169,3,1],[200,88,3,2],[-60,226,2,1]],
+    'parents-yard':[[407,89,11,4],[407,54,5,2],[620,110,5,4]],
+    yard:[[38,130,2,2],[37,202,2,1],[176,117,2,1],[183,230,5,1],[242,120,1,2]]
+  };
+  const bins={outside:[74,130],'parents-yard':[618,65],yard:[42,160]};
+  function chest(p,x,y){
+    const r=p.rect;
+    p.ellipse(x,y,13,3,'#42314852');
+    r(x-11,y-14,22,15,'#412739');r(x-10,y-13,20,13,'#8d492d');
+    for(const h of [10,6,3])r(x-9,y-h,18,2,'#c77839');
+    r(x-12,y-15,24,7,'#412739');r(x-11,y-14,22,5,'#db8836');
+    r(x-10,y-14,20,1,'#ffe292');r(x-11,y-10,22,1,'#a24c29');
+    for(const u of [-8,6]){
+      r(x+u,y-14,3,14,'#50434b');r(x+u,y-13,2,12,'#879492');
+      r(x+u,y-13,2,1,'#e7ecce');r(x+u,y-4,1,1,'#e7ecce');
+    }
+    r(x-3,y-10,6,6,'#5f3726');r(x-2,y-10,4,5,'#ffc843');
+    r(x-2,y-10,4,1,'#fff5af');r(x-1,y-8,2,2,'#56303b');
+  }
+  function garden(place,addBlock){
+    if(!lawns[place])return null;
+    const [bx,by]=bins[place];
+    const bin={kind:'yard',resource:'bin',id:'tools:'+place,label:'Tool bin',x:bx,y:by+1,
+      hitbox:{x:bx-12,y:by-15,w:24,h:17}};
+    addBlock('tool-bin',bx-10,by-9,20,9).yardId=bin.id;
+    const fixed=[bin],earth=[];
+    function square(x,y,raised){
+      const id='plot:'+place+':'+x+':'+y;
+      const t={kind:'yard',id,x,y,soilY:raised?52:y-1,resource:'soil',label:'Garden soil',
+        hitbox:{x:x-9,y:raised?35:y-16,w:19,h:raised?24:17}};
+      if(raised)fixed.push(t);else earth.push(t);
+    }
+    if(place==='parents-yard'){
+      // Reach the trough at the front edge and draw the crop above its rim.
+      square(521,60,true);square(539,60,true);
+      fixed.push({kind:'yard',id:'barrel',x:557,y:48,resource:'well',label:'Rain barrel',
+        hitbox:{x:550,y:28,w:16,h:20}});
+    }
+    for(const [left,top,cols,rows] of lawns[place])
+      for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)square(left+i*19,top+j*18);
+    let active,untilled,planted;
+    function refresh(){
+      const plots=FarmLife.get('yard',{}).plots||{};
+      active=[...fixed];untilled=[];planted=[];
+      for(const t of earth){
+        if(plots[t.id])active.push(t);
+        else untilled.push({...t,resource:'earth',label:'Open ground'});
+      }
+      for(const t of active)if(t.resource==='soil'){
+        const state=FarmYard.visual(t);
+        t.label=state.crop?state.crop[0].toUpperCase()+state.crop.slice(1):'Garden soil';
+        if(state.crop||t.soilY===t.y-1)planted.push({t,state});
+      }
+    }
+    refresh();
+    function paint(p,clock,sprites){
+      sprites.push({y:by,draw:()=>chest(p,bx,by)});
+      for(const {t,state} of planted){
+        sprites.push({y:t.soilY,draw:()=>FarmYardArt.object(p,'soil',t.x,t.soilY,state,clock)});
+      }
+    }
+    return {refresh,paint,get targets(){return FarmYard.selected==='hoe'?active.concat(untilled):active;}};
+  }
+  return {make,garden};
 })();

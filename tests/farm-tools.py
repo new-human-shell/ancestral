@@ -147,7 +147,7 @@ def run(browser):
     }""")
     for motion in ('no-preference','reduce'):
         p.emulate_media(reduced_motion=motion)
-        for tool in ('axe','pick','sickle','can','line','seeds'):
+        for tool in ('axe','pick','hoe','sickle','can','line','seeds'):
             before,after=frames(tool,True)
             assert (before==after)==(motion=='reduce'), (tool,motion)
     assert not errors,errors

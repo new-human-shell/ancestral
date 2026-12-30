@@ -45,7 +45,30 @@ window.FarmSixQuest=(()=>{
       score=FarmSixMusic.attach(root),fx=FarmSixMusic.effect,roomCast=FarmSixRoomCast.create(),story=FarmSixStory.scenes;
     // One lens from the first line to the last fight. The original 352 × 216
     // action frame sits inside the view. Expose more world on tall screens.
-    let pad=0,side=0,admin=null;
+    let pad=0,side=0,admin=null,inspection=null;
+    const portrait=document.createElement('button');
+    portrait.className='eric-target';portrait.type='button';portrait.hidden=true;
+    portrait.setAttribute('aria-label','Look closer at Flat Eric in Blue');
+    canvas.after(portrait);
+    portrait.onclick=()=>{
+      if(inspection||admin||!playlist.hidden||portrait.hidden)return;
+      inspection=FarmParisPortrait.inspect(root,dismissPortrait);
+    };
+    function dismissPortrait(){
+      inspection();inspection=null;portrait.focus({preventScroll:true});
+    }
+    function showPortrait(){
+      return window.FarmParisPortrait&&!field&&!call&&['room','costume','sandwich','nap'].includes(scene);
+    }
+    function positionPortrait(){
+      const view=canvas.width+':'+canvas.height+':'+side+':'+scene+':'+family;
+      if(!portrait.hidden&&portrait.dataset.view===view)return;
+      portrait.dataset.view=view;portrait.hidden=false;
+      const {x,y,size}=FarmSixPlaces.portrait;
+      const {a,e,f}=d.getTransform();
+      const left=(e+x*a)*100/canvas.width+'%',top=(f+y*a)*100/canvas.height+'%';
+      Object.assign(portrait.style,{left,top,width:size*a*100/canvas.width+'%',height:size*a*100/canvas.height+'%'});
+    }
     const controlsAPI={
       ready:()=>!!field&&(root.dataset.six==='field'||root.hasAttribute('data-deck'))&&playlist.hidden&&!admin&&modal.open&&root.isConnected,
       press:id=>field.press(id),
@@ -118,12 +141,18 @@ window.FarmSixQuest=(()=>{
     function leave(){close();closeModal();}
     active={close,back(){
       if(!connected())return false;
-      if(admin)hideAdmin();
+      if(inspection)dismissPortrait();
+      else if(admin)hideAdmin();
       else if(!playlist.hidden)music();
       else if(!field?.input('back'))return false;
       return true;
     }};
     function key(e){
+      if(inspection){
+        if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dismissPortrait();}
+        return;
+      }
+      if(e.target===portrait&&(e.key==='Enter'||e.key===' '))return;
       if(controlsAPI.ready()&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
         const action=({x:'homes',y:'telephone',b:'cancel'})[e.key.toLowerCase()];
         if(action){e.preventDefault();e.stopPropagation();if(!e.repeat)field.press(action);return;}
@@ -170,7 +199,7 @@ window.FarmSixQuest=(()=>{
     document.addEventListener('keydown',key,true);document.addEventListener('keyup',up,true);
     window.addEventListener('blur',blur);window.addEventListener('pagehide',close);
     root.addEventListener('pointerdown',()=>score.unlock(),true);
-    canvas.onclick=e=>{if(!playlist.hidden)return;if(admin)return;if(next)next();else field?.tap(e);};
+    canvas.onclick=e=>{if(!playlist.hidden||admin||inspection)return;if(next)next();else field?.tap(e);};
     function hideAdmin(){
       admin?.remove();admin=null;
       root.querySelector('[aria-label="Replay a scene"]').focus({preventScroll:true});
@@ -315,7 +344,9 @@ window.FarmSixQuest=(()=>{
       const cx=scene==='sandwich'?190:scene==='tear'?180:168;
       d.translate(176-cx*2,Math.min(108-(family?132:116)*2,48-pad));
       d.scale(2,2);
-      d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t,0);d.restore();
+      d.save();d.translate(-32,-24);FarmSixPlaces.get(0).draw(d,t,0);
+      if(showPortrait())positionPortrait();
+      d.restore();
       const r=t-stageAt;
       function person(id,x,y,face,enter=0){
         const dy=enter&&(scene==='room'||id==='cindy')?Math.max(0,1-(r-enter)*(id==='cindy'?2.1:1.1))*95:0;
@@ -379,7 +410,9 @@ window.FarmSixQuest=(()=>{
     }
     function tick(ms){
       if(!connected())return close();
-      const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;now+=dt;
+      const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;
+      if(inspection){if(waiting)waiting.last=ms;frame=requestAnimationFrame(tick);return;}
+      now+=dt;
       if(beat&&!admin&&playlist.hidden&&(beat.remaining-=dt)<=0)beat.speak();
       if(waiting&&playlist.hidden&&!admin){
         waiting.elapsed+=Math.max(0,(ms-waiting.last)/1000);
@@ -387,6 +420,7 @@ window.FarmSixQuest=(()=>{
       }
       if(waiting)waiting.last=ms;
       d.imageSmoothingEnabled=false;
+      if(!portrait.hidden&&!showPortrait())portrait.hidden=true;
       if(field)field.draw(now,dt,playlist.hidden&&!admin,speaker,now-lineAt);else opening(now);
       frame=requestAnimationFrame(tick);
     }

@@ -3,7 +3,7 @@
 'use strict';
 window.FarmKit=(()=>{
   const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
-  const choices={text:['quick','slow','instant'],belt:['auto','small','full'],pad:['right','left'],glasses:FarmGlasses.modes};
+  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],glasses:FarmGlasses.modes};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
     {id:'boone',award:'Bachelor’s degree',where:'Appalachian State University',place:'Boone',at:20090531,date:'May 2009',color:'#bb7430'},
@@ -220,7 +220,7 @@ window.FarmKit=(()=>{
     if(image)b.append(icon(image));
     b.append(el('span','',title));return b;
   }
-  function switcher(panel,k,title,image,buttons,current=()=>option(k),change=v=>write({[k]:v})){
+  function switcher(panel,k,title,image,buttons,current=()=>option(k),change=v=>write({[k]:v}),labels={}){
     const row=el('section','kit-row'),head=el('h3','',title),group=el('div','kit-switch');
     head.prepend(icon(image));head.id='kit-'+k;
     group.setAttribute('role','group');group.setAttribute('aria-labelledby',head.id);
@@ -233,11 +233,25 @@ window.FarmKit=(()=>{
         change(v);refresh();
         if(k==='belt')FarmYard.preference();
         if(k==='pad')applyPad();
-      },v[0].toUpperCase()+v.slice(1));
+      },labels[v]||v[0].toUpperCase()+v.slice(1));
       if(k==='glasses')btn.prepend(FarmGlasses.preview(v));
       btn.dataset.option=k;btn.dataset.value=v;group.append(btn);
     }
-    refresh();row.append(head,group);panel.append(row);
+    refresh();row.append(head,group);panel?.append(row);return row;
+  }
+  // The latch only changes visibility. Restore the same row count after
+  // stepping through a door, cycling tools or reloading a saved game.
+  function toggleBelt(){
+    write({belt:option('belt')==='small'?'full':'small'});
+    FarmYard.preference();
+  }
+  function beltRows(panel){
+    const current=()=>option('belt')==='small'?'small':option('beltRows')==='1'?'full':option('beltRows');
+    const change=v=>v==='small'?write({belt:v}):write({belt:'full',beltRows:v==='full'?'1':v});
+    const row=switcher(panel,'belt','Tool belt','belt',['small','full','2','3'],current,change,
+      {small:'Tuck',full:'1 row',2:'2 rows',3:'3 rows'});
+    row.classList.add('kit-belt');
+    return row;
   }
   function actions(panel,...buttons){
     const row=el('div','kit-actions');row.append(...buttons.filter(Boolean));panel.append(row);
@@ -272,7 +286,7 @@ window.FarmKit=(()=>{
     actions(panel,action('Controls',()=>Homestead.controls(),'guide','pad'),
       !window.FarmNameless?.active&&action('Message history',()=>FarmMail.open(),'mail','mail'));
     switcher(panel,'text','Dialogue speed','speech',['slow','quick','instant']);
-    switcher(panel,'belt','Tool belt size','belt',choices.belt);
+    beltRows(panel);
     switcher(panel,'glasses','They Live glasses','glasses',choices.glasses);
     const glasses=panel.lastElementChild;
     glasses.classList.add('kit-glasses');
@@ -601,5 +615,5 @@ window.FarmKit=(()=>{
     select(Object.hasOwn(tabs,first)?first:'settings',true);
   }
   const pad=(hit,a,b)=>modal.querySelector('.kit-case')?.pad?.(hit,a,b);
-  return {open,option,record,awards,pad,icon,purchases};
+  return {open,option,record,awards,pad,icon,purchases,beltRows,toggleBelt};
 })();

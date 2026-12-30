@@ -111,6 +111,9 @@ window.FarmSharedYard=(()=>{
       if(credited.has(op.tag))continue;
       const add=(key,n)=>{q.stuff[key]=(q.stuff[key]||0)+n;};
       if(!accepted){
+        // Rain queues a zero-cost water action. A duplicate shower cannot
+        // refund water that was never taken out of the can.
+        if(op.action==='water'&&op.energy===0)continue;
         q.energy=Math.min(12,q.energy+op.energy);
         if(op.action==='water')q.water=Math.min(5,q.water+1);
         if(op.seedSpent){

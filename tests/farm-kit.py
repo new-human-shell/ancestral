@@ -45,7 +45,7 @@ def run(browser):
     assert p.locator('.invite-picker').is_visible()
     tap(p,close)
     tap(p,gear)
-    assert p.evaluate("[FarmKit.option('text'),FarmKit.option('belt')]") == ['quick', 'auto']
+    assert p.evaluate("[FarmKit.option('text'),FarmKit.option('belt')]") == ['quick', 'full']
     for k, v in [('text', 'slow'), ('text', 'instant'), ('belt', 'full'), ('belt', 'small')]:
         choice = f'[data-option={k}][data-value={v}]'
         tap(p, choice)

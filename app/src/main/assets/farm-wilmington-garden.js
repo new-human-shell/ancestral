@@ -80,10 +80,10 @@ window.FarmWilmingtonGarden=a=>{
           line(u-1,v-k-1,u+d*4,v-k-5,k%3?lime:'#e0d963',2);
         }
       }
-      block('raised-bed',x,41,40,18);front(x,59,40,17);
+      block('raised-bed',x,41,40,18);front(x,59,40,x===510?7:17);
     }
     block('barrel',550,39,15,8);
-    look('wilm-garden',580,71,'Raised beds','One bed is down to bare soil. The other one has gone a little wild.',box(509,24,100,36));
+    look('wilm-garden',580,71,'Raised beds','Good thing we put the mint in its own box.',box(566,24,43,36));
   }
   function shed(){
     e(672,86,43,7,shade);

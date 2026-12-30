@@ -38,6 +38,17 @@ window.FarmYardArt=(()=>{
       line(4,3,10,3,sky);line(10,3,15,5,sky);line(17,7,20,12,sky);
       r(5,3,3,1,white);r(20,12,1,2,white);
       line(15,4,12,7,ink,4);line(15,5,13,7,slate,3);line(15,5,13,7,sky,2);r(14,7,2,2,metal);
+    }else if(kind==='hoe'){
+      // A bent neck and one broad, flat cutting edge.
+      line(2,19,16,3,bark,3);line(2,19,16,3,honey,2);line(2,19,16,3,gold);
+      line(2,19,4,17,oak,3);line(2,19,4,17,honey);
+      line(12,6,15,8,pine,2);line(12,6,15,8,teal);r(14,7,1,1,foam);
+      line(16,4,18,2,slate,3);line(18,2,20,4,slate,3);line(20,5,18,13,slate,2);
+      line(16,4,18,2,white);line(18,2,20,4,sky);line(20,5,18,13,metal);
+      f([[12,17],[20,12],[22,16],[14,22]],slate);
+      f([[13,17],[20,13],[21,16],[14,21]],metal);
+      line(13,17,20,13,sky);line(14,20,21,15,sky,2);line(14,21,21,16,white);
+      r(16,15,2,2,slate);r(16,15,1,1,white);
     }else if(kind==='can'){
       e(15,7,5,5,sea);e(15,7,4,4,foam);a.d.clearRect(12,4,6,5);
       r(19,9,3,1,teal);r(21,10,1,5,teal);r(20,15,1,1,sea);

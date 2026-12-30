@@ -84,8 +84,10 @@ def run(browser):
     assert sister["x"] > landing["x"] and sister["y"] < landing["y"]
     look("carton")
     assert look("console")["x"] > sister["x"]
+    # Looking at the painting is immediate, even from across the room.
+    before = position()
     tap(478, 38)
-    wait_modal()
+    assert ev("modal.open") and position() == before
     assert ev("!!modal.querySelector('.eric-frame')")
     ev("closeModal()")
     look("bed")

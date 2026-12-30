@@ -35,6 +35,75 @@ window.FarmParisPortrait=(()=>{
     if(blue.naturalWidth)render();
     else blue.addEventListener('load',render,{once:true});
   }
+  function viewer(image){
+    return '<div class="eric-viewer"><div class="eric-study" tabindex="0" aria-label="Drag to explore">'+image+'</div>'+
+      '<div class="eric-zoom"><button type="button" aria-label="Zoom out">−</button>'+
+      '<button type="button" aria-label="Fit painting">Fit</button>'+
+      '<button type="button" aria-label="Zoom in">+</button></div></div>';
+  }
+  function controls(root,x=.5,y=.5,closeUp=false){
+    const view=root.querySelector('.eric-study'),img=view.querySelector('img');
+    const [out,fit,plus]=root.querySelectorAll('.eric-zoom button');
+    const pointers=new Map();
+    let scale=1;
+    function zoom(factor){
+      scale=Math.max(1,Math.min(6,factor));
+      img.style.setProperty('--zoom',scale);
+      out.disabled=scale===1;plus.disabled=scale===6;
+    }
+    // Keep the point under the fingers (or the centre of the view) fixed.
+    function move(factor,from,to=from){
+      const r=img.getBoundingClientRect();
+      const u=(from.x-r.left)/r.width,v=(from.y-r.top)/r.height;
+      if(factor!==scale)zoom(factor);
+      const q=img.getBoundingClientRect();
+      view.scrollLeft+=q.left+u*q.width-to.x;
+      view.scrollTop+=q.top+v*q.height-to.y;
+    }
+    function centre(factor){
+      const r=view.getBoundingClientRect();
+      move(factor,{x:r.left+r.width/2,y:r.top+r.height/2});
+    }
+    out.onclick=()=>centre(scale/1.5);
+    fit.onclick=()=>zoom(1);
+    plus.onclick=()=>centre(scale*1.5);
+    function gesture(){
+      const [a,b=a]=pointers.values();
+      return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
+        span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+    }
+    view.onpointerdown=e=>{
+      if(e.button!==0)return;
+      view.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId,e);
+    };
+    view.onpointermove=e=>{
+      if(!pointers.has(e.pointerId))return;
+      const a=gesture();
+      pointers.set(e.pointerId,e);
+      const b=gesture();
+      move(a.span?scale*b.span/a.span:scale,a,b);
+    };
+    view.onlostpointercapture=e=>pointers.delete(e.pointerId);
+    zoom(closeUp?2*Math.max(view.clientWidth,view.clientHeight)/Math.min(view.clientWidth,view.clientHeight):1);
+    view.scrollLeft=x*view.scrollWidth-view.clientWidth/2;
+    view.scrollTop=y*view.scrollHeight-view.clientHeight/2;
+  }
+  // Keep the live quest mounted underneath. FarmPage.show would replace it.
+  function inspect(root,dismiss){
+    const panel=document.createElement('section'),[title,alt]=captions[0];
+    panel.className='eric-inspect';
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);
+    panel.innerHTML='<div class="eric-bar"><h3>'+esc(title)+'</h3><button type="button">Back</button></div>'+
+      viewer('<img alt="'+escAttr(alt)+'" src="'+blue.getAttribute('src')+'">');
+    const siblings=[...root.children].filter(el=>!el.inert);
+    for(const el of siblings)el.inert=true;
+    root.append(panel);
+    controls(panel);
+    const back=panel.querySelector('.eric-bar button');
+    back.onclick=dismiss;back.focus({preventScroll:true});
+    return ()=>{panel.remove();for(const el of siblings)el.inert=false;};
+  }
   function show(index=0,detail=-1){
     const zoom=detail>=0;
     const [title,description]=zoom?panels[detail]:captions[index];
@@ -58,19 +127,9 @@ window.FarmParisPortrait=(()=>{
       const img=lens.querySelector('img'),r=img.getBoundingClientRect();
       const x=e.detail?(e.clientX-r.left)/r.width:.5,y=e.detail?(e.clientY-r.top)/r.height:.5;
       // Take the frame off and centre the close-up on the spot the player touched.
-      const close=FarmPage.show(title,'<div class="eric-study" tabindex="0" aria-label="Drag to explore">'+
-        img.outerHTML+'</div>',[['Back to the frame',()=>show(index,detail),'frame']],'paris-study');
-      const view=close.querySelector('.eric-study');
-      view.scrollLeft=x*view.scrollWidth-view.clientWidth/2;
-      view.scrollTop=y*view.scrollHeight-view.clientHeight/2;
-      view.onpointerdown=ev=>{
-        if(ev.pointerType!=='mouse'||ev.button!==0)return;
-        ev.preventDefault();view.setPointerCapture(ev.pointerId);
-        const u=view.scrollLeft+ev.clientX,v=view.scrollTop+ev.clientY;
-        view.onpointermove=move=>{view.scrollLeft=u-move.clientX;view.scrollTop=v-move.clientY;};
-      };
-      view.onlostpointercapture=()=>{view.onpointermove=null;};
+      const close=FarmPage.show(title,viewer(img.outerHTML),[['Back to the frame',()=>show(index,detail),'frame']],'paris-study');
+      controls(close,x,y,true);
     };
   }
-  return {paint,show};
+  return {paint,show,inspect};
 })();

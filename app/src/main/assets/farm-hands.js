@@ -3,13 +3,13 @@
 'use strict';
 window.FarmHands=(()=>{
   let motion;
-  const kinds=['axe','pick','sickle','can','seeds','line'];
+  const kinds=['axe','pick','hoe','sickle','can','seeds','line'];
   const physical=k=>kinds.includes(k);
   function start(k,who,clock,hit,run){
     if(motion||!physical(k))return;
-    const duration=k==='sickle'?.32:k==='can'?.66:.45;
+    const duration=k==='sickle'?.32:k==='can'?.66:k==='seeds'?.54:.45;
     const face=who.face,side=face==='left'||(face==='up'||face==='down')&&hit?.x<who.x?-1:1;
-    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sickle'?.46:.57};
+    motion={k,start:clock,duration,face,side,hit,run,impact:k==='sickle'?.46:k==='seeds'?.4:.57};
   }
   function advance(clock){
     const m=motion;if(!m)return;
@@ -30,10 +30,11 @@ window.FarmHands=(()=>{
   // the walking or collision point. Respect a request for less motion.
   function lean(d,x,y,clock){
     const m=motion;
-    if(still.matches||!m||m.k!=='axe'&&m.k!=='pick')return false;
+    if(still.matches||!m||m.k!=='axe'&&m.k!=='pick'&&m.k!=='hoe')return false;
     const {weight,raise}=pose(m,(clock-m.start)/m.duration);
     const side=m.face==='left'?-1:m.face==='right'?1:0;
-    const dx=side*Math.round(2*weight-raise),dy=Math.round(2*weight-raise);
+    const bend=Math.round((m.k==='hoe'?4:2)*weight-raise);
+    const dx=side*bend,dy=bend;
     d.save();d.translate(x,y);d.transform(1,0,-dx/31,1-dy/31,0,0);d.translate(-x,-y);
     return true;
   }
@@ -54,19 +55,19 @@ window.FarmHands=(()=>{
   // Swing the actual tool from the belt. The blades have different
   // contact points measured from the grip at pixel (5,18) in the stamp.
   function strike(d,p,m,x,y,f,look){
-    const axe=m.k==='axe',sickle=m.k==='sickle',up=m.face==='up',down=m.face==='down';
+    const axe=m.k==='axe',hoe=m.k==='hoe',sickle=m.k==='sickle',up=m.face==='up',down=m.face==='down';
     const sign=m.side;
-    const X=m.hit?.x??x+(up||down?0:sign*16),Y=(m.hit?.y??y+(up?-14:down?14:0))-6;
+    const X=m.hit?.x??x+(up||down?0:sign*16),Y=(m.hit?.soilY??m.hit?.y??y+(up?-14:down?14:0))-6;
     const {pull,lift,fall,weight,raise}=pose(m,f);
     const hx=x+sign*(6+Math.round(2*raise-(down?2:0)*weight)),hy=y-12-Math.round(6*raise)+Math.round((down?4:2)*weight);
     const dx=sign*(X-hx),dy=Y-hy;
     const reach=up?Math.atan2(Math.min(-4,dy),dx):Math.atan2(dy,down?dx:Math.max(4,dx));
     const wind=sickle?-.28:up?.12-.52*lift:-.22-.90*lift;
     const angle=wind+(reach-wind)*fall+(up?1:-1)*pull*(sickle?-.58:.92);
-    const radius=axe?14:17;
+    const radius=axe?14:hoe?13:17;
     const scale=.88+weight*(Math.max(.55,Math.min(1.15,Math.hypot(dx,dy)/radius))-.88);
     d.save();d.translate(hx,hy);d.scale(sign,1);d.rotate(angle);
-    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:sickle?.70:-.16);
+    d.scale(scale,up?-scale:scale);d.rotate(axe?.18:hoe?-.04:sickle?.70:-.16);
     d.drawImage(icon(m.k),-5,-18);d.restore();
     grip(p,x,y,hx,hy,look);
     if(!m.landed||still.matches)return;
@@ -77,7 +78,7 @@ window.FarmHands=(()=>{
         pull<.64?2:1,1,['#ffd77a','#fff8cf','#9ad453'][i%3]);
       return;
     }
-    if(pull<.35){
+    if(!hoe&&pull<.35){
       const r=Math.round(5-9*pull);
       p.rect(cx-r,cy,2*r+1,1,'#fffce0');p.rect(cx,cy-r,1,2*r+1,'#fffce0');
     }
@@ -85,8 +86,8 @@ window.FarmHands=(()=>{
       const u=cx+Math.round((i%2?1:-1)*(4+i*2)*pull);
       const v=cy+Math.round((5+i%3)*pull-(8+i*1.6)*4*pull*(1-pull));
       const size=pull<.7?2:1;
-      p.rect(u,v,size+(axe?1:0),size,axe?'#834228':'#515375');
-      p.rect(u,v,size,1,axe?'#ffcc75':'#e1f5fc');
+      p.rect(u,v,size+(axe||hoe?1:0),size,hoe?'#70362d':axe?'#834228':'#515375');
+      p.rect(u,v,size,1,hoe?'#c47743':axe?'#ffcc75':'#e1f5fc');
     }
   }
   function draw(d,p,who,clock,look){
@@ -96,7 +97,7 @@ window.FarmHands=(()=>{
     const dy=m.face==='up'?-1:m.face==='down'?1:0;
     const x=Math.round(who.x),y=Math.round(who.y);
     const sign=m.side;
-    if(m.k==='axe'||m.k==='pick'||m.k==='sickle')return strike(d,p,m,x,y,f,look);
+    if(m.k==='axe'||m.k==='pick'||m.k==='hoe'||m.k==='sickle')return strike(d,p,m,x,y,f,look);
     const u=Math.min(1,f/m.impact),wind=Math.sin(Math.PI*u);
     const ease=u*u*(3-2*u),pull=Math.max(0,(f-m.impact)/(1-m.impact));
     const handX=x+sign*(dy?4:6),handY=y-12-Math.round(5*wind)-Math.round(3*pull)-(m.k==='can'?Math.round(3*ease):0);
@@ -106,13 +107,29 @@ window.FarmHands=(()=>{
       for(let j=0;j<=len;j++)dot(a+(c-a)*j/len,b+(d-b)*j/len,col,n);
     }
     const k=m.k;
-    const X=m.hit?.x??x+(dy?0:sign*17),Y=m.hit?.y??y+dy*14;
-    if(k==='can'||k==='seeds'){
-      const angle=k==='can'?-.48+.75*ease-.55*pull:0;
+    const X=m.hit?.x??x+(dy?0:sign*17),Y=m.hit?.soilY??m.hit?.y??y+dy*14;
+    if(k==='seeds'){
+      // Reach with a pinch of seeds, then scatter them over the three
+      // marks in the soil. The packet stays in the player's inventory.
+      const reach=ease*(1-pull);
+      const hx=x+sign*(5+Math.round(4*reach)),hy=y-12+Math.round(dy*4*reach-3*wind);
+      grip(p,x,y,hx,hy,look);
+      if(!m.landed||still.matches)return;
+      for(let j=0;j<3;j++){
+        const t=(pull-j*.10)/.8;
+        if(t<0||t>1)continue;
+        const sx=x+sign*9,sy=y-12+dy*4;
+        const a=sx+(X+(j-1)*4-sx)*t,b=sy+(Y-7-sy)*t-(6+j)*4*t*(1-t);
+        dot(a,b,ink,3);dot(a,b,brass,2);dot(a-1,b-1,'#fff4c6');
+      }
+      return;
+    }
+    if(k==='can'){
+      const angle=-.48+.75*ease-.55*pull;
       d.save();d.translate(handX,handY);d.scale(sign,1);d.rotate(angle);d.scale(-.70,.70);
-      d.drawImage(icon(k),k==='can'?-19:-15,k==='can'?-10:-7);d.restore();
+      d.drawImage(icon(k),-19,-10);d.restore();
       // Pour from the spout only when the bed actually takes water.
-      if(k==='can'&&m.landed&&m.hit?.resource==='soil'&&!still.matches)for(let j=0;j<6;j++){
+      if(m.landed&&m.hit?.resource==='soil'&&!still.matches)for(let j=0;j<6;j++){
         const t=(pull-j*.09)*2;
         if(t<0||t>1)continue;
         const sx=handX+sign*12*Math.cos(angle),sy=handY+12*Math.sin(angle);

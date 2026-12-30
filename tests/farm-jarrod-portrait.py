@@ -31,7 +31,19 @@ def run(browser):
           return im.naturalWidth>=800 && v.scrollWidth>v.clientWidth && v.scrollHeight>v.clientHeight &&
             v.scrollLeft>0 && v.scrollTop>0 && v.getBoundingClientRect().right<=innerWidth;
         }"""),(width,height)
-        click('frame')
+        zoomed=p.locator('.eric-study img').bounding_box()['width']
+        p.locator('[aria-label="Fit painting"]').tap()
+        fitted=p.locator('.eric-study img').bounding_box()['width']
+        assert 100<fitted<zoomed
+        p.locator('[aria-label="Zoom in"]').tap()
+        assert p.locator('.eric-study img').bounding_box()['width']>fitted
+        p.locator('[aria-label="Zoom out"]').tap()
+        assert p.locator('.eric-study img').bounding_box()['width']==fitted
+        if width==390:
+            p.evaluate('handleBack()')
+        else:
+            click('frame')
+        assert p.locator('.eric-frame').is_visible()
         click('next')
         assert load()==['art/eric-trip-%d.png'%i for i in range(4)]
         assert p.evaluate('''()=>{
@@ -48,6 +60,49 @@ def run(browser):
         assert load()==['art/eric-paris.png']
         assert 'Paris postmark' in p.locator('#modal').inner_text()
         click('next')
+    p.evaluate('handleBack()')
+    assert p.evaluate('!modal.open && FarmGame.isOpen()')
+    p.evaluate("FarmLife.set('sixMusic','silent');FarmSixQuest.open(true)")
+    line=p.locator('.six-controls').inner_text()
+    assert 'COVID' in line
+    cdp=p.context.new_cdp_session(p)
+    def touch(phase,*xs):
+        cdp.send('Input.dispatchTouchEvent',dict(type='touch'+phase,
+            touchPoints=[dict(x=x,y=cy,id=i+1) for i,x in enumerate(xs)]))
+        p.clock.run_for(40)
+
+    for width,height in [(390,844),(568,320),(320,568)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        p.clock.run_for(180)
+        p.locator('.eric-target').tap()
+        assert p.locator('.eric-inspect').is_visible()
+        image=p.locator('.eric-study img')
+        assert image.get_attribute('src')=='art/eric-blue.png'
+        box=image.bounding_box()
+        cx,cy=box['x']+box['width']/2,box['y']+box['height']/2
+        touch('Start',cx-25,cx+25)
+        touch('Move',cx-60,cx+60)
+        touch('End')
+        assert image.bounding_box()['width']>box['width']*2
+        before=image.bounding_box()['x']
+        touch('Start',cx)
+        touch('Move',cx-36)
+        touch('End')
+        assert image.bounding_box()['x']<before-20
+        if width==390:
+            p.evaluate('handleBack()')
+        elif width==568:
+            p.keyboard.press('Escape')
+        else:
+            p.locator('.eric-bar button').tap()
+        p.clock.run_for(120)
+        assert not p.locator('.eric-inspect').count()
+        assert p.locator('.six-controls').inner_text()==line
+    p.locator('.six-next').tap()
+    assert p.locator('.six-controls').inner_text()!=line
+    p.evaluate('handleBack()')
+    p.clock.run_for(120)
+    assert p.evaluate("!modal.open && !document.querySelector('#farm-game.cartridge')")
     assert not errors, errors
     p.close()
 

@@ -218,12 +218,13 @@ window.FarmSixPlaces=(()=>{
     r(10,top+1,w-20,6,shadow);r(10,top+7,4,h-top-16,shadow);
     for(const x of down?[30,139,221]:[143,w-92])windowLight(a,x,17,42,35);
   }
+  const portrait={x:246,y:99,size:38};
   function bedroom(a){
     const {r,e,box,line,block,move}=a;
     home(a,false);tv(a,83,77);
     // White sock wedged into the top cartridge slot.
     r(72,58,6,8,cream);r(68,63,9,4,cream);r(73,59,4,1,red);
-    // Shelf of old games and the family's little still life in blue.
+    // Shelf of old games.
     box(202,13,83,62,wood,ink,gold);
     for(let j=0;j<3;j++){
       const y=16+j*19;
@@ -234,10 +235,6 @@ window.FarmSixPlaces=(()=>{
       }
     }
     block(202,55,83,20);
-    box(14,12,36,34,honey,ink,gold);box(17,15,30,28,blue,wood);
-    e(31,27,9,8,honey);e(31,25,9,7,gold);
-    for(const x of [27,34])r(x,22,2,3,ink);
-    r(27,29,9,1,umber);r(23,33,18,9,navy);
     // Cord to a controller on the floor.
     line(77,72,70,84,ink);line(70,84,99,84,ink);line(99,84,111,94,ink);
     box(105,91,18,7,silver,ink);r(109,93,3,1,ink);r(110,92,1,3,ink);r(118,93,2,2,red);
@@ -245,6 +242,14 @@ window.FarmSixPlaces=(()=>{
     for(let i=0;i<3;i++){
       const x=182+i*23;
       line(x-11,165,x,154,steel);line(x,154,x+11,165,steel);line(x-11,165,x,176,steel);line(x,176,x+11,165,steel);
+    }
+    // Prop the framed painting beside the rug, in view even on a short screen.
+    if(window.FarmParisPortrait){
+      const {x,y,size}=portrait;
+      r(x-2,y+size+7,size+5,3,shadow);
+      for(const u of [x+2,x+size-6])box(u,y+size,4,9,wood,ink);
+      box(x-1,y+size,size+3,4,oak,ink,honey);
+      FarmParisPortrait.paint(a.d,x,y,size,size);
     }
     // An amplifier, instrument and open case.
     speakers(a,28,143);speakers(a,45,143);flightCase(a,30,211,56);
@@ -1292,5 +1297,5 @@ window.FarmSixPlaces=(()=>{
     }
     d.restore();
   }
-  return {get,arena,wings};
+  return {get,arena,wings,portrait};
 })();
