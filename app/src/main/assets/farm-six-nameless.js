@@ -3,7 +3,7 @@
 window.FarmSixNameless=(()=>{
   const {sin,cos,round,floor,PI}=Math;
   const names={jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
-    brian:'Bryan Keller',judy:'Judy Staub',mandi:'Mandi',kite:'Yuzheng Sun',mark:'Mark',susie:'Susie',jing:'Jing Lin',
+    brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:'Kite',mark:'Mark',susie:'Susie',jing:'Jing',
     dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
   const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';
   const stations=['The splice','Photo booth','Exchange','The last minute','The Nameless'];
@@ -33,6 +33,11 @@ window.FarmSixNameless=(()=>{
     ['The ticket window','Why did Jarrod buy tickets to his own show?',['He wanted somebody to come','To save us seats','So it wouldn’t say zero'],2,'I’d forgotten he did that.'],
     ['At the door','How did Luna recognize Jarrod before they ever met?',['Daddy showed her pictures','He called her','They met at the mall'],0,'She called him Uncle before I did.']
   ];
+  function sticker(day,seats){
+    const lines=['FOR MY DAD AND HIS FRIEND. PLEASE RETURN BY '+day.toUpperCase()+'.'];
+    if(seats)lines.push(day+'   ·   '+seats+' chairs');
+    return lines;
+  }
   function start(args){
     const {controls,button,heading,deck,fx,score,state:s,done,save,leave,drawHero,portrait,outside,root,rehearsal}=args;
     const tracks=args.tracks||[],party=[...new Set([...tracks,...Object.keys(names)])];
@@ -282,8 +287,7 @@ window.FarmSixNameless=(()=>{
         ['luna','Where to bring you back.']
       ],()=>{
         panel('return',day()+' · Side B');
-        text('p','FOR MY DAD AND HIS FRIEND. PLEASE RETURN BY '+day().toUpperCase()+'.');
-        if(s.duet?.seats)text('p',day()+'   ·   '+s.duet.seats+' chairs');
+        for(const line of sticker(day(),s.duet?.seats))text('p',line);
         act('Put the sticker on',()=>{stop();done();});
       },'home');
     }
@@ -444,5 +448,5 @@ window.FarmSixNameless=(()=>{
     return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(next)next();},
       up(source){if(keys.delete(source))dir();}};
   }
-  return {start};
+  return {start,sticker};
 })();

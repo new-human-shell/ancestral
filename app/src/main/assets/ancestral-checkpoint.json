@@ -1,4 +1,4 @@
 {
-  "version": "0.152.0",
-  "summary": "Open ☰ → Recordings to play any of the 13 college endings. Try a sample or write your own line without changing your save."
+  "version": "0.153.0",
+  "summary": "Scene tests now have a TEST badge and open on the right chapter. Confirm before replacing a checkpoint. The ending remembers your group's day."
 }

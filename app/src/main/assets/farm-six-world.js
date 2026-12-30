@@ -795,12 +795,18 @@ window.FarmSixWorld=(()=>{
         walk=FarmSixWalk.create({index:5,x,y,points,trigger,nearby,cast});
       }
       menu('ending');score.cue('credits');heading('Six Feet Apart','Christmas break  ·  2026');
-      choose('A good '+(s.nameless?.duet?.day||'Wednesday'),s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
+      const day=s.nameless?.duet?.day||'Wednesday';
+      function readLabel(){
+        if(!s.nameless?.completed)return say([...scenes[52],...scenes.nextWednesday],credits);
+        const [label,seats]=FarmSixNameless.sticker(day,s.nameless.duet?.seats);
+        choose(seats||day+' · Side B',label,[['Back',credits]]);
+      }
+      choose('A good '+day,s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
         ...(!s.nameless?.completed?[[s.college?.tracks?.length>=8?'The Nameless':'Continue to the college board',()=>{
           s.ended=false;s.atCollege=true;s.college??={lead:homeLead()};
           s.college.board=!!s.college.tracks?.length;s.college.completed=false;college();
         }]]:[]),
-        ['Go home',leave],['Play a song with Jarrod',()=>playSong(credits)],['Record the whole song',()=>tape(credits)],['Read the label again',()=>say([...scenes[52],...scenes.nextWednesday],credits)],['Erase the local print and notes',()=>choose('Clear this device’s tape sleeves?','The game save and music stay here.',[
+        ['Go home',leave],['Play a song with Jarrod',()=>playSong(credits)],['Record the whole song',()=>tape(credits)],['Read the label again',readLabel],['Erase the local print and notes',()=>choose('Clear this device’s tape sleeves?','The game save and music stay here.',[
           ['Keep them',credits],['Erase notes and photo',()=>{outside.erase();credits();}]])],['Play again',()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{

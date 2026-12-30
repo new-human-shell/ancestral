@@ -66,7 +66,7 @@ def run(browser):
     assert not errors,errors
     p.clock.fast_forward(1500)
     assert p.evaluate("FarmLife.get('sixFeetApart').map===1")
-    assert 'Bryan Keller' in p.locator('.six-controls').inner_text()
+    assert 'Bryan' in p.locator('.six-controls').inner_text() and 'Keller' not in p.locator('.six-controls').inner_text()
     assert 'Sup, dudes.' in p.locator('.six-controls').inner_text()
     assert p.evaluate("played.filter(t=>t==='wind').length===1")
     p.evaluate('''() => {closeModal();window.prev=JSON.stringify(FarmLife.get('sixFeetApart'));FarmSixQuest.open(true);}''')

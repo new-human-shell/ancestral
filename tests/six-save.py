@@ -18,7 +18,16 @@ def run(browser):
       window.chapter=()=>modal.querySelector('.six-game').dataset.six;
       makeSave({});FarmSixQuest.open();
       if(chapter()!=='choice')throw Error('Unrequested auto load');
-      take('Test a scene');take('Spring concert');
+      take('Play from the beginning');
+      if(!modal.querySelector('.six-confirm')?.innerText.includes('Roland Grise'))throw Error('Missing restart warning');
+      handleBack();
+      if(chapter()!=='choice'||modal.querySelector('.six-confirm'))throw Error('Back did not cancel restart');
+      take('Play from the beginning');take('Start playing');
+      if(chapter()!=='say'||saved().map!==1||!modal.querySelector('[data-resume]'))throw Error('Restart rewound progress');
+      if(!modal.querySelector('.six-pct b').innerText.endsWith('%'))throw Error('Live replay labeled as a test');
+      FarmSixQuest.open();take('Test a scene');
+      if(modal.querySelector('.six-sections [aria-pressed=true]').innerText!=='Roland Grise')throw Error('Wrong school tab');
+      take('Spring concert');
       if(saved().map!==1)throw Error('Preview leaked');
       FarmSixQuest.open();take('Load checkpoint · Roland Grise');take('☰');take('Bookmark ·');
       if(FarmLife.get('sixFeetApartManual').map!==1)throw Error('Not saved');
@@ -32,7 +41,21 @@ def run(browser):
       if(!modal.querySelector('[data-route]')||saved().college.completed||saved().atNameless)throw Error('Missed new routes');
       FarmSixQuest.open();take('Test a scene');take('College');take('The Nameless');
       if(chapter()!=='nameless'||!saved().atCollege)throw Error('Bad preview');
+      window.confirmLoad=()=>{
+        const panel=modal.querySelector('.six-confirm');
+        if(!panel||!panel.innerText.includes('College board')||!panel.innerText.includes('Roland Grise'))
+          throw Error('Missing locations in bookmark warning '+modal.innerText);
+        if(document.activeElement.textContent!=='Keep checkpoint')throw Error('Unsafe default action');
+        if(!saved().atCollege)throw Error('Bookmark overwrote progress before confirmation');
+      };
+      take('☰');take('Load bookmark · Roland Grise');confirmLoad();take('Keep checkpoint');
+      if(chapter()!=='nameless'||!saved().atCollege)throw Error('Cancel lost progress');
+      take('Load bookmark · Roland Grise');confirmLoad();handleBack();
+      if(!modal.querySelector('.six-admin')||modal.querySelector('.six-confirm'))throw Error('Lost admin menu');
+      FarmSixQuest.open();take('Load bookmark · Roland Grise');confirmLoad();take('Keep checkpoint');
+      if(chapter()!=='choice'||!saved().atCollege)throw Error('Lost start chooser');
       FarmSixQuest.open();take('Load bookmark · Roland Grise');
+      confirmLoad();take('Replace checkpoint');
       if(chapter()!=='field'||saved().map!==1||saved().done[0]!==10)throw Error('Wrong load');
       take('☰');take('Replace bookmark');take('Keep bookmark');
       if(FarmLife.get('sixFeetApartManual').map!==1)throw Error('Overwrote bookmark');

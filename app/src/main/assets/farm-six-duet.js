@@ -251,10 +251,10 @@ window.FarmSixDuet=(()=>{
       text('p','Does '+day+' work for you?');
       action(day+' works',()=>{
         if((card.group?commonDay(replies()):answer(card))!==day)return listen();
-        if(!rehearsal){
-          state.duet=card.group?{day,seats:card.group.length+1}:{day};
-          save();
-        }
+        // Rehearsals have a fresh, disposable quest state. Keep the agreed
+        // day through the scene, without saving it or the invitation.
+        state.duet=card.group?{day,seats:card.group.length+1}:{day};
+        if(!rehearsal)save();
         end(done);
       },true);
       action('Try another day',()=>invite(card.peer,card.group));

@@ -115,6 +115,14 @@ def run(browser):
       click('Wednesday works');
       if(progress.duet.seats!==3||progress.duet.day!=='Wednesday'||trips.length)throw Error('Group size');
       if(Object.keys(progress.duet).length!==2)throw Error('Kept the guest list');
+      // A real agreement in a scene test carries through to the dialogue,
+      // without persisting an invitation, phone number or day.
+      const count=saves.length;
+      progress={};launch(true);click('Mei');
+      const number=overlay().innerText.match(/[0-9]{6}/)[0];
+      write(46,'mei','Thu '+number);click('Check for a reply');click('Thursday works');
+      if(progress.duet.day!=='Thursday'||Object.keys(progress.duet).length!==1)throw Error('Lost test day');
+      if(saves.length!==count||trips.length)throw Error('Scene test sent or saved something');
     }""")
     assert not errors, errors
     p.close()

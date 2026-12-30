@@ -121,6 +121,22 @@ def run(browser):
             pick('[data-music]');pick('[data-return]');
             pick('[aria-label="Replay a scene"]');pick('.six-admin .six-primary','field');
         };
+        window.preview=()=>{
+            const before=JSON.stringify(FarmLife.get('sixFeetApart'));
+            FarmSixQuest.open('school');
+            const badge=get('.six-pct');
+            if(badge.innerText.trim()!=='TEST'||badge.scrollWidth>badge.clientWidth+1)fail('Missing or clipped test badge');
+            for(let n=0;n<60&&mode()==='say';n++)pick('.six-controls button');
+            check('field');
+            pick('[aria-label="Replay a scene"]');pick('[data-begin]');
+            const dialog=get('.six-confirm');
+            for(const b of dialog.querySelectorAll('button')){
+                const r=b.getBoundingClientRect();
+                if(r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1)fail('Restart button out of view');
+            }
+            handleBack();check('field');pick('#farm-start','choice');choice('Leave test');
+            if(before!==JSON.stringify(FarmLife.get('sixFeetApart')))fail('Test replaced the save');
+        };
         window.undocked=()=>{
             if(modal.open||farm.parentElement!==parent||farm.classList.contains('cartridge')||
                farm.querySelector('.farm-dpad')!==pad||farm.querySelector('.pressed')||
@@ -144,6 +160,9 @@ def run(browser):
             rect = p.locator("#farm-" + button).bounding_box()
             p.touchscreen.tap(rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2)
             p.evaluate(action)
+        p.clock.fast_forward(48)
+        p.evaluate("undocked()")
+        p.evaluate("preview()")
         p.clock.fast_forward(48)
         p.evaluate("undocked()")
         assert not errors, (width, height, errors)

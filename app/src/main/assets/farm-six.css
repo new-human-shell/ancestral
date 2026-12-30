@@ -170,7 +170,7 @@
 }
 #modal #farm-game .six-game[data-six=say] .six-controls{justify-content:start;padding-bottom:0}
 #modal #farm-game .six-next{margin-top:auto;position:sticky;bottom:6px;flex:none}
-#modal #farm-game .six-head [data-resume]{position:absolute;top:70px;left:12px;font:18px var(--farm-pixel)}
+#modal #farm-game .six-head [data-resume]{position:absolute;top:70px;left:12px;width:auto;padding-inline:10px;font:18px var(--farm-pixel)}
 #modal #farm-game .six-admin{
   position:absolute;z-index:9;inset:0;display:flex;flex-direction:column;gap:10px;
   padding:22px 14px;overflow:auto;background:#14292b;color:#ffedbf;
@@ -178,7 +178,8 @@
 #modal .six-admin>*{flex-shrink:0}
 #modal .six-chapters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #modal .six-confirm{
-  position:fixed;inset:0;display:grid;align-content:center;gap:20px;padding:30px;
+  position:fixed;inset:0;display:grid;align-content:safe center;justify-content:center;
+  grid-template-columns:minmax(0,420px);gap:14px;padding:20px;overflow:auto;
   background:#12292afb;z-index:10;
 }
 #modal #farm-game .six-playlist{z-index:7}

@@ -45,6 +45,7 @@ def run(browser):
         assert p.locator(".six-admin").is_visible()
 
     replay()
+    assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'Opening'
     p.evaluate("pick('[data-begin]'); handleBack()")
     assert p.evaluate("modal.open && line()") == mid
     assert not p.locator(".six-admin").count()
@@ -56,6 +57,10 @@ def run(browser):
     p.evaluate("pick('[data-begin]');pick('[data-restart]')")
     assert p.evaluate("line()") == initial
     assert p.evaluate("saveData()") == saved
+    assert p.locator('.six-pct').inner_text() == 'TEST'
+    assert p.locator('.six-pct progress').is_hidden()
+    assert p.locator('[data-exit]').get_attribute('aria-label') == 'Leave test'
+    assert not p.locator('[data-resume]').count()
 
     for stage,needle in [('calls','Call Ramya'),('visit','giant frog'),('shop','INDEPENDENCE MALL'),
                          ('portal','school in the window')]:
@@ -91,6 +96,16 @@ def run(browser):
     p.locator('.six-controls').get_by_text('Jarrod',exact=True).tap()
     assert p.evaluate("mode()") == "record"
     assert p.evaluate("saveData()") == saved
+    replay()
+    assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'College'
+    p.locator('[data-chapter=board]').tap()
+    assert p.get_by_role('button',name='Leave test',exact=True).filter(has_text='Leave test').count()
+    assert 'Save & leave' not in p.locator('.six-controls').inner_text()
+    replay()
+    p.locator('[data-chapter=nameless]').tap()
+    replay()
+    assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'College'
+    p.locator('.six-admin .six-primary').tap()
     p.evaluate("pick('[data-exit]')")
     p.clock.run_for(48)
     assert p.evaluate("restored()")

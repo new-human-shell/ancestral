@@ -3,6 +3,10 @@
   font:18px/1 var(--farm-pixel)
 }
 #modal .six-head .six-pct b{font-weight:400}
+#modal .six-head .six-pct[data-test]{
+  font-size:16px;color:#ffdf89;background:#1d3335;
+  border:1px solid #d8a85b;border-radius:4px;padding-block:4px
+}
 #modal .six-head .six-pct progress{
   display:block;width:43px;height:6px;border:0;background:#091222;accent-color:#89efda;
   appearance:none;-webkit-appearance:none
@@ -16,6 +20,7 @@
 @media(max-width:374px){
   #modal #farm-game.cartridge .six-head{gap:4px;padding-inline:5px}
   #modal .six-head .six-pct{flex-basis:34px;font-size:16px}
+  #modal .six-head .six-pct[data-test]{font-size:14px}
   #modal .six-head .six-pct progress{width:32px}
   #modal #farm-game.cartridge .six-head strong{font-size:20px}
   #modal #farm-game.cartridge .six-head small{font-size:15px}
