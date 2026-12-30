@@ -219,6 +219,11 @@ def run(browser):
       }
       const start=structuredClone(beforeGuest);
       start.college.tracks=start.college.tracks.filter(id=>id!=='yhwh');
+      // Rewind Yahweh's whole route, not just its recorded marker. A
+      // completed book legitimately resumes at its final recording.
+      delete start.college.books.yhwh;
+      if(start.college.tracks.length!==6||FarmSixCollegeGrid.recordedAll(start.college))
+        throw Error('Invalid unrecorded Yahweh fixture');
       unlock=false;loadFixture(start);
       // The required college grid is a self-contained story exception;
       // the external church/overworld identity remains locked.
@@ -226,10 +231,20 @@ def run(browser):
       const yhwh=panel().querySelector('[data-route=yhwh]');
       if(!yhwh||yhwh.disabled)throw Error('Church prerequisite blocks the college story');
       yhwh.click();tick();
-      if(!mode().startsWith('void-')||collegeSave().route!=='yhwh'||unlock!==false)throw Error('No temporary Yahweh college route');
+      if(mode()!=='void-arrival'||collegeSave().route!=='yhwh'||unlock!==false||
+         collegeSave().books.yhwh.term!==0||collegeSave().books.yhwh.at!==0||
+         collegeSave().tracks.includes('yhwh'))
+        throw Error('No temporary first-year Yahweh college route');
+      click('Find the clock');
+      if(mode()!=='void-walk'||unlock!==false)throw Error('Yahweh cannot walk without church unlock');
       const guests=FarmSixCollegeGrid.guests;
       if(guests.length<26||new Set(guests).size!==guests.length)throw Error('Incomplete roster');
       for(const id of FarmPeople.ids)if(core.includes(id)===guests.includes(id))throw Error('Wrong chapter '+id);
+      // The guest selection fixture must be a fresh eighth slot, not
+      // a cloned completed route with its recording marker removed.
+      const empty=beforeGuest.college;
+      if(empty.guest||empty.tracks.length!==7||guests.some(id=>Object.hasOwn(empty.books,id)))
+        throw Error('Guest fixture already has an eighth route');
       for(const id of guests.slice(1)){
         loadFixture(structuredClone(beforeGuest));step();
         for(let i=0;i<guests.indexOf(id);i++){key('ArrowRight');tick();}
