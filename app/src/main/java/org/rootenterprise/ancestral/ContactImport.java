@@ -5,10 +5,15 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.ThumbnailUtils;
 import android.net.Uri;
+import android.provider.ContactsContract;
 import android.provider.ContactsContract.Data;
 import android.provider.ContactsContract.CommonDataKinds.Email;
 import android.provider.ContactsContract.CommonDataKinds.Phone;
+import android.util.Base64;
 import android.webkit.WebView;
 
 import org.json.JSONArray;
@@ -69,7 +74,10 @@ final class ContactImport {
     }
     private String phoneBook() throws Exception {
         LinkedHashMap<Long,JSONObject> groups = new LinkedHashMap<>();
-        String[] fields = {Data.CONTACT_ID, Data.DISPLAY_NAME, Data.MIMETYPE, Data.DATA1, Data.DATA2};
+        String[] fields = {Data.CONTACT_ID, Data.DISPLAY_NAME, Data.MIMETYPE, Data.DATA1, Data.DATA2,
+                Data.PHOTO_THUMBNAIL_URI};
+        // Bound photo work and bridge size even for very large directories.
+        int photoBudget = 750000;
         try (Cursor c = host.getContentResolver().query(Data.CONTENT_URI, fields,
                 Data.MIMETYPE + " IN (?,?)", new String[]{Phone.CONTENT_ITEM_TYPE,Email.CONTENT_ITEM_TYPE},
                 Data.IS_SUPER_PRIMARY + " DESC, " + Data.IS_PRIMARY + " DESC")) {
@@ -80,6 +88,13 @@ final class ContactImport {
                 if (card == null) {
                     if (groups.size() >= 5000) throw new Exception();
                     card = new JSONObject().put("name",c.getString(1));
+                    if (photoBudget > 0 && c.getString(5) != null) {
+                        String photo = thumbnail(c.getString(5));
+                        if (photo != null) {
+                            card.put("photo", photo);
+                            photoBudget -= photo.length();
+                        }
+                    }
                     groups.put(id,card);
                 }
                 boolean phone = Phone.CONTENT_ITEM_TYPE.equals(c.getString(2));
@@ -90,6 +105,19 @@ final class ContactImport {
             }
         }
         return new JSONArray(groups.values()).toString();
+    }
+    private String thumbnail(String value) {
+        Uri uri = Uri.parse(value);
+        if (!"content".equals(uri.getScheme()) || !ContactsContract.AUTHORITY.equals(uri.getAuthority())) return null;
+        try (InputStream in = host.getContentResolver().openInputStream(uri)) {
+            Bitmap src = BitmapFactory.decodeStream(in);
+            if (src == null) return null;
+            Bitmap small = ThumbnailUtils.extractThumbnail(src, 72, 72, ThumbnailUtils.OPTIONS_RECYCLE_INPUT);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            boolean ok = small.compress(Bitmap.CompressFormat.JPEG, 78, out);
+            small.recycle();
+            return ok ? "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP) : null;
+        } catch (Exception denied) { return null; } // The number remains usable.
     }
     private String read(Uri file) throws Exception {
         try (InputStream in = host.getContentResolver().openInputStream(file)) {

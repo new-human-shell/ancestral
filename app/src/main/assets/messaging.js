@@ -92,12 +92,15 @@ const Inbox = (() => {
   }
 
   function receiveSmsIntent() {
-    if (!native?.takeSmsIntent || modal.open || document.hidden) return;
+    if (!native?.takeSmsIntent || (modal.open && !window.FarmSMS?.active()) || document.hidden || !FarmFamilyKeys.authorized()) return;
     let intent;
     try { intent = JSON.parse(native.takeSmsIntent()); } catch { return; }
     if (!intent) return;
     const phone = String(intent.phone || '').trim().slice(0,80);
     const body = String(intent.body || '').slice(0,6000);
+    if (window.FarmSMS && window.FarmGame?.isOpen() && !FarmLife.visiting && FarmFamilyKeys.authorized()) {
+      return FarmSMS.open(phone ? {phone} : null,body);
+    }
     if (phone) openCarrier(phone,body);
     else { navigate('messages'); composeCarrier(body); }
   }

@@ -3,7 +3,7 @@
 'use strict';
 window.FarmSystem=(()=>{
   const permissions={
-    microphone:['Microphone','Use your voice to write a draft in GPT.'],
+    microphone:['Microphone','Dictate in GPT or record voice notes in What?'],
     speech:['Speech recognition','Turn dictation into text. Apple may process speech when on-device recognition is unavailable.'],
     camera:['Camera','Take a photo with the phone camera.'],
     savePhotos:['Save photos','Save a picture to Photos. Ancestral won’t be able to read your photo library.'],

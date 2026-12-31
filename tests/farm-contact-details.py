@@ -16,7 +16,10 @@ def run(browser):
     page.set_default_timeout(6000)
     ev = page.evaluate
     ev("""() => {
-      window.drafts=[]; window.sent=[];
+      window.drafts=[]; window.sent=[];window.clients=[];
+      window.FarmSMS={open:p=>clients.push(['sms',p.phone])};
+      window.FarmEmail={open:p=>clients.push(['email',p.email])};
+      window.FarmWhat={open:p=>clients.push(['what',p.role])};
       window.PorchNative={draft:(to,line)=>drafts.push(['text',to]),email:(to,line)=>drafts.push(['email',to])};
       window.directoryPlayers=['ramya'];
       window.assignments=[
@@ -76,7 +79,9 @@ def run(browser):
     assert not ev('drafts.length') and not ev('sent.some(s=>s.op==="identity-assign")')
     choice('contact-phone').tap()
     choice('contact-email').tap()
-    assert ev('drafts') == [['text', '+12025550115'], ['email', 'rk+work@example.invalid']]
+    choice('contact-what').tap()
+    assert ev('clients') == [['sms', '+12025550115'], ['email', 'rk+work@example.invalid'], ['what', 'ramya']]
+    assert not ev('drafts.length')
     choice('contact-edit').tap()
     expect(page.locator('#invite-phone')).to_have_value('+12025550115')
     expect(page.locator('#invite-email')).to_have_value('rk+work@example.invalid')
@@ -143,4 +148,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or None) as browser:
             run(browser)
-    print('PASS authenticated Contacts, channel edits, system drafts, custom characters, privacy and Back')
+    print('PASS authenticated Contacts, channel edits, internal clients, custom characters, privacy and Back')

@@ -17,7 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.TreeMap;
 
 /** Let WebView stream selected media as Files without a JS bridge or media library access. */
-final class MediaChooser extends WebChromeClient {
+class MediaChooser extends WebChromeClient {
     private static final int PICK_MEDIA = 19;
     private static final String PHOTO_FOLDER = "application/vnd.ancestral.photo-folder";
     private final Activity host;

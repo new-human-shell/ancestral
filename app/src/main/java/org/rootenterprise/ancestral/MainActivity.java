@@ -56,7 +56,8 @@ public final class MainActivity extends Activity {
     private AccountDrawer accounts;
     private GPTBridge gpt;
     private SnippetFiles snippets;
-    private MediaChooser mediaChooser;
+    private VoiceMediaChooser mediaChooser;
+    private EmailClient emailClient;
     private SharedPreferences prefs;
     // An Activity may be recreated while a previous WebView is finishing a call.
     // Serialize all family reads and writes across bridges in this process.
@@ -83,12 +84,14 @@ public final class MainActivity extends Activity {
             handler.postDelayed(smsRefresh, 150);
         }
     };
-    private boolean observingSms, resumed;
+    private boolean observingSms;
+    private volatile boolean resumed;
     private boolean pendingBedtime, bedtimeReady;
     private static final int EXPORT = 12, IMPORT = 13, CONTACT = 14, READ_SMS = 15, SEND_SMS = 16, MAX = 2_000_000;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if(state==null)WhatAlerts.tap(this,getIntent());
         prefs = getSharedPreferences("homestead", MODE_PRIVATE);
         if (state != null) {
             String staged = state.getString("exportName", "");
@@ -119,7 +122,7 @@ public final class MainActivity extends Activity {
         web.getSettings().setBlockNetworkLoads(false); // LocalAssets enforces the endpoint allowlist and CSP.
         web.getSettings().setGeolocationEnabled(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        mediaChooser = new MediaChooser(this, web);
+        mediaChooser = new VoiceMediaChooser(this, web);
         web.setWebChromeClient(mediaChooser);
         // The first resume can precede script loading. Replay the current
         // state when the local page finishes, including after recreation.
@@ -142,6 +145,8 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(updates,"AncestralUpdates");
         porch=new PorchNative(this,web);
         web.addJavascriptInterface(porch,"PorchNative");
+        emailClient = new EmailClient(this,web,porch);
+        web.addJavascriptInterface(emailClient,"AncestralEmail");
         mailAlerts = new FamilyMailJob.Bridge(this,web);
         web.addJavascriptInterface(mailAlerts,"AncestralMail");
         foosballAlerts = new FoosballJob.Bridge(this,web);
@@ -164,6 +169,7 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        WhatAlerts.tap(this,intent);
         String invite = FoosballJob.openId(this,intent);
         if (invite != null) {
             pendingFoosball = invite;
@@ -410,6 +416,7 @@ public final class MainActivity extends Activity {
             return CarrierSms.thread(MainActivity.this, phone);
         }
         @JavascriptInterface public String sendSms(String phone, String body) {
+            if(!resumed||isFinishing()||isDestroyed())return "Return to Ancestral to send this text.";
             return CarrierSms.send(MainActivity.this, phone, body, -1);
         }
         @JavascriptInterface public void openSms(String phone, String body) {
@@ -700,6 +707,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(emailClient!=null&&emailClient.result(request,result,data))return;
         if (mediaChooser != null && mediaChooser.result(request, result, data)) return;
         if (request == InviteContacts.PICK) { inviteContacts.result(result,data); return; }
         if (request == ContactImport.FILE) { contactImport.result(result,data); return; }
@@ -797,6 +805,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request,permissions,results);
+        if(mediaChooser!=null&&mediaChooser.permission(request))return;
         if (request == SignInTexts.PERMISSION) { SignInTexts.permissionResult(this); return; }
         if (request == InviteContacts.ALLOW) { inviteContacts.permission(); return; }
         if (request == ContactImport.BOOK) { contactImport.permission(); return; }
@@ -810,6 +819,7 @@ public final class MainActivity extends Activity {
             if (foosballAlerts != null) foosballAlerts.permissionResult();
             return;
         }
+        if(request==WhatAlerts.PERMISSION){if(mailAlerts!=null)mailAlerts.whatPermission();return;}
         if (request == FamilyMailJob.PERMISSION) {
             if (mailAlerts != null) mailAlerts.permissionResult();
             return;
@@ -840,6 +850,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed=true;
+        if(mediaChooser!=null)mediaChooser.resume();
         SignInTexts.resume(this,porch);
         if(gpt!=null)gpt.resume();
         syncPorchVisibility();
@@ -854,6 +865,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         resumed=false;
+        if(mediaChooser!=null)mediaChooser.pause();
         closeZooVoice();
         if(gpt!=null)gpt.pause();
         syncPorchVisibility();
@@ -872,6 +884,7 @@ public final class MainActivity extends Activity {
         if(gpt!=null)gpt.destroy();
         clearClip();
         if(mailbox!=null)mailbox.close();
+        if(emailClient!=null)emailClient.close();
         if(porch!=null)porch.close();
         if(updates!=null)updates.close();
         if(capabilities!=null)capabilities.close();
@@ -880,6 +893,7 @@ public final class MainActivity extends Activity {
             web.removeJavascriptInterface("AncestralNative");
             web.removeJavascriptInterface("PorchNative");
             web.removeJavascriptInterface("AncestralMail");
+            web.removeJavascriptInterface("AncestralEmail");
             web.removeJavascriptInterface("AncestralFoosball");
             web.removeJavascriptInterface("AncestralUpdates");
             web.removeJavascriptInterface("Plan");

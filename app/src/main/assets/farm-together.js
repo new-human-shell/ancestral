@@ -420,7 +420,13 @@ window.FarmTogether=(()=>{
     if(!info.restoring)FarmGame.note('You’re '+title(state.as),2.5);
     flush();
   }
+  function what(op,fields={}){
+    if(!familyActive()||!state.accountId||FarmLife.visiting||!/^what-(list|lookup|send|ack|thread|settings|media)$/.test(op))
+      throw Error('Sign in with your own Ancestral account to use What?');
+    return api(op,fields);
+  }
   function familyLeave(send=true){
+    window.AncestralMail?.whatConfigure?.('','');
     FarmFollow.end('',false);
     if(!state?.family)return;
     window.FarmFoosball?.reset();
@@ -441,6 +447,7 @@ window.FarmTogether=(()=>{
     window.FarmDirectory?.refresh();
   }
   function forgetFamily(){
+    window.AncestralMail?.whatConfigure?.('','');
     const id=state?.family?state.cacheId:savedView();
     if(state?.family)familyLeave(false);
     if(!id)return;
@@ -825,5 +832,5 @@ window.FarmTogether=(()=>{
     navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='porch-open'&&paired()){wake();FarmMessages.open();}});
   }
   window.addEventListener('load',boot,{once:true});
-  return {menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,tiltNote,tiltHost,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
+  return {what,menu,inbox,unread,thread,members,removable,pose,contact,motion,transport,foosball,foosballAlerts,tiltNote,tiltHost,familyEnter,familyLeave,forgetFamily,familyCacheId,familyActive,tabletActive,playOnly:()=>!!state?.playOnly&&familyActive(),guests,choosePeer,active:paired,worldId,flush,background,foreground,talk,letters,peerRole,companion,remembered,partner:key=>members().includes(key)};
 })();

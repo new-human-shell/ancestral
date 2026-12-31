@@ -134,12 +134,40 @@ def run(browser):
     # Another player's independently imported number cannot use the owner's family book.
     ev("""()=>{
         closeModal();FarmKin.start('mei');
-        localStorage.setItem(FarmLife.keyFor(FarmLife.profile)+'.private-imports',JSON.stringify([
+        window.meiLegacy=FarmLife.keyFor(FarmLife.profile);
+        localStorage.setItem(meiLegacy+'.private-imports',JSON.stringify([
+            {id:'import:legacy',name:'Old seat',phone:'+12025550198'}
+        ]));
+        localStorage.setItem(FarmCards.bookKey()+'.private-imports',JSON.stringify([
             {id:'import:mine',name:'Mark',phone:'+12025550101'}
         ]));
     }""")
     saved()
     assert ev("FarmLife.role==='mei'") and not face('import:mine')
+    assert not ev("FarmPeople.list().some(c=>c.id==='import:legacy')")
+    # Identical character on a shared phone. Changing accounts separates
+    # favorites and contacts, reconnecting the same account restores them.
+    ev("""()=>{
+      closeModal();
+      window.setBookOwner=(account,device)=>{
+        const view='family.'+'f'.repeat(32)+'.mei.'+account.repeat(32)+'.'+device.repeat(64);
+        localStorage.setItem('ancestral.family-view.v1',view);
+        FarmTogether.familyCacheId=()=>view;
+        FarmFamilyKeys.seat=()=> 'mei';
+      };
+      setBookOwner('1','a');
+    }""")
+    assert ev("!FarmPeople.list().length")
+    ev("""()=>{
+      const key=FarmCards.bookKey();
+      localStorage.setItem(key+'.private-imports',JSON.stringify([{id:'import:private',name:'My contact',phone:'+12025550101'}]));
+      localStorage.setItem(key+'.private-directory',JSON.stringify({favourites:['potential:import:private']}));
+    }""")
+    assert ev("FarmPeople.list()[0].favorite")
+    ev("setBookOwner('2','a')")
+    assert ev("!FarmPeople.list().length")
+    ev("setBookOwner('1','b')")
+    assert ev("FarmPeople.list()[0].favorite && FarmPeople.list()[0].name==='My contact'")
     assert not errors, errors
     p.close()
 

@@ -106,3 +106,7 @@ npm run package
 ```
 
 For a Nix build use `nix build .#ancestral` or `nix build .#ancestral-tty`. The Nix recipe uses the system Electron and the same web publisher directly, without npm. To update the three distro pins after a release, run `python3 desktop/linux/pin.py ../nix ../wnix ../ix` from Ancestral with the matching checkouts present. Review and commit each pin in its own repository.
+
+## Communication
+
+Android SMS uses the carrier, and Email connects directly to IMAP and SMTP. On iOS both use the in-app system composers. Browser and Linux builds hand drafts to the configured handler. What? chats use the signed-in Ancestral account. Android also supports periodic background checks. Voice notes require a supported microphone and media recorder.

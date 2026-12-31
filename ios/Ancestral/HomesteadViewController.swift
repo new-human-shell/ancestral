@@ -109,7 +109,7 @@ private struct FamilyStore: Codable {
 }
 
 final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply,
-                                    UIDocumentPickerDelegate, CNContactPickerDelegate, MFMessageComposeViewControllerDelegate {
+                                    UIDocumentPickerDelegate, CNContactPickerDelegate, MFMessageComposeViewControllerDelegate, MFMailComposeViewControllerDelegate {
     private var web: WKWebView!
     private var record: RecordPlayer?
     private let agent = Agent()
@@ -677,6 +677,16 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             picker.delegate = selection
             picker.predicateForEnablingContact = NSPredicate(format:"phoneNumbers.@count > 0 OR emailAddresses.@count > 0")
             present(picker,animated:true)
+        case "emailCompose" where args.count == 1 && message.webView === web:
+            guard presentedViewController == nil, UIApplication.shared.applicationState == .active else { return }
+            guard MFMailComposeViewController.canSendMail() else {
+                toast("Set up an account in Apple Mail, then try again.")
+                return
+            }
+            let composer = MFMailComposeViewController()
+            composer.mailComposeDelegate = self
+            if !args[0].isEmpty { composer.setToRecipients([args[0]]) }
+            present(composer,animated:true)
         case "sms" where args.count == 2: compose(to:args[0],body:args[1])
         case "openBook" where args.count == 1 && message.webView === web:
             let editions = ["B0HNQ23QKT","B0HNTRXTLP","B0HNR3B4MB","B0HVR5ZZS4","B0HVQT2XPZ","0465053734"]
@@ -1111,10 +1121,22 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         composer.body=body
         present(composer,animated:true)
     }
+    func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
+        controller.dismiss(animated:true) { [weak self] in
+            if result == .failed { self?.toast("Mail could not send your email.") }
+            if result == .sent { self?.toast("Queued in Mail.") }
+            if result == .saved { self?.toast("Draft saved in Mail.") }
+        }
+    }
+
     func messageComposeViewController(_ controller:MFMessageComposeViewController,didFinishWith result:MessageComposeResult) {
         let draft = invitationDraft
         invitationDraft = nil
         controller.dismiss(animated:true) { [weak self] in
+            if draft == nil {
+                let status = result == .sent ? "sent" : (result == .failed ? "failed" : "cancelled")
+                self?.call("window.FarmSMS?.composeResult?.(status)", ["status":status])
+            }
             if result == .failed, let draft {
                 self?.offerDraft("Messages couldn’t send this text", recipient:draft.recipient, text:draft.text)
             } else if result == .failed { self?.toast("Messages could not send this text.") }
@@ -1329,12 +1351,22 @@ private final class ContactSelection: NSObject, CNContactPickerDelegate {
     init(_ done: @escaping ([[String:String]]) -> Void) { self.done = done }
     func contactPickerDidCancel(_ picker: CNContactPickerViewController) { done([]) }
     func contactPicker(_ picker: CNContactPickerViewController, didSelect contacts: [CNContact]) {
+        var photoBudget = 750000
         done(contacts.map { contact in
             let mobile = contact.phoneNumbers.first { $0.label == CNLabelPhoneNumberMobile || $0.label == CNLabelPhoneNumberiPhone }
             let email = contact.emailAddresses.first.map { $0.value as String } ?? ""
-            return ["name":CNContactFormatter.string(from:contact,style:.fullName) ?? "",
+            var card = ["name":CNContactFormatter.string(from:contact,style:.fullName) ?? "",
                     "phone":(mobile ?? contact.phoneNumbers.first)?.value.stringValue ?? "",
                     "email":email]
+            if photoBudget > 0, contact.isKeyAvailable(CNContactThumbnailImageDataKey),
+               let data = contact.thumbnailImageData, let image = UIImage(data:data),
+               let thumb = image.preparingThumbnail(of:CGSize(width:72,height:72)),
+               let bytes = thumb.jpegData(compressionQuality:0.78) {
+                let photo = "data:image/jpeg;base64," + bytes.base64EncodedString()
+                card["photo"] = photo
+                photoBudget -= photo.utf8.count
+            }
+            return card
         })
     }
 }

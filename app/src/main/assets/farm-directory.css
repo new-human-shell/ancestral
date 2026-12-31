@@ -143,3 +143,40 @@ body.farm-active #modal .directory-contacts .directory-entry small.directory-add
 @media(min-width:500px) and (max-height:490px){
  #modal .number-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Selected phone contacts share one private address book across the apps. */
+.contact-heading,.contact-picture{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 14px}
+.contact-heading .directory-face,.contact-heading .directory-face>*,
+.contact-picture img{width:72px;height:72px;object-fit:cover;margin:0;image-rendering:pixelated}
+.contact-heading .directory-face{font:44px var(--farm-pixel)}
+.contact-heading button,.contact-picture button,.contact-preview button{
+  background:#ffe7b0;color:#493127;border:2px solid #79543a;min-height:44px;padding:5px 8px;
+  font:20px/1 var(--farm-pixel);cursor:pointer
+}
+.contact-heading button[aria-pressed=true]{background:#ffcf5c}
+.contact-picture [data-photo=pick]{display:flex;align-items:center;gap:8px}
+.contact-picture [hidden]{display:none}
+.directory-details>[data-choice=contact-what]{grid-area:auto;background:#15785b}
+.directory-contacts .directory-entry[data-choice^="potential-"] .directory-face{position:relative}
+.directory-row[data-starred] [data-choice^="potential-"] .directory-face::after{
+  content:'★';position:absolute;right:-5px;bottom:-4px;color:#ffd75c;background:#6b431f;font:16px/18px sans-serif
+}
+.contact-preview{display:grid;gap:8px}
+.contact-preview>div{display:flex;gap:6px}
+#modal .contact-preview input[type=search]{flex:1;min-width:0;width:0;font:20px/1 var(--farm-pixel)}
+.contact-preview>section{max-height:40dvh;overflow:auto;overscroll-behavior:contain}
+.contact-preview label{cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px;min-height:50px;
+  background:#fff2cc;color:#493127;border-bottom:2px solid #d1a86e;font:22px/1 var(--farm-pixel)}
+.contact-preview label:has(:checked){background:#c7ebc5}
+.contact-preview label img{width:36px;height:36px;object-fit:cover;image-rendering:pixelated}
+#modal .contact-preview input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:#236347;flex:none;margin:0}
+.contact-preview span{overflow-wrap:anywhere}
+body.farm-active #modal[data-kind=life-contact-add] .little-life .contact-preview small{display:block;font:500 14px/1.4 system-ui,sans-serif;color:#214c47}
+#modal[data-kind=life-contact-add] .field>span{font-size:18px;line-height:1}
+.directory-contacts:has([data-choice=new-contact]) .directory-tools{grid-template-columns:1fr 1fr .8fr}
+#modal[data-kind=life-saved] .directory-row:has(.directory-view){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0}
+#modal[data-kind=life-saved] .directory-entry{grid-row:1/3}
+#modal[data-kind=life-saved] .directory-view+.directory-view{border-top:2px solid #d1a86e}
+#modal[data-kind=life-saved] .directory-row:not(:has(.directory-view+.directory-view)) .directory-view{grid-row:1/3}
+.contact-preview button:disabled,.contact-preview~.life-actions button:disabled{opacity:.58}
+@media(max-height:450px){.contact-preview>section{max-height:32dvh}}

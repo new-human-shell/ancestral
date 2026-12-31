@@ -1,0 +1,265 @@
+package org.rootenterprise.ancestral;
+
+import android.accounts.AccountManager;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.text.InputType;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.widget.EditText;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.mail.AuthenticationFailedException;
+import javax.mail.internet.AddressException;
+import org.json.JSONObject;
+
+/** Device-only credentials, drafts and picker grants. Only native code sees the app password. */
+final class EmailClient {
+    private static final int ACCOUNT=3710, ATTACH=3711, SAVE=3712;
+    private static final String STORE="ancestral.internet-mail.v1";
+    private final Activity host;
+    private final WebView web;
+    private final PorchNative porch;
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private final SharedPreferences prefs;
+    private Request picker;
+    private Upload upload;
+    private volatile boolean closed;
+
+    EmailClient(Activity host,WebView web,PorchNative porch){
+        this.host=host;this.web=web;this.porch=porch;
+        prefs=host.getSharedPreferences(STORE,Context.MODE_PRIVATE);
+    }
+
+    private boolean local(){
+        return !closed&&!host.isFinishing()&&!host.isDestroyed()&&LocalAssets.HOME.equals(web.getUrl());
+    }
+    private static synchronized SecretKey key() throws Exception{
+        KeyStore store=KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if(store.containsAlias(STORE))return (SecretKey)store.getKey(STORE,null);
+        KeyGenerator generator=KeyGenerator.getInstance("AES","AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(STORE,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256).build());
+        return generator.generateKey();
+    }
+    private JSONObject load(String slot) throws Exception{
+        String value=prefs.getString(slot,null);
+        if(value==null)return null;
+        String[] pieces=value.split("[.]");
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(pieces[0],Base64.NO_WRAP)));
+        cipher.updateAAD(slot.getBytes(StandardCharsets.UTF_8));
+        return new JSONObject(new String(cipher.doFinal(Base64.decode(pieces[1],Base64.NO_WRAP)),StandardCharsets.UTF_8));
+    }
+    private void save(String slot,JSONObject data) throws Exception{
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE,key());
+        cipher.updateAAD(slot.getBytes(StandardCharsets.UTF_8));
+        String stored=Base64.encodeToString(cipher.getIV(),Base64.NO_WRAP)+"."+
+            Base64.encodeToString(cipher.doFinal(data.toString().getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
+        if(!prefs.edit().putString(slot,stored).commit())throw new InternetMail.Problem("Check available storage and try again.");
+    }
+    private String scope(String role){
+        try{
+            String session=porch.playerRead("session");
+            return EmailScope.resolve(role,session,"".equals(session)?porch.playerRead("legacy"):null);
+        }catch(Exception unavailable){return "";}
+    }
+
+    private static final class Upload {
+        final Uri uri;
+        final String name,mime,owner,id=UUID.randomUUID().toString();
+        Upload(String owner,Uri uri,String name,String mime){
+            this.owner=owner;this.uri=uri;this.name=InternetMail.cleanName(name);
+            this.mime=mime!=null&&mime.matches("[A-Za-z0-9.+_-]+/[A-Za-z0-9.+_-]+")?mime:"application/octet-stream";
+        }
+    }
+    private Upload attachment(String owner,Uri uri) throws Exception {
+        if(!"content".equals(uri.getScheme())||host.checkUriPermission(uri,android.os.Process.myPid(),
+            android.os.Process.myUid(),Intent.FLAG_GRANT_READ_URI_PERMISSION)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+            throw new InternetMail.Problem("Select a file this device can read.");
+        String name="attachment";
+        try(Cursor row=host.getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)){
+            if(row!=null&&row.moveToFirst()){
+                name=row.getString(0);
+                if(row.getLong(1)>InternetMail.FILE_LIMIT)throw new InternetMail.Problem("Choose a file up to 12 MB.");
+            }
+        }
+        return new Upload(owner,uri,name,host.getContentResolver().getType(uri));
+    }
+
+    private final class Request {
+        final String id,role,owner,op;
+        final JSONObject data;
+        Request(String id,String role,String op,JSONObject data){
+            this.id=id;this.role=role;this.owner=scope(role);this.op=op;this.data=data;
+        }
+        void verifyOwner() throws InternetMail.Problem{
+            if(closed||owner.isEmpty()||!owner.equals(scope(role)))throw new InternetMail.Problem("Sign in again to open Email.");
+        }
+        void answer(JSONObject result,String error){
+            if(closed)return;
+            String payload=JSONObject.quote(result==null?"{}":result.toString()).replace("\u2028","\\u2028").replace("\u2029","\\u2029");
+            host.runOnUiThread(()->{
+                if(local())web.evaluateJavascript("window.FarmEmail?.receive("+JSONObject.quote(id)+","+JSONObject.quote(error)+",JSON.parse("+payload+"))",null);
+            });
+        }
+        void cancel(){answer(null,"Canceled");}
+        void launch(Intent intent,int code){
+            if(picker!=null){answer(null,"Finish choosing the previous file first.");return;}
+            try{picker=this;host.startActivityForResult(intent,code);}
+            catch(RuntimeException unavailable){picker=null;answer(null,"That picker isn’t available on this phone.");}
+        }
+        void start(){
+            if(!local())return;
+            if(owner.isEmpty()){answer(null,"Sign in to Ancestral first.");return;}
+            switch(op){
+                case "google":
+                    launch(AccountManager.newChooseAccountIntent(null,null,new String[]{"com.google"},null,null,null,null),ACCOUNT);
+                    break;
+                case "help":
+                    try{
+                        host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://myaccount.google.com/apppasswords")));
+                        answer(null,"");
+                    }catch(RuntimeException unavailable){answer(null,"Open myaccount.google.com/apppasswords in your browser.");}
+                    break;
+                case "attach":
+                    launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),ATTACH);
+                    break;
+                case "download":
+                    launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,InternetMail.cleanName(data.optString("name"))),SAVE);
+                    break;
+                case "connect":
+                    try{new InternetMail(data);}
+                    catch(Exception invalid){answer(null,"Check the address and server names.");return;}
+                    EditText secret=new EditText(host);
+                    secret.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                    secret.setHint("App password");
+                    secret.setSaveEnabled(false);
+                    if(android.os.Build.VERSION.SDK_INT>=26)secret.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+                    new AlertDialog.Builder(host).setTitle(data.optString("address"))
+                        .setMessage("Use an app password for "+data.optString("imap")+" and "+data.optString("smtp")+".")
+                        .setView(secret).setNegativeButton("Cancel",(dialog,button)->cancel()).setOnCancelListener(dialog->cancel())
+                        .setPositiveButton("Connect",(dialog,button)->{
+                            String value=secret.getText().toString();
+                            secret.setText("");
+                            if(value.trim().isEmpty()){answer(null,"Enter an app password.");return;}
+                            execute(null,"imap.gmail.com".equals(data.optString("imap"))?value.replace(" ",""):value);
+                        }).show();
+                    break;
+                default:execute(null,null);
+            }
+        }
+        void execute(Uri uri,String password){
+            if(closed)return;
+            worker.execute(()->{
+                try{
+                    verifyOwner();
+                    JSONObject result=process(uri,password);
+                    verifyOwner();
+                    answer(result,"");
+                }catch(InternetMail.Problem e){answer(null,e.getMessage());}
+                catch(AuthenticationFailedException e){answer(null,"Sign-in failed. Check your address and app password.");}
+                catch(AddressException e){answer(null,"Check every recipient address.");}
+                catch(Exception e){
+                    answer(null,op.equals("send")?"Delivery uncertain. Check Sent before retrying.":"Couldn’t reach your mailbox. Check the connection or reconnect in Account.");
+                }
+            });
+        }
+        JSONObject process(Uri uri,String password) throws Exception {
+            String draft=owner+".draft";
+            if("disconnect".equals(op)){
+                if(!prefs.edit().remove(owner).remove(draft).commit())throw new InternetMail.Problem("Couldn't remove account. Try again.");
+                upload=null;
+                return new JSONObject();
+            }
+            if("connect".equals(op)){
+                JSONObject settings=new JSONObject().put("address",data.getString("address")).put("imap",data.getString("imap"))
+                    .put("smtp",data.getString("smtp")).put("port",data.getInt("port")).put("password",password);
+                InternetMail client=new InternetMail(settings,this::verifyOwner);
+                JSONObject result=client.read("verify",data,null);
+                verifyOwner();
+                save(owner,settings);
+                return result;
+            }
+            JSONObject account=load(owner);
+            if("status".equals(op))return new JSONObject().put("address",account==null?"":account.getString("address"))
+                .put("draft",prefs.contains(draft));
+            if(account==null)throw new InternetMail.Problem("Connect your email first.");
+            if("draft".equals(op))return load(draft);
+            if("save".equals(op)){save(draft,data);return new JSONObject();}
+            if("discard".equals(op)){prefs.edit().remove(draft).apply();return new JSONObject();}
+            if("attach".equals(op)){
+                upload=attachment(owner,uri);
+                return new JSONObject().put("id",upload.id).put("name",upload.name);
+            }
+            InternetMail client=new InternetMail(account,this::verifyOwner);
+            if("send".equals(op)){
+                Upload selected=null;
+                byte[] content=null;
+                if(!data.optString("file").isEmpty()){
+                    selected=upload;
+                    if(selected==null||!selected.owner.equals(owner)||!selected.id.equals(data.getString("file")))
+                        throw new InternetMail.Problem("Please select the attachment again.");
+                    content=InternetMail.bytes(host.getContentResolver().openInputStream(selected.uri),InternetMail.FILE_LIMIT);
+                }
+                verifyOwner();
+                client.send(data,content,selected==null?null:selected.name,selected==null?null:selected.mime);
+                upload=null;
+                if(data.optBoolean("saved"))prefs.edit().remove(draft).apply();
+                return new JSONObject();
+            }
+            if("download".equals(op)){
+                if(!"content".equals(uri.getScheme())||host.checkUriPermission(uri,android.os.Process.myPid(),
+                    android.os.Process.myUid(),Intent.FLAG_GRANT_WRITE_URI_PERMISSION)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    throw new InternetMail.Problem("Choose a writable destination.");
+                try(OutputStream out=host.getContentResolver().openOutputStream(uri,"w")){return client.read(op,data,out);}
+            }
+            return client.read(op,data,null);
+        }
+    }
+
+    @JavascriptInterface public void request(String id,String owner,String op,String json){
+        if(closed||id==null||!id.matches("[0-9-]{1,40}")||owner==null||!owner.matches("[a-z0-9]{1,64}")||
+            op==null||json==null||json.length()>600000)return;
+        try{
+            Request request=new Request(id,owner,op,new JSONObject(json));
+            host.runOnUiThread(request::start);
+        }catch(Exception ignored){}
+    }
+    boolean result(int request,int result,Intent data){
+        if(request!=ACCOUNT&&request!=ATTACH&&request!=SAVE)return false;
+        Request task=picker;
+        picker=null;
+        if(task==null||!local())return true;
+        if(result!=Activity.RESULT_OK||data==null){task.cancel();return true;}
+        if(request==ACCOUNT){
+            try{task.verifyOwner();task.answer(new JSONObject().put("address",data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)),"");}
+            catch(Exception e){task.cancel();}
+        }else if(data.getData()!=null)task.execute(data.getData(),null);
+        else task.cancel();
+        return true;
+    }
+    void close(){closed=true;picker=null;worker.shutdownNow();}
+}

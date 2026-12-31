@@ -94,6 +94,7 @@
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
     githubSetup:()=>send('githubSetup'),
     openSms:(phone,body)=>send('sms',phone,body),
+    composeEmail:address=>send('emailCompose',address),
     openDialer:phone=>send('phonePrompt',phone),
     openCamera:()=>send('camera'),
     clipPart:(ext,offset,size,raw)=>send('clipPart',ext,String(offset),String(size),raw),

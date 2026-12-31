@@ -26,7 +26,8 @@ android_ports = {
     'AppUpdates': 'check install',
     'ChatAssistant': 'command',
     'DeviceTools': 'request',
-    'FamilyMailJob': 'configure enabled',
+    'EmailClient': 'request',
+    'FamilyMailJob': 'configure enabled whatConfigure whatEnabled whatRefresh',
     'FolderStream': 'acknowledgeBatch cancel open pick pickForTool',
     'FoosballJob': 'configure enabled notify',
     'GPTBridge': 'chooseCover compose copy openEclipse openRecord playRecord recordFrame start stop stopRecord',
@@ -35,7 +36,7 @@ android_ports = {
     'PorchNative': 'checkout copy draft email request reviewSignIn share signInTexts signInTextsAsked signInTextsEnabled',
     'SnippetFiles': 'exportFile importFile',
 }
-ios_ports = 'agent appPermissions bedtime camera clipPart contact contacts export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord website wobot'
+ios_ports = 'agent appPermissions bedtime camera clipPart contact contacts emailCompose export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchReview porchShare recordFrame release savePhotos sms speech stopRecord website wobot'
 
 
 def check_ports(java_files, swift):

@@ -164,10 +164,11 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
 
     @MainActor func porch(_ raw: String) async -> (Int,[String:Any]) {
         let offline = ["error":"No signal. Try again."]
-        guard raw.utf8.count <= 6144,
+        guard raw.utf8.count <= 180224,
               let url = URL(string:"https://thedynamiclinker.com/yhwh/ios/ancestral/api/together") else { return (0,offline) }
         let body = Data(raw.utf8)
-        guard (try? JSONSerialization.jsonObject(with:body)) is [String:Any] else { return (0,offline) }
+        guard let packet = (try? JSONSerialization.jsonObject(with:body)) as? [String:Any],
+              body.count <= 6144 || (packet["op"] as? String) == "what-send" else { return (0,offline) }
         var request = URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12)
         request.httpMethod = "POST"
         request.httpShouldHandleCookies = false

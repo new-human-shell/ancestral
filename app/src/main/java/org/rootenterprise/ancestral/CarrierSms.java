@@ -113,18 +113,24 @@ final class CarrierSms {
 
     static String senders(Context c) {
         JSONArray rows = new JSONArray();
-        if (!held(c)) return rows.toString();
+        // Android also grants read-only history on some phones. Only the SMS
+        // role holder writes the provider and marks texts read.
+        if (c.checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return "null";
         Set<Long> threads = new HashSet<>();
         try (Cursor cursor = c.getContentResolver().query(Telephony.Sms.CONTENT_URI,
-                new String[]{"thread_id","address","date","read"}, "type IN (1,2,4,5,6)", null, "date DESC, _id DESC")) {
-            if (cursor == null) return rows.toString();
+                new String[]{"thread_id","address","date","read","body","type"}, "type IN (1,2,4,5,6)", null, "date DESC, _id DESC")) {
+            if (cursor == null) return "null";
             while (cursor.moveToNext() && rows.length() < 250) {
                 String address = cursor.getString(1);
                 if (address == null || !threads.add(cursor.getLong(0))) continue;
+                String text = cursor.getString(4);
+                if (text != null && text.length() > 120)
+                    text = text.substring(0, Character.isHighSurrogate(text.charAt(119)) ? 119 : 120);
                 rows.put(new JSONObject().put("phone", address).put("time",cursor.getLong(2))
-                        .put("unread",cursor.getInt(3) == 0));
+                        .put("preview",text).put("type",cursor.getInt(5))
+                        .put("unread",cursor.getInt(3) == 0 && cursor.getInt(5) == Telephony.Sms.MESSAGE_TYPE_INBOX));
             }
-        } catch (Exception denied) { return "[]"; }
+        } catch (Exception denied) { return "null"; }
         return rows.toString();
     }
 
@@ -169,7 +175,8 @@ final class CarrierSms {
             SmsManager manager = subId >= 0 ? SmsManager.getSmsManagerForSubscriptionId(subId) : SmsManager.getDefault();
             ArrayList<String> parts = manager.divideMessage(body);
             if (parts.isEmpty()) return "Write a message first.";
-            ArrayList<PendingIntent> callbacks = null;
+            ArrayList<PendingIntent> callbacks = new ArrayList<>();
+            long id = -1;
             if (held(c)) {
                 ContentValues values = new ContentValues();
                 values.put("address", phone);
@@ -181,29 +188,29 @@ final class CarrierSms {
                 if (chosen >= 0) values.put("sub_id", chosen);
                 row = c.getContentResolver().insert(Telephony.Sms.Outbox.CONTENT_URI, values);
                 if (row == null) return "Could not save the outgoing SMS. Your draft is still here.";
-                long id = ContentUris.parseId(row);
-                Set<String> waiting = new HashSet<>();
-                callbacks = new ArrayList<>();
-                for (int part = 0; part < parts.size(); part++) {
-                    waiting.add(String.valueOf(part));
-                    Uri token = new Uri.Builder().scheme("ancestral-result").authority("sms").appendPath(attempt)
-                            .appendPath(String.valueOf(id)).appendPath(String.valueOf(part)).build();
-                    Intent result = new Intent(c, SmsResultReceiver.class).setAction(SENT_ACTION).setData(token);
-                    callbacks.add(PendingIntent.getBroadcast(c, 0, result, PendingIntent.FLAG_IMMUTABLE));
-                }
-                if (!pending(c).edit().putStringSet(attempt, waiting).commit())
-                    throw new IllegalStateException("Could not save SMS tracking");
+                id = ContentUris.parseId(row);
             }
-            if (parts.size() == 1) manager.sendTextMessage(phone, null, body,
-                    callbacks == null ? null : callbacks.get(0), null);
+            // Android owns the sent row when we're not the default. Still
+            // collect every part's result, including when READ_SMS is denied.
+            Set<String> waiting = new HashSet<>();
+            for (int part = 0; part < parts.size(); part++) {
+                waiting.add(String.valueOf(part));
+                Uri token = new Uri.Builder().scheme("ancestral-result").authority("sms").appendPath(attempt)
+                        .appendPath(String.valueOf(id)).appendPath(String.valueOf(part)).build();
+                Intent result = new Intent(c, SmsResultReceiver.class).setAction(SENT_ACTION).setData(token);
+                callbacks.add(PendingIntent.getBroadcast(c, 0, result, PendingIntent.FLAG_IMMUTABLE));
+            }
+            if (!pending(c).edit().putStringSet(attempt, waiting).commit())
+                throw new IllegalStateException("Could not save SMS tracking");
+            if (parts.size() == 1) manager.sendTextMessage(phone, null, body, callbacks.get(0), null);
             else manager.sendMultipartTextMessage(phone, null, parts, callbacks, null);
             return "Submitted to Android";
         } catch (RuntimeException failed) {
             if (row != null) {
                 try { setType(c, ContentUris.parseId(row), Telephony.Sms.MESSAGE_TYPE_FAILED, 0); }
                 catch (RuntimeException ignored) {}
-                pending(c).edit().remove(attempt).apply();
             }
+            pending(c).edit().remove(attempt).apply();
             return "Android could not send this text. Check SMS access and your SIM.";
         }
     }
@@ -234,8 +241,11 @@ final class CarrierSms {
         }
         try {
             long id = Long.parseLong(token.getPathSegments().get(1));
-            setType(c,id,result == Activity.RESULT_OK ? Telephony.Sms.MESSAGE_TYPE_SENT : Telephony.Sms.MESSAGE_TYPE_FAILED,
+            if (id >= 0) setType(c,id,result == Activity.RESULT_OK ? Telephony.Sms.MESSAGE_TYPE_SENT : Telephony.Sms.MESSAGE_TYPE_FAILED,
                     result == Activity.RESULT_OK ? 0 : result);
+            if (result != Activity.RESULT_OK || c.checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED)
+                android.widget.Toast.makeText(c, result == Activity.RESULT_OK ? "SMS sent." :
+                    "SMS failed. Check your SIM and signal.", android.widget.Toast.LENGTH_LONG).show();
         } finally { prefs.edit().remove(attempt).apply(); }
     }
 

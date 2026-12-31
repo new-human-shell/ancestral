@@ -60,10 +60,58 @@ def run(browser):
     # An import callback that arrives after leaving the dialog is ignored.
     ev("FarmContactImport.receive('expired',[{name:'Late',email:'late@example.org'}])")
     assert not ev('modal.open')
+    # Android hands the preview multiple rows. Save only selected entries,
+    # without allowing sign-in, and restore the exact caller and its draft.
+    ev("""()=>{
+      window.grants=[]; window.afterImport=[];
+      FarmInvites.saved=FarmInvites.contacts=(...args)=>grants.push(args);
+      AncestralNative.importPeople=(token,file)=>FarmContactImport.receive(token,[
+        {name:'Zoe',phone:'(202) 555-0180',email:'zoe@example.org'},
+        {name:'Do not save',email:'leave-out@example.org'}
+      ]);
+      FarmPage.show('Compose','<textarea id="draft">unsent</textarea>');
+      window.oldDraft=document.querySelector('#draft');
+      FarmPeople.importContacts(rows=>afterImport.push(rows));
+    }""")
+    choice('phone')
+    assert p.locator('[data-choice=contact-import]').is_disabled()
+    p.fill('.contact-preview [type=search]','zoe')
+    p.tap('.contact-preview label')
+    choice('import')
+    assert ev("document.querySelector('#draft')===oldDraft&&oldDraft.value==='unsent'")
+    assert ev("afterImport[0].length===1&&afterImport[0][0].phone==='+12025550180'")
+    assert not ev("FarmPeople.list().some(c=>c.email==='leave-out@example.org')")
+    assert not ev("JSON.stringify(FarmLife.copy()).includes('zoe@example.org')")
+    ev("FarmCards.book()")
+    p.tap('[data-choice=saved-list]')
+    p.clock.run_for(100)
+    row=p.locator('.directory-entry').filter(has_text='zoe@example.org')
+    row.scroll_into_view_if_needed()
+    box=row.bounding_box()
+    p.mouse.move(box['x']+20,box['y']+20)
+    p.mouse.down()
+    p.clock.run_for(600)
+    p.mouse.up()
+    p.clock.run_for(100)
+    assert ev("FarmPeople.list()[0].favorite && FarmPeople.list()[0].name==='Zoe'")
+    assert not p.locator('.directory-details').count()
+    row.tap()
+    choice('star')
+    assert not ev("FarmPeople.list().some(c=>c.favorite)")
+    p.tap('.game-return')
+    p.tap('[data-choice=add-contact]')
+    p.fill('[name=name]','No address yet')
+    with p.expect_file_chooser() as picker:
+        p.tap('[data-photo=pick]')
+    picker.value.set_files(Path(__file__).resolve().parents[1]/'app/src/main/assets/art/icon1.png')
+    p.locator('[data-photo=pick] img').wait_for()
+    choice('save')
+    assert ev("FarmPeople.list().some(c=>c.name==='No address yet'&&c.photo.startsWith('data:image/jpeg;base64,'))")
+    assert not ev('grants.length')
     assert not errors,errors
     p.close()
 
 if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as b: run(b)
-    print('PASS manual, phone selection, local vCard, Google CSV, editing, family sharing and cancel')
+    print('PASS selected private contacts, drafts, stars, photos, local vCard, Google CSV, editing and cancel')

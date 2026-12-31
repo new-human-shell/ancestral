@@ -91,6 +91,23 @@ final class PorchNative {
     }
 
     // The text sender remembers a vault slot, never a second copy of a login.
+    static String whatKey(Context context,String role,String fingerprint) {
+        for(String name:new String[]{"session","legacy"})try {
+            String raw=readPlayer(context,name);
+            if(raw==null)return null;
+            if(raw.isEmpty())continue;
+            JSONObject person=new JSONObject(raw);
+            String key=person.getString("key");
+            if(!role.equals(person.optString("session".equals(name)?"role":"as"))||
+                    person.optBoolean("paused")||!key.matches("[a-f0-9]{64}"))continue;
+            byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex=new StringBuilder();
+            for(byte b:digest)hex.append(Character.forDigit((b>>4)&15,16)).append(Character.forDigit(b&15,16));
+            if(fingerprint.contentEquals(hex))return key;
+        }catch(Exception unavailable){return null;}
+        return null;
+    }
+
     static String organizerKey(Context context,String slot) {
         if(!"legacy".equals(slot)&&!"session".equals(slot))return null;
         try {
@@ -170,10 +187,10 @@ final class PorchNative {
         HttpsURLConnection c=null;
         ScheduledFuture<?> expiry=null;
         try {
-            if(raw==null||raw.length()>6144)throw new IllegalArgumentException();
+            if(raw==null||raw.length()>180224)throw new IllegalArgumentException();
             byte[] body=raw.getBytes(StandardCharsets.UTF_8);
-            if(body.length>6144)throw new IllegalArgumentException();
-            new JSONObject(raw);
+            JSONObject packet=new JSONObject(raw);
+            if(body.length>180224 || (body.length>6144 && !"what-send".equals(packet.optString("op"))))throw new IllegalArgumentException();
             c=connection(body.length);
             // Individual socket timeouts do not bound a stalled response in total.
             final HttpsURLConnection pending=c;

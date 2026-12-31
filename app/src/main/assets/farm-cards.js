@@ -6,7 +6,32 @@ window.FarmCards=(()=>{
   const cardNames={jeff:'Jeff Hirst',rick:'Richard Klima',vicky:'Vicky Klima',eric:'Eric Marland',
     leda:'Leda Cosmides',john:'John Tooby'};
   const leave=['Step away',()=>closeModal(),'leave'];
-  const privateKey=()=>FarmLife.keyFor(FarmLife.profile)+'.private-cards';
+  // A role can be reassigned. Bind the phone book to the stable account, not
+  // its rotating device fingerprint, and isolate visits to other story roles.
+  function bookKey(){
+    const profile=FarmLife.profile;
+    if(!profile||FarmLife.visiting||window.FarmNameless?.active||!window.FarmFamilyKeys?.authorized())return '';
+    const active=FarmTogether.familyCacheId(),view=localStorage.getItem('ancestral.family-view.v1')||'';
+    const session=FarmJoin.current(),seat=FarmFamilyKeys.seat();
+    if(active&&active!==view)return '';
+    const match=/^family\.[a-f0-9]{32}\.([a-z0-9]+)\.(jason|legacy-mei|legacy-ramya|[a-f0-9]{32})\.[a-f0-9]{64}$/.exec(view);
+    if(session&&match&&session.role!==match[1])return '';
+    const role=active&&match?match[1]:seat;
+    const account=match&&match[1]===role?match[2]:
+      role==='jason'||/^[a-f0-9]{32}$/.test(role)?role:
+      !session&&['mei','ramya'].includes(role)?'legacy-'+role:'';
+    if(!account)return '';
+    const key=FarmLife.keyFor(profile);
+    // Keep the owner's existing slot. The same non-owner account can appear
+    // as either a signed-in profile or its joined character on this phone.
+    if(account==='jason'&&role==='jason'&&FarmLife.role==='jason')return key;
+    if(profile.invited&&profile.id==='account:'+account||FarmLife.role===role&&account!=='jason')
+      return FarmLife.keyFor({id:'account:'+account,invited:true});
+    return key+'.account.'+account;
+  }
+  const ownsHousehold=()=>!!FarmLife.profile&&!FarmLife.profile.invited&&Homestead.owner()===FarmLife.role&&
+    bookKey()===FarmLife.keyFor(FarmLife.profile);
+  const privateKey=()=>bookKey()+'.private-cards';
   // A few original characters carry scene IDs. A card collected in the
   // first release must still open after the same visitor changes rooms.
   const aliases=new Map([
@@ -25,10 +50,12 @@ window.FarmCards=(()=>{
     return [...rows.values()];
   }
   function links(){
+    if(!bookKey())return new Map();
     try{return new Map(JSON.parse(localStorage.getItem(privateKey())||'[]').map(([k,v])=>[canonical(k),{...v,phone:FarmPhoneNumbers.normalize(v.phone)}]));}
     catch{return new Map();}
   }
   function write(data){
+    if(!bookKey())return false;
     try{localStorage.setItem(privateKey(),JSON.stringify([...data]));return true;}
     catch{toast('Couldn’t save the link. Check device storage.');return false;}
   }
@@ -63,7 +90,7 @@ window.FarmCards=(()=>{
   function details(c){
     const rec=links().get(c.key);
     if(rec)return rec;
-    const person=state.members.find(p=>'local:'+p.id===c.key);
+    const person=ownsHousehold()&&state.members.find(p=>'local:'+p.id===c.key);
     return person?{name:person.name,phone:person.phone,email:person.email}:{name:cardNames[c.key]||c.name};
   }
   // Match a saved game card to an explicit character ID, never by a shared
@@ -81,7 +108,8 @@ window.FarmCards=(()=>{
   function privateContacts(){
     if(FarmLife.visiting)return [];
     return [...links()].filter(([,v])=>v.phone||v.email).map(([key,v])=>({
-      id:'card:'+key,name:v.name,phone:v.phone||'',email:v.email||'',character:character(key)
+      id:'card:'+key,name:v.name,phone:v.phone||'',email:v.email||'',character:character(key),
+      ...(allowedPhoto(v.photo)?{photo:v.photo}:{})
     }));
   }
   function face(c,rec={}){
@@ -149,12 +177,14 @@ window.FarmCards=(()=>{
   }
   // A portrait is a local display preference. Never turn a phone match into
   // a character assignment for invitations, messages or the joined roster.
-  const portraitKey=()=>FarmLife.keyFor(FarmLife.profile)+'.private-portraits';
+  const portraitKey=()=>bookKey()+'.private-portraits';
   function portraitLinks(){
+    if(!bookKey())return new Map();
     try{return new Map(JSON.parse(localStorage.getItem(portraitKey())||'[]'));}
     catch{return new Map();}
   }
   function savePortraits(data){
+    if(!bookKey())return false;
     try{
       if(data.size)localStorage.setItem(portraitKey(),JSON.stringify([...data]));
       else localStorage.removeItem(portraitKey());
@@ -172,7 +202,7 @@ window.FarmCards=(()=>{
     }
     // Use the original ID, never the display name, email or guessed role.
     for(const [id,entry] of links())assign(entry.phone,id);
-    if(!FarmLife.profile.invited&&Homestead.owner()===FarmLife.role){
+    if(ownsHousehold()){
       for(const person of state.members){
         if(person.pet)continue;
         const id='local:'+person.id;
@@ -198,6 +228,7 @@ window.FarmCards=(()=>{
       if(before!==manual.size)savePortraits(manual);
     }
     return contact=>{
+      if(allowedPhoto(contact.photo))return {face:'<img class="calling-face" alt="" src="'+contact.photo+'">'};
       const image=id=>choices.get(id)?.image();
       // An explicit card or household member keeps their own face even
       // when several people share a phone. Never infer a role for an import.
@@ -379,7 +410,7 @@ window.FarmCards=(()=>{
     if(prefer!=='game'&&prefer!=='potential'&&prefer!=='joined')prefer='';
     if(!prefer&&window.FarmLondonVisitors?.nearby())return FarmLondonVisitors.card(true);
     FarmDirectory.open('cards',(roster,rows,assignments)=>classify(roster,focus,rows,assignments),[
-        ['Saved numbers',settings,'links'],
+        ['Manage',settings,'links'],
         ['Phone','phone','phone']
       ],[],[],prefer);
   }
@@ -387,7 +418,7 @@ window.FarmCards=(()=>{
     if(FarmLife.visiting)return;
     function directory(){
       const rows=FarmContactImport.list().map(c=>({name:c.name,key:c.id,contact:c,choice:'potential-'+c.id,
-        detail:c.phone||c.email||'',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
+        detail:c.phone||c.email||'On this device',action:c.id.startsWith('card:')?()=>card({key:c.id.slice(5),name:c.name}):null}));
       return {potential:rows,game:[],portraits:()=>portraits(FarmContactImport.list())};
     }
     FarmDirectory.open('saved',directory,[
@@ -408,10 +439,12 @@ window.FarmCards=(()=>{
   let waiting;
   function receiveContact(c){
     const request=waiting;waiting=null;
-    if(!request?.root.isConnected||!modal.open||FarmLife.visiting)return false;
+    if(!request?.root.isConnected||!modal.open||FarmLife.visiting||request.owner!==bookKey())return false;
     link(request.c,c);return true;
   }
   function link(c,entry=details(c)){
+    const owner=bookKey();
+    if(!owner)return toast('Sign in to use private contacts.');
     function saved(){
       // Finish the editor and redraw the same card with its updated actions.
       // Back from there goes to the results, never the completed transaction.
@@ -431,7 +464,7 @@ window.FarmCards=(()=>{
         if(email&&!FarmTrust.contact(email)?.includes('@'))return toast('Check the email address.');
         if(phone&&!FarmPhoneNumbers.canonical(phone))return toast('Check the phone number and country code.');
         const photo=await miniature(entry.photo).catch(()=>'');
-        if(!root.isConnected||!modal.open)return;
+        if(!root.isConnected||!modal.open||owner!==bookKey())return;
         const d=links(),previous=d.get(c.key);
         d.set(c.key,{...previous,name,phone,email,photo});
         if(write(d)){
@@ -439,7 +472,7 @@ window.FarmCards=(()=>{
           saved();
         }
       },'keep'],
-      (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c};native.pickContact();},'pick'],
+      (native?.platform!=='web'||navigator.contacts?.select)&&native?.pickContact&&['Choose from phone contacts',()=>{waiting={root,c,owner};native.pickContact();},'pick'],
       links().has(c.key)&&['Remove local link',()=>{const d=links();d.delete(c.key);if(write(d))saved();},'unlink'],
       ['Back',()=>FarmNavigation.pop()||card(c),'back']
     ],'cards');
@@ -504,7 +537,7 @@ window.FarmCards=(()=>{
     ],'cards');
   }
   FarmLife.register({contacts:book,voicemail});
-  return {clubNumber:()=>links().get('sip-club')?.phone||'',
+  return {bookKey,ownsHousehold,clubNumber:()=>links().get('sip-club')?.phone||'',
     people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
     characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();

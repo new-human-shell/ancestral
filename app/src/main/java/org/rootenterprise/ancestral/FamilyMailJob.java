@@ -27,7 +27,8 @@ import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
 /** Optional mailbox wakeups. Never put the device credential in a JobInfo,
- * Intent or message. Fetch only counts and let the app load mail on tap. */
+ * Intent or notification. Family letters only fetch counts. What? delivery
+ * uses a separate opt-in and verifies the complete incoming messages. */
 public final class FamilyMailJob extends JobService {
     static final String OPEN="org.rootenterprise.ancestral.FAMILY_MAIL";
     static final int PERMISSION=1938;
@@ -36,18 +37,20 @@ public final class FamilyMailJob extends JobService {
     private static final long INTERVAL=15*60*1000L;
     private final Handler main=new Handler(Looper.getMainLooper());
     private JobParameters running;
+    private final WhatAlerts what=new WhatAlerts(this);
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(CHANNEL,MODE_PRIVATE);
     }
 
-    private static boolean allowed(Context c) {
+    private static boolean allowed(Context c) {return allowed(c,CHANNEL);}
+    static boolean allowed(Context c,String channel) {
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         if(nm==null || (Build.VERSION.SDK_INT>=33 &&
                 c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
                 || (Build.VERSION.SDK_INT>=24 && !nm.areNotificationsEnabled()))return false;
         if(Build.VERSION.SDK_INT<26)return true;
-        NotificationChannel ch=nm.getNotificationChannel(CHANNEL);
+        NotificationChannel ch=nm.getNotificationChannel(channel);
         return ch!=null && ch.getImportance()!=NotificationManager.IMPORTANCE_NONE;
     }
 
@@ -76,6 +79,36 @@ public final class FamilyMailJob extends JobService {
         @JavascriptInterface public boolean enabled(){
             try{return prefs(host).contains("key")&&allowed(host)&&scheduled(host);}
             catch(RuntimeException unavailable){return false;}
+        }
+
+        @JavascriptInterface public boolean whatEnabled(String view){
+            try{return WhatAlerts.enabled(host,view);}
+            catch(RuntimeException unavailable){return false;}
+        }
+        @JavascriptInterface public void whatConfigure(String view,String self){
+            host.runOnUiThread(()->{
+                if(!active())return;
+                try{WhatAlerts.configure(host,view,self);}
+                catch(RuntimeException unavailable){WhatAlerts.disable(host);}
+                whatChanged();
+            });
+        }
+        void whatPermission(){
+            try{WhatAlerts.permission(host);}
+            catch(RuntimeException unavailable){WhatAlerts.disable(host);}
+            whatChanged();
+        }
+        private void whatChanged(){
+            if(active())web.evaluateJavascript("window.dispatchEvent(new Event('ancestral-what-alerts'))",null);
+        }
+        @JavascriptInterface public void whatRefresh(String view,String self,long latest,boolean unread){
+            host.runOnUiThread(()->{
+                if(!active())return;
+                try{
+                    if(WhatAlerts.foreground(host,view,self,latest,unread))
+                        web.evaluateJavascript("window.FarmWhat?.openAlert("+JSONObject.quote(view)+")",null);
+                }catch(RuntimeException unavailable){WhatAlerts.disable(host);}
+            });
         }
 
         @JavascriptInterface public void configure(String key,long lastRead,boolean enable){
@@ -132,6 +165,7 @@ public final class FamilyMailJob extends JobService {
     }
 
     @Override public boolean onStartJob(JobParameters params){
+        if(params.getJobId()==WhatAlerts.JOB)return what.start(params);
         SharedPreferences saved=prefs(this);
         String key=saved.getString("key",null);
         if(key==null||!allowed(this)){disable(this);return false;}
@@ -142,6 +176,7 @@ public final class FamilyMailJob extends JobService {
     }
 
     @Override public boolean onStopJob(JobParameters params){
+        if(params.getJobId()==WhatAlerts.JOB){what.stop(params);return false;}
         if(running==params)running=null;
         return false; // periodic, wait for the next allowed window
     }

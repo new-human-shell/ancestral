@@ -1,0 +1,89 @@
+#modal[data-kind=life-sms]{
+  width:min(96vw,510px);max-height:96dvh;background:#fbfcff;color:#192639;
+  border:3px solid #1c3861;box-shadow:0 4px #142944
+}
+#modal[data-kind=life-sms] .dialog-inner{padding:0}
+#modal[data-kind=life-sms] .dialog-head{
+  padding:6px 9px;margin:0;background:#dceaff;border-bottom:1px solid #becfe9
+}
+#modal[data-kind=life-sms] #modal-title{color:#173862;font:27px/1 var(--farm-pixel)}
+#modal[data-kind=life-sms] .dialog-head :is(.close,.game-return){
+  color:#143a70;background:#f4f8ff;box-shadow:none;border:1px solid #abc4e3
+}
+#modal[data-kind=life-sms] .carrier-sms{
+  display:flex;flex-direction:column;height:min(calc(96dvh - 67px),710px);
+  min-height:140px;font:15px/1.35 system-ui,sans-serif;color:#192639
+}
+#modal .carrier-sms [hidden]{display:none}
+body.farm-active #modal[data-kind=life-sms] .carrier-sms :is(button,summary,p,small){font-family:system-ui,sans-serif}
+#modal .carrier-sms :is(button,summary){
+  border:0;box-shadow:none;background:transparent;padding:8px;min-height:42px;
+  font:600 14px/1.25 system-ui,sans-serif;color:#1055a2;cursor:pointer
+}
+#modal .carrier-sms :is(button,summary):active{background:#d9e8ff}
+#modal .carrier-sms :is(input,textarea){
+  font:16px/1.3 system-ui,sans-serif;min-width:0;flex:1;min-height:44px;padding:10px 13px;
+  background:#eef3fa;color:#14263d;box-shadow:none;border:1px solid transparent;border-radius:20px
+}
+#modal .carrier-sms :is(input,textarea)::placeholder{color:#526781}
+#modal .carrier-sms :is(input,textarea):focus{outline:0;border-color:#2065c8}
+.carrier-tools,.carrier-composer,.carrier-who{display:flex;align-items:center;gap:6px;padding:9px}
+.carrier-who{border-bottom:1px solid #dce4f0;padding:7px 12px;gap:10px}
+.carrier-composer{border-top:1px solid #dce4f0;align-items:end}
+#modal .carrier-sms textarea{field-sizing:content;max-height:23dvh;resize:none}
+#modal .carrier-sms :is(.carrier-import,.carrier-new,.carrier-send){
+  background:#135ebb;color:white;min-height:44px;padding:9px 14px;border-radius:23px
+}
+#modal .carrier-sms :is(.carrier-import,.carrier-new,.carrier-send):active{background:#0a458f}
+#modal .carrier-sms button:disabled{background:#d9e4f3;color:#5d718b}
+#modal .carrier-new{margin:6px 12px}
+.carrier-options{
+  max-height:34dvh;overflow:auto;display:flex;flex-wrap:wrap;align-items:baseline;
+  padding:0 7px 6px;background:#f0f5fd;color:#455b76;font-size:13px
+}
+.carrier-options:empty,.carrier-status:empty{display:none}
+#modal .carrier-options summary{padding:11px 7px}
+#modal .carrier-options small{display:block;padding:0 7px 5px}
+.carrier-rows,.carrier-log{
+  min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin
+}
+#modal .carrier-sms .carrier-row{
+  display:flex;width:100%;align-items:center;gap:11px;text-align:left;color:inherit;
+  font-size:16px;padding:12px;touch-action:pan-y;border-bottom:1px solid #edf0f6
+}
+.carrier-copy{display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}
+.carrier-label{display:flex;align-items:baseline;gap:6px}
+.carrier-label time{margin-left:auto;color:#536783;font-size:12px;white-space:nowrap}
+.carrier-preview,.carrier-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.carrier-preview,.carrier-copy small{color:#52647b;font-size:14px}
+.carrier-dot{border-radius:50%;background:#1564cc;width:10px;height:10px;flex:none}
+.carrier-row:has(.carrier-dot) .carrier-preview{font-weight:600;color:#152c45}
+.carrier-star{margin-left:auto;color:#955c00}
+.carrier-face{
+  width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;display:grid;
+  place-items:center;background:#d9e7ff;color:#1c4e9f;font-size:19px;font-weight:600
+}
+.carrier-row:nth-child(3n+2) .carrier-face{background:#e9defb;color:#5e3687}
+.carrier-row:nth-child(3n+3) .carrier-face{background:#cfeeea;color:#145950}
+.carrier-face img{width:100%;height:100%;object-fit:cover}
+#modal .carrier-sms .carrier-help,.carrier-date,.carrier-status{
+  display:block;margin:0;text-align:center;color:#516886;padding:12px;font-size:14px
+}
+#modal .carrier-sms .carrier-status{padding:5px 8px}
+.carrier-log{padding:0 10px 6px;user-select:text;-webkit-user-select:text}
+.carrier-date{font-size:12px}
+.carrier-bubble{
+  width:fit-content;max-width:88%;margin:5px 0;padding:9px 13px;color:#172438;
+  background:#e8edf5;border-radius:18px 18px 18px 4px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere
+}
+.carrier-bubble.mine{margin-left:auto;color:#fff;background:#125cb4;border-radius:18px 18px 4px}
+.carrier-bubble.mine.failed{background:#912e44}
+.carrier-bubble time{display:block;text-align:right;margin-top:4px;opacity:.9;font-size:11px}
+#modal .carrier-bubble .carrier-retry{color:#fff;text-decoration:underline}
+@media(max-height:420px){
+  #modal[data-kind=life-sms] .dialog-head{padding:3px 7px}
+  .carrier-who,.carrier-composer,.carrier-tools{padding:4px 7px}
+  .carrier-who .carrier-face{display:none}
+  .carrier-who .carrier-copy{flex-direction:row;align-items:baseline;gap:10px}
+  .carrier-options{max-height:23dvh}
+}
