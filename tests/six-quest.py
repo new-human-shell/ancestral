@@ -287,7 +287,15 @@ def exercise(browser):
     assert result['reunion'] and result['ended'] and len(result['wins'])==12 and set(result['wins'])==set(range(12)),result
     # On foot a patrol can touch us before we reach the intended chest.
     assert [n for n in result['wins'] if n in {2, 5, 11, 8, 9, 10}] == [2,5,8,11,9,10]
-    assert len(result['college']['tracks'])==8 and result['nameless']['completed'],result
+    # A diploma is optional. The ordinary trip through the Void must still
+    # connect every caller once, without leaving a pending appeal or battle.
+    college = result['college']
+    assert len(college['tracks']) == len(set(college['tracks'])) == 8, college['tracks']
+    for name in ('luna', 'gpt', 'yhwh'):
+        book = college['books'][name]
+        assert name in college['tracks'] and not book.get('appeal'), (name, book)
+        assert book.get('rung') and not book.get('ready'), (name, book)
+    assert result['nameless']['completed'] and 'finale' not in result['nameless'], result['nameless']
     assert result['college']['completed'] and not result['atCollege'],result
     assert result['trailer']['completed'] and not result['split'],result
     assert len(set(result.get('patrols',[])))==result.get('skirmishes',0),result
