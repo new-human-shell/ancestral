@@ -1,5 +1,34 @@
 import Foundation
 import UIKit
+import ImageIO
+import UniformTypeIdentifiers
+
+// Only accept a small, inline JPEG from the player's explicit file choice.
+// Never turn a string supplied by the game into a remote image URL.
+struct WobotImage {
+    private let encoded: String
+
+    init?(_ value: Any?) throws {
+        guard let value else { return nil }
+        guard let raw = value as? String, raw.utf8.count <= 2_796_204,
+              let bytes = Data(base64Encoded: raw), bytes.count <= 2 * 1024 * 1024,
+              bytes.base64EncodedString() == raw,
+              bytes.starts(with: [0xff, 0xd8, 0xff]), bytes.suffix(2).elementsEqual([0xff, 0xd9]),
+              let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+              CGImageSourceGetType(source) as String? == UTType.jpeg.identifier,
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int, (1...2048).contains(width),
+              let height = properties[kCGImagePropertyPixelHeight] as? Int, (1...2048).contains(height) else {
+            throw PlanFailure("Choose another screenshot or reduce its size.")
+        }
+        encoded = raw
+    }
+
+    func content(_ input: String) -> [[String: String]] {
+        [["type": "input_text", "text": input],
+         ["type": "input_image", "image_url": "data:image/jpeg;base64," + encoded]]
+    }
+}
 
 /// Plan packets match the farm and Workshop bridges used on the other platforms.
 /// The API credential stays in Keychain. Manual handoff only opens ChatGPT on an explicit tap.
@@ -10,6 +39,7 @@ final class Agent {
     private let modePreference = "ancestral-ios-agent"
     private var generation = 0
     private var directPlan: PlanBridge?
+    private var voiceRequests: [String: Task<[String:Any], Error>] = [:]
     private var choosing = false
     private var authorizing = false
     private var mode: String { UserDefaults.standard.string(forKey:modePreference) ?? "" }
@@ -32,6 +62,14 @@ final class Agent {
         let ticket = generation
         if directPlan == nil { directPlan = PlanBridge(presenter: host) }
         guard let plan = directPlan else { return packet(op,data) }
+        if op == "cancelVoice" {
+            if let id = data["requestId"] as? String, !id.isEmpty {
+                voiceRequests[id]?.cancel()
+                host.cancelHandoff(id:id)
+            }
+            if mode == "plan" { return await plan.perform(op,data) }
+            return packet(op,data)
+        }
         if op == "cancel" || op == "signOut" { plan.cancel() }
         let login = op == "login" || op == "voiceLogin"
         if mode == "plan" && !login { return await plan.perform(op,data) }
@@ -107,13 +145,24 @@ final class Agent {
                 else { throw HomesteadError("The request is empty or too large.") }
                 var response: [String:Any] = [:]
                 let text: String
+                let id = op == "generateVoice" ? data["requestId"] as? String : nil
+                let picture = try WobotImage(op == "generateVoice" ? data["jpeg"] : nil)
                 if mode == "handoff" {
-                    text = try await host.handoff(instructions:instruction,input:input)
+                    text = try await host.handoff(instructions:instruction,input:input,requestID:id,hasImage:picture != nil)
                 } else {
                     guard let key = try Secrets.get("agent-key") else { throw HomesteadError("Reconnect your API key.") }
-                    response = try await HomesteadTransport.shared.json(api.appendingPathComponent("responses"),token:key,body:[
-                        "model":model, "store":false, "instructions":instruction, "input":input
-                    ],timeout:110)
+                    var body: [String: Any] = ["model":model, "store":false, "instructions":instruction, "input":input]
+                    if let picture { body["input"] = [["role":"user", "content":picture.content(input)] as [String:Any]] }
+                    let url = api.appendingPathComponent("responses")
+                    if let id {
+                        guard voiceRequests[id] == nil else { throw HomesteadError("This request is in progress.") }
+                        let request = Task { try await HomesteadTransport.shared.json(url, token:key, body:body, timeout:110) }
+                        voiceRequests[id] = request
+                        defer { voiceRequests[id] = nil }
+                        response = try await request.value
+                    } else {
+                        response = try await HomesteadTransport.shared.json(url, token:key, body:body, timeout:110)
+                    }
                     guard response["status"] as? String == "completed" else { throw HomesteadError("The model did not finish its reply.") }
                     let output = response["output"] as? [[String:Any]] ?? []
                     text = output.filter { $0["type"] as? String == "message" }

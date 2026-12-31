@@ -7,6 +7,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import android.os.SystemClock;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
@@ -387,25 +389,49 @@ final class ChatAssistant {
             return net.request(API+"/responses",access(),toolRequest(model,data),true);
         throw new Notice("Reload the available models and choose one.");
     }
+    // Accept only the bounded inline image selected for this request. Never resolve
+    // a path or fetch a URL supplied by the WebView, and never persist the photo.
+    private static String screenshot(JSONObject data)throws Notice{
+        if(!data.has("jpeg"))return null;
+        Object value=data.opt("jpeg");
+        Notice invalid=new Notice("Choose another screenshot or reduce its size.");
+        if(!(value instanceof String))throw invalid;
+        String encoded=(String)value;
+        if(encoded.length()>2_796_204||!encoded.startsWith("/9j/"))throw invalid;
+        byte[] image;
+        try{image=Base64.decode(encoded,Base64.NO_WRAP);}
+        catch(IllegalArgumentException malformed){throw invalid;}
+        int n=image.length;
+        if(n<5||n>2*1024*1024||image[n-2]!=(byte)0xff||image[n-1]!=(byte)0xd9||
+           !Base64.encodeToString(image,Base64.NO_WRAP).equals(encoded))throw invalid;
+        BitmapFactory.Options bounds=new BitmapFactory.Options();
+        bounds.inJustDecodeBounds=true;
+        BitmapFactory.decodeByteArray(image,0,n,bounds);
+        if(!"image/jpeg".equals(bounds.outMimeType)||bounds.outWidth<1||bounds.outWidth>2048||
+           bounds.outHeight<1||bounds.outHeight>2048)throw invalid;
+        return encoded;
+    }
     private String generateVoice(JSONObject data,VoiceRequest voice)throws Exception{
         voice.check();
         JSONObject profile=current();
         if(db.getInt("selected")!=data.getInt("account") ||
            !profile.optString("email","Account "+(db.getInt("selected")+1)).equalsIgnoreCase(data.getString("email")))
             throw new Notice("The connected account changed. Reopen the voice editor and try again.");
-        if(textModels.length()==0){
+        String jpeg=screenshot(data);
+        JSONArray models=textModels;
+        if(jpeg!=null||models.length()==0){
             stage="Load models";
-            textModels=catalog(voice.send(API+"/models",access(),null),false);
+            models=catalog(voice.send(API+"/models",access(),null),jpeg!=null);
+            if(jpeg==null)textModels=models;
         }
         voice.check();
-        if(textModels.length()==0)throw new Notice("No text model is available for this account.");
-        String model=textModels.getJSONObject(0).getString("slug");
+        String model=models.getJSONObject(0).getString("slug");
         String preferred=data.optString("model");
-        for(int i=0;i<textModels.length();i++){
-            if(preferred.equals(textModels.getJSONObject(i).getString("slug"))){model=preferred;break;}
+        for(int i=0;i<models.length();i++){
+            if(preferred.equals(models.getJSONObject(i).getString("slug"))){model=preferred;break;}
         }
-        stage="Write farm greetings";
-        return voice.send(API+"/responses",access(),toolRequest(model,data));
+        stage=jpeg==null?"Write farm greetings":"Ask Wobot";
+        return voice.send(API+"/responses",access(),toolRequest(model,data,jpeg));
     }
     private int selection()throws Exception{
         if(db==null)return -1;

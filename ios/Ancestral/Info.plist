@@ -61,7 +61,7 @@
 	<key>NSContactsUsageDescription</key>
 	<string>Match Ancestral characters to contacts on this device and suggest phone numbers and email addresses for invitations. Only details you choose and save are shared.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Use the microphone in GPT for dictation and in What? for voice notes. Recording stops when you leave.</string>
+	<string>Dictate messages, record voice notes in What?, or let Wobot stop reading when you speak. Wobot detects interruptions on this device during playback only.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Turn your spoken words into editable text. Apple may process speech if on-device recognition is unavailable.</string>
 	<key>NSCameraUsageDescription</key>

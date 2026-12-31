@@ -90,10 +90,68 @@ def run(browser):
     assert target == '_blank' and 'noreferrer' in flags
     p.keyboard.press('Escape')
     assert p.is_visible('.pocket-main') and not errors, errors
+    # The native dashboard is optional. Settings never carries the draft.
+    ev("""()=>{
+      window.panels=[];window.shared=[];window.readings=[];window.stateOfWobot='panel';
+      AncestralNative.wobotPanel=(...args)=>panels.push(args);
+      AncestralNative.wobotState=()=>stateOfWobot;
+      AncestralNative.wobotVoices=()=>JSON.stringify({voices:[{id:'local',name:'Leaf',lang:'en'}]});
+      AncestralNative.wobotRead=(...args)=>readings.push(args);
+      AncestralNative.wobotStop=id=>readings.push([id]);
+      AncestralGPT.compose=(...args)=>shared.push(args);
+      AncestralGPT.copy=(...args)=>shared.push(args);
+    }""")
+    tap('[data-app=wobot]')
+    assert not ev('panels.length||readings.length')
+    tap('#wb-grug')
+    quip = p.inner_text('#wb-quip')
+    tap('#wb-pet')
+    assert p.inner_text('#wb-quip') != quip
+    field.fill(draft)
+    tap('#wb-open')
+    tap('#wb-settings')
+    assert ev('panels') == [[draft,True,''],['',True,'settings']]
+    tap('#wb-qr')
+    assert ev("document.getElementById('wb-code').width>100")
+    tap('#wb-copy')
+    tap('#wb-share')
+    assert ev('shared') == [[url,False],['share',url,'']]
+    assert ev('handleBack()')
+    assert field.input_value() == draft
+    field.fill('門'*1000)
+    tap('#wb-qr')
+    assert p.is_hidden('#wb-code') and not p.is_disabled('#wb-copy')
+    tap('#wb-done')
+    tap('#wb-clear')
+    assert p.is_disabled('#wb-qr')
+    number = ev('sent.length')
+    p.locator('#wb-pick').set_input_files(str(Path(__file__).resolve().parents[1]/'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'))
+    p.wait_for_selector('#wb-preview')
+    assert ev('sent.length') == number and not p.is_disabled('#wb-ask')
+    tap('#wb-ask')
+    assert ev("sent.at(-1).jpeg.startsWith('/9j/') && sent.at(-1).input==='Explain this screenshot.'")
+    tap('#wb-read')
+    tap('#wb-mic')
+    assert ev("readings.length===2 && readings[1][0]===readings[0][0]")
+    tap('#wb-mic')
+    tap('#wb-remove')
+    field.fill(draft)
+    tap('#wb-ask')
+    assert ev("!('jpeg' in sent.at(-1))")
+    tap('#wb-read')
+    tap('.game-return')
+    assert ev("readings.length===4 && readings[3][0]===readings[2][0]")
+    ev("stateOfWobot='missing'")
+    tap('[data-app=wobot]')
+    assert p.is_hidden('#wb-settings') and not field.input_value()
+    field.fill('Private')
+    tap('#wb-open')
+    assert ev("panels.at(-1)") == ['',True,'']
+    assert ev("!JSON.stringify(localStorage).includes('Private') && !JSON.stringify(localStorage).includes('/9j/')")
     p.close()
 
 
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS Wobot offline commands, dictation, Grug, account, draft transfers and Back')
+    print('PASS Wobot offline commands, dictation, Grug, account, dashboard, photos, QR, reader and Back')

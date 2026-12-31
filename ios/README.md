@@ -24,6 +24,12 @@ The Ancestral inbox uses the same phone number and recovery key across platforms
 
 In Settings or **Teach their voice**, open **Connect agent**. **Continue with ChatGPT** authorizes direct requests against an eligible ChatGPT plan in Safari. The app keeps the account in Keychain and uses its discovered models for workshop edits and new greetings. **Paste a ChatGPT reply** and **Use an OpenAI API key** remain available. After a valid reply, **Teach their voice** saves that person's sentences in the family backup and uses them offline on the farm.
 
+## Wobot
+
+Open **Phone → Wobot** to type or dictate a question. Choose a screenshot to get help with what to tap. **Ask** sends the selected image and question through the connected ChatGPT plan or API key. When using **Paste a ChatGPT reply**, attach the screenshot yourself in ChatGPT. A draft link or QR code carries only the text. Anyone who sees it can read the draft.
+
+Tap **Read aloud** to hear a reply. Automatic chooses an installed voice for the language of the answer. Tap **Stop** or begin dictation to cut it off. On iOS 17 and later, **Stop when I talk** uses the microphone during playback to detect speech on the device. It stops the reading without transcribing the interruption.
+
 ## Build
 
 The repository's Xcode project reads the homestead from `../app/src/main/assets`. The downloadable Xcode project carries those assets in `Ancestral/Homestead`. The native and Home Screen editions have separate local storage. Use the family backup controls to transfer a saved homestead.

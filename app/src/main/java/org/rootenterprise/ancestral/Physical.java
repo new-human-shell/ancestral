@@ -38,17 +38,16 @@ final class Physical {
     private void error(String id,String why) {
         try { reply(web,id,new JSONObject().put("error",why)); } catch (Exception ignored) {}
     }
-    private boolean healthInstalled() {
+    static boolean signedPackage(PackageManager pm,String name,String expected) {
         try {
-            PackageManager pm=host.getPackageManager();
             Signature[] signers=Build.VERSION.SDK_INT>=28
-                ? pm.getPackageInfo(HEALTH,PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners()
-                : pm.getPackageInfo(HEALTH,PackageManager.GET_SIGNATURES).signatures;
+                ? pm.getPackageInfo(name,PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners()
+                : pm.getPackageInfo(name,PackageManager.GET_SIGNATURES).signatures;
             if (signers==null || signers.length!=1) return false;
             StringBuilder hex=new StringBuilder();
             for (byte b: MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray()))
                 hex.append(String.format(Locale.ROOT,"%02x",b&255));
-            return CERT.contentEquals(hex);
+            return expected.contentEquals(hex);
         } catch (Exception unavailable) {return false;}
     }
     void open(String id,String kind,String json) {
@@ -69,7 +68,7 @@ final class Physical {
             }
             Intent request;
             if ("health".equals(kind)) {
-                if (!healthInstalled()) {error(id,"Install signed YHWH Health 2.4 or enter today’s totals here.");return;}
+                if (!signedPackage(host.getPackageManager(),HEALTH,CERT)) {error(id,"Install signed YHWH Health 2.4 or enter today’s totals here.");return;}
                 request=new Intent("org.rootenterprise.ancestral.READ_TODAY")
                     .setClassName(HEALTH,"com.thedynamiclinker.yhwh.health.ShareTodayActivity");
                 awaiting=TODAY;

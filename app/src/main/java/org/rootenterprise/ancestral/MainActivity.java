@@ -3,6 +3,7 @@ package org.rootenterprise.ancestral;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.Manifest;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -316,6 +317,24 @@ public final class MainActivity extends Activity {
         try { engine.shutdown(); } catch (RuntimeException ignored) {}
     }
 
+    private static final String WOBOT_PACKAGE = "org.ld0.wobot";
+    private static final ComponentName WOBOT_PANEL = new ComponentName(WOBOT_PACKAGE,
+            "io.github.colonelpanic8.freefall.AncestralActivity");
+    // Same signing certificate as the Wobot entry in LD's Android suite catalog.
+    private static final String WOBOT_CERT = "d5f73f8508b042007fb47d5a365c29b6238d7eb0858c9df10cdbfb22bd82f220";
+    private volatile WobotReader wobotReader;
+
+    private WobotReader reader() {
+        if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return null;
+        if (wobotReader == null) wobotReader = new WobotReader(web);
+        return wobotReader;
+    }
+
+    private void closeReader() {
+        if (wobotReader != null) wobotReader.close();
+        wobotReader = null;
+    }
+
     private final class LocalStore {
         @JavascriptInterface public void speakQuest(String part, String text) {
             if (part == null || (!"court".equals(part) && !"abc".equals(part) && !"abcPig".equals(part)
@@ -450,22 +469,65 @@ public final class MainActivity extends Activity {
                 catch (RuntimeException e) { toast("No web browser available"); }
             });
         }
-        @JavascriptInterface public void openWobot(String prompt) {
-            if (prompt == null || prompt.length() > 1000) return;
+        @JavascriptInterface public String wobotState() {
+            PackageManager pm = getPackageManager();
+            if (!Physical.signedPackage(pm,WOBOT_PACKAGE,WOBOT_CERT)) return "missing";
+            try {
+                android.content.pm.ActivityInfo info = pm.getActivityInfo(WOBOT_PANEL, 0);
+                if (info.enabled && info.exported) return "panel";
+            } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {}
+            return "legacy";
+        }
+        @JavascriptInterface public void wobotPanel(String prompt, boolean grug, String panel) {
+            if (prompt == null || prompt.length() > 1000 || !("".equals(panel) || "settings".equals(panel))) return;
             runOnUiThread(() -> {
                 if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+                // Recheck on the tap. A draft never goes to a browser or to another
+                // handler for this scheme. Wobot asks before using a draft or sharing.
+                String state = wobotState();
+                if ("missing".equals(state)) {
+                    installWobot();
+                    return;
+                }
                 Uri.Builder draft = Uri.parse("wobot://open").buildUpon();
                 if (!prompt.isEmpty()) draft.appendQueryParameter("prompt", prompt);
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, draft.build()).setPackage("org.ld0.wobot"));
+                    if ("panel".equals(state)) {
+                        draft.appendQueryParameter("grug", grug ? "1" : "0");
+                        if (!panel.isEmpty()) draft.appendQueryParameter("panel", panel);
+                        // Standard launch mode keeps Wobot on Ancestral's back stack.
+                        startActivity(new Intent(Intent.ACTION_VIEW, draft.build()).setComponent(WOBOT_PANEL));
+                    } else {
+                        startActivity(new Intent(Intent.ACTION_VIEW, draft.build()).setPackage(WOBOT_PACKAGE));
+                    }
                 } catch (android.content.ActivityNotFoundException missing) {
-                    // Never send the draft to the installer, browser or another scheme handler.
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ld0.org/yhwh/android/mobile/")));
-                        toast("Install Wobot, then return to your draft.");
-                    } catch (RuntimeException blocked) { toast("Get Wobot at ld0.org/yhwh/android/mobile/"); }
+                    installWobot();
                 } catch (RuntimeException blocked) { toast("Could not open Wobot. Your draft is still here."); }
             });
+        }
+        private void installWobot() {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ld0.org/yhwh/android/mobile/#wobot")));
+                toast("Install the signed Wobot app, then return to your draft.");
+            } catch (RuntimeException blocked) { toast("Get Wobot at ld0.org/yhwh/android/mobile/"); }
+        }
+        @JavascriptInterface public void openWobot(String prompt) { wobotPanel(prompt, true, ""); }
+        @JavascriptInterface public String wobotVoices(String text) {
+            WobotReader current = wobotReader;
+            if (current != null) return current.voices();
+            // Android binds the TTS service asynchronously. The UI refreshes on wobot-voices.
+            runOnUiThread(MainActivity.this::reader);
+            return WobotReader.EMPTY;
+        }
+        @JavascriptInterface public void wobotRead(String id, String text, String voiceID, boolean interruptible) {
+            if (id == null || id.isEmpty() || id.length() > 80 || text == null || text.length() > 66000) return;
+            runOnUiThread(() -> {
+                WobotReader current = reader();
+                if (current != null) current.read(id, text, voiceID);
+            });
+        }
+        @JavascriptInterface public void wobotStop(String id) {
+            runOnUiThread(() -> { if (wobotReader != null) wobotReader.stop(id); });
         }
         @JavascriptInterface public void openWebsite() {
             runOnUiThread(() -> {
@@ -866,6 +928,7 @@ public final class MainActivity extends Activity {
         refreshSms();
     }
     @Override protected void onPause() {
+        closeReader();
         resumed=false;
         if(mediaChooser!=null)mediaChooser.pause();
         closeZooVoice();
@@ -880,6 +943,7 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy() {
+        closeReader();
         closeZooVoice();
         if (mediaChooser != null) mediaChooser.close();
         if (inviteContacts != null) inviteContacts.close();

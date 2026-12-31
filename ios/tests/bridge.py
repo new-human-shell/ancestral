@@ -17,6 +17,8 @@ window.calls = [];
 window.prompt = (title, input) => {
   if (title !== 'ancestral-family-store') throw Error(title);
   const [op,...args] = JSON.parse(input);
+  if (op === 'wobotVoices') return JSON.stringify({
+    voices:[{id:'test.voice',name:'Robin',lang:'en-US'}], interruptible:true});
   if (op === 'foosballEnabled') return JSON.stringify(window.foosballOptedIn===true);
   if (op === 'mailEnabled') return JSON.stringify(window.mailOptedIn===true);
   if (op === 'spaceReceipt') return JSON.stringify(window.verifyReceipt?.(...args)===true);
@@ -67,10 +69,13 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
     const [type,raw]=args;
     const data=JSON.parse(raw);
     if(type==='voiceLogin')localStorage.connected='1';
-    const connected=localStorage.connected==='1';
+    const connected=localStorage.connected==='1'||!!window.wobotAccount;
     const result={type, requestId:data.requestId, label:connected?'ChatGPT handoff':'ChatGPT or OpenAI API',
       manual:connected,selected:connected?0:-1,accounts:connected?[{email:'ChatGPT handoff',connected:true,signedIn:true}]:[]};
-    if(type==='generateVoice'){
+    if(window.wobotAccount){
+      Object.assign(result,{label:'ChatGPT plan',manual:false,accounts:[{email:'wobot@example.com',connected:true}]});
+      if(type==='generateVoice')result.result='Look at the ducks.';
+    }else if(type==='generateVoice'){
       const {personName,personId}=JSON.parse(data.input);
       result.result=JSON.stringify({version:1,personName,personId,
         lines:Array.from({length:12},(_,n)=>'Finch, there are '+(n+1)+' peaches in the bowl.')});
@@ -159,6 +164,44 @@ def check_signed_out_startup(browser, swift):
     page.evaluate("document.body.innerHTML=''")
     assert not page.evaluate(probe)
     page.close()
+
+def check_wobot(page):
+    assert 'WobotReader.swift in Sources' in (ROOT/'ios/Ancestral.xcodeproj/project.pbxproj').read_text()
+    assert page.evaluate("Plan.cancelVoiceByID===true")
+    page.evaluate("window.wobotAccount=true")
+    page.locator('#wb-pick').set_input_files(str(farm.ASSETS / 'art/icon0.png'))
+    expect(page.locator('#wb-preview')).to_be_visible()
+    asks = "calls.filter(c=>c.op==='agent'&&c.args[0]==='generateVoice')"
+    assert not page.evaluate(asks)
+    page.tap('#wb-ask')
+    expect(page.locator('#wb-reply')).to_have_text('Look at the ducks.')
+    request = page.evaluate("JSON.parse(" + asks + ".at(-1).args[1])")
+    assert request['jpeg'].startswith('/9j/') and len(request['jpeg']) <= 2796204
+    assert request['input'] == 'Find #3 & 門' and request['email'] == 'wobot@example.com'
+    page.select_option('#wb-voice', 'test.voice')
+    page.check('#wb-interrupt')
+    page.tap('#wb-read')
+    page.uncheck('#wb-interrupt')
+    page.select_option('#wb-voice', '')
+    page.tap('#wb-read')
+    # A delayed callback from the first session must not stop the second.
+    page.evaluate("""() => {
+      const id = calls.filter(c=>c.op==='wobotRead')[0].args[0];
+      dispatchEvent(new CustomEvent('wobot-speech',{detail:{id,speaking:false}}));
+    }""")
+    expect(page.locator('#wb-read')).to_have_text('Stop')
+    page.tap('#wb-draft')
+    expect(page.locator('#wb-read')).to_have_text('Read aloud')
+    readings=page.evaluate("calls.filter(c=>c.op==='wobotRead'||c.op==='wobotStop')")
+    first, second = readings[0]['args'][0], readings[2]['args'][0]
+    assert first and second and first != second
+    assert readings == [
+        {'op':'wobotRead','args':[first,'Look at the ducks.','test.voice','1']},
+        {'op':'wobotStop','args':[first]},
+        {'op':'wobotRead','args':[second,'Look at the ducks.','','0']},
+        {'op':'wobotStop','args':[second]}]
+    page.evaluate("window.wobotAccount=false")
+
 
 def check_foosball(page):
     native=ROOT/'ios/Ancestral'
@@ -293,6 +336,7 @@ def main():
         page.tap('[data-app=wobot]')
         assert 'Open Wobot' in page.inner_text('#wb-open')
         page.fill('#wb-draft','Find #3 & 門')
+        check_wobot(page)
         page.tap('#wb-open')
         assert page.evaluate("calls.filter(c=>c.op==='wobot')")==[{'op':'wobot','args':['Find #3 & 門']}]
         page.tap('#modal .close')

@@ -113,6 +113,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     private var web: WKWebView!
     private var record: RecordPlayer?
     private let agent = Agent()
+    private lazy var wobotReader = WobotReader { [weak self] id, speaking, warning in
+        self?.call("window.dispatchEvent(new CustomEvent('wobot-speech',{detail:{id,speaking,warning}}))",
+                   ["id":id, "speaking":speaking, "warning":warning])
+    }
     private let inbox = Inbox()
     private var importing: String?
     private var temporaryExport: URL?
@@ -227,6 +231,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     // handler, family bridge and data store. Retrying the same stalled
     // navigation can otherwise leave an empty view on a cold launch.
     private func restartContent() {
+        wobotReader.stop()
         finishSpeech()
         navigation = nil
         installWebView(web.configuration)
@@ -238,6 +243,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         restartContent()
     }
     private func recoverNavigation() {
+        wobotReader.stop()
         stopRecord()
         documentReady = false
         startupTimer?.invalidate()
@@ -292,6 +298,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
 
     func setPorchActive(_ active: Bool) {
         if !active && speechEngine != nil { finishSpeech() }
+        if !active && wobotReader.speaking { wobotReader.stop() }
         guard documentReady else { return }
         if active {
             resumeSignIn()
@@ -344,6 +351,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         guard local(frame), prompt == "ancestral-family-store", let raw = defaultText,
               let args = try? JSONSerialization.jsonObject(with:Data(raw.utf8)) as? [String], let op = args.first else {
             completionHandler(nil); return
+        }
+        if op == "wobotVoices", webView === web {
+            guard args.count == 2, args[1].utf8.count <= 264000 else { completionHandler(nil); return }
+            completionHandler(WobotReader.options(args[1]))
+            return
         }
         if op == "foosballEnabled", webView === web {
             completionHandler(FoosballNotifications.enabled ? "true" : "false")
@@ -654,7 +666,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                     call("window.mailResult(id, ok, value)",["id":args[0],"ok":true,"value":result])
                 } catch { call("window.mailResult(id, ok, value)",["id":args[0],"ok":false,"value":error.localizedDescription]) }
             }
-        case "agent" where args.count == 2:
+        case "agent" where args.count == 2 && message.webView === web:
             Task {
                 let data = (try? payload(args[1],limit:args[0] == "generateVoice" ? nil : 240000)) ?? [:]
                 let packet = await agent.perform(args[0],data,host:self)
@@ -697,6 +709,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                let url = URL(string:args[0]) { UIApplication.shared.open(url) }
         case "maury" where args.isEmpty && message.webView === web:
             UIApplication.shared.open(URL(string:"https://titansoftalk.com/maury/")!)
+        case "wobotRead" where args.count == 4 && message.webView === web:
+            finishSpeech()
+            wobotReader.read(id:args[0], response:args[1], voiceID:args[2], interruptible:args[3] == "1")
+        case "wobotStop" where args.count == 1 && message.webView === web:
+            wobotReader.stop(id:args[0])
         case "wobot" where args.count == 1 && message.webView === web:
             guard args[0].utf16.count <= 1000, UIApplication.shared.applicationState == .active,
                   let encoded = args[0].addingPercentEncoding(withAllowedCharacters:.alphanumerics),
@@ -792,6 +809,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
     // Speech is foreground only. Authorization sheets temporarily resign
     // active, so keep only the permission request alive through that state.
     @objc private func speechBackground() {
+        wobotReader.stop()
         finishSpeech()
         stopRecord(notify:true)
     }
@@ -834,6 +852,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         speechEvent(id,"done",error)
     }
     private func requestSpeech(_ id:String) {
+        wobotReader.stop()
         finishSpeech()
         speechID = id
         SFSpeechRecognizer.requestAuthorization { [weak self] status in
@@ -1181,13 +1200,19 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             present(sheet,animated:true)
         }
     }
-    func handoff(instructions:String,input:String) async throws -> String {
+    func cancelHandoff(id: String) {
+        guard let editor = handoffSheet?.viewControllers.first as? HandoffEditor, editor.requestID == id else { return }
+        editor.cancel()
+    }
+    func handoff(instructions:String,input:String,requestID:String?,hasImage:Bool) async throws -> String {
         guard presentedViewController == nil else { throw HomesteadError("Close the open sheet and try again.") }
         return try await withCheckedThrowingContinuation { continuation in
             let editor=HandoffEditor()
             let nav=UINavigationController(rootViewController:editor)
             nav.isModalInPresentation=true
             handoffSheet=nav
+            editor.requestID = requestID
+            editor.hasImage = hasImage
             editor.prompt = instructions + "\n\n" + input
             editor.finish = { [weak self,weak nav] result in
                 nav?.dismiss(animated:true)
@@ -1301,6 +1326,8 @@ extension HomesteadViewController: UIImagePickerControllerDelegate, UINavigation
 }
 
 private final class HandoffEditor: UIViewController {
+    var requestID: String?
+    var hasImage = false
     var prompt = ""
     var finish: ((Result<String,Error>)->Void)?
     private let text = UITextView()
@@ -1317,6 +1344,9 @@ private final class HandoffEditor: UIViewController {
         tip.text = prefill.isHidden
             ? "Copy the request and send it in ChatGPT. Return here to paste the reply."
             : "Opening with the request puts it in a link that may appear in browser history. Review it in ChatGPT, then paste the reply here."
+        if hasImage {
+            tip.text = "Attach your screenshot in ChatGPT before sending. Only the text transfers here. " + (tip.text ?? "")
+        }
         tip.numberOfLines=0
         tip.font = .preferredFont(forTextStyle:.subheadline)
         let open=UIButton(type:.system);open.setTitle("Copy request and open ChatGPT",for:.normal)
@@ -1340,7 +1370,7 @@ private final class HandoffEditor: UIViewController {
         UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:prompt]],options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(1200)])
         UIApplication.shared.open(URL(string:"https://chatgpt.com/")!)
     }
-    @objc private func cancel() { complete(.failure(HomesteadError("Handoff canceled."))) }
+    @objc func cancel() { complete(.failure(HomesteadError("Handoff canceled."))) }
     @objc private func done() {
         let result=text.text.trimmingCharacters(in:.whitespacesAndNewlines)
         if !result.isEmpty { complete(.success(result)) }

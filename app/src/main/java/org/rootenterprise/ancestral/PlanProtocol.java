@@ -383,12 +383,19 @@ final class PlanProtocol {
     }
 
     static String toolRequest(String model,JSONObject data)throws Exception{
+        return toolRequest(model,data,null);
+    }
+    static String toolRequest(String model,JSONObject data,String jpeg)throws Exception{
         String rules=data.getString("instructions");
         String message=data.getString("input");
         if(model.length()>150||rules.isEmpty()||rules.length()>49000||
            message.isEmpty())throw new Notice("Try a shorter request.");
+        Object content=message;
+        if(jpeg!=null)content=new JSONArray()
+            .put(new JSONObject().put("type","input_text").put("text",message))
+            .put(new JSONObject().put("type","input_image").put("image_url","data:image/jpeg;base64,"+jpeg));
         return new JSONObject().put("model",model).put("instructions",rules)
-            .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",message)))
+            .put("input",new JSONArray().put(new JSONObject().put("role","user").put("content",content)))
             .put("store",false).put("stream",true).toString();
     }
 }

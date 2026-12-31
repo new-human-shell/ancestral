@@ -27,6 +27,7 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
     private let session = URLSession(configuration: .ephemeral, delegate: PlanSession(), delegateQueue: nil)
     private var work: Task<String?, Error>?, attempt: LoopbackSignIn?, ticket = UUID()
     private var textModels: [[String: String]] = []
+    private var voiceRequestID: String?
 
     init(presenter: UIViewController) { self.presenter = presenter }
 
@@ -62,12 +63,17 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
         return detail
     }
     func cancel() {
+        voiceRequestID = nil
         ticket = UUID()
         work?.cancel(); work = nil
         attempt?.cancel(); attempt = nil
     }
 
     func perform(_ op: String, _ data: [String: Any]) async -> [String: Any] {
+        if op == "cancelVoice" {
+            if let id = data["requestId"] as? String, !id.isEmpty, voiceRequestID == id { cancel() }
+            return packet(op, data)
+        }
         if op == "cancel" { cancel(); return packet(op, data) }
         do { try load() } catch { return packet(op, data, message: "Unlock this device to read saved ChatGPT accounts.") }
         if op == "status" || op == "voiceAccount" { return packet(op, data) }
@@ -77,7 +83,8 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
         ticket = id
         let request = Task { try await self.run(op, data) }
         work = request
-        defer { if ticket == id { work = nil } }
+        voiceRequestID = op == "generateVoice" ? data["requestId"] as? String : nil
+        defer { if ticket == id { work = nil; voiceRequestID = nil } }
         do {
             let result = try await request.value
             guard ticket == id else { throw CancellationError() }
@@ -278,6 +285,8 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
         case "textModels": textModels = try await discover(image: false)
         case "checkPlan", "extend", "generateVoice":
             var requested = data["model"] as? String ?? ""
+            var picture: WobotImage?
+            var models = textModels
             if op == "generateVoice" {
                 let selected = accounts.selected
                 guard accounts.profiles.indices.contains(selected), data["account"] as? Int == selected,
@@ -285,11 +294,13 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
                       (accounts.profiles[selected].email ?? "Account \(selected+1)").caseInsensitiveCompare(email) == .orderedSame else {
                     throw PlanFailure("The connected account changed. Reopen the voice editor.")
                 }
-                if textModels.isEmpty { textModels = try await discover(image: false) }
-                if !textModels.contains(where: { $0["slug"] == requested }) { requested = textModels.first?["slug"] ?? "" }
+                picture = try WobotImage(data["jpeg"])
+                if picture != nil { models = try await discover(image: true) }
+                else if models.isEmpty { models = try await discover(image: false); textModels = models }
+                if !models.contains(where: { $0["slug"] == requested }) { requested = models.first?["slug"] ?? "" }
             }
-            if op == "checkPlan" { textModels = try await discover(image: false) }
-            guard let model = textModels.first(where: { $0["slug"] == requested })?["slug"] else { throw PlanFailure("Reload models and choose one.") }
+            if op == "checkPlan" { models = try await discover(image: false); textModels = models }
+            guard let model = models.first(where: { $0["slug"] == requested })?["slug"] else { throw PlanFailure("Reload models and choose one.") }
             if op == "checkPlan" {
                 let challenge = "CHECK-" + UUID().uuidString.prefix(8)
                 var (reply, receipt) = try await response(model: model, instructions: "Echo the user’s code exactly.", content: challenge)
@@ -300,6 +311,9 @@ private final class PlanSession: NSObject, URLSessionTaskDelegate {
             guard let instructions = data["instructions"] as? String, let input = data["input"] as? String,
                   !instructions.isEmpty, !input.isEmpty, instructions.count <= 49000,
                   op == "generateVoice" || input.count <= 74000 else { throw PlanFailure("Try a shorter request.") }
+            if let picture {
+                return try await response(model: model, instructions: instructions, content: picture.content(input)).0
+            }
             return try await response(model: model, instructions: instructions, content: input).0
         default: throw PlanFailure("Unsupported agent operation.")
         }

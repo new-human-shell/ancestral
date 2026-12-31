@@ -46,7 +46,7 @@ CASES = {
     'farm-contact-tabs': 'farm-directory.js farm-contact-import.js',
     'farm-contact-import': 'farm-contact-import.js',
     'farm-gpt': 'farm-gpt.*',
-    'farm-wobot': 'farm-wobot.* farm-gpt.js',
+    'farm-wobot': 'farm-wobot*.js farm-wobot.css farm-gpt.js farm-voice.js',
     'abc-yard': 'abc-yard.* abc-everly.js abc-dress.* abc-garden.* abc-music.* abc-picnic.*',
     'six-real-ui': 'farm-six-world.js farm-six-quest.js farm-six-story.js farm-six-reveal.js farm-six-mall.js art/six-*.webp',
     'six-philes': 'farm-six-philes.js farm-six-battle.js',

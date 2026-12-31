@@ -89,6 +89,9 @@
     openBook:url=>send('openBook',url),
     openWebsite:()=>send('website'),
     openWobot:prompt=>send('wobot',prompt),
+    wobotVoices:text=>JSON.stringify(disk('wobotVoices',text)||{voices:[],interruptible:false}),
+    wobotRead:(id,text,voiceID,interruptible)=>send('wobotRead',String(id),text,voiceID||'',interruptible?'1':'0'),
+    wobotStop:id=>send('wobotStop',String(id)),
     openMaury:()=>send('maury'),
     openGithub:url=>send('github',url),
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),
@@ -107,6 +110,7 @@
     manual=detail?.manual===true;
   });
   Object.defineProperty(window,'Plan',{value:Object.freeze({
+    cancelVoiceByID:true,
     get label(){return agentLabel;},get manual(){return manual;},command:(op,json)=>send('agent',op,json)
   })});
   Object.defineProperty(window,'Snippets',{value:Object.freeze({

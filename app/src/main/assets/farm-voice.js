@@ -48,9 +48,10 @@ const FarmVoice = (() => {
   }
 
   // The Android WebView has a serial worker. Release a dismissed request
-  // before another editor has to wait behind it. Other bridges only support
-  // a global cancel, which could also interrupt a different operation.
-  const canStop = () => native && !native.platform && !window.Plan?.label && !window.Plan?.manual;
+  // before another editor has to wait behind it. Only cancel on bridges supporting a request ID.
+  // A global cancel could interrupt a different operation.
+  const canStop = () => window.Plan?.cancelVoiceByID===true ||
+    (native && !native.platform && !window.Plan?.label && !window.Plan?.manual);
   function command(type,payload,active,stop) {
     return new Promise((resolve,reject) => {
       const requestId = uid();
