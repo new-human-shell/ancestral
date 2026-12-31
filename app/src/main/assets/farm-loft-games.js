@@ -9,7 +9,7 @@ window.FarmLoftGames=(()=>{
   const cases={
     'right-top':[
       [10,38,92,59,'#7ba53c',paper,'Last Word','word'],
-      [12,97,93,43,'#8e2837',paper,'Password','$'],
+      [12,97,93,43,'#8e2837',paper,'Million Dollar Password','$','Password'],
       [10,140,99,30,ink,paper,'Tri-Ominos','tri'],
       [12,170,101,55,paper,red,'Rules of the Game!','ball','Rules'],
       [112,149,16,66,red,paper,'Crabs','claw'],
@@ -23,13 +23,13 @@ window.FarmLoftGames=(()=>{
       [13,96,101,49,'#a7244c',lemon,'Buzzword','bolt'],
       [14,181,104,40,'#eb8132',paper,'Consensus','tile'],
       [25,221,98,17,'#982336',lemon,'Party Game','die'],
-      [111,49,40,48,paper,navy,'Meme?','talk'],
-      [114,97,39,50,red,paper,'Never Have I Ever','','Never'],
-      [119,190,37,29,'#693137',paper,'Exploding Kittens','','Cats'],
-      [151,40,76,40,'#644055',paper,'Splickety Lit','tile','Splickety'],
+      [111,49,40,48,paper,navy,'What Do You Meme?','talk','Meme'],
+      [114,97,39,50,red,paper,'Never Have I Ever','','Ever'],
+      [119,190,37,29,'#693137',paper,'Exploding Kittens','','EK'],
+      [151,40,76,40,'#644055',paper,'Splickety Lit','tile','Lit'],
       [153,80,77,36,red,lemon,'Hedbanz','?'],
       [153,116,74,43,'#a8be53',plum,'Unicorn','ring'],
-      [156,159,73,46,'#ad392c',paper,'Guesstures','claw']
+      [156,159,73,46,'#ad392c',paper,'Guesstures','claw','Gues.']
     ],
     'right-3':[
       [8,87,224,49,navy,paper,'Who Wants to Be a Millionaire?','star','Millionaire?'],
@@ -93,7 +93,7 @@ window.FarmLoftGames=(()=>{
   };
   const rows={
     'left-games':[['left-top',0,34],['left-2',34,60],['left-3',94,50],['left-4',144,46],['left-base',190,50]],
-    'right-games':[['right-tins',0,20],['right-top',20,104],['right-2',124,105],['right-3',229,11]]
+    'right-games':[['right-tins',0,26],['right-top',26,98],['right-2',124,94],['right-3',218,22]]
   };
   function draw(id,k){
     if(!rows[id]&&!cases[id])return false;
@@ -164,6 +164,14 @@ window.FarmLoftGames=(()=>{
       }
       function pack([x,y,w,b,bg,fg,title,m,short],i){
         panel(x+2,y+3,w,b,ink);panel(x,y,w,b,ink);panel(x+1,y+1,w-2,b-2,bg);
+        // A printed band, folded lid and offset seam stay fixed as the type gains detail.
+        panel(x+1,y+b*.69,w-2,b*.28,'#24193922');
+        panel(x+2,y+3,w-5,1,shine);
+        if(L>=2){
+          panel(x+w-8,y+1,1,b-2,'#351b3229');
+          for(let j=0;j<4;j++)panel(x+w-8+j,y+b-5-j,1,.75,shine);
+        }
+        if(L>=3&&m==='talk')for(let j=4;j<w-4;j+=3)panel(x+j,y+2,1,1,paper);
         shineEdge(x,y,w,b);
         if(w<20){
           if(!whole||L>=3)k.vtext(title,x+2,Y(y+3),w-5,(b-8)*s,fg);
@@ -173,23 +181,28 @@ window.FarmLoftGames=(()=>{
         const badge=Math.min(w*.21,b*s*.83,whole?19:31);
         if(m==='cage'||m==='car'||key==='right-tins'||m==='brick'){
           if(m==='car'){panel(x+5,y+7,w-10,b*.3,red);panel(x+9,y+9,w-18,2,shine);}
-          if(!whole||h>28)mark(m,x+w*.23,y+b*.37,w*.54,b*.57,fg,bg);
+          if(!whole||h>23)mark(m,x+w*.23,y+b*.37,w*.54,b*.57,fg,bg);
           ty+=4;th=b*.29;
         }else if(m&&badge>5&&w>44){
           mark(m,x+4,y+b*.48-badge/(2*s),badge,badge/s,fg,bg);
           tx+=badge+1;tw-=badge+1;
         }
         if(m==='talk'&&w>80){panel(tx-1,ty+1,tw+1,th-2,paper);tx+=2;tw-=4;}
-        const canRead=L>=3||(!whole&&L>1);
-        const label=short&&!canRead?short:title;
+        const pixels=[0,264,432,720,1120][L]/240;
+        const px=tw*pixels*(whole?(id==='left-games'?.72:.78):key==='right-3'?.72:1);
+        const split=title.lastIndexOf(' '),lines=[title.slice(0,split),title.slice(split+1)];
+        const two=split>0&&px<title.length*5.9&&px>Math.max(...lines.map(l=>l.length))*5.6&&th*s*pixels>=17;
+        const label=short&&px<title.length*5.9?short:title;
         const extra=items[i].split(' · ').slice(1);
-        const note=extra.length&&canRead&&s*b>18&&tw>54&&extra[0].length*6<tw*[0,1,1.8,3,4.6][L];
+        const note=L>=2&&extra.length&&s*th*pixels>29&&extra[0].length*6<px;
         const labelHeight=note?th*.63:th;
-        if(whole&&tw*L<label.length*6.35||th*s*L<5){
+        if(two){
+          lines.forEach((str,j)=>text(str,tx,Y(ty+j*th*.52),tw,th*s*.46,fg));
+        }else if(px<label.length*5.45||th*s*pixels<6){
           panel(tx,ty+th*.25,tw*.78,th*.23,fg);
           panel(tx,ty+th*.62,tw*.5,th*.12,shine);
         }else{
-          if(fg===paper||fg===lemon)text(label,tx+1,Y(ty+1),tw,labelHeight*s,ink);
+          if((fg===paper||fg===lemon)&&(!whole||L>1))text(label,tx+1,Y(ty+1),tw,labelHeight*s,ink);
           text(label,tx,Y(ty),tw,labelHeight*s,fg);
           if(note)text(extra[0],tx,Y(ty+th*.68),tw,th*.27*s,fg);
         }
@@ -201,7 +214,7 @@ window.FarmLoftGames=(()=>{
           for(let j=0;j<4;j++)panel(x+3+j*.9,y+b-3-j*.6,.75,.8,paper);
           if(w>50&&b>20)for(let j=0;j<7;j++)panel(x+w-4+j*.34,y+b-8,.24,4+j%2,j%2?ink:paper);
         }
-        if(L>=4&&extra.length>1)text(extra.at(-1),tx,Y(y+b-4),tw,3*s,paper,'right');
+        if(L>=4&&extra.length>1&&extra.at(-1).length*6<px)text(extra.at(-1),tx,Y(y+b-4),tw,3*s,paper,'right');
       }
       const wood=key==='chest';
       panel(0,0,240,240,ink);panel(6,0,228,228,wood?'#1f2440':'#4b3340');
@@ -238,7 +251,14 @@ window.FarmLoftGames=(()=>{
     (rows[id]||[[id,0,240]]).forEach(row);
     return true;
   }
-  draw.find=(id,x,y)=>cases[id]?.findLastIndex(([u,v,w,h])=>x*240>=u&&x*240<=u+w&&y*240>=v&&y*240<=v+h)??-1;
+  draw.find=(id,x,y)=>{
+    const boxes=cases[id];
+    if(boxes)for(let i=boxes.length-1;i>=0;i--){
+      const [u,v,w,h]=boxes[i];
+      if(x*240>=u&&x*240<=u+w&&y*240>=v&&y*240<=v+h)return i;
+    }
+    return -1;
+  };
   // Frame the painted lid, then let another tap or pinch take the player closer.
   draw.focus=(id,i)=>{
     const box=cases[id]?.[i];

@@ -363,7 +363,93 @@ window.FarmLoftMedia=(id,k)=>{
       if(close)r(x+3,y+34,161,1,silver);
     }
   }
-  if(id==='tv'||id==='tv-centre')cabinet(id==='tv-centre');
+  // The edge of each cart is unlabelled. Slide it out to reveal a bespoke
+  // landscape under its title, keeping the damaged sixth label recognisable.
+  function cartridge(i){
+    const bg=['#347db0','#702f85','#1d4b80','#582844','#164b54','#363172','#291d49'][i];
+    const accent=[sky,rose,red,sun,'#91c656',gold,'#ca72bc'][i];
+    stack();r(0,0,240,240,'#140e2194');
+    oval(120,218,108,13,'#29192a99');
+    // Moulded shoulders, guide slots and the recessed label.
+    for(const [pad,c] of [[0,ink],[2,steel],[4,silver]]){
+      r(14+pad,42+pad,212-2*pad,180-2*pad,c);
+      for(let j=1;j<=9;j++)r(14+j*8+pad,42+pad-j*3,212-j*16-2*pad,4,c);
+    }
+    r(88,19,64,2,pale);r(18,46,3,169,pale);r(218,45,4,173,'#948f94');
+    r(21,213,197,5,'#958e92');r(21,212,197,1,pale);
+    for(const x of [38,196]){
+      r(x,45,5,167,steel);r(x+5,46,2,166,pale);
+      const a=x===38?18:201;
+      r(a,73,21,8,steel);r(a,80,21,2,pale);
+      if(fine){
+        r(a,73,20,2,ash);r(x+2,46,2,165,'#8d8791');
+        for(let n=0;n<6;n++)r(a+4,99+n*5,13,2,'#938f94');
+      }
+      if(tiny)for(let n=0;n<6;n++)r(a+4,101+n*5,13,1,pale);
+    }
+    frame(49,48,142,143,pale,steel,2);frame(51,51,138,137,bg,black,2);
+    const burst=(x,y,c)=>{r(x-2,y,5,1,c);r(x,y-3,1,7,c);};
+    if(i===0||i===3||i===4){
+      // Daybreak over rolling hills, sunset over rooftops or forest canopy.
+      oval(162,118,15,22,accent);
+      for(let n=0;n<4;n++)r(53,129+n*8,134,8,[accent,green,bg,deep][n]);
+      for(let n=0;n<11;n++){
+        const x=53+n*12,y=114+(n*23)%31;
+        if(i===3){
+          r(x,y,13,163-y,deep);r(x+4,y-5,5,6,deep);
+          if(fine)for(let v=y+6;v<156;v+=7)r(x+3,v,3,3,(v+n)%2?sun:rose);
+        }else if(i===4){
+          r(x+6,y,3,163-y,deep);
+          for(let u=0;u<3;u++)oval(x+7,y+9*u,6,10,[accent,green,deep][u]);
+        }else{
+          r(x,y+10,13,154-y,green);oval(x+7,y+10,6,10,green);
+          if(fine)r(x+6,y+4,2,8,accent);
+        }
+      }
+    }else if(i===2){
+      poly([[53,112],[187,112],[187,164],[53,164]],green);
+      poly([[111,112],[129,112],[181,165],[59,165]],ash);
+      for(let j=0;j<3;j++)r(119-j,114+j*16,2+j*2,6+3*j,white);
+      for(let n=0;n<16;n++)for(let j=0;j<2;j++)r(56+n*8,55+j*10,8,10,(n+j)%2?ink:white);
+    }else if(i===6){
+      for(let n=0;n<7;n++)line(120,109,54+22*n,163,blue);
+      for(const y of [119,125,134,147,163])r(53,y,134,2,accent);
+      oval(120,119,16,22,sun);for(let y=118;y<145;y+=5)r(103,y,35,2,bg);
+    }else{
+      for(let n=0;n<14;n++){
+        const x=60+n*19%120,y=119+n*13%39;
+        if(i===1)r(x,y,5,7,[gold,sky,rose][n%3]);else burst(x,y,accent);
+      }
+      if(i===5)for(let n=0;n<4;n++)line(138+n*4,146,163+n*4,116,[red,rose,gold,white][n],2);
+    }
+    if(fine)for(let n=0;n<8;n++)burst(58+n*17,58+n*11%9,n%2?white:accent);
+    if(tiny)for(let n=0;n<13;n++)r(54+n*10,108+n*7%8,1,1,cream);
+    // Keep the title as the top layer, including when zoomed all the way in.
+    const name=items[i];
+    for(const [dx,dy,c] of [[2,3,deep],[0,0,cream]])text(name,56+dx,79+dy,128,26,c);
+    r(53,164,134,22,deep);r(54,164,132,2,accent);
+    text('NINTENDO 64',59,170,70,12,white,'left');
+    if(fine){
+      for(let n=0;n<4;n++)r(154+n*7,170,6,11,[blue,green,red,gold][n]);
+      poly([[115,197],[126,197],[120,205]],steel);
+    }
+    if(tiny){
+      for(let n=0;n<8;n++)r(49+n*18,44,.8,3,steel);
+      for(let n=0;n<3;n++)r(53+n*36,53,25,.7,'#ffffff52');
+    }
+    if(i===5){
+      r(19,54,12,16,'#6d5c54');r(205,179,12,19,'#78665e');
+      poly([[82,125],[95,117],[124,118],[118,126],[129,131],[109,145],[100,140],[92,145]],'#b99b78');
+      if(tiny)for(let n=0;n<12;n++)r(95+n*2,124+n*5%12,2,2,'#debf98');
+    }
+    if(close){
+      for(let n=0;n<18;n++)r(58+n*7,210,.5,.8,steel);
+      for(let n=0;n<10;n++)r(65+11*n,168,.6,1,accent);
+      for(let n=0;n<8;n++)line(24+n*26,185+n%3,26+n*26,181+n%3,'#ffffff4a',.5);
+    }
+  }
+  if(id==='tv-n64'&&k.cart>=0)cartridge(k.cart);
+  else if(id==='tv'||id==='tv-centre')cabinet(id==='tv-centre');
   else if(tapes[id])spines();
   else if(id==='tv-ps2')games();
   else if(id==='tv-snes')snes();

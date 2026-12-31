@@ -27,9 +27,10 @@ def run(browser):
             return draw.call(this, source, ...args);
         };
     }""")
-    for key in ids:
-        page.evaluate("""id => {
-            if (!FarmScarborough.open(id)) throw Error('Unlinked loft object ' + id);
+    views = [(key, -1) for key in ids] + [('tv-n64', i) for i in range(7)]
+    for key, cart in views:
+        page.evaluate("""([id, cart]) => {
+            if (!FarmScarborough.open(id, null, cart)) throw Error('Unlinked loft object ' + id);
             const stage = document.querySelector('.detail-stage');
             const canvas = stage.querySelector('canvas');
             const plus = document.querySelector('.detail-controls [aria-label="Zoom in"]');
@@ -40,7 +41,7 @@ def run(browser):
                     stage.hasAttribute('aria-busy') || !canvas.clientWidth || !canvas.clientHeight)
                     throw Error(id + ' unavailable at level ' + expected);
                 const src = drawn.get(canvas);
-                if (!(src instanceof HTMLCanvasElement) || src !== FarmLoftArt.get(id, expected))
+                if (!(src instanceof HTMLCanvasElement) || src !== FarmLoftArt.get(id, expected, cart))
                     throw Error(id + ' drew the wrong source at level ' + expected);
                 const next = Math.max(src.width, src.height);
                 if (expected > previous && next <= size)
@@ -61,11 +62,33 @@ def run(browser):
             if (fit.textContent !== '8×') throw Error(id + ' did not reach 8×');
             fit.click();
             verify(1);
-        }""", key)
+        }""", [key, cart])
         assert not errors, (key, errors)
         assert not requests, (key, requests)
+    # Follow the box from a shelf, then read the selected inscription.
+    page.evaluate("FarmScarborough.open('right-games')")
+    stage = page.locator('.detail-stage')
+    def tap_at(u, v):
+        w, h = page.evaluate("""() => {
+            const stage = document.querySelector('.detail-stage');
+            const src = drawn.get(stage.querySelector('canvas'));
+            const scale = Math.min(stage.clientWidth/src.width,stage.clientHeight/src.height);
+            return [src.width*scale,src.height*scale];
+        }""")
+        box = stage.bounding_box()
+        stage.tap(position={'x': box['width']/2 + w*(u-.5), 'y': box['height']/2 + h*(v-.5)})
+        page.clock.run_for(80)
+    tap_at(.75, .3)
+    assert stage.get_attribute('data-object') == 'right-top'
+    tap_at(.7, .16)
+    assert int(stage.get_attribute('data-level')) >= 2
+    caption = page.locator('.detail-caption')
+    assert caption.is_hidden()
+    page.locator('[aria-label="Read inscription"]').tap()
+    assert 'Telestrations' in caption.inner_text()
+    assert not requests and not errors, (requests, errors)
     page.context.close()
-    print(f'PASS {len(ids)} loft views at four resolutions through 8× and back, no photo requests')
+    print(f'PASS {len(views)} loft views at four resolutions through 8× and back, no photo requests')
 
 
 if __name__ == '__main__':

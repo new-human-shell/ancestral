@@ -42,40 +42,6 @@ window.FarmCloseLook=(()=>{
     })).then(()=>c);
   }
 
-  // A plain edge gives nothing away. Pull a single cartridge forward to
-  // read its label. No floor layout or box art is part of the cabinet.
-  function cartridge(i){
-    const c=document.createElement('canvas');c.width=132;c.height=87;
-    const g=c.getContext('2d'),r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
-    const ink='#241d28',colors=['#448b43','#763d85','#37739b','#2d2837','#397354','#42408d','#252431'];
-    r(0,0,132,87,'#39232a');r(0,79,132,8,'#9d522b');r(0,79,132,2,'#f1b263');
-    for(let j=0;j<7;j++){
-      const x=11+j*16;
-      r(x,14,14,63,'#827a7a');r(x+1,11,12,65,'#b8b4a9');r(x+2,10,9,2,'#eee5c9');
-      r(x+9,13,3,63,'#948e8d');r(x+6,12,1,64,'#797375');r(x,24,14,1,'#757077');
-      if(j===5)r(x+1,28,6,7,'#7f705d');
-    }
-    if(i<0)return c;
-    r(0,0,132,87,'#18122091');
-    r(9,19,114,63,ink);r(10,17,112,62,'#716d73');r(11,16,110,60,'#b0afb3');
-    for(let j=0;j<9;j++)r(12+5*j,15-j,108-j*10,3,'#b0afb3');
-    r(45,7,42,1,'#dad8d1');r(13,17,2,57,'#e1dacf');
-    for(const x of [22,107]){
-      r(x,16,2,59,'#726d71');r(x+2,16,1,59,'#dad6c9');
-      r(x===22?11:109,28,12,3,'#88848a');r(x===22?11:109,31,12,1,'#dddbd2');
-    }
-    r(27,19,77,50,ink);r(28,20,75,47,colors[i]);r(28,61,75,6,'#1c1b27');
-    r(30,22,9,4,'#ded5c4');r(32,23,4,2,'#8a3830');r(31,54,7,6,'#fff2d6');
-    g.font='bold 10px monospace';g.fillStyle='#fff3c7';g.textAlign='center';
-    const lines=[['SUPER','MARIO 64'],['MARIO','PARTY'],['MARIO KART','64'],['GOLDENEYE','007'],['DISNEY’S','TARZAN'],['BOMBERMAN','64'],['NAMCO','MUSEUM 64']][i];
-    lines.forEach((s,j)=>g.fillText(s,66,38+j*12));
-    if(i===5){
-      r(43,42,42,7,'#b49771');r(47,40,39,3,'#c4a381');r(52,49,36,3,'#947757');
-      r(12,19,7,14,'#5e5350');r(112,65,8,8,'#605853');
-    }
-    return c;
-  }
-
   const aims={...FarmShelfFocus,
     advent:[[.60,.39,3.2],[.50,.68,1.75],[.50,.77,1.75],[.50,.86,1.75],[.50,.93,1.75]],
     flower:[[.5,.76,1.8]],upper:[[.59,.46,4.2]],stocking:[[.59,.39,2.5]],
@@ -154,9 +120,8 @@ window.FarmCloseLook=(()=>{
       if(!picture||!root.isConnected)return;
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
-      const isCart=place.id==='tv-n64'&&chosen>=0;
-      const illustrated=FarmLoftArt.has(place.id)&&!isCart;
-      const crop=isCart||illustrated?null:place.crop;
+      const illustrated=FarmLoftArt.has(place.id);
+      const crop=illustrated?null:place.crop;
       const iw=picture.width*(crop?.[2]??1),ih=picture.height*(crop?.[3]??1);
       const ratio=Math.min(w/iw,h/ih)*scale;
       const width=iw*ratio,height=ih*ratio;
@@ -167,7 +132,7 @@ window.FarmCloseLook=(()=>{
         scale<1.38?128:scale<2.1?192:scale<3.2?288:scale<5?432:scale<7?640:896;
       if(level!==detail||!layer){
         level=detail;
-        layer=isCart?picture:illustrated?FarmLoftArt.get(place.id,level):raster(picture,crop,level);
+        layer=illustrated?FarmLoftArt.get(place.id,level,chosen):raster(picture,crop,level);
         stage.dataset.level=illustrated?String(level):'';
       }
       // Preserve each sprite pixel through the canvas. CSS handles the final nearest-neighbour scale.
@@ -190,7 +155,7 @@ window.FarmCloseLook=(()=>{
       chosen=i;
       if(readLabel)showLabel(i);else caption.hidden=true;
       if(place.id==='tv-n64'){
-        picture=cartridge(i);layer=null;zoom(1);
+        picture=FarmLoftArt.get(place.id,1,i);layer=null;zoom(1);
       }else if(aims[place.id]?.[i]&&rect){
         const [u,v,n]=FarmLoftGames.focus(place.id,i)||aims[place.id][i];
         scale=n;x=(.5-u)*rect.width*n/rect.scale;y=(.5-v)*rect.height*n/rect.scale;render();

@@ -177,9 +177,9 @@ At a plugged-in laptop, open **Terminal**. Type `grep -r "gears we never use" @w
 
 ### Looking around Susie and Mark’s house
 
-Pinch outward on the house or use **+** to get closer. Move two fingers together across the room to look around. Tap the magnifying glass or press **0** to return to 100%. Take the kitchen stairs to the loft. The main stairs go to the bedrooms.
+Pinch outward on the house or use **+** to get closer. Move two fingers together across the room to look around. Tap the magnifying glass or press **0** to return to 100%. To reach the loft, walk from the kitchen toward the garage and take the door on your left just before the garage. The main stairs go to the bedrooms.
 
-Tap the TV cabinet, choose a shelf, then tap a title to see its label. Pull out an N64 cartridge, open the little barn’s hayloft or lower doors, or look inside the sleeping tent. In a close-up, pinch or use **+** to zoom up to 8×. Drag to pan. Tap the zoom level to fit the view, or **Aa** for a longer list of labels.
+Tap a shelf in the loft, then tap a box or book spine to see it up close. The art gains detail at four levels. Pull out an N64 cartridge, open the little barn’s hayloft or lower doors, or look inside the sleeping tent. In a close-up, pinch or use **+** to zoom up to 8×. Drag to pan. Tap the zoom level to fit the view, or **Aa** to read the selected label.
 
 Open **grep** on your phone and type `GoldenEye`. Tap the result to see the cartridge. Back takes you to the same search. Tap **@world** to limit results by path. On a laptop, try `grep -ri "mario" @world/us/nc/ilm/3102-Scarborough`. This is the same house as `/US/NC/Wilmington/Susie and Mark`.
 

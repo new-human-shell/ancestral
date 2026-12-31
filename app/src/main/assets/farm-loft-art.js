@@ -29,15 +29,16 @@ window.FarmLoftArt=(()=>{
     'left-4':1.6,'left-base':1.68,'right-tins':1.74,'right-top':1.3,'right-2':1.28,'right-3':.72,chest:1.2};
   const cache=new Map(),busy=new Set();
   let used=0;
-  function get(id,level=1){
+  function get(id,level=1,cart=-1){
     if(!Object.hasOwn(ratio,id))return null;
-    const key=id+':'+level;
+    if(id!=='tv-n64'||!Number.isInteger(cart)||!FarmScarborough.spot(id).items[cart])cart=-1;
+    const key=id+':'+level+':'+cart;
     if(cache.has(key)){
       const c=cache.get(key);cache.delete(key);cache.set(key,c);return c;
     }
     if(busy.has(id))throw new Error('Recursive loft sprite '+id);
     busy.add(id);
-    const c=document.createElement('canvas'),a=ratio[id];
+    const c=document.createElement('canvas'),a=cart>=0?132/87:ratio[id];
     const size=[0,264,432,720,1120][level];
     c.width=Math.round(size*Math.min(1,a));c.height=Math.round(size/Math.max(1,a));
     const d=c.getContext('2d',{alpha:false}),sx=c.width/240,sy=c.height/240;
@@ -105,7 +106,7 @@ window.FarmLoftArt=(()=>{
       const child=get(name,Math.max(1,level-1));
       if(child)d.drawImage(child,X(x),Y(y),X(x+w)-X(x),Y(y+h)-Y(y));
     }
-    const k={r,frame,oval,line,poly,sprite,level,ink,cream,items:FarmScarborough.spot(id)?.items||[],
+    const k={r,frame,oval,line,poly,sprite,level,cart,ink,cream,items:FarmScarborough.spot(id)?.items||[],
       text:label,vtext:(str,x,y,w,h,color)=>label(str,x,y,w,h,color,'center',true)};
     r(0,0,240,240,ink);
     try{
