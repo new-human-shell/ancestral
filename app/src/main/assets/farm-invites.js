@@ -309,6 +309,29 @@ window.FarmInvites=(()=>{
     lookup=null;
     if(root.isConnected&&modal.open&&!FarmLife.visiting&&owner===mapKey())show(Array.isArray(rows)?rows:[],status);
   }
+  // Read one matching suggestion without asking for access or changing a
+  // saved link. Namesakes, truncated results and stale responses stay out.
+  function localPhone(root,name,display){
+    if(!root.isConnected||FarmLife.visiting||!localBook())return;
+    const person=matchName(name),numbers=new Set();
+    const collect=(n,phone)=>{
+      if(matchName(n)!==person)return;
+      const canonical=FarmPhoneNumbers.canonical(phone);
+      if(canonical)numbers.add(canonical);
+    };
+    for(const c of FarmContactImport.list())if(!c.character)collect(c.name,c.phone);
+    const show=(rows,status)=>{
+      if(!localBook()||rows.length>=8)return;
+      if(status==='ok'||status==='limited')for(const row of rows)collect(row?.name,row?.value);
+      if(numbers.size===1)display([...numbers][0]);
+    };
+    const native=window.AncestralNative;
+    if(!native?.inviteContacts)return show([],'unavailable');
+    const token=uid();
+    lookup={token,root,owner:mapKey(),show};
+    try{native.inviteContacts(token,'phone',name,'search');}
+    catch{contactResults(token,[],'error');}
+  }
   function suggestions(root,name,field,changed){
     const kind=field.name,panel=root.querySelector('#invite-'+kind+'-results');
     const pick=root.querySelector('[data-pick="'+kind+'"]');
@@ -747,5 +770,5 @@ window.FarmInvites=(()=>{
     actions([failed.length&&['Retry failed invites',()=>contacts(failed.map(r=>r.contact),back),'contact-retry'],
       ['Sign-in requests',()=>requests(back),'invite-requests']],box);
   }
-  return {picker,contact,select,contacts,joined,joinedLookup,requests,devices,back,track,contactResults,roster,directoryRoster,matchName,knownPerson};
+  return {picker,contact,select,contacts,joined,joinedLookup,requests,devices,back,track,contactResults,localPhone,roster,directoryRoster,matchName,knownPerson};
 })();

@@ -25,8 +25,8 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','robert-young','gpt','yhwh']);
+  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','robert-young','susie','mark','scott','sheila','helen',
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(valid);
@@ -186,7 +186,7 @@ window.FarmFaces=(()=>{
         (description?'<p>'+esc(description)+'</p>':'')+(skill?'<small>'+esc(skill)+'</small>':'')+'</div>';
       const summary='<div class="faces-intro">'+esc(p.headline)+'<small>'+esc(p.affiliation.join(' · '))+
         '</small><small>'+esc(p.home.place)+'</small></div>';
-      group('About',[line('Goes by',p.aliases.join(', ')),line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
+      group('About',[line('Pronouns',p.pronouns),line('Mobile',knownNumber(id)),
         '<div>'+esc(p.about)+'</div>']);
       group('Services',['<div class="faces-services">'+p.services.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>']);
       group('Experience',p.jobs.map(item));
@@ -332,32 +332,26 @@ window.FarmFaces=(()=>{
         const switchTo=profilePage.querySelector('[data-switch-to]');
         if(switchTo)intro.append(switchTo);
         FarmRobert.visit(intro);
-        if(privateView()){
-          const pages=FarmCards.privatePages(id);
-          if(pages.length){
-            // The unmodified source card stays in the private gallery. The
-            // banner frames the original headshot from its first page.
-            const picture=profilePage.querySelector('.faces-banner img');
-            const source=document.createElement('span');
-            source.className='faces-source-portrait';
-            source.style.backgroundImage='url("'+pages[0]+'")';
-            picture.replaceWith(source);
-            const gallery=document.createElement('details');
-            const heading=document.createElement('summary');
-            heading.textContent='LinkedIn screenshots · '+pages.length;
-            gallery.append(heading);
-            for(const [i,src] of pages.entries()){
-              const img=new Image();
-              img.alt='LinkedIn profile · page '+(i+1);img.loading='lazy';img.src=src;
-              gallery.append(img);
-            }
-            intro.append(gallery);
-          }else{
-            const add=document.createElement('button');
-            add.type='button';add.dataset.importCard=id;add.textContent='Import private contact card';
-            add.onclick=()=>FarmCards.importCard(id);
-            intro.append(add);
-          }
+        // Anyone can read the professional profile. A previous local card
+        // can still provide the owner's personal copy of the portrait.
+        const pages=privateView()?FarmCards.privatePages(id):[];
+        if(pages.length){
+          const source=document.createElement('span');
+          source.className='faces-source-portrait';
+          source.style.backgroundImage='url("'+pages[0]+'")';
+          profilePage.querySelector('.faces-banner img').replaceWith(source);
+        }
+        FarmRobert.album(intro,pages);
+        if(privateView()&&FarmSixChurch.admin()&&!knownNumber(id)){
+          FarmInvites.localPhone(profilePage,label(id),number=>{
+            if(!privateView()||!FarmSixChurch.admin()||knownNumber(id))return;
+            const row=document.createElement('div');
+            row.className='faces-fact';
+            const caption=document.createElement('b'),value=document.createElement('span');
+            caption.textContent='In your contacts';value.textContent=number;
+            row.append(caption,value);
+            profilePage.querySelector('.faces-fact').after(row);
+          });
         }
       }
       const ink=shell.querySelector('[data-marital]');
@@ -389,12 +383,6 @@ window.FarmFaces=(()=>{
       detail(id);shell.scrollTop=0;
       shell.querySelector('[data-faces-back]').focus({preventScroll:true});
     };
-    shell.closest('form').addEventListener('farm-resume',()=>{
-      // A private card can change the profile while its import sheet is open.
-      if(!shell.querySelector('[data-import-card]')||!FarmCards.privatePages(selected).length)return;
-      const top=shell.scrollTop;
-      detail(selected);shell.scrollTop=top;
-    });
     // Only record the grid if the player actually saw it. A profile linked
     // from Space Time or a conversation goes straight back to that source.
     if(valid(first))detail(first);else grid();

@@ -1,5 +1,4 @@
-"""Robert's office handoff, Faces directions and a device-only contact file."""
-import json
+"""Robert's office handoff, Faces directions and automatic device suggestions."""
 import os
 from pathlib import Path
 import runpy
@@ -36,31 +35,37 @@ def run(browser):
     farm['preview'](p, 1020)
     assert 'past:robert-young' not in farm['actors'](p)
     ev("FarmFaces.open()")
-    p.fill('.faces-search input', 'Bobby')
+    assert ev("FarmFaces.pages()[0].indexOf('robert-young')") in range(6)
+    ev("""()=>{window.requestLog=[];window.AncestralNative.inviteContacts=(...args)=>requestLog.push(args)}""")
+    p.fill('.faces-search input', 'Robert Young')
     p.tap('[data-person=robert-young]')
-    raw = {'key': 'robert-young', 'phone': '+12025550117', 'name': 'Robert Young',
-           'pages': [ev("document.createElement('canvas').toDataURL()")]}
-    with p.expect_file_chooser() as chooser:
-        p.tap('[data-import-card]')
-    chooser.value.set_files({'name': 'card.json', 'mimeType': 'application/json',
-                             'buffer': json.dumps({'ancestralContacts': 1, 'cards': [raw]}).encode()})
-    p.locator('[data-choice=back]').tap()
-    assert p.locator('[data-profile=robert-young]').is_visible()
-    assert not ev("FarmCards.privatePages('robert-young').length")
-    ev("card=>FarmCards.receive({ancestralContacts:1,cards:[card]})", raw)
-    p.locator('[data-choice=accept]').tap()
-    p.clock.run_for(150)
-    assert raw['phone'] in p.inner_text('#modal')
+    assert not p.locator('[data-import-card]').count()
+    assert 'Bobby' not in p.inner_text('#modal')
+    assert ev('requestLog[0].slice(1)') == ['phone','Robert Young','search']
+    phone = '+12025550117'
+    ev("""n=>FarmInvites.contactResults(requestLog.at(-1)[0],[
+        {name:'Robert Young Jr',value:'+12025550111'},{name:'Robert Young',value:n}],'ok')""", phone)
+    assert phone in p.inner_text('#modal')
+    assert not ev("FarmCards.privateContacts().length")
     p.tap('.faces-intro summary')
-    assert ev("document.querySelector('.faces-intro img').decode().then(()=>true)")
-    assert ev("FarmCards.privatePages('robert-young').length") == 1
+    assert ev("""async()=>{
+       const imgs=[...document.querySelectorAll('.faces-intro img')];
+       await Promise.all(imgs.map(img=>{img.loading='eager';return img.decode()}));
+       return imgs.length===5 && imgs.every(img=>img.naturalWidth>0);
+    }""")
     p.tap('.game-return')
-    assert p.input_value('.faces-search input') == 'Bobby'
-    saved = ev("JSON.stringify([FarmLife.copy(),FarmCards.identities(),state])")
-    assert raw['phone'] not in saved and raw['pages'][0] not in saved
+    assert p.input_value('.faces-search input') == 'Robert Young'
+    p.tap('[data-person=robert-young]')
+    ev("""n=>FarmInvites.contactResults(requestLog.at(-1)[0],[
+        {name:'Robert Young',value:'+12025550111'},{name:'Robert Young',value:n}],'limited')""", phone)
+    assert phone not in p.inner_text('#modal') and 'In your contacts' not in p.inner_text('#modal')
+    assert phone not in ev("JSON.stringify([FarmLife.copy(),FarmCards.identities(),state,localStorage])")
+    p.tap('.game-return')
+    p.tap('[data-person=robert-young]')
     ev("FarmLife.profile.story=true; FarmFaces.open('robert-young')")
-    assert raw['phone'] not in p.inner_text('#modal')
-    assert not p.locator('.faces-intro details, [data-import-card]').count()
+    ev("n=>FarmInvites.contactResults(requestLog.at(-1)[0],[{name:'Robert Young',value:n}],'ok')", phone)
+    assert phone not in p.inner_text('#modal')
+    assert ev('requestLog.length') == 3
     assert not errors, errors
     p.close()
 
@@ -68,4 +73,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS Robert, office hours, directions, private contact file and isolation')
+    print('PASS Robert, office hours, directions, built-in profile and isolation')

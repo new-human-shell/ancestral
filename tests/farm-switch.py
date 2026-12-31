@@ -51,8 +51,9 @@ def run(browser):
         assert ev("[...modal.querySelectorAll('.faces-list button')].map(b=>b.dataset.person)") == ids
     tap('[data-face-page="0"]')
     snap("grid")
-    page.get_by_role("searchbox").fill("Bobby")
-    snap("search")
+    assert tiers[0].index("robert-young") < 6
+    assert page.locator("[data-person=robert-young]").evaluate(
+        "b=>b.getBoundingClientRect().bottom<=b.closest('.faces-app').getBoundingClientRect().bottom")
     tap("[data-person=robert-young]")
     assert ev("FarmSixChurch.form()==='robert-young' && !modal.open")
     assert not ev(npc)

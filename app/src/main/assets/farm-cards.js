@@ -403,22 +403,14 @@ window.FarmCards=(()=>{
     const pages=links().get(id)?.pages;
     return validPages(pages)?pages:[];
   }
-  function importCard(id){
-    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-faces'||
-      modal.querySelector('[data-profile]')?.dataset.profile!==id)return;
-    if(native?.importBackup)native.importBackup();
-    else $('#backup-file').click();
-  }
   function receive(doc){
-    const target=modal.dataset.kind==='life-faces'&&modal.querySelector('[data-import-card]')?.dataset.importCard;
-    if(FarmLife.visiting||!modal.open||!target&&modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
+    if(FarmLife.visiting||!modal.open||modal.dataset.kind!=='life-cards')return toast('Open Contacts → Saved numbers first.');
     const owner=privateKey();
     const items=doc?.cards;
     if(doc?.ancestralContacts!==1||!Array.isArray(items)||!items.length||items.length>500||
       items.some(c=>!c||typeof c.key!=='string'||!/^[a-z][a-z0-9-]{0,55}$/.test(c.key)||typeof c.name!=='string'||c.name.length>90||
         (c.photo&&!allowedPhoto(c.photo))||(c.pages&&!validPages(c.pages))||(c.phone&&(typeof c.phone!=='string'||c.phone.length>60))||
         (c.later&&(typeof c.later!=='string'||!Number.isInteger(c.after)))))return toast('Choose an Ancestral contact file.');
-    if(target&&(items.length!==1||items[0].key!==target))return toast('Choose the contact card for this profile.');
     const root=show('Import contacts?',text(items.some(c=>c.pages)?
       'Add private profile pictures and contact details on this device. Existing numbers stay the same.':
       'Only new names and numbers will be added to this device.'),[
@@ -432,11 +424,10 @@ window.FarmCards=(()=>{
             else if(c.pages)d.set(c.key,{...old,phone:old.phone||FarmPhoneNumbers.normalize(c.phone),pages:old.pages||c.pages});
           }
           if(root.isConnected&&modal.open&&!FarmLife.visiting&&owner===privateKey()&&write(d)){
-            if(target){if(!FarmNavigation.pop())FarmFaces.open(target);}
-            else{FarmNavigation.replace();book('potential');}
+            FarmNavigation.replace();book('potential');
           }
         }catch{toast('Couldn’t read a portrait. No links changed.');}
-      },'accept'],['Cancel',()=>FarmNavigation.pop()||(target?FarmFaces.open(target):book()),'back']
+      },'accept'],['Cancel',()=>FarmNavigation.pop()||book(),'back']
     ],'cards');
   }
   const messages=[
@@ -463,5 +454,5 @@ window.FarmCards=(()=>{
   FarmLife.register({contacts:book,voicemail});
   return {clubNumber:()=>links().get('sip-club')?.phone||'',
     people:(known=false)=>list(known).filter(c=>!window.FarmLondonVisitors?.owns(c)).map(c=>({key:c.key,name:c.name,year:c.year,date:c.date,place:c.place,face:c.face?face(c):''})),
-    characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,importCard,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
+    characterKey:p=>character(keyOf(p)),book,savedContacts,privateContacts,privatePages,exchange,kite,receive,receiveContact,check,voicemail,identities,allowedPhoto};
 })();

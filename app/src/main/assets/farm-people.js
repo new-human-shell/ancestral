@@ -74,7 +74,7 @@ window.FarmPeople=(()=>{
   // access/identity tables. The Faces directory does not grant player seats.
   const album={
     'robert-young':{
-      first:'Robert',family:'Young',aliases:['Bobby'],pronouns:'He/Him',
+      first:'Robert',family:'Young',pronouns:'He/Him',
       home:{city:'carlsbad',place:'Carlsbad, California, United States'},
       portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,expression:2,
         faceShape:2,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,

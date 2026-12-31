@@ -218,17 +218,17 @@ window.FarmOverworld=(()=>{
       make('greenville-street','Town Common','city','Greenville · Town Common'),
       make('greenville-campus','East Carolina University','library','Greenville · East Carolina University')]);
     area('roads','carlsbad','Carlsbad','palm','Carlsbad · California','coast',[
-      make('carlsbad-street','Young house','house','Carlsbad · Outside the Young house','Robert Bobby Young neighborhood'),
-      make('carlsbad-home','Living room','cottage','Carlsbad · Young family home','Bobby Robert Young'),
+      make('carlsbad-street','Young house','house','Carlsbad · Outside the Young house','Robert Young neighborhood'),
+      make('carlsbad-home','Living room','cottage','Carlsbad · Young family home','Robert Young'),
       make('carlsbad-patio','Backyard','cup','Carlsbad · Patio grill','barbecue chicken wings BBQ'),
       make('carlsbad-trails','Sage Loop','path','Carlsbad · Sage Loop','California hills hiking trails')
     ],'North County San Diego CA'),
     area('roads','lajolla','La Jolla','palm','La Jolla · San Diego','coast',[
       make('la-jolla-nobel','Nobel Drive','dome','La Jolla · Nobel Drive','San Diego California Temple Mormon LDS'),
       make('la-jolla-market','Whole Foods','cup','La Jolla · Whole Foods Market','groceries'),
-      make('la-jolla-aventine','Aventine','tower','La Jolla · Aicadium at WeWork Aventine','Robert Young Bobby University Center Lane'),
+      make('la-jolla-aventine','Aventine','tower','La Jolla · Aicadium at WeWork Aventine','Robert Young University Center Lane'),
       make('la-jolla-bluff','High Bluff','city','Carmel Valley · High Bluff Drive','Del Mar Heights California'),
-      make('la-jolla-aicadium','Suite 140','tower','Aicadium · 12544 High Bluff Drive','Robert Young Bobby Carmel Valley San Diego Suite 140')
+      make('la-jolla-aicadium','Suite 140','tower','Aicadium · 12544 High Bluff Drive','Robert Young Carmel Valley San Diego Suite 140')
     ],'California San Diego CA'),
     area('roads','sandiego','San Diego','palm','San Diego · California','coast',[
       make('san-diego-city','Waterfront','boat','San Diego · Waterfront','bay harbor SAN California'),
@@ -497,7 +497,7 @@ window.FarmOverworld=(()=>{
           }
         };
         if(person.cardKey==='robert-young'){
-          if(FarmSixChurch.form()!==person.cardKey)add(person.name,p,label,visit,'Bobby Aicadium',0,'bobby');
+          if(FarmSixChurch.form()!==person.cardKey)add(person.name,p,label,visit,'Aicadium',0,'robert');
           continue;
         }
         add(person.name,p,label,visit,person.id==='past:jing'?'quiet forest 林静 Jing Lin':person.counterName||'',person.historyId?0:p.district.sheet==='town'?1:2);

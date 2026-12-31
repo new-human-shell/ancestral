@@ -49,5 +49,24 @@ window.FarmRobert=(()=>{
     };
     panel.append(go);
   }
-  return {locals,talk,visit,location,actor};
+  // The professional pages are bundled offline. Skip the duplicate compact
+  // work history, the connection list and the personal phone screenshot.
+  function album(intro,pages){
+    const gallery=document.createElement('details');
+    const heading=document.createElement('summary');
+    heading.textContent='LinkedIn profile';
+    gallery.append(heading);
+    const files=['about','experience','labs','education','volunteering'];
+    const titles=['About and services','Aicadium and Lab Insights','SimpleLims and LabAnswer',
+      'VantagePoint and education','Volunteering'];
+    for(const [i,src] of (pages.length?pages:files.map(f=>'art/young-'+f+'.webp')).entries()){
+      const image=new Image(),frame=document.createElement('div');
+      image.alt=pages.length?'LinkedIn profile · page '+(i+1):titles[i];
+      image.loading='lazy';image.src=src;
+      if(!pages.length)frame.className='faces-source-'+files[i];
+      frame.append(image);gallery.append(frame);
+    }
+    intro.append(gallery);
+  }
+  return {locals,talk,visit,location,actor,album};
 })();

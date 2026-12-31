@@ -45,8 +45,8 @@ def run(browser):
     ids = ev('FarmPeople.ids')
     assert set(ids)==set(ev("[...FarmSixCollegeGrid.core,...FarmSixCollegeGrid.guests]"))
     pages = ev('FarmFaces.pages()')
-    assert pages[0] == ['jason','jason-2017','ramya','mei','luna','susie','mark','scott','sheila','helen',
-        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','robert-young','gpt','yhwh']
+    assert pages[0] == ['jason','jason-2017','ramya','mei','luna','robert-young','susie','mark','scott','sheila','helen',
+        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']
     assert len(set(sum(pages, []))) == len(sum(pages, []))
     assert set(sum(pages, [])) == (set(ev('FarmPeople.facesIds')) - {'joseph-ledoux','amy-silvers'}) | {'jason-2017'}
     assert {'jim','jerry','abbey','chris','hayes','taylor','satish','roopa'} <= set(pages[1])
