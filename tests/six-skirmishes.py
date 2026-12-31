@@ -24,6 +24,11 @@ def run(browser):
         FarmSixBattle.start=opts=>fight=start(opts);
         FarmLife.set('sixMusic','silent');
         FarmLife.set('sixOpeningCalls',true);
+        FarmSixProgress.setPreference(true);
+        function load(state){
+            const file=FarmSixProgress.write(state,'manual',null);
+            FarmSixQuest.open({intent:'load',id:file.id});
+        }
         const role=()=>modal.querySelector('.six-game').dataset.six;
         const key=(key,type='keydown')=>document.body.dispatchEvent(
             new KeyboardEvent(type,{key,code:key,bubbles:true,cancelable:true}));
@@ -41,28 +46,28 @@ def run(browser):
                 for(let u=left;u<=right;u++)if(!FarmSixPlaces.get(map).walk(u,y))throw Error('Patrol in a wall '+p.key);
             }
             if(map===3&&[49,50].map(n=>lanes.filter(p=>p.encounter===n).length).join()!=='2,1')throw Error('French timetable');
-            FarmLife.set('sixFeetApart',saved);FarmSixQuest.open(false);
+            load(saved);
             for(let i=0;i<60;i++)go(i%2?'Left':'Right',3);
             if(role()!=='field')throw Error('Empty hallway triggered an encounter');
             closeModal();
             // Walk into a visible foe. Flee and walk away before making fresh contact.
-            saved.xy=[x,y];FarmLife.set('sixFeetApart',saved);FarmSixQuest.open(false);step();
+            saved.xy=[x,y];load(saved);step();
             go('Right',18);
             if(role()!=='battle'||!fight.inspect().skirmish||fight.inspect().encounter!==n)throw Error('Patrol '+map+' '+modal.innerText);
             if(map===2)key('Escape');else act('run');
             go('Right',2);if(role()!=='field')throw Error('Failed to escape');
-            closeModal();FarmLife.set('sixFeetApart',saved);FarmSixQuest.open(false);step();go('Right',18);
+            closeModal();load(saved);step();go('Right',18);
             if(role()!=='battle')throw Error('No second contact '+map);
             for(let i=0;i<48&&!fight.inspect().done;i++){
                 if(!fight.inspect().action)act('hit');
                 step(1800);
             }
             if(fight.inspect().outcome!=='win')throw Error('Unfinished battle '+modal.innerText);
-            act('continue');
+            act('continue');step();
             const after=FarmLife.get('sixFeetApart');
             if(after.skirmishes!==1||after.wins.length||after.done.length||after.falls||
                after.patrols.join()!==map+':0')throw Error('Skirmish affected progress');
-            closeModal();FarmSixQuest.open(false);step();
+            closeModal();load(after);step();
             go('Left',7);go('Right',17);
             if(role()!=='field')throw Error('Patrol respawned');
             battles.push(n);closeModal();

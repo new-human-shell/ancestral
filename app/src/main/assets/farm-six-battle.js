@@ -372,12 +372,12 @@ window.FarmSixBattle=(()=>{
   }
   // Stronger hits and lower HP produce a flurry of small replies. They
   // belong to this battle’s animation clock, never a detached timeout.
-  function silence(u,damage){
+  function silence(u,damage,ms){
     const amount=round(u.max*.026);
     const rate=u.hp/u.max>.73 ? .3 : u.hp/u.max>.62 ? .8 : 1.35;
     const count=Math.max(1,round(damage*rate/amount));
     const queue=u.whispers??=[];
-    let at=performance.now()+930+Math.random()*1400;
+    let at=ms+930+Math.random()*1400;
     for(let i=0;i<count;i++){
       queue.push(at);
       at+=205+Math.random()*225;
@@ -394,7 +394,7 @@ window.FarmSixBattle=(()=>{
     }
     if(u.shh&&ms>=u.shh.at+640)u.shh=null;
   }
-  function resolve(s,action,helper){
+  function resolve(s,action,helper,ms){
     const a=s.actor,t=s.target,team=s.heroes,all=s.enemies.filter(u=>alive(u)&&(u.id!=='torch'||t===u));
     const event={a,helper,action,effects:[],name:'Strike',sound:'hit',tone:a.color};
     const gain=n=>s.bond=Math.min(6,s.bond+n);
@@ -427,7 +427,7 @@ window.FarmSixBattle=(()=>{
       // Even a fully equipped Double between whispers cannot end class.
       if(u.id==='trainer')n=Math.min(n,u.hp-1);
       u.hp=Math.max(0,u.hp-n);
-      if(u.id==='trainer'&&n)silence(u,n);
+      if(u.id==='trainer'&&n)silence(u,n,ms);
       if(!alive(u)){
         u.ipaTurns=0;u.delayed=false;u.sown=false;u.flustered=false;u.bowed=0;
         if(u.role)release(u);
@@ -1634,7 +1634,25 @@ window.FarmSixBattle=(()=>{
     const sound=id=>window.FarmSixMusic?.effect(id);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let mode='main',cursor=0,buttons=[],event=null,done=false,closed=false,frame;
-    let startTime=performance.now(),lastDraw=0,endTime=0;
+    // This board has its own animation loop. The host marks its controls
+    // inert under saves, scene selection, music and exit confirmation.
+    // Record the edges even when no frames run in a background tab.
+    let pausedAt=null,pausedFor=0;
+    function playing(){
+      if(closed)return false;
+      if(controls.inert||document.hidden){
+        pausedAt??=performance.now();return false;
+      }
+      if(pausedAt!==null){
+        pausedFor+=performance.now()-pausedAt;pausedAt=null;
+      }
+      return true;
+    }
+    const observer=new MutationObserver(playing);
+    observer.observe(controls,{attributes:true,attributeFilter:['inert']});
+    document.addEventListener('visibilitychange',playing);
+    const clock=()=>performance.now()-pausedFor;
+    let startTime=clock(),lastDraw=0,endTime=0;
     function answerCall(pickUp){
       event.stage='return';event.pickedUp=pickUp;
       const before=s.bond;
@@ -1643,7 +1661,7 @@ window.FarmSixBattle=(()=>{
         const friend=low(s.heroes.filter(alive));
         friend.hp=Math.min(friend.max,friend.hp+round(friend.max*.2));
       }
-      startTime=performance.now();endTime=startTime+1550;
+      startTime=clock();endTime=startTime+1550;
       sound(pickUp?'heal':'hurt');refresh();
     }
     function refresh(){
@@ -1718,9 +1736,9 @@ window.FarmSixBattle=(()=>{
       for(const bar of panel.querySelectorAll("[data-pct]"))bar.style.width=bar.dataset.pct+"%";
     }
     function play(action,helper){
-      event=resolve(s,action,helper);
+      startTime=clock();
+      event=resolve(s,action,helper,startTime);
       if(event.phase===2)finalPhase?.();
-      startTime=performance.now();
       const dialogue=event.name==='Arranged Marriage'||event.name==='J-Date'||event.name==='Birthright'?2350:
         event.name==='Needle'||event.name==='Expectations'?1650:arts[action]||event.name==='Dreidel'?1320:event.name===honor?3410:event.name===vacuum?3450:event.name==='Senior Project'?2680:
         event.name==='Egyptian Accent'?1760:event.name===image||event.name===peace||event.arrival?1710:event.god?1440:action==='ipa'?3200:event.stage?820:event.name==='Next Year'||event.name==='Lost Time'||event.relapse?1800:0;
@@ -1760,7 +1778,7 @@ window.FarmSixBattle=(()=>{
       play(b.key,b.unit);
     }
     function input(key){
-      if(closed)return false;
+      if(!playing())return false;
       if(event?.stage==='phone'){
         if(key==='ok')answerCall(cursor===0);
         else if(['left','right','up','down'].includes(key)){cursor=1-cursor;focus();sound('click');}
@@ -1788,6 +1806,7 @@ window.FarmSixBattle=(()=>{
       return true;
     }
     panel.onclick=e=>{
+      if(!playing())return;
       const b=e.target.closest('button');
       if(!b||b.disabled)return;
       if(event?.stage==='phone')return answerCall(b.dataset.actSix==='answer');
@@ -1796,7 +1815,7 @@ window.FarmSixBattle=(()=>{
       else activate(+b.dataset.index);
     };
     function select(e){
-      if(event||done||mode!=='main')return;
+      if(!playing()||event||done||mode!=='main')return;
       const b=canvas.getBoundingClientRect();
       const x=(e.clientX-b.left)*canvas.width/b.width-(canvas.sixLeft||0),y=(e.clientY-b.top)*canvas.height/b.height-(canvas.height-216)/2;
       const target=s.enemies.find(u=>alive(u)&&Math.abs(x-u.x)<31&&y>=u.y-50&&y<=u.y+14);
@@ -1805,6 +1824,8 @@ window.FarmSixBattle=(()=>{
     function tick(ms){
       if(closed)return;
       if(!panel.isConnected||!canvas.isConnected){stop();return;}
+      if(!playing()){frame=requestAnimationFrame(tick);return;}
+      ms-=pausedFor;
       if(encounter===53){
         const teacher=s.enemies[0];
         if(!s.outcome)whisper(teacher,ms);
@@ -1851,6 +1872,7 @@ window.FarmSixBattle=(()=>{
     }
     function stop(){
       if(closed)return;
+      observer.disconnect();document.removeEventListener('visibilitychange',playing);
       closed=true;cancelAnimationFrame(frame);canvas.removeEventListener('click',select);panel.remove();
     }
     canvas.addEventListener('click',select);
