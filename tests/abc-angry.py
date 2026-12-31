@@ -43,13 +43,13 @@ def run(browser):
         for(let shot=0;shot<par&&stage.targets().length;shot++){
             const prop=stage.targets().sort((a,b)=>a.position.x-b.position.x)[0];
             stage.launch(prop.member,AngryStage.aim(prop.position));
-            for(let step=0;stage.ball&&step<400;step++){
+            for(let step=0;stage.ball&&step<730;step++){
                 const p=stage.ball.position;
                 if(Math.hypot(p.x-prop.position.x,p.y-prop.position.y)<99)stage.amplify();
                 stage.tick();
             }
         }
-        return !stage.targets().length;
+        return !stage.ball&&!stage.targets().length;
     })""")
     abc()
     enter()
@@ -82,9 +82,32 @@ def run(browser):
     # cannot award a second set of tickets.
     p.tap('.ab-team [data-member=jk]')
     stage.press('Space')
-    p.clock.run_for(1600)
+    p.clock.run_for(2500)
     expect(p.locator('.ab-win')).to_be_visible()
     assert book()['angry']['best'][0] == 2 and book()['tickets'] == 3
+    # Inspect a winning shot, seek, rotate and return without simulating
+    # another shot or paying out tickets again.
+    result = book()
+    p.tap('[data-ab=slow]')
+    slider = p.locator('.ab-film input')
+    p.clock.run_for(550)
+    assert 0 < int(slider.input_value()) < int(slider.get_attribute('max'))
+    p.tap('[data-ab=toggle]')
+    paused = slider.input_value()
+    p.clock.run_for(250)
+    assert slider.input_value() == paused
+    slider.press('Home')
+    assert slider.input_value() == '0'
+    p.set_viewport_size({'width': 568, 'height': 320})
+    p.tap('[data-ab=toggle]')
+    p.clock.run_for(250)
+    assert int(slider.input_value()) > 0
+    back()
+    expect(p.locator('.ab-win')).to_be_visible()
+    p.tap('[data-ab=slow]')
+    p.tap('[data-ab=done]')
+    assert book() == result
+    p.set_viewport_size({'width': 390, 'height': 844})
     p.tap('.ab-win [data-ab=reset]')
     # Pull back from the microphone and release on the dotted trajectory.
     start, end = stage.evaluate("""canvas=>{
@@ -101,7 +124,7 @@ def run(browser):
     p.mouse.move(*end, steps=5)
     expect(p.locator('.ab-tip')).to_contain_text('Release to launch')
     p.mouse.up()
-    p.clock.run_for(1600)
+    p.clock.run_for(2500)
     expect(p.locator('.ab-win')).to_be_visible()
     assert book()['angry']['best'][0] == 1 and book()['tickets'] == 3
     p.tap('[data-ab=next]')
@@ -156,4 +179,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS Angry BTS matches, sound wave, replay, tickets, photos, Back and profile separation')
+    print('PASS Angry BTS matches, sound wave, slow motion, seek, replay, tickets, photos, Back and profile separation')
