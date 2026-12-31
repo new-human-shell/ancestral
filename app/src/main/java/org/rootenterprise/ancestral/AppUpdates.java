@@ -14,7 +14,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -33,6 +32,7 @@ final class AppUpdates {
     private static final String BASE = "https://ld0.org/yhwh/android/";
     private static final String APK = BASE + "ancestral.apk";
     private static final String INDEX = BASE + "mobile/updates.json";
+    private static final String MIRROR = "https://thedynamiclinker.com/yhwh/android/mobile/updates.json";
     private static final int MAX_APK = 256 * 1024 * 1024;
     private final MainActivity host;
     private final WebView view;
@@ -40,6 +40,7 @@ final class AppUpdates {
     private volatile HttpsURLConnection connection;
     private boolean busy;
     private JSONObject staged;
+    private long newest;
 
     AppUpdates(MainActivity host, WebView view) {
         this.host = host;
@@ -83,10 +84,16 @@ final class AppUpdates {
                     PackageManager pm = host.getPackageManager();
                     PackageInfo me = pm.getPackageInfo(host.getPackageName(), flags());
                     current = me.versionName;
-                    JSONObject item = install ? staged : catalog();
-                    if (item == null) throw new IOException();
+                    // The phone may have been left open through several releases.
+                    // A tap consents to the version shown, never a replacement.
+                    if (install && staged == null) throw new IOException();
+                    String requested = install ? staged.getString("sha256") : "";
+                    JSONObject item = latest();
+                    boolean confirmed = requested.equals(item.getString("sha256"));
                     version = item.getString("versionName");
-                    if (item.getLong("versionCode") <= code(me)) {
+                    long offered = item.getLong("versionCode");
+                    if (offered < code(me)) throw new Publishing();
+                    if (offered == code(me)) {
                         staged = null;
                         UpdateFile.path(host).delete();
                         report("current", current, "");
@@ -95,7 +102,7 @@ final class AppUpdates {
                     File file = UpdateFile.path(host);
                     if (!file.isFile() || !verified(me, item, file, sha256(file))) {
                         staged = null;
-                        if (install) throw new IOException();
+                        if (confirmed) throw new IOException();
                         ConnectivityManager net = (ConnectivityManager)host.getSystemService(MainActivity.CONNECTIVITY_SERVICE);
                         if (!allowMetered && (net == null || net.isActiveNetworkMetered())) {
                             report("metered", current, version);
@@ -105,21 +112,14 @@ final class AppUpdates {
                         File temp = File.createTempFile("ancestral-update-", ".apk", host.getCacheDir());
                         try {
                             try (FileOutputStream out = new FileOutputStream(temp)) {
-                                // Prefer the exact release from the validated catalog. The
-                                // rolling URL can advance before the catalog is refreshed.
-                                try {
-                                    fetch(BASE + "mobile/ancestral-" + version + ".apk", out, MAX_APK);
-                                } catch (FileNotFoundException noCheckpoint) {
-                                    if (out.getChannel().size() != 0) throw noCheckpoint;
-                                    fetch(APK, out, MAX_APK);
-                                }
+                                fetch(APK, out, MAX_APK);
                                 out.getFD().sync();
                             }
                             // The APK and catalog can change between requests. Refresh
                             // the small catalog once before rejecting a new download.
                             String digest = sha256(temp);
                             if (!item.getString("sha256").equals(digest)) {
-                                item = catalog();
+                                item = latest();
                                 version = item.getString("versionName");
                             }
                             if (!verified(me, item, temp, digest) || !temp.renameTo(file)) throw new IOException();
@@ -129,10 +129,12 @@ final class AppUpdates {
                     }
                     staged = item;
                     boolean permission = Build.VERSION.SDK_INT < 26 || pm.canRequestPackageInstalls();
-                    if (install) {
+                    if (confirmed) {
                         String before = current, after = version;
                         host.runOnUiThread(() -> launch(permission, before, after));
                     } else report(permission ? "ready" : "permission", current, version);
+                } catch (Publishing pending) {
+                    report("publishing", current, "");
                 } catch (Exception e) {
                     report("failed", current, version);
                 }
@@ -161,9 +163,37 @@ final class AppUpdates {
         }
     }
 
-    private JSONObject catalog() throws Exception {
+    private static final class Publishing extends IOException {}
+
+    private JSONObject latest() throws Exception {
+        // The download can advance before either catalog. Its ETag is a
+        // freshness signal only. Still require the catalog and package checks.
+        String live;
+        try {
+            live = liveDigest();
+        } catch (java.net.UnknownHostException | java.net.SocketException offline) {
+            // An already verified download can still be installed offline.
+            if (staged == null) throw offline;
+            return staged;
+        }
+        if (staged != null && !live.equals(staged.getString("sha256"))) staged = null;
+        JSONObject item;
+        try {
+            item = catalog(INDEX);
+        } catch (IOException unavailable) {
+            item = null;
+        }
+        if (item == null || !live.equals(item.getString("sha256"))) {
+            item = catalog(MIRROR);
+            if (!live.equals(item.getString("sha256"))) throw new Publishing();
+        }
+        if (item.getLong("versionCode") < newest) throw new Publishing();
+        return item;
+    }
+
+    private JSONObject catalog(String url) throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        fetch(INDEX, bytes, 128 * 1024);
+        fetch(url, bytes, 128 * 1024);
         JSONObject index = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
         if (index.getInt("schema") != 1) throw new IOException();
         JSONArray apps = index.getJSONArray("apps");
@@ -178,21 +208,41 @@ final class AppUpdates {
             found = entry;
         }
         if (found == null) throw new IOException();
+        newest = Math.max(newest, found.getLong("versionCode"));
+        if (staged != null && newest > staged.getLong("versionCode")) staged = null;
         return found;
     }
 
-    private void fetch(String url, OutputStream out, int limit) throws IOException {
+    private HttpsURLConnection connect(String url, boolean download) throws IOException {
         HttpsURLConnection c = (HttpsURLConnection)new URL(url).openConnection();
+        c.setUseCaches(false);
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(download ? 10000 : 6000);
+        c.setReadTimeout(download ? 16000 : 7000);
+        c.setRequestProperty("Cache-Control", "no-cache");
+        c.setRequestProperty("Accept-Encoding", "identity");
         connection = c;
+        return c;
+    }
+
+    private String liveDigest() throws IOException {
+        HttpsURLConnection c = connect(APK, false);
         try {
-            c.setUseCaches(false);
-            c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(10000);
-            c.setReadTimeout(16000);
-            c.setRequestProperty("Cache-Control", "no-cache");
-            c.setRequestProperty("Accept-Encoding", "identity");
+            c.setRequestMethod("HEAD");
+            if (c.getResponseCode() != 200) throw new IOException();
+            String tag = c.getHeaderField("ETag");
+            if (tag == null || !tag.matches("\"sha256-[0-9a-f]{64}\"")) throw new IOException();
+            return tag.substring(8, tag.length() - 1);
+        } finally {
+            connection = null;
+            c.disconnect();
+        }
+    }
+
+    private void fetch(String url, OutputStream out, int limit) throws IOException {
+        HttpsURLConnection c = connect(url, APK.equals(url));
+        try {
             int status = c.getResponseCode();
-            if (status == 404) throw new FileNotFoundException();
             if (status != 200 || c.getContentLength() > limit) throw new IOException();
             try (InputStream in = c.getInputStream()) {
                 byte[] buffer = new byte[32768];

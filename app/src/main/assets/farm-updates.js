@@ -9,6 +9,7 @@ window.FarmUpdates=(()=>{
   const slot='ancestral.after-update';
   const period=15*60*1000;
   let step='idle',last=0,watchdog,registration,applying=false,noticed='';
+  let rollouts=0;
   // Only the tab that is opening can switch automatically. As soon as the
   // player interacts, leave the verified update for Updates or the next load.
   let opening=!!sw?.controller&&!location.hash&&!location.search&&!document.hidden;
@@ -27,6 +28,7 @@ window.FarmUpdates=(()=>{
   const status={
     idle:'Check for a new version of Ancestral.',
     checking:'Looking for an update…',
+    publishing:'A release is going live. You can keep playing while it finishes.',
     downloading:'Downloading and checking the update…',
     applying:'Switching to the new version…',
     current:'You’re up to date.',
@@ -64,7 +66,11 @@ window.FarmUpdates=(()=>{
       applying=false;
       reply('failed');
     },value==='downloading'?180000:45000);
+    if(value==='publishing'&&rollouts<6)watchdog=setTimeout(()=>{
+      if(visible()&&!document.hidden)check(false,true);
+    },10000);
     window.FarmMail?.badge();
+    document.querySelector('[data-app="updates"]')?.dispatchEvent(new Event('updatebadge'));
     if(visible())render();
     else if(ready()&&noticed!==(next||step)){
       noticed=next||step;
@@ -101,8 +107,9 @@ window.FarmUpdates=(()=>{
     };
     worker.addEventListener('statechange',watch);watch();
   }
-  function check(download=false){
+  function check(download=false,retry=false){
     if(busy()||step==='refresh')return;
+    rollouts=retry?rollouts+1:0;
     if(ios&&download)rememberSpot();
     last=Date.now();
     reply(download?'downloading':'checking',current,download?next:'');
@@ -190,12 +197,12 @@ window.FarmUpdates=(()=>{
     registration.waiting.postMessage('ancestral-apply');
   }
   function resume(){
-    if(!document.hidden&&(step==='permission'||Date.now()-last>=period))check();
+    if(!document.hidden&&(step==='permission'||step==='publishing'&&visible()||Date.now()-last>=period))check();
   }
   function open(){
     opening=false;
     // An Android package can sit staged while multiple releases go live.
-    if(!busy()&&(!ready()||android&&Date.now()-last>60000))check();
+    if(!busy()&&(!ready()||android))check();
     render();
   }
   if(ios||android||web){

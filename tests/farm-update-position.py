@@ -109,6 +109,31 @@ def run(browser, ios):
 
     page = launch(OLD)
     start = position(page)
+    if not ios:
+        # Open the real phone icon during a rollout, then revisit an already
+        # staged update within a minute. Neither may silently install a build.
+        page.tap('#farm-telephone')
+        icon = page.locator('[data-app=updates]')
+        page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
+        assert 'new activity' in icon.get_attribute('aria-label') and '•' in icon.inner_text()
+        page.evaluate("FarmUpdates.reply('current','1.0.0')")
+        assert 'new activity' not in icon.get_attribute('aria-label') and '•' not in icon.inner_text()
+        page.tap('[data-app=updates]')
+        page.evaluate("FarmUpdates.reply('publishing','1.0.0')")
+        assert 'going live' in page.locator('#modal [role=status]').inner_text()
+        page.clock.fast_forward(10001)
+        assert page.evaluate('traces') == ['check','check']
+        page.evaluate("FarmUpdates.reply('ready','1.0.0','1.0.1')")
+        page.tap('[data-choice=later]')
+        page.tap('#farm-telephone')
+        page.tap('[data-app=updates]')
+        assert page.evaluate('traces') == ['check','check','check']
+        page.evaluate("FarmUpdates.reply('publishing','1.0.0')")
+        page.tap('[data-choice=later]')
+        page.clock.fast_forward(10001)
+        assert page.evaluate('traces') == ['check','check','check']
+        page.close()
+        page = launch(OLD)
     key, record = request(page)
     # Prove the shared junction restores its city from the checkpoint even if
     # the ordinary travel preference was changed in the meantime.
