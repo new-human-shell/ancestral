@@ -18,7 +18,7 @@ def build(destination):
     if any(destination.iterdir()):
         raise SystemExit('Choose an empty output directory.')
     shutil.copytree(ASSETS, destination, dirs_exist_ok=True)
-    for name in ('browser-bridge.js', 'handoff.css', 'apple-touch-icon.png'):
+    for name in ('browser-bridge.js', 'handoff.css', 'desktop.js', 'desktop.css', 'apple-touch-icon.png'):
         shutil.copyfile(HERE / name, destination / name)
     shutil.copyfile(ROOT / 'desktop/electron/icon.png', destination / 'icon-512.png')
     shutil.copyfile(ROOT / 'app/src/main/res/mipmap-xxxhdpi/ic_launcher.png', destination / 'icon-192.png')
@@ -37,9 +37,13 @@ def build(destination):
     html = html.replace('</head>', '''<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="handoff.css">
+<link rel="stylesheet" href="desktop.css">
 <meta name="theme-color" content="#354936"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes"></head>''')
     html = html.replace('<script src="homestead.js">', '<script src="browser-bridge.js"></script>\n<script src="homestead.js">')
+    # The web and Linux input adapter registers before startup. Never change
+    # the combined game scripts or styles relative to the native builds.
+    html = html.replace('<script src="app.js">', '<script src="desktop.js"></script>\n<script src="app.js">')
     (destination / 'index.html').write_text(html)
     manifest = {
         'id': './', 'name': 'Ancestral', 'short_name': 'Ancestral', 'scope': './', 'start_url': './',

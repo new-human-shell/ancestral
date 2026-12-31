@@ -266,7 +266,7 @@ window.FarmFoosball=(()=>{
   const cacheName='ancestral-foosball-push';
   const marker=reg=>new URL('./foosball-bell',reg.scope).href;
   const native=()=>window.AncestralFoosball;
-  const web=()=>!!(navigator.serviceWorker&&window.PushManager&&window.Notification&&window.caches);
+  const web=()=>!window.AncestralNative?.linux&&!!(navigator.serviceWorker&&window.PushManager&&window.Notification&&window.caches);
   async function hasBell(){
     if(!web())return false;
     try{

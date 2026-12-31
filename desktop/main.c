@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "farm.h"
 #include "art.h"
+#include "build/version.h"
 #include <ctype.h>
 #include <errno.h>
 #include <sys/wait.h>
@@ -106,7 +107,16 @@ int select_row(Menu *m, const char *title, const char *sub, int *cursor, const J
             draw_string(3, height - 1, width - 4, s);
         }
         fflush(stdout);
-        int c = key_read(scroll ? 160 : -1);
+        int timeout = scroll ? 160 : -1;
+        if (m->refresh_at) {
+            double wait = difftime(m->refresh_at, time(NULL));
+            timeout = wait <= 0 ? 0 : wait > 60 ? 60000 : (int)(wait * 1000);
+        }
+        int c = key_read(timeout);
+        if (c == -1 && m->refresh_at) {
+            result = -2;
+            break;
+        }
         if (c == -1 && scroll) {
             i += scroll;
             if (i == m->fixed_rows || i == m->size - 1)
@@ -475,7 +485,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--version")) {
-        puts("Ancestral 0.19.10");
+        puts("Ancestral " ANCESTRAL_VERSION);
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--help")) {

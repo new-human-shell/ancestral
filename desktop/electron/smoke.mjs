@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -10,29 +10,16 @@ const [executable, ...extraArgs] = process.argv.slice(2);
 if (!executable) throw new Error('Pass the packaged Ancestral executable and any Electron test flags.');
 const dir = await mkdtemp(path.join(tmpdir(), 'ancestral-desktop-smoke-'));
 const profile = path.join(dir, 'profile');
-const data = path.join(dir, 'family');
-await mkdir(data);
-await writeFile(
-  path.join(data, 'family.json'),
-  JSON.stringify({
-    version: 1,
-    profile: { id: 'self', name: 'Desktop smoke test' },
-    members: [],
-    projects: [],
-    settings: {},
-    drafts: {},
-    heartStart: { version: 1, people: {} },
-  }),
-);
 const child = spawn(
   path.resolve(executable),
   [
     '--remote-debugging-address=127.0.0.1',
     '--remote-debugging-port=0',
     '--user-data-dir=' + profile,
+    '--host-resolver-rules=MAP * ~NOTFOUND',
     ...extraArgs,
   ],
-  { env: { ...process.env, ANCESTRAL_HOME: data }, stdio: ['ignore', 'ignore', 'pipe'] },
+  { stdio: ['ignore', 'ignore', 'pipe'] },
 );
 let stderr = '';
 child.stderr.on('data', (data) => {
@@ -62,8 +49,8 @@ try {
   }, 'window startup');
   const page = await until(async () => {
     const pages = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
-    return pages.find((p) => p.type === 'page' && p.url.endsWith('/index.html'));
-  }, 'local terminal page');
+    return pages.find((p) => p.type === 'page' && p.url === 'https://ld0.org/yhwh/ios/ancestral/');
+  }, 'packaged game');
   socket = new WebSocket(page.webSocketDebuggerUrl);
   await once(socket, 'open');
   const pending = new Map();
@@ -98,69 +85,49 @@ try {
       throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
     return result.result.value;
   }
-  const waitText = (text) =>
-    until(async () => {
-      const lines = await evaluate(
-        "typeof terminal !== 'undefined' && Array.from({length:terminal.rows},(_,i)=>terminal.buffer.active.getLine(i)?.translateToString(true)).join('\\n')",
-      );
-      return typeof lines === 'string' && lines.includes(text);
-    }, text);
-  await waitText('Farm lane');
-  const key = async (key,code,text) => {
-    await call('Input.dispatchKeyEvent',{ type:'keyDown',key,code,text });
-    await call('Input.dispatchKeyEvent',{ type:'keyUp',key,code });
-  };
-  await key(' ','Space',' ');
-  await waitText('Step outside');
-  await key(' ','Space',' ');
-  await waitText('Farm lane');
-  await key('m','KeyM','m');
-  await waitText('The homestead');
-  await waitText('Desktop smoke test');
+  await call('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await until(() => evaluate("!!document.querySelector('.invite-entry') && !!window.FarmDesktop?.enabled"), 'sign-in');
   assert.equal(await evaluate('typeof window.require'), 'undefined');
-  const point = await evaluate(`(() => {
-    const rect = document.querySelector('.xterm-screen').getBoundingClientRect();
-    return {x:rect.x + 8.5 * rect.width / terminal.cols, y:rect.y + 5.5 * rect.height / terminal.rows};
+  assert.equal(await evaluate('AncestralNative.linux'), true);
+  assert.equal(await evaluate('window.isSecureContext'), true);
+  // A private disposable profile and the same offline fixture as the web tests.
+  await call('Page.addScriptToEvaluateOnNewDocument', {source: `
+    const read = window.fetch.bind(window);
+    window.fetch = (url, options) => {
+      const u = new URL(url, location.href);
+      if (u.pathname.endsWith('/api/together')) return Promise.resolve(Response.json({
+        linked: true, as: 'b'.repeat(32), entries: [], code:'0000000000000000', seq: 0
+      }));
+      if (u.search === '?latest') return Promise.resolve(Response.json({version:'999.0.0'}));
+      if (u.origin !== location.origin) return Promise.reject(new TypeError('offline'));
+      return read(url, options);
+    };
+  `});
+  await evaluate(`(() => {
+    localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+    localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
+    return true;
   })()`);
-  await call('Input.dispatchMouseEvent', {
-    ...point,
-    type: 'mousePressed',
-    button: 'left',
-    buttons: 1,
-    clickCount: 1,
-  });
-  await call('Input.dispatchMouseEvent', {
-    ...point,
-    type: 'mouseReleased',
-    button: 'left',
-    buttons: 0,
-    clickCount: 1,
-  });
-  await waitText('Add family');
-  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'q', code: 'KeyQ', text: 'q' });
-  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'q', code: 'KeyQ' });
-  await waitText('The homestead');
-  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: '5', code: 'Digit5', text: '5' });
-  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: '5', code: 'Digit5' });
-  await waitText('Export family backup');
-  const oldColumns = await evaluate('terminal.cols');
-  await evaluate("document.querySelector('#terminal').style.width='560px'");
-  await until(async () => (await evaluate('terminal.cols')) !== oldColumns, 'terminal resize');
-  await waitText('Export family backup');
-  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'q', code: 'KeyQ', text: 'q' });
-  await call('Input.dispatchKeyEvent', { type: 'keyUp', key: 'q', code: 'KeyQ' });
-  await waitText('The homestead');
-  await call('Input.dispatchKeyEvent', { type: 'keyDown', key: 'q', code: 'KeyQ', text: 'q' }).catch(
-    () => {},
-  );
-  await waitText('Farm lane');
-  await key('q','KeyQ','q').catch(()=>{});
-  // A clean TUI exit must also dismiss the window.
-  const result = await Promise.race([exit, sleep(5000, null, { ref: false })]);
-  assert.deepEqual(result, [0, null]);
-  console.log('Packaged desktop opened, navigated, resized and closed through its native terminal.');
+  await call('Page.reload');
+  await until(async () => {
+    try { return await evaluate("!!window.FarmGame?.isOpen() && !!document.querySelector('#desktop-keys')"); }
+    catch { return false; } // The sign-in page is being replaced.
+  }, 'offline world');
+  const key = async (key, code) => {
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code });
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
+  };
+  assert.ok(await evaluate("document.querySelector('#farm-canvas').getBoundingClientRect().height > 650"));
+  await key('p','KeyP');
+  await until(() => evaluate("!!document.querySelector('dialog[open] .pocket-main')"), 'phone');
+  await evaluate("document.querySelector('[data-app=updates]').click()");
+  await until(() => evaluate("!!document.querySelector('[data-choice=linux-downloads]')"), 'Linux update notice');
+  assert.equal(await evaluate('typeof window.process'), 'undefined');
+  console.log('Packaged Linux game passed offline startup, sign-in, keyboard, phone and updates.');
+  await call('Browser.close').catch(() => {});
 } finally {
   socket?.close();
+  await Promise.race([exit, sleep(1500, null, { ref: false })]);
   if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
   await exit;
   await rm(dir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 });

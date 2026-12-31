@@ -9,6 +9,7 @@ typedef struct {
     int size, capacity;
     Json *const *previews;  /* Optional portraits, one per row, borrowed for select_row. */
     int fixed_rows;
+    time_t refresh_at;     /* Return -2 here so the caller can refresh changing rows. */
     int *moved_from;  /* Non-NULL enables reordering. select_row then returns the drop index. */
 } Menu;
 void entry(Menu *menu, const char *format, ...);

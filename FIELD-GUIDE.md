@@ -2,7 +2,7 @@
 
 An offline-first family homestead for Android, iPhone, iPad and Linux. Keep notes about the people you care about, plan projects together and message them from inside Ancestral.
 
-[Play on iPhone, iPad or a Linux browser](https://ld0.org/yhwh/ios/ancestral/) · [Download for Linux](https://thedynamiclinker.com/yhwh/linux/ancestral/) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
+[Play on iPhone, iPad or a Linux browser](https://ld0.org/yhwh/ios/ancestral/) · [Download for Linux](https://github.com/new-human-shell/ancestral/releases) · [Linux build and phone backup instructions](desktop/README.md) · [Android downloads](https://thedynamiclinker.com/yhwh/android/mobile/)
 
 The Electron window and standalone C terminal client run the same native interface and use the same local family. All clients can open the same phone-number inbox.
 

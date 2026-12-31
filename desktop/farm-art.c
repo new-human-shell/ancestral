@@ -181,7 +181,7 @@ void landscape(FarmCanvas *c, const Village *v, unsigned beat) {
         fence(c, x + 23, -5, 23);
         c->baseline=-100;
         box(c, x + 25, 4, 15, 10, 94);
-        for (int k = 0; k < 3; k++)
+        for (int k = 0; i && k < 3; k++)
             for (int q = 0; q < 3; q++) {
                 int xx = x + 27 + 5 * q, yy = 5 + 3 * k;
                 c->baseline=yy+1;
@@ -200,6 +200,36 @@ void landscape(FarmCanvas *c, const Village *v, unsigned beat) {
             pixel(c, xx, yy - 1, j % 2 ? 222 : 211);
         }
         cottage(c, x, i, beat);
+    }
+}
+/* The player's nine garden beds sit by the first house. */
+void garden_art(FarmCanvas *c, time_t now) {
+    if (c->x > 39 || c->x + c->w <= 25 || c->y > 13 || c->y + c->h < -6)
+        return;
+    c->baseline = -100;
+    box(c, 25, 4, 15, 10, 94);
+    box(c, 25, 3, 15, 1, 180);
+    box(c, 34, -1, 5, 5, 58);
+    box(c, 35, -1, 3, 5, 137);
+    box(c, 34, 1, 5, 1, 101);
+    box(c, 34, -2, 5, 1, 223);
+    box(c, 35, -2, 3, 1, 73);
+    const int colors[] = {208, 213, 220, 149, 202, 225, 196};
+    for (int i = 0; i < 9; i++) {
+        Bed b = garden_bed(i, now);
+        int x = 27 + 5 * (i % 3), y = 5 + 3 * (i / 3);
+        box(c, x - 1, y, 4, 2, b.stage >= WATERED ? 58 : 130);
+        if (b.stage == BARE) continue;
+        pixel(c, x, y, b.stage == DRY ? 229 : 73);
+        if (b.stage < SPROUT) continue;
+        box(c, x, y - 1, 1, 2, 28);
+        pixel(c, x - 1, y - 1, 108);
+        pixel(c, x + 1, y - 1, 150);
+        if (b.stage == RIPE) {
+            box(c, x, y - 1, 2, 2, colors[b.crop % LEN(colors)]);
+            pixel(c, x, y - 1, 229);
+            pixel(c, x, y - 2, 106);
+        }
     }
 }
 static void shelf(FarmCanvas *c, int x, int y) {

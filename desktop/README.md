@@ -1,26 +1,48 @@
 # Ancestral for Linux
 
-Open the same homestead in an Electron window or directly on a Linux virtual console. Both interfaces run the same C executable and open the same local data folder. A 256-color UTF-8 terminal shows the full farm palette. The Linux console maps the art onto its available colors.
+**Ancestral** opens the full shared game in a maximized Linux window. **Ancestral TTY** is a standalone C homestead for a terminal or a Linux virtual console. It starts offline. No display server, Electron or Node runtime is needed to play the C game.
 
-## Run
+## Install or play once
 
-The x86-64 downloads are at [the family download page](https://thedynamiclinker.com/yhwh/linux/ancestral/).
+| Where | Full game | C homestead |
+| --- | --- | --- |
+| Nix with flakes | `nix run github:new-human-shell/ancestral/master` | `nix run github:new-human-shell/ancestral/master#ancestral-tty` |
+| Personal nix checkout | `nix run .#ancestral` | `nix run .#ancestral-tty` |
+| wnix | `wnix pkg add ancestral` | `wnix pkg add ancestral-tty` |
+| ix | `nix profile add ix#ancestral-desktop` | `nix profile add ix#ancestral` |
 
-```sh
-# Graphical desktop
-chmod +x Ancestral-0.19.10-linux-x64.AppImage
-./Ancestral-0.19.10-linux-x64.AppImage
+The full Nix package includes both commands. Run `ancestral` from your desktop or choose it in Games. Try `ancestral --windowed` or `ancestral --fullscreen`. Without a display it starts the native console game. Use `ancestral-tty` or `ancestral --tty` to play that version in a terminal window. On a Linux VT with working graphics, input and seat access, `ancestral --console` starts the full game in a private Cage session. Closing the game returns you to the console.
 
-# Terminal, including a bare Linux TTY
-tar -xzf Ancestral-0.19.10-tty-linux-x64.tar.gz
-./ancestral
-```
+On ix the small console package is the default meaning of `ancestral`. Uncomment its line in `/etc/ix/configuration.nix` and run `ix-rebuild` to install it system-wide. The original image includes only the recipe.
 
-The terminal executable uses system libcurl and CA certificates for messaging, and the GLib Unicode library for discovery hearts. An AppImage on a system without FUSE can be started with `APPIMAGE_EXTRACT_AND_RUN=1 ./Ancestral-0.19.10-linux-x64.AppImage`.
+[Linux downloads](https://github.com/new-human-shell/ancestral/releases) include the x86-64 AppImage and separate x86-64 terminal tarball. Check the downloaded files against SHA256SUMS, make the AppImage executable and run it, or extract the terminal archive and run `./ancestral`. The terminal binary needs libcurl, CA certificates and GLib 2. [Play in your browser](https://ld0.org/yhwh/ios/ancestral/) without installing anything.
+
+## Shared world
+
+Sign in with your invited email address or phone number. The desktop app keeps its own profile, separate from your regular browser. Back up local progress with the in-game tools before changing computers. The Updates app checks for new releases. Upgrade through your package manager or replace the AppImage to keep the installed files together.
+
+| Action | Keys or mouse |
+| --- | --- |
+| Move | WASD, arrows or click the ground |
+| Interact or choose a target | E, Enter or Space. Tab cycles targets |
+| Use the equipped item | Right-click or F. Use [ and ] to cycle tools |
+| Open phone | P, then arrows and Enter |
+| Map, bag, clock, settings | M, B, T, I |
+| Zoom | Wheel or − and +. Press 0 to reset |
+| Controls and touch gamepad | ? or Keys |
+| Back, fullscreen, quit | Esc, F11, Ctrl+Q |
+
+The desktop and browser build the same game, books, locations, story, mini-games, interface and audio from the mobile source. The web adapter handles local storage, backups, invites, inbox, media and the ChatGPT handoff. Your OS handles external links and message drafts. Device-specific features depend on hardware and permission support. Use the browser alternatives such as file import and manual readings where available. Android carrier SMS, health sensors, background push and device administration are not emulated. The Linux window recorder captures only Ancestral.
+
+## C homestead
+
+Use **?** or **F1** for help. **G** walks to your kitchen garden. Plant a bed, water it and come back in a minute. **I** shows your harvest. **B** opens the bookshelf indoors. **T** switches the clock. Use **+** and **−** to zoom or **0** for automatic scaling. Press **Ctrl+L** to repaint the terminal. Garden progress stays in the local family backup. The story, online map and phone apps run in the graphical game and browser.
+
+A 256-color UTF-8 terminal shows the full farm palette. A Linux console uses its own palette.
 
 You arrive on Farm lane as the character from your own profile. Walk with the arrows or WASD. On the numeric keypad, use 7, 9, 1 and 3 to walk diagonally. Space or Enter opens the nearby door, talks to a resident, or uses the house phone. Click a door, resident, phone, or stretch of ground to walk to it. The farmhouse is right in front of you and other family homes lie west along the lane.
 
-Spouses, children and family pets live with you by default. In **Family → Add pet**, choose **Solomon** for an orange tabby, or pick a dog, cat or rabbit and a breed or coat. Confirm or edit the name to add your pet. Walk up to a pet and press Space to spend time with them. Talk to a resident to see a local farm greeting or read their own incoming Ancestral messages. The house phone connects you to relatives who live elsewhere. On Linux these conversations use Ancestral’s inbox.
+Spouses, children and family pets live with you by default. In **Family → Add pet**, choose **Solomon** for an orange tabby, or pick a dog, cat or rabbit and a breed or coat. Confirm or edit the name to add your pet. Walk up to a pet and press Space to spend time with them. Talk to a resident to see a local farm greeting or read their own incoming Ancestral messages. The house phone connects you to relatives who live elsewhere. In the C game these conversations use Ancestral’s inbox.
 
 Press **V** or click **Teach their voice** on a farm greeting. Choose **Add a note** for a blank entry. **Save note** appends it to this person’s voice history, where you can open any earlier entry or move it to **Trash**. Open **Trash** to restore a note. Choose **Saved greetings** to switch between earlier sets offline. Trashing a note hides any greetings that used it until you restore the note. **Generate greetings from latest note** sends only the most recent untrashed description along with your name and the selected profile’s name, relationship, age, interests and skills to your signed-in Codex CLI. On success, the open conversation immediately shows a new line. Their saved lines work offline and travel in the family backup. If you use Codex on another device, importing its family backup brings the same voice to Linux.
 
@@ -34,17 +56,17 @@ In **Edit profile → Appearance → Presets**, highlight a look to preview it. 
 
 ## Play together
 
-From either desktop interface, press **M** then **7** for **Shared world**. You can also start the executable or AppImage with `--world`. Use your invitation or link your browser from a verified device. On a bare console, follow the printed [family link](https://ld0.org/yhwh/ios/ancestral/#family-keys) on any device with a browser.
+In the C homestead, press **M** then **7** for **Shared world**. You can also start the executable or AppImage with `--world`. Use your invitation or link your browser from a verified device. On a bare console, follow the printed [family link](https://ld0.org/yhwh/ios/ancestral/#family-keys) on any device with a browser.
 
 The shared map and verified character run in your regular browser. Your browser remembers the link. The standalone terminal homestead stays playable offline, and your local family file and inbox credentials stay on disk.
 
 ## Bring your family from Android
 
 1. On the phone, open **About → Export backup** and copy that JSON file to the computer.
-2. In either Linux interface, open **Backups → Import family backup**. Choose the file and confirm. Open **Family** to find your people and portraits.
+2. In the C game, open **Backups → Import family backup**. Choose the file and confirm. Open **Family** to find your people and portraits.
 3. To move back, use **Export family backup** on Linux, then **About → Restore backup** on Android. An import replaces the destination family. Export first to keep both prior versions.
 
-The standalone executable also accepts `--import /path/to/family.json` and `--export /path/to/backup.json`. Both Linux interfaces use `$XDG_DATA_HOME/ancestral`, normally `~/.local/share/ancestral`. Set `ANCESTRAL_HOME` to change the data directory. Concurrent family edits are checked before saving. Moving a backup is manual. Only messages sync through the relay.
+The standalone executable also accepts `--import /path/to/family.json` and `--export /path/to/backup.json`. The console game uses `$XDG_DATA_HOME/ancestral`, normally `~/.local/share/ancestral`. Set `ANCESTRAL_HOME` to change the data directory. Concurrent family edits are checked before saving. Moving a backup is manual. Only messages sync through the relay.
 
 ## Use the same inbox on the phone and computer
 
@@ -66,16 +88,15 @@ With a signed-in Codex CLI on your PATH, **Ask Codex for family changes** sends 
 
 ## Build
 
-Install Python 3, a C compiler, make, pkg-config, the libcurl development headers, GLib 2 runtime and CA certificates. From the repository root:
+For the C program install GNU Make 4.3+, a C compiler, Python 3, Node 18+, pkg-config, libcurl development files and GLib 2. Portraits, books, seed rules and release information are generated at build time from the mobile assets.
 
 ```sh
-make -C desktop
+make -C desktop -j2
+make -C desktop check
 ./desktop/ancestral
 ```
 
-After editing the mobile appearance presets or pixel art, regenerate the desktop portrait layers and style menus with `node desktop/assets/generate-portraits.cjs` before building.
-
-For Electron, use Node.js 24 with npm and the usual native Node build tools:
+Use Node 24 for Electron. From the repository root run the following.
 
 ```sh
 cd desktop/electron
@@ -84,4 +105,4 @@ npm start
 npm run package
 ```
 
-Electron starts the native executable in a pseudoterminal. Closing the window closes its child. The standalone executable requires neither Node.js nor a display server. The bundled cJSON source and its license are in `vendor/`.
+For a Nix build use `nix build .#ancestral` or `nix build .#ancestral-tty`. The Nix recipe uses the system Electron and the same web publisher directly, without npm. To update the three distro pins after a release, run `python3 desktop/linux/pin.py ../nix ../wnix ../ix` from Ancestral with the matching checkouts present. Review and commit each pin in its own repository.

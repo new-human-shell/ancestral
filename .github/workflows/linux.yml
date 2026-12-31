@@ -2,14 +2,16 @@ name: Ancestral Linux
 on:
   push:
     branches: [master]
-    paths: ['desktop/**', '.github/workflows/linux.yml']
+    paths-ignore: [release/published.json]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   linux:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 22
+    outputs:
+      version: ${{ steps.build.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -19,47 +21,116 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/electron/package-lock.json
-      - name: Compile the standalone C program
+      - name: Build the native console and check the common release
+        id: build
         run: |
           set -euo pipefail
           if ! pkg-config --exists libcurl glib-2.0; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libglib2.0-dev
           fi
+          python3 tests/asset-routes.py --tree HEAD
+          node desktop/linux/routes.test.cjs
           make -C desktop -j2
-          desktop/ancestral --version
-      - name: Exercise the terminal and phone round trips
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[regression]')
+          version=$(jq -er .version app/src/main/assets/ancestral-checkpoint.json)
+          desktop/ancestral --version | grep -F "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Package the same game as the browser
         run: |
-          set -euo pipefail
-          make -C desktop check
-          python3 -m venv "$RUNNER_TEMP/ancestral-py"
-          "$RUNNER_TEMP/ancestral-py/bin/pip" install -q playwright
-          CHROMIUM="$(command -v google-chrome)" "$RUNNER_TEMP/ancestral-py/bin/python" desktop/tests/phone.py
-      - name: Package the two interfaces
-        run: |
-          set -euo pipefail
-          strip desktop/ancestral
           cd desktop/electron
           npm ci --no-audit --no-fund
-          ./node_modules/.bin/electron-builder --linux AppImage --x64 --publish never
-      - name: Open and operate the packaged window
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[regression]')
+          npm run package
+      - name: Check the actual packaged window and its game files
         run: |
+          python3 desktop/linux/check.py desktop/electron/dist/linux-unpacked/resources/game
           node desktop/electron/smoke.mjs desktop/electron/dist/linux-unpacked/ancestral-desktop --ozone-platform=headless --disable-gpu --no-sandbox
           desktop/electron/dist/*.AppImage --appimage-version
-      - name: Assemble downloads
+      - name: Assemble Linux downloads
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
         run: |
-          set -euo pipefail
-          version=$(node -p 'require("./desktop/electron/package.json").version')
+          strip desktop/ancestral
           mkdir -p packages
-          mv desktop/electron/dist/*.AppImage packages/
-          tar -czf "packages/Ancestral-$version-tty-linux-x64.tar.gz" -C desktop ancestral README.md
+          mv "desktop/electron/dist/Ancestral-$VERSION-linux-x64.AppImage" packages/
+          tar -czf "packages/Ancestral-$VERSION-tty-linux-x64.tar.gz" -C desktop ancestral README.md
           cd packages && sha256sum *.AppImage *.tar.gz > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: ancestral-linux-x64
           path: packages/
-          retention-days: 30
+          retention-days: 14
           compression-level: 0
           if-no-files-found: error
+
+  controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test keyboard, pointer, touch and the raw console
+        run: |
+          if ! pkg-config --exists libcurl glib-2.0; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev libglib2.0-dev
+          fi
+          python3 -m venv "$RUNNER_TEMP/ancestral-py"
+          source "$RUNNER_TEMP/ancestral-py/bin/activate"
+          pip install -q playwright
+          export CHROMIUM="$(command -v google-chrome)"
+          make -C desktop -j2 check
+          python3 tests/desktop-web.py
+          python3 desktop/tests/phone.py
+      - name: Exercise the mobile offline cache
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[regression]')
+        run: CHROMIUM="$(command -v google-chrome)" "$RUNNER_TEMP/ancestral-py/bin/python" tests/ios-web.py
+
+  nix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v31
+      - name: Build the desktop, TTY and session launcher from the same source
+        run: |
+          nix build .#ancestral-tty --out-link tty
+          tty/bin/ancestral --version
+          nix build .#ancestral
+          result/bin/ancestral --version
+          result/bin/ancestral --tty --version
+          test -f result/share/applications/ancestral.desktop
+          python3 desktop/linux/check.py result/share/ancestral/game
+
+  publish:
+    needs: [linux, controls, nix]
+    if: github.ref == 'refs/heads/master' && github.repository == 'new-human-shell/ancestral'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ancestral-linux-x64
+          path: packages
+      - name: Publish once per verified Linux version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.linux.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd packages
+          sha256sum --check SHA256SUMS
+          tag="linux-v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Ancestral $VERSION for Linux" --latest=false \
+            --notes "The full graphical world and the standalone C homestead. [Controls and Nix packages](https://github.com/$GH_REPO/blob/$GITHUB_SHA/desktop/README.md)" \
+            "Ancestral-$VERSION-linux-x64.AppImage" "Ancestral-$VERSION-tty-linux-x64.tar.gz" SHA256SUMS

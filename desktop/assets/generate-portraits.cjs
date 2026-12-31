@@ -7,8 +7,8 @@ const input = path.join(__dirname, '../../app/src/main/assets/avatar.js');
 let source = fs.readFileSync(input, 'utf8');
 const stages = {
   legs: 'flat(P(9,60', shoes: 'const footL=', shirt: 'const armL=',
-  back: 'if(backHair[a.hair]', face: 'const natural=', cheeks: 'const beaming=', brows: 'const eyebrow=',
-  eyes: 'const eye=', nose: 'const ns=', mouth: 'const lip=', lines: 'if(lines>0)',
+  back: 'if(!tucked&&backHair[a.hair]', face: 'const natural=', cheeks: 'const beaming=', brows: 'const eyebrow=',
+  eyes: 'const eye=', nose: 'const ns=', mouth: 'const lip=', lines: 'if(lines>0&&!a.smoothSkin)',
   detail: 'if(a.detail===1)', facial: 'if(a.facial){', front: 'if(a.hair&&foreHair',
   frames: 'frames(a.glasses);', hat: 'if(hatStyle===1)'
 };
@@ -94,6 +94,8 @@ table('swept_light',ages.map(age=>{
   draw('face',{faceShape:2},age);
   return capture('face',{faceShape:2,hair:25},age,grid.slice());
 }));
+table('neat_front',[capture('front',{hair:26,groomed:true})]);
+table('neat_beard',avatar.styles.facial.map((_,facial)=>capture('facial',{facial,groomed:true,expression:1})));
 function presetData(a) {
   const options=styles.map(k=>a[k]);
   if(!options.every(Number.isInteger))throw Error('Missing style in preset.');
@@ -119,21 +121,29 @@ for(const s of ['Male','Female']) {
   }
   chunks.push('},');
 }
-chunks.push('};','static const struct {const char *label; int years; const char *stature; bool cane; PortraitPreset look;} named_presets[] = {');
-for(const {id,label} of avatar.namedPresets) {
-  const a=avatar.namedPreset(id);
-  const fields=[JSON.stringify(label),a.visualAge??-1,JSON.stringify(a.stature||''),!!a.cane,presetData(a)];
-  chunks.push('{'+fields.join(',')+'},');
+// Keep costume attributes from mobile even when there is no special
+// animation for them yet. Profile context stays local.
+const standard = new Set([...styles,...keys,'sex','stage']);
+const named = avatar.namedPresets.map(({id,label})=>({label,a:avatar.namedPreset(id)}));
+const extra = [...new Set(named.flatMap(({a})=>Object.keys(a).filter(k=>!standard.has(k))))];
+chunks.push('};',
+  'static const char *const preset_traits[] = {'+extra.map(k=>JSON.stringify(k)).join(',')+'};',
+  'static const struct {const char *label; const char *traits['+extra.length+']; PortraitPreset look;} named_presets[] = {');
+for(const {label,a} of named) {
+  const traits=extra.map(k=>Object.hasOwn(a,k)?JSON.stringify(JSON.stringify(a[k])):'NULL');
+  chunks.push('{'+JSON.stringify(label)+',{'+traits.join(',')+'},'+presetData(a)+'},');
 }
 chunks.push('};','static const Recipe recipes[] = {');
 for(const [t,a,b,f] of colors) chunks.push(t===2?`{2,${a},${b},${f.toFixed(6)}},`:`{${t},${a},0,0},`);
 chunks.push('};','static const Run portrait_runs[] = {');
 for(let i=0;i<data.length;i+=10) chunks.push(data.slice(i,i+10).map(row=>'{'+row.join(',')+'},').join(''));
 chunks.push('};',...tables,'');
-fs.writeFileSync(path.join(__dirname,'portrait-layers.h'),chunks.join('\n'));
+const out = path.join(__dirname,'../build');
+fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,'portrait-layers.h'),chunks.join('\n'));
 const labels=['/* Mobile appearance style indices, in save-file order. */'];
 for(const key of styles) {
   const options=avatar.styles[key].map(label=>JSON.stringify(label));
   labels.push('static const char *const styles_'+key+'[] = {'+options.join(',')+',NULL};');
 }
-fs.writeFileSync(path.join(__dirname,'../styles.h'),labels.join('\n')+'\n');
+fs.writeFileSync(path.join(out,'styles.h'),labels.join('\n')+'\n');

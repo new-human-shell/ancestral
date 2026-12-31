@@ -1,134 +1,114 @@
 'use strict';
 
-const { app, BrowserWindow, clipboard, ipcMain, Menu, session } = require('electron');
-const { pathToFileURL } = require('node:url');
+const { app, BrowserWindow, dialog, Menu, net, session, shell } = require('electron');
 const path = require('node:path');
-const pty = require('node-pty');
+const { pathToFileURL } = require('node:url');
+const { game, page, route, external } = require('./routes.cjs');
 
-const page = pathToFileURL(path.join(__dirname, 'index.html')).href;
-let window;
-let terminal;
+const bundle = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.join(__dirname, 'game');
+const version = require(path.join(bundle, 'ancestral-checkpoint.json')).version;
+let win;
 
-function isWindow(event) {
-  return (
-    window &&
-    event.sender === window.webContents &&
-    event.senderFrame === window.webContents.mainFrame &&
-    event.senderFrame.url === page
-  );
-}
-
-function size(value) {
-  if (!Array.isArray(value) || value.length !== 2) return null;
-  const [cols, rows] = value;
-  if (!Number.isInteger(cols) || !Number.isInteger(rows)) return null;
-  return [Math.min(600, Math.max(2, cols)), Math.min(250, Math.max(2, rows))];
-}
-
-function nativeBinary() {
-  return app.isPackaged
-    ? path.join(process.resourcesPath, 'ancestral')
-    : path.join(__dirname, '..', 'ancestral');
-}
-
-function stopTerminal() {
-  if (!terminal) return;
-  const child = terminal;
-  terminal = null;
-  try {
-    child.kill();
-  } catch {
-    /* The executable may already have exited. */
-  }
-}
-
-ipcMain.on('terminal:start', (event, dimensions) => {
-  const cells = size(dimensions);
-  if (!isWindow(event) || !cells || terminal) return;
-  const target = event.sender;
-  try {
-    const child = pty.spawn(nativeBinary(), [], {
-      name: 'xterm-256color',
-      cols: cells[0],
-      rows: cells[1],
-      cwd: app.getPath('home'),
-      env: { ...process.env, TERM: 'xterm-256color', COLORTERM: 'truecolor' },
-    });
-    terminal = child;
-    child.onData((data) => {
-      if (!target.isDestroyed()) target.send('terminal:data', data);
-    });
-    child.onExit(({ exitCode, signal }) => {
-      if (terminal !== child) return;
-      terminal = null;
-      if (exitCode === 0 && !signal) {
-        if (window && !window.isDestroyed()) window.close();
-      } else if (!target.isDestroyed()) {
-        target.send(
-          'terminal:error',
-          'Ancestral exited with ' + (signal ? 'signal ' + signal : 'status ' + exitCode) + '.',
-        );
-      }
-    });
-  } catch (err) {
-    target.send('terminal:error', 'Could not start the Ancestral executable. ' + err.message);
-  }
-});
-ipcMain.on('terminal:input', (event, data) => {
-  if (isWindow(event) && terminal && typeof data === 'string' && data.length <= 1048576)
-    terminal.write(data);
-});
-ipcMain.on('terminal:resize', (event, dimensions) => {
-  const cells = size(dimensions);
-  if (isWindow(event) && terminal && cells) terminal.resize(cells[0], cells[1]);
-});
-ipcMain.on('terminal:copy', (event, selection) => {
-  if (isWindow(event) && typeof selection === 'string' && selection.length <= 1048576)
-    clipboard.writeText(selection);
-});
-ipcMain.on('terminal:paste', (event) => {
-  if (isWindow(event)) event.sender.paste();
-});
-
-app.whenReady().then(() => {
-  if (process.argv.includes('--world')) {
-    const url = 'https://ld0.org/yhwh/ios/ancestral/#family-keys';
-    console.log(url);
-    require('electron').shell.openExternal(url).catch(() => {
-      console.error('Open the address above to join the shared world.');
-    }).finally(() => app.quit());
-    return;
-  }
+async function launch() {
   Menu.setApplicationMenu(null);
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
-    callback(false),
-  );
-  window = new BrowserWindow({
-    title: 'Ancestral',
-    icon: path.join(__dirname, 'icon.png'),
-    width: 920,
-    height: 640,
-    minWidth: 640,
-    minHeight: 400,
-    backgroundColor: '#101010',
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      webSecurity: true,
-    },
+  const profile = session.fromPartition('persist:ancestral-game');
+  // Keep the production origin in a dedicated partition so the regular API,
+  // websocket, identity and saves work unchanged. No listening server, preload
+  // or Node API in the renderer. Static resources all come from one build.
+  profile.protocol.handle('https', async request => {
+    const target = route(request.url, request.method);
+    if (target === 'network') {
+      try {
+        return await net.fetch(request, { bypassCustomProtocolHandlers: true });
+      } catch { return Response.error(); }
+    }
+    if (!target) return new Response('Not found', { status: 404 });
+    try {
+      const file = pathToFileURL(path.join(bundle, target));
+      const range = request.headers.get('range');
+      return await net.fetch(file.href, range ? { headers: { Range: range } } : {});
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
   });
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  window.webContents.on('will-navigate', (event, url) => {
-    if (url !== page) event.preventDefault();
+
+  const trusted = contents => contents && contents === win?.webContents && page(contents.getURL());
+  const prompts = { media: 'use your camera or microphone', geolocation: 'read your location',
+    'clipboard-read': 'read the clipboard', notifications: 'show notifications' };
+  const automatic = new Set(['fullscreen', 'clipboard-sanitized-write', 'pointerLock']);
+  profile.setPermissionCheckHandler((contents, permission, origin) =>
+    !!(trusted(contents) && (origin === game.origin || origin === game.origin + '/') && automatic.has(permission)));
+  profile.setPermissionRequestHandler(async (contents, permission, callback, details) => {
+    if (!trusted(contents) || !details.isMainFrame) return callback(false);
+    if (automatic.has(permission)) return callback(true);
+    if (!Object.hasOwn(prompts, permission)) return callback(false);
+    try {
+      const answer = await dialog.showMessageBox(win, {
+        type: 'question', message: 'Allow Ancestral to ' + prompts[permission] + '?',
+        buttons: ['Cancel', 'Allow once'], defaultId: 0, cancelId: 0,
+      });
+      callback(!!trusted(contents) && answer.response === 1);
+    } catch { callback(false); }
   });
-  window.webContents.on('did-start-loading', stopTerminal);
-  window.webContents.on('render-process-gone', stopTerminal);
-  window.on('closed', () => {
-    stopTerminal();
-    window = null;
+  // The recorder includes only this game and its menus, never other apps.
+  profile.setDisplayMediaRequestHandler((request, callback) => {
+    const ok = request.userGesture && request.frame && request.frame === win?.webContents.mainFrame &&
+      page(request.frame.url) && request.videoRequested && !request.audioRequested;
+    callback(ok ? { video: request.frame } : null);
   });
-  window.loadURL(page);
-});
-app.on('window-all-closed', () => app.quit());
+  win = new BrowserWindow({
+    title: 'Ancestral', icon: path.join(__dirname, 'icon.png'),
+    width: 1280, height: 800, minWidth: 640, minHeight: 400,
+    show: false, backgroundColor: '#354936',
+    webPreferences: { session: profile, contextIsolation: true, sandbox: true,
+      nodeIntegration: false, webSecurity: true, navigateOnDragDrop: false },
+  });
+  const contents = win.webContents;
+  contents.setUserAgent(contents.getUserAgent() + ' AncestralLinux/' + version);
+  const open = url => {
+    if (trusted(contents) && external(url)) shell.openExternal(url).catch(() => {});
+  };
+  contents.setWindowOpenHandler(({ url }) => {
+    open(url);
+    return { action: 'deny' };
+  });
+  contents.on('will-navigate', (event, url) => {
+    if (page(url)) return;
+    event.preventDefault();
+    open(url);
+  });
+  contents.on('will-redirect', (event, url) => { if (!page(url)) event.preventDefault(); });
+  contents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat || input.alt || input.meta || input.shift) return;
+    if (input.key === 'F11' && !input.control) {
+      event.preventDefault();
+      win.setFullScreen(!win.isFullScreen());
+    } else if (input.control && ['q','w'].includes(input.key.toLowerCase())) {
+      event.preventDefault();
+      win.close();
+    }
+  });
+  win.once('ready-to-show', () => {
+    if (process.argv.includes('--fullscreen')) win.setFullScreen(true);
+    else if (!process.argv.includes('--windowed')) win.maximize();
+    win.show();
+  });
+  win.on('closed', () => { win = null; });
+  await win.loadURL(game.href + (process.argv.includes('--world') ? '#family-keys' : ''));
+}
+
+if (process.argv.includes('--version')) {
+  console.log('Ancestral ' + version);
+  app.quit();
+} else if (!app.commandLine.hasSwitch('user-data-dir') && !app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => {
+    if (win?.isMinimized()) win.restore();
+    win?.focus();
+  });
+  app.on('window-all-closed', () => app.quit());
+  app.whenReady().then(launch).catch(error => {
+    console.error(error);
+    app.exit(1);
+  });
+}

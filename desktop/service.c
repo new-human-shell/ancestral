@@ -1,6 +1,7 @@
 /* Native transport for the same phone-addressed inbox used on Android. */
 #define _POSIX_C_SOURCE 200809L
 #include "vendor/cJSON.h"
+#include "build/version.h"
 #include <curl/curl.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -65,7 +66,7 @@ static cJSON *post(const char *op, const char *key, cJSON *input) {
         curl_easy_setopt(curl, CURLOPT_CAINFO, ca);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 6L);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 14L);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, "Ancestral-Linux/0.19.10");
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "Ancestral-Linux/" ANCESTRAL_VERSION);
     curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body ? body : "{}");
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, append);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &reply);

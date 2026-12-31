@@ -5,7 +5,8 @@ window.FarmUpdates=(()=>{
   const android=window.AncestralUpdates;
   const web=window.AncestralNative?.platform==='web';
   const ios=window.AncestralNative?.platform==='ios'&&window.webkit?.messageHandlers?.homestead;
-  const sw=web&&navigator.serviceWorker;
+  const linux=web&&window.AncestralNative?.linux;
+  const sw=web&&!linux&&navigator.serviceWorker;
   const slot='ancestral.after-update';
   const period=15*60*1000;
   let step='idle',last=0,watchdog,registration,applying=false,noticed='';
@@ -22,10 +23,11 @@ window.FarmUpdates=(()=>{
     return !!entry&&!entry.value&&!modal.querySelector('[aria-busy]')&&!location.hash&&!location.search;
   }
   let current=document.querySelector('meta[name="ancestral-version"]')?.content||'',next='';
-  const ready=()=>['ready','permission','ipa','web','refresh','metered'].includes(step);
+  const ready=()=>['ready','permission','ipa','web','linux','refresh','metered'].includes(step);
   const busy=()=>['checking','downloading','applying'].includes(step);
   const visible=()=>modal.open&&modal.dataset.kind==='life-updates';
   const status={
+    linux:'A newer release is available. Update your Linux package or download the latest AppImage.',
     idle:'Check for a new version of Ancestral.',
     checking:'Looking for an update…',
     publishing:'A release is going live. You can keep playing while it finishes.',
@@ -43,12 +45,13 @@ window.FarmUpdates=(()=>{
   };
   function render(){
     const {show,text,fine}=FarmPage;
-    const edition=web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
-    const info=web?'Refreshing keeps your saved game.':
+    const edition=linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
+    const info=linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
       ios?'Ancestral checks for updates automatically.':
       android?'Ancestral checks automatically. Android may restart the app after an update.':'';
     show('Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
+        step==='linux'&&['Linux downloads',()=>window.open('https://github.com/new-human-shell/ancestral/releases','_blank','noopener'),'linux-downloads'],
         (step==='web'||step==='refresh')&&['Refresh now',apply,'apply-update'],
         step==='permission'&&['Allow installs',install,'allow-update'],
         step==='ready'&&['Install update',install,'install-update'],
@@ -90,6 +93,19 @@ window.FarmUpdates=(()=>{
     applying=true;reply('applying');
     worker.postMessage('ancestral-apply');
   }
+  // A Nix generation or AppImage owns all local scripts. Check the published
+  // checkpoint without installing any code over that package.
+  async function linuxCheck(){
+    const response=await fetch('./ancestral-checkpoint.json?latest',{
+      cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw Error();
+    const {version}=await response.json();
+    if(!/^\d+\.\d+\.\d+$/.test(version))throw Error();
+    const installed=current.split('.').map(Number);
+    const diff=version.split('.').map((v,i)=>Number(v)-installed[i]).find(d=>d!==0);
+    if(diff>0)reply('linux',current,version);
+    else reply('current');
+  }
   async function browserCheck(refreshNow){
     if(!sw)return reply('local');
     const reg=await sw.getRegistration()||await sw.register('./sw.js');
@@ -117,6 +133,7 @@ window.FarmUpdates=(()=>{
     try{
       if(android)android.check(download);
       else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
+      else if(linux)linuxCheck().catch(()=>reply('failed'));
       else if(web)browserCheck(refreshNow).catch(()=>reply('failed'));
       else reply('local');
     }catch{reply('failed');}

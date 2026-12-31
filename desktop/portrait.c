@@ -24,7 +24,7 @@ typedef struct {
     unsigned int offset, count;
 } Slice;
 /* Pixel geometry and both default and named looks come from app/src/main/assets/avatar.js. */
-#include "assets/portrait-layers.h"
+#include "build/portrait-layers.h"
 
 static int number(const Json *object, const char *key, int lo, int hi, int fallback) {
     const Json *n = VALUE(object, key);
@@ -135,18 +135,22 @@ static void set_preset(Json *a, const Json *person, int i) {
         snprintf(hex, sizeof(hex), "#%06x", (unsigned)look->colors[j]);
         putstr(a, color_keys[j], hex);
     }
-    if (named_presets[i].stature[0])
-        putstr(a, "stature", named_presets[i].stature);
-    else
-        cJSON_DeleteItemFromObjectCaseSensitive(a, "stature");
-    if (named_presets[i].cane)
-        put(a, "cane", cJSON_CreateBool(true));
-    else
-        cJSON_DeleteItemFromObjectCaseSensitive(a, "cane");
-    if (named_presets[i].years >= 0)
-        put(a, "visualAge", cJSON_CreateNumber(named_presets[i].years));
-    else
-        cJSON_DeleteItemFromObjectCaseSensitive(a, "visualAge");
+    for (int j = 0; j < LEN(preset_traits); j++) {
+        const char *value = named_presets[i].traits[j];
+        if (value)
+            put(a, preset_traits[j], cJSON_Parse(value));
+        else
+            cJSON_DeleteItemFromObjectCaseSensitive(a, preset_traits[j]);
+    }
+}
+static bool matching_traits(const Json *a, const Json *b) {
+    for (int j = 0; j < LEN(preset_traits); j++) {
+        const Json *current = VALUE(a, preset_traits[j]);
+        const Json *proposed = VALUE(b, preset_traits[j]);
+        if ((current || proposed) && !cJSON_Compare(current, proposed, 1))
+            return false;
+    }
+    return true;
 }
 bool choose_portrait_preset(Json *person) {
     Json *previews[LEN(named_presets)];
@@ -156,16 +160,14 @@ bool choose_portrait_preset(Json *person) {
     int cursor = 0;
     for (int i = 0; i < LEN(named_presets); i++) {
         const PortraitPreset *look = &named_presets[i].look;
-        if (!memcmp(current.styles, look->styles, sizeof(current.styles)) &&
-            !memcmp(current.colors, look->colors, sizeof(current.colors)) &&
-            !strcmp(field(appearance, "stature"), named_presets[i].stature) &&
-            cJSON_IsTrue(VALUE(appearance, "cane")) == named_presets[i].cane &&
-            number(appearance, "visualAge", 0, 130, -1) == named_presets[i].years)
-            cursor = i;
         entry(&choices, "%s", named_presets[i].label);
         previews[i] = cJSON_CreateObject();
         Json *a = cJSON_CreateObject();
         set_preset(a, person, i);
+        if (!memcmp(current.styles, look->styles, sizeof(current.styles)) &&
+            !memcmp(current.colors, look->colors, sizeof(current.colors)) &&
+            matching_traits(appearance, a))
+            cursor = i;
         put(previews[i], "appearance", a);
     }
     int pick = select_row(&choices, "Appearance presets", "Preview with arrows. Enter applies the look. Esc cancels.",
@@ -219,7 +221,10 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
     }
     uint32_t layer[TW * TH];
     memset(layer, 0xff, sizeof layer);
-    stamp(layer, back[look.styles[STYLE_hair]], palette);
+    const Json *appearance = VALUE(person, "appearance");
+    bool groomed = cJSON_IsTrue(VALUE(appearance, "groomed"));
+    bool tucked = groomed && look.styles[STYLE_hair] == 26;
+    if (!tucked) stamp(layer, back[look.styles[STYLE_hair]], palette);
     composite(out, layer, pos[4], pos[5], TW - 2 * pos[4], TH - 2 * pos[4]);
     memset(layer, 0xff, sizeof layer);
     stamp(layer, legs[look.styles[STYLE_pants]], palette);
@@ -244,10 +249,12 @@ static void render(const Json *person, uint32_t out[TW * TH], bool transparent) 
     stamp(layer, smiling && look.styles[STYLE_noseShape] == 1 ? smile_nose[sample_age]
         : nose[sample_age * style_counts[STYLE_noseShape] + look.styles[STYLE_noseShape]], palette);
     stamp(layer, smile ? smile[2] : mouth[look.styles[STYLE_expression]], palette);
-    stamp(layer, lines[sample_age], palette);
+    if (!cJSON_IsTrue(VALUE(appearance, "smoothSkin")))
+        stamp(layer, lines[sample_age], palette);
     stamp(layer, detail[look.styles[STYLE_detail]], palette);
-    stamp(layer, facial[look.styles[STYLE_facial]], palette);
-    stamp(layer, front[look.styles[STYLE_hair]], palette);
+    const Slice *beard = groomed && look.styles[STYLE_expression] == 1 ? neat_beard : facial;
+    stamp(layer, beard[look.styles[STYLE_facial]], palette);
+    stamp(layer, tucked ? neat_front[0] : front[look.styles[STYLE_hair]], palette);
     stamp(layer, frames[look.styles[STYLE_glasses]], palette);
     stamp(layer, hat[look.styles[STYLE_hat]], palette);
     composite(out, layer, pos[4], pos[5], TW - 2 * pos[4], TH - 2 * pos[4]);

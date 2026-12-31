@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef enum { QUIET, DOOR, LEAVE, TALK, PHONE } Focus;
+typedef enum { QUIET, DOOR, LEAVE, TALK, PHONE, SOIL, BOOKS } Focus;
 typedef struct {
     Focus kind;
     int index, distance;
@@ -27,6 +27,7 @@ static Target target_at(const Village *v, int owner, Point p) {
     if (owner < 0) {
         int h = clamp((-p.x + HOUSE_SPACING / 2) / HOUSE_SPACING, 0, v->houses - 1);
         nearby(&best, DOOR, h, p, (Point){-h * HOUSE_SPACING, 10}, 10);
+        nearby(&best, SOIL, 0, p, (Point){32, 15}, 12);
     } else {
         nearby(&best, LEAVE, 0, p, (Point){36, 39}, 7);
         if (owner == 0)
@@ -34,6 +35,7 @@ static Target target_at(const Village *v, int owner, Point p) {
         for (int i = 1; i < v->count; i++)
             if (v->people[i].owner == owner)
                 nearby(&best, TALK, i, p, v->people[i].feet, 10);
+        nearby(&best, BOOKS, 0, p, (Point){(p.x / ROOM_WIDTH) * ROOM_WIDTH + 58, 21}, 8);
     }
     return best;
 }
@@ -107,12 +109,20 @@ static void click_route(const Village *v, int owner, Point from, Point clicked,
     if (owner < 0) {
         int h = clamp((-clicked.x + HOUSE_SPACING / 2) / HOUSE_SPACING, 0, v->houses - 1),
             door = -h * HOUSE_SPACING;
-        if (abs(clicked.x - door) <= 18 && clicked.y >= -22 && clicked.y <= 10) {
+        if (clicked.x >= 25 && clicked.x <= 39 && clicked.y >= -2 && clicked.y <= 14) {
+            int bed = clamp((clicked.x - 25) / 5, 0, 2) + clamp((clicked.y - 4) / 3, 0, 2) * 3;
+            route->action = (Target){SOIL, clicked.y < 4 ? 9 : bed, 0};
+            to = (Point){32, 16};
+        } else if (abs(clicked.x - door) <= 18 && clicked.y >= -22 && clicked.y <= 10) {
             route->action = (Target){DOOR, h, 0};
             to = (Point){door, 12};
         }
     } else {
-        if (owner == 0 && clicked.x >= 7 && clicked.x <= 18 && clicked.y >= 8 && clicked.y <= 18) {
+        if (clicked.x >= 0 && clicked.x / ROOM_WIDTH < farm_rooms(v, owner) &&
+            clicked.x % ROOM_WIDTH >= 52 && clicked.x % ROOM_WIDTH <= 68 && clicked.y >= 5 && clicked.y <= 12) {
+            route->action = (Target){BOOKS, 0, 0};
+            to = (Point){clicked.x / ROOM_WIDTH * ROOM_WIDTH + 58, 21};
+        } else if (owner == 0 && clicked.x >= 7 && clicked.x <= 18 && clicked.y >= 8 && clicked.y <= 18) {
             route->action = (Target){PHONE, 0, 0};
             to = (Point){12, 20};
         } else if (abs(clicked.x - 36) < 8 && clicked.y >= 37 && clicked.y <= 41) {
@@ -217,12 +227,94 @@ void farm_speech(Json *person, const char *source, const char *body) {
     free(lines);
 }
 static void controls(void) {
-    show_text(
-        "Farm controls",
-        "Arrows or WASD move. Keypad 7, 9, 1 and 3 move diagonally. "
-        "Press Space or Enter at a doorway, person or phone. You can also click a "
-        "destination to walk there. Walk west along the lane for neighboring houses. Inside, the phone "
-        "is on the table by the left window. M opens Settings. Esc leaves a house. Q closes Ancestral.");
+    show_text("Farm controls",
+        "Arrows / WASD    Walk. Keypad 7 9 1 3 moves diagonally.\n"
+        "Space / Enter    Interact. Click a destination to walk there.\n"
+        "G                Walk to the kitchen garden outside.\n"
+        "I                See your harvest and water supply.\n"
+        "B                Read the books on the shelf indoors.\n"
+        "T                Switch between P.A. and the old calendar.\n"
+        "+ / - / wheel    Zoom in or out. 0 restores automatic sizing.\n"
+        "M                Settings, family, messages and shared world.\n"
+        "Esc              Cancel a walk or leave a house.\n"
+        "Ctrl-L           Repaint the console. Q closes Ancestral.\n\n"
+        "Walk west for neighboring houses. Your phone is by the left window. "
+        "Choose a garden bed, plant a seed, then water it once. "
+        "Return to a ripe crop to harvest. Refill your can at the barrel.");
+}
+
+/* Same August 21 epoch as farm-family-history.js, using local civil time. */
+static void farm_clock(char *out, size_t len, bool old, int zoom, time_t now) {
+    struct tm tm;
+    if (!localtime_r(&now, &tm)) { *out = 0; return; }
+    int year = tm.tm_year + 1900;
+    int pa = year - 2017 - (tm.tm_mon < 7 || (tm.tm_mon == 7 && tm.tm_mday < 21));
+    char label[30];
+    if (old) snprintf(label, sizeof label, "%d", year);
+    else snprintf(label, sizeof label, "0x%02X %s", (unsigned)abs(pa), pa < 0 ? "B.A." : "P.A.");
+    snprintf(out, len, "%02d:%02d  %s   %dx", tm.tm_hour, tm.tm_min, label, zoom);
+}
+
+/* Use the same boundaries for the shortcut labels and click targets. */
+static int shortcuts(bool render, int owner) {
+    static const struct { int x; const char *label; int key; } keys[] = {
+        {3, "WASD  Walk", '?'}, {16, "Space  Interact", ' '}, {34, "G  Garden", 'g'},
+        {46, "I  Pack", 'i'}, {56, "+", '+'}, {57, "/-", '-'}, {60, "Zoom", '0'}, {68, "?  Help", '?'}
+    };
+    for (int i = 0; i < LEN(keys); i++) {
+        bool indoor = owner >= 0 && keys[i].key == 'g';
+        const char *text = indoor ? "B  Books" : keys[i].label;
+        if (render) draw_string(keys[i].x, height, width, text);
+        else if (mouse_x >= keys[i].x && mouse_x < keys[i].x + (int)strlen(text))
+            return indoor ? 'b' : keys[i].key;
+    }
+    return 0;
+}
+
+static void hud(const Village *v, int owner, Target target, bool old, int zoom, time_t now) {
+    char *name = owner >= 0 ? house_name(v, owner) : NULL;
+    char title[400];
+    snprintf(title, sizeof title, "ANCESTRAL  /  %s", name ? name : "Farm lane");
+    free(name);
+    fill_row(1, 22);
+    style(229, 22, true);
+    draw_string(2, 1, width - (width >= 70 ? 40 : 17), title);
+    if (width >= 70) {
+        char details[96];
+        farm_clock(details, sizeof details, old, zoom, now);
+        draw_string(width - 38, 1, 23, details);
+    }
+    style(229, 94, true);
+    draw_string(width - 14, 1, 14, "  Settings M  ");
+    char hint[460] = "";
+    if (target.kind == DOOR) {
+        char *label = house_name(v, v->street[target.index]);
+        snprintf(hint, sizeof hint, "Enter %s", label ? label : "house");
+        free(label);
+    } else if (target.kind == LEAVE)
+        snprintf(hint, sizeof hint, "Step outside");
+    else if (target.kind == PHONE)
+        snprintf(hint, sizeof hint, "Use house phone");
+    else if (target.kind == SOIL)
+        snprintf(hint, sizeof hint, "Tend the kitchen garden");
+    else if (target.kind == BOOKS)
+        snprintf(hint, sizeof hint, "Read a book");
+    else if (target.kind == TALK)
+        snprintf(hint,sizeof hint,v->people[target.index].look.pet<0?"Talk to %s":"Pet %s",name_of(v->people[target.index].person));
+    else if (owner >= 0)
+        snprintf(hint, sizeof hint, "%s",
+                 !owner ? "Walk up to a person, the house phone or the door."
+                        : "Walk up to a person or the door.");
+    else if (v->houses > 1)
+        snprintf(hint, sizeof hint, "Family houses along the lane   ← West");
+    else
+        snprintf(hint, sizeof hint, "Your farmhouse is beside the lane.");
+    fill_row(height - 1, 230);
+    style(52, 230, true);
+    draw_string(3, height - 1, width - 4, hint);
+    fill_row(height, 58);
+    style(229, 58, false);
+    shortcuts(true, owner);
 }
 void farm_walk(void) {
     Village v;
@@ -232,37 +324,60 @@ void farm_walk(void) {
     unsigned stride=0,last_moved=0;
     bool walking=false;
     Point p = {0, 16};
-    int lastw = 0, lasth = 0;
+    int lastw = 0, lasth = 0, lastzoom = 0, requested = 0, lastowner = -2;
     unsigned lasttick = UINT_MAX;
-    bool redraw = true;
+    bool redraw = true, invalidate = true, old = false;
     FarmCanvas c = {.col = 1, .row = 2};
     WalkRoute route = {0};
+    time_t minute = -1;
+    Target lasttarget = {QUIET, 0, 0};
     for (;;) {
         measure();
-        int w = clamp(width, 8, 520), h = clamp((height - 3) * 2, 8, 360);
+        /* One art pixel is half a cell high. Preserve enough room to walk. */
+        if (width < 32 || height < 13 || width > 4096 || height > 2048) {
+            fill_row(1, 22);
+            draw_string(1, 1, width, "Resize terminal (32x13 minimum)");
+            fflush(stdout);
+            int k = key_read(250);
+            if (k == KEY_STOP || k == 'q' || k == 'Q') break;
+            invalidate = true;
+            continue;
+        }
+        int pixels = (height - 3) * 2;
+        int maximum = clamp(width / 40, 1, clamp(pixels / 24, 1, 8));
+        int automatic = clamp(width / (owner < 0 ? 88 : 72), 1, clamp(pixels / (owner < 0 ? 54 : 41), 1, 8));
+        int zoom = requested ? clamp(requested, 1, maximum) : automatic;
+        int w = (width + zoom - 1) / zoom, h = (pixels + zoom - 1) / zoom;
         unsigned tick = clock_tick();
+        bool resize = width != lastw || height != lasth || zoom != lastzoom;
         if (tick!=lasttick) move_residents(&v,owner,p,
             route.count && route.action.kind==TALK ? route.action.index : -1);
         if (walking && tick-last_moved>=2) { walking=false;redraw=true; }
         Target target = target_at(&v,owner,p);
-        if (redraw || w != lastw || h != lasth || tick != lasttick) {
-            if (w != lastw || h != lasth) {
-                unsigned char *next = realloc(c.ink,(size_t)w*h*2);
-                if (!next)
-                    break;
+        if (redraw || invalidate || resize || tick != lasttick) {
+            time_t now = time(NULL);
+            if (resize) {
+                unsigned char *next = realloc(c.ink,(size_t)w*h*3);
+                if (!next) break;
                 c.ink = next;
-                c.depth=(signed char *)(next+(size_t)w*h);
+                c.depth = (signed char *)(next + w*h);
                 c.w = w;
                 c.h = h;
-                lastw = w;
-                lasth = h;
+                lastw = width;
+                lasth = height;
+                lastzoom = zoom;
                 printf("\033[2J");
+                invalidate = true;
             }
-            c.x = p.x - w / 2;
+            /* A little room to move keeps the camera still through short
+               steps and lets the console repaint just a few cells. */
+            if (resize || owner != lastowner) c.x = p.x - w/2;
+            c.x = clamp(c.x, p.x - w*2/3, p.x - w/3);
             c.y = p.y - h * 3 / 4;
             if (owner < 0) {
-                c.y = clamp(-30, p.y - h + 3, p.y - h / 3);
+                c.y = clamp(h > 76 ? 8 - h/2 : -30, p.y - h + 3, p.y - h / 3);
                 landscape(&c, &v, tick / 4);
+                garden_art(&c, now);
             } else {
                 int rooms = farm_rooms(&v,owner), span = rooms * ROOM_WIDTH;
                 c.x = span < w ? -(w - span) / 2 : clamp(c.x, 0, span - w);
@@ -275,47 +390,22 @@ void farm_walk(void) {
                 }
             }
             paint_character(&c,p,&v.people[0].look,facing,walking?walk_frame(stride):0);
-            draw_image(1, 2, w, h, c.ink, false);
-            char *name = owner >= 0 ? house_name(&v, owner) : NULL;
-            char title[400];
-            snprintf(title, sizeof title, "ANCESTRAL  /  %s", name ? name : "Farm lane");
-            free(name);
-            fill_row(1, 22);
-            style(229, 22, true);
-            draw_string(2, 1, width - 17, title);
-            style(229, 94, true);
-            draw_string(width - 14, 1, 14, " ⚙ Settings M ");
-            char hint[460] = "";
-            if (target.kind == DOOR) {
-                char *label = house_name(&v, v.street[target.index]);
-                snprintf(hint, sizeof hint, "Enter %s", label ? label : "house");
-                free(label);
-            } else if (target.kind == LEAVE)
-                snprintf(hint, sizeof hint, "Step outside");
-            else if (target.kind == PHONE)
-                snprintf(hint, sizeof hint, "Use house phone");
-            else if (target.kind == TALK)
-                snprintf(hint,sizeof hint,v.people[target.index].look.pet<0?"Talk to %s":"Pet %s",name_of(v.people[target.index].person));
-            else if (owner >= 0)
-                snprintf(hint, sizeof hint, "%s",
-                         !owner ? "Walk up to a person, the house phone or the door."
-                                : "Walk up to a person or the door.");
-            else if (v.houses > 1)
-                snprintf(hint, sizeof hint, "Family houses along the lane   ← West");
-            else
-                snprintf(hint, sizeof hint, "Your farmhouse is beside the lane.");
-            fill_row(height - 1, 230);
-            style(52, 230, true);
-            draw_string(3, height - 1, width - 4, hint);
-            fill_row(height, 58);
-            style(229, 58, false);
-            draw_string(3, height, width - 4,
-                        "Arrows / WASD  Walk     Space  Interact     M  Settings     ?  Help");
+            unsigned char *last = c.ink + 2*w*h;
+            draw_scene(c.ink, invalidate ? NULL : last, w, h, zoom);
+            memcpy(last, c.ink, (size_t)w*h);
+            if (invalidate || owner != lastowner || target.kind != lasttarget.kind ||
+                target.index != lasttarget.index || now / 60 != minute)
+                hud(&v, owner, target, old, zoom, now);
             fflush(stdout);
             lasttick = tick;
-            redraw = false;
+            lastowner = owner;
+            lasttarget = target;
+            minute = now / 60;
+            redraw = invalidate = false;
         }
-        int k = key_read(route.count ? 45 : 160);
+        /* Idle outdoor scenery only changes twice a second. A key or a
+           signal wakes poll immediately, even on a completely still farm. */
+        int k = key_read(route.count ? 45 : walking || owner >= 0 ? 125 : 500);
         if (k < 0 && route.count) {
             int moved=0;
             while (moved<3 && route.at<route.count) {
@@ -341,34 +431,80 @@ void farm_walk(void) {
         }
         if (k < 0)
             continue;
+        /* The release following a click must not cancel its walk. */
+        if (k == KEY_RELEASE || k == KEY_DRAG || k == KEY_PASTE)
+            continue;
+        if (k == KEY_STOP || k == 'q' || k == 'Q') break;
+        if (k == KEY_REDRAW || k == 12) {
+            invalidate = true;
+            continue;
+        }
+        if (k == KEY_CLICK && mouse_y == height)
+            k = shortcuts(false, owner);
+        if (k == '+' || k == '=' || k == KEY_WHEEL_UP || k == '-' || k == KEY_WHEEL_DOWN || k == '0') {
+            int delta = k == '-' || k == KEY_WHEEL_DOWN ? -1 : 1;
+            requested = k == '0' ? 0 : clamp(zoom + delta, 1, maximum);
+            continue;
+        }
+        if (k == 27 && route.count) {
+            route.count = 0;
+            continue;
+        }
         route.count = 0;
-        if (k == KEY_STOP || k == 'q')
-            break;
         redraw = true;
         if (k == KEY_CLICK) {
             if (mouse_y == 1 && mouse_x >= width - 14)
                 k = 'm';
+            else if (mouse_y == 1 && width >= 70 && mouse_x >= width - 38)
+                k = 't';
             else if (mouse_y == height - 1)
                 k = ' ';
-            else {
-                Point clicked = {c.x + mouse_x - 1, c.y + (mouse_y - 2) * 2};
+            else if (mouse_y >= 2 && mouse_y < height - 1 && mouse_x <= width) {
+                Point clicked = {c.x + (mouse_x - 1) / zoom, c.y + (mouse_y - 2) * 2 / zoom};
                 click_route(&v,owner,p,clicked,&route);
                 if (route.count)
                     continue;
                 if (route.action.kind!=QUIET && arrived(&route,p)) {
                     k=' ';target=route.action;
                 }
-                else
-                    continue;
+                else continue;
             }
         }
-        if (k == '?' || k == 'h') {
+        if (k == 'G' || k == 'g') {
+            if (owner >= 0) {
+                invalidate = true;
+                show_text("Kitchen garden", "Step outside to tend the beds by your house.");
+                continue;
+            }
+            if (target.kind == SOIL) k = ' ';
+            else {
+                click_route(&v, owner, p, (Point){27, 5}, &route);
+                if (!route.count) {
+                    invalidate = true;
+                    show_text("Kitchen garden", "Follow the lane east to your own house first.");
+                }
+                continue;
+            }
+        }
+        if (k == 't' || k == 'T') {
+            old = !old;
+            minute = -1;
+            continue;
+        }
+        if (k == '?' || k == 'h' || k == KEY_HELP) {
+            invalidate = true;
             controls();
+            continue;
+        }
+        if (k == 'i' || k == 'I') {
+            invalidate = true;
+            backpack();
             continue;
         }
         if (k == 'm' || k == 'M' || (k == 27 && owner < 0)) {
             /* Settings can replace the family, so discard all borrowed JSON references first. */
             char *residentId = owner > 0 ? strdup(field(v.people[owner].person, "id")) : NULL;
+            invalidate = true;
             village_close(&v);
             settings_view();
             village_open(&v);
@@ -389,7 +525,17 @@ void farm_walk(void) {
                 p = (Point){36, 35};
             continue;
         }
-        bool act = k == ' ' || k == '\r' || k == '\n' || k == 'e';
+        bool act = k == ' ' || k == '\r' || k == '\n' || k == 'e' || k == 'E' || k == 'y' || k == 'Y';
+        if (act && target.kind == SOIL) {
+            invalidate = true;
+            garden(target.index);
+            continue;
+        }
+        if (owner >= 0 && (k == 'b' || k == 'B' || (act && target.kind == BOOKS))) {
+            invalidate = true;
+            bookshelf();
+            continue;
+        }
         if (owner >= 0 && (k == 27 || (act && target.kind == LEAVE))) {
             walking=false;stride=0;facing=SOUTH;
             p = (Point){-street * HOUSE_SPACING, 16};
@@ -404,10 +550,12 @@ void farm_walk(void) {
             continue;
         }
         if (act && target.kind == PHONE) {
+            invalidate = true;
             landline(&v);
             continue;
         }
         if (act && target.kind == TALK) {
+            invalidate = true;
             Resident *r=&v.people[target.index];
             if (r->look.pet>=0) {
                 static const char *const greetings[3][4]={
@@ -424,6 +572,7 @@ void farm_walk(void) {
             } else farm_talk(r->person);
             continue;
         }
+        if (k >= 'A' && k <= 'Z') k += 'a' - 'A';
         int dx = (k == KEY_RIGHT || k == 'd') - (k == KEY_LEFT || k == 'a');
         int dy = (k == KEY_DOWN || k == 's') - (k == KEY_UP || k == 'w');
         if (k >= '1' && k <= '9') {

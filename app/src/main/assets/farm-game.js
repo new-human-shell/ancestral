@@ -18,7 +18,8 @@ window.FarmGame=(()=>{
   let moveX=0,moveY=0,pendingStep=null;
   let width=190,height=218,pixelScale=2,toolInset=0,resizeWatch,actorSprites=new Map(),terrain=new Map();
   let zoom=1,fit=1,zoomTimer,detailFocus;
-  const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:1;
+  const desktop=()=>!!window.FarmDesktop?.enabled;
+  const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:desktop()?2:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
   let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null,yardEntrance=null;
@@ -129,10 +130,11 @@ window.FarmGame=(()=>{
     root.addEventListener('contextmenu',e=>e.preventDefault());
     playfieldTouches(stage,canvas);
     canvas.addEventListener('wheel',e=>{
-      if(!available()||!e.deltaY||e.ctrlKey)return;
+      if(!available()||!e.deltaY||e.ctrlKey||e.metaKey||e.altKey||desktop())return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
     ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,lookAround,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
+    window.FarmDesktop?.mount(root);
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
   function controllerButton(id,cap,label,cls,onPress){
@@ -252,7 +254,9 @@ window.FarmGame=(()=>{
     });
   }
   function keydown(e){
-    if(!available()||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(!available()||e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.isComposing||
+      e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+    if(desktop()&&FarmDesktop.keydown(e))return;
     if(e.key.toLowerCase()==='v'&&!ui.lookAround.hidden){e.preventDefault();if(!e.repeat)ui.lookAround.click();return;}
     const dir=keys[e.key];
     if(dir){e.preventDefault();if(!e.repeat)begin(e.code||e.key,directions[dir]);return;}
@@ -294,10 +298,12 @@ window.FarmGame=(()=>{
       base=zoom/span();pivot=roomZoom()>1?at(midpoint()):null;
     }
     stage.addEventListener('wheel',e=>{
-      if(!available()||roomZoom()===1||!field(e.target)||e.metaKey||!e.deltaY)return;
+      if(!available()||roomZoom()===1||!field(e.target)||e.metaKey||e.altKey||!e.deltaY)return;
+      if(desktop()&&e.ctrlKey)return;
       e.preventDefault();
       const point={x:e.clientX,y:e.clientY};
-      setZoom(zoom*Math.exp(-.003*e.deltaY),at(point),point);
+      const delta=e.deltaY*(e.deltaMode===1?24:e.deltaMode===2?150:1);
+      setZoom(zoom*Math.exp(-.003*delta),at(point),point);
     },{passive:false});
     function span(){
       const [a,b]=touches.values();
@@ -352,13 +358,13 @@ window.FarmGame=(()=>{
     // measure the playable area between the header and the controller.
     const dpr=window.devicePixelRatio||1,wide=box.width>box.height;
     const available=wide?ui.root.getBoundingClientRect().height:box.height;
-    const native=clamp(available/280,wide?1:Math.min(2,box.width/160),4);
+    const native=clamp(available/280,wide?1:Math.min(2,box.width/160),desktop()?8:4);
     // A short approach can frame its entire facade on narrow phones.
     const base=Math.min(Math.max(1,Math.round(native*dpr))/dpr,map?.viewWidth?box.width/map.viewWidth:Infinity);
     const townW=Math.min(4096,map?.w??(scene==='outside'?bounds.w+61:(rooms()-1)*roomW+178));
     const townH=map?.h??(scene==='outside'?306:roomH);
     const whole=zoom===fit;
-    const overlay=wide&&available<=540;
+    const overlay=wide&&available<=540&&!window.FarmDesktop?.compact;
     // In short landscapes sit between the two thumb pads, above the tool belt.
     const across=overlay?box.width-2*(ui.pad.offsetWidth+20):box.width-8;
     const space=Math.max(box.height*.5,box.height-(overlay?132:156));
@@ -385,8 +391,8 @@ window.FarmGame=(()=>{
     // Clip the spare edge of the last pixel instead of stretching every row.
     ui.canvas.style.width=width*pixelScale+'px';ui.canvas.style.height=height*pixelScale+'px';
     // Zoom changes the backing resolution, never the foot grid, camera
-    // or tap coordinates. Ordinary maps are capped at 100% by roomZoom.
-    const density=zoom>=2.45?3:zoom>=1.35?2:1;
+    // or tap coordinates. Only rooms with close-up art need higher density.
+    const density=roomZoom()<=2?1:zoom>=2.45?3:zoom>=1.35?2:1;
     if(ui.canvas.width!==width*density)ui.canvas.width=width*density;
     if(ui.canvas.height!==height*density)ui.canvas.height=height*density;
     ui.d.setTransform(density,0,0,density,0,0);

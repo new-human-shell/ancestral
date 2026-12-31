@@ -1,0 +1,36 @@
+'use strict';
+
+const game = new URL('https://ld0.org/yhwh/ios/ancestral/');
+
+function page(url) {
+  try {
+    const u = new URL(url);
+    return u.origin === game.origin && (u.pathname === game.pathname || u.pathname === game.pathname + 'index.html');
+  } catch { return false; }
+}
+
+// Preserve the browser API origin. Never substitute another version of an
+// absent game file, even when the machine is online.
+function route(url, method) {
+  const u = new URL(url);
+  if (u.protocol !== 'https:' || u.username || u.password) return null;
+  if (u.origin !== game.origin) return 'network'; // remote media and weather, subject to CSP
+  if (method === 'POST' && (u.pathname === game.pathname + 'api/together' ||
+      /^\/api\/ancestral\/v1\/(claim|peer|inbox|thread|send)$/.test(u.pathname))) return 'network';
+  if (method !== 'GET' || !u.pathname.startsWith(game.pathname)) return null;
+  const name = u.pathname.slice(game.pathname.length) || 'index.html';
+  if (name === 'ancestral-checkpoint.json' && u.search === '?latest') return 'network';
+  if (name === 'network' || name === 'sw.js' ||
+      !name.split('/').every(part => /^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(part))) return null;
+  return name;
+}
+
+function external(url) {
+  try {
+    const u = new URL(url);
+    if (u.username || u.password || /[\r\n\0]/.test(url)) return false;
+    return ['https:', 'mailto:', 'tel:', 'sms:'].includes(u.protocol);
+  } catch { return false; }
+}
+
+module.exports = { game, page, route, external };

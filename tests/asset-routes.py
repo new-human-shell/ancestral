@@ -19,6 +19,44 @@ def git(*args):
     return subprocess.check_output(['git', *args], cwd=root, text=True)
 
 
+
+# A new native-only entry point needs a desktop/browser decision. This list
+# records the boundary, not a second list of gameplay features or phone apps.
+android_ports = {
+    'AppUpdates': 'check install',
+    'ChatAssistant': 'command',
+    'DeviceTools': 'request',
+    'FamilyMailJob': 'configure enabled',
+    'FolderStream': 'acknowledgeBatch cancel open pick pickForTool',
+    'FoosballJob': 'configure enabled notify',
+    'GPTBridge': 'chooseCover compose copy openEclipse openRecord playRecord recordFrame start stop stopRecord',
+    'MainActivity': 'appPermissions bedtime canUndoAgent clipPart dictate exportBackup gameIcon githubRead githubSetup importBackup importPeople inviteContacts load mailRequest markSmsRead openBook openCamera openGithub openMaury openSms openWebsite physical pickContact requestAppPermission requestSms requestSmsRole save saveAgent sendSms setGameIcon smsAccess smsSenders smsSettings speakQuest speakZoo stopQuestVoice takeSmsIntent thread undoAgent',
+    'NativeCapabilities': 'describe openSuiteUpdates request setSurfaceRules surfaceCatalog',
+    'PorchNative': 'checkout copy draft email request share',
+    'SnippetFiles': 'exportFile importFile',
+}
+ios_ports = 'agent appPermissions bedtime camera clipPart contact contacts export foosballConfigure foosballNotify github githubRead githubSetup gptCompose gptCopy gptStart gptStop import inviteContacts mail mailConfigure maury microphone notifications openBook openEclipse openRecord people phonePrompt playRecord porchCheckout porchCopy porchDraft porchEmail porchRequest porchShare recordFrame release savePhotos sms speech stopRecord website'
+
+
+def check_ports(java_files, swift):
+    observed = {}
+    for name, source in java_files:
+        methods = sorted(re.findall(r'@JavascriptInterface\s+public\s+\w+\s+(\w+)\s*\(', source))
+        if methods:
+            observed[Path(name).stem] = ' '.join(methods)
+    cases = re.findall(r'^        case ((?:"\w+",?)+)', swift, re.M)
+    apple = ' '.join(sorted(set(re.findall(r'"(\w+)"', ' '.join(cases)))))
+    changes = [name for name in set(android_ports) | set(observed)
+               if android_ports.get(name) != observed.get(name)]
+    if apple != ios_ports:
+        changes.append('iOS')
+    if changes:
+        raise SystemExit('Native interface changed in ' + ', '.join(sorted(changes)) +
+                         '. Add the web/Linux adapter or document the hardware fallback in desktop/README.md, '
+                         'then update tests/asset-routes.py.')
+    print('PASS native interface inventory for web and Linux')
+
+
 def check(paths, java, swift):
     # Read the actual rules. Both handlers require a full match, but only the
     # Android handler includes the leading slash in the path.
@@ -59,8 +97,13 @@ if __name__ == '__main__':
     if args.tree:
         tree = git('rev-parse', '--verify', '--end-of-options', args.tree + '^{tree}').strip()
         paths = git('ls-tree', '-rz', '--name-only', tree + ':' + assets).rstrip('\0').split('\0')
-        check(paths, git('show', tree + ':' + android), git('show', tree + ':' + apple))
+        ios = git('show', tree + ':' + apple)
+        check(paths, git('show', tree + ':' + android), ios)
+        java = git('ls-tree', '-r', '--name-only', tree, '--', 'app/src/main/java').splitlines()
+        check_ports(((p, git('show', tree + ':' + p)) for p in java if p.endswith('.java')), ios)
     else:
         folder = root / assets
         paths = (f.relative_to(folder).as_posix() for f in folder.rglob('*') if f.is_file())
-        check(paths, (root / android).read_text(), (root / apple).read_text())
+        ios = (root / apple).read_text()
+        check(paths, (root / android).read_text(), ios)
+        check_ports(((f.name, f.read_text()) for f in (root/'app/src/main/java').rglob('*.java')), ios)

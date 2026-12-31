@@ -22,3 +22,15 @@ Use focused checks for normal releases. Opt into broader CI tests with `[regress
 Immediately after pushing a release to `origin/master`, update `.github/ancestral-source.txt` on `thedynamiclinker/thedynamiclinker.com` master with the exact 40-character release SHA and a trailing newline. Fetch first, confirm the release is still the tip of Ancestral master, and push only the marker by fast-forward. Never force-push. Skip receipt-only commits. Scheduled publishing remains the fallback.
 
 Keep one current Ancestral download on each of CEO and COO. Verify the live signed package on both hosts and the current Update All entry without waiting for a separate versioned archive. Refresh master before recording the matching Android receipt. If a newer release already won the race, verify that release and keep its receipt.
+
+## One game across platforms
+
+Put game logic, assets and new app registrations in the shared mobile tree.
+Linux and the browser use the same ios-web/build.py output. Keep input and
+layout adaptations in ios-web/desktop.js and desktop.css. Add a browser
+implementation or an explicit hardware fallback when extending a native
+interface. Update tests/asset-routes.py after reviewing that boundary.
+
+Build both Linux targets on each release. Run python3 tests/desktop-web.py
+and make -C desktop check for input changes. See desktop/README.md for Nix
+pin refreshes. Keep ix/logos unchanged and Ancestral opt-in.

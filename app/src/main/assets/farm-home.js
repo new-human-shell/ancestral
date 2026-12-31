@@ -183,12 +183,14 @@ const Homestead = (() => {
       row('Select',FarmSpaceTime.allowed()?'SpaceTime':'Phone',FarmSpaceTime.allowed()?'Find places, people and stories.':'Open your phone.'),
       row('−','Zoom out','Tap the magnifying glass to see more. Tap again for 100%.')
     ].filter(Boolean).join('');
+    const desktop=window.FarmDesktop?.enabled;
     showModal('Farm controls','farm-controls',
+      (desktop?FarmDesktop.guide(row,guest)+'<details><summary>Gamepad</summary>':'')+
       '<dl class="farm-controls-guide">'+card+'</dl>'+
       '<details><summary>More buttons</summary><dl class="farm-controls-guide">'+more+'</dl></details>'+
-      '<details><summary>Keyboard</summary><p>Walk with the arrows or W A S D. Press Enter to talk or go inside. Press Esc to go back.</p>'+
+      (desktop?'</details>':'<details><summary>Keyboard</summary><p>Walk with the arrows or W A S D. Press Enter to talk or go inside. Press Esc to go back.</p>'+
       (guest?'':'<p>Use [ and ] to pick a tool and Y to use it. Press Tab to pick a nearby target.</p>')+
-      '<p>Zoom with − and +. Press 0 to return to 100%.</p></details>'+
+      '<p>Zoom with − and +. Press 0 to return to 100%.</p></details>')+
       '<button type="button" class="btn green" data-act="close-modal">Back to the game</button>',closeModal);
   }
 

@@ -37,6 +37,7 @@ enum {
     KEY_PGUP,
     KEY_PGDN,
     KEY_DEL,
+    KEY_HELP,
     KEY_REDRAW,
     KEY_STOP,
     KEY_CLICK,
@@ -57,6 +58,8 @@ void style(int fg, int bg, bool bold);
 void fill_row(int y, int bg);
 void draw_string(int x, int y, int limit, const char *text);
 void draw_image(int x, int y, int columns, int rows, const unsigned char *pixels, bool scale_x);
+void draw_scene(const unsigned char *ink, const unsigned char *last, int cols, int rows, int zoom);
+int read_chapter(const char *title, const char *text);
 int wrap_text(const char *text, int cols, char lines[][512], int capacity);
 /* A zero capacity grows the caller-owned heap string as needed. */
 bool ask_labeled(const char *title, const char *prompt, char **value, size_t capacity, bool secret, const char *action);

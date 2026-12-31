@@ -12,6 +12,7 @@ window.FarmYard=(()=>{
     seeds:['Seeds','Y · Sow now. Tap the soil to choose a crop.'],card:['Contact card','Y · Add someone nearby to Contacts'],
     glasses:['They Live glasses','G · Show automated characters · Tap again to take off'],pack:['Backpack','Supplies and rest']
   };
+  const shortcuts={axe:'1',pick:'2',can:'3',sickle:'4',line:'5',seeds:'6',pack:'7',card:'8',phone:'9',hoe:'0',glasses:'G'};
   const crops={turnip:'Turnip',sunflower:'Sunflower',bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato'};
   // Keep the crop rotation independent of weather and dialogue rolls.
   const mix=['carrot','wild','sunflower','bean','pumpkin','turnip','tomato'];
@@ -88,7 +89,7 @@ window.FarmYard=(()=>{
     for(const [key,[title,hint]] of Object.entries(tools)){
       const b=document.createElement('button');b.type='button';b.dataset.tool=key;
       b.setAttribute('aria-label',title);b.title=title+' · '+hint;
-      if(key==='glasses')b.setAttribute('aria-keyshortcuts','G');
+      if(shortcuts[key])b.setAttribute('aria-keyshortcuts',shortcuts[key]);
       b.append(key==='glasses'?FarmGlasses.icon():FarmYardArt.icon(key));b.onclick=()=>choose(key);
       belt.append(b);buttons[key]=b;
     }
@@ -106,9 +107,9 @@ window.FarmYard=(()=>{
       }
       if(!visible||!FarmGame.isOpen()||modal.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
       // Let the walking view consume a zoom reset without switching tools.
-      if(e.key==='0'&&FarmGame.zoom!==1)return;
-      const tool=e.key.toLowerCase()==='g'?'glasses':e.key==='0'?'hoe':
-        ['axe','pick','can','sickle','line','seeds','pack','card','phone'][Number(e.key)-1];
+      if(e.defaultPrevented||e.isComposing||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+      if(e.key==='0'&&(FarmGame.zoom!==1||window.FarmDesktop?.enabled))return;
+      const tool=Object.keys(shortcuts).find(id=>shortcuts[id]===e.key.toUpperCase());
       if(tool){e.preventDefault();choose(tool,tool==='phone'&&selected!=='phone');}
     });
     setInterval(()=>{

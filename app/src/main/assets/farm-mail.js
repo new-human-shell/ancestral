@@ -4,7 +4,7 @@
 window.FarmMail=(()=>{
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',all:'Everyone'};
   const bridge=window.AncestralMail,readKey='ancestral.mailbox.seen.';
-  const webPush=()=>location.protocol==='https:'&&'Notification' in window&&'PushManager' in window&&navigator.serviceWorker;
+  const webPush=()=>!window.AncestralNative?.linux&&location.protocol==='https:'&&'Notification' in window&&'PushManager' in window&&navigator.serviceWorker;
   const deviceSlot='ancestral.family-device.v1';
   let box,session,pending,failed=false,leaving=false;
   const read=k=>{try{return localStorage.getItem(k);}catch{return '';}};

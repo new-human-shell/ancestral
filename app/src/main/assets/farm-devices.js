@@ -362,7 +362,8 @@ window.FarmDevices=(()=>{
     const grid=document.createElement('div'),hint=document.createElement('div');
     grid.className='pocket-apps pocket-dock';
     hint.className='pocket-hint';hint.setAttribute('role','status');
-    hint.textContent=slot==='phone'?'Hold to star · Hold and drag to pin':
+    hint.textContent=slot==='phone'?(window.FarmDesktop?.enabled?
+      'Arrows to choose · Enter to open · F to star · Alt + 1–5 to pin':'Hold to star · Hold and drag to pin'):
       matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);

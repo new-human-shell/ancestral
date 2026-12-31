@@ -18,7 +18,13 @@
 int width = 80, height = 24, mouse_x, mouse_y;
 static struct termios initial;
 static bool active, limited, utf8;
-static volatile sig_atomic_t resized, stop;
+static unsigned char palette[256];
+static int ansi16(int color);
+static volatile sig_atomic_t resized, stop, suspending;
+static void suspend_handler(int sig) {
+    (void)sig;
+    suspending = 1;
+}
 static void resize_handler(int sig) {
     (void)sig;
     resized = 1;
@@ -35,9 +41,7 @@ void measure(void) {
         height = ws.ws_row;
     }
 }
-bool term_open(void) {
-    if (!isatty(0) || !isatty(1) || tcgetattr(0, &initial))
-        return false;
+static bool resume_screen(void) {
     struct termios mode = initial;
     mode.c_lflag &= ~(ICANON | ECHO | IEXTEN);
     mode.c_iflag &= ~(IXON | ICRNL);
@@ -46,23 +50,35 @@ bool term_open(void) {
     if (tcsetattr(0, TCSANOW, &mode))
         return false;
     active = true;
-    setlocale(LC_CTYPE, "");
-    utf8 = MB_CUR_MAX > 1;
-    const char *term = getenv("TERM");
-    limited = (!term || !strcmp(term, "linux") || !strcmp(term, "vt100") || !strcmp(term, "dumb"));
-    struct sigaction sa = {0};
-    sa.sa_handler = resize_handler;
-    sigaction(SIGWINCH, &sa, NULL);
-    sa.sa_handler = stop_handler;
-    sigaction(SIGINT, &sa, NULL);
-    sigaction(SIGTERM, &sa, NULL);
-    sigaction(SIGHUP, &sa, NULL);
     printf("\033[?1049h\033[?25l\033[?7l\033[2J");
     if (!limited)
         fputs("\033[?1000h\033[?1006h\033[?2004h", stdout);
     fflush(stdout);
     measure();
     return true;
+}
+bool term_open(void) {
+    if (!isatty(0) || !isatty(1) || tcgetattr(0, &initial))
+        return false;
+    setlocale(LC_CTYPE, "");
+    utf8 = MB_CUR_MAX > 1;
+    const char *term = getenv("TERM");
+    limited = (!term || !strcmp(term, "linux") || !strcmp(term, "vt100") || !strcmp(term, "dumb"));
+    for (int i = 0; i < 256; i++)
+        palette[i] = limited ? ansi16(i) : i;
+    static char output[65536];
+    setvbuf(stdout, output, _IOFBF, sizeof output);
+    struct sigaction sa = {0};
+    sa.sa_handler = resize_handler;
+    sigaction(SIGWINCH, &sa, NULL);
+    sa.sa_handler = suspend_handler;
+    sigaction(SIGTSTP, &sa, NULL);
+    sa.sa_handler = stop_handler;
+    sigaction(SIGQUIT, &sa, NULL);
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGHUP, &sa, NULL);
+    return resume_screen();
 }
 /* Request button motion only while the family list can be reordered. */
 void mouse_drag_mode(bool enabled) {
@@ -192,12 +208,65 @@ void draw_image(int x, int y, int cols, int rows, const unsigned char *pixels, b
         }
     }
 }
+/* Draw the previous frame's changed cells only. Each terminal row carries two
+   scan lines. Scale in both axes and crop the last cell on odd-sized consoles. */
+void draw_scene(const unsigned char *ink, const unsigned char *last, int cols, int rows, int zoom) {
+    int fg = -1, bg = -1;
+    for (int y = 0; y < height - 3 && 2 * y + 1 < rows * zoom; y++) {
+        const int top = 2 * y / zoom * cols, bot = (2 * y + 1) / zoom * cols;
+        bool positioned = false;
+        for (int x = 0; x < cols && x * zoom < width; x++) {
+            if (last && ink[top + x] == last[top + x] && ink[bot + x] == last[bot + x]) {
+                positioned = false;
+                continue;
+            }
+            if (!positioned) {
+                move_to(1 + x * zoom, 2 + y);
+                positioned = true;
+            }
+            int a = palette[ink[top + x]], b = palette[ink[bot + x]];
+            /* Linux consoles only have eight reliable background colors. */
+            const char *glyph = "▀";
+            if (!utf8) {
+                glyph = " ";
+                b = a;
+            } else if (a == b) {
+                glyph = limited && a >= 8 ? "█" : " ";
+            } else if (limited && b >= 8 && a < 8) {
+                int swap = a;
+                a = b;
+                b = swap;
+                glyph = "▄";
+            }
+            if (a != fg || b != bg) {
+                style(a, b, false);
+                fg = a;
+                bg = b;
+            }
+            for (int i = 0; i < zoom && x * zoom + i < width; i++)
+                fputs(glyph, stdout);
+        }
+    }
+}
 static int getbyte(int timeout) {
+    if (stop)
+        return KEY_STOP;
+    if (suspending) {
+        /* Restore the real console before returning it to the shell. */
+        suspending = 0;
+        term_close();
+        raise(SIGSTOP);
+        if (!resume_screen())
+            return KEY_STOP;
+        resized = 1;
+    }
+    if (resized)
+        return KEY_REDRAW;
     struct pollfd p = {.fd = 0, .events = POLLIN};
     int n = poll(&p, 1, timeout);
     if (stop)
         return KEY_STOP;
-    if (resized)
+    if (resized || suspending)
         return KEY_REDRAW;
     if (n <= 0)
         return -1;
@@ -284,7 +353,16 @@ int key_read(int timeout) {
     c = getbyte(60);
     if (c != '[' && c != 'O')
         return 27;
+    bool ss3 = c == 'O';
     c = getbyte(80);
+    if (ss3 && c >= 'p' && c <= 'y')
+        return '0' + c - 'p';
+    if (ss3 && c == 'M')
+        return '\r';
+    if (ss3 && c == 'P')
+        return KEY_HELP;
+    if (!ss3 && c == '[')
+        return getbyte(60) == 'A' ? KEY_HELP : KEY_REDRAW;
     if (c == '<') {
         char codes[50];
         int len = 0, button, x, y;
@@ -314,34 +392,34 @@ int key_read(int timeout) {
         }
         return KEY_REDRAW;
     }
-    switch (c) {
-    case 'A':
-        return KEY_UP;
-    case 'B':
-        return KEY_DOWN;
-    case 'C':
-        return KEY_RIGHT;
-    case 'D':
-        return KEY_LEFT;
-    case 'H':
-        return KEY_HOME;
-    case 'F':
-        return KEY_END;
+    int parameter = 0;
+    bool first = true;
+    for (int i = 0; i < 32 && c >= 0x20 && c < 0x40; i++) {
+        if (c == ';')
+            first = false;
+        else if (first && c >= '0' && c <= '9' && parameter < 1000)
+            parameter = parameter * 10 + c - '0';
+        c = getbyte(60);
     }
-    if (c >= '0' && c <= '9') {
-        int suffix = getbyte(60);
-        if (c == '2' && suffix == '0' && getbyte(60) == '0' && getbyte(60) == '~')
-            return read_paste();
-        if (suffix == '~') {
-            if (c == '3')
-                return KEY_DEL;
-            if (c == '5')
-                return KEY_PGUP;
-            if (c == '6')
-                return KEY_PGDN;
+    switch (c) {
+    case 'A': return KEY_UP;
+    case 'B': return KEY_DOWN;
+    case 'C': return KEY_RIGHT;
+    case 'D': return KEY_LEFT;
+    case 'H': return KEY_HOME;
+    case 'F': return KEY_END;
+    case '~':
+        switch (parameter) {
+        case 1: case 7: return KEY_HOME;
+        case 4: case 8: return KEY_END;
+        case 3: return KEY_DEL;
+        case 5: return KEY_PGUP;
+        case 6: return KEY_PGDN;
+        case 11: return KEY_HELP;
+        case 200: return read_paste();
         }
     }
-    return 27;
+    return KEY_REDRAW;
 }
 static void dialog(const char *title, const char *hint) {
     measure();
@@ -528,6 +606,10 @@ int choose(const char *title, const char *const *opts, int count, int index) {
             index--;
         if ((c == KEY_DOWN || c == 'j') && index < count - 1)
             index++;
+        if (c == KEY_HOME || c == KEY_PGUP)
+            index = c == KEY_HOME || index < n ? 0 : index - n;
+        if (c == KEY_END || c == KEY_PGDN)
+            index = c == KEY_END || index + n >= count ? count - 1 : index + n;
     }
 }
 bool confirm(const char *title, const char *body) {
@@ -544,14 +626,18 @@ bool confirm(const char *title, const char *body) {
         return c == 'y' || c == 'Y';
     }
 }
-void show_text(const char *title, const char *s) {
+static int page_text(const char *title, const char *s, bool book) {
+    int step = 0;
     const char **rows = NULL;
     size_t pos = 0, count = 0, capacity = 0;
     int last_width = 0;
     for (;;) {
-        dialog(title, "‹ Back (Esc)     Up / Down  Scroll     Home / End");
+        dialog(title, book ? "Esc  Contents    Space  Page    Left / Right  Chapter    Up / Down  Scroll"
+                           : "‹ Back (Esc)     Up / Down  Scroll     Home / End");
         int cols = width > 6 ? width - 6 : 1;
+        if (book && cols > 78) cols = 78;
         if (cols != last_width) {
+            const char *anchor = pos < count ? rows[pos] : s;
             last_width = cols;
             const char *row = s;
             count = 0;
@@ -561,15 +647,22 @@ void show_text(const char *title, const char *s) {
                     const char **larger = realloc(rows, capacity * sizeof(*rows));
                     if (!larger) {
                         free(rows);
-                        return;
+                        return 0;
                     }
                     rows = larger;
                 }
+                if (row <= anchor) pos = count;
                 rows[count++] = row;
                 int cells;
                 const char *end = input_row_end(row, cols, false, &cells);
                 if (!*end)
                     break;
+                /* Keep prose together while preserving long words and URLs. */
+                if (book && *end != '\n' && *end != ' ' && end[-1] != ' ') {
+                    const char *space = end;
+                    while (space > row && space[-1] != ' ') space--;
+                    if (space > row) end = space;
+                }
                 row = next_input_row(end, false);
             }
         }
@@ -582,13 +675,24 @@ void show_text(const char *title, const char *s) {
             if (end && end[-1] == '\n')
                 end--;
             style(223, 52, false);
-            draw_until(3, 3 + (int)(i - pos), cols, rows[i], end);
+            draw_until(book ? 1 + (width - cols) / 2 : 3, 3 + (int)(i - pos), cols, rows[i], end);
+        }
+        if (book && count > page && width > 25) {
+            char progress[48];
+            snprintf(progress, sizeof progress, "%zu / %zu", pos + page, count);
+            style(229, 52, false);
+            draw_string(width - (int)strlen(progress) - 2, height - 1, width, progress);
         }
         fflush(stdout);
         int c = key_read(-1);
         if ((c == KEY_CLICK && mouse_y == height && mouse_x <= 15) || c == KEY_STOP || c == 27 || c == 'q' ||
             c == '\n' || c == '\r')
             break;
+        if (book && (c == KEY_LEFT || c == KEY_RIGHT || (c == ' ' && pos == last))) {
+            step = c == KEY_LEFT ? -1 : 1;
+            break;
+        }
+        if (book && c == ' ') c = KEY_PGDN;
         if (c == KEY_WHEEL_UP)
             c = KEY_UP;
         if (c == KEY_WHEEL_DOWN)
@@ -607,4 +711,7 @@ void show_text(const char *title, const char *s) {
             pos = last;
     }
     free(rows);
+    return step;
 }
+int read_chapter(const char *title, const char *s) { return page_text(title, s, true); }
+void show_text(const char *title, const char *s) { page_text(title, s, false); }

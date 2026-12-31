@@ -1,6 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "ancestral.h"
-#include "styles.h"
+#include "build/styles.h"
 #include <ctype.h>
 #include <math.h>
 #include <stdarg.h>

@@ -1,6 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "farm.h"
-#include "styles.h"
+#include "build/styles.h"
 #include "assets/palettes.h"
 #include <ctype.h>
 #include <stdio.h>

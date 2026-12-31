@@ -22,7 +22,7 @@ window.FarmRecorder=(()=>{
     if(!game&&!display)return fallback('This browser can’t record video.');
     const options=[latest&&['Review last clip',preview,'review-clip'],
       game&&['Record the game',()=>start(false),'record-game','Hide menus and controls'],
-      display&&['Record my screen',()=>start(true),'record-screen','Choose a tab or screen, including menus and controls']];
+      display&&[window.AncestralNative?.linux?'Record this window':'Record my screen',()=>start(true),'record-screen',window.AncestralNative?.linux?'Include game menus and controls':'Choose a tab or screen, including menus and controls']];
     sheet(FarmPage.text('Tap Stop to watch or save your recording.')+
       FarmPage.fine('Up to two minutes, without sound.'+(latest?' A new clip replaces the last one.':'')),options);
   }

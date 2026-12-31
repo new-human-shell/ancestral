@@ -75,7 +75,7 @@
   }
   let mailQueue = Promise.resolve();
   window.AncestralNative = {
-    platform:'web',
+    platform:'web', linux:/AncestralLinux\//.test(navigator.userAgent),
     load() {observed=family().data; return observed;},
     save(next) {if (next === observed && family().data === next) return true; return commit(observed,next,null);},
     saveAgent(before,after) {return commit(before,after,before);},
@@ -194,7 +194,7 @@
       textModels:connected?[{slug:'chatgpt-handoff',display:agentLabel}]:[]
     }})));
   }};
-  if ('serviceWorker' in navigator) {
+  if (!window.AncestralNative.linux && 'serviceWorker' in navigator) {
     window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}),{once:true});
   }
 })();
