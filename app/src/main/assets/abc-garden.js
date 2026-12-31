@@ -28,12 +28,14 @@ window.ABCGarden=(()=>{
     return {growth,start:swap(mode===2?[1,1]:[1,4+extra]),
       rain:swap(mode===5?[1,2]:[2+extra,1])};
   }
+  // A new garden or a different player's save never inherits this Undo.
+  const undoPlots=new WeakMap();
   function mount(el,api){
     const saved=api.book.garden;
     let round=Number.isSafeInteger(saved?.round)&&saved.round>=0?saved.round:0;
     let free=saved?.free===true;
     // The free garden and the puzzle each keep their own plants.
-    let puzzle=free?saved.puzzle:saved,beforeReset;
+    let puzzle=free?saved.puzzle:saved,beforeReset=undoPlots.get(saved);
     const plot=Array.isArray(saved?.plot)&&saved.plot.length===2&&saved.plot.every(x=>Number.isInteger(x)&&x>=1&&x<=8)?saved.plot.slice():[1,1];
     let task,height,fresh,won=false,rained=false,line,again,answer;
     el.innerHTML=`<div class="ah-garden">
@@ -51,6 +53,7 @@ window.ABCGarden=(()=>{
     function save(){
       if(!free)puzzle={won,rained,height:height.slice()};
       api.book.garden={round,plot:plot.slice(),free,...(free?{puzzle}:puzzle)};
+      if(beforeReset)undoPlots.set(api.book.garden,beforeReset);
       api.save();
     }
     function say(s){message.textContent=line=s;api.speak(s);}

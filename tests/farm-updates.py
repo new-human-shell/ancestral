@@ -22,6 +22,11 @@ def household(page):
 
 
 class Host(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if '/six-music/' in self.path:
+            self.server.tracks.append(self.path)
+        super().do_GET()
+
     def copyfile(self,*args):
         try:
             super().copyfile(*args)
@@ -53,6 +58,7 @@ def refresh(browser, directory):
 
     publish('1.0.0')
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Host, directory=str(directory))) as server:
+        server.tracks = []
         threading.Thread(target=server.serve_forever,daemon=True).start()
         page = browser.new_page(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True)
         errors = []
@@ -69,6 +75,9 @@ def refresh(browser, directory):
             expect(page.locator('#farm-settings')).to_be_visible()
             page.evaluate("FarmTowns.walk('seattle');FarmLife.set('update-test',42)")
             page.evaluate("caches.open('another-app')")
+            initial_tracks = set(server.tracks)
+            assert initial_tracks
+            server.tracks.clear()
             publish('1.1.0')
             page.reload()
             expect(version).to_have_attribute('content','1.1.0',timeout=30000)
@@ -82,6 +91,34 @@ def refresh(browser, directory):
             page.evaluate('FarmUpdates.open()')
             expect(page.locator('[data-choice=apply-update]')).to_be_visible(timeout=20000)
             expect(version).to_have_attribute('content','1.1.0')
+            # Return to the game before switching. Even a manual check must
+            # leave our session alone if we changed our mind in the meantime.
+            publish('1.2.1')
+            page.evaluate("""()=>{
+                document.querySelector('[data-choice=apply-update]').click();
+                closeModal();
+            }""")
+            page.wait_for_function("FarmUpdates.ready()")
+            expect(version).to_have_attribute('content','1.1.0')
+            publish('1.2.2')
+            page.evaluate('''async () => {
+                const reg=await navigator.serviceWorker.getRegistration();
+                window.beforeReopen=reg.waiting;
+                FarmUpdates.open();
+            }''')
+            expect(page.locator('[data-choice=apply-update]')).to_be_visible(timeout=20000)
+            assert page.evaluate('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting&&r.waiting!==beforeReopen)')
+            # Another build lands after the page opened. The shortcut should
+            # go directly to the newest complete copy, with one reload.
+            publish('1.2.3')
+            with page.expect_navigation(timeout=20000):
+                page.evaluate('FarmUpdates.quick()')
+            assert page.locator('meta[name=ancestral-version]').get_attribute('content') == '1.2.3'
+            assert page.evaluate('FarmTowns.key') == 'seattle'
+            page.keyboard.press('Shift')
+            publish('1.2.4')
+            page.evaluate('FarmUpdates.open()')
+            expect(page.locator('[data-choice=apply-update]')).to_be_visible(timeout=20000)
             # Another push overtakes the staged copy before the player refreshes.
             publish('1.3.0')
             page.reload()
@@ -89,6 +126,7 @@ def refresh(browser, directory):
             page.wait_for_load_state()
             assert page.evaluate('FarmLife.get("update-test")') == 42
             assert page.evaluate("caches.has('another-app')")
+            assert not server.tracks, server.tracks  # Unchanged music was already verified.
             assert not errors, errors
 
             # An empty invitation form may switch on refresh. Preserve any
@@ -134,6 +172,7 @@ def web(browser, directory):
     release = worker.read_text()
     worker.write_text(release.replace("const cacheName = prefix + '", "const cacheName = prefix + 'old-"))
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Host, directory=str(directory)))
+    server.tracks = []
     threading.Thread(target=server.serve_forever,daemon=True).start()
     page = browser.new_page(viewport={'width':390,'height':844})
     household(page)
@@ -157,15 +196,32 @@ def web(browser, directory):
         assert page.evaluate('FarmLife.get("update-test")') == 23
         assert not page.evaluate('navigator.serviceWorker.ready.then(reg=>!!reg.waiting)')
         css.write_bytes(original)
+        # If storage evicts one track, recover just that file. Reject a
+        # partial download and keep the currently playing session alive.
+        track = next((root / 'six-music').glob('*.opus'))
+        good_track = track.read_bytes()
+        assert page.evaluate("""async path=>{
+            const name=(await caches.keys()).find(key=>key.includes(':score-'));
+            return (await caches.open(name)).delete(path);
+        }""", 'six-music/' + track.name)
+        track.write_bytes(b'partial')
+        page.locator('[data-choice=check-update]').click()
+        expect(page.locator('#modal [role=status]')).to_contain_text('Couldn’t verify', timeout=18000)
+        assert not page.evaluate('navigator.serviceWorker.ready.then(reg=>!!reg.waiting)')
+        track.write_bytes(good_track)
+        server.tracks.clear()
         page.locator('[data-choice=check-update]').click()
         expect(page.locator('[data-choice=apply-update]')).to_be_visible(timeout=18000)
         assert page.evaluate('navigator.serviceWorker.ready.then(reg=>!!reg.waiting)')
+        assert server.tracks == ['/yhwh/ios/ancestral/six-music/' + track.name]
+        page.context.set_offline(True)
         with page.expect_navigation(timeout=12000):
             page.locator('[data-choice=apply-update]').click()
         assert page.evaluate('FarmLife.get("update-test")') == 23
         assert page.evaluate('[FarmTowns.key,FarmGame.inspect().area]')==['shanghai','shanghai-bund']
         assert page.evaluate("FarmDay.position()")==position
-        page.context.set_offline(True)
+        assert page.evaluate("path=>fetch(path).then(r=>r.arrayBuffer()).then(b=>b.byteLength)",
+                             'six-music/' + track.name) == len(good_track)
         page.reload()
         assert page.evaluate('FarmLife.get("update-test")') == 23
         assert not errors, errors

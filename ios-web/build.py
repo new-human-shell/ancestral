@@ -52,15 +52,18 @@ def build(destination):
     template = (HERE / 'sw.template.js').read_text()
     digest.update(template.encode())
     integrity = {}
+    score = hashlib.sha256()
     for name in files:
         content_hash = hashlib.sha256((destination / name).read_bytes()).digest()
         digest.update(name.encode() + b'\0' + content_hash)
-        if name.endswith(('.js', '.css')):
+        if name.startswith('six-music/'):
+            score.update(name.encode() + b'\0' + content_hash)
+        if name.endswith(('.js', '.css')) or name.startswith('six-music/'):
             integrity[name] = 'sha256-' + base64.b64encode(content_hash).decode('ascii')
     # Match the release even if the edge decorates the HTML in transit.
     revision = digest.hexdigest()[:20]
     page.write_text(html.replace('</head>', f'<meta name="ancestral-build" content="{revision}"></head>'))
-    template = template.replace('__INTEGRITY__', json.dumps(integrity))
+    template = template.replace('__INTEGRITY__', json.dumps(integrity)).replace('__SCORE__', score.hexdigest()[:20])
     script = template.replace('__REVISION__', revision).replace('__FILES__', json.dumps(files))
     (destination / 'sw.js').write_text(script)
 

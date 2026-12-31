@@ -6,6 +6,9 @@ import sys
 # behind their explicit workflow flags, even if shared test helpers change.
 CASES = {
     'release-sync': '',
+    'farm-updates': 'farm-updates.js',
+    'six-opening': 'farm-six-quest.js',
+    'abc-recovery': 'abc-dress.* abc-garden.*',
     'farm-narrative': 'farm-narrative.js farm-spacetime.* farm-space-icons.js farm-six-quest.js',
     'farm-sunrise': 'farm-sunrise.* farm-palimpsest.js farm-totality.js art/sunrise-*',
     'farm-cloud-faces': 'avatar.js farm-old-portraits.js farm-album-portraits.js farm-weather.js',
@@ -36,6 +39,8 @@ CASES = {
 def select(paths):
     paths = set(paths)
     assets = [p.removeprefix('app/src/main/assets/') for p in paths if p.startswith('app/src/main/assets/')]
+    if paths.intersection({'ios-web/sw.template.js', 'ios-web/build.py'}):
+        paths.add('tests/farm-updates.py')
     if paths.intersection({'release/sync.py', 'release/bump.py'}):
         paths.add('tests/release-sync.py')
     for name, patterns in CASES.items():

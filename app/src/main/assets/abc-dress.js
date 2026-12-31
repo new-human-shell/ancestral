@@ -2,6 +2,8 @@
    numbers in the player's ABC book. The main Ancestral avatar stays as it was. */
 'use strict';
 window.ABCDressing=(()=>{
+  // Keep Undo across trips to the yard, tied to this exact outfit in memory.
+  const undoLooks=new WeakMap();
   let book={};
   const use=value=>{book=value||{};};
   const original=id=>window.AvatarMaker?.namedPresets?.find(p=>p.id===id)?.look||{};
@@ -244,12 +246,16 @@ window.ABCDressing=(()=>{
       }));
       markSelection();
     }
-    let previous;
-    function change(next,line,undo=null){
-      previous=undo;
+    const [restore,mix,finish]=find('actions').children;
+    function labelRestore(){
+      const undo=undoLooks.has(book.look);
       restore.setAttribute('aria-label',undo?'Undo':'Reset to Luna');
       restore.querySelector('span').textContent=undo?'Undo':'Reset';
+    }
+    function change(next,line,undo=null){
+      if(undo)undoLooks.set(next,undo);
       book.look=next;
+      labelRestore();
       doll.innerHTML=portrait();
       wave();markSelection();
       api.save();api.refresh();api.pass();
@@ -261,15 +267,16 @@ window.ABCDressing=(()=>{
     tabs.forEach((k,i)=>pick(bar,labels[i],icons[i]+'<span>'+labels[i]+'</span>',()=>{
       show(k);api.speak(labels[i]);
     }));
-    const [restore,mix,finish]=find('actions').children;
+    labelRestore();
     restore.onclick=()=>{
+      const previous=undoLooks.get(book.look);
       if(previous)return change(previous);
       change({},'Back to Luna!',choices());
     };
     mix.onclick=()=>{
       const now=choices();
       const roll=k=>(now[k]+1+Math.floor(Math.random()*(options[k].length-1)))%options[k].length;
-      change({...now,clothes:roll('clothes'),extra:roll('extra')},'Surprise!',previous||now);
+      change({...now,clothes:roll('clothes'),extra:roll('extra')},'Surprise!',undoLooks.get(book.look)||now);
     };
     finish.onclick=()=>api.home();
     doll.onclick=()=>{wave();api.speak('Hello!');};

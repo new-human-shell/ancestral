@@ -6,17 +6,31 @@ const cacheName = prefix + '__REVISION__';
 // navigation URL so the offline browser receives a non-redirected response.
 const files = new Set(__FILES__.map(path => path === 'index.html' ? scope : new URL(path, scope).href));
 const integrity = __INTEGRITY__;
+// Keep one verified copy of the soundtrack across consecutive app updates.
+// A changed track or filename gives the whole score a different cache.
+const scoreName = prefix + 'score-__SCORE__';
+const music = url => url.startsWith(scope + 'six-music/');
+const download = url => new Request(url, {cache:'reload', credentials:'omit',
+  integrity:integrity[url.slice(scope.length)] || ''});
 const indexPath = new URL('index.html', scope).pathname;
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const previous = self.registration.active && await caches.match(scope);
     const cache = await caches.open(cacheName);
-    await cache.addAll([...files].map(url => new Request(url, {cache:'reload', credentials:'omit',
-      integrity:integrity[url.slice(scope.length)] || ''})));
-    const page = await cache.match(scope);
-    if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="__REVISION__">')) {
+    try {
+      await cache.addAll([...files].filter(url => !music(url)).map(download));
+      const page = await cache.match(scope);
+      if (!page || !(await page.text()).includes('<meta name="ancestral-build" content="__REVISION__">'))
+        throw Error('The page and scripts belong to different releases.');
+      const score = await caches.open(scoreName);
+      const saved = new Set((await score.keys()).map(r => r.url));
+      const tracks = [...files].filter(url => music(url) && !saved.has(url));
+      // Bound peak memory on phones. A failed install can reuse complete batches.
+      for (let i = 0; i < tracks.length; i += 4)
+        await score.addAll(tracks.slice(i, i + 4).map(download));
+    } catch (error) {
       await caches.delete(cacheName);
-      throw Error('The page and scripts belong to different releases.');
+      throw error;
     }
     // Older pages cannot apply a waiting worker on reload. Hand off once,
     // without navigating any open game. Future builds wait for the page.
@@ -33,7 +47,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+      if (key.startsWith(prefix) && key !== cacheName && key !== scoreName) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -44,7 +58,8 @@ self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate' && url.origin === self.location.origin &&
       (url.pathname === new URL(scope).pathname || url.pathname === indexPath)) url.href = scope;
   if (!files.has(url.href)) return;
-  event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(url.href)) || fetch(event.request)));
+  event.respondWith(caches.open(music(url.href) ? scoreName : cacheName)
+    .then(async cache => (await cache.match(url.href)) || fetch(event.request)));
 });
 
 // A push is only a wake-up. Ask the same origin for this subscription's

@@ -83,31 +83,32 @@ window.FarmUpdates=(()=>{
     reply('applying',current,next);
     try{android.install();}catch{reply('failed');}
   }
-  function staged(){
-    if(canSwitch()&&registration.waiting)apply();
-    else reply('web');
+  function staged(refreshNow){
+    const worker=registration.waiting;
+    if(!worker)return reply('current');
+    if(!canSwitch()&&!(refreshNow&&visible()&&!document.hidden))return reply('web');
+    applying=true;reply('applying');
+    worker.postMessage('ancestral-apply');
   }
-  async function browserCheck(){
+  async function browserCheck(refreshNow){
     if(!sw)return reply('local');
     const reg=await sw.getRegistration()||await sw.register('./sw.js');
     if(!reg.active)await sw.ready;
     registration=reg;
     // A waiting copy may already be several pushes behind. Offline, it is
     // still safe to apply the last complete copy.
-    if(!reg.installing){
-      try{await reg.update();}catch(error){if(!reg.waiting)throw error;}
-    }
+    try{await reg.update();}catch(error){if(!reg.waiting&&!reg.installing)throw error;}
     if(step!=='checking')return;
     const worker=reg.installing;
-    if(!worker)return reg.waiting?staged():reply('current');
+    if(!worker)return staged(refreshNow);
     const watch=()=>{
       if(step!=='checking')return;
-      if(worker.state==='installed')staged();
-      else if(worker.state==='redundant')reg.waiting?staged():reply('failed');
+      if(worker.state==='installed')staged(refreshNow);
+      else if(worker.state==='redundant')reg.waiting?staged(refreshNow):reply('failed');
     };
     worker.addEventListener('statechange',watch);watch();
   }
-  function check(download=false,retry=false){
+  function check(download=false,retry=false,refreshNow=false){
     if(busy()||step==='refresh')return;
     rollouts=retry?rollouts+1:0;
     if(ios&&download)rememberSpot();
@@ -116,7 +117,7 @@ window.FarmUpdates=(()=>{
     try{
       if(android)android.check(download);
       else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
-      else if(web)browserCheck().catch(()=>reply('failed'));
+      else if(web)browserCheck(refreshNow).catch(()=>reply('failed'));
       else reply('local');
     }catch{reply('failed');}
   }
@@ -192,17 +193,16 @@ window.FarmUpdates=(()=>{
   }
   function apply(){
     if(step==='refresh')return reload();
-    if(!registration?.waiting)return check();
-    applying=true;reply('applying');
-    registration.waiting.postMessage('ancestral-apply');
+    // The waiting copy may have been overtaken while Updates was open.
+    if(step==='web')check(false,false,true);
   }
   function resume(){
     if(!document.hidden&&(step==='permission'||step==='publishing'&&visible()||Date.now()-last>=period))check();
   }
   function open(){
     opening=false;
-    // An Android package can sit staged while multiple releases go live.
-    if(!busy()&&(!ready()||android))check();
+    // Staged packages and waiting workers can outlive several releases.
+    if(!busy()&&(!ready()||android||web))check();
     render();
   }
   if(ios||android||web){

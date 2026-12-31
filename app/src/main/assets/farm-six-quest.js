@@ -406,9 +406,13 @@ window.FarmSixQuest=(()=>{
       const cmd=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
         w:'up',s:'down',a:'left',d:'right',Enter:'ok',' ':'ok',Escape:'back'})[e.key];
       if(!cmd||!connected()||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
-      // Let a focused header or cutscene control use its native action.
-      // A keyboard press there should never spend the current battle turn.
-      if(cmd==='ok'&&controls.dataset.ending==='fight'&&root.contains(e.target)&&e.target.matches?.('.six-head button,.sf-command button,[data-skip-invocation]'))return;
+      // A focused header button must never answer a line or spend a turn.
+      // The controller sends Enter to the game root, even after a menu closes.
+      if(cmd==='ok'&&root.contains(e.target)&&(e.target.matches?.('.six-head button')||
+          controls.dataset.ending==='fight'&&e.target.matches?.('.sf-command button,[data-skip-invocation]'))){
+        if(e.repeat)e.preventDefault();
+        return;
+      }
       e.stopPropagation();e.preventDefault();
       if(e.repeat)return;
       if(admin||library||confirmation){

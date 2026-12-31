@@ -119,6 +119,8 @@ def exercise(p):
     p.tap('[data-plant="1"]')
     p.tap('[data-action=reset]')
     assert saved()['garden']['plot'] == [1, 1]
+    home()
+    room('garden')
     p.tap('[data-action=undo]')
     home()
     room('garden')
@@ -131,6 +133,11 @@ def exercise(p):
     look = saved()['look']
     for label in ('Reset to Luna', 'Surprise outfit'):
         p.tap(f'.dress-actions [aria-label="{label}"]')
+        home()
+        if p.locator('#abc-shortcut').count():
+            p.tap('#abc-exit')
+            p.tap('#abc-shortcut')
+        room('dress')
         p.tap('.dress-actions [aria-label=Undo]')
         assert saved()['look'] == look
     home()
@@ -169,5 +176,21 @@ if __name__ == '__main__':
         page.tap('[data-choice=luna-play]')
         page.tap('#abc-shortcut')
         exercise(page)
+        # Leaving two resets pending must not offer Luna's work to a new player.
+        page.tap('[data-visit=dress]')
+        page.tap('.dress-actions [aria-label="Reset to Luna"]')
+        page.tap('#abc-exit')
+        page.tap('[data-visit=garden]')
+        page.tap('[data-grow=free]')
+        page.tap('[data-action=reset]')
+        page.tap('#abc-exit')
+        page.tap('#abc-exit')
+        page.evaluate("FarmKin.start('jason'); ABCHouse.open()")
+        page.tap('[data-visit=dress]')
+        expect(page.locator('.dress-actions [aria-label="Reset to Luna"]')).to_be_visible()
+        page.tap('#abc-exit')
+        page.tap('[data-visit=garden]')
+        page.tap('[data-grow=free]')
+        expect(page.locator('[data-action=reset]')).to_be_disabled()
         assert not errors, errors
     print('PASS ABC House near misses, undo, skipped games, turn order and race exits')

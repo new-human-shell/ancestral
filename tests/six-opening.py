@@ -84,6 +84,19 @@ def run(browser):
       modal.querySelector('[data-new-run]').click();
     }''')
     assert 'COVID' in p.locator('.six-controls').inner_text()
+    p.evaluate('FarmSpeech.finish()')
+    for button,key,panel in [('[data-music]','Enter','.six-playlist'),
+                             ('[aria-label="Story saves"]','Space','.six-progress')]:
+        p.locator('.six-head '+button).focus()
+        p.keyboard.press(key)
+        assert p.locator(panel).is_visible()
+        p.keyboard.press('Escape')
+        assert not p.locator(panel).is_visible()
+        assert 'COVID' in p.locator('.six-controls').inner_text()
+    # Closing Story saves restores header focus. Controller A still advances.
+    assert p.evaluate("document.activeElement.matches('.six-head button')")
+    p.locator('.six-game').dispatch_event('keydown', {'key':'Enter','code':'Enter'})
+    assert 'Aw, man.' in p.locator('.six-controls').inner_text()
     p.evaluate("""()=>{
       document.querySelector('[data-exit]').click();
       [...modal.querySelectorAll('.six-confirm button')].find(b=>b.textContent==='Leave without saving').click();
