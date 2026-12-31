@@ -8,7 +8,13 @@ const home = "https://appassets.androidplatform.net/index.html";
 const sender = "+12025550151", recipient = "+12025550152";
 const letter = "A letter written before your next visit.";
 const reply = "I found it after restoring my inbox.";
-const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", timeout: 20000 }).trim();
+const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", timeout: 20000, stdio: "pipe" }).trim();
+class TransportFailure extends Error {}
+
+function deviceOnline() {
+  try { return adb("get-state") === "device"; }
+  catch { return false; }
+}
 
 async function until(stage, check, timeout = 45000) {
   const deadline = Date.now() + timeout;
@@ -23,6 +29,18 @@ async function until(stage, check, timeout = 45000) {
 let socket, port, serial = 0;
 const pending = new Map();
 let exceptions = [];
+function detach() {
+  // Losing the emulator also removes its forward. A failed teardown must
+  // never replace the original WebView error, or remove a subsequent port.
+  const previous = port;
+  port = undefined;
+  try { socket?.close(); } catch { console.warn("Android debugger socket already unavailable."); }
+  socket = undefined;
+  if (previous) {
+    try { adb("forward", "--remove", "tcp:" + previous); }
+    catch { console.warn("Android debugger forward already unavailable."); }
+  }
+}
 function recordException(details) {
   if (!details || exceptions.length >= 8) return;
   const frame = details.stackTrace?.callFrames?.[0];
@@ -71,9 +89,8 @@ async function diagnostics() {
     .map(tag => [tag.match(/resource-id="([\w.:/]+)"/)?.[1], tag.match(/text="(Ancestral|Messages|Set as default|Allow|OK|Cancel)"/i)?.[1]].filter(Boolean).join(' ')).filter(Boolean))];
   return {state, exceptions, roleAvailable:access.roleAvailable,roleHeld:access.roleHeld,top:top?.[1],rolesUi};
 }
-async function launch(clear = false, walk = false, story = false) {
-  if (socket) socket.close();
-  if (port) adb("forward", "--remove", "tcp:" + port);
+async function attach(clear) {
+  detach();
   adb("shell", "am", "force-stop", app);
   if (clear) assert.equal(adb("shell", "pm", "clear", app), "Success");
   adb("shell", "am", "start", "-W", "-n", app + "/.MainActivity");
@@ -91,7 +108,7 @@ async function launch(clear = false, walk = false, story = false) {
   const attached = socket;
   await new Promise((resolve, reject) => {
     socket.addEventListener("open", resolve, {once:true});
-    socket.addEventListener("error", () => reject(Error("Could not attach to Android WebView")), {once:true});
+    socket.addEventListener("error", () => reject(new TransportFailure("Could not attach to Android WebView")), {once:true});
   });
   socket.addEventListener("message", e => {
     const data = JSON.parse(e.data);
@@ -110,6 +127,18 @@ async function launch(clear = false, walk = false, story = false) {
     document.readyState !== 'loading' && window.FarmGame?.isOpen() &&
     document.querySelector('#farm-right')?.getBoundingClientRect().width > 0
   `));
+}
+
+async function launch(clear = false, walk = false, story = false) {
+  try { await attach(clear); }
+  catch (error) {
+    // A cold renderer can exit before its first acknowledgement. Retry only
+    // startup, before a tap or a message, and never clear storage twice.
+    if (!(error instanceof TransportFailure) || !deviceOnline()) throw error;
+    console.warn("Android renderer lost during startup. Retrying attachment once.");
+    await attach(false);
+  }
+  console.log('Android farm ready.');
   if (walk) {
     // A saved or time-dependent start may legitimately be indoors.
     await evaluate('FarmGame.lane()');
@@ -135,17 +164,17 @@ async function launch(clear = false, walk = false, story = false) {
 }
 
 async function command(method, params) {
-  if (socket?.readyState !== WebSocket.OPEN) throw Error("Android WebView disconnected before " + method);
+  if (socket?.readyState !== WebSocket.OPEN) throw new TransportFailure("Android WebView disconnected before " + method);
   const id = ++serial;
   const message = new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      reject(Error("Android WebView stopped responding during " + method));
+      reject(new TransportFailure("Android WebView stopped responding during " + method));
     }, 45000);
     pending.set(id, result => {
       clearTimeout(timer);
       pending.delete(id);
-      if (!result) reject(Error("Android WebView disconnected during " + method));
+      if (!result) reject(new TransportFailure("Android WebView disconnected during " + method));
       else if (result.error || result.result?.exceptionDetails) reject(Error("Android WebView evaluation failed during " + method));
       else resolve(result.result);
     });
@@ -425,14 +454,18 @@ async function storyRealTime() {
   console.log('PASS Android real-time opening, intentional thumbnail save/load, Waterloo and school touch controls, and final rehearsal isolation');
 }
 
+let phase = "carrier and role";
 try {
-  adb('shell','wm','size','720x1440');
-  adb('shell','wm','density','280');
+  // Keep the same 411 x 823 dp viewport with fewer software-rendered pixels.
+  adb('shell','wm','size','540x1080');
+  adb('shell','wm','density','210');
   adb('shell','svc','power','stayon','true');
   adb('shell','input','keyevent','KEYCODE_WAKEUP');
   adb('shell','wm','dismiss-keyguard');
   await launch(false, true);
   await carrierClient();
+  phase = "sender setup";
+  console.log('Checking the sender on fresh app storage.');
   await launch(true);
   await restore(sender,"a".repeat(43));
   await click("[data-act=mail-key]");
@@ -450,8 +483,10 @@ try {
   await waitText("#mail-status", "has an Ancestral inbox");
   await send(letter);
   console.log("PASS sender left a letter in an existing inbox in the Android app");
+  phase = "SMS grant";
   await checkSmsGrant();
 
+  phase = "recipient recovery";
   await launch(true);
   await restore(recipient,"b".repeat(43));
   await openWaitingRequest(sender, "Test sender");
@@ -459,6 +494,7 @@ try {
   await send(reply);
   console.log("PASS recipient recovered their inbox, added the waiting sender and replied");
 
+  phase = "cold restart";
   await launch();
   await click(messages);
   await waitText("#mail-account", recipient);
@@ -467,18 +503,29 @@ try {
   await waitText("#chat-log", reply);
   console.log("PASS inbox identity, family contact and both messages survived a cold restart");
 
+  phase = "sender recovery";
   await launch(true);
   await restore(sender, recovery);
   await openWaitingRequest(recipient, "Test recipient");
   await waitText("#chat-log", letter);
   await waitText("#chat-log", reply);
   console.log("PASS recovered sender opened the recipient’s reply after clearing app storage");
+  phase = "story";
   await storyRealTime();
 } catch (error) {
-  try { console.error("Android inbox diagnostics:", JSON.stringify(await diagnostics())); }
-  catch { console.error("Android WebView diagnostics unavailable.", JSON.stringify(exceptions)); }
-  throw error;
+  const online = deviceOnline();
+  console.error("Android inbox failure during", phase, "ADB online:", online);
+  // Signal a retry only for confirmed transport loss. Product assertions,
+  // timeouts on a responsive device and JavaScript failures stay fatal.
+  if (!online && (error instanceof TransportFailure || error.message === "Timed out at Android WebView" ||
+      /^Command failed: adb /.test(error.message))) {
+    console.error(error instanceof TransportFailure ? error.message : "Lost Android emulator transport.");
+    process.exitCode = 75;
+  } else {
+    try { console.error("Android inbox diagnostics:", JSON.stringify(await diagnostics())); }
+    catch { console.error("Android WebView diagnostics unavailable.", JSON.stringify(exceptions)); }
+    throw error;
+  }
 } finally {
-  if (socket) socket.close();
-  if (port) adb("forward", "--remove", "tcp:" + port);
+  detach();
 }
