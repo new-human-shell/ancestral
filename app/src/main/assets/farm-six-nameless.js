@@ -26,7 +26,7 @@ window.FarmSixNameless=(()=>{
     ['jarrod','Hang on. I stopped the tape. Who’s still playing?'],
     ['ramya','There’s a ninth track.'],
     ['gpt','It’s got a picture where the name goes.'],
-    ['jason','That’s the guy who hands out the books. Was he at all our schools?'],
+    ['jason','Blue tie. Mei, that’s the guy in both of your pictures.'],
     ['mei','Look at the cable coming out of his sleeve. It goes right into the splice.']
   ];
   const clues=[
@@ -272,9 +272,10 @@ window.FarmSixNameless=(()=>{
         ['jason','Ben Gvir?'],
         ['ramya','No, no, no. That’s not him. Read it again. It says “giver.”','',0,3],
         ['jarrod','Who the hell puts “giver” in his email address?'],
-        ['jason','That guy in the picture. What did he do at every single school?'],
-        ['mei','He gave us the books.'],
-        ['jason','Hey, YHWH. How do you say “he gave”?'],
+        ['mei','Look behind him. That’s my living room.'],
+        ['jarrod','That’s the mall. I was right there buying the boots.'],
+        ['mei','I took one picture. He gave us two Fridays.'],
+        ['jason','Hang on. “Giver.” Hey, YHWH, how do you say “he gave”?'],
         ['yhwh','נתן. Natan.','',.35,4],
         ['jason','Nun, tav, nun. N, T, N. Now say it with Yahoo on the end.'],
         ['jarrod','Netan… yahu.','silence',.42,5],

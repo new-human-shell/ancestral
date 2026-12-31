@@ -289,9 +289,10 @@ window.FarmSixQuest=(()=>{
     // Session-only reading history. Looking back must never replay an
     // event, duplicate a reward or rewind a recording.
     const recent=[];
-    const stopSpeech=FarmSpeech.story(controls,(who,words)=>{
+    function rememberLine(who,words){
       recent.push([who,words]);if(recent.length>60)recent.shift();
-    });
+    }
+    const stopSpeech=FarmSpeech.story(controls,rememberLine);
     function fit(){
       const rect=canvas.parentElement.getBoundingClientRect();
       if(!rect.width||!rect.height)return;
@@ -403,6 +404,9 @@ window.FarmSixQuest=(()=>{
       const cmd=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
         w:'up',s:'down',a:'left',d:'right',Enter:'ok',' ':'ok',Escape:'back'})[e.key];
       if(!cmd||!connected()||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
+      // Let a focused header or cutscene control use its native action.
+      // A keyboard press there should never spend the current battle turn.
+      if(cmd==='ok'&&controls.dataset.ending==='fight'&&root.contains(e.target)&&e.target.matches?.('.six-head button,.sf-command button,[data-skip-invocation]'))return;
       e.stopPropagation();e.preventDefault();
       if(e.repeat)return;
       if(admin||library||confirmation){
@@ -485,7 +489,9 @@ window.FarmSixQuest=(()=>{
       details.append(label);
       for(const [who,words] of recent.slice().reverse()){
         const line=document.createElement('p'),name=document.createElement('strong');
-        name.textContent=who;line.append(name,'  ',words);details.append(line);
+        const speech=document.createElement('span');
+        speech.textContent=words;FarmSixAscension.speech(speech);
+        name.textContent=who;line.append(name,'  ',speech);details.append(line);
       }
       host.append(details);
     }
@@ -933,7 +939,7 @@ window.FarmSixQuest=(()=>{
     function launch(){
       s.phase='adventure';if(!s.map)s.map=1;save();
       call=false;costume=false;caption='';
-      field=FarmSixWorld.create({s,save,rehearsal,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
+      field=FarmSixWorld.create({s,save,rehearsal,rememberLine,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,
         setCaption(title=''){caption=title;},opening:intro});
       field.enter();
     }

@@ -22,7 +22,7 @@ window.FarmSixWorld=(()=>{
   const memories={12:'court',13:'oak',30:'table',31:'bridge',33:'fountain',40:'steps',42:'years',43:'archive'};
   const bosses={2:'guardian',5:'principal',8:'dustbin',9:'lastcall',10:'final',11:'boss',53:'principal'};
   const arms=['Kitchen steel','Live wire','Silverware'];
-  function create({s,save,rehearsal,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
+  function create({s,save,rehearsal,rememberLine,roomCast,root,controls,controlsAPI,canvas,d,button,blank,choose,say,score,fx,leave,heading,setCaption,opening}){
     const {places,scenes}=FarmSixStory;
     // A four-track reunion on an older cartridge was a valid ending. Keep
     // the four recordings but don't skip the second half of the new board.
@@ -333,7 +333,7 @@ window.FarmSixWorld=(()=>{
       enterRoom();
       // A save in combat can request the rematch in start() itself.
       let pending;
-      jam=game.start({d,controls,button,fx,score,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
+      jam=game.start({d,controls,button,fx,score,rememberLine,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
         root,tracks:s.college?.tracks,recordingBooks:s.college?.books,canYahweh,drawHero:roomCast.draw,portrait:roomCast.portrait,sound:outside?.sound,real:outside?.real,outside,rehearsal,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
