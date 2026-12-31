@@ -1,4 +1,4 @@
-"""Private end-of-college notes, the silent count-in and all three new music slots."""
+"""Private end-of-college notes, custom recording playback and upgrades."""
 from pathlib import Path
 import os
 import runpy
@@ -73,6 +73,9 @@ def run(browser):
     for cue,slot in [('band','lost-sound'),('wing','nameless-wing'),
                      ('gpt','aLis3WHJzMk'),('ramya','_4RVVLK12MA'),('home','pUFELL5hHbg'),('school','pUFELL5hHbg')]:
         assert ev('id=>preview(id)',cue)==slot, cue
+        # Let the decoder start each preview before the next one replaces it.
+        # Checking the selected key alone misses silent or broken recordings.
+        wait("song()?.currentTime>0")
     ev("modal.querySelector('[data-return]').click()")
     ev('ask()')
     with p.expect_file_chooser() as chooser:
