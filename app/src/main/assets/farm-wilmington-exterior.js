@@ -399,7 +399,7 @@ window.FarmWilmingtonExterior=a=>{
     }
     for(const x of [333,356,368,516])shrub(x,528,8);
     for(const x of [471,606])cycad(x,528);
-    palm(574,530,79,8);
+    return palm(574,530,79,8);
   }
   function frontYard(){
     for(const y of [411,448,490,535])shrub(32,y,17);
@@ -420,9 +420,11 @@ window.FarmWilmingtonExterior=a=>{
   area('Back lawn',8,36,w-16,218);area('Front yard',8,454,w-16,184);
   lawn();paving();FarmWilmingtonPool(a);
   const {palm}=FarmWilmingtonGarden(a);
-  gate();kayaks();backDeck();facade();serviceSide();porch(palm);frontYard();
+  gate();kayaks();backDeck();facade();serviceSide();
+  const hasPalm=porch(palm);
+  frontYard();
   FarmWilmingtonCars.driveway(a);
   if(time.night)r(0,0,w,h,'#191b5566');
-  if(lit)FarmWilmingtonLights.yard(art);
+  if(lit)FarmWilmingtonLights.yard(art,hasPalm);
   return [[372,142],[399,204],[30,187],[559,94],[593,151],[490,231]];
 };

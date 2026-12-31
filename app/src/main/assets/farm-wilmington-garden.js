@@ -106,7 +106,7 @@ window.FarmWilmingtonGarden=a=>{
   }
 
   function palm(x,y,height=60,lean=4){
-    if(window.FarmMaterials?.prop('tree',x,y,{block:'palm',w:31,h:height+18,label:'Palm'})===false)return;
+    if(window.FarmMaterials?.prop('tree',x,y,{block:'palm',w:31,h:height+18,label:'Palm'})===false)return false;
     const top=y-height,cx=x+lean;
     f([[x-4,y],[x+3,y+2],[x+height-6,y-16],[x+height-12,y-20]],shade);
     for(let i=-1;i<=1;i++){
@@ -141,6 +141,7 @@ window.FarmWilmingtonGarden=a=>{
     });
     block('palm',x-5,y-4,11,7);
     front(Math.min(cx,x)-5,y,16,height+8);
+    return true;
   }
   fence();
   vegetables();

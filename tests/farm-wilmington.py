@@ -118,6 +118,18 @@ def christmas_lights(browser):
                   check(FarmHouses.make('parents-yard',t),'front')];
         }""", date)
         assert colors == [[lit, lit]]*3, (date, colors)
+    # Removing the palm must expose the strand behind it and take the
+    # green bulbs down with the trunk.
+    assert p.evaluate("""()=>{
+      const t=FarmDay.time(), id='prop:parents-yard:tree:574:530';
+      FarmLife.set('yard',{...FarmYard.read(),damage:{[id]:-1}});
+      const m=FarmMaterials.region('parents-yard').collect(()=>FarmHouses.make('parents-yard',t));
+      const c=Object.assign(document.createElement('canvas'),{width:m.w,height:m.h});
+      const d=c.getContext('2d');
+      m.paint(d,FarmArt.brush(d),0,t,[]);
+      const bright=(x,y,w,h)=>d.getImageData(x,y,w,h).data.some((v,i)=>i%4!==3&&v>240);
+      return bright(569,428,24,5)&&!bright(558,445,48,78);
+    }""")
     assert not errors, errors
     p.close()
 

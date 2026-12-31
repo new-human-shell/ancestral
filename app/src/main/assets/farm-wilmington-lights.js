@@ -41,12 +41,12 @@ window.FarmWilmingtonLights=(()=>{
     }
     return {glow,bulb,strand};
   }
-  function yard(a){
+  function yard(a,hasPalm){
     const {glow,bulb,strand}=kit(a,false);
     strand([[292,374],[366,374],[406,340],[446,374],[554,374]]);
     strand([[194,412],[324,412]]);
-    strand([[311,430],[565,430]]);
-    strand([[597,430],[611,430]]);
+    strand([[311,430],[hasPalm?565:611,430]]);
+    if(hasPalm)strand([[597,430],[611,430]]);
     // Lit dormer, porch lamps, and the window behind the rocking chairs.
     for(const [x,y] of [[254,381],[493,454],[379,449],[434,449]]){
       glow(x,y,31,gold,'56');glow(x,y,13,warm,'73');
@@ -71,6 +71,7 @@ window.FarmWilmingtonLights=(()=>{
         bulb(x-5+i*5+j%2,518+j*4+Math.abs(i-1)*2+offset,(i+j)%2?gold:warm);
       }
     }
+    if(!hasPalm)return;
     // White lights spiral up the leaning trunk. Green and turquoise tips
     // follow the fans, leaving the darker fronds visible between them.
     glow(574,530,22,gold,'76');
