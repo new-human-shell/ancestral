@@ -113,6 +113,7 @@ window.FarmInvites=(()=>{
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(FarmLife.visiting)return;
     const root=track(sheet('Invite',
+      '<div class="invite-help"></div>'+
       '<div class="invite-picker">'+
         '<div class="invite-source" hidden><span>Choose from contacts</span><div></div></div>'+
         '<div class="invite-entry-fields">'+
@@ -180,10 +181,10 @@ window.FarmInvites=(()=>{
         b.setAttribute('aria-label',i?'Choose an email from contacts':'Choose a mobile number from contacts');
       }
     }
-    actions([['Save',submit,'invite-new']],root.querySelector('.invite-submit'));
+    actions([['Help sign in',()=>FarmJoin.help(again()),'identity-help']],root.querySelector('.invite-help'));
+    actions([['Save invite',submit,'invite-new']],root.querySelector('.invite-submit'));
     root.querySelector('.invite-tools').before(hint);
-    actions([['Help sign in',()=>FarmJoin.help(again()),'identity-help'],
-      ['Manage access',()=>requests(again()),'invite-requests'],
+    actions([['Manage access',()=>requests(again()),'invite-requests'],
       ['My account',()=>FarmFamilyKeys.open(null,again()),'invite-manage']],root.querySelector('.invite-tools'));
     function submit(){
       if(!root.isConnected||FarmLife.visiting||slot!==mapKey())return;
@@ -299,8 +300,15 @@ window.FarmInvites=(()=>{
     input.value=search;address.value=restore.address||'';
     filter(restore);
     function refresh(){
-      listAccess().then(({assignments})=>{
+      listAccess(true).then(({assignments,pending})=>{
         if(!root.isConnected||slot!==mapKey())return;
+        const help=root.querySelector('[data-choice=identity-help]');
+        help.textContent='Help sign in';
+        if(pending?.length){
+          const count=document.createElement('small');
+          count.textContent=pending.length+' waiting';
+          help.append(count);
+        }
         records=assignments;
         if(people){sync();filter({scroll:list.scrollTop});}
       }).catch(()=>{if(root.isConnected&&!hint.textContent)hint.textContent='Couldn’t check access. Try again when connected.';});
@@ -507,14 +515,16 @@ window.FarmInvites=(()=>{
       '<small role="status" class="invite-state">'+esc(summary)+'</small></div></div>'+
       (shared?fine('Shared sign-in. Choose '+name+' when you open the link.'):'')+
       '<div class="trust-form invite-form">'+field('email','Email','email',254)+field('phone','Mobile','tel',80)+'</div>'+
-      '<div class="invite-actions"></div><div class="invite-share" hidden></div>'),goBack);
+      '<div class="invite-next" hidden><div class="invite-share"></div>'+
+        fine('If they have Ancestral, skip the invite message. Ask them to tap Show a code, then tap Help sign in here.')+
+        '<div class="invite-help"></div></div><div class="invite-actions"></div>'),goBack);
     const email=root.querySelector('[name=email]'),phone=root.querySelector('[name=phone]');
     email.value=value.email||'';phone.value=value.phone||'';
     const controls=root.querySelector('.invite-actions');
     const stateLine=root.querySelector('.invite-state');
     // This is a public install link. The one-time proof comes later, only
     // when the recipient starts signing in on their own device.
-    const share=root.querySelector('.invite-share');
+    const share=root.querySelector('.invite-share'),next=root.querySelector('.invite-next');
     if(shareable){
       const buttons=[];
       for(const channel of ['phone','email']){
@@ -523,12 +533,13 @@ window.FarmInvites=(()=>{
         const phone=channel==='phone';
         const message='Join me in Ancestral! https://ld0.org/ancestral/download\n'+
           'Sign in with this '+(phone?'mobile number':'email address')+'.'+
-          (shared?' Choose '+name+' if asked.':'');
-        buttons.push([phone?'Text app link':'Email app link',()=>FarmTrust.compose(contact,message),'share-'+channel]);
+          (shared?' Choose '+name+' if asked.':'')+' If you need a sign-in link, let me know when you’re ready.';
+        buttons.push([phone?'Text invite':'Email invite',()=>FarmTrust.compose(contact,message),'share-'+channel]);
       }
-      share.hidden=!buttons.length;
+      next.hidden=!buttons.length;
       if(buttons.length){
-        stateLine.textContent=(notice?'Saved. ':'')+(existing.active?'Signed in.':'Ready to sign in.');
+        stateLine.textContent=(notice?'Saved. ':'')+(existing.active?'Signed in.':'Ready to invite.');
+        actions([['Help sign in',()=>FarmJoin.help(()=>edit(info)),'identity-help']],next.querySelector('.invite-help'));
         root.querySelector('.invite-form').classList.add('invite-ready');
         for(const field of [email,phone]){
           field.readOnly=true;
@@ -541,7 +552,7 @@ window.FarmInvites=(()=>{
     function changed(){
       if(editing)return;
       editing=true;
-      share.hidden=true;
+      next.hidden=true;
       root.querySelector('.invite-form').classList.remove('invite-ready');
       for(const field of [email,phone]){
         field.readOnly=false;field.closest('.invite-field').hidden=false;
@@ -564,7 +575,7 @@ window.FarmInvites=(()=>{
           }
         }),'identity-revoke'],['Cancel',cancel,'identity-back']]),cancel);
     }
-    if(!existing)actions([['Save',submit,'keys-prepare']],controls);
+    if(!existing)actions([['Save invite',submit,'keys-prepare']],controls);
     else actions([['Edit',()=>{
       if(editing)return submit();
       changed();
@@ -691,8 +702,8 @@ window.FarmInvites=(()=>{
       try{if(Number(localStorage.getItem(key)||-1)<contactRevision)localStorage.setItem(key,contactRevision);}catch{}
     }
   }
-  async function listAccess(){
-    const slot=syncKey(),result=await FarmJoin.identity('identity-list');
+  async function listAccess(includePending=false){
+    const slot=syncKey(),result=await FarmJoin.identity('identity-list',includePending?{includePending:true}:{});
     if(slot===syncKey())rememberRevision(result,slot);
     return result;
   }
@@ -901,7 +912,7 @@ window.FarmInvites=(()=>{
     const failed=rows.filter(r=>r.error);
     line.textContent=(rows.length-failed.length)+' of '+rows.length+' can sign in with their saved email or mobile number.';
     for(const row of failed)box.insertAdjacentHTML('beforeend',fine(row.contact.name+' · '+row.error));
-    actions([failed.length&&['Retry failed invites',()=>contacts(failed.map(r=>r.contact),back),'contact-retry'],
+    actions([['Help sign in',()=>FarmJoin.help(back),'identity-help'],failed.length&&['Retry failed invites',()=>contacts(failed.map(r=>r.contact),back),'contact-retry'],
       ['Manage access',()=>requests(back),'invite-requests']],box);
   }
   return {picker,contact,select,contacts,saved,saveMember,associations,listAccess,contactMatch,joined,joinedLookup,requests,devices,back,track,contactResults,localPhone,roster,directoryRoster,matchName,knownPerson};

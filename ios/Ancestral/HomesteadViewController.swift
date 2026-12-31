@@ -497,7 +497,9 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                   args[0].range(of:#"\A[0-9]{8}\z"#,options:.regularExpression) != nil,
                   let url = URL(string:"https://ld0.org/ancestral/approve/#\(args[0])") else { return }
             UIApplication.shared.open(url, options: [:]) { [weak self] opened in
-                if !opened { self?.toast("Open Invite → Help sign in on your other device.") }
+                if !opened {
+                    self?.offerDraft("Couldn’t open a browser", recipient:nil, text:url.absoluteString)
+                }
             }
         case "porchCheckout" where args.count == 1 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
@@ -516,7 +518,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 toast("Check the address and message."); return
             }
             UIApplication.shared.open(url, options: [:]) { [weak self] opened in
-                if !opened { self?.toast("No email app available. Use Copy invitation.") }
+                if !opened { self?.offerDraft("Couldn’t open email", recipient:args[0], text:args[1]) }
             }
         case "phonePrompt" where args.count == 1 && message.webView === web:
             let number = args[0]
@@ -540,7 +542,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                   !args[1].isEmpty, args[1].utf16.count <= 512 else {
                 toast("Check the phone number and message."); return
             }
-            compose(to:args[0],body:args[1])
+            compose(to:args[0],body:args[1],invitation:true)
         case "appPermissions" where args.count == 1 && message.webView === web:
             let key = args[0]
             if key == "settings" {
@@ -653,8 +655,7 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             if args[1] == "1" { UIApplication.shared.open(URL(string:"https://chatgpt.com/")!) }
         case "porchCopy" where args.count == 1 && message.webView === web:
             guard !args[0].isEmpty, args[0].utf8.count <= 4096 else { return }
-            UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:args[0]]],
-                options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(1200)])
+            copyPrivate(args[0])
         case "mail" where args.count == 3:
             Task {
                 do {
@@ -1046,17 +1047,45 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         }
         call("window.receiveContact(JSON.stringify(contact))",["contact":card])
     }
-    private func compose(to phone:String,body:String) {
+    private func copyPrivate(_ text:String) {
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier:text]],
+            options:[.localOnly:true,.expirationDate:Date().addingTimeInterval(900)])
+    }
+    // Keep the draft private until the player explicitly chooses to copy.
+    // nil is only for a public request URL, never a verification link.
+    private func offerDraft(_ title:String, recipient:String?, text:String) {
+        guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
+        let message = recipient.map { "Copy the message and send it privately to \($0)." }
+            ?? "Copy the request and open it in a browser where you already play."
+        let alert = UIAlertController(title:title, message:message, preferredStyle:.alert)
+        alert.addAction(UIAlertAction(title:recipient == nil ? "Copy request" : "Copy message",style:.default) { [weak self] _ in
+            self?.copyPrivate(text)
+        })
+        alert.addAction(UIAlertAction(title:"Cancel",style:.cancel))
+        present(alert,animated:true)
+    }
+    private var invitationDraft: (recipient:String, text:String)?
+    private func compose(to phone:String,body:String,invitation:Bool = false) {
         guard presentedViewController == nil else { return }
-        guard MFMessageComposeViewController.canSendText() else { toast("Messages is unavailable on this device.");return }
+        guard MFMessageComposeViewController.canSendText() else {
+            if invitation { offerDraft("Couldn’t open Messages", recipient:phone, text:body) }
+            else { toast("Messages is unavailable on this device.") }
+            return
+        }
         let composer=MFMessageComposeViewController()
+        invitationDraft = invitation ? (phone, body) : nil
         composer.messageComposeDelegate=self;composer.recipients=[phone];composer.body=body
         present(composer,animated:true)
     }
     func messageComposeViewController(_ controller:MFMessageComposeViewController,didFinishWith result:MessageComposeResult) {
-        controller.dismiss(animated:true)
-        if result == .failed { toast("Messages could not send this text.") }
-        if result == .sent { toast("Sent with Messages.") }
+        let draft = invitationDraft
+        invitationDraft = nil
+        controller.dismiss(animated:true) { [weak self] in
+            if result == .failed, let draft {
+                self?.offerDraft("Messages couldn’t send this text", recipient:draft.recipient, text:draft.text)
+            } else if result == .failed { self?.toast("Messages could not send this text.") }
+            else if result == .sent { self?.toast("Sent with Messages.") }
+        }
     }
 
     func chooseAgent() async throws -> String {

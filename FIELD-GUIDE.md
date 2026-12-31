@@ -10,11 +10,12 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ### Joining Ancestral
 
-Enter a phone number or email saved on your character and tap **Continue**. US numbers work with or without 1 or +1. Open the link within 15 minutes on any device. If several people share that address, choose who’s playing. Return to Ancestral on the device where you started.
+Enter the phone number or email on your invitation. Choose either way to sign in.
 
-If the message doesn’t arrive, choose **Use a signed-in device**. When automatic delivery fails, Ancestral takes you straight to this step. Choose **Use signed-in browser** to approve the new device from a browser where you already play. You can also text or email the request to your other device. Check that the eight digits match before approving.
+- **Show a code** when the person who invited you can help. On their phone they open **Invite → Help sign in**, tap your name or enter the eight digits, check that the numbers match, and tap **Approve** beside your name. Your device signs in automatically. No text or email is sent.
+- **Send me a link** to get a text or email. Open the link and return to Ancestral. If several people share the address, choose who’s playing. If automatic delivery fails, the person who invited you can choose your request in **Help sign in** and tap **Text a link instead** or **Email a link instead**.
 
-In an already signed-in app, open **Invite → Help sign in** and enter the eight digits. If this is your first device, the player who added you can enter those digits there and send a one-time link to your saved number or email. Open that link to finish. You don’t need a new invitation.
+Requests last 15 minutes. If you already play on another device, you can approve your own request in **Invite → Help sign in** on that device. If Help sign in is missing, update Ancestral.
 
 A trusted player can give someone access by saving a phone number or email on their character in **Contacts**, **Family** or **Invite**. A suggestion alone stays on your device. To see or remove access, open **Invite → Manage access**, choose the person and tap **Revoke**. This signs them out everywhere. To sign out just one device, the organizer can use **Invite → My account → Devices**.
 

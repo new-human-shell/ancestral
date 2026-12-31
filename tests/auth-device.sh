@@ -142,7 +142,7 @@ cat > app/src/main/assets/fixture.js <<'JS'
       Fixture.report('passed-invite');
       stage='cat-sort';
       await ABCHouse.open();
-      (await find('[data-room=cats]')).click();
+      (await find('[data-visit=cats]')).click();
       (await find('[data-cat=style]')).click();
       if($('#abc-cats').dataset.style!=='soft')throw Error('Style');
       for(const perch of [1,4,2,0,2,3,0,2,0,3]){

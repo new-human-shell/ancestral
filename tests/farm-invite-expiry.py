@@ -128,7 +128,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     page.fill('.invite-entry','friend@example.org')
     choose('keys-read')
     choose('identity-alternative')
-    assert page.inner_text('#modal-title')=='Confirm this device'
+    assert page.inner_text('#modal-title')=='Pair this device'
     assert ev('history.state?.ancestralMenu')
     ev('history.back()')
     page.locator('[data-choice=identity-alternative]').wait_for(timeout=3500)

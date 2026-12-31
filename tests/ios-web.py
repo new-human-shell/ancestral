@@ -32,15 +32,20 @@ class Host(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path=='/yhwh/ios/ancestral/api/together':
             data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-            if data['op'] in ('identity-request','identity-check','identity-logout'):
-                if data['op']=='identity-request':
+            if data['op'] in ('identity-pair','identity-request','identity-check','identity-logout'):
+                if data['op'] in ('identity-request','identity-pair'):
                     self.server.requested=data
                 elif data['op']=='identity-logout':
                     self.server.cancelled=data['key']
                 self.send_response(200)
                 self.send_header('Content-Type','application/json')
                 self.end_headers()
-                self.wfile.write(b'{"removed":true}' if data['op']=='identity-logout' else b'{"waiting":true}')
+                if data['op']=='identity-logout':
+                    self.wfile.write(b'{"removed":true}')
+                elif self.server.requested['op']=='identity-pair':
+                    self.wfile.write(b'{"waiting":true,"code":"12345678","delivery":"device"}')
+                else:
+                    self.wfile.write(b'{"waiting":true}')
             elif data['op']=='trust-me':
                 self.send_response(200)
                 self.send_header('Content-Type','application/json')
@@ -123,7 +128,11 @@ def run():
         expect(page.locator('#farm-settings')).not_to_be_visible()
         field.fill('new-player@example.invalid')
         field.press('Enter')
+        expect(page.locator('.sign-in-number')).to_have_text('1234 5678')
+        assert server.requested['op']=='identity-pair'
+        page.locator('[data-choice=identity-link]').tap()
         expect(page.locator('[data-choice=identity-check]')).to_be_visible()
+        assert server.requested['op']=='identity-request'
         assert server.requested['contact']=='new-player@example.invalid'
         assert 'new-player@example.invalid' not in page.evaluate("localStorage.getItem('ancestral.sign-in.v1')")
         page.reload()

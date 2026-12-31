@@ -153,7 +153,7 @@ window.FarmJoin=(()=>{
   function progress(c,result){
     const code=codeValid(result.code)?result.code:undefined;
     const assist=!!code&&result.delivery==='device';
-    return {...c,code,assist,sent:!result.sending&&!assist};
+    return {...c,code,assist,forwarded:!!result.forwarded,sent:!result.sending&&!assist};
   }
   // This link is just a request number. A signed-in device still has to
   // compare it and approve. Never put the device key or a proof in a draft.
@@ -162,43 +162,113 @@ window.FarmJoin=(()=>{
     if(window.PorchNative?.reviewSignIn)return PorchNative.reviewSignIn(code);
     window.open(reviewLink(code),'_blank','noopener,noreferrer');
   }
+  const deviceName=platform=>({ios:'iPhone or iPad',android:'Android',browser:'Browser'})[platform]||'New device';
+  const formatted=code=>code.slice(0,4)+' '+code.slice(4);
   function help(back=()=>FarmInvites.picker()){
     if(!FarmFamilyKeys.authorized()||FarmLife.visiting||window.FarmNameless?.active)return;
     const root=FarmInvites.track(sheet('Help sign in',
-      text('Enter the number shown on the new device.')+
-      '<input class="porch-box sign-in-number" aria-label="Request number" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="0000 0000" enterkeyhint="go">',
+      '<div class="request-heading"><span role="status">Checking for requests…</span></div>'+
+      '<div class="request-list"></div>'+
+      '<label class="request-label" for="request-number">Or enter the number on their screen</label>'+
+      '<input class="porch-box sign-in-number" id="request-number" aria-label="Request number" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="0000 0000" enterkeyhint="go">',
       [['Review request',submit,'identity-review']]),back);
-    const input=root.querySelector('input');
+    const input=root.querySelector('input'),list=root.querySelector('.request-list');
+    const heading=root.querySelector('.request-heading'),status=heading.querySelector('span');
+    const key=senderKey(),active=()=>shown(root)&&senderKey()===key;
+    let timer,loading=false,previous;
+    FarmPage.actions([['Refresh',refresh,'identity-refresh']],heading);
+    // The helper can open Invite first. Keep the list live while it is on
+    // screen, and keep manual entry available with older services.
+    async function refresh(){
+      clearTimeout(timer);
+      if(!active()||loading)return;
+      loading=true;
+      try{
+        if(document.hidden)return;
+        const {pending}=await FarmInvites.listAccess(true);
+        if(!active())return;
+        const rows=(pending||[]).filter(q=>codeValid(q.code));
+        status.textContent=!pending?'Use the number on the new device.':rows.length?
+          'Choose the matching request':'No requests yet. Ask them to enter their email or phone in Ancestral.';
+        const signature=JSON.stringify(rows);
+        if(previous===signature)return;
+        previous=signature;
+        list.replaceChildren();
+        FarmPage.actions(rows.map(q=>[q.name,()=>reviewRequest(q.code),'identity-pending',
+          deviceName(q.platform)+' · '+formatted(q.code)]),list);
+      }catch{
+        if(active())status.textContent='Couldn’t load requests. Check your connection and tap Refresh.';
+      }finally{
+        loading=false;
+        if(active())timer=setTimeout(refresh,5000);
+      }
+    }
+    root.closest('form').addEventListener('farm-resume',refresh);
+    refresh();
     input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit();}};
-    function submit(){
+    function submit(){return reviewRequest(input.value.replace(/[\s-]/g,''));}
+    function reviewRequest(code){
+      if(!active())return;
       return act(root,async()=>{
-        const code=input.value.replace(/[\s-]/g,'');
         if(!codeValid(code))throw Error('Enter the eight digits on the new device.');
         input.blur();
-        const info=await identity('identity-review',{code});
-        if(!shown(root))return;
+        let info;
+        try{info=await identity('identity-review',{code});}
+        catch(e){
+          if(e.code===410){
+            refresh();
+            throw Error('No matching request. Check the number or ask them to start again.');
+          }
+          throw e;
+        }
+        if(!active())return;
         const own=info.action==='approve',email=info.contact?.includes('@');
-        const device=({ios:'iPhone or iPad',android:'Android',browser:'browser'})[info.platform]||'new device';
         if(!own&&(info.action!=='forward'||!FarmTrust.contact(info.contact)))throw Error('Request unavailable.');
-        const label=own?'Approve sign-in':email?'Open Mail':'Open Messages';
-        const who=info.name+' · '+device;
-        const page=FarmInvites.track(sheet('Check the number',text(who)+codeBox(code)+
-          text(own?'Approve only if you started this sign-in and the numbers match.':
-            'Compare the number with '+info.name+'. Send a sign-in link only to '+info.contact+'.'),
-          [[label,()=>act(page,async()=>{
-            const result=await identity(own?'identity-approve':'identity-forward',{code});
+        const choices=own?[]:(info.pairChoices||[]).filter(q=>q.name&&/^[a-f0-9]{32}$/.test(q.id));
+        const page=FarmInvites.track(sheet('Check the number',
+          '<div class="sign-in-help">'+text(info.name+' · '+deviceName(info.platform))+codeBox(code)+
+          text(own?'Approve only if you started this sign-in and both numbers match.':
+            choices.length?'If the numbers match, approve this device. It will sign in right away.':
+            'Send a one-time link to the saved address.')+'</div>'+
+          '<div class="sign-in-options pair-actions"></div>'+
+          (!own?'<div class="sign-in-options link-actions"></div>':'')),()=>help(back));
+        FarmPage.actions(own?[['Approve sign-in',()=>decide(true),'identity-decide']]:
+          choices.map(q=>['Approve '+q.name,()=>decide(true,q.id),'identity-decide']),
+          page.querySelector('.pair-actions'));
+        if(!own)FarmPage.actions([[email?'Email a link instead':'Text a link instead',()=>decide(false),
+          'identity-forward',info.contact]],page.querySelector('.link-actions'));
+        function done(){
+          if(!FarmNavigation.returnTo(root)||!FarmNavigation.pop())back();
+        }
+        function decide(approve,pairAs){
+          if(key!==senderKey())return;
+          return act(page,async()=>{
+            const result=await identity(approve?'identity-approve':'identity-forward',{code,...(pairAs?{pairAs}:{})});
             if(!shown(page))return;
-            if(own){
+            if(approve){
               if(!result.confirmed)throw Error('Request unavailable.');
               FarmNavigation.replace();
-              FarmInvites.track(sheet('Sign-in confirmed',text('Return to Ancestral on the new device.'),
-                [['Done',()=>{if(!FarmNavigation.returnTo(root)||!FarmNavigation.pop())back();},'identity-done']]),back);
+              FarmInvites.track(sheet('Sign-in confirmed',text('The new device will sign in automatically.'),
+                [['Done',done,'identity-done']]),back);
               return;
             }
             if(result.contact!==info.contact||!/^https:\/\/ld0\.org\/ancestral\/verify\/#[0-9a-f]{64}$/.test(result.link))
               throw Error('Request changed. Check the number again.');
-            FarmTrust.compose(result.contact,'Ancestral sign-in '+code+'. Only open if you requested this number. '+result.link);
-          }),'identity-decide']]),()=>help(back));
+            // Keep the one-time link only on this sheet. Reopening Messages
+            // must not silently invalidate a text that was already sent.
+            const draft='Tap to sign in to Ancestral. Only open if you just asked to sign in. '+result.link;
+            const app=email?'Mail':'Messages';
+            function compose(){
+              if(shown(receipt)&&key===senderKey())FarmTrust.compose(result.contact,draft);
+            }
+            FarmNavigation.replace();
+            const receipt=FarmInvites.track(sheet('Send the link',
+              text('Tap Send in '+app+' to send the link to '+info.contact+'.')+
+              fine('They tap the link, then return to Ancestral.'),
+              [['Reopen '+app,compose,'identity-reopen'],['Done',done,'identity-done']]),()=>help(back));
+            compose();
+          });
+        }
       });
     }
   }
@@ -209,21 +279,22 @@ window.FarmJoin=(()=>{
     if(FarmFamilyKeys.authorized()&&FarmTogether.active())return FarmFamilyKeys.open();
     if(waiting())return wait();
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Sign in to Ancestral',text('Use the email or phone on your character.')+
+    const root=sheet('Sign in to Ancestral',text('Enter the email or phone number you were invited with.')+
       '<input class="porch-box invite-entry" aria-label="Email or phone" placeholder="Email or phone" name="contact" autocomplete="username" autocapitalize="off" autocorrect="off" enterkeyhint="go" spellcheck="false" maxlength="254">'+
       fine('US numbers work with or without +1.'),[
-        ['Continue',submit,'keys-read'],
+        ['Show a code',()=>submit(true),'identity-pair','For a player who can approve you'],
+        ['Send me a link',()=>submit(false),'keys-read','By text or email'],
         first&&FarmFamilyKeys.testBack?.(),
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
     const field=root.querySelector('input');
-    function submit(){
+    function submit(pairOnly=true){
       return act(root,async()=>{
         const contact=FarmTrust.contact(field.value);
         if(!contact)throw Error('Enter an email or phone number. Outside the US, add the country code.');
         field.blur();
         const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
-        await send(root,key,contact);
+        await send(root,key,contact,false,pairOnly);
       });
     }
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit();}};
@@ -231,12 +302,12 @@ window.FarmJoin=(()=>{
   }
   // Keep the address only in the live form. A resend replaces the previous
   // link for this installation, without signing out a just-confirmed player.
-  async function send(root,key,contact,again=false){
-    const c={key,email:contact.includes('@'),until:Date.now()+15*60*1000};
+  async function send(root,key,contact,again=false,pairOnly=false){
+    const c={key,email:contact.includes('@'),pairOnly,until:Date.now()+15*60*1000};
     if(!again)write(pending,c);
-    root.querySelector('.porch-hint').textContent='Sending…';
+    root.querySelector('.porch-hint').textContent='Checking your invitation…';
     try{
-      const result=await request('identity-request',key,{contact,version,platform:platform()});
+      const result=await request(pairOnly?'identity-pair':'identity-request',key,{contact,version,platform:platform()});
       if(read(pending)?.key!==key)return;
       if(manual(result)||!result?.waiting)return failed(c,unavailable(c.email),contact);
       write(pending,progress(c,result));
@@ -253,8 +324,8 @@ window.FarmJoin=(()=>{
         poll=setTimeout(()=>check(root),2500);
         throw e;
       }
-      const message=e.code===404?'That '+(c.email?'email':'number')+' hasn’t been invited yet. Ask a player to save it on your character.':
-        e.code===503?unavailable(c.email):e.message;
+      const message=e.code===404?'That '+(c.email?'email':'number')+' hasn’t been invited yet. Ask the person inviting you to open Invite, enter your name and this '+(c.email?'email':'number')+', then tap Save invite.':
+        pairOnly?'Couldn’t start pairing. '+e.message:e.code===503?unavailable(c.email):e.message;
       if(again)return failed(c,message,contact);
       write(pending,null);
       throw Error(message);
@@ -292,23 +363,48 @@ window.FarmJoin=(()=>{
   }
   function assist(c,contact){
     const link=reviewLink(c.code);
-    const sendRequest=()=>{
-      if(read(pending)?.code!==c.code)return;
-      FarmTrust.compose(contact,'Ancestral sign-in request. Open on a device where you already play. Only approve if you started it. '+link);
-    };
-    const root=panel=sheet('Confirm this device',
+    const validRequest=()=>read(pending)?.code===c.code&&shown(root);
+    const invite='Please open Ancestral → Invite → Help sign in and tap my request ('+formatted(c.code)+'). If Help sign in is missing, update Ancestral. '+link;
+    const share=!!(window.PorchNative?.share||navigator.share);
+    async function shareRequest(){
+      if(!validRequest())return;
+      try{
+        if(window.PorchNative?.share)return PorchNative.share(invite);
+        if(navigator.share)return await navigator.share({text:invite});
+      }catch(e){if(e.name==='AbortError')return;}
+      if(!validRequest())return;
+      const field=root.querySelector('.request-copy');
+      field.hidden=false;
+      field.value=invite;
+      if(await FarmTrust.copy(field,'Copied. Send this to the person who invited you.'))field.hidden=true;
+    }
+    function sendRequest(){
+      if(validRequest())FarmTrust.compose(contact,'Ancestral sign-in request. Open on a device where you already play. Only approve if you started it. '+link);
+    }
+    const channel=c.email?'email':'text',fallback=c.assist&&!c.pairOnly;
+    const root=panel=sheet(c.forwarded?(c.email?'Check your email':'Check your messages'):fallback?'Get help signing in':'Pair this device',
       '<div class="sign-in-help">'+
-      text(c.assist?(c.email?'Automatic email is unavailable.':'Automatic texting is unavailable.'):'Use a device where you already play.')+
+      (c.forwarded?text('When the '+channel+' arrives, tap the link and come back here.'):
+        text('Ask the player who invited you to open Invite → Help sign in and tap your name.')+
+        (fallback?fine('To send a link, they can tap “'+(c.email?'Email':'Text')+' a link instead”.'):''))+
       codeBox(c.code)+
-      fine('Match this number in your signed-in browser or in Invite → Help sign in.')+'</div>'+
-      '<div class="sign-in-options"></div>'+
-      fine('First time? Give this number to the player who added you. They can send a link from Help sign in. The number lasts 15 minutes.'),[
+      fine(c.forwarded?'Still waiting? Your inviter can also approve this number.':
+        'Show them this number. When they tap Approve, you’re in.')+'</div>'+
+      '<div class="sign-in-options request-share"></div>'+
+      '<textarea class="porch-box request-copy" readonly hidden aria-label="Sign-in request"></textarea>'+
+      '<details class="more-invite"><summary>Already signed in somewhere else?</summary>'+
+        fine('On your other device, open Invite → Help sign in and approve the matching request.')+
+        '<div class="sign-in-options request-own"></div></details>'+
+      fine('Valid for 15 minutes. Update the other device if Help sign in is missing.'),[
+        c.pairOnly&&contact&&!c.forwarded&&['Send me a link instead',()=>act(root,()=>send(root,c.key,contact,true)),'identity-link'],
+        c.sent&&['Back to link',()=>wait(contact),'identity-to-link'],
         ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
+    FarmPage.actions([[share?'Share request':'Copy request',shareRequest,'identity-share']],root.querySelector('.request-share'));
     FarmPage.actions([
       !window.AncestralNative?.linux&&['Use signed-in browser',()=>review(c.code),'identity-browser'],
-      contact&&[c.email?'Email request to myself':'Text request to myself',sendRequest,'identity-compose'],
-      c.sent&&['Back to link',()=>wait(contact),'identity-to-link']
-    ],root.querySelector('.sign-in-options'));
+      contact&&[c.email?'Email request to myself':'Text request to myself',sendRequest,'identity-compose']
+    ],root.querySelector('.request-own'));
+    root.signInContact=contact;
     modal.querySelector('.close').hidden=true;
     check(root);
     return root;
@@ -320,7 +416,7 @@ window.FarmJoin=(()=>{
     const root=panel=sheet('Checking your link',
       '<p class="sign-in-delivery" aria-live="polite"></p>'+
       fine('The link lasts 15 minutes.'),[
-        codeValid(c.code)&&['Use a signed-in device',()=>assist(c,contact),'identity-alternative'],
+        codeValid(c.code)&&['Get help signing in',()=>assist(c,contact),'identity-alternative'],
         contact?['Send again',()=>act(root,()=>send(root,c.key,contact,true)),'identity-check']:
           ['Check again',()=>check(root),'identity-check'],
         ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
@@ -355,7 +451,7 @@ window.FarmJoin=(()=>{
       }else{
         if(manual(result)||c.relay||!result.waiting)return failed(c,unavailable(c.email));
         const next=progress(c,result);
-        if(c.sent!==next.sent||c.code!==next.code||!!c.assist!==next.assist){
+        if(c.sent!==next.sent||c.code!==next.code||!!c.assist!==next.assist||!!c.forwarded!==next.forwarded){
           write(pending,next);
           return wait(root.signInContact);
         }
@@ -363,7 +459,7 @@ window.FarmJoin=(()=>{
       }
     }catch(e){
       if(!active())return;
-      if(c.relay||!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,unavailable(c.email));
+      if(c.relay||!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,c.pairOnly?'Couldn’t start pairing. Try again.':unavailable(c.email),root.signInContact);
       expired=e.code===410;
       status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
@@ -374,7 +470,7 @@ window.FarmJoin=(()=>{
     if(!expired&&left>0)poll=setTimeout(()=>check(root),Math.min(left,2500));
     else{
       panel=null;
-      const expired=sheet('Sign-in expired',text('Request a new link to sign in.'),[
+      const expired=sheet('Sign-in expired',text('Start again for a new code or link.'),[
         ['Try again',()=>cancel(expired,c),'identity-change']]);
       modal.querySelector('.close').hidden=true;
     }

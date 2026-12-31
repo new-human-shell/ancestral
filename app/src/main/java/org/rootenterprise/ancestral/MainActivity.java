@@ -413,7 +413,9 @@ public final class MainActivity extends Activity {
             return CarrierSms.send(MainActivity.this, phone, body, -1);
         }
         @JavascriptInterface public void openSms(String phone, String body) {
-            runOnUiThread(() -> openOtherSms(phone, body));
+            runOnUiThread(() -> {
+                if (!openOtherSms(phone, body)) toast("Could not open another SMS app.");
+            });
         }
         @JavascriptInterface public void openCamera() {
             runOnUiThread(() -> {
@@ -603,25 +605,32 @@ public final class MainActivity extends Activity {
         }
     }
 
-    void openOtherSms(String phone, String body) {
-        Intent text = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phone == null ? "" : phone, null));
-        text.putExtra("sms_body", body == null ? "" : body);
+    boolean openOtherSms(String phone, String body) {
         try {
             ArrayList<Intent> targets = new ArrayList<>();
+            java.util.HashSet<String> seen = new java.util.HashSet<>();
+            // Ancestral can itself be the default SMS app. Never route the
+            // draft back here. Some external apps only register one scheme.
+            seen.add(getPackageName());
             String preferred = Telephony.Sms.getDefaultSmsPackage(this);
-            for (ResolveInfo app : getPackageManager().queryIntentActivities(text, PackageManager.MATCH_DEFAULT_ONLY)) {
-                String name = app.activityInfo.packageName;
-                if (getPackageName().equals(name)) continue;
-                Intent target = new Intent(text).setClassName(name, app.activityInfo.name);
-                if (name.equals(preferred)) { startActivity(target); return; }
-                targets.add(target);
+            for (String scheme : new String[]{"smsto", "sms"}) {
+                Intent text = new Intent(Intent.ACTION_SENDTO, Uri.fromParts(scheme, phone == null ? "" : phone, null));
+                text.putExtra("sms_body", body == null ? "" : body);
+                for (ResolveInfo app : getPackageManager().queryIntentActivities(text, PackageManager.MATCH_DEFAULT_ONLY)) {
+                    String name = app.activityInfo.packageName;
+                    if (!app.activityInfo.exported || !seen.add(name)) continue;
+                    Intent target = new Intent(text).setClassName(name, app.activityInfo.name);
+                    if (name.equals(preferred)) { startActivity(target); return true; }
+                    targets.add(target);
+                }
             }
-            if (targets.isEmpty()) { toast("No other SMS app is available."); return; }
+            if (targets.isEmpty()) return false;
             Intent first = targets.remove(0);
             if (targets.isEmpty()) startActivity(first);
             else startActivity(Intent.createChooser(first,"Open SMS app")
                     .putExtra(Intent.EXTRA_INITIAL_INTENTS, targets.toArray(new Intent[0])));
-        } catch (RuntimeException unavailable) { toast("Could not open another SMS app."); }
+            return true;
+        } catch (RuntimeException unavailable) { return false; }
     }
 
     private void watchSms() {
@@ -805,7 +814,9 @@ public final class MainActivity extends Activity {
     }
     private void syncPorchVisibility() {
         if (web == null || isDestroyed() || !LocalAssets.HOME.equals(web.getUrl())) return;
-        web.evaluateJavascript(resumed ? "window.FarmTogether?.foreground?.()"
+        // Returning from a sign-in link need not fire a WebView visibility
+        // event. Recheck the local pending request, never data from an intent.
+        web.evaluateJavascript(resumed ? "window.FarmTogether?.foreground?.();if(window.FarmJoin?.waiting?.())window.FarmJoin.resume()"
                 : "window.FarmTogether?.background?.()", null);
     }
 

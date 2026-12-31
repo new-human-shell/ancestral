@@ -180,6 +180,7 @@ def run(browser,server):
     assert re.fullmatch('[0-9]{8}',number)
     assert ios.evaluate('modal.scrollWidth<=modal.clientWidth+1')
     if os.environ.get('SNAPS'):ios.screenshot(path=Path(os.environ['SNAPS'])/'device.png')
+    ios.tap('.more-invite summary')
     tap(ios,'identity-compose')
     action,to,msg=ios.evaluate('window.lastDraft')
     assert (action,to)==('porchEmail','rk@example.org')
@@ -228,6 +229,7 @@ def run(browser,server):
     new=device('ios')
     new.fill('.invite-entry','1 (202) 555-0132')
     tap(new,'keys-read')
+    new.tap('.more-invite summary')
     tap(new,'identity-compose')
     action,to,msg=new.evaluate('window.lastDraft')
     assert (action,to)==('porchDraft','+12025550132') and 'verify/' not in msg
@@ -236,7 +238,7 @@ def run(browser,server):
     tap(j,'identity-help')
     j.fill('input.sign-in-number',code)
     tap(j,'identity-review')
-    tap(j,'identity-decide')
+    tap(j,'identity-forward')
     j.wait_for_function('()=>window.helpDraft')
     to,text=j.evaluate('window.helpDraft')
     assert to=='+12025550132'

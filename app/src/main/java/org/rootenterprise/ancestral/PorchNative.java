@@ -1,5 +1,6 @@
 package org.rootenterprise.ancestral;
 
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -238,13 +239,14 @@ final class PorchNative {
 
     @JavascriptInterface public void reviewSignIn(String code) {
         if(code==null||!code.matches("[0-9]{8}"))return;
+        String requestUrl="https://ld0.org/ancestral/approve/#"+code;
         host.runOnUiThread(()->{
             if(!active()||!view.hasWindowFocus())return;
             try {
-                host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://ld0.org/ancestral/approve/#"+code))
+                host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(requestUrl))
                     .addCategory(Intent.CATEGORY_BROWSABLE));
             } catch(RuntimeException unavailable) {
-                Toast.makeText(host,"Open Invite → Help sign in on your other device.",Toast.LENGTH_LONG).show();
+                offerDraft("Couldn’t open a browser",null,requestUrl);
             }
         });
     }
@@ -261,7 +263,7 @@ final class PorchNative {
             Uri mail=Uri.parse("mailto:"+Uri.encode(address,"@")+"?subject=Ancestral&body="+Uri.encode(text));
             try{host.startActivity(new Intent(Intent.ACTION_SENDTO,mail));}
             catch(RuntimeException unavailable){
-                Toast.makeText(host,"No email app available. Use Copy invitation.",Toast.LENGTH_LONG).show();
+                offerDraft("Couldn’t open email",address,text);
             }
         });
     }
@@ -275,8 +277,19 @@ final class PorchNative {
             }
             // The user reviews and sends in another SMS app, even if
             // Ancestral is currently the default SMS handler.
-            host.openOtherSms(phone,text);
+            if(!host.openOtherSms(phone,text))offerDraft("Couldn’t open Messages",phone,text);
         });
+    }
+
+    // A private link must never silently fall through to a generic share
+    // sheet. Keep the intended recipient in view and let the sender choose.
+    private void offerDraft(String title,String recipient,String text) {
+        if(!active()||!view.hasWindowFocus())return;
+        new AlertDialog.Builder(host).setTitle(title)
+            .setMessage(recipient==null?"Copy the message and paste it into another app.":
+                    "Copy the message and send it privately to "+recipient+".")
+            .setPositiveButton("Copy message",(dialog,which)->copy(text))
+            .setNegativeButton("Cancel",null).show();
     }
 
     @JavascriptInterface public void share(String message) {
@@ -285,7 +298,7 @@ final class PorchNative {
             if(!active())return;
             Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,message);
             try{host.startActivity(Intent.createChooser(send,"Share Ancestral"));}
-            catch(RuntimeException unavailable){Toast.makeText(host,"Try Copy link instead.",Toast.LENGTH_SHORT).show();}
+            catch(RuntimeException unavailable){offerDraft("Couldn’t open sharing",null,message);}
         });
     }
 
