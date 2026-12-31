@@ -17,14 +17,58 @@ window.ABCAlphabet=(()=>{
     const index=hebrew.indexOf('כמנפצ'[i]);
     return [ch,'Final '+letters[index],readings[index]+' סופית'];
   });
+  // The first six deck indices are in older players' saves. Append new
+  // decks only. The script name groups cases and blocks in the quiz.
+  const cyrillic='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+  const russian='а бэ вэ гэ дэ е ё жэ зэ и и-краткое ка эль эм эн о пэ эр эс тэ у эф ха цэ че ша ща твёрдый-знак ы мягкий-знак э ю я'.split(' ');
+  const cyrNames='Ah Beh Veh Geh Deh Ye Yo Zhe Ze Ee Short-I Ka El Em En Oh Pe Er Es Te Oo Ef Kha Tse Che Sha Shcha Hard-sign Y Soft-sign Eh Yu Ya'.split(' ');
+  const cyrCards=lower=>Array.from(cyrillic,(ch,i)=>[lower?ch.toLowerCase():ch,cyrNames[i].replace('-',' '),russian[i].replace('-',' ')]);
+  // Private-use slots are internal to our own font. They are never sent to
+  // speech as text. Use the same easy letter names as the two Hebrew decks.
+  const proto=hebrewCards(false).map(([,name,voice],i)=>[String.fromCodePoint(0xe000+i),name,voice]);
+  const kana='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
+  const romaji='a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa wo n'.split(' ');
+  const kanaCards=kata=>Array.from(kana,(syllable,i)=>{
+    const ch=kata?String.fromCodePoint(syllable.codePointAt(0)+0x60):syllable;
+    return [ch,romaji[i],syllable];
+  });
+  const jamo='ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㄲㄸㅃㅆㅉㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ';
+  const jamoNames='giyeok nieun digeut rieul mieum bieup siot ieung jieut chieut kieuk tieut pieup hieut a ya eo yeo o yo u yu eu i ssanggiyeok ssangdigeut ssangbieup ssangsiot ssangjieut ae yae e ye wa wae oe wo we wi ui'.split(' ');
+  const jamoVoice='기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치읓 키읔 티읕 피읖 히읗 아 야 어 여 오 요 우 유 으 이 쌍기역 쌍디귿 쌍비읍 쌍시옷 쌍지읒 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
+  const jamoCards=Array.from(jamo,(ch,i)=>[ch,jamoNames[i],jamoVoice[i]]);
+  const blocks='가나다라마바사아자차카타파하야어여오요우유으이한글';
+  const blockNames='ga na da ra ma ba sa a ja cha ka ta pa ha ya eo yeo o yo u yu eu i han geul'.split(' ');
+  const blockCards=Array.from(blocks,(ch,i)=>[ch,blockNames[i],ch]);
+  const world='Ancestral World';
   const decks=[
-    ['Latin ABC',latinCards(false),'en-US','Ancestral Alphabet'],
-    ['Latin abc',latinCards(true),'en-US','Ancestral Alphabet'],
-    ['Greek capitals',greekCards(false),'el-GR','Ancestral Alphabet'],
-    ['Greek small',[...greekCards(true),['ς','Final sigma','σίγμα τελικό']],'el-GR','Ancestral Alphabet'],
-    ['Hebrew',[...hebrewCards(false),...finals],'he-IL','Ancestral Hebrew'],
-    ['Paleo-Hebrew',hebrewCards(true),'he-IL','Ancestral Phoenician']
+    ['Latin ABC',latinCards(false),'en-US','Ancestral Alphabet','Latin'],
+    ['Latin abc',latinCards(true),'en-US','Ancestral Alphabet','Latin'],
+    ['Greek capitals',greekCards(false),'el-GR','Ancestral Alphabet','Greek'],
+    ['Greek small',[...greekCards(true),['ς','Final sigma','σίγμα τελικό']],'el-GR','Ancestral Alphabet','Greek'],
+    ['Hebrew',[...hebrewCards(false),...finals],'he-IL','Ancestral Hebrew','Hebrew'],
+    ['Paleo-Hebrew',hebrewCards(true),'he-IL','Ancestral Phoenician','Paleo-Hebrew'],
+    ['Cyrillic capitals',cyrCards(false),'ru-RU',world,'Cyrillic'],
+    ['Cyrillic small',cyrCards(true),'ru-RU',world,'Cyrillic'],
+    ['Proto-Sinaitic',proto,'he-IL','Ancestral Proto','Proto-Sinaitic'],
+    ['Hangul letters',jamoCards,'ko-KR',world,'Hangul'],
+    ['Hangul blocks',blockCards,'ko-KR',world,'Hangul'],
+    ['Hiragana',kanaCards(false),'ja-JP',world,'Hiragana'],
+    ['Katakana',kanaCards(true),'ja-JP',world,'Katakana']
   ];
+  // Short cues for English-only devices. A local voice in the alphabet's
+  // language always takes precedence, including for single kana.
+  function fallback(deck,card){
+    const lang=decks[deck][2],name=card[1];
+    if(lang==='en-US')return card[2];
+    if(lang==='ja-JP'||lang==='ko-KR'){
+      const easy={a:'ah',i:'ee',u:'oo',e:'eh',o:'oh',n:'nn',eo:'uh',eu:'euh',ae:'eh',oe:'weh',
+        ui:'euh ee',yeo:'yuh',yae:'yeh',wae:'weh',wi:'wee',we:'weh',wo:lang==='ja-JP'?'oh':'wuh',
+        shi:'shee',chi:'chee',tsu:'tsoo',geul:'guhl'};
+      if(easy[name])return easy[name];
+      if(/^[a-z]{1,3}[aiueo]$/.test(name))return name.slice(0,-1)+easy[name.slice(-1)];
+    }
+    return name;
+  }
   let current;
   function stop(){
     if(!current)return;
@@ -40,12 +84,12 @@ window.ABCAlphabet=(()=>{
       const find=lang=>voices.find(v=>v.lang===lang)||voices.find(v=>v.lang.split(/[-_]/)[0]===lang.slice(0,2));
       const native=find(language),voice=native||find('en-US');
       if(!voice)return unavailable();
-      const utterance=current=new SpeechSynthesisUtterance(native?card[2]:card[1]);
+      const utterance=current=new SpeechSynthesisUtterance(native?card[2]:fallback(deck,card));
       utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=.8;
       utterance.onend=()=>{if(current===utterance)current=null;};
       utterance.onerror=()=>{if(current===utterance){current=null;unavailable();}};
       synth.speak(utterance);
     }catch{current=null;unavailable();}
   }
-  return {decks,speak,stop};
+  return {decks,speak,stop,fallback};
 })();

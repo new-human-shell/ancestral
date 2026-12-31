@@ -17,7 +17,8 @@ window.ABCHouse=(()=>{
   const $=id=>dialog.querySelector('#abc-'+id);
   const current=()=>decks[deck][1][card];
   const sound=()=>decks!==meaning;
-  const glyph=ch=>sound()?ch:(book.traditional?window.ABCTraditional:window.ABCSimplified)?.[ch]||ch;
+  const hanzi=ch=>(book.traditional?window.ABCTraditional:window.ABCSimplified)?.[ch]||ch;
+  const glyph=ch=>sound()?ch:hanzi(ch);
   const font=index=>sound()?'"'+decks[index][3]+'"':book.traditional?
     '"Ancestral Traditional","Ancestral Practice"':'"Ancestral Practice","Ancestral Traditional"';
   const lang=index=>sound()?decks[index][2]:(book.traditional?'zh-Hant':'zh-Hans');
@@ -103,10 +104,16 @@ window.ABCHouse=(()=>{
     }catch{if(id===turn)$('message').textContent='Tap a word to hear it again.';}
   }
   const english=()=>['english',current()[1]],chinese=()=>['mandarin',current()[2]];
+  function readLetter(index,row,prompt=false){
+    stop();
+    ABCAlphabet.speak(index,row,()=>{
+      if(window.AncestralNative?.speakQuest)speak(ABCAlphabet.fallback(index,row));
+      else if(!prompt)$('message').textContent='No voice installed';
+    });
+  }
   function listen(which='both',prompt=false){
     if(sound()){
-      stop();
-      ABCAlphabet.speak(deck,current(),()=>{if(!prompt)$('message').textContent='No voice installed';});
+      readLetter(deck,current(),prompt);
     }else if(which==='both')say(english(),chinese(),...(prompt&&!book.tickets?[['english','Trace the shape.']]:[]));
     else say(which==='english'?english():chinese());
   }
@@ -362,6 +369,28 @@ window.ABCHouse=(()=>{
     clear();guide();resume();save();ABCFamily.newCard();
     if(speak)listen('both',true);
   }
+  function explore(which){
+    // Browsing or playing a quiz must not change the child's tracing page.
+    ABCScripts.open({
+      meaning,hanzi,traditional:book.traditional,stop,say,speak,readLetter,
+      selection:decks[which],page:which===deck?card:null,
+      award(){book.tickets+=3;save();},
+      trace(chosen,index){
+        const target=meaning.includes(chosen)?'meaning':'sound';
+        const changed=target!==book.section;
+        if(changed)selectSection(target);
+        const which=decks.indexOf(chosen);
+        if(index==null){
+          // Selecting a script opens its cards, with an explicit choice of
+          // case or variant, without throwing away the current drawing.
+          if(changed)show(card,false);
+          library(which);
+        }else{
+          deck=which;show(index);
+        }
+      }
+    });
+  }
   function library(which=deck){
     stop();down=null;
     $('practice').hidden=true;
@@ -372,7 +401,14 @@ window.ABCHouse=(()=>{
     const sections=$('sections');
     shelf.innerHTML='<div class="abc-tabs"></div><div class="abc-picks"></div>';
     const [tabs,tiles]=shelf.children;
-    shelf.prepend(sections);
+    const header=document.createElement('div');
+    header.className='abc-shelf-head';
+    const more=document.createElement('button');
+    more.id='abc-scripts';more.type='button';more.textContent='Scripts & quizzes';
+    more.setAttribute('aria-haspopup','dialog');
+    more.onclick=()=>explore(which);
+    header.append(sections,more);
+    shelf.prepend(header);
     shelf.classList.toggle('abc-letters',sound());
     if(!sound()){
       const forms=document.createElement('div');
@@ -389,13 +425,17 @@ window.ABCHouse=(()=>{
       }
       tabs.before(forms);
     }
+    // Retain the familiar first page. Extra writing systems open in
+    // smaller groups so their tabs never push the cards off a phone.
     decks.forEach(([name,words],i)=>{
+      if(sound()&&(which<6?i>=6:decks[i][4]!==decks[which][4]))return;
       const b=document.createElement('button');b.type='button';
       b.textContent=name+' · '+words.length;
       b.setAttribute('aria-pressed',String(i===which));
       b.onclick=()=>library(i);
       tabs.append(b);
     });
+    tabs.style.setProperty('--decks',Math.min(3,tabs.childElementCount));
     decks[which][1].forEach(([ch,en,zh],i)=>{
       const b=document.createElement('button');b.type='button';
       b.innerHTML='<span></span><small></small><em></em>';
@@ -408,7 +448,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));

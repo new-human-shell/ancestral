@@ -5,6 +5,7 @@ Copyright 2019 Google LLC. All Rights Reserved.
 
 Ancestral Han and Practice are modified subsets of Noto Sans CJK SC.
 Ancestral Traditional is a modified subset of Noto Sans CJK TC.
+Ancestral World is a modified subset of Noto Sans CJK JP.
 © 2014-2021 Adobe (http://www.adobe.com/).
 Copyright 2010–2012 Google Corporation.
 

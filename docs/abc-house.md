@@ -51,7 +51,17 @@ The active character's save keeps the tickets, tracing stars, place in each game
 
 Trace the pale shape with a finger, taking as long as you like between strokes. Cover the whole guide to earn three tickets and a star automatically. Tap **Submit** for a more forgiving check at any point. You can keep drawing if there’s more to do. Tap **Again** to practice.
 
-**Sound** includes capital and lowercase Latin and Greek letters, Hebrew and Paleo-Hebrew. The picker includes final sigma and the five Hebrew final forms. The letter outlines work offline. **Hear name** uses an installed voice, with English as a fallback. The Paleo-Hebrew cards use the corresponding Hebrew names. Letter names stay visible even if there’s no local voice.
+Tap the yellow card stack in **ABC**, then **Scripts & quizzes**. Pick a writing system and a set. You can also start from the letter you just drew.
+
+- **Trace** opens that set of cards. Tap one to draw it, hear its sound or name, and get the same gentle check as for 木.
+- **Name it** shows one shape at a time from your set. Pick the letter name, sound or Hanzi meaning. The little speaker by each choice lets you listen before you pick.
+- **Which script?** gives the name and the shape. For example, you might see Bet (B) drawn like a house and pick Proto-Sinaitic. Each round visits all ten writing systems. Tap **Trace it** at any time to practice the exact shape.
+
+There’s no timer. Try another choice after a miss. Each correct answer gives three tickets once. Only drawing earns a tracing star.
+
+**Sound** keeps its six original shortcuts for Latin, Greek, Hebrew and Paleo-Hebrew. The full picker adds Russian Cyrillic, Proto-Sinaitic, Hangul, hiragana and katakana. It includes upper and lower cases, final sigma, the five Hebrew final forms, 40 Hangul letters and combinations, 25 sample syllable blocks and both sets of 46 basic kana. **Hanzi** uses the existing **Meaning** cards and follows the Simplified or Traditional setting. The Mandarin recordings and tone marks stay with the meaning cards.
+
+The letter outlines work offline. The 22 Proto-Sinaitic shapes are custom teaching drawings in We Board order. They use internal font slots and simple Hebrew letter names, as do the Paleo-Hebrew readings. **Hear name** prefers an installed voice for the writing system, then uses an English approximation. If there’s no usable local voice, the names stay visible.
 
 The 36 starter words come from the two larger decks. The Kangxi set uses the regular ideographs corresponding to Unicode U+2F00 through U+2FD5. The Heisig-style set contains 253 beginner elements, variant forms and characters built from them. It is an independent teaching selection. The decks share 101 cards, for 366 distinct shapes. Keywords are short learning cues. For a component like 氵 the audio gives the reading of the underlying 水. The cards use one reading per cue, including for characters with several pronunciations.
 
@@ -78,6 +88,7 @@ python3 tests/abc-yard.py
 python3 tests/abc-recovery.py
 python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py
+python3 tests/abc-scripts.py
 python3 tests/abc-play.py
 python3 tests/abc-discover.py
 python3 tests/abc-family.py
