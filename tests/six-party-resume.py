@@ -112,10 +112,35 @@ def run(browser):
     assert legacy["adds"] == {"bailiff": epstein["adds"]["bailiff"],
                               "typesetter": maxwell["adds"]["typesetter"]}
     reload(legacy)
+
+    # On a migrated phase-two save, the last resort must neither finish a
+    # weakened party nor revive a downed hero. Test each mitigation from
+    # the same save, with the Pin on Jarrod and a wounded bench as well.
+    near_end = ev("save()")
+    near_end.update(rounds=11, target="typesetter")
+    for h in near_end["heroes"]:
+        h["hp"] = {"jason": 1, "ramya": 0, "mark": 2}.get(h["id"], 16)
+    near_end["hp"] = sum(h["hp"] for h in near_end["heroes"])
+    for command in ("strike", "brace"):
+        ev("file=>start(file)", near_end)
+        initial = ev("state()")
+        assert initial["threat"]["key"] == "samson" and initial["target"] == "typesetter"
+        assert "ramya" not in initial["line"]
+        ev("key=>play(key)", command)
+        result = ev("state()")
+        life = {h["id"]: h["hp"] for h in result["heroes"]}
+        assert life["jason"] == life["mark"] == 1 and life["ramya"] == 0, life
+        assert life["mei"] == (4 if command == "strike" else 14), life
+        assert life["jarrod"] == (7 if command == "strike" else 14), life
+        assert result["target"] == "boss" and not any(result["adds"].values())
+        assert not result["fee"] and result["enemy"] == initial["enemy"]
+        assert result["turn"] == initial["turn"] + 1
+        assert result["gauges"][0][1] == "100" and result["threat"]["key"] != "samson"
+        reload(result)
     p.close()
 
 
 if __name__ == "__main__":
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv("CHROMIUM")) as browser:
         run(browser)
-    print("PASS per-hero initiative, summons, targeting, turn replay and legacy saves")
+    print("PASS per-hero initiative, summons, targeting, turn replay, legacy saves and phase-two survival at 1 HP")
