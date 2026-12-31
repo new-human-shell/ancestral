@@ -403,16 +403,18 @@ window.FarmSixDeans=(()=>{
     d.drawImage(frame(office,t,cast),-58,-98,116,100);
     return true;
   }
+  function portrait(office,t=0){
+    const icon=Object.assign(document.createElement('canvas'),{width:48,height:48});
+    icon.getContext('2d').drawImage(frame(office,t,false),-5,-1);
+    icon.setAttribute('aria-hidden','true');
+    return icon;
+  }
   function line(office,who,index,args,t){
     const student=index===1;
     const pane=FarmSpeech.line(args.controls,[student?who:office.title,office.lines[index]],args.portrait,t);
     // The field and the dialogue window agree on who is facing whom.
     pane.dataset.side=student?'left':'right';
-    if(!student){
-      const icon=Object.assign(document.createElement('canvas'),{width:48,height:48});
-      icon.getContext('2d').drawImage(frame(office,t,false),-5,-1);
-      pane.prepend(icon);
-    }
+    if(!student)pane.prepend(portrait(office,t));
   }
   // From the stage the campus is seen in elevation, not from overhead.
   function horizon({r,f,e,line},office,t,lintel){
@@ -701,5 +703,5 @@ window.FarmSixDeans=(()=>{
     }
     return true;
   }
-  return {offices,install,draw,line,scene,stage,spell,isDean:id=>byId.has(id)};
+  return {offices,install,draw,portrait,line,scene,stage,spell,isDean:id=>byId.has(id)};
 })();

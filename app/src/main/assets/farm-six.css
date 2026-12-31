@@ -249,6 +249,14 @@
   font-size:19px;line-height:.98;text-wrap:balance;padding:4px;
 }
 #modal .six-chapters [data-chapter^="attack-"] small{color:#efce92;line-height:1;margin-top:1px}
+#modal .six-chapters [data-chapter^="dean-"]{
+  display:grid;grid-template-columns:clamp(30px,10vw,43px) 1fr;align-items:center;gap:3px;
+  text-align:left;font-size:18px;line-height:1;padding:4px 3px 6px;text-wrap:balance;
+}
+#modal .six-chapters [data-chapter^="dean-"] canvas{
+  display:block;width:100%;height:auto;image-rendering:pixelated
+}
+#modal .six-chapters [data-chapter^="dean-"] small{font-size:16px;line-height:1}
 #modal .six-chapters [data-chapter^="dean-"]:last-child:nth-of-type(odd),
 #modal .six-chapters :is([data-chapter=attack-proxy],[data-chapter=attack-samson]),
 #modal .six-chapters :is([data-chapter=final],[data-chapter=center],[data-chapter=nameless]){grid-column:1/-1}

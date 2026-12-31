@@ -181,7 +181,17 @@ window.FarmSixCollege=(()=>{
   };
   FarmSixGuests.add(campuses,routes,food,moments,examples);
   for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
+  const aliases={
+    boone:'ASU',river:'CFCC',ucsb:'University of California Santa Barbara',gw:'GWU',
+    waterloo:'UWaterloo',chapel:'University of North Carolina at Chapel Hill',
+    sonoma:'SSU',alberta:'University of Alberta',temple:'Temple University',
+    musc:'Medical University of South Carolina'
+  };
   const deans=Object.values(FarmSixDeans.offices).map(o=>[o.key,o.short+' · '+o.title]);
+  function deanTerms(key){
+    const o=FarmSixDeans.offices[key],campus=campuses[key];
+    return [key,campus?.school,campus?.city,aliases[key],o.short,o.title,o.move,o.retort].filter(Boolean);
+  }
   // Optional signatures do not change the tape's dates, route or length.
   const visits={jason:['alberta','ucsb'],abbey:['temple'],judy:['musc'],pearson:['chapel']};
   const students=key=>[
@@ -775,6 +785,6 @@ window.FarmSixCollege=(()=>{
       termCount:route.terms?.length||4,
       undated:!route.start,void:!!route.void};
   }
-  return {start,recording,finalNote,sleeves,deans,deanRoute,deanStudents};
+  return {start,recording,finalNote,sleeves,deans,deanRoute,deanStudents,deanTerms};
 })();
 

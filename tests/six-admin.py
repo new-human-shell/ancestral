@@ -160,9 +160,26 @@ def run(browser):
     assert p.evaluate('fights') == ['battle']
     jump('Campus bosses', 'dean-boone')
     assert p.evaluate('mode()') == 'college'
+    search = p.get_by_label('School, student, boss or move')
+    fights = p.locator('[data-chapter^="dean-"]:visible')
+    assert fights.count() == 16
+    assert p.evaluate('''() => new Set([...modal.querySelectorAll('[data-chapter^="dean-"] canvas')]
+        .map(c=>c.toDataURL())).size===16''')
+    for text,expected in [('CFCC', ['river']), ('ELAC',['elac']), ('UCsb Mei',['ucsb']),
+                          ('孙语筝',['ilam']), ('late fee',['chapel']), ('MUSC',['musc']),
+                          ('Jason Wilkes',['boone','ucsb','alberta']),
+                          ('Jason Mullis',['river']), ('Appalachian Pearson',['boone']),
+                          ('Jason Pearson',['boone','chapel']),('Rob Waterloo',[])]:
+        search.fill(text)
+        assert fights.evaluate_all('bs=>bs.map(b=>b.dataset.chapter.slice(5))') == expected, text
+        assert p.get_by_text('No matching campus battles.').is_visible() == (not expected)
+    search.fill('UNC Pearson')
+    search.press('Enter')
+    assert p.evaluate("document.activeElement.dataset.chapter==='dean-chapel'")
     p.locator('[data-chapter=dean-chapel]').tap()
     picker = p.locator('.six-student select')
     assert picker.locator('option').count() >= 3
+    assert picker.input_value()=='pearson'
     picker.select_option('judy')
     p.clock.fast_forward(350)
     p.locator('.six-confirm [data-accept]').tap()
