@@ -71,7 +71,7 @@ To bring someone into the family world, [send an invitation](#joining-ancestral)
 
 Look for each other in the same place on the same game date. Choose **Walk to** for directions. When someone closes the game, their character returns to their usual routine. A lost connection can take about eight seconds plus the next check. The household follows Austin time on both devices. Each person can still take a separate trip through time.
 
-Plant something together. One of you can water it and the other can pick it tomorrow. Trees, grass, stones and the bench belong to the same yard. Your bag, energy, notes and individual saves stay separate. A memory gets a star once you both agree. Tap the star to read it again. The last 40 entries and up to 60 agreed memories stay in the book.
+Plant something together. One of you can sow a crop and the other can harvest it a minute later. Trees, grass, stones and the bench belong to the same yard. Your bag, energy, notes and individual saves stay separate. A memory gets a star once you both agree. Tap the star to read it again. The last 40 entries and up to 60 agreed memories stay in the book.
 
 Reopen the same app or browser profile to return. Keep the app data on both devices. An exported solo save does not include the key. In an older two-player story, **My key → Pause sharing** lets you visit your own garden. **End shared world** deletes the shared garden and book for both people. Closing the app never ends the world.
 
@@ -146,13 +146,16 @@ Walk up to a door and press **A** to enter. Read the sign beside it to see who l
 
 ### One small thing to do
 
-The phone starts in your hand. **ZL / ZR** cycle the belt. **Y** uses the selected tool. **A** talks, opens doors and interacts. Tap a tool and tap a target to walk over and use it. Face a rock and press Y with the pickaxe to break it immediately. The motion and impact play on the map.
+The phone starts in your hand. **ZL / ZR** cycle the belt. **Y** uses the selected tool. **A** talks, opens doors and interacts. Tap a tool and tap a target to walk over and use it. Face a rock and swing the pickaxe with Y. Each hit shows how many more it takes. The motion and impact play on the map.
 
 On a keyboard use the arrow keys or **WASD** to walk and **C** or **Y** to use a tool. Use `[`, `]` or the mouse wheel to change tools. **1–6** select the axe, pickaxe, can, sickle, line or seeds. **7** opens your bag, **8** selects the card and **9** selects the phone. Tab and Shift+Tab highlight destinations. Enter walks to one.
 
-- Use the axe on a tree, the pickaxe on a rock or the sickle on tall grass. The backpack counts what you keep. Use four wood and two stone to make the bench beside the house. Try sitting there with somebody.
-- Tap a packet dropped by YHWH or walk over it. The cloud brings carrots, wildflowers, sunflowers, beans, pumpkins, turnips and tomatoes. They grow year-round. See the varieties in **Backpack**. If you run out, select **Seeds** and tap an empty bed to call YHWH.
-- Select **Seeds**, tap one of the six empty beds and choose a crop. Water once, wait for a sprout, then harvest with the sickle after about a minute or the next farm day. The pond and well refill your can. A sunflower you grow can go in the memorial garden.
+- Chop trees, furniture and fences with the **axe**. A maple bench takes three hits and gives three wood. With the **pickaxe**, a loose sandstone rock might take a single hit, a granite headstone seven. Each hit costs one energy. Strength increases at 24 and 80 successful wood or stone hits. Partial work survives a trip away.
+- The **sickle** cuts tall grass for your bag. Use the **pickaxe** to strip a marked tuft instead, then **hoe** the exposed dirt. Look along the streets of any city. Roads and floors stay intact. The six beds beside the pond are ready to plant.
+- Walk over YHWH’s packets or tap them. His 18 varieties include wheat, corn, soybeans, millet, rice, strawberries and wildflowers. Check **Backpack** for your supply. If you run out, tap a bed with **Seeds** to call him.
+- Tap a bed with **Seeds** to compare harvest times. Press **Y** to repeat the last crop while supplies last. Try corn in Changchun or strawberries in Santa Barbara. The six shared beds always take a minute. The growing time follows the bed when you travel.
+- Rain takes care of outdoor crops except in Salt Lake City’s dry basin. Water dry beds and indoor pots once. Refill at a pond, well or rain barrel. Harvest with the sickle. A sunflower can go in the memorial garden.
+- Build a bench beside the house with four wood and two stone. Sit there with a friend or take it apart with the axe.
 - At the pond, cast your line. Pull when the float goes under. Take a breather from the backpack whenever you get tired.
 
 Nothing in the yard earns cash or blocks a story. The laptop at a restaurant still has a career feed. In **Auto**, the full belt comes out on the farm and folds up when you go inside. Tap the latch to show or tuck away tools.

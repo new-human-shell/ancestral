@@ -104,9 +104,11 @@ window.FarmCampuses=(()=>{
       stamp('tree',x,90+noise(x,0)%9,1);flowers(x-14,103,7);
     }
     for(const x of [133,427]){
-      e(x+18,295,27,4,shade);
-      for(const u of [x,x+36])r(u,276,4,19,brown);
-      for(const v of [273,278,284])box(x-3,v,46,6,clay,brown,sand);
+      if(window.FarmMaterials?.prop('bench',x+20,294,{block:'bench',target:x===133?'school-bench':undefined,w:46,h:22,label:'School bench'})!==false){
+        e(x+18,295,27,4,shade);
+        for(const u of [x,x+36])r(u,276,4,19,brown);
+        for(const v of [273,278,284])box(x-3,v,46,6,clay,brown,sand);
+      }
       flowers(x+41,297,5);
     }
     const high=id==='hoggard';

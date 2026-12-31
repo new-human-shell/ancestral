@@ -212,8 +212,12 @@ window.FarmEscondidoArt=(()=>{
       const x=581+noise(4,j)%133,y=307+noise(6,j)%95;
       r(x,y,2,2,j%3?'#8eae54':'#c4cc6a');
     }
-    orangeTree(a,666,364);a.flowers(605,392,7);a.flowers(680,378,5);pot(a,537,333);pot(a,553,325,1);
-    box(525,409,79,21,wood,walnut,gold);r(529,417,70,2,honey);r(533,430,6,6,oak);r(592,430,6,6,oak);
+    if(globalThis.FarmMaterials?.prop('tree',666,364,{block:'branch',w:84,h:101,material:'orange'})!==false)orangeTree(a,666,364);
+    else{citrus(a,657,363);citrus(a,675,358);}
+    a.flowers(605,392,7);a.flowers(680,378,5);pot(a,537,333);pot(a,553,325,1);
+    if(globalThis.FarmMaterials?.prop('bench',564,437,{block:'bench',target:'bench',w:79,h:28,label:'Garden bench'})!==false){
+      box(525,409,79,21,wood,walnut,gold);r(529,417,70,2,honey);r(533,430,6,6,oak);r(592,430,6,6,oak);
+    }
     for(const [x,y] of [[122,105],[359,63],[610,115],[198,347],[425,331]]){
       f([[x-19,y],[x+4,y],[x+68,y+37],[x+32,y+37]],t.night?'#b3caff33':'#fff7b235');
     }

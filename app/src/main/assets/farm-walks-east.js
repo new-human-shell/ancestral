@@ -218,7 +218,10 @@ window.FarmWalksEast=(()=>{
     ground(a,snow);
     // Split shakes, courses of timber and the millrace.
     river(a,101,118,t);r(0,116,280,2,'#627977');
-    for(const u of [7,37,66,210,236,275])fir(u,116,57+n(u,13)%39);
+    for(const u of [7,37,66,210,236,275]){
+      const h=57+n(u,13)%39;
+      if(window.FarmMaterials?.prop('pine',u,116,{w:30,h})!==false)fir(u,116,h);
+    }
     box(84,52,68,54,red,wood,wheat);
     for(let x=86;x<152;x+=5){r(x,54,1,51,'#893236');r(x+1,55,1,48,'#df6648');}
     box(129,27,11,31,oak,ink,wheat);
@@ -234,6 +237,7 @@ window.FarmWalksEast=(()=>{
     r(145,72,55,5,wood);r(148,72,52,1,light);r(190,77,9,28,'#77bacc');r(195,77,3,29,white);
     for(const [w,color] of [[27,ink],[25,oak],[23,wheat],[21,wood],[19,'#473841']])e(166,86,w,w,color);
     for(const x of [2,34,75,218,261]){
+      if(window.FarmMaterials?.prop('rock',x+7,122,{w:24,h:10,size:.3,label:'River stones'})===false)continue;
       for(let k=0;k<3;k++){
         const v=116+k%2*3,u=x+k*7;
         e(u,v,5,3,'#455764');e(u,v-2,4,2,snow?white:'#84927f');
@@ -327,6 +331,7 @@ window.FarmWalksEast=(()=>{
     shop(a,t,8,105,78,'#28695d','MILL');shop(a,t,210,105,65,red,'YARN');
     deck(a,110,'#d6b396','#98796c','#f7d5ab');railing(a,117,'#388374');
     for(const x of [12,49,208,246,275]){
+      if(window.FarmMaterials?.prop('tree',x,118,{w:30,h:49})===false)continue;
       r(x-2,87,5,31,wood);line(x,103,x+11,86,wood,2);line(x,98,x-11,86,wood,2);
       brushwood(a,x,86,17,greens,x);
       brushwood(a,x,81,12,t.month<4?[wood,'#cc596b','#f99798',white]:[wood,'#af4c34','#f88b34',gold],x);
@@ -340,6 +345,7 @@ window.FarmWalksEast=(()=>{
     }
     const lamps=[lamp(a,74,123),lamp(a,192,123)];
     for(const x of [17,223]){
+      if(window.FarmMaterials?.prop('planter',x+13,179,{block:x===17?'planter-l':'planter-r',w:30,h:25})===false)continue;
       stamp('planter',x+13,179);blossoms(a,x,161,9,['#e05067',white,gold]);
     }
     r(0,183,280,64,'#64a14a');r(0,182,280,4,'#966c53');r(0,181,280,2,light);
@@ -443,9 +449,13 @@ window.FarmWalksEast=(()=>{
       blossoms(a,x,224+n(x,6)%18,6,['#dd433d',gold]);
     }
     for(const x of [19,254]){
+      if(window.FarmMaterials?.prop('tree',x,116,{w:48,h:89})===false)continue;
       r(x-6,68,12,48,wood);line(x,90,x-20,70,wood,5);line(x,92,x+22,71,wood,4);
       for(let i=-1;i<=1;i++)brushwood(a,x+i*22,69+Math.abs(i)*8,24,greens,x+i);
       brushwood(a,x,56,30,greens,x);
+    }
+    for(const [kind,x,y,size] of [['limestone',56,181,.5],['sandstone',172,184,.35],['granite',201,181,.6]]){
+      if(window.FarmMaterials?.prop(kind,x,y,{w:18,h:14,size})!==false)FarmTown.creekStone({rect:r,ellipse:e},{kind,x,y});
     }
     // Guitar leaning against the rail.
     const x=118;

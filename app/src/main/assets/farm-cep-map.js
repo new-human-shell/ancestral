@@ -247,7 +247,9 @@ window.FarmCepMap=(()=>{
       const y=151+16*j;
       r(137-j,y,39+2*j,1,j%2?cream:honey);r(148+j,y+7,4,1,gold);
     }
-    for(const [x,y,h] of [[26,150,96],[278,146,98],[428,146,88]])palm(a,x,y,h);
+    for(const [x,y,h] of [[26,150,96],[278,146,98],[428,146,88]]){
+      if(window.FarmMaterials?.prop('tree',x,y,{w:18,h:h+20,label:'Palm'})!==false)palm(a,x,y,h);
+    }
     const terracotta='#da6943',stucco='#ffe3ae';
     r(44,57,224,93,brown);r(47,58,218,88,stucco);r(48,132,216,14,'#c67d54');
     r(52,65,209,4,'#db965d');
@@ -305,7 +307,7 @@ window.FarmCepMap=(()=>{
       e(x,140,20,10,pine);e(x-3,136,18,8,leaf);e(x+1,133,12,5,lime);
     }
     for(const x of [297,411]){e(x,120,11,34,pine);e(x-3,112,7,29,teal);r(x-2,145,5,13,brown);}
-    if(grave){
+    if(grave&&window.FarmMaterials?.prop('granite',356,181,{key:'john-grave',block:'grave',w:69,h:60,label:'Headstone'})!==false){
       e(356,179,40,7,'#3b815f');e(356,142,29,20,slate);e(355,142,26,18,stone);
       box(327,142,59,35,stone,slate,silver);r(328,140,55,6,stone);r(330,144,51,27,silver);
       text(356,133,'JOHN',navy);text(356,151,'NOV 10 2023',navy);
@@ -314,6 +316,7 @@ window.FarmCepMap=(()=>{
       look('grave','John’s stone',356,181,69,60,15);
     }else{
       for(let j=0;j<21;j++)bloom(p,330+FarmArt.noise(j,3)%53,150+FarmArt.noise(j,4)%26,j%2?paper:pink);
+      if(grave)look('grave','Flowers for John',356,181,69,34,0);
     }
     box(209,169,70,22,oak,brown,honey);r(211,172,66,14,brown);
     for(let j=0;j<26;j++)bloom(p,214+FarmArt.noise(j,5)%61,162+FarmArt.noise(j,6)%18,[red,cream,pink,plum][j%4]);

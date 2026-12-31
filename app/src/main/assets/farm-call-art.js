@@ -43,9 +43,11 @@ window.FarmCallArt=(()=>{
     }
     for(let j=0;j<8;j++)r(177+j*8,209,5,36,t.night?'#58617a':'#98a5ac');
     // A well-used bench outside the doors.
-    for(let j=0;j<3;j++)box(41,186+j*6,59,6,rust,ink,orange);
-    box(39,202,63,9,rust,ink,orange);
-    r(44,211,4,8,ink);r(94,211,4,8,ink);
+    if(window.FarmMaterials?.prop('bench',71,219,{block:'sit',target:'sit',w:63,h:33,label:'Bench'})!==false){
+      for(let j=0;j<3;j++)box(41,186+j*6,59,6,rust,ink,orange);
+      box(39,202,63,9,rust,ink,orange);
+      r(44,211,4,8,ink);r(94,211,4,8,ink);
+    }
     const x=324,y=111;
     for(let i=0;i<4;i++){
       r(x-4+i,y-39-i,9,40,pine);e(x-7+i*4,y-35,19,19,i%2?pine:aqua);

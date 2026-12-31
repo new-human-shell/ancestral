@@ -5,10 +5,9 @@ Object.assign(FarmKeepsakes,(()=>{
   const {get,show,scene,fine,text,group}=FarmPage;
   const cash=()=>state.farm?.coins??1000;
   const pantry=()=>state.farm?.pantry||[];
-  const names={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',turnip:'Turnip',sunflower:'Sunflower',
-    bean:'Bean',carrot:'Carrot',wild:'Wildflowers',pumpkin:'Pumpkin',tomato:'Tomato',
+  const names={wood:'Wood',stone:'Stone',grass:'Grass',fish:'Fish',...FarmYard.crops,
     firewood:'Firewood',smoked:'Smoked fish',soup:'Garden soup',bunch:'Field bouquet'};
-  const prices={wood:2,grass:1,fish:5,turnip:4,sunflower:5,bean:3,carrot:4,wild:2,pumpkin:8,tomato:4,
+  const prices={...Object.fromEntries(Object.keys(FarmYard.crops).map(k=>[k,5])),wood:2,grass:1,fish:5,turnip:4,sunflower:5,bean:3,carrot:4,wild:2,pumpkin:8,tomato:4,
     firewood:7,smoked:15,soup:20,bunch:12};
   const back=['Back to the backpack',()=>FarmYard.pack(),'pack'];
   function buy(items,price){

@@ -242,14 +242,16 @@ window.FarmWilmingtonLoft=(a,berth)=>{
     }
     look('wilm-blocks',111,176,'Farm animal blocks','A cow under a pig under a chicken. The chicken has a very good view.',box(97,146,26,25));
     // Folded sleepwear on the black bench. Narrow stripes on the blanket.
-    shadow(152,136,54);frame(151,103,54,33,dark);
-    r(152,104,52,17,'#383344');r(153,121,50,1,'#544553');
+    if(window.FarmMaterials?.prop('bench',178,139,{block:'bench',w:54,h:36,label:'Window bench'})!==false){
+      shadow(152,136,54);frame(151,103,54,33,dark);
+      r(152,104,52,17,'#383344');r(153,121,50,1,'#544553');
+      block('bench',151,115,54,24);front(151,140,54,37);
+    }
     for(let i=0;i<6;i++)r(154,123+i*2,16,1,i%2?'#c1bab2':'#8f8997');
     for(const [x,y,c] of [[155,107,cream],[171,110,'#c67b6f'],[185,106,navy],[190,112,ivory],[163,115,sky]]){
       round(x,y,11,6,c);r(x+3,y+1,6,1,'#fff3cf73');r(x+1,y+4,8,1,shade);
     }
     round(173,128,26,12,'#b59381');round(174,127,24,11,ivory);r(178,129,17,2,cream);
-    block('bench',151,115,54,24);front(151,140,54,37);
     detail('bench',177,148,'Clothes by the window',150,102,56,39);
     // Picture books lying askew at the end of the bench.
     f([[131,162],[140,148],[160,157],[151,171]],blue);

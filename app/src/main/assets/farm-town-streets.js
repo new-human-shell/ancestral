@@ -145,12 +145,16 @@ window.FarmTownStreets=(()=>{
     const fish=sites.find(s=>s.id==='hyderabad-fish');
     if(fish&&FarmDogs.day(t)>=20120401)fish.name='FISH BUILDING';
     const key=[c.id,t.year,t.month,t.day,t.minutes,t.night,t.christmas].join('/');
-    if(last?.key!==key){
+    // A playable visit needs fresh tool targets, including when only
+    // one prop has changed since the previous walk through the square.
+    let scene=last;
+    if(scene?.key!==key||window.FarmMaterials?.collecting){
       const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
       const a=FarmPlacesArt.kit(canvas);
-      last={key,canvas,...FarmJunction.square(a,c,t,layout)};
+      scene={key,canvas,...FarmJunction.square(a,c,t,layout)};
+      if(!window.FarmMaterials?.collecting)last=scene;
     }
-    const {canvas,move}=last,blocks=last.blocks.slice();
+    const {canvas,move}=scene,blocks=scene.blocks.slice();
     const traffic=c.id==='wilmington'&&FarmWilmingtonCars.street(t,w,spawn.y);
     const targets=sites.map(({x,y,id,name,kind,to})=>{
       const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
@@ -170,7 +174,7 @@ window.FarmTownStreets=(()=>{
         // leaving the lower edge clear for the landscape Select/Start pair.
         hitbox:{x:Math.max(0,Math.min(w-76,x-38)),y:y-(dy>0?31:24),w:76,h:38}});
     }
-    return {name:c.place,w,h,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
+    return {name:c.place,w,h,avenues:layout.avenues,streets:layout.streets,targets,blocks,spots:{},seats:[],spawn,bounds:{x:6,y:87,w:w-12,h:h-94},
       paint(d,p,clock,now){d.drawImage(canvas,0,0);move(p,clock,now);if(traffic)traffic(d,clock);}};
   }
   return {make,plan};

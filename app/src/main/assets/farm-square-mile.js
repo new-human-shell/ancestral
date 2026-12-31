@@ -379,7 +379,12 @@ window.FarmSquareMile=(()=>{
       pane(48);pane(193);
       for(const x of [79,133,187]){box(x-12,10,24,42,walnut,ink,amber);r(x-1,16,3,26,steel);r(x-7,35,15,3,brass);r(x,38,1,8,paper);}
       sign(140,49,'THE KEYS',wine);
-      for(const x of [48,225]){box(x-15,65,30,96,iron,ink,steel);for(let y=71;y<160;y+=9)r(x-14,y,28,2,slate);block('stone',x-15,72,30,90);}
+      for(const x of [48,225]){
+        if(window.FarmMaterials?.prop('limestone',x,162,{block:'stone',w:30,h:97,size:2,label:'Pillar'})===false)continue;
+        box(x-15,65,30,96,iron,ink,steel);
+        for(let y=71;y<160;y+=9)r(x-14,y,28,2,slate);
+        block('stone',x-15,72,30,90);
+      }
       desk(140,119,66);stop('raven','A pocket full of keys',140,129,107,74,66,45);
       motion.push((b,n)=>{
         const x=137+Math.round(Math.sin(n)*9);

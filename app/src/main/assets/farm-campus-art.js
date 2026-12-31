@@ -11,6 +11,7 @@ window.FarmCampusArt=(()=>{
     a.r(x-2,y-4,5,9,c);a.r(x-1,y-2,3,5,cream);
   }
   function pine(a,x,y,k=1){
+    if(globalThis.FarmMaterials?.prop('pine',x,y,{w:38*k,h:61*k,size:1.5*k})===false)return;
     const {r,e,f}=a;
     e(x,y,19*k,5*k,'#22204c38');r(x-2*k,y-21*k,5*k,23*k,plum);
     for(let i=0;i<3;i++){
@@ -22,6 +23,7 @@ window.FarmCampusArt=(()=>{
     }
   }
   function palm(a,x,y){
+    if(globalThis.FarmMaterials?.prop('tree',x,y+4,{w:34,h:99,label:'Palm'})===false)return;
     const {r,e,f,line}=a;
     e(x,y,15,5,'#a76c4f6a');
     for(let i=0;i<16;i++){

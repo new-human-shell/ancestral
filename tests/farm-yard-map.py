@@ -29,7 +29,7 @@ def run(browser):
     def stand(x,y):
         page.evaluate("([x,y])=>FarmGame.standWhere({scene:'outside',x,y,face:'up'})",[x,y])
         page.clock.run_for(150)
-    def tap(x,y):
+    def tap(x,y,wait=2500):
         c=farm.data(page)['camera']
         rect=page.locator('#farm-canvas').bounding_box()
         u=rect['x']+(x-c['x'])*rect['width']/c['w']
@@ -37,7 +37,7 @@ def run(browser):
         target=page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id",[u,v])
         assert target=='farm-canvas',(x,y,u,v,target)
         page.touchscreen.tap(u,v)
-        page.clock.run_for(2500)
+        page.clock.run_for(wait)
         assert not errors,errors
     def screenshot(tag):
         if os.getenv('YARD_SHOTS'):
@@ -66,7 +66,12 @@ def run(browser):
         return any(b['key']==kind and b['x']<=x<b['x']+b['w'] and b['y']<=y<b['y']+b['h']
                    for b in farm.data(page)['blocks'])
     assert blocked('tree',-84,76)
-    tap(-84,63)
+    for hit in range(1,5):
+        tap(-84,63,2500 if hit==1 else 600)
+        assert bag()['energy']==12-hit
+        if hit<4:
+            assert blocked('tree',-84,76) and 'tree:-84:81' in targets()
+            assert not bag()['stuff'].get('wood')
     assert bag()['stuff']['wood']==3 and 'tree:-84:81' not in targets()
     assert not blocked('tree',-84,76)
     stand(-84,76)
@@ -75,6 +80,9 @@ def run(browser):
     tool('pick')
     assert blocked('rock',-77,220)
     tap(-77,217)
+    assert blocked('rock',-77,220) and bag()['energy']==7 and not bag()['stuff'].get('stone')
+    tap(-77,217,600)
+    assert bag()['energy']==6
     assert bag()['stuff']['stone']==2 and not blocked('rock',-77,220)
     tool('sickle')
     tap(-45,169)
@@ -84,9 +92,17 @@ def run(browser):
     tool('seeds')
     tap(10,175)
     pick('bean')
+    assert bag()['plots']['soil:10:181']['wet'] and bag()['water']==5
+    # An indoor planter still needs the can.
+    page.evaluate("FarmGame.standWhere({scene:'inside',house:'home',map:'rabbit',x:22,y:127,face:'up'})")
+    page.clock.run_for(150)
+    tap(21,105)
+    pick('carrot')
+    assert not bag()['plots']['plot:rabbit:21:110'].get('wet')
     tool('can')
-    tap(10,175)
-    assert bag()['water']==4 and bag()['plots']['soil:10:181']['crop']=='bean'
+    tap(21,105)
+    assert bag()['water']==4 and bag()['plots']['plot:rabbit:21:110']['wet']
+    assert bag()['plots']['soil:10:181']['crop']=='bean'
     # The west bank is blocked. Tapping the pond sends the player to the shore.
     stand(55,151)
     tap(118,190)
@@ -99,9 +115,14 @@ def run(browser):
     page.clock.run_for(650)  # cast animation lands before the pull prompt
     assert page.locator('[data-choice="pull"]').count()==1
     pick('leave')
+    page.locator('.yard-belt button[data-tool="pack"]').tap()
+    pick('rest')
+    assert bag()['energy']==12
     stand(135,143)
     tool('axe')
-    tap(166,86)
+    for hit in range(1,6):
+        tap(166,86,2500 if hit==1 else 600)
+        assert bag()['energy']==12-hit
     assert bag()['stuff']['wood']==6
     tap(94,126)
     pick('build')
@@ -112,6 +133,14 @@ def run(browser):
     page.clock.run_for(300)
     assert blocked('bench',94,126) and 'rock:-77:225' not in targets()
     assert 'tree:-84:81' not in targets() and 'grass:-45:178' not in targets()
+    # The completed bench can be chopped back into wood and rebuilt later.
+    stand(94,150)
+    tool('axe')
+    for hit in range(1,4):
+        tap(94,126,1200 if hit==1 else 600)
+        assert blocked('bench',94,126)==(hit<3)
+        assert bag()['stuff']['wood']==(2 if hit<3 else 5)
+    assert not bag()['built'] and 'bench:94:130' in targets()
     page.evaluate('FarmDay.visit()')
     page.clock.run_for(150)
     assert farm.data(page)['visiting'] and not targets() and not page.locator('.yard-belt').is_visible()

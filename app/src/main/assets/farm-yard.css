@@ -81,3 +81,8 @@ b.calling-face{display:grid;place-items:center;font:64px 'Ancestral Pixel',serif
 .yard-storage>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:5px}
 .yard-storage button{display:grid;justify-items:center;text-align:center;align-content:center;gap:2px;min-height:64px;padding:4px;font:18px/1 var(--farm-pixel)}
 .yard-storage canvas{width:30px;height:30px;image-rendering:pixelated}
+
+/* Keep the crop and its local harvest time together while comparing seeds. */
+.yard-varieties{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:6px;margin-top:9px}
+.yard-varieties .life-option{min-height:54px;padding:6px 8px;line-height:1.15}
+.yard-varieties small{font-size:14px}

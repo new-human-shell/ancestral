@@ -320,6 +320,7 @@ window.FarmExchangeArt=(()=>{
       case 'dock':stairs(a,x,y,'WHITEHALL');break;
       case 'ihop':shop(a,x,y,'IHOP',marine);break;
       case 'seat':
+        if(window.FarmMaterials?.prop('bench',x,y,{block:'seat',target:'seat',w:86,h:39,label:'Ferry bench'})===false)break;
         for(const i of [-34,28])box(x+i,y-32,8,32,ink);
         box(x-39,y-39,78,18,oak,plum,gold);box(x-43,y-18,86,10,copper,plum,amber);break;
       case 'wake':

@@ -57,6 +57,7 @@ window.FarmWalksFar=(()=>{
     }
   }
   function tree(a,x,y,s,colors){
+    if(y>=112&&y<=125&&window.FarmMaterials?.prop('tree',x,y,{w:s*2,h:s*3})===false)return;
     const {r,line,e}=a;
     e(x,y,s,3,shadow);
     r(x-3,y-2*s,7,2*s,ink);r(x-2,y-2*s,5,2*s,oak);r(x-2,y-s,1,s-2,'#cb8241');

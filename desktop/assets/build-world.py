@@ -41,12 +41,11 @@ def world():
     for key in mix:
         yield "{" + literal(key) + "," + literal(names[key]) + "},"
     yield "};"
-    capacity = int(re.search(r"capacity\s*=\s*(\d+)", yard)[1])
     minute = int(re.search(r"minute\s*=\s*(\d+)", yard)[1])
     sprout = int(re.search(r"ms\s*>=\s*(\d+)\s*\?\s*'sprout'", yard)[1])
-    if not (0 < capacity < 100 and 0 < sprout < minute and minute % 1000 == sprout % 1000 == 0):
-        raise ValueError("Unexpected FarmYard watering rules")
-    yield f"enum {{ CAN = {capacity}, SPROUT_SEC = {sprout // 1000}, RIPE_SEC = {minute // 1000} }};"
+    if not (0 < sprout < minute and minute % 1000 == sprout % 1000 == 0):
+        raise ValueError("Unexpected FarmYard growth timers")
+    yield f"enum {{ SPROUT_SEC = {sprout // 1000}, RIPE_SEC = {minute // 1000} }};"
 
     worth = book("farm-day-worth-text.js")
     letters = book("farm-on-time-text.js")

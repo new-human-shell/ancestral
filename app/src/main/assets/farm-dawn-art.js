@@ -101,7 +101,8 @@ window.FarmDawnArt=(()=>{
     line(x,y,x-width,y-6,c,2);line(x-width,y-6,x-width-5,y-2,c);
     line(x,y,x+width,y-5,c,2);line(x+width,y-5,x+width+5,y-1,c);
   }
-  function tree(a,x,y,sz,env,fruit=false){
+  function tree(a,x,y,sz,env,fruit=false,material){
+    if(y<H&&window.FarmMaterials?.prop('tree',x,y,{w:sz*.8,h:sz+15,material,label:fruit?'Pear':undefined})===false)return;
     const {r,e,f,line}=a,t=tones(env),z=sz/52;
     const u=round(x),v=round(y),len=shadow(env)*z;
     e(u+len*.42,v+1,sz*.43,5,'#2d284655');
@@ -192,6 +193,9 @@ window.FarmDawnArt=(()=>{
       for(const x of [172,281])for(let y=102;y<299;y+=9)e(x,y,7,7,soil[y%3]);
       bridge(a,191,env);
       for(const x of [176,276])for(const y of [142,263])reeds(a,x,y,pine,4);
+      for(const [kind,x,y,size] of [['sandstone',161,129,.35],['limestone',291,149,.5],['granite',289,247,.6]]){
+        if(window.FarmMaterials?.prop(kind,x,y,{w:18,h:14,size})!==false)FarmTown.creekStone({rect:r,ellipse:e},{kind,x,y});
+      }
     }else if(k==='reed'||k==='hide'){
       lake(a,0,82,W,83,env);
       for(let i=0;i<27;i++)reeds(a,n(5,i)%W,159+n(i,2)%8,soil[i%2]);
@@ -204,7 +208,7 @@ window.FarmDawnArt=(()=>{
       rail(a,39,102,109,env);rail(a,292,102,116,env);
       for(let j=0;j<4;j++){r(195,163+j*11,64,3,oak);r(195,164+j*11,64,1,sand);}
     }else if(k==='wood'){
-      for(let x=9;x<W;x+=34)tree(a,x,100+n(x,32)%7,47+n(13,x)%25,env);
+      for(let x=9;x<W;x+=34)tree(a,x,100+n(x,32)%7,47+n(13,x)%25,env,false,'cedar');
       for(let j=0;j<6;j++){
         const x=60+j*64;
         f([[x,42],[x+14,41],[x-9,253],[x-63,269]],'#ffdf921d');
@@ -339,6 +343,9 @@ window.FarmDawnArt=(()=>{
         e(x+15,y-36,7,12,wood);e(x+15,y-36,5,10,bark);
         if(Math.floor(z*.4)%3===0)r(x+22,y-46,3,3,light);
       }
+    }else if(t.pic==='blanket'){
+      box(x-22,y-13,44,17,teal,deep,sage);
+      for(let j=-18;j<=18;j+=6)r(x+j,y-12,2,15,sage);
     }else if(t.pic==='bench'){
       for(const j of [-17,17])r(x+j-2,y-25,5,25,bark);
       for(let j=0;j<3;j++)box(x-24,y-25+6*j,48,6,wood,bark,sand);
@@ -361,7 +368,11 @@ window.FarmDawnArt=(()=>{
   }
   function scene(k,v,targets,animals,permitted){
     const src=base(k,v),b=FarmPlacesArt.kit(src),reduced=still();
-    for(const t of targets)if(t.kind==='portal')object(b,t,v,0);
+    for(const t of targets){
+      if(t.kind==='portal')object(b,t,v,0);
+      // A blanket keeps the listening spot usable after chopping the seat.
+      if(t.pic==='bench'&&window.FarmMaterials?.prop('bench',t.x,t.y-6,{block:t.id,w:52,h:25})===false)t.pic='blanket';
+    }
     let a;
     return function(d,p,clock,time,sprites){
       a??=FarmPlacesArt.kit(d.canvas);d.drawImage(src,0,0);

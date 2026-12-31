@@ -254,7 +254,8 @@ window.FarmMallFront=(()=>{
   }
   function make(t){
     const a=aKit(w,h),decor=aKit(w,h);front(a,t);
-    directory(decor);basin(decor,t);
+    const fountain=window.FarmMaterials?.prop('granite',305,218,{block:'fountain',w:66,h:44,size:1.6,label:'Wishing fountain'})!==false;
+    directory(decor);if(fountain)basin(decor,t);
     const spawn={x:200,y:219};
     const targets=[
       {kind:'portal',id:'exit',to:'food-row',dir:'down',label:'Back to Food Row',x:200,y:253,
@@ -266,12 +267,12 @@ window.FarmMallFront=(()=>{
     look('display','The shop window',59,153,13,66,93,79);
     look('trainers','Window of sneakers',341,153,295,66,93,79);
     look('directory','Mall directory',93,226,71,177,45,42);
-    look('fountain','Wishing fountain',305,228,272,168,65,53);
+    if(fountain)look('fountain','Wishing fountain',305,228,272,168,65,53);
     const blocks=[
       {key:'directory',x:73,y:203,w:41,h:15},
-      {key:'fountain',x:273,y:191,w:64,h:27},
       ...[4,334].map(x=>({key:'flowers',x,y:201,w:62,h:19}))
     ];
+    if(fountain)blocks.push({key:'fountain',x:273,y:191,w:64,h:27});
     FarmWilmingtonCars.parking('mall',t,decor.d,blocks,targets);
     const seats=[{x:129,y:194,face:'left',fixed:true},
       {x:242,y:183,path:[{x:241,y:182},{x:326,y:171},{x:289,y:168}]}];
@@ -281,7 +282,7 @@ window.FarmMallFront=(()=>{
       paint(d,p,n,now,sprites,player){
         d.drawImage(a.d.canvas,0,0);
         if(!moving)n=0;
-        const foreground=()=>{d.drawImage(decor.d.canvas,0,0);water(p,n);};
+        const foreground=()=>{d.drawImage(decor.d.canvas,0,0);if(fountain)water(p,n);};
         if(sprites)sprites.push({y:219,draw:foreground});else foreground();
         const atDoor=player&&Math.abs(player.x-mid)<25&&player.y<181;
         glass(p,atDoor?1:n,t.night);

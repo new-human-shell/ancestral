@@ -113,7 +113,7 @@ window.FarmBodegaArt=(()=>{
     box(x-24,y-10,49,7,oak,wood,gold);
     r(x-23,y-6,47,1,wood);
   }
-  function trail(a,night,memorial){
+  function trail(a,night,memorial,{east,west}){
     const {r,e,line,w,h,box,text}=a;
     bay({...a,h:95},night);
     for(let i=0;i<4;i++){
@@ -148,7 +148,9 @@ window.FarmBodegaArt=(()=>{
       bloom(a,['poppy','lupine','daisy'][i%3],x,y,1);
     }
     cottage(a,night);
-    cypress(a,389,115);cypress(a,369,107);
+    for(const [x,y] of [[389,115],[369,109]]){
+      if(window.FarmMaterials?.prop('tree',x,y,{block:'cypress',w:23,h:60,label:'Cypress'})!==false)cypress(a,x,y);
+    }
     for(const x of [8,13,398,411])for(let j=0;j<9;j++){
       const y=124+15*j;
       e(x,y,9,6,sage);e(x-2,y-3,8,4,'#79964e');bloom(a,j%3?'rosemary':'poppy',x,y,1);
@@ -160,9 +162,9 @@ window.FarmBodegaArt=(()=>{
         const x=293+5*i,y=126+noise(i,87)%4;
         e(x,y,4,3,sage);bloom(a,i%3?'rosemary':'lupine',x,y,1);
       }
-      stone(a,331,135);
-    }else bench(a,331,135);
-    bench(a,86,215);
+      if(east)stone(a,331,135);
+    }else if(east)bench(a,331,135);
+    if(west)bench(a,86,215);
     box(296,198,64,19,wood,ink,oak);box(293,192,70,14,oak,wood,honey);
     r(296,193,64,6,ink);
     for(const [i,kind] of ['poppy','daisy','lupine','rosemary'].entries())bloom(a,kind,304+i*16,197,2);
@@ -286,9 +288,9 @@ window.FarmBodegaArt=(()=>{
     shell(a,photos.jim,photos.oxford,photos.family,night);
     return d=>d.drawImage(a.d.canvas,0,0);
   }
-  function exterior(night,memorial,last){
+  function exterior(night,memorial,last,props={east:true,west:true}){
     const a=surface(420,264);
-    trail(a,night,memorial);
+    trail(a,night,memorial,props);
     return (d,p,t)=>{
       d.drawImage(a.d.canvas,0,0);
       if(memorial){

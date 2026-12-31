@@ -628,6 +628,11 @@ window.FarmNeighborsArt=(()=>{
         sheet(a,x,y-65,screen?84:62,49,screen,screen);
         if(!old&&!screen)a.sign(x,y-24,'SHOW',red);break;
       case 'bench':
+        if(window.FarmMaterials?.prop('bench',x,y,{block:key,w:64,h:36,label:'Garden bench'})===false){
+          // The green paint is still a clue in the two photographs.
+          for(const dx of [-22,18]){r(x+dx,y-4,9,3,oak);r(x+dx,y-5,7,2,teal);}
+          break;
+        }
         bench(a,x,y,old);
         if(place==='second')for(const j of [-1,1])line(x+j*20,y-64,x+j*23,y,oak,3);
         if(place==='second')for(let h=0;h<6;h++)r(x-20,y-62+10*h,40,3,caramel);

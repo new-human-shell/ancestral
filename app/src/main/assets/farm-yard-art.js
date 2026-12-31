@@ -100,6 +100,119 @@ window.FarmYardArt=(()=>{
     return c;
   }
 
+  // A mature plant has 18 pixels of soil to itself. Keep every fruit within
+  // that strip, even when adjoining squares are planted at the same time.
+  function grain(crop,r,e,f,x,y){
+    const rice=crop==='rice',millet=crop==='millet';
+    for(const s of [-1,1]){
+      f([[x,y],[x+s*8,y-11],[x+s*5,y-1]],pine);
+      f([[x+s,y],[x+s*8,y-11],[x+s*4,y-2]],rice?lime:honey);
+    }
+    for(const side of [-1,1,0]){
+      const u=x+side*5,v=y-13+Math.abs(side)*3;
+      for(let j=0;j<y-v;j++){
+        const dx=Math.round(u+(x-u)*j/(y-v));
+        r(dx-1,v+j,2,1,rice?pine:bark);r(dx,v+j,1,1,rice?lime:gold);
+      }
+      if(rice){
+        // Heavy grains bend the tips of the rice stalks.
+        for(let i=0;i<5;i++){
+          const a=u+(side||1)*(i-2),b=v-4+Math.round(i*i*.3);
+          r(a-1,b-1,2,4,'#a58342');r(a,b-1,1,3,white);r(a-1,b-1,1,2,cream);
+        }
+      }else if(millet){
+        e(u,v-3,3,5,'#582448');e(u,v-3,2,4,'#b44e54');
+        for(let i=0;i<5;i++){
+          r(u-2+i%2,v-i*2,2,1,i<2?honey:gold);r(u+1,v-i*2+1,1,1,'#f58961');
+        }
+      }else{
+        r(u,v-8,1,9,oak);
+        for(let j=0;j<3;j++)for(const s of [-1,1]){
+          const a=u+2*s,b=v-j*2+(s>0?1:0);
+          r(a,b-4,1,5,oak);r(Math.min(a,u),b-1,3,2,bark);
+          r(Math.min(a,u),b-2,3,2,s<0?gold:honey);r(a,b-3,1,2,cream);
+        }
+      }
+    }
+  }
+  function produce(crop,r,e,f,x,y,foliage){
+    if(crop==='wheat'||crop==='rice'||crop==='millet')return grain(crop,r,e,f,x,y);
+    if(crop==='corn'){
+      r(x-1,y-18,3,18,pine);r(x,y-17,1,16,lime);
+      for(const s of [-1,1]){
+        r(x+2*s,y-21,1,4,gold);r(x+s,y-19,1,2,honey);
+        const u=x+s*3,v=y-(s===1?10:7);
+        e(u,v,3,6,bark);e(u,v,2,5,honey);
+        for(let i=0;i<4;i++){
+          r(u-1,v-4+i*2,3,2,'#ffd638');r(u-1,v-4+i*2,1,1,cream);r(u+1,v-4+i*2,1,1,gold);
+        }
+        f([[x,y-1],[x+s*8,v-3],[x+s*6,v+4],[x,y]],pine);
+        f([[x,y-2],[x+s*8,v-3],[x+s*5,v+3]],lime);
+      }
+    }else if(crop==='cabbage'){
+      e(x,y-5,7,7,pine);e(x,y-6,6,5,'#9ada86');e(x-1,y-7,4,4,bud);
+      r(x-3,y-9,5,1,cream);r(x-4,y-8,2,2,cream);
+      for(const s of [-1,1]){
+        const u=x+5*s;
+        e(u,y-4,3,5,pine);e(u,y-5,2,4,'#59ae67');
+        r(u-1,y-9,3,1,'#b7f89b');
+        for(let i=0;i<4;i++)r(u-s*i,y-7+i,1,2,bud);
+      }
+      e(x,y-2,5,3,pine);e(x,y-3,4,2,'#59ae67');r(x-2,y-5,5,1,bud);
+    }else if(crop==='potato'){
+      foliage(x,y-5,-1);foliage(x,y-3,1);foliage(x,y-9,1);
+      for(const [u,v] of [[x-2,y-12],[x+3,y-9]]){
+        e(u,v,2,2,'#9c64c8');r(u-2,v,5,1,'#f8dfff');r(u,v-2,1,5,'#f8dfff');r(u,v,1,1,gold);
+      }
+      for(const [u,v] of [[x+3,y-2],[x-3,y-1]]){
+        e(u,v,4,3,bark);e(u,v,3,2,'#d28a48');
+        r(u-2,v-2,3,2,gold);r(u-2,v-2,1,1,cream);r(u,v,1,1,oak);r(u+2,v-1,1,1,bark);
+      }
+    }else if(crop==='strawberry'){
+      foliage(x,y-5,-1);foliage(x,y-7,1);foliage(x,y-2,1);
+      r(x-3,y-11,5,1,white);r(x-1,y-13,1,5,white);r(x-1,y-11,1,1,gold);
+      for(const [u,v] of [[x-4,y-5],[x+4,y-7],[x+1,y-2]]){
+        for(let i=0;i<4;i++){
+          r(u-3+i,v+i,7-2*i,2,'#80253e');
+          if(i<3)r(u-2+i,v+i,5-2*i,1,'#ff3660');
+        }
+        r(u-2,v-1,5,1,pine);r(u,v-2,1,3,lime);
+        r(u-2,v,1,1,white);r(u+1,v+1,1,1,gold);r(u,v+2,1,1,gold);
+      }
+    }else{
+      r(x-1,y-16,2,16,pine);r(x,y-16,1,13,leaf);
+      foliage(x,y-12,-1);foliage(x,y-13,1);foliage(x,y-4,1);foliage(x,y-3,-1);
+      for(const s of [-1,1]){
+        const u=x+s*4,v=y-(s>0?11:13);
+        r(Math.min(x,u),v-1,5,2,pine);r(u,v-2,1,4,lime);
+        if(crop==='pepper'){
+          e(u,v+3,3,4,ruby);e(u,v+3,2,3,red);
+          r(u-1,v+2,1,3,'#ffad53');r(u-2,v,5,1,leaf);
+          for(let i=0;i<4;i++){
+            const a=u-s*Math.round(i*.6);
+            r(a-1,v+5+i,3,3,ruby);r(a,v+5+i,1,2,red);
+          }
+        }else if(crop==='cucumber'){
+          e(u,v+5,3,6,'#183e38');e(u,v+5,2,5,'#369254');r(u-1,v+1,1,8,lime);
+          for(let i=0;i<4;i++)r(u+i%2,v+1+i*2,1,1,bud);
+          r(u-1,v+10,3,1,gold);r(u,v+9,1,3,cream);
+        }else if(crop==='pea'){
+          for(let i=0;i<3;i++){
+            const a=u+(1-i)*s,b=v+2+i*3;
+            e(a,b,3,3,pine);e(a,b,2,2,lime);r(a-1,b-1,2,2,bud);r(a-1,b-1,1,1,cream);
+          }
+          r(u-2*s,v+10,1,2,lime);
+        }else if(crop==='soybean'){
+          for(let i=0;i<3;i++){
+            const a=u+(i%2?2:-1)*s,b=v+i*4;
+            e(a,b+1,2,3,bark);e(a,b+1,1,2,'#d9b341');
+            r(a-1,b-1,2,1,cream);r(a-1,b+1,2,1,gold);
+          }
+        }
+      }
+    }
+  }
+
   function object(brush,kind,x,y,state={},n=0){
     const r=brush.rect||brush.r,e=brush.ellipse||brush.e,f=brush.poly||brush.f;
     x=Math.round(x);y=Math.round(y);
@@ -216,6 +329,8 @@ window.FarmYardArt=(()=>{
             e(u,v,4,4,ink);e(u,v,3,3,ruby);e(u-1,v-1,2,2,red);
             r(u-2,v-1,2,1,cream);r(u-2,v-3,5,1,pine);r(u,v-4,1,3,lime);
           }
+        }else if(state.crop&&state.crop!=='turnip'){
+          produce(state.crop,r,e,f,x,root,foliage);
         }else{
           foliage(x,root-8,-1);foliage(x,root-10,1);r(x-2,root-16,3,8,leaf);r(x-2,root-16,2,5,lime);
           e(x,root-4,5,5,ruby);e(x,root-4,4,4,'#ee6c88');

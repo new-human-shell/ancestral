@@ -163,7 +163,29 @@ window.FarmHands=(()=>{
     turnip:['#692953','#da69a3','#ffd5ef',
       '  ####  ',' #3322# ','#332222#','#322222#','#222221#','#221111#',' #1111# ','  ####  '],
     tomato:['#a72634','#fa5140','#ffdfa3',
-      '     ### ','  ###32# ',' #33222# ','#32232#  ','#22221#  ','#2111#   ',' ####    ']
+      '     ### ','  ###32# ',' #33222# ','#32232#  ','#22221#  ','#2111#   ',' ####    '],
+    corn:['#c5731e','#ffcc20','#fff89d',
+      ' ######  ','#333322# ','#3222222#','#3221221#',' #22221# ',' #12221# ','  #131#  ','   ###   '],
+    soybean:['#975832','#e9b94a','#fff0a8',
+      '   ####  ',' ##3332# ',' #322122#','#3221122#','#3221222#','#2222221#',' #22211# ','  #####  '],
+    rice:['#779692','#e6f7ea','#ffffff',
+      '      ## ','     #32#','    #332#','   #332# ','  #332#  ',' #332#   ',' #22#    ',' #1#     ','  #      '],
+    wheat:['#ab5228','#f49031','#ffe08a',
+      '   # #   ','  #3#2#  ','  #332#  ',' #32122# ',' #32122# ',' #22121# ','  #211#  ','   #1#   ','    #    '],
+    strawberry:['#a62058','#f45678','#ffe383',
+      '    #    ',' ##232## ','#2322232#','#3223221#',' #23212# ',' #12231# ','  #121#  ','   #1#   ','    #    '],
+    pepper:['#9e2d2b','#fc6431','#ffed7b',
+      '  ###    ',' #332#   ','#33222#  ','#32221#  ',' #2221#  ','  #221###','   #1211#','    #### '],
+    pea:['#25725a','#6ed447','#eeff85',
+      '   ###   ',' ##332## ',' #33222# ','#3322222#','#3222212#','#2222111#',' #22111# ','  #####  '],
+    millet:['#9b531f','#efac40','#fff3ba',
+      '   ##    ','  #32#   ','  #21#   ',' ##1###  ','#32##32# ','#21##21# ',' ##  ##  '],
+    cucumber:['#217d5c','#92cc5a','#edffae',
+      '      ## ','    ##32#','   #3321#','  #3321# ',' #3321#  ','#3321#   ','#221#    ',' ###     '],
+    cabbage:['#276766','#58ba90','#d6ffb0',
+      '  ####   ',' #3332## ','#3211222#','#3212321#','#3222211#',' #12122# ','  #212#  ','   ###   '],
+    potato:['#80402f','#bd7a46','#ffdc8f',
+      '   ####  ',' ##3312# ','#3322222#','#3212231#','#2222221#',' #22321# ',' #1111#  ','  ####   ']
   };
   const seedSprites={};
   function seedSprite(kind){
@@ -178,14 +200,17 @@ window.FarmHands=(()=>{
   }
   const handful=[[0,-15],[-5,-6],[5,-6]];
   const heap=[[-4,-19],[5,-19],[-8,-12],[0,-12],[8,-12],[-4,-5],[5,-5]];
+  // Four staggered rows of three still fit the original 24 × 26 pickup area.
+  const cityHeap=[[-7,-19],[0,-19],[7,-19],[-8,-14],[-1,-14],[6,-14],
+    [-7,-9],[0,-9],[7,-9],[-8,-4],[-1,-4],[6,-4]];
   function seedBag(d,p,bag,clock){
     const t=still.matches?1:Math.max(0,Math.min(1,1+(clock-bag.lands)/.85));
-    const {kinds}=bag.packet,spots=kinds.length===3?handful:heap;
+    const {kinds}=bag.packet,spots=kinds.length===3?handful:kinds.length<=heap.length?heap:cityHeap;
     p.ellipse(bag.x,bag.y,10,2,'#34243591');
     // All twelve city seeds fall. Like kinds settle together into one
     // tappable pile. Stagger the launch, keeping the original landing time.
     for(let i=0;i<(t===1?kinds.length:bag.count);i++){
-      const k=i%kinds.length,[dx,dy]=spots[k],lag=(i%3)*.065;
+      const k=i%kinds.length,[dx,dy]=spots[k%spots.length],lag=(i%3)*.065;
       const u=Math.max(0,(t-lag)/(1-lag)),arc=Math.sin(u*Math.PI);
       if(!u&&lag)continue;
       const fan=bag.count===3?[0,-12,12][i]:(i%6-2.5)*10;

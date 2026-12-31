@@ -44,15 +44,23 @@ window.FarmBodega=(()=>{
         paint:art.interior(gallery(),t.night)};
     }
     const spawn={x:210,y:191},after=memorial(t);
+    // The bench and the later headstone occupy the same spot in different years.
+    const east=window.FarmMaterials?.prop(after?'marble':'bench',331,135,
+      {block:'east',w:after?41:49,h:after?35:23,label:after?'Headstone':'Garden bench'})!==false;
+    const west=window.FarmMaterials?.prop('bench',86,215,{block:'bench',w:49,h:23})!==false;
+    const blocks=[block('house',23,83,122,41),block('cypress',365,94,15,15),
+      block('cypress',380,94,21,22),block('bed',295,193,66,24)];
+    if(east)blocks.push(block('east',309,121,44,14));
+    if(west)blocks.push(block('bench',62,197,48,18));
+    const targets=[door('exit','Family album · back to Briarwood','briarwood',210,242,spawn,180,235,60,23),
+      door('bodega-house','Eileen’s house','bodega-house',84,130,{x:84,y:148},16,22,138,103),
+      look('bodega-view','Look out over the bay',210,114,179,87,62,22),
+      look('jim-flowers','The cutting bed',328,223,292,170,72,48)];
+    if(east)targets.push(look(after?'jim-grave':'jim-bench',after?'Jim’s grave':'The garden bench',331,141,306,101,50,36));
+    else if(after)targets.push(look('jim-grave','Flowers for Jim',331,141,306,116,50,20));
+    if(west)targets.push(look('west-bench','Sit down for a while',86,221,62,192,48,23));
     return {name:'Bodega Bay · California',w:420,h:264,bounds:rect(9,108,403,146),spawn,seats:[],spots:{},
-      blocks:[block('house',23,83,122,41),block('cypress',365,94,36,22),block('east',309,121,44,14),block('bed',295,193,66,24),block('bench',62,197,48,18)],
-      targets:[door('exit','Family album · back to Briarwood','briarwood',210,242,spawn,180,235,60,23),
-        door('bodega-house','Eileen’s house','bodega-house',84,130,{x:84,y:148},16,22,138,103),
-        look('bodega-view','Look out over the bay',210,114,179,87,62,22),
-        look(after?'jim-grave':'jim-bench',after?'Jim’s grave':'The garden bench',331,141,306,101,50,36),
-        look('jim-flowers','The cutting bed',328,223,292,170,72,48),
-        look('west-bench','Sit down for a while',86,221,62,197,48,18)],
-      paint:art.exterior(t.night,after,()=>pressings(t).at(-1)?.kind)};
+      blocks,targets,paint:art.exterior(t.night,after,()=>pressings(t).at(-1)?.kind,{east,west})};
   }
   const leave=['Step away',()=>closeModal(),'leave'];
   function plate(title,height,description,copy,choices,paint,note=''){

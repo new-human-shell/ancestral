@@ -205,7 +205,10 @@ window.FarmLaJollaArt=(()=>{
     else{market(a,night);aventine(a,night);}
     if(night)r(0,0,w,h,'#19174940');
     if(!up)gardens(a,night,m);
-    for(const x of up?[9,327]:[8,119,277,409])palm(a,x,147,x===119?78:88,x<m?-4:4);
+    for(const x of up?[9,327]:[8,119,277,409]){
+      const h=x===119?78:88;
+      if(window.FarmMaterials?.prop('tree',x,147,{w:23,h:h+14,label:'Palm'})!==false)palm(a,x,147,h,x<m?-4:4);
+    }
     for(const x of [0,w-70]){
       r(x,218,70,h-218,leaf);shrubs(a,x+3,223,64);shrubs(a,x+3,237,64);
     }

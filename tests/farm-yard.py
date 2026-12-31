@@ -33,12 +33,12 @@ def run(browser):
     tool('seeds')
     use('soil:10:181')
     press('bean')
-    assert view()['stage']=='seed' and not view()['watered']
-    advance(62000)
-    assert view()['stage']=='seed'
+    assert view()['stage']=='seed' and view()['watered'] and bag()['water']==5
+    # Rain starts growth immediately. Checking a wet bed costs no water or energy.
+    before=bag()
     tool('can')
     use('soil:10:181')
-    assert bag()['water']==4 and view()['watered']
+    assert bag()==before
     advance(16000)
     assert view()['stage']=='sprout'
     advance(45000)
@@ -73,7 +73,14 @@ def run(browser):
     assert bag()==before
     page.evaluate("()=>{Storage.prototype.setItem=window.write}")
     use('rock:128:106')
-    assert bag()['stuff']['stone']==2 and bag()['energy']==10
+    assert bag()['stuff']['stone']==2 and bag()['energy']==11
+    # A granite fieldstone needs five blows at starting strength.
+    for hit in range(1,6):
+        use('rock:213:216')
+        after=bag()
+        assert after['energy']==11-hit and after['blows']==1+hit
+        assert after['stuff']['stone']==(2 if hit<5 else 4)
+        assert after['damage'].get('rock:213:216')==(hit if hit<5 else None)
     tool('pack')
     assert page.locator('.yard-counts div').filter(has_text='Bean').locator('b').inner_text()=='1' and not errors,errors
     page.close()

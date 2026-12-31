@@ -33,6 +33,7 @@ window.FarmPlacesArt=(()=>{
     }
     const stamp=(name,x,y,v=0)=>{
       const image=FarmArt.stamp(name,v);
+      if(window.FarmMaterials?.stamp(name,x,y,image)===false)return;
       d.drawImage(image,Math.round(x-image.width/2),Math.round(y-image.height+2));
     };
     const width=str=>str.length*4+2*(str.match(/[MNW]/g)||[]).length-1;
@@ -213,7 +214,7 @@ window.FarmPlacesArt=(()=>{
     d.restore();
   }
 
-  function neighborhood(a,t){
+  function neighborhood(a,t,props){
     const {w,h,r,e,f,stamp,meadow,flowers,lane,box,text,sign}=a;
     meadow(41,t.night);lane(3,160,w,160,17);
     for(let x=6;x<w;x+=45)stamp('fence',x,220);
@@ -243,8 +244,10 @@ window.FarmPlacesArt=(()=>{
     for(const x of [16,160,303,442,556])stamp('pine',x,112);
     stamp('tree',303,205);stamp('tree',447,228);
     box(180,185,6,20,walnut);sign(183,182,'NOTICE',green);
-    for(const x of [375,403])r(x,190,4,16,ink);
-    for(let j=0;j<3;j++)box(372,185+j*6,37,5,amber);
+    if(props.bench){
+      for(const x of [375,403])r(x,190,4,16,ink);
+      for(let j=0;j<3;j++)box(372,185+j*6,37,5,amber);
+    }
     for(const x of [15,207,337,463,533])flowers(x,h-14,7);
     sign(25,134,'TOWN');f([[5,140],[10,135],[10,145]],cream);
     sign(504,183,'TRAINS',teal);f([[525,185],[531,190],[525,195]],cream);
@@ -522,11 +525,12 @@ window.FarmPlacesArt=(()=>{
       if(Math.sin(c*2+i*3)>.25)r(x+noise(i,34)%(10+y)-(y>>1)-5,45+y,1+i%6,1,cream);
     }
   }
-  function garden(a,t){
+  function garden(a,t,props){
     const {r,e,box,f,line,w,h,text}=a;
     coast(a,t.night);
     // A pair of old cypresses above the water, both leaning inland.
     for(const [x,y,s] of [[10,82,1],[310,84,-1],[62,82,-1],[103,92,1],[247,92,-1]]){
+      if(window.FarmMaterials?.prop('tree',x,y,{w:30,h:58,label:'Cypress'})===false)continue;
       const dark='#244350';
       f([[x-6,y],[x-2,y-26],[x+s*11,y-51],[x+s*15,y-50],[x+4,y-26],[x+5,y]],dark);
       line(x,y-24,x-s*24,y-43,dark,4);line(x,y-33,x+s*27,y-42,dark,3);
@@ -579,13 +583,18 @@ window.FarmPlacesArt=(()=>{
       if(x%4===0)bloom(a,x%8===0?'daisy':'lupine',x,y);
     }
     // The only engraving is a first name.
-    e(177,116,35,7,'#526c4b');e(177,114,28,6,'#354752');
-    for(const [dx,dy,col] of [[0,0,'#444c59'],[-1,1,'#98958c'],[-3,2,'#eee4c8'],[-4,3,'#d6d1b8']]){
-      e(177+dx,87+dy,21,14,col);r(156+dx,87+dy,43,25,col);
+    e(177,116,35,7,'#526c4b');
+    if(props.stone){
+      e(177,114,28,6,'#354752');
+      for(const [dx,dy,col] of [[0,0,'#444c59'],[-1,1,'#98958c'],[-3,2,'#eee4c8'],[-4,3,'#d6d1b8']]){
+        e(177+dx,87+dy,21,14,col);r(156+dx,87+dy,43,25,col);
+      }
+      text(174,91,'JOHN','#4a5360');
+      text(174,100,'11-10-2023','#4a5360');
+      box(149,109,54,9,'#898d87',navy,'#ede3bf');r(152,112,46,1,'#c6c5af');
+    }else{
+      for(let i=0;i<9;i++)bloom(a,i%2?'lupine':'daisy',153+i*6,112+i%3*2);
     }
-    text(174,91,'JOHN','#4a5360');
-    text(174,100,'11-10-2023','#4a5360');
-    box(149,109,54,9,'#898d87',navy,'#ede3bf');r(152,112,46,1,'#c6c5af');
     for(const [x,y] of [[54,198],[105,209],[302,172],[38,119],[319,213]]){
       e(x,y,14,4,'#4a7752');
       for(let j=0;j<6;j++){
@@ -616,9 +625,11 @@ window.FarmPlacesArt=(()=>{
     bloom(a,'poppy',286,118);
     f([[249,102],[276,85],[303,102]],ink);f([[251,100],[276,87],[301,100]],teal);r(250,100,52,2,sky);
     a.d.restore();
-    e(244,210,38,6,'#546c47');
-    for(const u of [217,266])box(u,181,6,30,walnut);
-    for(const v of [179,187,197,201])box(210,v,69,7,'#b77448',ink,'#ffcf8c');
+    if(props.bench){
+      e(244,210,38,6,'#546c47');
+      for(const u of [217,266])box(u,181,6,30,walnut);
+      for(const v of [179,187,197,201])box(210,v,69,7,'#b77448',ink,'#ffcf8c');
+    }
     if(t.night)r(0,76,w,h-76,'#14224c6e');
     return (d,p,c)=>{
       glints(p.rect,202,c);
@@ -791,8 +802,8 @@ window.FarmPlacesArt=(()=>{
   }
   const scenes={neighborhood,grandma,briarwood:(a,t)=>farm(a,t,false),oakhurst:(a,t)=>farm(a,t,true),
     elsewhen:station,edmonton,santabarbara:santa,garden,california,apartment,trading,escondido,carolina};
-  function paint(floor,id,t,targets){
-    const a=kit(floor),motion=scenes[id](a,t);
+  function paint(floor,id,t,targets,props={stone:true,bench:true}){
+    const a=kit(floor),motion=scenes[id](a,t,props);
     const back=targets.find(q=>q.id==='exit');
     if(back.dir==='down'){
       a.sign(back.x,back.y-6,back.to==='elsewhen'?'ELSEWHEN':back.to==='grandma'?'GRANDMA':back.to==='california'?'DINER':back.to==='santabarbara'?'CAMPUS':'ROAD',teal);

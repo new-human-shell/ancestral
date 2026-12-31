@@ -36,6 +36,8 @@ def run(browser):
     assert {'invite','calls','contacts','messages','globe'}<=set(apps) and len(apps)==len(set(apps))
     shot('phone')
     tap('[data-app=contacts]')
+    # Manage private links lives on the human contact shelves.
+    tap('[data-shelf=potential]')
     press('links')
     pack={'ancestralContacts':1,'cards':[{'key':'debbie','name':'Debbie Test','phone':'555-0100'}]}
     p.evaluate('v=>receiveBackup(JSON.stringify(v))',pack)
@@ -70,11 +72,11 @@ def run(browser):
     tick(140)
     shot('pick')
     tick(380)
-    assert p.evaluate("FarmLife.get('yard',{}).stuff?.stone===2"), (day['data'](p)['player'],day['data'](p)['near'])
+    assert p.evaluate("FarmLife.get('yard',{}).stuff?.stone===2 && FarmLife.get('yard').energy===11"), (day['data'](p)['player'],day['data'](p)['near'])
     assert not p.evaluate('modal.open')
     p.keyboard.press('y')
     tick(600)
-    assert p.evaluate("FarmLife.get('yard').stuff.stone===2")
+    assert p.evaluate("FarmLife.get('yard').stuff.stone===2 && FarmLife.get('yard').energy===11")
     # From the north, the trunk used to block the blow aimed at the tree.
     p.evaluate("FarmGame.standWhere({scene:'outside',x:166,y:93,face:'down'})")
     p.keyboard.press('1')
@@ -82,9 +84,14 @@ def run(browser):
     assert p.locator('#farm-action').get_attribute('aria-label')=='Chop · Orchard tree'
     tap('#farm-action')
     assert not p.evaluate("FarmLife.get('yard').stuff.wood")
-    p.keyboard.press('y')
     tick(420)
-    assert p.evaluate("FarmLife.get('yard').stuff.wood===3")
+    for hit in range(1,6):
+        if hit>1:
+            p.keyboard.press('y')
+            tick(550)
+        yard=p.evaluate("FarmLife.get('yard')")
+        assert yard['energy']==11-hit
+        assert yard['stuff'].get('wood',0)==(3 if hit==5 else 0)
     p.evaluate("FarmDay.previewMoment(Date.UTC(2016,4,4,12,5)/60000);FarmGame.visitPlace('cep-room')")
     tap('button[data-tool=card]')
     day['walk'](p,'person','past:cep-debbie','modal',21000)

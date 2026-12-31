@@ -4,6 +4,7 @@
 window.FarmTown=(()=>{
   const ink='#532d30',cream='#ffedb4',sun='#ffd363',wood='#ad582b',leaf='#398347';
   const point=(x,y)=>({x,y});
+  const intact=(...args)=>window.FarmMaterials?.prop(...args)!==false;
   const block=(key,x,y,w,h)=>({key,x,y,w,h});
   // Hitboxes follow the visible art. The separate x/y is where the walker goes.
   const area=(x,y,w,h)=>({x,y,w,h});
@@ -29,6 +30,7 @@ window.FarmTown=(()=>{
   }
   function stamp(d,name,x,y,v=0){
     const s=FarmArt.stamp(name,v);
+    if(window.FarmMaterials?.stamp(name,x,y,s)===false)return;
     d.drawImage(s,Math.round(x-s.width/2),y-s.height+2);
   }
   function box(p,x,y,w,h,fill,edge=ink,light){
@@ -76,6 +78,33 @@ window.FarmTown=(()=>{
   // A shallow stream curves round the yard. The contact strips and the
   // painting share the bank curve, including the gap under the footbridge.
   function stream(y){return Math.round(137+7*Math.sin(y/32)+4*Math.cos(y/17));}
+  // Keep both banks clear at the footbridge. Loose stones sit on the
+  // dry lip of the bank, so even the smallest can be hit from the path.
+  function creekStones(){
+    return [['sandstone',-1,95,.35],['granite',1,68,.6],['limestone',1,111,.5],
+      ['limestone',-1,164,.5],['granite',1,182,.6],['sandstone',-1,201,.35],
+      ['limestone',1,232,.5]].map(([kind,side,y,size])=>({kind,x:stream(y)+side*22,y,size}))
+      .filter(({kind,x,y,size})=>intact(kind,x,y,{w:18,h:14,size}));
+  }
+  function creekStone({rect:r,ellipse:e},{kind,x,y}){
+    e(x,y,9,2,'#27483772');
+    if(kind==='sandstone'){
+      // A weathered slab with two visible beds.
+      e(x,y-3,8,4,'#653f38');r(x-6,y-5,13,5,'#bf6f46');
+      e(x-1,y-6,6,3,'#f0ac63');r(x-5,y-8,6,1,'#ffdf94');
+      r(x-6,y-3,11,1,'#92452f');r(x-4,y-2,9,1,'#ea9653');
+    }else if(kind==='limestone'){
+      e(x,y-4,7,5,'#635856');e(x,y-5,6,4,'#b99f80');
+      e(x-1,y-7,5,3,'#ebd59b');r(x-4,y-9,5,1,'#fff5d6');
+      r(x+2,y-6,2,1,'#af8960');r(x,y-5,1,1,'#af8960');
+    }else{
+      e(x,y-5,8,6,'#323347');e(x,y-6,7,5,'#60617c');
+      e(x-2,y-8,5,4,'#a0a1b8');r(x-5,y-11,5,1,'#e3e4ef');
+      for(const [i,j] of [[-4,-8],[0,-10],[-2,-5],[3,-7],[4,-4]]){
+        r(x+i,y+j,2,1,'#443f57');r(x+i-1,y+j+1,1,1,'#e7dbda');
+      }
+    }
+  }
   function garden(){
     const blocks=[block('fountain',50,72,46,23),block('swings',182,77,78,21),
       block('bench',23,171,32,12),block('basket',235,181,17,12),
@@ -84,6 +113,9 @@ window.FarmTown=(()=>{
     for(let y=40;y<246;y+=4)if(y<124||y>=148)blocks.push(block('creek',stream(y)-14,y,29,4));
     return {
       name:'Backyard',w:288,h:264,bounds:{x:19,y:48,w:250,h:195},spawn:point(76,216),
+      hasBench:intact('bench',39,182,{block:'bench',w:33,h:18}),
+      hasFountain:intact('fountain',73,95,{block:'fountain',target:'fountain',w:51,h:54}),
+      stones:creekStones(),
       blocks,targets:[
         portal('exit','Back inside','rabbit','down',76,237,76,216,area(57,228,39,26)),
         look('fountain','Fountain',73,102,area(48,42,51,54),'A little rainbow flickers in the spray. There’s a penny on the bottom.'),
@@ -115,7 +147,6 @@ window.FarmTown=(()=>{
       r(x-17,y,35,1,'#65a343');r(x-15,y,31,1,'#d2a354');r(x-13,y,27,1,'#237892');
       r(x-11,y,23,1,'#3ba7bf');r(x-10,y,19,1,'#56c9ce');
       if(y%3===0)r(x+noise(y,1)%19-10,y,1+y%5,1,y%2?'#a3ebdc':'#318fac');
-      if(y%13===0){const k=x+(y%2?-16:15);e(k,y,4,2,'#726066');e(k,y-1,3,2,'#b49f7d');r(k-1,y-2,2,1,cream);}
       if(y%29===0){const k=x+(y%2?-7:7);e(k,y,4,2,'#277c5e');e(k,y-1,3,1,'#93ce55');r(k,y-3,3,2,'#ff8da9');}
     }
     for(const y of [79,110,175,214])for(let i=0;i<4;i++){
@@ -141,7 +172,7 @@ window.FarmTown=(()=>{
     for(const x of [49,102])stamp(d,'sunflowers',x,239);
     box(p,59,231,35,14,wood,ink,sun);text(p,76,235,'HOWSE',cream);
     for(let j=0;j<4;j++)r(72+j,246+j,9-j*2,1,cream);
-    e(74,92,28,7,'#629c36');e(218,94,41,9,'#73ab44');
+    e(218,94,41,9,'#73ab44');
   }
   function rail(p,y){
     for(let i=0;i<10;i++){
@@ -220,11 +251,14 @@ window.FarmTown=(()=>{
         for(let i=0;i<row.length;i++)if(row[i]!=='.')p.rect(x+i-5,y+j,1,1,colors[row[i]]);
       });
     }
-    for(const [x,y] of [[36,104],[112,70],[268,152],[170,212]])layer(y,()=>stamp(d,'tree',x,y,Number(x%3===0)));
-    layer(95,()=>fountain(p,t));layer(room.swinging?76:98,()=>swings(p,t,room.swinging));layer(149,()=>rail(p,149));
-    layer(182,()=>bench(p,39,182));layer(193,()=>stamp(d,'basket',243,193));
+    for(const [x,y] of room.trees)layer(y,()=>stamp(d,'tree',x,y,Number(x%3===0)));
+    for(const stone of room.stones)layer(stone.y,()=>creekStone(p,stone));
+    if(room.hasFountain){p.ellipse(74,92,28,7,'#629c36');layer(95,()=>fountain(p,t));}
+    layer(room.swinging?76:98,()=>swings(p,t,room.swinging));layer(149,()=>rail(p,149));
+    if(room.hasBench)layer(182,()=>bench(p,39,182));
+    layer(193,()=>stamp(d,'basket',243,193));
     if(time.night)layer(10000,()=>{
-      p.rect(0,0,288,264,'rgba(27,29,94,.53)');light(p,73,76,32,23);
+      p.rect(0,0,288,264,'rgba(27,29,94,.53)');if(room.hasFountain)light(p,73,76,32,23);
       fireflies(p,t,[[52,130],[86,91],[154,173],[209,159],[184,68],[262,120],[123,98],[40,212],[69,170]]);
     });
   }
@@ -233,6 +267,8 @@ window.FarmTown=(()=>{
   function town(){
     return {
       name:'Pflugerville, Texas · Main Street',w:1052,h:260,bounds:{x:4,y:93,w:1038,h:139},spawn:point(38,151),
+      hasBench:intact('bench',244,206,{block:'bench',w:33,h:18}),
+      hasTerrace:intact('table',122,208,{block:'terrace',w:58,h:54,label:'Patio table'}),
       blocks:[block('bakery',77,89,135,26),block('preschool',296,89,142,26),
         block('grocer',495,89,164,26),block('diner',693,89,142,26),block('gym',859,89,158,26),block('bicycle',875,201,42,10),block('square',237,93,32,26),block('bench',227,196,35,10),
         block('terrace',96,186,50,22),block('bus',348,191,73,22),
@@ -422,7 +458,7 @@ window.FarmTown=(()=>{
     for(const y of [132,171])for(let x=53;x<1042;x+=7){
       r(x,y,6,3,'#b46547');r(x,y,6,1,'#ffe290');
     }
-    for(const x of [34,471])stamp(d,'tree',x,115);
+    for(const x of [34,471])if(intact('tree',x,115,{w:38,h:45,material:'maple',block:'maple'}))stamp(d,'tree',x,115);
     for(let x=13;x<1052;x+=44)stamp(d,'fence',x,244);
     for(let x=7;x<1057;x+=22)stamp(d,'tree',x,265,1);
     for(const x of [54,191,278,431])flowers(p,x,193,8);
@@ -490,9 +526,9 @@ window.FarmTown=(()=>{
     }
     r(120,154,4,4,sun);
   }
-  function streetLife(d,p,t,time,layer){
+  function streetLife(d,p,t,time,layer,room){
     for(const x of lamps){
-      layer(213,()=>stamp(d,'tree',x,213));
+      if(room.trees.some(([u])=>u===x))layer(213,()=>stamp(d,'tree',x,213));
       layer(131,()=>{
         box(p,x-2,103,5,27,'#477062');box(p,x-4,126,9,5,'#3b5455');
         box(p,x-5,93,11,13,'#efae55');p.rect(x-2,95,5,8,'#fff7ba');
@@ -505,8 +541,10 @@ window.FarmTown=(()=>{
         p.poly([[x-5,207],[x+5,207],[x,213]],cream);
       });
     }
-    layer(119,()=>clocktower(p,time));layer(206,()=>bench(p,244,206));
-    layer(214,()=>bus(p));layer(208,()=>terrace(p));
+    layer(119,()=>clocktower(p,time));
+    if(room.hasBench)layer(206,()=>bench(p,244,206));
+    layer(214,()=>bus(p));
+    if(room.hasTerrace)layer(208,()=>terrace(p));
     if(time.night)layer(10000,()=>{
       p.rect(0,0,1052,260,'rgba(19,20,76,.46)');
       light(p,27,114,29,13);text(p,32,112,'FARM',cream);
@@ -546,6 +584,7 @@ window.FarmTown=(()=>{
   }
   function school(){
     const room=interior('Preschool · Pflugerville',111);
+    room.hasTable=intact('table',45,114,{block:'paint',target:'art',w:49,h:30,label:'Drawing table'});
     room.targets.push(look('art','Drawing table',47,123,area(21,84,49,30),'A purple rabbit, a very tall moon and two blue handprints.'),
       look('toys','Play corner',156,139,area(155,122,51,46),'A block tower is balanced on a wooden train. It’s almost tall enough to reach the moon.'));
     return {...room,blocks:[block('paint',23,94,45,19),block('board',61,47,98,12),
@@ -671,13 +710,19 @@ window.FarmTown=(()=>{
     const room=id==='cowboys'?FarmCowboys.make(time):maps[id]();
     if(id==='ihop'&&time.ihopWork&&window.FarmBooth?.eligible())room.targets.find(t=>t.id==='booth').label='The corner by the outlet';
     if(id==='ihop'&&time.lateLaptop){room.spots.ramya={x:212,y:134,face:'up',fixed:true};room.spots.jason={x:111,y:130,face:'right',fixed:true};}
+    // The baked floor and animated props share a single set of tool targets.
+    const trees=id==='yard'?[[36,104],[112,70],[268,152],[170,212]]:id==='town'?lamps.map(x=>[x,213]):[];
+    room.trees=trees.filter(([x,y])=>intact('tree',x,y,{w:36,h:45}));
+    if(id==='school')room.shelf=intact('shelf',35,168,{w:33,h:21});
     let floor,night;
+    function bake(now){
+      floor=document.createElement('canvas');floor.width=room.w;floor.height=room.h;
+      const ctx=floor.getContext('2d');
+      room.base(ctx,FarmArt.brush(ctx),now);night=now.night;
+    }
+    if(window.FarmMaterials?.collecting)bake(time);
     room.paint=(d,p,t,now=time,sprites=[])=>{
-      if(!floor||night!==now.night){
-        floor=document.createElement('canvas');floor.width=room.w;floor.height=room.h;
-        const ctx=floor.getContext('2d');
-        room.base(ctx,FarmArt.brush(ctx),now);night=now.night;
-      }
+      if(!floor||night!==now.night)bake(now);
       d.drawImage(floor,0,0);
       room.animate(d,p,t,now,(y,draw)=>sprites.push({y,draw}),room);
     };
@@ -791,11 +836,11 @@ window.FarmTown=(()=>{
       e(194+Math.round(age*.45),136-Math.round(age),2+i,2,'rgba(255,255,240,.64)');
     }
   }
-  function classLife(d,p,t,time,layer){
-    layer(113,()=>drawingTable(p));
-    layer(168,()=>{stamp(d,'shelf',35,168);stamp(d,'pot',34,149);});
+  function classLife(d,p,t,time,layer,room){
+    if(room.hasTable)layer(113,()=>drawingTable(p));
+    if(room.shelf)layer(168,()=>{stamp(d,'shelf',35,168);stamp(d,'pot',34,149);});
     layer(161,()=>toyTrain(p,t));
     if(time.night)layer(10000,()=>p.rect(0,0,222,208,'rgba(27,19,70,.26)'));
   }
-  return {make};
+  return {make,creekStone};
 })();

@@ -109,6 +109,7 @@ window.FarmWalksWest=(()=>{
     }
   }
   function palm(a,x,y,height,slope){
+    if(y<=125&&window.FarmMaterials?.prop('tree',x,y,{w:28,h:height+25,label:'Palm'})===false)return;
     const {r,e,f,line}=a;
     e(x,y,14,3,shade);
     const v=y-height,u=x+slope;
@@ -328,6 +329,7 @@ window.FarmWalksWest=(()=>{
       }};
   }
   function spruce(a,x,y,h,snow){
+    if(y>=112&&y<=125&&window.FarmMaterials?.prop('pine',x,y,{w:h/2,h})===false)return;
     const {r,e,f}=a;
     const mid=snow?'#617fa1':'#257358',sun=snow?'#cde0ed':'#89b249';
     e(x,y,Math.floor(h/4),3,shade);r(x-2,y-12,5,12,walnut);r(x-1,y-8,1,7,ochre);
@@ -507,6 +509,7 @@ window.FarmWalksWest=(()=>{
       }};
   }
   function citrus(a,x,y){
+    if(y<=125&&window.FarmMaterials?.prop('tree',x,y,{w:44,h:48,material:'orange'})===false)return;
     const {r,e,line}=a;
     e(x,y,18,4,shade);r(x-4,y-23,8,23,walnut);r(x-2,y-18,2,16,clay);
     for(const i of [-1,1])line(x,y-9,x+12*i,y-29,walnut,3);
@@ -692,8 +695,10 @@ window.FarmWalksWest=(()=>{
     for(let x=-3;x<300;x+=23)shrub(a,x,221+n(x,9)%15,20,[fir,jade,lime],x%2?coral:honey);
     for(let x=-8;x<290;x+=30)shrub(a,x,251,19,[fir,leaf,lime],cream);
     // The west-facing bench frames the spires across the lagoon.
-    for(const x of [127,154])r(x,112,3,15,ink);
-    for(const y of [107,112,120])a.box(122,y,39,5,cedar,ink,ochre);
+    if(window.FarmMaterials?.prop('bench',141,127,{w:39,h:20})!==false){
+      for(const x of [127,154])r(x,112,3,15,ink);
+      for(const y of [107,112,120])a.box(122,y,39,5,cedar,ink,ochre);
+    }
     dusk(a,t,88);
     return {name:'Across the lagoon',look:{x:141,y:132,label:'The white spires',
       line:'A strip of fog erases the bottom of the temple. For a minute the whole thing hangs in the air.',

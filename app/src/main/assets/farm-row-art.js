@@ -143,7 +143,8 @@ window.FarmRowArt=(()=>{
         }
         for(const s of [-1,1])r(x+19*s,209,4,9,ink);
         sign(a,x,168,'WHO IS HERE',indigo);
-      }else if(i===1)bus(a,x,220);else bench(a,x,214);
+      }else if(i===1)bus(a,x,220);
+      else if(window.FarmMaterials?.prop('bench',x,214,{block:'seat-'+i,target:'seat-'+i,w:66,h:26,label:'Bench'})!==false)bench(a,x,214);
       if(t.night)f([[x-12,116],[x+12,116],[x+41,183],[x-40,183]],'#ffd56023');
       const u=x+58;
       r(u,84,2,53,ink);
@@ -220,7 +221,12 @@ window.FarmRowArt=(()=>{
   }
   function prop(a,k,i,x,y){
     const {r,e,box,line,f}=a,c=trim[k];
-    if(i>=3&&k==='roof'){if(i===3)bench(a,x,y);else a.stamp('planter',x,y);return;}
+    if(i>=3&&k==='roof'){
+      if(i===3){
+        if(window.FarmMaterials?.prop('bench',x,y,{block:'seats',target:'seats',w:66,h:26,label:'Roof bench'})!==false)bench(a,x,y);
+      }else a.stamp('planter',x,y);
+      return;
+    }
     if(k==='river'){
       if(i===0||i===2){
         box(x-3,y-64,6,64,walnut,ink,orange);
@@ -231,7 +237,7 @@ window.FarmRowArt=(()=>{
       }else if(i===3){
         counter(a,x,y);e(x,y-32,21,9,coral);e(x,y-37,22,6,cream);e(x,y-37,18,4,orange);
         line(x,y-38,x+16,y-56,brown,2);line(x+3,y-38,x+21,y-56,brown,2);
-      }else bench(a,x,y);
+      }else if(window.FarmMaterials?.prop('bench',x,y,{block:'waves',w:66,h:26,label:'Riverside bench'})!==false)bench(a,x,y);
       return;
     }
     counter(a,x,y,c);

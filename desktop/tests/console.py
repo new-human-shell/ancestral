@@ -43,10 +43,9 @@ with tempfile.TemporaryDirectory() as directory:
         app.expect('Enter Our house')
         app.press('g', 'Kitchen garden')
         app.press('\r', 'Choose a crop')
-        app.press('\r', 'Carrot')
         app.press('\r', 'Watered')
         app.press('q', 'Farm lane')
-        app.press('i', 'Water  4 / 5')
+        app.press('i', 'Backpack  /  Harvest')
         app.press('q', 'Farm lane')
         app.process.terminate()
         app.process.wait(timeout=3)
@@ -58,7 +57,11 @@ with tempfile.TemporaryDirectory() as directory:
     backup = json.loads(data.read_text())
     plot = backup['ttyGarden']['plots']['1']
     assert plot['crop'] == 'carrot' and plot['wet'] > 0
+    assert 'water' not in backup['ttyGarden']
     plot['wet'] = int(time.time()) - 61
+    # A legacy dry bed should start growing even if the saved can is empty.
+    backup['ttyGarden']['water'] = 0
+    backup['ttyGarden']['plots']['2'] = {'crop': 'potato'}
     data.write_text(json.dumps(backup))
     run_cli(env, '--import', data)
     with closing(Session(env, 'xterm-256color')) as app:
@@ -83,6 +86,8 @@ with tempfile.TemporaryDirectory() as directory:
         app.press('\r', 'yet another fan email')
     run_cli(env, '--export', data)
     saved = json.loads(data.read_text())['ttyGarden']
-    assert saved['harvest'] == {'carrot': 1} and not saved['plots']
+    assert saved['harvest'] == {'carrot': 1} and '1' not in saved['plots']
+    assert saved['plots']['2']['crop'] == 'potato' and saved['plots']['2']['wet'] > 0
+    assert saved['water'] == 0
 
 print('Native console verified: auto sizing, zoom, signal cleanup, crop cycle, saves, mouse routes, books.')

@@ -162,7 +162,7 @@ window.FarmElsewhere=(()=>{
   function makeArea(id,t){
     const other=region(id);if(other)return other.make(id,t);
     if(FarmAnnex.has(id))return FarmAnnex.make(id,t);
-    const [name,w,h]=areas[id],targets=[],blocks=[],seats=[];
+    const [name,w,h]=areas[id],targets=[],blocks=[],seats=[],props={};
     const block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
     const stop=(id,label,x,y,box)=>targets.push({kind:'look',id,label,x,y,hitbox:rect(...box),place:true});
     const door=(id,label,to,dir,x,y,ax,ay,box)=>targets.push({kind:'portal',id,label,to,dir,x,y,arrival:point(ax,ay),hitbox:rect(...box)});
@@ -185,8 +185,12 @@ window.FarmElsewhere=(()=>{
         block('new-school',304,93,128,25);front('annex','The New Human School',368,118);
         stop('notice','A note by the path',183,184,[161,181,43,25]);
         block('notice',179,198,8,9);
-        block('chestnut',297,197,12,9);block('bench',373,196,35,10);
-        stop('bench','Warm seat',390,188,[370,183,40,24]);
+        block('tree',297,197,12,9);
+        props.bench=window.FarmMaterials?.prop('bench',390,206,{block:'bench',w:37,h:21})!==false;
+        if(props.bench){
+          block('bench',373,196,35,10);
+          stop('bench','Warm seat',390,188,[370,183,40,24]);
+        }
         if(FarmDogs.alive('dipper',t))pace(82,178,158,178);
         pace(56,196,136,196);pace(339,140,408,140);pace(429,166,532,166);break;
       case 'grandma':
@@ -237,10 +241,16 @@ window.FarmElsewhere=(()=>{
         fixed(121,139);pace(270,126,298,145);fixed(224,128);break;
       case 'garden':
         bounds=rect(9,89,w-18,155);exit('Back to campus','santabarbara',177);
-        base('john-grave','John’s grave',177,118,54,46,30);
+        // The court and this garden show the same stone. Flowers and the book
+        // stay accessible even if all that remains here is a bed of flowers.
+        props.stone=window.FarmMaterials?.prop('granite',177,118,{key:'john-grave',block:'john-grave',w:54,h:46,label:'Headstone'})!==false;
+        if(props.stone)base('john-grave','John’s grave',177,118,54,46,30);
+        else stop('john-grave','Flowers for John',177,124,[150,101,54,21]);
         base('cut-flowers','Choose flowers',84,155,70,42,26);
         base('garden-book','Pressed flowers',262,136,52,51,19);
-        base('garden-bench','Sit a while',244,211,69,34,22);break;
+        props.bench=window.FarmMaterials?.prop('bench',244,211,{block:'garden-bench',w:69,h:34})!==false;
+        if(props.bench)base('garden-bench','Sit a while',244,211,69,34,22);
+        break;
       case 'california':
         bounds=rect(10,91,w-20,124);exit('Elsewhen','elsewhen',144);
         base('drive','The eight-hour drive',82,125,112,60,26);
@@ -282,7 +292,7 @@ window.FarmElsewhere=(()=>{
     }
     const spawn=targets.find(q=>q.id==='exit').arrival;
     const floor=document.createElement('canvas');floor.width=w;floor.height=h;
-    const motion=FarmPlacesArt.paint(floor,id,t,targets);
+    const motion=FarmPlacesArt.paint(floor,id,t,targets,props);
     // Post the local connections directly on the walkable map.
     const signs={
       elsewhen:['boone','Boone · Appalachian State','BOONE',47,207],

@@ -259,7 +259,7 @@ window.FarmChinaSouth=(()=>{
       if(water)for(let i=0;i<15;i++)p.rect(238+n(i,7)%28,57+n(i,8)%51,3+2*Math.sin(i+c),1,cream);
     };
   }
-  function stone(a,t){
+  function stone(a,t,blocks){
     const {w,f,r,e}=a;
     peaks(a,t,94);r(0,94,w,156,'#8cbd5d');
     const rock=(x,y,m,h,i)=>{
@@ -276,7 +276,13 @@ window.FarmChinaSouth=(()=>{
     for(let i=0;i<330;i++){const x=n(1,i)%w,y=143+n(3,i)%105;e(x,y,3+i%4,2,i%2?lime:'#74b264');}
     a.lane(22,180,373,167,21);a.lane(190,163,192,242,20);
     for(const x of [24,70,103,240,280,303,344])a.flowers(x,147,6);
-    for(const x of [12,43,317,367]){rock(x,233,21,48+n(7,x)%15,1);leaves(a,x,231,17);}
+    // The foreground spires are individually reachable from the trail.
+    for(const [x,left,right] of [[12,0,28],[43,28,90],[317,294,342],[367,342,384]]){
+      const h=48+n(7,x)%15,key='rock'+x;
+      if(window.FarmMaterials?.prop('limestone',x,233,{block:key,w:43,h,size:2,label:'Spire'})===false)continue;
+      rock(x,233,21,h,1);leaves(a,x,231,17);
+      blocks.push({key,x:left,y:200,w:right-left,h:48});
+    }
 
     return (p,c)=>{
       for(let i=0;i<6;i++){
@@ -287,7 +293,7 @@ window.FarmChinaSouth=(()=>{
   }
   const artists={'changchun-city':film,'changchun-park':park,'yunnan-city':green,'yunnan-hills':terraces,'yunnan-stone':stone};
   function make(id,t){
-    const w=384,h=248,a=surface(w,h),targets=[],spots={},seats=[],live=artists[id](a,t);
+    const w=384,h=248,a=surface(w,h),targets=[],spots={},seats=[],blocks=[],live=artists[id](a,t,blocks);
     function door(key,label,to,x,y,dir){
       const dx=dir==='left'?24:dir==='right'?-24:0;
       targets.push({kind:'portal',id:key,label,to,x,y,dir,arrival:{x:x+dx,y:y-(dx?0:26)},hitbox:{x:x-29,y:y-29,w:58,h:36}});
@@ -325,7 +331,6 @@ window.FarmChinaSouth=(()=>{
         seat(134,184);seat(269,169);break;
     }
     // Plant the near edge of each promenade, leaving an opening at the exit.
-    const blocks=[];
     if(!stonePath&&id!=='changchun-park'){
       for(const start of [0,230]){
         const win=id==='changchun-city'&&cold(t);
@@ -352,7 +357,6 @@ window.FarmChinaSouth=(()=>{
         }
       }
     }
-    if(stonePath)for(const x of [0,294])blocks.push({key:'rock'+x,x,y:200,w:90,h:48});
     if(t.night)a.r(0,0,w,h,'#19205250');
     const paint=(d,p,c)=>{d.drawImage(a.d.canvas,0,0);live(p,c);};
     return {w,h,name:places[id],targets,seats,blocks,bounds:{x:10,y:145,w:w-20,h:91},spawn:targets[0].arrival,spots,paint};

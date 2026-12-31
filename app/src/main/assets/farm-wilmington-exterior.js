@@ -356,6 +356,7 @@ window.FarmWilmingtonExterior=a=>{
   }
   function rocker(x,pillow){
     const y=482;
+    if(window.FarmMaterials?.prop('chair',x,y+3,{block:'rocker',w:25,h:36,label:'Porch rocker'})===false)return;
     e(x,y,12,4,shadow);
     for(const u of [x-10,x+8]){
       r(u-1,y-29,5,31,steel);r(u,y-29,3,30,white);

@@ -160,12 +160,15 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     r(280,163,2,2,'#b1ddad');r(281,160,4,1,mint);
     for(const x of [223,286])r(x,191,4,11,dark);
     for(const x of [252,258])r(x,199,3,3,gold);
-    // Keep the earlier key interaction on the bench.
-    frame(241,200,31,7,dark);r(243,201,27,2,'#684146');
-    for(const x of [242,268])r(x,206,3,4,dark);
-    block('bench',241,200,31,10);
+    // Keep the key interaction on the instrument even without its seat.
+    const bench=window.FarmMaterials?.prop('bench',256,210,{block:'bench',w:31,h:10,label:'Piano bench'})!==false;
+    if(bench){
+      frame(241,200,31,7,dark);r(243,201,27,2,'#684146');
+      for(const x of [242,268])r(x,206,3,4,dark);
+      block('bench',241,200,31,10);
+    }
     detail('piano','Piano and photographs',232,211,166,144,125,55);
-    look('piano',255,215,'Upright piano','A page is folded at the corner. Just before the double bar, someone has penciled in a different ending.',box(239,199,34,13));
+    look('piano',255,215,'Upright piano','A page is folded at the corner. Just before the double bar, someone has penciled in a different ending.',bench?box(239,199,34,13):box(222,181,69,21));
 
     counter(171,199,40);
     for(let i=0;i<4;i++){
@@ -181,7 +184,8 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     look('mark',311,192,'Mark’s record player','',box(292,162,39,25));
     planter(179,308);
     // One long bench, a pair of cane-backed chairs and a seat at the end.
-    block('dining',210,232,85,42);front(208,274,90,50);
+    const diningBench=window.FarmMaterials?.prop('bench',215,273,{block:'dining-bench',w:13,h:42,label:'Dining bench'})!==false;
+    block('dining',221,232,74,42);front(221,274,77,50);
     e(251,269,48,9,shade);
     for(const [x,y] of [[239,224],[279,226],[279,248]]){
       frame(x,y,17,21,'#a46a49',dark);r(x+1,y+1,15,2,'#503337');
@@ -191,8 +195,11 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
     for(const x of [215,270]){
       line(x,255,x+13,270,dark,2);line(x+12,255,x,270,dark,2);
     }
-    r(210,236,12,37,dark);frame(208,231,13,39,'#c78158',wood);
-    r(209,232,2,36,'#e8a976');
+    if(diningBench){
+      block('dining-bench',210,232,11,42);front(208,274,13,50);
+      r(210,236,12,37,dark);frame(208,231,13,39,'#c78158',wood);
+      r(209,232,2,36,'#e8a976');
+    }
     frame(221,231,60,34,'#814837');r(222,232,58,29,'#c77955');
     for(let j=0;j<6;j++)r(224,233+5*j,55,1,'#d98e67');
     for(const x of [224,261])for(const y of [234,249]){
@@ -220,7 +227,7 @@ window.FarmWilmingtonGround=(a,{door,pager})=>{
       for(const x of [229,237])r(x,245,2,8,'#695859');
       r(229,245,10,2,'#695859');r(230,256,8,1,putty);
     }
-    look('wilm-table',201,262,'Dining bench','You can see the kitchen from here. You can hear the piano from every room in the house.',box(208,231,13,40));
+    if(diningBench)look('wilm-table',201,262,'Dining bench','You can see the kitchen from here. You can hear the piano from every room in the house.',box(208,231,13,40));
     detail('dining','Dining table',247,282,221,222,76,50);
   }
   function refrigerator(x,y){

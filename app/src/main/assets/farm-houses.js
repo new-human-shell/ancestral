@@ -186,6 +186,7 @@ window.FarmHouses=(()=>{
     function shadow(x,y,w,h){r(x+2,y+1,w+1,h+2,shade);}
     function prop(key,x,y,w,h){
       const c=FarmArt.stamp(key);
+      if(window.FarmMaterials?.stamp(key,x,y,c)===false)return;
       if(w)block(key,x-(w>>1),y-h,w,h);
       e(x,y,Math.floor(c.width*.45),2,shade);
       ctx.drawImage(c,x-(c.width>>1),y-c.height+1);

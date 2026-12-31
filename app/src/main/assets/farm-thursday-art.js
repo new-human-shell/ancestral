@@ -277,7 +277,9 @@ window.FarmThursdayArt=(()=>{
     }
     r(0,247,w,h-247,dark);
     for(let i=0;i<80;i++)r(noise(i,13)%w,248+noise(i,62)%16,6,1,blue);
-    for(let x of [10,210,302,553,681,812])tree(a,x,147,age);
+    for(const x of [10,210,302,553,681,812]){
+      if(window.FarmMaterials?.prop('tree',x,147,{w:44,h:86})!==false)tree(a,x,147,age);
+    }
     for(let x of [85,153,293,465,718]){
       r(x-2,230,5,32,ink);r(x-1,232,2,22,wood);e(x+1,230,4,2,sand);
     }
@@ -303,7 +305,9 @@ window.FarmThursdayArt=(()=>{
       if(k==='clock')continue;
       if(k==='table'||k==='today')table(a,x,y,age,age===28?1:3);
       else if(k==='chart'){a.r(x-3,y-32,6,32,coffee);sign(a,x,y-45,'618');}
-      else if(k==='seat')bench(a,x,y,duck);
+      else if(k==='seat'){
+        if(window.FarmMaterials?.prop('bench',x,y,{block:k,target:k,w:48,h:21})!==false)bench(a,x,y,duck);
+      }
       else prop(a,x,y,k,age);
     }
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;

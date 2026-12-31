@@ -179,6 +179,13 @@ window.FarmLondon=(()=>{
       r(x,y-30+noise(x,y)%59,6,2,'#8bc7ca');
       if(!bridges.some(u=>Math.abs(u-x-3)<18))blocks.push({key:'thames',x,y:y-32,w:6,h:64});
     }
+    // Loose cobbles on dry ground, clear of the bridge approaches.
+    for(const x of [915,1062,1261,1604,1841,2120,2333]){
+      for(const [kind,dx,dy,size] of [['limestone',-16,-43,.5],['sandstone',3,-39,.35],['granite',13,49,.6]]){
+        const u=x+dx,y=river(u)+dy;
+        if(window.FarmMaterials?.prop(kind,u,y,{w:18,h:14,size})!==false)FarmTown.creekStone({rect:r,ellipse:e},{kind,x:u,y});
+      }
+    }
     for(const x of bridges.slice(0,-1)){
       const y=river(x);box(x-19,y-45,39,91,'#977f77',ink,cream);
       for(let j=-41;j<=42;j+=7)r(x-16,y+j,33,6,'#d6bba0');

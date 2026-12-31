@@ -231,7 +231,7 @@ static void controls(void) {
         "Arrows / WASD    Walk. Keypad 7 9 1 3 moves diagonally.\n"
         "Space / Enter    Interact. Click a destination to walk there.\n"
         "G                Walk to the kitchen garden outside.\n"
-        "I                See your harvest and water supply.\n"
+        "I                See your harvest.\n"
         "B                Read the books on the shelf indoors.\n"
         "T                Switch between P.A. and the old calendar.\n"
         "+ / - / wheel    Zoom in or out. 0 restores automatic sizing.\n"
@@ -239,8 +239,8 @@ static void controls(void) {
         "Esc              Cancel a walk or leave a house.\n"
         "Ctrl-L           Repaint the console. Q closes Ancestral.\n\n"
         "Walk west for neighboring houses. Your phone is by the left window. "
-        "Choose a garden bed, plant a seed, then water it once. "
-        "Return to a ripe crop to harvest. Refill your can at the barrel.");
+        "Plant a seed in an open bed. The garden waters itself. "
+        "Come back in a minute to harvest.");
 }
 
 /* Same August 21 epoch as farm-family-history.js, using local civil time. */

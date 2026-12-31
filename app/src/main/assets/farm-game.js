@@ -22,7 +22,7 @@ window.FarmGame=(()=>{
   const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:desktop()?2:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
-  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null,yardEntrance=null;
+  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,materials=null,garden=null,yardEntrance=null;
   function element(tag,cls,text){
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
   }
@@ -982,15 +982,15 @@ window.FarmGame=(()=>{
     const live=targets().find(t=>(t.kind===kind||kind==='person'&&t.snapshot)&&t.id===id);
     if(live)approach(live,live);
   }
-  function refreshYard(){
+  function refreshYard(repaint=false){
     if(!playing||model.visiting)return;
-    if(scene!=='outside'){
+    if(scene!=='outside'&&!repaint){
       if(garden){garden.refresh();updateNear();updateHud();paint();}
       return;
     }
     // A sprout or returning grass shouldn't cancel a walk in progress.
     const path=destination,focus=selected;
-    rebuild();
+    rebuild({previous:actors});
     const live=t=>t&&targets().find(item=>item.id===t.id&&item.kind===t.kind);
     selected=live(focus);
     if(path){
@@ -1030,7 +1030,9 @@ window.FarmGame=(()=>{
     window.FarmKit?.record?.(area,time);
     FarmKeepsakes.advance(time);
     FarmTowns.report(area);
-    map=area?areaFor(area):null;
+    const place=FarmSoils.place(area||(scene==='outside'?'outside':'room-'+houseId));
+    materials=model.visiting?null:FarmMaterials.region(place);
+    map=area?(materials?materials.collect(()=>areaFor(area)):areaFor(area)):null;
     FarmTowns.addRoad(area,map);
     if(map){
       window.FarmBackroad?.prepare?.(area,map,time);
@@ -1045,6 +1047,7 @@ window.FarmGame=(()=>{
       FarmWeDoors.place(area,map,time);
       FarmDeskCopies.place(area,map,time);
       FarmABCTablets.place(area,map);
+      materials?.finish(map);
     }
     window.FarmScore?.update(area||"outside",time,playing);
     doors=model.houses.map((h,i)=>({kind:'door',id:h.id,y:doorY,index:i,home:FarmDay.homeKind(h,model.profile)}))
@@ -1056,7 +1059,10 @@ window.FarmGame=(()=>{
       bounds={x:-(doors.length-1)*spacing-119,y:43,w:(model.houses.length-1)*spacing+374,h:204};
       if(!model.visiting&&window.FarmYard&&window.FarmYardMap&&window.FarmYardArt)yardMap=FarmYardMap.make(addProp);
       function scenery(key,x,y){
-        yardMap?.natural(key,x,y);
+        const local=yardMap?.natural(key,x,y);
+        if(!local&&materials&&['tree','pine','fence','planter'].includes(key)){
+          if(!materials.collect(()=>FarmMaterials.stamp(key,x,y,art().stamp(key))))return;
+        }
         if(!yardMap?.removed(key,x,y))addProp(key,x,y);
       }
       for(const d of doors){
@@ -1070,10 +1076,13 @@ window.FarmGame=(()=>{
         scenery((n%5+5)%5===1?'pine':'tree',n*24+art().noise(n,4)%12,38+art().noise(n,3)%9);
       }
       addWater();
-      for(const x of [166,214]){scenery('tree',x,106);addProp('fence',x+6,188);}
+      for(const x of [166,214]){scenery('tree',x,106);scenery('fence',x+6,188);}
     }else if(map){
       bounds=map.bounds;
-      for(const b of map.blocks)addBlock(b.key,b.x,b.y,b.w,b.h);
+      for(const b of map.blocks){
+        const block=addBlock(b.key,b.x,b.y,b.w,b.h);
+        if(b.yardId)block.yardId=b.yardId;
+      }
       if(from){
         const landmark=arriveAt&&map.targets.find(t=>t.id===arriveAt);
         const arrival=landmark||map.targets.find(t=>from==='parents'&&t.to==='family-nc'||t.to===from&&t.id===doorId)?.arrival||map.targets.find(t=>t.to===from)?.arrival||map.spawn;
@@ -1091,7 +1100,10 @@ window.FarmGame=(()=>{
       const count=rooms();
       bounds={x:-84,y:42,w:168+(count-1)*roomW,h:112};
       for(let i=0;i<count;i++){
-        for(const o of roomObjects(i))addProp(o.key,o.x,o.y);
+        for(const o of roomObjects(i)){
+          if(materials&&!materials.collect(()=>FarmMaterials.stamp(o.key,o.x,o.y,art().stamp(o.key))))continue;
+          addProp(o.key,o.x,o.y);
+        }
         if(i>0){
           const seam=i*roomW-90;
           addBlock('partition',seam,42,5,33);
@@ -1112,7 +1124,8 @@ window.FarmGame=(()=>{
         (residentsByWing[wing] ||= []).push(a);
       });
     }
-    garden=!model.visiting&&window.FarmYardMap?.garden(area||scene,addBlock);
+    if(!map&&materials)materials.finish({blocks,bounds,targets:[]});
+    garden=!model.visiting&&window.FarmYardMap?.garden(place,addBlock,map,blocks,materials);
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
     placePlayer();
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
@@ -1515,6 +1528,7 @@ window.FarmGame=(()=>{
   function targets(){
     const people=visibleActors();
     const list=scene==='outside'?[...people,...doors,...signs,townGate,FarmTowns.gate,...(yardMap?.targets||[])]:map?[...people,...map.targets]:[...people,phone,exitPoint].filter(Boolean);
+    if(materials)list.push(...materials.targets(FarmYard.selected));
     if(garden)list.push(...garden.targets);
     if(seedBags.length){
       seedBags=seedBags.filter(b=>b.place===sharedPlace()&&b.house===houseId&&b.day===sharedDay());
@@ -1530,9 +1544,10 @@ window.FarmGame=(()=>{
     const stale=t=>(t?.kind==='person'||t?.kind==='seeds')&&!list.includes(t);
     if(stale(selected)||stale(destination?.hit))clearInput();
     for(const t of list){
-      const d=dist(player,t.bed?.approach||t);
+      const d=dist(player,t.bed?.approach||FarmMaterials.point(t,player));
       if(t.kind==='seeds'&&d<=11&&available()){pickSeeds(t);continue;}
-      if(d<score&&reachable(player,t)){best=t;score=d;}
+      const weight=t.resource==='prop'?-15:t.resource==='turf'?8:0;
+      if(d+weight<score&&reachable(player,t)){best=t;score=d+weight;}
     }
     near=best;
   }
@@ -1557,17 +1572,19 @@ window.FarmGame=(()=>{
     if(FarmHands.busy)return;
     clearInput();
     const k=FarmYard.selected;
-    if(hit)player.face=facing(hit.x-player.x,hit.y-player.y);
-    const source=yardMap||map;
-    FarmHands.start(k,player,clock,hit,()=>{
-      if(hit&&(yardMap||map)===source&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit,quick);
+    const contact=hit&&FarmMaterials.point(hit,player);
+    if(contact)player.face=facing(contact.x-player.x,contact.y-player.y);
+    const source=materials;
+    FarmHands.start(k,player,clock,contact,()=>{
+      if(hit&&source===materials&&FarmYard.selected===k&&reachable(player,hit))return FarmYard.use(hit,quick);
     });
   }
   function toolTarget(k){
     const [vx,vy]=directions[player.face]||[0,1];
     let hit,best=Infinity;
     for(const t of targets()){
-      const dx=t.x-player.x,dy=t.y-player.y;
+      const point=FarmMaterials.point(t,player);
+      const dx=point.x-player.x,dy=point.y-player.y;
       if(k==='card'){
         if(!(t.kind==='person'&&!t.species)&&!t.cardPerson)continue;
       }else{
@@ -1577,7 +1594,7 @@ window.FarmGame=(()=>{
       if(!reachable(player,t))continue;
       // A nearby refill mustn't steal a pour aimed at a dry seedling.
       const penalty=k==='can'&&(t.resource!=='soil'||FarmYard.visual(t).watered)?30:0;
-      const score=Math.hypot(dx-vx*11,dy-vy*11)+penalty;
+      const score=Math.hypot(dx-vx*11,dy-vy*11)+penalty+(t.resource==='turf'?20:0);
       if(score<best){hit=t;best=score;}
     }
     return hit;
@@ -1591,8 +1608,8 @@ window.FarmGame=(()=>{
     const hit=toolTarget(k);
     if(k==='card')return hit?FarmCards.exchange(hit.cardPerson||hit.person,area,time):FarmCards.book();
     if(sitting)return;
-    if(!hit&&k==='seeds')return note('Use seeds on empty soil. A hoe turns open lawn into a bed.');
-    if(!hit&&k==='hoe')return note('Face open ground by the garden.');
+    if(!hit&&k==='seeds')return note('Use seeds on empty soil. Strip grass with a pickaxe, then hoe the dirt.');
+    if(!hit&&k==='hoe')return note('Till bare dirt. Use the pickaxe on grass first.');
     swing(hit,true);
   }
   function useA(){
@@ -1652,7 +1669,7 @@ window.FarmGame=(()=>{
     if(t.online)FarmReconnections.live(t.role);
     if(t.online)return FarmTogether.familyActive()?FarmTogether.choosePeer(t.role):FarmTogether.talk();
     if(t.kind==='sign')return readSign(t.door);
-    if(t.kind==='yard'&&(yardMap||garden)){
+    if(t.kind==='yard'&&!model.visiting){
       const k=FarmYard.selected;
       if(FarmHands.physical(k)&&FarmYard.needs(t)===k)return swing(t);
       return FarmYard.use(t);
@@ -1856,14 +1873,15 @@ window.FarmGame=(()=>{
   }
   function reachable(from,to){
     if(to.bed)to=to.bed.approach;
-    const d=dist(from,to),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
+    const aim=FarmMaterials.point(to,from);
+    const d=dist(from,aim),radius=youngerSelf(to)?34:to.kind==='door'?23:to.kind==='exit'?13:to.id==='scale'?7:to.kind==='yard'?14:18;
     if(d>radius)return false;
     // A nearby character or doorway across a wall is still out of reach.
     // A tree's own trunk can be struck from either side. Keep every
     // other obstruction in the sight line, and all of them when walking.
     const ignore=to.kind==='yard'?to.id:null,n=Math.ceil(d/2);
     for(let i=1;i<n;i++){
-      if(!groundClear(from.x+(to.x-from.x)*i/n,from.y+(to.y-from.y)*i/n,0,0,ignore))return false;
+      if(!groundClear(from.x+(aim.x-from.x)*i/n,from.y+(aim.y-from.y)*i/n,0,0,ignore))return false;
     }
     return true;
   }
@@ -2187,7 +2205,11 @@ window.FarmGame=(()=>{
         ]);
       }
     }
-    let hit=FarmDeskCopies.tap(map,p)||area==='rabbit'&&FarmHearth.touch?.(p)||null;
+    // An intentional tool tap wins over the story card painted on the same bench.
+    const contains=t=>{const b=t.hitbox;return b&&p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h;};
+    let hit=materials?.targets(FarmYard.selected).filter(contains).sort((a,b)=>b.y-a.y)[0]||
+      garden?.targets.find(t=>contains(t)&&FarmYard.needs(t)===FarmYard.selected)||
+      FarmDeskCopies.tap(map,p)||area==='rabbit'&&FarmHearth.touch?.(p)||null;
     if(area==='town-walk'&&Math.abs(p.y-151)<11){
       const sign=Math.abs(p.x-85)<15?'exit':Math.abs(p.x-195)<15?'town':'';
       if(sign)hit=map.targets.find(t=>t.id===sign);
@@ -2271,6 +2293,7 @@ window.FarmGame=(()=>{
     if(terrain.size>180)terrain.clear();terrain.set(cacheKey,t);return t;
   }
   function stamp(d,key,x,feet,v=0){
+    if(materials?.get('prop:'+materials.place+':'+key+':'+x+':'+feet)?.gone)return;
     const c=art().stamp(key,v);d.drawImage(c,Math.round(x-c.width/2),Math.round(feet-c.height+2));
   }
   function grassArea(d){
@@ -2841,6 +2864,11 @@ window.FarmGame=(()=>{
     }
     if(sky)sky.draw(drawSeeds);
     else drawSeeds();
+    if(materials&&['pick','axe'].includes(FarmYard.selected)){
+      const q=FarmLife.get('yard',{});
+      for(const t of materials.targets(FarmYard.selected))FarmMaterials.draw(p,t,q);
+      if(yardMap)for(const t of yardMap.targets)FarmMaterials.draw(p,t,q);
+    }
     const clue=map&&FarmDay.clue();
     if(clue){
       const target=map.targets.find(t=>t.id===clue.id);
@@ -2878,7 +2906,7 @@ window.FarmGame=(()=>{
     d.restore();nameTags();
   }
   function inspect(){
-    const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
+    const entry=t=>t?{kind:t.kind,id:t.id,label:destinationName(t),to:t.to,x:t.x,y:t.y,...(t.kind==='yard'?{resource:t.resource,...(t.material?{material:t.material,work:t.work,tool:t.tool,drop:t.drop,amount:t.amount}:{})}:{}),...(t.kind==='person'?{face:t.face,walking:t.walking,stride:t.stride,child:t.child,species:t.species,bed:!!t.bed,asleep:!!t.asleep,trip:!!t.trip,activity:t.task?.title,role:t.role,pair:!!t.task?.pair,partner:t.task?.other,lean:t.lean,carried:!!t.carried}:{})}:null;
     return {scene,area,houseId,stairs:stairFlight?.inspect(),place:map?.name||currentHouse?.name||(scene==='outside'?'Homestead Lane':'The house'),yearAge:FarmYears.age(),viewpoint:window.FarmHours?.view?.(area)||(FarmYears.future()?'luna':FarmLife.role),visiting:model.visiting,role:FarmDay.role(model.profile),sitting:sitting?.kind,asleep:!!sitting?.asleep,time:{...time},player:{...player},bounds:{...bounds},blocks:blocks.map(b=>({...b})),doors:doors.map(entry),actors:visibleActors().map(entry),phone:entry(phone),exit:entry(exitPoint),near:entry(near),targets:targets().map(entry),walk:window.FarmAlongRoad?.inspect(),camera:{...camera,w:width,h:height},width,height};
   }
   function roomPlan(canvas){

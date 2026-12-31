@@ -24,13 +24,14 @@ window.FarmCowboys=(()=>{
     stop('row',modes.row[0],253,95,90,57);
     stop('water','Water cooler',339,93,34,55);
     stop('checkin','Check-in tablet',59,207,84,45);
-    stop('bench','Towel bench',311,207,82,43);
+    const bench=window.FarmMaterials?.prop('bench',311,207,{block:'bench',w:82,h:40,label:'Towel bench'})!==false;
+    if(bench)stop('bench','Towel bench',311,207,82,43);
     const patrol=(x,y,face,...points)=>({x,y,face,path:[{x,y},...points.map(([x,y])=>({x,y}))]});
     return {name:'Cowboys Fit · Pflugerville',w,h,targets,blocks,bounds:{x:10,y:70,w:w-20,h:h-80},
       spawn:{x:187,y:224},seats:[{x:78,y:169,face:'down',fixed:true},
         patrol(294,140,'left',[256,140],[256,166],[294,166])],
       spots:{ramya:patrol(176,145,'right',[210,145],[210,181],[176,181])},
-      base:(d,p,time)=>interior(FarmPlacesArt.kit(d.canvas),time),
+      base:(d,p,time)=>interior(FarmPlacesArt.kit(d.canvas),time,bench),
       animate:(d,p,t,time)=>lights(FarmPlacesArt.kit(d.canvas),reduced()?0:t)};
   }
   function glazing(a,x,y,width,night){
@@ -94,7 +95,7 @@ window.FarmCowboys=(()=>{
     line(x-23,y-20,x+4,y-24,ink,2);line(x+2,y-30,x+5,y-17,orange,3);
     line(x-9,y-23,x-4,y-11,navy,4);
   }
-  function interior(a,time){
+  function interior(a,time,bench){
     const {r,box,e,line,text}=a;
     r(0,0,w,h,ink);r(6,4,w-12,h-10,navy);
     for(let j=65;j<237;j+=16)for(let i=8;i<362;i+=16){
@@ -144,12 +145,14 @@ window.FarmCowboys=(()=>{
     for(let j=0;j<4;j++)r(33+j*4,173-j*2,2,2+j*2,blue);
     for(let j=0;j<3;j++)box(80,175-j*4,17,5,snow,steel);
     a.sign(59,189,'CHECK IN',navy);
-    for(const x of [278,340])box(x,189,6,19,silver);
-    box(270,185,82,15,wood,navy,sand);r(272,192,78,2,sand);
-    for(const [x,y] of [[287,185],[298,185],[292,176]]){
-      box(x-4,y-7,20,11,snow,steel);e(x-4,y-2,6,6,navy);e(x-4,y-2,5,5,snow);e(x-4,y-2,2,2,silver);
+    if(bench){
+      for(const x of [278,340])box(x,189,6,19,silver);
+      box(270,185,82,15,wood,navy,sand);r(272,192,78,2,sand);
+      for(const [x,y] of [[287,185],[298,185],[292,176]]){
+        box(x-4,y-7,20,11,snow,steel);e(x-4,y-2,6,6,navy);e(x-4,y-2,5,5,snow);e(x-4,y-2,2,2,silver);
+      }
+      box(320,171,23,18,violet,navy,snow);r(324,179,15,1,navy);r(327,167,10,5,navy);
     }
-    box(320,171,23,18,violet,navy,snow);r(324,179,15,1,navy);r(327,167,10,5,navy);
     r(121,218,132,1,silver);r(165,217,44,3,orange);
     box(163,225,48,18,blue,ink,silver);text(187,231,'EXIT',snow);
   }

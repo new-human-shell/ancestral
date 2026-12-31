@@ -292,6 +292,9 @@ window.FarmCampusNorth=(()=>{
         for(let j=0;j<4;j++)r(x+i+1,y-21+j*3,j===3?3:6,1,j?slate:red);
       }
     }
+    function tree(x,y){
+      if(window.FarmMaterials?.prop('tree',x,y,{w:36,h:44})!==false)art.tree(a,x,y,c);
+    }
     function bench(x,y){
       e(x,y,23,4,'#31446a48');
       for(const i of [-18,14])box(x+i,y-22,4,22,slate,ink);
@@ -304,7 +307,7 @@ window.FarmCampusNorth=(()=>{
           art.building(a,x,tag,c,'college');
           point(key,rooms['boone-'+key][2],x,132,126,85,0,'boone-'+key);
         }
-        art.tree(a,181,126,c);
+        tree(181,126);
         e(289,222,53,24,pine);e(289,221,51,22,c.frost?ice:'#498f9a');
         for(let i=0;i<13;i++)r(260+FarmArt.noise(i,5)%52,208+2*i,8,1,i%3?sky:ice);
         for(const x of [274,301]){
@@ -319,7 +322,7 @@ window.FarmCampusNorth=(()=>{
         art.building(a,166,title,c,campus?'cab':city?'hall':'dome');
         point(key,campus?'Maths, physics & the pedway':city?'City Hall':'The Legislature',166,132,166,108,0,campus?'ualberta-cab':null);
         art.station(a,257,217);point('lrt',stops[id]+' · LRT',257,217,68,48,21);
-        art.tree(a,49,138,c);art.tree(a,340,139,c);
+        tree(49,138);tree(340,139);
         if(campus)a.sign(294,136,'MAIN QUAD',pine);
         else a.sign(294,136,city?'CHURCHILL':'GROUNDS',pine);
       }
@@ -328,7 +331,9 @@ window.FarmCampusNorth=(()=>{
         art.termBoard(a,bx,143,boone?booneYear(t):t.year);
         point('term','Where is everybody?',bx,143,48,30,6);
       }
-      bench(70,216);point('bench',boone?'Rivers Street':'The weather on the bench',70,216,46,26,10);
+      if(window.FarmMaterials?.prop('bench',70,216,{block:'bench',w:46,h:26})!==false){
+        bench(70,216);point('bench',boone?'Rivers Street':'The weather on the bench',70,216,46,26,10);
+      }
       a.sign(69,179,boone?'RIVERS ST':'EDMONTON',navy);
       seats.push({x:118,y:178,path:[{x:118,y:178},{x:238,y:178}]});
     }else{

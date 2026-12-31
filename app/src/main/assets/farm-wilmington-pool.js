@@ -98,6 +98,7 @@ window.FarmWilmingtonPool=a=>{
 
   // Pair of woven loungers tucked into the inside corner.
   for(const x of [177,202]){
+    if(window.FarmMaterials?.prop('chair',x,202,{block:'chair',w:21,h:29,label:'Lounger'})===false)continue;
     e(x+2,200,12,4,shade);frame(x-9,173,19,26,'#c7a46f','#624848');
     for(let j=0;j<5;j++)r(x-7,175+j*3,15,1,'#ffdda0');
     frame(x-10,184,21,14,'#d7b57d','#624848');
@@ -116,6 +117,7 @@ window.FarmWilmingtonPool=a=>{
     }
   }
   for(const y of [106,148]){
+    if(window.FarmMaterials?.prop('chair',305,y+8,{block:'chair',w:41,h:29,material:'teak',label:'Armchair'})===false)continue;
     e(307,y+6,21,4,shade);cushion(285,y-11,14,16);cushion(300,y-14,23,19);
     cushion(316,y-21,9,21);
     for(const u of [286,296,302,322])r(u,y+4,2,5,teak);
@@ -125,8 +127,10 @@ window.FarmWilmingtonPool=a=>{
     for(let j=0;j<3;j++)r(323,y-20+j*7,3,6,teak);
     block('chair',285,y-11,41,19);front(285,y+8,42,29);
   }
-  frame(306,115,15,13,light,teak);
-  for(let x=308;x<321;x+=4)r(x,116,1,11,'#b07851');
-  for(const x of [307,318])r(x,128,2,5,teak);
-  block('table',306,117,15,16);
+  if(window.FarmMaterials?.prop('table',313,133,{block:'table',w:15,h:18,size:.6,material:'teak',label:'Side table'})!==false){
+    frame(306,115,15,13,light,teak);
+    for(let x=308;x<321;x+=4)r(x,116,1,11,'#b07851');
+    for(const x of [307,318])r(x,128,2,5,teak);
+    block('table',306,117,15,16);
+  }
 };

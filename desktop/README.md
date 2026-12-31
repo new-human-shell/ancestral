@@ -36,7 +36,7 @@ The desktop and browser build the same game, books, locations, story, mini-games
 
 ## C homestead
 
-Use **?** or **F1** for help. **G** walks to your kitchen garden. Plant a bed, water it and come back in a minute. **I** shows your harvest. **B** opens the bookshelf indoors. **T** switches the clock. Use **+** and **−** to zoom or **0** for automatic scaling. Press **Ctrl+L** to repaint the terminal. Garden progress stays in the local family backup. The story, online map and phone apps run in the graphical game and browser.
+Use **?** or **F1** for help. **G** walks to your kitchen garden. Choose an open bed and plant a seed. The outdoor beds water themselves, sprout after 15 seconds and ripen after a minute. **I** shows your harvest. **B** opens the bookshelf indoors. **T** switches the clock. Use **+** and **−** to zoom or **0** for automatic scaling. Press **Ctrl+L** to repaint the terminal. Garden progress stays in the local family backup. The story, online map and phone apps run in the graphical game and browser.
 
 A 256-color UTF-8 terminal shows the full farm palette. A Linux console uses its own palette.
 

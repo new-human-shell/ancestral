@@ -41,7 +41,11 @@ window.FarmJunction=(()=>{
     const [left,right,trim,garden,street]=streets[c.id],{night,month}=t;
     const ice=['waterloo','edmonton','boone','changchun','rockyriver','saltlake'].includes(c.id)&&(month>=10||month<3);
     const stone=street==='stone',pool=street==='pool';
-    const horizon=FarmWalks.scene(c,t).canvas;
+    // Only the skyline is copied from the airport path. Keep that path's
+    // props out of this square's tool targets, even when coordinates overlap.
+    const skyline=()=>FarmWalks.scene(c,t).canvas;
+    const horizon=window.FarmMaterials?.collecting?
+      FarmMaterials.region(FarmSoils.place('town-walk')).collect(skyline):skyline();
     const {spawn,airport,sites,slots,exits,streets:rows,avenues}=layout;
     const {x:cx,y:cy}=spawn,blocks=[],pools=[];
     const market=['seattle','beijing','hyderabad','escondido','paris'].includes(c.id);
@@ -157,6 +161,9 @@ window.FarmJunction=(()=>{
       f([[x,y-2],[x+3,y],[x,y+2],[x-3,y]],(row+col)%2?milk:gravel[1]);
     }
     function tree(x,y){
+      const kind=garden==='fir'?'pine':'tree';
+      // Keep the palm trunk, willow fronds and winter snow with the tree.
+      if(window.FarmMaterials?.prop(kind,x,y,{block:'tree',w:32,h:45,label:garden==='palm'?'Palm':undefined})===false)return;
       if(garden==='palm'){
         e(x,y,12,3,'#46623885');
         for(let j=0;j<30;j++){
@@ -170,7 +177,7 @@ window.FarmJunction=(()=>{
         }
         for(let i=-1;i<2;i++)e(x+i*3,y-27+i%2,2,2,oak);
       }else{
-        stamp(garden==='fir'||ice?'pine':'tree',x,y,x%3);
+        stamp(kind,x,y,x%3);
         if(ice)for(let i=0;i<4;i++)e(x-1,y-39+i*8,3+2*i,2,'#ecfaff');
         if(garden==='willow')for(let j=-16;j<19;j+=3){
           const n=noise(j,x)%12;
@@ -312,6 +319,7 @@ window.FarmJunction=(()=>{
       blocks.push({key:'stall',x:x-23,y:y-13,w:46,h:14});
     }
     function seat(x,y){
+      if(window.FarmMaterials?.prop('bench',x,y,{block:'bench',w:36,h:18,label:'Park bench'})===false)return;
       e(x,y,18,3,'#47343e50');
       for(const dx of [-14,11])box(x+dx,y-16,4,17,navy,ink);
       for(let i=0;i<3;i++)box(x-18,y-17+i*5,36,6,oak,ink,sun);
@@ -545,11 +553,13 @@ window.FarmJunction=(()=>{
       if(id==='yunnan-stone'){
         for(let j=-3;j<=3;j++){
           const u=x+14*j,v=y-45,b=v-29-noise(j,2)%29;
+          if(window.FarmMaterials?.prop('limestone',u,v,{block:'rocks',w:15,h:v-b,size:1.6,label:'Spire'})===false)continue;
+          const left=Math.max(x-47,u-7),right=Math.min(x+47,u+7);
+          blocks.push({key:'rocks',x:left,y:y-72,w:right-left,h:28});
           f([[u-11,v],[u-6,b+12],[u+2,b],[u+9,b+23],[u+9,v]],navy);
           f([[u-9,v],[u-5,b+12],[u+1,b+3],[u+3,v]],'#a9c0b7');
           r(u-4,b+14,2,17,milk);flowers(u-5,v,4);
         }
-        blocks.push({key:'rocks',x:x-47,y:y-72,w:94,h:28});
       }else if(id==='iv-labyrinth'){
         for(let j=0;j<5;j++){
           e(x,y-62,50-9*j,28-j*5,'#4a6c40');e(x,y-62,47-9*j,26-j*5,'#eec17d');
@@ -674,6 +684,7 @@ window.FarmJunction=(()=>{
       const paris=c.id==='paris';
       for(const side of [-1,1]){
         const u=x+side*25,v=y-(side>0?52:19);
+        if(window.FarmMaterials?.prop('table',u,v,{block:'table',w:43,h:18,label:'Café table'})===false)continue;
         e(u,v,20,6,'#38624366');r(u-2,v-10,4,9,ink);
         e(u,v-10,14,7,oak);e(u,v-12,14,6,milk);
         for(const dx of [-18,18])box(u+dx-3,v-11,7,9,oak,ink,sun);
@@ -698,7 +709,7 @@ window.FarmJunction=(()=>{
         for(let j=0;j<6;j++)for(let k=0;k<3;k++)box(u+3+k*7,v+9+j*7,6,6,night?sun:'#5b94aa',dark);
         box(u-2,v+54,30,5,'#8e2631',ink);
         blocks.push({key:'kiosk',x:u,y:v+32,w:26,h:26});
-      }else{
+      }else if(window.FarmMaterials?.prop('marble',x,y-29,{block:'fountain',w:58,h:45,size:1.8,label:'Fountain'})!==false){
         const v=y-44;
         for(const [j,col] of ['#706265','#ffe0aa','#4691a7','#7bc9cc'].entries())e(x,v,29-j*3,15-j*2,col);
         box(x-5,v-18,11,20,'#ecc390',ink,milk);e(x,v-17,14,5,'#9d7358');e(x,v-19,14,5,milk);

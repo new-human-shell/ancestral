@@ -6,7 +6,8 @@ window.FarmSharedYard=(()=>{
   const slot=id=>'ancestral.porch.yard.v1.'+id;
   const world=()=>window.FarmTogether?.familyCacheId?.()||window.FarmTogether?.worldId?.()||'';
   const matches=session=>(session?.family?session.cacheId:session?.id)===world();
-  const bench='bench:94:130',crops=['turnip','sunflower','bean','carrot','wild','pumpkin','tomato'];
+  const bench='bench:94:130';
+  const crop=k=>Object.hasOwn(FarmYard.crops,k);
   const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,'0')).join('');
   const elapsed=at=>Math.max(0,Date.now()-at);
   let active='',cache=null,view=null;
@@ -15,7 +16,7 @@ window.FarmSharedYard=(()=>{
     // Copy only game squares and their growth, never arbitrary save fields.
     for(const [id,p] of Object.entries(solo.plots||{})){
       if(!/^(soil|tree|grass|rock):-?\d{1,3}:\d{1,3}$/.test(id)||!p)continue;
-      if(id.startsWith('soil:')&&crops.includes(p.crop)){
+      if(id.startsWith('soil:')&&crop(p.crop)){
         board[id]={tag:'seed:'+p.crop,crop:p.crop};
         if(Number.isSafeInteger(p.wet))board[id].wet=p.wet;
       }else if(!id.startsWith('soil:')&&Number.isSafeInteger(p.cut))board[id]={tag:'seed',cut:p.cut};
@@ -59,7 +60,7 @@ window.FarmSharedYard=(()=>{
       if(action==='water')view[key]={...old,tag,wet:at};
       else if(action==='cut')view[key]={tag,cut:at};
       else if(action==='build')view[key]={tag,built:true};
-      else if(crops.includes(action))view[key]={tag,crop:action};
+      else if(crop(action))view[key]={tag,crop:action};
       else view[key]={tag};
     }
     return view;
@@ -77,7 +78,7 @@ window.FarmSharedYard=(()=>{
     }
     const op={key:start.key,prior:start.prior,tag:token(),action,at:Date.now(),energy};
     // Earlier versions queued planting without reserving a seed.
-    if(crops.includes(action)){
+    if(crop(action)){
       op.seedSpent=true;
       if(start.seedKind===action)op.seedKind=action;
     }
@@ -115,13 +116,15 @@ window.FarmSharedYard=(()=>{
         // refund water that was never taken out of the can.
         if(op.action==='water'&&op.energy===0)continue;
         q.energy=Math.min(12,q.energy+op.energy);
-        if(op.action==='water')q.water=Math.min(5,q.water+1);
+        if(op.action==='water'&&op.energy!==0)q.water=Math.min(5,q.water+1);
         if(op.seedSpent){
           add('seeds',1);
-          if(crops.includes(op.seedKind))q.seedKinds[op.seedKind]=(q.seedKinds[op.seedKind]||0)+1;
+          if(crop(op.seedKind))q.seedKinds[op.seedKind]=(q.seedKinds[op.seedKind]||0)+1;
         }
         if(op.action==='build'){add('wood',4);add('stone',2);}
         notice='Someone got there first. Your supplies are back.';
+      }else if(op.action==='salvage'){
+        add('wood',3);notice='+3 wood · '+q.stuff.wood+' in the bag';
       }else if(op.action==='cut'||op.action.startsWith('harvest:')){
         const [item,count]=op.action==='cut'?
           ({tree:['wood',3],rock:['stone',2],grass:['grass',1]})[op.key.split(':')[0]]:

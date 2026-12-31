@@ -72,7 +72,8 @@ window.FarmChinaCoast=(()=>{
         break;
     }
     if(!home&&id!=='fujian-village')for(const x of [104,w-108]){
-      blocks.push({key:'bench-'+x,x:x-40,y:h-30,w:80,h:19});
+      blocks.push({key:'bench-'+x,x:x-20,y:h-30,w:40,h:19});
+      for(const dx of [-40,20])blocks.push({key:'planter',x:x+dx,y:h-30,w:20,h:19});
     }
     const surface=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(surface);
@@ -186,8 +187,10 @@ window.FarmChinaCoast=(()=>{
     }
     a.box(w/2-24,h-24,49,22,'#874633',ink,'#f0be67');
     for(const x of [104,w-108]){
-      for(let j=0;j<2;j++)box(x-18+31*j,h-27,4,15,wood);
-      for(let j=0;j<3;j++)box(x-21,h-38+j*6,42,7,'#a65137',ink,'#e49e56');
+      if(window.FarmMaterials?.prop('bench',x,h-11,{block:'bench-'+x,w:42,h:27,label:'Bench'})!==false){
+        for(let j=0;j<2;j++)box(x-18+31*j,h-27,4,15,wood);
+        for(let j=0;j<3;j++)box(x-21,h-38+j*6,42,7,'#a65137',ink,'#e49e56');
+      }
       for(const u of [x-30,x+30]){
         box(u-8,h-22,16,12,'#c76239',wood,gold);box(u-10,h-27,20,7,'#df854e',wood,gold);
         flowersAt(a,u,h-28);

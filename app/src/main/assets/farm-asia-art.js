@@ -142,7 +142,7 @@ window.FarmAsiaArt=(()=>{
     for(const u of [x-4,x+4]){r(u-1,y-30,3,2,ink);box(u-2,y-16,5,6,sand,ochre,white);}
     r(x-2,y-27,5,2,cocoa);r(x-3,y-24,7,1,cocoa);
   }
-  function square(a,t){
+  function square(a,t,lion){
     const {r,e,line,f,box}=a;
     skyline(a,t);paving(a,133);
     for(const x of [3,128,339,455])a.stamp('tree',x,137);
@@ -166,7 +166,7 @@ window.FarmAsiaArt=(()=>{
     box(36,102,37,15,navy,ink,gold);native(a,54,109,'天坛',35);
     gate(a,54,138,15,20,ink);
     block(a,398,139,true,t);
-    stoneLion(a,306,159);
+    if(lion)stoneLion(a,306,159);
     a.sign(230,134,'PALACE',teal);a.sign(54,137,'PARK',teal);
     box(85,181,10,9,red,cocoa,gold);
     for(const x of [125,334]){
@@ -527,9 +527,11 @@ window.FarmAsiaArt=(()=>{
   }
   function draw(id,t,w,h,baby,built,pocket){
     const a=FarmPlacesArt.kit(Object.assign(document.createElement('canvas'),{width:w,height:h}));
+    // Keep a removed lion out of the later repaint when the font loads.
+    const lion=id==='beijing-square'&&window.FarmMaterials?.prop('marble',306,159,{block:'lion',target:'lion',w:26,h:40,label:'Lion'})!==false;
     function bake(){
       switch(id){
-        case 'beijing-square':square(a,t);break;
+        case 'beijing-square':square(a,t,lion);break;
         case 'beijing-lobby':landing(a,t);break;
         case 'beijing-palace':case 'beijing-park':courtyard(a,t,id==='beijing-palace');break;
         case 'hyderabad-street':bazaar(a,t);break;

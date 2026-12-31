@@ -37,6 +37,9 @@ room = 'f' * 32
 def run(browser, server):
     a, ae = day['household'](browser, 10, 23)
     b, be = day['household'](browser, 10, 23)
+    for p in (a,b):
+        p.context.set_offline(True)
+        p.set_default_navigation_timeout(120000)
 
     def load(p):
         # The porch transport has its own pairing test. Here we control when
@@ -78,7 +81,7 @@ def run(browser, server):
     def use(p, key, tool, choice=None):
         p.evaluate("""([key,tool])=>{
           if(modal.open)closeModal();
-          FarmYard.choose(tool);
+          FarmYard.choose(tool,true);
           const t=FarmGame.inspect().targets.find(t=>t.kind==='yard'&&t.id===key);
           if(!t)throw Error('No target '+key);
           FarmYard.use(t);
@@ -95,7 +98,7 @@ def run(browser, server):
 
     for p, key, crop in [(a,other,'turnip'), (b,third,'sunflower')]:
         p.evaluate("""([key,crop])=>FarmLife.set('yard',{
-          energy:12,water:5,stuff:{wood:4,stone:2},
+          energy:12,water:2,stuff:{wood:4,stone:2},
           plots:{[key]:{crop},private:{text:'not a square'}}
         })""", [key,crop])
         load(p)
@@ -106,24 +109,38 @@ def run(browser, server):
     assert see(a,third)['crop']=='sunflower' and see(b,other)['crop']=='turnip'
     assert 'plots' not in submit(a)[1]  # idle polls do not send the garden again
 
+    # Both installs have dry crops from before automatic watering. Two clients
+    # can queue a free shower together. One wins and neither gets a refund.
+    for p in (a,b):
+        p.evaluate("FarmYard.rain(FarmDay.time());FarmYard.rain(FarmDay.time())")
+        assert sorted((op[1],op[3]) for op in request(p)['ops'])==[(other,'water'),(third,'water')]
+    assert sync(a) and sync(b)
+    assert not sync(a)
+    for p in (a,b):
+        assert see(p,other)['watered'] and see(p,third)['watered']
+        assert bag(p)['water']==2 and bag(p)['energy']==12
+
     # The phones can restart before submitting a batch or before the reply.
-    use(a,soil,'seeds','bean')
+    a.evaluate("FarmLife.set('yard',{...FarmLife.get('yard'),seedKinds:{soybean:1}})")
+    use(a,soil,'seeds','soybean')
+    assert [op[3] for op in request(a)['ops']]==['soybean','water']
     # A failed concurrent planting returns the same kind of seed.
-    b.evaluate("FarmLife.set('yard',{...FarmLife.get('yard'),seedKinds:{carrot:1}})")
-    use(b,soil,'seeds','carrot')
-    assert bag(b)['seedKinds']['carrot']==0
+    b.evaluate("FarmLife.set('yard',{...FarmLife.get('yard'),seedKinds:{potato:1}})")
+    use(b,soil,'seeds','potato')
+    assert bag(b)['seedKinds']['potato']==0
     assert bag(a)['stuff']['seeds'] == bag(b)['stuff']['seeds'] == 2
     assert a.evaluate('flushes>0')
     refresh(a)
-    assert see(a,soil)['crop']=='bean' and sync(a)
+    assert see(a,soil)['crop']=='soybean' and sync(a)
     sync(b)
-    assert see(b,soil)['crop']=='bean'
+    assert see(b,soil)['crop']=='soybean' and see(b,soil)['watered']
     assert bag(a)['stuff']['seeds']==2 and bag(b)['stuff']['seeds']==3
-    assert bag(b)['seedKinds']['carrot']==1
-    use(b,soil,'can')
-    assert sync(b)
-    assert bag(a)['water']==5 and bag(b)['water']==4
-    a.goto('about:blank')
+    assert bag(b)['seedKinds']['potato']==1
+    assert bag(a)['water']==2 and bag(b)['water']==2
+    assert bag(a)['energy']==11 and bag(b)['energy']==12
+    # Suspend the game on a static local resource. The native test fixture
+    # needs localStorage on every navigation, including this one.
+    a.goto(day['URL'].replace('index.html','ancestral-checkpoint.json'))
     b.clock.fast_forward(16000)
     assert see(b,soil)['stage']=='sprout'
     # A's context is still the same installation. Reopen only the game tab.
@@ -137,33 +154,58 @@ def run(browser, server):
     assert see(a,soil)['stage']=='ripe'
     use(a,soil,'sickle')
     use(b,soil,'sickle')
-    assert 'bean' not in bag(a)['stuff'] and 'bean' not in bag(b)['stuff']
+    assert 'soybean' not in bag(a)['stuff'] and 'soybean' not in bag(b)['stuff']
     # A wins on the server, but the response goes missing. B gets supplies
     # back and replants before A finally retries.
     lost = request(a)
     assert submit(a, lost)[0]
     assert sync(b)
-    assert 'bean' not in bag(b)['stuff'] and see(b,soil)['stage']=='bare'
+    assert 'soybean' not in bag(b)['stuff'] and see(b,soil)['stage']=='bare'
     use(b,soil,'seeds','turnip')
     assert sync(b)
     refresh(a)
     assert not sync(a)
-    assert bag(a)['stuff']['bean']==1 and see(a,soil)['crop']=='turnip'
+    assert bag(a)['stuff']['soybean']==1 and see(a,soil)['crop']=='turnip'
     deliver(a,submit(a,lost)[1])
-    assert bag(a)['stuff']['bean']==1
+    assert bag(a)['stuff']['soybean']==1
     assert set(bag(a)['plots']) == {other,'private'}
     assert set(bag(b)['plots']) == {third,'private'}
 
     # Concurrent cuts get one credit. A bench spends one player's materials.
     for p in [a,b]:
+        for i in range(3):
+            use(p,tree,'axe')
+            assert not see(p,tree).get('removed') and not request(p).get('ops')
+            assert bag(p)['sharedBlows'][tree]['work']==i+1
         use(p,tree,'axe')
         use(p,rock,'pick')
+        assert not see(p,rock).get('removed')
+        use(p,rock,'pick')
+        assert see(p,tree)['removed'] and see(p,rock)['removed']
+        assert bag(p)['stuff']['wood']==4 and bag(p)['stuff']['stone']==2
         use(p,bench,'phone','build')
     assert sync(a) and sync(b)
     assert bag(a)['stuff']['wood']==3 and bag(a)['stuff']['stone']==2
     assert bag(b)['stuff']['wood']==4 and bag(b)['stuff']['stone']==2
     for p in [a,b]:
         assert see(p,bench)['built'] and see(p,rock)['removed'] and see(p,tree)['removed']
+        p.evaluate("FarmLife.set('yard',{...FarmLife.get('yard'),energy:12})")
+        for _ in range(2):
+            use(p,bench,'axe')
+            assert see(p,bench)['built'] and not request(p).get('ops')
+        use(p,bench,'axe')
+        assert not see(p,bench)['built']
+        assert [op[3] for op in request(p)['ops']]==['salvage']
+    salvage=request(a)
+    assert sync(a) and sync(b)
+    assert bag(a)['stuff']['wood']==6 and bag(b)['stuff']['wood']==4
+    # A stale retry cannot pay twice or remove a newly built bench.
+    use(b,bench,'phone','build')
+    assert sync(b)
+    deliver(a,submit(a,salvage)[1])
+    assert bag(a)['stuff']['wood']==6 and bag(b)['stuff']['wood']==0
+    for p in [a,b]:
+        assert see(p,bench)['built']
         p.clock.fast_forward(19*60000)
         assert not see(p,tree)['removed'] and see(p,rock)['removed']
         p.evaluate("window.room='';FarmGame.refreshYard()")
@@ -181,4 +223,4 @@ if __name__=='__main__':
         with sync_playwright() as w:
             with w.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
                 run(browser,server)
-    print('PASS two gardens, durable edits, joint growth, competing harvests, household and solo gardens')
+    print('PASS shared auto-watering, durable edits, competing harvests, multi-hit tools and bench rebuilds')

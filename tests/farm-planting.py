@@ -46,29 +46,34 @@ def run(browser):
         return ev("id=>FarmYard.visual({resource:'soil',id})",key)
 
     ev("""() => {
-        window.rainCity='';
         const local=FarmClimate.local;
-        FarmClimate.local=(city,t)=>({...local(city,t),kind:city===rainCity?'rain':'clear'});
+        FarmClimate.local=(city,t)=>({...local(city,t),kind:'clear'});
         FarmGame.visitParents('driveway');
         window.parentsHouse=FarmGame.inspect().houseId;
         FarmYard.addSeeds(84);
+        FarmLife.set('yard',{...FarmLife.get('yard'),water:4});
     }""")
     advance()
+    rotation='carrot wild sunflower bean pumpkin turnip tomato corn soybean rice wheat strawberry pepper pea millet cucumber cabbage potato'.split()
+    assert ev('FarmYard.seedPacket(18,0).kinds')==rotation
+    assert bag()['seedKinds']=={kind:5 if i<12 else 4 for i,kind in enumerate(rotation)}
+    assert ev('FarmYard.seedPacket(12,12).kinds')==rotation[12:]+rotation[:6]
     # Position and inventory from the back lawn screenshot.
     raised='plot:parents-yard:521:60'
     stand(523,62)
     snap('before')
     use('seeds')
     assert not ev('modal.open')
-    assert bag()['stuff']['seeds']==83 and bag()['seedKinds']['carrot']==11,bag()
-    assert crop(raised)==dict(stage='seed',crop='carrot',watered=False)
+    assert bag()['stuff']['seeds']==83 and bag()['seedKinds']['carrot']==4,bag()
+    assert crop(raised)==dict(stage='seed',crop='carrot',watered=True)
+    wet=bag()['plots'][raised]['wet']
     snap('sown')
     p.keyboard.press('y')
     advance()
     assert bag()['stuff']['seeds']==83
     stand(513,70)
     use('can')
-    assert crop(raised)['watered'] and bag()['water']==4,bag()
+    assert bag()['plots'][raised]['wet']==wet and bag()['water']==4,bag()
     p.clock.fast_forward(16000)
     advance(1050)
     assert crop(raised)['stage']=='sprout'
@@ -89,17 +94,13 @@ def run(browser):
     use('hoe')
     assert bag()['plots'][ground]['tilled'],bag()
     use('seeds')
-    assert not crop(ground)['watered']
+    assert crop(ground)['watered']
     before=bag()
-    ev("rainCity='austin'")
-    advance(1200)
-    assert not crop(ground)['watered']
-    ev("rainCity='wilmington'")
-    advance(1200)
-    assert crop(ground)['watered'] and bag()['water']==before['water'] and bag()['energy']==before['energy']
-    wet=bag()['plots'][ground]['wet']
+    # A later shower doesn't reset the outdoor growth clock or spend supplies.
+    ev("FarmClimate.local=()=>({kind:'rain'})")
     advance(1400)
-    assert bag()['plots'][ground]['wet']==wet
+    assert bag()['plots'][ground]['wet']==before['plots'][ground]['wet']
+    assert bag()['water']==before['water'] and bag()['energy']==before['energy']
     stand(539,65)
     use('seeds')
     assert crop('plot:parents-yard:539:60')['watered']
@@ -127,10 +128,10 @@ def run(browser):
     stand(10,231,area=None)
     use('hoe')
     use('seeds')
-    assert not crop('plot:outside:10:220')['watered']
+    assert crop('plot:outside:10:220')['watered']
     stand(29,193,area=None)
     use('seeds')
-    assert crop('soil:29:181')['stage']=='seed'
+    assert crop('soil:29:181')==dict(stage='seed',crop='carrot',watered=True)
     assert bag()['stuff']['seeds']==79
     snap('lane')
     # Cutting, sowing, weather and tilling must survive actual reload.
@@ -138,8 +139,8 @@ def run(browser):
     p.reload()
     advance(450)
     assert crop(ground)['watered'] and bag()['stuff']['seeds']==79 and bag()['stuff']['carrot']==1
-    # Austin has its own garden. Local beds stay private when joining a
-    # shared Homestead, even as the same storm waters both gardens.
+    # Austin has its own garden. A dry save from an older release starts
+    # growing for free, including while paired. Pots and dry basins stay dry.
     ev("""() => {
         FarmClimate.local=()=>({kind:'clear'});
         FarmGame.goHome();
@@ -148,17 +149,25 @@ def run(browser):
     use('hoe')
     use('seeds')
     home='plot:yard:38:130'
-    assert not crop(home)['watered']
+    assert crop(home)['watered']
     snap('home')
     before=bag()
-    packet=ev("""() => {
+    packet=ev("""home => {
+        const q=FarmYard.read();
+        q.plots[home]={crop:'carrot'};
+        q.plots['soil:29:181']={crop:'carrot'};
+        q.plots['plot:rabbit:21:110']={crop:'pepper'};
+        q.plots['plot:crossroads@saltlake:25:86']={crop:'millet'};
+        FarmLife.set('yard',q);
         FarmTogether.worldId=()=> 'test-room';
         FarmTogether.flush=()=>{};
-        FarmClimate.local=()=>({kind:'rain'});
+        FarmYard.rain(FarmDay.time());
         FarmYard.rain(FarmDay.time());
         return FarmSharedYard.request({id:'test-room'});
-    }""")
+    }""",home)
     assert crop(home)['watered'] and crop('soil:29:181')['watered']
+    assert not crop('plot:rabbit:21:110')['watered']
+    assert not crop('plot:crossroads@saltlake:25:86')['watered']
     assert list(packet['seed'])==['soil:29:181'],packet
     [op]=packet['ops']
     assert op[1]=='soil:29:181' and op[3]=='water'
@@ -174,4 +183,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
         run(b)
-    print('PASS raised beds, hoe, Y, rain, harvest, cross-yard storage and reload')
+    print('PASS 18 seeds, raised beds, hoe, Y, automatic watering, legacy beds, harvest, storage and reload')

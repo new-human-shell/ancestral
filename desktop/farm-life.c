@@ -38,10 +38,6 @@ void bookshelf(void) {
 static const char *const beds[] = {"1","2","3","4","5","6","7","8","9"};
 static Json *yard(void) { return VALUE(family, "ttyGarden"); }
 static Json *plot(int i) { return VALUE(VALUE(yard(), "plots"), beds[i]); }
-static int water(void) {
-    Json *n = VALUE(yard(), "water");
-    return cJSON_IsNumber(n) && n->valueint >= 0 && n->valueint <= CAN ? n->valueint : CAN;
-}
 static int picked(int i) {
     Json *n = VALUE(VALUE(yard(), "harvest"), crops[i].key);
     return cJSON_IsNumber(n) && n->valueint > 0 ? n->valueint : 0;
@@ -66,50 +62,49 @@ Bed garden_bed(int index, time_t now) {
 }
 
 void backpack(void) {
-    char summary[96];
-    snprintf(summary, sizeof summary, "Water  %d / %d     Refill at the garden barrel.", water(), CAN);
     Menu m = {0};
     for (int i = 0; i < LEN(crops); i++)
         entry(&m, "%5d   %s", picked(i), crops[i].name);
     int cursor = 0;
-    select_row(&m, "Backpack  /  Harvest", summary, &cursor, NULL);
+    select_row(&m, "Backpack  /  Harvest", "Outdoor beds water themselves.", &cursor, NULL);
 }
 
 void garden(int selected) {
     static int last_crop;
     int cursor = selected;
-    const int refill = LEN(beds);
     for (;;) {
         time_t now = time(NULL);
         Menu m = {0};
         char summary[160];
         snprintf(summary, sizeof summary,
-                 "Water  %d / %d    Sprout in %ds    Ripe in %ds    Esc  Leave",
-                 water(), CAN, SPROUT_SEC, RIPE_SEC);
+                 "Automatic watering    Sprout in %ds    Ripe in %ds    Esc  Leave",
+                 SPROUT_SEC, RIPE_SEC);
+        bool updated = false;
         for (int i = 0; i < LEN(beds); i++) {
             Bed b = garden_bed(i, now);
+            /* Older saves may still have dry seeds. Start their clocks once,
+               preserving the elapsed time of every previously watered bed. */
+            if (b.stage == DRY) {
+                put(plot(i), "wet", cJSON_CreateNumber((double)now));
+                b.stage = WATERED;
+                updated = true;
+            }
             if (b.stage == WATERED || b.stage == SPROUT) {
                 time_t due = (time_t)VALUE(plot(i), "wet")->valuedouble +
                              (b.stage == WATERED ? SPROUT_SEC : RIPE_SEC);
                 if (!m.refresh_at || m.refresh_at > due) m.refresh_at = due;
             }
-            const char *action[] = {"Plant", "Water", "Watered", "Sprout", "Harvest"};
+            const char *action[] = {[BARE]="Plant", [WATERED]="Watered", [SPROUT]="Sprout", [RIPE]="Harvest"};
             entry(&m, "%d   %-12s  %s", i + 1,
                   b.stage == BARE ? "Open bed" : crops[b.crop].name, action[b.stage]);
         }
-        entry(&m, "Refill can at the rain barrel");
+        if (updated) persist();
         entry(&m, "Backpack");
         int n = select_row(&m, "Kitchen garden", summary, &cursor, NULL);
         if (n == -2) continue;
         if (n < 0) return;
-        if (n > refill) {
+        if (n == LEN(beds)) {
             backpack();
-            continue;
-        }
-        if (n == refill) {
-            put(ensure(family, "ttyGarden"), "water", cJSON_CreateNumber(CAN));
-            persist();
-            cursor = 0;
             continue;
         }
         Bed b = garden_bed(n, time(NULL));
@@ -122,14 +117,8 @@ void garden(int selected) {
             Json *plots = ensure(ensure(family, "ttyGarden"), "plots");
             Json *p = cJSON_CreateObject();
             putstr(p, "crop", crops[choice].key);
+            put(p, "wet", cJSON_CreateNumber((double)time(NULL)));
             put(plots, beds[n], p);
-        } else if (b.stage == DRY) {
-            if (!water()) {
-                cursor = refill;
-                continue;
-            }
-            put(yard(), "water", cJSON_CreateNumber(water() - 1));
-            put(plot(n), "wet", cJSON_CreateNumber((double)time(NULL)));
             cursor = (n + 1) % LEN(beds);
         } else if (b.stage == RIPE) {
             Json *harvest = ensure(yard(), "harvest");

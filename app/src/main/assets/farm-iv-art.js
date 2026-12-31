@@ -6,6 +6,7 @@ window.FarmIVArt=(()=>{
     wine='#8c3442',rose='#db5658',peach='#ff9d79',sun='#ffce64',sand='#eec782',paper='#fff2ce',
     white='#ffffeb',clay='#b54836',tile='#ea7946',oak='#854031',plum='#744473',wood='#b7744a';
   function palm(a,x,y,h=65){
+    if(window.FarmMaterials?.prop('tree',x,y,{w:23,h:h+14,label:'Palm'})===false)return;
     const {e,r,f}=a;
     e(x+3,y,17,4,'#43253945');
     for(let i=0;i<h;i+=4){
@@ -402,8 +403,11 @@ window.FarmIVArt=(()=>{
     for(let theta=0,i=0;theta<Math.PI*6;){
       const radius=18+theta*4.65;
       const x=Math.round(cx-Math.sin(theta)*radius),y=Math.round(cy+Math.cos(theta)*radius);
-      blocks.push({key:'rock'+i,x:x-2,y:y-2,w:4,h:4});
-      e(x,y+1,3,3,'#77504b');e(x,y,3,2,['#a49285','#8c7c80','#ac9b86','#77878c'][i%4]);r(x-1,y-2,3,1,paper);
+      const key='rock'+i;
+      if(window.FarmMaterials?.prop('rock',x,y+2,{block:key,w:6,h:5,size:.3,label:'River stone'})!==false){
+        blocks.push({key,x:x-2,y:y-2,w:4,h:4});
+        e(x,y+1,3,3,'#77504b');e(x,y,3,2,['#a49285','#8c7c80','#ac9b86','#77878c'][i%4]);r(x-1,y-2,3,1,paper);
+      }
       theta+=5/radius;i++;
     }
     e(cx,cy,7,4,oak);e(cx,cy-2,6,4,'#887c80');e(cx,cy-5,5,3,paper);e(cx,cy-8,3,2,sea);

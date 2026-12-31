@@ -106,6 +106,7 @@ window.FarmWilmingtonGarden=a=>{
   }
 
   function palm(x,y,height=60,lean=4){
+    if(window.FarmMaterials?.prop('tree',x,y,{block:'palm',w:31,h:height+18,label:'Palm'})===false)return;
     const top=y-height,cx=x+lean;
     f([[x-4,y],[x+3,y+2],[x+height-6,y-16],[x+height-12,y-20]],shade);
     for(let i=-1;i<=1;i++){
@@ -150,6 +151,9 @@ window.FarmWilmingtonGarden=a=>{
     const dx=noise(i,7)%51-25,dy=noise(9,i)%75-37;
     if((dx/25)**2+(dy/37)**2>1)continue;
     r(352+dx,99+dy,2+i%2,2,stones[i%5]);r(352+dx,99+dy,1,1,'#fff9bc69');
+  }
+  for(const [kind,x,y,size] of [['sandstone',338,94,.35],['limestone',367,108,.5],['granite',351,130,.6]]){
+    if(window.FarmMaterials?.prop(kind,x,y,{w:18,h:14,size})!==false)FarmTown.creekStone({rect:r,ellipse:e},{kind,x,y});
   }
   palm(357,83,56);palm(336,114,62,-5);
   return {palm};
