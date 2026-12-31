@@ -98,7 +98,14 @@ def refresh(browser, directory):
                 document.querySelector('[data-choice=apply-update]').click();
                 closeModal();
             }""")
-            page.wait_for_function("FarmUpdates.ready()")
+            # Playwright's string polling calls eval on each frame. Poll
+            # the same readiness predicate without weakening the app CSP.
+            assert page.evaluate("""async () => {
+                const end=performance.now()+20000;
+                while(!FarmUpdates.ready() && performance.now()<end)
+                    await new Promise(resolve=>setTimeout(resolve,50));
+                return FarmUpdates.ready();
+            }"""), 'Returning to the game lost the waiting update'
             expect(version).to_have_attribute('content','1.1.0')
             publish('1.2.2')
             page.evaluate('''async () => {
@@ -181,7 +188,16 @@ def web(browser, directory):
     try:
         page.goto(f'http://127.0.0.1:{server.server_port}/yhwh/ios/ancestral/')
         page.evaluate('navigator.serviceWorker.ready')
-        page.wait_for_function('!!navigator.serviceWorker.controller')
+        assert page.evaluate("""async () => {
+            const service=navigator.serviceWorker;
+            if(service.controller)return true;
+            return new Promise(resolve=>{
+                const timeout=setTimeout(()=>resolve(false),20000);
+                service.addEventListener('controllerchange',()=>{
+                    clearTimeout(timeout);resolve(!!service.controller);
+                },{once:true});
+            });
+        }"""), 'Worker did not take control'
         expect(page.locator('#farm-settings')).to_be_visible()
         page.evaluate("FarmTowns.walk('shanghai');FarmGame.visitPlace('shanghai-bund');FarmLife.set('update-test',23)")
         position=page.evaluate("FarmDay.position()")
