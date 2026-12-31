@@ -18,6 +18,7 @@ window.FarmSoils=(()=>{
   zone('seattle london','Cool loam',0,'pea potato cabbage turnip strawberry','pepper millet');
   zone('newyork paris','Valley loam',1,'wheat carrot bean cabbage pea','rice');
   zone('beijing','Northern plain',0,'wheat corn millet cabbage','rice');
+  zone('pyongyang','River plain',1,'rice corn soybean potato cabbage','pepper');
   zone('seoul','River loam',1,'rice pepper soybean cabbage','millet');
   zone('shanghai fujian','Humid lowlands',1,'rice cucumber bean soybean','millet');
   zone('yunnan','Terraced soil',0,'rice potato pepper cucumber','wheat');
@@ -33,7 +34,10 @@ window.FarmSoils=(()=>{
     const field=id.startsWith('plot:')?id.split(':')[1]:'outside';
     if(pots[field]||field.startsWith('room-'))return indoor;
     const city=field.split('@')[1]||FarmTowns.cityFor(field)||(field.startsWith('bodega-')?'santabarbara':'austin');
-    return regions[city]||regions.austin;
+    if(regions[city])return regions[city];
+    // New towns can use a latitude band until they get a local soil entry.
+    const latitude=Math.abs(FarmTowns.all.find(c=>c.id===city)?.lat??40);
+    return latitude>=50?regions.edmonton:latitude>=35?regions.paris:latitude>=25?regions.austin:regions.fujian;
   }
   function season(id,crop){
     const zone=climate(id);

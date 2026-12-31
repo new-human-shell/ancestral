@@ -19,7 +19,7 @@ def run(browser):
 
     def stand(area,x,y,face='up'):
         assert ev("""([map,x,y,face])=>FarmGame.standWhere({
-          scene:map?'inside':'outside',map,x,y,face,house:'home'
+          scene:map?'inside':'outside',map,x,y,face,house:'home',townId:FarmTowns.key
         })""",[area,x,y,face])
         tick(80)
 
@@ -78,7 +78,7 @@ def run(browser):
     assert grave not in targets() and bag()['stuff']['stone']==4
     assert ev("[0,24,80].map(blows=>FarmMaterials.strength({blows}))")==[1,2,3]
 
-    assert ev("FarmTowns.all.every(c=>FarmSoils.regions[c.id])")
+    assert ev("FarmTowns.all.every(c=>FarmSoils.climate('plot:crossroads@'+c.id+':59:224').soil)")
     assert ev("""()=>{
       const time=(place,crop)=>FarmSoils.season('plot:crossroads@'+place+':59:224',crop).seconds;
       return time('changchun','corn')<time('santabarbara','corn')&&
@@ -115,6 +115,27 @@ def run(browser):
     stand('changchun-city',113,215,'down')
     swing('sickle')
     assert bag()['stuff']['corn']==1 and bag()['plots'][plot]=={'tilled':True}
+    # Identical coordinates in different hub maps have distinct plot IDs.
+    for city in ['pyongyang','saltlake']:
+        ev("FarmLife.set('yard',{...FarmYard.read(),energy:12,sowing:'rice'})")
+        choose('pick')
+        ev("id=>FarmTowns.walk(id)",city)
+        tick(80)
+        spot=next(t for t in targets().values() if t.get('resource')=='turf')
+        assert spot['id'].startswith('plot:crossroads@'+city+':')
+        stand('crossroads',spot['x'],spot['y']+11)
+        swing('pick')
+        swing('hoe')
+        swing('seeds')
+        if city=='pyongyang':
+            north=spot['id']
+            assert stage(north)['watered'] and stage(north)['crop']=='rice'
+            assert ev("id=>FarmSoils.season(id,'rice').fit",north)==1
+            ev("FarmYard.addSeeds(18)")
+        else:
+            assert stage(north)['watered'] and not stage(spot['id'])['watered']
+            swing('can')
+            assert stage(spot['id'])['watered'] and bag()['water']==3
     assert not errors,errors
     p.close()
 
