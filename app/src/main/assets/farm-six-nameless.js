@@ -26,7 +26,7 @@ window.FarmSixNameless=(()=>{
     ['mei','Eight. Ready? Say cheese.'],
     ['ramya','Wait. There are nine people on the call.'],
     ['gpt','There’s a picture where the name goes.'],
-    ['jason','Blue tie. Mei, that’s the guy in both of your pictures.'],
+    ['jason','That hood. Mei, that’s the guy in both of your pictures.'],
     ['mei','Look at the cable coming out of his sleeve. Follow it.']
   ];
   const clues=[
@@ -290,7 +290,7 @@ window.FarmSixNameless=(()=>{
         ['jarrod','Unplug it.'],
         ['mei','I did.','',.4],
         ['luna','Daddy, why’s your mouth still talking in there?'],
-        ['Modernity','Because he’s busy. You wanted to play with him. Now he can do both.'],
+        ['Modernity','Because he’s busy. You wanted to play with him. Now he can do both.','',.45,-1],
         ['jason','Lulu. Come sit up here with me.'],
         ['Line nine · Jason','Lulu. Come sit up here with me.','',.48],
         ['luna','There’s no lap.'],
@@ -298,17 +298,23 @@ window.FarmSixNameless=(()=>{
         ['jarrod','Where?'],
         ['ramya','Look at the return address.','',0,1],
         ['jason','ben-giver@yahoo. You’re telling me the end of the world still uses Yahoo?'],
-        ['gpt','Closest match. Itamar Ben-Gvir. Israeli politician.','',0,2],
+        ['jason','Can you pull up a picture? Try Ben. I can’t make out the rest.'],
+        ['gpt','Closest match. Itamar Ben-Gvir.','',.4,2],
         ['jason','Ben Gvir?'],
-        ['ramya','No, no, no. That’s not him. Read it again. It says “giver.”','',0,3],
-        ['jarrod','Who the hell puts “giver” in his email address?'],
-        ['mei','Look behind him. That’s my living room.'],
-        ['jarrod','That’s the mall. I was right there buying the boots.'],
+        ['jarrod','Dude, you’d see the glasses. They’d be sticking out of the hood.'],
+        ['ramya','Bunny, what did you actually search for?'],
+        ['jason','Ben.*'],
+        ['ramya','That’ll get you Ben-Gvir. It’ll also get you Benjamin.'],
+        ['jarrod','Ben & Jerry’s.'],
+        ['jason','Okay, I’m taking suggestions.','',.36],
+        ['mei','Go back to the address. Read the whole thing.','',0,3],
+        ['jarrod','Ben. Giver. At Yahoo.'],
         ['mei','I took one picture. He gave us two Fridays.'],
-        ['jason','Hang on. “Giver.” Hey, YHWH, how do you say “he gave”?'],
+        ['jason','Wait. YHWH, how do you say “he gave” in Hebrew?'],
         ['yhwh','נתן. Natan.','',.35,4],
-        ['jason','Nun, tav, nun. N, T, N. Now say it with Yahoo on the end.'],
+        ['jason','Nun, tav, nun. N, T, N. Now stick the Yahoo on the end.'],
         ['jarrod','Netan… yahu.','silence',.42,5],
+        ['ramya','Benjamin. We had the wrong Ben.'],
         ['mei','Why did the music stop?'],
         ['gpt','He picked up.','',.75,6],
         ['Modernity','I can hear you, gentlemen.'],
@@ -534,7 +540,7 @@ window.FarmSixNameless=(()=>{
       for(const [i,[x,y]] of coords.entries()){
         if(i>s.step)continue;
         const color=i===s.step?honey:mint;
-        if(i===4)d.drawImage(FarmNameless.frame('down',0,'Male'),x-12,y-36);
+        if(i===4)FarmSixVisitor.early(d,x,y,.88,true,reduced?0:t);
         else if(i===3){
           e(x,y-19,16,16,bronze);e(x,y-19,14,14,white);
           line(x,y-19,x,y-30,ink,1);line(x,y-19,x+5,y-12,ink,2);

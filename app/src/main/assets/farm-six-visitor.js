@@ -5,49 +5,90 @@ window.FarmSixVisitor=(()=>{
   const {sin,cos,round,PI}=Math;
   const ink='#121027',suit='#1b2b4f',lapel='#395175',shade='#9c5647',skin='#df976c',lit='#ffcf97',
     gold='#ffc769',hot='#fffad9',steel='#6884a9',pearl='#e3edf8',ice='#a7c9ec',black='#17172d';
+  // Two pixel grids for the same silver cowl. The tiny exposure has to
+  // survive a 26px window. The caller gets a full, dithered close-up.
+  const silver='#b7b9c4',shadow='#585968',blue='#4be2ee',rim='#ecffff',hollow='#01010a';
   const print=[];
   function negative(light){
     const c=Object.assign(document.createElement('canvas'),{width:26,height:41});
-    const {r,e,f,line,box}=FarmPlacesArt.kit(c);
-    const jacket=light?suit:'#18243d',face=light?skin:'#4f4861';
-    // A tailored coat, rectangular spectacles and the one bit of blue
-    // that survives even the faintest exposure.
-    box(6,29,7,12,jacket,ink);box(14,29,7,12,jacket,ink);
-    r(5,39,7,2,ink);r(14,39,8,2,ink);
-    f([[1,22],[7,18],[18,18],[24,22],[26,32],[22,34],[21,38],[4,38],[4,33],[0,32]],ink);
-    f([[2,22],[8,19],[18,19],[23,22],[24,31],[20,31],[20,36],[5,36],[5,31],[1,31]],jacket);
-    for(const n of [2,21]){r(n,31,3,2,pearl);r(n,33,3,2,face);}
-    f([[7,19],[13,34],[19,19]],light?pearl:steel);
-    f([[10,21],[15,21],[14,24],[15,28],[13,33],[11,28],[12,24]],'#348ff4');
-    r(12,24,1,6,'#92ebff');
-    for(const k of [-1,1]){
-      f([[13+5*k,19],[13+9*k,22],[13+6*k,23],[13+8*k,25],[13+k,33]],lapel);
-      line(13+8*k,22,13+7*k,22,steel);r(13+7*k,26,1,9,ink);
-    }
-    r(12,33,1,1,gold);
-    e(13,11,11,10,ink);e(13,10,10,10,light?steel:'#393751');
-    e(13,2,6,2,light?pearl:'#6f778e');r(9,1,8,1,light?hot:steel);
-    e(13,13,9,8,light?shade:face);e(13,12,9,7,face);
-    for(const x of [3,22])r(x,11,2,4,face);
-    if(light){
-      r(6,8,13,4,lit);r(7,13,11,3,lit);
-      r(12,13,2,2,skin);r(11,15,3,1,shade);
-      r(9,17,7,1,shade);r(14,16,3,1,shade);
-      r(7,5,3,1,ice);r(8,4,6,1,ice);
-    }
-    r(3,10,20,1,ink);
-    for(const x of [5,14]){
-      box(x,10,7,5,light?'#d9957b':'#262642',ink,light?ice:steel);
-      r(x+2,12,2,2,ink);r(x+1,11,2,1,hot);
-    }
+    const {r,f,line}=FarmPlacesArt.kit(c);
+    const cloth=light?silver:'#717696',fold=light?shadow:'#393b59',edge=light?blue:'#4196b9';
+    f([[2,40],[5,27],[1,25],[1,18],[4,11],[0,9],[3,5],[13,0],[19,1],[24,6],[25,18],[23,24],[26,30],[26,41]],ink);
+    f([[3,40],[6,25],[2,22],[2,17],[5,11],[1,9],[5,5],[14,1],[19,2],[23,6],[24,20],[21,23],[25,30],[25,40]],cloth);
+    f([[4,10],[8,8],[12,10],[17,6],[21,9],[19,14],[21,21],[15,22],[10,27],[3,21],[6,13]],edge);
+    f([[4,10],[8,9],[12,11],[17,7],[19,10],[18,15],[19,20],[14,21],[10,25],[5,20],[7,13]],hollow);
+    f([[20,5],[23,8],[24,20],[17,24],[21,20],[20,12]],fold);
+    f([[11,26],[20,23],[24,29],[17,26],[24,35],[14,28],[20,40],[13,40]],fold);
+    f([[11,25],[4,40],[9,39]],fold);
+    line(1,9,7,7,edge);line(7,8,12,10,rim);line(13,10,17,6,rim);line(18,7,17,3,edge);
+    line(19,20,12,24,rim);line(11,26,13,39,edge);line(8,25,3,35,edge);
+    for(const x of [8,14]){r(x,14,3,1,'#365de8');if(light)r(x,14,1,1,rim);}
+    line(11,26,20,28,edge);r(21,28,2,1,rim);
     return c;
   }
   function early(d,x,y,scale=1,light=true,t=0){
     const i=Number(light);
     d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));d.scale(scale,scale);
     d.drawImage(print[i]??=negative(light),-13,-41);
-    if(sin(3*t)>.90){
-      d.fillStyle=hot;d.fillRect(-8,-30,6,1);d.fillRect(-6,-32,1,5);
+    if(light&&sin(2.4*t)>.96){
+      d.fillStyle=hollow;d.fillRect(-5,-27,10,1);
+    }
+    d.restore();
+  }
+  let bust;
+  function mantle(){
+    const canvas=Object.assign(document.createElement('canvas'),{width:112,height:112});
+    const {r,f,line,d}=FarmPlacesArt.kit(canvas);
+    function check(a,b){
+      const tile=document.createElement('canvas');tile.width=tile.height=2;
+      const p=tile.getContext('2d');
+      p.fillStyle=a;p.fillRect(0,0,2,2);p.fillStyle=b;p.fillRect(0,0,1,1);p.fillRect(1,1,1,1);
+      return d.createPattern(tile,'repeat');
+    }
+    const weave=check(shadow,silver),aqua=check(rim,blue),inner=check(shadow,hollow);
+    function stroke(points,color,width=1){
+      for(let i=1;i<points.length;i++)line(...points[i-1],...points[i],color,width);
+    }
+    // Frayed folds below the clasp, with the line running out of the right sleeve.
+    f([[2,112],[10,99],[19,92],[38,84],[88,80],[103,90],[112,112]],blue);
+    f([[5,112],[12,99],[28,90],[72,82],[96,87],[112,112]],silver);
+    f([[26,112],[41,92],[35,112],[48,99],[47,112]],weave);
+    f([[42,90],[20,112],[25,112]],shadow);
+    f([[49,91],[94,86],[111,112],[95,112],[71,98],[83,112],[67,112]],shadow);
+    f([[60,93],[91,89],[106,107],[84,96],[92,104]],weave);
+    f([[47,91],[52,92],[61,112],[53,112]],aqua);
+    stroke([[14,111],[25,99],[40,90]],aqua,3);
+    stroke([[63,92],[84,94],[102,106]],blue,2);
+    // Sagging brow, high seam and the heavy hanging fold at camera right.
+    const hem=[[47,95],[41,88],[27,82],[17,74],[14,64],[15,54],[22,40],[19,35],[9,31],[11,26],[24,17],[40,11],[60,4],[75,2],[87,6],[96,14],[99,23],[97,32],[92,39],[96,50],[103,61],[104,74],[97,83],[85,88],[64,89],[53,92]];
+    f(hem,silver);stroke([...hem,hem[0]],blue);
+    f([[74,4],[87,8],[96,17],[98,25],[91,39],[96,53],[103,65],[102,76],[93,84],[78,88],[58,88],[79,80],[84,72],[81,60],[71,50],[73,27]],weave);
+    f([[84,11],[93,17],[96,24],[89,40],[93,53],[101,67],[98,76],[87,83],[72,86],[87,77],[90,67],[77,48],[77,30]],shadow);
+    f([[22,27],[37,18],[53,12],[64,5],[68,9],[62,24],[52,33],[41,31],[33,26]],weave);
+    f([[34,24],[54,20],[63,10],[60,23],[54,29],[46,31]],shadow);
+    f([[11,31],[23,25],[32,25],[44,31],[53,31],[63,24],[69,6],[72,23],[78,28],[74,48],[81,60],[81,70],[75,80],[55,88],[47,95],[41,87],[25,79],[17,73],[16,61],[23,43],[21,36]],blue);
+    f([[16,31],[28,26],[34,28],[44,33],[54,33],[68,23],[75,26],[71,47],[78,59],[79,70],[73,78],[54,86],[47,93],[40,85],[25,78],[18,69],[20,57],[25,45],[24,38]],shadow);
+    f([[26,28],[36,30],[53,34],[68,24],[74,26],[71,47],[78,60],[78,70],[72,77],[54,86],[48,92],[44,84],[28,74],[22,65],[28,48],[30,40]],inner);
+    f([[27,27],[36,30],[44,34],[53,34],[67,24],[73,26],[70,46],[76,58],[77,69],[72,76],[54,85],[48,91],[45,82],[32,75],[26,66],[30,52],[34,43]],hollow);
+    stroke([[15,31],[27,26],[32,26],[44,33],[53,33],[67,23],[72,24],[74,27],[71,45],[78,62],[78,71],[73,77],[54,85],[48,92]],rim,2);
+    stroke([[24,40],[17,57],[17,67],[22,75],[41,86],[46,92]],aqua,2);
+    stroke([[67,22],[69,8],[71,22]],aqua,2);
+    stroke([[54,89],[75,84],[83,78]],blue);
+    return canvas;
+  }
+  function cowl(d,x,y,size,t,awake){
+    const s=size/112;
+    d.save();d.imageSmoothingEnabled=false;d.translate(round(x-size/2),round(y-size/2));d.scale(s,s);
+    d.drawImage(bust??=mantle(),0,0);
+    const r=(x,y,w,h,c)=>{d.fillStyle=c;d.fillRect(x,y,w,h);};
+    const blink=(t+1.7)%5.7,look=round(sin(t*.77));
+    for(const x of [36,57]){
+      if(!awake||blink<.18){
+        r(x,49,10,1,'#171f86');r(x+2,50,6,1,'#111762');continue;
+      }
+      r(x+1,46,8,1,'#3445ff');r(x,47,10,4,'#232dc0');r(x-1,49,12,2,'#3150ef');
+      r(x+1,50,8,2,'#159acc');r(x+2+look,47,5,5,'#262589');r(x+3+look,47,3,4,hollow);
+      r(x+1,48,1,2,blue);r(x+3+look,47,1,1,rim);r(x+7+look,50,1,1,blue);
     }
     d.restore();
   }
@@ -98,7 +139,7 @@ window.FarmSixVisitor=(()=>{
       e(x,y,shine?8:6,shine?8:6,'#ffe38e42');
       e(x,y,5,5,ink);e(x,y,4,4,gold);e(x,y,3,3,gems[i]);r(x-2,y-2,2,2,hot);
     }
-    // The blue tie is held by the same brass pin as in the photograph.
+    // The brass pin catches the light.
     for(let i=0;i<7;i++){
       const x=3*i-8,w=round(sin(t*2+.5*i)*7);
       f([[x,-35],[x+10,-25],[x+13+w,2],[x+23+w,26+i%3*6],[x+4,-3]],i%2?steel:ice);
@@ -176,5 +217,5 @@ window.FarmSixVisitor=(()=>{
     }
     d.restore();
   }
-  return {early,witness,friday,ascend};
+  return {early,witness,friday,ascend,cowl};
 })();

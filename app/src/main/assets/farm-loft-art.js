@@ -1,4 +1,4 @@
-/* Game-space drawings for the loft. All the strokes, including the letters,
+/* Game-space drawings for Mark and Susie’s house. All the strokes, including the letters,
    land on the pixel grid. No camera textures are used to draw these objects. */
 'use strict';
 window.FarmLoftArt=(()=>{
@@ -27,10 +27,16 @@ window.FarmLoftArt=(()=>{
     'tv-discs':.72,'tv-vhs':.7,'tv-ps2':1.94,'tv-snes':1.4,'tv-stack':1.5,'tv-n64':599*.78/405,
     'left-games':.72,'right-games':.78,'left-top':1.34,'left-2':1.65,'left-3':1.62,
     'left-4':1.6,'left-base':1.68,'right-tins':1.74,'right-top':1.3,'right-2':1.28,'right-3':.72,chest:1.2};
+  const rooms=[window.FarmHomeChristmas,window.FarmHomeKitchen,window.FarmHomeLiving,window.FarmHomeTree];
+  for(const draw of rooms)if(draw)Object.assign(ratio,draw.ratios);
   const cache=new Map(),busy=new Set();
   let used=0;
   function get(id,level=1,cart=-1){
-    if(!Object.hasOwn(ratio,id))return null;
+    if(!Object.hasOwn(ratio,id)){
+      const art=FarmScarborough.spot(id)?.art;
+      // These eight tiny wire ornaments share the hand-drawn panorama.
+      return art?.startsWith('portrait-')?FarmMantel.picture(+art.slice(9)):null;
+    }
     if(id!=='tv-n64'||!Number.isInteger(cart)||!FarmScarborough.spot(id).items[cart])cart=-1;
     const key=id+':'+level+':'+cart;
     if(cache.has(key)){
@@ -110,7 +116,7 @@ window.FarmLoftArt=(()=>{
       text:label,vtext:(str,x,y,w,h,color)=>label(str,x,y,w,h,color,'center',true)};
     r(0,0,240,240,ink);
     try{
-      if(![window.FarmLoftGames,window.FarmLoftToys,window.FarmLoftRoom,window.FarmLoftMedia]
+      if(![window.FarmLoftGames,window.FarmLoftToys,window.FarmLoftRoom,window.FarmLoftMedia,...rooms]
           .some(draw=>draw?.(id,k)))throw new Error('No drawing for '+id);
     }finally{busy.delete(id);}
     cache.set(key,c);used+=c.width*c.height;
@@ -120,5 +126,5 @@ window.FarmLoftArt=(()=>{
     }
     return c;
   }
-  return {get,has:id=>Object.hasOwn(ratio,id),ids:Object.keys(ratio)};
+  return {get,has:id=>Object.hasOwn(ratio,id)||!!FarmScarborough.spot(id)?.art.startsWith('portrait-'),ids:Object.keys(ratio)};
 })();

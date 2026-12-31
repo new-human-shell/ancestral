@@ -31,10 +31,37 @@
   display:flex;position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));
   align-items:center;gap:6px;justify-content:center
 }
-#modal[data-kind=life-house-detail] .detail-controls button:nth-child(2){width:60px;font-size:21px}
+#modal[data-kind=life-house-detail] .detail-controls button.detail-fit{width:60px;font-size:21px}
 #modal[data-kind=life-house-detail] .detail-controls button:last-child{font:17px system-ui}
 #modal .detail-caption{
   position:absolute;pointer-events:none;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 54px);
   left:50%;transform:translateX(-50%);width:max-content;max-width:90%;box-sizing:border-box;
   background:var(--sky);padding:6px 12px;text-align:center;color:var(--cream);font:22px/1 var(--farm-pixel)
+}
+#modal .detail-stage{overflow:hidden}
+#modal .detail-stage img{
+  position:absolute;display:block;max-width:none;max-height:none;pointer-events:none;image-rendering:auto;
+  filter:none;border:0;border-radius:0
+}
+#modal[data-kind=life-house-detail]:has(.detail-stage[data-view=photo]){background:#0d1420}
+#modal .detail-stage[data-view=photo]{
+  top:calc(max(6px,env(safe-area-inset-top)) + 50px);
+  bottom:calc(max(12px,env(safe-area-inset-bottom)) + 50px)
+}
+#modal .detail-mode,#modal .detail-count{
+  position:absolute;z-index:2;left:50%;transform:translateX(-50%);display:flex;gap:4px;white-space:nowrap
+}
+#modal .detail-mode{top:max(6px,env(safe-area-inset-top))}
+#modal .detail-count{
+  left:calc(50% + 152px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 12px);
+  color:var(--cream);font:18px/1 var(--farm-pixel);pointer-events:none
+}
+@media(max-width:359px){
+  #modal .detail-count{left:calc(50% + 110px);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 45px)}
+}
+#modal[data-kind=life-house-detail] .detail-mode button:not([hidden]){
+  width:auto;min-width:68px;padding:0 10px;font:19px/1 var(--farm-pixel)
+}
+#modal[data-kind=life-house-detail] .detail-mode button[aria-pressed=true]{
+  background:#ffda84;border-color:#fff1c7;color:#352036
 }

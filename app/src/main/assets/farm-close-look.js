@@ -1,48 +1,13 @@
-/* An object stays put as the player changes magnification. The first
-   view uses chunky texels. At arm's length resolve the ink on a spine. */
 'use strict';
 window.FarmCloseLook=(()=>{
   const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
-  const source=name=>'art/scarborough/'+name+'.webp';
   function button(text,action,label){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;
     if(label)b.setAttribute('aria-label',label);
     return b;
   }
-  // Use tiny, invented figures for the snapshots. The only photographic
-  // textures on these doors are the two sheets of finger painting.
-  function fridge(){
-    const c=document.createElement('canvas');c.width=146;c.height=154;
-    const g=c.getContext('2d');
-    const r=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
-    r(0,0,146,154,'#392e36');
-    for(const x of [1,74]){
-      const colors=['#cfc2ac','#f6e0c1','#998979','#76695e','#938470','#76675b','#473e3c'];
-      let left=x;
-      [3,2,4,9,30,18,5].forEach((w,i)=>{r(left,0,w,140,colors[i]);left+=w;});
-    }
-    r(1,143,144,11,'#8d7c70');r(7,139,133,3,'#352f31');r(9,144,129,1,'#bca995');
-    const shirts=['#bb3938','#592f47','#e79039','#386289','#285850','#fae7cd'];
-    [[10,9,29,20,6],[45,3,19,25,4],[11,36,27,20,4],[18,68,18,24,2],[44,74,25,16,4],
-      [48,89,15,19,2],[27,102,17,18,1],[28,119,17,18,2],[80,11,20,18,5],[113,24,12,22,1],
-      [81,36,20,15,4],[81,56,21,16,3],[86,78,14,20,2],[110,68,19,17,4],[115,84,18,18,2],
-      [118,103,17,18,2]].forEach(([x,y,w,h,k],i)=>{
-        r(x+1,y+2,w,h,'#44383a');r(x,y,w,h,'#ecd8cb');
-        r(x+1,y+1,w-2,h-2,['#a36958','#817b8f','#644059','#a59582'][i%4]);
-        for(let j=0;j<k;j++){
-          const u=x+Math.floor(w*(j+.45)/k),v=y+h-7-(j+i)%4;
-          r(u-2,v,4,y+h-v-1,shirts[(i+j)%6]);r(u-1,v-3,3,3,j%2?'#bd7859':'#e6a97b');
-          r(u-2,v-4,4,2,'#382c33');r(u-2,v-2,1,2,'#382c33');
-        }
-        r(x+1,y+1,2,2,'#cec3b7');r(x+1,y+1,1,1,'#fff8df');
-      });
-    return Promise.all(['paint','hands'].map(async(name,i)=>{
-      const img=new Image();img.src=source(name);await img.decode();
-      g.drawImage(img,...(i?[77,97,36,28]:[40,27,32,44]));
-    })).then(()=>c);
-  }
-
   const aims={...FarmShelfFocus,
+    step:[[.88,.24,3.5]],island:[[.29,.68,2.6]],stools:[[.4,.34,3.6]],cabinet:[[.41,.17,2.55]],
     advent:[[.60,.39,3.2],[.50,.68,1.75],[.50,.77,1.75],[.50,.86,1.75],[.50,.93,1.75]],
     flower:[[.5,.76,1.8]],upper:[[.59,.46,4.2]],stocking:[[.59,.39,2.5]],
     mantel:[[.60,.28,3.9]],'side-table':[[.72,.77,2.6]],
@@ -54,50 +19,37 @@ window.FarmCloseLook=(()=>{
     wave:[[.46,.78,2.1]],down:[[.49,.35,2.9]],books:[[.52,.20,1.5]],
     moon:[[.47,.36,2.2]],barn:[[.46,.20,3.1]]
   };
-  // Resolve another octave of the same object as the player leans in.
-  // Sample the original each time, never an enlarged copy of a lower level.
-  function raster(image,crop,level){
-    const [x,y,w,h]=crop||[0,0,1,1],sw=w*image.width,sh=h*image.height;
-    const ratio=Math.min(1,level/Math.max(sw,sh));
-    const c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(sw*ratio));c.height=Math.max(1,Math.round(sh*ratio));
-    const p=c.getContext('2d');
-    p.imageSmoothingQuality='high';
-    p.drawImage(image,x*image.width,y*image.height,sw,sh,0,0,c.width,c.height);
-    // Keep shadows blue-black, reduce the colour ramps and separate edges.
-    // File-URL previews may restrict pixel readback. Sampling still works there.
-    let pixels;
-    try{pixels=p.getImageData(0,0,c.width,c.height);}catch{return c;}
-    const src=pixels.data,out=new Uint8ClampedArray(src);
-    for(let i=0;i<src.length;i+=4){
-      const luma=src[i]*.25+src[i+1]*.6+src[i+2]*.15;
-      const left=i%(c.width*4)?i-4:i,above=i>=4*c.width?i-4*c.width:i;
-      for(let k=0;k<3;k++){
-        const v=src[i+k],edge=clamp((2*v-src[left+k]-src[above+k])*.16,-17,17);
-        const shade=luma+(v-luma)*1.22+edge+(luma-115)*.09;
-        out[i+k]=clamp(Math.round(shade/16)*16+[3,2,7][k],[24,20,36][k],250);
-      }
-    }
-    src.set(out);p.putImageData(pixels,0,0);return c;
-  }
   function show(first,places,back,selected){
     const root=FarmPage.show(first.name,
-      '<div class="detail-stage"><canvas></canvas></div><div class="detail-controls"></div>'+
+      '<div class="detail-stage"><canvas></canvas><img hidden draggable="false" alt=""></div>'+
+      '<div class="detail-mode" role="group" aria-label="View"></div><div class="detail-controls"></div>'+
+      '<div class="detail-count" aria-live="polite" hidden></div>'+
       '<div class="detail-caption" aria-live="polite" hidden></div>',[],'house-detail');
     const find=s=>root.querySelector(s),stage=find('.detail-stage'),canvas=find('canvas');
     const caption=find('.detail-caption'),ctrl=find('.detail-controls'),title=modal.querySelector('#modal-title');
     const trail=[],touches=new Map();
-    let playback,layer,level;
+    let playback,layer,level,photo=false,artView,images=[],frame=0;
+    const modes=find('.detail-mode'),count=find('.detail-count');
+    const print=stage.querySelector('img');
+    const game=button('Game art',()=>{if(photo)visit(place,artView.chosen,artView);});
+    const real=button('Photo',()=>{
+      if(photo)return;
+      artView={scale,x,y,chosen,reading:!caption.hidden};showPhoto();
+    });
+    const prevPhoto=button('‹',()=>slide(-1),'Previous original photo');
+    const nextPhoto=button('›',()=>slide(1),'Next original photo');
+    modes.append(game,real);
     let place,picture,scale=1,x=0,y=0,chosen=-1,drag,version=0,rect;
     const minus=button('−',()=>zoom(scale/1.6),'Zoom out'),plus=button('+',()=>zoom(scale*1.6),'Zoom in');
     const fit=button('1×',()=>zoom(1),'Fit view');
+    fit.className='detail-fit';
     const rewind={broadcast:'aristocats',aristocats:'butler',butler:'waltz',waltz:'movie','peppa-show':'one'};
     const previous=button('◂◂',()=>go(rewind[place.id]),'Earlier scene');
     const read=button('Aa',()=>{
       if(!caption.hidden){caption.hidden=true;return;}
       showLabel(chosen>=0?chosen:place.items.findIndex(Boolean));
     },'Read inscription');
-    ctrl.append(minus,fit,plus,read,previous);
+    ctrl.append(prevPhoto,minus,fit,plus,nextPhoto,read,previous);
     function showLabel(i){
       if(!place.items[i])return;
       caption.textContent=place.items[i];caption.hidden=false;
@@ -111,40 +63,81 @@ window.FarmCloseLook=(()=>{
     const resize=new ResizeObserver(()=>render());resize.observe(stage);
     const cleanup=new MutationObserver(()=>{
       if(root.isConnected)return;
-      resize.disconnect();cleanup.disconnect();touches.clear();clearInterval(playback);
+      resize.disconnect();cleanup.disconnect();touches.clear();clearInterval(playback);release();
     });
     cleanup.observe(modal,{childList:true,subtree:true});
     const g=canvas.getContext('2d');
     const channels={broadcast:'tv','peppa-show':'tablet',aristocats:'aristocats'};
+    function release(){
+      print.removeAttribute('src');print.hidden=true;
+      images=[];
+    }
+    function mode(on){
+      release();photo=on;
+      game.setAttribute('aria-pressed',String(!on));real.setAttribute('aria-pressed',String(on));
+      stage.dataset.view=on?'photo':'art';canvas.hidden=on;
+      count.hidden=prevPhoto.hidden=nextPhoto.hidden=true;
+      previous.hidden=on||!rewind[place.id];
+      read.hidden=on||!place.items.some(Boolean)||!!channels[place.id];
+      caption.hidden=true;caption.textContent='';ctrl.hidden=false;
+      touches.clear();drag=null;
+    }
+    function slide(step){
+      if(photo&&images.length>1)showPhoto((frame+step+images.length)%images.length);
+    }
+    async function showPhoto(n=0){
+      const token=++version;
+      clearInterval(playback);mode(true);stage.removeAttribute('data-level');
+      images=FarmHomePhotos.list(place);frame=n;
+      count.hidden=prevPhoto.hidden=nextPhoto.hidden=images.length<=1;
+      count.textContent=(n+1)+' / '+images.length;
+      fit.textContent='1×';minus.disabled=true;plus.disabled=true;
+      picture=layer=rect=null;scale=1;x=y=0;
+      stage.classList.remove('panning');
+      stage.setAttribute('aria-busy','true');
+      try{
+        print.alt=place.name;
+        print.src=images[n];
+        await print.decode();
+        if(token!==version||!root.isConnected)return;
+        picture=print;render();print.hidden=false;
+      }catch{
+        if(token===version){caption.hidden=false;caption.textContent='Photo unavailable';}
+      }finally{if(token===version)stage.removeAttribute('aria-busy');}
+    }
     function render(){
       if(!picture||!root.isConnected)return;
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
-      const illustrated=FarmLoftArt.has(place.id);
-      const crop=illustrated?null:place.crop;
-      const iw=picture.width*(crop?.[2]??1),ih=picture.height*(crop?.[3]??1);
+      const iw=photo?picture.naturalWidth:picture.width,ih=photo?picture.naturalHeight:picture.height;
       const ratio=Math.min(w/iw,h/ih)*scale;
       const width=iw*ratio,height=ih*ratio;
       x=clamp(x,-Math.max(0,(width-w)/2),Math.max(0,(width-w)/2));
       y=clamp(y,-Math.max(0,(height-h)/2),Math.max(0,(height-h)/2));
       rect={left:(w-width)/2+x,top:(h-height)/2+y,width,height,scale};
-      const detail=illustrated?(scale<1.5?1:scale<3?2:scale<5.75?3:4):
-        scale<1.38?128:scale<2.1?192:scale<3.2?288:scale<5?432:scale<7?640:896;
+      fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
+      stage.classList.toggle('panning',scale>1);
+      if(photo){
+        // Let the browser sample the actual image at the display's device
+        // pixel ratio. Never draw photos into the low-resolution game canvas.
+        Object.assign(print.style,{left:rect.left+'px',top:rect.top+'px',width:width+'px',height:height+'px'});
+        return;
+      }
+      const detail=scale<1.5?1:scale<3?2:scale<5.75?3:4;
       if(level!==detail||!layer){
         level=detail;
-        layer=illustrated?FarmLoftArt.get(place.id,level,chosen):raster(picture,crop,level);
-        stage.dataset.level=illustrated?String(level):'';
+        layer=FarmLoftArt.get(place.id,level,chosen);
+        stage.dataset.level=String(level);
       }
-      // Preserve each sprite pixel through the canvas. CSS handles the final nearest-neighbour scale.
-      const pixel=illustrated?width/layer.width:Math.max(2,Math.round(Math.max(width,height)/Math.min(level,Math.max(iw,ih))));
+      // A very wide illustration must not allocate a screen full of
+      // native-resolution empty rows above and below the artwork.
+      const pixel=Math.max(width/layer.width,w/2048,h/2048);
       const cw=Math.max(1,Math.round(w/pixel)),ch=Math.max(1,Math.round(h/pixel));
       if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
       g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
       g.imageSmoothingEnabled=false;
-      g.drawImage(layer,rect.left,rect.top,width,height);
-      if(channels[place.id])FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height);
-      fit.textContent=Number(scale.toFixed(1))+'×';minus.disabled=scale<=1;plus.disabled=scale>=8;
-      stage.classList.toggle('panning',scale>1);
+      if(channels[place.id])FarmHouseScreens.paint(g,channels[place.id],rect.left,rect.top,width,height,level);
+      else g.drawImage(layer,rect.left,rect.top,width,height);
     }
     function zoom(n,u=0,v=0){
       const next=clamp(n,1,8);
@@ -164,29 +157,25 @@ window.FarmCloseLook=(()=>{
     function go(key){
       trail.push({place,chosen,scale,x,y});visit(places.get(key));
     }
-    async function visit(next,index=-1,state){
+    function visit(next,index=-1,state){
       const token=++version;clearInterval(playback);
       place=next;picture=layer=rect=null;x=y=0;scale=1;chosen=-1;touches.clear();
       title.textContent=place.name;caption.hidden=true;caption.textContent='';
       up.hidden=!trail.length&&!back;
       up.setAttribute('aria-label',trail.length?'Back to '+trail.at(-1).place.name:'Back');
       up.toggleAttribute('data-grep-back',!up.hidden);
-      previous.hidden=!rewind[place.id];
-      read.hidden=!place.items.some(Boolean)||!!channels[place.id];
+      mode(false);
       stage.setAttribute('aria-busy','true');canvas.setAttribute('aria-label',place.name);
       stage.dataset.object=place.id;
       try{
-        let img;
-        if(FarmLoftArt.has(next.id))img=FarmLoftArt.get(next.id);
-        else if(next.art.startsWith('portrait-'))img=FarmMantel.picture(+next.art.slice(9));
-        else if(next.art==='fridge')img=await fridge();
-        else {img=new Image();img.src=source(next.art);await img.decode();}
-        if(token!==version)return;
-        picture=img;render();
+        picture=FarmLoftArt.get(next.id);render();
         if(channels[place.id]&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
           playback=setInterval(render,100);
         if(index>=0)focus(index);
-        if(state){({scale,x,y}=state);render();}
+        if(state){
+          ({scale,x,y}=state);render();
+          if(state.reading===false)caption.hidden=true;
+        }
       }catch(err){
         if(token===version){caption.hidden=false;caption.textContent='View unavailable · '+place.name;}
       }finally{if(token===version)stage.removeAttribute('aria-busy');}
@@ -194,6 +183,10 @@ window.FarmCloseLook=(()=>{
     function press(u,v){
       if(!rect)return;
       const tx=(u-rect.left)/rect.width,ty=(v-rect.top)/rect.height;
+      if(photo){
+        if(tx<0||tx>1||ty<0||ty>1){zoom(1);return;}
+        zoom(scale>=7.99?1:scale*2,u-stage.clientWidth/2,v-stage.clientHeight/2);return;
+      }
       if(place.spots){
         let best=Infinity,id;
         for(const s of place.spots){
@@ -260,7 +253,7 @@ window.FarmCloseLook=(()=>{
         if(scale===1&&aims[key]){
           const dist=aims[key].map(([x,y])=>Math.hypot((tx-x)*rect.width,(ty-y)*rect.height));
           const min=Math.min(...dist);
-          if(min<Math.max(24,Math.min(rect.width,rect.height)*.15))return focus(dist.indexOf(min),!FarmLoftArt.has(key));
+          if(min<Math.max(24,Math.min(rect.width,rect.height)*.15))return focus(dist.indexOf(min),false);
         }
       }
       if(tx<0||tx>1||ty<0||ty>1){if(scale>1)zoom(1);else up.click();return;}
@@ -278,7 +271,7 @@ window.FarmCloseLook=(()=>{
     stage.onpointerdown=e=>{
       if(touches.size>=2||!picture)return;
       stage.setPointerCapture(e.pointerId);touches.set(e.pointerId,point(e));
-      drag={last:fingers(),moved:touches.size>1,start:point(e)};
+      drag={last:fingers(),moved:touches.size>1,start:point(e),swipe:photo&&touches.size===1&&scale===1};
     };
     stage.onpointermove=e=>{
       if(!touches.has(e.pointerId))return;
@@ -293,6 +286,10 @@ window.FarmCloseLook=(()=>{
       if(!touches.delete(e.pointerId))return;
       if(touches.size)drag.last=fingers();
       else if(!drag.moved&&e.type==='pointerup')press(...point(e));
+      else if(drag.swipe&&e.type==='pointerup'){
+        const [u,v]=point(e),dx=u-drag.start[0];
+        if(Math.abs(dx)>Math.max(48,Math.abs(v-drag.start[1])*1.5))slide(dx<0?1:-1);
+      }
     };
     stage.onwheel=e=>{
       e.preventDefault();const [u,v]=point(e);
@@ -300,5 +297,5 @@ window.FarmCloseLook=(()=>{
     };
     visit(first,selected);
   }
-  return {show,fridge,raster};
+  return {show};
 })();

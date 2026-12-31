@@ -193,7 +193,7 @@ def run():
             return faces.length > 0 && faces.every(f => f.status === 'loaded');
         }""")
         # Decode two nested house textures offline through the actual service worker.
-        for name in ('babe', 'dormer'):
+        for name in ('original-304699', 'original-304607'):
             assert page.evaluate("""async name => {
                 const image = new Image();
                 image.src = 'art/scarborough/' + name + '.webp';

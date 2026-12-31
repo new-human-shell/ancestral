@@ -1,4 +1,4 @@
-"""Open every loft illustration offline through the player’s actual zoom controls."""
+"""Open the house illustrations offline through the player’s actual zoom controls."""
 import os
 from pathlib import Path
 import runpy
@@ -14,8 +14,8 @@ def run(browser):
     page.on('request', lambda req: requests.append(req.url) if '/art/scarborough/' in req.url else None)
     page.context.set_offline(True)
     ids = page.evaluate('FarmLoftArt.ids')
-    # The 46 upstairs views plus the kitchen stairway leading into them.
-    assert len(set(ids)) == len(ids) >= 47 and 'up' in ids, ids
+    # The upstairs collection, rooms downstairs and individual decorations.
+    assert len(set(ids)) == len(ids) >= 141 and 'up' in ids, ids
     # Observe the canvas that was actually drawn. A change in the zoom label
     # alone would still pass even if we stretched the same small bitmap.
     page.evaluate("""() => {
@@ -41,7 +41,8 @@ def run(browser):
                     stage.hasAttribute('aria-busy') || !canvas.clientWidth || !canvas.clientHeight)
                     throw Error(id + ' unavailable at level ' + expected);
                 const src = drawn.get(canvas);
-                if (!(src instanceof HTMLCanvasElement) || src !== FarmLoftArt.get(id, expected, cart))
+                const dance = id === 'aristocats' && src === FarmLoftArt.get('waltz', expected);
+                if (!(src instanceof HTMLCanvasElement) || (!dance && src !== FarmLoftArt.get(id, expected, cart)))
                     throw Error(id + ' drew the wrong source at level ' + expected);
                 const next = Math.max(src.width, src.height);
                 if (expected > previous && next <= size)
@@ -88,7 +89,7 @@ def run(browser):
     assert 'Telestrations' in caption.inner_text()
     assert not requests and not errors, (requests, errors)
     page.context.close()
-    print(f'PASS {len(views)} loft views at four resolutions through 8× and back, no photo requests')
+    print(f'PASS {len(views)} house views at four resolutions through 8× and back, no photo requests')
 
 
 if __name__ == '__main__':

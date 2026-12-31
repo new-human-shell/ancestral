@@ -65,7 +65,7 @@ window.FarmSixCollege=(()=>{
       {...food('ucsb'),reply:'Mei   ·   You drove all the way up here for toast?'},
       {campus:'ucsb',ask:'Elwood   ·   For those bells. Get a pass at the library. The lagoon line goes straight to the tower.',
         orders:[[3,'guard',13],[4,'mix',14],[2,'sample','Ding','Dong','1221122']],
-        reply:'Mei   ·   He’s in both pictures. He’s wearing the same blue tie.'}
+        reply:'Mei   ·   Look at the blue light along his hood. It’s in both pictures.'}
     ]},
     ramya:{name:'Ramya',start:2019,major:'Computer science',track:'Goose',
       arrival:'There’s snow in my shoes. I was inside. Hang on. Is that pay phone ringing?',terms:[
@@ -148,7 +148,7 @@ window.FarmSixCollege=(()=>{
       'Jarrod   ·   I was gonna ask you the same thing.'],
     jarrod:[3,'Riverwalk','Jarrod looks at what he wrote, then moves his bag off the bench.',
       'Jarrod   ·   Hey. You sitting down? I moved my bag, dude.'],
-    mei:[2,'Storke Tower','Mei turns the camera sideways to get the whole tower in. At the edge of the frame, a man straightens his blue tie.',
+    mei:[2,'Storke Tower','Mei turns the camera sideways to get the whole tower in. At the edge of the frame, two blue eyes open inside a silver hood.',
       'Mei   ·   Bunny? I found the guy from the window.'],
     ramya:[3,'Davis Centre','Outside Davis, Ramya scrolls back to the last time they said “soon.”',
       'Ramya   ·   How about Thursday? I’m out at four.'],

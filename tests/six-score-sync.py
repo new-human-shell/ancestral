@@ -29,6 +29,7 @@ def run(browser):
             return api;
           };
           const mode=()=>modal.querySelector('.six-controls').dataset.ending;
+          window.tick=tick;
           function opening(){
             FarmSixQuest.open('wing');tick();
             for(let i=0;i<100&&mode()==='hood';i++){
@@ -56,6 +57,32 @@ def run(browser):
           audio=0;opening();
           for(let i=0;i<92&&mode()==='mask';i++)tick();
           if(mode()!=='title')throw Error('Stalled recording blocked the title');
+        }""")
+        # Let the browser finish decoding. Check what is actually on the dial
+        # after a slow reader pauses, and again on the last line of the joke.
+        p.evaluate("""async()=>{
+          const caller=new Image();
+          caller.src='art/side-b-caller.webp';await caller.decode();
+          const ctx=CanvasRenderingContext2D.prototype,draw=ctx.drawImage;
+          let visible=false;
+          ctx.drawImage=function(source,...args){
+            if(source.src===caller.src)visible=true;
+            return draw.call(this,source,...args);
+          };
+          FarmSixQuest.open('wing');tick();
+          function read(words,expected){
+            for(let i=0;i<80&&!modal.innerText.includes(words);i++){
+              FarmSpeech.finish();modal.querySelector('.six-next').click();tick();
+            }
+            if(!modal.innerText.includes(words))throw Error('Missing line '+words);
+            for(let j=0;j<27;j++)tick();
+            visible=false;tick();
+            if(visible!==expected)throw Error('Wrong caller at '+words);
+          }
+          read('Itamar Ben-Gvir',true);
+          read('taking suggestions',true);
+          read('Go back to the address',false);
+          ctx.drawImage=draw;
         }""")
         assert not errors, errors
         p.close()

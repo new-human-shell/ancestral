@@ -394,7 +394,12 @@ window.FarmSixAscension=(()=>{
         const a=PI*(.5-.125*beat);
         line(c,0,0,cos(a)*clock*.94,sin(a)*clock*.94,gold,2.5);
         oval(c,0,0,clock*.56,clock*.56,'#0e0b22');
-        if(n===0)label(c,'5 : 5 9',0,0,27,white);
+        if(n===0){
+          // Keep the line open until the first recorded downbeat.
+          c.save();c.beginPath();c.arc(0,0,clock*.88,0,TAU);c.clip();
+          FarmSixVisitor.cowl(c,0,0,clock*(1.63+.62*sat(age/1.12)),t,true);
+          c.restore();
+        }
         else{
           for(let i=0;i<n;i++){
             c.rotate(PI/4);
@@ -478,7 +483,7 @@ window.FarmSixAscension=(()=>{
           sky(c,w,h,t,false);stageBoss(c,w,h,t,false,0,0,{stage:mode});
           platform(c,w,h,t,false);
         }else{
-          const k=clue||0,red=k>=5;
+          const k=clue||0,red=k>=5,connected=k===-1||k===6;
           rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#080818',red?'#482036':'#26224b','#09081b'));
           glow(c,cx,cy,r*1.85,red?'#b6414444':'#6957c844');
           for(let i=0;i<100;i++){
@@ -488,7 +493,27 @@ window.FarmSixAscension=(()=>{
           street(c,w,h,t,k);
           c.save();c.translate(cx,cy);arc(c,r,-PI/2,60,white);arc(c,r+.035*u,-t*.09,12,ice);c.restore();
           oval(c,cx,cy,r-5,r-5,'#0e0b21');
-          if(!k){
+          if(connected){
+            const opening=reduced?1:ease(elapsed/.95);
+            // The star beside the hood is the moving end of the phone line.
+            // The eyes only open when the party finally gets the name right.
+            c.save();c.beginPath();c.arc(cx,cy,r-4,0,TAU);c.clip();
+            rect(c,cx-r,cy-r,2*r,2*r,blend(c.createLinearGradient(0,cy-r,0,cy+r),'#09086b','#1313bd','#0d106b'));
+            const size=r*(k===6?1.93+.32*opening:1.75);
+            FarmSixVisitor.cowl(c,cx+r*(k===6?.1:.25),cy+r*.1+sin(t*1.7)*r*.02,size,t,k===6&&opening>.36);
+            c.restore();
+            const spark=k===6?1-opening:1;
+            const x=cx-r*(.38+.28*spark),y=cy+r*(.29+.04*sin(t*2.3))*spark,radius=r*(.15+.015*cos(t*4));
+            c.save();c.globalAlpha=spark;
+            glow(c,x,y,radius*2.3,'#00eaff80');
+            oval(c,x,y,radius,radius,'#4deaff',1.8);star(c,x,y,radius*.84,'#4efaff');
+            star(c,x,y,radius*.52,white);
+            for(let j=0;j<11;j++){
+              const a=t*.52+TAU*j/11,q=radius*(1.24+.23*sin(t*3+j));
+              star(c,x+q*cos(a),y+q*sin(a),radius*(.12+.08*sin(t*5+j)),ice);
+            }
+            c.restore();
+          }else if(!k){
             for(let i=0;i<11;i++){
               const a=PI*2*i/12-PI/2;
               line(c,cx+cos(a)*(r-7),cy+sin(a)*(r-7),cx+cos(a)*(r-16),cy+sin(a)*(r-16),gold,2);
@@ -502,26 +527,24 @@ window.FarmSixAscension=(()=>{
               const ht=(.021+.057*abs(sin(i*4.3+t*5)))*u;
               rect(c,cx+(i-12)*u*.016,cy-ht*.5,u*.009,ht,i%3?ice:gold);
             }
-          }else if(k===2&&elapsed<.54&&ready('caller')){
+          }else if(k===2&&ready('caller')){
             c.imageSmoothingEnabled=false;
-            c.drawImage(art.caller,cx-r*.61,cy-r*.76,r*1.22,r*1.22);
-            label(c,'Itamar Ben-Gvir',cx,cy+r*.62,u*.069,white);
+            c.save();c.beginPath();c.arc(cx,cy,r-5,0,TAU);c.clip();
+            c.drawImage(art.caller,cx-r*.81,cy-r*.89,r*1.62,r*1.62);
+            rect(c,cx-r,cy+r*.48,r*2,r*.53,'#0e0b21ef');
+            c.restore();
+            label(c,'Itamar Ben-Gvir',cx,cy+r*.64,u*.069,white,r*1.37);
           }else{
-            label(c,k===1?'RETURN ADDRESS':k===6?'LINE OPEN':k===2?'ITAMAR BEN-GVIR':'DIRECTORY',cx,cy-r*.57,u*.047,ice);
+            label(c,k===1?'RETURN ADDRESS':k===2?'ITAMAR BEN-GVIR':'DIRECTORY',cx,cy-r*.57,u*.047,ice);
             if(k===4)hebrew(c,cx-8*u*.014,cy-u*.093,.014*u,gold);
-            else label(c,k===6?'NETANYAHU':k===5?'NETAN · YAHU':k===3?'ben–GIVER':k===2?'ben–GVIR':'ben-giver@yahoo',cx,cy,u*.082,white,r*1.86);
-            label(c,k===4?'N   T   N':k===3?'@yahoo':k===2?'MATCH  ?':k===6?'5 : 5 9':'FRIDAY',cx,cy+r*.55,u*.058,gold);
+            else label(c,k===5?'NETAN · YAHU':k===3?'ben–GIVER':k===2?'ben–GVIR':'ben-giver@yahoo',cx,cy,u*.082,white,r*1.86);
+            label(c,k===4?'N   T   N':k===3?'@yahoo':k===2?'MATCH  ?':'FRIDAY',cx,cy+r*.55,u*.058,gold);
           }
           for(let i=0;i<5;i++){
             const v=((t*.09+i/5)%1);
             line(c,cx+(i-2)*w*.2,h,cx+(i-2)*r*.41,cy+r,'#a06d9066',1);
             const X=cx+(i-2)*(r*.41*v+w*.2*(1-v));
             star(c,X,h-(h-cy-r)*v,1.6,ice);
-          }
-          if(k===6){
-            // The line has opened. Reflected feathers eclipse the dial.
-            c.save();c.globalAlpha=reduced ? .6 : .64*ease(elapsed/1.6);
-            wing(c,cx-u*.12,cy-u*.16,u/315,t,.11);c.restore();
           }
         }
         const ids=['yhwh','jarrod','mei','luna','jason','ramya','gpt'];

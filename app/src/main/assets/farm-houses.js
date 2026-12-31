@@ -14,18 +14,17 @@ window.FarmHouses=(()=>{
   const point=(x,y)=>({x,y});
   const box=(x,y,w,h)=>({x,y,w,h});
   const noise=(x,y)=>FarmArt.noise(x,y);
-  // Insets stay inside existing frames and shelves. The last four
-  // numbers select just that part of the original close-up, in fractions.
+  // Share the illustrated sprites with the walls and close-up viewer.
   const insets={
     parents:[
-      ['paint',228,17,8,11,[.11,.06,.84,.9]],
-      ['hands',237,32,8,11,[.03,.04,.94,.91]],
-      ['dollhouse',553,79,35,25,[.11,.36,.81,.60]],
-      ['advent',483,114,16,25,[.09,.15,.82,.82]],
-      ['flower',447,147,18,27,[.06,.09,.84,.83]],
-      ['mom',596,117,16,16,[.06,.04,.88,.93]],
-      ['harry',550,229,15,7,[.19,.19,.58,.65]],
-      ['carving',550,283,22,26,[.41,.04,.41,.42]]
+      ['paint',228,17,8,11],
+      ['hands',237,32,8,11],
+      ['dollhouse',553,79,35,25],
+      ['advent',483,114,16,25],
+      ['flower',447,147,18,27],
+      ['mom',596,117,16,16],
+      ['harry',550,229,15,7],
+      ['carving',550,283,22,26]
     ],
     'parents-loft':[
       ['books-top',14,36,54,10],['books-base',14,49,54,9],
@@ -35,29 +34,13 @@ window.FarmHouses=(()=>{
       ['barn',63,69,28,23],['posters',374,110,16,15]
     ]
   };
-  // Decode only when a surface enters the magnified viewport. Keep the
-  // two tiny palette rasters, leaving the full image free to be reclaimed.
-  const textures=new Map();
   function paintInsets(d,items,view){
     const {a:scale,e:left,f:top}=view;
     for(const item of items){
-      const [name,x,y,w,h,crop]=item;
+      const [name,x,y,w,h]=item;
       if(x*scale+left>=d.canvas.width||(x+w)*scale+left<=0||
          y*scale+top>=d.canvas.height||(y+h)*scale+top<=0)continue;
-      if(!crop){
-        d.drawImage(FarmLoftArt.get(name,scale-1),x,y,w,h);
-        continue;
-      }
-      let levels=textures.get(item);
-      if(!levels){
-        levels={};textures.set(item,levels);
-        const image=new Image();
-        image.onload=()=>{
-          for(const n of [2,3])levels[n]=FarmCloseLook.raster(image,crop,n*Math.max(w,h));
-        };
-        image.src='art/scarborough/'+name+'.webp';
-      }
-      if(levels[scale])d.drawImage(levels[scale],x,y,w,h);
+      d.drawImage(FarmLoftArt.get(name,scale-1),x,y,w,h);
     }
   }
   // For objects without a matching close-up, refine stepped outlines on
@@ -830,7 +813,7 @@ window.FarmHouses=(()=>{
     function paint(d,p,clock,time,sprites){
       const view=inside&&d.getTransform?.();
       const n=view?.a===2||view?.a===3?view.a:1;
-      const detailed=n>1&&insets[id]&&window.FarmCloseLook?.raster;
+      const detailed=n>1&&insets[id];
       const art=levels[n]??=refine(canvas,n);
       d.drawImage(art,0,0,w,h);
       if(detailed)paintInsets(d,background,view);

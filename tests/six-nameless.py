@@ -48,7 +48,8 @@ def run(browser):
         if p.evaluate('()=>{for(let i=0;i<90;i++)if(nextStep())return true;return false;}'):break
     else:raise AssertionError(p.evaluate("modal.innerText"))
     heard=p.evaluate("[...seen].join(' ')")
-    for quote in ['Ben Gvir?', 'נתן', 'ben-giver@yahoo','BENJAMIN NETANYAHU','DECEMBER 30, 2026   /   6:00 PM',
+    for quote in ['Ben Gvir?', 'Ben.*', 'That’ll get you Ben-Gvir.', 'Ben & Jerry’s.', 'We had the wrong Ben.',
+                  'נתן', 'ben-giver@yahoo','BENJAMIN NETANYAHU','DECEMBER 30, 2026   /   6:00 PM',
                   'It’s a title.', 'You killed Jeffrey Epstein.', 'You still think voting matters?', 'How many chairs?', 'PLEASE RETURN BY SATURDAY.', 'Saturday · 3 chairs']:
         assert ' '.join(quote.split()) in ' '.join(heard.split()),quote
     assert p.evaluate("laugh")==['scoff','cackle']

@@ -19,7 +19,7 @@ ios = re.compile(next(p for p in re.findall(r'guard path\.range\(of:#"([^"]+)"#'
 assert '"webp":"image/webp"' in swift
 
 paths = {p.relative_to(assets).as_posix() for p in (assets / 'art').rglob('*.webp')}
-assert {'art/scarborough/babe.webp', 'art/scarborough/dormer.webp'} <= paths
+assert {'art/scarborough/original-304699.webp', 'art/scarborough/original-304607.webp'} <= paths
 invalid = {'art/other/file.webp', 'art/scarborough/sub/file.webp',
            'art/scarborough/../file.webp', 'art/scarborough/file.js',
            'art/scarborough/file.webp.png', 'art/scarborough/.webp'}
