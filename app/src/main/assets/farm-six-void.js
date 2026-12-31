@@ -93,7 +93,7 @@ window.FarmSixVoid=(()=>{
       scene='';panel('walk');announce();until=0;
       controls.dataset.goal=target();
       for(const p of visit)p.type=p.i===target()&&!playing()?'memory':'talk';
-      score.cue('distance');deck.show({dir,press,prompt,step:walk.step});
+      score.cue(gpt?'gpt':'distance');deck.show({dir,press,prompt,step:walk.step});
     }
     function flash(words){
       toast=words;until=clock+2.2;
@@ -116,7 +116,7 @@ window.FarmSixVoid=(()=>{
       s.year=luna?2041+book.term:null;
       // This is a projected date. The child at the counter has not aged.
       s.age=luna?3:null;
-      score.cue('distance');
+      score.cue(gpt?'gpt':'distance');
       if(book.intro)return resume();
       panel('arrival');remember();
       heading(name+'  ·  Year '+year()+' / 4',years[book.term]+(luna?'  ·  '+s.year+'?':''));
@@ -341,7 +341,7 @@ window.FarmSixVoid=(()=>{
       if(mode==='map')return walk.overview(d,t,target());
       if(mode==='splice')return art().splice(d,t,route.row,book.strip);
       if(mode==='dial')return art().switchboard(d,t,book.dials,number);
-      if(scene==='diner')return art().counter(d,t,id,menu,notes,serving);
+      if(scene==='diner')return art().counter(d,t,id,menu,notes,serving,t-stamp);
       if(scene==='house')return art().sittingRoom(d,t,id,speaker);
       const live=play&&mode==='walk';
       walk.draw(d,t,dt,live);

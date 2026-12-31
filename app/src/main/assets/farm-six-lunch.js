@@ -303,7 +303,7 @@ window.FarmSixLunch=(()=>{
           for(const [who,x,y] of seats)if(group.includes(who)){
             const look=who==='mandi'||who==='judy'?'high':'plain';
             const face=x>105?'left':x<80?'right':y>286?'up':'down';
-            FarmSixArt.draw(d,who,x,y,t,{look,face,pose:'idle'});
+            FarmSixArt.draw(d,who,x,y,t,{look,face,pose:who==='gpt'?'sit':'idle'});
           }
           if(food())tray(FarmPlacesArt.kit(d.canvas),104,281,s.pizza,s.milk);
         }};

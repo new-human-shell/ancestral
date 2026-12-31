@@ -126,14 +126,7 @@ window.FarmFaces=(()=>{
       }
       const album=FarmAlbumPortraits.image(id);
       if(album)return album;
-      if(id==='gpt'){
-        const c=document.createElement('canvas');c.width=c.height=96;
-        const ctx=c.getContext('2d');ctx.fillStyle='#090909';ctx.fillRect(0,0,96,96);
-        ctx.fillStyle='#fff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
-        ctx.fillText('Not',48,43);ctx.fillText('pictured',48,59);
-        return c.toDataURL();
-      }
-      if(id==='yhwh'){
+      if(id==='gpt'||id==='yhwh'){
         const c=document.createElement('canvas');c.width=c.height=48;
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
         return c.toDataURL();

@@ -164,10 +164,10 @@ window.FarmSixAscension=(()=>{
         star(c,w/2+cos(a)*unit*.59,y+unit*(.064+.085*sin(a)),1.5,white);
       }
     }
-    function drawActor(c,id,x,y,t,scale,pose='idle',face='up',glimpse=false){
+    function drawActor(c,id,x,y,t,scale,pose='idle',face='up',glimpse=false,progress){
       c.save();c.imageSmoothingEnabled=false;c.translate(round(x),round(y));c.scale(scale,scale);
       const cloud=id==='yhwh'&&pose!=='cast'&&pose!=='attack';
-      hero(c,id,0,0,t,{face,pose,glimpse,look:cloud?'cloud':id==='brian'?'high':'plain'});c.restore();
+      hero(c,id,0,0,t,{face,pose,glimpse,progress,look:cloud?'cloud':id==='brian'?'high':'plain'});c.restore();
     }
     // Drag on the arena to inspect the same rig used for the entrance and
     // summons. Let taps pass through for normal targeting and dialogue.
@@ -948,7 +948,7 @@ window.FarmSixAscension=(()=>{
             oval(c,x,y,14*scale,3.2*scale,gold,1);star(c,x,y-35*scale,3.6,white);
           }
           c.save();if(cast?.id===id&&stage!=='reply')c.globalAlpha=.37;
-          drawActor(c,id,x,y-jump,t,scale,pose,'up',id==='yhwh'&&acting&&pose==='cast'&&p>.39&&p<.76);c.restore();
+          drawActor(c,id,x,y-jump,t,scale,pose,'up',id==='yhwh'&&acting&&pose==='cast'&&p>.39&&p<.76,id==='gpt'?p:undefined);c.restore();
           const recovery=!spell&&shot?.recovery?.[id];
           if(shot?.guard||shot?.shield||recovery){
             oval(c,x,y-15*scale,17*scale,20*scale,shot.guard?'#8deaff55':'#90ffbb55');

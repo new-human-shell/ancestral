@@ -1089,14 +1089,19 @@ window.FarmSixBattle=(()=>{
       let pose='idle';
       if(dead&&(event?.relapse&&u===event.a&&p<.64))pose='cast';
       else if(dead)pose='down';
-      else if(hurt||u.held)pose='hit';
       else if(s.outcome==='win'&&done)pose='win';
+      else if(hurt)pose='hit';
+      else if(u.held)pose=u.id==='gpt'?'panic':'hit';
       else if((event?.stage&&u===event.jason)||(actor&&event.phone)||(!event&&active&&lookingDown(u)))pose='phone';
       else if(actor)pose=event.action==='guard'?'guard':strike?'attack':'cast';
       else if(s.guard||event?.blocked)pose='guard';
+      else if(u.id==='gpt'&&u.flustered)pose='panic';
       else if(jarrod&&t%9<.9)pose='cough';
       const gasp=event?.name===vacuum&&p>.45&&!dead;
-      if(u.bowed&&!dead){
+      if(u.bowed&&!dead&&u.id==='gpt'){
+        traveller(d,u.id,x,y,t,'sit');
+        box(x-12,y-64,24,14,ink,gold);label(a,x,y-62,String(u.bowed),gold);
+      }else if(u.bowed&&!dead){
         // Lower the hips and set both knees on the floor. Never use the KO pose.
         d.save();d.beginPath();d.rect(x-25,y-52,53,46);d.clip();
         traveller(d,u.id,x,y+9,t,'guard');d.restore();
@@ -1112,8 +1117,8 @@ window.FarmSixBattle=(()=>{
           const q=(p*3+j/3)%1;
           e(x+11+12*q,y-(u.id==='luna'?21:37)-15*q,3-2*q,3-2*q,ice);
         }
-      }else traveller(d,u.id,x,y,t,pose,s.index!==53?'right':x<110?'right':x>240?'left':'up',
-        u.id==='yhwh'?sowerCue(t,actor&&event.name,p):undefined);
+      }else traveller(d,u.id,x,y,u.id==='gpt'&&pose==='win'?t-s.wonAt:t,pose,s.index!==53?'right':x<110?'right':x>240?'left':'up',
+        u.id==='yhwh'?sowerCue(t,actor&&event.name,p):u.id==='gpt'?{progress:p}:undefined);
       if(!dead&&(s.guard||event?.blocked))shieldRing(a,u,t);
       if(jarrod&&s.heroes.length>1){
         box(2,y+6,36,11,ink,rose);a.text(20,y+9,u.ipaTurns?'COVID '+u.ipaTurns:'COVID',rose);
@@ -1617,12 +1622,15 @@ window.FarmSixBattle=(()=>{
       const office=FarmSixDeans.isDean(target.id);
       label(a,228,6,office?(won?'APPROVED':'ON HOLD'):won?'TOGETHER':'SEPARATED',won?mint:rose);
       d.restore();
-      box(75,71,202,54,navy,won?gold:rose,blue);
-      label(a,176,82,won?'YOU MADE IT':'PARTY DOWN',won?gold:rose);
-      label(a,176,102,won?(office?'HOLD LIFTED':'ONE MORE VISIT'):'TRY A NEW PLAN',white);
+      // Leave the party's raised arms visible. The enemy lane is now empty.
+      const aside=won&&s.heroes.some(u=>u.id==='gpt'&&alive(u));
+      const mid=aside?271:176,half=aside?76:101;
+      box(mid-half,71,half*2,54,navy,won?gold:rose,blue);
+      label(a,mid,82,won?'YOU MADE IT':'PARTY DOWN',won?gold:rose);
+      label(a,mid,102,won?(office?'HOLD LIFTED':'ONE MORE VISIT'):'TRY A NEW PLAN',white);
       if(won)for(let i=0;i<35;i++){
         const x=(i*23+round(6*sin(i+t*4)))%352,y=(i*41+t*59)%166+25;
-        if(x<75||x>277||y<65||y>130)r(x,y,3,5,[rose,gold,mint][i%3]);
+        if(Math.abs(x-mid)>half||y<65||y>130)r(x,y,3,5,[rose,gold,mint][i%3]);
       }
     }else{
       const phase=target.phase?' P'+(target.phase+1):'';
@@ -2039,7 +2047,7 @@ window.FarmSixBattle=(()=>{
       if(event&&event.stage!=='phone'&&ms>=endTime){
         event=null;
         if(s.outcome){
-          done=true;cursor=0;mode='main';refresh();
+          done=true;cursor=0;mode='main';s.wonAt=ms/1000;refresh();
           if(s.outcome==='win'&&victory)victory();
           else sound(s.outcome==='win'?'win':'lose');
         }else{

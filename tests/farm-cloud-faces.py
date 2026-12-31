@@ -19,7 +19,7 @@ with sync_playwright() as w:
       window.FarmLife={register:()=>{}};
     }""")
     for stem in ['farm-art','avatar','farm-sprites','farm-people','farm-places-art',
-                 'farm-weather','farm-six-deans','farm-six-guests','farm-six-room-cast','farm-six-art',
+                 'farm-weather','farm-six-deans','farm-six-guests','farm-six-room-cast','farm-six-robot','farm-six-art',
                  'farm-album-portraits','farm-old-portraits','farm-palimpsest',
                  'farm-totality','farm-sunrise','farm-faces']:
         p.add_script_tag(path=str(src/(stem+'.js')))

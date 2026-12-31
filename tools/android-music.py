@@ -2,7 +2,7 @@
 
 Only encode the Android packaging copy. Leave the original tracks, web and
 Apple assets intact. Cache the output by the source bytes and this recipe.
-76 kb/s leaves room for the full house album. Use the highest Opus encoder
+75 kb/s leaves room for the full house album and sprite sheets. Use the highest Opus encoder
 complexity and preserve any source already smaller than the encoded copy.
 """
 import concurrent.futures
@@ -25,7 +25,7 @@ def encode(track):
     with tempfile.TemporaryDirectory(dir=out) as folder:
         small = Path(folder) / track.name
         subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-i', str(track),
-                        '-map', '0:a:0', '-c:a', 'libopus', '-b:a', '76k', '-vbr', 'constrained',
+                        '-map', '0:a:0', '-c:a', 'libopus', '-b:a', '75k', '-vbr', 'constrained',
                         '-compression_level', '10', str(small)], check=True)
         if small.stat().st_size < 1024:
             raise ValueError('Empty audio: ' + track.name)

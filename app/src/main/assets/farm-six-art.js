@@ -42,82 +42,6 @@ window.FarmSixArt=(()=>{
       breeze:round(sin(phase+1)),reach:round(punch*6)};
   }
 
-  function machineHead(a,u,x,y){
-    const {d,r,e,l,box,disc,star}=a;
-    d.save();d.translate(x,y);
-    const b=u.breeze;
-    l(-3,-5,-5+b,-9,ink,2);disc(-4+b,-9,2,2,u.hit?rose:gold);r(-5+b,-10,1,1,cream);
-    for(const k of [-1,1]){disc(k*8,0,2,3,bronze);r(k*8,-1,1,2,gold);}
-    box(-8,-5,17,11,bronze,gold);r(-6,-6,13,1,ink);r(-5,-5,11,1,cream);
-    if(u.rear){
-      box(-6,-3,13,7,sea,teal);
-      for(let j=-3;j<=3;j+=3)r(j,-1,1,3,ink);
-      r(-4,2,8,1,pine);
-    }else{
-      const cx=u.side?2:0;
-      box(cx-7,-4,14,9,pine,sea);r(cx-5,-2,10,5,navy);
-      const color=u.hit?rose:mint;
-      for(const k of [-3,2]){
-        const j=cx+k;
-        if(u.down||u.hit){r(j,-2,1,3,color);r(j-1,-1,3,1,color);}
-        else if(u.win||u.blink){r(j-1,0,3,1,color);if(u.win)r(j,-1,1,1,color);}
-        else{r(j,-2,2,3,color);r(j,-2,1,1,white);}
-      }
-      r(cx-1,2,2,u.talk?2:1,color);r(cx-2,1,1,1,color);r(cx+1,1,1,1,color);
-      if(u.cast)star(5,-6,2,mint);
-    }
-    d.restore();
-  }
-
-  function feet(a,u){
-    const {r,l,box}=a;
-    for(const k of [-1,1]){
-      const lift=u.walk?Math.max(0,round(k*cos(u.t*11.9)*3)):0;
-      const x=(u.side?k*1:k*3)+(u.side?k*u.stride:0)+(u.guard||u.atk?k*2:0);
-      const y=-lift-(u.win?-u.bob:0);
-      const leg=u.id==='gpt'?bronze:u.quest&&(u.id==='mei'||u.small)?u.suit[2]:blue;
-      l(2*k-2,-9+u.bob,x-2,y-3,ink,4);l(2*k-1,-8+u.bob,x-1,y-3,leg,2);
-      const boot=u.small&&u.quest?green:u.quest&&u.id==='mei'?honey:u.id==='gpt'?sea:deep;
-      box(x-2,y-4,5,4,boot,u.quest?(u.small?lemon:gold):steel);
-      r(x+(u.side||k>0?2:-3),y-2,2,2,ink);r(x+(u.side||k>0?2:-2),y-2,1,1,u.small?lime:steel);
-    }
-  }
-  function body(a,u){
-    const {id,quest,small,rear,side,suit:[lo,mid,hi,lit]}=u;
-    const {r,f,l,e,box,disc}=a;
-    const cx=side?2:0;
-    if(id==='gpt'){
-      box(-7,-17,15,11,sea,teal);r(-5,-14,3,6,pine);r(5,-15,1,7,honey);
-      box(cx-4,-15,9,5,honey,cream);r(cx-3,-13,7,1,ink);
-      if(!rear){
-        const len=u.cast||u.talk?7:4;
-        r(cx-2,-12,5,len,cream);r(cx-2,-12,1,len,gold);
-        for(let j=1;j<len;j+=2)r(cx-1,-12+j,j===3?2:3,1,bronze);
-      }else{r(-2,-12,5,4,blue);r(-1,-11,3,1,mint);}
-      return;
-    }
-  }
-  function arms(a,u,k){
-    const {r,l,disc,box}=a;
-    const {quest,id,suit:[lo,mid,hi,lit]}=u;
-    const front=k>0,robot=id==='gpt';
-    let x=k*7,y=-10;
-    if(u.walk){x+=k*u.stride;y-=Math.abs(u.stride)/2;}
-    if(u.hit){x=k*9;y=-14;}
-    if(u.atk&&front){x=7+u.reach;y=-18+u.reach;}
-    if(u.guard){x=k*3+(u.side?4:0);y=-14;}
-    if(u.win||u.cast){x=k*(u.win?9:10);y=u.win?-21:-17;}
-    if(u.cough&&front){x=3;y=-16;}
-    l(k*4-2,-17,x-2,y-2,ink,5);l(k*4-1,-16,x-1,y-1,robot?bronze:mid,3);
-    r(k*5-1,-15,3,2,hi);r(k*5-1,-15,2,1,lit);
-    if(robot||quest&&(id==='ramya'||id==='jason'))r(x-1,y-2,3,1,gold);
-    const hand=robot?honey:quest&&(id==='mei'||id==='luna')?lit:u.skin;
-    disc(x,round(y),2,2,hand);r(x-1,y-1,1,1,cream);
-    if(u.cough&&front){r(x-3,y-3,5,4,ice);r(x-2,y-3,4,3,white);}
-    if(!quest||!front||u.rear||u.down||u.guard||u.cough||u.hit)return;
-    if(robot&&(u.cast||u.atk)){box(x-1,y-2,6,5,bronze,gold);r(x+3,y-1,2,3,mint);}
-  }
-
   function motes(a,u){
     const {r,l,path,star}=a,{t,id}=u;
     const c={jason:gold,mei:rose,ramya:water,luna:lime,jarrod:'#e2b9ff',gpt:mint,yhwh:iris}[id];
@@ -617,8 +541,16 @@ window.FarmSixArt=(()=>{
       return;
     }
     d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));
-    d.scale(options.face==='left'?-s:s,s);
+    d.scale(s,s);
     const a=brush(d);
+    if(id==='gpt'){
+      a.e(0,0,u.down?13:9,2,'#1d10284d');
+      FarmSixRobot.draw(d,t,options);
+      if(u.face==='left')d.scale(-1,1);
+      if(u.win||u.cast||u.guard)motes(a,u);
+      d.restore();return;
+    }
+    if(u.face==='left')d.scale(-1,1);
     if(id==='cloud'||id==='yhwh'){
       u.progress=options.progress;u.spell=options.spell;u.glance=options.glance;
     }
@@ -627,48 +559,19 @@ window.FarmSixArt=(()=>{
     else{
       a.e(0,0,u.down?12:8,2,'#1d10284d');
       if(u.down){d.translate(14,-8);d.rotate(-Math.PI/2);}
-      if(id==='gpt')feet(a,u);
       d.translate(u.hit?-2:u.guard?1:round(u.punch*2),u.bob);
-      if(id==='yhwh'){
-        if(options.glimpse)harvest(a,u);else companion(a,u);
-      }
-      else{arms(a,u,-1);body(a,u);arms(a,u,1);machineHead(a,u,0,-22);}
+      if(options.glimpse)harvest(a,u);else companion(a,u);
       if(!u.down)motes(a,u);
     }
     d.restore();
   }
-  function automaton(a,u){
-    const {r,l,e,box,disc,star,path}=a,k=u.breeze;
-    box(6,35,36,18,pine,teal);box(12,37,24,14,sea,mint);
-    box(16,39,16,5,honey,gold);r(18,41,12,1,navy);
-    r(19,42,10,7,cream);r(19,42,1,6,gold);r(20,43,6,1,bronze);r(20,45,8,1,bronze);
-    l(19,14,14+k,4,ink,3);l(20,14,15+k,4,honey);
-    disc(15+k,5,4,4,bronze);e(14+k,4,2,2,gold);r(13+k,3,2,1,white);
-    for(const x of [6,41]){
-      disc(x,24,6,8,rust);e(x-1,23,4,6,honey);r(x-3,21,4,1,gold);
-      box(x-2,22,5,6,sea,teal);
-    }
-    box(5,12,38,25,bronze,gold);box(8,10,32,29,honey,cream);
-    r(10,12,28,3,gold);r(12,12,13,1,white);
-    box(8,15,32,20,pine,sea);r(10,17,28,15,navy);
-    for(let y=18;y<33;y+=3)r(10,y,28,1,'#304262');
-    for(const x of [17,30]){
-      if(u.win||u.blink)path([x-3,23,x-1,21,x+1,21,x+3,23],mint,2);
-      else{e(x,22,3,4,sea);r(x-1,19,4,7,mint);r(x,19,2,2,white);}
-      r(x-3,27,6,1,u.hit?rose:water);
-    }
-    if(u.talk)disc(24,29,3,2,sea,mint);
-    else path([20,28,22,30,26,30,28,28],mint);
-    for(const x of [11,35]){r(x,35,2,2,rust);r(x,35,1,1,white);}
-    if(u.win||u.cast)star(36,8,3,white);
-  }
   function portrait(d,id,x,y,t=0,options={}){
-    if(!['cloud','yhwh','gpt'].includes(id))return stock().portrait(d,id,x,y,t,options);
-    const u=state(id,t,options),a=brush(d);
+    if(id==='gpt')return FarmSixRobot.portrait(d,x,y);
+    if(id!=='cloud'&&id!=='yhwh')return stock().portrait(d,id,x,y,t,options);
+    const u=state(id,t,options);
     d.save();d.translate(round(x),round(y));
-    d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.cough?u.bob:u.win?round(u.bob/2):u.bob);
-    if(id==='cloud'||id==='yhwh'){FarmWeather.drawCloud(d,24,24,48,0,true);}
-    else if(id==='gpt')automaton(a,u);
+    d.beginPath();d.rect(0,0,48,48);d.clip();d.translate(0,u.win?round(u.bob/2):u.bob);
+    FarmWeather.drawCloud(d,24,24,48,0,true);
     d.restore();
   }
 

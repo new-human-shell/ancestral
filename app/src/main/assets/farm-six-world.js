@@ -31,7 +31,7 @@ window.FarmSixWorld=(()=>{
       if(s.atNameless){s.atNameless=false;s.atCollege=true;}
     }
     let walk,battle,jam,near=null,mode,clock=0,cinema=null,closed=false;
-    let lights=0;
+    let lights=0,greeting=null;
     const held=new Map();
     let padX=0,padY=0;
     const signed=n=>(s.signatures||[]).includes(n);
@@ -538,10 +538,11 @@ window.FarmSixWorld=(()=>{
       }
       if(s.seen===s.map)return field();
       say(scenes['arrive'+s.map],()=>{
+        greeting=null;
         s.seen=s.map;checkpoint();
         if(s.map===4&&s.split)return say(scenes.aside,field);
         field();
-      });
+      },s.map===3?line=>{greeting={line,at:clock};}:null);
     }
 
     function storm(i){
@@ -920,7 +921,8 @@ window.FarmSixWorld=(()=>{
         if(lights<count){lights++;fx('note',54+lights*2);}
       }
       if(mode==='guide')return walk.overview(d,clock,goal());
-      walk.draw(d,clock,dt,play&&mode==='field'&&root.dataset.six==='field',speaker,lights);
+      const visitor=greeting&&FarmSixRobot.entrance(greeting.line,clock-greeting.at);
+      walk.draw(d,clock,dt,play&&mode==='field'&&root.dataset.six==='field',speaker,lights,visitor);
       if(film?.kind==='stretch'){
         d.fillStyle='#21122bcd';d.fillRect(104,14,144,31);
         d.textAlign='center';d.font='20px "Ancestral Pixel",monospace';d.fillStyle='#ffe8a9';

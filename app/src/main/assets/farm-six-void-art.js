@@ -152,9 +152,9 @@ window.FarmSixVoidArt=(()=>{
   }
   // Use the same character scale as the field. The close-up has its own
   // counter so the menu can be turned over without hiding the two speakers.
-  function guest(d,id,x,y,t,face){
+  function guest(d,id,x,y,t,face,pose='idle'){
     d.save();d.translate(x,y);d.scale(2,2);
-    FarmSixArt.draw(d,id,0,0,t,{look:id==='yhwh'?'cloud':'plain',pose:'idle',face});
+    FarmSixArt.draw(d,id,0,0,t,{look:id==='yhwh'?'cloud':'plain',pose,face});
     d.restore();
   }
   let server;
@@ -198,7 +198,7 @@ window.FarmSixVoidArt=(()=>{
       box(x-5,y-5,11,11,c,ice,cream);r(x-3,y-2,1,6,ice);line(x,y-4,x+4,y-8,ice);
     }
   }
-  function counter(d,t,route,menu,notes,selected){
+  function counter(d,t,route,menu,notes,selected,age=0){
     const a=room(d,t),{r,e,box,text,line}=a;
     for(let x of [32,282]){
       r(x,16-d.canvas.height,2,d.canvas.height+17,slate);
@@ -220,7 +220,9 @@ window.FarmSixVoidArt=(()=>{
       e(x,167,24,10,ink);e(x,164,23,10,berry);e(x,161,22,8,pink);
     }
     if(selected){d.save();d.translate(175,111);d.scale(2,2);icon(a,selected,0,0);d.restore();}
-    guest(d,route,133,171,t,'right');
+    // Show the hatch when she checks his chest, then test the silent mic.
+    const inspect=route==='gpt'&&notes;
+    guest(d,route,133,171,inspect?age:t,'right',inspect?(selected?'panic':'panel'):'idle');
   }
   function sittingRoom(d,t,id,who){
     const a=room(d,t),{r,e,line,box,text}=a;

@@ -778,7 +778,7 @@ window.FarmSixQuest=(()=>{
       h.textContent=title;p.textContent=text;controls.append(h,p);
       for(const [i,[v,f]] of choices.entries())button(controls,v,()=>{if(field)fx('click');f();},i===0?'six-primary':'');
     }
-    function say(lines,end){
+    function say(lines,end,onLine){
       let idx=0;
       function line(){
         blank('say');
@@ -807,6 +807,7 @@ window.FarmSixQuest=(()=>{
         copy.append(name,words);pane.append(copy);controls.append(pane);
         function speak(){
           if(!field&&actor==='je')clerkShot=scene==='badge'?Math.min(2,clerkShot+1):3;
+          onLine?.(idx-1);
           beat=null;speaker=actor;lineAt=now;lockScreen=phonePhoto;pane.style.visibility='';
         }
         if(pause){

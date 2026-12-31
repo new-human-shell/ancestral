@@ -33,6 +33,7 @@ CASES = {
     'six-philes': 'farm-six-philes.js farm-six-battle.js',
     'six-deans': 'farm-six-deans.js farm-six-guests.js farm-six-college.js',
     'six-void': 'farm-six-void.js farm-six-college.js',
+    'six-robot': 'farm-six-robot.js farm-six-art.js',
     # Only opt into the real-time download when the live test itself changes.
     'six-live': '',
     'six-admin': 'farm-six-deans.js farm-six-quest.js',
