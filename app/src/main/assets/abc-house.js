@@ -11,6 +11,9 @@ window.ABCHouse=(()=>{
   const key='abcHouse';
   let decks=meaning;
   let dialog,book,deck,card,mask,near,pen,won,down,travel,last,savedFocus,owner,beforeStroke,onTrack;
+  // A few unfinished pages stay in memory for this player. Keep ink out of saves.
+  const drafts=new Map();
+  const pageKey=()=>[book.section,deck,card,glyph(current()[0])].join('/');
   const $=id=>dialog.querySelector('#abc-'+id);
   const current=()=>decks[deck][1][card];
   const sound=()=>decks!==meaning;
@@ -217,7 +220,7 @@ window.ABCHouse=(()=>{
   }
   function reward(){
     if(won)return;
-    hideCue();won=true;
+    hideCue();won=true;drafts.delete(pageKey());
     book.tickets+=3;
     if(!book.stamps.includes(current()[0]))book.stamps.push(current()[0]);
     save();
@@ -263,7 +266,13 @@ window.ABCHouse=(()=>{
       undoStroke();
     }else{
       onTrack=score.coverage>0&&score.accuracy>=minAccuracy&&!score.reset;
-      $('progress').value=Math.min(.94,score.coverage*score.accuracy);
+      const progress=Math.min(.94,score.coverage*score.accuracy);
+      $('progress').value=progress;
+      const key=pageKey();
+      drafts.delete(key);
+      drafts.set(key,{ink:pen.getImageData(0,0,side,side),travel,onTrack,progress});
+      if(drafts.size>8)drafts.delete(drafts.keys().next().value);
+      eraseLabel(false);
     }
     if($('progress').value>earlier+.005)ABCFamily.pass();
     else traceHint();
@@ -283,6 +292,19 @@ window.ABCHouse=(()=>{
       }
     }
   }
+  function eraseLabel(undo){
+    $('again').textContent=undo?'Undo':'Erase';
+    $('erase').classList.toggle('undo',undo);
+  }
+  function resume(){
+    const draft=drafts.get(pageKey());
+    if(!draft)return;
+    if(draft.erased)return eraseLabel(true);
+    pen.putImageData(draft.ink,0,0);
+    travel=draft.travel;onTrack=draft.onTrack;
+    $('progress').value=draft.progress;
+    $('message').textContent='Trace the gray lines';
+  }
   function clear(){
     down=null;travel=0;last=null;won=false;onTrack=false;
     hideCue();
@@ -291,7 +313,7 @@ window.ABCHouse=(()=>{
     pen.clearRect(0,0,side,side);pen.lineCap='round';pen.lineJoin='round';
     pen.lineWidth=7.8;pen.strokeStyle='#177b86';
     dialog.classList.remove('won');
-    $('progress').value=0;$('again').textContent='Erase';
+    $('progress').value=0;eraseLabel(false);
     $('submit').disabled=false;
     $('message').textContent='Trace with your finger';
     $('erase').classList.remove('suggest');
@@ -301,7 +323,7 @@ window.ABCHouse=(()=>{
     // Keep the original deck and card fields for existing Meaning saves.
     if(sound()){book.soundDeck=deck;book.soundCard=card;}
     else{book.deck=deck;book.card=card;}
-    if(owner===player())FarmLife.set(key,{...book});
+    if(owner===player())FarmLife.set(key,{...book,rounds:{...book.rounds}});
   }
   function selectSection(id){
     decks=id==='sound'?ABCAlphabet.decks:meaning;
@@ -337,7 +359,7 @@ window.ABCHouse=(()=>{
     $('listen-label').textContent=sound()?'Hear name':'Hear both';
     $('number').textContent=(card+1)+' / '+len;
     $('lesson').textContent=decks[deck][0];
-    clear();guide();save();ABCFamily.newCard();
+    clear();guide();resume();save();ABCFamily.newCard();
     if(speak)listen('both',true);
   }
   function library(which=deck){
@@ -444,7 +466,7 @@ window.ABCHouse=(()=>{
         </div>
         <div class="abc-controls">
           <button id="abc-prev" aria-label="Previous card"><i class="abc-left"></i></button>
-          <button id="abc-erase"><i></i><span id="abc-again">Erase</span></button>
+          <button id="abc-erase"><i></i>${ABCPlay.replayIcon}<span id="abc-again">Erase</span></button>
           <button id="abc-submit"><i aria-hidden="true"></i>Submit</button>
           <button id="abc-next">Next<i class="abc-right"></i></button>
         </div>
@@ -502,7 +524,13 @@ window.ABCHouse=(()=>{
     $('listen').onclick=()=>listen();
     $('prev').onclick=()=>show(card-1);
     $('next').onclick=()=>show(card+1);
-    $('erase').onclick=()=>{stop();clear();};
+    $('erase').onclick=()=>{
+      if(down!==null)return;
+      stop();clear();
+      const draft=drafts.get(pageKey());
+      if(draft)draft.erased=!draft.erased;
+      resume();
+    };
     $('submit').onclick=submit;
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   }
@@ -511,6 +539,7 @@ window.ABCHouse=(()=>{
     if(dialog?.open)return;
     if(!dialog)build();
     savedFocus=document.activeElement;
+    const previous=owner===player()?book:null;
     owner=player();
     const saved=FarmLife.get(key,{});
     book={tickets:Number.isSafeInteger(saved?.tickets)&&saved.tickets>0?saved.tickets:0,
@@ -520,11 +549,17 @@ window.ABCHouse=(()=>{
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden'])book[part]=saved?.[part];
     book.rounds={};
-    for(const id of ['count','find','twins','build','puppies']){
+    const rounds=['count','find','twins','build','puppies'];
+    for(const id of rounds){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
     }
     book.language=['english','mandarin'].includes(saved?.language)?saved.language:'both';
+    // A second tap on Home can close the house. Reuse the board callbacks
+    // only if we're reopening the same player's unchanged lessons.
+    if(previous&&previous.tickets===book.tickets&&rounds.every(id=>previous.rounds[id]===book.rounds[id])){
+      book=Object.assign(previous,book);
+    }else drafts.clear();
     resetGames(book);$('practice').hidden=false;
     selectSection(saved?.section);
     FarmGame.pause(true);

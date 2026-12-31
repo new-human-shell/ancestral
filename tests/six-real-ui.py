@@ -80,13 +80,14 @@ def exercise(browser):
 
     p.evaluate("FarmSixQuest.open('school')")
     p.clock.run_for(120)
-    for _ in range(25):
+    # One tap can finish a line or reveal a paused beat before advancing.
+    for _ in range(48):
         if p.locator('.six-game[data-six=field]').count():
             break
         choices = p.locator('.six-controls button:visible')
         assert choices.count(), p.locator('.six-controls').inner_text()
         choices.first.click()
-        p.clock.run_for(250)
+        p.clock.fast_forward(1600)
     assert p.locator('.six-game[data-six=field]').count() == 1
     assert p.locator('#farm-game.cartridge .farm-deck').is_visible()
     assert p.evaluate("JSON.stringify(FarmSixProgress.entries())") == history

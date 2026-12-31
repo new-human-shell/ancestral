@@ -112,6 +112,7 @@ window.FarmSixCut=(()=>{
     }
     function resume(){
       if(closed)return;
+      s.started=true;
       reset('walk');status();score.cue(tracks[s.level]);deck.show({dir,press,prompt,step:walk.step});
     }
     function prompt(){
@@ -130,11 +131,12 @@ window.FarmSixCut=(()=>{
       text('p',chart?'Blue is you. Red is staff. Plant at a gold patch. Both staff keys open the gate.':
         'A plants a bean or picks one up. Collect both keys. L takes back the last bean. Find all three stars to start the final battles with extra Bond.');
       const row=document.createElement('div');row.className='six-row';controls.append(row);
-      button(row,'Back',resume,'six-primary');
+      button(row,'Back',s.started?resume:intro,'six-primary');
       button(row,chart?'Controls':'Map',()=>menu(!chart));
       button(row,'Retrace',undo);
-      button(row,'Return to school',()=>{closed=true;s.inside=false;leave();});
+      button(row,'Return to school',returnToSchool);
     }
+    function returnToSchool(){closed=true;s.inside=false;leave();}
     function undo(){
       const k=s.vines.at(-1);
       if(!k){resume();flash('No vines yet.');return;}
@@ -166,7 +168,12 @@ window.FarmSixCut=(()=>{
     }
     function input(key,source=key){
       if(mode!=='walk'){
-        if(key==='back'){resume();return true;}
+        if(key==='back'){
+          if(mode==='intro')returnToSchool();
+          else if(!s.started)intro();
+          else resume();
+          return true;
+        }
         return false;
       }
       if(key==='ok')press('action');
@@ -247,16 +254,16 @@ window.FarmSixCut=(()=>{
         d.fillText(toast,176,y+17,246);d.restore();
       }
     }
-    load();remember();
-    if(!s.started){
-      s.started=true;
+    function intro(){
       reset('intro');
       text('p','Cross the flooded courts. Plant beans in the gold rings. Each staff member carries a gate key and another bean.');
       button(controls,'Take the back way',resume,'six-primary');
       button(controls,'Map',()=>menu(true));
-    }else resume();
-    return {draw,input,up:key=>{if(keys.delete(key))dir();},idle,
-      tap:(x,y)=>{if(mode==='walk')walk.tap(x,y);else if(mode==='map')resume();},
+    }
+    load();remember();
+    if(!s.started)intro();else resume();
+    return {draw,input,snapshot(){s.xy=walk.position();},up:key=>{if(keys.delete(key))dir();},idle,
+      tap:(x,y)=>{if(mode==='walk')walk.tap(x,y);else if(mode==='map')input('back');},
       backdrop:(d,t)=>walk.backdrop(d,t),stop(){closed=true;idle();}};
   }
   return {layouts,start};

@@ -143,7 +143,7 @@ window.FarmSixVoid=(()=>{
         const [who,copy,pause=0]=lines[i++];
         panel('talk');speaker=who;
         notes=who==='';FarmSpeech.line(controls,[who,copy],portrait,clock);
-        const b=act(i===lines.length?label:'Next ›',next);b.classList.add('six-next');
+        const b=act(i===lines.length?label:'Next',next);b.classList.add('six-next');
         if(pause){b.disabled=true;waiting={pause,b};}
       }
       next();

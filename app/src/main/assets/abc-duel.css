@@ -2,6 +2,8 @@
 #abc-duel::backdrop{background:#182337b5}
 #abc-duel header{display:flex;align-items:center;gap:15px;background:#30364f;color:#fff3bf;padding:6px 10px}
 #abc-duel header button{width:50px;font-size:35px;line-height:.8}
+#abc-duel header :is([data-race=keep],[data-race=quit]){flex:1;font:inherit;white-space:nowrap}
+#abc-duel [data-race=keep]{background:#92ebbd}
 #abc-duel section{display:grid;gap:10px;padding:clamp(9px,3vw,18px)}
 #abc-duel button{color:#302744;font:inherit;background:#fff9e0;min-height:46px;min-width:0;border:3px solid #392941;border-radius:10px;box-shadow:inset 0 -4px #39294133;padding:6px;touch-action:manipulation}
 #abc-duel button:active{transform:translateY(2px)}

@@ -37,17 +37,24 @@ with sync_playwright() as pw:
     p.wait_for_timeout(50)
     assert p.locator('[data-deck]').count()==1 and not p.locator('[data-story-dialogue]').count()
     assert p.evaluate('events.at(-1)')=='years'
+    def advance():
+        p.wait_for_function("!CSS.highlights.has('farm-unread')")
+        p.get_by_role('button',name='Next',exact=True).click()
     p.evaluate('trigger(0)')
     p.wait_for_timeout(60)
     assert p.locator('.six-speech h3').inner_text()=='Elwood' and p.evaluate('events.at(-1)')=='band'
     assert p.locator('.six-speech').count()==1
-    p.get_by_role('button',name='Next ›').click()
+    assert p.locator('[data-speech-selected]').evaluate("b=>getComputedStyle(b,'::before').content==='none'")
+    assert p.evaluate("CSS.highlights.has('farm-unread')")
+    p.get_by_role('button',name='Next',exact=True).click()
+    assert p.locator('.six-speech h3').inner_text()=='Elwood' and not p.evaluate("CSS.highlights.has('farm-unread')")
+    advance()
     assert p.locator('.six-speech h3').inner_text()=='Jake'
-    p.get_by_role('button',name='Next ›').click()
+    advance()
     assert p.locator('.six-speech h3').inner_text()=='Elwood'
-    p.get_by_role('button',name='Next ›').click()
+    advance()
     assert p.locator('.six-speech h3').inner_text()=='Ramya'
-    p.get_by_role('button',name='Next ›').click()
+    advance()
     p.get_by_role('button',name='Go to the counter').click()
     p.wait_for_timeout(60)
     assert p.locator('[data-deck]').count()==1 and p.evaluate('events.at(-1)')=='years'
@@ -62,7 +69,7 @@ with sync_playwright() as pw:
     p.evaluate('trigger(0)')
     p.wait_for_timeout(60)
     assert p.locator('[data-story-dialogue]').count()==1
-    p.get_by_role('button',name='Next ›').click()
+    advance()
     p.get_by_role('button',name='Next year').click()
     p.wait_for_timeout(60)
     assert p.evaluate('mem.books.ramya.term')==1

@@ -244,7 +244,11 @@ window.ABCDressing=(()=>{
       }));
       markSelection();
     }
-    function change(next,line){
+    let previous;
+    function change(next,line,undo=null){
+      previous=undo;
+      restore.setAttribute('aria-label',undo?'Undo':'Reset to Luna');
+      restore.querySelector('span').textContent=undo?'Undo':'Reset';
       book.look=next;
       doll.innerHTML=portrait();
       wave();markSelection();
@@ -258,11 +262,14 @@ window.ABCDressing=(()=>{
       show(k);api.speak(labels[i]);
     }));
     const [restore,mix,finish]=find('actions').children;
-    restore.onclick=()=>{change({},'Back to Luna!');show(current);};
+    restore.onclick=()=>{
+      if(previous)return change(previous);
+      change({},'Back to Luna!',choices());
+    };
     mix.onclick=()=>{
       const now=choices();
       const roll=k=>(now[k]+1+Math.floor(Math.random()*(options[k].length-1)))%options[k].length;
-      change({...now,clothes:roll('clothes'),extra:roll('extra')},'Surprise!');
+      change({...now,clothes:roll('clothes'),extra:roll('extra')},'Surprise!',previous||now);
     };
     finish.onclick=()=>api.home();
     doll.onclick=()=>{wave();api.speak('Hello!');};

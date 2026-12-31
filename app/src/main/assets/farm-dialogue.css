@@ -178,8 +178,15 @@
   color:#673121;font-size:23px;text-shadow:0 1px #fff6d0;
 }
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech{
-  flex-direction:row-reverse;align-items:center;gap:12px;
+  flex-direction:row;align-items:center;gap:12px;
 }
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech[data-side=right]{
+  flex-direction:row-reverse;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech > div{
+  flex:1;min-width:0;
+}
+#modal #farm-game.cartridge .six-controls[data-story-dialogue] > p:empty{display:none}
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-speech canvas{
   width:var(--face);height:var(--face);background:#d1daac;border:2px solid #673423;
   box-shadow:0 0 0 2px #f6b056,0 0 0 4px #763c25,0 3px 0 3px #9e5629;margin:6px;
@@ -195,13 +202,13 @@
   position:relative;display:block;width:100%;min-width:0;min-height:44px;
   font:400 22px/1.06 var(--voice);text-align:left;overflow-wrap:anywhere;
   color:#512b21;background:none;border:2px solid transparent;border-radius:0;
-  padding:6px 10px 6px 27px;box-shadow:none;filter:none;transform:none;
+  padding:6px 10px;box-shadow:none;filter:none;transform:none;
 }
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] button:is([data-speech-selected],:focus-visible,:active){
   color:#71251b;background:#ffbf70;border-color:#ab4027;outline:0;box-shadow:inset 0 0 0 2px #ffd997;
 }
 #modal #farm-game.cartridge .six-controls[data-story-dialogue] .six-next{
-  position:static;align-self:stretch;margin-top:0;
+  align-self:stretch;margin-top:0;text-align:center;
 }
 @media(max-height:480px){
   #modal #farm-game.cartridge .six-controls[data-story-dialogue]{

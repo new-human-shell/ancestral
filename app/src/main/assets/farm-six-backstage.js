@@ -210,7 +210,7 @@ window.FarmSixBackstage=(()=>{
       bars:0,wires:[...breakers],beat:0,leader:0,guards:[]});
     let closed=false,suspended=false,t=0,last,backdrop,info,mark=null,controlsByName,cursor=0,face='up',
       previous=null,glide=0,suggestion='',fly=[],sequence=-1,entered=[],echoAt=0,feedback='',shading=0,phase=0,slow=false;
-    let onDeck=false,options=false,held=null,repeatAt=0;
+    let onDeck=false,options=false,held=null,repeatAt=0,previousHeights=null;
     const room=()=>s.room;
     const raised=()=>s.loft&&s.pit;
     const exit=fn=>{if(!closed){stop();save();fn();}};
@@ -338,7 +338,10 @@ window.FarmSixBackstage=(()=>{
       if(!onDeck||glide||closed||suspended)return;
       const use=key=>controlsByName[key]?.click();
       if(id==='telephone')return use(suggestion||'hint');
-      if(id==='cancel')return use(room()==='props'&&s.history.length?'undo':'back');
+      if(id==='cancel'){
+        if(fly.length||held||suggestion){fly=[];held=null;suggestion='';render();return;}
+        return room()==='props'&&s.history.length?use('undo'):actions();
+      }
       if(id==='action'){
         if(room()==='bridge')return use('wait');
         if(room()==='pit')return use('turn');
@@ -476,7 +479,7 @@ window.FarmSixBackstage=(()=>{
     function gear(i){
       const next=pull(s.heights,i);
       if(!next)return;
-      s.heights=next;s.loft=level(next);
+      previousHeights=s.heights;s.heights=next;s.loft=level(next);
       fx(s.loft?'find':'step');save();render();
     }
     function rotate(i){
@@ -514,7 +517,12 @@ window.FarmSixBackstage=(()=>{
         make(nav,'undo','Undo',()=>{
           const out=s.history.pop();s.pos=out[0];s.flats=out.slice(1);save();render();
         }).disabled=!s.history.length;
-        make(nav,'reset','Reset',()=>{resetProps();save();render();});
+        make(nav,'reset','Reset',()=>{
+          if(s.pos!==26||s.flats.some((n,i)=>n!==initialFlats[i])){
+            rememberFlats();s.pos=26;s.flats=[...initialFlats];feedback='Reset   ·   B to undo';
+          }
+          save();render();
+        });
         foot(nav);
       }else if(current==='props'){
         status(s.bonus?'Crew passes. Start each fight with an extra Bond.':'Stairs are clear. Something’s rattling in a road case.');
@@ -534,7 +542,16 @@ window.FarmSixBackstage=(()=>{
             b.disabled=!pull(s.heights,i);
           }
         }
-        foot(row(),p=>{if(!s.loft)make(p,'reset','Reset',()=>{s.heights=[...loftStart];save();render();});});
+        foot(row(),p=>{
+          if(s.loft)return;
+          make(p,'undo','Undo',()=>{
+            s.heights=previousHeights;previousHeights=null;save();render();
+          }).disabled=!previousHeights;
+          make(p,'reset','Reset',()=>{
+            if(s.heights.some((n,i)=>n!==loftStart[i]))previousHeights=s.heights;
+            s.heights=[...loftStart];save();render();
+          });
+        });
       }else if(current==='band'){
         if(s.bars===3){
           status('The amp works. The lift’s on the same circuit.');
@@ -933,6 +950,7 @@ window.FarmSixBackstage=(()=>{
       if(closed||suspended)return false;
       if(key==='back'){
         if(options)controlsByName.resume.click();
+        else if(onDeck){fly=[];held=null;actions();}
         else exit(leave);
         return true;
       }

@@ -249,7 +249,7 @@ window.ABCPlay=(()=>{
       });
       tiles.set(option,b);b.append(art(option));
     }
-    return {prompt:()=>{update();prompt();},help,plan:menu,hint:length===1?'Tap the picture!':'Find '+length+' in order!'};
+    return {prompt:()=>{language=book.language;update();prompt();},help,plan:menu,hint:length===1?'Tap the picture!':'Find '+length+' in order!'};
   }
   function twins(board,n,say,win,hint,book,save,turn,previous){
     const pairs=Math.min(animals.length,2+Math.floor(n/3));
@@ -341,16 +341,19 @@ window.ABCPlay=(()=>{
       next(){return partner?{partner,adult:!adult}:null;}
     };
   }
+  const replayIcon='<svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 14A11 11 0 1 1 7 23M5 5V14H14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/></svg>';
   function installPractice(panel,foot,team,game,repeat){
     panel.setTeam=team.set;
     panel.hint=game.help;
     const again=button(foot,'Play this one again',repeat);
     again.className='ad-again';
-    again.innerHTML=`<svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 14A11 11 0 1 1 7 23M5 5V14H14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/></svg><b>Again</b>`;
+    again.innerHTML=replayIcon+'<b>Again</b>';
   }
   function attach(nav,stage,{say,switchTo,award,save,cats}){
     const activities={puppies:ABCPuppies.play,count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
     let active='trace',book;
+    // Keep at most one unfinished board per activity, including its shuffled tiles.
+    const skipped=new Map();
     function round(id,practice=null,teamStart=null){
       const panel=document.createElement('section');
       panel.dataset.game=id;
@@ -359,10 +362,16 @@ window.ABCPlay=(()=>{
       const [board,foot]=panel.children;
       const [message,next]=foot.children;
       const team=['count','find','twins'].includes(id)?teamBadge(foot):null;
-      let won=false;
+      let won=false,touched=false;
+      board.addEventListener('pointerdown',()=>{touched=true;},{once:true});
+      board.addEventListener('click',()=>{touched=true;},{once:true});
+      function forget(){
+        skipped.delete(id);
+        foot.querySelector('.ad-undo')?.remove();
+      }
       function win(ch,language){
         if(won||active!==id||!panel.isConnected)return;
-        won=true;
+        won=true;forget();
         panel.classList.add('abc-happy');
         if(practice){
           message.textContent='Hooray!';
@@ -381,8 +390,29 @@ window.ABCPlay=(()=>{
         if(teamStart)team.set(true,teamStart.partner,teamStart.adult);
       }
       message.textContent=game.hint;
+      if(skipped.has(id)){
+        const undo=button(foot,'Undo skip',()=>{
+          const old=skipped.get(id);
+          if(!old)return;
+          forget();ABCHouse.stop();
+          book.rounds[id]=old.n;save();
+          const partner=team?.next()?.partner;
+          old.panel.setTeam?.(!!partner,partner);
+          panel.replaceWith(old.panel);
+          old.panel.replay();
+        });
+        undo.className='ad-undo';
+        undo.innerHTML=replayIcon+'<b>Undo</b>';
+      }
       next.onclick=()=>{
-        if(!won&&!practice&&id!=='twins'){book.rounds[id]=n+1;save();}
+        if(!won&&!practice){
+          // A second tap on Next shouldn't replace real work with a blank board.
+          if(touched||!skipped.get(id)?.touched){
+            forget();
+            skipped.set(id,{panel,n,touched});
+          }
+          if(id!=='twins'){book.rounds[id]=n+1;save();}
+        }
         panel.replaceWith(round(id,null,team?.next()));
       };
       panel.replay=game.prompt;game.prompt();
@@ -406,9 +436,14 @@ window.ABCPlay=(()=>{
       b.innerHTML='<span>'+ABCPorch.icon(id)+'</span><b>'+(id==='trace'?'ABC':id==='cats'?'Cats':label)+'</b>';
     }
     return saved=>{
-      book=saved;active='trace';stage.replaceChildren();stage.hidden=true;
+      if(book!==saved){
+        skipped.clear();stage.replaceChildren();
+      }else{
+        for(const panel of stage.querySelectorAll('.abc-happy'))panel.remove();
+      }
+      book=saved;active='trace';stage.hidden=true;
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,pictures,shuffle};
+  return {attach,art,words,pictures,shuffle,replayIcon};
 })();

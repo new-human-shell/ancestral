@@ -152,7 +152,7 @@ window.FarmSixNotes=(()=>{
         return b;
       });
       for(const [name,fn] of [
-        ['Undo',undo],['Hint',hint],['Reset',enter],['Back',()=>close(leave)]
+        ['Undo',undo],['Hint',hint],['Reset',reset],['Back',()=>close(leave)]
       ])button(menu,name,fn).dataset.noteAction=name.toLowerCase();
       explain();
     }
@@ -163,6 +163,10 @@ window.FarmSixNotes=(()=>{
         'Slide to '+next+', then '+(next==='1'&&chapter===3?'2, then ':'')+'J. Wait to avoid red.';
       caption.textContent=message||rule;
       buttons.forEach((b,i)=>b.classList.toggle('six-primary',highlight===i));
+    }
+    function reset(){
+      if(!history.length||state===game.start)return;
+      history.push(state);state=game.start;from=-1;explain('Room reset. Undo brings the note back.');
     }
     function undo(){
       if(!history.length)return explain('You’re back at the first desk.');

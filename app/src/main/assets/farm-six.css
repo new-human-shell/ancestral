@@ -168,7 +168,7 @@
   /* Keep the map and the combat caption visible above the same controller deck. */
   min-height:0;padding:3px;
 }
-#modal #farm-game .six-game[data-six=say] .six-controls{justify-content:start;padding-bottom:0}
+#modal #farm-game .six-game[data-six=say] .six-controls:not([data-story-dialogue]){justify-content:start;padding-bottom:0}
 #modal #farm-game .six-next{margin-top:auto;position:sticky;bottom:6px;flex:none}
 #modal #farm-game .six-head [data-resume]{position:absolute;top:70px;left:12px;width:auto;padding-inline:10px;font:18px var(--farm-pixel)}
 #modal #farm-game .six-admin{
@@ -224,6 +224,11 @@
   background:#253f3a url("art/green-grain.png");
   padding:clamp(12px,3vw,22px);gap:12px;overscroll-behavior:contain;
 }
+#modal .six-recent summary{
+  min-height:44px;line-height:44px;cursor:pointer;color:#ffe6b0;
+}
+#modal .six-recent p{font-size:20px;padding:7px 0;border-top:1px solid #57776d}
+#modal .six-recent strong{font-weight:400;color:#89efda;margin-right:6px}
 #modal .six-progress h3{font-size:24px}
 #modal .six-progress .six-save-status{font-size:20px;color:#ffe6b0}
 #modal .six-save-actions{

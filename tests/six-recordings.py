@@ -31,6 +31,7 @@ def run(browser):
     for id in ids:
         p.locator('[data-chapter=listen-'+id+']').tap()
         if id=='jason':
+            p.locator('.six-confirm [data-accept]').tap()
             p.get_by_text('Write a line',exact=True).tap()
             line=p.get_by_label('Write on the tape sleeve')
             assert not line.input_value()
@@ -49,6 +50,8 @@ def run(browser):
     assert not p.get_by_label('Write on the tape sleeve').input_value()
     p.locator('[data-skip-sleeve]').tap()
     p.locator('.six-game [data-exit]').tap()
+    p.locator('.six-confirm [data-accept]').tap()
+    assert not p.evaluate('modal.open')
     assert p.evaluate('saves()===before')
     assert not errors,errors
     p.close()

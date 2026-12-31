@@ -48,9 +48,12 @@ def run(browser):
     page.evaluate("""()=>{
       notes.input('right');modal.querySelector('[data-note-action=undo]').click();
       notes.input('right');modal.querySelector('[data-note-action=reset]').click();
+      modal.querySelector('[data-note-action=undo]').click();
+      notes.input('up');notes.input('right');notes.input('down');
+      if(!modal.querySelector('[data-note-next]'))throw Error('Could not undo a reset');
       notes.input('back');notes.input('ok');notes.input('back');
     }""")
-    assert page.evaluate('events') == ['leave']
+    assert page.evaluate('events') == [1,'leave']
     for guided in [False, True]:
         for chapter, rooms in enumerate(routes, start=1):
             page.evaluate('n=>launchNotes(n)', chapter)

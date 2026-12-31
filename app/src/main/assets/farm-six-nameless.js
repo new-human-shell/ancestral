@@ -71,7 +71,7 @@ window.FarmSixNameless=(()=>{
         if(kind==='hood'&&who==='clock')unmasked=true;
         panel(kind,who==='clock'?'5:59 PM':names[who]||who);
         if(music)score.cue(music,true);
-        const box=text('div','');box.className='six-speech';
+        const box=text('div','');box.className='six-speech';FarmSpeech.portraitSide(box,who);
         if(names[who]){
           const card=text('canvas','',box);card.width=card.height=48;
           portrait(card.getContext('2d'),who,0,0,now,{look:who==='brian'?'high':'plain'});
@@ -127,7 +127,7 @@ window.FarmSixNameless=(()=>{
           partyScroll=controls.scrollTop;
           const recording=tracks.includes(id)?FarmSixCollege.recording(id,true):null;
           panel('sleeve',recording?'Track '+(tracks.indexOf(id)+1)+' · '+recording.part:names[id]);
-          const info=text('div','');info.className='six-speech';
+          const info=text('div','');info.className='six-speech';FarmSpeech.portraitSide(info,id);
           const card=text('canvas','',info);card.width=card.height=48;
           portrait(card.getContext('2d'),id,0,0,now,{look:id==='brian'?'high':'plain'});
           const copy=text('div','',info);
@@ -192,7 +192,7 @@ window.FarmSixNameless=(()=>{
       if(i===1)return say([
         ['mei','I took this picture on Friday. Look at the space between you.'],
         ['jason','That’s where Luna climbed in.'],
-        ['mei','She was there. That’s an empty chair.'],
+        ['mei','I know. So why’s the chair empty?'],
         ['luna','Can I pick where I sit?'],
         ['mei','Yes, baby. Show me.']
       ],showPrint);

@@ -126,6 +126,8 @@ def run(browser):
       if(bound)throw Error('Menu should release the controller');
       clickBack('reset');
       if(state.pos!==26||!bound)throw Error('Reset failed');
+      bound.press('cancel');
+      if(state.pos!==23)throw Error('Undo could not recover from Reset');
       advance(()=>state.parked);
       if(bound)throw Error('Stairs still use movement controls');
       advance(()=>state.room==='pit');
@@ -156,6 +158,10 @@ def run(browser):
         assert bounds, (selector, p.locator('#modal').inner_text())
         p.touchscreen.tap(bounds['x'] + bounds['width']/2, bounds['y'] + bounds['height']/2)
 
+    touch('#farm-cancel')
+    assert p.evaluate("mode()==='backstage'&&!deckActive()")
+    p.evaluate('handleBack()')
+    assert p.evaluate('deckActive()')
     touch('#farm-action')
     assert not p.evaluate('deckActive()')
     touch('[data-back=resume]')

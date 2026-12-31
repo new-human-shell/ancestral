@@ -338,11 +338,16 @@ window.FarmYahweh=(()=>{
   }
   const base=n=>n<2?String(n):'10<sub>'+n+'</sub>';
   const ten=(h,m)=>base(h)+' · '+base(m);
-  function alarm(realm='game',edit=-1,message=''){
+  function alarm(realm='game',edit=-1,message='',removed){
     const real=realm==='real',root=page('alarm',realm,r=>alarm(r));
     const list=alarms(),prior=real?null:list[edit],initial=prior?.at??420;
     line(root,'Ten Is Time','yh-title');
     if(message)line(root,message,'yh-good');
+    if(removed)button(root,'Undo delete','undo',()=>{
+      const current=alarms();
+      current.splice(removed.index,0,removed.alarm);
+      set('yhwhAlarms',current);alarm();
+    });
     if(real)for(const a of window.FarmPhysical?.browserAlarms?.()||[]){
       const b=button(root,'Cancel · '+a.time+' · '+(a.label||'Alarm'),'cancel-'+a.id,()=>{
         FarmPhysical.cancel(a.id);b.remove();
@@ -383,7 +388,10 @@ window.FarmYahweh=(()=>{
       alarm('game',-1,'Game alarm set for '+clock(at));
     });
     if(prior){
-      button(root,'Delete game alarm','remove',()=>{list.splice(edit,1);set('yhwhAlarms',list);alarm();});
+      button(root,'Delete game alarm','remove',()=>{
+        list.splice(edit,1);set('yhwhAlarms',list);
+        alarm('game',-1,'Deleted '+clock(prior.at)+' alarm.',{index:edit,alarm:prior});
+      });
       button(root,'Cancel','cancel',()=>alarm());
     }
   }
@@ -417,7 +425,7 @@ window.FarmYahweh=(()=>{
     return 'Thunderstorm';
   }
   let reportListener;
-  function weather(realm='game',selected){
+  function weather(realm='game',selected,removed){
     if(reportListener)window.removeEventListener('weather-report',reportListener);
     const root=page('weather',realm,r=>weather(r));
     const real=realm==='real',t=FarmDay.time(),unit=get('yhwhCelsius')?'°C':'°F';
@@ -467,6 +475,11 @@ window.FarmYahweh=(()=>{
       return;
     }
     const saved=readPrivate('places');
+    if(removed)button(root,'Undo remove · '+removed.place.name,'undo',()=>{
+      const places=readPrivate('places');
+      places.splice(removed.index,0,removed.place);
+      if(keepPrivate('places',places))weather('real');
+    });
     function fetchAt(b,args){
       physical(root,b,'weather',[args],v=>{
         if(!Number.isFinite(v?.temp))throw Error('No reading returned for that place.');
@@ -484,7 +497,7 @@ window.FarmYahweh=(()=>{
         });
       }
       if(index>=0&&!selected.here)button(root,'Remove saved place','remove',()=>{
-        if(keepPrivate('places',saved.filter((_,i)=>i!==index)))weather('real');
+        if(keepPrivate('places',saved.filter((_,i)=>i!==index)))weather('real',null,{index,place:saved[index]});
       });
     }
     line(root,'Searches and approximate coordinates go to Open-Meteo. Only places you save stay on this device.','yh-sub');

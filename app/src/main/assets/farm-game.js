@@ -21,7 +21,7 @@ window.FarmGame=(()=>{
   const roomZoom=()=>['parents','parents-up','parents-loft','parents-yard'].includes(area)?3.5:1;
   let currentHouse=null,bounds,blocks=[],solidColumns=new Map(),residentsByWing=[],returnSpot=null,selected=null;
 
-  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null;
+  let map=null,area=null,time=null,nextTime=0,sitting=null,yardMap=null,garden=null,yardEntrance=null;
   function element(tag,cls,text){
     const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el;
   }
@@ -567,6 +567,12 @@ window.FarmGame=(()=>{
     if(rider){carry(rider.id);return true;}
     if(sitting){standUp();updateHud();paint();return true;}
     if(scene!=='inside')return false;
+    // The garage, patio and driveway share a yard. Back retraces the
+    // entrance even if the room was rebuilt while the phone was open.
+    if(area==='parents-yard'&&yardEntrance){
+      const door=map.targets.find(t=>t.kind==='portal'&&t.id===yardEntrance);
+      if(door){changeArea(door);return true;}
+    }
     const parent={upstairs:'rabbit','parents-up':'parents','parents-loft':'parents','parents-yard':'parents',
       yard:'rabbit',school:'town',panera:'town',heb:'town',bbq:'heb',ihop:'town',cowboys:'town'}[area];
     const out=elsewhere(area)?exitPoint:map?.targets.find(t=>t.to===parent&&t.kind==='portal');
@@ -1011,6 +1017,8 @@ window.FarmGame=(()=>{
       const base=sourceMap();
       if(!area||!({rabbit:['rabbit','upstairs','yard'],parents:['parents','parents-up','parents-loft','parents-yard']}[base]||[]).includes(area))area=base||null;
     }
+    if(area!=='parents-yard')yardEntrance=null;
+    else if(from)yardEntrance=doorId;
     window.FarmKit?.record?.(area,time);
     FarmKeepsakes.advance(time);
     FarmTowns.report(area);
@@ -1796,11 +1804,14 @@ window.FarmGame=(()=>{
     return FarmPage.scene('Don’t touch your younger self',[a.person.tilt?'Causality warning. You can watch from here, but he can’t meet you.':a.person.student?'He’s already lived this moment once. If you meet him, which one of you remembers it?':line[id],'Give causality a little room.'],[
       ['Keep my distance',closeModal,'paradox-back']]);
   }
+  function feetTouch(x,y,rx,a){
+    return !a.carried&&Math.abs(a.x-x)<rx+footWidth(a)&&Math.abs(a.y-y)<4;
+  }
   function passable(x,y,who=player){
     const rx=footWidth(who),ry=2;
     if(!groundClear(x,y,rx,ry))return false;
     if(scene!=='inside')return true;
-    const overlaps=a=>!a.carried&&a!==who&&Math.abs(a.x-x)<rx+footWidth(a)&&Math.abs(a.y-y)<ry+2;
+    const overlaps=a=>a!==who&&feetTouch(x,y,rx,a);
     if(who!==player&&overlaps(player))return false;
     if(who===player&&actors.some(a=>youngerSelf(a)&&Math.hypot(a.x-x,a.y-y)<23))return false;
     if(who!==player&&youngerSelf(who)&&actors.includes(who)&&Math.hypot(player.x-x,player.y-y)<23)return false;
@@ -1837,6 +1848,38 @@ window.FarmGame=(()=>{
     }
     return true;
   }
+  // A straight press can brush past someone's feet or catch the very edge
+  // of a chair. Probe both sides, then spend just this step moving toward
+  // the nearest open lane. Never jump over a foot, a wall or a narrow gap.
+  function sidestep(sx,sy){
+    const {x,y}=player,rx=footWidth(player);
+    const open=groundClear(x+sx,y+sy,rx,2);
+    const other=open&&localActors().find(a=>feetTouch(x+sx,y+sy,rx,a));
+    if(open&&!other)return 0; // Keep the distance around a younger self.
+    if(other&&area==='london-city')FarmLondon.bump(other,clock);
+    const dx=Math.sign(sx),dy=Math.sign(sy);
+    // Allow one foot's width of correction at corners. When someone is
+    // against the furniture, the open side may be a little farther away.
+    const reach=other?rx+footWidth(other)+rx:rx;
+    const ahead=other?(dx?2*(rx+footWidth(other)):8):4;
+    let best=Infinity,side=0;
+    for(const sign of [1,-1]){
+      for(let i=1;i<=reach&&i<best;i++){
+        const u=x+sign*i*dy,v=y+sign*i*dx;
+        if(!passable(u,v))break;
+        if(!passable(u+dx,v+dy))continue;
+        // Avoid steering toward the sofa when a seated person is at its end.
+        if(!groundClear(u+dx*ahead,v+dy*ahead,rx,2))continue;
+        best=i;side=sign;break;
+      }
+    }
+    if(!side)return 0;
+    const step=Math.abs(sx||sy)*(other ? .72 : 1);
+    const u=x+side*dy*step,v=y+side*dx*step;
+    if(!passable(u,v))return 0;
+    player.x=u;player.y=v;
+    return step;
+  }
   function travel(who,x,y,budget,slide=false){
     const dx=x-who.x,dy=y-who.y,length=Math.hypot(dx,dy),amount=Math.min(length,budget);
     if(amount<=.0001)return 0;
@@ -1847,6 +1890,10 @@ window.FarmGame=(()=>{
     for(let step=0;step<n;step++){
       if(passable(who.x+sx,who.y+sy,who)){
         who.x+=sx;who.y+=sy;walked+=amount/n;
+      }else if(slide&&who===player&&scene==='inside'&&(!sx||!sy)){
+        const shift=sidestep(sx,sy);
+        if(!shift)break;
+        walked+=shift;
       }else if(slide&&passable(who.x+sx,who.y,who)){
         who.x+=sx;walked+=Math.abs(sx);
       }else if(slide&&passable(who.x,who.y+sy,who)){
@@ -1875,7 +1922,7 @@ window.FarmGame=(()=>{
     if(clock>gateUntil&&scene==='outside'&&dy<0&&y<=doorY-2&&player.y>=doorY-5){
       const door=doors.find(t=>Math.abs(t.x-x)<8);if(door){enter(door.id);return 0;}
     }else if(clock>gateUntil&&!map&&scene==='inside'&&dy>0&&y>=149&&Math.abs(x)<10){leave();return 0;}
-    const distance=travel(player,x,y,amount,diagonal);
+    const distance=travel(player,x,y,amount,diagonal||scene==='inside');
     if(!distance&&area==='london-city')FarmLondon.bump(actors.find(a=>Math.hypot(a.x-x,a.y-y)<13),clock);
     // Use the input signs to keep the four-frame facing stable on diagonals.
     player.face=facing(dx,dy);
@@ -1954,12 +2001,16 @@ window.FarmGame=(()=>{
     else if(hit(8))invoke('controls');else if(hit(9))FarmKit.open();
   }
   function schedule(){if(playing&&!document.hidden&&!frameRequest){last=0;frameRequest=requestAnimationFrame(tick);}}
+  let nearJarrod=false;
   function approachJarrod(){
     // Walk up to him intentionally. Routes to other objects, following
     // another player and arriving by teleport must not interrupt play.
     if(model.visiting||sitting||!available()||destination?.hit&&destination.hit.id!=='past:neighbor-jarrod')return;
     const friend=visibleActors().find(a=>a.id==='past:neighbor-jarrod'&&!a.online);
-    if(!friend||!reachable(player,friend)||!FarmSixQuest.canStart(time))return;
+    if(!friend||dist(player,friend)>24)nearJarrod=false;
+    if(!friend||nearJarrod||!reachable(player,friend)||!FarmSixQuest.canStart(time))return;
+    // Dismissing the story picker should let you walk away on the next step.
+    nearJarrod=true;
     clearInput();player.face=facing(friend.x-player.x,friend.y-player.y);
     FarmSixQuest.open();
   }
@@ -2005,7 +2056,8 @@ window.FarmGame=(()=>{
       logWalk(distance);
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
-      if(area==='neighbor-jarrod-up'&&!lead&&distance>0)approachJarrod();
+      if(area!=='neighbor-jarrod-up')nearJarrod=false;
+      else if(!lead&&distance>0)approachJarrod();
       if(!lead&&!sitting)FarmSixChange.step({area,map,player,clock,distance:destination?.hit?0:distance,groundClear,profile:model.profile});
       const past=actors.find(a=>youngerSelf(a)&&dist(a,player)<33)||
         (map?.youngerJason&&FarmLife.role==='jason'&&!FarmYears.future()&&dist(player,map.youngerJason)<29?map.youngerJason:null);

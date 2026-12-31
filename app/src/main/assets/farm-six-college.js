@@ -37,7 +37,7 @@ window.FarmSixCollege=(()=>{
   const kite=FarmPeople.profile('kite').study;
   const routes={
     jason:{name:'Jason',start:2005,major:'Physics, math and philosophy',track:'Guitar',
-      arrival:'Jarrod? I heard you count us in. That’s Walker Hall. I’m in Boone. Maybe the ringing’s coming from that pay phone.',terms:[
+      arrival:'Jarrod? I heard you count us in. That’s Walker Hall. I’m in Boone. Is that the pay phone ringing?',terms:[
       food('boone'),
       {campus:'boone',ask:'Jason   ·   That’s Duck Pond. You can hear the ducks.\nElwood   ·   Let’s get a clean take. Then plug it in at Garwood.',
         orders:[[4,'sample','Quack','Splash','112121'],[3,'mix',5]],
@@ -57,7 +57,7 @@ window.FarmSixCollege=(()=>{
         reply:'Jarrod   ·   Send this one up to Boone. Jason always comes in a beat early.'}
     ]},
     mei:{name:'Mei',short:'Mei Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
-      arrival:'This is my old campus. I promised to put my part on the tape. My cell’s dead; maybe that pay phone still works.',terms:[
+      arrival:'This is my old campus. I promised to put my part on the tape. My cell’s dead. Maybe that pay phone still works.',terms:[
       food('elac'),
       {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nElwood   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
         orders:[[2,'mix',13],[5,'sample','Left','Right','212211'],[3,'guard',24]],
@@ -231,14 +231,14 @@ window.FarmSixCollege=(()=>{
       return button(host,label,fn,main?'six-primary':'');
     }
     function spoken(entry){FarmSpeech.line(controls,entry,args.portrait,clock);}
-    function dialogue(kind,lines,after,label='Next ›'){
+    function dialogue(kind,lines,after,label='Next'){
       const queue=Array.isArray(lines)?lines:String(lines).split('\n');
       let index=0;
       function next(){
         if(index===queue.length){after();return;}
         reset(kind);
         spoken(queue[index++]);
-        action(index===queue.length?label:'Next ›',next,controls,true).classList.add('six-next');
+        action(index===queue.length?label:'Next',next,controls,true).classList.add('six-next');
       }
       next();
     }
@@ -257,7 +257,7 @@ window.FarmSixCollege=(()=>{
       campusMusic();deck.show({dir,press,prompt,step:walk.step});
     }
     function description(){
-      if(!book.at)return !book.term?'Find the pay phone downtown.':'Check the tape at the pay phone.';
+      if(!book.at)return !book.term?'Find the pay phone.':'Check the tape at the pay phone.';
       if(!task())return term.orders[0][1]==='meal'?'Leave the order at the pay phone.':'Play the tape at the pay phone.';
       const [i,k,n]=task();
       if(k==='meal')return campus.food+' · '+campus.location;
@@ -459,7 +459,7 @@ window.FarmSixCollege=(()=>{
       }
       if(real)real(id,recorded,()=>{
         if(closed||!waiting)return;
-        waiting=false;exit();
+        remember();idle();leave();
       });else recorded();
     }
     // Playing an old sleeve only changes the picture and sound. In

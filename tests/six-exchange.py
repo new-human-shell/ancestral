@@ -92,6 +92,11 @@ def run(browser):
         if(JSON.stringify(callState)!==before||events.join()!=='leave')throw Error('Failed save');
         pickExchange('menu');pickExchange('retry');
         if(callState.route.length)throw Error('Did not rewind');
+        pickExchange('undo');
+        if(JSON.stringify(callState)!==before)throw Error('Could not undo retry');
+        pickExchange('menu');pickExchange('guide');exchange.input('back');
+        if(exchangeChoice('leave').textContent!=='Return to school')throw Error('Lost the menu');
+        pickExchange('retry');
         notes.length=0;
         let resumed=false;
         for(let i=0;i<150&&!events.includes('done');i++){

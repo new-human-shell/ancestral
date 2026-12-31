@@ -100,7 +100,7 @@ def run(browser):
         window.school=()=>{
             screen=box(stage);controller=box(pad);location=player();
             if(!screen[2]||!screen[3]||!controller[2])fail('Missing farm layout');
-            FarmSixQuest.open(true);
+            FarmSixQuest.open('opening');
             check();
             // The same frame from Jarrod’s house through both sides of the portal.
             for(let i=0;i<240&&mode()!=='field';i++)pick('.six-controls button');
@@ -134,7 +134,7 @@ def run(browser):
                 const r=b.getBoundingClientRect();
                 if(r.top<0||r.bottom>innerHeight+1||r.left<0||r.right>innerWidth+1)fail('Restart button out of view');
             }
-            handleBack();check('field');pick('#farm-start','choice');choice('Leave test');
+            handleBack();check('field');pick('#farm-start','choice');choice('Leave test');get('.six-confirm [data-accept]').click();
             if(before!==JSON.stringify(FarmLife.get('sixFeetApart')))fail('Test replaced the save');
         };
         window.undocked=()=>{
@@ -156,7 +156,7 @@ def run(browser):
         walk(p)
         for button, action in [("telephone", "check('bag');choice('Back','field')"),
                                ("homes", "menus()"),
-                               ("start", "check('choice');choice('Save and leave')")]:
+                               ("start", "check('choice');choice('Leave test');modal.querySelector('.six-confirm [data-accept]').click()")]:
             rect = p.locator("#farm-" + button).bounding_box()
             p.touchscreen.tap(rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2)
             p.evaluate(action)
@@ -196,7 +196,7 @@ def run(browser):
 
     # Closing the containing dialog directly (e.g. Android Back) must also
     # release captured input and restore the very same farm shell.
-    p.evaluate("FarmSixQuest.open(false);check('field')")
+    p.evaluate("school()")
     x, y, w, h = p.evaluate("nativePad()")
     p.mouse.move(x + .8*w, y + .8*h)
     p.mouse.down()

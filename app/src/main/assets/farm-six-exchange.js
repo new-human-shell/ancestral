@@ -105,7 +105,8 @@ window.FarmSixExchange=(()=>{
     const pos=()=>history[history.length-1];
     const bank=()=>min(8,floor(pos().y/8));
     const playable=()=>mode==='patch'&&!stopped;
-    const canUndo=()=>pos().y>s.cleared*span;
+    let rewound;
+    const canUndo=()=>!!rewound||pos().y>s.cleared*span;
     const plugged=()=>min(3,floor(pos().y/span));
     const callYear=()=>banks[bank()][0];
     const clampX=x=>clamp(x,0,6);
@@ -154,7 +155,7 @@ window.FarmSixExchange=(()=>{
       primary(choose(buttons,'start',s.cleared?'Reconnect':'Pick up',()=>{
         s.active=true;save();patch();
       }));
-      choose(buttons,'leave','Leave',()=>exit(leave));
+      choose(buttons,'leave','Return to school',()=>exit(leave));
     }
     function finish(){
       reset('complete');
@@ -199,24 +200,24 @@ window.FarmSixExchange=(()=>{
       setup();
     }
     function menu(){
-      if(!playable())return;
+      if(!playable()&&mode!=='legend')return;
       reset('menu');
       info('Tap any jack to inspect it. Vines reach two columns. Keep one bar. Collect your four notes for a snack.');
       const actions=row(2);
       primary(choose(actions,'back','Return',patch));
       choose(actions,'retry','Retry this bank',()=>{
         const n=floor(pos().y/8)*8;
-        s.route.length=n;history.length=n+1;
+        rewound={keys:s.route.splice(n),positions:history.splice(n+1)};
         offset=0;plant=false;cursor=null;save();patch();
-      });
+      }).disabled=pos().y%8===0;
       const more=row(2);
       choose(more,'guide','Symbols',legend);
-      choose(more,'leave','Save & leave',()=>exit(leave));
+      choose(more,'leave','Return to school',()=>exit(leave));
     }
     function legend(){
       reset('legend');
       info('Gold seed adds a vine. Green battery restores two bars. Gray cracks need a vine. Red sparks cost one bar. Red phones cost two. Blue wires swap jacks. Pink notes are pieces of your song.');
-      primary(choose(controls,'back','Back',patch));
+      primary(choose(controls,'back','Back',menu));
     }
     function describe(x,y){
       const k=cells(y,x);
@@ -230,7 +231,7 @@ window.FarmSixExchange=(()=>{
       if(!playable())return;
       const p=pos(),q=next(p,key);
       if(!q)return;
-      s.route.push(key);history.push(q);
+      rewound=null;s.route.push(key);history.push(q);
       plant=false;cursor=null;startTime=clock;offset=reduce?0:1;
       if(q.notes!==p.notes)hear(p.notes);
       else if(q.line<p.line)fx('hurt');
@@ -243,7 +244,10 @@ window.FarmSixExchange=(()=>{
     }
     function undo(){
       if(!playable()||!canUndo())return;
-      history.pop();s.route.pop();offset=0;
+      if(rewound){
+        s.route.push(...rewound.keys);history.push(...rewound.positions);rewound=null;
+      }else{history.pop();s.route.pop();}
+      offset=0;
       plant=false;cursor=null;fx('click');save();patch();
     }
     function seed(){
@@ -315,6 +319,7 @@ window.FarmSixExchange=(()=>{
       if(stopped||mode==='fight')return false;
       if(key==='back'){
         if(playable()){if(plant)seed();else menu();}
+        else if(mode==='legend')menu();
         else if(mode==='intro')exit(leave);
         else if(mode!=='complete')patch();
         return true;

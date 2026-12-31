@@ -30,11 +30,14 @@ window.FarmSixPlaces=(()=>{
     const [w,h,spawn,points]=arena?[352,216]:campus?knightsPlan:plans[index];
     const canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(canvas),mask=new Uint8Array(w*h),animation=[];
-    // pad the footprint by the width of a shoe, not by the sprite's height.
+    // Leave a shoe's edge beside school furniture. The painted base already
+    // includes the legs, so a full sprite-width buffer closes narrow aisles.
+    const school=index>=1&&index<=4,margin=school?2:4;
     a.block=(x,y,width,height)=>{
       if(arena)return;
-      const left=Math.max(0,x-4),right=Math.min(w,x+width+4);
-      for(let j=Math.max(0,y-2);j<Math.min(h,y+height+3);j++)mask.fill(1,j*w+left,j*w+right);
+      const left=Math.max(0,x-margin),right=Math.min(w,x+width+margin);
+      const top=Math.max(0,y-(school?1:2)),bottom=Math.min(h,y+height+(school?1:3));
+      for(let j=top;j<bottom;j++)mask.fill(1,j*w+left,j*w+right);
     };
     a.move=fn=>animation.push(fn);
     a.arena=arena;
@@ -770,10 +773,10 @@ window.FarmSixPlaces=(()=>{
         r(u,v+7,20,5,shadow);
         box(u,v-4,16,12,red,ink,peach);box(u-2,v,20,11,wine,ink,rust);
         r(u+1,v+2,13,1,red);r(u-1,v+8,2,2,honey);
+        // Follow the curve of each row. The space for legs between rows
+        // used to be part of one solid rectangle spanning several rows.
+        block(u-2,v-3,20,14);
       }
-    }
-    for(const [u,b,end] of [[16,107,410],[145,66,460],[268,173,460]]){
-      block(u,320,b,44);block(u,386,b,end-386);
     }
     // House lights follow the aisle out to the marquee. In the dark
     // the monitor LEDs lead back to the sound booth on the left.

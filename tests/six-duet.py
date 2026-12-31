@@ -26,11 +26,12 @@ def run(browser):
       });
       AncestralNative.openSms=(number,body)=>trips.push({number,body});
       window.NativeCapabilities={request:(key,json)=>trips.push(JSON.parse(json))};
-      window.launch=(rehearsal=false)=>FarmSixDuet.start({root,rehearsal,state:progress,
+      let duet;
+      window.launch=(rehearsal=false)=>duet=FarmSixDuet.start({root,rehearsal,state:progress,
         button(parent,label,fn,cls){
           let b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;parent.append(b);return b;
         },
-        done:()=>events.push('done'),cancel:()=>events.push('cancel'),leave:()=>events.push('leave'),
+        done:()=>events.push('done'),cancel:()=>events.push('cancel'),leave:()=>{duet.stop();events.push('leave');},
         save:()=>saves.push(JSON.stringify(progress))
       });
       window.overlay=()=>root.querySelector('[data-duet]');
@@ -124,6 +125,42 @@ def run(browser):
       if(progress.duet.day!=='Thursday'||Object.keys(progress.duet).length!==1)throw Error('Lost test day');
       if(saves.length!==count||trips.length)throw Error('Scene test sent or saved something');
     }""")
+
+    # Exercise the real save prompt at the Exchange. Neither cancelling nor
+    # a failed save should dismiss the invitation or open Play together.
+    ev("""()=>{
+      peers=[];
+      window.opened=0;
+      FarmTogether.menu=()=>opened++;
+      FarmSixProgress.setPreference(false);
+      const file=FarmSixProgress.write({phase:'adventure',map:5,seen:5,done:[50,51,52],
+        wins:[11,9,10],wear:{},items:[],falls:0,reunion:true,atNameless:true,
+        nameless:{step:2,intro:true,xy:[506,261]},college:{completed:true,guest:'judy',
+          tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}},'manual');
+      FarmSixQuest.open({intent:'load',id:file.id});
+    }""")
+    p.clock.run_for(200)
+    p.locator('#farm-action').tap()
+    ev("""()=>{for(let i=0;i<20&&!modal.querySelector('[data-duet]');i++)modal.querySelector('.six-next').click()}""")
+    invite=p.locator('[data-duet=pick]')
+    invite.get_by_role('button',name='Save & leave').tap()
+    assert p.locator('.six-confirm').is_visible()
+    p.keyboard.press('Escape')
+    assert invite.is_visible() and not p.locator('.six-confirm').count()
+    connect=invite.get_by_role('button',name='Save & open Play together')
+    connect.tap()
+    assert p.locator('.six-confirm').is_visible() and ev('opened')==0
+    ev('handleBack()')
+    assert invite.is_visible() and ev('opened')==0
+    connect.tap()
+    ev('()=>{window.writeSave=FarmSixProgress.write;FarmSixProgress.write=()=>null;}')
+    p.locator('.six-confirm [data-accept]').tap()
+    assert invite.is_visible() and ev('opened')==0
+    ev('()=>{FarmSixProgress.write=writeSave;}')
+    connect.tap()
+    p.locator('.six-confirm [data-accept]').tap()
+    assert ev('opened===1 && FarmSixProgress.entries().length===2')
+    assert not invite.count()
     assert not errors, errors
     p.close()
 

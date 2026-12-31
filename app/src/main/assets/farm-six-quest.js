@@ -166,7 +166,7 @@ window.FarmSixQuest=(()=>{
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
   const names={...FarmSixGuests.names,susie:'Susie',mark:'Mark',kite:'Yucheng',jing:'Jing',monitor:'Campus officer',brian:'Bryan',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
     caller:'Jason   ·   Incoming call',jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
-    yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'JE',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
+    yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'J.E.',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
   const stops=[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,39,40,41,42,44,46,45,50,51,52];
   function progress(state){
@@ -201,7 +201,7 @@ window.FarmSixQuest=(()=>{
     return name+' · '+progress(s)+'%';
   }
   // Only an intentional load starts a saved chapter. Test runs have no write path.
-  function open(replay){
+  function open(replay,returnToList){
     active?.close();
     showModal('Six Feet Apart','six','<section class="six-game" data-screen data-score="mute">'+
       '<header class="six-head"><span>✦</span><div><strong>Six Feet Apart</strong><small>Jarrod’s room  ·  Dec 2026</small></div>'+
@@ -260,7 +260,12 @@ window.FarmSixQuest=(()=>{
       prompt:()=>field.prompt()
     };
     const undock=FarmGame.dock(root,controlsAPI);
-    const stopSpeech=FarmSpeech.story(controls);
+    // Session-only reading history. Looking back must never replay an
+    // event, duplicate a reward or rewind a recording.
+    const recent=[];
+    const stopSpeech=FarmSpeech.story(controls,(who,words)=>{
+      recent.push([who,words]);if(recent.length>60)recent.shift();
+    });
     function fit(){
       const rect=canvas.parentElement.getBoundingClientRect();
       if(!rect.width||!rect.height)return;
@@ -327,11 +332,18 @@ window.FarmSixQuest=(()=>{
       window.removeEventListener('pagehide',close);
       cancelAnimationFrame(frame);field?.close();score.close();
     }
-    function quit(){close();closeModal();}
-    function leave(){
-      if(rehearsal||picking)return quit();
+    function quit(){close();closeModal();returnToList?.();}
+    function leave(afterSave){
+      if(picking)return quit();
+      if(rehearsal)return confirmChange('Leave this scene?', 'This is a test. Your place here won’t be saved.',
+        'Leave test',quit,'Keep playing');
       return confirmChange('Save before leaving?', 'Your previous save files will stay available.',
-        'Save and leave',()=>{if(record('manual'))quit();},'Keep playing',
+        'Save and leave',()=>{
+          if(record('manual')){
+            quit();
+            if(typeof afterSave==='function')afterSave();
+          }else toast('Couldn’t save. Your game is still open.');
+        },'Keep playing',
         undefined,'Leave without saving',quit);
     }
     active={close,back(){
@@ -345,9 +357,12 @@ window.FarmSixQuest=(()=>{
       return true;
     }};
     function key(e){
-      if(root.querySelector('[data-outside]')){
+      if(!confirmation&&!admin&&!library&&playlist.hidden&&root.querySelector('[data-outside]')){
         if(e.key==='Escape'){e.stopPropagation();e.preventDefault();field?.input('back');}
         return;
+      }
+      if(e.target.tagName==='SELECT'&&e.key==='Escape'&&!playlist.hidden){
+        e.stopPropagation();e.preventDefault();music();return;
       }
       if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;
       if(inspection){
@@ -371,7 +386,12 @@ window.FarmSixQuest=(()=>{
         else if(cmd!=='ok')moveFocus(panel,cmd);
         return;
       }
-      if(!playlist.hidden){if(cmd==='back')music();return;}
+      if(!playlist.hidden){
+        if(cmd==='back')music();
+        else if(cmd==='ok'&&playlist.contains(document.activeElement))document.activeElement.click();
+        else if(cmd!=='ok')moveFocus(playlist,cmd);
+        return;
+      }
       score.unlock();
       if(controls.hasAttribute('data-story-dialogue')&&FarmSpeech.press(cmd==='ok'?'a':cmd))return;
       if(next&&cmd==='ok')return next();
@@ -380,7 +400,7 @@ window.FarmSixQuest=(()=>{
       moveFocus(controls,cmd);
     }
     function moveFocus(panel,cmd){
-      const buttons=[...panel.querySelectorAll('button:not(:disabled):not([hidden])')].filter(b=>!b.closest('[hidden],[inert]'));
+      const buttons=[...panel.querySelectorAll('button:not(:disabled):not([hidden]),details > summary')].filter(b=>!b.closest('[hidden],[inert]'));
       if(!buttons.length)return;
       const i=buttons.indexOf(document.activeElement);
       if(cmd==='ok')buttons[Math.max(i,0)].click();
@@ -388,7 +408,15 @@ window.FarmSixQuest=(()=>{
     }
     function up(e){field?.up(e.code||e.key);}
     function blur(){field?.halt();FarmGame.releaseControls();}
-    function music(){blur();score.toggle();}
+    function music(){
+      if(admin||library||confirmation||inspection)return;
+      blur();score.toggle();
+    }
+    root.querySelector('[data-delete]').onclick=()=>{
+      const song=playlist.querySelector('[data-song]').selectedOptions[0]?.textContent;
+      confirmChange('Remove this recording?',song+' will use the original soundtrack again.',
+        'Remove recording',score.removeFile,'Keep recording');
+    };
     function exit(){if(confirmation)confirmation.cancel();else if(library){if(picking)quit();else hideLibrary();}else if(admin)hideAdmin();else if(!playlist.hidden)music();else leave();}
     {
       const again=button(root.querySelector('.six-head'),'☰',rehearsal?toggleAdmin:toggleLibrary);
@@ -401,13 +429,42 @@ window.FarmSixQuest=(()=>{
     root.querySelector('[data-exit]').onclick=exit;
     document.addEventListener('keydown',key,true);document.addEventListener('keyup',up,true);
     window.addEventListener('blur',blur);window.addEventListener('pagehide',close);
-    root.addEventListener('pointerdown',()=>score.unlock(),true);
+    let lastTap;
+    root.addEventListener('pointerdown',e=>{
+      score.unlock();lastTap={x:e.clientX,y:e.clientY,time:e.timeStamp};
+    },true);
+    // Two taps on Next can straddle the appearance of a choice in the
+    // same spot. Keep fast paging, but require a fresh tap for that choice.
+    let pageTap;
+    controls.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(!e.detail||!b)return;
+      if(b.matches('.six-next')){
+        pageTap={x:e.clientX,y:e.clientY,time:e.timeStamp};return;
+      }
+      if(pageTap&&e.timeStamp-pageTap.time<300&&
+          Math.hypot(e.clientX-pageTap.x,e.clientY-pageTap.y)<24){
+        e.preventDefault();e.stopPropagation();
+      }
+      pageTap=null;
+    },true);
     canvas.onclick=e=>{if(!playlist.hidden||admin||library||confirmation||inspection)return;
       if(controls.hasAttribute('data-story-dialogue')&&FarmSpeech.finish())return;
       if(next)next();else field?.tap(e);
     };
+    function recentLines(host){
+      if(!recent.length)return;
+      const details=document.createElement('details'),label=document.createElement('summary');
+      details.className='six-recent';label.textContent='Recent dialogue';
+      details.append(label);
+      for(const [who,words] of recent.slice().reverse()){
+        const line=document.createElement('p'),name=document.createElement('strong');
+        name.textContent=who;line.append(name,'  ',words);details.append(line);
+      }
+      host.append(details);
+    }
     function hideAdmin(){
-      admin?.remove();admin=null;
+      admin?.remove();admin=null;controls.inert=false;
       root.querySelector('[aria-label="Replay a scene"]').focus({preventScroll:true});
       controlsAPI.update?.();
     }
@@ -432,8 +489,17 @@ window.FarmSixQuest=(()=>{
       }
       confirmation={panel,cancel:()=>finish(back)};
       button(panel,keep,confirmation.cancel,'six-primary').focus({preventScroll:true});
-      const yes=button(panel,accept,()=>finish(run));
+      const yes=button(panel,accept,()=>finish(run));yes.dataset.accept='';
       if(other)button(panel,other,()=>finish(alternative));
+      // A second tap of the control underneath can land on its confirmation
+      // on a short screen. Only suppress a second press in that very spot.
+      const trigger=lastTap;
+      panel.addEventListener('click',e=>{
+        if(!e.detail||!trigger||e.timeStamp-trigger.time>=320)return;
+        if(Math.hypot(e.clientX-trigger.x,e.clientY-trigger.y)<24){
+          e.preventDefault();e.stopPropagation();
+        }
+      },true);
       return yes;
     }
     function begin(intent){
@@ -442,12 +508,12 @@ window.FarmSixQuest=(()=>{
       // Neither consent nor the saved state is assumed. Both paths are
       // deliberate choices, and settings can be changed at any time.
       confirmChange('Enable automatic checkpoints?',
-        'Keep the latest 30 automatic story milestones alongside all manual saves. You will still choose which file to load.',
+        'Keep the last 30 checkpoints and all your manual saves. You choose which one to load.',
         'Enable automatic checkpoints',()=>{if(FarmSixProgress.setPreference(true))start();},
         'Go back',undefined,'Manual saves only',()=>{if(FarmSixProgress.setPreference(false))start();});
     }
     function hideLibrary(){
-      library?.remove();library=null;
+      library?.remove();library=null;controls.inert=false;
       root.querySelector('[aria-label="Story saves"]')?.focus({preventScroll:true});
       controlsAPI.update?.();
     }
@@ -460,10 +526,10 @@ window.FarmSixQuest=(()=>{
       library?.remove();
       library=document.createElement('section');library.className='six-admin six-progress';
       library.setAttribute('role','dialog');library.setAttribute('aria-label','Story save files');
-      root.append(library);
+      root.append(library);controls.inert=true;
       const title=document.createElement('h3');title.textContent='Six Feet Apart · Story saves';library.append(title);
       const status=document.createElement('p');status.className='six-save-status';
-      status.setAttribute('role','status');status.textContent=message||'Choose where to continue. No file loads automatically.';library.append(status);
+      status.setAttribute('role','status');status.textContent=message||(picking?'Where would you like to start?':'Your game is paused.');library.append(status);
       const actions=document.createElement('div');actions.className='six-save-actions';library.append(actions);
       const files=FarmSixProgress.entries();
       if(!picking)button(actions,'Save current progress',()=>{
@@ -472,7 +538,7 @@ window.FarmSixQuest=(()=>{
       button(actions,'Start from the beginning',()=>{
         const start=()=>begin({intent:'new'});
         if(picking)return start();
-        confirmChange('Start a new playthrough?','Current unsaved work will be left behind. Previous save files stay available.',
+        confirmChange('Start a new playthrough?','You’ll lose unsaved progress. Your other saves will stay here.',
           'Start new story',start);
       },picking&&!files.length?'six-primary':'').dataset.newRun='';
       button(actions,picking?'Close story':'Return to game',picking?quit:hideLibrary);
@@ -481,9 +547,10 @@ window.FarmSixQuest=(()=>{
         const change=()=>{if(FarmSixProgress.setPreference(pref!==true))renderLibrary(pref!==true?'Automatic checkpoints enabled.':'Automatic checkpoints disabled.');};
         if(pref===true)return change();
         confirmChange('Enable automatic checkpoints?',
-          'Keep the latest 30 automatic story milestones; manual files are never rotated. Nothing loads by itself.',
+          'Keep the last 30 checkpoints and all your manual saves. You choose which one to load.',
           'Enable automatic checkpoints',change);
       }).dataset.autosave='';
+      recentLines(library);
       const heading=document.createElement('h3');heading.textContent='Load a save · Newest first';library.append(heading);
       if(!files.length){
         const empty=document.createElement('p');empty.textContent='No save files yet.';library.append(empty);
@@ -491,7 +558,7 @@ window.FarmSixQuest=(()=>{
       const grid=document.createElement('div');grid.className='six-save-grid';library.append(grid);
       for(const item of files){
         const select=()=>confirmChange('Load this save?',location(item.state)+
-          '. This returns to the saved story checkpoint; other files stay unchanged.'+(!picking?' Unsaved work will be left behind.':''),
+          '.'+(!picking?' You’ll lose unsaved progress.':''),
           'Load selected save',()=>begin({intent:'load',id:item.id}));
         const card=button(grid,'',select);card.dataset.saveId=item.id;
         const picture=item.thumb?{thumb:item.thumb,thumbKind:item.thumbKind||'captured'}:FarmSixProgress.preview(item.state);
@@ -522,18 +589,24 @@ window.FarmSixQuest=(()=>{
       admin=document.createElement('section');
       admin.className='six-admin';
       admin.setAttribute('role','dialog');admin.setAttribute('aria-label','Chapter select');
-      root.append(admin);
+      root.append(admin);controls.inert=true;
       const title=document.createElement('h3');title.textContent='Scene test · no saves';
       const note=document.createElement('p');note.textContent='Try a chapter without changing your save.';
       admin.append(title,note);
       button(admin,'Return to test',hideAdmin,'six-primary').focus({preventScroll:true});
+      recentLines(admin);
       const sections=document.createElement('nav');sections.className='six-sections';
       admin.append(sections);
       const panels=chapters.map(([section,entries],index)=>{
         const grid=document.createElement('div');grid.className='six-chapters';
         admin.append(grid);
         const tab=button(sections,section,()=>select(index));
-        for(const [id,label] of entries)button(grid,label,()=>open(id)).dataset.chapter=id;
+        for(const [id,label] of entries)button(grid,label,()=>{
+          const jump=()=>open(id,returnToList);
+          if(s.college?.listen&&id.startsWith('listen-'))return jump();
+          confirmChange('Switch to '+label+'?', 'You’ll lose your place in this test. Your saves won’t change.',
+            'Switch scene',jump,'Keep playing',hideAdmin);
+        }).dataset.chapter=id;
         return {grid,tab};
       });
       function select(n){
@@ -550,7 +623,7 @@ window.FarmSixQuest=(()=>{
       button(admin,'Test the opening',()=>{
         confirmChange('Replay the opening at Jarrod’s house?',
           'You’ll leave this scene. The test won’t change your checkpoint or bookmark.',
-          'Start test',()=>open('opening'),'Keep playing',hideAdmin).dataset.restart='';
+          'Start test',()=>open('opening',returnToList),'Keep playing',hideAdmin).dataset.restart='';
       }).dataset.begin='';
     }
     function heading(a,b){
@@ -589,6 +662,7 @@ window.FarmSixQuest=(()=>{
         const cut=entry.indexOf(' '),actor=entry.slice(0,cut);
         const id=actor.replace('young',''),isActor=cast.includes(id);
         const pane=document.createElement('div');pane.className='six-speech';
+        FarmSpeech.portraitSide(pane,id);
         if(isActor){
           const face=document.createElement('canvas');face.width=face.height=48;
           roomCast.portrait(face.getContext('2d'),id,0,0,now,{look:s.map===3&&['brian','mandi','judy','sarah','molly','stokes'].includes(id)?'high':id!==actor?'teen':!field&&costume?'frog':'plain',pose:'talk'});
@@ -606,7 +680,7 @@ window.FarmSixQuest=(()=>{
         }else speak();
         // A tap during a pause reveals the line. It never skips the line.
         next=()=>{if(beat)return speak();line();};
-        button(controls,idx===lines.length?'Go on   ›':'Next   ›',next,'six-primary six-next');
+        button(controls,'Next',next,'six-primary six-next');
       }
       line();
     }
@@ -787,7 +861,7 @@ window.FarmSixQuest=(()=>{
       s.phase='team';save();family=costume=true;scene='room';call='';stageAt=now;
       score.cue('mei');
       say(story.visit,()=>choose('Super Nintendo','Chrono Trigger. The label’s coming off at the corner.',[
-        ['Push the cartridge in and turn it on',insert]]));
+        ['Turn on the Nintendo',insert]]));
     }
     function dial(id,lines,after){
       call=id;say(lines,()=>{call='';after();});

@@ -67,9 +67,7 @@ window.FarmMessages=(()=>{
     if(list)render(list,modal.querySelector('.directory-hint'),FarmTogether.members());
   }
   function phoneTexts(){
-    const fromPhone=!!modal.querySelector('.pocket-return'),player=FarmLife.role;
     FarmAdmin.open('messages');
-    if(fromPhone)FarmAdmin.fromPhone({id:'messages',player,top:0});
   }
   function open(prefer){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();

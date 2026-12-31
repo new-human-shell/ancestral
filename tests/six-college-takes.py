@@ -56,6 +56,13 @@ def run(browser):
         const n=modal.querySelector('[data-outside] input');
         if(!n)throw Error('Missing activity for '+id+' '+modal.innerText);
         n.value=detail;n.dispatchEvent(new Event('input'));
+        if(id==='jarrod'){
+          const later=[...modal.querySelectorAll('[data-outside] button')].find(b=>b.textContent==='Save for later');
+          later.click();tick();
+          if(!modal.querySelector('.six-confirm'))throw Error('Missing confirmation');
+          handleBack();tick();
+          if(!n.isConnected||n.value!==detail||modal.querySelector('.six-confirm'))throw Error('Lost draft on Back');
+        }
         modal.querySelector('[data-write]').click();tick();
         if(!play()||play().dataset.playTrack!==id)throw Error('Missing optional part for '+id);
         if(!/Find the others|Listen to the tape/.test(primary().textContent))throw Error('Forced replay');

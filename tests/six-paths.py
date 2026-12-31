@@ -54,6 +54,34 @@ def run(browser):
         inspect(1,[400,115,16,46]);inspect(1,[400,245,16,40]);
         inspect(2,[443,299,6,64]);inspect(2,[443,373,6,25]);
         inspect(3,[229,140,13,40]);inspect(3,[229,225,13,36]);
+        // A flood fill alone misses sticky corners. Use the actual movement
+        // integrator at both normal speed and a low frame rate.
+        const d=document.createElement('canvas').getContext('2d');
+        d.canvas.width=352;d.canvas.height=216;
+        function cross(index,x,y,seconds,dt,tap){
+            const room=FarmSixPlaces.get(index),camera=FarmSixWalk.view(room,x,y);
+            const walk=FarmSixWalk.create({index,x,y,cast:()=>['jason'],points:()=>[],nearby(){},trigger(){}});
+            if(tap)walk.tap((tap[0]-camera.left)*camera.scale,(tap[1]-camera.top)*camera.scale);
+            else walk.direction(1,0);
+            for(let t=0;t<seconds-1e-8;t+=dt){
+                const [a,b]=walk.position();
+                walk.draw(d,t,dt);
+                const [u,v]=walk.position();
+                if(!room.walk(u,v)||Math.hypot(u-a,v-b)>79*dt+1.5)
+                    throw Error('Skipped a step at '+[a,b,u,v]);
+                if(room.classmates.some(q=>Math.hypot(q.x-u,q.y-v)<10))
+                    throw Error('Walked through a classmate at '+[u,v]);
+            }
+            return walk.position();
+        }
+        for(const dt of [1/60,.1]){
+            if(cross(1,370,124,.9,dt)[0]<430)throw Error('Missed locker bridge');
+            if(cross(1,370,202,.9,dt)[0]>=398)throw Error('Walked on water');
+            if(cross(1,228,254,.9,dt)[0]<280)throw Error('Stuck on Molly');
+            if(cross(2,239,341,2.6,dt)[0]<437)throw Error('Blocked between seats');
+            if(cross(2,239,335,1,dt)[0]>=268)throw Error('Walked through a seat');
+            if(cross(2,424,369,1,dt,[473,376]).join()!=='473,376')throw Error('Missed side door');
+        }
         // Jarrod's speech bubble floats above his head, outside his sprite.
         const home=FarmSixPlaces.get(5),[x,y]=home.points[0];
         let picked=null;
@@ -73,4 +101,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS 39 stops, 11 actors and alternate crossings on the school maps')
+    print('PASS 39 stops, school crossings, collision checks and auditorium aisles')

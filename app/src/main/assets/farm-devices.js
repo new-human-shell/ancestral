@@ -257,22 +257,24 @@ window.FarmDevices=(()=>{
   }
   function launch(id,click,grid){
     const top=grid.scrollTop,player=FarmLife.role;
+    const route={id,top,player};
     click();
     if(!FarmGame.isOpen()&&['familyBook','ideas','projects'].includes(id)){
-      FarmAdmin.fromPhone({id,top,player});
+      FarmAdmin.fromPhone(route);
       return;
     }
     if(!modal.open||grid.isConnected||!FarmGame.isOpen())return;
     const head=modal.querySelector('.dialog-head');
     if(!head||head.querySelector('.close')?.hidden||!head.querySelector('h2'))return;
     const back=document.createElement('button');
+    back.phoneRoute=route;
     back.samePlayer=()=>FarmLife.role===player&&(window.FarmNameless?.active||FarmFamilyKeys.authorized());
     back.type='button';back.className='pocket-return';
     back.title='Back to my phone';back.setAttribute('aria-label',back.title);
     back.innerHTML='<svg aria-hidden="true" width="25" height="20" viewBox="0 0 25 20" fill="currentColor"><path d="M6 4h3v3H6v2H4v2h2v2h3v3H6v-2H4v-2H1V8h3V6h2z"/><path fill-rule="evenodd" d="M12 0h12v20H12zM14 3v12h8V3zM17 16v2h2v-2z"/></svg>';
     back.onclick=()=>{
       if(!back.isConnected||!modal.open||!back.samePlayer())return;
-      restorePhone({id,top,player});
+      restorePhone(route);
     };
     head.prepend(back);
   }
@@ -338,8 +340,12 @@ window.FarmDevices=(()=>{
   });
   function phoneBack(){
     if(inviteBack())return true;
-    const results=modal.querySelector('[data-grep-back]');
-    if(modal.open&&results){results.click();return true;}
+    // Device Back steps out of a detail first. The handset button in
+    // the header remains a direct shortcut to the original app row.
+    const detail=modal.querySelector('[data-grep-back],.sys [data-system=back],'+
+      '[data-choice=note-back],.note-book [data-note-prev]:not([hidden]),'+
+      '.ow-tools [data-map=pins][aria-pressed=true]');
+    if(modal.open&&detail){detail.click();return true;}
     if(window.FarmNews?.back())return true;
     if(window.FarmFaces?.back())return true;
     if(window.FarmImages?.back())return true;

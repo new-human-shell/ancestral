@@ -119,7 +119,18 @@ window.FarmNarrative=(()=>{
         hint:meta.when+' · '+meta.place+' / '+meta.subplace,
         terms:[meta.terms,meta.code,meta.when,meta.place,meta.subplace,meta.task,student].filter(Boolean).join(' '),
         section:groups[Number(meta.code.split('.')[0])-1],icon:thumbnail(meta,cache),
-        visit:()=>{if(FarmSpaceTime.allowed()&&FarmGame.isOpen())FarmSixQuest.open(key);}};
+        visit:()=>{
+          if(!FarmSpaceTime.allowed()||!FarmGame.isOpen())return;
+          const search=document.querySelector('#st input[type=search]'),list=document.querySelector('#st .st-list');
+          const query=search?.value||'',scroll=list?.scrollTop||0;
+          FarmSixQuest.open(key,()=>{
+            if(!FarmGame.isOpen()||!open())return;
+            const root=modal.querySelector('#st'),field=root.querySelector('input[type=search]');
+            field.value=query;field.dispatchEvent(new Event('input'));
+            root.querySelector('.st-list').scrollTop=scroll;
+            root.querySelector('[data-destination="story-'+key+'"]')?.focus({preventScroll:true});
+          });
+        }};
     }
     let sequence=0;
     // This menu is the canonical storyline, not the cartridge's extras

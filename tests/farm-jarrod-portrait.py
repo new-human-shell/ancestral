@@ -62,7 +62,7 @@ def run(browser):
         click('next')
     p.evaluate('handleBack()')
     assert p.evaluate('!modal.open && FarmGame.isOpen()')
-    p.evaluate("FarmLife.set('sixMusic','silent');FarmSixQuest.open(true)")
+    p.evaluate("FarmLife.set('sixMusic','silent');FarmSixQuest.open('opening')")
     line=p.locator('.six-controls').inner_text()
     assert 'COVID' in line
     cdp=p.context.new_cdp_session(p)
@@ -101,6 +101,7 @@ def run(browser):
     p.locator('.six-next').tap()
     assert p.locator('.six-controls').inner_text()!=line
     p.evaluate('handleBack()')
+    p.locator('.six-confirm [data-accept]').tap()
     p.clock.run_for(120)
     assert p.evaluate("!modal.open && !document.querySelector('#farm-game.cartridge')")
     assert not errors, errors

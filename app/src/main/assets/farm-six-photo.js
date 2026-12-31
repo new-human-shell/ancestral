@@ -95,7 +95,7 @@ window.FarmSixPhoto=(()=>{
     }
     function aim(){
       shot=deadline=ready=null;
-      show('Tap on GO. Bryan has one second to get in.',[['snap','Start timer',shoot]]);
+      show('Start the timer when you see GO. Bryan has one second to get in.',[['snap','Start timer',shoot]]);
       snap=actions[0];lamp();
     }
     function shoot(){

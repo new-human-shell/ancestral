@@ -67,7 +67,9 @@ window.FarmSixDuet=(()=>{
     overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Find a day');
     root.append(overlay);
     let card=rehearsal?null:state.duet,closed=false,timer,back;
-    const shown=()=>!closed&&overlay.isConnected;
+    // The host keeps the invitation underneath its save confirmation.
+    // Pause keyboard handling and reply checks until the player decides.
+    const shown=()=>!closed&&overlay.isConnected&&!overlay.inert;
     function stop(){
       if(closed)return;
       closed=true;clearInterval(timer);
@@ -108,7 +110,7 @@ window.FarmSixDuet=(()=>{
     }
     function footer(){
       if(rehearsal)action('Scene test only',()=>end(done)).dataset.skipDuet='';
-      else if(leave)action('Save & leave',()=>end(leave));
+      else if(leave)action('Save & leave',()=>leave());
       action('Back',back);
       // Keep the next confirming press away from a send, test skip or exit.
       overlay.tabIndex=-1;overlay.focus({preventScroll:true});
@@ -142,7 +144,7 @@ window.FarmSixDuet=(()=>{
         for(const peer of peers)action(name(peer),()=>invite(peer));
       }else{
         text('p','Who would you like to see? Connect with them in Play together. Then come back here to ask them for a day.');
-        if(!rehearsal&&leave)action('Save & open Play together',()=>end(()=>{leave();FarmTogether.menu();}),true);
+        if(!rehearsal&&leave)action('Save & open Play together',()=>leave(()=>FarmTogether.menu()),true);
         action('Check for players',pick);
       }
       footer();

@@ -6,7 +6,7 @@ from ways import journey
 farm=runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 def run(browser):
     for role,stamp,child in [
-        ('jason','1994 Wilmington','jason'),
+        ('jason','1994-12-25 Wilmington','jason'),  # At home, outside school hours.
         ('ramya','2001-05-22','ramya'),
         ('mei','1995-04-11','mei'),
         ('luna','2024-08-01 Escondido','luna'),

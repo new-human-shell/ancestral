@@ -91,6 +91,9 @@
 #abc-submit i{width:.85em;height:.74em;background:currentColor;clip-path:polygon(0 49%,16% 32%,39% 56%,84% 0,100% 17%,40% 100%)}
 #abc-house.won #abc-next{background:#a2ee87}
 #abc-house #abc-erase{background:#ffc1b5}
+#abc-house #abc-erase.undo{background:#fff8e5}
+#abc-erase:not(.undo) svg,#abc-erase.undo i{display:none}
+#abc-erase svg{width:1.1em;height:1.1em}
 #abc-erase i{display:block;transform:rotate(-44deg);width:.95em;height:.58em;border:2px solid var(--o);background:linear-gradient(to right,#fff9df 44%,#e5666c 44%)}
 .abc-left,.abc-right{display:block;width:.95em;height:.85em;background:var(--o);clip-path:polygon(0 36%,50% 36%,50% 0,65% 0,65% 15%,80% 15%,80% 31%,96% 31%,96% 44%,100% 44%,100% 56%,96% 56%,96% 69%,80% 69%,80% 85%,65% 85%,65% 100%,50% 100%,50% 64%,0 64%)}
 .abc-left{transform:rotate(180deg)}
@@ -250,7 +253,7 @@
   }
   #abc-house .abc-actions,.abc-words{grid-template-columns:1fr;grid-template-rows:auto;gap:6px}
   #abc-actions #abc-sections{grid-column:auto;gap:4px}
-  #abc-house #abc-actions #abc-sections button{min-height:40px;font-size:18px}
+  #abc-house #abc-actions #abc-sections button{min-height:40px;font-size:clamp(14px,4.5vw,18px)}
   .abc-words{grid-column:auto;grid-row:auto}
   #abc-house .abc-words button,#abc-house #abc-cards,#abc-house #abc-listen{
     min-height:clamp(40px,10.5vh,52px);padding:3px 2px 6px;font-size:clamp(19px,5vw,25px);gap:4px;
@@ -259,6 +262,11 @@
   #abc-cards i{display:none}
   #abc-message{display:grid;align-items:center;font-size:18px;height:44px;padding:2px 4px}
   #abc-house .abc-controls button{min-height:46px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:345px) and (max-width:550px){
+  #abc-house #abc-practice{padding-block:4px 6px;gap:5px}
+  #abc-house .abc-actions,.abc-words{gap:4px}
+  #abc-house .abc-controls button{min-height:41px}
 }
 @media(min-aspect-ratio:11/10) and (max-height:345px) and (min-width:551px){
   #abc-house #abc-practice{gap:7px}

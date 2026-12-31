@@ -158,7 +158,7 @@ window.FarmSixWorld=(()=>{
       button(actions,'Back',field,'six-primary');
     }
     function yearbook(){
-      menu('yearbook');
+      menu('yearbook');header();
       const all=schoolList(),missing=all.filter(n=>!signed(n));
       hint((s.map===3?'Hoggard':'Roland Grise')+'   ·   '+(all.length-missing.length)+' / '+all.length+' signatures');
       hint(missing.length?'Win a fight to get a signature. Get '+(s.map===3?8:6)+' to start fights with an extra Bond.':'Social Closeness   ·   Start each fight with enough Bond for a Double.');
@@ -241,7 +241,8 @@ window.FarmSixWorld=(()=>{
       if(selected==='yhwh')button(controls,'Talk to YHWH',()=>{
         const lines=FarmSixStory.cloudTalk.filter(lines=>!s.split||!lines.some(line=>line.includes('jarrod '))),index=(s.cloudLine||0)%lines.length;
         s.cloudLine=(index+1)%lines.length;save();
-        say(lines[index],()=>bag(back,selected));
+        returnFromBag=()=>bag(back,selected);
+        say(lines[index],returnFromBag);
       }).dataset.cloudTalk='';
       button(controls,'Back',back,'six-primary');
     }
@@ -265,20 +266,22 @@ window.FarmSixWorld=(()=>{
       if(mode==='field'||mode==='guide'){
         checkpoint();menu('camp');
         choose('Camp  ·  '+place()[0]+'   ·   '+FarmSixQuest.progress(s)+'%',s.wins.length+' battles'+encounters()+'    ·    '+s.items.length+' / 7 keepsakes    ·    '+s.falls+' defeats',[
-          ['Continue',field],['Party and gear',()=>bag(pauseMenu)],['How to play',help],['Save and leave',leave]]);
+          ['Continue',field],['Party and gear',()=>bag(pauseMenu)],['How to play',()=>help(pauseMenu)],['Save and leave',leave]]);
         return true;
       }
       return false;
     }
     function pauseMenu(){mode='field';pause();}
-    function help(){
+    let returnFromHelp;
+    function help(back=field){
+      returnFromHelp=back;
       menu('help');
       say(['clock Walk with the pad or tap the ground. Press A beside a person, a chest or a door. B stops walking.',
         'clock X opens the map. Y shows the party. Pink dots are patrols. Keep your distance or run if they catch you.',
         'clock Nobody attacks while you choose. Strike earns one Bond. Brace earns two and softens the next hit.',
         'clock Spend three Bond on a Double. Pick Mei to heal everyone, including anyone who’s down.',
         'clock A gold line links two staff members about to attack together. Take either one out to stop it.',
-        'clock Every fight starts at full health, even after a defeat. You keep your equipment and all completed memories.'],field);
+        'clock Every fight starts at full health, even after a defeat. You keep your equipment and all completed memories.'],back);
     }
     function treasure(i,back){
       const item=finds[memory(i)],who=cast().find(id=>!s.wear[id]);
@@ -336,9 +339,9 @@ window.FarmSixWorld=(()=>{
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();
         },
-        leave(){
+        leave(afterSave){
           checkpoint();
-          if(s.atCollege||s.atNameless)return leave(); // Host confirmation may cancel.
+          if(s.atCollege||s.atNameless)return leave(afterSave); // Host confirmation may cancel.
           leaveRoom();field();
         }});
       if(pending)engage(...pending);
@@ -415,7 +418,7 @@ window.FarmSixWorld=(()=>{
       finish();
     }
     function graduation(i){
-      if(i===3)return playActivity('photo','First days',FarmSixPhoto.start,()=>{
+      if(i===3)return playActivity('photo','Class photo',FarmSixPhoto.start,()=>{
         fx('click');say(scenes.printed,()=>complete(i));
       });
       if(i===0)return choose('Lunch','Jarrod slides his tray over.',[
@@ -690,7 +693,7 @@ window.FarmSixWorld=(()=>{
       }};
     }
     function friday(){
-      menu('reunion');setCaption('Friday at six');
+      menu('reunion');setCaption();
       say(scenes.won.slice(0,2),()=>{
         choose('Friday   ·   5:59 PM','Jarrod   ·   Mobile',[
           ['Call Jarrod',()=>say([...scenes.won.slice(2),...scenes[s.message==='pizza'?'pizza':'door']],()=>{
@@ -729,9 +732,12 @@ window.FarmSixWorld=(()=>{
           const again=()=>fight(i,n,after,route);
           if(s.atCollege)return choose('Time slips','You wake up just before the fight.',[
             ['Try again',again],['Save and leave',leave]]);
-          choose('Time slips','You wake just before the fight, with every memory intact. Brace builds two Bond. Mei’s Double revives fallen friends.',[
-            ['Try again',again],['Change gear',()=>bag(again)],['Regroup on the map',()=>{suspended?.stop();suspended=null;if(s.garden?.inside)s.garden.inside=false;checkpoint();field();}]]);
-          return;
+          function regroup(){
+            menu('result');
+            choose('Time slips','You wake just before the fight, with every memory intact. Brace builds two Bond. Mei’s Double revives fallen friends.',[
+              ['Try again',again],['Change gear',()=>bag(regroup)],['Regroup on the map',()=>{suspended?.stop();suspended=null;if(s.garden?.inside)s.garden.inside=false;checkpoint();field();}]]);
+          }
+          return regroup();
         }
         if(route){
           s.fights=(s.fights||0)+1;
@@ -920,7 +926,8 @@ window.FarmSixWorld=(()=>{
       }
       if(key==='back'&&mode==='yearbook'){guide();return true;}
       if(key==='back'&&mode==='bag'){returnFromBag();return true;}
-      if(key==='back'&&['guide','camp','help'].includes(mode)){field();return true;}
+      if(key==='back'&&mode==='help'){returnFromHelp();return true;}
+      if(key==='back'&&['guide','camp'].includes(mode)){field();return true;}
       return false;
     }
     function up(key){jam?.up?.(key);if(held.delete(key))steer();}

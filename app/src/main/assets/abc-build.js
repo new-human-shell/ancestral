@@ -263,6 +263,11 @@ window.ABCBuild=(()=>{
         return e.clientX>=r.left-pad&&e.clientX<=r.right+pad&&e.clientY>=r.top-pad&&e.clientY<=r.bottom+pad;
       });
     }
+    // A tap just outside the right outline can snap like a drag. Still
+    // respect a tap on another block, even when the outlines touch.
+    mat.onclick=e=>{
+      if(!drag&&selected!==null&&e.target===mat)attempt(near(e));
+    };
     function move(e){
       if(e.pointerId!==drag?.id)return;
       if(!drag.ghost){

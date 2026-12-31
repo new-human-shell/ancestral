@@ -8,20 +8,20 @@ The [standalone ABC House](https://ld0.org/abc-house/) opens straight to the yar
 
 Tap the family face inside a game. Daddy, Mommy, Ramya, Grandma or Grandpa can show a clue or suggest a game to try on the same screen. Tap **Hint** for a nudge or **Take turns** to play with someone beside you. Tap the face again to switch back to **Play solo**. The original host still repeats the basic directions. Finishing a round never requires a grown-up.
 
-In ABC, a gold dot shows a bit of the line that's still gray. Trace it yourself or trade strokes. After a finished letter, **Find it** lets you pick it out of a group of three. The first miss puts a model back on screen. **Next** still goes directly to the next card.
+In ABC, a gold dot shows a bit of the line that's still gray. Trace it yourself or trade strokes. After a finished letter, **Find it** lets you pick it out of a group of three. The first miss puts a model back on screen. If you turn the page by mistake, go back to pick up your drawing. Tap **Undo** after **Erase** to put the lines back before you start drawing again.
 
 ## From the front yard
 
 Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for **Ideas**. The pig suggests things to try together in the room, from making a letter in the air to finding two things that roll. Tap a little host inside a game to hear how to play. The house button takes you back to the yard.
 
-- **Dress up** starts with Luna’s Ancestral look. Try a hairstyle, hair color, skin tone, clothes and accessories. Tap **Mix** for a surprise. Each player keeps a separate look on this device. Dressing up leaves the character outside ABC House unchanged.
+- **Dress up** starts with Luna’s Ancestral look. Try a hairstyle, hair color, skin tone, clothes and accessories. Tap **Mix** for a surprise. **Undo** brings back the outfit you had before mixing or resetting. Each player keeps a separate look on this device. Dressing up leaves the character outside ABC House unchanged.
 - **Picnic** is a five-part story with Everly and Poopsie. Find the cat, pack fruit, finish a pattern, share the food and play with hats. Grandma Susie and Grandpa Mark visit too.
 - **Bird Band** lets you play five singing birds. Make a tune with eight beats, including quiet beats. Play it back slowly or quickly. Try **Echo** to copy what you hear or predict what comes next in a pattern.
-- **Grow** lets you water flowers in your own garden. In the challenges, compare which flower is taller and which grew more. Start with two flowers of different heights and watch what happens when it rains.
+- **Grow** lets you water flowers in your own garden. In the challenges, compare which flower is taller and which grew more. Switch between **My garden** and **Can you?** without losing your place. **Undo** brings back your flowers after a reset.
 
 ## More games
 
-Tap a picture to play. You can switch games using the smaller pictures and return to a round in progress. Tap **Next** when you’re ready.
+Tap a picture to play. You can switch games using the smaller pictures and return to a round in progress. If you tap **Next** too soon in Puppies, Count, Listen, Twins or Build, tap the curved **Undo** button to return to your unfinished round.
 
 - **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Tap **First words** to choose a deck or switch between Simplified and Traditional. Choose **Sound** for letter names and shapes. Each section remembers your place.
 - **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. Then try twelve comparisons with new combinations. Count sheep or paw prints before you choose.
@@ -41,11 +41,11 @@ Tap **Pixel** at the top to switch between pixel art and soft illustrations with
 
 ## Play together
 
-Tap **Play together** for a picture race. Pick Everly or Mena to practice offline. With a family connection, tap **Invite a player** instead. The other person can join from a different room, town or year. Tap the speaker to hear a word again, then pick its picture. First to five wins. Leaving the waiting screen cancels an invitation.
+Tap **Play together** for a picture race. Pick Everly or Mena to practice offline. With a family connection, tap **Invite a player** instead. The other person can join from a different room, town or year. Tap the speaker to hear a word again, then pick its picture. First to five wins. If you tap Back mid-race, choose **Keep playing** or **Leave race**. Leaving the waiting screen cancels an invitation.
 
 Enable **Phone notifications** for invitations to both ABC House and foosball. Native background checks run when the phone allows them. For Web Push, install the browser edition and grant notifications.
 
-The active character's save keeps the tickets, tracing stars, place in each game and choice of listening language. Leaving ABC House clears unfinished drawings and the positions of the pictures. When you return, the buttons lead back to each game's current lesson.
+The active character's save keeps the tickets, tracing stars, place in each game and choice of listening language. While the app stays open, you can leave the house and come back to unfinished rounds and up to eight recent drawings. Reloading the app or switching players clears these drafts.
 
 ## Cards and voices
 
@@ -75,6 +75,7 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 
 ```sh
 python3 tests/abc-yard.py
+python3 tests/abc-recovery.py
 python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py
 python3 tests/abc-play.py

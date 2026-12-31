@@ -89,6 +89,27 @@ def run(browser):
         assert p.locator('.pocket-return').count()==1,(app,choice)
         tap('.pocket-return')
         returned(app)
+    p.set_viewport_size({'width':320,'height':568})
+    step()
+    # Back dismisses a detail before it leaves its app. The handset icon
+    # is still the direct route out from any depth.
+    for app,child,parent in [('system','[data-system=permissions]','[data-system=family]'),
+                             ('notes','[data-note-index]','[data-note-index]'),
+                             ('roads','[data-map=pins]','[data-map=pins][aria-pressed=false]')]:
+        tap('[data-app='+app+']')
+        tap(child)
+        assert ev('handleBack()')
+        step()
+        assert p.locator(parent).is_visible(),app
+        tap('.pocket-return')
+        returned(app)
+    for app,child in [('system','[data-system=family]'),('messages','[data-choice=phone-texts]')]:
+        tap('[data-app='+app+']')
+        tap(child)
+        assert p.locator('#admin-phone').is_visible()
+        assert ev('handleBack()')
+        step()
+        returned(app)
     tap('[data-app=familyBook]')
     tap('#back-to-farm')
     assert ev('FarmGame.isOpen()&&!modal.open')

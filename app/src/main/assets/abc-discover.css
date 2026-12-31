@@ -1,10 +1,11 @@
 /* Keep the first three games one tap away. Extra controls appear after a
-   win or when a grown-up joins a round from the family menu. */
-#abc-house #abc-play .abc-finish .ad-again{
+   win, a skipped round or when a grown-up joins a round from the family menu. */
+#abc-house #abc-play .abc-finish :is(.ad-again,.ad-undo){
   flex:none;background:#fff8e5;color:#1a6370;min-width:48px;
   box-shadow:0 3px #b8845b;padding-inline:clamp(8px,2vmin,20px)
 }
-#abc-play .ad-again svg{width:1.45em;height:1.45em}
+#abc-play .ad-undo{order:-1}
+#abc-play :is(.ad-again,.ad-undo) svg{width:1.45em;height:1.45em}
 #abc-house #abc-play section:not(.abc-happy) .ad-again{display:none}
 #abc-play .ad-turn{
   display:flex;align-items:center;gap:.35em;background:#ffdc89;color:#673d22;
@@ -31,7 +32,7 @@
   @keyframes ad-point{45%{translate:-13% -12%;rotate:-8deg}}
 }
 @media(max-width:485px),(max-height:385px){
-  #abc-play .ad-again b{display:none}
+  #abc-play .ad-again b,#abc-play .ad-turn:not([hidden])~.ad-undo b{display:none}
   #abc-play .ad-turn{font-size:13px}
   #abc-play .ad-turn svg{height:32px;width:27px}
 }

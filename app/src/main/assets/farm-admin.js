@@ -34,6 +34,9 @@ window.FarmAdmin=(()=>{
 
   function open(section='home'){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
+    // A full-screen editor may be reached through System or Messages.
+    // Keep only the launching icon and scroll position for this player.
+    const route=window.FarmDevices?.phoneLink(modal.dataset.kind)?.phoneRoute;
     if(modal.open)closeModal();
     switch(section){
       case 'profile':case 'interests':case 'skills':navigate('family','self');break;
@@ -43,6 +46,7 @@ window.FarmAdmin=(()=>{
       case 'gpt':navigate('settings');Workshop.open();break;
       default:navigate('home');
     }
+    if(route)fromPhone(route);
   }
   // Same ideas and task records, grouped here by work in progress.
   function projects(){

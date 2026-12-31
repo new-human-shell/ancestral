@@ -28,15 +28,20 @@ def run(browser):
         window.advance=()=>{
             for(let i=0;i<100&&mode()==='say';i++)pick('.six-controls button');
         };
-        FarmSixQuest.open(true);
+        FarmSixProgress.setPreference(true);
+        FarmSixQuest.open({intent:'new'});
     }""")
     initial = p.evaluate("line()")
     # Earn a real checkpoint beyond the opening. Open chapter select on the
     # next conversation, where a restart would otherwise rewind that save.
     p.evaluate("advance()")
+    p.clock.run_for(80)
     saved = p.evaluate("saveData()")
     assert initial and saved["phase"] == "phone", (initial, saved)
     p.evaluate("pick('.six-controls button')")
+    p.clock.run_for(80)
+    assert p.locator('[aria-label="Story saves"]').count()
+    p.evaluate("FarmSixQuest.open('calls');pick('.six-controls button')")
     mid = p.evaluate("line()")
     assert mid and mid != initial
 
@@ -67,12 +72,14 @@ def run(browser):
         replay()
         p.get_by_role("button",name="Opening",exact=True).tap()
         p.locator("[data-chapter="+stage+"]").tap()
+        p.locator('.six-confirm [data-accept]').tap()
         assert needle in p.locator(".six-controls").inner_text()
         assert p.evaluate("saveData()") == saved
 
     replay()
     p.get_by_role("button",name="Bosses",exact=True).tap()
-    p.locator("[data-chapter=final]").tap()
+    p.locator('[data-chapter=final]').tap()
+    p.locator('.six-confirm [data-accept]').tap()
     assert p.evaluate("mode()") == "stretch"
     p.clock.run_for(3400)
     p.evaluate("advance()")
@@ -80,7 +87,8 @@ def run(browser):
     assert p.evaluate("saveData()") == saved
 
     replay()
-    p.locator("[data-chapter=label]").tap()
+    p.locator('[data-chapter=label]').tap()
+    p.locator('.six-confirm [data-accept]').tap()
     p.evaluate("advance()")
     assert "Check the call log" in p.locator(".six-controls").inner_text()
     # Carry the paradox past its own end-of-game save call.
@@ -99,14 +107,16 @@ def run(browser):
     replay()
     assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'College'
     p.locator('[data-chapter=board]').tap()
+    p.locator('.six-confirm [data-accept]').tap()
     assert p.get_by_role('button',name='Leave test',exact=True).filter(has_text='Leave test').count()
     assert 'Save & leave' not in p.locator('.six-controls').inner_text()
     replay()
     p.locator('[data-chapter=nameless]').tap()
+    p.locator('.six-confirm [data-accept]').tap()
     replay()
     assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'College'
     p.locator('.six-admin .six-primary').tap()
-    p.evaluate("pick('[data-exit]')")
+    p.evaluate("pick('[data-exit]');pick('.six-confirm [data-accept]')")
     p.clock.run_for(48)
     assert p.evaluate("restored()")
     assert p.evaluate("saveData()") == saved

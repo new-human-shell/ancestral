@@ -106,7 +106,10 @@ def native_controls(p):
     check_deck(False)
     tap('[data-post=retry]')
     check_deck(True)
+    assert p.evaluate('readPost().p[0]') == 0
     tap('#farm-zl')
+    assert p.evaluate('readPost().p[0]===11 && readPost().who===1')
+    tap('#farm-zr')
     assert p.evaluate('readPost().p[0]') == 0
     tap('#farm-right')
     p.clock.run_for(550)

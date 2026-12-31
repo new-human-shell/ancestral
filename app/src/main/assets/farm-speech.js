@@ -172,7 +172,12 @@ window.FarmSpeech=(()=>{
       if(!e.target.closest('button,'+controls))finish();
       return;
     }
-    select(b);finish();
+    select(b);
+    // A thumb on Next should finish a half-read line, just like A or a tap
+    // on the scene. Actual choices still take a single deliberate press.
+    if(finish()&&e.detail&&b.matches('.six-next')&&b.textContent==='Next'&&root.hasAttribute('data-story-dialogue')){
+      e.preventDefault();e.stopPropagation();return;
+    }
     // A short glint stays under the thumb even if the reply replaces the
     // entire page synchronously. Never delay or replay a native click.
     if(!e.detail||motion.matches)return;
@@ -182,7 +187,7 @@ window.FarmSpeech=(()=>{
     flash.style.setProperty('--py',Math.round(box.bottom-dialog.clientTop-e.clientY-dialog.scrollTop)+'px');
     dialog.append(flash);setTimeout(()=>flash.remove(),170);
   },true);
-  function story(panel){
+  function story(panel,onLine){
     const game=panel.closest('.six-game');
     let signature='',alive=true;
     const enabled=()=>{
@@ -204,7 +209,12 @@ window.FarmSpeech=(()=>{
       if(root!==panel){finish();select(null);root=panel;signature='';}
       sync();
       const copy=[...panel.querySelectorAll(':scope > p:not([role=status]),.six-speech p')].filter(n=>getComputedStyle(n).visibility!=='hidden').map(n=>n.textContent).join('\n');
-      if(copy!==signature){signature=copy;read();}
+      const who=panel.querySelector('.six-speech h3')?.textContent||'';
+      const page=who+'\n'+copy;
+      if(page!==signature){
+        signature=page;read();
+        if(copy&&who&&panel.dataset.ending!=='sleeve')onLine?.(who,copy);
+      }
     }
     const observer=new MutationObserver(refresh);
     observer.observe(panel,{childList:true,subtree:true,characterData:true,attributes:true,
@@ -215,12 +225,18 @@ window.FarmSpeech=(()=>{
   }
   // The school, college and Side B share the same speaker box. Puzzles
   // and administrative screens stay outside this helper.
+  // Match the two sides of Jarrod’s room. Keep each person on their
+  // side across consecutive lines, younger selves, calls and later scenes.
+  function portraitSide(pane,id){
+    pane.dataset.side=['jarrod','mei','cindy','elwood','yhwh'].includes(id)?'right':'left';
+  }
   function line(panel,entry,portrait,t=0){
     const words=Array.isArray(entry)?entry:String(entry).split('   ·   ');
     const speaker=words.length>1?words[0]:'',copy=words.length>1?words.slice(1).join('   ·   '):words[0];
     const pane=document.createElement('div');pane.className='six-speech';
     const id=({'Mei Mei':'mei','Yahweh':'yhwh','YHWH':'yhwh','Yucheng':'kite','Yucheng Sun':'kite','Yucheng (Kite)':'kite','Bryan':'brian'})[speaker]||
       Object.keys(window.FarmSixGuests?.names||{}).find(key=>FarmSixGuests.names[key]===speaker)||speaker.toLowerCase();
+    portraitSide(pane,id);
     if(portrait&&['jake','elwood','jason','jarrod','ramya','mei','luna','gpt','yhwh','kite','jing','susie','brian','judy','mark',...window.FarmSixGuests?.ids||[]].includes(id)){
       const face=document.createElement('canvas');face.width=face.height=48;
       portrait(face.getContext('2d'),id,0,0,t,{look:'plain',pose:'talk'});
@@ -231,6 +247,6 @@ window.FarmSpeech=(()=>{
     text.textContent=copy;body.append(text);pane.append(body);panel.append(pane);
     return pane;
   }
-  return {press,story,finish,line};
+  return {press,story,finish,line,portraitSide};
 })();
 

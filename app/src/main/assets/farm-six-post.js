@@ -491,8 +491,13 @@ window.FarmSixPost=(()=>{
       cmd(row,'leave','Leave',()=>exit(leave));
     }
     function restart(){
-      undo.length=redo.length=0;
-      s.walk=maze.initial();solution=null;warning='';save();main();
+      const start=maze.initial();
+      if(deck&&JSON.stringify(start)!==JSON.stringify(current())){
+        undo.push(current());redo.length=0;
+        if(undo.length>128)undo.shift();
+        say('Reset room   ·   L to undo');
+      }
+      s.walk=start;solution=null;save();main();
     }
     function setup(){
       undo.length=redo.length=0;
@@ -581,7 +586,10 @@ window.FarmSixPost=(()=>{
       if(stopped||mode==='battle')return false;
       if(key==='back'){
         if(['map','menu','guide'].includes(mode))main();
-        else exit(leave);
+        else if(mode==='walk'){
+          if(held||queued.length||anim||assisting){cancel();assisting=false;refresh();}
+          else menu();
+        }else exit(leave);
         return true;
       }
       if(paused()&&anim)return true;

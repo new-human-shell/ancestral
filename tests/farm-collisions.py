@@ -1,7 +1,9 @@
 """Drive real farm controls and check foot placement, doorways, moving residents and routes."""
 import math
 import os
+import runpy
 from datetime import datetime, timezone
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -137,6 +139,69 @@ def test_wings(page):
     assert farm.scene(page)['player']['x']>2*177-60
 
 
+def test_wilmington(browser):
+    household = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))['household']
+    page, errors = household(browser, 17, 0, vacation=True, day=31)
+    page.context.set_offline(True)
+
+    def stand(x, y):
+        assert page.evaluate("""([x,y]) => FarmGame.standWhere({
+            scene:'inside', map:'parents', house:FarmGame.inspect().houseId, x, y, face:'up'
+        })""", [x, y])
+        s = farm.scene(page)
+        assert (s['player']['x'], s['player']['y']) == (x, y)
+        verify_feet(s)
+
+    # Mark is seated at the end of the blue sofa. Start flush against it.
+    # Repeated real D-pad taps must get past his feet without moving him.
+    stand(485, 281)
+    pad = page.locator('#farm-up').bounding_box()
+    for _ in range(26):
+        page.touchscreen.tap(pad['x'] + pad['width']/2, pad['y'] + pad['height']/2)
+        page.clock.run_for(40)
+        s = farm.scene(page)
+        verify_feet(s)
+        mark = next(a for a in s['actors'] if a['role'] == 'mark')
+        assert (mark['x'], mark['y']) == (487, 258)
+    assert 495 <= s['player']['x'] < 496 and s['player']['y'] < 250, s['player']
+
+    # Holding left from the other side should slip into the gap between
+    # the sofa and its side table, rather than steer into the cushions.
+    stand(517, 258)
+    s = hold(page, 'left', 1050)
+    verify_feet(s)
+    assert s['player']['x'] < 465 and 266 <= s['player']['y'] <= 275, s['player']
+
+    # A near miss clears the coffee table. Its broad face stays solid.
+    stand(527, 279)
+    s = hold(page, 'up', 840)
+    verify_feet(s)
+    assert 524 <= s['player']['x'] <= 525 and s['player']['y'] < 235, s['player']
+    stand(546, 275)
+    s = hold(page, 'up', 840)
+    verify_feet(s)
+    assert s['player']['x'] == 546 and 253 <= s['player']['y'] < 254 and not s['player']['walking']
+
+    # Back from the yard must not take a patio visitor to the garage.
+    for name, x in [('patio', 441), ('garage', 94)]:
+        stand(x, 56)
+        page.evaluate("id=>FarmGame.walkTo({kind:'portal',id})", name)
+        page.clock.run_for(250)
+        assert farm.scene(page)['area'] == 'parents-yard'
+        page.tap('#farm-telephone')
+        assert page.evaluate('handleBack()')
+        assert page.evaluate('handleBack()')
+        s = farm.scene(page)
+        assert s['area'] == 'parents' and s['player']['x'] == x, s['player']
+    page.evaluate("FarmGame.visitParents('driveway')")
+    assert page.evaluate('handleBack()')
+    s = farm.scene(page)
+    assert s['area'] == 'neighbor-street'
+    assert s['player']['x'] == next(t['x'] for t in s['targets'] if t['id'] == 'driveway')
+    assert not errors, errors
+    page.close()
+
+
 def run():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
@@ -150,6 +215,7 @@ def run():
         test_outside(page)
         test_inside(page)
         test_wings(page)
+        test_wilmington(browser)
         browser.close()
     print('Farm collision checks passed for walls, open lanes, water, furniture, moving feet, doorways and connected rooms.')
 

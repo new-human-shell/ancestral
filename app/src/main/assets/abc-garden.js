@@ -32,6 +32,8 @@ window.ABCGarden=(()=>{
     const saved=api.book.garden;
     let round=Number.isSafeInteger(saved?.round)&&saved.round>=0?saved.round:0;
     let free=saved?.free===true;
+    // The free garden and the puzzle each keep their own plants.
+    let puzzle=free?saved.puzzle:saved,beforeReset;
     const plot=Array.isArray(saved?.plot)&&saved.plot.length===2&&saved.plot.every(x=>Number.isInteger(x)&&x>=1&&x<=8)?saved.plot.slice():[1,1];
     let task,height,fresh,won=false,rained=false,line,again,answer;
     el.innerHTML=`<div class="ah-garden">
@@ -47,7 +49,8 @@ window.ABCGarden=(()=>{
     const control=id=>garden.querySelector('[data-grow="'+id+'"]');
     const go=control('go'),message=control('hear').querySelector('span');
     function save(){
-      api.book.garden={round,plot:plot.slice(),free,won,rained,height:[...height]};
+      if(!free)puzzle={won,rained,height:height.slice()};
+      api.book.garden={round,plot:plot.slice(),free,...(free?{puzzle}:puzzle)};
       api.save();
     }
     function say(s){message.textContent=line=s;api.speak(s);}
@@ -69,9 +72,9 @@ window.ABCGarden=(()=>{
         p.querySelector('.ag-rain').innerHTML=fresh[i]&&task.growth&&!free?'<strong>+'+fresh[i]+'</strong>':'';
         p.classList.toggle('ag-correct',won&&(task.match||answer===i));
       });
-      go.dataset.action=free?'reset':won?'next':task.match?'undo':rained?'again':'rain';
+      go.dataset.action=free?(beforeReset?'undo':'reset'):won?'next':task.match?'undo':rained?'again':'rain';
       go.innerHTML={reset:'<span>↺</span> Reset',next:'Next <span>→</span>',undo:'<span>↶</span> Undo',again:'<span>↺</span> Replay',rain:cloud+' Rain'}[go.dataset.action];
-      go.disabled=go.dataset.action==='undo'&&!again.length;
+      go.disabled=free?!beforeReset&&plot.every(n=>n===1):go.dataset.action==='undo'&&!again.length;
       for(const name of ['free','puzzle'])control(name).setAttribute('aria-pressed',String(free===(name==='free')));
     }
     function ask(){
@@ -83,13 +86,13 @@ window.ABCGarden=(()=>{
     function begin(restore=false){
       task=challenge(round);won=false;rained=false;again=[];fresh=[0,0];answer=-1;
       height=free?plot:task.start.slice();
-      if(restore&&!free&&saved&&!saved.won){
-        if(task.match&&Array.isArray(saved.height)&&saved.height.length===2){
-          const shorter=height[0]<height[1]?0:1,n=saved.height[shorter];
+      if(restore&&!free&&puzzle&&!puzzle.won){
+        if(task.match&&Array.isArray(puzzle.height)&&puzzle.height.length===2){
+          const shorter=height[0]<height[1]?0:1,n=puzzle.height[shorter];
           if(Number.isInteger(n)&&n>=height[shorter]&&n<height[1-shorter]){
             again=Array(n-height[shorter]).fill(shorter);height[shorter]=n;
           }
-        }else if(!task.match&&saved.rained)return shower();
+        }else if(!task.match&&puzzle.rained)return shower(true);
       }
       paint();save();say(ask());
     }
@@ -104,12 +107,13 @@ window.ABCGarden=(()=>{
         flight.onfinish=()=>drop.remove();
       }
     }
-    function shower(){
+    function shower(restoring=false){
       rained=true;fresh=task.rain;
       height=task.start.map((n,i)=>n+fresh[i]);
       const values=task.growth?fresh:height;
       answer=values[0]>values[1]?0:1;
-      paint();sprinkle(0);sprinkle(1);save();say(ask());api.pass();
+      paint();sprinkle(0);sprinkle(1);save();say(ask());
+      if(!restoring)api.pass();
     }
     function finish(s){
       won=true;round++;paint();save();api.reward();say(s);api.pass();
@@ -117,6 +121,7 @@ window.ABCGarden=(()=>{
     function choose(i){
       if(won)return api.speak(line);
       if(free){
+        beforeReset=height[i]===8?plot.slice():null;
         height[i]=height[i]%8+1;
         fresh=[0,0];fresh[i]=1;
         paint();sprinkle(i);save();api.pass();
@@ -139,14 +144,20 @@ window.ABCGarden=(()=>{
     control('hear').onclick=()=>api.speak(line);
     control('free').onclick=control('puzzle').onclick=e=>{
       const mode=e.currentTarget===control('free');
-      if(mode!==free){free=mode;begin();}
+      if(mode!==free){free=mode;begin(true);}
     };
     go.onclick=()=>{
       switch(go.dataset.action){
         case 'rain':return shower();
         case 'next':case 'again':return begin();
-        case 'reset':plot.fill(1);return begin();
-        case 'undo':if(again.length)height[again.pop()]--;fresh=[0,0];paint();save();say(ask());
+        case 'reset':beforeReset=plot.slice();plot.fill(1);return begin();
+        case 'undo':
+          if(free){
+            plot.splice(0,2,...beforeReset);beforeReset=null;
+            return begin();
+          }
+          if(again.length)height[again.pop()]--;
+          fresh=[0,0];paint();save();say(ask());
       }
     };
     el.hint=()=>{

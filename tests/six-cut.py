@@ -20,12 +20,13 @@ def run(browser):
         };
         FarmLife.set('sixMusic','silent');
         const done=[10,11,12,13,18,19,20,21,22,23,28,29,46,30,31,33];
-        FarmLife.set('sixFeetApart',{phase:'adventure',map:3,seen:3,done,
+        FarmSixProgress.setPreference(true);
+        FarmSixProgress.write({phase:'adventure',map:3,seen:3,done,
           xy:[646,356],wins:[2,5,11],items:[],wear:{},falls:0,
-          garden:{inside:true,level:0,started:true,xy:[216,296],stars:1,picked:['*']}});
+          garden:{inside:true,level:0,started:true,xy:[216,296],stars:1,picked:['*']}},'manual',null);
         window.mode=()=>modal.querySelector('.six-game').dataset.six;
         window.saveData=()=>FarmLife.get('sixFeetApart').garden;
-        window.resume=()=>FarmSixQuest.open(false);
+        window.resume=()=>FarmSixQuest.open({intent:'load',id:FarmSixProgress.entries()[0].id});
         window.crossing=()=>area.walk(250,296);
         resume();
     }""")
@@ -56,6 +57,7 @@ def run(browser):
     assert 240<x<300 and y==296, (x,y)
     p.locator('#farm-homes').tap()
     assert p.locator('.farm-dpad').is_hidden()
+    p.clock.run_for(80)  # Allow the map checkpoint to be recorded.
     p.evaluate("closeModal()")
     p.clock.run_for(60)
     p.evaluate("resume()")
@@ -64,11 +66,26 @@ def run(browser):
     assert p.evaluate("mode()==='garden' && crossing() && saveData().stars===1")
     p.locator('#farm-zl').tap()
     p.clock.run_for(60)
+    p.clock.run_for(64)
     assert p.evaluate("!crossing() && saveData().vines.length===0")
     assert p.evaluate('court.position()')==[216,296]
     p.locator('#farm-start').tap()
     p.get_by_role("button",name="Return to school",exact=True).tap()
+    p.clock.run_for(64)
     assert p.evaluate("mode()==='field' && !saveData().inside && saveData().stars===1")
+    p.evaluate("""()=>{
+        closeModal();
+        const state=FarmSixProgress.entries()[0].state;
+        state.garden={inside:true,level:0,stars:0,picked:[]};
+        FarmSixProgress.write(state,'manual',null);resume();
+    }""")
+    p.clock.run_for(80)
+    p.get_by_role('button',name='Map',exact=True).tap()
+    p.evaluate('handleBack()')
+    assert p.get_by_role('button',name='Take the back way').is_visible()
+    p.evaluate('handleBack()')
+    p.clock.run_for(80)
+    assert p.evaluate("mode()==='field' && !saveData().inside")
     assert not errors,errors
     p.close()
 

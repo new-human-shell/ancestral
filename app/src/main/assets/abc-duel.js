@@ -36,6 +36,25 @@ window.ABCDuel=(()=>{
   }
   function back(){
     if(!pane?.open)return false;
+    if(!leaving&&(find('ready')||pane.querySelector('[data-race^="invite-"]'))){
+      match=null;ABCHouse.stop();invite();return true;
+    }
+    if(!leaving&&find('listen')&&!find('quit')){
+      // Keep the game in place. A second tap in the same spot resumes it.
+      const header=pane.querySelector('header'),board=pane.querySelector('section');
+      const title=[...header.children],pause=!match.id&&!match.locked;
+      if(pause)clearTimeout(timer);
+      function resume(){
+        board.removeEventListener('click',resume,true);
+        header.replaceChildren(...title);
+        if(pause)startClock();
+      }
+      header.replaceChildren();
+      button(header,'keep','Keep playing',resume).focus({preventScroll:true});
+      button(header,'quit','Leave race',back);
+      board.addEventListener('click',resume,true);
+      return true;
+    }
     const id=match?.id;
     waitingFor='';match=null;clearTimeout(timer);ABCHouse.stop();pane.close();
     if(id&&!leaving)FarmFoosball.raceExit(id);
@@ -106,6 +125,9 @@ window.ABCDuel=(()=>{
     choices.sort((a,b)=>a-b);
     show({score,side,target,choices,r:match.round+1,done:score.includes(5)});
   }
+  function startClock(){
+    timer=setTimeout(()=>point(1),match.who==='Everly'?7200:5100);
+  }
   function point(side){
     if(match.locked)return;
     match.locked=true;clearTimeout(timer);
@@ -163,7 +185,7 @@ window.ABCDuel=(()=>{
     }
     message(root,q.side<0?'Tap the picture!':q.side===side?'You got a star!':who+' got a star!');
     listen(q.target);
-    if(!id)timer=setTimeout(()=>point(1),who==='Everly'?7200:5100);
+    if(!id)startClock();
     else{
       match.locked=true;
       row.inert=true;

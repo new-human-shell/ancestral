@@ -115,6 +115,8 @@ def run(browser):
     assert p.locator('.yh-title').first.inner_text() == 'Smalltown'
     tap('remove')
     assert device('places') == []
+    tap('undo')
+    assert device('places')[0]['name'] == 'Smalltown'
     tap('home')
 
     tap('files')
@@ -185,6 +187,8 @@ def run(browser):
     tap('edit0')
     tap('remove')
     assert not ev("FarmLife.get('yhwhAlarms').length")
+    tap('undo')
+    assert ev("FarmLife.get('yhwhAlarms')[0].label") == 'Check lunch'
     tap('home')
     for app in ('files', 'health', 'weather'):
         tap(app)

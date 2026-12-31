@@ -55,7 +55,9 @@ window.FarmSixOutside=(()=>{
         button(box,exit?'Scene test only':'Cancel',skip).dataset.skipSleeve='';
         if(!exit)back=skip;
       }
-      if(exit)button(box,rehearsal?'Leave test':'Save for later',back=()=>{closeBox();exit();});
+      // Keep this draft mounted behind the host's exit confirmation.
+      // Cancel must return to the same line with the cursor still in it.
+      if(exit)button(box,rehearsal?'Leave test':'Save for later',back=exit);
     }
     function photo(done,cancel){
       show('Mei’s camera','Pick a real photo of a place where you could sit together. You don’t need anyone in the picture.');

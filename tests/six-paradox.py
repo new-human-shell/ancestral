@@ -47,9 +47,9 @@ def run(browser):
       };
       window.school=(map,xy,express=false)=>{
         if(modal.open)closeModal();
-        FarmLife.set('sixFeetApart',{phase:'adventure',map,seen:map,done:express?[30,31,32,33]:[],wins:[],items:[],
-          wear:{},falls:0,express,xy});
-        FarmSixQuest.open(false);
+        const file=FarmSixProgress.write({phase:'adventure',map,seen:map,done:express?[30,31,32,33]:[],wins:[],items:[],
+          wear:{},falls:0,express,xy},'manual',null);
+        FarmSixQuest.open({intent:'load',id:file.id});
         window.warnings=[];window.people={};window.gear=[];
       };
       // Check the live avatar definitions, including the unshaven high-school

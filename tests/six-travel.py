@@ -25,15 +25,33 @@ def run(browser):
         FarmSixQuest.canStart()"""), errors
     day["walk"](p, "person", "past:neighbor-jarrod", "modal", limit=22000)
     assert p.locator(".six-game").is_visible(), p.locator("#modal-title").inner_text()
-    day["click"](p, ".six-game [data-exit]")
-    p.clock.run_for(250)
-    assert p.evaluate("!modal.open && !FarmSixQuest.canStart()")
+    def start_or_load(kind):
+        if kind=='new':
+            day["click"](p,'[data-new-run]')
+        else:
+            assert kind in p.locator('[data-save-id] strong').first.inner_text()
+            day['click'](p,'[data-save-id]')
+        day['click'](p,'.six-confirm [data-accept]')
+
+    def leave():
+        day["click"](p, ".six-game [data-exit]")
+        day["click"](p, ".six-confirm [data-accept]")
+        p.clock.run_for(250)
+        assert p.evaluate("!modal.open && !FarmSixQuest.canStart()")
+
+    # Dismissing the picker must let the player step away from Jarrod.
+    day['click'](p,'[data-exit]')
+    p.keyboard.down('ArrowDown')
+    p.clock.run_for(120)
+    p.keyboard.up('ArrowDown')
+    assert not p.evaluate("modal.open")
     day["walk"](p, "person", "past:neighbor-jarrod", "modal")
-    assert p.locator(".six-game").is_visible()
-    assert p.locator('[aria-label="Replay a scene"]').is_visible()
+    start_or_load('new')
     tray = p.locator(".six-controls")
-    assert "Load checkpoint · Jarrod’s room" in tray.inner_text(), tray.inner_text()
-    tray.get_by_text("Load checkpoint",exact=False).click()
+    assert "COVID" in tray.inner_text()
+    leave()
+    day["walk"](p, "person", "past:neighbor-jarrod", "modal")
+    start_or_load('Jarrod’s room')
     assert "COVID" in tray.inner_text()
     # Leave at the first checkpoint, then talk to Jarrod in the actual
     # house. A second visit must never silently start the opening over.
@@ -42,12 +60,10 @@ def run(browser):
             modal.querySelector('.six-next').click();
     }""")
     assert "Call Ramya" in p.locator(".six-controls").inner_text()
-    day["click"](p, ".six-game [data-exit]")
-    p.clock.run_for(250)
+    leave()
     day["walk"](p, "person", "past:neighbor-jarrod", "modal")
-    assert "Load checkpoint · Phone calls" in tray.inner_text()
     assert "Call Ramya" not in tray.inner_text()
-    tray.get_by_text("Load checkpoint",exact=False).click()
+    start_or_load('Phone calls')
     assert "Call Ramya" in tray.inner_text()
     assert not p.locator("[data-resume]").count()
     assert not errors, errors

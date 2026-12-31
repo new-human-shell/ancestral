@@ -12,8 +12,8 @@ window.FarmSixLunch=(()=>{
     const art=FarmPlacesArt.kit(canvas),mask=new Uint8Array(width*height);
     const points=[],stops=[];
     function block(x,y,w,h){
-      for(let j=Math.max(0,y-3);j<Math.min(height,y+h+3);j++)
-        mask.fill(1,j*width+Math.max(0,x-4),j*width+Math.min(width,x+w+4));
+      for(let j=Math.max(0,y-1);j<Math.min(height,y+h+1);j++)
+        mask.fill(1,j*width+Math.max(0,x-2),j*width+Math.min(width,x+w+2));
     }
     function point(x,y,tag,name){
       const i=points.length;
@@ -288,7 +288,7 @@ window.FarmSixLunch=(()=>{
       }
     }
     function tell(title,line,then=resume){
-      choose(title,line,[[then===resume?'Back':'Next   ›',then]]);
+      choose(title,line,[[then===resume?'Back':'Next',then]]);
     }
     function load(id){
       where=id;active=null;

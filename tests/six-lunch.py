@@ -67,7 +67,8 @@ def run(browser):
 
     def visit(chapter,door):
         ev('id=>FarmSixQuest.open(id)',chapter)
-        for _ in range(20):
+        # A tap can reveal the current line before the next tap advances.
+        for _ in range(40):
             step()
             if ev("mode()")=='field':
                 break
@@ -105,6 +106,18 @@ def run(browser):
     assert ev('mode()')=='field'
     visit('high',12)
     shot('hall')
+    # Hold left just off the aisle by the book-return desks. The chair
+    # legs leave room to turn, but the desks themselves still stop us.
+    ev("inside.walk.replant(189,235)")
+    p.keyboard.down('ArrowLeft')
+    p.clock.run_for(1350)
+    p.keyboard.up('ArrowLeft')
+    x,y = ev("inside.walk.position()")
+    assert 77<=x<=97 and 239<=y<=245, (x,y)
+    p.keyboard.down('ArrowUp')
+    p.clock.run_for(500)
+    p.keyboard.up('ArrowUp')
+    assert ev("inside.walk.position()[1]")>=238
     for name in ('office','trophy','books'):
         locate(name)
         use()

@@ -185,6 +185,19 @@ window.FarmSixWalk=(()=>{
       if(dx||dy)return direction(dx,dy);
       path=[[a,b]];
     }
+    // If the player just missed an aisle, ease sideways at walking speed.
+    // Both legs of the turn must fit. A tap also needs a clear line onward
+    // to its destination, so it cannot drift along a wall looking for a door.
+    function sidestep(dx,dy,n,dest){
+      const horizontal=Math.abs(dx)>Math.abs(dy);
+      for(let gap=1;gap<=6;gap++)for(const sign of [1,-1]){
+        const a=x+(horizontal?0:sign*gap),b=y+(horizontal?sign*gap:0);
+        if(!free(a+dx,b+dy)||!clear(x,y,a,b))continue;
+        if(!clear(a,b,...(dest||[a+dx,b+dy])))continue;
+        if(dest)path.unshift([a,b]);
+        return [x+(a-x)*n/gap,y+(b-y)*n/gap];
+      }
+    }
     function advance(dt){
       moving=false;
       let remaining=clamp(dt,0,.12)*79;
@@ -199,7 +212,11 @@ window.FarmSixWalk=(()=>{
           // A diagonal against a locker slides along it, never through it.
           if(held&&dx&&dy&&clear(x,y,u,y))v=y;
           else if(held&&dx&&dy&&clear(x,y,x,v))u=x;
-          else{path=[];break;}
+          else{
+            const turn=sidestep(dx,dy,n,dest);
+            if(!turn){path=[];break;}
+            [u,v]=turn;
+          }
         }
         // A younger self is a moving obstruction, never a combat target.
         // Let the player back out if a legacy save is already inside the radius.

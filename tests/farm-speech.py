@@ -106,10 +106,11 @@ def run(browser):
     p.evaluate("FarmCards.book()")
     tick()
     assert p.locator('.directory-contacts').count()==1 and not unread()
+    tap('[data-shelf=joined]')
     tap('[data-choice=links]')
-    assert selected()=='load' and unread()
+    assert selected()=='saved-contacts' and unread()
     tap('.farm-dialogue > p')
-    assert not unread() and selected()=='load'
+    assert not unread() and selected()=='saved-contacts'
     tap('[data-choice=contacts]')
     assert p.locator('.speech-flash').count()==1
     tick(3200)

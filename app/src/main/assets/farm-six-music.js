@@ -169,16 +169,20 @@ window.FarmSixMusic=(()=>{
       const key=picker.value;
       local.choose(root,fileId(key),()=>{cue(key,true);fill();});
     };
-    menu.querySelector('[data-delete]').onclick=()=>{
+    function removeFile(){
       const key=picker.value;local.remove(fileId(key));cue(key,true);fill();
-    };
+    }
     menu.querySelector('[data-preview]').onclick=()=>cue(picker.value,true);
     picker.onchange=refresh;
-    function toggle(){
-      if(!menu.hidden){menu.hidden=true;cue(before);return;}
-      before=current;fill();menu.hidden=false;
+    function showMenu(open){
+      menu.hidden=!open;
+      root.querySelector('.six-controls').inert=open;
     }
-    menu.querySelector('[data-stop]').onclick=()=>{cue('silence');menu.hidden=true;};
+    function toggle(){
+      if(!menu.hidden){showMenu(false);cue(before);return;}
+      before=current;fill();showMenu(true);
+    }
+    menu.querySelector('[data-stop]').onclick=()=>{cue('silence');showMenu(false);};
     function visibility(){
       if(document.hidden)stop();
       else if(!muted&&songs[current]){
@@ -187,7 +191,7 @@ window.FarmSixMusic=(()=>{
       }
     }
     document.addEventListener('visibilitychange',visibility);
-    return {cue,toggle,
+    return {cue,toggle,removeFile,
       unlock(){if(!muted)synth()?.unlock();if(retry&&!document.hidden)start();},
       close(){
         document.removeEventListener('visibilitychange',visibility);

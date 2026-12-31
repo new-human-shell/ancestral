@@ -43,7 +43,7 @@ def run(browser):
         const sections=[...modal.querySelectorAll('.six-sections button')];
         sections[[...modal.querySelectorAll('.six-chapters')].indexOf(tab.parentNode)].click();
         if(!tab.getClientRects().length)throw Error('Unreachable chapter '+name);
-        tab.click();tick();
+        tab.click();tick();pick('.six-confirm [data-accept]');tick();
         for(let i=0;i<420;i++){
           if(role()==='battle'||role()==='field')return;
           if(['stretch','reveal','storm'].includes(role()))tick();
@@ -51,7 +51,7 @@ def run(browser):
         }
         throw Error(modal.innerText);
       };
-      FarmSixQuest.open();
+      FarmSixQuest.open('opening');
       old=structuredClone(FarmLife.get('sixFeetApart'));
       for(const [name,total] of [['Roland Grise',9],['Hoggard High',13]]){
         visit(name);
