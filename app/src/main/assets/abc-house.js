@@ -21,10 +21,39 @@ window.ABCHouse=(()=>{
   const stamps=new Set([...ABCCards,...ABCAlphabet.decks.flatMap(d=>d[1])].map(row=>row[0]));
   const player=()=>FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
   const voices={};
-  let audio,turn=0,voice,resetGames;
+  let audio,turn=0,voice,resetGames,porch,spoken,nativeSpeech=false;
+  const everly=new Map([
+    ["Hi, I'm Everly! Let's pick two apples for our picnic.",'picnic'],
+    ['Hi Luna! I’m Everly. Let’s play!','luna'],
+    ['Hi! I’m Everly. Let’s play!','play']
+  ]);
+  // Fixed greetings are packaged, variable prompts use an installed local voice.
+  function speak(text){
+    stop();
+    if(!dialog?.open||document.hidden||!text)return;
+    const line=String(text).slice(0,500);
+    if(everly.has(line))return say(['everly',everly.get(line)]);
+    try{
+      if(window.AncestralNative?.speakQuest){
+        nativeSpeech=true;
+        AncestralNative.speakQuest('abc',line);
+        return;
+      }
+      const synth=window.speechSynthesis;
+      const v=synth?.getVoices().find(v=>v.localService&&/^en[-_]/i.test(v.lang));
+      if(!v)return;
+      const u=spoken=new SpeechSynthesisUtterance(line);
+      u.voice=v;u.lang=v.lang;u.rate=.87;u.pitch=1.09;
+      u.onend=u.onerror=()=>{if(spoken===u)spoken=null;};
+      window.FarmScore?.duck(Math.min(9500,500+line.length*70));
+      synth.speak(u);
+    }catch{spoken=null;}
+  }
   function stop(){
     turn++;
     ABCAlphabet.stop();
+    if(nativeSpeech){nativeSpeech=false;window.AncestralNative?.stopQuestVoice?.();}
+    if(spoken){spoken=null;window.speechSynthesis?.cancel();}
     if(voice){voice.stop();voice=null;}
   }
   function load(language){
@@ -198,6 +227,7 @@ window.ABCHouse=(()=>{
     $('erase').classList.remove('suggest');
   }
   function celebrate(words=[],cheer=['celebrate',prize]){
+    porch.cheer();
     say(...words,cheer);
     if(audio?.state==='running'){
       for(const [i,hz] of [523,659,784].entries()){
@@ -249,7 +279,7 @@ window.ABCHouse=(()=>{
     $('library').hidden=true;$('practice').hidden=!$('play').hidden;
     $('actions').prepend($('sections'));
     $('library').replaceChildren();
-    $('exit').setAttribute('aria-label','Return to Ancestral');
+    $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to ABC House');
     $('cards').setAttribute('aria-pressed','false');
     const [ch,en,zh]=current();
     $('word').textContent=en;
@@ -314,83 +344,30 @@ window.ABCHouse=(()=>{
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
       $('library').hidden=true;$('practice').hidden=false;$('library').replaceChildren();
-      $('exit').setAttribute('aria-label','Return to Ancestral');
+      $('exit').setAttribute('aria-label',dialog.dataset.page==='yard'?'Return to Ancestral':'Back to ABC House');
       $('cards').setAttribute('aria-pressed','false');
     }else{
-      stop();down=null;dialog.close();
+      down=null;
+      if(porch.back())return true;
+      porch.leave();dialog.close();
       if(FarmGame.isOpen())FarmGame.pause(false);
       savedFocus?.focus?.({preventScroll:true});
     }
     return true;
   }
-  // A little meadow behind the slate, painted in game pixels at any aspect ratio.
-  function meadow(){
-    if(!dialog?.open)return;
-    const field=$('field'),w=field.width=Math.round(field.clientWidth/3),h=field.height=Math.round(field.clientHeight/3);
-    const {rect:r,ellipse:o,poly:f}=FarmArt.brush(field.getContext('2d'));
-    const ground=Math.floor(.82*h);
-    for(let i=0;i<5;i++)r(0,h*i/5,w,h/5+1,['#76c5e6','#8ad6eb','#a2e0ed','#b9eee9','#ffedb5'][i]);
-    const cloud=(x,y)=>{
-      for(const off of [2,0]){
-        const c=off?'#b6e4f2':'#fffae6';
-        r(x,y+off,27,3,c);r(x+4,y-3+off,19,4,c);r(x+8,y-6+off,8,3,c);
-      }
-    };
-    for(let x=-8;x<w;x+=82)cloud(x,Math.round(h*.17)+x%13);
-    for(let x=35;x<w;x+=104)cloud(x,Math.round(h*.39)-x%14);
-    for(let x=-15;x<w+80;x+=62){
-      o(x,ground,49,Math.round(h*.18)+x%7,'#72bcb5');
-      o(x-8,ground+2,37,Math.round(h*.14),'#83cfac');
-    }
-    for(let x=-12;x<w+32;x+=17){
-      const y=ground+2-x%5;
-      o(x,y,15,11,'#479981');o(x,y-3,14,10,'#86c66d');o(x-4,y-7,8,7,'#addb71');
-    }
-    r(0,ground,w,h,'#9ed065');r(0,ground,w,2,'#e4e97f');
-    for(let x=0;x<w;x+=26){
-      r(x+5,ground-6,3,7,'#bf8959');r(x+5,ground-7,2,7,'#ffdf9e');
-      r(x,ground-4,26,2,'#f7cd88');r(x,ground-4,26,1,'#fff5ba');
-    }
-    function tree(x,y){
-      r(x-2,y-19,5,19,'#814e42');r(x-1,y-12,2,12,'#b76c43');
-      for(const [a,b] of [[-5,0],[5,0],[0,-8]]){
-        o(x+a,y-18+b,8,10,'#306e68');o(x+a,y-20+b,8,9,'#449967');
-        o(x+a-1,y-23+b,6,6,'#80bc57');o(x+a-2,y-25+b,4,3,'#b5d759');
-        r(x+a-2,y-20+b,2,2,'#fe7652');
-      }
-    }
-    for(let x=5;x<w;x+=89)tree(x,ground+3);
-    const x=w-43,y=ground;
-    r(x,y-23,29,23,'#9a5147');r(x+1,y-22,27,21,'#ffe3a0');
-    r(x+21,y-37,5,12,'#994056');r(x+21,y-37,3,12,'#f09665');
-    for(let i=0;i<16;i++){
-      r(x+11-i,y-38+i,7+i*2,2,'#803e4f');
-      r(x+12-i,y-38+i,4+i*2,1,i%4?'#dc584d':'#ff9670');
-    }
-    r(x+11,y-14,7,14,'#80464c');r(x+12,y-13,5,13,'#328480');r(x+12,y-7,1,1,'#ffca59');
-    for(const a of [3,20]){
-      r(x+a,y-17,6,7,'#935150');r(x+a+1,y-16,4,5,'#86daed');r(x+a+1,y-16,1,5,'#fff1bf');
-      r(x+a-1,y-10,8,1,'#d6704c');
-    }
-    f([[x+13,y],[x+16,y],[x+27,h],[x-15,h]],'#f6d284');
-    for(let i=0;i<w/2;i++){
-      const a=i*67%w,b=ground+4+(i*29%Math.max(1,h-ground-4));
-      if(a>x-7&&a<x+22)continue;
-      r(a,b,3,1,'#78b558');r(a+2,b-1,1,1,'#78b558');
-      if(i%5===0){r(a,b-2,1,2,'#398165');r(a-1,b-3,3,2,i%2?'#fff8ce':'#ff9264');r(a,b-3,1,1,'#f7b331');}
-    }
-  }
   const speaker='<i class="abc-speaker" aria-hidden="true"></i>';
   function build(){
     dialog=document.createElement('dialog');dialog.id='abc-house';dialog.setAttribute('aria-label','ABC House');
     dialog.innerHTML=`
-      <canvas id="abc-field" aria-hidden="true"></canvas>
       <div class="abc-top">
         <button id="abc-exit" aria-label="Return to Ancestral"><i class="abc-left"></i></button>
-        <div class="abc-title"><b>A</b><b>B</b><b>C</b> House</div>
+        <button id="abc-host"></button>
         <button id="abc-together">Play together</button>
         <div class="abc-bank" title="Tickets"><i></i><span id="abc-total"></span><small> tickets</small></div>
       </div>
+      <div id="abc-yard"></div>
+      <div id="abc-studio" hidden></div>
+      <div id="abc-caption" role="status" hidden></div>
       <div id="abc-rooms" role="navigation" aria-label="ABC House games"></div>
       <div id="abc-play" hidden></div>
       <div id="abc-practice">
@@ -427,6 +404,7 @@ window.ABCHouse=(()=>{
       </div>
       <div id="abc-library" hidden></div>`;
     document.body.append(dialog);
+    porch=ABCPorch.attach(dialog,{save,say,speak,stop});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
       cats(){
@@ -437,6 +415,7 @@ window.ABCHouse=(()=>{
       switchTo(id){
         if(!$('library').hidden)back();
         stop();down=null;last=null;
+        porch.classic(id);
         $('practice').hidden=id!=='trace';
         if(id==='trace')listen('both',true);
       },
@@ -450,16 +429,19 @@ window.ABCHouse=(()=>{
     canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish;
     // WebView may suppress the next click after a quick swipe. Handle touch
     // releases on the fixed controls, leaving the scrolling picker native.
+    // Opening the card picker moves controls under the releasing finger.
+    // Swallow the synthetic click even when it lands on a different button.
+    let release=-Infinity;
+    dialog.addEventListener('pointerdown',()=>{release=-Infinity;},true);
+    dialog.addEventListener('click',e=>{
+      if(e.detail&&e.pointerType!=='mouse'&&performance.now()-release<500)e.stopImmediatePropagation();
+    },true);
     for(const b of $('practice').querySelectorAll('button')){
-      let release=-Infinity;
       b.addEventListener('pointerup',e=>{
         if(e.pointerType!=='touch'||down!==null)return;
         release=performance.now();
         if(b.contains(document.elementFromPoint(e.clientX,e.clientY)))b.click();
       });
-      b.addEventListener('click',e=>{
-        if(e.detail&&e.pointerType!=='mouse'&&performance.now()-release<500)e.stopImmediatePropagation();
-      },true);
     }
     dialog.oncontextmenu=e=>e.preventDefault();
     dialog.oncancel=e=>{e.preventDefault();back();};
@@ -474,9 +456,9 @@ window.ABCHouse=(()=>{
     $('next').onclick=()=>show(card+1);
     $('erase').onclick=()=>{stop();clear();};
     $('submit').onclick=submit;
-    new ResizeObserver(meadow).observe(dialog);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
   }
+  let greeted=false;
   async function open(){
     if(dialog?.open)return;
     if(!dialog)build();
@@ -488,6 +470,7 @@ window.ABCHouse=(()=>{
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
       traditional:saved?.traditional===true};
     book.kittens=saved?.kittens;
+    for(const part of ['look','music','picnic','garden'])book[part]=saved?.[part];
     book.rounds={};
     for(const id of ['count','find','twins','build','puppies']){
       const value=saved?.rounds?.[id];
@@ -497,14 +480,22 @@ window.ABCHouse=(()=>{
     resetGames(book);$('practice').hidden=false;
     selectSection(saved?.section);
     FarmGame.pause(true);
-    dialog.showModal();meadow();
+    porch.start(book);
+    dialog.showModal();
     mask=null;
     const fonts=new Set(['Ancestral Practice','Ancestral Traditional',...ABCAlphabet.decks.map(d=>d[3])]);
     const ready=Promise.allSettled([...fonts].map(f=>document.fonts.load('112px "'+f+'"')));
-    // Unlock audio during the original touch, including on Android WebView.
-    listen('both',true);
+    // Warm the local voices and trace guides without interrupting another room.
+    window.speechSynthesis?.getVoices();
+    const opening=book;
+    show(card,false);
+    if(!greeted&&FarmLife.role==='luna'){
+      greeted=true;
+      say(['everly','welcome']);
+      porch.greet();
+    }
     await ready;
-    if(dialog.open)show(card,false);
+    if(dialog.open&&book===opening&&!travel&&!won)guide();
   }
   function shortcut(head){
     const brand=head.querySelector('.farm-brand');
@@ -521,5 +512,5 @@ window.ABCHouse=(()=>{
     if(button)button.hidden=!luna;
     brand.classList.toggle('abc-player',luna);
   }
-  return {open,back,shortcut,say,stop};
+  return {open,back,shortcut,say,stop,speak};
 })();

@@ -100,7 +100,7 @@ window.ABCCats=(()=>{
         (prefs.switch?button('style','Pixel','<span class="cs-check"></span>'+t('Pixel'),prefs.pixel):'')+
         button('settings','Settings',svg('settings'));
       $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
-        .map(([id,name])=>button(id,name,svg(id)+'<span>'+t(name)+'</span>')).join('');
+        .map(([id,name])=>button(id,name,(id==='hint'?ABCPorch.sprite('poopsie'):svg(id))+'<span>'+t(name)+'</span>')).join('');
       scenery();
     }
     function houses(){
@@ -255,6 +255,7 @@ window.ABCCats=(()=>{
       if(id==='close')return sheet('');
       if(id==='restart'&&s.moves)return sheet('restart');
       if(id==='hint'){
+        if(prefs.sound&&!prefs.zh)ABCHouse.say(['directions','Find the cats that match.']);
         guide=E.hint(s);selected=null;feedback='';present();return;
       }
       if(['reset','restart','undo','extra','next'].includes(id)){
@@ -295,9 +296,10 @@ window.ABCCats=(()=>{
     active=()=>{
       finishFlight();
       if(screen&&screen!=='won'){sheet('');return;}
+      ABCHouse.stop();
       clearInterval(blink);resize.disconnect();root.remove();active=null;
       previous.forEach(c=>c.inert=false);
-      dialog.querySelector('[data-room=cats]').focus({preventScroll:true});
+      dialog.querySelector(dialog.dataset.page==='yard'?'[data-visit=cats]':'[data-room=cats]').focus({preventScroll:true});
     };
     tools();board();
     if(s.won)sheet('won');else $('[data-cat=back]').focus({preventScroll:true});

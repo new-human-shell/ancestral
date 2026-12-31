@@ -1,0 +1,184 @@
+@font-face{font-family:"House Round";font-style:normal;font-weight:400 1000;src:url("fonts/Nunito-Bold.woff") format("woff");font-display:swap}
+#abc-house,#abc-duel{--round:"House Round",ui-rounded,system-ui,sans-serif;--pine:#214956;--honey:#ffbe48}
+#abc-house{--o:#304861;--paper:#fffbeb;--teal:#126b64;--lift:inset 0 2px #ffffffad,inset 0 -4px #71413520,0 3px #1939514a}
+#abc-house button{-webkit-tap-highlight-color:transparent}
+#abc-house button:focus-visible{outline:4px solid #174cad;outline-offset:1px}
+#abc-house .abc-top{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fff9e8;color:var(--pine);padding:5px clamp(7px,1.5vmin,20px) 8px;box-shadow:0 3px 0 #48301d25;z-index:2}
+#abc-house .abc-top button{border:0;border-radius:30px;min-height:44px;min-width:44px;background:#fff1c6;box-shadow:0 3px #c2873a,inset 0 -2px #ffda8a;font:800 clamp(14px,2.4vmin,22px)/1 var(--round);padding:3px 9px}
+#abc-house .abc-top button:active{box-shadow:none}
+#abc-house #abc-exit{width:clamp(44px,7vmin,64px);height:clamp(44px,7vmin,64px);border-radius:50%;background:#fffcf1;color:#28606a;box-shadow:0 3px #daab66,0 4px 10px #44341938}
+#abc-exit svg{display:block;width:100%;height:100%}
+#abc-house .abc-bank{color:#744121;background:#fff7d6;padding:5px 10px;gap:5px;min-height:36px;font:800 clamp(16px,3vmin,29px)/1 var(--round);border-radius:30px;box-shadow:0 3px #cc914a,0 5px 9px #6b38361f}
+#abc-house .abc-bank small{display:none}
+#abc-house .abc-bank i{width:1.35em;height:.94em}
+#abc-house #abc-host{background:none;padding:0 4px;box-shadow:none;color:#22566b;font-size:clamp(15px,3.25vmin,29px)}
+#abc-host span,#abc-house .abc-top #abc-together span{height:clamp(41px,7.5vmin,65px);aspect-ratio:1}
+#abc-host .abc-speaker{width:.8em;height:.76em}
+#abc-host span>svg,#abc-together span>svg,.ah-guest{width:100%;height:100%;display:block;pointer-events:none}
+#abc-house .abc-top #abc-together{background:#c1f0dc;box-shadow:0 3px #55ab96;gap:0}
+#abc-house .abc-top #abc-together span{height:clamp(34px,5vmin,55px)}
+@media(max-width:640px){
+  #abc-house .abc-top #abc-together b{display:none}
+  #abc-house .abc-top #abc-together{padding:2px}
+  #abc-house #abc-host{gap:4px}
+}
+@media(max-height:485px){
+  #abc-house .abc-top{padding-block:1px 4px}
+  #abc-house .abc-top button,#abc-house #abc-exit{min-height:40px;height:40px}
+}
+#abc-house[data-page=studio]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#abc-house:not([data-page=classic])>:is(#abc-field,#abc-practice,#abc-play,#abc-library,#abc-rooms){display:none}
+#abc-studio{min-height:0;min-width:0;position:relative;isolation:isolate;overflow:hidden;font:700 clamp(16px,2.5vmin,25px)/1.2 var(--round)}
+#abc-caption{position:absolute;inset:calc(env(safe-area-inset-top) + clamp(52px,10vmin,90px)) 0 auto;margin:auto;width:fit-content;max-width:min(90%,430px);padding:12px 17px;border-radius:23px;color:var(--pine);background:#fffdf1;box-shadow:0 4px 0 #d8ae7e,0 10px 20px #56361e45;z-index:4;font:800 clamp(17px,2.8vmin,25px)/1.2 var(--round);pointer-events:none;text-align:center;text-wrap:balance}
+
+/* The yard and the activity shelf trade places when the tablet turns.
+   Each picture always opens the game in one touch. */
+#abc-house[open][data-page=yard]{display:block;background:#a4dddd;--edge:clamp(9px,2.2vmin,24px);font-family:var(--round)}
+#abc-house[data-page=yard]::before{content:"";position:absolute;inset:0;z-index:-1;background:#a1d7f1 url(art/abc-yard.webp) 50% 50%/cover no-repeat}
+#abc-house[data-page=yard] .abc-top{position:absolute;top:calc(var(--edge) + env(safe-area-inset-top));left:calc(var(--edge) + env(safe-area-inset-left));right:calc(var(--edge) + env(safe-area-inset-right));background:none;box-shadow:none;pointer-events:none;padding:0}
+#abc-house[data-page=yard] #abc-host{display:none}
+#abc-house[data-page=yard] #abc-exit{pointer-events:auto}
+#abc-house[data-page=yard] .abc-bank{position:absolute;right:0;top:0}
+#abc-yard{width:100%;height:100%;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:minmax(0,1fr);isolation:isolate}
+.ah-front{position:relative;isolation:isolate;container-type:size;min-height:0;min-width:0}
+.ah-sign{position:absolute;top:12%;left:50%;width:max-content;transform:translateX(-50%) rotate(-3deg);color:#1c7c83;font:1000 min(16cqw,15cqh)/1.18 var(--round);letter-spacing:-.07em;white-space:nowrap;filter:drop-shadow(0 .051em 0 #c58446) drop-shadow(0 .056em .04em #77462c40)}
+.ah-sign>*{display:inline-block;paint-order:stroke fill;-webkit-text-stroke:.14em #fffbed;font-weight:1000}
+.ah-sign span:first-child{color:#ee5044;transform:rotate(-8deg) translateY(.07em)}
+.ah-sign span:nth-child(2){color:#ffaf15;transform:rotate(4deg) translateY(-.035em)}
+.ah-sign span:nth-child(3){color:#2888c8;transform:rotate(-3deg)}
+.ah-sign strong{letter-spacing:-.065em;transform:rotate(5deg);padding-left:.015em}
+.ah-cast{position:absolute;bottom:4%;left:0;right:0;height:62%;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,minmax(0,1fr));justify-items:center;align-items:end}
+#abc-house .ah-cast button{display:flex;position:relative;flex-direction:column;width:100%;height:100%;padding:0;border:0;box-shadow:none;background:none;justify-content:end;gap:0;align-items:center}
+#abc-house .ah-cast button:focus-visible{outline-offset:-4px}
+#abc-house .ah-cast [data-host]{grid-row:1;height:117%;width:94%;isolation:isolate}
+.ah-cast [data-host]:before{position:absolute;content:'';bottom:-1%;background:#6f542d42;border-radius:50%;height:7%;width:54%;filter:blur(1px);z-index:-1}
+.ah-cast button>span{height:0;flex:1;width:100%;min-height:0;display:block}
+.ah-cast button>span svg{display:block;height:100%;width:100%}
+.ah-cast button>span,.ah-cast [data-host] .ah-guest{filter:drop-shadow(0 3px 0 #fffde8) drop-shadow(1px -2px 0 #fffde8) drop-shadow(-2px 0 0 #fffde8) drop-shadow(0 4px 3px #50300436)}
+.ah-cast button>b{display:flex;align-items:center;gap:.25em;background:#fff9df;color:#874029;box-shadow:0 3px #b66542,0 6px 7px #66331338;border:2px solid #fffef3;border-radius:2em;padding:.32em .62em;font:800 clamp(13px,5.4cqmin,26px)/1 var(--round);white-space:nowrap}
+.ah-cast button>b svg{width:1.03em;height:1.03em}
+.ah-cast #abc-together b{background:#e5fcfc;color:#185c6b;box-shadow:0 3px #318082,0 6px 7px #66331338}
+#abc-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(10px,2.25vmin,26px) clamp(8px,1.7vmin,23px);padding:clamp(9px,2.5vmin,35px);padding-top:clamp(52px,10vmin,95px);padding-bottom:clamp(15px,3vmin,32px);container-type:size;min-width:0;min-height:0;justify-self:center;align-self:center;width:min(100%,108dvh,1080px);height:min(100%,68vw,1100px)}
+#abc-house #abc-choices button{--face:#ffde9a;--base:#df9b57;--ink:#753f22;position:relative;padding:5% 3% 6%;gap:3%;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:100%;min-height:0;align-content:center;justify-items:center;background:linear-gradient(180deg,#fff9,#fffb 12%,#ffffff05 80%),var(--face);color:var(--ink);border:clamp(3px,.84cqmin,7px) solid #fffcf0;border-radius:clamp(17px,5cqmin,52px);box-shadow:0 clamp(4px,1.2cqmin,9px) var(--base),0 7px 13px #673d254d,inset 0 -3px #99644114;transition:transform .14s ease-out}
+#abc-house #abc-choices button:active{transform:translateY(3px) scale(.97);box-shadow:0 2px var(--base)}
+#abc-house #abc-choices button span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;position:relative}
+#abc-choices svg{display:block;position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 3px 1px #542d211b)}
+#abc-choices b{white-space:nowrap;font:900 clamp(13px,4.7cqmin,37px)/1.07 var(--round);letter-spacing:-.035em;text-shadow:0 1px #fff8}
+#abc-house #abc-choices :is([data-visit=music],[data-visit=build]){--face:#b6e9ff;--base:#579fce;--ink:#194e71}
+#abc-house #abc-choices :is([data-visit=picnic],[data-visit=twins]){--face:#ffbdad;--base:#d57861;--ink:#853933}
+#abc-house #abc-choices :is([data-visit=trace],[data-visit=find]){--face:#e3ccff;--base:#aa80d3;--ink:#593d86}
+#abc-house #abc-choices :is([data-visit=count],[data-visit=garden]){--face:#c0ecb4;--base:#61ad79;--ink:#205f4c}
+#abc-house #abc-choices [data-visit=twins]{--face:#ffcfe1;--base:#dd8ca3;--ink:#933c5d}
+#abc-house #abc-choices [data-visit=count]{--face:#aff0dd;--base:#54aa9c}
+#abc-house #abc-choices [data-visit=build]{--face:#ffdf9b;--base:#d49350;--ink:#773d26}
+@media(min-aspect-ratio:11/10){
+  #abc-house[data-page=yard]::before{background-size:100% 100%;background-position:center}
+  #abc-house[data-page=yard] #abc-caption{right:54%;max-width:40%}
+  .ah-cast [data-host=wave]{transform:rotate(-4deg)}
+  .ah-cast [data-host=pig]{transform:rotate(5deg)}
+}
+@media(max-aspect-ratio:11/10){
+  #abc-yard{grid-template-columns:100%;grid-template-rows:minmax(0,43fr) minmax(0,57fr)}
+  #abc-house[data-page=yard]::before{background-size:100% 68%;background-position:top;background-color:#bece60}
+  #abc-house[data-page=yard]::after{content:'';position:absolute;inset:56% 0 0;z-index:-1;background:linear-gradient(transparent,#c2d665 28%,#91c856)}
+  .ah-sign{top:5%;font-size:min(13.3cqw,18.4cqh)}
+  .ah-cast{display:flex;align-items:end;bottom:1%;height:57%;left:1%;right:1%}
+  #abc-house .ah-cast [data-host]{height:100%;width:87%;padding-bottom:5%}
+  #abc-house .ah-cast button>b{font-size:clamp(12px,4.25cqw,26px);padding:.36em .46em}
+  #abc-choices{height:100%;width:min(100%,73dvh,900px);padding-top:clamp(7px,1.6vmin,17px);padding-bottom:clamp(14px,3.6vmin,35px);gap:clamp(10px,2.9vmin,24px) clamp(7px,2.25vmin,23px)}
+  #abc-house[data-page=yard] #abc-caption{top:11%}
+}
+@media(max-aspect-ratio:3/5){
+  #abc-house[data-page=yard]::before{background-size:auto 62%}
+  .ah-sign{top:9%;font-size:13.4cqw}
+}
+@media(max-width:370px){
+  .ah-cast button>b svg{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  #abc-choices .ah-idea{animation:ah-notice .75s ease-in-out 3}
+  #abc-choices button:hover svg{transform:scale(1.045)}
+  .ah-cast [data-host] svg{animation:ah-wiggle 4.8s ease 1.2s 2;transform-origin:50% 93%}
+  .ah-cast [data-host=pig] svg{animation-delay:2.6s}
+  @keyframes ah-notice{50%{transform:scale(1.04) rotate(2deg)}}
+  @keyframes ah-wiggle{0%,23%,100%{transform:none}8%{transform:rotate(-5deg)}15%{transform:rotate(4deg)}}
+}
+#abc-house #abc-choices{background:none;box-shadow:none;border:none}
+#abc-house #abc-yard .ah-cast button{background:none;transform:none;height:100%;width:100%;padding:0;box-shadow:none}
+#abc-house .ah-cast button[data-visit=puppies] b{color:#204d88;background:#e2f6ff;box-shadow:0 3px #4686b3,0 6px 7px #66331338}
+#abc-house .ah-cast [data-host] b{color:#843f5a;background:#ffdeeb;box-shadow:0 3px #bd6e8d,0 6px 7px #66331338}
+#abc-house .ah-cast [data-host]:before{display:none}
+#abc-house .ah-cast [data-host] .ah-guest{filter:none}
+#abc-house .ah-cast [data-visit=puppies]{grid-row:1}
+#abc-house .ah-cast button>span{padding-bottom:4px}
+#abc-house .ah-cast [data-visit=puppies] svg{animation-delay:1.2s}
+#abc-house[data-page=studio] .abc-top{grid-column:1/-1}
+#abc-house #abc-rooms button[data-room]{background:#fff9e9;color:#37536c;border-radius:clamp(12px,2vmin,22px);border:2px solid #fffdf3;padding:4px 2px;box-shadow:0 2px #699eac,0 4px 6px #32668238;gap:3px;font:800 clamp(11px,2.35vmin,21px)/1.04 var(--round)}
+#abc-house #abc-rooms [data-room][aria-pressed=true]{background:#ffdf77;border-color:#e58744;box-shadow:0 2px #b7763c,0 4px 6px #6c422838}
+#abc-rooms button>span{height:0;flex:auto;width:100%;display:block}
+#abc-rooms button>span svg{width:100%;height:100%;display:block}
+@media(max-width:550px),(max-height:465px){#abc-rooms button>b{display:none}}
+@media(max-aspect-ratio:11/10){
+  .ah-cast{height:min(55%,39cqw);bottom:2%}
+  #abc-house .ah-cast button>b{font-size:clamp(12px,3.86cqw,24px)}
+}
+@media(min-aspect-ratio:11/10){
+  .ah-cast{height:71%;bottom:4%;row-gap:2.6cqh}
+  .ah-sign{top:10%;font-size:min(15.5cqw,13.3cqh)}
+}
+
+/* Continue the picture book inside the older rooms. */
+#abc-house[data-page=classic]{background:#cdeff1 url(art/abc-meadow.webp) center/100% 100% no-repeat}
+#abc-house[data-page=classic] :is(#abc-practice,#abc-library,#abc-play){font:700 clamp(16px,2.97vmin,28px)/1.15 var(--round)}
+#abc-house[data-page=classic] :is(.abc-actions,.abc-controls,#abc-library,.abc-finish,.abc-languages,.abc-question) button,
+#abc-house #abc-play :is(.abc-doors,.abc-pictures) button{border:2px solid #fffff3;border-radius:clamp(12px,2.3vmin,24px);box-shadow:inset 0 -3px #86543118,0 3px 0 #28405a55,0 5px 8px #32356d1a}
+#abc-house #abc-sections button[aria-pressed=true],#abc-house .abc-forms [aria-pressed=true]{background:#a3ebd3;border-color:#3caa95;box-shadow:0 3px #237769}
+#abc-house #abc-paper,.abc-paper{border-radius:6%;border-color:#85583e}
+#abc-house #abc-progress{height:11px;border:2px solid white;border-radius:2em;overflow:hidden}
+#abc-house #abc-message,#abc-play .abc-finish span{font:700 clamp(14px,2.8vmin,24px)/1.14 var(--round);background:#245969;padding:6px 12px;border-radius:22px;color:#fffef1}
+#abc-house.won #abc-message,#abc-play .abc-happy .abc-finish span{background:#146353}
+#abc-house #abc-cards,#abc-house #abc-listen,#abc-house #abc-sections button,#abc-house .abc-tabs button{font-size:clamp(14px,2.75vmin,26px)}
+#abc-house .abc-controls button{font-size:clamp(13px,5.5cqw,26px)}
+#abc-house #abc-actions .abc-words button{font-size:clamp(18px,4.15vmin,40px);line-height:1.02;overflow-wrap:anywhere}
+#abc-house #abc-play .abc-languages button,#abc-play .abc-finish button{font-size:clamp(15px,2.9vmin,25px)}
+#abc-house #abc-play .abc-question button{font-size:clamp(22px,5vmin,43px)}
+#abc-house #abc-play .abc-bubble{font-size:clamp(33px,8vmin,80px);border:3px solid #725a54;box-shadow:0 4px #83521f42}
+#abc-play svg.ah-guest{width:100%;height:100%;min-height:0;min-width:0;pointer-events:none;flex:1}
+#abc-house #abc-play .abc-patch button:disabled svg:first-child:not(:only-child){position:absolute;inset:0;z-index:2}
+#abc-house #abc-play .abc-patch button{border:2px solid #fff9dc;border-radius:24px;background:#fff1c2}
+#abc-house #abc-play .abc-patch button:disabled{background:#c5eb98}
+#abc-house #abc-play .abc-doors button{background:#ffefc4}
+#abc-house #abc-play .abc-doors .abc-open{background:#fffdf0}
+#abc-house #abc-play :is(.abc-doors,.abc-pictures) button.abc-match{background:#baf3ba;border-color:#53ad8c}
+#abc-house #abc-play .abc-pictures button.abc-heard{border-color:#7567a7}
+#abc-house #abc-play .abc-finish{gap:8px}
+#abc-house #abc-play .abc-finish button{padding-inline:6px}
+#abc-house .abc-picks small{font-size:clamp(13px,2.3vmin,18px);overflow-wrap:anywhere}
+#abc-house .abc-picks em{font-size:clamp(14px,2.3vmin,18px)}
+#abc-house #abc-cats[data-style=soft]{font-family:var(--round)}
+#abc-duel{font:700 clamp(17px,3.1vmin,26px)/1.18 var(--round);border:4px solid #fffbee;border-radius:25px;background:#fff2d8;box-shadow:0 6px #daa476}
+#abc-duel header{background:#236d76}
+#abc-duel button{border:2px solid white;border-radius:17px;box-shadow:0 3px #bf9054}
+#abc-duel .race-person,#abc-duel .race-pictures .ah-guest{display:block;width:min(100%,132px);height:min(23dvh,155px);margin:auto}
+#abc-duel .race-score .race-person{width:38px;height:38px;margin:0}
+#abc-duel .race-person svg{width:100%;height:100%;display:block}
+@media(max-width:355px),(max-height:400px){
+  #abc-house #abc-message,#abc-play .abc-finish span{font-size:13px;padding:4px 6px}
+  #abc-house #abc-cards,#abc-house #abc-listen,#abc-house #abc-sections button,#abc-house .abc-tabs button{font-size:13px}
+  #abc-house #abc-exit{min-width:40px;width:42px}
+  #abc-house #abc-host{font-size:14px}
+  #abc-house #abc-host span{height:35px}
+  #abc-house[data-page=yard] .abc-bank{font-size:14px;padding:4px 7px}
+  #abc-house .abc-controls button{font-size:clamp(12px,5cqw,20px)}
+}
+@media(max-height:435px) and (min-aspect-ratio:11/10){
+  .ah-sign{left:55%;top:11%;font-size:min(14cqw,11.5cqh)}
+}
+#abc-house #abc-cats .cs-actions [data-cat=hint] .ah-guest{width:26px;height:26px;stroke:none}
+#abc-house[data-page=classic]{background-size:cover;background-position:center bottom}
+@media(max-height:420px){
+  #abc-duel section{gap:5px;padding:6px}
+  #abc-duel button{padding:3px;min-height:39px}
+  #abc-duel .race-pictures .ah-guest{height:17dvh}
+  #abc-duel .race-score span{min-height:38px;padding:1px}
+}

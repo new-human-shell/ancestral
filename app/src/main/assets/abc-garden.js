@@ -1,0 +1,156 @@
+/* Two plants, one unit of time. Each leaf marks a step. New leaves are
+   pale green so a child can see the difference between height and growth. */
+'use strict';
+window.ABCGarden=(()=>{
+  const colors=['pink','blue'];
+  const names=['Pink','Blue'];
+  const nums=['zero','one','two','three','four','five','six','seven','eight'];
+  const steps=n=>nums[n]+(n===1?' step':' steps');
+  const svg=body=>`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
+  const cloud=svg(`<path d="M22 57C-2 55-1 24 20 23C26-4 68-4 73 23C101 17 108 55 81 57Z" fill="#fff" stroke="#4b9dbc" stroke-width="4"/>
+    <g fill="#2888b7"><ellipse cx="37" cy="28" rx="3" ry="5"/><ellipse cx="61" cy="28" rx="3" ry="5"/><path d="M42 36Q50 42 56 36Q51 52 42 36Z"/></g>
+    <g fill="#429adf">${[21,49,77].map((x,i)=>`<path transform="translate(${x} ${i===1?73:62})" d="M0 0Q-15 20 0 21Q15 19 0 0"/>`).join('')}</g>`);
+  function face(i){
+    const a=i?'#5482d3':'#ec647c',b=i?'#93c7ff':'#ffb3c7';
+    return svg(`<g stroke="${a}" stroke-width="2.8">${Array.from({length:9},(_,j)=>`<ellipse transform="rotate(${j*40} 50 50)" cx="50" cy="21" rx="14" ry="19" fill="${b}"/>`).join('')}</g>
+      <circle cx="50" cy="50" r="29" fill="#ffdb64" stroke="#eb9740" stroke-width="3"/>
+      <g fill="#4d3831"><ellipse cx="40" cy="46" rx="3" ry="5"/><ellipse cx="60" cy="46" rx="3" ry="5"/>
+      <path d="M43 56Q50 60 57 56Q50 72 43 56Z"/></g>
+      <g fill="#ff9370"><circle cx="33" cy="55" r="4"/><circle cx="67" cy="55" r="4"/></g>`);
+  }
+  function challenge(round){
+    // Eventually make the most interesting case common. The shorter plant
+    // grew more in the same shower, yet is still the shorter one.
+    const flip=Math.floor(round/3)%2,mode=round%6,extra=(Math.floor(round/6)%2);
+    const swap=a=>flip?a.reverse():a;
+    if(mode===0||mode===3)return {match:true,start:swap([1,mode===0?3+extra:5+extra])};
+    const growth=mode===2||mode===4||mode===5;
+    return {growth,start:swap(mode===2?[1,1]:[1,4+extra]),
+      rain:swap(mode===5?[1,2]:[2+extra,1])};
+  }
+  function mount(el,api){
+    const saved=api.book.garden;
+    let round=Number.isSafeInteger(saved?.round)&&saved.round>=0?saved.round:0;
+    let free=saved?.free===true;
+    const plot=Array.isArray(saved?.plot)&&saved.plot.length===2&&saved.plot.every(x=>Number.isInteger(x)&&x>=1&&x<=8)?saved.plot.slice():[1,1];
+    let task,height,fresh,won=false,rained=false,line,again,answer;
+    el.innerHTML=`<div class="ah-garden">
+      <div class="ag-toolbar"><button data-grow="puzzle">Can you?</button><button data-grow="free">My garden</button></div>
+      <div class="ag-plants">${colors.map((c,i)=>`<button data-plant="${i}" class="ag-${c}">
+        <span class="ag-stalk"></span><span class="ag-head">${face(i)}</span>
+        <b class="ag-pot"></b><span class="ag-rain"></span></button>`).join('')}</div>
+      <div class="ag-foot"><button data-grow="hear"><i class="abc-speaker"></i><span aria-live="polite"></span></button>
+      <button data-grow="go"></button></div>
+    </div>`;
+    const garden=el.firstElementChild;
+    const plants=[...garden.querySelectorAll('[data-plant]')];
+    const control=id=>garden.querySelector('[data-grow="'+id+'"]');
+    const go=control('go'),message=control('hear').querySelector('span');
+    function save(){
+      api.book.garden={round,plot:plot.slice(),free,won,rained,height:[...height]};
+      api.save();
+    }
+    function say(s){message.textContent=line=s;api.speak(s);}
+    function paint(){
+      const allow=free||task.match||rained;
+      plants.forEach((p,i)=>{
+        const n=height[i];
+        p.style.setProperty('--ag-n',n);
+        p.setAttribute('aria-label',names[i]+' flower, '+steps(n)+(allow&&!won&&(task.match||free)?', tap to water':''));
+        p.querySelector('.ag-pot').textContent=n;
+        const stalk=p.querySelector('.ag-stalk');
+        stalk.replaceChildren();
+        for(let j=1;j<=n;j++){
+          const leaf=document.createElement('i');
+          leaf.classList.toggle('ag-new',j>n-fresh[i]);
+          leaf.textContent=j;
+          stalk.append(leaf);
+        }
+        p.querySelector('.ag-rain').innerHTML=fresh[i]&&task.growth&&!free?'<strong>+'+fresh[i]+'</strong>':'';
+        p.classList.toggle('ag-correct',won&&(task.match||answer===i));
+      });
+      go.dataset.action=free?'reset':won?'next':task.match?'undo':rained?'again':'rain';
+      go.innerHTML={reset:'<span>↺</span> Reset',next:'Next <span>→</span>',undo:'<span>↶</span> Undo',again:'<span>↺</span> Replay',rain:cloud+' Rain'}[go.dataset.action];
+      go.disabled=go.dataset.action==='undo'&&!again.length;
+      for(const name of ['free','puzzle'])control(name).setAttribute('aria-pressed',String(free===(name==='free')));
+    }
+    function ask(){
+      if(free)return 'Tap a flower to help it grow!';
+      if(task.match)return 'Can you make them the same height?';
+      if(!rained)return 'Tap the cloud. Watch both flowers grow!';
+      return task.growth?'Which flower grew more in the rain?':'Which flower is taller now?';
+    }
+    function begin(restore=false){
+      task=challenge(round);won=false;rained=false;again=[];fresh=[0,0];answer=-1;
+      height=free?plot:task.start.slice();
+      if(restore&&!free&&saved&&!saved.won){
+        if(task.match&&Array.isArray(saved.height)&&saved.height.length===2){
+          const shorter=height[0]<height[1]?0:1,n=saved.height[shorter];
+          if(Number.isInteger(n)&&n>=height[shorter]&&n<height[1-shorter]){
+            again=Array(n-height[shorter]).fill(shorter);height[shorter]=n;
+          }
+        }else if(!task.match&&saved.rained)return shower();
+      }
+      paint();save();say(ask());
+    }
+    function sprinkle(i){
+      const p=plants[i];
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      const drops=p.querySelector('.ag-rain');
+      for(let j=0;j<3;j++){
+        const drop=document.createElement('em');drops.append(drop);
+        const flight=drop.animate([{transform:'translateY(-15px)',opacity:1},{transform:'translateY(13vh)',opacity:0}],
+          {duration:500,delay:j*90});
+        flight.onfinish=()=>drop.remove();
+      }
+    }
+    function shower(){
+      rained=true;fresh=task.rain;
+      height=task.start.map((n,i)=>n+fresh[i]);
+      const values=task.growth?fresh:height;
+      answer=values[0]>values[1]?0:1;
+      paint();sprinkle(0);sprinkle(1);save();say(ask());
+    }
+    function finish(s){
+      won=true;round++;paint();save();api.reward();say(s);
+    }
+    function choose(i){
+      if(won)return api.speak(line);
+      if(free){
+        height[i]=height[i]%8+1;
+        fresh=[0,0];fresh[i]=1;
+        paint();sprinkle(i);save();
+        return say(height[i]===1?'A new little sprout!':names[i]+' is '+steps(height[i])+' tall.');
+      }
+      if(task.match){
+        if(height[i]>=height[1-i])return say('That one is taller. Give the little one some rain.');
+        again.push(i);height[i]++;fresh=[0,0];fresh[i]=1;
+        if(height[0]===height[1])finish('They match! Both are '+steps(height[i])+' tall.');
+        else{paint();say(steps(height[1-i]-height[i])+' to go!');save();}
+        sprinkle(i);return;
+      }
+      if(!rained)return shower();
+      if(i!==answer)return say(task.growth?'Count just the new light leaves. Which grew more?':'Look at the tops. Which is higher?');
+      const other=1-i;
+      finish(task.growth?names[i]+' grew '+steps(fresh[i])+'! '+names[other]+' grew '+steps(fresh[other])+'.':
+        names[i]+' is taller! '+steps(height[i])+' beats '+steps(height[other])+'.');
+    }
+    plants.forEach((p,i)=>p.onclick=()=>choose(i));
+    control('hear').onclick=()=>api.speak(line);
+    control('free').onclick=control('puzzle').onclick=e=>{
+      const mode=e.currentTarget===control('free');
+      if(mode!==free){free=mode;begin();}
+    };
+    go.onclick=()=>{
+      switch(go.dataset.action){
+        case 'rain':return shower();
+        case 'next':case 'again':return begin();
+        case 'reset':plot.fill(1);return begin();
+        case 'undo':if(again.length)height[again.pop()]--;fresh=[0,0];paint();save();say(ask());
+      }
+    };
+    begin(true);
+    return ()=>{garden.remove();api.stop();};
+  }
+  return {mount};
+})();

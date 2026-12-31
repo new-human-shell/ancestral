@@ -17,6 +17,7 @@ def run(browser):
     if os.getenv('SNAPS'):
         p.screenshot(path=Path(os.environ['SNAPS'])/'abc-launcher.png')
     p.tap('[data-app=abcHouse]')
+    p.tap('[data-visit=trace]')
     p.locator('#abc-ink[aria-label]').wait_for()
     p.tap('#abc-sound-tab')
     cdp = p.context.new_cdp_session(p)

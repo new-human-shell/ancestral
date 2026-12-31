@@ -23,7 +23,7 @@ def run(browser, width, height):
     p.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
       localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
       window.voices=[];
-      // Opening ABC House also starts an alphabet prompt. Ignore any sound
+      // Opening ABC House also starts Everly’s greeting. Ignore any sound
       // started before the actual tap, including while Playwright waits.
       window.addEventListener('click',()=>window.atTap=voices.length,true);
       const start=AudioBufferSourceNode.prototype.start;
@@ -73,7 +73,7 @@ def run(browser, width, height):
 
     def enter():
         p.tap('#abc-shortcut')
-        return hear(p.locator('[data-room=puppies]'))
+        return hear(p.locator('[data-visit=puppies]'))
 
     p.goto(URL)
     p.tap('[data-tablet=luna]')
@@ -111,8 +111,9 @@ def run(browser, width, height):
         assert total() == 3*(i+1)
         layout()
     p.tap('#abc-exit')
+    p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason'); ABCHouse.open()")
-    assert hear(p.locator('[data-room=puppies]')) == first
+    assert hear(p.locator('[data-visit=puppies]')) == first
     assert total() == 0
     assert not errors, errors
     p.close()

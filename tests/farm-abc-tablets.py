@@ -60,10 +60,12 @@ def run(browser):
             assert game.count() == 1, (w, key, tag.bounding_box(), left, top, errors)
             # A synthetic click on the newly opened screen would choose
             # another activity or pop open the library on a wide tablet.
-            assert game.locator("#abc-ink").is_visible(), (w, key, errors)
-            game.locator("[data-room=trace]").tap()
+            assert game.locator("#abc-yard").is_visible(), (w, key, errors)
+            game.locator("[data-visit=trace]").tap()
             p.clock.run_for(100)
             assert game.locator("#abc-ink").is_visible(), (w, key, errors)
+            assert p.evaluate("ABCHouse.back()")
+            assert game.locator("#abc-yard").is_visible()
             assert p.evaluate("ABCHouse.back()")
             assert day["data"](p)["player"] == s["player"]
             # Controller navigation uses the walkable approach beside the tablet.

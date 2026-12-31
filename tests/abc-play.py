@@ -29,6 +29,7 @@ def run(browser, width, height):
     p.tap('[data-tablet=luna]')
     p.tap('[data-choice=luna-play]')
     p.tap('#abc-shortcut')
+    p.tap('[data-visit=trace]')
 
     def total():
         return int(p.inner_text('#abc-total'))
@@ -137,8 +138,10 @@ def run(browser, width, height):
         layout()
         assert p.locator('[data-game=' + game + '].abc-happy').is_visible()
     p.tap('#abc-exit')
+    p.tap('#abc-exit')
     p.reload()
     p.tap('#abc-shortcut')
+    p.tap('[data-visit=trace]')
     p.tap('[data-room=find]')
     assert total() == 51+3*len(rounds)
     assert p.locator('[data-voice=mandarin]').get_attribute('aria-pressed') == 'true'
@@ -146,7 +149,9 @@ def run(browser, width, height):
     p.tap('[data-room=twins]')
     assert p.locator('.abc-doors button').count() == 12
     p.tap('#abc-exit')
+    p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason'); ABCHouse.open()")
+    p.tap('[data-visit=trace]')
     p.tap('[data-room=find]')
     assert total() == 0
     assert p.locator('[data-voice=both]').get_attribute('aria-pressed') == 'true'

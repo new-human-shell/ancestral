@@ -15,7 +15,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     p.tap('[data-tablet=luna]')
     p.tap('[data-choice=luna-play]')
     p.tap('#abc-shortcut')
-    for who in ['Everly','Mina']:
+    for who in ['Everly','Mena']:
         p.tap('#abc-together')
         if os.getenv('SNAPS'):
             p.screenshot(path=os.environ['SNAPS']+'/friends.png')

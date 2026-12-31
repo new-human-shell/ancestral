@@ -22,7 +22,7 @@ def play(browser):
             p.tap('[data-tablet=luna]')
             p.tap('[data-choice=luna-play]')
         p.tap('#abc-shortcut')
-        p.tap('[data-room=cats]')
+        p.tap('[data-visit=cats]')
 
     def action(name):
         p.tap('#abc-cats [data-cat="' + name + '"]')
@@ -72,7 +72,7 @@ def play(browser):
     assert '第 1 关' in p.inner_text('.cs-level')
     keep=record()
     action('back')
-    assert p.locator('#abc-ink').is_visible()
+    assert p.locator('#abc-yard').is_visible()
     p.tap('#abc-exit')
     enter()
     assert record()==keep
@@ -103,7 +103,7 @@ def play(browser):
     p.locator('[data-cat=next]').wait_for()
     assert p.text_content('#abc-total')=='3'
     p.evaluate('ABCHouse.back()')
-    p.tap('[data-room=cats]')
+    p.tap('[data-visit=cats]')
     assert p.text_content('#abc-total')=='3'
     assert p.locator('[data-cat=next]').is_visible()
     action('next')
@@ -112,7 +112,7 @@ def play(browser):
     action('back')
     p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason'); ABCHouse.open()")
-    p.tap('[data-room=cats]')
+    p.tap('[data-visit=cats]')
     assert p.locator('.cs-level').inner_text().startswith('Level 1')
     assert p.text_content('#abc-total')=='0'
     # A late level at both orientations, with mystery cats and a spare perch.

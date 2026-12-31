@@ -36,6 +36,7 @@ def run(browser):
     p.tap('[data-tablet=luna]')
     p.tap('[data-choice=luna-play]')
     p.tap('#abc-shortcut')
+    p.tap('[data-visit=trace]')
     def until(expr):
         for _ in range(75):
             if p.evaluate(expr):
@@ -47,7 +48,7 @@ def run(browser):
     assert p.inner_text('#abc-word')=='tree'
     assert p.inner_text('#abc-sound')=='mù'
     assert p.locator('#abc-meaning-tab').get_attribute('aria-pressed')=='true'
-    assert 'Learn the Alphabet' in p.locator('[data-room=trace]').text_content()
+    assert 'Learn the Alphabet' in p.locator('[data-room=trace]').get_attribute('aria-label')
     assert p.evaluate('document.fonts.check(\'112px "Ancestral Practice"\')')
     assert p.evaluate("""() => {
       const k=ABCCards.filter(r=>r[3]!=='H').map(r=>r[0]);
@@ -149,9 +150,12 @@ def run(browser):
     p.locator('.abc-picks button').nth(3).tap()
     assert p.inner_text('#abc-character')=='三'
     assert p.evaluate('handleBack()')
+    assert p.locator('#abc-yard').is_visible()
+    assert p.evaluate('handleBack()')
     assert not p.locator('#abc-house').is_visible()
     p.reload()
     p.tap('#abc-shortcut')
+    p.tap('[data-visit=trace]')
     until("document.querySelector('#abc-character').textContent==='三'")
     assert total()==6 and p.evaluate("FarmLife.role==='luna'")
     p.tap('#abc-sound-tab')
@@ -176,6 +180,7 @@ def run(browser):
     assert p.inner_text('#abc-character')=='𐤀'
     p.reload()
     p.tap('#abc-shortcut')
+    p.tap('[data-visit=trace]')
     until("document.querySelector('#abc-character').textContent==='𐤀'")
     p.tap('#abc-meaning-tab')
     assert p.inner_text('#abc-character')=='鳥' and total()==6
@@ -187,9 +192,11 @@ def run(browser):
     assert p.evaluate('handleBack()')
     assert p.locator('#abc-ink').is_visible()
     p.tap('#abc-exit')
+    p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason')")
     assert not p.locator('#abc-shortcut').is_visible()
     p.evaluate('ABCHouse.open()')
+    p.tap('[data-visit=trace]')
     assert total()==0
     p.tap('#abc-next')
     # Nearly there, but short at one end. A child can ask to have this

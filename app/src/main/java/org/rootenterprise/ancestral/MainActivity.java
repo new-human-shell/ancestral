@@ -237,8 +237,8 @@ public final class MainActivity extends Activity {
                     // Even a synchronous initialization failure must run after assignment.
                     engine = new TextToSpeech(getApplicationContext(), status -> handler.post(() -> init(status)));
                 } else if (ready) {
-                    engine.setPitch("court".equals(part) ? .88f : 1f);
-                    engine.setSpeechRate("court".equals(part) ? 3.1f : 1f);
+                    engine.setPitch("court".equals(part) ? .88f : "abc".equals(part) ? 1.08f : 1f);
+                    engine.setSpeechRate("court".equals(part) ? 3.1f : "abc".equals(part) ? .88f : 1f);
                     if (engine.speak(line, TextToSpeech.QUEUE_FLUSH, null,
                             Integer.toString(++request)) != TextToSpeech.SUCCESS) unavailable();
                 }
@@ -286,7 +286,8 @@ public final class MainActivity extends Activity {
 
     private final class LocalStore {
         @JavascriptInterface public void speakQuest(String part, String text) {
-            if (!"court".equals(part)) return;
+            if (!"court".equals(part) && !"abc".equals(part)) return;
+            if ("abc".equals(part) && (text == null || text.length() > 500)) return;
             if (text == null || text.length() > 3000
                     || !text.matches("[^\\p{Cc}\\p{Zl}\\p{Zp}<>]+")) return;
             runOnUiThread(() -> {

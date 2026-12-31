@@ -19,7 +19,7 @@ def run(browser):
     p.tap('[data-tablet=luna]')
     p.tap('[data-choice=luna-play]')
     p.tap('#abc-shortcut')
-    p.tap('[data-room=build]')
+    p.tap('[data-visit=build]')
     touch = p.context.new_cdp_session(p)
     blocks = p.locator('.abc-bin button')
     slots = p.locator('.abc-mat button')
@@ -121,8 +121,9 @@ def run(browser):
         snapshot(name + '-complete')
         if n == 2:
             p.tap('#abc-exit')
+            p.tap('#abc-exit')
             p.tap('#abc-shortcut')
-            p.tap('[data-room=build]')
+            p.tap('[data-visit=build]')
         else:
             finish.tap()
     assert p.inner_text('.abc-postcard span') == 'Boat'

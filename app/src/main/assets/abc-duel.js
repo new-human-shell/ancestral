@@ -9,36 +9,11 @@ window.ABCDuel=(()=>{
   const prompt=i=>words(pictures[i]);
   const listen=i=>ABCHouse.say(...prompt(i));
   function portrait(who){
-    const c=document.createElement('canvas');c.width=c.height=52;
-    c.setAttribute('aria-label',who==='Mina'?'Mina, a little elephant girl':'Everly, a little girl');
+    const c=document.createElement('span');
+    c.className='race-person';
+    c.setAttribute('aria-label',who==='Mena'?'Mena, a little elephant girl':'Everly, a little girl');
     c.setAttribute('role','img');
-    const {rect:r,ellipse:e}=FarmArt.brush(c.getContext('2d'));
-    const ink='#392941',gold='#ffb641',hair='#733538',skin='#ffcb9b',mint='#67d3be';
-    const oval=(x,y,w,h,col)=>{e(x,y,w,h,ink);e(x,y,w-1,h-1,col);};
-    if(who==='Mina'){
-      for(const x of [11,40]){
-        oval(x,26,11,16,'#84bdcc');e(x,27,8,12,'#ec9f9e');
-      }
-      oval(25,42,13,9,'#df6449');r(19,44,13,3,gold);
-      oval(25,24,16,18,'#9fd6d9');
-      for(const x of [17,33]){e(x,31,4,2,'#f3a6a7');r(x-2,21,4,1,ink);}
-      oval(25,35,5,10,'#9fd6d9');e(25,31,5,5,'#9fd6d9');
-      r(25,40,11,6,ink);r(25,39,10,5,'#9fd6d9');
-      oval(36,40,4,4,'#a9dddb');r(34,39,4,2,'#426073');
-      for(const y of [33,37])r(23,y,5,1,'#6298ac');
-      for(const [x,y] of [[12,8],[16,5],[20,8],[18,12],[13,12]])e(x,y,3,3,'#f77661');
-      e(16,9,2,2,'#ffea73');
-    }else{
-      for(const x of [10,40]){oval(x,16,9,9,hair);e(x-2,13,4,2,'#b15e48');r(x-3,22,7,3,gold);}
-      oval(25,23,19,20,hair);oval(25,44,14,7,mint);
-      oval(25,27,15,15,skin);
-      e(17,16,8,6,hair);e(29,14,10,6,hair);e(35,17,6,5,hair);
-      r(23,9,8,2,'#b15e48');r(11,19,6,2,gold);
-      for(const x of [15,35])e(x,32,3,2,'#ed967e');
-      r(22,34,7,2,ink);r(23,36,5,1,ink);r(24,35,3,1,'#e99076');
-      r(20,45,11,2,'#fcf1af');
-    }
-    for(const x of [18,32]){e(x,27,2,3,ink);r(x,25,1,2,'#fff');}
+    c.innerHTML=ABCPorch.sprite(who.toLowerCase());
     return c;
   }
   function shell(title){
@@ -76,7 +51,7 @@ window.ABCDuel=(()=>{
     const root=shell('Picture race');
     message(root,'Listen and tap the matching picture. First to five wins!');
     const list=document.createElement('div');list.className='race-friends';root.append(list);
-    for(const who of ['Everly','Mina']){
+    for(const who of ['Everly','Mena']){
       const b=button(list,who,who,()=>solo(who));b.prepend(portrait(who));
     }
     const linked=FarmTogether.active()&&FarmTogether.members().length;
@@ -115,8 +90,10 @@ window.ABCDuel=(()=>{
   }
   function solo(who){
     const root=shell('Picture race');
-    const face=portrait(who);face.className='race-face';root.append(face);
-    message(root,(FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!');
+    const face=portrait(who);face.classList.add('race-face');root.append(face);
+    const hello=(FarmLife.role==='luna'?'Hi Luna! ':'Hi! ')+'I’m '+who+'. Let’s play!';
+    message(root,hello);
+    ABCHouse.speak(hello);
     button(root,'ready','Ready!',()=>{
       match={who,side:0,round:0};deal([0,0],-1);
     });

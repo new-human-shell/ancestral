@@ -22,7 +22,7 @@ Each installation remembers you across restarts and updates. Sign out, clear the
 
 To use your own contact, find Luna in **Invite**, tap **Edit**, replace the old details and tap **Save**. Enter the same email or number on the tablet. Open the sign-in link on your phone and choose **Luna** if it offers multiple characters. The tablet remembers her and rejoins the family world when the connection returns.
 
-Open [**ABC House**](docs/abc-house.md) on any in-game phone. Tap the blue puppy to hear a question and pick a picture. You can also trace letters or characters, count carrots, listen for a picture, find matching pairs, build a boat or sort cats on perches. Tap **Cats** to play, then **Pixel** to change the artwork. Choose **Play together** for a picture race with Everly, Mina or another player.
+Open [**ABC House**](docs/abc-house.md) on any in-game phone. Tap Luna to dress up, the blue puppy for picture questions or the pig for things to try together. Pack a picnic with Everly, make a tune with singing birds or water flowers with Grandma. Tap a little host to hear how to play. You can also trace letters or characters, count carrots, listen for a picture, find matching pairs, build a boat or sort cats on perches. Tap **Cats** to play, then **Pixel** to change the artwork. Choose **Play together** for a picture race with Everly, Mena or another player.
 
 ### Discoveries
 

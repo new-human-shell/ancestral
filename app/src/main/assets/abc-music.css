@@ -1,0 +1,159 @@
+/* Bird Band. The controls wrap with the available play area, including when
+   ABC House is a smaller pane inside the game. */
+.abc-music{container:music / size;width:100%;height:100%;min-width:0;min-height:0}
+.am-garden{
+  --am-sky:#79d2f8;--am-horizon:#fff8be;--am-cloud:#fffffb;--am-hill:#a0e4c6;--am-wood:#70cfb6;--am-grove:#45af9b;--am-stars:#fffcdc;
+  --am-ink:#392f50;--am-gap:clamp(6px,1.6cqmin,18px);--am-tap:clamp(44px,10cqmin,80px);
+  --am-beat:clamp(44px,11cqmin,100px);
+  --am-rim:min(1.85cqw,3cqh);--am-trunk:clamp(30px,8.4cqw,95px);
+  position:relative;isolation:isolate;overflow:hidden;display:grid;
+  grid-template-areas:"modes sun" "hear hear" "band band" "sheet sheet";
+  grid-template-columns:minmax(0,1fr) var(--am-tap);
+  grid-template-rows:var(--am-tap) var(--am-tap) minmax(0,1fr) auto;
+  gap:var(--am-gap);height:100%;width:100%;padding:var(--am-gap);box-sizing:border-box;
+  font:800 clamp(14px,3.65cqmin,27px)/1 var(--round,system-ui),sans-serif;
+  background:linear-gradient(var(--am-sky),var(--am-horizon) 71%);
+  border-radius:clamp(14px,3cqmin,30px);color:var(--am-ink);-webkit-tap-highlight-color:transparent;
+}
+.am-night .am-garden{--am-sky:#363372;--am-horizon:#ca99de;--am-cloud:#9587cb;--am-hill:#7a78b5;--am-wood:#5b559a;--am-grove:#373977;--am-stars:#fff393}
+.am-air,.am-tree,.am-glints{position:absolute;z-index:-1;width:100%;left:0;pointer-events:none}
+.am-air,.am-glints{top:0;height:100%}
+.am-cloud{fill:var(--am-cloud);opacity:.8}
+.am-tree{grid-area:band;bottom:calc(-.61 * var(--am-trunk) + var(--am-rim) + min(.74cqw,1.2cqh));height:var(--am-trunk);left:calc(-1 * var(--am-gap));width:calc(100% + 2 * var(--am-gap))}
+.am-twig{display:none}
+.am-modes,.am-controls,.am-band{display:flex;min-width:0;min-height:0;justify-content:center;gap:var(--am-gap)}
+.am-modes{grid-area:modes}
+#abc-house .abc-music button{
+  position:relative;display:flex;flex:1;gap:.28em;justify-content:center;align-items:center;min-width:0;min-height:0;
+  box-sizing:border-box;padding:0 2px 2px;text-shadow:none;font:inherit;color:var(--am-ink);
+  background:#fff9e7;border:2px solid var(--am-ink);border-radius:calc(var(--am-tap) * .38);
+  box-shadow:0 3px var(--am-ink),inset 0 -4px #5636341c,inset 0 4px #ffffff73;
+  touch-action:manipulation;
+}
+#abc-house .abc-music button[hidden]{display:none}
+#abc-house .abc-music button:disabled{opacity:.52}
+#abc-house .abc-music button:active{transform:translateY(2px);box-shadow:0 1px var(--am-ink)}
+#abc-house .abc-music button:focus-visible{outline:3px solid #a32058;outline-offset:0}
+#abc-house .abc-music button[aria-pressed=true]{background:#ffd461}
+#abc-house .abc-music button svg{display:block;width:1.45em;height:1.45em;pointer-events:none;flex:none}
+#abc-house .abc-music [data-music=sun]{grid-area:sun;border-radius:50%;background:#ffefb1}
+#abc-house .am-night [data-music=sun]{color:#fff7b9;background:#574794}
+#abc-house .abc-music [data-music=hear]{
+  grid-area:hear;padding:0 .9em;justify-self:center;align-self:center;min-height:100%;
+  border-radius:4em;border:0;box-shadow:0 3px #38778b45;gap:.55em;background:#fffff4fa;font-size:1.12em;
+}
+#abc-house .abc-music [data-music=hear] svg{color:#236779;width:1.3em}
+#abc-house .am-won [data-music=hear]{background:#ffed84}
+.am-band{position:relative;grid-area:band;gap:0;padding-bottom:var(--am-rim);align-items:end;container-type:size}
+#abc-house .abc-music [data-bird],#abc-house .abc-music [data-bird]:active{
+  height:min(98%,23cqw);padding:0;background:transparent;touch-action:none;box-shadow:none;border:0;align-items:flex-end;
+}
+#abc-house .abc-music .am-chick{height:auto;width:min(100%,90cqh);max-height:100%;overflow:visible}
+#abc-house .abc-music [data-bird] svg+svg{
+  display:none;position:absolute;bottom:min(90%,18cqw);right:8%;color:#382344;filter:drop-shadow(1px 2px 0 #fff3ce);
+}
+.am-beak,.am-lids,.am-sings .am-eyes{display:none}
+#abc-house .abc-music .am-sings svg+svg,.am-sings .am-beak,.am-sings .am-lids{display:block}
+.am-sings .am-chick,.am-help .am-chick{filter:drop-shadow(0 0 2px #fffeac) drop-shadow(0 0 7px #ffda3d)}
+.am-help:before{
+  content:"";position:absolute;inset:0;border-radius:50%;width:100%;height:100%;
+  background:radial-gradient(ellipse closest-side at 50% 65%,#fffcd4 38%,transparent);
+  z-index:-1;
+}
+.am-sheet{
+  grid-area:sheet;position:relative;display:grid;justify-self:center;width:min(100%,1150px);box-sizing:border-box;
+  grid-template-rows:auto var(--am-tap);grid-template-columns:minmax(0,1fr);gap:var(--am-gap);
+  background:#ffedb9;border:2px solid #6a3d45;border-radius:calc(var(--am-tap) * .46);
+  padding:var(--am-gap) var(--am-gap) calc(var(--am-gap) + 3px);
+  box-shadow:inset 0 4px #fff8d8,inset 0 -4px #fcbd72,0 3px #874e49;
+}
+.am-score{
+  display:grid;grid-template-columns:repeat(var(--am-full),minmax(0,1fr));grid-auto-rows:var(--am-beat);
+  justify-content:center;gap:clamp(3px,.95cqmin,10px);
+}
+#abc-house .abc-music .am-score [data-beat]{
+  display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:0;
+  border-radius:calc(var(--am-beat) * .34);padding:0;color:#77567a;border:2px solid #cf9a6a;
+  background:#fff9de;box-shadow:inset 0 3px #f2d8ad;font-weight:900;
+}
+#abc-house .abc-music .am-score [data-beat] svg{height:74%;width:74%}
+#abc-house .abc-music .am-score .am-ghost svg{opacity:.42}
+#abc-house .abc-music .am-score .am-cursor{
+  background:#fff;border-color:#6552bb;box-shadow:inset 0 0 0 2px #a495ee;
+}
+#abc-house .abc-music .am-score .am-active{background:#ffe182;border-color:var(--am-ink);box-shadow:none}
+.am-score i{height:19%;aspect-ratio:1;border-radius:50%;background:#e9c889}
+.am-score .am-cursor i{background:#9982e9}
+.am-controls{width:min(100%,980px);justify-self:center}
+.am-controls span{font-size:.86em}
+@container music (max-width:560px){.am-controls span{display:none}}
+@container music (min-width:561px){
+  .am-controls{font-size:clamp(14px,2.45cqw,23px)}
+  #abc-house .abc-music [data-music=speed]{flex:1.28}
+}
+#abc-house .abc-music [data-music=play]{flex:1.7;background:#80e4ae}
+#abc-house .abc-music [data-music=undo]{background:#ffb49b}
+#abc-house .abc-music [data-music=hint]{background:#ffe080}
+#abc-house .abc-music [data-music=next]{background:#d7c3ff}
+#abc-house .am-won [data-music=next]{background:#82e7ac}
+@container music (max-width:410px) and (min-height:360px){
+  .am-score{grid-template-columns:repeat(var(--am-slim),minmax(0,1fr))}
+}
+@container music (max-width:352px){
+  #abc-house .abc-music .am-modes button{font-size:13px;gap:.16em}
+  #abc-house .abc-music .am-modes button svg{width:1.23em;height:1.23em}
+}
+@container music (max-height:345px) or (min-aspect-ratio: 17/10) {
+  .am-garden{
+    grid-template-areas:"modes hear sun" "band band band" "sheet sheet sheet";
+    grid-template-columns:1.35fr minmax(0,1fr) var(--am-tap);
+    grid-template-rows:var(--am-tap) minmax(0,1fr) auto;
+    --am-gap:clamp(3px,1.1cqmin,10px);--am-tap:clamp(40px,11cqmin,65px);--am-beat:clamp(40px,12cqmin,75px);
+  }
+  #abc-house .abc-music [data-music=hear]{font-size:.95em;padding:0 .5em}
+  .am-garden{--am-rim:min(1.4cqw,2.6cqh);--am-trunk:clamp(30px,11cqh,84px)}
+}
+@container music (max-height:345px) and (max-width:420px){
+  #abc-house .abc-music .am-modes button svg{display:none}
+  #abc-house .abc-music [data-music=hear]{font-size:12px}
+}
+@container music (max-aspect-ratio: 17/20) and (min-height:375px){
+  .am-garden{--am-rim:2.8cqw;--am-trunk:11cqw}
+  .am-band{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+  .am-cloud{transform:scale(1,.62);transform-origin:center}
+  #abc-house .abc-music [data-bird]{height:min(98%,38cqw);grid-row:2;grid-column:span 2;align-self:end}
+  #abc-house .abc-music [data-bird="1"]{grid-row:1;grid-column:2/4}
+  #abc-house .abc-music [data-bird="3"]{grid-row:1;grid-column:4/6}
+  .am-twig{
+    display:block;position:absolute;left:5%;width:90%;height:13cqw;
+    top:calc(50% - 8.1cqw);pointer-events:none;
+  }
+}
+@media(prefers-reduced-motion:no-preference){
+  .am-sings .am-chick{animation:am-hop .34s ease-out;transform-origin:bottom center}
+  .am-sings .am-flap{animation:am-flap .3s ease-in-out;transform-origin:50px 67px}
+  .am-sings svg+svg{animation:am-lift .4s ease-out both}
+  .am-help .am-chick{animation:am-point .66s ease-in-out 4;transform-origin:bottom center}
+  .am-won .am-chick{animation:am-hop .4s ease-in-out 2;transform-origin:bottom center}
+  .am-won [data-bird]:nth-of-type(even) .am-chick{animation-delay:.2s}
+  .am-won .am-score [data-beat]{animation:am-scale .4s ease-out}
+  .am-cloud{animation:am-breeze 14s ease-in-out alternate infinite}
+  .am-band .am-eyes{animation:am-blink 5.3s steps(1) infinite}
+  [data-bird="0"]{--am-wink:-3s}
+  [data-bird="1"]{--am-wink:-1.5s}
+  [data-bird="2"]{--am-wink:-4.2s}
+  [data-bird="3"]{--am-wink:-.4s}
+  .am-band [data-bird] .am-lids{display:block;animation:am-eyeclosed 5.3s steps(1) infinite}
+  .am-band [data-bird] :is(.am-lids,.am-eyes){animation-delay:var(--am-wink,0s)}
+  .am-band [data-bird].am-sings .am-lids{animation:none}
+  .am-night .am-air g:last-child{animation:am-shimmer 2.4s ease-in-out infinite alternate}
+}
+@keyframes am-hop{0%,100%{transform:none}20%{transform:scale(1.08,.93)}54%{transform:translateY(-11%) rotate(-6deg) scale(.95,1.04)}}
+@keyframes am-lift{0%{opacity:0;transform:translateY(120%) scale(.5)}50%{opacity:1}100%{opacity:0;transform:translateY(-45%) rotate(17deg)}}
+@keyframes am-flap{55%{transform:scale(1.1,-.85)}}
+@keyframes am-point{50%{transform:translateY(-8%) scale(1.08)}}
+@keyframes am-scale{45%{transform:scale(.88)}}
+@keyframes am-breeze{from{transform:translateX(-1%)}to{transform:translateX(2%)}}
+@keyframes am-blink{0%,68%,100%{visibility:visible}66%{visibility:hidden}}
+@keyframes am-shimmer{from{opacity:.46}to{opacity:1}}
+@keyframes am-eyeclosed{0%,68%,100%{visibility:hidden}66%{visibility:visible}}

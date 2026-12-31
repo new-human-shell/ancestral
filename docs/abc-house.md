@@ -2,14 +2,23 @@
 
 Open **Phone → ABC House** or tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
 
-## Seven activities
+## From the front yard
 
-Tap the picture buttons at the top of a phone or along the side of a landscape tablet. A game stays where you left it while you visit the other games. Every finished round earns three tickets. Tap **Next** when you're ready for a new round. There's no timer or penalty for exploring or skipping a round.
+Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for **Ideas**. The pig suggests things to try together in the room, from making a letter in the air to finding two things that roll. Tap a little host inside a game to hear how to play. The house button takes you back to the yard.
+
+- **Dress up** starts with Luna’s Ancestral look. Try a hairstyle, hair color, skin tone, clothes and accessories. Tap **Mix** for a surprise. Each player keeps a separate look on this device. Dressing up leaves the character outside ABC House unchanged.
+- **Picnic** is a five-part story with Everly and Poopsie. Find the cat, pack fruit, finish a pattern, share the food and play with hats. Grandma Susie and Grandpa Mark visit too.
+- **Bird Band** lets you play five singing birds. Make a tune with eight beats, including quiet beats. Play it back slowly or quickly. Try **Echo** to copy what you hear or predict what comes next in a pattern.
+- **Grow** lets you water flowers in your own garden. In the challenges, compare which flower is taller and which grew more. Start with two flowers of different heights and watch what happens when it rains.
+
+## More games
+
+Tap a picture to play. You can switch games using the smaller pictures and return to a round in progress. Tap **Next** when you’re ready.
 
 - **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Tap **First words** to choose a deck or switch between Simplified and Traditional. Choose **Sound** for letter names and shapes. Each section remembers your place.
-- **Puppies** is the blue puppy face beside the pencil. Listen to a question, then touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. The pictures change places when the game repeats.
+- **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. The pictures change places when the game repeats.
 - **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
-- **Listen** asks the child to find a picture out of three. The bird button or the speaker repeats the word. Tap another picture to hear its name and then the original word again. There are twelve words. Pick **English**, **Both** or **中文** for the prompts.
+- **Listen** asks the child to find a picture out of three. The speaker repeats the word. Tap another picture to hear its name and then the original word again. There are twelve words. Pick **English**, **Both** or **中文** for the prompts.
 - **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing.
 
 - **Build** gives you a picture and a tray of blocks. Drag blocks into the outline or tap a block and then its destination. Try the boat, house, truck and rocket.
@@ -24,7 +33,7 @@ Tap **Pixel** at the top to switch between pixel art and soft illustrations with
 
 ## Play together
 
-Tap **Play together** for a picture race. Pick Everly or Mina to practice offline. With a family connection, tap **Invite a player** instead. The other person can join from a different room, town or year. Tap the speaker to hear a word again, then pick its picture. First to five wins. Leaving the waiting screen cancels an invitation.
+Tap **Play together** for a picture race. Pick Everly or Mena to practice offline. With a family connection, tap **Invite a player** instead. The other person can join from a different room, town or year. Tap the speaker to hear a word again, then pick its picture. First to five wins. Leaving the waiting screen cancels an invitation.
 
 Enable **Phone notifications** for invitations to both ABC House and foosball. Native background checks run when the phone allows them. For Web Push, install the browser edition and grant notifications.
 
@@ -40,9 +49,13 @@ The 36 starter words come from the two larger decks. The Kangxi set uses the reg
 
 The local practice font is an outline subset of Noto Sans CJK SC. See [the font license](../app/src/main/assets/fonts/OFL-Ancestral-Scripts.txt).
 
-The puppy questions and answers, ticket cheer and kitten sound were synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
+Everly’s greeting, the room directions, the play ideas, the puppy questions and answers, ticket cheer and kitten sound were synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
+
+Changing prompts can also use a local English voice on the device. The short directions, ideas and greeting have their own bundled audio.
 
 ## Implementation
+
+`abc-porch.js` connects the yard to the existing games and the four new activities. The three supplied host pictures are framed with SVG clip paths. See the [Nunito license](../app/src/main/assets/fonts/OFL-Nunito.txt) for the yard lettering.
 
 Each line of `abc-cards.js` holds a glyph, English cue, tone-marked pinyin and deck membership. K means Kangxi, H means Heisig-style and B means both. The English and Mandarin scripts are loaded only when ABC House plays audio. Their keys must match the English and pinyin fields exactly.
 
@@ -53,6 +66,7 @@ The scorer uses the same 112-pixel shape the player sees. It compares coverage o
 Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a custom browser path. Set `ANCESTRAL_PORCH` to the absolute path of the hub's `ancestral/porch.mjs` for the two-device test. All test invitations stay local.
 
 ```sh
+python3 tests/abc-yard.py
 python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py
 python3 tests/abc-play.py

@@ -1,0 +1,138 @@
+/* Dressing room. The preview and every swatch remain in reach after rotation. */
+.abc-dressing {
+  container:dress / size;
+  width:100%; height:100%; min-height:0; min-width:0;
+}
+.abc-dressing .dress-room {
+  --gap:clamp(5px,1.4cqmin,15px);
+  --ink:#463053;
+  --font:clamp(12px,3cqmin,23px);
+  isolation:isolate;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,58%);
+  grid-template-rows:minmax(0,1fr);
+  align-items:center;
+  justify-content:center;
+  gap:var(--gap);
+  width:min(100%,1400px); height:100%;
+  margin:auto;
+  padding:var(--gap);
+}
+.abc-dressing .dress-stage {
+  position:relative;
+  justify-self:center;
+  aspect-ratio:168/216;
+  height:min(94cqh,47cqw,642px);
+  align-self:center;
+  isolation:isolate;
+}
+.abc-dressing .dress-stage:before,.abc-dressing .dress-stage:after {
+  content:""; position:absolute; z-index:-1;
+}
+.abc-dressing .dress-stage:before {
+  inset:5% -2% 6%;
+  border-radius:52% 52% 30% 30% / 44% 44% 14% 14%;
+  background:repeating-linear-gradient(115deg,#fff3 0 5%,transparent 5% 20%),
+    linear-gradient(#c0f4ee,#69cfdb);
+  border:clamp(5px,1.6cqmin,16px) solid #ffe5a6;
+  box-shadow:inset 0 0 0 4px #32789744,0 0 0 3px #a26853,0 6px 0 3px #784b51;
+}
+.abc-dressing .dress-stage:after {
+  inset:85% -6% 0%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,#c8676e 26%,#f19c95 28% 50%,#fff1c8 52% 56%,#f77f85 58%);
+  box-shadow:0 3px #874956;
+  border:2px solid #9b4a54;
+}
+#abc-house .abc-dressing button.dress-doll {
+  position:absolute; inset:0; width:100%; height:100%; display:block;
+  padding:0; border:none; background:none; box-shadow:none; border-radius:36%;
+}
+.abc-dressing .dress-sparkles {position:absolute; inset:0; pointer-events:none}
+.abc-dressing .dress-box {
+  display:grid; grid-template-rows:minmax(0,1.15fr) minmax(0,2.7fr) minmax(0,1fr);
+  gap:calc(var(--gap) + 4px);
+  width:100%; height:min(100%,55cqw,760px);
+  background:#fff0cf;
+  padding:calc(var(--gap) + 2px) calc(var(--gap) + 2px) calc(var(--gap) + 6px);
+  border:clamp(2px,.5cqmin,4px) solid #84504f; border-radius:clamp(18px,4cqmin,36px);
+  box-shadow:inset 0 0 0 4px #fff9e5,0 4px #a96648;
+  font:700 var(--font)/1 var(--round,system-ui);
+}
+.abc-dressing .dress-box>div {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr);
+  gap:calc(var(--gap) + 3px) var(--gap);
+}
+.abc-dressing .dress-box .dress-items {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.abc-dressing .dress-box .dress-actions {grid-template-columns:repeat(3,minmax(0,1fr))}
+#abc-house .abc-dressing .dress-box button {
+  display:flex; position:relative; align-items:center; justify-content:center;
+  font:inherit; color:var(--ink); text-shadow:none;
+  min-height:0; min-width:0;
+  padding:2px; gap:2px;
+  background:#fffdf2;
+  border:2px solid #bf7854; border-radius:clamp(10px,2.8cqmin,22px);
+  box-shadow:0 3px #c57b4e, inset 0 -3px #89554911;
+}
+#abc-house .abc-dressing .dress-tabs button {flex-direction:column;background:#ffe09d}
+#abc-house .abc-dressing .dress-tabs svg {flex:1 1 0; min-height:0}
+#abc-house .abc-dressing .dress-box button[aria-pressed=true] {
+  border-color:#19586a; box-shadow:0 3px #19586a,inset 0 0 0 2px #62cfbe; background:#c7f6df;
+}
+#abc-house .abc-dressing .dress-items button[aria-pressed=true]:after {
+  content:""; position:absolute; top:-4px; right:-4px; width:1.25em; height:1.25em;
+  background:#118174; border-radius:50%; border:2px solid white;
+  background-image:linear-gradient(42deg,transparent 33%,white 33% 53%,transparent 53%),
+    linear-gradient(-49deg,transparent 38%,white 38% 55%,transparent 55%);
+  background-size:33% 51%,51% 58%;
+  background-position:22% 48%,79% 52%; background-repeat:no-repeat;
+}
+#abc-house .abc-dressing .dress-actions button {gap:.33em; background:#ffc7bd;font-size:1.1em}
+#abc-house .abc-dressing .dress-actions button+button {background:#ffcf62}
+#abc-house .abc-dressing .dress-actions button:last-child {
+  background:#7ee0b9; border-color:#266854; box-shadow:0 3px #266854;
+}
+#abc-house .abc-dressing .dress-actions svg {width:1.75em; height:86%}
+#abc-house .abc-dressing .dress-box button:active {box-shadow:none;transform:translateY(3px)}
+@container dress (max-aspect-ratio: 11/10) or (width < 460px) {
+  .abc-dressing .dress-room {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) clamp(211px,52cqh,83cqw);
+    justify-items:center;
+  }
+  .abc-dressing .dress-stage {height:min(100%,96cqw)}
+  .abc-dressing .dress-box {height:100%;width:min(100%,max(274px,76cqh))}
+}
+@container dress (height < 300px) or ((height < 535px) and ((max-aspect-ratio: 11/10) or (width < 460px))) {
+  #abc-house .abc-dressing .dress-tabs span {display:none}
+}
+@container dress (width < 355px) {
+  .abc-dressing .dress-room {--gap:5px}
+  #abc-house .abc-dressing .dress-tabs span {display:none}
+  #abc-house .abc-dressing .dress-actions button {font-size:12px;gap:1px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .dress-doll .abc-doll-eyes {animation:dress-blink 5s linear infinite;transform-origin:84px 74px}
+  .dress-doll.waving .abc-doll-wave {animation:dress-wave .7s ease-in-out;transform-origin:106px 124px}
+  .dress-doll.waving>svg {animation:dress-hop .48s ease-out;transform-origin:50% 95%}
+  .dress-doll.waving+.dress-sparkles {animation:dress-shine .55s ease}
+}
+@keyframes dress-blink {0%,94%,99%,100%{transform:scaleY(1)}96%{transform:scaleY(.07)}}
+@keyframes dress-wave {0%,100%{transform:rotate(0)}30%,78%{transform:rotate(-84deg)}55%{transform:rotate(-52deg)}}
+@keyframes dress-hop {0%,100%{transform:none}38%{transform:translateY(-4%) rotate(-3deg)}80%{transform:scale(1.04,.94)}}
+@keyframes dress-shine {50%{transform:scale(1.16)}}
+@container dress (height < 270px) or ((height < 480px) and ((max-aspect-ratio: 11/10) or (width < 460px))) {
+  .abc-dressing .dress-box {
+    grid-template-rows:minmax(0,1fr) minmax(0,2.1fr) minmax(0,1fr);
+    padding-block:5px 8px;row-gap:7px;
+  }
+  .abc-dressing .dress-box>div {row-gap:7px}
+}
+/* A narrow split-screen can be shorter than the tray and a useful mirror. */
+@container dress (360px <= width < 460px) and (height < 354px) {
+  .abc-dressing .dress-room {grid-template-columns:minmax(0,1fr) 262px;grid-template-rows:minmax(0,1fr)}
+  .abc-dressing .dress-stage {height:min(95cqh,calc(110cqw - 308px))}
+  .abc-dressing .dress-box {height:min(100%,262px)}
+}
