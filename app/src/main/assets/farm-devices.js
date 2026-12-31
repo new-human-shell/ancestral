@@ -8,7 +8,7 @@ window.FarmDevices=(()=>{
     along:['Together','#237a72'],'two-mornings':['Mornings','#ba6742'],dayoff:['Day Off','#4f628a'],
     spacetime:['Space Time','#423768'],yahweh:['YHWH','#343352'],system:['System','#40657c'],familyBook:['Family','#9d506a'],projects:['Projects','#8d6031'],ideas:['Ideas','#98702f'],
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],record:['Record','#a43f4b'],
-    updates:['Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
+    updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
     field:['Bag','#a66d38'],saves:['Saves','#58558c'],watch:['Clock','#834361'],
@@ -536,7 +536,7 @@ window.FarmDevices=(()=>{
     const root=show(FarmYears.future()?'Luna’s phone':'My phone',
       '<div class="pocket-phone pocket-main '+(screens[id]?id:'')+'"><div class="pocket-status"><span>▂▄▆</span><span>'+t.label+'</span><span>▰▰▱</span></div>'+
       '<div class="pocket-bar"></div></div>'+fine(FarmPocket.date()),[],'phone');
-    if(window.FarmNameless?.active)return quick(root,['abcHouse','system','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
+    if(window.FarmNameless?.active)return quick(root,['abcHouse','system','updates','spacetime','news','roads','field','dates','score','images','videos','globe','flights','cars','camera']);
     quick(root,['abcHouse','invite','system','gpt',...(window.FarmSpaceTime?.allowed()?['spacetime']:[]),...(window.FarmYahweh?.allowed()?['yahweh']:[]),'roads','calls','messages','contacts','faces',...(window.FarmSixChurch?.admin()?['switch']:[]),'news','familyBook','camera','record','images','videos','score','updates','notes','ideas','projects',
       'dates','field','grep',...(get('phoneRooted')===true?['shell']:[]),'saves','globe','flights','cars',...(id==='ramya'?['walkies','pocket']:id==='jason'?['pocket']:[])]);
   }

@@ -361,7 +361,11 @@ window.FarmKit=(()=>{
       });
     const years=FarmFamilyHistory.yearLabels(t);
     for(const b of panel.querySelectorAll('[data-option=calendar]'))b.textContent=years[b.dataset.value];
-    if(window.FarmNameless?.active){panel.append(action('System',()=>FarmSystem.open(),'system','system'));return;}
+    if(window.FarmNameless?.active){
+      actions(panel,action('System',()=>FarmSystem.open(),'system','system'),
+        action('Update All',()=>FarmUpdates.open(),'updates','star'));
+      return;
+    }
     panel.append(action('System & permissions',()=>FarmSystem.open(),'system','system'));
     actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
       !FarmLife.visiting&&action('Save / load',()=>FarmSave.menu(),'save-file','journal'));

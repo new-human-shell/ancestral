@@ -188,6 +188,7 @@ function normalize(raw,legacy=0){
   if(raw.swaddled===true)v.swaddled=true;
   if(raw.groomed===true)v.groomed=true;
   if(raw.smoothSkin===true)v.smoothSkin=true;
+  if(raw.highCrown===true)v.highCrown=true;
   if(raw.suspenders===true)v.suspenders=true;
   if(raw.pendant==='chai')v.pendant='chai';
   if(Number.isInteger(raw.visualAge)&&raw.visualAge>=0&&raw.visualAge<=130)return setVisualAge(v,raw.visualAge);
@@ -461,6 +462,7 @@ function renderSprite(a,years,rear=false){
  const natural=female||young?1:2,faceKind=a.faceShape||natural;
  const faces=[null,
  P(16,12,22,10,28,10,33,13,35,19,35,26,32,31,28,34,20,34,16,31,13,26,13,19,14,15),
+ a.highCrown?P(17,10,21,7,27,7,31,10,34,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,14):
  P(17,11,23,9,29,10,33,14,35,19,34,27,31,32,27,35,22,35,18,32,14,27,13,19,14,15),
  P(16,11,22,9,29,9,34,13,35,19,35,28,32,33,28,34,20,34,16,32,13,28,13,19,14,15),
  P(15,12,21,9,29,9,34,12,36,19,34,26,30,31,26,34,23,35,19,32,14,27,12,19,13,15),

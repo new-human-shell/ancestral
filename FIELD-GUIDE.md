@@ -641,6 +641,8 @@ The shared world now sends walking positions over a live connection while both p
 
 Visit [ancestral.run](https://ancestral.run/) to step straight into a copy of the story. Walk to keep the first hooded traveler, or tap Male or Female. You can switch in **Phone → System**. The traveler choice stays on this browser. Reloading starts a fresh walk.
 
+Open **Phone → Update All** to check the version. When a new release is ready, **Update now** brings your traveler back to the same spot. Other changes to the world reset.
+
 Tap the center app in the phone dock for Space Time. Pick a city, search for someone or try “8:30 pm” and then “Jason”. Your visit follows the story clock. It uses the characters’ routines and never shows a family member’s live location. You can try things here without changing anyone’s game. Private letters, player invitations and purchases stay on the [invited side](https://ld0.org/ancestral/).
 
 ### Pixel art

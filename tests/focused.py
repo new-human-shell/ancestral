@@ -12,6 +12,7 @@ CASES = {
     'abc-back': 'abc-house.js',
     'release-sync': '',
     'farm-updates': 'farm-updates.js',
+    'farm-nameless': 'farm-nameless.js farm-updates.js farm-devices.js farm-system.js',
     'six-opening': 'farm-six-quest.js',
     'abc-recovery': 'abc-dress.* abc-garden.*',
     'farm-narrative': 'farm-narrative.js farm-spacetime.* farm-space-icons.js farm-six-quest.js',

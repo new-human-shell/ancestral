@@ -3,10 +3,13 @@
 'use strict';
 window.FarmUpdates=(()=>{
   const android=window.AncestralUpdates;
-  const web=window.AncestralNative?.platform==='web';
+  // The public walk revalidates static files on navigation. It has neither
+  // a family storage bridge nor a service worker.
+  const guest=!!window.FarmNameless?.active;
+  const web=guest||window.AncestralNative?.platform==='web';
   const ios=window.AncestralNative?.platform==='ios'&&window.webkit?.messageHandlers?.homestead;
   const linux=web&&window.AncestralNative?.linux;
-  const sw=web&&!linux&&navigator.serviceWorker;
+  const sw=web&&!guest&&!linux&&navigator.serviceWorker;
   const slot='ancestral.after-update';
   const period=15*60*1000;
   let step='idle',last=0,watchdog,webRequest,applying=false,noticed='';
@@ -38,21 +41,22 @@ window.FarmUpdates=(()=>{
     permission:'Allow installs from Ancestral in Android settings. Then come back to install the update.',
     metered:'Download now or wait for Wi-Fi. Data charges may apply.',
     ipa:'This saves a file to Files. You’ll need to sign it before you can install the update.',
-    web:'Refresh now or get the update next time you open Ancestral.',
+    web:guest?'A new version is ready.':'Refresh now or get the update next time you open Ancestral.',
     refresh:'Another window updated Ancestral. Refresh here when you’re ready.',
     failed:'Couldn’t verify an update. You can keep playing this version.',
     local:'This version can’t check for updates.'
   };
   function render(){
     const {show,text,fine}=FarmPage;
-    const edition=linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
-    const info=linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
+    const edition=guest?'Ancestral · Nameless':linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
+    const info=guest?'Updating keeps your robe and location. Other changes to this world reset.':
+      linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
       ios?'Ancestral checks for updates automatically.':
       android?'Ancestral checks automatically. Android may restart the app after an update.':'';
-    show('Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
+    show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
       '<div role="status">'+text(status[step])+'</div>'+fine(info),[
         step==='linux'&&['Linux downloads',()=>window.open('https://github.com/new-human-shell/ancestral/releases','_blank','noopener'),'linux-downloads'],
-        (step==='web'||step==='refresh')&&['Refresh now',apply,'apply-update'],
+        (step==='web'||step==='refresh')&&[guest?'Update now':'Refresh now',apply,'apply-update'],
         step==='permission'&&['Allow installs',install,'allow-update'],
         step==='ready'&&['Install update',install,'install-update'],
         step==='ipa'&&['Save unsigned IPA',()=>check(true),'save-ipa'],
@@ -77,7 +81,7 @@ window.FarmUpdates=(()=>{
     if(visible())render();
     else if(ready()&&noticed!==(next||step)){
       noticed=next||step;
-      toast('An update is available. Open Updates on your in-game phone.');
+      toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Updates on your in-game phone.');
     }
   }
   function install(){
@@ -92,9 +96,8 @@ window.FarmUpdates=(()=>{
     applying=true;reply('applying');
     worker.postMessage('ancestral-apply');
   }
-  // A Nix generation or AppImage owns all local scripts. Check the published
-  // checkpoint without installing any code over that package.
-  async function linuxCheck(){
+  // Both the public walk and Linux can check the version without a worker.
+  async function checkpointCheck(){
     const response=await fetch('./ancestral-checkpoint.json?latest',{
       cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error();
@@ -102,7 +105,7 @@ window.FarmUpdates=(()=>{
     if(!/^\d+\.\d+\.\d+$/.test(version))throw Error();
     const installed=current.split('.').map(Number);
     const diff=version.split('.').map((v,i)=>Number(v)-installed[i]).find(d=>d!==0);
-    if(diff>0)reply('linux',current,version);
+    if(diff>0)reply(guest?'web':'linux',current,version);
     else reply('current');
   }
   async function browserCheck(request){
@@ -137,7 +140,7 @@ window.FarmUpdates=(()=>{
     try{
       if(android)android.check(download);
       else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
-      else if(linux)linuxCheck().catch(()=>reply('failed'));
+      else if(linux||guest)checkpointCheck().catch(()=>reply('failed'));
       else if(web){
         const request=webRequest={refreshNow};
         browserCheck(request).catch(()=>{
@@ -163,7 +166,7 @@ window.FarmUpdates=(()=>{
       // Keep ordinary reloads tab-local. A new native process, installed PWA
       // or closed browser tab can only consume the copy after a version change.
       if(web)sessionStorage.setItem(slot,raw);
-      localStorage.setItem(saved,raw);
+      if(!guest)localStorage.setItem(saved,raw);
     }catch{}
   }
   function reload(){
@@ -218,7 +221,7 @@ window.FarmUpdates=(()=>{
     FarmEndOfTime.enter();
   }
   function apply(){
-    if(step==='refresh')return reload();
+    if(step==='refresh'||guest&&step==='web')return reload();
     // The waiting copy may have been overtaken while Updates was open.
     if(step==='web')check(false,false,true);
   }
@@ -245,12 +248,15 @@ window.FarmUpdates=(()=>{
         else{applying=false;reply('refresh');}
       });
     }
-    window.addEventListener('pagehide',event=>{
-      if(!event.persisted&&!applying)rememberSpot(true);
-    });
-    document.addEventListener('visibilitychange',()=>{
-      if(document.hidden&&!applying)rememberSpot(true);
-    });
+    // A guest carries a spot only across an explicit Update now, never an ordinary reload.
+    if(!guest){
+      window.addEventListener('pagehide',event=>{
+        if(!event.persisted&&!applying)rememberSpot(true);
+      });
+      document.addEventListener('visibilitychange',()=>{
+        if(document.hidden&&!applying)rememberSpot(true);
+      });
+    }
     window.addEventListener('load',()=>{
       if(opening)check();
       else setTimeout(resume,5000);

@@ -1,11 +1,13 @@
 """Public and invited browser entry points must never share a family identity."""
 from pathlib import Path
 from urllib.parse import urlsplit
-import os,runpy,tempfile
+import json,os,runpy,tempfile
 from playwright.sync_api import sync_playwright
 
 def run(browser,base):
     errors=[]; outside=[]
+    release=json.loads((base/'ancestral-checkpoint.json').read_text())['version']
+    first=True
     p=browser.new_page(viewport={'width':360,'height':740},has_touch=True)
     p.set_default_timeout(6000)
     p.set_default_navigation_timeout(120000)
@@ -16,6 +18,11 @@ def run(browser,base):
             outside.append((url.hostname,url.path))
             return r.abort()
         path=base/(url.path.strip('/') or 'index.html')
+        if url.hostname=='ancestral.run' and path.name=='index.html':
+            html=path.read_text()
+            if first:html=html.replace('name="ancestral-version" content="'+release+'"','name="ancestral-version" content="0.0.1"')
+            return r.fulfill(body=html,content_type='text/html',headers={
+                'Content-Security-Policy':"connect-src https://ancestral.run/ancestral-checkpoint.json; worker-src blob:"})
         if path.is_file():return r.fulfill(path=path)
         outside.append((url.hostname,url.path));return r.abort()
     p.route('**/*',route)
@@ -25,6 +32,24 @@ def run(browser,base):
     assert ev("FarmLife.profile.name==='Nameless'&&FarmLife.profile.sex==='Male'&&FarmSpaceTime.allowed()&&!FarmAccess.allowed()&&!FarmFamilyKeys.authorized()&&!FarmTogether.active()")
     p.locator('[data-nameless=Female]').tap()
     assert ev("FarmLife.profile.sex==='Female'")
+    ev("FarmGame.visitPlace('carlsbad-home')")
+    point=ev("FarmDay.position()")
+    ev("FarmLife.open('phone')")
+    assert p.locator('[data-app=updates]').inner_text().startswith('Update All')
+    p.tap('[data-app=updates]')
+    p.wait_for_selector('[data-choice=apply-update]')
+    assert '0.0.1 → '+release in p.inner_text('#modal')
+    first=False
+    with p.expect_navigation(wait_until='load'):
+        p.tap('[data-choice=apply-update]')
+    assert ev("FarmNameless.active && FarmLife.role==='nameless' && !FarmFamilyKeys.authorized() && !window.AncestralNative")
+    assert ev("FarmLife.profile.sex==='Female' && !sessionStorage.getItem('ancestral.after-update')")
+    assert ev("FarmDay.position()")==point,(point,ev("FarmDay.position()"))
+    ev("FarmSystem.open()")
+    p.tap('[data-system=updates]')
+    p.get_by_text('You’re up to date.').wait_for()
+    assert not p.locator('[data-choice=apply-update]').count()
+    ev("closeModal()")
     ev("FarmLife.open('phone')")
     assert not p.locator('[data-app=invite],[data-app=familyBook],[data-app=gpt]').count()
     assert ev("modal.querySelector('.pocket-pins').children[2].dataset.app==='spacetime'")

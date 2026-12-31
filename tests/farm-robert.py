@@ -15,6 +15,21 @@ def run(browser):
     p.context.set_offline(True)
     p.set_default_timeout(5000)
     ev = p.evaluate
+    # Keep the extra row above Robert's brows, including at the peak of a step.
+    assert ev("""()=>{
+        const look=FarmRobert.actor(FarmDay.time()).appearance;
+        const usual={...look,highCrown:false};
+        const pixels=c=>new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer);
+        function taller(a,b,extra,from){
+            const raised=pixels(a),base=pixels(b),top=data=>Math.floor(data.findIndex(p=>p>>>24)/a.width);
+            return top(raised)===top(base)-extra &&
+                raised.every((p,i)=>i<from*a.width || p===base[i]);
+        }
+        const actor=FarmSprites.create(look),base=FarmSprites.create(usual);
+        return taller(AvatarMaker.worldSprite(look),AvatarMaker.worldSprite(usual),2,19) &&
+          ['up','down','left','right'].every(face=>[0,1,2,3,4].every(step=>
+            taller(actor.frame(face,step),base.frame(face,step),1,5)));
+    }""")
     home, west, north = 'carlsbad-home', 'la-jolla-aventine', 'la-jolla-aicadium'
     schedule = ev("""rooms=>[0,1,2,3,4,5,6].map(dayOfWeek=>[539,540,1019,1020].map(minutes=>{
         const time={...FarmDay.time(),day:13+dayOfWeek,dayOfWeek,minutes};

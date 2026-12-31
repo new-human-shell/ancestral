@@ -77,7 +77,7 @@ window.FarmPeople=(()=>{
       first:'Robert',family:'Young',pronouns:'He/Him',
       home:{city:'carlsbad',place:'Carlsbad, California, United States'},
       portraitSex:'Male',portraitLook:{skin:'#8e5036',hair:0,hairColor:'#271c1c',facial:3,expression:2,
-        faceShape:2,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
+        faceShape:2,highCrown:true,brows:6,eyeShape:2,noseShape:3,eyes:'#38231d',hat:0,glasses:0,visualAge:45,
         shirt:5,shirtColor:'#253e61',pants:6,pantsColor:'#253e61',shoes:2,shoeColor:'#35252a',
         bandSuit:true,background:'#97b5cc'},
       headline:'Medical and Industrial AI Solutions Leader',

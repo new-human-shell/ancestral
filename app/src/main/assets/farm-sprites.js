@@ -65,6 +65,9 @@ window.FarmSprites = (() => {
     'qfllllllllfq.','qsffffllllsq.','qsssffllllfq.','qdsqsfllflfq.',
     'qssqflffllffq','.qdssfffffsq.','..qqdsffffdq.','....qqdsddq..'
   ];
+  // One extra row above the brows leaves the eyes and jaw on their usual rows.
+  const highFront=[...front.slice(0,3),'.qhlllllfsq.',...front.slice(3)];
+  const highProfile=[...profile.slice(0,3),'.qhllllllfsq.',...profile.slice(3)];
   const slenderFront=[...front.slice(0,10),'...qsffsq...', '....qddq....'];
   const slenderProfile=[...profile.slice(0,9),'.qdssfffffsq.','...qdsfffsq..','.....qdsdq...'];
   const crown=[
@@ -346,7 +349,8 @@ window.FarmSprites = (() => {
 
   function head(draw,a,side,rear,short,pose){
     const slim=a.faceShape===5&&!rear;
-    draw(2,0,slim?(side?slenderProfile:slenderFront):(side?profile:front));
+    if(a.highCrown)draw(2,-1,side?highProfile:highFront);
+    else draw(2,0,slim?(side?slenderProfile:slenderFront):(side?profile:front));
     if(rear) {
       if(!a.hair||a.hair===23)draw(3,6,['sfffffffss','sflllfffsd','sffffffssd','dsffffssdd','.ddssssdd.']);
     }else if(a.faceShape===1||a.faceShape===3){

@@ -36,11 +36,12 @@ window.FarmSystem=(()=>{
   function home(){
     panel=null;
     const version=document.querySelector('meta[name=ancestral-version]')?.content;
-    const apps=[
+    const guest=window.FarmNameless?.active;
+    let apps=[
       ['game','Game options','pet-holland-lop',()=>FarmKit.open('settings')],
       ['save','Save / load','book',()=>FarmSave.menu()],
       ['permissions','Permissions','lock',()=>open('permissions')],
-      ['updates',FarmUpdates.ready()?'Update ready':'Updates','seed',()=>FarmUpdates.open()],
+      ['updates',FarmUpdates.ready()?'Update ready':guest?'Update All':'Updates','seed',()=>FarmUpdates.open()],
       ['profile','My profile','kin',()=>FarmAdmin.open('profile')],
       ['family','Family','heart-shared',()=>FarmAdmin.open('family')],
       ['space','Space Time','spacetime',()=>space()]
@@ -51,8 +52,8 @@ window.FarmSystem=(()=>{
       ['admin','App settings','gear',()=>FarmAdmin.open('settings')],
       ['about','About','home',()=>FarmAdmin.open('about')]
     ];
-    if(window.FarmNameless?.active){
-      apps.splice(1,5);
+    if(guest){
+      apps=apps.filter(([id])=>['game','space','updates'].includes(id));
       more.length=0;
     }
     const tiles=list=>list.map(([key,title,art])=>button(key,icon(art)+'<span>'+title+'</span>')).join('');
@@ -60,7 +61,7 @@ window.FarmSystem=(()=>{
       '</span><span>'+platform()+'</span></div><div class="sys-grid">'+tiles(apps)+
       button('sort','<span>Sort by color</span><span class="sys-state" aria-hidden="true"></span>','sys-sort')+
       '</div><details><summary>More settings</summary><div class="sys-grid">'+tiles(more)+'</div></details></div>',()=>{});
-    if(window.FarmNameless?.active){modal.querySelector('.sys details').remove();FarmNameless.system(modal.querySelector('.sys-version'));}
+    if(guest){modal.querySelector('.sys details').remove();FarmNameless.system(modal.querySelector('.sys-version'));}
     FarmDevices.appIcon(modal.querySelector('[data-system=space] canvas'),'spacetime');
     [...apps,...more].forEach(([id,,,action])=>modal.querySelector('[data-system="'+id+'"]').onclick=action);
     const sort=modal.querySelector('[data-system=sort]');
