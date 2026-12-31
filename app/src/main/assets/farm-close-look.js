@@ -155,19 +155,23 @@ window.FarmCloseLook=(()=>{
       const w=stage.clientWidth,h=stage.clientHeight;
       if(!w||!h)return;
       const isCart=place.id==='tv-n64'&&chosen>=0;
-      const crop=isCart?null:place.crop;
+      const illustrated=FarmLoftArt.has(place.id)&&!isCart;
+      const crop=isCart||illustrated?null:place.crop;
       const iw=picture.width*(crop?.[2]??1),ih=picture.height*(crop?.[3]??1);
       const ratio=Math.min(w/iw,h/ih)*scale;
       const width=iw*ratio,height=ih*ratio;
       x=clamp(x,-Math.max(0,(width-w)/2),Math.max(0,(width-w)/2));
       y=clamp(y,-Math.max(0,(height-h)/2),Math.max(0,(height-h)/2));
       rect={left:(w-width)/2+x,top:(h-height)/2+y,width,height,scale};
-      const detail=scale<1.38?128:scale<2.1?192:scale<3.2?288:scale<5?432:scale<7?640:896;
+      const detail=illustrated?(scale<1.5?1:scale<3?2:scale<5.75?3:4):
+        scale<1.38?128:scale<2.1?192:scale<3.2?288:scale<5?432:scale<7?640:896;
       if(level!==detail||!layer){
-        level=detail;layer=isCart?picture:raster(picture,crop,level);
+        level=detail;
+        layer=isCart?picture:illustrated?FarmLoftArt.get(place.id,level):raster(picture,crop,level);
+        stage.dataset.level=illustrated?String(level):'';
       }
-      // Use integer-sized pixels, even on high-density devices.
-      const pixel=Math.max(2,Math.round(Math.max(width,height)/Math.min(level,Math.max(iw,ih))));
+      // Preserve each sprite pixel through the canvas. CSS handles the final nearest-neighbour scale.
+      const pixel=illustrated?width/layer.width:Math.max(2,Math.round(Math.max(width,height)/Math.min(level,Math.max(iw,ih))));
       const cw=Math.max(1,Math.round(w/pixel)),ch=Math.max(1,Math.round(h/pixel));
       if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
       g.setTransform(cw/w,0,0,ch/h,0,0);g.clearRect(0,0,w,h);
@@ -182,12 +186,13 @@ window.FarmCloseLook=(()=>{
       x=u+(x-u)*next/scale;y=v+(y-v)*next/scale;
       scale=next;render();
     }
-    function focus(i){
-      chosen=i;showLabel(i);
+    function focus(i,readLabel=true){
+      chosen=i;
+      if(readLabel)showLabel(i);else caption.hidden=true;
       if(place.id==='tv-n64'){
         picture=cartridge(i);layer=null;zoom(1);
       }else if(aims[place.id]?.[i]&&rect){
-        const [u,v,n]=aims[place.id][i];
+        const [u,v,n]=FarmLoftGames.focus(place.id,i)||aims[place.id][i];
         scale=n;x=(.5-u)*rect.width*n/rect.scale;y=(.5-v)*rect.height*n/rect.scale;render();
       }
     }
@@ -207,7 +212,8 @@ window.FarmCloseLook=(()=>{
       stage.dataset.object=place.id;
       try{
         let img;
-        if(next.art.startsWith('portrait-'))img=FarmMantel.picture(+next.art.slice(9));
+        if(FarmLoftArt.has(next.id))img=FarmLoftArt.get(next.id);
+        else if(next.art.startsWith('portrait-'))img=FarmMantel.picture(+next.art.slice(9));
         else if(next.art==='fridge')img=await fridge();
         else {img=new Image();img.src=source(next.art);await img.decode();}
         if(token!==version)return;
@@ -254,8 +260,10 @@ window.FarmCloseLook=(()=>{
           if(ty<.8)return go(ty>.56?'tv-ps2':'tv-centre');
         }
         if(key==='books'&&ty>.32)return go(ty<.67?'books-top':'books-base');
-        if(key==='left-games')return go(ty<.14?'left-top':ty<.39?'left-2':ty<.6?'left-3':ty<.79?'left-4':'left-base');
-        if(key==='right-games')return go(ty<.07?'right-tins':ty<.52?'right-top':tx>.6&&ty>.94?'right-3':'right-2');
+        const row=FarmLoftGames.row(key,ty);
+        if(row)return go(row);
+        const box=FarmLoftGames.find(key,tx,ty);
+        if(box>=0&&scale===1)return focus(box,false);
         if(key==='room'){
           if(tx>.20&&tx<.38&&ty>.30&&ty<.67)return go('tv');
           if(tx>=.38&&tx<.50&&ty>.19&&ty<.60)return go('left-games');
@@ -287,7 +295,7 @@ window.FarmCloseLook=(()=>{
         if(scale===1&&aims[key]){
           const dist=aims[key].map(([x,y])=>Math.hypot((tx-x)*rect.width,(ty-y)*rect.height));
           const min=Math.min(...dist);
-          if(min<Math.max(24,Math.min(rect.width,rect.height)*.15))return focus(dist.indexOf(min));
+          if(min<Math.max(24,Math.min(rect.width,rect.height)*.15))return focus(dist.indexOf(min),!FarmLoftArt.has(key));
         }
       }
       if(tx<0||tx>1||ty<0||ty>1){if(scale>1)zoom(1);else up.click();return;}

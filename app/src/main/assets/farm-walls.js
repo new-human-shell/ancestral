@@ -41,14 +41,16 @@ window.FarmWalls=(()=>{
       const spot=FarmScarborough.spot(id);
       if(!spot)return;
       r(x+2,y+2,w,h,'#4321303d');frame(x,y,w,h,ivory,wood);
-      const [u,v,a,b]=spot.crop||[0,0,1,1];
+      const illustrated=FarmLoftArt.has(id);
+      const [u,v,a,b]=(!illustrated&&spot.crop)||[0,0,1,1];
       const draw=img=>{
         const sw=a*img.width,sh=b*img.height;
-        d.save();d.imageSmoothingEnabled=true;
+        d.save();d.imageSmoothingEnabled=!illustrated;
         d.drawImage(img,u*img.width,v*img.height,sw,sh,x+2,y+2,w-4,h-4);
         d.restore();invalidate();
       };
-      if(spot.art.startsWith('portrait-'))draw(FarmMantel.picture(+spot.art.slice(9)));
+      if(illustrated)draw(FarmLoftArt.get(id,density));
+      else if(spot.art.startsWith('portrait-'))draw(FarmMantel.picture(+spot.art.slice(9)));
       else if(spot.art==='fridge')FarmCloseLook.fridge().then(draw);
       else {const img=new Image();img.onload=()=>draw(img);img.src='art/scarborough/'+spot.art+'.webp';}
       hit(id,x,y,w,h);

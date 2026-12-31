@@ -146,7 +146,8 @@ final class HomesteadTransport: NSObject, URLSessionTaskDelegate {
             return ("",nil)
         }
         guard download else { return (version,nil) }
-        let url = base.appendingPathComponent(name)
+        // The IPA sits on the COO downloads page, one directory above the web receipt.
+        let url = base.deletingLastPathComponent().appendingPathComponent(name)
         let (temp,res) = try await session.download(for:URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:60))
         defer { try? FileManager.default.removeItem(at:temp) }
         guard (res as? HTTPURLResponse)?.statusCode == 200,

@@ -28,23 +28,11 @@ window.FarmHouses=(()=>{
       ['carving',550,283,22,26,[.41,.04,.41,.42]]
     ],
     'parents-loft':[
-      ['books',14,36,54,10,[.09,.46,.86,.20]],
-      ['books',14,49,54,9,[.11,.73,.82,.15]],
-      ['dvds',174,25,9,8,[.20,.12,.68,.75]],
-      ['series',174,43,9,8,[.21,.07,.65,.82]],
-      ['ps2',192,47,21,5,[.14,.31,.82,.39]],
-      ['left',239,17,36,11,[.18,.01,.67,.12]],
-      ['left',239,30,36,12,[.16,.17,.60,.19]],
-      ['left',239,44,36,12,[.15,.42,.54,.17]],
-      ['right',333,17,36,11,[.08,.14,.81,.25]],
-      ['right',333,30,36,12,[.13,.56,.75,.21]],
-      ['right',333,44,36,12,[.15,.77,.74,.18]],
-      ['chest',292,27,22,16,[.46,.11,.28,.42]],
-      ['lamp',375,31,19,24,[.09,.53,.32,.45]],
-      ['wave',12,86,44,19,[.06,.18,.73,.39]],
-      ['barn',63,69,28,11,[.233,.146,.446,.366]],
-      ['barn',65,81,24,11,[.285,.578,.395,.131]],
-      ['wall',374,110,16,15,[.60,.70,.10,.26]]
+      ['books-top',14,36,54,10],['books-base',14,49,54,9],
+      ['tv-dvd',174,25,9,8],['tv-discs',174,43,9,8],['tv-ps2',192,47,21,5],
+      ['left-games',238,15,38,43],['right-games',332,15,38,43],
+      ['chest',292,27,22,16],['sail',375,31,19,24],['wave',12,86,44,19],
+      ['barn',63,69,28,23],['posters',374,110,16,15]
     ]
   };
   // Decode only when a surface enters the magnified viewport. Keep the
@@ -56,6 +44,10 @@ window.FarmHouses=(()=>{
       const [name,x,y,w,h,crop]=item;
       if(x*scale+left>=d.canvas.width||(x+w)*scale+left<=0||
          y*scale+top>=d.canvas.height||(y+h)*scale+top<=0)continue;
+      if(!crop){
+        d.drawImage(FarmLoftArt.get(name,scale-1),x,y,w,h);
+        continue;
+      }
       let levels=textures.get(item);
       if(!levels){
         levels={};textures.set(item,levels);
