@@ -42,8 +42,8 @@ window.FarmHouses=(()=>{
       ['chest',292,27,22,16,[.46,.11,.28,.42]],
       ['lamp',375,31,19,24,[.09,.53,.32,.45]],
       ['wave',12,86,44,19,[.06,.18,.73,.39]],
-      ['barn',63,69,28,11,[.277,.134,.39,.285]],
-      ['barn',65,81,24,11,[.325,.453,.305,.196]],
+      ['barn',63,69,28,11,[.233,.146,.446,.366]],
+      ['barn',65,81,24,11,[.285,.578,.395,.131]],
       ['wall',374,110,16,15,[.60,.70,.10,.26]]
     ]
   };
@@ -67,6 +67,35 @@ window.FarmHouses=(()=>{
       }
       if(levels[scale])d.drawImage(levels[scale],x,y,w,h);
     }
+  }
+  // For objects without a matching close-up, refine stepped outlines on
+  // the original pixel grid. Borrow colours only from connected edges.
+  // Keep flat tiles flat and isolated pixels (handles, lights) intact.
+  function refine(plan,n){
+    const w=plan.width,h=plan.height,stride=w*n;
+    const art=document.createElement('canvas');art.width=stride;art.height=h*n;
+    const pen=art.getContext('2d');
+    const src=new Uint32Array(plan.getContext('2d').getImageData(0,0,w,h).data.buffer);
+    const pixels=pen.createImageData(stride,h*n),dst=new Uint32Array(pixels.data.buffer);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x,k=(y*stride+x)*n,m=src[i];
+      const t=y?src[i-w]:m,b=y+1<h?src[i+w]:m;
+      const l=x?src[i-1]:m,r=x+1<w?src[i+1]:m;
+      const edge=t!==b&&l!==r;
+      const tl=edge&&t===l,tr=edge&&t===r,bl=edge&&b===l,br=edge&&b===r;
+      const last=k+stride*(n-1);
+      dst[k]=tl?t:m;dst[k+n-1]=tr?t:m;
+      dst[last]=bl?b:m;dst[last+n-1]=br?b:m;
+      if(n===3){
+        dst[k+stride+1]=m;
+        dst[k+1]=(tl&&m!==src[i-w+1]||tr&&m!==src[i-w-1])?t:m;
+        dst[last+1]=(bl&&m!==src[i+w+1]||br&&m!==src[i+w-1])?b:m;
+        dst[k+stride]=(tl&&m!==src[i+w-1]||bl&&m!==src[i-w-1])?l:m;
+        dst[k+stride+2]=(tr&&m!==src[i+w+1]||br&&m!==src[i-w+1])?r:m;
+      }
+    }
+    pen.putImageData(pixels,0,0);
+    return art;
   }
   function make(id,time){
     const [w,h]=sizes[id]||FarmWilmington.sizes[id],name=labels[id]||FarmWilmington.labels[id],bounds={x:8,y:36,w:w-16,h:h-48};
@@ -805,10 +834,13 @@ window.FarmHouses=(()=>{
       if(face)(face.details??=[]).push(item);
       else background.push(item);
     }
+    const levels=[null,canvas],inside=insets[id]||id==='parents-up';
     function paint(d,p,clock,time,sprites){
-      d.drawImage(canvas,0,0);
-      const view=insets[id]&&d.getTransform?.();
-      const detailed=(view?.a===2||view?.a===3)&&window.FarmCloseLook?.raster;
+      const view=inside&&d.getTransform?.();
+      const n=view?.a===2||view?.a===3?view.a:1;
+      const detailed=n>1&&insets[id]&&window.FarmCloseLook?.raster;
+      const art=levels[n]??=refine(canvas,n);
+      d.drawImage(art,0,0,w,h);
       if(detailed)paintInsets(d,background,view);
       for(const draw of motion)draw(p,clock);
       if(id==='parents'){
@@ -819,7 +851,7 @@ window.FarmHouses=(()=>{
       if(id==='rabbit'||id==='upstairs')FarmHearth.decorate(p,id,time,clock);
       for(const {x,y,w,h,details} of fronts){
         sprites.push({y,draw:()=>{
-          d.drawImage(canvas,x,y-h,w,h,x,y-h,w,h);
+          d.drawImage(art,x*n,(y-h)*n,w*n,h*n,x,y-h,w,h);
           if(detailed&&details)paintInsets(d,details,view);
         }});
       }

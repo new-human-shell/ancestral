@@ -196,6 +196,34 @@ def run(browser):
       return [pending.size, all.length];
     }""")
     assert count[0] >= 149 and count[1] >= 184, count
+
+    # Reproduce the phone's dormer case with a real tap on a zoomed map.
+    ev("closeModal()")
+    assert ev('''FarmGame.standWhere({house:FarmGame.inspect().houseId,
+        map:'parents-loft', scene:'inside', x:143, y:74, face:'up'})''')
+    p.clock.run_for(550)
+    canvas = p.locator("#farm-canvas")
+    def density():
+        return canvas.evaluate('c=>c.width/FarmGame.inspect().camera.w')
+    assert density() == 1
+    for n in (2, 3):
+        for _ in range(2 if n == 2 else 3):
+            p.keyboard.press("+")
+        p.clock.run_for(220)
+        assert density() == n
+        old = farm["data"](p)
+        c, b = old["camera"], canvas.bounding_box()
+        px = b['x'] + (143-c['x'])*b['width']/c['w']
+        py = b['y'] + (33-c['y'])*b['height']/c['h']
+        p.touchscreen.tap(px, py)
+        ready()
+        assert stage.get_attribute("data-object") == "window"
+        ev("handleBack()")
+        p.clock.run_for(140)
+        current = farm["data"](p)
+        assert current['player'] == old['player'] and current['camera'] == c
+    p.keyboard.press("0")
+    assert density() == 1
     assert not errors, errors
     p.context.close()
     print("Passed offline walk, pinch, pan, return to grep,", count[0], "views and", count[1], "indexed labels.")
