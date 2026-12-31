@@ -9,7 +9,7 @@ window.FarmUpdates=(()=>{
   const sw=web&&!linux&&navigator.serviceWorker;
   const slot='ancestral.after-update';
   const period=15*60*1000;
-  let step='idle',last=0,watchdog,registration,applying=false,noticed='';
+  let step='idle',last=0,watchdog,webRequest,applying=false,noticed='';
   let rollouts=0;
   // Only the tab that is opening can switch automatically. As soon as the
   // player interacts, leave the verified update for Updates or the next load.
@@ -86,8 +86,7 @@ window.FarmUpdates=(()=>{
     reply('applying',current,next);
     try{android.install();}catch{reply('failed');}
   }
-  function staged(refreshNow){
-    const worker=registration.waiting;
+  function staged(worker,refreshNow){
     if(!worker)return reply('current');
     if(!canSwitch()&&!(refreshNow&&visible()&&!document.hidden))return reply('web');
     applying=true;reply('applying');
@@ -106,21 +105,26 @@ window.FarmUpdates=(()=>{
     if(diff>0)reply('linux',current,version);
     else reply('current');
   }
-  async function browserCheck(refreshNow){
+  async function browserCheck(request){
     if(!sw)return reply('local');
+    const pending=()=>webRequest===request&&step==='checking';
     const reg=await sw.getRegistration()||await sw.register('./sw.js');
     if(!reg.active)await sw.ready;
-    registration=reg;
+    if(!pending())return;
     // A waiting copy may already be several pushes behind. Offline, it is
     // still safe to apply the last complete copy.
     try{await reg.update();}catch(error){if(!reg.waiting&&!reg.installing)throw error;}
-    if(step!=='checking')return;
+    if(!pending())return;
     const worker=reg.installing;
-    if(!worker)return staged(refreshNow);
+    if(!worker)return staged(reg.waiting,request.refreshNow);
     const watch=()=>{
-      if(step!=='checking')return;
-      if(worker.state==='installed')staged(refreshNow);
-      else if(worker.state==='redundant')reg.waiting?staged(refreshNow):reply('failed');
+      // A waiting worker later becomes redundant as the next one installs.
+      // Its old Refresh now request must never apply to the next check.
+      if(pending()&&worker.state==='installing')return;
+      worker.removeEventListener('statechange',watch);
+      if(!pending())return;
+      if(worker.state==='redundant'&&!reg.waiting)return reply('failed');
+      staged(reg.waiting,request.refreshNow);
     };
     worker.addEventListener('statechange',watch);watch();
   }
@@ -134,7 +138,12 @@ window.FarmUpdates=(()=>{
       if(android)android.check(download);
       else if(ios)ios.postMessage({op:'release',args:[download?'download':'check']});
       else if(linux)linuxCheck().catch(()=>reply('failed'));
-      else if(web)browserCheck(refreshNow).catch(()=>reply('failed'));
+      else if(web){
+        const request=webRequest={refreshNow};
+        browserCheck(request).catch(()=>{
+          if(webRequest===request&&step==='checking')reply('failed');
+        });
+      }
       else reply('local');
     }catch{reply('failed');}
   }
@@ -218,6 +227,7 @@ window.FarmUpdates=(()=>{
   }
   function open(){
     opening=false;
+    if(webRequest)webRequest.refreshNow=false;
     // Staged packages and waiting workers can outlive several releases.
     if(!busy()&&(!ready()||android||web))check();
     render();
