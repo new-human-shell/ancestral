@@ -14,9 +14,10 @@ def run(browser):
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.add_init_script("""localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
         localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.'+'b'.repeat(32));
-        window.lines=[];
+        window.lines=[];window.accents=[];
         Object.defineProperty(window,'speechSynthesis',{value:{
-          getVoices:()=>[{lang:'en-US',localService:true}],speak:u=>lines.push(u.text),cancel:()=>{}
+          getVoices:()=>['en-US','en-GB'].map(lang=>({lang,localService:true})),
+          speak:u=>{lines.push(u.text);accents.push(u.voice.lang)},cancel:()=>{}
         }});
         window.SpeechSynthesisUtterance=class {constructor(text){this.text=text}};""")
     p.context.set_offline(True)
@@ -39,6 +40,13 @@ def run(browser):
     def room(key):
         p.tap(f'[data-visit={key}]')
 
+    def heard(index):
+        for _ in range(60):
+            if p.evaluate('n=>lines.at(n)?.includes("pillow")', index):
+                return
+            p.wait_for_timeout(50)
+        raise AssertionError('Missing spoken pillow clue')
+
     # Each level keeps its next idea. Repeating it doesn't advance the deck.
     caption = p.locator('#abc-caption')
     p.tap('[data-host=pig]')
@@ -49,7 +57,10 @@ def run(browser):
     p.tap('[data-host=pig]')
     expect(caption).to_contain_text('socks')
     p.tap('[aria-label="Next idea"]')
+    heard(-1)
     p.tap('[aria-label="Hear this idea again"]')
+    heard(-2)
+    assert p.evaluate('accents.slice(-2)') == ['en-GB', 'en-GB']
     assert p.evaluate('lines.at(-1)===lines.at(-2) && lines.at(-1).includes("pillow")')
     assert saved()['idea'] == 2
     p.tap('[aria-label="Previous idea"]')

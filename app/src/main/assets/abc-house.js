@@ -42,7 +42,7 @@ window.ABCHouse=(()=>{
     ['Hi! I’m Everly. Let’s play!','play']
   ]);
   // Fixed greetings are packaged, variable prompts use an installed local voice.
-  function speak(text){
+  function speak(text,preferBritish=false){
     stop();
     if(!dialog?.open||document.hidden||!text)return;
     const line=String(text).slice(0,500);
@@ -51,11 +51,12 @@ window.ABCHouse=(()=>{
     try{
       if(window.AncestralNative?.speakQuest){
         nativeSpeech=true;
-        AncestralNative.speakQuest('abc',line);
+        AncestralNative.speakQuest(preferBritish?'abcPig':'abc',line);
         return;
       }
       const synth=window.speechSynthesis;
-      const v=synth?.getVoices().find(v=>v.localService&&/^en[-_]/i.test(v.lang));
+      const local=synth?.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));
+      const v=(preferBritish&&local?.find(v=>/^en[-_]GB/i.test(v.lang)))||local?.[0];
       if(!v)return;
       const u=spoken=new SpeechSynthesisUtterance(line);
       u.voice=v;u.lang=v.lang;u.rate=.87;u.pitch=1.09;
@@ -111,6 +112,7 @@ window.ABCHouse=(()=>{
         }
         const clips=await load(language);
         if(id!==turn)return;
+        if(language.startsWith('pig-')&&!clips[word])return speak(word,true);
         const bytes=Uint8Array.from(atob(clips[word]),c=>c.charCodeAt(0));
         const buffer=await audio.decodeAudioData(bytes.buffer);
         if(id!==turn)return;
@@ -121,7 +123,13 @@ window.ABCHouse=(()=>{
         if(id!==turn)return;
         voice=null;
       }
-    }catch{if(id===turn)$('message').textContent='Tap a word to hear it again.';}
+    }catch{
+      if(id!==turn)return;
+      // A first visit can lose the network before the offline pack arrives.
+      const [pack,caption]=list[0]||[];
+      if(pack?.startsWith('pig-'))speak(caption,true);
+      else $('message').textContent='Tap a word to hear it again.';
+    }
   }
   const english=()=>['english',current()[1]],chinese=()=>['mandarin',current()[2]];
   function readLetter(index,row,prompt=false){

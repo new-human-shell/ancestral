@@ -8,7 +8,7 @@ The [standalone ABC House](https://ld0.org/abc-house/) opens straight to the yar
 
 **Age 3** opens the original games with the same tickets, drawings and saved rounds. Tap **Age 4** in the yard for a separate set of challenges. Each character can switch back at any time. Each house remembers the last age that player chose.
 
-Try finding a matching pair in the room with **Ideas**. At Age 3 there are 34 ideas, including the original ten. At Age 4 there are 32. A child might choose a pattern, show the part that repeats and predict what comes next. Use **Again** to hear the idea or the arrows to browse. The prompt waits while you look around.
+Try finding a matching pair in the room with **Ideas**. At Age 3 there are 34 ideas, including the original ten. At Age 4 there are 32. A child might choose a pattern, show the part that repeats and predict what comes next. Piggy speaks British English. All 34 ideas at Age 3 and 11 at Age 4 have offline recordings. For the remaining ideas the app prefers a local UK voice and uses another installed English voice if needed. Use **Again** to hear the idea or the arrows to browse. The prompt waits while you look around.
 
 Age 4 also asks children to work out how many carrots are missing, remember longer sound sequences, solve puppy riddles, build from silhouettes, echo a longer tune, compare changes in the garden and dress for two clues at once. The picture race offers a fourth choice in local play. The original multiplayer rules still apply to invitations.
 

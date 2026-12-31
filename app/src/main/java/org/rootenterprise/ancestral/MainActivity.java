@@ -231,10 +231,13 @@ public final class MainActivity extends Activity {
         private Locale selected;
         private int request;
 
-        // Korean lessons alternate their native reading and a gloss.
-        // Always reselect English before a non-Korean request.
         private boolean selectVoice() {
-            Locale desired = part.startsWith("abc-ko-") ? Locale.KOREA : Locale.US;
+            if (part.startsWith("abc-ko-")) return selectLocalVoice(Locale.KOREA);
+            if ("abcPig".equals(part) && selectLocalVoice(Locale.UK)) return true;
+            return selectLocalVoice(Locale.US);
+        }
+
+        private boolean selectLocalVoice(Locale desired) {
             if (desired.equals(selected)) return true;
             for (Voice voice : engine.getVoices()) {
                 if (!desired.equals(voice.getLocale()) || voice.isNetworkConnectionRequired()
@@ -309,7 +312,7 @@ public final class MainActivity extends Activity {
 
     private final class LocalStore {
         @JavascriptInterface public void speakQuest(String part, String text) {
-            if (part == null || (!"court".equals(part) && !"abc".equals(part)
+            if (part == null || (!"court".equals(part) && !"abc".equals(part) && !"abcPig".equals(part)
                     && !part.matches("abc-(?:ko|en)-[1-9][0-9]{0,9}"))) return;
             if (part.startsWith("abc") && (text == null || text.length() > 500)) return;
             if (text == null || text.length() > 3000

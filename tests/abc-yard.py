@@ -65,10 +65,10 @@ def run(browser):
     p.tap('[data-host=pig]')
     expect(p.locator('#abc-caption')).to_contain_text('pink')
     for _ in range(60):
-        if p.evaluate('!!ABCSounds.directions'):
+        if p.evaluate("!!ABCSounds['pig-3']"):
             break
         p.wait_for_timeout(50)
-    assert p.evaluate('Object.keys(ABCSounds.directions).length')==21
+    assert p.evaluate("Object.keys(ABCSounds['pig-3']).length")==34
     room('trace')
     expect(p.locator('[data-room=cats]')).to_have_accessible_name('Cutie Sort')
     expect(p.locator('[data-room=cats] b')).to_have_text('Cutie Sort')

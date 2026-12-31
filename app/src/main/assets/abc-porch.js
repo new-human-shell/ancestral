@@ -43,6 +43,8 @@ window.ABCPorch=(()=>{
     puppies:['Puppies',null,'wave','Listen to the question. Tap a picture to hear more about it.'],
     dress:['Dress up',null,'pig','Tap the clothes to try them on!']
   };
+  // The band uses the original wording. A third field gives Piggy's caption
+  // when her recording uses a different word or spelling.
   const ideas=[
     ['Can you find something pink in your room?', 'cats'],
     ['Touch your nose. Now touch two knees!', 'count'],
@@ -55,18 +57,17 @@ window.ABCPorch=(()=>{
     ['Pick a sound. Can someone else make it too?', 'find'],
     ['Find two things that roll. Try a sock!', 'build']
   ];
-  // The first ten lines have recordings in abc-directions. Mix in fresh
-  // hunts right away, without asking a child to work through ten old ones.
+  // Mix in hunts right away, keeping the original ten in the rotation.
   const hunts=[
     ['Point to something round. Can you trace its edge in the air?', 'trace'],
     ['Find a sock that has lost its friend.', 'twins'],
     ['Show me something softer than your shoe.', 'dress'],
-    ['Make a tiny bed for a toy with a washcloth.', 'build'],
+    ['Make a tiny bed for a toy with a washcloth.', 'build', 'Make a tiny bed for a toy with a flannel.'],
     ['Can you find a picture of an animal in a book?', 'find'],
     ['Pretend your hand is a puppy. Where will it nap?', 'puppies'],
     ['Count the legs on a chair. Point to each one!', 'count'],
     ['Tap a tune on your knees for a toy to dance to.', 'music'],
-    ['Find something with stripes. What colors do you see?', 'cats'],
+    ['Find something with stripes. What colors do you see?', 'cats', 'Find something with stripes. What colours do you see?'],
     ['Where would a tiny ant hide at your picnic?', 'picnic'],
     ['Can you curl up like a seed and grow into a flower?', 'garden'],
     ['Find a book with a big letter on the front.', 'trace'],
@@ -75,10 +76,10 @@ window.ABCPorch=(()=>{
     ['What is the quietest sound in this room?', 'find'],
     ['Make a funny face. Can someone copy you?', 'twins'],
     ['Find a toy smaller than your hand.', 'count'],
-    ['Give a stuffed animal a little blanket.', 'puppies'],
+    ['Give a stuffed animal a little blanket.', 'puppies', 'Give a soft toy a little blanket.'],
     ['Can you hum like a sleepy bee?', 'music'],
     ['Find two shoes that belong to the same person.', 'twins'],
-    ['What color is your favorite shirt?', 'dress'],
+    ['What color is your favorite shirt?', 'dress', 'What colour is your favourite shirt?'],
     ['Can you spot a square? Point to its corners.', 'trace'],
     ['Pick a toy to sit beside you for a story.', 'picnic'],
     ['Point to something as green as a leaf.', 'garden']
@@ -96,7 +97,7 @@ window.ABCPorch=(()=>{
     ['Pretend to plant a seed. Show how it grows after one drop, then three drops!', 'garden'],
     ['Make a silly outfit for a toy. Change one thing. Can someone spot the change?', 'dress'],
     ['Make a quiet sound, then a loud one. Can you do them in reverse?', 'music'],
-    ['Find two things the same color but different shapes. Name both shapes.', 'cats'],
+    ['Find two things the same color but different shapes. Name both shapes.', 'cats', 'Find two things the same colour but different shapes. Name both shapes.'],
     ['Pick a book. Find the same letter on two different pages.', 'trace'],
     ['Find a toy with legs. Does it have more legs than you? Count to check.', 'puppies'],
     ['Line up three toys. Which one is in the middle? Switch it with the first one.', 'count'],
@@ -109,10 +110,10 @@ window.ABCPorch=(()=>{
     ['Find two shirts. Which has longer sleeves? Put the sleeves side by side.', 'dress'],
     ['Put a toy between two shoes. Can you move the shoes so the toy is outside?', 'build'],
     ['Pick two toys. Say their names slowly. Do they start with the same sound?', 'trace'],
-    ['Count the pillows on the couch. Show that number on your fingers.', 'count'],
+    ['Count the pillows on the couch. Show that number on your fingers.', 'count', 'Count the pillows on the sofa. Show that number on your fingers.'],
     ['Make a puppy sound. Now make it softer each time until the puppy is asleep.', 'puppies'],
     ['Find something with a pattern. What part repeats? What would come next?', 'cats'],
-    ['Listen for two sounds. Which one seems farther away?', 'find'],
+    ['Listen for two sounds. Which one seems farther away?', 'find', 'Listen for two sounds. Which one seems further away?'],
     ['Find a sock and a towel. Which would make a better blanket for a big toy? Why?', 'picnic'],
     ['Tap your head, then your toes. Can someone copy you backwards?', 'twins'],
     ['Point to something taller than you. Now find something shorter than your knee.', 'garden']
@@ -199,8 +200,10 @@ window.ABCPorch=(()=>{
       clearTip();
       const next=Number.isSafeInteger(book.idea)&&book.idea>=0?book.idea:0;
       const index=(next+deck.length+offset)%deck.length;
-      const pair=deck[index],[line,target]=pair;
-      if(ideas.includes(pair))tools.say(['directions',line]);
+      const pair=deck[index],[original,target,british=original]=pair;
+      const band=ABCHouse.bts(),line=band?original:british;
+      if(!band)tools.say([deck===missions?'pig-4':'pig-3',line]);
+      else if(ideas.includes(pair))tools.say(['directions',line]);
       else tools.speak(line);
       caption.replaceChildren(line,replay);
       caption.hidden=false;
