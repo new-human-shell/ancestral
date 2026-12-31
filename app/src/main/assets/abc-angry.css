@@ -15,8 +15,9 @@
 }
 #abc-house[data-edition=btsHouse] .ah-pages+#abc-choices:not(.ah-puzzles):has([data-visit=angry]) button{grid-column:auto}
 #abc-house .ah-pages+#abc-choices [data-visit=angry]{background:linear-gradient(160deg,#ba83ff,#6637b8);--base:#452879;color:white}
-.ah-pages+#abc-choices [data-visit=angry] svg:first-child{transform:translate(-12%,3%) rotate(-14deg)}
-.ah-pages+#abc-choices [data-visit=angry] svg+svg{width:44%;height:51%;left:60%;top:-7%;transform:rotate(12deg)}
+.ah-pages+#abc-choices [data-visit=angry] canvas{transform:translate(-12%,3%) rotate(-14deg)}
+.ah-pages+#abc-choices [data-visit=angry] canvas+svg{width:44%;height:51%;left:60%;top:-7%;transform:rotate(12deg)}
+#abc-house canvas[data-head]{image-rendering:auto;pointer-events:none;filter:drop-shadow(0 2px 1px #210d3a75)}
 .ah-pages+#abc-choices [data-visit=angry] b{text-shadow:0 2px #5e339b}
 #abc-house[data-activity=angry] .abc-top{display:none}
 #abc-house[data-activity=angry] #abc-studio{grid-row:1/-1}
@@ -66,6 +67,7 @@
   background:#fff8e9;border:3px solid #ffe29c;border-radius:50%;box-shadow:0 0 0 3px #392241,0 8px 14px #3314347d,inset 0 -4px 6px #8732622b;padding:5%
 }
 #abc-angry .ab-mission img{padding:0}
+#abc-angry .ab-mission canvas{width:clamp(54px,14cqh,128px);height:auto;transform:rotate(-6deg)}
 #abc-angry .ab-bottom{padding:0 clamp(5px,1.7vmin,18px) clamp(9px,2vmin,18px);background:linear-gradient(#100e23,#241835)}
 #abc-angry .ab-tip{text-align:center;display:grid;place-items:center;min-height:2.75em;color:#fff0b5;font-size:clamp(13px,3.6vmin,21px);text-wrap:balance}
 #abc-angry .ab-team{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,10px);max-width:900px;margin:auto}
@@ -76,8 +78,9 @@
 }
 #abc-angry .ab-team span{width:min(87%,11.5vmin,88px);position:relative;aspect-ratio:1;display:block}
 #abc-angry .ab-team img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;pointer-events:none}
+#abc-angry .ab-team canvas{display:block;width:100%;height:100%;transform:translate(-4%,-2%) scale(1.12)}
 #abc-angry .ab-team svg{
-  width:53%;height:53%;position:absolute;bottom:-3%;right:-9%;padding:1px;
+  width:45%;height:45%;position:absolute;top:-6%;right:-8%;padding:1px;
   box-sizing:border-box;background:#fff6ed;border-radius:50%;box-shadow:0 2px #392658
 }
 #abc-angry .ab-team b{display:block;line-height:1.05;text-align:center;max-width:100%}
@@ -122,7 +125,7 @@
 }
 @media(max-height:520px) and (orientation:landscape){
   #abc-angry .ab-top{padding-block:3px 6px}
-  #abc-angry .ab-team button{flex-direction:row;gap:3px;font-size:clamp(10px,1.9vw,14px);padding:0}
+  #abc-angry .ab-team button{flex-direction:row;gap:5px;font-size:clamp(10px,1.9vw,14px);padding:2px 0}
   #abc-angry .ab-team b{max-width:49%}
   #abc-angry .ab-team span{width:min(41%,9.2vh)}
   #abc-angry .ab-tip{min-height:2.1em}
@@ -171,7 +174,8 @@
   width:100%;flex-direction:column;margin:0;gap:4px;padding:5px 1px;
   font-size:clamp(12px,3.4vmin,16px);background:#f2e9ff;
 }
-#abc-angry .ab-photo-grid img{width:clamp(42px,14vmin,72px);max-width:94%;height:auto;aspect-ratio:1;border-radius:50%;pointer-events:none}
+#abc-angry .ab-photo-grid :is(canvas,img){width:clamp(42px,14vmin,72px);max-width:94%;height:auto;aspect-ratio:1;pointer-events:none}
+#abc-angry .ab-photo-grid img{border-radius:50%}
 #abc-angry .ab-photo-grid button+button{margin-top:6px;background:#ffd5dd;min-height:40px}
 #abc-angry .ab-crop{display:grid;align-items:center;justify-items:center;gap:18px;padding:6px 0}
 #abc-angry .ab-crop canvas{

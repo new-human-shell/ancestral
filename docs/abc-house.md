@@ -36,7 +36,9 @@ The dotted arc stops at the first obstacle. After a miss, the faint dots show yo
 
 Anyone can break the supports and set off speakers. Each special prop needs its matching member. Hit one and nearby matches can go with it. Try Jung Kook for microwaves, RM for mint chocolate, Jin for ghosts, SUGA for horror movies, j-hope for cockroaches, Jimin for roller coasters and V for bitter coffee. These pairings play on [Jung Kook’s interview](https://www.youtube.com/watch?v=e_3ZIVCFAYE), the [mint chocolate debate](https://sbsstar.net/article/N1005157186/who-are-team-mint-chocolate-in-bts), [barista episode](https://sbsstar.net/article/N1004680576/bts-becomes-barista-of-the-day) and [group Q&A](https://www.koreaboo.com/lists/bts-members-scared-responded/).
 
-All seven are reusable. The first clear of each of 12 stages earns three tickets. Use **Watch in slow motion** to pause or scrub through the winning shot. **Replay** starts another attempt to improve your star rating. Tap the stage name to jump to a different puzzle. **Photos** lets you choose and crop your own pictures for the launcher. The cropped pictures stay on this device for the current player. **Reset** under a photo restores the musical mascot.
+All seven are reusable. The first clear of each of 12 stages earns three tickets. Use **Watch in slow motion** to pause or scrub through the winning shot. **Replay** starts another attempt to improve your star rating. Tap the stage name to jump to a different puzzle.
+
+All seven member photos come with the game and work offline. **Photos** lets you choose and crop your own pictures for the launcher. The cropped pictures stay on this device for the current player. **Reset** under a custom photo restores that member’s original photograph.
 
 ## One more hand
 

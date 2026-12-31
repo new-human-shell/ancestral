@@ -16,9 +16,11 @@ def run(browser):
     ev = p.evaluate
     stage = p.locator('.ab-canvas')
     face = p.locator('.ab-team [data-member=jk] img')
+    original = p.locator('.ab-team [data-member=jk] canvas[data-head=jk]')
 
     def enter():
         ev("ABCHouse.open('btsHouse')")
+        expect(p.locator('[data-visit=angry] canvas[data-head=jk]')).to_be_visible()
         p.tap('[data-visit=angry]')
         p.clock.run_for(60)
         expect(stage).to_be_visible()
@@ -54,8 +56,18 @@ def run(browser):
     abc()
     enter()
     assert p.locator('.ab-team button').count() == 7
-    mascot = face.get_attribute('src')
-    assert mascot.startswith('data:image/svg+xml')
+    # data-head is set after the offline sheet has decoded and the cutout has drawn.
+    ids = ['rm', 'jin', 'suga', 'hope', 'jimin', 'v', 'jk']
+    expect(p.locator('.ab-team [data-head]')).to_have_count(7)
+    for member in ids:
+        button = p.locator(f'.ab-team [data-member={member}]')
+        expect(button.locator('canvas')).to_have_attribute('data-head', member)
+        button.tap()
+        expect(p.locator('.ab-mission canvas')).to_have_attribute('data-head', member)
+    p.tap('[data-ab=photos]')
+    expect(p.locator('.ab-photo-grid [data-head]')).to_have_count(7)
+    assert p.locator('.ab-photo-grid canvas').evaluate_all('cs=>cs.map(c=>c.dataset.head)') == ids
+    back()
     p.tap('[data-ab=levels]')
     assert p.locator('.ab-list button').count() == 12
     back()
@@ -141,7 +153,7 @@ def run(browser):
         if cancel:
             back()
             expect(p.locator('.ab-photo-grid')).to_be_visible()
-            assert face.get_attribute('src') == mascot
+            expect(original).to_have_count(1)
         else:
             p.get_by_role('button', name='Use photo').tap()
     back()
@@ -161,17 +173,17 @@ def run(browser):
     assert book()['angry']['stage'] == 11 and book()['tickets'] == 3
     ev("ABCHouse.close(); FarmKin.start('luna')")
     enter()
-    assert face.get_attribute('src') == mascot
+    expect(original).to_be_visible()
     assert not book()['tickets'] and not any(book()['angry']['best'])
     ev("ABCHouse.close(); FarmKin.start('jason')")
     enter()
     assert face.get_attribute('src') == custom
     p.tap('[data-ab=photos]')
-    p.tap('[aria-label="Restore mascot for Jung Kook"]')
+    p.tap('[aria-label="Restore original photo for Jung Kook"]')
     back()
     p.tap('[data-ab=back]')
     p.tap('[data-visit=angry]')
-    assert face.get_attribute('src') == mascot
+    expect(original).to_be_visible()
     assert not errors, errors
     p.close()
 

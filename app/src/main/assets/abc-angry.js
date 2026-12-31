@@ -3,7 +3,7 @@
 'use strict';
 window.AngryBTS=(()=>{
   const E=AngryStage;
-  const names=['RM','Jin','SUGA','j-hope','Jimin','V','Jung Kook'];
+  const names=BTSHouse.names.slice(0,7);
   const props=['Mint chocolate','Ghost','Horror movie','Cockroach','Roller coaster','Bitter coffee','Microwave'];
   const colors=BTSHouse.colors;
   const symbols={
@@ -14,7 +14,66 @@ window.AngryBTS=(()=>{
     levels:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
   };
   const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[key]+'"/></svg>';
-  const tile=paged=>paged?'<span>'+BTSHouse.avatar(6)+targetArt(6)+'</span><b>Angry BTS</b>':'<span>'+BTSHouse.avatar(6)+'</span><b>Angry BTS</b><span>'+targetArt(6)+'</span>';
+  // Centre, square size and cut line in the original 1455 × 1536 sticker sheet.
+  // The sheet is arranged by row, not in the order of the member buttons.
+  const heads={
+    suga:[250,343,450,'M99 368 Q72 333 75 289 Q69 202 135 160 Q202 111 248 143 Q256 125 285 138 Q385 151 421 250 Q433 277 417 359 L404 410 Q396 435 363 440 Q341 496 319 511 L252 550 Q190 570 157 526 Q126 488 115 454 Q88 431 99 368Z'],
+    hope:[714,337,426,'M584 359 Q518 270 596 187 Q623 130 709 150 Q759 129 783 143 Q869 191 873 274 Q875 299 860 324 Q883 350 844 399 L816 409 Q803 469 771 498 Q699 554 653 529 Q584 471 585 411Z'],
+    v:[1134,334,450,'M973 351 Q945 265 999 178 Q1033 108 1171 125 Q1256 142 1291 210 Q1324 286 1281 386 L1251 428 L1224 425 L1200 477 L1143 528 Q1044 565 1021 530 Q968 422 973 351Z'],
+    jk:[496,780,436,'M347 822 Q300 730 336 669 Q367 593 459 582 Q558 558 618 609 Q687 660 668 767 L651 798 Q661 846 647 883 Q633 918 605 960 Q589 1019 444 936 Q425 927 406 876 Q365 868 347 822Z'],
+    rm:[846,774,448,'M693 785 L679 698 Q690 616 776 582 Q820 565 842 570 Q873 552 885 572 Q913 562 921 594 Q956 592 985 632 Q1027 698 1000 777 Q1025 797 987 853 Q976 877 955 870 Q945 916 924 930 L890 963 L851 984 L814 984 Q740 955 719 875 Q692 863 693 831 Q680 800 693 785Z'],
+    jimin:[243,1121,458,'M96 1100 Q58 1006 138 939 Q187 901 221 916 Q293 883 357 946 Q428 1008 382 1122 Q390 1177 346 1211 Q315 1319 218 1337 Q173 1339 128 1249 L112 1195 Q81 1178 96 1100Z'],
+    jin:[1129,1115,444,'M961 1120 Q934 1000 1029 941 Q1091 897 1119 928 Q1158 875 1248 951 Q1336 1033 1287 1169 L1256 1238 L1242 1239 Q1191 1321 1113 1324 Q1038 1306 1001 1224 Q956 1213 961 1120Z']
+  };
+  // Load only when BTS House opens. Keep small textures, never a player's photos.
+  let stickers;
+  async function loadStickers(){
+    const sheet=new Image(),frames={};
+    sheet.src='art/abc-angry.webp';
+    await sheet.decode();
+    for(const [key,[x,y,size,outline]] of Object.entries(heads)){
+      const face=document.createElement('canvas');
+      face.width=face.height=256;
+      const c=face.getContext('2d'),path=new Path2D(outline);
+      c.translate(128,128);c.scale(256/size,256/size);c.translate(-x,-y);
+      c.strokeStyle='#fff';c.lineWidth=16;c.lineJoin='round';c.stroke(path);
+      c.clip(path);c.imageSmoothingQuality='high';
+      c.drawImage(sheet,0,0);
+      frames[key]=face;
+    }
+    return frames;
+  }
+  function portrait(i,src,ready){
+    if(src){
+      const img=new Image();
+      img.alt='';img.draggable=false;
+      img.onload=ready;
+      img.src=src;
+      return img;
+    }
+    const face=document.createElement('canvas'),key=BTSHouse.ids[i];
+    face.width=face.height=256;
+    face.setAttribute('aria-hidden','true');
+    stickers??=loadStickers();
+    stickers.then(frames=>{
+      face.getContext('2d').drawImage(frames[key],0,0);
+      face.dataset.head=key;
+      ready?.();
+    },()=>{
+      stickers=null;
+      const c=face.getContext('2d');
+      c.fillStyle=colors[i];c.font='bold 45px sans-serif';c.textAlign='center';
+      c.fillText(names[i],128,145,244);
+      ready?.();
+    });
+    return face;
+  }
+  function tile(button,paged){
+    const i=BTSHouse.index('jk');
+    button.innerHTML=paged?'<span>'+targetArt(i)+'</span><b>Angry BTS</b>':
+      '<span></span><b>Angry BTS</b><span>'+targetArt(i)+'</span>';
+    button.firstChild.prepend(portrait(i));
+  }
   const url=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   const stars=(n,i)=>!n?0:n<=E.levels[i][1]?3:n<=E.levels[i][1]+2?2:1;
   function mount(host,book,save){
@@ -38,13 +97,12 @@ window.AngryBTS=(()=>{
     const canvas=$('.ab-canvas'),tip=$('.ab-tip'),count=$('.ab-count');
     const owner=FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
     const photoKey=i=>'angry-bts.photo.v1.'+owner+'.'+i;
-    const defaults=names.map((_,i)=>url(BTSHouse.avatar(i).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')));
-    const faces=defaults.map((def,i)=>{
+    const faces=names.map((_,i)=>{
       try{
         const src=localStorage.getItem(photoKey(i));
         if(src?.startsWith('data:image/jpeg;base64,'))return src;
       }catch{}
-      return def;
+      return null;
     });
     const old=book.angry;
     const best=E.levels.map((_,i)=>Number.isSafeInteger(old?.best?.[i])&&old.best[i]>0?old.best[i]:0);
@@ -95,10 +153,13 @@ window.AngryBTS=(()=>{
       film=null;panel.classList.remove('ab-watching');
       $('[data-ab=slow]').focus({preventScroll:true});render();
     }
+    function redraw(){if(root.isConnected)render();}
     function image(src){
-      const img=new Image();img.onload=()=>{if(root.isConnected)render();};img.src=src;return img;
+      const img=new Image();img.onload=redraw;img.src=src;return img;
     }
-    const images=faces.map(image),targets=names.map((_,i)=>image(url(targetArt(i))));
+    // Use the same texture for the member button, launch and slow-motion replay.
+    const images=faces.map((src,i)=>portrait(i,src,redraw));
+    const targets=names.map((_,i)=>image(url(targetArt(i))));
     const art=painter(canvas,images,targets);
     function soundButton(){
       foley.mute(!sound);
@@ -119,8 +180,8 @@ window.AngryBTS=(()=>{
       if(stage.ball||won)return;
       id=i;v=drag=null;status();
       const mission=$('.ab-mission');
-      mission.firstChild.innerHTML='<img alt=""><span>→</span>'+targetArt(id);
-      mission.querySelector('img').src=faces[id];
+      mission.firstChild.innerHTML='<span>→</span>'+targetArt(id);
+      mission.firstChild.prepend(portrait(id,faces[id]));
       mission.querySelector('b').textContent=names[id]+' vs. '+props[id];
       const par=E.levels[level][1];
       mission.lastChild.textContent='★★★  in '+par+' shot'+(par===1?'':'s');
@@ -133,14 +194,15 @@ window.AngryBTS=(()=>{
       const b=document.createElement('button');
       b.style.setProperty('--member',colors[i]);b.setAttribute('aria-label',name+' · '+props[i]);
       b.dataset.member=BTSHouse.ids[i];
-      b.innerHTML='<span><img alt="" draggable="false">'+targetArt(i)+'</span><b>'+name+'</b>';
-      b.firstChild.firstChild.src=faces[i];
+      b.innerHTML='<span>'+targetArt(i)+'</span><b>'+name+'</b>';
+      b.firstChild.prepend(images[i]);
       b.onclick=()=>{if(!stage.ball){choose(i);foley.play('pick');}};
       team.append(b);
     }
     function photo(i,src){
-      faces[i]=src||defaults[i];images[i]=image(faces[i]);
-      team.children[i].querySelector('img').src=faces[i];
+      faces[i]=src;
+      const next=portrait(i,src,redraw);
+      images[i].replaceWith(next);images[i]=next;
       try{if(src)localStorage.setItem(photoKey(i),src);else localStorage.removeItem(photoKey(i));}catch{}
     }
     const debris={
@@ -955,12 +1017,19 @@ window.AngryBTS=(()=>{
     }
     function note(x,y,i,angle){
       c.save();c.translate(x,y);
-      const r=E.radius;
+      const r=E.radius,img=images[i];
+      if(img instanceof HTMLCanvasElement){
+        // Leave the cutout silhouette visible as the head spins.
+        const half=r+5;
+        c.rotate(angle);
+        c.drawImage(img,-half,-half,2*half,2*half);
+        c.restore();
+        return;
+      }
       dot(0,0,r+2,colors[i],ink,3);
       dot(0,0,r-2,milk);
       c.save();c.beginPath();c.arc(0,0,r-2,0,Math.PI*2);c.clip();
       c.rotate(angle);
-      const img=images[i];
       if(img.complete&&img.naturalWidth)c.drawImage(img,1-r,1-r,2*r-2,2*r-2);
       c.restore();
       // Light is fixed in the scene even while the enamel rotates.
@@ -1108,17 +1177,16 @@ window.AngryBTS=(()=>{
       const input=find('input');
       names.forEach((name,i)=>{
         const tile=document.createElement('div');
-        tile.innerHTML='<button type="button"><img alt="" draggable="false"></button>';
+        tile.innerHTML='<button type="button"></button>';
         const pick=tile.firstChild;
-        pick.firstChild.src=faces[i];
-        pick.append(name);
+        pick.append(portrait(i,faces[i]),name);
         pick.setAttribute('aria-label','Choose photo for '+name);
         pick.onclick=()=>{member=i;input.click()};
-        if(faces[i].startsWith('data:image/jpeg')){
+        if(faces[i]){
           const reset=document.createElement('button');
           reset.type='button';
           reset.textContent='Reset';
-          reset.setAttribute('aria-label','Restore mascot for '+name);
+          reset.setAttribute('aria-label','Restore original photo for '+name);
           reset.onclick=()=>{member=i;apply(i,null);gallery()};
           tile.append(reset);
         }

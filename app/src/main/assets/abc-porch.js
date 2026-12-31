@@ -357,7 +357,7 @@ window.ABCPorch=(()=>{
       if(band&&window.AngryBTS){
         const tile=document.createElement('button');
         tile.dataset.visit='angry';tile.type='button';tile.setAttribute('aria-label','Angry BTS');
-        tile.innerHTML=AngryBTS.tile(paged);
+        AngryBTS.tile(tile,paged);
         tile.onclick=()=>visit('angry');
         board.prepend(tile);
       }
