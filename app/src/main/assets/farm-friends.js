@@ -8,7 +8,7 @@ window.FarmFriends=(()=>{
     ['jing','Jing','Nov 3','You remembered the exact day.','I love you. You’re the best thing ever.'],
     ['eran','Eran','Oct 1','I’m keeping this note forever.','I love you. You’re the best thing ever.'],
     ['bagel','Bagel','Sep 22','Just got home. My cheeks still hurt from laughing.','I love you, you’re the best thing ever.'],
-    ['kite','Yucheng','Aug 18','can u send me a pic from where u sit at breakfast? with all the stuff on the table pls','i love u. ur the best thing ever'],
+    ['kite',FarmPeople.profile('kite').first,'Aug 18','can u send me a pic from where u sit at breakfast? with all the stuff on the table pls','i love u. ur the best thing ever'],
     ['debbie','Debbie','Aug 15','I just read the last page.','I love you, you’re the best thing ever.'],
     ['sakura','Bagel · 月','Aug 4','Did you see 月 on the way back?','Look up. There’s another one.']
   ].map(([id,name,day,first,last])=>({id,name,day:day+', 2026',portrait:id,first,last}));
@@ -406,7 +406,7 @@ window.FarmFriends=(()=>{
         html+='<time>'+date+'</time>'+(c.first?'<p>'+esc(c.first)+'</p>':'')+'<p>'+esc(c.last)+'</p>';
         for(const m of messages){
           if(m.day!==date){date=m.day;html+='<time>'+esc(date)+'</time>';}
-          if(!m.body&&!m.mine&&c.id==='kite'){html+='<small class="fb-recall">Yucheng recalled a message</small>';continue;}
+          if(!m.body&&!m.mine&&c.id==='kite'){html+='<small class="fb-recall">'+esc(c.name)+' recalled a message</small>';continue;}
           html+='<p'+(m.mine?' class="mine"':'')+'>'+esc(m.body)+'</p>';
         }
         const sent=messages.at(-1)?.mine;

@@ -9,7 +9,7 @@ window.FarmSixFinal=(()=>{
     red='#f76965',wine='#83365a',white='#fffbea';
   const names={...FarmSixGuests.names,
     jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'YHWH',
-    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Yucheng',
+    judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:FarmPeople.profile('kite').first,
     stokes:'Stokes',molly:'Molly',sarah:'Sarah',dante:'Dante',cindy:'Cindy',overton:'Overton',deputy:'Deputy'
   };
   const healers=['mei','luna','mark','susie','judy','cindy'];

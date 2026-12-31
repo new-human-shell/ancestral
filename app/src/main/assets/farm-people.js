@@ -55,7 +55,7 @@ window.FarmPeople=(()=>{
     jing:{first:'Jing',family:'Lin',native:'林静',aliases:['Raven Lin'],study:{city:'shanghai',school:'Unidentified Shanghai college',start:2018,end:2022,major:'Philosophy',estimated:true}},
     mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['mei-father','mei-mother'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
-    kite:{first:'Yucheng',family:'Sun',native:'孙语筝',aliases:['Kite'],personality:'INTP-T',born:20030917,
+    kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',aliases:['Kite'],personality:'INTP-T',born:20030917,
       home:{city:'christchurch',place:'Christchurch, New Zealand'},
       study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},

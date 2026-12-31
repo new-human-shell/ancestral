@@ -6,7 +6,7 @@ window.FarmReconnections=(()=>{
   const core=new Set(['jason','mei','luna','ramya','mark','susie']);
   // People Jason explicitly recognizes, across their different scenes.
   const known={avery:'Avery',debbie:'Debbie',bagel:'Bagel',erin:'Erin',breezy:'Breezy',
-    emily:'Emily',isha:'Isha',leda:'Leda',john:'John',kite:'Yucheng','daniel-sneezer':'Daniel Sneezer'};
+    emily:'Emily',isha:'Isha',leda:'Leda',john:'John',kite:FarmPeople.profile('kite').first,'daniel-sneezer':'Daniel Sneezer'};
   function familiar(key){
     if(FarmLife.role!=='jason')return '';
     return Object.hasOwn(known,key)?known[key]:FarmCoffee.contactName(key);

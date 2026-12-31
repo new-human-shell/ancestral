@@ -19,7 +19,7 @@ window.FarmCards=(()=>{
     if(Array.isArray(entries))for(const row of entries){
       if(!row||typeof row.key!=='string'||typeof row.name!=='string')continue;
       const key=canonical(row.key);
-      if(!rows.has(key))rows.set(key,{...row,key,name:key==='kite'&&row.name==='Kite'?FarmPeople.profile(key).first:FarmCoffee.contactName(key)||row.name});
+      if(!rows.has(key))rows.set(key,{...row,key,name:key==='kite'?FarmPeople.profile(key).first:FarmCoffee.contactName(key)||row.name});
     }
     if(includeFamiliar)for(const row of FarmReconnections.met())if(!rows.has(row.key))rows.set(row.key,row);
     return [...rows.values()];

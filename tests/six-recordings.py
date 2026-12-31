@@ -24,10 +24,15 @@ def run(browser):
     buttons=p.locator('.six-chapters [data-chapter^="listen-"]')
     labels=buttons.all_text_contents()
     assert len(set(labels))==len(ids)==len(labels)
-    assert labels[:8]==['Jason','Jarrod','Mei Mei','Ramya','Luna','GPT','YHWH','Yucheng'],labels
+    assert labels[:8]==['Jason','Jarrod','Mei Mei','Ramya','Luna','GPT','YHWH','Yuzheng'],labels
     assert ids[-2:]==['mullis','pearson'] and labels[-2:]==['Jason Mullis','Jason Pearson']
     left,right=[buttons.nth(i).bounding_box() for i in (-2,-1)]
     assert left['y']==right['y'] and left['x']<right['x'],(left,right)
+    search=p.get_by_label('Find a recording')
+    for name in ['Yuzheng','Yuzheng Sun','孙语筝','Kite']:
+        search.fill(name)
+        assert p.locator('[data-chapter^="listen-"]:visible').all_text_contents()==['Yuzheng'],name
+    search.fill('')
     for id in ids:
         p.locator('[data-chapter=listen-'+id+']').tap()
         if id=='jason':

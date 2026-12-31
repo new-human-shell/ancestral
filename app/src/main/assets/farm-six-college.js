@@ -32,9 +32,9 @@ window.FarmSixCollege=(()=>{
       stops:['Dining hall','Clinic','Lab','West radio','South radio'],patrol:14}
   };
   const food=campus=>({campus,orders:[[1,'meal']],reply:'Elwood   ·   Thanks. The tape kept slipping. I saved the last ten seconds of your friend’s part. Keep the recorder; we can find a way to make a clean copy.'});
-  // Start years use the story calendar. Yucheng's four years are explicitly
+  // Start years use the story calendar. Yuzheng's four years are explicitly
   // 2023–27, and Luna's is a possible future, not an assigned college.
-  const kite=FarmPeople.profile('kite').study;
+  const {first:yuzheng,family,study:kite}=FarmPeople.profile('kite');
   const routes={
     jason:{name:'Jason',start:2005,major:'Physics, math and philosophy',track:'Guitar',
       arrival:'Jarrod? I heard you count us in. That’s Walker Hall. I’m in Boone. Is that the pay phone ringing?',terms:[
@@ -83,15 +83,15 @@ window.FarmSixCollege=(()=>{
     luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
     yhwh:{name:'YHWH',major:'Creation',track:'Rain',school:'The End of Education',void:true},
-    kite:{name:'Yucheng',full:'Yucheng Sun',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
+    kite:{name:yuzheng,full:yuzheng+' '+family,start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message? I can hear a guitar coming from that pay phone.',terms:[
       food('ilam'),
-      {campus:'ilam',ask:'Yucheng   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
+      {campus:'ilam',ask:yuzheng+'   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',
         orders:[[4,'sample','Step','Ring','112212'],[2,'mix',11]],reply:'Elwood   ·   It kept ringing after you stopped.'},
-      {campus:'ilam',ask:'Yucheng   ·   That’s resonance. Let’s check the frequency at Rutherford.',
+      {campus:'ilam',ask:yuzheng+'   ·   That’s resonance. Let’s check the frequency at Rutherford.',
         orders:[[3,'guard',25],[5,'sample','A','E','2112211']],reply:'Jake   ·   I thought you were an engineer.'},
-      {campus:'ilam',ask:'Yucheng   ·   I am. I wanted to study theoretical physics. Nobody has to walk across a theoretical bridge.',
-        orders:[[2,'mix',7],[4,'sample','Soft','Loud','1221211']],reply:'Yucheng   ·   You can cross now. One at a time.'}
+      {campus:'ilam',ask:yuzheng+'   ·   I am. I wanted to study theoretical physics. Nobody has to walk across a theoretical bridge.',
+        orders:[[2,'mix',7],[4,'sample','Soft','Loud','1221211']],reply:yuzheng+'   ·   You can cross now. One at a time.'}
     ]},
     jing:{name:'Jing',full:'Jing • 静',start:2018,major:'Philosophy',track:'Bell',
       arrival:'I know this bridge. I used to call home from the booth on the other side. Let me see if the tape has a message for me.',terms:[
@@ -158,8 +158,8 @@ window.FarmSixCollege=(()=>{
       'Ramya   ·   I know where you are. Stay there.'],
     yhwh:[4,'The glasshouse','YHWH folds the promise small enough to fit under the flowerpot.',
       'YHWH   ·   I said I’d come back and water it. Here I am.'],
-    kite:[4,'The footbridge','Yucheng puts two fingers on a bolt in the railing. A bike goes by.',
-      'Yucheng   ·   Here. You can feel it ring all the way through the steel.'],
+    kite:[4,'The footbridge',yuzheng+' puts two fingers on a bolt in the railing. A bike goes by.',
+      yuzheng+'   ·   Here. You can feel it ring all the way through the steel.'],
     jing:[2,'Lecture hall','Jing waits until the lecture hall empties. She has the question in her hand.',
       'Jing   ·   Do you have a minute? I never got to ask you this.'],
     susie:[2,'Wilson Library','Susie writes the name of the beach under the answer. She knows the exact spot.',

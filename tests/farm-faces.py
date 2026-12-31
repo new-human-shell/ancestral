@@ -107,11 +107,11 @@ def run(browser):
     assert 'Beijing, China' in body()
     snap('beijing')
     tap('[data-faces-all]')
-    for query in ['Kite','Yucheng Sun','孙语筝']:
+    for query in ['Kite','Yuzheng Sun','孙语筝']:
         field.fill(query)
-        assert p.locator('.faces-list [data-person=kite] span').inner_text() == 'Yucheng Sun'
+        assert p.locator('.faces-list [data-person=kite] span').inner_text() == 'Yuzheng Sun'
     tap('[data-person=kite]')
-    assert p.locator('.faces-banner h3').inner_text() == 'Yucheng Sun'
+    assert p.locator('.faces-banner h3').inner_text() == 'Yuzheng Sun'
     assert 'Kite Sun' not in body() and '555' not in body()
     tap('[data-faces-all]')
     field.fill('Baby Hayes')

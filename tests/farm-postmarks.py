@@ -64,10 +64,10 @@ def run(browser):
     visit('2026-12-28')
     friends()
     tap('[data-friend=kite]')
-    assert 'Yuzheng' not in words()
+    assert 'Yuzheng' in words() and 'Yuzheng Sun' not in words()
     shot('kite')
     tap('[data-kite-card]')
-    assert 'Yuzheng' not in words()
+    assert 'Yuzheng' in words() and 'Yuzheng Sun' not in words()
     tap('[data-choice=exchange]')
     assert 'Yuzheng Sun' not in words() and 'University of Canterbury' in words() and 'Christchurch' in words() and page.locator('img.calling-face').count()==1
     shot('card')
@@ -76,6 +76,14 @@ def run(browser):
     tap('[data-kite-card]')
     assert 'Yuzheng Sun' not in words() and 'University of Canterbury' in words() and 'Christchurch' in words()
     assert page.evaluate("FarmCards.people().filter(c=>c.key==='kite').length")==1
+    # A saved card and a thread written before the correction still open together.
+    show('''FarmLife.set('exchanges',[{key:'kite',name:'Yucheng',year:2026}]);
+        FarmLife.set('directMessages',[{id:'yucheng',when:'2026-01-01 0900',label:'Jan 1',body:'At the bridge'}]);
+        FarmPocket.contactActions(FarmCards.people().find(c=>c.key==='kite'))[0][1]()''')
+    assert 'Yuzheng' in words() and 'At the bridge' in words()
+    page.get_by_label('Write a message').fill('See you there')
+    tap('[data-send]')
+    assert 'At the bridge' in words() and page.evaluate("FarmLife.get('directMessages').at(-1).id")=='kite'
     assert not errors,errors
     page.close()
 

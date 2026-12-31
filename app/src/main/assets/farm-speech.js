@@ -234,7 +234,7 @@ window.FarmSpeech=(()=>{
     const words=Array.isArray(entry)?entry:String(entry).split('   ·   ');
     const speaker=words.length>1?words[0]:'',copy=words.length>1?words.slice(1).join('   ·   '):words[0];
     const pane=document.createElement('div');pane.className='six-speech';
-    const id=({'Mei Mei':'mei','Yahweh':'yhwh','YHWH':'yhwh','Yucheng':'kite','Yucheng Sun':'kite','Yucheng (Kite)':'kite','Bryan':'brian'})[speaker]||
+    const id=({'Mei Mei':'mei','Yahweh':'yhwh','YHWH':'yhwh','Yuzheng':'kite','Yuzheng Sun':'kite','Yuzheng (Kite)':'kite','Bryan':'brian'})[speaker]||
       Object.keys(window.FarmSixGuests?.names||{}).find(key=>FarmSixGuests.names[key]===speaker)||speaker.toLowerCase();
     portraitSide(pane,id);
     if(portrait&&['jake','elwood','jason','jarrod','ramya','mei','luna','gpt','yhwh','kite','jing','susie','brian','judy','mark',...window.FarmSixGuests?.ids||[]].includes(id)){

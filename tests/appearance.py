@@ -12,7 +12,7 @@ def check_portrait_presets(page):
     expected = [('mark','Mark'), ('susie-older','Susie'), ('ramya','Ramya'),
                 ('mei','Mei'), ('luna','Luna'), ('jason','Jason'),
                 ('gage','Gage'), ('campbell','Campbell'), ('nash','Nash'),
-                ('taylor','Taylor'), ('hayes','Baby Hayes'), ('kite','Yucheng'), ('scott','Scott'), ('sheila','Sheila')]
+                ('taylor','Taylor'), ('hayes','Baby Hayes'), ('kite','Yuzheng'), ('scott','Scott'), ('sheila','Sheila')]
     assert page.locator('[data-named-preset]').count() == len(expected)
     assert page.locator('.sprite-option small').all_text_contents()[:len(expected)] == [name for _, name in expected]
     assert page.locator('[data-avatar-preset]').count() == 16

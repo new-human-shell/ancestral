@@ -8,10 +8,12 @@ window.FarmPocket=(()=>{
   const stamp=()=>date()+' '+String(FarmDay.time().minutes).padStart(4,'0');
   const missed=()=>FarmDay.time().year>=2016&&get('ivCalls',[]).length>0;
   const familyNow=()=>FarmLife.household&&FarmDay.time().year>=2023;
+  // Older story threads used a lowercased display name as the ID.
+  const oldKiteName='Yucheng';
   function people(){
     const t=FarmDay.time(),out=new Map();
     const add=c=>{
-      const id=c.name.toLowerCase();
+      const id=c.key==='kite'?c.key:c.name.toLowerCase();
       if(id===FarmLife.role||id==='luna'&&FarmYears.age()<8||id==='mei'&&date()<'2016-09-01'||id==='ramya'&&t.year<2023)return;
       // Keep different cards from people with the same first name distinct.
       if(!out.has(c.key))out.set(c.key,{...c,id:[...out.values()].some(q=>q.id===id)?c.key:id});
@@ -27,7 +29,8 @@ window.FarmPocket=(()=>{
       detail:c.place?c.place+' · '+c.year:'Story character'}));
   }
   function calls(prefer){
-    const log=get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse();
+    const log=get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse()
+      .map(x=>x.key==='kite'||(!x.key&&x.name===oldKiteName)?{...x,name:FarmPeople.profile('kite').first}:x);
     FarmDirectory.open('calls',directory(call),[
       ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':''],back
     ],[],log,prefer==='game'?'game':'');
@@ -94,7 +97,7 @@ window.FarmPocket=(()=>{
   function call(c){
     const words=reply(c),t=FarmDay.time();
     if(words)FarmReconnections.story(c.key,'call');
-    set('localCalls',[...get('localCalls',[]),{name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
+    set('localCalls',[...get('localCalls',[]),{key:c.key,name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
     const end=['Hang up',()=>calls('game'),'end'];
     const line=(words,buttons)=>show(c.name,fine('Story call · '+date())+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
     line(words||'No answer.',[
@@ -102,7 +105,8 @@ window.FarmPocket=(()=>{
       ['Write a message',()=>thread(c),'message'],end]);
   }
   function thread(c){
-    const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>x.id===c.id&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
+    const ids=c.key==='kite'?[c.id,oldKiteName.toLowerCase(),c.name.toLowerCase()]:[c.id];
+    const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>ids.includes(x.id)&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
     const root=show(c.name+' · Story chat',fine('Messages stay in the game.')+'<div class="life-chat">'+(rows.length?rows.slice(-24).map(x=>
       '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join(''):
       '<p>Say hello to '+esc(c.name)+'.</p>')+'</div>'+
