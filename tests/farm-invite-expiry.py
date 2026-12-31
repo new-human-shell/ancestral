@@ -44,7 +44,7 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     fit()
     assert ev('FarmJoin.waiting()')
     assert ev('ops[0][0]')=='identity-request'
-    assert ev('ops.every(([, , version])=>version===3)')
+    assert ev('ops.every(([, , version])=>version===4)')
     assert 'friend@example.org' not in ev("localStorage.getItem('ancestral.sign-in.v1')")
     page.get_by_role('button',name='Send again').tap()
     assert 'new link' in page.inner_text('.sign-in-delivery')

@@ -10,7 +10,11 @@ The Electron window and standalone C terminal client run the same native interfa
 
 ### Joining Ancestral
 
-On the device you want to use, enter your email or phone number and tap **Send sign-in link**. Open the link within 15 minutes. You can open it on another device. Return to Ancestral and you’re in. One address can belong to several people. In that case the link asks who’s playing.
+Enter a phone number or email saved on your character and tap **Continue**. US numbers work with or without 1 or +1. Open the link within 15 minutes on any device. If several people share that address, choose who’s playing. Return to Ancestral on the device where you started.
+
+If the message doesn’t arrive, choose **Use a signed-in device**. When automatic delivery fails, Ancestral takes you straight to this step. Choose **Use signed-in browser** to approve the new device from a browser where you already play. You can also text or email the request to your other device. Check that the eight digits match before approving.
+
+In an already signed-in app, open **Invite → Help sign in** and enter the eight digits. If this is your first device, the player who added you can enter those digits there and send a one-time link to your saved number or email. Open that link to finish. You don’t need a new invitation.
 
 A trusted player can give someone access by saving a phone number or email on their character in **Contacts**, **Family** or **Invite**. A suggestion alone stays on your device. To see or remove access, open **Invite → Manage access**, choose the person and tap **Revoke**. This signs them out everywhere. To sign out just one device, the organizer can use **Invite → My account → Devices**.
 
@@ -28,7 +32,7 @@ Open [**ABC House**](docs/abc-house.md) on any in-game phone. Tap Luna to dress 
 
 Open **Settings → Discoveries** to see the people you’ve been in touch with. A green **Real player** label means you met a player online or shared a letter, wave or memory through the game. A letter can arrive while you’re away. **Avatar** means the character was following their own routine. **Memory** means you visited an earlier date. Walking by, missed calls, drafts and unrelated characters don’t count.
 
-Open **Contacts** to search the cast, including people you haven’t met.
+Open **Contacts** to search by name, phone or email. Tap a saved person to see their details, text or email them, or choose **Edit contact**. Saving their sign-in details is enough. Sending a download link is optional.
 
 - **Humans** shows other players who have joined, including anyone away from the game.
 - **Potential Humans** shows characters who haven’t joined and whose names match your device contacts. Allow contacts when prompted. In a supported browser, choose which contacts to check. Matching happens on your device. Tap **Invite** beside a name to review the details before saving.

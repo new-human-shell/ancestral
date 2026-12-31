@@ -155,3 +155,10 @@ body[data-invite-only] #modal [data-choice=keys-read]{background:#24554a;color:#
   body[data-invite-only] #modal:has(.invite-entry) :is(p,.invite-entry,.life-note,.life-actions){margin-block:4px;line-height:1.05}
   body[data-invite-only] #modal:has(.invite-entry) .life-note:has(+.porch-hint:not(:empty)){display:none}
 }
+#modal .sign-in-number{display:block;padding:10px;margin:10px auto;width:100%;text-align:center;letter-spacing:.08em;color:#184b41;background:#fff7d7;border:2px solid #a37344;font:700 26px/1.22 monospace;font-variant-numeric:tabular-nums}
+#modal .sign-in-options{display:grid;gap:9px;margin:14px 0}
+#modal .sign-in-options button{text-align:center;min-height:44px}
+#modal [data-choice=identity-browser]{background:#24554a;color:#fff2bd;box-shadow:inset 0 3px #427966;border-color:#25362d}
+#modal .sign-in-help{text-align:center}
+#modal .sign-in-help p{margin:4px 0}
+#modal .sign-in-options~.life-actions button{text-align:center}

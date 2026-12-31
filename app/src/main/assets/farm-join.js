@@ -146,7 +146,62 @@ window.FarmJoin=(()=>{
     if(c)save({...c,paused:false});
     resume(true);
   }
-  const version=3;
+  const version=4;
+  const codeValid=code=>typeof code==='string'&&/^[0-9]{8}$/.test(code);
+  const reviewLink=code=>'https://ld0.org/ancestral/approve/#'+code;
+  const codeBox=code=>'<strong class="sign-in-number">'+esc(code.slice(0,4)+' '+code.slice(4))+'</strong>';
+  function progress(c,result){
+    const code=codeValid(result.code)?result.code:undefined;
+    const assist=!!code&&result.delivery==='device';
+    return {...c,code,assist,sent:!result.sending&&!assist};
+  }
+  // This link is just a request number. A signed-in device still has to
+  // compare it and approve. Never put the device key or a proof in a draft.
+  function review(code){
+    if(!codeValid(code)||read(pending)?.code!==code)return;
+    if(window.PorchNative?.reviewSignIn)return PorchNative.reviewSignIn(code);
+    window.open(reviewLink(code),'_blank','noopener,noreferrer');
+  }
+  function help(back=()=>FarmInvites.picker()){
+    if(!FarmFamilyKeys.authorized()||FarmLife.visiting||window.FarmNameless?.active)return;
+    const root=FarmInvites.track(sheet('Help sign in',
+      text('Enter the number shown on the new device.')+
+      '<input class="porch-box sign-in-number" aria-label="Request number" inputmode="numeric" autocomplete="off" maxlength="11" placeholder="0000 0000" enterkeyhint="go">',
+      [['Review request',submit,'identity-review']]),back);
+    const input=root.querySelector('input');
+    input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit();}};
+    function submit(){
+      return act(root,async()=>{
+        const code=input.value.replace(/[\s-]/g,'');
+        if(!codeValid(code))throw Error('Enter the eight digits on the new device.');
+        input.blur();
+        const info=await identity('identity-review',{code});
+        if(!shown(root))return;
+        const own=info.action==='approve',email=info.contact?.includes('@');
+        const device=({ios:'iPhone or iPad',android:'Android',browser:'browser'})[info.platform]||'new device';
+        if(!own&&(info.action!=='forward'||!FarmTrust.contact(info.contact)))throw Error('Request unavailable.');
+        const label=own?'Approve sign-in':email?'Open Mail':'Open Messages';
+        const who=info.name+' · '+device;
+        const page=FarmInvites.track(sheet('Check the number',text(who)+codeBox(code)+
+          text(own?'Approve only if you started this sign-in and the numbers match.':
+            'Compare the number with '+info.name+'. Send a sign-in link only to '+info.contact+'.'),
+          [[label,()=>act(page,async()=>{
+            const result=await identity(own?'identity-approve':'identity-forward',{code});
+            if(!shown(page))return;
+            if(own){
+              if(!result.confirmed)throw Error('Request unavailable.');
+              FarmNavigation.replace();
+              FarmInvites.track(sheet('Sign-in confirmed',text('Return to Ancestral on the new device.'),
+                [['Done',()=>{if(!FarmNavigation.returnTo(root)||!FarmNavigation.pop())back();},'identity-done']]),back);
+              return;
+            }
+            if(result.contact!==info.contact||!/^https:\/\/ld0\.org\/ancestral\/verify\/#[0-9a-f]{64}$/.test(result.link))
+              throw Error('Request changed. Check the number again.');
+            FarmTrust.compose(result.contact,'Ancestral sign-in '+code+'. Only open if you requested this number. '+result.link);
+          }),'identity-decide']]),()=>help(back));
+      });
+    }
+  }
   const unavailable=email=>email?'Couldn’t send email. Try again or use a phone number.':'Couldn’t send a text. Try again or use an email address.';
   const manual=result=>result?.relay||result?.delivery==='sponsor';
   function signIn(){
@@ -154,10 +209,10 @@ window.FarmJoin=(()=>{
     if(FarmFamilyKeys.authorized()&&FarmTogether.active())return FarmFamilyKeys.open();
     if(waiting())return wait();
     const first=!FarmFamilyKeys.authorized();
-    const root=sheet('Sign in to Ancestral',text('We’ll email or text you a link.')+
+    const root=sheet('Sign in to Ancestral',text('Use the email or phone on your character.')+
       '<input class="porch-box invite-entry" aria-label="Email or phone" placeholder="Email or phone" name="contact" autocomplete="username" autocapitalize="off" autocorrect="off" enterkeyhint="go" spellcheck="false" maxlength="254">'+
-      fine('This device will remember you.'),[
-        ['Send sign-in link',submit,'keys-read'],
+      fine('US numbers work with or without +1.'),[
+        ['Continue',submit,'keys-read'],
         first&&FarmFamilyKeys.testBack?.(),
         !first&&['Back',()=>FarmInvites.picker(),'keys-back']]);
     if(first)modal.querySelector('.close').hidden=true;
@@ -184,7 +239,7 @@ window.FarmJoin=(()=>{
       const result=await request('identity-request',key,{contact,version,platform:platform()});
       if(read(pending)?.key!==key)return;
       if(manual(result)||!result?.waiting)return failed(c,unavailable(c.email),contact);
-      write(pending,{...c,sent:!result.sending});
+      write(pending,progress(c,result));
       if(shown(root))wait(contact,again);
     }catch(e){
       if(read(pending)?.key!==key)return;
@@ -198,7 +253,7 @@ window.FarmJoin=(()=>{
         poll=setTimeout(()=>check(root),2500);
         throw e;
       }
-      const message=e.code===404?'That '+(c.email?'email':'number')+' hasn’t been invited yet.':
+      const message=e.code===404?'That '+(c.email?'email':'number')+' hasn’t been invited yet. Ask a player to save it on your character.':
         e.code===503?unavailable(c.email):e.message;
       if(again)return failed(c,message,contact);
       write(pending,null);
@@ -235,16 +290,42 @@ window.FarmJoin=(()=>{
       signIn();
     });
   }
+  function assist(c,contact){
+    const link=reviewLink(c.code);
+    const sendRequest=()=>{
+      if(read(pending)?.code!==c.code)return;
+      FarmTrust.compose(contact,'Ancestral sign-in request. Open on a device where you already play. Only approve if you started it. '+link);
+    };
+    const root=panel=sheet('Confirm this device',
+      '<div class="sign-in-help">'+
+      text(c.assist?(c.email?'Automatic email is unavailable.':'Automatic texting is unavailable.'):'Use a device where you already play.')+
+      codeBox(c.code)+
+      fine('Match this number in your signed-in browser or in Invite → Help sign in.')+'</div>'+
+      '<div class="sign-in-options"></div>'+
+      fine('First time? Give this number to the player who added you. They can send a link from Help sign in. The number lasts 15 minutes.'),[
+        ['Change email or phone',()=>cancel(root,c),'identity-change']]);
+    FarmPage.actions([
+      !window.AncestralNative?.linux&&['Use signed-in browser',()=>review(c.code),'identity-browser'],
+      contact&&[c.email?'Email request to myself':'Text request to myself',sendRequest,'identity-compose'],
+      c.sent&&['Back to link',()=>wait(contact),'identity-to-link']
+    ],root.querySelector('.sign-in-options'));
+    modal.querySelector('.close').hidden=true;
+    check(root);
+    return root;
+  }
   function wait(contact,again=false){
     const c=read(pending);
     if(!valid(c))return signIn();
+    if(c.assist&&codeValid(c.code))return assist(c,contact);
     const root=panel=sheet('Checking your link',
       '<p class="sign-in-delivery" aria-live="polite"></p>'+
       fine('The link lasts 15 minutes.'),[
+        codeValid(c.code)&&['Use a signed-in device',()=>assist(c,contact),'identity-alternative'],
         contact?['Send again',()=>act(root,()=>send(root,c.key,contact,true)),'identity-check']:
           ['Check again',()=>check(root),'identity-check'],
         ['Change email or phone',()=>cancel(root,c),'identity-change']]);
     modal.querySelector('.close').hidden=true;
+    root.signInContact=contact;
     delivery(root,c,again);
     check(root);
     return root;
@@ -273,17 +354,16 @@ window.FarmJoin=(()=>{
         await act(root,()=>enter({key:c.key,group:result.group,role:result.role,identity:true},true));
       }else{
         if(manual(result)||c.relay||!result.waiting)return failed(c,unavailable(c.email));
-        const sent=!result.sending;
-        if(c.sent!==sent){
-          c.sent=sent;
-          write(pending,c);
-          delivery(root,c);
+        const next=progress(c,result);
+        if(c.sent!==next.sent||c.code!==next.code||!!c.assist!==next.assist){
+          write(pending,next);
+          return wait(root.signInContact);
         }
         status.textContent='';
       }
     }catch(e){
       if(!active())return;
-      if(e.code===503||c.relay||(!c.sent&&e.code===410))return failed(c,unavailable(c.email));
+      if(c.relay||!c.code&&(e.code===503||!c.sent&&e.code===410))return failed(c,unavailable(c.email));
       expired=e.code===410;
       status.textContent=e.message||'Please try again.';
     }finally{delete root.dataset.checking;}
@@ -306,5 +386,5 @@ window.FarmJoin=(()=>{
   window.addEventListener('online',resume);
   window.addEventListener('pageshow',resume);
   document.addEventListener('visibilitychange',resume);
-  return {identity,signIn,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
+  return {identity,signIn,help,waiting,resume,reconnect,current,actor,castId:role=>cards[role]?.castId||(role===current()?.role?current()?.card?.castId:undefined),portraits,pause,logout,forget};
 })();

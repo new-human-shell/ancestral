@@ -159,6 +159,11 @@ def run(browser,server):
         assert api('identity-request',key,contact=dest,platform=platform,version=3)['waiting']
         assert api('identity-confirm',delivered_link(server,dest))['confirmed']
         assert api('identity-check',key,version=3)['role']=='ramya'
+    # An existing assignment may still receive a public download link.
+    ev("FarmInvites.select('ramya')")
+    p.tap('[data-choice=share-phone]')
+    assert ev("drafts[0][1]==='+12025550136'&&drafts[0][2].includes('/download')&&!drafts[0][2].includes('/verify/')")
+    ev('drafts.length=0')
     ev('FarmInvites.devices()')
     ios=p.locator('.trust-log article').filter(has_text='Ramya · iPhone or iPad')
     ios.locator('[data-choice=identity-device]').tap()
@@ -195,6 +200,61 @@ def run(browser,server):
     p.wait_for_function('FarmFamilyKeys.authorized()')
     assert all(a['role']!='ramya' for a in api('identity-list')['assignments'])
     assert sum(r['op']=='identity-assign' for r in requests)==grants
+    # A connection failure during Save used to leave Ramya on the local
+    # phone only. Retry on restart, taking just the two explicit fields.
+    ev('''window.normal=FarmTogether.transport;
+          FarmTogether.transport=q=>{
+            if(q.op==='identity-list')throw Error('offline');
+            return normal(q);
+          };
+          personEditor('ramya')''')
+    p.fill('#editor [name=phone]','1 (202) 555-0137')
+    p.fill('#editor [name=email]','first@example.invalid')
+    p.fill('#editor [name=notes]','private offline note')
+    p.tap('#editor [type=submit]')
+    expect(p.locator('#toast')).to_contain_text('Sign-in will sync')
+    ev("personEditor('ramya')")
+    p.fill('#editor [name=email]','second@example.invalid')
+    p.tap('#editor [type=submit]')
+    expect(p.locator('#toast')).to_contain_text('Sign-in will sync')
+    assert all(a['role']!='ramya' for a in api('identity-list')['assignments'])
+    p.reload(timeout=60000)
+    p.wait_for_function('FarmFamilyKeys.authorized()')
+    expect(p.locator('#toast')).to_contain_text('Ramya can sign in')
+    assert ramya()['phone']=='+12025550137' and ramya()['email']=='second@example.invalid'
+    assert 'private offline note' not in json.dumps(requests)
+    assert 'first@example.invalid' not in json.dumps(requests)
+    assert sum(r['op']=='identity-assign' for r in requests)==grants+1
+    # If a second device revokes access before reconnecting, an older
+    # offline edit must not resurrect the assignment.
+    ev('''window.normal=FarmTogether.transport;
+          FarmTogether.transport=q=>{
+            if(q.op==='identity-list')throw Error('offline');
+            return normal(q);
+          };
+          personEditor('ramya')''')
+    p.fill('#editor [name=phone]','(202) 555-0138')
+    p.tap('#editor [type=submit]')
+    expect(p.locator('#toast')).to_contain_text('Sign-in will sync')
+    api('identity-revoke',role='ramya')
+    ev("FarmTogether.transport=normal; dispatchEvent(new Event('online'))")
+    expect(p.locator('#toast')).to_contain_text('Review sign-in')
+    assert all(a['role']!='ramya' for a in api('identity-list')['assignments'])
+    assert sum(r['op']=='identity-assign' for r in requests)==grants+1
+    # New household characters retain a single stable assignment when
+    # reached through their Family profile and the Invite editor.
+    ev('personEditor()')
+    p.fill('#editor [name=name]','Aunt Rose')
+    p.fill('#editor [name=phone]','202 555 0199')
+    p.tap('#editor [type=submit]')
+    expect(p.locator('#toast')).to_contain_text('Aunt Rose can sign in')
+    ev("FarmInvites.contact(state.members.find(p=>p.name==='Aunt Rose'))")
+    p.tap('[data-choice=identity-edit]')
+    p.fill('#invite-email','rose@example.invalid')
+    p.tap('[data-choice=keys-prepare]')
+    expect(p.locator('.invite-state')).to_contain_text('Saved')
+    [rose]=[r for r in api('identity-list')['assignments'] if r['name']=='Aunt Rose']
+    assert rose['phone']=='+12025550199' and rose['email']=='rose@example.invalid'
     assert not errors,errors
     p.close()
 
@@ -206,4 +266,4 @@ if __name__=='__main__':
                                     stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
             try:run(browser,server)
             finally:server.terminate();server.wait()
-    print('PASS 20 explicit contact invitations, address verification, direct saves, no outbound drafts, two channels and device revocation')
+    print('PASS 20 explicit contact invitations, address verification, direct saves, optional app link, two channels and device revocation, offline retries and stale edits')

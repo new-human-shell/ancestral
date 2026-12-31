@@ -491,6 +491,14 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 guard sender === web else { return }
                 call("window.porchResult?.(id,code,body)",["id":id,"code":code,"body":body])
             }
+        case "porchReview" where args.count == 1 && message.webView === web:
+            // The browser holds its own session. Only pass the request number.
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
+                  args[0].range(of:#"\A[0-9]{8}\z"#,options:.regularExpression) != nil,
+                  let url = URL(string:"https://ld0.org/ancestral/approve/#\(args[0])") else { return }
+            UIApplication.shared.open(url, options: [:]) { [weak self] opened in
+                if !opened { self?.toast("Open Invite → Help sign in on your other device.") }
+            }
         case "porchCheckout" where args.count == 1 && message.webView === web:
             guard UIApplication.shared.applicationState == .active, presentedViewController == nil else { return }
             guard let url = Self.checkoutURL(args[0]) else { toast("Invalid checkout link."); return }

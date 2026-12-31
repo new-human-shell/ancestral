@@ -6,11 +6,13 @@ if(process.env.ANCESTRAL_TEST_CLOCK){
 }
 const store=new Map();let obj,init;
 const config={ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN},sent=[];
+let refuseDelivery=false;
 if(process.env.TEST_IDENTITY_DELIVERY==='mock'){
   Object.assign(config,{ANCESTRAL_OWNER_EMAIL:'owner@example.org',ANCESTRAL_OWNER_PHONE:'+12025550101',
     RESEND_API_KEY:'mock',ANCESTRAL_EMAIL_FROM:'sender@example.org',
     TWILIO_ACCOUNT_SID:'mock',TWILIO_AUTH_TOKEN:'mock',ANCESTRAL_SMS_FROM:'+12025550102'});
   globalThis.fetch=async(url,{body})=>{
+    if(refuseDelivery)return new Response('{}',{status:503});
     if(url==='https://api.resend.com/emails'){
       const msg=JSON.parse(body);sent.push([msg.to[0],msg.text]);
     }else if(url==='https://api.twilio.com/2010-04-01/Accounts/mock/Messages.json'){
@@ -44,6 +46,9 @@ function line(id,raw){
  console.log(JSON.stringify(frames.splice(0)));
 }
 for await(const data of readline.createInterface({input:process.stdin})){
+ if(data==='refuse-delivery'&&process.env.TEST_IDENTITY_DELIVERY==='mock'){
+  refuseDelivery=true;console.log('ok');continue;
+ }
  if(data==='outbox'&&process.env.TEST_IDENTITY_DELIVERY==='mock'){
   console.log(JSON.stringify(sent.splice(0)));continue;
  }

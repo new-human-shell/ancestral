@@ -45,6 +45,7 @@ def run(browser,server):
         };
         window.webkit={messageHandlers:{homestead:{postMessage:({op,args})=>{
           if(op==='porchRequest')transport(...args);
+          else if(['porchReview','porchEmail','porchDraft'].includes(op))window.lastDraft=[op,...args];
         }}}};
         '''+(ROOT/'ios/Ancestral/Bridge.js').read_text() if platform=='ios' else '''
           window.fetch=async(url,opts)=>{
@@ -158,6 +159,91 @@ def run(browser,server):
     expect(m.locator('#abc-house')).not_to_be_visible()
     assert not errors,errors
     print('PASS organizer bootstrap, email & SMS delivery, native vault handoff, browser reload, device and paused player revocation')
+
+    # A browser already plays as Ramya. An unrelated fresh iOS install gets
+    # a provider error. Exercise the real approval page with that browser's
+    # session, including its CSP, and the packaged JS bridge on iOS.
+    j.evaluate("closeModal()")
+    j.evaluate("FarmJoin.identity('identity-assign',{role:'ramya',email:'rk@example.org',phone:'2025550131'})")
+    r=device('browser')
+    login(r,'202-555-0131','+12025550131','ramya')
+    session=r.evaluate("localStorage.getItem('ancestral.joined-world.v1')")
+    assert command('refuse-delivery')=='ok'
+    ios=device('ios')
+    ios.set_viewport_size({'width':320,'height':568})
+    ios.fill('.invite-entry','rk@example.org')
+    tap(ios,'keys-read')
+    expect(ios.locator('.sign-in-help')).to_be_visible()
+    number=ios.inner_text('.sign-in-number').replace(' ','')
+    assert re.fullmatch('[0-9]{8}',number)
+    assert ios.evaluate('modal.scrollWidth<=modal.clientWidth+1')
+    if os.environ.get('SNAPS'):ios.screenshot(path=Path(os.environ['SNAPS'])/'device.png')
+    tap(ios,'identity-compose')
+    action,to,msg=ios.evaluate('window.lastDraft')
+    assert (action,to)==('porchEmail','rk@example.org')
+    assert 'verify/' not in msg and not re.search(r'[a-f0-9]{64}',msg)
+    tap(ios,'identity-browser')
+    assert ios.evaluate('window.lastDraft')==['porchReview',number]
+    assert not ios.evaluate('FarmFamilyKeys.authorized()')
+    ios.reload()
+    expect(ios.locator('.sign-in-number')).to_contain_text(number[:4])
+    link='https://ld0.org/ancestral/approve/'
+    assert link+'#'+number in msg
+    module=Path(os.environ['ANCESTRAL_PORCH']).with_name('invitations.mjs').as_uri()
+    html=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
+      const {invitation}=await import(process.argv[1]);
+      const req=new Request(process.argv[2]), page=invitation(req,new URL(req.url));
+      console.log(JSON.stringify({headers:Object.fromEntries(page.headers),body:await page.text()}));
+    """,module,link]))
+    review=browser.new_page(viewport={'width':390,'height':760},has_touch=True)
+    review.add_init_script("localStorage.setItem('ancestral.joined-world.v1',"+json.dumps(session)+")")
+    def route(req):
+        if req.request.url==link:return req.fulfill(**html)
+        if req.request.url=='https://ld0.org/yhwh/ios/ancestral/api/together':
+            status,body=relay(req.request.post_data_json)
+            return req.fulfill(status=status,json=body)
+        req.abort()
+    review.route('**/*',route)
+    review.goto(link+'#'+number)
+    expect(review.locator('#heading')).to_contain_text('Ramya')
+    assert review.url==link and not ios.evaluate('FarmFamilyKeys.authorized()')
+    review.tap('#confirm')
+    expect(review.locator('#heading')).to_contain_text('Sign-in confirmed')
+    ios.evaluate("window.dispatchEvent(new Event('focus'))")
+    ios.wait_for_function("()=>FarmFamilyKeys.authorized()&&FarmLife.role==='ramya'&&FarmTogether.familyActive()")
+    assert not ios.evaluate('FarmJoin.waiting()')
+    ios.reload()
+    ios.wait_for_function("()=>FarmJoin.current()?.role==='ramya'&&FarmFamilyKeys.authorized()")
+    assert json.loads(command('outbox'))==[]
+    print('PASS existing browser session approves the requesting iOS installation after provider rejection',flush=True)
+    review.close()
+    r.close()
+    ios.close()
+
+    # A brand-new player requests a text on a different phone. The first
+    # draft contains no credential. Only a signed-in inviter can send a proof.
+    j.evaluate("FarmJoin.identity('identity-assign',{role:'mei',phone:'2025550132'})")
+    new=device('ios')
+    new.fill('.invite-entry','1 (202) 555-0132')
+    tap(new,'keys-read')
+    tap(new,'identity-compose')
+    action,to,msg=new.evaluate('window.lastDraft')
+    assert (action,to)==('porchDraft','+12025550132') and 'verify/' not in msg
+    code=new.inner_text('.sign-in-number')
+    j.evaluate("window.PorchNative={draft:(to,msg)=>window.helpDraft=[to,msg]};FarmInvites.picker()")
+    tap(j,'identity-help')
+    j.fill('input.sign-in-number',code)
+    tap(j,'identity-review')
+    tap(j,'identity-decide')
+    j.wait_for_function('()=>window.helpDraft')
+    to,text=j.evaluate('window.helpDraft')
+    assert to=='+12025550132'
+    proof=re.search('https://ld0.org/ancestral/verify/#([a-f0-9]{64})',text)[1]
+    assert not new.evaluate('FarmFamilyKeys.authorized()')
+    assert relay(dict(id='0'*32,family=True,key=proof,op='identity-confirm'))[0]==200
+    new.wait_for_function("()=>FarmFamilyKeys.authorized()&&FarmLife.role==='mei'&&FarmTogether.familyActive()")
+    assert not errors,errors
+    print('PASS first-time phone sign-in using an inviter’s system text draft and recipient confirmation',flush=True)
 
 if __name__=='__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:

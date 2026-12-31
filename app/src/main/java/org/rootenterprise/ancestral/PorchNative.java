@@ -236,6 +236,19 @@ final class PorchNative {
         });
     }
 
+    @JavascriptInterface public void reviewSignIn(String code) {
+        if(code==null||!code.matches("[0-9]{8}"))return;
+        host.runOnUiThread(()->{
+            if(!active()||!view.hasWindowFocus())return;
+            try {
+                host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://ld0.org/ancestral/approve/#"+code))
+                    .addCategory(Intent.CATEGORY_BROWSABLE));
+            } catch(RuntimeException unavailable) {
+                Toast.makeText(host,"Open Invite → Help sign in on your other device.",Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     @JavascriptInterface public void email(String address,String text) {
         host.runOnUiThread(()->{
             if(!active()||!view.hasWindowFocus())return;

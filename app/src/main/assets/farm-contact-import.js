@@ -43,7 +43,7 @@ window.FarmContactImport=(()=>{
     if(!FarmLife.profile.invited&&Homestead.owner()===FarmLife.role){
       for(const p of state.members){
         if(p.pet)continue;
-        const role=String(p.name||'').trim().toLowerCase();
+        const role=['mei','luna','ramya','jason'].includes(p.id)?p.id:String(p.name||'').trim().toLowerCase();
         add(p,'member:'+p.id,['mei','luna','ramya','jason'].includes(role)?role:'local:'+p.id);
       }
     }
@@ -214,5 +214,5 @@ window.FarmContactImport=(()=>{
       }catch(e){receive(token,null,e.name==='AbortError'?'':'Try a contact file instead.');}
     }
   }
-  return {open,edit,list,receive};
+  return {open,edit,list,receive,find:id=>imported().find(c=>c.id===id)};
 })();
