@@ -1,7 +1,7 @@
 name: Ancestral Android
 on:
   push:
-    branches: [main, master]
+    branches: [master]
     # The live download check already handles receipt-only commits.
     paths-ignore: [release/published.json]
   workflow_dispatch:

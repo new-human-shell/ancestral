@@ -1,5 +1,7 @@
 # Ancestral releases
 
+Start from the latest `origin/master` and push releases to `master`. Keep older branches intact.
+
 For a new player-facing feature, run `python3 release/bump.py minor`. A feature checkpoint counts as a feature release. For a fixes-only release use `python3 release/bump.py patch`. Reserve a major bump for an intentional incompatible change.
 
 While CEO checkpoints are enabled, pass `--note "What changed for the player"` to the bump command. Include the generated `app/src/main/assets/ancestral-checkpoint.json`. After publication check that the signed build appears with its own versioned URL in `/yhwh/android/mobile/checkpoints.json` before replacing it with another build.
@@ -10,4 +12,4 @@ Run `python3 tests/release-version.py` to check version changes. Keep the publis
 
 Use focused checks for normal releases. Opt into broader CI tests with `[regression]`, `[emulator]` or `[simulator]` in the release commit message.
 
-Immediately after pushing a release to `origin/main`, update `.github/ancestral-source.txt` on `thedynamiclinker/thedynamiclinker.com` master with the exact 40-character release SHA and a trailing newline. Fetch first, confirm the release is still the tip of Ancestral main, and push only the marker by fast-forward. Never force-push. Skip receipt-only commits. Scheduled publishing remains the fallback.
+Immediately after pushing a release to `origin/master`, update `.github/ancestral-source.txt` on `thedynamiclinker/thedynamiclinker.com` master with the exact 40-character release SHA and a trailing newline. Fetch first, confirm the release is still the tip of Ancestral master, and push only the marker by fast-forward. Never force-push. Skip receipt-only commits. Scheduled publishing remains the fallback.

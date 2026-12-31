@@ -2,7 +2,7 @@ name: Verify posted Ancestral release
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [master]
     paths: [release/published.json]
 permissions:
   contents: read
