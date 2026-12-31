@@ -67,6 +67,7 @@ window.FarmSixAscension=(()=>{
     const main=base.canvas,host=main.closest('.six-display'),layer=document.createElement('canvas');
     layer.className='six-cinema';layer.setAttribute('aria-hidden','true');
     const lens=layer.getContext('2d',{alpha:false});
+    const cartridge=main.closest('.six-game[data-screen]');
 
     function frame(d,paint){
       const {width:W,height:h,sixLeft:left=0}=d.canvas;
@@ -84,7 +85,9 @@ window.FarmSixAscension=(()=>{
       c.imageSmoothingEnabled=true;
       paint(c,w,h);
       c.restore();
-      if(c!==d){
+      // The live cartridge snapshots this layer directly when saving.
+      // A second full-size canvas copy per frame stalls some phones.
+      if(c!==d&&!cartridge){
         d.save();d.resetTransform();d.drawImage(layer,0,0,W,h);d.restore();
       }
     }

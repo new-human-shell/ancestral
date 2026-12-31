@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 assets = root / 'app/src/main/assets'
 compile_assets = runpy.run_path(str(root / 'tests/farm-font.py'))['compile_assets']
 build = runpy.run_path(str(root / 'ios-web/build.py'))['build']
-tracks = ('main', 'frog', 'marle', 'trial', 'lucca', 'lucca-remastered', 'ayla')
+tracks = ('main', 'frog', 'marle', 'trial', 'lucca', 'lucca-remastered', 'ayla', 'one-winged-angel')
 
 with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
     web = Path(tmp) / 'web'
@@ -47,7 +47,7 @@ with TemporaryDirectory() as tmp, compile_assets(Path(tmp)) as client:
         assert base64.b64decode(client.stdout.readline()) == source, path
     remote = json.loads((native / 'six-music/remote.json').read_text())
     names = sorted(path.stem for path in (assets / 'six-music').glob('*.opus'))
-    assert len(names) == 39 and len(remote) == 32
+    assert len(names) == 39 and len(remote) == 31
     assert {'lucca-remastered','peter-gunn','robo','one-winged-angel','hymn-of-the-fayth'} <= set(names)
     assert {path.stem for path in (native / 'six-music').glob('*.opus')} == set(tracks)
     for key in names:

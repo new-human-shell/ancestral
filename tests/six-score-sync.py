@@ -1,0 +1,67 @@
+"""The cart must follow the recorded downbeats on a cold, slow phone."""
+from pathlib import Path
+import os
+import runpy
+from playwright.sync_api import sync_playwright
+
+day = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
+local = runpy.run_path(str(Path(__file__).with_name('local-assets.py')))['local_assets']
+
+
+def run(browser):
+    with local(browser, day) as offline:
+        p, errors = day['household'](offline, 14, 15, vacation=True)
+        p.evaluate("""()=>{
+          const calls=new Map();
+          let id=0,ms=performance.now(),audio=0,age=0,held=false;
+          window.requestAnimationFrame=cb=>{calls.set(++id,cb);return id};
+          window.cancelAnimationFrame=i=>calls.delete(i);
+          function tick(){
+            ms+=140;
+            for(const [k,cb] of [...calls])if(calls.delete(k))cb(ms);
+          }
+          FarmLife.set('sixMusic','silent');
+          const attach=FarmSixMusic.attach,stage=FarmSixAscension.stage;
+          FarmSixMusic.attach=root=>({...attach(root),elapsed:()=>audio,hold:(key,value)=>{held=value;}});
+          FarmSixAscension.stage=(...args)=>{
+            const api=stage(...args),draw=api.overture;
+            api.overture=(...a)=>{age=a[3];draw(...a);};
+            return api;
+          };
+          const mode=()=>modal.querySelector('.six-controls').dataset.ending;
+          function opening(){
+            FarmSixQuest.open('wing');tick();
+            for(let i=0;i<100&&mode()==='hood';i++){
+              FarmSpeech.finish();modal.querySelector('.six-controls button').click();
+            }
+            if(mode()!=='mask')throw Error('Missing opening');
+          }
+          opening();
+          for(let i=0;i<9;i++)tick();
+          if(age>.01)throw Error('Ran ahead of cold decoder');
+          for(let i=0;i<72&&mode()==='mask';i++){
+            audio+=.14;tick();
+            if(Math.abs(audio-age)>.15)throw Error('Drift '+audio+' vs '+age);
+            if(i===18){
+              const here=age,menu=modal.querySelector('[data-music]');
+              menu.click();for(let j=0;j<24;j++)tick();
+              if(!held||age!==here)throw Error('Audio or picture advanced while paused');
+              modal.querySelector('[data-return]').click();tick();
+              if(held)throw Error('Playback still held');
+            }
+          }
+          if(mode()!=='title'||Math.abs(audio-9.11)>.16)throw Error('Missed title at '+audio);
+          if(!FarmSixProgress.capture(modal.querySelector('.six-cinema')))throw Error('No preview');
+          // A decoder that never starts must not lock the phone in the reveal.
+          audio=0;opening();
+          for(let i=0;i<92&&mode()==='mask';i++)tick();
+          if(mode()!=='title')throw Error('Stalled recording blocked the title');
+        }""")
+        assert not errors, errors
+        p.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
+        run(b)
+    print('PASS cold score, low frame rate, pause, resume, thumbnail and stalled recording')

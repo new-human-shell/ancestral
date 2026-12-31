@@ -61,7 +61,7 @@ window.FarmSixMusic=(()=>{
       audio=root.querySelector('audio');
     const saved=FarmLife.get('sixMusic','bundled');
     let choice=saved==='silent'?'silent':'bundled';
-    let current='',before='',stopFile=null,generation=0,retry=false;
+    let current='',before='',stopFile=null,generation=0,retry=false,held=false;
     audio.volume=.76;
     muted=choice==='silent';mode.value=choice;
     // Keep recordings made before the character themes changed.
@@ -94,7 +94,7 @@ window.FarmSixMusic=(()=>{
       clearTimeout(coda);coda=0;returnTo='';
       if(landscapes.has(current)&&audio.dataset.track===songs[current][1]&&audio.currentTime>0)
         positions.set(current,audio.currentTime);
-      ++generation;retry=false;audio.pause();
+      ++generation;retry=false;held=false;audio.pause();
       stopFile?.();stopFile=null;synth()?.stop();
     }
     function start(){
@@ -192,9 +192,19 @@ window.FarmSixMusic=(()=>{
     }
     document.addEventListener('visibilitychange',visibility);
     return {cue,toggle,removeFile,
+      // A pause during the nine-second reveal must stop both clocks.
+      // Leave playlist previews, custom files and the synth alone.
+      hold(key,hold){
+        if(muted||current!==key||!songs[key]||stopFile||audio.error||audio.dataset.track!==songs[key][1])return;
+        if(hold&&!held&&!audio.paused){
+          held=true;++generation;audio.pause();
+        }else if(!hold&&held&&!document.hidden){
+          held=false;start();
+        }
+      },
       // Only the supplied cut has the initial rest and measured downbeats.
       elapsed(key){
-        if(muted||stopFile||current!==key||!songs[key]||audio.paused||
+        if(muted||stopFile||current!==key||!songs[key]||audio.error||retry||
            audio.dataset.track!==songs[key][1])return null;
         return audio.currentTime;
       },

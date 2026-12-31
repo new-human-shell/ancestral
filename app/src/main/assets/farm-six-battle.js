@@ -586,6 +586,7 @@ window.FarmSixBattle=(()=>{
       switch(FarmSixGuests.moves[a.id]||a.id){
         case 'jing':case 'jason':hit(t,boost(a,2),28);break;
         case 'judy':hit(t,boost(a,2.4),24);break;
+        case 'mandi':hit(t,boost(a,1.8));shield();break;
         case 'kite':case 'ramya':hit(t,boost(a,2.8));break;
         case 'mark':case 'mei':restore(.29);event.sound='heal';break;
         case 'susie':case 'luna':all.forEach(u=>hit(u,boost(a,1.35),12));break;

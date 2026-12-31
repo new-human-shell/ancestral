@@ -317,7 +317,7 @@ window.FarmSixQuest=(()=>{
     function record(kind){
       if(rehearsal||picking)return null;
       if(kind==='manual')field?.snapshot?.();
-      const item=FarmSixProgress.write(s,kind,FarmSixProgress.capture(canvas));
+      const item=FarmSixProgress.write(s,kind,FarmSixProgress.capture(root.querySelector('.six-cinema')||canvas));
       if(item){loadedSignature=FarmSixProgress.signature(s);pending=null;}
       return item;
     }
@@ -853,7 +853,10 @@ window.FarmSixQuest=(()=>{
     }
     function tick(ms){
       if(!connected())return close();
-      const dt=Math.max(0,Math.min(.05,(ms-last)/1000));last=ms;
+      // The cinematic holds no walking inputs or collisions. A slow
+      // display can safely show a later frame of the score or attack.
+      const movie=controls.dataset.ending==='fight'||controls.dataset.ending==='mask';
+      const dt=Math.max(0,Math.min(movie ? .25 : .05,(ms-last)/1000));last=ms;
       if(inspection){if(waiting)waiting.last=ms;frame=requestAnimationFrame(tick);return;}
       now+=dt;
       if(beat&&!admin&&!library&&!confirmation&&playlist.hidden&&(beat.remaining-=dt)<=0)beat.speak();

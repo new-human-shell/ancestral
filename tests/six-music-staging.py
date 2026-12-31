@@ -22,7 +22,7 @@ bad = [
 ]
 paths = bad + ['../robo.opus', 'a/robo.opus', 'x%2fy.opus', 'x.opus\n', 'robo.opus?query']
 
-assert offline == {'main.opus','frog.opus','marle.opus','trial.opus','lucca.opus','lucca-remastered.opus','ayla.opus'}
+assert offline == {'main.opus','frog.opus','marle.opus','trial.opus','lucca.opus','lucca-remastered.opus','ayla.opus','one-winged-angel.opus'}
 for name in supplied:
     data = (assets / name).read_bytes()
     assert data.startswith(b'OggS') and b'OpusHead' in data[:64] and len(data) <= 25 * 1024 * 1024, name
@@ -83,4 +83,4 @@ for pattern, prefix in [(java,'/six-music/'), (swift_local,'six-music/'), (swift
     for name in paths:
         assert not re.fullmatch(pattern,prefix+name), (pattern,name)
 
-print('PASS supplied Opus signatures, offline Ramya cue, remote digests, repeat staging and strict Android/iOS name gates')
+print('PASS supplied Opus signatures, offline Ramya and finale cues, remote digests, repeat staging and strict Android/iOS name gates')

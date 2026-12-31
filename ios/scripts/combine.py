@@ -5,18 +5,18 @@ import json
 import re
 from pathlib import Path
 
-OFFLINE = {name + '.opus' for name in ('main', 'frog', 'marle', 'trial', 'lucca', 'lucca-remastered', 'ayla')}
+OFFLINE = {name + '.opus' for name in ('main', 'frog', 'marle', 'trial', 'lucca', 'lucca-remastered', 'ayla', 'one-winged-angel')}
 
 
 def stage_music(folder):
-    """Keep the opening offline and pin the other recordings in both native archives."""
+    """Keep the opening and the timed finale offline and pin the other recordings in both native archives."""
     music = folder / 'six-music'
     manifest = music / 'remote.json'
     tracks = {path.name: path for path in music.glob('*.opus')}
     if not OFFLINE.issubset(tracks):
-        raise ValueError('Missing an offline opening track')
+        raise ValueError('Missing an offline track')
     # Building the exported project runs this a second time with just the
-    # opening tracks and the already-generated manifest.
+    # offline tracks and the already-generated manifest.
     if manifest.is_file() and tracks.keys() == OFFLINE:
         return
     remote = {}
