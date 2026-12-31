@@ -24,7 +24,6 @@ def real_clock_script(source):
 """+source[end:]
         for function in ('navigate','combat'):
             source=source.replace('window.'+function+'=','window.'+function+'=async ')
-        source=source.replace('heard.push(text);','if(heard.at(-1)!==text)heard.push(text);')
         source=source.replace('          const idx=0;',"""          // Wait for each common typewriter box exactly as a reader would.
           for(let j=0;j<400&&CSS.highlights?.has('farm-unread');j++)await new Promise(r=>setTimeout(r,50));
           const idx=0;""")
@@ -85,7 +84,10 @@ def exercise(browser):
           // A single stop can cover every campus and the entire finale.
           // Yield to the compositor without advancing the simulated clock.
           if(i&&i%60===0)await scheduler.yield();
-          const text=modal.innerText;heard.push(text);
+          // Keep transitions, including a line that returns after a reply.
+          // Thousands of animation frames can share a single caption.
+          const text=modal.innerText;
+          if(heard.at(-1)!==text)heard.push(text);
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
           if(['reveal','stretch','storm','rift','record','montage'].includes(role())){
             for(let j=0;j<240&&['reveal','stretch','storm','rift','record','montage'].includes(role());j++)timeStep();
@@ -273,6 +275,17 @@ def exercise(browser):
     for stale in ['Bad sectors','I took attendance','Sign-out sheet','Attendance file','Clocked out','signing them out']:
         assert stale not in heard,stale
     assert 'Wanna come over after school?' in heard and 'I watched you write it.' in heard
+    # Check the actual rendered conversation across scene boundaries. The
+    # opening move in this run is Step. It must survive the entire journey.
+    transcript=' '.join(heard.casefold().split())
+    start=0
+    for cue in ('Play The Door','His badge said Modernity.', 'It’s a title.',
+                'You still think voting matters?', 'First you stepped forward.',
+                'Walk toward the door marked OUT', 'You’ve had twenty-five years.',
+                'Can I come over tomorrow?'):
+        pos=transcript.find(cue.casefold(),start)
+        assert pos>=0, f'Missing or out of order after offset {start}: {cue}'
+        start=pos+len(cue)
     # The college selector shows a full name and major. Speech uses first names.
     dialogue = heard.replace('Yuzheng Sun · Civil engineering','')
     assert all(name not in dialogue for name in ['Bryan Keller','Judy Staub','Jing Lin','Yuzheng Sun'])
