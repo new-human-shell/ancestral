@@ -1,4 +1,4 @@
 {
-  "version": "0.179.1",
-  "summary": "Keep the pixel outlines sharp when zooming into furniture and rooms at Mark and Susie’s. Line up both floors of the toy barn."
+  "version": "0.179.2",
+  "summary": "Keep the house zoom changes and load the mixed-script font offline for text containing Chinese and Cyrillic characters."
 }

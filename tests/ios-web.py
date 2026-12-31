@@ -186,6 +186,11 @@ def run():
         context.set_offline(True)
         page.reload()
         expect(page.locator('#farm-settings')).to_be_visible()
+        # The game's local-font policy must allow the mixed-script fallback.
+        assert page.evaluate("""async () => {
+            const faces = await document.fonts.load('20px "Ancestral Mixed"', '時Ш');
+            return faces.length > 0 && faces.every(f => f.status === 'loaded');
+        }""")
         # Decode two nested house textures offline through the actual service worker.
         for name in ('babe', 'dormer'):
             assert page.evaluate("""async name => {
