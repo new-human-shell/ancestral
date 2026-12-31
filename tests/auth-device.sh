@@ -227,7 +227,6 @@ cat > app/src/main/assets/fixture.js <<'JS'
     const learned=FarmLines.greeting(getPerson('voice-resident'),null);
     if(!learned.startsWith('Sprout,'))throw Error('Fixture voice did not play');
     localStorage.setItem('fixture-installed','yes');
-    await sleep(900);
     Fixture.report('passed-installed');
   }catch(e){Fixture.report('failed-'+stage)}
 })();
@@ -277,6 +276,11 @@ if 'PlanLoginService' not in services or 'isForeground=true' not in services:
 for marker in ['loopback-ok','grant-ok','identity-issued']:until(marker)
 launch()
 for marker in ['renew-ok','initial-session','check-ok','extend-ok','voice-interrupted','voice-ok','passed-installed']:until(marker)
+# Background the WebView as a user would before a cold launch. Chromium
+# batches localStorage writes. Killing the foreground renderer immediately
+# after setItem can lose the fixture marker and repeat initial setup.
+adb('shell','input','keyevent','KEYCODE_HOME')
+time.sleep(5)
 adb('shell','am','force-stop',app)
 launch()
 until('reopened-session')
