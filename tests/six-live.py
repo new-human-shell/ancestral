@@ -13,14 +13,14 @@ import runpy
 import shutil
 import tempfile
 import time
-import urllib.request
+import subprocess
 from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = 'https://ld0.org/yhwh/android/ancestral.apk'
+HOSTS = ('thedynamiclinker.com', 'ld0.org')
 
 
 @contextmanager
@@ -30,8 +30,16 @@ def packaged_game(apk):
         root = Path(tmp)
         if not apk:
             apk = root / 'ancestral.apk'
-            with urllib.request.urlopen(URL, timeout=60) as response, apk.open('wb') as out:
-                shutil.copyfileobj(response, out)
+            for host in HOSTS:
+                url = f'https://{host}/yhwh/android/ancestral.apk'
+                fetch = subprocess.run(['curl', '--fail', '--silent', '--show-error',
+                                        '--location', '--proto', '=https', '--max-time', '65',
+                                        '--output', str(apk), url])
+                if fetch.returncode == 0:
+                    print('Downloaded from', host, flush=True)
+                    break
+            else:
+                raise RuntimeError('Neither public APK host is available. Pass a local APK path.')
         with apk.open('rb') as source:
             digest = hashlib.file_digest(source, 'sha256').hexdigest()
         if digest != receipt['sha256']:
