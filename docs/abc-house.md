@@ -41,7 +41,7 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 - **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Choose **Simplified** or **Traditional** above the tracing paper. Tap **First words** to browse decks. Age 4 opens with **Word families**. Choose **Sound** for letter names and shapes. Each section remembers your place.
 - **Puppies** asks a question out loud. Touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. Then try twelve comparisons with new combinations. Count sheep or paw prints before you choose.
-- **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
+- **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. After five, fill two rows of five. Count how many you added, double a number or find out how many make ten. Tap the bunny for its name or the big block friend for its number.
 - **Listen** asks the child to find a picture out of three. The speaker repeats the word. Tap another picture to hear its name and then the original word again. The twelve words come back in sequences of two and then three. Pick **English**, **Both** or **中文** for the prompts.
 - **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing. Count, Twins and Listen offer a practice replay with no extra tickets.
 
@@ -49,9 +49,19 @@ Tap a picture to play. You can switch games using the smaller pictures and retur
 
 - **Cutie Sort** starts with two groups of red cats. Tap the ones on the left, then the ones on the right. Gather six of a color and watch them leap home. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
 
+### Count with number friends
+
+Tap **0–10** to meet a number. Tap a block to count up to it. Tap the speech bubble to hear the whole number. Choose **English**, **Both** or **中文** for the number recordings. The digits, English words, Chinese characters and pinyin stay together on screen.
+
+Tap **+** or **×**. Tap either friend to change it. Slide the friends together or tap **Join!**. Try 10 + 7 for 17 (十七, shí qī), then 10 × 7 for 70 (七十, qī shí). Count seven rainbow rows of ten. Touch a square to hear the running count. Try multiplying by Zero, too.
+
+In **Quiz**, Age 3 starts with small sums and two equal groups. Age 4 gives three choices, larger sums and more rows, including tens. Count the blocks for help. Each correct round earns three tickets. The two ages remember their own progress. Back returns to the same carrot patch.
+
 ### Cutie Sort
 
 Use **Hint** to see a move, **Undo** to take one back or **Perch** to add space. No timer, ads or purchases. The first board follows the supplied illustration. Later puzzles are generated locally from the level number. Each starts with a known solution. Every fifth puzzle resets the difficulty a little. Unlock room colors at levels 4, 10, 20 and 35.
+
+Tap **Album** to see your collection. **Regular** has 146 numbered portraits. The first three are waiting for you. Later cards show their unlock levels, including 81, 86 and 91 for cards 28–30. A saved game gets credit for all levels reached. In **Limited**, win a level during each calendar month to keep that month's cat, even offline. Tap any collected portrait for a closer look.
 
 Tap **Pixel** at the top to switch between pixel art and soft illustrations without losing your selection. The gear lets you choose either style, hide the switch, turn off sound, label colors, change rooms or switch the game's language between English and Chinese. Each character keeps the settings, current board and move history on this device.
 
@@ -111,11 +121,13 @@ python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py
 python3 tests/abc-scripts.py
 python3 tests/abc-play.py
+python3 tests/abc-numbers.py
 python3 tests/abc-discover.py
 python3 tests/abc-family.py
 python3 tests/abc-puppies.py
 node --test tests/abc-cats-engine.mjs
 python3 tests/abc-cats.py
+python3 tests/abc-cats-album.py
 python3 tests/abc-build.py
 python3 tests/abc-duel.py
 python3 tests/farm-foosball-play.py
@@ -124,3 +136,11 @@ python3 tests/farm-luna-tablet.py
 python3 tests/farm-players.py
 python3 tests/farm-child.py
 ```
+
+## Number recordings
+
+These Wikimedia Commons recordings were trimmed, leveled and converted to MP3. Some longer words were shortened slightly. Each MP3 carries its source and license.
+
+- NumberOne’s [zero](https://commons.wikimedia.org/wiki/File:En-us-Zero.ogg) and TheDaveRoss’s [eleven](https://commons.wikimedia.org/wiki/File:En-us-eleven.ogg) are public domain.
+- Dvortygirl recorded [twenty](https://commons.wikimedia.org/wiki/File:En-us-twenty.ogg). TheDaveRoss recorded [twelve](https://commons.wikimedia.org/wiki/File:En-us-twelve.ogg), [thirteen](https://commons.wikimedia.org/wiki/File:En-us-thirteen.ogg), [fourteen](https://commons.wikimedia.org/wiki/File:En-us-fourteen.ogg), [fifteen](https://commons.wikimedia.org/wiki/File:En-us-fifteen.ogg), [sixteen](https://commons.wikimedia.org/wiki/File:En-us-sixteen.ogg), [seventeen](https://commons.wikimedia.org/wiki/File:En-us-seventeen.ogg), [eighteen](https://commons.wikimedia.org/wiki/File:En-us-eighteen.ogg), [nineteen](https://commons.wikimedia.org/wiki/File:En-us-nineteen.ogg), [thirty](https://commons.wikimedia.org/wiki/File:En-us-thirty.ogg), [forty](https://commons.wikimedia.org/wiki/File:En-us-forty.ogg), [fifty](https://commons.wikimedia.org/wiki/File:En-us-fifty.ogg), [sixty](https://commons.wikimedia.org/wiki/File:En-us-sixty.ogg), [seventy](https://commons.wikimedia.org/wiki/File:En-us-seventy.ogg), [eighty](https://commons.wikimedia.org/wiki/File:En-us-eighty.ogg), and [ninety](https://commons.wikimedia.org/wiki/File:En-us-ninety.ogg). These recordings and their edited versions use [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- [零 (líng)](https://commons.wikimedia.org/wiki/File:Zh-líng.ogg) © 2006 Wei Gao and Vion Nicolas, Shtooka Project, [CC BY 2.0 France](https://creativecommons.org/licenses/by/2.0/fr/).

@@ -139,6 +139,7 @@ window.ABCPorch=(()=>{
   function icon(key){
     const index=rooms[key][1];
     if(key==='trace'&&window.ABCHouse?.bts())return BTSHouse.tile();
+    if(key==='count'&&!window.ABCHouse?.bts())return ABCPlay.numberFriend(7);
     if(key==='puppies')return sprite('wave');
     return index===null?sprite(key==='cats'?'poopsie':key):sheet('icons',index,3);
   }

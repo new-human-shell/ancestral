@@ -13,7 +13,7 @@ src = os.environ.get('NOTO_CJK', '/usr/share/fonts/opentype/noto/NotoSansCJK-Reg
 for index, label, dest in [(3,'TC','Traditional'),(2,'SC','Practice')]:
     font=TTFont(src, fontNumber=index, recalcTimestamp=False)
     assert font['name'].getDebugName(1) == 'Noto Sans CJK '+label
-    needs=chars if index==3 else set('户见贝车长门页风飞马鱼鸟麦黄齐齿龙龟韦卤黾青')
+    needs=chars if index==3 else set('户见贝车长门页风飞马鱼鸟麦黄齐齿龙龟韦卤黾青零')
     if index==2:
         old=TTFont(root/'fonts/Ancestral-Practice.woff')
         needs |= set(map(chr, old.getBestCmap()))

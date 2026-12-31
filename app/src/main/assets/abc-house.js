@@ -490,7 +490,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
+    if(window.ABCPlay?.mathBack()||window.ABCScripts?.back()||window.ABCFamily?.back()||window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
@@ -672,12 +672,13 @@ window.ABCHouse=(()=>{
     book.kittens=saved?.kittens;
     for(const part of ['look','music','picnic','garden','idea','costume'])book[part]=saved?.[part];
     book.rounds={};
-    const rounds=['count','find','twins','build','puppies'];
+    const rounds=['count','find','twins','build','puppies','numbers'];
     for(const id of rounds){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
     }
     book.language=['english',bts()?'korean':'mandarin'].includes(saved?.language)?saved.language:'both';
+    if(!bts())book.mathVoice=['both','english','mandarin'].includes(saved?.mathVoice)?saved.mathVoice:book.language;
     // A second tap on Home can close the house. Reuse the board callbacks
     // only if we're reopening the same player's unchanged lessons.
     if(previous&&previous.tickets===book.tickets&&rounds.every(id=>previous.rounds[id]===book.rounds[id])){

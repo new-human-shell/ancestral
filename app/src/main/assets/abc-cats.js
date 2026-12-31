@@ -5,6 +5,7 @@ window.ABCCats=(()=>{
   const E=ABCCatEngine,A=ABCCatArt;
   const icons={
     back:'M14 5 7 12l7 7M7 12h14',
+    album:'M6 4h14v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM4 17h16M9 8l3 2 3-2v4q-3 4-6 0Z',
     settings:'M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2M5.6 18.4l2.2-2.2m8.4-8.4 2.2-2.2M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0M12 12h.1',
     undo:'M9 5 3 11l6 6M4 11h11a6 6 0 0 1 6 6v2',
     hint:'M9 17c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8zM10 21h4M12 17v-6l-2-2m2 2 2-2',
@@ -153,7 +154,30 @@ window.ABCCats=(()=>{
     }
     return {resize,clear,draw,hover,hop,burst,home,glint};
   }
+  // The level is authoritative, including for boards saved before the album.
+  // The first three friends arrive together. From #15 on, one every five levels.
+  const regular=[
+    'Mocha','Cheese','Blueberry','Cherry','Purple Potato','Matcha','Red Bean','Icecream','Truffle','Persimmon','Mint','Peach',
+    'Purr','Lemon','Garfield','Lilith','Taro','Toast','Sakura','Teddy','Doc','Flora','Eggshell','Mary','Navy','Cocoa','Eggplant',
+    'Honey','Lavender','Mojito','Mochi','Basil','Caramel','Pebble','Saffron','Peanut','Comet','Ginger',
+    'Biscuit','Poppy','Mooncake','Plum','Lime','Nutmeg','Skipper','Dumpling','Buttercup','Sage',
+    'Cashew','Boba','Toffee','Juniper','Jasmine','Coconut','Sorbet','Waffle','Pumpkin','Pudding',
+    'Pomelo','Noodle','Sprout','Cinnamon','Marble','Oreo','Velvet','Snowball','Silk','Cricket',
+    'Fig','Chestnut','Milky','Bamboo','Dewdrop','Nimbus','Sesame','Hazel','Chai','Papaya',
+    'Pickle','Clementine','Fudge','Olive','Tangerine','Lotus','Pepper','Miso','Cloverleaf','Apricot',
+    'Beanie','Mango','Wonton','Caper','Kiwi','Taffy','Pistachio','Grape','Kumquat','Udon',
+    'Yuzu','Fennel','Parfait','Lychee','Crumble','Jelly','Pancake','Pesto','Bonbon','Snowpea',
+    'Dandelion','Pearl','Echo','Domino','Pinecone','Robin','Opal','Button','Puff','Sprinkle',
+    'Doodle','Tulip','Socks','Mittens','Gumdrop','Blossom','Starfruit','Marmalade','Acorn','Ripple',
+    'Cloudlet','Pétale','Raisin','Coco Puff','Meringue','Wisp','Spark','Shimmer','Tinsel','Stardust',
+    'Saturn','Vega','Polaris','Solstice','Eclipse','Orion','Aurora','Moonbeam'
+  ];
+  const limited=['Flurry','Cupid','Clover','Drizzle','Daisy','Berry','Sunny','Sunflower','Apple','Hex','Maple','Jingle'];
+  const arrives=i=>i<=14?Math.max(1,i-2):16+(i-15)*5;
+  const shadow='<svg class="cs-silhouette" viewBox="0 0 100 100" aria-hidden="true">'+
+    '<path d="M23 33Q18 3 29 11L40 18Q50 15 60 18L71 11Q82 3 77 33Q91 52 68 59Q95 105 50 92Q5 105 32 59Q9 52 23 33"/></svg>';
   const languages={
+    'Album':'相册','Regular':'常规','Limited':'限定','Progress':'进度','Unlock at':'解锁关卡','Collected!':'已收集！','Win a level this month':'本月过一关即可获得',
     'Cutie Sort':'小猫分类','Back to ABC House':'返回 ABC 小屋','Settings':'设置','Pixel':'像素','Soft':'柔和',
     'Show style switch':'显示画风开关','Sound':'音效','Color labels':'颜色标记','English':'中文','Close':'关闭',
     'Level':'第','moves':'步','Move':'移动','Undo':'撤回','Hint':'提示','Perch':'加一层','Restart':'重来',
@@ -166,6 +190,7 @@ window.ABCCats=(()=>{
     'Unlock at level':'解锁关卡','How to play':'玩法','Tap a perch, then a matching color or an empty perch. Six of one color go home.':'先点猫架，再点同色或空猫架。六只同色小猫排满一行就能回家。'
   };
   const korean={
+    'Album':'앨범','Regular':'일반','Limited':'한정','Progress':'수집','Unlock at':'열리는 단계','Collected!':'수집 완료!','Win a level this month':'이번 달에 한 단계 깨기',
     'Cutie Sort':'고양이 모으기','Back to BTS House':'BTS 하우스로 돌아가기','Settings':'설정','Pixel':'픽셀','Soft':'부드럽게',
     'Show style switch':'그림 전환 버튼 보기','Sound':'소리','Color labels':'색깔 표시','English':'한국어','Close':'닫기',
     'moves':'번 이동','Move':'옮기기','Undo':'되돌리기','Hint':'힌트','Perch':'선반 추가','Restart':'다시 시작',
@@ -188,7 +213,7 @@ window.ABCCats=(()=>{
     // Keep the original preference key in ABC saves. BTS has a separate book.
     const t=str=>prefs.zh&&(bts?korean:languages)[str]||str;
     const level=n=>prefs.zh?(bts?n+'단계':'第 '+n+' 关'):'Level '+n;
-    const persist=()=>{book.kittens={...prefs,board:E.save(s)};save();};
+    const persist=()=>{book.kittens={...prefs,seasons,board:E.save(s)};save();};
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const root=document.createElement('div');root.id='abc-cats';root.dataset.game='cats';
     root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
@@ -203,6 +228,85 @@ window.ABCCats=(()=>{
     function button(action,name,content,pressed){
       return '<button type="button" data-cat="'+action+'" aria-label="'+t(name)+'"'+
         (pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+content+'</button>';
+    }
+    const earned=Number.isInteger(old.seasons)?old.seasons&4095:0;
+    let seasons=earned,prize=0,tab='regular',reader=null;
+    const offsets={regular:0,limited:0};
+    const reached=()=>s.level+Number(s.won);
+    const hasMonth=i=>!!(seasons & 1<<(i-1));
+    const countRegular=()=>regular.filter((_,i)=>arrives(i+1)<=reached()).length;
+    function openAlbum(next='regular',reveal=0){
+      const wasOpen=screen==='album';
+      if(wasOpen)offsets[tab]=$('.cs-pages').scrollTop;
+      else if(!screen)focus=document.activeElement;
+      reader?.disconnect();
+      tab=next;screen='album';main.inert=true;panel.hidden=false;
+      const seasonal=tab==='limited',list=seasonal?limited:regular;
+      const owned=seasonal?list.filter((_,i)=>hasMonth(i+1)).length:countRegular();
+      const current=new Date().getMonth()+1;
+      const month=i=>new Date(2024,i-1,1).toLocaleString(root.lang,{month:'long'});
+      const pawprint='<svg class="cs-stamp" aria-hidden="true" viewBox="0 0 32 28"><path d="M5 21Q16 2 27 21Q30 29 21 27Q16 25 11 27Q2 29 5 21"/>'+
+        '<ellipse cx="5" cy="11" rx="3.4" ry="4.6"/><ellipse cx="12" cy="6" rx="3.4" ry="4.6"/><ellipse cx="20" cy="6" rx="3.4" ry="4.6"/><ellipse cx="27" cy="11" rx="3.4" ry="4.6"/></svg>';
+      const ribbon=(id,name)=>button(id,name,pawprint+t(name),tab===id);
+      panel.classList.add('cs-desk');
+      panel.innerHTML='<section class="cs-album" aria-label="'+t('Album')+'">'+
+        '<div class="cs-cover"><b>'+t('Album')+'</b>'+button('close','Close',svg('close'))+'</div>'+
+        '<div class="cs-progress" role="status">'+t('Progress')+' '+owned+'/'+list.length+'</div>'+
+        (seasonal?'<div class="cs-season">'+month(current)+' · '+t(hasMonth(current)?'Collected!':'Win a level this month')+'</div>':'')+
+        '<div class="cs-pages" tabindex="0"></div><div class="cs-tabs">'+ribbon('regular','Regular')+ribbon('limited','Limited')+'</div></section>';
+      const pages=$('.cs-pages');
+      const draw=card=>card.querySelector('.cs-photo').innerHTML=A.portrait(+card.dataset.card,seasonal);
+      // Load artwork near the viewport only. All cards have a fixed footprint.
+      if(window.IntersectionObserver)reader=new IntersectionObserver(entries=>{
+        for(const entry of entries)if(entry.isIntersecting){
+          draw(entry.target);reader?.unobserve(entry.target);
+        }
+      },{root:pages,rootMargin:'260px 0px'});
+      list.forEach((name,j)=>{
+        const i=j+1,unlocked=seasonal?hasMonth(i):i<=owned;
+        const card=document.createElement(unlocked?'button':'div');
+        card.className='cs-card'+(unlocked?'':' cs-locked');
+        card.dataset.card=i;
+        const clue=seasonal?month(i):t('Unlock at')+' '+arrives(i);
+        card.innerHTML='<i>'+i+'</i><span class="cs-photo">'+(unlocked?'':shadow+'<b>'+clue+'</b>')+'</span>'+
+          '<strong>'+(unlocked?name:'???')+'</strong>';
+        if(unlocked){
+          card.type='button';card.dataset.cat='portrait';
+          if(reader)reader.observe(card);else draw(card);
+        }
+        pages.append(card);
+      });
+      pages.scrollTop=offsets[tab];
+      const target=reveal&&pages.querySelector('[data-card="'+reveal+'"]');
+      if(target){
+        target.scrollIntoView({block:'center'});
+        target.classList.add('cs-new');
+      }
+      (target||$('[data-cat='+(wasOpen?tab:'close')+']')).focus({preventScroll:true});
+    }
+    function inspect(card){
+      const seasonal=tab==='limited',i=+card.dataset.card;
+      const detail=document.createElement('div');
+      detail.className='cs-inspect';detail.dataset.from=i;
+      detail.innerHTML='<div>'+button('close','Close',svg('close'))+A.portrait(i,seasonal)+
+        '<strong>'+(seasonal?limited:regular)[i-1]+'</strong><span>'+
+        (seasonal?new Date(2024,i-1,1).toLocaleString(root.lang,{month:'long'}):level(arrives(i)))+'</span></div>';
+      $('.cs-album').inert=true;
+      panel.append(detail);detail.querySelector('button').focus({preventScroll:true});
+    }
+    function closeSheet(){
+      if(screen==='album'){
+        const detail=$('.cs-inspect');
+        if(detail){
+          detail.remove();$('.cs-album').inert=false;
+          $('[data-card="'+detail.dataset.from+'"]').focus({preventScroll:true});return;
+        }
+        offsets[tab]=$('.cs-pages').scrollTop;
+        reader?.disconnect();reader=null;
+        panel.classList.remove('cs-desk');
+        if(s.won)return sheet('won','album');
+      }
+      sheet('');
     }
     function kitten(k,blink=false){
       const result=document.createElement('span');result.className='cs-cat';result.setAttribute('aria-hidden','true');
@@ -219,6 +323,7 @@ window.ABCCats=(()=>{
       root.setAttribute('aria-label',t('Cutie Sort'));
       $('.cs-tools').innerHTML=button('back',bts?'Back to BTS House':'Back to ABC House',svg('back'))+
         (prefs.switch?button('style','Pixel','<span class="cs-check"></span>'+t('Pixel'),prefs.pixel):'')+
+        button('album','Album',svg('album')+'<span>'+t('Album')+'</span>')+
         button('settings','Settings',svg('settings'));
       $('.cs-actions').innerHTML=[['undo','Undo'],['hint','Hint'],['extra','Perch'],['restart','Restart']]
         .map(([id,name])=>button(id,name,(id==='hint'?ABCPorch.sprite('poopsie'):svg(id))+'<span>'+t(name)+'</span>')).join('');
@@ -310,15 +415,22 @@ window.ABCCats=(()=>{
       else{
         paper.classList.add('cs-victory');
         const room=unlock.indexOf(s.level+1);
+        const found=regular.findIndex((_,i)=>arrives(i+1)===reached())+1;
+        const names=[found&&regular[found-1],prize&&limited[prize-1]].filter(Boolean);
         paper.innerHTML='<div class="cs-title">'+t('Cutie Sort')+'</div>'+
           '<div class="cs-box"><i></i></div><strong>'+t('All home!')+'</strong>'+
           '<span>'+level(s.level)+' · '+s.moves+' '+t('moves')+'</span><b>+3 '+t('tickets')+'</b>'+
-          (room>0?'<span>★ '+t(rooms[room])+'</span>':'')+button('next','Next level',t('Next level')+svg('next'));
+          (room>0?'<span>★ '+t(rooms[room])+'</span>':'')+
+          button('album','Album',svg('album')+(names.length?'★ '+names.join(' + '):t('Album')))+
+          button('next','Next level',t('Next level')+svg('next'));
         const family=['jason','mei','ramya','susie','mark'];
         const helper=document.createElement('span');
         helper.className='af-sort';
         helper.innerHTML=bts?BTSHouse.avatar((s.level-1)%8):ABCFamilyArt.portrait(family[(s.level-1)%family.length],'cheer');
-        paper.querySelector('.cs-box').prepend(kitten(s.level%10),helper);
+        const box=paper.querySelector('.cs-box');
+        box.prepend(helper);
+        if(found||prize)box.insertAdjacentHTML('afterbegin','<span class="cs-cat">'+A.portrait(found||prize,!found)+'</span>');
+        else box.prepend(kitten(s.level%10));
         if(!reduced.matches){
           const confetti=document.createElement('div');confetti.className='cs-confetti';
           confetti.setAttribute('aria-hidden','true');
@@ -459,7 +571,11 @@ window.ABCCats=(()=>{
         const source=held;
         const result=E.move(s,selected,i);
         selected=null;guide=null;
-        if(s.won)book.tickets+=3;
+        if(s.won){
+          book.tickets+=3;
+          const month=new Date().getMonth()+1;
+          if(!hasMonth(month)){prize=month;seasons|=1<<(month-1);}
+        }
         persist();
         jump(result,source);return;
       }else if(r.length){
@@ -472,14 +588,19 @@ window.ABCCats=(()=>{
     function action(id){
       if(id==='back')return back();
       if(id==='settings')return sheet('settings');
-      if(id==='close')return sheet('');
+      if(id==='album'){
+        const fresh=s.won&&arrives(countRegular())===reached();
+        return fresh?openAlbum('regular',countRegular()):prize?openAlbum('limited',prize):openAlbum();
+      }
+      if(id==='regular'||id==='limited')return openAlbum(id);
+      if(id==='close')return closeSheet();
       if(id==='restart'&&s.moves)return sheet('restart');
       if(id==='hint'){
         if(prefs.sound&&!prefs.zh)ABCHouse.say(['directions','Find the cats that match.']);
         guide=E.hint(s);selected=null;feedback='';present();return;
       }
       if(['reset','restart','undo','extra','next'].includes(id)){
-        if(id==='next')s=E.create(s.level+1);
+        if(id==='next'){s=E.create(s.level+1);prize=0;}
         else if(id==='extra')E.add(s);
         else if(id==='undo')E.undo(s);
         else E.restart(s);
@@ -509,6 +630,7 @@ window.ABCCats=(()=>{
       }else{
         finishFlights();
         if(screen&&!panel.contains(b))return;
+        if(b.dataset.cat==='portrait')return inspect(b);
         if(b.dataset.cat)action(b.dataset.cat);
       }
     };
@@ -525,7 +647,7 @@ window.ABCCats=(()=>{
     },1280);
     active=()=>{
       finishFlights();
-      if(screen&&screen!=='won'){sheet('');return;}
+      if(screen&&screen!=='won'){closeSheet();return;}
       ABCHouse.stop();
       clearInterval(blink);resize.disconnect();reduced.removeEventListener('change',refresh);root.remove();active=null;
       previous.forEach(c=>c.inert=false);

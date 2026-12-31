@@ -67,6 +67,435 @@ window.ABCPlay=(()=>{
     }
   }
   const digits='一二三四五六七八九十';
+  // Count from the bottom, reading each row from left to right.
+  function numberFriend(n){
+    const svg=(w,h,body)=>`<svg class="an-friend" viewBox="0 0 ${w} ${h}" aria-hidden="true"
+      xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+    const ink='#311c32';
+    const oval=(x,y,w,h,color)=>`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${color}"/>`;
+    const path=(d,color='none',stroke='none',weight=0)=>`<path d="${d}" fill="${color}" stroke="${stroke}" stroke-width="${weight}"/>`;
+    const eye=(x,y,blink=false)=>blink?path(`M${x-8} ${y+3}q8-13 16 0`,'none',ink,5):
+      oval(x,y,9,12,ink)+oval(x-2.7,y-4.6,3.5,3.5,'white')+oval(x+3,y+5,1.8,1.8,'#ab8fbb');
+    if(!n){
+      const ring=(width,stroke)=>`<ellipse cx="55" cy="59" rx="38" ry="43" stroke="${stroke}" stroke-width="${width}"/>`;
+      return svg(110,118,ring(28,'#276683')+ring(23,'#35bfd2')+
+        path('M17 57C17 4 91-1 93 57','none','#8ee9e7',20)+path('M22 33Q28 19 46 13','none','white',5)+
+        oval(16,45,2.6,2.6,'white')+oval(91,82,2.8,2.8,'white')+
+        '<g transform="translate(24 63) scale(.62)">'+eye(27,54)+eye(73,54)+path('M42 61q8 11 16 0','none',ink,4)+'</g>');
+    }
+    const columns=n===9?3:[4,6,8,10].includes(n)?2:1;
+    const w=100*columns,h=100*n/columns;
+    const body=['','#fb373a','#ff9828','#ffe725','#7fcd46','#32c6ef','#a044ba','','#fb56aa','','#fffdfa'];
+    const edge=['','#bc1328','#d76015','#e9a821','#48a03d','#11a2cd','#6c258e','','#d72e7c','#797985','#e62d39'][n];
+    const limb=['','#962136','#733456','#c3313b','#21683c','#115287','#612471','#593584','#a91261','#393445','#b50e30'][n];
+    const rainbow=['#f9373b','#ff9820','#ffe525','#66c84d','#22c8ef','#4256b9','#b94ba7'];
+    const group=(transform,shape)=>`<g transform="${transform}">${shape}</g>`;
+    const pair=shape=>shape+group(`translate(${w} 0) scale(-1 1)`,shape);
+    const line=(d,c=limb,t=13)=>path(d,'none',c,t);
+    const rect=(x,y,a,b,r,color,stroke='none',width=0)=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="${r}" fill="${color}" stroke="${stroke}" stroke-width="${width}"/>`;
+    function block(i){
+      const x=i%columns*100,y=h-100-Math.floor(i/columns)*100;
+      const tint=n===7?rainbow[i]:n===9?['#92929f','#bbbcc6','#ecebef'][i/3|0]:body[n];
+      const stroke=n===7?['#ce1920','#d45d0b','#eab215','#44a32f','#0ca6ce','#32419a','#9e378e'][i]:edge;
+      return `<g data-unit="${i+1}" transform="translate(${x} ${y})">`+
+        (x===w-100?path('M95 2L106-4V91L97 99H94Z',stroke):'')+
+        (y===0?path('M1 4L10-4H106L98 5Z',tint):'')+
+        rect(1,1,98,98,6,tint,stroke,n===10?5:3)+
+        path('M4 52V10Q4 4 10 4H92Q49 12 4 52Z','#ffffff21')+
+        line('M6 45V12Q6 6 12 6H87','#ffffff4a',4)+
+        line('M11 94H89Q94 94 94 89V13','#3a194516',6)+'</g>';
+    }
+    function star(x,y,r,color){
+      return path(Array.from({length:10},(_,i)=>{
+        const a=i*Math.PI/5,t=i%2?r*.57:r;
+        return (i?'L':'M')+Math.round(x+Math.sin(a)*t)+' '+Math.round(y-Math.cos(a)*t);
+      }).join('')+'Z',color,color,4);
+    }
+    function lens(x,y,r,frame,square=false){
+      const rim=square?rect(x-r,y-r,r*2,r*2,4,'#fff',frame,r*.18):
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="white" stroke="${frame}" stroke-width="${r*.19}"/>`;
+      const u=x+Math.sign(w/2-x)*r*.14,v=y+r*.03;
+      return rim+oval(u,v,r*.52,r*.56,'#201928')+oval(u-r*.14,v-r*.24,r*.15,r*.15,'#fff')+
+        oval(u+r*.24,v+r*.18,r*.08,r*.08,'#8b86a1');
+    }
+    const smile=(y,scale,color=limb,angle=0)=>group(`translate(${w/2} ${y}) rotate(${angle}) scale(${scale})`,
+      path('M-29-2Q0 5 29-2C25 28-23 30-29-2Z','#550e2b',color,5)+
+      path('M-26 1Q0 7 26 1Q25 4 22 7Q0 13-22 7Z','white')+path('M-14 16Q-3 9 12 17Q-1 23-14 16','#ff7089'));
+    // The raised gloves show all five fingers.
+    const glove=(x,y,angle,color)=>group(`translate(${x} ${y}) rotate(${angle})`,
+      path('M-15 21Q-24 16-25 2L-34-13Q-36-21-27-19L-17-10L-24-34Q-23-42-15-38L-7-15L-9-43Q-5-51 2-45L4-15L9-39Q15-46 20-37L14-10L23-25Q32-30 32-20L24 4Q20 19 10 21Z',color,limb,3)+
+      line('M-15 22H11','#fff',6)+line('M-16 15H13',limb,6));
+    let arms='',head='',face='',detail='',side=53,top=12;
+    const armsUp=(y,m=1)=>pair(group(`translate(0 ${y}) scale(${m})`,line('M3 0Q-30-3-42-39')+oval(-42,-39,8,10,limb)));
+    const facePair=(x,y,r,c,square=false)=>pair(lens(x,y,r,c,square));
+    switch(n){
+      case 1:
+        arms=armsUp(63);
+        face=lens(50,37,28,'#a62038')+smile(74,.81,'#9a1428',-7);
+        break;
+      case 2:
+        arms=line('M4 115Q-33 116-43 81M97 115Q143 111 136 153');
+        face=line('M1 46H99','#6b286e',8)+facePair(26,46,21,'#712275')+smile(85,.85,'#ac3155',5);
+        break;
+      case 3:
+        top=55;
+        head=path('M7-42L30-19L50-44L70-19L93-42L83 4H17Z','#ff4047','#c81732',4)+
+          [7,50,93].map(x=>oval(x,-43,8,8,'#ffcc16')).join('');
+        arms=armsUp(152);
+        face=facePair(27,48,20,'#cf3736')+smile(88,1,'#d42532',-6);
+        detail=[143,198,253].map(y=>oval(50,y,15,15,'#be1729')+oval(50,y-2,14,13,'#ef2630')+oval(45,y-7,4,3,'#ff8c74')).join('');
+        break;
+      case 4:
+        side=68;
+        arms=armsUp(142,1.25);
+        face=pair(rect(19,17,70,14,2,limb))+facePair(55,78,33,'#29794b',true)+smile(137,1.65);
+        break;
+      case 5:
+        side=128;
+        arms=line('M3 174Q-43 173-63 100M98 174Q152 157 158 211',limb,15)+glove(-70,91,-24,'#2973cc');
+        face=star(23,51,35,'#134996')+lens(23,51,17,'#0e438c')+lens(73,51,19,'#145688')+smile(96,1,'#0d4d86',-5);
+        break;
+      case 6:
+        side=76;
+        arms=line('M3 157Q-47 145-60 105M196 156Q246 150 257 187',limb,18);
+        detail=pair([28,173,262].map(y=>oval(48,y,22,22,'#f6bbff')).join(''));
+        face=pair(line('M21 68L7 59M26 59L14 43M36 52L32 36',limb,6))+
+          facePair(57,80,31,'#541768')+smile(121,1.35,'#530d61',-4);
+        break;
+      case 7:
+        side=81;top=79;
+        head=rainbow.map((c,i)=>group(`rotate(${(i-3)*18} 50 3)`,line('M50 6Q39-33 50-59',c,22))).join('');
+        arms=line('M3 200Q-45 205-63 135M96 202Q153 210 164 155',limb,18);
+        face=line('M1 65H98','#ffdf26',11)+facePair(26,65,21,'#fee42b')+smile(111,.98,'#5d226c',-4);
+        break;
+      case 8:
+        side=103;
+        arms=pair(line('M2 146Q-63 140-77 71M3 211Q-35 192-86 218M2 277Q-71 280-71 337',limb,22));
+        face=path('M-13 41Q52 65 99 48Q140 67 213 41L197 90Q159 145 100 106Q30 147 3 89Z','#851450')+
+          facePair(57,85,28,'#76134a')+smile(140,1.55,'#87194d',-3);
+        break;
+      case 9:
+        side=79;
+        arms=line('M3 171Q-35 174-61 214M297 171Q349 169 363 110',limb,21);
+        face=pair(path('M27 45Q76 10 132 33L126 53Q65 41 33 66Z',limb))+
+          facePair(86,112,47,'#57515c')+smile(193,2.36,'#423747',-4);
+        break;
+      case 10:
+        side=133;
+        arms=pair(line('M0 193Q-52 174-73 105',limb,20)+glove(-75,96,-23,'#f32c41'));
+        face=pair(star(51,67,56,'#ed1632'))+facePair(51,67,27,'#cf0a27')+smile(137,1.67,'#e31d30',4);
+        break;
+    }
+    const legs=pair(group(`translate(${w*.28} ${h-4}) scale(${w===100?1:1.45})`,
+      line('M0 0L-4 34',limb,15)+oval(-8,35,13,8,limb)));
+    const units=Array.from({length:n},(_,i)=>block(i)).join('');
+    return svg(w+2*side,h+top+(w===100?49:69),group(`translate(${side} ${top})`,arms+legs+units+head+detail+face));
+  }
+
+
+  // Whole numbers in the two voices. Ten comes first in 十七, last in 七十.
+  const smallWords='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+  const tensWords='zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+  const tones='líng yī èr sān sì wǔ liù qī bā jiǔ shí'.split(' ');
+  function numberName(n){
+    if(n===100)return {en:'one hundred',han:'一百',pin:'yì bǎi'};
+    const d=Math.floor(n/10),u=n%10;
+    const parts=d?[...(d===1?[]:[d]),10,...(u?[u]:[])]:[u];
+    return {en:n<20?smallWords[n]:tensWords[d]+(u?'-'+smallWords[u]:''),
+      han:parts.map(i=>('零'+digits)[i]).join(''),pin:parts.map(i=>tones[i]).join(' ')};
+  }
+  function numberSounds(n,voice){
+    const {en,pin}=numberName(n);
+    return [...(voice==='mandarin'?[]:en.split(/[- ]/).map(w=>['english',w])),
+      ...(voice==='english'?[]:pin.split(' ').map(w=>['mandarin',w]))];
+  }
+  const lines=[
+    'Pop! No blocks at all.', 'One big eye. Just me!', 'Two eyes, two lenses. A pair!',
+    'Count my three red buttons!', 'Two by two. I’m a square!', 'High five! Count my fingers.',
+    'Roll with me! Three pairs of dots.', 'Seven colors make my rainbow!',
+    'Wiggle! Four pairs make eight!', 'Three rows of three. Another square!', 'Two towers of five. High ten!'
+  ];
+  const modes={meet:['0–10','Meet the numbers'],plus:['+','Add'],times:['×','Multiply'],quiz:['Quiz','Play a number quiz']};
+  const rainbow=['#f44d54','#ff922f','#ffcd2c','#55c869','#20bfde','#5369e6','#ab5ad5'];
+  const paint=['#9cd9ef',rainbow[0],rainbow[1],rainbow[2],rainbow[3],rainbow[4],'#9051d6','#894ed4','#f44195','#95a5b6','#fffafa'];
+  function toolbar(host,open,mode){
+    const bar=document.createElement('div');
+    bar.className='an-tools';
+    for(const [id,[label,name]] of Object.entries(modes)){
+      const b=button(bar,name,()=>open(id));
+      b.dataset.math=id;b.textContent=label;
+      if(mode)b.setAttribute('aria-pressed',String(id===mode));
+    }
+    host.append(bar);
+  }
+  function numberLabel(n){
+    const {en,han,pin}=numberName(n);
+    return `<span class="an-label"><b>${n}</b><b lang="zh-CN">${han}</b><small>${en}</small><small>${pin}</small></span>`;
+  }
+
+  // Addition uses two color-coded collections. In a product each row is
+  // another copy of the first factor, so ten times seven is seven tens.
+  function tiles(a,b,op){
+    const rows=op==='+'?[a,b].filter(Boolean):Array(b).fill(a);
+    if(!rows.length||!a&&op==='×')return numberFriend(0);
+    let count=0;
+    const groups=rows.map((n,r)=>{
+      let cells='';
+      for(let i=0;i<n;i++){
+        const k=op==='+'?n:a;
+        const color=op==='×'&&b===7?rainbow[r]:k===7?rainbow[i]:paint[k];
+        const border=k===10&&color===paint[10]?'#ed4656':'#24375042';
+        cells+=`<g data-unit="${++count}" transform="translate(${i*32},0)">
+          <rect width="29" height="29" rx="6" fill="${color}" stroke="${border}" stroke-width="2"/>
+          <path d="M5 6H22" stroke="white" opacity=".42" stroke-width="3" stroke-linecap="round"/></g>`;
+      }
+      return `<g data-group="${r+1}" data-count="${count}" transform="translate(2 ${2+35*r})">${cells}</g>`;
+    });
+    return `<svg class="an-tiles" aria-hidden="true" viewBox="0 0 ${32*Math.max(...rows)+1} ${35*rows.length-2}">${groups.join('')}</svg>`;
+  }
+  function question(index){
+    const older=four(),random=(low,high)=>low+Math.floor(Math.random()*(high-low+1));
+    const op=index%2?'×':'+';
+    let a,b;
+    if(older){
+      // Count small arrays first, then work up to a row of ten.
+      a=op==='+'?random(3,10):index%6===5?10:random(2,5);
+      b=random(2,a===10||op==='+'?10:5);
+    }else if(op==='+'){
+      const limit=index<6?5:10;
+      a=random(1,limit-1);b=random(index<2?1:0,limit-a);
+    }else{
+      a=random(1,index<6?2:4);b=2;
+    }
+    const answer=op==='+'?a+b:a*b;
+    const choices=shuffle([answer-1,answer+1,answer-2,answer+2].filter(v=>v>=0&&v<=(older?100:10)));
+    return {a,b,op,answer,choices:shuffle([answer,...choices.slice(0,older?2:1)])};
+  }
+  let closeMath=null;
+  function mathBack(){
+    if(!closeMath)return false;
+    closeMath();return true;
+  }
+  function numberRoom(initial,goal,book,save,award,say){
+    const house=document.getElementById('abc-house'),focus=document.activeElement;
+    const siblings=[...house.children].filter(c=>!c.inert);
+    for(const c of siblings)c.inert=true;
+    const room=document.createElement('section');
+    room.id='abc-math';room.setAttribute('role','dialog');room.setAttribute('aria-label','Number friends');
+    room.setAttribute('aria-modal','true');
+    house.append(room);
+    let mode=initial,friend=goal,first=10,second=7,pick=null,result=false,busy=false,task,misses=0;
+    const hear=n=>say(...numberSounds(n,book.mathVoice));
+    const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+    closeMath=()=>{
+      if(pick!==null){pick=null;render();return;}
+      ABCHouse.stop();closeMath=null;room.remove();
+      for(const c of siblings)c.inert=false;
+      focus?.focus({preventScroll:true});
+    };
+    function switchMode(next){
+      if(mode==='quiz'&&next===mode&&task&&!result)return;
+      mode=next;result=false;pick=null;misses=0;
+      if(mode==='quiz')task=question(book.rounds.numbers||0);
+      render();
+      if(mode==='meet')hear(friend);
+    }
+    function render(){
+      ABCHouse.stop();busy=false;
+      room.replaceChildren();room.dataset.mode=mode;
+      const head=document.createElement('div');
+      head.className='an-head';room.append(head);
+      const exit=button(head,'Back',mathBack);
+      exit.innerHTML='<svg aria-hidden="true" viewBox="0 0 30 30"><path d="M13 6 4 15l9 9M5 15h21" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      toolbar(head,switchMode,mode);
+      const voices=document.createElement('div');voices.className='an-voices';
+      for(const [id,label] of [['english','English'],['both','Both'],['mandarin','中文']]){
+        const b=button(voices,label,()=>{
+          book.mathVoice=id;save();
+          for(const v of voices.children)v.setAttribute('aria-pressed',String(v===b));
+          const [a,,,sum]=problem();
+          hear(mode==='meet'?friend:result?sum:a);
+        });
+        b.dataset.voice=id;b.textContent=label;
+        if(id==='mandarin')b.lang='zh-CN';
+        b.setAttribute('aria-pressed',String(id===book.mathVoice));
+      }
+      head.append(voices);
+      const stage=document.createElement('div');
+      stage.className='an-stage';stage.setAttribute('aria-live','polite');
+      room.append(stage);
+      if(pick!==null)picker(stage);
+      else if(mode==='meet')meet(stage);
+      else arithmetic(stage);
+      const selected=stage.querySelector('.an-picking [aria-pressed=true]')||head.querySelector('[aria-pressed=true]');
+      selected.focus({preventScroll:true});
+    }
+    function problem(){
+      if(mode==='quiz')return [task.a,task.b,task.op,task.answer];
+      return mode==='times'?[first,second,'×',first*second]:[first,second,'+',first+second];
+    }
+    function picker(parent){
+      if(pick!==null){
+        parent.classList.add('an-picking');
+        parent.innerHTML=`<strong>${pick?'Pick the second number':'Pick the first number'}</strong>`;
+      }
+      const tray=document.createElement('div');
+      tray.className='an-tray';parent.append(tray);
+      for(let i=0;i<=10;i++){
+        const b=button(tray,'Choose '+i,()=>{
+          if(pick===null)friend=i;
+          else if(pick===0)first=i;
+          else second=i;
+          pick=null;render();hear(i);
+        });
+        b.dataset.pick=i;
+        b.setAttribute('aria-pressed',String(i===(pick===null?friend:pick?second:first)));
+        b.innerHTML=`${numberFriend(i)}<span>${i} <span lang="zh-CN">${numberName(i).han}</span></span>`;
+      }
+    }
+    function meet(stage){
+      stage.classList.add('an-meet');
+      const poster=document.createElement('div');
+      poster.className='an-poster';stage.append(poster);
+      const face=button(poster,'Count the blocks',e=>{
+        const unit=e.target.closest('[data-unit]');
+        const pos=unit?Number(unit.dataset.unit):friend;
+        for(const u of face.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>pos);
+        hop(face);hear(pos);
+        title.innerHTML=numberLabel(pos);
+      });
+      face.className='an-hero';face.innerHTML=numberFriend(friend);
+      const title=button(poster,'Hear '+friend,()=>{
+        face.querySelectorAll('.an-dim').forEach(u=>u.classList.remove('an-dim'));
+        title.innerHTML=numberLabel(friend);hop(face);hear(friend);
+      });
+      title.className='an-name';title.innerHTML=numberLabel(friend);
+      const line=document.createElement('strong');
+      line.textContent=lines[friend];stage.append(line);
+      picker(stage);hop(face);
+    }
+    function arithmetic(stage){
+      const [a,b,op,answer]=problem(),quiz=mode==='quiz';
+      stage.classList.add('an-sum');
+      const instruction=document.createElement('strong');
+      instruction.textContent=result?(quiz?'Great counting! +3 tickets':op==='×'?b+' groups of '+a:a+' and '+b+' together'):
+        quiz?(op==='×'?b+' groups of '+a+'. How many?':'How many altogether?'):'Tap to change. Slide together!';
+      stage.append(instruction);
+      const eq=document.createElement('div');
+      eq.className='an-eq';stage.append(eq);
+      const han=n=>numberName(n).han;
+      function join(){
+        if(busy||result||!stage.isConnected)return;
+        busy=true;
+        const reveal=()=>{
+          if(!stage.isConnected)return;
+          result=true;render();
+          if(quiz){
+            book.rounds.numbers=(book.rounds.numbers||0)+1;
+            award(numberSounds(answer,book.mathVoice));
+          }else hear(answer);
+        };
+        if(reduced())return reveal();
+        const [left,right]=eq.querySelectorAll('button');
+        const distance=(right.getBoundingClientRect().left-left.getBoundingClientRect().left)*.5;
+        const motion=[left,right].map((el,i)=>el.animate([
+          {transform:el.style.transform||'none'},{transform:`translateX(${(i?-1:1)*distance}px) scale(.68)`,opacity:.84}
+        ],{duration:390,easing:'cubic-bezier(.58,0,.75,.36)',fill:'forwards'}));
+        Promise.all(motion.map(m=>m.finished)).then(reveal,()=>{});
+      }
+      function operand(n,i){
+        const card=button(eq,(quiz?'Hear ':'Change ')+n,()=>{
+          if(busy)return;
+          if(quiz)return hear(n);
+          pick=i;render();
+        });
+        card.dataset.operand=i;
+        card.innerHTML=numberFriend(n)+numberLabel(n);
+        if(quiz)return;
+        let start;
+        card.onpointerdown=e=>{
+          if(!e.isPrimary||busy)return;
+          start=e.clientX;card.setPointerCapture(e.pointerId);
+        };
+        card.onpointermove=e=>{
+          if(start===undefined||!e.isPrimary||busy)return;
+          const dx=Math.min(card.clientWidth,Math.max(0,(e.clientX-start)*(i?-1:1)));
+          card.style.transform=`translateX(${dx*(i?-1:1)}px)`;
+        };
+        card.onlostpointercapture=card.onpointercancel=()=>{start=undefined;card.style.transform='';};
+        card.onpointerup=e=>{
+          if(start===undefined||!e.isPrimary)return;
+          const dx=(e.clientX-start)*(i?-1:1);start=undefined;
+          if(dx>Math.max(24,card.clientWidth*.26))join();
+          card.style.transform='';
+        };
+      }
+      if(!result){
+        operand(a,0);eq.insertAdjacentHTML('beforeend',`<b>${op}</b>`);operand(b,1);
+      }else{
+        eq.classList.add('an-solved');
+        eq.innerHTML=`<span>${a} ${op} ${b} = ${answer}</span><span lang="zh-CN">${han(a)} ${op} ${han(b)} = ${han(answer)}</span>`;
+      }
+      if(result||quiz){
+        stage.classList.add('an-demo');
+        const display=document.createElement('div');
+        display.className='an-display';stage.append(display);
+        const clue=instruction.textContent;
+        const grid=button(display,'Count the blocks',e=>{
+          const block=e.target.closest('[data-unit]');
+          const upto=block?Number(block.dataset.unit):answer;
+          if(!block&&!result)return;
+          instruction.textContent=block?upto+' · '+numberName(upto).en+' · '+numberName(upto).han+' · '+numberName(upto).pin:clue;
+          for(const u of grid.querySelectorAll('[data-unit]'))u.classList.toggle('an-dim',Number(u.dataset.unit)>upto);
+          hear(upto);
+          if(block&&!reduced())block.animate([{filter:'brightness(1.5)'},{filter:'brightness(1)'}],{duration:400});
+        });
+        grid.className='an-array';grid.innerHTML=tiles(a,b,op);
+        if(result){
+          const label=button(display,'Hear '+answer,()=>{
+            grid.querySelectorAll('.an-dim').forEach(u=>u.classList.remove('an-dim'));
+            instruction.textContent=clue;hop(label);hear(answer);
+          });
+          label.className='an-name';label.dataset.result=answer;
+          label.innerHTML=(answer<=10&&answer>0?numberFriend(answer):'')+numberLabel(answer);
+          if(answer===70)label.classList.add('an-rainbow');
+          if(!reduced()){
+            hop(label);
+            grid.querySelectorAll('[data-group]').forEach((row,i)=>row.animate(
+              [{opacity:0},{opacity:1}],{duration:200,delay:i*84,fill:'backwards'}));
+          }
+        }
+      }
+      const actions=document.createElement('div');
+      actions.className='an-actions';stage.append(actions);
+      if(quiz&&!result){
+        for(const n of task.choices){
+          const option=button(actions,'Answer '+n,()=>{
+            if(busy)return;
+            if(n===answer)return join();
+            hear(n);option.classList.add('an-retry');hop(option);
+            instruction.textContent='Count the blocks. Try again!';
+            if(++misses>=2)pointAt(actions.querySelector('[data-choice="'+answer+'"]'));
+          });
+          option.dataset.choice=n;
+          option.innerHTML=`${n} <span lang="zh-CN">${han(n)}</span>`;
+        }
+      }else if(result){
+        const again=button(actions,quiz?'Next challenge':'Try another',()=>switchMode(mode));
+        again.dataset.more='';again.textContent=quiz?'Next →':'Change numbers';
+        if(!quiz){
+          const repeat=button(actions,'Join again',()=>{result=false;render();room.querySelector('[data-join]').click();});
+          repeat.innerHTML=replayIcon;
+        }
+      }else{
+        const go=button(actions,'Join the numbers',join);
+        go.dataset.join='';go.innerHTML=`<span>→</span> Join! <span>←</span>`;
+      }
+    }
+    switchMode(initial);
+  }
+
+
   // Keep the two groups visible together. The child can always count the
   // pink flowers again to find the missing addend, even after a first guess.
   const sums=[[1,3],[2,5],[3,4],[2,4],[1,5],[3,6],[5,7],[4,8],[6,9],[5,10],
@@ -84,28 +513,34 @@ window.ABCPlay=(()=>{
       case 2:return [0,6+i%5];
     }
   }
-  function picnic(board,n,say,win,hint,book,save,turn){
+  function picnic(board,n,say,win,hint,book,save,turn,previous,award){
     const [start,goal]=countingTask(n),ch=digits[goal-1],extra=goal-start;
     const framed=goal>5||start>0;
     let count=start,asking=false,done=false,misses=0,requests=0;
     board.innerHTML='<div class="abc-rabbit"></div><div class="abc-patch"></div>';
     const [lawn,patch]=board.children;
     if(framed)board.classList.add('ad-ten');
+    const numbers=!ABCHouse.bts();
+    if(numbers){
+      board.classList.add('an-picnic');
+      toolbar(board,mode=>numberRoom(mode,goal,book,save,award,say));
+    }
+    const voice=()=>numbers?book.mathVoice:'both';
     function help(){
       if(done)return prompt();
       if(asking){
         pointAt(lawn.querySelector('[data-answer="'+extra+'"]'));
         hint(start+' + '+extra+' = '+goal);
-        say(...words(digits[extra-1]));
+        say(...words(digits[extra-1],voice()));
         return;
       }
       showCarrot();
       hint((goal-count)+' more!');
-      say(...words(digits[count]));
+      say(...words(digits[count],voice()));
     }
     const prompt=()=>{
       if(asking)return ABCHouse.speak('How many carrots did you add?');
-      say(...words(ch));
+      say(...words(ch,voice()));
     };
     function showCarrot(){
       pointAt(patch.querySelector('button:not(:disabled)'));
@@ -114,7 +549,18 @@ window.ABCPlay=(()=>{
       hop(bunny);say(...words('兔'));
       if(!done)showCarrot();
     });
-    bunny.className='picnic-bunny';bunny.append(art('兔'));
+    bunny.className='picnic-bunny';
+    if(numbers){
+      bunny.innerHTML=numberFriend(goal);
+      bunny.setAttribute('aria-label','Hear '+smallWords[goal]+' or rabbit');
+      bunny.onclick=e=>{
+        hop(bunny);
+        if(e.target.closest('.ah-guest'))say(...words('兔',voice()));
+        else say(...numberSounds(goal,voice()));
+        if(!done)showCarrot();
+      };
+    }
+    bunny.append(art('兔'));
     const bubble=button(lawn,'Hear '+goal,()=>{
       if(!done&&!asking&&++requests>=2)showCarrot();
       prompt();
@@ -122,6 +568,7 @@ window.ABCPlay=(()=>{
     bubble.className='abc-bubble';
     const [number,,reading]=card(ch);
     bubble.innerHTML='<b>'+goal+'</b><span lang="'+(ABCHouse.bts()?'ko':'zh-CN')+'">'+number+'</span><small>'+reading+'</small>';
+    if(numbers)bubble.querySelector('small').textContent=smallWords[goal]+' · '+reading;
     function equation(){
       const a=start||5;
       bubble.dataset.sum=a+' + '+(asking?'?':goal-a)+' = '+goal;
@@ -131,8 +578,8 @@ window.ABCPlay=(()=>{
       done=true;asking=false;
       clearHints(board);
       if(framed)equation();
-      bunny.replaceChildren(art('兔',true));
-      win(ch);
+      bunny.lastElementChild.replaceWith(art('兔',true));
+      win(ch,voice());
     }
     function ask(){
       asking=true;equation();requests=0;
@@ -151,7 +598,7 @@ window.ABCPlay=(()=>{
             else{
               hint('Count the new flowers!');
               for(const flower of patch.querySelectorAll('[data-new]'))hop(flower);
-              say(...words(digits[k-1]));
+              say(...words(digits[k-1],voice()));
             }
           }
         });
@@ -172,6 +619,9 @@ window.ABCPlay=(()=>{
         flight.onfinish=()=>carrot.remove();
       }else carrot.remove();
       b.dataset.picked=String(++count);
+      const unit=bunny.querySelector('[data-unit="'+count+'"]');
+      if(unit&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        unit.animate([{filter:'brightness(1)'},{filter:'brightness(1.75)'},{filter:'brightness(1)'}],{duration:530});
       b.setAttribute('aria-label','Fed '+count);
       b.append(art('花'));
       if(start)b.dataset.new='';
@@ -180,7 +630,7 @@ window.ABCPlay=(()=>{
       turn();
       if(count===goal)return ask();
       hint((goal-count)+' more!');
-      say(...words(digits[count-1]));
+      say(...words(digits[count-1],voice()));
     }
     for(let i=0;i<goal;i++){
       const b=button(patch,'Feed carrot '+(i+1),()=>feed(b));
@@ -394,7 +844,7 @@ window.ABCPlay=(()=>{
         book.rounds[id]=n+1;
         award(ch?words(ch,language):[],game.cheer);
       }
-      const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save,team?.change,practice?.plan);
+      const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save,team?.change,practice?.plan,award);
       if(team){
         installPractice(panel,foot,team,game,()=>{
           panel.replaceWith(round(id,{n,plan:game.plan},team.next()));
@@ -457,5 +907,5 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,card,pictures,shuffle,replayIcon};
+  return {attach,art,words,card,pictures,shuffle,replayIcon,numberFriend,mathBack};
 })();
