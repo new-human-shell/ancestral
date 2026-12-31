@@ -46,6 +46,9 @@ def run(browser):
       window.song=()=>modal.querySelector('audio[src^="blob:"]');
       ask();
     }""")
+    # Each accelerated trip to the sleeve renders hundreds of frames in
+    # one task. Release transient canvases before opening the audio picker.
+    p.request_gc()
     with p.expect_file_chooser() as chooser:
         ev('sound()')
     assert chooser.value.element.get_attribute('accept')=='audio/*'
@@ -78,12 +81,14 @@ def run(browser):
         wait("song()?.currentTime>0")
     ev("modal.querySelector('[data-return]').click()")
     ev('ask()')
+    p.request_gc()
     with p.expect_file_chooser() as chooser:
         ev('sound()')
     chooser.value.set_files(beep())
     wait("modal.querySelector('[data-band=tape]')&&FarmJarrodAudio.has('jake-elwood-peter-gunn')&&song()?.currentTime>0")
     assert not ev("FarmLife.get('sixFeetApart')")
     ev("ask()")
+    p.request_gc()
     with p.expect_file_chooser() as chooser:
         ev('sound()')
     chooser.value.set_files(dict(name='not-a-track.mp3',mimeType='audio/mpeg',buffer=b'Invalid'))
@@ -167,6 +172,7 @@ def run(browser):
 
 
 if __name__=='__main__':
-    with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
+    with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+            args=['--disable-accelerated-2d-canvas','--js-flags=--max-old-space-size=3072']) as b:
         run(b)
     print('PASS college sleeves, music slots, cancellation and offline reload')
