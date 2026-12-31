@@ -5,6 +5,20 @@ cd "$(dirname "$0")/.."
 output="$1"
 work="$2"
 mkdir -p "$output" "$work/Payload" "$work/project/Ancestral"
+for item in Ancestral AncestralUITests Ancestral.xcodeproj Build.xcconfig README.md scripts; do
+    ditto --norsrc "$item" "$work/project/Ancestral/$item"
+done
+# The source export is independent of the native compile. Keep both archive
+# checks and compare their generated music manifests before producing hashes.
+(
+    assets=../app/src/main/assets
+    if [ -d Ancestral/Homestead ]; then assets=Ancestral/Homestead; fi
+    ditto --norsrc "$assets" "$work/project/Ancestral/Ancestral/Homestead"
+    python3 scripts/combine.py "$work/project/Ancestral/Ancestral/Homestead" --music-only
+    (cd "$work/project" && /usr/bin/zip -qr "$output/Ancestral-Xcode.zip" Ancestral -x '*/xcuserdata/*' '*/__pycache__/*')
+) &
+project_pid=$!
+trap 'wait "$project_pid" || true' EXIT
 xcodebuild -project Ancestral.xcodeproj -scheme Ancestral -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath "$work/device" CODE_SIGNING_ALLOWED=NO build
 app="$work/device/Build/Products/Release-iphoneos/Ancestral.app"
@@ -20,15 +34,9 @@ test -f "$app/Homestead/farm-game.js"
 for index in {0..11}; do test -s "$app/Homestead/art/icon$index.png"; done
 ditto --norsrc "$app" "$work/Payload/Ancestral.app"
 (cd "$work" && /usr/bin/zip -qr "$output/Ancestral-unsigned.ipa" Payload)
-for item in Ancestral AncestralUITests Ancestral.xcodeproj Build.xcconfig README.md scripts; do
-    ditto --norsrc "$item" "$work/project/Ancestral/$item"
-done
-assets=../app/src/main/assets
-if [ -d Ancestral/Homestead ]; then assets=Ancestral/Homestead; fi
-ditto --norsrc "$assets" "$work/project/Ancestral/Ancestral/Homestead"
-python3 scripts/combine.py "$work/project/Ancestral/Ancestral/Homestead" --music-only
+wait "$project_pid"
+trap - EXIT
 cmp "$app/Homestead/six-music/remote.json" "$work/project/Ancestral/Ancestral/Homestead/six-music/remote.json"
-(cd "$work/project" && /usr/bin/zip -qr "$output/Ancestral-Xcode.zip" Ancestral -x '*/xcuserdata/*' '*/__pycache__/*')
 # Both archives are tested independently before the publishing job downloads them.
 unzip -tq "$output/Ancestral-unsigned.ipa"
 unzip -tq "$output/Ancestral-Xcode.zip"

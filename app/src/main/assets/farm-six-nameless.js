@@ -3,7 +3,7 @@
 window.FarmSixNameless=(()=>{
   const {sin,cos,round,floor,PI}=Math;
   const names={...FarmSixGuests.names,mullis:'Jason · Tilt',jason:'Jason',jarrod:'Jarrod',ramya:'Ramya',mei:'Mei Mei',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
-    brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:'Kite',mark:'Mark',susie:'Susie',jing:'Jing',
+    brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:'Yucheng',mark:'Mark',susie:'Susie',jing:'Jing',
     dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
   const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';
   const stations=['The splice','Photo booth','Exchange','The last minute','The Nameless'];

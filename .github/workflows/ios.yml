@@ -14,6 +14,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/app/src/main/assets/six-music/
+      - uses: ./.github/actions/source-score
       - name: Select installed Xcode
         run: |
           python3 - <<'PY'
@@ -42,6 +47,7 @@ jobs:
         with:
           name: ancestral-ios
           path: ${{ runner.temp }}/packages/
+          compression-level: 0
           retention-days: 30
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

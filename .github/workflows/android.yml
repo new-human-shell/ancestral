@@ -18,6 +18,11 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/app/src/main/assets/six-music/
+      - uses: ./.github/actions/source-score
       - name: Reuse compact Android soundtrack
         id: music
         uses: actions/cache@v4
@@ -41,15 +46,19 @@ jobs:
           if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/d8" ]; then
             "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           fi
-          # Parse every WebView script in one Node process without running it.
-          node - app/src/main/assets/*.js <<'JS'
+          # Validate the release note, then parse WebView scripts alongside the native build.
+          # Fail before packaging the transport if either side fails.
+          python3 tests/release-version.py
+          node - app/src/main/assets/*.js <<'JS' &
           const {readFileSync} = require('node:fs');
           const {Script} = require('node:vm');
           for (const filename of process.argv.slice(2))
             new Script(readFileSync(filename, 'utf8'), {filename});
           JS
+          scripts_pid=$!
           # Keep JVM startup short for one-shot javac and D8 invocations.
           JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1 UNSIGNED_ONLY=1 bash tools/build.sh
+          wait "$scripts_pid"
           apk=build/ancestral-unsigned.apk
           python3 tests/scarborough-assets.py "$apk"
           # Leave at least 1 MiB for Android signing and alignment.

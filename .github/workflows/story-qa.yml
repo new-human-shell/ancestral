@@ -2,13 +2,53 @@ name: Ancestral story QA
 on:
   push:
     branches: [master]
+    paths-ignore: [release/published.json]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: ancestral-story-qa-${{ github.ref }}
+  group: ancestral-story-qa-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[story-check]') }}
   cancel-in-progress: true
 jobs:
+  focused:
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[story-check]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/app/src/main/assets/six-music/
+      - name: Select checks for the entire push
+        id: select
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE"
+          fi
+          tests=$(git diff --no-renames --name-only "$BASE" HEAD | python3 tests/focused.py)
+          echo "Selected: ${tests:-no affected browser tests}"
+          echo "tests=$tests" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/source-score
+        if: steps.select.outputs.tests != ''
+      - name: Exercise affected screens independently of packaging
+        if: steps.select.outputs.tests != ''
+        env:
+          TESTS: ${{ steps.select.outputs.tests }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/story-py"
+          source "$RUNNER_TEMP/story-py/bin/activate"
+          pip install -q playwright
+          export CHROMIUM="$(command -v google-chrome)"
+          export CHROMIUM_EXECUTABLE="$CHROMIUM"
+          xargs -n 1 -P 2 python3 -u <<< "$TESTS"
   story:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[story-check]')
     runs-on: ubuntu-24.04

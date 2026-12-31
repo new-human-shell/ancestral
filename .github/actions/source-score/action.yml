@@ -1,0 +1,35 @@
+name: Restore original soundtrack
+description: Complete the sparse checkout with the exact source files for this commit.
+runs:
+  using: composite
+  steps:
+    - id: score
+      shell: bash
+      run: echo "tree=$(git rev-parse HEAD:app/src/main/assets/six-music)" >> "$GITHUB_OUTPUT"
+    - id: originals
+      uses: actions/cache@v4
+      with:
+        path: app/src/main/assets/six-music
+        key: source-score-v1-${{ steps.score.outputs.tree }}
+    - name: Fetch originals on first use or after a soundtrack change
+      if: steps.originals.outputs.cache-hit != 'true'
+      shell: bash
+      run: git restore --source=HEAD --ignore-skip-worktree-bits --worktree -- app/src/main/assets/six-music
+    - name: Match every restored filename and blob to the checked-out commit
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        from pathlib import Path
+        import subprocess
+        tracks=Path('app/src/main/assets/six-music')
+        def git(*args):
+            return subprocess.check_output(['git',*args],text=True).splitlines()
+        files=sorted(tracks.iterdir())
+        if tracks.is_symlink() or not files or any(p.is_symlink() or not p.is_file() for p in files):
+            raise SystemExit('Invalid soundtrack directory')
+        blobs=git('hash-object','--no-filters','--',*files)
+        actual=[f'100644 blob {oid}\t{p.name}' for p,oid in zip(files,blobs)]
+        if actual!=git('ls-tree','HEAD:'+str(tracks)):
+            raise SystemExit('Source soundtrack differs from the selected commit')
+        print('Verified',len(files),'original tracks')
+        PY

@@ -25,11 +25,11 @@ def run(browser):
         check(person('ilam',at(2023+i,2)).line[0]===p.line[0],'Wrong school year');
         check(p.appearance.shirtColor===FarmPeople.appearance('kite',t).shirtColor,'Wardrobe');
         check(FarmElsewhere.talk({id:p.id,person:p},t),p.name);
-        stories.add(p.line[0]);click('answer');check(modal.innerText.includes(p.line[2]),'Kite reply');
+        stories.add(p.line[0]);click('answer');check(modal.innerText.includes(p.line[2]),'Yucheng reply');
         closeModal();
       }
-      check(stories.size===4,'Kite dialogue repeated');
-      check(!person('ilam',at(2023,1))&&!person('ilam',at(2027,2)),'Kite outside enrollment');
+      check(stories.size===4,'Yucheng dialogue repeated');
+      check(!person('ilam',at(2023,1))&&!person('ilam',at(2027,2)),'Yucheng outside enrollment');
       check(person('gw',at(2007,4)).historyId==='abbey'&&!person('gw',at(2008,4)),'GW class');
       for(const code of ['miami','sonoma'])check(!person(code,at(2026)),'Undated enrollment');
       check(!FarmAlumni.visit('unknown'),'Unknown college');
@@ -52,7 +52,7 @@ def run(browser):
         }
       }
     }""")
-    for key,place,date,person in [('kite','ilam','2024-04-30','Kite'),('abbey','gw','2007-04-30','Abbey'),
+    for key,place,date,person in [('kite','ilam','2024-04-30','Yucheng'),('abbey','gw','2007-04-30','Abbey'),
                                  ('cynthia-clegg','miami','2026-04-15',None),('eileen','sonoma','2026-04-15',None)]:
         day['preview_date'](page,date)
         before=ev('FarmDay.position()')
@@ -80,3 +80,9 @@ def run(browser):
             assert before[attr]==after[attr],(place,attr,before,after)
     assert not errors,errors
     page.close()
+
+if __name__=='__main__':
+    import os
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
+        run(browser)

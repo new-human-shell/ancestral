@@ -117,7 +117,7 @@ window.FarmAlumni=(()=>{
     let guest,line;
     if(code==='ilam'&&FarmPeople.student(school.key,n)){
       const age=FarmPeople.age(school.key,n);
-      guest=local(school.key,'Kite',age,'Female','kite',FarmPeople.appearance(school.key,n));
+      guest=local(school.key,p.first,age,'Female','kite',FarmPeople.appearance(school.key,n));
       const term=Math.floor(n/10000)-p.study.start-Number(t.month+1<p.study.termMonth);
       line=kiteLines[term]||kiteLines[0];
     }else if(code==='gw'&&Math.floor(n/10000)===p.education[0][1]&&t.month<=4){
@@ -204,8 +204,8 @@ window.FarmAlumni=(()=>{
       if(code==='ilam'){
         const s=p.study;
         note=FarmPeople.student(school.key,t)?
-          'Kite studies civil engineering here. Look for her near Rutherford between seven in the morning and nine at night.':
-          'Kite’s civil engineering years are February '+s.start+' through January '+s.end+'.';
+          p.first+' studies civil engineering here. Look for her near Rutherford between seven in the morning and nine at night.':
+          p.first+'’s civil engineering years are February '+s.start+' through January '+s.end+'.';
       }
       if(code==='hopkins')note='Johns Hopkins was listed in Jim’s profile. His role and dates are unknown. This is an undated, stylized campus visit, not a reconstruction of his student years.';
       if(code==='gw')note='Abbey’s class graduated in '+p.education[0][1]+'. The practice hall is between the studio and the dining hall.';

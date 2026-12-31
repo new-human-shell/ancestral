@@ -1,0 +1,33 @@
+"""Select small browser checks from git diff --name-only --no-renames | python3 tests/focused.py."""
+from fnmatch import fnmatchcase
+import sys
+
+# Only these test names can be emitted. Keep full traversals and device tests
+# behind their explicit workflow flags, even if shared test helpers change.
+CASES = {
+    'farm-narrative': 'farm-narrative.js farm-spacetime.* farm-space-icons.js farm-six-quest.js',
+    'farm-sunrise': 'farm-sunrise.* farm-palimpsest.js farm-totality.js art/sunrise-*',
+    'farm-cloud-faces': 'avatar.js farm-old-portraits.js farm-album-portraits.js farm-weather.js',
+    'farm-faces': 'farm-faces.* farm-people.js',
+    'farm-hayes': 'avatar.js farm-family-history.js',
+    'farm-alumni': 'farm-alumni.js',
+    'farm-postmarks': 'farm-friends.js farm-cards.js',
+    'farm-contact-import': 'farm-contact-import.js',
+    'farm-gpt': 'farm-gpt.*',
+    'abc-yard': 'abc-yard.* abc-everly.js abc-dress.* abc-garden.* abc-music.* abc-picnic.*',
+    'six-real-ui': 'farm-six-world.js farm-six-quest.js farm-six-story.js',
+    'six-duet': 'farm-six-duet.*',
+}
+
+
+def select(paths):
+    paths = set(paths)
+    assets = [p.removeprefix('app/src/main/assets/') for p in paths if p.startswith('app/src/main/assets/')]
+    for name, patterns in CASES.items():
+        test = 'tests/' + name + '.py'
+        if test in paths or any(fnmatchcase(p, pattern) for pattern in patterns.split() for p in assets):
+            yield test
+
+
+if __name__ == '__main__':
+    print(' '.join(select(sys.stdin.read().splitlines())))
