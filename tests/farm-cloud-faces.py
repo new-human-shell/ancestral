@@ -26,8 +26,10 @@ with sync_playwright() as w:
     # Expose the actual private effect painter only to this test page;
     # the production script keeps its original private API.
     battle=(src/'farm-six-battle.js').read_text()
-    assert battle.count('return {start,foe,name,staff,faculty};')==1
-    p.add_script_tag(content=battle.replace('return {start,foe,name,staff,faculty};','return {start,foe,name,staff,faculty,qaEffect:effect};'))
+    # Instrument the painter without pinning the entire public export list.
+    api = 'return {start,foe,'
+    assert battle.count(api) == 1
+    p.add_script_tag(content=battle.replace(api, 'return {qaEffect:effect,start,foe,', 1))
     p.evaluate("""()=>{
       const ok=(v,label)=>{if(!v)throw Error(label)};
       const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
