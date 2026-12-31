@@ -52,8 +52,8 @@ window.FarmCast=(()=>{
       }
     }
     // Portrait book, including the extended list outside the birthday album.
-    const nicknames={jarrod:['Jared','Jarred'],kite:['Yuzheng','Yuzheng Sun'],luna:['Lulu'],brian:['Brian','Bryan Keller'],
-      katharine:['Catherine Cheshire'],yhwh:['YHWH'],hayes:['Baby Hayes'],helen:['Grandma']};
+    const nicknames={jarrod:['Jared','Jarred'],luna:['Lulu'],brian:['Brian','Bryan Keller'],
+      katharine:['Catherine Cheshire'],yhwh:['YHWH'],hayes:['Hayes'],helen:['Grandma']};
     for(const id of FarmPeople.facesIds){
       const p=FarmPeople.profile(id);
       const name=p.full||[p.called||p.first,p.family].filter(Boolean).join(' ');

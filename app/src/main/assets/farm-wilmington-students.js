@@ -4,7 +4,7 @@
 window.FarmStudents=(()=>{
   const friends={
     brian:{
-      hair:5,hairColor:'#704b38',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
+      hair:5,hairColor:'#c4a56c',skin:'#efb790',eyes:'#4e7880',eyeShape:8,expression:1,
       shirt:8,shirtColor:'#297678',pantsColor:'#354a6a',shoes:1,shoeColor:'#f6edd5'
     },
     jarrod:{
@@ -16,7 +16,7 @@ window.FarmStudents=(()=>{
       shoeColor:'#f4edde',pendant:'chai'
     },
     mandi:{
-      faceShape:5,skin:'#f7d2ba',hair:8,hairColor:'#a77e52',eyes:'#538264',
+      faceShape:5,skin:'#f7d2ba',hair:8,hairColor:'#e3c17e',eyes:'#52856e',
       eyeShape:2,noseShape:2,brows:6,expression:2,shirt:0,shirtColor:'#34303d',pants:5,pantsColor:'#415774',
       shoeColor:'#262336',detail:2
     }

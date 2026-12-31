@@ -120,7 +120,7 @@ const namedPresets=[
  }},
  {id:'nash',label:'Nash',look:{
   stature:'tall',skin:'#ecb38e',faceShape:2,eyes:'#655037',eyeShape:8,noseShape:2,brows:2,expression:1,
-  hair:26,hairColor:'#57382a',facial:9,shirt:14,shirtColor:'#888980',
+  hair:26,hairColor:'#57382a',facial:9,groomed:true,shirt:14,shirtColor:'#888980',
   pants:8,pantsColor:'#a3322c',shoes:6,shoeColor:'#fff5dd',background:'#ded399'
  }},
  {id:'taylor',label:'Taylor',look:{
@@ -186,6 +186,8 @@ function normalize(raw,legacy=0){
   if(raw.bandSuit===true)v.bandSuit=true;
   if(raw.seated===true)v.seated=true;
   if(raw.swaddled===true)v.swaddled=true;
+  if(raw.groomed===true)v.groomed=true;
+  if(raw.smoothSkin===true)v.smoothSkin=true;
   if(raw.suspenders===true)v.suspenders=true;
   if(raw.pendant==='chai')v.pendant='chai';
   if(Number.isInteger(raw.visualAge)&&raw.visualAge>=0&&raw.visualAge<=130)return setVisualAge(v,raw.visualAge);
@@ -300,6 +302,9 @@ const foreHair={
  14:[P(12,15,13,10,18,6,24,5,29,6,35,11,36,16,34,24,31,22,31,16,26,15,23,11,20,16,15,19,14,25,12,25)],
  15:[P(12,16,12,12,16,8,20,6,25,4,29,6,34,6,36,12,36,16,32,18,30,12,26,11,22,15,17,17,14,21,13,24)]
 };
+// A shorter edge to the swept-back style, with the same part and hairline.
+const neatSweep=[P(13,23,11,19,11,15,14,9,14,7,17,7,20,5,25,5,29,6,33,5,35,7,
+  35,9,37,13,37,19,36,22,34,23,33,17,31,13,27,11,20,12,17,14,15,18,14,23)];
 function renderSprite(a,years,rear=false){
  const c=canvas(W,H),r=renderer(c),{rect,shape,flat,pix,paint,union}=r;
  const s=pal(a.skin),h=pal(a.hairColor),shirt=pal(a.shirtColor),pants=pal(a.pantsColor),shoes=pal(a.shoeColor),hat=pal(a.hatColor),glass=pal(a.glassesColor);
@@ -430,7 +435,8 @@ function renderSprite(a,years,rear=false){
   if(x>=33||y>=40||y>24&&x>20)return p.d;
   return p.m;
  };
- if(backHair[a.hair]&&!(a.hat===santa.id&&a.hair===11))paint(union(backHair[a.hair]),h,hairTone);
+ const tucked=a.groomed&&a.hair===26;
+ if(!tucked&&backHair[a.hair]&&!(a.hat===santa.id&&a.hair===11))paint(union(backHair[a.hair]),h,hairTone);
  if(a.hair===25){
   flat(P(13,26,12,31,7,38,9,32),mix(h.m,'#97889f',.33));
   flat(P(11,28,8,30,5,36,7,31),h.d);
@@ -605,7 +611,7 @@ function renderSprite(a,years,rear=false){
   rect(22,29,4,1,lip);pix(21,28,lip);pix(26,28,lip);
   rect(23,30,2,1,mix(s.m,'#ffd3b3',.42));
  }
- if(lines>0){
+ if(lines>0&&!a.smoothSkin){
   const crease=mix(s.m,s.o,.08+lines*.76),soft=mix(s.m,s.o,.04+lines*.49);
   rect(17,25,4,1,soft);rect(28,25,4,1,soft);
   if(years>=35){pix(16,24,crease);pix(32,24,crease)}
@@ -634,7 +640,12 @@ function renderSprite(a,years,rear=false){
    const k=a.facial,top=k===7?26:k===8?27:24,bottom=k===4?38:k===9?36:k===12?37:k===7?34:35;
    shape(P(15,top,18,top+1,19,29,22,31,26,31,29,29,31,top+1,34,top,34,32,30,bottom-2,27,bottom,21,bottom,17,bottom-2,15,31),trim,tone);
    rect(22,29,4,1,lip);rect(22,30,4,1,s.m);
-   if(a.expression===1){
+   if(a.groomed&&a.expression===1){
+    // Keep the moustache clear of a single, unbroken smile.
+    rect(20,28,9,1,mouthLine);rect(21,28,7,1,'#fff9ee');
+    rect(21,29,7,1,mouthLine);rect(22,29,5,1,'#f8ecda');
+    rect(22,30,5,1,lip);
+   }else if(a.expression===1){
     rect(20,29,9,1,trim.d);rect(21,29,7,1,'#fff4db');rect(22,30,5,1,'#f9dfbf');
     rect(23,31,3,1,lip);pix(20,28,trim.o);pix(28,28,trim.o);
    }
@@ -675,7 +686,7 @@ function renderSprite(a,years,rear=false){
  // Forelocks. Carefully distinct silhouettes, individual strand accents.
  if(a.hair&&foreHair[a.hair]){
   const swept=a.hair===24||a.hair===25||a.hair===20;
-  paint(union(foreHair[a.hair]),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
+  paint(union(tucked?neatSweep:foreHair[a.hair]),h,swept?(x,y,p)=>x>=32?p.d:p.m:hairTone);
   const strand=mix(h.m,h.l,.62);
   if(swept){
    const sheen=mix(h.m,'#9387a9',.32),rim=mix(h.m,'#bc9ba8',.48);
@@ -983,8 +994,7 @@ function worldSprite(raw,legacy=0,recordedAge=null,facing='down'){
  const a=normalize(raw,legacy);
  return renderSprite(a,visualAge(a,recordedAge),facing==='up').sprite;
 }
-// One blanket, two folds and a tiny fist. The room and portrait use the
-// very same pixels, so the infant never appears standing in the talk window.
+// One blanket, two folds and a tiny fist at walking scale.
 function swaddle(a){
  const c=canvas(24,32),d=c.getContext('2d'),s=pal(a.skin),b=pal(a.shirtColor);
  const colors={o:'#412d3b',s:s.m,l:s.l,h:s.h,d:s.d,e:a.eyes,r:mix(a.skin,'#f3646c',.56),
@@ -1014,11 +1024,45 @@ function swaddle(a){
  }});
  return c;
 }
+// Draw the swaddled close-up on the same 40px grid as the other Faces.
+// A high crown and low, wide-set eyes keep the proportions of a young baby.
+function infantPortrait(c,a){
+ const {shape,flat,rect,pix}=renderer(c),s=pal(a.skin),b=pal(a.shirtColor);
+ const cream={o:b.o,m:'#fff0d5',l:'#fff9e8',d:'#d8c4b2'};
+ const trim=mix(b.m,'#edfafc',.34),rose=mix(a.skin,'#f3646c',.56);
+ shape(P(3,41,4,33,10,26,30,26,36,33,37,41),cream,(x,y,p)=>x>29?p.d:x<14?p.l:p.m);
+ flat(P(8,30,13,27,31,37,31,40,24,40),b.m);
+ flat(P(31,29,34,32,21,40,13,40),trim);
+ flat(P(34,32,35,34,26,40,21,40),b.m);
+ for(const x of [4,30]){
+  shape(P(x,20,x+2,18,x+4,18,x+6,20,x+6,23,x+4,25,x+2,25,x,23),s);
+  rect(x<20?5:34,21,1,2,rose);
+ }
+ shape(P(6,18,7,12,10,8,15,5,25,5,30,8,33,12,34,18,34,24,32,28,27,31,23,32,17,32,13,31,8,28,6,24),
+  s,(x,y,p)=>x>31||y>29||x+y>57?p.d:(x-14)**2+(y-11)**2<12?p.h:(x-16)**2+(y-13)**2<114?p.l:p.m);
+ const rim=mix(a.eyes,'#261928',.6);
+ for(const x of [11,24]){
+  rect(x+1,16,3,1,mix(a.hairColor,s.m,.45));
+  rect(x+1,19,3,5,rim);rect(x,20,5,3,rim);
+  rect(x+1,22,3,1,a.eyes);pix(x+1,20,'#fffdf6');pix(x+3,22,mix(a.eyes,'#ffcc8a',.55));
+  const cheek=x<20?9:25;
+  rect(cheek,25,6,2,rose);rect(cheek+1,24,4,4,rose);rect(cheek+1,25,2,1,s.l);
+ }
+ rect(19,24,2,1,s.h);rect(19,25,2,1,mix(s.m,rose,.7));
+ const smile='#7a3942';
+ pix(16,26,smile);pix(23,26,smile);rect(17,27,6,1,smile);rect(18,28,4,1,smile);rect(19,29,2,1,'#ed8580');
+ if(a.hat===santa.id){
+  santa.rows.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(santa.colors[row[x]])rect(x*2+6,y*2,2,2,santa.colors[row[x]])});
+ }else{
+  const lock=mix(a.hairColor,s.m,.28);
+  flat(P(15,7,18,5,18,3,16,2,19,2,21,4,21,6,25,3,24,6,21,8,17,9,20,6),lock);
+ }
+}
 const cache=new Map();
 function image(raw,kind='portrait',legacy=0,recordedAge=null){
  const a=normalize(raw,legacy),years=visualAge(a,recordedAge),key=kind+'|'+years+'|'+JSON.stringify(a);
  if(cache.has(key))return cache.get(key);
- const baby=a.swaddled&&years===0?swaddle(a):null;
+ const baby=a.swaddled&&years===0;
  const rendered=baby?null:renderSprite(a,years),full=kind==='full',icon=kind==='icon';
  const c=canvas(icon?72:full?48:40,icon?72:full?64:40),d=c.getContext('2d'),bg=pal(a.background);
  d.imageSmoothingEnabled=false;
@@ -1037,8 +1081,8 @@ function image(raw,kind='portrait',legacy=0,recordedAge=null){
  d.fillStyle=mix(bg.m,bg.d,.65);
  d.fillRect(0,h-6,w,1);for(let x=3;x<w;x+=9)d.fillRect(x,h-8,1,6);
  if(baby){
-  if(full||icon)d.drawImage(baby,(w-48)/2,full?0:2,48,64);
-  else d.drawImage(baby,2,12,20,20,0,0,40,40);
+  if(full||icon)d.drawImage(swaddle(a),(w-48)/2,full?0:2,48,64);
+  else infantPortrait(c,a);
  }else if(icon){
   // Leave enough room for round launcher masks, even for tall people.
   d.fillStyle=mix(bg.m,bg.d,.68);

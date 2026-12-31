@@ -26,8 +26,8 @@ with sync_playwright() as w:
     # Expose the actual private effect painter only to this test page;
     # the production script keeps its original private API.
     battle=(src/'farm-six-battle.js').read_text()
-    assert battle.count('return {start,foe,name,staff};')==1
-    p.add_script_tag(content=battle.replace('return {start,foe,name,staff};','return {start,foe,name,staff,qaEffect:effect};'))
+    assert battle.count('return {start,foe,name,staff,faculty};')==1
+    p.add_script_tag(content=battle.replace('return {start,foe,name,staff,faculty};','return {start,foe,name,staff,faculty,qaEffect:effect};'))
     p.evaluate("""()=>{
       const ok=(v,label)=>{if(!v)throw Error(label)};
       const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -72,10 +72,10 @@ with sync_playwright() as w:
       ok(bolt(.42,true)===0&&bolt(.64,true)===0,'reduced-motion lightning persists');
 
       const tiers=FarmFaces.pages();
-      ok(tiers[0].join(',')==='jason,ramya,mei,luna,susie,mark,scott,sheila,helen,cynthia-clegg,beth,gage,campbell,nash,brian,janelle-keller,jeff-keller','main page order');
+      ok(tiers[0].join(',')==='jason,ramya,mei,luna,susie,mark,scott,sheila,helen,cynthia-clegg,beth,gage,campbell,nash,brian,janelle-keller,jeff-keller,gpt,jarrod,yhwh','main page order');
       ok(tiers.flat().length===new Set(tiers.flat()).size,'duplicate profiles');
       ok(tiers.flat().length===FarmPeople.facesIds.length+1,'missing Face');
-      for(const id of ['jim','jerry','abbey','chris','hayes','taylor','satish','roopa','jarrod','judy','mandi','gpt','yhwh'])ok(tiers[1].includes(id),'page 2 '+id);
+      for(const id of ['jim','jerry','abbey','chris','hayes','taylor','satish','roopa','judy','mandi'])ok(tiers[1].includes(id),'page 2 '+id);
       const portraits=['helen','beth','abbey','jim'].map(FarmAlbumPortraits.image);
       ok(portraits.every(v=>v.startsWith('data:image/png;'))&&new Set(portraits).size===4,'individual corrected portraits');
       const shell=document.querySelector('#archive'),article=shell.querySelector('article');

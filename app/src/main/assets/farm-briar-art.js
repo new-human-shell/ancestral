@@ -888,7 +888,7 @@ window.FarmBriarArt=(()=>{
       for(let i=0;i<5;i++)a.stamp('tree',i*41,54,1);
       a.flowers(3,63,39);
       const look=key==='abbey'?abbey():
-        {...AvatarMaker.preset(1,'Male'),hair:27,hairColor:'#dbab62',skin:'#f8cfaa',glasses:2,glassesColor:ink,
+        {...AvatarMaker.preset(1,'Male'),hair:2,hairColor:'#e4c67e',skin:'#f8cfaa',glasses:2,glassesColor:ink,
           shirt:0,shirtColor:'#a5a8ae',pantsColor:'#475442'};
       const actor=FarmSprites.create(look,0).frame('down',0);
       d.drawImage(actor,60,6,48,64);

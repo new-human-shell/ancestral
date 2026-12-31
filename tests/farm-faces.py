@@ -46,7 +46,7 @@ def run(browser):
     assert set(ids)==set(ev("[...FarmSixCollegeGrid.core,...FarmSixCollegeGrid.guests]"))
     pages = ev('FarmFaces.pages()')
     assert pages[0] == ['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
-        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller']
+        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','gpt','jarrod','yhwh']
     assert len(set(sum(pages, []))) == len(sum(pages, []))
     assert set(sum(pages, [])) == set(ev('FarmPeople.facesIds')) | {'jason-2017'}
     assert {'jim','jerry','abbey','chris','hayes','taylor','satish','roopa'} <= set(pages[1])
@@ -59,7 +59,7 @@ def run(browser):
     for person in recovered:
         p0 = ev(f"FarmPeople.profile('{person}')")
         assert not any(key in p0 for key in ['from','home','study'])
-    assert {'jarrod','judy','mandi','gpt','yhwh','mullis','pearson','katharine','rob','jeff-canady'} <= set(pages[1])
+    assert {'judy','mandi','mullis','pearson','katharine','rob','jeff-canady'} <= set(pages[1])
     for n, group in enumerate(pages):
         tap(f'[data-face-page="{n}"]')
         assert ev("Array.from(modal.querySelectorAll('.faces-list button'),b=>b.dataset.person)") == group
@@ -67,6 +67,31 @@ def run(browser):
     assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
     assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
     snap('list')
+    tap('[data-person=yhwh]')
+    assert p.locator('[data-profile=yhwh] section').all_inner_texts() == ['Education\nWhat?']
+    snap('yahweh')
+    tap('[data-faces-all]')
+    for key in ['gpt', 'luna']:
+        tap(f'[data-person="{key}"]')
+        assert 'The End of Education' in body() and '· story' not in body()
+        tap('[data-faces-all]')
+    field=p.get_by_role('searchbox')
+    for query in ['Kite','Yucheng Sun','孙语筝']:
+        field.fill(query)
+        assert p.locator('.faces-list [data-person=kite] span').inner_text() == 'Yucheng Sun'
+    tap('[data-person=kite]')
+    assert p.locator('.faces-banner h3').inner_text() == 'Yucheng Sun'
+    assert 'Kite Sun' not in body() and '555' not in body()
+    tap('[data-faces-all]')
+    field.fill('Baby Hayes')
+    tap('[data-person=hayes]')
+    assert p.locator('.faces-banner h3').inner_text() == 'Baby Hayes'
+    assert p.locator('.faces-banner img').get_attribute('src') == ev(
+        "AvatarMaker.image({...AvatarMaker.namedPreset('hayes','Male'),swaddled:true})")
+    snap('hayes')
+    tap('[data-person=nash]')
+    assert p.locator('[data-person=hayes] span').inner_text() == 'Baby Hayes'
+    tap('[data-faces-all]')
     field=p.get_by_role('searchbox')
     field.fill('Jason')
     assert p.locator('.faces-list button').count() >= 2
@@ -155,7 +180,7 @@ def run(browser):
               app.querySelector('[data-face-page="'+n+'"]').click();
               for(const id of FarmFaces.pages()[n]){
               app.querySelector('[data-person="'+id+'"]').click();
-              if(!app.querySelector('article img') || app.scrollWidth>app.clientWidth+1 ||
+              if(!app.querySelector('article img') || app.innerText.includes('· story') || app.scrollWidth>app.clientWidth+1 ||
                 modal.scrollHeight>modal.clientHeight+1 || modal.scrollWidth>modal.clientWidth+1 ||
                 /undefined|\[object Object\]|NaN/.test(app.innerText)) errors.push([id,app.scrollWidth,app.clientWidth, modal.scrollWidth, modal.clientWidth,modal.scrollHeight,modal.clientHeight]);
               app.querySelector('[data-faces-back]').click();

@@ -83,7 +83,7 @@ window.FarmSixCollege=(()=>{
     luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
     yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
-    kite:{name:'Kite',full:'Yuzheng (Kite)',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
+    kite:{name:'Kite',full:'Yucheng (Kite)',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message? I can hear a guitar coming from that pay phone.',terms:[
       food('ilam'),
       {campus:'ilam',ask:'Kite   ·   I know that sound. Walk across the footbridge. Every step makes the railing sing.',

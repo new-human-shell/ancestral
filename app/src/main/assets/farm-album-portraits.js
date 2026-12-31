@@ -299,7 +299,7 @@ window.FarmAlbumPortraits=(()=>{
     beth:{sex:'Female',visualAge:70,hair:3,hairColor:'#b9ab8c',faceShape:2,eyeShape:10,brows:4,expression:0,glasses:1,glassesColor:'#6b5b49',shirt:11,shirtColor:'#739287',skin:'#eac1a6'},
     abbey:{sex:'Female',visualAge:40,hair:9,hairColor:'#b99a72',faceShape:2,eyeShape:9,brows:4,noseShape:2,expression:0,glasses:0,shirt:12,shirtColor:'#354452',skin:'#edc0a2',background:'#a1ada3'},
     jim:{sex:'Male',visualAge:81,hair:16,hairColor:'#e4e3de',faceShape:5,eyeShape:10,noseShape:5,brows:4,expression:0,glasses:0,shirt:5,shirtColor:'#243856',skin:'#d9b19a',pants:1,pantsColor:'#e1d4b5',shoes:2,shoeColor:'#222335'},
-    eileen:{sex:'Female',visualAge:65,hair:17,hairColor:'#c6b78f',faceShape:2,eyeShape:7,brows:4,expression:2,glasses:5,glassesColor:'#25222b',shirt:2,shirtColor:'#4a4543',skin:'#edc4a9',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34'}
+    eileen:{sex:'Female',visualAge:65,hair:17,hairColor:'#c6b78f',faceShape:2,eyeShape:7,brows:4,expression:1,glasses:5,glassesColor:'#25222b',shirt:2,shirtColor:'#4a4543',skin:'#edc4a9',pants:1,pantsColor:'#3e495e',shoes:2,shoeColor:'#553c34'}
   };
   function appearance(id){
     if(!Object.hasOwn(looks,id))return null;

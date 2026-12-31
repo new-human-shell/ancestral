@@ -24,7 +24,7 @@ window.FarmFaces=(()=>{
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
   const featured=Object.freeze(['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller']);
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','gpt','jarrod','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
     const first=featured.filter(id=>ids.includes(id));
@@ -38,7 +38,7 @@ window.FarmFaces=(()=>{
     // Recurring story figures take the second page alongside close family.
     // New album-only acquaintances stay tertiary unless an explicit relationship
     // or a central role establishes otherwise.
-    const recurring=new Set(['jarrod','judy','mandi','sarah','jing','kite','gpt','yhwh',
+    const recurring=new Set(['judy','mandi','sarah','jing','kite',
       'mullis','pearson','katharine','rob','samia','eileen','stephen','jeff-canady']);
     const second=order(ids.filter(id=>!first.includes(id)&&(recurring.has(id)||first.some(a=>direct(a,id)))));
     const third=order([...ids.filter(id=>!first.includes(id)&&!second.includes(id)),archive]);
@@ -89,6 +89,8 @@ window.FarmFaces=(()=>{
       if(id==='jing')p=FarmJing.person(t);
       if(id==='kite')p={appearance:FarmPeople.appearance(id,t)};
       if(['jarrod','brian','judy'].includes(id))p={appearance:cast.look(id)};
+      // His album photo is from December 2026, even when visiting a later year.
+      if(id==='hayes')p={age:0,appearance:{...AvatarMaker.namedPreset('hayes','Male'),swaddled:true}};
       if(!p&&AvatarMaker.namedPresets.some(q=>q.id===id))
         p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
       if(!p){
@@ -165,7 +167,7 @@ window.FarmFaces=(()=>{
       line('Former name',p.formerly&&p.first+' '+p.formerly),line('Birthday',birthday(p)),
       line('Died',date(p.died)),line(p.died?'Lived in':'Lives in',p.home?.place),
       line('From',p.from),line('Lived in',p.lived?.join(' · ')),line('Status',p.status),line('Phone',id===archive?'':id==='luna'?'Mommy’s number':knownNumber(id)),
-      id==='ramya'&&'<div class="faces-fact"><b>Marital status · story</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status in this story"></button></div>',
+      id==='ramya'&&'<div class="faces-fact"><b>Marital status</b><button type="button" class="faces-ink" data-marital aria-expanded="false" aria-label="Reveal marital status"></button></div>',
       line('Interests',[...p.interests||[],p.study?.interest].filter(Boolean).join(', ')),
       line('Gender',p.gender),line('Speaks',p.languages?.join(', ')),
       line('Personality',p.personality),line('Website',p.site),line('Instagram',p.instagram&&'@'+p.instagram)
@@ -255,7 +257,7 @@ window.FarmFaces=(()=>{
         ink.setAttribute('aria-expanded',String(show));
         ink.textContent=show?'Married to Jason Wilkes. But that’s apparently illegal in the old world. So it’s time to build something new. Let’s start here.':'';
         if(show)ink.removeAttribute('aria-label');
-        else ink.setAttribute('aria-label','Reveal marital status in this story');
+        else ink.setAttribute('aria-label','Reveal marital status');
       };
       const campus=window.FarmAlumni?.canVisit(id)?()=>FarmAlumni.visit(id):
         FarmSpaceTime.allowed()&&window.FarmSpaceTime?.school&&['jason','jarrod','mei','ramya','judy','susie','brian','mullis','sheila','jeff-keller','pearson'].includes(id)?

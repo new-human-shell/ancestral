@@ -13,7 +13,7 @@ window.FarmSixRoomCast=(()=>{
   const classmates={
     dante:{sex:'Male',hair:1,hairColor:'#251a21',skin:'#965436',eyes:'#49312d',
       faceShape:2,eyeShape:8,shirt:5,shirtColor:'#435aa5',pants:5,pantsColor:'#24355c'},
-    brian:{sex:'Male',hair:5,hairColor:'#704b38',skin:'#efb790',eyes:'#4e7880',
+    brian:{sex:'Male',hair:5,hairColor:'#c4a56c',skin:'#efb790',eyes:'#4e7880',
       eyeShape:8,expression:1,shirt:8,shirtColor:'#297678',pantsColor:'#354a6a'},
     sarah:{sex:'Female',hair:19,hairColor:'#e9c57d',skin:'#f2c3a5',eyes:'#598090',
       faceShape:4,eyeShape:9,expression:1,shirt:0,shirtColor:'#bb5066',pantsColor:'#53688b'},

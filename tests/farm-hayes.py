@@ -53,6 +53,9 @@ def run(browser):
     assert '4 months old' in talk()
     portrait = p.locator('.life-speaker img').get_attribute('src')
     assert portrait == ev("p=>AvatarMaker.image(appearanceFor(p))", baby)
+    # The infant gets a close-up, even if an adult style survives in a save.
+    assert portrait != ev("p=>AvatarMaker.image({...appearanceFor(p),swaddled:false})", baby)
+    assert portrait == ev("p=>AvatarMaker.image({...appearanceFor(p),facial:9,glasses:3})", baby)
     done()
     words = { '“Aaa… goo!”', '“Ooooh… ah!”', '“Brrr… pffft!”', '“Hee… hee!”' }
     for _ in range(4):
@@ -69,8 +72,9 @@ def run(browser):
         if key == 'hayes':
             assert entry['person'] == baby
         elif key == 'nash':
-            assert (look['facial'], look['pants'], look['shoes']) == (4, 8, 6)
-            assert look['hair'] == 27
+            dad = ev("AvatarMaker.namedPreset('nash','Male')")
+            assert all(look[k] == dad[k] for k in ['hair', 'facial', 'expression'])
+            assert (look['pants'], look['shoes']) == (8, 6)
         else:
             assert look['hairColor'] == '#6c402f' and look['stature'] == 'short'
     assert ev("""()=>{

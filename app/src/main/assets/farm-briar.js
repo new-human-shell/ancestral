@@ -118,7 +118,7 @@ window.FarmBriar=(()=>{
       add('beth','Female',5,{skin:'#f5c499',hair:9,hairColor:'#9b6850',hat:0,shirt:11,shirtColor:'#518d80',pantsColor:'#445071'});
       add('jerry','Male',2,{skin:'#eab18a',hair:3,hairColor:'#a28b7b',hat:0,shirt:2,shirtColor:'#a04032',pantsColor:'#384c67'});
       const grown=FarmPeople.age('chris',t)>=18;
-      add('chris','Male',1,{skin:'#f8cfaa',hair:27,hairColor:'#dbab62',glasses:grown?2:0,glassesColor:'#393440',
+      add('chris','Male',1,{skin:'#f8cfaa',hair:2,hairColor:'#e4c67e',glasses:grown?2:0,glassesColor:'#393440',
         hat:0,facial:0,shirt:0,shirtColor:'#a5a8ae',pantsColor:'#475442',shoeColor:'#704632'});
       return cast;
     }

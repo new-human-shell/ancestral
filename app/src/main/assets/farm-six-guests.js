@@ -169,12 +169,12 @@ window.FarmSixGuests=(()=>{
   };
   const ids=Object.keys(voices),names={},prompts={},roles={},pairs={},moves={},special={};
   const styles={
-    'jeff-keller':[1,3,'#412228','#3d4658',0,1],mandi:[0,8,'#bd966b','#4287aa'],
+    'jeff-keller':[1,3,'#412228','#3d4658',0,1],mandi:[0,8,'#e3c17e','#4287aa'],
     scott:[1,16,'#895945','#ba3e43'],sheila:[0,9,'#e8c27a','#f0eddd'],
     helen:[0,11,'#795245','#836398',10],jim:[1,3,'#84674a','#344c67',1],
-    eileen:[0,7,'#dbb477','#c6cbd2',9],'janelle-keller':[0,9,'#794935','#4774a2',2],
+    eileen:[0,7,'#dbb477','#c6cbd2',9],'janelle-keller':[0,9,'#d2ad70','#4774a2'],
     samia:[0,5,'#903c29','#edd6b8',1],'cynthia-clegg':[0,9,'#853619','#473848'],
-    abbey:[0,8,'#aa7145','#5e6349',0],chris:[1,5,'#e2b06a','#637361',1],
+    abbey:[0,8,'#aa7145','#5e6349',0],chris:[1,2,'#e4c67e','#637361',1],
     mullis:[1,28,'#392929','#713556',0,15],sarah:[0,19,'#dbad73','#282536'],
     beth:[0,10,'#7e4b30','#c96c33'],jerry:[1,1,'#5f483b','#416358',0,3],stephen:[1,3,'#503931','#483657'],
     rob:[1,3,'#a46b49','#2c3d61',1,3],pearson:[1,3,'#49302c','#292530',1],
@@ -199,8 +199,8 @@ window.FarmSixGuests=(()=>{
     const later=modern?({
       scott:{hairColor:'#c9cbcd',facial:7,hat:2,hatColor:'#243251'},
       sheila:{hat:2,hatColor:'#faf5ea'},jim:{hair:16,hairColor:'#e8e7dc'},
-      helen:{hairColor:'#dedad3'},abbey:{shirtColor:'#f6f6fc'},chris:{hair:5},
-      mandi:{detail:2},'jeff-keller':{hat:2,hatColor:'#473651'}
+      helen:{hairColor:'#dedad3'},abbey:{shirtColor:'#f6f6fc'},
+      mandi:{detail:2,faceShape:5,smoothSkin:true,eyes:'#52856e',eyeShape:9,brows:6,noseShape:1,expression:1},'jeff-keller':{hat:2,hatColor:'#473651'}
     })[id]:null;
     return {sex,age,appearance:{...AvatarMaker.preset(male?2:5,sex),hat:0,skin:'#f2c3a5',eyes:'#59757c',
       shirt:male?1:11,pantsColor:'#434961',hair,hairColor,shirtColor,glasses,facial,...later,

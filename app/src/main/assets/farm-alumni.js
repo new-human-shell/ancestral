@@ -117,7 +117,7 @@ window.FarmAlumni=(()=>{
     let guest,line;
     if(code==='ilam'&&FarmPeople.student(school.key,n)){
       const age=FarmPeople.age(school.key,n);
-      guest=local(school.key,p.called,age,'Female','kite',FarmPeople.appearance(school.key,n));
+      guest=local(school.key,'Kite',age,'Female','kite',FarmPeople.appearance(school.key,n));
       const term=Math.floor(n/10000)-p.study.start-Number(t.month+1<p.study.termMonth);
       line=kiteLines[term]||kiteLines[0];
     }else if(code==='gw'&&Math.floor(n/10000)===p.education[0][1]&&t.month<=4){
