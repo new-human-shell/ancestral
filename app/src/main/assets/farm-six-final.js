@@ -638,7 +638,7 @@ window.FarmSixFinal=(()=>{
       }
       if(s.enemy&&!s.skip&&!reduced&&!q.kind){
         // A generic wind-up would cut the footsteps or the call short.
-        if(long&&q.key==='samson')FarmSixInvocations.cues(s,fx);
+        if(long&&q.key==='samson')FarmSixInvocations.cues?.(s,fx);
         else{
           if(s.p>=.24&&!s.wind){s.wind=true;fx('invocation',q.key,0);}
           if(s.p>=.57&&!s.chord){s.chord=true;fx('invocation',q.key,1);}
