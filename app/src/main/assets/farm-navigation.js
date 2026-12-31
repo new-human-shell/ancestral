@@ -119,5 +119,11 @@ window.FarmNavigation=(()=>{
     if(active()){current.launcher=icon;current.phoneRoute=route;}
   }
   const phoneRoute=()=>active()&&stack.find(frame=>frame.page.phoneRoute)?.page.phoneRoute;
-  return {phoneRoute,begin,mount,reset,back,pop,returnTo,onBack,trail,suspend,launch,push:()=>next(true),replace:()=>next(false)};
+  // A Phone shortcut ends the app visit. Reopening the launcher as a
+  // child would make Back open the app the player just left.
+  function returnToPhone(){
+    const icon=active()&&stack.find(frame=>frame.page.launcher)?.page.launcher;
+    return !!icon&&returnTo(icon);
+  }
+  return {phoneRoute,returnToPhone,begin,mount,reset,back,pop,returnTo,onBack,trail,suspend,launch,push:()=>next(true),replace:()=>next(false)};
 })();

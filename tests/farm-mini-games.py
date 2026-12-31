@@ -65,6 +65,15 @@ def run(browser):
     assert ev('FarmLife.get("mallMemory")')==7
     pick('done')
 
+    # A failed attempt and a retry are one visit, not a stack of old rounds.
+    ev("FarmMallShops.use({id:'counter',store:'games'})")
+    wrong=(pattern()[0]+1)%3
+    pick('ready')
+    pick('pad-'+str(wrong))
+    pick('retry')
+    tap('#modal .game-return')
+    assert not ev('modal.open')
+
     ev("FarmLife.open('laptop')")
     tap('[data-laptop-tab=friends]')
     tap('[data-friend=sakura]')
@@ -166,6 +175,7 @@ def run(browser):
         in_view('[data-choice=abc-house]')
         assert ev('modal.scrollHeight<=modal.clientHeight+1')
     tap('[data-choice=abc-house] canvas')
+    tap('[data-visit=trace]')
     shot('trace')
     tap('[data-room=twins]')
     shot('twins')

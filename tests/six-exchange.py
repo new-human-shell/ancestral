@@ -105,10 +105,15 @@ def run(browser):
                 if(callState.pending!==35)throw Error('Skipped the interception');
             }
             if(!callState.pending)checkButtons();
+            if(exchangeChoice('connect')){
+                if(!exchange.input('back')||events.join()!=='leave,leave')throw Error('Could not leave the connected line');
+                beginCall(saved);
+                if(!exchangeChoice('connect'))throw Error('Lost the call when leaving');
+            }
             proceed();
         }
         winCall();exchange.input('ok');frame(10);
-        if(events.join()!=='leave,done'||!callState.bonus||callState.route.length!==72)
+        if(events.join()!=='leave,leave,done'||!callState.bonus||callState.route.length!==72)
             throw Error(JSON.stringify([events,callState]));
         if(fights.join()!=='35,35,36,37')throw Error('Encounters '+fights);
         if(notes.slice(0,4).join()!=='62,55,52,59')throw Error('Keypad '+notes);

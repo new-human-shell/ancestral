@@ -37,7 +37,8 @@
 #abc-house[data-page=yard]::before{content:"";position:absolute;inset:0;z-index:-1;background:#a1d7f1 url(art/abc-yard.webp) 50% 50%/cover no-repeat}
 #abc-house[data-page=yard] .abc-top{position:absolute;top:calc(var(--edge) + env(safe-area-inset-top));left:calc(var(--edge) + env(safe-area-inset-left));right:calc(var(--edge) + env(safe-area-inset-right));background:none;box-shadow:none;pointer-events:none;padding:0}
 #abc-house[data-page=yard] #abc-host{display:none}
-#abc-house[data-page=yard] #abc-exit{pointer-events:auto}
+#abc-house[data-page=yard] #abc-exit{pointer-events:auto;width:auto;gap:3px;border-radius:32px}
+#abc-house[data-page=yard] #abc-exit svg{width:1.35em;height:1.35em}
 #abc-house[data-page=yard] .abc-bank{position:absolute;right:0;top:0}
 #abc-yard{width:100%;height:100%;display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:minmax(0,1fr);isolation:isolate}
 .ah-front{position:relative;isolation:isolate;container-type:size;min-height:0;min-width:0}

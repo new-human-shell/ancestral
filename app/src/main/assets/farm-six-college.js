@@ -301,7 +301,7 @@ window.FarmSixCollege=(()=>{
       action('Controls',()=>{
         reset('help');
         text('p','Walk with the pad or tap the ground. A interacts. B stops. X shows the campus. Y opens the switchboard after your first call. Each person keeps their place and year.');
-        action('Back',resume,controls,true);
+        action('Back',menu,controls,true);
       },buttons);
       action('Save & leave',exit,buttons);
     }
@@ -329,11 +329,12 @@ window.FarmSixCollege=(()=>{
     function input(key,source=key){
       if(waiting)return true;
       if(card&&key==='back'){card.close();return true;}
-      if(band)return key==='back';
+      if(band)return false;
       if(grid)return grid.input(key);
       if(other)return other.input(key,source);
       if(mode!=='walk'){
-        if(key==='back'&&['map','help','sample','mix','meal','duo','arrival','challenge','phone'].includes(mode)){
+        if(key==='back'&&mode==='help'){menu();return true;}
+        if(key==='back'&&['map','sample','mix','meal','duo','arrival','challenge','phone'].includes(mode)){
           resume();return true;
         }
         return false;

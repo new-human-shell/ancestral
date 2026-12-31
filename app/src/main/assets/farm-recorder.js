@@ -3,7 +3,7 @@
 'use strict';
 window.FarmRecorder=(()=>{
   const limit=24*1024*1024,duration=120,done=['Done',()=>closeModal(),'recorder-done'];
-  let recording=null,latest=null,starting=false,saving=false;
+  let recording=null,latest=null,starting=null,saving=false;
   function sheet(html,options){
     return FarmPage.show('Screen recorder',html,[...options,done],'recorder');
   }
@@ -16,7 +16,6 @@ window.FarmRecorder=(()=>{
   function open(){
     if(recording)return sheet(FarmPage.text('Recording in progress.'),[
       ['Stop and review',recording.stop,'stop-clip']]);
-    if(starting)return;
     const supported=!!window.MediaRecorder,game=supported&&!!document.getElementById('farm-canvas')?.captureStream;
     const display=supported&&!!navigator.mediaDevices?.getDisplayMedia;
     if(!game&&!display)return fallback('This browser can’t record video.');
@@ -44,8 +43,10 @@ window.FarmRecorder=(()=>{
     return {stream,cleanup:()=>clearInterval(timer)};
   }
   async function start(display){
-    if(recording||starting)return;
-    starting=true;
+    if(recording||starting?.isConnected)return;
+    const request=starting=modal.querySelector('#editor');
+    // A native screen picker may settle after the player left this visit.
+    const cancelled=()=>starting!==request||!request.isConnected||!modal.open;
     let stream,cleanup,recorder,timer,stopButton;
     const chunks=[];
     let size=0,failed=false;
@@ -55,7 +56,8 @@ window.FarmRecorder=(()=>{
       stream?.getTracks().forEach(track=>track.stop());
       document.removeEventListener('visibilitychange',hidden);
       window.removeEventListener('pagehide',stop);
-      stopButton?.remove();recording=null;
+      stopButton?.remove();
+      if(recording?.stop===stop)recording=null;
     }
     function stop(){
       if(recorder&&recorder.state!=='inactive')recorder.stop();
@@ -64,7 +66,7 @@ window.FarmRecorder=(()=>{
     try{
       if(display)stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
       else ({stream,cleanup}=canvasCapture());
-      if(document.hidden){release();return;}
+      if(document.hidden||cancelled()){release();return;}
       const mimeType=['video/webm;codecs=vp8','video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
       recorder=new MediaRecorder(stream,{...(mimeType?{mimeType}:{}),videoBitsPerSecond:1000000});
       recorder.ondataavailable=({data})=>{
@@ -107,9 +109,10 @@ window.FarmRecorder=(()=>{
       window.addEventListener('pagehide',stop);
     }catch(error){
       release();
+      if(cancelled())return;
       if(error.name==='NotAllowedError'||error.name==='AbortError')toast('Screen recording cancelled.');
       else fallback('Could not start recording in this browser.');
-    }finally{starting=false;}
+    }finally{if(starting===request)starting=null;}
   }
   function preview(){
     const file=latest;

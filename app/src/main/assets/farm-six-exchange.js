@@ -320,8 +320,8 @@ window.FarmSixExchange=(()=>{
       if(key==='back'){
         if(playable()){if(plant)seed();else menu();}
         else if(mode==='legend')menu();
-        else if(mode==='intro')exit(leave);
-        else if(mode!=='complete')patch();
+        else if(mode==='intro'||mode==='complete')exit(leave);
+        else patch();
         return true;
       }
       if(key==='ok'){focus?.click();return true;}

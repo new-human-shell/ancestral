@@ -169,7 +169,7 @@
   font:900 clamp(13px,2.4vmin,18px)/1 var(--round)
 }
 #abc-house #abc-exit[data-remaining]{position:relative}
-/* The standalone yard has no Exit button. Keep the clock on Shop there. */
+/* Keep the timer beside the tickets in the yard and on Back inside activities. */
 #abc-house:not([data-page=yard]) #abc-exit[data-remaining]:after,
 #abc-house[data-page=yard] #abc-shop-open[data-remaining]:after{
   content:attr(data-remaining);position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);

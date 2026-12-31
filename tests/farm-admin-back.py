@@ -73,6 +73,9 @@ def run(browser):
     tap('[data-act=farm-house][data-id=home]')
     p.fill('[name=houseName]', 'Unsubmitted name')
     tap('[data-act=farm-move-in]')
+    tap('#editor .form-foot [data-act=close-modal]')
+    assert p.input_value('[name=houseName]') == 'Unsubmitted name'
+    tap('[data-act=farm-move-in]')
     p.keyboard.press('Escape')
     assert p.input_value('[name=houseName]') == 'Unsubmitted name'
     browser_back('[data-act=farm-house][data-id=home]')

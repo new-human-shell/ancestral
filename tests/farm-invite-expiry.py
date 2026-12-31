@@ -112,6 +112,29 @@ with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHRO
     page.clock.fast_forward(2501)
     assert 'Check your email' in page.inner_text('#modal-title')
     assert page.get_by_role('button',name='Send again').is_enabled()
-    choose('identity-change')
+    assert ev('handleBack()')
+    assert not ev('FarmJoin.waiting()')
+    assert page.locator('.invite-entry').is_visible()
+    assert not ev('handleBack()')
     fit()
     print('PASS no delivery claim until the sender accepts the link')
+
+    # Browser Back leaves device approval before cancelling the pending
+    # request. At the root of sign-in the family game stays locked.
+    ev("""()=>{
+      window.lost=false;
+      window.sendResult=window.checkResult={code:200,body:{waiting:true,delivery:'email',code:'12345678'}};
+    }""")
+    page.fill('.invite-entry','friend@example.org')
+    choose('keys-read')
+    choose('identity-alternative')
+    assert page.inner_text('#modal-title')=='Confirm this device'
+    assert ev('history.state?.ancestralMenu')
+    ev('history.back()')
+    page.locator('[data-choice=identity-alternative]').wait_for(timeout=3500)
+    assert ev('FarmJoin.waiting()&&history.state?.ancestralMenu')
+    ev('history.back()')
+    page.locator('.invite-entry').wait_for(timeout=3500)
+    assert not ev('FarmJoin.waiting()||FarmFamilyKeys.authorized()')
+    fit()
+    print('PASS one Back from device approval to the link, another to sign-in')

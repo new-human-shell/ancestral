@@ -135,7 +135,7 @@ window.FarmCards=(()=>{
       (about?fine(about):'');
     const note=actions.length?'Calls and messages stay in the game.':'You can’t call or message '+c.name+' at this point in the story.';
     const root=show(c.name,'<div class="calling">'+face(c)+'<div>'+info+'</div></div>'+fine(note),[
-      ...actions,['Contacts',()=>book('game',c.key),'contacts'],
+      ...actions,['Contacts',()=>gameOnly&&FarmNavigation.pop()||book('game',c.key),'contacts'],
       person&&[links().has(c.key)||details(c).phone||details(c).email?'Edit contact':'Add contact info',()=>link(c),'link']
     ],'cards');
     root.classList.add('game-contact');
@@ -226,7 +226,7 @@ window.FarmCards=(()=>{
       if(!root.isConnected||!modal.open||FarmLife.visiting||portraitKey()!==owner)return;
       const data=portraitLinks();
       if(id)data.set(number,id);else data.delete(number);
-      if(savePortraits(data))back();
+      if(savePortraits(data)&&!FarmNavigation.pop())back();
     }
     const field=root.querySelector('input'),results=root.querySelector('.directory-portraits div');
     const rows=[...choices].sort((a,b)=>a[1].name.localeCompare(b[1].name));
@@ -395,13 +395,14 @@ window.FarmCards=(()=>{
     ],[],[],'potential');
   }
   function settings(){
-    const count=links().size;
+    const count=links().size,directory=modal.querySelector('.directory');
+    const contacts=()=>directory&&FarmNavigation.returnTo(directory)||book();
     show('Saved numbers',text(count?count+' linked on this device.':'Private to this device.'),[
       ['Saved contacts',savedContacts,'saved-contacts'],
       ['Import a contact file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'load'],
       count&&['Remove all numbers',()=>show('Remove private numbers?',text('This removes the names, numbers and photos you added here. Your game contacts stay.'),[
-        ['Cancel',settings,'keep'],['Remove all',()=>{if(write(new Map()))book();},'clear']],'cards'),'reset'],
-      ['Back to Contacts',book,'contacts']
+        ['Cancel',()=>FarmNavigation.pop()||settings(),'keep'],['Remove all',()=>{if(write(new Map()))contacts();},'clear']],'cards'),'reset'],
+      ['Back to Contacts',contacts,'contacts']
     ],'cards');
   }
   let waiting;

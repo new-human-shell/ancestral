@@ -21,6 +21,11 @@ def run(browser):
         farm['click'](p,'[data-choice="'+choice+'"]')
         assert not errors, errors
 
+    def back():
+        p.tap('#modal .game-return')
+        p.clock.run_for(100)
+        assert not errors, errors
+
     def visit(key):
         ev("FarmGame.visitPlace('food-games')")
         farm['walk'](p,'look',key,'modal',limit=21000)
@@ -60,6 +65,20 @@ def run(browser):
       if(at('2005-08-15',1275).after||at('2003-10-31',1275).after)throw Error('Wrong year');
     }""")
     farm['preview_date'](p,'2004-10-15')
+    # Coming back from a low balance must retain the chart configuration
+    # and remove the change machine from the Back path.
+    visit('dance')
+    click('select')
+    p.tap('[data-song="2"]')
+    for action in ('down','down','double','launch','return'):
+        click(action)
+    assert ev("modal.querySelector('[data-song=\"2\"]').ariaPressed==='true'")
+    assert ev("modal.querySelector('[data-choice=double]').ariaPressed==='true'")
+    assert ev("modal.querySelector('.tilt-meter').textContent")=='ONI'
+    back()
+    assert ev("!!modal.querySelector('[data-choice=select]')")
+    back()
+    assert not ev('modal.open')
     visit('change')
     click('one')
     assert pocket()==[999,4]
@@ -81,6 +100,13 @@ def run(browser):
     p.clock.run_for(1718)
     ev("modal.querySelector('[data-pad=\"0\"]').click()")
     assert int(ev("modal.querySelector('.tilt-meter').textContent"))>0
+    p.clock.fast_forward(34000)
+    assert 'points · Doubles' in ev('modal.innerText')
+    back()
+    assert ev("modal.querySelector('.tilt-meter').textContent")=='ONI'
+    assert 'Best 0' not in ev("modal.querySelector('.tilt-best').textContent")
+    back()
+    assert '23 quarters' in ev('modal.innerText')
     close()
     for key in ['tekken','metal-slug','hoops']:
         visit(key)
@@ -90,6 +116,11 @@ def run(browser):
                 click('shoot')
                 p.clock.run_for(1050)
             assert 'baskets out of five' in ev('modal.innerText')
+            back()
+            assert ev("!!modal.querySelector('[data-choice=play]')")
+            assert '20 quarters' in ev('modal.innerText')
+            back()
+            assert not ev('modal.open')
         else:
             assert ev("!!modal.querySelector('.ta-game canvas')")
             click('pause')

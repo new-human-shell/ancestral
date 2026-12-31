@@ -8,3 +8,6 @@
 @media(max-height:450px){.little-life .kid-controls .life-option{min-height:38px;font-size:14px}}
 
 .little-life .kid-actions{display:grid;gap:6px;margin-bottom:8px}
+@media (max-width:360px) and (max-height:620px) {
+  #modal[data-kind=life-cubbies] .life-pixel{max-width:34vh}
+}

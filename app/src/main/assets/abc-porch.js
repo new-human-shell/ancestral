@@ -239,8 +239,8 @@ window.ABCPorch=(()=>{
       const front=key==='yard',classic=['trace','count','find','twins','build','puppies'].includes(key);
       d.dataset.page=front?'yard':classic?'classic':'studio';
       d.dataset.activity=key;
-      $('exit').innerHTML=outIcon;
-      $('exit').setAttribute('aria-label',front?'Return to Ancestral':'Back');
+      $('exit').innerHTML=outIcon+(front?'<b>Back</b>':'');
+      $('exit').setAttribute('aria-label',front&&!window.ABCStandalone?'Back to Ancestral':'Back');
       yard.hidden=!front;
       newGame.hidden=front||classic;
       if(front){

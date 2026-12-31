@@ -30,6 +30,43 @@ def run(browser):
         assert page.locator('.ow-destination[data-place="'+area+'"]').count() == 1, area
     ev('closeModal()')
     page.clock.run_for(160)
+    # Item detail shares the shop title. Both the bookmark and the header
+    # should walk back exactly one screen without triggering another purchase.
+    def tap(selector):
+        page.tap('#modal '+selector)
+        page.clock.run_for(100)
+        assert not errors, errors
+
+    ev("FarmMallShops.use({id:'counter',store:'books'})")
+    for choice in ('item-0','read','back'):
+        tap('[data-choice="'+choice+'"]')
+    assert page.locator('[data-choice=read]').is_visible()
+    tap('.game-return')
+    assert page.locator('[data-choice=item-0]').is_visible()
+    tap('[data-choice=item-0]')
+    tap('[data-choice=buy]')
+    tap('[data-choice=again]')
+    assert '$993 in game money' in ev('modal.innerText')
+    tap('.game-return')
+    assert not ev('modal.open') and ev('state.farm.coins')==993
+
+    ev("FarmMallShops.use({id:'counter',store:'pants'})")
+    tap('[data-choice=item-0]')
+    tap('[data-choice=buy]')
+    tap('.game-return')
+    assert 'Wearing' in page.locator('[data-choice=item-0]').inner_text()
+    tap('.game-return')
+    assert not ev('modal.open') and ev('state.farm.coins')==976
+
+    ev("FarmMallShops.use({id:'counter',store:'pretzel'})")
+    for choice in ('item-0','buy','taste'):
+        tap('[data-choice="'+choice+'"]')
+    tap('.game-return')
+    assert page.locator('[data-choice=item-0]').is_visible()
+    assert not page.locator('[data-choice=taste]').count()
+    tap('.game-return')
+    assert not ev('modal.open') and ev('state.farm.coins')==973
+
     go('food-row')
     go('food-mall')
     go('court', route[1])

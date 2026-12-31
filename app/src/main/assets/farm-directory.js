@@ -164,6 +164,7 @@ window.FarmDirectory=(()=>{
     root.closest('form').addEventListener('farm-resume',()=>{
       active={root,update:sync,reload};
       if(contacts){redraw();reload();}
+      else if(calls)redraw();
       else sync();
     });
     root.classList.toggle('directory-contacts',contacts);
@@ -481,11 +482,12 @@ window.FarmDirectory=(()=>{
       }
       arrange();
       if(!potential)press(list,toggle,arrange,'.directory-entry');
-      if(!joined&&calls&&recent.length){
+      const history=!joined&&calls&&(typeof recent==='function'?recent():recent);
+      if(history?.length){
         const log=document.createElement('div');
         log.className='directory-recent';
         log.textContent='Recent game calls';
-        for(const x of recent){
+        for(const x of history){
           const item=document.createElement('small');
           item.textContent=x.name+' · '+x.label;log.append(item);
         }

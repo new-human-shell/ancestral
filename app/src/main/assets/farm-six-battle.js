@@ -1972,6 +1972,8 @@ window.FarmSixBattle=(()=>{
     }
     function input(key){
       if(!playing())return false;
+      // The quest can confirm leaving without choosing a phone response.
+      if(event&&key==='back')return false;
       if(event?.stage==='phone'){
         if(key==='ok')answerCall(cursor===0);
         else if(['left','right','up','down'].includes(key)){cursor=1-cursor;focus();sound('click');}

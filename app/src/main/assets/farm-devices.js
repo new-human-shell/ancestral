@@ -930,7 +930,13 @@ window.FarmDevices=(()=>{
       }
     });
   }
-  FarmLife.register({phone:home,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
+  // A Phone button inside an app returns to the existing launcher. Opening
+  // another copy here would make Back reopen the app the player just left.
+  function phone(id=FarmLife.role){
+    if(id===FarmLife.role&&FarmNavigation.returnToPhone())return;
+    return home(id);
+  }
+  FarmLife.register({phone,song:()=>music('mei'),borrow,family,journal,map,photos,cat,solomon,wallpaper,margins,research,calendar});
   return {home,restorePhone,phoneBack,invitePage,inviteBack,atHome,hasDrawer,drawer,borrow,family,back,sound,wallpaper,map,journal,appIcon,
     get sortByColor(){return sortByColor();},
     set sortByColor(enabled){set('phoneSortByColor',enabled===true);}

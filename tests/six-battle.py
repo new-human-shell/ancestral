@@ -417,6 +417,7 @@ def run(browser):
                         const waiting=fight.inspect();
                         if(waiting.court!=='phone'||!modal.innerText.includes('5:59 PM')||
                             !modal.innerText.includes('Jarrod is calling'))throw Error('Missing phone');
+                        if(fight.input('back'))throw Error('Phone blocked the leave confirmation');
                         frame(clock+=35000);
                         if(JSON.stringify(waiting)!==JSON.stringify(fight.inspect()))throw Error('Phone timed out');
                         const choice=items?'voicemail':'answer';

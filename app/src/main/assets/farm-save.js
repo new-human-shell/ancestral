@@ -6,6 +6,7 @@ window.FarmSave=(()=>{
   const object=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   const fits=s=>new Blob([s]).size<=limit;
   const canUse=()=>FarmGame.isOpen()&&!FarmLife.visiting;
+  const cancel=()=>FarmNavigation.pop()||menu();
   let undo=null;
   function menu(){
     if(!canUse())return toast('Return to your farm to save or load a game.');
@@ -92,7 +93,7 @@ window.FarmSave=(()=>{
     const d=file.data,name=FarmLife.names[d.role]||'Your farm';
     show('Load this game?',text(name+' · '+new Date(d.at).toLocaleString()+'\n'+(d.book.journal||[]).length+' journal entries · Luna at '+(d.book.age||3))+
       fine('This replaces your saved game on this device. You can undo it until you close the game. Only load files you trust.'),[
-      ['Load game',()=>load(d),'confirm-load'],['Cancel',menu,'cancel-load']],'transfer-confirm');
+      ['Load game',()=>load(d),'confirm-load'],['Cancel',cancel,'cancel-load']],'transfer-confirm');
   }
   function place(p){
     FarmDay.restoreClock(p);
@@ -154,7 +155,7 @@ window.FarmSave=(()=>{
   function confirmUndo(){
     show('Undo the last load?',text('You’ll lose any progress since you loaded this game.'),[
       ['Undo load',()=>transaction(undo.entries.map(([k])=>k),()=>restore(undo),()=>{undo=null;toast('Previous game restored.');}),'confirm-undo'],
-      ['Cancel',menu,'cancel']],'transfer-confirm');
+      ['Cancel',cancel,'cancel']],'transfer-confirm');
   }
   FarmLife.register({transfer:menu});
   return {menu,receive};

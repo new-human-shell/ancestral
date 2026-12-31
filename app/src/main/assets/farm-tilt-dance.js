@@ -34,7 +34,8 @@ window.FarmTiltDance=(()=>{
       const now=performance.now();
       if(now-last<650){oni=!oni;last=-Infinity;update();}else last=now;
     };
-    pick('launch').onclick=()=>credit(()=>play({index,dual,oni,again:()=>choose(credit)}));
+    root.closest('form').addEventListener('farm-resume',update);
+    pick('launch').onclick=()=>credit(()=>play({index,dual,oni,again:()=>FarmNavigation.pop()||choose(credit)}));
     root.onkeydown=e=>{if(e.key==='ArrowDown'&&!e.repeat){e.preventDefault();pick('down').click();}};
     pick('single').focus({preventScroll:true});update();
   }
@@ -127,6 +128,7 @@ window.FarmTiltDance=(()=>{
     document.addEventListener('keydown',key,true);
     function result(){
       stop();
+      FarmNavigation.replace();
       if(challenge)return finish(score);
       const k=bestKey(index,dual,oni),prior=FarmPage.get(k,0);
       if(score>prior)FarmPage.set(k,score);

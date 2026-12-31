@@ -412,6 +412,7 @@ const showModal=(title,kind,html,handler)=>{
  if(!window.FarmGame?.isOpen())window.FarmAdmin?.modalHeader?.();
  $('#editor').addEventListener('submit',e=>{e.preventDefault();handler(new FormData(e.target));});
  if(!modal.open)modal.showModal();
+ modal.scrollTop=modalContent.scrollTop=0;
 };
 function closeModal(){
  if(modal.open&&modal.querySelector('[data-choice=identity-change]')&&FarmJoin.waiting()&&!FarmJoin.current())return;
@@ -735,7 +736,12 @@ function handleAct(act,id,b){if(Homestead.action(act,id))return;switch(act){
  case 'add-github':githubEditor(id);break;case 'open-resource':openResource(b.dataset.project,id);break;case 'delete-resource':removeResource(b.dataset.project,id);break;case 'integration-roadmap':FarmConnections.open(id);break;
  case 'add-project':projectEditor();break;case 'add-project-with':projectEditor('',id);break;case 'edit-project':projectEditor(id);break;case 'edit-funding':projectEditor(id,'',true);break;case 'open-project':navigate('ideas',id,{projects:view.projects});break;case 'delete-project':deleteProject(id);break;
  case 'add-task':taskEditor(id);break;case 'edit-task':taskEditor(b.dataset.project,id);break;case 'delete-task':deleteTask(b.dataset.project,id);break;
- case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;case 'close-modal':if(!window.FarmDevices?.inviteBack())closeModal();break;
+ case 'clear-task-view':FamilyAgent.showTasks('all');break;case 'jump-tasks':$('#open-tasks')?.scrollIntoView({behavior:'smooth'});break;
+ case 'close-modal':
+  // Cancel discards just this edit. Keep the unsaved form beneath it.
+  if(b?.closest('.form-foot')&&(b.closest('#editor')?.parentForm?.()||FarmNavigation.pop()||FarmAdmin.backToSettings()))break;
+  if(!window.FarmDevices?.inviteBack())closeModal();
+  break;
  case 'export-backup':exportBackup();break;case 'import-backup':native?.importBackup?native.importBackup():$('#backup-file').click();break;
  case 'pick-contact':native?native.pickContact():toast('Contact picker available on Android');break;
  case 'open-chat':navigate('messages',id);break;
@@ -758,6 +764,14 @@ window.handleBack=()=>{
  if(window.Workshop?.back()||window.FarmConnections?.back()||window.ABCHouse?.back())return true;
  if(cancelFamilyMove){cancelFamilyMove();return true}
  if(modal.open){
+  if(modal.querySelector('.close[hidden]')){
+   // The sign-in gate itself has no parent in the app. Android can
+   // leave it, but no Back route can dismiss it into a private world.
+   const previous=modal.querySelector('[data-choice=identity-to-link]')||
+    modal.querySelector('[data-choice=identity-change],[data-choice=identity-test-back]');
+   if(previous){previous.click();return true;}
+   if(modal.querySelector('.invite-entry'))return false;
+  }
   if(!FarmWays.back(modal)&&!FarmAdmin.dialogBack()&&!window.FarmDevices?.phoneBack()&&!FarmAdmin.backToSettings())closeModal();
   return true;
  }
@@ -779,7 +793,8 @@ window.addEventListener('keydown',e=>{
 if(!window.PorchNative?.playerRead&&native?.platform!=='ios'){
  let removing=false,armed=false;
  const active=()=>FarmFamilyKeys.authorized()||window.FarmNameless?.active?
-  !FarmGame.isOpen()||!!document.querySelector('dialog[open]'):false;
+  !FarmGame.isOpen()||!!document.querySelector('dialog[open]'):
+  modal.open&&!!modal.querySelector('[data-choice=identity-change],[data-choice=identity-test-back]');
  function sync(){
   if(removing||location.hash)return;
   try{
@@ -806,6 +821,8 @@ if(!window.PorchNative?.playerRead&&native?.platform!=='ios'){
   sync();
  });
  watch.observe(document.body,{childList:true,attributeFilter:['class','data-invite-only']});
+ // Sign-in steps replace the form while the outer dialog stays open.
+ watch.observe(modalContent,{childList:true});
  for(const dialog of document.querySelectorAll('dialog'))watch.observe(dialog,{attributeFilter:['open']});
  window.addEventListener('pageshow',sync);
 }

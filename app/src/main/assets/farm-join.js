@@ -303,7 +303,7 @@ window.FarmJoin=(()=>{
       fine('Match this number in your signed-in browser or in Invite → Help sign in.')+'</div>'+
       '<div class="sign-in-options"></div>'+
       fine('First time? Give this number to the player who added you. They can send a link from Help sign in. The number lasts 15 minutes.'),[
-        ['Change email or phone',()=>cancel(root,c),'identity-change']]);
+        ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
     FarmPage.actions([
       !window.AncestralNative?.linux&&['Use signed-in browser',()=>review(c.code),'identity-browser'],
       contact&&[c.email?'Email request to myself':'Text request to myself',sendRequest,'identity-compose'],
@@ -323,7 +323,7 @@ window.FarmJoin=(()=>{
         codeValid(c.code)&&['Use a signed-in device',()=>assist(c,contact),'identity-alternative'],
         contact?['Send again',()=>act(root,()=>send(root,c.key,contact,true)),'identity-check']:
           ['Check again',()=>check(root),'identity-check'],
-        ['Change email or phone',()=>cancel(root,c),'identity-change']]);
+        ['Cancel sign-in',()=>cancel(root,c),'identity-change']]);
     modal.querySelector('.close').hidden=true;
     root.signInContact=contact;
     delivery(root,c,again);

@@ -51,32 +51,40 @@ window.FarmFlights=(()=>{
     const a=city(t.from),b=city(t.to);
     return ground(t)?a.name+' → '+b.name:a.code+' → '+b.code+(t.family&&t.to==='charlotte'?' → AUS':t.to==='boone'?' → Boone':'');
   }
-  const returned=(source)=>[source==='phone'?'Back to Flights':'Back to departures',()=>open(source),'departures'];
+  // Return past the city picker and quote. Once a ticket changes, redraw
+  // the original departures list so Back cannot revive the old ticket.
+  function departures(source,list,refresh=false){
+    if(list&&FarmNavigation.returnTo(list)&&!refresh)return list;
+    FarmNavigation.replace();
+    return open(source);
+  }
+  const returned=(source,list)=>[source==='phone'?'Back to Flights':'Back to departures',()=>departures(source,list),'departures'];
   function open(source='phone'){
     if(resume())return;
     const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
     const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
     const last=saved[0],note=source==='phone'?'Board at '+at.code+' airport · Gate 1':'Gate 1 · beside the big window';
-    show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
-      pass&&[route(pass),()=>view(pass,source),'my-pass',city(pass.to).name],
-      home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source),'family-pass',route(home)],
-      [pass?'Change my flight':'Book a flight',()=>choose(source),'book-flight',pass?'Replaces today’s ticket':'Free one-way ticket'],
-      !pass&&last&&['Ticket stubs',()=>stubs(saved,source),'stubs',route(last)],
-      !window.FarmNameless?.active&&source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>open(source)),'air-wallet','Recover an upgrade or check a receipt']
+    const list=show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
+      pass&&[route(pass),()=>view(pass,source,list),'my-pass',city(pass.to).name],
+      home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source,list),'family-pass',route(home)],
+      [pass?'Change my flight':'Book a flight',()=>choose(source,list),'book-flight',pass?'Replaces today’s ticket':'Free one-way ticket'],
+      !pass&&last&&['Ticket stubs',()=>stubs(saved,source,list),'stubs',route(last)],
+      !window.FarmNameless?.active&&source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>departures(source,list)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
+    return list;
   }
-  function stubs(rows,source,i=0){
+  function stubs(rows,source,list,i=0){
     const t=rows[i],root=FarmPage.show('Ticket stubs',picture(t)+FarmPage.fine(t.date+' · '+city(t.to).name),[
-      i>0&&['Newer',()=>stubs(rows,source,i-1),'newer'],
-      i+1<rows.length&&['Older',()=>stubs(rows,source,i+1),'older'],returned(source)
+      i>0&&['Newer',()=>stubs(rows,source,list,i-1),'newer'],
+      i+1<rows.length&&['Older',()=>stubs(rows,source,list,i+1),'older'],returned(source,list)
     ],'flights');
     print(root,t,true);
   }
-  function choose(source){
+  function choose(source,departuresList){
     const from=origin().id;
     function region(name,list){
       const towns=list.filter(id=>id!==from&&id!==FarmTowns.here().id).map(city).filter(Boolean);
-      const options=towns.map(c=>[c.name,()=>view({from,to:c.id,date:day()},source,true),'to-'+c.id,hints[c.id]]);
+      const options=towns.map(c=>[c.name,()=>view({from,to:c.id,date:day()},source,departuresList,true),'to-'+c.id,hints[c.id]]);
       return !towns.length?null:towns.length===1?options[0]:FarmPage.group(name,options,towns.map(c=>c.name).join(' · '));
     }
     const choices=[
@@ -90,15 +98,15 @@ window.FarmFlights=(()=>{
     FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
   }
   const picture=t=>FarmPage.canvas(166,54,route(t)+' · '+t.date+' · Gate 1');
-  function view(t,source,buy=false){
+  function view(t,source,list,buy=false){
     const to=city(t.to);
     const info=t.family?'Jason, Mei, Luna & Ramya · Jan 2, 2027':
       ground(t)?service(t)+' · same gate':hints[t.to];
     let action;
     if(buy){
       action=['Get free ticket',()=>{
-        if(!ready(t))return open(source);
-        if(FarmLife.merge({boardingPass:t})){FarmNavigation.replace();view(t,source);}
+        if(!ready(t))return departures(source,list,true);
+        if(FarmLife.merge({boardingPass:t}))view(t,source,departures(source,list,true));
       },'buy-ticket',current()?'Replaces the ticket in your phone':''];
     }else if(!ready(t)){
       action=['Keep ticket',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
@@ -114,8 +122,8 @@ window.FarmFlights=(()=>{
       FarmOverworld.localRides().stops.some(stop=>stop.id==='airport')&&
       ['Ride to Gate 1',()=>FarmGlobe.toGate(),'ride-gate','Free ride to '+city(t.from).code+' airport']);
     const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
-      gate,action,buy?['Choose another city',()=>choose(source),'choose']:returned(source),
-      !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))open(source);},'cancel-pass']
+      gate,action,buy?['Choose another city',()=>FarmNavigation.pop()||choose(source,list),'choose']:returned(source,list),
+      !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))departures(source,list,true);},'cancel-pass']
     ],'flights');
     print(root,t,false);
   }
@@ -256,6 +264,11 @@ window.FarmFlights=(()=>{
       ],'cabin');
     const pad=root.querySelector('canvas'),a=FarmPlacesArt.kit(pad),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const counter=root.querySelector('[role=timer]'),bar=root.querySelector('progress');
+    // The frame loop stops when the wallet covers this view. Resume from
+    // the saved flight clock, including an arrival while the wallet was open.
+    root.closest('form').addEventListener('farm-resume',()=>{
+      if(matches(t)){FarmNavigation.replace();resume();}
+    });
     let prior=-1;
     function tick(elapsed){
       if(!matches(t))return false;

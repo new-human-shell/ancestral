@@ -18,14 +18,26 @@ window.FarmAirPass=(()=>{
   const pending=()=>{try{return localStorage.getItem(waiting)==='yes';}catch{return false;}};
   function open(ticket,back,skip){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
-    const flightId=ticket?.flightId;
+    const flightId=ticket?.flightId,origin=modal.querySelector('#editor');
     const flying=()=>!!flightId&&FarmLife.get('activeFlight')?.flightId===flightId&&ticket.endsAt>Date.now();
-    let panel=null,checking=false;
+    let panel=null,walletPage=null,checking=false;
     const current=()=>!!panel?.isConnected&&modal.open;
-    const done=[ticket?'Back to my seat':'Back to Flights',()=>{returnCheck=null;back();},'air-back'];
+    const done=[ticket?'Back to my seat':origin?.querySelector('[data-choice=access-wallet]')?'Back to Space Time':'Back to Flights',()=>{
+      returnCheck=null;
+      if(!origin||!FarmNavigation.returnTo(origin))back();
+    },'air-back'];
     function page(title,body,list,tag=''){
       returnCheck=null;
+      // A status request replaces its progress message. Leaving the wallet
+      // must never bring back an inert “Checking…” page or a stale checkout.
+      if(checking&&current())FarmNavigation.replace();
       panel=show(title,canvas(178,39,'Airline upgrade ticket')+body,[...list,done],'air');
+      if(checking)walletPage=panel;
+      const pageRoot=panel;
+      pageRoot.closest('form').addEventListener('farm-resume',()=>{
+        panel=pageRoot;
+        returnCheck=tag==='CHECKOUT'||pageRoot.querySelector('[data-choice=air-cancel]')?()=>{if(current())query();}:null;
+      });
       const a=FarmPlacesArt.kit(panel.querySelector('canvas')),{r,e,box,text:label}=a;
       box(0,0,178,39,'#214568','#152843','#589fbc');
       for(let x=1;x<177;x+=8){r(x,1,4,2,'#ffcc69');r(x,36,4,2,'#f0a657');}
@@ -51,13 +63,16 @@ window.FarmAirPass=(()=>{
     }
     async function query(op='air-status',product=null,recover=null){
       if(checking)return;
+      // A fresh receipt supersedes any older wallet and purchase forms.
+      if(walletPage&&panel!==walletPage)FarmNavigation.returnTo(walletPage);
       checking=true;
       page('Flight wallet',fine('Checking with the ticket desk…'),[]);
+      const loading=panel;
       try{
         const key=recover||wallet();
         const result=await FarmTogether.transport({air:true,id:key.slice(0,32),key,op,flightId,product});
         const info=result?.body;
-        if(!current())return;
+        if(loading!==panel||!current())return;
         if(result?.code!==200||!info){
           if(op==='air-restore'&&result?.code===404)return page('No wallet found',text('Check your private recovery code.'),[restore]);
           return failure();
@@ -84,7 +99,7 @@ window.FarmAirPass=(()=>{
           return;
         }
         options(info);
-      }catch{if(current())failure();}
+      }catch{if(loading===panel&&current())failure();}
       finally{checking=false;}
     }
     function confirm(product,test){

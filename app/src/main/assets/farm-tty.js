@@ -214,7 +214,7 @@ window.FarmTTY=(()=>{
   function open(back,mobile=false,firstCommand=''){
     if(mobile&&!paired()){
       FarmPage.scene('Terminal','Connect the phone to a plugged-in laptop using the cable first.',[
-        ['Back to phone',back,'phone'],['Close',()=>closeModal(),'leave']
+        ['Back to phone',()=>FarmNavigation.returnToPhone()||back(),'phone'],['Close',()=>closeModal(),'leave']
       ]);
       return;
     }

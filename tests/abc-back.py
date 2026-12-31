@@ -19,6 +19,7 @@ def run(browser):
     def visible(selector):
         expect(p.locator(selector)).to_be_visible()
 
+    p.evaluate("FarmLife.set('btsHouseInstalled',true)")
     p.tap('#farm-telephone')
     p.tap('[data-app=abcHouse]')
     p.tap('[data-host=pig]')
@@ -128,7 +129,14 @@ def run(browser):
     visible('[data-app=abcHouse]')
     expect(p.locator('#abc-house')).to_be_hidden()
 
-    p.evaluate("ABCHouse.open('btsHouse')")
+    p.tap('[data-app=btsHouse]')
+    expect(p.locator('#abc-exit')).to_have_text('Back')
+    p.tap('#abc-exit')
+    visible('[data-app=btsHouse]')
+    p.tap('[data-app=btsHouse]')
+    p.tap('#abc-together')
+    p.tap('[data-race=back]')
+    visible('#abc-yard')
     p.tap('[data-visit=trace]')
     for tab in [1, 2]:
         p.locator('#abc-hangul button').nth(tab).tap()
@@ -142,7 +150,8 @@ def run(browser):
     expect(p.locator('dialog[open][id^=abc]')).to_have_count(0)
     p.tap('[data-app=abcHouse]')
     visible('#abc-yard')
-    back()
+    expect(p.locator('#abc-exit')).to_have_text('Back')
+    p.tap('#abc-exit')
     visible('[data-app=abcHouse]')
     assert not errors, errors
     p.close()

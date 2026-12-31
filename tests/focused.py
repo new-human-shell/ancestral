@@ -6,10 +6,13 @@ import sys
 # behind their explicit workflow flags, even if shared test helpers change.
 CASES = {
     'farm-drawer-back': 'farm-bowl.js farm-rollcall.js',
+    'farm-exits': 'farm-navigation.js farm-devices.js app.js style.css',
+    'farm-invite-expiry': 'farm-join.js',
+    'farm-phone-returns': 'farm-air-pass.js farm-flights.js farm-save.js farm-tty.js farm-recorder.js',
     'farm-navigation': 'farm-navigation.js farm-devices.js',
     'farm-admin-back': 'farm-admin.js',
     'farm-media-back': 'farm-images.js farm-videos.js farm-notes.js',
-    'abc-back': 'abc-house.js',
+    'abc-back': 'abc-house.js abc-porch.* abc-family.*',
     'abc-handwriting': 'abc-house.js abc-house.css abc-korean.js',
     'abc-korean': 'abc-korean.js',
     'abc-numbers': 'abc-play.js abc-house.js abc-porch.js abc-korean.js abc-discover.css',

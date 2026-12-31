@@ -466,10 +466,16 @@ window.FarmMallShops=(()=>{
   function menu(k){
     if(k==='games')return arcade();
     if(k==='cookie')return bakery(0,'');
+    const browse=()=>FarmNavigation.returnTo(root)||menu(k);
+    const inventory=()=>JSON.stringify([cash(),bag().length,get('mallClothes',{})[slot(k)]]);
+    const before=inventory();
     const items=goods[k].map(([name,price],i)=>{
       const worn=get('mallClothes',{})[slot(k)];
       const own=slot(k)&&bag().includes(name);
-      return [name+' · '+(own?worn?.[0]===k&&worn[1]===i?'Wearing':'In bag':'$'+price),()=>view(k,i),'item-'+i];
+      return [name+' · '+(own?worn?.[0]===k&&worn[1]===i?'Wearing':'In bag':'$'+price),()=>{
+        // The item and its catalog share the store name.
+        FarmNavigation.push();view(k,i,'',browse);
+      },'item-'+i];
     });
     if(k==='pretzel'){
       const snack=bag().find(s=>goods[k].some(g=>g[0]===s));
@@ -481,6 +487,9 @@ window.FarmMallShops=(()=>{
       FarmPage.group('Alien & X-ray specs',items.slice(4))
     ]:items;
     const root=show(label(k).name,canvas(164,35,label(k).name)+text(palettes[k][4])+fine(balance()),[...rows,finish]);
+    root.closest('form').addEventListener('farm-resume',()=>{
+      if(inventory()!==before){FarmNavigation.replace();menu(k);}
+    });
     const a=FarmPlacesArt.kit(root.querySelector('canvas'));
     a.r(0,0,164,35,palettes[k][1]);a.r(0,28,164,7,sand);
     const step=Math.min(39,Math.floor(164/goods[k].length));
@@ -500,31 +509,33 @@ window.FarmMallShops=(()=>{
     show(name,text(name.includes('cookie cake')?'Eight wedges, eight paper napkins. You keep the slice with the thickest icing.':
       'You eat the crisp ends first and save the soft knot in the middle for last.'),[finish]);
   }
-  function receipt(k,name,cost){
+  function receipt(k,name,cost,browse=()=>menu(k)){
     if(!order(name,cost))return;
     const food=k==='pretzel'||k==='cookie';
     show(label(k).name,text(name+' is in the family bag.')+fine('$'+cost+' paid · '+balance()),[
-      food&&[k==='cookie'?'Share the cake':'Eat the pretzel',()=>taste(name),'taste'],
-      ['Keep shopping',()=>menu(k),'again'],finish]);
+      food&&[k==='cookie'?'Share the cake':'Eat the pretzel',()=>{
+        FarmNavigation.replace();taste(name);
+      },'taste'],
+      ['Keep shopping',browse,'again'],finish]);
   }
-  function view(k,i,notice=''){
+  function view(k,i,notice='',browse=()=>menu(k)){
     const item=goods[k][i],[name,cost]=item,part=slot(k),wearing=get('mallClothes',{}),worn=wearing[part];
     const owned=part&&bag().includes(name),on=owned&&worn?.[0]===k&&worn[1]===i;
     function buy(){
-      if(!part)return receipt(k,name,cost);
+      if(!part)return receipt(k,name,cost,browse);
       if(!owned&&!order(name,cost))return;
       set('mallClothes',{...wearing,[part]:on?null:[k,i]});
-      FarmGame.recast();view(k,i,on?'Back in the family bag.':owned?'Wearing it again.':'Bought and wearing it.');
+      FarmGame.recast();view(k,i,on?'Back in the family bag.':owned?'Wearing it again.':'Bought and wearing it.',browse);
     }
     const extra={
       books:['Read a page',()=>read(i),'read'],
       music:['Play a sample',()=>play(i),'play'],
-      spencer:k==='spencer'&&[notice?'Reset':demos[i][0],()=>view(k,i,notice?'':demos[i][1]),'demo']
+      spencer:k==='spencer'&&[notice?'Reset':demos[i][0],()=>view(k,i,notice?'':demos[i][1],browse),'demo']
     }[k];
     const root=show(label(k).name,canvas(162,62,name)+text(name)+
       (k==='spencer'&&notice?text(notice):'')+fine((part?(notice||'Fitting room · ')+' ':'')+balance()),[
       [on?'Take off':owned?'Wear again':(part?'Buy and wear':'Buy')+' · $'+cost,buy,'buy'],extra,
-      ['Browse all',()=>menu(k),'browse'],finish]);
+      ['Browse all',browse,'browse'],finish]);
     const a=FarmPlacesArt.kit(root.querySelector('canvas')),[wall,trim]=palettes[k];
     a.r(0,0,162,62,trim);a.box(5,4,152,54,wall,ink,cream);
     if(part){
@@ -559,7 +570,7 @@ window.FarmMallShops=(()=>{
       'The striped ankle sock prefers warm, dry places. In a quiet house its call is easy to mistake for a washing machine finishing a cycle.',
       'Every evening the keeper counted the ships. Every evening the cat counted the gulls. On Tuesday a ship came home with all the gulls on board.'
     ];
-    show(goods.books[i][0],text(excerpts[i]),[['Slip in a bookmark',()=>view('books',i),'back'],finish]);
+    show(goods.books[i][0],text(excerpts[i]),[['Slip in a bookmark',()=>FarmNavigation.pop()||view('books',i),'back'],finish]);
   }
   let audio,voice;
   function play(i){
@@ -580,8 +591,11 @@ window.FarmMallShops=(()=>{
     }catch{toast('The turntable is off.');}
   }
   function arcade(seq=[],index=-1,retry=false){
+    // Keep a single game in history, not each hint, result or retry.
+    if(seq.length)FarmNavigation.replace();
     const best=get('mallMemory',0),level=seq.length;
-    const again=['Play again',()=>arcade(),'again'];
+    const restart=()=>{FarmNavigation.replace();arcade();};
+    const again=['Play again',restart,'again'];
     if(index===level&&level){
       if(level>best)set('mallMemory',level);
       if(level===7)return show('Lights out!',text('Seven rounds. Kit slides a tiny gold star across the counter.'),[again,finish]);
@@ -592,8 +606,9 @@ window.FarmMallShops=(()=>{
     if(demo&&!retry)seq=[...seq,Math.floor(Math.random()*3)];
     const choose=k=>{
       if(k===seq[index])return arcade(seq,index+1);
+      FarmNavigation.replace();
       show('One light off',text('Light '+(index+1)+' was '+(seq[index]+1)+'.'),[
-        ['Try the same lights',()=>arcade(seq,-1,true),'retry'],['Start over',()=>arcade(),'again'],finish]);
+        ['Try the same lights',()=>arcade(seq,-1,true),'retry'],['Start over',restart,'again'],finish]);
     };
     const rows=demo?[['Hide and play',()=>arcade(seq,0),'ready']]:['1 · Red','2 · Gold','3 · Mint'].map((name,k)=>[name,()=>choose(k),'pad-'+k]);
     const root=show(label('games').name,canvas(166,45,'Arcade light sequence')+

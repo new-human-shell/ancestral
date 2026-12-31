@@ -24,7 +24,7 @@ window.FarmTiltGames=(()=>{
     const root=show('Change machine',canvas(224,65,'Bills go in. Quarters come out.')+
       (message?text(message):'')+fine(balance()),[
         ['$1 → 4 quarters',()=>trade(1),'one'],['$5 → 20 quarters',()=>trade(5),'five'],
-        back?['Back to the game',back,'return']:leave]);
+        back?['Back to the game',()=>FarmNavigation.pop()||back(),'return']:leave]);
     const {r,e,box,text:label}=FarmPlacesArt.kit(root.querySelector('canvas'));
     r(0,0,224,65,'#281f46');box(12,6,200,53,'#6b538f','#1b1736','#ecb3ff');
     box(22,16,74,33,'#42224e','#221c34','#dbbeef');label(59,21,'BILLS','#ffd365',2);
@@ -44,11 +44,17 @@ window.FarmTiltGames=(()=>{
     if(!quarters())return change(back,'You need one quarter to play.');
     if(FarmOutings.persist(farm=>{farm.quarters--;}))start();
   }
+  function cabinet(title,story,choices){
+    const root=scene(title,[story,balance()],choices);
+    const pocket=root.querySelector('p:last-of-type');
+    root.closest('form').addEventListener('farm-resume',()=>{pocket.textContent=balance();});
+    return root;
+  }
   function dance(){
     const choose=()=>FarmTiltDance.choose(start=>credit('dance',start,choose));
-    return scene('Dance Dance Revolution Extreme · 8th Mix',[
-      'Neon Tides · Three original tracks. Play with your fingers on one pad or both.',balance()
-    ],[['Choose a track',choose,'select'],['Challenge a friend',()=>FarmTiltFriends.invite(),'challenge'],
+    return cabinet('Dance Dance Revolution Extreme · 8th Mix',
+      'Neon Tides · Three original tracks. Play with your fingers on one pad or both.',
+      [['Choose a track',choose,'select'],['Challenge a friend',()=>FarmTiltFriends.invite(),'challenge'],
       ['Get quarters',()=>change(dance),'change'],leave]);
   }
   const titles={
@@ -65,9 +71,9 @@ window.FarmTiltGames=(()=>{
     function start(){
       if(id==='hoops')return shoot(back);
       if(id==='pinball')return FarmMallShops.use({id:'counter',store:'games'},FarmDay.time());
-      FarmTiltAction.play(id==='tekken'?'duel':'runner',back);
+      FarmTiltAction.play(id==='tekken'?'duel':'runner',()=>FarmNavigation.pop()||back());
     }
-    return scene(label,[story,balance()],[
+    return cabinet(label,story,[
       [title+' · 1 quarter',()=>credit(id,start,back),'play'],
       ['Get quarters',()=>change(back),'change'],leave]);
   }
@@ -127,8 +133,10 @@ window.FarmTiltGames=(()=>{
           if(n===5){
             const best=Math.max(score,FarmPage.get('tilt.hoops.best',0));
             FarmPage.set('tilt.hoops.best',best);
+            // The fifth shot ends the animation. Back should reach the cabinet.
+            FarmNavigation.replace();
             return scene('Hoop Fever',[score+' baskets out of five. Personal best · '+best,
-              score===5?'Nothing but net.':'The last ball rolls back down the ramp.'],[['Play again',back,'again'],leave]);
+              score===5?'Nothing but net.':'The last ball rolls back down the ramp.'],[['Play again',()=>FarmNavigation.pop()||back(),'again'],leave]);
           }
           if(shot.hit)rim=[118,69,152,92,172][n];
           button.disabled=false;button.focus({preventScroll:true});shot=null;

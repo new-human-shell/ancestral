@@ -29,7 +29,7 @@ window.FarmPocket=(()=>{
       detail:c.place?c.place+' · '+c.year:'Story character'}));
   }
   function calls(prefer){
-    const log=get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse()
+    const log=()=>get('localCalls',[]).filter(x=>x.when<=stamp()).slice(-3).reverse()
       .map(x=>x.key==='kite'||(!x.key&&x.name===oldKiteName)?{...x,name:FarmPeople.profile('kite').first}:x);
     FarmDirectory.open('calls',directory(call),[
       ['Voicemail',FarmCards.voicemail,'voicemail',missed()?'Breezy · Isla Vista':''],back
@@ -37,7 +37,7 @@ window.FarmPocket=(()=>{
   }
   function messages(prefer,conversations){
     const storm=FarmIV.phone(FarmDay.time());
-    FarmDirectory.open('messages',directory(thread),[
+    FarmDirectory.open('messages',directory(c=>thread(c,true)),[
       ['Message history',()=>FarmMail.open(),'message-history'],
       !FarmLife.visiting&&['Phone texts',FarmMessages.phoneTexts,'phone-texts'],
       FarmTogether.active()&&['Foosball',FarmFoosball.inbox,'foosball'],back
@@ -98,20 +98,26 @@ window.FarmPocket=(()=>{
     const words=reply(c),t=FarmDay.time();
     if(words)FarmReconnections.story(c.key,'call');
     set('localCalls',[...get('localCalls',[]),{key:c.key,name:c.name,label:date()+' · '+t.label,when:stamp()}].slice(-32));
-    const end=['Hang up',()=>calls('game'),'end'];
+    const end=['Hang up',()=>FarmNavigation.pop()||calls('game'),'end'];
     const line=(words,buttons)=>show(c.name,fine('Story call · '+date())+'<div class="calling">'+text(words)+'</div>',buttons,'calls');
     line(words||'No answer.',[
       words&&['Keep talking',()=>line(reply(c,true)||'The line goes quiet.',[end]),'ask'],
-      ['Write a message',()=>thread(c),'message'],end]);
+      ['Write a message',()=>{
+        FarmNavigation.pop();
+        if(!modal.querySelector('.game-thread'))thread(c);
+      },'message'],end]);
   }
-  function thread(c){
+  function thread(c,fromMessages=false){
     const ids=c.key==='kite'?[c.id,oldKiteName.toLowerCase(),c.name.toLowerCase()]:[c.id];
     const now=stamp(),log=get('directMessages',[]),rows=log.filter(x=>ids.includes(x.id)&&x.when<=now).sort((a,b)=>a.when.localeCompare(b.when));
     const root=show(c.name+' · Story chat',fine('Messages stay in the game.')+'<div class="life-chat">'+(rows.length?rows.slice(-24).map(x=>
       '<div class="'+(x.me?'out':'in')+'"><b>'+esc(x.label)+'</b>'+esc(x.body)+'</div>').join(''):
       '<p>Say hello to '+esc(c.name)+'.</p>')+'</div>'+
       '<div class="life-line"><input type="text" maxlength="280" aria-label="Write a message" placeholder="Message"><button type="button" class="life-option" data-send>Send</button></div>',[
-      ['Call',()=>call(c),'call'],['Messages',()=>FarmMessages.open('game'),'messages']
+      ['Call',()=>call(c),'call'],['Messages',()=>{
+        if(fromMessages&&FarmNavigation.pop())return;
+        FarmNavigation.replace();FarmMessages.open('game');
+      },'messages']
     ],'messages');
     root.classList.add('game-thread');
     const field=root.querySelector('input'),box=root.querySelector('.life-chat');
@@ -123,7 +129,7 @@ window.FarmPocket=(()=>{
       const response=reply(c,/where|location/i.test(body));
       if(response&&rows.at(-1)?.when!==row.when)log.push({...row,me:false,body:response});
       if(set('directMessages',log.slice(-160)))FarmReconnections.story(c.key,'write');
-      thread(c);
+      thread(c,fromMessages);
     }
     field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();send();}};
     root.querySelector('[data-send]').onclick=send;

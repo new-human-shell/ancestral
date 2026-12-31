@@ -105,6 +105,10 @@ def run(browser):
       step();key('x');tick();
       if(mode()!=='map')throw Error('No campus map');
       if(panel().innerText.includes('Switch'))throw Error('First recording must be the lead');
+      click('Controls');click('Back');
+      if(mode()!=='map')throw Error('Controls skipped the map');
+      click('Controls');key('Escape');tick();
+      if(mode()!=='map')throw Error('Escape skipped the map');
       click('Back');key('y');tick();
       if(collegeSave().route!=='jarrod'||mode()!=='walk')throw Error('Switch before completing the lead');
       const approach=(direction,quote)=>{
@@ -130,6 +134,9 @@ def run(browser):
       for(let i=0;i<21;i++)tick();
       if(panel().dataset.band!=='rest')throw Error('Silence was too short');
       advanceTo(()=>panel().dataset.band==='quiet');
+      modal.querySelector('[data-story-back]').click();
+      saveAction('Keep playing');
+      if(panel().dataset.band!=='quiet')throw Error('Back made the song choice');
       click('I have a sound');
       if(played!==1||panel().dataset.band!=='tape')throw Error('Song chooser callback lost');
       advanceTo(()=>mode()==='meal');
