@@ -1,10 +1,10 @@
 {
   "app": "org.rootenterprise.ancestral",
-  "version": "0.179.0",
-  "code": 223,
-  "sha256": "7b9bda20367531476294153f08249a37a09dbdc9d137af05193fd17a54548854",
+  "version": "0.179.1",
+  "code": 224,
+  "sha256": "debcf53c73dee84de8ee2728dbd2cc98d24a63caf941915a35ffb8580beecb48",
   "signer": "e48dd44809dbb89185f923e283a41052b1b0f845094620c1c003a215538ba511",
-  "source": "ce072ef32df4bb645fcfbf99f375080e7ef9694f",
-  "publisher": "31d6f7908fafd74a220dc9fb4f71a513a8797f4b",
+  "source": "a4d8fade6132d41fcb477ce061c5ac1b7d53d639",
+  "publisher": "93e9743c2afe5f5c3b1e73ba4f753fe5db4e7448",
   "androidScore": "cb7b6efd0963650e1d927c874cedbb70f09464adbf34574cc4f4e865e8742345"
 }
