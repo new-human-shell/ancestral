@@ -90,6 +90,14 @@ def run(browser,base):
     assert ev("!modal.open&&!FarmFamilyKeys.authorized()&&FarmLife.get('namelessProbe')==='walk'")
     p.reload()
     assert ev("!modal.open&&FarmLife.profile.sex==='Female'&&!FarmLife.get('namelessProbe')")
+    p.goto('https://ancestral.run/?new#history.dog')
+    assert not ev('modal.open')
+    p.goto('https://ancestral.run/#history.dog')
+    p.reload()
+    assert p.locator('.hd-shelf .hd-volume').count()==6 and ev('!FarmFamilyKeys.authorized()')
+    p.tap('[data-hd="jacket/0"]')
+    p.tap('[data-hd="read/2"]')
+    assert p.locator('.hd-reader[data-page="2"]').count()==1
     assert not outside,outside
     p.goto('https://ld0.org/')
     assert ev("!FarmNameless.active&&!FarmGame.isOpen()&&!FarmFamilyKeys.authorized()&&!!modal.querySelector('.invite-entry')")

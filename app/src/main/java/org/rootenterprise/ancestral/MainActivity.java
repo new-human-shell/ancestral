@@ -435,6 +435,8 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void openBook(String url) {
             if (url == null || (!url.matches("https://www\\.amazon\\.com/dp/(?:B0HNQ23QKT|B0HNTRXTLP|B0HNR3B4MB|B0HVR5ZZS4|B0HVQT2XPZ|0465053734)")
+                    && !url.equals("https://history.dog/") && !url.equals("https://history.dog/history-dog.pdf")
+                    && !url.matches("https://history\\.dog/order\\?cover=(?:original|charles|mickey|garden|jack|archie)")
                     && !url.equals("https://ld0.org/bts-house/") && !url.equals("https://ld0.org/order?book=samuel"))) return;
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }

@@ -160,10 +160,11 @@ window.FarmAlbum=(()=>{
   function fieldBook(t){
     ui().page('The Russell Dynasty','Briarwood Farm, near Waxhaw, North Carolina. Field copies in order of appearance, give or take a war.',
       [['Open the back fields map',()=>FarmLife.open('briar-map')],
+       ['The printed book · history.dog',()=>FarmHistoryDog.shelf()],
        ...Object.entries(dossiers).map(([key,[name]])=>[name,()=>dog(key,t)])],'',rows=>[
-        rows[0],FarmPage.group('The early years',rows.slice(1,5),'Petie, Charles, Mickey and Piper'),
-        FarmPage.group('The war years',rows.slice(5,8),'Yogi, Whiskers and Buddy'),
-        FarmPage.group('Back home',rows.slice(8),'Jack, Archie, Roxy and Oscar')
+        rows[0],rows[1],FarmPage.group('The early years',rows.slice(2,6),'Petie, Charles, Mickey and Piper'),
+        FarmPage.group('The war years',rows.slice(6,9),'Yogi, Whiskers and Buddy'),
+        FarmPage.group('Back home',rows.slice(9),'Jack, Archie, Roxy and Oscar')
       ]);
   }
   function dog(key,t,leaf=0){

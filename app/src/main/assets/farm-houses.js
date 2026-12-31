@@ -23,7 +23,7 @@ window.FarmHouses=(()=>{
       ['advent',483,114,16,25],
       ['flower',447,147,18,27],
       ['mom',596,117,16,16],
-      ['harry',550,229,15,7],
+      ['harry',531,236,15,7],
       ['carving',550,283,22,26]
     ],
     'parents-loft':[
@@ -258,6 +258,29 @@ window.FarmHouses=(()=>{
         r(k+1,y-38,28,1,honey);frame(k-1,y-40,32,4,cedar);r(k,y-39,29,1,gold);
       }
     }
+    // Two gilt spines and a face-out terrier. Stand on the near side of the
+    // furniture, independently of the small rectangle the jackets occupy.
+    function dynasty(x,y,tx,ty,hitbox){
+      const home=id==='rabbit',pine='#133d34',brass='#e8bc65',cream='#fff8df';
+      for(const [dx,dy,col] of [[1,22,'#2e486d'],[-1,19,'#983c46']]){
+        frame(x+dx,y+dy,17,5,col);
+        r(x+dx+2,y+dy+1,14,2,linen);r(x+dx+2,y+dy+2,14,1,'#daae7b');
+        r(x+dx+3,y+dy+3,4,1,brass);
+      }
+      frame(x,y,17,20,pine);r(x+1,y+1,1,18,'#45846d');
+      frame(x+3,y+1,13,18,pine,brass);
+      r(x+6,y+3,7,1,cream);r(x+5,y+5,9,1,brass);
+      const patch=home?'#ce763b':'#65372d';
+      r(x+6,y+8,7,6,cream);r(x+7,y+14,5,1,cream);
+      for(const u of [4,11]){
+        r(x+u,y+8,4,2,patch);r(x+(u===4?4:13),y+9,2,3,patch);
+      }
+      r(x+(home?10:6),y+9,3,3,patch);
+      for(const u of [7,11])r(x+u,y+10,1,2,'#251d26');
+      r(x+8,y+12,3,1,ink);r(x+9,y+13,1,1,ink);
+      r(x+7,y+15,5,1,rose[2]);r(x+9,y+16,1,1,brass);
+      targets.push({kind:'look',id:'history-dog',verb:'Read',label:'history.dog · The Russell Dynasty',x:tx,y:ty,hitbox});
+    }
     function counter(x,y,w,h=19){
       shadow(x,y-8,w,8);block('counter',x,y-12,w,13);frame(x,y-h,w,h,wood);
       for(let i=x+2;i<x+w-5;i+=14){
@@ -482,7 +505,9 @@ window.FarmHouses=(()=>{
       prop('basket',27,303,15,9);e(80,238,6,6,rose[1]);r(75,235,10,3,gold);r(77,234,3,2,linen);
       area('Playroom',0,211,151,122);area('Dining room',0,120,151,91);area('Kitchen',0,0,151,120);
       books(248,259,4);rug(262,276,71,36,violet);prop('chair',351,301,19,12);
-      prop('basket',242,312,15,9);look('library',294,266,'Bookcases','Four shelves deep, from picture books to physics. A bookmark pokes out of a favorite story.',box(247,219,122,41));
+      prop('basket',242,312,15,9);look('library',294,266,'Bookcases','Four shelves deep, from picture books to physics. A bookmark pokes out of a favorite story.',box(247,219,91,41));
+      frame(339,223,28,34,'#462635',wood);
+      dynasty(344,228,353,266,box(338,219,31,41));
       area('Library',230,221,154,111);
       stairs(304,206,'upstairs',true);
       // A south-facing bedroom. Cool reflected light across the quilt at night.
@@ -796,7 +821,7 @@ window.FarmHouses=(()=>{
       id,time,w,h,canvas,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,violet,
       block,front,area,look,frame,beam,wall,threshold,tile,windowAt,picture,rug,planter,prop,motion,
       box,noise,targets,portal,mats,stairs,exit,phone,books,counter,steam,kitchen,dining,couch,paper,
-      lamp,bed,spot,tv,bathroom,fishTank,christmasTree
+      lamp,bed,spot,tv,bathroom,fishTank,christmasTree,dynasty
     });
     for(const [x,y] of places)seats.push(point(x,y));
     const spawn=(targets.find(t=>t.id==='exit')||targets.find(t=>t.kind==='portal')).arrival;

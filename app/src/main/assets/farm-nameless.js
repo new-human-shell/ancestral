@@ -3,6 +3,7 @@
 'use strict';
 window.FarmNameless=(()=>{
   const active=location.protocol==='https:'&&location.hostname==='ancestral.run',key='ancestral.nameless.sex.v1';
+  const preview=active&&location.hash==='#history.dog'&&!location.search;
   // On the public origin the entire walk is disposable. The only preference
   // saved across visits is the traveler's choice of robe.
   if(active){
@@ -258,6 +259,7 @@ window.FarmNameless=(()=>{
     document.body.dataset.nameless='';
     Homestead.open();
     firstWalk();
+    if(preview)FarmHistoryDog.shelf();
   }
   return {active,traveler,start,privateFeature,get sex(){return sex();},choose,firstWalk,system,frame,headOffset:1,portrait};
 })();

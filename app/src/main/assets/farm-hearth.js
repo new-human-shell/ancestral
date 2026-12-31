@@ -1165,6 +1165,7 @@ window.FarmHearth=(()=>{
     else if(id.startsWith('scar-')&&['parents','parents-loft'].includes(zone))return FarmScarborough.open(id.slice(5));
     else if(id==='wilm-tv'&&zone==='parents')return FarmScarborough.open('broadcast');
     else if(id==='wilm-puppy-love'&&zone==='parents-up')FarmUpstairsBookcase.open();
+    else if(id==='history-dog')FarmHistoryDog.shelf(zone==='parents'?'wilmington':'pflugerville');
     else if(id==='library')open('library');
     else if(id.startsWith('desk-'))open('laptop');
     else if(id==='car'&&FarmLife.household){open('police',t);}

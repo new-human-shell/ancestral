@@ -184,6 +184,12 @@ Hold out the contact card and tap a person, or face them and press **Y → Excha
 
 **Contacts → My address book → Import contacts** accepts an optional personal JSON file with the format `{"ancestralContacts":1,"cards":[{"key":"example","name":"Example","phone":""}]}`. A card may include a small base64 JPEG or PNG data URL in `photo`. Images become pixel portraits. Import the same file on a second device to reconnect a transferred save. **Clear address book** removes the links and keeps your game cards.
 
+### The Russell Dynasty
+
+Tap the green books beside Luna’s red tablet on Susie and Mark’s coffee table in Wilmington. Petie, Charles and Micky have a cover each. At Yayayay House in Pflugerville, try the right end of the downstairs library shelves for Yogi and Whiskers, Jack and Archie.
+
+**Phone → history.dog** has all six covers, the family papers and the encyclopedia. Tap a hardcover to inspect it, then **Open book**. Swipe to turn pages, tap a page to zoom or use **Contents** to jump to a story. **Customize & print** opens the real history.dog book builder with that portrait selected. Check the final proof there before ordering.
+
 ### The upstairs bookcase
 
 At Susie and Mark’s house in Wilmington, climb the main stairs. Tap the bookcase just to the left on the landing. Choose *Puppy Love* by Jason and Susie Wilkes or the *Manila Folder* with “Writing Workshop” on the cover. The first eight photographs show the folder, its loose prints and a December calendar leaf. More can be added to the end.

@@ -4,7 +4,7 @@
 window.FarmWilmingtonLiving=(a,{detail,pager,line,photo,fern})=>{
   const {time,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,
     block,front,area,look,frame,wall,threshold,tile,motion,box,noise,phone,
-    targets,fishTank,christmasTree}=a;
+    targets,fishTank,christmasTree,dynasty}=a;
   const dark='#262233',navy='#223047',chalk='#fffbe4',ivory='#eddab8',putty='#b9a38c',
         pine='#1e4d42',leaf='#4b8d51',red='#a62a39',scarlet='#df4347',
         cobalt='#435f86',ice='#a9d1e7',steel='#687d8c',chrome='#c6cfd1';
@@ -277,13 +277,12 @@ window.FarmWilmingtonLiving=(a,{detail,pager,line,photo,fern})=>{
     frame(530,219,20,14,'#80d5e6',dark);r(531,229,18,3,mint);
     r(539,233,2,1,ivory);
     detail('peppa','Luna’s red tablet',519,239,527,212,26,24);
-    // Overlapping books and lined workshop pages.
-    frame(551,227,17,13,teal[1],navy);frame(549,225,17,12,ivory,wood);
-    r(552,226,12,2,honey);r(552,230,8,3,steel);r(554,229,4,3,chalk);
-    r(553,219,15,10,chalk);
-    for(let j=0;j<4;j++)r(555,220+j*2,11-j,1,j?putty:scarlet);
+    // Picture book below the tablet. Tap the snacks for the table close-up
+    // or the three hardcovers beside the tablet for the family archive.
+    frame(530,236,17,7,ivory,wood);r(532,237,12,2,honey);r(535,239,6,2,steel);
     r(547,239,16,1,gold);r(543,239,4,1,rose[2]);
-    detail('coffee','Coffee table',572,250,553,201,18,44);
+    detail('coffee','Coffee table',572,250,553,201,18,15);
+    dynasty(553,216,552,255,box(553,216,22,32));
   }
   function screens(){
     // The whale and the framed drawing hang above the two screens.
