@@ -1,0 +1,42 @@
+name: Ancestral sign-in on two Android phones
+on:
+  push:
+    branches: [master]
+    paths-ignore: [release/published.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  invite:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[invite-device]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Get the matching family service for local testing
+        uses: actions/checkout@v6
+        with:
+          repository: thedynamiclinker/thedynamiclinker.com
+          ref: 2f3b03ee333647c47e0e4e109428d6c1058a13b9
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /ancestral/
+          path: test-service
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Enable hardware acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANCESTRAL_PORCH: ${{ github.workspace }}/test-service/ancestral/porch.mjs
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          target: default
+          disable-animations: true
+          emulator-port: 5554
+          script: bash tests/auth-two-emulators.sh
