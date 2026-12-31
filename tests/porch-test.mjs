@@ -1,5 +1,6 @@
 const {AncestralPorch,porch}=await import(process.env.ANCESTRAL_PORCH);
 import readline from 'node:readline';
+import {DatabaseSync} from 'node:sqlite';
 if(process.env.ANCESTRAL_TEST_CLOCK){
  const clock=Date.now,offset=Date.parse(process.env.ANCESTRAL_TEST_CLOCK)-clock();
  Date.now=()=>clock()+offset;
@@ -21,7 +22,20 @@ if(process.env.TEST_IDENTITY_DELIVERY==='mock'){
     return new Response('{}');
   };
 }
+// The game syncs What? on sign-in even if the test never opens Chats.
+// Match the SQLite-backed family object and keep its rows across restarts.
+const db=new DatabaseSync(':memory:');
 const ctx={blockConcurrencyWhile:f=>init=f(),storage:{
+ sql:{exec:(s,...args)=>{
+   if(s.includes('CREATE TABLE'))return db.exec(s);
+   const rows=db.prepare(s).all(...args);
+   return {toArray:()=>rows};
+ }},
+ transactionSync:f=>{
+   db.exec('BEGIN');
+   try{const value=f();db.exec('COMMIT');return value;}
+   catch(error){db.exec('ROLLBACK');throw error;}
+ },
  get:key=>structuredClone(store.get(key)),delete:key=>store.delete(key),
  list:({prefix,startAfter=''})=>new Map([...store].filter(([k])=>k.startsWith(prefix)&&k>startAfter)),
  put:(key,v)=>store.set(key,structuredClone(v)),deleteAll:()=>store.clear(),setAlarm(){},deleteAlarm(){}},waitUntil(){}};

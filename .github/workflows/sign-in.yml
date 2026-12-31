@@ -8,6 +8,9 @@ on:
       - app/src/main/assets/farm-join.js
       - app/src/main/assets/farm-family-keys.js
       - app/src/main/assets/farm-invites.js
+      - app/src/main/assets/farm-together.js
+      - app/src/main/assets/farm-what.js
+      - tests/porch-test.mjs
       - tests/farm-sign-in*.py
       - tests/farm-invite-handoff.py
       - tests/farm-shared-login.py
