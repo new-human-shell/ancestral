@@ -106,6 +106,29 @@ with TemporaryDirectory() as folder:
     sync(b, 'check', '--base', first)
     sync(b, 'check', '--base', release_b, '--head', release_a, fail=True)
 
+    # A and B in one push. A normal development commit can precede the
+    # next release, but its final tree must not silently undo A's room.
+    git(tmp, 'clone', '-q', origin, tmp / 'batch')
+    batch = tmp / 'batch'
+    (batch / room).write_text('old room')
+    commit(batch, 'Work in progress')
+    bump(batch, 'Batched release')
+    git(batch, 'add', manifest)
+    git(batch, 'commit', '-qm', 'Android counter')
+    commit(batch, 'Batched release')
+    assert room in sync(batch, 'check', '--base', first, fail=True)
+    git(batch, 'commit', '--amend', '-qm', 'Reviewed\n\nReviewed-Restore: ' + room)
+    sync(batch, 'check', '--base', first)
+    git(batch, 'restore', '--source=' + release_b, room)
+    commit(batch, 'Keep the room after all')
+    sync(batch, 'check', '--base', first)
+    (batch / manifest).write_text((batch / manifest).read_text().replace('versionCode="102"', 'versionCode="101"'))
+    commit(batch, 'Reuse a previous Android counter')
+    assert 'must advance' in sync(batch, 'check', '--base', first, fail=True)
+    git(batch, 'restore', '--source=' + release_b, 'app', 'ios')
+    commit(batch, 'Drop the entire package including both counters')
+    assert 'must advance' in sync(batch, 'check', '--base', release_b, fail=True)
+
     # A competing edit cannot be silently discarded by a pull.
     (a / hall).write_text('overlap from A')
     bump(a, 'Overlapping work', fail=True)
@@ -144,4 +167,4 @@ with TemporaryDirectory() as folder:
     sync(b, 'push')
     assert 'missing from this history' in sync(a, 'push', fail=True)
     assert git(origin, 'rev-parse', 'master') == winner and (a / room).read_text() == 'different room'
-print('PASS concurrent release, staged edits, receipt race, overlap, reviewed restore, counters and ancestry')
+print('PASS concurrent and batched releases, staged edits, receipt race, overlap, reviewed restore, counters and ancestry')

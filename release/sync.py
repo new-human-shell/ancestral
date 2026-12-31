@@ -79,11 +79,17 @@ def trailers(commit):
     return git('show', '-s', '--format=%(trailers:key=Reviewed-Restore,valueonly)', commit).splitlines()
 
 
-def check(base, target, reviewed):
+def check(base, target, reviewed, *, committed=False):
     subprocess.run([sys.executable, root / 'tests/asset-routes.py', '--tree', target],
                    cwd=root, check=True)
     paths = changed(base, target)
-    if not paths:
+    commits = []
+    if committed:
+        # The net diff of a batched push can hide a release added and
+        # dropped before the tip. Inspect only platform version boundaries.
+        commits = git('rev-list', '--first-parent', '--ancestry-path', '--reverse',
+                      f'{base}..{target}', '--', *platforms).splitlines()
+    if not paths and not commits:
         # CI may package a test-only tip after superseding a broken build.
         # Check the source commit again, including its own review trailers.
         source = git('rev-list', '--first-parent', '-1', base, '--', *package)
@@ -102,10 +108,29 @@ def check(base, target, reviewed):
     if note.get('version') != '.'.join(map(str, new[0])) or not 1 <= len(note.get('summary','').strip()) <= 280:
         raise SystemExit('Include the matching version and short release note in ' + checkpoint)
 
+    check_restores(base, target, paths, reviewed)
+    prior, counters_before = base, old
+    for rev in commits[:-1]:
+        try:
+            snapshot = builds(rev)
+        except ValueError:
+            continue  # Platform edits may be split across commits.
+        if snapshot == new or not all(a < b for a, b in zip(counters_before, snapshot)):
+            continue
+        if any(a >= b for a, b in zip(snapshot, new)):
+            raise SystemExit(f'Final release counters must advance past {rev[:12]}: {snapshot} → {new}.')
+        check_restores(rev, target, changed(rev, target), reviewed, prior)
+        prior, counters_before = rev, snapshot
+
+
+def check_restores(base, target, paths, reviewed, prior_release=None):
     # A fresh parent alone cannot detect someone pasting an older tree onto it.
     # An exact return to a prior file (including its absence) needs review.
     restore = {}
-    for prior in previous(base):
+    candidates = previous(base)
+    if prior_release and prior_release not in candidates:
+        candidates.append(prior_release)
+    for prior in candidates:
         for path in paths - changed(prior, target) - set(reviewed):
             restore.setdefault(path, prior[:12])
     if restore:
@@ -140,7 +165,7 @@ def main():
         base = revision(args.base or head + '^')
     if not includes(base, head):
         cli.error('The previous master is missing from this history. Fetch and integrate it first.')
-    check(base, head, trailers(head))
+    check(base, head, trailers(head), committed=True)
     print('Verified', base, '→', head)
     if args.command == 'push':
         # Pin the checked object. A racing push is rejected by Git on the server.
