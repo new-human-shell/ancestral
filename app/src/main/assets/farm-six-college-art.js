@@ -496,6 +496,7 @@ window.FarmSixCollegeArt=(()=>{
     writeNote(d,note,176,y0+41,281);d.restore();
   }
   function writeNote(d,note,x,y,width){
+    if(note)d.canvas.sixLocalOnly=true;
     const chars=[...note];
     d.textAlign='center';d.font='18px "Ancestral Pixel",monospace';d.fillStyle=cream;
     if(d.measureText(note).width<=width){d.fillText(note,x,y+6,width);return;}

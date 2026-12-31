@@ -220,6 +220,10 @@ window.FarmSixNameless=(()=>{
       ],()=>quiz(0));
       reveal();
     }
+    function drawPrint(d,x,y,w,h){
+      d.canvas.sixLocalOnly=true;
+      d.drawImage(photo,x,y,w,h);
+    }
     function showPrint(){
       outside.photo(image=>{
         photo=image;
@@ -437,7 +441,7 @@ window.FarmSixNameless=(()=>{
           r(21+i*13,154+k*58,2,3,honey);e(38+i*12,164+k*39,2,1,'#b97059');
         }
         r(112,5,128,91,bronze);r(115,8,122,85,white);
-        if(photo?.width) d.drawImage(photo,120,12,112,74);
+        if(photo?.width)drawPrint(d,120,12,112,74);
         else{r(120,12,112,74,dusk);drawHero(d,'luna',176,65,t,{pose:'win'});}
         // Keep all the faces in the frame, even in the 216px landscape
         // view. Extra space on a phone lets the back row spread out.
@@ -495,7 +499,7 @@ window.FarmSixNameless=(()=>{
           line(x,y-19,x,y-30,ink,1);line(x,y-19,x+5,y-12,ink,2);
         }else if(i===1){
           r(x-22,y-33,44,29,white);r(x-20,y-31,40,25,ink);
-          if(photo?.width)d.drawImage(photo,x-20,y-31,40,25);
+          if(photo?.width)drawPrint(d,x-20,y-31,40,25);
           else{e(x,y-19,9,9,'#518195');e(x,y-19,6,6,ink);e(x+2,y-21,2,2,white);}
         }else if(i===2){
           r(x-10,y-34,20,31,'#872b40');r(x-8,y-32,16,14,ink);

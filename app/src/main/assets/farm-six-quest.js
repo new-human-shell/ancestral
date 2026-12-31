@@ -32,7 +32,9 @@ window.FarmSixProgress=(()=>{
     // Exporting a canvas painted with foreign-origin art can throw on file:
     // and native custom schemes. A uniform unpainted frame is not a preview.
     try{
-      if(!canvas.width||!canvas.height)return null;
+      // A player can save between draws. Once a surface shows device-only
+      // pixels, use the reconstructed map instead of exporting that canvas.
+      if(!canvas.width||!canvas.height||canvas.sixLocalOnly)return null;
       const thumb=Object.assign(document.createElement('canvas'),{width:160,height:100}),d=thumb.getContext('2d');
       d.imageSmoothingEnabled=false;d.fillStyle='#14292b';d.fillRect(0,0,160,100);
       const scale=Math.min(160/canvas.width,100/canvas.height);
