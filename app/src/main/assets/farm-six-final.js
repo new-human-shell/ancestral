@@ -61,7 +61,22 @@ window.FarmSixFinal=(()=>{
   ];
   const previews=acts[0].map(([key,name])=>[key,name]);
   const hpFor=phase=>phase===1?855:1012;
-  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,tracks,recordingBooks,win,lose,preview,playback=false}){
+  // Older saves predate the battle journal. Unknown or incomplete entries
+  // can safely restart at the bridge without breaking the rest of the story.
+  function valid(file){
+    if(file?.v!==1||![1,2].includes(file.phase))return false;
+    const int=(n,lo,hi)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
+    return (file.stage==='choice'||file.phase===2&&['offer','copy','loop','reply','won'].includes(file.stage))&&
+      int(file.turn,0,1e7)&&int(file.rounds,0,file.turn)&&int(file.saved,0,file.phase===1?0:3)&&
+      int(file.hp,1,342)&&int(file.enemy,file.stage==='won'?0:1,hpFor(file.phase))&&
+      (file.stage==='won')===(file.enemy===0)&&int(file.coins,0,120)&&[0,20].includes(file.fee)&&
+      [null,'strike','double','brace','mend'].includes(file.previous)&&typeof file.played==='boolean'&&
+      int(file.bond,0,6)&&int(file.adds?.bailiff,0,1)&&int(file.adds?.typesetter,0,1)&&
+      Array.isArray(file.seen)&&file.seen.every(key=>previews.some(([id])=>id===key))&&
+      Array.isArray(file.served)&&file.served.every(id=>Object.hasOwn(names,id))&&
+      (!['copy','loop','reply'].includes(file.stage)||file.saved<copies.length);
+  }
+  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,tracks,recordingBooks,win,lose,preview,playback=false,resume,checkpoint}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
     const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend));
     const voices=[...new Set([...(tracks||[]),...team])].filter(id=>team.includes(id)).slice(0,8);
@@ -71,7 +86,7 @@ window.FarmSixFinal=(()=>{
     panel.className='sb-panel';controls.replaceChildren(panel);
     const served=new Set();
     let phase=1,hp=full,bond=2,enemy=hpFor(phase),turn=0,rounds=0,saved=0,cursor=0;
-    let time=0,last,previous,closed=false,stage='choice',cast,shot,buttons=[];
+    let time=0,last,previous=null,closed=false,stage='choice',cast,shot,buttons=[];
     const lead=n=>team[(turn+n)%team.length];
 
     let coins=120,fee=0,demo=false,timingButton,paused=false,breakAt=0;
@@ -186,7 +201,27 @@ window.FarmSixFinal=(()=>{
       }
       focus();
     }
-    function show(next){stage=next;menu();}
+    // Commit only at decisions. In the middle of an attack the latest
+    // boundary precedes its costs, so a restored turn resolves exactly once.
+    let boundary;
+    function remember(){
+      if(demo||stage==='action'||stage==='lost')return;
+      const milestone=!boundary||boundary.phase!==phase||boundary.saved!==saved||stage==='won'&&boundary.stage!=='won';
+      boundary={v:1,stage,phase,hp,enemy,bond,turn,rounds,coins,fee,previous:previous??null,
+        saved,played,adds:{...adds},seen:[...seen],served:[...served],music:score?.elapsed?.('wing')??null};
+      if(milestone)checkpoint?.(boundary);
+    }
+    function restore(file){
+      ({stage,phase,hp,enemy,bond,turn,rounds,coins,fee,previous,saved,played}=file);
+      adds.bailiff=file.adds.bailiff;adds.typesetter=file.adds.typesetter;
+      for(const key of file.seen)seen.add(key);
+      for(const key of file.served)served.add(key);
+      if(['copy','loop','reply'].includes(stage))cast=calls[saved];
+      if(stage==='won')heading('Wilmington','December 30, 2026');
+      else if(phase===2)heading('Netanyahu','II  ·  Playback');
+      breakAt=-3;boundary=file;menu();
+    }
+    function show(next){stage=next;menu();remember();}
     function interrupt(){
       cast=calls[saved];
       fx('rattle');show('copy');
@@ -346,6 +381,8 @@ window.FarmSixFinal=(()=>{
           flipTape();
         }else{
           adds.bailiff=adds.typesetter=0;
+          // Saving during the final cut goes directly to the answered call.
+          stage='won';remember();
           shot={at:time};stage='fade';panel.replaceChildren();panel.dataset.finalStage=stage;buttons=[];
           score?.cue('silence');
           heading('Wilmington','December 30, 2026');
@@ -422,9 +459,10 @@ window.FarmSixFinal=(()=>{
     }else if(indexOf(preview)!==-1){
       demo=true;rounds=indexOf(preview);heading('Invocations',forecast().name);watch();
     }else if(playback)flipTape();
-    else menu();
-    return {draw,input,stop,skipShot,inspect:()=>({phase,stage,hp,enemy,bond,turn,served:[...served],
+    else if(valid(resume))restore(resume);
+    else show('choice');
+    return {draw,input,stop,skipShot,snapshot:()=>boundary,inspect:()=>({phase,stage,hp,enemy,bond,turn,served:[...served],
       coins,fee,adds:{...adds},saved,played,missing:cast?.id,threat:forecast(),last:previous,lead:lead(0)})};
   }
-  return {start,previews};
+  return {start,previews,valid};
 })();

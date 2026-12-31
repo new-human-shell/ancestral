@@ -218,7 +218,10 @@ window.FarmSixQuest=(()=>{
   let active;
   function location(s){
     const id=s.college?.route||s.college?.lead;
-    const name=s.atNameless?'The Nameless':s.atCollege?s.college?.board?'College board':'College · '+(names[id]||id):
+    const f=s.nameless?.finale;
+    const name=s.atNameless&&FarmSixFinal.valid(f)?(f.stage==='won'?'Pick up the phone':
+      (f.phase===2?'Playback':'The ninth track')+' · Turn '+(f.turn+1)):
+      s.atNameless?'The Nameless':s.atCollege?s.college?.board?'College board':'College · '+(names[id]||id):
       s.ended?'Christmas':s.trailer&&!s.trailer.completed&&s.map===2?'Miss Trainer':
       s.map?FarmSixStory.places[s.map]?.[0]||'Story':({mall:'Les Bien',phone:'Phone calls',team:'At the door'})[s.phase]||'Jarrod’s room';
     return name+' · '+progress(s)+'%';
@@ -552,7 +555,10 @@ window.FarmSixQuest=(()=>{
       root.append(library);controls.inert=true;
       const title=document.createElement('h3');title.textContent='Six Feet Apart · Story saves';library.append(title);
       const status=document.createElement('p');status.className='six-save-status';
-      status.setAttribute('role','status');status.textContent=message||(picking?'Where would you like to start?':'Your game is paused.');library.append(status);
+      const action=controls.querySelector('.sb-panel[data-final-stage="action"]');
+      status.setAttribute('role','status');status.textContent=message||(picking?'Where would you like to start?':
+        action?'Paused. Saving now returns you to the start of this turn.':'Your game is paused.');
+      library.append(status);
       const actions=document.createElement('div');actions.className='six-save-actions';library.append(actions);
       const files=FarmSixProgress.entries();
       if(!picking)button(actions,'Save current progress',()=>{

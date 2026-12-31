@@ -304,19 +304,24 @@ window.FarmSixNameless=(()=>{
       next=launch;
       act('We’re already using this one.',launch);
     }
-    function launch(){
+    function launch(){startFight();}
+    function startFight(file){
       cinema?.stop();cinema=null;
-      panel('fight','The ninth track');score.cue('wing');
+      panel('fight','The ninth track');
+      if(file?.stage==='won')score.cue('silence');
+      else if(file)score.cue('wing',false,file.music);
+      else score.cue('wing');
       // A chosen walking lead takes the first turn, without moving or
       // replacing any of the eight recordings in the save.
       const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
       battle=FarmSixFinal.start({...args,party:order,preview:rehearsal?s.preview:null,
-        playback:rehearsal&&s.playback===true,
+        playback:rehearsal&&s.playback===true,resume:file,
+        checkpoint:rehearsal?null:boundary=>{s.finale=boundary;checkpoint();},
         win(){
-          battle=null;s.step=5;checkpoint();finish();
+          battle=null;delete s.finale;s.step=5;checkpoint();finish();
         },
         lose(){
-          battle=null;score.cue('lost');panel('retry','Side B');
+          battle=null;delete s.finale;score.cue('lost');panel('retry','Side B');
           text('p','Jarrod   ·   Brace when you see the big one coming. Then wait a beat and play it back at him.');
           act('Count us in',launch);act('Save & leave',leave,false);
         }});
@@ -509,11 +514,15 @@ window.FarmSixNameless=(()=>{
     else if(s.step===2&&rehearsal&&!s.xy){
       walk.stop();s.xy=[506,261];build();connect();
     }else if(s.step===4&&rehearsal&&!s.xy)s.direct?launch():reveal();
+    else if(!rehearsal&&s.step===4&&FarmSixFinal.valid(s.finale))startFight(s.finale);
     else if(!s.intro&&s.step===0){
       score.cue('hall');say(intro,()=>{s.intro=true;checkpoint();resume();});
     }else resume();
     return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(battle)battle.skipShot();else if(next)next();},
-      snapshot(){if(walk)s.xy=walk.position();},
+      snapshot(){
+        if(walk)s.xy=walk.position();
+        if(battle&&!rehearsal)s.finale=battle.snapshot();
+      },
       up(source){if(keys.delete(source))dir();}};
   }
   return {start,sticker};

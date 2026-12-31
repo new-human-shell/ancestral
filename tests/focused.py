@@ -20,6 +20,7 @@ CASES = {
     'six-pause': 'farm-six-battle.js',
     'six-skirmishes': 'farm-six-battle.js farm-six-walk.js',
     'six-octet': 'farm-six-ascension.js farm-six-final.js farm-six-college.js',
+    'six-resume': 'farm-six-final.js farm-six-nameless.js farm-six-quest.js',
     'six-score-sync': 'farm-six-music.js farm-six-nameless.js farm-six-ascension.js',
     'six-sleeve': 'farm-six-music.js farm-six-outside.js farm-jarrod-audio.js',
     'six-duet': 'farm-six-duet.*',

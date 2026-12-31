@@ -130,7 +130,7 @@ window.FarmSixMusic=(()=>{
     function instrumental(key){
       synth()?.play(songs[key]?.[3]||(key==='trial'?'school':key));
     }
-    function cue(key,force=false){
+    function cue(key,force=false,offset){
       if(!key||current===key&&!force)return;
       if(current==='victory'&&coda&&landscapes.has(key)&&!force&&!muted){
         returnTo=key;return;
@@ -147,7 +147,10 @@ window.FarmSixMusic=(()=>{
         if(audio.dataset.track!==track||force){
           audio.dataset.track=track;
           audio.src='six-music/'+track+'.opus';
-          if(!force&&positions.has(key))audio.currentTime=positions.get(key);
+          // Only the bundled finale uses the recorded playhead. Custom
+          // recordings and synth tracks own their own playback clocks.
+          if(key==='wing'&&Number.isFinite(offset)&&offset>0&&offset<3600)audio.currentTime=offset;
+          else if(!force&&positions.has(key))audio.currentTime=positions.get(key);
         }
         start();
       }else instrumental(key);

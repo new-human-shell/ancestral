@@ -1,4 +1,4 @@
 {
-  "version": "0.197.1",
-  "summary": "Battle time now stops under saves, music, and exit prompts, and while Ancestral is in the background."
+  "version": "0.198.0",
+  "summary": "Save during the finale and reload on the same turn. With automatic saves enabled, pick up after each rescue or at the last phone call."
 }
