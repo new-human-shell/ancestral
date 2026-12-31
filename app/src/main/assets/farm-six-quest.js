@@ -51,13 +51,13 @@ window.FarmSixProgress=(()=>{
     const phase=({start:'Jarrod’s room',phone:'Phone calls',team:'At the door',mall:'Les Bien'})[state.phase];
     let name=phase||window.FarmSixStory?.places?.[state.map||0]?.[0]||'Story',sub=window.FarmSixStory?.places?.[state.map||0]?.[1]||'Dec 2026';
     let id,book,info,campus;
-    if(state.atNameless){name='The Nameless';sub=['The splice','Photo booth','Exchange','The last minute','The Nameless','After the last battle'][state.nameless?.step||0]||'After college';}
+    if(state.atNameless){name='The Nameless';sub=['Line nine','Photo booth','Exchange','The last minute','The Nameless','After the last battle'][state.nameless?.step||0]||'After college';}
     else if(state.atCollege){
       const college=state.college||{};id=college.route||college.lead||'jason';book=college.books?.[id]||{};
       try{info=FarmSixCollege.recording(id);}catch{}
       campus=id==='mei'&&book.term>=2?'ucsb':info?.campus;
       name=college.board?'College board':info?.sceneSchool||info?.school||'College · '+id;
-      sub=college.board?(college.tracks?.length||0)+' of 8 recordings':college.year||info?.year||'Year '+((book.term||0)+1);
+      sub=college.board?(college.tracks?.length||0)+' of 8 calls':college.year||info?.year||'Year '+((book.term||0)+1);
     }
     return {name,sub:String(sub),id,book,info,campus};
   }
@@ -168,7 +168,7 @@ window.FarmSixQuest=(()=>{
   const cast=['jason','ramya','mei','luna','jarrod','gpt','cindy','yhwh','cloud','brian','molly','stokes','dante','mandi','judy','sarah','overton','deputy'];
   const names={...FarmSixGuests.names,susie:'Susie',mark:'Mark',kite:'Yuzheng',jing:'Jing',monitor:'Campus officer',brian:'Bryan',sarah:'Sarah',stokes:'Stokes',dante:'Dante',mandi:'Mandi',judy:'Judy',molly:'Molly',overton:'Officer Overton',deputy:'Officer What’s-Her-Face',
     caller:'Jason   ·   Incoming call',jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',
-    yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'J.E.',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Social Distance',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
+    yhwh:'YHWH',cloud:'The black cloud',cindy:'Mrs. Drobot',clock:'Wilmington',je:'J.E.',girlfriend:'Jarrod’s girlfriend',modernity:'Modernity',academia:'Academia',distance:'Modernity',youngjarrod:'Jarrod · then',youngjason:'Jason · then'};
   // Count only required stops, excluding keepsakes and chance encounters.
   const stops=[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,39,40,41,42,44,46,45,50,51,52];
   function progress(state){
@@ -185,18 +185,18 @@ window.FarmSixQuest=(()=>{
   const deans=FarmSixCollege.deans||[],attacks=FarmSixFinal.previews||[];
   const chapters=[
     ['Opening',[['calls','Phone calls'],['visit','At the door'],['shop','Les Bien'],['portal','The window']]],
-    ['Roland Grise',[['school','Roland Grise'],['yard','Two-hand touch'],['concert','Spring concert'],['backstage','Backstage']]],
+    ['Roland Grise',[['school','Roland Grise'],['yard','Two-hand touch'],['concert','Mock trial'],['backstage','Backstage']]],
     ['Hoggard & home',[['high','Hoggard High'],['garden','The back way'],['post','The mail room'],['street','The street'],['hall','The long hall'],['exchange','The exchange'],
       ['home','Christmas break'],['label','The paradox']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
       ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','YHWH · The Void'],
       ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['encore','One more game']]],
-    ['Bosses',[['netanyahu','Benjamin Netanyahu'],['wing','Play the intro'],['playback','Playback'],
+    ['Bosses',[['netanyahu','Benjamin Netanyahu'],['wing','Play the intro'],['playback','Call waiting'],
       ['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ...(deans.length?[['Campus bosses',deans.map(([id,label])=>['dean-'+id,label])]]:[]),
     ...(attacks.length?[['Attacks',[...attacks.map(([id,label])=>['attack-'+id,label]),['octet','All Eight']]]]:[]),
-    ['Recordings',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
+    ['Friends’ notes',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
   ];
   // Search the same people the fight actually admits, including optional visits.
   const words=text=>text.toLowerCase().trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -222,7 +222,7 @@ window.FarmSixQuest=(()=>{
     const id=s.college?.route||s.college?.lead;
     const f=s.nameless?.finale;
     const name=s.atNameless&&FarmSixFinal.valid(f)?(f.stage==='won'?'Pick up the phone':
-      (f.phase===2?'Playback':'The ninth track')+' · Turn '+(f.turn+1)):
+      (f.phase===2?'Call waiting':'The other Friday')+' · Turn '+(f.turn+1)):
       s.atNameless?'The Nameless':s.atCollege?s.college?.board?'College board':'College · '+(names[id]||id):
       s.ended?'Christmas':s.trailer&&!s.trailer.completed&&s.map===2?'Miss Trainer':
       s.map?FarmSixStory.places[s.map]?.[0]||'Story':({mall:'Les Bien',phone:'Phone calls',team:'At the door'})[s.phase]||'Jarrod’s room';
@@ -637,7 +637,7 @@ window.FarmSixQuest=(()=>{
       resume.focus({preventScroll:true});
       const subtitles={
         calls:'December 2026',school:'Middle school',high:'High school',home:'Back home',
-        college:'Routes',board:'The tape deck',nameless:'Side B',
+        college:'Routes',board:'The switchboard',nameless:'The other Friday',
         netanyahu:'Final battle',officer:'Earlier battles',
         'attack-proxy':'Netanyahu','attack-bailiff':'The Bailiff',
         'attack-typesetter':'The Typesetter','attack-samson':'Last resort',octet:'The party'
@@ -648,12 +648,12 @@ window.FarmSixQuest=(()=>{
         grid.setAttribute('role','group');grid.setAttribute('aria-label',section);list.append(grid);
         const tab=button(sections,section,()=>select(index));
         const campus=section==='Campus bosses';
-        if(section==='Recordings'||campus){
+        if(section==='Friends’ notes'||campus){
           const search=document.createElement('input'),empty=document.createElement('p');
           search.type='search';search.enterKeyHint='search';
-          search.placeholder=campus?'School, student, boss or move':'Find a recording';
+          search.placeholder=campus?'School, student, boss or move':'Find a friend';
           search.setAttribute('aria-label',search.placeholder);
-          empty.hidden=true;empty.textContent=campus?'No matching campus battles.':'No matching recordings.';
+          empty.hidden=true;empty.textContent=campus?'No matching campus battles.':'No matching friends.';
           empty.setAttribute('role','status');
           search.oninput=()=>{
             const terms=words(search.value);
@@ -740,7 +740,7 @@ window.FarmSixQuest=(()=>{
         }
       }
       const opened=!s.atCollege&&chapters.find(([name,entries])=>name==='Bosses'&&entries.some(([id])=>id===replay));
-      const section=opened?opened[0]:s.college?.listen?'Recordings':s.college?.testBoss?'Campus bosses':
+      const section=opened?opened[0]:s.college?.listen?'Friends’ notes':s.college?.testBoss?'Campus bosses':
         s.nameless?.preview?'Attacks':s.atNameless&&s.nameless?.step===4?'Bosses':
         s.atCollege||s.atNameless?'College':!s.map?'Opening':s.map<=2?'Roland Grise':'Hoggard & home';
       select(chapters.findIndex(([name])=>name===section));

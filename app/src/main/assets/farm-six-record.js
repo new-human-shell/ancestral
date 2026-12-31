@@ -1,4 +1,4 @@
-/* On the tape they can share a bar even though they can't share a year. */
+/* Split-screen phone call across school years. */
 'use strict';
 window.FarmSixRecord=(()=>{
   const ink='#10132b',paper='#fff1cd';
@@ -25,25 +25,8 @@ window.FarmSixRecord=(()=>{
       const pad=(d.canvas.height-216)/2,side=d.canvas.sixLeft||0;
       const x0=-side,y0=-pad,w=d.canvas.width,h=d.canvas.height;
       r(x0,y0,w,h,ink);
-      // Jarrod counts in, Jason comes in on five. Each finished part joins
-      // on a new downbeat. The last answer depends on the guest's instrument.
-      if(reunion&&note<(full?40:32)&&t>=note*beat){
-        const k=note%8,voices=floor(note/(full?4:8))+1;
-        const pitch=riff[(k>>1)%riff.length];
-        if(k%2===0||k===7)fx('jam-kit',k===0||k===4?0:1);
-        if(voices>=2&&k%2===0)fx('jam-guitar',pitch);
-        if(voices>=3&&(k===3||k===7))fx('note',riff[k===3?2%riff.length:0]+12);
-        if(voices>=4&&k%2===0)fx('jam-tom',pitch-7);
-        if(full){
-          if(voices>=5&&(k===1||k===5))fx('click');
-          if(voices>=6&&k===2)fx('note',riff[0]+7);
-          if(voices>=7&&k===0)fx('step');
-          if(voices>=8&&(k===0||k===4||k===6)){
-            const timbre=guest==='judy'?'jam-tom':guest==='brian'||guest==='kite'?'jam-guitar':'note';
-            fx(timbre,pitch+(guest==='jing'?19:7));
-          }
-        }
-        note++;
+      if(reunion&&note<cut.length&&t>=note*entry){
+        fx('receiver');note++;
       }
       const columns=cut.length>4&&w>=h?4:2,rows=Math.ceil(cut.length/columns);
       for(const [i,{id,c,point:[cx,cy],city,year,part,name,hue}] of cut.entries()){
@@ -70,7 +53,7 @@ window.FarmSixRecord=(()=>{
         r(x,y+bh-23,bw,23,'#0c132eee');
         d.font='17px "Ancestral Pixel",monospace';d.textAlign='center';
         d.fillStyle=active?paper:'#8a8c9c';
-        const line=reunion?(bw>=124?name+'   ·   '+part:part):city?city+'   '+year:name+'   ·   The Void';
+        const line=reunion?name:city?city+'   '+year:name+'   ·   The Void';
         d.fillText(line,mid,y+bh-7,bw-10);
         d.restore();
       }

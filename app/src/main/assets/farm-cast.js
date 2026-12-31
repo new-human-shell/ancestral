@@ -118,15 +118,16 @@ window.FarmCast=(()=>{
       add(id,name,six,{appearance,sex:appearance.sex},[id,'Wilmington',id==='cindy'?'Mrs. Drobot':'']);
     }
     add('netanyahu','Benjamin Netanyahu',six,{sex:'Male'},['Modernity','Wing','One-Winged Angel','Final boss','The Nameless','Ben Gvir','Sephiroth'],[],['Bibi','Bibi Netanyahu']);
-    add('je','Jeffrey Epstein',six,{sex:'Male'},['Porter in blue','London','Mirror','Sweeper'],
+    add('je','Jeffrey Epstein',six,{sex:'Male'},['Porter in blue','London','Mirror','Sweeper','Modernity','The Bailiff'],
       ['past:gallery-sweeper','past:rank-blue'],['Jeff','JE','J.E.','Jeffery Epstein']);
+    add('robert-maxwell','Robert Maxwell',six,{sex:'Male'},['The Typesetter','Academic Publishing','Revenant']);
     add('ghislaine','Ghislaine Maxwell',six,{sex:'Female'},['Porter in gold','London','Jarrod’s girlfriend'],['past:rank-gold']);
     for(const {id,name,sex,age,...look} of FarmSixBattle.faculty()){
       if(id.endsWith('Parents'))continue; // Combined target, already listed separately.
       const p=sex?{sex,appearance:{...AvatarMaker.preset(3,sex),visualAge:age,...look}}:{};
       add('faculty-'+slug(id),name,'Wilmington',p,[id,six,'Roland Grise','Hoggard','School']);
     }
-    group(six,'Matt|Aretha|Stephen Kleene|Mathematics|Metamathematics|Waitress|Academia|Social Distance');
+    group(six,'Matt|Aretha|Stephen Kleene|Mathematics|Metamathematics|Waitress|Academia');
     // Use a term in session, regardless of the date/age selected in the game.
     const term={...fixed,year:2026-FarmYears.age()+3};
     for(const p of FarmStudents.locals('hoggard',term,local)){

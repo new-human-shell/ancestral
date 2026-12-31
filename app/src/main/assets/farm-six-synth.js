@@ -263,7 +263,7 @@ window.FarmSixSynth=(()=>{
   }
   function invocation(key,step,at){
     stopInvocation();
-    if(!key||ctx.state!=='running'||![0,1,2].includes(step))return;
+    if(!key||ctx.state!=='running'||(![0,1,2].includes(step)&&!(key==='samson'&&[3,4,5,6,7].includes(step))))return;
     const bus=invocationBus=ctx.createGain();
     bus.connect(out);
     const note=(voice,from,to,len,level,delay=0)=>tone(bus,voice,from,at+delay,len,level,to);
@@ -346,8 +346,34 @@ window.FarmSixSynth=(()=>{
         else if(step===1)links(73,.031);
         else{strike(54,620);note('keys',82,70,.052,.24,.057);}
         break;
-      case 'samson': // Opposing sweeps collapse into a low octave.
-        if(step===2){
+      case 'samson':
+        // The long version adds footsteps, a call, ticking and the view
+        // from orbit. New cues replace the same disconnectable sound bus.
+        if(step===3){
+          for(let j=0;j<7;j++){
+            const t=.012+j*.5;
+            noiseAt(j%2?710:480,.073,.24,t);
+            note('pluck',j%2?47:41,32,.079,.089,t);
+            noiseAt(2300,.049,.088,t+.107);
+          }
+        }else if(step===4){
+          for(let j=0;j<4;j++){
+            note('sine',78,78,.042,.093,j*.24);
+            noiseAt(1660,.074,.16,j*.24+.036);
+          }
+        }else if(step===5){
+          for(let j=0;j<7;j++){
+            const t=j*.261;
+            note('bell',j===6?86:72,j===6?86:67,j===6?.36:.043,.118,t);
+            noiseAt(2600,.025,.19,t);
+          }
+        }else if(step===6){
+          for(const n of [36,47,54])note('horn',n,n+19,1.82,.119);
+          noiseAt(660,1.43,.26,.26);
+        }else if(step===7){
+          note('sine',38,25,1.82,.24);noiseAt(350,.81,.36);
+          note('bell',78,78,1.33,.085,.41);
+        }else if(step===2){
           strike(52,285);note('brass',64,43,.27,.29);noiseAt(1170,.24,.39,.045);
         }else{
           const spread=step?31:12;
@@ -437,6 +463,25 @@ window.FarmSixSynth=(()=>{
         }
         for(const n of [34,41,46])fx('brass',n,.72,.22,n-1,1.37);
         dust(out,at+1.38,.42,385,.77);break;
+      case 'scoff':
+      case 'cackle':{
+        // A pitched breath through the telephone. Two resonances shape the
+        // open vowel, with a longer exhale and a falling pitch on the last one.
+        const voice=ctx.createGain();voice.gain.value=.94;
+        for(const [center,q] of [[760,4.2],[1190,7.4]]){
+          const vowel=ctx.createBiquadFilter();
+          vowel.type='bandpass';vowel.frequency.value=center;vowel.Q.value=q;
+          voice.connect(vowel);vowel.connect(out);
+        }
+        const laugh=key==='scoff'?[[0,44,.15]]:
+          [[0,50,.12],[.18,53,.11],[.36,51,.11],[.545,48,.13],[.76,46,.31]];
+        for(const [delay,n,len] of laugh){
+          dust(voice,at+delay,len*.83,1100,.85);
+          tone(voice,'sawtooth',n,at+delay+.027,len,.65,n-7);
+          tone(out,'sine',n,at+delay+.033,len,.13,n-7);
+        }
+        break;
+      }
       case 'scratch':
         // Needle grit over a quick rewind, push and final drag to a halt.
         for(const [wait,len,from,to] of [[0,.105,82,55],[.115,.082,58,81],[.207,.17,78,34]]){

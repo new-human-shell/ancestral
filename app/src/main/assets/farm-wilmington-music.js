@@ -80,7 +80,7 @@ window.FarmWilmingtonMusic=(()=>{
     const pal=p.musicBand==='guitar'&&FarmLife.role==='jason'&&!FarmYears.future();
     const greeting=pal?FarmPage.turn('jarrod-gig',[
       ['Jason · “Jarrod. Your guitar is doin’ the thing.”','Jarrod · “Bree yow?”','Jason · “Bree YORB. You’ve gotten so much better.”'],
-      ['Jarrod · “Buh-dum. Buh-dum. The rest is yours.”','Jason · “Psshht.”','Jarrod · “All those years of binder practice.”'],
+      ['Jarrod · “My best friend’s here tonight.”','Jason · “Where?”','Jarrod · “Hang on. He was just here.”'],
       ['Jason · “Great jorb.”','Jarrod · “That was the sound check.”','Jason · “Play the sound check again.”']
     ]).map(FarmPage.text).join(''):FarmPage.text(p.name+' · '+p.musicBand+'  “'+
       (p.musicBand==='guitar'?line:p.musicBand==='bass'?'Listen to the low part. That’s me.':'He used to play that bit on his binder.')+'”');

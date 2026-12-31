@@ -158,7 +158,7 @@ window.FarmSixArt=(()=>{
   function weather(a,u){
     const {e,r,l,star}=a,{t}=u;
     const bob=round(sin(t*2.7)*2);
-    e(0,0,8+bob,2,'#17122d55');
+    e(0,0,12+bob,2,'#17122d55');
     const fall=t%4.8;
     if(fall<1.5){
       const q=Math.min(1,fall/.82),v=Math.max(0,1-Math.abs(1.01-fall)*5.3);
@@ -170,7 +170,7 @@ window.FarmSixArt=(()=>{
         if(fall>1.3)star(x+2,y-4,1,cream);
       }
     }
-    FarmWeather.drawCloud(a.d,0,-20+bob,36,t);
+    FarmWeather.drawCloud(a.d,0,-23+bob,54,t);
   }
   // Large field reveal. Draw the eyes and hanging jewel in screen space
   // relative to the head so the earring stays on the right of the picture.
@@ -326,9 +326,71 @@ window.FarmSixArt=(()=>{
     }
     d.restore();
   }
-  function thunderhead(a,u,reveal){
+  // Wind runs from the nape to the hem. The shoulder stays pinned, while
+  // successive folds and individual locks of hair follow a little later.
+  function mantle(a,u,small){
+    const {d,e,r,f,path,l,star}=a,{t,cast}=u;
+    d.save();
+    if(small)d.scale(.46,.46);
+    const wind=t*4.4,billow=sin(t*2.5)*3+(cast?5:0);
+    e(0,0,22,3,'#0b0d1b88');
+    d.translate(u.hit?-3:0,round(sin(2.5*t)*1.4)-1);
+    for(const side of [-1,1]){
+      d.save();d.scale(side,1);
+      f([[2,-33],[10,-32],[9,-15],[12,-4],[16,-1],[6,0],[3,-13]],raven);
+      path([8,-18,10,-6,14,-2],quill,2);l(5,-11,10,-12,steel);
+      d.restore();
+    }
+    // A tapering gold border follows the moving cut of the cloth.
+    const cloth=(i,v)=>{
+      const gust=sin(wind-4*v+i*.82),x=-22+i*6.3;
+      return [round(x*(1+.42*v)-v*(15+billow+gust*5)),round(-54+Math.abs(i-3)*2+
+        v*(47-(i%2)*5+4*gust)-v*v*(7-i)*(2+.45*billow))];
+    };
+    for(let i=0;i<7;i++){
+      const points=[];
+      for(let j=0;j<6;j++)points.push(cloth(i,j/5));
+      for(let j=5;j>=0;j--)points.push(cloth(i+1,j/5));
+      f(points,[charcoal,plume,'#342952','#48396b',plume,charcoal,raven][i]);
+      path(points.slice(4,8).flat(),i%2?shadowBlue:quill,2);
+      l(...points[5],...points[6],i%2?gold:bronze);
+      f([points[1],points[6],points[3]],i%2?charcoal:quill);
+      if(i===0)path(points.slice(0,6).flat(),lavender);
+      if(i===6)path(points.slice(6).flat(),raven,2);
+    }
+    // The wind catches his right sleeve before the seeds leave his hand.
+    const lift=cast?16:0;
+    path([14,-44,23,-33,31,-31-lift],raven,6);
+    path([15,-45,24,-34,32,-33-lift],quill,3);
+    path([30,-31-lift,34,-30-lift,39,-33-lift],edge,2);
+    for(let i=0;i<3;i++){
+      const q=(t*.66+i/3)%1,x=round(36+(cast?9*q:-17*q*q)),y=round(-37-lift+27*q*q);
+      e(x,y,2,3,honey);l(x-1,y+1,x+1,y-2,cream);
+      if(cast&&q<.25)star(x,y,3,white);
+    }
+    f([[-28,-49],[-20,-61],[-10,-55],[17,-63],[24,-49],[4,-37],[-16,-41]],raven);
+    path([-26,-50,-15,-43,4,-39,20,-49],quill,3);
+    path([-27,-52,-15,-45,4,-41,19,-50],steel);
+    path([-4,-39,-6,-30,-4,-25],gold,2);
+    f([[-5,-33],[-14,-37],[-12,-32],[-5,-30],[3,-37],[1,-32]],gold);
+    e(0,-68,13,15,raven);
+    // Jagged crown and streaks of moonlight. No eyes on the back.
+    for(let i=0;i<7;i++){
+      const x=-13+4*i,y=-79+(i-3)**2*.8;
+      const dx=round(10+billow+4*sin(wind-1+i)),dy=round(4*sin(wind+i*.75));
+      f([[x,y],[x-7,y-7],[x+6,y-1],[x+7,-64],[x+3-dx,-48+dy],
+        [x-10-dx,-45+dy],[x-5,-60]],raven);
+      path([x-3,y-4,x+3,-70,x,-60,x-4-dx,-48+dy],i%2?plume:quill,2);
+      if(i%2===0)l(x,-63,x-4-dx,-49+dy,shadowBlue);
+    }
+    path([12,-72,15,-69,14,-63,12,-62],lavender,2);
+    l(14,-64,15,-57,gold);star(15,-57,2,ice);
+    d.restore();
+  }
+  function thunderhead(a,u,reveal,glimpse){
+    const figure=glimpse?sower:mantle;
     if(!(reveal>0))return storm(a,u);
-    if(reveal>=1)return sower(a,u);
+    if(reveal>=1)return figure(a,u);
     const {d}=a,k=reveal*reveal*(3-2*reveal),gap=round(57*k);
     // Open the cloud at the center of the smoke. Both halves
     // roll down and out as the figure behind them comes into view.
@@ -340,7 +402,7 @@ window.FarmSixArt=(()=>{
     const right=seam.map((p,i)=>i%2?p:p+gap),left=seam.map((p,i)=>i%2?p:p-gap);
     const back=[];
     for(let i=left.length-2;i>=0;i-=2)back.push(left[i],left[i+1]);
-    d.save();clip([...right,...back]);sower(a,u);d.restore();
+    d.save();clip([...right,...back]);figure(a,u);d.restore();
     for(const side of [-1,1]){
       d.save();d.globalAlpha*=Math.min(1,2.4*(1-k));
       d.translate(gap*side,round(12*k));d.save();clip([...seam,side*54,4,side*54,-94]);
@@ -434,14 +496,16 @@ window.FarmSixArt=(()=>{
     d.save();d.imageSmoothingEnabled=false;d.translate(round(x),round(y));
     d.scale(options.face==='left'?-s:s,s);
     const a=brush(d);
-    if(id==='cloud')thunderhead(a,u,options.reveal);
+    if(id==='cloud')thunderhead(a,u,options.reveal,options.glimpse);
     else if(id==='yhwh'&&options.look==='cloud')weather(a,u);
     else{
       a.e(0,0,u.down?12:8,2,'#1d10284d');
       if(u.down){d.translate(14,-8);d.rotate(-Math.PI/2);}
       if(id==='gpt')feet(a,u);
       d.translate(u.hit?-2:u.guard?1:round(u.punch*2),u.bob);
-      if(id==='yhwh')harvest(a,u);
+      if(id==='yhwh'){
+        if(options.glimpse)harvest(a,u);else mantle(a,u,true);
+      }
       else{arms(a,u,-1);body(a,u);arms(a,u,1);machineHead(a,u,0,-22);}
       if(!u.down)motes(a,u);
     }

@@ -1,4 +1,4 @@
-"""The rehearsal deck's mute, solo, touch and keyboard paths share one mix."""
+"""The lighting desk's mute, solo, touch and keyboard paths share one mix."""
 import os
 from pathlib import Path
 import runpy
@@ -11,7 +11,7 @@ def start(page):
     page.context.set_offline(True)
     page.evaluate("""() => {
       if(modal.open)closeModal();
-      showModal('Spring rehearsal','six','<div class="six-game" data-six="mixer"><header class="six-head">Sound booth</header><div class="six-display"><canvas width="352" height="216"></canvas></div><div class="six-controls"></div></div>',()=>{});
+      showModal('Mock trial','six','<div class="six-game" data-six="mixer"><header class="six-head">Light booth</header><div class="six-display"><canvas width="352" height="216"></canvas></div><div class="six-controls"></div></div>',()=>{});
       const controls=modal.querySelector('.six-controls'),d=modal.querySelector('canvas').getContext('2d');
       const button=(host,label,action,cls='')=>{
         const b=document.createElement('button');
@@ -36,11 +36,11 @@ def start(page):
 def run(browser):
     page, errors = day['household'](browser, vacation=True)
     start(page)
-    guitar, drums, chair = ['jam-guitar'], ['jam-kit','jam-tom'], ['jam-chair']
+    left, right, door = ['step'], ['click'], ['rattle']
     end = page.locator('[data-mix-done]')
     assert end.is_disabled()
-    assert page.evaluate('listen()') == chair + guitar + drums
-    for i, track in enumerate([guitar, drums, chair], 1):
+    assert page.evaluate('listen()') == sorted(left + right + door)
+    for i, track in enumerate([left, right, door], 1):
         solo = page.locator(f'[data-solo="{i}"]')
         solo.tap()
         assert page.evaluate('listen()') == track
@@ -56,7 +56,7 @@ def run(browser):
         page.evaluate('launch()')
     page.set_viewport_size({'width': 390, 'height': 844})
     page.evaluate("deck.input('right');deck.input('right');deck.input('ok')")
-    assert page.evaluate('listen()') == guitar + drums
+    assert page.evaluate('listen()') == sorted(left + right)
     assert end.is_enabled()
     page.evaluate("sounds.length=0;for(let i=0;i<10;i++)frame(false)")
     assert page.evaluate('sounds') == []
@@ -81,4 +81,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS rehearsal deck, three isolated tracks, touchscreen mix, keyboard and pause')
+    print('PASS lighting desk, three isolated lights, touchscreen mix, keyboard and pause')

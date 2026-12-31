@@ -1,4 +1,4 @@
-"""Take each eighth musician through the party cards, save, lead and finale."""
+"""Take each eighth guest through the party cards, save, lead and finale."""
 from pathlib import Path
 import runpy
 
@@ -35,6 +35,17 @@ def run(browser):
       const start=FarmSixNameless.start,fight=FarmSixFinal.start,travel=FarmSixWalk.create;
       let controls,hero,sideB,ensemble,combat,walking,fightCanvas,beat=0;
       const seats=new Map();
+      // This suite exercises every possible party leader. Reuse the
+      // rendering coverage in six-final.py after each leader appears.
+      const stage=FarmSixAscension.stage;
+      FarmSixAscension.stage=(...args)=>{
+        const view=stage(...args),arena=view.arena;
+        let painted=false;
+        view.arena=(ctx,s)=>{
+          if(!painted){arena(ctx,s);painted=true;}
+        };
+        return view;
+      };
       FarmSixNameless.start=args=>{
         controls=args.controls;hero=args.drawHero;
         return sideB=start({...args,drawHero(d,id,x,y,time,opt){
@@ -68,7 +79,11 @@ def run(browser):
 
       }
       window.runGuest=(id,layout)=>{
-        load(FarmSixProgress.write(fresh(id),'manual',null));
+        const initial=fresh(id);
+        if(layout){
+          initial.items=['watch','pick','pick'];initial.wear={jason:'watch',mei:'pick'};
+        }
+        load(FarmSixProgress.write(initial,'manual',null));
         check(mode()==='walk','Cannot resume '+id);key('y');
         const labels=[...root().querySelectorAll('[data-party]')].map(b=>b.textContent);
         check(labels.length>=36&&labels.length===new Set(labels).size,'Duplicate labels '+labels.join(','));
@@ -81,6 +96,13 @@ def run(browser):
         check(mode()==='sleeve'&&root().innerText.includes(cards[id]),'Lost sleeve '+id);
         const portrait=root().querySelector('canvas');
         check(portrait.getContext('2d').getImageData(0,0,48,48).data.some(v=>v),'Blank '+id);
+        if(layout){
+          click('[data-change-gear]');click('[data-equip=watch]');
+          check(save().wear[id]==='watch'&&!save().wear.jason,'Last watch should move from Jason');
+          click('[data-equip=pick]');
+          check(save().wear[id]==='pick'&&save().wear.mei==='pick','Use the second arcade token');
+          key('Escape');check(mode()==='sleeve','Back from gear');
+        }
         key('Escape');check(mode()==='friends','Back from the sleeve');
         click('[data-party="'+id+'"]');
         click('[data-lead="'+id+'"]');
@@ -97,6 +119,10 @@ def run(browser):
           if(mode()==='mask')click('[data-skip-entrance]');else click('button');
         }
         check(mode()==='fight'&&ensemble[0]===id&&combat.inspect().lead===id,'Battle lead '+id);
+        if(layout){
+          const equipped=combat.inspect().heroes[0];
+          check(equipped.accessory==='pick'&&equipped.power>FarmSixFinal.member(id).power,'Reloaded combat gear');
+        }
         check(ensemble.length===labels.length&&new Set(ensemble).size===labels.length,'Roster '+id);
         sixFinalPilot();
         check(root().querySelector('.sb-threat')?.textContent.startsWith(first(id)),'Wrong attacker '+id);
@@ -117,7 +143,8 @@ def run(browser):
     }""")
     guests=ev("FarmSixCollegeGrid.guests")
     assert len(guests)>=26 and {'rob','pearson','katharine'} <= set(guests)
-    for guest in guests:
+    for guest in sorted(guests,key=lambda name:name!="kite"):
+        p.request_gc()
         assert ev("id=>runGuest(id,id==='kite')",guest)>=8,guest
         assert not errors,errors
     p.close()

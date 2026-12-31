@@ -67,6 +67,8 @@ def run(browser):
             get('june').searchTerms.includes('Panera') && !get('june').aliases.includes('Panera') &&
             get('netanyahu').name==='Benjamin Netanyahu' &&
             get('netanyahu').searchTerms.includes('Modernity') && !get('netanyahu').aliases.includes('Modernity') &&
+            get('je').searchTerms.includes('Modernity') && !get('je').aliases.includes('Modernity') &&
+            get('robert-maxwell').name==='Robert Maxwell' && !get('social-distance') &&
             get('elsa').name==='Elsa' && get('kara').name==='Kara';
     }""")
     p.tap('#farm-telephone')

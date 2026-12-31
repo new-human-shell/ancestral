@@ -30,7 +30,7 @@ def run(browser):
         if(!b||b.disabled)throw Error('Missing action '+action+' in '+modal.innerText);
         b.click();tick();
       }
-      // Rob's tape is Outtake. His two-Bond action is Rewind, even though
+      // Rob's tape is Outtake. His two-MP action is Rewind, even though
       // its combat effect shares the key used by Mandi's duet.
       const canvas=Object.assign(document.createElement('canvas'),{width:352,height:216});
       const controls=document.createElement('div'),office=FarmSixDeans.offices.unknown;
@@ -41,9 +41,9 @@ def run(browser):
       if(!rewind?.textContent.includes('Hit + shield')||rewind.disabled)throw Error('Missing Rewind');
       rewind.click();
       const afterMove=rehearsal.inspect();
-      if(afterMove.move!=='Rewind'||beforeMove.bond-afterMove.bond!==2||!afterMove.guard||
+      if(afterMove.move!=='Rewind'||beforeMove.heroes[0].mp-afterMove.heroes[0].mp!==2||beforeMove.bond!==afterMove.bond||!afterMove.guard||
           beforeMove.enemies[0].hp-afterMove.enemies[0].hp!==Math.round(beforeMove.heroes[0].power*1.8))
-        throw Error('Rewind must hit once and raise a shield for two Bond');
+        throw Error('Rewind must hit once and raise a shield for two MP');
       rehearsal.stop();
       for(const [key,label] of FarmSixCollege.deans){
         const student=roles[key];

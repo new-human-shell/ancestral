@@ -65,7 +65,7 @@ def run(browser):
         }
         modal.querySelector('[data-write]').click();tick();
         if(!play()||play().dataset.playTrack!==id)throw Error('Missing optional part for '+id);
-        if(!/Find the others|Listen to the tape/.test(primary().textContent))throw Error('Forced replay');
+        if(!/Find the others|Answer line nine/.test(primary().textContent))throw Error('Forced replay');
         if(JSON.stringify(FarmLife.get('sixFeetApart')).includes(detail))throw Error('Detail left the device');
         window.setup=ui().querySelector('p').textContent;
         notes.length=0;
@@ -81,7 +81,7 @@ def run(browser):
         const before=JSON.stringify(save());
         for(let i=0;i<9&&ui().dataset.selected!==id;i++){key('ArrowRight');tick();}
         const read=ui().querySelector('[data-route]');
-        if(read?.textContent!=='Read sleeve')throw Error('Cannot read '+id);
+        if(read?.textContent!=='Read note')throw Error('Cannot read '+id);
         read.click();tick();notes.length=0;
         play().click();tick(55);
         if(JSON.stringify(notes)!==phrase)throw Error('Wrong reprise '+id);
@@ -91,10 +91,10 @@ def run(browser):
         return answer;
       };
     }""")
-    details={'jason':'Worked out the changes by ear','jarrod':'The guitar case','mei':'The other half of the picnic table',
+    details={'jason':'Counted the birds at the drive-thru','jarrod':'The stack of mail','mei':'The other half of the picnic table',
       'ramya':'Breakfast at the diner','gpt':'The train whistle','luna':'A blue button','yhwh':'Water the tomatoes',
-      'susie':'Sea glass','mark':'You start playing again','jing':'Do I need to finish the proof?',
-      'judy':'They save me a seat','brian':'The song we played at rehearsal','kite':'A pair of brass washers'}
+      'susie':'Sea glass','mark':'You change the subject','jing':'Do I need to finish the proof?',
+      'judy':'They save me a seat','brian':'The middle seat','kite':'A pair of brass washers'}
     for role in ev('FarmSixGuests.ids'):
         details[role]='A note for '+role
     assert set(details)==set(ev('FarmSixCollege.sleeves.map(([id])=>id)'))
@@ -108,7 +108,7 @@ def run(browser):
     assert len(replies)==len(details)
     assert not errors,errors
     page.close()
-    print(f'PASS {len(replies)} student recordings, private notes and unchanged playback on return')
+    print(f'PASS {len(replies)} student calls, private notes and unchanged playback on return')
 
 
 if __name__=='__main__':

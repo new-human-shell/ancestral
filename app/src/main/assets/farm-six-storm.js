@@ -253,11 +253,10 @@ window.FarmSixStorm=(()=>{
       const y=round(182-(1-arrival)*(172+margin));
       e(176,183,round(58*arrival),5,'#0a0c24a6');
       d.drawImage(glows[2],64,y-205,224,224);
-      // Hold his stance through the line, then release the cloth and
-      // the seeds together. The face sits exactly in the black moon.
-      const still=t<4.72?t:t<5.67?4.72:t-.95;
+      // Keep his back to the party through the line. The hem still moves
+      // in the wind when the entrance pauses to let the player read.
       wind(d,t,176,y-76,143,gust,false);
-      FarmSixArt.draw(d,'cloud',176,y,still,{scale:2,face:'left',reveal:split,pose:t>5.67&&t<8.24?'cast':'idle'});
+      FarmSixArt.draw(d,'cloud',176,y,t,{scale:2,face:'left',reveal:split,pose:t>5.67&&t<8.24?'cast':'idle'});
       wind(d,t,176,y-76,143,gust,true);
       d.restore();
     }
@@ -265,7 +264,7 @@ window.FarmSixStorm=(()=>{
     if(dark){d.globalAlpha=dark;r(0,-margin,352,d.canvas.height,midnight);}
     d.restore();
   }
-  // Blue tape becomes a reel large enough to pull someone through.
+  // The pay phone line opens into a portal large enough to pull someone through.
   // The same strip winds out of the doorway after it shuts.
   function rift(d,t){
     const {r,e,line}=FarmPlacesArt.kit(d.canvas);
@@ -303,7 +302,7 @@ window.FarmSixStorm=(()=>{
       d.save();d.globalAlpha=1-gone;
       person('jarrod',jarrod,pull>.18?'hit':'idle','left');
       const [x,y]=jarrod;
-      // His cuff catches on a length of cassette tape.
+      // His cuff catches on a length of telephone cord.
       for(let j=0;j<56;j++){
         const u=j/56;
         const a=x+10+(cx-10-x)*u,b=y-23+(cy+23-y)*u+(12-10*pull)*sin(5*PI*u+t*6);

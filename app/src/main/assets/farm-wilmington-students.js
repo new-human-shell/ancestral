@@ -77,17 +77,17 @@ window.FarmStudents=(()=>{
       hair:age<11?1:3,facial:0,glasses:0,shirtColor:age<11?'#2b8580':'#38678b'
     },fixed(262,170),grade<3?'“I can count forever. I just have to stop for lunch.”':
       grade<6?'“How far do you think you could fold a piece of paper if the paper was really big?”':
-      grade<9?'“Jarrod and I are starting a band. We’re working on the name.”':
+      grade<9?'“Jarrod says he opened an automatic door. We’re going to court.”':
       '“If you figure out a different way to do it and you get the same answer, why is it wrong?”');
     jason.historyId='jason';
     if(grade<6)return list;
     const bryan=add('brian','Bryan',FarmPeople.age('brian',t),'Male',0,{...friends.brian,hair:high?21:5,facial:high?1:0,shirtColor:high?'#8ebce7':'#297678'},
-      fixed(244,170),high?'“Jarrod says we can practice at his house. You bringing your guitar?”':
-        '“Sup, dudes. Listen to what happens when you play that part twice.”');
+      fixed(244,170),high?'“We’re going over to Jarrod’s to finish that game. You coming?”':
+        '“Sup, dudes. Have you seen what Jarrod wrote on the back of his binder?”');
     bryan.cardKey='brian';
     add('jarrod','Jarrod',FarmPeople.age('jarrod',t),'Male',2,friends.jarrod,grade<10?fixed(280,170):fixed(238,199),grade<9?
-      '“Jason, do that thing again where you drum on your binder. No, the other one.”':
-      '“If you see Jason, tell him I figured out the guitar part. He’ll know which one.”');
+      '“If the door opened itself, how come it waited for me to get there?”':
+      '“If you see Jason, tell him I thought it over and he’s still wrong.”');
     if(grade<10)return list;
     // A different walk home in different semesters. Both classmates are
     // still here when one is walking with Jason.
@@ -111,10 +111,10 @@ window.FarmStudents=(()=>{
       const [a,b,c]=FarmPage.turn(tilt?'jarrod-steps':'jarrod-hall',tilt?[
         ['Great jorb with the feets there, Jarrod.', 'We’re taking it on the road.', 'The road ain’t got no arrows.'],
         ['I think you missed one.', 'Shoe was on lunch.', 'Oh, sorbry. My regards to the shoe.'],
-        ['Boop?', 'Bap. Boopboop. Bap.', 'Dude. You just played the whole song.']
+        ['What’s my score?', 'The machine wants you to come in and talk to somebody.', 'Again?']
       ]:[
         ['Joorrrb?', 'Shh. Indoor jorb.', '…jorb.'],
-        ['Jarrod. Brrm ta-ka BAP.', 'Wrong binder. That’s the history one.', 'Ah. Brrm ta-ka BAP, in the past.'],
+        ['Whose binder is this?', 'It says right there. Property of the state.', 'Oh good. That’s us.'],
         ['Is it Wednesday yet?', 'Only from the elbows down.', 'G’Wednesday to your pants, then.']
       ]);
       return FarmPage.show('Jarrod',FarmPage.say('jason',a)+
@@ -133,8 +133,8 @@ window.FarmStudents=(()=>{
     if(p.student==='mandi')return dialog(p.line,[
       ['What’s a good movie?',()=>dialog('“Seven. Or Requiem for a Dream. Maybe don’t watch them both on the same night.”'),'movies'],bye]);
     if(p.student==='brian')return dialog(p.line,[
-      [p.appearance.facial?'What time?':'Which part?',()=>dialog(p.appearance.facial?
-        '“Right after school. I’m going straight over.”':'“The one you were tapping on your binder. Here, I’ll do the bass.”'),'band'],bye]);
+      [p.appearance.facial?'What time?':'What’s it say?',()=>dialog(p.appearance.facial?
+        '“Right after school. I’m going straight over.”':'“‘If found, please return this binder to somebody who cares.’ They gave it back to him.”'),'band'],bye]);
     if(p.student==='judy')return dialog(p.line,[
       ['What’s that necklace?',()=>dialog('“Chai. It’s Hebrew. It means life.”'),'chai'],bye]);
     return dialog(p.line);

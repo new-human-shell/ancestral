@@ -681,21 +681,31 @@ window.FarmSixPlaces=(()=>{
       halo(e,u,y+16,17,12,c);
     }
   }
-  function piano(a,x,y){
-    const {e,r,box,f,line,block}=a;
-    for(const u of [x+4,x+51]){
-      r(u,y-14,5,15,ink);r(u+1,y-2,4,2,honey);
+  // The only eyewitness is the whole grocery store door, in a clip-on tie.
+  function witnessStand(a,x,y){
+    const {e,r,box,f,line,block,text,move}=a;
+    e(x+29,y-1,33,5,shadow);
+    box(x+6,y-60,45,48,navy,ink,silver);
+    for(const u of [x+9,x+29]){
+      box(u,y-55,20,36,lagoon,ink,ice);
+      line(u+3,y-44,u+10,y-53,blue,2);
+      line(u+9,y-43,u+16,y-52,blue,2);
+      r(u+1,y-38,18,3,navy);r(u+1,y-38,18,1,steel);
     }
-    e(x+29,y-1,33,4,shadow);
-    f([[x,y-9],[x,y-42],[x+22,y-56],[x+39,y-52],[x+47,y-37],[x+57,y-30],[x+57,y-9]],ink);
-    f([[x+3,y-27],[x+3,y-42],[x+22,y-53],[x+35,y-49],[x+41,y-36],[x+52,y-27]],wood);
-    for(let i=0;i<11;i++)line(x+5+i*4,y-28,x+5+i*2,y-42-i,honey);
-    box(x-2,y-25,61,18,navy,ink,steel);r(x+2,y-18,53,8,cream);
-    for(let i=0;i<17;i++)r(x+4+i*3,y-18,1,i%3?6:3,ink);
-    for(const u of [x+17,x+30]){
-      box(u,y-37,14,14,cream,ink,gold);
-      for(let v=y-33;v<y-26;v+=2)r(u+2,v,10,1,wood);
+    box(x+20,y-62,18,6,ink,ink,navy);
+    move((r,e,t)=>r(x+26,y-60,6,2,Math.sin(t*4)>0?red:peach));
+    for(const u of [x+23,x+34]){
+      e(u,y-46,4,5,ink);e(u,y-46,3,4,cream);e(u-1,y-45,2,2,ink);
     }
+    f([[x+25,y-37],[x+32,y-37],[x+29,y-33],[x+33,y-26],[x+29,y-23],[x+24,y-26],[x+28,y-33]],red);
+    r(x+27,y-36,3,2,peach);
+    box(x,y-22,57,22,wood,ink,honey);
+    for(let k=4;k<53;k+=6)r(x+k,y-19,3,16,umber);
+    box(x-2,y-24,61,5,oak,ink,gold);
+    box(x+9,y-16,39,12,navy,ink,gold);
+    text(x+29,y-13,'WITNESS',cream);
+    box(x+3,y-28,8,5,navy,ink,steel);line(x+7,y-28,x+12,y-39,ink,2);
+    box(x+9,y-41,7,5,steel,ink,silver);
     block(x,y-37,57,37);
   }
   function concert(a){
@@ -709,7 +719,7 @@ window.FarmSixPlaces=(()=>{
     oakTree(a,706,307,true);oakTree(a,469,242,true);oakTree(a,647,435,true);
     oakTree(a,731,459,true);
     box(566,202,120,45,navy,ink,silver);box(570,216,112,25,cream,umber,gold);
-    text(626,207,'ROLAND GRISE',gold);text(626,220,'SPRING CONCERT',wine);text(626,231,'TONIGHT',ink);
+    text(626,207,'ROLAND GRISE',gold);text(626,220,'MOCK TRIAL',wine);text(626,231,'TONIGHT',ink);
     for(let k=573;k<680;k+=7)r(k,241,3,2,gold);
     block(566,216,120,31);
     for(let i=0;i<2;i++){
@@ -748,13 +758,13 @@ window.FarmSixPlaces=(()=>{
       velvet(a,x,133,29,69);block(x,157,29,45);
       speakers(a,x+6,189);block(x+6,195,19,26);
     }
-    piano(a,314,224);
+    witnessStand(a,314,224);
     truss(a,77,112,331);
-    for(const x of [171,244,303]){
-      const c=x===244?gold:cyan;
+    for(const x of [171,244,342]){
+      const c=x===244?gold:x===342?red:cyan;
       f([[x-4,128],[x+4,128],[x+43,235],[x-43,235]],c+'16');e(x,235,43,11,c+'33');
     }
-    // Tape marks on the stage floor and a live mixing desk.
+    // Tape marks on the stage floor and the light booth.
     for(const x of [141,238,281,365]){
       line(x,267,x+6,273,'#f8ddac94');line(x,273,x+6,267,'#f8ddac94');
     }
@@ -790,8 +800,8 @@ window.FarmSixPlaces=(()=>{
       r(x-5,y,11,2,gold);f([[x+3*dir,y-3],[x+8*dir,y+1],[x+3*dir,y+5]],gold);
     }
     box(284,421,81,14,navy,ink,gold);text(324,426,'BOX OFFICE',cream);
-    box(19,221,64,11,navy,ink,steel);text(51,224,'SOUND',cyan);
-    box(120,72,39,13,navy,ink,steel);text(139,76,'TAPES',gold);
+    box(19,221,64,11,navy,ink,steel);text(51,224,'LIGHTS',cyan);
+    box(120,72,39,13,navy,ink,steel);text(139,76,'FILES',gold);
     // Two rows of rope outside the box office. The side door lets a
     // careful player circle behind the light instead of meeting the patrol.
     const ropes=(x,y,w)=>{
@@ -1284,7 +1294,7 @@ window.FarmSixPlaces=(()=>{
       for(let i=0;i<3;i++)pillar(a,x,132+i*69,61);
     }
     clock(a,256,37,31);
-    box(176,59,160,14,ink,wood,brass);text(256,64,'BUREAU OF SOCIAL DISTANCE',gold);
+    box(176,59,160,14,ink,wood,brass);text(256,64,'OFFICE OF MODERNITY',gold);
     for(const x of [133,342]){
       f([[x,6],[x+37,6],[x+37,88],[x+19,71],[x,88]],wine);
       for(const u of [x+3,x+33])r(u,7,1,75,brass);

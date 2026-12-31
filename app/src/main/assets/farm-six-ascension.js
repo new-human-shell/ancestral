@@ -1,4 +1,4 @@
-/* A separate high-resolution exposure for the last minute of Side B.
+/* A separate high-resolution exposure for the last minute before six.
    The village keeps its usual backing store, coordinate system and controls. */
 'use strict';
 window.FarmSixAscension=(()=>{
@@ -60,9 +60,10 @@ window.FarmSixAscension=(()=>{
   // The original layout is wider than the safe area in short landscape.
   // Draw to the visible portion only. Never resize the cartridge's own canvas.
   function stage(base,hero,recordings=[]){
-    // The eight downbeats play the actual record the player assembled.
+    // The faces turn up in the order the player found them.
     const takes=[...new Set([...recordings,'jarrod','ramya','mei','luna','gpt','yhwh','jason','judy'])].slice(0,8);
     preload();
+    window.FarmSixRegent?.prepare();
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const main=base.canvas,host=main.closest('.six-display'),layer=document.createElement('canvas');
     layer.className='six-cinema';layer.setAttribute('aria-hidden','true');
@@ -161,11 +162,102 @@ window.FarmSixAscension=(()=>{
       c.save();c.imageSmoothingEnabled=false;c.translate(round(x),round(y));c.scale(scale,scale);
       hero(c,id,0,0,t,{face,pose,look:id==='yhwh'?'cloud':id==='brian'?'high':'plain'});c.restore();
     }
-    function stageBoss(c,w,h,t,late,power,fade,close=0){
+    // Drag on the arena to inspect the same rig used for the entrance and
+    // summons. Let taps pass through for normal targeting and dialogue.
+    let drag,orbit=0,tilt=0,inspectable=false;
+    function grab(e){
+      swallow=false;
+      if(!inspectable||!e.isPrimary||e.button!==0||e.target!==main)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,orbit,tilt};
+      main.setPointerCapture?.(e.pointerId);
+    }
+    function spin(e){
+      if(drag?.id!==e.pointerId)return;
+      const box=main.getBoundingClientRect();
+      const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.moved&&abs(dx)+abs(dy)<7)return;
+      drag.moved=true;
+      orbit=drag.orbit+dx*TAU/max(1,box.width);
+      tilt=min(.52,max(-.52,drag.tilt-dy*2/max(1,box.height)));
+    }
+    let swallow=false;
+    function release(e){
+      if(drag?.id!==e.pointerId)return;
+      swallow=!!drag.moved;drag=null;
+    }
+    function tap(e){
+      if(!swallow)return;
+      swallow=false;e.stopImmediatePropagation();
+    }
+    const events={pointerdown:grab,pointermove:spin,pointerup:release,pointercancel:release,click:tap};
+    for(const [event,fn] of Object.entries(events))main.addEventListener(event,fn,true);
+    function body(c,w,h,options,fade=0){
+      if(!ready('regent'))return;
+      const {late,t}=options;
+      c.save();c.globalAlpha*=1-fade;
+      const model=window.FarmSixRegent?.draw(c,w,h,options,art.regent);
+      if(model){
+        const {project}=model;
+        const [x,y,k]=project('crown',[0,-117,-206]);
+        c.save();c.globalCompositeOperation='lighter';
+        glow(c,x,y,128*k,late?'#ff8b33a0':'#ffc56890');star(c,x,y,24*k);
+        const power=options.cast||0;
+        for(const s of [-1,1]){
+          const [ax,ay,scale]=project('hand'+s,[s*441,167,312]);
+          const r=scale*(44+95*power+11*cos(3*t+s));
+          const light=late?'#ff552e':'#63c2ff';
+          glow(c,ax,ay,r,light+'9a');star(c,ax,ay,r*.23,white);
+          if(power>.06)for(let i=0;i<9;i++){
+            const a=i*2.4+t*3,b=r*(1.29-.075*i);
+            star(c,ax+cos(a)*b,ay+sin(a)*b*.72,r*.075,i%2?gold:ice);
+          }
+        }
+        c.restore();
+      }
+      c.restore();return model;
+    }
+    function drawCast(c,w,h,key,p,scene){
+      const q=key==='samson'?sat((p-.68)/.07):sat(p/.23);
+      const samson=key==='samson';
+      const close=reduced?.26:(samson?.19:0)+.49*ease(q);
+      const t=reduced?0:scene.time;
+      const direction=['mossad','theft','academic','bailiff','chains'].includes(key)?1:-1;
+      const turn=samson?-1.76+1.48*ease(q):direction*1.44*sin(PI*q);
+      const opts={t,close,cast:reduced?0:sin(q*PI*.82),late:scene.late||samson,
+        hp:scene.hp,total:scene.total,orbit:reduced?0:turn,tilt:reduced?0:-.14*sin(q*PI)};
+      if(!body(c,w,h,opts))paintedBoss(c,w,h,t,opts.late,opts.cast,0,close);
+    }
+    function stageBoss(c,w,h,t,late,power,fade,close=0,scene){
+      const unit=min(w*.92,h*.675),cx=w/2;
+      const shot=scene?.shot;
+      inspectable=scene?.stage==='choice'||scene?.stage==='title';
+      if(!inspectable){drag=null;if(reduced)orbit=tilt=0;}
+      if(!drag&&t!==lastT){
+        const decay=Math.exp(-max(0,t-lastT)*2.55);
+        orbit=(orbit-TAU*round(orbit/TAU))*decay;tilt*=decay;
+      }
+      lastT=t;
+      const useClose=close/2.65;
+      const cast=shot?.enemy&&!reduced?(shot.threat.kind==='physical'?0:shot.threat.kind?power:sin(PI*sat(shot.p/.16))):0;
+      const opts={t,late,hp:scene?.hp,total:scene?.total,shot,fall:scene?.fall,orbit,tilt,
+        close:useClose,cast,entrance:!!close,still:reduced};
+      glow(c,cx,h*.29,unit*.55,late?'#ff824499':'#c294ef7e');
+      glow(c,cx,h*.185,unit*.265,'#ffe39674');
+      const model=body(c,w,h,opts,fade);
+      const renderer=model?'webgl':'paint';
+      if(layer.dataset.renderer!==renderer)layer.dataset.renderer=renderer;
+      if(model){
+        if(inspectable&&main.style.touchAction!=='none')main.style.touchAction='none';
+        return model.project('body',[0,330,135]);
+      }
+      return paintedBoss(c,w,h,t,late,power,fade,close);
+    }
+    let lastT=0;
+    function paintedBoss(c,w,h,t,late,power,fade,close=0){
       const unit=min(w*.92,h*.675),cx=w/2,cycle=TAU*t/1.96;
       // The whole focal plane rises against the near party. The two
       // celestial orbits lag by a quarter beat, like the hands of the clock.
-      const y=.154*h+unit*.020*sin(cycle),s=unit/288;
+      const y=.154*h+unit*.020*sin(cycle)+h*.19*close/2.65,s=unit/288;
       c.save();c.globalAlpha=1-fade;
       c.translate(cx,y+unit*.09);c.scale(s*(1+close),s*(1+close));
       glow(c,0,11,145,late?'#ff8447d9':'#cdadffef');
@@ -262,7 +354,7 @@ window.FarmSixAscension=(()=>{
       // Begin on the two rings and an extreme low angle, then pull all
       // the way back until the people in the foreground come into scale.
       const zoom=1-pull;
-      c.save();c.translate(0,h*.19*zoom);
+      c.save();
       stageBoss(c,w,h,t,false,zoom,0,2.65*zoom);c.restore();
       platform(c,w,h,t,false);
       if(open<1)curtain(c,w,h,t,open);
@@ -310,7 +402,7 @@ window.FarmSixAscension=(()=>{
         if(mode==='mask'&&!reduced){
           entrance(c,w,h,t,age);
         }else if(mode==='title'||mode==='mask'){
-          sky(c,w,h,t,false);stageBoss(c,w,h,t,false,0,0);
+          sky(c,w,h,t,false);stageBoss(c,w,h,t,false,0,0,0,{stage:mode});
           platform(c,w,h,t,false);
         }else{
           const k=clue||0,red=k>=5;
@@ -331,7 +423,7 @@ window.FarmSixAscension=(()=>{
             const hand=-PI/2-.105*(1+Math.floor((t*1.3)%3));
             line(c,cx,cy,cx+cos(hand)*r*.82,cy+sin(hand)*r*.82,white,1.5);
             line(c,cx,cy,cx,cy+r*.62,gold,3);
-            label(c,'REC   •   09',cx,cy+r*.59,u*.047,'#ff958c');
+            label(c,'CALLING',cx,cy+r*.59,u*.047,'#ff958c');
             label(c,'5 : 5 9',cx,cy-r*.38,u*.09,white);
             for(let i=0;i<24;i++){
               const ht=(.021+.057*abs(sin(i*4.3+t*5)))*u;
@@ -345,7 +437,7 @@ window.FarmSixAscension=(()=>{
             label(c,k===1?'RETURN ADDRESS':k===6?'LINE OPEN':k===2?'ITAMAR BEN-GVIR':'DIRECTORY',cx,cy-r*.57,u*.047,ice);
             if(k===4)hebrew(c,cx-8*u*.014,cy-u*.093,.014*u,gold);
             else label(c,k===6?'NETANYAHU':k===5?'NETAN · YAHU':k===3?'ben–GIVER':k===2?'ben–GVIR':'ben-giver@yahoo',cx,cy,u*.082,white,r*1.86);
-            label(c,k===4?'N   T   N':k===3?'@yahoo':k===2?'MATCH  ?':k===6?'5 : 5 9':'TRACK   09',cx,cy+r*.55,u*.058,gold);
+            label(c,k===4?'N   T   N':k===3?'@yahoo':k===2?'MATCH  ?':k===6?'5 : 5 9':'FRIDAY',cx,cy+r*.55,u*.058,gold);
           }
           for(let i=0;i<5;i++){
             const v=((t*.09+i/5)%1);
@@ -378,41 +470,50 @@ window.FarmSixAscension=(()=>{
       c.strokeStyle='#fff3cf';c.lineWidth=1.2;c.strokeRect((w-bw)/2,y-14,bw,28);
       label(c,words,w/2,y+1,size,white,bw-14);
     }
-    // The clock turns into a pair of tape reels. A single moving strand
-    // carries the eight live takes from one reel to the other.
-    function reels(c,w,h,t,q){
-      const u=min(w,h),r=u*.174,cx=w/2,cy=h*.43;
-      const enter=ease(q/.15),out=ease((q-.68)/.32);
+    // Two people answered at exactly the same time. The phone keeps
+    // ringing. Who is still on the other end?
+    function waiting(c,w,h,t,q){
+      const u=min(w,h),cx=w/2,cy=h*.43,enter=ease(q/.14),out=ease((q-.72)/.28);
       c.save();c.globalAlpha=enter*(1-out);
-      rect(c,0,0,w,h,'#08051bf9');
-      glow(c,cx,cy,u*.78,'#932136b3');
-      c.translate(cx,cy);c.scale(.88+.18*q,.88+.18*q);
-      const pos=2.32*r;
-      for(const s of [-1,1]){
-        c.save();c.translate(s*r*1.32,0);c.rotate(q*TAU*(3+s*.4));
-        const reel=r*(.5-.27*s*cos(q*PI));
-        oval(c,0,0,r,r,'#170d26',gold,1.6);
-        oval(c,0,0,reel,reel,'#814734','#eac792',1.2);
-        for(let j=0;j<4;j++)oval(c,0,0,reel*(1-j*.12),reel*(1-j*.12),'#2d112699',.9);
-        for(let j=0;j<6;j++){
-          c.rotate(PI/3);line(c,0,0,r,0,'#bd954d',r*.105);
-          line(c,0,0,r,0,white,1.3);
-        }
-        oval(c,0,0,r*.23,r*.23,'#32162b',gold,2.5);
-        oval(c,0,0,r*.09,r*.09,white);c.restore();
+      rect(c,0,0,w,h,'#08051bf5');glow(c,cx,cy,u*.73,'#631539b3');
+      c.translate(cx,cy);
+      for(let j=0;j<8;j++){
+        const a=TAU*(j/8-.25)+.22*(1-enter),r=u*(.314+.19*(1-enter));
+        const x=cos(a)*r,y=sin(a)*r,pulse=sat((q-.055*j)*6);
+        c.save();c.globalAlpha*=pulse;
+        line(c,x,y,0,0,ice+'7a',1.2);
+        oval(c,x,y,u*.064,u*.064,night);oval(c,x,y,u*.064,u*.064,ice,1);
+        drawActor(c,takes[j],x,y+u*.045,t,u/273,'idle','down');
+        c.restore();
       }
-      rect(c,-pos,-r*.29,pos*2,r*.58,'#08061dea');
-      for(const y of [-1,1])line(c,-pos,y*r*.29,pos,y*r*.29,gold,1.3);
-      for(let i=0;i<8;i++){
-        const x=pos*(1-2*((i/8+q*1.8)%1));
-        drawActor(c,takes[i],x,r*.235,t,r/65,'idle','down');
+      const buzz=sin(48*q)*max(0,sin(q*PI*6));
+      c.save();c.rotate(buzz*.066);c.translate(buzz*2,0);
+      const r=u*.176;
+      for(let i=0;i<3;i++){
+        const f=(i/3+q*1.9)%1;
+        c.strokeStyle='rgba(255,194,110,'+(1-f)+')';
+        c.beginPath();c.arc(0,0,r*(1.25+f*.34),-.45,.45);c.stroke();
+        c.beginPath();c.arc(0,0,r*(1.25+f*.34),PI-.45,PI+.45);c.stroke();
       }
-      line(c,0,-r*.35,0,r*.35,'#ff453a',3);star(c,0,-r*.35,6);
-      label(c,'PLAYBACK',0,r*1.46,u*.077,white,u*.73);
-      c.restore();
+      rect(c,-r*.64,-r,1.28*r,r*2,gold);
+      rect(c,-r*.64+2,-r+2,r*1.28-4,r*2-4,night);
+      rect(c,-r*.55,-r*.82,r*1.1,r*1.56,blend(c.createLinearGradient(0,-r,0,r),'#27164c','#591f43'));
+      rect(c,-r*.21,-r*.91,r*.42,1.5,white);
+      oval(c,0,r*.866,2,2,gold);
+      label(c,'5:59',0,-r*.59,r*.32,white,r);
+      label(c,'UNKNOWN',0,-r*.08,r*.28,gold,r);
+      for(const side of [-1,1]){
+        const x=side*r*.27,y=r*.43;
+        oval(c,x,y,r*.16,r*.16,side<0?'#be3b46':'#289265');
+        c.save();c.translate(x,y);c.rotate(side<0?0:-.9);
+        line(c,-r*.08,0,r*.08,0,white,2);
+        for(const dir of [-1,1])line(c,dir*r*.08,0,dir*r*.08,r*.045,white,2);
+        c.restore();
+      }
+      c.restore();c.restore();
+      if(enter>.8&&out<.6)banner(c,w,min(h-18,cy+u*.45),'CALL WAITING');
     }
-    // Put the phone conversation over the battle, like the two ends of
-    // an oscilloscope. Tape repeats exactly. A live reply breaks the loop.
+    // The two ends of a phone call. A live reply breaks the loop.
     function channel(c,w,h,t,scene){
       const {cast,stage,portrait}=scene;
       const live=stage==='reply',u=min(w,h),cx=w/2,y=h*.58,r=u*.127;
@@ -439,7 +540,7 @@ window.FarmSixAscension=(()=>{
         const dy=max(1,(1-v*v)*r*(.07+.53*abs(wave)));
         line(c,x,y-dy,x,y+dy,v<0?ice:color,max(1,l/42));
       }
-      label(c,live?'LIVE':stage==='loop'?'REPEAT':'TAPE  09',cx,y-r*.69,u*.057,color,l*2);
+      label(c,live?'LIVE':stage==='loop'?'REPEAT':'HOLD',cx,y-r*.69,u*.057,color,l*2);
     }
     function answerLight(c,w,h,shot,t){
       if(!shot.guard||!shot.threat.heavy)return;
@@ -458,8 +559,7 @@ window.FarmSixAscension=(()=>{
         oval(c,cx,cy,r,r,gold,2.5);star(c,cx,cy,7+sin(t*9)*2,white);
       }
     }
-    // The minute that the answering machine held open finally goes by.
-    // The signal drops to black before we see where the third mic was.
+    // The missing minute goes by. There was a third chair all along.
     function sixOClock(c,w,h,t,fall){
       const u=min(w,h),cx=w/2,cy=h*.335,r=u*.215;
       const light=ease((fall-.38)/.42),tick=ease((fall-.6)/.09);
@@ -520,8 +620,7 @@ window.FarmSixAscension=(()=>{
       }
       if(light<1)rect(c,0,0,w,h,'rgba(7,5,23,'+(1-light)+')');
     }
-    // The order on the reel belongs to the player. Every track lights a
-    // separate string. At the downbeat all eight converge on the same note.
+    // The order belongs to the player. All eight lines are finally open.
     function octet(c,w,h,t,shot){
       const p=reduced ? .84 : shot.p||0,cx=w/2,cy=h*.48,u=min(w,h);
       const hit=ease((p-.68)/.09),out=ease((p-.78)/.22);
@@ -583,29 +682,91 @@ window.FarmSixAscension=(()=>{
         label(c,shot.resolved?'−'+shot.hit+' HP':shot.voices[n-1],w-width*.5-1,h-22,17,gold,width);
       }
     }
+    // Short attacks stay in the same camera as the party. The arc hits
+    // the exact party member named in the warning at 65% of the swing.
+    function volley(c,shot,x,y,bx,by,unit,t){
+      const p=shot.p,kind=shot.threat.kind,q=ease((p-.20)/.45);
+      const impact=sin(PI*sat((p-.62)/.37));
+      if(p<.16||reduced)return;
+      c.save();
+      c.globalAlpha=sat((1-p)*4);
+      const hue=shot.guard||shot.shield?ice:kind==='physical'?gold:kind==='magic'?'#95c8ff':'#ff86c9';
+      if(kind==='physical'){
+        const dir=x<bx?-1:1;
+        // A feather scythes from the wing tip across the target.
+        for(let i=0;i<9;i++){
+          const f=max(0,q-i*.026),u=bx+(x-bx)*f-dir*(1-f)*unit*.32;
+          const v=by+(y-by)*f-unit*.15*sin(PI*f);
+          c.save();c.translate(u,v);c.rotate(-dir*(f*PI*.96-1.5));
+          c.beginPath();c.moveTo(0,-unit*.13);c.quadraticCurveTo(unit*.066,0,0,unit*.11);
+          c.quadraticCurveTo(unit*.028,0,0,-unit*.13);c.fillStyle=i?'#ffe0ac45':white;c.fill();c.restore();
+        }
+      }else if(kind==='magic'){
+        const v=by+(y-by)*q;
+        let xx=bx,yy=by;
+        for(let i=1;i<=12;i++){
+          const f=i/12,nx=bx+(x-bx)*q*f+unit*.045*sin(t*47+i*53)*sin(f*PI),ny=by+(v-by)*f;
+          line(c,xx,yy,nx,ny,'#5474ff88',6);line(c,xx,yy,nx,ny,white,1.6);
+          xx=nx;yy=ny;
+        }
+        star(c,xx,yy,unit*.036);
+      }else{
+        const r=unit*(.057+.06*(1-q));
+        oval(c,x,y,r,r,'#391658cc');oval(c,x,y,r,r,hue,1.5);
+        for(let i=0;i<12;i++){
+          const a=t+i*TAU/12;
+          line(c,x+r*cos(a),y+r*sin(a),x+r*.82*cos(a),y+r*.82*sin(a),hue,1.4);
+        }
+        line(c,x,y,x+r*.64*cos(-t*13),y+r*.64*sin(-t*13),white,2);
+        line(c,x,y,x+r*.45*cos(-t*4),y+r*.45*sin(-t*4),hue,2);
+      }
+      if(impact>0){
+        glow(c,x,y,unit*.12*impact,hue+'cf');
+        for(let i=0;i<9;i++){
+          const a=i*2.4,r=unit*.084*impact;
+          star(c,x+cos(a)*r,y+sin(a)*r,3*impact,hue);
+        }
+      }
+      c.restore();
+    }
     function arena(d,scene){
       frame(d,(c,w,h)=>{
         const {late,power,fall,shot,actors,attacker,ally,cast,hp,total,title,stage,adds,coins}=scene;
         const t=reduced?0:scene.time,unit=min(w,h),cx=w/2;
+        if(stage!=='choice'){inspectable=false;drag=null;}
         if(shot?.octet&&!shot.enemy)return octet(c,w,h,t,shot);
         if(fall>=.38)return sixOClock(c,w,h,t,reduced?1:fall);
         const p=shot?.p||0,spell=shot?.enemy,hit=shot?.hit&&shot.guard===spell;
-        const impact=shot?.resolved&&!reduced?sin(PI*sat((p-(spell ? .78 : .54))/(spell ? .22 : .46))):0;
+        const quick=spell&&shot.threat.kind,at=quick ? .65 : spell ? .78 : .54;
+        const impact=shot?.resolved&&!reduced?sin(PI*sat((p-at)/(1-at))):0;
         const dx=impact*(spell?3:1.5)*cos(t*51);
         const effect=window.FarmSixInvocations;
+        const castFrame=(ctx,width,height,key,progress)=>drawCast(ctx,width,height,key,progress,scene);
+        const samson=spell&&shot.threat.key==='samson';
+        // Armour, shields and the one-HP floor all affect the final numbers.
+        const losses=spell&&shot.hits?Object.values(shot.hits):[];
+        const damageReadout=losses.length
+          ? losses.every(v=>v===losses[0])?'−'+losses[0]:'−'+min(...losses)+' to −'+max(...losses)
+          : '−'+(shot?.lost||0);
         // The middle of every spell is opaque. Do not composite a second
         // full-size sky or draw the rest of the party underneath the effect.
-        if(spell&&(reduced||p>=.08&&p<=.90)){
-          effect.draw(c,w,h,shot.threat.key,reduced ? .62 : p,ready('heavens')?art.heavens:null);
+        if(spell&&!quick&&(reduced||p>=.08&&p<=.90)){
+          effect.draw(c,w,h,shot.threat.key,reduced ? .62 : p,ready('heavens')?art.heavens:null,castFrame);
           banner(c,w,24,shot.threat.name);
           answerLight(c,w,h,shot,t);
           if(shot.resolved&&shot.lost&&!shot.answered)
-            label(c,shot.guard?'BRACE   −'+shot.lost:'−'+shot.lost,cx,h*.84,24,white);
+            label(c,(shot.guard?'BRACE   ':'')+damageReadout+' HP',cx,h*.84,24,white);
           return;
         }
         c.save();c.translate(dx,0);
         sky(c,w,h,t,late);
-        const [bx,by]=stageBoss(c,w,h,t,late,power,sat(fall*3));
+        // While the sky dissolves the casting shot draws the only model.
+        // Rendering both poses produces a second set of hands in the fade.
+        const casting=spell&&!quick&&!samson&&p>0&&p<.08;
+        const [bx,by]=casting?[cx,h*.32]:stageBoss(c,w,h,t,late,power,sat(fall*3),0,scene);
+        const aim=hit?shot.target:scene.target,dir=aim==='bailiff'?-1:aim==='typesetter'?1:0;
+        const aimX=dir?cx+dir*min(w*.365,h*.67):bx,aimY=dir?h*.78-min(h*.41,w*.345)*.63:by;
+        const hasAdds=adds.bailiff||adds.typesetter;
         platform(c,w,h,t,late);
         for(const [key,dir] of [['bailiff',-1],['typesetter',1]]){
           if(!adds[key])continue;
@@ -613,7 +774,15 @@ window.FarmSixAscension=(()=>{
           effect?.giant?.(c,key,cx+dir*min(w*.365,h*.67),h*.78,high,t);
           const x=cx+dir*min(w*.367,h*.67);
           const word=key==='bailiff'?'EPSTEIN':'MAXWELL';
-          label(c,word,x,h*.79,14,gold,high*.84);
+          const selected=aim===key;
+          rect(c,x-high*.43,h*.79-8,high*.86,15,selected?'#724223':'#16132cdb');
+          label(c,word,x,h*.79,14,selected?white:gold,high*.80);
+        }
+        if(hasAdds&&!spell&&!fall){
+          const y=dir?aimY-min(h*.41,w*.345)*.44:by-unit*.18;
+          c.save();c.translate(aimX,y+(reduced?0:2*sin(t*5)));
+          c.beginPath();c.moveTo(-9,-10);c.lineTo(9,-10);c.lineTo(0,0);c.closePath();
+          c.fillStyle=gold;c.fill();c.strokeStyle=night;c.lineWidth=1.5;c.stroke();c.restore();
         }
 
         const ys=h*.929;
@@ -622,7 +791,9 @@ window.FarmSixAscension=(()=>{
           const x=cx+(i-(n-1)/2)*min(w*.131,unit*.164),y=min(ys,h-24)-abs(i-(n-1)/2)*unit*.021;
           const id=actors[i],acting=shot&&!spell&&(id===attacker||shot.partner&&id===ally);
           const scale=min(w/251,h/189),jump=acting&&!reduced?sin(p*PI)*unit*.046:0;
-          const pose=stage==='lost'?'down':fall?'win':shot?.guard?'guard':spell&&p>.76&&p<.93?'hit':acting?shot.key==='strike'?'attack':'cast':'idle';
+          const victim=quick&&shot.threat.victims.includes(id);
+          const pose=stage==='lost'||shot?.hits?.[id]&&scene.down?.includes(id)?'down':fall?'win':
+            shot?.guard||shot?.shield?'guard':spell&&(!quick||victim)&&p>at-.03&&p<.93?'hit':acting?shot.key==='strike'?'attack':'cast':'idle';
 
           oval(c,x,y,12*scale,3*scale,'#100921b3');
           if(id===attacker&&!fall){
@@ -630,13 +801,17 @@ window.FarmSixAscension=(()=>{
           }
           c.save();if(cast?.id===id&&stage!=='reply')c.globalAlpha=.37;
           drawActor(c,id,x,y-jump,t,scale,pose);c.restore();
-          if(shot?.guard||shot?.heal&&!spell){
+          if(shot?.guard||shot?.shield||shot?.heal&&!spell){
             oval(c,x,y-15*scale,17*scale,20*scale,shot.guard?'#8deaff55':'#90ffbb55');
             oval(c,x,y-15*scale,17*scale,20*scale,shot.guard?ice:'#abffb9',1);
           }
+          if(victim){
+            volley(c,shot,x,y-15*scale,bx,by,unit,t);
+            if(shot.resolved)label(c,'−'+shot.hits[id],x,y-35*scale-impact*10,19,white);
+          }
           if(acting&&hit){
             const q=ease(p/.55);
-            const tx=x+(bx-x)*q,ty=y-20+(by-y+20)*q-36*sin(PI*q);
+            const tx=x+(aimX-x)*q,ty=y-20+(aimY-y+20)*q-36*sin(PI*q);
             if(q<1){
               line(c,x,y-20,tx,ty,id===attacker?ice:gold,2);
               star(c,tx,ty,7,white);
@@ -644,25 +819,30 @@ window.FarmSixAscension=(()=>{
           }
         }
         if(hit&&impact>0){
-          glow(c,bx,by,unit*.41*impact,'#fff6bfdd');
+          glow(c,aimX,aimY,unit*.41*impact,'#fff6bfdd');
           for(let j=0;j<12;j++){
-            const a=j*PI/6+t;star(c,bx+cos(a)*unit*.25*impact,by+sin(a)*unit*.25*impact,4,white);
+            const a=j*PI/6+t;star(c,aimX+cos(a)*unit*.25*impact,aimY+sin(a)*unit*.25*impact,4,white);
           }
         }
         c.restore();
-        if(spell&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null);
+        if(spell&&!quick&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null,casting?castFrame:undefined);
         if(spell){
           banner(c,w,24,shot.threat.name);
         }else if(hp){
           const len=min(w-18,365),left=cx-len/2;
-          rect(c,left,6,len,23,'#0c0a25eb');label(c,'Netanyahu',left+49,18,17,white,90);
+          rect(c,left,6,len,23,'#0c0a25eb');label(c,scene.targetName||'Netanyahu',left+49,18,17,white,90);
           rect(c,left+98,14,len-164,7,'#38214d');
-          rect(c,left+98,14,(len-164)*hp/total,7,late?'#ff737e':gold);
-          label(c,hp+' HP',left+len-32,18,16,white,60);
+          rect(c,left+98,14,(len-164)*(scene.targetHP??hp)/(scene.targetMax||total),7,late?'#ff737e':gold);
+          label(c,(scene.targetHP??hp)+' HP',left+len-32,18,16,white,60);
         }
-        if(shot?.resolved){
+        if(shot?.resolved&&!quick){
           const damage=hit?shot.hit:spell?shot.lost:shot.heal;
-          if(damage)label(c,(shot.heal&&!spell?'+':'−')+damage,cx,(hit?by:h*.76)-impact*14,30,hit?gold:ice);
+          if(spell&&!hit&&samson&&losses.length){
+            actors.forEach((id,i)=>{
+              const x=cx+(i-(actors.length-1)/2)*min(w*.131,unit*.164);
+              if(shot.hits[id]!==undefined)label(c,'−'+shot.hits[id],x,h*.74-impact*12,19,ice,unit*.124);
+            });
+          }else if(damage)label(c,spell&&!hit?damageReadout:(shot.heal&&!spell&&!hit?'+':'−')+damage,hit?aimX:cx,(hit?aimY:h*.76)-impact*14,30,hit?gold:ice);
         }
         if(fall>0){
           for(let i=0;i<80;i++){
@@ -672,7 +852,7 @@ window.FarmSixAscension=(()=>{
           rect(c,0,0,w,h,'rgba(7,5,23,'+ease((fall-.1)/.28)+')');
           return;
         }
-        if(scene.flip<1)reels(c,w,h,t,scene.flip);
+        if(scene.flip<1)waiting(c,w,h,t,scene.flip);
         if(cast)channel(c,w,h,t,scene);
         const bar=min(w,450);
         rect(c,cx-bar/2,h-21,bar,21,'#0c0b24ed');
@@ -680,7 +860,13 @@ window.FarmSixAscension=(()=>{
         label(c,coins+' G',cx+bar/2-32,h-10,16,gold,56);
       });
     }
-    return {overture,arena,stop(){layer.remove();}};
+    const previousTouch=main.style.touchAction;
+    return {overture,arena,stop(){
+      for(const [event,fn] of Object.entries(events))main.removeEventListener(event,fn,true);
+      main.style.touchAction=previousTouch;
+      window.FarmSixRegent?.park();
+      layer.remove();
+    }};
   }
   return {stage,speech,preload};
 })();

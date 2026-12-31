@@ -88,7 +88,7 @@ def run(browser):
           click(order);
           advance(()=>mode()==='void-splice');
           if(!seen('Upper West Void')||!seen('Metamathematics')||!seen('Stephen Kleene'))throw Error('Missing house visit');
-          click('Leave the tape');
+          click('Leave the strip');
           advance(()=>mode()==='void-dial');
           click('Left');click('Hang up');notes.length=0;
           advance(()=>mode()==='graduation');
@@ -115,8 +115,8 @@ def run(browser):
       }
       advance(()=>mode()==='void-splice');
       click('1 ↔ 2');const changed=book().strip.join();
-      click('Leave the tape');reopen();
-      if(book().strip.join()!==changed)throw Error('Lost tape edits');
+      click('Leave the strip');reopen();
+      if(book().strip.join()!==changed)throw Error('Lost strip edits');
       advance(()=>mode()==='void-walk'&&book().rung?.length===1);
       reopen();
       if(book().rung.length!==1||book().term!==2)throw Error('Lost lamp progress');

@@ -245,7 +245,8 @@ def run(browser):
       const empty=beforeGuest.college;
       if(empty.guest||empty.tracks.length!==7||guests.some(id=>Object.hasOwn(empty.books,id)))
         throw Error('Guest fixture already has an eighth route');
-      for(const id of guests.slice(1)){
+      window.guestRun=id=>{
+        const {guests}=FarmSixCollegeGrid;
         loadFixture(structuredClone(beforeGuest));step();
         for(let i=0;i<guests.indexOf(id);i++){key('ArrowRight');tick();}
         if(mode()!=='guests'||panel().dataset.selected!==id)throw Error('Guest selection '+id);
@@ -254,9 +255,12 @@ def run(browser):
         step();key('y');tick();
         if(mode()!=='choose'||panel().dataset.selected!==id)throw Error('Guest changed after switch');
         advanceTo(()=>mode()==='choose'&&panel().dataset.selected==='nameless',3300);
-        if(collegeSave().tracks.at(-1)!==id||recordings.at(-1)!==id)throw Error('Missing track '+id);
-      }
+        if(collegeSave().tracks.at(-1)!==id||recordings.at(-1)!==id)throw Error('Missing note '+id);
+      };
     }""")
+    # Give the browser a chance to present and discard each guest's frames.
+    for guest in ev("FarmSixCollegeGrid.guests.slice(1)"):
+        ev("id=>guestRun(id)", guest)
     assert not errors,errors
     ev("""()=>{
       FarmSixQuest.open('center');tick();

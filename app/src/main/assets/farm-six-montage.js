@@ -41,11 +41,6 @@ window.FarmSixMontage=(()=>{
       }
     }
     const y=71+round(22*stop),x=69+round(6*stop);
-    // A strip of tape trails the boys from one year to the next.
-    for(let n=0;n<46;n++){
-      const v=y-10+round((1+n*.07)*sin(n*.3+t*6));
-      r(x-n-7,v,2,2,ink);if(n%8===0)r(x-n-7,v,1,1,terra);
-    }
     for(const [id,offset,delay] of [['jarrod',0,.15],['jason',31,0]]){
       const arrived=final&&s>1.8+delay;
       person(d,id,x+offset,y+round(2*sin(t*2+offset)),t+delay,arrived?'up':'right',arrived?'idle':'walk');
@@ -58,11 +53,8 @@ window.FarmSixMontage=(()=>{
       }
     }
     box(5,90,58,14,'#17152ee8',ink,'#735463');
-    for(const u of [11,19]){
-      e(u,97,3,3,'#876879');e(u,97,2,2,ink);
-      r(u+2*cos(t*7),97+2*sin(t*7),1,1,gold);
-    }
-    r(11,94,8,1,gold);r(11,100,8,1,gold);
+    box(10,93,13,9,paper,ink,terra);r(10,93,12,3,terra);
+    for(let k=0;k<3;k++)r(12+3*k,97,2,2,wood);
     text(42,95,date,paper);
   }
 
@@ -74,30 +66,19 @@ window.FarmSixMontage=(()=>{
     for(const u of [0,29,57]){
       f([[u+shaft,0],[u+shaft+23,0],[u+shaft+87,H],[u+shaft+62,H]],'#ffdb8426');
     }
-    const beat=Math.floor(s*4),pick=round(sin(s*4*Math.PI)*2);
-    person(d,'jason',56,74+Number(pick>1),s,'down');
-    person(d,'jarrod',118,74+Number(pick<0),s,'down');
-    // Jason frets the riff on the same sunburst guitar as the sofa duet.
-    line(50,69,43,81,ink);line(43,81,30,86,ink);line(30,86,0,79,ink);
-    for(const [u,v,z] of [[49,65,7],[56,63,6]]){
-      e(u,v,z,z,ink);e(u,v,z-1,z-1,terra);e(u,v,z-3,z-3,gold);
+    // Same old box, same crossed wires. Pull one end and his hand moves.
+    box(75,75,25,12,wood,ink,gold);r(77,75,22,5,ink);
+    const pull=round(sin(4*s)*5),knot=89+pull;
+    for(const [id,x,side] of [['jason',56,1],['jarrod',118,-1]]){
+      person(d,id,x,74,s,side===1?'right':'left',side*pull<0?'guard':'idle');
+      const u=x+side*10+pull,v=65+side*pull;
+      line(x+side*3,60,u,v,ink,3);line(x+side*4,60,u,v,'#edac73');
+      line(u,v,knot,72,ink,2);line(knot,72,86+side*5,79,ink);
+      e(u-4,v,4,4,ink);e(u+4,v,4,4,ink);
+      r(u-6,v-3,12,6,'#d3c8d3');r(u-4,v-1,3,1,ink);r(u-3,v-2,1,3,ink);
+      r(u+2,v,2,1,terra);r(u+4,v-1,1,1,jade);
     }
-    e(55,63,3,3,ink);
-    line(57,61,82,54,ink,4);line(58,62,83,55,wood,2);
-    box(81,53,6,5,wood,ink,gold);line(49,65,83,55,paper);
-    const u=65+[0,2,4,2,0,2,6,2][beat%8];
-    box(u,60-round((u-65)*.28),4,4,'#edac73',wood,paper);
-    box(49,62+pick,4,4,'#edac73',wood,paper);
-    for(const sign of [-1,1]){
-      const x=118+7*sign;
-      box(x-6,67,13,9,'#28768a',ink,jade);
-      e(x,67,6,3,ink);e(x,67,5,2,paper);r(x-4,71,1,4,jade);r(x+4,71,1,4,jade);
-      const tip=61+sign*pick*3;
-      line(x,63,x+sign*3,tip,ink,2);line(x,63,x+sign*3,tip,gold);
-      box(x-2,61,4,4,'#edac73',wood,paper);
-    }
-    line(138,57,138,75,ink,2);
-    e(138,58,6,2,ink);e(138,57,5,1,gold);
+    for(let j=0;j<3;j++){e(knot+j*2-2,71+j,3,3,ink);e(knot+j*2-2,71+j,1,1,gold);}
   }
   function game(d,a,s){
     const {r,line,f,e}=a;

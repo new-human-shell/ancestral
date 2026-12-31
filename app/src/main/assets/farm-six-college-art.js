@@ -356,7 +356,7 @@ window.FarmSixCollegeArt=(()=>{
     return {w,h,leader,blocks:campusWalls,bounds:{left:9,right:w-10,top:116,bottom:h-9},spawn:[bx+49,by+17],points,draw,revision:0,
       walk:(x,y)=>x>=9&&x<w-9&&y>=8&&y<h-8&&!blocked[x+y*w]};
   }
-  // A four-lamp patch bay also serves as a tape machine. Different shapes
+  // A four-lamp switchboard also serves as a keypad. Different shapes
   // and a printed key keep every reading available without audio or colour.
   function recorder(d,t,mode,task,mix,tape='',preview=null){
     const a=FarmPlacesArt.kit(d.canvas),{r,e,box,line}=a,pad=(d.canvas.height-216)/2;
@@ -378,7 +378,8 @@ window.FarmSixCollegeArt=(()=>{
       for(let i=0;i<n;i++){
         const x=176+round((i-(n-1)/2)*w),y=pattern[i]==='1'?75:48;
         const cursor=preview??tape.length,c=i===cursor?gold:i<cursor?mint:sky;
-        r(x-3,y-7,7,13,c);e(x-7,y+6,6,4,c);r(x-3,y-16,2,12,c);
+        box(x-10,y-12,21,20,i<cursor?pine:navy,ink,c);
+        label(pattern[i],x,y+3,c,17,18);
         label(pattern[i]==='1'?low:high,x,98,c,16,w-1);
         if(i===cursor)r(x-w/2+3,23,w-6,3,gold);
       }
@@ -393,34 +394,35 @@ window.FarmSixCollegeArt=(()=>{
       }
     }
     box(39,113,274,86,cedar,ink,slate);box(46,117,260,77,ink,navy,silver);
-    for(const x of [100,252]){
-      e(x,154,37,35,navy);e(x,154,34,33,silver);e(x,154,29,28,ink);
-      for(let j=0;j<5;j++){
-        const p=t*1.15+j*Math.PI*.4;
-        line(x,154,x+cos(p)*27,154+sin(p)*27,slate,8);
+    // Patch leads and a push-button phone, wired to the lit extensions.
+    for(let i=0;i<4;i++){
+      const x=69+i*31,c=sample?i<Math.ceil(tape.length/2)?gold:slate:mix&(1<<i)?mint:slate;
+      e(x,138,11,11,navy);e(x,138,8,8,c);e(x,138,4,4,ink);
+      if(c!==slate){
+        line(x,138,x,159,c,3);line(x,159,x+15,175-i*3,c,3);line(x+15,175-i*3,201,175-i*3,c,3);
       }
-      e(x,154,12,12,silver);e(x,154,7,7,ink);
     }
-    if(preview!=null){
-      box(140,130,72,45,jade,navy,mint);label('PLAY',176,159,cream,22);
-    }else{
-      box(140,130,72,45,wine,navy,rose);label('REC',176,159,t%1>.23?cream:coral,22);
-    }
+    box(200,121,99,69,slate,ink,sky);
+    box(212,125,79,12,pine,ink);r(218,129,42,4,preview!=null?gold:mint);
+    for(let i=0;i<12;i++)box(238+(i%3)*17,140+floor(i/3)*11,15,10,navy,ink,i===preview?gold:ice);
+    const lift=preview!=null?4:0;
+    box(218-lift,141,8,41,wine,ink,rose);
+    for(const v of [139,173])box(212-lift,v,20,13,wine,ink,rose);
     if(pad>50){
       for(let i=0;i<21;i++){
         const h=6+round(13+12*sin(t*4+i*.73));
         r(72+10*i,-16-h,6,h,h>22?gold:mint);
       }
       box(89,225,177,25,gold,cedar,cream);
-      label(sample?'FIELD RECORDING':'CHANNELS 1–4',176,243,ink,18);
+      label(sample?'DIALING CODE':'LINES 1–4',176,243,ink,18);
     }
   }
   // Return to the same landmark as the playable map. There are no patrols or
-  // collisions here. The camera is watching the last few seconds on the tape.
+  // collisions here. Rejoin the caller for the end of their visit.
   function playback(d,t,map,stop,id,note,length,position,drawHero){
     const a=FarmPlacesArt.kit(d.canvas),{r,e,box,line}=a;
     const {width:W,height:H,sixLeft=0}=d.canvas,top=(216-H)/2;
-    // The footbridge's recorder is on the bank. Put Kite at the rail itself.
+    // The footbridge's booth is on the bank. Put Kite at the rail itself.
     const [x,y]=id==='kite'?[362,220]:map.points[stop],
       u=round(max(352+sixLeft-map.w*2,min(-sixLeft,176-x*2))),
       v=round(max(top+H-map.h*2,min(top,114-y*2)));
@@ -461,11 +463,10 @@ window.FarmSixCollegeArt=(()=>{
     (drawHero||FarmSixArt.draw)(d,id,x,y+4,t,{face,look:id==='brian'||id==='judy'?'high':'plain',
       pose:active?'idle':'talk'});
     if(id==='brian'||id==='jason'){
-      e(x-6,y-7,6,5,ink);e(x-6,y-7,5,4,amber);
-      e(x,y-8,4,4,ink);e(x,y-8,3,3,amber);
-      line(x,y-9,x+11,y-14,ink,3);line(x,y-8,x+11,y-13,cream);
-      box(x+11,y-15,5,4,oak,ink,gold);e(x-3,y-7,2,2,ink);
-      r(x-6,y-(active?6+beat%2:8),3,2,cream);
+      // Jason pencils Wednesday onto the call card.
+      box(x-8,y-14,15,11,cream,ink,gold);
+      for(let i=0;i<3;i++)r(x-6,y-12+i*3,7+i,1,slate);
+      line(x+3,y-8,x+9+(active?beat%3:0),y-15,ink,2);line(x+4,y-8,x+9+(active?beat%3:0),y-14,gold);
     }else if(id==='mei'){
       box(x-6,y-13,12,8,slate,ink,ice);e(x,y-9,3,3,ink);e(x,y-9,2,2,sea);
       r(x-4,y-12,2,2,active&&beat===0?gold:cream);
@@ -482,7 +483,8 @@ window.FarmSixCollegeArt=(()=>{
     }
     if(active){
       const px=x+16,py=y-32+round(2*sin(7*t));
-      e(px,py,3,2,ink);e(px,py,2,1,gold);r(px+1,py-8,2,8,gold);r(px+3,py-8,3,2,gold);
+      box(px-7,py-8,15,10,ink,ink,gold);
+      for(let k=0;k<3;k++)r(px-5+k*4,py-4,2,2,k<=beat%3?gold:slate);
     }
     d.restore();
     // Keep the user's own writing in the scene even on a narrow device.
@@ -509,8 +511,8 @@ window.FarmSixCollegeArt=(()=>{
     d.fillText(chars.slice(0,cut).join(''),x,y-3,width);
     d.fillText(chars.slice(cut).join('').trimStart(),x,y+14,width);
   }
-  // The note lives on this device only. Put it on the physical label as
-  // soon as the player writes it, including when the first track was a solo.
+  // The note lives on this device only. Put it on the caller’s card as
+  // soon as the player writes it, including the first day.
   function sleeve(d,t,name,part,count,note){
     const {r,e,box,line}=FarmPlacesArt.kit(d.canvas),{width:W,height:H,sixLeft=0}=d.canvas;
     const top=(216-H)/2;
@@ -527,13 +529,13 @@ window.FarmSixCollegeArt=(()=>{
       d.textAlign='center';d.fillText(msg,x,y,width);
     };
     label(name+'   /   '+part,176,51,20,ink,245);
-    for(const x of [100,252]){
-      e(x,86,24,24,ink);e(x,86,17,17,slate);e(x,86,13,13,navy);
-      for(let j=0;j<6;j++){
-        const u=t*2+j*Math.PI/3;
-        line(x+cos(u)*8,86+sin(u)*8,x+cos(u)*14,86+sin(u)*14,cream,2);
-      }
-      e(x,86,6,6,ink);
+    for(const x of [92,258]){
+      const y=87+round(2*sin(t*4+x));
+      box(x-24,y-16,49,33,x===92?pine:wine,ink,gold);
+      box(x-19,y-11,39,19,ink,ink,slate);
+      r(x-14,y-7,28,5,x===92?mint:rose);
+      for(const u of [-14,-4,6])r(x+u,y+1,7,3,ice);
+      r(x-19,y+10,38,3,ink);
     }
     box(134,74,84,23,ink,navy,slate);
     for(let i=0;i<8;i++)r(139+i*10,79,6,13,i<count?mint:navy);
@@ -541,7 +543,7 @@ window.FarmSixCollegeArt=(()=>{
     box(63,142,226,38,navy,ink,slate);
     for(const x of [50,302]){e(x,158,5,5,slate);line(x-2,158,x+2,158,ink,2);}
     if(note)writeNote(d,note,176,161,215);
-    else label('Track '+count+' of 8',176,167,19,cream,207);
+    else label('Line '+count+' of 8',176,167,19,cream,207);
     d.restore();
   }
   return {build,counter,recorder,sleeve,playback};

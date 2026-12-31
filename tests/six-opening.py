@@ -60,7 +60,7 @@ def run(browser):
         p.clock.fast_forward(100)
     assert not errors,errors
     assert 'Step through together' in lines[-1],lines[-6:]
-    for phrase in ['The mall, dude.','How the hell is the mall personal?', 'I said it was personal.', 'Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
+    for phrase in ['You walked up to it.', 'The mall, dude.','How the hell is the mall personal?', 'I said it was personal.', 'Uncle Jarrod','Independence Mall','new girlfriend','Les Bien','French word for “I.”','Listen at the counter','Bunny','never call anybody','nap','Call Mei back',
                    'Daddy, I am inside a frog','Mrs. Drobot','It’s chicken.','triangles','Chrono Trigger',
                    'school in the window', 'That’s Roland Grise.', 'Eighth grade.', 'Step through together']:
         assert any(phrase in line for line in lines),phrase

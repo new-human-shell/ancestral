@@ -80,12 +80,12 @@ window.FarmSixExchange=(()=>{
     }
     return plan;
   }
-  const jackText={'.':'Line',x:'−1',s:'Seed','+':'+2',n:'Note',o:'Swap','!':'−2','-':'Dead','@':'Call','#':'—'};
+  const jackText={'.':'Line',x:'−1',s:'Seed','+':'+2',n:'Digit',o:'Swap','!':'−2','-':'Dead','@':'Call','#':'—'};
   const guideText={
     '.':'Copper. A clear signal.',s:'A spare sunflower seed. Carry up to three.',
     '-':'Burnt out. Grow a vine over it.',x:'Static costs one bar. A vine blocks it.',
     '!':'Wiretap. Lose two bars, or plant a seed.','+':'Fresh battery. Gain two bars.',
-    n:'Part of your song. Find all four notes.',o:'Blue jacks swap sides on the same row.',
+    n:'Part of the door code. Find all four digits.',o:'Blue jacks swap sides on the same row.',
     '@':'Connect here to reach the next year.','#':'No socket here.'
   };
   const instructions=[
@@ -93,7 +93,7 @@ window.FarmSixExchange=(()=>{
     'Blue jacks are wired in pairs. Plug into either one to come out the other side.',
     'Someone’s tapping the line. Red phones cost two bars. A vine keeps the line clear.'
   ];
-  const noteNames={52:'E',55:'G',57:'A',59:'B',62:'D'};
+  const noteNames={52:'1',55:'2',57:'3',59:'4',62:'5'};
   const pocket=[52,55,59,57];
   function start({d,controls,button,fx,score,state:s,save,fight,done,leave,riff}){
     const tune=pocket.map((n,i)=>noteNames[riff?.[i]]?riff[i]:n);
@@ -111,7 +111,7 @@ window.FarmSixExchange=(()=>{
     const callYear=()=>banks[bank()][0];
     const clampX=x=>clamp(x,0,6);
     const nextPort=()=>rows[bank()*8+7].indexOf('@');
-    const hear=i=>fx('jam-guitar',tune[i]);
+    const hear=i=>fx('note',tune[i]);
     function reset(value){
       mode=value;focus=message=null;card=null;
       controls.replaceChildren();controls.scrollTop=0;
@@ -161,11 +161,11 @@ window.FarmSixExchange=(()=>{
       reset('complete');
       s.bonus=pos().notes===4;save();
       add('h3','Jarrod   ·   5:59 PM');
-      info(s.bonus?'All four notes came through. One extra snack in the last two battles.':'The line is clear. Jarrod’s phone is ringing.');
+      info(s.bonus?'All four digits came through. One extra snack in the last two battles.':'The line is clear. Jarrod’s phone is ringing.');
       const buttons=row(2);
       primary(choose(buttons,'connect','Put him through',()=>exit(done)));
       if(s.bonus){
-        choose(buttons,'listen','Play it back',()=>playback());
+        choose(buttons,'listen','Redial',()=>playback());
         playback();
       }
     }
@@ -202,7 +202,7 @@ window.FarmSixExchange=(()=>{
     function menu(){
       if(!playable()&&mode!=='legend')return;
       reset('menu');
-      info('Tap any jack to inspect it. Vines reach two columns. Keep one bar. Collect your four notes for a snack.');
+      info('Tap any jack to inspect it. Vines reach two columns. Keep one bar. Find the four digits for a snack.');
       const actions=row(2);
       primary(choose(actions,'back','Return',patch));
       choose(actions,'retry','Retry this bank',()=>{
@@ -216,7 +216,7 @@ window.FarmSixExchange=(()=>{
     }
     function legend(){
       reset('legend');
-      info('Gold seed adds a vine. Green battery restores two bars. Gray cracks need a vine. Red sparks cost one bar. Red phones cost two. Blue wires swap jacks. Pink notes are pieces of your song.');
+      info('Gold seed adds a vine. Green battery restores two bars. Gray cracks need a vine. Red sparks cost one bar. Red phones cost two. Blue wires swap jacks. Pink jacks carry the door code.');
       primary(choose(controls,'back','Back',menu));
     }
     function describe(x,y){
@@ -420,7 +420,7 @@ window.FarmSixExchange=(()=>{
           line(x-6,y+3*k,x+5,y+3*k,ice,2);line(x+5*k,y+3*k,x+2*k,y,ice,2);
         }
       }else if(k==='n'){
-        e(x-3,y+4,4,3,lilac);r(x,y-6,2,10,lilac);r(x,y-6,5,2,lilac);r(x+4,y-5,2,3,lilac);
+        for(const u of [-3,2])for(const v of [-3,2])r(x+u,y+v,3,3,lilac);
       }else if(k==='@'||k==='!'){
         ring(x,y,c);
         for(const sign of [-1,1]){
@@ -474,7 +474,7 @@ window.FarmSixExchange=(()=>{
       }
     }
     // The two halves of the call live on opposite sides of a rotary
-    // telephone. Its last four lamps sound the notes saved at the concert.
+    // telephone. Its last four lamps sound the digits saved at the mock trial.
     function skyline(top,bottom,t,b){
       const h=bottom-top;
       if(h<34)return;
@@ -607,7 +607,7 @@ window.FarmSixExchange=(()=>{
         if(j<p.seeds)stalk(168+j*14,bottom+15);
         else e(168+j*14,bottom+15,4,5,slate);
       }
-      label(232,bottom+14,'RIFF',16,lilac,'left');
+      label(232,bottom+14,'CODE',16,lilac,'left');
       for(let j=0;j<4;j++)label(274+19*j,bottom+14,j<p.notes?noteNames[tune[j]]:'·',19,j<p.notes?lilac:metal);
       d.restore();
     }

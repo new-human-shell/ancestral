@@ -13,7 +13,7 @@ window.FarmNarrative=(()=>{
     school:['2.1','Oct 2000','Wilmington','Roland Grise Middle School','Walk',1,9],
     yard:['2.2','Oct 2000','Wilmington','Roland Grise · courtyard','Football',1,2],
     officer:['2.3','Oct 2000','Wilmington','Roland Grise · campus gate','Campus Officer',1,8],
-    concert:['2.4','Mar 2001','Wilmington','Roland Grise · auditorium','Spring concert',2,2],
+    concert:['2.4','Mar 2001','Wilmington','Roland Grise · auditorium','Mock trial',2,2],
     principal:['2.5','Mar 2001','Wilmington','Roland Grise · auditorium','Vice Principal',2,8],
     backstage:['2.6','Mar 2001','Wilmington','Roland Grise · backstage','Explore',2,9],
     trainer:['2.7','Mar 2001','Wilmington','Roland Grise · algebra trailer','Miss Trainer',2,9],
@@ -30,17 +30,17 @@ window.FarmNarrative=(()=>{
     home:['4.1','Dec 2026','Wilmington','Jarrod’s house · living room','Reunion',5,1],
     label:['4.2','18 / 25 Dec 2026','Wilmington','Jarrod’s house · family photo','Two Fridays',5,2],
     college:['5.1','Multiple years','Multiple college towns','The split','Choose a route'],
-    board:['5.9','Multiple years','College board','Tape deck','Select a track'],
-    guest:['5.10','Multiple years','College board','Eighth track','Choose a guest'],
-    center:['5.11','Multiple years','College board','Full board','Combine tracks'],
-    nameless:['6.1','30 Dec 2026','Wilmington · The Nameless','The splice','Collect books'],
+    board:['5.9','Multiple years','College board','Switchboard','Take a call'],
+    guest:['5.10','Multiple years','College board','Eighth caller','Choose a guest'],
+    center:['5.11','Multiple years','College board','Full switchboard','Answer line nine'],
+    nameless:['6.1','30 Dec 2026','Wilmington · The Nameless','Line nine','Follow the caller'],
     invitation:['6.2','30 Dec 2026','Wilmington · The Nameless','Exchange','Find a day'],
     wing:['6.3','30 Dec 2026','Wilmington · The Nameless','Final arena · One-Winged Angel','Benjamin Netanyahu · Modernity']
   };
   const aliases={opening:'jarrod jared jarred covid christmas six feet apart',calls:'ramya mei phone call',
-    school:'knights middle school roland grise',trainer:'algebra torch',high:'vikings high school hoggard',
+    school:'knights middle school roland grise',concert:'automatic door case files',trainer:'algebra torch',high:'vikings high school hoggard',
     storm:'black cloud magus yahweh',final:'modernity les bien mall december 18',label:'paradox two fridays 5:59',
-    wing:'ben gvir netanyahu ben giver of yahoo one winged angel sephiroth final boss',guest:'eighth track'};
+    wing:'ben gvir netanyahu ben giver of yahoo one winged angel sephiroth final boss',guest:'eighth caller'};
   const mains={boone:'jason',cfcc:'jarrod',waterloo:'ramya',elac:'mei',void:'luna',echo:'gpt',rain:'yhwh'};
   // Actual map crops rather than character headshots. A date strip and
   // a tiny task mark occupy the same lower edge on every row.
@@ -74,9 +74,9 @@ window.FarmNarrative=(()=>{
           FarmSixMall.shop(src.getContext('2d'));
           ctx.drawImage(src,5,22,123,108,0,0,32,25);
         }
-        else if(subplace.includes('board')||subplace.includes('track')||subplace.includes('deck')||subplace.includes('split')){box(5,3,23,19,'#5a567c','#0d1729','#e4ca82');for(let i=0;i<6;i++)box(8+i%3*6,6+Math.floor(i/3)*7,5,5,'#b39765','#231e36');}
+        else if(subplace.includes('board')||subplace.includes('caller')||subplace.includes('split')){box(5,3,23,19,'#5a567c','#0d1729','#e4ca82');for(let i=0;i<6;i++)box(8+i%3*6,6+Math.floor(i/3)*7,5,5,'#b39765','#231e36');}
         else {
-          // The Nameless: the two reels with the stone bridge between them.
+          // The Nameless: two rotary dials with the stone bridge between them.
           for(let i=0;i<7;i++)r((i*13+3)%32,(i*7+1)%22,1,1,'#eedda7');
           for(const x of [7,25]){e(x,14,7,7,'#302d51');e(x,14,5,5,'#17172c');e(x,14,2,2,'#514763');}
           box(13,4,6,19,'#5c3c4a','#261b34','#915948');r(7,13,18,3,'#915948');
@@ -88,8 +88,8 @@ window.FarmNarrative=(()=>{
       }
       // The task marker is purposely tiny, secondary to place and year.
       box(22,1,9,9,'#433956','#152033','#edd099');
-      if(/phone|calls/i.test(task+' '+subplace)){r(24,3,2,4,'#ffeab3');r(25,6,4,2,'#ffeab3');}
-      else if(/record|track|concert|play|guitar|drums|bass|bells|spoons|echo|rain/i.test(task)){r(26,3,1,4,'#ffeab3');r(26,3,3,1,'#ffeab3');e(25,7,2,1,'#ffeab3');}
+      if(/phone|call(er|s?)\b|switchboard|line nine/i.test(task+' '+subplace)){r(24,3,2,4,'#ffeab3');r(25,6,4,2,'#ffeab3');}
+      else if(/trial/i.test(task)){r(24,3,5,1,'#ffeab3');r(24,7,5,1,'#ffeab3');r(24,4,1,3,'#ffeab3');r(28,4,1,3,'#ffeab3');}
       else if(/officer|trainer|registrar|last call|yhwh|modernity|giver/i.test(task)){line(24,7,28,3,'#ffeab3');line(24,5,26,7,'#c98b58');}
       else if(/portal/i.test(task)){e(26,5,3,3,'#87dcc8');e(26,5,1,2,'#433956');}
       else {r(25,3,2,5,'#ffeab3');r(24,4,4,2,'#ffeab3');}
@@ -108,7 +108,7 @@ window.FarmNarrative=(()=>{
         const when=info.void?(year?year+'? · projected':'Outside calendar'):year?year+'–'+String(year+1).slice(-2)+(info.sceneEstimated?'?':''):'Year unspecified';
         meta={code,when,voidScene:info.void,replay:false,
           place:info.city||'The Void',subplace:(info.sceneSchool||info.school||'Unknown college')+
-          ' · '+(info.scenePlace||'Recording'),task:info.name+' · '+info.part,
+          ' · '+(info.scenePlace||'Phone booth'),task:info.name+' · '+info.part,
           campus:info.campus,student,year,point:info.scenePoint,terms:[p?.first,p?.family,p?.native,p?.aliases,p?.study?.major,info.part,title].filter(Boolean).join(' ')};
       }else{
         const [code,when,place,subplace,task,map,point]=rowspec[key]||['6.9','Undated','The Nameless',title,title];
@@ -134,7 +134,7 @@ window.FarmNarrative=(()=>{
     }
     let sequence=0;
     // This menu is the canonical storyline, not the cartridge's extras
-    // or the Faces directory. Keep the in-game guest/tape menus intact.
+    // or the Faces directory. Keep the in-game guest and notes menus intact.
     for(const [,items] of FarmSixQuest.chapters)for(const [key,title] of items){
       const student=mains[key];
       if(!student&&!Object.hasOwn(rowspec,key))continue;

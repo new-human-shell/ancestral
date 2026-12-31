@@ -1,5 +1,5 @@
 /* The last streetlight. Jake and Elwood catch each player alone, once, before
-   they leave the tape machine. All timing is on the paused game clock. */
+   they leave the phone booth. All timing is on the paused game clock. */
 'use strict';
 window.FarmSixCollegeBand=(()=>{
   const {round,min,max,sin}=Math;
@@ -91,26 +91,21 @@ window.FarmSixCollegeBand=(()=>{
     function arrival(){
       line('approach',car?'Somebody’s coming the wrong way up the street.':'There’s a second set of footsteps.');
       if(car)fx('scratch');
-      if(s.tracks.length)button(controls,'Skip to the song',perform);
+      if(s.tracks.length)button(controls,'Skip ahead',perform);
     }
     function first(){
-      const opening=id==='jason'||id==='jarrod'?'Why are you guys dressed like that? Getting the band back together?':
-        ['ramya','mei','judy','susie','brian'].includes(id)?'Are you guys getting the band back together or something?':
-        'What’s with the suits?';
-      act('intro',name+'   ·   '+opening,'…',()=>{
-        const reply=id==='jason'?'No. You are.':id==='jarrod'?'No, that’s your job.':
-          'No. But you are.';
-        act('name','Jake   ·   '+reply,'What?',()=>{
-          act('answer','Elwood   ·   Your friends are coming in on this tape. But something’s missing. Listen.','Go on',perform);
+      act('intro',name+'   ·   Did you hear that phone ringing?','…',()=>{
+        act('name','Jake   ·   We’ve been on hold since 1979.','What?',()=>{
+          act('answer','Elwood   ·   We’re trying to get through to Wilmington. They keep putting us through to Wilmington.','Go on',perform);
         });
       });
     }
     function perform(){
-      song=true;line('rest','Elwood counts them in. One, two…');
+      song=true;line('rest','Elwood holds out the receiver.');
     }
     function prompt(){
       song=false;
-      line('quiet','Jake   ·   Damn. We lost our sound.',[
+      line('quiet','Jake   ·   Damn. Even the hold music cut out.',[
         ['I have a sound for you.',()=>{
           line('picker','Pick a song from this device.',[['Never mind',()=>result(false)]]);
           sound?.(ok=>{if(!closed&&beat==='picker')result(ok);});
@@ -126,25 +121,25 @@ window.FarmSixCollegeBand=(()=>{
         if(voice){
           act('tape','Elwood   ·   Listen closely. That’s '+voice+' on the other end.',
             'Can we talk to each other?',()=>{
-              act('clue','Jake   ·   You’ll have to take turns. Record your part and we’ll send it back.',
+              act('clue','Jake   ·   In a minute. Get your line connected. We’ll patch you through.',
                 'Where do I start?',depart);
             });
           return;
         }
       }
-      act('tape',ok?'Elwood   ·   There. I can hear us. Your friends are still missing, though.':
-        'Elwood   ·   The tape’s still got the count-in. You’re looking for your friends, right?',
+      act('tape',ok?'Elwood   ·   That’s more like it. Who are you trying to call?':
+        'Elwood   ·   You’re looking for your friends, right?',
         'How do you know about them?',()=>{
-          act('answer','Jake   ·   They’re the band. We’ve got everyone on tape, but in different years. We need one recording with all your parts on it.',
+          act('answer','Jake   ·   All of you called this number at 5:59. It just took us a while to notice the years were different.',
             'Can you put us back together?',()=>{
-              act('clue','Elwood   ·   If you each record your part. You’ll hear one another as soon as you do.',
+              act('clue','Elwood   ·   Sure. We’ve got a switchboard. We need eight lines open at once.',
                 'Where do I start?',depart);
             });
         });
     }
     function depart(){
       song=false;sound?.stop?.();
-      line('depart',voidSky?'Jake   ·   Listen for the next voice.':'Jake   ·   Try the recorder by the pay phone.');
+      line('depart',voidSky?'Jake   ·   Listen for the next voice.':'Jake   ·   Try the pay phone.');
     }
     function draw(d,t,play){
       if(closed)return;

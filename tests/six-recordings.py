@@ -1,4 +1,4 @@
-"""Every student's rehearsal offers the real playback scene without using their notes."""
+"""Read each demo note without loading a player’s private notes."""
 import os
 from pathlib import Path
 import runpy
@@ -18,7 +18,7 @@ def run(browser):
       window.before=saves();
     }""")
     p.locator('[aria-label="Replay a scene"]').tap()
-    p.get_by_role('button',name='Recordings',exact=True).tap()
+    p.get_by_role('button',name='Friends’ notes',exact=True).tap()
     ids=p.evaluate("FarmSixCollege.sleeves.map(([id])=>id)")
     assert len(set(ids)) == len(ids) >= 33
     buttons=p.locator('.six-chapters [data-chapter^="listen-"]')
@@ -28,7 +28,7 @@ def run(browser):
     assert ids[-2:]==['mullis','pearson'] and labels[-2:]==['Jason Mullis','Jason Pearson']
     left,right=[buttons.nth(i).bounding_box() for i in (-2,-1)]
     assert left['y']==right['y'] and left['x']<right['x'],(left,right)
-    search=p.get_by_label('Find a recording')
+    search=p.get_by_label('Find a friend')
     for name in ['Yuzheng','Yuzheng Sun','孙语筝','Kite']:
         search.fill(name)
         assert p.locator('[data-chapter^="listen-"]:visible').all_text_contents()==['Yuzheng'],name
@@ -38,7 +38,7 @@ def run(browser):
         if id=='jason':
             p.locator('.six-confirm [data-accept]').tap()
             p.get_by_text('Write a line',exact=True).tap()
-            line=p.get_by_label('Write on the tape sleeve')
+            line=p.get_by_label('Write a note')
             assert not line.input_value()
             line.fill('The other side of the couch')
             p.locator('[data-write]').tap()
@@ -48,11 +48,11 @@ def run(browser):
         p.clock.run_for(3300)
         assert screen.locator('p').inner_text()!=first, (id,screen.inner_text(),errors)
         assert p.evaluate('saves()===before'),id
-        p.get_by_text('Other recordings',exact=True).tap()
+        p.get_by_text('Other friends',exact=True).tap()
         assert not errors,(id,errors)
     p.locator('[data-chapter=listen-jason]').tap()
     p.get_by_text('Write a line',exact=True).tap()
-    assert not p.get_by_label('Write on the tape sleeve').input_value()
+    assert not p.get_by_label('Write a note').input_value()
     p.locator('[data-skip-sleeve]').tap()
     p.locator('.six-game [data-exit]').tap()
     p.locator('.six-confirm [data-accept]').tap()
@@ -64,4 +64,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as b:
         run(b)
-    print('PASS all scene tests and disposable recording sleeves')
+    print('PASS all scene tests and disposable notes')

@@ -53,9 +53,21 @@ def run(browser):
                         (!b.matches('button') || b.offsetHeight >= 44) && b.scrollWidth <= b.clientWidth);
             }""", width), width
     check_size()
+    def gauges():
+        return page.evaluate("""()=>Array.from(modal.querySelectorAll('[data-atb]'),bar=>{
+            const at=Number(bar.getAttribute('aria-valuenow'));
+            if(bar.firstChild.style.width!==at+'%')throw Error('Bar does not match its value');
+            return at;
+        })""")
+    initial = gauges()
+    assert len(initial)==7 and initial[0]==100>initial[1]>initial[2]
     page.evaluate("fight.input('right');fight.input('ok')")
     assert page.evaluate("fight.inspect().guard && fight.inspect().bond===4")
-    page.clock.fast_forward(1400)
+    page.clock.run_for(470)
+    charging = gauges()
+    assert 0 < charging[0] < 100 and initial[1] < charging[1] < 100
+    page.clock.fast_forward(930)
+    assert gauges()[1] == 100
     page.evaluate("fight.input('down');fight.input('right');fight.input('ok')")
     assert page.evaluate("fight.inspect().mode==='pair'")
     check_size()

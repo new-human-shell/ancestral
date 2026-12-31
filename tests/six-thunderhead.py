@@ -29,13 +29,17 @@ def run(browser):
         }
         check(maxX>minX&&maxY>minY&&minX>0&&minY>0&&maxY<127&&maxX<215,id+' clipped '+[minX,minY,maxX,maxY,JSON.stringify(options)]);
         if(portrait)check(minX>=32&&maxX<80&&minY>=28&&maxY<76,'portrait extent');
-        return {url:c.toDataURL(),gold,teeth};
+        return {url:c.toDataURL(),gold,teeth,width:maxX-minX};
       }
       const familiar=render('yhwh',{look:'cloud'}),storm=render('cloud',{reveal:0});
       check(!familiar.gold&&!storm.teeth,'face before reveal');
+      check(familiar.width>40&&familiar.width<storm.width,'larger companion, smaller than storm');
       for(const face of ['left','right','down']){
-        const ally=render('yhwh',{face,look:'plain'});
-        const boss=render('cloud',{face,reveal:1});
+        const back=render('yhwh',{face,look:'plain'}),cloak=render('cloud',{face,reveal:1});
+        check(!back.teeth&&!cloak.teeth,'face held while idle');
+        check(cloak.url!==render('cloud',{face,reveal:1},false,FarmSixArt,1.7).url,'wind');
+        const ally=render('yhwh',{face,look:'plain',glimpse:true});
+        const boss=render('cloud',{face,reveal:1,glimpse:true});
         const split=render('cloud',{face,reveal:.5});
         check(ally.gold>=12&&ally.teeth>=6,'small eyes and teeth '+face);
         check(boss.gold>=32&&boss.teeth>=14,'battle eyes and teeth '+face);

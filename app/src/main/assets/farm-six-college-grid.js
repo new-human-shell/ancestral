@@ -1,5 +1,5 @@
-/* Eight recordings. The empty reel in the middle isn't a destination until
-   the eighth musician has actually finished their part. */
+/* Eight callers. The ninth line in the middle lights up once all eight
+   are connected. Existing saves identify answered calls using state.tracks. */
 'use strict';
 window.FarmSixCollegeGrid=(()=>{
   const slots=['ramya','jason','mei','yhwh',null,'luna','gpt','guest','jarrod'];
@@ -40,18 +40,18 @@ window.FarmSixCollegeGrid=(()=>{
       boxes=[];panel();
     }
     function title(id){
-      if(id==='guest')return 'Eighth part';
+      if(id==='guest')return 'Eighth caller';
       if(id==='nameless')return 'The Nameless';
       return routes[id].short||routes[id].name;
     }
     function panel(){
       const id=lineup[at],r=routes[id],term=s.books[id]?.term||0;
       const unknown=id==='guest'&&!unlocked();
-      const hint=unknown?'Finish all seven parts, then choose who plays the eighth.':
-        id==='nameless'?'There’s another voice on the tape. Nobody was singing.':
-        id==='guest'?'There’s room for one more. Whose part do you want to hear?':
+      const hint=unknown?'Connect the first seven calls, then pick the eighth caller.':
+        id==='nameless'?'Eight of us on this call. Why is line nine lit?':
+        id==='guest'?'We’ve got one free line. Who do you want to call?':
         (r.full||r.name)+'   ·   '+r.major;
-      heading(choosing?'The eighth':'The band',choosing?(at+1)+' / '+guests.length+' · Choose one':s.tracks.length+' / 8 recordings');
+      heading(choosing?'The eighth':'The switchboard',choosing?(at+1)+' / '+guests.length+' · Choose one':s.tracks.length+' / 8 connected');
       controls.replaceChildren();controls.scrollTop=0;
       controls.dataset.college=choosing?'guests':'choose';
       controls.dataset.selected=id;
@@ -65,17 +65,17 @@ window.FarmSixCollegeGrid=(()=>{
       nav.style.display='grid';nav.style.gridTemplateColumns='44px minmax(0,1fr) 44px';
       function arrow(label,dir){
         const b=button(nav,label,()=>move(dir));
-        b.setAttribute('aria-label',dir<0?'Previous musician':'Next musician');
+        b.setAttribute('aria-label',dir<0?'Previous caller':'Next caller');
       }
       arrow('‹',-1);
-      const label=unknown?'Locked':finished(id)?sleeve(id)?'Read sleeve':r.track+' recorded':
-        id==='nameless'?'Listen':id==='guest'?'Choose the eighth':
+      const label=unknown?'Locked':finished(id)?sleeve(id)?'Read note':'Connected':
+        id==='nameless'?'Pick up':id==='guest'?'Choose the eighth':
         (choosing?'Choose ':s.books[id]?'Resume ':'Play as ')+title(id);
       const main=button(nav,label,accept,'six-primary');
       main.dataset.route=id;main.disabled=unknown||finished(id)&&!sleeve(id);
       main.style.padding='5px';
       arrow('›',1);
-      button(controls,choosing?'Back to the band':'Save & leave',choosing?()=>page(false,'guest'):leave);
+      button(controls,choosing?'Back to the board':'Save & leave',choosing?()=>page(false,'guest'):leave);
       if(choosing){
         const pages=add('div','');pages.className='six-row';
         for(let i=0;i<guests.length;i+=6){
@@ -135,13 +135,13 @@ window.FarmSixCollegeGrid=(()=>{
         d.textAlign='center';d.font=size+'px "Ancestral Pixel",monospace';d.fillStyle=c;d.fillText(str,x,y,width);
       };
       // The compact viewport fits just the sleeve. Use the extra height
-      // on phones to show the selected track and its recording dates.
+      // on phones to show the selected caller and their dates.
       if(py-top>=48){
         const id=lineup[at],song=routes[id],begin=song?.start;
-        const title=song?song.track:id==='guest'?'Side B':'The last track';
+        const title=song?song.track:id==='guest'?'Who else?':'Line nine';
         const end=begin?begin+(song.terms?.length||4):null;
-        const detail=begin?begin+'   –   '+end:song?.void?'The End of Education':song?'Undated tape':
-          id==='guest'?'Choose one of '+guests.length:'No date on the label';
+        const detail=begin?begin+'   –   '+end:song?.void?'The End of Education':song?'No date':
+          id==='guest'?'Choose one of '+guests.length:'Unknown caller';
         const baseline=Math.floor((py+top)/2);
         for(let i=0;i<19;i++){
           const y=2*Math.round(3+2*Math.sin(i*3+t*2.1)+2*Math.sin(i+t*3));

@@ -39,7 +39,7 @@ def setup(p):
         window.callState=blob;
         window.exchange=FarmSixExchange.start({
           d,button,controls,score:{cue:m=>songs.push(m)},riff:[62,55,52,59],
-          fx:(key,n)=>{if(key==='jam-guitar')notes.push(n);},
+          fx:(key,n)=>{if(key==='note')notes.push(n);},
           state:blob,save:()=>window.saved=structuredClone(blob),
           fight:(n,won)=>{fights.push(n);window.winCall=won;},
           done:()=>events.push('done'),leave:()=>events.push('leave')
@@ -111,7 +111,7 @@ def run(browser):
         if(events.join()!=='leave,done'||!callState.bonus||callState.route.length!==72)
             throw Error(JSON.stringify([events,callState]));
         if(fights.join()!=='35,35,36,37')throw Error('Encounters '+fights);
-        if(notes.slice(0,4).join()!=='62,55,52,59')throw Error('Concert '+notes);
+        if(notes.slice(0,4).join()!=='62,55,52,59')throw Error('Keypad '+notes);
         if(!songs.includes('archive')||!songs.includes('distance'))throw Error('Missing cue');
     }""")
     assert not errors, errors

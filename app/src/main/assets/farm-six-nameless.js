@@ -1,4 +1,4 @@
-/* Side B. The tape is a city of rooms, spliced together at 5:59. */
+/* Two Fridays meet at 5:59. Saved station numbers still address the same rooms. */
 'use strict';
 window.FarmSixNameless=(()=>{
   const {sin,cos,round,floor,PI}=Math;
@@ -6,9 +6,9 @@ window.FarmSixNameless=(()=>{
     brian:'Bryan',judy:'Judy',mandi:'Mandi',kite:FarmPeople.profile('kite').first,mark:'Mark',susie:'Susie',jing:'Jing',
     dante:'Dante',stokes:'Stokes',sarah:'Sarah',molly:'Molly',cindy:'Cindy',overton:'Officer Overton',deputy:'Officer What’s-Her-Face'};
   const ink='#12122b',bronze='#915948',mint='#76dfcd',white='#fff6d7',honey='#ffc86a',dusk='#423555',copper='#ca7854';
-  const stations=['The splice','Photo booth','Exchange','The last minute','The Nameless'];
+  const stations=['Line nine','Photo booth','Exchange','The last minute','Modernity'];
   const coords=[[303,373],[100,243],[507,246],[305,167],[305,65]];
-  // A pair of reels with a single bridge over the river. Each lit room
+  // Two rotary dials with a single bridge over the river. Each lit room
   // opens the next span. Stone edges and handrails follow the same shape.
   const platforms=[[225,331,158,94],[41,196,121,94],[445,196,121,94],[242,123,125,91],[240,16,130,75]];
   const bridges=[
@@ -18,20 +18,20 @@ window.FarmSixNameless=(()=>{
   const within=([x,y,w,h],u,v)=>u>x+3&&u<x+w-3&&v>y+3&&v<y+h-3;
   const intro=[
     ['clock','DECEMBER 30, 2026    /    WILMINGTON'],
-    ['jarrod','You came in a beat late.'],
-    ['jason','I was in Boone.'],
-    ['jarrod','That’s pretty far for a beat.'],
-    ['luna','Do it again.'],
-    ['ramya','We’ve got everyone’s part. Both recordings should line up now.'],
-    ['jarrod','Hang on. I stopped the tape. Who’s still playing?'],
-    ['ramya','There’s a ninth track.'],
-    ['gpt','It’s got a picture where the name goes.'],
+    ['jarrod','So anyway, I opened it.'],
+    ['jason','You did not.'],
+    ['ramya','Does it ever occur to either of you to say hello?'],
+    ['jarrod','He was in the middle of being wrong.'],
+    ['luna','Mommy, count us.'],
+    ['mei','Eight. Ready? Say cheese.'],
+    ['ramya','Wait. There are nine people on the call.'],
+    ['gpt','There’s a picture where the name goes.'],
     ['jason','Blue tie. Mei, that’s the guy in both of your pictures.'],
-    ['mei','Look at the cable coming out of his sleeve. It goes right into the splice.']
+    ['mei','Look at the cable coming out of his sleeve. Follow it.']
   ];
   const clues=[
-    ['The concert','What could you hear on the third microphone?',['The guitar','The chair','The drums'],1,'I kept waiting for it to squeak.'],
-    ['The ticket window','Why did Jarrod buy tickets to his own show?',['He wanted somebody to come','To save us seats','So it wouldn’t say zero'],2,'I’d forgotten he did that.'],
+    ['Mock trial','Who was the only eyewitness?',['The judge','The door','The vice principal'],1,'Best witness we had. Never said a word.'],
+    ['The ticket window','Who bought the two tickets?',['Judy and Mandi','Our parents','Jarrod and me'],2,'I’d like my dollar back.'],
     ['At the door','How did Luna recognize Jarrod before they ever met?',['Daddy showed her pictures','He called her','They met at the mall'],0,'She called him Uncle before I did.']
   ];
   function sticker(day,seats){
@@ -59,7 +59,9 @@ window.FarmSixNameless=(()=>{
     function idle(){dx=dy=0;keys.clear();walk?.stop();}
     function panel(kind,caption){
       deck.hide();idle();mode=kind;controls.dataset.ending=mode;controls.replaceChildren();controls.scrollTop=0;
-      next=null;at=now;heading('The Nameless',caption||'December 30 · 5:59 PM');
+      next=null;at=now;
+      const reveal=['hood','mask','title','fight','retry'].includes(kind);
+      heading(reveal?'Modernity':'The Nameless',caption==='Modernity'?'Line nine':caption||'December 30 · 5:59 PM');
     }
     function text(tag,copy,el=controls){
       const out=document.createElement(tag);out.textContent=copy;el.append(out);return out;
@@ -70,7 +72,7 @@ window.FarmSixNameless=(()=>{
       function line(){
         if(k===lines.length){speaker='';return after();}
         const [who,words,music,pause=0,action]=lines[k++];speaker=who;
-        if(kind==='hood'&&action!=null){
+        if(kind==='hood'&&Number.isInteger(action)){
           clue=action;cueTime=now;
           if(clue===1||clue===6)fx('receiver');
           if(clue===2)fx('find');
@@ -91,6 +93,7 @@ window.FarmSixNameless=(()=>{
         // share the same scene clock, which stops when a menu is open.
         const speak=()=>{
           beat=null;box.style.visibility='';speaker=who;
+          if(action==='scoff'||action==='cackle')fx(action);
           if(action==='laugh'&&now-laughter>2.35){laughter=now;fx('note',67);}
         };
         if(pause){
@@ -119,34 +122,55 @@ window.FarmSixNameless=(()=>{
     }
     function map(){
       panel('map',stations[s.step]);checkpoint();
-      text('p',['Check the splice in the tape.','Take the west bridge to Mei’s photo booth.',
+      text('p',['See who’s on line nine.','Take the west bridge to Mei’s photo booth.',
         'Follow the other cable east. The exchange still has a dial tone.',
         'Go north from the exchange to the clock.','Cross the last bridge. Somebody’s waiting.'][s.step]);
       const row=text('div','');row.className='six-row';
       act('Back',resume,true,row);act('Party',people,false,row);act('Save & leave',leave,false,row);
     }
-    let partyScroll=0;
+    let partyScroll=0,gearBack=null;
+    function gear(id,back){
+      panel('gear',names[id]);gearBack=back;
+      const u=FarmSixFinal.member(id,args.wear);
+      const row=text('div','');row.className='six-row';
+      act('Back',back,false,row);
+      text('h3',names[id]+'  ·  '+u.move,row);
+      text('p',u.hp+' HP  ·  '+u.mp+' MP  ·  Strike '+u.power);
+      args.equipment(id,names,()=>gear(id,back));
+    }
+    function outfit(){
+      panel('gear','Party and gear');gearBack=retry;
+      const row=text('div','');row.className='six-row';
+      act('Back',retry,false,row);
+      for(const id of FarmSixGuests.displayOrder(party)){
+        act(names[id],()=>gear(id,outfit),!!args.wear[id],row).dataset.party=id;
+      }
+    }
+    function profile(id){
+      const recording=tracks.includes(id)?FarmSixCollege.recording(id,true):null;
+      panel('sleeve',recording?'Line '+(tracks.indexOf(id)+1)+' · '+(recording.city||'The Void'):names[id]);
+      const info=text('div','');info.className='six-speech';FarmSpeech.portraitSide(info,id);
+      const card=text('canvas','',info);card.width=card.height=48;
+      portrait(card.getContext('2d'),id,0,0,now,{look:id==='brian'?'high':'plain'});
+      const copy=text('div','',info);
+      text('h3',names[id],copy);
+      text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'I saved you a seat.',copy);
+      const actions=text('div','');actions.className='six-row';
+      act('Back',()=>people(partyScroll),false,actions);
+      if(args.equipment)act('Change gear',()=>gear(id,()=>profile(id)),false,actions).dataset.changeGear='';
+      if(playable(id)&&area.leader!==id)act('Lead with '+names[id],()=>{
+        s.lead=id;checkpoint();build();resume();
+      },true,actions).dataset.lead=id;
+    }
     function people(scroll=0){
-      panel('friends',party.length+' together');text('h3','Side B · Everybody’s here');
-      text('p','Pick a musician from the tape to lead.');
+      panel('friends',party.length+' together');text('h3','Everybody’s here');
+      text('p','Pick one of the eight callers to lead.');
       const row=text('div','');row.className='six-row';
       act('Back',resume,false,row);
       for(const id of FarmSixGuests.displayOrder(party)){
         const b=act(names[id],()=>{
           partyScroll=controls.scrollTop;
-          const recording=tracks.includes(id)?FarmSixCollege.recording(id,true):null;
-          panel('sleeve',recording?'Track '+(tracks.indexOf(id)+1)+' · '+recording.part:names[id]);
-          const info=text('div','');info.className='six-speech';FarmSpeech.portraitSide(info,id);
-          const card=text('canvas','',info);card.width=card.height=48;
-          portrait(card.getContext('2d'),id,0,0,now,{look:id==='brian'?'high':'plain'});
-          const copy=text('div','',info);
-          text('h3',names[id],copy);
-          text('p',outside.note(id)||({brian:'If you’re going over there, swing by and get me.',stokes:'I already picked teams.',dante:'I’ve got the ball.',molly:'Can I have my pen back?',sarah:'Just a second.',mandi:'I left a space for you in the picture.',cindy:'I cut yours into triangles.',overton:'Who’s watching that goat?',deputy:'I am.'})[id]||'Here for the last song.',copy);
-          const actions=text('div','');actions.className='six-row';
-          act('Back',()=>people(partyScroll),false,actions);
-          if(playable(id)&&area.leader!==id)act('Lead with '+names[id],()=>{
-            s.lead=id;checkpoint();build();resume();
-          },true,actions).dataset.lead=id;
+          profile(id);
         },playable(id),row);b.dataset.party=id;
       }
       controls.scrollTop=scroll;
@@ -173,6 +197,7 @@ window.FarmSixNameless=(()=>{
         if(key==='back')map();else if(key==='ok')press('action');else{keys.set(source,key);dir();}
         return true;
       }
+      if(key==='back'&&mode==='gear'){gearBack();return true;}
       if(key==='back'&&mode==='sleeve'){people(partyScroll);return true;}
       if(key==='back'&&['friends','map','quiz'].includes(mode)){resume();return true;}
       if(key==='ok'&&next){next();return true;}
@@ -187,13 +212,13 @@ window.FarmSixNameless=(()=>{
         return say([[i===2?'ramya':'jarrod',i===2?'It’s '+day()+'. I wrote it down.':'It moved. Look at the second hand.']],resume);
       }
       if(i===0)return say([
-        ['jarrod','Here’s where the ninth track starts. Listen.'],
-        ['Tape · Jason','Hey, dude. I was just about to call you.'],
+        ['jarrod','Line nine. Listen.'],
+        ['Line nine · Jason','Hey, dude. I was just about to call you.'],
         ['jarrod','You sent me that yesterday.'],
         ['jason','No, I didn’t.'],
-        ['Tape · Jason','What’s a good day for you?'],
+        ['Line nine · Jason','What’s a good day for you?'],
         ['jarrod','Wednesday.'],
-        ['Tape · Jason','What’s a good day for you?'],
+        ['Line nine · Jason','What’s a good day for you?'],
         ['luna','He told you.'],
         ['gpt','It’s only got Jason’s half of the conversation.'],
         ['mei','That’s my camera on the other end of the wire. Maybe it got the other half. Come and look.']
@@ -206,17 +231,17 @@ window.FarmSixNameless=(()=>{
         ['mei','Yes, baby. Show me.']
       ],showPrint);
       if(i===2)return say([
-        ['ramya','It can make a recording ask you a question. It can’t know when somebody else is free.'],
+        ['ramya','It can ask you a question. It won’t wait for the answer.'],
         ['jason','What if they’re busy?'],
         ['jarrod','Then they’ll tell you that.'],
         ['jason','I don’t know why that’s so goddamn hard for me to do.'],
         ['jarrod','I know. Here. I’ll stay with you.']
       ],connect);
       if(i===3)return say([
-        ['gpt','The clock’s going again. It’s playing all the takes at once.'],
-        ['jarrod','One of those is us. The rest are clean copies.'],
+        ['gpt','The clock’s going again. All nine lines lit up at once.'],
+        ['jarrod','One of those is us. The others all said “maybe next time.”'],
         ['jason','How do you tell?'],
-        ['jarrod','Remember the third mic?']
+        ['jarrod','What did we go to court over?']
       ],()=>quiz(0));
       reveal();
     }
@@ -234,7 +259,7 @@ window.FarmSixNameless=(()=>{
     }
     function connect(){
       duet=FarmSixDuet.start({root,button,rehearsal,state:s,save:checkpoint,
-        done(){duet=null;say([['jason',day()+'.'],['jarrod','Did you get that off the tape?'],
+        done(){duet=null;say([['jason',day()+'.'],['jarrod','Did he pick a day for you?'],
           ['jason','No. I had to wait for an answer.'],
           ...(s.duet?.seats?[
             ['luna','How many chairs?'],
@@ -248,7 +273,7 @@ window.FarmSixNameless=(()=>{
       panel('quiz',title+'   ·   '+(k+1)+' / 3');text('p',q);
       choices.forEach((v,i)=>act(v,()=>{
         if(i!==right){
-          fx('scratch');return say([['Tape · Jason','Maybe next time.'],['jarrod',['We had one mic left. I was sitting on it.','Check the little box on the poster.','We’d never even had a phone call.'][k]]],()=>quiz(k));
+          fx('scratch');return say([['Line nine · Jason','Maybe next time.'],['jarrod',['It opened and shut all by itself.','Dude, who else would’ve paid to see that?','We’d never even had a phone call.'][k]]],()=>quiz(k));
         }
         fx('note',[52,55,59][k]);say([['jason',answer]],()=>k<2?quiz(k+1):advance());
       },false));
@@ -257,16 +282,16 @@ window.FarmSixNameless=(()=>{
       cinema=FarmSixAscension.stage(args.d,drawHero,tracks);
       score.cue('ben');clue=0;
       say([
-        ['Tape · Jason','Sorry, dude. Can we do it next week?'],
+        ['Line nine · Jason','Sorry, dude. Can we do it next week?'],
         ['jason','I didn’t say that.'],
         ['jarrod','I know. You say “Hey, man” when you’re about to cancel.'],
-        ['Tape · Jason','Hey, man.','',.58],
+        ['Line nine · Jason','Hey, man.','',.58],
         ['jarrod','Unplug it.'],
         ['mei','I did.','',.4],
         ['luna','Daddy, why’s your mouth still talking in there?'],
-        ['The Nameless','Because he’s busy. You wanted to play with him. Now he can do both.'],
+        ['Modernity','Because he’s busy. You wanted to play with him. Now he can do both.'],
         ['jason','Lulu. Come sit up here with me.'],
-        ['Tape · Jason','Lulu. Come sit up here with me.','',.48],
+        ['Line nine · Jason','Lulu. Come sit up here with me.','',.48],
         ['luna','There’s no lap.'],
         ['ramya','Jarrod, leave it running. Every time it uses his voice, it sends a copy somewhere.'],
         ['jarrod','Where?'],
@@ -285,16 +310,25 @@ window.FarmSixNameless=(()=>{
         ['jarrod','Netan… yahu.','silence',.42,5],
         ['mei','Why did the music stop?'],
         ['gpt','He picked up.','',.75,6],
-        ['The Nameless','I can hear you, gentlemen.'],
+        ['Modernity','I can hear you, gentlemen.'],
+        ['jarrod','Modernity? Dude, I thought we killed you at the mall.'],
+        ['Modernity','You killed Jeffrey Epstein.'],
+        ['jason','His badge said Modernity.'],
+        ['Modernity','It’s a title.','',.5],
+        ['jarrod','Oh. Shit. Whose shift is it?'],
+        ['jason','Netanyahu? Didn’t they vote you out?'],
+        ['Modernity','Ha.','',.38,'scoff'],
+        ['Modernity','Ha ha ha ha ha!','',.42,'cackle'],
+        ['Modernity','Oh, you poor, ignorant child. You still think voting matters?','',.6],
         ['jarrod','Give me my friend back.'],
-        ['The Nameless','Of course. Which year would you like him from?','',.5],
+        ['Modernity','Of course. Which year would you like him from?','',.5],
         ['jarrod','Dude.','',.52],
         ['jason','Yeah?'],
-        ['jarrod','Remember how you came in a beat late?'],
-        ['jason','Yeah.'],
-        ['jarrod','Do it again.','',.42]
+        ['jarrod','What year is it?'],
+        ['jason','I have no fucking idea.'],
+        ['jarrod','That one.','',.42]
       ],()=>{
-        panel('mask','The ninth track');
+        panel('mask','The other Friday');
         waitForAudio=entranceTime=0;score.cue('wing',true);
         const skip=act('Skip entrance',title);
         skip.dataset.skipEntrance='';
@@ -303,21 +337,29 @@ window.FarmSixNameless=(()=>{
     function title(){
       if(mode!=='mask')return;
       score.hold?.('wing',false);
-      panel('title','The ninth track');fx('impact');
+      panel('title','The other Friday');fx('impact');
       text('h3','BENJAMIN NETANYAHU');
       text('blockquote','“I can give you every afternoon you ever spent together.”');
       next=launch;
       act('We’re already using this one.',launch);
     }
+    function retry(){
+      panel('retry','The other Friday');
+      text('p','Jarrod   ·   Brace when you see the big one coming. Then hit him back.');
+      const row=text('div','');row.className='six-row';
+      act('Try again',launch,true,row);
+      if(args.equipment)act('Change gear',outfit,false,row);
+      act('Save & leave',leave,false,row);
+    }
     function launch(){startFight();}
     function startFight(file){
       cinema?.stop();cinema=null;
-      panel('fight','The ninth track');
+      panel('fight','The other Friday');
       if(file?.stage==='won')score.cue('silence');
       else if(file)score.cue('wing',false,file.music);
       else score.cue('wing');
       // A chosen walking lead takes the first turn, without moving or
-      // replacing any of the eight recordings in the save.
+      // replacing any of the eight callers in the save.
       const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
       battle=FarmSixFinal.start({...args,party:order,preview:rehearsal?s.preview:null,
         playback:rehearsal&&s.playback===true,resume:file,
@@ -326,9 +368,7 @@ window.FarmSixNameless=(()=>{
           battle=null;delete s.finale;s.step=5;checkpoint();finish();
         },
         lose(){
-          battle=null;delete s.finale;score.cue('lost');panel('retry','Side B');
-          text('p','Jarrod   ·   Brace when you see the big one coming. Then wait a beat and play it back at him.');
-          act('Count us in',launch);act('Save & leave',leave,false);
+          battle=null;delete s.finale;score.cue('lost');retry();
         }});
     }
     function finish(){
@@ -340,7 +380,7 @@ window.FarmSixNameless=(()=>{
         ['jarrod','You’re still here.'],
         ['mei','Bunny. He’s sitting right next to you.'],
         ['luna','Daddy. You can hang up now.'],
-        ['ramya','Jarrod. Turn off the third mic. I can hear that damn chair twice.'],
+        ['ramya','I heard that chair squeak once. Mei, how many pictures did you get?'],
         ['mei','Wait. Look at the picture.'],
         ['jarrod','There she is. Right between us.','home',.55],
         ['jason','I used to ride my bike over here and leave it in the yard.'],
@@ -366,7 +406,7 @@ window.FarmSixNameless=(()=>{
         ['jason','What do I write?'],
         ['luna','Where to bring you back.']
       ],()=>{
-        panel('return',day()+' · Side B');
+        panel('return',day()+' · The other Friday');
         for(const line of sticker(day(),s.duet?.seats))text('p',line);
         act('Put the sticker on',()=>{stop();done();});
       },'home');
@@ -506,8 +546,11 @@ window.FarmSixNameless=(()=>{
           for(let j=0;j<9;j++)r(x-5+4*(j%3),y-15+floor(j/3)*4,3,2,color);
           r(x-6,y-28,12,3,mint);r(x-6,y-27,3,4,mint);r(x+3,y-27,3,4,mint);
         }else{
-          r(x-19,y-28,38,23,ink);r(x-17,y-26,34,19,copper);
-          for(let u of [-8,8]){e(x+u,y-17,6,6,ink);e(x+u,y-17,3,3,white);}
+          r(x-15,y-27,30,24,ink);r(x-13,y-25,26,20,copper);
+          e(x,y-15,8,8,ink);e(x,y-15,4,4,honey);
+          const lift=round(2*sin(13*t));
+          r(x-16,y-33+lift,32,4,mint);
+          for(const v of [-16,8])r(x+v,y-30+lift,8,5,mint);
         }
         r(x-40,y-51,80,14,ink);d.fillStyle=color;d.fillText(stations[i],x,y-41,76);
         if(i===s.step)e(x,y+7+2*sin(t*3),3,2,honey);
@@ -523,7 +566,7 @@ window.FarmSixNameless=(()=>{
     else if(!s.intro&&s.step===0){
       score.cue('hall');say(intro,()=>{s.intro=true;checkpoint();resume();});
     }else resume();
-    return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(battle)battle.skipShot();else if(next)next();},
+    return {draw,input,idle,stop,tap(x,y){if(mode==='walk')walk.tap(x,y);else if(battle)battle.tap(x,y);else if(next)next();},
       snapshot(){
         if(walk)s.xy=walk.position();
         if(battle&&!rehearsal)s.finale=battle.snapshot();

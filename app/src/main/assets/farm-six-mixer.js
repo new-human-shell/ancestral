@@ -1,40 +1,18 @@
-/* Spring rehearsal. All three mics share a transport. Solo changes the
-   headphones, mute changes what goes on the tape. */
+/* Stage lighting. The two witnesses need their spots. The red light
+   triggers the automatic door, so it has to stay off. */
 'use strict';
 window.FarmSixMixer=(()=>{
   const ink='#121827',panel='#324158',edge='#708aa2',black='#0d1521',steel='#a9c1c9',
     paper='#fff4cd',gold='#ffc669',red='#ff7666',mint='#8ef4be',ice='#87d7fa';
-  const tracks=['Guitar','Drums','Chair'],colors=[gold,ice,red];
-  const strings=[52,null,55,null,57,null,55,null,52,null,55,null,59,null,57,null,
-    55,null,57,null,59,57,55,null,57,null,55,null,52,null,null,null];
+  const tracks=['Jason','Jarrod','Door'],colors=[gold,ice,red];
   const beat=.245,round=Math.round;
   const center=i=>68+108*i;
 
   function emblem({box,r,line,e},i,x,y){
-    if(i===0){
-      e(x-7,y+3,8,7,ink);e(x-7,y+3,7,6,'#e47949');
-      e(x,y,6,5,ink);e(x,y,5,4,'#ec9866');
-      line(x-4,y+2,x+11,y-8,ink,3);line(x-4,y+2,x+11,y-8,gold);
-      box(x+10,y-10,6,5,'#e58159',ink,gold);e(x-5,y+3,3,3,ink);
-      r(x-11,y,2,2,paper);
-    }else if(i===1){
-      e(x,y+7,11,3,ink);box(x-10,y-1,21,10,'#287994',ink);
-      for(const u of [-7,-2,4,7])r(x+u,y+1,1,6,ice);
-      e(x,y-1,10,4,ink);e(x,y-1,9,3,paper);
-      for(const dir of [-1,1]){
-        line(x+dir*2,y,x-dir*13,y-10,ink,3);
-        line(x+dir*2+1,y+1,x-dir*13+1,y-9,gold);
-      }
-    }else{
-      for(const u of [-8,7]){
-        line(x+u,y+2,x+u-1,y+9,ink,3);
-        line(x+u+1,y+2,x+u,y+9,steel);
-        line(x+u+4,y-8,x+u+3,y+6,steel);
-      }
-      box(x-6,y-11,20,8,'#e69159',ink,'#ffce80');
-      box(x-10,y-2,21,6,'#ce6847',ink,'#ffa06f');
-      line(x-9,y-3,x-6,y-5,paper);
-    }
+    const c=colors[i];
+    box(x-10,y-9,20,13,'#425765',ink,steel);
+    r(x-4,y-12,8,3,ink);r(x-12,y-7,3,7,steel);r(x+9,y-7,3,7,steel);
+    e(x,y,8,8,ink);e(x,y,6,6,c);e(x-2,y-2,2,2,paper);
   }
 
   function chassis(){
@@ -91,18 +69,18 @@ window.FarmSixMixer=(()=>{
       b.style.flex='1 1 0';b.style.paddingInline='2px';b.dataset.mute=i+1;return b;
     });
     const solos=tracks.map((name,i)=>{
-      const b=make(audition,'Solo '+(i+1),()=>{
+      const b=make(audition,'Test '+(i+1),()=>{
         if(closed)return;
         solo=solo===i?-1:i;listen();
       });
-      b.setAttribute('aria-label','Solo '+name);b.dataset.solo=i+1;return b;
+      b.setAttribute('aria-label','Test '+name);b.dataset.solo=i+1;return b;
     });
     const back=make(footer,'Back',()=>exit(leave));
-    const finish=make(footer,'Keep this take',()=>{if(ready())exit(done);});
+    const finish=make(footer,'Lights set',()=>{if(ready())exit(done);});
     back.dataset.mixBack='';finish.dataset.mixDone='';
     function refresh(){
       tracks.forEach((name,i)=>{
-        const action=muted[i]?'Unmute':'Mute';
+        const action=muted[i]?'On':'Off';
         mute[i].textContent=action+' '+(i+1);
         mute[i].setAttribute('aria-label',action+' '+name);
         mute[i].setAttribute('aria-pressed',String(muted[i]));
@@ -124,11 +102,11 @@ window.FarmSixMixer=(()=>{
       level[i]=volume;fx(effect,n);
     }
     function play(n){
-      const note=strings[n%strings.length],k=n%8;
-      if(note!==null)strike(0,'jam-guitar',note,.8);
-      if(k%2===0)strike(1,'jam-kit',k/2,k===0?.92:.74);
-      if(n%16===15)strike(1,'jam-tom',55,.89);
-      if(n%16===1||n%16===12)strike(2,'jam-chair',61,1);
+      // Each lamp has a separate test cue, including a door motor.
+      const i=n%12;
+      if(i===0)strike(0,'step',0,.8);
+      if(i===4)strike(1,'click',0,.85);
+      if(i===8)strike(2,'rattle',0,1);
     }
 
     // The faders are two-position switches. Their full travel is usable
@@ -167,7 +145,7 @@ window.FarmSixMixer=(()=>{
       if(n!==step){step=n;play(n);}
       ctx.drawImage(base,0,0);
       const {r,box,text}=art;
-      const label=solo>=0?'SOLO   '+tracks[solo].toUpperCase():ready()?'READY TO TAPE':'KEEP THE GUITAR AND DRUMS';
+      const label=solo>=0?'TEST   '+tracks[solo].toUpperCase():ready()?'DOOR SENSOR CLEAR':'LEAVE THE DOOR DARK';
       text(157,12,label,ready()?mint:gold,2);
       for(let i=0;i<8;i++)r(277+i*7,13,5,7,n%8===i?gold:panel);
       for(let i=0;i<3;i++){
@@ -180,8 +158,8 @@ window.FarmSixMixer=(()=>{
         r(x-4,y-5,36,19,ink);box(x-6,y-9,37,19,'#7a92a5',black,steel);
         r(x-5,y-7,35,5,'#d2e3dd');r(x-5,y-1,35,3,ink);r(x-4,y,33,1,color);
         r(x-4,y+5,33,1,edge);
-        const status=solo===i?'SOLO':!live(i)?'MUTED':i===2&&peak>12?'CLIP':'LIVE';
-        const light=status==='SOLO'?gold:status==='MUTED'?steel:status==='CLIP'?red:mint;
+        const status=solo===i?'TEST':!live(i)?'OFF':i===2&&peak>12?'OPEN':'ON';
+        const light=status==='TEST'?gold:status==='OFF'?steel:status==='OPEN'?red:mint;
         box(x-43,168,87,17,black,ink);r(x-35,174,5,5,light);
         text(x+4,172,status,light,2);
       }

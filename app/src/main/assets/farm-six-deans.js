@@ -10,12 +10,12 @@ window.FarmSixDeans=(()=>{
   }
   // Stable encounter numbers follow Miss Trainer. These aren't yearbook staff.
   appoint(54,'boone','App State','The Dean','#353043','#ffc63a','Duck Pond Hold','Mountain of Forms',
-    'I can hear a duck on that recording. Where’s his release?',
+    'I can hear a duck on that call. Where’s his release?',
     'How do I get a duck to sign a release?',
     'I’d suggest a little bread. Blue ink, please.',
     'Oh, for God’s sake. He’s tenured. He can do whatever he wants.');
   appoint(55,'river','Cape Fear','The Bursar','#1c517d','#5ccfee','Overdraft','Past Due',
-    'There’s a replacement fee for that tape.',
+    'There’s a replacement fee for that pass.',
     'It’s right here.',
     'Yes. We’ll have to replace it when you take it.',
     'Keep the receipt. It’s the only copy I have.');
@@ -25,8 +25,8 @@ window.FarmSixDeans=(()=>{
     'I had to get the envelope open, Mei.',
     'I’ll walk this one up myself. Where’s my leash?');
   appoint(57,'ucsb','UC Santa Barbara','The Provost','#244881','#ffd24a','Noise Complaint','Rope Them In',
-    'I have six complaints about the bells on your tape.',
-    'I paused it two minutes ago. That’s the tower.',
+    'I have six complaints about the bells on your line.',
+    'I hung up two minutes ago. That’s the tower.',
     'Then turn the tower down.',
     'All right. I’ll have a word with the tower.');
   appoint(58,'waterloo','Waterloo','The Chancellor','#242436','#ffca36','Prerequisite','Stack Overflow',
@@ -35,7 +35,7 @@ window.FarmSixDeans=(()=>{
     'I’ve been using this system since before you were born.',
     'Oh. The little wheel.');
   appoint(59,'chapel','Chapel Hill','The Comptroller','#4585bb','#bce5ff','Late Fee','Charge Again',
-    'That reel is nineteen years overdue.',
+    'That book is nineteen years overdue.',
     'Read the name on the checkout slip.',
     'It’s in Latin. It’ll take a minute.',
     'That’s my signature.');
@@ -76,7 +76,7 @@ window.FarmSixDeans=(()=>{
     'I’d like to offer you my sincerest.');
   // Extra stops from the directory. These hearings don't assign new terms.
   appoint(67,'alberta','Alberta','The Governor','#155344','#ffc942','Cold Storage','Early Thaw',
-    'No tapes leave winter storage until the thaw.',
+    'No files leave winter storage until the thaw.',
     'You’re sitting on the radiator.',
     'I’m the official thermometer.',
     'There. I can feel my toes. It’s spring.');
@@ -87,10 +87,10 @@ window.FarmSixDeans=(()=>{
     'I’ll change the sign. As soon as it gets dark.');
   // A fictional heron in surgical scrubs.
   appoint(69,'musc','MUSC','Chief of Staff','#214879','#80dfd4','Pulse Check','Grand Rounds',
-    'I’m afraid your tape has no pulse.',
-    'Try pressing Play.',
+    'I’m afraid your phone has no pulse.',
+    'Try pressing Redial.',
     'Stand back. I’ve done this before.',
-    'Steady rhythm. Four beats to a bar. Discharged.');
+    'Dial tone. Discharged.');
 
   // [HP, recovery, first hit, delay, reply, delay]. A quick clerk collects
   // twice, a slow one holds you up. Always leave time to return the stamp.

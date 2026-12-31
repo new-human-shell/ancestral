@@ -48,7 +48,7 @@ window.FarmHometown=(()=>{
     const ask=(label,line)=>[label,()=>say(line),'ask'];
     function play(){
       const m=FarmHomeMusic,q=m.piece(12,.22,'Cape Fear');
-      // The phrase on Bryan's college tape, E G G E G E G.
+      // Bryan's guitar line, E G G E G E G.
       [2,5,5,2,5,2,5].forEach((note,i)=>m.put(q,i+Math.floor(i/2),note,'guitar',2,.45));
       const card=say('Right there. That pause after the second note. Jarrod always comes in there.',[
         ['Play it again',play,'play']]);
@@ -69,8 +69,8 @@ window.FarmHometown=(()=>{
         ['Let’s check',()=>say('My thumb. Then about eight seconds of the river. Okay. Will you film the next one?',[
           ['Hand me the camera',()=>say('Did you get the board in it? Oh, man. That’s going in the video.'),'film']]),'check'],
         ask('How long have you been skating?','I was skating back when I was at East Carolina. I still forget to check the camera.')]);
-      case 'jarrod':return say('We’re supposed to record eight bars for music class. We’ve got seven we like.',[
-        ask('Can I hear it?','Bryan’s got the tape. He’s right over there.')]);
+      case 'jarrod':return say('Is the soda machine downstairs working?',[
+        ask('Yeah. Why?','Bryan and I each put in a dollar. The one upstairs just thanked us twice.')]);
       case 'sheila':return say('I keep thinking I’ve got time to walk down to the water between classes.',[
         ask('Do you?','If I walk fast enough. Come on.')]);
       case 'mullis':return say('Hey, I’m Jason. Is this the line for the bookstore?',[

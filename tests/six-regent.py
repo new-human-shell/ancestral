@@ -1,0 +1,73 @@
+"""Run the real 3D renderer and its no-WebGL path against the shipped painting."""
+from base64 import b64encode
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ASSETS = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
+
+
+def run(browser):
+    page = browser.new_page()
+    page.add_script_tag(content=(ASSETS / 'farm-six-regent.js').read_text())
+    src = 'data:image/webp;base64,' + b64encode((ASSETS / 'art/side-b-regent.webp').read_bytes()).decode()
+    counts = page.evaluate("""async src=>{
+        const img = new Image();
+        img.src = src;
+        await img.decode();
+        const c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+        const w=c.canvas.width=352,h=c.canvas.height=502;
+        const check=(ok,label)=>{if(!ok)throw Error(label)};
+        const draw=opts=>{
+          c.clearRect(0,0,w,h);
+          const mesh=FarmSixRegent.draw(c,w,h,{t:1,...opts},img);
+          check(mesh&&mesh.joints>=36&&mesh.triangles>10000,'No articulated 3D mesh');
+          const rgba=c.getImageData(0,0,w,h).data;
+          let covered=0,hash=0;
+          for(let i=0;i<rgba.length;i+=4)if(rgba[i+3]){
+            covered++;hash=(hash*31+rgba[i]+2*rgba[i+1]+3*rgba[i+2])>>>0;
+          }
+          check(covered>4200,'Missing silhouette '+JSON.stringify(opts));
+          return {...mesh,hash};
+        };
+        const a=draw({}),profile=draw({orbit:Math.PI/2}),back=draw({orbit:Math.PI});
+        check(new Set([a.hash,profile.hash,back.hash]).size===3,'One view repeated');
+        const delta=(m,n,key,other,p)=>{
+          const displacement=pose=>{
+            const x=pose.project(key,p),y=pose.project(other,p);
+            return x.map((v,i)=>v-y[i]);
+          };
+          const u=displacement(m),v=displacement(n);
+          return Math.hypot(u[0]-v[0],u[1]-v[1]);
+        };
+        const b=draw({t:2.1});
+        check(delta(a,b,'head','body',[0,70,120])>1,'Head locked to chest');
+        check(delta(a,b,'fan1.2','waist',[339,1000,30])>1,'Plumage locked');
+        const punch=draw({shot:{enemy:true,p:.64,threat:{kind:'physical'}}});
+        check(delta(a,punch,'finger-1.3','hand-1',[-490,140,292])>2,'Fist did not close');
+        const spell=draw({cast:.8});
+        check(delta(a,spell,'hand1','body',[485,201,250])>5,'Cast did not lift arm');
+        const later=draw({late:true,hp:1,total:1012});
+        check(later.hash!==a.hash && later.project('hour11',[0,0,0]).every(Number.isFinite),'Missing phase II');
+        FarmSixRegent.park();
+        check(draw({}).hash===a.hash,'Restoring the renderer changed the pose');
+        return [a.joints,a.triangles];
+    }""", src)
+    page.close()
+    page = browser.new_page()
+    page.evaluate("""()=>{
+        const get=HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext=function(kind,...a){
+          return kind.includes('webgl') ? null : get.call(this,kind,...a);
+        };
+    }""")
+    page.add_script_tag(content=(ASSETS / 'farm-six-regent.js').read_text())
+    assert page.evaluate("FarmSixRegent.draw(null,352,216,{},null)===null")
+    page.close()
+    print('PASS 3D views, breathing, grasp, spell, phase II, resume and no WebGL:', *counts)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+            args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader']) as b:
+        run(b)

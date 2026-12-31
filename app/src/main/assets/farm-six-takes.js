@@ -13,8 +13,8 @@ window.FarmSixTakes=(()=>{
   const slots=bars.map(bar=>[...bar].flatMap((key,i)=>key==='-'?[]:[i]));
   const breaks=[
     'Jarrod  ·  “That’s it. Play that back.”',
-    'Jason  ·  “You still do that little fill.”',
-    'Jarrod  ·  “Do you remember how we ended it?”'
+    'Jarrod  ·  “Keep that little fill.”',
+    'Jarrod  ·  “One more pass at the ending.”'
   ];
   const beat=.54,tempo=.32;
   const ink='#111827',night='#1d2737',shadow='#131926',silver='#8ea6b1',
@@ -145,7 +145,7 @@ window.FarmSixTakes=(()=>{
       if(closed)return;
       const listenNow=mode==='listen',record=mode==='record',saved=mode==='saved';
       title.textContent=complete()?'Wednesday  ·  Full mix':phase();
-      if(mode==='ready')prompt.textContent='Jarrod taps a phrase. Play it back on guitar. Skip the dashes.';
+      if(mode==='ready')prompt.textContent='Play as Jarrod. Repeat the guitar part. Skip the dashes.';
       if(listenNow)prompt.textContent='Jarrod  ·  '+bars[index].split('').join('  ');
       if(record){
         const notes=hits().slice(position).map(i=>bars[index][i]).join(' ');
@@ -155,8 +155,8 @@ window.FarmSixTakes=(()=>{
       }
       if(saved)prompt.textContent=index%4===3?breaks[part()]:
         'Take saved. '+(tracked&&inTime===tracked?'Right on the beat.':'Hear the mix or keep going.');
-      if(mode==='preview')prompt.textContent='Jarrod on drums. Jason on guitar.';
-      if(complete())prompt.textContent=mode==='mix'?'Jason on guitar  ·  Jarrod on drums':
+      if(mode==='preview')prompt.textContent='Jarrod checks his guitar part.';
+      if(complete())prompt.textContent=mode==='mix'?'Jarrod on guitar and drums':
         'Jarrod  ·  “Make me a copy.”  '+clean+' of '+total+' notes on the first try.';
       guide.hidden=!(listenNow||record||mode==='ready');
       guide.textContent=assisted?'Guide on':'Guide';

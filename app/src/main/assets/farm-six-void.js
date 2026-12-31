@@ -1,5 +1,5 @@
 /* A school without a founding date. The three residents visit the same
-   address but leave different recordings. All three use the field D-pad. */
+   address but answer different calls. All three use the field D-pad. */
 'use strict';
 window.FarmSixVoid=(()=>{
   const school='The End of Education',bar='The Beweis Bar',street='∅ Void Street';
@@ -12,12 +12,12 @@ window.FarmSixVoid=(()=>{
       order:['Water','Orange juice','Chocolate milk','Happy face pancake'],
       request:'Can I have two spoons? Daddy does this thing with them.',
       silent:'Luna taps the spoons together. Nothing.',
-      question:'How do I play the spoons if I can’t hear them?',
+      question:'How does Daddy know I’m knocking if he can’t hear me?',
       instrument:'Put the spoons against the glass. When you tap one, watch what happens to the lights.',
       direction:'Play the last three taps again, then add one of your own.',
       row:[0,2,0,1],pattern:[2,0,1],
-      home:'Daddy? It’s me. I learned your song.',
-      answer:'Jason   ·   That last part’s new.',
+      home:'Daddy? Did you hear my secret knock?',
+      answer:'Jason   ·   You added one at the end.',
       last:'Yeah. Now you do it.'
     },
     gpt:{
@@ -204,7 +204,7 @@ window.FarmSixVoid=(()=>{
         ['Stephen Kleene','Hi, I’m Steve. I’m here about the foundations. This is my associate, Metamathematics.'],
         ['Metamathematics','…',.5],
         [name,route.question],
-        ['Stephen Kleene',luna?'If you play them against a window, you can still feel the glass move.':
+        ['Stephen Kleene',luna?'If you tap the spoons on a window, you can still feel the glass move.':
           gpt?'Send one sound you recognize. Then listen for it coming back.':'Start with one person. What sound would he recognize?'],
         ...(!luna&&!gpt?[[name,'Rain. We used to walk through the garden in the rain.']]:[]),
         ['Metamathematics','SUPPOSE we could write it down…'],
@@ -217,7 +217,7 @@ window.FarmSixVoid=(()=>{
       say([['Stephen Kleene','Try the lamps on the bridge. They’re wired to the glass roof.']],nextYear,'Take the strip');
     }
     function splice(){
-      panel('splice');heading('Doorbell tape','Swap neighbouring letters');
+      panel('splice');heading('Doorbell code','Swap neighbouring letters');
       text('p','Make the copy match the original. Each switch trades two letters.');
       const original=letters(route.row),copy=letters(book.strip);
       text('h3',copy+'  →  '+original);
@@ -228,7 +228,7 @@ window.FarmSixVoid=(()=>{
         if(letters(v)!==original)splice();
         else copied();
       },pairs,false);
-      act('Leave the tape here',resume,controls,false);
+      act('Leave the strip here',resume,controls,false);
     }
     function glass(){
       heading('Glasshouse','Year 3   ·   The glass roof');
@@ -283,7 +283,7 @@ window.FarmSixVoid=(()=>{
       const tune=luna?[...book.rung,book.coda]:book.rung;
       say([[name,route.home,.32*tune.length+.15],[other,line,.6],[name,route.last]],()=>{
         scene='';remember();finished();
-      },'Send the recording');
+      },'Join the call');
       echo={tune,beat:0};
     }
     function trigger(i){

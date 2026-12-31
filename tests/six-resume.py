@@ -84,6 +84,9 @@ def run(browser):
                   if(JSON.stringify(game.inspect())!==JSON.stringify(s))throw Error('Different '+key);
                 }
                 if(s.stage==='copy'&&s.missing==='jarrod'&&!checked.has('loop'))pick('[data-final=answer-0]');
+                // The pilot may otherwise block Maxwell's invoice or destroy him first.
+                else if(s.stage==='choice'&&!checked.has('fee')&&s.adds.typesetter&&s.threat.key==='academic')
+                  pick('[data-final=strike]');
                 else sixFinalPilot();
                 tick(3);
               }

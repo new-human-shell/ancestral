@@ -11,8 +11,17 @@
 }
 #modal .sb-panel[data-final-stage] {--sb-sky:#8ddfe6;--sb-paper:#fff1c2;gap:3px}
 #modal .sb-panel[data-final-stage] .sb-team>div {background:#211c40;box-shadow:inset 0 0 0 1px #5a5885}
-#modal .sb-panel[data-final-stage] .sb-team>div:nth-child(3) em{background:#ff9e77}
-#modal .sb-panel[data-final-stage] .sb-team>div:nth-child(2) em{background:#ffda76}
+#modal .sb-panel[data-final-stage] .sb-team .sb-now{background:#5f402c;box-shadow:inset 0 0 0 1px #ffd576}
+#modal .sb-panel .sb-team .sf-bond{color:#ffda76}
+.sb-team .sf-bond i{grid-column:1/-1;height:5px;mask:repeating-linear-gradient(90deg,#000 0 15%,transparent 15% 16.667%)}
+.sb-team .sf-bond em{background:#ffda76}
+#modal .sb-panel[data-final-stage] .sb-actions button{font-size:clamp(14px,5cqi,20px)}
+#modal .sb-panel[data-final-stage] .sb-actions button[data-act-six=pair]{background:linear-gradient(#2f6473,#173447)}
+#modal .sb-panel[data-final-stage] .sb-actions button[data-act-six=solo]{background:linear-gradient(#694883,#3d2353)}
+#modal .sb-panel[data-final-stage] button[data-cancel]{min-height:24px}
+#modal .sb-panel[data-final-stage] .sb-team>div{padding-block:1px}
+#modal .sb-panel[data-final-stage] .sb-actions,
+#modal .sb-panel[data-final-stage] .sb-team{row-gap:2px}
 #modal .sb-panel[data-final-stage] .sb-threat {background:#452447;color:#ffe3cc}
 #modal .sb-panel[data-final-stage] button {
   border:1px solid #8686bb;background:linear-gradient(#373681,#1c1d50);box-shadow:inset 0 -3px #101033;
@@ -84,4 +93,21 @@
 }
 #modal .six-chapters button[data-chapter=octet] {
   grid-column:1/-1;background:#183844;color:#ffdd91;border-color:#c39e67;
+}
+
+/* The phone deck has 166 CSS pixels of useable height on compact devices.
+   Keep the six controls still during short attacks and party selection. */
+#modal .sb-panel[data-final-stage]{gap:2px}
+#modal .sb-panel[data-final-stage] .sb-team>div{line-height:13px;row-gap:0;padding-block:1px}
+#modal .sb-panel[data-final-stage] .sb-threat{
+  min-height:24px;line-height:1.04;font-size:clamp(10.5px,3.36cqi,12px)
+}
+#modal .sb-panel[data-final-stage] .sb-actions button{line-height:1.02}
+#modal .sb-panel[data-final-stage] .sb-actions .sb-tip{
+  font-size:clamp(9.5px,3cqi,12px);line-height:1.06
+}
+#modal .sb-panel[data-final-stage] [data-act-six=target]:enabled {color:#ffdc92}
+#modal .sb-panel[data-final-stage] .sb-team .sb-now span{color:#fff8e2}
+@container (width > 340px) {
+  #modal .sb-panel[data-final-stage] .sb-team>div{font-size:17px}
 }

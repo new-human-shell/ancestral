@@ -1,4 +1,4 @@
-"""Traverse the cartridge, eight recordings and final battle on a phone."""
+"""Traverse the cartridge, eight calls and final battle on a phone."""
 from pathlib import Path
 import os
 import runpy
@@ -22,13 +22,13 @@ def real_clock_script(source):
         source=source[:start]+"""      // Real RAF and setTimeout: time advances at wall-clock speed.
       window.timeStep=async(dt=50)=>{await new Promise(resolve=>setTimeout(resolve,dt));};
 """+source[end:]
-        for function in ('dialogue','navigate','combat','playPoint'):
+        for function in ('navigate','combat'):
             source=source.replace('window.'+function+'=','window.'+function+'=async ')
         source=source.replace('heard.push(text);','if(heard.at(-1)!==text)heard.push(text);')
         source=source.replace('          const idx=0;',"""          // Wait for each common typewriter box exactly as a reader would.
           for(let j=0;j<400&&CSS.highlights?.has('farm-unread');j++)await new Promise(r=>setTimeout(r,50));
           const idx=0;""")
-    source=re.sub(r'\b(timeStep|dialogue|combat|navigate|playPoint)\(',r'await \1(',source)
+    source=re.sub(r'(?<!await )\b(timeStep|dialogue|combat|navigate|playPoint)\(',r'await \1(',source)
     if 'await ' in source:
         source=re.sub(r'^(\s*)(?=\(\)\s*=>|[ni]\s*=>)',r'\1async ',source,count=1)
     return source
@@ -45,7 +45,7 @@ def exercise(browser):
     p.evaluate(Path(__file__).with_name('six-path-driver.js').read_text())
     for name in ('college','void','final','nameless'):
         p.evaluate(Path(__file__).with_name('six-'+name+'-driver.js').read_text())
-    ev("""() => {
+    ev("""async () => {
       // Contacts and real photos have their own isolated tests. Play the
       // remaining game with the normal save and no outbound actions.
       const origin=FarmSixNameless.start;
@@ -80,8 +80,11 @@ def exercise(browser):
       };
       window.role=()=>modal.querySelector('.six-game').dataset.six;
       window.heard=[];
-      window.dialogue=()=>{
+      window.dialogue=async()=>{
         for(let i=0;i<38000;i++){
+          // A single stop can cover every campus and the entire finale.
+          // Yield to the compositor without advancing the simulated clock.
+          if(i&&i%60===0)await scheduler.yield();
           const text=modal.innerText;heard.push(text);
           if(role()==='field'||role()==='battle'||text.includes('A good Wednesday'))return;
           if(['reveal','stretch','storm','rift','record','montage'].includes(role())){
@@ -148,12 +151,11 @@ def exercise(browser):
             continue;
           }
           if(role()==='jam'){
-            for(const note of ['E','G','B','A']){
-              pick('[data-jam-note="'+note+'"]');timeStep();
+            for(const key of [0,1,3,2]){
+              pick('[data-door-move="'+key+'"]');timeStep();
             }
-            for(let j=0;j<64;j++)timeStep();
-            if(!modal.innerText.includes('Do another one.'))throw Error('Missing reply: '+modal.innerText);
-            pick('[data-jam-mode]');pick('[data-jam-note="D"]');pick('[data-jam-done]');
+            if(!modal.innerText.includes('Objection.'))throw Error(modal.innerText);
+            pick('[data-door-done]');
             continue;
           }
           if(text.includes('YHWH joined the party')){
@@ -209,11 +211,11 @@ def exercise(browser):
         }
         if(role()==='battle'||modal.innerText.includes('Time slips'))throw Error('battle incomplete '+modal.innerText);
       };
-      window.playPoint=i=>{
+      window.playPoint=async i=>{
         for(let j=0;j<16;j++){
           const prev=FarmLife.get('sixFeetApart'),id=10*prev.map+i;
-          navigate(i);dialogue();
-          for(let k=0;k<44&&role()==='battle';k++){combat();dialogue();}
+          navigate(i);await dialogue();
+          for(let k=0;k<44&&role()==='battle';k++){combat();await dialogue();}
           // The save journal captures the rendered checkpoint on its
           // next frame; it does not commit hidden snapshots on clicks.
           timeStep();
@@ -231,15 +233,15 @@ def exercise(browser):
       optIn.click();timeStep();
       if(FarmSixProgress.preference()!==true||!FarmSixProgress.entries()[0]?.thumb)
         throw Error('Missing opted-in opening checkpoint');
-      dialogue();
+      await dialogue();
     }""")
     assert not errors,errors
     for i in [10,11,10]:
-        ev("""n=>{
+        ev("""async n=>{
           for(let i=0;i<8;i++){
             const old=[...FarmLife.get('sixFeetApart').done];
-            navigate(n);dialogue();
-            if(role()==='battle'){combat();dialogue();continue;}
+            navigate(n);await dialogue();
+            if(role()==='battle'){combat();await dialogue();continue;}
             if(JSON.stringify(old)!==JSON.stringify(FarmLife.get('sixFeetApart').done))throw Error('Officer changed progress');
             return;
           }
@@ -275,7 +277,7 @@ def exercise(browser):
     dialogue = heard.replace('Yuzheng Sun · Civil engineering','')
     assert all(name not in dialogue for name in ['Bryan Keller','Judy Staub','Jing Lin','Yuzheng Sun'])
     assert 'Do I know you?' not in heard and 'backpack' not in heard and 'late bus' not in heard.lower()
-    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play a few bars', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'It starts on E.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
+    for phrase in ['Officer Overton', 'goat in there', 'Officer What’s-Her-Face', 'Bryan','Sup, dudes.', 'Molly', 'Sarah', 'Stokes', 'best friend for a brother', 'Call Jarrod', 'I said I’d call.', 'Play The Door', 'Les Bien','French word for','I’m GPT','kill Jason','Sunflower seeds','Which man?', 'wrong with Moses','Jeffrey Epstein?', 'Ghislaine Maxwell', 'Permission to hit the witness.', 'Uncle Jarrod','drop off at Roland Grise?', 'I got it from you.']:
         assert phrase in heard,phrase
     result=ev("FarmLife.get('sixFeetApart')")
     saves=ev("FarmSixProgress.entries().map(e=>({kind:e.kind,at:e.at,thumb:e.thumb?.slice(0,23)}))")
@@ -304,4 +306,4 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM_EXECUTABLE') or os.getenv('CHROMIUM')) as browser:
             run(browser)
-    print('PASS full cartridge, school paths, eight recordings, final battle and opted-in checkpoint journal' + (' at normal wall-clock speed' if os.getenv('SIX_REALTIME')=='1' else ''))
+    print('PASS full cartridge, school paths, eight calls, final battle and opted-in checkpoint journal' + (' at normal wall-clock speed' if os.getenv('SIX_REALTIME')=='1' else ''))

@@ -1,4 +1,4 @@
-/* Two ways up to the original blue tape. Pull scenery clear of the lift
+/* Two ways up to the original blue file. Pull scenery clear of the lift
    and run power to it, in either order. All movement uses the same 2x
    household sprites and the same display as the rest of the cartridge. */
 'use strict';
@@ -8,8 +8,8 @@ window.FarmSixBackstage=(()=>{
   const {sin,cos,round,abs,min,max,floor}=Math;
   const directions=['up','right','down','left'],arrows=['▲','▶','▼','◀'];
   const span=str=>str.length*4+2*(str.match(/[MNW]/g)||[]).length-1;
-  const roomNames={wings:'THE WINGS',props:'SCENE SHOP',loft:'FLY LOFT',band:'BAND ROOM',
-    pit:'ORCHESTRA PIT',bridge:'CATWALK',deck:'TAPE DECK'};
+  const roomNames={wings:'THE WINGS',props:'SCENE SHOP',loft:'FLY LOFT',band:'POWER ROOM',
+    pit:'ORCHESTRA PIT',bridge:'CATWALK',deck:'FILE SAFE'};
   const songs={wings:'hoggard',props:'oak',loft:'oak',band:'silence',pit:'archive',bridge:'steps',deck:'portal'};
   const marks=[19,15],initialFlats=[14,30],obstacles=[11,22,28,33];
   const center=n=>[24+n%9*38,66+floor(n/9)*33];
@@ -110,13 +110,10 @@ window.FarmSixBackstage=(()=>{
   }
   function tape(a,x,y,t){
     const {r,box,e}=a;
+    box(x-18,y-14,17,6,'#2d71b1',ink,blue);
     box(x-18,y-11,37,23,'#2d71b1',ink,blue);box(x-15,y-8,31,13,paper,ink);
-    box(x-9,y-4,19,7,steel,ink);
-    for(const h of [-9,9]){
-      e(x+h,y-1,4,4,ink);e(x+h,y-1,3,3,silver);
-      r(x+h+round(1.6*sin(t*2)),y-1+round(1.6*cos(t*2)),2,2,ink);
-    }
-    r(x-10,y+7,21,3,night);r(x-4,y-7,9,1,red);
+    for(let j=0;j<3;j++)r(x-12,y-5+j*3,22-j*3,1,steel);
+    box(x-18,y-2,37,13,'#2d71b1',ink,blue);r(x+4,y+2,8,3,paper);
   }
   function person(d,id,x,y,t,face='down',pose='idle'){
     d.save();d.translate(round(x),round(y));d.scale(2,2);
@@ -202,7 +199,7 @@ window.FarmSixBackstage=(()=>{
 
   function start({d,controls,button,fx,score,state:s,save,fight,done,leave,riff,deck:controller}){
     const a=FarmPlacesArt.kit(d.canvas),{r,e,line,f,text,box}=a;
-    const notes=[52,55,57,59,62],keys=['E','G','A','B','D'],lights=[red,gold,mint,blue,'#dd96ff'];
+    const notes=[52,55,57,59,62],keys=['1','2','3','4','5'],lights=[red,gold,mint,blue,'#dd96ff'];
     const melody=riff?.length===4&&riff.every(n=>notes.includes(n))?riff:[52,55,59,57];
     const phrases=[melody,[57,59,62,59,57],[...melody.slice(2),62,59,...melody.slice(0,2)]];
     const resetProps=()=>{s.pos=26;s.flats=[...initialFlats];s.history=[];};
@@ -463,9 +460,9 @@ window.FarmSixBackstage=(()=>{
       entered=[];feedback='';sequence=0;echoAt=0;
       render();
     }
-    function guitar(i){
+    function keypad(i){
       const needed=phrases[s.bars][entered.length];
-      fx('jam-guitar',notes[i]);
+      fx('note',notes[i]);
       if(needed===notes[i]){
         entered.push(notes[i]);
         if(entered.length===phrases[s.bars].length){
@@ -473,7 +470,7 @@ window.FarmSixBackstage=(()=>{
           if(s.bars<3){playEcho();echoAt=t+.76;return;}
           fx('find');
         }
-      }else feedback='Try that note again.';
+      }else feedback='Try that digit again.';
       render();
     }
     function gear(i){
@@ -486,7 +483,7 @@ window.FarmSixBackstage=(()=>{
       suggestion='';cursor=i;s.wires[i]=turn(s.wires[i]);s.pit=lit(s.wires);
       fx(s.pit?'find':'click');save();render();
     }
-    // Logical tape is a loop, so the same white leader comes round again.
+    // The dial is a loop, so the white marker comes round again.
     // The untimed mode advances one tick by hand with exactly the same cue.
     const cue=()=>[3,9,6][s.leader]/12;
     const ready=()=>abs(phase-cue())<.078;
@@ -503,12 +500,12 @@ window.FarmSixBackstage=(()=>{
       const current=room();
       if(current==='wings'){
         const nav=pad();
-        const title=raised()?'Follow the blue tape.':s.loft?'Power the lift.':s.pit?'Clear the lift.':'Tape’s upstairs. Fix the lift.';
+        const title=raised()?'Follow the blue file.':s.loft?'Power the lift.':s.pit?'Clear the lift.':'File’s upstairs. Fix the lift.';
         status(title,nav);
         if(raised())make(nav,'upstairs','Take lift',()=>walkTo(4),true);
         else{
           make(nav,'leftDoor',s.loft?'Props ✓':'Props',()=>walkTo(18));
-          make(nav,'rightDoor',s.pit?'Band ✓':'Band',()=>walkTo(26));
+          make(nav,'rightDoor',s.pit?'Power ✓':'Power',()=>walkTo(26));
         }
         foot(nav);
       }else if(current==='props'&&!s.parked){
@@ -554,17 +551,17 @@ window.FarmSixBackstage=(()=>{
         });
       }else if(current==='band'){
         if(s.bars===3){
-          status('The amp works. The lift’s on the same circuit.');
+          status('The keypad works. The lift’s on the same circuit.');
           make(row(),'pit','Follow the cable',()=>guard(3,()=>transfer('pit')),true);
           foot(row());
         }else{
-          status(sequence>=0?'Listen to Jarrod’s part.':'Play it back. Take your time.');
+          status(sequence>=0?'Watch the keypad.':'Enter the code. Take your time.');
           const nav=row();
           keys.forEach((key,i)=>{
-            const b=make(nav,'key'+i,key,()=>guitar(i));
+            const b=make(nav,'key'+i,key,()=>keypad(i));
             b.disabled=sequence>=0;b.style.color=lights[i];b.style.flex='1 1 0';
           });
-          foot(row(),p=>make(p,'again','Hear it again',playEcho));
+          foot(row(),p=>make(p,'again','Show it again',playEcho));
         }
       }else if(current==='pit'){
         if(s.pit){
@@ -573,7 +570,7 @@ window.FarmSixBackstage=(()=>{
           foot(row());
         }else{
           const nav=pad();
-          status('Wire the amp to the lift.',nav);
+          status('Wire the box to the lift.',nav);
           make(nav,'turn','Turn jack',()=>rotate(cursor),true);foot(nav);
         }
       }else if(current==='bridge'){
@@ -669,7 +666,7 @@ window.FarmSixBackstage=(()=>{
           e(175,67,22,5,'#fffbd391');shine(181,53,paper);
         }
         tag(176,5,'LIFT',glow);
-        for(const [u,name,cleared] of [[32,'PROPS',s.loft],[320,'BAND',s.pit]]){
+        for(const [u,name,cleared] of [[32,'PROPS',s.loft],[320,'POWER',s.pit]]){
           const c=cleared?mint:gold,k=u<100?-1:1;
           box(u-25,82,51,56,'#8b503c',ink,c);r(u-21,85,43,51,night);r(u-22,131,45,5,'#c66e45');
           for(let j=0;j<3;j++)r(u-19+j*14,87,11,42,'#17172a');
@@ -720,7 +717,7 @@ window.FarmSixBackstage=(()=>{
       for(let j=0;j<8;j++)e(37+j*40,206,3,3,s.loft?mint:'#ad704c');
     }
     function rehearsal(){
-      r(0,0,352,26,night);tag(176,4,'BAND ROOM    '+min(s.bars+1,3)+' OF 3',gold);
+      r(0,0,352,26,night);tag(176,4,'POWER ROOM    '+min(s.bars+1,3)+' OF 3',gold);
       for(let k=0;k<2;k++){
         const x=k?297:55;
         box(x-22,34,45,54,night,ink,steel);
@@ -733,7 +730,7 @@ window.FarmSixBackstage=(()=>{
       person(d,'jason',214,91,t,'left');
       box(12,98,328,108,night,ink,silver);r(16,102,320,39,ink);
       if(s.bars===3){
-        text(176,115,'SOUND CHECK',mint,2);
+        text(176,115,'ACCESS GRANTED',mint,2);
         for(let i=0;i<20;i++)r(34+i*15,179-abs(round(13*sin(t*5+i))),12,4+abs(round(13*sin(t*5+i))),lights[i%5]);
         return;
       }
@@ -749,7 +746,7 @@ window.FarmSixBackstage=(()=>{
         const x=56+i*60,lit=litKey===notes[i]||suggestion==='key'+i;
         box(x-29,147,59,53,lit?lights[i]:'#ece6d5',ink,paper);
         r(x-27,193,55,5,lit?paper:lights[i]);text(x,173,keys[i],ink,3);
-        if(i<4)box(x+22,146,15,26,night,ink,steel);
+        r(x-16,155,31,3,lit?paper:steel);
       }
     }
     function socket(){
@@ -773,7 +770,7 @@ window.FarmSixBackstage=(()=>{
         e(x,y,11,11,ink);e(x,y,9,9,c);e(x,y,6,6,night);r(x-2,y-2,5,5,c);
         if(cursor===i&&!s.pit)guide(x,y,23,paper);
       }
-      tag(43,32,'AMP',mint);r(30,58,46,6,mint);
+      tag(43,32,'BOX',mint);r(30,58,46,6,mint);
       e(34,61,8,8,ink);e(34,61,5,5,mint);
       const col=s.pit?mint:red;
       tag(307,176,'LIFT',col);r(277,161,43,6,col);e(317,163,8,8,ink);e(317,163,5,5,col);
@@ -782,24 +779,21 @@ window.FarmSixBackstage=(()=>{
       r(66,203,220,3,ink);r(66,203,round(220*live.length/12),3,mint);
     }
     function deck(){
-      const labels=['FIND THE START','CLEAR THE SPLICE','FREE THE TAPE'];
+      const labels=['FIRST LOCK','SECOND LOCK','LAST LOCK'];
       box(6,4,340,210,night,ink,silver);
       tag(176,12,labels[s.leader],gold);
       box(23,39,306,117,'#24548c',ink,blue);box(31,46,290,97,paper,ink,gold);
-      box(75,71,202,45,'#3e6788',ink);
-      for(let j=0;j<2;j++){
-        const x=j?248:104,radius=j?35-s.leader*7:23+s.leader*7;
-        e(x,94,43,43,ink);e(x,94,41,41,'#729fbf');
-        e(x,94,radius,radius,'#362436');e(x,94,19,19,ink);e(x,94,17,17,paper);
-        for(let k=0;k<6;k++){
-          const theta=k*Math.PI/3+phase*2*Math.PI*(j?1:-1);
-          e(x+round(cos(theta)*13),94+round(sin(theta)*13),3,3,ink);
+      for(let j=0;j<3;j++){
+        const x=87+88*j,c=j<s.leader?mint:j===s.leader?gold:steel;
+        e(x,94,38,38,ink);e(x,94,35,35,c);e(x,94,29,29,night);
+        for(let k=0;k<12;k++){
+          const theta=k*Math.PI/6;
+          e(x+round(cos(theta)*24),94+round(sin(theta)*24),2,2,paper);
         }
-        e(x,94,9,9,ink);e(x,94,6,6,steel);
-        for(let k=-3;k<4;k++)r(x+k*8,51,3,2,night);
+        const theta=2*Math.PI*(j<s.leader ? .25:j===s.leader?phase:0);
+        line(x,94,x+round(sin(theta)*19),94-round(cos(theta)*19),c,3);
+        e(x,94,6,6,ink);e(x,94,4,4,c);
       }
-      for(let j=0;j<3;j++){e(161+j*15,94,6,6,ink);e(161+j*15,94,4,4,j<s.leader?mint:j===s.leader?gold:steel);}
-      line(104,117+s.leader*7,248,129-s.leader*7,'#482336',2);
       box(23,165,306,39,ink,steel,silver);
       const x=35+round(phase*282),center=35+round(cue()*282);
       for(let i=0;i<=12;i++)r(34+round(i/12*282),173,2,9,steel);
@@ -864,10 +858,10 @@ window.FarmSixBackstage=(()=>{
         }
         if(h>=100){
           const caption=({
-            wings:raised()?'BOTH LIGHTS GREEN':'ORIGINAL TAPE UPSTAIRS',
+            wings:raised()?'BOTH LIGHTS GREEN':'ORIGINAL FILE UPSTAIRS',
             props:s.parked?'FIRE STAIRS OPEN':'MOON AND MOUNTAIN',
             loft:s.loft?'LIFT CLEAR':'A TO B TO C TO D TO A',
-            band:s.bars===3?'FOLLOW THE CABLE':'YOUR GUITAR AND HIS DRUMS',
+            band:s.bars===3?'FOLLOW THE CABLE':'REPEAT THE CODE',
             pit:s.pit?'POWER ON':'TAP A JACK TO TURN IT',
             bridge:'STAY OUT OF THE RED',
             deck:slow?'WIND BY HAND':'WATCH THE WHITE STRIPE'
@@ -889,7 +883,7 @@ window.FarmSixBackstage=(()=>{
         if(held&&onDeck&&!glide&&t>=repeatAt){repeatAt=t+.21;move(...held);}
         if(sequence>=0&&t>=echoAt){
           const phrase=phrases[s.bars];
-          if(sequence<phrase.length){fx('jam-tom',phrase[sequence++]);echoAt=t+.56;}
+          if(sequence<phrase.length){fx('note',phrase[sequence++]);echoAt=t+.56;}
           else{sequence=-1;render();}
         }
         if(room()==='deck'&&!slow){

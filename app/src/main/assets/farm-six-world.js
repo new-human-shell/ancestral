@@ -4,7 +4,7 @@
 window.FarmSixWorld=(()=>{
   const names={jason:'Jason',ramya:'Ramya',mei:'Mei',luna:'Luna',jarrod:'Jarrod',gpt:'GPT',yhwh:'YHWH',mandi:'Mandi',judy:'Judy'};
   const gear={
-    pin:['Safety pin','25% less damage'],pick:['Guitar pick','25% more power'],
+    pin:['Safety pin','25% less damage'],pick:['Arcade token','25% more power'],
     bell:['Bicycle bell','40% more healing received'],watch:['Wristwatch','25% faster'],
     ribbon:['Red ribbon','Resists Delay']
   };
@@ -65,10 +65,6 @@ window.FarmSixWorld=(()=>{
     const weapon=()=>s.wins.includes(9)?2:s.wins.includes(4)||s.map>2?1:0;
     const party=()=>cast().map(id=>({id,level:level(),weapon:weapon(),accessory:s.wear[id]||null}));
     const spot=i=>points().find(p=>p.i===i);
-    function remember(lines){
-      const key=({52:'E',55:'G',57:'A',59:'B',62:'D'})[s.riff?.[0]]||'E';
-      return lines.map(line=>line.replace('starts on E','starts on '+key));
-    }
     const checkpoint=()=>{if(walk)s.xy=walk.position();save();};
     function points(){
       const m=s.map;
@@ -212,6 +208,26 @@ window.FarmSixWorld=(()=>{
       if(s.ended)return credits();
       menu('field');header();setCaption();score.cue(themes[s.map]);controlsAPI.update?.();
     }
+    // Transfers use the same inventory even after the roster expands.
+    // Equipping the last copy moves it from the person named in the menu.
+    function equipment(selected,labels,refresh){
+      const curr=s.wear[selected];
+      if(curr)hint(gear[curr].join('   ·   '));
+      else hint(s.items.length?'Choose an accessory.':'Find a chest to equip accessories.');
+      const list=row();
+      for(const item of new Set(s.items)){
+        const users=Object.keys(s.wear).filter(id=>s.wear[id]===item);
+        const free=s.items.filter(v=>v===item).length-users.length;
+        button(list,curr===item?'Remove '+gear[item][0]:gear[item][0]+(free?'':' · '+(labels[users[0]]||FarmSixGuests.names[users[0]]||names[users[0]])),()=>{
+          if(curr===item)delete s.wear[selected];
+          else{
+            if(!free)delete s.wear[users[0]];
+            s.wear[selected]=item;
+          }
+          fx('find');save();refresh();
+        }).dataset.equip=item;
+      }
+    }
     let returnFromBag;
     function bag(back,selected='jason'){
       returnFromBag=back;
@@ -222,22 +238,7 @@ window.FarmSixWorld=(()=>{
         FarmSixArt.portrait(portrait.getContext('2d'),id,0,0,0,{look:'plain'});b.prepend(portrait);
       }
       hint('Lv '+level()+' · '+arms[weapon()]+'  +'+(weapon()*4)+(selected==='jarrod'&&!s.reunion?'  /  COVID':''));
-      const curr=s.wear[selected];
-      if(curr)hint(gear[curr].join('   ·   '));
-      else hint(s.items.length?'Choose an accessory.':'Find a chest to equip accessories.');
-      const list=row();
-      for(const item of new Set(s.items)){
-        const users=Object.keys(s.wear).filter(id=>s.wear[id]===item);
-        const free=s.items.filter(v=>v===item).length-users.length;
-        button(list,curr===item?'Remove '+gear[item][0]:gear[item][0]+(free?'':' · '+names[users[0]]),()=>{
-          if(curr===item)delete s.wear[selected];
-          else{
-            if(!free)delete s.wear[users[0]];
-            s.wear[selected]=item;
-          }
-          fx('find');save();bag(back,selected);
-        });
-      }
+      equipment(selected,names,()=>bag(back,selected));
       if(selected==='yhwh')button(controls,'Talk to YHWH',()=>{
         const lines=FarmSixStory.cloudTalk.filter(lines=>!s.split||!lines.some(line=>line.includes('jarrod '))),index=(s.cloudLine||0)%lines.length;
         s.cloudLine=(index+1)%lines.length;save();
@@ -247,14 +248,14 @@ window.FarmSixWorld=(()=>{
       button(controls,'Back',back,'six-primary');
     }
     const encounters=()=>(s.fights?' + '+s.fights+' on the way':'')+(s.skirmishes?' + '+s.skirmishes+' roaming':'');
-    function playSong(back){
+    function rematch(back){
       menu('jam');heading('The white sofa','Jason & Jarrod');
       jam=FarmSixJam.start({controls,button,score,fx,done(){
         jam=null;header();score.cue('home');back();
       }});
     }
     function tape(back){
-      menu('takes');heading('Wednesday','Jarrod & Jason   ·   Four tracks');score.cue('silence');
+      menu('takes');heading('Jarrod’s studio','Solo guitar');score.cue('silence');
       const resume=()=>{jam=null;header();score.cue(s.ended?'credits':'home');back();};
       jam=FarmSixTakes.start({d,controls,button,fx,leave:resume,done:resume});
     }
@@ -278,7 +279,9 @@ window.FarmSixWorld=(()=>{
       menu('help');
       say(['clock Walk with the pad or tap the ground. Press A beside a person, a chest or a door. B stops walking.',
         'clock X opens the map. Y shows the party. Pink dots are patrols. Keep your distance or run if they catch you.',
-        'clock Nobody attacks while you choose. Strike earns one Bond. Brace earns two and softens the next hit.',
+        'clock The gold bar fills as your turn approaches. It waits for you to choose. The green bar is HP. Each blue mark is one MP.',
+        'clock Tap a foe or press Target to switch. In the final battle, drag across the sky to turn the camera.',
+        'clock Use MP for a personal skill. Strike restores one MP and earns one Bond. Brace gives two of each and softens the next hit.',
         'clock Spend three Bond on a Double. Pick Mei to heal everyone, including anyone who’s down.',
         'clock A gold line links two staff members about to attack together. Take either one out to stop it.',
         'clock Every fight starts at full health, even after a defeat. You keep your equipment and all completed memories.'],back);
@@ -334,7 +337,7 @@ window.FarmSixWorld=(()=>{
       // A save in combat can request the rematch in start() itself.
       let pending;
       jam=game.start({d,controls,button,fx,score,rememberLine,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
-        root,tracks:s.college?.tracks,recordingBooks:s.college?.books,canYahweh,drawHero:roomCast.draw,portrait:roomCast.portrait,sound:outside?.sound,real:outside?.real,outside,rehearsal,
+        root,wear:s.wear,equipment:s.items.length?equipment:null,tracks:s.college?.tracks,recordingBooks:s.college?.books,canYahweh,drawHero:roomCast.draw,portrait:roomCast.portrait,sound:outside?.sound,real:outside?.real,outside,rehearsal,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();
@@ -387,12 +390,12 @@ window.FarmSixWorld=(()=>{
       const finish=()=>complete(i);
       if(i===0){
         score.cue('silence');
-        return playActivity('mixer','Sound booth',FarmSixMixer.start,()=>{
+        return playActivity('mixer','Light booth',FarmSixMixer.start,()=>{
           score.cue('tape');say(scenes.mixed,finish);
         });
       }
       if(i===2){
-        menu('jam');heading('Spring concert','Jason & Jarrod');
+        menu('jam');heading('Mock trial','Jason & Jarrod');
         jam=FarmSixJam.start({controls,button,score,fx,stage:true,done(riff){
           jam=null;
           if(riff)s.riff=riff;
@@ -401,13 +404,13 @@ window.FarmSixWorld=(()=>{
         return;
       }
       if(i===1){
-        // Both reels bear the same handwriting. Listen in either order.
+        // Both statements bear the same handwriting. Read in either order.
         const heard=new Set();
         function inspect(){
           if(heard.size===2){cinema=null;return say(scenes.copies,finish);}
           cinema={kind:'tapes',at:clock};
-          const tracks=[['copy','Play the red tape'],['master','Play the blue tape']];
-          choose('Wednesday','Rehearsal   ·   March 14, 2001',tracks.filter(([key])=>!heard.has(key)).map(([key,label])=>[label,()=>{
+          const tracks=[['copy','Read the red file'],['master','Read the blue file']];
+          choose('Wednesday','Evidence   ·   March 14, 2001',tracks.filter(([key])=>!heard.has(key)).map(([key,label])=>[label,()=>{
             heard.add(key);fx('click');score.cue('silence');
             cinema={kind:'tapes',at:clock,playing:key};
             say(scenes[key],inspect);
@@ -427,7 +430,7 @@ window.FarmSixWorld=(()=>{
       complete(i);
     }
     function hall(i){
-      if(i===0)return playActivity('distance','Social Distance',FarmSixDistance.start,()=>complete(i));
+      if(i===0)return playActivity('distance','Modernity',FarmSixDistance.start,()=>complete(i));
       if(i===1)return choose('Incoming call','Jarrod   ·   Friday at 5:59 PM',[
         ['Pick up',()=>say(scenes.pickup,()=>complete(i))]]);
       if(i===2)return expedition('exchange','The exchange',FarmSixExchange,()=>complete(i));
@@ -480,8 +483,8 @@ window.FarmSixWorld=(()=>{
           if(i===2){s.ended=true;save();credits();}
           else field();
         });
-        if(id===51)return say(remember(scenes.sofa),()=>choose('The white sofa','Jarrod pulls up a stool.',[
-          ['Play a few bars',()=>playSong(finish)],['Put the guitar down',finish],['Record the whole song',()=>tape(finish)]]));
+        if(id===51)return say(scenes.sofa,()=>choose('The white sofa','Jarrod hands you a controller.',[
+          ['Play The Door',()=>rematch(finish)],['Scoot over',finish]]));
         return finish();
       }
       if(memories[id])score.cue(memories[id]);
@@ -550,14 +553,14 @@ window.FarmSixWorld=(()=>{
       film.wind=()=>{
         if(film.playing)return;
         film.playing=true;
-        line.textContent='The black wind begins to blow.';
+        line.textContent='The dark wind begins to blow.';
         score.cue('boss',true);
       };
       const begin=()=>{
         if(mode!=='storm'||cinema!==film)return;
         const skipped=!film.playing;
         film.wind();film.hold=true;mode='summoned';
-        say(skipped?['cloud The black wind begins to blow.',...scenes.cloud]:scenes.cloud,()=>fight(i,11));
+        say(skipped?['cloud '+line.textContent,...scenes.cloud]:scenes.cloud,()=>fight(i,11));
       };
       film.end=begin;
       button(controls,'Skip entrance',begin);
@@ -610,7 +613,7 @@ window.FarmSixWorld=(()=>{
     }
     function reel(reunion,then){
       menu('record');setCaption();score.cue('silence');
-      heading(reunion?'Eight tracks':'College',reunion?'Play it together':'First days');
+      heading(reunion?'Eight callers':'College',reunion?'Wilmington · 5:59 PM':'First days');
       if(reunion)fx('click');else fx('warp');
       const record=FarmSixRecord.create(reunion,s.riff?.length?s.riff:[52,55,59,57],fx,s.college?.tracks);
       const film=cinema={kind:'record',at:clock,record,end(){
@@ -621,7 +624,7 @@ window.FarmSixWorld=(()=>{
     }
     function separate(){
       menu('rift');heading('The last bell','Hoggard · 3:14 PM');setCaption();
-      hint('The tape pulls tight.');
+      hint('The cord pulls tight.');
       score.cue('portal');fx('warp');
       const film=cinema={kind:'rift',at:clock,end(){
         if(cinema!==film||mode!=='rift')return;
@@ -664,7 +667,7 @@ window.FarmSixWorld=(()=>{
             fx('warp');
             still('modernity',scenes.unmasked,()=>{
               still('girlfriend',scenes.partner,()=>{
-                still('modernity',remember(scenes.final),()=>{
+                still('modernity',scenes.final,()=>{
                   cinema=null;setCaption();s.revealed=true;save();begin();
                 });
               });
@@ -684,10 +687,8 @@ window.FarmSixWorld=(()=>{
         say(scenes.stretch,()=>{
           s.stretched=true;checkpoint();setCaption();
           score.cue('silence');
-          const riff=s.riff||[52,55,59,57];
-          cinema={kind:'reply',at:clock,riff,note:0};
-          choose('Jarrod','“Here. You play the other part.”',[
-            ['Face the man in the hood',reveal],['Listen again',()=>{cinema.at=clock;cinema.note=0;}],
+          choose('Jarrod','“So who opened it?”',[
+            ['Face the man in the hood',reveal],
             ['Check the party',()=>{cinema=null;bag(reveal);}]]);
         });
       }};
@@ -811,14 +812,14 @@ window.FarmSixWorld=(()=>{
       function readLabel(){
         if(!s.nameless?.completed)return say([...scenes[52],...scenes.nextWednesday],credits);
         const [label,seats]=FarmSixNameless.sticker(day,s.nameless.duet?.seats);
-        choose(seats||day+' · Side B',label,[['Back',credits]]);
+        choose(seats||day+' · The other Friday',label,[['Back',credits]]);
       }
       choose('A good '+day,s.wins.length+' battles'+encounters()+'   ·   '+s.items.length+' keepsakes   ·   '+s.falls+' defeats.  The label on the cartridge is still wet.',[
         ...(!s.nameless?.completed?[[s.college?.tracks?.length>=8?'The Nameless':'Continue to the college board',()=>{
           s.ended=false;s.atCollege=true;s.college??={lead:homeLead()};
           s.college.board=!!s.college.tracks?.length;s.college.completed=false;college();
         }]]:[]),
-        ['Go home',leave],['Play a song with Jarrod',()=>playSong(credits)],['Record the whole song',()=>tape(credits)],['Read the label again',readLabel],['Erase the local print and notes',()=>choose('Clear this device’s tape sleeves?','The game save and music stay here.',[
+        ['Go home',leave],['Play The Door',()=>rematch(credits)],['Jarrod’s studio',()=>tape(credits)],['Read the label again',readLabel],['Erase the local print and notes',()=>choose('Clear the notes and picture on this device?','The game save and music stay here.',[
           ['Keep them',credits],['Erase notes and photo',()=>{outside.erase();credits();}]])],['Play again',()=>{
           choose('Rewind the cartridge?','Your reunion stays in the world. Start the adventure again from the first phone call?',[
             ['Keep this ending',credits],['Rewind',()=>{
@@ -848,9 +849,6 @@ window.FarmSixWorld=(()=>{
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.tapes(d,age,film.playing);return;
       }
-      if(film?.kind==='reply'&&play&&film.note<film.riff.length&&age>=film.note*.38){
-        fx('jam-tom',film.riff[film.note]);fx('jam-kit',film.note++);
-      }
       if(film?.kind==='paper'){
         walk.draw(d,clock,dt,false,speaker,lights);
         FarmSixPaper.draw(d,film.state,age,s.reply);
@@ -862,7 +860,7 @@ window.FarmSixWorld=(()=>{
         return;
       }
       if(film?.kind==='storm'){
-        FarmSixStorm.entrance(d,film.hold?9:age);
+        FarmSixStorm.entrance(d,Math.max(film.hold?9:0,age));
         if(age>=5)film.wind();
         if(!film.hold&&age>=9)film.end();
         return;

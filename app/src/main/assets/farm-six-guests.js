@@ -1,5 +1,5 @@
-/* The spare reel. Story prompts belong to the game, not the biography
-   shown on a person's phone. An undated tape never assigns anyone a DOB,
+/* The eighth line. Story prompts belong to the game, not the biography
+   shown on a person's phone. An undated call never assigns anyone a DOB,
    a major, a degree or a college in the world directory. */
 'use strict';
 window.FarmSixGuests=(()=>{
@@ -23,7 +23,7 @@ window.FarmSixGuests=(()=>{
       'What could you draw from memory with your eyes closed?','The bend in the river.',
       'Mandi shades the paper with the side of the stick.','“I’ll keep the copy. The original’s yours.”'],
     scott:['unknown','Drive','Left','Right',
-      'There’s a road on this tape. I can hear the turn signal.',
+      'There’s somebody on the phone in a car. I can hear the turn signal.',
       'Count the clicks before the driver turns. We used to play this with our eyes closed.',
       'That second click is too fast. Someone in the back is doing it with their mouth.',
       'I’d forgotten that. The driver starts laughing and misses the turn. Do it again.',
@@ -39,7 +39,7 @@ window.FarmSixGuests=(()=>{
       'Who used to wait for you?','The bus driver with the yellow scarf.',
       'Sheila keeps one finger on the last name.','“I know. I saved you a seat.”'],
     helen:['unknown','Gate','Lift','Push',
-      'Somebody’s tied the wrong piece of string to the gate. Give me the recorder.',
+      'Somebody’s tied the wrong piece of string to the gate. Give me a hand.',
       'Hear that squeak? Take the weight off the hinge before you push.',
       'Well, that’s better. Now you can hear the dogs on the other side.',
       'I can tell you who’s out there by the sound of their feet. Let’s check.',
@@ -48,15 +48,15 @@ window.FarmSixGuests=(()=>{
       'Helen holds the latch just above the catch.','“Go on. They know you.”'],
     jim:['unknown','Still','Drop','Wait',
       'See that dot in the water? I thought it was a bit of dust. Then it turned left.',
-      'The microscope’s fine. What I need is a clock. Put a tick on the tape every time it moves.',
-      'We stopped the tape for lunch. It’s still in exactly the same place.',
-      'Try the other reel. Look at the scratch on the slide. The whole slide has moved.',
+      'The microscope’s fine. What I need is a clock. Put a tick on the page every time it moves.',
+      'We went to lunch. It’s still in exactly the same place.',
+      'Look again. Look at the scratch on the slide. The whole slide has moved.',
       'Ha! We spent all afternoon measuring the person leaning on the table.',
       'What tiny thing made you curious enough to take a closer look?','A speck that turned left.',
       'Jim slides the eyepiece toward you.','“Good. Now tell me what would change your mind.”'],
     eileen:['sonoma','Ink','Dot','Line',
       'I had my back to the room, taking notes on the wall. Everybody went quiet at once.',
-      'Put the marker and the voices on separate channels. Where did I stop drawing?',
+      'Find the last bit of ink. Where did I stop drawing?',
       'The line runs right off the edge. I’d filled the last sheet of paper.',
       'Listen past the silence. Somebody started tearing pages out of a notebook.',
       'By the end there were thirty people at the wall drawing with me.',
@@ -72,10 +72,10 @@ window.FarmSixGuests=(()=>{
       'Janelle puts the music on the stand.','“Go ahead. Apparently we have an accompanist.”'],
     samia:['unknown','Window','Near','Far',
       'Funny. I can hear the same bell twice. Once in the room and once out the window.',
-      'Turn off the room mic. Listen to how long the outside one takes to ring.',
+      'Close the window. Listen to how long the outside one takes to ring.',
       'That delay gets shorter every time. One of us is moving.',
-      'Turn the room mic back up. I want to hear what’s making that ticking noise.',
-      'Suitcase wheels. I was recording the walk home.',
+      'Open it again. I want to hear what’s making that ticking noise.',
+      'Suitcase wheels. I can hear myself walking home.',
       'What can you hear from an open window?','The far side of Main Street.',
       'Samia opens the window a little farther.','“There. That’s how I know where I am.”'],
     'cynthia-clegg':['miami','Margin','Keep','Cut',
@@ -87,7 +87,7 @@ window.FarmSixGuests=(()=>{
       'What word would you put back into an old letter?','Again.',
       'Cynthia looks at the word in the margin.','“That changes the whole ending. Keep it.”'],
     abbey:['gw','Balance','Land','Breathe',
-      'The floor routine’s on this tape. I know the music. I don’t know who’s counting.',
+      'I’m doing my floor routine. I know the music. I don’t know who’s counting.',
       'Try taking out the music for a second. Can you hear the count under my feet?',
       'It’s a little kid in the stands. She knows every step.',
       'She loses count on the landing. Give her one more beat to find me.',
@@ -95,7 +95,7 @@ window.FarmSixGuests=(()=>{
       'What did someone teach you to do one step at a time?','How to land quietly.',
       'Abbey holds her arms out until the room is still.','“Ready? I’ll count you in.”'],
     chris:['unknown','Ridge','Step','Rest',
-      'I left a recorder in the top pocket of my pack. The whole climb’s on here.',
+      'I left the phone on in my pack. You heard the whole climb?',
       'The buckle hits the frame every other step. Use that to get us back to the ridge.',
       'I thought I was hiking alone. Those other steps stop whenever I stop.',
       'Listen to the bit after I take off the pack. The wind dies down for a second.',
@@ -111,16 +111,16 @@ window.FarmSixGuests=(()=>{
       'What game did you learn by watching someone else?','The one beside the change machine.',
       'Jason sets a token on the glass.','“That means you’ve got next.”'],
     sarah:['unknown','Room tone','Voice','Air',
-      'I recorded a whole empty room. It was the best take we got.',
-      'Play just the air between the notes. Hear the room singing along?',
+      'It’s an empty room. Why are there two of us talking?',
+      'Try saying hello. Hear the room answering?',
       'When the door opens, the pitch drops. That’s where the second voice comes in.',
       'Leave the door open this time. I want to see how far the sound goes.',
-      'Somebody down the hall has been singing the harmony.',
+      'Somebody down the hall has been saying hello back.',
       'Where do you like the sound of your own voice?','The tiled passage under the street.',
-      'Sarah steps back from the microphone.','“Now you can hear the whole place.”'],
+      'Sarah steps back into the room.','“Now you can hear the whole place.”'],
     beth:['unknown','Porch','Tap','Call',
-      'I was trying to record the rain on the roof. Something keeps answering.',
-      'It always comes from the right side of the house. Split the two tracks.',
+      'I was listening to the rain on the roof. Something keeps answering.',
+      'It always comes from the right side of the house. Try the other window.',
       'Little taps. A hen’s pecking at the kitchen window.',
       'Let me call her. She knows what it means when I tap twice.',
       'I did say one hen. I see we’ve brought the entire family.',
@@ -134,30 +134,30 @@ window.FarmSixGuests=(()=>{
       'A music box. I’ll put that board back the way it was.',
       'What would you hide under a floorboard?','A note for the next kid.',
       'Jerry sets the last nail.','“You’ll know where to find it.”'],
-    stephen:['unknown','Duet','One','Two',
-      'The tape starts with a count of four. Then nothing.',
-      'Try counting with it. The blank stretch is exactly four beats too.',
-      'Someone left half the song for us to fill in.',
-      'Take the first four. I’ll come in when you leave off.',
-      'Funny how easy it is once you know who’s listening.',
-      'Who would know when to come in?','My favorite dance partner.',
-      'Stephen counts you in under his breath.','“Your turn.”'],
+    stephen:['unknown','Count','One','Two',
+      'We counted everyone twice. I still get nine.',
+      'Try counting everyone on your side of the table. Now count the people on mine.',
+      'I see what we did. We both counted the guy in the middle.',
+      'Get him to move one chair over.',
+      'There are still nine. He was on my right. He was also on your left.',
+      'Who always makes room for one more?','The guy in the middle.',
+      'Stephen folds up a chair.','“You can have mine.”'],
     rob:['unknown','Outtake','Cue','Cut',
-      'Somebody taped over the whole show. We’ve got eight seconds of chairs scraping.',
+      'Listen. Eight solid seconds of chairs scraping.',
       'Let it run a second. There’s a voice behind the chairs.',
       'It’s Samia. I’d know that laugh in a room full of people.',
       'Leave the chairs in. Otherwise you’ll never hear what she’s laughing at.',
       'There I go. Sat right down where mine used to be.',
       'Whose laugh would you recognize anywhere?','The one that sets me off too.',
-      'Rob backs up the tape eight seconds.','“There. Hear it?”'],
+      'Rob pulls out another chair.','“There. Hear it?”'],
     pearson:['boone','Period','Tick','Tock',
       'We’ve got two Jasons and one stopwatch. Wilkes, you swing the weight.',
       'Meet me in Walker. My stopwatch only reads whole seconds. How do we time one swing?',
-      'Don’t time one. Time ten. Now we need a recording of the pendulum.',
-      'Play those clicks under the ducks. There’s one who comes in right on the beat.',
+      'Don’t time one. Time ten. Now count the ducks going by.',
+      'See the one who keeps turning around? Count his steps.',
       'I did the math twice. I think that duck knows more physics than I do.',
       'What did you figure out with a friend?','How to measure a swing with a lousy clock.',
-      'Pearson turns the tape over. Somebody has drawn a duck on the label.','“He gets a writing credit.”'],
+      'Pearson turns the page. Somebody has drawn a duck in the margin.','“He gets a writing credit.”'],
     katharine:['unknown','Hold','Ring','Click',
       'The phone in the hall is ringing. Every time I pick it up, the music stops.',
       'It’s coming through the receiver. Put the microphone right up against it.',
@@ -193,7 +193,7 @@ window.FarmSixGuests=(()=>{
     prompts[id]=[names[id],v[9]];
     moves[id]=effects[i];special[id]=tips[moves[id]];
     roles[id]=[names[id],70+i%5*2,16+i%3,88+i%6*3,['#eebd75','#9acbff','#8eeac9','#efb8ed'][i%4],labels[i]];
-    pairs[id]=[v[1]+' duet',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];
+    pairs[id]=[v[1]+' × 2',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];
   }
   function look(id,modern=false){
     if(!Object.hasOwn(styles,id))return;
@@ -213,9 +213,9 @@ window.FarmSixGuests=(()=>{
   function add(campuses,routes,food,moments,examples){
     const extra=[
       ['ecu','Greenville','East Carolina University','Todd Dining Hall','On College Hill.',['Todd','Joyner Library','Wright Auditorium','The Mall','Wright Circle']],
-      ['gw','Washington','George Washington University','Dining hall','On the west path.',['Dining hall','Studio','Hall','West radio','East radio']],
-      ['sonoma','Sonoma','Sonoma State University','Dining hall','Follow the west path.',['Dining hall','Studio','Workshop','West radio','East radio']],
-      ['miami','Miami','University of Miami','Dining hall','Take the west path.',['Dining hall','Newsroom','Press','West radio','East radio']]
+      ['gw','Washington','George Washington University','Dining hall','On the west path.',['Dining hall','Studio','Hall','West line','East line']],
+      ['sonoma','Sonoma','Sonoma State University','Dining hall','Follow the west path.',['Dining hall','Studio','Workshop','West line','East line']],
+      ['miami','Miami','University of Miami','Dining hall','Take the west path.',['Dining hall','Newsroom','Press','West line','East line']]
     ];
     for(const [key,city,school,counter,location,stops] of extra)
       campuses[key]={...campuses.unknown,city,school,food:counter,location,stops,cue:key==='ecu'?'oak':'bridge'};
@@ -228,15 +228,15 @@ window.FarmSixGuests=(()=>{
       const short=campus==='river';
       if(!short){
         terms.push({campus,ask:words(ask),orders:[[2,'mix',i%14+1],[4,'sample',a,b,bars[i%8]]],reply:words(found)});
-        terms.push({campus,ask:'Elwood   ·   The phone only plays one channel. The other reel is at '+school.stops[2]+'.',
+        terms.push({campus,ask:'Elwood   ·   The line went dead. The other phone is at '+school.stops[2]+'.',
           orders:[[3,'guard',[14,19,23,20][i%4]],[5,'mix',(i+6)%14+1]],
-          reply:'Jake   ·   We’ve got both channels now. How do you want them to fit together?'});
+          reply:'Jake   ·   We’re back. What happened next?'});
       }
       terms.push({campus,ask:short?[ask,found,answer].map(words).join('\n'):words(answer),
         orders:[...(short?[[2,'guard',20]]:[]),[short?3:(i%2?3:2),'mix',(i+2)%14+1],[i%2?4:5,'sample',a,b,bars[(5*i+1)%8]]],
         reply:words(reply)});
       routes[id]={name,start:study?.start||(id==='abbey'?2003:null),
-        major:study?.major||'Take '+(i+1)+' · '+track,track,arrival,terms,story:true};
+        major:study?.major||'Call '+(i+1)+' · '+track,track,arrival,terms,story:true};
       moments[id]=[2,school.stops[1],setting,after];examples[id]=example;
     }
   }

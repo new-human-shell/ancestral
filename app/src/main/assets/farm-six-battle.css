@@ -9,14 +9,20 @@
 .sb-team.sb-seven>div{padding-inline:3px;font-size:clamp(14px,4.9cqi,18px)}
 .sb-team.sb-seven b{font-size:inherit}
 .sb-team>div {
-  display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:1px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;row-gap:1px;
   padding:2px 5px 3px;background:#183146;box-shadow:inset 0 0 0 1px #557080;
   line-height:15px;border-radius:3px;
 }
 .sb-team b{font-size:16px;font-weight:400;color:white}
-.sb-team i{grid-column:1/-1;background:#09192a;display:block;height:4px}
-.sb-team i+i{height:2px}.sb-team em{display:block;height:100%;background:var(--sb-sky)}
-.sb-team i+i em{background:#f0bf60}
+.sb-team span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-team i{background:#081527;display:block;height:3px;min-width:0}
+.sb-team em{display:block;height:100%;background:var(--sb-sky)}
+.sb-team .sb-life{margin-right:3px}
+.sb-team .sb-magic{width:25px;justify-self:end;mask:repeating-linear-gradient(90deg,#000 0 13%,transparent 13% 16.667%)}
+.sb-team .sb-magic em{background:#9faaff}
+.sb-team [data-atb]{grid-column:1/-1;height:4px;background:#2b2330}
+.sb-team [data-atb] em{background:#f7b64a}
+.sb-team [aria-valuenow="100"] em{background:#fff39a;box-shadow:0 0 4px #ffc258a6}
 .sb-team .sb-now{background:#6c432c;box-shadow:inset 0 0 0 1px #ffce73;color:white}
 .sb-team .sb-low :is(b,span){color:#ffb0a0}
 .sb-team .sb-down{opacity:.65}
@@ -65,6 +71,12 @@
 /* A short phone has a 180px deck. Fit two rows of party cards and keep
    two complete rows of touch targets above the bottom edge. */
 #modal .cartridge .sb-panel{min-height:0;height:100%;gap:2px}
+#modal .sb-panel .sb-actions button>span:first-child{max-width:100%;overflow-wrap:anywhere}
+#modal .sb-panel .sb-tip{max-width:100%}
+@container (width < 340px) {
+  #modal .sb-panel .sb-actions button{font-size:clamp(14px,5cqi,17px)}
+  #modal .sb-panel .sb-actions .sb-tip{font-size:10px}
+}
 .cartridge .sb-team,.cartridge .sb-actions{row-gap:2px}
 .cartridge .sb-team>div{padding-block:1px}
 #modal .cartridge .sb-threat{min-height:24px}

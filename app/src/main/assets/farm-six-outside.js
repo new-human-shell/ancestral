@@ -1,4 +1,4 @@
-/* The back of each cassette holds one small fact from outside the game.
+/* Each caller can have a private note from outside the game.
    Don't put photographs, text, filenames or audio in a synchronized save. */
 'use strict';
 window.FarmSixOutside=(()=>{
@@ -11,7 +11,7 @@ window.FarmSixOutside=(()=>{
     gpt:['GPT','Listen for ten seconds. What sound would tell a friend exactly where you are?'],
     yhwh:['YHWH','Think of a promise you still want to keep. What’s the smallest part you could do today?'],
     kite:[FarmPeople.profile('kite').first,'Find something that holds two things together. What is it?'],
-    brian:['Bryan','What song would somebody recognize if you played just the first two notes?'],
+    brian:['Bryan','Where do you sit when you go back to a familiar place?'],
     judy:['Judy','What’s one small thing a friend does that tells you you’re welcome?'],
     jing:['Jing','What’s a question you still wish you could ask an old teacher?'],
     susie:['Susie','Ask someone what they remember finding at the beach. What did they say?'],
@@ -39,11 +39,11 @@ window.FarmSixOutside=(()=>{
     }
     function real(id,done,exit){
       const [who,question]=prompts[id];
-      show(who+' · Side B',question);
+      show(who+' · The other Friday',question);
       const input=text('input','');input.maxLength=64;input.placeholder='One detail';input.autocomplete='off';
-      input.setAttribute('aria-label','Write on the tape sleeve');input.value=cards[id]||'';
-      text('small',rehearsal?'Scene test. Your line will disappear when you leave.':'This stays on this device. It will appear on the tape sleeve at the end.');
-      const finish=button(box,'Write it on the sleeve',()=>{
+      input.setAttribute('aria-label','Write a note');input.value=cards[id]||'';
+      text('small',rehearsal?'Scene test. Your line will disappear when you leave.':'This stays on this device. You can reread it in Friends.');
+      const finish=button(box,'Keep this note',()=>{
         if(!input.value.trim()||!here())return;
         cards[id]=input.value.trim();keep();closeBox();done();
       },'six-primary');

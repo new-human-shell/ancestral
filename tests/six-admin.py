@@ -119,10 +119,10 @@ def run(browser):
     replay()
     assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'College'
     # Categories and Resume remain accessible while scrolling long lists.
-    p.get_by_role('button', name='Recordings', exact=True).tap()
-    p.get_by_label('Find a recording').fill('mullis')
+    p.get_by_role('button', name='Friends’ notes', exact=True).tap()
+    p.get_by_label('Find a friend').fill('mullis')
     assert p.locator('[data-chapter^="listen-"]:visible').all_text_contents() == ['Jason Mullis']
-    p.get_by_label('Find a recording').fill('')
+    p.get_by_label('Find a friend').fill('')
     p.locator('[data-chapter=listen-pearson]').scroll_into_view_if_needed()
     for width, height in [(320, 568), (844, 390), (390, 844)]:
         p.set_viewport_size({'width': width, 'height': height})

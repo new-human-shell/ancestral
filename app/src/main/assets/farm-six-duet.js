@@ -196,7 +196,7 @@ window.FarmSixDuet=(()=>{
           !group.includes(card.peer)||new Set(group).size!==group.length)return pick();
       const votes=replies(),day=commonDay(votes);
       if(day)return agree(day);
-      page('roll','Getting the band back together',undefined,String(card.number));
+      page('roll','Finding a day for everybody',undefined,String(card.number));
       const conflict=new Set(votes.filter(Boolean)).size>1;
       text('p',conflict?'Different days. Ask who can move. A new answer replaces the old one.':
         'Ask each person for a day. When everybody picks the same one, the clock will start.');

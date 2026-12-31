@@ -216,7 +216,7 @@ window.FarmJarrodHouse=(()=>{
     block('office door',130,231,30,5);
     a.rug(111,198,34,27,[pine,teal,aqua]);
     // The family computer is still opposite the street window. The
-    // workbench, amp, rehearsal tapes and flight case share this room.
+    // workbench, amp, school papers and flight case share this room.
     computer(a,107,173,false);computer(a,58,248,true);
     block('office desk',63,126,88,48);block('office chair',96,174,22,19);
     a.look('computer','Computer',87,185,64,118,87,75);
@@ -268,17 +268,18 @@ window.FarmJarrodHouse=(()=>{
     a.block('amp',14,126,48,50);
     a.look('guitar','Play the guitar',38,186,13,113,49,70);
     d.save();d.translate(-70,60);
-    // A little milk crate full of unspooled tape and hand-labelled cassettes.
+    // School folders with staggered tabs poking out of the milk crate.
     box(89,216,29,19,teal,ink,aqua);box(90,212,27,11,pine,ink);
-    for(let j=0;j<5;j++){
-      const x=92+5*j,y=205+(j%3)*2;
-      box(x,y,5,16,[rust,teal,shade][j%3],ink);r(x+1,y+1,3,5,milk);r(x+2,y+3,2,1,shade);
+    for(let j=0;j<3;j++){
+      const x=91+j,y=206+5*j,c=[aqua,rust,sun][j];
+      box(x,y-2,23,9,milk,ink);box(x+j*7,y-3,9,6,c,ink);
+      box(x,y,23,7,c,ink);r(x+4,y+2,13,2,milk);r(x+5,y+3,7,1,shade);
     }
     for(let j=0;j<4;j++)r(92+j*6,226,4,6,pine);
     box(88,221,31,4,teal,ink,aqua);
     d.restore();
     a.block('tapes',19,274,29,21);
-    a.look('tapes','The rehearsal tapes',32,263,18,265,32,32);
+    a.look('tapes','The case files',32,263,18,265,32,32);
     box(109,272,40,26,night,ink,'#969ea0');
     for(const u of [112,141]){r(u,272,4,26,'#7f858f');r(u,277,4,4,milk);}
     box(118,283,20,7,pine,teal);r(121,286,14,3,night);
@@ -568,16 +569,17 @@ window.FarmJarrodHouse=(()=>{
       offset(a,0,extra,k=>foyer(k,time));
     }
     offset(a,0,extra,k=>stair(k,up));
-    // Let the camera follow the front door and tape boxes above the tool belt.
+    // Let the camera follow the front door and school papers above the tool belt.
     return {name:up?'Jarrod’s house · Upstairs':'Jarrod’s house',viewWidth:268,w,h:up?h:h+42,targets,blocks,seats,spots:{},
       spawn:targets[0].arrival,bounds:{x:10,y:55,w:w-20,h:h-65},
       paint(d,p,clock){
         d.drawImage(a.d.canvas,0,0);
         if(!up){
           d.save();d.translate(277,0);screen(p,clock,FarmLife.get('jarrodTV',1));d.restore();
-          if(!FarmLife.get('jarrodTape',false))for(let i=0;i<12;i++){
-            p.rect(36+i,499+Math.round(3*Math.sin(i/3)),1,1,shade);
-            p.rect(36+i,502+Math.round(i*.14),1,1,shade);
+          if(!FarmLife.get('jarrodTape',false)){
+            p.rect(35,497,15,11,shade);p.rect(35,496,14,11,milk);
+            p.rect(37,498,8,1,rust);p.rect(37,501,10,1,oak);p.rect(37,503,6,1,oak);
+            for(let j=0;j<4;j++)p.rect(48-j,496+j,j+1,1,j===3?wood:sun);
           }
         }else{
           if(consoleOn)FarmJarrodGames.screen(d,389,18,48,36,clock);
@@ -618,13 +620,16 @@ window.FarmJarrodHouse=(()=>{
       case 'jarrod-console':FarmJarrodGames.show();break;
       case 'jarrod-tapes':
         if(FarmLife.get('jarrodTape',false)){
-          page('Good Wednesday','The little brown ribbon is back on the spool. Somebody’s circled take three twice.',[play]);break;
+          page('The case files','Somebody has added a note under the signatures. “In the event of a tie the door will have the deciding vote.”');break;
         }
-        page('The rehearsal tapes','The labels say WEDNESDAY, WEDNESDAY and GOOD WEDNESDAY. A few inches of tape have unspooled onto the floor.',[
-        ['Wind it back in',()=>{FarmLife.set('jarrodTape',true);page('Good Wednesday','Three turns of a pencil. It clicks back into place.');},'wind']]);break;
+        page('The case files','Three folders from middle school. A piece of paper has fallen out of the one marked JASON v. JARROD.',[
+        ['Unfold the paper',()=>{
+          FarmLife.set('jarrodTape',true);
+          page('Exhibit A','A drawing of the automatic door at the grocery store. In the reflection the artist has taken considerable trouble to make his best friend look like a butt. Both boys signed it.');
+        },'wind']]);break;
       case 'jarrod-case':page('Band practice','A set list held down with electrical tape. Next to the last song somebody’s written “Watch Jarrod for the change.”',[
         ['Hear the guitar over the beat',()=>FarmJarrodStudio.tracker(true,true),'band'],play]);break;
-      case 'jarrod-bed':page('The bed','The spare guitar strings are tucked between the mattress and the wall. The little envelopes are all empty.');break;
+      case 'jarrod-bed':page('The bed','A sock, a controller and the other sock. The cord goes through both socks.');break;
       case 'jarrod-danielle':page('The patchwork quilt','The bed is made. Two bare hangers knock together when you come in. Danielle doesn’t live here at the moment.');break;
       case 'jarrod-carton':page('An old moving box','Someone has crossed out KITCHEN and written DANIELLE in thick black marker.');break;
       case 'jarrod-games':page('The old games','Chrono Trigger, still with its instructions. A folded sheet of graph paper sticks out of the next box.',[

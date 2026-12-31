@@ -70,7 +70,7 @@ window.FarmSixPost=(()=>{
     },{
       name:'Lost and found',parcel:'Ticket',sender:1,song:'fountain',enemy:22,
       intro:'A ticket fell out of the film can. Get it back to Jason. Take turns holding the shutters.',
-      paper:'“You left your guitar here again. I’ll tune it.”',
+      paper:'“You left the other controller here again. I’ll save your spot.”',
       rooms:[[
         '@..#....M',
         '.#.#B###.',

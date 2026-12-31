@@ -11,16 +11,26 @@ window.sixFinalPilot=()=>{
   if(stage==='action'){panel.querySelector('[data-skip-invocation]')?.click();return false;}
   if(stage==='fade')return false;
   if(stage==='choice'){
-    const [hp,bond]=[...panel.querySelectorAll('.sb-team b')].map(b=>Number(b.textContent));
-    const info=panel.querySelector('.sb-threat').textContent;
+    const health=[...panel.querySelectorAll('.sb-life em')].map(b=>parseInt(b.style.width));
+    const low=Math.min(...health),info=panel.querySelector('.sb-threat').textContent;
+    const enabled=k=>panel.querySelector('[data-final="'+k+'"]:enabled');
     if(info.includes('counter'))return pick('brace');
-    if(hp<207&&bond>=2&&!info.includes('Repeat mend'))return pick('mend');
-    if(bond>=3&&panel.querySelector('[data-final=double]:enabled')&&!info.includes('Repeat double'))return pick('double');
-    if(info.includes('Repeat strike')||hp<75||info.includes('Lose 1 Bond'))return pick('brace');
+    if(panel.querySelector('[data-octet]:enabled'))return pick('double');
+    if(low<63&&enabled('solo')?.textContent.includes('Heal all'))return pick('solo');
+    if(enabled('double')&&!info.includes('Repeat double')){
+      pick('double');
+      const allies=[...panel.querySelectorAll('[data-ally]')];
+      const best=(low<63&&allies.find(b=>b.textContent.includes('Heal + revive')))||
+        allies.find(b=>b.textContent.includes('108 damage'))||
+        allies.find(b=>b.textContent.includes('Hit + shield'))||allies[0];
+      if(best){best.click();return true;}
+      panel.querySelector('[data-cancel]').click();
+    }
+    if(info.includes('Repeat strike')||info.includes('−1 Bond')||low<24)return pick('brace');
     return pick('strike');
   }
   if(stage==='copy'){
-    const answer=[...panel.querySelectorAll('button')].find(b=>/Start on F|Squeeze her hand|Knock/.test(b.textContent));
+    const answer=[...panel.querySelectorAll('button')].find(b=>/Walk toward the door|Squeeze her hand|Knock/.test(b.textContent));
     return pick(answer.dataset.final);
   }
   return pick({offer:'listen',loop:'retry',reply:'back',won:'finish',lost:'regroup'}[stage]);

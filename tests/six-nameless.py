@@ -1,4 +1,4 @@
-"""Cross the tape city, collect the answers and beat the last recording on a phone."""
+"""Cross the phone exchange, collect the answers and beat Modernity on a phone."""
 from pathlib import Path
 import runpy
 import os
@@ -14,7 +14,12 @@ def run(browser):
       window.requestAnimationFrame=f=>{calls.set(++id,f);return id;};
       window.cancelAnimationFrame=i=>calls.delete(i);
       window.tick=()=>{t+=50;for(const [i,f] of [...calls])if(calls.delete(i))f(t);};
-      window.seen=new Set();window.cues=[];
+      window.seen=new Set();window.cues=[];window.laugh=[];
+      const fx=FarmSixMusic.effect;
+      FarmSixMusic.effect=(id,...a)=>{
+        if(id==='scoff'||id==='cackle')laugh.push(id);
+        return fx(id,...a);
+      };
       const attach=FarmSixMusic.attach;
       FarmSixMusic.attach=root=>{const m=attach(root),cue=m.cue;m.cue=(id,...a)=>{cues.push(id);cue(id,...a);};return m;};
       FarmLife.set('sixMusic','silent');
@@ -44,8 +49,9 @@ def run(browser):
     else:raise AssertionError(p.evaluate("modal.innerText"))
     heard=p.evaluate("[...seen].join(' ')")
     for quote in ['Ben Gvir?', 'נתן', 'ben-giver@yahoo','BENJAMIN NETANYAHU','DECEMBER 30, 2026   /   6:00 PM',
-                  'How many chairs?', 'PLEASE RETURN BY SATURDAY.', 'Saturday · 3 chairs']:
+                  'It’s a title.', 'You killed Jeffrey Epstein.', 'You still think voting matters?', 'How many chairs?', 'PLEASE RETURN BY SATURDAY.', 'Saturday · 3 chairs']:
         assert ' '.join(quote.split()) in ' '.join(heard.split()),quote
+    assert p.evaluate("laugh")==['scoff','cackle']
     cues=p.evaluate("cues")
     assert cues.index('ben')<cues.index('wing')<cues.index('credits'),cues
     assert not p.evaluate("FarmLife.get('sixFeetApart')") and not errors, errors
@@ -97,4 +103,4 @@ def run(browser):
 if __name__=='__main__':
     with sync_playwright() as pw,pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS Side B, the final battle, original and new ending, explicit save-card reload')
+    print('PASS The other Friday, the final battle, original and new ending, explicit save-card reload')
