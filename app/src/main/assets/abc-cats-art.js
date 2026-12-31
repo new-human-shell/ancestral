@@ -53,8 +53,8 @@ window.ABCCatArt=(()=>{
     ['  #  ','#####','  #  ','  #  '],['#   #',' # # ','  #  '],['# # #',' # # ','  #  '],
     [' ##  ','#  # ',' ##  '],['#   #','#####','#   #'],['#####','  #  ','  #  '],['#####','#   #','#   #']
   ];
-  function dotCat(c,k,blink,headOnly=false,happy=false){
-    const [s,coat,L,e,edge]=coats[k];
+  function dotCat(c,k,blink,headOnly=false,happy=false,palette=coats[k]){
+    const [s,coat,L,e,edge]=palette;
     const colors={'#':ink,s,c:coat,L,e,p:'#f78385',I:ink,W:'#fff',n:'#803b4c'};
     for(let y=0;y<(headOnly?18:bitmap.length);y++){
       const line=bitmap[y];
@@ -93,8 +93,8 @@ window.ABCCatArt=(()=>{
   function oval(c,x,y,w,h,color,angle=0){
     c.beginPath();c.ellipse(x,y,w,h,angle,0,2*Math.PI);c.fillStyle=color;c.fill();
   }
-  function softCat(c,k,blink,headOnly=false,happy=false){
-    const [s,coat,L,e,edge]=coats[k],eyes='#412333';
+  function softCat(c,k,blink,headOnly=false,happy=false,palette=coats[k]){
+    const [s,coat,L,e,edge]=palette,eyes='#412333';
     c.lineCap=c.lineJoin='round';
     const fur=gradient(c,3,60,L,coat,coat,s);
     // Tufts, cheeks, socks, muzzle and a different glint in each eye.
@@ -498,5 +498,18 @@ window.ABCCatArt=(()=>{
       default:return '';
     }
   }
-  return {sprite,airborne,icon,scene,names,labels,coats,portrait};
+  // A separate palette keeps Cutie Sort's album and saved coat IDs stable.
+  function head(pixel,k,palette,blink=false){
+    const a=document.createElement('canvas');
+    a.width=pixel?24:160;a.height=pixel?19:144;
+    const c=a.getContext('2d');
+    if(pixel){
+      dotCat(c,k,blink,true,false,palette);
+      c.fillStyle=ink;c.fillRect(4,18,16,1);
+    }else{
+      c.scale(2,2);softCat(c,k,blink,true,false,palette);
+    }
+    return a.toDataURL();
+  }
+  return {sprite,airborne,icon,scene,names,labels,coats,portrait,head};
 })();

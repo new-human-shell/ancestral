@@ -139,6 +139,26 @@ window.ABCPorch=(()=>{
   const symbol=(d)=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const outIcon=symbol('M14 7 5 16l9 9M6 16h21');
   const shirt=symbol('M4 8l8-4c0 6 8 6 8 0l8 4-2 7-4-1v13H10V14l-4 1z');
+  const paw=`<svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor">
+    <ellipse cx="5" cy="13" rx="3.4" ry="4.7" transform="rotate(-24 5 13)"/>
+    <ellipse cx="12" cy="7" rx="3.5" ry="5"/><ellipse cx="21" cy="7" rx="3.5" ry="5"/>
+    <ellipse cx="28" cy="13" rx="3.4" ry="4.7" transform="rotate(24 28 13)"/>
+    <path d="M8 20q8-13 16 0c7 10-1 11-8 8-7 3-15 2-8-8"/></svg>`;
+  function sudokuIcon(){
+    const tile=document.createElement('canvas');
+    tile.width=tile.height=300;tile.setAttribute('aria-hidden','true');
+    const c=tile.getContext('2d');
+    c.fillStyle='#fffdf4';c.strokeStyle='#7754a4';c.lineWidth=8;
+    c.beginPath();c.roundRect(6,6,288,288,28);c.fill();c.stroke();
+    c.lineWidth=4;c.strokeStyle='#ceb9e2';
+    for(const n of [102,198]){
+      c.beginPath();c.moveTo(n,10);c.lineTo(n,290);c.moveTo(10,n);c.lineTo(290,n);c.stroke();
+    }
+    [0,null,1,2,3,null,null,4,5].forEach((coat,i)=>{
+      if(coat!==null)c.drawImage(ABCCatArt.sprite(false,coat),0,0,160,140,13+i%3*96,18+Math.floor(i/3)*96,82,72);
+    });
+    return tile;
+  }
   function icon(key){
     const index=rooms[key][1];
     if(key==='trace'&&window.ABCHouse?.bts())return BTSHouse.tile();
@@ -152,6 +172,16 @@ window.ABCPorch=(()=>{
     const toolbar=d.querySelector('.abc-top'),together=$('together');
     const board=document.createElement('nav');
     board.id='abc-choices';board.setAttribute('aria-label','Choose a game');
+    // Standalone House builds share this porch but ship a smaller set of rooms.
+    const paged=!window.ABCStandalone&&!!window.ABCCatSudoku;
+    const shelf=document.createElement('div');
+    shelf.className='ah-shelf';
+    if(paged)shelf.innerHTML=`<div class="ah-pages" role="group" aria-label="Game pages">
+      <button type="button" data-abc-page="1" aria-controls="abc-choices">Page 1</button>
+      <button type="button" data-abc-page="2" aria-controls="abc-choices">${paw} Page 2</button>
+    </div>`;
+    const pages=shelf.firstElementChild;
+    shelf.append(board);
     const porch=document.createElement('section');
     porch.className='ah-front';
     porch.innerHTML=`<div class="ah-sign" aria-label="ABC House" role="img"><span>A</span><span>B</span><span>C</span> <strong>House</strong></div>
@@ -161,14 +191,21 @@ window.ABCPorch=(()=>{
         <button data-host="pig" aria-label="Piggy’s play ideas"><span>${sprite('pig')}</span><b>Ideas</b></button>
       </div>`;
     const cast=porch.querySelector('.ah-cast');
-    yard.append(porch,board);
+    const kittens=document.createElement('div');
+    kittens.className='ah-kittens';kittens.setAttribute('aria-hidden','true');
+    if(paged)porch.append(kittens);
+    yard.append(porch,shelf);
     const doll=cast.querySelector('[data-visit=dress] span');
     // Stable reading and keyboard order, with ABC as the first activity.
-    for(const key of ['trace','music','cats','picnic','count','build','twins','garden','find']){
-      const label=key==='count'?'Numbers':rooms[key][0];
+    const games=['trace','music','picnic','count','build','twins','garden','find'];
+    const puzzles=['cats','sudoku'];
+    if(paged)games.push(...puzzles);
+    else games.splice(2,0,'cats');
+    for(const key of games){
+      const label=key==='count'?'Numbers':key==='sudoku'?'Cat Sudoku':rooms[key][0];
       const b=document.createElement('button');
       b.dataset.visit=key;b.type='button';b.setAttribute('aria-label',titles[key]||label);
-      const art=icon(key);
+      const art=key==='sudoku'?'':icon(key);
       b.innerHTML=`<span>${art}</span><b>${label}</b>`;
       board.append(b);
     }
@@ -194,6 +231,26 @@ window.ABCPorch=(()=>{
       clearTimeout(timer);caption.hidden=true;replay.remove();
       board.querySelector('.ah-idea')?.classList.remove('ah-idea');
     }
+    function showShelf(page){
+      const cats=page==='2';
+      for(const b of pages.children)b.setAttribute('aria-pressed',String(b.dataset.abcPage===page));
+      for(const b of board.children)b.hidden=puzzles.includes(b.dataset.visit)!==cats;
+      board.classList.toggle('ah-puzzles',cats);
+      cast.hidden=cats;kittens.hidden=!cats;
+      if(cats&&!kittens.childElementCount){
+        // Reuse Cutie Sort's art without moving its cached canvases into the yard.
+        for(const coat of [0,5,1,2,3,4]){
+          const picture=ABCCatArt.sprite(false,coat);
+          const cat=picture.cloneNode();
+          cat.getContext('2d').drawImage(picture,0,0);
+          kittens.append(cat);
+        }
+        board.querySelector('[data-visit=sudoku] span').append(sudokuIcon());
+      }
+    }
+    if(paged)for(const b of pages.children)b.onclick=()=>{
+      clearTip();tools.stop();showShelf(b.dataset.abcPage);
+    };
     function tip(line,target){
       clearTip();
       if(ABCHouse.bts()&&line===rooms.picnic[3]){
@@ -272,6 +329,7 @@ window.ABCPorch=(()=>{
     function visit(key){
       focus=yard.querySelector('[data-visit="'+key+'"]');
       if(key==='count'){clearTip();tools.numbers();return;}
+      if(key==='sudoku'){clearTip();tools.sudoku();return;}
       if(['dress','picnic','music','garden'].includes(key)){
         setPage(key);
         const game={dress:window.ABCDressing,picnic:window.ABCPicnic,music:window.ABCMusic,garden:window.ABCGarden}[key];
@@ -305,7 +363,9 @@ window.ABCPorch=(()=>{
         deck=(four?concertMissions:concertStarters).concat(deck.map(pair=>
           pair===ideas[6]?['Clap the beats in your name!', 'music']:pair));
       }
-      book=saved;ABCDressing.use(book);focus=null;home();
+      book=saved;ABCDressing.use(book);focus=null;
+      if(paged)showShelf('1');
+      home();
     },classic:setPage,home,cheer,remember,leave(){trail.length=0;leave();},back(){
       if(replay.isConnected){close.onclick();return true;}
       if(where==='yard')return false;

@@ -22,6 +22,7 @@ def play(browser):
             p.tap('[data-tablet=luna]')
             p.tap('[data-choice=luna-play]')
         p.tap('#abc-shortcut')
+        p.tap('[data-abc-page="2"]')
         p.tap('[data-visit=cats]')
 
     def action(name):
@@ -148,6 +149,7 @@ def play(browser):
     action('back')
     p.tap('#abc-exit')
     p.evaluate("FarmKin.start('jason'); ABCHouse.open()")
+    p.tap('[data-abc-page="2"]')
     p.tap('[data-visit=cats]')
     assert p.locator('.cs-level').inner_text().startswith('Level 1')
     assert p.text_content('#abc-total')=='0'

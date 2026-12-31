@@ -31,9 +31,12 @@ def run(browser):
     p.tap('#abc-shortcut')
     yard = p.locator('#abc-yard')
     expect(yard).to_be_visible()
-    expect(yard.locator('button')).to_have_count(13)
-    expect(yard.locator('[data-visit=cats]')).to_have_accessible_name('Cutie Sort')
-    expect(yard.locator('[data-visit=cats] b')).to_have_text('Cutie Sort')
+    first = yard.locator('[data-abc-page="1"]')
+    second = yard.locator('[data-abc-page="2"]')
+    expect(first).to_have_attribute('aria-pressed', 'true')
+    expect(yard.locator('#abc-choices button:visible')).to_have_count(8)
+    expect(yard.locator('[data-visit=cats]')).to_be_hidden()
+    expect(yard.locator('[data-visit=sudoku]')).to_be_hidden()
 
     def saved():
         return p.evaluate('FarmLife.get("abcHouse",{})')
@@ -54,14 +57,21 @@ def run(browser):
         }).map(b=>b.outerHTML.slice(0,90))""")
         assert not bad, (p.viewport_size, bad)
 
-    for w, h in ((320,480),(568,320),(360,740),(1024,768),(820,1180),(1280,800)):
-        p.set_viewport_size({'width':w,'height':h})
-        visible_controls('#abc-yard button, #abc-exit')
     for _ in range(40):
         if p.evaluate('clips.some(d=>d>3)'):
             break
         p.wait_for_timeout(50)
     assert p.evaluate('clips.some(d=>d>3)'), errors
+    for w, h in ((320,480),(568,320),(360,740),(1024,768),(820,1180),(1280,800)):
+        p.set_viewport_size({'width':w,'height':h})
+        visible_controls('#abc-yard button, #abc-exit')
+        second.tap()
+        expect(second).to_have_attribute('aria-pressed', 'true')
+        expect(yard.locator('[data-visit]:visible')).to_have_count(2)
+        expect(yard.locator('[data-visit=cats]')).to_have_accessible_name('Cutie Sort')
+        expect(yard.locator('[data-visit=sudoku]')).to_have_accessible_name('Cat Sudoku')
+        visible_controls('#abc-yard button, #abc-exit')
+        first.tap()
     p.tap('[data-host=pig]')
     expect(p.locator('#abc-caption')).to_contain_text('pink')
     for _ in range(60):

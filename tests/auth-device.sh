@@ -142,6 +142,7 @@ cat > app/src/main/assets/fixture.js <<'JS'
       Fixture.report('passed-invite');
       stage='cat-sort';
       await ABCHouse.open();
+      (await find('[data-abc-page="2"]')).click();
       (await find('[data-visit=cats]')).click();
       (await find('[data-cat=style]')).click();
       if($('#abc-cats').dataset.style!=='soft')throw Error('Style');

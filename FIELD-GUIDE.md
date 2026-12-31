@@ -35,7 +35,7 @@ The original Android organizer phone asks for permission to send sign-in texts. 
 
 Save your own number or email on Luna’s character. Enter it on the tablet and open the link on your phone. Choose **Luna**. Only the tablet signs in as Luna. Your phone keeps your account.
 
-Open [**ABC House**](docs/abc-house.md) on any in-game phone. Tap Luna to dress up, the blue puppy for picture questions or the pig for things to try together. Pack a picnic with Everly, make a tune with singing birds or water flowers with Grandma. Tap a little host to hear how to play. Tap a family face for a hint or take turns together. You can also trace letters or characters, count carrots, listen for a picture, find matching pairs, build a boat or sort cats on perches. Tap **Cutie Sort** to play, then **Pixel** to change the artwork. Choose **Play together** for a picture race with Everly, Mena or another player.
+Open [**ABC House**](docs/abc-house.md) on any in-game phone. Tap Luna to dress up, the blue puppy for picture questions or the pig for things to try together. Pack a picnic with Everly, make a tune with singing birds or water flowers with Grandma. Tap a little host to hear how to play. Tap a family face for a hint or take turns together. You can also trace letters or characters, count carrots, listen for a picture, find matching pairs, build a boat or sort cats on perches. Open **Page 2** for **Cutie Sort** and **Cat Sudoku**. In Sudoku, use each cat once in every row, column and 3 × 3 box. Switch between Pixel, Cartoon and Real while you play. Choose **Play together** for a picture race with Everly, Mena or another player.
 
 ### Discoveries
 

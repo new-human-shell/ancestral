@@ -604,7 +604,7 @@ window.ABCHouse=(()=>{
     if(suspended)return false;
     if(dialog?.open&&owner!==player()){close();return true;}
     if(window.ABCDuel?.back()||shop?.back()||window.ABCScripts?.back()||window.ABCFamily?.back()||
-       window.ABCPlay?.mathBack()||window.ABCCats?.back())return true;
+       window.ABCPlay?.mathBack()||window.ABCCats?.back()||window.ABCCatSudoku?.back())return true;
     if(!dialog?.open)return false;
     cancelStroke();
     if(dialog.dataset.page==='classic'&&!$('play').hidden&&$('play').querySelector('[data-game]:not([hidden])')?.back?.())return true;
@@ -619,7 +619,7 @@ window.ABCHouse=(()=>{
     cancelStroke();
     if(suspended)modal.removeEventListener('close',abandon);
     suspended=false;
-    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();
+    window.ABCScripts?.close();window.ABCPlay?.closeMath();window.ABCCats?.close();window.ABCCatSudoku?.close();
     porch.leave();shop.leave();dialog.close();
     if(FarmGame.isOpen())FarmGame.pause(false);
     savedFocus?.focus?.({preventScroll:true});
@@ -708,6 +708,9 @@ window.ABCHouse=(()=>{
     }
     porch=ABCPorch.attach(dialog,{save,say,speak,stop,numbers(){
       ABCPlay.numberRoom(bts()?'write':'quiz',1,book,save,award,say);
+    },sudoku(){
+      stop();cancelStroke();
+      ABCCatSudoku.open(dialog,book,save);
     }});
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
@@ -831,7 +834,7 @@ window.ABCHouse=(()=>{
       book.syllable=meaning[2][1][book.card][0];
     }
     book.kittens=saved?.kittens;
-    for(const part of ['look','music','picnic','garden','idea','costume'])book[part]=saved?.[part];
+    for(const part of ['look','music','picnic','garden','idea','costume','sudoku'])book[part]=saved?.[part];
     book.rounds={};
     const rounds=['count','find','twins','build','puppies','numbers','write','hanzi','plus','times'];
     for(const id of rounds){

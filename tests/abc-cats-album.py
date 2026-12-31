@@ -29,6 +29,7 @@ def play(browser):
 
     def enter():
         p.tap('#abc-shortcut')
+        p.tap('[data-abc-page="2"]')
         p.tap('[data-visit=cats]')
 
     def tap(action):

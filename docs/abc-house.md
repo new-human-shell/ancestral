@@ -43,6 +43,14 @@ Tap the waving dog for **Puppies**, the player for **Dress up** or the pig for *
 - **Bird Band** lets you play five singing birds. Make a tune with eight beats, including quiet beats. Play it back slowly or quickly. Try **Echo** to copy what you hear or predict what comes next in a pattern.
 - **Grow** lets you water flowers in your own garden. In the challenges, compare which flower is taller and which grew more. Switch between **My garden** and **Can you?** without losing your place. **Undo** brings back your flowers after a reset.
 
+## Page 2 in Ancestral
+
+The yard always opens on **Page 1**. Tap the paw on **Page 2** for **Cutie Sort** and **Cat Sudoku**.
+
+Fill every row, column and 3 × 3 box with one cat of each color. Tap a square and a cat in either order. Cream squares are fixed clues. Teal corners mark your moves. Tap a clue to spot matching cats. Red squares show duplicates.
+
+Choose **Pixel**, **Cartoon** or **Real** at any time. For color initials, tap **?**. **Notes** lets you try several possibilities in one square. **Hint** fixes a mistake or places one cat. **Undo** restores your pencil marks, too. Your puzzle saves as you play. A win earns three tickets. Tap **New** and choose Easy, Medium or Hard to start another puzzle.
+
 ## More games
 
 Tap a picture to play. You can switch games using the smaller pictures and return to a round in progress. If you tap **Next** too soon in Puppies, Count, Listen, Twins or Build, tap the curved **Undo** button to return to your unfinished round.
@@ -146,6 +154,8 @@ python3 tests/abc-puppies.py
 node --test tests/abc-cats-engine.mjs
 python3 tests/abc-cats.py
 python3 tests/abc-cats-album.py
+node tests/abc-sudoku-engine.cjs
+python3 tests/abc-sudoku.py
 python3 tests/abc-build.py
 python3 tests/abc-duel.py
 python3 tests/farm-foosball-play.py
