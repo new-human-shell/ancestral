@@ -1,0 +1,64 @@
+/* One spoken question, then two or three full-size picture buttons. */
+[data-game=puppies] .abc-playboard{grid-template-rows:auto minmax(0,1fr)}
+#abc-play button.pup-question{
+  background:#ffdf83;gap:.55em;padding:.4em .6em;
+  min-height:clamp(52px,12vmin,110px);border-radius:18px;
+  font:800 clamp(20px,4.6vmin,39px)/1.12 ui-rounded,system-ui,sans-serif;
+  color:#233550;letter-spacing:-.03em;
+}
+#abc-play .pup-question .abc-speaker{width:1.05em;height:1em}
+#abc-play .abc-happy button.pup-question{background:#c5f6dc;font-size:clamp(17px,4vmin,32px)}
+.pup-choices{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  min-height:0;gap:var(--pad);align-self:center;height:100%;max-height:55vw;
+}
+#abc-play .pup-choices button{
+  --rim:#ffbc8d;--edge:clamp(5px,1.4vmin,12px);
+  overflow:hidden;padding:calc(var(--edge) + 2%);isolation:isolate;background:white;
+  border-radius:clamp(13px,4vmin,32px);box-shadow:inset 0 0 0 var(--edge) var(--rim),0 4px var(--o);
+  container-type:size;
+}
+#abc-play .pup-choices button:nth-child(2){--rim:#85d9dc}
+#abc-play .pup-choices button:nth-child(3){--rim:#c8b5fb}
+#abc-play .pup-choices button.pup-tried{--rim:#d3d7e1}
+#abc-play .pup-choices button.abc-match{--rim:#42b584;background:#efffec}
+#abc-play .pup-choices button.abc-match:after{top:6%;right:9%}
+.pup-choices img{display:block;min-width:0;min-height:0;object-fit:contain;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply}
+.pup-row{display:flex;align-items:center;justify-content:center;width:100%;height:100%;gap:3%;min-height:0}
+.pup-row img{flex:1 1 0;max-width:49%}
+#abc-play .pup-choices .pup-flock{flex-direction:column;gap:2%}
+.pup-flock>img{height:56%}
+.pup-flock .pup-row{height:39%}
+.pup-flock .pup-row img:only-child{max-width:31%}
+.pup-row i{width:min(22cqw,32cqh);height:auto;aspect-ratio:1;background:
+  radial-gradient(ellipse 30% 26% at 50% 68%,#1d558a 96%,transparent),
+  radial-gradient(ellipse 10% 14% at 12% 43%,#1d558a 94%,transparent),
+  radial-gradient(ellipse 10% 15% at 37% 24%,#1d558a 94%,transparent),
+  radial-gradient(ellipse 10% 15% at 63% 24%,#1d558a 94%,transparent),
+  radial-gradient(ellipse 10% 14% at 88% 43%,#1d558a 94%,transparent)}
+#abc-play .pup-choices .pup-size{align-items:end}
+.pup-size img{object-position:50% 100%}
+.pup-size.small img{width:44%;height:44%}
+.pup-size.medium img{width:70%;height:70%}
+#abc-play .pup-choices .pup-water{background:linear-gradient(white 60%,#d1f5ff 60%)}
+.pup-water:before{content:'';position:absolute;inset:0 4% 35%;background:radial-gradient(ellipse 51% 100% at 50% 100%,#d1f5ff 95%,transparent) bottom/20% 12% repeat-x;z-index:-1}
+.pup-water img{transform:translateY(-6%);max-height:65%}
+#abc-play [data-game=puppies] .abc-finish button{min-width:32%}
+@media(prefers-reduced-motion:no-preference){
+  #abc-play .pup-choices button.abc-match>img{animation:abc-bounce .48s ease-out}
+  #abc-play [data-game=puppies].abc-happy .abc-finish button{animation:abc-bounce .75s ease 2 2.5s}
+}
+@media(max-aspect-ratio:3/4){
+  .pup-choices{grid-auto-flow:row;grid-template-rows:none;grid-auto-rows:minmax(0,1fr);max-height:none}
+  #abc-play .pup-choices button{padding:calc(var(--edge) + 1%)}
+  #abc-play .pup-choices .pup-flock:not(.pup-jump){flex-direction:row;gap:5%}
+  .pup-flock:not(.pup-jump)>img{height:100%;width:28%}
+  .pup-flock:not(.pup-jump) .pup-row{height:100%;width:65%}
+  .pup-row i{width:min(14cqw,80cqh)}
+}
+@media(max-height:430px),(max-width:420px){
+  #abc-play button.pup-question{min-height:44px;padding:6px 7px 9px;font-size:19px}
+  #abc-play .abc-happy button.pup-question{font-size:16px}
+  #abc-play [data-game=puppies] .abc-finish{font-size:20px;gap:8px}
+  #abc-play [data-game=puppies] .abc-finish span{padding:6px}
+}

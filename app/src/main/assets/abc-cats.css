@@ -128,16 +128,6 @@
 #abc-cats .cs-box i{position:absolute;inset:auto 5px 0;height:44px;background:linear-gradient(90deg,#eba54e 50%,#cf8441 50%);border:3px solid var(--line)}
 #abc-cats .cs-box i:before,#abc-cats .cs-box i:after{content:"";position:absolute;top:-3px;left:-9px;width:53%;height:13px;background:#ffd685;border:2px solid var(--line);transform:skew(-28deg)}
 #abc-cats .cs-box i:after{left:auto;right:-9px;transform:skew(28deg)}
-@media (max-width:360px) and (max-aspect-ratio:11/10){
-  #abc-house #abc-rooms{gap:4px;padding-inline:4px}
-  #abc-house #abc-rooms button{font-size:16px;padding-inline:0}
-  #abc-house #abc-rooms [data-room=trace]{font-size:13px}
-}
-@media (min-aspect-ratio:11/10) and (max-height:410px){
-  #abc-house #abc-rooms{gap:5px;padding-block:5px 10px}
-  #abc-house #abc-rooms canvas{display:none}
-  #abc-house #abc-rooms [data-room=trace]{font-size:14px}
-}
 @media (max-height:620px) and (orientation:portrait){
   #abc-cats .cs-attic{top:50px;height:36px}
   #abc-cats .cs-level{top:92px}
@@ -169,11 +159,6 @@
 /* Keep the host page's global masthead rules out of the room's sheets. */
 #abc-cats .cs-paper header{background:none;box-shadow:none;border:0;padding:0;min-height:0;position:static;height:auto;color:var(--brown)}
 #abc-cats .cs-paper [data-cat=close]{font-size:inherit}
-@media (min-aspect-ratio:11/10) and (max-height:345px){
-  #abc-house #abc-rooms{gap:3px;padding-block:3px 5px}
-  #abc-house .abc-top{padding-block:2px 5px}
-  #abc-house #abc-rooms button{box-shadow:inset 0 -3px #4c244222,0 1px var(--o)}
-}
 @media (orientation:portrait) and (min-height:621px){
   #abc-cats .cs-attic{height:clamp(44px,7%,74px);top:clamp(57px,6%,76px)}
   #abc-cats .cs-level{top:calc(clamp(57px,6%,76px) + clamp(44px,7%,74px) + 11px)}

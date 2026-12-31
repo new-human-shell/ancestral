@@ -197,8 +197,8 @@ window.ABCHouse=(()=>{
     $('message').textContent='Trace the gray lines';
     $('erase').classList.remove('suggest');
   }
-  function celebrate(...words){
-    say(...words,['celebrate',prize]);
+  function celebrate(words=[],cheer=['celebrate',prize]){
+    say(...words,cheer);
     if(audio?.state==='running'){
       for(const [i,hz] of [523,659,784].entries()){
         const note=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+i*.09;
@@ -440,8 +440,8 @@ window.ABCHouse=(()=>{
         $('practice').hidden=id!=='trace';
         if(id==='trace')listen('both',true);
       },
-      award(...words){
-        book.tickets+=3;save();celebrate(...words);
+      award(words,cheer){
+        book.tickets+=3;save();celebrate(words,cheer);
       }
     });
     pen=$('ink').getContext('2d',{willReadFrequently:true});
@@ -489,7 +489,7 @@ window.ABCHouse=(()=>{
       traditional:saved?.traditional===true};
     book.kittens=saved?.kittens;
     book.rounds={};
-    for(const id of ['count','find','twins','build']){
+    for(const id of ['count','find','twins','build','puppies']){
       const value=saved?.rounds?.[id];
       if(Number.isSafeInteger(value)&&value>=0)book.rounds[id]=value;
     }

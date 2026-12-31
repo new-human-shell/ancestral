@@ -2,11 +2,12 @@
 
 Open **Phone → ABC House** or tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
 
-## Six activities
+## Seven activities
 
 Tap the picture buttons at the top of a phone or along the side of a landscape tablet. A game stays where you left it while you visit the other games. Every finished round earns three tickets. Tap **Next** when you're ready for a new round. There's no timer or penalty for exploring or skipping a round.
 
 - **Learn the Alphabet** opens in **Meaning** with 木, tree, mù. Tap either word to hear it or use **Hear both**. There’s a full second to repeat each word before the language changes. Tap **First words** to choose a deck or switch between Simplified and Traditional. Choose **Sound** for letter names and shapes. Each section remembers your place.
+- **Puppies** is the blue puppy face beside the pencil. Listen to a question, then touch one of the two or three pictures. Tap the wide speaker bar to repeat it. A different guess earns another listen and a matching picture earns a star, three tickets and a spoken answer. Tap the speaker again to hear the answer, or the arrow for **Next**. The 17 rounds use the drawings from Luna’s Puppy Pictures, ending with a sleepy puppy. The pictures change places when the game repeats.
 - **Count** starts with one carrot and works up to five. Tap a carrot to feed the bunny and grow a numbered flower. Tap the bunny or its speech bubble to hear the animal's name or the number in English and Mandarin.
 - **Listen** asks the child to find a picture out of three. The bird button or the speaker repeats the word. Tap another picture to hear its name and then the original word again. There are twelve words. Pick **English**, **Both** or **中文** for the prompts.
 - **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing.
@@ -39,7 +40,7 @@ The 36 starter words come from the two larger decks. The Kangxi set uses the reg
 
 The local practice font is an outline subset of Noto Sans CJK SC. See [the font license](../app/src/main/assets/fonts/OFL-Ancestral-Scripts.txt).
 
-The ticket cheer and kitten sound were synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
+The puppy questions and answers, ticket cheer and kitten sound were synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
 
 ## Implementation
 
@@ -55,6 +56,7 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py
 python3 tests/abc-play.py
+python3 tests/abc-puppies.py
 node --test tests/abc-cats-engine.mjs
 python3 tests/abc-cats.py
 python3 tests/abc-build.py

@@ -1,8 +1,8 @@
 /* The picture buttons, faces, numbers and prompts all work without a network.
-   Every word uses the very same reading and recording as its tracing card. */
+   The vocabulary games share their recordings with the tracing cards. */
 'use strict';
 window.ABCPlay=(()=>{
-  const lessons=[['trace','Learn the Alphabet','pencil'],['count','Count','兔'],['find','Listen','鸟'],['twins','Twins','pair'],['build','Build','blocks']];
+  const lessons=[['trace','Learn the Alphabet','pencil'],['puppies','Puppies','pup'],['count','Count','兔'],['find','Listen','鸟'],['twins','Twins','pair'],['build','Build','blocks']];
   const animals='猫兔鸟狗鱼牛',pictures=Array.from('木月兔日鱼狗花猫山鸟牛雨');
   const card=ch=>ABCCards.find(row=>row[0]===ch);
   const words=(ch,language='both')=>{
@@ -239,7 +239,7 @@ window.ABCPlay=(()=>{
     return {prompt:()=>{},hint:'Open two doors!'};
   }
   function attach(nav,stage,{say,switchTo,award,save,cats}){
-    const activities={count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
+    const activities={puppies:ABCPuppies.play,count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
     let active='trace',book;
     function round(id){
       const panel=document.createElement('section');
@@ -255,7 +255,7 @@ window.ABCPlay=(()=>{
         panel.classList.add('abc-happy');
         message.textContent='Hooray! +3 tickets';
         book.rounds[id]=n+1;
-        if(ch)award(...words(ch,language));else award();
+        award(ch?words(ch,language):[],game.cheer);
       }
       const game=activities[id](board,n,say,win,line=>{message.textContent=line;},book,save);
       message.textContent=game.hint;
@@ -280,7 +280,8 @@ window.ABCPlay=(()=>{
     }
     for(const [id,label,image] of lessons){
       const b=button(nav,label,()=>select(id));
-      b.dataset.room=id;b.append(id==='build'&&window.ABCBuild?ABCBuild.icon():art(image),document.createTextNode(label));
+      const icon=id==='puppies'?ABCPuppies.icon():id==='build'&&window.ABCBuild?ABCBuild.icon():art(image);
+      b.dataset.room=id;b.append(icon,document.createTextNode(label));
     }
     const kittens=button(nav,'Cat Sort',cats);
     kittens.dataset.room='cats';kittens.append(ABCCatArt.icon(),document.createTextNode('Cats'));
@@ -289,5 +290,5 @@ window.ABCPlay=(()=>{
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));
     };
   }
-  return {attach,art,words,pictures};
+  return {attach,art,words,pictures,shuffle};
 })();
