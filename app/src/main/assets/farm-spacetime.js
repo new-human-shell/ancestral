@@ -199,6 +199,7 @@ window.FarmSpaceTime=(()=>{
         <div><select aria-label="Space Time city"></select><button type="button" data-st="explore">Explore ›</button></div>
       </div></div></div>`,()=>{});
     const root=modal.querySelector('#st'),get=s=>root.querySelector(s);
+    if(FarmTowns.key==='pyongyang')FarmPyongyangText.travel(root,true);
     const find=get('[type=search]'),date=get('[type=date]'),time=get('[type=time]'),list=get('.st-list');
     const back=get('[data-st=back]'),go=get('[data-st=go]'),msg=get('.st-msg'),run=get('[data-st=run]');
     const atlas=FarmSpaceAtlas,icon=FarmSpaceIcons.create(),views=get('.st-views');

@@ -248,5 +248,139 @@ window.FarmPyongyangLandmarks=(()=>{
     f([[67,77],[77,79],[82,84],[81,90],[76,93],[79,87],[76,83]],rust);
     stairs(a,0,148,118);d.restore();
   }
-  return {hotel,mansu,juche,square};
+  function arch(a,x,y){
+    const {d,r,f,e,line,box,text}=a;
+    start(a,x,y,160,132);
+    // Leave the opening transparent so the road and sky continue through it.
+    const dusk='#72616a',ivory='#f4e1c4';
+    for(let v=48;v<132;v++){
+      const gap=radius=>Math.round(Math.sqrt(Math.max(0,radius**2-Math.min(0,v-88)**2)));
+      for(const s of [-1,1]){
+        const span=(u,w,c)=>r(s===1?80+u:80-w,v,w-u,1,c);
+        span(gap(16),53,ink);span(gap(17),25,blue);span(gap(19),25,dusk);
+        span(gap(22),53,v%6?shade:dusk);span(gap(23),34,ivory);
+        span(gap(29),35,v%6?stone:shade);
+      }
+    }
+    // Two rows of 35 carved azaleas.
+    for(const radius of [25,28])for(let i=0;i<35;i++){
+      const theta=(i+.5)*Math.PI/35,u=80+Math.cos(theta)*radius,v=88-Math.sin(theta)*radius;
+      r(u-1,v,3,1,shade);r(u,v-1,1,3,shade);r(u,v,1,1,lit);
+    }
+    for(const side of [-1,1]){
+      const u=80+side*42;
+      box(u-13,49,26,80,ivory,dusk,lit);
+      r(u-12,51,3,76,lit);r(u+9,51,3,76,shade);
+      for(let v=57;v<128;v+=7)r(u-12,v,24,1,'#ab878544');
+      text(u,69,side===1?'1945':'1925',rust);
+      // Cast reliefs beneath each date.
+      e(u,96,8,7,shade);e(u,97,8,7,ivory);
+      for(let i=0;i<6;i++){
+        const b=u+(i-3)*3+1,t=98+Math.abs(i-2)*2;
+        line(b,t+4,b+side*3,t-4,deep,2);
+        r(b-1,t-2,3,3,deep);r(b-1,t-2,2,1,glint);
+        r(b-1,t+1,4,20-i%3,deep);r(b-1,t+2,2,13,copper);r(b-1,t+3,1,4,glint);
+      }
+      box(u-10,119,21,4,shade,ink,lit);
+      box(u-16,124,32,8,stone,dusk,lit);r(u-16,129,32,2,shade);
+    }
+    box(25,29,110,27,stone,ink,lit);
+    box(52,36,56,18,dusk,blue,shade);
+    for(let u=56;u<106;u+=3)r(u,41,1,10,shade);
+    for(const u of [38,122]){
+      box(u-13,32,26,25,stone,dusk,ivory);box(u-7,39,14,16,ink,shade);
+      for(let j=-6;j<=6;j+=4)r(u+j,40,1,14,dusk);
+      box(u-18,52,36,6,stone,ink,lit);r(u-16,58,32,2,dusk);
+    }
+    // Projecting eaves and the deep shadow of the stone brackets.
+    f([[8,19],[152,19],[135,37],[25,37]],dusk);
+    for(let i=0;i<32;i++){
+      const u=17+i*4;
+      line(u,21,80+(u-80)*.83,35,ink,2);line(u,21,80+(u-80)*.83,32,shade);
+    }
+    for(const [left,v,h] of [[36,0,7],[26,6,9],[7,14,9]]){
+      const w=160-2*left;
+      box(left,v,w,h,stone,dusk,lit);r(left+1,v+h-3,w-2,2,shade);
+      for(let i=left+9;i<160-left;i+=10)r(i,v+2,1,h-5,'#aa918255');
+    }
+    d.restore();
+  }
+
+  // The view to the west from the Juche Tower. The two museums frame
+  // the long axis from the river to the green roofs of the Study House.
+  function deck(a,day){
+    const {r,f,e,box,line}=a,noise=FarmArt.noise;
+    a.fade(0,48,['#649dcc','#80bed9','#add5da','#fed591','#f5bb8d']);
+    e(41,16,9,9,'#fff2be');
+    for(const u of [3,48,131,185]){
+      const v=5+u%13;
+      e(u,v,16,1,'#fff6d787');r(u-23,v+2,54,1,'#fff6d787');
+    }
+    for(let u=0;u<218;u++){
+      const y=Math.round(21+Math.sin(u/17)*4+Math.sin(u/7)*2+Math.cos(u/3));
+      r(u,y,1,34,'#8aa1ad');r(u,27+Math.cos(u/10)*4,1,37,'#638497');
+    }
+    for(let row=0;row<3;row++)for(let u=-3;u<218;){
+      const n=noise(u,row),w=5+n%6,v=34+10*row-n%11;
+      r(u,v,w,22,['#b5b8b6','#dbbcaa','#e2cfa9'][n%3]);r(u+w-3,v,3,22,'#657d8d');
+      r(u,v,w,1,lit);
+      for(let j=v+2;j<v+21;j+=3)r(u+1,j,w-4,1,'#84929a');
+      u+=w+1;
+    }
+    if(day>=19870828){
+      f([[158,46],[170,8],[173,8],[185,46]],blue);
+      f([[158,46],[170,8],[172,8],[172,46]],day>=20110714?'#8bc0cc':shade);
+      for(let i=0;i<4;i++)r(168-i,10+2*i,7+2*i,1,blue);
+      r(171,5,1,4,blue);
+    }
+    r(0,60,218,38,'#558270');
+    f([[83,58],[135,58],[175,96],[43,96]],'#ddbaa2');
+    for(let u=88;u<=130;u+=7)line(u,62,109+(u-109)*2,96,'#c89c89');
+    for(const y of [65,69,74,80,87])r(142-y,y,54+2*(y-60),1,'#f8cfad');
+    for(const [u,v,w] of [[83,41,16],[135,41,16],[109,30,22],[109,43,26]]){
+      box(u-w+4,v+6,2*w-8,12,blue,ink,lit);
+      for(let i=u-w+5;i<u+w-4;i+=4)r(i,v+7,2,10,lit);
+      f([[u-w,v+3],[u-w+7,v+4],[u-w+10,v],[u+w-10,v],[u+w-7,v+4],[u+w,v+3],[u+w-3,v+8],[u-w+3,v+8]],pine);
+      for(let j=11-w;j<w-9;j+=3)line(u+j,v+1,u+j+Math.sign(j)*2,v+6,'#457776');
+      line(u-w+10,v,u+w-10,v,gold);r(u-w+4,v+6,2*w-8,1,'#569888');
+    }
+    for(let i=0;i<3;i++)r(88-i*2,61+i*2,42+i*4,1,lit);
+    for(const s of [-1,1]){
+      const x=109+s*73;
+      f([[x-27,59],[x+27,59],[x+24-s*16,47],[x-24-s*16,47]],'#718286');
+      for(let j=-23;j<27;j+=4)line(x+j,58,x+j-s*14,48,'#829291');
+      box(x-27,59,54,23,stone,shade,lit);
+      for(let u=x-24;u<x+25;u+=5){r(u,63,3,16,blue);r(u-1,63,1,16,lit);}
+      r(x-26,69,52,1,stone);r(x-26,80,52,2,lit);
+      for(let j=0;j<10;j++){
+        const u=x-30+j*7,v=84+noise(j,s)%4;
+        e(u,v,6,4,pine);e(u-1,v-2,4,3,'#809a53');
+      }
+      const u=109+s*37;
+      r(u,72,1,17,ink);r(u,72,9,5,red);r(u,73,7,1,'#ff6955');
+    }
+    r(0,90,218,7,blue);r(0,90,218,1,lit);r(0,95,218,1,stone);
+    r(151,87,13,6,ink);r(151,87,13,4,lit);r(152,88,11,2,blue);r(151,91,13,1,red);
+    a.fade(97,164,['#537d91','#4b96ac','#429ab4','#3787a8','#297694']);
+    for(let i=0;i<220;i++){
+      const v=98+noise(i,4)%58,u=noise(i,8)%218;
+      r(u,v,2+i%9,1,Math.abs(u-39)<(v-70)/4?'#ffdf9daa':i%3?'#c4e6e76b':'#245e8699');
+    }
+    // A river ferry passing a small sailboat.
+    line(51,125,28,129,'#e1faf6');line(50,125,35,123,'#b5e5ea');
+    e(64,126,17,1,blue);f([[50,122],[80,122],[76,126],[51,126]],ink);
+    r(53,118,21,4,lit);r(52,122,26,1,red);
+    for(let x=54;x<73;x+=3)r(x,119,2,2,blue);
+    r(59,115,9,3,lit);r(61,113,3,2,red);r(65,116,2,1,blue);
+    line(149,111,170,114,'#c4e6e7');r(132,111,18,1,blue);
+    f([[131,108],[148,108],[146,111],[135,111]],ink);
+    r(140,96,1,12,blue);f([[139,96],[139,107],[132,107]],lit);f([[142,99],[147,107],[142,107]],gold);
+    for(let x=12;x<218;x+=48){
+      box(x,142,8,28,blue,ink,lit);r(x+1,149,2,15,shade);
+      e(x+4,139,5,5,ink);e(x+4,139,4,4,copper);r(x+2,136,3,2,gold);
+    }
+    r(0,143,218,7,ink);r(0,144,218,3,copper);r(0,144,218,1,gold);
+    r(0,158,218,3,ink);r(0,158,218,1,shade);
+  }
+  return {hotel,mansu,juche,square,arch,deck};
 })();

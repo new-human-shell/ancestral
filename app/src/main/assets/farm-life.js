@@ -133,6 +133,8 @@ window.FarmPage=(()=>{
     const root=modal.querySelector('.little-life');
     if(root.querySelector(':scope > p,:scope > .life-speaker')&&!root.querySelector(':scope > :not(p,.life-note,.life-speaker,.life-actions)'))root.classList.add('farm-dialogue');
     actions(list,root.querySelector('.life-actions'));
+    if(['flights','directions','globe','overworld','videos'].includes(kind)&&window.FarmTowns?.key==='pyongyang')
+      window.FarmPyongyangText?.travel(root,kind==='globe'||kind==='overworld');
     // Branches can hide a scene’s own goodbye. Keep a thumb exit below
     // the choices without making it a story action or a numbered reply.
     if(root.classList.contains('farm-dialogue')&&(root.querySelector('.way-choice')||!root.querySelector('[data-dismiss]')))

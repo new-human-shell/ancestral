@@ -36,3 +36,28 @@ body:not(.farm-active){--caption:'Ancestral Scripts',system-ui,sans-serif}
 #modal[data-kind=life-pyongyang] .pyongyang-letters{display:flex;gap:8px;justify-content:center}
 #modal[data-kind=life-pyongyang] .pyongyang-letters button{font-size:24px;min-width:50px;text-align:center;justify-content:center}
 #modal[data-kind=life-pyongyang] .pyongyang-reading{font-size:22px;color:#8c3030;text-align:center}
+
+/* Same pale blue switch and pressed state as the 2017 Faces cards. */
+#modal .pyongyang-translate,#farm-game #farm-translate{
+  background:#e3f1fc;color:#205e96;border:0;border-radius:8px;box-shadow:none;
+  padding:5px 10px;min-height:34px;max-width:100%;width:fit-content;line-height:1.08;
+  font-size:18px;cursor:pointer;text-align:center;touch-action:manipulation
+}
+#modal .pyongyang-translate[aria-pressed=true]{background:#e9e5ff;color:#513e88}
+#modal .dialog-head .pyongyang-translate{flex-shrink:0;max-width:106px}
+#modal .little-life>.pyongyang-translate{display:block;margin:0 0 7px auto}
+#farm-game .farm-names:has(#farm-translate:not([hidden])) strong,
+#farm-game .farm-brand:has(#farm-translate:not([hidden])) .farm-mark{display:none}
+#farm-game #farm-translate{padding:2px 6px;min-height:30px;font-size:17px}
+#farm-game .farm-names:has(#farm-translate:not([hidden])){display:grid}
+#modal .pyongyang-signs{display:grid;gap:5px}
+#modal .pyongyang-signs>*{
+  display:grid;grid-template-columns:41% 1fr;align-items:center;gap:9px;
+  font:20px/1.1 var(--farm-pixel);color:#492c23;padding:6px 9px;text-align:left;
+}
+#modal .pyongyang-signs>button{
+  background:#fff1c8;box-shadow:0 2px #99552d;border:2px solid #ae6b3c;min-height:44px
+}
+#modal .pyongyang-signs span{font-size:15px;line-height:1.35;color:#793328}
+#modal[data-kind=life-pyongyang] :is(button,p,h2){overflow-wrap:anywhere}
+#modal[data-kind=life-pyongyang] .little-life[lang=en] :is(p,button){word-break:normal}

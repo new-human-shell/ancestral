@@ -604,6 +604,10 @@ Use the green **Bank Machine™** signs for a balance or directions. Take the ca
 
 Find **평양** in Space Time or fly to **FNJ**. Ride the bus to **김일성광장**. Tap the guide for directions or try **글자 맞추기** to match the syllables on a sign. Visit **만수대** to leave flowers or head east to **대동강** for a view of the Juche Tower. Beyond the palace, look for **관저** and check the bookshelves in the fictional study.
 
+Tap **Translate with AI** to switch a conversation, its choices or a travel menu to English. **Show original** switches back. It works offline. Above the game, **Translate with AI** opens a list pairing local signs with their meanings. Tap a destination to walk there. The reading game keeps the syllables in Korean.
+
+Take the airport footpath to see **개선문** (Arch of Triumph) or ride the lift at **주체사상탑** for a view across the Taedong. From Mansudae take the red road to **금수산태양궁전** (Kumsusan Palace of the Sun). Enter **전시관** to see the medals, moving walkway and train. Kim Il-sung’s hall is upstairs. Kim Jong-il’s is downstairs. Tap either glass coffin to pay respects. The first hall opens July 8, 1995. Both are open from December 17, 2012, after renovations. The exhibits draw on [the palace tour](https://koryogroup.com/travel-guide/north-korea-guide-kumsusan-palace-of-the-sun-mausoleum) and [the AP’s visit](https://6abc.com/archive/8920813/). The guide’s lines and the laptop screen are fictional.
+
 **판문점** ends at the DMZ. **압록강** leads to a walkable bridge. The game compresses the journey across the Yalu and on to Changchun into a single crossing. At **양각도호텔**, taking the poster leads to a short fictional detention. **석방** ends it early.
 
 ## Four more journeys in China

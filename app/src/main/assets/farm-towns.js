@@ -157,6 +157,8 @@ window.FarmTowns=(()=>{
   paths('beijing-lobby','beijing-home');
   paths('pyongyang-square','pyongyang-river pyongyang-hotel pyongyang-yalu pyongyang-dmz');
   paths('pyongyang-mansu','pyongyang-palace');
+  paths('pyongyang-palace','pyongyang-gallery pyongyang-home');
+  paths('pyongyang-gallery','pyongyang-upper pyongyang-lower');
   paths('hyderabad-street','hyderabad-fish');
   paths('briarwood','briar-fields:field-map');
   paths('briar-fields','briar-barn briar-wire briar-signals briar-garden briar-woods briar-yard briar-kitchen');

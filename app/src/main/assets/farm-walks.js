@@ -69,10 +69,18 @@ window.FarmWalks=(()=>{
     const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=[korea?'더 둘러보기':'Stay here',closeModal,'linger'];
     if(korea&&video){video[0]='동영상 보관하고 보기';video[3]='같은 자리에서 찍은 낮과 밤의 풍경입니다.';}
     const nearby=activity&&video?[FarmPage.group('Stay a while',[activity,stay],activity[0])]:[activity,stay];
-    const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
+    const arch=korea&&look.label==='개선문'&&!t.night;
+    const page=FarmPage.show(view.name,(arch?FarmPage.canvas(218,164,look.label):FarmPage.canvas(210,92,look.label))+
       FarmPage.text(t.night&&look.night||look.line),[
         video,...nearby,row(korea?'평양 시내로':'Walk into '+c.name,'town','walk-town'),
-        row(korea?'비행장으로':c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
+        row(korea?'비행장으로':c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')],korea?'pyongyang':'page');
+    if(korea)FarmPyongyangText.travel(page);
+    if(arch){
+      const a=FarmPlacesArt.kit(page.querySelector('canvas'));
+      FarmPyongyangArt.skyline(a,t,120);FarmPyongyangArt.plaza(a,120);
+      FarmPyongyangLandmarks.arch(a,109,147);
+      return;
+    }
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
     view.animate?.(FarmArt.brush(view.a.d),1);

@@ -335,7 +335,7 @@ window.FarmOverworld=(()=>{
     area('roads','pyongyang','평양','citygate','조선 · 평양','town',[
       make('pyongyang-square','김일성광장','citygate','김일성광장','Kim Il Sung Square Ryugyong Hotel pyramid 평양 류경호텔'),
       make('pyongyang-mansu','만수대','terrace','만수대대기념비','Mansudae Grand Monument bronze statues Kim Il Sung Kim Jong Il'),
-      koreaDay>=19760101&&make('pyongyang-palace','금수산','citygate',koreaDay>=20120216?'금수산태양궁전':'금수산','Kumsusan Palace of the Sun'),
+      koreaDay>=19760101&&make('pyongyang-palace','금수산','citygate',FarmPyongyang.palaceName(koreaDay),'Kumsusan Palace of the Sun mausoleum tombs Kim Il Sung Kim Jong Il memorial halls train'),
       make('pyongyang-river','대동강','port','대동강 · 주체사상탑','Taedong River Tower of the Juche Idea'),
       make('pyongyang-hotel','양각도','flat','양각도국제호텔','Yanggakdo International Hotel'),
       make('pyongyang-yalu','압록강','boat','압록강 · 장춘 방면','Yalu Amnok River Changchun China'),

@@ -593,6 +593,11 @@ window.FarmJunction=(()=>{
       const {x,y,name}=site;
       const kind=site.kind==='left'?left:site.kind==='right'?right:site.kind;
       if(kind==='airport')continue;
+      if(site.id==='pyongyang-palace'){
+        d.save();d.translate(x,y-14);d.scale(.34,.48);
+        FarmPyongyangArt.palace(a,0,0,FarmDogs.day(t));d.restore();
+        plaque(x,y-11,name,navy);continue;
+      }
       if(kind==='teeter'){FarmLongLeaf.front(a,x,y,t);continue;}
       if(kind==='school'){school(site);continue;}
       if(kind==='jarrod'||kind==='parents'){

@@ -34,7 +34,14 @@ window.FarmGame=(()=>{
     const head=element('div','farm-head'),brand=element('div','farm-brand'),mark=element('img','farm-mark');
     mark.src=FarmIcons.current();mark.alt='';
     const names=element('div','farm-names'),title=element('strong','','Ancestral'),place=element('span','farm-place');place.id='farm-place';
-    names.append(title,place);brand.append(mark,names);
+    const translate=button('farm-translate','Translate with AI','pyongyang-translate');
+    translate.hidden=true;translate.textContent='Translate with AI';
+    translate.onclick=()=>{
+      if(!available()||!map?.pyongyangStep)return;
+      clearInput();
+      FarmPyongyangText.signs(map,area,ui.context.hidden?'':ui.context.textContent);
+    };
+    names.append(title,translate,place);brand.append(mark,names);
     const settings=button('farm-settings','Settings','farm-settings');settings.append(element('span','farm-gear'),element('span','','Settings'));
     settings.addEventListener('click',()=>FarmKit.open());const watch=button('farm-clock','Farm clock','farm-clock-btn');
     const clockFace=element('span'),clockNote=element('small');
@@ -133,7 +140,7 @@ window.FarmGame=(()=>{
       if(!available()||!e.deltaY||e.ctrlKey||e.metaKey||e.altKey||desktop())return;
       e.preventDefault();cycleTool(Math.sign(e.deltaY));
     },{passive:false});
-    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,context,prompt,labels,lens,lookAround,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
+    ui={root,head,stage,era,watch,clockFace,clockNote,present,choices,canvas,d:canvas.getContext('2d',{alpha:false}),pad,action,place,translate,context,prompt,labels,lens,lookAround,level,marker,selfReturn,selfHead,selfProfile:null,nameTags:new Map()};
     window.FarmDesktop?.mount(root);
     resizeWatch=new ResizeObserver(()=>{if(playing){resize();paint();}});resizeWatch.observe(stage);
   }
@@ -1750,6 +1757,8 @@ window.FarmGame=(()=>{
   function updateHud(){
     if(!ui||!model)return;
     const transformed=!cartridge&&window.FarmSixChurch?.form();
+    const showSigns=!!map?.pyongyangStep&&!cartridge;
+    if(ui.translate.hidden===showSigns)ui.translate.hidden=!showSigns;
     ui.lookAround.hidden=!!cartridge||!['parents','parents-loft','parents-up'].includes(area);
     ui.selfReturn.hidden=!transformed;
     if(transformed&&ui.selfProfile!==model.profile){

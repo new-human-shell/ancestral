@@ -92,7 +92,7 @@ window.FarmTownStreets=(()=>{
     }
     return true;
   }
-  function plan(c,legs){
+  function plan(c,legs,t){
     const coords=FarmTownCoordinates[c.id],coach=c.id==='boone';
     const entries=[
       ['airport',c.id==='pyongyang'?'비행장':coach?'AIRPORT BUS':'AIRPORT','airport','town-walk'],
@@ -100,6 +100,8 @@ window.FarmTownStreets=(()=>{
       coach?['duck-pond','DUCK POND','water','boone']:[c.right,c.r,'right'],
       ...(extra[c.id]||[])
     ];
+    if(c.id==='pyongyang'&&FarmDogs.day(t)>=19760101)
+      entries.push(['pyongyang-palace',FarmPyongyang.palaceName(FarmDogs.day(t)),'deco']);
     const sites=entries.map(([id,name,kind,to=id])=>{
       const point=coords[id];
       return {id:id==='neighbor-jarrod-yard'?'jarrod-yard':id,to,kind:openAir[id]||kind,name:labels[id]||name,
@@ -141,7 +143,7 @@ window.FarmTownStreets=(()=>{
   // of a shop. A different city, time of day or season changes its skyline.
   let last;
   function make(c,t,legs){
-    const layout=plan(c,legs),{w,h,sites,exits,spawn}=layout;
+    const layout=plan(c,legs,t),{w,h,sites,exits,spawn}=layout;
     const fish=sites.find(s=>s.id==='hyderabad-fish');
     if(fish&&FarmDogs.day(t)>=20120401)fish.name='FISH BUILDING';
     const key=[c.id,t.year,t.month,t.day,t.minutes,t.night,t.christmas].join('/');

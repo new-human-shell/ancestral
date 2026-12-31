@@ -77,7 +77,7 @@ window.FarmPyongyangArt=(()=>{
     for(const [i,ch] of ['평','양'].entries())letters(a,x,y-47+i*14,ch,12,milk,11);
     a.e(x,y-60,2,2,gold);
   }
-  function palace(a,x,y){
+  function palace(a,x,y,day){
     const {r,box,f}=a;
     for(const dir of [-1,1]){
       const l=x+(dir===1?54:-146);
@@ -98,7 +98,7 @@ window.FarmPyongyangArt=(()=>{
       r(x-9-i,y-10+i*3,18+i*2,3,red);
     }
     box(x-61,y-74,122,20,'#f2d3b4','#8b6357',milk);
-    letters(a,x,y-64,'금수산태양궁전',106,red,13);
+    letters(a,x,y-64,FarmPyongyang.palaceName(day),106,red,13);
     r(x,y-109,2,24,slate);r(x+2,y-109,25,15,blue);r(x+2,y-106,25,9,milk);r(x+2,y-105,25,7,red);a.e(x+9,y-102,3,3,milk);a.e(x+9,y-102,1,1,red);
   }
   function water(a,y,end,t){
