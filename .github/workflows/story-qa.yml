@@ -7,7 +7,9 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ancestral-story-qa-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[story-check]') }}
+  # Focused checks cover only their own push. A later push may touch unrelated
+  # screens or select no tests at all. Only a full run can replace a full run.
+  group: ancestral-story-qa-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[story-check]')) && 'full' || github.sha }}
   cancel-in-progress: true
 jobs:
   focused:
