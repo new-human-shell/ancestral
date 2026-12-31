@@ -59,6 +59,12 @@ window.FarmSixAscension=(()=>{
   }
   // The original layout is wider than the safe area in short landscape.
   // Draw to the visible portion only. Never resize the cartridge's own canvas.
+  // Reserve space for the outermost hero even in short landscape arenas.
+  // Rendering, projectiles and touch selection share this same geometry.
+  function reinforcement(w,h){
+    const head=min(h*.929,h-24)-min(w,h)*.063-32*min(w/251,h/189);
+    return {feet:min(h*.78,head),high:min(h*.41,w*.345),offset:min(w*.365,h*.67)};
+  }
   function stage(base,hero,recordings=[]){
     // The faces turn up in the order the player found them.
     const takes=[...new Set([...recordings,'jarrod','ramya','mei','luna','gpt','yhwh','jason','judy'])].slice(0,8);
@@ -765,21 +771,21 @@ window.FarmSixAscension=(()=>{
         const casting=spell&&!quick&&!samson&&p>0&&p<.08;
         const [bx,by]=casting?[cx,h*.32]:stageBoss(c,w,h,t,late,power,sat(fall*3),0,scene);
         const aim=hit?shot.target:scene.target,dir=aim==='bailiff'?-1:aim==='typesetter'?1:0;
-        const aimX=dir?cx+dir*min(w*.365,h*.67):bx,aimY=dir?h*.78-min(h*.41,w*.345)*.63:by;
+        const {feet,high,offset}=reinforcement(w,h);
+        const aimX=dir?cx+dir*offset:bx,aimY=dir?feet-high*.63:by;
         const hasAdds=adds.bailiff||adds.typesetter;
         platform(c,w,h,t,late);
         for(const [key,dir] of [['bailiff',-1],['typesetter',1]]){
-          if(!adds[key])continue;
-          const high=min(h*.41,w*.345);
-          effect?.giant?.(c,key,cx+dir*min(w*.365,h*.67),h*.78,high,t);
-          const x=cx+dir*min(w*.367,h*.67);
-          const word=key==='bailiff'?'EPSTEIN':'MAXWELL';
-          const selected=aim===key;
-          rect(c,x-high*.43,h*.79-8,high*.86,15,selected?'#724223':'#16132cdb');
-          label(c,word,x,h*.79,14,selected?white:gold,high*.80);
+          // Let the final strike land before the armour leaves the field.
+          const falling=!spell&&shot?.defeated?.includes(key);
+          if(!adds[key]&&!falling)continue;
+          c.save();
+          if(falling&&!reduced)c.globalAlpha*=1-ease((p-at)/(1-at));
+          effect?.giant?.(c,key,cx+dir*offset,feet,high,t);
+          c.restore();
         }
         if(hasAdds&&!spell&&!fall){
-          const y=dir?aimY-min(h*.41,w*.345)*.44:by-unit*.18;
+          const y=dir?aimY-high*.44:by-unit*.18;
           c.save();c.translate(aimX,y+(reduced?0:2*sin(t*5)));
           c.beginPath();c.moveTo(-9,-10);c.lineTo(9,-10);c.lineTo(0,0);c.closePath();
           c.fillStyle=gold;c.fill();c.strokeStyle=night;c.lineWidth=1.5;c.stroke();c.restore();
@@ -828,7 +834,7 @@ window.FarmSixAscension=(()=>{
         if(spell&&!quick&&!reduced&&effect)effect.draw(c,w,h,shot.threat.key,p,ready('heavens')?art.heavens:null,casting?castFrame:undefined);
         if(spell){
           banner(c,w,24,shot.threat.name);
-        }else if(hp){
+        }else if(hp&&!scene.enemyBars){
           const len=min(w-18,365),left=cx-len/2;
           rect(c,left,6,len,23,'#0c0a25eb');label(c,scene.targetName||'Netanyahu',left+49,18,17,white,90);
           rect(c,left+98,14,len-164,7,'#38214d');
@@ -868,5 +874,5 @@ window.FarmSixAscension=(()=>{
       layer.remove();
     }};
   }
-  return {stage,speech,preload};
+  return {stage,speech,preload,reinforcement};
 })();

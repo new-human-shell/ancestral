@@ -263,9 +263,33 @@ window.FarmSixFinal=(()=>{
     }
     const octetLines=[['Jarrod','Dude, how many of us?'],['Jason','Count the chairs.']];
     const quote=q=>q.who+'  ·  '+q.line+(q.answer?'\n'+q.reply+'  ·  '+q.answer:'');
+    // Read left to right in the same order as the figures on the platform.
+    // Keep these out of the command cursor. The controller still cycles with Target.
+    const display=d?.canvas.closest('.six-display'),rack=document.createElement('div');
+    rack.className='sf-foes';rack.setAttribute('role','group');rack.setAttribute('aria-label','Choose a target');
+    function enemyBars(){
+      if(!display||stage!=='choice'||foes().length<2){rack.remove();return;}
+      const focused=rack.contains(document.activeElement);
+      rack.replaceChildren();
+      for(const key of ['bailiff','boss','typesetter']){
+        const hp=alive(key);
+        if(!hp)continue;
+        const total=strength[key]||hpFor(phase),name=targets[key];
+        const b=button(rack,'',()=>select(key));
+        b.dataset.foe=key;b.disabled=mode==='snack';
+        b.setAttribute('aria-pressed',String(key===target));
+        b.setAttribute('aria-label',name+', '+hp+' of '+total+' HP');
+        b.innerHTML='<span></span><b></b><i><em></em></i>';
+        b.children[0].textContent=name;b.children[1].textContent=hp;
+        b.lastChild.firstChild.style.width=100*hp/total+'%';
+      }
+      if(!rack.isConnected)display.append(rack);
+      if(focused)rack.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    }
     function menu(){
       if(closed)return;
       buttons=[];cursor=0;timingButton=null;panel.replaceChildren();
+      enemyBars();
       panel.dataset.finalStage=stage;panel.dataset.phase=phase;
       if(stage==='choice'||stage==='action'){
         const threat=stage==='action'?shot.threat:forecast();
@@ -458,17 +482,19 @@ window.FarmSixFinal=(()=>{
       fx(guard?'guard':heal?'heal':partner||key==='solo'?'cast':'hit');show('action');
     }
     function select(key){
-      if(!alive(key)||mode!=='main'||stage!=='choice'||closed||paused)return;
-      target=key;fx('click');menu();cursor=2;focus();remember();
+      if(!alive(key)||mode==='snack'||stage!=='choice'||closed||paused)return;
+      const next=mode==='pair'?cursor:2;
+      target=key;fx('click');menu();cursor=next;focus();remember();
     }
     function tap(x,y){
       if(stage==='action')return skipShot();
       if(stage!=='choice'||foes().length===1)return;
       const {width,height:h,sixLeft:left=0}=d.canvas;
       const w=min(width,352+left*2),dx=x+left-w/2,dy=y+(h-216)/2;
-      const high=min(h*.41,w*.345);
-      if(dy>h*.8-high&&dy<h*.83&&Math.abs(Math.abs(dx)-min(w*.365,h*.67))<high*.49){
-        select(dx<0?'bailiff':'typesetter');
+      const {feet,high,offset}=FarmSixAscension.reinforcement(w,h);
+      const side=dx<0?'bailiff':'typesetter';
+      if(adds[side]&&dy>feet-high&&dy<feet+high*.1&&Math.abs(Math.abs(dx)-offset)<high*.49){
+        select(side);
       }else if(dy<h*.76&&Math.abs(dx)<min(w*.32,h*.44))select('boss');
     }
 
@@ -533,7 +559,10 @@ window.FarmSixFinal=(()=>{
           for(const h of heroes)if(h.hp||h===revive)mend(h,s.heal);
         }
         if(!s.guard&&s.hit){
-          for(const key of s.splash?foes():[s.target])damage(key,s.hit);
+          for(const key of s.splash?foes():[s.target]){
+            damage(key,s.hit);
+            if(key!=='boss'&&!alive(key))(s.defeated??=[]).push(key);
+          }
         }
       }else{
         s.hits={};
@@ -684,7 +713,7 @@ window.FarmSixFinal=(()=>{
         names[lead(0)]+'  ·  '+line[0].mp+' MP    /    '+heroes.reduce((count,h)=>count+Number(h.hp>0),0)+' standing';
       stageArt.arena(d,{time,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
         flip:stage==='offer'&&!reduced?clamp((time-breakAt)/2.2):1,fall,shot:s,actors:order.map(i=>actors[i]),attacker:actors[0],ally:s?.partner||actors[1],
-        cast,hp:enemy,total:hpFor(phase),title,stage,adds,coins,portrait,
+        cast,hp:enemy,total:hpFor(phase),title,stage,adds,coins,portrait,enemyBars:rack.isConnected,
         down:line.filter(h=>!h.hp).map(h=>h.id),target,targetName:targets[target],targetHP:alive(target),targetMax:strength[target]||hpFor(phase)});
     }
     function draw(ctx,now,play=true){
@@ -704,7 +733,7 @@ window.FarmSixFinal=(()=>{
       }
       render();
     }
-    function stop(){closed=true;fx('invocation',null);stageArt.stop();panel.remove();}
+    function stop(){closed=true;fx('invocation',null);stageArt.stop();rack.remove();panel.remove();}
     heading('Netanyahu','I  ·  The other Friday');
     if(preview==='octet'){
       demo=true;heading('The party','All Eight');watch();

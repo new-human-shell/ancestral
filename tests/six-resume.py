@@ -37,6 +37,25 @@ def check_summon_save(p):
     bars=ev("gauges()")
     assert len(bars)==7 and bars[0][1]=='100'
     assert all(width==value+'%' for _,value,width in bars)
+    # The compact HUD must fit without covering any of the battle commands.
+    viewport=p.viewport_size
+    for width,height in ((320,568),(568,320)):
+        p.set_viewport_size({"width":width,"height":height})
+        ev("tick(2)")
+        for key in ("typesetter","bailiff","boss"):
+            button=p.locator('[data-foe="'+key+'"]')
+            assert button.evaluate("""b=>{
+                const r=b.getBoundingClientRect(),s=b.querySelector('span');
+                return r.height>=44 && s.scrollWidth<=s.clientWidth &&
+                    r.right<=innerWidth && b.contains(document.elementFromPoint(r.right-4,r.top+20));
+            }"""), (width,key)
+            button.tap()
+            assert button.get_attribute("aria-pressed")=="true"
+            assert ev("game.inspect().target")==key and ev("gauges()")==bars
+            assert ev("game.inspect().turn")==before['turn']
+    p.set_viewport_size(viewport)
+    p.wait_for_function("innerHeight>innerWidth",polling=50)
+    ev("tick(3)")
     # Browser touch events exercise CSS, the cinematic overlay, the world
     # coordinate conversion and camera drag suppression. Never call game.tap.
     for fraction,target in ((.135,'bailiff'),(.865,'typesetter')):
@@ -50,10 +69,12 @@ def check_summon_save(p):
         assert ev("game.inspect().turn")==before['turn'] and ev("gauges()")==bars
         ev("roundTrip()")
         assert ev("game.inspect().target")==target and ev("gauges()")==bars
+        assert p.locator('.sf-foes [aria-pressed=true]').get_attribute('data-foe')==target
     ev("roundOfCombat('strike')")
     after=ev("game.inspect()")
     assert after['enemy']==before['enemy'] and after['adds']['bailiff']==before['adds']['bailiff']
     assert 0<after['adds']['typesetter']<before['adds']['typesetter']
+    assert p.locator('[data-foe=typesetter] b').inner_text()==str(after['adds']['typesetter'])
     for _ in range(2):
         ev("roundOfCombat('brace')")
     start=ev("game.inspect()")
@@ -83,6 +104,7 @@ def check_summon_save(p):
     result=ev("game.inspect()")
     assert result['hp']==impact['hp'] and result['enemy']==impact['enemy']
     assert result['turn']==start['turn']+1 and result['target']=='boss' and not any(result['adds'].values())
+    assert not p.locator('[data-foe]').count()
     assert ev("gauges()[0][1]")=='100'
     print('PASS phone taps, target and turn gauges across saves, four cities, interrupted impact and single replay')
 
