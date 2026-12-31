@@ -47,4 +47,4 @@ note=json.loads((root/'app/src/main/assets/ancestral-checkpoint.json').read_text
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
 assert note['version']==re.search(r'android:versionName="([^"]+)"',manifest)[1]
 assert 1<=len(note['summary'].strip())<=280
-print('PASS versioned CEO checkpoint description')
+print('PASS current release description')

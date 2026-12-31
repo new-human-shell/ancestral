@@ -49,7 +49,7 @@ def plan(base,level):
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('level',choices=levels,default='minor',nargs='?')
-    cli.add_argument('--note',help='One short sentence for the CEO checkpoint history')
+    cli.add_argument('--note',help='One short player-facing summary of this release')
     cli.add_argument('--dry-run',action='store_true')
     args=cli.parse_args()
     files,android,apple=plan(root,args.level)
@@ -64,7 +64,7 @@ def main():
             (root/'app/src/main/assets/ancestral-checkpoint.json').write_text(
                 json.dumps(info,ensure_ascii=False,indent=2)+'\n')
         else:
-            print('Add a summary to app/src/main/assets/ancestral-checkpoint.json before publishing the CEO checkpoint.')
+            print('Add a summary to app/src/main/assets/ancestral-checkpoint.json before publishing this release.')
 
 
 if __name__=='__main__':

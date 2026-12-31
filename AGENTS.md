@@ -4,7 +4,7 @@ Start from the latest `origin/master` and push releases to `master`. Keep older 
 
 For a new player-facing feature, run `python3 release/bump.py minor`. A feature checkpoint counts as a feature release. For a fixes-only release use `python3 release/bump.py patch`. Reserve a major bump for an intentional incompatible change.
 
-While CEO checkpoints are enabled, pass `--note "What changed for the player"` to the bump command. Include the generated `app/src/main/assets/ancestral-checkpoint.json`. After publication check that the signed build appears with its own versioned URL in `/yhwh/android/mobile/checkpoints.json` before replacing it with another build.
+Push focused player-facing changes as soon as they work. Include a short player-facing summary with `--note` and the generated `app/src/main/assets/ancestral-checkpoint.json` in a release. Keep one current Ancestral download on each of CEO and COO. Verify the live signed package and the current Update All entry without waiting for a separate versioned archive.
 
 Compare the three fields numerically. After 0.99.0 the next feature release is 0.100.0. The field width has no special meaning. Keep the Android and Apple build counters increasing independently. The web version comes from the Apple marketing version.
 
