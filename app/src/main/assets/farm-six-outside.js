@@ -102,12 +102,12 @@ window.FarmSixOutside=(()=>{
     function erase(){for(const id of Object.keys(cards))delete cards[id];keep();}
     function sound(done){
       const ticket=++seq;
-      FarmJarrodAudio.choose(root,'lost-sound',()=>{
+      score.chooseFile('band',()=>{
         if(!closed&&ticket===seq&&here()){sound.play();done(true);}
       },()=>{if(!closed&&ticket===seq)done(false);});
     }
     sound.play=()=>{
-      if(!FarmJarrodAudio.has('lost-sound')||closed)return false;
+      if(!score.hasFile('band')||closed)return false;
       playing=true;score.cue('band',true);return true;
     };
     sound.stop=()=>{if(playing){score.cue('silence');playing=false;}};

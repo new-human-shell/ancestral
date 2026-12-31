@@ -51,47 +51,81 @@ def run(browser):
     assert chooser.value.element.get_attribute('accept')=='audio/*'
     chooser.value.set_files([])
     wait("modal.querySelector('[data-band=tape]')")
-    assert not ev("FarmJarrodAudio.has('lost-sound')")
-    ev('ask()')
-    with p.expect_file_chooser() as chooser:
-        ev('sound()')
-    chooser.value.set_files(beep())
-    wait("modal.querySelector('[data-band=tape]')&&FarmJarrodAudio.has('lost-sound')&&song()?.currentTime>0")
-    assert not ev("FarmLife.get('sixFeetApart')")
-    ev("ask()")
-    with p.expect_file_chooser() as chooser:
-        ev('sound()')
-    chooser.value.set_files(dict(name='not-a-track.mp3',mimeType='audio/mpeg',buffer=b'Invalid'))
-    wait("modal.querySelector('[data-band=tape]')")
-    assert ev("FarmJarrodAudio.has('lost-sound')")
+    assert not ev("FarmJarrodAudio.has('jake-elwood-peter-gunn')")
     ev("""()=>{
       modal.querySelector('[data-music]').click();
       window.selectSong=id=>{
         const picker=modal.querySelector('[data-song]');
         picker.value=id;picker.dispatchEvent(new Event('change'));
       };
-      selectSong('band');
     }""")
+    # Recordings from before the default track changes must still play.
+    for slot in ['_4RVVLK12MA','aLis3WHJzMk','lost-sound','nameless-wing','pUFELL5hHbg']:
+        with p.expect_file_chooser() as chooser:
+            ev("id=>FarmJarrodAudio.choose(modal,id,()=>{})",slot)
+        chooser.value.set_files(beep())
+        wait("FarmJarrodAudio.has('"+slot+"')")
+    ev("""()=>{
+      const play=FarmJarrodAudio.play;
+      FarmJarrodAudio.play=(root,id,...args)=>{window.played=id;return play(root,id,...args);};
+      window.preview=id=>{selectSong(id);window.played='';modal.querySelector('[data-preview]').click();return played;};
+    }""")
+    for cue,slot in [('band','lost-sound'),('wing','nameless-wing'),
+                     ('gpt','aLis3WHJzMk'),('ramya','_4RVVLK12MA'),('home','pUFELL5hHbg'),('school','pUFELL5hHbg')]:
+        assert ev('id=>preview(id)',cue)==slot, cue
+    ev("modal.querySelector('[data-return]').click()")
+    ev('ask()')
+    with p.expect_file_chooser() as chooser:
+        ev('sound()')
+    chooser.value.set_files(beep())
+    wait("modal.querySelector('[data-band=tape]')&&FarmJarrodAudio.has('jake-elwood-peter-gunn')&&song()?.currentTime>0")
+    assert not ev("FarmLife.get('sixFeetApart')")
+    ev("ask()")
+    with p.expect_file_chooser() as chooser:
+        ev('sound()')
+    chooser.value.set_files(dict(name='not-a-track.mp3',mimeType='audio/mpeg',buffer=b'Invalid'))
+    wait("modal.querySelector('[data-band=tape]')")
+    assert ev("FarmJarrodAudio.has('jake-elwood-peter-gunn')")
+    ev("modal.querySelector('[data-music]').click();selectSong('band')")
     assert ev("modal.querySelector('[data-file]').textContent")=='Replace file'
-    for name,slot in [('ben','nameless-boss'),('wing','nameless-wing')]:
+    for name,slot in [('ben','nameless-boss'),('wing','modernity-one-winged-angel')]:
         ev('id=>selectSong(id)',name)
         with p.expect_file_chooser() as chooser:
             ev("modal.querySelector('[data-file]').click()")
         chooser.value.set_files(beep())
         wait("FarmJarrodAudio.has('"+slot+"')&&song()?.currentTime>0")
 
+    # Current files win when both are present. New School and Home
+    # selections are independent, including after removing one of them.
+    assert ev("preview('band')==='jake-elwood-peter-gunn'&&preview('wing')==='modernity-one-winged-angel'")
+    ev("selectSong('school')")
+    with p.expect_file_chooser() as chooser:
+        ev("modal.querySelector('[data-file]').click()")
+    chooser.value.set_files(beep())
+    wait("FarmJarrodAudio.has('school-wind')&&song()?.currentTime>0")
+    assert ev("preview('school')==='school-wind'&&preview('home')==='pUFELL5hHbg'")
+    for cue in ['home','ramya','wing']:
+        ev("""cue=>{
+          selectSong(cue);modal.querySelector('[data-delete]').click();
+          modal.querySelector('.six-confirm [data-accept]').click();
+        }""",cue)
+        assert ev("modal.querySelector('[data-delete]').hidden"),cue
+    assert ev("FarmJarrodAudio.has('_4RVVLK12MA')&&preview('school')==='school-wind'")
+
     # Resume at the sleeve itself, then defer it again and complete the recording.
     ev("""()=>{
-      FarmLife.set('sixFeetApart',{phase:'adventure',map:5,seen:5,atCollege:true,
+      FarmSixProgress.setPreference(true);
+      const file=FarmSixProgress.write({phase:'adventure',map:5,seen:5,atCollege:true,
         college:{lead:'jarrod',route:'jarrod',books:{jarrod:{term:1,at:4,xy:[197,295],intro:true,ready:true}}},
         done:[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,46,39,40,41,42,44,45,50,51,52],
-        wins:[0,1,2,3,4,5,6,7,8,11,9,10],items:[],wear:{},falls:0});
-      FarmSixQuest.open(false);tick();
+        wins:[0,1,2,3,4,5,6,7,8,11,9,10],items:[],wear:{},falls:0},'manual');
+      FarmSixQuest.open({intent:'load',id:file.id});tick();
     }""")
     assert ev("modal.querySelector('[data-write]').disabled")
     ev("""[...modal.querySelectorAll('[data-outside] button')].find(b=>b.textContent==='Save for later').click()""")
+    ev("modal.querySelector('.six-confirm [data-accept]').click()")
     assert not ev('modal.open')
-    ev('FarmSixQuest.open(false);tick()')
+    ev("FarmSixQuest.open({intent:'load',id:FarmSixProgress.entries()[0].id});tick()")
     assert ev("modal.querySelector('[data-write]').disabled")
     ev("""()=>{
       const n=modal.querySelector('[data-outside] input');
@@ -112,11 +146,15 @@ def run(browser):
       const key='six.sleeves.'+FarmLife.keyFor(FarmLife.profile,FarmLife.visiting);
       return JSON.parse(localStorage.getItem(key)).jarrod;
     }""")=='A white mixing bowl'
-    assert ev("['lost-sound','nameless-boss','nameless-wing'].every(id=>FarmJarrodAudio.has(id))")
+    assert ev("['jake-elwood-peter-gunn','nameless-boss','school-wind','pUFELL5hHbg'].every(id=>FarmJarrodAudio.has(id))")
     ev("""()=>{
       FarmSixQuest.open('boone');
       modal.querySelector('[data-music]').click();
       const picker=modal.querySelector('[data-song]');
+      for(const key of ['home','ramya','wing']){
+        picker.value=key;picker.dispatchEvent(new Event('change'));
+        if(!modal.querySelector('[data-delete]').hidden)throw Error('Old recording came back for '+key);
+      }
       picker.value='band';picker.dispatchEvent(new Event('change'));
       modal.querySelector('[data-preview]').click();
     }""")

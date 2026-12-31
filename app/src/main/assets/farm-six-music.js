@@ -15,7 +15,7 @@ window.FarmSixMusic=(()=>{
     tape:['The tape · Memories of Green','green','tape','school'],
     battle:['Encounters · Battle Theme','battle','SQGmnWctlvQ'],
     victory:['Victory · Peaceful Days','peaceful','victory'],
-    school:['The schoolyard · Wind Scene','wind','pUFELL5hHbg'],
+    school:['The schoolyard · Wind Scene','wind','school-wind'],
     oak:['The big oak · Secret of the Forest','forest','oak','school'],
     hoggard:['Spring concert · Guardia Castle','castle','Qls9xNJ_dyQ'],
     steps:['Six feet · Manoria Cathedral','cathedral','steps','hall'],
@@ -37,7 +37,7 @@ window.FarmSixMusic=(()=>{
     lastcall:['Last Call · Black Omen','omen','lastcall','boss'],
     final:['Modernity · World Revolution','revolution','HjBwlk2kako'],
     last:['Last Battle','last','last','final'],
-    home:['Home · To Good Friends','friends','pUFELL5hHbg'],
+    home:['Home · To Good Friends','friends','home-friends'],
     band:['Jake & Elwood · Peter Gunn Theme','peter-gunn','jake-elwood-peter-gunn'],
     ben:['The Nameless · Boss theme','omen','nameless-boss','battle'],
     wing:['Modernity · One-Winged Angel','one-winged-angel','modernity-one-winged-angel','final'],
@@ -64,12 +64,16 @@ window.FarmSixMusic=(()=>{
     let current='',before='',stopFile=null,generation=0,retry=false,held=false;
     audio.volume=.76;
     muted=choice==='silent';mode.value=choice;
-    // Keep recordings made before the character themes changed.
-    const earlier={jason:'gz0D607ipOU',luna:'JiMmZYx-eXA'};
+    // Keep earlier recordings playable. School and Home used the same file,
+    // and Ramya's old recording is also available on Jarrod's TV.
+    const earlier={jason:'gz0D607ipOU',luna:'JiMmZYx-eXA',ramya:'_4RVVLK12MA',
+      gpt:'aLis3WHJzMk',band:'lost-sound',wing:'nameless-wing',school:'pUFELL5hHbg',home:'pUFELL5hHbg'};
     const fileId=key=>{
       const primary=songs[key][2],prior=earlier[key];
-      return prior&&!local.has(primary)&&local.has(prior)?prior:primary;
+      return prior&&!local.has(primary)&&local.has(prior)&&!FarmLife.get('sixMusicDefault.'+key,false)?prior:primary;
     };
+    const hasFile=key=>local.has(fileId(key));
+    const chooseFile=(key,done,cancel)=>local.choose(root,songs[key][2],done,cancel);
     let returnTo='',coda=0;
     // The opening cadence ends before the next pickup at 5.57 seconds.
     // A tap on Continue can return control before it finishes playing.
@@ -149,7 +153,7 @@ window.FarmSixMusic=(()=>{
       }else instrumental(key);
     }
     function refresh(){
-      const key=picker.value,has=local.has(fileId(key)),track=songs[key][1];
+      const key=picker.value,has=hasFile(key),track=songs[key][1];
       menu.querySelector('[data-delete]').hidden=!has;
       menu.querySelector('[data-file]').textContent=has?'Replace file':'Add audio file';
       menu.querySelector('[data-credit]').textContent=choice==='silent'?'Silent':
@@ -158,7 +162,7 @@ window.FarmSixMusic=(()=>{
     function fill(){
       picker.replaceChildren();
       for(const [key,[label]] of Object.entries(songs))
-        picker.append(new Option(label+(local.has(fileId(key))?'  •  File':''),key));
+        picker.append(new Option(label+(hasFile(key)?'  •  File':''),key));
       picker.value=songs[current]?current:'jarrod';refresh();
     }
     mode.onchange=()=>{
@@ -167,10 +171,16 @@ window.FarmSixMusic=(()=>{
     };
     menu.querySelector('[data-file]').onclick=()=>{
       const key=picker.value;
-      local.choose(root,fileId(key),()=>{cue(key,true);fill();});
+      chooseFile(key,()=>{cue(key,true);fill();});
     };
     function removeFile(){
-      const key=picker.value;local.remove(fileId(key));cue(key,true);fill();
+      const key=picker.value,file=fileId(key),shared=['school','home','ramya'].includes(key);
+      // Removing a replacement must not reactivate the old recording or
+      // delete a file used by a different scene.
+      if(earlier[key]&&local.has(earlier[key])&&(shared||file!==earlier[key]))
+        FarmLife.set('sixMusicDefault.'+key,true);
+      if(!shared||file!==earlier[key])local.remove(file);
+      cue(key,true);fill();
     }
     menu.querySelector('[data-preview]').onclick=()=>cue(picker.value,true);
     picker.onchange=refresh;
@@ -186,12 +196,12 @@ window.FarmSixMusic=(()=>{
     function visibility(){
       if(document.hidden)stop();
       else if(!muted&&songs[current]){
-        if(choice==='bundled'&&audio.dataset.track===songs[current][1]&&!local.has(fileId(current)))start();
+        if(choice==='bundled'&&audio.dataset.track===songs[current][1]&&!hasFile(current))start();
         else cue(current,true);
       }
     }
     document.addEventListener('visibilitychange',visibility);
-    return {cue,toggle,removeFile,
+    return {cue,toggle,removeFile,hasFile,chooseFile,
       // A pause during the nine-second reveal must stop both clocks.
       // Leave playlist previews, custom files and the synth alone.
       hold(key,hold){
