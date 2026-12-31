@@ -32,7 +32,7 @@ Sign in with your invited email address or phone number. The desktop app keeps i
 | Controls and touch gamepad | ? or Keys |
 | Back, fullscreen, quit | Esc, F11, Ctrl+Q |
 
-The desktop and browser build the same game, books, locations, story, mini-games, interface and audio from the mobile source. The web adapter handles local storage, backups, invites, inbox, media and the ChatGPT handoff. Your OS handles external links and message drafts. Device-specific features depend on hardware and permission support. Use the browser alternatives such as file import and manual readings where available. Android carrier SMS, health sensors, background push and device administration are not emulated. The Linux window recorder captures only Ancestral.
+The desktop and browser build the same game, books, locations, story, mini-games, interface and audio from the mobile source. The web adapter handles local storage, backups, invites, inbox, media and the ChatGPT handoff. Your OS handles external links and message drafts. Device-specific features depend on hardware and permission support. Use the browser alternatives such as file import and manual readings where available. Android carrier SMS, health sensors, background push and device administration are not emulated. The Linux window recorder captures only Ancestral. Wobot opens in-game apps locally. Its companion button opens a reviewable draft at [Wobot](https://ld0.org/wobot/) in the system browser. Device control requires the Android app.
 
 ## C homestead
 

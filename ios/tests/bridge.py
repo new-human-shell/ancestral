@@ -356,15 +356,17 @@ def main():
               AncestralGPT.compose('work','Add a hat & keep the scarf.');
               AncestralGPT.playRecord('PVjiKRfKpPI',140);
               AncestralNative.openMaury();
+              AncestralNative.openWobot('Find #3 & 門');
             };
             document.body.prepend(button);
             button.style='position:fixed;top:20px;left:20px;z-index:99999;width:100px;height:50px';
         }""")
         page.locator('#test-native-actions').tap()
-        assert page.evaluate("calls.filter(c=>['gptCompose','playRecord','maury','gptCopy'].includes(c.op))")==[
+        assert page.evaluate("calls.filter(c=>['gptCompose','playRecord','maury','gptCopy','wobot'].includes(c.op))")==[
             {'op':'gptCompose','args':['work','Add a hat & keep the scarf.','']},
             {'op':'playRecord','args':['PVjiKRfKpPI','140']},
-            {'op':'maury','args':[]}]
+            {'op':'maury','args':[]},
+            {'op':'wobot','args':['Find #3 & 門']}]
         assert not errors,errors
         browser.close()
     print('iOS bridge passed for mail, grants, icons, storage and undo, voices, invites, text, backups, GPT drafts, recordings and show link')

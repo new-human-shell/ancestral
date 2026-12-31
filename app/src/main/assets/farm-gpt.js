@@ -407,60 +407,11 @@ window.FarmGPT=(()=>{
       if(recording)return recording.stop();
       if(busy)return;
       if(screen!=='chat')show();
-      field.blur();
-      const id=uid(),base=field.value,bridge=window.AncestralGPT;
-      let committed=base,interim='',stopping=false,recognizer,timer,ready=!bridge?.start;
-      const join=(a,b)=>[a.trimEnd(),b.trim()].filter(Boolean).join(' ');
-      function finish(error=''){
-        if(recording?.id!==id)return;
-        recording=null;clearTimeout(timer);clearInterval(ticker);
-        window.removeEventListener('gpt-speech',reply);
-        if(bridge?.start)bridge.stop(id,true);
-        else recognizer?.abort();
-        if(!active())return;
-        edit();note(error||(!field.value.trim()?'No speech heard. Tap the mic to try again.':'Review your words before sending.'));
-      }
-      function stop(){
-        if(stopping)return;
-        stopping=true;clearTimeout(timer);timer=setTimeout(()=>finish(),4500);note('Finishing…');
-        try{if(bridge?.start)bridge.stop(id,false);else recognizer.stop();}catch{finish();}
-      }
-      function update(){
-        if(recording?.id!==id||!active())return;
-        const value=join(committed,interim);
-        field.value=value.slice(0,max);field.scrollTop=field.scrollHeight;
-        unclean='';thread.draft=field.value;save();
-        if(value.length>=max)finish('Draft full. Check the last words.');
-      }
-      function reply({detail:q}){
-        if(q?.id!==id||recording?.id!==id)return;
-        if(q.event==='done'){finish(q.text);return;}
-        ready=true;
-        if(q.event==='segment'){committed=join(committed,q.text);interim='';update();}
-        if(q.event==='partial'){interim=q.text;update();}
-      }
-      recording={id,stop,finish};controls();
-      const start=Date.now(),tick=()=>{
-        const elapsed=Math.floor((Date.now()-start)/1000);
-        if(!stopping)note(!ready?'Starting microphone…':'Device dictation · '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')+' · Tap to stop');
-      };
-      const ticker=setInterval(tick,1000);tick();timer=setTimeout(stop,300000);
-      try{
-        if(bridge?.start){window.addEventListener('gpt-speech',reply);bridge.start(id);return;}
-        const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-        if(!Speech||window.AncestralNative?.platform==='ios')throw Error();
-        recognizer=new Speech();recognizer.lang=navigator.language;recognizer.continuous=true;recognizer.interimResults=true;
-        recognizer.onresult=e=>{
-          committed=base;interim='';
-          for(const row of Array.from(e.results)){
-            if(row.isFinal)committed=join(committed,row[0].transcript);
-            else interim=join(interim,row[0].transcript);
-          }
-          update();
-        };
-        recognizer.onerror=e=>finish(e.error==='not-allowed'?'Microphone blocked. Allow access or try your keyboard.':'Dictation stopped. Check the last words or try your keyboard.');
-        recognizer.onend=()=>finish();recognizer.start();
-      }catch{finish('Tap the microphone on your keyboard to dictate.');field.focus();}
+      listen(field,active,note,{
+        start:session=>{recording=session;controls();},
+        input:()=>{unclean='';thread.draft=field.value;save();},
+        finish:()=>{recording=null;if(active())edit();}
+      });
     }
     mic.onclick=dictate;
     const background=()=>{if(document.hidden&&!window.AncestralGPT?.start)recording?.finish();};
@@ -471,5 +422,64 @@ window.FarmGPT=(()=>{
     watch.observe(modal,{childList:true,subtree:true,attributeFilter:['open']});
     glyph(send,'send');halt.hidden=true;show();connect(false);
   }
-  return {open};
+  // Both phone assistants use the same native and browser recognition sessions.
+  // Callers own their drafts and decide whether to save them.
+  function listen(field,active,note,hooks){
+    field.blur();
+    const max=field.maxLength,id=uid(),base=field.value,bridge=window.AncestralGPT;
+    let live=true,committed=base,interim='',stopping=false,recognizer,timer,ready=!bridge?.start;
+    const join=(a,b)=>[a.trimEnd(),b.trim()].filter(Boolean).join(' ');
+    function finish(error=''){
+      if(!live)return;
+      live=false;clearTimeout(timer);clearInterval(ticker);
+      window.removeEventListener('gpt-speech',reply);
+      if(bridge?.start)bridge.stop(id,true);
+      else recognizer?.abort();
+      hooks.finish();
+      if(!active())return;
+      note(error||(!field.value.trim()?'No speech heard. Tap the mic to try again.':'Review your words before sending.'));
+    }
+    function stop(){
+      if(stopping)return;
+      stopping=true;clearTimeout(timer);timer=setTimeout(()=>finish(),4500);note('Finishing…');
+      try{if(bridge?.start)bridge.stop(id,false);else recognizer.stop();}catch{finish();}
+    }
+    function update(){
+      if(!live||!active())return;
+      const value=join(committed,interim);
+      field.value=value.slice(0,max);field.scrollTop=field.scrollHeight;
+      hooks.input();
+      if(value.length>=max)finish('Draft full. Check the last words.');
+    }
+    function reply({detail:q}){
+      if(q?.id!==id||!live)return;
+      if(q.event==='done'){finish(q.text);return;}
+      ready=true;
+      if(q.event==='segment'){committed=join(committed,q.text);interim='';update();}
+      if(q.event==='partial'){interim=q.text;update();}
+    }
+    hooks.start({id,stop,finish});
+    const start=Date.now(),tick=()=>{
+      const elapsed=Math.floor((Date.now()-start)/1000);
+      if(!stopping)note(!ready?'Starting microphone…':'Device dictation · '+Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0')+' · Tap to stop');
+    };
+    const ticker=setInterval(tick,1000);tick();timer=setTimeout(stop,300000);
+    try{
+      if(bridge?.start){window.addEventListener('gpt-speech',reply);bridge.start(id);return;}
+      const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!Speech||window.AncestralNative?.platform==='ios')throw Error();
+      recognizer=new Speech();recognizer.lang=navigator.language;recognizer.continuous=true;recognizer.interimResults=true;
+      recognizer.onresult=e=>{
+        committed=base;interim='';
+        for(const row of Array.from(e.results)){
+          if(row.isFinal)committed=join(committed,row[0].transcript);
+          else interim=join(interim,row[0].transcript);
+        }
+        update();
+      };
+      recognizer.onerror=e=>finish(e.error==='not-allowed'?'Microphone blocked. Allow access or try your keyboard.':'Dictation stopped. Check the last words or try your keyboard.');
+      recognizer.onend=()=>finish();recognizer.start();
+    }catch{finish('Tap the microphone on your keyboard to dictate.');field.focus();}
+  }
+  return {open,listen};
 })();

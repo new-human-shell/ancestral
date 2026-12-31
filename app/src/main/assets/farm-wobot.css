@@ -1,0 +1,33 @@
+#modal[data-kind=farm-wobot] {
+  width:min(95vw,445px);background:#20282a;color:#f7f4de;border:3px solid #101b20;
+  box-shadow:0 0 0 2px #b5e6c8,0 6px #132126;font:400 19px/1.16 var(--farm-pixel);
+}
+#modal[data-kind=farm-wobot] .dialog-inner {padding:12px}
+#modal[data-kind=farm-wobot] .dialog-head {color:#b5e6c8;margin-bottom:6px}
+#modal[data-kind=farm-wobot] #editor {display:flex;flex-direction:column;gap:10px}
+#wb-head,#wb-head label,#wb-row,#wb-local {display:flex;align-items:center;gap:8px}
+#wb-head label {margin-left:auto;min-height:44px;padding:2px 4px;cursor:pointer}
+#wb-grug {width:20px;height:20px;margin:0;accent-color:#b5e6c8}
+#wb-head canvas {width:58px;image-rendering:pixelated;transform:rotate(-5deg)}
+#wb-head span {font-size:23px;color:#f7f4de}
+#wb-reply {max-height:min(32vh,262px);padding:10px 12px;overflow:auto;white-space:pre-wrap;
+  overflow-wrap:anywhere;background:#131e20;border-left:3px solid #ee986c;user-select:text;-webkit-user-select:text}
+#wb-local:empty,#wb-reply:empty {display:none}
+#modal #wb-draft {width:100%;font:inherit;font-size:20px;line-height:1.22;resize:vertical;background:#f9f5df;
+  border:2px solid #0d171a;box-shadow:inset 0 2px #d9d8c7;padding:12px;color:#20282a}
+#wb-draft::placeholder {color:#606660}
+#modal[data-kind=farm-wobot] #editor button {flex:1;min-height:44px;padding:8px;border:2px solid #121d1d;
+  font:inherit;background:#334544;color:#f4efd7;box-shadow:inset 0 2px #ffffff22,0 2px #142122}
+#modal[data-kind=farm-wobot] #editor #wb-open {background:#b5e6c8;color:#152426;font-size:22px;min-height:50px}
+#modal[data-kind=farm-wobot] #editor :is(#wb-mic[aria-pressed=true],#wb-stop) {background:#ee986c;color:#1c2729}
+#modal[data-kind=farm-wobot] :focus-visible {outline:2px solid #ee986c;outline-offset:1px}
+#wb-local {gap:4px;flex-wrap:wrap;color:#b5e6c8}
+#modal[data-kind=farm-wobot] #wb-local button {background:transparent;color:#b5e6c8;border-color:#536c65;
+  box-shadow:none;font-size:17px;padding:5px}
+#wb-note,#wb-detail {color:#ccdbd5;font-size:17px;overflow-wrap:anywhere}
+#wb-detail {text-align:center}
+@media(max-height:600px){
+  #modal[data-kind=farm-wobot] #editor {gap:6px}
+  #modal #wb-draft {padding:8px;height:78px}
+  #wb-head canvas {width:44px}
+}

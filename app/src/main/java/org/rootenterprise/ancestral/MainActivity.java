@@ -441,6 +441,23 @@ public final class MainActivity extends Activity {
                 catch (RuntimeException e) { toast("No web browser available"); }
             });
         }
+        @JavascriptInterface public void openWobot(String prompt) {
+            if (prompt == null || prompt.length() > 1000) return;
+            runOnUiThread(() -> {
+                if (!resumed || web == null || !LocalAssets.HOME.equals(web.getUrl())) return;
+                Uri.Builder draft = Uri.parse("wobot://open").buildUpon();
+                if (!prompt.isEmpty()) draft.appendQueryParameter("prompt", prompt);
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, draft.build()).setPackage("org.ld0.wobot"));
+                } catch (android.content.ActivityNotFoundException missing) {
+                    // Never send the draft to the installer, browser or another scheme handler.
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ld0.org/yhwh/android/mobile/")));
+                        toast("Install Wobot, then return to your draft.");
+                    } catch (RuntimeException blocked) { toast("Get Wobot at ld0.org/yhwh/android/mobile/"); }
+                } catch (RuntimeException blocked) { toast("Could not open Wobot. Your draft is still here."); }
+            });
+        }
         @JavascriptInterface public void openWebsite() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://ld0.org/ancestral/download"))); }

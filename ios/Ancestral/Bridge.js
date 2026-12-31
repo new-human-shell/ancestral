@@ -88,6 +88,7 @@
     choosePeople:token=>send('people',token),
     openBook:url=>send('openBook',url),
     openWebsite:()=>send('website'),
+    openWobot:prompt=>send('wobot',prompt),
     openMaury:()=>send('maury'),
     openGithub:url=>send('github',url),
     githubRead:(id,page,token)=>send('githubRead',id,String(page),token),

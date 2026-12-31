@@ -693,6 +693,11 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                let url = URL(string:args[0]) { UIApplication.shared.open(url) }
         case "maury" where args.isEmpty && message.webView === web:
             UIApplication.shared.open(URL(string:"https://titansoftalk.com/maury/")!)
+        case "wobot" where args.count == 1 && message.webView === web:
+            guard args[0].utf16.count <= 1000, UIApplication.shared.applicationState == .active,
+                  let encoded = args[0].addingPercentEncoding(withAllowedCharacters:.alphanumerics),
+                  let url = URL(string:"https://ld0.org/wobot/" + (encoded.isEmpty ? "" : "#prompt=" + encoded)) else { return }
+            UIApplication.shared.open(url)
         case "website": UIApplication.shared.open(URL(string:"https://ld0.org/ancestral/download")!)
         case "githubSetup" where args.isEmpty:
             UIApplication.shared.open(URL(string:"https://github.com/settings/personal-access-tokens/new?name=Ancestral&expires_in=7")!)
