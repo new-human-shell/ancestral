@@ -33,16 +33,26 @@ def run(browser):
       window.play=()=>ui().querySelector('[data-play-track]');
       window.key=key=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true}));
       window.present=(id,detail)=>{
-        const book={term:['jarrod','brian'].includes(id)?1:3,at:4,intro:true,ready:true};
+        const book={term:FarmSixCollege.recording(id).termCount-1,at:4,intro:true,ready:true};
         if(id==='luna'){book.coda=1;book.rung=[2,0,1];}
         if(id==='gpt')book.rung=[1,0,2,1,0];
         if(id==='yhwh')book.rung=[1,0,2];
         const guest=guests.includes(id)?id:null;
-        FarmLife.set('sixFeetApart',{phase:'adventure',map:5,seen:5,atCollege:true,
+        const file=FarmSixProgress.write({phase:'adventure',map:5,seen:5,atCollege:true,
           college:{lead:'jason',route:id,guest,tracks:guest?[...core]:[],books:{[id]:book}},
           done:[10,11,12,13,18,19,23,20,22,21,28,29,30,31,33,32,38,46,39,40,41,42,44,45,50,51,52],
-          wins:[0,1,2,3,4,5,6,7,8,11,9,10],items:[],wear:{},falls:0});
+          wins:[0,1,2,3,4,5,6,7,8,11,9,10],items:[],wear:{},falls:0},'manual',null);
         FarmSixQuest.open(false);tick();
+        const card=[...modal.querySelectorAll('[data-save-id]')].find(b=>b.dataset.saveId===file.id);
+        if(!card)throw Error('Missing graduation save for '+id);
+        card.click();tick();
+        const confirm=label=>{
+          const button=[...modal.querySelectorAll('.six-confirm button')].find(b=>b.textContent.trim()===label);
+          if(!button||button.disabled)throw Error('Missing '+label+' for '+id);
+          button.click();tick();
+        };
+        confirm('Load selected save');
+        if(FarmSixProgress.preference()===null)confirm('Enable automatic checkpoints');
         const n=modal.querySelector('[data-outside] input');
         if(!n)throw Error('Missing activity for '+id+' '+modal.innerText);
         n.value=detail;n.dispatchEvent(new Event('input'));
@@ -78,6 +88,9 @@ def run(browser):
       'ramya':'Breakfast at the diner','gpt':'The train whistle','luna':'A blue button','yhwh':'Water the tomatoes',
       'susie':'Sea glass','mark':'You start playing again','jing':'Do I need to finish the proof?',
       'judy':'They save me a seat','brian':'The song we played at rehearsal','kite':'A pair of brass washers'}
+    for role in ev('FarmSixGuests.ids'):
+        details[role]='A note for '+role
+    assert set(details)==set(ev('FarmSixCollege.sleeves.map(([id])=>id)'))
     replies=set()
     for role,detail in details.items():
         ev('args=>present(...args)',[role,detail])
@@ -88,6 +101,7 @@ def run(browser):
     assert len(replies)==len(details)
     assert not errors,errors
     page.close()
+    print(f'PASS {len(replies)} student recordings, private notes and unchanged playback on return')
 
 
 if __name__=='__main__':

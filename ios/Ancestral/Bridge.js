@@ -20,6 +20,7 @@
   Object.defineProperty(window,'AncestralGPT',{value:Object.freeze({
     start:id=>send('gptStart',id),
     stop:(id,cancel)=>send('gptStop',id,cancel?'1':'0'),
+    openEclipse:()=>send('openEclipse'),
     playRecord:(source,start)=>send('playRecord',source,String(start)),
     recordFrame:(x,y,w,h)=>send('recordFrame',String(x),String(y),String(w),String(h)),
     stopRecord:()=>send('stopRecord'),

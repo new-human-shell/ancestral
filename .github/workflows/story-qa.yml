@@ -26,7 +26,7 @@ jobs:
           - group: Campus and finale
             tests: six-college six-void six-final six-nameless
           - group: Friends and recording exchange
-            tests: six-duet six-exchange six-recordings farm-faces
+            tests: six-duet six-exchange six-recordings six-college-takes farm-faces
           - group: Opening and continuous traversal
             tests: six-opening six-quest
     name: ${{ matrix.group }}

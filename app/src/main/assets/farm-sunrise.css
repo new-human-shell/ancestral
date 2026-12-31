@@ -45,12 +45,34 @@
 #modal .faces-app .folio-reply{padding:9px 12px;border-radius:12px;background:#edf4fb;margin:6px 0 5px 22px;font-size:15px}
 #modal .faces-app .folio-reply strong{display:block;font-size:14px}
 #modal .faces-app .folio-art{image-rendering:pixelated;display:block}
-#modal .faces-app .folio-post>.folio-art{width:100%;height:auto;border-radius:4px}
-#modal .faces-app .folio-cutting{background:#fff7df;border:1px solid #ddcfad;padding:10px;color:#292336}
-#modal .faces-app .folio-paper{font:italic 700 17px/1.2 Georgia,serif;border-bottom:2px solid #252135;padding-bottom:4px;margin-bottom:11px}
-#modal .faces-app .folio-cutting h4{font:700 22px/1.1 Georgia,serif;color:#252135}
-#modal .faces-app .folio-cutting p{font:17px/1.38 Georgia,serif;color:#252135}
-#modal .faces-app .folio-cutting canvas{width:64px;height:64px;float:right;margin:2px 0 10px 12px}
+#modal .faces-app article button.folio-preview{
+  display:block;background:#f2f6fa;border:1px solid #c3d1de;border-radius:5px;
+  overflow:hidden;text-align:left;padding:0;box-shadow:0 1px #dbe5ec;width:100%;
+}
+#modal .faces-app button.folio-preview:is(:hover,:focus-visible){background:#e6f0f9;border-color:#628eb0}
+#modal .faces-app .folio-preview img{
+  display:block;border-radius:0;box-shadow:none;width:100%;height:auto;
+  aspect-ratio:3/2;object-fit:cover;background:#1d2635;image-rendering:pixelated;
+}
+#modal .faces-app .folio-preview[data-wiki] img{aspect-ratio:16/9}
+#modal .faces-app .folio-caption{display:block;padding:9px 11px 11px;border-top:1px solid #c3d1de}
+#modal .faces-app .folio-caption small{display:flex;align-items:center;gap:6px;margin:0;font:600 11px/1.3 system-ui;letter-spacing:.06em;color:#506980;text-transform:uppercase}
+#modal .faces-app .folio-caption small::before{
+  content:"";display:block;border-radius:3px;width:17px;height:12px;background:#c83636;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 12'%3E%3Cpath fill='white' d='M7 3h1v1h2v1h2v2h-2v1H8v1H7z'/%3E%3C/svg%3E")
+}
+#modal .faces-app [data-wiki] .folio-caption small::before{
+  content:"W";background:none;color:#202932;font:bold 16px/.85 Georgia,serif;height:14px
+}
+#modal .faces-app .folio-caption strong{display:block;color:#142e46;margin:4px 0 3px;font:700 17px/1.18 system-ui;letter-spacing:-.025em;text-wrap:balance}
+#modal .faces-app article .folio-caption span{display:block;color:#435e75;font:14px/1.35 system-ui}
+#modal .faces-app .folio-player{background:white;min-height:calc(100% - 60px);padding-bottom:10px}
+#modal .faces-app .folio-player h3{margin:14px 14px 0;color:#142e46;font:700 21px/1.2 system-ui;text-transform:none}
+#modal .faces-app .folio-player p{margin:4px 14px 14px;color:#526b82}
+#modal .faces-app :is(.folio-player,.folio-wiki) a{display:inline-block;color:#205e96;min-height:44px;line-height:44px;text-decoration:underline}
+#modal .faces-app .folio-player a{margin:0 14px}
+#modal .faces-app .folio-player button{margin:6px 14px;background:#e9f5ff}
+#modal .faces-app .folio-player a[hidden]{display:none}
 #modal .faces-app .folio-wiki{background:#fff;padding:10px 16px;min-height:calc(100% - 60px);color:#192b47;outline:0}
 #modal .faces-app .folio-index,#modal .faces-app .folio-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #modal .faces-app .folio-index{font:700 16px/1.3 Georgia,serif;border-bottom:1px solid #b7c2d0;padding-bottom:9px}

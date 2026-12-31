@@ -560,6 +560,10 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
                 stopAudio()
                 speechLimit(3)
             }
+        case "openEclipse" where message.webView === web && args.isEmpty:
+            guard UIApplication.shared.applicationState == .active, presentedViewController == nil,
+                  let url = URL(string:"https://en.wikipedia.org/wiki/Solar_eclipse_of_August_21,_2017") else { return }
+            UIApplication.shared.open(url)
         case "playRecord","openRecord":
             guard message.webView === web, args.count == 2,
                   UIApplication.shared.applicationState == .active, presentedViewController == nil,

@@ -88,7 +88,7 @@ with sync_playwright() as w:
         ok(mixed[i].querySelector('.faces-script').textContent===pair[1],'translation '+i);
       });
       ok(posts.slice(0,4).map(p=>p.dataset.august).join(',')==='21,20,18,17','start of archive order');
-      ok(posts[0].querySelector('.folio-cutting')&&/eclipse/i.test(posts[0].innerText)&&posts[0].innerText.includes('Sunrise, 0x00 P.A.'),'final eclipse post');
+      ok(posts[0].querySelector('.folio-preview[data-wiki=sun]')&&/eclipse/i.test(posts[0].innerText)&&posts[0].innerText.includes('Sunrise, 0x00 P.A.'),'final eclipse post');
     }""")
     # Inspect the standalone backstage margin source (full traversal is
     # part of the existing quest integration suite).

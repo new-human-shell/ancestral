@@ -88,6 +88,7 @@ async function launch(clear = false, walk = false, story = false) {
   });
   const path = new URL(target.webSocketDebuggerUrl).pathname;
   socket = new WebSocket("ws://127.0.0.1:" + port + path);
+  const attached = socket;
   await new Promise((resolve, reject) => {
     socket.addEventListener("open", resolve, {once:true});
     socket.addEventListener("error", () => reject(Error("Could not attach to Android WebView")), {once:true});
@@ -97,8 +98,14 @@ async function launch(clear = false, walk = false, story = false) {
     if (data.method === "Runtime.exceptionThrown") recordException(data.params.exceptionDetails);
     if (pending.has(data.id)) pending.get(data.id)(data);
   });
+  socket.addEventListener("close", () => {
+    if (attached === socket) for (const finish of pending.values()) finish(null);
+  });
   exceptions = [];
-  socket.send(JSON.stringify({id: ++serial, method: "Runtime.enable"}));
+  // The debugger socket can appear while the renderer is still parsing the
+  // offline scripts on a cold emulator. Wait for its first acknowledgement.
+  console.log('Android WebView attached. Waiting for the farm.');
+  await command("Runtime.enable", {});
   await until('playable farm', () => evaluate(`
     document.readyState !== 'loading' && window.FarmGame?.isOpen() &&
     document.querySelector('#farm-right')?.getBoundingClientRect().width > 0
@@ -128,16 +135,18 @@ async function launch(clear = false, walk = false, story = false) {
 }
 
 async function command(method, params) {
+  if (socket?.readyState !== WebSocket.OPEN) throw Error("Android WebView disconnected before " + method);
   const id = ++serial;
   const message = new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       pending.delete(id);
-      reject(Error("Android WebView stopped responding."));
-    }, 6000);
+      reject(Error("Android WebView stopped responding during " + method));
+    }, 45000);
     pending.set(id, result => {
       clearTimeout(timer);
       pending.delete(id);
-      if (result.error || result.result?.exceptionDetails) reject(Error("Android WebView evaluation failed."));
+      if (!result) reject(Error("Android WebView disconnected during " + method));
+      else if (result.error || result.result?.exceptionDetails) reject(Error("Android WebView evaluation failed during " + method));
       else resolve(result.result);
     });
   });
@@ -171,7 +180,17 @@ function waitText(selector, value) {
 }
 
 const messages = "nav [data-tab=messages]";
-const chat = "[data-act=open-chat]";
+// The seeded household already has three contacts with no phone number.
+// Select only the fixture's peer, including after a fresh Android process.
+async function savedPeer(phone) {
+  const id = await evaluate('state.members.find(p=>p.phone===' + JSON.stringify(phone) + ')?.id');
+  return id ? '[data-act=open-chat][data-id="' + id + '"]' : null;
+}
+async function openPeer(phone) {
+  const selector = await savedPeer(phone);
+  assert.ok(selector, 'Expected the saved emulator contact');
+  await click(selector);
+}
 const submit = "#editor button[type=submit]";
 async function restore(phone, recovery) {
   await click(messages);
@@ -285,14 +304,12 @@ async function carrierClient() {
     return peer?.some(m=>m.type===1 && m.body===incoming) && other?.some(m=>m.type===1 && m.body===unknown);
   });
   assert.equal(await evaluate('state.members.some(p => p.phone===' + JSON.stringify(unknownPeer) + ')'),false);
-  const peerId = await evaluate('state.members.find(p=>p.phone===' + JSON.stringify(gsmPeer) + ').id');
-  const peerSelector = '[data-act=open-chat][data-id="' + peerId + '"]';
   await click(messages);
-  await click(peerSelector);
+  await openPeer(gsmPeer);
   await click('[data-act=mail-channel][data-id=sms]');
   await waitText('#chat-log', incoming);
   await click(messages);
-  await click(peerSelector);
+  await openPeer(gsmPeer);
   await waitSelector('[data-id=sms][aria-pressed=true]');
   console.log('PASS cold inbound SMS persisted in system history, notified, and reopened in the saved contact’s SMS thread');
 
@@ -320,7 +337,7 @@ async function carrierClient() {
 
   await click('[data-act=mail-channel][data-id=app]');
   await click(messages);
-  await click(peerSelector);
+  await openPeer(gsmPeer);
   await waitSelector('[data-id=app][aria-pressed=true]');
   adb('shell','cmd','role','remove-role-holder','--user','0',role,app);
   await launch();
@@ -334,7 +351,7 @@ async function carrierClient() {
 async function openWaitingRequest(phone, label) {
   const selector = '[data-act=mail-add][data-id="' + phone + '"]';
   await waitSelector(selector);
-  assert.equal(await evaluate("Boolean(" + dom(chat) + ")"), false);
+  assert.equal(await savedPeer(phone), null, 'Unknown sender must stay in requests');
   await click(selector);
   assert.equal(await evaluate(dom("#editor [name=phone]") + ".value"), phone);
   await fill("#editor [name=name]", label);
@@ -429,7 +446,7 @@ try {
   await fill("#editor [name=phone]", recipient);
   await click(submit);
   await click(messages);
-  await click(chat);
+  await openPeer(recipient);
   await waitText("#mail-status", "has an Ancestral inbox");
   await send(letter);
   console.log("PASS sender left a letter in an existing inbox in the Android app");
@@ -445,7 +462,7 @@ try {
   await launch();
   await click(messages);
   await waitText("#mail-account", recipient);
-  await click(chat);
+  await openPeer(sender);
   await waitText("#chat-log", letter);
   await waitText("#chat-log", reply);
   console.log("PASS inbox identity, family contact and both messages survived a cold restart");

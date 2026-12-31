@@ -48,6 +48,13 @@ assert code.count("https://thedynamiclinker.com/api/ancestral/v1/") == 1
 mailbox.write_text(code.replace("https://thedynamiclinker.com/api/ancestral/v1/", "http://127.0.0.1:18881/api/ancestral/v1/")
                   .replace("javax.net.ssl.HttpsURLConnection", "java.net.HttpURLConnection")
                   .replace("HttpsURLConnection", "HttpURLConnection"))
+# Keep the synthetic returning household offline just as in auth-device.sh.
+# A real trust-me response could sign it out while the inbox test is running.
+porch = mailbox.with_name("PorchNative.java")
+source = porch.read_text()
+anchor = "try{workers.execute(()->post(id,raw));}"
+assert source.count(anchor) == 1
+porch.write_text(source.replace(anchor, "try{workers.execute(()->reply(id,0,FAILURE));}"))
 manifest = Path("app/src/main/AndroidManifest.xml")
 manifest.write_text(manifest.read_text().replace('android:usesCleartextTraffic="false"', 'android:usesCleartextTraffic="true"'))
 index = Path("app/src/main/assets/index.html")
@@ -64,7 +71,7 @@ PY
 unset ANCESTRAL_KEYSTORE ANCESTRAL_KEY_ALIAS
 export ANCESTRAL_KEY_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
 bash tools/build.sh >/dev/null
-adb install build/Ancestral.apk >/dev/null
+adb install --no-incremental build/Ancestral.apk >/dev/null
 # Separate instrumentation package so inspecting the system chooser never
 # restarts Ancestral, changes its permissions or grants the SMS role.
 mkdir -p chooser/classes chooser/dex

@@ -20,6 +20,19 @@ with sync_playwright() as w:
     assert len(rows)==len({r['id'] for r in rows})==len({r['name'].split(' · ')[0] for r in rows})
     actual=p.evaluate("""()=>FarmSixQuest.chapters.filter(([name])=>name!=='Recordings').flatMap(([,items])=>items.filter(([key])=>key!=='encore').map(([key])=>'story-'+key))""")
     assert set(actual).issubset({r['id'] for r in rows})
+    # Match the playable path, including bosses interleaved with field scenes.
+    chapters=[
+        'opening calls visit shop portal',
+        'school yard officer concert principal backstage trainer',
+        'high garden post registrar storm street hall exchange lastcall final',
+        'home label',
+        'college boone cfcc waterloo elac void echo rain board guest center',
+        'nameless invitation wing',
+    ]
+    expected=[(f'{book}.{scene}',key) for book,chapter in enumerate(chapters,1)
+              for scene,key in enumerate(chapter.split(),1)]
+    listed=[(r['name'].split(' · ')[0],r['id'].removeprefix('story-')) for r in rows]
+    assert listed==expected,listed
     by_id={r['id']:r for r in rows}
     for key,needle in [('story-waterloo','2019–20 · Waterloo'),('story-elac','2013–14 · Los Angeles'),('story-final','May 2005 → 18 Dec 2026 · Wilmington'),('story-void','2041? · projected'),('story-echo','Outside calendar'),('story-school','Oct 2000')]:
         assert needle in by_id[key]['hint'],(key,by_id[key])
@@ -32,12 +45,12 @@ with sync_playwright() as w:
     # Ensure every row has a non-empty unique icon per date/location/task where expected.
     assert p.locator('[data-destination=story-waterloo] img').get_attribute('src')!=p.locator('[data-destination=story-elac] img').get_attribute('src')
     assert p.locator('.st-tabs button').last.evaluate('(el)=>el.scrollWidth<=el.clientWidth+2')
-    called=p.evaluate("""()=>{let called;
-      FarmSixQuest.open=id=>{called=id};
-      view.rows.find(r=>r.id==='story-waterloo').visit();
+    called=p.evaluate("""()=>{const called=[];
+      FarmSixQuest.open=id=>called.push(id);
+      for(const row of view.rows)row.visit();
       return called;
     }""")
-    assert called=='waterloo'
+    assert called==[key for _,key in expected],called
     if os.getenv('NARRATIVE_SHOTS'):
         p.screenshot(path=str(Path(os.environ['NARRATIVE_SHOTS'])/'narrative-opening.png'))
         p.locator('[data-destination=story-waterloo]').scroll_into_view_if_needed()

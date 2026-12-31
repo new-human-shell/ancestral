@@ -24,7 +24,7 @@ window.FarmSunrise=(()=>{
       'NASA’s calculations show a partial lunar eclipse on April 3, AD 33. Part of the Moon passed through Earth’s shadow.',
       'Some scholars propose that Friday as the date of the Crucifixion. The date is disputed. A lunar eclipse could darken the Moon, but it couldn’t darken the midday Sun.',
       ['friday','sun']],
-    sun:['Great American Eclipse','Astronomy · August 21, 2017',
+    sun:['Solar eclipse of August 21, 2017','Astronomy · August 21, 2017',
       'For the first time since 1918, the Moon’s shadow crossed the United States from the Pacific coast to the Atlantic. The path of totality ran from Oregon to South Carolina.',
       'At least a partial eclipse was visible from every state. Inside that narrow path, the Moon covered the Sun’s bright disk and its faint outer atmosphere came into view.',
       ['moon']]
@@ -103,6 +103,14 @@ window.FarmSunrise=(()=>{
       art(header,key);node(header,'h3','',title);
       node(box,'small','',rubric);
       node(box,'p','',a);node(box,'p','',b);
+      if(key==='sun'){
+        const full=node(box,'a','','Read on Wikipedia ↗');
+        full.href='https://en.wikipedia.org/wiki/Solar_eclipse_of_August_21,_2017';
+        full.target='_blank';full.rel='noopener noreferrer';
+        if(window.AncestralGPT?.openEclipse)full.onclick=e=>{
+          e.preventDefault();AncestralGPT.openEclipse();
+        };
+      }
       node(box,'h4','','See also');
       for(const k of links){
         const row=button(box,'folio-ref','',()=>{trail.push(k);draw(k);});
@@ -158,7 +166,37 @@ window.FarmSunrise=(()=>{
       }
     }
   }
-  function lastWeek(list,link){
+  // Both shares are readable offline. Only a deliberate tap loads a recording.
+  function preview(control,file,alt,site,title,description){
+    control.className='folio-preview';
+    const image=node(control,'img','');
+    image.alt=alt;image.src='art/'+file+'.webp';
+    const copy=node(control,'span','folio-caption');
+    node(copy,'small','',site);
+    node(copy,'strong','',title);
+    node(copy,'span','',description);
+  }
+  function song(shell,article,origin){
+    const from=shell.scrollTop,previous=shell.querySelector('[data-faces-back]');
+    article.hidden=true;
+    const pane=node(shell,'section','mix-record folio-player');
+    pane.innerHTML='<div class="mix-stage"></div><h3></h3><p></p>'+
+      '<a target="_blank" rel="noopener">Open YouTube ↗</a>'+
+      '<button type="button">Back to post</button>';
+    shell.scrollTop=0;
+    const close=FarmRecords.play(shell,{
+      title:'I’m Alive',where:'Sia · This Is Acting',source:'-xJrcWtM6jQ',start:0
+    },()=>{
+      previous.removeEventListener('click',back,true);
+      if(!pane.isConnected)return;
+      pane.remove();article.hidden=false;shell.scrollTop=from;
+      origin.focus({preventScroll:true});
+    });
+    function back(e){e.stopImmediatePropagation();e.preventDefault();close();}
+    previous.addEventListener('click',back,true);
+    previous.focus({preventScroll:true});
+  }
+  function lastWeek(list,link,shell,article){
     function entry(n,day){
       const {item,by}=card(list);
       item.dataset.august=n;
@@ -184,17 +222,13 @@ window.FarmSunrise=(()=>{
       node(reply,'strong','',friend);node(reply,'span','',text);
     }
     const sun=entry(20,'Sunday');
-    node(sun,'p','folio-text','Sia’s a good egg.\nP.S. I’m alive.');
-    const cover=art(sun,'acting',160,120);cover.setAttribute('role','img');
-    cover.setAttribute('aria-label','This Is Acting. Rainbow tears run down a girl’s cheeks.');
+    node(sun,'p','folio-text','Sia’s a good egg.');
+    const clip=button(sun,'','',()=>song(shell,article,clip));
+    preview(clip,'sunrise-alive','A black bob and rainbow tears.','YouTube','I’m Alive','Sia · This Is Acting');
     const mon=entry(21);
-    const cut=node(mon,'div','folio-cutting');
-    node(cut,'div','folio-paper','The Daily Maybe   /   Science');
-    art(cut,'sun');
-    node(cut,'h4','','A shadow crosses America for the first time in 99 years');
-    node(cut,'p','','From Oregon to South Carolina, people watched day turn to night. All fifty states could see at least a partial eclipse. The last time the path of totality reached both coasts was 1918.');
-    link(cut,'The Great American Eclipse','sun');
-    node(mon,'p','folio-epilogue','The old calendar ends here.');
+    preview(link(mon,'','sun'),'sunrise-eclipse','The solar corona above a darkened valley.',
+      'en.wikipedia.org','Solar eclipse of August 21, 2017',
+      'The Moon’s shadow crossed the United States from Oregon to South Carolina.');
     return th;
   }
   function mount(shell,article){
@@ -219,7 +253,7 @@ window.FarmSunrise=(()=>{
     // Dates belong to the post, not its position on screen. Move the same
     // cards so the calendar, translations and eclipse keep their state.
     [...FarmPalimpsest].reverse().forEach((pair,i)=>post(feed,pair,i,jump));
-    const august=lastWeek(feed,link);
+    const august=lastWeek(feed,link,shell,article);
     const chronological=[...feed.children],eclipse=chronological.at(-1);
     const order=()=>feed.replaceChildren(...(sort.value==='newest'?[...chronological].reverse():chronological));
     sort.onchange=order;

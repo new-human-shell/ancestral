@@ -64,7 +64,45 @@ def run(browser):
     assert order.input_value() == 'newest'
     assert feed.locator(':scope > :first-child').get_attribute('data-august') == '21'
     assert feed.locator(':scope > :last-child').get_attribute('data-post') == '0'
-    assert feed.locator('[data-august="20"] .folio-text').inner_text() == 'Sia’s a good egg.\nP.S. I’m alive.'
+    sunday = feed.locator('[data-august="20"]')
+    clip = sunday.locator('.folio-preview')
+    assert sunday.locator('.folio-text').inner_text() == 'Sia’s a good egg.'
+    assert 'P.S.' not in sunday.inner_text() and 'CIA' not in sunday.inner_text()
+    assert clip.locator('strong').inner_text() == 'I’m Alive'
+    assert 'Sia · This Is Acting' in clip.inner_text()
+    monday = feed.locator('[data-august="21"]')
+    assert 'Daily Maybe' not in monday.inner_text()
+    assert monday.locator('.folio-caption strong').inner_text() == 'Solar eclipse of August 21, 2017'
+    assert monday.locator('small').text_content() == 'en.wikipedia.org'
+    assert page.evaluate("""async()=>{const images=[...document.querySelectorAll('.folio-preview img')];
+        await Promise.all(images.map(img=>img.decode()));return images.length===2&&images.every(img=>img.naturalWidth>180)}""")
+    assert not find('.folio-player').count()
+    for post, name in [(monday,'eclipse'),(sunday,'sia')]:
+        post.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+        snap(name)
+    clip.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+    offset = app.evaluate("el=>el.scrollTop")
+    clip.locator('img').tap()
+    player = find('.folio-player')
+    assert player.is_visible() and not archive.is_visible()
+    assert player.locator('iframe').get_attribute('src') == 'https://www.youtube-nocookie.com/embed/-xJrcWtM6jQ?playsinline=1&autoplay=1&start=0'
+    assert player.locator('a').get_attribute('href') == 'https://www.youtube.com/watch?v=-xJrcWtM6jQ&t=0s'
+    tap('[data-faces-back]')
+    assert not player.count() and archive.is_visible()
+    assert abs(offset-app.evaluate("el=>el.scrollTop"))<2
+    page.evaluate("""()=>{window.bridgeBefore=window.AncestralGPT;window.sent=[];
+      window.AncestralGPT={playRecord:(id,t)=>sent.push([id,t]),recordFrame:(...rect)=>sent.push(rect),
+        openRecord:()=>{},stopRecord:()=>sent.push('stop')}}""")
+    tap(clip.locator('strong'))
+    calls=page.evaluate("sent")
+    assert calls[0]==['-xJrcWtM6jQ',0] and calls[1][2]>0 and calls[1][3]>0,calls
+    assert not player.locator('iframe').count()
+    tap(player.locator('button'))
+    assert not player.count() and page.evaluate("sent.at(-1)==='stop'")
+    page.evaluate("window.AncestralGPT=bridgeBefore")
+    tap(monday.locator('.folio-preview img'))
+    assert find('.folio-wiki a').get_attribute('href') == 'https://en.wikipedia.org/wiki/Solar_eclipse_of_August_21,_2017'
+    tap('[data-faces-back]')
     assert feed.locator('.faces-script').all_text_contents() == page.evaluate('FarmPalimpsest.map(p=>p[0])')
     items = "el=>Array.from(el.children,p=>p.dataset.august?'aug-'+p.dataset.august:p.dataset.post)"
     newest = feed.evaluate(items)
@@ -142,8 +180,8 @@ def run(browser):
         'els=>els.map(el=>+el.dataset.august)') == [17, 18, 20, 21]
     assert 'August 17, 2017' in find('[data-august="17"]').inner_text()
     assert find('[data-august="18"] .folio-reply').count() >= 1
-    assert find('[data-august="20"] [role=img]').is_visible()
-    assert find('[data-august="21"] .folio-cutting').is_visible()
+    assert find('[data-august="20"] .folio-preview img').is_visible()
+    assert find('[data-august="21"] .folio-preview').is_visible()
     assert archive.locator('.folio-feed > :last-child').get_attribute('data-august') == '21'
     snap('august')
     wiki = find('.folio-wiki')

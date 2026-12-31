@@ -14,7 +14,7 @@ def household(browser,hour=20,minute=29,*,vacation=False,day=None):
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.clock.install(time=datetime(2026,12,day,hour,minute,0,tzinfo=timezone.utc))
     page.clock.pause_at(datetime(2026,12,day,hour,minute,2,tzinfo=timezone.utc))
-    page.add_init_script("""if(!localStorage.getItem('ancestral.family-device.v1')){
+    page.add_init_script("""if(window===top){if(!localStorage.getItem('ancestral.family-device.v1')){
         localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
         localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
       }
@@ -28,7 +28,7 @@ def household(browser,hour=20,minute=29,*,vacation=False,day=None):
       })()),
       save:json=>{localStorage.family=json;return true},smsAccess:()=>'{"read":false,"send":false}',
       bedtime:(op,data)=>calls.push([op,JSON.parse(data)])
-    };""")
+    };}""")
     page.goto(URL)
     page.clock.run_for(250)
     assert not errors,errors

@@ -243,6 +243,13 @@ final class GPTBridge {
         });
     }
     @JavascriptInterface public void stopRecord(){host.runOnUiThread(this::releaseRecord);}
+    @JavascriptInterface public void openEclipse(){
+        fromTap(()->{
+            try{host.startActivity(new Intent(Intent.ACTION_VIEW,
+                Uri.parse("https://en.wikipedia.org/wiki/Solar_eclipse_of_August_21,_2017")));}
+            catch(RuntimeException unavailable){notice("Could not open Wikipedia.");}
+        });
+    }
     @JavascriptInterface public void openRecord(String source,int offset){
         if(!validRecord(source,offset))return;
         fromTap(()->{

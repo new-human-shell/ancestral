@@ -143,6 +143,7 @@ def pair_test(browser,group=False):
     shared=[]
     def relay(q):
         assert q['family']
+        if q['op']=='trust-me': return dict(linked=True,as_='b'*32,invites=[])
         if q['op']=='send':
             shared.append(dict(id=len(shared)+1,who=q['as'],to=q['other'],kind=q['kind'],line=q['line'],at=1798462800000))
         return dict(state='together',as_=q['as'],other=q['other'],inbox=shared,seq=len(shared),visitors={},people=members,roster=members)
