@@ -1034,6 +1034,8 @@ window.FarmGame=(()=>{
     materials=model.visiting?null:FarmMaterials.region(place);
     map=area?(materials?materials.collect(()=>areaFor(area)):areaFor(area)):null;
     FarmTowns.addRoad(area,map);
+    if(map&&(window.FarmPyongyang?.has(area)||FarmTowns.has(area)&&FarmTowns.key==='pyongyang'))
+      FarmPyongyangPeople.attach(area,map);
     if(map){
       window.FarmBackroad?.prepare?.(area,map,time);
       window.FarmMidnight?.prepare?.(area,map,time);
@@ -1128,6 +1130,7 @@ window.FarmGame=(()=>{
     garden=!model.visiting&&window.FarmYardMap?.garden(place,addBlock,map,blocks,materials);
     FarmWalkies.place({area:area||'outside',model,time,actors,makeActor,passable,previous});
     placePlayer();
+    map?.pyongyangStep?.(player,0,groundClear);
     route=[];destination=null;player.walking=false;player.stride=0;moving=false;
     selected=null;updateNear();resize();updateHud();
   }
@@ -1546,7 +1549,8 @@ window.FarmGame=(()=>{
     for(const t of list){
       const d=dist(player,t.bed?.approach||FarmMaterials.point(t,player));
       if(t.kind==='seeds'&&d<=11&&available()){pickSeeds(t);continue;}
-      const weight=t.resource==='prop'?-15:t.resource==='turf'?8:0;
+      // The guide is always within reach. Give nearby doors and objects priority.
+      const weight=t.id==='party-guide'?20:t.resource==='prop'?-15:t.resource==='turf'?8:0;
       if(d+weight<score&&reachable(player,t)){best=t;score=d+weight;}
     }
     near=best;
@@ -1782,12 +1786,13 @@ window.FarmGame=(()=>{
       if(near.deskBook)name='Read';
       hint=destinationName(near);
     }
+    if(map?.pyongyangStep)name=({'Walk to':'이동',Look:'보기',Go:'이동',Enter:'들어가기',Talk:'말걸기'})[name]||name;
     const label=hint?(hint.endsWith(name)?hint:name+' · '+hint):name;
     if(ui.action.getAttribute('aria-label')!==label){ui.action.setAttribute('aria-label',label);ui.action.title=label;}
     // A short destination distinguishes adjacent doors just like nearby people.
     const named=near?.kind==='person'||near?.kind==='portal'||near?.kind==='door'||near?.enter;
     const action=named&&hint&&label.length<=22?label:name;
-    const prompt=selected?'A  Walk':sitting?'A  '+name:near&&action?'A  '+action:'';
+    const prompt=selected?(map?.pyongyangStep?'A  이동':'A  Walk'):sitting?'A  '+name:near&&action?'A  '+action:'';
     if(ui.prompt.textContent!==prompt)ui.prompt.textContent=prompt;
     const caption=statusMessage&&clock<statusUntil?statusMessage:selected?label:'';
     if(caption!==lastHint){
@@ -2105,6 +2110,7 @@ window.FarmGame=(()=>{
       if(!bowing&&held.has('edge')&&dt>0&&distance<.001)end('edge');
       animate(player,distance);moving=player.walking;
       logWalk(distance);
+      map?.pyongyangStep?.(player,dt,groundClear);
       window.FarmAlongRoad?.step({area,scene,map,player,actors:localActors(),dt,ui,time,clock,groundClear,sitting,bounds});
       updateNear();centerCamera();
       if(area!=='neighbor-jarrod-up')nearJarrod=false;

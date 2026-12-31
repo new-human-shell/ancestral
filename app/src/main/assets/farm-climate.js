@@ -70,7 +70,7 @@ window.FarmClimate=(()=>{
     edmonton:[4,15,28],newyork:[13,13,31],waterloo:[8,14,37],london:[12,7,35],paris:[13,8,30],
     saltlake:[13,15,20],pasadena:[19,6,16,1],woodstock:[13,13,30],rockyriver:[11,14,36],
     chapel:[16,12,31],greenville:[17,11,30],seattle:[12,7,46,17],santabarbara:[17,4,17,2],escondido:[18,5,17,2],sandiego:[18,4,15,2],carlsbad:[18,4,15,2],lajolla:[18,4,15,2],losangeles:[18,5,17,2],
-    seoul:[13,14,16,48],hyderabad:[26,4,5,48],beijing:[13,15,6,39],changchun:[6,21,9,48],shanghai:[17,12,25,46],
+    pyongyang:[10,16,11,46],seoul:[13,14,16,48],hyderabad:[26,4,5,48],beijing:[13,15,6,39],changchun:[6,21,9,48],shanghai:[17,12,25,46],
     fujian:[21,8,16,52],yunnan:[16,6,10,63]
   };
   function forecast(city,t,fetchNow=true){

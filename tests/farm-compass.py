@@ -9,7 +9,7 @@ def run(browser):
     page, errors = farm['household'](browser, 10, 0)
     ev = page.evaluate
     cities = {c['id']: c for c in ev("FarmTowns.all")}
-    expected = {'edmonton': {'S': 'santabarbara', 'SE': 'austin', 'SW': 'seattle'},
+    expected = {'pyongyang': {'N': 'changchun'}, 'edmonton': {'S': 'santabarbara', 'SE': 'austin', 'SW': 'seattle'},
                 'sandiego': {'N': 'escondido', 'NW': 'lajolla'},
                 'lajolla': {'SE': 'sandiego', 'N': 'carlsbad'},
                 'carlsbad': {'S': 'lajolla', 'E': 'escondido'},
@@ -110,6 +110,12 @@ def run(browser):
         for key in keys: page.keyboard.down(key)
         page.clock.run_for(1400)
         for key in keys: page.keyboard.up(key)
+        # A sign on either side of the Yalu leads to the bridge itself.
+        if {start,end} == {'changchun','pyongyang'}:
+            assert ev('FarmGame.inspect().area') == 'pyongyang-yalu'
+            place = 'changchun-city' if end == 'changchun' else 'pyongyang-square'
+            portal = ev("place=>FarmGame.inspect().targets.find(t=>t.to===place).id",place)
+            farm['walk'](page,'portal',portal,place)
         assert ev('FarmTowns.key')==end, (start,end,keys,ev('FarmGame.inspect().player'))
         assert not errors,errors
     page.close()

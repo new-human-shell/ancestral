@@ -19,7 +19,7 @@ window.FarmCityIcons=(()=>{
     edmonton:'ca',waterloo:'ca',austin:'tx',boone:'nc',charlotte:'nc',wilmington:'nc',
     santabarbara:'cal',escondido:'cal',sandiego:'cal',lajolla:'cal',carlsbad:'cal',losangeles:'cal',newyork:'us',seattle:'us',
     saltlake:'us',pasadena:'cal',woodstock:'us',rockyriver:'us',chapel:'nc',greenville:'nc',
-    seoul:'kr',london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
+    pyongyang:'kp',seoul:'kr',london:'uk',paris:'fr',hyderabad:'in',beijing:'cn',yunnan:'cn',shanghai:'cn',fujian:'cn',changchun:'cn'
   };
   function draw(canvas,id){
     canvas.width=80;canvas.height=48;
@@ -113,6 +113,9 @@ window.FarmCityIcons=(()=>{
           b(7,0,4,11,snow);b(0,3,18,5,snow);
           b(8,0,2,11,scarlet);b(0,4,18,3,scarlet);break;
         case 'fr':b(0,0,6,11,blue);b(12,0,6,11,scarlet);break;
+        case 'kp':
+          b(0,0,18,2,blue);b(0,9,18,2,blue);b(0,3,18,5,scarlet);
+          e(x+6,y+6,3,3,snow);star(3,3,scarlet);break;
         case 'kr':
           e(x+10,y+6,4,4,blue);b(6,2,7,3,scarlet);b(7,1,5,1,scarlet);
           b(6,5,4,2,scarlet);b(10,4,3,2,blue);
@@ -265,6 +268,25 @@ window.FarmCityIcons=(()=>{
         }
         for(let x=24;x<=42;x++)dot(x,32+Math.round((x-33)**2/14),gold);
         for(const x of [20,42])r(x,42,4,1,gold);
+        break;
+      case 'pyongyang':
+        sky('dawn',11,14);city(36,12,slate,berry,lemon);
+        // Three wings of the Ryugyong and the flame across the Taedong.
+        f([[9,36],[25,7],[30,7],[47,36]],ink);
+        f([[11,36],[26,9],[27,9],[24,36]],aqua);
+        f([[28,9],[29,9],[45,36],[32,36]],sea);
+        for(let i=0;i<9;i++){
+          const w=Math.floor(i*1.6);r(27-w,11+3*i,2*w+1,1,slate);
+        }
+        line(28,8,31,35,ice);line(27,8,25,35,ivory);
+        for(let i=0;i<3;i++)r(25,4+2*i,6,1,lemon);
+        r(27,1,1,3,ink);dot(27,1,red);
+        r(50,15,5,21,ink);r(51,16,3,20,ivory);r(53,16,1,20,coral);
+        for(let i=0;i<4;i++)r(50-i,31+i,5+i*2,1,i%2?ochre:lemon);
+        f([[51,15],[48,11],[51,5],[52,9],[54,6],[55,12],[53,15]],red);
+        r(51,10,2,4,lemon);
+        water(36,slate,sea,gold);
+        for(let i=0;i<5;i++){r(21+i,37+i*2,13-i*2,1,aqua);r(50,37+i*2,4,1,i%2?orange:lemon);}
         break;
       case 'seoul':
         sky('plum',15,10,6);city(37,13,slate,ink,gold);

@@ -71,7 +71,7 @@ def run(browser,base):
     assert ev("modal.open && !FarmFamilyKeys.authorized()")
     p.locator('[data-app=spacetime]').tap()
     cities=ev("Array.from(modal.querySelectorAll('[data-city]'),b=>b.dataset.city)")
-    assert len(cities)==29
+    assert len(cities)==30 and 'pyongyang' in cities
     for city in cities:
         ev("FarmSpaceTime.open()")
         p.locator('[data-city='+city+']').tap()
@@ -108,4 +108,4 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         runpy.run_path(str(Path(__file__).resolve().parents[1]/'ios-web/build.py'))['build'](Path(tmp))
         with pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:run(browser,Path(tmp))
-    print('PASS Nameless starts directly, visits all 29 cities, forgets world edits and stays outside family services')
+    print('PASS Nameless starts directly, visits all 30 cities, forgets world edits and stays outside family services')

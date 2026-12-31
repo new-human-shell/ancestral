@@ -28,7 +28,8 @@ def run(browser):
             if ev("modal.open || FarmGame.inspect().area.startsWith('we-')"):
                 break
 
-    doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id))')
+    assert ev('FarmTowns.all.filter(c=>!FarmWeDoors.door(c.id)).map(c=>c.id)') == ['pyongyang']
+    doors = ev('FarmTowns.all.map(c => FarmWeDoors.door(c.id)).filter(Boolean)')
     assert len(doors) >= 27 and all(doors) and any(q['id'] == 'seoul' for q in doors)
     assert [q['id'] for q in doors if q['style'] == 'church'] == ['austin']
     for q in doors:

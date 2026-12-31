@@ -18,7 +18,7 @@ window.FarmOverworld=(()=>{
   const ribbons=()=>get('mapRibbons',[]);
   const privateMap=()=>!FarmLife.visiting;
   const family=()=>!!FarmLife.household;
-  const fold=s=>String(s).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u2018\u2019']/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
+  const fold=s=>String(s).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f\u2018\u2019']/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u1100-\u11ff\u3400-\u9fff]+/g,' ').trim();
   const cut=s=>[...s].length>12?[...s].slice(0,10).join('')+'…':s;
   // More districts can register before the map is opened. The provider
   // receives {time,game,age}. Return {sheet,label,title,icon,style,places}
@@ -331,6 +331,16 @@ window.FarmOverworld=(()=>{
       make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
       make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 林静 Hani village')
     ]);
+    const koreaDay=FarmDogs.day(time);
+    area('roads','pyongyang','평양','citygate','조선 · 평양','town',[
+      make('pyongyang-square','김일성광장','citygate','김일성광장','Kim Il Sung Square Ryugyong Hotel pyramid 평양 류경호텔'),
+      make('pyongyang-mansu','만수대','terrace','만수대대기념비','Mansudae Grand Monument bronze statues Kim Il Sung Kim Jong Il'),
+      koreaDay>=19760101&&make('pyongyang-palace','금수산','citygate',koreaDay>=20120216?'금수산태양궁전':'금수산','Kumsusan Palace of the Sun'),
+      make('pyongyang-river','대동강','port','대동강 · 주체사상탑','Taedong River Tower of the Juche Idea'),
+      make('pyongyang-hotel','양각도','flat','양각도국제호텔','Yanggakdo International Hotel'),
+      make('pyongyang-yalu','압록강','boat','압록강 · 장춘 방면','Yalu Amnok River Changchun China'),
+      make('pyongyang-dmz','판문점','citygate','판문점 · 비무장지대','DMZ Panmunjom demilitarized zone')
+    ],'Pyongyang North Korea DPRK FNJ 북한');
     area('roads','seoul','Seoul','dome','Seoul · 서울','town',[
       make('seoul-concert','BTS concert','dome','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY'),
       make('seoul-river','Han River','port','Han River · Seoul','Korea Hangang bridge')
@@ -539,8 +549,8 @@ window.FarmOverworld=(()=>{
       stops.push({id:p.id,name,go:()=>visit(p)});
     }
     if(!district){
-      stops.push({id:'crossroads',name:'Crossroads',go:()=>FarmTowns.walk()},
-        {id:'town-walk',name:town.id==='boone'?'Coach stop':'Airport footpath',go:()=>FarmGame.visitPlace('town-walk')});
+      stops.push({id:'crossroads',name:town.id==='pyongyang'?'평양 거리':'Crossroads',go:()=>FarmTowns.walk()},
+        {id:'town-walk',name:town.id==='pyongyang'?'비행장 가는 길':town.id==='boone'?'Coach stop':'Airport footpath',go:()=>FarmGame.visitPlace('town-walk')});
       if(town.id==='london'){
         for(const n of FarmLondon.nodes)stops.push({id:'ldn-'+n.id,name:n.name,go:()=>FarmLondon.travel(n.id)});
       }
@@ -549,7 +559,7 @@ window.FarmOverworld=(()=>{
         scene:'inside',map:door.area,x:door.x,y:door.y,face:'up'})});
     }
     stops.sort((a,b)=>a.name.localeCompare(b.name));
-    if(!district||!stops.length)stops.unshift({id:'airport',name:town.code+(town.id==='boone'?' · Charlotte airport':' · Airport'),go:FarmTowns.airport});
+    if(!district||!stops.length)stops.unshift({id:'airport',name:town.id==='pyongyang'?'평양국제비행장':town.code+(town.id==='boone'?' · Charlotte airport':' · Airport'),go:FarmTowns.airport});
     return {name:district?.label||town.name,stops};
   }
   function enter(p){
@@ -745,7 +755,7 @@ window.FarmOverworld=(()=>{
       };
       const results=[],matches=[];
       for(const c of atlas.countries)if(score(c.name,c.label)<3||fold(c.label)===q)matches.push({kind:'country',...c});
-      for(const c of FarmTowns.all)if(score(c.name,c.code)<3||fold(c.code)===q)matches.push({kind:'city',...c});
+      for(const c of FarmTowns.all)if(score(c.name,c.code)<3||fold(c.code)===q||c.id.startsWith(q))matches.push({kind:'city',...c});
       for(const p of w.byId.values()){
         const weight=score(p.title,p.label+' '+(p.terms||'')+' '+p.district.title+' '+p.district.terms);
         if(weight!==9)results.push({p,weight});

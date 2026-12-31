@@ -826,6 +826,86 @@ window.FarmWalksFar=(()=>{
         }
       }};
   }
+  // The airport road runs past Moran Hill. The monument was unveiled
+  // on 14 April 1982, with the two dates carved above its reliefs.
+  function pyongyang(a,t){
+    const {r,e,f,line,box,text}=a,winter=t.month<2||t.month===11;
+    const arch=FarmDogs.day(t)>=19820414;
+    const leaves=winter?snow:t.month>=9?amber:green;
+    sky(a,t,51,['#608fc5','#8fc7d7','#bfe4de','#ffe7bd']);
+    for(let x=0;x<=300;x+=17)e(x,72,28,21+seed(x,3)%17,'#538490');
+    for(let x=0;x<280;x+=17){
+      const y=60-seed(x,5)%21;
+      r(x,y,16,88-y,'#e6c8ae');r(x+11,y,5,88-y,'#957f8b');r(x,y,16,2,paper);
+      for(let k=0;k<3;k++)for(let j=y+4;j<82;j+=5)
+        r(x+2+3*k,j,2,3,t.night&&seed(j,k)%3?lit:slate);
+    }
+    for(let x=0;x<296;x+=13)bush(a,x,84,12+seed(x,7)%7,leaves);
+    r(0,83,280,42,slate);
+    for(const x of [70,99,181,210])line(140+(x-140)/8,83,x,122,paper);
+    r(0,95,280,1,ink);r(0,113,280,2,paper);
+    for(let x=2;x<280;x+=23)r(x,104,13,1,lit);
+    if(arch){
+      const stone='#e8cbb5',rose='#bf9387',shade='#82606a';
+      // Each row follows the curve of the open vault so the avenue
+      // and its vanishing point remain visible through the arch.
+      for(let j=0;j<54;j++){
+        const y=42+j,gap=j<12?0:j<29?Math.round(Math.sqrt(289-(j-29)**2)):17;
+        for(const s of [-1,1]){
+          const x=s<0?99:140+gap,w=41-gap;
+          r(x,y,w,1,ink);r(x+1,y,w-2,1,j%5?stone:rose);
+          r(x+w-6,y,5,1,j%5?rose:shade);r(x+2,y,1,1,paper);
+        }
+      }
+      for(const [i,y] of [13,22,32,42].entries()){
+        const w=21+8*i;
+        box(140-w,y,2*w+1,10,stone,ink,paper);
+        for(let x=145-w;x<139+w;x+=4)r(x,y+3,2,4,shade);
+        r(138+w,y+1,2,8,rose);
+        f([[136-w,y-2],[140-w,y],[140+w,y],[144+w,y-2],[140+w,y+3],[140-w,y+3]],ink);
+        r(140-w,y-1,2*w+1,2,paper);r(142-w,y+1,2*w-3,1,rose);
+      }
+      box(114,35,53,7,stone,rose,paper);
+      for(let x=120;x<160;x+=4)r(x,37,2,3,brick);
+      for(const x of [110,169]){
+        text(x,55,x<140?'1925':'1945',wine);
+        box(x-10,64,21,21,rose,shade,stone);
+        for(let i=0;i<5;i++){
+          const u=x-7+i*3,y=72+seed(i,x)%6;
+          e(u,y-2,2,2,wine);r(u-1,y,3,83-y,oak);r(u-1,y,1,3,gold);
+          line(u,y,u+3,y-5,wine);
+        }
+        box(x-13,87,27,6,stone,shade,paper);box(x-15,92,31,5,rose,ink,paper);
+      }
+    }
+    for(const x of [3,30,58,78,202,222,250,277]){
+      tree(a,x,102,13+Math.round(Math.abs(x-140)/12),leaves);
+      r(x-1,105,3,10,ink);box(x-7,102,15,6,rose,ink,gold);
+    }
+    stones(a,116,203,['#bd9e90','#e6c7a7','#d9b894','#f4dbba'],18,8);
+    for(const x of [61,219]){
+      r(x-1,66,3,52,ink);box(x-3,112,7,8,navy,ink,lit);
+      box(x-5,58,11,12,lit,ink,paper);r(x-7,57,15,3,navy);r(x,52,1,7,ink);
+      box(x+3,70,12,29,red,wine,gold);e(x+9,79,3,3,lit);r(x+8,77,2,4,red);
+    }
+    r(0,185,280,62,winter?'#b4ccdb':pine);
+    for(let x=0;x<300;x+=17)bush(a,x,201,12+seed(x,17)%6,leaves);
+    if(!winter)beds(a,0,188,94,[paper,rose,gold]);
+    shade(a,t,68);
+    if(t.night)for(const x of [61,219])glow(a,x,64,14);
+    return {name:'모란봉 거리',look:{x:140,y:128,label:arch?'개선문':'모란봉',
+      line:arch?'개선문 두 기둥에 1925와 1945라는 수자가 새겨져 있습니다. 그 사이로 무궤도전차가 지나갑니다.':'모란봉 기슭에 가로수가 줄지어 서 있습니다.',
+      night:arch?'개선문 아치 너머로 전차의 마지막 불빛이 사라집니다.':'모란봉 아래에 가로등이 하나둘 켜집니다.'},
+      animate(p,c){
+        if(t.year<1962)return;
+        const x=285-Math.round((c*21+57)%358),b=p.rect;
+        b(x,98,47,13,ink);b(x+1,99,45,11,paper);b(x+1,106,45,4,red);
+        for(let j=0;j<7;j++)b(x+2+j*6,100,5,5,t.night?lit:slate);
+        b(x+1,107,3,2,lit);b(x+41,108,5,1,lit);
+        for(const j of [6,35])b(x+j,109,5,4,ink);
+        for(let i=0;i<11;i++)b(x+25+i,98-i,2,1,ink);
+      }};
+  }
   const vistas=Object.fromEntries(['fujian','shanghai','changchun','yunnan'].map(id=>[id,(a,t)=>promenade(a,t,id)]));
-  return {beijing,hyderabad,paris,london,waterloo,...vistas};
+  return {beijing,hyderabad,paris,london,waterloo,pyongyang,...vistas};
 })();

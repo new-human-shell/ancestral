@@ -8,6 +8,8 @@ window.FarmCartography=(()=>{
     ['gb','UK','United Kingdom',-12,60,5,48,'london'],
     ['fr','France','France',-7,52,11,40,'paris'],
     ['in','India','India',63,39,101,5,'hyderabad'],
+    ['kp','조선','North Korea',122,44,133,36,'pyongyang'],
+    ['kr','한국','South Korea',122,40,133,32,'seoul'],
     ['cn','China','China',70,55,139,16,'changchun beijing shanghai fujian yunnan']
   ].map(([id,label,name,...r])=>({id,label,name,ids:r.pop().split(' '),bounds:r}));
   const country=id=>countries.find(c=>c.ids.includes(id));
@@ -104,7 +106,7 @@ window.FarmCartography=(()=>{
         return {...pin(t),kind:'city',id:to.id,name:to.name,title:t.label,road:true};
       }
       const airport=t.id==='airport',id=airport?'airport':t.to,place=w.byId.get(id);
-      const name=airport?(city.id==='boone'?'Airport bus':city.code+' Airport'):
+      const name=airport?(city.id==='pyongyang'?'평양국제비행장':city.id==='boone'?'Airport bus':city.code+' Airport'):
         t.id==='duck-pond'?'Duck Pond':t.id==='family-nc'?'Family St':place?.label||t.label;
       return {...pin(t),kind:'gate',id,name,title:place?.title||name};
     });

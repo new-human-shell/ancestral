@@ -65,12 +65,14 @@ window.FarmWalks=(()=>{
   function pause(t){
     const c=FarmTowns.here(),view=scene(c,t),{look}=view;
     const row=(name,go,id)=>[name,()=>{closeModal();FarmGame.walkTo({kind:'portal',id:go});},id];
-    const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=['Stay here',closeModal,'linger'];
+    const korea=c.id==='pyongyang';
+    const activity=stop(c,t),video=window.FarmVideos?.offer(c),stay=[korea?'더 둘러보기':'Stay here',closeModal,'linger'];
+    if(korea&&video){video[0]='동영상 보관하고 보기';video[3]='같은 자리에서 찍은 낮과 밤의 풍경입니다.';}
     const nearby=activity&&video?[FarmPage.group('Stay a while',[activity,stay],activity[0])]:[activity,stay];
     const page=FarmPage.show(view.name,FarmPage.canvas(210,92,look.label)+
       FarmPage.text(t.night&&look.night||look.line),[
-        video,...nearby,row('Walk into '+c.name,'town','walk-town'),
-        row(c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
+        video,...nearby,row(korea?'평양 시내로':'Walk into '+c.name,'town','walk-town'),
+        row(korea?'비행장으로':c.id==='boone'?'Bus to Charlotte airport':'Walk to the airport','exit','walk-out')]);
     const d=page.querySelector('canvas').getContext('2d');
     d.imageSmoothingEnabled=false;
     view.animate?.(FarmArt.brush(view.a.d),1);
@@ -79,16 +81,16 @@ window.FarmWalks=(()=>{
   function make(c,t){
     const {canvas,a,look,name,animate,blocks=[],bounds={x:8,y:122,w:264,h:63}}=scene(c,t);
     const {r,e,text,box}=a,ink='#3d2634',cream='#fff4c3',gold='#ffcb65';
-    const spawn={x:57,y:151},targets=[];
+    const spawn={x:57,y:151},targets=[],korea=c.id==='pyongyang';
     for(const [x,dx,id,to,title,label] of [
-      [25,-1,'exit','airport',c.id==='boone'?'BUS':'AIRPORT',c.id==='boone'?'Bus to Charlotte airport':c.code+' airport'],
-      [255,1,'town','crossroads','TOWN',c.name+' · walk into town']]){
+      [25,-1,'exit','airport',korea?'비행장':c.id==='boone'?'BUS':'AIRPORT',korea?'평양국제비행장':c.id==='boone'?'Bus to Charlotte airport':c.code+' airport'],
+      [255,1,'town','crossroads',korea?'시내':'TOWN',korea?'평양 시내로':c.name+' · walk into town']]){
       const col=dx<0?'#285472':'#275c52';
       e(x,151,9,2,'#3b273752');r(x-2,133,5,18,ink);r(x-1,136,2,14,'#ca874d');
       box(x-21,126,43,15,col,ink,gold);text(x-dx*4,131,title,cream);
       for(let j=0;j<5;j++)r(x+dx*(18-j),133-j,1,1+2*j,gold);
       targets.push({kind:'portal',townLink:true,id,to,label,x,y:151,dir:dx<0?'left':'right',
-        verb:dx>0?'Walk into town':c.id==='boone'?'Take the bus':'Go to airport',
+        verb:korea?label:dx>0?'Walk into town':c.id==='boone'?'Take the bus':'Go to airport',
         arrival:dx<0?spawn:{x:223,y:151},hitbox:{x:x-23,y:119,w:46,h:46}});
     }
     targets.push({kind:'look',townRoads:true,id:'view',x:look.x,y:look.y,label:look.label,

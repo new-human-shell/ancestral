@@ -452,7 +452,8 @@ window.FarmWeHall=(()=>{
       }};
   }
   function locals(city,t,local){
-    const room=chapters[city]||chapters.austin,offset=Object.keys(chapters).indexOf(city)*7;
+    if(!chapters[city])return [];
+    const room=chapters[city],offset=Object.keys(chapters).indexOf(city)*7;
     const ages=[17,5,11,68,16,7,74,62,9,15,6];
     const people=room.map(([name],i)=>{
       const sex=[1,3,5,7,10].includes(i)?'Male':'Female';

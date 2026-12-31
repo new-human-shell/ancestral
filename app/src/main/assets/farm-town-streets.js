@@ -95,7 +95,7 @@ window.FarmTownStreets=(()=>{
   function plan(c,legs){
     const coords=FarmTownCoordinates[c.id],coach=c.id==='boone';
     const entries=[
-      ['airport',coach?'AIRPORT BUS':'AIRPORT','airport','town-walk'],
+      ['airport',c.id==='pyongyang'?'비행장':coach?'AIRPORT BUS':'AIRPORT','airport','town-walk'],
       [c.left,c.l,'left',c.left==='family-nc'?'neighbor-street':c.left],
       coach?['duck-pond','DUCK POND','water','boone']:[c.right,c.r,'right'],
       ...(extra[c.id]||[])
@@ -156,19 +156,20 @@ window.FarmTownStreets=(()=>{
     }
     const {canvas,move}=scene,blocks=scene.blocks.slice();
     const traffic=c.id==='wilmington'&&FarmWilmingtonCars.street(t,w,spawn.y);
+    const korea=c.id==='pyongyang';
     const targets=sites.map(({x,y,id,name,kind,to})=>{
       const airport=id==='airport',walk=['walk','water','park'].includes(kind),wide=kind==='teeter'?56:kind==='jarrod'||kind==='parents'?60:airport?33:47;
-      const label=airport?(c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
+      const label=airport?(korea?'평양국제비행장':c.id==='boone'?'Charlotte airport bus':'Airport · '+c.code):name;
       if(!walk)blocks.push({key:id,x:x-wide,y:y-(airport?44:68),w:wide*2,h:airport?37:61});
       const doorX=kind==='jarrod'?x-21:x;
       return {kind:'portal',townLink:true,street:true,id,to,x:doorX,y,label,dir:'up',arrival:{x:doorX,y:y+26},
         arriveAt:id==='duck-pond'?'pond':undefined,
-        verb:airport?(c.id==='boone'?'Walk to bus':'Walk to airport'):walk?'Walk on':'Enter',
+        verb:korea?(airport?'비행장으로':'들어가기'):airport?(c.id==='boone'?'Walk to bus':'Walk to airport'):walk?'Walk on':'Enter',
         hitbox:{x:x-wide,y:y-(walk?48:85),w:wide*2,h:walk?53:90}};
     });
     for(const {id,dx,dy,x,y,to,abbr} of exits){
-      const name='Walk to '+to.name;
-      targets.push({kind:'portal',townLink:true,next:to.id,id,label:abbr+' · '+name,verb:name,x,y,
+      const name=korea?'압록강 · 장춘 방면':to.id==='pyongyang'?'Yalu River · 평양':'Walk to '+to.name;
+      targets.push({kind:'portal',townLink:true,next:to.id,id,label:korea?name:abbr+' · '+name,verb:name,x,y,
         dir:dy?(dy<0?'up':'down'):dx<0?'left':'right',arrival:{x:x-dx*21,y:y-dy*20},
         // Include the full name board above a southern arrow while
         // leaving the lower edge clear for the landscape Select/Start pair.

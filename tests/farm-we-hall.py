@@ -54,6 +54,7 @@ def run(browser):
     rows=ev("""() => {
       const rows=[],t=FarmDay.time();
       for(const town of FarmTowns.all){
+        if(town.id==='pyongyang')continue;
         const locals=FarmElsewhere.locals('we-'+town.id,t);
         const keeper=locals.pop();
         if(!keeper.weKeeper||!keeper.weHall||keeper.city!==town.id||keeper.name!=='The Nameless')throw Error(town.id);
@@ -72,7 +73,7 @@ def run(browser):
       }
       return rows;
     }""")
-    cities=ev("FarmTowns.all.length")
+    cities=ev("FarmTowns.all.filter(c=>FarmWeDoors.door(c.id)).length")
     assert len(rows)==len({r['line'] for r in rows})==cities*11
     assert sum('teacher' in r['tag'] and r['age']>18 for r in rows)==cities*3
     assert {r['project'] for r in rows}=={'dove','two-names','bridge','open-math','computer'}

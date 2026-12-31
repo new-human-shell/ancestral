@@ -19,6 +19,7 @@ window.FarmFlights=(()=>{
     austin:'Pflugerville · Yayayay House',wilmington:'Wilmington, NC',charlotte:'A short walk to Waxhaw & Briarwood',
     boone:'Charlotte, then a coach up to App State',edmonton:'The University of Alberta',
     losangeles:'Griffith · Monterey Park · ELAC',seattle:'Pike Place · Puget Sound',waterloo:'University of Waterloo',newyork:'Manhattan',
+    pyongyang:'조선 · 김일성광장과 만수대',
     seoul:'South Korea · BTS concert shuttle at arrivals',
     london:'Thames · Westminster',paris:'Seine · the Louvre',hyderabad:'Charminar · the Fish Building',
     changchun:'Jilin · Tram 54 & Jingyuetan',shanghai:'The Bund & Yu Garden',
@@ -93,7 +94,7 @@ window.FarmFlights=(()=>{
         FarmPage.group('Pacific',[region('Southern California',['santabarbara','losangeles','escondido','carlsbad','lajolla','sandiego','pasadena']),region('Northwest',['seattle'])].filter(Boolean)),
         FarmPage.group('Central & Northeast',[region('Inland',['austin','edmonton','saltlake']),region('Great Lakes & Atlantic',['waterloo','newyork','rockyriver','woodstock'])])
       ],'US & Canada'),
-      region('Europe',['london','paris']),FarmPage.group('Asia',[region('South Korea',['seoul']),region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
+      region('Europe',['london','paris']),FarmPage.group('Asia',[region('South Korea',['seoul']),region('North Korea',['pyongyang']),region('India',['hyderabad']),region('Northern China',['beijing','changchun']),region('East China',['shanghai','fujian']),region('Southwest China',['yunnan'])].filter(Boolean))
     ];
     FarmPage.show('Where to?',FarmPage.fine('From '+city(from).name+' · '+day()),choices,'flights');
   }
@@ -338,12 +339,12 @@ window.FarmFlights=(()=>{
     const at=FarmTowns.here(),w=240,h=212,canvas=Object.assign(document.createElement('canvas'),{width:w,height:h});
     const a=FarmPlacesArt.kit(canvas),{box,r,e,f,line,text}=a,night=t.minutes<360||t.minutes>=1170;
     const blocks=[],block=(key,x,y,w,h)=>blocks.push({key,x,y,w,h});
-    const spawn={x:120,y:163};
+    const spawn={x:120,y:163},korea=at.id==='pyongyang';
     const targets=[
-      {kind:'portal',id:'exit',verb:'Walk into town',label:at.name+' · walk into town',dir:'down',to:'town-walk',
+      {kind:'portal',id:'exit',verb:korea?'시내로':'Walk into town',label:korea?'평양 시내로':at.name+' · walk into town',dir:'down',to:'town-walk',
         x:120,y:200,arrival:spawn,hitbox:{x:92,y:181,w:56,h:30}},
-      {kind:'look',flights:true,id:'tickets',verb:'Tickets',label:'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
-      {kind:'look',flights:true,id:'board',verb:'Gate 1',label:'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
+      {kind:'look',flights:true,id:'tickets',verb:korea?'표 사기':'Tickets',label:korea?'매표소':'Tickets',x:51,y:113,hitbox:{x:13,y:49,w:79,h:60}},
+      {kind:'look',flights:true,id:'board',verb:korea?'탑승하기':'Gate 1',label:korea?'제1탑승구':'Gate 1 · board here',x:185,y:113,hitbox:{x:152,y:47,w:67,h:62}}
     ];
     a.horizon(61,night);
     const snow=at.id==='edmonton'&&(t.month>=10||t.month<4);
@@ -365,7 +366,7 @@ window.FarmFlights=(()=>{
     r(0,14,w,3,slate);r(0,14,w,1,sky);
     for(const y of [0,73])box(0,y,w,8,slate,ink,sky);
     for(const x of [19,212]){line(x,1,x,18,ink);box(x-9,16,20,6,orange,ink,cream);r(x-6,21,14,2,sun);}
-    box(94,0,52,23,teal,ink,sky);text(120,7,at.code,cream,2);
+    box(94,0,52,23,teal,ink,sky);text(120,7,korea?'평양':at.code,cream,2);
     // Honey-colored tile with a terrazzo border and a clear central aisle.
     r(0,81,w,h-81,'#b88a75');
     for(let y=81;y<h;y+=13)for(let x=0;x<w;x+=16){
@@ -383,24 +384,24 @@ window.FarmFlights=(()=>{
     e(120,122,2,2,red);
     // Ticket counter under the split-flap board.
     block('tickets',14,83,78,23);
-    box(22,47,68,35,ink,slate,sky);text(56,52,'TICKETS',sun,2);
+    box(22,47,68,35,ink,slate,sky);text(56,52,korea?'매표소':'TICKETS',sun,2);
     for(const [i,col] of [teal,jade,sky].entries()){
       r(24,67+i*4,18+i%2*7,2,col);r(54,67+i*4,9+i,2,cream);r(72,67+i*4,6,2,sun);
     }
     box(14,86,77,21,oak,ink,cream);box(12,82,81,9,tan,ink,cream);
     for(let x=18;x<89;x+=4)r(x,91,2,13,tan);
-    box(31,92,43,11,red,oak,sun);text(52,95,'CHECK IN',ivory);
+    box(31,92,43,11,red,oak,sun);text(52,95,korea?'수속':'CHECK IN',ivory);
     for(const x of [25,66]){
       box(x,74,14,10,slate,ink,sky);r(x+2,77,9,3,sky);r(x+5,84,4,2,ink);
     }
     r(48,84,12,4,cream);r(49,85,5,1,red);
     // Gate scanner and glass ramp.
     block('board',160,83,52,23);
-    box(162,47,49,54,teal,ink,sky);box(158,45,57,17,ink,slate,sun);text(186,49,'GATE 1',ivory,2);
+    box(162,47,49,54,teal,ink,sky);box(158,45,57,17,ink,slate,sun);text(186,49,korea?'탑승구':'GATE 1',ivory,2);
     for(const x of [165,187]){
       box(x,62,21,38,'#63aab5',ink,sky);r(x+3,64,3,28,'#b4e6de');r(x,85,20,3,slate);
     }
-    box(157,96,59,8,teal,ink,jade);text(186,97,'BOARD HERE',cream);
+    box(157,korea?94:96,59,korea?12:8,teal,ink,jade);text(186,97,korea?'제1탑승구':'BOARD HERE',cream);
     box(153,79,13,27,slate,ink,sky);box(150,78,18,12,ink,slate,sky);r(154,81,10,4,pea);
     for(const x of [22,167]){
       const y=160;
@@ -421,15 +422,21 @@ window.FarmFlights=(()=>{
         line(u,184,u+dx,v,teal,2);e(u+dx,v,4,6,teal);e(u+dx-1,v-1,3,5,dx%2?pea:jade);
       }
     }
-    box(91,182,59,29,teal,ink,jade);text(120,187,'EXIT',cream,2);
+    box(91,182,59,29,teal,ink,jade);text(120,187,korea?'출구':'EXIT',cream,2);
     for(let i=0;i<5;i++)r(115+i,200+i,11-2*i,1,sun);
+    if(korea){
+      box(136,120,87,19,'#9d292d',ink,sun);
+      text(179,125,'김일성광장',ivory,2);
+      targets.push({kind:'portal',id:'square-bus',verb:'뻐스 타기',label:'김일성광장행 뻐스',
+        to:'pyongyang-square',dir:'up',x:147,y:140,arrival:{x:147,y:149},hitbox:{x:136,y:120,w:87,h:19}});
+    }
     if(at.id==='seoul'){
       box(134,119,80,19,'#723e99',ink,'#efbdf6');
       text(174,123,'BTS CONCERT',ivory);text(174,130,'FREE SHUTTLE',sun);
       targets.push({kind:'portal',id:'concert-bus',verb:'To the concert',label:'BTS concert · free shuttle',
         to:'seoul-concert',dir:'up',x:147,y:140,arrival:{x:147,y:149},hitbox:{x:134,y:115,w:80,h:24}});
     }
-    return {name:at.code+' · '+at.name+' airport',w,h,blocks,targets,spawn,spots:{},seats:[],
+    return {name:korea?'평양국제비행장':at.code+' · '+at.name+' airport',w,h,blocks,targets,spawn,spots:{},seats:[],
       bounds:{x:9,y:84,w:w-18,h:h-91},paint(d,p,clock){
         d.drawImage(canvas,0,0);
         if(clock%2<1){p.rect(70,19,3,2,sun);p.rect(155,82,8,2,cream);}

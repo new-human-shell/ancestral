@@ -38,6 +38,14 @@ window.FarmPlacesArt=(()=>{
     };
     const width=str=>str.length*4+2*(str.match(/[MNW]/g)||[]).length-1;
     function text(x,y,str,c=cream,scale=1){
+      // Hangul blocks need the full height of the enamel plaques. Preserve
+      // the centerline of the little five-row Roman glyphs.
+      if(/[가-힣]/.test(str)){
+        d.save();d.fillStyle=c;d.textAlign='center';d.textBaseline='middle';
+        d.font='bold '+(scale===1?10:12)+'px "Ancestral Pyongyang","Noto Sans CJK KR",sans-serif';
+        d.fillText(str,x,y+Math.ceil(2.5*scale));d.restore();
+        return;
+      }
       let left=Math.round(x-width(str)*scale/2);
       for(const ch of str){
         const rows=glyph[ch],n=Array.isArray(rows)?5:3;

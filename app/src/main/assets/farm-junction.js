@@ -31,6 +31,7 @@ window.FarmJunction=(()=>{
     fujian:['market','court','#ab5436','palm','pool'],
     yunnan:['court','gate','#397956','willow','field'],
     beijing:['gate','court','#b43129','willow','stone'],
+    pyongyang:['deco','college','#bd343b','willow','stone'],
     seoul:['market','deco','#984bb4','willow','pool'],
     hyderabad:['minaret','market','#257770','palm','dust']
   };
@@ -39,7 +40,7 @@ window.FarmJunction=(()=>{
   function square(a,c,t,layout){
     const {d,r,e,f,box,line,text,flowers,stamp,w,h}=a;
     const [left,right,trim,garden,street]=streets[c.id],{night,month}=t;
-    const ice=['waterloo','edmonton','boone','changchun','rockyriver','saltlake'].includes(c.id)&&(month>=10||month<3);
+    const ice=['waterloo','edmonton','boone','changchun','pyongyang','rockyriver','saltlake'].includes(c.id)&&(month>=10||month<3);
     const stone=street==='stone',pool=street==='pool';
     // Only the skyline is copied from the airport path. Keep that path's
     // props out of this square's tool targets, even when coordinates overlap.
@@ -179,7 +180,7 @@ window.FarmJunction=(()=>{
       }else{
         stamp(kind,x,y,x%3);
         if(ice)for(let i=0;i<4;i++)e(x-1,y-39+i*8,3+2*i,2,'#ecfaff');
-        if(garden==='willow')for(let j=-16;j<19;j+=3){
+        if(garden==='willow'&&!(ice&&c.id==='pyongyang'))for(let j=-16;j<19;j+=3){
           const n=noise(j,x)%12;
           r(x+j,y-26,1,n+9,'#285c4b');r(x+j+1,y-28,1,n+9,'#9bc73f');
         }
@@ -211,7 +212,7 @@ window.FarmJunction=(()=>{
       const v=y-51;
       box(x-26,v,53,14,navy,ink,sun);
       if(c.id==='boone')return text(x,v+5,'AIRPORT BUS',milk);
-      text(x+7,v+5,'AIRPORT',milk);
+      text(x+7,v+5,c.id==='pyongyang'?'비행장':'AIRPORT',milk);
       r(x-22,v+6,11,2,milk);r(x-11,v+7,1,1,milk);
       r(x-22,v+4,2,3,sun);r(x-22,v+8,2,2,sun);
       for(let i=0;i<4;i++)r(x-18+i,v+3+i,2,8-2*i,milk);
@@ -293,7 +294,7 @@ window.FarmJunction=(()=>{
       }
       for(const dx of [-19,19])lamps.push([x+dx,83+shift]);
       box(x-12,101,25,5,oak,ink,milk);
-      const n=Math.max(22,3+Math.ceil(name.length*2+(name.match(/[MNW]/g)||[]).length));
+      const n=Math.max(22,3+Math.ceil(name.length*(c.id==='pyongyang'?5:2)+(name.match(/[MNW]/g)||[]).length));
       box(x-n,56,n*2+1,13,variant?trim:'#873930',ink,sun);
       if(variant)r(x-n+1,58,n*2-1,10,'#27152145');
       signs.push({x,y:60+shift,name});
@@ -335,7 +336,7 @@ window.FarmJunction=(()=>{
       pools.push([x,y]);
     }
     function plaque(x,y,name,color){
-      const half=Math.max(20,4+Math.ceil(name.length*2+(name.match(/[MNW]/g)||[]).length));
+      const half=Math.max(20,4+Math.ceil(name.length*(/[가-힣]/.test(name)?5:2)+(name.match(/[MNW]/g)||[]).length));
       box(x-half,y,2*half+1,13,color,ink,sun);
       signs.push({x,y:y+4,name});
     }
@@ -759,12 +760,23 @@ window.FarmJunction=(()=>{
       for(const [x,y] of lamps){e(x,y,13,12,'#ffc45031');e(x,y,7,7,'#ffd77045');r(x-1,y-2,3,5,milk);}
     }
     airportSign(airport);
+    if(c.id==='pyongyang'){
+      // The arrival fork is just out of sight of both doorways on a phone.
+      const x=cx+50,y=cy+16;
+      e(x,y+35,9,2,'#30293a66');box(x-2,y,5,35,oak,ink,sun);
+      box(x-33,y,67,15,navy,ink,sun);text(x-6,y+5,'만수대',milk);
+      box(x-33,y+14,67,15,trim,ink,sun);text(x-6,y+19,'김일성광장',milk);
+      for(let j=0;j<5;j++){
+        r(x+28-j,y+7-j,1,1+2*j,sun);
+        r(x+24-j,y+24-j,1+2*j,1,sun);
+      }
+    }
     // Only the end of each intercity road bears a name. The small cardinal
     // tab is part of the edge marker, far away from the airport entrance.
     for(const {x,y,dx,dy,abbr,to} of exits){
       const u=dy?x:dx<0?39:w-39,v=y-29;
-      plaque(u,v,to.name.toUpperCase(),'#76402b');
-      box(u-9,v-10,19,11,navy,ink,sun);text(u,v-7,abbr,milk);
+      plaque(u,v,c.id==='pyongyang'?'압록강':to.name.toUpperCase(),'#76402b');
+      box(u-9,v-10,19,11,navy,ink,sun);text(u,v-7,c.id==='pyongyang'?'북':abbr,milk);
       for(let k=0;k<5;k++)for(const s of [-1,1]){
         const ux=dx||0,uy=dy||0;
         r(x+ux*(5-k)-s*k*uy,y+uy*(5-k)+s*k*ux,2,2,navy);

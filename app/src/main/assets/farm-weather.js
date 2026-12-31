@@ -16,6 +16,7 @@ window.FarmWeather=(()=>{
   // The visiting cloud has its own route. Local weather can also reach
   // newer streets, but should stay outside the house and the UCSB office.
   const streets=new Set((
+    'pyongyang-square pyongyang-mansu pyongyang-palace pyongyang-river pyongyang-yalu pyongyang-dmz '+
     'neighbor-jarrod-yard wrightsville cfcc briar-fields exchange-ferry '+
     'escondido cherokee-plaza iv-plaza iv-abrego iv-houses iv-beehive iv-coast iv-labyrinth garden campus-tide '+
     'saltlake-street pasadena-street rockyriver-street woodstock-street chapel-street chapel-campus greenville-street greenville-campus'

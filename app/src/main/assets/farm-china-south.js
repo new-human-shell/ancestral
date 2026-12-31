@@ -309,7 +309,9 @@ window.FarmChinaSouth=(()=>{
       case 'changchun-city':
         look('tram','Tram 54',80,149,83);look('film','Changchun Film Studio Museum',237,124,118);
         door('park','Jingyuetan','changchun-park',347,152,'right');
-        seat(127,169);seat(287,173);seat(249,206,96);break;
+        door('yalu','鸭绿江 · 압록강','pyongyang-yalu',284,229,'down');
+        a.box(250,212,68,19,dark,ink,gold);han(a,284,221,'鸭绿江',12);
+        seat(127,169);seat(287,173);seat(249,206,96);seat(220,168);break;
       case 'changchun-park':
         look('lake','Jingyue Lake · 净月潭',133,124,53);look('tower','Taiping Tower',258,85,126);
         door('city','Hongqi Street','changchun-city',35,152,'left');
@@ -386,13 +388,22 @@ window.FarmChinaSouth=(()=>{
         ['Xiao He','Try a little whistle. You’ll hear someone very much like you.','echo']
       ]
     };
-    return lines[id].map(([name,words,activity],i)=>{
+    const visitors=lines[id].map(([name,words,activity],i)=>{
       const sex=i===0?(id==='yunnan-city'?'Female':'Male'):i===1?'Female':'Male';
       const age=name.startsWith('Auntie')?56:name.startsWith('Grandpa')?73:[31,43,20][i];
       const look={skin:['#e2aa7e','#edb886','#df9a70'][i],hairColor:age>65?'#97888a':'#292235',hair:sex==='Female'?9:3,hat:0,
         facial:0,glasses:0,shirtColor:['#337c80','#c74938','#504b90'][i]};
       return {...local(id+i,name,age,sex,4+i,look),chinaSouth:id,words,activity};
     });
+    if(id==='changchun-city'){
+      const p=FarmPeople.profile('kite'),age=FarmPeople.age('kite',t);
+      if(age!==null&&age>=5)visitors.push({
+        ...local('kite',p.first,age,'Female','kite',FarmPeople.appearance('kite',t)),
+        cardKey:'kite',historyId:'kite',chinaSouth:id,activity:'tram',
+        words:'我是'+p.native+'。欢迎来长春！ I live here. If we hurry, we can catch the 54.'
+      });
+    }
+    return visitors;
   }
   const leave=['Step away',()=>closeModal(),'leave'];
   const visit=id=>{closeModal();FarmGame.visitPlace(id);};

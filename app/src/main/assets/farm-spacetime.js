@@ -10,7 +10,7 @@ window.FarmSpaceTime=(()=>{
     // even offline. Live following still checks the joined player's seat.
     return (FarmLife.household&&FarmFamilyKeys.authorized())||FarmAccess.allowed();
   }
-  const fold=v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u3400-\u9fff]+/g,' ').trim();
+  const fold=v=>String(v).normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9\u0c00-\u0c7f\u1100-\u11ff\u3400-\u9fff]+/g,' ').trim();
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=t=>t.year+'-'+pad(t.month+1)+'-'+pad(t.day);
   const hm=n=>pad(Math.floor(n/60))+':'+pad(n%60);
@@ -77,10 +77,11 @@ window.FarmSpaceTime=(()=>{
     ['Europe','United Kingdom','london','UK England Britain'],
     ['Europe','France','paris'],
     ['Asia','China','beijing fujian shanghai changchun yunnan','中国'],
+    ['Asia','North Korea','pyongyang','조선 북한 조선민주주의인민공화국 DPRK'],
     ['Asia','South Korea','seoul','한국'],
     ['Asia','India','hyderabad','भारत']
   ];
-  const localNames={seoul:'서울 BTS',beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
+  const localNames={pyongyang:'Pyongyang North Korea DPRK 북한',seoul:'서울 BTS',beijing:'北京',hyderabad:'హైదరాబాద్',fujian:'福建 厦门 Xiamen',shanghai:'上海',changchun:'长春 吉林 Jilin',yunnan:'云南 昆明 Kunming'};
   function arrive(id){
     // Resolve after any date change, using the same schedule as the cast.
     if(id==='losangeles'){
@@ -109,9 +110,9 @@ window.FarmSpaceTime=(()=>{
         const c=FarmTowns.all.find(city=>city.id===id);
         if(!c)continue;
         const city=add(country,id,c.name,()=>arrive(id),c.place+' '+c.code+' '+(localNames[id]||''),'city');
-        add(city,'air-'+id,c.code+' · '+(id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
-        add(city,'walk-'+id,'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
-        add(city,'road-'+id,'Crossroads',()=>FarmTowns.walk(id),'junction roads');
+        add(city,'air-'+id,c.code+' · '+(id==='pyongyang'?'평양국제비행장':id==='boone'?'Charlotte airport':'Airport'),()=>FarmTowns.arrive(id==='boone'?'charlotte':id),'flights plane','air');
+        add(city,'walk-'+id,id==='pyongyang'?'비행장 가는 길':'Airport footpath',()=>{FarmTowns.walk(id);FarmGame.visitPlace('town-walk');},'walk trail');
+        add(city,'road-'+id,id==='pyongyang'?'평양 거리':'Crossroads',()=>FarmTowns.walk(id),'junction roads');
       }
     }
     add(entries.get('wilmington'),'jarrod-christmas','Jarrod’s house · Christmas 2026',

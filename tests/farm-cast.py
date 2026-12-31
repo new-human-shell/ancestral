@@ -48,6 +48,10 @@ def run(browser):
         for(const [name] of FarmHillLives.rolls.flat())if(!names.has(name))throw Error('Missing Hill resident '+name);
         for(const city of FarmTowns.all){
             const school=rows.filter(c=>c.id.startsWith('we-'+city.id+'-'));
+            if(city.id==='pyongyang'){
+                if(school.length)throw Error('Phantom We class in Pyongyang');
+                continue;
+            }
             if(school.length!==11||!school.every(c=>c.name.includes(city.name)&&c.appearance))
                 throw Error('Missing local class '+city.name);
         }

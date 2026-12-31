@@ -17,7 +17,7 @@ window.FarmFlightTimes=(()=>{
     wilmington:'ILM',charlotte:'CLT',boone:'CLT',austin:'AUS',edmonton:'YEG',waterloo:'YKF',
     santabarbara:'SBA',losangeles:'LAX',escondido:'SAN',sandiego:'SAN',carlsbad:'SAN',lajolla:'SAN',seattle:'SEA',newyork:'JFK',
     saltlake:'SLC',pasadena:'BUR',woodstock:'IAD',rockyriver:'CLE',chapel:'RDU',greenville:'PGV',
-    seoul:'ICN',london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
+    pyongyang:'FNJ',seoul:'ICN',london:'LHR',paris:'CDG',hyderabad:'HYD',beijing:'PEK',changchun:'CGQ',
     shanghai:'PVG',fujian:'XMN',yunnan:'KMG'
   };
   // Airport or metro, approximate position and country. New York includes
@@ -32,6 +32,7 @@ window.FarmFlightTimes=(()=>{
     SAN:['San Diego',32.7,-117.2,'US'],SEA:['Seattle',47.4,-122.3,'US'],
     YEG:['Edmonton',53.3,-113.6,'CA'],YKF:['Waterloo',43.5,-80.4,'CA'],
     LHR:['London',51.5,-.45,'GB'],CDG:['Paris',49,2.55,'FR'],HYD:['Hyderabad',17.2,78.4,'IN'],
+    FNJ:['평양',39.22,125.67,'KP'],
     ICN:['Seoul',37.46,126.44,'KR'],PEK:['Beijing',40.1,116.6,'CN'],CGQ:['Changchun',44,125.7,'CN'],
     PVG:['Shanghai',31.1,121.8,'CN'],XMN:['Xiamen',24.5,118.1,'CN'],KMG:['Kunming',25,102.9,'CN'],
     // Additional hubs are only for calculating connections, never destinations.
@@ -66,6 +67,7 @@ window.FarmFlightTimes=(()=>{
     ['JFK','PVG',895,883],['YVR','PEK',760,668],['YVR','PVG',769,640],
     ['LHR','PEK',600,669],['LHR','PVG',684,785],['CDG','PEK',638,691],
     ['CDG','PVG',716,787],['HKG','HYD',358,316],['HKG','SEA',690,850],
+    ['PEK','FNJ',115,115],
     ['PEK','CGQ',110,124],['PEK','KMG',226,213],['PEK','XMN',181,183],
     ['PEK','PVG',140,148],['PVG','CGQ',165,175],['PVG','XMN',121,114],
     ['PVG','KMG',217,190],['XMN','KMG',194,170],['XMN','CGQ',227,235],

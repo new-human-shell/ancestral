@@ -600,6 +600,12 @@ Walk from Westminster or the Thames to the roundel. Open **Map** for a north-up 
 
 Use the green **Bank Machine™** signs for a balance or directions. Take the cart below the Bank of England for deposits and withdrawals. Have a panini, find a hot desk at Moorgate or try staying at the youth hostel twice. For a lost photograph, try the terminal command `time travel 1936 Paddington` as root, then inspect the station.
 
+## 평양 · Pyongyang
+
+Find **평양** in Space Time or fly to **FNJ**. Ride the bus to **김일성광장**. Tap the guide for directions or try **글자 맞추기** to match the syllables on a sign. Visit **만수대** to leave flowers or head east to **대동강** for a view of the Juche Tower. Beyond the palace, look for **관저** and check the bookshelves in the fictional study.
+
+**판문점** ends at the DMZ. **압록강** leads to a walkable bridge. The game compresses the journey across the Yalu and on to Changchun into a single crossing. At **양각도호텔**, taking the poster leads to a short fictional detention. **석방** ends it early.
+
 ## Four more journeys in China
 
 **Phone → Space Time → Folders → Asia → China** lists the cities and rooms. The airports are at Xiamen for Fujian, Pudong for Shanghai, Longjia for Changchun and Kunming for Yunnan. Each has a walk between the arrivals hall and the town. The game compresses travel within each province.

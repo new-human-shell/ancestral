@@ -56,8 +56,8 @@ window.FarmPeople=(()=>{
     mei:{first:'Mei Mei',family:'Wilkes',native:'梅玫',born:19950411,home:texas,from:'Beijing, China',parents:['mei-father','mei-mother'],interests:['Evolutionary psychology','How children learn whom to trust'],partners:['jason','ramya'],education:[['East Los Angeles College'],['UC Santa Barbara']],study:{city:'losangeles',school:'East Los Angeles College',major:'Psychology',start:2013,end:2015}},
 
     kite:{first:'Yuzheng',family:'Sun',native:'孙语筝',aliases:['Kite'],personality:'INTP-T',born:20030917,
-      home:{city:'christchurch',place:'Christchurch, New Zealand'},
-      study:{city:'christchurch',school:'University of Canterbury',major:'Civil engineering',
+      home:{city:'changchun',place:'Changchun, Jilin'},
+      study:{city:'christchurch',place:'Christchurch, New Zealand',school:'University of Canterbury',major:'Civil engineering',
         start:2023,end:2027,termMonth:2,interest:'Theoretical physics'}},
     ramya:{first:'Ramya',family:'Kottapalli',born:20010522,home:texas,from:'Hyderabad, India',lived:['New York, NY','Hyderabad, India','Waterloo, ON','Seattle, WA'],work:['Aicadium · Remote from Seattle'],parents:['satish','roopa'],partners:['jason','mei'],
       study:{city:'waterloo',school:'University of Waterloo',major:'Computer science',
@@ -162,7 +162,7 @@ window.FarmPeople=(()=>{
     if(!person)return '';
     const n=day(t),study=student(id,n);
     const home=n>=20260101&&person.home?.place;
-    return [home,study?.school,study?.major].filter(Boolean).join(' · ');
+    return [home,study?.school,study?.place,study?.major].filter(Boolean).join(' · ');
   }
   return {ids:Object.freeze(Object.keys(profiles)),facesIds,profile,age,student,appearance,card};
 })();

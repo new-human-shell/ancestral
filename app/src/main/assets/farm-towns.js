@@ -31,7 +31,8 @@ window.FarmTowns=(()=>{
     ['woodstock','Woodstock','IAD',38.882,-78.505,'Woodstock, VA','woodstock-street','MAIN STREET','woodstock-home',"SAMIA'S"],
     ['rockyriver','Rocky River','CLE',41.476,-81.839,'Rocky River, OH','rockyriver-street','RIVERSIDE','rockyriver-home','YOGA STUDIO'],
     ['chapel','Chapel Hill','RDU',35.913,-79.056,'Chapel Hill, NC','chapel-street','FRANKLIN ST','chapel-campus','UNC'],
-    ['greenville','Greenville','PGV',35.613,-77.367,'Greenville, NC','greenville-street','UPTOWN','greenville-campus','ECU']
+    ['greenville','Greenville','PGV',35.613,-77.367,'Greenville, NC','greenville-street','UPTOWN','greenville-campus','ECU'],
+    ['pyongyang','평양','FNJ',39.019,125.751,'조선 · 평양','pyongyang-square','김일성광장','pyongyang-mansu','만수대대기념비']
   ].map(([id,name,code,lat,lon,place,left,l,right,r])=>({id,name,code,lat,lon,place,left,l,right,r}));
   const city=k=>all.find(c=>c.id===k);
   const here=()=>city(FarmLife.get('townId'))||city('austin');
@@ -51,7 +52,7 @@ window.FarmTowns=(()=>{
     ['woodstock','chapel'],['charlotte','chapel'],['chapel','greenville'],['greenville','wilmington'],
     ['edmonton','seattle'],['wilmington','newyork'],['newyork','waterloo'],
     ['newyork','london'],['london','paris'],['paris','hyderabad'],['hyderabad','beijing'],
-    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun'],['changchun','seoul'],['seoul','shanghai']
+    ['hyderabad','yunnan'],['yunnan','fujian'],['fujian','shanghai'],['shanghai','beijing'],['beijing','changchun'],['changchun','pyongyang'],['seoul','shanghai']
   ];
   const compassPoints=[
     ['north','N',0,-1],['northeast','NE',1,-1],['east','E',1,0],['southeast','SE',1,1],
@@ -92,7 +93,7 @@ window.FarmTowns=(()=>{
     santabarbara:/^(iv-.*|cep-.*|santabarbara|isla-vista|garden|campus-(courtyard|office|class|meeting|dig|tide))$/,
     edmonton:/^(ualberta.*|edmonton|campus-(snow|rink|shelves|glass|window))$/,
     losangeles:/^losangeles-/,seattle:/^seattle-/,waterloo:/^waterloo-/,newyork:/^(newyork-|trading$|exchange-(street|floor|balcony|darkroom|ferry)$)/,
-    seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
+    pyongyang:/^pyongyang-/,seoul:/^seoul-/,fujian:/^fujian-/,shanghai:/^shanghai-/,changchun:/^changchun-/,yunnan:/^yunnan-/,
     london:/^london-/,paris:/^paris-/,hyderabad:/^hyderabad-/,beijing:/^beijing-/,
     boone:/^boone.*/,escondido:/^(cherokee.*|escondido.*|safari-park)$/,sandiego:/^(san-diego-|exchange-office$)/,
     carlsbad:/^carlsbad-/,lajolla:/^la-jolla-/,
@@ -154,6 +155,8 @@ window.FarmTowns=(()=>{
   paths('yunnan-city','yunnan-stone');
   paths('beijing-square','beijing-park beijing-palace');
   paths('beijing-lobby','beijing-home');
+  paths('pyongyang-square','pyongyang-river pyongyang-hotel pyongyang-yalu pyongyang-dmz');
+  paths('pyongyang-mansu','pyongyang-palace');
   paths('hyderabad-street','hyderabad-fish');
   paths('briarwood','briar-fields:field-map');
   paths('briar-fields','briar-barn briar-wire briar-signals briar-garden briar-woods briar-yard briar-kitchen');
@@ -189,7 +192,9 @@ window.FarmTowns=(()=>{
     steps=[];
     for(let k=stop;k;k=parent.get(k))steps.unshift(k);
     const first=route(here().id,guiding)[0];
-    const message=first?'Walk '+first.abbr+' to '+first.to.name:'On foot to '+(stop&&title||c?.name);
+    const destination=stop&&title||c?.name;
+    const message=here().id==='pyongyang'?(first?'압록강을 건너 장춘으로':destination+' 방면'):
+      first?'Walk '+first.abbr+' to '+first.to.name:'On foot to '+destination;
     FarmGame.note(c?message:'Map folded.',3);
   }
   function waypoint(targets,k){
@@ -201,6 +206,12 @@ window.FarmTowns=(()=>{
     }
     const byId=id=>targets.find(t=>t.id===id);
     const toward=to=>to&&targets.find(t=>t.to===to);
+    // The northern road goes through a playable river crossing. The only
+    // road to Seoul from this side is the long way round via China.
+    if(!local){
+      if(k==='pyongyang-yalu')return toward('changchun-city');
+      if((k==='changchun-city'&&guiding==='pyongyang')||k==='pyongyang-square')return toward('pyongyang-yalu');
+    }
     if(!local&&!has(stop)){
       const direct=toward(stop);
       if(direct)return direct;
@@ -241,7 +252,7 @@ window.FarmTowns=(()=>{
     if(entrance&&map&&!has(k)&&!main.has(k)&&!map.targets.some(q=>q.to==='crossroads')){
       const exit=map.targets.find(q=>q.kind==='portal'&&q.id==='exit');
       if(exit){
-        Object.assign(exit,{townLink:true,backToStreet:true,label:here().name+' streets'});
+        Object.assign(exit,{townLink:true,backToStreet:true,label:here().id==='pyongyang'?'평양 거리':here().name+' streets'});
         return;
       }
     }
@@ -297,7 +308,9 @@ window.FarmTowns=(()=>{
     if(t.townRoads&&t.id==='view')return FarmWalks.pause(time);
     if(t.backToStreet)return walk();
     if(t.street)entrance=t.to;
-    if(t.next)walk(t.next);
+    if(t.next==='pyongyang')FarmGame.visitPlace('pyongyang-yalu','north-bank');
+    else if(t.next==='changchun'&&here().id==='pyongyang')FarmGame.visitPlace('pyongyang-yalu');
+    else if(t.next)walk(t.next);
     else if(t.to==='parents')FarmGame.visitParents();
     else if(t.to==='family-nc')FarmGame.inspect().area==='crossroads'?FarmGame.visitPlace('neighbor-street'):FarmGame.visitParents(t.id);
     else if(t.to==='airport')airport();
