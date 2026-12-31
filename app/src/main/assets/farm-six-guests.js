@@ -168,6 +168,9 @@ window.FarmSixGuests=(()=>{
       'Katharine listens to the last few seconds.','“You can hear us both smiling.”']
   };
   const ids=Object.keys(voices),names={},prompts={},roles={},pairs={},moves={},special={};
+  // The source order assigns moves and arrangements. Only reorder menus.
+  const jasons=['mullis','pearson'];
+  const displayOrder=list=>[...list.filter(id=>!jasons.includes(id)),...jasons.filter(id=>list.includes(id))];
   const styles={
     'jeff-keller':[1,3,'#412228','#3d4658',0,1],mandi:[0,8,'#e3c17e','#4287aa'],
     scott:[1,16,'#895945','#ba3e43'],sheila:[0,9,'#e8c27a','#f0eddd'],
@@ -186,7 +189,8 @@ window.FarmSixGuests=(()=>{
   const tips={jing:'Hit + delay',mandi:'Hit + shield',brian:'All + shield',mark:'Heal all',kite:'Heavy hit',susie:'Delay all'};
   for(const [i,id] of ids.entries()){
     const p=FarmPeople.profile(id),v=voices[id];
-    names[id]=id==='pearson'?'Jason P.':id==='cynthia-clegg'?p.first:p.called||p.first;prompts[id]=[names[id],v[9]];
+    names[id]=jasons.includes(id)?p.first+' '+p.family:id==='cynthia-clegg'?p.first:p.called||p.first;
+    prompts[id]=[names[id],v[9]];
     moves[id]=effects[i];special[id]=tips[moves[id]];
     roles[id]=[names[id],70+i%5*2,16+i%3,88+i%6*3,['#eebd75','#9acbff','#8eeac9','#efb8ed'][i%4],labels[i]];
     pairs[id]=[v[1]+' duet',moves[id]==='mark'?'Heal all + revive':moves[id]==='susie'?'Hit everyone':special[id]];
@@ -231,11 +235,11 @@ window.FarmSixGuests=(()=>{
       terms.push({campus,ask:short?[ask,found,answer].map(words).join('\n'):words(answer),
         orders:[...(short?[[2,'guard',20]]:[]),[short?3:(i%2?3:2),'mix',(i+2)%14+1],[i%2?4:5,'sample',a,b,bars[(5*i+1)%8]]],
         reply:words(reply)});
-      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),short:id==='mullis'?'Jason · Tilt':id==='pearson'?'Jason Pearson':name,
+      routes[id]={name,start:study?.start||(id==='abbey'?2003:null),
         major:study?.major||'Take '+(i+1)+' · '+track,track,arrival,terms,story:true};
       moments[id]=[2,school.stops[1],setting,after];examples[id]=example;
     }
   }
-  return {ids,names,prompts,roles,pairs,special,moves,add,look};
+  return {ids,displayOrder,names,prompts,roles,pairs,special,moves,add,look};
 })();
 

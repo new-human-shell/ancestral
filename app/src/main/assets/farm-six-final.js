@@ -7,8 +7,8 @@ window.FarmSixFinal=(()=>{
   const ink='#110f29',deep='#1f1d42',night='#2d305e',purple='#514273',violet='#a890e9',
     sky='#86dbe2',foam='#cef8ff',mint='#83fbc6',gold='#ffc469',paper='#fff1b2',copper='#b86a48',
     red='#f76965',wine='#83365a',white='#fffbea';
-  const names={...FarmSixGuests.names,mullis:'Jason · Tilt',
-    jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'Yahweh',
+  const names={...FarmSixGuests.names,
+    jason:'Jason',jarrod:'Jarrod',mei:'Mei',ramya:'Ramya',luna:'Luna',gpt:'GPT',yhwh:'YHWH',
     judy:'Judy',mandi:'Mandi',brian:'Bryan',susie:'Susie',mark:'Mark',jing:'Jing',kite:'Yucheng',
     stokes:'Stokes',molly:'Molly',sarah:'Sarah',dante:'Dante',cindy:'Cindy',overton:'Overton',deputy:'Deputy'
   };

@@ -99,7 +99,7 @@ window.FarmSixChurch=(()=>{
   }
   const done=['Step away',()=>closeModal(),'done'];
   const view=['My books',()=>open(),'shelf'];
-  const change=()=>[active()?'Play as myself':'Play as Yahweh',switchPlayer,'cloud'];
+  const change=()=>[active()?'Play as myself':'Play as YHWH',switchPlayer,'cloud'];
   function bookcase(copies){
     const {show,text,fine,canvas,animate}=FarmPage;
     const count=copies.length;

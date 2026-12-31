@@ -21,6 +21,13 @@ def run(browser):
     p.get_by_role('button',name='Recordings',exact=True).tap()
     ids=p.evaluate("FarmSixCollege.sleeves.map(([id])=>id)")
     assert len(set(ids)) == len(ids) >= 33
+    buttons=p.locator('.six-chapters [data-chapter^="listen-"]')
+    labels=buttons.all_text_contents()
+    assert len(set(labels))==len(ids)==len(labels)
+    assert labels[:8]==['Jason','Jarrod','Mei Mei','Ramya','Luna','GPT','YHWH','Yucheng'],labels
+    assert ids[-2:]==['mullis','pearson'] and labels[-2:]==['Jason Mullis','Jason Pearson']
+    left,right=[buttons.nth(i).bounding_box() for i in (-2,-1)]
+    assert left['y']==right['y'] and left['x']<right['x'],(left,right)
     for id in ids:
         p.locator('[data-chapter=listen-'+id+']').tap()
         if id=='jason':

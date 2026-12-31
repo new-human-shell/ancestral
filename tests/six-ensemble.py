@@ -26,7 +26,7 @@ def run(browser):
         document.body.dispatchEvent(new KeyboardEvent('keydown',{key:k,code:k,bubbles:true,cancelable:true}));tick();
       };
       const {core,guests}=FarmSixCollegeGrid;
-      const first=id=>({mullis:'Jason · Tilt',pearson:'Jason P.','cynthia-clegg':'Cynthia'})[id]||
+      const first=id=>({mullis:'Jason Mullis',pearson:'Jason Pearson','cynthia-clegg':'Cynthia'})[id]||
         FarmPeople.profile(id).called||FarmPeople.profile(id).first;
       const storage='six.sleeves.'+FarmLife.keyFor(FarmLife.profile,false);
       const cards=Object.fromEntries(guests.map(id=>[id,'Take '+id+' on the long walk home.']));
@@ -47,7 +47,11 @@ def run(browser):
       };
       FarmSixWalk.create=args=>{walking=args.area?.leader;return travel(args);};
       FarmSixFinal.start=args=>{fightCanvas=args.d;ensemble=args.party;return combat=fight(args);};
+      FarmSixProgress.setPreference(true);
       const save=()=>FarmLife.get('sixFeetApart');
+      const load=file=>{
+        FarmSixQuest.open({intent:'load',id:file.id});tick();
+      };
       const fresh=id=>({phase:'adventure',map:5,seen:5,atNameless:true,reunion:true,done:[50,51,52],wins:[10,11],
         items:[],wear:{},falls:0,nameless:{step:0,intro:true},college:{completed:true,guest:id,tracks:[...core,id]}});
       function photo(w,h){
@@ -64,10 +68,11 @@ def run(browser):
 
       }
       window.runGuest=(id,layout)=>{
-        FarmLife.set('sixFeetApart',fresh(id));FarmSixQuest.open(false);tick();
+        load(FarmSixProgress.write(fresh(id),'manual',null));
         check(mode()==='walk','Cannot resume '+id);key('y');
         const labels=[...root().querySelectorAll('[data-party]')].map(b=>b.textContent);
         check(labels.length>=36&&labels.length===new Set(labels).size,'Duplicate labels '+labels.join(','));
+        check(labels.includes('YHWH')&&labels.slice(-2).join('/')==='Jason Mullis/Jason Pearson','Party names');
         for(const other of guests){
           const b=root().querySelector('[data-party="'+other+'"]');
           check(b?.textContent===first(other),'Wrong card '+other+' '+b?.textContent);
@@ -83,11 +88,11 @@ def run(browser):
         key('y');click('[data-party="jason"]');click('[data-lead="jason"]');
         check(walking==='jason','Can’t switch back from '+id);
         key('y');click('[data-party="'+id+'"]');click('[data-lead="'+id+'"]');
-        FarmSixQuest.open(false);tick();
+        load(FarmSixProgress.entries()[0]);
         check(walking===id&&save().college.tracks.at(-1)===id,'Load '+id);
         const data=save();
         data.nameless={...data.nameless,step:4,xy:[305,69]};
-        FarmLife.set('sixFeetApart',data);FarmSixQuest.open(false);tick();tick();key('Enter');
+        load(FarmSixProgress.write(data,'manual',null));tick();key('Enter');
         for(let i=0;i<45&&mode()!=='fight';i++){
           if(mode()==='mask')tick();else click('button');
         }

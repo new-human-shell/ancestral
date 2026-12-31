@@ -56,7 +56,7 @@ window.FarmSixCollege=(()=>{
         orders:[[3,'sample','Horn','Wake','122121'],[5,'mix',7],[2,'guard',25]],
         reply:'Jarrod   ·   Send this one up to Boone. Jason always comes in a beat early.'}
     ]},
-    mei:{name:'Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
+    mei:{name:'Mei',short:'Mei Mei',full:'Mei Mei • 梅玫',start:2013,major:'Psychology',track:'Bells',
       arrival:'This is my old campus. I promised to put my part on the tape. My cell’s dead; maybe that pay phone still works.',terms:[
       food('elac'),
       {campus:'elac',ask:'Mei   ·   I’m transferring. Can I take the tape?\nElwood   ·   Sure. Make a copy at the museum and check both channels. Bailey has the release form.',
@@ -82,7 +82,7 @@ window.FarmSixCollege=(()=>{
     ]},
     luna:{name:'Luna',start:2041,major:'Undeclared',track:'Spoons',school:'The End of Education',void:true},
     gpt:{name:'GPT',major:'Computation',track:'Echo',school:'The End of Education',void:true},
-    yhwh:{name:'Yahweh',major:'Creation',track:'Rain',school:'The End of Education',void:true},
+    yhwh:{name:'YHWH',major:'Creation',track:'Rain',school:'The End of Education',void:true},
     kite:{name:'Yucheng',full:'Yucheng Sun',start:kite.start,age:FarmPeople.age('kite',kite.start*10000+201),major:kite.major,track:'Steel',
       arrival:'I was supposed to meet my group at the bridge. Did they leave me a message? I can hear a guitar coming from that pay phone.',terms:[
       food('ilam'),
@@ -156,8 +156,8 @@ window.FarmSixCollege=(()=>{
       'Luna   ·   You peeked! Okay. Now you hide it.'],
     gpt:[3,'The pay phone','GPT holds the receiver out over the bridge and waits ten seconds.',
       'Ramya   ·   I know where you are. Stay there.'],
-    yhwh:[4,'The glasshouse','Yahweh folds the promise small enough to fit under the flowerpot.',
-      'Yahweh   ·   I said I’d come back and water it. Here I am.'],
+    yhwh:[4,'The glasshouse','YHWH folds the promise small enough to fit under the flowerpot.',
+      'YHWH   ·   I said I’d come back and water it. Here I am.'],
     kite:[4,'The footbridge','Yucheng puts two fingers on a bolt in the railing. A bike goes by.',
       'Yucheng   ·   Here. You can feel it ring all the way through the steel.'],
     jing:[2,'Lecture hall','Jing waits until the lecture hall empties. She has the question in her hand.',
@@ -181,7 +181,7 @@ window.FarmSixCollege=(()=>{
   };
   FarmSixGuests.add(campuses,routes,food,moments,examples);
   for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
-  const sleeves=Object.entries(routes).map(([id,r])=>[id,r.short||r.full?.split(' • ')[0]||r.name]);
+  const sleeves=FarmSixGuests.displayOrder(Object.keys(routes)).map(id=>[id,routes[id].short||routes[id].name]);
   function soundOf(id,a,b,n){
     const instrument={jason:'jam-guitar',jarrod:'jam-kit',brian:'jam-guitar',ramya:'jam-tom'}[id]||'note';
     const pitch={A:45,C:48,D:50,E:52,G:55};
@@ -474,7 +474,7 @@ window.FarmSixCollege=(()=>{
       const year=r.start?r.start+(r.terms?.length||4):'';
       const index=s.tracks.indexOf(id)+1;
       reset('graduation');grid=null;
-      heading(r.name+(year?' · '+year:''),'Track '+index+'   /   '+r.track);
+      heading(name+(year?' · '+year:''),'Track '+index+'   /   '+r.track);
       text('h3',r.void||r.story?r.school:r.terms.length===2?'Associate’s degree':'Bachelor’s degree');
       const words=text('p',note?setting:school+'   ·   '+r.track+' recorded.');
       const buttons=row();
@@ -484,7 +484,7 @@ window.FarmSixCollege=(()=>{
       }
       const exitLabel=FarmSixCollegeGrid.recordedAll(s)?'Listen to the tape':'Find the others';
       if(!test)action(revisit?'Back to the band':exitLabel,back,buttons,true);
-      card={close:back,draw(d,t){FarmSixCollegeArt.sleeve(d,t,r.name,r.track,index,note);}};
+      card={close:back,draw(d,t){FarmSixCollegeArt.sleeve(d,t,name,r.track,index,note);}};
       if(!note||!bar.length)return;
       let map;
       const replay=action('Play '+r.track.toLowerCase(),()=>{

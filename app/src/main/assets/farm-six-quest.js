@@ -188,7 +188,7 @@ window.FarmSixQuest=(()=>{
     ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
-      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','Yahweh · The Void'],
+      ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','YHWH · The Void'],
       ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['wing','Ben Giver of Yahoo'],['encore','One more game']]],
     ['Recordings',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
   ];

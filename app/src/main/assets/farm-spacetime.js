@@ -573,7 +573,7 @@ window.FarmSpaceTime=(()=>{
       rows.push(...atlas.memories().filter(r=>r.characters.includes(id)).map(trip));
       menu('people',{title:name,placeholder:'Search visits',rows,back:previous()});
     }
-    const callCloud={id:'summon',name:'Summon Yahweh',hint:'Bring the black cloud here.',terms:'YHWH',icon:'cloud',visit:summon};
+    const callCloud={id:'summon',name:'Summon YHWH',hint:'Bring the black cloud here.',terms:'Yahweh',icon:'cloud',visit:summon};
     function chooseForm(){
       const rows=[{id:'self',name:'Return to myself',icon:'home',visit:()=>FarmSixChurch.restoreSelf()}];
       for(const id of FarmSixChurch.forms()){
@@ -592,7 +592,7 @@ window.FarmSpaceTime=(()=>{
         {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
         {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
         {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},
-        {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · Yahweh':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
+        {id:'cloud-form',name:'We the Nameless',hint:FarmSixChurch.canPlay()?'Change form · YHWH':'See your books',icon:'book',visit:()=>FarmSixChurch.open()}];
     }
     function times(){
       const memories=atlas.memories().map(trip);

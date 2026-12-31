@@ -53,14 +53,14 @@ window.FarmCast=(()=>{
     }
     // Portrait book, including the extended list outside the birthday album.
     const nicknames={jarrod:['Jared','Jarred'],luna:['Lulu'],brian:['Brian','Bryan Keller'],
-      katharine:['Catherine Cheshire'],yhwh:['YHWH'],hayes:['Hayes'],helen:['Grandma']};
+      katharine:['Catherine Cheshire'],yhwh:['Yahweh'],hayes:['Hayes'],helen:['Grandma']};
     for(const id of FarmPeople.facesIds){
       const p=FarmPeople.profile(id);
       const name=p.full||[p.called||p.first,p.family].filter(Boolean).join(' ');
       add(id,name,'Faces',{},[],['story:'+id],[p.first,p.called,p.native,[p.first,p.family].filter(Boolean).join(' '),
         ...(p.aliases||[]),...(nicknames[id]||[])]);
     }
-    add('yhwh','Yahweh','Six Feet Apart',{},['Cloud','Black cloud','Magus']);
+    add('yhwh','YHWH','Six Feet Apart',{},['Cloud','Black cloud','Magus']);
     for(const {id,label} of AvatarMaker.namedPresets){
       if(!id.startsWith('jason-'))add(id==='susie-older'?'susie':id,label,'Portraits');
     }

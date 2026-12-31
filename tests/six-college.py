@@ -227,7 +227,7 @@ def run(browser):
       unlock=false;loadFixture(start);
       // The required college grid is a self-contained story exception;
       // the external church/overworld identity remains locked.
-      if(panel().dataset.selected!=='yhwh'||!modal.innerText.includes('Yahweh'))throw Error('Missing Yahweh on college board');
+      if(panel().dataset.selected!=='yhwh'||!modal.innerText.includes('YHWH'))throw Error('Missing Yahweh on college board');
       const yhwh=panel().querySelector('[data-route=yhwh]');
       if(!yhwh||yhwh.disabled)throw Error('Church prerequisite blocks the college story');
       yhwh.click();tick();

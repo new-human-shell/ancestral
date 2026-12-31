@@ -9,7 +9,7 @@ window.FarmSixOutside=(()=>{
     ramya:['Ramya','Look at an old conversation with a friend. What’s something the two of you meant to do? Leave names and messages out.'],
     luna:['Luna','With a grown-up, find a little thing you’d like to show somebody. What did you find?'],
     gpt:['GPT','Listen for ten seconds. What sound would tell a friend exactly where you are?'],
-    yhwh:['Yahweh','Think of a promise you still want to keep. What’s the smallest part you could do today?'],
+    yhwh:['YHWH','Think of a promise you still want to keep. What’s the smallest part you could do today?'],
     kite:['Yucheng','Find something that holds two things together. What is it?'],
     brian:['Bryan','What song would somebody recognize if you played just the first two notes?'],
     judy:['Judy','What’s one small thing a friend does that tells you you’re welcome?'],

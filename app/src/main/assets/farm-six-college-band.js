@@ -122,7 +122,7 @@ window.FarmSixCollegeBand=(()=>{
       song=ok;
       if(!ok)score.cue('band');
       if(s.tracks.length){
-        const voice=({jason:'Jason',ramya:'Ramya',mei:'Mei',jarrod:'Jarrod',luna:'Luna',gpt:'GPT',yhwh:'Yahweh'})[s.tracks.at(-1)];
+        const voice=({jason:'Jason',ramya:'Ramya',mei:'Mei',jarrod:'Jarrod',luna:'Luna',gpt:'GPT',yhwh:'YHWH'})[s.tracks.at(-1)];
         if(voice){
           act('tape','Elwood   ·   Listen closely. That’s '+voice+' on the other end.',
             'Can we talk to each other?',()=>{

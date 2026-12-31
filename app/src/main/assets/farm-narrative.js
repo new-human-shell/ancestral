@@ -21,7 +21,7 @@ window.FarmNarrative=(()=>{
     garden:['3.2','May 2005','Wilmington','Hoggard · horticulture','The back way',3,1],
     post:['3.3','May 2005','Wilmington','Hoggard · mail room','Letters',3,2],
     registrar:['3.4','May 2005','Wilmington','Hoggard · registrar','Registrar',3,8],
-    storm:['3.5','May 2005','Wilmington','Hoggard · barrier','Yahweh',3,9],
+    storm:['3.5','May 2005','Wilmington','Hoggard · barrier','YHWH',3,9],
     street:['3.6','May 2005','Wilmington','Hoggard · street','Walk',3,4],
     hall:['3.7','May 2005','Wilmington','Hoggard · last bell','Long hall',4,0],
     exchange:['3.8','May 2005','Wilmington','Hoggard · exchange','Exchange',4,2],
@@ -90,7 +90,7 @@ window.FarmNarrative=(()=>{
       box(22,1,9,9,'#433956','#152033','#edd099');
       if(/phone|calls/i.test(task+' '+subplace)){r(24,3,2,4,'#ffeab3');r(25,6,4,2,'#ffeab3');}
       else if(/record|track|concert|play|guitar|drums|bass|bells|spoons|echo|rain/i.test(task)){r(26,3,1,4,'#ffeab3');r(26,3,3,1,'#ffeab3');e(25,7,2,1,'#ffeab3');}
-      else if(/officer|trainer|registrar|last call|yahweh|modernity|giver/i.test(task)){line(24,7,28,3,'#ffeab3');line(24,5,26,7,'#c98b58');}
+      else if(/officer|trainer|registrar|last call|yhwh|modernity|giver/i.test(task)){line(24,7,28,3,'#ffeab3');line(24,5,26,7,'#c98b58');}
       else if(/portal/i.test(task)){e(26,5,3,3,'#87dcc8');e(26,5,1,2,'#433956');}
       else {r(25,3,2,5,'#ffeab3');r(24,4,4,2,'#ffeab3');}
       r(0,25,32,7,'#121c30');text(16,26,year?String(year):voidScene?'VOID':'----','#ffe2a1');

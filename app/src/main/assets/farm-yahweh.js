@@ -170,7 +170,7 @@ window.FarmYahweh=(()=>{
   function panel(title,home=true){
     showModal(title,'yahweh','<section class="yh-pane"></section>',()=>{});
     const root=modal.querySelector('.yh-pane');modal.scrollTop=0;
-    if(home)button(root,'‹ Yahweh','home',open);
+    if(home)button(root,'‹ YHWH','home',open);
     return root;
   }
   function tabs(root,labels,active,go){
@@ -198,7 +198,7 @@ window.FarmYahweh=(()=>{
   function open(){
     if(!allowed())return;
     flush();
-    const root=panel('Yahweh',false);
+    const root=panel('YHWH',false);
     const status=line(root,'','yh-row yh-status');
     line(status,'YHWH');line(status,FarmDay.time().label);
     picture(root,FarmWeather.cloud?.()?'cloud':FarmDay.time().night?'night':'sun');

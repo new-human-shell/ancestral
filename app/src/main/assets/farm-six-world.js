@@ -599,7 +599,7 @@ window.FarmSixWorld=(()=>{
       const follow=lead=>{
         s.atCollege=true;s.college={lead};mark(2);checkpoint();reel(false,college);
       };
-      const current=homeLead(),who=id=>id==='yhwh'?'Yahweh':id==='mei'?'Mei Mei':names[id];
+      const current=homeLead(),who=id=>id==='mei'?'Mei Mei':names[id];
       const others=()=>choose('First day','Whose part do you want to play first?',
         [...FarmSixCollegeGrid.core.map(id=>[who(id),()=>follow(id)]),['Back',firstDay]]);
       choose('College','Everyone gets a different first day. You’ll find the others when you finish yours.',[

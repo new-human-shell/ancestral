@@ -4,7 +4,7 @@
 window.FarmSixCollegeGrid=(()=>{
   const slots=['ramya','jason','mei','yhwh',null,'luna','gpt','guest','jarrod'];
   const core=slots.filter(id=>id&&id!=='guest');
-  const guests=['kite','jing','judy','susie','mark','brian',...FarmSixGuests.ids];
+  const guests=['kite','jing','judy','susie','mark','brian',...FarmSixGuests.displayOrder(FarmSixGuests.ids)];
   const coreRecorded=state=>Array.isArray(state?.tracks)&&core.every(id=>state.tracks.includes(id));
   const recordedAll=state=>coreRecorded(state)&&guests.includes(state.guest)&&state.tracks.includes(state.guest);
   const ink='#10182d',brass='#f5bf69',paper='#fff2ca',ice='#b2d5e0',mint='#96e2c6';
