@@ -40,13 +40,25 @@ def run(browser):
     # Closing the opening must never redirect the next tap to small talk.
     for visit in range(3):
         day["walk"](p, "person", jarrod, "modal")
-        tray = p.locator(".six-controls")
+        # Returning to Jarrod must still open the explicit chooser, even when
+        # there is exactly one save. Never resume on the player's behalf.
+        assert p.locator(".six-progress").is_visible()
+        cards = p.locator("[data-save-id]")
+        assert cards.count() == min(visit, 1)
         if visit:
-            assert "Load checkpoint · Jarrod’s room" in tray.inner_text()
-            assert "Test a scene" in tray.inner_text()
-            tray.get_by_text("Load checkpoint", exact=False).click()
-        assert "COVID" in tray.inner_text()
+            assert "Jarrod’s room" in cards.first.inner_text()
+            cards.first.click()
+            p.locator(".six-confirm").get_by_role("button", name="Load selected save").click()
+        else:
+            p.locator("[data-new-run]").click()
+            p.locator(".six-confirm").get_by_role("button", name="Manual saves only").click()
+        p.clock.run_for(100)
+        assert "COVID" in p.locator(".six-speech p").inner_text()
         day["click"](p, ".six-game [data-exit]")
+        leave = "Leave without saving" if visit else "Save and leave"
+        p.locator(".six-confirm").get_by_role("button", name=leave).click()
+        p.clock.run_for(100)
+        assert not ev("modal.open")
     assert ev("""()=>{
       const person=FarmElsewhere.locals('neighbor-jarrod-up',FarmDay.time())[0];
       const src=FarmSprites.create(person.appearance,0,person.age,false).frame('left',0);

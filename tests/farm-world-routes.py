@@ -45,13 +45,13 @@ def check(browser, assets):
     # Expose internal map data only in this disposable copy of the game.
     game = assets / 'farm-game.js'
     source = game.read_text()
-    marker = 'return {joinTrail,localTrail,'
+    marker = 'joinTrail,localTrail,'
     assert source.count(marker) == 1
-    game.write_text(source.replace(marker, """return {probe(id){
+    game.write_text(source.replace(marker, """probe(id){
       if (area!==id && ['upstairs','yard','parents-up','parents-loft','parents-yard'].includes(id))
         changeArea({to:id});
       return {area,player,targets:targets(),passable,pathTo,reachable,interact};
-    },joinTrail,localTrail,"""))
+    },""" + marker))
     day.URL = (assets / 'index.html').as_uri()
     p, errors = day.household(browser, 13, 25)
     p.context.set_offline(True)
@@ -60,15 +60,29 @@ def check(browser, assets):
     places = p.evaluate("""() => [...FarmOverworld.world().byId.keys()].filter(id=>
         FarmElsewhere.isArea(id)||['town','panera','school','heb','bbq','ihop','cowboys'].includes(id))""")
     places.extend(['rabbit','upstairs','yard','parents','parents-up','parents-loft','parents-yard'])
+    # Outside the dates when the family lived here these destinations intentionally lead to the street.
+    cherokee = ('cherokee-house', 'cherokee-up', 'cherokee-top')
     seen = set()
     targets = people = doors = 0
     for place in places:
         if place in seen or place == 'iv-hive':
             continue
         seen.add(place)
+        if place in cherokee:
+            p.evaluate("id => FarmGame.visitPlace(id)", place)
+            assert day.data(p)['area'] == 'cherokee-lane', place
+            continue
         result = p.evaluate(scan, place)
         assert not errors and not result['issues'], (place, errors, result['issues'])
         places.extend(result['links'])
+        targets += result['total']
+        doors += result['doors']
+        people += result['people']
+    assert set(cherokee) <= seen
+    day.preview_date(p, '2024-07-01')
+    for place in cherokee:
+        result = p.evaluate(scan, place)
+        assert not errors and not result['issues'], (place, errors, result['issues'])
         targets += result['total']
         doors += result['doors']
         people += result['people']
