@@ -14,7 +14,11 @@ def household(browser,hour=20,minute=29,*,vacation=False,day=None):
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.clock.install(time=datetime(2026,12,day,hour,minute,0,tzinfo=timezone.utc))
     page.clock.pause_at(datetime(2026,12,day,hour,minute,2,tzinfo=timezone.utc))
-    page.add_init_script("""window.calls=[];window.AncestralNative={
+    page.add_init_script("""if(!localStorage.getItem('ancestral.family-device.v1')){
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
+      }
+      window.calls=[];window.AncestralNative={
       load:()=>localStorage.family||JSON.stringify((()=>{
         function make(name){
           const id=name.toLowerCase(),sex=['jason','mark'].includes(id)?'Male':'Female';

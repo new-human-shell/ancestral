@@ -80,6 +80,8 @@
 #modal .invite-entry{display:block;font-size:24px;min-height:54px;line-height:1.25;resize:none;text-align:center}
 .invite-receive{display:grid;gap:6px}
 #modal .invite-receive button{width:100%;text-align:center;background:#a6e1ca;color:#213431}
+#modal .invite-pending button{width:100%;overflow-wrap:anywhere;text-align:center;min-height:48px;background:#24554a;color:#fff2bd;border-color:#25362d;box-shadow:inset 0 2px #427966}
+#modal .invite-pending button small{color:#fff7d3}
 #modal .invite-entry~.porch-hint{font:18px/1.15 var(--farm-pixel);margin:6px 0}
 #modal .invite-entry::placeholder{color:#7c5036}
 #modal .join-offer p{overflow-wrap:anywhere;margin:10px 0}

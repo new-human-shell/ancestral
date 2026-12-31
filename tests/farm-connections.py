@@ -37,7 +37,12 @@ def run():
             if path.is_file():return route.fulfill(path=path)
             return route.abort()
         page.route('**/*',respond)
-        page.add_init_script("""window.SpeechRecognition=class{
+        page.add_init_script("""if(!localStorage.getItem('ancestral.family-device.v1')){
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
+      }
+      localStorage.setItem('ancestral.sky.v1.austin',JSON.stringify({id:'austin',entries:[],refresh:Number.MAX_SAFE_INTEGER}));
+      window.SpeechRecognition=class{
           start(){this.onresult({results:[[{transcript:'Add a task'}]]})}
           abort(){}
         }""")

@@ -35,7 +35,7 @@ def run(browser):
         toolbar = p.locator('.directory-batch')
         assert toolbar.is_visible() == bool(count)
         if count:
-            assert p.inner_text('[data-choice=send-invites]') == f'Send invites ({count})'
+            assert p.inner_text('[data-choice=send-invites]') == f'Allow sign-in ({count})'
             assert ev('modal.scrollHeight<=modal.clientHeight+1')
             assert toolbar.evaluate('el=>el.getBoundingClientRect().bottom<=innerHeight')
             assert p.locator('.directory-tools').is_hidden()

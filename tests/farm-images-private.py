@@ -37,7 +37,11 @@ def window(browser, site, errors, requests, context=None):
             localStorage.setItem('ancestral.sky.v1.austin', JSON.stringify({
                 id:'austin',entries:[],refresh:Number.MAX_SAFE_INTEGER
             }));
-            window.AncestralNative={
+            if(!localStorage.getItem('ancestral.family-device.v1')){
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
+      }
+      window.AncestralNative={
               load:()=>JSON.stringify({version:1,profile:{id:'self',name:'Jason',sex:'Male'},
                 members:['Mei','Ramya','Luna'].map(name=>({id:name.toLowerCase(),name})),projects:[]}),
               save:raw=>{localStorage.family=raw;return true},

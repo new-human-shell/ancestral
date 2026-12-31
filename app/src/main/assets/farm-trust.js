@@ -29,7 +29,7 @@ window.FarmTrust=(()=>{
     if(op==='trust-me'&&!fields.portraits&&!response.body?.linked){
       localStorage.removeItem('ancestral.flowers.local.v1');
       FarmIcons.forgetPortrait();
-      if(!FarmTogether.tabletActive()&&!FarmTogether.playOnly()){
+      if(!FarmJoin.current()&&!FarmTogether.tabletActive()&&!FarmTogether.playOnly()){
         FarmTogether.forgetFamily();
         if(FarmLife.profile?.invited)Homestead.resumeStory();
       }

@@ -149,7 +149,7 @@
 /* Keep the four picture choices in reach while the current room stays open. */
 #abc-house[open]{grid-template-columns:clamp(84px,15vmin,160px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
 #abc-house .abc-top{grid-column:1/-1}
-#abc-rooms{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));align-self:center;min-height:0;height:min(100%,740px);padding:var(--pad) 0 var(--pad) var(--pad);gap:clamp(7px,1.8vmin,15px)}
+#abc-rooms{display:grid;grid-template-rows:repeat(6,minmax(0,1fr));align-self:center;min-height:0;height:min(100%,740px);padding:var(--pad) 0 var(--pad) var(--pad);gap:clamp(7px,1.8vmin,15px)}
 #abc-house #abc-rooms button{position:relative;display:flex;flex-direction:column;gap:1px;padding:4px 3px 7px;min-height:0;line-height:.92;font-size:clamp(20px,3.6vmin,32px);background:#fff1c9}
 #abc-house #abc-rooms [data-room=trace]{font-size:clamp(15px,2.75vmin,28px);padding-inline:1px}
 #abc-house #abc-rooms button[aria-pressed=true]{background:#ffe177;box-shadow:inset 0 0 0 4px #ee9946,0 3px var(--o)}
@@ -207,7 +207,7 @@
 
 @media(max-aspect-ratio:11/10){
   #abc-house[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
-  #abc-rooms{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:minmax(0,1fr);padding:var(--pad) var(--pad) 0;height:clamp(78px,13dvh,150px);justify-self:center;width:min(100%,850px)}
+  #abc-rooms{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr);padding:var(--pad) var(--pad) 0;height:clamp(78px,13dvh,150px);justify-self:center;width:min(100%,850px)}
   .abc-doors{grid-template-columns:repeat(var(--short),minmax(0,1fr));grid-template-rows:repeat(var(--wide),minmax(0,1fr))}
   #abc-play .abc-pictures{align-self:center;height:min(100%,46vw)}
   #abc-play .abc-patch{align-self:center;height:min(100%,36vw)}

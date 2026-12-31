@@ -56,8 +56,8 @@ window.FarmFaces=(()=>{
       !me.invited&&Homestead.owner()!==FarmLife.role)return;
     return FarmCards.privateContacts().find(c=>c.character===id&&c.phone)?.phone;
   }
-  function portraits(){
-    const photos=new Map(),actors=new Map(),cast=FarmSixRoomCast.create();
+  function castForInvites(){
+    const actors=new Map(),cast=FarmSixRoomCast.create();
     // Look up the same sprites that are on the maps. Jim's last portrait
     // comes from a visit before the garden becomes a memorial.
     const t={...FarmDay.time(),year:2026-FarmYears.age()+3,month:11,day:28,minutes:720};
@@ -74,6 +74,32 @@ window.FarmFaces=(()=>{
         if(actor)actors.set(id,actor);
       }
     }
+    return id=>{
+      const info=profile(id);
+      if(!info)return;
+      if(info.portraitLook){
+        const sex=info.portraitSex||'Female';
+        return {sex,appearance:{...AvatarMaker.preset(5,sex),hat:0,glasses:0,background:'#b0c1c6',...info.portraitLook}};
+      }
+      let p=actors.get(id);
+      if(!p&&Object.hasOwn(FarmLife.names,id)){
+        p=FarmLife.role===id?FarmLife.profile:FarmLife.storyActor(id);
+      }
+      p??=FarmSixGuests.look(id,true);
+      if(id==='jing')p=FarmJing.person(t);
+      if(id==='kite')p={appearance:FarmPeople.appearance(id,t)};
+      if(['jarrod','brian','judy'].includes(id))p={appearance:cast.look(id)};
+      if(!p&&AvatarMaker.namedPresets.some(q=>q.id===id))
+        p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
+      if(!p){
+        const sex=profile(id).portraitSex||(['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female');
+        p={appearance:AvatarMaker.preset(ids.indexOf(id)%8,sex)};
+      }
+      return p;
+    };
+  }
+  function portraits(){
+    const photos=new Map(),actor=castForInvites();
     function picture(id){
       if(id===archive)return null;
       const p0=profile(id);
@@ -102,20 +128,7 @@ window.FarmFaces=(()=>{
         FarmSixArt.portrait(c.getContext('2d'),id,0,0);
         return c.toDataURL();
       }
-      let p=actors.get(id);
-      if(!p&&Object.hasOwn(FarmLife.names,id)){
-        p=FarmLife.role===id?FarmLife.profile:FarmLife.storyActor(id);
-      }
-      p??=FarmSixGuests.look(id,true);
-      if(id==='jing')p=FarmJing.person(t);
-      if(id==='kite')p={appearance:FarmPeople.appearance(id,t)};
-      if(['jarrod','brian','judy'].includes(id))p={appearance:cast.look(id)};
-      if(!p&&AvatarMaker.namedPresets.some(q=>q.id===id))
-        p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
-      if(!p){
-        const sex=profile(id).portraitSex||(['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female');
-        p={appearance:AvatarMaker.preset(ids.indexOf(id)%8,sex)};
-      }
+      const p=actor(id);
       return AvatarMaker.image(p.appearance,'portrait',p.avatar,p.age);
     }
     return id=>{
@@ -276,5 +289,5 @@ window.FarmFaces=(()=>{
     b.click();return true;
   }
   FarmLife.register({faces:open});
-  return {open,back,portraits,pages};
+  return {open,back,portraits,pages,castForInvites};
 })();

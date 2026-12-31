@@ -43,6 +43,9 @@ def replace(name,old,new):
 replace("ChatAssistant","activity.startActivity(browser)","SignInFixture.open(activity,url)")
 replace("MainActivity",'web.loadUrl(LocalAssets.HOME);',
         'web.addJavascriptInterface(new SignInFixture(), "Fixture"); web.loadUrl(LocalAssets.HOME);')
+# Never send the synthetic household to the real family service.
+replace("PorchNative","try{workers.execute(()->post(id,raw));}",
+        'try{workers.execute(()->reply(id,0,FAILURE));}')
 protocol=base/"PlanProtocol.java"
 source,n=re.subn(r'(String request\(String endpoint,String access,String body,boolean events,JSONObject receipt\) throws Exception *\{).*?^    \}',
     lambda m:m.group(1)+'\n        return SignInFixture.request(endpoint,access,body,events,receipt);\n    }',
@@ -83,6 +86,32 @@ cat > app/src/main/assets/fixture.js <<'JS'
       catalog=true;
   });
   try {
+    await find('#farm-settings');
+    // Use the real Android Keystore and bundled WebView, with a disposable
+    // value unrelated to the offline household or any online account.
+    stage='player-vault';
+    const sample=JSON.stringify({key:'e'.repeat(64),as:'fixture'});
+    if(localStorage.getItem('fixture-installed')==='yes'){
+      if(PorchNative.playerRead('legacy')!==sample)throw Error('Lost vault entry');
+      if(!PorchNative.playerWrite('legacy','')||PorchNative.playerRead('legacy')!=='')throw Error('Delete failed');
+      Fixture.report('passed-player-vault');
+    }else{
+      if(!PorchNative.playerWrite('legacy',sample)||PorchNative.playerRead('legacy')!==sample)throw Error('Write failed');
+      stage='cat-sort';
+      await ABCHouse.open();
+      (await find('[data-room=cats]')).click();
+      (await find('[data-cat=style]')).click();
+      if($('#abc-cats').dataset.style!=='soft')throw Error('Style');
+      for(const perch of [1,4,2,0,2,3,0,2,0,3]){
+        (await find('[data-perch="'+perch+'"]')).click();
+        await sleep(90);
+      }
+      await find('[data-cat=next]');
+      if($('#abc-total').textContent!=='3')throw Error('Tickets');
+      ABCHouse.back();ABCHouse.back();
+      Fixture.report('passed-cat-sort');
+    }
+    stage='launch';
     (await find('#farm-settings')).click();
     (await find('#kit-family')).click();
     await find('nav [data-tab=home][aria-current=page]');
@@ -192,6 +221,7 @@ def until(word,seconds=65):
     sys.exit('Timeout waiting for '+word)
 
 launch()
+until('passed-cat-sort')
 until('settings-open')
 time.sleep(4)
 screen=adb('shell','dumpsys','activity','activities')
@@ -207,6 +237,7 @@ adb('shell','am','force-stop',app)
 launch()
 until('reopened-session')
 until('passed-restarted')
+until('passed-player-vault')
 if markers().count('settings-open')!=1:sys.exit('Unexpected second sign-in')
 print('Ancestral passed simulated sign-in, refresh, connection test, snippet installation, interrupted voice generation, retry and persistence.')
 PY

@@ -331,6 +331,31 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
             completionHandler(SpaceTimeReceipt.verify(args) ? "true" : "false")
             return
         }
+        // Keep device sign-in in the local Keychain, independent of saved
+        // families and WebKit storage. Only the bundled game has this bridge.
+        if (op == "playerRead" || op == "playerWrite"), webView === web,
+           args.count >= 2, ["session", "pending", "legacy"].contains(args[1]) {
+            let name = "ancestral.player.v1." + args[1]
+            do {
+                if op == "playerRead", args.count == 2 {
+                    let record = try Secrets.get(name) ?? ""
+                    let data = try JSONSerialization.data(withJSONObject:record,options:.fragmentsAllowed)
+                    completionHandler(String(decoding:data,as:UTF8.self))
+                } else if op == "playerWrite", args.count == 3, args[2].utf8.count <= 8192 {
+                    let record = args[2]
+                    if record.isEmpty { try Secrets.remove(name) }
+                    else {
+                        guard let object = try JSONSerialization.jsonObject(with:Data(record.utf8)) as? [String:Any],
+                              let key = object["key"] as? String,
+                              key.range(of:"^[a-f0-9]{64}$", options:.regularExpression) != nil
+                        else { completionHandler("false"); return }
+                        try Secrets.set(name,record)
+                    }
+                    completionHandler("true")
+                } else { completionHandler(nil) }
+            } catch { completionHandler(nil) }
+            return
+        }
         do {
             var store = try FamilyStore.read()
             var result: Any = false

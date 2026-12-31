@@ -160,7 +160,7 @@ window.FarmDirectory=(()=>{
         batch=document.createElement('div');
         batch.className='directory-batch';
         const notice=document.createElement('small');
-        notice.textContent='Each selected address will allow sign-in. Text charges may apply.';
+        notice.textContent='Allow these people to sign in with their saved email or mobile number.';
         batch.append(notice);root.append(batch);
         send=button(batch,'',()=>{
           const count=selected.size;
@@ -179,7 +179,7 @@ window.FarmDirectory=(()=>{
       function toolbar(){
         if(!contacts)return;
         toolsRow.hidden=!!selected.size;batch.hidden=!selected.size;
-        send.textContent='Send invites ('+selected.size+')';
+        send.textContent='Allow sign-in ('+selected.size+')';
       }
       const records=rows.map(row=>{
         const id=tab+':'+row.key;

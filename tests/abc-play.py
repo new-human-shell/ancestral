@@ -55,7 +55,7 @@ def run(browser, width, height):
         p.tap('[data-game=' + name + '] .abc-finish button')
 
     assert p.locator('#abc-ink').is_visible()
-    assert p.locator('#abc-rooms button').count() == 5
+    assert p.locator('#abc-rooms button').count() == 6
     p.tap('[data-room=count]')
     assert p.locator('.abc-patch button').count() == 1
     p.tap('.abc-bubble')

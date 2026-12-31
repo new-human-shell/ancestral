@@ -6,7 +6,11 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 START = (ROOT / 'app/src/main/assets/index.html').as_uri()
 HOST = """
-const household=JSON.stringify({version:1,profile:{name:'Jason'},members:[
+if(!localStorage.getItem('ancestral.family-device.v1')){
+        localStorage.setItem('ancestral.family-device.v1','a'.repeat(64));
+        localStorage.setItem('ancestral.trusted-player.v1','a'.repeat(16)+'.jason');
+      }
+      const household=JSON.stringify({version:1,profile:{name:'Jason'},members:[
   {id:'m',name:'Mei',relation:'Wife',phone:'+15555551234'},
   {id:'r',name:'Ramya',relation:'Wife',notes:'Private'},
   {id:'l',name:'Luna',relation:'Daughter'}],projects:[]});

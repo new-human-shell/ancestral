@@ -21,6 +21,8 @@ window.prompt = (title, input) => {
   if (op === 'mailEnabled') return JSON.stringify(window.mailOptedIn===true);
   if (op === 'spaceReceipt') return JSON.stringify(window.verifyReceipt?.(...args)===true);
   const current = localStorage.getItem('family') || '';
+  if (op === 'playerRead') return JSON.stringify(sessionStorage[args[0]]||'');
+  if (op === 'playerWrite') {sessionStorage[args[0]]=args[1];return 'true';}
   if (op === 'load') return JSON.stringify(current);
   if (op === 'canUndo') return JSON.stringify(!!localStorage.undo);
   if (op === 'save') {localStorage.family=args[0];return 'true';}
@@ -39,7 +41,9 @@ window.webkit = {messageHandlers:{homestead:{postMessage(packet){
     if(msg.op==='mail-sync')queueMicrotask(()=>porchResult(id,200,{entries:[],seq:0,code:'4'.repeat(16)}));
     if(msg.op==='space-access')queueMicrotask(()=>porchResult(id,200,{grant:null}));
     if(msg.op==='trust-me')queueMicrotask(()=>porchResult(id,200,{linked:true,owner:true,as:'jason',invites:[]}));
-    if(msg.op==='identity-list')queueMicrotask(()=>porchResult(id,200,{assignments:[]}));
+    if(msg.op==='identity-list')queueMicrotask(()=>porchResult(id,200,{assignments:window.assigned?[window.assigned]:[]}));
+    if(msg.op==='identity-assign')window.assigned={name:msg.profile.name,role:'p123456789abc',email:msg.email,
+      phone:msg.phone,requests:[{contact:msg.email,url:'https://ld0.org/ancestral/verify/#'+'c'.repeat(64)}]};
     if(msg.op==='identity-assign')queueMicrotask(()=>porchResult(id,200,{
       role:'p123456789abc',name:msg.profile.name,host:'jason',group:'home'
     }));
@@ -226,7 +230,7 @@ def main():
     # The JS bridge fixture uses file URLs. Also check the separate native
     # URL handler against the actual paths used by bundled CSS.
     swift=(ROOT/'ios/Ancestral/HomesteadViewController.swift').read_text()
-    allowed=re.compile(re.search(r'path.range\(of:#"(.*?)"#',swift).group(1))
+    allowed=re.compile(re.search(r'path.range\(of:#"(.*?)"#',swift).group(1).replace(r'\z',r'\Z'))
     assets=ROOT/'app/src/main/assets'
     fonts=[font for css in assets.glob('*.css')
            for font in re.findall(r"""url\(['"]?(fonts/[^'")]+)""",css.read_text())]
@@ -282,20 +286,22 @@ def main():
         expect(page.locator('#modal [name=phone]')).to_have_value(farm.ROWAN)
         page.fill('#modal [name=email]', 'rowan@example.test')
         page.locator('[data-choice=keys-prepare]').tap()
-        expect(page.locator('[data-choice=invite-email]')).to_be_visible()
+        expect(page.locator('[data-choice=identity-send]')).to_be_visible()
         packets=page.evaluate("""calls.filter(c=>c.op==='porchRequest').map(c=>JSON.parse(c.args[1]))
             .filter(p=>p.op.startsWith('identity-'))""")
-        assert [p['op'] for p in packets] == ['identity-list', 'identity-assign']
+        assert [p['op'] for p in packets[:3]] == ['identity-list', 'identity-assign', 'identity-list']
+        assert all(p['op']=='identity-list' for p in packets[3:])
         for msg in packets:
             assert msg['family'] is True and msg['id']=='0'*32 and msg['key']=='a'*64
-        assert packets[-1]['phone']==farm.ROWAN and packets[-1]['email']=='rowan@example.test'
-        assert packets[-1]['profile']['name']=='Rowan'
+        assert packets[1]['phone']==farm.ROWAN and packets[1]['email']=='rowan@example.test'
+        assert packets[1]['profile']['name']=='Rowan'
         assert not page.evaluate("calls.some(c=>c.op==='porchDraft'||c.op==='porchEmail')")
-        page.locator('[data-choice=invite-email]').tap()
-        page.locator('[data-choice=invite-sms]').tap()
-        download='https://ld0.org/ancestral/download'
-        assert page.evaluate("calls.filter(c=>c.op==='porchEmail').at(-1).args")==['rowan@example.test',download]
-        assert page.evaluate("calls.filter(c=>c.op==='porchDraft').at(-1).args")==[farm.ROWAN,download]
+        page.locator('[data-choice=identity-send]').tap()
+        address,message=page.evaluate("calls.filter(c=>c.op==='porchEmail').at(-1).args")
+        assert address=='rowan@example.test'
+        assert message.endswith('https://ld0.org/ancestral/verify/#'+'c'*64)
+        assert '/download' not in message
+        assert page.evaluate("JSON.parse(PorchNative.playerRead('legacy')).as")== 'jason'
         page.click('#modal [data-act=close-modal]')
         page.locator('[data-act=open-chat][data-id=rowan]').tap()
         page.get_by_role('button',name='Phone text',exact=True).tap()

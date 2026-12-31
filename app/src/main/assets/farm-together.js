@@ -41,8 +41,12 @@ window.FarmTogether=(()=>{
   function checkView(session){
     if(!session?.family)return;
     const expected=session.joined?FarmJoin.current()?.key:session.tablet?(parked||state)?.key:localStorage.getItem(deviceSlot);
+    // A WebView can purge the cached family view during an in-flight sync.
+    // Restore only the same active native session from the verified vault.
+    if(session.joined&&session===state&&session.key===expected&&session.cacheId&&!savedView()&&window.PorchNative?.playerRead)
+      localStorage.setItem(viewSlot,session.cacheId);
     if(session.key!==expected||session.cacheId&&(session!==state||session.cacheId!==savedView()))
-      throw Object.assign(Error('Please sign in again.'),{code:403});
+      throw Object.assign(Error('Please sign in again.'),{code:403,localView:true});
   }
   const hidden=()=>sleeping||document.hidden;
   const fresh=()=>!!live&&!hidden()&&performance.now()-last<lease;
@@ -330,7 +334,7 @@ window.FarmTogether=(()=>{
         // will switch to the character's ordinary local walk.
         if(!FarmFollow.target&&FarmFollow.outgoing()?.role)FarmFollow.end('No signal. Follow cancelled.');
         if(state.family&&[403,409,410,503].includes(e.code)){
-          if((e.code===403||e.code===410)&&state.joined&&FarmJoin.current()?.identity)FarmJoin.forget();
+          if(!e.localView&&(e.code===403||e.code===410)&&state.joined&&state.key===FarmJoin.current()?.key&&FarmJoin.current().identity)FarmJoin.forget();
           else if(e.code===403||e.code===410)forgetFamily();
           else if(e.code===409)familyLeave(false);
           FarmAccess.refresh();announce(e.code===409?'Control moved to another device.':e.code===503?'Reconnecting…':'Please sign in again.');
@@ -770,7 +774,8 @@ window.FarmTogether=(()=>{
   }
   let resuming=false;
   async function resumeFamily(){
-    if(FarmJoin.current()&&!FarmJoin.current().paused)return FarmJoin.resume();
+    if(!FarmFamilyKeys.authorized())return;
+    if(FarmJoin.current())return FarmJoin.resume();
     const view=savedView(),key=localStorage.getItem(deviceSlot);
     if(!view||!key||resuming||state&&!state.paused||hidden()||modal.open||
        localStorage.getItem(resumeSlot)!==view||FarmLife.visiting)return;
@@ -788,7 +793,8 @@ window.FarmTogether=(()=>{
   }
   function boot(){
     if(window.FarmNameless?.active)return;
-    remember();
+    // An old local walk must never undo a sign-out or open a pending login.
+    if(FarmFamilyKeys.authorized()&&!FarmJoin.current())remember();
     if(state?.stage==='together'&&!state.expired){
       entries=FarmWorld.read(state.id);
       if(!state.paused){

@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         a.fill('[name=phone]',phone)
         a.fill('[name=email]',role+'@example.org')
         tap(a,'keys-prepare')
-        a.locator('[data-choice=invite-email]').wait_for()
+        a.locator('[data-choice=invite-done]').wait_for()
         a.evaluate('closeModal()')
         return phone
     def redeem(p,contact,role,issuer=None):
@@ -227,7 +227,7 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
         email='friend@example.invalid'
         tablet.fill('[name=email]',email)
         tap(tablet,'keys-prepare')
-        tablet.locator('[data-choice=invite-email]').wait_for()
+        tablet.locator('[data-choice=invite-done]').wait_for()
         row=tablet.evaluate("FarmJoin.identity('identity-list').then(r=>r.assignments[0])")
         assert row['name']=='Jan' and row['email']==email
         redeem(guest,email,row['role'],tablet)

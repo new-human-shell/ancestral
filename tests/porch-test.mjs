@@ -5,13 +5,27 @@ if(process.env.ANCESTRAL_TEST_CLOCK){
  Date.now=()=>clock()+offset;
 }
 const store=new Map();let obj,init;
+const config={ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN},sent=[];
+if(process.env.TEST_IDENTITY_DELIVERY==='mock'){
+  Object.assign(config,{ANCESTRAL_OWNER_EMAIL:'owner@example.org',ANCESTRAL_OWNER_PHONE:'+12025550101',
+    RESEND_API_KEY:'mock',ANCESTRAL_EMAIL_FROM:'sender@example.org',
+    TWILIO_ACCOUNT_SID:'mock',TWILIO_AUTH_TOKEN:'mock',ANCESTRAL_SMS_FROM:'+12025550102'});
+  globalThis.fetch=async(url,{body})=>{
+    if(url==='https://api.resend.com/emails'){
+      const msg=JSON.parse(body);sent.push([msg.to[0],msg.text]);
+    }else if(url==='https://api.twilio.com/2010-04-01/Accounts/mock/Messages.json'){
+      sent.push([body.get('To'),body.get('Body')]);
+    }else throw Error('No external delivery in this fixture');
+    return new Response('{}');
+  };
+}
 const ctx={blockConcurrencyWhile:f=>init=f(),storage:{
  get:key=>structuredClone(store.get(key)),delete:key=>store.delete(key),
  list:({prefix,startAfter=''})=>new Map([...store].filter(([k])=>k.startsWith(prefix)&&k>startAfter)),
  put:(key,v)=>store.set(key,structuredClone(v)),deleteAll:()=>store.clear(),setAlarm(){},deleteAlarm(){}},waitUntil(){}};
-obj=new AncestralPorch(ctx,{ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN});
+obj=new AncestralPorch(ctx,config);
 await init;
-const env={ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN,
+const env={...config,
  ANCESTRAL_PORCH:{getByName:key=>({fetch:(url,request)=>obj.fetch(new Request(url,request))})}};
 // Old clients and the ordinary test suites exercise HTTPS fallback. The
 // two-player suite also wires real browser socket frames into this object.
@@ -30,12 +44,15 @@ function line(id,raw){
  console.log(JSON.stringify(frames.splice(0)));
 }
 for await(const data of readline.createInterface({input:process.stdin})){
+ if(data==='outbox'&&process.env.TEST_IDENTITY_DELIVERY==='mock'){
+  console.log(JSON.stringify(sent.splice(0)));continue;
+ }
  if(data.startsWith('socket ')){
   line(...JSON.parse(data.slice(7)));continue;
  }
  if(data==='restart'){
   obj.steps?.clear();frames.length=0;lines.clear();
-  obj=new AncestralPorch(ctx,{ANCESTRAL_OWNER_SHA256:process.env.TEST_FAMILY_PIN});await init;
+  obj=new AncestralPorch(ctx,config);await init;
   console.log('ok');continue;
  }
  // Only explicit test setup can create accounts and pairs from older releases.

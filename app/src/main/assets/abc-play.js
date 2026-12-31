@@ -238,7 +238,7 @@ window.ABCPlay=(()=>{
     });
     return {prompt:()=>{},hint:'Open two doors!'};
   }
-  function attach(nav,stage,{say,switchTo,award,save}){
+  function attach(nav,stage,{say,switchTo,award,save,cats}){
     const activities={count:picnic,find:listen,twins,build:(...args)=>ABCBuild.play(...args)};
     let active='trace',book;
     function round(id){
@@ -282,6 +282,8 @@ window.ABCPlay=(()=>{
       const b=button(nav,label,()=>select(id));
       b.dataset.room=id;b.append(id==='build'&&window.ABCBuild?ABCBuild.icon():art(image),document.createTextNode(label));
     }
+    const kittens=button(nav,'Cat Sort',cats);
+    kittens.dataset.room='cats';kittens.append(ABCCatArt.icon(),document.createTextNode('Cats'));
     return saved=>{
       book=saved;active='trace';stage.replaceChildren();stage.hidden=true;
       for(const b of nav.children)b.setAttribute('aria-pressed',String(b.dataset.room==='trace'));

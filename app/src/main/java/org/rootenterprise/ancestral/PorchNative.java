@@ -8,6 +8,14 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
 import android.webkit.JavascriptInterface;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import android.webkit.WebView;
 import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
@@ -33,6 +41,49 @@ final class PorchNative {
     private final ScheduledExecutorService timeout=Executors.newSingleThreadScheduledExecutor();
 
     PorchNative(MainActivity host, WebView view) { this.host=host;this.view=view; }
+
+    // LocalAssets only serves the signed package in this WebView. No backup,
+    // imported game or restored family document contains these credentials.
+    private static final String LOGIN="ancestral.player.v1";
+    private SecretKey loginKey(boolean create) throws Exception {
+        KeyStore store=KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if(store.containsAlias(LOGIN))return (SecretKey)store.getKey(LOGIN,null);
+        if(!create)throw new java.security.KeyStoreException();
+        KeyGenerator gen=KeyGenerator.getInstance("AES","AndroidKeyStore");
+        gen.init(new KeyGenParameterSpec.Builder(LOGIN,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
+        return gen.generateKey();
+    }
+
+    @JavascriptInterface public synchronized String playerRead(String name) {
+        if(!"pending".equals(name)&&!"session".equals(name)&&!"legacy".equals(name))return null;
+        try {
+            String raw=host.getSharedPreferences(LOGIN,Context.MODE_PRIVATE).getString(name,null);
+            if(raw==null)return "";
+            String[] parts=raw.split("[.]");
+            Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE,loginKey(false),new GCMParameterSpec(128,Base64.decode(parts[0],Base64.NO_WRAP)));
+            c.updateAAD(name.getBytes(StandardCharsets.UTF_8));
+            return new String(c.doFinal(Base64.decode(parts[1],Base64.NO_WRAP)),StandardCharsets.UTF_8);
+        } catch(Exception unavailable) { return null; }
+    }
+
+    @JavascriptInterface public synchronized boolean playerWrite(String name,String raw) {
+        if((!"pending".equals(name)&&!"session".equals(name)&&!"legacy".equals(name))||raw==null||raw.length()>8192)return false;
+        try {
+            android.content.SharedPreferences.Editor edit=host.getSharedPreferences(LOGIN,Context.MODE_PRIVATE).edit();
+            if(raw.isEmpty())return edit.remove(name).commit();
+            if(!new JSONObject(raw).optString("key").matches("[a-f0-9]{64}"))return false;
+            Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE,loginKey(true));
+            c.updateAAD(name.getBytes(StandardCharsets.UTF_8));
+            String saved=Base64.encodeToString(c.getIV(),Base64.NO_WRAP)+"."+
+                Base64.encodeToString(c.doFinal(raw.getBytes(StandardCharsets.UTF_8)),Base64.NO_WRAP);
+            return edit.putString(name,saved).commit();
+        } catch(Exception unavailable) { return false; }
+    }
 
     void close() {
         workers.shutdownNow();

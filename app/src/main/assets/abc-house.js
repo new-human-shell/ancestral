@@ -309,7 +309,7 @@ window.ABCHouse=(()=>{
     if(which===deck)tiles.children[card].scrollIntoView({block:'nearest'});
   }
   function back(){
-    if(window.ABCDuel?.back())return true;
+    if(window.ABCCats?.back()||window.ABCDuel?.back())return true;
     if(!dialog?.open)return false;
     if(!$('library').hidden){
       $('actions').prepend($('sections'));
@@ -429,6 +429,11 @@ window.ABCHouse=(()=>{
     document.body.append(dialog);
     resetGames=ABCPlay.attach($('rooms'),$('play'),{
       say,save,
+      cats(){
+        if(!$('library').hidden)back();
+        stop();down=null;last=null;
+        ABCCats.open(dialog,book,save);
+      },
       switchTo(id){
         if(!$('library').hidden)back();
         stop();down=null;last=null;
@@ -482,6 +487,7 @@ window.ABCHouse=(()=>{
       stamps:Array.isArray(saved?.stamps)?saved.stamps.filter(c=>stamps.has(c)):[],
       deck:saved?.deck,card:saved?.card,soundDeck:saved?.soundDeck,soundCard:saved?.soundCard,
       traditional:saved?.traditional===true};
+    book.kittens=saved?.kittens;
     book.rounds={};
     for(const id of ['count','find','twins','build']){
       const value=saved?.rounds?.[id];

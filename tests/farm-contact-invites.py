@@ -60,16 +60,12 @@ def run(browser,server):
     assert not any(row['op']=='identity-assign' for row in requests)
     assert ev('!changes.length&&!sends.length&&!drafts.length')
     p.tap('[data-choice=send-invites]')
-    expect(p.locator('.join-offer')).to_contain_text('20 private texts')
-    assert ev('changes')==['send']
-    assert ev('!drafts.length')
-    sent=ev('sends')
-    assert len(sent)==20
-    download='https://ld0.org/ancestral/download'
-    assert len({dest for dest,_ in sent})==20
-    assert all(message==download for _,message in sent)
+    expect(p.locator('.join-offer')).to_contain_text('20 of 20 can sign in')
+    assert ev('!changes.length&&!sends.length&&!drafts.length')
     offers=[r for r in requests if r['op']=='identity-assign']
-    assert [row['phone'] for row in offers]==[dest for dest,_ in sent]
+    assert len(offers)==20
+    numbers=[row['phone'] for row in offers]
+    assert numbers==['+120255501'+str(i).zfill(2) for i in range(20)]
     assert not re.search('private image|test[0-9]+', json.dumps(offers))
     assert offers[4]['profile']['name']=='Gage'
     assert offers[2]['role']=='mei' and offers[3]['role']=='luna'
@@ -78,10 +74,10 @@ def run(browser,server):
         reply=relay(dict(key=key,op=op,id='0'*32,family=True,**fields))
         assert reply['code']==200,reply
         return reply['body']
-    # A public download creates no session. Simulate a recipient opening
+    # Assignment alone creates no session. Simulate a recipient opening
     # the separately addressed verification on each of five installations.
     assert not any(r['active'] for r in api('identity-list')['assignments'])
-    for index,(contact,_) in enumerate(sent[:5]):
+    for index,contact in enumerate(numbers[:5]):
         key=str(index+1)*64
         assert api('identity-request',key,contact=contact)['waiting']
         assert api('identity-check',key)['waiting']
@@ -99,25 +95,18 @@ def run(browser,server):
     assert ev('FarmTogether.members().length===5'),(ev('FarmTogether.members()'),errors)
     assert ev("FarmContactImport.list().slice(0,5).every(c=>FarmInvites.joined(c))")
     assert ev("!FarmInvites.joined(FarmContactImport.list()[5])")
-    # Denied SMS access and private emails use distinct, reviewed drafts.
-    ev("""()=>{
-        allowed=false;AncestralNative.requestSms=k=>{changes.push(k);smsChanged()};
-        FarmCards.book('potential')
-    }""")
+    # Mix phone and email sign-in and check no SMS permission is requested.
+    ev("FarmCards.book('potential')")
     p.tap('[data-choice=potential-test20]')
     p.tap('[data-choice=potential-test21]')
     p.tap('[data-choice=send-invites]')
-    expect(p.locator('[data-choice=contact-draft]')).to_be_visible()
-    assert ev('!drafts.length&&sends.length===20')
+    expect(p.locator('.join-offer')).to_contain_text('2 of 2 can sign in')
+    assert ev('!changes.length&&!sends.length&&!drafts.length')
     assert ev('modal.scrollWidth<=modal.clientWidth+1')
-    p.tap('[data-choice=contact-draft]')
-    p.tap('[data-choice=contact-draft]')
-    drafts=ev('drafts')
-    assert drafts[0][:2]==['email','sample@example.invalid']
-    assert drafts[1][:2]==['sms','+12025550121']
-    assert drafts[0][-1]==drafts[1][-1]==download
-    assert all('sample@' not in row[-1] and '1202555' not in row[-1] for row in drafts)
-    assert ev('sends.length===20&&changes.length===2')
+    offers=[r for r in requests if r['op']=='identity-assign']
+    assert len(offers)==22
+    assert offers[-2]['email']=='sample@example.invalid'
+    assert offers[-1]['phone']=='+12025550121'
     assert not errors,errors
     p.close()
 
@@ -129,4 +118,4 @@ if __name__=='__main__':
                                     stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
             try:run(browser,server)
             finally:server.terminate();server.wait()
-    print('PASS 20 explicit contact invitations, address verification, one SMS grant, private drafts, recipient matching')
+    print('PASS 20 explicit contact invitations, address verification, no outbound drafts, recipient matching')

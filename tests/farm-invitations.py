@@ -1,4 +1,4 @@
-"""Exercise the Invite picker, character assignments and public download drafts locally."""
+"""Exercise the Invite picker, character assignments and private sign-in locally."""
 import os
 from pathlib import Path
 import runpy
@@ -6,7 +6,6 @@ import runpy
 from playwright.sync_api import sync_playwright
 
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
-BASE = 'https://ld0.org/ancestral/download'
 
 
 def run(browser):
@@ -93,16 +92,24 @@ def run(browser):
     search.fill('    mE ')
     assert invite('Mei').is_visible() and not invite('Luna').is_visible()
     search.fill('Arker')
+    assert invite('Parker').is_visible() and invite('Jo Parker').is_visible()
+    search.fill('Kottapalli')
+    assert invite('Ramya').is_visible()
+    search.fill('梅玫')
+    assert invite('Mei').is_visible()
+    search.fill('Drobot')
+    assert invite('Jarrod Drobot').is_visible()
+    search.fill('Arkerly')
     assert not p.locator('.invite-picker button[aria-label^="Invite "]:visible').count()
     choice('invite-new').tap()
-    assert p.input_value('[data-kin-name]')=='Arker'
+    assert p.input_value('[data-kin-name]')=='Arkerly'
     p.set_viewport_size({'width':740,'height':360})
     assert choice('kin-save').bounding_box()['y'] + choice('kin-save').bounding_box()['height'] <= 360
     fit()
     choice('kin-back').tap()
     p.set_viewport_size({'width':390,'height':844})
     search.fill('paR')
-    assert invite('Parker').is_visible() and not invite('Jo Parker').is_visible()
+    assert invite('Parker').is_visible() and invite('Jo Parker').is_visible()
     search.fill('钟')
     assert invite('钟立民').is_visible()
     assert not p.locator('.invite-cast').is_visible()
@@ -116,18 +123,15 @@ def run(browser):
         p.fill('#modal [name=email]', email)
         choice('keys-prepare').tap()
         assert ev("requests.filter(r=>r.op==='identity-assign').at(-1).role") == name.lower()
-        choice('invite-email').tap()
-        assert ev('drafts.at(-1)') == [email, BASE]
-        if name == 'Mei':
-            choice('invite-sms').tap()
-            assert ev('drafts.at(-1)') == ['+12025550119', BASE]
-        else:
-            assert not choice('invite-sms').count()
+        assert choice('invite-done').is_visible()
+        assert email in p.inner_text('#modal') and 'download' not in p.inner_text('#modal')
+        assert ev('drafts')==[]
+        if name=='Mei':assert '+12025550119' in p.inner_text('#modal')
         choice('invite-back').tap()
         search.wait_for()
 
-    # Enter accepts a unique prefix. A saved character can use a phone alone.
-    search.fill('pArK')
+    # Enter accepts an exact name among partial matches. A saved character can use a phone alone.
+    search.fill('pArKer')
     search.press('Enter')
     offer('Parker')
     assert p.input_value('#modal [name=phone]') == '+12025550118'
@@ -136,8 +140,8 @@ def run(browser):
     profile = ev("requests.filter(r=>r.op==='identity-assign').at(-1).profile")
     assert set(profile) == {'name', 'sex', 'appearance'} and profile['name'] == 'Parker'
     assert 'private note' not in ev('JSON.stringify(requests)')
-    choice('invite-sms').tap()
-    assert ev('drafts.at(-1)') == ['+12025550118', BASE]
+    assert choice('invite-done').is_visible()
+    assert ev('drafts') == []
     assert not choice('invite-email').count()
     fit()
 
@@ -162,4 +166,4 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM')) as browser:
             run(browser)
-    print('PASS Invite picker, prefix search, contact sign-in, saved characters, public download drafts and family book')
+    print('PASS Invite picker, substring and alias search, contact sign-in, saved characters, private sign-in and family book')

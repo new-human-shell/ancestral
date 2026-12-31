@@ -8,7 +8,6 @@ from playwright.sync_api import sync_playwright
 farm = runpy.run_path(str(Path(__file__).with_name('farm-day.py')))
 PHONE = '+12025550119'
 PREVIOUS = '+12025550100'
-LINK = 'https://ld0.org/ancestral/download'
 
 
 def unpaired(browser):
@@ -88,8 +87,8 @@ def guardian(browser):
     assert not ev("requests.some(r=>r.op==='identity-assign')")
     phone.fill('202 555 0120')
     tap('keys-prepare')
-    tap('invite-sms')
-    assert ev('window.draft') == ['+12025550120', LINK]
+    assert '+12025550120' in p.inner_text('#modal')
+    assert not ev('window.draft')
     assert ev("requests.filter(r=>r.op==='identity-assign').map(r=>[r.role,r.phone])") == [['luna', '+12025550120']]
     assert ev('FarmLunaTablet.contact()') == PREVIOUS
     assert 'Puzzles' not in ev('JSON.stringify(requests)')

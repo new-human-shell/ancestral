@@ -2,7 +2,7 @@
 
 Open **Phone → ABC House** or tap the yellow ABC tablet. Luna also has one in the farm header. The preschool welcomes visitors year-round, including after class. The normal school calendar still controls attendance.
 
-## Five activities
+## Six activities
 
 Tap the picture buttons at the top of a phone or along the side of a landscape tablet. A game stays where you left it while you visit the other games. Every finished round earns three tickets. Tap **Next** when you're ready for a new round. There's no timer or penalty for exploring or skipping a round.
 
@@ -12,6 +12,14 @@ Tap the picture buttons at the top of a phone or along the side of a landscape t
 - **Twins** hides pairs of pictures behind doors. Tap two doors and listen to each animal's name. Different animals stay visible until the next choice. Matching animals keep their stars. After three wins at a size the board grows by one pair, from four doors up to twelve. Skipping reshuffles the board without increasing the difficulty. At twelve doors the mix keeps changing.
 
 - **Build** gives you a picture and a tray of blocks. Drag blocks into the outline or tap a block and then its destination. Try the boat, house, truck and rocket.
+
+- **Cats** opens Cat Sort. Tap the left red cats, then the red cats on the right. Each group jumps together. Gather six of a color and they jump into their basket. An empty perch accepts any color. Later puzzles hide some colors until the cats in front move.
+
+### Cat Sort
+
+Use **Hint** to see a move, **Undo** to take one back or **Perch** to add space. No timer, ads or purchases. The first board follows the supplied illustration. Later puzzles are generated locally from the level number. Each starts with a known solution. Every fifth puzzle resets the difficulty a little. Unlock room colors at levels 4, 10, 20 and 35.
+
+Tap **Pixel** at the top to switch between pixel art and soft illustrations without losing your selection. The gear lets you choose either style, hide the switch, turn off sound, label colors, change rooms or switch the game's language between English and Chinese. Each character keeps the settings, current board and move history on this device.
 
 ## Play together
 
@@ -31,7 +39,7 @@ The 36 starter words come from the two larger decks. The Kangxi set uses the reg
 
 The local practice font is an outline subset of Noto Sans CJK SC. See [the font license](../app/src/main/assets/fonts/OFL-Ancestral-Scripts.txt).
 
-The ticket cheer was synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
+The ticket cheer and kitten sound were synthesized with OpenAI Sound. English vocabulary was synthesized using [Piper's LJSpeech voice](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium), trained on [the public-domain LJ Speech dataset](https://keithito.com/LJ-Speech-Dataset/). Mandarin audio was synthesized using [Piper's Mandarin AISHELL-3 voice](https://huggingface.co/writeAPoemForYou/piper-voices-zh-AISHELL-3), trained on [AISHELL-3](https://www.openslr.org/93/) by Yao Shi, Hui Bu, Xin Xu, Shaoji Zhang and Ming Li. The Mandarin clips use explicit pinyin with pitch contours adjusted for isolated tones. The app ships MP3s, with no voice model or microphone needed.
 
 ## Implementation
 
@@ -47,6 +55,8 @@ Run from the repository root with Playwright and Chromium. Set `CHROMIUM` for a 
 python3 tests/abc-house.py
 python3 tests/abc-alphabet-fonts.py
 python3 tests/abc-play.py
+node --test tests/abc-cats-engine.mjs
+python3 tests/abc-cats.py
 python3 tests/abc-build.py
 python3 tests/abc-duel.py
 python3 tests/farm-foosball-play.py

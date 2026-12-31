@@ -12,25 +12,45 @@ window.FarmFamilyKeys=(()=>{
   const authorized=()=>admitted;
   function unlock(){
     admitted=true;
+    localStorage.removeItem(blocked);
     document.body.removeAttribute('data-invite-only');
     if(!initialized){initialized=true;FamilyAgent.setup();}
+  }
+  // Older installations use a separate credential for the organizer,
+  // mailbox and profile. Preserve it only after the service confirms it.
+  const vault=window.PorchNative;
+  function recoverLegacy(){
+    const old=localStorage.getItem(deviceSlot);
+    if(validKey(old)||!vault?.playerRead)return;
+    try{
+      const record=JSON.parse(vault.playerRead('legacy')||'null');
+      if(!validKey(record?.key))return;
+      localStorage.setItem(deviceSlot,record.key);
+      localStorage.setItem(trustSlot,record.key.slice(0,16)+'.'+record.as);
+    }catch{} // A locked vault is never a reason to erase a saved identity.
   }
   function remember(info,key){
     if(info?.linked){
       localStorage.setItem(trustSlot,key.slice(0,16)+'.'+info.as);
+      if(vault?.playerWrite)vault.playerWrite('legacy',JSON.stringify({key,as:info.as}));
       return;
     }
+    if(vault?.playerWrite)vault.playerWrite('legacy','');
     localStorage.removeItem(trustSlot);
     // Losing a verified account does not disconnect an independent play
     // invitation. A device with no remaining access returns to sign-in.
-    if(!admitted||FarmTogether.playOnly()||FarmTogether.tabletActive()||paired()||originalHousehold())return;
+    if(!admitted||FarmTogether.playOnly()||FarmTogether.tabletActive()||paired())return;
     signedOut();
   }
-  function signedOut(){
-    if(savedPlayer(localStorage.getItem(deviceSlot))||originalHousehold()||paired()){
+  const blocked='ancestral.signed-out.v1';
+  function signedOut(force=false){
+    if(!force&&(savedPlayer(localStorage.getItem(deviceSlot))||paired())){
       if(admitted)Homestead.open();
       return;
     }
+    if(force)localStorage.setItem(blocked,'1');
+    // Dismiss the previous player's activity before showing the sign-in screen.
+    while(window.ABCHouse?.back()){}
     FarmGame.close();admitted=false;
     document.body.setAttribute('data-invite-only','');
     signIn();
@@ -51,12 +71,6 @@ window.FarmFamilyKeys=(()=>{
         old.as!==old.other&&[old.as,old.other].every(k=>k==='luna'||Object.hasOwn(names,k));
     }catch{return false;}
   }
-  function originalHousehold(){
-    // Grandfather the pre-invitation organizer's existing local household.
-    // This grants no online privileges. The service verifies the device.
-    const cast=FarmDay.cast(state.members);
-    return Homestead.owner()==='jason'&&!!(cast.mei&&cast.ramya&&cast.luna);
-  }
   function enter(role,info){
     const profile=info&&!Object.hasOwn(names,role)&&Homestead.useAccount(info);
     if(Object.hasOwn(names,role)&&Homestead.newPlayer()&&!localStorage.getItem(Homestead.storyKey))
@@ -66,16 +80,18 @@ window.FarmFamilyKeys=(()=>{
     if(profile)FarmGame.goHome();
   }
   function start(){
-    if(FarmJoin.waiting()){signIn();return false;}
+    recoverLegacy();
+    if(FarmJoin.waiting()||localStorage.getItem(blocked)){signIn();return false;}
     const session=FarmJoin.current();
     if(session&&!session.paused){
       if(session.card)FarmJoin.portraits({[session.role]:session.card});
-      localStorage.setItem(Homestead.storyKey,'file:'+session.role);
+      if(Homestead.owner()===session.role)localStorage.removeItem(Homestead.storyKey);
+      else localStorage.setItem(Homestead.storyKey,'file:'+session.role);
     }
     const key=localStorage.getItem(deviceSlot),role=savedPlayer(key);
-    if(role||paired()||originalHousehold()){
+    if(role||paired()){
       enter(role);
-      if(role&&!location.hash&&!paired())check().catch(()=>{});
+      if(!location.hash&&(role&&!paired()||vault?.playerWrite&&validKey(key)))check().catch(()=>{});
       return true;
     }
     if(location.hash==='#mail')history.replaceState(null,'',location.pathname+location.search);
@@ -88,19 +104,6 @@ window.FarmFamilyKeys=(()=>{
       enter(info.as,info);
     }).catch(()=>{});
     return false;
-  }
-  function setup(){
-    const here=sheet('Organizer setup',text('Only the organizer can register this installation as the first device.'),[back]);
-    act(here,async()=>{
-      const {fingerprint}=await api('family-ready');
-      if(!here.isConnected)return;
-      const root=sheet('Organizer setup',text('Register this public fingerprint with the family service from your own installation.')+
-        '<textarea class="porch-box" rows="4" aria-label="Public device fingerprint" readonly></textarea>'+
-        fine('Clearing this installation changes its key. Never register a fingerprint someone sent you.'),[
-        ['Select fingerprint',()=>root.querySelector('textarea').select(),'keys-copy'],
-        ['Check account',()=>open(),'keys-retry'],back]);
-      root.querySelector('textarea').value=fingerprint;
-    });
   }
   function play(page,take=false){
     act(page,async()=>{
@@ -175,7 +178,8 @@ window.FarmFamilyKeys=(()=>{
     const root=sheet('Manage players',text('Signed in as '+name),[
       FarmTogether.familyActive()?['Play together',()=>FarmTogether.menu(),'keys-play']:
         ['Reconnect',()=>{closeModal();FarmJoin.reconnect();},'keys-play'],
-      ['Sign-in requests',()=>FarmInvites.requests(),'keys-requests'],
+      ['Manage access',()=>FarmInvites.requests(),'keys-requests'],
+      session.role==='jason'&&['My devices',()=>FarmInvites.devices(),'keys-devices'],
       ['Sign out this device',()=>FarmJoin.logout(),'keys-logout']
     ]);
     // A previously verified adult profile can still coexist with a play session.
@@ -197,7 +201,8 @@ window.FarmFamilyKeys=(()=>{
     ]);
     if(info.owner){
       const controls=document.createElement('div');
-      FarmPage.actions([['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
+      FarmPage.actions([['My devices',()=>FarmInvites.devices(),'keys-devices'],
+        ['Luna’s tablet',()=>tabletSettings(root),'keys-tablet']],controls);
       root.append(controls);
     }
     flowers(root);
@@ -212,7 +217,7 @@ window.FarmFamilyKeys=(()=>{
     if(admitted&&['mei','ramya','luna','jason'].includes(pick))return FarmInvites.select(pick,null);
     const start=sheet('Manage players',fine('Use the email or phone number on your character.'),[
       FarmLife.profile?.invited&&previous,
-      ['Sign in',signIn,'keys-invite'],['Check account',()=>open(),'keys-retry'],['Organizer setup',setup,'keys-setup']]);
+      ['Sign in',signIn,'keys-invite'],['Check account',()=>open(),'keys-retry']]);
     if(admitted)shortcuts(start);
     act(start,async()=>{
       const info=await ready;
@@ -230,7 +235,8 @@ window.FarmFamilyKeys=(()=>{
     const hash=location.hash;
     if(!/^#(play=|code=|story=|porch=|join=|approve=|family=|sign-in$|family-keys$)/.test(hash))return;
     history.replaceState(null,'',location.pathname+location.search);
-    if(hash==='#family-keys')open();else if(!admitted)signIn();
+    if(hash==='#family-keys'&&(admitted||validKey(localStorage.getItem(deviceSlot))&&!localStorage.getItem(blocked)))open();
+    else if(!admitted)signIn();
     return true;
   }
   window.addEventListener('load',invitation,{once:true});
