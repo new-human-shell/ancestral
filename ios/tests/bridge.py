@@ -289,6 +289,13 @@ def main():
         expect(page.locator('#farm-settings')).to_be_visible()
         assert page.evaluate(re.search(r'let startupCheck = "([^"]+)"', swift)[1])
         check_invitation_scheme(page)
+        page.tap('#farm-telephone')
+        page.tap('[data-app=wobot]')
+        assert 'Open Wobot' in page.inner_text('#wb-open')
+        page.fill('#wb-draft','Find #3 & 門')
+        page.tap('#wb-open')
+        assert page.evaluate("calls.filter(c=>c.op==='wobot')")==[{'op':'wobot','args':['Find #3 & 門']}]
+        page.tap('#modal .close')
         check_foosball(page)
         check_mail(page)
         check_icons(page)
@@ -356,17 +363,15 @@ def main():
               AncestralGPT.compose('work','Add a hat & keep the scarf.');
               AncestralGPT.playRecord('PVjiKRfKpPI',140);
               AncestralNative.openMaury();
-              AncestralNative.openWobot('Find #3 & 門');
             };
             document.body.prepend(button);
             button.style='position:fixed;top:20px;left:20px;z-index:99999;width:100px;height:50px';
         }""")
         page.locator('#test-native-actions').tap()
-        assert page.evaluate("calls.filter(c=>['gptCompose','playRecord','maury','gptCopy','wobot'].includes(c.op))")==[
+        assert page.evaluate("calls.filter(c=>['gptCompose','playRecord','maury','gptCopy'].includes(c.op))")==[
             {'op':'gptCompose','args':['work','Add a hat & keep the scarf.','']},
             {'op':'playRecord','args':['PVjiKRfKpPI','140']},
-            {'op':'maury','args':[]},
-            {'op':'wobot','args':['Find #3 & 門']}]
+            {'op':'maury','args':[]}]
         assert not errors,errors
         browser.close()
     print('iOS bridge passed for mail, grants, icons, storage and undo, voices, invites, text, backups, GPT drafts, recordings and show link')

@@ -696,8 +696,13 @@ final class HomesteadViewController: UIViewController, WKUIDelegate, WKNavigatio
         case "wobot" where args.count == 1 && message.webView === web:
             guard args[0].utf16.count <= 1000, UIApplication.shared.applicationState == .active,
                   let encoded = args[0].addingPercentEncoding(withAllowedCharacters:.alphanumerics),
-                  let url = URL(string:"https://ld0.org/wobot/" + (encoded.isEmpty ? "" : "#prompt=" + encoded)) else { return }
-            UIApplication.shared.open(url)
+                  let app = URL(string:"wobot://open" + (encoded.isEmpty ? "" : "?prompt=" + encoded)),
+                  let companion = URL(string:"https://ld0.org/wobot/" + (encoded.isEmpty ? "" : "#prompt=" + encoded)) else { return }
+            // Opening a draft requires a second tap in Wobot. Fall back to the
+            // companion only when iOS couldn't launch the installed app.
+            UIApplication.shared.open(app, options:[:]) { opened in
+                if !opened { UIApplication.shared.open(companion) }
+            }
         case "website": UIApplication.shared.open(URL(string:"https://ld0.org/ancestral/download")!)
         case "githubSetup" where args.isEmpty:
             UIApplication.shared.open(URL(string:"https://github.com/settings/personal-access-tokens/new?name=Ancestral&expires_in=7")!)

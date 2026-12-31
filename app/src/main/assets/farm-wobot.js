@@ -14,7 +14,7 @@ window.FarmWobot=(()=>{
     for(const x of [2,15])r(x,7,1,3,amber);
   }
   function open(apps){
-    const native=window.AncestralNative,android=!!native?.openWobot&&!native.platform;
+    const native=window.AncestralNative,phone=!!native?.openWobot;
     const canAsk=!!window.Plan&&!window.FarmNameless?.active;
     showModal('Wobot','farm-wobot',
       '<div id="wb-head"><canvas width="18" height="18" aria-hidden="true"></canvas>'+
@@ -65,8 +65,9 @@ window.FarmWobot=(()=>{
       ask.disabled=locked||!field.value.trim();stop.hidden=!busy;
       field.setAttribute('aria-busy',String(locked));toggle.disabled=locked;
       transfer.disabled=locked;
-      transfer.textContent=android?words('Open Wobot ↗','Continue in Wobot ↗'):words('Wobot web ↗','Open Wobot companion ↗');
-      get('detail').textContent=android?
+      transfer.textContent=phone?words('Open Wobot ↗','Continue in Wobot ↗'):words('Wobot web ↗','Open Wobot companion ↗');
+      get('detail').textContent=native?.platform==='ios'?
+        words('No app? Web opens. You choose when to send.','Review in Wobot. Its web companion opens if the app is missing.'):phone?
         words('Check words in Wobot. You start it.','Review this draft in Wobot before starting phone control.'):
         words('Web makes draft. Android does taps.','Review on Android. Draft links may stay in browser history.');
       if(!locked){
