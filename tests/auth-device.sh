@@ -97,21 +97,42 @@ cat > app/src/main/assets/fixture.js <<'JS'
       Fixture.report('passed-player-vault');
     }else{
       if(!PorchNative.playerWrite('legacy',sample)||PorchNative.playerRead('legacy')!==sample)throw Error('Write failed');
-      stage='invite';
+      // The controller may still be paused during first paint on a cold
+      // emulator. Wait for foreground focus before querying the native bridge.
+      stage='invite-visible';
+      await until(()=>document.readyState==='complete'&&!document.hidden&&document.hasFocus());
+      await sleep(450);
       const transport=FarmTogether.transport;
       FarmTogether.transport=async req=>req.op==='identity-list'?{code:200,body:{assignments:[]}}:{code:403,body:{}};
-      (await find('#farm-telephone')).click();
+      stage='invite-phone';
+      FarmLife.open('phone');
       (await find('[data-shortcut=invite]')).click();
+      stage='invite-search';
       const input=await find('.invite-picker input');
       input.value='Luna';input.dispatchEvent(new Event('input'));
       (await find('[data-choice=invite-luna]')).click();
+      stage='invite-profile';
       await find('[data-choice=identity-edit]');
       if(!document.querySelector('[data-choice=identity-remove]:disabled'))throw Error('Missing revoke');
-      (await find('#invite-phone')).focus();
+      stage='invite-focus';
+      const mobile=await find('#invite-phone');
+      const receive=FarmInvites.contactResults;
+      let status;
+      FarmInvites.contactResults=(id,rows,result)=>{status=result;receive(id,rows,result);};
+      mobile.focus();
+      mobile.dispatchEvent(new Event('input',{bubbles:true}));
+      await until(()=>document.activeElement===mobile);
       // A fresh emulator has no READ_CONTACTS permission. Verify the actual
       // Java callback without prompting for permission or reading any data.
+      stage='invite-callback';
+      await until(()=>status);
+      FarmInvites.contactResults=receive;
+      stage='invite-permission';
+      if(status!=='permission')throw Error('Missing permission response');
       await find('#invite-phone-results button');
+      stage='invite-back';
       if(!handleBack()||(await find('.invite-picker input')).value!=='Luna')throw Error('Back lost query');
+      stage='invite-launcher';
       handleBack();await find('[data-shortcut=invite]');
       closeModal();
       FarmTogether.transport=transport;
