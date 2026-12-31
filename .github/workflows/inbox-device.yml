@@ -39,7 +39,10 @@ jobs:
           # The story verifies normal-speed dialogue. A reduced-motion
           # WebView intentionally reveals its lines immediately.
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          # Use Mesa instead of the old indirect GL path, which loses the
+          # emulator's color buffers across cold WebView launches.
+          disk-size: 2048M
+          emulator-options: -no-window -gpu lavapipe -no-snapshot -noaudio -no-boot-anim
           emulator-boot-timeout: 500
           script: bash tests/mail-device.sh
       - uses: actions/upload-artifact@v4

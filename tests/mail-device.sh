@@ -127,11 +127,15 @@ if adb devices | grep -q '^emulator-5564[[:space:]]'; then
 fi
 export ANDROID_SERIAL=emulator-5564
 "$ANDROID_HOME/emulator/emulator" -avd inbox-retry -port 5564 -no-window \
-    -gpu swiftshader_indirect -feature -Vulkan -no-snapshot -noaudio -no-boot-anim \
+    -gpu software -partition-size 2048 -no-snapshot -noaudio -no-boot-anim \
     > "$temp/emulator.log" 2>&1 &
 retry_pid=$!
 for _ in {1..90}; do
-    kill -0 "$retry_pid" || { echo 'Retry emulator failed to start.' >&2; exit 75; }
+    if ! kill -0 "$retry_pid" 2>/dev/null; then
+        echo 'Retry emulator failed to start.' >&2
+        tail -n 20 "$temp/emulator.log" >&2
+        exit 75
+    fi
     if [[ "$(timeout 3s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
     sleep 2
 done
