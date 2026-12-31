@@ -180,16 +180,20 @@ window.FarmSixQuest=(()=>{
     return Math.min(99,Math.round((intro+cleared+college+(state.nameless?.step||0))*100/(3+stops.length+32+6)));
   }
   // Each preview runs on a disposable copy of the story.
+  const deans=FarmSixCollege.deans||[],attacks=FarmSixFinal.previews||[];
   const chapters=[
     ['Opening',[['calls','Phone calls'],['visit','At the door'],['shop','Les Bien'],['portal','The window']]],
     ['Roland Grise',[['school','Roland Grise'],['yard','Two-hand touch'],['concert','Spring concert'],['backstage','Backstage']]],
-    ['Hoggard & home',[['high','Hoggard High'],['garden','The back way'],['post','The mail room'],['hall','The long hall'],['exchange','The exchange'],
+    ['Hoggard & home',[['high','Hoggard High'],['garden','The back way'],['post','The mail room'],['street','The street'],['hall','The long hall'],['exchange','The exchange'],
       ['home','Christmas break'],['label','The paradox']]],
-    ['Bosses',[['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
-      ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ['College',[['college','The split'],['boone','Jason · Boone'],['cfcc','Jarrod · Cape Fear'],
       ['waterloo','Ramya · Waterloo'],['elac','Mei · East LA'],['void','Luna · The Beweis Bar'],['echo','GPT · The Void'],['rain','YHWH · The Void'],
-      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['wing','Ben Giver of Yahoo'],['encore','One more game']]],
+      ['board','College board'],['guest','Choose the eighth'],['center','Full board'],['nameless','The Nameless'],['invitation','Find a day'],['encore','One more game']]],
+    ['Bosses',[['netanyahu','Benjamin Netanyahu'],['wing','Play the intro'],
+      ['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
+      ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
+    ...(deans.length?[['Campus bosses',deans.map(([id,label])=>['dean-'+id,label])]]:[]),
+    ...(attacks.length?[['Attacks',attacks.map(([id,label])=>['attack-'+id,label])]]:[]),
     ['Recordings',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
   ];
   let active;
@@ -587,40 +591,70 @@ window.FarmSixQuest=(()=>{
       blur();
       if(!playlist.hidden)score.toggle();
       admin=document.createElement('section');
-      admin.className='six-admin';
+      admin.className='six-admin six-replay';
       admin.setAttribute('role','dialog');admin.setAttribute('aria-label','Chapter select');
       root.append(admin);controls.inert=true;
-      const title=document.createElement('h3');title.textContent='Scene test · no saves';
-      const note=document.createElement('p');note.textContent='Try a chapter without changing your save.';
-      admin.append(title,note);
-      button(admin,'Return to test',hideAdmin,'six-primary').focus({preventScroll:true});
-      recentLines(admin);
-      const sections=document.createElement('nav');sections.className='six-sections';
-      admin.append(sections);
+      const top=document.createElement('div'),title=document.createElement('h3'),note=document.createElement('small');
+      top.className='six-replay-top';title.textContent='Scene test';note.textContent='Saves unchanged';
+      title.append(note);top.append(title);
+      const resume=button(top,'Resume',hideAdmin,'six-primary');
+      const sections=document.createElement('nav'),list=document.createElement('div');
+      sections.className='six-sections';sections.setAttribute('aria-label','Scene categories');
+      list.className='six-replay-list';admin.append(top,sections,list);
+      resume.focus({preventScroll:true});
+      const subtitles={
+        calls:'December 2026',school:'Middle school',high:'High school',home:'Back home',
+        college:'Routes',board:'The tape deck',nameless:'Side B',
+        netanyahu:'Final battle',officer:'Earlier battles'
+      };
       const panels=chapters.map(([section,entries],index)=>{
         const grid=document.createElement('div');grid.className='six-chapters';
-        admin.append(grid);
+        grid.setAttribute('role','group');grid.setAttribute('aria-label',section);list.append(grid);
         const tab=button(sections,section,()=>select(index));
-        for(const [id,label] of entries)button(grid,label,()=>{
-          const jump=()=>open(id,returnToList);
-          if(s.college?.listen&&id.startsWith('listen-'))return jump();
-          confirmChange('Switch to '+label+'?', 'You’ll lose your place in this test. Your saves won’t change.',
-            'Switch scene',jump,'Keep playing',hideAdmin);
-        }).dataset.chapter=id;
+        if(section==='Recordings'){
+          const search=document.createElement('input'),empty=document.createElement('p');
+          search.type='search';search.placeholder='Find a recording';search.setAttribute('aria-label',search.placeholder);
+          empty.hidden=true;empty.textContent='No matching recordings.';empty.setAttribute('role','status');
+          search.oninput=()=>{
+            const query=search.value.trim().toLowerCase();
+            grid.toggleAttribute('data-filtered',!!query);
+            for(const b of grid.querySelectorAll('button'))b.hidden=!b.textContent.toLowerCase().includes(query);
+            empty.hidden=!!grid.querySelector('button:not([hidden])');
+          };
+          grid.append(search,empty);
+        }
+        for(const [id,label] of entries){
+          const subtitle=subtitles[id]||(id===entries[0][0]&&({'Campus bosses':'Choose a campus',Attacks:'Netanyahu · attack previews'}[section]));
+          if(subtitle){
+            const h=document.createElement('h4');h.textContent=subtitle;grid.append(h);
+          }
+          const b=button(grid,label,()=>{
+            const jump=()=>open(id,returnToList);
+            if(s.college?.listen&&id.startsWith('listen-'))return jump();
+            confirmChange('Switch to '+label+'?', 'You’ll lose your place in this test. Your saves won’t change.',
+              'Switch scene',jump,'Keep playing',hideAdmin);
+          });
+          b.dataset.chapter=id;
+          if(id.startsWith('dean-')&&label.includes(' · ')){
+            const [campus,office]=label.split(' · '),job=document.createElement('small');
+            job.textContent=office;b.replaceChildren(campus,job);
+          }
+          if(id===replay)b.setAttribute('aria-current','true');
+        }
         return {grid,tab};
       });
       function select(n){
-        note.textContent=chapters[n][0]==='Recordings'?
-          'Try a sample tape or write your own line. Your recordings won’t change.':
-          'Try a chapter without changing your save.';
         panels.forEach(({grid,tab},i)=>{
           grid.hidden=i!==n;tab.setAttribute('aria-pressed',String(i===n));
         });
+        list.scrollTop=0;
       }
-      const section=rehearsal&&s.college?.listen?'Recordings':
+      const section=s.college?.listen?'Recordings':s.college?.testBoss?'Campus bosses':
+        s.nameless?.preview?'Attacks':s.atNameless&&s.nameless?.step===4?'Bosses':
         s.atCollege||s.atNameless?'College':!s.map?'Opening':s.map<=2?'Roland Grise':'Hoggard & home';
       select(chapters.findIndex(([name])=>name===section));
-      button(admin,'Test the opening',()=>{
+      recentLines(list);
+      button(list,'Test the opening',()=>{
         confirmChange('Replay the opening at Jarrod’s house?',
           'You’ll leave this scene. The test won’t change your checkpoint or bookmark.',
           'Start test',()=>open('opening',returnToList),'Keep playing',hideAdmin).dataset.restart='';
@@ -914,7 +948,9 @@ window.FarmSixQuest=(()=>{
       const gate={officer:'school',principal:'concert',registrar:'high',lastcall:'hall'}[replay];
       const listen=FarmSixCollege.sleeves.find(([id])=>replay==='listen-'+id)?.[0];
       const eighth=FarmSixCollegeGrid.guests.find(id=>replay==='guest-'+id);
-      const route=eighth||listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
+      const campus=deans.find(([id])=>replay==='dean-'+id)?.[0];
+      const preview=attacks.find(([id])=>replay==='attack-'+id)?.[0];
+      const route=(campus&&FarmSixCollege.deanRoute(campus))||eighth||listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
         Object.assign(s,{map:3,seen:3,street:true,done:[],wins:[]});
@@ -941,6 +977,10 @@ window.FarmSixQuest=(()=>{
         s.map=5;s.seen=5;s.wins.push(11,9,10);s.done.push(46,39,40,41,42,44,45,50,51,52);s.split=false;
         const seven=['jason','mei','jarrod','ramya','luna','gpt','yhwh'];
         s.atCollege=true;s.college={direct:replay!=='college',lead:seven.includes(route)?route:'jason'};
+        if(campus){
+          Object.assign(s.college,{testBoss:campus,route});
+          if(!seven.includes(route))Object.assign(s.college,{guest:route,tracks:[...seven]});
+        }
         if(eighth)Object.assign(s.college,{route:eighth,guest:eighth,tracks:[...seven]});
         if(listen){
           const guest=!seven.includes(listen);
@@ -952,9 +992,10 @@ window.FarmSixQuest=(()=>{
           if(replay==='center'){s.college.tracks.push('judy');s.college.guest='judy';}
         }
       }
-      if(['wing','nameless','invitation','encore'].includes(replay)){
-        const chapterStep={wing:4,invitation:2,encore:5,nameless:0}[replay];
+      if(preview||['netanyahu','wing','nameless','invitation','encore'].includes(replay)){
+        const chapterStep=preview?4:{netanyahu:4,wing:4,invitation:2,encore:5,nameless:0}[replay];
         Object.assign(s,{map:5,seen:5,done:[...stops],atNameless:true,reunion:true,nameless:{step:chapterStep},college:{completed:true,guest:'judy',tracks:['jason','ramya','mei','luna','gpt','yhwh','jarrod','judy']}});
+        if(preview||replay==='netanyahu')Object.assign(s.nameless,{direct:true,preview});
       }
       if(replay==='post')s.garden={completed:true};
       if(replay==='garden'||replay==='post'){

@@ -181,6 +181,10 @@ window.FarmSixCollege=(()=>{
   };
   FarmSixGuests.add(campuses,routes,food,moments,examples);
   for(const r of Object.values(routes))if(!r.void)r.school=campuses[r.terms[0].campus].school;
+  const deans=Object.values(FarmSixDeans.offices).map(o=>[o.key,o.short+' · '+o.title]);
+  // Pick the first enrolled student only for the test menu. Story battles
+  // always use the current student, including every guest on the same campus.
+  const deanRoute=key=>Object.keys(routes).find(id=>routes[id].terms?.some(t=>t.campus===key));
   const sleeves=FarmSixGuests.displayOrder(Object.keys(routes)).map(id=>[id,routes[id].short||routes[id].name]);
   function soundOf(id,a,b,n){
     const instrument={jason:'jam-guitar',jarrod:'jam-kit',brian:'jam-guitar',ramya:'jam-tom'}[id]||'note';
@@ -364,6 +368,7 @@ window.FarmSixCollege=(()=>{
       load(id);
       if(book.ready)return submit();
       if(route.void)return;
+      if(book.appeal)return office();
       if(book.intro)resume();else arrival();
     }
     function choose(focus){
@@ -429,6 +434,9 @@ window.FarmSixCollege=(()=>{
       }else if(task()){
         text('p',task()[1]==='meal'?'The note says four fried chickens, a Coke and some plain white toast.':description());
         action('Back',resume,controls,true);
+      }else if(!book.approved&&route.terms[book.term+1]?.campus!==term.campus){
+        // One hold per campus, including the year Mei transfers out of ELAC.
+        book.appeal=true;remember();office();
       }else{
         score.cue('band');
         dialogue('duo',[term.reply,...(book.term+1===route.terms.length?
@@ -436,6 +444,27 @@ window.FarmSixCollege=(()=>{
           ['Elwood   ·   Here’s the next date on the sleeve. Bring the tape with you.'])],finishYear,
           book.term+1===route.terms.length?'Finish the track':s.route==='mei'&&book.term===1?'Transfer to UCSB':'Next year');
       }
+    }
+    function office(){
+      const dean=FarmSixDeans.offices[term.campus];
+      sound?.stop?.();
+      if(!book.approved)score.cue('trial');
+      function page(index){
+        reset('office');
+        heading(dean.title,dean.short+' · '+route.name);
+        FarmSixDeans.line(dean,route.name,index,args,clock);
+        const next=()=>{
+          if(index===3){delete book.appeal;visit();return;}
+          if(index!==2){page(index+1);return;}
+          reset('battle');remember();
+          fight(dean.number,()=>{
+            if(closed)return;
+            book.approved=true;remember();page(3);
+          });
+        };
+        action(index===2?'Appeal':index===3?'Take the tape':'Next',next,controls,true).classList.add('six-next');
+      }
+      page(book.approved?3:0);
     }
     function finishYear(){
       const id=s.route;
@@ -636,6 +665,11 @@ window.FarmSixCollege=(()=>{
         break;
       }
     }
+    function backdrop(d,t){
+      if(other)return other.backdrop?.(d,t);
+      if(book?.appeal)FarmSixDeans.stage(d,t,FarmSixDeans.offices[term.campus]);
+      else walk?.backdrop(d,t);
+    }
     function draw(d,t,play){
       if(closed)return;
       const dt=Math.min(.1,Math.max(0,t-clock));clock=t;
@@ -643,6 +677,11 @@ window.FarmSixCollege=(()=>{
       if(grid)return grid.draw(d,t);
       if(other)return other.draw(d,t,play&&!waiting);
       if(card)return card.draw(d,t,play);
+      if(mode==='office'){
+        backdrop(d,t);
+        FarmSixDeans.scene(d,t,FarmSixDeans.offices[term.campus],s.route,args.drawHero,book.approved);
+        return;
+      }
       if(mode==='map'){walk.overview(d,t,goal());return;}
       if(mode==='meal'){FarmSixCollegeArt.counter(d,t,campus.food,book.food>0,book.food===2);return;}
       if(mode==='mix'||mode==='sample'){
@@ -672,7 +711,11 @@ window.FarmSixCollege=(()=>{
     }
     const valid=id=>core.includes(id)||guests.includes(id)&&id===s.guest;
     const first=valid(s.route)?s.route:valid(s.lead)?s.lead:'jason';
-    if(args.rehearsal&&s.listen===first&&s.tracks.includes(first)){
+    if(args.rehearsal&&s.testBoss&&deanRoute(s.testBoss)===first){
+      const terms=routes[first].terms,index=terms.map(t=>t.campus).lastIndexOf(s.testBoss);
+      s.books[first]={term:index,at:terms[index].orders.length+1,intro:true,called:true,appeal:true};
+      play(first);
+    }else if(args.rehearsal&&s.listen===first&&s.tracks.includes(first)){
       s.books[first]=routes[first].void?FarmSixVoid.sample(first):{};
       showSleeve(first,true);
     }else if(s.board||s.tracks.includes(first)){
@@ -680,7 +723,7 @@ window.FarmSixCollege=(()=>{
     }else play(first);
     return {draw,input,up:key=>{if(other)other.up?.(key);else if(keys.delete(key))dir();},idle,tap,stop,
       snapshot(){if(other?.snapshot)other.snapshot();else if(walk&&book&&!s.board)book.xy=walk.position();},
-      backdrop:(d,t)=>other?other.backdrop?.(d,t):walk?.backdrop(d,t)};
+      backdrop};
   }
   function recording(id,reunion){
     const route=routes[id],campus=route.terms?.at(reunion?-1:0).campus;
@@ -695,6 +738,6 @@ window.FarmSixCollege=(()=>{
       termCount:route.terms?.length||4,
       undated:!route.start,void:!!route.void};
   }
-  return {start,recording,sleeves};
+  return {start,recording,sleeves,deans,deanRoute};
 })();
 

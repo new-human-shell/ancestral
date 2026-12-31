@@ -199,6 +199,7 @@ window.FarmSixBattle=(()=>{
   // A prop can be selected like a second target, but never rolls initiative,
   // intercepts an area spell or takes a turn of its own.
   waves[53]=[['trainer',560,18],['torch',74,0]];
+  FarmSixDeans.install({waves,foes});
   foes.trainer=['Miss Trainer',47,[['Solve for x',1.4],['Distribute',.76,'all'],['Long Division',1.03,'two',19]]];
   foes.torch=['Wall torch',0,[]];
   staffLook('trainer',43,'Female',10,'#543639','#963753','#f0b27e','ruler',1);
@@ -533,6 +534,11 @@ window.FarmSixBattle=(()=>{
           else s.bond=Math.max(0,s.bond-2);
         }
         for(const u of attack.targets)hit(u,attack.amount,attack.delay);
+        if(s.guard&&attack.name==='Rubber Stamp'){
+          // A successful appeal hits the issuing office, even on a solo route.
+          event.returned=true;
+          hit(a,boost(attack.targets[0],1.4));
+        }
         if(attack.name==='Needle'&&!s.guard){
           const victim=attack.targets[0];
           event.illness=victim.illness=(a.turns+a.offset)%2?'HIV':'Hepatitis B';
@@ -796,6 +802,7 @@ window.FarmSixBattle=(()=>{
     if(casting)star(a,-24,-43,mint,5);
   }
   function creature(a,id,t,phase=0,sealed=false,hooded=false,reveal=0,casting=false){
+    if(FarmSixDeans.draw(a,id,t,casting))return;
     const {d,r}=a,bob=round(2*sin(4*t));
     d.save();d.translate(0,bob-3);
     if(id==='boss'){
@@ -1198,6 +1205,7 @@ window.FarmSixBattle=(()=>{
   function schoolSpell(a,event,p,t){
     const {d,r,line,e,box,f}=a,{a:caster,name,effects,god}=event;
     if(!caster.enemy)return false;
+    if(FarmSixDeans.spell(a,event,p))return true;
     const q=Math.min(1,p/.46),fade=sin(p*PI),x=caster.x-19,y=caster.y-33;
     if(name==='Senior Project'){
       const left=-(d.canvas.sixLeft||0),top=(216-d.canvas.height)/2;
@@ -1488,11 +1496,12 @@ window.FarmSixBattle=(()=>{
     const target=s.target;
     if(done){
       const won=s.outcome==='win';
-      label(a,228,6,won?'TOGETHER':'SEPARATED',won?mint:rose);
+      const office=FarmSixDeans.isDean(target.id);
+      label(a,228,6,office?(won?'APPROVED':'ON HOLD'):won?'TOGETHER':'SEPARATED',won?mint:rose);
       d.restore();
       box(75,71,202,54,navy,won?gold:rose,blue);
       label(a,176,82,won?'YOU MADE IT':'PARTY DOWN',won?gold:rose);
-      label(a,176,102,won?'ONE MORE VISIT':'TRY A NEW PLAN',white);
+      label(a,176,102,won?(office?'HOLD LIFTED':'ONE MORE VISIT'):'TRY A NEW PLAN',white);
       if(won)for(let i=0;i<35;i++){
         const x=(i*23+round(6*sin(i+t*4)))%352,y=(i*41+t*59)%166+25;
         if(x<75||x>277||y<65||y>130)r(x,y,3,5,[rose,gold,mint][i%3]);
@@ -1525,6 +1534,8 @@ window.FarmSixBattle=(()=>{
       else if(s.heroes.some(u=>u.flustered))note='FLUSTERED    DOUBLE TO SHAKE IT OFF';
       else if(s.squad&&incoming(s).helper)note=s.guard?'SHIELD READY    TEAM ATTACK':'BEAT EITHER END OF THE GOLD CHAIN';
       else if(s.target.id==='trainer'&&!s.turns)note='MISS TRAINER    FIND X.';
+      else if(FarmSixDeans.isDean(s.target.id)&&incoming(s).name==='Rubber Stamp')
+        note=s.guard?'RETURN TO SENDER':'BRACE TO RETURN THE STAMP';
       else if(s.target.id==='barded')note='FULL PLATE    BOTH OF THEM';
       else if(school[s.target.id]&&s.guard)note='BRACE    SPELL BLOCKED';
       else if(school[s.target.id]&&!s.turns)note='BRACE TO BLOCK SPELL EFFECTS';
@@ -1554,6 +1565,7 @@ window.FarmSixBattle=(()=>{
       else if(event.ripe)note='RIPE CROP    '+note;
       else if(event.phase)note='PHASE '+(event.phase+1)+'    A SEAL APPEARS';
       else if(event.broken)note='SEAL BROKEN    '+note;
+      else if(event.returned)note='RETURN TO SENDER';
       else if(event.blocked)note='BLOCKED    '+note;
       else if(event.action==='pair')note=event.a.name.toUpperCase()+' AND '+event.helper.name.toUpperCase()+'    '+note;
       else if(event.a.id==='jarrod'&&event.action==='hit')note=s.heroes.length===1?'JARROD    GUITAR SOLO':'JARROD    GUITAR SOLO BY ZOOM';
@@ -1644,7 +1656,9 @@ window.FarmSixBattle=(()=>{
       const acting=!event&&!done;
       const cards=s.heroes.map(u=>status(s,u,acting&&u===s.actor)).join('');
       let notice;
-      if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
+      if(done&&FarmSixDeans.isDean(s.target.id))notice=s.outcome==='win'?'The tape is yours.':'Brace to send Rubber Stamp back.';
+      else if(done)notice=s.outcome==='win'?'Everyone catches their breath.':'Brace before a big hit. Try a Double.';
+      else if(event?.returned)notice='Return to sender · Stamp reversed!';
       else if(event?.stage==='vortex')notice='Your phone’s ringing.';
       else if(event?.stage==='return')notice=event.pickedUp?'Jarrod · “You still coming?”':'Jarrod · “Guess I’ll see you next time.”';
       else if(event?.halted)notice=s.peace?'Attacks do no damage · '+s.peace+' turns left':'You can attack again.';

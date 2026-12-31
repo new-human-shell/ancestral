@@ -176,7 +176,6 @@
   padding:22px 14px;overflow:auto;background:#14292b;color:#ffedbf;
 }
 #modal .six-admin>*{flex-shrink:0}
-#modal .six-chapters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #modal .six-confirm{
   position:fixed;inset:0;display:grid;align-content:safe center;justify-content:center;
   grid-template-columns:minmax(0,420px);gap:14px;padding:20px;overflow:auto;
@@ -203,16 +202,64 @@
   }
 }
 
-#modal .six-sections{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#modal .six-sections button{background:#193433;font-size:19px;padding:6px 2px}
-#modal .six-sections [aria-pressed=true]{background:#476c5c;color:#ffdf89;border-color:#dfc385}
-#modal .six-chapters{margin:4px 0 12px;align-content:start}
-#modal .six-chapters button{font-size:20px;padding:5px}
+/* Keep the categories and Resume in reach even at the end of the tape list. */
+#modal #farm-game .six-replay{
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+    max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:#192f2e url("art/green-grain.png");overscroll-behavior:contain;
+}
+#modal .six-replay-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#modal .six-replay-top h3{font-size:27px;color:var(--gold)}
+#modal .six-replay-top small{display:block;font-size:17px;color:#cae3cd}
+#modal .six-replay-top button{min-width:98px}
+#modal .six-sections,#modal .six-chapters{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;
+}
+#modal .six-game .six-sections{
+  padding:3px;background:transparent;border:0;box-shadow:none;
+}
+#modal .six-sections button{
+  background:#1a3534;font-size:19px;padding:5px 2px;border-color:#537366;box-shadow:inset 0 -2px #132a28;
+  justify-content:center;text-shadow:none;
+}
+#modal .six-sections button:last-child:nth-child(odd){grid-column:1/-1}
+#modal .six-sections [aria-pressed=true]{
+  background:#466655;color:#ffe09c;border-color:#efd295;box-shadow:inset 0 -3px #dfb56d;
+}
+#modal .six-replay-list{
+  min-height:0;overflow:auto;overscroll-behavior:contain;padding:3px 3px 10px;
+  border-top:2px solid #77916d;scroll-padding:4px;scrollbar-color:#7f9c85 #183432;
+}
+#modal .six-chapters{margin-bottom:8px}
+#modal .six-chapters :is(h4,input,p){grid-column:1/-1}
+#modal .six-chapters h4{margin:8px 0 2px;color:var(--mint);font:20px/1 var(--farm-pixel)}
+#modal .six-chapters button{padding:6px;font-size:20px;overflow-wrap:anywhere}
+#modal .six-chapters button:is([data-chapter=netanyahu],[data-chapter=wing]){
+  color:#ffe5a6;background:#43365b;border-color:#b59680;box-shadow:inset 0 -3px #291f41;
+}
+#modal .six-chapters [aria-current=true]{border-color:var(--mint);color:var(--mint)}
+#modal .six-chapters [data-chapter^="dean-"] small{display:block;color:#a9dccc;font-size:17px;margin-top:3px}
+#modal .six-chapters button:is([data-chapter^="dean-"],[data-chapter^="attack-"]):last-child:nth-of-type(odd),
+#modal .six-chapters :is([data-chapter=final],[data-chapter=center],[data-chapter=nameless]){grid-column:1/-1}
+#modal .six-chapters input{
+  margin-top:6px;padding:8px 12px;min-width:0;width:100%;min-height:44px;font:20px var(--farm-pixel);
+  color:#fff2cf;background:#11292a;border:1px solid #87a388;border-radius:5px;user-select:text;
+}
+#modal .six-chapters input::placeholder{color:#c4d7bd}
 /* Keep both Jasons on the last row when the rest of Recordings has an odd count. */
-#modal .six-chapters [data-chapter^="listen-"]:nth-last-child(3):nth-child(odd){
+#modal .six-chapters:not([data-filtered]) [data-chapter^="listen-"]:nth-last-child(3):nth-of-type(odd){
   grid-column:1/-1;justify-self:center;width:calc(50% - 4px)
 }
-#modal .six-admin [data-begin]{color:#ffceb7;background:transparent;border-color:#9f8176;box-shadow:none}
+#modal .six-admin [data-begin]{width:100%;color:#ffceb7;background:transparent;border-color:#9f8176;box-shadow:none}
+@media(min-width:620px),(orientation:landscape) and (max-height:510px){
+  #modal #farm-game .six-replay{
+    grid-template-columns:minmax(196px,34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);
+  }
+  #modal .six-replay-top{grid-column:1/-1}
+  #modal .six-sections{overflow:auto;overscroll-behavior:contain}
+  #modal .six-replay-list{border:0;border-left:2px solid #77916d;padding-left:12px}
+}
 #modal .six-game [data-outside] {padding:clamp(18px,6vh,48px) 20px;background:#112333;gap:16px}
 #modal .six-game [data-outside] input:not([hidden]) {width:100%;padding:12px;border:2px solid #f8d088;font:20px/1.3 var(--farm-pixel);user-select:text;background:#ffedc3;color:#251f35}
 #modal .six-game [data-outside] canvas {width:min(100%,336px);height:auto;align-self:center;border:6px solid #fff4d7}

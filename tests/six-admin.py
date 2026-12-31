@@ -79,6 +79,7 @@ def run(browser):
     replay()
     p.get_by_role("button",name="Bosses",exact=True).tap()
     p.locator('[data-chapter=final]').tap()
+    p.clock.fast_forward(350)  # The confirmation may overlap the previous tap.
     p.locator('.six-confirm [data-accept]').tap()
     assert p.evaluate("mode()") == "stretch"
     p.clock.run_for(3400)
@@ -115,6 +116,53 @@ def run(browser):
     p.locator('.six-confirm [data-accept]').tap()
     replay()
     assert p.locator('.six-sections [aria-pressed=true]').inner_text() == 'College'
+    # Categories and Resume remain accessible while scrolling long lists.
+    p.get_by_role('button', name='Recordings', exact=True).tap()
+    p.get_by_label('Find a recording').fill('mullis')
+    assert p.locator('[data-chapter^="listen-"]:visible').all_text_contents() == ['Jason Mullis']
+    p.get_by_label('Find a recording').fill('')
+    p.locator('[data-chapter=listen-pearson]').scroll_into_view_if_needed()
+    for width, height in [(320, 568), (844, 390), (390, 844)]:
+        p.set_viewport_size({'width': width, 'height': height})
+        p.clock.run_for(64)
+        assert p.evaluate("""() => {
+            const panel=modal.querySelector('.six-replay');
+            return panel.scrollWidth<=panel.clientWidth&&
+                [...panel.querySelectorAll('.six-sections button,.six-primary')].every(b=>{
+                    const r=b.getBoundingClientRect();
+                    return r.top>=0&&r.bottom<=innerHeight&&r.height>=44;
+                });
+        }""")
+    # The intro and actual battle are separate jumps. Neither touches the save.
+    p.evaluate("""() => {
+        const start=FarmSixFinal.start;
+        window.fights=[];
+        FarmSixFinal.start=args=>{
+            fights.push(args.preview||'battle');
+            return start(args);
+        };
+    }""")
+    def jump(tab, stage):
+        p.locator('.six-sections').get_by_role('button', name=tab, exact=True).tap()
+        p.locator('[data-chapter="'+stage+'"]').tap()
+        p.clock.fast_forward(350)
+        p.locator('.six-confirm [data-accept]').tap()
+        p.clock.run_for(64)
+        assert p.evaluate('saveData()') == saved
+        replay()
+        assert p.locator('.six-sections [aria-pressed=true]').inner_text() == tab
+
+    jump('Bosses', 'wing')
+    assert p.evaluate('fights') == []
+    jump('Bosses', 'netanyahu')
+    assert p.evaluate('fights') == ['battle']
+    jump('Campus bosses', 'dean-boone')
+    assert p.evaluate('mode()') == 'college'
+    previews = p.evaluate('(FarmSixFinal.previews||[]).map(([id])=>id)')
+    if previews:
+        assert p.locator('[data-chapter^="attack-"]').count() == len(previews)
+        jump('Attacks', 'attack-'+previews[-1])
+        assert p.evaluate('fights.at(-1)') == previews[-1]
     p.locator('.six-admin .six-primary').tap()
     p.evaluate("pick('[data-exit]');pick('.six-confirm [data-accept]')")
     p.clock.run_for(48)

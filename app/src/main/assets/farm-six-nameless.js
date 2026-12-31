@@ -270,7 +270,7 @@ window.FarmSixNameless=(()=>{
       // A chosen walking lead takes the first turn, without moving or
       // replacing any of the eight recordings in the save.
       const order=playable(s.lead)?[s.lead,...party.filter(id=>id!==s.lead)]:party;
-      battle=FarmSixFinal.start({...args,party:order,
+      battle=FarmSixFinal.start({...args,party:order,preview:rehearsal?s.preview:null,
         win(){
           battle=null;s.step=5;checkpoint();finish();
         },
@@ -476,7 +476,7 @@ window.FarmSixNameless=(()=>{
     if(s.step===5)finish();
     else if(s.step===2&&rehearsal&&!s.xy){
       walk.stop();s.xy=[506,261];build();connect();
-    }else if(s.step===4&&rehearsal&&!s.xy)reveal();
+    }else if(s.step===4&&rehearsal&&!s.xy)s.direct?launch():reveal();
     else if(!s.intro&&s.step===0){
       score.cue('hall');say(intro,()=>{s.intro=true;checkpoint();resume();});
     }else resume();
