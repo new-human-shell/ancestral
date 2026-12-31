@@ -184,7 +184,7 @@ window.FarmSunrise=(()=>{
       node(reply,'strong','',friend);node(reply,'span','',text);
     }
     const sun=entry(20,'Sunday');
-    node(sun,'p','folio-text','CIA’s a good egg.\nP.S. I’m alive.');
+    node(sun,'p','folio-text','Sia’s a good egg.\nP.S. I’m alive.');
     const cover=art(sun,'acting',160,120);cover.setAttribute('role','img');
     cover.setAttribute('aria-label','This Is Acting. Rainbow tears run down a girl’s cheeks.');
     const mon=entry(21);
@@ -203,7 +203,12 @@ window.FarmSunrise=(()=>{
     node(head,'p','folio-status','I’m fucking dead.');
     const next=button(head,'folio-next','Continued on new profile ›',()=>{});next.dataset.person='jason';
     const index=node(article,'div','folio-contents');
-    node(index,'h4','','Posts · 2017');
+    const heading=node(index,'div','folio-order');
+    node(heading,'h4','','Posts · 2017');
+    const sort=node(heading,'select','');
+    sort.setAttribute('aria-label','Post order');
+    sort.add(new Option('Newest first','newest'));
+    sort.add(new Option('Oldest first','oldest'));
     const menu=node(index,'div','folio-shortcuts');
     const feed=node(article,'div','folio-feed');
     const link=encyclopedia(shell,article);
@@ -211,13 +216,19 @@ window.FarmSunrise=(()=>{
       const target=el.getBoundingClientRect(),box=shell.getBoundingClientRect();
       shell.scrollTop+=target.top-box.top-shell.querySelector('nav').offsetHeight-5;
     };
+    // Dates belong to the post, not its position on screen. Move the same
+    // cards so the calendar, translations and eclipse keep their state.
     [...FarmPalimpsest].reverse().forEach((pair,i)=>post(feed,pair,i,jump));
-    const aug=lastWeek(feed,link);
-    button(menu,'','First post',()=>jump(feed.firstElementChild));
-    button(menu,'','August 17–21',()=>jump(aug));
+    const august=lastWeek(feed,link);
+    const chronological=[...feed.children],eclipse=chronological.at(-1);
+    const order=()=>feed.replaceChildren(...(sort.value==='newest'?[...chronological].reverse():chronological));
+    sort.onchange=order;
+    order();
+    button(menu,'','First post',()=>jump(chronological[0]));
+    button(menu,'','August 17–21',()=>jump(sort.value==='newest'?eclipse:august));
     node(index,'small','','Tap a date with a question mark. Keep going.');
     const end=node(article,'div','folio-shortcuts');
-    button(end,'','First post',()=>jump(feed.firstElementChild));
+    button(end,'','Back to top',()=>jump(index));
     button(end,'','New profile ›',()=>{}).dataset.person='jason';
   }
   return {id,image,current,mount};

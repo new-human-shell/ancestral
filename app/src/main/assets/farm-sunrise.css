@@ -14,6 +14,8 @@
   font:16px/1.42 system-ui,sans-serif;color:#20344e;overflow-wrap:anywhere;
 }
 #modal .faces-app .folio-current{padding-block:5px}
+#modal .faces-app .folio-order{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+#modal .faces-app .folio-order select{width:auto;min-height:44px;padding:5px;color:#205e96;background:#fff;border:1px solid var(--face-line);border-radius:6px;font:600 14px system-ui,sans-serif}
 #modal .faces-app .folio-start{display:flex;align-items:center;gap:4px;color:#466781;font-size:14px;flex-wrap:wrap}
 #modal .faces-app .folio-shortcuts{display:flex;justify-content:space-between;gap:8px;margin:6px 0 10px}
 #modal .faces-app article>.folio-shortcuts{margin:10px}

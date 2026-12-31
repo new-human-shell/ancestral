@@ -45,14 +45,14 @@ def run(browser):
     ids = ev('FarmPeople.ids')
     assert set(ids)==set(ev("[...FarmSixCollegeGrid.core,...FarmSixCollegeGrid.guests]"))
     pages = ev('FarmFaces.pages()')
-    assert pages[0] == ['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
-        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','gpt','jarrod','yhwh']
+    assert pages[0] == ['jason','jason-2017','ramya','mei','luna','susie','mark','scott','sheila','helen',
+        'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']
     assert len(set(sum(pages, []))) == len(sum(pages, []))
-    assert set(sum(pages, [])) == set(ev('FarmPeople.facesIds')) | {'jason-2017'}
+    assert set(sum(pages, [])) == (set(ev('FarmPeople.facesIds')) - {'joseph-ledoux','amy-silvers'}) | {'jason-2017'}
     assert {'jim','jerry','abbey','chris','hayes','taylor','satish','roopa'} <= set(pages[1])
     # Recovered acquaintances are album-only; no travel or gameplay permissions.
-    recovered = {'joel-thurston','yoni-nazarathy','joseph-ledoux','leslie-zebrasky','mick-schubert',
-        'amy-silvers','jenni-meyer','lauren-kinsley','monique-sullivan','chris-topher',
+    recovered = {'joel-thurston','yoni-nazarathy','leslie-zebrasky','mick-schubert',
+        'jenni-meyer','lauren-kinsley','monique-sullivan','chris-topher',
         'michael-snyder','yury-kiselev','cleo-german','jeff-canady','breezy-meyer','jeffery-camalick'}
     assert recovered <= set(pages[1] + pages[2])
     assert not recovered.intersection(ids)
@@ -67,15 +67,46 @@ def run(browser):
     assert {'jason','ramya','mei','luna','gpt','yhwh','jarrod'} <= set(ids)
     assert ev("Array.from(modal.querySelectorAll('.faces-list img')).every(i=>i.naturalWidth>=40)")
     snap('list')
+    assert ev("FarmAlbumPortraits.appearance('beth').glasses===11 && FarmAlbumPortraits.appearance('beth').hair===9")
+    for who in ['beth','mandi','satish','brian','janelle-keller','nash','chris','eileen']:
+        if who in pages[1]:
+            tap('[data-face-page="1"]')
+        tap('[data-person="'+who+'"]')
+        snap(who)
+        tap('[data-faces-all]')
+    tap('[data-person="jason-2017"]')
+    interests = p.locator('.faces-fact').filter(has_text='Interests').locator('span').inner_text()
+    assert interests == 'Physics, Mathematics, Philosophy'
+    tap('[data-faces-all]')
+    assert ev("""()=>{
+      const actor=FarmFaces.castForInvites(), faces=FarmFaces.portraits();
+      const t={...FarmDay.time(),month:11,day:28,minutes:720};
+      const family=[['mei-mother','mother','beijing'],['mei-father','father','beijing'],
+                    ['satish','satish','hyderabad'],['roopa','roopa','hyderabad']];
+      return family.every(([id,key,city])=>{
+        const person=FarmFamilyHistory.people(city+'-home',t).find(p=>p.historyId===key);
+        return actor(id).id===person.id && faces(id).includes(AvatarMaker.image(person.appearance));
+      }) && actor('satish').appearance.hat===0 && actor('satish').appearance.hair===2 &&
+           actor('satish').appearance.glasses===2 && actor('janelle-keller').appearance.glasses===0 &&
+           actor('chris').appearance.hair===2 && actor('mandi').appearance.faceShape===5;
+    }""")
     tap('[data-person=yhwh]')
     assert p.locator('[data-profile=yhwh] section').all_inner_texts() == ['Education\nWhat?']
     snap('yahweh')
     tap('[data-faces-all]')
-    for key in ['gpt', 'luna']:
+    for key,school in [('gpt','Self-educated'),('luna','The End of Education')]:
         tap(f'[data-person="{key}"]')
-        assert 'The End of Education' in body() and '· story' not in body()
+        assert school in body() and '· story' not in body()
         tap('[data-faces-all]')
     field=p.get_by_role('searchbox')
+    for query in ['Joseph LeDoux','Amy Steinkraus Silvers']:
+        field.fill(query)
+        assert p.locator('.faces-list button').count() == 0
+    field.fill('钟立民')
+    tap('[data-person=mei-mother]')
+    assert 'Beijing, China' in body()
+    snap('beijing')
+    tap('[data-faces-all]')
     for query in ['Kite','Yucheng Sun','孙语筝']:
         field.fill(query)
         assert p.locator('.faces-list [data-person=kite] span').inner_text() == 'Yucheng Sun'
@@ -92,7 +123,6 @@ def run(browser):
     tap('[data-person=nash]')
     assert p.locator('[data-person=hayes] span').inner_text() == 'Baby Hayes'
     tap('[data-faces-all]')
-    field=p.get_by_role('searchbox')
     field.fill('Jason')
     assert p.locator('.faces-list button').count() >= 2
     tap('[data-person=jason]')

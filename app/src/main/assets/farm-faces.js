@@ -2,7 +2,9 @@
    A name, a look-alike or a shared device never links a phone number. */
 'use strict';
 window.FarmFaces=(()=>{
-  const {profile,facesIds:ids}=FarmPeople;
+  const {profile}=FarmPeople;
+  // Hiding a page in this album must not remove a person from a saved game or an invitation.
+  const ids=FarmPeople.facesIds.filter(id=>!['joseph-ledoux','amy-silvers'].includes(id));
   const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
   function date(n){
     if(!n)return '';
@@ -23,11 +25,11 @@ window.FarmFaces=(()=>{
       education:j.education,study:j.study,interests:j.interests}:profile(id);
   }
   const label=id=>valid(id)?(id==='brian'?entry(id).full:id==='cynthia-clegg'?name(entry(id)):short(entry(id))):id;
-  const featured=Object.freeze(['jason','ramya','mei','luna','susie','mark','scott','sheila','helen',
-    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','gpt','jarrod','yhwh']);
+  const featured=Object.freeze(['jason',archive,'ramya','mei','luna','susie','mark','scott','sheila','helen',
+    'cynthia-clegg','beth','gage','campbell','nash','brian','janelle-keller','jeff-keller','jarrod','gpt','yhwh']);
   // Only confirmed family links. Never group people by a matching surname.
   function pages(){
-    const first=featured.filter(id=>ids.includes(id));
+    const first=featured.filter(valid);
     const parents=id=>profile(id)?.parents||[];
     const partners=id=>[profile(id)?.spouse,...profile(id)?.partners||[]].filter(Boolean);
     const direct=(a,b)=>partners(a).includes(b)||partners(b).includes(a)||
@@ -41,7 +43,7 @@ window.FarmFaces=(()=>{
     const recurring=new Set(['judy','mandi','sarah','jing','kite',
       'mullis','pearson','katharine','rob','samia','eileen','stephen','jeff-canady']);
     const second=order(ids.filter(id=>!first.includes(id)&&(recurring.has(id)||first.some(a=>direct(a,id)))));
-    const third=order([...ids.filter(id=>!first.includes(id)&&!second.includes(id)),archive]);
+    const third=order(ids.filter(id=>!first.includes(id)&&!second.includes(id)));
     return [first,second,third];
   }
   function birthday(p){
@@ -64,13 +66,15 @@ window.FarmFaces=(()=>{
     const rooms={
       'briar-cabin':{beth:'briar-beth',jerry:'briar-jerry',chris:'briar-chris'},
       'bodega-house':{eileen:'eileen',jim:'jim'},grandma:{helen:'grandma'},
-      'neighbor-scott':{scott:'neighbor-scott',sheila:'neighbor-sheila'}
+      'neighbor-scott':{scott:'neighbor-scott',sheila:'neighbor-sheila'},
+      'beijing-home':{'mei-mother':'history:mother','mei-father':'history:father'},
+      'hyderabad-home':{satish:'history:satish',roopa:'history:roopa'}
     };
     for(const [place,keys] of Object.entries(rooms)){
       const when=place==='bodega-house'?{...t,year:t.year-3}:t;
       const locals=FarmElsewhere.locals(place,when);
       for(const [id,key] of Object.entries(keys)){
-        const actor=locals.find(p=>p.id==='past:'+key);
+        const actor=locals.find(p=>p.id===key||p.id==='past:'+key);
         if(actor)actors.set(id,actor);
       }
     }
@@ -95,7 +99,7 @@ window.FarmFaces=(()=>{
         p={appearance:AvatarMaker.namedPreset(id,profile(id).portraitSex||(['jason','mark','scott'].includes(id)?'Male':'Female'))};
       if(!p){
         const sex=profile(id).portraitSex||(['jeff-keller','stephen','mullis'].includes(id)?'Male':'Female');
-        p={appearance:AvatarMaker.preset(ids.indexOf(id)%8,sex)};
+        p={appearance:AvatarMaker.preset(FarmPeople.facesIds.indexOf(id)%8,sex)};
       }
       return p;
     };
@@ -211,7 +215,7 @@ window.FarmFaces=(()=>{
     const groups=pages(),all=groups.flat();
     const index=new Map(all.map(id=>{
       const p=entry(id);
-      const keys=[id===archive?'2017 old dead skull trumpet skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
+      const keys=[id===archive?'2017 old dead skull doot trumpet Mr Skeleton Mr Skelton eclipse':null,name(p),short(p),p.full,p.native,p.formerly,p.aliases,p.from,p.home?.place,p.school,p.affiliation,
         id==='katharine'?'Catherine Katherine':null,p.lived,p.highSchool,p.education,p.study?.school,p.study?.major,p.major,p.interests,p.work,p.jobs,p.pets];
       return [id,norm(keys.flat(2).filter(Boolean).join(' '))];
     }));

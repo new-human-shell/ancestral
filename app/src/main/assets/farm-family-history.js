@@ -55,7 +55,7 @@ window.FarmFamilyHistory=(()=>{
   const portraits={
     father:['梅松林','Male',1964,2,'#e7ac81',2,'#347186',3],
     mother:['钟立民','Female',1967,6,'#edb583',9,'#b74254',0],
-    satish:['Satish','Male',1969,8,'#c17f59',3,'#538fb5',2],
+    satish:['Satish','Male',1969,8,'#c17f59',2,'#538fb5',2],
     roopa:['Roopa','Female',1973,11,'#cf906b',10,'#be3e67',0],
     uncle:['Uncle','Male',1968,5,'#a76142',1,'#718854',4],
     aunt:['Auntie','Female',1970,9,'#b96d52',8,'#83529b',0],
@@ -74,7 +74,7 @@ window.FarmFamilyHistory=(()=>{
     }
     if(name==='Roopa'&&a.sex==='Female'&&a.skin==='#bd7956'&&a.eyeShape===9&&a.hair===10&&a.detail===5)
       return {...a,skin:portraits.roopa[4]};
-    if(name==='Satish'&&a.sex==='Male'&&a.skin==='#af6946'&&a.eyeShape===4&&a.hair===3&&a.faceShape===5)
+    if(name==='Satish'&&a.sex==='Male'&&a.skin==='#af6946'&&a.eyeShape===4&&[2,3].includes(a.hair)&&a.faceShape===5)
       return {...a,skin:portraits.satish[4]};
     return a;
   }

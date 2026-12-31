@@ -6,11 +6,11 @@
 window.FarmPeople=(()=>{
   const texas={city:'austin',place:'Pflugerville, TX'};
   const profiles={
-    jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy','Music'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
+    jason:{first:'Jason',family:'Wilkes',born:19870114,home:texas,from:'Wilmington, NC',interests:['Physics','Mathematics','Philosophy'],work:['Tilt · school years','Author of Burn Math Class'],parents:['scott','susie'],partners:['mei','ramya'],
       education:[['Winter Park Elementary'],['Roland Grise Middle School'],['John T. Hoggard High School',2005],['Appalachian State University'],['University of Alberta · Winter term',2010],['UC Santa Barbara · Graduate school',2015]],
       study:{city:'boone',school:'Appalachian State University',major:'Physics, mathematics and philosophy',start:2005,end:2009}},
     luna:{first:'Luna',family:'Wilkes',born:20230623,home:texas,parents:['jason','mei','ramya'],education:[['Preschool · Pflugerville']],interests:['ABC House','Building with blocks'],school:'The End of Education'},
-    gpt:{first:'GPT',school:'The End of Education'},
+    gpt:{first:'GPT',school:'Self-educated'},
     yhwh:{first:'Yahweh',school:'What?'},
     helen:{first:'Helen',family:'Mahan',born:19361008,home:{city:'charlotte',place:'Briarwood Farm, Waxhaw'},former:['jim']},
     scott:{first:'Scott',family:'Wilkes',born:19570315,home:{city:'wilmington',place:'Wilmington, NC'},from:'Alexandria, VA',spouse:'sheila',former:['susie']},
@@ -81,7 +81,7 @@ window.FarmPeople=(()=>{
     satish:{first:'Satish',portraitSex:'Male'},
     roopa:{first:'Roopa'},
     'mei-father':{first:'梅松林',portraitSex:'Male'},
-    'mei-mother':{first:'钟立民'},
+    'mei-mother':{first:'钟立民',home:{city:'beijing',place:'Beijing, China'}},
     'joel-thurston':{first:'Joel',family:'Thurston',birthday:[8,16],school:'UC Santa Barbara',work:['University of Placeholder'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#3b352e',facial:1,glasses:2,expression:1,skin:'#eac2a1'}},
     'yoni-nazarathy':{first:'Yoni',family:'Nazarathy',born:19740222,spouse:'Miriam Redding',highSchool:'Gunn High School',work:['One on Epsilon'],portraitSex:'Male',portraitLook:{hair:2,hairColor:'#594035',faceShape:5,expression:2}},
     'joseph-ledoux':{first:'Joseph',family:'LeDoux',birthday:[12,7],education:[['Eunice High School',1967]],work:['The Amygdaloids & So We Are'],site:'amygdaloids.com',portraitMissing:true},

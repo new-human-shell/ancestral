@@ -59,6 +59,18 @@ def run(browser):
     snap('current')
     tap('[data-person="jason-2017"]')
 
+    feed = archive.locator('.folio-feed')
+    order = archive.get_by_label('Post order')
+    assert order.input_value() == 'newest'
+    assert feed.locator(':scope > :first-child').get_attribute('data-august') == '21'
+    assert feed.locator(':scope > :last-child').get_attribute('data-post') == '0'
+    assert feed.locator('[data-august="20"] .folio-text').inner_text() == 'Sia’s a good egg.\nP.S. I’m alive.'
+    assert feed.locator('.faces-script').all_text_contents() == page.evaluate('FarmPalimpsest.map(p=>p[0])')
+    items = "el=>Array.from(el.children,p=>p.dataset.august?'aug-'+p.dataset.august:p.dataset.post)"
+    newest = feed.evaluate(items)
+    assert newest == ['aug-21','aug-20','aug-18','aug-17'] + [str(i) for i in reversed(range(50))]
+    tap('.folio-contents .folio-shortcuts button:last-child')
+    snap('newest')
     pairs = page.evaluate('[...FarmPalimpsest].reverse()')
     assert len(pairs) == archive.locator('[data-post]').count() == 50
     assert pairs[-1] == ['愛 爾 enemy.', 'Love your enemy.']
@@ -121,6 +133,10 @@ def run(browser):
     assert stamp.inner_text() == 'January 14, 2017?'
     assert not sun.count() and first.locator('.faces-script').text_content() == pairs[0][0]
 
+    order.select_option('oldest')
+    assert feed.evaluate(items) == newest[::-1]
+    assert first.locator('[data-cycle]').inner_text() == 'January 14, 2017?'
+    assert last.locator('.faces-script').text_content() == pairs[-1][1]
     tap('.folio-contents .folio-shortcuts button:last-child')
     assert archive.locator('[data-august]').evaluate_all(
         'els=>els.map(el=>+el.dataset.august)') == [17, 18, 20, 21]

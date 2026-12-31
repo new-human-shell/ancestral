@@ -72,9 +72,9 @@ with sync_playwright() as w:
       ok(bolt(.42,true)===0&&bolt(.64,true)===0,'reduced-motion lightning persists');
 
       const tiers=FarmFaces.pages();
-      ok(tiers[0].join(',')==='jason,ramya,mei,luna,susie,mark,scott,sheila,helen,cynthia-clegg,beth,gage,campbell,nash,brian,janelle-keller,jeff-keller,gpt,jarrod,yhwh','main page order');
+      ok(tiers[0].join(',')==='jason,jason-2017,ramya,mei,luna,susie,mark,scott,sheila,helen,cynthia-clegg,beth,gage,campbell,nash,brian,janelle-keller,jeff-keller,jarrod,gpt,yhwh','main page order');
       ok(tiers.flat().length===new Set(tiers.flat()).size,'duplicate profiles');
-      ok(tiers.flat().length===FarmPeople.facesIds.length+1,'missing Face');
+      ok(tiers.flat().length===FarmPeople.facesIds.filter(id=>!['joseph-ledoux','amy-silvers'].includes(id)).length+1,'missing Face');
       for(const id of ['jim','jerry','abbey','chris','hayes','taylor','satish','roopa','judy','mandi'])ok(tiers[1].includes(id),'page 2 '+id);
       const portraits=['helen','beth','abbey','jim'].map(FarmAlbumPortraits.image);
       ok(portraits.every(v=>v.startsWith('data:image/png;'))&&new Set(portraits).size===4,'individual corrected portraits');
@@ -82,13 +82,13 @@ with sync_playwright() as w:
       FarmSunrise.mount(shell,article);
       const posts=[...article.querySelectorAll('.folio-feed > div')],mixed=posts.filter(x=>x.hasAttribute('data-post'));
       ok(posts.length===54&&mixed.length===50,'archive post count');
-      [...FarmPalimpsest].reverse().forEach((pair,i)=>{
+      FarmPalimpsest.forEach((pair,i)=>{
         ok(mixed[i].querySelector('.faces-script').textContent===pair[0],'relative reverse order '+i);
         mixed[i].querySelector('.folio-translate').click();
         ok(mixed[i].querySelector('.faces-script').textContent===pair[1],'translation '+i);
       });
-      ok(posts.slice(-4).map(p=>p.dataset.august).join(',')==='17,18,20,21','end of archive order');
-      ok(posts.at(-1).querySelector('.folio-cutting')&&/eclipse/i.test(posts.at(-1).innerText)&&posts.at(-1).innerText.includes('Sunrise, 0x00 P.A.'),'final eclipse post');
+      ok(posts.slice(0,4).map(p=>p.dataset.august).join(',')==='21,20,18,17','start of archive order');
+      ok(posts[0].querySelector('.folio-cutting')&&/eclipse/i.test(posts[0].innerText)&&posts[0].innerText.includes('Sunrise, 0x00 P.A.'),'final eclipse post');
     }""")
     # Inspect the standalone backstage margin source (full traversal is
     # part of the existing quest integration suite).
@@ -96,5 +96,5 @@ with sync_playwright() as w:
     margin=backstage.split('function margins(){',1)[1].split('function ',1)[0]
     assert 'FarmWeather.drawCloud(d,176,y,' in margin
     assert not errors,errors
-    print('PASS canonical cloud pixels, Face and cast portraits, moving humanoid, brief/no-reduced-motion lightning, tiers, 50 reversed posts, final eclipse')
+    print('PASS canonical cloud pixels, Face and cast portraits, moving humanoid, brief/no-reduced-motion lightning, tiers, 54 newest-first posts, eclipse at top')
     b.close()
