@@ -520,10 +520,74 @@ window.FarmSixAscension=(()=>{
       }
       if(light<1)rect(c,0,0,w,h,'rgba(7,5,23,'+(1-light)+')');
     }
+    // The order on the reel belongs to the player. Every track lights a
+    // separate string. At the downbeat all eight converge on the same note.
+    function octet(c,w,h,t,shot){
+      const p=reduced ? .84 : shot.p||0,cx=w/2,cy=h*.48,u=min(w,h);
+      const hit=ease((p-.68)/.09),out=ease((p-.78)/.22);
+      const radius=u*(.345-hit*.045);
+      rect(c,0,0,w,h,blend(c.createLinearGradient(0,0,0,h),'#140c2a','#134459','#0b132f'));
+      glow(c,cx,cy,u*(.44+.55*hit),'#40c6b868');
+      for(let j=0;j<54;j++){
+        const a=j*2.4,r=((j*.693+t*.08)%1)*hypot(w,h)*.53;
+        if(r>radius)star(c,cx+cos(a)*r,cy+sin(a)*r,j%6?.9:2,ice);
+      }
+      c.save();c.translate(cx,cy);
+      for(let i=0;i<5;i++){
+        const a=t*.17+i*.14;
+        c.save();c.rotate(a);
+        oval(c,0,0,radius*(.81+i*.082),radius*(1.15-i*.085),i%2?'#ffce7080':'#99ebe58c',1);
+        c.restore();
+      }
+      const n=min(8,Math.floor(p*12)+1);
+      const xys=shot.octet.map((id,i)=>{
+        const a=TAU*(i/8-.25)+.046*sin(t*.82);
+        const x=radius*cos(a),y=radius*sin(a);
+        const lit=i<n,pulse=lit&&!reduced?1-sat(p*12-i):0;
+        if(lit){
+          line(c,x,y,0,0,i%2?gold:ice,1+2*pulse);
+          const at=ease((p*12-i)/1.2);
+          star(c,x*(1-at),y*(1-at),4,white);
+        }
+        return {id,i,x,y,lit,pulse};
+      });
+      const size=u*(.101+hit*.022);
+      glow(c,0,0,size*2.1,'#fff2b581');
+      oval(c,0,0,size,size,night);
+      oval(c,0,0,size,size,gold,2);
+      if(n===8)label(c,'LIVE',0,0,u*.064,white,size*1.64);
+      else label(c,'0'+n,0,0,u*.094,white);
+      for(const {id,i,x,y,lit,pulse} of xys){
+        const r=u*(.077+pulse*.016);
+        if(lit)glow(c,x,y,r*1.85,i%2?'#e8a245cb':'#75e5e3aa');
+        oval(c,x,y,r,r,lit?(id==='yhwh'?'#7290b1':'#1b2443'):'#18182b');
+        oval(c,x,y,r,r,lit?i%2?gold:ice:'#484265',lit?2:1);
+        c.save();c.globalAlpha=lit?1:.26;
+        drawActor(c,id,x,y+r*(id==='yhwh' ? 1 : .7)-pulse*4,t,r/18,lit?'cast':'idle','down');c.restore();
+      }
+      if(!reduced&&hit>0){
+        for(let i=0;i<3;i++){
+          const r=u*(.12+(p-.68)*2.35+i*.04);
+          oval(c,0,0,r,r,white,2*(1-out)+.2);
+        }
+      }
+      c.restore();
+      const gap=h/2-u*.42;
+      // On very short displays, put the text on the empty sides.
+      if(gap>=27){
+        banner(c,w,gap*.48,'ALL EIGHT',19);
+        label(c,shot.resolved?'−'+shot.hit+' HP':shot.voices[n-1],cx,h-gap*.55,21,gold,w-18);
+      }else{
+        const width=max(44,(w-u*.84)*.5-8);
+        label(c,'ALL EIGHT',width*.5+1,19,16,white,width);
+        label(c,shot.resolved?'−'+shot.hit+' HP':shot.voices[n-1],w-width*.5-1,h-22,17,gold,width);
+      }
+    }
     function arena(d,scene){
       frame(d,(c,w,h)=>{
         const {late,power,fall,shot,actors,attacker,ally,cast,hp,total,title,stage,adds,coins}=scene;
         const t=reduced?0:scene.time,unit=min(w,h),cx=w/2;
+        if(shot?.octet&&!shot.enemy)return octet(c,w,h,t,shot);
         if(fall>=.38)return sixOClock(c,w,h,t,reduced?1:fall);
         const p=shot?.p||0,spell=shot?.enemy,hit=shot?.hit&&shot.guard===spell;
         const impact=shot?.resolved&&!reduced?sin(PI*sat((p-(spell ? .78 : .54))/(spell ? .22 : .46))):0;

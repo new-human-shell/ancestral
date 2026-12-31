@@ -334,7 +334,7 @@ window.FarmSixWorld=(()=>{
       // A save in combat can request the rematch in start() itself.
       let pending;
       jam=game.start({d,controls,button,fx,score,state,deck,cast,heading,change:costume,save:checkpoint,riff:s.riff,
-        root,tracks:s.college?.tracks,canYahweh,drawHero:roomCast.draw,portrait:roomCast.portrait,sound:outside?.sound,real:outside?.real,outside,rehearsal,
+        root,tracks:s.college?.tracks,recordingBooks:s.college?.books,canYahweh,drawHero:roomCast.draw,portrait:roomCast.portrait,sound:outside?.sound,real:outside?.real,outside,rehearsal,
         fight:(...args)=>{if(jam)engage(...args);else pending=args;},
         done(){
           state.completed=true;checkpoint();leaveRoom();menu('event');then();

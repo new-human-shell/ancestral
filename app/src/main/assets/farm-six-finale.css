@@ -78,3 +78,10 @@
   box-shadow:inset 0 -3px #180e41;color:#fff2d6;min-height:44px;
   font:clamp(18px,5.7cqi,23px)/1.08 var(--farm-pixel);text-align:center
 }
+#modal .sb-panel[data-final-stage] button[data-octet]:enabled {
+  background:linear-gradient(#264558,#162942);border-color:#ffdc83;color:#ffdf8d;
+  box-shadow:inset 0 0 0 2px #226362,0 0 5px #ffd67399;
+}
+#modal .six-chapters button[data-chapter=octet] {
+  grid-column:1/-1;background:#183844;color:#ffdd91;border-color:#c39e67;
+}

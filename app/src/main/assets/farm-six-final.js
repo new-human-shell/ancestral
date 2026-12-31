@@ -61,10 +61,11 @@ window.FarmSixFinal=(()=>{
   ];
   const previews=acts[0].map(([key,name])=>[key,name]);
   const hpFor=phase=>phase===1?855:1012;
-  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,win,lose,preview,playback=false}){
+  function start({d,controls,button,heading,fx,score,portrait,drawHero,party,tracks,recordingBooks,win,lose,preview,playback=false}){
     const team=[...new Set(party)].filter(id=>Object.hasOwn(names,id));
     const calls=copies.filter(c=>team.includes(c.id)&&team.includes(c.friend));
-    const stageArt=FarmSixAscension.stage(d,drawHero,party),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const voices=[...new Set([...(tracks||[]),...team])].filter(id=>team.includes(id)).slice(0,8);
+    const stageArt=FarmSixAscension.stage(d,drawHero,voices),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const outro=reduced ? .7 : 3.6;
     const panel=document.createElement('section'),full=342;
     panel.className='sb-panel';controls.replaceChildren(panel);
@@ -74,17 +75,20 @@ window.FarmSixFinal=(()=>{
     const lead=n=>team[(turn+n)%team.length];
 
     let coins=120,fee=0,demo=false,timingButton,paused=false,breakAt=0;
+    let played=false;
+    const complete=()=>!played&&voices.length===8&&phase===2&&saved===3;
+    const band=()=>({octet:voices,voices:voices.map(id=>names[id]),played:0});
     const adds={bailiff:0,typesetter:0},seen=new Set();
     const indexOf=key=>previews.findIndex(([id])=>id===key);
     function forecast(){
       const order=acts[phase-1],entry=order[rounds%order.length];
       const [key,name,base,who,line,reply,answer]=entry;
-      const heavy=base>50,repeat=(key==='mossad'||phase===2)&&previous&&previous!=='brace'&&!heavy;
+      const heavy=base>50,repeat=(key==='mossad'||phase===2)&&previous&&previous!=='brace'&&!(complete()&&previous==='double')&&!heavy;
       const damage=base+(adds.bailiff&&key!=='chains'?6:0);
       const tax=key==='academic'||key==='goyslop',steal=key==='theft'?min(40,coins):0;
       const warning=heavy?'Brace to counter':[
         repeat&&'Repeat '+previous+' +24',tax&&'Brace or lose 1 Bond',steal&&'Brace or lose '+steal+' G',
-        key==='elsevier'&&'Double costs 1 more',key==='bailiff'&&'Adds 6 per hit',key==='typesetter'&&'Publication fees'
+        key==='elsevier'&&!complete()&&'Double costs 1 more',key==='bailiff'&&'Adds 6 per hit',key==='typesetter'&&'Publication fees'
       ].filter(Boolean).join(' · ');
       return {key,name,damage,heavy,repeat,tax,steal,warning,who,line,reply,answer};
     }
@@ -95,6 +99,7 @@ window.FarmSixFinal=(()=>{
       return [
         ['strike','Strike','32 damage · +'+gain+' Bond',{damage:32,gain}],
         ['brace','Brace',threat.heavy?'Counter for '+(counter+(reduced?24:0))+' · +2':'Block · +2 Bond',{damage:threat.heavy?counter:0,gain:2}],
+        complete()?['double','All Eight','180 damage · 3 Bond',{damage:180,gain:-3,octet:true}]:
         ['double','Double',(108-bonus)+' damage · '+cost+' Bond'+(fee&&coins>=fee?' · '+fee+' G':''),{damage:108-bonus,gain:-cost}],
         ['mend','Mend','+'+mend+' HP · 2 Bond',{heal:mend,gain:-2}]
       ];
@@ -105,6 +110,7 @@ window.FarmSixFinal=(()=>{
     function add(host,key,label,tip,locked=false){
       const b=button(host,label,()=>execute(key));
       b.dataset.final=key;b.disabled=locked;
+      if(key==='double'&&complete())b.dataset.octet='';
       if(tip){
         const detail=document.createElement('span');detail.className='sb-tip';detail.textContent=tip;b.append(detail);
       }
@@ -129,6 +135,13 @@ window.FarmSixFinal=(()=>{
 
         const warning=threat.warning;
         info.textContent=stage==='action'?shot.note:threat.name+' · −'+threat.damage+' HP'+(warning?' · '+warning:'');
+        if(stage==='action'&&shot.octet&&!shot.enemy){
+          const line=document.createElement('div');line.className='sf-quote';
+          line.textContent='Jarrod  ·  “Dude, what key?”\nJason  ·  “Whichever one you’re in.”';
+          const skip=button(panel,'Skip animation',skipShot);skip.dataset.skipInvocation='octet';
+          panel.replaceChildren(status,info,line,skip);
+          return;
+        }
         if(stage==='action'&&shot.enemy){
           const box=document.createElement('div');box.className='sf-quote';
           const q=shot.threat;
@@ -158,7 +171,7 @@ window.FarmSixFinal=(()=>{
           passage.textContent=line;add(box,key,title);buttons[0].style.gridColumn='1 / -1';
         };
         if(stage==='preview'){
-          passage.textContent=quote(forecast());
+          passage.textContent=preview==='octet'?'Rescue all three friends in Playback. Spend 3 Bond to turn Double into All Eight once per fight.':quote(forecast());
           add(box,'again','Replay');add(box,'battle','Fight Netanyahu');
         }else if(stage==='offer')single('Netanyahu · “I have every note you two ever played. Go on. Ask him how the song starts.”','listen','Play it.');
         else if(stage==='copy'){
@@ -167,7 +180,7 @@ window.FarmSixFinal=(()=>{
           cast.options.forEach((label,i)=>add(box,'answer-'+i,label));
         }else if(stage==='loop')single(names[cast.id]+' · “'+cast.loop+'”   The tape clicks. Same words. Same breath.','retry','Try something new');
         else if(stage==='reply'){
-          single(names[cast.id]+' · “'+cast.reply+'”','back',names[cast.friend]+' · “'+cast.after+'”');
+          single(names[cast.id]+' · “'+cast.reply+'”'+(saved===2?'   All Eight is ready.':''),'back',names[cast.friend]+' · “'+cast.after+'”');
         }else if(stage==='won')single('The tape stops. A chair squeaks on the other end of the line.','finish','Pick up');
         else if(stage==='lost')single('The only voices left are on the tape.','regroup','Regroup');
       }
@@ -205,21 +218,27 @@ window.FarmSixFinal=(()=>{
       }
       if(stage!=='choice')return;
       const [,label,,m]=moves().find(item=>item[0]===key);
-      const threat=forecast(),mirror=threat.repeat&&previous===key;
+      const threat=forecast(),mirror=!m.octet&&threat.repeat&&previous===key;
       const who=lead(0),guard=key==='brace',partner=key==='double';
       const lost=guard?5:threat.damage+(mirror?24:0);
       const heal=min(full-hp,m.heal||0);
       const note=names[who]+(partner?' + '+names[lead(1)]:'')+' · '+label+
         (heal?' · +'+heal+' HP':guard?'': ' · −'+m.damage+' HP');
       shot={key,hit:m.damage||0,heal,guard,partner,lost,threat,mirror,note,at:time,enemy:false};
-      if(partner&&coins>=fee)coins-=fee;
-      fee=0;previous=key;served.add(who);
+      if(m.octet){
+        Object.assign(shot,band());shot.note='All Eight  ·  −180 HP';played=true;
+      }else if(partner&&coins>=fee)coins-=fee;
+      fee=0;previous=m.octet?null:key;served.add(who);
       bond=min(6,bond+m.gain);
       fx(guard?'guard':heal?'heal':partner?'cast':'hit');show('action');
     }
 
     function watch(){
       const threat=forecast();
+      if(preview==='octet'){
+        shot={key:'octet',...band(),threat,p:0,at:time,note:'All Eight · TEST',hit:180};
+        show('action');return;
+      }
       shot={key:'preview',threat,enemy:true,p:0,at:time,note:threat.name+' · TEST',lost:0,hit:0};
       show('action');
     }
@@ -246,7 +265,7 @@ window.FarmSixFinal=(()=>{
       fx('note',53);showBeat();
     }
     function skipShot(){
-      if(stage!=='action'||!shot?.enemy||paused)return;
+      if(stage!=='action'||!(shot?.enemy||shot?.octet)||paused||closed)return;
       fx('invocation',null);shot.skip=true;
     }
     function resolve(s){
@@ -281,9 +300,16 @@ window.FarmSixFinal=(()=>{
     function step(){
       if(stage!=='action')return;
       const s=shot,q=s.threat;
+      const ensemble=s.octet&&!s.enemy;
       const long=demo||!seen.has(q.key);
-      const span=reduced ? .5 : s.enemy?(long?FarmSixInvocations.duration(q.key)/1000:1.78):s.partner?1.19:.88;
+      const span=reduced ? .5 : s.enemy?(long?FarmSixInvocations.duration(q.key)/1000:1.78):ensemble?4:s.partner?1.19:.88;
       s.p=s.skip?1:clamp((time-s.at)/span);
+      if(ensemble&&!s.skip&&!reduced){
+        while(s.played<8&&s.p>=s.played/12){
+          const id=s.octet[s.played++];
+          fx(...FarmSixCollege.finalNote(id,recordingBooks?.[id]));
+        }
+      }
       if(s.enemy&&s.guard&&q.heavy){
         // The window is generous even on a repeat. Reduced motion uses
         // the same bonus without asking for a precisely timed second tap.
@@ -295,7 +321,8 @@ window.FarmSixFinal=(()=>{
         if(s.p>=.24&&!s.wind){s.wind=true;fx('invocation',q.key,0);}
         if(s.p>=.57&&!s.chord){s.chord=true;fx('invocation',q.key,1);}
       }
-      if(s.p>=(s.enemy ? .78 : .54)&&!s.resolved){
+      if(s.p>=(s.enemy||ensemble ? .78 : .54)&&!s.resolved){
+        if(ensemble&&!s.skip)fx('octet-hit');
         if(s.enemy&&!s.skip){
           fx('invocation',q.key,2);
           if(s.guard)fx('guard');
@@ -305,6 +332,7 @@ window.FarmSixFinal=(()=>{
       if(s.p<1)return;
       if(demo){shot=null;show('preview');return;}
       if(!s.enemy&&enemy){
+        delete s.octet;s.skip=false;
         s.p=0;s.open=1;s.at=time;s.resolved=false;s.enemy=true;
         s.note=(s.guard&&s.hit?'Counter · −'+s.hit+' HP':q.name)+(s.mirror&&!s.guard?' · Repeated':'')+
           ' · Party −'+s.lost+' HP'+(!s.guard&&q.steal?' · −'+q.steal+' G':'');
@@ -333,7 +361,7 @@ window.FarmSixFinal=(()=>{
     }
     function input(key){
       if(closed||key==='back')return false;
-      if(stage==='action'&&key==='ok'&&shot?.enemy&&shot.p>.08){
+      if(stage==='action'&&key==='ok'&&(shot?.enemy||shot?.octet)&&shot.p>.08){
         if(timingButton&&!shot.resolved)answerBeat();else skipShot();
         return true;
       }
@@ -353,6 +381,7 @@ window.FarmSixFinal=(()=>{
 
     function render(){
       const s=stage==='action'?shot:
+        stage==='preview'&&preview==='octet'?{...band(),p:.74}:
         stage==='preview'&&reduced?{enemy:true,threat:forecast(),p:.6}:null;
       const fall=stage==='fade'?clamp((time-shot.at)/outro):stage==='won'?1:0;
       const actors=cast?[cast.friend,cast.id,...team.filter(id=>id!==cast.friend&&id!==cast.id).slice(0,5)]:
@@ -362,6 +391,7 @@ window.FarmSixFinal=(()=>{
       const order=actors.length===7?[5,3,1,0,2,4,6]:actors.map((_,i)=>i);
       const title=cast?names[cast.id]+(stage==='reply'?'  ·  Live':'  ·  Recording'):
         stage==='offer'?'Side B   /   Track 09':stage==='lost'?'No answer':fall?'Still here':
+        complete()?'All Eight  ·  '+(bond>=3?'Ready':'Build 3 Bond'):
         fee?'Double · '+(coins>=fee?'20 G fee':'−32 damage')+' this turn':
         names[lead(0)]+'   +   '+names[lead(1)]+'    ·    '+team.length+' together';
       stageArt.arena(d,{time,late:phase===2,power:!reduced&&s?.enemy?sin(PI*(s.p||0)):0,
@@ -387,12 +417,14 @@ window.FarmSixFinal=(()=>{
     }
     function stop(){closed=true;fx('invocation',null);stageArt.stop();panel.remove();}
     heading('Netanyahu','I  ·  The ninth track');
-    if(indexOf(preview)!==-1){
+    if(preview==='octet'){
+      demo=true;heading('The band','All Eight');watch();
+    }else if(indexOf(preview)!==-1){
       demo=true;rounds=indexOf(preview);heading('Invocations',forecast().name);watch();
     }else if(playback)flipTape();
     else menu();
     return {draw,input,stop,skipShot,inspect:()=>({phase,stage,hp,enemy,bond,turn,served:[...served],
-      coins,fee,adds:{...adds},saved,missing:cast?.id,threat:forecast(),last:previous,lead:lead(0)})};
+      coins,fee,adds:{...adds},saved,played,missing:cast?.id,threat:forecast(),last:previous,lead:lead(0)})};
   }
   return {start,previews};
 })();

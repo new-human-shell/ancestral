@@ -412,6 +412,10 @@ window.FarmSixSynth=(()=>{
           dust(out,at+delay,.043,i%2?1540:3430,.52);
         }
         dust(out,at,.46,230,.61);fx('bass',41,.77,.2,29);break;
+      case 'octet-hit':
+        dust(out,at,.27,3200,.22);fx('bass',45,.53,.31,33);
+        for(const n of [45,52,57,64,69,76])fx('guitar',n,.86,.115,n,(n-45)*.002);
+        fx('bell',81,1.2,.13,81,.08);break;
       case 'tape-stop':
         dust(out,at,.11,1950,.31);fx('bass',44,.51,.27,19);
         fx('sine',71,.24,.12,36);dust(out,at+.14,.03,670,.26);break;

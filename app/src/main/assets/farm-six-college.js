@@ -209,6 +209,14 @@ window.FarmSixCollege=(()=>{
     const take=book?.sample?.length===pattern.length?book.sample:pattern;
     return [...(id==='brian'?take.slice(0,2):take)].map(n=>soundOf(id,a,b,n));
   }
+  // Play the last note on each sleeve. The Void coda includes the
+  // child's own choice. No microphone data or contact notes are read.
+  function finalNote(id,book){
+    if(!routes[id])return ['note',64];
+    const take=routes[id].void&&!book?.rung?.length?FarmSixVoid.sample(id):book;
+    const [voice,pitch]=lastBar(id,take).at(-1)||[];
+    return Number.isFinite(pitch)?[voice,pitch]:['note',64];
+  }
   const taps=[3,6,12,8]; // which of the four adjacent studio channels each switch flips
   function start(args){
     const {controls,button,fx,score,state:s,save,fight,change,done,leave,deck,heading,real,sound}=args;
@@ -767,6 +775,6 @@ window.FarmSixCollege=(()=>{
       termCount:route.terms?.length||4,
       undated:!route.start,void:!!route.void};
   }
-  return {start,recording,sleeves,deans,deanRoute,deanStudents};
+  return {start,recording,finalNote,sleeves,deans,deanRoute,deanStudents};
 })();
 

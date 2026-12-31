@@ -16,6 +16,9 @@ CASES = {
     'farm-gpt': 'farm-gpt.*',
     'abc-yard': 'abc-yard.* abc-everly.js abc-dress.* abc-garden.* abc-music.* abc-picnic.*',
     'six-real-ui': 'farm-six-world.js farm-six-quest.js farm-six-story.js',
+    'six-deans': 'farm-six-deans.js farm-six-guests.js farm-six-college.js',
+    'six-octet': 'farm-six-ascension.js farm-six-final.js farm-six-college.js',
+    'six-score-sync': 'farm-six-music.js farm-six-nameless.js farm-six-ascension.js',
     'six-duet': 'farm-six-duet.*',
 }
 

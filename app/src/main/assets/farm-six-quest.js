@@ -193,7 +193,7 @@ window.FarmSixQuest=(()=>{
       ['officer','Campus Officer'],['principal','Vice Principal'],['trainer','Miss Trainer'],
       ['registrar','Registrar'],['storm','The black cloud'],['lastcall','Last Call'],['final','Modernity']]],
     ...(deans.length?[['Campus bosses',deans.map(([id,label])=>['dean-'+id,label])]]:[]),
-    ...(attacks.length?[['Attacks',attacks.map(([id,label])=>['attack-'+id,label])]]:[]),
+    ...(attacks.length?[['Attacks',[...attacks.map(([id,label])=>['attack-'+id,label]),['octet','All Eight']]]]:[]),
     ['Recordings',FarmSixCollege.sleeves.map(([id,name])=>['listen-'+id,name])]
   ];
   let active;
@@ -607,7 +607,7 @@ window.FarmSixQuest=(()=>{
         college:'Routes',board:'The tape deck',nameless:'Side B',
         netanyahu:'Final battle',officer:'Earlier battles',
         'attack-proxy':'Netanyahu','attack-bailiff':'The Bailiff',
-        'attack-typesetter':'The Typesetter','attack-samson':'Last resort'
+        'attack-typesetter':'The Typesetter','attack-samson':'Last resort',octet:'The party'
       };
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
       const panels=chapters.map(([section,entries],index)=>{
@@ -663,8 +663,8 @@ window.FarmSixQuest=(()=>{
               select(n);panels[n].grid.querySelector('button').focus({preventScroll:true});
             },'six-attack-link');
           }
-          if(id.startsWith('attack-')){
-            const seconds=reduced ? .5 : FarmSixInvocations.duration(id.slice(7))/1000;
+          if(id.startsWith('attack-')||id==='octet'){
+            const seconds=reduced ? .5 : id==='octet'?4:FarmSixInvocations.duration(id.slice(7))/1000;
             const time=document.createElement('small');
             time.textContent=seconds.toFixed(1)+' s';b.append(time);
             b.setAttribute('aria-label',label);
@@ -993,7 +993,7 @@ window.FarmSixQuest=(()=>{
       const listen=FarmSixCollege.sleeves.find(([id])=>replay==='listen-'+id)?.[0];
       const eighth=FarmSixCollegeGrid.guests.find(id=>replay==='guest-'+id);
       const campus=deans.find(([id])=>replay==='dean-'+id)?.[0];
-      const preview=attacks.find(([id])=>replay==='attack-'+id)?.[0];
+      const preview=replay==='octet'?'octet':attacks.find(([id])=>replay==='attack-'+id)?.[0];
       const route=(campus&&FarmSixCollege.deanRoute(campus,student))||eighth||listen||({college:FarmLife.role||'jason',void:'luna',echo:'gpt',rain:'yhwh',board:'jason',center:'jason',guest:'jason',boone:'jason',elac:'mei',cfcc:'jarrod',waterloo:'ramya'})[replay];
       const chapter=route?'storm':gate||replay;
       if(replay==='street'){
