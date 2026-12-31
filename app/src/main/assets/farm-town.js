@@ -538,9 +538,11 @@ window.FarmTown=(()=>{
       room.blocks.push(block('work-seat',151,y-17,59,19),block('desk',150,y+2,59,20));
       room.spots[id]={x:167,y,face:'down'};
     }
-    room.seats=[[97,81,'down'],[82,130,'left'],[47,156,'up'],[136,64,'down'],[193,78,'left']]
+    // The last two places share the table by the hearth, clear of both work booths.
+    room.seats=[[97,81,'down'],[82,130,'left'],[47,156,'up'],[136,64,'down'],[193,78,'left'],
+      [38,103,'down'],[65,103,'down']]
       .map(([x,y,face])=>({x,y,face,fixed:true}));
-    return {...room,...FarmCafeArt({box,text,light,noise,pastry})};
+    return {...room,...FarmCafeArt({box,text,light,noise,pastry}),...FarmMissionaries.street};
   }
   function school(){
     const room=interior('Preschool · Pflugerville',111);

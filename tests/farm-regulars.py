@@ -1,6 +1,7 @@
 """A seat by the window. Exercise encounter memory using actual walks and the farm clock."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from ways import reveal
 import importlib.util
 import os
 
@@ -32,10 +33,11 @@ def run(browser):
 
     # At every shift the two restaurants have separate customers and enough room.
     assert p.evaluate("""() => {
+      const cafe=FarmTown.make('panera').seats.length, diner=FarmTown.make('ihop').seats.length;
       for (let dayOfWeek=0;dayOfWeek<7;dayOfWeek++) for(let minutes=0;minutes<1440;minutes+=30){
         const t={dayOfWeek,minutes};
         const a=FarmDay.locals('panera',t), b=FarmDay.locals('ihop',t);
-        if(a.length>5||b.length>2||a.some(x=>b.some(y=>x.id===y.id)))return false;
+        if(a.length>cafe||b.length>diner||a.some(x=>b.some(y=>x.id===y.id)))return false;
       }
       return true;
     }""")
@@ -73,7 +75,9 @@ def run(browser):
     close()
     p.evaluate("FarmLife.set('words',['抱抱'])")
     meet('Ms. Rose','<i>Bunny</i>')
+    reveal(p,p.locator('[data-choice=word]'))
     assert '抱抱' in view() and not p.locator('.little-life i').count()
+    reveal(p,p.locator('[data-choice=hang]'))
     choose('hang')
     close()
     meet('Pip','<i>Bunny</i>')

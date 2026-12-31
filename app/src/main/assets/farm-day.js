@@ -208,12 +208,20 @@ window.FarmDay=(()=>{
       ['Jordan',9,'Male',28,'I race the clock on the rower. My favorite part is when the numbers stop moving.']],
     ihop:[['Chef',4,'Male',42,'Hey man! ✋ High five! You want the usual?']]
   };
+  // The companions stop in together for lunch and again mid-afternoon.
+  function eldersAtPanera({minutes:m,castOnly}){
+    return !castOnly&&(m>=690&&m<810||m>=900&&m<990);
+  }
   function locals(id,t){
     if(id==='school'&&!t.school)return [];
     const group=(visitors[id]||[]).slice();
     if(window.FarmRegulars)group.push(...FarmRegulars.locals(id,t));
     if(id==='bbq'&&t.trivia)group.push(['Trivia host',9,'Male',38,'Who on a 90s sitcom said “How you doin’?” Come on, folks!'],['Team 1',10,'Female',42,'Was it... a person named Chandler?'],['Team 2',5,'Male',43,'Can we use a lifeline?'],['Team 3',3,'Female',37,'We’ve been debating this for twenty minutes.']);
-    if(id==='panera'||id==='bbq')return FarmCoffee.shift(id,group,visitor,!t.castOnly);
+    if(id==='panera'||id==='bbq'){
+      const people=FarmCoffee.shift(id,group,visitor,!t.castOnly);
+      if(id==='panera'&&eldersAtPanera(t))people.push(...FarmMissionaries.locals('panera'));
+      return people;
+    }
     if(id==='ihop')return group.map(args=>FarmCoffee.diner(visitor(...args)));
     return group.slice(0,id==='town'&&t.night?2:group.length).map(args=>visitor(...args));
   }
@@ -561,5 +569,5 @@ window.FarmDay=(()=>{
     arrange(slots,[group('Morning',span(0,720)),group('Afternoon & dinner',span(720,1200)),group('After eight',[
       group('Bedtime',span(1200,1320)),group('Late at night',span(1320,1440))])]);
   }
-  return {position,backTo,waitUntil,restoreClock,away,present,rememberVisit,visitRow,visitRows,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,clockNote,openBedtime,sync,locals,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
+  return {position,backTo,waitUntil,restoreClock,away,present,rememberVisit,visitRow,visitRows,previewMoment,previewDay,role,parents,cast,homeKind,time,location,inBed,texts,clockNote,openBedtime,sync,locals,eldersAtPanera,showClock,visit,localTime,showText,look,notebook,saveNotebook,clue};
 })();

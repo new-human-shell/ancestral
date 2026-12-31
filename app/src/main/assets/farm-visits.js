@@ -132,8 +132,11 @@ window.FarmVisits=(()=>{
       door('exit',city+'-street',title,165,199,'down',spawn),spot('keepsake',object,81,106,88),spot('book','From the shelf',247,104,78)
     ]:[door('exit','crossroads','Town junction',21,178,'left',spawn),
       door(city+'-home',city+'-home',room,302,153,'up',{x:302,y:177}),spot('view',view,64,153,51),spot('shop',store,182,153,93)];
+    const elders=id==='saltlake-street'&&!t.night;
+    const seats=elders?[115,161].map(x=>({x,y:166,path:[{x,y:166},{x:x+25,y:177},{x:x+12,y:181}]})):[];
     return {w:insideNow?330:524,h:insideNow?222:288,name:name+' · '+(insideNow?room:title),spawn,targets:card,
-      bounds:insideNow?rect(19,98,292,105):rect(9,150,506,117),blocks:[],seats:[],spots:{},
+      ...(elders?FarmMissionaries.street:{}),
+      bounds:insideNow?rect(19,98,292,105):rect(9,150,506,117),blocks:[],seats,spots:{},
       paint(d,p,time){const a=FarmPlacesArt.kit(d.canvas);(insideNow?inside:outside)(a,city,time);
         if(t.night&&!insideNow)a.r(0,0,524,288,'#181b5261');}};
   }
@@ -145,6 +148,7 @@ window.FarmVisits=(()=>{
     abbey:['My first gymnastics coach used to say, “Find a spot that won’t move.”','What did you pick?','My mom. It worked until she stood up to cheer.']
   };
   function locals(id,t,local){
+    if(id==='saltlake-street'&&!t.night)return FarmMissionaries.locals('saltlake').map(p=>({...p,visits:id}));
     if(!home(id)||FarmDogs.day(t)<20260101)return [];
     const key=get(id)[3],p=FarmPeople.profile(key);
     const profile=key==='judy'?{age:FarmPeople.age(key,t),appearance:{...FarmStudents.friends.judy,shirtColor:'#312b37',glasses:6}}:FarmSixGuests.look(key,true);
@@ -152,6 +156,7 @@ window.FarmVisits=(()=>{
     return [{...person,visits:id,cardKey:key,historyId:key,studentSeat:{x:178,y:134,face:'down',fixed:true}}];
   }
   function meet(p,t){
+    if(p.mission)return FarmMissionaries.talk(p,t);
     const [line,question,answer]=chats[p.cardKey];
     const choices=[[question,()=>scene(p.name,['“'+answer+'”']),'reply']];
     if(!FarmLife.visiting)choices.push(['Exchange cards',()=>FarmCards.exchange(p,p.visits,t),'cards']);

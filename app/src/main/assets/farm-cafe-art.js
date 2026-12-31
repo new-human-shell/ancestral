@@ -152,7 +152,7 @@ window.FarmCafeArt=({box,text,light,noise,pastry})=>{
     for(let i=-5;i<6;i+=3)for(let j=-11;j<-2;j+=4){r(x+i,y+j,1,1,'#a95b2e');r(x+i,y+j-1,1,1,'#fdca5d');}
     box(p,x-9,y-4,19,8,'#b65929',ink,gold);
   }
-  function table(p,x,y,paper){
+  function table(p,x,y,paper,scripture=false){
     const {rect:r,ellipse:e}=p;
     e(x,y+15,20,4,'#42212884');r(x-3,y,7,15,ink);r(x-2,y,3,14,oak);
     e(x,y+14,10,3,ink);e(x,y+13,9,2,cherry);r(x-2,y+9,3,5,oak);
@@ -165,7 +165,12 @@ window.FarmCafeArt=({box,text,light,noise,pastry})=>{
       r(x-12,y-6,14,2,'#825147');r(x-12,y-3,6,5,'#a68663');
       for(let i=0;i<3;i++)r(x-5,y-3+i*2,7-i,1,'#866445');
     }else{e(x-6,y-1,10,5,cream);pastry(p,x-6,y-2);}
-    mug(p,x+10,y-5);
+    if(scripture){
+      // Blue cover, gilt page edges and a ribbon just clear of the classifieds.
+      box(p,x+6,y-5,10,12,'#283961',ink,'#5d7392');
+      r(x+8,y+4,8,2,gold);r(x+8,y+4,7,1,cream);r(x+12,y+4,2,4,'#a72039');
+      r(x+7,y-4,1,8,'#4f6284');r(x+9,y-3,5,1,gold);r(x+10,y-1,3,1,cream);
+    }else mug(p,x+10,y-5);
   }
   function booth(p,y){
     const {rect:r}=p;
@@ -245,10 +250,12 @@ window.FarmCafeArt=({box,text,light,noise,pastry})=>{
     for(const [id,y] of [['work',120],['work2',178]]){
       layer(y+22,()=>desk(p,y,room.working&&room.workSpot===id));
     }
-    layer(137,()=>table(p,50,126,true));
+    const scripture=FarmDay.eldersAtPanera(time);
+    layer(137,()=>table(p,50,126,true,scripture));
     layer(193,()=>table(p,48,179,false));
     layer(211,()=>{plant(p,22,211);plant(p,198,211);});
     for(const [x,y] of [[60,118],[58,171],[190,119],[190,177],[161,34]]){
+      if(y===118&&scripture)continue;
       for(let j=0;j<2;j++){
         const n=(t*5+5*j)%10;
         p.rect(x+1.5*Math.sin(t*3+j),y-n,2,1,n>7?'#fffed839':'#fffed892');

@@ -28,6 +28,9 @@ window.FarmRegulars=(()=>{
   };
   function meet(actor,area,t){
     const p=actor.person,name=p.counterName||p.name;
+    if(area==='panera'&&p.mission==='panera'){
+      FarmMissionaries.talk(p,t);return true;
+    }
     const local=s=>area==='panera'||area==='ihop'||area==='town'?FarmCoffee.local(s):s;
     // An actual resident with the same name keeps the normal family actions.
     if(actor.id!=='walk:'+name||!talkers[area])return false;
@@ -54,7 +57,7 @@ window.FarmRegulars=(()=>{
       show(p.name,(aside?fine(local(aside)):'')+speech,[name==='Jo'&&['Check in for coffee',FarmCoffee.checkIn,'sip-club','Coffee'],window.FarmSupper?.neighbor?.(name),...choices,area==='school'&&window.FarmChildWorld?.schoolInvite?.(name,t),area==='panera'&&window.FarmBackroad?.offer?.(name),finish],'neighbor');
     }
     function table(){
-      const guests=FarmDay.locals(area,t).slice(1).filter(q=>!q.counterRole);
+      const guests=FarmDay.locals(area,t).slice(1).filter(q=>!q.counterRole&&!q.mission);
       return guests.length&&['See who’s at the corner table',()=>{
         const lines=guests.map(q=>({
           Bea:'Bea is folding the newspaper back to the comics.',

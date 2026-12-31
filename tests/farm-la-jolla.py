@@ -1,4 +1,4 @@
-"""Walk Nobel Drive, the market aisles and both Aicadium offices offline."""
+"""Meet the temple elders, then walk the market and both Aicadium offices offline."""
 import os
 from pathlib import Path
 import runpy
@@ -31,6 +31,76 @@ def run(browser):
         p.clock.run_for(90)
         assert not errors, errors
 
+    def check_temple():
+        actors = farm['actors'](p)
+        elders = p.evaluate("""() => FarmElsewhere.locals('la-jolla-nobel', FarmDay.time())
+            .filter(person => person.name.startsWith('Elder '))
+            .map(person => [person.id, person.name])""")
+        assert len(elders) >= 2 and any(a['label'] == 'Tess' for a in actors.values())
+        # Aim at each moving torso. The painted temple is also a tap target.
+        for key, name in elders:
+            assert actors[key]['label'] == name
+            x, y = p.evaluate("""id => {
+                const m=FarmGame.inspect(), who=m.actors.find(a=>a.id===id);
+                const r=document.querySelector('#farm-canvas').getBoundingClientRect();
+                return [r.left+(who.x-m.camera.x)*r.width/m.width,
+                        r.top+(who.y-14-m.camera.y)*r.height/m.height];
+            }""", key)
+            p.touchscreen.tap(x, y)
+            for _ in range(12):
+                p.clock.run_for(250)
+                if p.locator('#modal').is_visible():
+                    break
+            assert name in p.inner_text('#modal'), name
+            choose('leave')
+            assert not p.locator('#modal').is_visible()
+
+        # Previewing the evening photograph should not send the elders home.
+        walk('temple')
+        choose('light')
+        assert 'daylight' in p.inner_text('#modal')
+        choose('elders')
+        p.tap('#modal .game-return')
+        assert p.locator('[data-choice=light]').is_visible()
+        assert 'daylight' in p.inner_text('#modal')
+        choose('elders')
+        start = p.inner_text('#modal')
+        choose('pearl')
+        assert 'Pearl of Great Price' in p.inner_text('#modal')
+        p.tap('#modal .game-return')
+        assert p.inner_text('#modal') == start
+        pages = set()
+        for _ in range(40):
+            assert p.locator('[data-choice=leave]').is_visible()
+            page = p.inner_text('#modal')
+            assert page not in pages, 'Conversation looped'
+            pages.add(page)
+            if p.locator('[data-choice=ask]').count():
+                choose('ask')
+                assert p.inner_text('#modal') != page
+                p.tap('#modal .game-return')
+                assert p.inner_text('#modal') == page
+            if not p.locator('[data-choice=next]').count():
+                break
+            choose('next')
+        else:
+            raise AssertionError('Could not reach the end of the conversation')
+        assert len(pages) >= 16 and any('Joseph Smith' in text for text in pages)
+        choose('leave')
+        assert not p.locator('#modal').is_visible()
+
+        # Actual night removes the people and the invitation, but not the view.
+        farm['preview'](p, 21 * 60)
+        night = farm['actors'](p)
+        assert not any(key in night for key, _ in elders)
+        walk('temple')
+        assert 'daylight' in p.inner_text('#modal')
+        choose('light')
+        assert 'after dark' in p.inner_text('#modal')
+        assert not p.locator('[data-choice=elders]').count()
+        choose('leave')
+        farm['preview'](p, '')
+
     def check_office(key, address, staff):
         enter(key)
         assert ('past:robert-young' in farm['actors'](p)) == staff
@@ -55,10 +125,7 @@ def run(browser):
 
     p.evaluate("FarmTowns.walk('lajolla')")
     enter('nobel')
-    walk('temple')
-    choose('light')
-    assert 'daylight' in p.inner_text('#modal')
-    choose('leave')
+    check_temple()
     enter('market')
     for food in ('citrus', 'berries', 'avocados', 'bread'):
         walk(food)
@@ -83,4 +150,4 @@ def run(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw, pw.chromium.launch(executable_path=os.getenv('CHROMIUM')) as browser:
         run(browser)
-    print('PASS La Jolla streets, temple, market, offices, inspection demos and weekday handoff')
+    print('PASS La Jolla streets, elders, temple lighting, market, offices, inspection demos and weekday handoff')

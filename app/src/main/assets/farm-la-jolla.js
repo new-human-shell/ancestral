@@ -28,8 +28,14 @@ window.FarmLaJolla=(()=>{
         portal(market,names[market],62,153,'up',5,65,114,85);
         portal(aventine,'Aicadium · WeWork, 4th floor',324,153,'up',285,17,125,132);
         look('temple','San Diego California Temple',208,153,136,9,144,141);
+        // Two companionships on either side of the steps. Leave the middle
+        // clear for visitors taking the photograph.
+        if(!t.night)for(const x of [145,180,231,266]){
+          seats.push({x,y:157,path:[{x,y:157},{x:x+6,y:161},{x:x-3,y:160}]});
+        }
+        seats.push({x:320,y:174,path:[{x:320,y:174},{x:374,y:169}]});
       }
-      seats.push({x:m+63,y:167,path:[{x:m+63,y:167},{x:m-34,y:167}]});
+      if(up)seats.push({x:m+63,y:167,path:[{x:m+63,y:167},{x:m-34,y:167}]});
     }else{
       const back=id===suite?bluff:nobel;
       portal(back,names[back],144,211,'down',106,202,76,24);
@@ -52,6 +58,7 @@ window.FarmLaJolla=(()=>{
       }
     }
     return {w,h,name:names[id],targets,seats,spots,blocks,viewWidth:street?324:244,
+      ...(id===nobel?FarmMissionaries.street:{}),
       bounds:street?rect(8,148,w-16,89):rect(12,66,264,151),
       spawn:{x:m,y:street?188:176},paint:FarmLaJollaArt.map(id,w,h,t.night)};
   }
@@ -62,18 +69,22 @@ window.FarmLaJolla=(()=>{
       ['Jules',24,'Male',4,'#187059','The bread’s still hot. If I put it in a bag right now the crust will go soft.']:
       id===bluff?['Sam',36,'Female',5,'#39818a','Suite 140, through the glass doors. Try the inspection demo. I missed the first one.']:
       ['Tess',31,'Female',8,'#c85949','You should see those two spires from the freeway at night. They look like a hologram.'];
-    return [{...local(id+'-neighbor',name,age,sex,n,{shirtColor:color,hat:0}),laJolla:id,line}];
+    const elders=id===nobel?FarmMissionaries.locals('lajolla').map(p=>({...p,laJolla:id})):[];
+    return [...elders,{...local(id+'-neighbor',name,age,sex,n,{shirtColor:color,hat:0}),laJolla:id,line}];
   }
   const leave=['Step away',()=>closeModal(),'leave'];
-  function meet(p){
+  function meet(p,t){
+    if(p.mission)return FarmMissionaries.talk(p,t);
     if(p.cardKey==='robert-young')return FarmRobert.talk(p.laJolla);
     FarmPage.scene(p.name,p.line,[leave]);
   }
-  function photograph(night){
+  function photograph(t,night=t.night){
     const {show,canvas,text}=FarmPage;
     const root=show('San Diego California Temple',canvas(200,160,'Twin white spires above the palms')+
       text(night?'From the road, the whole building seems to hang in the air.':'On top of the eastern spire, a little gold trumpet catches the sun.'),[
-        [night?'See it in daylight':'See it after dark',()=>photograph(!night),'light'],leave]);
+        !t.night&&['“Hi! Do you have a minute for Joseph Smith?”',
+          ()=>FarmMissionaries.invite('lajolla',t),'elders'],
+        [night?'See it in daylight':'See it after dark',()=>photograph(t,!night),'light'],leave]);
     FarmLaJollaArt.photograph(FarmPlacesArt.kit(root.querySelector('canvas')),night);
   }
   // One quick quality-control challenge on the office monitor.
@@ -86,7 +97,7 @@ window.FarmLaJolla=(()=>{
     FarmLaJollaArt.inspect(FarmPlacesArt.kit(root.querySelector('canvas')),missing,correct);
   }
   function use(o,t){
-    if(o.id==='temple')return photograph(t.night);
+    if(o.id==='temple')return photograph(t);
     if(o.id==='demo')return demo();
     const office=o.laJolla!==market,old=o.laJolla===aventine;
     const line={
